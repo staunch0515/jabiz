@@ -448,16 +448,19 @@ function ended() {
   setTime({ endedCount: time.endedCount + 1 })
 }
 
-/** Vimeo's text tracks: the UI language's captions first, else the first there is; none: there are no captions. */
+/**
+ * Vimeo's text tracks: none, there are no captions (said whether or not they were chosen: board ⑤e's menu says so when
+ * it opens); chosen, the UI language's captions first, else the first there is.
+ */
 function captionTracks(tracks: unknown[]) {
-  if (!choice.captions) return
   const languages = tracks.map((track) => (track as { language?: unknown }).language)
     .filter((language): language is string => typeof language === 'string')
-  const pick = languages.find((language) => language.split('-')[0] === captionLanguage) ?? languages[0]
-  if (!pick) {
+  if (languages.length === 0) {
     setTime({ captionsRefused: true })
     return
   }
+  if (!choice.captions) return
+  const pick = languages.find((language) => language.split('-')[0] === captionLanguage) ?? languages[0]
   post({ method: 'enableTextTrack', value: { language: pick } })
 }
 
@@ -741,6 +744,16 @@ export function setCaptions(on: boolean, language?: string) {
   } else {
     post({ event: 'command', func: on ? 'loadModule' : 'unloadModule', args: ['captions'] })
   }
+}
+
+/**
+ * Board ⑤e: asks the player shown whether it has captions at all, so that the video mode's menu says "no captions" as
+ * it opens rather than after a tap. Only Vimeo can say (its text tracks); a file has none; YouTube does not tell.
+ */
+export function askCaptions() {
+  if (!state.player) return
+  if (videoKind(state.player) === 'file') setTime({ captionsRefused: true })
+  else if (state.player.startsWith(VIMEO_PLAYER)) post({ method: 'getTextTracks' })
 }
 
 /** Whether captions were chosen in the video mode. */

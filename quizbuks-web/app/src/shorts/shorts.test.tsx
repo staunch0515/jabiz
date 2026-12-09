@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -400,11 +400,56 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     expect(start).toBeEnabled()
     expect(viewer).not.toHaveTextContent(/to watch|Watch to the end|Details|Start the quiz/)
     // A landscape video is "watched across" too; a vertical one is not.
-    expect(within(foot).getByTestId('shorts-landscape')).toHaveTextContent('Watch it across')
+    // Board ⑤: an icon only, its name for assistive technology.
+    expect(within(foot).getByTestId('shorts-landscape')).toHaveAccessibleName('Watch it across')
+    expect(within(foot).getByTestId('shorts-landscape')).toHaveTextContent('')
+    // Nothing to light: no green line.
+    expect(within(foot).queryByTestId('shorts-gains')).toBeNull()
     const vertical = screen.getAllByTestId('shorts-screen')[1]
     expect(within(vertical).queryByTestId('shorts-left')).not.toHaveAttribute('data-soon')
     expect(within(vertical).queryByTestId('shorts-intro')).toBeNull()
     await expectAccessible(viewer)
+  })
+
+  it('names a prize and what it is worth, and what passing lights, as the home\'s post does (boards ⑤, ⑤d)', async () => {
+    const { viewer } = await openVideos('v1', [
+      card('v1', { video: LANDSCAPE, rewardMethod: 'OFFLINE_REDEEM', prizeName: 'Tasting set',
+        redeemDescription: 'Tasting set. Show this at the counter.', gainNodes: 3, gainAchievement: 'Old tea trees' }),
+      card('v2', { video: BILIBILI, rewardMethod: 'SPONSOR_CASH', gainNodes: 1 }),
+      card('v3', { video: YOUTUBE, entryFee: 10 })])
+    const foot = () => within(shown()).getByTestId('shorts-foot')
+    expect(within(foot()).getByTestId('shorts-reward')).toHaveTextContent('Tasting set · worth 100 Kudos')
+    expect(within(foot()).getByTestId('feed-card-prize-value')).toHaveTextContent('· worth 100 Kudos')
+    // Under the keys, before the progress bar, in the brand's light green with its mark.
+    const gains = within(foot()).getByTestId('shorts-gains')
+    expect(gains).toHaveTextContent('Lights 3 nodes · Achievement “Old tea trees”')
+    expect(gains).toHaveClass('text-qb-leaf')
+    expect(gains.querySelector('svg')).not.toBeNull()
+    expect(within(foot()).getByTestId('shorts-start').compareDocumentPosition(gains) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    expect(gains.compareDocumentPosition(within(foot()).getByTestId('shorts-progress')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    // ⑤d: another site's video says it too (no progress bar there); cash as "Cash reward · worth N".
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    await waitFor(() => expect(shown()).toHaveAttribute('data-publication', 'v2'))
+    expect(within(foot()).getByTestId('shorts-reward')).toHaveTextContent('Cash reward · worth 100 Kudos')
+    expect(within(foot()).getByTestId('shorts-gains')).toHaveTextContent(/^Lights 1 node$/)
+    // The Kudos with an entry fee after it.
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    await waitFor(() => expect(shown()).toHaveAttribute('data-publication', 'v3'))
+    expect(within(foot()).getByTestId('shorts-reward')).toHaveTextContent('Up to 100 Kudos · Entry')
+    await expectAccessible(viewer)
+  })
+
+  it('says the board\'s words in Chinese: the prize, its worth and what passing lights (board ⑤)', async () => {
+    await changeLanguage('zh')
+    onTestFinished(async () => { await changeLanguage('en') })
+    await openVideos('v1', [card('v1', { video: LANDSCAPE, rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装',
+      maxReward: 100, gainNodes: 3, gainAchievement: '古树茶寻访者' })])
+    const foot = within(shown()).getByTestId('shorts-foot')
+    expect(within(foot).getByTestId('shorts-reward')).toHaveTextContent('试饮装 · 值 100 学分')
+    expect(within(foot).getByTestId('shorts-gains')).toHaveTextContent('点亮 3 个技能点 · 成就「古树茶寻访者」')
+    expect(within(foot).getByTestId('shorts-start')).toHaveTextContent('开始挑战')
   })
 
   it('opens the start page from "start the challenge", carrying the player, without starting an attempt', async () => {
@@ -482,6 +527,9 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     for (let i = 1; i < rows.length; i += 1) {
       expect(rows[i - 1].compareDocumentPosition(rows[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
+    // Board ⑤: a card with 24 px corners (written out: the theme squares its steps), switches 48 by 28.
+    expect(menu).toHaveClass('rounded-[24px]')
+    expect(within(menu).getByTestId('shorts-menu-auto-next')).toHaveClass('h-7', 'w-12')
     expect(within(menu).getByTestId('shorts-menu-speed-1')).toHaveAttribute('aria-checked', 'true')
     await user.click(within(menu).getByTestId('shorts-menu-speed-1.5'))
     expect(within(menu).getByTestId('shorts-menu-speed-1.5')).toHaveAttribute('aria-checked', 'true')

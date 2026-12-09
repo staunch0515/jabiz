@@ -65,7 +65,7 @@ export function Progress({ player }: { player: string }) {
       className="group relative flex h-5 w-full cursor-pointer touch-none items-center outline-none">
       <span aria-hidden className="relative h-[3px] w-full rounded-full bg-white/30">
         <span className="absolute inset-y-0 left-0 rounded-full bg-white" style={{ width: `${share * 100}%` }} />
-        <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow group-focus-visible:ring-2 group-focus-visible:ring-white/70"
+        <span className="absolute top-1/2 size-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow group-focus-visible:ring-2 group-focus-visible:ring-white/70"
           style={{ left: `${share * 100}%` }} />
       </span>
     </div>
