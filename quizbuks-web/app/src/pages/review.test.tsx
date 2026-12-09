@@ -228,13 +228,14 @@ describe('the page', () => {
   function json(status: number, body: unknown) {
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   }
-  function serve(answer: () => Response | Promise<Response>) {
+  function serve(answer: () => Response | Promise<Response>, publication: Record<string, unknown> = {}) {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
       const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
       const path = new URL(request.url, window.location.origin).pathname
       if (path.includes('QB_ATTEMPT_RESULT')) return answer()
       if (path === '/api/queries/qb.app.publication') {
-        return json(200, { items: [{ publicationId: 'p-1', name: '一片叶子背后的山', sponsorCompany: SPONSOR }], offset: 0, limit: 1 })
+        return json(200, { items: [{ publicationId: 'p-1', name: '一片叶子背后的山', sponsorCompany: SPONSOR, ...publication }],
+          offset: 0, limit: 1 })
       }
       return json(404, {})
     })
@@ -252,6 +253,19 @@ describe('the page', () => {
     answer(json(200, { output: attempt(PASSED_CHOICES) }))
     expect(await screen.findByTestId('review')).toBeInTheDocument()
     expect(await screen.findByTestId('review-author')).toHaveTextContent(`解析由${SPONSOR}写`)
+  })
+
+  it('㊹f: the platform\'s own quiz reads as the platform\'s: its square mark and name, "解析由好好学习吧写", no ‹', async () => {
+    serve(() => json(200, { output: attempt(PASSED_CHOICES) }), { sponsorCompany: 'Official Co', treeOwnerKind: 'PLATFORM' })
+    wrap(<ReviewPage attemptId="a-1" />)
+    expect(await screen.findByTestId('review-sponsor-name')).toHaveTextContent(/^好好学习吧$/)
+    const head = screen.getByTestId('review-head')
+    expect(within(head).getByTestId('brand-mark')).toBeInTheDocument()
+    expect(within(head).queryByTestId('sponsor-initial')).toBeNull()
+    expect(head).not.toHaveTextContent('‹')
+    expect(within(head).queryByRole('link')).toBeNull()
+    expect(screen.getByTestId('review-author')).toHaveTextContent(/^解析由好好学习吧写$/)
+    expect(document.body).not.toHaveTextContent('Official Co')
   })
 
   it('sends a survey and an attempt not finished to the result page', async () => {

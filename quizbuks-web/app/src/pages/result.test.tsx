@@ -425,6 +425,22 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     expect(screen.getByTestId('result-lit-map-opened-count')).toHaveTextContent('打开了 2 个')
   })
 
+  it('㊹c\'s small map at the board\'s places: the lit node at 76 (r 28), four opened at 248 in rows of 46, locks at 196', () => {
+    const opened = ['怎么答题', '学分与奖励', '安全领奖', '账号与隐私'].map((name, i) => ({ nodeId: `n-${i + 2}`, name }))
+    render(<LitMiniMap official lit={{ nodeId: 'n-1', name: '成为学者' }} opened={opened} />)
+    const map = screen.getByTestId('result-lit-map')
+    const lit = within(map).getByTestId('result-lit-map-lit').querySelectorAll('circle')
+    expect([...lit].map((c) => [c.getAttribute('cx'), c.getAttribute('r')])).toEqual([['76', '37'], ['76', '31.5'], ['76', '28']])
+    expect(within(map).getByTestId('result-lit-map-node')).toHaveAttribute('y', String(Number(lit[2]!.getAttribute('cy')) + 45))
+    const rows = within(map).getAllByTestId('result-lit-opened')
+    expect(rows.map((row) => row.querySelectorAll('circle')[2]!.getAttribute('cy'))).toEqual(['40', '86', '132', '178'])
+    expect(rows.every((row) => row.querySelectorAll('circle')[2]!.getAttribute('cx') === '248')).toBe(true)
+    expect(rows.map((row) => row.querySelector('text')!.getAttribute('x'))).toEqual(['268', '268', '268', '268'])
+    const locks = within(map).getAllByTestId('result-lit-map-lock').map((lock) => lock.querySelector('circle')!)
+    expect(locks.map((c) => [c.getAttribute('cx'), c.getAttribute('cy')]))
+      .toEqual([['196', '46'], ['196', '92'], ['196', '126'], ['196', '172']])
+  })
+
   it('㊹c stands alone: no bottom menu', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><HeadsProvider><NavProbe />

@@ -189,11 +189,15 @@ describe('㊹ 先成为学者', () => {
 })
 
 describe('㊹d the home\'s first row, ㊹e a Sponsor\'s quiz before becoming a scholar', () => {
-  it('is one whole-row link to the official quiz with "开始挑战"', async () => {
+  it('is one box linking to ㊹: the gate\'s node with the gold ring, the sentence, "开始挑战"', async () => {
     draw(<FeedScholarNotice />, { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
     const row = screen.getByTestId('feed-scholar-notice')
     expect(row.tagName).toBe('A')
-    expect(row).toHaveAttribute('href', '/p/p-scholar')
+    expect(row).toHaveAttribute('href', '/become-scholar')
+    const glyph = within(row).getByTestId('scholar-gate-glyph')
+    expect(glyph.querySelector('[data-glyph="CAN_ANSWER"]')).not.toBeNull()
+    expect(within(glyph).getByTestId('glyph-gold')).toBeInTheDocument()
+    expect(row.lastElementChild).toHaveTextContent(/^开始挑战$/)
     expect(row).toHaveTextContent('先成为学者，才能答题和领奖')
     expect(row).toHaveTextContent('开始挑战')
     await expectAccessible(row.parentElement!)
@@ -211,7 +215,11 @@ describe('㊹d the home\'s first row, ㊹e a Sponsor\'s quiz before becoming a s
     const scholar = gate('scholar')
     draw(<BecomeScholarFirst gate={scholar} country="JP" />, { scholar, 'sponsor-apply': OFF('sponsor-apply') })
     expect(await screen.findByText('先成为学者才能答题和领奖：看 2 分钟视频、答 5 道题。')).toBeInTheDocument()
-    expect(screen.getByTestId('detail-become-scholar')).toHaveTextContent('先成为学者')
+    // The sentence sits in the box beside the gate's node; the button is the words alone (no icon), after the box.
+    const text = screen.getByTestId('detail-not-scholar-text')
+    expect(text.previousElementSibling).toHaveAttribute('data-testid', 'scholar-gate-glyph')
+    expect(screen.getByTestId('detail-become-scholar')).toHaveTextContent(/^先成为学者$/)
+    expect(screen.getByTestId('detail-become-scholar').querySelector('svg')).toBeNull()
     expect(screen.getByTestId('detail-become-scholar')).toHaveAttribute('href', '/become-scholar')
   })
 

@@ -48,7 +48,7 @@ import { SharePostButton } from '../share/SharePostButton'
 import { useMainlandChina } from '../qb/region'
 import { ShortsViewer } from '../shorts/ShortsViewer'
 import { HomeNotice } from './HomeNotice'
-import { FeedScholarNotice } from '../become/scholar'
+import { FeedScholarNotice, useScholarNeeded } from '../become/scholar'
 import { HomePrompt } from '../questions/Entries'
 import { countShortsOpen } from '../shorts/api'
 import { useExposureSettings } from '../exposure/ExposureWatch'
@@ -493,6 +493,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   // Q63: searched from the header (`/?q=`).
   const search = useLocation().search
   const q = searchOf(search)
+  const scholarGate = useScholarNeeded(null)
   // F-S10: the vertical mode, open over the home on this publication; Q113c: the video mode of the posts.
   const shortsOpen = shortsOf(search)
   const videoOpen = shortsOpen === null ? videoOf(search) : null
@@ -584,6 +585,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   // Q65: one player: none of the home's while a video mode is open over it.
   const playing = viewingVideos ? null : centred
 
+  // ㊹d: the gate's box is the first row, the first post 4 px under it with no line between them (the board).
+  const gated = !results && !q && scholarGate.needed
   return (
     <section className="flex flex-col" aria-labelledby={results ? 'search-title' : 'home-title'}
       data-testid={results ? 'search-results' : 'home'}>
@@ -591,13 +594,13 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
           over the first load's grey shapes nor over its failure (boards ①c ①d draw none), only over the posts. */}
       {!results && !feed.isPending && !(feed.isError && cards.length === 0)
         && <HomeNotice prizes={openPrizes} cash={openCash} />}
+      {/* Q123a ㊹d: while the scholar gate is on and not lit, the first row says to become one. */}
+      {gated && <FeedScholarNotice />}
       {/* Q65: what comes before the cards takes room only when there is something to see: the first card is right
           under the header otherwise. */}
       <div className="flex flex-col gap-4 has-[>:not(.sr-only)]:pb-4" data-testid="home-top">
       {/* Q66: no greeting band; the page's heading is for assistive technology only. */}
       {!results && <h1 id="home-title" className="sr-only">{t('home.greeting', { name })}</h1>}
-      {/* Q123a ㊹d: while the scholar gate is on and not lit, the first row says to become one. */}
-      {!results && !q && <FeedScholarNotice />}
       {!results && <HomeInstallOffer />}
       {/* Q119d ①+: a Sponsor's questions, while a quiz open now is missed only for want of the answers. */}
       {!results && !q && <HomePrompt country={country} />}
@@ -660,7 +663,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       ) : (
         <>
           {/* Q113b-1: posts across the column, a divider between them (Q63: the one with a video in the middle of the screen plays). */}
-          <ul ref={setList} className="border-border -mx-4 flex flex-col border-t" data-testid="feed-list"
+          <ul ref={setList} className={cn('border-border -mx-4 flex flex-col', !gated && 'border-t')} data-testid="feed-list"
             aria-label={t('feed.listTitle')}>
             {cards.map((card) => (
                   <FeedCardView key={card.publicationId} card={card} href={`/p/${card.publicationId}`}

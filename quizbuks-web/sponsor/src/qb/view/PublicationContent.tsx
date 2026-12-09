@@ -258,9 +258,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
             : count(p.litInTree) != null && count(p.nodesInTree) != null
               ? t('start.outcome.litSoFar', { lit: p.litInTree, total: p.nodesInTree }) : null]
             .filter(Boolean).join(' · ')}
-          // The platform's gate node always wears the gold ring (boards ㊹b ㉕b, as ㉕'s node): lighting it opens a status.
+          // The platform's gate node always wears the gold ring, drawn as the becoming boards draw it (㊹b ㉕b): lighting it opens a status.
           icon={<svg aria-hidden width={42} height={42} className="shrink-0"><NodeGlyph cx={21} cy={21} r={11}
-            state="CAN_ANSWER" gold /></svg>} />
+            state="CAN_ANSWER" gate /></svg>} />
       )}
       {gates.map((gate, index) => (
         <OutcomeRow plain key={index} testId="detail-gains-gate" first={gate.title} second={gate.hint} to={gate.to}
