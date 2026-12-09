@@ -172,8 +172,15 @@ public class SignUpProcesses {
      * @param ownSession       the request's session is the account's own: only ever true in a session, and only for
      *                         that user's link, so it tells the signed-in user nothing about anybody else (a tab
      *                         answers a mail-link page's request for its session only then; decision D89)
+     * @param email            the address the link was mailed to, which its holder reads already (decisions D86, D93):
+     *                         returned to them only, never recorded
      */
-    public record VerifyCheck(boolean passwordRequired, boolean ownSession) {}
+    public record VerifyCheck(boolean passwordRequired, boolean ownSession, @Sensitive(returned = true) String email) {
+        @Override
+        public String toString() {
+            return "VerifyCheck[passwordRequired=" + passwordRequired + ", ownSession=" + ownSession + ", email=***]";
+        }
+    }
 
     /**
      * @param entry  whose pages the link finishes at
@@ -348,7 +355,8 @@ public class SignUpProcesses {
                 .entryOnly()
                 .contextFactory((start, input) -> new AccountContext(start, null, null, null, null, null,
                     input.token(), null))
-                .outputMapper(ctx -> new VerifyCheck(preClaimable(linked(ctx)) && !ownSession(ctx), ownSession(ctx)))
+                .outputMapper(ctx -> new VerifyCheck(preClaimable(linked(ctx)) && !ownSession(ctx), ownSession(ctx),
+                    ctx.consumed() == null ? null : ctx.consumed().address()))
                 .step("Use the link", MailTokens.<AccountContext>consumeAnyUnused(AuthMailTemplates.VERIFY,
                     AccountContext::token, CONSUMED))
                 .step("Load the user", QueryEntities.<AccountContext>of(SecurityEntities.USER_DATASET,
