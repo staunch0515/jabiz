@@ -276,7 +276,7 @@ function SignedIn({ path }: { path: string }) {
   else if (path === OSS_LICENSES_PATH) page = <OssLicensesPage />
   else if (ossLicenseOf(path)) page = <OssLicensePage key={path} id={ossLicenseOf(path)!} />
   // Q122c (㊺): the first row in the page (no bar), the version line under the title.
-  else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind}
+  else if (legalKind) page = <LegalPage key={legalKind} kind={legalKind} boxRadius="rounded-[12px]"
     lead={({ title, note }) => <TitleLead icon={FileText} id="legal-title" title={title} note={note} />} />
   else if (sponsorPageOf(path)) page = <SponsorPage key={sponsorPageOf(path)} handle={sponsorPageOf(path)!} signedIn country={country} />
   else if (path === HOME) page = <FeedPage name={complete?.displayName || displayName || ''} country={country} />
@@ -392,7 +392,7 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
     : path === ABOUT ? <AboutPage />
     : path === OSS_LICENSES_PATH ? <OssLicensesPage />
     : ossLicenseOf(path) ? <OssLicensePage key={path} id={ossLicenseOf(path)!} />
-    : kind ? <LegalPage key={kind} kind={kind} />
+    : kind ? <LegalPage key={kind} kind={kind} boxRadius="rounded-[12px]" />
     : null
   const back = signedIn ? HOME : itemPage(path) || sponsorPageOf(path) ? `/login?next=${encodeURIComponent(path)}`
     : '/login'

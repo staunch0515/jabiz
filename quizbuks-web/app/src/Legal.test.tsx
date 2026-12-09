@@ -558,6 +558,9 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     const upcoming = screen.getByTestId('legal-upcoming')
     expect(upcoming).toHaveTextContent('第 4 版 12月15日 起施行点这里先看新版')
     expect(upcoming).toHaveAttribute('href', '/legal/terms?v=4')
+    // ㊺: the yellow row and the grey note have 12 px corners, written out (the brand's theme steps are square).
+    expect(upcoming).toHaveClass('rounded-[12px]')
+    expect(screen.getByTestId('legal-governing')).toHaveClass('rounded-[12px]')
     expect(screen.getByTestId('legal-governing'))
       .toHaveTextContent('这份文件还没有中文版，下面是英文版。以日文版为准，其他语言的版本只供参考。看日文原文')
     expect(within(screen.getByTestId('legal-text')).getAllByRole('heading')[0]).toHaveTextContent('Terms of Use')

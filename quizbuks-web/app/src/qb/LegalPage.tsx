@@ -72,8 +72,10 @@ function LegalNotice({ text, onRetry, testId }: { text: string; onRetry?: () => 
  * "看日文原文"; a language the text lacks (Chinese) shows the English one and says that too (㊺). Markdown only through
  * `MarkdownView` (no raw HTML).
  */
-export function LegalText({ body, title, testId }: {
+export function LegalText({ body, title, testId, boxRadius = 'rounded-xl' }: {
   body: I18nText
+  /** The grey note's corner (the Taker app writes its board's out: its theme's steps are square). */
+  boxRadius?: string
   /** The version's own title (㊺ "Terms of Use"), between the note and the text. */
   title?: { text: string; lang?: string }
   testId?: string
@@ -89,7 +91,7 @@ export function LegalText({ body, title, testId }: {
   return (
     <div className="flex flex-col gap-4" data-testid={testId}>
       {!japanese && (
-        <div role="note" className="bg-muted flex flex-col items-start gap-2 rounded-xl px-3.5 py-3 text-sm leading-relaxed"
+        <div role="note" className={`bg-muted flex flex-col items-start gap-2 ${boxRadius} px-3.5 py-3 text-sm leading-relaxed`}
           data-testid="legal-governing">
           <span data-testid={translated.lang === 'en' && !original ? 'legal-in-english' : undefined}>{note}</span>
           {body.ja?.trim() && (
@@ -115,19 +117,20 @@ export function withoutLeadingHeading(text: string): string {
 }
 
 /** The text of one version: its own title (h2) and body, and a note when it was withdrawn before taking effect. */
-function VersionText({ version }: {
+function VersionText({ version, boxRadius }: {
   version: { versionNo: number; title: I18nText | null; body: I18nText | null; withdrawn?: boolean }
+  boxRadius: string
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
   const title = pickText(version.title, language)
   return (
     <article className="flex flex-col gap-4" data-testid="legal-text" data-version={version.versionNo}>
       {version.withdrawn && (
-        <p className="bg-muted rounded-xl px-3.5 py-3 text-sm" data-testid="legal-withdrawn-note">
+        <p className={`bg-muted ${boxRadius} px-3.5 py-3 text-sm`} data-testid="legal-withdrawn-note">
           {t('legal.withdrawnNote')}
         </p>
       )}
-      <LegalText body={version.body ?? {}} title={title} testId="legal-body" />
+      <LegalText body={version.body ?? {}} title={title} testId="legal-body" boxRadius={boxRadius} />
     </article>
   )
 }
@@ -204,10 +207,12 @@ function DefaultLead({ title, note }: LegalLeadProps) {
  * effect, the announced one as a yellow row, every version. With `?v=<n>` (㊺b): that version alone, with the way back
  * to the one in effect. Only published versions exist for the public templates; a draft is never shown.
  */
-export function LegalPage({ kind, lead = DefaultLead }: {
+export function LegalPage({ kind, lead = DefaultLead, boxRadius = 'rounded-xl' }: {
   kind: LegalKind
   /** The page's first row (the app's `TitleLead`); its heading's id `legal-title`. */
   lead?: (props: LegalLeadProps) => ReactNode
+  /** The corner of the page's boxes (the note, the announced version's row); the Taker app passes ㊺'s 12 px. */
+  boxRadius?: string
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
   const { path, search } = useLocation()
@@ -236,7 +241,7 @@ export function LegalPage({ kind, lead = DefaultLead }: {
       onRetry={() => void Promise.all([current.refetch(), asked !== null && version.refetch()])} />
   } else if (!shown || shown.versionNo === null || !shown.body) {
     content = <LegalNotice text={t('legal.none')} testId="legal-none" />
-  } else content = <VersionText version={{ ...shown, versionNo: shown.versionNo }} />
+  } else content = <VersionText version={{ ...shown, versionNo: shown.versionNo }} boxRadius={boxRadius} />
 
   const upcoming = current.data?.upcomingVersionNo
   const upcomingAt = current.data?.upcomingEffectiveAt
@@ -245,7 +250,7 @@ export function LegalPage({ kind, lead = DefaultLead }: {
       {lead({ title: t(`legal.kinds.${kind}`), note })}
       {asked === null && upcoming && upcomingAt && (
         <Link to={`${path}?v=${upcoming}`} data-testid="legal-upcoming"
-          className="border-qb-reward bg-qb-reward/15 flex items-center gap-2.5 rounded-xl border px-3.5 py-3">
+          className={`border-qb-reward bg-qb-reward/15 flex items-center gap-2.5 ${boxRadius} border px-3.5 py-3`}>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[15px] font-bold">
               {t('legal.upcoming', { n: upcoming, date: formatDay(upcomingAt, language, { shortWhenAhead: true }) })}
