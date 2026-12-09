@@ -1,5 +1,5 @@
 import { MarkdownView, cn } from '@jabiz/ui'
-import { ChevronRight, createLucideIcon, Gift, KeyRound } from 'lucide-react'
+import { ChevronRight, createLucideIcon, Gift, Key, KeyRound } from 'lucide-react'
 import { Fragment, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileImage } from '../FileImage'
@@ -264,7 +264,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       )}
       {gates.map((gate, index) => (
         <OutcomeRow plain key={index} testId="detail-gains-gate" first={gate.title} second={gate.hint} to={gate.to}
-          icon={<KeyRound aria-hidden className="text-primary size-[22px] shrink-0" />} />
+          icon={<Key aria-hidden className="text-primary size-[22px] shrink-0" />} />
       ))}
       {achievement && (
         <OutcomeRow plain testId="detail-outcome-achievement" to={links?.achievement}

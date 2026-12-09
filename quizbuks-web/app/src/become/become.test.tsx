@@ -299,3 +299,21 @@ describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
     expect(within(card).queryByTestId('become-sponsor-condition-1')).toBeNull()
   })
 })
+
+describe('㊹ ㊹e without the video\'s length (the card has none unless the video must be watched first)', () => {
+  it('says only the questions, and the thumbnail carries no time; ㊹e says the short sentence', async () => {
+    readMap.mockResolvedValue(scholarMap())
+    readPublication.mockImplementation(({ publicationId }: { publicationId: string }) => Promise.resolve(
+      { ...quiz(publicationId, '成为学者', 0), videoDurationSec: null }))
+    const gates = { scholar: gate('scholar'), 'sponsor-apply': OFF('sponsor-apply') }
+    draw(<ScholarIntro country="JP" />, gates)
+    expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
+      /^答 5 道题。合格以后你就是正式学者：可以答发起方的知识问答、领奖、记学分，点亮技能、得到成就。$/)
+    expect(screen.getByTestId('scholar-intro-video')).not.toHaveTextContent(/\d:\d\d/)
+    expect(document.body).not.toHaveTextContent('分钟')
+    cleanup()
+    draw(<BecomeScholarFirst gate={gates.scholar} country="JP" />, gates)
+    expect(await screen.findByText('先成为学者才能答题和领奖。')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('分钟')
+  })
+})

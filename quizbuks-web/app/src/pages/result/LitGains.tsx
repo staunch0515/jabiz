@@ -1,6 +1,6 @@
 import { cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, KeyRound } from 'lucide-react'
+import { ChevronRight, Key } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mapPath } from '../../maps/paths'
@@ -99,9 +99,9 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
         )}
       </Link>
       {gates.map((gate, index) => official ? (
-        // T2 (㊹c): the board's row: a key, the title, the hint in grey, under a thin line.
-        <span key={index} className="border-border flex items-start gap-2.5 border-t pt-2.5" data-testid="result-gate-opened">
-          <KeyRound aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
+        // T2 (㊹c): the board's row: a key, the title, the hint in grey, under a thin line (primary at 10%, as the board).
+        <span key={index} className="border-primary/10 flex items-start gap-2.5 border-t pt-2.5" data-testid="result-gate-opened">
+          <Key aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
           <span className="flex flex-col gap-0.5">
             <b>{gate.title}</b>
             <span className="text-muted-foreground text-[12.5px]">{gate.hint}</span>

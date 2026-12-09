@@ -396,6 +396,9 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     const opened = await screen.findByTestId('result-gate-opened')
     expect(opened).toHaveTextContent('开放了：正式身份')
     expect(opened).toHaveTextContent('可以答发起方的知识问答、领奖、记学分')
+    // The board's thin line above it is the primary colour at 10%, not the grey border (faint on the tinted card).
+    expect(opened).toHaveClass('border-t', 'border-primary/10')
+    expect(opened.querySelector('svg.lucide-key')).not.toBeNull()
     expect(screen.getByTestId('result-no-reward')).toHaveTextContent('这个知识问答没有奖励。')
     expect(screen.queryByText('这次没有奖励')).toBeNull()
     const action = screen.getByTestId('result-gate-action')
