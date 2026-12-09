@@ -384,3 +384,64 @@ describe('the video mode\'s controls drive the stage\'s player (Q120d)', () => {
     expect(ends()).toBe(before + 1)
   })
 })
+
+describe('the start page\'s controls over a video file (P11b, boards ㊹b ㊹e)', () => {
+  /** The start page's slot, with the card's length. */
+  function Page({ player, durationSec }: { player: string; durationSec: number | null }) {
+    return (
+      <>
+        <VideoSlot id={`page:${player}`} player={player} title="Clip" mode="page" durationSec={durationSec} />
+        <VideoStage />
+      </>
+    )
+  }
+
+  it('playing: the sound key at the top right, and the progress with "0:32 / 1:35" at the bottom (㊹e)', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const player = 'https://cdn.example.com/page-playing.mp4'
+    render(<Page player={player} durationSec={95} />)
+    const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    const mute = screen.getByTestId('video-page-mute')
+    expect(mute).toHaveClass('top-2', 'right-2.5', 'size-[34px]', 'rounded-full', 'bg-black/55')
+    expect(mute).toHaveAttribute('aria-pressed', 'true')
+    expect(mute.querySelector('svg.lucide-volume-x')).not.toBeNull()
+    expect(screen.getByTestId('video-page-time')).toHaveTextContent('0:00 / 1:35')
+    video.currentTime = 32
+    fireEvent(video, new Event('timeupdate'))
+    expect(screen.getByTestId('video-page-time')).toHaveTextContent('0:32 / 1:35')
+    expect(screen.queryByTestId('video-page-paused')).toBeNull()
+    expect(screen.queryByTestId('video-page-length')).toBeNull()
+    fireEvent.click(mute)
+    expect(video.muted).toBe(false)
+    // The player says the sound is on (as a browser's `<video>` does).
+    fireEvent(video, new Event('volumechange'))
+    expect(screen.getByTestId('video-page-mute')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('paused: the round play mark in the middle and the length at the bottom left (㊹b)', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
+    const player = 'https://cdn.example.com/page-paused.mp4'
+    render(<Page player={player} durationSec={130} />)
+    await screen.findByTestId('video-stage-file')
+    fireEvent.click(screen.getByTestId('video-page-toggle'))
+    expect(screen.getByTestId('video-page-paused').firstElementChild).toHaveClass('size-14', 'rounded-full', 'bg-black/55')
+    expect(screen.getByTestId('video-page-length')).toHaveTextContent(/^2:10$/)
+    expect(screen.getByTestId('video-page-length')).toHaveClass('left-2.5', 'bottom-2', 'bg-black/65')
+    expect(screen.queryByTestId('video-page-mute')).toBeNull()
+    expect(screen.queryByTestId('video-page-progress')).toBeNull()
+    fireEvent.click(screen.getByTestId('video-page-toggle'))
+    expect(screen.queryByTestId('video-page-paused')).toBeNull()
+  })
+
+  it('without the card\'s length takes the player\'s own, and shows no time until there is one', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const player = 'https://cdn.example.com/page-no-length.mp4'
+    render(<Page player={player} durationSec={null} />)
+    const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    expect(screen.queryByTestId('video-page-progress')).toBeNull()
+    Object.defineProperty(video, 'duration', { configurable: true, value: 48 })
+    fireEvent(video, new Event('durationchange'))
+    expect(screen.getByTestId('video-page-time')).toHaveTextContent('0:00 / 0:48')
+  })
+})

@@ -122,6 +122,8 @@ export interface OfficialView {
   noReward: string
   /** "开放：…" with what it means, one per gate the node opens, and where its row leads. */
   gates: { title: string; hint: string; to?: string | null }[]
+  /** P11b: board ㊹b draws no title under the video (㉕b and the Sponsors' pages, as ㊹e, do). */
+  noVideoCaption?: boolean
 }
 
 export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1', draft = false,
@@ -384,7 +386,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
                   : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
                 : <FileImage fileId={p.cover!} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />}
             </div>
-            {lead?.material?.title && <p className="text-[15px] leading-5 font-semibold" data-testid="detail-hero-title">
+            {lead?.material?.title && !official?.noVideoCaption && <p className="text-[15px] leading-5 font-semibold" data-testid="detail-hero-title">
               {lead.material.title}</p>}
           </div>
         )}

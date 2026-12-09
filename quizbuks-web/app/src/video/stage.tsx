@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties,
   type ReactNode } from 'react'
 import { cn } from '@jabiz/ui'
-import { Play } from 'lucide-react'
+import { Play, Volume2, VolumeX } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { prefersStillVideo, VIMEO_PLAYER, videoKind } from '../qb/video'
 import { markVideoFailed } from '../qb/videoFailures'
+import { videoLength } from '../qb/view/FeedCard'
 import { FullscreenButton, useFullscreen } from '../qb/view/FullscreenButton'
 import { recordPlayback, UNKNOWN_AFTER_MS, type PlaybackEvent } from './playback'
 
@@ -50,6 +51,8 @@ interface Slot {
    * band of the card's cover under it shows beside the video (2026-11-28).
    */
   fit?: 'cover' | 'fill'
+  /** P11b (boards ㊹b ㊹e): the video's length as the card keeps it (`videoDurationSec`), for the start page's controls. */
+  durationSec?: number | null
 }
 
 interface StageState {
@@ -784,7 +787,8 @@ export function stagePlayer(): { player: string | null; soundOn: boolean } {
  * `card`) the player cannot be touched: a tap anywhere on it is `onOpen`. On the start page (`page`) the player's
  * controls work.
  */
-export function VideoSlot({ id, player, title, mode, publicationId = null, active = true, onOpen, cover, fit, className }: {
+export function VideoSlot({ id, player, title, mode, publicationId = null, active = true, onOpen, cover, fit, durationSec = null,
+  className }: {
   id: string
   player: string
   title: string
@@ -797,6 +801,8 @@ export function VideoSlot({ id, player, title, mode, publicationId = null, activ
   cover?: ReactNode
   /** F-S10: the player fills the place, cut at its edges (`cover`: vertical; `fill`: a card's landscape box). */
   fit?: 'cover' | 'fill'
+  /** P11b: the video's length the card keeps (null: not known; the player's own, once it says). */
+  durationSec?: number | null
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -807,10 +813,11 @@ export function VideoSlot({ id, player, title, mode, publicationId = null, activ
   useLayoutEffect(() => {
     const element = ref.current
     if (!element || !active) return
-    const slot: Slot = { key: id, player, title, mode, element, publicationId, onOpen, cover: coverRef.current, fit }
+    const slot: Slot = { key: id, player, title, mode, element, publicationId, onOpen, cover: coverRef.current, fit,
+      durationSec }
     claim(slot)
     return () => leave(slot)
-  }, [id, player, title, mode, publicationId, active, onOpen, fit])
+  }, [id, player, title, mode, publicationId, active, onOpen, fit, durationSec])
   return (
     <div ref={ref} className={className ?? 'bg-muted relative aspect-video w-full'} data-testid="video-slot"
       data-mode={mode} data-active={active || undefined} data-fit={fit} />
@@ -1018,18 +1025,14 @@ export function VideoStage() {
       )}
       {videoKind(stage.player) === 'file' && slot?.mode === 'page' && (
         <>
-          {/* As in the vertical mode: a tap pauses the video or plays it on; paused, the round play mark. */}
+          {/* As in the vertical mode: a tap pauses the video or plays it on. */}
           <button type="button" className="absolute inset-0 size-full cursor-pointer" data-testid="video-page-toggle"
-            aria-label={stage.pausedByViewer ? t('shorts.resume') : t('shorts.pause')} onClick={() => togglePlay()}>
-            {stage.pausedByViewer && (
-              <span className="absolute inset-0 flex items-center justify-center text-white" aria-hidden>
-                <span className="flex size-16 items-center justify-center rounded-full bg-black/50">
-                  <Play className="ml-1 size-8" />
-                </span>
-              </span>
-            )}
-          </button>
-          <FullscreenButton target={box} video={media} className="bottom-3" />
+            aria-label={stage.pausedByViewer ? t('shorts.resume') : t('shorts.pause')} onClick={() => togglePlay()} />
+          <PageControls durationSec={slot.durationSec ?? null} />
+          {/* F-S16's key at the top (boards ㊹b ㊹e keep the bottom for the time): beside the sound key while playing, in
+              the corner while paused (no sound key then). */}
+          <FullscreenButton target={box} video={media} className={cn('top-2 bottom-auto size-[34px]',
+            stage.pausedByViewer ? 'right-2.5' : 'right-[52px]')} />
         </>
       )}
       </div>
@@ -1041,5 +1044,56 @@ export function VideoStage() {
       )}
     </div>,
     document.body,
+  )
+}
+
+/**
+ * P11b (boards ㊹b ㊹e): the start page's own controls over a video file. Paused: the round play mark in the middle
+ * and the length at the bottom left (㊹b, ㊹e's second video). Playing: the sound key at the top right, and at the
+ * bottom the progress and "0:32 / 1:35" (㊹e). The length is the card's (`durationSec`), else the player's own.
+ */
+function PageControls({ durationSec }: { durationSec: number | null }) {
+  const { t } = useTranslation(APP)
+  const stage = useStage()
+  const time = useStageTime()
+  const own = time.player === stage.player ? time.duration : null
+  const total = durationSec != null && durationSec > 0 ? durationSec : own
+  const length = videoLength(total)
+  if (stage.pausedByViewer) {
+    return (
+      <>
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-white" aria-hidden
+          data-testid="video-page-paused">
+          <span className="flex size-14 items-center justify-center rounded-full bg-black/55">
+            <Play className="ml-0.5 size-6 fill-current" />
+          </span>
+        </span>
+        {length && (
+          <span className="pointer-events-none absolute bottom-2 left-2.5 rounded-[4px] bg-black/65 px-1.5 py-px text-[12px] text-white tabular-nums"
+            data-testid="video-page-length">{length}</span>
+        )}
+      </>
+    )
+  }
+  const current = time.player === stage.player ? time.currentTime : 0
+  const share = total ? Math.min(1, Math.max(0, current / total)) : 0
+  return (
+    <>
+      <button type="button" data-testid="video-page-mute" aria-pressed={!stage.soundOn}
+        aria-label={stage.soundOn ? t('shorts.mute') : t('shorts.unmute')}
+        onClick={() => (stage.soundOn ? soundOff() : soundOn())}
+        className="absolute top-2 right-2.5 z-10 flex size-[34px] items-center justify-center rounded-full bg-black/55 text-white">
+        {stage.soundOn ? <Volume2 aria-hidden className="size-[18px]" /> : <VolumeX aria-hidden className="size-[18px]" />}
+      </button>
+      {length && (
+        <div className="pointer-events-none absolute right-2.5 bottom-2 left-2.5 flex items-center gap-2" data-testid="video-page-progress">
+          <div className="relative h-[3px] flex-1 rounded-full bg-white/35">
+            <div className="absolute inset-y-0 left-0 rounded-full bg-white" style={{ width: `${share * 100}%` }} />
+          </div>
+          <span className="text-[12px] text-white tabular-nums" data-testid="video-page-time">
+            {`${videoLength(current) ?? '0:00'} / ${length}`}</span>
+        </div>
+      )}
+    </>
   )
 }

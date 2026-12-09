@@ -1,3 +1,4 @@
+import { cn } from '@jabiz/ui'
 import { Maximize2, Minimize2 } from 'lucide-react'
 import { useEffect, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -89,12 +90,13 @@ export function FullscreenButton({ target, video, className }: {
         event.stopPropagation()
         toggle()
       }}
-      className={[
+      // The place given wins over the corner's (`cn` merges them: P11b puts it at the top beside the sound).
+      className={cn(
         'absolute right-2 bottom-2 z-10 flex size-10 items-center justify-center rounded-full bg-black/55 text-white',
         'backdrop-blur-sm transition-colors hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-2',
         'focus-visible:outline-white',
         className,
-      ].filter(Boolean).join(' ')}
+      )}
     >
       <Icon aria-hidden className="size-5" />
     </button>

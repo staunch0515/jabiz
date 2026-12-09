@@ -222,6 +222,15 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
   const WORDS = { name: '好好学习吧', tagline: '官方 · 平台的技能图', openEnded: '长期开放 · 38520 人已答',
     noReward: '这个知识问答没有奖励。', gates: [{ title: '开放：正式身份', hint: '可以答发起方的知识问答、领奖、记学分' }] }
 
+  it('㊹b has no title under its video; ㉕b (no such flag) keeps it, as a Sponsor\'s quiz (㊹e) does (P11b)', () => {
+    page(OFFICIAL, { official: { ...WORDS, noVideoCaption: true }, achievementHolders: null })
+    expect(within(screen.getByTestId('detail-hero')).getByTestId('video')).toBeInTheDocument()
+    expect(screen.queryByTestId('detail-hero-title')).toBeNull()
+    cleanup()
+    page(OFFICIAL, { official: WORDS, achievementHolders: null })
+    expect(screen.getByTestId('detail-hero-title')).toHaveTextContent('一片叶子的旅程')
+  })
+
   it('names the platform as its author, is always open, lists the gate among the gains and has no reward', () => {
     page(OFFICIAL, { official: WORDS, achievementHolders: null })
     const author = screen.getByTestId('detail-official')

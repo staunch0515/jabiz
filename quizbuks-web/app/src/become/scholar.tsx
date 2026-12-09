@@ -45,14 +45,19 @@ export function useScholarNeeded(publication: Pick<PublicationView, 'treeId'> | 
   return { gate, needed }
 }
 
-/** "看 2 分钟视频、答 5 道题" when the quiz is read, else the short sentence. */
+/**
+ * ㊹e: "…：看 2 分钟视频、答 5 道题。" once the quiz is read; without the video's length (the card keeps none) "…：答 5 道题。";
+ * the short sentence until the quiz is read.
+ */
 export function useScholarSentence(gate: PlatformGate | undefined, country: string | null, enabled = true) {
   const { t } = useTranslation(APP)
   const quiz = useScholarQuiz(gate, country, enabled).data ?? null
-  const minutes = wholeMinutes(quiz?.videoDurationSec)
-  return quiz && minutes != null
-    ? t('become.scholar.needed', { minutes: t('become.minutes', { count: minutes }), count: questionsAnswered(quiz) })
-    : t('become.scholar.neededShort')
+  if (!quiz) return t('become.scholar.neededShort')
+  const minutes = wholeMinutes(quiz.videoDurationSec)
+  const count = questionsAnswered(quiz)
+  return minutes != null
+    ? t('become.scholar.needed', { minutes: t('become.minutes', { count: minutes }), count })
+    : t('become.scholar.neededNoVideo', { count })
 }
 
 /** The gate's node as ㊹d and ㊹e draw it beside their sentence: 42 px, to be challenged, with the gold ring (as ㊹b's). */
