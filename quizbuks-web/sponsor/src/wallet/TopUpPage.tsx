@@ -24,6 +24,7 @@ import { goToStripe, stripePageUrl } from './stripePage'
 import { STATUS_BADGES, useTopUpStatusLabel } from './WalletPage'
 import { SoundOnce } from '../qb/SoundSettings'
 import { useTopUpsHome } from './home'
+import { DetailPlaceholder, Loading } from '../shell/Placeholder'
 
 /** How long the page asks before saying it will update later. */
 export const OPEN_TIMEOUT_MS = 60_000
@@ -146,7 +147,7 @@ export function TopUpPage({ topUpId }: { topUpId: string }) {
         </section>
       )
     }
-    return <PageState kind="loading" />
+    return <Loading data-testid="topup-placeholder"><DetailPlaceholder /></Loading>
   }
   if (topUp === null) {
     return (

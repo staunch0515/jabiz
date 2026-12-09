@@ -38,6 +38,7 @@ import { TermsAgreement, acceptedVersions } from '../qb/TermsAgreement'
 
 import { SPONSOR_QUERY, useMySponsor } from './api'
 import { ProfileColumns } from './ProfileLayout'
+import { Bar, Block, FieldsPlaceholder, Loading } from '../shell/Placeholder'
 
 const FIELDS = ['displayName', 'company', 'intro', 'avatar', 'acceptTerms'] as const
 /** `AccountLimits.INTRO_LENGTH`: the shop page's "About us" too (Q65b). */
@@ -93,7 +94,22 @@ export function BasicsPage() {
         <h2 id="onboarding-title" className="text-xl font-semibold">{t('onboarding.basicTitle')}</h2>
         <p className="text-muted-foreground text-sm">{t('onboarding.intro')}</p>
       </div>
-      {sponsor.isPending && <PageState kind="loading" />}
+      {sponsor.isPending && (
+        <Loading data-testid="basics-placeholder">
+          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+            <div className="flex flex-col gap-4">
+              <Block className="h-14 w-full rounded-lg" />
+              <FieldsPlaceholder fields={4} tall />
+            </div>
+            <div className="bg-card flex flex-col gap-3 rounded-xl border p-6">
+              <Bar width="60%" className="h-4" />
+              <Bar width="90%" className="h-3" />
+              <Bar width="80%" className="h-3" />
+              <Bar width="70%" className="h-3" />
+            </div>
+          </div>
+        </Loading>
+      )}
       {sponsor.isError && <PageState kind="error" description={tQb('failed')} />}
       {sponsor.isSuccess && (
         <ProfileColumns aside={<BasicsAside />}>

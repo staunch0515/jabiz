@@ -233,6 +233,32 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(screen.queryByTestId('company-operator-write')).toBeNull()
   })
 
+  it('keeps 合作权益 current on a benefit conversation and purchase, even without a benefit role', async () => {
+    for (const path of ['/benefits/conversations/c1', '/benefits/purchases/p1']) {
+      for (const benefits of [true, false]) {
+        server({ benefits })
+        window.history.replaceState(null, '', path)
+        render(<App />)
+        const row = await screen.findByRole('navigation', { name: 'Your Sponsor pages' })
+        await waitFor(() => expect(within(row).getByTestId('page-tab-benefits')).toHaveAttribute('aria-current', 'page'))
+        expect(within(row).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page'))
+          .toHaveLength(1)
+        cleanup()
+        vi.restoreAllMocks()
+      }
+    }
+  })
+
+  it('draws no row of the Sponsor\'s own pages above the platform\'s messages', async () => {
+    server()
+    window.history.replaceState(null, '', '/company/inbox')
+    render(<App />)
+    expect(await screen.findByTestId('inbox-page')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Your Sponsor pages' })).toBeNull()
+    expect(screen.queryByTestId('page-tab-page')).toBeNull()
+    await expectAccessible()
+  })
+
   it('shows a new Sponsor the application, and leads an approved one from it to the public page', async () => {
     // Q119h (board S5): the start leads a new Sponsor to /apply (apply.test.tsx); the basics stay here.
     server({ sponsor: null, page: null })

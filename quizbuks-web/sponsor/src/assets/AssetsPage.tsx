@@ -71,6 +71,7 @@ import { clock, noteOf, placePath, spokenDuration, titleLanguages, usesOf } from
 import './libraryMessages'
 import './messages'
 import { ASSET_STATS_QUERY, formatBytes, readAssetStats, readUsage, USAGE_QUERY, type AssetStats } from './usage'
+import { Bar, Loading, RowsPlaceholder } from '../shell/Placeholder'
 
 const ALL = '*'
 
@@ -622,7 +623,7 @@ function SharedCatalog({ q }: { q: string }) {
  * ticked one by one or all, collected with `QB_ASSET_COLLECT`; the counts of those added and of those skipped as
  * already in the library follow.
  */
-function CollectDialog({ onClose, onCollected }: { onClose: () => void; onCollected: () => Promise<void> }) {
+export function CollectDialog({ onClose, onCollected }: { onClose: () => void; onCollected: () => Promise<void> }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const kindLabel = useAssetKindLabel()
@@ -655,7 +656,9 @@ function CollectDialog({ onClose, onCollected }: { onClose: () => void; onCollec
             {t('assets.collectDialog.done', { created: done.created.length, skipped: done.skipped.length })}
           </p>
         )}
-        {candidates.isPending && <PageState kind="loading" />}
+        {candidates.isPending && (
+          <Loading data-testid="asset-collect-placeholder"><Bar width="10rem" /><RowsPlaceholder rows={4} picture /></Loading>
+        )}
         {candidates.isError && <p className="text-destructive text-sm" role="alert">{problemText(candidates.error)}</p>}
         {candidates.data && !done && (list.length === 0
           ? <p className="text-muted-foreground text-sm" data-testid="asset-collect-none">{t('assets.collectDialog.none')}</p>

@@ -1,12 +1,14 @@
-import { Alert, AlertDescription, AlertTitle, PageState } from '@jabiz/ui'
+import { Alert, AlertDescription, AlertTitle, Button } from '@jabiz/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { problemText } from '../qb/problems'
+import { ApiError } from '@jabiz/client'
 import { Link } from '../qb/router'
 import { confirmVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from './api'
 import './messages'
+import { Bar, Loading } from '../shell/Placeholder'
 
 /**
  * Where the link mailed to the company's address lands (F-M3): signed in, it confirms the address once
@@ -30,23 +32,45 @@ export function VerificationConfirmPage({ search }: { search: string }) {
     }
   }, [token, confirm])
 
-  const back = <Link to={VERIFICATION_PATH} className="text-primary underline">{t('verification.back')}</Link>
+  const back = (
+    <Button asChild variant="outline" className="self-start rounded-full">
+      <Link to={VERIFICATION_PATH} data-testid="verification-confirm-back">{t('verification.back')}</Link>
+    </Button>
+  )
   return (
     <div className="flex max-w-xl flex-col gap-4" data-testid="verification-confirm">
       <h2 className="text-xl font-semibold">{t('verification.confirmTitle')}</h2>
       {!token ? (
         <p className="text-sm">{t('verification.noToken')}</p>
       ) : confirm.isPending || confirm.isIdle ? (
-        <PageState kind="loading" title={t('verification.confirming')} />
+        <Loading note={t('verification.confirming')} data-testid="verification-confirm-placeholder">
+          <Bar width="70%" />
+          <Bar width="45%" />
+        </Loading>
       ) : confirm.isError ? (
         <Alert variant="destructive" data-testid="verification-confirm-failed">
           <AlertTitle>{t('verification.confirmFailed')}</AlertTitle>
-          <AlertDescription>{problemText(confirm.error)}</AlertDescription>
+          {/* The server's own reason only (已用过… 请在企业认证页重新发送链接), not the platform's general line before it. */}
+          <AlertDescription data-testid="verification-confirm-reason">
+            {reasonOf(confirm.error)}
+          </AlertDescription>
         </Alert>
       ) : (
         <p role="status" className="text-sm" data-testid="verification-confirmed">{t('verification.confirmed')}</p>
       )}
-      <p className="text-sm">{back}</p>
+      {back}
     </div>
   )
+}
+
+/**
+ * The refusal of a mailed link: the server's own reason (QB_VERIFICATION_LINK_INVALID: 已用过… 请在企业认证页重新发送链接),
+ * without the platform's general TOKEN_INVALID line that comes with it; anything else as the server says it.
+ */
+function reasonOf(error: unknown): string {
+  if (error instanceof ApiError) {
+    const own = error.violations.filter((v) => v.ruleCode !== 'TOKEN_INVALID' && v.message)
+    if (own.length > 0) return own.map((v) => v.message).join(' ')
+  }
+  return problemText(error)
 }
