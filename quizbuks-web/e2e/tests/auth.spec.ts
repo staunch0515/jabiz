@@ -127,13 +127,11 @@ test('a Taker who forgot the password gets a link to the app\'s own page and sig
   await page.getByTestId('new-password').fill(fresh)
   await page.getByTestId('new-password-confirm').fill(fresh)
   await page.getByRole('button', { name: /password/i }).click()
-  await expect(page.getByTestId('auth-continue')).toBeVisible()
-
-  // "Continue" mails a link on a device that never signed in with a password; the password is on the same step.
-  await page.goto('/taker/login')
-  await page.getByTestId('continue-email').fill(email)
-  await page.getByTestId('continue-form').locator('button[type="submit"]').click()
-  await page.getByTestId('continue-use-password').click()
+  // Board ㉟m (v249): set, the address, no session (D36-5); "sign in" opens the password step (㉞c) with the address.
+  await expect(page.getByTestId('reset-address')).toHaveText(email)
+  await page.getByTestId('reset-sign-in').click()
+  await expect(page).toHaveURL(/\/taker\/login$/)
+  await expect(page.getByTestId('continue-address')).toContainText(email)
   await page.getByTestId('continue-password').fill(fresh)
   await page.getByTestId('continue-password-step').locator('form button[type="submit"]').click()
   await expect(page).toHaveURL(/\/welcome$/)
