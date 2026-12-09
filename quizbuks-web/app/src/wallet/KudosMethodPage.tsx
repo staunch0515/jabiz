@@ -118,10 +118,19 @@ function PayoutButton({ wallet }: { wallet: TakerWallet | undefined }) {
   )
 }
 
+/**
+ * Parts joined by " · ", with no space after a full-width closing mark: 「老街面馆（样板）· 11月29日」 (⑯d), as the
+ * bracket already carries its own space.
+ */
+export function dotted(parts: (string | null | undefined)[]): string {
+  return parts.filter((p): p is string => !!p)
+    .reduce((joined, part) => (joined === '' ? part : `${joined}${/[）」』】〉》]$/.test(joined) ? '' : ' '}· ${part}`), '')
+}
+
 /** A reward's third line: what it is worth and where it stands, as each board writes it. */
 function rewardLine(item: HistoryRow, method: RewardMethod, platform: PlatformReward | undefined,
   wallet: TakerWallet | undefined, at: string, t: (key: string, options?: Record<string, unknown>) => string):
-  { text: string; tone: Tone } {
+  { text: string; tone: Tone; tail?: string } {
   const language = i18n.language
   const day = (time: string) => dayText(time, at, language, t('history.row.today'))
   const reward = Number(item.reward ?? 0)
@@ -147,7 +156,8 @@ function rewardLine(item: HistoryRow, method: RewardMethod, platform: PlatformRe
     if (status === 'CONFIRMED') return { text: t('kudosMethod.cash.CONFIRMED', { cash, amount }), tone: 'done' }
     if (status === 'VOID') return { text: t('kudosMethod.cash.VOID', { cash, amount }), tone: 'done' }
     if (status === 'DISPUTED') return { text: t('kudosMethod.cash.DISPUTED', { cash, amount }), tone: 'owed' }
-    return { text: t('kudosMethod.cash.OWED', { cash, amount, code: item.cashCode ?? '' }), tone: 'owed' }
+    return { text: t('kudosMethod.cash.OWED', { cash, amount }), tone: 'owed',
+      tail: item.cashCode ? t('kudosMethod.cash.OWED_CODE', { code: item.cashCode }) : undefined }
   }
   const redeem = method === 'OFFLINE_REDEEM'
   const name = prizeNamed(item.prizeName, redeem ? item.redeemDescription : item.digitalDescription)
@@ -206,8 +216,7 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
   platform: PlatformReward | undefined; wallet: TakerWallet | undefined; at: string; ready: boolean }) {
   const { t } = useTranslation(APP)
   const when = item.submittedAt ?? item.startedAt
-  const sub = [item.sponsorCompany, when ? dayText(when, at, i18n.language, t('history.row.today')) : '']
-    .filter(Boolean).join(' · ')
+  const sub = dotted([item.sponsorCompany, when ? dayText(when, at, i18n.language, t('history.row.today')) : ''])
   const line = ready ? rewardLine(item, method, platform, wallet, at, t) : null
   // ⑯d (v226): an owed reward has "确认收到" whether or not the Sponsor has marked it paid (they pay outside the app).
   const canConfirm = method === 'SPONSOR_CASH' && item.cashRewardId
@@ -225,7 +234,10 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
           <span className="text-muted-foreground truncate text-[13px]" data-testid="kudos-reward-sub">{sub}</span>
           {line
             ? <span className={cn('text-[13px] font-semibold', TONE[line.tone])} data-testid="kudos-reward-line"
-              data-tone={line.tone}>{line.text}</span>
+              data-tone={line.tone}>
+              {line.tail ? <>{line.text} <span className="whitespace-nowrap" data-testid="kudos-reward-code-text">{line.tail}</span></>
+                : line.text}
+            </span>
             : <Bone.Bar width={55} />}
         </span>
       </Link>
