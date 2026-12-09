@@ -38,6 +38,7 @@ import { SETTINGS_QUERY, useSoundSetting, useSoundToggle } from '../../qb/SoundS
 import { PROFILE_QUERY } from '../ProfileForm'
 import { PickRow } from '../location/PickSheet'
 import './messages'
+import { ROW_SWITCH } from './rowSwitch'
 import { ControlRow } from './SettingsRow'
 
 type OpenSheet = 'language' | 'currency' | 'install' | null
@@ -192,7 +193,8 @@ function OtherLanguages({ language, name }: { language: ContentLanguage; name: s
   return (
     <ControlRow testId="prefs-others" hintId={`${id}-hint`} title={label} hint={t('set.prefs.othersHint')}
       control={(
-        <Switch checked={on} aria-label={label} aria-describedby={`${id}-hint`} data-testid="prefs-others-switch"
+        <Switch className={ROW_SWITCH} checked={on} aria-label={label} aria-describedby={`${id}-hint`}
+          data-testid="prefs-others-switch"
           disabled={settings.isPending || save.isPending}
           onCheckedChange={(checked) => save.mutate(checked ? [...CONTENT_LANGUAGES] : [])} />
       )} />
@@ -232,7 +234,7 @@ function SoundRow() {
   return (
     <ControlRow testId="prefs-sound" hintId={`${id}-hint`} title={t('set.prefs.sound')} hint={t('set.prefs.soundHint')}
       control={(
-        <Switch checked={sound.on} disabled={sound.disabled} aria-label={t('set.prefs.sound')}
+        <Switch className={ROW_SWITCH} checked={sound.on} disabled={sound.disabled} aria-label={t('set.prefs.sound')}
           aria-describedby={`${id}-hint`} data-testid="sound-switch" onCheckedChange={sound.toggle} />
       )} />
   )

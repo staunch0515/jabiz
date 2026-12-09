@@ -24,7 +24,7 @@ export const PROFILE_QUERY = ['qb', 'profile'] as const
 const FIELDS = ['displayName', 'countryCode', 'city', 'preferredCurrency', 'acceptTerms'] as const
 
 /** The bar at the bottom of the page that holds the button (㉗ ㉟b), above the bottom menu where there is one. */
-/** ㉟b's 开始: solid like every other primary button of the app (black; a light pill in the dark appearance). */
+/** ㉟b's 开始 and ㉗'s 保存: solid like every other primary button of the app (black; a light pill in the dark appearance). */
 export const START_BUTTON = 'bg-foreground text-background hover:bg-foreground/90'
 
 const BOTTOM_BAR = 'bg-background border-border sticky z-10 -mx-4 mt-6 flex flex-col gap-3 border-t px-4 pt-3 pb-6'
@@ -238,7 +238,7 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
           </div>
         )}
         {problem('acceptTerms') && <p className="text-destructive text-sm">{problem('acceptTerms')}</p>}
-        <Button type="submit" className={cn('h-12 w-full rounded-full text-base font-bold', welcome && START_BUTTON)}
+        <Button type="submit" className={cn('h-12 w-full rounded-full text-base font-bold', START_BUTTON)}
           disabled={save.isPending || !emailVerified || !countryCode || !displayName.trim()
             || (welcome && terms.isPending && emailVerified) || (asksTerms && !acceptTerms)}
           aria-busy={save.isPending || undefined} data-testid="profile-save">

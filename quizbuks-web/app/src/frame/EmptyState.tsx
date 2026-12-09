@@ -1,4 +1,5 @@
 import { Button, cn } from '@jabiz/ui'
+import { OUTLINE_PILL } from '../share/site/style'
 import { isValidElement, type ReactNode } from 'react'
 import { FrameLink } from './FrameLink'
 
@@ -52,7 +53,8 @@ function isAction(action: EmptyAction | ReactNode): action is EmptyAction {
 }
 
 function ActionButton({ action }: { action: EmptyAction }) {
-  const classes = 'h-11 w-full rounded-full text-[15px] font-bold'
+  // The boards' outline pill: a line and no fill, in the dark appearance too (the platform's fills itself there).
+  const classes = cn(OUTLINE_PILL, 'w-full')
   const testId = action.testId ?? 'empty-action'
   return action.to ? (
     <Button asChild variant="outline" className={classes}>

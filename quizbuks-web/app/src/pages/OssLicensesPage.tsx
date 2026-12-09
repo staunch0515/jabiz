@@ -95,7 +95,8 @@ export function OssLicensePage({ id }: { id: string }) {
   return (
     <section className="flex flex-col" aria-labelledby="oss-license-title" data-testid="oss-license">
       <TitleLead icon={FileText} id="oss-license-title" title={pkg.name}
-        note={t('oss.licenseNote', { version: pkg.version, license: pkg.license })} />
+        note={<span className="block pl-[calc(var(--x-lead-icon)+0.625rem)]" data-testid="oss-license-note">
+          {t('oss.licenseNote', { version: pkg.version, license: pkg.license })}</span>} />
       {pkg.homepage && (
         <a href={pkg.homepage} target="_blank" rel="noopener noreferrer"
           className={`${ROW} mt-3 min-h-[52px] border-t`} data-testid="oss-homepage">
@@ -106,7 +107,7 @@ export function OssLicensePage({ id }: { id: string }) {
       )}
       <h2 className={SECTION}>{t('oss.fullText')}</h2>
       {pkg.text
-        ? <pre lang="en" className="bg-muted overflow-x-auto rounded-xl p-3.5 font-mono text-[12px] leading-[1.6] break-words whitespace-pre-wrap"
+        ? <pre lang="en" className="bg-muted overflow-x-auto rounded-[12px] p-3.5 font-mono text-[12px] leading-[1.6] break-words whitespace-pre-wrap"
             data-testid="oss-text">{pkg.text}</pre>
         : <p className="text-muted-foreground text-[14px]" data-testid="oss-text">{t('oss.noText')}</p>}
       <div className="h-7" />

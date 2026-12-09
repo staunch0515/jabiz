@@ -77,7 +77,7 @@ export function AccountPage({ path }: { path: string }) {
       <LeadPart part={part} icon={CertificateIcon} title="frame.drawer.items.achievements"><CertificatesPart /></LeadPart>
     )
     case 'id': return (
-      <LeadPart part={part} icon={Store} title="set.rows.id"><div className="flex flex-col gap-8"><StaffAccount /></div></LeadPart>
+      <LeadPart part={part} icon={Store} title="set.rows.id"><div className="flex flex-col gap-4"><StaffAccount /></div></LeadPart>
     )
   }
 }

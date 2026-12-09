@@ -233,12 +233,14 @@ function Records() {
     getNextPageParam: (last) => (last.items.length < LEDGER_PAGE ? undefined : last.offset + LEDGER_PAGE),
   })
   const rows = ledger.data?.pages.flatMap((page) => page.items) ?? []
+  const noneAtAll = show === 'all' && ledger.isSuccess && rows.length === 0
   return (
     <section aria-labelledby="ledger-title" className="flex flex-col" data-testid="ledger">
       <h2 id="ledger-title" className="text-muted-foreground px-4 pt-[18px] pb-1 text-[13px] font-bold">
         {t('kudosPage.records.title')}
       </h2>
-      <div className="mx-4 my-1">
+      {/* ⑯b: with no records at all there is nothing to choose between, so no choice is drawn. */}
+      {!noneAtAll && <div className="mx-4 my-1">
         <SegmentedControl value={show} onChange={setShow} aria-label={t('kudosPage.records.show')} data-testid="ledger-show"
           className={FULL_WIDTH_SEGMENTS}
           options={[
@@ -246,14 +248,14 @@ function Records() {
             { value: 'REWARD', label: t('kudosPage.records.rewards') },
             { value: 'TRANSFER', label: t('kudosPage.records.transfers') },
           ]} />
-      </div>
+      </div>}
       {ledger.isPending ? (
         <Loading data-testid="ledger-loading"><RecordBones /></Loading>
       ) : ledger.isError && rows.length === 0 ? (
         <PageState kind="error" description={problemText(ledger.error)}
           action={<Button variant="outline" onClick={() => void ledger.refetch()}>{tQb('retry')}</Button>} />
       ) : rows.length === 0 ? (
-        <p className="text-muted-foreground px-4 py-6 text-center text-sm" data-testid="ledger-empty">
+        <p className="text-muted-foreground px-4 py-1.5 text-[15px]" data-testid="ledger-empty">
           {t('kudosPage.records.empty')}
         </p>
       ) : (
