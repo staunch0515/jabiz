@@ -453,6 +453,8 @@ jabizApp {
 - **邮件链接页**（17zz35）：统一入口的加入链接（`check` 答 `join`）在 `email-link` 页显示 `emailLink.joinTitle`、`emailLink.joinHint`、`emailLink.joinNote`、"继续"与"用别的邮箱"
   （到 `signInPath`，没有则到入口的 `app-path`）；`JoinPanel` 同样有"用别的邮箱"。`PasskeyConfirmPanel` 在可添加时另有次要的第二段 `passkeys.confirmPageDetail`、
   一整行"以后在……里管理"（`MailLinkPageBase.passkeysPath`，不给即没有）与页底 `passkeys.confirmPageNotYou`。
+- **只开邮件链接的入口**（17zz53，决策 D95）：`email-link` 页在开启 `email-link` 的每个入口上载入时调用 `check`；没有"继续"的入口只显示请求的时刻与浏览器
+  （`emailLink.requestedFrom` / `requestedAt`，在 `emailLink.signInHint` 之上），不显示地址、不问显示名；用不了的链接载入时即显示"不能用了"。
 - **`FloatingInput`**（`@jabiz/ui`）：上述的框内标签输入框；`<label>` 包住输入框，名称即标签文字，错误时 `aria-invalid` 与说明照旧。
 - **测试**：`bottom-bar.test.tsx`（只有图标、名称、实心当前项、`dim` 的不透明度与仍可点按、"更多"）、`page-action.test.tsx`（`Fab` 的 20px、`dim`、缺省不变）、
   `app-frame.test.tsx`（`AppShell` 按菜单的版式设置留给它的高度）、门户 e2e（`?look=open` 的手机：菜单 53px、按钮距右边与菜单各 20px、页面末尾的留白）、`page-tabs.test.tsx`（指示条与文字同宽、至少 56px、等分、键盘）、
@@ -551,6 +553,10 @@ jabizApp {
   登录页（`SignInForm`）据此直接到"继续"的密码一步（没有"继续"的入口填好用户名）；重设照旧不开会话（D36 第 5 条），缺省照旧是提示框；
   句子中的提供方名按 `kind` 取品牌名（Google / Apple / Facebook / LINE，`oidcProviderName`），其他取 `label`（按钮上的"用 Google 继续"不进句子）；
   通行密钥确认页的按钮只有文字；重设链接用不了时"发送链接"是整行的描边按钮。
+  17zz51（QuizBuks 画板 ㉞ ㉟ ㉙）：登录的 `orDivider="form"` 把"或"画在地址（或密码）表单与它前后的方式之间，通行密钥也算，只此一条（提供方不画自己的分隔），相邻的提供方与通行密钥是一组等距的按钮（缺省照旧）；`passkeyIcon="person"` 通行密钥按钮为带钥匙的人；
+  "继续"之后的发出页 `sentStep`：`brand: false` 手机与平板（`lg` 以下）不画标志与名字一行（`EntryLayout` 的 `brandOnPhone`，名字仍是读屏的 h1，宽屏照旧），`sign` 在标题行画 ✉（`titleIconInline` 也用于 `mail`），`mailboxIcon: false` "打开邮箱"只有文字，`spamAtFoot` 把"没收到？看看垃圾邮件"放在页底（`MailSent` 的 `spamAtFoot`：该行带 `data-slot="entry-foot"`，开放外观的那一栏在 `lg` 以下随之填满页面）；
+  `LinkedIdentities` 的句子与按钮用 `oidcProviderName`（"关联 Google"，不用登录按钮的 `label`），它的轮廓按钮在暗色下同入口页一样不填底色（17zz49）；
+  `mailboxOrMailApp` 作为 `mailbox`：已知的网页邮箱照旧，否则手机上开邮件 App（iPhone `message://`，Android `APP_EMAIL` 的 intent，`mailAppUrl`），电脑上不显示；App 的链接在本页打开。
   验证页打开即检查链接（不用掉），不能用的当即说明；没有会话时向本浏览器的标签页要会话、取得后在其中自己用掉链接（D89：验证令牌不离开本页，只发绑定公钥的证明；不是选项，`admin` 与会话在设备上的入口不参与）。
 
 ### 14.3 更多的呈现选项（17zz42，QuizBuks 画板 S1a、S1b、S2）
