@@ -19,6 +19,8 @@ export interface EditorSection {
   mark: SectionMark
   /** One line of what it holds, shown while it is closed. */
   summary?: ReactNode
+  /** S9t: a short note at the right of its line in the outline ("差 2", "2 份用中文"). */
+  note?: string
 }
 
 function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
@@ -33,16 +35,18 @@ function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
 }
 
 /** The list of the sections on the left: each opens and scrolls to its section. */
-export function SectionOutline({ sections, open, onOpen, plain, chips }: { sections: readonly EditorSection[]
+export function SectionOutline({ sections, open, onOpen, plain, chips, label }: { sections: readonly EditorSection[]
   open: string | null
   onOpen: (key: string) => void
   /** Q119p (S12): a page that cannot be changed draws its sections without marks. */
   plain?: boolean
   /** Q119v (S12 at 390): below the wide layout, a row of chips that wraps instead of a column. */
-  chips?: boolean }) {
+  chips?: boolean
+  /** S9t: the outline's name when it is of a language ("这个知识问答的各节（English）"). */
+  label?: string }) {
   const { t } = useTranslation(SPONSOR)
   return (
-    <nav aria-label={t('editorPage.outline')} data-testid="editor-outline"
+    <nav aria-label={label ?? t('editorPage.outline')} data-testid="editor-outline"
       className={cn('flex flex-col gap-0.5', chips && 'max-lg:flex-row max-lg:flex-wrap max-lg:gap-2')}>
       {sections.map((section) => (
         <a key={section.key} href={`#section-${section.key}`} data-testid={`outline-${section.key}`}
@@ -60,6 +64,11 @@ export function SectionOutline({ sections, open, onOpen, plain, chips }: { secti
           }}>
           {!plain && <Mark mark={section.mark} />}
           <span className={cn('min-w-0 flex-1 truncate', chips && 'max-lg:flex-none')}>{section.title}</span>
+          {section.note && ' '}
+          {section.note && (
+            <span className={cn('shrink-0 text-xs font-normal', section.mark === 'todo' ? 'text-warning'
+              : 'text-muted-foreground')} data-testid={`outline-note-${section.key}`}>{section.note}</span>
+          )}
         </a>
       ))}
     </nav>

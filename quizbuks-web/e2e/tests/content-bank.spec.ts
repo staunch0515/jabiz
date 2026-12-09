@@ -105,20 +105,24 @@ test('a Sponsor translates a large bank a page at a time (F-S6c)', async ({ page
   await page.getByTestId('editor-language-ja').click()
   // S-2 (board S9): the editor opens on the questions.
   await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
+  // S9t: only what needs doing at first; every question under "All".
+  await expect(page.getByTestId('translate-filter-pending')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('translate-filter-all').click()
   const questions = page.getByTestId('translation-questions')
   await expect(questions.getByTestId('translations-page')).toHaveText('Page 1 of 2')
   // Each question with its two options.
   await expect(questions.getByTestId('translation-text')).toHaveCount(150)
   await questions.getByTestId('translations-next').click()
   await expect(questions.getByTestId('translations-page')).toHaveText('Page 2 of 2')
+  await expect(questions.getByTestId('translate-question').first()).toHaveAttribute('data-no', '51')
   const row = questions.getByTestId('translation-text').first()
-  await expect(row).toContainText('Question 51')
+  await expect(row.getByTestId('translation-source')).toHaveText('Bank Q51')
   await expect(row).toHaveAttribute('data-state', 'missing')
   await expectAccessible(page, 'translations page 2')
 
+  // S9t: saved when the box is left; the page stays on page 2.
   await row.getByTestId('translation-input').fill('バンク 問 51')
-  await questions.getByTestId('translation-page-save').click()
-  // Saved, and read back from the server as done; the page stays on page 2.
+  await row.getByTestId('translation-input').press('Tab')
   await expect(questions.getByTestId('translation-text').first()).toHaveAttribute('data-state', 'done')
   await expect(questions.getByTestId('translation-text').first().getByTestId('translation-input'))
     .toHaveValue('バンク 問 51')
@@ -129,7 +133,7 @@ test('a Sponsor translates a large bank a page at a time (F-S6c)', async ({ page
   expect(saved.stemState).toBe('done')
 
   // Only what needs doing: the question translated has its options still to do; question 1 has everything.
-  await page.getByTestId('translation-only-pending').click()
+  await page.getByTestId('translate-filter-pending').click()
   await expect(questions.getByTestId('translations-page')).toHaveText('Page 1 of 2')
 })
 

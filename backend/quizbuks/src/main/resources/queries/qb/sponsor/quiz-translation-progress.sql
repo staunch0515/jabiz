@@ -4,7 +4,8 @@ description: >-
   F-S6c: how far each of the other languages of one of the sponsor's own quizzes is translated
   (docs/quizbuks/plans/impl/F-S6.md §3.5b) - per language, how many of the base's texts (title, introduction, each
   question's text and each option's) have no translation and how many are out of date, by the rule of
-  content.QuizLanguages and qb.sponsor.quiz-translations; the materials are counted by the page from the draft
+  content.QuizLanguages and qb.sponsor.quiz-translations, and how many are done (S9t: "42 处里已译 40"); the
+  materials are counted by the page from the draft
 entities: [QbQuiz, QbQuestion, QbOption, QbContentTranslation]
 datasets:
   QbQuiz: urn:jabiz:dataset:sponsor:QbQuiz
@@ -17,6 +18,7 @@ results:
   language: { kind: { type: text, maxLength: 2 } }
   missing:  { kind: { type: numeric, precision: 6, scale: 0 } }
   stale:    { kind: { type: numeric, precision: 6, scale: 0 } }
+  done:     { kind: { type: numeric, precision: 6, scale: 0 } }
 list:
   sorts: [language]
   defaultSort: { field: language, asc: true }
@@ -30,7 +32,8 @@ permissions: [qb.content.write]
 SELECT
     g.language AS language,
     CAST(count(*) FILTER (WHERE g.state = 'missing') AS numeric(6, 0)) AS missing,
-    CAST(count(*) FILTER (WHERE g.state = 'stale') AS numeric(6, 0))   AS stale
+    CAST(count(*) FILTER (WHERE g.state = 'stale') AS numeric(6, 0))   AS stale,
+    CAST(count(*) FILTER (WHERE g.state = 'done') AS numeric(6, 0))    AS done
 FROM (SELECT
           l.language,
           CASE

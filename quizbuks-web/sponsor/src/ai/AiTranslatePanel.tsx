@@ -185,7 +185,11 @@ function translationFailure(t: (key: string) => string, code: string | null): st
  * summary with their discard. The candidates themselves show under each text of the translations' form, which saves
  * the ones the sponsor checked; a job of another language says so here.
  */
-export function AiTranslatePanel({ language, job }: { language: ContentLanguage; job: AiJob | null }) {
+export function AiTranslatePanel({ language, job, bare, generateLabel }: { language: ContentLanguage
+  job: AiJob | null
+  /** S9t: only the button and the job's state, in the line over the texts ("AI 翻译这 2 处"), no card of its own. */
+  bare?: boolean
+  generateLabel?: string }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
@@ -210,15 +214,17 @@ export function AiTranslatePanel({ language, job }: { language: ContentLanguage;
   const name = spacedName(tQb(`languages.${language}`), i18n.language)
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border p-3" aria-label={t('ai.translate.title')}
-      data-testid="ai-translate" data-status={job?.status ?? 'NONE'}>
-      <div className="flex flex-col gap-1">
-        <h3 className="flex items-center gap-2 text-sm font-medium">
-          <Languages aria-hidden className="size-4" />
-          {t('ai.translate.title')}
-        </h3>
-        <p className="text-muted-foreground text-sm">{t('ai.translate.intro', { language: name })}</p>
-      </div>
+    <section className={bare ? 'flex flex-wrap items-center gap-3' : 'flex flex-col gap-3 rounded-md border p-3'}
+      aria-label={t('ai.translate.title')} data-testid="ai-translate" data-status={job?.status ?? 'NONE'}>
+      {!bare && (
+        <div className="flex flex-col gap-1">
+          <h3 className="flex items-center gap-2 text-sm font-medium">
+            <Languages aria-hidden className="size-4" />
+            {t('ai.translate.title')}
+          </h3>
+          <p className="text-muted-foreground text-sm">{t('ai.translate.intro', { language: name })}</p>
+        </div>
+      )}
       {usage.isError && <p className="text-destructive text-sm">{tQb('failed')}</p>}
       {usage.isSuccess && !enabled && (
         <Button variant="outline" className="w-fit" disabled data-testid="ai-translate-off">
@@ -227,10 +233,11 @@ export function AiTranslatePanel({ language, job }: { language: ContentLanguage;
         </Button>
       )}
       {usage.isSuccess && enabled && !running && !(ready && mine) && (
-        <Button variant="outline" className="w-fit" disabled={editing.stale || usage.data.remainingTokens === 0}
+        <Button variant="outline" className={bare ? 'w-fit rounded-full' : 'w-fit'}
+          disabled={editing.stale || usage.data.remainingTokens === 0}
           data-testid="ai-translate-generate" onClick={() => setAsking(true)}>
-          <Languages aria-hidden />
-          {t('ai.translate.generate')}
+          {!bare && <Languages aria-hidden />}
+          {generateLabel ?? t('ai.translate.generate')}
         </Button>
       )}
       {running && (
