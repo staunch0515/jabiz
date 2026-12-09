@@ -47,6 +47,10 @@ describe('a prize\'s pass (Q121e board ㊶)', () => {
     expect(screen.queryByTestId('pass-dialog')).toBeNull()
     expect(screen.queryByTestId('pass-renew')).toBeNull()
     expect(page.textContent).not.toMatch(/[×‹]/)
+    // ㊶ (v202) draws no bottom menu and no scan button; the wide screen's left column stays.
+    expect(screen.queryByTestId('bottom-menu')).toBeNull()
+    expect(screen.queryByTestId('page-fab')).toBeNull()
+    expect(screen.getByTestId('side-rail')).toBeInTheDocument()
     expect(posted.filter((p) => p.path === '/api/processes/QB_REDEMPTION_PASS_ISSUE/latest').map((p) => p.body))
       .toEqual([{ redemptionId: 'r1' }])
     await expectAccessible()

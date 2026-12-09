@@ -53,7 +53,7 @@ const en = {
     findQuiz: 'Find a quiz on Home',
     row: {
       pass: 'Show my pass',
-      cashName: 'Cash reward',
+      cashName: 'Cash {{cash}}',
       worth: '{{status}} · worth {{amount}}',
       code: 'code {{code}}',
       status: {
@@ -152,7 +152,7 @@ const zh = {
     findQuiz: '去首页找知识问答',
     row: {
       pass: '出示领奖码',
-      cashName: '现金奖励',
+      cashName: '现金 {{cash}}',
       worth: '{{status}} · 值 {{amount}}',
       code: '编码 {{code}}',
       status: {
@@ -252,7 +252,7 @@ const ja = {
     findQuiz: 'ホームでクイズを探す',
     row: {
       pass: '引き換えパスを表示',
-      cashName: '現金の報酬',
+      cashName: '現金 {{cash}}',
       worth: '{{status}} · {{amount}}相当',
       code: 'コード {{code}}',
       status: {

@@ -112,8 +112,9 @@ const CARD = (over: Partial<FeedCard>): FeedCard => ({
 beforeEach(async () => {
   await i18next.changeLanguage('zh')
   readMap.mockResolvedValue(teaMountain())
-  readFeed.mockResolvedValue({ items: [CARD({}), CARD({ publicationId: 'p-3', name: '一杯好茶的水温与时间',
-    rewardMethod: 'DIGITAL_PRIZE', maxReward: 200, digitalDescription: '品鉴杯 1 只。寄到家', endAt: local(12, 14, 20, 0) })],
+  readFeed.mockResolvedValue({ items: [CARD({ gainNodes: 1 }), CARD({ publicationId: 'p-3', name: '一杯好茶的水温与时间',
+    rewardMethod: 'DIGITAL_PRIZE', maxReward: 200, digitalDescription: '品鉴杯 1 只。寄到家', endAt: local(12, 14, 20, 0),
+    gainNodes: 1, gainAchievement: '冲泡有心得' })],
   offset: 0, limit: 2, total: 8 })
 })
 afterEach(() => vi.clearAllMocks())
@@ -251,8 +252,8 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     expect(within(more).getByRole('heading')).toHaveTextContent(`${SPONSOR}还有 8 个进行中`)
     const rows = within(more).getAllByTestId('result-more-row')
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toHaveTextContent('饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天')
-    expect(rows[1]).toHaveTextContent('一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 还剩 12 天')
+    expect(rows[0]).toHaveTextContent('饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天点亮 1 个技能点')
+    expect(rows[1]).toHaveTextContent('一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 还剩 12 天点亮 1 个技能点 · 成就「冲泡有心得」')
     expect(within(more).getByTestId('result-more-all')).toHaveTextContent('看全部 8 个')
     expect(within(more).getByTestId('result-more-all')).toHaveAttribute('href', '/s/yunling?tab=publications')
     expect(readFeed).toHaveBeenCalledWith(expect.objectContaining({ sameSponsorAs: 'p-1', limit: 2, count: true }))
@@ -322,8 +323,34 @@ describe('③b ResultFail: not passed', () => {
       .toEqual(['看答案解析', '更多知识问答'])
     // T3: board ③b has no "联系发起方" either.
     expect(screen.queryByTestId('result-contact-sponsor')).toBeNull()
-    await screen.findByTestId('result-more')
+    // The first row is the Sponsor's (their initial, not the quiz's), then the quiz's name.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(SPONSOR)
+    expect(screen.getByTestId('sponsor-initial')).toHaveTextContent('云')
+    expect(screen.getByTestId('result-name')).toHaveTextContent(NAME)
+    // 接着答 (v174): two rows, each with what it pays and what it lights, and "看全部 8 个".
+    const more = await screen.findByTestId('result-more')
+    expect(within(more).getByRole('heading')).toHaveTextContent(`${SPONSOR}还有 8 个进行中`)
+    const rows = within(more).getAllByTestId('result-more-row')
+    expect(rows.map((row) => row.textContent?.replace(/\s/g, ' '))).toEqual([
+      '饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天点亮 1 个技能点',
+      '一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 还剩 12 天点亮 1 个技能点 · 成就「冲泡有心得」'])
+    expect(within(rows[0]).getByTestId('result-more-gains')).toHaveClass('text-primary')
+    expect(within(more).getByTestId('result-more-all')).toHaveTextContent('看全部 8 个')
+    // In the board's order: the two sentences, the block, the foot.
+    const order = ['result-none', 'result-more', 'result-actions'].map((id) => screen.getByTestId(id))
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
     await expectAccessible(container)
+  })
+
+  it('has no 接着答 block when the Sponsor has no other open quiz', async () => {
+    readFeed.mockResolvedValue({ items: [], offset: 0, limit: 2, total: 0 })
+    draw(attempt({ right: 6, score: 30, passed: false }))
+    await vi.waitFor(() => expect(readFeed).toHaveBeenCalled())
+    await act(async () => undefined)
+    await vi.waitFor(() => expect(screen.queryByTestId('result-more-loading')).toBeNull())
+    expect(screen.queryByTestId('result-more')).toBeNull()
   })
 
   it('passes axe in the dark appearance too', async () => {

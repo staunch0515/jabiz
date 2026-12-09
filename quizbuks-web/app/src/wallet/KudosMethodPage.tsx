@@ -175,7 +175,7 @@ function rewardLine(item: HistoryRow, method: RewardMethod, platform: PlatformRe
   return line(t(`kudosMethod.digital.${status}`), tone)
 }
 
-/** "确认收到" on a cash reward the Sponsor marked paid (the result page's confirm). */
+/** "确认收到" on an owed cash reward (the result page's confirm). */
 function ConfirmCash({ item }: { item: HistoryRow }) {
   const { t } = useTranslation(APP)
   const queryClient = useQueryClient()
@@ -209,10 +209,9 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
   const sub = [item.sponsorCompany, when ? dayText(when, at, i18n.language, t('history.row.today')) : '']
     .filter(Boolean).join(' · ')
   const line = ready ? rewardLine(item, method, platform, wallet, at, t) : null
+  // ⑯d (v226): an owed reward has "确认收到" whether or not the Sponsor has marked it paid (they pay outside the app).
   const canConfirm = method === 'SPONSOR_CASH' && item.cashRewardId
-    && (item.cashStatus === 'MARKED_PAID' || item.cashStatus === 'OVERDUE')
-  // ⑯'s record wording where the button will be once the Sponsor has marked it paid.
-  const waiting = method === 'SPONSOR_CASH' && (item.cashStatus ?? 'DUE') === 'DUE'
+    && ['DUE', 'MARKED_PAID', 'OVERDUE'].includes(item.cashStatus ?? 'DUE')
   const showCode = method === 'OFFLINE_REDEEM' && item.redemptionId && (item.redeemStatus ?? 'DUE') === 'DUE'
   return (
     <li className="border-border flex items-center gap-3 border-b px-3.5 py-2.5" data-testid="kudos-reward"
@@ -231,11 +230,6 @@ function Reward({ item, method, platform, wallet, at, ready }: { item: HistoryRo
         </span>
       </Link>
       {canConfirm && <ConfirmCash item={item} />}
-      {waiting && (
-        <span className="text-muted-foreground shrink-0 text-[13px] font-semibold" data-testid="kudos-reward-waiting">
-          {t('kudosMethod.waiting')}
-        </span>
-      )}
       {showCode && (
         <Link to={passShowPath(item.redemptionId!)} data-testid="kudos-reward-code"
           className="bg-foreground text-background flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-bold">

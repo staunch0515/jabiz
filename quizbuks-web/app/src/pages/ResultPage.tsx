@@ -203,7 +203,8 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
   }
   const status = cash?.status ?? 'DUE'
   const variant = status === 'CONFIRMED' ? 'success' : status === 'OVERDUE' || status === 'DISPUTED' ? 'warning' : 'default'
-  const canConfirm = status === 'MARKED_PAID' || status === 'OVERDUE'
+  // ⑯d (v226): the Sponsor pays outside the app, so the taker confirms as soon as they have it.
+  const canConfirm = status === 'DUE' || status === 'MARKED_PAID' || status === 'OVERDUE'
   const canDispute = status === 'DUE' || status === 'MARKED_PAID' || status === 'OVERDUE'
   return (
     <Alert variant={variant} data-testid="result-reward" data-status="CASH" data-cash-status={status}>

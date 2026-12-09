@@ -9,6 +9,7 @@ import { MY_PASSES_PATH } from '../frame/areas'
 import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { PRIZES_QUERY, readPrize, type Prize } from '../frame/prizes'
+import { useHidePhoneNav } from '../frame/Header'
 import { APP } from '../messages'
 import { formatKudos } from '../qb/kudos'
 import { serverNow } from '../qb/legal'
@@ -132,6 +133,8 @@ export function PassShowPage({ redemptionId }: { redemptionId: string }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
+  // Boards ㊶ ⑩ (v202) draw no bottom menu: the phone's is left out, the wide screen's columns stay.
+  useHidePhoneNav()
   const visible = useVisible()
   const prize = useQuery({
     queryKey: [...PRIZES_QUERY, 'one', redemptionId],

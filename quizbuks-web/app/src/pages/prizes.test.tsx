@@ -39,9 +39,9 @@ describe('the tab "To collect" (F-F4)', () => {
     expect(within(rows[1]).getByTestId('prize-status')).toHaveTextContent('Sponsor paid · worth 100 Kudos · code C-ABCD1234')
     expect(within(rows[1]).getByTestId('prize-when')).toHaveTextContent('Confirm on the result once received')
     expect(within(rows[2]).getByTestId('prize-status')).toHaveTextContent('Sent · worth 100 Kudos')
-    // The prize's own name; a cash reward's is "Cash reward"; the kind is read out only (the icon shows it).
+    // The prize's own name; a cash reward's is its yen ("Cash ¥100"); the kind is read out only (the icon shows it).
     expect(within(rows[0]).getByTestId('prize-name')).toHaveTextContent('A bowl of noodles')
-    expect(within(rows[1]).getByTestId('prize-name')).toHaveTextContent('Cash reward')
+    expect(within(rows[1]).getByTestId('prize-name')).toHaveTextContent('Cash ¥100')
     expect(within(rows[1]).getByTestId('prize-kind')).toHaveClass('sr-only')
     expect(within(rows[0]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a1')
     expect(within(rows[1]).getByTestId('prize-open')).toHaveAttribute('href', '/result/a2')
@@ -68,6 +68,9 @@ describe('the tab "To collect" (F-F4)', () => {
     await screen.findAllByTestId('prize-row')
     expect(queries('qb.app.prizes').some((call) => (call.body as { params: { open: boolean } }).params.open === true))
       .toBe(true)
+    // ⑨ (v226): cash, then to collect, then digital; each kind newest first (the server sorts).
+    const list = queries('qb.app.prizes').find((call) => !(call.body as { count?: boolean }).count)
+    expect((list!.body as { sorts: unknown }).sorts).toEqual([{ field: 'kindOrder', asc: true }, { field: 'dueAt', asc: false }])
     // Q114 C15: a switch, not a second row of choices under the tab.
     await userEvent.click(screen.getByRole('switch', { name: 'Include settled prizes' }))
     await waitFor(() => expect(screen.getAllByTestId('prize-row')).toHaveLength(4))
@@ -134,7 +137,7 @@ describe('待领奖 ⑨ ⑨b (Q121d), in the board\'s words', () => {
     const text = (id: string) => rows.map((row) => within(row).queryByTestId(id)?.textContent?.replace(/\s/g, ' ') ?? null)
     expect(screen.getByTestId('prizes-intro')).toHaveTextContent('你赢得、还要处理的奖品：到发起方那里领取、确认收到，或等发起方发来。')
     expect(screen.getByRole('switch', { name: '包括已处理的奖品' })).not.toBeChecked()
-    expect(text('prize-name')).toEqual(['现金奖励', '古树普洱试饮装 1 份', '雪乡电子门票 1 张'])
+    expect(text('prize-name')).toEqual(['现金 ¥500', '古树普洱试饮装 1 份', '雪乡电子门票 1 张'])
     expect(rows[1]).toHaveTextContent('一片叶子背后的山 · 云岭茶舍（样板）')
     expect(text('prize-status')).toEqual(['待收 · 值 500 学分 · 编码 7K2F', '待领取 · 值 100 学分', '待发来 · 值 120 学分'])
     expect(text('prize-when')).toEqual(['收到后到结果页确认', '领取期限 12月31日', '发起方 12月5日前发来'])

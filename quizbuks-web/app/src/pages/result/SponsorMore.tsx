@@ -16,6 +16,7 @@ import { LazyImage } from '../../qb/view/LazyImage'
 import { daysLeft } from './model'
 import { prizeOf } from '../../qb/view/prize'
 import { sitePath } from '../../share/site/paths'
+import { QBVIEW } from '../../qb/view/messages'
 
 /** How many of the Sponsor's other publications the section lists (board ③). */
 export const MORE_ROWS = 2
@@ -64,6 +65,7 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
   now?: Date
 }) {
   const { t } = useTranslation(APP)
+  const { t: tView } = useTranslation(QBVIEW)
   return (
     <section aria-labelledby="result-more-title" className="border-border flex flex-col border-t pt-3.5" data-testid="result-more">
       <h2 id="result-more-title" className="text-muted-foreground pb-0.5 text-[13px] font-bold">
@@ -72,7 +74,13 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
       <ul className="flex flex-col">
         {cards.slice(0, MORE_ROWS).map((card) => {
           const left = daysLeft(card.endAt, now)
-          const prize = card.rewardMethod === 'DIGITAL_PRIZE' ? prizeOf(card) ?? '' : ''
+          // ③b: a prize by its name, to collect or digital ("品鉴杯 1 只 · 值 200 学分").
+          const prize = prizeOf(card) ?? ''
+          // ③b, as the home's post (①): the node it lights while not yet lit, and the achievement it grants.
+          const gains = [
+            card.gainNodes ? tView('feed.gains.nodes', { count: card.gainNodes }) : null,
+            card.gainNodes && card.gainAchievement ? tView('feed.gains.achievement', { name: card.gainAchievement }) : null,
+          ].filter(Boolean)
           return (
             <li key={card.publicationId}>
               <Link to={`/p/${encodeURIComponent(card.publicationId)}`} data-testid="result-more-row"
@@ -92,6 +100,11 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
                       <span className="text-muted-foreground">{t('result.separator')}{t('result.moreLeft', { count: left })}</span>
                     )}
                   </span>
+                  {gains.length > 0 && (
+                    <span className="text-primary text-[13px] font-semibold" data-testid="result-more-gains">
+                      {gains.join(' · ')}
+                    </span>
+                  )}
                 </span>
                 <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
               </Link>
