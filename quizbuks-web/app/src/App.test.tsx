@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { ACCOUNT_SECURITY_PATH } from './pages/accountPaths'
 import { soundEnabled } from './qb/sound'
 import './messages'
 
@@ -74,6 +75,15 @@ function server(me?: Me, providers: unknown[] = []) {
         return json(200, { signUp: linkSignUp })
       case '/api/auth/oidc/providers':
         return json(200, providers)
+      // P7 (boards ㉟g ㉟h): the verification link's check answers its address (platform 17zz50, D93).
+      case '/api/auth/verify-email/check':
+        return json(200, { passwordRequired: false, ownSession: false, email: 'new@example.com' })
+      case '/api/auth/verify-email':
+        return new Response(null, { status: 204 })
+      // P7 (board ㉟k): the provider's address has an account already.
+      case '/api/auth/oidc/callback':
+        return json(403, { status: 403, email: 'you@gmail.com',
+          violations: [{ field: null, ruleCode: 'OIDC_ACCOUNT_EXISTS', message: 'x' }] })
       case '/api/auth/account/passkeys':
         return json(200, [])
       case '/api/auth/account/deletion':
@@ -538,6 +548,56 @@ describe('the entry pages (platform 17zk; P4)', () => {
     const collapsed = document.querySelector('[data-slot="entry-notice"][data-collapsed]')!
     expect(collapsed.querySelector('summary')).toHaveTextContent('offline')
     await expectAccessible()
+  })
+})
+
+describe('the mailed links and the provider\'s return in the boards\' words (P7; platform 17zz50)', () => {
+  it('asks to confirm the new address, bold, with the line for whoever did not change it (board ㉟g)', async () => {
+    await changeLanguage('zh')
+    server()
+    window.history.replaceState(null, '', '/auth/verify-email?entry=app&token=abc')
+    render(<App />)
+    expect(await screen.findByTestId('verify-address')).toHaveTextContent('new@example.com')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('确认这个邮箱是你的')
+    expect(screen.getByTestId('verify-email')).toHaveTextContent('确认后，登录链接和通知都发到这个邮箱。')
+    expect(screen.getByTestId('verify-not-you')).toHaveTextContent('不是你换的邮箱？不用理会这封邮件，什么都不会改。')
+    await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
+    expect(screen.getByTestId('verify-start')).toHaveTextContent(/^确认$/)
+    await expectAccessible()
+  })
+
+  it('says the address is confirmed under a ✓ and goes back to "Sign-in and security" (board ㉟h)', async () => {
+    await changeLanguage('zh')
+    const { posted } = server()
+    window.history.replaceState(null, '', '/auth/verify-email?entry=app&token=abc')
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('verify-start')).toBeEnabled(), { timeout: 4000 })
+    await userEvent.click(screen.getByTestId('verify-start'))
+    expect(await screen.findByTestId('verify-state')).toHaveTextContent('以后用 new@example.com 登录。')
+    expect(posted.map((p) => p.path)).toContain('/api/auth/verify-email')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('邮箱已确认')
+    expect(screen.getByTestId('verified-address').tagName).toBe('B')
+    const next = screen.getByTestId('auth-continue')
+    expect(next).toHaveTextContent('回到登录与安全')
+    expect(next).toHaveAttribute('href', ACCOUNT_SECURITY_PATH)
+    expect(screen.queryByTestId('verify-not-you')).toBeNull()
+    await expectAccessible()
+  })
+
+  it('names Google by its name and the row to link it in, when its address has an account (board ㉟k)', async () => {
+    await changeLanguage('zh')
+    server(undefined, [{ id: 'google', label: '用 Google 继续', kind: 'google' }])
+    window.sessionStorage.setItem('jabiz.session.app.oidcPurpose', 'SIGN_IN')
+    window.sessionStorage.setItem('jabiz.session.app.oidcProvider', 'google')
+    window.sessionStorage.setItem('jabiz.session.app.oidcBinder', 'b1')
+    window.history.replaceState(null, '', '/login/oidc?state=s1&code=c1')
+    render(<App />)
+    expect(await screen.findByTestId('oidc-address')).toHaveTextContent('you@gmail.com')
+    const error = screen.getByTestId('oidc-error')
+    expect(error).toHaveTextContent('you@gmail.com 已经用邮件登录过好好学习吧。为了安全，不会把 Google 自动连到这个账号上。')
+    expect(error).toHaveTextContent('先用邮件登录，再到「登录与安全」的「用其他账号登录」连上 Google，以后就能直接用 Google 登录。')
+    expect(error).not.toHaveTextContent('用 Google 继续')
+    window.sessionStorage.clear()
   })
 })
 

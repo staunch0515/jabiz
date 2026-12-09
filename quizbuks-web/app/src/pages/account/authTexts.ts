@@ -99,3 +99,60 @@ addMessages(APP, {
     },
   },
 })
+
+/*
+ * Boards ㉟g ㉟h (v197): the verification link's page and its done state, in the boards' words (the address and the
+ * way to "Sign-in and security" are the platform's, 17zz50). ㉟g's second sentence (the old address no longer signs
+ * in) needs the old address, which the link's page does not have: left out (reported, P7 g3).
+ * Board ㉟k (v197): the provider's name in the sentences is the platform's; the row the board names is the app's own.
+ */
+addMessages(AUTH_NAMESPACE, {
+  en: {
+    account: {
+      verifyTitle: 'Confirm this address is yours',
+      verifyHint: 'After you confirm, sign-in links and notifications go to this address.',
+      verify: 'Confirm',
+      verifyNotYou: 'Didn\'t change your address? Ignore this mail; nothing changes.',
+      verifiedTitle: 'Address confirmed',
+      verifiedAsBefore: 'From now on, sign in with ',
+      verifiedAsAfter: '.',
+      verifiedNext: 'Back to Sign-in and security',
+    },
+    oidc: {
+      existsAfter: ` has signed in to ${BRAND.names.en} by mail before. To be safe, {{provider}} is not linked to that account by itself.`,
+      existsNext: 'Sign in by mail first, then link {{provider}} under "Sign in with other accounts" in "Sign-in and security". After that, {{provider}} signs you in directly.',
+    },
+  },
+  zh: {
+    account: {
+      verifyTitle: '确认这个邮箱是你的',
+      verifyHint: '确认后，登录链接和通知都发到这个邮箱。',
+      verify: '确认',
+      verifyNotYou: '不是你换的邮箱？不用理会这封邮件，什么都不会改。',
+      verifiedTitle: '邮箱已确认',
+      verifiedAsBefore: '以后用 ',
+      verifiedAsAfter: ' 登录。',
+      verifiedNext: '回到登录与安全',
+    },
+    oidc: {
+      existsAfter: ` 已经用邮件登录过${BRAND.names.zh}。为了安全，不会把 {{provider}} 自动连到这个账号上。`,
+      existsNext: '先用邮件登录，再到「登录与安全」的「用其他账号登录」连上 {{provider}}，以后就能直接用 {{provider}} 登录。',
+    },
+  },
+  ja: {
+    account: {
+      verifyTitle: 'このメールアドレスがご本人のものか確認',
+      verifyHint: '確認すると、ログインリンクとお知らせはこのアドレスに届きます。',
+      verify: '確認する',
+      verifyNotYou: '心当たりがない場合は、このメールを無視してください。何も変わりません。',
+      verifiedTitle: 'メールアドレスを確認しました',
+      verifiedAsBefore: 'これからは ',
+      verifiedAsAfter: ' でログインします。',
+      verifiedNext: '「ログインとセキュリティ」に戻る',
+    },
+    oidc: {
+      existsAfter: ` は以前メールで${BRAND.names.ja}にログインしています。安全のため、{{provider}} はこのアカウントに自動では連携されません。`,
+      existsNext: 'まずメールでログインし、「ログインとセキュリティ」の「ほかのアカウントでログイン」で {{provider}} を連携してください。以後は {{provider}} で直接ログインできます。',
+    },
+  },
+})
