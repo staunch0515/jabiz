@@ -95,6 +95,9 @@ describe('the application (board S5)', () => {
     const header = screen.getByTestId('apply-header')
     expect(within(header).getByTestId('apply-chip')).toHaveTextContent('还在申请')
     expect(within(header).getByTestId('apply-help')).toHaveAttribute('href', '/help')
+    // Board S5: the "?" in an outlined circle, as the console's header draws it.
+    expect(within(header).getByTestId('apply-help')).toHaveTextContent('?')
+    expect(within(header).getByTestId('apply-help')).toHaveClass('rounded-full')
     expect(within(header).getByTestId('apply-menu-open')).toHaveTextContent('陈静')
     expect(screen.queryByRole('navigation', { name: /区域|Areas/ })).toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('申请成为发起方')
@@ -123,6 +126,9 @@ describe('the application (board S5)', () => {
     expect(within(header).getByTestId('apply-menu-caret')).toBeInTheDocument()
     expect(screen.getByTestId('apply-note')).toHaveTextContent(
       '提交后一般一个工作日内有结果，会寄邮件给你。在这之前可以先写知识问答，只是不能发布。')
+    // Board S5: the note left of the two buttons, on one row on a wide screen.
+    expect(screen.getByTestId('apply-foot')).toHaveClass('sm:flex-row')
+    expect(screen.getByTestId('apply-foot').firstElementChild).toBe(screen.getByTestId('apply-note'))
     // The consent in one line, both texts linked in it, the terms' version the one in effect.
     expect(await screen.findByTestId('apply-terms-sponsor')).toHaveTextContent('发起方条款（第 3 版）')
     expect(screen.getByTestId('apply-terms-block')).toHaveTextContent('我已阅读并同意 发起方条款（第 3 版） 和 隐私政策')

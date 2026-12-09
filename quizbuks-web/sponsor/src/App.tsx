@@ -42,6 +42,7 @@ import { QB } from './qb/messages'
 import { navigate, navigation, Redirect, useLocation } from './qb/router'
 import { useSessionLock } from './qb/session'
 import { useSoundSetting } from './qb/SoundSettings'
+import { GatePlaceholder } from './shell/GatePlaceholder'
 import { legacyTarget } from './shell/legacy'
 import { HOME_PATH } from './shell/paths'
 import { pageOf } from './shell/routes'
@@ -126,11 +127,11 @@ function SignedIn({ path }: { path: string }) {
   // S1: the platform's unread messages, on "Platform messages" under the name.
   const unreadInbox = useUnreadInbox(!!userId).length
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
-  if (!userId) return <PageState kind="loading" />
+  if (!userId) return <GatePlaceholder />
 
   const approved = sponsor.data?.reviewStatus === 'APPROVED'
   if (path === '/' || path === '') {
-    if (sponsor.isPending) return <PageState kind="loading" />
+    if (sponsor.isPending) return <GatePlaceholder />
     // Q119h (board S5): a Sponsor not yet approved starts at the application; approved, at the home.
     return <Redirect to={approved ? HOME_PATH : APPLY_PATH} />
   }
@@ -226,7 +227,8 @@ function SignUpPage() {
         }}
         lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
         emailHint={t('public.signUpEmailHint')} passwordRule passwordLabel="password" sentActions="buttons"
-        note={<span data-testid="signup-terms">
+        // S1b: the line under the button left-aligned at 13 px (the platform centres its note).
+        note={<span className="block text-left text-[0.8125rem]" data-testid="signup-terms">
           {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}
           <LegalLink kind="PRIVACY" />{t('public.signUpTermsAfter')}
         </span>} />
@@ -270,7 +272,7 @@ function Routes() {
       }}
       onBack={() => navigate('/login', { replace: true })} />)
   }
-  if (!ready) return <PageState kind="loading" />
+  if (!ready) return <GatePlaceholder />
   const open = signedIn ? null : publicPage(path)
   if (open) return <PublicPage page={open} path={path} />
   // Signed in, the pages of signing up and asking for a new password lead home; not the card of a sign-up just sent.
