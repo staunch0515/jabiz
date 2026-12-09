@@ -16,6 +16,7 @@ import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadEntity;
 import com.jabiz.runtime.process.steps.LoadParams;
 import com.jabiz.runtime.process.steps.PublishEvent;
+import com.jabiz.runtime.security.secret.SealSecret;
 import com.jabiz.runtime.task.CloseTasks;
 import com.jabiz.runtime.task.CreateTask;
 import com.jabiz.runtime.task.TaskSpec;
@@ -37,6 +38,9 @@ import java.util.UUID;
  * <ul>
  *   <li>{@code QB_DIGITAL_PRIZE_OPEN}: the winner reads the content (a code or link) of a delivered prize; the first
  *       time is recorded ({@code openedAt}). The content is in the output only, sensitive, never in the records.</li>
+ *   <li>{@code QB_DIGITAL_PRIZE_SEND}: the sponsor sends a prize they owe by hand (D-Q33-6, board S15–17b): the
+ *       content is sealed for the prize's handler and the prize is delivered; the taker has
+ *       {@code qb.reward.cash.confirm-days} to confirm or dispute it.</li>
  *   <li>{@code QB_DIGITAL_PRIZE_CONFIRM}: the taker confirms the prize works: complete.</li>
  *   <li>{@code QB_DIGITAL_PRIZE_DISPUTE}: the taker says what is wrong (nothing arrived, the code is invalid); an
  *       administrator gets a task.</li>
@@ -49,15 +53,38 @@ import java.util.UUID;
 public final class DigitalPrizeProcesses {
 
     public static final String OPEN = "QB_DIGITAL_PRIZE_OPEN";
+    public static final String SEND = "QB_DIGITAL_PRIZE_SEND";
     public static final String CONFIRM = "QB_DIGITAL_PRIZE_CONFIRM";
     public static final String DISPUTE = "QB_DIGITAL_PRIZE_DISPUTE";
     public static final String RESOLVE = "QB_DIGITAL_PRIZE_RESOLVE";
 
+    public static final String SENT_EVENT = "qb.digital-prize.sent";
     public static final String CONFIRMED_EVENT = "qb.digital-prize.confirmed";
     public static final String DISPUTED_EVENT = "qb.digital-prize.disputed";
     public static final String RESOLVED_EVENT = "qb.digital-prize.resolved";
 
     public record PrizeRef(@NotNull UUID digitalPrizeId) {}
+
+    /** How long the sponsor's note on a prize they send may be: as the cash reward's note. */
+    public static final int SEND_NOTE_LENGTH = QbRewards.NOTE_LENGTH;
+    /** How long the content a sponsor sends may be (D-Q33-6): a code, a link, or how to claim it. */
+    public static final int SEND_CONTENT_LENGTH = 500;
+
+    /**
+     * @param sentPrizeContent the code, link or how to claim it, sealed at once and never kept in the clear. A
+     *                         distinctive name: the platform masks a {@code @Sensitive} component's name everywhere,
+     *                         and {@code prizeContent} is the open's output, returned to the winner
+     * @param note             for the taker (a link's last day, say); optional
+     */
+    public record SendInput(@NotNull UUID digitalPrizeId,
+        @Sensitive @NotBlank @Size(max = SEND_CONTENT_LENGTH) String sentPrizeContent,
+        @Size(max = SEND_NOTE_LENGTH) String note) {
+
+        @Override
+        public String toString() {
+            return "SendInput[digitalPrizeId=" + digitalPrizeId + ", sentPrizeContent=***, note=" + note + "]";
+        }
+    }
 
     /** @param note what is wrong, as the taker says it; required */
     public record DisputeInput(@NotNull UUID digitalPrizeId, @NotBlank @Size(max = 500) String note) {}
@@ -85,6 +112,7 @@ public final class DigitalPrizeProcesses {
     static final String ID = "digitalPrizeId";
     static final String PRIZE = "prize";
     static final String CONTENT = "content";
+    static final String SEALED = "sealed";
     static final String PARAMS = "params";
     static final String OUTPUT = "output";
     static final String CHANGED = "changed";
@@ -142,6 +170,66 @@ public final class DigitalPrizeProcesses {
                         ctx.get(CONTENT, String.class), openedAt));
                 });
         });
+    }
+
+    // ---- send (sponsor) --------------------------------------------------------------------------------------------
+
+    public static ProcessDefinition<SendInput, PrizeOutput, ProcessContext> send() {
+        return ProcessDefinition.define(SEND, 1, SendInput.class, PrizeOutput.class, ProcessContext.class, pb -> {
+            pb.description("The sponsor sends a digital prize they owe: the content is sealed and handed to the "
+                    + "taker, who confirms it.")
+                .permissions(QbPermissions.PUBLICATION_WRITE)
+                .requiresVerifiedEmail()
+                .steps(CallerChecks::refuseBanned)
+                .actsOn(QbDigitalPrizes.DIGITAL_PRIZE, "digitalPrizeId",
+                    a -> a.whenField("status", DigitalPrizeStatus.DUE, DigitalPrizeStatus.OVERDUE))
+                .contextFactory((s, input) -> start(s, input, input.digitalPrizeId()))
+                .outputMapper(ctx -> ctx.get(OUTPUT, PrizeOutput.class))
+                .step("Load the days to confirm", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
+                    QbParams.CASH_CONFIRM_DAYS));
+            // The sponsor's own prizes only (their dataset): another's is 404.
+            lockAndLoad(pb, QbDigitalPrizes.sponsorDataset(QbDigitalPrizes.DIGITAL_PRIZE));
+            pb.compute("Check the prize", (metadata, ctx) -> checkSend(ctx))
+                // Sealed for the prize's handler, as OpenDigitalPrize opens it and the key rotation stores it again.
+                .step("Seal the content", SealSecret.<ProcessContext>of(
+                    ctx -> ctx.hasViolations() ? null : ctx.get(INPUT, SendInput.class).sentPrizeContent().strip(),
+                    ctx -> QbRewards.handlerOf(prize(ctx).attributes()), SEALED))
+                .compute("Deliver it", (metadata, ctx) -> deliver(ctx))
+                .step("Close the request to send", CloseTasks.<ProcessContext>done(
+                    ctx -> QbDigitalPrizes.sendTaskSource(ctx.get(ID))))
+                .step("Tell the taker", PublishEvent.<ProcessContext>when(DigitalPrizeProcesses::changed,
+                    SENT_EVENT, DigitalPrizeProcesses::payload));
+        });
+    }
+
+    static void checkSend(ProcessContext ctx) {
+        EntityInstance prize = prize(ctx);
+        // Owed: never sent, its pool ran dry, or found undelivered after a dispute; overdue still sends (S15–17b).
+        if (!in(ctx, prize, DigitalPrizeStatus.DUE, DigitalPrizeStatus.OVERDUE)) {
+            return;
+        }
+        // Another sponsor's digital product (Q89b-2) is theirs to hand over, not the publisher's.
+        if (prize.get("fulfillerId") != null) {
+            ctx.reject(new Violation("digitalPrizeId", RewardCodes.DIGITAL_STATE, "The prize is another sponsor's "
+                + "to send", Map.of("status", String.valueOf((Object) prize.get("status")))));
+        }
+    }
+
+    static void deliver(ProcessContext ctx) {
+        if (ctx.hasViolations()) {
+            return;
+        }
+        SendInput input = ctx.get(INPUT, SendInput.class);
+        int days = QbParams.days(ctx.get(PARAMS, ParamValues.class), QbParams.CASH_CONFIRM_DAYS);
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("status", DigitalPrizeStatus.DELIVERED);
+        values.put("sealedContent", ctx.get(SEALED, String.class));
+        values.put("hint", QbDigitalPrizes.hintOf(input.sentPrizeContent()));
+        values.put("deliveredAt", ctx.opTime());
+        values.put("deliveredBy", DigitalPrizeStatus.BY_SPONSOR);
+        values.put("sendNote", blankToNull(input.note()));
+        values.put("confirmBy", ctx.opTime().plus(Duration.ofDays(days)));
+        write(ctx, prize(ctx), values);
     }
 
     // ---- confirm, dispute (taker) ----------------------------------------------------------------------------------
@@ -272,6 +360,7 @@ public final class DigitalPrizeProcesses {
             // Owed again: whatever was sent is dropped, the sponsor sends another within the days to send.
             values.put("sealedContent", null);
             values.put("hint", null);
+            values.put("sendNote", null);
             values.put("deliveredAt", null);
             values.put("deliveredBy", null);
             values.put("openedAt", null);

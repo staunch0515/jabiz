@@ -184,6 +184,16 @@ const HINT = 'text-muted-foreground text-xs'
  * A reward the sponsor pays in cash (Q22): the code to show, where it stands, and the taker's confirm or report once
  * the sponsor marked it paid (or before, when they say nothing is coming).
  */
+/** ③ (taker canvas v250): what the Sponsor wrote when marking the cash paid or sending the prize, under its status. */
+function SponsorNote({ note }: { note: string | null | undefined }) {
+  const { t } = useTranslation(APP)
+  if (!note) return null
+  return (
+    <span className="text-muted-foreground text-[13px] leading-normal whitespace-pre-line break-words"
+      data-testid="reward-sponsor-note">{t('result.sponsorNote', { note })}</span>
+  )
+}
+
 export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null; attemptId: string; outcome: Outcome }) {
   const { t } = useTranslation(APP)
   const queryClient = useQueryClient()
@@ -214,6 +224,7 @@ export function CashReward({ cash, attemptId, outcome }: { cash: CashView | null
         <WithTime time={cash?.confirmBy ? formatWhen(cash.confirmBy) : ''}
           text={t(`cash.status.${status}`, { sponsor: cash?.sponsorCompany ?? t('cash.theSponsor'),
             time: cash?.confirmBy ? formatWhen(cash.confirmBy) : '' })} />
+        <SponsorNote note={cash?.sponsorNote} />
         {cash && (
           <span className="flex items-center gap-2">
             <span>{t('cash.code')}</span>
@@ -392,6 +403,7 @@ export function DigitalPrize({ digital, attemptId, outcome }: { digital: Digital
             text={t(`digital.status.${status}`, { sponsor: digital.sponsorCompany ?? t('cash.theSponsor'),
               time: formatWhen(status === 'CONFIRMED' ? digital.confirmedAt ?? '' : digital.sendBy ?? '') })} />
         )}
+        <SponsorNote note={digital?.sponsorNote} />
         {digital?.hint && content === null && canShow && (
           <span className={HINT} data-testid="digital-hint">{t('digital.hint', { hint: digital.hint })}</span>
         )}

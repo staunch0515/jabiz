@@ -96,6 +96,10 @@ public class TakerErasure {
                     ErasedEntity.keep(QbRewards.CASH_REWARD, "userId", "markedPaidNote", "disputeNote",
                         "resolveNote"),
                     ErasedEntity.keep(QbRewards.REDEMPTION, "userId", "voidNote"),
+                    // Q33b: a digital prize stays a record like a cash reward; what the sponsor wrote them when sending
+                    // it, what they said was wrong and what was decided go.
+                    ErasedEntity.keep(com.jabiz.quizbuks.reward.QbDigitalPrizes.DIGITAL_PRIZE, "userId", "sendNote",
+                        "disputeNote", "resolveNote"),
                     // Q49a: their reports stay for the review under way; what they wrote goes.
                     ErasedEntity.keep(QbReports.REPORT, "reporterId", "note"),
                     // F-S2b1: the nodes they lit stay as records holding their id only (the nodes' counts rest on

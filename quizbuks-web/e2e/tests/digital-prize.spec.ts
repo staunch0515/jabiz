@@ -18,13 +18,14 @@ import { reviewerFor } from './operators'
  * Digital prizes (docs/quizbuks/plans/Q33-digital-prize.md, Q33a): a sponsor allowed the method publishes a quiz whose
  * prize is one shared link, or codes from a pool loaded in the console; the taker passes it, sees the prize only after
  * tapping "Show prize", copies it and confirms it; the sponsor's and the administrator's lists show where it stands,
- * never the content. axe checks the new pages.
+ * never the content. Q33b (board S15–17b): a prize the sponsor sends by hand is sent from the console's prize list and
+ * reaches the taker the same way. axe checks the new pages.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-type Delivery = 'SHARED' | 'POOL'
+type Delivery = 'SHARED' | 'POOL' | 'SPONSOR_SENT'
 
 const LINK = 'https://capitals.example/premium?code=WELCOME-2026'
 
@@ -35,11 +36,12 @@ async function digitalDraft(request: Parameters<typeof approvedSponsor>[0], deli
   const quiz = await completeQuiz(request, sponsor.token, { questions: 1 })
   const versionId = (await query(request, sponsor.token, 'qb.sponsor.quiz-versions', { quizId: quiz.quizId }))[0].versionId
   const now = Date.now()
-  const name = `${delivery === 'SHARED' ? 'Link' : 'Code'} quiz ${now}`
+  const name = `${delivery === 'SHARED' ? 'Link' : delivery === 'POOL' ? 'Code' : 'Class'} quiz ${now}`
   const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId, name, regions: ['GLOBAL'],
     startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 7 * 86_400_000).toISOString(),
     timeLimitSec: 300, passScore: 1, maxWinners: 2, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: delivery,
-    digitalDescription: delivery === 'SHARED' ? 'A month of Premium' : 'A 1000 yen gift code',
+    digitalDescription: delivery === 'SHARED' ? 'A month of Premium' : delivery === 'POOL' ? 'A 1000 yen gift code'
+      : 'An online tea class',
     digitalContent: delivery === 'SHARED' ? LINK : null,
     tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 300 }] })
   return { sponsor, name, publicationId: saved.publicationId as string }
@@ -196,4 +198,58 @@ test('codes are loaded into the pool in the console and handed out one each', as
   await expect(page.getByTestId('digital-prizes')).toContainText('…BBBB')
   await expect(page.getByTestId('digital-prizes')).not.toContainText('GIFT-0002')
   await expectAccessible(page, 'admin digital prizes')
+})
+
+test('a prize the sponsor owes is sent from the prize list, shown to the winner and confirmed', async ({ page,
+  request }) => {
+  test.setTimeout(240_000)
+  const CLASS = 'https://tea.example/join TEA-CLASS-7Q2M'
+  const draft = await digitalDraft(request, 'SPONSOR_SENT')
+  const taker = await takerInJapan(request, 'Rin')
+  await goLive(request, draft.sponsor.token, draft.publicationId, taker.token)
+  const attemptId = await passes(request, taker.token, draft.publicationId)
+  const owed = await run(request, taker.token, 'QB_ATTEMPT_RESULT', { attemptId })
+  expect((owed.digital as { status: string }).status).toBe('DUE')
+
+  // Board S15–17b: the row under "Digital to send" opens a panel; the content is required, the note optional.
+  await signIn(page, '/sponsor/', draft.sponsor.email)
+  await expect(page.getByTestId('today-status')).toBeVisible()
+  await openArea(page, 'scholars', 'prizes')
+  await page.getByTestId('prizes-filter-digital').click()
+  const row = page.getByTestId('prize-row').filter({ hasText: 'Rin' })
+  await expect(row).toHaveAttribute('data-delivery', 'SPONSOR_SENT')
+  await row.getByTestId('prize-send').click()
+  const panel = row.getByTestId('prize-send-panel')
+  await expect(panel).toBeVisible()
+  await expect(panel.getByTestId('prize-send-confirm')).toContainText('Rin')
+  await expectAccessible(page, 'sponsor sends a digital prize')
+  await panel.getByTestId('prize-send-content').fill(CLASS)
+  await panel.getByTestId('prize-send-note').fill('The link works for a month')
+  await panel.getByTestId('prize-send-confirm').click()
+  await expect(page.getByTestId('prize-row').filter({ hasText: 'Rin' })).toHaveCount(0)
+  const done = page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Rin' })
+  await expect(done).toHaveAttribute('data-how', 'SENT')
+  await expect(done.getByTestId('prize-done-how')).toContainText('…7Q2M')
+  await expect(page.getByTestId('prizes-done')).not.toContainText('TEA-CLASS')
+
+  // The winner shows it, sees what the sponsor typed, and confirms it.
+  await signOut(page)
+  await signIn(page, '/taker/', taker.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  await page.goto(`/taker/result/${attemptId}`)
+  const reward = page.getByTestId('result-reward')
+  await expect(reward).toHaveAttribute('data-digital-status', 'DELIVERED')
+  await expect(reward.getByTestId('digital-hint')).toContainText('…7Q2M')
+  await reward.getByTestId('digital-show').click()
+  await expect(reward.getByTestId('digital-content')).toHaveText(CLASS)
+  await reward.getByTestId('digital-confirm').click()
+  await expect(reward).toHaveAttribute('data-digital-status', 'CONFIRMED')
+
+  // Back in the console the prize is done and confirmed.
+  await signOut(page)
+  await signIn(page, '/sponsor/', draft.sponsor.email)
+  await expect(page.getByTestId('today-status')).toBeVisible()
+  await openArea(page, 'scholars', 'prizes')
+  await expect(page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Rin' })
+    .getByTestId('prize-done-how')).toContainText(/confirmed/i)
 })

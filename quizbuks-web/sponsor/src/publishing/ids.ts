@@ -24,6 +24,7 @@ export const PUBLISHING_PROCESS = {
   /** The pool of one-time codes of a digital prize (Q33): loaded a text at a time, the unused ones taken back. */
   digitalCodesLoad: 'QB_DIGITAL_CODES_LOAD',
   digitalCodesRevoke: 'QB_DIGITAL_CODES_REVOKE',
+  digitalPrizeSend: 'QB_DIGITAL_PRIZE_SEND',
   /** The codes takers scan to collect a prize, and the sponsor's answer to a claim from the printed one (Q22b). */
   redeemIssue: 'QB_REDEEM_CODE_ISSUE',
   redemptionConfirm: 'QB_REDEMPTION_CONFIRM',

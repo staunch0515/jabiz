@@ -876,6 +876,14 @@ export const loadDigitalCodes = (publicationId: string, lines: string) =>
 export const revokeDigitalCodes = (publicationId: string) =>
   runProcess<RevokeDigitalCodesOutput>(PUBLISHING_PROCESS.digitalCodesRevoke, { publicationId })
 
+/**
+ * Sends a digital prize the Sponsor owes (`QB_DIGITAL_PRIZE_SEND`, board S15–17b): the content is sealed on the
+ * server and only its last four characters come back in the lists; the note is for the Taker.
+ */
+export const sendDigitalPrize = (digitalPrizeId: string, content: string, note: string) =>
+  runProcess<{ digitalPrizeId: string; status: DigitalStatus; revision: number }>(PUBLISHING_PROCESS.digitalPrizeSend,
+    { digitalPrizeId, sentPrizeContent: content.trim(), note: note.trim() || null })
+
 export interface DigitalPrizeSearch {
   q?: string
   status?: DigitalStatus | null

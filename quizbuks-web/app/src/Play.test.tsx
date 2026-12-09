@@ -623,6 +623,7 @@ describe('the ways a reward is paid (Q22)', () => {
     expect(reward).toHaveAttribute('data-cash-status', 'MARKED_PAID')
     expect(within(reward).getByTestId('cash-code')).toHaveTextContent('C-ABCD1234')
     expect(reward).toHaveTextContent('Capitals Inc says they paid you')
+    expect(within(reward).queryByTestId('reward-sponsor-note')).toBeNull()
     await userEvent.click(within(reward).getByTestId('cash-dispute'))
     await userEvent.type(await screen.findByTestId('cash-dispute-note'), 'I got 50, not 100')
     await userEvent.click(screen.getByTestId('cash-dispute-send'))
@@ -630,6 +631,17 @@ describe('the ways a reward is paid (Q22)', () => {
     await waitFor(() => expect(screen.queryByTestId('cash-dispute-dialog')).toBeNull())
     await userEvent.click(within(screen.getByTestId('result-reward')).getByTestId('cash-confirm'))
     await waitFor(() => expect(posted('QB_CASH_REWARD_CONFIRM')).toEqual([{ cashRewardId: 'c1' }]))
+  })
+
+  it('shows the Sponsor’s note under a cash reward they marked paid (taker canvas v250)', async () => {
+    server({ result: () => json(200, { output: finished({ score: 5, passed: true, reward: 100,
+      rewardStatus: 'CASH', rewardMethod: 'SPONSOR_CASH', cash: { ...cash, sponsorNote: 'Sent to your PayPay' },
+      redeem: null }) }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const reward = await screen.findByTestId('result-reward')
+    expect(within(reward).getByTestId('reward-sponsor-note')).toHaveTextContent('Note from the Sponsor: Sent to your PayPay')
+    expect(within(reward).getByTestId('cash-confirm')).toBeVisible()
   })
 
   it('leads to the Sponsor\'s page from the sponsor\'s row at the top of the result, passed or not (Q64, Q121c)', async () => {
@@ -828,6 +840,26 @@ describe('a digital prize (Q33)', () => {
   const result = (over: Record<string, unknown>) => () => json(200, { output: finished({ score: 5, passed: true,
     reward: 100, rewardStatus: 'DIGITAL', rewardMethod: 'DIGITAL_PRIZE', cash: null, redeem: null,
     digital: { ...digital, ...over } }) })
+
+  it('shows the Sponsor’s note under the status of a prize they sent (taker canvas v250)', async () => {
+    server({ result: result({ delivery: 'SPONSOR_SENT', hint: '…4M7P',
+      sponsorNote: '在云岭茶舍网店结账时输入兑换码，12月31日前有效。' }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const reward = await screen.findByTestId('result-reward')
+    expect(within(reward).getByTestId('reward-sponsor-note'))
+      .toHaveTextContent('Note from the Sponsor: 在云岭茶舍网店结账时输入兑换码，12月31日前有效。')
+    expect(within(reward).getByTestId('digital-confirm')).toBeVisible()
+    await expectAccessible()
+  })
+
+  it('shows no note line when the Sponsor wrote none', async () => {
+    server({ result: result({}) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const reward = await screen.findByTestId('result-reward')
+    expect(within(reward).queryByTestId('reward-sponsor-note')).toBeNull()
+  })
 
   it('shows a delivered prize, reads its content only when asked, copies and links it, and confirms it', async () => {
     const { posted } = server({ result: result({}) })

@@ -42,6 +42,16 @@ export interface QueueRow {
   disputeNote: string | null
   /** Q89b-1: a claim of another Sponsor's benefit the Sponsor hands over. */
   provided?: boolean
+  /** S15–17b: how a digital prize is delivered: SPONSOR_SENT (the Sponsor sends it), POOL (its pool ran dry). */
+  delivery?: string | null
+  /** The cash's code (领奖码). */
+  cashCode?: string | null
+  /** When the Sponsor last marked the cash paid (sent the digital prize): a dispute's 「你 X 标为已付」. */
+  markedPaidAt?: string | null
+  /** When the Taker disputed it: 「X 提出」. */
+  disputedAt?: string | null
+  /** The days the Taker has to confirm once marked paid or sent (`qb.reward.cash.confirm-days`). */
+  confirmDays?: number | null
 }
 
 type Row = Record<string, unknown>
@@ -66,6 +76,11 @@ export async function readPrizeQueue(filter: PrizesFilter, at: string = minuteNo
     deadline: str(row.deadline),
     disputed: row.disputed === true,
     disputeNote: str(row.disputeNote),
+    delivery: str(row.delivery),
+    cashCode: str(row.cashCode),
+    markedPaidAt: str(row.markedPaidAt),
+    disputedAt: str(row.disputedAt),
+    confirmDays: num(row.confirmDays),
   }))
 }
 
@@ -81,6 +96,11 @@ export interface DoneRow {
   publicationId: string
   publicationName: string
   doneAt: string
+  /** S15–17b: the Taker confirmed the cash paid or the prize sent; else confirmBy is when they have until. */
+  confirmed?: boolean
+  confirmBy?: string | null
+  /** A sent digital prize's last characters (「…7Q2M」), never its content. */
+  hint?: string | null
 }
 
 export async function readPrizesDone({ since, q, handledBy, offset, limit }: {
@@ -110,6 +130,9 @@ export async function readPrizesDone({ since, q, handledBy, offset, limit }: {
       publicationId: String(row.publicationId),
       publicationName: String(row.publicationName ?? ''),
       doneAt: String(row.doneAt),
+      confirmed: row.confirmed === true,
+      confirmBy: str(row.confirmBy),
+      hint: str(row.hint),
     })),
   }
 }

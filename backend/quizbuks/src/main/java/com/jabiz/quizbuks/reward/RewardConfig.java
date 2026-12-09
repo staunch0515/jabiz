@@ -190,6 +190,12 @@ public class RewardConfig {
     }
 
     @Bean
+    ProcessDefinition<DigitalPrizeProcesses.SendInput, DigitalPrizeProcesses.PrizeOutput, ProcessContext>
+        qbDigitalPrizeSend() {
+        return DigitalPrizeProcesses.send();
+    }
+
+    @Bean
     ProcessDefinition<DigitalPrizeProcesses.PrizeRef, DigitalPrizeProcesses.PrizeOutput, ProcessContext>
         qbDigitalPrizeConfirm() {
         return DigitalPrizeProcesses.confirm();

@@ -36,6 +36,7 @@ results:
   cashStatus:   { from: QbCashReward.status }
   cashCode:     { from: QbCashReward.code }
   cashConfirmBy: { from: QbCashReward.confirmBy }
+  cashNote:     { from: QbCashReward.markedPaidNote }
   redemptionId: { from: QbRedemption.redemptionId }
   redeemStatus: { from: QbRedemption.status }
   redeemExpiresAt: { from: QbRedemption.expiresAt }
@@ -43,6 +44,7 @@ results:
   digitalPrizeId: { from: QbDigitalPrize.digitalPrizeId }
   digitalStatus: { from: QbDigitalPrize.status }
   digitalSendBy: { from: QbDigitalPrize.sendBy }
+  digitalNote:  { from: QbDigitalPrize.sendNote }
   redeemDescription:  { from: QbRedemption.description }
   digitalDescription: { from: QbDigitalPrize.description }
   maxReward:          { from: QbPublicationCard.maxReward }
@@ -101,6 +103,8 @@ SELECT
     cr.{{QbCashReward.status}}             AS cashStatus,
     cr.{{QbCashReward.code}}               AS cashCode,
     cr.{{QbCashReward.confirmBy}}          AS cashConfirmBy,
+    -- Q33b (taker canvas v250): what the sponsor wrote them when marking it paid or sending it (发起方附注).
+    cr.{{QbCashReward.markedPaidNote}}     AS cashNote,
     rd.{{QbRedemption.redemptionId}}       AS redemptionId,
     rd.{{QbRedemption.status}}             AS redeemStatus,
     rd.{{QbRedemption.expiresAt}}          AS redeemExpiresAt,
@@ -108,6 +112,7 @@ SELECT
     dg.{{QbDigitalPrize.digitalPrizeId}}   AS digitalPrizeId,
     dg.{{QbDigitalPrize.status}}           AS digitalStatus,
     dg.{{QbDigitalPrize.sendBy}}           AS digitalSendBy,
+    dg.{{QbDigitalPrize.sendNote}}         AS digitalNote,
     -- Q121d (⑥): the prize won, by its name; while it is still being answered, the publication's top reward or prize.
     rd.{{QbRedemption.description}}        AS redeemDescription,
     dg.{{QbDigitalPrize.description}}      AS digitalDescription,
