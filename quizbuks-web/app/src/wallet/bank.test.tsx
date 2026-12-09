@@ -21,7 +21,7 @@ const ENTRY = { name: 'app', selfRegistration: true, requireVerifiedEmail: false
 
 /** The account of the boards: the number as the server masks seven digits (all of it). */
 const ACCOUNT = { bankCode: '0009', bankName: '三井住友银行', branchCode: '123', branchName: '新宿',
-  accountType: 'ORDINARY', accountNumber: '****', accountHolder: 'タナカ タロウ',
+  accountType: 'ORDINARY', accountNumber: '****567', accountHolder: 'タナカ タロウ',
   changedAt: '2026-01-01T00:00:00Z' }
 
 /** The settings of the boards: a fee of 10 Kudos, the smallest payout 50. */
@@ -144,7 +144,7 @@ describe('⑰b 收款方式', () => {
     ])
     expect(ways.map((way) => way.getAttribute('aria-checked'))).toEqual(['true', 'false'])
     expect(rowTexts(screen.getAllByTestId(/^bank-row-/))).toEqual([
-      '银行 | 三井住友银行 新宿', '账户 | 普通 ****', '户名 | タナカ タロウ'])
+      '银行 | 三井住友银行 新宿', '账户 | 普通 ****567', '户名 | タナカ タロウ'])
     const change = screen.getByTestId('bank-account-edit')
     expect(change).toHaveTextContent(/^换一个账户$/)
     expect(change).toHaveAttribute('href', '/wallet/bank/edit')
@@ -205,7 +205,7 @@ describe('⑰d 换了账户之后', () => {
     expect(within(status).getByText(day).tagName).toBe('B')
     expect(status).toHaveAttribute('role', 'status')
     expect(rowTexts(screen.getAllByTestId(/^bank-row-/))).toEqual([
-      '银行 | 三井住友银行 新宿', '账户 | 普通 ****', '户名 | タナカ タロウ'])
+      '银行 | 三井住友银行 新宿', '账户 | 普通 ****567', '户名 | タナカ タロウ'])
     expect(screen.getByTestId('bank-not-you')).toHaveTextContent('不是你换的？马上到「登录与安全」看最近的登录，并联系帮助。')
     expect(screen.queryByTestId('bank-method')).toBeNull()
     expect(screen.queryByTestId('bank-account-edit')).toBeNull()
