@@ -163,13 +163,13 @@ const NO_AUTH: Pick<AuthState, 'signInWithEmailLink' | 'verify'> = {
  * The time a link was asked for, in the viewer's zone: the hour and minute on the same day ("12:58"), else with the
  * date. Null for a value that is no time.
  */
-function requestedTime(at: string, language: string, now: Date = new Date()): string | null {
+function requestedTime(at: string, language: string, now: Date = new Date()): { time: string; today: boolean } | null {
   const when = new Date(at)
   if (Number.isNaN(when.getTime())) return null
-  const sameDay = when.toDateString() === now.toDateString()
-  return when.toLocaleString(language, sameDay
+  const today = when.toDateString() === now.toDateString()
+  return { today, time: when.toLocaleString(language, today
     ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
-    : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    : { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) }
 }
 
 /** `to` when it is a path within the front end at `appPath`, else null. */
@@ -300,14 +300,20 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     if (!at) return null
     const browser = requested.browser && requested.browser !== 'OTHER'
       ? t(`sessions.browser.${requested.browser}`, { defaultValue: '' }) : ''
+    // The browser on its system, as the sessions name a device ("Safari on iOS"), for words that use {{device}}
+    // (phase 17zz50, QuizBuks board ㉟e); today's time may have words of its own (`…Today`, the same by default).
+    const os = requested.os && requested.os !== 'OTHER' ? t(`sessions.os.${requested.os}`, { defaultValue: '' }) : ''
+    const device = browser && os ? t('sessions.deviceName', { browser, os }) : browser
+    const key = browser ? 'emailLink.requestedFrom' : 'emailLink.requestedAt'
     return (
       <p className={requestedText} data-testid="email-link-requested">
-        {browser ? t('emailLink.requestedFrom', { time: at, browser }) : t('emailLink.requestedAt', { time: at })}
+        {t(at.today ? `${key}Today` : key, { time: at.time, browser, device })}
       </p>
     )
   }
   // Signing in after the click (phase 17zz50, QuizBuks board ㉟e): the address over grey lines until the page leaves.
   const signingIn = state.kind === 'ready' && busy
+  const clickNote = t('emailLink.clickNote')
   const title = signingIn ? t('emailLink.signingIn') : state.kind === 'code' ? t('login.codeTitle')
     : state.kind === 'enroll' ? t('login.enrollTitle')
       : state.kind === 'signUp' ? signUpTitle ?? t('continue.finishTitle')
@@ -412,6 +418,8 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
             </Button>
           )}
           </CardActions>
+          {/* Why the click (D54), in the frontend's words (phase 17zz50, QuizBuks board ㉟e); empty by default. */}
+          {clickNote && <p className={noteText} data-testid="email-link-click-note">{clickNote}</p>}
         </>
       )}
       {state.kind === 'code' && (

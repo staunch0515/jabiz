@@ -546,6 +546,9 @@ jabizApp {
   17zz50（QuizBuks 画板 ㉟e ㉟g ㉟h ㉟j ㉟k ㉟l ㉟m）：验证邮箱的页面在 `verifiedSign` 时加粗显示链接的地址（D93；检查前为灰条；缺省不显示，确认后照旧是 `account.verified`，如发起方 S2 ②），按钮为主按钮，`account.verifyNotYou`（缺省空）不为空时写在页底；
   `verifiedPath` 是确认后按钮的去处（缺省入口的 `app-path`），`verifiedSign` 让确认后的一页在标题上方画 ✓、平文一句（`account.verifiedAsBefore` 地址 `verifiedAsAfter`）、主按钮，缺省照旧是提示框；
   `titleIcons` 在 `look="open"` 中也画（以前只在卡片样式中）。链接登录按下后整块换成"正在登录…"、地址与三条灰条；第三方登录的回调同为三条灰条；
+  链接登录页的"何时从哪里请求的"一行另有当天的文字（`emailLink.requestedFromToday` / `requestedAtToday`，缺省与非当天相同）与参数 `{{device}}`（"iOS 上的 Safari"，同会话列表的设备名），按钮下可有一句 `emailLink.clickNote`（缺省空，不显示）；
+  重设密码的 `resetSignIn` 让设好后的一页在标题上方画 ✓、"用 地址 和新密码登录"、其他设备已退出与主按钮"去登录"（`signInPath`），按下时以 `handSignInAddress` 把地址交给本标签页的登录页（`sessionStorage`，读一次即删，不进地址栏，同 17zz36 的 `keepResetAddress` 反方向），
+  登录页（`SignInForm`）据此直接到"继续"的密码一步（没有"继续"的入口填好用户名）；重设照旧不开会话（D36 第 5 条），缺省照旧是提示框；
   句子中的提供方名按 `kind` 取品牌名（Google / Apple / Facebook / LINE，`oidcProviderName`），其他取 `label`（按钮上的"用 Google 继续"不进句子）；
   通行密钥确认页的按钮只有文字；重设链接用不了时"发送链接"是整行的描边按钮。
   验证页打开即检查链接（不用掉），不能用的当即说明；没有会话时向本浏览器的标签页要会话、取得后在其中自己用掉链接（D89：验证令牌不离开本页，只发绑定公钥的证明；不是选项，`admin` 与会话在设备上的入口不参与）。
