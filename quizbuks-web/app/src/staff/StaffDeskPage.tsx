@@ -210,13 +210,13 @@ function TodayTab({ zone }: { zone: string | undefined }) {
     body = <EmptyState title={t('staff.desk.todayNone')} data-testid="staff-today-none" />
   } else {
     body = (
-      <ul className="border-border -mx-4 flex flex-col border-t">
+      <ul className="-mx-4 flex flex-col">
         {today.data.items.map((row) => (
           <li key={row.redemptionId} className="border-border flex items-center gap-3 border-b px-4 py-3 text-[15px]"
             data-testid="staff-today-item">
             <Check aria-hidden className="text-primary size-5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate font-semibold">{row.prizeName ?? row.description}</span>
-            <span className="text-muted-foreground shrink-0 tabular-nums">
+            <span className="min-w-0 flex-1 truncate">{row.prizeName ?? row.description}</span>
+            <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums">
               {timeOfDay(row.redeemedAt, i18n.language, zone)}
             </span>
           </li>
@@ -225,9 +225,10 @@ function TodayTab({ zone }: { zone: string | undefined }) {
     )
   }
   return (
-    <div className="flex flex-col gap-3 pt-3" data-testid="staff-today">
+    // ㊱'s 今天 tab: a small grey line over the rows, which are in the regular weight.
+    <div className="flex flex-col pt-3" data-testid="staff-today">
       {today.data && (
-        <h2 className="text-lg leading-6 font-extrabold" data-testid="staff-today-title">
+        <h2 className="text-muted-foreground pb-1 text-[13px] font-normal" data-testid="staff-today-title">
           {t('staff.desk.todayTitle', { count: today.data.total })}
         </h2>
       )}

@@ -122,6 +122,8 @@ describe('the counter (board ㊱)', () => {
     window.history.replaceState(null, '', '/staff?tab=today')
     render(<App />)
     expect(await screen.findByTestId('staff-today-title')).toHaveTextContent('今天已交付 2 份')
+    // ㊱'s 今天 tab: the count as a small grey line, the rows in the regular weight.
+    expect(screen.getByTestId('staff-today-title')).toHaveClass('text-muted-foreground', 'text-[13px]', 'font-normal')
     await waitFor(() => expect(screen.getAllByTestId('staff-today-item').map((row) => row.textContent))
       .toEqual(['古树普洱试饮装 1 份14:12', '茶点一份13:05']))
     expect(screen.getByTestId('staff-handled-link')).toHaveTextContent('看全部交付记录')

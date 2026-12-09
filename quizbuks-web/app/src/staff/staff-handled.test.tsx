@@ -84,6 +84,8 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(queries('qb.app.staff-handled').map((b) => b.offset)).toEqual([0, 20])
     expect(screen.queryAllByTestId('staff-handled-month')).toHaveLength(0)
     await userEvent.click(within(screen.getByTestId('staff-handled-period')).getByRole('radio', { name: '全部' }))
+    // ㊼b: 全部 keeps the switch across the column, as every other period.
+    expect(screen.getByTestId('staff-handled-period')).toHaveClass('w-full', 'auto-cols-fr')
     await waitFor(() => expect(screen.getAllByTestId('staff-handled-row')).toHaveLength(23))
     const months = screen.getAllByTestId('staff-handled-month')
     expect(months.map((m) => [m.tagName, m.textContent])).toEqual([['H2', '12月'], ['H2', '11月']])
