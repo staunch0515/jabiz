@@ -9,7 +9,7 @@ import { expect, prepareQuizbuks, run, signIn, test, unique } from './support'
  * rewards, versions, budgets, tiers and time as the boards write them, on the real application (no route mocks):
  * 「平台支付学分」「到店兑换奖品」 rather than the dictionary's 「平台支付 Kudos」「发起方线下兑付」, 「第 1 版」 rather than
  * 「v1.0」, 「预算还剩 N / M 学分」 for a reward in Kudos, 「4 分得 20 学分」, hours under a day, S12's head
- * 「分享与二维码 · 暂停 · ···」 and 「N 份已领 · N 份等你确认」, a complete draft's 「可以提交」, S13's point count and S14's
+ * 「分享与二维码 · 暂停 · ···」 and 「N 份已领 · N 份待领 · N 份等你确认」 (the parts above zero), a complete draft's 「可以提交」, S13's point count and S14's
  * pass mark of the latest publication. Screenshots at 1440 and 390, light and dark, for the pull request's table.
  */
 test.beforeEach(async ({ request }) => {
@@ -175,7 +175,9 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(head.getByTestId('publication-more')).toBeVisible()
     await expect(page.getByTestId('publication-aside').getByRole('button')).toHaveCount(0)
     await expect(page.getByTestId('live-when-value')).toHaveText(/^[67] 小时$/)
-    await expect(page.getByTestId('live-prizes')).toContainText('0 份已领 · 0 份等你确认')
+    // P15: nobody passed yet, so no part is above zero and the line under 「0 / 50」 says nothing (S12 shows only the
+    // parts that are not zero: 「N 份已领 · N 份待领 · N 份等你确认」).
+    await expect(page.getByTestId('live-prizes')).toHaveText(/^0 \/ 50份古树普洱试饮装已送出$/)
     await expect(page.getByTestId('publication-summary-quiz')).toContainText('第 1 版')
     await expect(page.getByTestId('publication-summary-reward')).toContainText('4 分得古树普洱试饮装 1 份')
     await expect(page.getByTestId('publication-summary-reward')).toContainText('（值 20 学分）· 5 分得')
@@ -190,7 +192,7 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(page.getByRole('menu').getByTestId('publication-copy')).toHaveText('复制成新发布')
     await page.keyboard.press('Escape')
     await shots(page, 'S12-live', async () => {
-      await expect(page.getByTestId('live-prizes')).toContainText('份等你确认')
+      await expect(page.getByTestId('live-prizes')).toHaveText(/^0 \/ 50份古树普洱试饮装已送出$/)
       const width = page.viewportSize()!.width
       // 390: no row of outline chips filling the first screen.
       await expect(page.getByTestId('editor-outline')).toBeVisible({ visible: width > 1024 })

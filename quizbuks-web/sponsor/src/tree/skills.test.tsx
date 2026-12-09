@@ -91,7 +91,8 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
         return json(200, { items: maps, offset: 0, limit: 50 })
       case '/api/queries/qb.sponsor.tree': {
         const id = query.versionId
-        return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'w1' ? [node('m1', 'Field', {
+        return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
+          { litCount: null })] : id === 'w1' ? [node('m1', 'Field', {
           op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })] : [], offset: 0, limit: 500 })
       }
       case '/api/queries/qb.sponsor.tree-node-gap':
@@ -243,6 +244,24 @@ describe('the skill maps (S13)', () => {
     expect(screen.getByText('“Tea mountain”')).toHaveClass('whitespace-nowrap')
     const medals = await screen.findAllByTestId('skill-medal')
     expect(medals.some((m) => m.closest('[data-dashed]'))).toBe(true)
+  })
+
+  it('draws no empty box under the award for a point nobody can have lit yet (P15)', async () => {
+    const fresh = { ...MAP, treeId: 't3', currentVersionId: null, currentVersionNo: null, name: T({ en: 'New map' }),
+      openVersionId: 'v9', openVersionNo: 1, nodes: 1, runningBound: 0 }
+    server({ maps: [fresh] })
+    window.history.replaceState(null, '', '/skills?map=t3&node=x1')
+    render(<App />)
+    expect(await screen.findByTestId('skill-node-name')).toHaveValue('Fresh')
+    expect(screen.queryByTestId('skill-figures')).toBeNull()
+    cleanup()
+    vi.restoreAllMocks()
+    // A point in use still says how many lit it and which publications it is bound to.
+    server()
+    window.history.replaceState(null, '', '/skills?map=t1&node=n1')
+    render(<App />)
+    expect(await screen.findByTestId('skill-figure-lit')).toBeInTheDocument()
+    expect(screen.getByTestId('skill-figure-bound')).toHaveTextContent('First cup')
   })
 
   it('shows grey shapes while loading and hides the new map at the limit', async () => {

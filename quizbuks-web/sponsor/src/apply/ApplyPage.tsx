@@ -28,7 +28,7 @@ import {
   Textarea,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, CircleCheck, CircleHelp } from 'lucide-react'
+import { ChevronDown, CircleCheck } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { neutralName } from '../content/api'
@@ -103,8 +103,9 @@ function ApplyHeader({ onSignOut }: { onSignOut: () => void }) {
         <Badge variant="secondary" data-testid="apply-chip">{t('apply.chip')}</Badge>
         <EnvironmentBadge />
         <div className="ml-auto flex items-center gap-2 md:gap-5">
-          <Button asChild variant="ghost" size="icon" className="rounded-full" data-testid="apply-help">
-            <Link to={HELP_PATH} aria-label={t('apply.help')}><CircleHelp aria-hidden /></Link>
+          {/* S5: the "?" in an outlined circle, as the console's header draws it (HelpPanel). */}
+          <Button asChild variant="outline" size="icon" className="rounded-full" data-testid="apply-help">
+            <Link to={HELP_PATH} aria-label={t('apply.help')}><span aria-hidden className="text-base">?</span></Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -532,8 +533,10 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
           {submitted ? t('apply.form.submitted') : t('apply.form.saved', { time: shortDate(new Date(savedAt!), i18n.language, true) })}
         </p>
       )}
+      {/* S5: the note on the left of the buttons, one row on a wide screen. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="apply-foot">
       <p className="text-muted-foreground text-sm" data-testid="apply-note">{t('apply.form.note')}</p>
-      <div className="flex flex-wrap justify-end gap-3">
+      <div className="flex shrink-0 flex-wrap justify-end gap-3">
         {readOnly ? (
           <Button type="button" variant="outline" className="rounded-full" data-testid="apply-change" onClick={() => setEditing(true)}>
             {t('apply.form.change')}
@@ -552,6 +555,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
             </Button>
           </>
         )}
+      </div>
       </div>
     </form>
   )

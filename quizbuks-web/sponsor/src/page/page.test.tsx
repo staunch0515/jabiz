@@ -206,6 +206,27 @@ describe('the public page (Q119g, board S33)', () => {
     expect(posted.some((p) => p.path.startsWith('/api/public/'))).toBe(false)
   })
 
+  it('writes each live line as board S33 does: today\'s end time, else the days left, then the reward (P15)', async () => {
+    const now = Date.now()
+    const today = new Date(now)
+    today.setHours(23, 59, 0, 0)
+    const soon = today.getTime() - now > 60_000 ? today : new Date(now + 60_000)
+    server({ live: [
+      { ...live('a', 'Rye week', soon.toISOString()), rewardMethod: 'OFFLINE_REDEEM', prizeName: 'Tasting pack' },
+      { ...live('b', 'Sourdough', new Date(now + 20 * 86_400_000 + 3_600_000).toISOString()), rewardMethod: 'PLATFORM',
+        rewardValue: '60' }] })
+    renderPage()
+    const preview = await screen.findByTestId('s33-preview')
+    await waitFor(() => expect(within(preview).getAllByTestId('s33-preview-challenge-when')).toHaveLength(2))
+    const [first, second] = within(preview).getAllByTestId('s33-preview-challenge-when')
+    if (soon.toDateString() === new Date(now).toDateString()) {
+      expect(first).toHaveTextContent(/^Ends today \d\d:\d\d · Tasting pack$/)
+      expect(first).toHaveClass('text-warning')
+    }
+    expect(second).toHaveTextContent(/^20 days left · 60 Kudos$/)
+    expect(second).not.toHaveClass('text-warning')
+  })
+
   it('marks what is missing in the outline', async () => {
     server({ page: { ...DRAFT, headline: '' } })
     renderPage()

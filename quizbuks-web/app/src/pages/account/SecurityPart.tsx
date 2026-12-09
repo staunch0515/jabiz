@@ -1,10 +1,11 @@
 import { keepResetAddress, listIdentities, listPasskeys, listSessions, useAuth } from '@jabiz/client'
-import { Button, cn, useEntryPasskeys, useOidcProviders } from '@jabiz/ui'
+import { Button, cn, oidcProviderName, useEntryPasskeys, useOidcProviders } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadMore } from '../../frame/LoadMore'
+import { OUTLINE_PILL } from '../../share/site/style'
 import { TitleLead } from '../../frame/PageLead'
 import { Loading, RowPlaceholder } from '../../frame/Placeholder'
 import { APP } from '../../messages'
@@ -67,9 +68,10 @@ export function SecurityPart() {
       : t('set.security.passkeysCount', { count: passkeys.data.length, name: passkeys.data[0]!.name ?? '' })
   const linked = identities.data ?? []
   const identityHint = !identities.data ? loading
-    : linked.length > 0 ? linked.map((each) => each.label ?? each.provider).join('、')
+    // P12 (board ㉙): the brands — Google、Facebook、LINE — not the sign-in buttons' words the labels are.
+    : linked.length > 0 ? linked.map((each) => oidcProviderName(each) ?? each.provider).join('、')
       : providers.length > 0
-        ? t('set.security.identitiesNone', { names: providers.map((each) => each.label ?? each.id).join('、') })
+        ? t('set.security.identitiesNone', { names: providers.map((each) => oidcProviderName(each) ?? each.id).join('、') })
         : t('set.security.identitiesNoneNoProvider')
   const current = sessions.data?.sessions?.find((each) => each.current)
   const sessionHint = !sessions.data ? loading
@@ -109,7 +111,8 @@ export function SecurityPart() {
       </h2>
       <SignInList rows={signIns.data} pending={signIns.isPending} failed={signIns.isError} count={3}
         labelledBy="security-latest" />
-      <Button asChild variant="outline" className="mt-2 h-12 rounded-full text-[15px] font-bold">
+      {/* P12: an outline in dark too (OUTLINE_PILL), as board ㉙ draws it. */}
+      <Button asChild variant="outline" className={cn(OUTLINE_PILL, 'mt-2 h-12')}>
         <Link to={securityPath('sign-ins')} data-testid="security-all-sign-ins">{t('set.security.all')}</Link>
       </Button>
     </section>

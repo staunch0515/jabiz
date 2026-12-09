@@ -9,6 +9,7 @@ import {
   MAIL_LINK_PAGES,
   MailLinkPage,
   MailUnsubscribe,
+  mailboxOrMailApp,
   OfflineBanner,
   OidcCallback,
   useEntryNotices,
@@ -246,7 +247,10 @@ function Routes() {
           // One "continue" where the portal's entry has it (JABIZ_PORTAL_UNIFIED_SIGN_IN; decision D84), else as before.
           // 17zz33: the first step says it signs in and signs up, on the open look too.
           // 17zz36: what "continue" does, between the address and the button.
-          flow="continue" showTitle fieldHint={t('signInFieldHint')} />
+          flow="continue" showTitle fieldHint={t('signInFieldHint')}
+          // 17zz51: "or" between the address and the passkey too; "open your mailbox" opens a phone's mail app for an
+          // address of no known web mail.
+          orDivider="form" mailbox={mailboxOrMailApp} />
       </EntryPages>
     )
   }

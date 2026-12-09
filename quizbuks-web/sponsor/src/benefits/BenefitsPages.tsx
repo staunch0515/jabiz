@@ -190,7 +190,8 @@ function AccessStrip() {
   return (
     <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-[18px] py-3.5"
       data-testid="benefit-access">
-      <p className="min-w-0 flex-1 text-[15px] leading-6">
+      {/* At 390 the text takes the whole line and the two roles go under it. */}
+      <p className="min-w-0 flex-1 text-[15px] leading-6 max-sm:basis-full" data-testid="benefit-access-intro">
         <Trans t={t} i18nKey="s20.intro" components={[<strong key="b" />]} />
       </p>
       <ul className="flex flex-wrap gap-2">
@@ -302,21 +303,23 @@ function CatalogRows({ own, kind, q }: { own: ReadonlySet<string>; kind: Benefit
   const [asking, setAsking] = useState<Offer | null>(null)
   const catalog = useQuery({ queryKey: [...BENEFITS_QUERY, 'catalog', kind, q],
     queryFn: () => readCatalog({ kind: kind === 'ALL' ? null : kind, q }), placeholderData: keepPreviousData })
+  // S20 「别人提供的」: only other Sponsors' offers; one's own are under 「我提供的」.
+  const others = catalog.data?.filter((offer) => !own.has(offer.offerId))
   return (
     <>
-      <RowsState query={catalog} empty={catalog.data?.length === 0 ? (
+      <RowsState query={catalog} empty={others?.length === 0 ? (
         <div className="bg-card rounded-xl border px-[18px] py-4" data-testid="benefit-catalog-empty">
           <p className="font-medium">{t('s20.empty')}</p>
           <p className="text-muted-foreground text-sm">{t('s20.emptyHint')}</p>
         </div>
       ) : null}>{() => (
         <RowsCard testId="benefit-catalog">
-          {catalog.data!.map((offer) => (
+          {others!.map((offer) => (
             <BenefitRow key={offer.offerId} data-testid="benefit-offer" data-id={offer.offerId} image={offer.images[0]}
               kind={offer.kind} title={offer.name}
               sub={`${offer.providerCompany ?? '—'} · ${t(`s20.kinds.${offer.kind}`)}`}
               how={howOf(offer, t)} figure={<Value amount={offer.unitValue} />}
-              actions={own.has(offer.offerId) ? <Badge variant="outline">{t('s20.own')}</Badge> : (
+              actions={(
                 <>
                   {offer.conversationId ? (
                     <Button className="rounded-full" asChild variant="outline" size="sm">

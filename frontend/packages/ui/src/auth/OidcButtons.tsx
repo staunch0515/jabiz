@@ -37,8 +37,8 @@ const KIND_NAMES: Record<string, string> = { google: 'Google', apple: 'Apple', f
  * A provider's name in a sentence (phase 17zz50): the brand for a provider of a known kind, whose label is a button's
  * words ("Continue with Google"); the label otherwise.
  */
-export function oidcProviderName(provider: OidcProvider): string | undefined {
-  return (provider.kind ? KIND_NAMES[provider.kind] : undefined) ?? provider.label
+export function oidcProviderName(provider: { kind?: string | null; label?: string | null }): string | undefined {
+  return (provider.kind ? KIND_NAMES[provider.kind] : undefined) ?? provider.label ?? undefined
 }
 
 export interface OidcButtonsProps {

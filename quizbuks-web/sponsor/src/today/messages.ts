@@ -91,7 +91,7 @@ const en = {
     intro: {
       title: 'Let Takers know you',
       row: 'Your public page has no introduction yet',
-      hint: 'What Takers see when they tap your name: cover, introduction, address',
+      hint: 'What Takers see when they tap your name: cover and introduction',
     },
     retry: 'Try again',
     loading: 'Loading',
@@ -177,7 +177,7 @@ const zh: Texts = {
     intro: {
       title: '让学者认识你',
       row: '公开主页还没写介绍',
-      hint: '学者点你的名字时看到：封面、介绍、店址',
+      hint: '学者点你的名字时看到：封面、介绍',
     },
     retry: '再试一次',
     loading: '正在加载',
@@ -267,7 +267,7 @@ const ja: Texts = {
     intro: {
       title: 'テイカーに知ってもらう',
       row: '公開ページの紹介がまだありません',
-      hint: 'テイカーがあなたの名前をタップしたときに見るもの：カバー、紹介、住所',
+      hint: 'テイカーがあなたの名前をタップしたときに見るもの：カバー、紹介',
     },
     retry: 'もう一度',
     loading: '読み込み中',

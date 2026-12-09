@@ -6122,7 +6122,44 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | 17zz50-5 | ㉟e ㉟m 照 v249（保留 D54、D36 第 5 条）：链接登录页的当天文字与 `{{device}}`、按钮下的 `emailLink.clickNote`；重设密码的 `resetSignIn`（✓、地址、其他设备已退出、"去登录"）与 `handSignInAddress` / `takeSignInAddress`，`SignInForm` 以交来的地址打开密码一步。12 §14.2 |
 | 17zz50-4 | 测试：`SignUpIT`（两个 `check` 答地址、操作记录中没有）、`maillink-boards.test.tsx`、`EmailLink.test.tsx`、`blocks.test.tsx`（OidcCallback）、`Passkeys.test.tsx`、`Continue.test.tsx`（交来的地址） |
 
-**17zz50 状态**：开发中（`1.3/phase-17zz50-maillink-boards`）。
+**17zz50 状态**：已合并（#968）。
+
+### 17zz51 登录页与"去邮箱点链接"的余下差异（2026-12-09，QuizBuks 画板 ㉞ v144、㉟ v197）
+
+**缘由**：在真的 jar 上逐页对照 QuizBuks 学者画板（P12）：㉞ 的通行密钥在"继续"下面、与邮箱之间没有"或"；㉟ 没有"打开邮箱"（地址的域名不是已知的网页邮箱时不显示）、多了一行标志与名字、标题行没有 ✉。
+深色下描边按钮是灰底、㉟"改用密码登录"带锁与底色已由 17zz49 修好，本阶段只核对；"用其他账号登录"的关联按钮写成"关联 用 Google 继续"。线内兼容：新参数缺省关闭，原有呈现不变。
+
+| # | 内容 |
+|---|---|
+| 17zz51-1 | `SignInForm` 的 `orDivider="form"`："或"在地址（或密码）表单与它前后的登录方式之间，通行密钥也算，只此一条（提供方不再画自己的"或用以下方式"），相邻的提供方与通行密钥是一组等距的按钮（`sign-in-pills`）（缺省照旧只在密码前、前面有通行密钥以外的方式时）；`passkeyIcon="person"`：通行密钥按钮的图标为带钥匙的人（缺省指纹）。12 §14.2 |
+| 17zz51-2 | `SignInForm` 的 `sentStep`（`brand: false` 手机与平板（`lg` 以下）不画标志与名字的一行，名字仍是读屏的 h1；`sign` 标题行画 ✉；`mailboxIcon: false` "打开邮箱"只有文字；`spamAtFoot` "没收到？"一行在手机的页底（画板核对 2026-12-09））；`EntryLayout` 的 `brandOnPhone`；`titleIconInline` 也用于 `mail`；`MailSent` 的 `mailboxIcon`。12 §14.2 |
+| 17zz51-3 | `mailAppUrl` / `mailboxOrMailApp`：不认识的域名在 iPhone、iPad 上开"邮件"（`message://`，iPad 以触屏识别）、在 Android 上开缺省的邮件 App（`APP_EMAIL` 的 intent），电脑上没有；网页邮箱照旧在新标签页、App 在本页打开。12 §14.2 |
+| 17zz51-4 | `LinkedIdentities` 的句子与按钮用品牌名（"关联 Google"，`oidcProviderName`，提供方的 `label` 是登录按钮上的"用 Google 继续"），轮廓按钮（关联、解除）暗色下不填底色（画板核对 2026-12-09）；`oidcProviderName` 导出、也接受关联的账号。12 §14.2 |
+| 17zz51-5 | 测试：`entry-leftovers.test.tsx`（两种顺序的"或"只有一条、按钮一组、只有通行密钥、缺省不变、图标、发出页的三项与缺省、手机的邮件 App、`mailAppUrl`）、`LinkedIdentities.test.tsx`（品牌名、暗色不填底色）、页底的"没收到？"；示范门户用 `orDivider="form"` 与 `mailboxOrMailApp` |
+
+**17zz51 状态**：开发中（`1.3/phase-17zz51-entry-leftovers`）。
+
+### 17zz52 7 位账号的遮蔽显示末 3 位（2026-12-09，QuizBuks 画板 ⑰b、⑯）
+
+**缘由**：`MaskStyle.LAST4` 对短于 8 个字符的值整体为 `****`，日本的 7 位银行账号在学者的收款方式 ⑰b 显示「普通 ****」，画板是「普通 ****567」；钱包 ⑯ 的「尾号」同样。线内兼容：8 个字符及以上的输出不变。
+
+| # | 内容 |
+|---|---|
+| 17zz52-1 | `LAST4` 对正好 7 个字符的值显示末 3 个字符（Java 与 SQL 两种形式，始终至少 4 个字符不显示）。10 §13.1、决策 D94 |
+| 17zz52-2 | 测试：`MaskedFieldTest`（长度 4–12 的读取与审计形式、SQL 形式）、`MaskedFieldIT`（数据库与 Java 逐值比对含长度 4–12 与非 ASCII；7 位账号的读取、历史、审计、模板与数据导出） |
+
+**17zz52 状态**：开发中（`1.3/phase-17zz52-short-account-mask`）。
+
+### 17zz53 只开邮件链接的入口也显示请求链接的时刻与浏览器（2026-12-09，QuizBuks 发起方画板 S2 ⑤）
+
+**缘由**：S2 ⑤ 写「这个链接是 12:58 从 Chrome 请求的」；`EmailLinkPanel` 只在开启 `unified-sign-in` 的入口上调用 `email-link/check`，发起方入口只开 `email-link`。不为发起方开"继续"（会改变注册）。线内兼容：不改接口。
+
+| # | 内容 |
+|---|---|
+| 17zz53-1 | `EmailLinkPanel` 在开启 `email-link` 的每个入口上载入时调用 `check`（试运行）；没有"继续"的入口只显示请求的时刻与浏览器，其余照旧，登录仍在按钮之后；用不了的链接载入时即说。10 §15.11、决策 D95 |
+| 17zz53-2 | 测试：`EmailLinkIT`（只开 `email-link` 的入口：有效、用过、过期的链接，`check` 不使用令牌、不开户）、`EmailLink.test.tsx`、`Continue.test.tsx` |
+
+**17zz53 状态**：开发中（`1.3/phase-17zz53-email-link-origin`）。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 

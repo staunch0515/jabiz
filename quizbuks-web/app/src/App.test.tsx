@@ -720,6 +720,57 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     expect(screen.getByTestId('continue-use-link')).toHaveTextContent('改用邮件链接登录')
   })
 
+  it('puts the passkey among the providers with 或 between them and the address; ㉟ with the title alone (P12)', async () => {
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
+    try {
+      entryUnified = true
+      entryPasskeys = true
+      server(undefined, [{ id: 'google', kind: 'google', label: '用 Google 继续' },
+        { id: 'line', kind: 'line', label: '用 LINE 继续' }])
+      await changeLanguage('zh')
+      configureClient({ entry: 'app' })
+      window.history.replaceState(null, '', '/login')
+      render(<App />)
+      const passkey = await screen.findByTestId('login-passkey')
+      await screen.findByTestId('oidc-buttons')
+      // Board ㉞ in Chinese (Q50: the address first): the address, 或, the providers, the passkey with its sign.
+      const ids = [...document.querySelectorAll<HTMLElement>('[data-slot="entry-form"] [data-testid]')]
+        .map((element) => element.dataset.testid)
+        .filter((id) => ['continue-form', 'login-or-after', 'oidc-buttons', 'login-passkey'].includes(id!))
+      expect(ids).toEqual(['continue-form', 'login-or-after', 'oidc-buttons', 'login-passkey'])
+      expect(screen.getByTestId('login-or-after')).toHaveTextContent(/^或$/)
+      expect(passkey).toHaveTextContent('用通行密钥登录')
+      expect(passkey.querySelector('svg')).toHaveClass('lucide-user-round-key')
+      // No way to the Sponsor pages (T3).
+      expect(screen.queryByTestId('entry-other')).toBeNull()
+
+      await userEvent.type(screen.getByTestId('continue-email'), 'mei@example.com{Enter}')
+      await screen.findByTestId('continue-link-sent')
+      // Board ㉟: no row of the mark and the name on a phone, ✉ in the title's line, 打开邮箱 in words, first.
+      expect(document.querySelector('[data-slot="entry-brand-row"]')).toHaveAttribute('data-on-phone', 'no')
+      const title = screen.getByRole('heading', { name: '去邮箱点链接' })
+      expect(title.querySelector('[data-icon="mail"]')).not.toBeNull()
+      const mailbox = screen.getByTestId('continue-open-mailbox')
+      expect(mailbox).toHaveTextContent(/^打开邮箱$/)
+      expect(mailbox.querySelector('svg')).toBeNull()
+      expect(mailbox).toHaveAttribute('href', 'message://')
+      expect(within(screen.getByTestId('continue-sent-step')).getAllByRole('button').map((b) => b.textContent)).toEqual([
+        '改用密码登录', expect.stringMatching(/^重新发送/), '换一个邮箱'])
+      // ㉟'s foot: 没收到？ at the bottom of the page (board check of P12), not under the buttons.
+      const spam = screen.getByTestId('continue-check-spam')
+      expect(spam).toHaveAttribute('data-slot', 'entry-foot')
+      expect(spam).toHaveClass('mt-auto')
+      expect(spam.parentElement).toHaveAttribute('data-slot', 'entry-form')
+      await expectAccessible()
+    } finally {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator, 'credentials')
+    }
+  })
+
   it('shows the slogan above the form when nobody sent the person here (board ㉞)', async () => {
     entryUnified = true
     server(undefined, PROVIDERS)

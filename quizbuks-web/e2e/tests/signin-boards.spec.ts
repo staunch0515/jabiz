@@ -43,6 +43,17 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     // The line between the providers and the address says only "或" (Q122b2).
     await expect(page.getByText('或', { exact: true }).first()).toBeVisible()
     await expect(page.getByText('或通过以下方式登录')).toHaveCount(0)
+    // P12 (board ㉞; Chinese puts the address first, Q50): the address, 或, the providers, the passkey as one of their
+    // pills with the board's person-and-key sign; no way to the Sponsor pages.
+    const ways = page.locator('[data-slot="entry-form"]').locator(['continue-form', 'login-or-after', 'oidc-buttons',
+      'login-passkey'].map((id) => `[data-testid="${id}"]`).join(','))
+    await expect(ways).toHaveCount(4)
+    await expect(page.getByText('或', { exact: true })).toHaveCount(1)
+    expect(await ways.evaluateAll((all) => all.map((each) => (each as HTMLElement).dataset.testid)))
+      .toEqual(['continue-form', 'login-or-after', 'oidc-buttons', 'login-passkey'])
+    await expect(page.getByTestId('login-passkey')).toHaveText('用通行密钥登录')
+    await expect(page.getByTestId('login-passkey').locator('svg.lucide-user-round-key')).toHaveCount(1)
+    await expect(page.getByTestId('entry-other')).toHaveCount(0)
     await shot(page, '㉞ SignIn', 'SignIn-390.png')
 
     await page.goto('/taker/login?next=%2Fp%2Fboard')
@@ -60,6 +71,16 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await expect(page.getByRole('heading', { name: '去邮箱点链接' })).toBeVisible()
     await expect(page.getByTestId('continue-open-mailbox')).toHaveText('打开邮箱')
     await expect(page.getByTestId('continue-open-mailbox')).toHaveAttribute('href', 'https://mail.google.com/mail/')
+    // P12 (board ㉟): no row of the mark and the name, ✉ in the title's line, 打开邮箱 in words only.
+    await expect(page.locator('[data-slot="entry-brand-row"]')).toHaveCSS('position', 'absolute')
+    await expect(page.getByRole('heading', { name: '去邮箱点链接' }).locator('[data-icon="mail"]')).toBeVisible()
+    await expect(page.getByTestId('continue-open-mailbox').locator('svg')).toHaveCount(0)
+    // ㉟'s foot (board check of P12): 没收到？ at the bottom of the page, well below the last button.
+    const spamBox = (await page.getByTestId('continue-check-spam').boundingBox())!
+    const formBox = (await page.locator('[data-slot="entry-form"]').boundingBox())!
+    const lastButton = (await page.getByRole('button', { name: '换一个邮箱' }).boundingBox())!
+    expect(formBox.y + formBox.height - (spamBox.y + spamBox.height)).toBeLessThan(40)
+    expect(spamBox.y - (lastButton.y + lastButton.height)).toBeGreaterThan(80)
     await shot(page, '㉟ MailSent', 'MailSent-390.png')
 
     await page.getByTestId('continue-use-password').click()

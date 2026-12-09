@@ -1,6 +1,7 @@
 import { api, runProcess, unwrap } from '@jabiz/client'
 import { parseStoredTranslations, type TextsByLanguage } from '../content/TextTranslationsFields'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
+import { formatKudos } from '../qb/kudos'
 import { SPONSOR_PAGE } from './ids'
 import type { PreviewChallenge } from './PagePreview'
 import { searchPublications } from '../publishing/api'
@@ -149,5 +150,8 @@ export async function readPreviewChallenges(): Promise<PreviewChallenge[]> {
   const page = await searchPublications({ statuses: ['LIVE'], sorts: [{ field: 'endAt', asc: true }],
     offset: 0, limit: 50 })
   return page.items.filter((row) => row.audience === 'PUBLIC').slice(0, 3)
-    .map((row) => ({ publicationId: row.publicationId, name: row.name || row.quizTitle || '', endAt: row.endAt ?? '' }))
+    .map((row) => ({ publicationId: row.publicationId, name: row.name || row.quizTitle || '', endAt: row.endAt ?? '',
+      // P15 (S33): what a winner gets, short — the prize's name, or the Kudos of one paid by the platform.
+      reward: row.prizeName?.trim() || (row.rewardMethod === 'PLATFORM' && Number(row.rewardValue ?? 0) > 0
+        ? formatKudos(row.rewardValue) : null) }))
 }

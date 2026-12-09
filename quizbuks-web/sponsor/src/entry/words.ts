@@ -51,6 +51,11 @@ addMessages(AUTH_NAMESPACE, {
     // S2 ⑤ ⑥.
     emailLink: {
       title: '在这台设备上登录？',
+      // The line from the link's check (platform D95): the time and the browser; the board's place is not known (D74).
+      requestedFrom: '这个链接是 {{time}} 从 {{browser}} 请求的。',
+      requestedFromToday: '这个链接是 {{time}} 从 {{browser}} 请求的。',
+      requestedAt: '这个链接是 {{time}} 请求的。',
+      requestedAtToday: '这个链接是 {{time}} 请求的。',
       signInHint: '是你本人就按下面登录；不是就关掉这页，什么也不会发生。',
       signIn: '登录',
       notMe: '不是我',
