@@ -87,6 +87,8 @@ test.describe('the inbox boards at 390 px, in Chinese (screenshots for the pull 
       .toHaveText('「一碗面的讲究」合格：发起方将付你现金 ¥500（值 500 学分），编码 7K2F，收到后请确认。')
     await expect(rows.first().getByTestId('inbox-text')).toHaveText('你在「一片叶子背后的山」合格了，奖品古树普洱试饮装 1 份待领取。')
     await expect(rows.first().getByTestId('inbox-note')).toHaveText(/^还剩 29 天 · (\d+年)?\d+月\d+日截止$/)
+    // P14 (⑪): the platform's own row is 「好」 on the brand's green, not the mark.
+    await expect(page.getByTestId('inbox-brand').first()).toHaveText('好')
     await both(page, '⑪ Inbox', 'inbox')
 
     await page.goto('/taker/inbox/rewards')

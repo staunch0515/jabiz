@@ -99,7 +99,7 @@ function Row({ prize }: { prize: Prize }) {
       </Link>
       {/* At the counter (Q89c): the pass, from here too (Q121e's entry; only its look is given here). */}
       {prize.kind === 'REDEEM' && prize.status === 'DUE' && (
-        <PassButton redemptionId={prize.prizeId} collected={false} label={t('prizes.row.pass')}
+        <PassButton redemptionId={prize.prizeId} collected={false} label={t('prizes.row.pass')} icon={false}
           className="bg-foreground text-background hover:bg-foreground/90 ml-[50px] h-10 w-auto rounded-full text-[15px] font-bold" />
       )}
     </li>

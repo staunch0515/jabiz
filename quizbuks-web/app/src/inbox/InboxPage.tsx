@@ -54,7 +54,6 @@ import './messages'
 import { useMySponsor } from '../mysponsor/api'
 import { accountPath } from '../pages/accountPaths'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { BrandMark } from '../qb/Illustrations'
 import { dayText, daysLeft } from '../frame/days'
 
 /** Items per page of the inbox. */
@@ -136,9 +135,10 @@ function Row({ item, at }: { item: InboxItem; at: string }) {
         {sponsor
           ? <SponsorPicture avatar={item.sponsorAvatar} name={from} />
           : (
-            <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full"
-              data-testid="inbox-brand">
-              <BrandMark className="size-6" />
+            // ⑪ ⑪c: the platform's row is its name's first letter on the brand's green, as a Sponsor's initial.
+            <span aria-hidden className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center
+              rounded-full text-sm font-bold" data-testid="inbox-brand">
+              {Array.from(from)[0]}
             </span>
           )}
         <span className="flex min-w-0 flex-1 flex-col gap-[3px] text-[15px]">

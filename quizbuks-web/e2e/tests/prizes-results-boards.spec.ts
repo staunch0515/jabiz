@@ -95,6 +95,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(rows.nth(2).getByTestId('prize-name')).toHaveText('雪乡电子门票 1 张')
     await expect(rows.nth(2).getByTestId('prize-status')).toHaveText('待发来 · 值 120 学分')
     await expect(rows.nth(2).getByTestId('prize-when')).toContainText('发起方')
+    // P14: 出示领奖码 is its words only, as ⑨ draws it.
+    await expect(rows.nth(1).getByTestId('pass-show').locator('svg')).toHaveCount(0)
     await expectAccessible(page, at('app prizes, three kinds (p4 ⑨)'))
     await shot(page, '⑨ Prizes', `p4-09-Prizes-390${suffix}.png`)
 
@@ -108,6 +110,8 @@ for (const appearance of ['light', 'dark'] as const) {
     // The two still open to this taker (the one passed and this one are not).
     await expect(more.getByRole('heading')).toHaveText('云岭茶舍（样板）还有 2 个进行中')
     await expect(more.getByTestId('result-more-row')).toHaveCount(2)
+    // P14: the soonest to end first, as ③b lists them (6 days, then 12).
+    await expect(more.getByTestId('result-more-row').first()).toContainText('饮茶习惯与选茶指南')
     await expect(more.getByTestId('result-more-all')).toHaveText('看全部 2 个')
     await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
     await expectAccessible(page, at('app result not passed (p4 ③b)'))
