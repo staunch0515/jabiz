@@ -102,7 +102,11 @@ function Detail({ label, testId, mono = false, children }: { label: string; test
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={mono ? 'font-mono text-[13px] break-all' : undefined} data-testid={testId}>{children}</dd>
+      {/* The 32-character number on one line at a phone's 390 (㊻b; at 13px its last character wrapped alone); a
+          narrower screen still breaks it rather than overflowing. */}
+      <dd className={mono ? 'font-mono text-[12px] tracking-[-0.01em] break-all' : undefined} data-testid={testId}>
+        {children}
+      </dd>
     </>
   )
 }
