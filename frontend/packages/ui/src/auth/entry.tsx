@@ -166,8 +166,9 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
    */
   titleIconInline?: boolean
   /**
-   * With the `open` look, `false` leaves out the row of the mark and the name on a phone (phase 17zz51, QuizBuks board
-   * ㉟: the title alone at the top); the name stays the page's heading for screen readers, and on a wide screen as before.
+   * With the `open` look, `false` leaves out the row of the mark and the name below the wide layout (`lg`: phones and
+   * tablets; phase 17zz51, QuizBuks board ㉟: the title alone at the top); the name stays the page's heading for screen
+   * readers, and on a wide screen as before.
    */
   brandOnPhone?: boolean
 }

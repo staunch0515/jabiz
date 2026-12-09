@@ -40,10 +40,15 @@ export function mailboxUrl(email: string): string | null {
 /**
  * The phone's own mail app, for an address of no known mail service on the web (phase 17zz51, QuizBuks board ㉟:
  * "open your mailbox" for any address): Apple's Mail on iPhone and iPad (`message:`), the default mail app on Android
- * (an intent for the e-mail category), else `null` — a computer has no one place that is "the mailbox".
+ * (an intent for the e-mail category; Chrome-family browsers), else `null` — a computer has no one place that is
+ * "the mailbox".
  */
-export function mailAppUrl(userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): string | null {
-  if (/iPhone|iPad|iPod/.test(userAgent)) return 'message://'
+export function mailAppUrl(
+  userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  touchPoints: number = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0,
+): string | null {
+  // iPadOS Safari says "Macintosh"; only its touch screen tells it from a Mac.
+  if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'message://'
   if (/Android/.test(userAgent)) {
     return 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_EMAIL;end'
   }

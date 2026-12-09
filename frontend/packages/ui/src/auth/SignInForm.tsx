@@ -579,8 +579,8 @@ export function SignInForm(props: SignInFormProps) {
   const forgotAtField = props.forgotPassword === 'field'
   const methods = orderOf(typeof props.order === 'function' ? props.order(i18n.language) : props.order).filter(shown)
   const PasskeySign = props.passkeyIcon === 'person' ? UserRoundKey : Fingerprint
-  const orLine = (key: string) => (
-    <div key={key} className="text-muted-foreground flex items-center gap-3 text-sm" data-testid="login-or-password">
+  const orLine = (key: string, testId = 'login-or-password') => (
+    <div key={key} className="text-muted-foreground flex items-center gap-3 text-sm" data-testid={testId}>
       <Separator className="flex-1" />
       {t(unifiedSignIn ? 'continue.or' : 'login.orPassword')}
       <Separator className="flex-1" />
@@ -590,21 +590,20 @@ export function SignInForm(props: SignInFormProps) {
   let saidOr = false
   const orAtForm = props.orDivider === 'form'
   // With `orDivider="form"` the providers and the passkey next to each other are one group of pills (board ㉞), the
-  // "or" line ours alone (the providers draw none of their own).
-  let pills: ReactNode[] | null = null
-  const pill = (node: ReactNode) => {
-    if (!orAtForm) {
-      parts.push(node)
-      return
-    }
-    if (pills) {
-      pills.push(node)
-      return
-    }
-    pills = [node]
-    parts.push(<div key="pills" data-slot="sign-in-pills" className="flex flex-col gap-2">{pills}</div>)
+  // "or" line ours alone where the group follows the form or a passkey (the providers draw none of their own there).
+  let pills: { key: string; nodes: ReactNode[] } | null = null
+  const closePills = () => {
+    if (pills) parts.push(<div key={pills.key} data-slot="sign-in-pills" className="flex flex-col gap-2">{pills.nodes}</div>)
+    pills = null
+  }
+  const pill = (node: ReactNode, index: number) => {
+    if (!orAtForm) parts.push(node)
+    else if (pills) pills.nodes.push(node)
+    else pills = { key: `pills-${index}`, nodes: [node] }
   }
   methods.forEach((method, index) => {
+    // Only the providers and the passkey make a group.
+    if (method !== 'providers' && method !== 'passkey') closePills()
     // "Or sign in with your password" once, where something other than a passkey comes before the password; with
     // `orDivider="form"` wherever anything comes before it.
     if (method === 'password' && !saidOr
@@ -612,10 +611,11 @@ export function SignInForm(props: SignInFormProps) {
       parts.push(orLine('or'))
       saidOr = true
     }
-    // And after the form, once, where the ways go on below it.
-    if (orAtForm && index > 0 && methods[index - 1] === 'password') parts.push(orLine('or-after'))
-    // Only the providers and the passkey make a group.
-    if (method !== 'providers' && method !== 'passkey') pills = null
+    // And after the form, once, where the ways go on below it (a test id of its own: both lines may show).
+    if (orAtForm && index > 0 && methods[index - 1] === 'password') {
+      closePills()
+      parts.push(orLine('or-after', 'login-or-after'))
+    }
     if (method === 'emailLink') {
       parts.push(<Fragment key="emailLink">{emailLinkGroup}</Fragment>)
       if (methods[index + 1] === 'passkey' || methods[index + 1] === 'password') {
@@ -646,6 +646,7 @@ export function SignInForm(props: SignInFormProps) {
             <p id={passkeyHintId} className="text-muted-foreground text-center text-[0.8125rem] leading-relaxed"
               data-testid="login-passkey-hint">{props.passkeyHint}</p>
           </div>,
+          index,
         )
         return
       }
@@ -660,7 +661,7 @@ export function SignInForm(props: SignInFormProps) {
         </Button>
       ) : (
         <p key="passkey" className="text-muted-foreground text-sm" data-testid="login-passkey-in-app">{t('login.passkeyInApp')}</p>
-      ))
+      ), index)
     } else if (method === 'providers') {
       pill(
         <OidcButtons
@@ -669,9 +670,11 @@ export function SignInForm(props: SignInFormProps) {
           providers={providers}
           start={props.startProvider}
           layout={props.oidcLayout}
-          bare={index === 0 || orAtForm}
+          // Their own "or sign in with" only where no line of ours stands before them: after the mailed link's form.
+          bare={index === 0 || (orAtForm && (methods[index - 1] === 'password' || methods[index - 1] === 'passkey'))}
           onError={(e) => (e === null ? setError(null) : failed(e))}
         />,
+        index,
       )
     } else if (unifiedSignIn) {
       parts.push(
@@ -775,6 +778,7 @@ export function SignInForm(props: SignInFormProps) {
       )
     }
   })
+  closePills()
 
   return (
     <AuthFrame {...frame} title={t(unifiedSignIn ? 'continue.title' : 'login.title')} tabs={tabs} below={belowOf('start')}

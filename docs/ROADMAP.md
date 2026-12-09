@@ -6132,8 +6132,8 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 | # | 内容 |
 |---|---|
 | 17zz51-1 | `SignInForm` 的 `orDivider="form"`："或"在地址（或密码）表单与它前后的登录方式之间，通行密钥也算，只此一条（提供方不再画自己的"或用以下方式"），相邻的提供方与通行密钥是一组等距的按钮（`sign-in-pills`）（缺省照旧只在密码前、前面有通行密钥以外的方式时）；`passkeyIcon="person"`：通行密钥按钮的图标为带钥匙的人（缺省指纹）。12 §14.2 |
-| 17zz51-2 | `SignInForm` 的 `sentStep`（`brand: false` 手机上不画标志与名字的一行，名字仍是读屏的 h1；`sign` 标题行画 ✉；`mailboxIcon: false` "打开邮箱"只有文字）；`EntryLayout` 的 `brandOnPhone`；`titleIconInline` 也用于 `mail`；`MailSent` 的 `mailboxIcon`。12 §14.2 |
-| 17zz51-3 | `mailAppUrl` / `mailboxOrMailApp`：不认识的域名在 iPhone 上开"邮件"（`message://`）、在 Android 上开缺省的邮件 App（`APP_EMAIL` 的 intent），电脑上没有；网页邮箱照旧在新标签页、App 在本页打开。12 §14.2 |
+| 17zz51-2 | `SignInForm` 的 `sentStep`（`brand: false` 手机与平板（`lg` 以下）不画标志与名字的一行，名字仍是读屏的 h1；`sign` 标题行画 ✉；`mailboxIcon: false` "打开邮箱"只有文字）；`EntryLayout` 的 `brandOnPhone`；`titleIconInline` 也用于 `mail`；`MailSent` 的 `mailboxIcon`。12 §14.2 |
+| 17zz51-3 | `mailAppUrl` / `mailboxOrMailApp`：不认识的域名在 iPhone、iPad 上开"邮件"（`message://`，iPad 以触屏识别）、在 Android 上开缺省的邮件 App（`APP_EMAIL` 的 intent），电脑上没有；网页邮箱照旧在新标签页、App 在本页打开。12 §14.2 |
 | 17zz51-4 | `LinkedIdentities` 的句子与按钮用品牌名（"关联 Google"，`oidcProviderName`，提供方的 `label` 是登录按钮上的"用 Google 继续"）；`oidcProviderName` 导出、也接受关联的账号。12 §14.2 |
 | 17zz51-5 | 测试：`entry-leftovers.test.tsx`（两种顺序的"或"只有一条、按钮一组、只有通行密钥、缺省不变、图标、发出页的三项与缺省、手机的邮件 App、`mailAppUrl`）、`LinkedIdentities.test.tsx`（品牌名）；示范门户用 `orDivider="form"` 与 `mailboxOrMailApp` |
 
