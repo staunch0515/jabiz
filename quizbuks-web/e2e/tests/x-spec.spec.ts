@@ -354,7 +354,9 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   expect(avatar.y - card.y, '12 px from the top').toBeCloseTo(12, 0)
   expect(head.x - (avatar.x + avatar.width), 'the text 8 px after the avatar').toBeCloseTo(8, 0)
   expect(head.y, 'the first line level with the avatar').toBeCloseTo(avatar.y, 0)
-  expect(head.height, 'the first line is 20 px, the menu floating beside it').toBeCloseTo(20, 0)
+  // P6 (① v150): the first row is the "···" button's 28 px, so the pill over the feed (64 to 100) covers it, not the
+  // title under it; its 20 px line of text sits in that row.
+  expect(head.height, 'the first row is 28 px, the menu in it').toBeCloseTo(28, 0)
   expect(card.x + card.width - (head.x + head.width), '16 px from the other side').toBeCloseTo(16, 0)
   expect(text.y, 'the text right under the first line').toBeGreaterThanOrEqual(head.y + head.height)
   expect(picture.x, 'the picture across the text').toBeCloseTo(head.x, 0)

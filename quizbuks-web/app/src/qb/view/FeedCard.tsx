@@ -242,7 +242,9 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
           aria-label={t('feed.sponsorPage', { name: sponsor ?? '' })}>{avatar}</Link>
         : <span className="shrink-0" data-testid="feed-card-avatar">{avatar}</span>}
       <div className={cn('relative min-w-0 flex-1', gains.length === 0 && 'pb-1')}>
-        <div className={cn('text-muted-foreground flex h-5 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
+        {/* P6 (board ①): the first row is the "···" button's 28 px, the names in its middle, so the pill over the
+            first post covers this row only and never its title. */}
+        <div className={cn('text-muted-foreground flex h-7 min-w-0 items-center gap-1 text-[15px] leading-5 whitespace-nowrap',
           menu && 'pr-7')} data-testid="feed-card-head">
           {sponsor && (sponsorPage
             // A target of 24 px (WCAG 2.5.8): 4 px more above the line, into the post's own padding, none below (the
@@ -252,7 +254,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
             : <span className="text-foreground min-w-0 truncate font-bold" data-testid="feed-card-sponsor">{sponsor}</span>)}
           <TimeLeftText endAt={card.endAt} at={at} />
         </div>
-        {menu && <div className="absolute -top-2 -right-2" data-testid="feed-card-menu">{menu}</div>}
+        {menu && <div className="absolute -top-0.5 -right-2" data-testid="feed-card-menu">{menu}</div>}
         {href
           ? <Link to={href} data-testid="feed-card-link" onNavigate={onOpen}
             className={cn(textClass, 'focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-[3px]')}>{text}</Link>

@@ -1,3 +1,4 @@
+import { issuerShown } from '../qb/sponsorShown'
 import { i18n } from '@jabiz/client'
 import { Badge, Button, notify, Skeleton } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -134,8 +135,8 @@ function CertificateCard({ c }: { c: Certificate }) {
       </p>
       <p className="text-muted-foreground text-sm" data-testid="certificate-from">
         {nodeName(c, language)
-          ? t('s36.fromNode', { issuer: c.issuerName ?? brandName(language), node: nodeName(c, language) })
-          : t('s36.from', { issuer: c.issuerName ?? brandName(language), date: monthDay(c.litAt, language) })}
+          ? t('s36.fromNode', { issuer: issuerShown(c.issuerName, language) ?? brandName(language), node: nodeName(c, language) })
+          : t('s36.from', { issuer: issuerShown(c.issuerName, language) ?? brandName(language), date: monthDay(c.litAt, language) })}
       </p>
       <p className="text-sm" data-testid="certificate-share-state">
         {revoked

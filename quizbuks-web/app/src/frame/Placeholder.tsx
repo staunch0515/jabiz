@@ -21,9 +21,10 @@ function Circle({ className }: { className?: string }) {
 }
 
 /** A line of text: `width` in per cent of the row; `title` for the taller bar of a title. */
-function Bar({ width = 100, title = false, className }: { width?: number; title?: boolean; className?: string }) {
+function Bar({ width = 100, title = false, className, 'data-testid': testId }: { width?: number; title?: boolean
+  className?: string; 'data-testid'?: string }) {
   return (
-    <Skeleton data-bone="bar" style={{ width: `${width}%` }}
+    <Skeleton data-bone="bar" style={{ width: `${width}%` }} data-testid={testId}
       className={cn(BONE, 'rounded-(--x-bone-bar-radius)', title ? 'h-(--x-bone-title)' : 'h-(--x-bone-bar)', className)} />
   )
 }
