@@ -78,7 +78,7 @@ const zh: Texts = {
 const ja: Texts = {
   conversations: {
     title: 'テイカー',
-    intro: 'あなたのクイズに答えた人：受け取る景品、寄せられた質問、あなたが送るお知らせ。',
+    intro: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     listLabel: 'やり取り',
     filtersLabel: '表示するやり取り',
     open: '進行中',

@@ -185,7 +185,7 @@ const zh: typeof en = {
 const ja: typeof en = {
   s34: {
     count: { one: 'スタッフ 1 人', many: 'スタッフ {{count}} 人' },
-    countLine: 'カウンターで自分のスマホから景品を渡します',
+    countLine: 'カウンターで自分のスマホから賞品を渡します',
     none: 'スタッフはまだいません。右側から追加できます。',
     failed: 'スタッフを読み込めませんでした。',
     added: '{{date}}に追加',
@@ -195,7 +195,7 @@ const ja: typeof en = {
     more: '{{name}}のその他の操作',
     remove: '外す',
     removeTitle: '{{name}}をスタッフから外しますか？',
-    removeText: '景品を渡せなくなります。外すとすぐに無効になります。',
+    removeText: '賞品を渡せなくなります。外すとすぐに無効になります。',
     cancel: 'キャンセル',
     removed: '{{name}}はスタッフではなくなりました。',
     can: {
@@ -261,9 +261,9 @@ const ja: typeof en = {
       subjectText: '{{name}}から「{{publication}}」への挑戦の招待',
       samplePublication: 'あなたのクイズ',
       sampleName: 'あなたの名前',
-      body: '招待されたテイカーだけが挑戦できます。合格すると設定した景品を受け取れます。',
+      body: '招待されたテイカーだけが挑戦できます。合格すると設定した賞品を受け取れます。',
       bodyRedeem: '招待されたテイカーだけが挑戦できます。合格すると店頭で{{prize}}を受け取れます。',
-      bodyDigital: '招待されたテイカーだけが挑戦できます。合格するとデジタル景品（{{prize}}）を受け取れます。',
+      bodyDigital: '招待されたテイカーだけが挑戦できます。合格するとデジタル賞品（{{prize}}）を受け取れます。',
       start: '挑戦を始める',
       note: `ヘッダーとフッターは${BRAND.names.ja}共通のレターヘッドです。配信停止リンクはプラットフォームが付けます。`,
     },

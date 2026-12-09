@@ -1806,7 +1806,7 @@ export const publishingJa: typeof publishingEn = {
     },
     live: {
       answered: '人が回答', viewed_one: '見た人 {{formatted}} 人', viewed_other: '見た人 {{formatted}} 人',
-      passed: '人が合格', passRate: '合格率 {{rate}}', prizes: '件の景品を<keep>渡し済み</keep>', time: '期間',
+      passed: '人が合格', passRate: '合格率 {{rate}}', prizes: '件の賞品を<keep>渡し済み</keep>', time: '期間',
       days: '日ごとのテイカー', day: '{{day}}：{{count}} 人',
       hardest: '正答率の低い 3 問', hardestNone: 'まだ回答が足りません。',
       question: '第 {{no}} 問 {{stem}}', rightRate: '正答 {{rate}}',
@@ -2011,7 +2011,7 @@ export const publishingJa: typeof publishingEn = {
       cover: '{{language}}のカバー',
       coverHint: '任意：この言語で読むテイカーに表示します。未設定のときは、公開のカバー、クイズのこの言語のカバー、クイズのカバーの順に使います。',
       source: '{{language}}：{{text}}',
-      fields: { name: '名前', prizeName: '賞品', redeemDescription: '景品と受け取り場所', digitalDescription: 'デジタル景品の内容', referralDescription: '紹介の報酬' },
+      fields: { name: '名前', prizeName: '賞品', redeemDescription: '賞品と受け取り場所', digitalDescription: 'デジタル賞品の内容', referralDescription: '紹介の報酬' },
     },
     referral: {
       title: '紹介歓迎',

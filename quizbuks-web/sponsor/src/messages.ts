@@ -684,7 +684,7 @@ const ja: typeof en = {
     navLabel: '主催者情報の各セクション',
     nav: { overview: '概要', basics: '基本情報', page: '公開ページ', products: '商品', staff: 'スタッフ', mailServer: 'メールサーバー', challenges: 'チャレンジ', certificates: '証明書' },
     navHint: { overview: '状況と残りの設定', basics: '会社、紹介、ロゴ', page: 'アプリ内のあなたのページ',
-      products: 'ページに載せる商品', staff: '景品を渡す人', mailServer: 'あなたの名前で招待を送る',
+      products: 'ページに載せる商品', staff: '賞品を渡す人', mailServer: 'あなたの名前で招待を送る',
       challenges: '所属する運営パートナーのチャレンジ：合格するとノードが点灯し、開放される機能が使えます',
       certificates: '点灯したノードの証明書：ダウンロード、共有、共有の停止' },
     transfer: {
@@ -747,7 +747,7 @@ const ja: typeof en = {
       products: '商品を 1 つ掲載',
       productsHint: 'ページとクイズの横に表示する商品。',
       staff: 'スタッフを追加',
-      staffHint: 'カウンターで景品を渡す人。',
+      staffHint: 'カウンターで賞品を渡す人。',
       mailServer: 'メールサーバーを確認済み',
       mailServerHint: 'あなたの名前でクイズの招待を送ります。',
     },

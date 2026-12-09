@@ -65,7 +65,7 @@ describe('the same words for the same thing on every tab', () => {
     const keys = flat(data.zh[SPONSOR]).filter(([, text]) => text === '答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
       .map(([key]) => key)
     expect(keys.length).toBeGreaterThanOrEqual(5)
-    expect(new Set(keys.map((key) => t('ja')(key)))).toEqual(new Set(['あなたのクイズに答えた人：受け取る景品、寄せられた質問、あなたが送るお知らせ。']))
+    expect(new Set(keys.map((key) => t('ja')(key)))).toEqual(new Set(['あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。']))
     expect(new Set(keys.map((key) => t('en')(key)))).toEqual(
       new Set(['People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.']))
   })
@@ -94,5 +94,7 @@ describe('the in-store prize, as the glossary and the Taker app name it (到店 
       ? Object.values(value).flatMap(texts) : typeof value === 'string' ? [value] : []
     expect(texts(data.en[SPONSOR]).filter((text) => /at your place|at the shop/i.test(text))).toEqual([])
     expect(texts(data.ja[SPONSOR]).filter((text) => /店舗|お店で/.test(text))).toEqual([])
+    // 奖品 is 賞品 in Japanese everywhere (the main session, 12/10), never 景品.
+    expect(texts(data.ja[SPONSOR]).filter((text) => text.includes('景品'))).toEqual([])
   })
 })

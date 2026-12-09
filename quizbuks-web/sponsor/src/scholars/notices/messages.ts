@@ -196,7 +196,7 @@ const zh: Texts = {
 
 const ja: Texts = {
   scholarNotices: {
-    intro: 'あなたのクイズに答えた人：受け取る景品、寄せられた質問、あなたが送るお知らせ。',
+    intro: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     write: 'お知らせを書く',
     label: '送ったお知らせ',
     tabs: { label: 'お知らせ', mine: '送ったお知らせ', inbox: 'プラットフォームからのお知らせ', fresh: '新着 {{count}} 件' },

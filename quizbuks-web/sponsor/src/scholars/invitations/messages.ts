@@ -124,7 +124,7 @@ const zh: typeof en = {
 const ja: typeof en = {
   invitationsPage: {
     title: 'テイカー',
-    description: 'あなたのクイズに答えた人：受け取る景品、寄せられた質問、あなたが送るお知らせ。',
+    description: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     intro: '公開の「見られる人・答えられる人」で「招待した人だけ」を選ぶと、そのリストをここで管理します。',
     publications: '招待した人だけの公開',
     pubLine: '{{status}} · リスト {{listed}} 人 · 回答 {{answered}}',
@@ -134,7 +134,7 @@ const ja: typeof en = {
     status: { DRAFT: '下書き', PENDING_REVIEW: '審査中', SCHEDULED: '開始前', LIVE: '実施中', PAUSED: '一時停止',
       FUNDS_SHORT: '予算不足', ENDED: '終了' },
     until: '{{date}}まで',
-    prize: '景品',
+    prize: '賞品',
     prizesLeft: '{{prize}} 残り {{left}} 個',
     open: '公開を開く',
     sums: { listed: 'リスト', unsent: '未送信', sent: '送信済み', started: '挑戦開始', answered: '回答済み' },
