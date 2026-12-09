@@ -520,6 +520,11 @@ function Routes() {
       onSignedIn={(to) => navigate(afterSignUp(to), { replace: true })}
       // ㉟j: where the passkeys are managed, the row under "Add a passkey".
       passkeysPath={ACCOUNT_SECURITY_PATH}
+      // ㉟h: a confirmed address goes back to "Sign-in and security" (⑳), with the check sign and the address.
+      verifiedPath={ACCOUNT_SECURITY_PATH} verifiedSign
+      // ㉟e (v249, D54 kept): "not me" back to the sign-in (㉞) beside 登录. ㉟m (v249, D36-5 kept): set, then 去登录 to the
+      // sign-in's password step (㉞c) with the address filled in; no session opens.
+      notMe resetSignIn
       // ㉖d: the board's words, and no way back to signing in (whoever has no app has nothing to sign in to here).
       accountDeletionRequest={{
         title: tApp('set.deletionRequest.title'), hint: tApp('set.deletionRequest.hint'),
