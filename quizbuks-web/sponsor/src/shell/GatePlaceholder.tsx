@@ -1,10 +1,10 @@
 import { Skeleton } from '@jabiz/ui'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QB } from '../qb/messages'
+import { PLACEHOLDER_DELAY_MS, useShownAfterDelay } from './Placeholder'
 
 /** Nothing is drawn for this long: most gates answer before a placeholder could flash. */
-export const GATE_PLACEHOLDER_DELAY_MS = 300
+export const GATE_PLACEHOLDER_DELAY_MS = PLACEHOLDER_DELAY_MS
 
 /**
  * While the app waits to know who is signed in, or whether the Sponsor is approved: grey placeholders in the shape of a
@@ -13,11 +13,7 @@ export const GATE_PLACEHOLDER_DELAY_MS = 300
  */
 export function GatePlaceholder() {
   const { t } = useTranslation(QB)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShown(true), GATE_PLACEHOLDER_DELAY_MS)
-    return () => window.clearTimeout(timer)
-  }, [])
+  const shown = useShownAfterDelay()
   return (
     <div role="status" aria-busy="true" aria-label={t('loading')} data-testid="gate-placeholder"
       data-shown={shown ? 'true' : 'false'} className="min-h-dvh">

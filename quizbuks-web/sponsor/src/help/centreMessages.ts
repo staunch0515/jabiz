@@ -7,7 +7,7 @@ const en = {
     title: 'Help',
     sections: 'Sections of the help',
     search: 'Find a question',
-    placeholder: 'Find a question, e.g. what if I run short of Kudos',
+    placeholder: 'Find a question, e.g. short of Kudos',
     groups: {
       START: 'Before you start', QUIZZES: 'Quizzes', PUBLISH: 'Publishing', SKILLS: 'Skills and achievements',
       TAKERS: 'Takers and prizes', MONEY: 'Money', COMPANY: 'Sponsor profile', TERMS: 'Terms and policies',
@@ -53,7 +53,7 @@ const ja: Texts = {
     title: 'ヘルプ',
     sections: 'ヘルプの項目',
     search: '質問を探す',
-    placeholder: '質問を探す（例：クドスが足りないときは）',
+    placeholder: '質問を探す（例：クドス不足）',
     groups: {
       START: 'はじめる前に', QUIZZES: 'クイズ', PUBLISH: '公開', SKILLS: 'スキルと実績',
       TAKERS: 'テイカーと賞品', MONEY: '資金', COMPANY: '主催者情報', TERMS: '規約とポリシー',

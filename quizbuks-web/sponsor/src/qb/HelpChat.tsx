@@ -6,6 +6,7 @@ import {
   ConfirmDialog,
   Label,
   PageState,
+  Skeleton,
   Textarea,
   cn,
 } from '@jabiz/ui'
@@ -279,7 +280,7 @@ export function HelpChat({ entry, page, threadId, onThreadChange, heading = true
     body = <PageState kind="error" description={problemText(thread.error ?? messagesQuery.error)}
       action={<Button variant="outline" onClick={refresh}>{t('retry')}</Button>} />
   } else if (threadId && (thread.isPending || messagesQuery.isPending)) {
-    body = <PageState kind="loading" />
+    body = <HelpLoading kind="messages" />
   } else if (threadId && !current) {
     body = <p className="text-muted-foreground text-sm" data-testid="help-ai-not-found">{t('helpAi.notFound')}</p>
   } else {
@@ -503,7 +504,7 @@ function HelpHistory({ entry, time, onOpen, onBack }: {
           {t('helpAi.historyBack')}
         </Button>
       </div>
-      {threads.isPending && <PageState kind="loading" />}
+      {threads.isPending && <HelpLoading kind="threads" />}
       {threads.isError && <PageState kind="error" description={problemText(threads.error)}
         action={<Button variant="outline" onClick={() => void threads.refetch()}>{t('retry')}</Button>} />}
       {threads.isSuccess && threads.data.length === 0 && (
@@ -528,6 +529,33 @@ function HelpHistory({ entry, time, onOpen, onBack }: {
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+/**
+ * The help's grey placeholder while a conversation or the list of past ones is read (no spinner, nothing for the first
+ * 0.3 s): bubbles on both sides, or rows.
+ */
+function HelpLoading({ kind }: { kind: 'messages' | 'threads' }) {
+  const { t } = useTranslation(QB)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShown(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [])
+  const bone = 'motion-reduce:animate-none'
+  return (
+    <div role="status" aria-busy="true" aria-label={t('loading')} data-testid={`help-ai-${kind}-placeholder`}
+      className="flex flex-col gap-2">
+      {shown && (kind === 'messages'
+        ? [0, 1, 2].map((i) => <Skeleton key={i} className={`${bone} h-14 rounded-2xl ${i % 2 ? 'w-2/3' : 'ml-auto w-3/5'}`} />)
+        : [0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-2 rounded-lg border p-3">
+            <Skeleton className={`${bone} h-3.5`} style={{ width: i % 2 ? '50%' : '70%' }} />
+            <Skeleton className={`${bone} h-3 w-1/3`} />
+          </div>
+        )))}
     </div>
   )
 }

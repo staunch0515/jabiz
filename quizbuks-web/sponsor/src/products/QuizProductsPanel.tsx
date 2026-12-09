@@ -29,6 +29,7 @@ import {
   type QuizLink,
 } from './api'
 import { PRODUCTS_QUERY } from './ProductsPage'
+import { FieldsPlaceholder, Loading, TitlePlaceholder } from '../shell/Placeholder'
 
 const NONE = 'none'
 const linksQuery = (quizId: string) => ['qb', 'quiz-products', quizId] as const
@@ -46,7 +47,14 @@ export function QuizProductsPanel({ quizId }: { quizId: string }) {
   const links = useQuery({ queryKey: linksQuery(quizId), queryFn: () => readMyQuizLinks(quizId) })
   // Here, not in the form: the form starts again from the links a save stores, and the message must outlive it.
   const [done, setDone] = useState(false)
-  if (products.isPending || links.isPending) return <PageState kind="loading" />
+  if (products.isPending || links.isPending) {
+    return (
+      <Loading data-testid="quiz-products-placeholder" className="max-w-2xl">
+        <TitlePlaceholder width="10rem" />
+        <FieldsPlaceholder fields={3} />
+      </Loading>
+    )
+  }
   if (products.isError || links.isError) return <PageState kind="error" description={tQb('failed')} />
   return (
     <section className="flex max-w-2xl flex-col gap-4" aria-labelledby="quiz-products-title" data-testid="quiz-products">

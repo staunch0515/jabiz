@@ -8,7 +8,7 @@ import { BRAND } from '../../qb/brand'
  */
 const en = {
   scholarNotices: {
-    intro: 'The people who answered your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
+    intro: 'People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
     write: 'Write a notice',
     label: 'My notices',
     tabs: { label: 'Notices and announcements', mine: 'My notices', inbox: 'Platform announcements', fresh: '{{count}} new' },
@@ -196,7 +196,7 @@ const zh: Texts = {
 
 const ja: Texts = {
   scholarNotices: {
-    intro: 'あなたのクイズに答えた人：受け取る景品、寄せられた質問、あなたが送るお知らせ。',
+    intro: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     write: 'お知らせを書く',
     label: '送ったお知らせ',
     tabs: { label: 'お知らせ', mine: '送ったお知らせ', inbox: 'プラットフォームからのお知らせ', fresh: '新着 {{count}} 件' },

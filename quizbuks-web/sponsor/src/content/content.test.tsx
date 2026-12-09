@@ -1285,6 +1285,9 @@ describe('the quiz\'s other languages (Q73a)', () => {
       await waitFor(() => expect(screen.getByTestId('preview-line')).toHaveTextContent(
         "Draft (changed question 2 since version 3) · drawn with the Taker app's own parts · not an attempt, Takers do not see it"))
       expect(screen.getByTestId('preview-close')).toHaveAttribute('href', '/quizzes/q1')
+      // S14's dark head stays dark in the dark look too: the fixed bar token, not the inverted ink.
+      expect(screen.getByTestId('preview-head')).toHaveClass('bg-qb-desk-bar', 'text-qb-desk-bar-foreground')
+      expect(screen.getByTestId('preview-head')).not.toHaveClass('bg-foreground')
       // The base language first; another one says how much it lacks.
       const languages = within(screen.getByRole('group', { name: "The preview's language" })).getAllByRole('button')
       expect(languages.map((b) => b.textContent)).toEqual(['中文', 'English · 4 missing'])

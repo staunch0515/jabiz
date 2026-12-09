@@ -197,11 +197,17 @@ function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | 
         {answeredLine(t, quiz, language)}
       </span>
       <span className="relative z-10 ms-auto flex items-center gap-1">
-        {/* One width for 用它发布 and 接着写, so every row's columns line up (S8). */}
-        <Button asChild variant="outline" size="sm" className="w-24 rounded-full">
+        {/* One width for 用它发布 and 接着写, so every row's columns line up (S8): as wide as the longer of the two in
+            this language (P22: "Publish with it" did not fit the fixed 6rem); the other label only takes up its room. */}
+        <Button asChild variant="outline" size="sm" className="min-w-24 rounded-full">
           <Link to={action === 'publish' ? publishFromQuizPath(quiz.quizId) : quizPath(quiz.quizId)}
             data-testid={action === 'publish' ? 'quiz-publish' : 'quiz-continue'}>
-            {t(`rows.quizzes.${action}`)}
+            <span className="grid justify-items-center">
+              <span className="col-start-1 row-start-1">{t(`rows.quizzes.${action}`)}</span>
+              <span aria-hidden className="invisible col-start-1 row-start-1" data-testid="quiz-action-room">
+                {t(`rows.quizzes.${action === 'publish' ? 'continue' : 'publish'}`)}
+              </span>
+            </span>
           </Link>
         </Button>
         <DropdownMenu>

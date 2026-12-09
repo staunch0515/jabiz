@@ -137,7 +137,7 @@ export function questionsLine(t: TFunction, count: number, summary: QuestionSumm
   const parts = [t('quizEditor.questions.count', { count })]
   if (!survey && summary && count > 0) {
     parts.push(summary.minPoints === summary.maxPoints
-      ? t('quizEditor.questions.each', { points: summary.minPoints, score: summary.fullScore })
+      ? t('quizEditor.questions.each', { count: summary.minPoints, score: summary.fullScore })
       : t('quizEditor.questions.full', { score: summary.fullScore }))
     // A count of none is left out (board S9): "单选 10", not "单选 10、多选 0".
     if (summary.single > 0 && summary.multiple > 0) {

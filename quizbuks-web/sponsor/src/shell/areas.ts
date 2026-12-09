@@ -207,8 +207,10 @@ export const COMPANY_AREA: Area = AREAS.find((area) => area.key === 'company')!
  * 挑战与成就 · 合作权益 · 邮件服务器), those that show.
  */
 export const COMPANY_ROW_ORDER: readonly string[] = ['page', 'profile', 'staff', 'challenges', 'benefits', 'mail-server']
-export function companyRow(state: ShellState): AreaTab[] {
-  const shown = shownTabs(COMPANY_AREA, state).filter((tab) => tab.row)
+export function companyRow(state: ShellState, current?: string): AreaTab[] {
+  // A page under a row tab keeps that tab in the row, current, even where the tab is hidden (合作权益 without a
+  // benefit role, reached from the overview's card): the row never loses the page the Sponsor is on.
+  const shown = COMPANY_AREA.tabs.filter((tab) => tab.row && (tab.key === current || tabShown(tab, state)))
   return COMPANY_ROW_ORDER.flatMap((key) => shown.filter((tab) => tab.key === key))
 }
 

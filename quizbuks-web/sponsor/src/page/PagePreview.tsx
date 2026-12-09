@@ -67,7 +67,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
       <figcaption className="text-muted-foreground text-sm" data-testid="s33-preview-label">
         {t('s33.preview.label', { language })}
       </figcaption>
-      <div className="bg-foreground w-full max-w-[300px] rounded-[2.25rem] p-2">
+      <div className="bg-qb-device-frame w-full max-w-[300px] rounded-[2.25rem] p-2">
         <div className="bg-card text-card-foreground overflow-hidden rounded-[1.75rem] pb-4">
           <div className="bg-muted relative h-28">
             {values.cover && <FileImage fileId={values.cover} variant="w640" alt="" className="size-full object-cover" />}

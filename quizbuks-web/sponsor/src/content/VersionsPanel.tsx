@@ -27,16 +27,24 @@ import { ContentImage } from './ContentImage'
 import { MaterialContent, useKindLabel } from './MaterialsPanel'
 import { useScoredBadge } from './QuestionsPanel'
 import { quizPath, QUIZZES_QUERY, versionsQuery } from './paths'
+import { Loading, RowsPlaceholder, TitlePlaceholder } from '../shell/Placeholder'
 
 /** One version's whole content, read only, as it was saved (correct options marked). */
-function VersionView({ versionId }: { versionId: string }) {
+export function VersionView({ versionId }: { versionId: string }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const kindLabel = useKindLabel()
   const scoredBadge = useScoredBadge()
   const version = useQuery({ queryKey: [...QUIZZES_QUERY, 'version', versionId], queryFn: () => readVersion(versionId),
     staleTime: Infinity })
-  if (version.isPending) return <PageState kind="loading" />
+  if (version.isPending) {
+    return (
+      <Loading data-testid="version-placeholder">
+        <TitlePlaceholder />
+        <RowsPlaceholder rows={4} />
+      </Loading>
+    )
+  }
   if (version.isError || !version.data) return <PageState kind="error" description={tQb('failed')} />
   const { content } = version.data
   return (

@@ -443,6 +443,21 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     await expectAccessible(screen.getByTestId('money-bills'))
   })
 
+  it('name the month of the transactions in English, not by its number (P22: "Came in, 12", "See 11")', async () => {
+    await changeLanguage('en')
+    server()
+    open('/money/transactions')
+    await screen.findByTestId('money-transactions')
+    const month = new Date().toLocaleString('en', { month: 'long' })
+    const before = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)
+    expect(screen.getByLabelText('Month')).toHaveTextContent(`${month} (to date)`)
+    const sums = screen.getByTestId('ledger-sums')
+    expect(within(sums).getByTestId('ledger-sum-incoming')).toHaveTextContent(`Came in, ${month}`)
+    expect(sums).not.toHaveTextContent(/, \d+\b/)
+    const more = await screen.findByTestId('ledger-more')
+    expect(more).toHaveTextContent(`See ${before.toLocaleString('en', { month: 'long' })}`)
+  })
+
   it('name the month in English, with its year when it is not this year\'s', async () => {
     await changeLanguage('en')
     server({ months })

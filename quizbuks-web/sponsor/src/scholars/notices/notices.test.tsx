@@ -174,7 +174,7 @@ describe('the notices\' helpers', () => {
     expect(noticeState(row({ status: 'WITHDRAWN', sentAt: at(11, 3, 9) }), t, 'zh', NOW, false))
       .toBe('11月3日发出 · 已撤回')
     expect(noticeState(row({ status: 'SCHEDULED', scheduledAt: at(12, 5, 10) }), t, 'zh', NOW, false))
-      .toBe('定时 12月5日 10:00')
+      .toBe('定时 12月5日\u00a010:00') // P22: a date and its time never break apart
     expect(rate(50, 200)).toBe(25)
     expect(localOf(instantOf('2026-10-20T09:30'))).toBe('2026-10-20T09:30')
   })
