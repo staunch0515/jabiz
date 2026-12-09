@@ -429,7 +429,8 @@ public final class QbPublications {
         // F-S15: a video file or another page plays at its own address, as long as a material's link (V86).
         eb.field("video", f -> f.physicalColumn("video").asText(ContentLimits.URL_LENGTH));
         // Q75: whether that video is the one to watch before answering (the start requires its watching, D-Q75-4), and
-        // how long it is as the sponsor gave it (none on a card from before Q75: then only its end counts).
+        // how long it is as the sponsor gave it (none on a card from before Q75: then only its end counts). P13: the
+        // length of any card video the sponsor gave one for (the pages show it), filled for older cards by V165.
         eb.field("watchRequired", f -> f.physicalColumn("watch_required").required(true).asBool());
         eb.field("videoDurationSec", f -> f.physicalColumn("video_duration_sec").asNumeric(5, 0));
         // F-S11: whether the version on has a video mainland China cannot play (content.ForeignVideos); then a start

@@ -150,7 +150,7 @@ export function LitMiniMap({ lit, opened, official = false }: { lit: MiniNode | 
 }
 
 /** ㊹c's box: the lit node big on the left, the nodes it opened (at most four) in a column, their names on the right. */
-const OFFICIAL = { width: 340, top: 28, row: 46, litX: 62, litR: 30, openX: 236, openR: 14, lockX: 180 }
+const OFFICIAL = { width: 340, top: 17, row: 46, litX: 76, litR: 28, openX: 248, openR: 13, lockX: 196 }
 
 /**
  * The small map of the platform's own quiz (T2, boards ㊹c ㉕c): "刚点亮" and "打开了 N 个" over it; the node this pass
@@ -180,8 +180,8 @@ function OfficialMiniMap({ lit, opened }: { lit: MiniNode; opened: readonly Mini
         const y = top + i * row + row / 2
         const fromX = litX + litR + 4
         const midX = (fromX + openX - openR - 6) / 2
-        // The lock sits on the line where it passes lockX (the cubic's x is symmetric about midX).
-        const lockY = y + (litY - y) * (lockX < midX ? 0.75 : 0.25)
+        // The lock sits on the line just before the opened node, 6 towards the lit one (the board's).
+        const lockY = y + Math.sign(litY - y) * 6
         return (
           <g key={node.nodeId}>
             <path fill="none" strokeWidth={2} className="stroke-primary/45"
@@ -195,23 +195,23 @@ function OfficialMiniMap({ lit, opened }: { lit: MiniNode; opened: readonly Mini
         )
       })}
       <g data-node="lit" data-testid="result-lit-map-lit">
-        <circle cx={litX} cy={litY} r={litR + 8} className="fill-qb-reward/20" />
-        <circle cx={litX} cy={litY} r={litR + 3} fill="none" strokeWidth={3} className="stroke-qb-reward" />
+        <circle cx={litX} cy={litY} r={litR + 9} className="fill-qb-reward/20" />
+        <circle cx={litX} cy={litY} r={litR + 3.5} fill="none" strokeWidth={2.4} className="stroke-qb-reward" />
         <circle cx={litX} cy={litY} r={litR} className="fill-primary/55" />
-        <path d={`M${litX - 11} ${litY + 1}l7.5 7.5 14.5 -15.5`} fill="none" strokeWidth={3.4} strokeLinecap="round"
+        <path d={`M${litX - 10} ${litY + 1}l6.8 6.8 13.2 -14.4`} fill="none" strokeWidth={4.4} strokeLinecap="round"
           strokeLinejoin="round" className="stroke-primary-foreground" />
-        <text x={litX} y={litY + litR + 22} textAnchor="middle" className="fill-foreground text-[13px] font-extrabold"
+        <text x={litX} y={litY + litR + 17} textAnchor="middle" className="fill-foreground text-[14px] font-extrabold"
           data-testid="result-lit-map-node">{lit.name}</text>
       </g>
       {shown.map((node, i) => {
         const y = top + i * row + row / 2
         return (
           <g key={node.nodeId} data-node="opened" data-testid="result-lit-opened">
-            <circle cx={openX} cy={y} r={openR + 6} className="fill-primary/10" />
-            <circle cx={openX} cy={y} r={openR + 3} fill="none" strokeWidth={1.6} className="stroke-primary/35" />
+            <circle cx={openX} cy={y} r={openR + 9} className="fill-primary/10" />
+            <circle cx={openX} cy={y} r={openR + 4.5} fill="none" strokeWidth={2} className="stroke-primary/35" />
             <circle cx={openX} cy={y} r={openR} className="fill-primary" />
-            <path d={`M${openX - 3.6} ${y - 5.8}l9.6 5.8-9.6 5.8z`} className="fill-primary-foreground" />
-            <text x={openX + openR + 9} y={y + 4} className="fill-foreground text-[12px] font-extrabold">{node.name}</text>
+            <path d={`M${openX - 3.35} ${y - 5.4}l8.9 5.4-8.9 5.4z`} className="fill-primary-foreground" />
+            <text x={openX + openR + 7} y={y + 4} className="fill-foreground text-[12.5px] font-bold">{node.name}</text>
           </g>
         )
       })}

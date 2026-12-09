@@ -95,3 +95,52 @@ test('a real quiz of ten questions in two languages opens as board S9 draws it (
   await expect(page.getByTestId('question')).toHaveCount(10)
   await expectAccessible(page, 'S9 real quiz, 390')
 })
+
+test('the Sponsor translates the one English text left and saves a version with English (S9t)', async ({ page,
+  request }) => {
+  const { email, token } = await sponsor(request, 'Saki')
+  const { quizId } = await leafQuiz(request, token)
+  await signIn(page, '/sponsor/', email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await page.goto(`/sponsor/quizzes/${quizId}`)
+
+  // English: only what is translated, only what needs doing - question 7's text.
+  await expect(page.getByTestId('editor-language-en')).toHaveText('English · 1 to do')
+  await page.getByTestId('editor-language-en').click()
+  await expect(page.getByTestId('editor-outline').getByRole('link')).toHaveCount(3)
+  await expect(page.getByTestId('translate-line')).toHaveText(/^English: \d+ texts, \d+ translated · not yet 1 · original changed 0$/)
+  await expect(page.getByTestId('translate-filter-pending')).toHaveText('To do 1')
+  await expect(page.getByTestId('translate-filter-pending')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('translate-left-out')).toContainText('English still lacks 1')
+  const question = page.getByTestId('translate-question')
+  await expect(question).toHaveCount(1)
+  await expect(question).toHaveAttribute('data-no', '7')
+  const stem = question.getByTestId('translation-text').first()
+  await expect(stem).toHaveAttribute('data-state', 'missing')
+  await expect(stem.getByTestId('translation-source')).toHaveText('遮阴树为什么能让古茶树更健康？')
+  await expect(page.getByTestId('editor-question-phone').getByTestId('phone-stem')).toHaveText('Not translated yet')
+  await expectAccessible(page, 'S9t English, to do')
+
+  // Translated and left: saved to the draft, and English lacks nothing.
+  await stem.getByTestId('translation-input').fill('Why are shade trees good for old tea trees?')
+  await expect(page.getByTestId('editor-question-phone').getByTestId('phone-stem'))
+    .toHaveText('Why are shade trees good for old tea trees?')
+  await stem.getByTestId('translation-input').press('Tab')
+  await expect(stem).toHaveAttribute('data-state', 'done')
+  await expect(question.getByTestId('translate-question-state')).toHaveText('Done')
+  await expect(page.getByTestId('editor-language-en')).toHaveText('English')
+  await expect(page.getByTestId('translate-line')).toContainText('not yet 0 · original changed 0')
+  await expect(page.getByTestId('translate-left-out')).toHaveCount(0)
+  const [row] = (await query(request, token, 'qb.sponsor.quiz-translations', { quizId, language: 'en' }))
+    .filter((r) => Number(r.questionNo) === 7)
+  expect(row.stemText).toBe('Why are shade trees good for old tea trees?')
+  expect(row.stemState).toBe('done')
+
+  // The version takes English: no language is left out.
+  await page.getByTestId('save-version').click()
+  await expect(page.getByTestId('version-saved')).toBeVisible()
+  await expect(page.getByTestId('version-incomplete')).toHaveCount(0)
+  const versions = await query(request, token, 'qb.sponsor.quiz-versions', { quizId })
+  expect(versions).toHaveLength(1)
+  expect(String(versions[0].languages)).toContain('en')
+})

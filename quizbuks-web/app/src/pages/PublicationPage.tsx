@@ -308,22 +308,25 @@ function StartPlaceholder() {
   return (
     <Loading className="flex-1 gap-2.5 pt-2" data-testid="detail-loading">
       {/* P6: the board's sizes (title 22 px tall, the lines 12, the second line of the author 10, the rules 40 with
-          8 px corners) and its spacing (10 between, 6 more above the title, 8 more above the video and the card). */}
-      <div className="flex items-center gap-2">
-        <Bone.Circle />
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Bone.Bar width={40} />
-          <Bone.Bar width={25} className="h-2.5" />
+          8 px corners) and its spacing (10 between, 6 more above the title, 8 more above the video and the card), 14 px
+          from the sides as the board (the frame's page is 16). */}
+      <div className="-mx-0.5 flex flex-col gap-2.5" data-testid="detail-loading-shapes">
+        <div className="flex items-center gap-2">
+          <Bone.Circle />
+          <div className="flex flex-1 flex-col gap-1.5">
+            <Bone.Bar width={40} />
+            <Bone.Bar width={25} className="h-2.5" />
+          </div>
         </div>
+        <Bone.Bar width={70} className="mt-1.5 h-[22px] rounded-[8px]" data-testid="detail-loading-title" />
+        <Bone.Bar width={95} />
+        <Bone.Bar width={60} />
+        <Bone.Media className="mt-2 rounded-[16px]" />
+        <Skeleton className="mt-2 h-[68px] w-full rounded-[16px] motion-reduce:animate-none" />
+        <Skeleton className="mt-1 h-10 w-full rounded-[8px] motion-reduce:animate-none" data-testid="detail-loading-rule" />
+        <Skeleton className="h-10 w-full rounded-[8px] motion-reduce:animate-none" data-testid="detail-loading-rule" />
       </div>
-      <Bone.Bar width={70} className="mt-1.5 h-[22px] rounded-[8px]" data-testid="detail-loading-title" />
-      <Bone.Bar width={95} />
-      <Bone.Bar width={60} />
-      <Bone.Media className="mt-2 rounded-[16px]" />
-      <Skeleton className="mt-2 h-[68px] w-full rounded-[16px] motion-reduce:animate-none" />
-      <Skeleton className="mt-1 h-10 w-full rounded-[8px] motion-reduce:animate-none" data-testid="detail-loading-rule" />
-      <Skeleton className="h-10 w-full rounded-[8px] motion-reduce:animate-none" data-testid="detail-loading-rule" />
-      <div className={cn(START_BAR, 'px-4', 'mt-auto')}>
+      <div className={cn(START_BAR, 'px-3.5', 'mt-auto')}>
         {/* The board's grey start with white words, not faded: it is there, only not yet ready. */}
         <Button className={cn(START, 'bg-qb-outline text-background disabled:opacity-100')} disabled
           data-testid="detail-loading-start">{t('detail.start')}</Button>

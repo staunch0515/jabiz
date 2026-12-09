@@ -3,7 +3,8 @@ import { Button, PageState, Skeleton, cn } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { sponsorShown } from '../qb/sponsorShown'
+import { brandNameIn, sponsorShown } from '../qb/sponsorShown'
+import { BrandMark } from '../qb/Illustrations'
 import { useClaimHead } from '../frame/Header'
 import { reviewPath } from '../frame/areas'
 import { ReviewQuestion, reviewOutcome, reviewedWrong } from '../qb/answer/QuestionReview'
@@ -64,18 +65,22 @@ export function ReviewPage({ attemptId }: { attemptId: string }) {
   const data = result.data
   // A survey has nothing right or wrong, and an attempt not finished has nothing to explain: the result page says so.
   if (data.kind === 'SURVEY' || data.status === 'IN_PROGRESS') return <Redirect to={resultPath(attemptId)} />
-  const sponsor = sponsorShown(publication.data, i18n.language)
+  // ㊹f ㉕f: the platform's own quiz reads as the platform's (its mark and name, as ㊹c), not as the account publishing it.
+  const official = publication.data?.treeOwnerKind === 'PLATFORM'
+  const sponsor = official ? brandNameIn(i18n.language) : sponsorShown(publication.data, i18n.language)
   return (
-    <ReviewView attempt={data} sponsor={sponsor} avatar={publication.data?.sponsorAvatar ?? null}
+    <ReviewView attempt={data} sponsor={sponsor} avatar={publication.data?.sponsorAvatar ?? null} official={official}
       quizName={data.name ?? publication.data?.name ?? null} onlyWrong={onlyWrong} />
   )
 }
 
 /** The page once read (apart, so that a test can draw the boards' own data). */
-export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
+export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong, official = false }: {
   attempt: AttemptResult
   sponsor: string | null
   avatar: string | null
+  /** The platform's own quiz (㊹f ㉕f): the brand's square mark in place of the Sponsor's picture. */
+  official?: boolean
   quizName: string | null
   onlyWrong: boolean
 }) {
@@ -111,7 +116,9 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
           button at the end. */}
       <div className="flex flex-col gap-1.5 px-3.5 pt-2.5 pb-3" data-testid="review-head">
         <div className="flex items-center gap-1">
-          {sponsor && <SponsorAvatar avatar={avatar} name={sponsor} />}
+          {official
+            ? <BrandMark className="mr-1 size-13 shrink-0 overflow-hidden rounded-(--x-lead-mark-radius)" />
+            : sponsor && <SponsorAvatar avatar={avatar} name={sponsor} />}
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {sponsor && <span className="truncate text-[19px] leading-6 font-extrabold" data-testid="review-sponsor-name">{sponsor}</span>}
             {quizName && <span className="text-muted-foreground truncate text-sm" data-testid="review-quiz-name">{quizName}</span>}

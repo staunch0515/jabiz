@@ -178,7 +178,10 @@ class QuizTranslationsTemplateIT extends ContentItSupport {
         assertThat(progress(sponsorA(), quizId)).containsOnlyKeys("ja", "zh");
         assertThat(number(progress(sponsorA(), quizId).get("ja").get("missing"))).isEqualTo(7);
         assertThat(number(progress(sponsorA(), quizId).get("ja").get("stale"))).isZero();
+        // S9t: the texts done, for "10 处里已译 3".
+        assertThat(number(progress(sponsorA(), quizId).get("ja").get("done"))).isEqualTo(3);
         assertThat(number(progress(sponsorA(), quizId).get("zh").get("missing"))).isEqualTo(10);
+        assertThat(number(progress(sponsorA(), quizId).get("zh").get("done"))).isZero();
 
         // The base changes: what was made from the old text is out of date.
         run("QB_QUIZ_SAVE", sponsorA(), body("quizId", quizId, "title", "Progress, renamed", "language", "en"));
@@ -186,6 +189,7 @@ class QuizTranslationsTemplateIT extends ContentItSupport {
         Map<String, Object> ja = progress(sponsorA(), quizId).get("ja");
         assertThat(number(ja.get("missing"))).isEqualTo(7);
         assertThat(number(ja.get("stale"))).isEqualTo(2);
+        assertThat(number(ja.get("done"))).isEqualTo(1);
         // The questions' part is the sum of the translation page's pending counts.
         int pending = rows(page(quizId, "ja", Map.of(), 0, 50)).stream().mapToInt(row -> number(row.get("pending")))
             .sum();

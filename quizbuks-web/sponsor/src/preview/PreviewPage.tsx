@@ -299,7 +299,11 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const { t, i18n: { language: uiLanguage } } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const id = useId()
-  const [chosen, setChosen] = useState<ContentLanguage | null>(null)
+  // S9t: "用英文答一遍" opens the preview in that language (`?language=en`); one the quiz lacks falls to the first.
+  const [chosen, setChosen] = useState<ContentLanguage | null>(() => {
+    const asked = new URLSearchParams(window.location.search).get('language')
+    return CONTENT_LANGUAGES.find((l) => l === asked) ?? null
+  })
   const [place, setPlace] = useState<Place>({ screen: 'page', no: 1 })
   const [outcome, setOutcome] = useState<Outcome>('pass')
   const [markCorrect, setMarkCorrect] = useState(false)

@@ -582,6 +582,10 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     expect(await screen.findByTestId('legal-version')).toHaveTextContent('第 2 版 · 2026年6月1日起施行 · 已由第 3 版取代')
     expect(screen.getByTestId('legal-back-current')).toHaveTextContent('回到施行中的第 3 版')
     expect(screen.getByTestId('legal-back-current')).toHaveAttribute('href', '/legal/terms')
+    // The outline buttons have no fill in the dark appearance either (P7 board check); 看日文原文 is white on the
+    // grey note in the light one.
+    expect(screen.getByTestId('legal-back-current')).toHaveClass('bg-transparent', 'dark:bg-transparent')
+    expect(screen.getByTestId('legal-original')).toHaveClass('bg-background', 'dark:bg-transparent')
     expect(screen.getByTestId('legal-governing')).toBeInTheDocument()
     expect(screen.queryByTestId('legal-upcoming')).toBeNull()
     expect(screen.queryByTestId('legal-history')).toBeNull()
@@ -602,6 +606,7 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
     expect(screen.getByTestId('consent-accept')).toHaveTextContent('同意并继续')
     expect(screen.getByTestId('consent-sign-out')).toHaveTextContent('退出登录')
+    expect(screen.getByTestId('consent-sign-out')).toHaveClass('bg-transparent', 'dark:bg-transparent')
 
     // ㊺d: the sheet with the version asked, no × to see, closed by a swipe down.
     await userEvent.click(within(screen.getByTestId('consent-item-TERMS_APP')).getByRole('link'))

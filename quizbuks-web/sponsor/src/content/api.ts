@@ -615,13 +615,15 @@ export interface TranslationProgress {
   language: ContentLanguage
   missing: number
   stale: number
+  /** S9t: the texts done ("42 处里已译 40"). */
+  done: number
 }
 
-/** F-S6c: per other language of the quiz, its texts missing and out of date, counted by the server. */
+/** F-S6c: per other language of the quiz, its texts missing, out of date and done, counted by the server. */
 export async function readTranslationProgress(quizId: string): Promise<TranslationProgress[]> {
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizTranslationProgress, { params: { quizId }, limit: 10 })
   return page.items.map((row) => ({ language: contentLanguageOf(str(row.language) ?? undefined),
-    missing: num(row.missing), stale: num(row.stale) }))
+    missing: num(row.missing), stale: num(row.stale), done: num(row.done) }))
 }
 
 /** The quiz's own row by its key; null when the sponsor's dataset does not have it (not theirs, or removed). */
