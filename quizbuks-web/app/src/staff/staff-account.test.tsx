@@ -44,7 +44,8 @@ describe('the staff part of the account page (board ㉝)', () => {
     expect(within(mine).getByRole('heading', { level: 2 })).toHaveTextContent('让店主加你为店员')
     expect(mine).toHaveTextContent('给店主看这个码，或把编号发给店主')
     expect(await within(mine).findByTestId('staff-code-qr')).toHaveAttribute('width', '160')
-    expect(mine).toHaveTextContent('店员码')
+    // ㉝: the code has no caption of its own under it.
+    expect(mine).not.toHaveTextContent('店员码')
     expect(within(mine).getByTestId('my-id')).toHaveTextContent('ST-8K2F-4Q')
     expect(mine).not.toHaveTextContent(USER)
     expect(processCalls('QB_STAFF_CODE_GET')).toEqual([{}])

@@ -13,6 +13,7 @@ import { APP } from '../messages'
 import { DEFAULT_SETTINGS, saveMySettings, type UserSettings } from '../qb/api'
 import { pickText, serverNow, type I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { ROW_SWITCH } from '../pages/account/rowSwitch'
 import { problemText } from '../qb/problems'
 import { SETTINGS_QUERY, useSoundSetting } from '../qb/SoundSettings'
 import { SheetHandle, SHEET_CLASS } from '../report/ReportSheet'
@@ -105,7 +106,7 @@ function PublicAchievements() {
           <span className="text-muted-foreground text-[13px] leading-normal" data-testid="certificates-page-hint">
             {t(on ? 'certificates.page.hint' : 'certificates.page.offHint')}</span>
         </div>
-        <Switch checked={on} disabled={save.isPending} onCheckedChange={toggle}
+        <Switch checked={on} disabled={save.isPending} onCheckedChange={toggle} className={ROW_SWITCH}
           aria-labelledby="certificates-page-title" data-testid="certificates-page-on" />
       </div>
       {on && url && (

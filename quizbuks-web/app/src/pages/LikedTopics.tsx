@@ -10,6 +10,7 @@ import { problemText } from '../qb/problems'
 import { SETTINGS_QUERY, useSoundSetting } from '../qb/SoundSettings'
 import { byCode, offered, readTopics, topicName } from '../qb/topics'
 import './account/messages'
+import { ROW_SWITCH } from './account/rowSwitch'
 import { Chip } from './location/Chip'
 
 /** The query of the word list as the app reads it. */
@@ -84,7 +85,7 @@ export function LikedTopics({ labelledBy }: { labelledBy?: string } = {}) {
           </span>
         </span>
         {/* On needs a liked topic; off always works. */}
-        <Switch id={`${id}-strict`} checked={strict} data-testid="strict-topics-switch"
+        <Switch id={`${id}-strict`} className={ROW_SWITCH} checked={strict} data-testid="strict-topics-switch"
           disabled={busy || (!strict && liked.length === 0)} aria-describedby={`${id}-strict-hint`}
           onCheckedChange={(checked) => save.mutate({ strictTopics: checked })} />
       </div>
