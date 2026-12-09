@@ -20,17 +20,17 @@ function refused(status: number, ruleCode: string) {
 }
 
 /**
- * Answers the entry's settings and accepts every request for a link; with `check`, the entry has one "continue" and
- * the link's check answers it. Returns the posts made.
+ * Answers the entry's settings and accepts every request for a link; with `check`, the link's check answers it, and
+ * the entry has one "continue" unless `unified` is false (the link alone, decision D95). Returns the posts made.
  */
-function server(check?: Response | (() => Response)) {
+function server(check?: Response | (() => Response), unified = check !== undefined) {
   const posts: { path: string; body: unknown }[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init)
     const path = new URL(request.url).pathname
     if (request.method === 'GET' && path.startsWith('/api/auth/entries/')) {
       return json(200, { name: path.split('/').pop(), selfRegistration: true, emailLink: true, appPath: '/portal/',
-        unifiedSignIn: check !== undefined, emailLinkTtlSeconds: 900 })
+        unifiedSignIn: unified, emailLinkTtlSeconds: 900 })
     }
     const text = await request.text()
     posts.push({ path, body: text ? JSON.parse(text) : undefined })
@@ -258,6 +258,44 @@ describe('EmailLinkPanel', () => {
     render(<EmailLinkPanel brand="Portal" link={link('t3')}
       auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
     expect(await screen.findByTestId('email-link-address')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-requested')).toBeNull()
+  })
+
+  // Decision D95, board S2 ⑤: an entry with the link alone shows when and from which browser it was asked for too.
+  it('says when the link was asked for at an entry with the link alone, and signs in only on the click', async () => {
+    const posts = server(json(200, { signUp: false, join: false, email: 'ann@example.com', requestedAt: today(12, 58),
+      requestedBrowser: 'CHROME', requestedOs: 'MACOS' }), false)
+    const signInWithEmailLink = vi.fn().mockResolvedValue({ status: 'SIGNED_IN' })
+    const onSignedIn = vi.fn()
+    render(<EmailLinkPanel brand="Portal" link={link('t6')} onSignedIn={onSignedIn}
+      auth={{ signInWithEmailLink, verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-requested')).toHaveTextContent(/^Requested at 12:58 from Chrome$/)
+    // The page as before otherwise: the line about the mailbox's owner, not the address; nothing used yet.
+    expect(screen.getByText('Continue to sign in as the owner of this mailbox.')).toBeInTheDocument()
+    expect(screen.queryByTestId('email-link-address')).toBeNull()
+    expect(posts).toEqual([{ path: '/api/auth/email-link/check', body: { token: 't6' } }])
+    expect(signInWithEmailLink).not.toHaveBeenCalled()
+    await expectAccessible()
+    await user().click(screen.getByTestId('email-link-start'))
+    expect(signInWithEmailLink).toHaveBeenCalledWith('t6')
+    expect(onSignedIn).toHaveBeenCalledWith('/portal/')
+  })
+
+  it('says a link is no good before the click at an entry with the link alone', async () => {
+    server(json(422, { status: 422, email: 'ann@example.com',
+      violations: [{ field: null, ruleCode: 'TOKEN_INVALID', message: 'Invalid token' }] }), false)
+    render(<EmailLinkPanel brand="Portal" link={link('old')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    expect(await screen.findByTestId('email-link-email')).toHaveValue('ann@example.com')
+    expect(screen.queryByTestId('email-link-start')).toBeNull()
+  })
+
+  it('signs in on the click alone when the check cannot answer', async () => {
+    server(() => json(500, {}), false)
+    render(<EmailLinkPanel brand="Portal" link={link('t7')}
+      auth={{ signInWithEmailLink: vi.fn(), verify: vi.fn() }} />)
+    await waitFor(() => expect(screen.queryByTestId('email-link-checking')).toBeNull())
+    expect(screen.getByTestId('email-link-start')).toBeInTheDocument()
     expect(screen.queryByTestId('email-link-requested')).toBeNull()
   })
 

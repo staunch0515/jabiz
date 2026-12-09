@@ -6150,6 +6150,17 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz52 状态**：开发中（`1.3/phase-17zz52-short-account-mask`）。
 
+### 17zz53 只开邮件链接的入口也显示请求链接的时刻与浏览器（2026-12-09，QuizBuks 发起方画板 S2 ⑤）
+
+**缘由**：S2 ⑤ 写「这个链接是 12:58 从 Chrome 请求的」；`EmailLinkPanel` 只在开启 `unified-sign-in` 的入口上调用 `email-link/check`，发起方入口只开 `email-link`。不为发起方开"继续"（会改变注册）。线内兼容：不改接口。
+
+| # | 内容 |
+|---|---|
+| 17zz53-1 | `EmailLinkPanel` 在开启 `email-link` 的每个入口上载入时调用 `check`（试运行）；没有"继续"的入口只显示请求的时刻与浏览器，其余照旧，登录仍在按钮之后；用不了的链接载入时即说。10 §15.11、决策 D95 |
+| 17zz53-2 | 测试：`EmailLinkIT`（只开 `email-link` 的入口：有效、用过、过期的链接，`check` 不使用令牌、不开户）、`EmailLink.test.tsx`、`Continue.test.tsx` |
+
+**17zz53 状态**：开发中（`1.3/phase-17zz53-email-link-origin`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

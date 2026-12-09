@@ -453,6 +453,8 @@ jabizApp {
 - **邮件链接页**（17zz35）：统一入口的加入链接（`check` 答 `join`）在 `email-link` 页显示 `emailLink.joinTitle`、`emailLink.joinHint`、`emailLink.joinNote`、"继续"与"用别的邮箱"
   （到 `signInPath`，没有则到入口的 `app-path`）；`JoinPanel` 同样有"用别的邮箱"。`PasskeyConfirmPanel` 在可添加时另有次要的第二段 `passkeys.confirmPageDetail`、
   一整行"以后在……里管理"（`MailLinkPageBase.passkeysPath`，不给即没有）与页底 `passkeys.confirmPageNotYou`。
+- **只开邮件链接的入口**（17zz53，决策 D95）：`email-link` 页在开启 `email-link` 的每个入口上载入时调用 `check`；没有"继续"的入口只显示请求的时刻与浏览器
+  （`emailLink.requestedFrom` / `requestedAt`，在 `emailLink.signInHint` 之上），不显示地址、不问显示名；用不了的链接载入时即显示"不能用了"。
 - **`FloatingInput`**（`@jabiz/ui`）：上述的框内标签输入框；`<label>` 包住输入框，名称即标签文字，错误时 `aria-invalid` 与说明照旧。
 - **测试**：`bottom-bar.test.tsx`（只有图标、名称、实心当前项、`dim` 的不透明度与仍可点按、"更多"）、`page-action.test.tsx`（`Fab` 的 20px、`dim`、缺省不变）、
   `app-frame.test.tsx`（`AppShell` 按菜单的版式设置留给它的高度）、门户 e2e（`?look=open` 的手机：菜单 53px、按钮距右边与菜单各 20px、页面末尾的留白）、`page-tabs.test.tsx`（指示条与文字同宽、至少 56px、等分、键盘）、
