@@ -101,6 +101,8 @@ addMessages(APP, {
 })
 
 /*
+ * Board ㉟e (v249): when and from which device the link was asked for, "today" on the day itself, and why only the
+ * button signs in (D54). ㉟m (v249) takes the platform's words as they are.
  * Boards ㉟g ㉟h (v197): the verification link's page and its done state, in the boards' words (the address and the
  * way to "Sign-in and security" are the platform's, 17zz50). ㉟g's second sentence (the old address no longer signs
  * in) needs the old address, which the link's page does not have: left out (reported, P7 g3).
@@ -108,6 +110,12 @@ addMessages(APP, {
  */
 addMessages(AUTH_NAMESPACE, {
   en: {
+    emailLink: {
+      requestedFrom: 'Requested at {{time}} from {{device}}',
+      requestedFromToday: 'Requested today at {{time}} from {{device}}',
+      requestedAtToday: 'Requested today at {{time}}',
+      clickNote: 'Only pressing "Sign in" signs you in. Mail security checks open links first, so they don\'t sign in for you.',
+    },
     account: {
       verifyTitle: 'Confirm this address is yours',
       verifyHint: 'After you confirm, sign-in links and notifications go to this address.',
@@ -124,6 +132,12 @@ addMessages(AUTH_NAMESPACE, {
     },
   },
   zh: {
+    emailLink: {
+      requestedFrom: '{{time}} 从 {{device}} 请求的',
+      requestedFromToday: '今天 {{time}} 从 {{device}} 请求的',
+      requestedAtToday: '今天 {{time}} 请求的',
+      clickNote: '按了「登录」才会登录。邮箱的安全检查会先打开链接看看，这样它不会替你登录。',
+    },
     account: {
       verifyTitle: '确认这个邮箱是你的',
       verifyHint: '确认后，登录链接和通知都发到这个邮箱。',
@@ -140,6 +154,12 @@ addMessages(AUTH_NAMESPACE, {
     },
   },
   ja: {
+    emailLink: {
+      requestedFrom: '{{time}} に {{device}} からリクエストされました',
+      requestedFromToday: '今日 {{time}} に {{device}} からリクエストされました',
+      requestedAtToday: '今日 {{time}} にリクエストされました',
+      clickNote: '「ログイン」を押したときだけログインします。メールのセキュリティチェックが先にリンクを開いても、ログインはされません。',
+    },
     account: {
       verifyTitle: 'このメールアドレスがご本人のものか確認',
       verifyHint: '確認すると、ログインリンクとお知らせはこのアドレスに届きます。',

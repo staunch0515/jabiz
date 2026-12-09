@@ -42,6 +42,9 @@ let entryUnified = false
 /** What the check of a mailed link says (Q113f-2): whether it opens an account that needs its name first. */
 let linkSignUp = false
 
+/** What else the check of a mailed link answers (P7, ㉟e): the address and when and where it was asked for. */
+let linkCheck: Record<string, unknown> = {}
+
 /** What the account's deletion says (Q71): off unless a test turns it on. */
 let deletionStatus: Record<string, unknown> = { available: false, pending: null, notices: [] }
 
@@ -72,13 +75,18 @@ function server(me?: Me, providers: unknown[] = []) {
       case '/api/auth/email-link':
         return new Response(null, { status: 202, headers: { 'Content-Length': '0' } })
       case '/api/auth/email-link/check':
-        return json(200, { signUp: linkSignUp })
+        return json(200, { signUp: linkSignUp, ...linkCheck })
       case '/api/auth/oidc/providers':
         return json(200, providers)
       // P7 (boards ㉟g ㉟h): the verification link's check answers its address (platform 17zz50, D93).
       case '/api/auth/verify-email/check':
         return json(200, { passwordRequired: false, ownSession: false, email: 'new@example.com' })
       case '/api/auth/verify-email':
+        return new Response(null, { status: 204 })
+      // P7 (board ㉟m): a reset link, and the new password set (no session opens, D36-5).
+      case '/api/auth/password-reset/check':
+        return json(200, { email: 'mei@example.com' })
+      case '/api/auth/password-reset/confirm':
         return new Response(null, { status: 204 })
       // P7 (board ㉟k): the provider's address has an account already.
       case '/api/auth/oidc/callback':
@@ -163,6 +171,7 @@ beforeEach(() => {
   entryPasskeys = false
   entryUnified = false
   linkSignUp = false
+  linkCheck = {}
   // The entry is read once a page load (configuring the entry forgets it): each test's server answers it again.
   configureClient({ entry: 'app' })
   session.clear()
@@ -582,6 +591,55 @@ describe('the mailed links and the provider\'s return in the boards\' words (P7;
     expect(next).toHaveAttribute('href', ACCOUNT_SECURITY_PATH)
     expect(screen.queryByTestId('verify-not-you')).toBeNull()
     await expectAccessible()
+  })
+
+  it('asks for the click with the address, today\'s time and the device, "not me" and why (board ㉟e v249, D54)', async () => {
+    await changeLanguage('zh')
+    // The app's entry has one "continue" (Q113f-2): the link is checked before the click, so its address shows.
+    entryUnified = true
+    server()
+    const at = new Date()
+    at.setHours(14, 3, 0, 0)
+    linkCheck = { email: 'mei@example.com', requestedAt: at.toISOString(), requestedBrowser: 'SAFARI', requestedOs: 'IOS' }
+    window.history.replaceState(null, '', '/auth/email-link?entry=app&token=abc')
+    render(<App />)
+    expect(await screen.findByTestId('email-link-address')).toHaveTextContent('mei@example.com')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('登录')
+    expect(screen.getByTestId('email-link-requested')).toHaveTextContent(/^今天 14:03 从 iOS 上的 Safari 请求的$/)
+    expect(screen.getByTestId('email-link-start')).toHaveTextContent(/^登录$/)
+    const notMe = screen.getByTestId('email-link-not-me')
+    expect(notMe).toHaveTextContent(/^不是我$/)
+    expect(notMe).toHaveAttribute('href', '/login')
+    expect(screen.getByTestId('email-link-click-note'))
+      .toHaveTextContent('按了「登录」才会登录。邮箱的安全检查会先打开链接看看，这样它不会替你登录。')
+    await expectAccessible()
+  })
+
+  it('sets the new password, says so under a ✓ and opens the password step with the address (board ㉟m v249)',
+    async () => {
+    await changeLanguage('zh')
+    entryUnified = true
+    server()
+    window.history.replaceState(null, '', '/auth/password-reset?entry=app&token=abc')
+    render(<App />)
+    await screen.findByTestId('reset-for')
+    expect(screen.getByRole('button', { name: '设好新密码' })).toBeInTheDocument()
+    await userEvent.type(screen.getByTestId('new-password'), 'a-new-password-1')
+    await userEvent.type(screen.getByTestId('new-password-confirm'), 'a-new-password-1')
+    await userEvent.click(screen.getByRole('button', { name: '设好新密码' }))
+    expect(await screen.findByTestId('reset-state')).toHaveTextContent('用 mei@example.com 和新密码登录。')
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('新密码设好了')
+    expect(screen.getByTestId('reset-signed-out')).toHaveTextContent('这个账号在其他设备上的登录都已退出。')
+    expect(session.accessToken()).toBeNull()
+    const next = screen.getByTestId('reset-sign-in')
+    expect(next).toHaveTextContent(/^去登录$/)
+    await expectAccessible()
+    // ㉞c: the sign-in's password step, the address filled in.
+    await userEvent.click(next)
+    expect(await screen.findByTestId('continue-password')).toBeInTheDocument()
+    expect(screen.getByTestId('continue-address')).toHaveTextContent('mei@example.com')
+    expect(window.location.pathname).toBe('/login')
+    expect(window.location.search).not.toContain('mei')
   })
 
   it('names Google by its name and the row to link it in, when its address has an account (board ㉟k)', async () => {
