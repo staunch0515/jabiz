@@ -235,6 +235,8 @@ function useOfficial(publication: PublicationView | null): OfficialView | undefi
     gates: gates.map((gate) => ({ title: t('become.gates.opens', { what: t(`become.gates.${gate}`) }),
       hint: t(gate === 'sponsor-apply' ? 'become.gates.sponsor-applyStartHint' : `become.gates.${gate}Hint`),
       to: gate === 'sponsor-apply' ? BECOME_SPONSOR_PATH : '/' })),
+    // P11b: ㊹b (the scholar's quiz) has no title under its video; ㉕b keeps it.
+    noVideoCaption: gates.includes('scholar'),
   }
 }
 
@@ -466,6 +468,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
             {trackable(player)
               ? <VideoSlot id={`page:${p.publicationId}`} player={player} title={title} mode="page"
                 publicationId={p.publicationId} fit={p.videoVertical && player === p.video ? 'cover' : undefined}
+                // P11b (㊹b ㊹e): the card's length for the page's controls (the player's own for another video).
+                durationSec={player === p.video ? p.videoDurationSec : null}
                 className="bg-muted relative size-full" />
               // Q99b: another site's player is the page's own (the app cannot hand it the sound) and starts the same
               // way.
