@@ -1368,6 +1368,8 @@ describe('the home loading, failing and refreshed (Q121a ①c ①d)', () => {
       expect(screen.getByTestId('home-retry')).toHaveTextContent('重试')
       expect(screen.getByTestId('home-retry')).toHaveClass('h-11', 'w-full', 'rounded-full')
       expect(screen.getByTestId('home-error-icon')).toHaveClass('size-7') // P6: the board's 28 px
+      // P6: the other pages' outline pill, unfilled in the dark appearance too.
+      expect(screen.getByTestId('home-retry')).toHaveClass('bg-transparent', 'dark:bg-transparent')
       await expectAccessible()
       // The server's error says so (⑦d 9; the board draws the network's only).
       online()

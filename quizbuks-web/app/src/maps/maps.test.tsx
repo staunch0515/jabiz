@@ -382,6 +382,31 @@ describe('技能 ⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g: centred or whole, and the marks
     await expectAccessible()
   })
 
+  it('⑱d on a phone: the whole map ends above the bottom menu, its buttons and small map in sight (P6)', async () => {
+    server()
+    // jsdom lays nothing out: the map starts 315 px down, the bottom menu at 790 (a 390 × 844 phone).
+    const real = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const rect = (top: number, height: number) => ({ left: 0, right: 390, top, bottom: top + height, width: 390,
+        height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+      if (this.dataset.testid === 'global-graph') return rect(315, 560)
+      if (this.dataset.slot === 'bottom-bar') return rect(790, 54)
+      return real.call(this)
+    })
+    const bar = document.createElement('nav')
+    bar.dataset.slot = 'bottom-bar'
+    document.body.append(bar)
+    try {
+      window.history.replaceState(null, '', '/maps/tea?node=sc&mode=global')
+      render(<App />)
+      const graph = await screen.findByTestId('global-graph')
+      expect(graph).toHaveAttribute('data-height', '475')
+      expect(graph).toHaveStyle({ height: '475px' })
+    } finally {
+      bar.remove()
+    }
+  })
+
   it('⑱d ⑱d2: the whole map, its count, every skill and medal named, 横向 and 纵向', async () => {
     server()
     window.history.replaceState(null, '', '/maps/tea?node=sc')

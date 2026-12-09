@@ -54,6 +54,7 @@ import { countShortsOpen } from '../shorts/api'
 import { useExposureSettings } from '../exposure/ExposureWatch'
 import { BlockMenu } from '../blocks/BlockMenu'
 import { covers } from '../blocks/api'
+import { OUTLINE_PILL } from '../share/site/style'
 
 /** The home's address, searched from the header (Q63): `/?q=<text>`. */
 export const HOME_PATH = '/'
@@ -338,7 +339,8 @@ function FeedError({ cause, retrying, onRetry }: { cause: unknown; retrying: boo
       <Icon aria-hidden className="text-muted-foreground size-7" data-testid="home-error-icon" />
       <h2 className="text-xl leading-7 font-extrabold">{t('home.error.title')}</h2>
       <p className="text-muted-foreground text-[15px] leading-relaxed">{t(`home.error.${failure}`)}</p>
-      <Button variant="outline" className={cn(WIDE, 'mt-2.5')} disabled={retrying} onClick={onRetry} data-testid="home-retry">
+      <Button variant="outline" className={cn(WIDE, OUTLINE_PILL, 'mt-2.5 w-full')} disabled={retrying} onClick={onRetry}
+        data-testid="home-retry">
         {retrying ? <Spinner label={t('home.error.retry')} /> : t('home.error.retry')}
       </Button>
     </section>
