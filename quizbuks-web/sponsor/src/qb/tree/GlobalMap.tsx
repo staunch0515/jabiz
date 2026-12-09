@@ -27,7 +27,23 @@ const MORPH = 300
 const MINI_W = 72
 const MINI_MAX_H = 150
 
+
+/**
+ * P6 (⑱d ⑱d2): the map's height, from the top of the page: down to the bottom menu where there is one (a phone), so that
+ * the zoom buttons and the small map in its lower corners show above it; at most the board's 560 px.
+ */
+function fitted(box: HTMLElement | null): number {
+  if (!box || typeof window === 'undefined') return HEIGHT
+  const top = box.getBoundingClientRect().top + window.scrollY
+  const bar = document.querySelector<HTMLElement>('[data-slot="bottom-bar"]')
+  const barTop = bar && bar.getBoundingClientRect().height > 0 ? bar.getBoundingClientRect().top : window.innerHeight
+  const room = Math.floor(barTop - top)
+  return room > 0 ? Math.max(MIN_HEIGHT, Math.min(HEIGHT, room)) : HEIGHT
+}
+
+/** ⑱d's map is 560 px high; on a phone it ends above the bottom menu (P6), not shorter than {@link MIN_HEIGHT}. */
 const HEIGHT = 560
+const MIN_HEIGHT = 320
 const MOVE = 6
 const STEP = 40
 
@@ -43,6 +59,7 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
   const layout = useMemo(() => globalLayout(map, direction), [map, direction])
   const box = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState<Size>({ w: 390, h: HEIGHT })
+  const [height, setHeight] = useState(HEIGHT)
   const [view, setView] = useState<View | null>(null)
   const [leaving, setLeaving] = useState<{ id: string; keep: ReadonlySet<string> } | null>(null)
   const pointers = useRef(new Map<number, Point>())
@@ -60,7 +77,8 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
 
   useLayoutEffect(() => {
     const width = box.current?.clientWidth || 390
-    const size = { w: width, h: HEIGHT }
+    const size = { w: width, h: fitted(box.current) }
+    setHeight(size.h)
     setViewport(size)
     const target = fit({ w: layout.width, h: layout.height }, size)
     const before = shown.current
@@ -250,7 +268,7 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
       data-state={morph || appear < 1 ? 'moving' : 'still'}>
       <div className="flex items-center gap-2 pt-2.5 pb-1.5">
         <div role="radiogroup" aria-label={say({ key: 'direction.label' })} data-testid="global-direction"
-          className="bg-muted flex rounded-xl p-[3px]">
+          className="bg-muted flex rounded-[var(--segmented-radius,12px)] p-[3px]">
           {(['across', 'down'] as const).map((option) => {
             const Icon = option === 'across' ? ArrowRight : ArrowDown
             return (
@@ -259,7 +277,7 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
                 data-testid={`global-direction-${option}`}
                 className={cn('flex h-[30px] w-[34px] items-center justify-center rounded-[9px]',
                   direction === option && 'bg-background')}>
-                <Icon aria-hidden className="size-4" />
+                <Icon aria-hidden className="size-[18px]" strokeWidth={2.25} />
               </button>
             )
           })}
@@ -273,8 +291,8 @@ export function GlobalMap({ map, direction, onDirection, onPick, from }: {
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}
         onKeyDown={keys}
         className="border-border focus-visible:ring-ring relative -mx-4 touch-none overflow-hidden border-y outline-none select-none focus-visible:ring-2"
-        style={{ height: HEIGHT }}>
-        <svg width="100%" height={HEIGHT} className="block">
+        style={{ height }} data-height={height}>
+        <svg width="100%" height={height} className="block">
           <defs>
             <pattern id="global-dots" width="16" height="16" patternUnits="userSpaceOnUse">
               <circle cx="2" cy="2" r="1" className="fill-border" />

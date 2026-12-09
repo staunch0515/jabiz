@@ -240,10 +240,15 @@ export function Outcome({ ok, children, testId, next }: { ok: boolean; children:
 }
 
 /** A link to where the entry's pages are, as a button: a full page load, since it may be another application. */
-export function ContinueTo({ path, label }: { path: string; label?: string }) {
+export function ContinueTo({ path, label, main }: {
+  path: string; label?: string
+  /** Styled as the page's main button ({@link useMainButtonClass}: near black with the `open` look, phase 17zz50). */
+  main?: boolean
+}) {
   const { t } = useTranslation(AUTH_NAMESPACE)
+  const mainButton = useMainButtonClass()
   return (
-    <Button asChild size="lg" className="w-full">
+    <Button asChild size="lg" className={main ? mainButton : 'w-full'}>
       <a href={path} data-testid="auth-continue">
         {label ?? t('account.continue')}
       </a>

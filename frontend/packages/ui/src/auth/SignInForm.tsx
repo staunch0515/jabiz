@@ -1,6 +1,6 @@
 import {
-  ApiError, PasskeyCancelledError, api, enrolPasskey, entryInfo, forgetSignInStep, isProblem, languages, lastSignInMethod,
-  keepResetAddress, lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
+  ApiError, PasskeyCancelledError, api, enrolPasskey, entryInfo, forgetSignInStep, handedSignInAddress, isProblem, languages,
+  lastSignInMethod, takeSignInAddress, keepResetAddress, lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
   useOptionalAuth, type AuthState, type SignInStep,
 } from '@jabiz/client'
 import { CircleCheck, Fingerprint, Info, LockKeyhole, Mail, TriangleAlert, User } from 'lucide-react'
@@ -204,7 +204,14 @@ export function SignInForm(props: SignInFormProps) {
   })
   const [mailOpen, setMailOpen] = useState(false)
   // After "continue" (decision D84): the address, and whether its link went out or its password is asked.
-  const [continued, setContinued] = useState<{ email: string; mode: 'sent' | 'password' } | null>(null)
+  // An address handed over in this tab (phase 17zz50, QuizBuks board ㉟m: "sign in" after a new password): the password
+  // step of "continue" with it, or the user name filled in; taken once shown.
+  const [handed] = useState(() => (props.initialUserName || initialStep ? null : handedSignInAddress()))
+  useEffect(() => {
+    if (handed) takeSignInAddress()
+  }, [handed])
+  const [continued, setContinued] = useState<{ email: string; mode: 'sent' | 'password' } | null>(
+    () => (handed ? { email: handed, mode: 'password' } : null))
   // A password sign-in begun from "continue": remembered on this device once it is done, second step and all.
   const [byContinuedPassword, setByContinuedPassword] = useState(false)
   const continueForm = useForm<{ email: string; password: string }>({ defaultValues: { email: '', password: '' } })
@@ -217,7 +224,8 @@ export function SignInForm(props: SignInFormProps) {
   // A refusal, else what the server said with "too many requests" while the wait lasts (it goes with the wait).
   const shownError = error ?? waitMessage
   const form = useForm<{ userName: string; password: string }>({
-    defaultValues: { userName: props.initialUserName ?? (notice === 'idle' ? lastUserName() : undefined) ?? '', password: '' },
+    defaultValues: { userName: props.initialUserName ?? handed ?? (notice === 'idle' ? lastUserName() : undefined) ?? '',
+      password: '' },
   })
   const { selfRegistration, emailLink, passkeys, unifiedSignIn, loaded } = useEntryOffers(!!props.signUpPath,
     !!props.emailLink, !!props.passkey, props.flow === 'continue')

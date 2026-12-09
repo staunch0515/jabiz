@@ -44,7 +44,7 @@ import java.util.Set;
  * and the person's lock makes the second run find the first's.
  *
  * <p>Everything on the row is frozen as lit: the holder's name, the names of the certificate, the issuer (the owner of the
- * graph: the platform's {@code qb.issuer.name}, the operator of a copy, the Sponsor of their own graph) and the time lit.
+ * graph: the platform's name, the operator of a copy, the Sponsor of their own graph) and the time lit.
  * There is no end (A2-12). The PDF is issued by the holder on the first download ({@link CertificateProcesses}).
  * A revocation writes nothing here: the lit record's revocation is the certificate's.
  */
@@ -64,7 +64,11 @@ public final class NodeCertificates {
     public static final String USER = QbCertificates.USER;
     public static final String SPONSOR = QbCertificates.SPONSOR;
 
-    /** The platform as the issuer when {@code qb.issuer.name} is not set yet: {@code certificate.issuer.platform}. */
+    /**
+     * The platform as the issuer: {@code certificate.issuer.platform}, the brand's name (P6, ㊸c: "好好学习吧" is the
+     * issuer of the platform's achievements, shown in the reader's language). {@code qb.issuer.name} is the receipts'
+     * issuer only; certificates frozen before with it keep it.
+     */
     public static final String PLATFORM_ISSUER_KEY = "certificate.issuer.platform";
     /** The most lit records and certificates of a person read at once (far more than the maps have nodes). */
     static final int MAX_ROWS = 5000;
@@ -136,8 +140,8 @@ public final class NodeCertificates {
             .outputMapper(ctx -> new SettleOutput(subjectId(ctx), ctx.contains(WRITTEN) ? (Integer) ctx.get(WRITTEN)
                 : 0))
             .step("Draw the seed of the keys", RandomBytesStep.class, new RandomBytesStep.Metadata(SEED, SEED_BYTES))
-            .step("Load the issuer's name", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
-                QbParams.ISSUER_NAME, QbParams.ACHIEVEMENT_OFFICIAL_OWNER))
+            .step("Load the official owner", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
+                QbParams.ACHIEVEMENT_OFFICIAL_OWNER))
             .step("Lock the person's certificates", HoldLock.<ProcessContext>exclusive(
                 ctx -> lockName(subjectId(ctx))))
             .step("Read the lit records, revocations, certificates and the names of the person",
@@ -321,9 +325,8 @@ public final class NodeCertificates {
     }
 
     /**
-     * The issuer: the owner of the graph the node is in. The platform's graph: the controlled parameter
-     * {@code qb.issuer.name}, the platform's name in the messages while it is not set; an operator's copy: the
-     * operator; a Sponsor's own graph: their company.
+     * The issuer: the owner of the graph the node is in. The platform's graph: the platform's name in the messages
+     * ({@link #PLATFORM_ISSUER_KEY}); an operator's copy: the operator; a Sponsor's own graph: their company.
      */
     private static String issuerName(ProcessContext ctx, EntityInstance tree, MessageCatalog messages) {
         String owner = tree == null ? null : String.valueOf((Object) tree.get("ownerId"));
@@ -335,9 +338,6 @@ public final class NodeCertificates {
             name = list(ctx, OWNERS).stream()
                 .filter(row -> String.valueOf((Object) row.get("userId")).equals(owner))
                 .map(row -> (String) row.get("company")).findFirst().orElse(null);
-        } else {
-            ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
-            name = params == null ? null : params.find(QbParams.ISSUER_NAME, String.class).orElse(null);
         }
         if (name == null || name.isBlank()) {
             name = messages.find(PLATFORM_ISSUER_KEY, Locale.ENGLISH).orElse("QuizBuks");
@@ -354,9 +354,7 @@ public final class NodeCertificates {
         String official = params == null ? null
             : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class).map(String::valueOf).orElse(null);
         String name = null;
-        if (official != null && official.equals(owner)) {
-            name = params.find(QbParams.ISSUER_NAME, String.class).orElse(null);
-        } else {
+        if (official == null || !official.equals(owner)) {
             name = list(ctx, OWNERS).stream()
                 .filter(row -> String.valueOf((Object) row.get("userId")).equals(owner))
                 .map(row -> (String) row.get("company")).findFirst().orElse(null);

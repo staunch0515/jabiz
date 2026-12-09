@@ -1,3 +1,4 @@
+import { issuerShown } from '../qb/sponsorShown'
 import { Button, cn, Input, Label, notify, Sheet, SheetContent, SheetDescription, SheetTitle, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronRight } from 'lucide-react'
@@ -242,7 +243,8 @@ function NearAchievements() {
     const description = text(row.description, language)
     const way = description || t('certificates.near.lit', { map: text(row.treeName, language),
       node: text(row.nodeName, language) })
-    return row.issuerName ? `${row.issuerName} · ${way}` : way
+    const issuer = issuerShown(row.issuerName, language)
+    return issuer ? `${issuer} · ${way}` : way
   }
   return (
     <section aria-labelledby="achievements-near-title" data-testid="achievements-near">
@@ -312,7 +314,7 @@ function HeldRow({ row, language }: { row: HeldAchievement; language: string }) 
         <span className="truncate text-[16px] font-bold">{text(row.name, language)}</span>
         <span className="truncate text-[13px]">{how}</span>
         <span className="text-muted-foreground truncate text-[12px]">
-          {row.issuerName ? `${row.issuerName} · ${when}` : when}</span>
+          {row.issuerName ? `${issuerShown(row.issuerName, language)} · ${when}` : when}</span>
       </span>
     </>
   )

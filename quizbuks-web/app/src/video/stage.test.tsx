@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../qb/view/messages'
-import { chosenCaptions, chosenRate, cornerOf, coverBox, forgetChoices, openWithSound, seek, setCaptions, setRate, soundOff, soundOn,
+import { askCaptions, chosenCaptions, chosenRate, cornerOf, coverBox, forgetChoices, openWithSound, seek, setCaptions, setRate, soundOff, soundOn,
   UNASKED_SOUND_MS, useStage, useStageTime, VERTICAL_ASPECT, VideoSlot, VideoStage } from './stage'
 
 const FILE = 'https://cdn.example.com/first-frame.mp4'
@@ -348,6 +348,26 @@ describe('the video mode\'s controls drive the stage\'s player (Q120d)', () => {
     expect(posted.at(-1)).toMatchObject({ method: 'enableTextTrack', value: { language: 'ja' } })
     hear({ method: 'getTextTracks', value: [] })
     expect(screen.getByTestId('time').textContent).toMatch(/\/true\/\d+$/)
+  })
+
+  it('asks Vimeo whether it has captions at all, without turning them on (board ⑤e)', async () => {
+    render(<Short player={VIMEO} />)
+    const frame = await screen.findByTitle('Short') as HTMLIFrameElement
+    const posted: Record<string, unknown>[] = []
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((message: unknown) => {
+      posted.push(typeof message === 'string' ? JSON.parse(message) : message as Record<string, unknown>)
+    })
+    const hear = (data: unknown) => fireEvent(window, new MessageEvent('message', { source: frame.contentWindow,
+      data: JSON.stringify(data) }))
+    askCaptions()
+    expect(posted.at(-1)).toMatchObject({ method: 'getTextTracks' })
+    // Some: nothing turned on (captions were not chosen).
+    hear({ method: 'getTextTracks', value: [{ language: 'en' }] })
+    expect(posted.some((message) => message.method === 'enableTextTrack')).toBe(false)
+    // None: said as refused.
+    hear({ method: 'getTextTracks', value: [] })
+    expect(screen.getByTestId('time').textContent).toMatch(/\/true\/\d+$/)
+    expect(chosenCaptions()).toBe(false)
   })
 
   it('has no captions for a video file, and sets its speed and time on the element', async () => {

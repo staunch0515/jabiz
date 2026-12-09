@@ -138,6 +138,8 @@ export interface VerificationCheck {
   passwordRequired: boolean
   /** The link was checked in this frontend's session: use it there too ({@link confirmVerificationLink}). */
   inSession: boolean
+  /** The address the link was mailed to (decisions D86, D93); absent from an older server. */
+  email?: string
 }
 
 function hasSession(): boolean {
@@ -153,13 +155,13 @@ export async function checkVerificationLink(token: string): Promise<Verification
   if (hasSession()) {
     try {
       const check = await unwrap(api.POST('/api/auth/account/verify-email/check', { body: { token } }))
-      return { passwordRequired: check.passwordRequired ?? false, inSession: true }
+      return { passwordRequired: check.passwordRequired ?? false, inSession: true, email: check.email ?? undefined }
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) throw e
     }
   }
   const check = await unwrap(api.POST('/api/auth/verify-email/check', { body: { token } }))
-  return { passwordRequired: check.passwordRequired ?? false, inSession: false }
+  return { passwordRequired: check.passwordRequired ?? false, inSession: false, email: check.email ?? undefined }
 }
 
 /** Proves the address with a verification link, in the session when it was checked there. */
@@ -255,6 +257,45 @@ export function rememberSignInMethod(method: RememberedSignIn, entry: string = s
   } catch {
     // Storage refused (private mode): the next "continue" mails a link, as for anyone.
   }
+}
+
+const ADDRESS_KEY = 'jabiz.signInAddress.'
+
+/**
+ * Hands an address to the entry's sign-in page in this tab (phase 17zz50, QuizBuks board ㉟m: "sign in" after a new
+ * password opens the password step with the address filled in). Kept in this tab's storage, never in the address bar,
+ * and taken once: unlike the way of signing in (`rememberSignInMethod`, decision D84), the address is not remembered.
+ */
+export function handSignInAddress(email: string, entry: string = session.entry()): void {
+  try {
+    sessionStorage.setItem(ADDRESS_KEY + entry, email)
+  } catch {
+    // Storage refused (private mode): the sign-in page starts empty, as for anyone.
+  }
+}
+
+/**
+ * The address handed to the sign-in page in this tab, if any (`handSignInAddress`), without taking it: a render may
+ * read it more than once (StrictMode); the page takes it with `takeSignInAddress` once shown.
+ */
+export function handedSignInAddress(entry: string = session.entry()): string | null {
+  try {
+    const value = sessionStorage.getItem(ADDRESS_KEY + entry)
+    return value && value.includes('@') ? value : null
+  } catch {
+    return null
+  }
+}
+
+/** Takes the address handed to the sign-in page in this tab: it is removed, and returned once. */
+export function takeSignInAddress(entry: string = session.entry()): string | null {
+  const value = handedSignInAddress(entry)
+  try {
+    sessionStorage.removeItem(ADDRESS_KEY + entry)
+  } catch {
+    // Nothing to remove.
+  }
+  return value
 }
 
 /**

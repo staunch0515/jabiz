@@ -117,6 +117,12 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     const ours = new Set([dryer, leaf])
     let mode: 'pass' | 'hang' | 'offline' | 'server' = 'pass'
     const held: Route[] = []
+    const ourTwo = async (route: Route) => {
+      const response = await route.fetch()
+      const body = await response.json() as { items?: { publicationId?: string }[] }
+      body.items = (body.items ?? []).filter((item) => ours.has(item.publicationId ?? ''))
+      await route.fulfill({ response, json: body })
+    }
     await page.route(FEED, async (route) => {
       if (mode === 'hang') {
         held.push(route)
@@ -125,10 +131,7 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
       if (mode === 'offline') return route.abort('internetdisconnected')
       if (mode === 'server') return route.fulfill({ status: 500, contentType: 'application/problem+json',
         body: JSON.stringify({ status: 500, title: 'Internal Server Error' }) })
-      const response = await route.fetch()
-      const body = await response.json() as { items?: { publicationId?: string }[] }
-      body.items = (body.items ?? []).filter((item) => ours.has(item.publicationId ?? ''))
-      await route.fulfill({ response, json: body })
+      await ourTwo(route)
     })
 
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true,
@@ -161,7 +164,8 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
     await expect(cards).toHaveCount(2)
     await boardShot(page, '⑦d 下拉刷新', 'Feed-pull-390.png')
     mode = 'pass'
-    for (const route of held.splice(0)) await route.fallback()
+    // Held answers go through the same filter (a fallback would reach the server unfiltered: every test's cards).
+    for (const route of held.splice(0)) await ourTwo(route)
     await expect(page.getByTestId('home-pull')).toHaveAttribute('data-state', 'idle')
     await expect(cards).toHaveCount(2)
 

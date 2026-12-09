@@ -19,7 +19,7 @@ export function TopPill({ icon, label, onClick, testId }: {
   // once the page is scrolled down and comes back at the top (a tap still makes it go for good, `HomeNotice`).
   if (useScrolledDown()) return null
   return (
-    <div role="status" className="pointer-events-none sticky top-[4.25rem] z-20 flex h-0 justify-center"
+    <div role="status" className="pointer-events-none sticky top-16 z-20 flex h-0 justify-center"
       data-testid={`${testId}-place`}>
       <button type="button" onClick={onClick} data-testid={testId}
         className={PILL}>

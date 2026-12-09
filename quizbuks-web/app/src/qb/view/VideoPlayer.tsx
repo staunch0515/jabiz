@@ -16,9 +16,10 @@ import { FullscreenButton } from './FullscreenButton'
  *
  * F-S16: a full-screen key at the player's bottom right (`FullscreenButton`) for every player that has none of its
  * own: a video file, a page of another site and the sites other than YouTube and Vimeo, whose players bring theirs.
+ * Not in the vertical video mode (`fullscreenKey={false}`): board ⑤d draws another site's player there with no key over it.
  */
-export function VideoPlayer({ player, title, autoplay = false, className }: { player: string; title: string;
-  autoplay?: boolean; className?: string }) {
+export function VideoPlayer({ player, title, autoplay = false, className, fullscreenKey = true }: { player: string;
+  title: string; autoplay?: boolean; className?: string; fullscreenKey?: boolean }) {
   const kind = videoKind(player)
   const box = className ?? 'bg-muted aspect-video w-full overflow-hidden rounded-md'
   // The element that goes full screen: all of the player and its key, black behind a letterboxed video.
@@ -34,7 +35,7 @@ export function VideoPlayer({ player, title, autoplay = false, className }: { pl
             className="size-full bg-black object-contain" controls controlsList="nofullscreen" playsInline
             preload="metadata" autoPlay={autoplay} muted={autoplay} onError={() => markVideoFailed(player)} />
           {/* Above the browser's own control bar, whose full-screen key `controlsList` takes away where it can. */}
-          <FullscreenButton target={inner} video={media} className="bottom-[4.25rem]" />
+          {fullscreenKey && <FullscreenButton target={inner} video={media} className="bottom-[4.25rem]" />}
         </div>
       </div>
     )
@@ -57,7 +58,7 @@ export function VideoPlayer({ player, title, autoplay = false, className }: { pl
         sandbox={page ? PAGE_SANDBOX
           : 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox'}
       />
-      {!own && <FullscreenButton target={inner} />}
+      {!own && fullscreenKey && <FullscreenButton target={inner} />}
       </div>
     </div>
   )

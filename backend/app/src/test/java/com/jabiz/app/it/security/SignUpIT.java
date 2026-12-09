@@ -284,16 +284,21 @@ class SignUpIT extends SignUpItSupport {
         register(PORTAL, otherEmail, PASSWORD).expectStatus().isAccepted();
         String other = bearerOf(session(otherEmail, PASSWORD, LOOSE));
 
-        assertThat(check(token)).containsEntry("passwordRequired", true).containsEntry("ownSession", false);
+        // Each answer also tells the link's address, which its holder reads in the mail already (decision D93).
+        assertThat(check(token)).containsEntry("passwordRequired", true).containsEntry("ownSession", false)
+            .containsEntry("email", email);
         assertThat(post("/api/auth/account/verify-email/check", own, Map.of("token", token)).expectStatus().isOk()
             .expectBody(MAP).returnResult().getResponseBody())
-            .containsEntry("passwordRequired", false).containsEntry("ownSession", true);
+            .containsEntry("passwordRequired", false).containsEntry("ownSession", true).containsEntry("email", email);
         assertThat(post("/api/auth/account/verify-email/check", other, Map.of("token", token)).expectStatus().isOk()
             .expectBody(MAP).returnResult().getResponseBody())
-            .containsEntry("passwordRequired", true).containsEntry("ownSession", false);
+            .containsEntry("passwordRequired", true).containsEntry("ownSession", false).containsEntry("email", email);
         // Checking used nothing: the registrant's session still verifies with the link.
         post("/api/auth/account/verify-email/confirm", own, Map.of("token", token)).expectStatus().isNoContent();
         assertThat(userOf(email)).containsEntry("verified_email", email);
+        // Told only in the answer: no record of checking or verifying holds it.
+        assertThat(query("SELECT count(*) AS n FROM op_process o WHERE o.process_name LIKE ? AND row_to_json(o)::text"
+            + " LIKE ?", "SPONSOR_EMAIL_VERIFY%", "%" + email + "%").getFirst().get("n")).isEqualTo(0L);
     }
 
     /**
