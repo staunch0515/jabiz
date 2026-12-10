@@ -40,6 +40,7 @@ import type { PreviewTarget } from './paths'
 import { useSharedVideo } from '../sharedvideos/SharedVideoField'
 import { useGain } from '../publishing/viewSummaries'
 import { clockOf, headerLine, keepBracketsWhole, materialsScreen, runName, warnings, type LanguageGaps } from './words'
+import { Bar, Block, Loading } from '../shell/Placeholder'
 
 /** Where the preview is: a screen, and on the questions' one which question. */
 interface Place { screen: Screen; no: number }
@@ -309,7 +310,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const [markCorrect, setMarkCorrect] = useState(false)
   const [tablet, setTablet] = useState(false)
   const result = usePreview(target, chosen)
-  if (result.state === 'loading') return <PageState kind="loading" />
+  if (result.state === 'loading') return <PreviewPlaceholder />
   if (result.state === 'error') {
     return <PageState kind="error" titleAs="h1" description={tQb('failed')}
       action={<Button variant="outline" onClick={result.retry}>{tQb('retry')}</Button>} />
@@ -405,14 +406,14 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
   const next = question ? preview.questions.find((q) => q.no === question.no + 1) : undefined
   const toggle = (on: boolean) => cn('h-[30px] rounded-full px-3 text-[13px]',
     'focus-visible:ring-ring outline-none focus-visible:ring-2',
-    on ? 'bg-background text-foreground font-bold' : 'text-background hover:bg-background/15')
+    on ? 'bg-qb-desk-bar-foreground text-qb-desk-bar font-bold' : 'text-qb-desk-bar-foreground hover:bg-qb-desk-bar-foreground/15')
 
   return (
     <div className="bg-muted/40 min-h-dvh" data-testid="preview">
-      <header className="bg-foreground text-background">
+      <header className="bg-qb-desk-bar text-qb-desk-bar-foreground" data-testid="preview-head">
         <div className="mx-auto flex min-h-16 max-w-[1360px] flex-wrap items-center gap-x-[18px] gap-y-2 px-4 py-2 sm:px-7">
           <Link to={result.back} data-testid="preview-close"
-            className="border-background/40 flex h-[38px] items-center rounded-full border px-3.5 text-sm font-bold focus-visible:ring-2">
+            className="border-qb-desk-bar-foreground/40 flex h-[38px] items-center rounded-full border px-3.5 text-sm font-bold focus-visible:ring-2">
             {t('previewPage.close')}
           </Link>
           <span className="flex flex-[1_1_360px] flex-col gap-0.5">
@@ -423,7 +424,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
           </span>
           {result.languages.length > 1 && language && (
             <div role="group" aria-label={t('previewPage.language')} data-testid="preview-language"
-              className="bg-background/10 flex flex-wrap items-center gap-1 rounded-full p-1">
+              className="bg-qb-desk-bar-foreground/10 flex flex-wrap items-center gap-1 rounded-full p-1">
               {result.languages.map((l) => {
                 const left = l === base ? 0 : others.find((o) => o.language === l)?.gaps
                   .filter((gap) => gap.kind === 'translation').length ?? 0
@@ -438,7 +439,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             </div>
           )}
           <div role="group" aria-label={t('previewPage.device')} data-testid="preview-device"
-            className="bg-background/10 flex items-center gap-1 rounded-full p-1">
+            className="bg-qb-desk-bar-foreground/10 flex items-center gap-1 rounded-full p-1">
             <button type="button" aria-pressed={!tablet} className={toggle(!tablet)} onClick={() => setTablet(false)}>
               {t('previewPage.phone')}
             </button>
@@ -479,7 +480,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
 
         <main aria-label={place.screen === 'questions' && question ? t('previewPage.screen.question', { no: question.no })
           : undefined} className="flex flex-[1_1_380px] flex-col items-center gap-3.5">
-          <div className={cn('bg-background flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-foreground shadow-xl',
+          <div className={cn('bg-background flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-qb-device-frame shadow-xl',
             tablet ? 'w-[720px]' : 'w-[360px]')} data-testid="preview-frame" data-screen={place.screen}
             data-device={tablet ? 'tablet' : 'phone'} lang={language ?? undefined}>
             {place.screen === 'home' && (
@@ -584,5 +585,45 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
         </aside>
       </div>
     </div>
+  )
+}
+
+/**
+ * The preview's grey placeholder (S14, no spinner): the dark head with the way back and the title, then the screens
+ * on the left, the phone in the middle and where the words come from on the right.
+ */
+function PreviewPlaceholder() {
+  const onDark = 'bg-qb-desk-bar-foreground/20'
+  return (
+    <Loading data-testid="preview-placeholder" className="bg-muted/40 min-h-dvh gap-0">
+      <div className="bg-qb-desk-bar" data-testid="preview-placeholder-head">
+        <div className="mx-auto flex min-h-16 max-w-[1360px] items-center gap-[18px] px-4 py-2 sm:px-7">
+          <Block className={cn(onDark, 'h-[38px] w-20 rounded-full')} />
+          <div className="flex flex-1 flex-col gap-2">
+            <Bar width="16rem" className={cn(onDark, 'h-4')} />
+            <Bar width="10rem" className={cn(onDark, 'h-3')} />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-start gap-6 px-4 pt-6 pb-14 sm:px-7">
+        <div className="bg-card flex flex-[0_1_260px] flex-col gap-3 rounded-2xl p-4 max-lg:basis-full">
+          {[0, 1, 2, 3, 4].map((i) => <Bar key={i} width={i % 2 ? '55%' : '75%'} className="h-4" />)}
+        </div>
+        <div className="flex flex-[1_1_380px] justify-center">
+          <div className="bg-background border-qb-device-frame flex h-[640px] w-[360px] max-w-full flex-col gap-3 rounded-[40px]
+            border-[10px] p-5" data-testid="preview-placeholder-phone">
+            <Bar width="60%" className="h-4" />
+            <Block className="aspect-video w-full rounded-xl" />
+            <Bar width="85%" />
+            <Bar width="65%" />
+          </div>
+        </div>
+        <div className="flex flex-[0_1_300px] flex-col gap-3 max-lg:basis-full">
+          <Bar width="60%" className="h-5" />
+          <Bar width="90%" />
+          <Bar width="75%" />
+        </div>
+      </div>
+    </Loading>
   )
 }

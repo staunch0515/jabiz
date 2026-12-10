@@ -15,7 +15,7 @@ export function NoticePreview({ title, body, lang, note }: { title: string; body
   const name = sponsor.data?.company || sponsor.data?.contactName || ''
   return (
     <div className="bg-background flex flex-wrap items-start gap-3.5 rounded-xl p-3" data-testid={NOTICE_ID.preview}>
-      <div className="bg-card border-foreground flex w-[210px] flex-none flex-col gap-1.5 rounded-[20px] border-[6px] p-3"
+      <div className="bg-card border-qb-device-frame flex w-[210px] flex-none flex-col gap-1.5 rounded-[20px] border-[6px] p-3"
         aria-hidden>
         <span className="text-muted-foreground text-[10px]">{t('scholarNotices.preview.from', { name })}</span>
         <span className="text-[13px] font-extrabold break-words" lang={lang}>{title}</span>

@@ -143,6 +143,8 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     const empty = await screen.findByTestId('referrals-empty')
     expect(empty).toHaveTextContent('还没有分享过')
     expect(within(empty).getByTestId('referrals-empty-action')).toHaveTextContent('去首页找知识问答')
+    // The empty states' outline pill: no fill in the dark appearance either.
+    expect(within(empty).getByTestId('referrals-empty-action')).toHaveClass('dark:bg-transparent')
     expect(within(empty).getByTestId('referrals-empty-action')).toHaveAttribute('href', '/')
     expect(screen.queryByTestId('referrals-total')).toBeNull()
     await expectAccessible()

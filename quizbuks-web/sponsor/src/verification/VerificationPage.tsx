@@ -21,6 +21,7 @@ import {
   type Verification,
 } from './api'
 import './messages'
+import { Bar, Block, FieldsPlaceholder, Loading, TitlePlaceholder } from '../shell/Placeholder'
 
 const FIELDS = ['companyName', 'domain', 'confirmAddress'] as const
 
@@ -40,7 +41,16 @@ export function VerificationPage() {
   const { t: tQb } = useTranslation(QB)
   const verification = useVerification()
   const page = useQuery({ queryKey: ['qb', 'sponsor', 'page', 'mine'], queryFn: readMySponsorPage })
-  if (verification.isPending) return <PageState kind="loading" />
+  if (verification.isPending) {
+    return (
+      <Loading data-testid="verification-placeholder" className="gap-6">
+        <TitlePlaceholder />
+        <div className="flex flex-col gap-2"><Bar width="8rem" className="h-4" /><Block className="h-6 w-24 rounded-full" /></div>
+        <FieldsPlaceholder fields={2} />
+        <Block className="h-9 w-32 rounded-full" />
+      </Loading>
+    )
+  }
   if (verification.isError) {
     return <PageState kind="error" description={problemText(verification.error)}
       action={<Button variant="outline" onClick={() => void verification.refetch()}>{tQb('retry')}</Button>} />

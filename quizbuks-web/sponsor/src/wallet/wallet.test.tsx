@@ -159,6 +159,10 @@ describe('the wallet', () => {
       '/money/wallet/topups/t1')
     expect(within(rows[1]).getByRole('link', { name: /Details/ })).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('JPY')
+    // The way to every transaction is a button, not a loose text link.
+    const all = screen.getByTestId('wallet-transactions')
+    expect(all).toHaveAttribute('data-slot', 'button')
+    expect(all).toHaveAttribute('href', '/money/transactions')
     // Q80: as cards: the amount as the title, the status a badge, the buttons at the foot.
     await userEvent.click(within(within(screen.getByTestId('wallet-topups-section')).getByTestId('data-table-view'))
       .getByRole('radio', { name: 'Cards' }))

@@ -131,8 +131,8 @@ const ja: typeof en = {
     numbers: { answered: '回答', passed: '合格', lit: '点灯したスキル', achievements: '実績' },
     heat: {
       title: '最近 12 週間',
-      days_one: '{{count}} 日回答',
-      days_other: '{{count}} 日回答',
+      days_one: '回答した日 {{count}} 日',
+      days_other: '回答した日 {{count}} 日',
       empty: '回答するとここが緑になります',
       legend1: '色が濃いほど、',
       legend2: 'その日に多く回答',
@@ -156,7 +156,7 @@ const ja: typeof en = {
     },
     toFeed: 'ホームでクイズを探す',
     sponsors: {
-      title: 'よく行く主催者',
+      title: 'よく利用する主催者',
       answered_one: '{{count}} 回回答',
       answered_other: '{{count}} 回回答',
       more_one: 'ほかに {{count}} 件の主催者',

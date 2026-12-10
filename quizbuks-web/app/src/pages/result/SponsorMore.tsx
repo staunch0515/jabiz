@@ -48,7 +48,7 @@ export function SponsorMore({ publicationId, sponsor, handle, country, now }: {
     return (
       <div className="flex flex-col gap-3 py-3" aria-hidden data-testid="result-more-loading">
         <Skeleton className="h-4 w-1/2 motion-reduce:animate-none" />
-        <Skeleton className="h-[45px] w-full rounded-lg motion-reduce:animate-none" />
+        <Skeleton className="h-[45px] w-full rounded-[8px] motion-reduce:animate-none" />
       </div>
     )
   }
@@ -86,7 +86,7 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
             <li key={card.publicationId}>
               <Link to={`/p/${encodeURIComponent(card.publicationId)}`} data-testid="result-more-row"
                 className="text-foreground flex items-center gap-3 py-2.5 no-underline">
-                <span className="border-qb-outline h-[45px] w-20 shrink-0 overflow-hidden rounded-lg border">
+                <span className="border-qb-outline h-[45px] w-20 shrink-0 overflow-hidden rounded-[8px] border">
                   {card.cover
                     ? <LazyImage fileId={card.cover} variant="w256" alt="" className="size-full object-cover" />
                     : <CoverPlaceholder seed={card.publicationId} className="size-full" />}

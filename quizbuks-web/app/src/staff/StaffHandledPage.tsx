@@ -1,3 +1,4 @@
+import { FULL_WIDTH_SEGMENTS } from '../wallet/KudosMethodPage'
 import { Button, PageState, SegmentedControl } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Gift } from 'lucide-react'
@@ -111,7 +112,8 @@ export function StaffHandledPage() {
   else if (list.isError && rows.length === 0) {
     body = <p className="text-destructive text-sm" role="alert">{problemText(list.error)}</p>
   } else if (rows.length === 0) {
-    body = <EmptyState title={t(`staff.handled.none.${period}`)} data-testid="staff-handled-none" />
+    // ㊼c: the board's one plain grey line, no title.
+    body = <EmptyState description={t(`staff.handled.none.${period}`)} data-testid="staff-handled-none" />
   } else {
     // "全部" (㊼b) in months, newest first as the rows come; the other periods as one list.
     const groups: { key: string; label: string | null; rows: HandledPrize[] }[] = []
@@ -160,7 +162,8 @@ export function StaffHandledPage() {
         </div>
       )}
       <SegmentedControl<HandledPeriod> value={period} aria-label={t('staff.handled.period')}
-        data-testid="staff-handled-period" onChange={setPeriod}
+        // ㊼: the board's switch spans the column, four equal parts.
+        data-testid="staff-handled-period" onChange={setPeriod} className={FULL_WIDTH_SEGMENTS}
         options={HANDLED_PERIODS.map((p) => ({ value: p, label: t(`staff.handled.periods.${p}`) }))} />
       {body}
     </section>

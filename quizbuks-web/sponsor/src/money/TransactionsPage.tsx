@@ -62,7 +62,7 @@ const REWARD_KINDS = new Set(['REWARD', 'REFERRAL'])
  * can be shared and gone back to.
  */
 export function TransactionsPage() {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const { search } = useLocation()
   const now = useMemo(() => new Date(), [])
   const filters = ledgerFiltersOf(search, now)
@@ -73,9 +73,11 @@ export function TransactionsPage() {
     navigate(`${TRANSACTIONS_PATH}${searchOf({ ...filters, ...next }, now)}`)
   const monthLabel = (month: string, current = false) => {
     const [year, m] = month.split('-').map(Number)
-    if (current) return t('money.ledger.monthOptionCurrent', { month: m })
-    return year === now.getFullYear() ? t('money.ledger.monthOption', { month: m })
-      : t('money.ledger.monthOptionYear', { month: m, year })
+    // P22: English names the month ("December", not "12"); Chinese and Japanese write the number.
+    const monthName = new Date(year, m - 1, 1).toLocaleString(i18n.language, { month: 'long' })
+    if (current) return t('money.ledger.monthOptionCurrent', { month: m, monthName })
+    return year === now.getFullYear() ? t('money.ledger.monthOption', { month: m, monthName })
+      : t('money.ledger.monthOptionYear', { month: m, monthName, year })
   }
 
   const list = useQuery({

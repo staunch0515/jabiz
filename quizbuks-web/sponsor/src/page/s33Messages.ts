@@ -9,8 +9,8 @@ import { SPONSOR } from '../messages'
  */
 const en = {
   s33: {
-    lead: 'The {{name}} Takers see in the App: the name, logo and introduction on every quiz, and your page.',
-    leadNoName: 'What Takers see of you in the App: the name, logo and introduction on every quiz, and your page.',
+    lead: 'What Takers see of {{name}} in the App: the name, logo and introduction on every quiz, and your page. ',
+    leadNoName: 'What Takers see of you in the App: the name, logo and introduction on every quiz, and your page. ',
     state: {
       PUBLISHED: 'Published', DRAFT: 'A draft', PENDING: 'In review', REJECTED: 'Sent back', TAKEN_DOWN: 'Taken down',
       NONE: 'No page yet',
@@ -198,7 +198,7 @@ const ja: Texts = {
     copyLink: 'ページのリンクをコピー',
     copied: 'コピーしました',
     qr: 'QR コード',
-    submitPage: 'ページを審査に出す',
+    submitPage: 'ページを審査に提出',
     qrTitle: 'ページの QR コード',
     qrAlt: 'ページのリンクの QR コード',
     downloadPng: 'PNG をダウンロード',
@@ -246,9 +246,9 @@ const ja: Texts = {
     save: { failed: '保存できませんでした：{{sections}}。理由は該当の項目をご覧ください。' },
     preview: {
       label: 'テイカーが見るあなたのページ（{{language}}）',
-      verified: '本人確認済み · {{domain}}',
+      verified: '企業認証済み · {{domain}}',
       challenges: '挑戦できる',
-      ends: '{{time}} 締切',
+      ends: '{{time}} 締め切り',
       today: '今日 {{time}}',
       daysLeft_one: 'あと {{count}} 日',
       daysLeft_other: 'あと {{count}} 日',

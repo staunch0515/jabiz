@@ -1,4 +1,4 @@
-import { FilePreview, MarkdownView, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Spinner,
+import { FilePreview, MarkdownView, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton,
   useFileUrl } from '@jabiz/ui'
 import { ChevronDown, ChevronRight, ExternalLink, FileText, Headphones, Images, Link2, Newspaper, Video, type LucideIcon }
   from 'lucide-react'
@@ -29,7 +29,11 @@ function Audio({ fileId, title }: { fileId: string; title: string }) {
   const { t } = useTranslation(QBVIEW)
   const { url, failed } = useFileUrl(fileId, undefined)
   if (failed) return <p className="text-muted-foreground text-sm">{t('detail.fileFailed')}</p>
-  if (!url) return <Spinner label={t('detail.loadingFile')} />
+  // The player's place in grey while the file is fetched (no spinner).
+  if (!url) {
+    return <Skeleton role="img" aria-label={t('detail.loadingFile')} data-testid="audio-placeholder"
+      className="h-[54px] w-full rounded-full motion-reduce:animate-none" />
+  }
   return <audio controls preload="metadata" src={url} aria-label={title} className="w-full" />
 }
 

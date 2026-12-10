@@ -238,7 +238,9 @@ function TodoRow({ item, todo, now }: { item: TodoItem; todo: TodoState; now: Da
         className={cn('size-2 shrink-0 rounded-full', item.waiting ? 'bg-primary' : 'bg-muted-foreground/50')} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-semibold">{sentence}</span>
-        {detail && <span className="text-muted-foreground truncate text-[13px]" data-testid="todo-detail">{detail}</span>}
+        {/* P22: up to two lines, so a phone still shows the figures (the wallet's line lost them at 390 px, in English
+            all of them); a wide screen shows it on one line as drawn. */}
+        {detail && <span className="text-muted-foreground line-clamp-2 text-[13px]" data-testid="todo-detail">{detail}</span>}
       </span>
       <span className="text-primary shrink-0 text-sm font-semibold">{t(`today.todo.actions.${item.action}`)}</span>
     </RowLink>

@@ -1,4 +1,5 @@
 import { Button, Label, PageState, Switch } from '@jabiz/ui'
+import { ROW_SWITCH_OFF } from './account/rowSwitch'
 import { LoadMore } from '../frame/LoadMore'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { dayText } from '../frame/days'
@@ -134,6 +135,7 @@ export function PrizesPage() {
       {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}
       <div className="border-border -mx-4 -mt-1.5 flex items-center gap-2.5 border-b px-3.5 pb-3">
         <Switch id="prizes-settled" checked={show === 'all'} data-testid="prizes-show"
+          className={`h-[26px] w-11 border-0 px-[3px] [&>span]:size-5 ${ROW_SWITCH_OFF}`}
           onCheckedChange={(on) => setShow(on ? 'all' : 'open')} />
         <Label htmlFor="prizes-settled" className="text-[15px] font-normal">{t('prizes.settled')}</Label>
       </div>

@@ -9,7 +9,6 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
-  UI_NAMESPACE,
   useAppearance,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -38,6 +37,7 @@ import { SETTINGS_QUERY, useSoundSetting, useSoundToggle } from '../../qb/SoundS
 import { PROFILE_QUERY } from '../ProfileForm'
 import { PickRow } from '../location/PickSheet'
 import './messages'
+import { ROW_SWITCH } from './rowSwitch'
 import { ControlRow } from './SettingsRow'
 
 type OpenSheet = 'language' | 'currency' | 'install' | null
@@ -192,7 +192,8 @@ function OtherLanguages({ language, name }: { language: ContentLanguage; name: s
   return (
     <ControlRow testId="prefs-others" hintId={`${id}-hint`} title={label} hint={t('set.prefs.othersHint')}
       control={(
-        <Switch checked={on} aria-label={label} aria-describedby={`${id}-hint`} data-testid="prefs-others-switch"
+        <Switch className={ROW_SWITCH} checked={on} aria-label={label} aria-describedby={`${id}-hint`}
+          data-testid="prefs-others-switch"
           disabled={settings.isPending || save.isPending}
           onCheckedChange={(checked) => save.mutate(checked ? [...CONTENT_LANGUAGES] : [])} />
       )} />
@@ -202,7 +203,6 @@ function OtherLanguages({ language, name }: { language: ContentLanguage; name: s
 /** Light, dark or following the system, as three parts of one control (㉜). */
 function AppearanceRow() {
   const { t } = useTranslation(APP)
-  const { t: tUi } = useTranslation(UI_NAMESPACE)
   const { appearance, setAppearance } = useAppearance()
   const id = useId()
   return (
@@ -216,7 +216,7 @@ function AppearanceRow() {
               onClick={() => setAppearance(value)}
               className={cn('h-[34px] rounded-full text-sm',
                 chosen ? 'bg-background font-bold shadow-sm' : 'text-foreground')}>
-              {tUi(`appearance.${value}`)}
+              {t(`set.prefs.appearances.${value}`)}
             </button>
           )
         })}
@@ -232,7 +232,7 @@ function SoundRow() {
   return (
     <ControlRow testId="prefs-sound" hintId={`${id}-hint`} title={t('set.prefs.sound')} hint={t('set.prefs.soundHint')}
       control={(
-        <Switch checked={sound.on} disabled={sound.disabled} aria-label={t('set.prefs.sound')}
+        <Switch className={ROW_SWITCH} checked={sound.on} disabled={sound.disabled} aria-label={t('set.prefs.sound')}
           aria-describedby={`${id}-hint`} data-testid="sound-switch" onCheckedChange={sound.toggle} />
       )} />
   )

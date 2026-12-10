@@ -7,6 +7,7 @@ import { Bone, Loading } from '../frame/Placeholder'
 import { FrameLink } from '../frame/FrameLink'
 import { APP } from '../messages'
 import { formatKudos } from '../qb/kudos'
+import { QB_OUTLINE } from '../qb/outline'
 import { problemText } from '../qb/problems'
 import { playSound } from '../qb/sound'
 import { SCAN_PATH } from '../scan/ScanPage'
@@ -88,25 +89,28 @@ export function PassPrizeCard({ read, onNotThis, onNext }: {
   }
   return (
     <div className="flex flex-col gap-3" data-testid="pass-prize">
-      <div className="bg-qb-reward/15 border-qb-reward flex flex-col gap-3 rounded-2xl border p-4">
+      {/* ㊱b: the board's card of 16 px corners, its labels in the reward's ink. */}
+      <div className="bg-qb-reward/15 border-qb-reward flex flex-col gap-3 rounded-[16px] border p-4">
         <p className="text-[22px] leading-7 font-extrabold whitespace-pre-line" data-testid="pass-prize-description">
           {description}
         </p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[15px]">
-          <dt className="text-muted-foreground">{t('pass.counter.taker')}</dt>
+          <dt className="text-qb-reward-foreground">{t('pass.counter.taker')}</dt>
           <dd className="font-semibold" data-testid="pass-prize-taker">{data.takerName ?? '?'}</dd>
-          <dt className="text-muted-foreground">{t('pass.counter.from')}</dt>
+          <dt className="text-qb-reward-foreground">{t('pass.counter.from')}</dt>
           <dd data-testid="pass-prize-from">{fromLine(t, data)}</dd>
-          <dt className="text-muted-foreground">{t('pass.counter.value')}</dt>
+          <dt className="text-qb-reward-foreground">{t('pass.counter.value')}</dt>
           <dd data-testid="pass-prize-value">{formatKudos(data.amount)}</dd>
         </dl>
       </div>
       {handOver.isError && <p role="alert" className="text-destructive text-[15px]">{problemText(handOver.error)}</p>}
-      <Button className="h-13 rounded-full text-base font-bold" onClick={() => handOver.mutate()}
+      {/* ㊱b: 交给学者 is the board's ink button; 不是这个 its outline pill, unfilled in the dark look too. */}
+      <Button className="bg-foreground text-background hover:bg-foreground/90 h-13 rounded-full text-[17px] font-bold"
+        onClick={() => handOver.mutate()}
         disabled={handOver.isPending} data-testid="pass-hand-over">
         {t('pass.counter.handOver')}
       </Button>
-      <Button variant="outline" className="h-11 rounded-full text-[15px] font-bold" onClick={onNotThis}
+      <Button variant="outline" className={cn(QB_OUTLINE, 'h-11 rounded-full text-[15px] font-bold')} onClick={onNotThis}
         disabled={handOver.isPending} data-testid="pass-not-this">
         {t('pass.counter.notThis')}
       </Button>

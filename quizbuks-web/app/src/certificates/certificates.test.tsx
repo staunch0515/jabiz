@@ -195,6 +195,8 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(pub).toHaveTextContent('公开成就')
     expect(pub).toHaveTextContent('别人能通过链接看到你的名字和成就，看不到分数和邮箱')
     expect(screen.getByTestId('certificates-page-on')).toBeChecked()
+    // ⑲b: the row's switch is 52 × 30 (the platform's is smaller).
+    expect(screen.getByTestId('certificates-page-on')).toHaveClass('h-[30px]', 'w-[52px]', 'data-[state=unchecked]:bg-(--qb-outline)')
     expect(screen.getByTestId('certificates-page-url')).toHaveTextContent(/^[^/]+\/u\/zhangsan$/)
     expect(screen.getByTestId('certificates-page-copy')).toHaveTextContent('复制')
     expect(screen.getByTestId('certificates-handle-edit')).toHaveTextContent('改地址')
@@ -237,6 +239,22 @@ describe('certificates (Q77, F-S5b)', () => {
     const [row] = await screen.findAllByTestId('achievement-held')
     expect(row).toHaveTextContent(`${BRAND.names.zh} · 12月2日`)
     expect(row).not.toHaveTextContent(`${BRAND.name} ·`)
+    await changeLanguage('en')
+  })
+
+  it('says what an achievement by the answer record is for, never an empty 「」の「」 (P23)', async () => {
+    await changeLanguage('ja')
+    session.store('access', 'refresh')
+    const record = { ...HELD[0], key: 'r1', source: 'RECORD', litTreeId: null, litTreeName: null, litNodeId: null,
+      litNodeName: null, litPublicationName: null, recordRule: '{"finished":1}', name: '{"ja":"常連"}',
+      description: '{"ja":"一度回答した"}' }
+    server({ settings: { publicHandle: 'zhangsan', publicPage: true }, held: [record] })
+    window.history.replaceState(null, '', '/account/certificates')
+    render(<App />)
+    const [row] = await screen.findAllByTestId('achievement-held')
+    expect(row).toHaveTextContent('常連')
+    expect(row).toHaveTextContent('一度回答した')
+    expect(row).not.toHaveTextContent('「」')
     await changeLanguage('en')
   })
 
@@ -286,6 +304,7 @@ describe('certificates (Q77, F-S5b)', () => {
     await userEvent.type(screen.getByTestId('certificates-handle'), 'Mei')
     expect(screen.queryByTestId('certificates-handle-ok')).toBeNull()
     expect(screen.getByTestId('certificates-handle-save')).toBeDisabled()
+    expect(screen.getByTestId('certificates-handle-save')).toHaveClass('bg-foreground', 'text-background')
     await userEvent.clear(screen.getByTestId('certificates-handle'))
     await userEvent.type(screen.getByTestId('certificates-handle'), 'mei-q77')
     expect(screen.getByTestId('certificates-handle-ok')).toHaveTextContent('Available')
@@ -381,6 +400,12 @@ describe('certificates (Q77, F-S5b)', () => {
       expect(screen.getByTestId('certificate-link')).toHaveTextContent('核实链接')
       expect(screen.getByTestId('certificate-link-hint')).toHaveTextContent('拿到链接的人能核实这张证书：成就、颁发方、你的名字和日期')
       expect(screen.getByTestId('certificate-share')).toBeChecked()
+      expect(screen.getByTestId('certificate-share')).toHaveClass('h-[30px]', 'w-[52px]')
+      expect(screen.getByTestId('certificate-link-box')).toHaveClass('rounded-[12px]')
+      // The 证书号 line at the page's foot, as the board draws it.
+      expect(screen.getByTestId('certificate-detail-footer')).toHaveClass('mt-auto')
+      expect(screen.getByTestId('certificate-copy')).toHaveClass('dark:bg-transparent', 'border-(--qb-outline)')
+      expect(screen.getByTestId('certificate-detail')).toHaveClass('flex-1')
       expect(screen.getByTestId('certificate-link-url')).toHaveTextContent(new RegExp(`/verify/${KEY}$`))
       expect(screen.getByTestId('certificate-copy')).toHaveTextContent('复制')
       expect(screen.getByTestId('certificate-share-link')).toHaveTextContent('分享')
@@ -645,6 +670,8 @@ describe('an achievement\'s public page as the boards BadgePublic and BadgePubli
     render(<App />)
     const bar = await screen.findByTestId('badge-challenge')
     expect(bar).toHaveTextContent('一片叶子背后的山合格就能得到这个成就挑战')
+    // ⑮d: the quiz's cover in the bar has the board's 8 px corners.
+    expect(bar.querySelector('span[aria-hidden]')).toHaveClass('rounded-[8px]')
     expect(screen.getByTestId('badge-challenge-button')).toHaveAttribute('href', '/p/p1')
     expect(screen.queryByTestId('badge-join')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()

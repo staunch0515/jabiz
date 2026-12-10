@@ -72,6 +72,13 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
   border-radius: 6px;
 }
 
+/* ㉞c ⑲d: a field is a line around the page's own background in the dark look too (the platform fills it there). */
+.dark [data-slot='input'],
+.dark [data-slot='select-trigger'],
+.dark [data-slot='textarea'] {
+  background-color: transparent;
+}
+
 [data-slot='dialog-content'].rounded-lg,
 [data-slot='alert-dialog-content'].rounded-lg,
 [data-slot='popover-content'].rounded-md,
@@ -80,6 +87,12 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 [data-slot='alert'].rounded-lg,
 [data-slot='card'].rounded-xl {
   border-radius: 16px;
+}
+
+/* ㉞c: the address on the password step is a box of 12 px corners with the boards' outline line. */
+div.rounded-xl.border:has(> [data-testid='continue-address']) {
+  border-color: var(--qb-outline);
+  border-radius: 12px;
 }
 
 /*
@@ -99,4 +112,50 @@ ul.divide-y.rounded-md.border {
  */
 [data-slot='entry-form']:has([data-testid='continue-password'][aria-invalid='true']) [data-qb='password-hint'] {
   display: none;
+}
+
+/*
+ * ㉞c: "还没有账号的…" sits at the foot of the page on a phone, as the board has it (the column fills the page, as the
+ * platform does for its own foot line, 17zz51).
+ */
+@media (width < 64rem) {
+  [data-slot='entry-form']:has([data-qb='password-hint']) {
+    flex: 1;
+  }
+
+  [data-slot='entry-below']:has(> [data-qb='password-hint']) {
+    margin-top: auto;
+  }
+}
+
+/*
+ * ㉞f: the reset link sent says 打开邮箱 in words, as ㉟ (the platform's request page has no `mailboxIcon`), and its
+ * "没收到？" sits at the foot of the page on a phone, as the board has it.
+ */
+[data-testid='reset-open-mailbox'] > svg {
+  display: none;
+}
+
+@media (width < 64rem) {
+  [data-slot='entry-form']:has([data-testid='reset-check-spam']) {
+    flex: 1;
+  }
+
+  [data-testid='reset-check-spam'] {
+    margin-top: auto;
+  }
+}
+
+/*
+ * ㉟f ㉟g: the line under a link's page ("在另一台设备上…", "不是你换的邮箱？…") sits at the foot of the page on a
+ * phone, as the boards have it.
+ */
+@media (width < 64rem) {
+  [data-slot='entry-form']:has([data-testid='email-link-other-device'], [data-testid='verify-not-you']) {
+    flex: 1;
+  }
+
+  [data-slot='entry-below']:has(> [data-testid='email-link-other-device'], > [data-testid='verify-not-you']) {
+    margin-top: auto;
+  }
 }

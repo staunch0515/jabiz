@@ -1,7 +1,7 @@
 import { useOptionalAuth } from '@jabiz/client'
-import { Button, Input, MarkdownView } from '@jabiz/ui'
+import { Button, cn, Input, MarkdownView } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, CircleHelp, Search } from 'lucide-react'
+import { ChevronRight, CircleHelp, MessageSquare, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
@@ -15,6 +15,7 @@ import { HelpChat } from '../qb/HelpChat'
 import { HELP } from '../qb/ids'
 import { FAQ_CATEGORIES, pickText, readFaq, readSupportEmail, type FaqEntry } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { OUTLINE_PILL } from '../share/site/style'
 import { navigate, Redirect, useLocation } from '../qb/router'
 import { askedFrom, faqPath, HELP_ASK_PATH, helpThreadPath } from './pages'
 
@@ -53,6 +54,10 @@ export function inCategoryOrder(entries: readonly FaqEntry[]): FaqEntry[] {
 const ROW = 'border-border text-foreground -mx-4 flex min-h-[52px] items-center gap-3 border-b px-4 py-3 no-underline '
   + 'hover:bg-muted/50 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset'
 
+/** ㊲'s "Ask the AI" card: a rounded box with a thin outline, 14 px in from the page's edges. */
+const CARD = 'border-qb-outline text-foreground mx-[-2px] flex items-center gap-3 rounded-[16px] border p-3.5 no-underline '
+  + 'hover:bg-muted/50 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]'
+
 /** "Ask the AI": a signed-in Taker who may use it opens the conversation; signed out, signing in leads there. */
 function AskRow() {
   const { t } = useTranslation(APP)
@@ -60,9 +65,12 @@ function AskRow() {
   if (auth?.signedIn && !auth.permissions.has(HELP.use)) return null
   const to = auth?.signedIn ? HELP_ASK_PATH : `/login?next=${encodeURIComponent(HELP_ASK_PATH)}`
   return (
-    <FrameLink to={to} className={ROW} data-testid="help-ask-row">
+    <FrameLink to={to} className={CARD} data-testid="help-ask-row">
+      <span className="bg-accent flex size-10 shrink-0 items-center justify-center rounded-full">
+        <MessageSquare aria-hidden className="text-primary size-5" />
+      </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] leading-5 font-bold">{t('takerHelp.ask')}</span>
+        <span className="text-base leading-5 font-bold">{t('takerHelp.ask')}</span>
         <span className="text-muted-foreground text-[13px] leading-4" data-testid="help-ask-hint">{t('takerHelp.askHint')}</span>
       </span>
       <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
@@ -93,7 +101,7 @@ function MailButton() {
   const email = useQuery({ queryKey: ['qb', 'support'], queryFn: readSupportEmail, enabled: signedIn,
     staleTime: 5 * 60_000 })
   if (signedIn && !email.data) return null
-  const classes = 'h-11 w-full rounded-full text-[15px] font-bold'
+  const classes = cn(OUTLINE_PILL, 'w-full')
   return (
     <Button asChild variant="outline" className={classes}>
       {signedIn
@@ -127,14 +135,14 @@ export function TakerHelpPage() {
   return (
     <section className="flex flex-col" aria-labelledby="help-title" data-testid="help">
       <TitleLead icon={CircleHelp} id="help-title" title={t('help.title')} />
-      <div role="search" className="relative mt-3 mb-2">
+      <div role="search" className="relative mt-1 mb-3.5">
         <Search aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
         <Input type="search" value={search} maxLength={100} aria-label={t('help.search')} placeholder={t('help.search')}
           className="bg-muted h-11 rounded-full border-0 pl-10 text-[15px]" data-testid="help-search"
           onChange={(event) => setSearch(event.target.value)} />
       </div>
       <AskRow />
-      <h2 className="pt-5 pb-1 text-[20px] leading-6 font-extrabold" id="help-faq" data-testid="help-faq-title">
+      <h2 className="text-muted-foreground pt-5 pb-1 text-[13px] font-bold" id="help-faq" data-testid="help-faq-title">
         {tApp('takerHelp.faq')}
       </h2>
       <div aria-labelledby="help-faq" role="list" className="flex flex-col">

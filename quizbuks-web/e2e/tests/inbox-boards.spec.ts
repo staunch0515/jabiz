@@ -57,7 +57,7 @@ async function overInbox(page: Page) {
     if (asked?.params?.publicationId !== PUBLICATION_ID) return route.continue()
     await route.fulfill({ json: { items: [{ publicationId: PUBLICATION_ID, name: '冬季冰雪安全常识',
       quizTitle: '冬季冰雪安全常识', cover: null, rewardMethod: 'OFFLINE_REDEEM', maxReward: 300, prizeName: '门票 1 张',
-      redeemDescription: '门票 1 张', endAt: new Date(now + 28 * DAY - 3_600_000).toISOString(), status: 'LIVE',
+      redeemDescription: '门票 1 张', endAt: ahead(28), status: 'LIVE',
       sponsorName: '雪乡文旅（样板）', sponsorCompany: '雪乡文旅（样板）', sponsorHandle: null }], offset: 0, limit: 1 } })
   })
 }

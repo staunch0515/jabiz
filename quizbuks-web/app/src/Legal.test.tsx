@@ -171,7 +171,7 @@ describe('a visitor', () => {
     expect(screen.queryByTestId('faq-answer')).toBeNull()
     expect(screen.getAllByTestId('faq-entry')[1]).toHaveAttribute('href', '/help/q/f1')
     // Signed out, the mail button asks to sign in first (the address is for signed-in users, Q7-8).
-    expect(screen.getByTestId('help-mail')).toHaveTextContent('Still stuck? Email us')
+    expect(screen.getByTestId('help-mail')).toHaveTextContent('Still stuck? E-mail us')
     expect(screen.getByTestId('help-mail')).toHaveAttribute('href', '/login?next=%2Fhelp')
     await userEvent.type(screen.getByTestId('help-search'), 'sign')
     await waitFor(() =>
@@ -206,6 +206,8 @@ describe('a visitor', () => {
     expect(screen.getByTestId('help-ask-row')).toHaveTextContent('问 AI只回答怎样使用，随时可以转人工')
     expect(screen.getByTestId('help-faq-title')).toHaveTextContent('常见问题')
     expect(screen.getByTestId('help-mail')).toHaveTextContent('还没解决？发邮件给我们')
+    // ㊲: the outline pill, no fill in either appearance.
+    expect(screen.getByTestId('help-mail')).toHaveClass('bg-transparent', 'dark:bg-transparent')
   })
 
   it('signed out, "Ask the AI" asks to sign in and comes back', async () => {
@@ -321,6 +323,9 @@ describe('a visitor', () => {
     const dbIp = screen.getByTestId('oss-db-ip')
     expect(dbIp).toHaveAttribute('href', 'https://db-ip.com')
     expect(dbIp).toHaveTextContent('DB-IP 地址库按网络地址判断地区 · db-ip.comCC BY 4.0')
+    // ㊳b: the note starts under the title's text, the rows have a line under them only.
+    expect(screen.getByTestId('oss-note')).toHaveClass('pl-[calc(var(--x-lead-icon)+0.625rem)]')
+    expect(dbIp).not.toHaveClass('border-t')
     expect(await screen.findByTestId('oss-software-title')).toHaveTextContent('软件 · 2 个')
     const rows = screen.getAllByTestId('oss-package')
     expect(rows.map((row) => row.textContent)).toEqual(['@radix-ui/react-dialog1.1.2MIT', 'react19.3.0MIT'])
@@ -558,6 +563,9 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     const upcoming = screen.getByTestId('legal-upcoming')
     expect(upcoming).toHaveTextContent('第 4 版 12月15日 起施行点这里先看新版')
     expect(upcoming).toHaveAttribute('href', '/legal/terms?v=4')
+    // ㊺: the yellow row and the grey note have 12 px corners, written out (the brand's theme steps are square).
+    expect(upcoming).toHaveClass('rounded-[12px]')
+    expect(screen.getByTestId('legal-governing')).toHaveClass('rounded-[12px]')
     expect(screen.getByTestId('legal-governing'))
       .toHaveTextContent('这份文件还没有中文版，下面是英文版。以日文版为准，其他语言的版本只供参考。看日文原文')
     expect(within(screen.getByTestId('legal-text')).getAllByRole('heading')[0]).toHaveTextContent('Terms of Use')

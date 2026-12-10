@@ -249,7 +249,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
   const quiz = earned?.publicationName ?? null
   const rule = earned?.recordRule ?? null
   const ruleItems = rule ? (['finished', 'passed', 'perfect', 'averagePercent', 'kudos'] as const)
-    .filter((item) => rule[item] != null).map((item) => t(`site.system.rule.${item}`, { n: rule[item] }))
+    .filter((item) => rule[item] != null).map((item) => t(`site.system.rule.${item}`, { n: rule[item], count: Number(rule[item]) }))
     .join(t('site.system.and')) : ''
   return (
     <main className="bg-background mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28" data-testid="badge-page"
@@ -357,7 +357,7 @@ function ChallengeBar({ earned }: { earned: EarnedHow }) {
   const id = earned.publicationId!
   return (
     <div className={BAR} data-testid="badge-challenge">
-      <span className="bg-muted relative h-10 w-14 shrink-0 overflow-hidden rounded-lg" aria-hidden>
+      <span className="bg-muted relative h-10 w-14 shrink-0 overflow-hidden rounded-[8px]" aria-hidden>
         {earned.cover ? <FileImage fileId={earned.cover} variant="w256" alt="" publicFile
           className="absolute inset-0 size-full object-cover" />
           : <CoverPlaceholder seed={id} className="absolute inset-0 size-full" />}

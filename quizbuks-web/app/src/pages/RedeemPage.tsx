@@ -79,7 +79,7 @@ function PrizeCard({ prize, now }: { prize: RedeemPrize; now: number }) {
   const { t } = useTranslation(APP)
   const left = leftOf(prize.expiresAt, now)
   return (
-    <div className="border-qb-reward bg-qb-reward/10 flex items-center gap-3 rounded-2xl border p-4" data-testid="redeem-prize"
+    <div className="border-qb-reward bg-qb-reward/10 flex items-center gap-3 rounded-[16px] border p-4" data-testid="redeem-prize"
       data-status={prize.status}>
       <Gift aria-hidden className="text-qb-reward-foreground size-7 shrink-0" strokeWidth={1.8} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -130,7 +130,7 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
       <Loading>
         <div className="flex flex-col gap-3.5 pt-8">
           <Bone.Bar width={55} />
-          <Bone.Media className="aspect-auto h-24 rounded-2xl" />
+          <Bone.Media className="aspect-auto h-24 rounded-[16px]" />
           <Bone.Media className="aspect-auto h-13 rounded-full" />
         </div>
       </Loading>

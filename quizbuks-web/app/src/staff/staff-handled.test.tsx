@@ -53,6 +53,8 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(screen.getByTestId('staff-handled-zone')).toHaveTextContent('按日本时间计算')
     expect(within(screen.getByTestId('staff-handled-period')).getAllByRole('radio').map((r) => r.textContent))
       .toEqual(['今天', '7 天', '本月', '全部'])
+    // ㊼: the switch spans the column in four equal parts.
+    expect(screen.getByTestId('staff-handled-period')).toHaveClass('w-full', 'auto-cols-fr')
     // No "show more", no button to the code.
     expect(screen.queryByTestId('staff-handled-more')).toBeNull()
     expect(screen.queryByTestId('staff-handled-code')).toBeNull()
@@ -82,6 +84,8 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(queries('qb.app.staff-handled').map((b) => b.offset)).toEqual([0, 20])
     expect(screen.queryAllByTestId('staff-handled-month')).toHaveLength(0)
     await userEvent.click(within(screen.getByTestId('staff-handled-period')).getByRole('radio', { name: '全部' }))
+    // ㊼b: 全部 keeps the switch across the column, as every other period.
+    expect(screen.getByTestId('staff-handled-period')).toHaveClass('w-full', 'auto-cols-fr')
     await waitFor(() => expect(screen.getAllByTestId('staff-handled-row')).toHaveLength(23))
     const months = screen.getAllByTestId('staff-handled-month')
     expect(months.map((m) => [m.tagName, m.textContent])).toEqual([['H2', '12月'], ['H2', '11月']])
@@ -98,6 +102,9 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(screen.getByTestId('staff-handled-week')).toHaveTextContent('7 天0 份值 0 学分')
     expect(screen.getByTestId('staff-handled-this-month')).toHaveTextContent('本月0 份值 0 学分')
     expect(await screen.findByTestId('staff-handled-none')).toHaveTextContent('今天还没有交给学者的奖品')
+    // ㊼c: one plain grey line, no heading.
+    expect(within(screen.getByTestId('staff-handled-none')).queryByRole('heading')).toBeNull()
+    expect(within(screen.getByTestId('staff-handled-none')).getByText('今天还没有交给学者的奖品')).toHaveClass('text-muted-foreground', 'text-[15px]')
     const period = screen.getByTestId('staff-handled-period')
     for (const [name, text] of [['7 天', '这 7 天还没有交给学者的奖品'], ['本月', '这个月还没有交给学者的奖品'],
       ['全部', '你还没有交给学者的奖品']]) {

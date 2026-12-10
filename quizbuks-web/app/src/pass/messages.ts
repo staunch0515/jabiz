@@ -101,7 +101,7 @@ const ja: typeof en = {
     qrFailed: 'コードを表示できませんでした。数字を伝えてください。',
     page: {
       lead: '引き換えパス',
-      worth: '{{amount}} 相当',
+      worth: '{{amount}}相当',
       cantScan: '読み取れないときは数字を伝えてください',
       validFor_one: 'あと {{count}} 秒有効',
       validFor_other: 'あと {{count}} 秒有効',

@@ -25,7 +25,7 @@ function PassRow({ prize, now }: { prize: Prize; now: number }) {
   return (
     <li className="border-border flex items-center gap-3 border-b px-4 py-3.5" data-testid="my-pass">
       <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-12 shrink-0 items-center
-        justify-center rounded-xl">
+        justify-center rounded-[12px]" data-testid="my-pass-icon">
         <Gift className="size-6" strokeWidth={1.8} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

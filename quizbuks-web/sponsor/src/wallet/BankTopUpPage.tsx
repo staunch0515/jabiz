@@ -38,6 +38,7 @@ import {
 import './messages'
 import { STATUS_BADGES, useTopUpStatusLabel } from './WalletPage'
 import { useTopUpsHome } from './home'
+import { DetailPlaceholder, Loading } from '../shell/Placeholder'
 
 /**
  * Tells finance the money was sent (optional: finance finds it by the code anyway): the payer's name as the bank
@@ -187,7 +188,7 @@ export function BankTopUpPage({ topUpId }: { topUpId: string }) {
     </Button>
   )
 
-  if (topUp.isPending) return <PageState kind="loading" />
+  if (topUp.isPending) return <Loading data-testid="topup-placeholder"><DetailPlaceholder rows={5} /></Loading>
   if (topUp.isError) {
     return (
       <section className="flex flex-col gap-4">

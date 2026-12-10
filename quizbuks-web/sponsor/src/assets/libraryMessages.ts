@@ -37,7 +37,7 @@ const en = {
       overFree: 'Your files use {{used}}, above the free {{free}}. Uploads keep working; assets not used yet can be deleted.',
       panel: {
         titlesIn: 'Titles in {{languages}}',
-        addTag: '＋ Tag',
+        addTag: '+ Tag',
         tagNew: 'New tag',
         tagSave: 'Add',
         tagCancel: 'Cancel',
@@ -71,7 +71,7 @@ const en = {
         cancel: 'Cancel',
         noPreview: 'No preview',
       },
-      prizeMethods: { OFFLINE_REDEEM: 'redeemed at your place', DIGITAL_PRIZE: 'digital prize', SPONSOR_CASH: 'cash from you' },
+      prizeMethods: { OFFLINE_REDEEM: 'redeemed in store', DIGITAL_PRIZE: 'digital prize', SPONSOR_CASH: 'cash from you' },
       publicationStatus: { DRAFT: 'draft', PENDING_REVIEW: 'in review', SCHEDULED: 'scheduled', LIVE: 'running',
         PAUSED: 'paused', FUNDS_SHORT: 'short of funds', ENDED: 'ended' },
       shared: {
@@ -227,7 +227,7 @@ const ja: typeof en = {
         cancel: 'キャンセル',
         noPreview: 'プレビューなし',
       },
-      prizeMethods: { OFFLINE_REDEEM: '店舗で引き換え', DIGITAL_PRIZE: 'デジタル賞品', SPONSOR_CASH: '主催者が現金で' },
+      prizeMethods: { OFFLINE_REDEEM: '店頭で引き換え', DIGITAL_PRIZE: 'デジタル賞品', SPONSOR_CASH: '主催者が現金で' },
       publicationStatus: { DRAFT: '下書き', PENDING_REVIEW: '審査中', SCHEDULED: '開始前', LIVE: '実施中',
         PAUSED: '一時停止', FUNDS_SHORT: '予算不足', ENDED: '終了' },
       shared: {

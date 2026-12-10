@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, prepareQuizbuks, signIn, takerWithPassword, test } from './support'
+import { boardShot } from './boards'
 
 /*
  * Q122e2: the certificates and the staff counter (㉝) start with their own title row like ㊼, no frame's row with ←.
@@ -28,12 +29,10 @@ async function textsInEffect(request: APIRequestContext) {
   }
 }
 
-/** A screenshot kept in the test's output folder under the name of the pull request's table, and attached. */
+/** A screenshot kept under the name of the pull request's table, light and dark (`boardShot`), and attached. */
 async function shot(page: Page, name: string, file: string) {
-  const path = test.info().outputPath(file)
   await page.mouse.move(0, 0)
-  await page.screenshot({ path, fullPage: true })
-  await test.info().attach(name, { path, contentType: 'image/png' })
+  await boardShot(page, name, file, { fullPage: true })
 }
 
 test.describe('signed in, the texts at 390 px in Chinese (screenshots for the pull request)', () => {

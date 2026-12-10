@@ -22,7 +22,7 @@ export function Phone({ titleId, title, language, testId, caption, children }: {
     <aside aria-labelledby={titleId} data-testid={testId} data-language={language}
       className="flex flex-col items-center gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
       <h2 id={titleId} className="text-muted-foreground self-stretch text-center text-sm font-semibold">{title}</h2>
-      <div className="bg-background border-foreground flex w-full max-w-[17.5rem] flex-col overflow-hidden rounded-[1.875rem]
+      <div className="bg-background border-qb-device-frame flex w-full max-w-[17.5rem] flex-col overflow-hidden rounded-[1.875rem]
         border-8" lang={language}>
         {children}
       </div>

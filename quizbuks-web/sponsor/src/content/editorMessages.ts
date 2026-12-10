@@ -72,7 +72,9 @@ const en = {
     questions: {
       count_one: '{{count}} question',
       count_other: '{{count}} questions',
-      each: '{{points}} points each, full score {{score}}',
+      // P22: plural by the points ("1 points each").
+      each_one: '{{count}} point each, full score {{score}}',
+      each_other: '{{count}} points each, full score {{score}}',
       full: 'full score {{score}}',
       choices: 'single choice {{single}}, multiple choice {{multiple}}',
       singleOnly: 'single choice {{single}}',
@@ -192,7 +194,8 @@ const zh: typeof en = {
     questions: {
       count_one: '{{count}} 题',
       count_other: '{{count}} 题',
-      each: '每题 {{points}} 分，满分 {{score}}',
+      each_one: '每题 {{count}} 分，满分 {{score}}',
+      each_other: '每题 {{count}} 分，满分 {{score}}',
       full: '满分 {{score}}',
       choices: '单选 {{single}}、多选 {{multiple}}',
       singleOnly: '单选 {{single}}',
@@ -312,7 +315,8 @@ const ja: typeof en = {
     questions: {
       count_one: '{{count}} 問',
       count_other: '{{count}} 問',
-      each: '各 {{points}} 点、満点 {{score}}',
+      each_one: '各 {{count}} 点、満点 {{score}}',
+      each_other: '各 {{count}} 点、満点 {{score}}',
       full: '満点 {{score}}',
       choices: '単一選択 {{single}}、複数選択 {{multiple}}',
       singleOnly: '単一選択 {{single}}',
