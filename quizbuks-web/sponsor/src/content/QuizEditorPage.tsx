@@ -366,6 +366,8 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
     ...(quiz.customTopics ?? [])]
   const questions = summary.data?.questionCount ?? quiz.questionCount
   const unmarked = quiz.kind === 'SURVEY' ? 0 : summary.data?.unmarked ?? 0
+  // Board S9: "!" on 题目 while any question has no explanation ("2 题还没写解析"); a survey has none to write.
+  const unexplained = quiz.kind === 'SURVEY' ? 0 : summary.data?.unexplained ?? 0
   const gapsLeft = gaps.some((gap) => gap.count > 0)
   const mark = (done: boolean, todo = false): SectionMark => (todo ? 'todo' : done ? 'done' : 'none')
   const sections: (EditorSection & { key: SectionKey })[] = [
@@ -374,7 +376,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
     { key: 'materials', title: t('quizEditor.sections.materials'), mark: mark(materials.length > 0),
       summary: materialsSummary(t, materials) },
     { key: 'questions', title: t('quizEditor.sections.questions'),
-      mark: mark(true, questions === 0 || unmarked > 0 || gapsLeft),
+      mark: mark(true, questions === 0 || unmarked > 0 || unexplained > 0 || gapsLeft),
       // S9: closed, the same line the open section heads with ("10 题 · 每题 5 分，满分 50 · …").
       summary: <DotParts line={questionsLine(t, questions, summary.data, quiz.kind === 'SURVEY')} /> },
     { key: 'products', title: t('quizEditor.sections.products'), mark: mark(linked.length > 0),
