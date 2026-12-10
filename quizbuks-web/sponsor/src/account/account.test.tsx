@@ -24,6 +24,7 @@ const SESSIONS = [
 interface Options {
   sponsor?: Record<string, unknown> | null
   passwordSet?: boolean
+  passwordChangedAt?: string | null
   sessions?: Record<string, unknown>[]
   deletion?: Record<string, unknown>
   providers?: Record<string, unknown>[]
@@ -31,7 +32,7 @@ interface Options {
 }
 
 /** The server of a signed-in Sponsor at the account page; records what was posted. */
-function server({ sponsor = SPONSOR, passwordSet = true, sessions = SESSIONS,
+function server({ sponsor = SPONSOR, passwordSet = true, passwordChangedAt = null, sessions = SESSIONS,
   deletion = { available: true, pending: null, notices: [], coolingOffSeconds: 30 * 86400 }, providers = [], identities = [] }: Options = {}) {
   const posted: { path: string; body: unknown }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
@@ -45,7 +46,7 @@ function server({ sponsor = SPONSOR, passwordSet = true, sessions = SESSIONS,
           sessionPersistence: 'tab', passkeys: false })
       case '/api/auth/me':
         return json(200, { userId: 'u2', displayName: '林小满', email: 'lin@example.com', roles: ['QB_SPONSOR'],
-          permissions: ['qb.sponsor.me', 'qb.account.read'], emailVerified: true, passwordSet,
+          permissions: ['qb.sponsor.me', 'qb.account.read'], emailVerified: true, passwordSet, passwordChangedAt,
           idleTimeoutSeconds: 1800 })
       case '/api/auth/oidc/providers':
         return json(200, providers)
@@ -172,6 +173,12 @@ describe('the account and its security (S38)', () => {
   it('says the waiting period without a number when the server gives none in whole days', async () => {
     await openAccount({ deletion: { available: true, pending: null, notices: [] } })
     expect(await screen.findByTestId('account-deletion-hint')).toHaveTextContent('申请后在冷静期内可以反悔。')
+  })
+
+  it('says the day the password was last changed (S38 ①, platform D97)', async () => {
+    const year = new Date().getFullYear()
+    await openAccount({ passwordChangedAt: `${year}-10-03T03:00:00Z` })
+    await waitFor(() => expect(valueOf('account-password')).toBe('10月3日改过'))
   })
 
   it('says when no password is set yet', async () => {

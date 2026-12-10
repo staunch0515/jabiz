@@ -227,6 +227,8 @@ function SignUpPage() {
         }}
         lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
         emailHint={t('public.signUpEmailHint')} passwordRule passwordLabel="password" sentActions="buttons"
+        // S1b ③ (platform 17zz54): the name is needed, and an empty password asks for "密码", not a new one.
+        nameRequired
         // S1b: the line under the button left-aligned at 13 px (the platform centres its note).
         note={<span className="block text-left text-[0.8125rem]" data-testid="signup-terms">
           {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}

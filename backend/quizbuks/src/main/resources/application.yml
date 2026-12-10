@@ -244,6 +244,8 @@ jabiz:
         # has a link to confirm; the sign-in card itself keeps the passkey, the providers and the password (board S1).
         # QB_SPONSOR_EMAIL_LINK=false turns it off.
         email-link: ${QB_SPONSOR_EMAIL_LINK:true}
+        # S2 ⑥: a sponsor's mailed sign-in link holds 30 minutes (platform D96); the Takers' keeps the global 15 (㉟ ㉟f).
+        email-link-ttl: ${QB_SPONSOR_EMAIL_LINK_TTL:PT30M}
         # Q72: sponsors may ask for the deletion of their account in the console or from a mailed link (platform
         # D62). Off by default: it needs the maintenance connection that purges personal data
         # (JABIZ_ERASURE_DATASOURCE_URL / _USERNAME / _PASSWORD, a login of the role jabiz_maintenance; deploy/quizbuks/DEPLOY.md).

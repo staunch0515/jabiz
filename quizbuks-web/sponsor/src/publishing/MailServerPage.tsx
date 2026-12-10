@@ -157,16 +157,17 @@ function MailServerForm({ server, result, onResult, title }: {
   const describedBy = (field: string, hint?: string) =>
     [hint, problem(field) ? errorId(field) : undefined].filter(Boolean).join(' ') || undefined
   const invalid = (field: string) => (problem(field) ? true : undefined)
-  const errorOf = (field: string) => problem(field)
-    && <p id={errorId(field)} className="text-destructive text-sm">{problem(field)}</p>
+  const errorOf = (field: string, className = '') => problem(field)
+    && <p id={errorId(field)} className={`text-destructive text-sm ${className}`.trim()}
+      data-testid={`mail-server-${field}-error`}>{problem(field)}</p>
   const general = generalProblem(save.error, FIELDS) ?? (remove.isError ? problemText(remove.error) : undefined)
   const portValid = /^[0-9]{1,5}$/.test(port) && Number(port) >= 1 && Number(port) <= 65535
-  const field = (name: string, label: string, control: ReactNode, hint?: ReactNode) => (
+  const field = (name: string, label: string, control: ReactNode, hint?: ReactNode, ownError = true) => (
     <div className="flex min-w-0 flex-col gap-2">
       <Label htmlFor={`${id}-${name}`}>{label}</Label>
       {control}
       {hint}
-      {errorOf(name)}
+      {ownError && errorOf(name)}
     </div>
   )
 
@@ -207,7 +208,7 @@ function MailServerForm({ server, result, onResult, title }: {
               <Input id={`${id}-port`} value={port} required inputMode="numeric" pattern="[0-9]*" maxLength={5}
                 aria-invalid={invalid('port') || (!portValid && port !== '') || undefined}
                 aria-describedby={describedBy('port')} data-testid="mail-server-port"
-                onChange={(event) => setPort(event.target.value)} />)}
+                onChange={(event) => setPort(event.target.value)} />, undefined, false)}
             {field('tls', t('s35.tls'),
               <Select value={tls} onValueChange={(value) => setTls(value as MailServerTls)}>
                 <SelectTrigger id={`${id}-tls`} className="w-full min-w-0" aria-invalid={invalid('tls')}
@@ -220,6 +221,8 @@ function MailServerForm({ server, result, onResult, title }: {
                   ))}
                 </SelectContent>
               </Select>)}
+            {/* The port's error under both columns: in the narrow port column it wrapped onto three lines. */}
+            {errorOf('port', 'sm:col-span-2')}
           </div>
           {field('username', t('s35.username'),
             <Input id={`${id}-username`} value={username} required maxLength={200} autoComplete="off"

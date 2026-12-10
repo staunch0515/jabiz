@@ -45,6 +45,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccountGroup, AccountRow, RowButton, RowDialog } from '../account/AccountRows'
 import { browserKey, deviceKey, deviceWhen } from '../account/devices'
+import { passwordDay } from '../account/passwordChanged'
 import { remindersLine } from '../account/reminders'
 import '../account/s38Messages'
 import { SPONSOR } from '../messages'
@@ -194,8 +195,8 @@ function Outline({ groups }: { groups: readonly { key: GroupKey; id: string }[] 
 const idOf = (key: GroupKey) => GROUPS.find((group) => group.key === key)!.id
 
 function SignInGroup({ name }: { name: string }) {
-  const { t } = useTranslation(SPONSOR)
-  const { email, emailVerified, passwordSet } = useAuth()
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { email, emailVerified, passwordSet, passwordChangedAt } = useAuth()
   const sponsor = useMySponsor()
   return (
     <AccountGroup id={idOf('signIn')} title={t('s38.groups.signIn')} testId="account-sign-in">
@@ -204,9 +205,10 @@ function SignInGroup({ name }: { name: string }) {
       {/* No change of the address: the platform has none for oneself (Q119g, not built as drawn). */}
       <AccountRow testId="account-email" name={t('s38.email.label')}
         value={email ? `${email} · ${emailVerified ? t('s38.email.verified') : t('s38.email.unverified')}` : ''} />
-      {/* The platform keeps no date of the password's change: whether one is set. */}
+      {/* S38 ①: the day it was last set (platform D97); one set before that was kept says only that it is set. */}
       <AccountRow testId="account-password" name={t('s38.password.label')}
-        value={passwordSet ? t('s38.password.set') : t('s38.password.unset')}
+        value={!passwordSet ? t('s38.password.unset') : passwordChangedAt
+          ? t('s38.password.changed', { date: passwordDay(passwordChangedAt, i18n.language) }) : t('s38.password.set')}
         action={<RowDialog testId="account-password-change" label={t('s38.password.change')}
           title={t('s38.password.change')}><ChangePasswordForm /></RowDialog>} />
       <IdentitiesRow />
