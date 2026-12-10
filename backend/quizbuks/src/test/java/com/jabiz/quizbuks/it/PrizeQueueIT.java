@@ -49,6 +49,7 @@ class PrizeQueueIT extends PlayItSupport {
         overrides.put("rewardMethod", method);
         if (RewardMethod.OFFLINE_REDEEM.equals(method)) {
             overrides.put("redeemDescription", "A coffee at our counter");
+            overrides.put("prizeName", "Coffee");
         }
         return livePublication(sponsor, name, overrides);
     }
@@ -93,7 +94,7 @@ class PrizeQueueIT extends PlayItSupport {
         List<Map<String, Object>> queue = rows("qb.sponsor.prize-queue", token, Map.of());
         assertThat(queue).extracting(row -> row.get("kind")).containsExactly("CASH", "STORE");
         assertThat(queue.getLast()).containsEntry("itemId", akiPrize).containsEntry("status", "CLAIMED")
-            .containsEntry("publicationName", "Coffee week").containsEntry("description", "A coffee at our counter")
+            .containsEntry("publicationName", "Coffee week").containsEntry("description", "Coffee")
             .containsEntry("passed", true).containsEntry("disputed", false);
         assertThat(queue.getLast().get("deadline")).isNotNull();
         assertThat(queue.getFirst()).containsEntry("status", "DUE").containsEntry("publicationName", "Cash quiz");
@@ -151,6 +152,9 @@ class PrizeQueueIT extends PlayItSupport {
             org.assertj.core.groups.Tuple.tuple(renPrize, "SCANNED"),
             org.assertj.core.groups.Tuple.tuple(akiPrize, "SELF"),
             org.assertj.core.groups.Tuple.tuple(cashRewardId, "PAID"));
+        // P24: a store prize is named by the publication's prize name, as board S15 does (「古树普洱试饮装 1 份」).
+        assertThat(done).filteredOn(row -> "STORE".equals(row.get("kind"))).extracting(row -> row.get("description"))
+            .containsOnly("Coffee");
         // By who handed it over (Q119g S34 看交付记录): the sponsor's own confirmation only; a scanned one and cash are
         // nobody's at the counter; someone who handed nothing over has none.
         assertThat(rows("qb.sponsor.prizes-done", token, Map.of("since", since.toString(), "handledBy", "SELF")))
@@ -180,7 +184,7 @@ class PrizeQueueIT extends PlayItSupport {
             .singleElement().satisfies(row -> {
             assertThat(row).containsEntry("publicationId", store).containsEntry("prize", "A coffee at our counter");
             // Walk B S15-1: the name first (the description only stands in for a publication without one).
-            assertThat(row).containsEntry("prizeName", "A coffee at our counter");
+            assertThat(row).containsEntry("prizeName", "Coffee");
             assertThat(number(row, "winners")).isEqualTo(2);
             assertThat(number(row, "maxWinners")).isEqualTo(1000);
         });
