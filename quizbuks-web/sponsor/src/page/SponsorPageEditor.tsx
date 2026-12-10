@@ -735,7 +735,8 @@ function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCo
         {t('s33.endReview')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <LanguageSwitch />
+        {/* Board S33: the switch is always at the top, its one language alone too (as S9's). */}
+        <LanguageSwitch single />
         {published && (
           <>
             <Button type="button" variant="outline" className="rounded-full" data-testid="sponsor-page-copy"

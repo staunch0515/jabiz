@@ -1,5 +1,5 @@
 import { cn } from '@jabiz/ui'
-import { CircleAlert, CircleCheck, Circle } from 'lucide-react'
+import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
@@ -23,15 +23,40 @@ export interface EditorSection {
   note?: string
 }
 
+/**
+ * A section's mark as boards S9, S9t, S11 and S33 draw it (Direction A's solid badges): a filled 20 px disc, white ✓
+ * when complete, white ! when it needs the Sponsor, a pale empty disc otherwise.
+ */
 function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
   const { t } = useTranslation(SPONSOR)
+  const disc = 'flex size-5 shrink-0 items-center justify-center rounded-full'
   if (mark === 'done') {
-    return <CircleCheck role="img" aria-label={t('editorPage.done')} className={cn('text-success size-4 shrink-0', className)} />
+    return (
+      <span role="img" aria-label={t('editorPage.done')} data-mark="done"
+        className={cn(disc, 'bg-success text-success-foreground', className)}>
+        <Check aria-hidden strokeWidth={3.5} className="size-3" />
+      </span>
+    )
   }
   if (mark === 'todo') {
-    return <CircleAlert role="img" aria-label={t('editorPage.todo')} className={cn('text-warning size-4 shrink-0', className)} />
+    return (
+      <span role="img" aria-label={t('editorPage.todo')} data-mark="todo"
+        className={cn(disc, 'bg-warning text-warning-foreground', className)}>
+        <Exclamation />
+      </span>
+    )
   }
-  return <Circle aria-hidden className={cn('text-muted-foreground/50 size-4 shrink-0', className)} />
+  return <span aria-hidden data-mark="none" className={cn(disc, 'bg-muted-foreground/30', className)} />
+}
+
+/** The "!" of a mark: a bar and a dot, drawn so it sits centred like the ✓ (a text "!" rides on the baseline). */
+function Exclamation() {
+  return (
+    <svg aria-hidden viewBox="0 0 12 12" className="size-3" fill="currentColor">
+      <rect x="4.75" y="1.5" width="2.5" height="6" rx="1.25" />
+      <circle cx="6" cy="9.75" r="1.35" />
+    </svg>
+  )
 }
 
 /** The list of the sections on the left: each opens and scrolls to its section. */
@@ -112,7 +137,7 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
           {/* The title and its line in one column (the line under the title when narrow, written out in full), so the
               button keeps its place at the right whatever the line's length (Q119p, S11 / S12 at 390). */}
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-            {!readOnly && !outlineMarks && <Mark mark={section.mark} className="size-5 self-center" />}
+            {!readOnly && !outlineMarks && <Mark mark={section.mark} className="self-center" />}
             <span className="font-semibold">{section.title}</span>
             {!open && section.summary && (
               <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal break-words">

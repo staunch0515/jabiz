@@ -151,12 +151,20 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     const rows = await screen.findAllByTestId('product')
     expect(rows.map((row) => row.dataset.status)).toEqual(['LISTED', 'TAKEN_DOWN'])
     expect(within(rows[1]).getByTestId('product-state')).toHaveTextContent('Taken down by the platform')
+    // S29b-2 (walk B): the row counts the quizzes it shows with ("主页 · 1 个知识问答"), from the links read.
+    expect(within(rows[0]).getByTestId('product-shown')).toHaveTextContent('1 quiz')
+    // S29b-4: the handle is the board's "⋮⋮" (two columns of dots) at its size, not a faint 16 px mark.
+    expect(within(rows[0]).getByTestId('product-drag').querySelector('svg')).toHaveClass('size-5')
     expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 50')
     // Q119v (S29b): no row of the Sponsor's own pages above the products (approved Q119v plan, A25).
     expect(screen.queryByRole('navigation', { name: 'Your Sponsor pages' })).toBeNull()
     expect(screen.queryByTestId('page-tab-page')).toBeNull()
     // The first is open at the start.
     expect(await screen.findByTestId('product-panel-name')).toHaveTextContent('Rye loaf')
+    // S29b-5: no "图片" label in the panel, the file box is named for assistive tech only.
+    const panel = screen.getByTestId('product-panel')
+    expect(within(panel).queryByText('Image')).toBeNull()
+    expect(within(panel).getByTestId('product-image')).toHaveAccessibleName('Image')
     // It starts from the links read: Rye shows with Bread.
     const quizzes = await screen.findAllByTestId('product-quiz')
     expect(within(quizzes[0]).getByTestId('product-quiz-check')).toBeChecked()
@@ -328,12 +336,15 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     await waitFor(() => expect(calls('QB_PRODUCT_DELETE')).toEqual([{ productId: 'p2' }]))
   })
 
-  it('shows no language switch while the page has one language', async () => {
+  it('shows the language switch with the page’s one language alone (S29b: "跟着上面的语言切换")', async () => {
     server()
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
-    await screen.findByTestId('product-panel')
-    expect(screen.queryByRole('radiogroup')).toBeNull()
+    const panel = await screen.findByTestId('product-panel')
+    const languages = within(panel).getByTestId('editor-language')
+    expect(within(languages).getAllByRole('button')).toHaveLength(1)
+    expect(within(languages).getByRole('button')).toHaveTextContent('· main')
+    expect(within(languages).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByTestId('product-translations')).toBeNull()
   })
 })
