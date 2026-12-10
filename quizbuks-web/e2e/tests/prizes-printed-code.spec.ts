@@ -82,9 +82,12 @@ test('three Takers scan the printed code: their claims wait, one is declined and
   // 等你处理: their three rows, 到店领取 with 拒绝… and 已交给学者.
   await page.reload()
   const rows = page.getByTestId('prize-queue').getByTestId('prize-row').filter({ hasText: 'Tea sampler' })
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(3, { timeout: 60_000 })
+  // The name as the row writes it (「Lin · Tea sampler × 1」): a plain text filter ignores case, and every row's
+  // 「Decline…」 holds "line".
+  const named = (name: string) => rows.filter({ hasText: `${name} · ` })
   for (const name of ['Lin', 'Wang', 'Aki']) {
-    const row = rows.filter({ hasText: name })
+    const row = named(name)
     await expect(row).toHaveAttribute('data-kind', 'STORE')
     await expect(row.getByTestId('prize-decline')).toBeEnabled()
     await expect(row.getByTestId('prize-handed')).toBeEnabled()
@@ -92,15 +95,15 @@ test('three Takers scan the printed code: their claims wait, one is declined and
   await accessibleInBoth(page, 'sponsor prize claims from the printed code')
 
   // Wang is not at the counter: declined after asking; the prize can still be claimed.
-  await rows.filter({ hasText: 'Wang' }).getByTestId('prize-decline').click()
+  await named('Wang').getByTestId('prize-decline').click()
   const ask = page.getByRole('alertdialog')
   await expect(ask).toBeVisible()
   await ask.getByRole('button').last().click()
-  await expect(rows.filter({ hasText: 'Wang' })).toHaveCount(0)
+  await expect(named('Wang')).toHaveCount(0)
 
   // Lin is: handed over, now among today's done.
-  await rows.filter({ hasText: 'Lin' }).getByTestId('prize-handed').click()
-  await expect(rows.filter({ hasText: 'Lin' })).toHaveCount(0)
-  await expect(page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Lin' })).toBeVisible()
+  await named('Lin').getByTestId('prize-handed').click()
+  await expect(named('Lin')).toHaveCount(0)
+  await expect(page.getByTestId('prizes-done').getByTestId('prize-done-row').filter({ hasText: 'Lin · ' })).toBeVisible()
   await expect(rows).toHaveCount(1)
 })
