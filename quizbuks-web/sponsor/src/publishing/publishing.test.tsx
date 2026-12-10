@@ -734,7 +734,7 @@ describe('the publication wizard', () => {
       treeId: null, treeNodeId: null, series: null, issueNo: null }])
   })
 
-  it('saves a series and its issue from the name section (P25, not drawn on S11: awaiting the owner)', async () => {
+  it('saves a series and its issue from the name section (P25, not drawn on S11 yet: the owner agreed on 12-10)', async () => {
     const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
     window.history.replaceState(null, '', '/publications/p1')
     render(<App />)

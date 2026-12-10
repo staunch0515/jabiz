@@ -89,7 +89,7 @@ test('P25: 「第 3 期」 and 「中级茶客」 where the Sponsor and the take
     title: zh('今晚 8 点截止，试饮装还有 38 份'), body: zh('一片叶子背后的山今晚 8 点截止。') })
   await run(request, sponsor.token, 'QB_BROADCAST_SEND', { broadcastId: notice.broadcastId,
     baseRevision: notice.revision })
-  // A draft to show the editor's fields (not drawn on S11: awaiting the owner).
+  // A draft to show the editor's fields (not drawn on S11 yet: the owner agreed on 12-10).
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: '遮阴树 quiz', timeLimitSec: 300,
     language: 'zh' })
   await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId: quiz.quizId, stem: 'Which bread?', points: 1,

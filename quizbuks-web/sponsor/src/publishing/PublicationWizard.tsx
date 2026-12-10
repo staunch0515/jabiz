@@ -802,7 +802,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             disabled={locked} data-testid="publication-name" onChange={(event) => set('name', event.target.value)} />
         )}
       </Field>
-      {/* P25: an issue of a series (「一叶一山 · 第 3 期」), both or neither. Not drawn on board S11: awaiting the owner. */}
+      {/* P25: an issue of a series (「一叶一山 · 第 3 期」), both or neither. Not drawn on board S11 yet; the owner agreed on 12-10. */}
       <div className="grid grid-cols-[1fr_7rem] gap-3">
         <Field id={`${id}-series`} label={t('publishing.field.series')} problem={problemOf('series')}
           hint={t('publishing.field.seriesHint', { max: PUBLISHING_LIMITS.series })}>
