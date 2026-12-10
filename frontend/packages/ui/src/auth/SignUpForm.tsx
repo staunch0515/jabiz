@@ -84,6 +84,8 @@ export interface SignUpFormProps extends AuthNavigation {
    * page where the account has no password before.
    */
   passwordLabel?: 'new' | 'password'
+  /** The name must be filled in (phase 17zz54); optional by default. */
+  nameRequired?: boolean
   /**
    * After signing up: `link` (the default) is "didn't get the mail?" and back to signing in, under the tabs;
    * `buttons` (phase 17zz39, QuizBuks board S2 ①) is a card of its own titled for the mailbox, with "send it again"
@@ -107,7 +109,7 @@ export interface SignUpFormProps extends AuthNavigation {
  */
 export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, submit = registerAccount, oidc, note, onNavigate,
   hrefOf, tabs: withTabs, signUpPath, lead, providersFirst, nameFirst, confirmPassword = true, mailLanguage = true,
-  emailHint, passwordRule, passwordLabel = 'new', sentActions = 'link', signInAfter = false }: SignUpFormProps) {
+  emailHint, passwordRule, passwordLabel = 'new', sentActions = 'link', signInAfter = false, nameRequired = false }: SignUpFormProps) {
   const auth = useOptionalAuth()
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const languageId = useId()
@@ -146,7 +148,9 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
       icon={User}
       placeholder={t('signUp.displayName')}
       autoComplete="name"
-      {...form.register('displayName')}
+      error={errors.displayName?.message}
+      {...form.register('displayName', nameRequired
+        ? { validate: (v) => v.trim() !== '' || t('signUp.displayNameRequired') } : undefined)}
     />
   )
   const providers = oidc && (
@@ -217,7 +221,8 @@ export function SignUpForm({ brand, appearance, signInPath, extra, onSubmitted, 
         {!nameFirst && nameField}
         <NewPasswordFields form={form as unknown as UseFormReturn<NewPassword>} serverError={fieldError}
           confirm={confirmPassword} minLength={minLength}
-          label={passwordLabel === 'password' ? t('login.password') : undefined} />
+          label={passwordLabel === 'password' ? t('login.password') : undefined}
+          requiredMessage={passwordLabel === 'password' ? t('login.passwordRequired') : undefined} />
         {mailLanguage && languages.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={languageId}>{t('signUp.language')}</Label>

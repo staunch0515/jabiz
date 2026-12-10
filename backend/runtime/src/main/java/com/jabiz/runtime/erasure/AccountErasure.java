@@ -80,7 +80,7 @@ public class AccountErasure {
 
     /** The user's personal fields that a version clears now; the purge overwrites them in every version. */
     static final List<String> USER_FIELDS = List.of("displayName", "email", "locale", "passwordHash",
-        "verifiedEmail", "registeredEmail", "emailVerifiedAt");
+        "verifiedEmail", "registeredEmail", "emailVerifiedAt", "passwordChangedAt");
 
     /** Most rows of one kind the erasure reads; more is an error, never a shortened list. */
     private static final int ROWS = 100_000;

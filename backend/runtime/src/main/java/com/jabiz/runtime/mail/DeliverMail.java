@@ -292,7 +292,7 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
                     (i + 1) * TOKEN_BYTES));
                 values.put(purpose, token);
                 stored = stored.concatWith(storeToken(pending, purpose, token, issued,
-                    template.tokens().get(purpose)));
+                    templates.tokenValidity(template, purpose, pending.params().get(MailTemplate.ENTRY_PARAM))));
             }
             Arrays.fill(bytes, (byte) 0);
             MailRenderer.Rendered mail = layouts.wrap(texts.render(template, text.subject(), text.body(), values),

@@ -28,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
     "spring.mail.host=localhost", "spring.mail.port=3029", SignUpItSupport.ENTRY_PROPERTIES_REGISTRATION,
     SignUpItSupport.ENTRY_PROPERTIES_ADMIN, SignUpItSupport.ENTRY_PROPERTIES_LOOSE,
     "jabiz.security.entries.portal.email-link=true", "jabiz.security.entries.loose.email-link=true",
-    "jabiz.security.entries.ops.accepted-roles=" + SignUpItSupport.BACK_OFFICE, "jabiz.security.entries.ops.email-link=true"})
+    "jabiz.security.entries.ops.accepted-roles=" + SignUpItSupport.BACK_OFFICE, "jabiz.security.entries.ops.email-link=true",
+    "jabiz.security.entries.loose.email-link-ttl=PT30M"})
 @Import(SignUpItSupport.FixedTimeLimits.class)
 class EmailLinkIT extends SignUpItSupport {
 
@@ -175,6 +176,36 @@ class EmailLinkIT extends SignUpItSupport {
         String token = token(LINK, gone);
         unassign(goneId);
         assertThat(refusal(confirm(token), 422)).isEqualTo("TOKEN_INVALID");
+    }
+
+    /**
+     * An entry's own lifetime of its links (decision D96): the loose entry's hold 30 minutes, the portal's the global
+     * 15; the entry's pages are told which.
+     */
+    @Test
+    void eachEntrysLinksHoldAsLongAsItSays() {
+        String email = address("ttl");
+        String userId = createUserWithEmail(unique("ttl"), email, PASSWORD);
+        verifyEmail(userId);
+        roleOf(userId, CUSTOMER);
+        ask(PORTAL, email, null).expectStatus().isAccepted();
+        deliver();
+        String portal = token(LINK, email);
+        ask(LOOSE, email, null).expectStatus().isAccepted();
+        deliver();
+        String loose = token(LINK, email);
+        assertThat(query("SELECT extract(epoch FROM expires_time - issued_time) AS seconds FROM sys_mail_token "
+            + "WHERE user_id = ?::uuid ORDER BY issued_time, token_hash", userId)).extracting(row ->
+            ((Number) row.get("seconds")).longValue()).containsExactlyInAnyOrder(900L, 1800L);
+
+        clock.advance(Duration.ofMinutes(20));
+        assertThat(refusal(confirm(portal), 422)).isEqualTo("TOKEN_INVALID");
+        assertThat(signedIn(loose)).containsEntry("status", "SIGNED_IN");
+
+        assertThat(client.get().uri("/api/auth/entries/" + LOOSE).exchange().expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody()).containsEntry("emailLinkTtlSeconds", 1800);
+        assertThat(client.get().uri("/api/auth/entries/" + PORTAL).exchange().expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody()).containsEntry("emailLinkTtlSeconds", 900);
     }
 
     @Test

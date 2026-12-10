@@ -3370,3 +3370,47 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 **剩余风险**：载入时多一次请求（计 `LINK` 限流，与按钮的确认同一种）；浏览器是客户端自称的，只作提示（同 D87）。
 
 **实施**：阶段 17zz53（10 §15.11；`@jabiz/ui` 的 `EmailLinkPanel`，测试 `EmailLink.test.tsx`、`Continue.test.tsx`、`EmailLinkIT`）。
+
+## D96 入口自己的登录链接有效期
+
+**日期**：2026-12-10（QuizBuks 发起方画板 S2 ⑥）。**扩展 D54**；不取代任何决策。
+**确认**：主会话 2026-12-10 决定（发起方 30 分钟、学者照旧 15 分钟）。
+
+**背景**：发起方画板 S2 ⑥ 写「链接只能用一次，30 分钟内有效。」，学者画板 ㉟ ㉟f 写 15 分钟。平台只有全局的 `jabiz.security.email-link.ttl`
+（缺省 15 分钟），同一个应用的两个入口无法各用各的。
+
+**决定**：
+1. 入口可设 `jabiz.security.entries.<入口>.email-link-ttl`（`Duration`），没有设即全局的 `jabiz.security.email-link.ttl`。只对开启了 `email-link` 的入口起作用；设了而没有开启只是警告（同 D88 的冷静期）。
+2. 入口自己的值须为正、至多 24 小时（启动检查 `SECURITY`，出错的入口不可用）：登录链接在有效期内等于密码，更长的期限只经 D55 的应用邮件（`max-ttl`）。
+3. 有效期在寄出时决定：平台的登录链接邮件（`jabiz.auth.email-link`）的令牌按邮件参数 `entry` 所指入口的值保存到期时刻（`MailTemplates.tokenValidity`）。改配置不影响已寄出的链接。
+4. 入口的页面经 `GET /api/auth/entries/{名}` 的 `emailLinkTtlSeconds` 得知自己的值（原为全局值），文字照此显示。
+5. 应用以 `signInLink(有效期)` 声明的模板（D55）照旧用模板自己的有效期，不受入口的值影响。
+
+**未采用**：
+- 只改全局值为 30 分钟：学者入口随之变长，与学者画板不符。
+- 为每个入口各声明一个邮件模板：模板名决定消息与在线编辑的文字（D72），几份相同的文字要分别维护。
+
+**剩余风险**：无新的接口；更长的有效期使转发或泄露的链接可用得更久，因此设上限。
+
+**实施**：阶段 17zz54（10 §15.11；`SignInEntries.emailLinkTtl`、`MailTemplates.tokenValidity`，测试 `SignInEntriesTest`、`EmailLinkIT`）。
+
+## D97 记下上次设定密码的时刻
+
+**日期**：2026-12-10（QuizBuks 发起方画板 S38 ①「10月3日改过」）。不取代任何决策。
+**确认**：主会话 2026-12-10 决定（平台阶段 17zz54）。
+
+**背景**：账户页要写"某月某日改过"，平台只知道是否设过密码（`passwordSet`，17zz36）。
+
+**决定**：
+1. `SecUser` 加 `passwordChangedAt`（`EVENT_TIME`，`processOnly`，列 `password_changed_at`）：每次写入新的密码哈希的流程同时写入操作时刻——自助注册、本人改密码、邮件重设、邀请设定、管理员设定（含经审批生效的受保护变更）、引导管理员；接管可预占的账号清除密码时一并清除。
+2. `GET /api/auth/me` 加 `passwordChangedAt`（没有密码或在此之前设的为 null）；`@jabiz/client` 的会话给出 `passwordChangedAt`。只答本人，不进他人可读的数据视图。
+3. 已有用户不补写（只加列）：页面对 null 只说"已设置"。
+4. 删除账号（`ACCOUNT_ERASE`）与其他个人字段一同清空；它不是个人信息，不加入 `ERASURE_PURGE` 的覆盖范围。
+
+**未采用**：
+- 由历史版本推算（比较相邻版本的哈希）：要读全部版本，且读接口不返回敏感字段的值。
+- 只在前端记：换设备即不知道。
+
+**剩余风险**：多一个时刻列；它只说明何时设过密码，不含密码的任何信息。
+
+**实施**：阶段 17zz54（10 §15.20；迁移 `V72__password_changed_at.sql`，测试 `AccountPasswordIT`、`PasswordResetIT`）。

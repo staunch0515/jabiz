@@ -109,10 +109,12 @@ class AuthController {
      * @param sessionId          the session the access token belongs to (section 15.9), or null when it names none
      * @param passwordSet        whether the user ever set a password (17zz36): one opened by a mailed link or an
      *                           identity provider sets its first by the password reset mail; nothing of the hash
+     * @param passwordChangedAt  when the user last set their password (decision D97), or null: none, or set before it
+     *                           was recorded
      */
     record Me(String userId, String displayName, String tenantId, List<String> roles, List<String> permissions,
         Instant mfaAt, long idleTimeoutSeconds, Instant dataFrom, Instant dataTo, String entry, String email,
-        boolean emailVerified, String sessionId, boolean passwordSet) {}
+        boolean emailVerified, String sessionId, boolean passwordSet, Instant passwordChangedAt) {}
 
     private final ProcessExecutor processes;
     private final JwtService tokens;
@@ -284,7 +286,8 @@ class AuthController {
                 context.mfaAt(), entries.session(context.entry()).idleTimeout().toSeconds(),
                 context.dataPeriod() == null ? null : context.dataPeriod().from(),
                 context.dataPeriod() == null ? null : context.dataPeriod().to(),
-                context.entry(), self.email(), context.emailVerified(), sessionId, self.passwordSet()));
+                context.entry(), self.email(), context.emailVerified(), sessionId, self.passwordSet(),
+                self.passwordChangedAt()));
         });
     }
 
