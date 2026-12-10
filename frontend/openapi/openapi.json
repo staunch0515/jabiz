@@ -2503,6 +2503,10 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "passwordChangedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "passwordSet" : {
             "type" : "boolean"
           },

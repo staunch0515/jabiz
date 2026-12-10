@@ -1,6 +1,7 @@
 package com.jabiz.runtime.mail;
 
 import com.jabiz.mail.MailTemplate;
+import com.jabiz.runtime.security.EmailLinkProcesses;
 import com.jabiz.runtime.security.SignInEntries;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,6 +113,19 @@ public class MailTemplates {
             path = "/";
         }
         return baseUrl + (path.endsWith("/") ? path : path + "/");
+    }
+
+    /**
+     * How long the token {@code purpose} of a mail of {@code template} holds when the mail is sent: the template's own
+     * validity, except that the platform's sign-in link ({@code jabiz.auth.email-link}) holds as long as the entry its
+     * parameter {@value MailTemplate#ENTRY_PARAM} names says (its {@code email-link-ttl}, else the global
+     * {@code jabiz.security.email-link.ttl}; decision D96).
+     */
+    public Duration tokenValidity(MailTemplate template, String purpose, Object entry) {
+        if (EmailLinkProcesses.TEMPLATE.equals(template.name()) && MailTemplate.SIGN_IN_TOKEN.equals(purpose)) {
+            return entries.emailLinkTtl(entry == null ? null : String.valueOf(entry));
+        }
+        return template.tokens().get(purpose);
     }
 
     /** Whether {@code entry} names a configured, usable sign-in entry, exactly. */

@@ -568,7 +568,9 @@ jabizApp {
 | `SignInForm` | `primary: 'password' \| 'passkey'` | `password` | `passkey`：通行密钥按钮为实心的主按钮（`data-primary`），密码表单的"登录"改为近黑（`bg-foreground`）。通行密钥按钮不显示时（入口未开启、浏览器不支持）照 `password` |
 | `SignInForm` | `forgotPassword: 'below' \| 'field'` | `below` | `field`：「忘了密码」在密码字段的标签行末（`fieldLabels="above"` 时），否则紧贴在密码框下右对齐；同一个链接与 `forgot-password` 测试编号。只用于普通表单（"继续"的密码一步照旧） |
 | `EntryLayoutProvider` | `fieldLabels` 在 `panel` 样式中 | `inside` | `above`：见 §14.1 |
-| `SignUpForm` | `passwordLabel: 'new' \| 'password'` | `new` | `password`：密码字段名为 `login.password`（"密码"）而不是 `account.newPassword` |
+| `SignUpForm` | `passwordLabel: 'new' \| 'password'` | `new` | `password`：密码字段名为 `login.password`（"密码"）而不是 `account.newPassword`；空着提交时说 `login.passwordRequired`（17zz54） |
+| `SignUpForm` | `nameRequired: boolean` | `false` | 名字必填，空着（或只有空格）提交时说 `signUp.displayNameRequired`（17zz54，QuizBuks 画板 S1b ③） |
+| `PasswordResetConfirm`（`MailLinkPage` 的 `password-reset`） | `invalidLink: 'resend' \| 'signIn'` | `resend` | `signIn`：用不了的链接只给"回到登录"，标题 `account.invalidTitle`，同其他邮件链接页（17zz54，画板 S2 ③） |
 | `MailLinkPage` | `passwordRule` | `true` | `false`：新密码下不写入口的最短长度；服务端拒绝时的消息照旧写在字段下 |
 | `MailLinkPage` | `text: 'auto' \| 'even'` | `auto` | `even`：各页卡片中的句子一律 15px、宽松行距 |
 | `MailLinkPage` | `actions: 'stacked' \| 'inline'` | `stacked` | `inline`：卡片的按钮（继续、登录 / 不是我、回到登录、提交等）并排、按文字宽度，窄时换行（`data-slot="entry-actions"`） |

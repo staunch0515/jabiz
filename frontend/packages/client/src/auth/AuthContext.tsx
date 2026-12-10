@@ -35,6 +35,8 @@ export interface AuthState {
    * sets their first through the password reset mail, without a current one. False while not known.
    */
   passwordSet: boolean
+  /** When the user last set their password (decision D97), ISO 8601; null when none, unknown or set before it was kept. */
+  passwordChangedAt: string | null
   permissions: ReadonlySet<string>
   /** After how many seconds without activity the session is locked (section 11); null until known or never. */
   idleTimeoutSeconds: number | null
@@ -85,6 +87,7 @@ interface Identity {
   email: string | null
   emailVerified: boolean
   passwordSet: boolean
+  passwordChangedAt: string | null
   permissions: string[]
   idleTimeoutSeconds: number
   dataPeriod: DataPeriod | null
@@ -149,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: answer.email ?? null,
         emailVerified: answer.emailVerified ?? false,
         passwordSet: answer.passwordSet ?? true,
+        passwordChangedAt: answer.passwordChangedAt ?? null,
         permissions: answer.permissions ?? [],
         idleTimeoutSeconds: answer.idleTimeoutSeconds ?? 0,
         dataPeriod:
@@ -256,6 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: identity?.email ?? null,
       emailVerified: identity?.emailVerified ?? false,
       passwordSet: identity?.passwordSet ?? true,
+      passwordChangedAt: identity?.passwordChangedAt ?? null,
       permissions,
       idleTimeoutSeconds: identity?.idleTimeoutSeconds || null,
       dataPeriod: identity?.dataPeriod ?? null,

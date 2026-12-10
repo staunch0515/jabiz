@@ -591,6 +591,7 @@ public class SignUpProcesses {
         user.put("locale", ctx.locale());
         user.put("enabled", true);
         user.put("passwordHash", ctx.get(HASH, String.class));
+        user.put("passwordChangedAt", ctx.get(HASH) == null ? null : ctx.opTime());
         Object userId = ctx.changes().insert(SecurityEntities.USER, user);
         for (EntityInstance role : roles.values()) {
             ctx.changes().insert(SecurityEntities.USER_ROLE, Map.of("userId", userId, "roleId", role.id()));
@@ -626,6 +627,7 @@ public class SignUpProcesses {
         Map<String, Object> changed = proof(ctx, user);
         if (preClaimable) {
             changed.put("passwordHash", hash);
+            changed.put("passwordChangedAt", ctx.opTime());
             claim(ctx);
         }
         ctx.changes().update(SecurityEntities.USER, user.id(), user.version(), changed);
@@ -707,6 +709,7 @@ public class SignUpProcesses {
             String hash = ctx.get(HASH, String.class);
             if (hash != null) {
                 changed.put("passwordHash", hash);
+                changed.put("passwordChangedAt", ctx.opTime());
                 claim(ctx);
             } else if (!ownSession(ctx) && !Boolean.TRUE.equals(ctx.get(PASSWORD_MATCHES))) {
                 ctx.reject(ctx.get(PASSWORD_MATCHES) == null
@@ -729,6 +732,7 @@ public class SignUpProcesses {
         }
         Map<String, Object> changed = proof(ctx, user);
         changed.put("passwordHash", hash);
+        changed.put("passwordChangedAt", ctx.opTime());
         if (preClaimable(user)) {
             claim(ctx);
         }

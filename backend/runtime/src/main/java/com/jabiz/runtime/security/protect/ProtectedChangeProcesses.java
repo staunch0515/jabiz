@@ -614,7 +614,7 @@ public class ProtectedChangeProcesses {
             case ProtectedChangeEntities.PASSWORD -> {
                 EntityInstance user = ctx.get(LoadProtectedChange.USER, EntityInstance.class);
                 ctx.changes().update(SecurityEntities.USER, user.id(), user.version(),
-                    Map.of("passwordHash", change.get("passwordHash")));
+                    Map.of("passwordHash", change.get("passwordHash"), "passwordChangedAt", ctx.opTime()));
                 ctx.put(APPLIED_PASSWORD, true);
                 target = user.id();
             }
