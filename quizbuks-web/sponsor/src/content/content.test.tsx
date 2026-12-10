@@ -409,6 +409,24 @@ describe('the quiz list', () => {
 describe('the quiz editor', () => {
   beforeEach(() => window.history.replaceState(null, '', '/quizzes/q1'))
 
+  it('marks 题目 with ! while any question has no explanation (board S9: 「2 题还没写解析」)', async () => {
+    const marked = bankOf(QUESTIONS, OPTIONS).map((row) => ({ ...row, correctCount: 1 }))
+    const questionsMark = () => within(within(screen.getByTestId('editor-outline')).getByTestId('outline-questions'))
+      .getByRole('img')
+    server({ bank: marked.map((row, i) => ({ ...row, explained: i > 0 })) })
+    const first = render(<App />)
+    await waitFor(() => expect(screen.getByTestId('questions-count'))
+      .toHaveTextContent('1 question without an explanation yet'))
+    expect(questionsMark()).toHaveAccessibleName('Needs you')
+    first.unmount()
+    vi.restoreAllMocks()
+    server({ bank: marked.map((row) => ({ ...row, explained: true })) })
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('questions-count')).toHaveTextContent('full score'))
+    expect(screen.getByTestId('questions-count')).not.toHaveTextContent('without an explanation')
+    expect(questionsMark()).toHaveAccessibleName('Complete')
+  })
+
   it('is one page of sections, one open at a time, the list of them on the left and the Taker\'s card on the right (Q119b)', async () => {
     server()
     render(<App />)
