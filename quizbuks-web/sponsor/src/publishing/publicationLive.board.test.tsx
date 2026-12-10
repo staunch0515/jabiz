@@ -24,7 +24,8 @@ const at = (month: number, day: number, hour: number) => new Date(2026, month - 
 
 const LIVE = {
   publicationId: 'p3', publisherKind: 'SPONSOR', publisherId: 'u2', quizId: 'q1', versionId: 'v3', versionLabel: 'v1.2',
-  name: '一片叶子背后的山 · 第 3 期', regions: 'JP,CN', startAt: at(11, 26, 10), endAt: at(12, 2, 20), timeLimitSec: 300,
+  name: '一片叶子背后的山', series: '一叶一山', issueNo: 3, regions: 'JP,CN', startAt: at(11, 26, 10), endAt: at(12, 2, 20),
+  timeLimitSec: 300,
   passScore: 40, budgetCap: null, maxWinners: 50, fullScore: 50, maxReward: '100', maxSpend: null, tierCount: 1,
   status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', redeemDescription: '到店出示领奖码',
   audience: 'PUBLIC', revision: 6, editedAt: at(11, 24, 18), submittedAt: at(11, 24, 18), approvedAt: at(11, 25, 9),
@@ -69,7 +70,7 @@ function server() {
           completions: 41, passes: 12, winners: 12, funnelViews: 380, basedOn: 41, minGroup: 5, suppressed: false }],
         offset: 0, limit: 1 })
       case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
-        return rows([{ handle: 'yunling', language: 'zh', headline: '一叶一山', status: 'PUBLISHED', revision: 3 }])
+        return rows([{ handle: 'yunling', language: 'zh', headline: '每天现泡的云南茶', status: 'PUBLISHED', revision: 3 }])
       case '/api/queries/qb.sponsor.publication-prizes':
         return json(200, { items: [{ collected: 9, waiting: 3 }], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.referrals':

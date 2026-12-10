@@ -8,6 +8,7 @@ import { SPONSOR } from '../messages'
 import { readMySponsorPage } from '../page/api'
 import { SPONSOR_PAGE_QUERY } from '../page/SponsorPageEditor'
 import { SPONSOR_QUERY } from '../profile/api'
+import { hasIssue, withIssue } from '../qb/issue'
 import { readMySponsor } from '../qb/api'
 import { FileImage } from '../qb/FileImage'
 import { CoverPlaceholder } from '../qb/Illustrations'
@@ -78,7 +79,8 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   // As Takers see it: the company once approved, the page's headline once the page is published.
   const company = sponsor.data?.reviewStatus === 'APPROVED' ? sponsor.data.company : null
   const headline = page.data?.status === 'PUBLISHED' ? page.data.headline.trim() : ''
-  const author = [company, headline].filter(Boolean).join(' · ')
+  // P25 (board S12): the series in place of the headline (「云岭茶舍 · 一叶一山」), its issue after the name.
+  const author = [company, (hasIssue(p) ? p.series.trim() : '') || headline].filter(Boolean).join(' · ')
   const left = p.endAt ? timeLeft(p.endAt, openedAt) : null
   const answered = draft ? 0 : overview.data?.completions
 
@@ -112,7 +114,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
           <div className="flex flex-col gap-2 p-3.5">
             {sponsor.isPending || page.isPending ? <Skeleton className="h-4 w-40" />
               : author && <p className="text-muted-foreground text-xs" data-testid="start-page-panel-author">{author}</p>}
-            <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{name}</p>
+            <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{withIssue(name, p, tv)}</p>
             {draft && !p.endAt ? (
               <p className="text-warning text-xs" data-testid="start-page-panel-time">{t('publishing.startPanel.noTime')}</p>
             ) : answered === undefined ? <Skeleton className="h-4 w-32" /> : (
