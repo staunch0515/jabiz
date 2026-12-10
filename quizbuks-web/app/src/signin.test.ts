@@ -2,7 +2,7 @@ import { i18n } from '@jabiz/client'
 import { AUTH_NAMESPACE } from '@jabiz/ui'
 import { describe, expect, it } from 'vitest'
 import { BRAND } from './qb/brand'
-import { mailFirst, signInOrder } from './signin'
+import { mailFirst, sentNextZh, signInOrder } from './signin'
 
 /** A text of the sign-in pages in a language, as the app shows it. */
 const text = (language: string, key: string) => i18n.getFixedT(language, AUTH_NAMESPACE)(key)
@@ -48,5 +48,13 @@ describe('the sign-in pages\' texts (Q122b)', () => {
     expect(mailFirst('zh-CN')).toBe(true)
     expect(signInOrder('zh', true)[0]).toBe('password')
     expect(signInOrder('ja', true)[0]).toBe('providers')
+  })
+})
+
+describe('sentNextZh (S2-4: the entry\'s own lifetime)', () => {
+  it('says minutes, or whole hours from two on', () => {
+    expect(sentNextZh(900)).toBe('点邮件里的"登录"就回到这里。链接 15 分钟内有效，只能用一次。')
+    expect(sentNextZh(1800)).toContain('链接 30 分钟内有效')
+    expect(sentNextZh(7200)).toContain('链接 2 小时内有效')
   })
 })

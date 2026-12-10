@@ -383,6 +383,22 @@ describe('the mail server page (S35)', () => {
     expect(screen.getByText('主机名不对。')).toBeInTheDocument()
   })
 
+  it('puts the port\'s error under both the port and the encryption (S35)', async () => {
+    serve({ mailServer: VERIFIED, processes: {
+      QB_MAIL_SERVER_SET: [{ status: 400, body: { detail: 'Refused', violations: [
+        { field: 'port', code: 'QB_MAIL_SERVER_PORT', message: '这个端口连不上。' }] } }],
+    } })
+    const user = userEvent.setup()
+    wrap(<MailServerPage />)
+    await screen.findByTestId('mail-server-form')
+    await user.click(screen.getByTestId('mail-server-save'))
+    const error = await screen.findByTestId('mail-server-port-error')
+    expect(error).toHaveTextContent('这个端口连不上。')
+    expect(error).toHaveClass('sm:col-span-2')
+    expect(error.parentElement).toBe(screen.getByTestId('mail-server-port-tls'))
+    expect(screen.getByTestId('mail-server-port')).toHaveAttribute('aria-describedby', error.id)
+  })
+
   it('does not save an impossible port', async () => {
     serve({ mailServer: VERIFIED })
     const user = userEvent.setup()

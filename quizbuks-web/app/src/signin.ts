@@ -14,6 +14,16 @@ addMessages(AUTH_NAMESPACE, {
   ja: { entry: { emailLink: 'メールのリンクで続ける' } },
 })
 
+/**
+ * ㉟: the line under "去邮箱点链接" with the link's lifetime, which is the entry's (platform D96: the Takers' 15 minutes,
+ * the global value); said in minutes, or in hours when whole hours from two on.
+ */
+export function sentNextZh(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60))
+  const span = minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} 小时` : `${minutes} 分钟`
+  return `点邮件里的"登录"就回到这里。链接 ${span}内有效，只能用一次。`
+}
+
 /*
  * The sign-in pages in the Taker's words (Q122b; boards ㉞ ㉞b ㉞c ㉞d ㉞e ㉟ ㉟i ㉟j, v144 and v197; #843's check):
  * Chinese as the boards write it ("邮箱", not "电子邮箱"; the brand's name where the board names it). Japanese and
@@ -34,7 +44,7 @@ addMessages(AUTH_NAMESPACE, {
     continue: {
       sentTitle: '去邮箱点链接',
       sentLead: '我们发了一封邮件到',
-      sentNext: '点邮件里的"登录"就回到这里。链接 15 分钟内有效，只能用一次。',
+      sentNext: sentNextZh(15 * 60),
       usePassword: '改用密码登录',
       otherAddress: '换一个邮箱',
       useLink: '改用邮件链接登录',
@@ -86,6 +96,10 @@ export function useUnifiedSignIn(): boolean | null {
     let live = true
     entryInfo()
       .then((info) => {
+        // The line after the link is mailed says the entry's own lifetime (S2-4), not a number of its own.
+        if (info.emailLinkTtlSeconds) {
+          addMessages(AUTH_NAMESPACE, { zh: { continue: { sentNext: sentNextZh(info.emailLinkTtlSeconds) } } })
+        }
         if (live) setUnified(!!info.unifiedSignIn)
       })
       // Not read: the page as it was, which works without the entry's settings.
