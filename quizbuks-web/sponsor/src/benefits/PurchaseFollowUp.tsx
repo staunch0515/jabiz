@@ -1,4 +1,4 @@
-import { formatDateTime } from '@jabiz/client'
+import { formatWhen } from '../qb/when'
 import {
   Alert,
   AlertDescription,
@@ -101,7 +101,7 @@ function Suspension({ purchase }: { purchase: Purchase }) {
         <AlertTitle>{t('benefits.followUp.suspendedTitle')}</AlertTitle>
         <AlertDescription className="text-current flex flex-col gap-2">
           <span>{t('benefits.followUp.suspendedText', { when: purchase.suspendedAt
-            ? formatDateTime(purchase.suspendedAt) : '' })}</span>
+            ? formatWhen(purchase.suspendedAt) : '' })}</span>
           {purchase.suspendReason && <span className="whitespace-pre-wrap" data-testid="benefit-suspend-reason">
             {purchase.suspendReason}</span>}
           {purchase.voidUnused && <span>{t('benefits.followUp.voiding')}</span>}
@@ -225,7 +225,7 @@ function IncidentRow({ incident, side, queryKey }: { incident: Incident; side: S
       <span className="font-medium">{t(`benefits.followUp.kinds.${incident.kind}`)}</span>
       <span className="whitespace-pre-wrap">{incident.note}</span>
       <span className="text-muted-foreground text-xs">
-        {who(incident.recordedBy)} · {formatDateTime(incident.recordedAt)}</span>
+        {who(incident.recordedBy)} · {formatWhen(incident.recordedAt)}</span>
       {incident.resolvedAt ? (
         <span data-testid="benefit-incident-resolution">
           {t('benefits.followUp.outcome', { who: who(incident.resolvedBy ?? side), text: incident.resolution ?? '' })}

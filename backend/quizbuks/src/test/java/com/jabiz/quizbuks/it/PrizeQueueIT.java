@@ -173,9 +173,14 @@ class PrizeQueueIT extends PlayItSupport {
                 .containsEntry("prize", "Show the invitation at the counter for a gift box"));
         assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).extracting(row -> row.get("publicationId"))
             .containsExactlyInAnyOrder(store, invited);
+        assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).filteredOn(row -> invited.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("prizeName", "Gift box")
+                .containsEntry("prize", "Show the invitation at the counter for a gift box"));
         assertThat(rows("qb.sponsor.prize-stock", token, Map.of())).filteredOn(row -> store.equals(row.get("publicationId")))
             .singleElement().satisfies(row -> {
             assertThat(row).containsEntry("publicationId", store).containsEntry("prize", "A coffee at our counter");
+            // Walk B S15-1: the name first (the description only stands in for a publication without one).
+            assertThat(row).containsEntry("prizeName", "A coffee at our counter");
             assertThat(number(row, "winners")).isEqualTo(2);
             assertThat(number(row, "maxWinners")).isEqualTo(1000);
         });

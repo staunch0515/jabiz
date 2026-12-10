@@ -60,11 +60,13 @@ interface Options {
   hang?: boolean
   /** Q89b-1: the Sponsor provides other Sponsors' benefits: these claims and handovers of theirs. */
   provided?: Record<string, unknown>[]
+  /** The reward methods the Sponsor may pay with (`qb.sponsor.reward-methods`): 「标了以后」 follows them. */
+  methods?: string
 }
 
 function server({ queue = BOARD_QUEUE, counts = { waiting: 3, store: 3, cash: 0, digital: 0, disputes: 0 },
   done = BOARD_DONE, doneTotal = 9, staff = [{ userId: 'u1', displayName: '小周', addedAt: PAST },
-    { userId: 'u2', displayName: '阿梅', addedAt: PAST }], hang = false, provided }: Options = {}) {
+    { userId: 'u2', displayName: '阿梅', addedAt: PAST }], hang = false, provided, methods = 'PLATFORM,OFFLINE_REDEEM' }: Options = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
@@ -104,10 +106,15 @@ function server({ queue = BOARD_QUEUE, counts = { waiting: 3, store: 3, cash: 0,
       }
       case '/api/queries/qb.sponsor.prize-stock':
         return json(200, { items: [
+          // Walk B S15-1: the name, not the description 「到柜台出示领取。」; without a name the description's first
+          // sentence (a publication from before the name).
           { publicationId: 'p1', publicationName: '一片叶子背后的山', rewardMethod: 'OFFLINE_REDEEM',
-            prize: '古树普洱试饮装', winners: 12, maxWinners: 50 },
-          { publicationId: 'p4', publicationName: '品鉴会', rewardMethod: 'OFFLINE_REDEEM', prize: '品鉴礼盒',
-            winners: 4, maxWinners: 20 }], offset: 0, limit: 100 })
+            prizeName: '古树普洱试饮装', prize: '到柜台出示领取。', winners: 12, maxWinners: 50 },
+          { publicationId: 'p4', publicationName: '品鉴会', rewardMethod: 'OFFLINE_REDEEM', prizeName: null,
+            prize: '品鉴礼盒。凭领奖码到柜台领取', winners: 4, maxWinners: 20 }], offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.reward-methods':
+        return json(200, { items: [{ methods, own: true, maxRewardPerAttempt: null, entryFeeEnabled: false }],
+          offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.benefit-access':
         return json(200, { items: provided ? [{ certification: 'SHOP', open: true, nodeName: null }] : [],
           offset: 0, limit: 10 })
@@ -123,7 +130,9 @@ function server({ queue = BOARD_QUEUE, counts = { waiting: 3, store: 3, cash: 0,
       case '/api/queries/qb.sponsor.digital-codes':
         return json(200, { items: [], offset: 0, limit: 20, total: 0 })
       case '/api/processes/QB_REDEEM_CODE_ISSUE/latest':
-        return json(200, { output: { redeemKey: 'rot-key-1', kind: 'ROTATING', issuedAt: PAST, expiresAt: FUTURE } })
+        return json(200, { output: body?.kind === 'PRINTED'
+          ? { redeemKey: body?.renew ? 'printed-key-2' : 'printed-key-1', kind: 'PRINTED', issuedAt: PAST, expiresAt: null }
+          : { redeemKey: 'rot-key-1', kind: 'ROTATING', issuedAt: PAST, expiresAt: FUTURE } })
       case '/api/processes/QB_REDEMPTION_CONFIRM/latest':
         return json(200, { output: { redemptionId: 'r1', status: 'REDEEMED', revision: 2 } })
       case '/api/processes/QB_REDEMPTION_DECLINE/latest':
@@ -206,12 +215,17 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(await within(staff).findByText('2 位店员可以在自己的手机上替你确认：小周、阿梅。')).toBeInTheDocument()
     expect(within(staff).getByTestId('counter-staff-manage')).toHaveTextContent('管理店员（在右上「云岭茶舍」里）')
     expect(within(staff).getByTestId('counter-staff-manage')).toHaveAttribute('href', '/company/staff')
+    // Walk B S15-3: a text link, as the board draws it, not an outlined button.
+    expect(within(staff).getByTestId('counter-staff-manage').className).not.toMatch(/border|rounded-full/)
+    // S15-6: the lasting code to print, under the counter code; asked for only when its dialog opens.
+    expect(within(counter).getByTestId('counter-printed')).toHaveTextContent('打印固定码…')
     const stock = screen.getByTestId('counter-stock')
     await waitFor(() => expect(within(stock).getAllByTestId('counter-stock-row').map((row) => row.textContent))
       .toEqual(['古树普洱试饮装 38 / 50 份', '品鉴礼盒 16 / 20 份']))
-    // The board's order: the queue, then today's, on the left; 「标了以后」 (S15–17b) and the counter's three cards on
-    // the right.
-    const order = ['prize-queue', 'prizes-done', 'prizes-how-to', 'counter-code', 'counter-staff', 'counter-stock']
+    // Walk B S15-2: board S15 (in-store claims only, no cash or digital allowed) has no 「标了以后」.
+    expect(screen.queryByTestId('prizes-how-to')).toBeNull()
+    // The board's order: the queue, then today's, on the left; the counter's three cards on the right.
+    const order = ['prize-queue', 'prizes-done', 'counter-code', 'counter-staff', 'counter-stock']
       .map((id) => screen.getByTestId(id))
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -345,7 +359,8 @@ describe('the prize claims (Q119e, board S15–17)', () => {
           amount: '120', publicationId: 'p3', publicationName: '品鉴', doneAt: today(10, 5), confirmed: false,
           confirmBy: '2099-12-09T03:00:00Z', hint: '…7Q2M' }]
       const { calls } = server({ queue: [cash, send, late, dispute], done,
-        counts: { waiting: 4, store: 0, cash: 1, digital: 2, disputes: 1 } })
+        counts: { waiting: 4, store: 0, cash: 1, digital: 2, disputes: 1 },
+        methods: 'PLATFORM,SPONSOR_CASH,OFFLINE_REDEEM,DIGITAL_PRIZE' })
       open('/scholars/prizes')
       const rows = await screen.findAllByTestId('prize-row')
       expect(['waiting', 'cash', 'digital', 'disputes'].map((key) => screen.getByTestId(`prizes-filter-${key}`)
@@ -353,6 +368,8 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       const [cashRow, sendRow, lateRow, disputeRow] = rows
       expect(cashRow).toHaveTextContent('王一 · 现金 ¥3,000')
       expect(within(cashRow).getByTestId('prize-from')).toHaveTextContent('台地茶和古树茶，喝得出来吗 · 合格 48 分 · 领奖码 C-K7Q29XMB')
+      // Walk B S15-4: the code is never broken at its hyphen on a phone.
+      expect(within(cashRow).getByText('领奖码 C-K7Q29XMB')).toHaveClass('whitespace-nowrap')
       expect(within(cashRow).getByTestId('prize-kind')).toHaveTextContent('现金')
       expect(within(cashRow).getByTestId('prize-when')).toHaveTextContent('12月6日前付')
       expect(within(sendRow).getByText('Aki T. · 茶会线上课 1 节（值 120 学分）')).toBeInTheDocument()
@@ -496,6 +513,41 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     window.history.pushState(null, '', '/scholars/prizes')
     window.dispatchEvent(new PopStateEvent('popstate'))
     await waitFor(() => expect(queries('qb.sponsor.prizes-done').at(-1)?.params).not.toHaveProperty('handledBy'))
+  })
+
+  it('print the lasting code: a dialog with the code, its files, and a replacement after asking (walk B S15-6)',
+    async () => {
+      const { calls } = server()
+      open('/scholars/prizes')
+      await screen.findAllByTestId('prize-row')
+      expect(calls('QB_REDEEM_CODE_ISSUE').some((body) => body?.kind === 'PRINTED')).toBe(false)
+      await userEvent.click(screen.getByTestId('counter-printed'))
+      const dialog = await screen.findByTestId('counter-printed-dialog')
+      expect(dialog).toHaveTextContent('打印固定码')
+      expect(dialog).toHaveTextContent(
+        '贴在海报或柜台卡片上，一直有效。学者扫了以后出现在「等你处理」里：见到本人点「已交给学者」，不是本人就拒绝。')
+      expect(await within(dialog).findByTestId('counter-printed-image')).toHaveAttribute('data-link',
+        `${window.location.origin}/taker/redeem/printed-key-1`)
+      expect(calls('QB_REDEEM_CODE_ISSUE')).toContainEqual({ kind: 'PRINTED' })
+      expect(['counter-printed-png', 'counter-printed-svg', 'counter-printed-poster', 'counter-printed-renew']
+        .map((id) => within(dialog).getByTestId(id).textContent)).toEqual(['保存 PNG', '保存 SVG', '保存海报', '换一个固定码…'])
+      await expectAccessible()
+      await userEvent.click(within(dialog).getByTestId('counter-printed-renew'))
+      const ask = await screen.findByRole('alertdialog')
+      expect(ask).toHaveTextContent('换一个固定码？印着现在这个码的海报和卡片会失效，请打印新的。')
+      await userEvent.click(within(ask).getByRole('button', { name: '换' }))
+      await waitFor(() => expect(calls('QB_REDEEM_CODE_ISSUE')).toContainEqual({ kind: 'PRINTED', renew: true }))
+      await waitFor(() => expect(screen.getByTestId('counter-printed-image')).toHaveAttribute('data-link',
+        `${window.location.origin}/taker/redeem/printed-key-2`))
+    })
+
+  it('say 「标了以后」 only for the kinds the Sponsor may pay with, where the list has them (walk B S15-2)', async () => {
+    // Cash allowed, digital not: the cash filter explains cash only.
+    server({ queue: [CASH], counts: { waiting: 1, store: 0, cash: 1, digital: 0, disputes: 0 },
+      methods: 'PLATFORM,SPONSOR_CASH' })
+    open('/scholars/prizes?filter=cash')
+    expect(await screen.findByTestId('prizes-how-to-kinds')).toHaveAttribute('data-kinds', 'cash')
+    expect(screen.getByTestId('prizes-how-to')).not.toHaveTextContent('你来发的电子奖品')
   })
 
   it('fit a phone without sideways scrolling: one column', async () => {

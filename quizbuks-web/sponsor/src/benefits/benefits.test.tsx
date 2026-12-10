@@ -311,10 +311,11 @@ describe('benefit partners (S20–S23)', () => {
     expect(screen.queryByText('Film pass')).toBeNull()
   })
 
-  it('says the catalog is for Sponsors with a role open when it shows nothing', async () => {
+  it('says where other Sponsors\' benefits appear when the catalog shows nothing (walk B S20-4)', async () => {
     server({ held: false })
     wrap(<BenefitsListPage filter="catalog" search="" />)
-    expect(await screen.findByTestId('benefit-catalog-empty')).toHaveTextContent('a benefit role is open')
+    expect(await screen.findByTestId('benefit-catalog-empty')).toHaveTextContent(
+      'No benefits to show.Benefits other Sponsors offer are listed here once they open them.')
     const roles = await screen.findAllByTestId('benefit-access-row')
     expect(roles.map((r) => r.getAttribute('data-held'))).toEqual(['false', 'false'])
     expect(roles[0]).toHaveTextContent('Cannot buy yet')
@@ -346,6 +347,9 @@ describe('benefit partners (S20–S23)', () => {
     expect(row).toHaveAttribute('data-unread', 'true')
     expect(row).toHaveTextContent('Beef noodles')
     expect(row).toHaveTextContent('30 each is fine')
+    // Walk B S20-1: the time as people read one, to the minute (never 「2026-12-10 17:33:47」).
+    expect(row.textContent).not.toMatch(/\d{1,2}:\d{2}:\d{2}/)
+    expect(row.textContent).toMatch(/\d{1,2}:\d{2}/)
     expect(within(row).getByTestId('benefit-conversation-open')).toHaveAttribute('href', conversationPath('c1', 'SPONSOR'))
     expect(screen.getByTestId('benefit-side-sponsor')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(container)
@@ -355,6 +359,13 @@ describe('benefit partners (S20–S23)', () => {
     expect(received).toHaveTextContent('Haircut')
     expect(within(received).getByTestId('benefit-conversation-open'))
       .toHaveAttribute('href', conversationPath('c2', 'PROVIDER'))
+  })
+
+  it('says who sees the catalog without technical words (walk B S20-4)', () => {
+    for (const lng of ['en', 'zh', 'ja'] as const) {
+      const hint = (s20Messages[lng] as { s20: { emptyHint: string } }).s20.emptyHint
+      expect(hint, lng).not.toMatch(/role|角色|役割/)
+    }
   })
 
   it('lists the purchases of either side with their state', async () => {

@@ -1,4 +1,4 @@
-import { fetchFileContent, formatDateTime, uploadFile } from '@jabiz/client'
+import { fetchFileContent, uploadFile } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
@@ -42,6 +42,7 @@ import { useStatusLabel } from '../publishing/shared'
 import { FileImage } from '../qb/FileImage'
 import { pickText } from '../qb/legal'
 import { formatKudos } from '../qb/kudos'
+import { formatWhen } from '../qb/when'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
@@ -397,7 +398,7 @@ function ConversationRows({ side, list }: { side: Side; list: ListQuery<Conversa
             <BenefitRow key={c.conversationId} data-testid="benefit-conversation-row" data-id={c.conversationId}
               data-unread={c.unread ? 'true' : 'false'} unread={c.unread} kind="GOODS"
               title={<>{c.offerName}{c.unread && <Badge className="ml-2 align-middle">{t('s20.newMessage')}</Badge>}</>}
-              sub={`${c.otherCompany ?? '—'} · ${formatDateTime(c.lastMessageAt)}`}
+              sub={`${c.otherCompany ?? '—'} · ${formatWhen(c.lastMessageAt)}`}
               how={c.lastBody ?? undefined}
               actions={<Button asChild variant="outline" size="sm">
                 <Link to={conversationPath(c.conversationId, side)} data-testid="benefit-conversation-open">
@@ -661,7 +662,7 @@ export function BenefitConversationPage({ conversationId, side }: { conversation
             className={cn('flex max-w-[85%] flex-col gap-1 rounded-lg border p-3',
               message.mine ? 'bg-accent self-end' : 'self-start')}>
             <span className="text-muted-foreground text-xs">
-              {message.mine ? t('benefits.conversations.you') : other}{' · '}{formatDateTime(message.createdAt)}
+              {message.mine ? t('benefits.conversations.you') : other}{' · '}{formatWhen(message.createdAt)}
             </span>
             <span className="text-sm whitespace-pre-wrap break-words">
               {message.body ?? <em className="text-muted-foreground">{t('benefits.conversations.erased')}</em>}
@@ -934,7 +935,7 @@ function ProviderAnswer({ purchase }: { purchase: Purchase }) {
         </>}
       </dl>
       {purchase.status === 'CONFIRMED' && purchase.confirmedAt && (
-        <p className="text-sm">{t('benefits.purchases.confirmedAt', { when: formatDateTime(purchase.confirmedAt) })}</p>
+        <p className="text-sm">{t('benefits.purchases.confirmedAt', { when: formatWhen(purchase.confirmedAt) })}</p>
       )}
       {purchase.status === 'PENDING_PROVIDER' && (
         <div className="flex flex-wrap gap-2">

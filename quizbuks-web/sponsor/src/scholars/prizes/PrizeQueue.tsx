@@ -189,8 +189,10 @@ function PrizeRow({ row, now }: { row: QueueRow; now: number }) {
     : [row.passed && row.score !== null
       ? t('prizes.from', { publication: row.publicationName, score: row.score.toLocaleString(lang) })
       : row.publicationName,
-    row.kind === 'CASH' && row.cashCode ? t('prizes.cashCode', { code: row.cashCode }) : null]
-      .filter(Boolean).join(' · ')
+    // Walk B S15-4: the code stays whole at 390 (「C-DE488BA3」 broke at its hyphen).
+    row.kind === 'CASH' && row.cashCode
+      ? <span key="code" className="whitespace-nowrap">{t('prizes.cashCode', { code: row.cashCode })}</span> : null]
+      .filter(Boolean).flatMap((part, i) => (i === 0 ? [part] : [' · ', part]))
   const time = row.kind === 'STORE'
     ? row.requestedAt ? t('prizes.requested', { time: whenText(row.requestedAt, new Date(now), lang, t) }) : ''
     : cashDispute

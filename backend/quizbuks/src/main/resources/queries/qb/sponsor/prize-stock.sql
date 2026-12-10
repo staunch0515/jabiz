@@ -9,6 +9,7 @@ results:
   publicationId:   { from: QbPublicationCard.publicationId }
   publicationName: { from: QbPublicationCard.name }
   rewardMethod:    { from: QbPublicationCard.rewardMethod }
+  prizeName:       { from: QbPublicationCard.prizeName }
   prize:           { from: QbPublicationCard.redeemDescription }
   winners:         { from: QbPublicationCounter.winners }
   maxWinners:      { from: QbPublicationCard.maxWinners }
@@ -21,12 +22,15 @@ permissions: [qb.publication.write]
 -- The sponsor's own live publications (the card's scope) whose reward is a prize in store or a digital one, and only
 -- those with a most winners (a prize without one has no "left"); another sponsor's benefit handed over by its
 -- provider is the sponsor's too (it is their publication). Left = maxWinners - winners, as the page writes "X / Y".
+-- prizeName is what the board names the prize by ("古树普洱试饮装 38 / 50 份", Q123e); prize, the description, stands in
+-- for it on a publication from before the name (the page takes its first sentence, as the invitations page does).
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
     c.{{QbPublicationCard.name}}           AS publicationName,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
-    coalesce(c.{{QbPublicationCard.redeemDescription}}, NULLIF(c.{{QbPublicationCard.prizeName}}, ''),
-             c.{{QbPublicationCard.digitalDescription}}) AS prize,
+    NULLIF(c.{{QbPublicationCard.prizeName}}, '') AS prizeName,
+    CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM' THEN c.{{QbPublicationCard.redeemDescription}}
+         ELSE c.{{QbPublicationCard.digitalDescription}} END AS prize,
     coalesce(n.{{QbPublicationCounter.winners}}, 0) AS winners,
     c.{{QbPublicationCard.maxWinners}}     AS maxWinners
 FROM {{QbPublicationCard}} c
