@@ -734,6 +734,19 @@ describe('the publication wizard', () => {
       treeId: null, treeNodeId: null, series: null, issueNo: null }])
   })
 
+  it('saves a series and its issue from the name section (P25, not drawn on S11: awaiting the owner)', async () => {
+    const { processCalls } = server({ processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
+    window.history.replaceState(null, '', '/publications/p1')
+    render(<App />)
+    await openSection('name')
+    const section = screen.getByTestId('editor-section-name')
+    await userEvent.type(await within(section).findByTestId('publication-series'), 'One leaf')
+    await userEvent.type(within(section).getByTestId('publication-issue'), '3')
+    await next()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ series: 'One leaf', issueNo: 3 })
+  })
+
   it('binds the publication to a node of the Sponsor\'s map in what passing gains, and can unbind it (F-S3d)', async () => {
     const { processCalls } = server({
       bindable: [{ treeId: 't1', ownerKind: 'SPONSOR', treeName: JSON.stringify({ en: 'Baking' }), nodeId: 'n1',

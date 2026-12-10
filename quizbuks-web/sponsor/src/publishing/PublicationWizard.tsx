@@ -802,6 +802,23 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             disabled={locked} data-testid="publication-name" onChange={(event) => set('name', event.target.value)} />
         )}
       </Field>
+      {/* P25: an issue of a series (「一叶一山 · 第 3 期」), both or neither. Not drawn on board S11: awaiting the owner. */}
+      <div className="grid grid-cols-[1fr_7rem] gap-3">
+        <Field id={`${id}-series`} label={t('publishing.field.series')} problem={problemOf('series')}
+          hint={t('publishing.field.seriesHint', { max: PUBLISHING_LIMITS.series })}>
+          {(aria) => (
+            <Input {...aria} value={form.series} maxLength={PUBLISHING_LIMITS.series} autoComplete="off"
+              disabled={locked} data-testid="publication-series" onChange={(event) => set('series', event.target.value)} />
+          )}
+        </Field>
+        <Field id={`${id}-issue`} label={t('publishing.field.issueNo')} problem={problemOf('issueNo')}>
+          {(aria) => (
+            <Input {...aria} value={form.issueNo} inputMode="numeric" min={1} max={PUBLISHING_LIMITS.maxIssue}
+              type="number" disabled={locked} data-testid="publication-issue"
+              onChange={(event) => set('issueNo', event.target.value)} />
+          )}
+        </Field>
+      </div>
       {/* Q64: the publication's own cover, the same upload as the quiz's; empty, the quiz's is shown. */}
       <div className="flex flex-col gap-1.5">
         <FileField kind="image" label={t('publishing.field.cover')}

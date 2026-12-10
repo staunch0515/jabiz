@@ -89,6 +89,15 @@ test('P25: 「第 3 期」 and 「中级茶客」 where the Sponsor and the take
     title: zh('今晚 8 点截止，试饮装还有 38 份'), body: zh('一片叶子背后的山今晚 8 点截止。') })
   await run(request, sponsor.token, 'QB_BROADCAST_SEND', { broadcastId: notice.broadcastId,
     baseRevision: notice.revision })
+  // A draft to show the editor's fields (not drawn on S11: awaiting the owner).
+  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: '遮阴树 quiz', timeLimitSec: 300,
+    language: 'zh' })
+  await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId: quiz.quizId, stem: 'Which bread?', points: 1,
+    options: [{ text: 'Rye', correct: true }, { text: 'None' }] })
+  const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId: quiz.quizId })
+  const draft = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId,
+    name: '遮阴树与生物多样性', series: SERIES, issueNo: 5 })
+
   await signIn(page, '/sponsor/', sponsor.email)
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width < 800 ? 844 : 900 })
@@ -114,10 +123,14 @@ test('P25: 「第 3 期」 and 「中级茶客」 where the Sponsor and the take
     await expect(page.getByTestId('s33-preview-challenge').filter({ hasText: LEAF }).first())
       .toContainText(`${LEAF} · 第 3 期`)
     await shots(page, 'S33', 'p25-s33', width)
-    // S10: the list's row.
+    // S10–S12: the list's row and the editor's fields.
     await page.goto('/sponsor/publications')
     await expect(page.getByText(`${LEAF} · 第 3 期`).first()).toBeVisible()
     await shots(page, 'S10', 'p25-s10', width)
+    await page.goto(`/sponsor/publications/${draft.publicationId}?section=name`)
+    await expect(page.getByTestId('publication-series')).toHaveValue(SERIES)
+    await expect(page.getByTestId('publication-issue')).toHaveValue('5')
+    await shots(page, 'S11 (fields not drawn)', 'p25-s11-fields', width)
   }
 
   const context = await browser.newContext({ locale: 'zh-CN', timezoneId: 'Asia/Shanghai',

@@ -394,6 +394,9 @@ export const publishingEn = {
     field: {
       name: 'Name',
       nameHint: 'Takers see this name. Up to {{max}} characters.',
+      series: 'Series',
+      seriesHint: 'Optional. A series of issues, e.g. One leaf, one mountain (up to {{max}} characters); with it, the issue number.',
+      issueNo: 'Issue',
       cover: 'Cover image',
       coverHint: "Optional: this publication's own picture, shown on the home card and the start page. When empty, the quiz's cover is used.",
       uploadCover: 'Upload a cover image',
@@ -1222,6 +1225,9 @@ export const publishingZh: typeof publishingEn = {
     field: {
       name: '名称',
       nameHint: '学者会看到这个名称。最多 {{max}} 个字符。',
+      series: '系列',
+      seriesHint: '可不填。一期一期办的系列，如：一叶一山（最多 {{max}} 个字符）；填了就写第几期。',
+      issueNo: '第 N 期',
       cover: '封面图片',
       coverHint: '可选：这个发布自己的图片，显示在首页卡片和开始答题页上。不设置时使用知识问答的封面。',
       uploadCover: '上传封面图片',
@@ -2050,6 +2056,9 @@ export const publishingJa: typeof publishingEn = {
     field: {
       name: '名前',
       nameHint: 'テイカーにはこの名前が表示されます。{{max}} 文字まで。',
+      series: 'シリーズ',
+      seriesHint: '任意。回を重ねるシリーズ名（例：一葉一山、{{max}} 文字まで）。入れたら第何回かも入れます。',
+      issueNo: '第 N 回',
       cover: 'カバー画像',
       coverHint: '任意：この公開専用の画像で、ホームのカードと開始ページに表示されます。未設定のときはクイズのカバーを使います。',
       uploadCover: 'カバー画像をアップロード',
