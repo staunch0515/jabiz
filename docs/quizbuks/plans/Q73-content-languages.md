@@ -557,7 +557,7 @@ Quiz「ラーメン通？」 基准：日本語   翻译：中文 ✓  English �
   - 全部采用后以 `QB_AI_PUBLICATION_TEXTS_ACCEPT` 把作业记为已采用。这个流程不写任何内容。
 
 **对照检查**（`QB_AI_TRANSLATION_CHECK_REQUEST`，作业 `qb.ai.translation-check`，§5.3）：
-- 发起人是发布的审核人（`qb.review.publication`）。运营商的成员经其数据范围只能检查自己商户的发布。
+- 发起方是发布的审核人（`qb.review.publication`）。运营商的成员经其数据范围只能检查自己商户的发布。
 - 比较的内容：版本中该语言的标题、简介、题干、选项文字，加上发布自己的译文，每段与原文配对。不发正误、分数与键。
 - 结果为每段一个结论（意思是否一致）和简短说明，保存 7 天。模板 `qb.admin.ai-translation-check` 经发布的数据集读取，只给看得到该发布的审核人。
 - 用量计在发起的审核人名下（平台的用量），不计商家的。不需要 AI 说明（审核人不是商家）。
