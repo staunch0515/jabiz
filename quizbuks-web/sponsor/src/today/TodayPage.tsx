@@ -21,7 +21,7 @@ import { spaLink } from '../shell/links'
 import { initialOf } from '../shell/SponsorMenu'
 import { feeAccountAvailable, readWallet, WALLET_QUERY, type SponsorWallet } from '../wallet/api'
 import type { TodayReading } from './api'
-import { aiCreditShare, actionMessages, daysLeft, excerpt, waited, type TodoItem } from './todo'
+import { aiCreditLeft, actionMessages, daysLeft, excerpt, waited, type TodoItem } from './todo'
 import { useTodoItems, type TodoState } from './useTodo'
 import './messages'
 import { formatYen } from '../money/format'
@@ -296,8 +296,13 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
   const quiz = row.quizTitle ?? t('today.live.noQuiz')
   const method = methodLabel(row.rewardMethod)
   const value = row.rewardValue != null && Number(row.rewardValue) > 0 ? formatKudos(row.rewardValue) : null
-  const line = value ? t(platform ? 'today.live.methodPlatform' : 'today.live.method', { quiz, method, value })
-    : t('today.live.methodOnly', { quiz, method })
+  // P29 (S7-3): tiers paying different amounts read as a range, 「20–40 学分」, as S12's reward summary writes it.
+  const low = row.minReward != null && Number(row.minReward) > 0 && value !== null
+    && Number(row.minReward) < Number(row.rewardValue) ? Number(row.minReward) : null
+  const line = !value ? t('today.live.methodOnly', { quiz, method })
+    : platform && low !== null ? t('today.live.methodPlatformRange', { quiz, method,
+      range: t('today.live.kudosRange', { min: n(low), max: n(Number(row.rewardValue)), unit: kudosName(lang) }) })
+      : t(platform ? 'today.live.methodPlatform' : 'today.live.method', { quiz, method, value })
   const left = row.endAt ? daysLeft(row.endAt, now) : null
   const figure = (label: string, number: string, after?: string, testId?: string) => (
     <span data-testid={testId}>{label} <b className="font-semibold">{number}</b>{after}</span>
@@ -336,8 +341,8 @@ function MoneyBlock({ wallet, loading, failed, onRetry }: {
   const { kudos } = useShellState()
   const movements = useQuery({ queryKey: [...AI_CREDIT_QUERY, 'movements', 'today'], retry: false,
     queryFn: () => readAiCreditMovements(0, 50) })
-  // S-4 (D1): the AI credit is always on the line, 「还剩 0%」 when nothing was bought (or it ran out).
-  const share = movements.data ? aiCreditShare(movements.data.items) ?? 0 : null
+  // P29 (S7-2, D1): no AI row for a Sponsor who never had AI credit; 「还剩 0%」 only once it ran out.
+  const share = movements.data ? aiCreditLeft(movements.data.items) : null
   const n = (value: number) => value.toLocaleString(lang)
   return (
     <Block title={t('today.money.title')} testId="today-money" loading={loading} failed={failed} onRetry={onRetry}
