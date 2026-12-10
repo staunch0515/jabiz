@@ -141,6 +141,9 @@ export async function readPrizesDone({ since, q, handledBy, offset, limit }: {
 export interface StockRow {
   publicationId: string
   publicationName: string
+  /** The prize's name (Q123e); none on a publication from before it. */
+  prizeName: string | null
+  /** The in-store or digital prize's description: its first sentence names a prize without a name. */
   prize: string | null
   winners: number
   maxWinners: number
@@ -151,6 +154,7 @@ export async function readPrizeStock(): Promise<StockRow[]> {
   return page.items.map((row) => ({
     publicationId: String(row.publicationId),
     publicationName: String(row.publicationName ?? ''),
+    prizeName: str(row.prizeName),
     prize: str(row.prize),
     winners: Number(row.winners ?? 0),
     maxWinners: Number(row.maxWinners ?? 0),

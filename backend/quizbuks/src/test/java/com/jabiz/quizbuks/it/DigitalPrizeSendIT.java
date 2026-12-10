@@ -100,7 +100,8 @@ class DigitalPrizeSendIT extends PlayItSupport {
                 .containsEntry("delivery", "SPONSOR_SENT").containsEntry("confirmDays", 7));
         // 「奖品还剩」 names it the same way.
         assertThat(rows("qb.sponsor.prize-stock", sponsorToken, Map.of())).singleElement()
-            .satisfies(row -> assertThat(row).containsEntry("prize", "Tea class"));
+            .satisfies(row -> assertThat(row).containsEntry("prizeName", "Tea class")
+                .containsEntry("prize", "An online tea class, about an hour"));
 
         // Nobody else sends it: another sponsor (404), the taker (403); nothing to send is refused before it runs.
         refused(DigitalPrizeProcesses.SEND, sponsorToken(sponsorB()), body("digitalPrizeId", digitalPrizeId,

@@ -190,6 +190,20 @@ export function shortDate(date: Date, language: string, withTime = false): strin
   }).format(date).replace(/ /g, '\u00a0')
 }
 
+/**
+ * A moment as the boards write one (「12月10日 22:08」, `Dec 10, 22:08`, 「12月10日 22:08」): the date and the minute as
+ * `shortDate`, with the year only when it is not `now`'s (「2025年12月10日 22:08」).
+ */
+export function dateTime(value: string | Date, language: string, now: Date = new Date()): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  if (date.getFullYear() === now.getFullYear()) return shortDate(date, language, true)
+  return new Intl.DateTimeFormat(language, {
+    year: 'numeric', month: language.startsWith('en') ? 'short' : 'long', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(date).replace(/ /g, '\u00a0')
+}
+
 /** A time of day to the minute (`20:00`). */
 export function shortTime(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', hour12: false }).format(date)

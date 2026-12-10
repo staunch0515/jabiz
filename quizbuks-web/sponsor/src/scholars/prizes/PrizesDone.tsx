@@ -63,7 +63,9 @@ function DoneLine({ row, now }: { row: DoneRow; now: Date }) {
         {row.takerName ?? t('prizes.taker')} · {row.kind === 'DIGITAL' ? (row.description ?? '').split('\n')[0]
           : prizeText(row.kind, row.description, row.amount, t, i18n.language)}
       </span>
-      <span className="text-muted-foreground flex-[0_0_260px] text-[13px]" data-testid="prize-done-how">{how}</span>
+      {/* Walk B S15-4: at 390 how and when share the second line (the time no longer wraps alone, indented). */}
+      <span className="text-muted-foreground min-w-0 flex-[1_1_180px] text-[13px] sm:flex-[0_0_260px]"
+        data-testid="prize-done-how">{how}</span>
       {/* S34 history: an older time on one line (「11月28日 18:02」), never broken in two. */}
       <span className="text-muted-foreground min-w-20 shrink-0 text-right text-[13px] whitespace-nowrap" data-testid="prize-done-when">
         {whenText(row.doneAt, now, i18n.language, t, true)}

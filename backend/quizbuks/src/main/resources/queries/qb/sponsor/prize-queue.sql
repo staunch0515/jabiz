@@ -47,6 +47,8 @@ permissions: [qb.publication.write]
 --   CASH    a cash reward not paid yet or overdue, or disputed by the taker (Q32);
 --   DIGITAL a digital prize not delivered yet (DUE, OVERDUE: its pool ran dry) or disputed (Q33; an administrator
 --           resolves the dispute, the row says so).
+-- description names the prize as board S15 does (「古树普洱试饮装 1 份」): the publication's prize name, the
+-- redemption's description only for a publication from before the name (as the digital rows).
 -- requestedAt is when the taker asked (the claim) or won (cash, digital); deadline the time the sponsor has until.
 -- S15–17b: delivery says a digital prize the sponsor sends (SPONSOR_SENT) or one whose pool ran dry (POOL); cashCode
 -- the cash's code (领奖码); markedPaidAt and disputedAt the dispute's line (「你 X 标为已付」「X 提出」); confirmDays
@@ -64,7 +66,7 @@ FROM (
         CAST('STORE' AS varchar(10))                         AS kind,
         CAST(r.{{QbRedemption.status}} AS varchar(20))       AS status,
         p.{{QbProfile.displayName}}                          AS takerName,
-        r.{{QbRedemption.description}}                       AS description,
+        COALESCE(NULLIF(c.{{QbPublicationCard.prizeName}}, ''), r.{{QbRedemption.description}}) AS description,
         r.{{QbRedemption.amount}}                            AS amount,
         c.{{QbPublicationCard.publicationId}}                AS publicationId,
         c.{{QbPublicationCard.name}}                         AS publicationName,

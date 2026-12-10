@@ -41,7 +41,8 @@ permissions: [qb.publication.write]
 -- S15–17b: confirmed says the taker confirmed a paid or sent prize, else confirmBy is when they have until; hint is a
 -- sent prize's last characters (「已发送 …7Q2M」), never its content.
 -- Another sponsor's benefit is handed over by its provider, not here (fulfillerId), as in qb.sponsor.redemptions.
--- The text is found as written: strpos takes it literally. handledBy keeps the store rows a person handed over, as how
+-- description names the prize by its name as the queue does (the redemption's description stands in for a publication from
+-- before the name). The text is found as written: strpos takes it literally. handledBy keeps the store rows a person handed over, as how
 -- says it (SELF the sponsor, a staff member's user id STAFF; a scanned one nobody handed over); cash and digital ones
 -- are nobody's at the counter, so none of them.
 SELECT x.*
@@ -54,7 +55,7 @@ FROM (
                   ELSE 'SELF' END AS varchar(10))            AS how,
         b.{{QbProfile.displayName}}                          AS handlerName,
         p.{{QbProfile.displayName}}                          AS takerName,
-        r.{{QbRedemption.description}}                       AS description,
+        COALESCE(NULLIF(c.{{QbPublicationCard.prizeName}}, ''), r.{{QbRedemption.description}}) AS description,
         r.{{QbRedemption.amount}}                            AS amount,
         c.{{QbPublicationCard.publicationId}}                AS publicationId,
         c.{{QbPublicationCard.name}}                         AS publicationName,

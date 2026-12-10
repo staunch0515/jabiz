@@ -1,4 +1,3 @@
-import { formatDateTime } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
@@ -25,6 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CirclePause, CirclePlay } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { dateTime } from '../rows/RowList'
 import { SPONSOR } from '../messages'
 import { problemText } from '../qb/problems'
 import {
@@ -79,7 +79,7 @@ function Stats({ purchase }: { purchase: Purchase }) {
 }
 
 function Suspension({ purchase }: { purchase: Purchase }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -101,7 +101,7 @@ function Suspension({ purchase }: { purchase: Purchase }) {
         <AlertTitle>{t('benefits.followUp.suspendedTitle')}</AlertTitle>
         <AlertDescription className="text-current flex flex-col gap-2">
           <span>{t('benefits.followUp.suspendedText', { when: purchase.suspendedAt
-            ? formatDateTime(purchase.suspendedAt) : '' })}</span>
+            ? dateTime(purchase.suspendedAt, i18n.language) : '' })}</span>
           {purchase.suspendReason && <span className="whitespace-pre-wrap" data-testid="benefit-suspend-reason">
             {purchase.suspendReason}</span>}
           {purchase.voidUnused && <span>{t('benefits.followUp.voiding')}</span>}
@@ -208,7 +208,7 @@ function Incidents({ purchase, side }: { purchase: Purchase; side: Side }) {
 }
 
 function IncidentRow({ incident, side, queryKey }: { incident: Incident; side: Side; queryKey: unknown[] }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   const queryClient = useQueryClient()
   const [resolution, setResolution] = useState('')
@@ -225,7 +225,7 @@ function IncidentRow({ incident, side, queryKey }: { incident: Incident; side: S
       <span className="font-medium">{t(`benefits.followUp.kinds.${incident.kind}`)}</span>
       <span className="whitespace-pre-wrap">{incident.note}</span>
       <span className="text-muted-foreground text-xs">
-        {who(incident.recordedBy)} · {formatDateTime(incident.recordedAt)}</span>
+        {who(incident.recordedBy)} · {dateTime(incident.recordedAt, i18n.language)}</span>
       {incident.resolvedAt ? (
         <span data-testid="benefit-incident-resolution">
           {t('benefits.followUp.outcome', { who: who(incident.resolvedBy ?? side), text: incident.resolution ?? '' })}
