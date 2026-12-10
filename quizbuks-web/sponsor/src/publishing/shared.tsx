@@ -142,8 +142,11 @@ export function useRegionsText() {
  * The problems a draft would be refused for, or a refusal's, each with what it is about: the server's message names the
  * problem, the page names the field (the server's "required" says no more than that).
  */
+/** The server's code for a field a draft must have before it is submitted. */
+const FIELD_REQUIRED = 'QB_PUBLICATION_FIELD_REQUIRED'
+
 export function LabelledProblems({ problems, testId }: {
-  problems: readonly Pick<Problem, 'field' | 'message'>[]
+  problems: readonly (Pick<Problem, 'field' | 'message'> & { code?: string })[]
   testId?: string
 }) {
   const { t } = useTranslation(SPONSOR)
@@ -153,6 +156,14 @@ export function LabelledProblems({ problems, testId }: {
       data-testid={testId}>
       {problems.map((problem, i) => {
         const place = problemPlace(problem.field)
+        // P29 (S11-5): a missing field is one sentence in words, 「还没填开始时间。」, not 「开始时间: 提交前须填写此项。」.
+        if (place && problem.code === FIELD_REQUIRED) {
+          return (
+            <li key={i} data-testid="problem" data-field={problem.field ?? ''}>
+              {t('publishing.summary.required', { field: t(`publishing.field.${place}`) })}
+            </li>
+          )
+        }
         return (
           <li key={i} data-testid="problem" data-field={problem.field ?? ''}>
             {place && <span className="font-medium">{t(`publishing.field.${place}`)}: </span>}
@@ -303,7 +314,6 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
   const methodLabel = useRewardMethodLabel()
   const versionName = useVersionName()
   const prizeWorth = usePrizeWorth()
-  const audienceLabel = useAudienceLabel()
   const deliveryLabel = useDigitalDeliveryLabel()
   const conditionsText = useConditionsText()
   const method = values.rewardMethod ?? 'PLATFORM'
@@ -325,9 +335,11 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
         ? t('publishing.summary.quizValue', { title: values.quizTitle ?? '', label: versionName(values.versionLabel) })
         : notSet,
     },
+    // P29 (S11-5): who may answer as S11's switch names it (按条件 / 只给我邀请的人), never the dictionary's
+    // 「地区内的所有人」; the regions only when some are chosen (none chosen is not 「未设置」 under 按条件).
     { key: 'audience', label: t('publishing.field.audience'),
-      value: <span data-testid="summary-audience">{audienceLabel(audience)}</span> },
-    ...(audience === 'PUBLIC'
+      value: <span data-testid="summary-audience">{t(`publishing.audience.scopes.${audience}`)}</span> },
+    ...(audience === 'PUBLIC' && values.regions.length > 0
       ? [{ key: 'regions', label: t('publishing.field.regions'), value: regionsText(values.regions) }] : []),
     ...(audience === 'PUBLIC' && values.conditions
       ? [{ key: 'conditions', label: t('publishing.audience.title'),
@@ -335,8 +347,8 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
     { key: 'period', label: t('publishing.list.period'), value: <Period startAt={values.startAt} endAt={values.endAt} /> },
     {
       key: 'timeLimit',
-      label: t('publishing.field.timeLimitSec'),
-      value: values.timeLimitSec === null ? notSet : t('publishing.summary.timeLimit', { seconds: values.timeLimitSec }),
+      label: t('publishing.summary.timeLimitLabel'),
+      value: values.timeLimitSec === null ? notSet : timeLimitText(values.timeLimitSec, t),
     },
     { key: 'passScore', label: t('publishing.field.passScore'), value: values.passScore ?? notSet },
     ...(values.pickCount != null ? [{ key: 'pickCount', label: t('publishing.field.pickCount'),
@@ -358,7 +370,8 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
       value: values.budgetCap === null ? noLimit : formatKudos(values.budgetCap) },
     { key: 'maxWinners', label: t('publishing.field.maxWinners'), value: values.maxWinners ?? noLimit },
     { key: 'rewardMethod', label: t('publishing.field.rewardMethod'),
-      value: <span data-testid="summary-reward-method">{methodLabel(method)}</span> },
+      // P29 (S11-5): no method is said while no tier is set (the draft's default is not a choice yet).
+      value: <span data-testid="summary-reward-method">{values.tiers.length === 0 ? notSet : methodLabel(method)}</span> },
     ...(method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? [{ key: 'prizeName', label: t('publishing.field.prizeName'),
       value: <span data-testid="summary-prize-name">{values.prizeName || notSet}</span> }] : []),
     ...(method === 'OFFLINE_REDEEM' ? [{ key: 'redeemDescription', label: t('publishing.field.redeemDescription'),
@@ -372,7 +385,7 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
         value: <span data-testid="summary-digital-send-days">{values.digitalSendDays == null
           ? t('publishing.field.digitalSendDaysDefault') : t('publishing.summary.days', { days: values.digitalSendDays })}</span> }] : []),
     ] : []),
-    ...(values.referral !== undefined ? [{ key: 'referral', label: t('publishing.referral.title'),
+    ...(values.referral !== undefined ? [{ key: 'referral', label: t('publishing.summary.shareReward'),
       value: <span data-testid="summary-referral">{values.referral
         ? t('publishing.summary.referral', { quota: values.referral.quota,
           // Q119p (S12): a prize is named with what it is worth, as the closed line names it (「试饮装 1 份（值 100 学分）」).
@@ -388,6 +401,14 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
       value: <span data-testid="summary-max-spend">{values.maxSpend === null ? noLimit : formatKudos(values.maxSpend)}</span> },
   ]
   return items
+}
+
+/** P29 (S11-5): a time limit as people say it: 「5 分钟」, 「5 分 30 秒」, 「45 秒」. */
+export function timeLimitText(seconds: number, t: (key: string, options?: Record<string, unknown>) => string): string {
+  const m = Math.floor(seconds / 60)
+  const s = seconds % 60
+  if (m === 0) return t('publishing.summary.timeLimit', { seconds: s })
+  return s === 0 ? t('publishing.summary.minutes', { count: m }) : t('publishing.summary.minutesSeconds', { m, s })
 }
 
 /** One part of the summary as a list (nothing when it has no item). */
