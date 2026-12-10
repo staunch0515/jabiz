@@ -137,6 +137,8 @@ public class UserProcesses {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> user = new LinkedHashMap<>((Map<String, Object>) ctx.get(NEW_USER));
                     user.put("passwordHash", ctx.get(HASH));
+                    // A user without a password (one who signs in through a provider) has none to date.
+                    user.put("passwordChangedAt", ctx.get(HASH) == null ? null : ctx.opTime());
                     ctx.put(USER_ID, ctx.changes().insert(SecurityEntities.USER, user));
                 })
                 .step("Send the invitation", SendMail.when(ctx -> ctx.contains(INVITE) && !ctx.hasViolations(),
@@ -205,7 +207,7 @@ public class UserProcesses {
                         return;
                     }
                     ctx.changes().update(SecurityEntities.USER, user.id(), user.version(),
-                        Map.of("passwordHash", ctx.get(HASH, String.class)));
+                        Map.of("passwordHash", ctx.get(HASH, String.class), "passwordChangedAt", ctx.opTime()));
                 })
                 .step("Ask for approval", ProtectedChangeProcesses.requireApproval())
                 .step("End the user's sessions", RevokeSessionsStep.class,

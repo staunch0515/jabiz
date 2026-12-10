@@ -13,6 +13,7 @@
       "verifiedEmail" : "hana@example.com",
       "registeredEmail" : null,
       "emailVerifiedAt" : "2026-05-01T01:00:00Z",
+      "passwordChangedAt" : "2026-05-01T00:00:00Z",
       "erasedAt" : null,
       "versionNo" : 2,
       "effectStartTime" : "2026-05-01T01:00:00Z",

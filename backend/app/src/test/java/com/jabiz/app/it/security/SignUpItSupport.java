@@ -209,7 +209,7 @@ abstract class SignUpItSupport extends SecurityItSupport {
         List<Map<String, Object>> rows = query("""
             SELECT DISTINCT ON (user_id) user_id::text AS user_id, user_name, email, registered_email, verified_email,
                    email_verified_at,
-                   password_hash, enabled, is_deleted
+                   password_hash, password_changed_at, enabled, is_deleted
             FROM sec_user_version WHERE lower(email) = lower(?) ORDER BY user_id, version_no DESC""", email);
         assertThat(rows).hasSizeLessThanOrEqualTo(1);
         return rows.isEmpty() ? null : rows.getFirst();

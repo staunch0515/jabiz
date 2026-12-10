@@ -166,7 +166,7 @@ public class AccountPasswordProcess {
             SecurityEntities.FACTOR_PASSWORD, Rbac.mfaStep(previous), source(ctx)));
         if (changed) {
             ctx.changes().update(SecurityEntities.USER, user.id(), user.version(),
-                Map.of("passwordHash", ctx.get(HASH, String.class)));
+                Map.of("passwordHash", ctx.get(HASH, String.class), "passwordChangedAt", ctx.opTime()));
             ctx.put(CHANGED_USER, user);
         }
         ctx.put(OUTCOME, changed ? Outcome.CHANGED : Outcome.INCORRECT);

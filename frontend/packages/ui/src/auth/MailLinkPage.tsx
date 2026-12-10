@@ -197,12 +197,15 @@ export type NewPassword = { password: string; confirm: string }
  * A new password, twice; the server's rules (length) answer with their own message. `minLength` (phase 17zz36) says
  * the rule under the first field, `confirmLabel` names the second.
  */
-export function NewPasswordFields({ form, serverError, minLength, confirmLabel, confirm = true, label }: {
+export function NewPasswordFields({ form, serverError, minLength, confirmLabel, confirm = true, label,
+  requiredMessage }: {
   form: UseFormReturn<NewPassword>; serverError?: string | null; minLength?: number; confirmLabel?: string
   /** Typed a second time (the default); phase 17zz39 asks once where a frontend wants it. */
   confirm?: boolean
   /** The first field's name; "New password" by default (phase 17zz42). */
   label?: string
+  /** What an empty first field says; "Enter a new password." by default (phase 17zz54: a page without a password before). */
+  requiredMessage?: string
 }) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { passwordRule } = useMailLinkCardLook()
@@ -217,7 +220,7 @@ export function NewPasswordFields({ form, serverError, minLength, confirmLabel, 
         data-testid="new-password"
         hint={minLength && passwordRule ? t('reset.passwordHint', { count: minLength }) : undefined}
         error={errors.password?.message ?? serverError ?? undefined}
-        {...form.register('password', { validate: (v) => v !== '' || t('account.passwordRequired') })}
+        {...form.register('password', { validate: (v) => v !== '' || (requiredMessage ?? t('account.passwordRequired')) })}
       />
       {confirm && <AuthField
         icon={LockKeyhole}
@@ -598,7 +601,7 @@ export function JoinPanel({ link, brand, appearance, signInPath, onNavigate, hre
  * rule and, under the page, that the account's other devices are signed out.
  */
 export function PasswordResetConfirm({ link, brand, appearance, passwordResetPath, onNavigate, hrefOf, confirmPassword,
-  resetSignIn, signInPath }:
+  resetSignIn, signInPath, invalidLink: onInvalid }:
   PanelProps) {
   const { t } = useTranslation(AUTH_NAMESPACE)
   const { entry, token, appPath } = link
@@ -631,7 +634,8 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
   const again = `${passwordResetPath ?? sitePath(window.location.pathname)}?entry=${encodeURIComponent(entry)}`
   return (
     <AuthFrame brand={brand} appearance={appearance} testId="password-reset"
-      title={signed ? t('reset.doneTitle') : t('reset.confirmTitle')}
+      title={signed ? t('reset.doneTitle')
+        : state === 'invalid' && onInvalid === 'signIn' ? t('account.invalidTitle') : t('reset.confirmTitle')}
       titleIcon={state === 'done' ? 'ok' : state === 'invalid' ? 'alert' : 'mail'} titleIcons={signed || undefined}
       titleIconInline={signed || undefined}
       below={state === 'form' && t('reset.signsOut')
@@ -700,7 +704,12 @@ export function PasswordResetConfirm({ link, brand, appearance, passwordResetPat
           {t('account.resetDone')}
         </Outcome>
       )}
-      {state === 'invalid' && (
+      {state === 'invalid' && onInvalid === 'signIn' && (
+        // Phase 17zz54: as the other mailed pages draw a link that is no good, only the way back to signing in.
+        <InvalidLinkBack body={t('account.invalidBody')} signInPath={signInPath} appPath={appPath}
+          onNavigate={onNavigate} hrefOf={hrefOf} testId="reset-state" />
+      )}
+      {state === 'invalid' && onInvalid !== 'signIn' && (
         <Outcome
           ok={false}
           testId="reset-state"

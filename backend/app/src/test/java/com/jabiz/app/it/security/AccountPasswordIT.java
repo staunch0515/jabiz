@@ -108,6 +108,8 @@ class AccountPasswordIT extends SignUpItSupport {
         Map<String, Object> other = session(name, PASSWORD, LOOSE);
         verifyEmail(userId);
         Map<String, Object> elsewhere = session(name, PASSWORD, PORTAL);
+        clock.advance(java.time.Duration.ofMinutes(1));
+        java.time.Instant changedAt = clock.instant();
 
         client.post().uri(PATH).header(HttpHeaders.AUTHORIZATION, bearerOf(mine))
             .header(HttpHeaders.USER_AGENT, "it-agent/change")
@@ -127,7 +129,11 @@ class AccountPasswordIT extends SignUpItSupport {
 
         // The old password is gone, the new one works.
         assertThat(refusal(loginTo(name, PASSWORD, LOOSE), 401)).isEqualTo("LOGIN_FAILED");
-        session(name, NEW_PASSWORD, LOOSE);
+        // The account says when it was changed (decision D97).
+        Object said = get("/api/auth/me", bearerOf(session(name, NEW_PASSWORD, LOOSE))).expectStatus().isOk()
+            .expectBody(MAP).returnResult().getResponseBody().get("passwordChangedAt");
+        assertThat(java.time.Instant.parse(String.valueOf(said)))
+            .isCloseTo(changedAt, org.assertj.core.api.Assertions.within(1, java.time.temporal.ChronoUnit.SECONDS));
 
         assertThat(records(userId)).filteredOn(row -> "PASSWORD_CHANGED".equals(row.get("outcome"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("entry", LOOSE).containsEntry("factor", "PASSWORD")

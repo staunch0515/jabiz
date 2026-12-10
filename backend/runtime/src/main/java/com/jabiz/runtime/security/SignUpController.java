@@ -162,7 +162,8 @@ class SignUpController {
      *                           {@code production}, or a test system's name, which every page shows
      * @param passkeys           whether users sign in here with passkeys (decision D71)
      * @param unifiedSignIn      whether signing in and signing up are one "continue" here (decision D84)
-     * @param emailLinkTtlSeconds     how long a mailed sign-in link holds ({@code jabiz.security.email-link.ttl}),
+     * @param emailLinkTtlSeconds     how long a sign-in link mailed for this entry holds (its own
+     *                                {@code email-link-ttl}, else {@code jabiz.security.email-link.ttl}; decision D96),
      *                                which its pages say (17zz36)
      * @param passwordResetTtlSeconds how long a password reset link holds ({@code jabiz.security.password-reset.ttl})
      * @param passwordMinLength       the fewest characters of a new password ({@code jabiz.security.password.min-length})
@@ -192,7 +193,6 @@ class SignUpController {
         resetConfirm;
     private final ProcessDefinition<SignUpProcesses.ResetCheckInput, SignUpProcesses.ResetCheck, AccountContext>
         resetCheck;
-    private final Duration emailLinkTtl;
     private final Duration passwordResetTtl;
     private final ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext>
         accountJoin;
@@ -210,7 +210,6 @@ class SignUpController {
         ProcessDefinition<SignUpProcesses.ResetConfirmInput, SignUpProcesses.Done, AccountContext> resetConfirm,
         ProcessDefinition<SignUpProcesses.AccountJoinInput, SignUpProcesses.Done, AccountContext> accountJoin,
         ProcessDefinition<SignUpProcesses.ResetCheckInput, SignUpProcesses.ResetCheck, AccountContext> resetCheck,
-        @Value("${jabiz.security.email-link.ttl:PT15M}") Duration emailLinkTtl,
         @Value("${jabiz.security.password-reset.ttl:PT1H}") Duration passwordResetTtl,
         MailTokens<?> mailTokens, Clock clock) {
         this.processes = processes;
@@ -228,7 +227,6 @@ class SignUpController {
         this.resetConfirm = resetConfirm;
         this.accountJoin = accountJoin;
         this.resetCheck = resetCheck;
-        this.emailLinkTtl = emailLinkTtl;
         this.passwordResetTtl = passwordResetTtl;
         this.mailTokens = mailTokens;
         this.clock = clock;
@@ -468,7 +466,7 @@ class SignUpController {
         return Mono.fromCallable(() -> entries.find(name)
             .map(entry -> new EntryInfo(entry.name(), entry.selfRegistration(), entry.requireVerifiedEmail(),
                 entry.appPath(), entry.session().persistence(), entry.emailLink(), web.environment(),
-                entry.passkeys(), entry.unifiedSignIn(), emailLinkTtl.toSeconds(), passwordResetTtl.toSeconds(),
+                entry.passkeys(), entry.unifiedSignIn(), entries.emailLinkTtl(entry.name()).toSeconds(), passwordResetTtl.toSeconds(),
                 hasher.minLength(), entries.accountDeletionCoolingOff(entry.name()).toSeconds()))
             .orElseThrow(() -> new ResourceNotFoundException("No sign-in entry " + name)));
     }

@@ -144,7 +144,10 @@ public class EmailLinkProcesses {
         }
     }
 
-    /** The link: one token, valid {@code jabiz.security.email-link.ttl} (15 minutes); the entry and the path. */
+    /**
+     * The link: one token, valid {@code jabiz.security.email-link.ttl} (15 minutes) or, when sent, the entry's own
+     * {@code email-link-ttl} (decision D96, {@code MailTemplates.tokenValidity}); the entry and the path.
+     */
     static MailTemplate template(Duration validity) {
         return MailTemplate.define(TEMPLATE, t -> t.category(MailCategory.TRANSACTIONAL)
             .param(AuthMailTemplates.ENTRY).param(TO).token(SIGN_IN, validity));
@@ -352,6 +355,7 @@ public class EmailLinkProcesses {
                 ctx.put(SignUpProcesses.LINKED, user);
                 SignUpProcesses.claim(ctx);
                 changed.put("passwordHash", null);
+                changed.put("passwordChangedAt", null);
             }
             if (!SecurityEntities.emailVerified(user) || changed.containsKey("passwordHash")) {
                 ctx.changes().update(SecurityEntities.USER, user.id(), user.version(), changed);

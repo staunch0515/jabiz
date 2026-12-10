@@ -3265,6 +3265,8 @@ export interface components {
             idleTimeoutSeconds?: number;
             /** Format: date-time */
             mfaAt?: string;
+            /** Format: date-time */
+            passwordChangedAt?: string;
             passwordSet?: boolean;
             permissions?: string[];
             roles?: string[];

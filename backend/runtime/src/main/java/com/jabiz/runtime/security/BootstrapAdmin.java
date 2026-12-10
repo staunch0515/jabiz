@@ -78,6 +78,7 @@ public class BootstrapAdmin {
                 user.put("displayName", userName);
                 user.put("enabled", true);
                 user.put("passwordHash", ctx.get(UserProcesses.HASH, String.class));
+                user.put("passwordChangedAt", ctx.opTime());
                 Object userId = ctx.changes().insert(SecurityEntities.USER, user);
                 ctx.changes().in(SecurityEntities.USER_ROLE_DATASET).granted(grant)
                     .insert(SecurityEntities.USER_ROLE, Map.of("userId", userId, "roleId", roleId));
