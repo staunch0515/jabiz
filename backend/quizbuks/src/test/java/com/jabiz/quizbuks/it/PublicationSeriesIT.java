@@ -49,10 +49,11 @@ class PublicationSeriesIT extends TreeItSupport {
         String halfId = (String) half.get("publicationId");
         assertThat(codes(refused("QB_PUBLICATION_SUBMIT", token, body("publicationId", halfId), 422)))
             .contains(PublishingCodes.SERIES_PAIR);
-        // Out of range is refused by the field's rule.
+        // Out of range is refused by the field's rule; past three digits the column's precision answers first.
         assertThat(codes(refused("QB_PUBLICATION_SAVE", token,
-            inSeries(liveNow(versionId, "P25 range"), "一叶一山", 1000), 400)))
+            inSeries(liveNow(versionId, "P25 range"), "一叶一山", 0), 400)))
             .contains(PublishingCodes.ISSUE_RANGE);
+        refused("QB_PUBLICATION_SAVE", token, inSeries(liveNow(versionId, "P25 range"), "一叶一山", 1000), 400);
 
         // Issue 3, trimmed, goes on: the card freezes it.
         Map<String, Object> saved = run("QB_PUBLICATION_SAVE", token,
@@ -121,13 +122,13 @@ class PublicationSeriesIT extends TreeItSupport {
                 .get("publicationId");
             assertThat(submit(token, id).get("status")).isEqualTo("SCHEDULED");
         }
-        // A scheduled one in no series, and a draft in a series, on "expert": never told.
-        Map<String, Object> plain = bound(version(token, "P25 plain"), "P25 plain", map.treeId(), map.expert());
+        // On "basics" (expert asks for no pass, so nothing binds to it): a scheduled one in no series, a draft in a
+        // series and a live issue in a series are never told.
+        Map<String, Object> plain = bound(version(token, "P25 plain"), "P25 plain", map.treeId(), map.basics());
         plain.put("startAt", now.plus(Duration.ofDays(1)).toString());
         submit(token, (String) run("QB_PUBLICATION_SAVE", token, plain).get("publicationId"));
         run("QB_PUBLICATION_SAVE", token, inSeries(bound(version(token, "P25 draft"), "P25 draft", map.treeId(),
-            map.expert()), "一叶一山", 9));
-        // A live issue in a series on "basics" is not waited for.
+            map.basics()), "一叶一山", 9));
         liveBound(sponsor, "P25 live", map.treeId(), map.basics(), Map.of("series", "一叶一山", "issueNo", 3));
 
         String taker = taker(newTaker(unique("t-p25-upcoming"), "JP"));
