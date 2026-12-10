@@ -15,12 +15,14 @@ interface RowText {
   hintTone?: 'muted' | 'primary'
 }
 
-function Text({ title, hint, hintTone = 'muted', id }: RowText & { id?: string }) {
+function Text({ title, hint, hintTone = 'muted', id, wrap = false }: RowText & { id?: string; wrap?: boolean }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="text-base leading-snug">{title}</span>
+      {/* P23: a switch's hint says what it does, so it takes up to two lines in Japanese and English rather than being
+          cut; a link row's stays one line (㉖: 58 px), its words short enough to fit. */}
       {hint && (
-        <span id={id} className={cn('truncate text-[13px] leading-snug',
+        <span id={id} className={cn(wrap ? 'line-clamp-2' : 'truncate', 'text-[13px] leading-snug',
           hintTone === 'primary' ? 'text-primary' : 'text-muted-foreground')} data-slot="row-hint">{hint}</span>
       )}
     </span>
@@ -61,7 +63,7 @@ export function ControlRow({ control, testId, hintId, ...text }: RowText & {
 }) {
   return (
     <div data-testid={testId} className="border-border -mx-4 flex min-h-[68px] items-center gap-3 border-b px-4">
-      <Text {...text} id={hintId} />
+      <Text {...text} id={hintId} wrap />
       <span className="flex shrink-0">{control}</span>
     </div>
   )

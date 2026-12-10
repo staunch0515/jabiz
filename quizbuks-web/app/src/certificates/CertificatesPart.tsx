@@ -312,14 +312,17 @@ function HeldAchievements() {
 /** A held achievement: to its page (⑲c) once its certificate is written (until then it leads nowhere and has no ›). */
 function HeldRow({ row, language }: { row: HeldAchievement; language: string }) {
   const { t } = useTranslation(APP)
-  const how = t('certificates.gotten.lit', { map: text(row.treeName, language), node: text(row.nodeName, language) })
+  // P23: one earned by the answer record (no map, no node) says what it is for, as "almost there" does; never 「」の「」.
+  const map = text(row.treeName, language)
+  const node = text(row.nodeName, language)
+  const how = map && node ? t('certificates.gotten.lit', { map, node }) : text(row.description, language)
   const when = monthDay(row.heldAt, language)
   const body = (
     <>
       <Medal />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[16px] font-bold">{text(row.name, language)}</span>
-        <span className="truncate text-[13px]">{how}</span>
+        {how && <span className="truncate text-[13px]">{how}</span>}
         <span className="text-muted-foreground truncate text-[12px]">
           {row.issuerName ? `${issuerShown(row.issuerName, language)} · ${when}` : when}</span>
       </span>

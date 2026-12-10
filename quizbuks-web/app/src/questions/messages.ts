@@ -47,7 +47,7 @@ const en = {
     keptTitle: 'Questions no longer asked',
     keptHint: '{{company}} stopped asking these. Your answers still decide the quizzes that were already set up with them; clear them below if you like.',
     answeredKept: 'Only answers to questions no longer asked',
-    verifyFirst: 'Verify your email address first to save or clear your answers.',
+    verifyFirst: 'Verify your e-mail address first to save or clear your answers.',
   },
 }
 

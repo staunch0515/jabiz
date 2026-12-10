@@ -1919,7 +1919,7 @@ describe('referrals (Q70)', () => {
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     expect(await screen.findByTestId('referral-offer')).toHaveTextContent(
-      'When a friend comes through your link and passes within 7 days, you get A tasting pack · worth 100 Kudos too, collected at the shop.')
+      'When a friend comes through your link and passes within 7 days, you get A tasting pack · worth 100 Kudos too, collected in store.')
     expect(await screen.findByTestId('referral-locked')).toHaveTextContent(
       'Pass this quiz yourself and light "Share with friends" on the Study Well skill map first, then you can share.')
     expect(screen.queryByTestId('referral-make')).toBeNull()

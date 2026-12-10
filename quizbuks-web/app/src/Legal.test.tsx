@@ -171,7 +171,7 @@ describe('a visitor', () => {
     expect(screen.queryByTestId('faq-answer')).toBeNull()
     expect(screen.getAllByTestId('faq-entry')[1]).toHaveAttribute('href', '/help/q/f1')
     // Signed out, the mail button asks to sign in first (the address is for signed-in users, Q7-8).
-    expect(screen.getByTestId('help-mail')).toHaveTextContent('Still stuck? Email us')
+    expect(screen.getByTestId('help-mail')).toHaveTextContent('Still stuck? E-mail us')
     expect(screen.getByTestId('help-mail')).toHaveAttribute('href', '/login?next=%2Fhelp')
     await userEvent.type(screen.getByTestId('help-search'), 'sign')
     await waitFor(() =>

@@ -9,7 +9,6 @@ import {
   SheetDescription,
   SheetTitle,
   Switch,
-  UI_NAMESPACE,
   useAppearance,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -204,7 +203,6 @@ function OtherLanguages({ language, name }: { language: ContentLanguage; name: s
 /** Light, dark or following the system, as three parts of one control (㉜). */
 function AppearanceRow() {
   const { t } = useTranslation(APP)
-  const { t: tUi } = useTranslation(UI_NAMESPACE)
   const { appearance, setAppearance } = useAppearance()
   const id = useId()
   return (
@@ -218,7 +216,7 @@ function AppearanceRow() {
               onClick={() => setAppearance(value)}
               className={cn('h-[34px] rounded-full text-sm',
                 chosen ? 'bg-background font-bold shadow-sm' : 'text-foreground')}>
-              {tUi(`appearance.${value}`)}
+              {t(`set.prefs.appearances.${value}`)}
             </button>
           )
         })}

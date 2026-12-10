@@ -51,7 +51,7 @@ test('anybody reads the help centre and the texts in effect, never a question no
   await expect(page.getByText(hidden)).toHaveCount(0)
   await page.getByTestId('help-search').fill(sponsorOnly)
   await expect(page.getByTestId('help-empty')).toBeVisible()
-  // Signed out, "Still stuck? Email us" asks to sign in first.
+  // Signed out, "Still stuck? E-mail us" asks to sign in first.
   await expect(page.getByTestId('help-mail')).toHaveAttribute('href', /\/taker\/login\?next=%2Fhelp$/)
 
   // The help has no row of text links (Q122b2): the texts are rows of About.
