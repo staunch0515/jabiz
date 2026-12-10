@@ -46,6 +46,9 @@ export interface AssetStats {
   /** Q119i: of those, the places holding a copy older than the asset, and the publications (a prize card's places). */
   staleUses: number
   publicationUses: number
+  /** P29 (S29-1): an image's size in pixels; null when it is not an image or the size is not known. */
+  imageWidth?: number | null
+  imageHeight?: number | null
 }
 
 /** By asset id. A library holds at most `qb.assets.max-count` (1,000 by default) assets: read a page at a time. */
@@ -61,6 +64,8 @@ export async function readAssetStats(): Promise<Map<string, AssetStats>> {
         uses: Number(row.uses) || 0,
         staleUses: Number(row.staleUses) || 0,
         publicationUses: Number(row.publicationUses) || 0,
+        imageWidth: Number(row.imageWidth) > 0 ? Number(row.imageWidth) : null,
+        imageHeight: Number(row.imageHeight) > 0 ? Number(row.imageHeight) : null,
       })
     }
     if (items.length < page) break

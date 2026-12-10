@@ -46,7 +46,7 @@ const en = {
       close: 'Close',
     },
     dialog: {
-      newTitle: 'A new asset',
+      newTitle: 'New asset',
       editTitle: 'Edit the asset',
       hint: 'Every problem is listed at once when saving.',
       kind: 'Kind',
@@ -181,8 +181,8 @@ const zh: typeof en = {
       close: '关闭',
     },
     dialog: {
-      newTitle: '新建资源',
-      editTitle: '修改资源',
+      newTitle: '新建素材',
+      editTitle: '修改素材',
       hint: '保存时一次列出全部问题。',
       kind: '种类',
       kindHint: '资源建好后种类不能改。',
@@ -316,8 +316,8 @@ const ja: typeof en = {
       close: '閉じる',
     },
     dialog: {
-      newTitle: '新しいリソース',
-      editTitle: 'リソースを編集',
+      newTitle: '新しい素材',
+      editTitle: '素材を編集',
       hint: '保存時に問題をまとめて表示します。',
       kind: '種類',
       kindHint: '種類はあとから変更できません。',
