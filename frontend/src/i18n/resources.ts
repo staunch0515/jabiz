@@ -697,7 +697,7 @@ const zh: Texts = {
     more: '还有更多项留待下次',
     started: '开始',
     finished: '结束',
-    by: '发起方',
+    by: '发起人',
     scheduler: '按计划',
     error: '错误',
     noFailing: '没有连续失败的项。',

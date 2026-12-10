@@ -404,7 +404,7 @@ JobDefinition.forEach("commerce.unpaid-order-expire", "0 10 3 * * *", ZoneId.of(
   每项仍是以系统身份运行的根流程（`internal()`），失败照常记入 `sys_job_item_failure`、成功照常写 `RECOVERED`。
 - **记录**：`sys_job_run` 的 `requested_by`、`request_seq_id`（平台迁移 `V63`，只加列；计划运行为空）。补跑的锁期间到点的计划运行为 `LOCKED`。
 - **权限**：`job.run` 属于受保护权限的缺省清单（10 §16.1，D48）。
-- **页面**：通用管理系统的"定时任务"（`/jobs`，`job.read`）：任务、种类、计划与下次时刻、最近运行（结果、项数、发起方）、连续失败的项；持有 `job.run` 的人点"补跑"，
+- **页面**：通用管理系统的"定时任务"（`/jobs`，`job.read`）：任务、种类、计划与下次时刻、最近运行（结果、项数、发起人）、连续失败的项；持有 `job.run` 的人点"补跑"，
   在对话框中从 `rerunTimes` 选择时刻（先选最近一次未全部成功的）并填写原因；运行中轮询列表与按请求的运行，结束后提示结果；等待超过 5 分钟即停止轮询并提示"尚未结束，稍后查看"。
 - **测试**：`JobRunProcessesTest`（可补跑的时刻与提供的时刻）、`JobRunRequestIT`（只重跑未成功的项、单流程任务重放、422 / 404 / 403 / `MFA_REQUIRED` / 409、操作与 `requested_by`、只追加）、`ProtectedGrantIT`（`job.run` 待审批）、前端 `JobsPage.test.tsx`。
 

@@ -11,21 +11,21 @@ site:
   language: zh
 
 # 下面每个邮箱都必须在这些域名之下（防止笔误把邀请寄到别处）。
-allowedEmailDomains: [gmail.com;126.com;qq.com]
+allowedEmailDomains: [example.com]
 
 # 账号。内容就位后才寄邀请；本人从邀请邮件设密码、在 /admin/ 登录并绑定二次验证，之后一分钟内得到这里写的角色。
 # 超级管理员另须运维确认：日志中会出现它的指纹，与本人核对后写进 JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS 并重启。
 # key 是登录名。邮箱写错了：只要本人还没接受邀请，改这里的 email 后重启，邀请就重寄到新地址。
 accounts:
   - key: account-a
-    email: staunch1975@126.com
-    name: quizbuksA
+    email: a@example.com
+    name: 示例 A
     language: zh
     roles: [QB_ADMIN_SUPER, QB_OPERATOR]
     report: true            # 首发完成的报告寄给它（至少一个账号写 true）
   - key: account-b
     email: b@example.com
-    name: quizbuksB
+    name: 示例 B
     language: zh
     roles: [QB_OPERATOR, QB_ADMIN_FINANCE, QB_ADMIN_CONTENT]
 
