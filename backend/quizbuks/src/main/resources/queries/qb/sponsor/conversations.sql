@@ -20,6 +20,8 @@ results:
   conversationId:  { from: QbConversation.conversationId }
   publicationId:   { from: QbConversation.publicationId }
   publicationName: { from: QbPublicationCard.name }
+  series:          { from: QbPublicationCard.series }
+  issueNo:         { from: QbPublicationCard.issueNo }
   takerName:       { from: QbProfile.displayName }
   status:          { from: QbConversation.status }
   closedBy:        { from: QbConversation.closedBy }
@@ -50,6 +52,9 @@ SELECT
     c.{{QbConversation.conversationId}} AS conversationId,
     c.{{QbConversation.publicationId}}  AS publicationId,
     p.{{QbPublicationCard.name}}        AS publicationName,
+    -- P25 (S18): "答「发布」第 3 期时问的"; none when the publication is in no series.
+    p.{{QbPublicationCard.series}}      AS series,
+    p.{{QbPublicationCard.issueNo}}     AS issueNo,
     t.{{QbProfile.displayName}}         AS takerName,
     c.{{QbConversation.status}}         AS status,
     c.{{QbConversation.closedBy}}       AS closedBy,

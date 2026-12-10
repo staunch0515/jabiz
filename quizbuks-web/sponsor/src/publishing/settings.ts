@@ -54,6 +54,9 @@ export interface PublicationSettings {
   redeemDescription: string | null
   /** Q123e: the prize's name; none in a file from before it. */
   prizeName?: string | null
+  /** P25: the series it is an issue of and its number; none in a file from before it or in no series. */
+  series?: string | null
+  issueNo?: number | null
   digitalDelivery: DigitalDelivery | null
   digitalDescription: string | null
   digitalSendDays: number | null
@@ -113,6 +116,7 @@ export function settingsOf(detail: PublicationDetail, conditions: readonly Condi
     rewardMethod: p.rewardMethod,
     redeemDescription: p.redeemDescription,
     ...(p.rewardMethod === 'OFFLINE_REDEEM' || p.rewardMethod === 'DIGITAL_PRIZE' ? { prizeName: p.prizeName ?? null } : {}),
+    ...(p.series && p.issueNo != null ? { series: p.series, issueNo: p.issueNo } : {}),
     digitalDelivery: p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalDelivery : null,
     digitalDescription: p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalDescription : null,
     digitalSendDays: p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalSendDays : null,
@@ -214,6 +218,8 @@ export function parseSettings(value: unknown): { settings: PublicationSettings }
       rewardMethod: oneOf(REWARD_METHODS, value.rewardMethod) ?? 'PLATFORM',
       redeemDescription: textOrNull(value.redeemDescription),
       ...(value.prizeName !== undefined ? { prizeName: textOrNull(value.prizeName) } : {}),
+      ...(value.series !== undefined || value.issueNo !== undefined
+        ? { series: textOrNull(value.series), issueNo: intOrNull(value.issueNo) } : {}),
       digitalDelivery: oneOf(DIGITAL_DELIVERIES, value.digitalDelivery),
       digitalDescription: textOrNull(value.digitalDescription),
       digitalSendDays: intOrNull(value.digitalSendDays),
@@ -306,6 +312,8 @@ export function formOfSettings(settings: PublicationSettings, placement: Placeme
     rewardMethod: settings.rewardMethod,
     redeemDescription: settings.redeemDescription ?? '',
     prizeName: settings.prizeName ?? '',
+    series: settings.series ?? '',
+    issueNo: text(settings.issueNo ?? null),
     digitalDelivery: settings.digitalDelivery,
     digitalDescription: settings.digitalDescription ?? '',
     digitalSendDays: text(settings.digitalSendDays),

@@ -4,6 +4,7 @@ import { PLAY, TREE } from '../ids'
 import { feedCard, type FeedCard } from '../play'
 import { graphOf, type Graph } from './states'
 import type { Startable, UnlitCount } from './KnowledgeMap'
+import type { UpcomingIssue } from './skill'
 
 /*
  * The knowledge graphs' reads (F-S3, docs/quizbuks/plans/impl/F-S3.md §2, §4), typed by hand after the templates
@@ -123,6 +124,21 @@ export async function readStartableCards(request: StartableRequest): Promise<Map
     byNode.set(node, [...(byNode.get(node) ?? []), feedCard(row)])
   }
   return byNode
+}
+
+/**
+ * P25 (⑱): the next issue of a series bound to each node, approved and not started yet (`qb.app.tree-upcoming`): a
+ * waiting node says 「等「一叶一山」第 4 期」.
+ */
+export async function readUpcoming(treeId: string): Promise<Map<string, UpcomingIssue>> {
+  const rows = (await runQuery<Row>(TREE.upcoming, { params: { treeId }, limit: 500 })).items
+  const out = new Map<string, UpcomingIssue>()
+  for (const row of rows) {
+    const node = str(row.nodeId)
+    const series = str(row.series)
+    if (node && series && row.issueNo != null) out.set(node, { series, issueNo: num(row.issueNo) })
+  }
+  return out
 }
 
 /** Q122d: how many people have lit each node of the map (`qb.app.tree-lit-counts`; none under the minimum group). */

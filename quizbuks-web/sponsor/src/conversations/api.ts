@@ -46,6 +46,9 @@ export interface ConversationRow {
   passed: boolean | null
   /** The taker's tier on the sponsor's tier graph, `{lang: text}` as JSON text (or plain text); null when none. */
   tierName: string | null
+  /** P25: the publication's series and issue ("第 3 期"); null in no series. */
+  series: string | null
+  issueNo: number | null
 }
 
 export interface Message {
@@ -66,6 +69,8 @@ function conversationRow(row: Row): ConversationRow {
     conversationId: String(row.conversationId),
     publicationId: String(row.publicationId),
     publicationName: String(row.publicationName ?? ''),
+    series: row.series == null ? null : String(row.series),
+    issueNo: row.issueNo == null ? null : Number(row.issueNo),
     takerName: text(row.takerName),
     status: String(row.status) as ConversationStatus,
     closedBy: text(row.closedBy) as ConversationRow['closedBy'],

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
+import { withIssue } from '../qb/issue'
 import { QB } from '../qb/messages'
 import { Link, navigate, Redirect, useLocation } from '../qb/router'
 import '../tree/messages'
@@ -175,7 +176,7 @@ function PublicationView({ detail, stale, onStale, tab }: {
         <PageHeader breadcrumb={<Breadcrumb />}
           // Q119v (S12, A12): the state and its time on the title's line (「… · 第 3 期 · 进行中 · 今天 20:00 截止」).
           title={<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="publication-title-line">
-            <span data-testid="publication-title">{publication.name}</span>
+            <span data-testid="publication-title">{withIssue(publication.name, publication, t)}</span>
             <span className="font-sans text-sm font-normal tracking-normal">
               <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
                 when={whenLabel(whenOf(publication, now))} />
@@ -441,7 +442,8 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
     <>
       <PageHeader breadcrumb={<Breadcrumb />}
         title={<span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span data-testid="publication-title">{detail?.publication.name || t('publishing.wizard.newTitle')}</span>
+          <span data-testid="publication-title">{detail?.publication.name
+            ? withIssue(detail.publication.name, detail.publication, t) : t('publishing.wizard.newTitle')}</span>
           {status}
         </span>}
         // S11: the head's content language (「中文 · 主 / 日本語 / English · 差 1 处」) before 「提交审核」.

@@ -33,6 +33,7 @@ import {
   type PublicationOption,
   type SaveOutput,
 } from '../../notices/api'
+import { withIssue } from '../../qb/issue'
 import { pickText } from '../../qb/legal'
 import { problemText } from '../../qb/problems'
 import { dayTime, noticeFate, noticeState } from './format'
@@ -408,7 +409,7 @@ export function NoticeView({ row, now, invited }: { row: NoticeRow; now: Date; i
       {row.publicationName && (
         <p className="flex flex-col gap-1.5">
           <span className="text-sm font-bold">{t('scholarNotices.composer.publication')}</span>
-          <span>{row.publicationName}</span>
+          <span>{withIssue(row.publicationName, row, t)}</span>
         </p>
       )}
       <LanguageTabs language={language} onChange={setLanguage}

@@ -17,7 +17,7 @@ import { useMainlandChina } from '../qb/region'
 import { shownLanguages } from '../qb/api'
 import { useSoundSetting } from '../qb/SoundSettings'
 import { Link, navigate, useLocation } from '../qb/router'
-import { readLitCounts, readMap, readMapSummary, readMyMaps, readStartable, readStartableCards, type MapSummary } from '../qb/tree/api'
+import { readLitCounts, readMap, readMapSummary, readMyMaps, readStartable, readStartableCards, readUpcoming, type MapSummary } from '../qb/tree/api'
 import { CenterView } from '../qb/tree/CenterView'
 import { GlobalMap } from '../qb/tree/GlobalMap'
 import type { Direction } from '../qb/tree/globalLayout'
@@ -253,6 +253,9 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
     enabled: !region.pending && languages !== null })
   const counts = useQuery({ queryKey: ['qb', 'map-lit-counts', map.treeId], queryFn: () => readLitCounts(map.treeId),
     enabled: view === 'tree' })
+  // P25 (⑱): a waiting skill whose next issue of a series is approved says which one (the list only).
+  const upcoming = useQuery({ queryKey: ['qb', 'map-upcoming', map.treeId], queryFn: () => readUpcoming(map.treeId),
+    enabled: view === 'list' })
   const skills = useMemo(() => graph.data
     ? skillMap(graph.data, statesOf(graph.data, new Set(cards.data?.keys() ?? []))) : null, [graph.data, cards.data])
   const pickView = (next: View) => {
@@ -295,7 +298,7 @@ function MapView({ map, country }: { map: MapSummary; country: string | null }) 
       action={<Button variant="outline" onClick={() => { void graph.refetch(); void cards.refetch() }}>
         {t('maps.retry')}</Button>} />
   } else if (!skills) body = <PageState kind="notFound" description={t('maps.notFound')} />
-  else if (view === 'list') body = <NodeList map={skills} cards={cards.data} onOpen={open} />
+  else if (view === 'list') body = <NodeList map={skills} cards={cards.data} upcoming={upcoming.data} onOpen={open} />
   else {
     const center = defaultCenter(skills, asked, stored(centerKey(map.treeId)))
     const seeing = (

@@ -74,6 +74,8 @@ results:
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
   redeemDescription: { from: QbPublicationCard.redeemDescription }
   prizeName:      { from: QbPublicationCard.prizeName }
+  series:         { from: QbPublicationCard.series }
+  issueNo:        { from: QbPublicationCard.issueNo }
   digitalDelivery: { from: QbPublicationCard.digitalDelivery }
   digitalDescription: { from: QbPublicationCard.digitalDescription }
   audience:       { from: QbPublicationCard.audience }
@@ -213,6 +215,8 @@ SELECT
     d.rewardMethod AS rewardMethod,
     d.redeemDescription AS redeemDescription,
     d.prizeName AS prizeName,
+    d.series AS series,
+    d.issueNo AS issueNo,
     d.digitalDelivery AS digitalDelivery,
     d.digitalDescription AS digitalDescription,
     d.audience AS audience,
@@ -333,6 +337,9 @@ SELECT
     -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
              c.{{QbPublicationCard.prizeName}}) AS prizeName,
+    -- P25 (board ②): the series and issue under the sponsor's name, "一叶一山 · 第 3 期" (none: the slogan).
+    c.{{QbPublicationCard.series}}         AS series,
+    c.{{QbPublicationCard.issueNo}}        AS issueNo,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,

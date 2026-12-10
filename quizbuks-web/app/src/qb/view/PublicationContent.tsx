@@ -4,6 +4,7 @@ import { Fragment, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileImage } from '../FileImage'
 import { BrandMark } from '../Illustrations'
+import { seriesIssue } from '../issue'
 import { pickText } from '../legal'
 import { QB } from '../messages'
 import { sponsorPagePath } from '../page'
@@ -171,6 +172,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
 
   // The author row (board ②): the picture 40 px, the name 15/700 and the slogan 13 px under it (decision 1 of
   // 2026-12-03: the page's headline, else the name alone); the whole row leads to the Sponsor's page when published.
+  // P25: an issue of a series says so in the slogan's place, 「一叶一山 · 第 3 期」 as the board draws it.
+  const second = seriesIssue(p, t) || p.sponsorHeadline
   const pagePath = p.sponsorHandle && linkSponsor && !draft && !official ? sponsorPagePath(p.sponsorHandle) : null
   const who = official ? (
     <>
@@ -185,8 +188,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       <SponsorPicture avatar={p.sponsorAvatar} name={sponsor} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px] leading-5 font-bold" data-testid="detail-sponsor">{sponsor}</span>
-        {p.sponsorHeadline && <span className="text-muted-foreground truncate text-[13px] leading-[18px]"
-          data-testid="detail-sponsor-slogan">{p.sponsorHeadline}</span>}
+        {second && <span className="text-muted-foreground truncate text-[13px] leading-[18px]"
+          data-testid="detail-sponsor-slogan">{second}</span>}
       </span>
     </>
   )

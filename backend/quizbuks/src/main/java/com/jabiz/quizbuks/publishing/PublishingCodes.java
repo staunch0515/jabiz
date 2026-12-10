@@ -156,6 +156,12 @@ public final class PublishingCodes {
     public static final String CHALLENGE_REFERRAL = "QB_PUBLICATION_CHALLENGE_REFERRAL";
     public static final String CHALLENGE_ENTRY_FEE = "QB_PUBLICATION_CHALLENGE_ENTRY_FEE";
     public static final String CHALLENGE_SHARED_VIDEO = "QB_PUBLICATION_CHALLENGE_SHARED_VIDEO";
+    /** P25: a series and its issue number go together (both or neither). */
+    public static final String SERIES_PAIR = "QB_PUBLICATION_SERIES_PAIR";
+    /** P25: the issue number is out of 1..{@link PublishingLimits#MAX_ISSUE}. */
+    public static final String ISSUE_RANGE = "QB_PUBLICATION_ISSUE_RANGE";
+    /** P25: another submitted publication of the publisher has the same issue of the series. */
+    public static final String ISSUE_TAKEN = "QB_PUBLICATION_ISSUE_TAKEN";
     /** Every code above that is publishing's own (not the shared review and account codes). */
 
     public static final List<String> ALL = List.of(NAME_BLANK, REGIONS_FORMAT, AUDIENCE_INVALID, TIME_LIMIT_RANGE, SCORE_RANGE,
@@ -174,7 +180,8 @@ public final class PublishingCodes {
         SWITCH_PICK, PICK_RANGE, PICK_UNEQUAL_POINTS, PICK_SURVEY,
         ENTRY_FEE_RANGE, ENTRY_FEE_NOT_ALLOWED, ENTRY_FEE_OFF, NODE_UNKNOWN, NODE_NOT_BINDABLE, NODE_SPONSOR_LIT,
         CHALLENGE_REWARD, CHALLENGE_INVITED, CHALLENGE_REFERRAL, CHALLENGE_ENTRY_FEE, CHALLENGE_SHARED_VIDEO,
-        PICK_REQUIRED, PICK_TOO_MANY, PICK_DIFFICULTY_SHORT, PICK_DIFFICULTY_UNSET, PICK_DIFFICULTY_INVALID);
+        PICK_REQUIRED, PICK_TOO_MANY, PICK_DIFFICULTY_SHORT, PICK_DIFFICULTY_UNSET, PICK_DIFFICULTY_INVALID,
+        SERIES_PAIR, ISSUE_RANGE, ISSUE_TAKEN);
 
     private PublishingCodes() {}
 }

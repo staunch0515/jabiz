@@ -20,6 +20,8 @@ const en = {
   verifyFirst: 'Verify your e-mail address first: we sent you a link. Saving works once it is verified.',
   checkAgain: 'I have verified it',
   stillUnverified: 'Your address is not verified yet. Open the link in the mail, then try again.',
+  // P25: a publication's issue of its series ("一叶一山 · 第 3 期").
+  issue: { number: 'Issue {{n}}' },
   account: {
     title: 'Account',
     email: 'E-mail address',
@@ -181,6 +183,7 @@ const zh: typeof en = {
   verifyFirst: '请先验证邮箱：我们已向你发送了链接。验证之后才能保存。',
   checkAgain: '我已验证',
   stillUnverified: '邮箱尚未验证。请打开邮件中的链接后再试。',
+  issue: { number: '第 {{n}} 期' },
   account: {
     title: '账户',
     email: '邮箱',
@@ -336,6 +339,7 @@ const ja: typeof en = {
   verifyFirst: 'まずメールアドレスを確認してください（リンクをお送りしました）。確認後に保存できます。',
   checkAgain: '確認しました',
   stillUnverified: 'メールアドレスはまだ確認されていません。メールのリンクを開いてから、もう一度お試しください。',
+  issue: { number: '第{{n}}回' },
   account: {
     title: 'アカウント',
     email: 'メールアドレス',

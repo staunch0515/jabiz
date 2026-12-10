@@ -4,7 +4,7 @@ import { conversationPath, CONVERSATIONS_PATH, type ConversationRow, type Conver
 import { SPONSOR } from '../../messages'
 import { spaLink } from '../../shell/links'
 import { initialOf } from '../../shell/SponsorMenu'
-import { when } from './format'
+import { publicationLine, when } from './format'
 import { CONV_IDS } from './ids'
 import './messages'
 
@@ -99,7 +99,7 @@ export function ThreadList({ status, openCount, rows, loading, failed, onRetry, 
                         <span className="text-muted-foreground flex-none text-xs">
                           {when(row.lastMessageAt, now, i18n.language, t, false)}</span>
                       </span>
-                      <span className="text-muted-foreground truncate text-xs">{row.publicationName}</span>
+                      <span className="text-muted-foreground truncate text-xs">{publicationLine(row, t)}</span>
                       <span className="truncate text-sm">{last}</span>
                     </span>
                   </>,

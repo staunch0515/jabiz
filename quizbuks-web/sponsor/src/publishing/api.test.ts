@@ -53,6 +53,8 @@ const FORM: PublicationForm = {
   referralDays: '7',
   languages: [],
   translations: {},
+  series: '',
+  issueNo: '',
 }
 
 describe('the publishing paths', () => {
@@ -80,7 +82,7 @@ describe('the wizard\'s form', () => {
         { tierId: 't1', fromScore: 0, toScore: 1, reward: 0 },
         { tierId: null, fromScore: 2, toScore: 2, reward: 100 },
       ], rewardMethod: 'PLATFORM', redeemDescription: null, audience: 'PUBLIC', referral: null,
-      treeId: null, treeNodeId: null } })
+      treeId: null, treeNodeId: null, series: null, issueNo: null } })
   })
 
   it('sends "referrals welcome" whole when switched on, the rules in the catalog\'s order (Q70)', () => {

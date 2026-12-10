@@ -20,6 +20,8 @@ results:
   body:             { from: QbBroadcast.body }
   publicationId:    { from: QbBroadcast.publicationId }
   publicationName:  { from: QbPublicationCard.name }
+  series:           { from: QbPublicationCard.series }
+  issueNo:          { from: QbPublicationCard.issueNo }
   regions:          { from: QbBroadcast.regions }
   scheduledAt:      { from: QbBroadcast.scheduledAt }
   sentAt:           { from: QbBroadcast.sentAt }
@@ -62,6 +64,9 @@ SELECT
     b.{{QbBroadcast.body}}          AS body,
     b.{{QbBroadcast.publicationId}} AS publicationId,
     c.{{QbPublicationCard.name}}    AS publicationName,
+    -- P25 (S19): "一片叶子背后的山 · 第 3 期"; none when the publication is in no series.
+    c.{{QbPublicationCard.series}}  AS series,
+    c.{{QbPublicationCard.issueNo}} AS issueNo,
     b.{{QbBroadcast.regions}}       AS regions,
     b.{{QbBroadcast.scheduledAt}}   AS scheduledAt,
     b.{{QbBroadcast.sentAt}}        AS sentAt,

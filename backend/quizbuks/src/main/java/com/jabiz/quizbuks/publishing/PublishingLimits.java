@@ -24,6 +24,10 @@ public final class PublishingLimits {
     public static final int TICK_BATCH = 2_000;
 
     public static final int NAME_LENGTH = 100;
+    /** P25: a series' name (the publications of one publisher with the same name are its issues). */
+    public static final int SERIES_LENGTH = 40;
+    /** P25: the highest issue number of a series. */
+    public static final int MAX_ISSUE = 999;
     public static final int REJECT_REASON_LENGTH = 500;
     /**
      * Longest JSON of a card's tiers ({@link CardTiers}): some 100 characters a tier at most (a key, two scores of six

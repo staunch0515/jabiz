@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { ConversationRow } from '../../conversations/api'
+import { issueNumber, withIssue } from '../../qb/issue'
 import { pickText } from '../../qb/legal'
 import { shortDate, shortTime } from '../../rows/RowList'
 
@@ -33,10 +34,22 @@ export function tierText(raw: string | null, language: string): string {
   return raw
 }
 
-/** The thread's line under the name: "答「发布」时问的 · 合格 45 分 · 中级茶客", leaving out what is unknown. */
+/** The list row's publication: "一片叶子背后的山 · 第 3 期" (P25, board S18), the name alone in no series. */
+export function publicationLine(row: ConversationRow, t: TFunction): string {
+  return row.publicationName ? withIssue(row.publicationName, row, t) : ''
+}
+
+/**
+ * The thread's line under the name: "答「发布」第 3 期时问的 · 合格 45 分 · 中级茶客" (board S18), leaving out what is
+ * unknown (the issue in no series, P25).
+ */
 export function aboutLine(row: ConversationRow, language: string, t: TFunction): string {
   const parts: string[] = []
-  if (row.publicationName) parts.push(t('conversations.asked', { publication: row.publicationName }))
+  const issue = issueNumber(row, t)
+  if (row.publicationName) {
+    parts.push(issue ? t('conversations.askedIssue', { publication: row.publicationName, issue })
+      : t('conversations.asked', { publication: row.publicationName }))
+  }
   if (row.score !== null && Number.isFinite(row.score)) {
     const score = row.score.toLocaleString(language)
     parts.push(row.passed === true ? t('conversations.passedScore', { score })

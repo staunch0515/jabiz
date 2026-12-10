@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Thumbnail } from '../content/ContentImage'
 import { SPONSOR } from '../messages'
+import { withIssue } from '../qb/issue'
 import { checkPublication, type PublicationRow as Publication } from '../publishing/api'
 import { missingItems, useMissingText } from '../publishing/missing'
 import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
@@ -95,7 +96,7 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
         title={(
           <Link to={publicationPath(p.publicationId)} data-testid="publication-link"
             className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline">
-            {p.name}
+            {withIssue(p.name, p, t)}
           </Link>
         )}
         badges={<>

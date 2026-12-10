@@ -133,7 +133,25 @@ public final class PublicationProcesses {
         @Size(max = 36) String treeId, @Size(max = 36) String treeNodeId,
         @Size(max = 3) Map<@NotNull @Size(max = 8) String, Integer> pickByDifficulty,
         @Min(1) @Max(PublicationExposure.MAX_PURCHASED) Long exposureRequested,
-        @Size(max = PrizeNames.LENGTH) String prizeName) {
+        @Size(max = PrizeNames.LENGTH) String prizeName,
+        @Size(max = PublishingLimits.SERIES_LENGTH) String series, Integer issueNo) {
+
+        /** As before P25: in no series. */
+        public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
+            Instant endAt, Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners,
+            List<TierInput> tiers, Long baseRevision, String rewardMethod, String redeemDescription, String audience,
+            String digitalDelivery, String digitalDescription, Integer digitalSendDays, String digitalContent,
+            UUID cover, ReferralInput referral, List<String> languages,
+            Map<String, Map<String, String>> translations, List<String> confirmed, Integer pickCount,
+            String benefitPurchaseId, BigDecimal entryFee, Map<String, UUID> covers, PublicationAssets assets,
+            String treeId, String treeNodeId, Map<String, Integer> pickByDifficulty, Long exposureRequested,
+            String prizeName) {
+            this(publicationId, versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap,
+                maxWinners, tiers, baseRevision, rewardMethod, redeemDescription, audience, digitalDelivery,
+                digitalDescription, digitalSendDays, digitalContent, cover, referral, languages, translations,
+                confirmed, pickCount, benefitPurchaseId, entryFee, covers, assets, treeId, treeNodeId,
+                pickByDifficulty, exposureRequested, prizeName, null, null);
+        }
 
         /** As before Q123e: the prize's name taken from its description ({@link PrizeNames#of}). */
         public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
@@ -148,7 +166,7 @@ public final class PublicationProcesses {
                 maxWinners, tiers, baseRevision, rewardMethod, redeemDescription, audience, digitalDelivery,
                 digitalDescription, digitalSendDays, digitalContent, cover, referral, languages, translations,
                 confirmed, pickCount, benefitPurchaseId, entryFee, covers, assets, treeId, treeNodeId,
-                pickByDifficulty, exposureRequested, null);
+                pickByDifficulty, exposureRequested, null, null, null);
         }
 
         /** As before F-M8: asks for no exposures. */
@@ -568,6 +586,9 @@ public final class PublicationProcesses {
             ? "redeemDescription" : "digitalDescription");
         boolean prizeNameWritten = input.prizeName() != null && !input.prizeName().isBlank();
         values.put("prizeName", !PrizeNames.named(method) ? null : PrizeNames.of(input.prizeName(), prizeDescription));
+        // P25: the series it is an issue of, and its number (both or neither, PublicationSeries).
+        values.put("series", PublicationSeries.name(input.series()));
+        values.put("issueNo", decimal(input.issueNo()));
         // Q73b: the languages offered and the texts in the other ones, each keeping the base hash it was made from
         // while it is unchanged (a changed base text leaves its translations out of date).
         String base = version == null ? null : String.valueOf((Object) version.get("language"));
@@ -834,6 +855,9 @@ public final class PublicationProcesses {
             problems.addAll(PublicationEditing.methodProblems(ctx, PublicationEditing.methodOf(values)));
         }
         problems.addAll(PublicationEditing.languageProblems(values, version));
+        // P25: a series and its issue go together (a taken issue is said at the submission).
+        problems.addAll(PublicationSeries.problems((String) values.get("series"),
+            PublicationSeries.issue(values.get("issueNo"))));
         ReferralPolicy referral = ReferralPolicy.fromJson(values.get("referral"));
         if (referral != null && RewardMethod.ALL.contains(referral.method())) {
             PublicationEditing.methodProblems(ctx, referral.method()).forEach(v -> problems.add(
@@ -949,6 +973,8 @@ public final class PublicationProcesses {
             .steps(b -> PublicationNodes.load(b, ctx -> PublicationNodes.binding(PublicationEditing.publication(ctx))))
             .steps(PublicationEditing::loadSponsor)
             .steps(b -> PublicationEditing.loadSponsorMethods(b, firstLaunch))
+            // P25: the publisher's publications, for the copy's issue (the next of the source's series).
+            .steps(b -> PublicationEditing.loadSponsorPublications(b, PublicationEditing::publication))
             .steps(b -> PublicationEditing.loadVersion(b, ctx -> {
                 UUID given = ctx.get(INPUT, CopyInput.class).versionId();
                 return given != null ? given : PublicationEditing.publication(ctx).get("versionId");
@@ -995,6 +1021,11 @@ public final class PublicationProcesses {
             values.put(field, source.get(field));
         }
         values.put("rewardMethod", PublicationEditing.methodOf(source.attributes()));
+        // P25: the copy is the next issue of the source's series (S12 "copy into a new publication", S7 "新建第 4 期").
+        String series = PublicationSeries.name((String) source.get("series"));
+        Integer issue = PublicationSeries.next(series, PublicationEditing.issues(ctx));
+        values.put("series", issue == null ? null : series);
+        values.put("issueNo", decimal(issue));
         // Q25: the audience is copied, the invitation list is not (a copy invites its own people).
         values.put("audience", Audience.of(source.get("audience")));
         if (input.startAt() != null) {

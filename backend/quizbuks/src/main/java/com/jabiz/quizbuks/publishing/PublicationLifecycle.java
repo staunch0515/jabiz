@@ -284,6 +284,13 @@ public final class PublicationLifecycle {
                 .forEach(ctx::reject);
         }
         PublicationEditing.languageProblems(publication.attributes(), version).forEach(ctx::reject);
+        // P25: a series and its issue go together, and the issue is the publication's own within its series.
+        String series = (String) publication.get("series");
+        Integer issueNo = PublicationSeries.issue(publication.get("issueNo"));
+        PublicationSeries.problems(series, issueNo).forEach(ctx::reject);
+        if (PublicationSeries.taken(publication.id(), series, issueNo, PublicationEditing.issues(ctx))) {
+            ctx.reject(PublicationSeries.takenProblem(series, issueNo));
+        }
         benefitProblems(ctx, publication);
         // F-S12: the shared video it picked is still in the catalog (not withdrawn or taken down since).
         PublicationSharedVideos.submitProblems(ctx, publication).forEach(ctx::reject);

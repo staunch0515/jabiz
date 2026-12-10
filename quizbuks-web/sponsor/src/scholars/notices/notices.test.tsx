@@ -36,7 +36,7 @@ const DRAFT = { ...BASE, broadcastId: 'b1', status: 'DRAFT', title: { zh: '滇�
   body: { zh: '讲临沧的古树滇红：为什么同一棵树，春茶和秋茶颜色不一样。合格的前 100 位各得 30 学分。', ja: '臨滄の古樹滇紅の話。' },
   publicationId: 'p1', publicationName: '滇红的颜色从哪里来', scheduledAt: at(12, 5, 10), revision: 4 }
 const TODAY = { ...BASE, broadcastId: 'b2', status: 'SENT', title: { zh: '今晚 8 点截止，试饮装还有 38 份' },
-  publicationId: 'p2', publicationName: '一片叶子背后的山 · 第 3 期', sentAt: at(12, 2, 9), revision: 2 }
+  publicationId: 'p2', publicationName: '一片叶子背后的山', series: '一叶一山', issueNo: 3, sentAt: at(12, 2, 9), revision: 2 }
 const COUNTED = { ...BASE, broadcastId: 'b3', status: 'SENT', title: { zh: '台地茶的答案解析已经补上' },
   body: { zh: '补上了。' }, publicationId: 'p3', publicationName: '台地茶和古树茶，喝得出来吗', sentAt: at(11, 25, 10),
   audienceCount: 500, snapshotAt: at(12, 2, 4), reads: 180, clicks: 40, conversions: 22, revision: 3 }
