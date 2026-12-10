@@ -233,6 +233,13 @@ describe('the public page (Q119g, board S33)', () => {
     await screen.findByTestId('editor-outline')
     // Basics lack a tagline (!), no cover, the address is set, no website, no products.
     await waitFor(() => expect(marks()).toEqual(['Needs you', '', 'Complete', '', '']))
+    // S33-2 (walk B): solid discs as the board draws them, a white ✓ / ! on green / terracotta, a pale empty one.
+    const discs = within(screen.getByTestId('editor-outline')).getAllByRole('link')
+      .map((link) => link.querySelector('[data-mark]'))
+    expect(discs.map((disc) => disc?.getAttribute('data-mark'))).toEqual(['todo', 'none', 'done', 'none', 'none'])
+    expect(discs[0]).toHaveClass('bg-warning', 'text-warning-foreground', 'rounded-full', 'size-5')
+    expect(discs[2]).toHaveClass('bg-success', 'text-success-foreground', 'rounded-full', 'size-5')
+    expect(discs[1]).toHaveClass('bg-muted-foreground/30', 'rounded-full')
     await userEvent.type(screen.getByTestId('s33-headline'), 'Fresh')
     expect(marks()[0]).toBe('Complete')
   })
@@ -316,7 +323,8 @@ describe('the public page (Q119g, board S33)', () => {
       const { calls } = server()
       renderPage()
       await userEvent.click(await screen.findByTestId('tab-address'))
-      expect(screen.queryByTestId('editor-language')).toBeNull()
+      // S33-1 (walk B): the switch is on top with the one language alone too.
+      expect(within(screen.getByTestId('editor-language')).getAllByRole('button')).toHaveLength(1)
       await userEvent.click(screen.getByTestId('sponsor-page-offer-zh'))
       // The switch says what is left in Chinese; the address is to do until then.
       expect(screen.getByTestId('editor-language-zh')).toHaveAttribute('data-left', '1')

@@ -235,7 +235,7 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
                       }}>
                       <button type="button" draggable data-testid="product-drag"
                         aria-label={t('products.board.drag', { name: product.name })}
-                        className="text-muted-foreground hover:text-foreground cursor-grab rounded p-1"
+                        className="text-muted-foreground/70 hover:text-foreground -mx-1 cursor-grab rounded p-1"
                         onDragStart={(event: DragEvent) => {
                           event.dataTransfer.effectAllowed = 'move'
                           setDragging(index)
@@ -245,7 +245,8 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
                           if (event.key === 'ArrowUp') { event.preventDefault(); move(index, index - 1) }
                           if (event.key === 'ArrowDown') { event.preventDefault(); move(index, index + 1) }
                         }}>
-                        <GripVertical className="size-4" aria-hidden />
+                        {/* Board S29b: "⋮⋮" at 18 px, two columns of dots. */}
+                        <GripVertical className="size-5" strokeWidth={2.5} aria-hidden />
                       </button>
                       <button type="button" aria-pressed={selected} onClick={() => choose(product.productId)}
                         className="flex min-w-0 flex-1 items-center gap-3 text-left" data-testid="product-open">
@@ -427,7 +428,8 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
   return (
     <form noValidate onSubmit={submit} className="bg-card flex flex-col gap-4 rounded-2xl border p-4"
       data-testid="product-panel">
-      <LanguageSwitch className="self-start" />
+      {/* Board S29b: the page's languages always on top ("名称和简介跟着上面的语言切换写译文"), one alone too. */}
+      <LanguageSwitch className="self-start" single />
       <h2 className="font-desk-serif text-lg font-semibold" data-testid="product-panel-name">
         {product ? product.name : t('products.board.newTitle')}
       </h2>
@@ -447,12 +449,13 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
               : <span className="bg-muted text-muted-foreground flex size-[110px] items-center justify-center rounded-lg"
                 aria-hidden><ImageIcon className="size-6" /></span>}
             <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-image`} className="sr-only">{t('products.image')}</Label>
               <Button type="button" variant="outline" size="sm" className="border-qb-outline rounded-full" disabled={uploading > 0} data-testid="product-image-change"
                 onClick={() => document.getElementById(`${id}-image`)?.click()}>
                 {form.image ? t('products.board.changeImage') : t('products.board.addImage')}
               </Button>
+              {/* Reached only through the button above (S29b has no "图片" label); named for assistive tech all the same. */}
               <input id={`${id}-image`} type="file" accept={IMAGE_TYPES} className="sr-only" tabIndex={-1}
+                aria-label={t('products.image')}
                 data-testid="product-image" onChange={async (event) => {
                   const file = event.target.files?.[0]
                   event.target.value = ''
