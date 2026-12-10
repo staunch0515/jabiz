@@ -463,7 +463,9 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
           {runs.map((run) => {
             const missing = survey ? 0 : unexplainedIn(run.from, run.to)
             return item(`q${run.from}`, runName(t, run), current === run, () => go('questions', run.from),
-              missing > 0 ? t('previewPage.unexplained', { count: missing }) : run.changed ? t('previewPage.changed') : undefined,
+              // P29 (S14-1): a changed question keeps 「改过」, and says 「没解析」 beside it when it has none.
+              run.changed ? t(missing > 0 ? 'previewPage.changedUnexplained' : 'previewPage.changed')
+                : missing > 0 ? t('previewPage.unexplained', { count: missing }) : undefined,
               missing > 0)
           })}
           {head(t('previewPage.groups.after'))}
