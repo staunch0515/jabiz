@@ -34,6 +34,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ArrowLeft, Plus } from 'lucide-react'
 import { useDeferredValue, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { dateTime } from '../rows/RowList'
 import { neutralName } from '../content/api'
 import { SPONSOR } from '../messages'
 import { type PublicationStatus } from '../publishing/api'
@@ -42,7 +43,6 @@ import { useStatusLabel } from '../publishing/shared'
 import { FileImage } from '../qb/FileImage'
 import { pickText } from '../qb/legal'
 import { formatKudos } from '../qb/kudos'
-import { formatWhen } from '../qb/when'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
@@ -384,7 +384,7 @@ function OfferRows({ offers }: { offers: { data?: Offer[]; isPending: boolean; i
 type ListQuery<T> = { data?: T[]; isPending: boolean; isError: boolean; refetch: () => unknown }
 
 function ConversationRows({ side, list }: { side: Side; list: ListQuery<Conversation> }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   return (
     <>
       <SideTabs side={side} base={BENEFIT_CONVERSATIONS_PATH} mine={t('s20.mine.conversations')}
@@ -398,7 +398,7 @@ function ConversationRows({ side, list }: { side: Side; list: ListQuery<Conversa
             <BenefitRow key={c.conversationId} data-testid="benefit-conversation-row" data-id={c.conversationId}
               data-unread={c.unread ? 'true' : 'false'} unread={c.unread} kind="GOODS"
               title={<>{c.offerName}{c.unread && <Badge className="ml-2 align-middle">{t('s20.newMessage')}</Badge>}</>}
-              sub={`${c.otherCompany ?? '—'} · ${formatWhen(c.lastMessageAt)}`}
+              sub={`${c.otherCompany ?? '—'} · ${dateTime(c.lastMessageAt, i18n.language)}`}
               how={c.lastBody ?? undefined}
               actions={<Button asChild variant="outline" size="sm">
                 <Link to={conversationPath(c.conversationId, side)} data-testid="benefit-conversation-open">
@@ -619,7 +619,7 @@ function SideTabs({ side, base, mine, received }: { side: Side; base: string; mi
 
 /** One conversation about a benefit: the messages and a box to write; opening it marks it read. */
 export function BenefitConversationPage({ conversationId, side }: { conversationId: string; side: Side }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
   const key = [...BENEFITS_QUERY, 'conversation', side, conversationId]
@@ -662,7 +662,7 @@ export function BenefitConversationPage({ conversationId, side }: { conversation
             className={cn('flex max-w-[85%] flex-col gap-1 rounded-lg border p-3',
               message.mine ? 'bg-accent self-end' : 'self-start')}>
             <span className="text-muted-foreground text-xs">
-              {message.mine ? t('benefits.conversations.you') : other}{' · '}{formatWhen(message.createdAt)}
+              {message.mine ? t('benefits.conversations.you') : other}{' · '}{dateTime(message.createdAt, i18n.language)}
             </span>
             <span className="text-sm whitespace-pre-wrap break-words">
               {message.body ?? <em className="text-muted-foreground">{t('benefits.conversations.erased')}</em>}
@@ -905,7 +905,7 @@ function PurchaseForm({ purchase, offerId }: { purchase: Purchase | null; offerI
 
 /** The provider's view: what the sponsor says, the proofs, and the answer to a purchase waiting for it. */
 function ProviderAnswer({ purchase }: { purchase: Purchase }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   const queryClient = useQueryClient()
   const [declining, setDeclining] = useState(false)
@@ -935,7 +935,7 @@ function ProviderAnswer({ purchase }: { purchase: Purchase }) {
         </>}
       </dl>
       {purchase.status === 'CONFIRMED' && purchase.confirmedAt && (
-        <p className="text-sm">{t('benefits.purchases.confirmedAt', { when: formatWhen(purchase.confirmedAt) })}</p>
+        <p className="text-sm">{t('benefits.purchases.confirmedAt', { when: dateTime(purchase.confirmedAt, i18n.language) })}</p>
       )}
       {purchase.status === 'PENDING_PROVIDER' && (
         <div className="flex flex-wrap gap-2">

@@ -348,8 +348,11 @@ describe('benefit partners (S20–S23)', () => {
     expect(row).toHaveTextContent('Beef noodles')
     expect(row).toHaveTextContent('30 each is fine')
     // Walk B S20-1: the time as people read one, to the minute (never 「2026-12-10 17:33:47」).
-    expect(row.textContent).not.toMatch(/\d{1,2}:\d{2}:\d{2}/)
+    // As the boards write it (「12月10日 22:08」, as the prize rows): no seconds, no ISO date, and no year in the current
+    // one (the row's message is from 2026; `dateTime` tests a past year).
+    expect(row.textContent).not.toMatch(/\d{1,2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}/)
     expect(row.textContent).toMatch(/\d{1,2}:\d{2}/)
+    if (new Date().getFullYear() === 2026) expect(row.textContent).not.toContain('2026')
     expect(within(row).getByTestId('benefit-conversation-open')).toHaveAttribute('href', conversationPath('c1', 'SPONSOR'))
     expect(screen.getByTestId('benefit-side-sponsor')).toHaveAttribute('aria-current', 'page')
     await expectAccessible(container)
