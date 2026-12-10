@@ -6,7 +6,7 @@ import type { FeedCard } from '../play'
 import { Link } from '../router'
 import { StateIcon } from './NodeGlyph'
 import { useSay } from './say'
-import { GROUP_ORDER, summary, type SkillMap, type SkillNode } from './skill'
+import { GROUP_ORDER, summary, type SkillMap, type SkillNode, type UpcomingIssue } from './skill'
 import type { NodeState } from './states'
 
 /** How many of "等下一场" show before "还有 N 个等下一场" (⑱). */
@@ -17,10 +17,12 @@ export const WAITING_SHOWN = 3
  * folded). A row says the skill, its level and what it still needs; one that can be challenged has "挑战" to its
  * quiz, every row opens the skill in the centre view.
  */
-export function NodeList({ map, cards, onOpen }: {
+export function NodeList({ map, cards, upcoming, onOpen }: {
   map: SkillMap
   /** The quizzes the person can start now, by skill (`qb.app.feed` with `tree`). */
   cards: ReadonlyMap<string, FeedCard[]>
+  /** P25: the next issue of a series waiting to start, by skill (`qb.app.tree-upcoming`); none read. */
+  upcoming?: ReadonlyMap<string, UpcomingIssue>
   onOpen: (nodeId: string) => void
 }) {
   const { say, t } = useSay()
@@ -33,7 +35,7 @@ export function NodeList({ map, cards, onOpen }: {
   }
   const row = (skill: SkillNode) => (
     <NodeRow key={skill.node.nodeId} skill={skill} map={map} card={cards.get(skill.node.nodeId)?.[0] ?? null}
-      onOpen={onOpen} />
+      upcoming={upcoming?.get(skill.node.nodeId) ?? null} onOpen={onOpen} />
   )
   const lit = byState.get('LIT')!
   return (
@@ -76,15 +78,16 @@ export function NodeList({ map, cards, onOpen }: {
   )
 }
 
-function NodeRow({ skill, map, card, onOpen }: {
+function NodeRow({ skill, map, card, upcoming, onOpen }: {
   skill: SkillNode
   map: SkillMap
   card: FeedCard | null
+  upcoming: UpcomingIssue | null
   onOpen: (nodeId: string) => void
 }) {
   const { say, text } = useSay()
   const name = text(skill.node.name)
-  const line = summary(skill, map.nodes, card?.name ?? null)
+  const line = summary(skill, map.nodes, card?.name ?? null, upcoming)
   const [lead, ...rest] = line
   const said = skill.state === 'MISSING' && lead
     ? say(lead) + rest.map(say).join('、')

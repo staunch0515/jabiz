@@ -363,6 +363,14 @@ final class PublicationEditing {
             }, SPONSOR_PUBLICATIONS));
     }
 
+    /** P25: the publisher's publications ({@link #SPONSOR_PUBLICATIONS}) as their series' issues. */
+    static List<PublicationSeries.Issue> issues(ProcessContext ctx) {
+        return list(ctx, SPONSOR_PUBLICATIONS).stream()
+            .map(row -> new PublicationSeries.Issue(row.id(), row.get("status"), row.get("series"),
+                PublicationSeries.issue(row.get("issueNo"))))
+            .toList();
+    }
+
     /**
      * The other publications of the publication's quiz that an administrator took down
      * ({@link PublicationAdmin#takenDown}), from {@link #SPONSOR_PUBLICATIONS}: a quiz's publications are its owner's,
@@ -704,7 +712,9 @@ final class PublicationEditing {
             // F-S2b1: the node it is bound to.
             "treeId", "treeNodeId",
             // F-S13: the exposures bought for another's shared video (none: unlimited).
-            "exposurePurchased")) {
+            "exposurePurchased",
+            // P25: its series and issue.
+            "series", "issueNo")) {
             card.put(field, publication.get(field));
         }
         // F-S4a: a challenge for the operator's Sponsors (none before F-S4 was).

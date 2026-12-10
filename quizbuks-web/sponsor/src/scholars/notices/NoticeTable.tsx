@@ -3,6 +3,7 @@ import { Button, cn, Skeleton } from '@jabiz/ui'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
 import type { NoticeRow } from '../../notices/api'
+import { withIssue } from '../../qb/issue'
 import { pickText } from '../../qb/legal'
 import { noticeFate, noticeNumbers, noticeState } from './format'
 import { NOTICE_ID } from './ids'
@@ -76,7 +77,7 @@ export function NoticeTable({ rows, loading, failed, onRetry, selected, invited,
                   <span className="flex min-w-0 flex-[1_1_280px] flex-col gap-[3px]">
                     <span className="text-[15px] font-extrabold break-words" lang={title.lang}>{title.text || '—'}</span>
                     {row.publicationName && (
-                      <span className="text-muted-foreground text-[13px]">{row.publicationName}</span>
+                      <span className="text-muted-foreground text-[13px]">{withIssue(row.publicationName, row, t)}</span>
                     )}
                     <span className={cn('text-[13px] font-bold', row.status === 'DRAFT' ? 'text-primary'
                       : 'text-muted-foreground')} data-testid={NOTICE_ID.state}>

@@ -151,6 +151,8 @@ export async function readPreviewChallenges(): Promise<PreviewChallenge[]> {
     offset: 0, limit: 50 })
   return page.items.filter((row) => row.audience === 'PUBLIC').slice(0, 3)
     .map((row) => ({ publicationId: row.publicationId, name: row.name || row.quizTitle || '', endAt: row.endAt ?? '',
+      // P25 (S33): 「一片叶子背后的山 · 第 3 期」.
+      series: row.series ?? null, issueNo: row.issueNo ?? null,
       // P15 (S33): what a winner gets, short — the prize's name, or the Kudos of one paid by the platform.
       reward: row.prizeName?.trim() || (row.rewardMethod === 'PLATFORM' && Number(row.rewardValue ?? 0) > 0
         ? formatKudos(row.rewardValue) : null) }))

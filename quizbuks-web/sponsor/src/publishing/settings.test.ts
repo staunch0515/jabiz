@@ -109,6 +109,20 @@ describe('a draft from settings', () => {
   })
 })
 
+describe('a series in the settings file (P25)', () => {
+  const inSeries = { ...DETAIL, publication: { ...DETAIL.publication, series: '一叶一山', issueNo: 3 } } as PublicationDetail
+
+  it('is written, read back and saved with the draft; none is written in no series', () => {
+    const settings = settingsOf(inSeries, [])
+    expect(settings).toMatchObject({ series: '一叶一山', issueNo: 3 })
+    expect(parseSettings(JSON.parse(JSON.stringify(settings)))).toEqual({ settings })
+    expect(inputOf(formOfSettings(settings, PLACE), null, null).input).toMatchObject({ series: '一叶一山', issueNo: 3 })
+    const plain = settingsOf(DETAIL, [])
+    expect(plain).not.toHaveProperty('series')
+    expect(inputOf(formOfSettings(plain, PLACE), null, null).input).toMatchObject({ series: null, issueNo: null })
+  })
+})
+
 describe('the times of a copy or an import', () => {
   it('starts at the next whole hour and ends the days after', () => {
     expect(nextHour(new Date('2026-11-05T04:12:30Z'))).toBe('2026-11-05T05:00:00.000Z')

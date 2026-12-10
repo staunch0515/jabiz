@@ -45,6 +45,18 @@ describe('the skill map (Q122d)', () => {
     expect(line('gt')).toEqual([{ key: 'row.litOn', params: { at: '2026-09-18T03:00:00Z' } }])
   })
 
+  it('names the scheduled issue a waiting row waits for (P25, ⑱)', () => {
+    const map = tea()
+    const next = { series: '一片叶子背后的山', issueNo: 4 }
+    expect(summary(map.nodes.get('zy')!, map.nodes, null, next))
+      .toEqual([{ key: 'row.waitingMetIssue', params: { series: '一片叶子背后的山', n: 4 } }])
+    expect(summary(map.nodes.get('gw')!, map.nodes, null, next))
+      .toEqual([{ key: 'row.waitingIssue', params: { series: '一片叶子背后的山', n: 4 } }])
+    // Only a waiting row says it.
+    expect(summary(map.nodes.get('td')!, map.nodes, null, next).map((piece) => piece.key))
+      .toEqual(['row.beforeMet', 'row.pass'])
+  })
+
   it('lists the conditions item by item, a group of at least N as one', () => {
     const map = tea()
     const items = conditionItems(map.nodes.get('sc')!, map.nodes)

@@ -161,6 +161,9 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
       digitalDelivery: p.digitalDelivery,
       digitalDescription: p.digitalDescription,
       audience: p.audience,
+      // P25 (S11, S12): its series and issue under the sponsor's name, as Takers will see it (②).
+      series: p.series,
+      issueNo: p.issueNo,
     },
   }
 }

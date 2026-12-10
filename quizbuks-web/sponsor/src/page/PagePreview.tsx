@@ -5,6 +5,7 @@ import { SPONSOR } from '../messages'
 import { FileImage } from '../qb/FileImage'
 import { timeLeft } from '../qb/view/startPage'
 import { shortDate, shortTime } from '../rows/RowList'
+import { withIssue } from '../qb/issue'
 import './s33Messages'
 
 export interface PreviewChallenge {
@@ -13,6 +14,9 @@ export interface PreviewChallenge {
   endAt: string
   /** P15 (board S33 「… · 试饮装」 / 「… · 60 学分」): the prize's name, or the Kudos a winner gets; null for neither. */
   reward?: string | null
+  /** P25: its series and issue (「· 第 3 期」); none in no series. */
+  series?: string | null
+  issueNo?: number | null
 }
 
 export interface PreviewProduct {
@@ -97,7 +101,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
               ? <p className="text-muted-foreground text-xs">{t('s33.preview.noChallenges')}</p>
               : values.challenges.slice(0, 3).map((c) => (
                 <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">
-                  <p className="truncate text-xs font-semibold">{c.name}</p>
+                  <p className="truncate text-xs font-semibold">{withIssue(c.name, c, t)}</p>
                   {c.endAt && (
                     <p className={line(c).soon ? 'text-warning text-xs' : 'text-muted-foreground text-xs'}
                       data-testid="s33-preview-challenge-when">{line(c).text}</p>

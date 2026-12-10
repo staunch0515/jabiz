@@ -24,17 +24,19 @@ const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: t
   sessionPersistence: 'tab' }
 const LEAF = '一片叶子背后的山'
 const BASE = { publicationId: 'p1', publicationName: LEAF, status: 'OPEN', closedBy: null, openedAt: at(11, 1, 9, 0),
-  score: null, passed: null, tierName: null }
+  score: null, passed: null, tierName: null, series: '一叶一山', issueNo: 3 }
 /** Board S18's four open conversations, in its order. */
 const LIN = { ...BASE, conversationId: 'lin', takerName: '林小满', lastMessageAt: at(12, 2, 13, 55), lastSender: 'TAKER',
   lastBody: '试饮装可以留到周末再来拿吗？', unread: true, waitingReply: true, score: 45, passed: true,
   tierName: JSON.stringify({ zh: '中级茶客', en: 'Mid-level' }) }
 const ZHANG = { ...BASE, conversationId: 'zhang', takerName: '张远', lastMessageAt: at(12, 2, 11, 20),
   lastSender: 'TAKER', lastBody: '第 7 题的答案我不太明白', unread: true, waitingReply: true, score: 30, passed: false }
-const SATO = { ...BASE, conversationId: 'sato', takerName: '佐藤', publicationName: '高级茶客品鉴',
+const SATO = { ...BASE, conversationId: 'sato', takerName: '佐藤', publicationName: '高级茶客品鉴', series: null,
+  issueNo: null,
   lastMessageAt: at(12, 1, 17, 0), lastSender: 'SPONSOR', lastBody: '礼盒今天下午可以来拿。', unread: false,
   waitingReply: false }
-const MEI = { ...BASE, conversationId: 'mei', takerName: 'Mei', publicationName: '台地茶和古树茶，喝得出来吗',
+const MEI = { ...BASE, conversationId: 'mei', takerName: 'Mei', publicationName: '台地茶和古树茶，喝得出来吗', series: null,
+  issueNo: null,
   lastMessageAt: at(11, 29, 10, 0), lastSender: 'SPONSOR', lastBody: '谢谢，下一期会加英文的资料。', unread: false,
   waitingReply: false }
 const OLD = { ...BASE, conversationId: 'old', takerName: '王', status: 'CLOSED', closedBy: 'SYSTEM',
@@ -137,8 +139,8 @@ describe('the Takers\' conversations (board S18)', () => {
     const rows = await screen.findAllByTestId(CONV_IDS.row)
     expect(rows.map((row) => row.getAttribute('data-id'))).toEqual(['lin', 'zhang', 'sato', 'mei'])
     expect(rows.map((row) => row.textContent)).toEqual([
-      '林林小满13:55一片叶子背后的山试饮装可以留到周末再来拿吗？',
-      '张张远11:20一片叶子背后的山第 7 题的答案我不太明白',
+      '林林小满13:55一片叶子背后的山 · 第 3 期试饮装可以留到周末再来拿吗？',
+      '张张远11:20一片叶子背后的山 · 第 3 期第 7 题的答案我不太明白',
       '佐佐藤昨天高级茶客品鉴你：礼盒今天下午可以来拿。',
       'MMei11月29日台地茶和古树茶，喝得出来吗你：谢谢，下一期会加英文的资料。',
     ])
@@ -151,7 +153,7 @@ describe('the Takers\' conversations (board S18)', () => {
     const thread = await screen.findByTestId(CONV_IDS.thread)
     expect(await within(thread).findByTestId(CONV_IDS.name)).toHaveTextContent('林小满')
     expect(within(thread).getByTestId(CONV_IDS.about))
-      .toHaveTextContent(`答「${LEAF}」时问的 · 合格 45 分 · 中级茶客`)
+      .toHaveTextContent(`答「${LEAF}」第 3 期时问的 · 合格 45 分 · 中级茶客`)
     expect(within(thread).getByTestId(CONV_IDS.close)).toHaveTextContent('关闭对话')
     const messages = within(thread).getAllByTestId(CONV_IDS.message)
     expect(messages.map((m) => [m.getAttribute('data-sender'), m.textContent])).toEqual([
@@ -169,7 +171,7 @@ describe('the Takers\' conversations (board S18)', () => {
   it('write the heading without what is unknown, and "未合格" for a failed attempt', async () => {
     server()
     open(conversationPath('zhang'))
-    expect(await screen.findByTestId(CONV_IDS.about)).toHaveTextContent(`答「${LEAF}」时问的 · 未合格 30 分`)
+    expect(await screen.findByTestId(CONV_IDS.about)).toHaveTextContent(`答「${LEAF}」第 3 期时问的 · 未合格 30 分`)
     cleanup()
     open(conversationPath('sato'))
     expect(await screen.findByTestId(CONV_IDS.about)).toHaveTextContent(/^答「高级茶客品鉴」时问的$/)

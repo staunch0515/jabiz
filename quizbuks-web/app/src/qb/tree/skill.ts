@@ -178,8 +178,15 @@ export function locksOn(child: SkillNode, parent: string): boolean {
 
 // ---- a row of the list --------------------------------------------------------------------------------------------
 
+/** P25: the next issue of a series bound to a node, approved and not started yet (`qb.app.tree-upcoming`). */
+export interface UpcomingIssue {
+  series: string
+  issueNo: number
+}
+
 /** The line under a row's name in the list (⑱), as pieces joined by " · " (or after the "还差 N 条：" piece). */
-export function summary(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>, publication: string | null): Piece[] {
+export function summary(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>, publication: string | null,
+  upcoming: UpcomingIssue | null = null): Piece[] {
   const items = conditionItems(skill, nodes)
   switch (skill.state) {
     case 'CAN_ANSWER':
@@ -191,6 +198,11 @@ export function summary(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>,
     case 'LOCKED':
       return [{ key: 'row.locked', params: { names: skill.node.unmet.map((ref) => nameOfRef(ref, skill, nodes)) } }]
     case 'WAITING':
+      // P25 (⑱): waiting for the next issue of a series, approved and not started yet: 「等「一叶一山」第 4 期」.
+      if (upcoming) {
+        return [{ key: items.some((item) => item.kind !== 'pass') ? 'row.waitingMetIssue' : 'row.waitingIssue',
+          params: { series: upcoming.series, n: upcoming.issueNo } }]
+      }
       return [{ key: items.some((item) => item.kind !== 'pass') ? 'row.waitingMet' : 'row.waiting' }]
     case 'LIT':
       return skill.node.litAt ? [{ key: 'row.litOn', params: { at: skill.node.litAt } }] : []

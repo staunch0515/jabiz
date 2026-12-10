@@ -56,6 +56,9 @@ export const REGIONS = ['GLOBAL', 'JP', 'CN', 'US', 'EUROPE', 'ASIA', 'NORTH_AME
 /** The limits of `publishing.PublishingLimits` the pages use to stop typing early and to say them. */
 export const PUBLISHING_LIMITS = {
   name: 100,
+  /** P25: `PublishingLimits.SERIES_LENGTH` and `MAX_ISSUE`. */
+  series: 40,
+  maxIssue: 999,
   tiers: 20,
   minTimeLimitSec: 30,
   maxTimeLimitSec: 7_200,
@@ -102,6 +105,9 @@ export interface Publication {
   redeemDescription: string | null
   /** Q123e: the prize's name the takers see ("古树普洱试饮装 1 份"); none for the Kudos and cash. */
   prizeName: string | null
+  /** P25: the series it is an issue of and its number (「一叶一山 · 第 3 期」); both or neither. */
+  series: string | null
+  issueNo: number | null
   /** Q89b-1: the confirmed purchase of another sponsor's goods the prize is (none: the sponsor's own prize). */
   benefitPurchaseId: string | null
   /** A digital prize (Q33): how it reaches the winner, what it is, and the days a sponsor has to send one by hand. */
@@ -207,6 +213,9 @@ export interface PublicationRow {
   rewardValue?: string | null
   /** Q119p (S10): the prize's name (「试饮装还剩 38 / 50 份」); none for points or cash. */
   prizeName?: string | null
+  /** P25 (S10-S12, S33): its series and issue (「… · 第 4 期」); none in no series. */
+  series?: string | null
+  issueNo?: number | null
   /** Q119p: the graph and node it is bound to, in each language (「绑定茶山「遮阴树与生物多样性」」). */
   treeName?: I18nText | null
   nodeName?: I18nText | null
@@ -267,6 +276,9 @@ export interface SaveInput {
   redeemDescription: string | null
   /** Q123e: the prize's name, with a prize collected at the Sponsor's place or a digital one only. */
   prizeName?: string | null
+  /** P25: the series it is an issue of and its number, both or neither (the whole draft is saved: always sent). */
+  series?: string | null
+  issueNo?: number | null
   /**
    * Q33, with a digital prize only. The shared content is a secret the server seals and never reads back: left out
    * (blank in the form), the one saved stays.
@@ -455,6 +467,8 @@ export function toPublication(row: Row): Publication {
     rewardMethod: methodOf(row.rewardMethod),
     redeemDescription: str(row.redeemDescription),
     prizeName: str(row.prizeName),
+    series: str(row.series),
+    issueNo: numOrNull(row.issueNo),
     benefitPurchaseId: str(row.benefitPurchaseId),
     digitalDelivery: deliveryOf(row.digitalDelivery),
     digitalDescription: str(row.digitalDescription),
@@ -610,6 +624,8 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       maxWinners: numOrNull(row.maxWinners),
       rewardValue: str(row.rewardValue),
       prizeName: str(row.prizeName),
+      series: str(row.series),
+      issueNo: numOrNull(row.issueNo),
       treeName: i18nOf(row.treeName),
       nodeName: i18nOf(row.nodeName),
       waiting: numOrNull(row.waiting),
@@ -1093,6 +1109,9 @@ export interface PublicationForm {
   redeemDescription: string
   /** Q123e: the prize's name as typed. */
   prizeName: string
+  /** P25: the series and its issue number as typed ('' for none). */
+  series: string
+  issueNo: string
   /** Q89b-1: the purchase the prize is ('' for the sponsor's own prize). */
   benefitPurchaseId: string
   /** Q33: the digital prize's delivery, description and send days as typed; the shared content as typed now only. */
@@ -1156,6 +1175,8 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     rewardMethod: p?.rewardMethod ?? 'PLATFORM',
     redeemDescription: p?.redeemDescription ?? '',
     prizeName: p?.prizeName ?? '',
+    series: p?.series ?? '',
+    issueNo: text(p?.issueNo),
     benefitPurchaseId: p?.benefitPurchaseId ?? '',
     digitalDelivery: p?.digitalDelivery ?? null,
     digitalDescription: p?.digitalDescription ?? '',
@@ -1237,6 +1258,8 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
   const budgetCap = read('budgetCap', form.budgetCap)
   const maxWinners = read('maxWinners', form.maxWinners)
   const exposureRequested = read('exposureRequested', form.exposureRequested)
+  // P25: the issue number of the series ('' none).
+  const issueNo = read('issueNo', form.issueNo)
   const digital = form.rewardMethod === 'DIGITAL_PRIZE'
   const digitalSendDays = digital && form.digitalDelivery === 'SPONSOR_SENT'
     ? read('digitalSendDays', form.digitalSendDays) : null
@@ -1286,6 +1309,9 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
       // Q123e: the name travels only with a prize that has one; blank is none (the server then takes the description's
       // first sentence, and asks for it on submitting).
       ...(namedPrizeMethod(form.rewardMethod) ? { prizeName: form.prizeName.trim() || null } : {}),
+      // P25: blank is none; the server checks that the two go together.
+      series: form.series.trim() || null,
+      issueNo,
       // Q89b-1, Q89b-2: a prize collected at a provider's place or a digital prize draws on a purchase.
       ...((form.rewardMethod === 'OFFLINE_REDEEM' || form.rewardMethod === 'DIGITAL_PRIZE') && form.benefitPurchaseId
         ? { benefitPurchaseId: form.benefitPurchaseId } : {}),
@@ -1364,7 +1390,7 @@ export function nextTier(tiers: readonly TierDraft[], fullScore: number | null):
 /** The fields of the publication the pages name (`entity.QbPublication.<field>` on the server). */
 export const PUBLICATION_FIELDS = ['name', 'versionId', 'regions', 'startAt', 'endAt', 'timeLimitSec', 'passScore',
   'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'prizeName', 'digitalDelivery', 'digitalDescription',
-  'digitalSendDays', 'digitalContent', 'audience', 'referral', 'benefitPurchaseId'] as const
+  'digitalSendDays', 'digitalContent', 'audience', 'referral', 'benefitPurchaseId', 'series', 'issueNo'] as const
 export type PublicationField = (typeof PUBLICATION_FIELDS)[number]
 
 /**

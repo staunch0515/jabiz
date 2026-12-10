@@ -22,6 +22,8 @@ params:
 results:
   publicationId: { from: QbPublication.publicationId }
   name:          { from: QbPublication.name }
+  series:        { from: QbPublication.series }
+  issueNo:       { from: QbPublication.issueNo }
   quizTitle:     { from: QbQuizVersion.title }
   cover:         { kind: { type: text, maxLength: 36 } }
   versionLabel:  { from: QbPublication.versionLabel }
@@ -64,6 +66,9 @@ permissions: [qb.publication.write]
 SELECT
     p.{{QbPublication.publicationId}}       AS publicationId,
     p.{{QbPublication.name}}                AS name,
+    -- P25 (S10-S12, S33): its series and issue, "… · 第 4 期" (a draft's as saved).
+    p.{{QbPublication.series}}              AS series,
+    p.{{QbPublication.issueNo}}             AS issueNo,
     v.{{QbQuizVersion.title}}               AS quizTitle,
     -- Q34b: the card of the list shows the quiz's cover as the version's snapshot keeps it (a draft without a version
     -- has none); json, not jsonb: only parsed, never built, for each row read. Q64: the publication's own cover first.

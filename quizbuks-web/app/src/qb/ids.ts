@@ -176,6 +176,8 @@ export const TREE = {
   tree: 'qb.app.tree',
   /** Q122d: how many have lit each node (from the minimum group up). */
   litCounts: 'qb.app.tree-lit-counts',
+  /** P25: the next issues of series bound to a graph's nodes (⑱). */
+  upcoming: 'qb.app.tree-upcoming',
   publicPageTree: 'qb.public.sponsor-page-tree',
   sponsorTrees: 'qb.sponsor.trees',
   sponsorVersions: 'qb.sponsor.tree-versions',

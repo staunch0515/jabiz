@@ -149,6 +149,11 @@ public final class PublicationSettingsFile {
         // Q123e: the prize's name; a file from before it has none (the save then takes the description's first
         // sentence). Read only when the file has it, as the page reads it (settings.ts).
         if (v.containsKey("prizeName")) settings.put("prizeName", textOrNull(v.get("prizeName")));
+        // P25: the series and its issue; read only when the file has them, as the page reads them (settings.ts).
+        if (v.containsKey("series") || v.containsKey("issueNo")) {
+            settings.put("series", textOrNull(v.get("series")));
+            settings.put("issueNo", intOrNull(v.get("issueNo")));
+        }
         settings.put("digitalDelivery", oneOf(DIGITAL_DELIVERIES, v.get("digitalDelivery"), null));
         settings.put("digitalDescription", textOrNull(v.get("digitalDescription")));
         settings.put("digitalSendDays", intOrNull(v.get("digitalSendDays")));
@@ -204,6 +209,9 @@ public final class PublicationSettingsFile {
         if (com.jabiz.quizbuks.publishing.PrizeNames.named(method)) {
             input.put("prizeName", trimmedOrNull(settings.get("prizeName")));
         }
+        // P25: always sent, as the page does (blank none).
+        input.put("series", trimmedOrNull(settings.get("series")));
+        input.put("issueNo", settings.get("issueNo"));
         if (digital) {
             input.put("digitalDelivery", settings.get("digitalDelivery"));
             input.put("digitalDescription", trimmedOrNull(settings.get("digitalDescription")));

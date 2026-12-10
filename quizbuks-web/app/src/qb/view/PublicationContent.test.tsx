@@ -51,6 +51,11 @@ function page(view: PublicationView = VIEW, props: Partial<Parameters<typeof Pub
 }
 
 describe('the start page (Q121b, board ②)', () => {
+  it('writes the series and issue as the author row\'s second line in place of the slogan (P25)', () => {
+    page({ ...VIEW, series: '一叶一山', issueNo: 3 })
+    expect(screen.getByTestId('detail-sponsor-slogan')).toHaveTextContent(/^一叶一山 · 第 3 期$/)
+  })
+
   it('has, in order, the author row, the name, the whole introduction and the time line', () => {
     page(VIEW, { more: <button type="button" data-testid="more">···</button> })
     const content = screen.getByTestId('detail-content')

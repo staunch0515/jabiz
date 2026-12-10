@@ -134,6 +134,11 @@ public final class QbPublications {
             .asText(PublishingLimits.REDEEM_DESCRIPTION_LENGTH, true));
         // Q123e: the prize's name (a prize at the sponsor's place or a digital one), what the taker pages show.
         eb.field("prizeName", f -> f.physicalColumn("prize_name").asText(PrizeNames.LENGTH));
+        // P25: the series the publication is an issue of (the publisher's publications of the same name) and its issue
+        // number, both or neither; set on the draft, frozen on the card. "一叶一山 · 第 3 期" on the boards.
+        eb.field("series", f -> f.physicalColumn("series").asText(PublishingLimits.SERIES_LENGTH));
+        eb.field("issueNo", f -> f.physicalColumn("issue_no").asNumeric(3, 0)
+            .apply(Rules.range(PublishingCodes.ISSUE_RANGE, BigDecimal.ONE, decimal(PublishingLimits.MAX_ISSUE))));
         // Q89b-1: the confirmed purchase of another sponsor's goods or services the prize is (none: the sponsor's own
         // prize); the benefit and purchase as the draft saw them (BenefitPublishing's JSON, what the review approves);
         // and who hands the prize over, the purchase's provider.
@@ -506,6 +511,9 @@ public final class QbPublications {
             .asText(PublishingLimits.REDEEM_DESCRIPTION_LENGTH, true));
         // Q123e: the prize's name, frozen with the policy.
         eb.field("prizeName", f -> f.physicalColumn("prize_name").immutable(true).asText(PrizeNames.LENGTH));
+        // P25: the publication's series and issue number, as submitted (none: in no series).
+        eb.field("series", f -> f.physicalColumn("series").immutable(true).asText(PublishingLimits.SERIES_LENGTH));
+        eb.field("issueNo", f -> f.physicalColumn("issue_no").immutable(true).asNumeric(3, 0));
         // Q89b-1: the purchase the prizes come from and who hands them over (none: the publisher).
         eb.field("benefitPurchaseId", f -> f.physicalColumn("benefit_purchase_id").immutable(true).asText(36));
         eb.field("fulfillerId", f -> f.physicalColumn("fulfiller_id").immutable(true).asText(128));

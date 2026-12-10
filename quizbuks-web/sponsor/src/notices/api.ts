@@ -20,6 +20,9 @@ export interface NoticeRow {
   body: I18nText
   publicationId: string | null
   publicationName: string | null
+  /** P25 (S19): the publication's series and issue ("· 第 3 期"); null in no series. */
+  series?: string | null
+  issueNo?: number | null
   regions: string[]
   scheduledAt: string | null
   sentAt: string | null
@@ -142,6 +145,8 @@ function notice(row: Row): NoticeRow {
     body: text(row.body),
     publicationId: str(row.publicationId),
     publicationName: str(row.publicationName),
+    series: str(row.series),
+    issueNo: row.issueNo == null ? null : Number(row.issueNo),
     regions: regionsOf(row.regions),
     scheduledAt: str(row.scheduledAt),
     sentAt: str(row.sentAt),
