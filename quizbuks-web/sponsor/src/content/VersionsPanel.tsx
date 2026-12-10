@@ -1,9 +1,7 @@
-import { formatDateTime } from '@jabiz/client'
 import {
   Badge,
   Button,
   ConfirmDialog,
-  DataTable,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -12,11 +10,10 @@ import {
   MarkdownView,
   notify,
   PageState,
-  type ColumnDef,
 } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Eye } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
@@ -28,6 +25,8 @@ import { MaterialContent, useKindLabel } from './MaterialsPanel'
 import { useScoredBadge } from './QuestionsPanel'
 import { quizPath, QUIZZES_QUERY, versionsQuery } from './paths'
 import { Loading, RowsPlaceholder, TitlePlaceholder } from '../shell/Placeholder'
+import { versionNo } from '../publishing/naming'
+import { shortDate } from '../rows/RowList'
 
 /** One version's whole content, read only, as it was saved (correct options marked). */
 export function VersionView({ versionId }: { versionId: string }) {
@@ -120,66 +119,17 @@ export function VersionView({ versionId }: { versionId: string }) {
 
 /**
  * The quiz's versions (M-27), newest first: each saved once and never changed by later edits. A version can be
- * viewed, or copied into a new draft (M-28, "restore": the quiz itself keeps its draft).
+ * viewed, or copied into a new draft (M-28, "restore": the quiz itself keeps its draft). P29 (S9-1): one row per
+ * version in the boards' words, 「第 3 版（11月25日）」, the day without the time; no table/card switch.
  */
 export function VersionsPanel({ quizId, stale }: { quizId: string; stale: boolean }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
+  const lang = i18n.language
   const queryClient = useQueryClient()
   const versions = useQuery({ queryKey: versionsQuery(quizId), queryFn: () => readVersions(quizId) })
   const [viewing, setViewing] = useState<VersionRow | null>(null)
-
-  const columns = useMemo<ColumnDef<VersionRow, unknown>[]>(() => [
-    // Q80: on a phone each version is a card: the label as its title, the quiz title under it.
-    { id: 'label', header: t('versions.label'), meta: { card: 'title' },
-      cell: ({ row }) => <span className="font-medium">{row.original.label}</span> },
-    { id: 'title', header: t('versions.title'), meta: { card: 'subtitle' }, cell: ({ row }) => row.original.title },
-    // Q73a: the version's languages, the base first.
-    { id: 'languages', header: t('translations.versionLanguages'), cell: ({ row }) => (
-      <span data-testid="version-languages">
-        {row.original.languages.map((l) => tQb(`languages.${l}`)).join(' · ')}
-      </span>
-    ) },
-    { id: 'questionCount', header: t('quizzes.questions'), meta: { className: 'text-right' },
-      cell: ({ row }) => row.original.questionCount },
-    { id: 'fullScore', header: t('versions.fullScore'), meta: { className: 'text-right' },
-      cell: ({ row }) => row.original.fullScore },
-    { id: 'versionedAt', header: t('versions.versionedAt'), cell: ({ row }) => formatDateTime(row.original.versionedAt) },
-    {
-      id: 'actions',
-      header: () => <span className="sr-only">{t('versions.actions')}</span>,
-      meta: { card: 'actions' },
-      cell: ({ row }) => (
-        <span className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" size="sm" data-testid="version-view"
-            aria-label={t('versions.view', { label: row.original.label })} onClick={() => setViewing(row.original)}>
-            <Eye aria-hidden />
-            {t('versions.viewShort')}
-          </Button>
-          <ConfirmDialog title={t('versions.copyTitle', { label: row.original.label })}
-            description={t('versions.copyText')} confirmLabel={t('versions.copy')} cancelLabel={t('common.cancel')}
-            onConfirm={() => cloneQuiz(quizId, row.original.versionNo).then(
-              async (output) => {
-                notify.success(t('versions.copied', { label: row.original.label }))
-                await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
-                navigate(quizPath(output.quizId))
-              },
-              (error: unknown) => {
-                notify.error(problemText(error))
-                throw error
-              },
-            )}
-            trigger={
-              <Button variant="outline" size="sm" disabled={stale} data-testid="version-copy"
-                aria-label={t('versions.copyNamed', { label: row.original.label })}>
-                <Copy aria-hidden />
-                {t('versions.copy')}
-              </Button>
-            } />
-        </span>
-      ),
-    },
-  ], [t, tQb, quizId, queryClient, stale])
+  const day = (iso: string) => shortDate(new Date(iso), lang)
 
   if (versions.isError) {
     return <PageState kind="error" description={tQb('failed')}
@@ -188,17 +138,69 @@ export function VersionsPanel({ quizId, stale }: { quizId: string; stale: boolea
   return (
     <div className="flex flex-col gap-4" data-testid="versions-panel">
       <p className="text-muted-foreground text-sm">{t('versions.hint')}</p>
-      <DataTable label={t('versions.table')} columns={columns} data={versions.data ?? []} storageKey="qb.sponsor.versions"
-        getRowId={(row) => row.versionId} loading={versions.isPending} empty={t('versions.none')}
-        rowProps={(row) => ({ 'data-testid': 'version-row', 'data-label': row.label })} />
+      {versions.isPending
+        ? <Loading data-testid="versions-placeholder"><RowsPlaceholder rows={2} /></Loading>
+        : versions.data.length === 0
+          ? <p className="text-muted-foreground text-sm" data-testid="versions-none">{t('versions.none')}</p>
+          : (
+            <ul aria-label={t('versions.table')} className="bg-card divide-y rounded-xl border" data-testid="versions-list">
+              {versions.data.map((row) => {
+                const n = versionNo(row.label)
+                return (
+                  <li key={row.versionId} data-testid="version-row" data-label={row.label}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="font-medium" data-testid="version-name">
+                        {t('versions.name', { n, date: day(row.versionedAt) })}</span>
+                      <span className="text-muted-foreground text-[13px]" data-testid="version-facts">
+                        {[row.title,
+                          <span key="languages" data-testid="version-languages">
+                            {row.languages.map((l) => tQb(`languages.${l}`)).join(' · ')}</span>,
+                          t('versions.questionCount', { count: row.questionCount }),
+                          t('versions.fullScoreOf', { score: row.fullScore.toLocaleString(lang) })]
+                          .flatMap((part, i) => (i === 0 ? [part] : [' · ', part]))}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap justify-end gap-2">
+                      <Button variant="outline" size="sm" data-testid="version-view"
+                        aria-label={t('versions.view', { n })} onClick={() => setViewing(row)}>
+                        <Eye aria-hidden />
+                        {t('versions.viewShort')}
+                      </Button>
+                      <ConfirmDialog title={t('versions.copyTitle', { n })}
+                        description={t('versions.copyText')} confirmLabel={t('versions.copy')} cancelLabel={t('common.cancel')}
+                        onConfirm={() => cloneQuiz(quizId, row.versionNo).then(
+                          async (output) => {
+                            notify.success(t('versions.copied', { n }))
+                            await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
+                            navigate(quizPath(output.quizId))
+                          },
+                          (error: unknown) => {
+                            notify.error(problemText(error))
+                            throw error
+                          },
+                        )}
+                        trigger={
+                          <Button variant="outline" size="sm" disabled={stale} data-testid="version-copy"
+                            aria-label={t('versions.copyNamed', { n })}>
+                            <Copy aria-hidden />
+                            {t('versions.copy')}
+                          </Button>
+                        } />
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
       <Dialog open={viewing !== null} onOpenChange={(open) => {
         if (!open) setViewing(null)
       }}>
         <DialogContent className="sm:max-w-3xl" data-testid="version-dialog">
           <DialogHeader>
-            <DialogTitle>{viewing ? t('versions.viewTitle', { label: viewing.label }) : ''}</DialogTitle>
+            <DialogTitle>{viewing ? t('versions.viewTitle', { n: versionNo(viewing.label) }) : ''}</DialogTitle>
             <DialogDescription>
-              {viewing ? t('versions.viewHint', { time: formatDateTime(viewing.versionedAt) }) : ''}
+              {viewing ? t('versions.viewHint', { date: day(viewing.versionedAt) }) : ''}
             </DialogDescription>
           </DialogHeader>
           {viewing && <VersionView versionId={viewing.versionId} />}
