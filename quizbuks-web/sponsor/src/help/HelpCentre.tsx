@@ -75,7 +75,8 @@ function TermsRow({ kind }: { kind: LegalKind }) {
       <span className="text-muted-foreground order-last basis-full text-sm sm:order-none sm:w-56 sm:basis-auto"
         data-testid={`help-terms-version-${kind}`}>
         {legal.isPending ? <Skeleton className="h-4 w-40" />
-          : row?.versionNo && row.effectiveAt ? t('helpCentre.version', { n: row.versionNo, date: date(row.effectiveAt) })
+          : row?.versionNo && row.effectiveAt ? t(kind === 'COMMERCE_NOTICE' ? 'helpCentre.updated' : 'helpCentre.version',
+            { n: row.versionNo, date: date(row.effectiveAt) })
             : row?.upcomingVersionNo && row.upcomingEffectiveAt
               ? t('helpCentre.upcoming', { n: row.upcomingVersionNo, date: date(row.upcomingEffectiveAt) }) : null}
       </span>

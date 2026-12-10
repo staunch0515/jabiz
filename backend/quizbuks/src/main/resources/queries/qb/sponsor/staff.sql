@@ -1,6 +1,6 @@
 /*---
 id: qb.sponsor.staff
-description: "The sponsor's staff (Q39): the takers they named to hand out prizes at the counter, newest first, with the prizes each handed over this month and when they last did (Q119g, board S34)"
+description: "The sponsor's staff (Q39): the takers they named to hand out prizes at the counter, with the prizes each handed over this month and when they last did (Q119g, board S34); the one who handed over or was added last first (B-5 S34-4)"
 entities: [QbSponsorStaff, QbProfile, QbRedemption, QbStatsRun]
 datasets:
   QbSponsorStaff: urn:jabiz:dataset:sponsor:QbSponsorStaff
@@ -16,9 +16,10 @@ results:
   monthCount:     { kind: { type: numeric, precision: 9, scale: 0 } }
   lastRedeemedAt: { kind: { type: temporal, role: EVENT_TIME } }
   month:          { kind: { type: numeric, precision: 2, scale: 0 } }
+  activeAt:       { kind: { type: temporal, role: EVENT_TIME } }
 list:
-  sorts:   [addedAt]
-  defaultSort: { field: addedAt, asc: false }
+  sorts:   [activeAt, addedAt]
+  defaultSort: { field: activeAt, asc: false }
   key: [userId]
 permissions: [qb.publication.write]
 ---*/
@@ -49,7 +50,9 @@ SELECT
     s.{{QbSponsorStaff.addedAt}}   AS addedAt,
     coalesce(h.month_count, 0)     AS monthCount,
     h.last_at                      AS lastRedeemedAt,
-    b.month                        AS month
+    b.month                        AS month,
+    -- Board S34: the last handover, or the adding for one who has not handed anything over yet.
+    greatest(h.last_at, s.{{QbSponsorStaff.addedAt}}) AS activeAt
 FROM {{QbSponsorStaff}} s
 CROSS JOIN bounds b
 LEFT JOIN {{QbProfile}} p ON p.{{QbProfile.userId}} = s.{{QbSponsorStaff.userId}}

@@ -45,7 +45,8 @@ function server() {
         return new Response(null, { status: 204 })
       case '/api/public/queries/qb.public.legal': {
         const kind = new URL(request.url, window.location.origin).searchParams.get('p.kind')
-        return json(200, { items: [{ kind, versionNo: kind === 'TERMS_SPONSOR' ? 3 : 1, effectiveAt: '2026-10-01T00:00:00Z' }] })
+        return json(200, { items: [{ kind, versionNo: kind === 'TERMS_SPONSOR' ? 3 : 1,
+          effectiveAt: kind === 'COMMERCE_NOTICE' ? '2026-04-01T00:00:00Z' : '2026-10-01T00:00:00Z' }] })
       }
       case '/api/auth/email-link/check': {
         // Asked today at 12:58 from Chrome on macOS (platform D87, D95).
@@ -222,12 +223,13 @@ describe('S2 in the boards\' words', () => {
 })
 
 describe('S3 in the boards\' words', () => {
-  it('names the commerce notice as the board does, with each text\'s version and date from the legal data', async () => {
+  it('names the commerce notice as the board does, with each text\'s version and date from the legal data, the notice\'s update', async () => {
     window.history.replaceState(null, '', '/help')
     render(<App />)
     const commerce = await screen.findByTestId('help-terms-COMMERCE_NOTICE')
     expect(commerce).toHaveTextContent('特定商业交易法的标示')
     expect(await screen.findByTestId('help-terms-version-TERMS_SPONSOR')).toHaveTextContent(/^第 3 版 · 2026年10月1日起$/)
-    expect(await screen.findByTestId('help-terms-version-COMMERCE_NOTICE')).toHaveTextContent('第 1 版')
+    // B-3 S3-3: the notice says when it was updated, not its version (board S3: 2026年4月1日更新).
+    expect(await screen.findByTestId('help-terms-version-COMMERCE_NOTICE')).toHaveTextContent(/^2026年4月1日更新$/)
   })
 })

@@ -167,7 +167,7 @@ public final class MailServerProcesses {
     static void check(ProcessContext ctx) {
         SetInput input = ctx.get(INPUT, SetInput.class);
         if (QbMailServers.tls(input.tls()) == null) {
-            ctx.reject(new Violation("tls", MailServerCodes.INVALID, "tls must be SMTPS or STARTTLS, not "
+            ctx.reject(new Violation("tls", MailServerCodes.TLS, "tls must be SMTPS or STARTTLS, not "
                 + input.tls(), Map.of("detail", "tls must be SMTPS or STARTTLS")));
         }
         boolean passwordGiven = input.password() != null && !input.password().isBlank();

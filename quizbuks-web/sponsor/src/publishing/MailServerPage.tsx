@@ -288,8 +288,11 @@ async function readInvitedSample(): Promise<{ name: string; prize: string | null
   if (!invited) return null
   const detail = await readPublication(invited.publicationId)
   const publication = detail?.publication
-  const prize = publication?.rewardMethod === 'OFFLINE_REDEEM' ? publication.redeemDescription
+  // B-5 S35-2: the prize by its name (Q123e), as the Takers see it; the description only for one without a name.
+  const described = publication?.rewardMethod === 'OFFLINE_REDEEM' ? publication.redeemDescription
     : publication?.rewardMethod === 'DIGITAL_PRIZE' ? publication.digitalDescription : null
+  const prize = publication?.rewardMethod === 'OFFLINE_REDEEM' || publication?.rewardMethod === 'DIGITAL_PRIZE'
+    ? publication.prizeName?.trim() || described : null
   return { name: invited.name, prize: prize?.trim() || null, method: invited.rewardMethod }
 }
 

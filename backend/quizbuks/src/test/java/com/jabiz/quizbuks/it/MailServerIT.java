@@ -173,13 +173,16 @@ class MailServerIT extends PlayItSupport {
         assertThat(violations(refused("QB_MAIL_SERVER_SET", sponsorToken(sponsor),
             settings("10.0.0.5", 587, "STARTTLS", SHOP_PASSWORD), 422)))
             .extracting(v -> v.get("field"), v -> v.get("ruleCode")).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("host", "QB_MAIL_SERVER_INVALID"));
+                org.assertj.core.groups.Tuple.tuple("host", "QB_MAIL_SERVER_HOST"));
         assertThat(violations(refused("QB_MAIL_SERVER_SET", sponsorToken(sponsor),
             settings("smtp.example.com", 8025, "STARTTLS", SHOP_PASSWORD), 422)))
-            .extracting(v -> v.get("field")).containsExactly("port");
+            .extracting(v -> v.get("field"), v -> v.get("ruleCode"), v -> v.get("message")).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("port", "QB_MAIL_SERVER_PORT",
+                    "The port must be 25, 465, 587 or 2525."));
         assertThat(violations(refused("QB_MAIL_SERVER_SET", sponsorToken(sponsor),
             settings("smtp.example.com", 587, "NONE", SHOP_PASSWORD), 422)))
-            .extracting(v -> v.get("field")).containsExactly("tls");
+            .extracting(v -> v.get("field"), v -> v.get("ruleCode")).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("tls", "QB_MAIL_SERVER_TLS"));
         assertThat(violations(refused("QB_MAIL_SERVER_SET", sponsorToken(sponsor),
             settings("localhost", SHOP_PORT, "SMTPS", " "), 422)))
             .extracting(v -> v.get("field"), v -> v.get("ruleCode")).containsExactly(
