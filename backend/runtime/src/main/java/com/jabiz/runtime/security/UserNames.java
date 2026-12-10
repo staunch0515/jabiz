@@ -8,6 +8,7 @@ import com.jabiz.runtime.dataset.DatasetRegistry;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -63,16 +64,23 @@ public class UserNames {
 
     /**
      * How the signed-in user is shown to themselves, their own e-mail address (null if none), and whether they ever
-     * set a password (17zz36: an account opened by a link or a provider has none until its user sets one by mail).
+     * set a password (17zz36: an account opened by a link or a provider has none until its user sets one by mail), and
+     * when they last set it (decision D97; null if before it was recorded, or none).
      */
-    public record Self(String name, String email, boolean passwordSet) {}
+    public record Self(String name, String email, boolean passwordSet, Instant passwordChangedAt) {
+
+        public Self(String name, String email, boolean passwordSet) {
+            this(name, email, passwordSet, null);
+        }
+    }
 
     /** {@link #own} with the user's own e-mail address (docs/design/10-security.md section 15); empty for non-users. */
     public Mono<Self> self(String actorId) {
         return users(List.of(actorId), null).map(users -> users.stream().findFirst().map(user -> {
             String display = user.get("displayName");
             return new Self(display == null || display.isBlank() ? user.<String>get("userName") : display,
-                user.<String>get("email"), user.get("passwordHash") != null);
+                user.<String>get("email"), user.get("passwordHash") != null,
+                user.get("passwordHash") == null ? null : instant(user.get("passwordChangedAt")));
         }).orElse(new Self("", null, false)));
     }
 
@@ -90,6 +98,10 @@ public class UserNames {
         EntityQuery query = EntityQuery.builder().where(new QueryPredicate.And(where)).limit(MAX_IDS).build();
         return entities.query(datasets.findById(SecurityEntities.USER_DATASET).orElseThrow(), SecurityEntities.SEC_USER,
             query).collectList();
+    }
+
+    private static Instant instant(Object value) {
+        return value instanceof Instant at ? at : value instanceof java.time.OffsetDateTime at ? at.toInstant() : null;
     }
 
     private static UUID uuid(String id) {

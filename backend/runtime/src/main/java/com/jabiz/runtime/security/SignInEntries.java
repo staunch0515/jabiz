@@ -216,13 +216,22 @@ public class SignInEntries implements PlatformCheck {
 
     static final String COOLING_OFF_PROPERTY = "jabiz.security.account-deletion.cooling-off";
 
+    /** How long a mailed sign-in link holds, unconfigured (decision D54). */
+    public static final Duration DEFAULT_EMAIL_LINK_TTL = Duration.ofMinutes(15);
+
+    /** Longest an entry's own mailed sign-in link may hold (decision D96): a link is a password for its lifetime. */
+    public static final Duration MAX_ENTRY_EMAIL_LINK_TTL = Duration.ofDays(1);
+
+    static final String EMAIL_LINK_TTL_PROPERTY = "jabiz.security.email-link.ttl";
+
     /** Longest refresh token lifetime an entry may set (decision D43 item 2). */
     public static final Duration MAX_REFRESH_TOKEN_TTL = Duration.ofDays(90);
 
     /** An entry as configured; every item optional. */
     public record Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
         Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink, String externalToken,
-        Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn, Duration accountDeletionCoolingOff) {
+        Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn, Duration accountDeletionCoolingOff,
+        Duration emailLinkTtl) {
 
         /** Binding takes this one (a second constructor would leave the binder without a choice). */
         @ConstructorBinding
@@ -231,9 +240,17 @@ public class SignInEntries implements PlatformCheck {
 
         public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
             Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink,
+            String externalToken, Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn,
+            Duration accountDeletionCoolingOff) {
+            this(acceptedRoles, selfRegistration, registrationRoles, requireVerifiedEmail, appPath, session, emailLink,
+                externalToken, accountDeletion, passkeys, unifiedSignIn, accountDeletionCoolingOff, null);
+        }
+
+        public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
+            Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink,
             String externalToken, Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn) {
             this(acceptedRoles, selfRegistration, registrationRoles, requireVerifiedEmail, appPath, session, emailLink,
-                externalToken, accountDeletion, passkeys, unifiedSignIn, null);
+                externalToken, accountDeletion, passkeys, unifiedSignIn, null, null);
         }
 
         public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
@@ -278,6 +295,7 @@ public class SignInEntries implements PlatformCheck {
     private final Supplier<Collection<String>> roleCodes;
     private final Session defaults;
     private final Duration coolingOff;
+    private final Duration emailLinkTtl;
     private final Map<String, Entry> usable = new LinkedHashMap<>();
     /** The SPAs served, to check the entries' app-paths against; null: not checked. */
     private volatile JabizWebProperties web;
@@ -291,7 +309,8 @@ public class SignInEntries implements PlatformCheck {
                 .orElse(Session.DEFAULT.refreshTokenTtl()), Binder.get(environment)
                 .bind("jabiz.security.session.idle-timeout", Duration.class).orElse(Session.DEFAULT.idleTimeout()),
                 Persistence.TAB), Binder.get(environment).bind(COOLING_OFF_PROPERTY, Duration.class)
-                .orElse(DEFAULT_ACCOUNT_DELETION_COOLING_OFF));
+                .orElse(DEFAULT_ACCOUNT_DELETION_COOLING_OFF), Binder.get(environment)
+                .bind(EMAIL_LINK_TTL_PROPERTY, Duration.class).orElse(DEFAULT_EMAIL_LINK_TTL));
     }
 
     /**
@@ -318,7 +337,17 @@ public class SignInEntries implements PlatformCheck {
      */
     SignInEntries(Map<String, Config> configured, boolean mailEnabled, Supplier<Collection<String>> roleCodes,
         Session defaults, Duration coolingOff) {
+        this(configured, mailEnabled, roleCodes, defaults, coolingOff, DEFAULT_EMAIL_LINK_TTL);
+    }
+
+    /**
+     * @param emailLinkTtl the global lifetime of a mailed sign-in link ({@value #EMAIL_LINK_TTL_PROPERTY}), for entries
+     *                     that set none
+     */
+    SignInEntries(Map<String, Config> configured, boolean mailEnabled, Supplier<Collection<String>> roleCodes,
+        Session defaults, Duration coolingOff, Duration emailLinkTtl) {
         this.coolingOff = Objects.requireNonNull(coolingOff, "coolingOff must not be null");
+        this.emailLinkTtl = Objects.requireNonNull(emailLinkTtl, "emailLinkTtl must not be null");
         this.configured = new TreeMap<>(configured);
         this.mailEnabled = mailEnabled;
         this.roleCodes = roleCodes;
@@ -428,6 +457,25 @@ public class SignInEntries implements PlatformCheck {
         return longest;
     }
 
+    /**
+     * How long a sign-in link mailed for the entry of that name holds (decision D96): the entry's own
+     * {@code email-link-ttl}, else the global {@value #EMAIL_LINK_TTL_PROPERTY}. An entry that does not sign in by link
+     * (or does not exist) has the global value.
+     */
+    public Duration emailLinkTtl(String name) {
+        Entry entry = usable.get(key(name));
+        Config config = configured.get(key(name));
+        if (entry == null || !entry.emailLink() || config == null || config.emailLinkTtl() == null) {
+            return emailLinkTtl;
+        }
+        return config.emailLinkTtl();
+    }
+
+    /** The global lifetime of a mailed sign-in link ({@value #EMAIL_LINK_TTL_PROPERTY}). */
+    public Duration emailLinkTtl() {
+        return emailLinkTtl;
+    }
+
     /** The global waiting period ({@value #COOLING_OFF_PROPERTY}). */
     public Duration accountDeletionCoolingOff() {
         return coolingOff;
@@ -460,6 +508,10 @@ public class SignInEntries implements PlatformCheck {
                 // on per deployment, so the period waits, unused, where the deletion is off.
                 problems.add(CheckProblem.warning(SessionChecks.CATEGORY, location, "account-deletion-cooling-off is "
                     + "set, but account-deletion is not on: the period applies once it is"));
+            }
+            if (config != null && config.emailLinkTtl() != null && !entry.emailLink()) {
+                problems.add(CheckProblem.warning(SessionChecks.CATEGORY, location, "email-link-ttl is set, but "
+                    + "email-link is not on: the lifetime applies once it is"));
             }
             if (entry.unifiedSignIn() && !entry.selfRegistration()) {
                 problems.add(CheckProblem.warning(SessionChecks.CATEGORY, location, "unified-sign-in is on, but "
@@ -614,6 +666,11 @@ public class SignInEntries implements PlatformCheck {
         if (ownCoolingOff != null) {
             coolingOffError(ownCoolingOff).ifPresent(error -> errors.add("account-deletion-cooling-off " + error));
         }
+        Duration ownLinkTtl = config == null ? null : config.emailLinkTtl();
+        if (ownLinkTtl != null && (!ownLinkTtl.isPositive() || ownLinkTtl.compareTo(MAX_ENTRY_EMAIL_LINK_TTL) > 0)) {
+            errors.add("email-link-ttl must be positive and at most " + MAX_ENTRY_EMAIL_LINK_TTL.toHours()
+                + " hours, not " + ownLinkTtl);
+        }
         if (entry.session().longLived() && entry.acceptedRoles().contains(ALL_ROLES)) {
             // Long sessions are for the application's own front ends (decision D43 item 2), never every role.
             errors.add("accepted-roles cannot be " + ALL_ROLES + " for an entry with long sessions (persistence device "
@@ -664,7 +721,7 @@ public class SignInEntries implements PlatformCheck {
     }
 
     private Entry entry(String name, Config config) {
-        Config c = config == null ? new Config(null, null, null, null, null, null, null, null, null, null, null, null) : config;
+        Config c = config == null ? new Config(null, null, null, null, null, null, null, null, null, null, null, null, null) : config;
         SessionConfig s = c.session() == null ? new SessionConfig(null, null, null) : c.session();
         Session session = new Session(s.refreshTokenTtl() == null ? defaults.refreshTokenTtl() : s.refreshTokenTtl(),
             s.idleTimeout() == null ? defaults.idleTimeout() : s.idleTimeout(),

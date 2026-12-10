@@ -88,6 +88,10 @@ public class SecurityEntities {
             .processOnly());
         // When the account was erased (docs/design/10-security.md section 17; decision D62): written by ACCOUNT_ERASE
         // only. An erased user is disabled for good; its name, addresses and password are gone.
+        // When the user last set their password (docs/design/10-security.md section 15.21; decision D97): written with
+        // every new password hash, cleared with it; the account page says it.
+        eb.field("passwordChangedAt", f -> f.physicalColumn("password_changed_at").asTemporal(TemporalRole.EVENT_TIME)
+            .processOnly());
         eb.field("erasedAt", f -> f.physicalColumn("erased_at").asTemporal(TemporalRole.EVENT_TIME).processOnly());
         eb.unique("uk_sec_user_name", "userName");
         // One user per address, regardless of case: the address may stand for the user name (decision D36 item 4).

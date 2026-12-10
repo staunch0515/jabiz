@@ -13,6 +13,8 @@
       "verifiedEmail" : null,
       "registeredEmail" : "Mei@example.com",
       "emailVerifiedAt" : null,
+      "passwordChangedAt" : "2026-05-01T00:00:00Z",
+      "erasedAt" : null,
       "versionNo" : 1,
       "effectStartTime" : "2026-05-01T00:00:00Z",
       "createdTime" : "2026-05-01T00:00:00Z",
@@ -39,6 +41,13 @@
       "params" : "{\"entry\":\"portal\"}",
       "createdTime" : "2026-05-01T00:00:00Z",
       "processSeqId" : "#op:1",
+      "senderKey" : null,
+      "sourceKey" : null,
+      "requestedBrowser" : null,
+      "requestedOs" : null,
+      "renderedSubject" : null,
+      "renderedText" : null,
+      "renderedHtml" : null,
       "version" : 1
     }, {
       "messageId" : "#uuid:5",
@@ -50,6 +59,13 @@
       "params" : "{\"entry\":\"portal\"}",
       "createdTime" : "2026-05-01T01:00:00Z",
       "processSeqId" : "#op:2",
+      "senderKey" : null,
+      "sourceKey" : null,
+      "requestedBrowser" : null,
+      "requestedOs" : null,
+      "renderedSubject" : null,
+      "renderedText" : null,
+      "renderedHtml" : null,
       "version" : 1
     } ],
     "MailAttempt" : [ {
@@ -58,14 +74,18 @@
       "attemptNo" : "1",
       "outcome" : "SKIPPED",
       "detail" : "MAIL_DISABLED",
-      "attemptedTime" : "2026-05-01T01:00:00Z"
+      "attemptedTime" : "2026-05-01T01:00:00Z",
+      "textVersionNo" : null,
+      "layoutVersionNo" : null
     }, {
       "attemptId" : "#uuid:7",
       "messageId" : "#uuid:5",
       "attemptNo" : "1",
       "outcome" : "SKIPPED",
       "detail" : "MAIL_DISABLED",
-      "attemptedTime" : "2026-05-01T01:00:00Z"
+      "attemptedTime" : "2026-05-01T01:00:00Z",
+      "textVersionNo" : null,
+      "layoutVersionNo" : null
     } ]
   }
 }

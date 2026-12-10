@@ -533,6 +533,7 @@ eb.field("bankAccount", f -> f.physicalColumn("bank_account").asText(34)
 数据只存操作人的用户编号（准备人、审批人、操作记录、审计、历史）；手写的页面与应用扩展显示其显示名，不显示编号。
 
 - `GET /api/auth/me` 返回 `passwordSet`（17zz36，D86 第 6 条）：本人是否设过密码（只凭邮件链接、OIDC 或外部令牌开户的为假）；不回任何哈希信息。
+  17zz54 起另返回 `passwordChangedAt`（§15.20，决策 D97）。
 - `GET /api/auth/me` 返回本人的 `displayName`（没有显示名时为本人的用户名；开发用请求头的操作人不是用户，为空）；页头显示它。
 - `GET /api/users/names?ids=…&ids=…` → `{names: {编号: 显示名}}`，只要求已认证（与 `/api/auth/me`、`/api/tasks/mine` 同类）：任何登录用户都可以查任何编号
   （编号是 UUIDv7，不能枚举），得到的只有显示名。**不返回别人的登录名**（它是登录凭据的一半，知道它就能故意输错密码锁定对方，§5），没有显示名的用户因此显示编号；
@@ -842,8 +843,9 @@ jabiz:
         accepted-roles: QB_TAKER
         self-registration: true      # 无人使用的地址可经链接开户
         email-link: true
+        email-link-ttl: PT30M        # 可选：这个入口的链接的有效期（D96；正、至多 24 小时）
     email-link:
-      ttl: PT15M                     # 链接的有效期
+      ttl: PT15M                     # 链接的有效期（入口没有自己的值时）
       max-ttl: P30D                  # 应用邮件中的登录链接（D55）最长的有效期
 ```
 
@@ -859,6 +861,8 @@ jabiz:
 - 开启链接登录的入口上，授予 `*` 或 `security.*` 的角色不计（每次登录与刷新，同长会话，§15.1 与 D43 第 2 条）；入口不接受的用户收不到链接，打开时不再接受的在改变任何东西之前拒绝。
 - `to` 是自站点根起、在入口 `app-path` 之内的路径（服务端与 `EmailLinkPanel` 都检查，解码后的路径段不能是 `.`、`..`）；登录后回到它，否则回到入口的 `app-path`。
 - 链接只用一次；同时寄出的几封中先用的生效，之后寄出的照常有效（`MailTokens.consumeAnyUnused`，18 §5.6）。
+- **有效期按入口**（17zz54，决策 D96）：入口的 `email-link-ttl`，没有设即全局的 `jabiz.security.email-link.ttl`；寄出时按邮件的入口决定到期时刻，
+  `GET /api/auth/entries/{名}` 的 `emailLinkTtlSeconds` 是该入口的值，页面照此写有效期。应用以 `signInLink` 声明的模板（D55）照旧用自己的有效期。
 - 限流：请求按客户端地址与邮箱（`EMAIL_LINK`），确认同其他链接（`LINK`）。
 - **应用邮件中的登录链接**（16ze，决策 D55）：应用模板以 `signInLink(有效期)` 声明后，自己的流程可把登录链接寄给任何地址（`SendMail`，收件人为地址或用户）；
   有效期至多 `jabiz.security.email-link.max-ttl`（缺省 30 天）。发送时检查入口开启了 `email-link`、`to` 在该入口前端之内（422 `MAIL_SIGN_IN_LINK`）；
@@ -1220,6 +1224,12 @@ jabiz:
   `afterSignIn` 在离开之前以本人的会话保存应用自己的资料，失败不拦页面）；`@jabiz/client` 的 `checkEmailLink(token)`、`signInWithEmailLink(token, { displayName, locale })`。
 - **测试**：`SignInEntriesTest`（配置与启动检查）、`EmailLinkIT`（三种链接；`check` 不消费；开户缺显示名 422 且链接仍可用；加入经守卫与受保护的授权；注册接口 422；
   未开启的入口一切照旧）、`SignUpGuardIT`（加入链接的途径与用户编号）、前端 `SignInForm` 与 `MailLinkPage` 的 Vitest 与 axe（亮暗）、`@jabiz/client` 的测试；OpenAPI 快照。
+
+
+### 15.20 上次设定密码的时刻（阶段 17zz54，决策 D97）
+
+- `SecUser.passwordChangedAt`：每次写入新的密码哈希时由该流程写入操作时刻（自助注册、本人改密码、邮件重设、邀请、管理员设定与经审批生效的设定、引导管理员）；接管可预占的账号与删除账号时清除。只由流程写入（`processOnly`）。
+- `GET /api/auth/me` 返回 `passwordChangedAt`（本人；没有密码或在 17zz54 之前设的为 `null`），账户页据此写"某日改过"，没有时只说已设置。
 
 ## 16. 受保护的授权：四眼【决策 D48 第 1 条，阶段 16r】
 

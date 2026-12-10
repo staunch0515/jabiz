@@ -6161,6 +6161,21 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz53 状态**：开发中（`1.3/phase-17zz53-email-link-origin`）。
 
+### 17zz54 入口表单的余下差异、入口自己的登录链接有效期、上次改密码的时刻（2026-12-10，QuizBuks 发起方画板 S1b ③、S2 ③ ⑥、S38 ①）
+
+**缘由**：发起方走查 B-3、B-5（P26）中只有平台能改的几处：注册页空着提交时说"请输入**新**密码"、名字不检查（S1b ③）；重设密码的链接无效时仍是表单而不是"这个链接不能用了"的卡片（S2 ③）；
+发起方的登录链接 30 分钟、学者的 15 分钟（S2 ⑥，全局一个值做不到）；账户页的"10月3日改过"（S38 ①，平台不记时刻）。线内兼容：只加可选配置、可选属性与答复字段。
+
+| # | 内容 |
+|---|---|
+| 17zz54-1 | `jabiz.security.entries.<入口>.email-link-ttl`（缺省全局 `jabiz.security.email-link.ttl`；正、至多 24 小时）；平台登录链接的令牌按入口的值到期，`/api/auth/entries/{名}` 的 `emailLinkTtlSeconds` 为入口的值。10 §15.11、决策 D96 |
+| 17zz54-2 | `SignUpForm`：`passwordLabel="password"` 时空密码说 `login.passwordRequired`（`NewPasswordFields` 的 `requiredMessage`）；`nameRequired` 时名字必填（`signUp.displayNameRequired`）。12 §14.3 |
+| 17zz54-3 | `PasswordResetConfirm` 照 `invalidLink="signIn"`：用不了的链接只给"回到登录"（标题 `account.invalidTitle`，同其他邮件链接页）。12 §14.3 |
+| 17zz54-4 | `SecUser.passwordChangedAt`（迁移 V72），设定密码的流程写入、接管与删除账号时清除；`GET /api/auth/me` 与 `@jabiz/client` 的会话给出它。10 §15.20、决策 D97 |
+| 17zz54-5 | 测试：`SignInEntriesTest`、`EmailLinkIT`（两个入口各自的有效期、入口信息）、`AccountPasswordIT`、`PasswordResetIT`、`entry-forms-17zz54.test.tsx` |
+
+**17zz54 状态**：开发中（`1.3/phase-17zz54-entry-forms`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

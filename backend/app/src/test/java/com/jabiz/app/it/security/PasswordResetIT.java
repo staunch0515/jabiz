@@ -243,12 +243,16 @@ class PasswordResetIT extends SignUpItSupport {
         String userId = createUserWithEmail(name, email, null);
         assign(userId, roleId(CUSTOMER), null);
         verifyEmail(userId);
-        assertThat(userOf(email)).containsEntry("password_hash", null);
+        assertThat(userOf(email)).containsEntry("password_hash", null).containsEntry("password_changed_at", null);
 
         ask(email, null);
         deliver();
         confirm(token(RESET_LINK, email), NEW_PASSWORD);
         loginTo(name, NEW_PASSWORD, LOOSE).expectStatus().isOk();
+        // The first password's time is kept (decision D97).
+        assertThat(userOf(email).get("password_changed_at")).isNotNull();
+        assertThat(get("/api/auth/me", bearerOf(session(name, NEW_PASSWORD, LOOSE))).expectStatus().isOk()
+            .expectBody(MAP).returnResult().getResponseBody().get("passwordChangedAt")).isNotNull();
     }
 
     @Test

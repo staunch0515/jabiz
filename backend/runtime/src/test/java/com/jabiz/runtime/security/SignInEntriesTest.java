@@ -336,6 +336,55 @@ class SignInEntriesTest {
         assertThat(entries.find("off-too-long")).isEmpty();
     }
 
+    private static SignInEntries.Config linkTtl(List<String> accepted, Boolean emailLink, Duration ttl) {
+        return new SignInEntries.Config(accepted, null, null, null, null, null, emailLink, null, null, null, null,
+            null, ttl);
+    }
+
+    @Test
+    void eachEntryMaySetHowLongItsMailedSignInLinkHoldsAndFallsBackToTheGlobalOne() {
+        MockEnvironment environment = new MockEnvironment()
+            .withProperty("jabiz.security.email-link.ttl", "PT20M")
+            .withProperty("jabiz.security.entries.admin.accepted-roles", "ADMIN")
+            .withProperty("jabiz.security.entries.sponsor.accepted-roles", "SPONSOR")
+            .withProperty("jabiz.security.entries.sponsor.email-link", "true")
+            .withProperty("jabiz.security.entries.sponsor.email-link-ttl", "30m")
+            .withProperty("jabiz.security.entries.taker.accepted-roles", "TAKER")
+            .withProperty("jabiz.security.entries.taker.email-link", "true");
+        SignInEntries entries = new SignInEntries(environment, null);
+
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).isEmpty();
+        assertThat(entries.emailLinkTtl("sponsor")).isEqualTo(Duration.ofMinutes(30));
+        assertThat(entries.emailLinkTtl("taker")).isEqualTo(Duration.ofMinutes(20));
+        // Where nobody signs in by link (the administration, an entry that went away): the global value.
+        assertThat(entries.emailLinkTtl(null)).isEqualTo(Duration.ofMinutes(20));
+        assertThat(entries.emailLinkTtl("gone")).isEqualTo(Duration.ofMinutes(20));
+        assertThat(entries.emailLinkTtl()).isEqualTo(Duration.ofMinutes(20));
+        // Unconfigured, the global value is 15 minutes.
+        assertThat(new SignInEntries(new MockEnvironment(), null).emailLinkTtl("x")).isEqualTo(Duration.ofMinutes(15));
+    }
+
+    @Test
+    void anEntrysLinkLifetimeMustBePositiveAtMostADayAndWarnsWhereNoLinkIsMailed() {
+        SignInEntries entries = new SignInEntries(Map.of(
+            "zero", linkTtl(List.of("A"), true, Duration.ZERO),
+            "long", linkTtl(List.of("A"), true, Duration.ofHours(25)),
+            "day", linkTtl(List.of("A"), true, Duration.ofDays(1)),
+            "off", linkTtl(List.of("A"), null, Duration.ofMinutes(30))), false, null);
+
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).extracting(p -> p.location() + ": "
+            + p.message()).containsExactlyInAnyOrder(
+                "jabiz.security.entries.zero: email-link-ttl must be positive and at most 24 hours, not PT0S",
+                "jabiz.security.entries.long: email-link-ttl must be positive and at most 24 hours, not PT25H");
+        assertThat(entries.check()).filteredOn(p -> !p.isError()).extracting(p -> p.location() + ": " + p.message())
+            .contains("jabiz.security.entries.off: email-link-ttl is set, but email-link is not on: the lifetime "
+                + "applies once it is");
+        // Entries with errors are not offered; one that mails no link has the global value.
+        assertThat(entries.find("zero")).isEmpty();
+        assertThat(entries.emailLinkTtl("day")).isEqualTo(Duration.ofDays(1));
+        assertThat(entries.emailLinkTtl("off")).isEqualTo(Duration.ofMinutes(15));
+    }
+
     @Test
     void oneContinueNeedsSignInByLinkAndWarnsWithoutRegistration() {
         SignInEntries entries = new SignInEntries(Map.of(
