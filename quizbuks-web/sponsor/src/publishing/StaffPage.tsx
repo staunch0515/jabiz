@@ -180,11 +180,10 @@ function StaffRow({ member, language }: { member: StaffMember; language: string 
           {member.monthCount > 0 ? t('s34.month.some', { month, monthName, count: member.monthCount })
             : t('s34.month.none', { month, monthName })}
         </span>
-        {member.lastRedeemedAt && (
-          <span className="text-muted-foreground text-[13px]" data-testid="staff-last">
-            {lastText(member.lastRedeemedAt, now, language, t)}
-          </span>
-        )}
+        {/* B-5 S34-1: every row has the board's second line, also before a first handover. */}
+        <span className="text-muted-foreground text-[13px]" data-testid="staff-last">
+          {member.lastRedeemedAt ? lastText(member.lastRedeemedAt, now, language, t) : t('s34.last.never')}
+        </span>
       </div>
       <div className="flex items-center gap-2">
         <Link to={prizesDonePath(member.userId)}

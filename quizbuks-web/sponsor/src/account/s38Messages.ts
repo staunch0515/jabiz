@@ -46,7 +46,7 @@ const zh = {
     look: {
       language: { label: '页面语言', value: '{{language}}（改了会问你邮件要不要也换）' },
       appearance: { label: '外观' },
-      sound: { label: '提示音', on: '页面上的提示音 · 开', off: '页面上的提示音 · 关' },
+      sound: { label: '提示音', on: '有学者等你确认时响 · 开', off: '有学者等你确认时响 · 关' },
     },
     appearances: { system: '跟随系统', light: '亮', dark: '暗' },
     deletion: {
@@ -102,7 +102,7 @@ const ja: typeof zh = {
     look: {
       language: { label: '画面の言語', value: '{{language}}（変更するとメールも変えるか確認します）' },
       appearance: { label: '表示' },
-      sound: { label: '効果音', on: '画面の効果音 · オン', off: '画面の効果音 · オフ' },
+      sound: { label: '効果音', on: 'テイカーが確認を待っているときに鳴らす · オン', off: 'テイカーが確認を待っているときに鳴らす · オフ' },
     },
     appearances: { system: 'システムに合わせる', light: 'ライト', dark: 'ダーク' },
     deletion: {
@@ -159,7 +159,7 @@ const en: typeof zh = {
     look: {
       language: { label: 'Page language', value: '{{language}} (when changed, you are asked about the mail too)' },
       appearance: { label: 'Appearance' },
-      sound: { label: 'Sounds', on: 'Sounds on the pages · on', off: 'Sounds on the pages · off' },
+      sound: { label: 'Sounds', on: 'When a Taker is waiting for you · on', off: 'When a Taker is waiting for you · off' },
     },
     appearances: { system: 'As the device', light: 'Light', dark: 'Dark' },
     deletion: {

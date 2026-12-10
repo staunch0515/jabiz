@@ -23,6 +23,7 @@ import { SPONSOR } from '../messages'
 import { NEW_PUBLICATION, publicationPath } from '../publishing/paths'
 import { navigate } from '../qb/router'
 import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_AREAS, type ShellState } from './areas'
+import { useWaitingChime } from '../scholars/waitingChime'
 import { SponsorMenu } from './SponsorMenu'
 import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
@@ -82,6 +83,8 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
     content.current?.querySelector<HTMLElement>('[data-slot="page-title"]')?.focus()
   }, [path])
   const layout = useQuery({ queryKey: LAYOUT_QUERY, queryFn: readLayout, staleTime: Infinity, retry: false })
+  // S38's 提示音: a sound when a Taker starts waiting on the Sponsor, on every page of the app.
+  useWaitingChime()
   const current = placeOf(path)?.area.key
   // A bottom-menu entry is current for any page of its area.
   const isActive = (entry: string) => current !== undefined && placeOf(entry)?.area.key === current

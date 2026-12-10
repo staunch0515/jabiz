@@ -52,8 +52,9 @@ public class TestMailServer implements BlockingStep<NoMetadata, ProcessContext> 
         List<String> problems = senders.problems(settings);
         if (!problems.isEmpty()) {
             for (String problem : problems) {
-                ctx.reject(new Violation(QbMailServers.fieldOf(problem), MailServerCodes.INVALID, problem,
-                    Map.of("detail", problem)));
+                String field = QbMailServers.fieldOf(problem);
+                ctx.reject(new Violation(field, MailServerCodes.ofField(field), problem,
+                    Map.of("detail", problem, "max", MailSenderSettings.MAX_NAME)));
             }
             return;
         }

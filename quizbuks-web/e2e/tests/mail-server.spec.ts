@@ -20,6 +20,20 @@ test('a Sponsor sets up the mail server: the test mail arrives, a wrong port is 
   await expect(page.getByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
   await expectAccessible(page, 'mail server, empty')
 
+  // B-5 S35-1: a setting the platform refuses is said on its field in the page's words, not the platform's English.
+  await page.getByTestId('mail-server-host').fill('no-such-host.invalid')
+  await page.getByTestId('mail-server-port').fill('587')
+  await page.getByTestId('mail-server-username').fill('mia')
+  await page.getByTestId('mail-server-password').fill('mia-mail-password-1')
+  await page.getByTestId('mail-server-from').fill('mia@example.com')
+  await page.getByTestId('mail-server-save').click()
+  await expect(page.getByTestId('mail-server-host')).toHaveAttribute('aria-invalid', 'true', { timeout: 30_000 })
+  const hostProblem = page.locator('#' + (await page.getByTestId('mail-server-host').getAttribute('aria-describedby'))!
+    .split(' ').filter((id) => id.endsWith('-error'))[0])
+  await expect(hostProblem).toContainText('smtp.example.com')
+  await expect(hostProblem).not.toContainText('must be')
+  await expect(page.getByTestId('mail-server-status')).toHaveAttribute('data-status', 'NONE')
+
   // Nothing listens on the port: the server is saved with the connection's answer, not verified.
   await page.getByTestId('mail-server-host').fill('localhost')
   await page.getByTestId('mail-server-port').fill(String(MERCHANT_MAIL.smtpPort + 1000))

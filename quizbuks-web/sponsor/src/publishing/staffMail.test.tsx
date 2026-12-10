@@ -107,7 +107,8 @@ describe('the staff page (S34)', () => {
     expect(within(rows[0]).getByTestId('staff-month')).toHaveTextContent('12 月交付 1 件')
     expect(within(rows[0]).getByTestId('staff-last').textContent).toMatch(/^最近：今天 \d{2}:\d{2}$/)
     expect(within(rows[1]).getByTestId('staff-month')).toHaveTextContent('12 月还没有')
-    expect(within(rows[1]).queryByTestId('staff-last')).toBeNull()
+    // B-5 S34-1: one who has not handed anything over still has the second line.
+    expect(within(rows[1]).getByTestId('staff-last')).toHaveTextContent('最近：还没交付过')
     expect(within(rows[0]).getByTestId('staff-history')).toHaveTextContent('看交付记录')
     expect(within(rows[0]).getByTestId('staff-history').getAttribute('href')).toBe('/scholars/prizes/done?handledBy=u-tanaka')
     const can = screen.getByTestId('staff-can')
@@ -293,6 +294,17 @@ describe('the mail server page (S35)', () => {
       .toHaveTextContent('The Shop邀请你挑战「高级茶客品鉴」'))
     await waitFor(() => expect(screen.getByTestId('mail-preview-body'))
       .toHaveTextContent('只有受邀的学者能挑战。合格可以到店领一份品鉴礼盒。'))
+  })
+
+  it('names the prize as the Takers see it, before its description (B-5 S35-2)', async () => {
+    serve({ mailServer: VERIFIED, company: '云岭茶舍', publications: [
+      { publicationId: 'p-inv', name: '高级茶客品鉴', audience: 'INVITED', rewardMethod: 'OFFLINE_REDEEM',
+        prizeName: '一份品鉴礼盒', redeemDescription: '到柜台出示领取。', status: 'RUNNING' },
+    ] })
+    wrap(<MailServerPage />)
+    await waitFor(() => expect(screen.getByTestId('mail-preview-body'))
+      .toHaveTextContent('只有受邀的学者能挑战。合格可以到店领一份品鉴礼盒。'))
+    expect(screen.getByTestId('mail-preview-body')).not.toHaveTextContent('到柜台')
   })
 
   it('starts empty: not set up, the password required, no remove, the company in the preview', async () => {

@@ -242,8 +242,18 @@ class SponsorStaffIT extends PlayItSupport {
             "filters", List.of(Map.of("field", "status", "op", "eq", "value", "CLAIMED"))));
         assertThat(claims).extracting(row -> row.get("redemptionId")).containsExactlyInAnyOrder(akiPrize, renPrize);
 
+        // B-5 S34-4: Mei is added after Kai, but Kai hands a prize over after that, so Kai comes first.
+        clock.advance(Duration.ofMinutes(1));
+        String meiId = newTaker(unique("t-q39-mei"), "JP");
+        run(StaffProcesses.ADD, sponsorToken, body("userId", meiId));
+        assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString())))
+            .extracting(row -> row.get("userId")).containsExactly(meiId, kaiId);
+        clock.advance(Duration.ofMinutes(1));
+
         // Kai confirms Aki's and declines Ren's; the takers are told as by the sponsor.
         assertThat(run(StaffProcesses.CONFIRM, kai, body("redemptionId", akiPrize))).containsEntry("status", "REDEEMED");
+        assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString())))
+            .extracting(row -> row.get("userId")).containsExactly(kaiId, meiId);
         assertThat(redemption(aki.attemptId())).containsEntry("redeemed_by", kaiId);
         // Q119g (board S34): the staff list says how many Kai handed over this month and when the last one was; the
         // sponsor's own hand-overs are not Kai's, and a later month starts again at none.
