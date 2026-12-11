@@ -25,7 +25,7 @@ const RECAP: Partial<Record<DraftSection, string>> = {
   time: '12月12日 10:00 开始 · 12月19日 20:00 截止',
   reward: '到店兑换 · 40–50 分得古树普洱试饮装 1 份（值 100 学分）· 共 30 份',
   gain: '点亮「茶山」的「遮阴树与生物多样性」（23 人在等）',
-  audience: '按条件 · 居住在日本或中国 · 20–45 岁',
+  audience: '按条件 2 条：居住在日本或中国；20–45 岁',
   share: '不开分享奖励',
   fees: '按条件计费的项目 3 个（年龄、兴趣、每周喝几次茶）；平台还没开始收',
 }
@@ -164,24 +164,29 @@ describe('the check section as board S11c draws it (P29b)', () => {
   })
 
   it.each([
-    ['zh', '还差 3 项才能提交', ['时间', '时间', '英文的名称'], ['还没填开始时间。', '还没填结束时间。', '还没写英文。'], '去设'],
-    ['ja', '提出まであと 3 項目', null, null, '設定する'],
-    ['en', '3 more items before you can submit', null, null, 'Set it'],
-  ])('lists what is missing, one row per problem with 「去设」, and nothing else (%s)', async (language, count, names,
-    rows, goSet) => {
+    ['zh', '还差 3 项才能提交', ['知识问答', '时间', '英文的名称'],
+      ['还没填合格分。', '还没设开始和截止', '还没写英文。'], '去设'],
+    ['ja', '提出まであと 3 項目', null, [null, '開始と終了をまだ設定していません', null], '設定する'],
+    ['en', '3 more items before you can submit', null, [null, 'No start or end yet', null], 'Set it'],
+  ])('lists what is missing, one row per item of the outline with 「去设」, and nothing else (%s)', async (language, count,
+    names, rows, goSet) => {
     await i18next.changeLanguage(language)
     const onOpen = show({ problems: [
       { field: 'startAt', code: 'QB_PUBLICATION_FIELD_REQUIRED', message: '提交前须填写此项。' },
       { field: 'endAt', code: 'QB_PUBLICATION_FIELD_REQUIRED', message: '提交前须填写此项。' },
+      { field: 'passScore', code: 'QB_PUBLICATION_FIELD_REQUIRED', message: '提交前须填写此项。' },
       { field: 'translations.en.name', message: '还没写英文。' },
     ] })
+    // Board S11c: N is the outline's (「还差 3 项才能提交：合格分、时间、英文的名称」); the time is one row,
+    // 「还没设开始和截止」, never two.
     expect(screen.getByTestId('check-todo-count')).toHaveTextContent(count)
-    // N counts the problems: two in one section are two rows, each opening that section.
     expect(screen.getAllByTestId('check-todo-row')).toHaveLength(3)
     if (names) expect(texts('check-todo-row-name')).toEqual(names)
-    if (rows) expect(texts('check-todo-row-text')).toEqual(rows)
+    texts('check-todo-row-text').forEach((text, i) => { if (rows[i] !== null) expect(text).toBe(rows[i]) })
     const buttons = screen.getAllByTestId('check-go-set')
     expect(buttons.map((button) => button.textContent)).toEqual([goSet, goSet, goSet])
+    await userEvent.click(buttons[0])
+    expect(onOpen).toHaveBeenLastCalledWith('quiz')
     await userEvent.click(buttons[1])
     expect(onOpen).toHaveBeenLastCalledWith('time')
     await userEvent.click(buttons[2])
@@ -190,6 +195,16 @@ describe('the check section as board S11c draws it (P29b)', () => {
       'publication-autosaved']) {
       expect(screen.queryByTestId(gone)).toBeNull()
     }
+  })
+
+  it.each([
+    ['startAt', '还没设开始'],
+    ['endAt', '还没设截止'],
+  ])('says which end of the time is missing when only one is (%s)', async (field, text) => {
+    await i18next.changeLanguage('zh')
+    show({ problems: [{ field, code: 'QB_PUBLICATION_FIELD_REQUIRED', message: '提交前须填写此项。' }] })
+    expect(screen.getByTestId('check-todo-count')).toHaveTextContent('还差 1 项才能提交')
+    expect(texts('check-todo-row-text')).toEqual([text])
   })
 
   it('writes a problem the server words as a sentence as it is (QB_TIER_NO_REWARD)', async () => {

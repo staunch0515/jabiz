@@ -1186,7 +1186,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   // the same as submitting checks): one of its fields refused is "needs you", otherwise complete. Q119p (S11): sharing,
   // fees and the check carry no mark, as the board greys them.
   const problemSections = new Set(problems.map((problem) => sectionOfField(problem.field)))
-  const markOf = (key: DraftSection): SectionMark => key === 'share' || key === 'fees' || key === 'check' ? 'none'
+  // P29b (S11c): a draft the server accepts is done in every section, the optional ones and the check included (the
+  // board's outline is all green under 「都写好了，可以提交审核。」); until then those three stay plain.
+  const complete = latest !== null && problems.length === 0
+  const markOf = (key: DraftSection): SectionMark => key === 'share' || key === 'fees' || key === 'check'
+    ? complete ? 'done' : 'none'
     : problemSections.has(key) ? 'todo' : latest ? 'done' : 'none'
   const missing = missingItems(problems)
   const node = form.treeNode ? bindable.data?.find((n) => n.treeId === form.treeNode!.treeId
@@ -1203,6 +1207,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
     conditions: form.audience === 'PUBLIC' ? conditions : [],
     conditionLine,
+    countConditions: true,
     regions: REGIONS.filter((region) => form.regions.includes(region)).map(regionLabel)
       .join(t('rows.publication.itemsJoin')),
     sharedVideo: sharedVideoId !== null,
@@ -1284,7 +1289,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const submitButton = submitControl('publication-submit')
   // P29b (board S11c): each section in the words of its closed summary, a prize with its worth, the quiz with its time
   // limit (and an entry fee with the reward), as the board's recap writes them.
-  const recapLines = summariesOf({ ...summaryFacts, worth: true, noLimitWhenEmpty: problems.length === 0 })
+  const recapLines = summariesOf({ ...summaryFacts, worth: true, check: true, noLimitWhenEmpty: problems.length === 0 })
   const timeLimit = form.timeLimitSec.trim() === '' ? detail?.publication.timeLimitSec ?? null : Number(form.timeLimitSec)
   const entryFee = survey || form.entryFee.trim() === '' ? 0 : Number(form.entryFee)
   const recap: Partial<Record<DraftSection, string | null>> = {

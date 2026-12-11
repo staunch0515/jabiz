@@ -998,7 +998,7 @@ describe('the publication wizard', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     await openSection('check')
 
-    // P29b (S11c): 「还差 N 项才能提交」, one row per problem with 「去设」; no button, no recap.
+    // P29b (S11c): 「还差 N 项才能提交」, one row per item the outline lists, in its order, with 「去设」; no button, no recap.
     const listed = await screen.findByTestId('publication-problems')
     expect(screen.getByTestId('publication-wizard')).not.toHaveTextContent(/save again/i)
     expect(screen.getByTestId('check-todo-count')).toHaveTextContent('3 more items before you can submit')
@@ -1006,9 +1006,9 @@ describe('the publication wizard', () => {
     expect(screen.queryByTestId('publication-check-submit')).toBeNull()
     expect(within(listed).getAllByTestId('check-go-set')).toHaveLength(3)
     expect(within(listed).getAllByTestId('check-todo-row-text').map((li) => li.textContent)).toEqual([
+      // The time is the board's one row, 「还没设开始」 here.
+      'No start yet',
       'Reward tiers: The lowest tier must start at score 0.',
-      // P29 (S11-5): a missing field is a sentence in words, never 「Starts: This field is required…」.
-      'Starts is not filled in yet.',
       'Your Sponsor account is not approved yet.',
     ])
     // 「提交审核」 with something still to do opens the check, which lists it; nothing is submitted.
@@ -1131,6 +1131,30 @@ describe('the publication wizard', () => {
     expect(from).toHaveAttribute('aria-invalid', 'true')
     expect(processCalls('QB_PUBLICATION_SAVE')).toEqual([])
   })
+
+  it('marks every section done on a draft without problems, and writes the check in the board\'s words (P29b, S11c)',
+    async () => {
+      const tiers = [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }]
+      const { publication } = server({ tiers, processes: {
+        QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'], maxSpend: null })] } })
+      publication.current = { ...DRAFT, maxWinners: 30 }
+      window.history.replaceState(null, '', '/publications/p1?section=fees')
+      render(<App />)
+      await next()
+      expect(await screen.findByTestId('publication-ready')).toBeInTheDocument()
+      // Board S11c: the outline is all green under 「都写好了，可以提交审核。」, share, fees and the check included.
+      await waitFor(() => {
+        const marks = [...document.querySelectorAll<HTMLElement>('[data-mark]')].map((mark) => mark.dataset.mark)
+        expect(marks.length).toBeGreaterThanOrEqual(9)
+        expect(new Set(marks)).toEqual(new Set(['done']))
+      })
+      expect(await recapRow('time')).toHaveTextContent(/^Time\s*Starts .+ · ends .+Change$/)
+      // 「共 30 份」: where the reserve's 「× 30」 comes from.
+      expect(await recapRow('reward')).toHaveTextContent('30 in all')
+      // One condition (the regions): 「按条件 1 条：…」, never 「所有学者 · …」.
+      expect(await recapRow('audience')).toHaveTextContent(/By 1 condition: /)
+      expect(await recapRow('audience')).not.toHaveTextContent(/All Takers/)
+    })
 
   it('submits a draft without problems with the revision it read and checked, then shows it in review', async () => {
     const pending = { status: 200, body: { output: { publicationId: 'p1', status: 'PENDING_REVIEW', revision: 5,

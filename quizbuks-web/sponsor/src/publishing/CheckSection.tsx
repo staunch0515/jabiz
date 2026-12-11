@@ -8,6 +8,7 @@ import { Link } from '../qb/router'
 import { Bar, Loading } from '../shell/Placeholder'
 import { fundsCheckQuery, readFundsCheck, type RewardMethod } from './api'
 import { sectionOfField, type DraftSection } from './sections'
+import { missingItems, type MissingItem } from './missing'
 import { useProblemWords } from './shared'
 import './checkMessages'
 
@@ -207,29 +208,49 @@ function After({ startAt }: { startAt: string | null }) {
   )
 }
 
-/** 「还差 N 项才能提交」: one row per problem (N is the problems, not the sections), each with 「去设」. */
+/** An outline item's key, so a problem is told which item it belongs to. */
+const itemKey = (item: MissingItem) => item.kind === 'section' ? `s:${item.section}`
+  : item.kind === 'quizField' ? `q:${item.field}` : `t:${item.language}.${item.field}`
+
+/**
+ * 「还差 N 项才能提交」: one row per item the outline lists (board S11c: N is the same in both places, 时间 being one row
+ * 「还没设开始和截止」), each with 「去设」; a row with several problems says each of them.
+ */
 function NotReady({ problems, sections, onOpen }: CheckSectionProps) {
   const { t } = useTranslation(SPONSOR)
   const words = useProblemWords()
   const titleOf = (key: DraftSection) => sections.find((section) => section.key === key)?.title
     ?? t(`publishing.sections.${key}`)
-  const nameOf = (problem: CheckProblem, section: DraftSection) => {
-    const translation = /^translations\.([a-z]{2})\.([A-Za-z]+)/.exec(problem.field ?? '')
-    if (!translation) return titleOf(section)
-    const language = t(`publishing.missing.languages.${translation[1]}`, { defaultValue: translation[1] })
-    return t(`publishing.missing.${translation[2] === 'name' ? 'nameIn' : 'textIn'}`, { language })
+  const nameOf = (item: MissingItem, section: DraftSection) => {
+    if (item.kind !== 'translation') return titleOf(section)
+    const language = t(`publishing.missing.languages.${item.language}`, { defaultValue: item.language })
+    return t(`publishing.missing.${item.field === 'name' ? 'nameIn' : 'textIn'}`, { language })
   }
+  const textOf = (item: MissingItem, own: readonly CheckProblem[]) => {
+    if (item.kind === 'section' && item.section === 'time') {
+      const start = own.some((problem) => problem.field === 'startAt')
+      const end = own.some((problem) => problem.field === 'endAt')
+      const rest = own.filter((problem) => problem.field !== 'startAt' && problem.field !== 'endAt').map(words)
+      const unset = start && end ? t('pubCheck.timeUnsetBoth') : start ? t('pubCheck.timeUnsetStart')
+        : end ? t('pubCheck.timeUnsetEnd') : null
+      return [...(unset ? [unset] : []), ...rest].join(' ')
+    }
+    return [...new Set(own.map(words))].join(' ')
+  }
+  const items = missingItems(problems)
   return (
     <>
       <p className="text-warning font-semibold" data-testid="check-todo-count">
-        {t('pubCheck.todo', { count: problems.length })}
+        {t('pubCheck.todo', { count: items.length })}
       </p>
       <ul className="divide-border flex flex-col divide-y" data-testid="publication-problems">
-        {problems.map((problem, i) => {
-          const section = sectionOfField(problem.field)
-          const name = nameOf(problem, section)
+        {items.map((item) => {
+          const key = itemKey(item)
+          const own = problems.filter((problem) => missingItems([problem]).some((each) => itemKey(each) === key))
+          const section = item.kind === 'section' ? item.section : sectionOfField(own[0]?.field ?? null)
+          const name = nameOf(item, section)
           return (
-            <CheckRow key={i} name={name} text={words(problem)} testId="check-todo-row" section={section} tone="todo"
+            <CheckRow key={key} name={name} text={textOf(item, own)} testId="check-todo-row" section={section} tone="todo"
               action={
                 <Button type="button" variant="outline" size="sm" data-testid="check-go-set"
                   aria-label={t('pubCheck.goSetNamed', { section: name })} onClick={() => onOpen(section)}>

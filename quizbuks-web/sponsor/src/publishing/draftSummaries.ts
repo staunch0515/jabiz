@@ -44,6 +44,13 @@ export interface SummaryFacts {
    * (the server does not ask for them), never 「还没设」.
    */
   noLimitWhenEmpty?: boolean
+  /** P29b (S11c): the check's own words: 「… 开始 · … 截止」 and the reward's 「共 N 份」. */
+  check?: boolean
+  /**
+   * P29b (S11, S11c): a draft counts its conditions, 「按条件 1 条：居住的国家或地区：全球」; the live page keeps board S12's
+   * 「所有学者 · 居住的国家或地区：…」.
+   */
+  countConditions?: boolean
 }
 
 /**
@@ -112,7 +119,9 @@ export function useDraftSummaries() {
       .filter((part): part is string => !!part)
     const time = unset.length > 0
       ? t('publishing.sectionLine.notSet', { items: unset.length === 2 ? t('publishing.sectionLine.startAndEnd') : unset[0] })
-      : t('publishing.sectionLine.period', { start: when(form.startAt!), end: when(form.endAt!) })
+      // P29b (S11c): the check writes 「12月12日 10:00 开始 · 12月19日 20:00 截止」.
+      : t(facts.check ? 'pubCheck.period' : 'publishing.sectionLine.period',
+        { start: when(form.startAt!), end: when(form.endAt!) })
 
     const prize = facts.rewardMethod !== 'PLATFORM' && facts.rewardMethod !== 'SPONSOR_CASH'
     const tiers = form.tiers.filter((tier) => tier.fromScore.trim() !== '' && tier.toScore.trim() !== '')
@@ -135,6 +144,9 @@ export function useDraftSummaries() {
         count === '' ? t(prize ? 'pubCheck.copiesNoLimit' : 'pubCheck.budgetNoLimit')
           : prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
             : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
+        // P29b (S11c): the check's reward line carries 「共 30 份」, where 「奖励最多 … × 30 份」 below comes from.
+        ...(!prize && facts.check && form.maxWinners.trim() !== ''
+          ? [t('publishing.sectionLine.copiesOf', { count: Number(form.maxWinners) })] : []),
       ])
 
     const gain = facts.node
@@ -143,10 +155,16 @@ export function useDraftSummaries() {
         waiting: facts.waiting?.toLocaleString(lang) })
       : t('publishing.sectionLine.noNode')
 
+    // P29b (S11, S11c): no condition is 「所有学者」; with conditions, 「按条件 N 条：居住的国家或地区：全球；…」 (the regions
+    // are one of them).
+    const conditionItems = [...(facts.regions ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : []),
+      ...facts.conditions.map(facts.conditionLine)]
     const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
-      : joinDots([facts.conditions.length === 0 ? t('publishing.sectionLine.everyone') : t('publishing.audience.scopes.PUBLIC'),
-        ...(facts.regions ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : []),
-        ...facts.conditions.map(facts.conditionLine)])
+      : !facts.countConditions ? joinDots([t(facts.conditions.length === 0 ? 'publishing.sectionLine.everyone'
+        : 'publishing.audience.scopes.PUBLIC'), ...conditionItems])
+      : conditionItems.length === 0 ? t('publishing.sectionLine.everyone')
+        : t('publishing.sectionLine.byConditions', { count: conditionItems.length,
+          items: conditionItems.join(t('publishing.sectionLine.conditionsJoin')) })
 
     const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
       facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])
