@@ -59,8 +59,11 @@ class AudienceCountScaleIT extends TreeItSupport {
     static final String MARKER_OLD = "-- P31 before";
     static final String MARKER_NEW = "met AS MATERIALIZED";
 
-    /** Enough for every kind of result; the old template takes seconds per run here already. */
-    static final int EQUIVALENCE_TAKERS = 120;
+    /**
+     * Enough for every kind of result (the seeded patterns repeat within a few dozen takers); kept
+     * small because the old template's work grows with its square (the whole class runs in a CI shard).
+     */
+    static final int EQUIVALENCE_TAKERS = 48;
 
     static final String CUSTOM_SINGLE = "c-" + "0123456789abcdef0123456789abcdef";
     static final String CUSTOM_NUMBER = "c-" + "fedcba9876543210fedcba9876543210";
@@ -459,15 +462,12 @@ class AudienceCountScaleIT extends TreeItSupport {
         conditions(set);
         long newSmall = buffers(renderedNew, null, order);
         long oldSmall = buffers(renderedOld, null, order);
-        seedTo(2 * small);
-        long oldDouble = buffers(renderedOld, null, order);
         seedTo(4 * small);
         long newLarge = buffers(renderedNew, null, order);
         long reachedLarge = Long.parseLong(direct(renderedNew, null, order).get("reached"));
-        System.out.printf("AudienceCountScaleIT: takers %d -> %d; buffers before P31 %d -> %d at x2 (x%.1f), "
-            + "after %d -> %d at x4 (x%.1f), %.1f per taker reached%n", small, seeded, oldSmall, oldDouble,
-            (double) oldDouble / oldSmall, newSmall, newLarge, (double) newLarge / newSmall,
-            (double) newLarge / reachedLarge);
+        System.out.printf("AudienceCountScaleIT: takers %d -> %d; buffers before P31 %d at %d, after %d -> %d (x%.1f), "
+            + "%.1f per taker reached%n", small, seeded, oldSmall, small, newSmall, newLarge,
+            (double) newLarge / newSmall, (double) newLarge / reachedLarge);
         // Linear work is about x4 here (less, with what does not depend on the takers); the square's x16.
         assertThat(newLarge).as("buffers %d -> %d", newSmall, newLarge).isLessThan(8 * newSmall);
     }
