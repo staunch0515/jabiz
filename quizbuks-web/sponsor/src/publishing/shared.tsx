@@ -145,6 +145,19 @@ export function useRegionsText() {
 /** The server's code for a field a draft must have before it is submitted. */
 const FIELD_REQUIRED = 'QB_PUBLICATION_FIELD_REQUIRED'
 
+/**
+ * P29b (S11c): one problem in words, as `LabelledProblems` lists it: a missing field is 「还没填开始时间。」, any other
+ * problem its place and the server's message.
+ */
+export function useProblemWords(): (problem: Pick<Problem, 'field' | 'message'> & { code?: string }) => string {
+  const { t } = useTranslation(SPONSOR)
+  return (problem) => {
+    const place = problemPlace(problem.field)
+    if (place && problem.code === FIELD_REQUIRED) return t('publishing.summary.required', { field: t(`publishing.field.${place}`) })
+    return place ? `${t(`publishing.field.${place}`)}: ${problem.message}` : problem.message
+  }
+}
+
 export function LabelledProblems({ problems, testId }: {
   problems: readonly (Pick<Problem, 'field' | 'message'> & { code?: string })[]
   testId?: string

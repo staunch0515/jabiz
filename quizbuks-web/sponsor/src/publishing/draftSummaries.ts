@@ -7,6 +7,7 @@ import type { Condition } from '../qb/audience'
 import type { MissingItem } from './missing'
 import type { DraftSection } from './sections'
 import type { PublicationForm, RewardMethod } from './api'
+import './checkMessages'
 
 /** What the draft page knows besides the form, for the lines of its closed sections. */
 export interface SummaryFacts {
@@ -35,6 +36,11 @@ export interface SummaryFacts {
   charged: boolean
   /** Q119p (S12): a prize says what it is worth (「试饮装 1 份（值 100 学分）」). */
   worth?: boolean
+  /**
+   * P29b (S11c): the check's recap of a draft the server accepts: an empty budget or number of copies is no limit
+   * (the server does not ask for them), never 「还没设」.
+   */
+  noLimitWhenEmpty?: boolean
 }
 
 /**
@@ -97,7 +103,8 @@ export function useDraftSummaries() {
     const untouched = tiers.length === 0 && count === '' && form.prizeName.trim() === ''
     const rewardUnset = [untouched && t('publishing.sectionLine.method'), tiers.length === 0 && t('publishing.sectionLine.tiers'),
       // Board S11: an untouched reward still asks 「份数」, the board's default being a prize.
-      count === '' && (prize || untouched ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
+      count === '' && !facts.noLimitWhenEmpty
+        && (prize || untouched ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
       .filter((part): part is string => !!part)
     const reward = rewardUnset.length > 0 ? t('publishing.sectionLine.notSet', { items: join(rewardUnset) })
       : joinDots([
@@ -108,8 +115,9 @@ export function useDraftSummaries() {
           reward: prize ? t(facts.worth ? 'publishing.sectionLine.prizeWorth' : 'publishing.sectionLine.prizeOne', {
             prize: form.prizeName.trim() || t('publishing.sectionLine.prize'), amount: formatKudos(tier.reward || '0') })
             : formatKudos(tier.reward || '0') })),
-        prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
-          : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
+        count === '' ? t(prize ? 'pubCheck.copiesNoLimit' : 'pubCheck.budgetNoLimit')
+          : prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
+            : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
       ])
 
     const gain = facts.node

@@ -24,16 +24,16 @@ import {
   Textarea,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { SectionCard, SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
-import { QUIZZES_QUERY, versionsQuery } from '../content/paths'
+import { QUIZZES_QUERY, quizPath, versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { ShownAt, type ShownField } from '../content/ShownAt'
 import { FileField } from '../content/editing'
-import { kudosName } from '../qb/kudos'
+import { formatKudos, kudosName } from '../qb/kudos'
 import { noticeConsentProblem } from '../qb/ConsentGate'
 import { fieldProblem, problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
@@ -43,7 +43,8 @@ import { AudienceConditions, AudienceCountLine, AudienceFeePanel, conditionOrder
   useConditionLine } from './AudienceConditions'
 import { useMySponsor } from '../profile/api'
 import { missingItems, useMissingText } from './missing'
-import { useDraftSummaries } from './draftSummaries'
+import { useDraftSummaries, type SummaryFacts } from './draftSummaries'
+import { CheckSection } from './CheckSection'
 import { useCustomItems } from '../criteria/api'
 import { FundsPanel } from './FundsPanel'
 import { PUBLISHING_CODE } from './ids'
@@ -94,9 +95,9 @@ import {
   type SaveOutput,
 } from './api'
 import { publicationPath, publicationQuery, PUBLICATIONS_QUERY } from './paths'
-import { LabelledProblems, PublicationSummary, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
-  useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland } from './shared'
-import { useVersionName, versionNo } from './naming'
+import { LabelledProblems, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
+  useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland, timeLimitText } from './shared'
+import { joinDots, useVersionName, versionNo } from './naming'
 import { TiersEditor } from './TiersEditor'
 import { playSound } from '../qb/sound'
 import { BenefitPurchaseField } from '../benefits/BenefitPurchaseField'
@@ -1174,79 +1175,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         {!publicationId && <p className="text-muted-foreground text-sm" data-testid="publication-fees-after-save">{t('publishing.sections.feesAfterSave')}</p>}
       </div>
     ),
-    check: (
-      <div className="flex flex-col gap-4">
-      {problems.length > 0
-        ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{t('publishing.wizard.cannotSubmit')}</p>
-            <LabelledProblems problems={problems} testId="publication-problems" />
-            {/* P29 (S11-5): the draft saves itself; nothing asks to save it again. */}
-            <p className="text-muted-foreground text-sm" data-testid="publication-autosaved">{t('publishing.wizard.alwaysSaved')}</p>
-          </div>
-        )
-        : latest && (
-          <p className="text-success flex items-center gap-2 text-sm" data-testid="publication-ready">
-            <CircleCheck aria-hidden className="size-4" />
-            {t('publishing.wizard.ready')}
-          </p>
-        )}
-      {refusalProblems(submitError).length > 0 && (
-        <div className="flex flex-col gap-2" role="alert">
-          <p className="text-sm font-medium">{t('publishing.wizard.submitRefused')}</p>
-          <LabelledProblems problems={refusalProblems(submitError)} testId="publication-submit-problems" />
-          {/* Q87: an unpaid invoice stops submitting until it is paid from the cash account, on the wallet page. */}
-          {hasRule(submitError, FEE_UNPAID) && (
-            <Link to={WALLET_PATH} className="text-sm underline underline-offset-4" data-testid="publication-submit-wallet">
-              {t('publishing.wizard.payInvoices')}
-            </Link>
-          )}
-        </div>
-      )}
-      {/* F-S11: said again where the publication is checked before submitting (a notice only). */}
-      {foreignVideo && reachesMainland(form.audience, form.regions) && (
-        <MainlandNotice testId="publication-mainland-check" />
-      )}
-      <PublicationSummary values={{
-        name: form.name,
-        cover: form.cover,
-        quizTitle,
-        versionLabel: version?.label ?? detail?.publication.versionLabel ?? null,
-        regions: form.audience === 'INVITED' ? [] : REGIONS.filter((region) => form.regions.includes(region)),
-        audience: form.audience,
-        conditions: form.audience === 'INVITED' ? [] : conditions,
-        startAt: form.startAt,
-        endAt: form.endAt,
-        // Left empty, the time limit is the version's: the server wrote it with the last save.
-        timeLimitSec: form.timeLimitSec.trim() === '' ? detail?.publication.timeLimitSec ?? null
-          : Number(form.timeLimitSec),
-        passScore: form.passScore.trim() === '' ? null : Number(form.passScore),
-        pickCount: pick !== null && Number.isInteger(pick) ? pick : null,
-        pickByDifficulty: form.byDifficulty ? Object.fromEntries(DIFFICULTIES
-          .filter((level) => Number(form.quotas[level]) > 0).map((level) => [level, Number(form.quotas[level])])) : null,
-        shuffled: version?.shuffled,
-        entryFee: survey || form.entryFee.trim() === '' ? 0 : Number(form.entryFee),
-        questionCount: version?.questionCount ?? null,
-        fullScore,
-        budgetCap: form.budgetCap.trim() === '' ? null : form.budgetCap,
-        maxWinners: form.maxWinners.trim() === '' ? null : Number(form.maxWinners),
-        maxReward: output?.maxReward ?? null,
-        maxSpend: output?.maxSpend ?? null,
-        tiers: form.tiers.map((tier) => ({ fromScore: Number(tier.fromScore), toScore: Number(tier.toScore),
-          reward: tier.reward })),
-        rewardMethod,
-        redeemDescription: form.redeemDescription.trim() || null,
-        prizeName: form.prizeName.trim() || null,
-        digitalDelivery: form.digitalDelivery,
-        digitalDescription: form.digitalDescription.trim() || null,
-        digitalSendDays: form.digitalSendDays.trim() === '' ? null : Number(form.digitalSendDays),
-        referral: form.referralEnabled ? { quota: Number(form.referralQuota), method: form.referralMethod,
-          amount: Number(form.referralAmount), description: form.referralDescription.trim() || null,
-          referrerRequires: form.referrerRequires, refereeRules: form.refereeRules,
-          days: Number(form.referralDays || 7) } : null,
-      }} />
-      </div>
-    ),
+    // P29b (S11c): built below, once the summaries and the submit button are known.
+    check: null,
   }
 
   const titleOf = (key: DraftSection) => t(`publishing.sections.${key}`)
@@ -1260,7 +1190,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const node = form.treeNode ? bindable.data?.find((n) => n.treeId === form.treeNode!.treeId
     && n.nodeId === form.treeNode!.nodeId) : undefined
   const listedRow = listed.data?.items?.[0]
-  const summaries = summariesOf({
+  const summaryFacts: SummaryFacts = {
     form, rewardMethod, quizTitle, versionLabel: version?.label ?? detail?.publication.versionLabel ?? null,
     // A draw asks its count of the version's questions, each worth the same.
     questionCount: pick !== null && Number.isInteger(pick) && pick >= 1 ? pick : version?.questionCount ?? null,
@@ -1279,7 +1209,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       .flatMap((rule) => conditions.filter((condition) => ruleKeyOf(condition.key) === rule.ruleKey))
       .map((condition) => conditionLine(condition).split(/[:：]/)[0]) : publicationId ? null : [],
     charged: feeQuote.data?.quote.enabled ?? false,
-  })
+  }
+  const summaries = summariesOf(summaryFacts)
   const sections: (EditorSection & { key: DraftSection })[] = DRAFT_SECTIONS
     .filter((key) => !(challenge && (key === 'share' || key === 'fees')))
     .map((key) => {
@@ -1318,21 +1249,65 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   )
   // 「提交审核」: with something still to do, it opens the check, which lists it; otherwise it asks, then submits.
   const ready = !!latest && problems.length === 0 && !dirty && !save.isPending
-  const submitButton = publicationId && (ready
+  // 「提交审核」: with something still to do, it opens the check, which lists it; otherwise it asks, then submits.
+  // P29b (S11c): the check section has its own, under its own test id.
+  const submitControl = (testId: string) => publicationId && (ready
     ? (
       <ConfirmDialog title={t('publishing.wizard.submitTitle')} description={t('publishing.wizard.submitText')}
         confirmLabel={t('publishing.wizard.submitForReview')} cancelLabel={t('common.cancel')} onConfirm={submit}
         trigger={
-          <Button type="button" disabled={stale} data-testid="publication-submit">
+          <Button type="button" disabled={stale} data-testid={testId}>
             {t('publishing.wizard.submitForReview')}
           </Button>
         } />
     )
     : (
-      <Button type="button" disabled={stale} data-testid="publication-submit" onClick={openCheck}>
+      <Button type="button" disabled={stale} data-testid={testId} onClick={openCheck}>
         {t('publishing.wizard.submitForReview')}
       </Button>
     ))
+  const submitButton = submitControl('publication-submit')
+  // P29b (board S11c): each section in the words of its closed summary, a prize with its worth, the quiz with its time
+  // limit (and an entry fee with the reward), as the board's recap writes them.
+  const recapLines = summariesOf({ ...summaryFacts, worth: true, noLimitWhenEmpty: problems.length === 0 })
+  const timeLimit = form.timeLimitSec.trim() === '' ? detail?.publication.timeLimitSec ?? null : Number(form.timeLimitSec)
+  const entryFee = survey || form.entryFee.trim() === '' ? 0 : Number(form.entryFee)
+  const recap: Partial<Record<DraftSection, string | null>> = {
+    ...recapLines,
+    quiz: recapLines.quiz && timeLimit ? joinDots([recapLines.quiz, t('pubCheck.timeLimit', { limit: timeLimitText(timeLimit, t) })])
+      : recapLines.quiz,
+    reward: recapLines.reward && entryFee > 0
+      ? joinDots([recapLines.reward, t('pubCheck.entryFee', { amount: formatKudos(entryFee) })]) : recapLines.reward,
+  }
+  sectionBodies.check = (
+    <CheckSection loading={!latest} problems={problems}
+      sections={sections.filter((section) => section.key !== 'check').map(({ key, title }) => ({ key, title }))}
+      recap={recap} onOpen={(key) => openSection(key)}
+      mainland={foreignVideo && reachesMainland(form.audience, form.regions)}
+      quizHref={form.quizId ? `${quizPath(form.quizId)}?section=materials` : null}
+      reserve={{ method: rewardMethod, maxSpend: output?.maxSpend ?? null, maxReward: output?.maxReward ?? null,
+        maxWinners: form.maxWinners.trim() === '' ? null : Number(form.maxWinners),
+        feesLine: recapLines.fees, billable: (summaryFacts.billable?.length ?? 0) > 0,
+        publicationId: publicationId ?? null, revision: revision ?? null }}
+      startAt={form.startAt || null}
+      submit={ready ? submitControl('publication-check-submit') : null}
+      refusal={refusalProblems(submitError).length > 0 ? (
+        <>
+      {refusalProblems(submitError).length > 0 && (
+        <div className="flex flex-col gap-2" role="alert">
+          <p className="text-sm font-medium">{t('publishing.wizard.submitRefused')}</p>
+          <LabelledProblems problems={refusalProblems(submitError)} testId="publication-submit-problems" />
+          {/* Q87: an unpaid invoice stops submitting until it is paid from the cash account, on the wallet page. */}
+          {hasRule(submitError, FEE_UNPAID) && (
+            <Link to={WALLET_PATH} className="text-sm underline underline-offset-4" data-testid="publication-submit-wallet">
+              {t('publishing.wizard.payInvoices')}
+            </Link>
+          )}
+        </div>
+      )}
+        </>
+      ) : null} />
+  )
 
   const textsBase = version && version.languages.length > 1 ? version.language : null
   const page = (

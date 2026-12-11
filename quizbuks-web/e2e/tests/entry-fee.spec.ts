@@ -66,7 +66,7 @@ test('a quiz charges an entry fee from transferable Kudos, settled into the Spon
   await page.getByTestId('publication-entry-fee').fill('30')
   await expectAccessible(page, 'publication wizard with an entry fee')
   await saveAndCheck(page)
-  await expect(page.getByTestId('summary-entry-fee')).toHaveText('30 Kudos')
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="reward"]')).toContainText('entry fee 30 Kudos')
   await goLive(request, sponsor.token, charging)
 
   // A taker with nothing: told how much is missing, and where to earn it; no start offered.
