@@ -92,32 +92,37 @@ ord AS (
     SELECT u.k AS k, u.i AS i
     FROM unnest(string_to_array(coalesce(CAST(:order AS text), ''), ',')) WITH ORDINALITY AS u(k, i)
     WHERE u.k <> ''),
+-- P31: the conditions met are worked out once for all takers (a join, not a lookup per taker and condition, which
+-- grew with the takers squared), then each taker's first one not met is the least place among the conditions without
+-- a row for them.
+crit AS (
+    SELECT pc.{{QbPublicationCriterion.criterionKey}} AS k, pc.{{QbPublicationCriterion.valueCode}} AS c_code,
+           pc.{{QbPublicationCriterion.minValue}} AS c_min, pc.{{QbPublicationCriterion.maxValue}} AS c_max,
+           pc.{{QbPublicationCriterion.measure}} AS c_measure
+    FROM {{QbPublicationCriterion}} pc
+    WHERE pc.{{QbPublicationCriterion.publicationId}} = CAST(:publicationId AS uuid)),
+met AS MATERIALIZED (
+    SELECT DISTINCT pa.m_user AS u, c.k AS k
+    FROM crit c
+    JOIN mr pa ON pa.m_key = c.k
+    WHERE pa.m_code = c.c_code
+       OR (c.c_min IS NOT NULL
+           AND CASE c.c_measure
+                   WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - pa.m_number
+                   WHEN 'MONTHS_SINCE' THEN LEAST(EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
+                       + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number, 120)
+                   ELSE pa.m_number END
+               BETWEEN c.c_min AND c.c_max)),
 reach AS (
-SELECT (SELECT min(coalesce(o.i, 100000))
-        FROM (SELECT pc.{{QbPublicationCriterion.criterionKey}} AS k,
-                     bool_or(EXISTS (
-          SELECT 1 FROM mr pa
-          WHERE pa.m_user = p.{{QbProfile.userId}}
-            AND pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
-            AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
-                 OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
-                     AND CASE pc.{{QbPublicationCriterion.measure}}
-                             WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
-                                 - pa.m_number
-                             WHEN 'MONTHS_SINCE' THEN LEAST(EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
-                                 + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number, 120)
-                             ELSE pa.m_number END
-                         BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))) AS met
-              FROM {{QbPublicationCriterion}} pc
-              WHERE pc.{{QbPublicationCriterion.publicationId}} = CAST(:publicationId AS uuid)
-              GROUP BY pc.{{QbPublicationCriterion.criterionKey}}) g
-        LEFT JOIN ord o ON o.k = g.k
-        WHERE NOT g.met) AS ff
+SELECT min(CASE WHEN g.k IS NOT NULL AND m.u IS NULL THEN coalesce(o.i, 100000) END) AS ff
 FROM {{QbProfile}} p
 JOIN {{QbCountry}} co ON co.{{QbCountry.code}} = p.{{QbProfile.countryCode}}
 JOIN {{SecUser}} u ON CAST(u.{{SecUser.userId}} AS text) = p.{{QbProfile.userId}}
     AND u.{{SecUser.enabled}}
     AND lower(u.{{SecUser.verifiedEmail}}) = lower(u.{{SecUser.email}})
+LEFT JOIN (SELECT DISTINCT c.k FROM crit c) g ON true
+LEFT JOIN met m ON m.u = p.{{QbProfile.userId}} AND m.k = g.k
+LEFT JOIN ord o ON o.k = g.k
 WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string_to_array(co.{{QbCountry.regions}}, ',')
   AND (CAST(:publisherId AS text) IS NULL OR p.{{QbProfile.userId}} <> CAST(:publisherId AS text))
   AND NOT EXISTS (SELECT 1 FROM {{QbUserBan}} b
@@ -142,7 +147,8 @@ WHERE string_to_array(coalesce(CAST(:regions AS text), 'GLOBAL'), ',') && string
                 WHERE left(ba.node, 2) = 'a:' AND aw.{{QbAchievementAward.achievementId}} = substr(ba.node, 3)
                   AND aw.{{QbAchievementAward.subjectKind}} = 'USER' AND aw.{{QbAchievementAward.subjectId}} = p.{{QbProfile.userId}}
                   AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} ar
-                                  WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text)))))))
+                                  WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text))))))
+GROUP BY p.{{QbProfile.profileId}})
 SELECT count(*) FILTER (WHERE r.ff IS NULL) AS takers,
        (SELECT string_agg(CAST((SELECT count(*) FROM reach r2 WHERE r2.ff IS NULL OR r2.ff > o.i) AS text), ','
                           ORDER BY o.i)
