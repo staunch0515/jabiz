@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { PAGE_SANDBOX } from '../qb/video'
+import { OUTLINE_PILL } from '../share/site/style'
 import { FRAME_TIMEOUT_MS, inAppTarget, refusal, rememberBrowserHost, type FrameRefusal } from './inAppLinks'
 import { Bone, Loading } from '../frame/Placeholder'
 import { xspecVariables } from '../frame/xspec'
@@ -177,7 +178,7 @@ export function InAppBrowser() {
             <span className="truncate" data-testid="in-app-host">{host}</span>
           </span>
           <Button variant="outline" size="icon" onClick={toBrowser} aria-label={t('frame.inApp.browser')}
-            data-testid="in-app-open-browser" className="bg-card size-11 shrink-0 rounded-full">
+            data-testid="in-app-open-browser" className={cn(OUTLINE_PILL, 'size-11 shrink-0 px-0')}>
             <Compass aria-hidden className="size-[18px]" />
           </Button>
         </div>

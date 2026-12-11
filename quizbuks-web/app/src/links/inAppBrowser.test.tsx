@@ -107,6 +107,8 @@ describe('the in-app view (board ④)', () => {
     expect([...bar.children].map((c) => c.getAttribute('data-testid') ?? c.textContent))
       .toEqual(['in-app-back', 'shop.example.com', 'in-app-open-browser'])
     expect(bar).toHaveClass('min-h-[76px]', 'border-t')
+    // The round browser button is the boards' outline: a line and no fill, in the dark too (like ②'s 查看结果).
+    expect(screen.getByTestId('in-app-open-browser')).toHaveClass('bg-transparent', 'dark:bg-transparent', 'border-(--qb-outline)', 'size-11', 'rounded-full')
   })
 
   it('leaves links to the app’s own pages alone', () => {
