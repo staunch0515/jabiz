@@ -211,6 +211,8 @@ export interface PublicationRow {
   maxWinners: number | null
   /** S1: what one winner's reward is worth (the publication's highest reward); absent where not read. */
   rewardValue?: string | null
+  /** P29 (S7-3): the smallest reward a tier pays (tiers paying nothing left out); absent where not read. */
+  minReward?: string | null
   /** Q119p (S10): the prize's name (「试饮装还剩 38 / 50 份」); none for points or cash. */
   prizeName?: string | null
   /** P25 (S10-S12, S33): its series and issue (「… · 第 4 期」); none in no series. */
@@ -637,6 +639,7 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       winners: num(row.winners),
       maxWinners: numOrNull(row.maxWinners),
       rewardValue: str(row.rewardValue),
+      minReward: str(row.minReward),
       prizeName: str(row.prizeName),
       series: str(row.series),
       issueNo: numOrNull(row.issueNo),

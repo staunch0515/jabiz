@@ -368,7 +368,9 @@ class PublicationIT extends PublicationItSupport {
                 .containsEntry("versionLabel", "v1.0").containsEntry("status", "SCHEDULED")
                 .containsEntry("regions", "JP,ASIA").containsEntry("starts", 0).containsEntry("winners", 0)
                 .containsEntry("maxWinners", 50).containsEntry("spent", 0).containsEntry("budgetCap", 10000)
-                .containsEntry("maxSpend", 5000));
+                .containsEntry("maxSpend", 5000)
+                // P29 (S7-3): the tiers pay 0, 10 and 100; the smallest paying one is 10, the 0 left out.
+                .containsEntry("rewardValue", 100).containsEntry("minReward", 10));
         assertThat(items("qb.sponsor.publications", sponsorB(), body("params", Map.of("q", "100%"))))
             .extracting(item -> item.get("name")).containsExactly("Spring 100% sale");
         assertThat(items("qb.sponsor.publications", sponsorB(), body("filters", List.of(Map.of("field", "status",

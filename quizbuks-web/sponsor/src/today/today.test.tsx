@@ -14,7 +14,7 @@ import { NO_TODO, type TodayReading, type TodoCounts } from './api'
 import { todayMessages } from './messages'
 import { formatYen } from './TodayPage'
 import {
-  actionMessages, aiCreditShare, daysLeft, excerpt, TODO_ACTION, TODO_ORDER, TODO_PATH, todoItems,
+  actionMessages, aiCreditLeft, aiCreditShare, daysLeft, excerpt, TODO_ACTION, TODO_ORDER, TODO_PATH, todoItems,
   waited, type TodoInput,
 } from './todo'
 
@@ -444,5 +444,53 @@ describe('one figure on two pages (S-5)', () => {
     render(<App />)
     await waitFor(() => expect(screen.getByTestId('company-setup-count')).toHaveTextContent('2 / 6'))
     expect(screen.getByTestId('company-setup')).toHaveTextContent('还差 4 项。')
+  })
+})
+
+describe('P29: the money line\'s AI credit and a running row\'s reward (S7-2, S7-3, board D1)', () => {
+  const tiered = [{ ...D1_LIVE[1], rewardValue: '40', minReward: '20' }]
+  const AI_OUT = [{ movementId: 'm2', kind: 'CHARGE', amount: 10000, credit: 0, cash: 0, balance: 0, movedAt: at(1, 0) },
+    { movementId: 'm1', kind: 'BUY', amount: 10000, credit: 0, cash: 10000, balance: 10000, movedAt: at(1, 0) }]
+
+  it('leaves the AI row out for a Sponsor who never had AI credit', async () => {
+    server({ movements: [] })
+    const money = await within(await openToday()).findByTestId('today-money', {}, { timeout: 5000 })
+    await waitFor(() => expect(within(money).getByTestId('today-money-fee')).toBeInTheDocument())
+    await act(async () => { await Promise.resolve() })
+    expect(within(money).queryByTestId('today-money-ai')).toBeNull()
+  })
+
+  it('says 「还剩 0%」 only once the bought credit ran out', async () => {
+    server({ movements: AI_OUT })
+    const money = await within(await openToday()).findByTestId('today-money', {}, { timeout: 5000 })
+    await waitFor(() => expect(within(money).getByTestId('today-money-ai')).toHaveTextContent('AI 额度 还剩 0%'))
+  })
+
+  it('works the credit out from its movements', () => {
+    expect(aiCreditLeft([])).toBeNull()
+    expect(aiCreditLeft(AI_OUT)).toBe(0)
+    expect(aiCreditLeft([{ kind: 'EXPIRE', amount: 10, balance: 0 }])).toBe(0)
+    expect(aiCreditLeft([{ kind: 'CHARGE', amount: 10, balance: 50 }])).toBeNull()
+    expect(aiCreditLeft([{ kind: 'CHARGE', amount: 2800, balance: 7200 }, { kind: 'BUY', amount: 10000, balance: 10000 }]))
+      .toBe(72)
+  })
+
+  it.each([
+    ['zh', '茶山与产区 · 平台支付学分，20–40 学分'] as const,
+    ['ja', '茶山与产区 · プラットフォームのクドス、20–40 クドス'] as const,
+    ['en', '茶山与产区 · Kudos paid by the platform, 20–40 Kudos'] as const,
+  ])('writes tiers paying different amounts as a range, never one figure (%s)', async (lng, line) => {
+    server({ live: tiered })
+    await changeLanguage(lng)
+    const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
+    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[\u00a0\u202f]/g, ' '))
+      .toBe(line))
+  })
+
+  it('keeps 「每人」 when every tier pays the same', async () => {
+    server({ live: [{ ...D1_LIVE[1], rewardValue: '40', minReward: '40' }] })
+    const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
+    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[\u00a0\u202f]/g, ' '))
+      .toBe('茶山与产区 · 平台支付学分，每人 40 学分'))
   })
 })
