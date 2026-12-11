@@ -38,13 +38,14 @@ afterEach(async () => {
 
 describe('the check section\'s words (P29, S11-5)', () => {
   it.each([
-    ['zh', '还没填开始时间。', '按条件', '谁可以回答', '时限', '5 分钟', '奖励支付方式', '未设置', '分享奖励', '不开分享奖励'],
+    ['zh', '还没填开始时间。', '按条件', '谁可以回答', '时限', '5 分钟', '奖励支付方式', '未设置', '分享奖励', '不开分享奖励',
+      '还没加条件'],
     ['ja', '開始がまだ入力されていません。', '条件で選ぶ', null, '制限時間', '5 分', null, '未設定', 'シェア報酬',
-      'シェア報酬なし'],
+      'シェア報酬なし', '条件はまだありません'],
     ['en', 'Starts is not filled in yet.', 'By conditions', null, 'Time limit', '5 minutes', null, 'Not set', 'Share rewards',
-      'No share rewards'],
+      'No share rewards', 'No conditions yet'],
   ])('says it in words (%s)', async (language, required, audience, audienceLabel, timeLabel, time, methodLabel, notSet,
-    shareLabel, shareOff) => {
+    shareLabel, shareOff, noConditions) => {
     await i18next.changeLanguage(language)
     const summary = show(DRAFT, [{ field: 'startAt', code: 'QB_PUBLICATION_FIELD_REQUIRED', message: '提交前须填写此项。' }])
     expect(within(screen.getByTestId('problems')).getByTestId('problem').textContent).toBe(required)
@@ -57,7 +58,9 @@ describe('the check section\'s words (P29, S11-5)', () => {
     if (methodLabel) expect(term(summary, methodLabel)).toBe(notSet)
     expect(within(summary).getByTestId('summary-reward-method')).toHaveTextContent(notSet)
     expect(term(summary, shareLabel)).toBe(shareOff)
-    expect(summary).not.toHaveTextContent(/欢迎推荐|地区内的所有人|300 秒|300 seconds/)
+    // No condition yet is said as such, never 「所选地区的所有人」.
+    expect(within(summary).getByTestId('summary-conditions')).toHaveTextContent(noConditions)
+    expect(summary).not.toHaveTextContent(/欢迎推荐|地区内的所有人|所选地区的所有人|Everybody in the regions|300 秒|300 seconds/)
   })
 
   it('names who may answer for an invited publication, and the method once a tier is set', async () => {

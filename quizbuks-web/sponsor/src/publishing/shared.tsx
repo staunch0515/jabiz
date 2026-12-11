@@ -343,7 +343,10 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
       ? [{ key: 'regions', label: t('publishing.field.regions'), value: regionsText(values.regions) }] : []),
     ...(audience === 'PUBLIC' && values.conditions
       ? [{ key: 'conditions', label: t('publishing.audience.title'),
-        value: <span data-testid="summary-conditions">{conditionsText(values.conditions)}</span> }] : []),
+        // P29 (S11-5): no condition is 「还没加条件」, never 「所选地区的所有人」 (who answers then depends on regions).
+        value: <span data-testid="summary-conditions">
+          {values.conditions.length === 0 ? t('publishing.summary.noConditions') : conditionsText(values.conditions)}
+        </span> }] : []),
     { key: 'period', label: t('publishing.list.period'), value: <Period startAt={values.startAt} endAt={values.endAt} /> },
     {
       key: 'timeLimit',
