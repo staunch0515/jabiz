@@ -147,7 +147,10 @@ describe('the asset library (F-C1)', () => {
   it('is a page under the Sponsor\'s name with the board\'s chips, searched and filtered by tag', async () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
-    expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('text-primary')
+    // P32b2 board check: on the company pages the name pill is the current area as the top row's chip, not green.
+    expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('bg-secondary', 'border-foreground', 'font-extrabold')
+    expect(screen.getByTestId('avatar-menu-open')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('avatar-menu-open')).not.toHaveClass('text-primary')
     // Q119v: board S29 draws no row of the Sponsor's own pages above the library; it is in the name's menu.
     expect(screen.queryByTestId('page-tab-library')).toBeNull()
     expect(screen.queryByTestId('page-tab-page')).toBeNull()
