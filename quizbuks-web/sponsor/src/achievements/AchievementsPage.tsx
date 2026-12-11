@@ -65,7 +65,7 @@ export function AchievementsPage() {
       <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts}
         actions={(
           <Button type="button" data-testid="achievement-create" onClick={() => choose(NEW)}
-            className="bg-foreground text-background hover:bg-foreground/90 h-10 rounded-full px-4.5 font-bold">
+            className="h-10 rounded-full px-4.5 font-bold">
             {t('achievements.create')}
           </Button>
         )} />
@@ -165,7 +165,7 @@ function AchievementList({ list, versions, chosen, onChoose }: {
               <button type="button" aria-pressed={a.achievementId === chosen} data-testid="achievement-row"
                 data-achievement={a.achievementId} onClick={() => onChoose(a.achievementId)}
                 className={cn('hover:bg-muted/60 flex w-full flex-col gap-1 px-5 py-3.5 text-start text-sm', cols,
-                  a.achievementId === chosen && 'bg-muted', retired && 'text-muted-foreground')}>
+                  a.achievementId === chosen && 'bg-qb-desk-ok/50 hover:bg-qb-desk-ok/50', retired && 'text-muted-foreground')}>
                 <span className="flex min-w-0 items-center gap-2.5 font-bold">
                   <Medal retired={retired} />
                   <span className="min-w-0 break-words">{shown(a.name, unnamed)}{retired && t('achievements.retired')}</span>
@@ -374,7 +374,7 @@ function AchievementPanel({ achievement, how, onSaved }: {
               }}>{t('achievements.panel.retire')}</Button>
           )}
           <Button type="button" disabled={locked || !name} data-testid="achievement-save"
-            className="bg-foreground text-background hover:bg-foreground/90 h-11 flex-1 rounded-full font-bold"
+            className="h-11 flex-1 rounded-full font-bold"
             onClick={() => save.mutate()}>{t('achievements.panel.save')}</Button>
         </div>
       )}

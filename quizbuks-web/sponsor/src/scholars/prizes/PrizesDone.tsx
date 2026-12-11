@@ -173,7 +173,7 @@ export function DoneAll({ handledBy }: { handledBy?: string }) {
       {handledBy && <HandledByLine handledBy={handledBy} rows={done.data?.items} />}
       <form role="search" onSubmit={search} className="flex max-w-md gap-2">
         <Label htmlFor={`${id}-q`} className="sr-only">{t('prizes.all.search')}</Label>
-        <Input id={`${id}-q`} type="search" className="rounded-full" value={text} maxLength={100} placeholder={t('prizes.all.search')}
+        <Input id={`${id}-q`} type="search" className="px-4" value={text} maxLength={100} placeholder={t('prizes.all.search')}
           data-testid={PRIZES_IDS.doneSearch} onChange={(event) => setText(event.target.value)} />
         <Button type="submit" variant="outline" className="rounded-full">{t('prizes.all.searchButton')}</Button>
       </form>

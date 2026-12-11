@@ -215,7 +215,7 @@ function PairRow({ pair, questionNo }: { pair: Pair; questionNo: number | null }
   return (
     <div role="row" data-testid="translation-text" data-key={pair.key} data-state={now.state}
       className={cn('flex flex-col gap-2 border-b px-3.5 py-2.5 last:border-b-0 sm:flex-row sm:items-start sm:gap-3.5',
-        pending && 'bg-warning/5')}>
+        pending && 'bg-qb-desk-warn/30')}>
       <span role="rowheader" className="text-sm font-semibold sm:w-16 sm:shrink-0 sm:pt-2">{pair.what}</span>
       <span role="cell" className="min-w-0 text-sm leading-relaxed whitespace-pre-line sm:flex-1 sm:pt-2"
         data-testid="translation-source">
@@ -227,7 +227,8 @@ function PairRow({ pair, questionNo }: { pair: Pair; questionNo: number | null }
           aria-label={t('translate.input', { what: pair.what, language: names.language })}
           placeholder={t('translate.placeholder')} aria-invalid={error ? true : undefined}
           aria-busy={store.busy[pair.key] || undefined} data-testid="translation-input"
-          className={cn('min-h-0 resize-y', pending && 'border-warning')}
+          // Board S9t: what is still to do has the alert border (the theme's input rule would win over a plain class).
+          className={cn('min-h-0 resize-y', pending && 'border-qb-desk-alert!')}
           onFocus={() => questionNo !== null && store.setFocused(questionNo)}
           onChange={(event) => store.type(pair.key, event.target.value)}
           onBlur={() => {
@@ -391,7 +392,7 @@ function FoldedRow({ sectionKey, name, summary, action, onOpen, testId }: { sect
             <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal break-words"
               data-testid={`summary-${sectionKey}`}>{summary}</span>
           </span>
-          <span aria-hidden className="inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium">
+          <span aria-hidden className="text-primary inline-flex shrink-0 items-center text-sm font-bold">
             {action}
           </span>
         </button>

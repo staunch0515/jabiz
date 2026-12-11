@@ -53,7 +53,7 @@ function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'
   if (rows.isError) {
     return (
       <section aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`publication-group-${group}`}>
-        <h2 id={headingId} className="text-lg font-semibold">{label}</h2>
+        <h2 id={headingId} className="text-lg font-extrabold">{label}</h2>
         <GroupError testId={`publication-group-${group}-error`} onRetry={() => void rows.refetch()} />
       </section>
     )
@@ -64,7 +64,7 @@ function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`publication-group-${group}`}>
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id={headingId} className="text-lg font-semibold">{label}</h2>
+        <h2 id={headingId} className="text-lg font-extrabold">{label}</h2>
         <span className="text-muted-foreground text-sm">
           {t(`rows.publications.groupNotes.${group}`, { count: total })}
         </span>
@@ -172,7 +172,7 @@ export function PublicationListPage() {
           // Q119p (S10): 新建发布 at the head's right; on a phone too (not a floating button). P28: no 「提交全部草稿」
           // (removed, the owner on 12-11): each draft is submitted from its own page.
           <div className="flex flex-wrap gap-2">
-            <Button className="rounded-full" data-testid="new-publication"
+            <Button className="h-11 px-5" data-testid="new-publication"
               onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
               <Plus aria-hidden />{t('publishing.list.new')}
             </Button>
@@ -183,7 +183,7 @@ export function PublicationListPage() {
         <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
           <Input id={`${id}-search`} type="search" value={search} maxLength={PUBLISHING_LIMITS.name} autoComplete="off"
-            className="rounded-full" placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
+            className="px-4" placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
               setSearch(event.target.value)
               setPageIndex(0)
             }} />
@@ -212,7 +212,7 @@ export function PublicationListPage() {
                 <Group group="scheduled" now={now} onAll={() => choose('scheduled')} />
                 <Group group="draft" now={now} onAll={() => choose('draft')} />
                 {endedCount > 0 && (
-                  <Button variant="outline" className="self-start rounded-full" data-testid="publication-show-ended"
+                  <Button variant="outline" className="h-11 self-start px-5" data-testid="publication-show-ended"
                     onClick={() => choose('ended')}>
                     {t('rows.publications.showEnded', { count: endedCount })}
                   </Button>

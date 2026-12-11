@@ -169,7 +169,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
         <div className="ms-auto flex flex-wrap items-center gap-2" role="search" aria-label={t('assets.library.search')}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('assets.library.search')}</Label>
           <Input id={`${id}-search`} type="search" value={tab === 'shared' ? sharedSearch : search} autoComplete="off"
-            className="h-[38px] w-60 !rounded-full px-3.5 !text-sm" placeholder={t('assets.library.searchPlaceholder')}
+            className="h-[38px] w-60 px-3.5 !text-sm" placeholder={t('assets.library.searchPlaceholder')}
             data-testid={tab === 'shared' ? 'shared-search' : 'assets-search'}
             onChange={(event) => (tab === 'shared' ? setSharedSearch : setSearch)(event.target.value)} />
           {tab !== 'shared' && (

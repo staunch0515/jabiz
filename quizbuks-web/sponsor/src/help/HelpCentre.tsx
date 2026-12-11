@@ -172,8 +172,8 @@ export function HelpCentre() {
         <h1 className="text-[2rem] font-extrabold" id="help-title" data-slot="page-title">{t('helpCentre.title')}</h1>
         <div role="search">
           <Input id={`${id}-search`} type="search" value={search} maxLength={100} aria-label={t('helpCentre.search')}
-            placeholder={t('helpCentre.placeholder')} data-testid="help-search"
-            className="h-11 !rounded-md px-3" onChange={(event) => setSearch(event.target.value)} />
+            placeholder={t('helpCentre.placeholder')} data-testid="help-search" data-shape="box"
+            className="h-11 px-4.5" onChange={(event) => setSearch(event.target.value)} />
         </div>
         {faq.isPending && (
           <div className="bg-card flex flex-col gap-3 rounded-2xl border p-5" data-testid="help-loading">

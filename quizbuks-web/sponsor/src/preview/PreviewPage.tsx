@@ -108,7 +108,7 @@ function QuestionScreen({ question, total, clock, markCorrect }: { question: Pre
           })}
         </ul>
         {/* Drawn as the Taker sees it (solid), though it does nothing in a preview (S14). */}
-        <Button className="h-[46px] rounded-full text-[15px] font-bold disabled:opacity-100" disabled
+        <Button className="bg-foreground text-background h-[46px] rounded-full text-[15px] font-bold disabled:opacity-100" disabled
           data-testid="preview-taker-next">
           {t('previewPage.next')}
         </Button>
@@ -409,7 +409,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
     on ? 'bg-qb-desk-bar-foreground text-qb-desk-bar font-bold' : 'text-qb-desk-bar-foreground hover:bg-qb-desk-bar-foreground/15')
 
   return (
-    <div className="bg-muted/40 min-h-dvh" data-testid="preview">
+    <div className="bg-muted min-h-dvh" data-testid="preview">
       <header className="bg-qb-desk-bar text-qb-desk-bar-foreground" data-testid="preview-head">
         <div className="mx-auto flex min-h-16 max-w-[1360px] flex-wrap items-center gap-x-[18px] gap-y-2 px-4 py-2 sm:px-7">
           <Link to={result.back} data-testid="preview-close"
@@ -482,7 +482,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
 
         <main aria-label={place.screen === 'questions' && question ? t('previewPage.screen.question', { no: question.no })
           : undefined} className="flex flex-[1_1_380px] flex-col items-center gap-3.5">
-          <div className={cn('bg-background flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-qb-device-frame shadow-xl',
+          <div className={cn('bg-card flex max-w-full flex-col overflow-hidden rounded-[40px] border-[10px] border-qb-device-frame shadow-xl',
             tablet ? 'w-[720px]' : 'w-[360px]')} data-testid="preview-frame" data-screen={place.screen}
             data-device={tablet ? 'tablet' : 'phone'} lang={language ?? undefined}>
             {place.screen === 'home' && (
@@ -496,7 +496,8 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
               <article className="flex flex-col gap-3 p-[18px]" aria-labelledby="detail-title" data-testid="detail">
                 <PublicationContent publication={preview.view} tiers={preview.tiers} titleAs="h2" draft={preview.draft} />
                 {/* Q121b (board ②): the start as the App's, at the end of the page. */}
-                <Button className="h-[52px] w-full rounded-full text-[17px] font-bold" disabled data-testid="preview-start">
+                <Button className="bg-foreground text-background h-[52px] w-full rounded-full text-[17px] font-bold disabled:opacity-100" disabled
+                  data-testid="preview-start">
                   {t('preview.start')}
                 </Button>
               </article>
@@ -597,7 +598,7 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
 function PreviewPlaceholder() {
   const onDark = 'bg-qb-desk-bar-foreground/20'
   return (
-    <Loading data-testid="preview-placeholder" className="bg-muted/40 min-h-dvh gap-0">
+    <Loading data-testid="preview-placeholder" className="bg-muted min-h-dvh gap-0">
       <div className="bg-qb-desk-bar" data-testid="preview-placeholder-head">
         <div className="mx-auto flex min-h-16 max-w-[1360px] items-center gap-[18px] px-4 py-2 sm:px-7">
           <Block className={cn(onDark, 'h-[38px] w-20 rounded-full')} />
@@ -612,7 +613,7 @@ function PreviewPlaceholder() {
           {[0, 1, 2, 3, 4].map((i) => <Bar key={i} width={i % 2 ? '55%' : '75%'} className="h-4" />)}
         </div>
         <div className="flex flex-[1_1_380px] justify-center">
-          <div className="bg-background border-qb-device-frame flex h-[640px] w-[360px] max-w-full flex-col gap-3 rounded-[40px]
+          <div className="bg-card border-qb-device-frame flex h-[640px] w-[360px] max-w-full flex-col gap-3 rounded-[40px]
             border-[10px] p-5" data-testid="preview-placeholder-phone">
             <Bar width="60%" className="h-4" />
             <Block className="aspect-video w-full rounded-xl" />

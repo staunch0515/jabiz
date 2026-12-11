@@ -269,7 +269,7 @@ describe('benefit partners (S20–S23)', () => {
     const row = screen.getByTestId('benefits-filter-row')
     const search = within(row).getByTestId('benefit-catalog-search')
     expect(search).toHaveAttribute('placeholder', '按名称或提供方找')
-    expect(search).toHaveClass('!rounded-full')
+    expect(search).toHaveAttribute('type', 'search') // the pill is desk.css's search rule
     // P22: the whole row on a phone, so the English "Search by name or provider" is not cut; 240 px from sm up.
     expect(search).toHaveClass('w-full', 'sm:w-60')
     expect(within(row).getByTestId('benefit-catalog-kind')).toHaveTextContent('全部种类')

@@ -320,7 +320,7 @@ function SummaryRow({ section, onOpen }: { section: EditorSection; onOpen: () =>
                 data-testid={`summary-${section.key}`}>{section.summary}</span>
             )}
           </span>
-          <span aria-hidden className="inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium">
+          <span aria-hidden className="text-primary inline-flex shrink-0 items-center text-sm font-bold">
             {t('quizEditor.edit')}
           </span>
         </button>
@@ -429,7 +429,7 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
         {sections.map((section) => open === section.key ? (
           <section key={section.key} id={`section-${section.key}`} data-testid={`editor-section-${section.key}`}
             data-open="true" aria-labelledby={`section-${section.key}-title`}
-            className="bg-card flex scroll-mt-24 flex-col gap-6 rounded-2xl border px-5 py-5">
+            className="bg-card border-primary flex scroll-mt-24 flex-col gap-6 rounded-2xl border-2 px-5 py-5">
             {!ownHeading(section.key) && (
               <h2 id={`section-${section.key}-title`} className="text-lg font-bold">{section.title}</h2>
             )}
