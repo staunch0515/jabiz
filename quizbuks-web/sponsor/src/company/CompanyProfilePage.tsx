@@ -79,7 +79,7 @@ function InfoCard({ title, chip, what, testId, children, actions }: {
 }
 
 function Chip({ children, testId }: { children: ReactNode; testId: string }) {
-  return <Badge variant="secondary" className="shrink-0 text-xs font-semibold" data-testid={testId}>{children}</Badge>
+  return <Badge variant="secondary" className="shrink-0 text-xs font-bold" data-testid={testId}>{children}</Badge>
 }
 
 /** Name / value rows under a thin line each. */
@@ -293,10 +293,10 @@ function MethodsTable() {
                 return (
                   <li key={method} data-testid={`company-method-${method}`} data-open={isOpen}
                     className="grid gap-1 px-5 py-3 text-sm md:grid-cols-[9rem_minmax(0,1fr)_16rem] md:items-center md:gap-4">
-                    <span className="font-semibold">{t(`company.profile.methods.names.${method}`)}</span>
+                    <span className="font-bold">{t(`company.profile.methods.names.${method}`)}</span>
                     <span className="text-muted-foreground">{t(`company.profile.methods.what.${method}`)}</span>
                     {isOpen ? (
-                      <span className={cn('text-primary font-semibold')} data-testid={`company-method-${method}-state`}>
+                      <span className={cn('text-primary font-bold')} data-testid={`company-method-${method}-state`}>
                         {/* P15 (S30): the platform's per-attempt cap (qb.reward.max-per-attempt) holds for every
                             method's tiers, so each open row names it; no cap, plain 已开通. */}
                         {max != null
@@ -309,7 +309,7 @@ function MethodsTable() {
                         <span className="text-warning" data-testid={`company-method-${method}-closed`}>
                           {t('company.profile.methods.closed')}</span>
                         {challenges.data && (challengeOpens(challenges.data, method) ? (
-                          <Link to={CHALLENGES_PATH} className="text-primary font-semibold underline-offset-4 hover:underline"
+                          <Link to={CHALLENGES_PATH} className="text-primary font-bold underline-offset-4 hover:underline"
                             data-testid={`company-method-${method}-go`}>{t('company.profile.methods.go')}</Link>
                         ) : (
                           // 「未开通 · 运营商还没出这项挑战」

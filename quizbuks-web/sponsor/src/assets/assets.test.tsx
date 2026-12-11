@@ -163,7 +163,7 @@ describe('the asset library (F-C1)', () => {
     expect(screen.getByTestId('assets-search')).toHaveAttribute('placeholder', 'Name, description or tag')
     // Board S29: search and 全部标签 at the right end of the chip row; 收进来 before 新建 in the head.
     const chipRow = screen.getByTestId('assets-chip-row')
-    expect(within(chipRow).getByTestId('assets-search')).toHaveClass('rounded-full')
+    expect(within(chipRow).getByTestId('assets-search')).toHaveClass('!rounded-full')
     expect(within(chipRow).getByTestId('assets-tag')).toHaveTextContent('All tags')
     expect(screen.getByTestId('asset-collect').compareDocumentPosition(screen.getByTestId('asset-add'))
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

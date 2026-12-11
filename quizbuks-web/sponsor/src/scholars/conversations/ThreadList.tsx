@@ -85,7 +85,7 @@ export function ThreadList({ status, openCount, rows, loading, failed, onRetry, 
                   'data-unread': row.unread ? 'true' : 'false',
                   'aria-current': current ? 'page' : undefined,
                   className: cn('hover:bg-accent/40 focus-visible:ring-ring flex gap-3 p-3.5 outline-none',
-                    'focus-visible:ring-2 focus-visible:ring-inset', current && 'bg-accent'),
+                    'focus-visible:ring-2 focus-visible:ring-inset', current && 'bg-primary/5'),
                   children: <>
                     <Avatar className="size-10 flex-none">
                       <AvatarFallback aria-hidden

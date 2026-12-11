@@ -127,25 +127,25 @@ function CertificateCard({ c }: { c: Certificate }) {
     }
   }
   return (
-    <li className="bg-qb-reward/10 border-qb-reward/40 flex min-w-0 flex-col gap-2 rounded-xl border px-4 py-3.5"
+    <li className="bg-qb-desk-medal border-qb-desk-medal-border flex min-w-0 flex-col gap-1.5 rounded-[14px] border p-4"
       data-testid="certificate-item" data-certificate={c.certificateId} data-revoked={revoked}>
       <p className="flex min-w-0 items-start gap-2 text-[15px] leading-5 font-bold">
-        <span aria-hidden className="text-qb-reward-foreground">★</span>
+        <span aria-hidden className="text-qb-desk-medal-foreground">★</span>
         <span className="min-w-0 break-words" data-testid="certificate-name">{certificateTitle(c, language, tQb)}</span>
       </p>
-      <p className="text-muted-foreground text-sm" data-testid="certificate-from">
+      <p className="text-qb-desk-medal-foreground text-[13px]" data-testid="certificate-from">
         {nodeName(c, language)
           ? t('s36.fromNode', { issuer: issuerShown(c.issuerName, language) ?? brandName(language), node: nodeName(c, language) })
           : t('s36.from', { issuer: issuerShown(c.issuerName, language) ?? brandName(language), date: monthDay(c.litAt, language) })}
       </p>
-      <p className="text-sm" data-testid="certificate-share-state">
+      <p className="text-qb-desk-medal-foreground text-[13px]" data-testid="certificate-share-state">
         {revoked
           ? <Badge variant="destructive" data-testid="certificate-revoked">{t('s36.revoked')}</Badge>
           : c.shared ? t('s36.sharing') : t('s36.notSharing')}
       </p>
       <div className="flex flex-wrap gap-2">
         {canDownload(c) && (
-          <Button size="sm" className="rounded-full bg-foreground text-background hover:bg-foreground/90" disabled={download.isPending}
+          <Button size="sm" variant="outline" className="h-[34px] rounded-full px-3.5 text-[13px]" disabled={download.isPending}
             onClick={() => download.mutate()} data-testid="certificate-download">{t('s36.download')}</Button>
         )}
         {!revoked && (

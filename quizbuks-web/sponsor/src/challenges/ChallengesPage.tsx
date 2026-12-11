@@ -17,7 +17,6 @@ import './s36Messages'
 
 export const CHALLENGES_QUERY = ['qb', 'sponsor-challenges'] as const
 
-const INK = 'bg-foreground text-background hover:bg-foreground/90'
 
 /** A node's state on board S36: lit, a challenge to start, locked behind other nodes, or waiting for the next one. */
 export type PathState = 'LIT' | 'OPEN' | 'LOCKED' | 'WAITING'
@@ -162,7 +161,7 @@ function PathRowView({ row, aiAvailable }: { row: PathRow; aiAvailable: number |
         data-testid="challenge-node-state">{t(`s36.states.${state}`)}</span>
       <span className="flex justify-end sm:flex-[0_0_7rem]" data-testid="challenge-node-action">
         {state === 'OPEN' && publication && (
-          <Button asChild size="sm" className={cn('rounded-full', INK)}>
+          <Button asChild size="sm" className="h-9 rounded-full px-3.5 text-sm">
             <Link to={challengePath(publication.publicationId)} data-testid="challenge-start"
               data-publication={publication.publicationId}>{t('s36.start')}</Link>
           </Button>

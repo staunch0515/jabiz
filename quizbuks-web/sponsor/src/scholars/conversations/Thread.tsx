@@ -102,7 +102,7 @@ export function Thread({ conversationId, now }: { conversationId: string; now: D
             <li key={message.messageId} data-testid={CONV_IDS.message} data-sender={message.sender}
               className={cn('flex max-w-[72%] flex-col gap-1', mine ? 'items-end self-end' : 'items-start self-start')}>
               <span className={cn('rounded-[14px] px-3.5 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap',
-                mine ? 'bg-foreground text-background' : 'bg-muted')}>
+                mine ? 'bg-primary text-primary-foreground' : 'bg-accent')}>
                 {message.body ?? <em>{t('conversations.erased')}</em>}
               </span>
               <span className="text-muted-foreground text-xs">
@@ -145,7 +145,7 @@ function Reply({ conversationId, name, onSent }: { conversationId: string; name:
       )}
       <div className="flex items-center gap-2.5">
         <span id={`${id}-note`} className="text-muted-foreground flex-1 text-[13px]">{t('conversations.note')}</span>
-        <Button type="submit" className="bg-foreground text-background hover:bg-foreground/90 h-[42px] rounded-full px-5 text-[15px] font-bold"
+        <Button type="submit" className="h-[42px] px-5 text-[15px]"
           disabled={!body.trim() || send.isPending} data-testid={CONV_IDS.send}>{t('conversations.send')}</Button>
       </div>
     </form>

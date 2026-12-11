@@ -1,4 +1,5 @@
 import { ApiError, i18n, resendVerification, uploadFile, useAuth } from '@jabiz/client'
+import { EntryWordmark } from '../entry/EntryFrame'
 import {
   Alert,
   AlertDescription,
@@ -95,11 +96,9 @@ function ApplyHeader({ onSignOut }: { onSignOut: () => void }) {
   const { t } = useTranslation(SPONSOR)
   const { displayName, email } = useAuth()
   return (
-    <header className="bg-background sticky top-0 z-30 border-b" data-testid="apply-header">
+    <header className="bg-card sticky top-0 z-30 border-b" data-testid="apply-header">
       <div className="mx-auto flex min-h-16 w-full max-w-[1360px] items-center gap-3 px-4 md:px-7">
-        <span data-testid="wordmark" className="truncate text-base font-bold md:text-[1.1875rem]">
-          {t('brand')}
-        </span>
+        <EntryWordmark />
         <Badge variant="secondary" data-testid="apply-chip">{t('apply.chip')}</Badge>
         <EnvironmentBadge />
         <div className="ml-auto flex items-center gap-2 md:gap-5">
@@ -116,7 +115,7 @@ function ApplyHeader({ onSignOut }: { onSignOut: () => void }) {
                     {initialOf(displayName)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden items-center gap-1 text-[0.9375rem] font-semibold md:inline-flex">
+                <span className="hidden items-center gap-1 text-[0.9375rem] font-bold md:inline-flex">
                   {displayName}<ChevronDown aria-hidden className="text-muted-foreground size-4" data-testid="apply-menu-caret" />
                 </span>
               </Button>
@@ -231,7 +230,7 @@ function StepList({ steps, gated }: { steps: Step[]; gated: boolean }) {
             step.mark === 'done' && 'bg-card border',
             step.mark === 'now' && 'bg-card border-primary border-2',
             step.mark === 'next' && 'border border-dashed')}>
-          <span className={cn('text-[13px] font-semibold', step.mark === 'done' ? 'text-primary'
+          <span className={cn('text-[13px] font-bold', step.mark === 'done' ? 'text-primary'
             : step.mark === 'now' ? 'text-foreground' : 'text-muted-foreground')}>
             {t(`apply.mark.${step.mark}`)}
           </span>

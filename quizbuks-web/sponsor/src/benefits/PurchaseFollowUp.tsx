@@ -65,7 +65,7 @@ function Stats({ purchase }: { purchase: Purchase }) {
     ['voided', s.voided]]
   return (
     <section className="flex flex-col gap-2" aria-labelledby="benefit-stats-title" data-testid="benefit-stats">
-      <h2 id="benefit-stats-title" className="text-lg font-semibold">{t('benefits.followUp.statsTitle')}</h2>
+      <h2 id="benefit-stats-title" className="text-lg font-extrabold">{t('benefits.followUp.statsTitle')}</h2>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         {items.map(([key, value]) => (
           <div key={key} className="flex flex-col">
@@ -123,7 +123,7 @@ function Suspension({ purchase }: { purchase: Purchase }) {
   if (purchase.status !== 'CONFIRMED') return null
   return (
     <section className="flex flex-col gap-2" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="text-lg font-semibold">{t('benefits.followUp.suspendTitle')}</h2>
+      <h2 id={`${id}-title`} className="text-lg font-extrabold">{t('benefits.followUp.suspendTitle')}</h2>
       <p className="text-muted-foreground text-sm">{t('benefits.followUp.suspendIntro')}</p>
       <Button variant="outline" className="w-fit" onClick={() => setOpen(true)} data-testid="benefit-suspend">
         <CirclePause aria-hidden />{t('benefits.followUp.suspend')}</Button>
@@ -176,7 +176,7 @@ function Incidents({ purchase, side }: { purchase: Purchase; side: Side }) {
   })
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`${id}-title`} data-testid="benefit-incidents">
-      <h2 id={`${id}-title`} className="text-lg font-semibold">{t('benefits.followUp.incidentsTitle')}</h2>
+      <h2 id={`${id}-title`} className="text-lg font-extrabold">{t('benefits.followUp.incidentsTitle')}</h2>
       <p className="text-muted-foreground text-sm">{t('benefits.followUp.incidentsIntro')}</p>
       {incidents.isError && <p role="alert" className="text-destructive text-sm">{problemText(incidents.error)}</p>}
       {incidents.data?.length === 0 && <p className="text-muted-foreground text-sm">{t('benefits.followUp.none')}</p>}

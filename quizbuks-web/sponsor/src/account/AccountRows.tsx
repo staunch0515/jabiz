@@ -26,7 +26,7 @@ export function AccountGroup({ id, title, children, testId, className }: {
   return (
     <section aria-labelledby={id} data-testid={testId}
       className={cn('bg-card scroll-mt-20 overflow-hidden rounded-xl border', className)}>
-      <h2 id={id} tabIndex={-1} className="border-b px-5 py-3.5 text-[18px] leading-6 font-bold outline-none">
+      <h2 id={id} tabIndex={-1} className="border-qb-desk-divider border-b px-5 py-3.5 text-[18px] leading-6 font-extrabold outline-none">
         {title}
       </h2>
       <div className="divide-border flex flex-col divide-y">{children}</div>
@@ -45,7 +45,7 @@ export function AccountRow({ name, value, action, testId, loading }: {
   return (
     <div className="flex min-h-[3.25rem] items-center gap-3 px-5 py-3" data-testid={testId}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
-        <span className="shrink-0 text-[15px] font-semibold sm:w-40" data-testid={testId && `${testId}-label`}>{name}</span>
+        <span className="shrink-0 text-[15px] font-bold sm:w-40" data-testid={testId && `${testId}-label`}>{name}</span>
         {loading
           ? <Skeleton className="h-3.5 w-48 max-w-full" />
           : value != null && (
@@ -66,7 +66,7 @@ export function RowButton({ children, testId, onClick, disabled, busy }: {
   busy?: boolean
 }) {
   return (
-    <Button type="button" variant="outline" size="sm" className="rounded-full px-3.5 font-semibold"
+    <Button type="button" variant="outline" size="sm" className="h-[38px] rounded-full px-3.5 text-sm font-bold"
       data-testid={testId} onClick={onClick} disabled={disabled} aria-busy={busy || undefined}>
       {children}
     </Button>
@@ -89,7 +89,7 @@ export function RowDialog({ label, title, description, children, testId, open, o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm"
-          className={cn('rounded-full px-3.5 font-semibold', triggerClassName)} data-testid={testId}>{label}</Button>
+          className={cn('h-[38px] rounded-full px-3.5 text-sm font-bold', triggerClassName)} data-testid={testId}>{label}</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid={`${testId}-dialog`}>
         <DialogHeader>

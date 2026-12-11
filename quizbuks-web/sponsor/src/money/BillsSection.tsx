@@ -68,7 +68,7 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
     <section ref={ref} id="bills" aria-labelledby="money-bills-title" data-testid="money-bills"
       className="bg-card scroll-mt-4 overflow-hidden rounded-2xl border">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-5 py-4">
-        <h2 id="money-bills-title" className="flex-1 text-[22px] leading-7 font-bold">
+        <h2 id="money-bills-title" className="flex-1 text-lg font-extrabold">
           {t('money.bills.title')}</h2>
         <span className="text-muted-foreground text-sm">{t('money.bills.hint')}</span>
       </div>
@@ -91,13 +91,13 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
             // A phone: the month and the amount, then what it is for, then the state and the PDF.
             <li key={month.period} data-testid="money-bill" data-period={month.period} data-state={month.state}
               className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 md:flex md:flex-wrap md:gap-x-5 md:gap-y-2">
-              <span className="col-start-1 row-start-1 font-semibold md:flex-[0_0_7.5rem]" data-testid="money-bill-month">
+              <span className="col-start-1 row-start-1 font-bold md:flex-[0_0_7.5rem]" data-testid="money-bill-month">
                 {monthLabel(month.period, today)}</span>
               <span className="col-span-2 row-start-2 min-w-0 text-sm md:flex-[1_1_17rem]" data-testid="money-bill-what">
                 {whatOf(month, t, lang)}</span>
-              <span className="col-start-2 row-start-1 text-end font-semibold md:flex-[0_0_7.5rem]"
+              <span className="col-start-2 row-start-1 text-end font-bold md:flex-[0_0_7.5rem]"
                 data-testid="money-bill-amount">{formatYen(month.total, lang)}</span>
-              <span className={cn('col-start-1 row-start-3 flex flex-wrap items-center gap-2 text-sm font-semibold md:flex-[0_0_7.5rem]',
+              <span className={cn('col-start-1 row-start-3 flex flex-wrap items-center gap-2 text-sm font-bold md:flex-[0_0_7.5rem]',
                 month.state === 'UNPAID' ? 'text-warning' : 'text-primary')} data-testid="money-bill-state">
                 {month.state === 'UNPAID'
                   ? t('money.bills.unpaid', { amount: formatYen(month.owed, lang) })

@@ -169,7 +169,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
         <div className="ms-auto flex flex-wrap items-center gap-2" role="search" aria-label={t('assets.library.search')}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('assets.library.search')}</Label>
           <Input id={`${id}-search`} type="search" value={tab === 'shared' ? sharedSearch : search} autoComplete="off"
-            className="h-[38px] w-60 rounded-full px-3.5" placeholder={t('assets.library.searchPlaceholder')}
+            className="h-[38px] w-60 !rounded-full px-3.5 !text-sm" placeholder={t('assets.library.searchPlaceholder')}
             data-testid={tab === 'shared' ? 'shared-search' : 'assets-search'}
             onChange={(event) => (tab === 'shared' ? setSharedSearch : setSearch)(event.target.value)} />
           {tab !== 'shared' && (
@@ -239,7 +239,7 @@ function ListLoading({ label }: { label: string }) {
       className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border">
       {Array.from({ length: 5 }, (_, i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-3">
-          <Skeleton className="size-11 rounded-md" />
+          <Skeleton className="size-11 rounded-lg" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />
@@ -288,7 +288,7 @@ function useLibraryKindName() {
 function Thumb({ asset, large = false }: { asset: Asset; large?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const Icon = KIND_ICONS[asset.kind]
-  const box = large ? 'aspect-video w-full rounded-xl' : 'size-11 shrink-0 rounded-md'
+  const box = large ? 'aspect-video w-full rounded-xl' : 'size-11 shrink-0 rounded-lg'
   if (asset.kind === 'IMAGE' && asset.image) {
     return <FileImage fileId={asset.image} variant="w256" alt="" className={`${box} bg-muted object-cover`} />
   }
@@ -374,7 +374,7 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
     <div className="bg-card flex flex-col gap-4 rounded-2xl border p-4" data-testid="asset-panel" data-id={asset.assetId}>
       <Thumb asset={asset} large />
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold" data-testid="asset-panel-name">{asset.name}</h2>
+        <h2 className="text-lg font-extrabold" data-testid="asset-panel-name">{asset.name}</h2>
         <p className="text-muted-foreground text-sm" data-testid="asset-panel-kind">
           {meta.filter(Boolean).join(' · ')}
         </p>
@@ -472,7 +472,7 @@ function PlacesList({ asset }: { asset: Asset }) {
   }
   return (
     <section className="flex flex-col gap-2" aria-labelledby={`uses-${asset.assetId}`} data-testid="asset-uses">
-      <h3 id={`uses-${asset.assetId}`} className="text-sm font-semibold">
+      <h3 id={`uses-${asset.assetId}`} className="text-sm font-bold">
         {uses.data && uses.data.length === 0 ? t('assets.library.panel.unused')
           : t('assets.library.panel.usedIn', { count: uses.data?.length ?? 0 })}
       </h3>
@@ -524,7 +524,7 @@ function ShareBox({ asset }: { asset: Asset }) {
     : latest?.status === 'REJECTED' ? latest.rejectReason : null
   return (
     <section className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3" data-testid="asset-share-box">
-      <h3 className="text-sm font-semibold">{t('assets.library.panel.share')}</h3>
+      <h3 className="text-sm font-bold">{t('assets.library.panel.share')}</h3>
       {shares.isPending ? <Skeleton className="h-4 w-3/4" /> : (
         <p className="text-muted-foreground text-sm" data-testid="shared-video-status"
           data-status={latest?.status ?? 'NONE'}>

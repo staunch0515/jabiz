@@ -172,9 +172,9 @@ function Outline({ groups }: { groups: readonly { key: GroupKey; id: string }[] 
           <li key={group.key}>
             <a href={`#${group.id}`} data-testid={`account-outline-${group.key}`}
               aria-current={current === group.key ? 'location' : undefined}
-              className={cn('block rounded-lg px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2',
+              className={cn('block rounded-md px-3 py-[9px] text-sm outline-none focus-visible:ring-2',
                 'focus-visible:ring-ring hover:bg-accent/60',
-                current === group.key && 'bg-accent text-accent-foreground')}
+                current === group.key ? 'bg-secondary text-secondary-foreground font-extrabold' : 'font-medium')}
               onClick={(event) => {
                 event.preventDefault()
                 setCurrent(group.key)
@@ -256,7 +256,7 @@ function NameDialog({ name }: { name: string }) {
         {save.isError && <p className="text-destructive text-sm" role="alert">{problemText(save.error)}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t('s38.cancel')}</Button>
-          <Button type="submit" className="bg-foreground text-background hover:bg-foreground/90"
+          <Button type="submit"
             disabled={save.isPending || value.trim() === '' || !sponsor.data} data-testid="account-name-save">
             {t('s38.save')}
           </Button>
@@ -476,7 +476,7 @@ function LookGroup() {
   const appearances: ReactNode = APPEARANCE_ORDER.map((value, index) => (
     <span key={value}>
       {index > 0 && ' · '}
-      <span className={value === appearance ? 'font-semibold' : 'text-muted-foreground'}
+      <span className={value === appearance ? 'font-bold' : 'text-muted-foreground'}
         aria-current={value === appearance ? 'true' : undefined}>{t(`s38.appearances.${value}`)}</span>
     </span>
   ))
@@ -520,7 +520,7 @@ function DeletionCard({ pendingDue, coolingOffSeconds }: { pendingDue?: string; 
     <section aria-labelledby={idOf('deletion')} data-testid="account-deletion-section"
       className="bg-card border-warning/40 flex scroll-mt-20 flex-wrap items-center gap-4 rounded-xl border px-5 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 id={idOf('deletion')} tabIndex={-1} className="text-[18px] leading-6 font-bold outline-none">
+        <h2 id={idOf('deletion')} tabIndex={-1} className="text-[18px] leading-6 font-extrabold outline-none">
           {t('s38.deletion.title')}
         </h2>
         <p className="text-muted-foreground text-[13px]" data-testid="account-deletion-hint">

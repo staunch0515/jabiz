@@ -178,6 +178,8 @@ describe('the accounts (boards S25–28)', () => {
     const wallet = await screen.findByTestId('money-card-wallet')
     expect(within(wallet).getByRole('heading', { level: 2 })).toHaveTextContent('学分钱包')
     expect(within(wallet).getByTestId('money-card-wallet-amount')).toHaveTextContent('128,400 学分')
+    // Board S25 (P32b2): the figure sans 30 / 800.
+    expect(within(wallet).getByTestId('money-card-wallet-amount')).toHaveClass('text-[30px]', 'font-extrabold')
     expect(within(wallet).getByTestId('money-card-wallet-top-up')).toHaveTextContent('充值')
     // Board S25 draws the second button always; selling back is off, so it cannot be pressed.
     expect(within(wallet).getByTestId('money-card-wallet-sell')).toHaveTextContent('换回平台费账户')
@@ -226,6 +228,9 @@ describe('the accounts (boards S25–28)', () => {
       + '钱包里有 5,000。不够时奖励会排队，等你充值后补发。')
     expect(note).toHaveTextContent('另有 1 个发布没有设预算上限，不在这个数里。')
     expect(within(note).getByTestId('money-short-top-up')).toHaveTextContent('充值到学分钱包')
+    // Board S25 (P32b2): the soft warning block with the one ink button, as drawn.
+    expect(note).toHaveClass('bg-qb-desk-warn', 'rounded-[14px]')
+    expect(within(note).getByTestId('money-short-top-up')).toHaveClass('bg-foreground', 'rounded-full')
     await expectAccessible()
   })
 

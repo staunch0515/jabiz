@@ -102,7 +102,7 @@ export function TransactionsPage() {
     <section className="flex flex-col gap-5" data-testid="money-transactions">
       <AreaPageHeader title={t('money.title')} description={t('money.intro')} />
       <div className="flex flex-wrap items-center gap-3">
-        <span id="ledger-month-label" className="text-sm font-semibold">{t('money.ledger.month')}</span>
+        <span id="ledger-month-label" className="text-sm font-bold">{t('money.ledger.month')}</span>
         {/* A menu that is not modal, not a Select: a Select hides the page with aria-hidden while it stays focusable
             (axe aria-hidden-focus; @jabiz/ui's DropdownMenu note). It looks the same as the board's chooser. */}
         <DropdownMenu>
@@ -110,7 +110,7 @@ export function TransactionsPage() {
             {/* The menu gives the trigger its own id: the name is the label and the month shown. */}
             <Button variant="outline" data-testid="ledger-month"
               aria-labelledby="ledger-month-label ledger-month-value"
-              className="w-52 justify-between font-normal">
+              className="h-[38px] w-52 justify-between px-3 text-sm font-normal">
               <span id="ledger-month-value">{monthLabel(filters.month, filters.month === monthOf(now))}</span>
               <ChevronDown aria-hidden className="text-muted-foreground size-4" />
             </Button>
@@ -129,7 +129,7 @@ export function TransactionsPage() {
           chips={ACCOUNT_FILTERS.map((key) => ({ key, label: t(`money.ledger.filters.${key}`) }))} />
         <span className="flex-1" />
         {(['csv', 'xlsx'] as const).map((format) => (
-          <Button key={format} variant="outline" className="rounded-full" disabled={exporting.isPending}
+          <Button key={format} variant="outline" className="h-[38px] rounded-full px-3.5 text-sm" disabled={exporting.isPending}
             data-testid={`ledger-export-${format}`} onClick={() => exporting.mutate(format)}>
             <Download aria-hidden />
             {format === 'csv' ? t('money.ledger.exportCsv') : t('money.ledger.exportXlsx')}
@@ -156,7 +156,8 @@ export function TransactionsPage() {
           ) : (
             <DataTable<LedgerRow> label={t('money.ledger.table')} columns={columns} data={list.data.items}
               getRowId={(row) => row.rowKey} stale={list.isPlaceholderData}
-              className="[&_[data-slot=data-table-toolbar]]:hidden"
+              className={'[&_[data-slot=data-table-toolbar]]:hidden [&>div.border]:bg-card [&>div.border]:overflow-hidden '
+                + '[&>div.border]:rounded-2xl [&_[data-slot=table-container]]:rounded-2xl [&_th]:text-[13px] [&_th]:font-bold'}
               {...((list.data.total ?? 0) > PAGE_SIZE
                 ? { pagination, onPaginationChange: setPagination, rowCount: list.data.total, pageSizeOptions: [PAGE_SIZE] }
                 : {})}
@@ -165,7 +166,7 @@ export function TransactionsPage() {
           )}
           {lastPage && filters.month > earliest && (
             <Link to={`${TRANSACTIONS_PATH}${searchOf({ ...filters, month: before }, now)}`} data-testid="ledger-more"
-              className="hover:bg-accent/40 focus-visible:ring-ring mt-3 flex items-center rounded-2xl border px-5 py-3 text-sm font-semibold outline-none focus-visible:ring-2">
+              className="hover:bg-accent/40 focus-visible:ring-ring bg-card mt-3 flex items-center rounded-2xl border px-5 py-3 text-sm font-bold outline-none focus-visible:ring-2">
               <span className="flex-1">{t('money.ledger.more', { month: monthLabel(before) })}</span>
               <ChevronRight aria-hidden className="text-muted-foreground size-4" />
             </Link>
@@ -180,7 +181,7 @@ function LedgerEmpty() {
   const { t } = useTranslation(SPONSOR)
   return (
     <div className="flex flex-col items-center gap-1 py-8 text-center" data-testid="ledger-empty">
-      <p className="font-semibold">{t('money.ledger.empty')}</p>
+      <p className="font-bold">{t('money.ledger.empty')}</p>
       <p className="text-muted-foreground text-sm">{t('money.ledger.emptyHint')}</p>
     </div>
   )
@@ -198,7 +199,7 @@ function LedgerCards({ rows }: { rows: LedgerRow[] }) {
           className="bg-card flex flex-col gap-2 rounded-2xl border p-4">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1"><What row={row} /></div>
-            <span data-testid="ledger-amount" className={cn('font-semibold whitespace-nowrap',
+            <span data-testid="ledger-amount" className={cn('font-bold whitespace-nowrap',
               row.amount > 0 && 'text-primary')}>{amountText(row, lang)}</span>
           </div>
           <time dateTime={row.occurredAt} className="text-muted-foreground text-sm">
@@ -259,10 +260,10 @@ function Sums({ month, summary, failed }: { month: string; summary: LedgerSummar
     <dl aria-label={t('money.ledger.sums.label', { month })} data-testid="ledger-sums"
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((item) => (
-        <div key={item.key} className="bg-card flex flex-col gap-1 rounded-2xl border px-5 py-4"
+        <div key={item.key} className="bg-card flex flex-col gap-0.5 rounded-[14px] border px-4 py-3.5"
           data-testid={`ledger-sum-${item.key}`}>
           <dt className="text-muted-foreground text-sm">{t(`money.ledger.sums.${item.key}`, { month })}</dt>
-          <dd className="text-xl font-bold">
+          <dd className="text-[22px] font-extrabold">
             {item.value ?? (failed ? '—' : <Skeleton className="h-6 w-24" aria-hidden />)}
           </dd>
         </div>
@@ -331,8 +332,8 @@ function useLedgerColumns(): ColumnDef<LedgerRow, unknown>[] {
         id: 'amount', header: t('money.ledger.head.amount'), meta: { className: 'text-end' },
         cell: ({ row }) => (
           <span data-testid="ledger-amount"
-            className={row.original.amount > 0 ? 'text-primary font-semibold whitespace-nowrap'
-              : 'font-semibold whitespace-nowrap'}>
+            className={row.original.amount > 0 ? 'text-primary font-bold whitespace-nowrap'
+              : 'font-bold whitespace-nowrap'}>
             {amountText(row.original, lang)}
           </span>
         ),
@@ -361,7 +362,7 @@ function What({ row }: { row: LedgerRow }) {
       : kind
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
-      <span className="font-semibold">{title}</span>
+      <span className="text-[15px] font-bold">{title}</span>
       <Sub row={row} grouped={grouped} />
     </span>
   )

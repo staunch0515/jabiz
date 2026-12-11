@@ -59,7 +59,7 @@ export function QuizProductsPanel({ quizId }: { quizId: string }) {
   return (
     <section className="flex max-w-2xl flex-col gap-4" aria-labelledby="quiz-products-title" data-testid="quiz-products">
       <div className="flex flex-col gap-1">
-        <h2 id="quiz-products-title" className="text-lg font-semibold">{t('products.quiz.title')}</h2>
+        <h2 id="quiz-products-title" className="text-lg font-extrabold">{t('products.quiz.title')}</h2>
         <p className="text-muted-foreground text-sm">{t('products.quiz.intro', { max: MAX_QUIZ_PRODUCTS })}</p>
       </div>
       {products.data.length === 0

@@ -76,7 +76,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
           <div className="bg-muted relative h-28">
             {values.cover && <FileImage fileId={values.cover} variant="w640" alt="" className="size-full object-cover" />}
             <div className="border-card bg-qb-desk-avatar text-qb-desk-avatar-foreground absolute -bottom-7 left-4 flex size-14
-              items-center justify-center overflow-hidden rounded-xl border-4 text-2xl font-bold">
+              items-center justify-center overflow-hidden rounded-[14px] border-[3px] text-2xl font-extrabold">
               {values.avatar
                 ? <FileImage fileId={values.avatar} variant="w128" alt="" className="size-full object-cover" />
                 : <span aria-hidden>{initialOf(values.company || '·')}</span>}
@@ -96,12 +96,12 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
             )}
           </div>
           <div className="flex flex-col gap-2 px-4 pt-4">
-            <p className="text-xs font-semibold">{t('s33.preview.challenges')}</p>
+            <p className="text-xs font-bold">{t('s33.preview.challenges')}</p>
             {values.challenges.length === 0
               ? <p className="text-muted-foreground text-xs">{t('s33.preview.noChallenges')}</p>
               : values.challenges.slice(0, 3).map((c) => (
                 <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">
-                  <p className="truncate text-xs font-semibold">{withIssue(c.name, c, t)}</p>
+                  <p className="truncate text-xs font-bold">{withIssue(c.name, c, t)}</p>
                   {c.endAt && (
                     <p className={line(c).soon ? 'text-warning text-xs' : 'text-muted-foreground text-xs'}
                       data-testid="s33-preview-challenge-when">{line(c).text}</p>
@@ -111,7 +111,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
           </div>
           {values.products.length > 0 && (
             <div className="flex flex-col gap-2 px-4 pt-4" data-testid="s33-preview-products">
-              <p className="text-xs font-semibold">{t('s33.preview.products')}</p>
+              <p className="text-xs font-bold">{t('s33.preview.products')}</p>
               <div className="grid grid-cols-3 gap-2">
                 {values.products.slice(0, 3).map((p) => (
                   <div key={p.productId} className="bg-muted aspect-[4/3] overflow-hidden rounded-md" title={p.name}>
@@ -123,7 +123,7 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
           )}
           {values.intro.trim() && (
             <div className="flex flex-col gap-1 px-4 pt-4">
-              <p className="text-xs font-semibold">{t('s33.preview.about')}</p>
+              <p className="text-xs font-bold">{t('s33.preview.about')}</p>
               <p className="text-muted-foreground line-clamp-2 text-xs" data-testid="s33-preview-about">{values.intro}</p>
             </div>
           )}

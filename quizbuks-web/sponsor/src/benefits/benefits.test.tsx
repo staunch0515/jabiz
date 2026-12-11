@@ -269,13 +269,13 @@ describe('benefit partners (S20–S23)', () => {
     const row = screen.getByTestId('benefits-filter-row')
     const search = within(row).getByTestId('benefit-catalog-search')
     expect(search).toHaveAttribute('placeholder', '按名称或提供方找')
-    expect(search).toHaveClass('rounded-full')
+    expect(search).toHaveClass('!rounded-full')
     // P22: the whole row on a phone, so the English "Search by name or provider" is not cut; 240 px from sm up.
     expect(search).toHaveClass('w-full', 'sm:w-60')
     expect(within(row).getByTestId('benefit-catalog-kind')).toHaveTextContent('全部种类')
     expect(screen.getByTestId('benefits-filters').compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Board S20: 全部种类 a pill; the buttons in a fixed 220px column so 每份值 lines up.
-    expect(screen.getByTestId('benefit-catalog-kind')).toHaveClass('rounded-full')
+    expect(screen.getByTestId('benefit-catalog-kind')).toHaveClass('!rounded-full')
     expect(within(offer).getByTestId('benefit-row-actions')).toHaveClass('sm:w-[220px]')
     // At 390 the value sits right-aligned on the buttons' line, not under the thumbnail.
     expect(within(offer).getByTestId('benefit-row-end')).toHaveClass('max-sm:w-full', 'justify-end')
@@ -337,6 +337,8 @@ describe('benefit partners (S20–S23)', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByTestId('benefit-offer-add'))
+    // P32b2: adding an offer is the page's green action, not ink.
+    expect(screen.getByTestId('benefit-offer-add')).not.toHaveClass('bg-foreground')
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 

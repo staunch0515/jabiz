@@ -152,8 +152,8 @@ export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; s
         {pills.map((pill) => (
           <Link key={pill.key} to={FILTER_PATHS[pill.key]} current={pill.key === filter}
             data-testid={`benefits-filter-${pill.key}`}
-            className={cn('rounded-full border px-3.5 py-1.5 text-sm font-medium',
-              pill.key === filter ? 'bg-foreground text-background border-foreground' : 'bg-card hover:bg-muted')}>
+            className={cn('flex h-9 items-center rounded-full border px-3.5 text-sm font-bold',
+              pill.key === filter ? 'bg-foreground text-background border-foreground' : 'bg-card border-qb-outline hover:bg-muted')}>
             {pill.label}
           </Link>
         ))}
@@ -162,9 +162,9 @@ export function BenefitsListPage({ filter, search }: { filter: BenefitsFilter; s
           <div className="ms-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Input type="search" value={q} onChange={(event) => setQ(event.target.value)} maxLength={100}
               aria-label={t('s20.search')} placeholder={t('s20.search')} data-testid="benefit-catalog-search"
-              className="h-[38px] w-full rounded-full px-3.5 sm:w-60" />
+              className="h-[38px] w-full !rounded-full px-3.5 !text-sm sm:w-60" />
             <Select value={kind} onValueChange={(value) => setKind(value as BenefitKind | 'ALL')}>
-              <SelectTrigger className="w-40 rounded-full" aria-label={t('s20.kindLabel')} data-testid="benefit-catalog-kind">
+              <SelectTrigger className="!h-[38px] w-40 !rounded-full !text-sm" aria-label={t('s20.kindLabel')} data-testid="benefit-catalog-kind">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -190,7 +190,7 @@ function AccessStrip() {
   const order = ['BENEFIT_SPONSOR', 'BENEFIT_PROVIDER']
   const rows = [...(access.data ?? [])].sort((a, b) => order.indexOf(a.certification) - order.indexOf(b.certification))
   return (
-    <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-[18px] py-3.5"
+    <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border px-[18px] py-3.5"
       data-testid="benefit-access">
       {/* At 390 the text takes the whole line and the two roles go under it. */}
       <p className="min-w-0 flex-1 text-[15px] leading-6 max-sm:basis-full" data-testid="benefit-access-intro">
@@ -202,8 +202,8 @@ function AccessStrip() {
           return (
             <li key={row.certification} data-testid="benefit-access-row" data-certification={row.certification}
               data-held={row.open ? 'true' : 'false'}
-              className={cn('rounded-full border px-3 py-1 text-sm', row.open
-                ? 'border-primary/40 bg-primary/10 text-foreground font-medium' : 'text-muted-foreground')}>
+              className={cn('flex h-[30px] items-center rounded-full px-3 text-[13px] font-bold', row.open
+                ? 'bg-qb-desk-ok text-qb-desk-ok-foreground' : 'border-qb-outline text-muted-foreground border')}>
               {row.open ? t(`s20.can.${row.certification}`) : node.text
                 ? <span lang={node.lang}>{t('s20.light', { what: t(`s20.cannot.${row.certification}`), node: node.text })}</span>
                 : t(`s20.cannot.${row.certification}`)}
@@ -253,7 +253,7 @@ function BenefitRow({ image, kind, title, sub, how, figure, actions, unread, ...
 }
 
 function RowsCard({ children, testId }: { children: ReactNode; testId: string }) {
-  return <ul className="bg-card divide-border divide-y rounded-xl border" data-testid={testId}>{children}</ul>
+  return <ul className="bg-card divide-qb-desk-divider divide-y overflow-hidden rounded-2xl border" data-testid={testId}>{children}</ul>
 }
 
 /** Grey placeholders, an error with a retry, or the rows. */
@@ -295,7 +295,7 @@ function Value({ amount }: { amount: number }) {
   return (
     <>
       <span className="text-muted-foreground block text-xs">{t('s20.each')}</span>
-      <span className="font-semibold">{formatKudos(amount)}</span>
+      <span className="text-[17px] font-extrabold">{formatKudos(amount)}</span>
     </>
   )
 }
@@ -311,7 +311,7 @@ function CatalogRows({ own, kind, q }: { own: ReadonlySet<string>; kind: Benefit
     <>
       <RowsState query={catalog} empty={others?.length === 0 ? (
         <div className="bg-card rounded-xl border px-[18px] py-4" data-testid="benefit-catalog-empty">
-          <p className="font-medium">{t('s20.empty')}</p>
+          <p className="font-bold">{t('s20.empty')}</p>
           <p className="text-muted-foreground text-sm">{t('s20.emptyHint')}</p>
         </div>
       ) : null}>{() => (
@@ -324,15 +324,16 @@ function CatalogRows({ own, kind, q }: { own: ReadonlySet<string>; kind: Benefit
               actions={(
                 <>
                   {offer.conversationId ? (
-                    <Button className="rounded-full" asChild variant="outline" size="sm">
+                    <Button className="h-[38px] rounded-full px-3.5 text-sm" asChild variant="outline" size="sm">
                       <Link to={conversationPath(offer.conversationId, 'SPONSOR')} data-testid="benefit-conversation-link">
                         {t('s20.openConversation')}</Link>
                     </Button>
                   ) : (
-                    <Button className="rounded-full" variant="outline" size="sm" onClick={() => setAsking(offer)} data-testid="benefit-ask">
+                    <Button className="h-[38px] rounded-full px-3.5 text-sm" variant="outline" size="sm" onClick={() => setAsking(offer)} data-testid="benefit-ask">
                       {t('s20.ask')}</Button>
                   )}
-                  <Button asChild size="sm" className={cn('rounded-full', INK)}>
+                  {/* Ink on the board (S20): the row's one decisive action. */}
+                  <Button asChild size="sm" className={cn('h-[38px] rounded-full px-3.5 text-sm', INK)}>
                     <Link to={newPurchasePath(offer.offerId)} data-testid="benefit-buy">{t('s20.buy')}</Link>
                   </Button>
                 </>
@@ -352,7 +353,7 @@ function OfferRows({ offers }: { offers: { data?: Offer[]; isPending: boolean; i
   return (
     <>
       <div className="flex justify-end">
-        <Button className={INK} onClick={() => setEditing('new')} data-testid="benefit-offer-add">
+        <Button onClick={() => setEditing('new')} data-testid="benefit-offer-add">
           <Plus aria-hidden className="size-4" />{t('s20.add')}</Button>
       </div>
       <RowsState query={offers} empty={offers.data?.length === 0 ? (
@@ -425,9 +426,9 @@ function PurchaseRows({ side, list }: { side: Side; list: ListQuery<Purchase> })
             <BenefitRow key={p.purchaseId} data-testid="benefit-purchase-row" data-id={p.purchaseId} kind={p.kind}
               title={p.title} sub={`${p.otherCompany ?? '—'} · ${t(`s20.kinds.${p.kind}`)}`}
               how={t('s20.bought', { quantity: p.quantity.toLocaleString(), paid: formatKudos(p.paidAmount) })}
-              figure={<Badge variant={p.status === 'CONFIRMED' ? 'default' : 'outline'}
+              figure={<Badge variant={p.status === 'CONFIRMED' ? 'success' : 'secondary'}
                 data-testid="benefit-purchase-status">{t(`benefits.purchases.status.${p.status}`)}</Badge>}
-              actions={<Button asChild variant="outline" size="sm">
+              actions={<Button asChild variant="outline" size="sm" className="h-[38px] px-3.5 text-sm">
                 <Link to={purchasePath(p.purchaseId, side)} data-testid="benefit-purchase-open">{t('s20.open')}</Link>
               </Button>} />
           ))}
@@ -605,11 +606,11 @@ function SideTabs({ side, base, mine, received }: { side: Side; base: string; mi
     { key: 'PROVIDER', to: `${base}?as=provider`, label: received, testId: 'benefit-side-provider' },
   ]
   return (
-    <div className="bg-muted inline-flex self-start rounded-lg p-1" data-testid="benefit-sides">
+    <div className="bg-qb-desk-divider inline-flex self-start rounded-full p-1" data-testid="benefit-sides">
       {sides.map((s) => (
         <Link key={s.key} to={s.to} current={s.key === side} data-testid={s.testId}
-          className={cn('rounded-md px-3 py-1 text-sm font-medium',
-            s.key === side ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+          className={cn('flex h-8 items-center rounded-full px-3.5 text-sm',
+            s.key === side ? 'bg-card text-foreground font-bold' : 'text-muted-foreground hover:text-foreground')}>
           {s.label}
         </Link>
       ))}
@@ -653,19 +654,19 @@ export function BenefitConversationPage({ conversationId, side }: { conversation
           className="text-muted-foreground inline-flex w-fit items-center gap-1 text-sm">
           <ArrowLeft aria-hidden className="size-4" />{t('benefits.conversations.back')}
         </Link>
-        <h1 id="benefit-conversation-title" className="text-xl font-semibold">{data.offerName}</h1>
+        <h1 id="benefit-conversation-title" className="text-[28px] leading-tight font-extrabold">{data.offerName}</h1>
         <p className="text-muted-foreground text-sm" data-testid="benefit-conversation-company">{other}</p>
       </div>
       <ol className="flex flex-col gap-2" aria-label={t('benefits.conversations.messages')}>
         {messages.data.map((message) => (
           <li key={message.messageId} data-testid="benefit-message" data-mine={message.mine ? 'true' : 'false'}
-            className={cn('flex max-w-[85%] flex-col gap-1 rounded-lg border p-3',
-              message.mine ? 'bg-accent self-end' : 'self-start')}>
-            <span className="text-muted-foreground text-xs">
+            className={cn('flex max-w-[85%] flex-col gap-1 rounded-[14px] px-3.5 py-2.5',
+              message.mine ? 'bg-primary text-primary-foreground self-end' : 'bg-accent self-start')}>
+            <span className={cn('text-xs', !message.mine && 'text-muted-foreground')}>
               {message.mine ? t('benefits.conversations.you') : other}{' · '}{dateTime(message.createdAt, i18n.language)}
             </span>
             <span className="text-sm whitespace-pre-wrap break-words">
-              {message.body ?? <em className="text-muted-foreground">{t('benefits.conversations.erased')}</em>}
+              {message.body ?? <em className={cn(!message.mine && 'text-muted-foreground')}>{t('benefits.conversations.erased')}</em>}
             </span>
           </li>
         ))}
@@ -749,10 +750,10 @@ export function PurchasePage({ purchaseId, side, offerId }: { purchaseId: string
           className="text-muted-foreground inline-flex w-fit items-center gap-1 text-sm">
           <ArrowLeft aria-hidden className="size-4" />{t('benefits.purchases.back')}
         </Link>
-        <h1 id="benefit-purchase-title" className="text-xl font-semibold">{title}</h1>
+        <h1 id="benefit-purchase-title" className="text-[28px] leading-tight font-extrabold">{title}</h1>
         {data && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant={data.status === 'CONFIRMED' ? 'default' : 'outline'} data-testid="benefit-purchase-state">
+            <Badge variant={data.status === 'CONFIRMED' ? 'success' : 'secondary'} data-testid="benefit-purchase-state">
               {t(`benefits.purchases.status.${data.status}`)}</Badge>
             <span className="text-muted-foreground">{data.otherCompany ?? '—'}</span>
           </div>
@@ -994,7 +995,7 @@ function ProvidedPublications({ purchase }: { purchase: Purchase }) {
     queryFn: () => readProvidedPublications(purchase.purchaseId) })
   return (
     <section className="flex flex-col gap-3" aria-labelledby="benefit-provided-title" data-testid="benefit-provided">
-      <h2 id="benefit-provided-title" className="text-lg font-semibold">{t('benefits.provided.title')}</h2>
+      <h2 id="benefit-provided-title" className="text-lg font-extrabold">{t('benefits.provided.title')}</h2>
       <p className="text-muted-foreground text-sm">{t('benefits.provided.intro')}</p>
       {publications.isError && <p className="text-destructive text-sm" role="alert">{problemText(publications.error)}</p>}
       {publications.data?.length === 0 && (
@@ -1004,10 +1005,10 @@ function ProvidedPublications({ purchase }: { purchase: Purchase }) {
         {publications.data?.map((p) => {
           const pooled = p.rewardMethod === 'DIGITAL_PRIZE' && p.digitalDelivery === 'POOL'
           return (
-            <li key={p.publicationId} className="flex flex-col gap-3 rounded-md border p-3" data-testid="benefit-provided-row">
+            <li key={p.publicationId} className="bg-card flex flex-col gap-3 rounded-xl border p-3.5" data-testid="benefit-provided-row">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{p.name}</span>
-                <Badge variant="outline">{statusLabel(p.status)}</Badge>
+                <span className="font-bold">{p.name}</span>
+                <Badge variant="secondary">{statusLabel(p.status)}</Badge>
                 {p.sponsorCompany && <span className="text-muted-foreground text-sm">
                   {t('benefits.provided.by', { company: p.sponsorCompany })}</span>}
                 {pooled && <span className="text-muted-foreground text-sm tabular-nums">

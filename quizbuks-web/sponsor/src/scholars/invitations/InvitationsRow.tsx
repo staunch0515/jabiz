@@ -21,7 +21,7 @@ export function InvitationsRow({ publicationId }: { publicationId: string }) {
     'data-testid': INVITE_ID.publicationRow,
     'data-count': summary.data?.total,
     className: 'bg-card hover:bg-accent/40 focus-visible:ring-ring flex items-center gap-3 rounded-xl border '
-      + 'px-[18px] py-3.5 font-semibold outline-none focus-visible:ring-2',
+      + 'px-[18px] py-3.5 font-bold outline-none focus-visible:ring-2',
     children: <>
       <span className="flex-1">
         {t('invitationsPage.row', { people: (summary.data?.total ?? 0).toLocaleString(i18n.language) })}

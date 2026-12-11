@@ -72,8 +72,8 @@ export function ChallengeResultPage({ attemptId }: { attemptId: string }) {
   return (
     <section className="flex flex-col gap-4" data-testid="challenge-result" data-passed={passed ? 'true' : 'false'}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold">{data.name ?? t('challenges.resultTitle')}</h1>
-        <Badge variant={passed ? 'default' : 'outline'} data-testid="challenge-passed">
+        <h1 className="text-xl font-extrabold">{data.name ?? t('challenges.resultTitle')}</h1>
+        <Badge variant={passed ? 'success' : 'secondary'} data-testid="challenge-passed">
           {passed ? t('challenges.passed') : t('challenges.notPassed')}
         </Badge>
       </div>

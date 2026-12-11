@@ -92,7 +92,6 @@ const SECTION_KEYS = ['basics', 'cover', 'address', 'website', 'products'] as co
 type SectionKey = (typeof SECTION_KEYS)[number]
 
 /** The ink main button of direction A (the page's one main action). */
-const INK = 'bg-foreground text-background hover:bg-foreground/90'
 
 /** Everything the page edits: the basics (the onboarding's, `QB_SPONSOR_PROFILE_SAVE`) and the page's own. */
 interface Draft {
@@ -466,7 +465,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const basicsOpen = open === 'basics' && approved
   const footerText = review ? t('s33.basics.footerReview') : t('s33.basics.footerNow')
   const footer = basicsOpen && !dirty ? null : (
-    <div className="bg-muted/60 mt-5 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3" data-testid="s33-footer">
+    <div className="bg-background mt-5 flex flex-wrap items-center gap-3 rounded-lg px-3.5 py-3" data-testid="s33-footer">
       {approved && footerText && (
         <p className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm" data-testid="s33-basics-footer">
           {footerText}
@@ -475,7 +474,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
       <div className="ms-auto flex flex-wrap gap-2">
         <Button type="button" variant="outline" className="rounded-full" disabled={busy || !dirty}
           data-testid="s33-discard" onClick={discard}>{t('s33.section.discard')}</Button>
-        <Button type="button" className={cn('rounded-full', INK)} disabled={busy || !dirty}
+        <Button type="button" className="rounded-full" disabled={busy || !dirty}
           aria-busy={save.isPending || undefined} data-testid="s33-save" onClick={() => {
             resetAll()
             save.mutate()
@@ -517,7 +516,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           <div className="flex shrink-0 flex-col items-start gap-2">
             <Label htmlFor={`${id}-avatar`}>{t('s33.basics.logo')}</Label>
             <div className="bg-qb-desk-avatar text-qb-desk-avatar-foreground flex size-24 items-center justify-center
-              overflow-hidden rounded-2xl text-4xl font-bold" data-testid="s33-logo">
+              overflow-hidden rounded-[20px] text-[40px] font-extrabold" data-testid="s33-logo">
               {draft.avatar
                 ? <FileImage fileId={draft.avatar} variant="w128" alt={t('s33.basics.logoAlt')} className="size-full object-cover" />
                 : <span aria-hidden>{Array.from(draft.company.trim())[0] ?? '·'}</span>}
@@ -685,11 +684,11 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
                   onClick={() => setOpen(section.key as SectionKey)}
                   className="hover:bg-accent/40 focus-visible:ring-ring flex w-full flex-wrap items-center gap-x-6 gap-y-1
                     rounded-2xl px-5 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset">
-                  <span className="w-32 shrink-0 font-semibold">{section.title}</span>
+                  <span className="w-32 shrink-0 font-bold">{section.title}</span>
                   <span className={cn('min-w-0 flex-[1_1_14rem] text-sm font-normal',
                     section.mark === 'todo' ? 'text-primary' : 'text-muted-foreground')}
                     data-testid={`s33-summary-${section.key}`}>{section.summary}</span>
-                  <span className="text-primary ms-auto text-sm font-semibold">{t('editorPage.edit')}</span>
+                  <span className="text-primary ms-auto text-sm font-bold">{t('editorPage.edit')}</span>
                 </button>
               </h2>
             </section>
@@ -730,7 +729,7 @@ function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCo
       <p className="text-muted-foreground min-w-0 flex-1 text-[0.9375rem] leading-6" data-testid="sponsor-page-status"
         data-status={status}>
         {name ? t('s33.lead', { name }) : t('s33.leadNoName')}
-        <strong className="text-foreground font-semibold">{t(`s33.state.${status}`)}</strong>
+        <strong className="text-foreground font-bold">{t(`s33.state.${status}`)}</strong>
         {t(`s33.tail.${status}`)}
         {t('s33.endReview')}
       </p>
@@ -757,7 +756,7 @@ function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCo
           </>
         )}
         {canSubmit && (
-          <Button type="button" className={cn('rounded-full', INK)} disabled={submitDisabled}
+          <Button type="button" className="rounded-full" disabled={submitDisabled}
             data-testid="sponsor-page-submit" onClick={onSubmit}>{t('s33.submitPage')}</Button>
         )}
       </div>
@@ -874,9 +873,9 @@ function MonthViews({ count, loading, failed }: { count: number | undefined; loa
     <div className="bg-card flex flex-col gap-1 rounded-xl border px-4 py-3" data-testid="s33-month-views">
       <p className="text-muted-foreground text-xs">{t('s33.stats.title')}</p>
       {loading ? <Skeleton className="h-7 w-24" />
-        : <p className="text-xl font-bold" data-testid="s33-month-views-count">
+        : <p className="text-xl font-extrabold" data-testid="s33-month-views-count">
           {failed ? t('s33.stats.failed') : t('s33.stats.count', { n: (count ?? 0).toLocaleString() })}</p>}
-      <Link to={STATS_PATH} className="text-primary self-start text-sm font-semibold underline-offset-4 hover:underline"
+      <Link to={STATS_PATH} className="text-primary self-start text-sm font-bold underline-offset-4 hover:underline"
         data-testid="s33-stats-link">{t('s33.stats.link')}</Link>
     </div>
   )
