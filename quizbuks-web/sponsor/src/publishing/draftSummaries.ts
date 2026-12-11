@@ -3,6 +3,7 @@ import { joinDots, useVersionName } from './naming'
 import { SPONSOR } from '../messages'
 import { pickText, type I18nText } from '../qb/legal'
 import { formatKudos } from '../qb/kudos'
+import { hasIssue, issueNumber, type Issue } from '../qb/issue'
 import type { Condition } from '../qb/audience'
 import type { MissingItem } from './missing'
 import type { DraftSection } from './sections'
@@ -34,6 +35,8 @@ export interface SummaryFacts {
   billable: readonly string[] | null
   /** Whether the platform charges for conditions now. */
   charged: boolean
+  /** P28: the version's language, which a publication offering no others is written in; null while unknown. */
+  baseLanguage?: string | null
   /** Q119p (S12): a prize says what it is worth (「试饮装 1 份（值 100 学分）」). */
   worth?: boolean
   /**
@@ -56,6 +59,13 @@ export function scoreRange(from: string | number, to: string | number): string {
   return a === b ? a : `${a}–${b}`
 }
 
+/** P28 (S11-4): 「系列「一叶一山」第 4 期」, or null in no series. */
+export function useSeriesLine() {
+  const { t } = useTranslation(SPONSOR)
+  return (issue: Issue): string | null => hasIssue(issue)
+    ? t('publishing.sectionLine.series', { series: issue.series.trim(), issue: issueNumber(issue, t) }) : null
+}
+
 export function useDraftSummaries() {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
@@ -64,6 +74,7 @@ export function useDraftSummaries() {
     minute: '2-digit', hour12: false }).format(new Date(iso))
   const language = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
   const versionName = useVersionName()
+  const seriesLine = useSeriesLine()
 
   return (facts: SummaryFacts): Record<DraftSection, string | null> => {
     const { form } = facts
@@ -82,14 +93,20 @@ export function useDraftSummaries() {
 
     const unwritten = facts.missing.filter((item): item is Extract<MissingItem, { kind: 'translation' }> =>
       item.kind === 'translation')
-    const languages = form.languages.length > 0 ? form.languages : []
+    const languages: readonly string[] = form.languages.length > 0 ? form.languages
+      : facts.baseLanguage ? [facts.baseLanguage] : []
     const written = languages.filter((code) => !unwritten.some((item) => item.language === code))
+    // P28 (S11-4, S12-4): the languages written, never the name (「中文、日文、英文都有」, 「中文、日文已写；英文的名称还没写」),
+    // after the series where there is one (「系列「一叶一山」第 4 期 · …」).
+    const languagesLine = unwritten.length === 0
+      ? t(written.length > 1 ? 'publishing.sectionLine.allWritten' : 'publishing.sectionLine.written',
+        { languages: join(written.map(language)) })
+      : t('publishing.sectionLine.writtenBut', { languages: join(written.map(language)),
+        missing: join(unwritten.map((item) => t(`publishing.missing.${item.field === 'name' ? 'nameIn' : 'textIn'}`,
+          { language: language(item.language) }))) })
+    const series = seriesLine({ series: form.series, issueNo: form.issueNo.trim() === '' ? null : Number(form.issueNo) })
     const name = form.name.trim() === '' ? t('publishing.sectionLine.noName')
-      : unwritten.length === 0
-        ? (written.length > 1 ? t('publishing.sectionLine.written', { languages: join(written.map(language)) }) : form.name.trim())
-        : t('publishing.sectionLine.writtenBut', { languages: join(written.map(language)),
-          missing: join(unwritten.map((item) => t(`publishing.missing.${item.field === 'name' ? 'nameIn' : 'textIn'}`,
-            { language: language(item.language) }))) })
+      : series ? joinDots([series, languagesLine]) : languagesLine
 
     const unset = [!form.startAt && t('publishing.sectionLine.start'), !form.endAt && t('publishing.sectionLine.end')]
       .filter((part): part is string => !!part)

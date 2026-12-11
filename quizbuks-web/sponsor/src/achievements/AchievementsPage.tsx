@@ -269,7 +269,9 @@ function AchievementPanel({ achievement, how, onSaved }: {
     <aside aria-label={t('achievements.panel.label', { name: shown(name, t('tree.edit.unnamed')) })}
       data-testid="achievement-panel"
       className="bg-card border-primary flex flex-col gap-3.5 rounded-[18px] border-2 p-5">
-      <span className="text-muted-foreground text-[13px]">{t('achievements.panel.editing')}</span>
+      {/* P28 (S13b-1, ⑦d): a new one is titled 「新建成就」; 「正在改」 only over an achievement that exists. */}
+      <span className="text-muted-foreground text-[13px]" data-testid="achievement-panel-state">
+        {achievement ? t('achievements.panel.editing') : t('achievements.create')}</span>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-name`} className="text-sm font-bold">{t('achievements.panel.name')}</Label>
         <Input id={`${id}-name`} value={name?.[language] ?? ''} disabled={locked}

@@ -72,7 +72,14 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
 
   // S-4 (S12): the language chosen in the page's head, else the version's.
   const chosen = useEditorLanguage()?.current ?? null
-  const language = chosen ?? version.data?.language ?? p.languages[0] ?? null
+  // P28 (S11): until the version is read the page's language is a fallback (the interface's), not the quiz's: the
+  // caption shows a placeholder, never 「（中文）」 for a quiz written in English. Once read, a choice the version does
+  // not have is not used.
+  const languageKnown = !p.versionId || version.data !== undefined
+  const offered: string[] = version.data ? (version.data.languages?.length ? version.data.languages : [version.data.language]) : []
+  const language = !languageKnown ? null
+    : version.data ? (chosen && offered.includes(chosen) ? chosen : version.data.language)
+      : chosen ?? p.languages[0] ?? null
   const name = (language && p.translations[language as keyof typeof p.translations]?.name?.trim()) || p.name
   const languageName = language ? t(`publishing.missing.languages.${language}`, { defaultValue: language }) : ''
   const cover = p.cover ?? version.data?.content.cover ?? null
@@ -103,7 +110,9 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
     <figure className={['flex flex-col items-center gap-3', className].filter(Boolean).join(' ')}
       data-testid="start-page-panel">
       <figcaption className="text-muted-foreground text-sm" data-testid="start-page-panel-label">
-        {t('publishing.startPanel.label', { language: languageName })}
+        {languageKnown ? t('publishing.startPanel.label', { language: languageName })
+          : <Skeleton role="status" aria-label={t('publishing.sectionLine.reading')} className="h-4 w-48"
+            data-testid="start-page-panel-label-loading" />}
       </figcaption>
       <div className="bg-qb-device-frame w-full max-w-[280px] rounded-[1.875rem] p-2">
         <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>
@@ -117,12 +126,14 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
             <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{withIssue(name, p, tv)}</p>
             {draft && !p.endAt ? (
               <p className="text-warning text-xs" data-testid="start-page-panel-time">{t('publishing.startPanel.noTime')}</p>
-            ) : answered === undefined ? <Skeleton className="h-4 w-32" /> : (
-              // The time left in the warning colour under a day, as ② says it.
+            ) : answered === undefined && !overview.isError ? <Skeleton className="h-4 w-32" /> : (
+              // The time left in the warning colour under a day, as ② says it. P28 (⑦d): when the count could not be
+              // read, 「— 人已答」 rather than a grey bar for good.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
                 data-testid="start-page-panel-time">
                 {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
-                  tv('start.answered', { count: answered })].join(' · ')}
+                  answered === undefined ? t('publishing.startPanel.answeredUnknown')
+                    : tv('start.answered', { count: answered })].join(' · ')}
               </p>
             )}
             {(reward || gain !== null || draft) && (

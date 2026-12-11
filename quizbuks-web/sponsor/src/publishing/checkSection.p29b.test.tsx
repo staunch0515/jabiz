@@ -199,6 +199,14 @@ describe('the check section as board S11c draws it (P29b)', () => {
     expect(texts('check-todo-row-text')).toEqual(['还没有给奖励的档位：至少一档要给奖励。'])
   })
 
+  it('draws a grey bar for a section whose words are not known yet (P28, ⑦c)', async () => {
+    await i18next.changeLanguage('zh')
+    show({ pending: { audience: true }, recap: { ...RECAP, audience: null as unknown as string } })
+    const row = document.querySelector<HTMLElement>('[data-testid="check-recap-row"][data-section="audience"]')!
+    expect(within(row).getByTestId('check-recap-row-placeholder')).toBeInTheDocument()
+    expect(within(row).queryByTestId('check-recap-row-text')).toBeNull()
+  })
+
   it('draws grey rows while the check has not answered, never 「还没设」', async () => {
     await i18next.changeLanguage('zh')
     show({ loading: true })

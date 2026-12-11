@@ -9,6 +9,7 @@ import { chainFrom, skillMap } from '../qb/tree/skill'
 import { readAchievements } from '../tree/skills'
 import type { Publication } from './api'
 import type { DraftSection } from './sections'
+import { useSeriesLine } from './draftSummaries'
 
 /** What passing a publication lights (S12 合格后得到): its map, the skills in the order they light, their achievements. */
 export interface Gain {
@@ -59,6 +60,8 @@ export interface ViewFacts {
   gain: Gain | null | undefined
   /** The friends who came by a share (the referrals' rows); undefined while not read. */
   visits: number | undefined
+  /** P28: the version's language (a publication offering no others is written in it); null while unknown. */
+  baseLanguage?: string | null
   /** What its submission set aside; undefined while not read. */
   prepaid: number | undefined
 }
@@ -88,11 +91,17 @@ export function useViewSummaries() {
     day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))
   const language = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
   const quoted = (value: I18nText) => t('publishing.sectionLine.quoted', { name: text(value) })
+  const seriesLine = useSeriesLine()
 
   return (facts: ViewFacts, draft: Record<DraftSection, string | null>): Partial<Record<DraftSection, string | null>> => {
     const p = facts.publication
-    const name = p.languages.length > 1 ? t('publishing.sectionLine.allWritten', { languages: join(p.languages.map(language)) })
-      : p.name
+    // P28 (S12-4): the languages written, never the name; after the series where there is one.
+    const languages: readonly string[] = p.languages.length > 0 ? p.languages : facts.baseLanguage ? [facts.baseLanguage] : []
+    const languagesLine = languages.length === 0 ? draft.name
+      : t(languages.length > 1 ? 'publishing.sectionLine.allWritten' : 'publishing.sectionLine.written',
+        { languages: join(languages.map(language)) })
+    const series = seriesLine(p)
+    const name = series && languagesLine ? [series, languagesLine].join(' · ') : languagesLine
     const time = p.startAt && p.endAt ? t('publishing.sectionLine.startsEnds', { start: when(p.startAt), end: when(p.endAt) })
       : draft.time
     const gain = facts.gain === undefined ? null : facts.gain === null ? t('publishing.sectionLine.gainNone')

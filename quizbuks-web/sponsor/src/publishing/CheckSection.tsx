@@ -40,6 +40,8 @@ export interface CheckSectionProps {
   sections: readonly { key: DraftSection; title: string }[]
   /** Each section's words, as its closed summary writes them (board S11c: 「各节的写法与 S11、S12 的摘要相同」). */
   recap: Partial<Record<DraftSection, string | null>>
+  /** P28 (⑦c): sections whose words are not known yet; their rows are a grey bar, never a guess. */
+  pending?: Partial<Record<DraftSection, boolean>>
   onOpen: (key: DraftSection) => void
   /** The quiz's video cannot be played in mainland China, which this publication reaches (a reminder only). */
   mainland: boolean
@@ -87,29 +89,31 @@ export function CheckSection(props: CheckSectionProps) {
 }
 
 /** One row: what it is, its words, and the button that opens its section. */
-function CheckRow({ name, text, action, testId, section, tone }: { name: string; text: string; action: ReactNode;
-  testId: string; section: DraftSection; tone?: 'todo' }) {
+function CheckRow({ name, text, action, testId, section, tone, pending }: { name: string; text: string;
+  action: ReactNode; testId: string; section: DraftSection; tone?: 'todo'; pending?: boolean }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3" data-testid={testId} data-section={section}>
       <span className={tone === 'todo' ? 'text-warning flex-[0_0_7.5rem] text-sm font-semibold'
         : 'text-muted-foreground flex-[0_0_7.5rem] text-sm'} data-testid={`${testId}-name`}>{name}</span>
-      <span className="min-w-0 flex-[1_1_18rem] leading-relaxed" data-testid={`${testId}-text`}>{text}</span>
+      {pending
+        ? <Loading className="min-w-0 flex-[1_1_18rem]" data-testid={`${testId}-placeholder`}><Bar width="70%" className="h-4" /></Loading>
+        : <span className="min-w-0 flex-[1_1_18rem] leading-relaxed" data-testid={`${testId}-text`}>{text}</span>}
       {action}
     </li>
   )
 }
 
-function Ready({ sections, recap, onOpen, mainland, quizHref, reserve, startAt }: CheckSectionProps) {
+function Ready({ sections, recap, pending, onOpen, mainland, quizHref, reserve, startAt }: CheckSectionProps) {
   const { t } = useTranslation(SPONSOR)
-  const rows = sections.filter((section) => recap[section.key])
+  const rows = sections.filter((section) => recap[section.key] || pending?.[section.key])
   return (
     <>
       <p className="text-muted-foreground text-sm leading-relaxed" data-testid="publication-ready">{t('pubCheck.intro')}</p>
       <ul className="divide-border flex flex-col divide-y" aria-label={t('publishing.sections.check')}
         data-testid="check-recap">
         {rows.map((section) => (
-          <CheckRow key={section.key} name={section.title} text={recap[section.key]!} testId="check-recap-row"
-            section={section.key}
+          <CheckRow key={section.key} name={section.title} text={recap[section.key] ?? ''} testId="check-recap-row"
+            section={section.key} pending={!!pending?.[section.key]}
             action={
               <Button type="button" variant="link" size="sm" className="h-auto p-0 font-semibold"
                 aria-label={t('pubCheck.changeNamed', { section: section.title })} data-testid="check-change"

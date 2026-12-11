@@ -95,8 +95,9 @@ import {
   type SaveOutput,
 } from './api'
 import { publicationPath, publicationQuery, PUBLICATIONS_QUERY } from './paths'
-import { LabelledProblems, useDebounced, useDigitalDeliveryLabel, useRegionLabel,
-  useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland, timeLimitText } from './shared'
+import { LabelledProblems, loadingOf, SummaryPlaceholder, useDebounced, useDigitalDeliveryLabel,
+  useRegionLabel, useRegionsKnown, useRewardMethodLabel, useVersionOf, MainlandNotice, reachesMainland,
+  timeLimitText } from './shared'
 import { joinDots, useVersionName, versionNo } from './naming'
 import { TiersEditor } from './TiersEditor'
 import { playSound } from '../qb/sound'
@@ -299,6 +300,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const queryClient = useQueryClient()
   const id = useId()
   const regionLabel = useRegionLabel()
+  const regionsKnown = useRegionsKnown()
   const publicationId = detail?.publication.publicationId ?? null
   const [carried] = useState(() => (publicationId ? carriedForms.get(publicationId)?.form ?? null : null))
   const root = useRef<HTMLElement>(null)
@@ -1209,14 +1211,27 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       .flatMap((rule) => conditions.filter((condition) => ruleKeyOf(condition.key) === rule.ruleKey))
       .map((condition) => conditionLine(condition).split(/[:：]/)[0]) : publicationId ? null : [],
     charged: feeQuote.data?.quote.enabled ?? false,
+    baseLanguage: version?.language ?? null,
   }
   const summaries = summariesOf(summaryFacts)
+  // P28 (S11-4, ⑦c): a line is shown only once what it says is known; until then a grey bar, never a guess.
+  const versionsLoading = !!form.quizId && loadingOf(versions)
+  const pendingOf: Partial<Record<DraftSection, boolean>> = {
+    quiz: versionsLoading || (!!form.quizId && quizTitle === null && loadingOf(quizzes)),
+    name: (publicationId !== null && !latest && loadingOf(check)) || (form.languages.length === 0 && versionsLoading),
+    reward: loadingOf(settings),
+    gain: !!form.treeNode && (loadingOf(bindable) || loadingOf(listed)),
+    audience: form.audience === 'PUBLIC' && (loadingOf(savedConditions) || loadingOf(customItems) || !regionsKnown),
+    fees: publicationId !== null && loadingOf(feeQuote),
+  }
+  // ⑦d: fees that could not be read say so, rather than an empty line.
+  if (feeQuote.isError && summaries.fees === null) summaries.fees = t('publishing.sectionLine.feesFailed')
   const sections: (EditorSection & { key: DraftSection })[] = DRAFT_SECTIONS
     .filter((key) => !(challenge && (key === 'share' || key === 'fees')))
     .map((key) => {
       const mark = markOf(key)
       const line = summaries[key]
-      return { key, title: titleOf(key), mark, summary: line && (
+      return { key, title: titleOf(key), mark, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
         <span className={mark === 'todo' ? 'text-warning' : undefined} data-testid={`publication-summary-${key}`}>{line}</span>
       ) }
     })
@@ -1282,7 +1297,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   sectionBodies.check = (
     <CheckSection loading={!latest} problems={problems}
       sections={sections.filter((section) => section.key !== 'check').map(({ key, title }) => ({ key, title }))}
-      recap={recap} onOpen={(key) => openSection(key)}
+      recap={recap} pending={pendingOf} onOpen={(key) => openSection(key)}
       mainland={foreignVideo && reachesMainland(form.audience, form.regions)}
       quizHref={form.quizId ? `${quizPath(form.quizId)}?section=materials` : null}
       reserve={{ method: rewardMethod, maxSpend: latest?.maxSpend ?? null, maxReward: latest?.maxReward ?? null,

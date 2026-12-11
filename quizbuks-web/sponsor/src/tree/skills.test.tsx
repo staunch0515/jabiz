@@ -56,8 +56,10 @@ const output = (extra: Record<string, unknown> = {}) => json(200, { output: { tr
   versionNo: 3, status: 'DRAFT', revision: 4, nodeIds: {}, problems: [], approval: null, approvalRequestId: null,
   ...extra } })
 
-function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string[] }: {
+function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string[], achievements = ACHIEVEMENTS }: {
   maps?: unknown[]
+  /** P28: the catalog's achievements (none: the empty catalog). */
+  achievements?: unknown[]
   processes?: Record<string, (input: Record<string, unknown>) => Response>
   pending?: string[]
 } = {}) {
@@ -98,7 +100,7 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
       case '/api/queries/qb.sponsor.tree-node-gap':
         return json(200, { items: [{ missing: 59 }], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.achievements':
-        return json(200, { items: ACHIEVEMENTS, offset: 0, limit: 1000 })
+        return json(200, { items: achievements, offset: 0, limit: 1000 })
       case '/api/queries/qb.sponsor.achievement-rule-preview':
         return json(200, { items: [{ answered: 300, meeting: query.finished === 5 ? 120 : 21, holding: 21 }] })
       case '/api/queries/qb.sponsor.package-state':
@@ -316,6 +318,23 @@ describe('the skill maps (S13)', () => {
 })
 
 describe('the achievement catalog (S13b)', () => {
+  it('P28 (S13b-1, ⑦d): with none, the panel is the new one, titled 「New achievement」, never 「Editing」', async () => {
+    server({ achievements: [] })
+    window.history.replaceState(null, '', '/skills/achievements')
+    render(<App />)
+    expect(await screen.findByTestId('achievements-empty')).toHaveTextContent('No achievement yet.')
+    expect(screen.getByTestId('achievement-panel-state')).toHaveTextContent(/^New achievement$/)
+    expect(screen.queryByText('Editing')).toBeNull()
+  })
+
+  it('P28 (S13b-1): an existing one is 「Editing」', async () => {
+    server()
+    window.history.replaceState(null, '', `/skills/achievements?achievement=${ACH_OLD}`)
+    render(<App />)
+    expect(await screen.findByLabelText('Achievement name')).toHaveValue('Old tea guest')
+    expect(screen.getByTestId('achievement-panel-state')).toHaveTextContent(/^Editing$/)
+  })
+
   it('lists how each is earned, who has it and which nodes ask for it', async () => {
     server()
     window.history.replaceState(null, '', '/skills/achievements')
