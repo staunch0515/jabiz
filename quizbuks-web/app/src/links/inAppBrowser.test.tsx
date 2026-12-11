@@ -52,11 +52,14 @@ describe('which links open inside the app (board ④, the requester 2026-12-11)'
     expect(inAppTarget(a, { ...TAP, button: 1 })).toBeNull()
   })
 
-  it('does not take the video stream’s link yet (P33 reworks it; it follows after that merges)', () => {
+  it('takes the video stream’s link to the video’s own site too (P34b, after P33)', () => {
     const viewer = document.createElement('div')
     viewer.dataset.testid = 'shorts-viewer'
     document.body.append(viewer)
-    expect(inAppTarget(anchor('https://www.youtube.com/watch?v=x', {}, viewer), TAP)).toBeNull()
+    const url = inAppTarget(anchor('https://www.youtube.com/watch?v=x', { 'data-testid': 'shorts-open-video' }, viewer), TAP)
+    expect(url?.href).toBe('https://www.youtube.com/watch?v=x')
+    // A site known to refuse frames: the view says so at once, with the browser button (board ④b).
+    expect(refusal(url!)).toBe('refuses')
   })
 
   it('goes straight to the panel for http, for sites known to refuse frames and for sites sent to the browser', () => {
