@@ -183,7 +183,7 @@ export function PublicationListPage() {
         <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
           <Input id={`${id}-search`} type="search" value={search} maxLength={PUBLISHING_LIMITS.name} autoComplete="off"
-            className="rounded-full! px-4" placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
+            className="px-4" placeholder={t('publishing.list.search')} data-testid="publication-search" onChange={(event) => {
               setSearch(event.target.value)
               setPageIndex(0)
             }} />

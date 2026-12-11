@@ -86,6 +86,8 @@ describe('the Sponsor theme (boards S0–S38)', () => {
     expect(css).toMatch(/\[data-slot='input'\][^{]*\{\s*border-radius: 0.625rem/)
     // A combobox is a select, not a pill button (S11's 知识问答 beside its version, P32b1).
     expect(css).toMatch(/\[data-slot='combobox'\] \[role='combobox'\]\[data-variant\] \{\s*border-radius: 0.625rem/)
+    // A search field is a pill unless it opts out (S3 帮助 is 10 px).
+    expect(css).toMatch(/\[data-slot='input'\]\[type='search'\]:not\(\[data-shape='box'\]\) \{\s*border-radius: 9999px/)
   })
 })
 

@@ -18,10 +18,14 @@ describe('the boards S7–S17b in the page files', () => {
     expect(source('content/QuizEditorPage.tsx')).toMatch(/border-primary[^"]*rounded-2xl border-2/)
   })
 
-  it('S8 / S10 / S15: the search fields are 40 px pills (over the theme\'s 10 px inputs)', () => {
-    for (const file of ['content/QuizListPage.tsx', 'publishing/PublicationListPage.tsx', 'scholars/prizes/PrizesDone.tsx']) {
-      expect(source(file)).toMatch(/type="search"[\s\S]{0,200}rounded-full!/)
+  it('S8 / S10 / S15 / S19b / S20 / S29: the list heads\' search fields are search inputs, drawn as pills by desk.css', () => {
+    for (const file of ['content/QuizListPage.tsx', 'publishing/PublicationListPage.tsx', 'scholars/prizes/PrizesDone.tsx',
+      'scholars/invitations/InvitationList.tsx', 'benefits/BenefitsPages.tsx', 'assets/AssetsPage.tsx']) {
+      expect(source(file)).toMatch(/<Input [^>]*type="search"/)
+      expect(source(file)).not.toMatch(/data-shape="box"/)
     }
+    // S3 帮助's search keeps the 10 px corners.
+    expect(source('help/HelpCentre.tsx')).toMatch(/data-testid="help-search" data-shape="box"/)
   })
 
   it('S11: each condition is a warm 12 px tile and its chosen values soft green', () => {

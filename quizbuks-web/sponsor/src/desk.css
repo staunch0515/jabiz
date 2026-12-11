@@ -284,6 +284,14 @@
   font-size: 0.9375rem;
 }
 
+/*
+ * A list head's search field is a pill (S8, S10, S15, S19b, S20, S29); the input rule above would otherwise win over a
+ * page's `rounded-full`. S3 帮助's big search is drawn at 10 px, so it opts out with `data-shape='box'`.
+ */
+[data-slot='input'][type='search']:not([data-shape='box']) {
+  border-radius: 9999px;
+}
+
 /* Cards: 16 px, the board's border, no shadow. */
 [data-slot='card'] {
   box-shadow: none;
