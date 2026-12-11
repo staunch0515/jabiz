@@ -17,8 +17,11 @@ export type CriterionKind = 'SET' | 'RANGE'
  */
 export type CriterionSource = 'ANSWER' | 'PROFILE' | 'DERIVED'
 
-/** Board S11's group of 「＋ 加条件」 a built-in criterion is in: 学者资料, or 在好好学习吧 (what they did on the platform). */
-export type CriterionGroup = 'profile' | 'platform'
+/**
+ * Board S11's group of 「＋ 加条件」 a built-in criterion is in: 学者资料, 在我这里 (P30: what they did with the
+ * publication's Sponsor) or 在好好学习吧 (what they did on the platform).
+ */
+export type CriterionGroup = 'profile' | 'here' | 'platform'
 
 export interface Criterion {
   key: string
@@ -36,7 +39,7 @@ export interface Criterion {
   group?: CriterionGroup
   /** Q119r: a set whose options are not a fixed list (cities, achievements): `options` is empty. */
   open?: boolean
-  /** Q119r: a range a condition gives the least of (「至少 N 个月」), in this unit (`audience.units.<unit>`). */
+  /** Q119r: a range a condition gives the least of (「至少 N 个月」), in this unit (`publishing.audience.<unit>`). */
   atLeast?: 'months' | 'times'
 }
 
@@ -69,7 +72,31 @@ export const CRITERIA: readonly Criterion[] = [
     atLeast: 'times' },
   { key: 'platformAchievement', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'platform',
     open: true },
+  // P30 在我这里 (only the publication's Sponsor's): the quizzes answered (a submitted attempt of their own) and passed,
+  // how many attempts they submitted, the levels of the Sponsor's tier graphs they lit and the Sponsor's achievements
+  // they hold. The options are the Sponsor's own (`qb.sponsor.audience-here-values`).
+  { key: 'hereAnswered', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'here', open: true },
+  { key: 'herePassed', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'here', open: true },
+  { key: 'hereAnswers', kind: 'RANGE', options: [], multiple: false, min: 1, max: 1000, source: 'DERIVED', group: 'here',
+    atLeast: 'times' },
+  { key: 'hereTier', kind: 'SET', options: [], multiple: false, source: 'DERIVED', group: 'here', open: true },
+  { key: 'hereAchievement', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'here', open: true },
 ]
+
+/**
+ * The rules' default order (`AudienceCriteria.RULE_KEYS`), board S11's 「＋ 加条件」: 城市 · 年龄 · 性别 · 使用的语言 · 职业 ·
+ * 兴趣, 在我这里's five, 在好好学习吧's three, then the custom items. Headquarters' saved order comes first; this is the order
+ * while the rules are not read (P30, S11-2).
+ */
+export const RULE_ORDER: readonly string[] = ['city', 'age', 'gender', 'language', 'occupation', 'interest',
+  'hereAnswered', 'herePassed', 'hereAnswers', 'hereTier', 'hereAchievement', 'tenure', 'passes', 'platformAchievement',
+  'custom']
+
+/** A rule's place by default, as the server gives a rule without a record (its place × 10). */
+export const defaultRuleOrder = (key: string) => {
+  const index = RULE_ORDER.indexOf(key)
+  return (index < 0 ? RULE_ORDER.length : index + 1) * 10
+}
 
 /** The criteria a taker answers themselves (`AudienceCriteria.ANSWERED_KEYS`): what their answers' page saves. */
 export const ANSWERED_CRITERIA: readonly Criterion[] = CRITERIA.filter((criterion) => (criterion.source ?? 'ANSWER') === 'ANSWER')

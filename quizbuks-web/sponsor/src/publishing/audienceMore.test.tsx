@@ -59,7 +59,8 @@ describe('the criteria S11 adds (Q119r)', () => {
   it('mirrors AudienceCriteria: 茶 after 美食, the new keys, and only the answered ones on the answers\' page', () => {
     expect(criterionOf('interest')?.options.slice(0, 3)).toEqual(['FOOD', 'TEA', 'TRAVEL'])
     expect(CRITERIA.map((criterion) => criterion.key)).toEqual(['gender', 'age', 'occupation', 'interest', 'city',
-      'language', 'tenure', 'passes', 'platformAchievement'])
+      'language', 'tenure', 'passes', 'platformAchievement', 'hereAnswered', 'herePassed', 'hereAnswers', 'hereTier',
+      'hereAchievement'])
     expect(ANSWERED_CRITERIA.map((criterion) => criterion.key)).toEqual(['gender', 'age', 'occupation', 'interest'])
   })
 

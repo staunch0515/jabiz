@@ -88,6 +88,8 @@ export const AUDIENCE = {
   sponsorConditions: 'urn:jabiz:dataset:sponsor:QbPublicationCriterion',
   /** Q119r: the platform's achievements a condition may name. */
   platformAchievements: 'qb.sponsor.platform-achievements',
+  /** P30 (「在我这里」): the Sponsor's quizzes, tier levels and achievements a condition may name. */
+  hereValues: 'qb.sponsor.audience-here-values',
   /** 422: the caller's profile does not meet the publication's conditions. */
   notMatched: 'QB_AUDIENCE_NOT_MATCHED',
   /**

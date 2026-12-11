@@ -25,7 +25,12 @@ import java.util.TreeSet;
  *   <li>{@code passes}: how many publications they passed (their own attempts, not a Sponsor's on their behalf), at
  *       most {@link AudienceCriteria#MAX_PASSES};</li>
  *   <li>{@code platformAchievement}: the achievements of the official Sponsor ({@code qb.achievement.official-owner})
- *       they hold now (an award not revoked).</li>
+ *       they hold now (an award not revoked);</li>
+ *   <li>P30, 「在我这里」, only for the publication's publisher ({@link Here}; the templates' {@code m_owner}):
+ *       {@code hereAnswered} / {@code herePassed} the quizzes of their own submitted (passed) attempts at its
+ *       publications (not on their behalf; an expired attempt is not submitted), {@code hereAnswers} how many such
+ *       attempts (at most {@link AudienceCriteria#MAX_HERE_ANSWERS}), {@code hereTier} the nodes of its graphs they lit
+ *       (not revoked) and {@code hereAchievement} its achievements they hold.</li>
  * </ul>
  */
 public final class AudienceDerived {
@@ -40,7 +45,25 @@ public final class AudienceDerived {
      * @param platformAchievements the official Sponsor's achievements the taker holds
      */
     public record Sources(String locale, Instant scholarSince, Instant profileCreatedAt,
-        Collection<String> passedPublications, Collection<String> platformAchievements) {}
+        Collection<String> passedPublications, Collection<String> platformAchievements, Here here) {
+
+        public Sources(String locale, Instant scholarSince, Instant profileCreatedAt,
+            Collection<String> passedPublications, Collection<String> platformAchievements) {
+            this(locale, scholarSince, profileCreatedAt, passedPublications, platformAchievements, null);
+        }
+    }
+
+    /**
+     * P30: what the taker did with one publisher (the publication's), for 「在我这里」.
+     *
+     * @param answeredQuizzes the publisher's quizzes of the taker's own submitted attempts
+     * @param passedQuizzes   of those, the ones passed
+     * @param submitted       how many own submitted attempts at the publisher's publications
+     * @param litNodes        the nodes of the publisher's graphs the taker lit, not revoked
+     * @param achievements    the publisher's achievements the taker holds (an award not revoked)
+     */
+    public record Here(Collection<String> answeredQuizzes, Collection<String> passedQuizzes, int submitted,
+        Collection<String> litNodes, Collection<String> achievements) {}
 
     /** The derived rows, one per criterion (several achievements). */
     public static List<AudienceMatch.ProfileRow> rows(Sources sources) {
@@ -59,7 +82,27 @@ public final class AudienceDerived {
                 rows.add(new AudienceMatch.ProfileRow(AudienceCriteria.PLATFORM_ACHIEVEMENT, achievement, null));
             }
         }
+        Here here = sources.here();
+        if (here != null) {
+            options(rows, AudienceCriteria.HERE_ANSWERED, here.answeredQuizzes());
+            options(rows, AudienceCriteria.HERE_PASSED, here.passedQuizzes());
+            rows.add(new AudienceMatch.ProfileRow(AudienceCriteria.HERE_ANSWERS, null,
+                Math.min(Math.max(here.submitted(), 0), AudienceCriteria.MAX_HERE_ANSWERS)));
+            options(rows, AudienceCriteria.HERE_TIER, here.litNodes());
+            options(rows, AudienceCriteria.HERE_ACHIEVEMENT, here.achievements());
+        }
         return List.copyOf(rows);
+    }
+
+    private static void options(List<AudienceMatch.ProfileRow> rows, String key, Collection<String> options) {
+        if (options != null) {
+            new TreeSet<>(options).forEach(option -> rows.add(new AudienceMatch.ProfileRow(key, option, null)));
+        }
+    }
+
+    /** P30: whether a criterion's rows are the publication's publisher's (「在我这里」). */
+    public static boolean here(String key) {
+        return AudienceCriteria.HERE_KEYS.contains(key);
     }
 
     /** The language of a stored locale ({@code zh-CN} → {@code zh}); none → the fallback. */

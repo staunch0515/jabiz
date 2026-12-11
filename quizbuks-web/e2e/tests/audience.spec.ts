@@ -216,3 +216,73 @@ test('a Sponsor aims a quiz at a city and a language; a Taker in that city can s
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
 })
+
+/**
+ * P30 (board S11 「在我这里」): the Sponsor aims a quiz at Takers who answered one of the Sponsor's own quizzes. A Taker who
+ * submitted that quiz's publication can start it; one who did nothing with this Sponsor is told they do not match.
+ */
+test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({ browser, baseURL, page, request }) => {
+  test.setTimeout(300_000)
+  const sponsor = await fundedSponsor(request)
+  const now = Date.now()
+  const liveQuiz = async (title: string) => {
+    const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title, intro: null, timeLimitSec: 300 })
+    const quizId = quiz.quizId as string
+    await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'Which leaf makes green tea?',
+      points: 1, options: [{ text: 'Camellia sinensis', correct: true }, { text: 'Mint' }] })
+    const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+    const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId,
+      name: unique(`${title} `), regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
+      endAt: new Date(now + 7 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 1,
+      tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
+    return { quizId, publicationId: saved.publicationId as string }
+  }
+  const live = async (publicationId: string) => {
+    const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+    if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
+    await expect.poll(async () => (await publicationOf(request, sponsor.token, publicationId)).status,
+      { message: 'the publication is live', timeout: 60_000 }).toBe('LIVE')
+  }
+
+  // The first quiz, live; one Taker answers it.
+  const leafTitle = unique('One leaf ')
+  const leaf = await liveQuiz(leafTitle)
+  await live(leaf.publicationId)
+  const answered = await taker(request, 'Ann')
+  const started = await run(request, answered.token, 'QB_ATTEMPT_START', { publicationId: leaf.publicationId })
+  await run(request, answered.token, 'QB_ATTEMPT_SUBMIT', { attemptId: started.attemptId,
+    publicationId: leaf.publicationId, answers: [] })
+
+  // The next one, for those who answered the first: 「＋ 加条件」 › 在我这里 › 答过某个知识问答, its value the quiz.
+  const next = await liveQuiz(unique('Second steep '))
+  await signIn(page, '/sponsor/', sponsor.email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await page.goto(`/sponsor/publications/${next.publicationId}?section=audience`)
+  await expect(page.getByTestId('audience-regions')).toBeVisible()
+  await expect(page.getByTestId('audience-add-here')).toBeVisible()
+  await page.getByTestId('audience-hereAnswered-on').click()
+  await page.getByTestId('audience-hereAnswered-values').click()
+  await page.getByTestId(`audience-hereAnswered-${leaf.quizId}`).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('audience-hereAnswered')).toContainText('With me')
+  await expect(page.getByTestId('audience-hereAnswered-values')).toHaveText(leafTitle)
+  await expectAccessible(page, 'sponsor conditions with me')
+  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
+    { timeout: 30_000 })
+  await saveAndCheck(page)
+  await expect(page.getByTestId('summary-conditions')).toHaveText(`Answered one of my quizzes: ${leafTitle}`)
+  await live(next.publicationId)
+
+  // Who answered the first can start it; who did nothing with this Sponsor cannot.
+  await signIn(page, '/taker/', answered.email)
+  await expect(page).not.toHaveURL(/\/login/)
+  await page.goto(`/taker/p/${next.publicationId}`)
+  await expect(page.getByTestId('detail-start')).toBeVisible()
+  const stranger = await taker(request, 'Bo')
+  const other = await (await browser.newContext({ baseURL })).newPage()
+  await signIn(other, '/taker/', stranger.email)
+  await expect(other).not.toHaveURL(/\/login/)
+  await other.goto(`/taker/p/${next.publicationId}`)
+  await expect(other.getByTestId('detail-not-matched')).toBeVisible()
+  await other.context().close()
+})

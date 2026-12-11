@@ -59,6 +59,10 @@ public final class PublicationAudience {
     /** Q119r: the achievements the conditions name, and the official Sponsor's parameter. */
     static final String ACHIEVEMENTS = "audienceAchievements";
     static final String OFFICIAL = "audienceOfficialOwner";
+    /** P30: what the publisher's 「在我这里」 conditions may name ({@link #HERE_VALUES_TEMPLATE}), read only when used. */
+    static final String HERE_VALUES = "audienceHereValues";
+    /** P30: the publisher's quizzes, tier levels and achievements a condition may name; the editors read it too. */
+    public static final String HERE_VALUES_TEMPLATE = "qb.sponsor.audience-here-values";
 
     /**
      * @param criteria     the whole of the draft's conditions: those not given are removed, none means everybody
@@ -99,6 +103,12 @@ public final class PublicationAudience {
                             .where(new QueryPredicate.In("paramKey", achievementIds(ctx).isEmpty() ? List.of()
                                 : List.of(com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER)))
                             .limit(1).build(), OFFICIAL)))
+                    // P30: the publisher's own quizzes, tier levels and achievements (the caller's, through the
+                    // sponsor: views), only when a 「在我这里」 condition names one.
+                    .step("Load what the conditions here may name", RunTemplate.<ProcessContext>when(
+                        ctx -> ctx.get(INPUT, AudienceInput.class).criteria().stream().anyMatch(c -> c != null
+                            && AudienceCriteria.HERE_KEYS.contains(c.key()) && c.options() != null),
+                        HERE_VALUES_TEMPLATE, ctx -> new HashMap<>(), HERE_VALUES))
                     .compute("Save the conditions", (metadata, ctx) -> save(ctx));
             });
     }
@@ -166,8 +176,9 @@ public final class PublicationAudience {
                     "The item is disabled", Map.of()));
             }
         }
-        AudienceCriteria.conditionProblems(input.criteria(), custom,
-            Map.of(AudienceCriteria.PLATFORM_ACHIEVEMENT, platformAchievements(ctx))).forEach(ctx::reject);
+        Map<String, Set<String>> allowed = new HashMap<>(hereValues(ctx));
+        allowed.put(AudienceCriteria.PLATFORM_ACHIEVEMENT, platformAchievements(ctx));
+        AudienceCriteria.conditionProblems(input.criteria(), custom, allowed).forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
@@ -217,6 +228,30 @@ public final class PublicationAudience {
             }
         }
         return found;
+    }
+
+    /**
+     * P30: the options each 「在我这里」 criterion may name: the publisher's quizzes (both quiz criteria), the levels of
+     * their tier graphs and their achievements in use; none of any when the template did not run.
+     */
+    static Map<String, Set<String>> hereValues(ProcessContext ctx) {
+        Set<String> quizzes = new HashSet<>();
+        Set<String> tiers = new HashSet<>();
+        Set<String> achievements = new HashSet<>();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> rows = ctx.contains(HERE_VALUES) && ctx.get(HERE_VALUES) instanceof List<?> list
+            ? (List<Map<String, Object>>) list : List.of();
+        for (Map<String, Object> row : rows) {
+            String id = String.valueOf(row.get("valueId"));
+            switch (String.valueOf(row.get("kind"))) {
+                case "QUIZ" -> quizzes.add(id);
+                case "TIER" -> tiers.add(id);
+                case "ACHIEVEMENT" -> achievements.add(id);
+                default -> { }
+            }
+        }
+        return Map.of(AudienceCriteria.HERE_ANSWERED, quizzes, AudienceCriteria.HERE_PASSED, quizzes,
+            AudienceCriteria.HERE_TIER, tiers, AudienceCriteria.HERE_ACHIEVEMENT, achievements);
     }
 
     /** The publication's publisher (none before it is read: no item then). */

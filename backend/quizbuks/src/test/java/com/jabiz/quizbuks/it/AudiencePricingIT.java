@@ -135,8 +135,8 @@ class AudiencePricingIT extends PlayItSupport {
             assertThat(number(q.get("fee"))).isZero());
         assertThat(rulePrices(token, publicationId)).extracting(r -> r.get("ruleKey"))
             // Headquarters' saved order (gender 10, age 20, occupation 30, interest 40) among the defaults (board S11's).
-            .containsExactly("city", "gender", "age", "occupation", "language", "interest", "tenure", "passes",
-                "platformAchievement", "custom");
+            .containsExactly("city", "gender", "age", "occupation", "language", "interest", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", 
+                "tenure", "passes", "platformAchievement", "custom");
 
         param(QbParams.AUDIENCE_BILLING_ENABLED, "true");
         Map<String, Object> q = quote(token, publicationId);
@@ -240,7 +240,8 @@ class AudiencePricingIT extends PlayItSupport {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> states = (List<Map<String, Object>>) saved.get("rules");
         assertThat(states).extracting(r -> r.get("ruleKey")).containsExactly("age", "city", "gender", "language",
-            "interest", "occupation", "tenure", "passes", "platformAchievement", "custom");
+            "interest", "occupation", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", "tenure", "passes", "platformAchievement",
+            "custom");
         // Age is no longer charged for: only gender's 100 a day.
         assertThat(number(quote(token, publicationId).get("fee"))).isEqualTo(700);
         // A closed rule cannot be chosen.
