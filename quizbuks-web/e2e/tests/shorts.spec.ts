@@ -701,6 +701,59 @@ test.describe('the video mode under a finger (boards ⑤b, ⑤c)', () => {
     await expect(viewer).toHaveCount(0)
     await expect(page.getByTestId('home')).toBeVisible()
   })
+
+  test('the tapped video is the first one: pulled down at once it is the home again, where it was (P33, as on X)', async ({ page, request }) => {
+    test.setTimeout(240_000)
+    await videoServer(page)
+    const sponsor = await fundedSponsor(request)
+    const base = unique('Tapped run ')
+    // Newest first on the home: one, two, three, four.
+    const ids: string[] = []
+    for (const [n, name] of ['four', 'three', 'two', 'one'].entries()) {
+      ids.unshift(await shortsPublication(request, sponsor, `${base} ${name}`, n % 2 ? SECOND_VIDEO_FILE : VIDEO_FILE, false))
+    }
+    const [one, two, three, four] = ids
+    const me = await taker(request, 'Tapped')
+    for (const id of ids) await untilLive(request, me.token, id)
+    await signIn(page, '/taker/', me.email)
+    await expect(page.getByTestId('home')).toBeVisible()
+    await searchHome(page, base)
+    const cards = page.getByTestId('feed-card')
+    await expect(cards).toHaveCount(4)
+    const third = cards.filter({ hasText: `${base} three` })
+    await third.getByTestId('feed-card-picture').scrollIntoViewIfNeeded()
+    const scrolled = await page.evaluate(() => window.scrollY)
+    expect(scrolled, 'the home is scrolled down to the third post').toBeGreaterThan(0)
+
+    // Tapped: the third is the first page; the two before it are not in the mode.
+    await third.getByTestId('feed-card-picture').tap()
+    await expect(page).toHaveURL(new RegExp(`[?&]video=${three}`))
+    const viewer = page.getByTestId('shorts-viewer')
+    const current = viewer.locator('[data-current]')
+    await expect(current).toHaveAttribute('data-publication', three)
+    await expect(viewer.getByTestId('shorts-position')).toHaveText('1 of 2')
+    for (const before of [one, two]) await expect(viewer.locator(`[data-publication="${before}"]`)).toHaveCount(0)
+    const finger = await touchSession(page)
+    // Pulled down at once: the home, where it was.
+    await finger.drag(300, { from: 250 })
+    await expect(viewer).toHaveCount(0)
+    await expect(third).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrolled, -1)
+    await expect(page).not.toHaveURL(/[?&]video=/)
+
+    // Again, and up: the one after it, never one before; back down to it, and down once more to the home.
+    await third.getByTestId('feed-card-picture').tap()
+    await expect(current).toHaveAttribute('data-publication', three)
+    await finger.drag(-300, { from: 650 })
+    await expect(current).toHaveAttribute('data-publication', four)
+    await finger.drag(-300, { from: 650 })
+    await expect(current).toHaveAttribute('data-publication', four)
+    await finger.drag(300, { from: 250 })
+    await expect(current).toHaveAttribute('data-publication', three)
+    await finger.drag(300, { from: 250 })
+    await expect(viewer).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrolled, -1)
+  })
 })
 
 /**
