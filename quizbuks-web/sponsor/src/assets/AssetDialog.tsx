@@ -50,6 +50,7 @@ import {
 } from './api'
 import { ASSET_LIMITS } from './ids'
 import './messages'
+import './libraryMessages'
 
 /** The fields the dialog shows beside their problems (the rest are listed at its end). */
 const FIELDS = ['kind', 'name', 'description', 'language', 'tags', ...new Set(Object.values(CONTENT_FIELDS).flat())]
@@ -76,7 +77,10 @@ export function AssetDialog({ asset, onClose, onSaved }: {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const id = useId()
-  const kindLabel = useAssetKindLabel()
+  const assetKindLabel = useAssetKindLabel()
+  // P29 (S29-2, S29-4): a video link is 视频 here as in the list and the panel; the link is what it asks for.
+  const kindLabel = (code: Parameters<typeof assetKindLabel>[0]) => (code === 'VIDEO_LINK'
+    ? t('assets.library.videoKind') : assetKindLabel(code))
   const usageLabel = useTextUsageLabel()
   const methodLabel = useRewardMethodLabel()
   const deliveryLabel = useDigitalDeliveryLabel()

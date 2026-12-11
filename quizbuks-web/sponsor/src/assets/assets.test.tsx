@@ -612,6 +612,11 @@ describe('the library\'s words (P29: S29-1, S29-2, S29-4)', () => {
     expect(within(await row('v1')).getByTestId('asset-kind-detail')).not.toHaveTextContent(/视频链接|Video link|86 B/)
     expect(screen.getByTestId('asset-panel-kind').textContent?.replace(/[\u00a0\u202f]/g, ' ')).toBe(panel)
     await userEvent.click(screen.getByTestId('asset-add'))
-    expect(within(await screen.findByTestId('asset-dialog')).getByRole('heading', { name: dialogTitle })).toBeVisible()
+    const dialog = await screen.findByTestId('asset-dialog')
+    expect(within(dialog).getByRole('heading', { name: dialogTitle })).toBeVisible()
+    // S29-4: the kind a video link is offered as is 视频, as in the list (its link is what it asks for).
+    expect(within(dialog).getByLabelText(video.split(' ')[0])).toHaveAttribute('data-testid', 'asset-kind-VIDEO_LINK')
+    expect(dialog).not.toHaveTextContent(/视频链接|Video link|资源建好后/)
+    if (language === 'zh') expect(dialog).toHaveTextContent('素材建好后种类不能改。')
   })
 })
