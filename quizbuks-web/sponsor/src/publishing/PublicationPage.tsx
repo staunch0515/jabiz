@@ -20,7 +20,7 @@ import { DigitalPoolSection } from './DigitalPool'
 import { InvitationsRow } from '../scholars/invitations/InvitationsRow'
 import { PublicationActions, usePublicationLanguage } from './PublicationActions'
 import { PublicationQrPanel } from './PublicationQrDialog'
-import { LiveFigures } from './LiveFigures'
+import { LiveFigures, LiveUpdated } from './LiveFigures'
 import { StartPagePanel } from './StartPagePanel'
 import { SectionCard, SectionOutline, type EditorSection } from '../editor/EditorSections'
 import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
@@ -37,8 +37,8 @@ import { whenOf } from '../rows/when'
 import { ExposureSection } from '../exposure/ExposureCounts'
 import { VideoUseSection } from '../videouses/VideoUseSection'
 import '../sharedvideos/messages'
-import { MainlandNotice, reachesMainland, StatusBadge, SummaryBlock, useEndReasonLabel, useRegionLabel, useVersionOf,
-  type SummaryValues } from './shared'
+import { loadingOf, MainlandNotice, reachesMainland, StatusBadge, SummaryBlock, SummaryPlaceholder, useEndReasonLabel,
+  useRegionLabel, useRegionsKnown, useVersionOf, type SummaryValues } from './shared'
 import { EditorLanguageProvider, LanguageSwitch } from '../editor/EditorLanguage'
 import type { ContentLanguage } from '../qb/api'
 import { VersionNotice } from './VersionNotice'
@@ -154,15 +154,17 @@ function PublicationView({ detail, stale, onStale, tab }: {
   const baseLanguage = (publication.languages[0] ?? versionLanguage ?? 'zh') as ContentLanguage
   const [now] = useState(() => new Date())
   const whenLabel = useWhenLabel()
-  const summaries = usePublicationLines(detail, version, conditions.data)
+  const { lines: summaries, pending } = usePublicationLines(detail, version, conditions, loadingOf(versions))
   // Q119c (S12): the sections of a submitted publication, read only; the live figures first once it went out.
   const live = publication.status !== 'PENDING_REVIEW'
   const sections: (EditorSection & { key: ViewSection })[] = VIEW_SECTIONS
     .filter((key) => key !== 'live' || live)
     .map((key) => {
       const line = key === 'live' ? null : summaries[key]
+      // P28 (S12-2, ⑦c): a grey bar until what the line says is known, never a blank or a guess.
       return { key, title: t(`publishing.sections.${key}`), mark: 'none' as const,
-        summary: line ? <span data-testid={`publication-summary-${key}`}>{line}</span> : undefined }
+        summary: key !== 'live' && pending[key] ? <SummaryPlaceholder section={key} />
+          : line ? <span data-testid={`publication-summary-${key}`}>{line}</span> : undefined }
     })
   const [open, setOpen] = useState<ViewSection | null>(() => {
     const section = SECTION_OF_TAB[tab]
@@ -211,6 +213,7 @@ function PublicationView({ detail, stale, onStale, tab }: {
             <AdminNotice publication={publication} />
             {sections.map((section) => (
               <SectionCard key={section.key} section={section} open={open === section.key} readOnly fixed={section.key === 'live'}
+                aside={section.key === 'live' ? <LiveUpdated publicationId={id} /> : undefined}
                 onToggle={() => setOpen(open === section.key ? null : section.key)}>
                 {section.key === 'live' && <LiveFigures publication={publication} now={now} />}
                 {section.key === 'quiz' && (
@@ -290,13 +293,18 @@ function PublicationView({ detail, stale, onStale, tab }: {
  * by a share, what was set aside.
  */
 function usePublicationLines(detail: PublicationDetail, version: ReturnType<typeof useVersionOf>['version'],
-  conditions: readonly Condition[] | undefined): Partial<Record<ViewSection, string | null>> {
+  conditionsQuery: { data?: readonly Condition[]; isPending: boolean; fetchStatus: string }, versionLoading: boolean): {
+  lines: Partial<Record<ViewSection, string | null>>
+  pending: Partial<Record<ViewSection, boolean>>
+} {
+  const conditions = conditionsQuery.data
   const { t } = useTranslation(SPONSOR)
   const { publication } = detail
   const id = publication.publicationId
   const draftLines = useDraftSummaries()
   const viewLines = useViewSummaries()
   const regionLabel = useRegionLabel()
+  const regionsKnown = useRegionsKnown()
   const customItems = useCustomItems()
   const conditionLine = useConditionLine(customItems.data)
   const gain = useGain(publication)
@@ -323,11 +331,21 @@ function usePublicationLines(detail: PublicationDetail, version: ReturnType<type
       .map((condition) => conditionLine(condition).split(/[:：]/)[0]) : feeQuote.isError ? [] : null,
     charged: feeQuote.data?.quote.enabled ?? false,
     worth: true,
+    baseLanguage: version?.language ?? null,
   })
   const view = viewLines({ publication, gain, visits: publication.referral ? referrals.data?.length : 0,
-    prepaid: prepayments.data?.filter((row) => row.mode === 'PREPAID').reduce((sum, row) => sum + row.amount, 0) },
+    prepaid: prepayments.data?.filter((row) => row.mode === 'PREPAID').reduce((sum, row) => sum + row.amount, 0),
+    baseLanguage: version?.language ?? null },
   draft)
-  return { ...draft, ...view }
+  const pending: Partial<Record<ViewSection, boolean>> = {
+    quiz: versionLoading,
+    name: publication.languages.length === 0 && versionLoading,
+    gain: gain === undefined,
+    audience: publication.audience === 'PUBLIC' && (loadingOf(conditionsQuery) || loadingOf(customItems) || !regionsKnown),
+    share: !!publication.referral && loadingOf(referrals),
+    fees: loadingOf(feeQuote) || loadingOf(prepayments),
+  }
+  return { lines: { ...draft, ...view }, pending }
 }
 
 /** Its start and end, then what happened when (submitted, approved, paused, ended and why). */

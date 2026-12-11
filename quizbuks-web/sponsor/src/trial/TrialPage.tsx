@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, AlertDescription, Button, cn, RadioGroup, RadioGroupItem, Skeleton } from '@jabiz/ui'
+import { Button, cn, RadioGroup, RadioGroupItem, Skeleton } from '@jabiz/ui'
 import { Check, X } from 'lucide-react'
 import { SPONSOR } from '../messages'
 import { publicQuery } from '../qb/legal'
+import { QB } from '../qb/messages'
 import { hrefOf, navigate } from '../qb/router'
 
 /** The public template of the trials that went out (backend `qb.public.prospect-trial`, Q48c). */
@@ -60,16 +61,17 @@ function Progress({ at, total }: { at: number; total: number }) {
 }
 
 /** S4's dark card beside the question: publish a quiz like this one, and who prepared the trial. */
-function SignUpCard({ trialKey, data }: { trialKey: string; data: TrialData }) {
+function SignUpCard({ trialKey, data }: { trialKey?: string; data?: TrialData }) {
   const { t } = useTranslation(SPONSOR)
-  const signUp = `/signup?src=${trialKey}`
-  const count = data.trial.questions.length
+  // P28 (S4-2): without a trial (gone, or not read), the same panel says it in general and signs up without its key.
+  const signUp = trialKey && data ? `/signup?src=${trialKey}` : '/signup'
+  const count = data?.trial.questions.length ?? 0
   return (
     <aside aria-labelledby="trial-cta-title" data-testid="trial-cta"
       className="flex flex-[1_1_320px] flex-col gap-3 rounded-2xl bg-[var(--entry-panel,var(--primary))] p-6
         text-[var(--entry-panel-foreground,var(--primary-foreground))]">
       <h2 id="trial-cta-title" className="text-xl font-extrabold">{t('trial.ctaTitle')}</h2>
-      <p className="text-[0.9375rem] leading-relaxed">{t('trial.cta', { count })}</p>
+      <p className="text-[0.9375rem] leading-relaxed">{data ? t('trial.cta', { count }) : t('trial.ctaGeneric')}</p>
       <Button asChild className="rounded-full bg-[var(--entry-panel-foreground,var(--primary-foreground))]
         text-[var(--entry-panel,var(--primary))] hover:opacity-90">
         <a href={hrefOf(signUp)} data-testid="trial-signup" onClick={(event) => {
@@ -77,7 +79,7 @@ function SignUpCard({ trialKey, data }: { trialKey: string; data: TrialData }) {
           navigate(signUp)
         }}>{t('trial.signUp')}</a>
       </Button>
-      {data.operatorName && (
+      {data?.operatorName && (
         <p className="text-[0.8125rem] leading-relaxed opacity-80" data-testid="trial-operator">
           {data.operatorDefault ? t('trial.byPlatform')
             : t('trial.byOperator', { operator: data.operatorName })}
@@ -96,6 +98,7 @@ function SignUpCard({ trialKey, data }: { trialKey: string; data: TrialData }) {
  */
 export default function TrialPage({ trialKey }: { trialKey: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
   const trial = useQuery({ queryKey: ['qb', 'trial', trialKey], queryFn: () => readTrial(trialKey), retry: false })
   const [chosen, setChosen] = useState<Record<number, number>>({})
   const [at, setAt] = useState(0)
@@ -110,10 +113,37 @@ export default function TrialPage({ trialKey }: { trialKey: string }) {
     )
   }
   const frame = 'mx-auto flex w-full max-w-[1100px] flex-col gap-5.5 px-4 pt-9 pb-14 md:px-7'
+  // P28 (S4-2, ⑦d): a trial that could not be read, or is gone, says what happened, then the board's own way on
+  // (「想发布这样的知识问答？」 + 「注册成为发起方」).
   if (trial.isError) {
-    return <div className={frame}><Alert variant="destructive"><AlertDescription>{t('trial.failed')}</AlertDescription></Alert></div>
+    return (
+      <div className={frame} data-testid="trial-failed">
+        <div className="flex flex-wrap items-start gap-6">
+          {/* P28 (⑦d): said as the other loading errors are (「没能…」 with 重试), not in the danger colour. */}
+          <div role="alert" className="flex flex-[999_1_540px] flex-wrap items-center justify-between gap-3">
+            <span className="text-muted-foreground text-sm">{t('trial.failed')}</span>
+            <Button variant="outline" size="sm" className="rounded-full" onClick={() => void trial.refetch()}>
+              {tQb('retry')}</Button>
+          </div>
+          <SignUpCard />
+        </div>
+      </div>
+    )
   }
-  if (!trial.data) return <div className={frame}><p data-testid="trial-missing">{t('trial.missing')}</p></div>
+  if (!trial.data) {
+    return (
+      <div className={frame} data-testid="trial-missing">
+        <div className="flex flex-wrap items-start gap-6">
+          <section aria-labelledby="trial-missing-title" className="flex flex-[999_1_540px] flex-col gap-2">
+            <h1 id="trial-missing-title" className="text-3xl leading-tight font-extrabold"
+              data-slot="page-title">{t('trial.missingTitle')}</h1>
+            <p className="text-base leading-relaxed">{t('trial.missingBody')}</p>
+          </section>
+          <SignUpCard />
+        </div>
+      </div>
+    )
+  }
   const data = trial.data
   const { trial: quiz, company, language, domain } = data
   const total = quiz.questions.length

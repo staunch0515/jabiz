@@ -13,7 +13,6 @@ import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type Publi
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { SubmitAllDraftsButton } from './SubmitAllDrafts'
 import { PublicationRowMenu } from './PublicationRowMenu'
 
 const PAGE_SIZE = 20
@@ -48,11 +47,20 @@ function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'
       sorts: [group === 'live' ? { field: 'endAt', asc: true } : { field: 'editedAt', asc: false }] }),
   })
   const label = t(`rows.publications.${group}`)
+  const headingId = `publications-group-${group}`
   if (rows.isPending) return <RowsLoading rows={2} label={label} />
-  if (rows.isError || rows.data.items.length === 0) return null
+  // P28 (S10-2, ⑦d): a group that failed says so, with its own retry (as Quizzes), never a silent gap.
+  if (rows.isError) {
+    return (
+      <section aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`publication-group-${group}`}>
+        <h2 id={headingId} className="text-lg font-semibold">{label}</h2>
+        <GroupError testId={`publication-group-${group}-error`} onRetry={() => void rows.refetch()} />
+      </section>
+    )
+  }
+  if (rows.data.items.length === 0) return null
   const items = rows.data.items
   const total = rows.data.total ?? items.length
-  const headingId = `publications-group-${group}`
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2" data-testid={`publication-group-${group}`}>
       <div className="flex flex-wrap items-baseline gap-x-3">
@@ -71,6 +79,19 @@ function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'
         </Button>
       )}
     </section>
+  )
+}
+
+/** P28 (⑦d): what failed to load, said in a line with 「重试」 beside it. */
+function GroupError({ message, testId, onRetry }: { message?: string; testId: string; onRetry: () => void }) {
+  const { t } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  return (
+    <div role="alert" data-testid={testId}
+      className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4">
+      <span className="text-muted-foreground text-sm">{message ?? t('rows.publications.groupFailed')}</span>
+      <Button variant="outline" size="sm" className="rounded-full" onClick={onRetry}>{tQb('retry')}</Button>
+    </div>
   )
 }
 
@@ -124,6 +145,9 @@ export function PublicationListPage() {
     })),
   })
   const countOf = (key: Chip) => counts[CHIPS.indexOf(key)].data?.total ?? null
+  // P28 (S10-3, ⑦c ⑦d): a count on its way is a grey placeholder; one that failed leaves its chip without a number and
+  // the page says so once, with a retry of the failed ones.
+  const countFailed = counts.filter((count) => count.isError)
   const endedCount = countOf('ended') ?? 0
   const allCount = countOf('all')
 
@@ -132,7 +156,8 @@ export function PublicationListPage() {
     setExact(null)
     setPageIndex(0)
   }
-  const chips = CHIPS.map((key) => ({ key, label: t(`rows.publications.${key}`), count: countOf(key) }))
+  const chips = CHIPS.map((key) => ({ key, label: t(`rows.publications.${key}`), count: countOf(key),
+    pending: counts[CHIPS.indexOf(key)].isPending }))
   const rows = flat.data?.items ?? []
   // Q119w: a search's first rows replace the groups only once they come (no empty list meanwhile); until the rows
   // shown are the ones asked for, the results say they are busy.
@@ -144,10 +169,9 @@ export function PublicationListPage() {
     <section className="flex flex-col gap-4" data-testid="publication-list">
       <AreaPageHeader title={t('publishing.list.title')} description={t('publishing.list.intro')}
         actions={
-          // Q119p (S10): both at the head's right, 新建发布 last; on a phone too (not a floating button).
+          // Q119p (S10): 新建发布 at the head's right; on a phone too (not a floating button). P28: no 「提交全部草稿」
+          // (removed, the owner on 12-11): each draft is submitted from its own page.
           <div className="flex flex-wrap gap-2">
-            {/* D-Q103-5: every draft into review, one by one; those refused are listed with the reasons. */}
-            <SubmitAllDraftsButton />
             <Button className="rounded-full" data-testid="new-publication"
               onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
               <Plus aria-hidden />{t('publishing.list.new')}
@@ -165,6 +189,10 @@ export function PublicationListPage() {
             }} />
         </form>
       </div>
+      {countFailed.length > 0 && (
+        <GroupError message={t('rows.publications.countsFailed')} testId="publication-counts-error"
+          onRetry={() => countFailed.forEach((count) => void count.refetch())} />
+      )}
       {exposureLow && (
         <p className="flex flex-wrap items-center gap-3 text-sm" data-testid="publication-exposure-low">
           {t('rows.publications.exposureLow')}

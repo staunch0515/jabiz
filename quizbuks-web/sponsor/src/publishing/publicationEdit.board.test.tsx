@@ -34,7 +34,9 @@ const CHECK = { publicationId: 'p4', status: 'DRAFT', revision: 3, editedAt: DRA
     .map((field) => ({ field, code: 'QB_X', message: 'x', params: null })) }
 
 /** S-5: the draft, its conditions and the check's problems, for the case 「没有条件就是所有学者」. */
-interface Over { draft?: Record<string, unknown>; criteria?: Record<string, unknown>[]; problems?: string[] }
+interface Over { draft?: Record<string, unknown>; criteria?: Record<string, unknown>[]; problems?: string[]
+  /** P28: paths whose answer never comes (to see the page while they load), and paths that fail. */
+  hold?: string[]; fail?: string[] }
 
 function server(over: Over = {}) {
   const draft = { ...DRAFT, ...over.draft }
@@ -46,6 +48,8 @@ function server(over: Over = {}) {
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
+    if (over.hold?.includes(path)) return new Promise<Response>(() => {})
+    if (over.fail?.includes(path)) return json(500, { title: 'boom' })
     switch (path) {
       case '/api/auth/entries/sponsor':
         return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
@@ -317,5 +321,50 @@ describe('board S11 编辑发布（草稿）', () => {
     await userEvent.click(screen.getByTestId('publication-submit'))
     expect(screen.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'check')
     expect(processCalls('QB_PUBLICATION_SUBMIT')).toHaveLength(0)
+  })
+
+  it('P28 (S11-4, ⑦c): shows grey bars for the closed sections until their data is in, never a guess', async () => {
+    server({ hold: ['/api/processes/QB_PUBLICATION_CHECK/latest', '/api/queries/qb.sponsor.quiz-versions',
+      '/api/queries/qb.sponsor.tree-bindable-nodes', '/api/datasets/urn:jabiz:dataset:sponsor:QbPublicationCriterion/query',
+      '/api/dictionaries/urn:jabiz:dict:quizbuks:region', '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest',
+      '/api/queries/qb.sponsor.quiz-version'] })
+    window.history.replaceState(null, '', '/publications/p4?section=share')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('publication-title')).toHaveTextContent('遮阴树与生物多样性 · 第 4 期')
+    for (const key of ['quiz', 'name', 'gain', 'audience', 'fees']) {
+      expect(await screen.findByTestId(`publication-summary-${key}-loading`)).toHaveAccessibleName('正在读取')
+      expect(screen.queryByTestId(`publication-summary-${key}`)).toBeNull()
+    }
+    // The preview's caption names no language before the version is read (it is not the interface's).
+    expect(screen.getByTestId('start-page-panel-label-loading')).toHaveAccessibleName('正在读取')
+    expect(screen.queryByText(/开始答题页（/)).toBeNull()
+    for (const wrong of ['还没选知识问答', '所有学者', '不点亮技能点，只有上一节的奖励']) {
+      expect(screen.queryByText(wrong, { exact: false })).toBeNull()
+    }
+    // What the draft itself says is shown at once.
+    expect(screen.getByTestId('publication-summary-time')).toHaveTextContent(/^还没设：开始和截止$/)
+    expect(screen.getByTestId('publication-summary-reward')).toHaveTextContent(/^还没设：/)
+  })
+
+  it('P28 (⑦d): says the fees could not be read instead of an empty line', async () => {
+    server({ fail: ['/api/processes/QB_AUDIENCE_FEE_QUOTE/latest'] })
+    window.history.replaceState(null, '', '/publications/p4?section=share')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('publication-summary-fees')).toHaveTextContent(/^没能读到费用$/)
+  })
+
+  it('P28 (S11-4, S12-4): the 名称与封面 line lists the languages after the series, never the name', async () => {
+    server({ draft: { series: '一叶一山', issueNo: 4 } })
+    window.history.replaceState(null, '', '/publications/p4')
+    await act(async () => { render(<App />) })
+    await waitFor(() => expect(screen.getByTestId('publication-summary-name'))
+      .toHaveTextContent(/^系列「一叶一山」第 4 期 · 中文、日文已写；英文的名称还没写$/))
+  })
+
+  it('P28 (S12-4): a draft of its version\'s language only says that language is written, not its name', async () => {
+    server({ draft: { languages: '', translations: null }, problems: ['startAt'] })
+    window.history.replaceState(null, '', '/publications/p4')
+    await act(async () => { render(<App />) })
+    await waitFor(() => expect(screen.getByTestId('publication-summary-name')).toHaveTextContent(/^中文已写$/))
   })
 })

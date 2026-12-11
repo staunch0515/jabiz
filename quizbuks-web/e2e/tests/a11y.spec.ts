@@ -268,7 +268,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expectAccessible(page, at('sponsor account'))
     // F-F3d: at the widest screen the page's main button stays by the title (F-F1's rule on the Sponsor pages).
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
-    // Board S10 (Q119p): 新建发布 at the head's right with 提交全部草稿, in the head on a phone too.
+    // Board S10 (Q119p): 新建发布 at the head's right, in the head on a phone too (P28: no 提交全部草稿).
     await openArea(page, 'publications')
     await expect(page.getByTestId('new-publication')).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })
