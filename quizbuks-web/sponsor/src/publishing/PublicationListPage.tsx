@@ -13,7 +13,6 @@ import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type Publi
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { SubmitAllDraftsButton } from './SubmitAllDrafts'
 import { PublicationRowMenu } from './PublicationRowMenu'
 
 const PAGE_SIZE = 20
@@ -170,10 +169,9 @@ export function PublicationListPage() {
     <section className="flex flex-col gap-4" data-testid="publication-list">
       <AreaPageHeader title={t('publishing.list.title')} description={t('publishing.list.intro')}
         actions={
-          // Q119p (S10): both at the head's right, 新建发布 last; on a phone too (not a floating button).
+          // Q119p (S10): 新建发布 at the head's right; on a phone too (not a floating button). P28: no 「提交全部草稿」
+          // (removed, the owner on 12-11): each draft is submitted from its own page.
           <div className="flex flex-wrap gap-2">
-            {/* D-Q103-5: every draft into review, one by one; those refused are listed with the reasons. */}
-            <SubmitAllDraftsButton />
             <Button className="rounded-full" data-testid="new-publication"
               onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
               <Plus aria-hidden />{t('publishing.list.new')}
