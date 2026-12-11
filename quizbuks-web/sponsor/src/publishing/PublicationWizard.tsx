@@ -1303,6 +1303,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     <CheckSection loading={!latest} problems={problems}
       sections={sections.filter((section) => section.key !== 'check').map(({ key, title }) => ({ key, title }))}
       recap={recap} pending={pendingOf} onOpen={(key) => openSection(key)}
+      // P29c (S11c): 「现在约 640 人」 after who can answer, from the same count as the audience section; grey while it
+      // is counted, left out when it could not be.
+      figures={form.audience === 'PUBLIC' && !challenge && publicationId !== null ? { audience: {
+        pending: counted.isPending,
+        text: counted.isError || !count ? null : count.count == null
+          ? t('pubCheck.reachFewer', { n: count.fewerThan ?? 20 })
+          : t('pubCheck.reachAbout', { n: count.count.toLocaleString() }) } } : undefined}
       mainland={foreignVideo && reachesMainland(form.audience, form.regions)}
       quizHref={form.quizId ? `${quizPath(form.quizId)}?section=materials` : null}
       reserve={{ method: rewardMethod, maxSpend: latest?.maxSpend ?? null, maxReward: latest?.maxReward ?? null,

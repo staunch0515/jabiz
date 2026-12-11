@@ -1155,6 +1155,29 @@ describe('the publication wizard', () => {
       expect(await recapRow('audience')).toHaveTextContent(/^Who can see and answer\s*All Takers\s*Change$/)
     })
 
+  it.each([
+    ['counted', { status: 200, body: { output: { count: 640, fewerThan: null } } }, 'about 640 Takers now'],
+    ['too few', { status: 200, body: { output: { count: null, fewerThan: 20 } } }, 'fewer than 20 Takers now'],
+    ['not counted', { status: 500, body: { title: 'boom' } }, null],
+  ] as const)('ends who can answer with 「现在约 640 人」 in the check, or leaves it out (P29c, S11c: %s)',
+    async (_case, answer, figure) => {
+      const tiers = [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }]
+      server({ tiers, processes: { QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'], maxSpend: null })],
+        QB_AUDIENCE_COUNT: [answer] } })
+      window.history.replaceState(null, '', '/publications/p1?section=fees')
+      render(<App />)
+      await next()
+      expect(await screen.findByTestId('publication-ready')).toBeInTheDocument()
+      const row = await recapRow('audience')
+      if (figure) {
+        await waitFor(() => expect(within(row).getByTestId('check-recap-row-figure')).toHaveTextContent(`· ${figure}`))
+      } else {
+        await waitFor(() => expect(within(row).queryByTestId('check-recap-row-figure-placeholder')).toBeNull())
+        expect(within(row).queryByTestId('check-recap-row-figure')).toBeNull()
+        expect(row).not.toHaveTextContent(/Takers now/)
+      }
+    })
+
   it('submits a draft without problems with the revision it read and checked, then shows it in review', async () => {
     const pending = { status: 200, body: { output: { publicationId: 'p1', status: 'PENDING_REVIEW', revision: 5,
       approval: 'PENDING', approvalRequestId: 'r1' } } }
