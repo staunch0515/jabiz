@@ -59,6 +59,7 @@ import { InboxPage } from './inbox/InboxPage'
 import { forgetAttempts } from './play/storage'
 import { itemPage } from './routes'
 import { AppFrame } from './frame/AppFrame'
+import { InAppBrowser } from './links/InAppBrowser'
 import { ACCOUNT_PATH } from './pages/accountPaths'
 import { INBOX_REWARDS_PATH, legacyTarget, MY_PASSES_PATH, passShowOf, PRIZES_PATH, SEARCH_PATH, FINISHED_PATH, UNFINISHED_PATH, reviewOf } from './frame/areas'
 import { PrizesPage } from './pages/PrizesPage'
@@ -674,6 +675,8 @@ export default function App() {
           <MaintenanceRedirect />
           {/* The account page's offer to send mail in the new interface language (offerMailLanguage). */}
           <Toaster />
+          {/* Board ④: links to other sites open inside the app, × at the bottom back (the requester, 2026-12-11). */}
+          <InAppBrowser />
         </AuthProvider>
       </QueryClientProvider>
     </AppearanceProvider>

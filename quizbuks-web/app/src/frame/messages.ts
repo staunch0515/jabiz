@@ -1,5 +1,6 @@
 import { addMessages } from '@jabiz/client'
 import { APP } from '../messages'
+import { BRAND } from '../qb/brand'
 
 /**
  * The taker app's frame texts (F-F4, docs/quizbuks/plans/impl/F-F4.md section 5.5), part of the app's namespace
@@ -17,6 +18,11 @@ const en = {
       reason: { offline: 'The network seems to be down', server: 'The server had a problem' },
       notice: 'Could not load more: {{reason}}' },
     // Q114 D8: leaving a quiz half answered.
+    // Board ④ (the requester, 2026-12-11): another site's page inside the app, × at the bottom back to the app.
+    inApp: { back: `Back to ${BRAND.names.en}`, browser: 'Open in the browser', page: 'Page of {{host}}',
+      refusedTitle: `This site does not open inside ${BRAND.names.en}`,
+      refusedText: '{{host}} does not let other apps show its pages. You can see it in the browser.',
+      insecureText: '{{host}} is not a secure (https) address, so it cannot be shown here. You can see it in the browser.' },
     leave: { title: 'Leave the quiz?', text: 'The time does not stop. Come back within the time to go on; when it runs out, the answers you chose are submitted and this chance is used.', stay: 'Keep answering', leave: 'Leave' },
     sideNav: 'Main menu',
     messagesUnread: 'Notifications, {{count}} unread',
@@ -117,6 +123,10 @@ const zh = {
     pull: { refreshing: '正在刷新' },
     list: { loading: '正在加载', more: '加载更多', retry: '重试', end: '没有更多了',
       reason: { offline: '网络好像断了', server: '服务器出错了' }, notice: '没能加载更多：{{reason}}' },
+    inApp: { back: `返回${BRAND.names.zh}`, browser: '在浏览器中打开', page: '{{host}} 的页面',
+      refusedTitle: `这个网站不允许在${BRAND.names.zh}里打开`,
+      refusedText: '{{host}} 不让别的 App 显示它的页面，可以在浏览器里看。',
+      insecureText: '{{host}} 不是安全的 https 地址，不能在这里显示，可以在浏览器里看。' },
     leave: { title: '要离开吗？', text: '计时不会暂停。在时限内回来可以接着答；到时间会按你已选的答案自动提交，这次机会就算用掉了。', stay: '继续答', leave: '离开' },
     sideNav: '主菜单',
     messagesUnread: '通知，{{count}} 条未读',
@@ -217,6 +227,10 @@ const ja = {
     list: { loading: '読み込み中', more: 'さらに読み込む', retry: '再試行', end: 'これ以上ありません',
       reason: { offline: 'ネットワークにつながっていないようです', server: 'サーバーでエラーが起きました' },
       notice: 'これ以上読み込めませんでした：{{reason}}' },
+    inApp: { back: `${BRAND.names.ja}に戻る`, browser: 'ブラウザで開く', page: '{{host}} のページ',
+      refusedTitle: `このサイトは${BRAND.names.ja}の中では開けません`,
+      refusedText: '{{host}} は他のアプリでのページ表示を許可していません。ブラウザで見られます。',
+      insecureText: '{{host}} は安全な https のアドレスではないため、ここでは表示できません。ブラウザで見られます。' },
     leave: { title: '回答をやめますか？', text: '時間は止まりません。時間内に戻れば続きから回答できます。時間になると選んだ回答で自動的に提出され、この回の挑戦は使ったことになります。', stay: '回答を続ける', leave: 'やめる' },
     sideNav: 'メインメニュー',
     messagesUnread: 'お知らせ、未読{{count}}件',
