@@ -35,7 +35,7 @@ export function CompanyHeader() {
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span data-testid="company-name">{name ?? t('company.head.fallback')}</span>
         {verified && (
-          <Badge variant="secondary" className="font-sans text-xs font-semibold" data-testid="company-verified">
+          <Badge variant="secondary" className="font-sans text-xs font-bold" data-testid="company-verified">
             <Check aria-hidden className="size-3" />
             {t('company.head.verified', { domain: verified })}
           </Badge>

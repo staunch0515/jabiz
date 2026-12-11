@@ -160,6 +160,10 @@ describe('the Takers\' conversations (board S18)', () => {
       ['TAKER', '你好！我今天答「一片叶子背后的山」合格了。林小满 · 13:50'],
       ['SPONSOR', '恭喜！你 · 昨天 20:05'],
     ])
+    // Board S18 (P32b2): the Sponsor's own bubble green, the Taker's on the warm tint, both 14 px corners; 发送 green.
+    expect(messages[1].firstElementChild).toHaveClass('bg-primary', 'text-primary-foreground', 'rounded-[14px]')
+    expect(messages[0].firstElementChild).toHaveClass('bg-accent', 'rounded-[14px]')
+    expect(within(thread).getByTestId(CONV_IDS.send)).not.toHaveClass('bg-foreground')
     expect(within(thread).getByLabelText('回复林小满')).toHaveAttribute('placeholder', '纯文字，不能写网址或联系方式')
     expect(within(thread).getByText('学者会在 App 的通知里看到你的回复。90 天没有新消息会自动关闭。')).toBeInTheDocument()
     expect(within(thread).getByTestId(CONV_IDS.send)).toHaveTextContent('发送')

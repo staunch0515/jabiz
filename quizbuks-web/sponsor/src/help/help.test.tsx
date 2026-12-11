@@ -238,7 +238,7 @@ describe('the help centre\'s header (Q119v, boards S3 and S4)', () => {
     render(<PublicHeader />)
     const row = screen.getByTestId('public-header-row')
     expect(row).toHaveClass('flex-nowrap')
-    expect(within(screen.getByTestId('wordmark')).getByText(/./, { selector: 'span.max-sm\\:sr-only' })).toBeInTheDocument()
+    expect(screen.getByTestId('wordmark').querySelector('span.max-sm\\:sr-only')?.textContent).toMatch(/\S/)
     expect(screen.getByTestId('public-back')).toHaveClass('shrink-0')
     expect(screen.getByTestId('public-sign-up')).toHaveClass('shrink-0')
   })

@@ -112,15 +112,17 @@ function ShortNote({ onTopUp }: { onTopUp: () => void }) {
   const named = bounded.slice(0, NAMED).map((row) => `${row.publicationName} ${row.outstanding.toLocaleString()}`)
   if (bounded.length > NAMED) named.push(t('money.short.more', { count: bounded.length - NAMED }))
   return (
-    <Alert variant="warning" role="note" data-testid="money-short-note">
-      <AlertDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <Alert variant="warning" role="note" data-testid="money-short-note"
+      className="bg-qb-desk-warn text-qb-desk-warn-foreground rounded-[14px] border-0 px-[18px] py-3.5">
+      <AlertDescription className="text-qb-desk-warn-foreground flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
         <span className="min-w-0 flex-[1_1_32rem] leading-relaxed">
-          <b className="font-semibold">{t('money.short.title')}</b>
+          <b className="font-bold">{t('money.short.title')}</b>
           {t('money.short.text', { total: formatKudos(today.data.walletMaxOutstanding), list: named.join('、'),
             available: Math.round(today.data.walletAvailable).toLocaleString() })}
           {unbounded > 0 && <> {t('money.short.unbounded', { count: unbounded })}</>}
         </span>
-        <Button className="bg-foreground text-background hover:bg-foreground/90 rounded-full"
+        {/* Ink on the board too (S25): the one ink action, so it stands apart from the cards' outline buttons. */}
+        <Button className="bg-foreground text-background hover:bg-foreground/90 h-10 rounded-full px-4 text-sm"
           data-testid="money-short-top-up" onClick={onTopUp}>{t('money.short.action')}</Button>
       </AlertDescription>
     </Alert>
@@ -139,16 +141,16 @@ function AccountCard({ id, amount, lines, actions }: {
   return (
     <section aria-labelledby={`money-card-${id}-name`} data-testid={`money-card-${id}`}
       className="bg-card flex flex-col gap-2.5 rounded-2xl border p-5">
-      <h2 id={`money-card-${id}-name`} className="text-[17px] font-bold">
+      <h2 id={`money-card-${id}-name`} className="text-[17px] font-extrabold">
         {name}
       </h2>
       <p className="text-muted-foreground text-sm leading-relaxed">{t(`money.card.${id}.what`)}</p>
-      <p className="text-3xl font-bold" data-testid={`money-card-${id}-amount`}>{amount}</p>
+      <p className="text-[30px] leading-tight font-extrabold" data-testid={`money-card-${id}-amount`}>{amount}</p>
       <dl className="flex flex-col gap-1.5 text-sm">
         {lines.map((line) => (
           <div key={line.key} className="flex gap-2" data-testid={`money-card-${id}-${line.key}`}>
             <dt className="flex-1">{line.label}</dt>
-            <dd className="font-semibold">{line.value}</dd>
+            <dd className="font-bold">{line.value}</dd>
           </div>
         ))}
       </dl>
@@ -162,7 +164,7 @@ function AccountCard({ id, amount, lines, actions }: {
 function CardButton({ testId, onClick, disabled, children }: { testId: string; onClick: () => void;
   disabled?: boolean; children: ReactNode }) {
   return (
-    <Button variant="outline" className="rounded-full" disabled={disabled} data-testid={testId} onClick={onClick}>
+    <Button variant="outline" className="h-[38px] rounded-full px-3.5 text-sm" disabled={disabled} data-testid={testId} onClick={onClick}>
       {children}
     </Button>
   )

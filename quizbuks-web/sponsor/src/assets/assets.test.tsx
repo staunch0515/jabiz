@@ -147,7 +147,10 @@ describe('the asset library (F-C1)', () => {
   it('is a page under the Sponsor\'s name with the board\'s chips, searched and filtered by tag', async () => {
     assetServer({ assets: [LOGO, INTRO, REDEEM, PRIZE] })
     openLibrary()
-    expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('text-primary')
+    // P32b2 board check: on the company pages the name pill is the current area as the top row's chip, not green.
+    expect(await screen.findByTestId('avatar-menu-open')).toHaveClass('bg-secondary', 'border-foreground', 'font-extrabold')
+    expect(screen.getByTestId('avatar-menu-open')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('avatar-menu-open')).not.toHaveClass('text-primary')
     // Q119v: board S29 draws no row of the Sponsor's own pages above the library; it is in the name's menu.
     expect(screen.queryByTestId('page-tab-library')).toBeNull()
     expect(screen.queryByTestId('page-tab-page')).toBeNull()
@@ -163,7 +166,7 @@ describe('the asset library (F-C1)', () => {
     expect(screen.getByTestId('assets-search')).toHaveAttribute('placeholder', 'Name, description or tag')
     // Board S29: search and 全部标签 at the right end of the chip row; 收进来 before 新建 in the head.
     const chipRow = screen.getByTestId('assets-chip-row')
-    expect(within(chipRow).getByTestId('assets-search')).toHaveClass('rounded-full')
+    expect(within(chipRow).getByTestId('assets-search')).toHaveAttribute('type', 'search')
     expect(within(chipRow).getByTestId('assets-tag')).toHaveTextContent('All tags')
     expect(screen.getByTestId('asset-collect').compareDocumentPosition(screen.getByTestId('asset-add'))
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

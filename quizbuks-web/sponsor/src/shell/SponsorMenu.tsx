@@ -54,15 +54,18 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
       <DropdownMenuTrigger asChild>
         {/* Boards S6a, S7: a pill with a thin outline, the initial on the deep green, the name 15 / 700 and 「▾」; on a
             phone the initial alone. */}
-        <Button variant="ghost" aria-label={label} data-testid="avatar-menu-open"
+        {/* On the company pages (S20, S30, S33–S36) the pill is the current area: the chip colour, an ink outline and
+            800, as the top row's current area (not green). */}
+        <Button variant="ghost" aria-label={label} data-testid="avatar-menu-open" aria-current={current ? 'page' : undefined}
           className={cn('h-10 gap-2 rounded-full p-0', compact ? 'hover:bg-transparent'
-            : 'border-qb-outline bg-card hover:bg-accent border ps-1 pe-3', current && 'text-primary')}>
+            : ['border ps-1 pe-3', current ? 'border-foreground bg-secondary text-foreground hover:bg-secondary font-extrabold'
+              : 'border-qb-outline bg-card hover:bg-accent'])}>
           <Avatar className={compact ? 'size-[38px]' : 'size-8'}>
             <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground text-[13px] font-bold">
               {initialOf(name)}
             </AvatarFallback>
           </Avatar>
-          {!compact && <span aria-hidden className="max-w-48 truncate text-[0.9375rem] font-bold">
+          {!compact && <span aria-hidden className={cn('max-w-48 truncate text-[0.9375rem]', current ? 'font-extrabold' : 'font-bold')}>
             {name ?? t('shell.avatar.fallback')}</span>}
           {!compact && <span aria-hidden className="text-xs">▾</span>}
         </Button>

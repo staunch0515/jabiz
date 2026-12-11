@@ -37,7 +37,7 @@ import './s34s35Messages'
 const FIELDS = ['host', 'port', 'tls', 'username', 'password', 'fromAddress', 'fromName'] as const
 /** The board's order of the encryption choices (S35): STARTTLS first. */
 const TLS_CHOICES: readonly MailServerTls[] = ['STARTTLS', 'SMTPS']
-const INK = 'bg-foreground text-background hover:bg-foreground/90 rounded-full font-semibold'
+const PRIMARY = 'h-[42px] rounded-full px-5 text-[15px]'
 
 /** The sponsor's own mail server (Q29), which the invitations page reads too. */
 export function useMailServer() {
@@ -97,9 +97,9 @@ function StatusChip({ server }: { server: MailServer | null }) {
     : status === 'NONE' ? t('s35.status.none') : t('s35.status.failed')
   return (
     <span data-testid="mail-server-status" data-status={status}
-      className={status === 'VERIFIED' ? 'bg-secondary rounded-full px-3 py-1 text-[13px] font-semibold'
-        : status === 'FAILED' ? 'border-destructive text-destructive rounded-full border px-3 py-1 text-[13px] font-semibold'
-          : 'bg-muted text-muted-foreground rounded-full px-3 py-1 text-[13px] font-semibold'}>
+      className={status === 'VERIFIED' ? 'bg-secondary rounded-full px-3 py-1 text-[13px] font-bold'
+        : status === 'FAILED' ? 'border-destructive text-destructive rounded-full border px-3 py-1 text-[13px] font-bold'
+          : 'bg-muted text-muted-foreground rounded-full px-3 py-1 text-[13px] font-bold'}>
       {text}
     </span>
   )
@@ -185,7 +185,7 @@ function MailServerForm({ server, result, onResult, title }: {
           </p>
         )}
         <p className="text-muted-foreground text-sm leading-6" data-testid="mail-server-intro">
-          {t('s35.intro.before')}<strong className="text-foreground font-semibold">{t('s35.intro.bold')}</strong>
+          {t('s35.intro.before')}<strong className="text-foreground font-bold">{t('s35.intro.bold')}</strong>
           {t('s35.intro.after')}
         </p>
         <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
@@ -257,13 +257,13 @@ function MailServerForm({ server, result, onResult, title }: {
           {/* S35: 移除 and 保存并发测试邮件 stay on one row, also at 390. */}
           <div className="ms-auto flex flex-nowrap items-center gap-3" data-testid="mail-server-actions">
             {server && (
-              <Button type="button" variant="outline" className="text-primary rounded-full font-semibold"
+              <Button type="button" variant="outline" className="text-warning hover:text-warning h-[38px] rounded-full px-3.5 text-sm font-bold"
                 disabled={save.isPending || remove.isPending} data-testid="mail-server-remove"
                 onClick={() => setConfirmRemove(true)}>
                 {t('s35.remove')}
               </Button>
             )}
-            <Button type="submit" className={INK} disabled={save.isPending || remove.isPending || !portValid}
+            <Button type="submit" className={PRIMARY} disabled={save.isPending || remove.isPending || !portValid}
               aria-busy={save.isPending || undefined} data-testid="mail-server-save">
               {save.isPending ? t('s35.saving') : t('s35.save')}
             </Button>
@@ -320,19 +320,19 @@ function InvitationPreview({ fromName, fromAddress }: { fromName: string; fromAd
         <dl className="flex flex-col gap-3 border-b pb-3">
           <div className="flex flex-col gap-0.5">
             <dt className="text-muted-foreground text-[13px]">{t('s35.preview.from')}</dt>
-            <dd className="font-semibold break-words" data-testid="mail-preview-from">
+            <dd className="font-bold break-words" data-testid="mail-preview-from">
               {address ? `${name} <${address}>` : name}
             </dd>
           </div>
           <div className="flex flex-col gap-0.5">
             <dt className="text-muted-foreground text-[13px]">{t('s35.preview.subject')}</dt>
-            <dd className="font-semibold break-words" data-testid="mail-preview-subject">
+            <dd className="font-bold break-words" data-testid="mail-preview-subject">
               {t('s35.preview.subjectText', { name, publication: publicationName })}
             </dd>
           </div>
         </dl>
         <p className="leading-6" data-testid="mail-preview-body">{body}</p>
-        <span className="bg-foreground text-background self-start rounded-full px-4 py-2 text-sm font-bold">
+        <span className="bg-foreground text-background flex h-9 items-center self-start rounded-full px-4 text-sm font-bold">
           {t('s35.preview.start')}
         </span>
         <p className="text-muted-foreground text-[13px]">{t('s35.preview.note')}</p>

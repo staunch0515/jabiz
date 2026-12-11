@@ -30,8 +30,7 @@ import { useMySponsor } from './profile/api'
 import { APPLY_PATH, ApplyPage } from './apply/ApplyPage'
 import { useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
-import { Wordmark } from './qb/Illustrations'
-import { BecomingSteps, EntryPages, useEntryIntro } from './entry/EntryFrame'
+import { BecomingSteps, EntryPages, EntryWordmark, useEntryIntro } from './entry/EntryFrame'
 import { HelpCentre, PublicHeader } from './help/HelpCentre'
 import { HelpPanel } from './help/HelpPanel'
 import { LEGAL } from './qb/ids'
@@ -216,7 +215,7 @@ function SignUpPage() {
   }, [])
   return (
     <EntryLayoutProvider intro={{ ...intro, aside: <BecomingSteps /> }}>
-      <SignUpForm {...navigation} brand={<Wordmark name={t('brand')} />} signInPath="/login" signUpPath="/signup" tabs
+      <SignUpForm {...navigation} brand={<EntryWordmark />} signInPath="/login" signUpPath="/signup" tabs
         oidc={{ returnTo: '/', layout: 'buttons' }}
         // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
         // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
@@ -247,7 +246,7 @@ function Routes() {
   }, [t, i18n.language])
   const { ready, signedIn } = useAuth()
   const { path, search } = useLocation()
-  const brand = <Wordmark name={t('brand')} />
+  const brand = <EntryWordmark />
   // Every entry page in the template, with the offline notice that was over the card before.
   const frame = (content: ReactNode) => <EntryPages>{content}</EntryPages>
 

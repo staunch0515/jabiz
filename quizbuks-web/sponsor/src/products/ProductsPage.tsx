@@ -252,8 +252,8 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
                         className="flex min-w-0 flex-1 items-center gap-3 text-left" data-testid="product-open">
                         {product.image
                           ? <FileImage fileId={product.image} variant="w256" alt=""
-                            className="bg-muted size-16 shrink-0 rounded-md object-cover" />
-                          : <span className="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-md"
+                            className="bg-muted size-16 shrink-0 rounded-lg object-cover" />
+                          : <span className="bg-muted text-muted-foreground flex size-16 shrink-0 items-center justify-center rounded-lg"
                             aria-hidden><ImageIcon className="size-5" /></span>}
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate font-medium" data-testid="product-name-cell">{product.name}</span>
@@ -336,7 +336,7 @@ function ProductsLoading({ label }: { label: string }) {
       className="divide-border flex flex-col divide-y">
       {Array.from({ length: 3 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-3 py-3">
-          <Skeleton className="size-16 rounded-md" />
+          <Skeleton className="size-16 rounded-lg" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />
@@ -430,7 +430,7 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
       data-testid="product-panel">
       {/* Board S29b: the page's languages always on top ("名称和简介跟着上面的语言切换写译文"), one alone too. */}
       <LanguageSwitch className="self-start" single />
-      <h2 className="text-lg font-semibold" data-testid="product-panel-name">
+      <h2 className="text-lg font-extrabold" data-testid="product-panel-name">
         {product ? product.name : t('products.board.newTitle')}
       </h2>
       {product?.status === 'TAKEN_DOWN' && product.takedownReason && (
@@ -445,8 +445,8 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
           <div className="flex shrink-0 flex-col items-start gap-2">
             {form.image
               ? <FileImage fileId={form.image} variant="w256" alt={t('products.imageAlt')}
-                className="bg-muted size-[110px] rounded-lg object-cover" />
-              : <span className="bg-muted text-muted-foreground flex size-[110px] items-center justify-center rounded-lg"
+                className="bg-muted size-[110px] rounded-[14px] object-cover" />
+              : <span className="bg-muted text-muted-foreground flex size-[110px] items-center justify-center rounded-[14px]"
                 aria-hidden><ImageIcon className="size-6" /></span>}
             <div className="flex flex-col gap-1">
               <Button type="button" variant="outline" size="sm" className="border-qb-outline rounded-full" disabled={uploading > 0} data-testid="product-image-change"

@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { APP_BASE } from '../publishing/paths'
-import { Wordmark } from '../qb/Illustrations'
+import { BrandMark } from '../qb/Illustrations'
 import { EntryLegalLinks } from '../qb/LegalLinks'
 import './words'
 
@@ -17,6 +17,20 @@ const ENTRY_LINKS = ['TERMS_SPONSOR', 'PRIVACY', 'COMMERCE_NOTICE'] as const
 function lines(text: string): ReactNode {
   const parts = text.split('\n')
   return parts.map((part, index) => <Fragment key={index}>{index > 0 && <br />}{part}</Fragment>)
+}
+
+/** S1 S2: the brand's mark, the product's name 800 and 「发起方」 lighter, as the frame's wordmark on the dark column. */
+export function EntryWordmark() {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <span className="inline-flex items-center gap-2" data-testid="wordmark">
+      <BrandMark className="size-7" />
+      <span className="text-[0.9375rem] tracking-tight">
+        <span className="font-extrabold">{t('shell.wordmark.product')}</span>{' '}
+        <span className="font-medium opacity-75">{t('shell.wordmark.role')}</span>
+      </span>
+    </span>
+  )
 }
 
 /** The column's sentence and points (S1a S1b), in the page's language. */
@@ -66,7 +80,7 @@ export function EntryPages({ children }: { children: ReactNode }) {
       alertTone="warning"
       // S1a ③: on a phone the dark column stacks above the card with the three ✓ points (17zz43).
       phonePoints
-      brand={<Wordmark name={t('brand')} compact />}
+      brand={<EntryWordmark />}
       intro={useEntryIntro()}
       notices={notices}
       links={<EntryLegalLinks kinds={ENTRY_LINKS} />}

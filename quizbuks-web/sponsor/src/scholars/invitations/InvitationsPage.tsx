@@ -191,7 +191,7 @@ function AddPeople({ publication, summary, now }: {
             aria-busy={add.isPending || undefined} data-testid={INVITE_ID.addSubmit}>
             {t('invitationsPage.add.submit', { count: emails.length })}
           </Button>
-          <Button type="button" className="bg-foreground text-background hover:bg-foreground/90 h-10 rounded-full px-5 font-bold"
+          <Button type="button" className="h-10 px-5"
             disabled={publication.status !== 'LIVE' || !from || unsent === 0 || send.isPending}
             aria-busy={send.isPending || undefined} data-testid={INVITE_ID.send} onClick={() => send.mutate()}>
             {t('invitationsPage.add.send', { count: unsent })}

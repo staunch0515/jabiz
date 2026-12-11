@@ -260,7 +260,7 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     render(<App />)
     await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/company/products'))
     expect(await screen.findByTestId('products')).toBeInTheDocument()
-    expect(screen.getByTestId('avatar-menu-open')).toHaveClass('text-primary')
+    expect(screen.getByTestId('avatar-menu-open')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('page-tab-products-section')).toBeNull()
   })
 

@@ -85,7 +85,7 @@ export function InvitationList({ publicationId, prize, summary, now }: {
         <span className="flex-1" />
         <Input type="search" value={text} maxLength={100} aria-label={t('invitationsPage.list.search')}
           placeholder={t('invitationsPage.list.search')} data-testid={INVITE_ID.search}
-          className="h-[34px] w-[200px] max-w-full rounded-full text-[13px]"
+          className="h-[34px] w-[200px] max-w-full !text-[13px]"
           onChange={(event) => {
             setText(event.target.value)
             setLimit(PAGE)

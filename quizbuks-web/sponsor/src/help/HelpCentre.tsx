@@ -110,13 +110,15 @@ export function LanguageLinks() {
 export function PublicHeader({ signUp = true }: { signUp?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
-    <header className="bg-background border-b">
+    <header className="bg-card border-b">
       {/* One row at every width, as the board's (S3, S4): on a phone the app's name is read out only, the mark stays. */}
       <div className="mx-auto flex min-h-16 max-w-[1360px] flex-nowrap items-center gap-x-2 px-4 py-2 sm:gap-x-4 md:px-7"
         data-testid="public-header-row">
         <span className="mr-auto inline-flex min-w-0 items-center gap-2" data-testid="wordmark">
           <BrandMark className="size-7 shrink-0" />
-          <span className="max-sm:sr-only truncate text-base font-semibold tracking-tight">{t('brand')}</span>
+          <span className="max-sm:sr-only truncate text-[0.9375rem] tracking-tight">
+            <span className="font-extrabold">{t('shell.wordmark.product')}</span>{' '}
+            <span className="font-medium opacity-75">{t('shell.wordmark.role')}</span></span>
         </span>
         <LanguageLinks />
         <Link to="/login" className="shrink-0 text-[0.9375rem] font-bold" data-testid="public-back">{t('helpCentre.signIn')}</Link>
@@ -171,7 +173,7 @@ export function HelpCentre() {
         <div role="search">
           <Input id={`${id}-search`} type="search" value={search} maxLength={100} aria-label={t('helpCentre.search')}
             placeholder={t('helpCentre.placeholder')} data-testid="help-search" data-shape="box"
-            className="h-12 px-4.5" onChange={(event) => setSearch(event.target.value)} />
+            className="h-11 px-4.5" onChange={(event) => setSearch(event.target.value)} />
         </div>
         {faq.isPending && (
           <div className="bg-card flex flex-col gap-3 rounded-2xl border p-5" data-testid="help-loading">

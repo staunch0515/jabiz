@@ -39,7 +39,6 @@ const ID_LENGTH = 64
 const STAFF_CODE_EXAMPLE = 'ST-8K2F-4Q'
 
 /** The ink main button of the Sponsor pages (direction A). */
-const INK = 'bg-foreground text-background hover:bg-foreground/90 rounded-full font-semibold'
 
 /**
  * The letter of a person's avatar (any script): the first, except that a Chinese nickname's prefix 小 / 阿 / 老 gives
@@ -55,7 +54,7 @@ export const initialOf = (name: string) => {
 export function bolded(text: string): ReactNode {
   return text.split(/(<b>.*?<\/b>)/).map((part, i) => {
     const bold = /^<b>(.*)<\/b>$/.exec(part)
-    return bold ? <strong key={i} className="font-semibold">{bold[1]}</strong> : <Fragment key={i}>{part}</Fragment>
+    return bold ? <strong key={i} className="font-bold">{bold[1]}</strong> : <Fragment key={i}>{part}</Fragment>
   })
 }
 
@@ -102,7 +101,7 @@ function StaffList() {
       aria-busy={staff.isPending || undefined} data-testid="staff-list">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b px-5 py-4">
         {staff.isSuccess ? (
-          <h2 id="staff-list-title" className="text-lg font-semibold" data-testid="staff-count">
+          <h2 id="staff-list-title" className="text-lg font-extrabold" data-testid="staff-count">
             {t(count === 1 ? 's34.count.one' : 's34.count.many', { count })}
           </h2>
         ) : <Skeleton className="h-5 w-24" />}
@@ -136,7 +135,7 @@ function StaffList() {
         </ul>
       )}
       <div className="bg-muted/50 flex flex-col gap-1 border-t px-5 py-4 text-sm" data-testid="staff-can">
-        <h3 className="font-semibold">{t('s34.can.title')}</h3>
+        <h3 className="font-bold">{t('s34.can.title')}</h3>
         <p>{t('s34.can.do')}</p>
         <p>{t('s34.can.not')}</p>
       </div>
@@ -170,13 +169,13 @@ function StaffRow({ member, language }: { member: StaffMember; language: string 
         </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 basis-32 flex-col">
-        <span className="truncate font-semibold" data-testid="staff-name">{name}</span>
+        <span className="truncate font-bold" data-testid="staff-name">{name}</span>
         <span className="text-muted-foreground text-[13px]" data-testid="staff-added">
           {t('s34.added', { date: monthDay(new Date(member.addedAt), language) })}
         </span>
       </div>
       <div className="flex min-w-0 flex-1 basis-32 flex-col text-sm">
-        <span className="font-semibold" data-testid="staff-month">
+        <span className="font-bold" data-testid="staff-month">
           {member.monthCount > 0 ? t('s34.month.some', { month, monthName, count: member.monthCount })
             : t('s34.month.none', { month, monthName })}
         </span>
@@ -187,7 +186,7 @@ function StaffRow({ member, language }: { member: StaffMember; language: string 
       </div>
       <div className="flex items-center gap-2">
         <Link to={prizesDonePath(member.userId)}
-          className="text-primary px-2 text-sm font-semibold underline-offset-4 hover:underline"
+          className="text-primary px-2 text-sm font-bold underline-offset-4 hover:underline"
           data-testid="staff-history">{t('s34.history')}</Link>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -239,7 +238,7 @@ function AddStaff() {
   return (
     <section className="bg-card border-primary flex flex-col gap-4 rounded-xl border-2 p-5"
       aria-labelledby="staff-add-title" data-testid="staff-add">
-      <h2 id="staff-add-title" className="text-lg font-semibold">{t('s34.add.title')}</h2>
+      <h2 id="staff-add-title" className="text-lg font-extrabold">{t('s34.add.title')}</h2>
       <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm" data-testid="staff-steps">
         <li>{t('s34.add.steps.install')}</li>
         <li>{t('s34.add.steps.account')}</li>
@@ -279,7 +278,7 @@ function AddStaff() {
             {bolded(t(candidate.onStaff ? 's34.add.onStaff' : 's34.add.found', { name }))}
           </span>
           {!candidate.onStaff && (
-            <Button type="button" className={INK} disabled={add.isPending} aria-busy={add.isPending || undefined}
+            <Button type="button" className="rounded-full" disabled={add.isPending} aria-busy={add.isPending || undefined}
               data-testid="staff-add-confirm" onClick={() => add.mutate(candidate)}>
               {t('s34.add.confirm', { name })}
             </Button>
