@@ -221,7 +221,7 @@ test('a Sponsor aims a quiz at a city and a language; a Taker in that city can s
  * P30 (board S11 「在我这里」): the Sponsor aims a quiz at Takers who answered one of the Sponsor's own quizzes. A Taker who
  * submitted that quiz's publication can start it; one who did nothing with this Sponsor is told they do not match.
  */
-test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({ page, request }) => {
+test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({ browser, baseURL, page, request }) => {
   test.setTimeout(300_000)
   const sponsor = await fundedSponsor(request)
   const now = Date.now()
@@ -279,8 +279,10 @@ test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({
   await page.goto(`/taker/p/${next.publicationId}`)
   await expect(page.getByTestId('detail-start')).toBeVisible()
   const stranger = await taker(request, 'Bo')
-  await signIn(page, '/taker/', stranger.email)
-  await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/taker/p/${next.publicationId}`)
-  await expect(page.getByTestId('detail-not-matched')).toBeVisible()
+  const other = await (await browser.newContext({ baseURL })).newPage()
+  await signIn(other, '/taker/', stranger.email)
+  await expect(other).not.toHaveURL(/\/login/)
+  await other.goto(`/taker/p/${next.publicationId}`)
+  await expect(other.getByTestId('detail-not-matched')).toBeVisible()
+  await other.context().close()
 })

@@ -192,7 +192,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
               aria-label={t('publishing.audience.values', { item: label, values: values.join(t('rows.publication.itemsJoin')) })}
               className="focus-visible:ring-ring flex flex-wrap items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 disabled:opacity-50">
               {values.length > 0
-                ? values.map((v) => <span key={v} className={cn(pill, 'bg-secondary inline-flex items-center')}>{v}</span>)
+                ? values.map((v, i) => <span key={`${i}:${v}`} className={cn(pill, 'bg-secondary inline-flex items-center')}>{v}</span>)
                 : <span className={cn(pill, 'text-muted-foreground inline-flex items-center border-dashed')}>
                   {t('publishing.audience.pick')}</span>}
             </button>

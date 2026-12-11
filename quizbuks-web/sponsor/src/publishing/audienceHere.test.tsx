@@ -140,6 +140,13 @@ describe('「在我这里」 (P30, board S11)', () => {
     expect(within(quizzes).getByRole('checkbox', { name: '冷泡入门' })).not.toBeChecked()
   })
 
+  it('shows each value once when the names arrive after the row (two 「…」 do not leave a stale chip)', async () => {
+    serve()
+    renderBuilder([{ key: 'hereTier', options: [MIDDLE, SENIOR] }])
+    const chips = () => [...screen.getByTestId('audience-hereTier-values').querySelectorAll('span')].map((c) => c.textContent)
+    await waitFor(() => expect(chips()).toEqual(['中级茶客', '高级茶客']))
+  })
+
   it('says what is missing: no tier graph yet (with the way to 技能与成就), no quiz, no achievement', async () => {
     serve([])
     renderBuilder([{ key: 'hereTier', options: [] }, { key: 'hereAnswered', options: [] },
