@@ -23,7 +23,8 @@ test.beforeEach(async ({ request }) => {
 async function seedWithLinks(request: APIRequestContext) {
   const sponsor = await fundedSponsor(request)
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Tea basics', intro: 'Two questions on tea.',
-    timeLimitSec: 300, shuffleQuestions: false })
+    // The taker reads Chinese: a quiz in Chinese is the one their search finds.
+    timeLimitSec: 300, shuffleQuestions: false, language: 'zh' })
   const quizId = quiz.quizId as string
   await run(request, sponsor.token, 'QB_MATERIAL_SAVE', { quizId, kind: 'ARTICLE', title: 'Read first',
     body: 'Green tea is **not fermented**.\n\n' + 'More about tea. '.repeat(60) })
@@ -51,11 +52,23 @@ async function seedWithLinks(request: APIRequestContext) {
 
 /** The other sites, answered here: the shop's page, and a site that never answers. */
 async function answerOtherSites(page: Page) {
-  await page.route('https://qb-e2e-shop.example/**', (route) => route.fulfill({ status: 200, contentType: 'text/html',
+  // On the context: the tab 「在浏览器中打开」 opens is answered the same way.
+  await page.context().route('https://qb-e2e-shop.example/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8',
     body: '<!doctype html><html lang="en"><head><title>Tea shop</title></head>'
       + '<body style="background:#fff;color:#111"><main><h1 data-testid="shop-title">Spring tea, 357 g</h1>'
       + '<p>A page of another site.</p></main></body></html>' }))
-  await page.route('https://qb-e2e-silent.example/**', () => { /* never answers */ })
+  // Silent in the app's frame; the browser's own tab gets an answer, so the test sees it opened there.
+  await page.context().route('https://qb-e2e-silent.example/**', (route) => {
+    // A new tab's first request comes before its frame exists: only the app's own frame has one here.
+    let inApp = false
+    try {
+      inApp = route.request().frame().page() === page
+    } catch {
+      inApp = false
+    }
+    if (inApp) return
+    void route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Quiet</title>' })
+  })
 }
 
 async function openPublication(page: Page, name: string) {
@@ -63,7 +76,9 @@ async function openPublication(page: Page, name: string) {
   const row = page.getByTestId('search-row').filter({ hasText: name })
   await row.tap()
   await expect(page.getByTestId('detail-name')).toHaveText(name)
-  if (await page.getByTestId('materials-more').count()) await page.getByTestId('materials-more').tap()
+  // The first material is shown; the links are under 「还有 N 个资料」.
+  await page.getByTestId('materials-more').tap()
+  await expect(page.getByTestId('material-link').first()).toBeVisible()
 }
 
 for (const appearance of ['light', 'dark'] as const) {
@@ -143,7 +158,8 @@ test('a site that does not show in the frame says so and offers the browser, nev
   const opened = page.context().waitForEvent('page')
   await page.getByTestId('in-app-refused-open').tap()
   const other = await opened
-  await expect.poll(() => other.url()).toContain('qb-e2e-silent.example')
+  await expect(other).toHaveURL(SILENT)
+  expect(page.url(), 'the app stays where it was').toContain('/taker/')
   await other.close()
   await page.getByTestId('in-app-back').tap()
   await expect(view).toHaveCount(0)

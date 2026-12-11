@@ -96,7 +96,7 @@ describe('the in-app view (board ④)', () => {
     expect(view).toHaveAttribute('role', 'dialog')
     // The bar: 「× 返回<品牌>」 left, the host in the middle, 「在浏览器中打开」 right.
     const back = screen.getByTestId('in-app-back')
-    expect(back).toHaveTextContent(`返回 ${BRAND.names.zh}`)
+    expect(back).toHaveTextContent(`返回${BRAND.names.zh}`)
     // ④ v256: a plain × before the words, no square behind it.
     expect(back.querySelectorAll('svg')).toHaveLength(1)
     expect(back.querySelector('svg')).toHaveClass('lucide-x', 'size-[18px]')
@@ -190,7 +190,7 @@ describe('the in-app view (board ④)', () => {
     expect(panel).toHaveClass('bg-card', 'items-center', 'justify-center', 'text-center', 'px-7')
     expect([...panel.children].map((c) => c.tagName + (c.getAttribute('data-testid') ? `#${c.getAttribute('data-testid')}` : '')))
       .toEqual(['SPAN', 'H2#in-app-refused-title', 'P#in-app-refused-reason', 'BUTTON#in-app-refused-open'])
-    expect(screen.getByRole('heading', { level: 2, name: `这个网站不允许在 ${BRAND.names.zh} 里打开` }))
+    expect(screen.getByRole('heading', { level: 2, name: `这个网站不允许在${BRAND.names.zh}里打开` }))
       .toHaveClass('text-[19px]', 'font-bold')
     expect(screen.getByTestId('in-app-refused-reason')).toHaveTextContent('www.youtube.com 不让别的 App 显示它的页面，可以在浏览器里看。')
     expect(screen.getByTestId('in-app-refused-open')).toHaveTextContent('在浏览器中打开')
