@@ -24,6 +24,12 @@ describe('the boards S7–S17b in the page files', () => {
     }
   })
 
+  it('S11: each condition is a warm 12 px tile and its chosen values soft green', () => {
+    const audience = source('publishing/AudienceConditions.tsx')
+    expect(audience).toMatch(/<li key=\{key\} className="bg-background flex flex-col gap-2 rounded-xl border/)
+    expect(audience).toMatch(/bg-qb-desk-ok text-qb-desk-ok-foreground/)
+  })
+
   it('S12: 进行中 is the solid green pill; S12\'s read-only 「看」 is muted', () => {
     expect(source('publishing/shared.tsx')).toMatch(/LIVE: 'default'/)
     expect(source('editor/EditorSections.tsx')).toMatch(/readOnly && !open \? 'text-muted-foreground' : 'text-primary'/)

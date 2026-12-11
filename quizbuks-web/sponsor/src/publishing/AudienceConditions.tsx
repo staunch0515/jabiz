@@ -172,10 +172,10 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     key: string; label: string; source: string; comparison: Comparison; comparisons: readonly Comparison[]
     onComparison?: (next: Comparison) => void; values: string[]; editor: ReactNode; left: string | null
     onRemove: () => void; notes?: ReactNode }) => (
-    <li key={key} className="flex flex-col gap-2 px-4 py-3" data-testid={`audience-${key}`}>
+    <li key={key} className="bg-background flex flex-col gap-2 rounded-xl border px-3 py-2.5" data-testid={`audience-${key}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="flex min-w-0 flex-col">
-          <span className="font-medium">{label}</span>
+          <span className="font-bold">{label}</span>
           <span className="text-muted-foreground text-xs">{source}</span>
         </span>
         <Select value={comparison} disabled={disabled}
@@ -194,7 +194,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
               aria-label={t('publishing.audience.values', { item: label, values: values.join(t('rows.publication.itemsJoin')) })}
               className="focus-visible:ring-ring flex flex-wrap items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 disabled:opacity-50">
               {values.length > 0
-                ? values.map((v, i) => <span key={`${i}:${v}`} className={cn(pill, 'bg-secondary inline-flex items-center')}>{v}</span>)
+                ? values.map((v, i) => <span key={`${i}:${v}`} className={cn(pill, 'bg-qb-desk-ok text-qb-desk-ok-foreground inline-flex items-center border-transparent font-semibold')}>{v}</span>)
                 : <span className={cn(pill, 'text-muted-foreground inline-flex items-center border-dashed')}>
                   {t('publishing.audience.pick')}</span>}
             </button>
@@ -350,8 +350,9 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
         ? <p className="text-muted-foreground text-sm" data-testid="audience-none">{t('publishing.audience.everybody')}</p>
         : (
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium" id={`${id}-all`}>{t('publishing.audience.allOf')}</p>
-            <ul className="bg-card divide-border flex flex-col divide-y rounded-xl border" aria-labelledby={`${id}-all`}>
+            <p className="text-sm font-bold" id={`${id}-all`}>{t('publishing.audience.allOf')}</p>
+            {/* Board S11: each condition its own warm tile (12 px), the chosen values soft green. */}
+            <ul className="flex flex-col gap-2" aria-labelledby={`${id}-all`}>
               {rows}
             </ul>
           </div>
