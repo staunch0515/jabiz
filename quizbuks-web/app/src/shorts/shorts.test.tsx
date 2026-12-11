@@ -1,4 +1,4 @@
-import { changeLanguage, configureClient, session } from '@jabiz/client'
+import { AuthProvider, changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -7,7 +7,8 @@ import App from '../App'
 import '../messages'
 import { forgetPlayback } from '../video/playback'
 import { forgetChoices } from '../video/stage'
-import { forgetAutoNext } from './ShortsViewer'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { anchorOf, forgetAutoNext, fromAnchor, ShortsViewer } from './ShortsViewer'
 
 /*
  * Q120d (boards ⑤ Shorts, ⑤b ShortsMid, ⑤c ShortsRules; docs/quizbuks/plans/impl/Q120d.md): the full-screen video
@@ -277,7 +278,8 @@ describe('the full-screen video mode (Q120d, boards ⑤ and ⑤c)', () => {
     const reads = api.feedReads().length
     pointer(screens, 'pointerDown', 600, 1000)
     pointer(screens, 'pointerMove', 300, 1500)
-    expect(within(viewer).getByTestId('shorts-track').style.transform).toBe(`translateY(${-2 * HEIGHT - 100}px)`)
+    // P33: the tapped one is the first page (and here the last).
+    expect(within(viewer).getByTestId('shorts-track').style.transform).toBe('translateY(-100px)')
     pointer(screens, 'pointerUp', 300, 1500)
     expect(current().dataset.publication).toBe('s3')
     expect(api.feedReads().length).toBeGreaterThanOrEqual(reads)
@@ -352,6 +354,87 @@ describe('the full-screen video mode (Q120d, boards ⑤ and ⑤c)', () => {
     expect(track.style.opacity).toBe('1')
     expect(track.style.transform).not.toContain('ms')
   }, 30_000)
+})
+
+describe('the tapped video is the first one, and the one before it is the home (P33, as on X)', () => {
+  async function open(id: string) {
+    window.history.pushState(null, '', `/?video=${id}`)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    return screen.findByTestId('shorts-viewer')
+  }
+  const current = () => screen.getAllByTestId('shorts-screen').find((s) => s.dataset.current)!
+  const closed = () => waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
+
+  it('starts at the tapped one: the home\'s videos before it are not in the mode', async () => {
+    server()
+    render(<App />)
+    const viewer = await open('s2')
+    expect(current().dataset.publication).toBe('s2')
+    expect(within(viewer).getByTestId('shorts-position')).toHaveTextContent('1 of 2')
+    expect(screen.getAllByTestId('shorts-screen').map((s) => s.dataset.publication)).not.toContain('s1')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(current().dataset.publication).toBe('s3')
+    await userEvent.keyboard('{ArrowUp}')
+    expect(current().dataset.publication).toBe('s2')
+  })
+
+  it('leaves for the home on ↑, Page Up, a wheel up and a pull down on the tapped one', async () => {
+    server()
+    render(<App />)
+    await open('s2')
+    await userEvent.keyboard('{ArrowUp}')
+    await closed()
+    expect(window.location.search).toBe('')
+    await open('s2')
+    await userEvent.keyboard('{PageUp}')
+    await closed()
+    const viewer = await open('s2')
+    vi.spyOn(Date, 'now').mockReturnValue(20_000_000)
+    fireEvent.wheel(viewer, { deltaY: -60 })
+    await closed()
+    vi.restoreAllMocks()
+    server()
+    const again = await open('s2')
+    swipe(within(again).getByTestId('shorts-screens'), HEIGHT / 5 + 10, 1000, 100)
+    await closed()
+    await open('s2')
+    await userEvent.click(within(current()).getByTestId('shorts-back'))
+    await closed()
+  })
+
+  it('keeps the page shown, and the tapped one first, as the home reads more', async () => {
+    server()
+    const queryClient = new QueryClient()
+    const videos = ['v1', 'v2', 'v3', 'v4'].map((id) => card(id, { video: YOUTUBE.replace('dQw4w9WgXcQ', id.padEnd(11, 'x')) }))
+    const props = { startId: 'v2', onClose: vi.fn(), onDetails: vi.fn() }
+    const view = (cards: Record<string, unknown>[]) => (
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ShortsViewer {...props} cards={cards as never} />
+        </AuthProvider>
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view(videos.slice(0, 3)))
+    await screen.findByTestId('shorts-viewer')
+    expect(current().dataset.publication).toBe('v2')
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(current().dataset.publication).toBe('v3')
+    rerender(view(videos))
+    expect(current().dataset.publication).toBe('v3')
+    expect(screen.getByTestId('shorts-position')).toHaveTextContent('2 of 3')
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    expect(current().dataset.publication).toBe('v2')
+    expect(props.onClose).not.toHaveBeenCalled()
+  })
+
+  it('keeps its anchor unless a block takes it away or moves the mode before it', () => {
+    const list = ['a', 'b', 'c', 'd'].map((id) => card(id)) as never[]
+    expect(fromAnchor(list, 'b').map((c: { publicationId: string }) => c.publicationId)).toEqual(['b', 'c', 'd'])
+    expect(anchorOf(list, 'c', 'b')).toBe('b')
+    expect(anchorOf(list, 'a', 'b')).toBe('a')
+    expect(anchorOf(list.filter((c: { publicationId: string }) => c.publicationId !== 'b'), 'c', 'b')).toBe('c')
+  })
 })
 
 describe('the foot of a page and its controls (board ⑤)', () => {
@@ -462,13 +545,13 @@ describe('the foot of a page and its controls (board ⑤)', () => {
 
   it('continues an attempt in progress straight to answering, and shows the result of one answered', async () => {
     const deadline = new Date(Date.now() + 120_000).toISOString()
-    await openVideos('v2', [
+    await openVideos('v1', [
       card('v1', { video: LANDSCAPE, myAttemptId: 'a9', myStatus: 'IN_PROGRESS', myDeadline: deadline }),
       card('v2', { video: YOUTUBE, myAttemptId: 'a8', myStatus: 'SUBMITTED', myScore: 4, myPassed: true, myReward: 45 }),
       card('v3', { video: YOUTUBE, myAttemptId: 'a7', myStatus: 'SUBMITTED', myScore: 1, myPassed: false, myReward: 0,
         rewardMethod: 'DIGITAL_PRIZE' }),
       card('v4', { video: YOUTUBE, myAttemptId: 'a6', myStatus: 'EXPIRED' })])
-    const [v1, v2, v3, v4] = screen.getAllByTestId('shorts-screen')
+    const [v1, v2, v3] = screen.getAllByTestId('shorts-screen')
     expect(within(v1).getByTestId('shorts-continue')).toHaveTextContent('Continue the challenge')
     expect(within(v2).getByTestId('shorts-score')).toHaveTextContent('Passed 4/5')
     expect(within(v2).queryByTestId('shorts-start')).toBeNull()
@@ -476,6 +559,8 @@ describe('the foot of a page and its controls (board ⑤)', () => {
     expect(within(v2).getByTestId('shorts-earned')).toHaveTextContent(/^You got 45 Kudos$/)
     expect(within(v3).queryByTestId('shorts-earned')).toBeNull()
     expect(within(v3).getByTestId('shorts-score')).toHaveTextContent('Not passed 1/5')
+    await userEvent.keyboard('{ArrowDown}')
+    const v4 = screen.getAllByTestId('shorts-screen').find((s) => s.dataset.publication === 'v4')!
     expect(within(v4).getByTestId('shorts-score')).toHaveTextContent('Answered')
     await userEvent.keyboard('{ArrowUp}')
     await userEvent.click(within(shown()).getByTestId('shorts-continue'))
