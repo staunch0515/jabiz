@@ -1,6 +1,6 @@
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -220,6 +220,21 @@ describe('the check section as board S11c draws it (P29b)', () => {
     const row = document.querySelector<HTMLElement>('[data-testid="check-recap-row"][data-section="audience"]')!
     expect(within(row).getByTestId('check-recap-row-placeholder')).toBeInTheDocument()
     expect(within(row).queryByTestId('check-recap-row-text')).toBeNull()
+  })
+
+  it('ends a row with its figure, a grey bar while it is read, nothing when it could not be (P29c)', async () => {
+    await i18next.changeLanguage('zh')
+    const audience = () => document.querySelector<HTMLElement>('[data-testid="check-recap-row"][data-section="audience"]')!
+    show({ figures: { audience: { pending: false, text: '现在约 640 人' } } })
+    expect(within(audience()).getByTestId('check-recap-row-figure')).toHaveTextContent('· 现在约 640 人')
+    cleanup()
+    show({ figures: { audience: { pending: true, text: null } } })
+    expect(within(audience()).getByTestId('check-recap-row-figure-placeholder')).toBeInTheDocument()
+    expect(within(audience()).getByTestId('check-recap-row-text')).toHaveTextContent(RECAP.audience!)
+    cleanup()
+    show({ figures: { audience: { pending: false, text: null } } })
+    expect(within(audience()).queryByTestId('check-recap-row-figure')).toBeNull()
+    expect(within(audience()).queryByTestId('check-recap-row-figure-placeholder')).toBeNull()
   })
 
   it('draws grey rows while the check has not answered, never 「还没设」', async () => {

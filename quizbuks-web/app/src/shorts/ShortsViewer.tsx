@@ -1,6 +1,6 @@
 import { Button, cn } from '@jabiz/ui'
 import { ArrowLeft, Ellipsis, Gift, Play } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent,
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent,
   type PointerEvent, type ReactNode, type WheelEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -32,6 +32,23 @@ import { remaining } from './remaining'
 import { ShortsMenu } from './ShortsMenu'
 import { otherSite, siteOf } from './site'
 import { sponsorBackground } from '../qb/avatarColour'
+
+/**
+ * P33 (the owner, 2026-12-11: "the video the mode was opened on is the first one; going back from it leaves the mode,
+ * as on X"): the mode's list is the home's from its anchor on, the anchor being the tapped card. A block that moves the
+ * mode to a card before it (none after) or takes the anchor away makes that card the anchor.
+ */
+export function anchorOf(cards: readonly FeedCard[], startId: string, anchor: string): string {
+  const anchorAt = cards.findIndex((card) => card.publicationId === anchor)
+  const startAt = cards.findIndex((card) => card.publicationId === startId)
+  return anchorAt >= 0 && (startAt < 0 || startAt >= anchorAt) ? anchor : startId
+}
+
+/** The mode's pages: the home's cards from the anchor on (all of them while it is not among them). */
+export function fromAnchor(cards: readonly FeedCard[], anchor: string): readonly FeedCard[] {
+  const at = cards.findIndex((card) => card.publicationId === anchor)
+  return at > 0 ? cards.slice(at) : cards
+}
 
 /** What the video mode blocks from its menu (board ⑤): the publication ("not interested"), or its Sponsor. */
 export type ShortsBlockKind = 'PUBLICATION' | 'SPONSOR'
@@ -102,7 +119,8 @@ function SponsorLink({ card, className, children, hidden = false }: { card: Feed
  * F-S13: with `exposure` (a signed-in taker with a verified address), a page of another's video (`exposed`) reports
  * that it was opened, the exposure once it played on for the seconds of the parameter, and going on to answer.
  */
-export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, exposure = false, title, onNearEnd }: {
+export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, onBlocked, exposure = false, title, onNearEnd }: {
+  /** The home's cards read so far, in its order: the mode shows those from `startId` on (P33). */
   cards: readonly FeedCard[]
   startId: string
   onClose: () => void
@@ -123,7 +141,8 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
     const site = siteOf(player)
     return 'key' in site ? t(site.key) : site.host
   }
-  const [index, setIndex] = useState(() => Math.max(0, cards.findIndex((card) => card.publicationId === startId)))
+  const [index, setIndex] = useState(() => Math.max(0, fromAnchor(homeCards, startId)
+    .findIndex((card) => card.publicationId === startId)))
   const [still] = useState(prefersStillVideo)
   // With less motion asked for: the pages whose play key was pressed.
   const [played, setPlayed] = useState<ReadonlySet<string>>(() => new Set())
@@ -137,20 +156,25 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
   useVideoFailed(null)
 
   // F-S8: the page shown follows the publication the address names (a block moves it on), and stays within the list
-  // when the list is read again shorter: adjusted while rendering (React's derived state), without a slide.
-  const [seen, setSeen] = useState({ cards, startId })
+  // when the list is read again shorter: adjusted while rendering (React's derived state), without a slide. P33: the
+  // list starts at the anchor, whatever the home reads after it.
+  const [seen, setSeen] = useState({ homeCards, startId, anchor: startId })
   const [sliding, setSliding] = useState(false)
-  if (seen.cards !== cards || seen.startId !== startId) {
-    setSeen({ cards, startId })
-    const shownId = seen.startId === startId ? seen.cards[index]?.publicationId : undefined
-    const kept = shownId ? cards.findIndex((card) => card.publicationId === shownId) : -1
-    const found = kept >= 0 ? kept : cards.findIndex((card) => card.publicationId === startId)
-    const at = found >= 0 ? found : Math.min(index, Math.max(0, cards.length - 1))
+  if (seen.homeCards !== homeCards || seen.startId !== startId) {
+    const anchor = anchorOf(homeCards, startId, seen.anchor)
+    setSeen({ homeCards, startId, anchor })
+    const list = fromAnchor(homeCards, anchor)
+    const shownId = seen.startId === startId ? fromAnchor(seen.homeCards, seen.anchor)[index]?.publicationId : undefined
+    const kept = shownId ? list.findIndex((card) => card.publicationId === shownId) : -1
+    const found = kept >= 0 ? kept : list.findIndex((card) => card.publicationId === startId)
+    const at = found >= 0 ? found : Math.min(index, Math.max(0, list.length - 1))
     if (at !== index) {
       setIndex(at)
       setSliding(false)
     }
   }
+
+  const cards = useMemo(() => fromAnchor(homeCards, seen.anchor), [homeCards, seen.anchor])
 
   // The home underneath does not scroll while the mode is open; its place is kept for the way back.
   useEffect(() => {
@@ -322,8 +346,9 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
     const step = wheelStep(event.deltaY, at, lastWheel.current)
     lastWheel.current = at
     if (step === 0) return
-    if (step === -1 && index === 0) return
-    go(index + step)
+    // P33: up on the first (the tapped one) leaves for the home.
+    if (step === -1 && index === 0) leave()
+    else go(index + step)
   }
 
   // The keys work wherever the focus is while the mode is open (not while its menu or the report is).
@@ -336,7 +361,9 @@ export function ShortsViewer({ cards, startId, onClose, onDetails, onBlocked, ex
       go(latestIndex.current + 1)
     } else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
       event.preventDefault()
-      go(latestIndex.current - 1)
+      // P33: the one before the first (the tapped one) is the home.
+      if (latestIndex.current === 0) leave()
+      else go(latestIndex.current - 1)
     } else if (event.key === 'Escape') {
       event.preventDefault()
       onClose()

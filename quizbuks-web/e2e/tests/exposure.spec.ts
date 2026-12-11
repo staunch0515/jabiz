@@ -151,7 +151,7 @@ test('the home does not count; the video mode and the start page do; used up end
     }
 
     // 2. The video mode over the home's posts (newest first: wide, unlimited, limited, own): opened on the unlimited
-    // one, then on to the limited one, watched for the seconds; both are opened, the watched one counts.
+    // one (the first page: wide is not in it), then on to the limited one, watched for the seconds; both are opened, the watched one counts.
     const me = await taker(request, 'Mio')
     const sent = watchReports(page)
     await signIn(page, '/taker/', me.email)
@@ -161,8 +161,10 @@ test('the home does not count; the video mode and the start page do; used up end
     await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${unlimited}`)
     const viewer = page.getByTestId('shorts-viewer')
     await expect(viewer).toBeVisible()
+    // P33: the tapped one is the first page; the newer one above it on the home is not in the mode.
     const screens = viewer.getByTestId('shorts-screen')
-    await expect(screens).toHaveCount(4)
+    await expect(screens).toHaveCount(3)
+    await expect(viewer.locator(`[data-publication="${wide}"]`)).toHaveCount(0)
     const current = viewer.locator('[data-testid="shorts-screen"][data-current]')
     await expect(current).toHaveAttribute('data-publication', unlimited)
     await expectAccessible(page, 'app video mode on another\'s video')

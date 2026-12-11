@@ -51,11 +51,20 @@ public class SqlStatementLog {
 
     private static final String LOCK_NAMESPACE = "jabiz.app-lock:";
 
+    /**
+     * A statement with the values bound to it, {@code $1} first (a bound null as null), so that a test can explain a
+     * statement as it ran (P31: the audience count's plan).
+     */
+    public record Execution(String sql, List<Object> values) {}
+
+    public static final List<Execution> EXECUTIONS = new CopyOnWriteArrayList<>();
+
     /** Forgets everything recorded so far. */
     public static void clear() {
         STATEMENTS.clear();
         ENTRIES.clear();
         LOCKS.clear();
+        EXECUTIONS.clear();
     }
 
     /** The names of the application locks taken since the last {@link #clear()}, in order. */
@@ -165,6 +174,8 @@ public class SqlStatementLog {
                             String connection = connection(execution.getConnectionInfo());
                             STATEMENTS.add(sql);
                             ENTRIES.add(new Entry(connection, sql));
+                            query.getBindingsList().forEach(bindings -> EXECUTIONS.add(new Execution(sql,
+                                values(bindings))));
                             if (sql.contains("xact_lock")) {
                                 lockNames(query).forEach(name -> LOCKS.add(new Entry(connection, name)));
                             }
@@ -185,6 +196,19 @@ public class SqlStatementLog {
                 return bean;
             }
         };
+    }
+
+    /** The values of one set of bindings by their index ({@code $1} first). */
+    private static List<Object> values(io.r2dbc.proxy.core.Bindings bindings) {
+        java.util.TreeMap<Integer, Object> byIndex = new java.util.TreeMap<>();
+        for (io.r2dbc.proxy.core.Binding binding : bindings.getIndexBindings()) {
+            Object value = binding.getBoundValue().isNull() ? null : binding.getBoundValue().getValue();
+            if (value instanceof io.r2dbc.spi.Parameter parameter) {
+                value = parameter.getValue();
+            }
+            byIndex.put((Integer) binding.getKey(), value);
+        }
+        return java.util.Collections.unmodifiableList(new ArrayList<>(byIndex.values()));
     }
 
     /** The application lock names a lock statement binds (values in the platform's namespace). */
