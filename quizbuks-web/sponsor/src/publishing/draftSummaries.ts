@@ -30,6 +30,8 @@ export interface SummaryFacts {
   /** A condition's line: its item and its values ("年龄：20 – 45 岁"). */
   conditionLine: (condition: Condition) => string
   regions: string
+  /** The chosen countries' names, one each (「居住在日本或中国」); 全球 among them means everyone. */
+  regionNames?: readonly string[]
   sharedVideo: boolean
   /** The items charged for by condition (their names); null while not read. */
   billable: readonly string[] | null
@@ -46,11 +48,6 @@ export interface SummaryFacts {
   noLimitWhenEmpty?: boolean
   /** P29b (S11c): the check's own words: 「… 开始 · … 截止」 and the reward's 「共 N 份」. */
   check?: boolean
-  /**
-   * P29b (S11, S11c): a draft counts its conditions, 「按条件 1 条：居住的国家或地区：全球」; the live page keeps board S12's
-   * 「所有学者 · 居住的国家或地区：…」.
-   */
-  countConditions?: boolean
 }
 
 /**
@@ -155,16 +152,20 @@ export function useDraftSummaries() {
         waiting: facts.waiting?.toLocaleString(lang) })
       : t('publishing.sectionLine.noNode')
 
-    // P29b (S11, S11c): no condition is 「所有学者」; with conditions, 「按条件 N 条：居住的国家或地区：全球；…」 (the regions
-    // are one of them).
-    const conditionItems = [...(facts.regions ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : []),
-      ...facts.conditions.map(facts.conditionLine)]
+    // P29b (S11, S11c, S12; one rule for both boards): without other conditions, 「所有学者」, followed by the countries
+    // when they are not 全球 (「所有学者 · 居住的国家或地区：日本、中国」, S12); with any, 「按条件 N 条：居住在日本或中国 · 20–45 岁」
+    // (S11c), the countries being one of the N unless they are 全球, which adds nothing and is never printed.
+    const regionNames = form.regions.includes('GLOBAL') ? [] : facts.regionNames ?? []
+    const conditionItems = facts.conditions.map(facts.conditionLine)
     const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
-      : !facts.countConditions ? joinDots([t(facts.conditions.length === 0 ? 'publishing.sectionLine.everyone'
-        : 'publishing.audience.scopes.PUBLIC'), ...conditionItems])
-      : conditionItems.length === 0 ? t('publishing.sectionLine.everyone')
-        : t('publishing.sectionLine.byConditions', { count: conditionItems.length,
-          items: conditionItems.join(t('publishing.sectionLine.conditionsJoin')) })
+      : conditionItems.length === 0
+        ? joinDots([t('publishing.sectionLine.everyone'),
+          ...(regionNames.length > 0 ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : [])])
+        : t('publishing.sectionLine.byConditions', { count: conditionItems.length + (regionNames.length > 0 ? 1 : 0),
+          items: joinDots([...(regionNames.length > 0 ? [t('publishing.sectionLine.livesIn', { regions:
+            regionNames.length === 1 ? regionNames[0] : `${regionNames.slice(0, -1).join(t('rows.publication.itemsJoin'))}${
+              t('publishing.sectionLine.regionsOr')}${regionNames[regionNames.length - 1]}` })] : []),
+          ...conditionItems]) })
 
     const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
       facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])

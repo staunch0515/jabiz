@@ -242,12 +242,12 @@ describe('board S12 进行中的发布', () => {
     expect(screen.getByTestId('publication-summary-time')).toHaveTextContent(/^11月26日 10:00 开始 · 12月2日 20:00 截止$/)
   })
 
-  it('P28 (S12-1): names 全球, never the code, even when the regions\' names could not be read', async () => {
+  it('P28 (S12-1), P29b: 全球 is everyone, so it is not printed, and the code never shows, even when the regions\' names '
+    + 'could not be read', async () => {
     server({ live: { regions: 'GLOBAL' }, fail: ['/api/dictionaries/urn:jabiz:dict:quizbuks:region'] })
     window.history.replaceState(null, '', '/publications/p3')
     await act(async () => { render(<App />) })
-    await waitFor(() => expect(screen.getByTestId('publication-summary-audience'))
-      .toHaveTextContent(/^所有学者 · 居住的国家或地区：全球$/))
+    await waitFor(() => expect(screen.getByTestId('publication-summary-audience')).toHaveTextContent(/^所有学者$/))
     expect(screen.queryByText(/GLOBAL/)).toBeNull()
   })
 

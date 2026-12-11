@@ -1207,9 +1207,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
     conditions: form.audience === 'PUBLIC' ? conditions : [],
     conditionLine,
-    countConditions: true,
     regions: REGIONS.filter((region) => form.regions.includes(region)).map(regionLabel)
       .join(t('rows.publication.itemsJoin')),
+    regionNames: REGIONS.filter((region) => form.regions.includes(region)).map(regionLabel),
     sharedVideo: sharedVideoId !== null,
     billable: feeQuote.data ? feeQuote.data.rules.filter((rule) => rule.billable && rule.enabled !== false
       && conditions.some((condition) => ruleKeyOf(condition.key) === rule.ruleKey))

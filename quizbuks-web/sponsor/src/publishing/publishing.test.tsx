@@ -1151,9 +1151,8 @@ describe('the publication wizard', () => {
       expect(await recapRow('time')).toHaveTextContent(/^Time\s*Starts .+ · ends .+Change$/)
       // 「共 30 份」: where the reserve's 「× 30」 comes from.
       expect(await recapRow('reward')).toHaveTextContent('30 in all')
-      // One condition (the regions): 「按条件 1 条：…」, never 「所有学者 · …」.
-      expect(await recapRow('audience')).toHaveTextContent(/By 1 condition: /)
-      expect(await recapRow('audience')).not.toHaveTextContent(/All Takers/)
+      // Regions 全球 and no other condition: 「所有学者」, 全球 not printed.
+      expect(await recapRow('audience')).toHaveTextContent(/^Who can see and answer\s*All Takers\s*Change$/)
     })
 
   it('submits a draft without problems with the revision it read and checked, then shows it in review', async () => {

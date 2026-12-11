@@ -194,7 +194,7 @@ test('a Sponsor aims a quiz at a city and a language; a Taker in that city can s
   await expect(page.getByTestId('audience-city-values')).toHaveText('Osaka')
   await expectAccessible(page, 'sponsor city and language conditions')
   await saveAndCheck(page)
-  await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]')).toContainText('City: Osaka; Language used: English')
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]')).toContainText('City: Osaka · Language used: English')
 
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
   if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
