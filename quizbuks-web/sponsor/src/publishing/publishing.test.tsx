@@ -1348,7 +1348,7 @@ describe('the reward method (Q22)', () => {
       prizeName: 'A coffee', redeemDescription: 'A coffee at our counter' })
     await openSection('check')
     expect(await recapRow('reward')).toHaveTextContent('A coffee')
-    expect(await reserveRow('yours')).toHaveTextContent('The prize is handed over at your shop')
+    expect(await reserveRow('yours')).toHaveTextContent('The prize is given in store')
   })
 
   it('shows the highest reward one attempt may win when the platform caps it (Q28)', async () => {

@@ -1285,7 +1285,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       recap={recap} onOpen={(key) => openSection(key)}
       mainland={foreignVideo && reachesMainland(form.audience, form.regions)}
       quizHref={form.quizId ? `${quizPath(form.quizId)}?section=materials` : null}
-      reserve={{ method: rewardMethod, maxSpend: output?.maxSpend ?? null, maxReward: output?.maxReward ?? null,
+      reserve={{ method: rewardMethod, maxSpend: latest?.maxSpend ?? null, maxReward: latest?.maxReward ?? null,
         maxWinners: form.maxWinners.trim() === '' ? null : Number(form.maxWinners),
         feesLine: recapLines.fees, billable: (summaryFacts.billable?.length ?? 0) > 0,
         publicationId: publicationId ?? null, revision: revision ?? null }}
