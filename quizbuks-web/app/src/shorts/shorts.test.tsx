@@ -343,6 +343,9 @@ describe('the full-screen video mode (Q120d, boards ⑤ and ⑤c)', () => {
     render(<App />)
     const { user, viewer } = await open('s1')
     expect(document.querySelectorAll('iframe')).toHaveLength(0)
+    // The key comes after the keys' layer, which covers the stage: otherwise that layer takes the tap (P34b).
+    expect(within(current()).getByTestId('shorts-keys').compareDocumentPosition(within(current()).getByTestId('shorts-play'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await user.click(within(current()).getByTestId('shorts-play'))
     await waitFor(() => expect(document.querySelectorAll('iframe')).toHaveLength(1))
     await expectAccessible(viewer)

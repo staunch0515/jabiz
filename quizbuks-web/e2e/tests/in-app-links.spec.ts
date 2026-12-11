@@ -1,7 +1,8 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, expectAccessible, prepareQuizbuks, run, setAppearance, signIn, test, unique } from './support'
-import { fundedSponsor, searchQuizzes, taker, untilLive } from './play'
+import { fundedSponsor, searchHome, searchQuizzes, taker, untilLive } from './play'
 import { reviewerFor } from './operators'
+import { VIDEO_FILE, videoServer } from './video-server'
 
 /**
  * Board ④ (the requester, 2026-12-11, P34): a link of the taker app to another site opens inside the app, with a bar
@@ -169,3 +170,90 @@ test('a site that does not show in the frame says so and offers the browser, nev
   await expect(page.getByTestId('in-app-refused')).toHaveAttribute('data-reason', 'remembered')
   await expect(page.getByTestId('in-app-frame')).toHaveCount(0)
 })
+
+test('the video stream’s link to a video that does not play opens in the app too; × returns to the stream (P34b)', async ({ page, request }) => {
+  test.setTimeout(180_000)
+  await videoServer(page)
+  const missing = 'https://videos.e2e.quizbuks.test/p34b-missing.webm'
+  // The player's request gets nothing to play; the same address opened as a page shows the site's own page.
+  // Until the test is in the stream the player's requests wait, so the home cannot find the file broken first (a
+  // broken video leaves the stream before it opens).
+  let failNow = false
+  await page.context().route(missing, (route) => {
+    if (route.request().resourceType() === 'document') {
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html lang="en"><head><title>Video site</title></head><body><h1 data-testid="video-site">The video’s own page</h1></body></html>' })
+    }
+    if (failNow) return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' })
+  })
+  const sponsor = await fundedSponsor(request)
+  const base = unique('视频链接 ')
+  // Older first: the missing file below, the playing one on top (the home's newest first), so the stream opens on
+  // the playing one and the missing one fails only once it is on the screen.
+  const broken = await videoPublication(request, sponsor.token, `${base} 二`, missing)
+  const playing = await videoPublication(request, sponsor.token, `${base} 一`, VIDEO_FILE)
+  const me = await taker(request, 'Stream')
+  await untilLive(request, me.token, broken)
+  await untilLive(request, me.token, playing)
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+  await searchHome(page, base)
+  await expect(page.getByTestId('feed-card')).toHaveCount(2)
+  const post = page.getByTestId('feed-card').filter({ hasText: `${base} 一` })
+  await post.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await expect(page.getByTestId('video-open')).toBeVisible()
+  await page.getByTestId('video-open').click()
+  const viewer = page.getByTestId('shorts-viewer')
+  const current = viewer.locator('[data-current]')
+  await expect(current).toHaveAttribute('data-publication', playing)
+  failNow = true
+  await page.keyboard.press('ArrowDown')
+  await expect(current).toHaveAttribute('data-publication', broken)
+  const link = current.getByTestId('shorts-open-video')
+  await expect(link).toBeVisible()
+  const address = page.url()
+
+  await link.tap()
+  const view = page.getByTestId('in-app-browser')
+  await expect(page.frameLocator('[data-testid="in-app-frame"]').getByTestId('video-site')).toHaveText('The video’s own page')
+  await expect(view).toHaveAttribute('data-phase', 'loaded')
+  expect(page.context().pages()).toHaveLength(1)
+  await expect(page.getByTestId('in-app-host')).toHaveText('videos.e2e.quizbuks.test')
+  // A long host is cut, never pushing the browser's key off the screen.
+  const key = await page.getByTestId('in-app-open-browser').boundingBox()
+  expect(key!.x + key!.width).toBeLessThanOrEqual(390)
+  if (process.env.P34_SHOTS) {
+    await page.waitForTimeout(700)
+    await page.screenshot({ path: `${process.env.P34_SHOTS}/P34b-shorts-in-app-390-light.png` })
+  }
+  await expectAccessible(page, 'in-app link over the video stream')
+
+  await page.getByTestId('in-app-back').tap()
+  await expect(view).toHaveCount(0)
+  await expect(current).toHaveAttribute('data-publication', broken)
+  expect(page.url()).toBe(address)
+  if (process.env.P34_SHOTS) {
+    await page.waitForTimeout(700)
+    await page.screenshot({ path: `${process.env.P34_SHOTS}/P34b-shorts-after-390-light.png` })
+  }
+})
+
+async function videoPublication(request: APIRequestContext, token: string, name: string, video: string) {
+  const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: name, timeLimitSec: 300, language: 'zh' })
+  const quizId = quiz.quizId as string
+  await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '视频', url: video, vertical: true })
+  await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: '视频里讲了什么？', points: 1,
+    options: [{ text: '一片叶子', correct: true }, { text: '一座山' }] })
+  const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  const now = Date.now()
+  const saved = await run(request, token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId, name, regions: ['GLOBAL'],
+    startAt: new Date(now - 60_000).toISOString(), endAt: new Date(now + 7 * 86_400_000).toISOString(), timeLimitSec: 300,
+    passScore: 1, tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 100 }] })
+  const publicationId = saved.publicationId as string
+  const submitted = await run(request, token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+  if (submitted.approval === 'PENDING') {
+    await run(request, await reviewerFor(request, token), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,
+      decision: 'APPROVE' })
+  }
+  return publicationId
+}

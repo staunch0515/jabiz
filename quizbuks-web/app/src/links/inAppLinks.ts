@@ -9,12 +9,6 @@
 export const IN_APP_OFF = '[data-in-app="off"]'
 
 /**
- * Parts of the page whose links are not taken yet. The video stream is being reworked in another package (P33); its
- * "open on the video's site" link moves to the in-app view once that has merged.
- */
-const NOT_YET = '[data-testid="shorts-viewer"]'
-
-/**
  * The address an anchor's tap should open in the app, or null when the tap keeps the browser's own handling: links of
  * the app's own origin (in-app navigation), other schemes (`mailto:`, `tel:`), downloads, links marked
  * `data-in-app="off"`, and taps that ask the browser for a new tab or window (a modifier key, a middle button).
@@ -22,7 +16,7 @@ const NOT_YET = '[data-testid="shorts-viewer"]'
 export function inAppTarget(anchor: HTMLAnchorElement, event: Pick<MouseEvent, 'button' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
   origin: string = window.location.origin): URL | null {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
-  if (anchor.hasAttribute('download') || anchor.closest(IN_APP_OFF) || anchor.closest(NOT_YET)) return null
+  if (anchor.hasAttribute('download') || anchor.closest(IN_APP_OFF)) return null
   const href = anchor.getAttribute('href')
   if (!href) return null
   let url: URL

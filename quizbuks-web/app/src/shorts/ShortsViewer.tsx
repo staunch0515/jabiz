@@ -504,20 +504,7 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                             </div>
                             : <VideoPlayer player={card.video!} autoplay className="absolute inset-0 size-full" title={videoTitle}
                               fullscreenKey={false} />
-                          : shown && card.video && (
-                            <span className="absolute inset-0 flex items-center justify-center">
-                              {failed
-                                ? <Button asChild size="lg" variant="secondary">
-                                  <a href={card.video} target="_blank" rel="noopener noreferrer"
-                                    data-testid="shorts-open-video">{tView('feed.openVideo')}</a>
-                                </Button>
-                                : <Button size="lg" className="rounded-full" data-testid="shorts-play"
-                                  onClick={() => setPlayed((done) => new Set(done).add(card.publicationId))}>
-                                  <Play aria-hidden />
-                                  {t('shorts.play')}
-                                </Button>}
-                            </span>
-                          )}
+                          : null}
                     </div>
                     {/* Board ⑤d: under another site's player (across), where the video comes from and that its own
                         player plays and pauses it. */}
@@ -633,6 +620,24 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                         )}
                       </div>
                     </div>
+                    {/* Not playing: the key in the middle of the video's place, after the keys' layer (which covers the
+                        stage to take taps) so that it is the one tapped. */}
+                    {!staged && !plays && shown && card.video && (
+                      <span className={cn('pointer-events-none absolute flex items-center justify-center [&>*]:pointer-events-auto',
+                        vertical ? 'inset-0' : 'inset-x-0 aspect-video -translate-y-1/2')}
+                        style={vertical ? undefined : { top: 'calc(50% - 62px)' }} data-testid="shorts-centre">
+                        {failed
+                          ? <Button asChild size="lg" variant="secondary">
+                            <a href={card.video} target="_blank" rel="noopener noreferrer"
+                              data-testid="shorts-open-video">{tView('feed.openVideo')}</a>
+                          </Button>
+                          : <Button size="lg" className="rounded-full" data-testid="shorts-play"
+                            onClick={() => setPlayed((done) => new Set(done).add(card.publicationId))}>
+                            <Play aria-hidden />
+                            {t('shorts.play')}
+                          </Button>}
+                      </span>
+                    )}
                   </div>
                 </section>
               )
