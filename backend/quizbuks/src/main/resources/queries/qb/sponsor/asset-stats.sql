@@ -17,6 +17,8 @@ results:
   uses:      { kind: { type: numeric, precision: 9, scale: 0 } }
   staleUses: { kind: { type: numeric, precision: 9, scale: 0 } }
   publicationUses: { kind: { type: numeric, precision: 9, scale: 0 } }
+  imageWidth:  { from: SysFile.width }
+  imageHeight: { from: SysFile.height }
 list:
   sorts: [fileBytes, uses]
   defaultSort: { field: fileBytes, asc: false }
@@ -41,7 +43,10 @@ SELECT
                     WHERE jsonb_typeof(t.value) = 'object'), 0) AS numeric(19, 0)) AS textBytes,
     CAST(n.uses AS numeric(9, 0)) AS uses,
     CAST(n.stale AS numeric(9, 0)) AS staleUses,
-    CAST(n.publications AS numeric(9, 0)) AS publicationUses
+    CAST(n.publications AS numeric(9, 0)) AS publicationUses,
+    -- P29 (S29-1): an image's size in pixels (「图片 1600×900」), as the upload pipeline recorded it.
+    fi.{{SysFile.width}}  AS imageWidth,
+    fi.{{SysFile.height}} AS imageHeight
 FROM {{QbAsset}} a
 CROSS JOIN LATERAL (
     SELECT count(*) AS uses,

@@ -334,6 +334,18 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+/** P29b (S11c): a section's row in the check's recap, and a row of what submitting sets aside. */
+const recapRow = (section: string) => waitFor(() => {
+  const row = document.querySelector<HTMLElement>(`[data-testid="check-recap-row"][data-section="${section}"]`)
+  if (!row) throw new Error(`no recap row ${section}`)
+  return row
+})
+const reserveRow = (kind: string) => waitFor(() => {
+  const row = document.querySelector<HTMLElement>(`[data-testid="check-reserve-row"][data-kind="${kind}"]`)
+  if (!row) throw new Error(`no reserve row ${kind}`)
+  return row
+})
+
 describe('the publication list', () => {
   it('shows each publication as a row with its quiz, answers, what is left and its time, searched on the server', async () => {
     const { posted } = server()
@@ -478,7 +490,9 @@ describe('mainland China cannot see a quiz with a foreign video (F-S11)', () => 
     await next()
     await screen.findByTestId('publication-referral')
     await openSection('check')
-    expect(await screen.findByTestId('publication-mainland-check')).toHaveTextContent('you can still submit')
+    // P29b (S11c): a reminder that does not stop submitting.
+    expect(await screen.findByTestId('check-reminders')).toHaveTextContent('1 reminder · does not stop submitting')
+    expect(screen.getByTestId('check-reminder')).toHaveTextContent('cannot be played in mainland China')
     expect(screen.getByTestId('publication-submit')).toBeEnabled()
   })
 
@@ -984,10 +998,17 @@ describe('the publication wizard', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     await openSection('check')
 
+    // P29b (S11c): 「还差 N 项才能提交」, one row per item the outline lists, in its order, with 「去设」; no button, no recap.
     const listed = await screen.findByTestId('publication-problems')
-    expect(within(listed).getAllByTestId('problem').map((li) => li.textContent)).toEqual([
+    expect(screen.getByTestId('publication-wizard')).not.toHaveTextContent(/save again/i)
+    expect(screen.getByTestId('check-todo-count')).toHaveTextContent('3 more items before you can submit')
+    expect(screen.queryByTestId('check-recap')).toBeNull()
+    expect(screen.queryByTestId('publication-check-submit')).toBeNull()
+    expect(within(listed).getAllByTestId('check-go-set')).toHaveLength(3)
+    expect(within(listed).getAllByTestId('check-todo-row-text').map((li) => li.textContent)).toEqual([
+      // The time is the board's one row, 「还没设开始」 here.
+      'No start yet',
       'Reward tiers: The lowest tier must start at score 0.',
-      'Starts: This field is required before submitting.',
       'Your Sponsor account is not approved yet.',
     ])
     // 「提交审核」 with something still to do opens the check, which lists it; nothing is submitted.
@@ -1028,8 +1049,7 @@ describe('the publication wizard', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: 3, passScore: 2 })
     await openSection('check')
-    const summary = await screen.findByTestId('publication-summary')
-    expect(within(summary).getByTestId('summary-pick')).toHaveTextContent('3 of 4 at random')
+    expect(await recapRow('quiz')).toHaveTextContent('3 questions')
   })
 
   it('draws by difficulty: each level\'s count with what the version has, sent and summed (F-S7)', async () => {
@@ -1054,9 +1074,7 @@ describe('the publication wizard', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: null,
       pickByDifficulty: { EASY: 2, HARD: 1 } })
     await openSection('check')
-    const summary = await screen.findByTestId('publication-summary')
-    expect(within(summary).getByTestId('summary-by-difficulty')).toHaveTextContent('Easy 2 · Hard 1')
-    expect(within(summary).getByTestId('summary-question-order')).toHaveTextContent('Shuffled for each Taker')
+    expect(await recapRow('quiz')).toHaveTextContent('3 questions')
   })
 
   it('offers the entry fee only while it is offered, sends it and shows it in the summary (Q88b)', async () => {
@@ -1079,8 +1097,7 @@ describe('the publication wizard', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ entryFee: 30 })
     await openSection('check')
-    const summary = await screen.findByTestId('publication-summary')
-    expect(within(summary).getByTestId('summary-entry-fee')).toHaveTextContent('30 Kudos')
+    expect(await recapRow('reward')).toHaveTextContent('entry fee 30 Kudos')
     await expectAccessible()
   })
 
@@ -1115,6 +1132,29 @@ describe('the publication wizard', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')).toEqual([])
   })
 
+  it('marks every section done on a draft without problems, and writes the check in the board\'s words (P29b, S11c)',
+    async () => {
+      const tiers = [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }]
+      const { publication } = server({ tiers, processes: {
+        QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'], maxSpend: null })] } })
+      publication.current = { ...DRAFT, maxWinners: 30 }
+      window.history.replaceState(null, '', '/publications/p1?section=fees')
+      render(<App />)
+      await next()
+      expect(await screen.findByTestId('publication-ready')).toBeInTheDocument()
+      // Board S11c: the outline is all green under 「都写好了，可以提交审核。」, share, fees and the check included.
+      await waitFor(() => {
+        const marks = [...document.querySelectorAll<HTMLElement>('[data-mark]')].map((mark) => mark.dataset.mark)
+        expect(marks.length).toBeGreaterThanOrEqual(9)
+        expect(new Set(marks)).toEqual(new Set(['done']))
+      })
+      expect(await recapRow('time')).toHaveTextContent(/^Time\s*Starts .+ · ends .+Change$/)
+      // 「共 30 份」: where the reserve's 「× 30」 comes from.
+      expect(await recapRow('reward')).toHaveTextContent('30 in all')
+      // Regions 全球 and no other condition: 「所有学者」, 全球 not printed.
+      expect(await recapRow('audience')).toHaveTextContent(/^Who can see and answer\s*All Takers\s*Change$/)
+    })
+
   it('submits a draft without problems with the revision it read and checked, then shows it in review', async () => {
     const pending = { status: 200, body: { output: { publicationId: 'p1', status: 'PENDING_REVIEW', revision: 5,
       approval: 'PENDING', approvalRequestId: 'r1' } } }
@@ -1125,9 +1165,8 @@ describe('the publication wizard', () => {
     render(<App />)
     await next()
     expect(await screen.findByTestId('publication-ready')).toBeInTheDocument()
-    const summary = screen.getByTestId('publication-summary')
-    expect(within(summary).getByTestId('summary-max-spend')).toHaveTextContent('No limit')
-    expect(within(summary).getByTestId('summary-tier')).toHaveTextContent('100 Kudos')
+    expect(await recapRow('reward')).toHaveTextContent('100 Kudos')
+    expect(screen.getByTestId('publication-check-submit')).toBeEnabled()
 
     publication.current = { ...DRAFT, status: 'PENDING_REVIEW', revision: 5, approvalRequestId: 'r1' }
     await userEvent.click(screen.getByTestId('publication-submit'))
@@ -1282,7 +1321,7 @@ describe('referrals welcome (Q70)', () => {
       amount: 300, description: null, referrerRequires: 'ANSWERED', refereeRules: ['NOT_REGULAR', 'NEW_TO_PLATFORM'],
       days: 7 } })
     await openSection('check')
-    await waitFor(() => expect(screen.getByTestId('summary-referral')).toHaveTextContent('20 places'))
+    expect(await recapRow('share')).toHaveTextContent('Share rewards on')
   })
 
   it('sends none while switched off', async () => {
@@ -1311,8 +1350,8 @@ describe('the reward method (Q22)', () => {
   })
 
   it('offers the allowed methods, asks a prize for its name and description, and shows them in the summary', async () => {
-    const { processCalls } = server({ methods: 'PLATFORM,SPONSOR_CASH,OFFLINE_REDEEM',
-      processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
+    const { processCalls } = server({ methods: 'PLATFORM,SPONSOR_CASH,OFFLINE_REDEEM', tiers: [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }],
+      processes: { QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'] })] } })
     window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const choice = await screen.findByTestId('publication-method')
@@ -1331,9 +1370,8 @@ describe('the reward method (Q22)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'OFFLINE_REDEEM',
       prizeName: 'A coffee', redeemDescription: 'A coffee at our counter' })
     await openSection('check')
-    await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent('In-store prize'))
-    expect(screen.getByTestId('summary-redeem')).toHaveTextContent('A coffee at our counter')
-    expect(screen.getByTestId('summary-prize-name')).toHaveTextContent('A coffee')
+    expect(await recapRow('reward')).toHaveTextContent('A coffee')
+    expect(await reserveRow('yours')).toHaveTextContent('The prize is given in store')
   })
 
   it('shows the highest reward one attempt may win when the platform caps it (Q28)', async () => {
@@ -1476,7 +1514,9 @@ describe('the reward method (Q22)', () => {
 
 describe('digital prizes (Q33)', () => {
   it('asks a digital prize for its delivery and description, sends the shared content once typed, and sums it up', async () => {
-    const { processCalls } = server({ methods: 'PLATFORM,DIGITAL_PRIZE', processes: { QB_PUBLICATION_SAVE: [saved(4)] } })
+    const { processCalls } = server({ methods: 'PLATFORM,DIGITAL_PRIZE',
+      tiers: [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }],
+      processes: { QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'] })] } })
     window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const choice = await screen.findByTestId('publication-method')
@@ -1502,10 +1542,8 @@ describe('digital prizes (Q33)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'SHARED',
       digitalDescription: 'A month of streaming', digitalContent: 'STREAM-2026', digitalSendDays: null })
     await openSection('check')
-    await waitFor(() => expect(screen.getByTestId('summary-reward-method')).toHaveTextContent('Digital prize'))
-    expect(screen.getByTestId('summary-digital-delivery')).toHaveTextContent('One code for everyone')
-    expect(screen.getByTestId('summary-digital')).toHaveTextContent('A month of streaming')
-    expect(screen.queryByTestId('summary-digital-send-days')).toBeNull()
+    expect(await recapRow('reward')).toHaveTextContent('Digital prize')
+    expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
   })
 
   it('leaves the sealed content alone when nothing is typed, and asks the days of a prize the Sponsor sends', async () => {
@@ -1528,7 +1566,7 @@ describe('digital prizes (Q33)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ digitalDelivery: 'SPONSOR_SENT', digitalSendDays: 7 })
     await openSection('check')
-    expect(await screen.findByTestId('summary-digital-send-days')).toHaveTextContent('7 days')
+    expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
   })
 
   it('shows the code pool of a pooled prize: loads codes, lists their hints and takes the unused back', async () => {
@@ -1643,7 +1681,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     // An old tab's address opens its section.
     const audience = await open('/publications/p1/audience')
     expect(audience).toHaveAttribute('data-tab', 'audience')
-    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
+    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Only people I invite')
   })
 
   it('opens one section at a time, each showing its blocks', async () => {
@@ -1651,7 +1689,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     await userEvent.click(screen.getByTestId('tab-quiz'))
     expect(await screen.findByTestId('publication-version')).toBeInTheDocument()
     await userEvent.click(screen.getByTestId('tab-audience'))
-    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
+    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Only people I invite')
     expect(await screen.findByTestId('publication-invitations')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-version')).toBeNull()
     await userEvent.click(screen.getByTestId('tab-reward'))
@@ -1927,7 +1965,8 @@ describe('customer matching (Q47)', () => {
     // 「＋ 加条件」 is always open: every item under where it comes from, those in use too, found by its name.
     const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Taker's profile" })
     expect(within(offered).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['Country or region of residence', 'Gender', 'Age', 'Occupation', 'Interests', 'City', 'Language used'])
+      // P30 (S11-2): the board's order while headquarters saved none.
+      .toEqual(['Country or region of residence', 'City', 'Age', 'Gender', 'Language used', 'Occupation', 'Interests'])
     expect(screen.getByTestId('audience-age-on')).toHaveAttribute('data-added', 'true')
     await userEvent.type(screen.getByTestId('audience-find'), 'gen')
     expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gender'])
@@ -2026,9 +2065,10 @@ describe('customer matching (Q47)', () => {
     await saveNow()
     await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Takers'))
     expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1)
+    // P30 (S11-2): in the board's order (年龄 before 性别) while headquarters saved none.
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toEqual([{ publicationId: 'p1', baseRevision: 4, criteria: [
-      { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }, { key: 'age', min: 20, max: 39 }] }])
-    expect(processCalls('QB_AUDIENCE_COUNT').at(-1)).toEqual({ publicationId: 'p1', order: ['gender', 'age'] })
+      { key: 'age', min: 20, max: 39 }, { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }] }])
+    expect(processCalls('QB_AUDIENCE_COUNT').at(-1)).toEqual({ publicationId: 'p1', order: ['age', 'gender'] })
 
     // The next save carries the revision the conditions' save answered.
     await userEvent.click(screen.getByTestId('audience-age-off'))
@@ -2038,7 +2078,7 @@ describe('customer matching (Q47)', () => {
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')[1]).toEqual({ publicationId: 'p1', baseRevision: 6, criteria: [
       { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }] })
     await openSection('check')
-    expect(await screen.findByTestId('summary-conditions')).toHaveTextContent('Gender: Female, Prefer not to say')
+    expect(await recapRow('audience')).toHaveTextContent('Gender: Female, Prefer not to say')
   })
 
   it('asks for an option before sending, and keeps the draft\'s revision when the conditions are refused', async () => {
@@ -2169,7 +2209,7 @@ describe('invitation-only publications (Q25)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ audience: 'INVITED', regions: [] })
     await openSection('check')
-    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
+    expect(await recapRow('audience')).toHaveTextContent('Only people I invite')
   })
 
   it('leads from a live invited publication to its list on the Takers\' invitation lists (Q119e, S19b)', async () => {
@@ -2185,7 +2225,7 @@ describe('invitation-only publications (Q25)', () => {
     })
     window.history.replaceState(null, '', '/publications/p1/audience')
     render(<App />)
-    await waitFor(() => expect(screen.getByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only'))
+    await waitFor(() => expect(screen.getByTestId('summary-audience')).toHaveTextContent('Only people I invite'))
     expect(screen.queryByText('Regions')).toBeNull()
     const row = await screen.findByTestId('publication-invitations')
     await waitFor(() => expect(row).toHaveTextContent('Invitation list · 3 people'))

@@ -1,9 +1,11 @@
 /*---
 id: qb.system.audience-count
 description: How many takers a publication's regions, matching conditions (Q47) and knowledge graph node (F-S2b1) reach now, exactly; run by QB_AUDIENCE_COUNT only, which rounds it
-entities: [SecUser, QbProfile, QbCountry, QbUserBan, QbProfileAttribute, QbPublicationCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SysParam, QbAttempt]
+entities: [SecUser, QbProfile, QbCountry, QbUserBan, QbProfileAttribute, QbPublicationCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SysParam, QbAttempt, QbPublicationCard, QbTree]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
+  QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
+  QbTree: urn:jabiz:dataset:default:QbTree
   SysParam: urn:jabiz:dataset:now:SysParam
   QbProfile: urn:jabiz:dataset:default:QbProfile
   QbCountry: urn:jabiz:dataset:default:QbCountry
@@ -52,11 +54,12 @@ WITH official AS (
     FROM {{SysParam}} gp
     WHERE gp.{{SysParam.paramKey}} = 'qb.tree.gate.scholar-node'
       AND gp.{{SysParam.value}} ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-), mr AS (
+), mr0 AS (
     SELECT pa.{{QbProfileAttribute.userId}} AS m_user, pa.{{QbProfileAttribute.criterionKey}} AS m_key,
            pa.{{QbProfileAttribute.valueCode}} AS m_code, pa.{{QbProfileAttribute.valueNumber}} AS m_number
     FROM {{QbProfileAttribute}} pa
-    WHERE pa.{{QbProfileAttribute.criterionKey}} NOT IN ('language', 'tenure', 'passes', 'platformAchievement')
+    WHERE pa.{{QbProfileAttribute.criterionKey}} NOT IN ('language', 'tenure', 'passes', 'platformAchievement', 'hereAnswered', 'herePassed',
+                                                 'hereAnswers', 'hereTier', 'hereAchievement')
     UNION ALL
     SELECT CAST(au.{{SecUser.userId}} AS text), 'language',
            lower(split_part(replace(coalesce(nullif(trim(au.{{SecUser.locale}}), ''), 'en'), '_', '-'), '-', 1)), NULL
@@ -87,8 +90,48 @@ WITH official AS (
     WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
       AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
                       WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))
-),
-ord AS (
+), mr AS (
+    SELECT m_user, m_key, m_code, m_number, CAST(NULL AS text) AS m_owner FROM mr0
+    UNION ALL
+    -- P30 (「在我这里」, audience.AudienceDerived.Here): each taker's own submitted attempts at a publisher's
+    -- publications (the quizzes answered, passed, and how many), the nodes of a Sponsor's graphs they lit and the
+    -- achievements they hold, each with its publisher in m_owner (a condition reads only its publication's publisher's).
+    SELECT ha.{{QbAttempt.userId}}, 'hereAnswered', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
+    FROM {{QbAttempt}} ha
+    JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
+    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND ha.{{QbAttempt.publisherId}} = CAST(:publisherId AS text)
+      AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
+    UNION ALL
+    SELECT ha.{{QbAttempt.userId}}, 'herePassed', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
+    FROM {{QbAttempt}} ha
+    JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
+    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND ha.{{QbAttempt.publisherId}} = CAST(:publisherId AS text)
+      AND ha.{{QbAttempt.passed}} IS TRUE AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
+    UNION ALL
+    SELECT ha.{{QbAttempt.userId}}, 'hereAnswers', NULL, CAST(least(count(*), 1000) AS numeric), ha.{{QbAttempt.publisherId}}
+    FROM {{QbAttempt}} ha
+    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND ha.{{QbAttempt.publisherId}} = CAST(:publisherId AS text)
+    GROUP BY ha.{{QbAttempt.userId}}, ha.{{QbAttempt.publisherId}}
+    UNION ALL
+    SELECT ht.{{QbTreeLit.subjectId}}, 'hereTier', ht.{{QbTreeLit.nodeId}}, NULL, tt.{{QbTree.ownerId}}
+    FROM {{QbTreeLit}} ht
+    JOIN {{QbTree}} tt ON CAST(tt.{{QbTree.treeId}} AS text) = ht.{{QbTreeLit.treeId}} AND tt.{{QbTree.ownerKind}} = 'SPONSOR'
+        AND tt.{{QbTree.ownerId}} = CAST(:publisherId AS text)
+    WHERE ht.{{QbTreeLit.subjectKind}} = 'USER'
+      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} hr
+                      WHERE hr.{{QbTreeLitRevocation.litId}} = CAST(ht.{{QbTreeLit.litId}} AS text))
+    UNION ALL
+    SELECT hw.{{QbAchievementAward.subjectId}}, 'hereAchievement', CAST(hw.{{QbAchievementAward.achievementId}} AS text), NULL,
+           hw.{{QbAchievementAward.ownerId}}
+    FROM {{QbAchievementAward}} hw
+    WHERE hw.{{QbAchievementAward.subjectKind}} = 'USER' AND hw.{{QbAchievementAward.ownerId}} = CAST(:publisherId AS text)
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} hwr
+                      WHERE hwr.{{QbAchievementAwardRevocation.awardId}} = CAST(hw.{{QbAchievementAward.awardId}} AS text))
+)
+, ord AS (
     SELECT u.k AS k, u.i AS i
     FROM unnest(string_to_array(coalesce(CAST(:order AS text), ''), ',')) WITH ORDINALITY AS u(k, i)
     WHERE u.k <> ''),
@@ -98,21 +141,23 @@ ord AS (
 crit AS (
     SELECT pc.{{QbPublicationCriterion.criterionKey}} AS k, pc.{{QbPublicationCriterion.valueCode}} AS c_code,
            pc.{{QbPublicationCriterion.minValue}} AS c_min, pc.{{QbPublicationCriterion.maxValue}} AS c_max,
-           pc.{{QbPublicationCriterion.measure}} AS c_measure
+           pc.{{QbPublicationCriterion.measure}} AS c_measure,
+           pc.{{QbPublicationCriterion.publisherId}} AS c_owner
     FROM {{QbPublicationCriterion}} pc
     WHERE pc.{{QbPublicationCriterion.publicationId}} = CAST(:publicationId AS uuid)),
 met AS MATERIALIZED (
     SELECT DISTINCT pa.m_user AS u, c.k AS k
     FROM crit c
     JOIN mr pa ON pa.m_key = c.k
-    WHERE pa.m_code = c.c_code
+    WHERE (pa.m_owner IS NULL OR pa.m_owner = c.c_owner)
+      AND (pa.m_code = c.c_code
        OR (c.c_min IS NOT NULL
            AND CASE c.c_measure
                    WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - pa.m_number
                    WHEN 'MONTHS_SINCE' THEN LEAST(EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
                        + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number, 120)
                    ELSE pa.m_number END
-               BETWEEN c.c_min AND c.c_max)),
+               BETWEEN c.c_min AND c.c_max))),
 reach AS (
 SELECT min(CASE WHEN g.k IS NOT NULL AND m.u IS NULL THEN coalesce(o.i, 100000) END) AS ff
 FROM {{QbProfile}} p

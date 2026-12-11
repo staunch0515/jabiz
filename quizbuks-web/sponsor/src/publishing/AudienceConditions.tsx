@@ -4,9 +4,10 @@ import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, itemName, optionName, textIn, type CustomItem } from '../criteria/api'
-import { CRITERIA, type Condition, type Criterion } from '../qb/audience'
+import { CRITERIA, defaultRuleOrder, type Condition, type Criterion } from '../qb/audience'
 import { CITIES, cityKey, cityName, cityOfKey } from '../qb/cities'
-import { useBuiltInValues } from './conditionValues'
+import { HERE_KIND, hereName, inHereOrder, useBuiltInValues } from './conditionValues'
+import { MAP_PATH } from '../shell/paths'
 // The values' join (rows.publication.itemsJoin).
 import '../rows/messages'
 import { QB } from '../qb/messages'
@@ -25,9 +26,9 @@ export const ruleKeyOf = (key: string) => (isCustomKey(key) ? 'custom' : key)
 export function builderCriteria(rules: readonly RulePrice[] | undefined, items: readonly CustomItem[] | undefined,
   value: readonly Condition[]): Criterion[] {
   const ruleOf = (key: string) => rules?.find((rule) => rule.ruleKey === key)
-  const builtIn = rules
-    ? [...CRITERIA].sort((a, b) => (ruleOf(a.key)?.sortOrder ?? 0) - (ruleOf(b.key)?.sortOrder ?? 0))
-    : [...CRITERIA]
+  // P30 (S11-2): headquarters' order once read, else the board's (the server's default for a rule without a record).
+  const order = (key: string) => ruleOf(key)?.sortOrder ?? defaultRuleOrder(key)
+  const builtIn = [...CRITERIA].sort((a, b) => order(a.key) - order(b.key))
   const custom = (items ?? []).filter((item) => item.status === 'ACTIVE'
     || value.some((condition) => condition.key === item.criterionKey)).map(criterionOfItem)
   return [...builtIn, ...custom]
@@ -112,11 +113,19 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
         : { key: criterion.key, min: 20, max: 39 })
     : { key: criterion.key, options: [] })
   // Q119r: the platform's achievements, read once a condition names them (their names, and the editor's list).
-  const builtIn = useBuiltInValues(value.some((condition) => condition.key === 'platformAchievement'))
+  // P30: the Sponsor's own values are read with the builder: 「是我的哪一层」 is named with their tier graphs.
+  const builtIn = useBuiltInValues(value.some((condition) => condition.key === 'platformAchievement'), true)
   const achievements = builtIn.achievements
+  const hereValues = builtIn.here
+  const tierTrees = [...new Map((hereValues.data ?? []).filter((v) => v.kind === 'TIER' && v.treeName)
+    .map((v) => [v.treeId, textIn(v.treeName!, lang)])).values()].filter(Boolean)
   const labelOf = (key: string) => {
     const item = itemOf(key)
-    return item ? itemName(item, lang) : tQb(`audience.${key}`)
+    if (item) return itemName(item, lang)
+    // Board S11: 「是我的哪一层（茶客层级）」, the Sponsor's tier graphs named.
+    return key === 'hereTier' && tierTrees.length > 0
+      ? t('publishing.audience.hereTierOf', { item: tQb('audience.hereTier'), trees: tierTrees.join(t('rows.publication.itemsJoin')) })
+      : tQb(`audience.${key}`)
   }
   const optionLabel = (key: string, option: string) => {
     const item = itemOf(key)
@@ -147,7 +156,9 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   const used = active.filter((criterion) => isCustomKey(criterion.key))
 
   const valuesOf = (criterion: Criterion, condition: Condition, comparison: Comparison): string[] => {
-    if (criterion.kind === 'SET') return (condition.options ?? []).map((option) => optionLabel(criterion.key, option))
+    if (criterion.kind === 'SET') {
+      return inHereOrder(criterion.key, condition.options ?? [], hereValues.data).map((option) => optionLabel(criterion.key, option))
+    }
     const item = itemOf(criterion.key)
     const unit = item ? textIn(item.unit, lang)
       : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : t('publishing.audience.years')
@@ -183,7 +194,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
               aria-label={t('publishing.audience.values', { item: label, values: values.join(t('rows.publication.itemsJoin')) })}
               className="focus-visible:ring-ring flex flex-wrap items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 disabled:opacity-50">
               {values.length > 0
-                ? values.map((v) => <span key={v} className={cn(pill, 'bg-secondary inline-flex items-center')}>{v}</span>)
+                ? values.map((v, i) => <span key={`${i}:${v}`} className={cn(pill, 'bg-secondary inline-flex items-center')}>{v}</span>)
                 : <span className={cn(pill, 'text-muted-foreground inline-flex items-center border-dashed')}>
                   {t('publishing.audience.pick')}</span>}
             </button>
@@ -257,6 +268,30 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
             : checkboxes(criterion.key, label, [...new Set([...achievements.data.map((a) => a.achievementId),
               ...(condition.options ?? [])])], condition.options ?? [], (option) => optionLabel(criterion.key, option),
             pickOptions))
+      : HERE_KIND[criterion.key]
+        ? (hereValues.isError
+          ? <p className="text-destructive text-sm" role="alert">{t('publishing.audience.valuesFailed')}</p>
+          : hereValues.data === undefined
+          ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingValues')}</p>
+          : (() => {
+            const own = hereValues.data.filter((v) => v.kind === HERE_KIND[criterion.key])
+            const chosen = condition.options ?? []
+            if (own.length === 0 && chosen.length === 0) {
+              return HERE_KIND[criterion.key] === 'TIER'
+                ? <p className="text-muted-foreground flex flex-wrap gap-x-2 text-sm" data-testid={`audience-${criterion.key}-none`}>
+                  {t('publishing.audience.noTiers')}
+                  <Link to={MAP_PATH} className="text-primary font-medium">{t('publishing.audience.makeTiers')}</Link></p>
+                : <p className="text-muted-foreground text-sm" data-testid={`audience-${criterion.key}-none`}>
+                  {t(HERE_KIND[criterion.key] === 'QUIZ' ? 'publishing.audience.noQuizzes'
+                    : 'publishing.audience.noOwnAchievements')}</p>
+            }
+            const nameOf = (id: string) => {
+              const found = own.find((v) => v.id === id)
+              return found ? hereName(found, lang) : '…'
+            }
+            return checkboxes(criterion.key, label, [...new Set([...own.map((v) => v.id), ...chosen])], chosen,
+              nameOf, pickOptions)
+          })())
       : criterion.kind === 'SET'
       ? checkboxes(criterion.key, label, criterion.options, condition.options ?? [],
         (option) => optionLabel(criterion.key, option), pickOptions)
@@ -289,7 +324,8 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       )
     rows.push(row({ key: criterion.key, label,
       source: custom ? t('publishing.audience.fromCustom')
-        : criterion.group === 'platform' ? t('publishing.audience.fromPlatform') : t('publishing.audience.fromProfile'),
+        : criterion.group === 'platform' ? t('publishing.audience.fromPlatform')
+          : criterion.group === 'here' ? t('publishing.audience.fromHere') : t('publishing.audience.fromProfile'),
       comparison, comparisons, values: valuesOf(criterion, condition, comparison), editor,
       onComparison: (next) => {
         const lo = criterion.min ?? 0
@@ -324,8 +360,10 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
         profile={[
           ...(regions ? [{ key: 'regions', label: t('publishing.audience.regionsItem'), price: null, closed: false,
             added: showRegions, onAdd: () => setRegionsOn(true) }] : []),
-          ...all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group !== 'platform').map(addable),
+          ...all.filter((criterion) => !isCustomKey(criterion.key) && (criterion.group ?? 'profile') === 'profile')
+            .map(addable),
         ]}
+        here={all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group === 'here').map(addable)}
         platform={all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group === 'platform').map(addable)}
         custom={all.filter((criterion) => isCustomKey(criterion.key)
           && (itemOf(criterion.key)?.status === 'ACTIVE' || !!find(criterion.key))).map(addable)} />
@@ -355,17 +393,18 @@ interface Addable { key: string; label: string; price: ReactNode; closed: boolea
  * 「＋ 加条件」 as board S11 draws it: a box always open under the conditions, 「找条件项目」 beside its title, then every
  * item in its group's column (those in use too: pressed, they go to their row's values).
  */
-function AddCondition({ disabled, profile, platform, custom, items }: { disabled: boolean; profile: Addable[]
-  platform: Addable[]; custom: Addable[]; items?: readonly CustomItem[] }) {
+function AddCondition({ disabled, profile, here, platform, custom, items }: { disabled: boolean; profile: Addable[]
+  here: Addable[]; platform: Addable[]; custom: Addable[]; items?: readonly CustomItem[] }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const [q, setQ] = useState('')
   const match = (item: Addable) => item.label.toLowerCase().includes(q.trim().toLowerCase())
   const searching = q.trim() !== ''
-  // Board S11's groups (在我这里 waits for its items, #827). Q119r: while searching, a group with no item found goes with
-  // its heading (the custom items' 「＋ 新建一个项目」 too).
+  // Board S11's groups: 学者资料 · 在我这里 (P30) · 在好好学习吧 · 自定义项目. Q119r: while searching, a group with no item
+  // found goes with its heading (the custom items' 「＋ 新建一个项目」 too).
   const groups = [
     { key: 'profile', name: t('publishing.audience.groups.profile'), list: profile.filter(match) },
+    { key: 'here', name: t('publishing.audience.groups.here'), list: here.filter(match) },
     { key: 'platform', name: t('publishing.audience.groups.platform'), list: platform.filter(match) },
     ...(items !== undefined ? [{ key: 'custom', name: t('publishing.audience.groups.custom'), list: custom.filter(match) }] : []),
   ].filter((group) => group.list.length > 0 || (!searching && (group.key !== 'platform' || platform.length > 0)))
@@ -477,8 +516,24 @@ function CityPicker({ label, chosen, disabled, onPick }: { label: string; chosen
 }
 
 /** Q119p (S11): 「现在满足条件的学者 约 640 人」, counted by itself after each save: "fewer than 20", or about N. */
-export function AudienceCountLine({ count, pending }: { count: AudienceCount | null; pending: boolean }) {
+export function AudienceCountLine({ count, pending, failed, onRetry }: { count: AudienceCount | null; pending: boolean
+  /** P30 (S11-3, ⑦d): the last count failed (and none is under way): say so, with 「重试」, never 「正在统计…」 forever. */
+  failed?: boolean
+  onRetry?: () => void }) {
   const { t } = useTranslation(SPONSOR)
+  if (failed && !pending) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="audience-count">
+        <span>{t('publishing.audience.countNow')}</span>
+        <span role="alert" className="text-destructive font-semibold" data-testid="audience-count-failed">
+          {t('publishing.audience.countFailed')}</span>
+        {onRetry && (
+          <Button type="button" variant="outline" size="sm" data-testid="audience-count-retry" onClick={onRetry}>
+            {t('publishing.audience.retry')}</Button>
+        )}
+      </p>
+    )
+  }
   return (
     <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" data-testid="audience-count">
       <span>{t('publishing.audience.countNow')}</span>

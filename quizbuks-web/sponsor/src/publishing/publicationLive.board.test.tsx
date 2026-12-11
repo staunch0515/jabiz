@@ -38,10 +38,14 @@ const node = (nodeId: string, name: string, condition: unknown, achievementId: s
   nodeId, name: T({ zh: name }), description: null, condition: T(condition), certificateNames: null, achievementId,
   litCount: 0, runningBound: 0, bound: '[]' })
 
-function server() {
+/** P28: the publication's fields to change, paths whose answer never comes, and paths that fail. */
+function server(over: { live?: Record<string, unknown>; hold?: string[]; fail?: string[] } = {}) {
+  const live = { ...LIVE, ...over.live }
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
+    if (over.hold?.includes(path)) return new Promise<Response>(() => {})
+    if (over.fail?.includes(path)) return json(500, { title: 'boom' })
     switch (path) {
       case '/api/auth/entries/sponsor':
         return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
@@ -54,7 +58,7 @@ function server() {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return rows([{ contactName: 'Sara', company: '云岭茶舍', reviewStatus: 'APPROVED', revision: 1 }])
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbPublication/entities/p3':
-        return json(200, { id: 'p3', version: 1, attributes: LIVE })
+        return json(200, { id: 'p3', version: 1, attributes: live })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbRewardTier/query':
         return rows([{ tierId: 't1', publicationId: 'p3', seq: 1, fromScore: 40, toScore: 50, reward: '100' }])
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:region':
@@ -164,13 +168,17 @@ describe('board S12 进行中的发布', () => {
     await waitFor(() => expect(within(live).getByTestId('live-prizes'))
       .toHaveTextContent(/^12 \/ 50份试饮装已送出9 份已领 · 3 份等你确认$/))
     expect(within(live).getByTestId('live-when')).toHaveTextContent('6 小时后截止今天 20:00')
-    expect(within(live).getByTestId('live-updated')).toHaveTextContent('14:00 更新')
+    // P28 (S12-3): at the 实况 card's top right, on its heading's row, not under it.
+    expect(screen.getByTestId('tab-live').parentElement).toContainElement(screen.getByTestId('live-updated'))
+    expect(within(live).queryByTestId('live-updated')).toBeNull()
+    expect(screen.getByTestId('live-updated')).toHaveTextContent('14:00 更新')
 
     // The closed sections' lines, as the board.
     const line = (key: string) => screen.getByTestId(`publication-summary-${key}`)
     await waitFor(() => expect(line('quiz'))
       .toHaveTextContent(/^「一片叶子背后的山」第 3 版 · 10 题、每题 5 分 · 40 分合格（满分 50）$/))
-    expect(line('name')).toHaveTextContent(/^中文、日文、英文都有$/)
+    // P28 (S12-4): the languages after the series (as S11 writes it), never the name.
+    expect(line('name')).toHaveTextContent(/^系列「一叶一山」第 3 期 · 中文、日文、英文都有$/)
     expect(line('time')).toHaveTextContent(/^11月26日 10:00 开始 · 12月2日 20:00 截止$/)
     await waitFor(() => expect(line('reward'))
       .toHaveTextContent(/^到店兑换 · 40–50 分得试饮装 1 份（值 100 学分）· 共 50 份$/))
@@ -217,5 +225,87 @@ describe('board S12 进行中的发布', () => {
     expect(await screen.findByTestId('publication-copy')).toHaveTextContent(/^复制成新发布$/)
     for (const id of ['preview-open', 'publication-export', 'publication-analytics-link', 'publication-transactions',
       'publication-tree']) expect(screen.getByTestId(id)).toBeInTheDocument()
+  })
+
+  it('P28 (S12-2, ⑦c): grey bars for the closed sections until their data is in, never a blank or a guess', async () => {
+    server({ hold: ['/api/queries/qb.sponsor.quiz-versions', '/api/queries/qb.sponsor.trees',
+      '/api/datasets/urn:jabiz:dataset:sponsor:QbPublicationCriterion/query', '/api/dictionaries/urn:jabiz:dict:quizbuks:region',
+      '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest', '/api/queries/qb.sponsor.referrals'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    for (const key of ['quiz', 'gain', 'audience', 'share', 'fees']) {
+      expect(await screen.findByTestId(`publication-summary-${key}-loading`)).toHaveAccessibleName('正在读取')
+      expect(screen.queryByTestId(`publication-summary-${key}`)).toBeNull()
+    }
+    expect(screen.queryByText('还没选知识问答', { exact: false })).toBeNull()
+    expect(screen.queryByText('所有学者', { exact: false })).toBeNull()
+    expect(screen.getByTestId('publication-summary-time')).toHaveTextContent(/^11月26日 10:00 开始 · 12月2日 20:00 截止$/)
+  })
+
+  it('P28 (S12-1), P29b: 全球 is everyone, so it is not printed, and the code never shows, even when the regions\' names '
+    + 'could not be read', async () => {
+    server({ live: { regions: 'GLOBAL' }, fail: ['/api/dictionaries/urn:jabiz:dict:quizbuks:region'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    await waitFor(() => expect(screen.getByTestId('publication-summary-audience')).toHaveTextContent(/^所有学者$/))
+    expect(screen.queryByText(/GLOBAL/)).toBeNull()
+  })
+
+  it('P28 (S12, ⑦c): the chart, the hardest questions and the language are grey until read, never 0 bars', async () => {
+    server({ hold: ['/api/queries/qb.sponsor.analytics.trend', '/api/queries/qb.sponsor.analytics.trend-totals',
+      '/api/queries/qb.sponsor.analytics.questions', '/api/queries/qb.sponsor.quiz-version'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('live-days-loading')).toHaveAccessibleName('正在读取')
+    expect(screen.getByTestId('live-hardest-loading')).toHaveAccessibleName('正在读取')
+    expect(within(screen.getByTestId('live-days')).queryByRole('list')).toBeNull()
+    expect(screen.queryByText('答的人还不够多。')).toBeNull()
+    // The preview's language is not known before the version is read: no 「（中文）」 guessed.
+    expect(screen.getByTestId('start-page-panel-label-loading')).toBeInTheDocument()
+    expect(screen.queryByText(/开始答题页（/)).toBeNull()
+  })
+
+  it('P28 (S12, ⑦d): when the figures fail, no numbers under them and 「— 人已答」 in the preview', async () => {
+    server({ fail: ['/api/queries/qb.sponsor.analytics.overview'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    await screen.findByTestId('live-error')
+    expect(await screen.findByTestId('live-days-missing')).toHaveTextContent(/^—$/)
+    expect(screen.getByTestId('live-hardest-missing')).toHaveTextContent(/^—$/)
+    expect(screen.queryByTestId('live-days-loading')).toBeNull()
+    expect(screen.queryByText('答的人还不够多。')).toBeNull()
+    const time = await screen.findByTestId('start-page-panel-time')
+    expect(time).toHaveTextContent(/^还剩 .+ · — 人已答$/)
+  })
+
+  it('P28 (S12, ⑦d): a chart that could not be read says so with 「重试」, which reads it again', async () => {
+    let fail = true
+    server({})
+    const mocked = vi.mocked(globalThis.fetch)
+    const answer = mocked.getMockImplementation()!
+    mocked.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
+      if (fail && new URL(request.url, window.location.origin).pathname === '/api/queries/qb.sponsor.analytics.trend') {
+        return new Response(JSON.stringify({ title: 'boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+      }
+      return answer(input, init)
+    })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    const error = await screen.findByTestId('live-error')
+    expect(screen.getByTestId('live-days-missing')).toBeInTheDocument()
+    fail = false
+    await userEvent.click(within(error).getByRole('button', { name: '重试' }))
+    await waitFor(() => expect(screen.queryByTestId('live-error')).toBeNull())
+    expect(within(screen.getByTestId('live-days')).getByRole('list')).toBeInTheDocument()
+  })
+
+  it('P28 (⑦d): live figures that could not be read say so with 「重试」', async () => {
+    server({ fail: ['/api/queries/qb.sponsor.analytics.overview'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    const error = await screen.findByTestId('live-error')
+    expect(error).toHaveTextContent('没能读到实况数字。')
+    expect(within(error).getByRole('button', { name: '重试' })).toBeInTheDocument()
   })
 })

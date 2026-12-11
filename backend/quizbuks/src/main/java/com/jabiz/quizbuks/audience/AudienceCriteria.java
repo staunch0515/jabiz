@@ -37,6 +37,25 @@ public final class AudienceCriteria {
     public static final String PASSES = "passes";
     /** Q119r: the platform's achievements (the official Sponsor's) the taker holds now. */
     public static final String PLATFORM_ACHIEVEMENT = "platformAchievement";
+    /**
+     * P30 (board S11's 「在我这里」): what the taker did with the publication's publisher, never with anybody else.
+     * A quiz of the publisher's they submitted an attempt at (their own, not on their behalf) ...
+     */
+    public static final String HERE_ANSWERED = "hereAnswered";
+    /** ... one they passed ... */
+    public static final String HERE_PASSED = "herePassed";
+    /** ... how many attempts at the publisher's publications they submitted ... */
+    public static final String HERE_ANSWERS = "hereAnswers";
+    /** ... the nodes of the publisher's graphs they lit (a tier graph's levels: 「是我的哪一层」) ... */
+    public static final String HERE_TIER = "hereTier";
+    /** ... and the publisher's achievements they hold. */
+    public static final String HERE_ACHIEVEMENT = "hereAchievement";
+    /** P30: the criteria whose rows are the publication's publisher's (the templates' {@code m_owner}). */
+    public static final List<String> HERE_KEYS = List.of(HERE_ANSWERED, HERE_PASSED, HERE_ANSWERS, HERE_TIER,
+        HERE_ACHIEVEMENT);
+    /** P30: the most submitted attempts 「在这里答完几次」 names; a taker's number above it counts as it. */
+    public static final int MAX_HERE_ANSWERS = 1000;
+    private static final String ID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     /**
      * Q119r: the language an account without one counts as: the application's default
@@ -73,8 +92,16 @@ public final class AudienceCriteria {
             "audience.tenure").from(AudienceCriterion.Source.DERIVED),
         AudienceCriterion.range(PASSES, 0, MAX_PASSES, AudienceCriterion.Measure.VALUE, "audience.passes")
             .from(AudienceCriterion.Source.DERIVED),
-        AudienceCriterion.open(PLATFORM_ACHIEVEMENT, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-            AudienceCriterion.Source.DERIVED, "audience.platformAchievement"));
+        AudienceCriterion.open(PLATFORM_ACHIEVEMENT, ID_PATTERN, AudienceCriterion.Source.DERIVED,
+            "audience.platformAchievement"),
+        // P30: 「在我这里」, the publisher's quizzes, tier levels and achievements (their own: QB_PUBLICATION_AUDIENCE_SAVE).
+        AudienceCriterion.open(HERE_ANSWERED, ID_PATTERN, AudienceCriterion.Source.DERIVED, "audience.hereAnswered"),
+        AudienceCriterion.open(HERE_PASSED, ID_PATTERN, AudienceCriterion.Source.DERIVED, "audience.herePassed"),
+        AudienceCriterion.range(HERE_ANSWERS, 1, MAX_HERE_ANSWERS, AudienceCriterion.Measure.VALUE,
+            "audience.hereAnswers").from(AudienceCriterion.Source.DERIVED),
+        AudienceCriterion.open(HERE_TIER, ID_PATTERN, AudienceCriterion.Source.DERIVED, "audience.hereTier"),
+        AudienceCriterion.open(HERE_ACHIEVEMENT, ID_PATTERN, AudienceCriterion.Source.DERIVED,
+            "audience.hereAchievement"));
 
     /** Q119r: the keys a taker answers ({@code QB_PROFILE_ATTRIBUTES_SAVE} replaces these rows only). */
     public static final List<String> ANSWERED_KEYS = ALL.stream()
@@ -102,10 +129,10 @@ public final class AudienceCriteria {
     /**
      * The rules headquarters manage and price (Q47c): each built-in criterion, and the custom items as one. Their order
      * is the default one (until headquarters set their own), and is board S11's 「加条件」: 城市 · 年龄 · 性别 · 使用的语言 ·
-     * 职业 · 兴趣, then 在好好学习吧's three, then the custom items (Q119r). Every criterion of {@link #ALL} is in it.
+     * 职业 · 兴趣, then 在我这里's five (P30), then 在好好学习吧's three, then the custom items (Q119r). Every criterion of {@link #ALL} is in it.
      */
     public static final List<String> RULE_KEYS = List.of(CITY, AGE, GENDER, LANGUAGE, OCCUPATION, INTEREST,
-        TENURE, PASSES, PLATFORM_ACHIEVEMENT, CUSTOM_RULE);
+        HERE_ANSWERED, HERE_PASSED, HERE_ANSWERS, HERE_TIER, HERE_ACHIEVEMENT, TENURE, PASSES, PLATFORM_ACHIEVEMENT, CUSTOM_RULE);
 
     /** Whether a key is a rule's (a built-in criterion's, or the custom items'). */
     public static boolean isRule(String key) {

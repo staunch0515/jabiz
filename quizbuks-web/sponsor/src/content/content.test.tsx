@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18next from 'i18next'
 import App from '../App'
 import '../messages'
 import { contentEn, contentJa, contentZh } from './messages'
@@ -1315,7 +1316,9 @@ describe('the quiz\'s other languages (Q73a)', () => {
       expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('Question 1')
       expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent('1 without an explanation')
       expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('Question 2')
-      expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('1 without an explanation')
+      // P29 (S14-1): the changed question keeps its 「改过」, with 「没解析」 beside it.
+      expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('Changed · no explanation')
+      expect(within(outline).getByTestId('preview-screen-q2')).not.toHaveTextContent('1 without an explanation')
       expect(within(outline).getByTestId('preview-screen-materials')).toHaveTextContent('Materials: 1 link')
       expect(within(outline).getByTestId('preview-shuffled'))
         .toHaveTextContent("Each Taker gets the questions in an order of their own; here they are in the quiz's order.")
@@ -1358,6 +1361,24 @@ describe('the quiz\'s other languages (Q73a)', () => {
       await expectAccessible()
     })
 
+
+  it.each([['zh', '改过 · 没解析', '1 题没解析'], ['ja', '変更あり · 解説なし', '1 問に解説なし']])(
+    'tags a changed question without an explanation 「改过 · 没解析」, never only the count (P29, S14-1, %s)',
+    async (language, changed, others) => {
+      await i18next.changeLanguage(language)
+      try {
+        server({ quiz: { ...QUIZ, latestVersionNo: 3, changedSinceVersion: true },
+          changes: [{ quizId: 'q1', versionLabel: 'v1.2', versionedAt: '2026-11-25T00:00:00Z', titleChanged: false,
+            headingChanged: false, materialsChanged: false, changedNos: '2', removedCount: 0 }] })
+        window.history.replaceState(null, '', '/quizzes/q1/preview')
+        render(<App />)
+        const outline = await screen.findByTestId('preview-screens')
+        await waitFor(() => expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent(changed))
+        expect(within(outline).getByTestId('preview-screen-q1')).toHaveTextContent(others)
+      } finally {
+        await i18next.changeLanguage('en')
+      }
+    })
   it('keeps the base language while the quiz has others', async () => {
     server({ quiz: { ...QUIZ, translationLanguages: 'en' } })
     window.history.replaceState(null, '', '/quizzes/q1?section=quiz')

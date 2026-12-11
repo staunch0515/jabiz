@@ -134,6 +134,8 @@ export interface FilterChip<K extends string> {
   label: string
   /** Q119p (S10 「全部 20」): how many the chip shows, after its name; none while unknown. */
   count?: number | null
+  /** P28 (⑦c): the count is on its way: a grey placeholder where the number goes. */
+  pending?: boolean
 }
 
 /** The list's filters as a row of chips, the current one pressed. */
@@ -147,6 +149,10 @@ export function FilterChips<K extends string>({ chips, value, onChange, testId }
           variant={chip.key === value ? 'default' : 'outline'} className="rounded-full"
           data-testid={`${testId ?? 'filter'}-${chip.key}`} onClick={() => onChange(chip.key)}>
           {chip.label}
+          {chip.count == null && chip.pending && (
+            <Skeleton aria-label={t('rows.publications.countLoading')} role="status"
+              className="h-3 w-4" data-testid={`${testId ?? 'filter'}-${chip.key}-count-loading`} />
+          )}
           {chip.count != null && (
             <span className="font-normal opacity-80" data-testid={`${testId ?? 'filter'}-${chip.key}-count`}>
               {chip.count.toLocaleString()}

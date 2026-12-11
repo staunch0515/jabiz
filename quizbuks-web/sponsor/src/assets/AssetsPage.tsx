@@ -251,15 +251,21 @@ function ListLoading({ label }: { label: string }) {
   )
 }
 
-/** What an asset is in a few words: "视频 6:20", "PDF 2.1 MB", "文字 · 用途：奖品说明", "奖品卡片 · 到店兑换". */
+/**
+ * What an asset is in a few words: "视频 6:20", "图片 1600×900", "PDF 2.1 MB", "文字 · 用途：奖品说明", "奖品卡片 · 到店兑换".
+ * P29 (S29-2): a video link is 视频 (the server's dictionary says 视频链接); S29-1: an image gives its pixels.
+ */
 export function useKindDetail() {
   const { t } = useTranslation(SPONSOR)
-  const kindLabel = useAssetKindLabel()
+  const kindName = useLibraryKindName()
   const usageLabel = useTextUsageLabel()
   return (asset: Asset, stats: AssetStats | undefined) => {
-    const kind = kindLabel(asset.kind)
+    const kind = kindName(asset.kind)
     if (asset.kind === 'VIDEO_LINK' && asset.durationSec != null) {
       return t('assets.library.kindDetail', { kind, detail: clock(asset.durationSec) })
+    }
+    if (asset.kind === 'IMAGE' && stats?.imageWidth && stats.imageHeight) {
+      return t('assets.library.kindDetail', { kind, detail: `${stats.imageWidth}×${stats.imageHeight}` })
     }
     if ((asset.kind === 'IMAGE' || asset.kind === 'PDF' || asset.kind === 'AUDIO') && stats && stats.fileBytes > 0) {
       return t('assets.library.kindDetail', { kind, detail: formatBytes(stats.fileBytes) })
@@ -270,6 +276,13 @@ export function useKindDetail() {
     }
     return kind
   }
+}
+
+/** P29 (S29-2): the library's word for a kind, 视频 for a video link (S29); the server's label for the others. */
+function useLibraryKindName() {
+  const { t } = useTranslation(SPONSOR)
+  const kindLabel = useAssetKindLabel()
+  return (kind: AssetKind) => (kind === 'VIDEO_LINK' ? t('assets.library.videoKind') : kindLabel(kind))
 }
 
 function Thumb({ asset, large = false }: { asset: Asset; large?: boolean }) {
@@ -343,11 +356,11 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const kindDetail = useKindDetail()
-  const kindLabel = useAssetKindLabel()
+  const kindName = useLibraryKindName()
   const site = asset.kind === 'VIDEO_LINK' || asset.kind === 'LINK' ? videoSiteName(asset.url) : null
   // Board S29: "视频 · 6 分 20 秒 · YouTube" for a video; what the row says otherwise, then the site of a link.
   const meta = asset.kind === 'VIDEO_LINK'
-    ? [kindLabel(asset.kind), asset.durationSec != null ? spokenDuration(asset.durationSec, t) : null, site]
+    ? [kindName(asset.kind), asset.durationSec != null ? spokenDuration(asset.durationSec, t) : null, site]
     : [kindDetail(asset, stats), site]
   const remove = useMutation({
     mutationFn: () => deleteAsset(asset.assetId, asset.revision),

@@ -211,6 +211,8 @@ export interface PublicationRow {
   maxWinners: number | null
   /** S1: what one winner's reward is worth (the publication's highest reward); absent where not read. */
   rewardValue?: string | null
+  /** P29 (S7-3): the smallest reward a tier pays (tiers paying nothing left out); absent where not read. */
+  minReward?: string | null
   /** Q119p (S10): the prize's name (「试饮装还剩 38 / 50 份」); none for points or cash. */
   prizeName?: string | null
   /** P25 (S10-S12, S33): its series and issue (「… · 第 4 期」); none in no series. */
@@ -221,6 +223,8 @@ export interface PublicationRow {
   nodeName?: I18nText | null
   /** Q119p: how many answered and have not lit its node (the daily count, the caller's own graph, from the minimum group). */
   waiting?: number | null
+  /** P30 (S10 「高级茶客专享」): the tier levels its 「是我的哪一层」 condition names, in each language; none without one. */
+  tiers?: I18nText[] | null
   spent: string
   /** Q88b: the entry fees its takers paid. */
   entryFees: string
@@ -578,6 +582,18 @@ export interface PublicationSearch {
 }
 
 /** A text in each language as a template gives it (JSON as text, or the object); null when none. */
+/** P30: the levels' names, a JSON array of names by language (none: no 「是我的哪一层」 condition). */
+function tiersOf(value: unknown): I18nText[] | null {
+  if (value == null) return null
+  try {
+    const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(parsed) && parsed.length > 0
+      ? parsed.filter((name) => name && typeof name === 'object') as I18nText[] : null
+  } catch {
+    return null
+  }
+}
+
 function i18nOf(value: unknown): I18nText | null {
   if (value == null || value === '') return null
   if (typeof value === 'object') return value as I18nText
@@ -623,12 +639,14 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       winners: num(row.winners),
       maxWinners: numOrNull(row.maxWinners),
       rewardValue: str(row.rewardValue),
+      minReward: str(row.minReward),
       prizeName: str(row.prizeName),
       series: str(row.series),
       issueNo: numOrNull(row.issueNo),
       treeName: i18nOf(row.treeName),
       nodeName: i18nOf(row.nodeName),
       waiting: numOrNull(row.waiting),
+      tiers: tiersOf(row.tiers),
       spent: String(row.spent ?? '0'),
       entryFees: String(row.entryFees ?? '0'),
       budgetCap: str(row.budgetCap),

@@ -73,6 +73,10 @@ class AudienceCountScaleIT extends TreeItSupport {
     String gateTree = UUID.randomUUID().toString();
     String gateNode = UUID.randomUUID().toString();
     List<String> passedPublications = new ArrayList<>();
+    /** P30 (在我这里): the sponsor's own live publications, their quizzes, and a graph of theirs. */
+    List<String> herePublications = new ArrayList<>();
+    List<String> hereQuizzes = new ArrayList<>();
+    Map3 hereTree;
     String baseUser;
     int seeded;
 
@@ -107,6 +111,14 @@ class AudienceCountScaleIT extends TreeItSupport {
         for (int i = 0; i < 2; i++) {
             passedPublications.add(livePublication(other, "P31 passed " + i));
         }
+        credit(sponsor, 100_000);
+        for (int i = 0; i < 2; i++) {
+            String live = livePublication(sponsor, "P31 here " + i);
+            herePublications.add(live);
+            hereQuizzes.add(String.valueOf(query("SELECT quiz_id FROM qb_publication_card WHERE publication_id = "
+                + "CAST(? AS uuid)", live).getFirst().get("quiz_id")));
+        }
+        hereTree = map(sponsor);
         baseUser = newTaker(unique("t-p31-base"), "JP");
     }
 
@@ -153,16 +165,35 @@ class AudienceCountScaleIT extends TreeItSupport {
             + "('" + CUSTOM_SINGLE + "', CASE WHEN t.i % 4 <> 1 THEN (ARRAY['o1', 'o2'])[1 + t.i % 2] END, NULL), "
             + "('" + CUSTOM_NUMBER + "', NULL, CASE WHEN t.i % 5 <> 2 THEN t.i % 12 END)) a(k, code, num) "
             + "WHERE a.code IS NOT NULL OR a.num IS NOT NULL");
-        // Passes: none, one or both of the two publications.
+        // Passes: none, one or both of the two publications of another sponsor.
         for (int p = 0; p < passedPublications.size(); p++) {
-            execute("INSERT INTO qb_attempt (attempt_id, user_id, publication_id, publisher_kind, publisher_id, "
-                + "version_id, started_at, deadline, status, current_index, option_order, answers, submitted_at, "
-                + "score, full_score, passed, reward, fee, reward_status, version) "
-                + "SELECT CAST(gen_random_uuid() AS text), CAST(t.uid AS text), c.publication_id, c.publisher_kind, "
-                + "c.publisher_id, c.version_id, c.went_on_at, c.went_on_at, 'SUBMITTED', 0, '[]', '[]', c.went_on_at, "
-                + "5, 5, t.i % 3 <> 0, 0, 0, 'NONE', 1 FROM " + tag + " t CROSS JOIN qb_publication_card c "
-                + "WHERE c.publication_id = CAST(? AS uuid) AND t.i % 3 > ?", passedPublications.get(p), p);
+            attempts(tag, passedPublications.get(p), "t.i % 3 > " + p, "'SUBMITTED'", "t.i % 3 <> 0");
         }
+        // P30: attempts at the sponsor's own (some not submitted, some failed): what they answered, passed, how many.
+        for (int p = 0; p < herePublications.size(); p++) {
+            attempts(tag, herePublications.get(p), "(t.i + " + p + ") % 3 <> 0",
+                "CASE WHEN t.i % 7 = 3 THEN 'IN_PROGRESS' ELSE 'SUBMITTED' END", "t.i % 4 <> " + p);
+        }
+        // P30: nodes of the sponsor's graph lit, an achievement the sponsor gave (the official's and the gate's are not theirs).
+        execute("INSERT INTO entity_registry (entity_id, entity_type, created_seq_id) SELECT "
+            + "uuid_in(md5('hl' || uid)::cstring), 'QbTreeLit', ? FROM " + tag + " WHERE i % 2 = 1 UNION ALL SELECT "
+            + "uuid_in(md5('hl2' || uid)::cstring), 'QbTreeLit', ? FROM " + tag + " WHERE i % 4 = 1 UNION ALL SELECT "
+            + "uuid_in(md5('ha' || uid)::cstring), 'QbAchievementAward', ? FROM " + tag + " WHERE i % 5 = 1",
+            seq, seq, seq);
+        for (String[] lit : List.of(new String[] {"hl", "2", "1", hereTree.basics()},
+                new String[] {"hl2", "4", "1", hereTree.advanced()})) {
+            execute("INSERT INTO qb_tree_lit_version (lit_id, version_no, effect_start_time, created_time, "
+                + "process_seq_id, is_deleted, subject_kind, subject_id, tree_id, node_id, lit_at) SELECT "
+                + "uuid_in(md5(? || uid)::cstring), 1, ?::timestamptz - interval '1 day', now(), ?, false, 'USER', "
+                + "CAST(uid AS text), ?, ?, ?::timestamptz - interval '2 days' FROM " + tag + " WHERE i % "
+                + lit[1] + " = " + lit[2], lit[0], clock.instant().toString(), seq, hereTree.treeId(), lit[3],
+                clock.instant().toString());
+        }
+        execute("INSERT INTO qb_achievement_award_version (award_id, version_no, effect_start_time, created_time, "
+            + "process_seq_id, is_deleted, subject_kind, subject_id, achievement_id, owner_id, awarded_at, source, "
+            + "rule_revision) SELECT uuid_in(md5('ha' || uid)::cstring), 1, ?::timestamptz - interval '1 day', now(), ?, "
+            + "false, 'USER', CAST(uid AS text), 'ach-s', ?, ?::timestamptz, 'RECORD', 1 FROM " + tag
+            + " WHERE i % 5 = 1", clock.instant().toString(), seq, sponsor, clock.instant().toString());
         // Lighting of the scholar gate for every other one (tenure from it), an official award for every third.
         execute("INSERT INTO entity_registry (entity_id, entity_type, created_seq_id) SELECT "
             + "uuid_in(md5('lit' || uid)::cstring), 'QbTreeLit', ? FROM " + tag + " WHERE i % 2 = 0 UNION ALL SELECT "
@@ -179,6 +210,17 @@ class AudienceCountScaleIT extends TreeItSupport {
             + "FROM " + tag + " WHERE i % 3 = 0", clock.instant().toString(), seq, official, clock.instant().toString());
         execute("ANALYZE");
         seeded = upTo;
+    }
+
+    /** Attempts of the takers of {@code tag} (alias t) where {@code where}, at a publication, as written by playing. */
+    void attempts(String tag, String publication, String where, String status, String passed) {
+        execute("INSERT INTO qb_attempt (attempt_id, user_id, publication_id, publisher_kind, publisher_id, "
+            + "version_id, started_at, deadline, status, current_index, option_order, answers, submitted_at, "
+            + "score, full_score, passed, reward, fee, reward_status, version) "
+            + "SELECT CAST(gen_random_uuid() AS text), CAST(t.uid AS text), c.publication_id, c.publisher_kind, "
+            + "c.publisher_id, c.version_id, c.went_on_at, c.went_on_at, " + status + ", 0, '[]', '[]', c.went_on_at, "
+            + "5, 5, " + passed + ", 0, 0, 'NONE', 1 FROM " + tag + " t CROSS JOIN qb_publication_card c "
+            + "WHERE c.publication_id = CAST(? AS uuid) AND " + where, publication);
     }
 
     /** Copies the latest version of the row {@code where} picks once per row of {@code tag} (alias t), overriding. */
@@ -336,6 +378,22 @@ class AudienceCountScaleIT extends TreeItSupport {
             Cond.range("tenure", 1, 120, "MONTHS_SINCE"), Cond.range("passes", 1, 1000, "VALUE"),
             Cond.code("platformAchievement", "ach-b"), Cond.code("city", "JP:东京")));
 
+    /** P30 (在我这里): what takers did at the sponsor's own, alone and with the others. */
+    List<List<Cond>> hereSets() {
+        return List.of(
+            List.of(Cond.code("hereAnswered", hereQuizzes.get(0))),
+            List.of(Cond.code("herePassed", hereQuizzes.get(1)), Cond.code("herePassed", hereQuizzes.get(0))),
+            List.of(Cond.range("hereAnswers", 2, 1000, "VALUE")),
+            List.of(Cond.code("hereTier", hereTree.advanced()), Cond.code("hereTier", hereTree.basics())),
+            List.of(Cond.code("hereAchievement", "ach-s")),
+            // Another owner's achievement under the sponsor's key: nobody.
+            List.of(Cond.code("hereAchievement", "ach-a")),
+            List.of(Cond.code("hereAnswered", hereQuizzes.get(1)), Cond.range("hereAnswers", 1, 1, "VALUE"),
+                Cond.code("hereTier", hereTree.basics()), Cond.code("interest", "MUSIC"),
+                Cond.range("passes", 1, 1000, "VALUE"), Cond.code("platformAchievement", "ach-a"),
+                Cond.code("herePassed", hereQuizzes.get(0)), Cond.code(CUSTOM_SINGLE, "o1")));
+    }
+
     /** Orders to try with a set: none, the set's keys forward and backward, and one naming a key not in the set. */
     static List<String> orders(List<Cond> set) {
         List<String> keys = set.stream().map(Cond::key).distinct().toList();
@@ -353,7 +411,9 @@ class AudienceCountScaleIT extends TreeItSupport {
         render();
         seedTo(EQUIVALENCE_TAKERS);
         int compared = 0;
-        for (List<Cond> set : SETS) {
+        List<List<Cond>> sets = new ArrayList<>(SETS);
+        sets.addAll(hereSets());
+        for (List<Cond> set : sets) {
             conditions(set);
             for (String order : orders(set)) {
                 for (String regions : java.util.Arrays.asList(null, "JP", "CN,US")) {
@@ -362,6 +422,18 @@ class AudienceCountScaleIT extends TreeItSupport {
                         .isEqualTo(before);
                     compared++;
                 }
+            }
+        }
+        // The sponsor's own data tells takers apart (some, not all), and another owner's achievement counts for nobody.
+        List<List<Cond>> here = hereSets();
+        for (int i = 0; i < here.size() - 1; i++) {
+            conditions(here.get(i));
+            Map<String, String> row = direct(renderedNew, null, "");
+            long takers = Long.parseLong(row.get("takers"));
+            if (i == 5) {
+                assertThat(takers).as("another owner's achievement").isZero();
+            } else {
+                assertThat(takers).as(here.get(i).toString()).isPositive().isLessThan(Long.parseLong(row.get("reached")));
             }
         }
         // The data reaches every kind of result, and the API gives what the statement gives.

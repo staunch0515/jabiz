@@ -7,7 +7,7 @@
 
 - 对象：发起方（FAQ 的 `audience` = `SPONSOR`）
 - 分类：`PUBLISHING`
-- 页面：发起方资料的"概况"页（`/sponsor/profile`）页头的"导入与导出"菜单；发布列表的"提交全部草稿"
+- 页面：发起方资料的"概况"页（`/sponsor/profile`）页头的"导入与导出"菜单
 - 参数（写进文案的是缺省值，改了参数时同步改这里）：超过 100 MB 的导出先确认（`qb.package.confirm-bytes`）；导入记录保留 90 天（`qb.package.import-retention-days`）
 
 ## 帮助页
@@ -26,7 +26,7 @@
 - 共享视频只在这里也有同一个已共享的视频时才挂上，否则会列出来，导入后请重新选择。
 - 发布一律导入为草稿，开始时间是导入时的下一个整点，天数与原来相同。
 
-**导入以后要逐个审核**：导入以后一切都照常审核，与手填的一样：入驻申请、主页、知识结构图和每个发布都要逐个审核，没有免审。导入完成后点"提交全部草稿"（发布列表上也有这个按钮）：先提交知识结构图，再逐个提交发布；不能提交的会跳过并说明原因（例如账户余额不足、发布绑定的图还没生效）。图审核通过后再点一次即可提交其余的发布。
+**导入以后要逐个审核**：导入以后一切都照常审核，与手填的一样：入驻申请、主页、知识结构图和每个发布都要逐个审核，没有免审。导入完成后逐个提交：先在"技能"里提交知识结构图，图审核通过后，再逐个打开发布的草稿点"提交审核"（草稿还差什么，页面会写明）。
 
 **中断后继续或放弃**：导入一步一步进行，页面显示进行到第几步。中途停了（网络断开、某一步被拒），已完成的步骤保留；排除原因后再选同一个文件点"继续"，从停下的地方接着导入，不会生成两份。不想继续时点"放弃导入"：这次导入生成的知识结构图、知识问答和发布草稿会被删除；资料部分保持导入后的样子。
 
@@ -44,7 +44,7 @@
 - 共有動画は、ここにも同じ共有動画が共有されているときだけ付けます。そうでないものは一覧で表示されるので、インポート後に選び直してください。
 - 公開はすべて下書きとしてインポートします。開始日時はインポート時の次の正時、日数は元と同じです。
 
-**インポートした後はひとつずつ審査されます**：インポートした後は、手で入力したときと同じように、主催者申請、ページ、知識マップ、各公開がひとつずつ審査されます。審査なしになるものはありません。インポートが終わったら「すべての下書きを申請」を押します（公開一覧にも同じボタンがあります）。まず知識マップ、次に公開をひとつずつ申請し、申請できないものは理由を示して飛ばします（残高不足、公開が結び付く知識マップがまだ有効でない、など）。知識マップが承認されたら、もう一度押すと残りの公開を申請できます。
+**インポートした後はひとつずつ審査されます**：インポートした後は、手で入力したときと同じように、主催者申請、ページ、知識マップ、各公開がひとつずつ審査されます。審査なしになるものはありません。インポートが終わったら、ひとつずつ申請します。まず「スキル」で知識マップを申請し、承認されたら、公開の下書きをひとつずつ開いて「審査に提出」を押します（下書きに足りないものはページに示されます）。
 
 **中断したときの再開と中止**：インポートは 1 ステップずつ進み、何ステップ目かが表示されます。途中で止まったとき（通信が切れた、あるステップが拒否された）は、完了したステップはそのまま残ります。原因を取り除いて同じファイルを選び直し「続ける」を押すと、止まったところから続けます。二重に作成されることはありません。続けないときは「インポートを中止」を押します。このインポートで作成した知識マップ、クイズ、公開の下書きは削除され、プロフィール部分はインポートしたままです。
 
@@ -62,6 +62,6 @@
 - A shared video is attached only when the same video is shared here too; otherwise it is listed: choose one again after the import.
 - Every publication is imported as a draft, starting at the next full hour after the import and running as many days as before.
 
-**After an import, everything is reviewed one by one**: just as if you had entered it by hand, your application, your page, your knowledge map and each publication are reviewed one by one; nothing skips the review. When the import is done, choose "Submit all drafts" (the publication list has the same button): first the knowledge maps, then each publication; one that cannot be submitted is skipped with the reason (for example, not enough Kudos in your wallet, or the map a publication is bound to is not in effect yet). Once the map is approved, choose it again to submit the rest.
+**After an import, everything is reviewed one by one**: just as if you had entered it by hand, your application, your page, your knowledge map and each publication are reviewed one by one; nothing skips the review. When the import is done, submit them one by one: first the knowledge map, under Skills; once it is approved, open each publication draft and choose "Submit for review" (the draft says what it still lacks).
 
 **Going on or giving up**: the import goes step by step, and the page shows which step it is on. If it stops half-way (the connection drops, a step is refused), the steps done stay. Remove the cause, pick the same file again and choose "Continue": it goes on where it stopped and never makes anything twice. If you do not want to go on, choose "Give up the import": the knowledge maps, quizzes and publication drafts this import made are deleted; the profile part stays as imported.
