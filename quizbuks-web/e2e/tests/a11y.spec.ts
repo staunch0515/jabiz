@@ -197,6 +197,9 @@ for (const appearance of ['light', 'dark'] as const) {
       await openArea(page, area)
       await expect(page.getByTestId('page-title')).toBeVisible()
       await expect(page.getByTestId(ready)).toBeVisible()
+      // The counter's 全屏 button fades in from disabled when the counter code arrives; axe run during that fade reads
+      // the half-faded label as too faint (CI, #1033). Checked once the code is there.
+      if (area === 'scholars') await expect(page.getByTestId('counter-fullscreen')).toBeEnabled()
       await expectAccessible(page, at(`sponsor area ${area}`))
     }
     // Q119a: the Takers' other tabs, the quizzes' media and texts.

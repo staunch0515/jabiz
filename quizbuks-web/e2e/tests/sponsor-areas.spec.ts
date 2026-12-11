@@ -66,8 +66,10 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expectAccessible(page, 'sponsor name menu')
   await page.getByTestId('name-menu-staff').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
-  // S1, board D0: on a page under the name, the name is in the accent colour.
-  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\btext-primary\b/)
+  // S30–S36 (P32b2): on a page under the name, the name pill is the current area as the boards draw it (ink outline, chip fill).
+  await expect(page.getByTestId('avatar-menu-open')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\bbg-secondary\b/)
+  await expect(page.getByTestId('avatar-menu-open')).not.toHaveClass(/\btext-primary\b/)
   // Q119g (S30–S37): the Sponsor's pages share one row of tabs (the benefits only with a benefit role).
   const row = page.getByTestId('company').getByRole('navigation')
   await expect(row.getByRole('link')).toHaveText(['Public page', 'Sponsor profile', 'Staff',
