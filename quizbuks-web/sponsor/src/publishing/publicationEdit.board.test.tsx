@@ -285,17 +285,22 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(add).toHaveTextContent(/^＋ 加条件/)
     expect(within(add).getByTestId('audience-find')).toHaveAttribute('placeholder', '找条件项目')
     const profile = within(add).getByRole('group', { name: '学者资料' })
-    // In headquarters' order of the rules (here the board's): the board's three groups (在我这里 waits, #827).
+    // In headquarters' order of the rules (here the board's): the board's three groups (P30: 在我这里 too).
     expect(within(profile).getAllByRole('button').map((b) => b.textContent))
       .toEqual(['居住的国家或地区', '城市', '年龄', '性别', '使用的语言', '职业', '兴趣'])
     expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label')))
-      .toEqual(['学者资料', '在好好学习吧', '自定义项目'])
+      .toEqual(['学者资料', '在我这里', '在好好学习吧', '自定义项目'])
+    // P30: 在我这里's five, as the board's catalog names them (the tier graph's name follows once read: audienceHere.test).
+    expect(within(within(add).getByRole('group', { name: '在我这里' })).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['答过某个知识问答', '合格过某个知识问答', '在这里答完几次', expect.stringMatching(/^是我的哪一层/), '有我的某个成就'])
     expect(within(within(add).getByRole('group', { name: '在好好学习吧' })).getAllByRole('button').map((b) => b.textContent))
       .toEqual(['成为学者多久', '一共合格几次', '有平台的某个成就'])
     expect(within(add).getByTestId('audience-add-custom')).toHaveTextContent('每周喝几次茶新建一个项目')
     // Q119r: searching hides the groups (and headings) with nothing found; none found says so.
     await userEvent.type(within(add).getByTestId('audience-find'), '合格')
-    expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['在好好学习吧'])
+    // P30: 「合格过某个知识问答」 (在我这里) and 「一共合格几次」 (在好好学习吧).
+    expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label')))
+      .toEqual(['在我这里', '在好好学习吧'])
     expect(within(add).queryByTestId('audience-new-item')).toBeNull()
     await userEvent.clear(within(add).getByTestId('audience-find'))
     await userEvent.type(within(add).getByTestId('audience-find'), '茶')

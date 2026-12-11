@@ -883,8 +883,8 @@ export const SPONSOR_KIND = 'SPONSOR'
  */
 /** The rules (`AudienceCriteria.RULE_KEYS`); `custom` manages and prices every Sponsor's custom items, each one a line (Q119d §9). */
 // In board S11's order (Q119r), as AudienceCriteria.RULE_KEYS: the default order until headquarters set theirs.
-export const AUDIENCE_RULE_KEYS = ['city', 'age', 'gender', 'language', 'occupation', 'interest', 'tenure', 'passes',
-  'platformAchievement', 'custom'] as const
+export const AUDIENCE_RULE_KEYS = ['city', 'age', 'gender', 'language', 'occupation', 'interest', 'hereAnswered',
+  'herePassed', 'hereAnswers', 'hereTier', 'hereAchievement', 'tenure', 'passes', 'platformAchievement', 'custom'] as const
 
 export const AUDIENCE_PRICING = {
   rulesSet: 'QB_AUDIENCE_RULES_SET',

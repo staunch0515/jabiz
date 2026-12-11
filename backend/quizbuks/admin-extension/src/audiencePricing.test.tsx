@@ -64,7 +64,8 @@ describe('the audience rules page (Q47c)', () => {
     const rows = await screen.findAllByTestId('audience-rule-row')
     // The managed order: interest (5) first, then the code's order at its defaults.
     expect(rows.map((row) => row.dataset.rule)).toEqual(['interest', 'city', 'age', 'gender', 'language',
-      'occupation', 'tenure', 'passes', 'platformAchievement', 'custom'])
+      'occupation', 'hereAnswered', 'herePassed', 'hereAnswers', 'hereTier', 'hereAchievement', 'tenure', 'passes',
+      'platformAchievement', 'custom'])
     expect(within(rows[0]).getByTestId('audience-rule-enabled')).not.toBeChecked()
     expect(rows[1]).toHaveTextContent('As shipped')
     await expectAccessible(container)
@@ -77,10 +78,15 @@ describe('the audience rules page (Q47c)', () => {
       { ruleKey: 'gender', enabled: true, billable: true, sortOrder: 30 },
       { ruleKey: 'language', enabled: true, billable: true, sortOrder: 40 },
       { ruleKey: 'occupation', enabled: true, billable: true, sortOrder: 50 },
-      { ruleKey: 'tenure', enabled: true, billable: true, sortOrder: 70 },
-      { ruleKey: 'passes', enabled: true, billable: true, sortOrder: 80 },
-      { ruleKey: 'platformAchievement', enabled: true, billable: true, sortOrder: 90 },
-      { ruleKey: 'custom', enabled: true, billable: true, sortOrder: 100 }] }))
+      { ruleKey: 'hereAnswered', enabled: true, billable: true, sortOrder: 70 },
+      { ruleKey: 'herePassed', enabled: true, billable: true, sortOrder: 80 },
+      { ruleKey: 'hereAnswers', enabled: true, billable: true, sortOrder: 90 },
+      { ruleKey: 'hereTier', enabled: true, billable: true, sortOrder: 100 },
+      { ruleKey: 'hereAchievement', enabled: true, billable: true, sortOrder: 110 },
+      { ruleKey: 'tenure', enabled: true, billable: true, sortOrder: 120 },
+      { ruleKey: 'passes', enabled: true, billable: true, sortOrder: 130 },
+      { ruleKey: 'platformAchievement', enabled: true, billable: true, sortOrder: 140 },
+      { ruleKey: 'custom', enabled: true, billable: true, sortOrder: 150 }] }))
   })
 })
 
@@ -114,7 +120,9 @@ describe('the audience prices pages (Q47c)', () => {
       minimumFee: 800, reason: 'New season', prices: [{ ruleKey: 'city', dailyPrice: 0 },
         { ruleKey: 'age', dailyPrice: 0 }, { ruleKey: 'gender', dailyPrice: 50 },
         { ruleKey: 'language', dailyPrice: 0 }, { ruleKey: 'occupation', dailyPrice: 0 },
-        { ruleKey: 'interest', dailyPrice: 0 }, { ruleKey: 'tenure', dailyPrice: 0 }, { ruleKey: 'passes', dailyPrice: 0 },
+        { ruleKey: 'interest', dailyPrice: 0 }, { ruleKey: 'hereAnswered', dailyPrice: 0 },
+        { ruleKey: 'herePassed', dailyPrice: 0 }, { ruleKey: 'hereAnswers', dailyPrice: 0 },
+        { ruleKey: 'hereTier', dailyPrice: 0 }, { ruleKey: 'hereAchievement', dailyPrice: 0 }, { ruleKey: 'tenure', dailyPrice: 0 }, { ruleKey: 'passes', dailyPrice: 0 },
         { ruleKey: 'platformAchievement', dailyPrice: 0 }, { ruleKey: 'custom', dailyPrice: 0 }] }))
   })
 

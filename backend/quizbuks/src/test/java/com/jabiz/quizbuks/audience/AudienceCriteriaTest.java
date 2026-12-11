@@ -80,13 +80,14 @@ class AudienceCriteriaTest {
     void theCriteriaHaveDistinctKeysAndBillingKeys() {
         assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::key).doesNotHaveDuplicates()
             .containsExactly("gender", "age", "occupation", "interest", "city", "language", "tenure", "passes",
-                "platformAchievement");
+                "platformAchievement", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement");
         assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::billingKey).doesNotHaveDuplicates()
             .allMatch(key -> key.startsWith("audience."));
         // Each is a rule of its own (priced and opened apart), the custom items one more.
         // In board S11's order (Q119r): the default one until headquarters set theirs; every criterion is one.
         assertThat(AudienceCriteria.RULE_KEYS).containsExactly("city", "age", "gender", "language", "occupation",
-            "interest", "tenure", "passes", "platformAchievement", "custom");
+            "interest", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", "tenure", "passes", "platformAchievement",
+            "custom");
         assertThat(AudienceCriteria.RULE_KEYS).containsAll(AudienceCriteria.ALL.stream().map(AudienceCriterion::key).toList());
         assertThat(AudienceCriteria.ANSWERED_KEYS).containsExactly("gender", "age", "occupation", "interest");
     }

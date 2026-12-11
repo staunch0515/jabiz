@@ -11,7 +11,8 @@ export const audiencePricingMenu = {
 export const audiencePricingMessages = {
   en: {
     names: { gender: 'Gender', age: 'Age', occupation: 'Occupation', interest: 'Interests', city: 'City',
-      language: 'Language used', tenure: 'Time as a scholar', passes: 'Times passed', platformAchievement: 'A platform achievement',
+      language: 'Language used', hereAnswered: 'Answered one of their quizzes', herePassed: 'Passed one of their quizzes',
+      hereAnswers: 'Times answered with them', hereTier: 'Their level', hereAchievement: 'Holds one of their achievements', tenure: 'Time as a scholar', passes: 'Times passed', platformAchievement: 'A platform achievement',
       custom: 'Custom item (each)' },
     rulesTitle: 'Audience rules',
     rulesDescription: 'The rules Sponsors may aim a publication by. A closed rule cannot be chosen any more (submitted publications keep theirs); a rule not charged for costs nothing in any price list. New kinds of rule are developed.',
@@ -45,7 +46,8 @@ export const audiencePricingMessages = {
   },
   zh: {
     names: { gender: '性别', age: '年龄', occupation: '职业', interest: '兴趣', city: '城市', language: '使用的语言',
-      tenure: '成为学者多久', passes: '一共合格几次', platformAchievement: '有平台的某个成就', custom: '自定义项目（每条）' },
+      hereAnswered: '在发起方那里答过某个知识问答', herePassed: '在发起方那里合格过某个知识问答', hereAnswers: '在发起方那里答完几次',
+      hereTier: '是发起方的哪一层', hereAchievement: '有发起方的某个成就', tenure: '成为学者多久', passes: '一共合格几次', platformAchievement: '有平台的某个成就', custom: '自定义项目（每条）' },
     rulesTitle: '受众规则',
     rulesDescription: '发起方可以用来定向发布的规则。关闭的规则不能再被选择（已提交的发布保持不变）；不计费的规则在任何价目表中都不收费。新的规则种类需要开发。',
     rule: '规则',
@@ -78,7 +80,8 @@ export const audiencePricingMessages = {
   },
   ja: {
     names: { gender: '性別', age: '年齢', occupation: '職業', interest: '興味・関心', city: '都市', language: '使用言語',
-      tenure: '学者になってからの期間', passes: '合格した回数', platformAchievement: 'プラットフォームの実績', custom: 'カスタム項目（1件ごと）' },
+      hereAnswered: '主催者のクイズに回答した', herePassed: '主催者のクイズに合格した', hereAnswers: '主催者のところで回答した回数',
+      hereTier: '主催者のどのレベルか', hereAchievement: '主催者の実績を持っている', tenure: '学者になってからの期間', passes: '合格した回数', platformAchievement: 'プラットフォームの実績', custom: 'カスタム項目（1件ごと）' },
     rulesTitle: 'オーディエンスの条件',
     rulesDescription: '主催者が公開の対象を絞り込める条件です。提供を止めた条件は選べなくなります（提出済みの公開はそのまま）。課金しない条件はどの価格表でも無料です。新しい種類の条件は開発が必要です。',
     rule: '条件',

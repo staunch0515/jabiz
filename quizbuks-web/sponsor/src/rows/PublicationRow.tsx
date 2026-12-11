@@ -103,6 +103,14 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
           {draft && (p.rejectReason || p.rejectCode) && (
             <Badge variant="destructive" data-testid="publication-sent-back">{t('publishing.list.sentBack')}</Badge>
           )}
+          {p.tiers && p.tiers.length > 0 && (
+            // P30 (board S10): 「高级茶客专享」, the levels its 「是我的哪一层」 condition names.
+            <Badge variant="outline" className="bg-qb-reward/25 text-qb-reward-foreground border-transparent dark:text-foreground"
+              data-testid="publication-tiers">
+              {t('rows.publication.tiersOnly', { tiers: p.tiers.map((name) => pickText(name, lang).text)
+                .join(t('rows.publication.itemsJoin')) })}
+            </Badge>
+          )}
           {p.status === 'PAUSED' && <Badge variant="outline">{t('rows.publication.paused')}</Badge>}
           {p.fundsShort && (
             <Badge variant="warning" data-testid="publication-funds-short">{t('publishing.list.fundsShort')}</Badge>

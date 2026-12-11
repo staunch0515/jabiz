@@ -56,6 +56,28 @@ class AudienceDerivedTest {
         assertThat(AudienceDerived.derived("city")).isFalse();
     }
 
+    @Test
+    void theRowsOfThePublishersOwnAreOneEachSortedAndTheCountCapped() {
+        AudienceDerived.Here here = new AudienceDerived.Here(List.of("q2", "q1", "q2"), List.of("q1"), 1500,
+            List.of("n1"), List.of());
+        List<ProfileRow> rows = AudienceDerived.rows(new AudienceDerived.Sources(null, null, null, List.of(), List.of(),
+            here));
+        assertThat(rows).contains(new ProfileRow("hereAnswered", "q1", null), new ProfileRow("hereAnswered", "q2", null),
+            new ProfileRow("herePassed", "q1", null), new ProfileRow("hereAnswers", null, 1000),
+            new ProfileRow("hereTier", "n1", null));
+        assertThat(rows).filteredOn(row -> row.key().equals("hereAnswered")).hasSize(2);
+        assertThat(rows).noneMatch(row -> row.key().equals("hereAchievement"));
+        // Nothing done with them: the count is 0, so 「至少 1 次」 leaves them out; no sources read, no rows.
+        assertThat(AudienceDerived.rows(new AudienceDerived.Sources(null, null, null, List.of(), List.of(),
+            new AudienceDerived.Here(List.of(), List.of(), 0, List.of(), List.of()))))
+            .contains(new ProfileRow("hereAnswers", null, 0));
+        assertThat(AudienceDerived.rows(new AudienceDerived.Sources(null, null, null, List.of(), List.of())))
+            .noneMatch(row -> AudienceDerived.here(row.key()));
+        assertThat(AudienceDerived.needed(List.of("hereTier"))).isTrue();
+        assertThat(AudienceDerived.here("hereTier")).isTrue();
+        assertThat(AudienceDerived.here("passes")).isFalse();
+    }
+
     private static Integer tenure(List<ProfileRow> rows) {
         return rows.stream().filter(r -> r.key().equals("tenure")).findFirst().orElseThrow().number();
     }

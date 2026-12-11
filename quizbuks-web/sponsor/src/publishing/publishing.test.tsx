@@ -1927,7 +1927,8 @@ describe('customer matching (Q47)', () => {
     // 「＋ 加条件」 is always open: every item under where it comes from, those in use too, found by its name.
     const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Taker's profile" })
     expect(within(offered).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['Country or region of residence', 'Gender', 'Age', 'Occupation', 'Interests', 'City', 'Language used'])
+      // P30 (S11-2): the board's order while headquarters saved none.
+      .toEqual(['Country or region of residence', 'City', 'Age', 'Gender', 'Language used', 'Occupation', 'Interests'])
     expect(screen.getByTestId('audience-age-on')).toHaveAttribute('data-added', 'true')
     await userEvent.type(screen.getByTestId('audience-find'), 'gen')
     expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gender'])
@@ -2026,9 +2027,10 @@ describe('customer matching (Q47)', () => {
     await saveNow()
     await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Takers'))
     expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1)
+    // P30 (S11-2): in the board's order (年龄 before 性别) while headquarters saved none.
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toEqual([{ publicationId: 'p1', baseRevision: 4, criteria: [
-      { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }, { key: 'age', min: 20, max: 39 }] }])
-    expect(processCalls('QB_AUDIENCE_COUNT').at(-1)).toEqual({ publicationId: 'p1', order: ['gender', 'age'] })
+      { key: 'age', min: 20, max: 39 }, { key: 'gender', options: ['FEMALE', 'NO_ANSWER'] }] }])
+    expect(processCalls('QB_AUDIENCE_COUNT').at(-1)).toEqual({ publicationId: 'p1', order: ['age', 'gender'] })
 
     // The next save carries the revision the conditions' save answered.
     await userEvent.click(screen.getByTestId('audience-age-off'))

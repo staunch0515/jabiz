@@ -22,7 +22,9 @@ const base = { regions: 'JP', starts: 0, completions: 0, passes: 0, winners: 0, 
 const ROWS = [
   { ...base, publicationId: 'p3', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山', versionLabel: 'v1.2',
     status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', prizeName: '试饮装', completions: 41, passes: 12, winners: 12,
-    maxWinners: 50, startAt: '2026-11-26T01:00:00Z', endAt: '2099-12-02T11:00:00Z' },
+    maxWinners: 50, startAt: '2026-11-26T01:00:00Z', endAt: '2099-12-02T11:00:00Z',
+    // P30: its 「是我的哪一层」 condition names one level (the template's JSON list of names).
+    tiers: JSON.stringify([{ zh: '高级茶客', en: 'Senior tea lover' }]) },
   { ...base, publicationId: 'p5', name: '台地茶和古树茶，喝得出来吗', quizTitle: '台地茶与古树茶', versionLabel: 'v1.1',
     status: 'LIVE', completions: 12, passes: 7, budgetCap: '5000', spent: '420', startAt: '2026-11-20T01:00:00Z',
     endAt: '2099-12-22T11:00:00Z' },
@@ -119,6 +121,9 @@ describe('board S10 发布列表', () => {
     const [leaf, terrace] = within(live).getAllByTestId('publication-row')
     expect(within(leaf).getByTestId('publication-sub')).toHaveTextContent('知识问答「一片叶子背后的山」第 3 版 · 到店兑换')
     expect(within(leaf).getByTestId('publication-answered')).toHaveTextContent('41 人答12 人合格')
+    // P30 (S10): 「高级茶客专享」 on the row whose 「是我的哪一层」 names that level; none on the others.
+    expect(within(leaf).getByTestId('publication-tiers')).toHaveTextContent(/^高级茶客专享$/)
+    expect(within(terrace).queryByTestId('publication-tiers')).toBeNull()
     // Q119v (S10): the figure column has one width in every group, so the figures line up under each other.
     expect(within(leaf).getByTestId('publication-answered')).toHaveClass('flex-[0_0_11rem]')
     expect(within(leaf).getByTestId('publication-left')).toHaveTextContent(/^试饮装还剩 38 \/ 50 份$/)

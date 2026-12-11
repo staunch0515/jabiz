@@ -1116,12 +1116,17 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
               items={customItems.data} steps={count?.steps} reached={count?.reached}
               sponsorName={sponsor.data?.company}
               countLine={publicationId
-                ? <AudienceCountLine count={count} pending={counted.isFetching || dirty || save.isPending} /> : undefined}
+                ? <AudienceCountLine count={count} pending={counted.isFetching || dirty || save.isPending}
+                  // P30 (S11-3): a failed count, or a failed read it waits for, says so with 「重试」.
+                  failed={counted.isError || (customItems.isError && customItems.data === undefined)}
+                  onRetry={() => {
+                    if (customItems.isError) void customItems.refetch()
+                    void counted.refetch()
+                  }} /> : undefined}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
               touch()
             }} />}
-          {counted.isError && <p className="text-destructive text-sm" role="alert">{problemText(counted.error)}</p>}
         </div>
       )}
       {/* F-S11: the quiz's video cannot be played in mainland China, which these regions reach (a notice only). */}

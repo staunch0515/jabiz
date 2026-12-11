@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { textIn } from '../criteria/api'
+import { runQuery } from '@jabiz/client'
 import { criterionOf, readPlatformAchievements, type Condition } from '../qb/audience'
+import { AUDIENCE } from '../qb/ids'
 import { cityName, cityOfKey } from '../qb/cities'
 import { QB } from '../qb/messages'
 import { SPONSOR } from '../messages'
@@ -15,16 +17,67 @@ export function usePlatformAchievements(enabled: boolean) {
     enabled })
 }
 
+/** P30 (「在我这里」): a quiz, tier level or achievement of the Sponsor's own a condition may name. */
+export interface HereValue {
+  kind: 'QUIZ' | 'TIER' | 'ACHIEVEMENT'
+  id: string
+  /** A quiz's title; a level's or an achievement's names by language. */
+  name: string | Record<string, string>
+  /** A level's graph and its names by language. */
+  treeId: string | null
+  treeName: Record<string, string> | null
+}
+
+/** The query of the Sponsor's own values (`qb.sponsor.audience-here-values`), shared by the editors and the lines. */
+export const HERE_VALUES_QUERY = ['audience', 'here-values'] as const
+
+/** The criterion's kind of value. */
+export const HERE_KIND: Record<string, HereValue['kind']> = {
+  hereAnswered: 'QUIZ', herePassed: 'QUIZ', hereTier: 'TIER', hereAchievement: 'ACHIEVEMENT',
+}
+
+function json(value: unknown): Record<string, string> | null {
+  if (value == null) return null
+  if (typeof value === 'object') return value as Record<string, string>
+  try {
+    const parsed: unknown = JSON.parse(String(value))
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, string> : null
+  } catch {
+    return null
+  }
+}
+
+/** Reads the Sponsor's quizzes, tier levels and achievements, in their order. */
+export async function readHereValues(): Promise<HereValue[]> {
+  const rows = (await runQuery<Record<string, unknown>>(AUDIENCE.hereValues, { params: {}, limit: 1000 })).items
+  return rows.map((row) => {
+    const kind = String(row.kind) as HereValue['kind']
+    return { kind, id: String(row.valueId),
+      name: kind === 'QUIZ' ? String(row.name ?? '') : json(row.name) ?? {},
+      treeId: row.treeId == null ? null : String(row.treeId), treeName: json(row.treeName) }
+  })
+}
+
+/** P30: the Sponsor's own values, read once while `enabled` (a 「在我这里」 condition names them, or may). */
+export function useHereValues(enabled: boolean) {
+  return useQuery({ queryKey: HERE_VALUES_QUERY, queryFn: readHereValues, staleTime: 60_000, enabled })
+}
+
+/** A value's name in the page's language. */
+export const hereName = (value: HereValue, lang: string) =>
+  typeof value.name === 'string' ? value.name : textIn(value.name, lang)
+
 /**
  * Q119r: how a built-in condition's values read, the same in the builder's chips, the closed section's line and the
  * summary: an option by its label (a city by the list's name in the page's language, an achievement by its name), a
  * range as 「20 – 45 岁」, and 「至少 N」's least as 「6 个月」 / 「3 次」.
  */
-export function useBuiltInValues(enabled = true) {
+export function useBuiltInValues(enabled = true, hereEnabled = enabled) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const lang = i18n.language
   const achievements = usePlatformAchievements(enabled)
+  const here = useHereValues(hereEnabled)
   const option = (key: string, code: string) => {
     if (key === 'city') {
       const city = cityOfKey(code)
@@ -33,6 +86,10 @@ export function useBuiltInValues(enabled = true) {
     if (key === 'platformAchievement') {
       const found = achievements.data?.find((a) => a.achievementId === code)
       return (found && textIn(found.name, lang)) || '…'
+    }
+    if (HERE_KIND[key]) {
+      const found = here.data?.find((value) => value.kind === HERE_KIND[key] && value.id === code)
+      return (found && hereName(found, lang)) || '…'
     }
     return tQb(`audience.${key}Options.${code}`)
   }
@@ -52,5 +109,5 @@ export function useBuiltInValues(enabled = true) {
     return condition.min == null || condition.max == null ? []
       : [t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit: unitOf(condition.key) })]
   }
-  return { option, values, achievements }
+  return { option, values, achievements, here }
 }

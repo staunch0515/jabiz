@@ -43,6 +43,7 @@ const en = {
       missing_one: '{{count}} item to go',
       missing_other: '{{count}} items to go',
       itemsJoin: ', ',
+      tiersOnly: '{{tiers}} only',
     },
     publications: {
       all: 'All',
@@ -170,6 +171,7 @@ const zh: typeof en = {
       missing_one: '还差 {{count}} 项',
       missing_other: '还差 {{count}} 项',
       itemsJoin: '、',
+      tiersOnly: '{{tiers}}专享',
     },
     publications: {
       all: '全部',
@@ -297,6 +299,7 @@ const ja: typeof en = {
       missing_one: 'あと {{count}} 項目',
       missing_other: 'あと {{count}} 項目',
       itemsJoin: '、',
+      tiersOnly: '{{tiers}}限定',
     },
     publications: {
       all: 'すべて',
