@@ -192,6 +192,13 @@ describe('the check section as board S11c draws it (P29b)', () => {
     }
   })
 
+  it('writes a problem the server words as a sentence as it is (QB_TIER_NO_REWARD)', async () => {
+    await i18next.changeLanguage('zh')
+    show({ problems: [{ field: 'tiers', code: 'QB_TIER_NO_REWARD', message: '还没有给奖励的档位：至少一档要给奖励。' }] })
+    expect(texts('check-todo-row-name')).toEqual(['奖励'])
+    expect(texts('check-todo-row-text')).toEqual(['还没有给奖励的档位：至少一档要给奖励。'])
+  })
+
   it('draws grey rows while the check has not answered, never 「还没设」', async () => {
     await i18next.changeLanguage('zh')
     show({ loading: true })

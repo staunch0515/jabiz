@@ -154,6 +154,7 @@ const WORDED_CODES: ReadonlySet<string> = new Set(['QB_TIER_NO_REWARD'])
 export function useProblemWords(): (problem: Pick<Problem, 'field' | 'message'> & { code?: string }) => string {
   const { t } = useTranslation(SPONSOR)
   return (problem) => {
+    if (problem.code && WORDED_CODES.has(problem.code)) return problem.message
     const place = problemPlace(problem.field)
     if (place && problem.code === FIELD_REQUIRED) return t('publishing.summary.required', { field: t(`publishing.field.${place}`) })
     return place ? `${t(`publishing.field.${place}`)}: ${problem.message}` : problem.message
