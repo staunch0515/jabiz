@@ -19,6 +19,11 @@ export interface MySponsor {
   contactName: string | null
   avatar: string | null
   reviewStatus: ReviewStatus
+  /**
+   * Whether the account holds the Sponsor entry's role, so that it signs in at the Sponsor app. An operator's own
+   * sponsor and the first launch's are approved without it and join themselves (the platform's join).
+   */
+  joined: boolean
 }
 
 export interface Figures {
@@ -67,7 +72,7 @@ export async function readMySponsor(): Promise<MySponsor | null> {
   const row = (await runQuery<Row>(MY_SPONSOR_TEMPLATE.account, { params: {}, limit: 1 })).items[0]
   if (!row) return null
   return { company: str(row.company), contactName: str(row.contactName), avatar: str(row.avatar),
-    reviewStatus: String(row.reviewStatus) as ReviewStatus }
+    reviewStatus: String(row.reviewStatus) as ReviewStatus, joined: row.joined !== false }
 }
 
 /** Whether the signed-in taker is a sponsor too (the header's entry, the inbox's category). */

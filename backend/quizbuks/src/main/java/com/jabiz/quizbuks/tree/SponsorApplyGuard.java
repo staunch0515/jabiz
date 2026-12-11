@@ -1,5 +1,7 @@
 package com.jabiz.quizbuks.tree;
 
+import com.jabiz.quizbuks.identity.QbAccounts;
+import com.jabiz.quizbuks.identity.SponsorStatus;
 import com.jabiz.quizbuks.operator.QbOperators;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.security.GuardParam;
@@ -19,7 +21,9 @@ import java.util.function.Function;
  * gates ({@link TreeGates#open}: a node in effect of a platform map Takers light, a lit record of that map and node
  * without a revocation). No parameter (the default) is closed. Registration at the Sponsor pages and its mailed join
  * are not gated (D-Q69-9). An operator's own Sponsor (F-S1: its first lead's account) joins without it: that is how
- * the lead gets the Sponsor role.
+ * the lead gets the Sponsor role. So does an account whose onboarding is approved (the first launch's other sponsors
+ * of an operator, Q119m, written approved without the role): it was reviewed already, and the App's "my sponsor" page
+ * offers it the join.
  *
  * <p>Read by the platform before the check (platform decision D80, design 10 §15.18): the node's row and its map by
  * the parameter's value (not the user's rows), the user's lit records of that map and node, and the user's revocations
@@ -30,6 +34,7 @@ class SponsorApplyGuard implements SignUpGuard {
 
     static final String SPONSOR_ENTRY = "sponsor";
     static final String DIRECT_OF = "directSponsorOf";
+    static final String ONBOARDING = "sponsorOnboarding";
     static final String TREE = "gateTree";
     static final String NODE = "gateNode";
     static final String LITS = "gateLits";
@@ -51,6 +56,7 @@ class SponsorApplyGuard implements SignUpGuard {
     @Override
     public List<SignInLoad> loads() {
         return List.of(SignInLoad.of(DIRECT_OF, QbOperators.defaultDataset(QbOperators.OPERATOR), "directSponsorId"),
+            SignInLoad.of(ONBOARDING, QbAccounts.defaultDataset(QbAccounts.SPONSOR), "userId"),
             SignInLoad.global(TREE, QbTrees.defaultDataset(QbTrees.TREE)).whereParam("treeId", GATE, TREE_OF),
             SignInLoad.global(NODE, QbTrees.defaultDataset(QbTrees.NODE)).whereParam("treeId", GATE, TREE_OF)
                 .whereParam("nodeId", GATE, NODE_OF),
@@ -64,7 +70,8 @@ class SponsorApplyGuard implements SignUpGuard {
         if (!SPONSOR_ENTRY.equals(attempt.entry()) || attempt.path() != SignUpAttempt.Path.SIGNED_IN_JOIN) {
             return SignUpDecision.ALLOW;
         }
-        if (!attempt.rows(DIRECT_OF).isEmpty()) {
+        if (!attempt.rows(DIRECT_OF).isEmpty() || attempt.rows(ONBOARDING).stream()
+            .anyMatch(row -> SponsorStatus.APPROVED.equals(row.get("reviewStatus")))) {
             return SignUpDecision.ALLOW;
         }
         return open(attempt) ? SignUpDecision.ALLOW : SignUpDecision.refuse(REASON);

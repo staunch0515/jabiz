@@ -1,3 +1,4 @@
+import { joinEntry } from '@jabiz/client'
 import { Alert, AlertDescription, Badge, Button, ConfirmDialog, PageState, Spinner } from '@jabiz/ui'
 import { formatWhen } from '../qb/when'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -22,9 +23,7 @@ import {
   type Figures,
   type OnPublication,
 } from './api'
-
-/** The sponsor console, the other SPA of the same site (everything that moves Kudos is there). */
-export const SPONSOR_CONSOLE = '/sponsor/'
+import { openSponsorConsole, SPONSOR_CONSOLE } from './navigate'
 
 /**
  * A sponsor's own account in the app (Q68, docs/quizbuks/plans/Q68-sponsor-in-app.md): mostly to look at. Today's
@@ -81,14 +80,47 @@ export function MySponsorPage() {
       )}
       <div className="flex flex-col gap-2 border-t pt-4">
         <p className="text-muted-foreground text-sm">{t('mySponsor.consoleHint')}</p>
-        <Button asChild variant="outline" className="self-start">
-          <a href={SPONSOR_CONSOLE} data-testid="my-sponsor-console">
-            <ExternalLink aria-hidden />
-            {t('mySponsor.console')}
-          </a>
-        </Button>
+        <OpenConsole joined={sponsor.joined} />
       </div>
     </section>
+  )
+}
+
+/**
+ * "Open the Sponsor app". An operator's own sponsor and the first launch's are approved without the Sponsor role, which
+ * the person takes through the platform's join (no process grants it): for them the same button joins first, without a
+ * word of it (the requester, 2026-12-12: they are a Sponsor already), then opens the Sponsor app. The server's sign-up
+ * guard decides; a refusal says why.
+ */
+function OpenConsole({ joined }: { joined: boolean }) {
+  const { t } = useTranslation(APP)
+  const queryClient = useQueryClient()
+  const join = useMutation({
+    mutationFn: () => joinEntry('sponsor'),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: MY_SPONSOR_QUERY })
+      openSponsorConsole()
+    },
+  })
+  const busy = join.isPending || join.isSuccess
+  return (
+    <>
+      {join.isError && (
+        <Alert variant="destructive" data-testid="my-sponsor-console-refused">
+          <AlertDescription>{problemText(join.error)}</AlertDescription>
+        </Alert>
+      )}
+      <Button asChild variant="outline" className="self-start">
+        <a href={SPONSOR_CONSOLE} data-testid="my-sponsor-console" aria-disabled={busy || undefined}
+          onClick={joined ? undefined : (event) => {
+            event.preventDefault()
+            if (!busy) join.mutate()
+          }}>
+          {busy ? <Spinner /> : <ExternalLink aria-hidden />}
+          {t('mySponsor.console')}
+        </a>
+      </Button>
+    </>
   )
 }
 

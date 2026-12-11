@@ -5,6 +5,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
+import { openSponsorConsole } from './navigate'
+
+vi.mock('./navigate', () => ({ SPONSOR_CONSOLE: '/sponsor/', openSponsorConsole: vi.fn() }))
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -100,6 +103,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.mocked(openSponsorConsole).mockClear()
   window.history.replaceState(null, '', '/')
 })
 
@@ -140,6 +144,52 @@ describe('a Sponsor in the app (Q68)', () => {
     // Nothing that moves Kudos here: the console is linked for that.
     expect(screen.getByTestId('my-sponsor-console')).toHaveAttribute('href', '/sponsor/')
     await expectAccessible()
+  })
+
+  it('opens the Sponsor app with the same button for a Sponsor not in it yet, joining first without a word', async () => {
+    const api = server({ account: { ...ACCOUNT, joined: false } })
+    window.history.replaceState(null, '', '/my-sponsor')
+    render(<App />)
+    const open = await screen.findByTestId('my-sponsor-console')
+    // The requester (2026-12-12): they are a Sponsor already, so nothing says "apply" or "join".
+    expect(open).toHaveTextContent('Open QuizBuks for Sponsors')
+    expect(open).toHaveAttribute('href', '/sponsor/')
+    expect(screen.getByTestId('my-sponsor')).not.toHaveTextContent(/apply|join/i)
+    await expectAccessible()
+    await userEvent.click(open)
+    await waitFor(() => expect(openSponsorConsole).toHaveBeenCalledTimes(1))
+    expect(api.joined()).toBe(1)
+  })
+
+  it('says why when the join is refused, and opens nothing', async () => {
+    const api = server({ account: { ...ACCOUNT, joined: false }, refuseJoin: true })
+    window.history.replaceState(null, '', '/my-sponsor')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('my-sponsor-console'))
+    expect(await screen.findByTestId('my-sponsor-console-refused')).toBeInTheDocument()
+    expect(api.joined()).toBe(1)
+    expect(openSponsorConsole).not.toHaveBeenCalled()
+  })
+
+  it('only follows the link for a Sponsor who is in the Sponsor app', async () => {
+    const api = server({ account: { ...ACCOUNT, joined: true } })
+    window.history.replaceState(null, '', '/my-sponsor')
+    render(<App />)
+    const open = await screen.findByTestId('my-sponsor-console')
+    expect(open).toHaveAttribute('href', '/sponsor/')
+    // jsdom does not navigate; the page joins nothing and calls nothing of its own.
+    await userEvent.click(open)
+    expect(api.joined()).toBe(0)
+    expect(openSponsorConsole).not.toHaveBeenCalled()
+  })
+
+  it('takes a Sponsor from "Become a Sponsor" to their own page, never to applying', async () => {
+    server({ account: { ...ACCOUNT, joined: false } })
+    window.history.replaceState(null, '', '/become-sponsor')
+    render(<App />)
+    expect(await screen.findByTestId('my-sponsor')).toBeInTheDocument()
+    expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
+    expect(screen.queryByTestId('become-sponsor-challenge')).toBeNull()
   })
 
   it('pauses and resumes a publication after asking, and not one an administrator paused', async () => {

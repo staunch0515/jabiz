@@ -23,6 +23,7 @@
 | T16 | 视频资料是其他网站的网页，App 里只有一块空白 | 发起方、学者 | 设计如此（对方网站不允许嵌入） |
 | T17 | 视频文件（.mp4 等）在 App 里放不了，卡片只有封面与"打开视频" | 发起方、学者 | 设计如此（文件或服务器的问题） |
 | T18 | 发起方包导入中断后，某套知识问答的草稿是空的或只剩一部分 | 发起方 | 设计如此（F-F11a；页面在 F-F11b 起按此规划步骤，导入失败时说明草稿是空的） |
+| T19 | 发起方已通过（运营商负责人、首发的发起方），在发起方页面登录却被拒 | 发起方 | 已修复（2026-12-12）：学者 App「我的发起方」的「打开发起方」按钮先替本人加入 |
 
 ---
 
@@ -315,6 +316,23 @@
   答：複数のバージョンがあるクイズをインポートするときは、古い内容を消してから次のバージョンを入れます。その途中で止まると、下書きは空か一部だけになります。保存済みのバージョンはそのままです。同じファイルを選んで「続ける」を押すと下書きはそろいます。続けないときは「インポートを中止」を押してください。このような下書きは手で編集しないでください。
 - English · Q: After a sponsor package import stopped, a quiz's draft is empty.
   A: A quiz with several versions is imported by clearing the old content before each next version goes in; stopped in between, the draft is empty or partly there. Saved versions are not affected. Choose the same file and "Continue", and the draft is filled in again; to stop, choose "Give up the import". Do not edit such a draft by hand.
+
+## T19 发起方已通过，在发起方页面登录却被拒
+
+- **对象**：发起方（运营商的负责人、首发建立的发起方）。FAQ：`SPONSOR` / `ACCOUNT`
+- **状态**：已修复（2026-12-12）。staging 首发后实测：负责人在学者 App「我的发起方」中看到"已批准"与数据，在 `/sponsor/` 登录被拒，日志 `Sign-in of '…' refused: NO_ROLE`。
+- **现象**：「我的发起方」显示已批准，点「打开发起方页面」或直接登录发起方页面，提示这个账号不能登录这里。
+- **原因**：运营商的直营发起方与首发建立的发起方，入驻是直接写成"已通过"的，发起方角色却要本人加入发起方入口才有（对条款的同意不能代做，流程不授予角色）。以前只有"成为发起方"页能加入，而已是发起方的人根本不会去那一页。现在「我的发起方」的「打开…发起方」按钮在本人还没有发起方角色时先替他加入发起方入口（平台的加入，静默），再打开发起方页面。
+- **使用者的解决办法**：在学者 App 登录，打开「我的发起方」，点「打开…发起方」。之后照常在发起方页面登录。邮箱须已验证。
+
+**帮助页文案**
+
+- 中文 · 问：我的发起方已经通过了，为什么登录不了发起方页面？
+  答：由平台或运营商直接开通的发起方，第一次请从学者 App 进入：打开「我的发起方」，点「打开发起方页面」的按钮，之后照常登录即可。
+- 日本語 · 問：主催者は承認済みなのに、主催者ページにログインできません。
+  答：プラットフォームや運営パートナーが用意した主催者は、初回は App から入ってください。「主催者アカウント」で主催者ページを開くボタンを押すと、以降は通常どおりログインできます。
+- English · Q: My Sponsor account is approved, but I cannot sign in to the Sponsor app.
+  A: A Sponsor set up by the platform or an operator goes in from the App the first time: open "My Sponsor account" and choose the button that opens the Sponsor app; after that you sign in as usual.
 
 ---
 
