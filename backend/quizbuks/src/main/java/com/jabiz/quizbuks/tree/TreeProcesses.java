@@ -820,7 +820,6 @@ public final class TreeProcesses {
         Map<String, TreeCondition> conditions = new LinkedHashMap<>();
         for (int i = 0; i < input.nodes().size(); i++) {
             NodeInput node = input.nodes().get(i);
-            requireName(node.name());
             TreeCondition condition;
             try {
                 condition = TreeCondition.parse(renamed(node.condition(), newIds));
@@ -852,6 +851,16 @@ public final class TreeProcesses {
                 Map.of("kind", kind));
         }
         problems.addAll(kindProblems(tree, kind));
+        // S13c: a level's number is its place on the ladder and its name its own, written later: a level tree's draft
+        // keeps a nameless level, with a problem until it is named; any other node is refused without a name.
+        for (int i = 0; i < input.nodes().size(); i++) {
+            if (!named(input.nodes().get(i).name())) {
+                if (!TreeRules.KIND_TIERS.equals(kind)) {
+                    requireName(input.nodes().get(i).name());
+                }
+                problems.add(new Problem(order.get(i), TreeCodes.NAME_REQUIRED, Map.of()));
+            }
+        }
         // F-S4b: the grants. A copy keeps what its draft (or version in effect) has, whatever is given, except while
         // taking its template's nodes; a problem says a different one was given.
         Map<String, BigDecimal> kept = new HashMap<>();
@@ -1191,6 +1200,12 @@ public final class TreeProcesses {
         problems.addAll(TreeRules.conditionAchievementProblems(draftGraph, conditionAchievements(ctx),
             conditionsOf(defsOf(ctx, version(ctx, QbTrees.IN_EFFECT)))));
         problems.addAll(kindProblems(tree, kindOf(draft)));
+        // S13c: a level not named yet.
+        defs.forEach(def -> {
+            if (!named(i18n(def.get("name")))) {
+                problems.add(new Problem(String.valueOf((Object) def.get("nodeId")), TreeCodes.NAME_REQUIRED, Map.of()));
+            }
+        });
         // Q118a2: an achievement retired since the draft was saved is no longer granted.
         Map<String, String> granted = new LinkedHashMap<>();
         defs.forEach(def -> {
@@ -1653,8 +1668,12 @@ public final class TreeProcesses {
         return ctx.contains(TREE_ID) ? ctx.get(TREE_ID) : null;
     }
 
+    private static boolean named(Map<String, String> name) {
+        return name != null && name.values().stream().anyMatch(text -> text != null && !text.isBlank());
+    }
+
     private static void requireName(Map<String, String> name) {
-        if (name == null || name.values().stream().allMatch(text -> text == null || text.isBlank())) {
+        if (!named(name)) {
             throw rule("name", TreeCodes.NAME_REQUIRED, "A name in at least one language is required", Map.of());
         }
     }

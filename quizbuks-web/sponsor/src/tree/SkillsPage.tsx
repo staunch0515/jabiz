@@ -15,11 +15,11 @@ import {
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { MAP_PATH, NEW_PARAM } from '../shell/paths'
 import {
-  afterSave, NEW_CONDITION, referrers, saveInputOf, withNewNode, withoutNode, type Draft, type DraftNode,
+  afterSave, referrers, UNSET_CONDITION, saveInputOf, withNewNode, withoutNode, type Draft, type DraftNode,
 } from './draft'
 import { MAP_KINDS, NewMapCard } from './NewMapCard'
 import { NodePanel, shown, withText } from './NodePanel'
-import { SkillCanvas } from './SkillCanvas'
+import { levelLabel, SkillCanvas } from './SkillCanvas'
 import {
   ACHIEVEMENTS_QUERY, changedNodes, draftOf, MAX_MAPS_QUERY, readAchievements, readMaxMaps, readSkillVersion,
   SKILLS_QUERY, type SkillNode,
@@ -75,11 +75,12 @@ export function SkillsPage() {
     mutationFn: async ({ kind, name }: { kind: MapKind; name: string }) => {
       const language = i18n.language.slice(0, 2)
       const out = await createSponsorMap({ [language]: name }, kind)
-      // S13c: a 层级树 starts with 「第 1 层」, saved as the editor saves every draft.
+      // S13c: a 层级树 starts with 「第 1 层」 (its number is its place; its name and condition the Sponsor's to write),
+      // saved as the editor saves every draft.
       if (kind === 'TIERS') {
         await saveMapDraft({ treeId: out.treeId, baseRevision: out.revision, name: { [language]: name },
-          description: null, kind, nodes: [{ nodeId: null, key: 'level-1', name: { [language]: t('skills.layer', { n: 1 }) },
-            description: null, condition: NEW_CONDITION, certificateNames: null, achievementId: null }] })
+          description: null, kind, nodes: [{ nodeId: null, key: 'level-1', name: {}, description: null,
+            condition: UNSET_CONDITION, certificateNames: null, achievementId: null }] })
       }
       return out
     },
@@ -285,6 +286,8 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
       setStatus(out.status)
       setOpenNo(out.versionNo)
       if (out.nodeIds && selectedNode && out.nodeIds[selectedNode]) onSelectNode(out.nodeIds[selectedNode])
+      // The pill counts the saved version's points (S-4): read it again, so 「… · N 个点」 follows the save.
+      void queryClient.invalidateQueries({ queryKey: [...SKILLS_QUERY, 'version', out.versionId] })
       void refresh()
     },
     onError,
@@ -322,7 +325,12 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
     setDirty(true)
   }
 
-  const nameOf = (key: string) => shown(draft.nodes.find((n) => n.key === key || n.nodeId === key)?.name, unnamed)
+  const tiers = draft.kind === 'TIERS'
+  // S13c: on a 层级树 a level is named 「第 N 层 · 名称」, its number its place.
+  const nameOf = (key: string) => {
+    const index = draft.nodes.findIndex((n) => n.key === key || n.nodeId === key)
+    return tiers && index >= 0 ? levelLabel(t, draft.nodes[index], index) : shown(draft.nodes[index]?.name, unnamed)
+  }
   const achievementName = (id: string) => shown((conditionAchievements.data ?? []).find((a) => a.achievementId === id)
     ?.name ?? (achievements.data ?? []).find((a) => a.achievementId === id)?.name, unnamed)
   const problemLine = (problem: TreeProblem) => t(`tree.problems.${problem.code}`, {
@@ -335,11 +343,10 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   })
 
   const selected = draft.nodes.find((n) => n.key === selectedNode || n.nodeId === selectedNode) ?? draft.nodes[0]
-  const tiers = draft.kind === 'TIERS'
   const addNode = () => {
-    // S13c: on a 层级树 「＋ 加一层」 adds the next level, 「第 N 层」.
-    const next = withNewNode(draft, { [i18n.language.slice(0, 2)]: tiers ? t('skills.layer', { n: draft.nodes.length + 1 })
-      : t('skills.newNodeName') })
+    // S13c: on a 层级树 「＋ 加一层」 adds the next level on top, its name and condition not set yet.
+    const next = tiers ? withNewNode(draft, {}, UNSET_CONDITION)
+      : withNewNode(draft, { [i18n.language.slice(0, 2)]: t('skills.newNodeName') })
     edit(next)
     onSelectNode(next.nodes[next.nodes.length - 1].key)
   }
@@ -356,8 +363,10 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
 
   // The state line: 「第 2 版在用 · 第 3 版草稿改了「高级茶客」」.
   const draftNo = openNo ?? (map.currentVersionNo ?? 0) + 1
-  const names = changedNodes(draft, effect).map((n) => n.name)
-  const quoted = names.slice(0, 3).map((name) => t('skills.status.quoted', { name: shown(name, unnamed) }))
+  // A removed node keeps the name it had.
+  const names = changedNodes(draft, effect).map((n) => draft.nodes.some((d) => d.key === n.key) ? nameOf(n.key)
+    : shown(n.name, unnamed))
+  const quoted = names.slice(0, 3).map((name) => t('skills.status.quoted', { name }))
     .join(t('skills.listSeparator')) + (names.length > 3 ? t('skills.status.more', { count: names.length - 3 }) : '')
   const parts = [
     map.currentVersionNo != null ? t('skills.status.inEffect', { n: map.currentVersionNo }) : t('skills.status.none'),
@@ -401,20 +410,31 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
         </div>
       )}
       {(error || ofGraph.length > 0) && (
-        <ul className="text-destructive list-disc ps-4 text-sm" role="alert" data-testid="skill-problems">
-          {error ? <li>{problemText(error)}</li> : null}
-          {ofGraph.map((p, i) => <li key={i}>{problemLine(p)}</li>)}
-        </ul>
+        <div role="alert">
+          <ul className="text-destructive list-disc ps-4 text-sm" data-testid="skill-problems">
+            {error ? <li>{problemText(error)}</li> : null}
+            {ofGraph.map((p, i) => <li key={i}>{problemLine(p)}</li>)}
+          </ul>
+        </div>
       )}
       <KindHead kind={draft.kind ?? 'KNOWLEDGE'} disabled={locked || status === 'REVIEW'}
-        onChange={(kind) => edit({ ...draft, kind })} />
+        onChange={(kind) => edit(kind === 'TIERS' ? { ...draft, kind } : {
+          // A knowledge tree's node is not named by its place: a layer still without a name keeps the one it showed.
+          ...draft, kind, nodes: draft.nodes.map((node, index) => Object.values(node.name).some((v) => v?.trim())
+            ? node : { ...node, name: { [i18n.language.slice(0, 2)]: t('skills.layer', { n: index + 1 }) } }) })} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[999_1_640px]">
           <SkillCanvas nodes={draft.nodes} effect={effect} selected={mapPanel ? null : selected?.key ?? null}
             onSelect={onSelectNode} achievementName={achievementName}
-            label={t('skills.graphOf', { name: shown(draft.name, unnamed) })}
-            action={<Button type="button" variant="outline" disabled={locked} data-testid="skill-add-node-card"
-              className="h-9 rounded-full" onClick={addNode}>{tiers ? t('skills.addLayer') : t('skills.addNode')}</Button>} />
+            label={t('skills.graphOf', { name: shown(draft.name, unnamed) })} ladder={tiers}
+            action={tiers ? (
+              <Button type="button" variant="ghost" disabled={locked} data-testid="skill-add-node-card"
+                className="border-qb-outline h-9 w-full rounded-[10px] border border-dashed font-normal"
+                onClick={addNode}>{t('skills.addLayer')}</Button>
+            ) : (
+              <Button type="button" variant="outline" disabled={locked} data-testid="skill-add-node-card"
+                className="h-9 rounded-full" onClick={addNode}>{t('skills.addNode')}</Button>
+            )} />
         </div>
         <div className="flex-[1_1_380px]">
           {mapPanel || !selected ? (
@@ -423,7 +443,9 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
             <NodePanel key={selected.key} draft={draft} node={selected} onChange={edit} effect={effect}
               catalog={achievements.data} conditionAchievements={conditionAchievements.data ?? []}
               problems={byNode(selected)} problemLine={problemLine} locked={locked} draftNo={draftNo}
-              onRemove={removeNode} grantText={grantText} />
+              onRemove={removeNode} grantText={grantText}
+              level={tiers ? t('skills.layer', { n: draft.nodes.indexOf(selected) + 1 }) : undefined}
+              nodeLabel={tiers ? nameOf : undefined} />
           )}
         </div>
       </div>

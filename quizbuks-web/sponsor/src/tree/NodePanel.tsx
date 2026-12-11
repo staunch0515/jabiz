@@ -51,7 +51,7 @@ type Group = Extract<Condition, { op: string }>
  * (not drawn). Every change is the draft's; the page saves it after a second of quiet.
  */
 export function NodePanel({ draft, node, onChange, effect, catalog, conditionAchievements, problems,
-  problemLine, locked, draftNo, onRemove, grantText }: {
+  problemLine, locked, draftNo, onRemove, grantText, heading, nodeLabel, level }: {
   draft: Draft
   node: DraftNode
   onChange: (next: Draft) => void
@@ -67,6 +67,12 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
   onRemove: (node: DraftNode) => void
   /** Where an achievement of the caller's is earned, as the catalog says it (「在「茶山」点亮茶园全部 10 个得到」). */
   grantText?: (achievementId: string) => string | null
+  /** The panel's first line (「正在改 · 第 N 版草稿」 unless given: in review it says so, S13c). */
+  heading?: string
+  /** How a node is named in the conditions (a 层级树's level: 「第 N 层 · 名称」, S13c). */
+  nodeLabel?: (key: string) => string
+  /** S13c: on a 层级树, this node's 「第 N 层」: the name field is the level's own name, written by the Sponsor. */
+  level?: string
 }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
@@ -74,7 +80,8 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
   const group = outer(node.condition)
   const change = (fn: (n: DraftNode) => DraftNode) => onChange(withNode(draft, node.key, fn))
   const setGroup = (next: Group) => change((n) => ({ ...n, condition: next }))
-  const nodeName = (key: string) => shown(draft.nodes.find((n) => n.key === key || n.nodeId === key)?.name, unnamed)
+  const nodeName = nodeLabel
+    ?? ((key: string) => shown(draft.nodes.find((n) => n.key === key || n.nodeId === key)?.name, unnamed))
   const effectOf = (key: string) => effect.find((n) => n.nodeId === key)
   const achievementName = (a: string) => shown(conditionAchievements.find((x) => x.achievementId === a)?.name
     ?? catalog?.find((x) => x.achievementId === a)?.name, unnamed)
@@ -113,12 +120,16 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
   const awardChoices = (catalog ?? []).filter((a) => a.status === 'ACTIVE' || a.achievementId === node.achievementId)
 
   return (
-    <aside aria-label={t('skills.panel.label', { name: shown(node.name, unnamed) })} data-testid="skill-panel"
+    <aside aria-label={t('skills.panel.label', { name: level ?? shown(node.name, unnamed) })} data-testid="skill-panel"
       className="bg-card border-primary flex flex-col gap-3.5 rounded-[18px] border-2 p-5">
-      <span className="text-muted-foreground text-[13px]">{t('skills.panel.editingDraft', { n: draftNo })}</span>
+      <span className="text-muted-foreground text-[13px]" data-testid="skill-panel-heading">
+        {heading ?? t('skills.panel.editingDraft', { n: draftNo })}</span>
+      {level && <span className="text-xl font-extrabold" data-testid="skill-panel-level">{level}</span>}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-name`} className="text-sm font-bold">{t('skills.panel.nodeName')}</Label>
+        <Label htmlFor={`${id}-name`} className="text-sm font-bold">
+          {level ? t('skills.panel.levelName') : t('skills.panel.nodeName')}</Label>
         <Input id={`${id}-name`} value={node.name[language()] ?? ''} disabled={locked}
+          placeholder={level ? t('skills.panel.levelNamePlaceholder') : undefined}
           data-testid="skill-node-name" className="h-11 rounded-[10px] text-xl font-extrabold"
           onChange={(event) => change((n) => ({ ...n, name: withText(n.name, event.target.value) ?? {} }))} />
       </div>
@@ -147,6 +158,10 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
             </SelectContent>
           </Select>
         </div>
+        {group.items.length === 0 && (
+          <p className="text-muted-foreground border-qb-outline rounded-[10px] border border-dashed px-3 py-2.5 text-sm"
+            data-testid="skill-condition-unset">{t('skills.conditionUnset')}</p>
+        )}
         <ul className="flex flex-col gap-2" aria-labelledby={`${id}-condition`}>
           {group.items.map((item, index) => {
             const shownItem = itemOf(item)
@@ -228,9 +243,12 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
       <Figures draft={draft} node={node} effect={effect} nodeName={nodeName} achievementName={achievementName} />
 
       {problems.length > 0 && (
-        <ul className="text-destructive list-disc ps-4 text-sm" data-testid="skill-node-problems" role="alert">
-          {problems.map((problem, i) => <li key={i}>{problemLine(problem)}</li>)}
-        </ul>
+        // The alert wraps the list: a list keeps its own role, or its items are not in a list (axe listitem).
+        <div role="alert">
+          <ul className="text-destructive list-disc ps-4 text-sm" data-testid="skill-node-problems">
+            {problems.map((problem, i) => <li key={i}>{problemLine(problem)}</li>)}
+          </ul>
+        </div>
       )}
       <div className="flex flex-col gap-1.5">
         <Button type="button" variant="outline" disabled={locked || node.runningBound > 0} data-testid="skill-node-remove"

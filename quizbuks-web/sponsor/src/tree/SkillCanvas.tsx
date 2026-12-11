@@ -53,7 +53,7 @@ export function layered(nodes: readonly DraftNode[]): { layers: string[][]; laye
     edges: result.edges }
 }
 
-export function SkillCanvas({ nodes, effect, selected, onSelect, achievementName, action, label }: {
+export function SkillCanvas({ nodes, effect, selected, onSelect, achievementName, action, label, ladder = false }: {
   nodes: readonly DraftNode[]
   effect: readonly SkillNode[]
   selected: string | null
@@ -62,8 +62,17 @@ export function SkillCanvas({ nodes, effect, selected, onSelect, achievementName
   /** The card's own action (「＋ 加一个点」), at its top right. */
   action: ReactNode
   label: string
+  /**
+   * S13c: a 层级树 is drawn as a ladder: a level a row, 第 1 层 (the draft's first node) at the bottom, the action
+   * (「＋ 加一层」) right above the top one; a level reads 「第 N 层 · 名称」, the number its place.
+   */
+  ladder?: boolean
 }) {
   const { t } = useTranslation(SPONSOR)
+  if (ladder) {
+    return <Ladder nodes={nodes} effect={effect} selected={selected} onSelect={onSelect}
+      achievementName={achievementName} action={action} label={label} />
+  }
   const { layers, layerOf, edges } = layered(nodes)
   const effectOf = (node: DraftNode) => (node.nodeId ? effect.find((n) => n.nodeId === node.nodeId) : undefined)
   const byKey = new Map(nodes.map((node) => [node.key, node]))
@@ -277,5 +286,79 @@ function ScrollArea({ label, children }: { label: string; children: ReactNode })
       {more.bottom && <div aria-hidden className={cn(fade, 'inset-x-0 bottom-0 h-12 bg-gradient-to-t')} />}
       {more.top && <div aria-hidden className={cn(fade, 'inset-x-0 top-0 h-12 bg-gradient-to-b')} />}
     </div>
+  )
+}
+
+/** The level's line: 「第 N 层 · 名称」, or only 「第 N 层」 while it has no name (S13c). */
+export function levelLabel(t: (key: string, options?: Record<string, unknown>) => string, node: DraftNode,
+  index: number): string {
+  const name = pickText(node.name, i18n.language).text
+  const number = t('skills.layer', { n: index + 1 })
+  return name ? t('skills.levelNamed', { number, name }) : number
+}
+
+/** Whether a condition asks for nothing yet (「点亮条件还没设」). */
+const unset = (node: DraftNode) => 'op' in node.condition && node.condition.items.length === 0
+
+function Ladder({ nodes, effect, selected, onSelect, achievementName, action, label }: {
+  nodes: readonly DraftNode[]
+  effect: readonly SkillNode[]
+  selected: string | null
+  onSelect: (key: string) => void
+  achievementName: (id: string) => string
+  action: ReactNode
+  label: string
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const effectOf = (node: DraftNode) => (node.nodeId ? effect.find((n) => n.nodeId === node.nodeId) : undefined)
+  return (
+    <section aria-label={label} data-testid="skill-canvas"
+      className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-[18px] border p-4 md:p-5">
+      {/* Bottom to top: the first level is last in the reading order of the column-reverse list. */}
+      <ol className="flex flex-col-reverse gap-1.5" data-testid="skill-ladder">
+        {nodes.map((node, index) => {
+          const on = node.key === selected
+          const count = effectOf(node)?.litCount
+          const own = achievementsOf(node.condition)
+          const bound = effectOf(node)?.bound ?? []
+          return (
+            <li key={node.key} className="flex flex-wrap items-center gap-2" data-testid="skill-level"
+              data-level={index + 1}>
+              <button type="button" aria-pressed={on} onClick={() => onSelect(node.key)} data-testid="skill-node"
+                data-node={node.key}
+                className={cn('flex min-w-0 flex-[1_1_260px] flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-[10px] px-3 py-2.5 text-start',
+                  'focus-visible:ring-ring outline-none focus-visible:ring-2',
+                  on ? 'border-primary bg-primary/5 border' : 'border-border bg-card hover:border-qb-outline border')}>
+                <span className="text-sm font-bold" data-testid="skill-level-label">{levelLabel(t, node, index)}</span>
+                <span className="text-muted-foreground text-[13px]">
+                  {unset(node) ? t('skills.conditionUnset')
+                    : count == null ? t('skills.litNone') : t('skills.lit', { count })}
+                  {on && <> · {t('skills.editing')}</>}
+                </span>
+              </button>
+              {own.map((id) => (
+                <Link key={id} to={`${ACHIEVEMENTS_PATH}?achievement=${encodeURIComponent(id)}`} data-testid="skill-medal"
+                  className={cn('bg-qb-desk-medal text-qb-desk-medal-foreground border-qb-desk-medal-border flex h-8',
+                    'items-center gap-1.5 rounded-full border-[1.5px] px-3 text-[13px] font-bold no-underline',
+                    itemChanged(node, effect, { achievement: id }) && 'border-dashed')}>
+                  <Award aria-hidden className="size-4 shrink-0" />
+                  <span className="truncate">{achievementName(id)}</span>
+                </Link>
+              ))}
+              {bound.map((p) => (
+                <Link key={p.publicationId} to={publicationPath(p.publicationId)} data-testid="skill-pub"
+                  className="bg-accent text-accent-foreground border-primary rounded-[10px] border-s-[3px] px-2.5 py-1.5
+                    text-[13px] font-bold no-underline">{p.name}</Link>
+              ))}
+            </li>
+          )
+        })}
+        <li className="flex">{action}</li>
+      </ol>
+      {nodes.length === 0 && (
+        <p className="text-muted-foreground py-6 text-center text-sm" data-testid="skill-map-empty">
+          {t('skills.emptyLadder')}</p>
+      )}
+    </section>
   )
 }

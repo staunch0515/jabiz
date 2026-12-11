@@ -158,12 +158,15 @@ export function referrers(draft: Draft, key: string): DraftNode[] {
 }
 
 /** The draft with a new node at the end; its key is unique in the draft. */
-export function withNewNode(draft: Draft, name: I18nText): Draft {
+/** S13c: a new level's condition: nothing asked yet (「点亮条件还没设」; the save reports the empty group). */
+export const UNSET_CONDITION: Condition = { op: 'ALL', items: [] }
+
+export function withNewNode(draft: Draft, name: I18nText, condition: Condition = NEW_CONDITION): Draft {
   let n = draft.nodes.length + 1
   const keys = new Set(draft.nodes.map((node) => node.key))
   while (keys.has(`new-${n}`)) n++
   return { ...draft, nodes: [...draft.nodes, { nodeId: null, key: `new-${n}`, name, description: null,
-    condition: NEW_CONDITION, runningBound: 0 }] }
+    condition, runningBound: 0 }] }
 }
 
 /**

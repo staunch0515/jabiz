@@ -32,6 +32,10 @@ class MapKindIT extends TreeItSupport {
             .filter(row -> String.valueOf(treeId).equals(row.get("treeId"))).findFirst().orElseThrow().get("kind");
     }
 
+    private static List<Object> problemCodes(Map<String, Object> saved) {
+        return ((List<?>) saved.get("problems")).stream().map(p -> (Object) ((Map<?, ?>) p).get("code")).toList();
+    }
+
     private Map<String, Object> saveKind(String token, Map<String, Object> tree, String kind,
         List<Map<String, Object>> nodes) {
         Map<String, Object> input = new LinkedHashMap<>();
@@ -115,5 +119,42 @@ class MapKindIT extends TreeItSupport {
             "kind", "LADDER"), 422))).hasSize(1);
         // Nothing was made by either.
         assertThat(items("qb.sponsor.trees", token, Map.of("params", Map.of(), "limit", 50))).isEmpty();
+    }
+
+    @Test
+    void aLevelTreesDraftKeepsANamelessLevelWithAProblemThatHoldsItBackAndAKnowledgeTreeRefusesIt() {
+        String token = sponsorToken(newSponsor(unique("s-s13c-nameless")));
+        Map<String, Object> created = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
+            name("Tea levels"), "kind", TreeRules.KIND_TIERS));
+        // As the page makes it: 「第 1 层」 is its place; no name and no condition yet.
+        Map<String, Object> nameless = new LinkedHashMap<>();
+        nameless.put("nodeId", null);
+        nameless.put("key", "l1");
+        nameless.put("name", Map.of());
+        nameless.put("condition", Map.of("op", "ALL", "items", List.of()));
+        Map<String, Object> saved = saveKind(token, created, TreeRules.KIND_TIERS, List.of(nameless));
+        @SuppressWarnings("unchecked")
+        String level1 = ((Map<String, String>) saved.get("nodeIds")).get("l1");
+        assertThat(problemCodes(saved)).contains("QB_TREE_NAME_REQUIRED", TreeRules.EMPTY_GROUP);
+        assertThat(codes(refused(TreeProcesses.SUBMIT, token, body("treeId", created.get("treeId"), "baseRevision",
+            saved.get("revision")), 422))).contains("QB_TREE_NAME_REQUIRED");
+
+        // Named and given a condition: it goes to review, and the level is listed by its name.
+        Map<String, Object> named = saveKind(token, saved, TreeRules.KIND_TIERS,
+            List.of(node(level1, null, "Tea novice", all(passed()))));
+        assertThat(problemCodes(named)).isEmpty();
+        decide(platformOperatorMember(), submit(token, named).get("approvalRequestId"), "APPROVE", null);
+        assertThat(items("qb.sponsor.audience-here-values", token, Map.of("params", Map.of(), "limit", 100)).stream()
+            .filter(row -> "TIER".equals(row.get("kind")) && level1.equals(row.get("valueId")))
+            .map(row -> String.valueOf(row.get("name")))).singleElement().asString().contains("Tea novice");
+
+        // A knowledge tree's node still needs its name.
+        Map<String, Object> knowledge = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
+            name("Tea")));
+        Map<String, Object> blank = new LinkedHashMap<>(nameless);
+        blank.put("condition", all(passed()));
+        assertThat(codes(refused(TreeProcesses.SAVE, token, body("treeId", knowledge.get("treeId"), "baseRevision",
+            knowledge.get("revision"), "name", name("Tea"), "nodes", List.of(blank)), 422)))
+            .containsExactly("QB_TREE_NAME_REQUIRED");
     }
 }

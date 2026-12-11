@@ -36,9 +36,25 @@ test('a Sponsor makes a level tree: choose the kind, name it, and its draft star
   const head = page.getByTestId('skill-kind-head')
   await expect(head.getByRole('radio', { name: 'Level tree' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByTestId('skill-status')).toContainText('version 1 draft')
-  await expect(page.getByTestId('skill-node-name')).toHaveValue('Layer 1')
+  // A ladder: 「第 1 层」 is its place; its name and condition are the Sponsor's to write.
+  const levels = page.getByTestId('skill-level')
+  await expect(levels).toHaveCount(1)
+  await expect(levels.first().getByTestId('skill-level-label')).toHaveText('Layer 1')
+  await expect(levels.first()).toContainText('No condition to light it yet')
+  await expect(page.getByTestId('skill-node-name')).toHaveValue('')
+  await expect(page.getByTestId('skill-condition-unset')).toBeVisible()
   await page.getByTestId('skill-add-node-card').click()
-  await expect(page.getByTestId('skill-node-name')).toHaveValue('Layer 2')
+  await expect(levels).toHaveCount(2)
+  await expect(levels.nth(1).getByTestId('skill-level-label')).toHaveText('Layer 2')
+  // Layer 2 is drawn above layer 1, and the add button above both.
+  const [one, two, add] = await Promise.all([levels.nth(0).boundingBox(), levels.nth(1).boundingBox(),
+    page.getByTestId('skill-add-node-card').boundingBox()])
+  expect(two!.y).toBeLessThan(one!.y)
+  expect(add!.y).toBeLessThan(two!.y)
+  // The pill's count follows the saved draft.
+  await expect(pill).toHaveText(`${name} · Level tree · 2 nodes`, { timeout: 15_000 })
+  await page.getByTestId('skill-node-name').fill('Tea novice')
+  await expect(levels.nth(1).getByTestId('skill-level-label')).toHaveText('Layer 2 · Tea novice')
   await accessibleInBoth(page, 'skills, a level tree draft')
 
   // Changed to a knowledge tree on the head: saved with the draft, as the list reads it again.

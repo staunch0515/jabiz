@@ -257,7 +257,9 @@ public final class QbTrees {
             .asSemanticIdentity("urn:jabiz:entity:quizbuks:tree-node-def"));
         eb.field("versionId", f -> f.physicalColumn("version_id").immutable(true).required(true).asText(ID_LENGTH));
         eb.field("nodeId", f -> f.physicalColumn("node_id").immutable(true).required(true).asText(ID_LENGTH));
-        eb.field("name", f -> f.physicalColumn("name").required(true).apply(I18nText.of(NAME_LENGTH)));
+        // S13c: a level tree's level may have no name in its draft yet (「第 N 层」 is its place): {} then, never null. A
+        // knowledge tree's node needs one on saving, and a nameless one holds submitting back (QB_TREE_NAME_REQUIRED).
+        eb.field("name", f -> f.physicalColumn("name").apply(I18nText.of(NAME_LENGTH)));
         eb.field("description", f -> f.physicalColumn("description")
             .apply(I18nText.of(DESCRIPTION_LENGTH).multiline()));
         // The condition as JSON (TreeCondition#toMap).

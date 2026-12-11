@@ -441,7 +441,9 @@ describe('another map: its kind (S13c)', () => {
       name: { en: 'Tea levels' }, kind: 'TIERS' })
     const first = sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')?.input
     expect(first).toMatchObject({ treeId: 't9', baseRevision: 1, kind: 'TIERS', name: { en: 'Tea levels' } })
-    expect(first?.nodes).toEqual([expect.objectContaining({ nodeId: null, name: { en: 'Layer 1' } })])
+    // 「第 1 层」 is its place: no name and no condition yet, for the Sponsor to write.
+    expect(first?.nodes).toEqual([expect.objectContaining({ nodeId: null, name: {},
+      condition: { op: 'ALL', items: [] } })])
   })
 
   it('makes a knowledge tree with nothing more, and cancelling makes nothing', async () => {
@@ -469,16 +471,33 @@ describe('another map: its kind (S13c)', () => {
     const head = await screen.findByTestId('skill-kind-head')
     expect(head).toHaveTextContent('This map is a')
     expect(within(head).getByRole('radio', { name: 'Level tree' })).toHaveAttribute('aria-checked', 'true')
+    // A ladder: layer 1 first in the list (drawn at the bottom), the add button last (above the top layer).
+    const ladder = screen.getByTestId('skill-ladder')
+    expect(within(ladder).getAllByTestId('skill-level').map((l) => l.getAttribute('data-level'))).toEqual(['1', '2', '3'])
+    expect(within(ladder).getAllByRole('listitem').at(-1)).toContainElement(screen.getByTestId('skill-add-node-card'))
     expect(screen.getByTestId('skill-add-node-card')).toHaveTextContent('+ Add a layer')
     await userEvent.click(screen.getByTestId('skill-add-node-card'))
+    // The new layer is named by its place, has no condition yet, and the panel says so; no depth label of a knowledge tree.
+    const levels = within(ladder).getAllByTestId('skill-level')
+    expect(levels).toHaveLength(4)
+    expect(within(levels[3]).getByTestId('skill-level-label')).toHaveTextContent('Layer 4')
+    expect(levels[3]).toHaveTextContent('No condition to light it yet')
+    expect(screen.getByTestId('skill-panel-level')).toHaveTextContent('Layer 4')
+    expect(screen.getByTestId('skill-node-name')).toHaveValue('')
+    expect(screen.getByTestId('skill-condition-unset')).toHaveTextContent('No condition to light it yet')
+    expect(screen.queryByText(/Layer \d+ · editing/)).toBeNull()
     await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 3000 })
     const added = sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input
     expect(added.kind).toBe('TIERS')
-    expect((added.nodes as { name: unknown }[]).at(-1)?.name).toEqual({ en: 'Layer 4' })
+    expect((added.nodes as { name: unknown, condition: unknown }[]).at(-1)).toMatchObject({ name: {},
+      condition: { op: 'ALL', items: [] } })
     await userEvent.click(within(head).getByRole('radio', { name: 'Knowledge tree' }))
     expect(screen.getByTestId('skill-add-node-card')).toHaveTextContent('+ Add a node')
     await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(2), { timeout: 3000 })
-    expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')[1].input.kind).toBe('KNOWLEDGE')
+    const knowledge = sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')[1].input
+    expect(knowledge.kind).toBe('KNOWLEDGE')
+    // The layer without a name keeps the one it showed: a knowledge tree's node needs one.
+    expect((knowledge.nodes as { name: unknown }[]).at(-1)?.name).toEqual({ en: 'Layer 4' })
   })
 
   it('keeps the kind while the draft is in review', async () => {
