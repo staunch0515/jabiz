@@ -270,7 +270,9 @@ test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
   await saveAndCheck(page)
-  await expect(page.getByTestId('summary-conditions')).toHaveText(`Answered one of my quizzes: ${leafTitle}`)
+  // P29b (S11c): the check lists who can answer in its recap row (the old summary table is gone).
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]'))
+    .toContainText(`Answered one of my quizzes: ${leafTitle}`)
   await live(next.publicationId)
 
   // Who answered the first can start it; who did nothing with this Sponsor cannot.
