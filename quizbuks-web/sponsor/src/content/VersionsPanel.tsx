@@ -26,7 +26,7 @@ import { useScoredBadge } from './QuestionsPanel'
 import { quizPath, QUIZZES_QUERY, versionsQuery } from './paths'
 import { Loading, RowsPlaceholder, TitlePlaceholder } from '../shell/Placeholder'
 import { versionNo } from '../publishing/naming'
-import { shortDate } from '../rows/RowList'
+import { Row, RowList, RowMain, shortDate } from '../rows/RowList'
 
 /** One version's whole content, read only, as it was saved (correct options marked). */
 export function VersionView({ versionId }: { versionId: string }) {
@@ -143,24 +143,22 @@ export function VersionsPanel({ quizId, stale }: { quizId: string; stale: boolea
         : versions.data.length === 0
           ? <p className="text-muted-foreground text-sm" data-testid="versions-none">{t('versions.none')}</p>
           : (
-            <ul aria-label={t('versions.table')} className="bg-card divide-y rounded-xl border" data-testid="versions-list">
+            <RowList label={t('versions.table')} testId="versions-list">
               {versions.data.map((row) => {
                 const n = versionNo(row.label)
                 return (
-                  <li key={row.versionId} data-testid="version-row" data-label={row.label}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-medium" data-testid="version-name">
-                        {t('versions.name', { n, date: day(row.versionedAt) })}</span>
-                      <span className="text-muted-foreground text-[13px]" data-testid="version-facts">
+                  <Row key={row.versionId} testId="version-row" data={{ label: row.label }}>
+                    <RowMain
+                      title={<span data-testid="version-name">{t('versions.name', { n, date: day(row.versionedAt) })}</span>}
+                      sub={
+                      <span data-testid="version-facts">
                         {[row.title,
                           <span key="languages" data-testid="version-languages">
                             {row.languages.map((l) => tQb(`languages.${l}`)).join(' · ')}</span>,
                           t('versions.questionCount', { count: row.questionCount }),
                           t('versions.fullScoreOf', { score: row.fullScore.toLocaleString(lang) })]
                           .flatMap((part, i) => (i === 0 ? [part] : [' · ', part]))}
-                      </span>
-                    </span>
+                      </span>} />
                     <span className="flex flex-wrap justify-end gap-2">
                       <Button variant="outline" size="sm" data-testid="version-view"
                         aria-label={t('versions.view', { n })} onClick={() => setViewing(row)}>
@@ -188,10 +186,10 @@ export function VersionsPanel({ quizId, stale }: { quizId: string; stale: boolea
                           </Button>
                         } />
                     </span>
-                  </li>
+                  </Row>
                 )
               })}
-            </ul>
+            </RowList>
           )}
       <Dialog open={viewing !== null} onOpenChange={(open) => {
         if (!open) setViewing(null)

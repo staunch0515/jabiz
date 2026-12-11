@@ -291,7 +291,7 @@ export const publishingEn = {
       submitted: 'Submitted for review.',
       published: 'Approved: it goes on at its start time.',
       cannotSubmit: 'Fix these before submitting:',
-      autosaved: 'The draft saves itself all the time; there is nothing else to save.',
+      alwaysSaved: 'The draft saves itself all the time; there is nothing else to save.',
       ready: 'Nothing stops this publication: you can submit it.',
     },
     funds: {
@@ -1129,7 +1129,7 @@ export const publishingZh: typeof publishingEn = {
       submitted: '已提交审核。',
       published: '已通过：将在开始时间开始。',
       cannotSubmit: '提交之前先改好这些：',
-      autosaved: '草稿一直在自动保存，不用另外保存。',
+      alwaysSaved: '草稿一直在自动保存，不用另外保存。',
       ready: '没有阻止提交的问题：可以提交了。',
     },
     funds: {
@@ -1967,7 +1967,7 @@ export const publishingJa: typeof publishingEn = {
       submitted: '審査に提出しました。',
       published: '承認されました。開始時刻に公開されます。',
       cannotSubmit: '提出する前に、次を直してください：',
-      autosaved: '下書きはいつも自動で保存されています。別に保存する必要はありません。',
+      alwaysSaved: '下書きはいつも自動で保存されています。別に保存する必要はありません。',
       ready: '提出を妨げる問題はありません。提出できます。',
     },
     funds: {

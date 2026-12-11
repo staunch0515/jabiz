@@ -610,7 +610,7 @@ describe('the library\'s words (P29: S29-1, S29-2, S29-4)', () => {
     await waitFor(async () => expect(within(await row('a1')).getByTestId('asset-kind-detail')).toHaveTextContent(image))
     expect(within(await row('v1')).getByTestId('asset-kind-detail')).toHaveTextContent(video)
     expect(within(await row('v1')).getByTestId('asset-kind-detail')).not.toHaveTextContent(/视频链接|Video link|86 B/)
-    expect(screen.getByTestId('asset-panel-kind').textContent?.replace(/[  ]/g, ' ')).toBe(panel)
+    expect(screen.getByTestId('asset-panel-kind').textContent?.replace(/[\u00a0\u202f]/g, ' ')).toBe(panel)
     await userEvent.click(screen.getByTestId('asset-add'))
     expect(within(await screen.findByTestId('asset-dialog')).getByRole('heading', { name: dialogTitle })).toBeVisible()
   })

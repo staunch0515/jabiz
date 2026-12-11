@@ -36,7 +36,7 @@ async function open(language: string) {
   return screen.getAllByTestId('version-row')
 }
 
-const text = (element: HTMLElement) => element.textContent?.replace(/[  ]/g, ' ')
+const text = (element: HTMLElement) => element.textContent?.replace(/[\u00a0\u202f]/g, ' ')
 
 afterEach(async () => {
   vi.restoreAllMocks()

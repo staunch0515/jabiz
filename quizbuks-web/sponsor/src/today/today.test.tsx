@@ -476,21 +476,21 @@ describe('P29: the money line\'s AI credit and a running row\'s reward (S7-2, S7
   })
 
   it.each([
-    ['zh', '茶山与产区 · 平台支付学分，20–40 学分'],
-    ['ja', '茶山与产区 · プラットフォームのクドス、20–40 クドス'],
-    ['en', '茶山与产区 · Kudos paid by the platform, 20–40 Kudos'],
+    ['zh', '茶山与产区 · 平台支付学分，20–40 学分'] as const,
+    ['ja', '茶山与产区 · プラットフォームのクドス、20–40 クドス'] as const,
+    ['en', '茶山与产区 · Kudos paid by the platform, 20–40 Kudos'] as const,
   ])('writes tiers paying different amounts as a range, never one figure (%s)', async (lng, line) => {
     server({ live: tiered })
     await changeLanguage(lng)
     const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
-    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[  ]/g, ' '))
+    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[\u00a0\u202f]/g, ' '))
       .toBe(line))
   })
 
   it('keeps 「每人」 when every tier pays the same', async () => {
     server({ live: [{ ...D1_LIVE[1], rewardValue: '40', minReward: '40' }] })
     const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
-    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[  ]/g, ' '))
+    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[\u00a0\u202f]/g, ' '))
       .toBe('茶山与产区 · 平台支付学分，每人 40 学分'))
   })
 })

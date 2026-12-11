@@ -370,8 +370,9 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
       value: values.budgetCap === null ? noLimit : formatKudos(values.budgetCap) },
     { key: 'maxWinners', label: t('publishing.field.maxWinners'), value: values.maxWinners ?? noLimit },
     { key: 'rewardMethod', label: t('publishing.field.rewardMethod'),
-      // P29 (S11-5): no method is said while no tier is set (the draft's default is not a choice yet).
-      value: <span data-testid="summary-reward-method">{values.tiers.length === 0 ? notSet : methodLabel(method)}</span> },
+      // P29 (S11-5): the draft's default (platform Kudos) with no tier set is not a choice yet; a picked prize method is.
+      value: <span data-testid="summary-reward-method">
+        {values.tiers.length === 0 && method === 'PLATFORM' ? notSet : methodLabel(method)}</span> },
     ...(method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? [{ key: 'prizeName', label: t('publishing.field.prizeName'),
       value: <span data-testid="summary-prize-name">{values.prizeName || notSet}</span> }] : []),
     ...(method === 'OFFLINE_REDEEM' ? [{ key: 'redeemDescription', label: t('publishing.field.redeemDescription'),
