@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, itemName, optionName, textIn, type CustomItem } from '../criteria/api'
 import { CRITERIA, defaultRuleOrder, type Condition, type Criterion } from '../qb/audience'
 import { CITIES, cityKey, cityName, cityOfKey } from '../qb/cities'
-import { HERE_KIND, hereName, useBuiltInValues } from './conditionValues'
+import { HERE_KIND, hereName, inHereOrder, useBuiltInValues } from './conditionValues'
 import { MAP_PATH } from '../shell/paths'
 // The values' join (rows.publication.itemsJoin).
 import '../rows/messages'
@@ -156,7 +156,9 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   const used = active.filter((criterion) => isCustomKey(criterion.key))
 
   const valuesOf = (criterion: Criterion, condition: Condition, comparison: Comparison): string[] => {
-    if (criterion.kind === 'SET') return (condition.options ?? []).map((option) => optionLabel(criterion.key, option))
+    if (criterion.kind === 'SET') {
+      return inHereOrder(criterion.key, condition.options ?? [], hereValues.data).map((option) => optionLabel(criterion.key, option))
+    }
     const item = itemOf(criterion.key)
     const unit = item ? textIn(item.unit, lang)
       : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : t('publishing.audience.years')

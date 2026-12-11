@@ -147,6 +147,16 @@ describe('「在我这里」 (P30, board S11)', () => {
     await waitFor(() => expect(chips()).toEqual(['中级茶客', '高级茶客']))
   })
 
+  it('lists the levels low to high, as the tier graph has them, whatever order they were stored in (review of #1020)', async () => {
+    serve()
+    renderBuilder([{ key: 'hereTier', options: [SENIOR, MIDDLE] }, { key: 'hereAnswered', options: [COLD, LEAF] }])
+    const chips = (key: string) => [...screen.getByTestId(`audience-${key}-values`).querySelectorAll('span')]
+      .map((c) => c.textContent)
+    await waitFor(() => expect(chips('hereTier')).toEqual(['中级茶客', '高级茶客']))
+    expect(chips('hereAnswered')).toEqual(['一片叶子背后的山', '冷泡入门'])
+    expect(screen.getByTestId('lines').children[0]).toHaveTextContent('是我的哪一层：中级茶客、高级茶客')
+  })
+
   it('says what is missing: no tier graph yet (with the way to 技能与成就), no quiz, no achievement', async () => {
     serve([])
     renderBuilder([{ key: 'hereTier', options: [] }, { key: 'hereAnswered', options: [] },

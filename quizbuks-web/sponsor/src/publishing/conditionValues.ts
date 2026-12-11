@@ -63,6 +63,18 @@ export function useHereValues(enabled: boolean) {
   return useQuery({ queryKey: HERE_VALUES_QUERY, queryFn: readHereValues, staleTime: 60_000, enabled })
 }
 
+/**
+ * The chosen values in the Sponsor's own order (S11, review of #1020): a tier graph's levels low to high (on a 层级树
+ * the order is the meaning, as on S10's tag), quizzes and achievements as listed. Values not (yet) read keep their place
+ * after the known ones.
+ */
+export function inHereOrder(key: string, options: readonly string[], values: readonly HereValue[] | undefined): string[] {
+  const kind = HERE_KIND[key]
+  if (!kind || !values) return [...options]
+  const place = new Map(values.filter((value) => value.kind === kind).map((value, index) => [value.id, index]))
+  return [...options].sort((a, b) => (place.get(a) ?? Infinity) - (place.get(b) ?? Infinity))
+}
+
 /** A value's name in the page's language. */
 export const hereName = (value: HereValue, lang: string) =>
   typeof value.name === 'string' ? value.name : textIn(value.name, lang)
@@ -101,7 +113,7 @@ export function useBuiltInValues(enabled = true, hereEnabled = enabled) {
   const values = (condition: Condition): string[] => {
     const criterion = criterionOf(condition.key)
     if (criterion?.kind === 'SET' || condition.options) {
-      return (condition.options ?? []).map((code) => option(condition.key, code))
+      return inHereOrder(condition.key, condition.options ?? [], here.data).map((code) => option(condition.key, code))
     }
     if (criterion?.atLeast) {
       return condition.min == null ? [] : [t('publishing.audience.oneValue', { n: condition.min, unit: unitOf(condition.key) })]
