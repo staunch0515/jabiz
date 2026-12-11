@@ -95,12 +95,10 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await tiers.nth(0).getByTestId('tier-to').fill('1')
   await saveAndCheck(page)
   await expect(page.getByTestId('publication-ready')).toBeVisible()
-  const summary = page.getByTestId('publication-summary')
-  // At most 10 winners of 50 Kudos, within the budget of 1,000.
-  await expect(summary.getByTestId('summary-max-spend')).toHaveText('500 Kudos')
-  await expect(summary).toContainText('1,000 Kudos')
-  await expect(summary.getByTestId('summary-tier')).toHaveCount(2)
-  await expect(summary).not.toContainText('JPY')
+  // P29b (S11c): at most 10 winners of 50 Kudos is set aside, within the budget of 1,000 the reward's line names.
+  await expect(page.locator('[data-testid="check-reserve-row"][data-kind="reward"]')).toContainText('500 Kudos')
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="reward"]')).toContainText('1,000 Kudos')
+  await expect(page.getByTestId('publication-check')).not.toContainText('JPY')
   await submit(page)
 
   // Sent back with a reason: a draft again, the reason shown in the list and on the draft.
@@ -157,7 +155,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await expect(page.getByTestId('transfer-version')).toContainText(`Version ${quiz.versionNo}`)
   await page.getByTestId('transfer-name').fill(`${name} again`)
   await page.getByTestId('publication-copy-confirm').click()
-  await expect(page.getByTestId('publication-summary')).toContainText(`${name} again`)
+  await expect(page.getByTestId('publication-wizard')).toContainText(`${name} again`)
   const copyId = publicationIdIn(page)
   expect(copyId).not.toBe(publicationId)
   const copy = await publicationOf(request, token, copyId)

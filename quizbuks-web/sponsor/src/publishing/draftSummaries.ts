@@ -8,6 +8,7 @@ import type { Condition } from '../qb/audience'
 import type { MissingItem } from './missing'
 import type { DraftSection } from './sections'
 import type { PublicationForm, RewardMethod } from './api'
+import './checkMessages'
 
 /** What the draft page knows besides the form, for the lines of its closed sections. */
 export interface SummaryFacts {
@@ -29,6 +30,8 @@ export interface SummaryFacts {
   /** A condition's line: its item and its values ("年龄：20 – 45 岁"). */
   conditionLine: (condition: Condition) => string
   regions: string
+  /** The chosen countries' names, one each (「居住在日本或中国」); 全球 among them means everyone. */
+  regionNames?: readonly string[]
   sharedVideo: boolean
   /** The items charged for by condition (their names); null while not read. */
   billable: readonly string[] | null
@@ -38,6 +41,13 @@ export interface SummaryFacts {
   baseLanguage?: string | null
   /** Q119p (S12): a prize says what it is worth (「试饮装 1 份（值 100 学分）」). */
   worth?: boolean
+  /**
+   * P29b (S11c): the check's recap of a draft the server accepts: an empty budget or number of copies is no limit
+   * (the server does not ask for them), never 「还没设」.
+   */
+  noLimitWhenEmpty?: boolean
+  /** P29b (S11c): the check's own words: 「… 开始 · … 截止」 and the reward's 「共 N 份」. */
+  check?: boolean
 }
 
 /**
@@ -106,7 +116,9 @@ export function useDraftSummaries() {
       .filter((part): part is string => !!part)
     const time = unset.length > 0
       ? t('publishing.sectionLine.notSet', { items: unset.length === 2 ? t('publishing.sectionLine.startAndEnd') : unset[0] })
-      : t('publishing.sectionLine.period', { start: when(form.startAt!), end: when(form.endAt!) })
+      // P29b (S11c): the check writes 「12月12日 10:00 开始 · 12月19日 20:00 截止」.
+      : t(facts.check ? 'pubCheck.period' : 'publishing.sectionLine.period',
+        { start: when(form.startAt!), end: when(form.endAt!) })
 
     const prize = facts.rewardMethod !== 'PLATFORM' && facts.rewardMethod !== 'SPONSOR_CASH'
     const tiers = form.tiers.filter((tier) => tier.fromScore.trim() !== '' && tier.toScore.trim() !== '')
@@ -114,7 +126,8 @@ export function useDraftSummaries() {
     const untouched = tiers.length === 0 && count === '' && form.prizeName.trim() === ''
     const rewardUnset = [untouched && t('publishing.sectionLine.method'), tiers.length === 0 && t('publishing.sectionLine.tiers'),
       // Board S11: an untouched reward still asks 「份数」, the board's default being a prize.
-      count === '' && (prize || untouched ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
+      count === '' && !facts.noLimitWhenEmpty
+        && (prize || untouched ? t('publishing.sectionLine.copies') : t('publishing.sectionLine.budget'))]
       .filter((part): part is string => !!part)
     const reward = rewardUnset.length > 0 ? t('publishing.sectionLine.notSet', { items: join(rewardUnset) })
       : joinDots([
@@ -125,8 +138,12 @@ export function useDraftSummaries() {
           reward: prize ? t(facts.worth ? 'publishing.sectionLine.prizeWorth' : 'publishing.sectionLine.prizeOne', {
             prize: form.prizeName.trim() || t('publishing.sectionLine.prize'), amount: formatKudos(tier.reward || '0') })
             : formatKudos(tier.reward || '0') })),
-        prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
-          : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
+        count === '' ? t(prize ? 'pubCheck.copiesNoLimit' : 'pubCheck.budgetNoLimit')
+          : prize ? t('publishing.sectionLine.copiesOf', { count: Number(count) })
+            : t('publishing.sectionLine.budgetOf', { budget: formatKudos(count) }),
+        // P29b (S11c): the check's reward line carries 「共 30 份」, where 「奖励最多 … × 30 份」 below comes from.
+        ...(!prize && facts.check && form.maxWinners.trim() !== ''
+          ? [t('publishing.sectionLine.copiesOf', { count: Number(form.maxWinners) })] : []),
       ])
 
     const gain = facts.node
@@ -135,10 +152,20 @@ export function useDraftSummaries() {
         waiting: facts.waiting?.toLocaleString(lang) })
       : t('publishing.sectionLine.noNode')
 
+    // P29b (S11, S11c, S12; one rule for both boards): without other conditions, 「所有学者」, followed by the countries
+    // when they are not 全球 (「所有学者 · 居住的国家或地区：日本、中国」, S12); with any, 「按条件 N 条：居住在日本或中国 · 20–45 岁」
+    // (S11c), the countries being one of the N unless they are 全球, which adds nothing and is never printed.
+    const regionNames = form.regions.includes('GLOBAL') ? [] : facts.regionNames ?? []
+    const conditionItems = facts.conditions.map(facts.conditionLine)
     const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
-      : joinDots([facts.conditions.length === 0 ? t('publishing.sectionLine.everyone') : t('publishing.audience.scopes.PUBLIC'),
-        ...(facts.regions ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : []),
-        ...facts.conditions.map(facts.conditionLine)])
+      : conditionItems.length === 0
+        ? joinDots([t('publishing.sectionLine.everyone'),
+          ...(regionNames.length > 0 ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : [])])
+        : t('publishing.sectionLine.byConditions', { count: conditionItems.length + (regionNames.length > 0 ? 1 : 0),
+          items: joinDots([...(regionNames.length > 0 ? [t('publishing.sectionLine.livesIn', { regions:
+            regionNames.length === 1 ? regionNames[0] : `${regionNames.slice(0, -1).join(t('rows.publication.itemsJoin'))}${
+              t('publishing.sectionLine.regionsOr')}${regionNames[regionNames.length - 1]}` })] : []),
+          ...conditionItems]) })
 
     const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
       facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])

@@ -44,7 +44,7 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
   await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
     { timeout: 30_000 })
   await saveAndCheck(page)
-  await expect(page.getByTestId('summary-conditions')).toHaveText('Interests: Pets')
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]')).toContainText('Interests: Pets')
   await expect(page.getByTestId('publication-ready')).toBeVisible()
 
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
@@ -128,7 +128,7 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
     { timeout: 30_000 })
   await saveAndCheck(page)
   // The Sponsor's pages name the item by its short name (Q119q); Takers are asked the question.
-  await expect(page.getByTestId('summary-conditions')).toContainText('Tea drunk most: Green')
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]')).toContainText('Tea drunk most: Green')
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
   if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')
   await expect.poll(async () => (await publicationOf(request, sponsor.token, publicationId)).status,
@@ -194,7 +194,7 @@ test('a Sponsor aims a quiz at a city and a language; a Taker in that city can s
   await expect(page.getByTestId('audience-city-values')).toHaveText('Osaka')
   await expectAccessible(page, 'sponsor city and language conditions')
   await saveAndCheck(page)
-  await expect(page.getByTestId('summary-conditions')).toHaveText('City: Osaka · Language used: English')
+  await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]')).toContainText('City: Osaka · Language used: English')
 
   const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
   if (submitted.approval === 'PENDING') await decideReview(request, sponsor.token, publicationId, 'APPROVE')

@@ -162,6 +162,20 @@ const FIELD_REQUIRED = 'QB_PUBLICATION_FIELD_REQUIRED'
 /** P29 (S11-5): the problems the server words as a whole sentence (「还没有给奖励的档位：至少一档要给奖励。」). */
 const WORDED_CODES: ReadonlySet<string> = new Set(['QB_TIER_NO_REWARD'])
 
+/**
+ * P29b (S11c): one problem in words, as `LabelledProblems` lists it: a missing field is 「还没填开始时间。」, any other
+ * problem its place and the server's message.
+ */
+export function useProblemWords(): (problem: Pick<Problem, 'field' | 'message'> & { code?: string }) => string {
+  const { t } = useTranslation(SPONSOR)
+  return (problem) => {
+    if (problem.code && WORDED_CODES.has(problem.code)) return problem.message
+    const place = problemPlace(problem.field)
+    if (place && problem.code === FIELD_REQUIRED) return t('publishing.summary.required', { field: t(`publishing.field.${place}`) })
+    return place ? `${t(`publishing.field.${place}`)}: ${problem.message}` : problem.message
+  }
+}
+
 export function LabelledProblems({ problems, testId }: {
   problems: readonly (Pick<Problem, 'field' | 'message'> & { code?: string })[]
   testId?: string

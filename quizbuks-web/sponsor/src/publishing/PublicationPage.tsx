@@ -325,6 +325,7 @@ function usePublicationLines(detail: PublicationDetail, version: ReturnType<type
     conditions: publication.audience === 'PUBLIC' ? shown : [], conditionLine,
     regions: REGIONS.filter((region) => publication.regions.includes(region)).map(regionLabel)
       .join(t('rows.publication.itemsJoin')),
+    regionNames: REGIONS.filter((region) => publication.regions.includes(region)).map(regionLabel),
     sharedVideo: !!publication.sharedVideoId,
     billable: feeQuote.data ? feeQuote.data.rules.filter((rule) => rule.billable && rule.enabled !== false)
       .flatMap((rule) => shown.filter((condition) => ruleKeyOf(condition.key) === rule.ruleKey))
