@@ -197,42 +197,46 @@
   font-size: 0.9375rem;
 }
 
+/*
+ * A button is `[data-slot='button']`, or a menu's or popover's trigger drawn by `Button asChild` (the trigger's own
+ * data-slot replaces the button's, its data-variant stays: only Button sets one on a trigger).
+ */
 /* Buttons: pills, 700; the default 40 high, small 34, a round icon 38. Ghost and link buttons keep the 10 px step. */
-[data-slot='button'] {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant]) {
   font-weight: 700;
 }
-[data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'],
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant]):is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'],
   [data-variant='destructive']) {
   border-radius: 9999px;
 }
-[data-slot='button'].h-9 {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant]).h-9 {
   height: 2.5rem;
 }
-[data-slot='button'].h-9:not(.has-\[\>svg\]\:px-3) {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant]).h-9:not(.has-\[\>svg\]\:px-3) {
   padding-inline: 1.125rem;
 }
-[data-slot='button'].h-8 {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant]).h-8 {
   height: 2.125rem;
 }
-[data-slot='button'].size-9 {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant]).size-9 {
   width: 2.375rem;
   height: 2.375rem;
   border-radius: 9999px;
 }
-[data-slot='button'][data-variant='default'].bg-primary {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant])[data-variant='default'].bg-primary {
   box-shadow: none;
 }
-[data-slot='button'][data-variant='default'].bg-primary:hover {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant])[data-variant='default'].bg-primary:hover {
   background-color: var(--qb-desk-primary-hover);
 }
-[data-slot='button'][data-variant='outline'].border-input {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant])[data-variant='outline'].border-input {
   border-color: var(--qb-outline);
   box-shadow: none;
 }
-[data-slot='button'][data-variant='outline'].bg-background {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant])[data-variant='outline'].bg-background {
   background-color: var(--card);
 }
-[data-slot='button'][data-variant='outline'].bg-background:hover {
+:is([data-slot='button'], [data-slot$='-trigger'][data-variant])[data-variant='outline'].bg-background:hover {
   background-color: var(--accent);
 }
 

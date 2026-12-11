@@ -149,7 +149,8 @@ export function FilterChips<K extends string>({ chips, value, onChange, testId }
           variant="outline"
           // Boards S8, S10, S15: 38 px pills, 14 / 700; the chosen one filled with ink, the others outlined.
           className={cn('h-[38px] rounded-full px-4 text-sm font-bold', chip.key === value
-            && 'bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background')}
+            // The outline variant's own dark fill (dark:bg-input/30) would cover the ink in the dark look.
+            && 'bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90')}
           data-testid={`${testId ?? 'filter'}-${chip.key}`} onClick={() => onChange(chip.key)}>
           {chip.label}
           {chip.count == null && chip.pending && (

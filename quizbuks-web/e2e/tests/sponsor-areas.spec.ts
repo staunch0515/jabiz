@@ -130,4 +130,26 @@ test('the home lists what needs the Sponsor and each item leads to the page that
   await expect(page.getByTestId('company-setup-count')).toHaveText(`${6 - left} / 6`)
   // The Takers' entry has no badge while no claim, digital prize or conversation waits.
   await expect(page.getByTestId('menu-scholars')).not.toContainText(/\d/)
+
+  // P32a (the owner, 12-11: 「外观也照 S0–S38」): the boards' look, as the browser draws it, so it cannot drift back to
+  // direction A's ink squares and serif. The green "+ New" pill, 40 high; the brand's mark; the title 800 in a sans;
+  // a card's 16 px corners.
+  await page.goto('/sponsor/company')
+  const look = await page.evaluate(() => {
+    const style = (selector: string) => {
+      const element = document.querySelector(selector)
+      if (!element) return null
+      const s = getComputedStyle(element)
+      return { background: s.backgroundColor, radius: s.borderRadius, height: element.getBoundingClientRect().height,
+        weight: s.fontWeight, font: s.fontFamily, page: getComputedStyle(document.body).backgroundColor }
+    }
+    return { create: style('[data-testid="global-create"]'), title: style('[data-slot="page-title"]'),
+      mark: style('[data-testid="wordmark"] [data-testid="brand-mark"]'), card: style('main [data-slot="card"]') }
+  })
+  expect(look.create).toMatchObject({ background: 'rgb(15, 107, 92)', height: 40, page: 'rgb(250, 248, 244)' })
+  expect(parseFloat(look.create!.radius)).toBeGreaterThanOrEqual(20)
+  expect(look.mark).not.toBeNull()
+  expect(look.title!.weight).toBe('800')
+  expect(look.title!.font).not.toMatch(/QB Desk Latin Serif|Noto Serif|Songti|Mincho|Georgia/)
+  if (look.card) expect(look.card.radius).toBe('16px')
 })
