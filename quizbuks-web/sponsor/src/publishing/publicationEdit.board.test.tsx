@@ -326,7 +326,8 @@ describe('board S11 编辑发布（草稿）', () => {
   it('P28 (S11-4, ⑦c): shows grey bars for the closed sections until their data is in, never a guess', async () => {
     server({ hold: ['/api/processes/QB_PUBLICATION_CHECK/latest', '/api/queries/qb.sponsor.quiz-versions',
       '/api/queries/qb.sponsor.tree-bindable-nodes', '/api/datasets/urn:jabiz:dataset:sponsor:QbPublicationCriterion/query',
-      '/api/dictionaries/urn:jabiz:dict:quizbuks:region', '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest'] })
+      '/api/dictionaries/urn:jabiz:dict:quizbuks:region', '/api/processes/QB_AUDIENCE_FEE_QUOTE/latest',
+      '/api/queries/qb.sponsor.quiz-version'] })
     window.history.replaceState(null, '', '/publications/p4?section=share')
     await act(async () => { render(<App />) })
     expect(await screen.findByTestId('publication-title')).toHaveTextContent('遮阴树与生物多样性 · 第 4 期')
@@ -334,6 +335,9 @@ describe('board S11 编辑发布（草稿）', () => {
       expect(await screen.findByTestId(`publication-summary-${key}-loading`)).toHaveAccessibleName('正在读取')
       expect(screen.queryByTestId(`publication-summary-${key}`)).toBeNull()
     }
+    // The preview's caption names no language before the version is read (it is not the interface's).
+    expect(screen.getByTestId('start-page-panel-label-loading')).toHaveAccessibleName('正在读取')
+    expect(screen.queryByText(/开始答题页（/)).toBeNull()
     for (const wrong of ['还没选知识问答', '所有学者', '不点亮技能点，只有上一节的奖励']) {
       expect(screen.queryByText(wrong, { exact: false })).toBeNull()
     }

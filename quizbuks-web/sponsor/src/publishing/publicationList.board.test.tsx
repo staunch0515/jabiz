@@ -49,7 +49,10 @@ const CHECKS: Record<string, unknown[]> = {
  * P28: which reads never answer or fail: the chips' counts (`limit: 1`), a group's rows (`limit: 50`, by its first
  * state), and the drafts' checks.
  */
-interface Over { counts?: 'hold' | 'fail' | 'failOnce'; group?: { state: string; mode: 'fail' }; check?: 'hold' | 'fail' }
+/** P28: the drafts' checks fail while this is set (`failOnce`), as a server that comes back. */
+const checkBroken = { now: true }
+
+interface Over { counts?: 'hold' | 'fail' | 'failOnce'; group?: { state: string; mode: 'fail' }; check?: 'hold' | 'fail' | 'failOnce' }
 
 function server(over: Over = {}) {
   let countFailures = 0
@@ -61,6 +64,9 @@ function server(over: Over = {}) {
     if (request.method === 'POST') posted.push({ path, body })
     if (path === '/api/processes/QB_PUBLICATION_CHECK/latest' && over.check === 'hold') return new Promise<Response>(() => {})
     if (path === '/api/processes/QB_PUBLICATION_CHECK/latest' && over.check === 'fail') return json(500, { title: 'boom' })
+    if (path === '/api/processes/QB_PUBLICATION_CHECK/latest' && over.check === 'failOnce' && checkBroken.now) {
+      return json(500, { title: 'boom' })
+    }
     if (path === '/api/processes/QB_PUBLICATION_CHECK/latest') {
       const id = String((body as { publicationId: string }).publicationId)
       return json(200, { output: { publicationId: id, status: 'DRAFT', revision: 1, editedAt: base.editedAt,
@@ -293,6 +299,22 @@ describe('the missing items', () => {
     await act(async () => { render(<App />) })
     const group = await screen.findByTestId('publication-group-draft')
     await waitFor(() => expect(within(group).getAllByTestId('publication-answered')[0])
-      .toHaveTextContent(/^草稿没查到还差几项$/))
+      .toHaveTextContent(/^草稿没查到还差几项重试$/))
+  })
+
+  it('P28 (S10-4, ⑦d): the failed check has its own 「重试」, which asks again', async () => {
+    checkBroken.now = true
+    server({ check: 'failOnce' })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const group = await screen.findByTestId('publication-group-draft')
+    const retry = (await within(group).findAllByTestId('publication-check-retry'))[0]
+    expect(retry).toHaveAccessibleName('重试')
+    const row = retry.closest('li')!
+    checkBroken.now = false
+    await userEvent.click(retry)
+    // Only that draft's check is asked again; the row then says what is left.
+    await waitFor(() => expect(within(row).getByTestId('publication-answered')).toHaveTextContent(/^还差/))
+    expect(within(row).queryByTestId('publication-check-retry')).toBeNull()
   })
 })

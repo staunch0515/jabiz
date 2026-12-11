@@ -103,7 +103,7 @@ describe('the trial page', () => {
     })
     renderTrial()
     const failed = await screen.findByTestId('trial-failed')
-    expect(failed).toHaveTextContent('The trial could not be read.')
+    expect(failed).toHaveTextContent('Couldn’t read this trial.')
     expect(within(failed).getByTestId('trial-cta')).toBeInTheDocument()
     await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByTestId('trial-page')).toBeInTheDocument()

@@ -173,6 +173,7 @@ export const publishingEn = {
       note: 'The same data as the start page in the Taker app',
       noteDraft: 'The start page ② in the Taker app',
       noTime: 'No times yet',
+      answeredUnknown: '— answered',
       noReward: 'No reward yet',
       lights: 'Lights “{{node}}” on “{{tree}}”',
       left: { days_one: '{{count}} day left', days_other: '{{count}} days left', hours_one: '{{count}} hour left',
@@ -1008,6 +1009,7 @@ export const publishingZh: typeof publishingEn = {
       note: '和学者端的开始答题页同一套数据',
       noteDraft: '对应学者端 ② 开始答题页',
       noTime: '时间还没设',
+      answeredUnknown: '— 人已答',
       noReward: '奖励还没设',
       lights: '点亮「{{tree}}」的「{{node}}」',
       // S-4 (S12): 「还剩 6 小时」, a space on each side of the number as the Sponsor's pages write it.
@@ -1845,6 +1847,7 @@ export const publishingJa: typeof publishingEn = {
       note: 'テイカーのアプリの開始ページと同じデータ',
       noteDraft: 'テイカーのアプリの ② 開始ページ',
       noTime: '期間はまだ設定されていません',
+      answeredUnknown: '— 人が回答',
       noReward: '報酬はまだ設定されていません',
       lights: '「{{tree}}」の「{{node}}」が点灯',
       left: { days_one: '残り {{count}} 日', days_other: '残り {{count}} 日', hours_one: '残り {{count}} 時間',

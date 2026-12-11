@@ -1,10 +1,11 @@
-import { Badge, cn, Skeleton } from '@jabiz/ui'
+import { Badge, Button, cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Thumbnail } from '../content/ContentImage'
 import { SPONSOR } from '../messages'
 import { withIssue } from '../qb/issue'
+import { QB } from '../qb/messages'
 import { checkPublication, type PublicationRow as Publication } from '../publishing/api'
 import { missingItems, useMissingText } from '../publishing/missing'
 import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
@@ -46,6 +47,7 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   /** The row's 「···」 (S10); none where the list does not draw it. */
   menu?: ReactNode }) {
   const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
   const methodLabel = useRewardMethodShort()
   const versionName = useVersionName()
   const whenLabel = useWhenLabel()
@@ -139,6 +141,15 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
             <Skeleton className="h-5 w-20" />
             <Skeleton className="h-3 w-28" />
           </div>
+        // P28 (S10-4, ⑦d): a check that failed says so under 「草稿」, with its own 重试 that asks again.
+        : draft && check.isError
+          ? <div className={cn('flex flex-[0_0_8rem] flex-col items-start gap-0.5', FIGURE)}
+            data-testid="publication-answered" data-check-failed="true">
+            <span className="text-muted-foreground text-sm font-semibold">{t('rows.publication.draft')}</span>
+            <span role="alert" className="text-muted-foreground text-xs">{t('rows.publication.checkFailed')}</span>
+            <Button variant="outline" size="sm" className="relative z-10 mt-1 h-7 rounded-full px-3 text-xs"
+              data-testid="publication-check-retry" onClick={() => void check.refetch()}>{tQb('retry')}</Button>
+          </div>
         : draft && missing && missing.length > 0
           ? <RowFigure testId="publication-answered" className={FIGURE}
             value={t('rows.publication.missing', { count: missing.length })} label={missingText(missing)} />
@@ -147,8 +158,7 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
             // S-4: a draft with nothing missing says it can be submitted, not 「草稿」 again.
             value={draft ? (missing ? t('rows.publication.ready') : t('rows.publication.draft'))
               : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')}
-            // P28 (⑦d): a check that failed says so under 「草稿」.
-            label={draft && check.isError ? t('rows.publication.checkFailed') : undefined} />}
+            />}
       <RowMeter testId="publication-left" text={left.text} used={started ? left.used : null} />
       <RowWhen testId="publication-when" soon={when.soon}>{whenLabel(when)}</RowWhen>
       {menu}

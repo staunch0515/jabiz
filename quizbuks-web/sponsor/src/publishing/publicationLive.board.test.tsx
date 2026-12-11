@@ -251,6 +251,55 @@ describe('board S12 进行中的发布', () => {
     expect(screen.queryByText(/GLOBAL/)).toBeNull()
   })
 
+  it('P28 (S12, ⑦c): the chart, the hardest questions and the language are grey until read, never 0 bars', async () => {
+    server({ hold: ['/api/queries/qb.sponsor.analytics.trend', '/api/queries/qb.sponsor.analytics.trend-totals',
+      '/api/queries/qb.sponsor.analytics.questions', '/api/queries/qb.sponsor.quiz-version'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('live-days-loading')).toHaveAccessibleName('正在读取')
+    expect(screen.getByTestId('live-hardest-loading')).toHaveAccessibleName('正在读取')
+    expect(within(screen.getByTestId('live-days')).queryByRole('list')).toBeNull()
+    expect(screen.queryByText('答的人还不够多。')).toBeNull()
+    // The preview's language is not known before the version is read: no 「（中文）」 guessed.
+    expect(screen.getByTestId('start-page-panel-label-loading')).toBeInTheDocument()
+    expect(screen.queryByText(/开始答题页（/)).toBeNull()
+  })
+
+  it('P28 (S12, ⑦d): when the figures fail, no numbers under them and 「— 人已答」 in the preview', async () => {
+    server({ fail: ['/api/queries/qb.sponsor.analytics.overview'] })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    await screen.findByTestId('live-error')
+    expect(await screen.findByTestId('live-days-missing')).toHaveTextContent(/^—$/)
+    expect(screen.getByTestId('live-hardest-missing')).toHaveTextContent(/^—$/)
+    expect(screen.queryByTestId('live-days-loading')).toBeNull()
+    expect(screen.queryByText('答的人还不够多。')).toBeNull()
+    const time = await screen.findByTestId('start-page-panel-time')
+    expect(time).toHaveTextContent(/^还剩 .+ · — 人已答$/)
+  })
+
+  it('P28 (S12, ⑦d): a chart that could not be read says so with 「重试」, which reads it again', async () => {
+    let fail = true
+    server({})
+    const mocked = vi.mocked(globalThis.fetch)
+    const answer = mocked.getMockImplementation()!
+    mocked.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
+      if (fail && new URL(request.url, window.location.origin).pathname === '/api/queries/qb.sponsor.analytics.trend') {
+        return new Response(JSON.stringify({ title: 'boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+      }
+      return answer(input, init)
+    })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    const error = await screen.findByTestId('live-error')
+    expect(screen.getByTestId('live-days-missing')).toBeInTheDocument()
+    fail = false
+    await userEvent.click(within(error).getByRole('button', { name: '重试' }))
+    await waitFor(() => expect(screen.queryByTestId('live-error')).toBeNull())
+    expect(within(screen.getByTestId('live-days')).getByRole('list')).toBeInTheDocument()
+  })
+
   it('P28 (⑦d): live figures that could not be read say so with 「重试」', async () => {
     server({ fail: ['/api/queries/qb.sponsor.analytics.overview'] })
     window.history.replaceState(null, '', '/publications/p3')

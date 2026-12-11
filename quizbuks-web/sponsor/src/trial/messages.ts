@@ -22,7 +22,7 @@ export const trialEn = {
     missingTitle: 'This trial has ended, or the link is incomplete',
     missingBody: 'A trial is kept for a while only. You can still sign up as a Sponsor and write questions about your own shop.',
     ctaGeneric: 'Sign up as a Sponsor: write a few questions about your shop and your products, set the rewards and publish once approved.',
-    failed: 'The trial could not be read. Try again later.',
+    failed: 'Couldn’t read this trial.',
   },
 }
 
@@ -48,7 +48,7 @@ export const trialZh = {
     missingTitle: '这份体验已经结束，或者链接不完整',
     missingBody: '体验只保留一段时间。你仍然可以注册成为发起方，为自己的店写几道题。',
     ctaGeneric: '注册成为发起方：为你的店、你的商品写几道题，定好奖励，审核通过就能发布。',
-    failed: '无法读取试答，请稍后再试。',
+    failed: '没能读到这份体验。',
   },
 }
 
@@ -74,6 +74,6 @@ export const trialJa = {
     missingTitle: 'このお試しは終了したか、リンクが途中で切れています',
     missingBody: 'お試しは一定の期間だけ残ります。主催者として登録すれば、ご自分のお店についての問題を作れます。',
     ctaGeneric: '主催者として登録すると、お店や商品についての問題を作り、特典を決めて、審査に通れば公開できます。',
-    failed: 'お試しを読み込めませんでした。しばらくしてからお試しください。',
+    failed: 'この体験を読み込めませんでした。',
   },
 }

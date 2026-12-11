@@ -118,15 +118,26 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
   const rate = (value: number) => new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value)
   const days = trend.data?.points ?? []
   const most = Math.max(1, ...days.map((d) => d.completions))
+  // P28 (⑦c ⑦d): the chart and the hardest questions are grey placeholders until read, and say nothing (—) when they
+  // could not be read or the figures beside them failed: never seven 0 bars or 「答的人还不够多。」 that are not known.
+  const overviewFailed = overview.isError && !o
+  const daysFailed = overviewFailed || (trend.isError && !trend.data)
+  const hardFailed = overviewFailed || (questions.isError && !questions.data)
+  const failed = daysFailed || hardFailed
+  const retry = () => {
+    if (overview.isError) void overview.refetch()
+    if (trend.isError) void trend.refetch()
+    if (questions.isError) void questions.refetch()
+  }
   const hardest = (questions.data ?? []).filter((q) => !q.suppressed && q.correctRate !== null)
     .sort((a, b) => (a.correctRate ?? 1) - (b.correctRate ?? 1)).slice(0, 3)
   return (
     <div className="flex flex-col gap-6" data-testid="publication-live">
       {/* P28 (⑦d): figures that could not be read say so with a retry, not a grey bar for ever. */}
-      {overview.isError && !o && (
+      {failed && (
         <div role="alert" data-testid="live-error" className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-muted-foreground text-sm">{t('publishing.live.failed')}</span>
-          <Button variant="outline" size="sm" className="rounded-full" onClick={() => void overview.refetch()}>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={retry}>
             {tQb('retry')}</Button>
         </div>
       )}
@@ -165,6 +176,13 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
           data-testid="live-days">
           <h3 id="live-days-title" className="text-sm font-semibold">{t('publishing.live.days')}</h3>
           {/* The numbers are in the bars' names; the heights only draw them. */}
+          {daysFailed ? <p className="text-muted-foreground text-sm" data-testid="live-days-missing">—</p>
+            : trend.isPending ? (
+              <div role="status" aria-label={t('publishing.sectionLine.reading')} className="flex h-28 items-end gap-2"
+                data-testid="live-days-loading">
+                {[40, 64, 52, 72, 36, 56, 48].map((h, i) => <Skeleton key={i} className="flex-1 rounded-t" style={{ height: h }} />)}
+              </div>
+            ) : (
           <ol className="flex h-28 items-end gap-2">
             {days.map((d, i) => (
               <li key={d.bucketStart} className="flex flex-1 flex-col items-center gap-1"
@@ -176,11 +194,19 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
               </li>
             ))}
           </ol>
+            )}
         </section>
         <section aria-labelledby="live-hard-title" className="flex min-w-0 flex-col gap-1.5"
           data-testid="live-hardest">
           <h3 id="live-hard-title" className="text-sm font-semibold">{t('publishing.live.hardest')}</h3>
-          {hardest.length === 0
+          {hardFailed ? <p className="text-muted-foreground text-sm" data-testid="live-hardest-missing">—</p>
+            : questions.isPending ? (
+              <div role="status" aria-label={t('publishing.sectionLine.reading')} className="flex flex-col gap-2 py-1"
+                data-testid="live-hardest-loading">
+                <Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" />
+              </div>
+            )
+            : hardest.length === 0
             ? <p className="text-muted-foreground text-sm">{t('publishing.live.hardestNone')}</p>
             : (
               <ul className="flex flex-col">

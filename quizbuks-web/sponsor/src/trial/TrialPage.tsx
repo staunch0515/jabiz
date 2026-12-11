@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, AlertDescription, Button, cn, RadioGroup, RadioGroupItem, Skeleton } from '@jabiz/ui'
+import { Button, cn, RadioGroup, RadioGroupItem, Skeleton } from '@jabiz/ui'
 import { Check, X } from 'lucide-react'
 import { SPONSOR } from '../messages'
 import { publicQuery } from '../qb/legal'
@@ -119,13 +119,12 @@ export default function TrialPage({ trialKey }: { trialKey: string }) {
     return (
       <div className={frame} data-testid="trial-failed">
         <div className="flex flex-wrap items-start gap-6">
-          <Alert variant="destructive" className="flex-[999_1_540px]">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              {t('trial.failed')}
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => void trial.refetch()}>
-                {tQb('retry')}</Button>
-            </AlertDescription>
-          </Alert>
+          {/* P28 (⑦d): said as the other loading errors are (「没能…」 with 重试), not in the danger colour. */}
+          <div role="alert" className="flex flex-[999_1_540px] flex-wrap items-center justify-between gap-3">
+            <span className="text-muted-foreground text-sm">{t('trial.failed')}</span>
+            <Button variant="outline" size="sm" className="rounded-full" onClick={() => void trial.refetch()}>
+              {tQb('retry')}</Button>
+          </div>
           <SignUpCard />
         </div>
       </div>
