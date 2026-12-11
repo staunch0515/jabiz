@@ -1,6 +1,7 @@
 # Test class times of one run, for splitting the tests into CI shards (ROADMAP 17zz13).
 # Regenerate: python3 tools/ci/test-timings.py <module>/build/test-results/test > <module>/test-timings.txt
 com.jabiz.quizbuks.it.ScenarioTest 217.6
+com.jabiz.quizbuks.it.AudienceCountScaleIT 84.4
 com.jabiz.quizbuks.it.TakerErasureIT 62.0
 com.jabiz.quizbuks.it.SampleRestoreIT 56.2
 com.jabiz.quizbuks.it.CertificateErasureIT 53.4
