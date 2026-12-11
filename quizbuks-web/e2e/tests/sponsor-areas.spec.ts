@@ -135,6 +135,8 @@ test('the home lists what needs the Sponsor and each item leads to the page that
   // direction A's ink squares and serif. The green "+ New" pill, 40 high; the brand's mark; the title 800 in a sans;
   // a card's 16 px corners.
   await page.goto('/sponsor/company')
+  await expect(page.getByTestId('global-create')).toBeVisible()
+  await expect(page.locator('[data-slot="page-title"]')).toBeVisible()
   const look = await page.evaluate(() => {
     const style = (selector: string) => {
       const element = document.querySelector(selector)
