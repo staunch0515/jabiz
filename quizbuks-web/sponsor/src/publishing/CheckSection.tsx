@@ -43,6 +43,11 @@ export interface CheckSectionProps {
   recap: Partial<Record<DraftSection, string | null>>
   /** P28 (⑦c): sections whose words are not known yet; their rows are a grey bar, never a guess. */
   pending?: Partial<Record<DraftSection, boolean>>
+  /**
+   * P29c (S11c): a figure read apart from a section's words, after them (「… · 现在约 640 人」): a grey bar while it is
+   * read, nothing when it could not be read.
+   */
+  figures?: Partial<Record<DraftSection, { pending: boolean; text: string | null }>>
   onOpen: (key: DraftSection) => void
   /** The quiz's video cannot be played in mainland China, which this publication reaches (a reminder only). */
   mainland: boolean
@@ -90,21 +95,31 @@ export function CheckSection(props: CheckSectionProps) {
 }
 
 /** One row: what it is, its words, and the button that opens its section. */
-function CheckRow({ name, text, action, testId, section, tone, pending }: { name: string; text: string;
-  action: ReactNode; testId: string; section: DraftSection; tone?: 'todo'; pending?: boolean }) {
+function CheckRow({ name, text, action, testId, section, tone, pending, figure }: { name: string; text: string;
+  action: ReactNode; testId: string; section: DraftSection; tone?: 'todo'; pending?: boolean;
+  figure?: { pending: boolean; text: string | null } }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3" data-testid={testId} data-section={section}>
       <span className={tone === 'todo' ? 'text-warning flex-[0_0_7.5rem] text-sm font-semibold'
         : 'text-muted-foreground flex-[0_0_7.5rem] text-sm'} data-testid={`${testId}-name`}>{name}</span>
       {pending
         ? <Loading className="min-w-0 flex-[1_1_18rem]" data-testid={`${testId}-placeholder`}><Bar width="70%" className="h-4" /></Loading>
-        : <span className="min-w-0 flex-[1_1_18rem] leading-relaxed" data-testid={`${testId}-text`}>{text}</span>}
+        : (
+          <div className="min-w-0 flex-[1_1_18rem] leading-relaxed">
+            <span data-testid={`${testId}-text`}>{text}</span>
+            {figure?.pending
+              ? <Loading className="ms-2 inline-flex w-24 align-middle" data-testid={`${testId}-figure-placeholder`}>
+                <Bar width="100%" className="h-4" />
+              </Loading>
+              : figure?.text && <span data-testid={`${testId}-figure`}>{` · ${figure.text}`}</span>}
+          </div>
+        )}
       {action}
     </li>
   )
 }
 
-function Ready({ sections, recap, pending, onOpen, mainland, quizHref, reserve, startAt }: CheckSectionProps) {
+function Ready({ sections, recap, pending, figures, onOpen, mainland, quizHref, reserve, startAt }: CheckSectionProps) {
   const { t } = useTranslation(SPONSOR)
   const rows = sections.filter((section) => recap[section.key] || pending?.[section.key])
   return (
@@ -114,7 +129,7 @@ function Ready({ sections, recap, pending, onOpen, mainland, quizHref, reserve, 
         data-testid="check-recap">
         {rows.map((section) => (
           <CheckRow key={section.key} name={section.title} text={recap[section.key] ?? ''} testId="check-recap-row"
-            section={section.key} pending={!!pending?.[section.key]}
+            section={section.key} pending={!!pending?.[section.key]} figure={figures?.[section.key]}
             action={
               <Button type="button" variant="link" size="sm" className="h-auto p-0 font-semibold"
                 aria-label={t('pubCheck.changeNamed', { section: section.title })} data-testid="check-change"
