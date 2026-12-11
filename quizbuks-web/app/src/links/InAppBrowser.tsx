@@ -167,7 +167,7 @@ export function InAppBrowser() {
           )}
         </div>
         {/* Board ④'s bar (v256): 76 px over the safe area, 「× 返回」 left, the host in the middle, the browser right. */}
-        <div className="bg-card flex min-h-[76px] items-center gap-2.5 border-t px-3 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))]">
+        <div className="bg-card flex min-h-[76px] min-w-0 items-center gap-2.5 border-t px-3 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))]">
           <Button onClick={close} data-testid="in-app-back"
             className="bg-foreground text-background hover:bg-foreground/90 h-11 shrink-0 gap-1.5 rounded-full pr-4 pl-3 text-[15px] font-semibold">
             <X aria-hidden className="size-[18px]" strokeWidth={2.4} />
@@ -175,7 +175,7 @@ export function InAppBrowser() {
           </Button>
           <span className="text-muted-foreground flex min-w-0 flex-1 items-center justify-center gap-1 text-[13px]">
             {shown?.url.protocol === 'https:' && <Lock aria-hidden className="size-3 shrink-0" strokeWidth={2.4} />}
-            <span className="truncate" data-testid="in-app-host">{host}</span>
+            <span className="min-w-0 truncate" data-testid="in-app-host">{host}</span>
           </span>
           <Button variant="outline" size="icon" onClick={toBrowser} aria-label={t('frame.inApp.browser')}
             data-testid="in-app-open-browser" className={cn(OUTLINE_PILL, 'size-11 shrink-0 px-0')}>

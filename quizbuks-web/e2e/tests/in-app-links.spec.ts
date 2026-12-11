@@ -219,6 +219,9 @@ test('the video stream’s link to a video that does not play opens in the app t
   await expect(view).toHaveAttribute('data-phase', 'loaded')
   expect(page.context().pages()).toHaveLength(1)
   await expect(page.getByTestId('in-app-host')).toHaveText('videos.e2e.quizbuks.test')
+  // A long host is cut, never pushing the browser's key off the screen.
+  const key = await page.getByTestId('in-app-open-browser').boundingBox()
+  expect(key!.x + key!.width).toBeLessThanOrEqual(390)
   if (process.env.P34_SHOTS) {
     await page.waitForTimeout(700)
     await page.screenshot({ path: `${process.env.P34_SHOTS}/P34b-shorts-in-app-390-light.png` })
