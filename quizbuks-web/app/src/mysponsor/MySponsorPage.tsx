@@ -1,4 +1,4 @@
-import { joinEntry } from '@jabiz/client'
+import { ApiError, isProblem, joinEntry } from '@jabiz/client'
 import { Alert, AlertDescription, Badge, Button, ConfirmDialog, PageState, Spinner } from '@jabiz/ui'
 import { formatWhen } from '../qb/when'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -79,7 +79,6 @@ export function MySponsorPage() {
         </>
       )}
       <div className="flex flex-col gap-2 border-t pt-4">
-        <p className="text-muted-foreground text-sm">{t('mySponsor.consoleHint')}</p>
         <OpenConsole joined={sponsor.joined} />
       </div>
     </section>
@@ -90,7 +89,7 @@ export function MySponsorPage() {
  * "Open the Sponsor app". An operator's own sponsor and the first launch's are approved without the Sponsor role, which
  * the person takes through the platform's join (no process grants it): for them the same button joins first, without a
  * word of it (the requester, 2026-12-12: they are a Sponsor already), then opens the Sponsor app. The server's sign-up
- * guard decides; a refusal says why.
+ * guard decides; a refusal is said in the page's own words.
  */
 function OpenConsole({ joined }: { joined: boolean }) {
   const { t } = useTranslation(APP)
@@ -105,23 +104,39 @@ function OpenConsole({ joined }: { joined: boolean }) {
   const busy = join.isPending || join.isSuccess
   return (
     <>
-      {join.isError && (
-        <Alert variant="destructive" data-testid="my-sponsor-console-refused">
-          <AlertDescription>{problemText(join.error)}</AlertDescription>
-        </Alert>
+      {/* A refusal takes the hint's line, in the page's own words (the board check, 2026-12-12): the server's reason
+          ("no registration here") is wrong for someone who is a Sponsor already. */}
+      {join.isError
+        ? <p className="text-destructive text-[13px] leading-4" role="alert" data-testid="my-sponsor-console-refused">
+          {t(`mySponsor.openRefused.${refusalOf(join.error)}`)}
+        </p>
+        : <p className="text-muted-foreground text-sm">{t('mySponsor.consoleHint')}</p>}
+      {busy ? (
+        <Button variant="outline" className="self-start" disabled data-testid="my-sponsor-console">
+          <ExternalLink aria-hidden />
+          {t('mySponsor.opening')}
+        </Button>
+      ) : (
+        <Button asChild variant="outline" className="self-start">
+          <a href={SPONSOR_CONSOLE} data-testid="my-sponsor-console"
+            onClick={joined ? undefined : (event) => {
+              event.preventDefault()
+              join.mutate()
+            }}>
+            <ExternalLink aria-hidden />
+            {t('mySponsor.console')}
+          </a>
+        </Button>
       )}
-      <Button asChild variant="outline" className="self-start">
-        <a href={SPONSOR_CONSOLE} data-testid="my-sponsor-console" aria-disabled={busy || undefined}
-          onClick={joined ? undefined : (event) => {
-            event.preventDefault()
-            if (!busy) join.mutate()
-          }}>
-          {busy ? <Spinner /> : <ExternalLink aria-hidden />}
-          {t('mySponsor.console')}
-        </a>
-      </Button>
     </>
   )
+}
+
+/** Which of the page's own sentences says why the Sponsor app could not be opened. */
+function refusalOf(error: unknown): 'emailUnverified' | 'busy' | 'other' {
+  if (isProblem(error, 'EMAIL_NOT_VERIFIED')) return 'emailUnverified'
+  if (error instanceof ApiError && error.status === 429) return 'busy'
+  return 'other'
 }
 
 function FiguresView({ query }: { query: ReturnType<typeof useQuery<Figures>> }) {

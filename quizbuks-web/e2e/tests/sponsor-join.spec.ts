@@ -38,7 +38,23 @@ test('an operator\'s lead opens the Sponsor app from My Sponsor account and can 
   await expect(page.getByTestId('my-sponsor')).not.toContainText(/apply|join/i)
   await boardShot(page, 'My Sponsor account, not joined yet', 'my-sponsor-join-390.png', { fullPage: true })
 
+  // While joining: "Opening…", greyed. Refused: the page's own sentence in the hint's place, the button back.
+  let answer!: (status: 'verify' | 'pass') => void
+  const answered = new Promise<'verify' | 'pass'>((resolve) => { answer = resolve })
+  await page.route('**/api/auth/account/entries/sponsor/join', async (route) => {
+    if (await answered === 'pass') return route.continue()
+    return route.fulfill({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({
+      title: 'Forbidden', status: 403, violations: [{ field: null, ruleCode: 'EMAIL_NOT_VERIFIED', message: '-' }] }) })
+  })
   await open.click()
+  await expect(page.getByRole('button', { name: 'Opening…' })).toBeDisabled()
+  await boardShot(page, 'My Sponsor account, opening', 'my-sponsor-opening-390.png', { fullPage: true })
+  answer('verify')
+  await expect(page.getByTestId('my-sponsor-console-refused')).toHaveText(/verify your email address first/)
+  await boardShot(page, 'My Sponsor account, refused', 'my-sponsor-refused-390.png', { fullPage: true })
+  await page.unrouteAll({ behavior: 'wait' })
+
+  await page.getByTestId('my-sponsor-console').click()
   await expect(page).toHaveURL(/\/sponsor\//)
   // Joined: the Sponsor sign-in takes the account; the same button is a plain link now.
   expect(await tokenOf(request, lead.email, PASSWORD, 'sponsor')).toBeTruthy()

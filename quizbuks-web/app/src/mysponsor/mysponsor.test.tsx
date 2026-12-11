@@ -32,6 +32,10 @@ interface Server {
   inbox?: Record<string, unknown>[]
   /** The platform's sign-up guard refuses the join (the gate's node not lit). */
   refuseJoin?: boolean
+  /** The join needs a verified address (403 EMAIL_NOT_VERIFIED). */
+  unverifiedJoin?: boolean
+  /** The join answers once this settles. */
+  holdJoin?: Promise<void>
 }
 
 /** The server as the app sees it, for a verified taker who may also be a sponsor. Records what was posted. */
@@ -45,6 +49,11 @@ function server(options: Server = {}) {
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
     if (path === '/api/auth/account/entries/sponsor/join') {
+      if (options.holdJoin) await options.holdJoin
+      if (options.unverifiedJoin) {
+        return json(403, { title: 'Forbidden', status: 403, detail: 'Joining an entry requires a verified address',
+          violations: [{ field: null, ruleCode: 'EMAIL_NOT_VERIFIED', message: 'Verify your address first.' }] })
+      }
       return options.refuseJoin
         ? json(403, { title: 'Sign-up refused', status: 403, code: 'SIGN_UP_REFUSED',
           detail: 'Light the node first: then you can apply to become a Sponsor.' })
@@ -161,14 +170,43 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(api.joined()).toBe(1)
   })
 
-  it('says why when the join is refused, and opens nothing', async () => {
+  it('says in its own words why the Sponsor app does not open, in the hint\'s place, and opens nothing', async () => {
     const api = server({ account: { ...ACCOUNT, joined: false }, refuseJoin: true })
     window.history.replaceState(null, '', '/my-sponsor')
     render(<App />)
     await userEvent.click(await screen.findByTestId('my-sponsor-console'))
-    expect(await screen.findByTestId('my-sponsor-console-refused')).toBeInTheDocument()
+    const refused = await screen.findByTestId('my-sponsor-console-refused')
+    // Not the server's reason (the guard's text is wrong for a Sponsor), and no red box: a line of text.
+    expect(refused).toHaveTextContent('The Sponsor app cannot be opened right now. Try again later')
+    expect(refused).not.toHaveTextContent('Light the node')
+    expect(refused.tagName).toBe('P')
+    expect(screen.queryByText(/are handled in the Sponsor app on a computer/)).toBeNull()
     expect(api.joined()).toBe(1)
     expect(openSponsorConsole).not.toHaveBeenCalled()
+    // The button is back, to try again.
+    expect(screen.getByTestId('my-sponsor-console')).toHaveTextContent('Open QuizBuks for Sponsors')
+  })
+
+  it('asks to verify the address when that is what stops it', async () => {
+    server({ account: { ...ACCOUNT, joined: false }, unverifiedJoin: true })
+    window.history.replaceState(null, '', '/my-sponsor')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('my-sponsor-console'))
+    expect(await screen.findByTestId('my-sponsor-console-refused'))
+      .toHaveTextContent('The Sponsor app cannot be opened right now: verify your email address first.')
+  })
+
+  it('shows "Opening…" on a greyed button while joining', async () => {
+    let release!: () => void
+    server({ account: { ...ACCOUNT, joined: false }, holdJoin: new Promise<void>((resolve) => { release = resolve }) })
+    window.history.replaceState(null, '', '/my-sponsor')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('my-sponsor-console'))
+    const opening = await screen.findByRole('button', { name: 'Opening…' })
+    expect(opening).toBeDisabled()
+    expect(opening.querySelector('[data-slot="spinner"], .animate-spin')).toBeNull()
+    release()
+    await waitFor(() => expect(openSponsorConsole).toHaveBeenCalledTimes(1))
   })
 
   it('only follows the link for a Sponsor who is in the Sponsor app', async () => {
