@@ -297,7 +297,7 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
         actions={(
           <>
             <ImportQuizButton />
-            <Button data-testid="new-quiz" onClick={() => setCreating(true)}>
+            <Button className="h-11 px-5" data-testid="new-quiz" onClick={() => setCreating(true)}>
               <Plus aria-hidden />
               {t('quizzes.new')}
             </Button>
@@ -311,7 +311,7 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
         <form role="search" className="flex w-full max-w-xs flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('quizzes.searchLabel')}</Label>
           <Input id={`${id}-search`} type="search" value={search} maxLength={LIMITS.title} autoComplete="off"
-            placeholder={t('quizzes.search')} data-testid="quiz-search" onChange={(event) => {
+            className="rounded-full! px-4" placeholder={t('quizzes.search')} data-testid="quiz-search" onChange={(event) => {
               setSearch(event.target.value)
               // A new search starts on the first page.
               setPageIndex(0)

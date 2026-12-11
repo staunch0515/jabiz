@@ -99,7 +99,7 @@ export function LanguageSwitch({ className, single = false }: { className?: stri
         return (
           <Button key={language} type="button" size="sm" variant="ghost" aria-pressed={pressed}
             data-testid={`editor-language-${language}`} data-left={count ?? ''}
-            className={cn('h-8 rounded-full px-3', pressed ? 'bg-background font-semibold shadow-xs' : 'font-normal',
+            className={cn('h-8 rounded-full px-3', pressed ? 'bg-card hover:bg-card font-bold' : 'font-normal',
               count ? 'text-warning' : undefined)}
             onClick={() => {
               if (pressed && count) findPending(revealPending)

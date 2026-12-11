@@ -84,6 +84,8 @@ describe('the Sponsor theme (boards S0–S38)', () => {
     expect(css).toMatch(/\[data-variant='default'\][^{]*\{\s*border-radius: 9999px/)
     expect(css).toMatch(/\[data-slot='page-title'\] \{\s*font-size: 2rem;[^}]*font-weight: 800/)
     expect(css).toMatch(/\[data-slot='input'\][^{]*\{\s*border-radius: 0.625rem/)
+    // A combobox is a select, not a pill button (S11's 知识问答 beside its version, P32b1).
+    expect(css).toMatch(/\[data-slot='combobox'\] \[role='combobox'\]\[data-variant\] \{\s*border-radius: 0.625rem/)
   })
 })
 
@@ -98,4 +100,12 @@ describe('the phones drawn on the Sponsor pages (S9, S11/S12, S14, S33)', () => 
     expect(source).toMatch(/(bg|border)-qb-device-frame/)
     expect(source).not.toMatch(/border-(\[\d+px\]|8) border-foreground|border-foreground[^']*border-(\[\d+px\]|8)/)
   })
+
+  // The phone's own buttons are the Taker app's ink (boards S9, S11, S12, S14: 开始挑战 / 下一题 #0f1a17), not the green.
+  it.each(['src/content/EditorPhone.tsx', 'src/publishing/StartPagePanel.tsx', 'src/preview/PreviewPage.tsx'])(
+    '%s draws the phone\'s buttons in the Taker app\'s ink', (file) => {
+      const source = readFileSync(resolve(process.cwd(), file), 'utf8')
+      expect(source).toMatch(/bg-foreground text-background/)
+      expect(source).not.toMatch(/bg-primary text-primary-foreground block rounded-full/)
+    })
 })

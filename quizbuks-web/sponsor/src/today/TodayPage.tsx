@@ -32,9 +32,16 @@ const LIVE_ON_TODAY = 10
 /** An amount of the platform fee account in yen (S1): shared with the money pages (Q119f). */
 export { formatYen }
 
+/** The count after a title (「 · 3 件」): the counted title's words past the plain title, in every language. */
+function countNote(counted: string, title: string): string {
+  return counted.startsWith(title) ? counted.slice(title.length) : counted
+}
+
 /** A section of the page: its title and what it holds, a grey placeholder while loading, or its own failure. */
-function Block({ title, testId, loading, failed, onRetry, failedText, placeholder, children }: {
+function Block({ title, note, testId, loading, failed, onRetry, failedText, placeholder, children }: {
   title: string
+  /** What follows the title in the muted 14 px of a count (S7's 「4 件」). */
+  note?: string
   testId: string
   loading: boolean
   failed: boolean
@@ -46,7 +53,9 @@ function Block({ title, testId, loading, failed, onRetry, failedText, placeholde
   const { t } = useTranslation(SPONSOR)
   return (
     <section aria-labelledby={`${testId}-title`} className="flex flex-col gap-2.5" data-testid={testId}>
-      <h2 id={`${testId}-title`} className="text-xl leading-7 font-extrabold">{title}</h2>
+      <h2 id={`${testId}-title`} className="text-xl leading-7 font-extrabold">
+        {title}{note && <span className="text-muted-foreground text-sm font-normal">{note}</span>}
+      </h2>
       {failed ? (
         <div role="status" className="bg-card flex items-center gap-3.5 rounded-2xl border px-[18px] py-3.5"
           data-testid={`${testId}-error`}>
@@ -183,7 +192,8 @@ function TodoBlock({ todo, now, loading }: { todo: TodoState; now: Date; loading
   const { t } = useTranslation(SPONSOR)
   const count = todo.items.length
   return (
-    <Block title={count > 0 && !loading ? t('today.todo.titleCount', { count }) : t('today.todo.title')} testId="todo"
+    <Block title={t('today.todo.title')} note={count > 0 && !loading ? countNote(t('today.todo.titleCount', { count }),
+      t('today.todo.title')) : undefined} testId="todo"
       loading={loading} failed={todo.failed} onRetry={todo.retry} failedText={t('today.todo.failed')}
       placeholder={<RowsPlaceholder widths={[['60%', '40%'], ['52%', '36%']]} />}>
       {count === 0 ? (

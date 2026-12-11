@@ -402,7 +402,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
             data-testid="skill-withdraw" onClick={() => withdraw.mutate()}>{t('skills.withdraw')}</Button>
         ) : (
           <Button type="button" disabled={locked || !canSubmit} data-testid="skill-submit"
-            className="bg-foreground text-background hover:bg-foreground/90 h-10 rounded-full px-4.5 font-bold"
+            className="h-10 rounded-full px-4.5 font-bold"
             onClick={() => submit.mutate()}>{t('skills.submit')}</Button>
         )}
       </div>

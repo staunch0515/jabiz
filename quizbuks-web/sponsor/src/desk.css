@@ -272,6 +272,17 @@
 [data-slot='select-trigger'][data-size='default'] {
   height: 2.5rem;
 }
+/*
+ * A combobox is drawn by an outline Button (its trigger is `[data-slot='popover-trigger'][data-variant]`), so the pill
+ * rule above would make it a button; the boards draw it as the select it is (S11's 知识问答 beside its version).
+ */
+[data-slot='combobox'] [role='combobox'][data-variant] {
+  border-radius: 0.625rem;
+  border-color: var(--input);
+  background-color: var(--card);
+  font-weight: 400;
+  font-size: 0.9375rem;
+}
 
 /* Cards: 16 px, the board's border, no shadow. */
 [data-slot='card'] {

@@ -305,7 +305,7 @@ function StoreActions({ redemptionId, taker }: { redemptionId: string; taker: st
         onConfirm={() => answer.mutateAsync(false)}
         trigger={<Button variant="outline" className="h-10 rounded-full" disabled={answer.isPending}
           data-testid={PRIZES_IDS.decline}>{t('prizes.decline')}</Button>} />
-      <Button className="bg-foreground text-background hover:bg-foreground/90 h-10 rounded-full font-bold"
+      <Button className="h-10 rounded-full font-bold"
         disabled={answer.isPending} aria-busy={answer.isPending || undefined} data-testid={PRIZES_IDS.handed}
         onClick={() => answer.mutate(true)}>
         {t('prizes.handed')}

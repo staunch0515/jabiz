@@ -594,7 +594,9 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
         <div className="flex flex-wrap items-center gap-2" data-testid="questions-actions">
           {!survey && <AiQuestionsPanel quiz={quiz} materials={materials} part="button" />}
           <ImportQuestionsButton limits={limits.data} count={count} />
+          {/* Board S9 draws 「＋ 加一题」 in ink, beside the outlined 「导入」. */}
           <Button disabled={full || editing.stale} data-testid="question-add"
+            className="bg-foreground text-background hover:bg-foreground/90"
             onClick={() => setOpened({ questionId: null, no: count + 1 })}>
             <Plus aria-hidden />
             {t('quizEditor.questions.add')}
@@ -653,7 +655,7 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
                         </button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" disabled={editing.stale || busy}
+                            <Button variant="outline" size="icon-sm" className="size-[34px] rounded-full" disabled={editing.stale || busy}
                               aria-label={t('quizEditor.questions.more', { no: row.no })} data-testid="question-more">
                               <MoreHorizontal aria-hidden />
                             </Button>
@@ -696,7 +698,7 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
                 <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm">
                   {folded.map((r) => r.stem ?? t('quizEditor.questions.noStem')).join(' · ')}
                 </span>
-                <span aria-hidden className="ms-auto inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium">
+                <span aria-hidden className="text-primary ms-auto inline-flex items-center text-sm font-bold">
                   {t('quizEditor.edit')}
                 </span>
               </button>,

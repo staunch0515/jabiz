@@ -172,7 +172,7 @@ export function ImportQuizButton() {
           event.target.value = ''
           if (file) void chosen(file)
         }} />
-      <Button variant="outline" data-testid="quiz-import" onClick={() => input.current?.click()}>
+      <Button variant="outline" className="h-11 px-5" data-testid="quiz-import" onClick={() => input.current?.click()}>
         <Upload aria-hidden />
         {t('quizzes.transfer.import')}
       </Button>
