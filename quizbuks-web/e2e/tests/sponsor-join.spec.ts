@@ -22,7 +22,7 @@ test('an operator\'s lead opens the Sponsor app from My Sponsor account and can 
   const admin = await adminToken(request)
   const userId = String((await rows(request, admin, USERS, [{ field: 'userName', op: 'eq', value: lead.email }], 1))[0].id)
   const hq = await tokenOf(request, await contentAdmin(request), PASSWORD, 'admin')
-  await run(request, hq, 'QB_OPERATOR_SAVE', { name: unique('Join operator '), contactName: name,
+  await run(request, hq, 'QB_OPERATOR_SAVE', { name: unique('Lead operator '), contactName: name,
     contactEmail: lead.email, leadUserId: userId })
 
   // Not joined: the Sponsor sign-in refuses the account.
