@@ -1,6 +1,7 @@
 import { runQuery } from '@jabiz/client'
 import type { I18nText } from '../qb/legal'
 import { TREE } from '../qb/ids'
+import type { MapKind } from '../qb/tree/api'
 import type { Condition } from '../qb/tree/states'
 import { achievementsOf, isGroup, outer, references, type Draft, type DraftNode } from './draft'
 import { SKILLS } from './ids'
@@ -122,8 +123,8 @@ export const MAX_MAPS_QUERY = [...SKILLS_QUERY, 'max-maps'] as const
 
 /** The editor's draft from the version read (the open one, else the one in effect). */
 export function draftOf(treeId: string, revision: number, name: I18nText, description: I18nText | null,
-  nodes: readonly SkillNode[]): Draft {
-  return { treeId, revision, name, description, nodes: nodes.map((node): DraftNode => ({ nodeId: node.nodeId,
+  nodes: readonly SkillNode[], kind?: MapKind): Draft {
+  return { treeId, revision, name, description, ...(kind ? { kind } : {}), nodes: nodes.map((node): DraftNode => ({ nodeId: node.nodeId,
     key: node.nodeId, name: node.name, description: node.description, condition: node.condition,
     runningBound: node.runningBound, certificateNames: node.certificateNames, achievementId: node.achievementId })) }
 }

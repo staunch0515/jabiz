@@ -206,9 +206,9 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(page.getByTestId('live-prizes')).not.toContainText('份奖品')
     await expect(page.getByTestId('live-when-value')).toHaveText(/^(19|20) 天$/)
 
-    // S13: the tab counts the draft's point.
+    // S13 (S13c: the kind on the label): the tab counts the draft's point.
     await page.goto('/sponsor/skills')
-    await expect(page.getByTestId('skill-map-tab').filter({ hasText: '茶山' })).toHaveText('茶山 · 1 个点')
+    await expect(page.getByTestId('skill-map-tab').filter({ hasText: '茶山' })).toHaveText('茶山 · 知识树 · 1 个点')
     await shots(page, 'S13-skills', async () => {
       await expect(page.getByTestId('skill-map-tab').first()).toBeVisible()
     })

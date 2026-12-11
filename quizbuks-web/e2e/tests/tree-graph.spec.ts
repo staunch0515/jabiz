@@ -36,6 +36,9 @@ test('a Sponsor builds a map, its operator approves it, and a Taker lights a nod
   await signIn(page, '/sponsor/', sponsor.email)
   await openArea(page, 'skills')
   await page.getByTestId('skill-map-create').click()
+  // S13c: a knowledge tree (the card's first choice), named as it is made.
+  await page.getByTestId('new-map-name').fill(unique('Coffee draft '))
+  await page.getByTestId('new-map-create').click()
   // Choosing the chosen map's pill again opens its own name (Q119j, S13); every change is saved as the draft.
   const pill = page.getByTestId('skill-map-tab')
   await expect(pill).toHaveCount(1)

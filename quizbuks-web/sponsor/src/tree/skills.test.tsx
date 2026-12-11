@@ -93,7 +93,8 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
         return json(200, { items: maps, offset: 0, limit: 50 })
       case '/api/queries/qb.sponsor.tree': {
         const id = query.versionId
-        return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
+        return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v8' ? [{ ...node('l1', '', { op: 'ALL', items: [] }, { litCount: null }), name: T({}) }]
+          : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
           { litCount: null })] : id === 'w1' ? [node('m1', 'Field', {
           op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })] : [], offset: 0, limit: 500 })
       }
@@ -194,7 +195,8 @@ describe('the skill maps (S13)', () => {
     render(<App />)
     const tabs = await screen.findAllByTestId('skill-map-tab')
     // S-4: the count is of the version shown (w1 has one point), not the list's summary.
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Tea guests · 3 nodes', 'Tea mountain · 1 node'])
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Tea guests · Knowledge tree · 3 nodes',
+      'Tea mountain · Knowledge tree · 1 node'])
     expect(tabs[0]).toHaveAttribute('aria-pressed', 'true')
     expect(await screen.findByTestId('page-tab-count-maps')).toHaveTextContent('2 / 10')
     expect(await screen.findByTestId('page-tab-count-achievements')).toHaveTextContent('2')
@@ -279,13 +281,13 @@ describe('the skill maps (S13)', () => {
     expect(screen.queryByTestId('skill-map-create')).toBeNull()
   })
 
-  it('makes one map from "＋ 新建 → 技能" and drops the parameter, so a reload makes no second one (S-5)', async () => {
-    const { sent } = server({ processes: { QB_TREE_CREATE: () => output({ treeId: 't9' }) } })
+  it('opens the new map card from "＋ 新建 → 技能" and drops the parameter, so a reload opens none (S-5, S13c)', async () => {
+    const { sent } = server()
     window.history.replaceState(null, '', '/skills?new=1')
     render(<App />)
-    await waitFor(() => expect(sent.filter((call) => call.name === 'QB_TREE_CREATE')).toHaveLength(1))
-    await waitFor(() => expect(window.location.search).toBe('?map=t9'))
-    expect(sent.filter((call) => call.name === 'QB_TREE_CREATE')).toHaveLength(1)
+    expect(await screen.findByTestId('new-map-card')).toBeInTheDocument()
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(sent.filter((call) => call.name === 'QB_TREE_CREATE')).toHaveLength(0)
   })
 
   it('makes no map from "＋ 新建 → 技能" at the limit (S-5)', async () => {
@@ -381,6 +383,160 @@ describe('the achievement catalog (S13b)', () => {
     window.history.replaceState(null, '', `/skills/achievements?achievement=${ACH_OLD}`)
     const { container } = render(<App />)
     await screen.findByTestId('achievement-on-road')
+    await expectAccessible(container)
+    document.documentElement.classList.remove('dark')
+  })
+})
+
+describe('another map: its kind (S13c)', () => {
+  const zh = () => i18n.getFixedT('zh', SPONSOR)
+
+  it('says the board\'s words in Chinese: the two kinds, the card, the draft\'s head and a pill', () => {
+    const t = zh()
+    expect(t('skills.kinds.KNOWLEDGE')).toBe('知识树')
+    expect(t('skills.kinds.TIERS')).toBe('层级树')
+    expect(t('skills.newMap')).toBe('＋ 再建一张图')
+    expect(t('skills.newMapCard.title')).toBe('再建一张图')
+    expect(t('skills.newMapCard.knowledge')).toBe('学者学到了什么。一个点是一块知识，答对绑定的发布就点亮；点和点之间可以有前后。')
+    expect(t('skills.newMapCard.tiers')).toBe('学者在你这里是哪一层。一个点是一层，从下往上一层层点亮；学者算作点亮的最高一层。')
+    expect(t('skills.newMapCard.tiersUse')).toBe('发布的「谁能看、谁能答」可以用「是我的哪一层」')
+    expect(t('skills.newMapCard.knowledgeExample', { name: '茶山', count: 32 })).toBe('例：茶山（32 个点）')
+    expect(t('skills.newMapCard.name')).toBe('图的名称')
+    expect(t('skills.newMapCard.nameHint')).toBe('学者在技能页上看到这个名称。各语言的名称建好后在图里写。')
+    expect(t('skills.newMapCard.afterTiers')).toBe('建好是一份草稿，先有「第 1 层」，往上加层；提交审核通过才给学者看。')
+    expect(t('skills.newMapCard.create', { kind: t('skills.kinds.TIERS') })).toBe('建这张层级树')
+    expect(t('skills.newMapCard.cancel')).toBe('取消')
+    expect(t('skills.kindHead.label')).toBe('这张图是')
+    expect(t('skills.kindHead.hint')).toBe('种类跟着草稿一起审核；已在用的版本不变。改了种类，学者看到的样子跟着变：知识树是一张网，层级树是一道梯子。')
+    expect(t('skills.addLayer')).toBe('＋ 加一层')
+    expect(t('skills.layer', { n: 1 })).toBe('第 1 层')
+    expect(t('skills.mapTab', { name: '茶山', kind: t('skills.kinds.KNOWLEDGE'), count: 32 })).toBe('茶山 · 知识树 · 32 个点')
+  })
+
+  it('makes a level tree with its first layer: kind, name, then the draft saved as the editor saves it', async () => {
+    const { sent } = server({ processes: {
+      QB_TREE_CREATE: () => output({ treeId: 't9', versionNo: 1, revision: 1 }),
+      QB_TREE_DRAFT_SAVE: () => output({ treeId: 't9', versionNo: 1, revision: 2 }) } })
+    window.history.replaceState(null, '', '/skills')
+    render(<App />)
+    const open = await screen.findByTestId('skill-map-create')
+    expect(open).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(open)
+    expect(screen.getByTestId('skill-map-create')).toHaveAttribute('aria-expanded', 'true')
+    const card = screen.getByTestId('new-map-card')
+    expect(within(card).getByRole('heading')).toHaveTextContent('Another map')
+    const kinds = within(card).getAllByRole('radio')
+    expect(kinds.map((k) => k.querySelector('.font-extrabold')?.textContent)).toEqual(['Knowledge tree', 'Level tree'])
+    // A knowledge tree first; its note is the Sponsor's knowledge tree as the pill counts it.
+    expect(kinds[0]).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('new-map-kind-KNOWLEDGE-note')).toHaveTextContent('For example: Tea guests (3 nodes)')
+    expect(screen.getByTestId('new-map-create')).toBeDisabled()
+    await userEvent.click(screen.getByTestId('new-map-kind-TIERS'))
+    expect(kinds[1]).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('new-map-after')).toHaveTextContent('It starts as a draft with “Layer 1”')
+    await userEvent.type(screen.getByTestId('new-map-name'), 'Tea levels')
+    expect(screen.getByTestId('new-map-create')).toHaveTextContent('Create this Level tree')
+    await userEvent.click(screen.getByTestId('new-map-create'))
+    await waitFor(() => expect(window.location.search).toBe('?map=t9'))
+    expect(sent.find((s) => s.name === 'QB_TREE_CREATE')?.input).toEqual({ ownerKind: 'SPONSOR',
+      name: { en: 'Tea levels' }, kind: 'TIERS' })
+    const first = sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')?.input
+    expect(first).toMatchObject({ treeId: 't9', baseRevision: 1, kind: 'TIERS', name: { en: 'Tea levels' } })
+    // 「第 1 层」 is its place: no name and no condition yet, for the Sponsor to write.
+    expect(first?.nodes).toEqual([expect.objectContaining({ nodeId: null, name: {},
+      condition: { op: 'ALL', items: [] } })])
+  })
+
+  it('holds a new level tree back from review from the start: its first layer\'s problems are shown', async () => {
+    const levels = { ...MAP, treeId: 't9', name: T({ en: 'Tea levels' }), kind: 'TIERS', currentVersionId: null,
+      currentVersionNo: null, openVersionId: 'v8', openVersionNo: 1, nodes: 1, runningBound: 0 }
+    const problems = [{ nodeId: 'l1', code: 'QB_TREE_NAME_REQUIRED', params: {} },
+      { nodeId: 'l1', code: 'QB_TREE_EMPTY_GROUP', params: {} }]
+    server({ maps: [levels, MOUNTAIN], processes: {
+      QB_TREE_CREATE: () => output({ treeId: 't9', versionNo: 1, revision: 1 }),
+      QB_TREE_DRAFT_SAVE: () => output({ treeId: 't9', versionId: 'v8', versionNo: 1, revision: 2,
+        nodeIds: { 'level-1': 'l1' }, problems }) } })
+    window.history.replaceState(null, '', '/skills?map=t2')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('skill-map-create'))
+    await userEvent.click(screen.getByTestId('new-map-kind-TIERS'))
+    await userEvent.type(screen.getByTestId('new-map-name'), 'Tea levels{Enter}')
+    await waitFor(() => expect(window.location.search).toBe('?map=t9'))
+    // As after adding a layer: no submitting, and what is missing is said, before anything is touched.
+    expect(await screen.findByTestId('skill-ladder')).toBeInTheDocument()
+    expect(screen.getByTestId('skill-submit')).toBeDisabled()
+    expect(screen.getByTestId('skill-node-problems')).toHaveTextContent('Write this layer’s name.')
+  })
+
+  it('makes a knowledge tree with nothing more, and cancelling makes nothing', async () => {
+    const { sent } = server({ processes: { QB_TREE_CREATE: () => output({ treeId: 't9' }) } })
+    window.history.replaceState(null, '', '/skills')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('skill-map-create'))
+    await userEvent.click(screen.getByTestId('new-map-cancel'))
+    expect(screen.queryByTestId('new-map-card')).toBeNull()
+    expect(await screen.findByTestId('skill-canvas')).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('skill-map-create'))
+    await userEvent.type(screen.getByTestId('new-map-name'), 'Tea mountain 2{Enter}')
+    await waitFor(() => expect(window.location.search).toBe('?map=t9'))
+    expect(sent.find((s) => s.name === 'QB_TREE_CREATE')?.input).toMatchObject({ kind: 'KNOWLEDGE' })
+    expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(0)
+  })
+
+  it('changes the draft\'s kind on its head, saved with the draft; a level tree adds layers', async () => {
+    const tiers = { ...MAP, kind: 'TIERS' }
+    const { sent } = server({ maps: [tiers, MOUNTAIN], processes: { QB_TREE_DRAFT_SAVE: () => output() } })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    const tabs = await screen.findAllByTestId('skill-map-tab')
+    expect(tabs[0]).toHaveTextContent('Tea guests · Level tree · 3 nodes')
+    const head = await screen.findByTestId('skill-kind-head')
+    expect(head).toHaveTextContent('This map is a')
+    expect(within(head).getByRole('radio', { name: 'Level tree' })).toHaveAttribute('aria-checked', 'true')
+    // A ladder: layer 1 first in the list (drawn at the bottom), the add button last (above the top layer).
+    const ladder = screen.getByTestId('skill-ladder')
+    expect(within(ladder).getAllByTestId('skill-level').map((l) => l.getAttribute('data-level'))).toEqual(['1', '2', '3'])
+    expect(within(ladder).getAllByRole('listitem').at(-1)).toContainElement(screen.getByTestId('skill-add-node-card'))
+    expect(screen.getByTestId('skill-add-node-card')).toHaveTextContent('+ Add a layer')
+    await userEvent.click(screen.getByTestId('skill-add-node-card'))
+    // The new layer is named by its place, has no condition yet, and the panel says so; no depth label of a knowledge tree.
+    const levels = within(ladder).getAllByTestId('skill-level')
+    expect(levels).toHaveLength(4)
+    expect(within(levels[3]).getByTestId('skill-level-label')).toHaveTextContent('Layer 4')
+    expect(levels[3]).toHaveTextContent('No condition to light it yet')
+    expect(screen.getByTestId('skill-panel-level')).toHaveTextContent('Layer 4')
+    expect(screen.getByTestId('skill-node-name')).toHaveValue('')
+    expect(screen.getByTestId('skill-condition-unset')).toHaveTextContent('No condition to light it yet')
+    expect(screen.queryByText(/Layer \d+ · editing/)).toBeNull()
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 3000 })
+    const added = sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input
+    expect(added.kind).toBe('TIERS')
+    expect((added.nodes as { name: unknown, condition: unknown }[]).at(-1)).toMatchObject({ name: {},
+      condition: { op: 'ALL', items: [] } })
+    await userEvent.click(within(head).getByRole('radio', { name: 'Knowledge tree' }))
+    expect(screen.getByTestId('skill-add-node-card')).toHaveTextContent('+ Add a node')
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(2), { timeout: 3000 })
+    const knowledge = sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')[1].input
+    expect(knowledge.kind).toBe('KNOWLEDGE')
+    // The layer without a name keeps the one it showed: a knowledge tree's node needs one.
+    expect((knowledge.nodes as { name: unknown }[]).at(-1)?.name).toEqual({ en: 'Layer 4' })
+  })
+
+  it('keeps the kind while the draft is in review', async () => {
+    server({ maps: [{ ...MAP, openStatus: 'REVIEW' }, MOUNTAIN] })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    const head = await screen.findByTestId('skill-kind-head')
+    for (const radio of within(head).getAllByRole('radio')) expect(radio).toBeDisabled()
+  })
+
+  it.each(['light', 'dark'] as const)('passes axe with the card open in %s', async (appearance) => {
+    server()
+    document.documentElement.classList.toggle('dark', appearance === 'dark')
+    window.history.replaceState(null, '', '/skills?new=1')
+    const { container } = render(<App />)
+    await screen.findByTestId('new-map-card')
+    await userEvent.click(screen.getByTestId('new-map-kind-TIERS'))
     await expectAccessible(container)
     document.documentElement.classList.remove('dark')
   })

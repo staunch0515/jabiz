@@ -164,6 +164,9 @@ export async function readPublicPageMaps(handle: string): Promise<Graph[]> {
 
 export type VersionStatus = 'DRAFT' | 'REVIEW' | 'ACTIVE' | 'SUPERSEDED' | 'REJECTED'
 
+/** S13c: a map's kind (`TreeRules.KINDS`): 知识树 (what the Taker learned) or 层级树 (their level with the Sponsor). */
+export type MapKind = 'KNOWLEDGE' | 'TIERS'
+
 /** One of the Sponsor's graphs: the version in effect and the open one (a draft, in review or sent back). */
 export interface SponsorMap {
   treeId: string
@@ -175,6 +178,8 @@ export interface SponsorMap {
   openVersionId: string | null
   openVersionNo: number | null
   openStatus: VersionStatus | null
+  /** S13c: the open version's kind, else the one in effect's. */
+  kind: MapKind
   rejectReason: string | null
   submittedAt: string | null
   editedAt: string | null
@@ -195,6 +200,7 @@ export async function readSponsorMaps(): Promise<SponsorMap[]> {
     openVersionId: str(row.openVersionId),
     openVersionNo: row.openVersionNo == null ? null : num(row.openVersionNo),
     openStatus: (str(row.openStatus) as VersionStatus | null),
+    kind: str(row.kind) === 'TIERS' ? 'TIERS' : 'KNOWLEDGE',
     rejectReason: str(row.rejectReason),
     submittedAt: str(row.submittedAt),
     editedAt: str(row.editedAt),
@@ -342,8 +348,8 @@ export interface TreeOutput {
   approvalRequestId: string | null
 }
 
-export function createSponsorMap(name: I18nText): Promise<TreeOutput> {
-  return runProcess<TreeOutput>(TREE.create, { ownerKind: 'SPONSOR', name })
+export function createSponsorMap(name: I18nText, kind: MapKind = 'KNOWLEDGE'): Promise<TreeOutput> {
+  return runProcess<TreeOutput>(TREE.create, { ownerKind: 'SPONSOR', name, kind })
 }
 
 export function saveMapDraft(input: Record<string, unknown>): Promise<TreeOutput> {

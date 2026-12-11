@@ -19,6 +19,7 @@ results:
   openVersionId:    { kind: { type: text, maxLength: 36 } }
   openVersionNo:    { kind: { type: numeric, precision: 6, scale: 0 } }
   openStatus:       { kind: { type: text, maxLength: 20 } }
+  kind:             { kind: { type: text, maxLength: 16 } }
   rejectReason:     { kind: { type: text } }
   submittedAt:      { from: QbTreeVersion.submittedAt }
   editedAt:         { from: QbTreeVersion.editedAt }
@@ -32,15 +33,17 @@ permissions: [qb.sponsor.me]
 ---*/
 -- The view holds the caller's own graphs only (ownerKind SPONSOR, ownerId the caller). The open version is the newest
 -- one that is not in effect and not superseded: a draft, one under review or one sent back (REJECTED is the draft to
--- change, with the reviewer's reason). The name shown is the open version's, else the one in effect. runningBound is
--- the publications bound to the graph's nodes that are not ended (the editor warns before removing their nodes).
+-- change, with the reviewer's reason). The name and the kind (S13c) shown are the open version's, else the one in
+-- effect. runningBound is the publications bound to the graph's nodes that are not ended (the editor warns before
+-- removing their nodes).
 SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.status}} AS status, t.{{QbTree.revision}} AS revision,
        t.{{QbTree.createdAt}} AS createdAt, t.{{QbTree.currentVersionId}} AS currentVersionId,
        cv.{{QbTreeVersion.versionNo}} AS currentVersionNo,
        CAST(coalesce(ov.{{QbTreeVersion.name}}, cv.{{QbTreeVersion.name}}) AS text) AS name,
        CAST(coalesce(ov.{{QbTreeVersion.description}}, cv.{{QbTreeVersion.description}}) AS text) AS description,
        CAST(ov.{{QbTreeVersion.versionId}} AS text) AS openVersionId, ov.{{QbTreeVersion.versionNo}} AS openVersionNo,
-       ov.{{QbTreeVersion.status}} AS openStatus, ov.{{QbTreeVersion.rejectReason}} AS rejectReason,
+       ov.{{QbTreeVersion.status}} AS openStatus,
+       coalesce(ov.{{QbTreeVersion.kind}}, cv.{{QbTreeVersion.kind}}, 'KNOWLEDGE') AS kind, ov.{{QbTreeVersion.rejectReason}} AS rejectReason,
        ov.{{QbTreeVersion.submittedAt}} AS submittedAt, ov.{{QbTreeVersion.editedAt}} AS editedAt,
        (SELECT count(*) FROM {{QbTreeNode}} n
         WHERE n.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text) AND n.{{QbTreeNode.active}}) AS nodes,

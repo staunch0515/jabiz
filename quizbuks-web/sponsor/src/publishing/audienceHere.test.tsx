@@ -163,7 +163,7 @@ describe('「在我这里」 (P30, board S11)', () => {
       { key: 'hereAchievement', options: [] }])
     await userEvent.click(screen.getByTestId('audience-hereTier-values'))
     const none = await screen.findByTestId('audience-hereTier-none')
-    expect(none).toHaveTextContent('还没有层级图')
+    expect(none).toHaveTextContent('还没有层级树')
     expect(within(none).getByRole('link')).toHaveAttribute('href', '/skills')
     await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByTestId('audience-hereAnswered-values'))

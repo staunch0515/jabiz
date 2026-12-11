@@ -96,9 +96,17 @@ public final class TreeProcesses {
      * @param subjectKind who lights a template's nodes ({@code TAKER} or {@code SPONSOR}); a Sponsor's graph is lit
      *                    by Takers whatever is given
      * @param name        the graph's name by language
+     * @param kind        (S13c) the first draft's kind, {@code KNOWLEDGE} or {@code TIERS} ({@link TreeRules#KINDS};
+     *                    only a Sponsor's own graph may be a tier graph); none is {@code KNOWLEDGE}
      */
     public record CreateInput(@NotBlank String ownerKind, String subjectKind, @NotNull Map<String, String> name,
-        Map<String, String> description) {}
+        Map<String, String> description, @Size(max = 16) String kind) {
+
+        public CreateInput(String ownerKind, String subjectKind, Map<String, String> name,
+            Map<String, String> description) {
+            this(ownerKind, subjectKind, name, description, null);
+        }
+    }
 
     /** @param templateTreeId the platform's template to copy (lit by Sponsors) */
     public record CopyInput(@NotBlank String templateTreeId) {}
@@ -269,6 +277,15 @@ public final class TreeProcesses {
                 Map.of("ownerKind", input.ownerKind()));
         }
         requireName(input.name());
+        // S13c: the kind is chosen on creating; a tier graph is a Sponsor's own only (as a save checks it).
+        String kind = input.kind() == null || input.kind().isBlank() ? TreeRules.KIND_KNOWLEDGE : input.kind().strip();
+        if (!TreeRules.KINDS.contains(kind)) {
+            throw rule("kind", TreeCodes.CONDITION_INVALID, "A graph is a knowledge or a tier graph",
+                Map.of("kind", kind));
+        }
+        if (TreeRules.KIND_TIERS.equals(kind) && !QbTrees.SPONSOR.equals(input.ownerKind())) {
+            throw rule("kind", TreeRules.KIND_NOT_ALLOWED, "Only a Sponsor's own graph is a tier graph", Map.of());
+        }
         Map<String, Object> tree = new LinkedHashMap<>();
         tree.put("ownerKind", input.ownerKind());
         tree.put("ownerId", ownerOf(ctx, input) == null ? null : String.valueOf(ownerOf(ctx, input)));
@@ -278,7 +295,7 @@ public final class TreeProcesses {
         tree.put("createdBy", ctx.request().actorId());
         tree.put("revision", BigDecimal.ONE);
         Object treeId = ctx.changes().insert(QbTrees.TREE, tree);
-        Object versionId = insertVersion(ctx, treeId, 1, input.name(), input.description());
+        Object versionId = insertVersion(ctx, treeId, 1, input.name(), input.description(), kind);
         ctx.put(OUTPUT, new TreeOutput(String.valueOf(treeId), String.valueOf(versionId), 1, QbTrees.DRAFT, 1,
             Map.of(), List.of(), null, null));
     }
@@ -803,7 +820,6 @@ public final class TreeProcesses {
         Map<String, TreeCondition> conditions = new LinkedHashMap<>();
         for (int i = 0; i < input.nodes().size(); i++) {
             NodeInput node = input.nodes().get(i);
-            requireName(node.name());
             TreeCondition condition;
             try {
                 condition = TreeCondition.parse(renamed(node.condition(), newIds));
@@ -835,6 +851,16 @@ public final class TreeProcesses {
                 Map.of("kind", kind));
         }
         problems.addAll(kindProblems(tree, kind));
+        // S13c: a level's number is its place on the ladder and its name its own, written later: a level tree's draft
+        // keeps a nameless level, with a problem until it is named; any other node is refused without a name.
+        for (int i = 0; i < input.nodes().size(); i++) {
+            if (!named(input.nodes().get(i).name())) {
+                if (!TreeRules.KIND_TIERS.equals(kind)) {
+                    requireName(input.nodes().get(i).name());
+                }
+                problems.add(new Problem(order.get(i), TreeCodes.NAME_REQUIRED, Map.of()));
+            }
+        }
         // F-S4b: the grants. A copy keeps what its draft (or version in effect) has, whatever is given, except while
         // taking its template's nodes; a problem says a different one was given.
         Map<String, BigDecimal> kept = new HashMap<>();
@@ -1174,6 +1200,12 @@ public final class TreeProcesses {
         problems.addAll(TreeRules.conditionAchievementProblems(draftGraph, conditionAchievements(ctx),
             conditionsOf(defsOf(ctx, version(ctx, QbTrees.IN_EFFECT)))));
         problems.addAll(kindProblems(tree, kindOf(draft)));
+        // S13c: a level not named yet.
+        defs.forEach(def -> {
+            if (!named(i18n(def.get("name")))) {
+                problems.add(new Problem(String.valueOf((Object) def.get("nodeId")), TreeCodes.NAME_REQUIRED, Map.of()));
+            }
+        });
         // Q118a2: an achievement retired since the draft was saved is no longer granted.
         Map<String, String> granted = new LinkedHashMap<>();
         defs.forEach(def -> {
@@ -1636,8 +1668,12 @@ public final class TreeProcesses {
         return ctx.contains(TREE_ID) ? ctx.get(TREE_ID) : null;
     }
 
+    private static boolean named(Map<String, String> name) {
+        return name != null && name.values().stream().anyMatch(text -> text != null && !text.isBlank());
+    }
+
     private static void requireName(Map<String, String> name) {
-        if (name == null || name.values().stream().allMatch(text -> text == null || text.isBlank())) {
+        if (!named(name)) {
             throw rule("name", TreeCodes.NAME_REQUIRED, "A name in at least one language is required", Map.of());
         }
     }

@@ -310,8 +310,8 @@ public class TreeConfig {
     @Bean
     StaticDictionary qbTreeKindDictionary() {
         return StaticDictionary.define(QbTrees.KIND_DICTIONARY, d -> d
-            .item(TreeRules.KIND_KNOWLEDGE, "en", "Knowledge graph", "zh", "知识图", "ja", "知識マップ")
-            .item(TreeRules.KIND_TIERS, "en", "Tier graph", "zh", "层级图", "ja", "レベルマップ"));
+            .item(TreeRules.KIND_KNOWLEDGE, "en", "Knowledge tree", "zh", "知识树", "ja", "知識ツリー")
+            .item(TreeRules.KIND_TIERS, "en", "Level tree", "zh", "层级树", "ja", "階層ツリー"));
     }
 
     @Bean
