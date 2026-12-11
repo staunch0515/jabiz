@@ -39,11 +39,11 @@ afterEach(async () => {
 describe('the check section\'s words (P29, S11-5)', () => {
   it.each([
     ['zh', '还没填开始时间。', '按条件', '谁可以回答', '时限', '5 分钟', '奖励支付方式', '未设置', '分享奖励', '不开分享奖励',
-      '还没加条件'],
+      '所有学者'],
     ['ja', '開始がまだ入力されていません。', '条件で選ぶ', null, '制限時間', '5 分', null, '未設定', 'シェア報酬',
-      'シェア報酬なし', '条件はまだありません'],
+      'シェア報酬なし', 'すべてのテイカー'],
     ['en', 'Starts is not filled in yet.', 'By conditions', null, 'Time limit', '5 minutes', null, 'Not set', 'Share rewards',
-      'No share rewards', 'No conditions yet'],
+      'No share rewards', 'All Takers'],
   ])('says it in words (%s)', async (language, required, audience, audienceLabel, timeLabel, time, methodLabel, notSet,
     shareLabel, shareOff, noConditions) => {
     await i18next.changeLanguage(language)
@@ -58,9 +58,17 @@ describe('the check section\'s words (P29, S11-5)', () => {
     if (methodLabel) expect(term(summary, methodLabel)).toBe(notSet)
     expect(within(summary).getByTestId('summary-reward-method')).toHaveTextContent(notSet)
     expect(term(summary, shareLabel)).toBe(shareOff)
-    // No condition yet is said as such, never 「所选地区的所有人」.
+    // 按条件 with no condition means everyone: 「所有学者」, never 「所选地区的所有人」 or 「还没加条件」.
     expect(within(summary).getByTestId('summary-conditions')).toHaveTextContent(noConditions)
-    expect(summary).not.toHaveTextContent(/欢迎推荐|地区内的所有人|所选地区的所有人|Everybody in the regions|300 秒|300 seconds/)
+    expect(summary).not.toHaveTextContent(/欢迎推荐|地区内的所有人|所选地区的所有人|还没加条件|Everybody in the regions|300 秒|300 seconds/)
+  })
+
+  it('shows a problem the server words as a sentence without a field name (QB_TIER_NO_REWARD)', async () => {
+    await i18next.changeLanguage('zh')
+    show(DRAFT, [{ field: 'tiers', code: 'QB_TIER_NO_REWARD', message: '还没有给奖励的档位：至少一档要给奖励。' }])
+    expect(within(screen.getByTestId('problems')).getByTestId('problem').textContent)
+      .toBe('还没有给奖励的档位：至少一档要给奖励。')
+    expect(screen.getByTestId('problems')).not.toHaveTextContent(/奖励档位|须大于/)
   })
 
   it('names who may answer for an invited publication, and the method once a tier is set', async () => {

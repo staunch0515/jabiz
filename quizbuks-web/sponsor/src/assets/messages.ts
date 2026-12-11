@@ -185,7 +185,7 @@ const zh: typeof en = {
       editTitle: '修改素材',
       hint: '保存时一次列出全部问题。',
       kind: '种类',
-      kindHint: '资源建好后种类不能改。',
+      kindHint: '素材建好后种类不能改。',
       kindValue: '种类：{{kind}}',
       name: '名称',
       nameHint: '用于在素材库中查找；复制成资料时作为资料的标题。',

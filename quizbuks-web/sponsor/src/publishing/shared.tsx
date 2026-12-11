@@ -144,6 +144,8 @@ export function useRegionsText() {
  */
 /** The server's code for a field a draft must have before it is submitted. */
 const FIELD_REQUIRED = 'QB_PUBLICATION_FIELD_REQUIRED'
+/** P29 (S11-5): the problems the server words as a whole sentence (「还没有给奖励的档位：至少一档要给奖励。」). */
+const WORDED_CODES: ReadonlySet<string> = new Set(['QB_TIER_NO_REWARD'])
 
 /**
  * P29b (S11c): one problem in words, as `LabelledProblems` lists it: a missing field is 「还没填开始时间。」, any other
@@ -169,6 +171,10 @@ export function LabelledProblems({ problems, testId }: {
       data-testid={testId}>
       {problems.map((problem, i) => {
         const place = problemPlace(problem.field)
+        // P29 (S11-5): a problem whose message is already a sentence in words is shown as it is, with no field name.
+        if (problem.code && WORDED_CODES.has(problem.code)) {
+          return <li key={i} data-testid="problem" data-field={problem.field ?? ''}>{problem.message}</li>
+        }
         // P29 (S11-5): a missing field is one sentence in words, 「还没填开始时间。」, not 「开始时间: 提交前须填写此项。」.
         if (place && problem.code === FIELD_REQUIRED) {
           return (
@@ -356,9 +362,10 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
       ? [{ key: 'regions', label: t('publishing.field.regions'), value: regionsText(values.regions) }] : []),
     ...(audience === 'PUBLIC' && values.conditions
       ? [{ key: 'conditions', label: t('publishing.audience.title'),
-        // P29 (S11-5): no condition is 「还没加条件」, never 「所选地区的所有人」 (who answers then depends on regions).
+        // P29 (S11-5): 按条件 with no condition is complete and means everyone: 「所有学者」, as the closed summary and the
+        // audience section say (「没有条件就是所有学者。」), never 「所选地区的所有人」.
         value: <span data-testid="summary-conditions">
-          {values.conditions.length === 0 ? t('publishing.summary.noConditions') : conditionsText(values.conditions)}
+          {values.conditions.length === 0 ? t('publishing.sectionLine.everyone') : conditionsText(values.conditions)}
         </span> }] : []),
     { key: 'period', label: t('publishing.list.period'), value: <Period startAt={values.startAt} endAt={values.endAt} /> },
     {
