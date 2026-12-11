@@ -35,6 +35,8 @@ const ROWS = [
   ...Array.from({ length: 14 }, (_, i) => ({ ...base, publicationId: `e${i}`, name: `旧 ${i}`, status: 'ENDED',
     endAt: '2026-10-01T00:00:00Z' })),
 ]
+/** The chips that carry a count: 全部 · 进行中 · 排期中 · 草稿 · 已结束. */
+const CHIP_COUNT = 5
 const problem = (field: string) => ({ field, code: 'QB_X', message: 'x', params: null })
 const CHECKS: Record<string, unknown[]> = {
   p4: [problem('startAt'), problem('endAt'), problem('tiers'), problem('maxWinners'), problem('translations.en.name')],
@@ -43,13 +45,22 @@ const CHECKS: Record<string, unknown[]> = {
   p7: [problem('versionId'), problem('startAt'), problem('tiers')],
 }
 
-function server() {
+/**
+ * P28: which reads never answer or fail: the chips' counts (`limit: 1`), a group's rows (`limit: 50`, by its first
+ * state), and the drafts' checks.
+ */
+interface Over { counts?: 'hold' | 'fail' | 'failOnce'; group?: { state: string; mode: 'fail' }; check?: 'hold' | 'fail' }
+
+function server(over: Over = {}) {
+  let countFailures = 0
   const posted: { path: string; body: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
+    if (path === '/api/processes/QB_PUBLICATION_CHECK/latest' && over.check === 'hold') return new Promise<Response>(() => {})
+    if (path === '/api/processes/QB_PUBLICATION_CHECK/latest' && over.check === 'fail') return json(500, { title: 'boom' })
     if (path === '/api/processes/QB_PUBLICATION_CHECK/latest') {
       const id = String((body as { publicationId: string }).publicationId)
       return json(200, { output: { publicationId: id, status: 'DRAFT', revision: 1, editedAt: base.editedAt,
@@ -77,6 +88,12 @@ function server() {
         .find((filter) => filter.op === 'in')?.values
       const items = ROWS.filter((row) => !states || states.includes(row.status))
       const limit = Number((body as { limit?: number } | null)?.limit ?? 20)
+      if (limit === 1 && over.counts === 'hold') return new Promise<Response>(() => {})
+      if (limit === 1 && (over.counts === 'fail' || (over.counts === 'failOnce' && countFailures < CHIP_COUNT))) {
+        countFailures += 1
+        return json(500, { title: 'boom' })
+      }
+      if (limit === 50 && over.group && states?.[0] === over.group.state) return json(500, { title: 'boom' })
       return json(200, { items: items.slice(0, limit), offset: 0, limit, total: items.length })
     }
     return json(404, {})
@@ -214,5 +231,68 @@ describe('the missing items', () => {
       { kind: 'section', section: 'time' },
     ])
     expect(missingItems([problem('passScore'), problem('versionId')])).toEqual([{ kind: 'section', section: 'quiz' }])
+  })
+
+  it('P28 (S10-3, ⑦c): a chip\'s count is a grey placeholder while it is counted', async () => {
+    server({ counts: 'hold' })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    expect(await screen.findByTestId('publication-filter-live-count-loading')).toHaveAccessibleName('正在数')
+    for (const key of ['all', 'live', 'scheduled', 'draft', 'ended']) {
+      expect(screen.getByTestId(`publication-filter-${key}-count-loading`)).toBeInTheDocument()
+      expect(screen.queryByTestId(`publication-filter-${key}-count`)).toBeNull()
+    }
+    // Not 「还没有发布」 while 全部 is not counted yet.
+    expect(screen.queryByTestId('publications-empty')).toBeNull()
+  })
+
+  it('P28 (S10-3, ⑦d): counts that failed leave the chips without a number and say so once, with 「重试」', async () => {
+    server({ counts: 'failOnce' })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const error = await screen.findByTestId('publication-counts-error')
+    expect(error).toHaveTextContent('没能数出各有几个发布。')
+    for (const key of ['all', 'live', 'scheduled', 'draft', 'ended']) {
+      expect(screen.queryByTestId(`publication-filter-${key}-count`)).toBeNull()
+      expect(screen.queryByTestId(`publication-filter-${key}-count-loading`)).toBeNull()
+    }
+    expect(screen.getByTestId('publication-filter-live')).toHaveTextContent(/^进行中$/)
+    await userEvent.click(within(error).getByRole('button', { name: '重试' }))
+    await waitFor(() => expect(screen.getByTestId('publication-filter-all-count')).toHaveTextContent('19'))
+    expect(screen.queryByTestId('publication-counts-error')).toBeNull()
+  })
+
+  it('P28 (S10-2, ⑦d): a group that failed keeps its heading and says so with its own 「重试」', async () => {
+    server({ group: { state: 'LIVE', mode: 'fail' } })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const group = await screen.findByTestId('publication-group-live')
+    expect(within(group).getByRole('heading', { level: 2 })).toHaveTextContent('进行中')
+    const error = within(group).getByTestId('publication-group-live-error')
+    expect(error).toHaveTextContent('这一组没能加载。')
+    expect(within(error).getByRole('button', { name: '重试' })).toBeInTheDocument()
+    // The other groups are shown as usual.
+    expect(await screen.findByTestId('publication-group-draft')).toBeInTheDocument()
+  })
+
+  it('P28 (S10-4, ⑦c): a draft\'s figures are a grey placeholder until its check answers', async () => {
+    server({ check: 'hold' })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const group = await screen.findByTestId('publication-group-draft')
+    await waitFor(() => expect(within(group).getAllByTestId('publication-answered')).toHaveLength(2))
+    for (const figures of within(group).getAllByTestId('publication-answered')) {
+      expect(figures).toHaveAttribute('data-loading', 'true')
+      expect(figures).not.toHaveTextContent('草稿')
+    }
+  })
+
+  it('P28 (S10-4, ⑦d): a check that failed says 「草稿」 and that it could not be checked', async () => {
+    server({ check: 'fail' })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const group = await screen.findByTestId('publication-group-draft')
+    await waitFor(() => expect(within(group).getAllByTestId('publication-answered')[0])
+      .toHaveTextContent(/^草稿没查到还差几项$/))
   })
 })

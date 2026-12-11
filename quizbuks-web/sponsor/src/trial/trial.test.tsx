@@ -77,9 +77,35 @@ describe('the trial page', () => {
     expect(await screen.findByTestId('trial-operator')).toHaveTextContent('QuizBuks prepared this trial for you.')
   })
 
-  it('says when the trial is gone', async () => {
+  it('says when the trial is gone, then offers the board\'s way on (P28, S4-2)', async () => {
     serve([])
+    const { container } = renderTrial()
+    const missing = await screen.findByTestId('trial-missing')
+    expect(within(missing).getByRole('heading', { level: 1 }))
+      .toHaveTextContent('This trial has ended, or the link is incomplete')
+    expect(missing).toHaveTextContent('A trial is kept for a while only.')
+    // S4's own panel: 「想发布这样的知识问答？」 + 「注册成为发起方」, in general words and without the gone key.
+    const cta = within(missing).getByTestId('trial-cta')
+    expect(within(cta).getByRole('heading', { level: 2 })).toHaveTextContent('Want to publish a quiz like this one?')
+    expect(cta).toHaveTextContent('write a few questions about your shop')
+    expect(within(cta).getByTestId('trial-signup')).toHaveTextContent('Sign up as a Sponsor')
+    expect(within(cta).getByTestId('trial-signup').getAttribute('href')).toMatch(/\/signup$/)
+    await expectAccessible(container)
+  })
+
+  it('says when the trial could not be read, with a retry and the same way on (P28, ⑦d)', async () => {
+    let calls = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      calls += 1
+      return calls === 1 ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } })
+        : new Response(JSON.stringify({ items: [{ company: 'Sencha House', language: 'en', domain: null, operatorName: null,
+          operatorDefault: false, trial: JSON.stringify(trial) }] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    })
     renderTrial()
-    expect(await screen.findByTestId('trial-missing')).toBeInTheDocument()
+    const failed = await screen.findByTestId('trial-failed')
+    expect(failed).toHaveTextContent('The trial could not be read.')
+    expect(within(failed).getByTestId('trial-cta')).toBeInTheDocument()
+    await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByTestId('trial-page')).toBeInTheDocument()
   })
 })

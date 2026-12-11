@@ -1,10 +1,11 @@
-import { Skeleton } from '@jabiz/ui'
+import { Button, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ANALYTICS_QUERY, percent, readOverview, readQuestions } from '../analytics/api'
 import { useTrend } from '../analytics/hooks'
 import { SPONSOR } from '../messages'
+import { QB } from '../qb/messages'
 import { useWhenLabel } from '../rows/PublicationRow'
 import { shortDate, shortTime } from '../rows/RowList'
 import { whenOf } from '../rows/when'
@@ -65,6 +66,22 @@ export function timeLeft(publication: Pick<Publication, 'status' | 'endAt'>, now
  * the prizes given of the most, and when it ends; the Takers answering each of the last seven days; and the three
  * questions answered right the least (only those over the minimum group, as the analytics show them).
  */
+/**
+ * Q119p, P28 (S12-3): when the live figures were read (「14:00 更新」), at the 实况 card's top right; the same query as
+ * the figures, so it follows each reading.
+ */
+export function LiveUpdated({ publicationId: id }: { publicationId: string }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const overview = useQuery({ queryKey: [...ANALYTICS_QUERY, 'overview', id], queryFn: () => readOverview(id),
+    refetchInterval: LIVE_REFRESH_MS })
+  if (overview.dataUpdatedAt <= 0) return null
+  return (
+    <span className="text-muted-foreground text-xs font-normal" data-testid="live-updated">
+      {t('publishing.live.updated', { time: shortTime(new Date(overview.dataUpdatedAt), i18n.language) })}
+    </span>
+  )
+}
+
 export function LiveFigures({ publication, now: opened }: { publication: Publication; now: Date }) {
   // The time left follows the clock, read again as often as the figures are.
   const [now, setNow] = useState(opened)
@@ -73,6 +90,7 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
     return () => clearInterval(timer)
   }, [])
   const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
   const whenLabel = useWhenLabel()
   const lang = i18n.language
   const id = publication.publicationId
@@ -87,6 +105,8 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
   const prizes = useQuery({ queryKey: publicationPrizesQuery(id), queryFn: () => readPublicationPrizes(id),
     enabled: atCounter, refetchInterval: LIVE_REFRESH_MS })
   const o = overview.data
+  // P28 (⑦d): a figure that could not be read is a dash beside the error line, not a grey bar for ever.
+  const missing = overview.isError ? '—' : undefined
   const n = (value: number) => value.toLocaleString(lang)
   const kudos = publication.rewardMethod === 'PLATFORM'
   const cap = publication.budgetCap ?? publication.maxSpend
@@ -102,22 +122,24 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
     .sort((a, b) => (a.correctRate ?? 1) - (b.correctRate ?? 1)).slice(0, 3)
   return (
     <div className="flex flex-col gap-6" data-testid="publication-live">
-      {/* Q119p (S12): when the figures were read (「14:00 更新」). */}
-      {overview.dataUpdatedAt > 0 && (
-        <p className="text-muted-foreground -mt-2 text-xs" data-testid="live-updated">
-          {t('publishing.live.updated', { time: shortTime(new Date(overview.dataUpdatedAt), lang) })}
-        </p>
+      {/* P28 (⑦d): figures that could not be read say so with a retry, not a grey bar for ever. */}
+      {overview.isError && !o && (
+        <div role="alert" data-testid="live-error" className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-muted-foreground text-sm">{t('publishing.live.failed')}</span>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={() => void overview.refetch()}>
+            {tQb('retry')}</Button>
+        </div>
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Figure testId="live-answered" value={o ? n(o.completions) : undefined} label={t('publishing.live.answered')}
+        <Figure testId="live-answered" value={o ? n(o.completions) : missing} label={t('publishing.live.answered')}
           sub={o ? t('publishing.live.viewed', { count: o.funnelViews, formatted: n(o.funnelViews) }) : undefined} />
-        <Figure testId="live-passed" value={o ? n(o.passes) : undefined} label={t('publishing.live.passed')}
+        <Figure testId="live-passed" value={o ? n(o.passes) : missing} label={t('publishing.live.passed')}
           sub={o && o.completions > 0 ? t('publishing.live.passRate', { rate: rate(o.passes / o.completions) })
             : undefined} />
         {kudos
           // S-4: a reward in Kudos is counted against its budget (as S10's 「预算还剩 4,580 / 5,000 学分」), not in copies.
           ? <Figure testId="live-prizes" label={t('publishing.live.kudosPaid', { unit: kudosName(lang) })}
-            value={o ? (budget !== null ? `${n(Number(o.spent))} / ${n(budget)}` : n(Number(o.spent))) : undefined}
+            value={o ? (budget !== null ? `${n(Number(o.spent))} / ${n(budget)}` : n(Number(o.spent))) : missing}
             sub={o && budget !== null
               ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined} />
           // S-4: 「已送出」 stays whole at 390 (the line breaks before it, never leaving 「出」 alone).
@@ -125,7 +147,7 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
             ? 'publishing.live.prizesNamed' : 'publishing.live.prizes'} values={{ prize: publication.prizeName?.trim() }}
             components={{ keep: <span className="whitespace-nowrap" /> }} />}
             value={o ? (publication.maxWinners !== null ? `${n(o.winners)} / ${n(publication.maxWinners)}` : n(o.winners))
-              : undefined}
+              : missing}
             // P15 (S12): the parts add up to the prizes won (one per pass): handed over, not yet claimed, and claims
             // waiting on the sponsor; only those that are not zero (3 / 50 with none claimed: 「3 份待领」).
             sub={o && prizes.data ? claimParts(o.winners, prizes.data).map(([key, count]) =>

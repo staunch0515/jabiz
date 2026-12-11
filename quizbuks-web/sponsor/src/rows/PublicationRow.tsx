@@ -1,4 +1,4 @@
-import { Badge, cn } from '@jabiz/ui'
+import { Badge, cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -132,6 +132,13 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
         ? <RowFigure testId="publication-answered" className={FIGURE}
           value={t('rows.publication.answered', { count: n(p.completions) })}
           label={t('rows.publication.passed', { count: n(p.passes) })} />
+        // P28 (S10-4, ⑦c): until the check answers, a grey placeholder, not 「草稿」.
+        : draft && check.isPending
+          ? <div className={cn('flex flex-col gap-1.5', FIGURE)} data-testid="publication-answered"
+            data-loading="true" role="status" aria-label={t('rows.publication.draft')}>
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-3 w-28" />
+          </div>
         : draft && missing && missing.length > 0
           ? <RowFigure testId="publication-answered" className={FIGURE}
             value={t('rows.publication.missing', { count: missing.length })} label={missingText(missing)} />
@@ -139,7 +146,9 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
             className={cn(FIGURE, '[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm')}
             // S-4: a draft with nothing missing says it can be submitted, not 「草稿」 again.
             value={draft ? (missing ? t('rows.publication.ready') : t('rows.publication.draft'))
-              : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')} />}
+              : p.status === 'PENDING_REVIEW' ? t('rows.publication.inReview') : t('rows.publication.notStarted')}
+            // P28 (⑦d): a check that failed says so under 「草稿」.
+            label={draft && check.isError ? t('rows.publication.checkFailed') : undefined} />}
       <RowMeter testId="publication-left" text={left.text} used={started ? left.used : null} />
       <RowWhen testId="publication-when" soon={when.soon}>{whenLabel(when)}</RowWhen>
       {menu}

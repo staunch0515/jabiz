@@ -19,6 +19,9 @@ export const trialEn = {
     byOperator: '{{operator}} prepared this trial for you; once you sign up, it is your operator.',
     byPlatform: `${BRAND.names.en} prepared this trial for you.`,
     missing: 'This trial is no longer available.',
+    missingTitle: 'This trial has ended, or the link is incomplete',
+    missingBody: 'A trial is kept for a while only. You can still sign up as a Sponsor and write questions about your own shop.',
+    ctaGeneric: 'Sign up as a Sponsor: write a few questions about your shop and your products, set the rewards and publish once approved.',
     failed: 'The trial could not be read. Try again later.',
   },
 }
@@ -42,6 +45,9 @@ export const trialZh = {
     byOperator: '这份体验由{{operator}}为你准备；注册后它就是你的运营商。',
     byPlatform: `这份体验由${BRAND.names.zh}为你准备。`,
     missing: '该试答已不可用。',
+    missingTitle: '这份体验已经结束，或者链接不完整',
+    missingBody: '体验只保留一段时间。你仍然可以注册成为发起方，为自己的店写几道题。',
+    ctaGeneric: '注册成为发起方：为你的店、你的商品写几道题，定好奖励，审核通过就能发布。',
     failed: '无法读取试答，请稍后再试。',
   },
 }
@@ -65,6 +71,9 @@ export const trialJa = {
     byOperator: 'このお試しは{{operator}}が用意しました。登録すると、ここがあなたの運営パートナーになります。',
     byPlatform: `このお試しは${BRAND.names.ja}が用意しました。`,
     missing: 'このお試しはもう利用できません。',
+    missingTitle: 'このお試しは終了したか、リンクが途中で切れています',
+    missingBody: 'お試しは一定の期間だけ残ります。主催者として登録すれば、ご自分のお店についての問題を作れます。',
+    ctaGeneric: '主催者として登録すると、お店や商品についての問題を作り、特典を決めて、審査に通れば公開できます。',
     failed: 'お試しを読み込めませんでした。しばらくしてからお試しください。',
   },
 }

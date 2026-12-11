@@ -5,6 +5,7 @@ import {
   AlertDescription,
   Badge,
   DescriptionList,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -72,7 +73,21 @@ export function useStatusLabel() {
   return (code: string) => t(`publishing.naming.statuses.${code}`, { defaultValue: code })
 }
 export const useEndReasonLabel = () => useLabels('publication-end-reason', readEndReasons)
-export const useRegionLabel = () => useLabels('region', readRegions)
+/**
+ * P28 (S12-1): a region's name, never its code: the dictionary's, else (until it answers, or when it failed) the page's
+ * own (「全球」).
+ */
+export function useRegionLabel() {
+  const { t } = useTranslation(SPONSOR)
+  const items = useQuery({ queryKey: ['qb', 'dict', 'region'], queryFn: readRegions, staleTime: Infinity })
+  return (code: string) => items.data?.find((item) => item.code === code)?.label
+    ?? t(`publishing.sectionLine.regionNames.${code}`, { defaultValue: code })
+}
+/** P28 (S11-4, S12-2): whether the regions' names have come (or will not: then the page's own are used). */
+export function useRegionsKnown() {
+  const items = useQuery({ queryKey: ['qb', 'dict', 'region'], queryFn: readRegions, staleTime: Infinity })
+  return !items.isPending
+}
 /** S-4: the Sponsor's own words for a reward method (D1), not the dictionary's label. */
 export const useRewardMethodLabel = useRewardMethodName
 export const useCashStatusLabel = () => useLabels('cash-reward-status', readCashStatuses)
@@ -161,6 +176,25 @@ export function LabelledProblems({ problems, testId }: {
         )
       })}
     </ul>
+  )
+}
+
+/**
+ * P28 (⑦c): whether a query's answer is on its way (a query not asked for, or waiting on another, is not loading: its
+ * line says what it knows without it).
+ */
+export const loadingOf = (query: { isPending: boolean; fetchStatus: string }) =>
+  query.isPending && query.fetchStatus !== 'idle'
+
+/**
+ * P28 (S11-4, S12-2, ⑦c): a closed section's line while what it says is not known yet: a grey bar, never a guess
+ * (「还没选知识问答」, 「所有学者」).
+ */
+export function SummaryPlaceholder({ section }: { section: string }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <Skeleton role="status" aria-label={t('publishing.sectionLine.reading')}
+      className="inline-block h-3.5 w-48 max-w-full align-middle" data-testid={`publication-summary-${section}-loading`} />
   )
 }
 
