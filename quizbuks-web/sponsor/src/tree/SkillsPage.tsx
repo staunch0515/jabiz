@@ -57,6 +57,9 @@ export function useSkillTabCounts(maps: readonly SponsorMap[] | undefined): Reco
  * change is saved as the draft a second after the last one (`QB_TREE_DRAFT_SAVE`, with the revision read). Choosing
  * the chosen map's pill again puts the map's own name and description in the panel.
  */
+/** The problems of a map's last save this visit, for the editor opening it (S13c: the first level's, made on creating). */
+const savedProblemsKey = (treeId: string) => [...SKILLS_QUERY, 'saved-problems', treeId]
+
 export function SkillsPage() {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -78,9 +81,11 @@ export function SkillsPage() {
       // S13c: a 层级树 starts with 「第 1 层」 (its number is its place; its name and condition the Sponsor's to write),
       // saved as the editor saves every draft.
       if (kind === 'TIERS') {
-        await saveMapDraft({ treeId: out.treeId, baseRevision: out.revision, name: { [language]: name },
+        const saved = await saveMapDraft({ treeId: out.treeId, baseRevision: out.revision, name: { [language]: name },
           description: null, kind, nodes: [{ nodeId: null, key: 'level-1', name: {}, description: null,
             condition: UNSET_CONDITION, certificateNames: null, achievementId: null }] })
+        // Its problems (no name, no condition yet) are the editor's from the start, as after any save there.
+        queryClient.setQueryData(savedProblemsKey(out.treeId), saved.problems ?? [])
       }
       return out
     },
@@ -247,7 +252,8 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   const unnamed = t('tree.edit.unnamed')
   const [draft, setDraft] = useState(initial)
   const [dirty, setDirty] = useState(false)
-  const [problems, setProblems] = useState<TreeProblem[]>([])
+  const [problems, setProblems] = useState<TreeProblem[]>(
+    () => queryClient.getQueryData<TreeProblem[]>(savedProblemsKey(map.treeId)) ?? [])
   const [status, setStatus] = useState<VersionStatus | null>(map.openStatus)
   const [openNo, setOpenNo] = useState<number | null>(map.openVersionNo)
   const [stale, setStale] = useState(false)
@@ -283,6 +289,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
       setDraft((now) => afterSave(now, out.nodeIds ?? {}, out.revision))
       setDirty(draftRef.current !== sent)
       setProblems(out.problems ?? [])
+      queryClient.setQueryData(savedProblemsKey(map.treeId), out.problems ?? [])
       setStatus(out.status)
       setOpenNo(out.versionNo)
       if (out.nodeIds && selectedNode && out.nodeIds[selectedNode]) onSelectNode(out.nodeIds[selectedNode])

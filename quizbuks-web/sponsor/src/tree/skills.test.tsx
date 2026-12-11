@@ -93,7 +93,8 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
         return json(200, { items: maps, offset: 0, limit: 50 })
       case '/api/queries/qb.sponsor.tree': {
         const id = query.versionId
-        return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
+        return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v8' ? [{ ...node('l1', '', { op: 'ALL', items: [] }, { litCount: null }), name: T({}) }]
+          : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
           { litCount: null })] : id === 'w1' ? [node('m1', 'Field', {
           op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })] : [], offset: 0, limit: 500 })
       }
@@ -444,6 +445,27 @@ describe('another map: its kind (S13c)', () => {
     // 「第 1 层」 is its place: no name and no condition yet, for the Sponsor to write.
     expect(first?.nodes).toEqual([expect.objectContaining({ nodeId: null, name: {},
       condition: { op: 'ALL', items: [] } })])
+  })
+
+  it('holds a new level tree back from review from the start: its first layer\'s problems are shown', async () => {
+    const levels = { ...MAP, treeId: 't9', name: T({ en: 'Tea levels' }), kind: 'TIERS', currentVersionId: null,
+      currentVersionNo: null, openVersionId: 'v8', openVersionNo: 1, nodes: 1, runningBound: 0 }
+    const problems = [{ nodeId: 'l1', code: 'QB_TREE_NAME_REQUIRED', params: {} },
+      { nodeId: 'l1', code: 'QB_TREE_EMPTY_GROUP', params: {} }]
+    server({ maps: [levels, MOUNTAIN], processes: {
+      QB_TREE_CREATE: () => output({ treeId: 't9', versionNo: 1, revision: 1 }),
+      QB_TREE_DRAFT_SAVE: () => output({ treeId: 't9', versionId: 'v8', versionNo: 1, revision: 2,
+        nodeIds: { 'level-1': 'l1' }, problems }) } })
+    window.history.replaceState(null, '', '/skills?map=t2')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('skill-map-create'))
+    await userEvent.click(screen.getByTestId('new-map-kind-TIERS'))
+    await userEvent.type(screen.getByTestId('new-map-name'), 'Tea levels{Enter}')
+    await waitFor(() => expect(window.location.search).toBe('?map=t9'))
+    // As after adding a layer: no submitting, and what is missing is said, before anything is touched.
+    expect(await screen.findByTestId('skill-ladder')).toBeInTheDocument()
+    expect(screen.getByTestId('skill-submit')).toBeDisabled()
+    expect(screen.getByTestId('skill-node-problems')).toHaveTextContent('Write this layer’s name.')
   })
 
   it('makes a knowledge tree with nothing more, and cancelling makes nothing', async () => {

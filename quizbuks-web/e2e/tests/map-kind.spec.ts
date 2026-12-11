@@ -43,6 +43,9 @@ test('a Sponsor makes a level tree: choose the kind, name it, and its draft star
   await expect(levels.first()).toContainText('No condition to light it yet')
   await expect(page.getByTestId('skill-node-name')).toHaveValue('')
   await expect(page.getByTestId('skill-condition-unset')).toBeVisible()
+  // Held back from review from the start, with what is missing said, as after any save.
+  await expect(page.getByTestId('skill-submit')).toBeDisabled()
+  await expect(page.getByTestId('skill-node-problems')).toContainText('Write this layer’s name.')
   await page.getByTestId('skill-add-node-card').click()
   await expect(levels).toHaveCount(2)
   await expect(levels.nth(1).getByTestId('skill-level-label')).toHaveText('Layer 2')
