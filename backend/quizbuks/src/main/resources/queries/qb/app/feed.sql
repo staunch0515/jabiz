@@ -1,7 +1,7 @@
 /*---
 id: qb.app.feed
 description: The publications a taker can answer now (U-10 – U-14), newest first; searched by name and title
-entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SecUser, QbProfile]
+entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SecUser, QbProfile, QbTree]
 datasets:
   QbProfile: urn:jabiz:dataset:me:QbProfile
   SecUser: urn:jabiz:dataset:me:SecUser
@@ -28,6 +28,7 @@ datasets:
   QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
   QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
+  QbTree: urn:jabiz:dataset:default:QbTree
 params:
   at:      { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the feed is for (the client's now) }
   country: { kind: { type: text, maxLength: 2 }, description: "The taker's country (QbCountry.code); without one only publications aimed at GLOBAL" }
@@ -131,11 +132,12 @@ WITH official AS (
     FROM {{SysParam}} gp
     WHERE gp.{{SysParam.paramKey}} = 'qb.tree.gate.scholar-node'
       AND gp.{{SysParam.value}} ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-), mr AS (
+), mr0 AS (
     SELECT pa.{{QbProfileAttribute.criterionKey}} AS m_key, pa.{{QbProfileAttribute.valueCode}} AS m_code,
            pa.{{QbProfileAttribute.valueNumber}} AS m_number
     FROM {{QbProfileAttribute}} pa
-    WHERE pa.{{QbProfileAttribute.criterionKey}} NOT IN ('language', 'tenure', 'passes', 'platformAchievement')
+    WHERE pa.{{QbProfileAttribute.criterionKey}} NOT IN ('language', 'tenure', 'passes', 'platformAchievement', 'hereAnswered', 'herePassed',
+                                                 'hereAnswers', 'hereTier', 'hereAchievement')
     UNION ALL
     SELECT 'language', lower(split_part(replace(coalesce(nullif(trim(au.{{SecUser.locale}}), ''), 'en'), '_', '-'), '-', 1)),
            NULL
@@ -163,6 +165,41 @@ WITH official AS (
     WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
       AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
                       WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))
+), mr AS (
+    SELECT m_key, m_code, m_number, CAST(NULL AS text) AS m_owner FROM mr0
+    UNION ALL
+    -- P30 (「在我这里」, audience.AudienceDerived.Here): the caller's own submitted attempts at a publisher's
+    -- publications (the quizzes answered, passed, and how many), the nodes of a Sponsor's graphs they lit and the
+    -- achievements they hold, each with its publisher in m_owner (a condition reads only its publication's publisher's).
+    SELECT 'hereAnswered', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
+    FROM {{QbAttempt}} ha
+    JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
+    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
+    UNION ALL
+    SELECT 'herePassed', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
+    FROM {{QbAttempt}} ha
+    JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
+    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND ha.{{QbAttempt.passed}} IS TRUE AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
+    UNION ALL
+    SELECT 'hereAnswers', NULL, CAST(least(count(*), 1000) AS numeric), ha.{{QbAttempt.publisherId}}
+    FROM {{QbAttempt}} ha
+    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+    GROUP BY ha.{{QbAttempt.publisherId}}
+    UNION ALL
+    SELECT 'hereTier', ht.{{QbTreeLit.nodeId}}, NULL, tt.{{QbTree.ownerId}}
+    FROM {{QbTreeLit}} ht
+    JOIN {{QbTree}} tt ON CAST(tt.{{QbTree.treeId}} AS text) = ht.{{QbTreeLit.treeId}} AND tt.{{QbTree.ownerKind}} = 'SPONSOR'
+    WHERE ht.{{QbTreeLit.subjectKind}} = 'USER'
+      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} hr
+                      WHERE hr.{{QbTreeLitRevocation.litId}} = CAST(ht.{{QbTreeLit.litId}} AS text))
+    UNION ALL
+    SELECT 'hereAchievement', CAST(hw.{{QbAchievementAward.achievementId}} AS text), NULL, hw.{{QbAchievementAward.ownerId}}
+    FROM {{QbAchievementAward}} hw
+    WHERE hw.{{QbAchievementAward.subjectKind}} = 'USER'
+      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} hwr
+                      WHERE hwr.{{QbAchievementAwardRevocation.awardId}} = CAST(hw.{{QbAchievementAward.awardId}} AS text))
 )
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
@@ -224,7 +261,8 @@ SELECT
                WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
                  AND pc.{{QbPublicationCriterion.criterionKey}} LIKE 'c-%'
                  AND NOT EXISTS (SELECT 1 FROM mr pa
-                                 WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}})
+                                 WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_owner IS NULL OR pa.m_owner = pc.{{QbPublicationCriterion.publisherId}}))
                  AND EXISTS (SELECT 1 FROM {{QbSponsorCriterion}} si
                              WHERE si.{{QbSponsorCriterion.criterionKey}} = pc.{{QbPublicationCriterion.criterionKey}}
                                AND si.{{QbSponsorCriterion.status}} = 'ACTIVE'))
@@ -388,6 +426,7 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
           HAVING NOT bool_or(EXISTS (
           SELECT 1 FROM mr pa
           WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_owner IS NULL OR pa.m_owner = pc.{{QbPublicationCriterion.publisherId}})
             AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
                  OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
                      AND CASE pc.{{QbPublicationCriterion.measure}}
@@ -404,6 +443,7 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
           HAVING NOT bool_or(EXISTS (
           SELECT 1 FROM mr pa
           WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_owner IS NULL OR pa.m_owner = pc.{{QbPublicationCriterion.publisherId}})
             AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
                  OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
                      AND CASE pc.{{QbPublicationCriterion.measure}}
@@ -429,6 +469,7 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
           HAVING NOT bool_or(EXISTS (
           SELECT 1 FROM mr pa
           WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
+            AND (pa.m_owner IS NULL OR pa.m_owner = pc.{{QbPublicationCriterion.publisherId}})
             AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
                  OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
                      AND CASE pc.{{QbPublicationCriterion.measure}}

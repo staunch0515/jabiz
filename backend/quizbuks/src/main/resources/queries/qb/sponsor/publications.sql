@@ -1,7 +1,7 @@
 /*---
 id: qb.sponsor.publications
-description: "The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name or the quiz's title. Q119p (S10): the prize's name, the knowledge-graph node it is bound to (graph and node names) and, for a node of the caller's own graph, how many have answered and not lit it (the daily count, none under the minimum group)"
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbRewardTier]
+description: "The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name or the quiz's title. Q119p (S10): the prize's name, the knowledge-graph node it is bound to (graph and node names), P30 the tier levels its audience names (S10 「高级茶客专享」) and, for a node of the caller's own graph, how many have answered and not lit it (the daily count, none under the minimum group)"
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbPublicationCriterion, QbRewardTier]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -16,6 +16,7 @@ datasets:
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
   QbTreeNodeCount: urn:jabiz:dataset:default:QbTreeNodeCount
+  QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
   QbRewardTier: urn:jabiz:dataset:sponsor:QbRewardTier
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only publications whose name or quiz title contains this text" }
@@ -43,6 +44,7 @@ results:
   treeName:      { kind: { type: text } }
   nodeName:      { kind: { type: text } }
   waiting:       { kind: { type: numeric, precision: 9, scale: 0 } }
+  tiers:         { kind: { type: text } }
   spent:         { from: QbPublicationCounter.spent }
   entryFees:     { kind: { type: monetary, currency: JPY, scale: 0 } }
   fundsShort:        { kind: { type: bool } }
@@ -96,6 +98,16 @@ SELECT
     node.treeName                           AS treeName,
     node.nodeName                           AS nodeName,
     node.waiting                            AS waiting,
+    -- P30 (S10 「高级茶客专享」): the levels its 「是我的哪一层」 condition names, as JSON names by language in their
+    -- graph's order (as the graph's current version names them); none without such a condition.
+    (SELECT CAST(json_agg(CAST(td.{{QbTreeNodeDef.name}} AS json) ORDER BY td.{{QbTreeNodeDef.seq}}) AS text)
+     FROM {{QbPublicationCriterion}} tc
+     JOIN {{QbTreeNodeDef}} td ON td.{{QbTreeNodeDef.nodeId}} = tc.{{QbPublicationCriterion.valueCode}}
+     JOIN {{QbTree}} tt ON tt.{{QbTree.currentVersionId}} = td.{{QbTreeNodeDef.versionId}}
+         AND tt.{{QbTree.ownerKind}} = 'SPONSOR'
+         AND CAST(tt.{{QbTree.ownerId}} AS text) = CAST(p.{{QbPublication.publisherId}} AS text)
+     WHERE tc.{{QbPublicationCriterion.publicationId}} = p.{{QbPublication.publicationId}}
+       AND tc.{{QbPublicationCriterion.criterionKey}} = 'hereTier') AS tiers,
     coalesce(c.{{QbPublicationCounter.spent}}, 0)   AS spent,
     coalesce(ef.ef_total, 0)                        AS entryFees,
     (p.{{QbPublication.status}} = 'FUNDS_SHORT'
