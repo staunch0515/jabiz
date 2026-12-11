@@ -1281,13 +1281,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       <ConfirmDialog title={t('publishing.wizard.submitTitle')} description={t('publishing.wizard.submitText')}
         confirmLabel={t('publishing.wizard.submitForReview')} cancelLabel={t('common.cancel')} onConfirm={submit}
         trigger={
-          <Button type="button" disabled={stale} data-testid={testId}>
+          <Button type="button" className="h-11 px-5" disabled={stale} data-testid={testId}>
             {t('publishing.wizard.submitForReview')}
           </Button>
         } />
     )
     : (
-      <Button type="button" disabled={stale} data-testid={testId} onClick={openCheck}>
+      <Button type="button" className="h-11 px-5" disabled={stale} data-testid={testId} onClick={openCheck}>
         {t('publishing.wizard.submitForReview')}
       </Button>
     ))

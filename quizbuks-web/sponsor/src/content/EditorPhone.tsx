@@ -73,7 +73,7 @@ export function QuestionPhone({ shown, total, timeLimitSec, language, titleName,
         ))}
       </ul>
       <div className="border-t px-3.5 pt-3 pb-4">
-        <span className="bg-primary text-primary-foreground block rounded-full py-2 text-center text-sm font-semibold">
+        <span className="bg-foreground text-background block rounded-full py-2 text-center text-sm font-bold">
           {t('quizEditor.phone.next', buttonInLanguage ? { lng: language } : undefined)}
         </span>
       </div>
@@ -102,7 +102,7 @@ export function TakerSees({ draft, language }: { draft: Draft; language: Draft['
         )}
       </div>
       <div className="px-3.5 pt-1 pb-4">
-        <span className="bg-primary text-primary-foreground block rounded-full py-2 text-center text-sm font-semibold">
+        <span className="bg-foreground text-background block rounded-full py-2 text-center text-sm font-bold">
           {t('quizEditor.phone.startButton')}
         </span>
       </div>

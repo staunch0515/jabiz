@@ -96,7 +96,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
     // S-4 (board S12): the head's buttons — 「分享与二维码」, the state's change (暂停 / 恢复 / 撤回), and the rest in 「···」.
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('publishing.actions.label')}>
       {shareable && (
-        <Button variant="outline" data-testid="publication-qr" onClick={() => setShowingQr(true)}>
+        <Button variant="outline" className="h-11 px-5" data-testid="publication-qr" onClick={() => setShowingQr(true)}>
           <QrCode aria-hidden />
           {t('publishing.actions.shareQr')}
         </Button>
@@ -106,7 +106,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
           confirmLabel={t('publishing.actions.withdraw')} cancelLabel={t('common.cancel')}
           onConfirm={() => change(() => withdrawPublication(id), t('publishing.actions.withdrawn'))}
           trigger={
-            <Button variant="outline" disabled={disabled} data-testid="publication-withdraw">
+            <Button variant="outline" className="h-11 px-5" disabled={disabled} data-testid="publication-withdraw">
               <Undo2 aria-hidden />
               {t('publishing.actions.withdraw')}
             </Button>
@@ -117,7 +117,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
           confirmLabel={t('publishing.actions.pause')} cancelLabel={t('common.cancel')}
           onConfirm={() => change(() => pausePublication(id), t('publishing.actions.paused'))}
           trigger={
-            <Button variant="outline" disabled={disabled} data-testid="publication-pause">
+            <Button variant="outline" className="h-11 px-5" disabled={disabled} data-testid="publication-pause">
               <Pause aria-hidden />
               {t('publishing.actions.pause')}
             </Button>
@@ -128,7 +128,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
           confirmLabel={t('publishing.actions.resume')} cancelLabel={t('common.cancel')}
           onConfirm={() => change(() => resumePublication(id), t('publishing.actions.resumed'))}
           trigger={
-            <Button variant="outline" disabled={disabled} data-testid="publication-resume">
+            <Button variant="outline" className="h-11 px-5" disabled={disabled} data-testid="publication-resume">
               <Play aria-hidden />
               {t('publishing.actions.resume')}
             </Button>
@@ -136,7 +136,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="rounded-full" aria-label={t('publishing.actions.more')}
+          <Button variant="outline" size="icon" className="size-11 rounded-full" aria-label={t('publishing.actions.more')}
             data-testid="publication-more">
             <Ellipsis aria-hidden />
           </Button>

@@ -151,8 +151,9 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
               </span>
             )}
           </span>
-          {/* Boards S11, S12: 「改」 / 「看」 as a green word at the right, not a button. */}
-          <span aria-hidden className="text-primary inline-flex shrink-0 items-center text-[0.9375rem] font-bold">
+          {/* Boards S11, S12: 「改」 a green word at the right, not a button; S12's read-only 「看」 muted. */}
+          <span aria-hidden className={cn('inline-flex shrink-0 items-center text-[0.9375rem] font-bold',
+            readOnly && !open ? 'text-muted-foreground' : 'text-primary')}>
             {open ? t('editorPage.close') : t(readOnly ? 'editorPage.view' : 'editorPage.edit')}
           </span>
         </button>

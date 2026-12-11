@@ -98,11 +98,12 @@ export const useDigitalCodeStatusLabel = () => useLabels('digital-code-status', 
 export const useAudienceLabel = () => useLabels('publication-audience', readAudiences)
 export const useInvitationStatusLabel = () => useLabels('invitation-status', readInvitationStatuses)
 
-const VARIANT: Record<PublicationStatus, 'outline' | 'secondary' | 'success' | 'warning'> = {
+// Board S12: 进行中 is the solid green pill, the other states soft.
+const VARIANT: Record<PublicationStatus, 'default' | 'outline' | 'secondary' | 'success' | 'warning'> = {
   DRAFT: 'outline',
   PENDING_REVIEW: 'secondary',
   SCHEDULED: 'secondary',
-  LIVE: 'success',
+  LIVE: 'default',
   PAUSED: 'warning',
   FUNDS_SHORT: 'warning',
   ENDED: 'outline',
