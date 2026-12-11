@@ -28,6 +28,7 @@ const en = {
       inReview: 'In review',
       draft: 'Draft',
       ready: 'Ready to submit',
+      checkFailed: 'Couldn’t check what is left',
       paused: 'Paused',
       prizesLeft: '{{left}} of {{max}} prizes left',
       /** Q119p (S10): the prize named (「试饮装还剩 38 / 50 份」). P22: no line break inside 「38 / 50」 (all languages). */
@@ -61,6 +62,9 @@ const en = {
       showAll: 'Show all {{count}}',
       exposureLow: 'Only those running low on exposures',
       clearExposure: 'Show all',
+      groupFailed: 'Couldn’t load this group.',
+      countsFailed: 'Couldn’t count the publications.',
+      countLoading: 'Counting',
     },
     quizzes: {
       all: 'All',
@@ -157,6 +161,7 @@ const zh: typeof en = {
       inReview: '审核中',
       draft: '草稿',
       ready: '可以提交',
+      checkFailed: '没查到还差几项',
       paused: '已暂停',
       prizesLeft: '奖品还剩 {{left}}\u00a0/\u00a0{{max}} 份',
       namedLeft: '{{prize}}还剩 {{left}}\u00a0/\u00a0{{max}} 份',
@@ -189,6 +194,9 @@ const zh: typeof en = {
       showAll: '看全部 {{count}} 个',
       exposureLow: '只看曝光快用完的',
       clearExposure: '看全部',
+      groupFailed: '这一组没能加载。',
+      countsFailed: '没能数出各有几个发布。',
+      countLoading: '正在数',
     },
     quizzes: {
       all: '全部',
@@ -285,6 +293,7 @@ const ja: typeof en = {
       inReview: '審査中',
       draft: '下書き',
       ready: '提出できます',
+      checkFailed: '残りの項目を確認できませんでした',
       paused: '一時停止中',
       prizesLeft: '賞品の残り {{left}}\u00a0/\u00a0{{max}}',
       namedLeft: '{{prize}}の残り {{left}}\u00a0/\u00a0{{max}}',
@@ -317,6 +326,9 @@ const ja: typeof en = {
       showAll: '{{count}} 件すべてを見る',
       exposureLow: '露出が残り少ないものだけ',
       clearExposure: 'すべて表示',
+      groupFailed: 'このグループを読み込めませんでした。',
+      countsFailed: '公開の件数を数えられませんでした。',
+      countLoading: '数えています',
     },
     quizzes: {
       all: 'すべて',

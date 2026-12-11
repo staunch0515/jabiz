@@ -104,7 +104,7 @@ export function SectionOutline({ sections, open, onOpen, plain, chips, label }: 
  * One section: its heading is the button that opens or closes it (the accordion's pattern: the mark, the title, the
  * line of what it holds while closed, and "Change" / "Done"), then its body.
  */
-export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, fixed, children }: {
+export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, fixed, aside, children }: {
   section: EditorSection; open: boolean
   onToggle: () => void
   /** Q119p (S12): opened only to look at, its button says "View" (「看」) and it has no mark. */
@@ -113,6 +113,8 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
   outlineMarks?: boolean
   /** Q119p (S12 实况): always open, a heading and no button. */
   fixed?: boolean
+  /** P28 (S12 实况): what sits at a fixed card's top right (「14:00 更新」). */
+  aside?: ReactNode
   children: ReactNode }) {
   const { t } = useTranslation(SPONSOR)
   const id = `section-${section.key}`
@@ -120,8 +122,11 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
     return (
       <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`} data-open="true"
         className="bg-card border-primary scroll-mt-24 rounded-2xl border-2">
-        <h2 id={`${id}-title`} tabIndex={-1} className="px-5 pt-5 text-lg font-bold outline-none"
-          data-testid={`tab-${section.key}`}>{section.title}</h2>
+        <div className="flex items-baseline justify-between gap-3 px-5 pt-5">
+          <h2 id={`${id}-title`} tabIndex={-1} className="text-lg font-bold outline-none"
+            data-testid={`tab-${section.key}`}>{section.title}</h2>
+          {fixed && aside}
+        </div>
         <div id={`${id}-body`} className="flex flex-col gap-6 px-5 pt-4 pb-5">{children}</div>
       </section>
     )
