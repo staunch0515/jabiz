@@ -91,7 +91,7 @@ export function DoneToday({ handledBy }: { handledBy?: string }) {
   return (
     <section aria-labelledby="prizes-done-title" className="mt-2 flex flex-col gap-3" data-testid={PRIZES_IDS.done}>
       <div className="flex items-baseline gap-2.5">
-        <h2 id="prizes-done-title" className="font-desk-serif text-lg font-bold">{t('prizes.done.title')}</h2>
+        <h2 id="prizes-done-title" className="text-lg font-bold">{t('prizes.done.title')}</h2>
         {done.data && (
           <span className="text-muted-foreground text-sm" data-testid="prizes-done-count">
             {t('prizes.done.count', { count: done.data.total.toLocaleString(i18n.language) })}

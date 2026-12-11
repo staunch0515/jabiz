@@ -52,16 +52,19 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
+        {/* Boards S6a, S7: a pill with a thin outline, the initial on the deep green, the name 15 / 700 and 「▾」; on a
+            phone the initial alone. */}
         <Button variant="ghost" aria-label={label} data-testid="avatar-menu-open"
-          className={cn('h-10 gap-2.5 rounded-full p-0 hover:bg-transparent', !compact && 'pe-1',
-            current && 'text-primary')}>
-          <Avatar className="size-10">
-            <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground font-bold">
+          className={cn('h-10 gap-2 rounded-full p-0', compact ? 'hover:bg-transparent'
+            : 'border-qb-outline bg-card hover:bg-accent border ps-1 pe-3', current && 'text-primary')}>
+          <Avatar className={compact ? 'size-[38px]' : 'size-8'}>
+            <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground text-[13px] font-bold">
               {initialOf(name)}
             </AvatarFallback>
           </Avatar>
-          {!compact && <span aria-hidden className="max-w-48 truncate text-[0.9375rem] font-semibold">
+          {!compact && <span aria-hidden className="max-w-48 truncate text-[0.9375rem] font-bold">
             {name ?? t('shell.avatar.fallback')}</span>}
+          {!compact && <span aria-hidden className="text-xs">▾</span>}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-1.5 text-[0.9375rem]"
@@ -72,7 +75,7 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
           <MenuEntry key={tab.key} testId={`name-menu-${tab.key}`} onSelect={() => navigate(tabRoot(tab, state))}
             label={t(`shell.tabs.company.${tab.key}`)} hint={t(`shell.avatar.hints.${tab.key}`, { defaultValue: '' })}
             count={tab.key === 'inbox' && unread > 0 ? (
-              <span className="bg-primary text-primary-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5"
+              <span className="bg-qb-desk-alert text-qb-desk-alert-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-extrabold"
                 aria-label={t('shell.avatar.unread', { count: unread })} data-testid="name-menu-inbox-count">
                 {countText(unread)}
               </span>
@@ -108,7 +111,7 @@ function MenuEntry({ testId, label, hint, count, onSelect }: {
   return (
     <DropdownMenuItem data-testid={testId} className="items-start px-3 py-2 text-[0.9375rem]" onSelect={onSelect}>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span>{label}</span>
+        <span className="font-bold">{label}</span>
         {hint && <span className="text-muted-foreground text-[13px] leading-snug" data-testid={`${testId}-hint`}>{hint}</span>}
       </span>
       {count}

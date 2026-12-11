@@ -68,7 +68,7 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
     <section ref={ref} id="bills" aria-labelledby="money-bills-title" data-testid="money-bills"
       className="bg-card scroll-mt-4 overflow-hidden rounded-2xl border">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-5 py-4">
-        <h2 id="money-bills-title" className="font-desk-serif flex-1 text-[22px] leading-7 font-bold">
+        <h2 id="money-bills-title" className="flex-1 text-[22px] leading-7 font-bold">
           {t('money.bills.title')}</h2>
         <span className="text-muted-foreground text-sm">{t('money.bills.hint')}</span>
       </div>

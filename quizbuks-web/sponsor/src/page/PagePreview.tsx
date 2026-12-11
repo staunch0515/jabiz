@@ -79,11 +79,11 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
               items-center justify-center overflow-hidden rounded-xl border-4 text-2xl font-bold">
               {values.avatar
                 ? <FileImage fileId={values.avatar} variant="w128" alt="" className="size-full object-cover" />
-                : <span aria-hidden className="font-desk-serif">{initialOf(values.company || '·')}</span>}
+                : <span aria-hidden>{initialOf(values.company || '·')}</span>}
             </div>
           </div>
           <div className="flex flex-col gap-1 px-4 pt-9">
-            <p className="font-desk-serif text-lg font-bold" data-testid="s33-preview-company">
+            <p className="text-lg font-bold" data-testid="s33-preview-company">
               {values.company || t('s33.preview.noCompany')}
             </p>
             {values.domain && (

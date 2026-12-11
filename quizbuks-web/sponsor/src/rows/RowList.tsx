@@ -21,7 +21,7 @@ export function RowList({ label, children, testId, className }: { label: string;
   className?: string }) {
   return (
     <ul aria-label={label} data-testid={testId}
-      className={cn('bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border', className)}>
+      className={cn('bg-card divide-qb-desk-divider flex flex-col divide-y overflow-hidden rounded-2xl border', className)}>
       {children}
     </ul>
   )
@@ -48,7 +48,7 @@ export function RowMain({ title, sub, badges }: { title: ReactNode; sub?: ReactN
   return (
     <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
       <span className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="min-w-0 text-base font-semibold">{title}</span>
+        <span className="min-w-0 text-base font-bold">{title}</span>
         {badges}
       </span>
       {sub && <span className="text-muted-foreground text-sm">{sub}</span>}
@@ -61,7 +61,7 @@ export function RowFigure({ value, label, className, testId }: { value: ReactNod
   className?: string; testId?: string }) {
   return (
     <div className={cn('flex flex-[0_0_8rem] flex-col gap-0.5', className)} data-testid={testId}>
-      <span className="text-lg font-semibold tabular-nums">{value}</span>
+      <span className="text-xl font-extrabold tabular-nums">{value}</span>
       {label && <span className="text-muted-foreground text-xs">{label}</span>}
     </div>
   )
@@ -86,7 +86,7 @@ export function RowMeter({ text, used, testId }: { text: ReactNode; used: number
 export function RowWhen({ children, soon, testId }: { children: ReactNode; soon?: boolean; testId?: string }) {
   return (
     <span data-testid={testId} data-soon={soon ? 'true' : undefined}
-      className={cn('flex-[0_0_8.5rem] text-sm font-medium sm:text-right', soon ? 'text-warning' : 'text-muted-foreground')}>
+      className={cn('flex-[0_0_8.5rem] text-sm font-medium sm:text-right', soon ? 'text-warning font-bold' : 'text-muted-foreground')}>
       {children}
     </span>
   )
@@ -146,7 +146,11 @@ export function FilterChips<K extends string>({ chips, value, onChange, testId }
     <div role="group" aria-label={t('rows.filters')} className="flex flex-wrap gap-2" data-testid={testId}>
       {chips.map((chip) => (
         <Button key={chip.key} type="button" size="sm" aria-pressed={chip.key === value}
-          variant={chip.key === value ? 'default' : 'outline'} className="rounded-full"
+          variant="outline"
+          // Boards S8, S10, S15: 38 px pills, 14 / 700; the chosen one filled with ink, the others outlined.
+          className={cn('h-[38px] rounded-full px-4 text-sm font-bold', chip.key === value
+            // The outline variant's own dark fill (dark:bg-input/30) would cover the ink in the dark look.
+            && 'bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90')}
           data-testid={`${testId ?? 'filter'}-${chip.key}`} onClick={() => onChange(chip.key)}>
           {chip.label}
           {chip.count == null && chip.pending && (

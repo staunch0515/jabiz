@@ -46,9 +46,9 @@ function Block({ title, testId, loading, failed, onRetry, failedText, placeholde
   const { t } = useTranslation(SPONSOR)
   return (
     <section aria-labelledby={`${testId}-title`} className="flex flex-col gap-2.5" data-testid={testId}>
-      <h2 id={`${testId}-title`} className="font-desk-serif text-[22px] leading-7 font-bold">{title}</h2>
+      <h2 id={`${testId}-title`} className="text-xl leading-7 font-extrabold">{title}</h2>
       {failed ? (
-        <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5"
+        <div role="status" className="bg-card flex items-center gap-3.5 rounded-2xl border px-[18px] py-3.5"
           data-testid={`${testId}-error`}>
           <span className="text-muted-foreground flex-1">{failedText}</span>
           <Button variant="outline" onClick={onRetry} data-testid={`${testId}-retry`}>{t('today.retry')}</Button>
@@ -66,7 +66,7 @@ function RowLink({ to, children, ...props }: { to: string; children: ReactNode; 
 /** A card of rows with lines between them (the boards' white card). */
 function Card({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <div className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-xl border" data-testid={testId}>
+    <div className="bg-card divide-qb-desk-divider flex flex-col divide-y overflow-hidden rounded-2xl border" data-testid={testId}>
       {children}
     </div>
   )
@@ -167,7 +167,7 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
       </Avatar>
       <div className="flex min-w-0 flex-col gap-0.5">
         {/* `today-status`: signed in and the Sponsor read, with its review state (the end-to-end tests wait for it). */}
-        <h1 className="truncate text-[22px] leading-7 font-bold outline-none" data-slot="page-title" tabIndex={-1}
+        <h1 className="truncate text-[2rem] leading-tight font-extrabold outline-none" data-slot="page-title" tabIndex={-1}
           data-testid="today-status" data-status={sponsor.data?.reviewStatus ?? 'NONE'}>
           {/* A Sponsor not yet named (onboarding) still has a heading: an empty one is hidden and says nothing. */}
           {name || t('shell.areas.home')}
@@ -187,7 +187,7 @@ function TodoBlock({ todo, now, loading }: { todo: TodoState; now: Date; loading
       loading={loading} failed={todo.failed} onRetry={todo.retry} failedText={t('today.todo.failed')}
       placeholder={<RowsPlaceholder widths={[['60%', '40%'], ['52%', '36%']]} />}>
       {count === 0 ? (
-        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="todo-empty">
+        <p className="bg-card text-muted-foreground rounded-2xl border px-[18px] py-4" data-testid="todo-empty">
           {t('today.todo.empty')}
         </p>
       ) : (
@@ -235,14 +235,16 @@ function TodoRow({ item, todo, now }: { item: TodoItem; todo: TodoState; now: Da
   return (
     <RowLink to={item.path} className={ROW} data-testid={`todo-${item.key}`} data-count={item.count}>
       <span aria-hidden data-testid="todo-dot" data-waiting={item.waiting}
-        className={cn('size-2 shrink-0 rounded-full', item.waiting ? 'bg-primary' : 'bg-muted-foreground/50')} />
+        className={cn('size-2 shrink-0 rounded-full', item.waiting ? 'bg-qb-desk-alert' : 'bg-muted-foreground/50')} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-semibold">{sentence}</span>
+        <span className="font-bold">{sentence}</span>
         {/* P22: up to two lines, so a phone still shows the figures (the wallet's line lost them at 390 px, in English
             all of them); a wide screen shows it on one line as drawn. */}
         {detail && <span className="text-muted-foreground line-clamp-2 text-[13px]" data-testid="todo-detail">{detail}</span>}
       </span>
-      <span className="text-primary shrink-0 text-sm font-semibold">{t(`today.todo.actions.${item.action}`)}</span>
+      {/* Board S7: the row's action as an outlined 40 px pill (the whole row stays the link; the owner's main session, 12-11). */}
+      <span data-testid="todo-action" className="border-qb-outline bg-card text-foreground inline-flex h-10 shrink-0 items-center rounded-full border px-[18px] text-[0.9375rem] font-bold">
+        {t(`today.todo.actions.${item.action}`)}</span>
     </RowLink>
   )
 }
@@ -274,12 +276,12 @@ function LiveBlock({ now, rows, loading, failed, onRetry, today }: {
           {rows.map((row) => <LiveRow key={row.publicationId} row={row} now={now} />)}
         </Card>
       ) : (
-        <p className="bg-card text-muted-foreground rounded-xl border px-[18px] py-4" data-testid="today-live-none">
+        <p className="bg-card text-muted-foreground rounded-2xl border px-[18px] py-4" data-testid="today-live-none">
           {t('today.live.none')}
         </p>
       )}
       <RowLink to={PUBLICATIONS_PATH} data-testid="today-rest"
-        className="text-muted-foreground hover:bg-accent/40 focus-visible:ring-ring flex justify-between rounded-xl border px-[18px] py-3 text-sm outline-none focus-visible:ring-2">
+        className="text-muted-foreground hover:bg-accent/40 focus-visible:ring-ring flex justify-between rounded-2xl border px-[18px] py-3 text-sm outline-none focus-visible:ring-2">
         <span>{rest.length > 0 ? rest.join(' · ') : t('today.live.rest.all')}</span>
         <ChevronRight aria-hidden className="size-4" />
       </RowLink>
@@ -347,10 +349,10 @@ function MoneyBlock({ wallet, loading, failed, onRetry }: {
   return (
     <Block title={t('today.money.title')} testId="today-money" loading={loading} failed={failed} onRetry={onRetry}
       failedText={t('today.money.failed')}
-      placeholder={<div className="bg-card rounded-xl border px-[18px] py-4"><Skeleton className="h-3.5 w-[58%]" /></div>}>
+      placeholder={<div className="bg-card rounded-2xl border px-[18px] py-4"><Skeleton className="h-3.5 w-[58%]" /></div>}>
       {wallet && (
         <RowLink to={MONEY_PATH} data-testid="today-money-line"
-          className="bg-card hover:bg-accent/40 focus-visible:ring-ring flex flex-wrap items-center gap-x-7 gap-y-1 rounded-xl border px-[18px] py-3.5 text-sm outline-none focus-visible:ring-2">
+          className="bg-card hover:bg-accent/40 focus-visible:ring-ring flex flex-wrap items-center gap-x-7 gap-y-1 rounded-2xl border px-[18px] py-3.5 text-sm outline-none focus-visible:ring-2">
           {kudos && (
             <span data-testid="today-money-wallet">{t('today.money.wallet')}{' '}
               <b className="font-semibold">{n(Math.max(0, wallet.balance - wallet.held))}</b> {kudosName(lang)}</span>
@@ -383,12 +385,12 @@ function FirstSteps({ feeCredit }: { feeCredit: number }) {
   )
   return (
     <section aria-labelledby="today-first-title" className="flex flex-col gap-2.5" data-testid="today-first">
-      <h2 id="today-first-title" className="font-desk-serif text-[22px] leading-7 font-bold">{t('today.first.title')}</h2>
+      <h2 id="today-first-title" className="text-xl leading-7 font-extrabold">{t('today.first.title')}</h2>
       <Card>
         <RowLink to={`${QUIZZES_PATH}?${NEW_PARAM}=1`} className={cn(ROW, 'gap-4 py-4')} data-testid="today-first-1">
           {step(1, true)}
           {text(t('today.first.write.title'), t('today.first.write.hint'))}
-          <span className="bg-primary text-primary-foreground flex h-9 items-center rounded-lg px-3.5 text-sm font-semibold">
+          <span className="bg-primary text-primary-foreground flex h-10 items-center rounded-full px-4 text-[0.9375rem] font-bold">
             {t('today.first.write.go')}
           </span>
         </RowLink>
@@ -412,8 +414,8 @@ function IntroRow() {
   const { t } = useTranslation(SPONSOR)
   return (
     <section aria-labelledby="today-intro-title" className="flex flex-col gap-2.5" data-testid="today-intro">
-      <h2 id="today-intro-title" className="font-desk-serif text-[22px] leading-7 font-bold">{t('today.intro.title')}</h2>
-      <RowLink to={profilePath('basics')} className={cn(ROW, 'bg-card rounded-xl border py-4')} data-testid="today-intro-row">
+      <h2 id="today-intro-title" className="text-xl leading-7 font-extrabold">{t('today.intro.title')}</h2>
+      <RowLink to={profilePath('basics')} className={cn(ROW, 'bg-card rounded-2xl border py-4')} data-testid="today-intro-row">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-semibold">{t('today.intro.row')}</span>
           <span className="text-muted-foreground text-[13px]">{t('today.intro.hint')}</span>

@@ -430,7 +430,7 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
       data-testid="product-panel">
       {/* Board S29b: the page's languages always on top ("名称和简介跟着上面的语言切换写译文"), one alone too. */}
       <LanguageSwitch className="self-start" single />
-      <h2 className="font-desk-serif text-lg font-semibold" data-testid="product-panel-name">
+      <h2 className="text-lg font-semibold" data-testid="product-panel-name">
         {product ? product.name : t('products.board.newTitle')}
       </h2>
       {product?.status === 'TAKEN_DOWN' && product.takedownReason && (

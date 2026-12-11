@@ -24,8 +24,8 @@ export interface EditorSection {
 }
 
 /**
- * A section's mark as boards S9, S9t, S11 and S33 draw it (Direction A's solid badges): a filled 20 px disc, white ✓
- * when complete, white ! when it needs the Sponsor, a pale empty disc otherwise.
+ * A section's mark as boards S9, S9t, S11 and S33 draw it: a filled 20 px disc, a green ✓ when complete, an alert-coloured
+ * ! when it needs the Sponsor, the outline's pale disc otherwise.
  */
 function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
   const { t } = useTranslation(SPONSOR)
@@ -33,7 +33,7 @@ function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
   if (mark === 'done') {
     return (
       <span role="img" aria-label={t('editorPage.done')} data-mark="done"
-        className={cn(disc, 'bg-success text-success-foreground', className)}>
+        className={cn(disc, 'bg-primary text-primary-foreground', className)}>
         <Check aria-hidden strokeWidth={3.5} className="size-3" />
       </span>
     )
@@ -41,12 +41,12 @@ function Mark({ mark, className }: { mark: SectionMark; className?: string }) {
   if (mark === 'todo') {
     return (
       <span role="img" aria-label={t('editorPage.todo')} data-mark="todo"
-        className={cn(disc, 'bg-warning text-warning-foreground', className)}>
+        className={cn(disc, 'bg-qb-desk-alert text-qb-desk-alert-foreground', className)}>
         <Exclamation />
       </span>
     )
   }
-  return <span aria-hidden data-mark="none" className={cn(disc, 'bg-muted-foreground/30', className)} />
+  return <span aria-hidden data-mark="none" className={cn(disc, 'bg-qb-outline', className)} />
 }
 
 /** The "!" of a mark: a bar and a dot, drawn so it sits centred like the ✓ (a text "!" rides on the baseline). */
@@ -79,7 +79,7 @@ export function SectionOutline({ sections, open, onOpen, plain, chips, label }: 
           // S-4: only the open section is filled; hover underlines, so the pointer never looks like a second current one.
           className={cn('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm outline-none',
             'focus-visible:ring-ring focus-visible:ring-2',
-            open === section.key ? 'bg-secondary font-semibold' : 'hover:underline hover:underline-offset-4',
+            open === section.key ? 'bg-secondary font-extrabold' : 'hover:underline hover:underline-offset-4',
             chips && 'max-lg:rounded-full max-lg:border max-lg:px-3 max-lg:py-1')}
           onClick={(event) => {
             event.preventDefault()
@@ -123,7 +123,7 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
       <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`} data-open="true"
         className="bg-card border-primary scroll-mt-24 rounded-2xl border-2">
         <div className="flex items-baseline justify-between gap-3 px-5 pt-5">
-          <h2 id={`${id}-title`} tabIndex={-1} className="text-lg font-bold outline-none"
+          <h2 id={`${id}-title`} tabIndex={-1} className="text-lg font-extrabold outline-none"
             data-testid={`tab-${section.key}`}>{section.title}</h2>
           {fixed && aside}
         </div>
@@ -133,7 +133,8 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
   }
   return (
     <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`}
-      data-open={open ? 'true' : 'false'} className="bg-card scroll-mt-24 rounded-2xl border">
+      data-open={open ? 'true' : 'false'}
+      className={cn('bg-card scroll-mt-24 rounded-2xl', open ? 'border-primary border-2' : 'border')}>
       <h2 id={`${id}-title`} className="text-base">
         <button type="button" aria-expanded={open} aria-controls={`${id}-body`} data-testid={`tab-${section.key}`}
           onClick={onToggle}
@@ -143,14 +144,15 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
               button keeps its place at the right whatever the line's length (Q119p, S11 / S12 at 390). */}
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
             {!readOnly && !outlineMarks && <Mark mark={section.mark} className="self-center" />}
-            <span className="font-semibold">{section.title}</span>
+            <span className="font-bold">{section.title}</span>
             {!open && section.summary && (
               <span className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm font-normal break-words">
                 {section.summary}
               </span>
             )}
           </span>
-          <span aria-hidden className="inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium">
+          {/* Boards S11, S12: 「改」 / 「看」 as a green word at the right, not a button. */}
+          <span aria-hidden className="text-primary inline-flex shrink-0 items-center text-[0.9375rem] font-bold">
             {open ? t('editorPage.close') : t(readOnly ? 'editorPage.view' : 'editorPage.edit')}
           </span>
         </button>

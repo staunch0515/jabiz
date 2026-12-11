@@ -1,5 +1,6 @@
 import { addMessages } from '@jabiz/client'
 import { SPONSOR } from '../messages'
+import { BRAND } from '../qb/brand'
 
 /**
  * The frame's texts (F-F3; Q119a), part of the Sponsor app's namespace `sponsor`: the areas' names (in the top row and
@@ -13,6 +14,9 @@ const en = {
     bottomMenu: 'Main areas',
     drawer: 'Open the menu',
     drawerTitle: 'All areas',
+    /** Boards S6a, S7: the mark's words, the product's name and the role, apart. */
+    wordmark: { product: BRAND.names.en, role: 'for Sponsors' },
+    waiting: '{{count}} waiting on you',
     help: 'Help',
     areas: {
       home: 'Today', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills', scholars: 'Takers',
@@ -93,6 +97,9 @@ const zh: typeof en = {
     bottomMenu: '常用区域',
     drawer: '打开菜单',
     drawerTitle: '全部区域',
+    /** Boards S6a, S7: the mark's words, the product's name and the role, apart. */
+    wordmark: { product: BRAND.names.zh, role: '发起方' },
+    waiting: '{{count}} 件等你处理',
     help: '帮助',
     areas: {
       home: '今天', quizzes: '知识问答', publications: '发布', skills: '技能', scholars: '学者', money: '资金',
@@ -170,6 +177,9 @@ const ja: typeof en = {
     bottomMenu: 'よく使うエリア',
     drawer: 'メニューを開く',
     drawerTitle: 'すべてのエリア',
+    /** Boards S6a, S7: the mark's words, the product's name and the role, apart. */
+    wordmark: { product: BRAND.names.ja, role: '主催者' },
+    waiting: '対応待ち {{count}} 件',
     help: 'ヘルプ',
     areas: {
       home: '今日', quizzes: 'クイズ', publications: '公開', skills: 'スキル', scholars: 'テイカー', money: '資金',

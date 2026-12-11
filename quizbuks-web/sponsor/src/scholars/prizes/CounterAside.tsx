@@ -39,7 +39,7 @@ function AsideCard({ title, testId, children }: { title: string; testId: string;
   return (
     <section aria-labelledby={`${testId}-title`} data-testid={testId}
       className="bg-card flex flex-col items-start gap-2.5 rounded-xl border p-[18px]">
-      <h2 id={`${testId}-title`} className="font-desk-serif text-[17px] font-bold">{title}</h2>
+      <h2 id={`${testId}-title`} className="text-[17px] font-bold">{title}</h2>
       {children}
     </section>
   )
@@ -188,7 +188,7 @@ function PrintedCode() {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-w-md flex-col items-center gap-4" data-testid={PRIZES_IDS.printedDialog}>
-          <DialogTitle className="font-desk-serif self-start text-xl font-bold">{t('prizes.counter.printedTitle')}</DialogTitle>
+          <DialogTitle className="self-start text-xl font-bold">{t('prizes.counter.printedTitle')}</DialogTitle>
           <DialogDescription className="self-start text-sm leading-relaxed">{t('prizes.counter.printedText')}</DialogDescription>
           {code.isError ? (
             <p role="alert" className="text-destructive text-sm">{problemText(code.error)}</p>
@@ -250,7 +250,7 @@ function FullScreen({ image, link, onClose }: { image: string | null; link: stri
     }}>
       <DialogContent className="flex h-dvh w-screen max-w-none flex-col items-center justify-center gap-6 rounded-none sm:max-w-none"
         data-testid="counter-fullscreen-dialog">
-        <DialogTitle className="font-desk-serif text-3xl font-bold">{t('prizes.counter.fullscreenTitle')}</DialogTitle>
+        <DialogTitle className="text-3xl font-bold">{t('prizes.counter.fullscreenTitle')}</DialogTitle>
         <DialogDescription className="sr-only">{t('prizes.counter.text')}</DialogDescription>
         {image && link ? (
           <img src={image} alt={t('prizes.counter.alt')} width={640} height={640} data-link={link}

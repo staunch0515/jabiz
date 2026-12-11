@@ -167,7 +167,7 @@ export function HelpCentre() {
         ))}
       </nav>
       <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-4.5">
-        <h1 className="font-desk-serif text-[2rem] font-extrabold" id="help-title" data-slot="page-title">{t('helpCentre.title')}</h1>
+        <h1 className="text-[2rem] font-extrabold" id="help-title" data-slot="page-title">{t('helpCentre.title')}</h1>
         <div role="search">
           <Input id={`${id}-search`} type="search" value={search} maxLength={100} aria-label={t('helpCentre.search')}
             placeholder={t('helpCentre.placeholder')} data-testid="help-search"

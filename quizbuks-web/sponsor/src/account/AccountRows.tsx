@@ -26,7 +26,7 @@ export function AccountGroup({ id, title, children, testId, className }: {
   return (
     <section aria-labelledby={id} data-testid={testId}
       className={cn('bg-card scroll-mt-20 overflow-hidden rounded-xl border', className)}>
-      <h2 id={id} tabIndex={-1} className="font-desk-serif border-b px-5 py-3.5 text-[18px] leading-6 font-bold outline-none">
+      <h2 id={id} tabIndex={-1} className="border-b px-5 py-3.5 text-[18px] leading-6 font-bold outline-none">
         {title}
       </h2>
       <div className="divide-border flex flex-col divide-y">{children}</div>

@@ -176,7 +176,7 @@ function MailServerForm({ server, result, onResult, title }: {
       <form noValidate onSubmit={submit} className="bg-card flex min-w-0 flex-col gap-5 rounded-xl border p-5 sm:p-6"
         aria-labelledby={`${id}-title`} data-testid="mail-server-form">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={`${id}-title`} className="font-desk-serif text-xl font-bold">{title}</h2>
+          <h2 id={`${id}-title`} className="text-xl font-bold">{title}</h2>
           <StatusChip server={server} />
         </div>
         {server && !server.verifiedAt && (

@@ -76,3 +76,16 @@ export function useTabBadges(area: string): Record<string, number> {
     notices: announcements.data?.length ?? 0,
   }
 }
+
+/**
+ * The count by 学者 in the top row (boards S6a, S7: 「学者 5」; the owner's main session, 12-11): what Takers wait on
+ * the Sponsor for, the prizes waiting and the unread conversations (the platform's announcements are not a Taker's).
+ * Asked on every page; the same keys as the tabs', so a change on the area's pages updates it at once.
+ */
+export function useScholarsWaiting(benefits: boolean): number {
+  const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), staleTime: 30_000 })
+  const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: () => readProvidedClaimCount(), enabled: benefits,
+    staleTime: 30_000 })
+  const conversations = useUnreadConversations()
+  return (prizes.data?.waiting ?? 0) + (benefits ? provided.data ?? 0 : 0) + conversations
+}

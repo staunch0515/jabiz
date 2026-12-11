@@ -68,7 +68,7 @@ function InfoCard({ title, chip, what, testId, children, actions }: {
     <section aria-labelledby={`${testId}-title`} data-testid={testId}
       className="bg-card flex min-w-0 flex-col gap-3 rounded-xl border px-5 py-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 id={`${testId}-title`} className="font-desk-serif text-lg leading-7 font-bold">{title}</h2>
+        <h2 id={`${testId}-title`} className="text-lg leading-7 font-bold">{title}</h2>
         {chip}
       </div>
       <p className="text-muted-foreground text-sm">{what}</p>
@@ -281,7 +281,7 @@ function MethodsTable() {
     <section aria-labelledby="company-methods-title" data-testid="company-methods"
       className="bg-card flex flex-col rounded-xl border">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-        <h2 id="company-methods-title" className="font-desk-serif text-lg font-bold">{t('company.profile.methods.title')}</h2>
+        <h2 id="company-methods-title" className="text-lg font-bold">{t('company.profile.methods.title')}</h2>
         <p className="text-muted-foreground text-xs">{t('company.profile.methods.how')}</p>
       </div>
       {rewards.isPending ? <div className="px-5 py-4"><Loading testId="company-methods" /></div>
@@ -334,7 +334,7 @@ function PackLine() {
     <section aria-labelledby="company-pack-title" data-testid="company-pack"
       className="bg-card flex flex-col gap-3 rounded-xl border px-5 py-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id="company-pack-title" className="font-desk-serif text-lg font-bold">{t('company.profile.pack.title')}</h2>
+        <h2 id="company-pack-title" className="text-lg font-bold">{t('company.profile.pack.title')}</h2>
         <p className="text-muted-foreground text-sm">{t('company.profile.pack.what')}</p>
       </div>
       <div className="flex flex-wrap gap-2">

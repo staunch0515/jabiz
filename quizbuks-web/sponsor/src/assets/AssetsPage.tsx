@@ -374,7 +374,7 @@ function AssetPanel({ asset, stats, onEdit, onDeleted }: { asset: Asset; stats: 
     <div className="bg-card flex flex-col gap-4 rounded-2xl border p-4" data-testid="asset-panel" data-id={asset.assetId}>
       <Thumb asset={asset} large />
       <div className="flex flex-col gap-1">
-        <h2 className="font-desk-serif text-lg font-semibold" data-testid="asset-panel-name">{asset.name}</h2>
+        <h2 className="text-lg font-semibold" data-testid="asset-panel-name">{asset.name}</h2>
         <p className="text-muted-foreground text-sm" data-testid="asset-panel-kind">
           {meta.filter(Boolean).join(' · ')}
         </p>
