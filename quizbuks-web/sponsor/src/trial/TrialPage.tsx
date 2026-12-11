@@ -159,7 +159,7 @@ export default function TrialPage({ trialKey }: { trialKey: string }) {
             {domain ? t('trial.madeForSite', { company, domain }) : t('trial.madeFor', { company })}
           </p>
         )}
-        <h1 className="font-desk-serif text-[2.125rem] leading-tight font-extrabold" data-slot="page-title">{t('trial.title')}</h1>
+        <h1 className="text-[2.125rem] leading-tight font-extrabold" data-slot="page-title">{t('trial.title')}</h1>
         <p className="text-base leading-relaxed">{t('trial.intro', { count: total, minutes: Math.max(1, Math.ceil(total / 3)) })}</p>
       </header>
       <div className="flex flex-wrap items-start gap-6">

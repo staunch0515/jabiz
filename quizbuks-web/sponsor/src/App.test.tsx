@@ -26,6 +26,8 @@ interface Me {
   emailVerified?: boolean
   /** Step ② of the application (`qb.sponsor.apply-gate`); no gate when not given. */
   gate?: { gated: boolean; open: boolean; publicationId?: string | null }
+  /** Prizes waiting on the Sponsor and unread conversations (the top row's 「学者 N」, P32a); none when not given. */
+  waiting?: { prizes: number; conversations: number }
 }
 
 const terms = (versionNo: number, mustAccept: boolean) => ({ kind: 'TERMS_SPONSOR', versionId: `v${versionNo}`,
@@ -118,6 +120,11 @@ function server(me?: Me, providers: unknown[] = []) {
         return json(200, { items: [], offset: 0, limit: 1 })
       case '/api/processes/QB_SPONSOR_APPLICATION_DRAFT_SAVE/latest':
         return json(200, { output: { savedAt: '2026-12-02T05:00:00Z' } })
+      case '/api/queries/qb.sponsor.prize-queue-counts':
+        return json(200, { items: [{ waiting: me?.waiting?.prizes ?? 0, store: me?.waiting?.prizes ?? 0, cash: 0,
+          digital: 0, disputes: 0 }], offset: 0, limit: 1 })
+      case '/api/queries/qb.sponsor.conversations-unread':
+        return json(200, { items: [{ unread: me?.waiting?.conversations ?? 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.me.consents':
         return json(200, { items: consents, offset: 0, limit: 20 })
       case '/api/queries/qb.sponsor.mail-server':
@@ -657,6 +664,34 @@ describe('a signed-in Sponsor', () => {
     expect(await screen.findByTestId('sponsor-page')).toBeInTheDocument()
     expect(screen.queryByTestId('onboarding-terms')).toBeNull()
   })
+
+  it('draws the top row as boards S6a and S7 do: the mark and the name, 学者 with what waits, a green "+ New" (P32a)',
+    async () => {
+      server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+        approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, waiting: { prizes: 3, conversations: 2 } })
+      render(<App />)
+      await waitFor(() => expect(window.location.pathname).toBe('/home'))
+      // The brand's mark before the words, the role apart from the product's name; the link named in full.
+      const wordmark = await screen.findByTestId('wordmark')
+      expect(within(wordmark).getByTestId('brand-mark')).toBeInTheDocument()
+      expect(wordmark).toHaveTextContent(/^QuizBuks for Sponsors$/)
+      expect(screen.getByTestId('shell-brand')).toHaveAccessibleName('QuizBuks for Sponsors')
+      expect(wordmark.className).not.toMatch(/serif/)
+      // 「学者 5」: the prizes waiting and the unread conversations, in the alert colour; the current area on a chip.
+      const count = await screen.findByTestId('menu-scholars-count')
+      expect(count).toHaveTextContent('5')
+      expect(count).toHaveClass('bg-qb-desk-alert', 'text-qb-desk-alert-foreground', 'rounded-full')
+      expect(screen.getByTestId('menu-scholars')).toHaveAccessibleName('Takers 5 waiting on you')
+      expect(screen.getByTestId('menu-home')).toHaveClass('bg-secondary', 'font-extrabold')
+      expect(screen.getByTestId('menu-quizzes')).toHaveClass('font-medium')
+      // "+ New" is the default (green) button, not an ink square; the name a pill with its caret.
+      const create = screen.getByTestId('global-create')
+      expect(create).toHaveAttribute('data-variant', 'default')
+      expect(create.className).not.toMatch(/bg-foreground|rounded-lg/)
+      const name = screen.getByTestId('avatar-menu-open')
+      expect(name).toHaveClass('rounded-full', 'border', 'border-qb-outline')
+      expect(name).toHaveTextContent(/Acme\s*▾/)
+    })
 
   it('opens the account and signing out under the name, the help from "?" (F-F3, Q119a)', async () => {
     const { asked } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,

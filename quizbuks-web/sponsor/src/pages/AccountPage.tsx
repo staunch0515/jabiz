@@ -138,7 +138,7 @@ export function AccountPage() {
   return (
     <section className="flex flex-col gap-6 pb-10" aria-labelledby="account-title" data-testid="account">
       <header className="flex flex-col gap-1.5">
-        <h1 id="account-title" data-slot="page-title" className="font-desk-serif text-[30px] leading-9 font-bold">
+        <h1 id="account-title" data-slot="page-title" className="text-[30px] leading-9 font-bold">
           {t('s38.title')}
         </h1>
         <p className="text-muted-foreground text-sm" data-testid="account-description">
@@ -520,7 +520,7 @@ function DeletionCard({ pendingDue, coolingOffSeconds }: { pendingDue?: string; 
     <section aria-labelledby={idOf('deletion')} data-testid="account-deletion-section"
       className="bg-card border-warning/40 flex scroll-mt-20 flex-wrap items-center gap-4 rounded-xl border px-5 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 id={idOf('deletion')} tabIndex={-1} className="font-desk-serif text-[18px] leading-6 font-bold outline-none">
+        <h2 id={idOf('deletion')} tabIndex={-1} className="text-[18px] leading-6 font-bold outline-none">
           {t('s38.deletion.title')}
         </h2>
         <p className="text-muted-foreground text-[13px]" data-testid="account-deletion-hint">

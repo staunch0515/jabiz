@@ -1,5 +1,6 @@
 import { Avatar, AvatarFallback, Button, cn, Skeleton } from '@jabiz/ui'
 import { useTranslation } from 'react-i18next'
+import { initialBackground } from '../../qb/avatarColour'
 import { conversationPath, CONVERSATIONS_PATH, type ConversationRow, type ConversationStatus } from '../../conversations/api'
 import { SPONSOR } from '../../messages'
 import { spaLink } from '../../shell/links'
@@ -88,7 +89,7 @@ export function ThreadList({ status, openCount, rows, loading, failed, onRetry, 
                   children: <>
                     <Avatar className="size-10 flex-none">
                       <AvatarFallback aria-hidden
-                        className="bg-qb-desk-avatar text-qb-desk-avatar-foreground text-[15px] font-bold">
+                        className={cn(initialBackground(row.takerName), 'text-qb-avatar-foreground text-[15px] font-bold')}>
                         {initialOf(name)}
                       </AvatarFallback>
                     </Avatar>

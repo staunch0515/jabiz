@@ -520,7 +520,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
               overflow-hidden rounded-2xl text-4xl font-bold" data-testid="s33-logo">
               {draft.avatar
                 ? <FileImage fileId={draft.avatar} variant="w128" alt={t('s33.basics.logoAlt')} className="size-full object-cover" />
-                : <span aria-hidden className="font-desk-serif">{Array.from(draft.company.trim())[0] ?? '·'}</span>}
+                : <span aria-hidden>{Array.from(draft.company.trim())[0] ?? '·'}</span>}
             </div>
             <FileUpload id={`${id}-avatar`} accept={IMAGE_TYPES} maxSize={LOGO_BYTES} maxSizeText="2 MB"
               // Board S33: one pill, 换一张 once a logo is set; no line on types and size (a refusal still says them).
@@ -667,7 +667,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
               data-testid={`editor-section-${section.key}`} data-open="true"
               className="bg-card border-primary scroll-mt-24 rounded-2xl border-2 px-5 py-5">
               <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id={`section-${section.key}-title`} className="font-desk-serif text-xl font-bold">{section.title}</h2>
+                <h2 id={`section-${section.key}-title`} className="text-xl font-bold">{section.title}</h2>
                 {section.key === 'basics' && approved && (
                   <span className="text-warning text-sm font-bold" data-testid="s33-basics-reviewed">
                     {t('s33.basics.reviewed')}</span>

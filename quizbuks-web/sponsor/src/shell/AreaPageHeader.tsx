@@ -6,6 +6,7 @@ import { useTabBadges } from '../scholars/badges'
 import { companyRow, placeOf, shownTabs, shownViews, tabRoot, type Place } from './areas'
 import { useShellState } from './context'
 import { spaLink } from './links'
+import { countText } from './SponsorMenu'
 import { WRAPPING_TABS } from './tabRow'
 import './messages'
 
@@ -41,11 +42,20 @@ export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'i
           {tabs.length > 1 && (
             <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key} className={WRAPPING_TABS}
               tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.${area}.${tab.key}`),
-                path: tabRoot(tab, state), badge: badges[tab.key] }))}
-              renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps, children: tabCounts?.[tab.key] === undefined
-                ? linkProps.children
-                : <>{linkProps.children} <span className="text-muted-foreground font-medium"
-                  data-testid={`page-tab-count-${tab.key}`}>{tabCounts[tab.key]}</span></> })} />
+                path: tabRoot(tab, state) }))}
+              renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps, children: (
+                <>
+                  {linkProps.children}
+                  {/* Board S15: what waits (领奖 3 · 对话 2) in the alert colour as text, not a bubble. */}
+                  {(badges[tab.key] ?? 0) > 0 && ' '}
+                  {(badges[tab.key] ?? 0) > 0 && (
+                    <span className="text-qb-desk-alert-text font-bold" data-testid={`page-tab-badge-${tab.key}`}
+                      aria-label={t('shell.waiting', { count: badges[tab.key] })}>{countText(badges[tab.key]!)}</span>
+                  )}
+                  {tabCounts?.[tab.key] !== undefined && <span className="text-muted-foreground font-medium"
+                    data-testid={`page-tab-count-${tab.key}`}>{tabCounts[tab.key]}</span>}
+                </>
+              ) })} />
           )}
           {withViews && <ViewRow place={place} />}
         </div>

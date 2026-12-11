@@ -1,122 +1,160 @@
 /*
- * The Sponsor pages' look, direction A "案头" (S1, prototype 41HV3zq4YMVVomUoP9r9zM, board D0; the requester:
- * "照画板，标志也换成衬线字"): a warm paper page, terracotta as the one accent (the current area's underline, the dots of who waits, a
- * row's action, the count of unread messages, the first step), the main button in ink (`bg-foreground`), the headings
- * and the name at the top in a serif. Only the Sponsor app imports this file, after the brand's and the shared
- * QuizBuks theme, so the Takers' app keeps its look. It overrides the platform's tokens (decision D34 item 3) and adds
- * the Sponsor's own (--qb-desk-*); nothing in the pages names a colour.
+ * The Sponsor pages' look: the boards S0–S38 of the Sponsor canvas (the owner, 2026-12-11: 「外观也照 S0–S38」, every
+ * Sponsor page, the frame and 今天 included; the frame's and 今天's layout stay D0 / D1's). A warm white page, white
+ * cards with 16 px corners, the brand's green as the one action colour, pill buttons, 10 px inputs, a system sans for
+ * every heading. Only the Sponsor app imports this file, after the brand's and the shared QuizBuks theme, so the
+ * Takers' app keeps its own look (Q34's square corners included). It overrides the platform's tokens (decision D34
+ * item 3) and adds the Sponsor's own (--qb-desk-*); nothing in the pages names a colour. The boards are light only:
+ * the dark look keeps their character (a green-tinted near-black, warm chips, the green lifted).
  *
- * Contrast (WCAG AA), light: text #1f1d1a on #f7f5f0 15.6:1; secondary #6b645a 5.3:1 (4.9:1 on the muted #efebe3);
- * terracotta #964622 as text on the page 4.9:1, the paper on the ink panel 15.6:1, white on it 5.4:1; the avatar's #5a4630 on #d9cbb4 5.6:1.
- * Dark: text #ece6dc on #161412 15:1; secondary #b3aa9c 8:1; terracotta #e08a5f on the page 7:1, ink on it 6.4:1;
- * the avatar's #e8dcc6 on #4a3d2e 7.9:1.
+ * Contrast (WCAG AA), light: text #14201c on #faf8f4 15.8:1, on white 16.8:1; secondary #5f6b66 5.2:1 (4.6:1 on the
+ * chip #eee8dc); white on the green #0f6b5c 6.4:1; the ok pill 8.2:1; white on the alert #c2410c 5.2:1; the warn pill
+ * 6.6:1; the avatar 9.1:1. Dark: text #ece8df on #151816 14.6:1; secondary #a8b0aa 8:1; #06231d on #4fbfa3 7.4:1.
  */
 :root {
-  --background: #f7f5f0;
-  --card: #fffdf9;
-  --popover: #fffdf9;
-  --secondary: #efebe3;
-  --secondary-foreground: #1f1d1a;
-  --muted: #efebe3;
-  --foreground: #1f1d1a;
-  --card-foreground: #1f1d1a;
-  --popover-foreground: #1f1d1a;
-  --muted-foreground: #6b645a;
-  --border: #e6e0d4;
-  --sidebar-border: #e6e0d4;
-  --qb-outline: #d6cdbd;
-  --primary: #964622;
+  --background: #faf8f4;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --secondary: #eee8dc;
+  --secondary-foreground: #14201c;
+  --muted: #eee8dc;
+  --foreground: #14201c;
+  --card-foreground: #14201c;
+  --popover-foreground: #14201c;
+  --muted-foreground: #5f6b66;
+  --border: #ebe6dc;
+  --sidebar-border: #ebe6dc;
+  --qb-outline: #ddd6c8;
+  /* The owner's main session, 12-11: the inputs take the board's border too. */
+  --input: #ddd6c8;
+  --primary: #0f6b5c;
   --primary-foreground: #ffffff;
-  --ring: #964622;
-  --accent: #f1e7de;
-  --accent-foreground: #1f1d1a;
-  --sidebar-primary: #964622;
+  --ring: #0f6b5c;
+  --accent: #f3efe6;
+  --accent-foreground: #14201c;
+  --sidebar-primary: #0f6b5c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #964622;
-  --sidebar-accent: #f1e7de;
-  --sidebar-accent-foreground: #1f1d1a;
-  --chart-1: #964622;
-  /* The Sponsor's initial (the name's menu, "Today"'s head). */
-  --qb-desk-avatar: #d9cbb4;
-  --qb-desk-avatar-foreground: #5a4630;
-  /* Q119j (S13, S13b): the achievements' gold (a medal, its chip); text #6e4d00 on #fbf3dd 7.6:1. */
-  --qb-desk-medal: #fbf3dd;
-  --qb-desk-medal-border: #c9a64a;
+  --sidebar-ring: #0f6b5c;
+  --sidebar-accent: #f3efe6;
+  --sidebar-accent-foreground: #14201c;
+  --chart-1: #0f6b5c;
+  /* ✓ and other solid marks of success: the brand's green. */
+  --success: #0f6b5c;
+  --success-foreground: #ffffff;
+  /* Words that warn (「今天 20:00 截止」, 还差 N 项) and the solid "!": the boards' #8a3b00 (7.8:1 on white). */
+  --warning: #8a3b00;
+  --warning-foreground: #ffffff;
+  /* The boards' links and the main button under the pointer. */
+  --qb-desk-primary-hover: #0a4f44;
+  /* The soft status pill (进行中, 已通过, 今天's counts). */
+  --qb-desk-ok: #e8f1ee;
+  --qb-desk-ok-foreground: #0f4f43;
+  /* The soft warning pill (钱包余额不足). */
+  --qb-desk-warn: #fbe9d6;
+  --qb-desk-warn-foreground: #8a3b00;
+  /* What waits on the Sponsor: the count bubble (学者 5, an unread count) and the dot; as text, the same. */
+  --qb-desk-alert: #c2410c;
+  --qb-desk-alert-foreground: #ffffff;
+  --qb-desk-alert-text: #c2410c;
+  /* A chip that is only a label (#4a4439 on #eee8dc, 8.2:1). */
+  --qb-desk-chip-foreground: #4a4439;
+  /* The line between rows inside a card. */
+  --qb-desk-divider: #f0ebe1;
+  /* Menus' lift (the boards' 0 16px 40px rgba(20,32,28,.14)). */
+  --qb-desk-menu-shadow: rgb(20 32 28 / 0.14);
+  /* The Sponsor's initial (the name's menu, 今天's head). */
+  --qb-desk-avatar: #2f4f43;
+  --qb-desk-avatar-foreground: #ffffff;
+  /* Q119j (S13, S13b): the achievements' gold (a medal, its chip); text #6e4d00 on #fdf6e3 7.2:1. */
+  --qb-desk-medal: #fdf6e3;
+  --qb-desk-medal-border: #d7b765;
   --qb-desk-medal-foreground: #6e4d00;
-  /*
-   * Q119h (boards S1 S4): the entry pages' full-height column and the trial's sign-up card are a dark panel; in this
-   * look, ink with the paper's colour on it (15.6:1).
-   */
-  --entry-panel: #1f1d1a;
-  --entry-panel-foreground: #f7f5f0;
-  /* S14: the preview's head is a dark band in both looks (ink with the paper's colour on it, 15.6:1). */
-  --qb-desk-bar: #1f1d1a;
-  --qb-desk-bar-foreground: #f7f5f0;
+  /* Q119h (boards S1 S4): the entry pages' full-height column and the trial's sign-up card (white on it 12:1). */
+  --entry-panel: #0f3d35;
+  --entry-panel-foreground: #ffffff;
+  /* S14: the preview's head is a dark band in both looks. */
+  --qb-desk-bar: #0f1a17;
+  --qb-desk-bar-foreground: #ffffff;
   /* S9, S11/S12, S14, S33: a phone drawn on a page is a device, dark in both looks. */
-  --qb-device-frame: #1f1d1a;
+  --qb-device-frame: #14201c;
   /* S2-6 (17zz43): the ! of a link that is no good, the board's warm pair (#8a3b00 on #fbe9d6, 6.6:1). */
   --entry-warn: #fbe9d6;
   --entry-warn-foreground: #8a3b00;
-  /*
-   * Headings and the name at the top: system serif fonts only (F-F12), Noto Serif SC where it is installed. Latin,
-   * digits and "·" first from a Latin serif: a Chinese fallback such as Songti draws "·" full-width and its spaces
-   * wide, which left gaps in "要你处理的 · 3 件".
-   */
-  --qb-desk-serif: "QB Desk Latin Serif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Noto Serif JP", "Hiragino Mincho ProN",
-    "Yu Mincho", Georgia, serif;
 }
 
 .dark {
-  --background: #161412;
-  --card: #1d1a17;
-  --popover: #24201c;
-  --secondary: #2a2621;
-  --secondary-foreground: #ece6dc;
-  --muted: #2a2621;
-  --foreground: #ece6dc;
-  --card-foreground: #ece6dc;
-  --popover-foreground: #ece6dc;
-  --muted-foreground: #b3aa9c;
-  --border: #2e2a25;
-  --sidebar-border: #2e2a25;
-  --qb-outline: #453e36;
-  --primary: #e08a5f;
-  --primary-foreground: #1f1d1a;
-  --ring: #e08a5f;
-  --accent: #2a221c;
-  --accent-foreground: #ece6dc;
-  --sidebar-primary: #e08a5f;
-  --sidebar-primary-foreground: #1f1d1a;
-  --sidebar-ring: #e08a5f;
-  --sidebar-accent: #2a221c;
-  --sidebar-accent-foreground: #ece6dc;
-  --chart-1: #e08a5f;
-  --qb-desk-avatar: #4a3d2e;
-  --qb-desk-avatar-foreground: #e8dcc6;
+  --background: #151816;
+  --card: #1c201e;
+  --popover: #222724;
+  --secondary: #2b2a25;
+  --secondary-foreground: #ece8df;
+  --muted: #2b2a25;
+  --foreground: #ece8df;
+  --card-foreground: #ece8df;
+  --popover-foreground: #ece8df;
+  --muted-foreground: #a8b0aa;
+  --border: #2c312e;
+  --sidebar-border: #2c312e;
+  --qb-outline: #4a4a42;
+  --input: #6b6a60;
+  --primary: #4fbfa3;
+  --primary-foreground: #06231d;
+  --ring: #4fbfa3;
+  --accent: #232825;
+  --accent-foreground: #ece8df;
+  --sidebar-primary: #4fbfa3;
+  --sidebar-primary-foreground: #06231d;
+  --sidebar-ring: #4fbfa3;
+  --sidebar-accent: #232825;
+  --sidebar-accent-foreground: #ece8df;
+  --chart-1: #4fbfa3;
+  --success: #4fbfa3;
+  --success-foreground: #06231d;
+  --warning: #f8c79c;
+  --warning-foreground: #3a2412;
+  --qb-desk-primary-hover: #6fd0b6;
+  --qb-desk-ok: #173a32;
+  --qb-desk-ok-foreground: #a7e3d2;
+  --qb-desk-warn: #3a2412;
+  --qb-desk-warn-foreground: #f8c79c;
+  /* The bubble keeps the light look's pair; as text on the dark page it is lifted (7.9:1). */
+  --qb-desk-alert: #c2410c;
+  --qb-desk-alert-foreground: #ffffff;
+  --qb-desk-alert-text: #ff9a6a;
+  --qb-desk-chip-foreground: #d9d3c6;
+  --qb-desk-divider: #262b28;
+  --qb-desk-menu-shadow: rgb(0 0 0 / 0.45);
+  --qb-desk-avatar: #2f4f43;
+  --qb-desk-avatar-foreground: #ffffff;
   /* #e6c878 on #2e2614 9.6:1. */
   --qb-desk-medal: #2e2614;
   --qb-desk-medal-border: #8a7334;
   --qb-desk-medal-foreground: #e6c878;
-  /* The dark panel a step above the page (#ece6dc on #24201c, 13.4:1). */
-  --entry-panel: #24201c;
-  --entry-panel-foreground: #ece6dc;
-  /* Still dark, a step below the page (#ece6dc on #0c0b0a, 16.6:1). */
-  --qb-desk-bar: #0c0b0a;
-  --qb-desk-bar-foreground: #ece6dc;
+  /* #ece8df on #0f2a25, 12.5:1. */
+  --entry-panel: #0f2a25;
+  --entry-panel-foreground: #ece8df;
+  --qb-desk-bar: #0b0f0e;
+  --qb-desk-bar-foreground: #ece8df;
   --qb-device-frame: #000000;
   /* The warm pair of the caution panel in the dark (#f8d3ad on #3a2412, 10.3:1). */
   --entry-warn: #3a2412;
   --entry-warn-foreground: #f8d3ad;
 }
 
-/* The Latin part of the serif headings, from the system's own fonts (no download); lining figures first. */
-@font-face {
-  font-family: "QB Desk Latin Serif";
-  src: local("Times New Roman"), local("Noto Serif"), local("Liberation Serif"), local("Georgia");
-  unicode-range: U+0020-007E, U+00A0, U+00B7, U+2009, U+202F;
-}
-
+/*
+ * The boards' corners, for the Sponsor only (the brand's Q34 sets every step to 0 for the Takers): inputs, selects
+ * and the current area 10 px, small tiles 12 px, cards, list boxes and side panels 16 px. Buttons, chips and badges
+ * are pills (below), not a radius step, because the platform's components share `rounded-md` between them and inputs.
+ */
 @theme inline {
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
   --color-qb-desk-avatar: var(--qb-desk-avatar);
   --color-qb-desk-avatar-foreground: var(--qb-desk-avatar-foreground);
   --color-qb-desk-medal: var(--qb-desk-medal);
@@ -125,10 +163,147 @@
   --color-qb-desk-bar: var(--qb-desk-bar);
   --color-qb-desk-bar-foreground: var(--qb-desk-bar-foreground);
   --color-qb-device-frame: var(--qb-device-frame);
-  --font-desk-serif: var(--qb-desk-serif);
+  --color-qb-desk-primary-hover: var(--qb-desk-primary-hover);
+  --color-qb-desk-ok: var(--qb-desk-ok);
+  --color-qb-desk-ok-foreground: var(--qb-desk-ok-foreground);
+  --color-qb-desk-warn: var(--qb-desk-warn);
+  --color-qb-desk-warn-foreground: var(--qb-desk-warn-foreground);
+  --color-qb-desk-alert: var(--qb-desk-alert);
+  --color-qb-desk-alert-foreground: var(--qb-desk-alert-foreground);
+  --color-qb-desk-alert-text: var(--qb-desk-alert-text);
+  --color-qb-desk-chip-foreground: var(--qb-desk-chip-foreground);
+  --color-qb-desk-divider: var(--qb-desk-divider);
 }
 
-/* The page's title on every Sponsor page is a serif heading. */
+/*
+ * The platform's blocks in the boards' shapes ([data-slot] hooks, as qb/theme.css does). A rule that resizes a
+ * platform default names that default's class (`.h-9`, `.bg-primary` …), so a size or colour a page chose itself is
+ * left alone.
+ */
+
+/* Page titles 32 / 800 (26 on a phone), sans like every heading. */
 [data-slot='page-title'] {
-  font-family: var(--qb-desk-serif);
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+@media (width < 48rem) {
+  [data-slot='page-title'] {
+    font-size: 1.625rem;
+  }
+}
+[data-slot='page-header'] > div p.text-muted-foreground {
+  font-size: 0.9375rem;
+}
+
+/* Buttons: pills, 700; the default 40 high, small 34, a round icon 38. Ghost and link buttons keep the 10 px step. */
+[data-slot='button'] {
+  font-weight: 700;
+}
+[data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'],
+  [data-variant='destructive']) {
+  border-radius: 9999px;
+}
+[data-slot='button'].h-9 {
+  height: 2.5rem;
+}
+[data-slot='button'].h-9:not(.has-\[\>svg\]\:px-3) {
+  padding-inline: 1.125rem;
+}
+[data-slot='button'].h-8 {
+  height: 2.125rem;
+}
+[data-slot='button'].size-9 {
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: 9999px;
+}
+[data-slot='button'][data-variant='default'].bg-primary {
+  box-shadow: none;
+}
+[data-slot='button'][data-variant='default'].bg-primary:hover {
+  background-color: var(--qb-desk-primary-hover);
+}
+[data-slot='button'][data-variant='outline'].border-input {
+  border-color: var(--qb-outline);
+  box-shadow: none;
+}
+[data-slot='button'][data-variant='outline'].bg-background {
+  background-color: var(--card);
+}
+[data-slot='button'][data-variant='outline'].bg-background:hover {
+  background-color: var(--accent);
+}
+
+/* Badges: 26 px soft pills, 13 / 700; success and warning in their soft pairs, a label chip in the warm grey. */
+[data-slot='badge'] {
+  min-height: 1.625rem;
+  border-radius: 9999px;
+  padding-inline: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+[data-slot='badge'].bg-success {
+  background-color: var(--qb-desk-ok);
+  color: var(--qb-desk-ok-foreground);
+}
+[data-slot='badge'].bg-warning {
+  background-color: var(--qb-desk-warn);
+  color: var(--qb-desk-warn-foreground);
+}
+[data-slot='badge'].bg-secondary {
+  color: var(--qb-desk-chip-foreground);
+}
+
+/* Inputs, selects and text areas: 10 px corners, the board's border on the card's white, 40 high, 15 px. */
+:is([data-slot='input'], [data-slot='select-trigger'], [data-slot='textarea'], [data-slot='combobox-trigger']) {
+  border-radius: 0.625rem;
+  border-color: var(--input);
+  background-color: var(--card);
+  box-shadow: none;
+  font-size: 0.9375rem;
+}
+[data-slot='input'].h-9,
+[data-slot='select-trigger'][data-size='default'] {
+  height: 2.5rem;
+}
+
+/* Cards: 16 px, the board's border, no shadow. */
+[data-slot='card'] {
+  box-shadow: none;
+}
+/*
+ * The boards' card heads are a plain heading on white over a thin line, and a description list is label / value rows
+ * on white (qb/theme.css, shared with the Takers, draws both on the muted colour).
+ */
+body [data-slot='card']:not(main > [data-slot='card']) > [data-slot='card-header'] {
+  background: transparent;
+  border-bottom-color: var(--qb-desk-divider);
+}
+body [data-slot='card-title'] {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+body [data-slot='description-list'] > [data-slot='description-item'] {
+  border-bottom: 1px solid var(--qb-desk-divider);
+}
+body [data-slot='description-list'] > [data-slot='description-item'] > dt {
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+/* The page's tabs: 15 px, the current one 800 over a 3 px green line. */
+[data-slot='page-tab'] {
+  font-size: 0.9375rem;
+}
+[data-slot='page-tab'][aria-current='page'] {
+  font-weight: 800;
+  border-bottom-width: 3px;
+}
+
+/* Menus: 14 px corners and the boards' lift. */
+:is([data-slot='dropdown-menu-content'], [data-slot='popover-content'], [data-slot='select-content']) {
+  border-radius: 0.875rem;
+  box-shadow: 0 16px 40px var(--qb-desk-menu-shadow);
 }

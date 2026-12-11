@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-/** The Sponsor pages' look, direction A (S1): its tokens meet WCAG AA in both appearances (jsdom's axe sees no colours). */
+/** The Sponsor pages' look, boards S0–S38 (the owner, 12-11): its tokens meet WCAG AA in both looks (jsdom's axe sees no colours). */
 const css = readFileSync(resolve(process.cwd(), 'src/desk.css'), 'utf8')
 
 function tokens(block: string): Record<string, string> {
@@ -35,9 +35,14 @@ const PAIRS: [string, string][] = [
   ['primary', 'background'], ['primary', 'card'], ['primary-foreground', 'primary'],
   ['background', 'foreground'], ['secondary-foreground', 'secondary'], ['accent-foreground', 'accent'],
   ['qb-desk-avatar-foreground', 'qb-desk-avatar'], ['qb-desk-bar-foreground', 'qb-desk-bar'],
+  ['primary-foreground', 'qb-desk-primary-hover'], ['success-foreground', 'success'], ['warning', 'card'],
+  ['warning-foreground', 'warning'], ['qb-desk-ok-foreground', 'qb-desk-ok'], ['qb-desk-warn-foreground', 'qb-desk-warn'],
+  ['qb-desk-alert-foreground', 'qb-desk-alert'], ['qb-desk-alert-text', 'background'], ['qb-desk-alert-text', 'card'],
+  ['qb-desk-chip-foreground', 'secondary'], ['qb-desk-medal-foreground', 'qb-desk-medal'],
+  ['entry-panel-foreground', 'entry-panel'], ['entry-warn-foreground', 'entry-warn'],
 ]
 
-describe('the Sponsor theme (S1, direction A)', () => {
+describe('the Sponsor theme (boards S0–S38)', () => {
   it.each([':root', '.dark'])('%s: every text pair is at least 4.5:1', (block) => {
     const t = tokens(block)
     for (const [text, back] of PAIRS) {
@@ -62,12 +67,23 @@ describe('the Sponsor theme (S1, direction A)', () => {
       }
     })
 
-  it('is the board\'s: paper, terracotta, ink and the avatar\'s colours', () => {
-    expect(tokens(':root')).toMatchObject({ background: '#f7f5f0', primary: '#964622', foreground: '#1f1d1a',
-      'qb-desk-avatar': '#d9cbb4', 'qb-desk-avatar-foreground': '#5a4630' })
-    // Latin, digits and "·" from a Latin serif before the Chinese one (no full-width "·" in "要你处理的 · 3 件").
-    expect(css).toMatch(/--qb-desk-serif: "QB Desk Latin Serif", "Noto Serif SC"/)
-    expect(css).toMatch(/unicode-range: U\+0020-007E, U\+00A0, U\+00B7/)
+  it('is the boards\': the page, the cards, the text, the green, the chips and lines, the alert and the avatar', () => {
+    expect(tokens(':root')).toMatchObject({ background: '#faf8f4', card: '#ffffff', foreground: '#14201c',
+      'muted-foreground': '#5f6b66', secondary: '#eee8dc', border: '#ebe6dc', 'qb-outline': '#ddd6c8', input: '#ddd6c8',
+      primary: '#0f6b5c', 'qb-desk-primary-hover': '#0a4f44', 'qb-desk-alert': '#c2410c', 'qb-desk-ok': '#e8f1ee',
+      'qb-desk-ok-foreground': '#0f4f43', 'qb-desk-warn': '#fbe9d6', 'qb-desk-warn-foreground': '#8a3b00',
+      'qb-desk-avatar': '#2f4f43', 'qb-desk-avatar-foreground': '#ffffff' })
+    // The dark look (the boards have none; the main session's set).
+    expect(tokens('.dark')).toMatchObject({ background: '#151816', card: '#1c201e', secondary: '#2b2a25',
+      primary: '#4fbfa3', 'primary-foreground': '#06231d' })
+  })
+
+  it('drops direction A: no serif, and the boards\' shapes (16 px cards, 10 px inputs, pill buttons, 32 / 800 titles)', () => {
+    expect(css).not.toMatch(/serif|terracotta|#964622/i)
+    expect(css).toMatch(/--radius-md: 10px;[\s\S]*--radius-xl: 16px;/)
+    expect(css).toMatch(/\[data-variant='default'\][^{]*\{\s*border-radius: 9999px/)
+    expect(css).toMatch(/\[data-slot='page-title'\] \{\s*font-size: 2rem;[^}]*font-weight: 800/)
+    expect(css).toMatch(/\[data-slot='input'\][^{]*\{\s*border-radius: 0.625rem/)
   })
 })
 

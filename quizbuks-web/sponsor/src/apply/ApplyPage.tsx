@@ -97,7 +97,7 @@ function ApplyHeader({ onSignOut }: { onSignOut: () => void }) {
   return (
     <header className="bg-background sticky top-0 z-30 border-b" data-testid="apply-header">
       <div className="mx-auto flex min-h-16 w-full max-w-[1360px] items-center gap-3 px-4 md:px-7">
-        <span data-testid="wordmark" className="font-desk-serif truncate text-base font-bold md:text-[1.1875rem]">
+        <span data-testid="wordmark" className="truncate text-base font-bold md:text-[1.1875rem]">
           {t('brand')}
         </span>
         <Badge variant="secondary" data-testid="apply-chip">{t('apply.chip')}</Badge>
@@ -185,7 +185,7 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
     <div className="bg-background min-h-svh" data-testid="apply-page" data-stage={loading ? 'loading' : stage}>
       <ApplyHeader onSignOut={onSignOut} />
       <main className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-6 md:px-7 md:py-10">
-        <h1 data-slot="page-title" className="font-desk-serif text-2xl font-bold md:text-[1.75rem]">
+        <h1 data-slot="page-title" className="text-2xl font-bold md:text-[1.75rem]">
           {t('apply.title')}
         </h1>
         {loading ? <ApplyLoading /> : sponsor.isError || gate.isError ? (

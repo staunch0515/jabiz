@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import type { TFunction } from 'i18next'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { initialBackground } from '../../qb/avatarColour'
 import { SPONSOR } from '../../messages'
 import { formatKudos } from '../../qb/kudos'
 import { problemText } from '../../qb/problems'
@@ -211,7 +212,8 @@ function PrizeRow({ row, now }: { row: QueueRow; now: number }) {
       data-provided={row.provided || undefined}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-5 py-4">
         <Avatar className="size-10 shrink-0">
-          <AvatarFallback aria-hidden className="bg-qb-desk-avatar text-qb-desk-avatar-foreground font-bold">
+          {/* Board S15: each Taker in a deep tone of their own (qb/avatarColour), not the Sponsor's colour. */}
+          <AvatarFallback aria-hidden className={cn(initialBackground(row.takerName), 'text-qb-avatar-foreground font-bold')}>
             {initialOf(row.takerName)}
           </AvatarFallback>
         </Avatar>
