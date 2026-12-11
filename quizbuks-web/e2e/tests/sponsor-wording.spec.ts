@@ -108,15 +108,16 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     const shop = await teaShop(request)
     await signIn(page, '/sponsor/', shop.email)
 
-    // S7 / D1: the Sponsor's words for the rewards, the AI credit always on the money line.
+    // S7 / D1: the Sponsor's words for the rewards; P29 (S7-2): no AI credit row for a Sponsor who never had AI credit.
     await page.goto('/sponsor/home')
     const lines = page.getByTestId('today-live-method')
     await expect(lines).toHaveCount(2)
     await expect(page.getByTestId('today-live-row')).toHaveCount(2)
     for (const one of await page.getByTestId('today-live-row').all()) await expect(one).not.toContainText(/Kudos|线下兑付/)
-    await expect(lines.filter({ hasText: '平台支付学分，每人 40 学分' })).toHaveCount(1)
+    await expect(lines.filter({ hasText: '平台支付学分，20–40 学分' })).toHaveCount(1)
     await expect(lines.filter({ hasText: '到店兑换奖品，值 40 学分' })).toHaveCount(1)
-    await expect(page.getByTestId('today-money-ai')).toHaveText('AI 额度 还剩 0%')
+    await expect(page.getByTestId('today-money')).toBeVisible()
+    await expect(page.getByTestId('today-money-ai')).toHaveCount(0)
     // A date before 「截止」 with a space, as 「今天 09:30 截止」; each row by its publication. The counter's ends 6½ hours
     // from now: on the next day where the page is (Tokyo) when the run is after 17:30 there.
     const ends = (id: string) => page.locator(`[data-testid="today-live-row"][data-publication="${id}"]`)
@@ -126,7 +127,7 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(ends(shop.counter)).toHaveText(tokyoDay(shop.counterEnd) === tokyoDay(new Date())
       ? /^今天 \d{2}:\d{2} 截止$/ : /^\d+月\d+日 截止 · 还有 1 天$/)
     await shots(page, 'S7-today', async () => {
-      await expect(page.getByTestId('today-money-ai')).toBeVisible()
+      await expect(page.getByTestId('today-money')).toBeVisible()
       // 390: the whole name, no 「…」.
       for (const name of await page.getByTestId('today-live-name').all()) {
         expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)

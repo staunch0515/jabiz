@@ -190,3 +190,14 @@ export function aiCreditShare(movements: readonly { kind: string; amount: number
   if (bought <= 0) return null
   return Math.min(100, Math.max(0, Math.round((movements[0].balance / bought) * 100)))
 }
+
+/**
+ * P29 (S7-2, board D1): what the money line says of the AI credit, newest movement first. None when the Sponsor never
+ * had AI credit (D1 draws no row for them) or when its purchase is out of reach; 0 only once the credit ran out.
+ */
+export function aiCreditLeft(movements: readonly { kind: string; amount: number; balance: number }[]): number | null {
+  if (movements.length === 0) return null
+  const share = aiCreditShare(movements)
+  if (share !== null) return share
+  return movements[0].balance <= 0 ? 0 : null
+}

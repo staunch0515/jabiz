@@ -1182,6 +1182,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{t('publishing.wizard.cannotSubmit')}</p>
             <LabelledProblems problems={problems} testId="publication-problems" />
+            {/* P29 (S11-5): the draft saves itself; nothing asks to save it again. */}
+            <p className="text-muted-foreground text-sm" data-testid="publication-autosaved">{t('publishing.wizard.alwaysSaved')}</p>
           </div>
         )
         : latest && (

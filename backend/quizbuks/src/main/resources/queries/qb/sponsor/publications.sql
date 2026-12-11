@@ -1,7 +1,7 @@
 /*---
 id: qb.sponsor.publications
 description: "The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name or the quiz's title. Q119p (S10): the prize's name, the knowledge-graph node it is bound to (graph and node names) and, for a node of the caller's own graph, how many have answered and not lit it (the daily count, none under the minimum group)"
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount]
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbRewardTier]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -16,6 +16,7 @@ datasets:
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
   QbTreeNodeCount: urn:jabiz:dataset:default:QbTreeNodeCount
+  QbRewardTier: urn:jabiz:dataset:sponsor:QbRewardTier
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only publications whose name or quiz title contains this text" }
   exposureLow: { kind: { type: bool }, description: "When true, only the running publications that bought exposures and have few left (the home's to-do item exposureLow counts the same)" }
@@ -37,6 +38,7 @@ results:
   winners:       { from: QbPublicationCounter.winners }
   maxWinners:    { from: QbPublication.maxWinners }
   rewardValue:   { from: QbPublication.maxReward }
+  minReward:     { from: QbRewardTier.reward }
   prizeName:     { from: QbPublication.prizeName }
   treeName:      { kind: { type: text } }
   nodeName:      { kind: { type: text } }
@@ -86,6 +88,9 @@ SELECT
     p.{{QbPublication.maxWinners}}          AS maxWinners,
     -- S1: what one winner's reward is worth ("值 N 学分" on Today's running rows).
     p.{{QbPublication.maxReward}}           AS rewardValue,
+    -- P29 (S7-3): the smallest reward a tier pays (tiers paying nothing left out), so that Today writes 「20–40 学分」
+    -- when tiers differ, never one figure for everyone.
+    tr.minReward                            AS minReward,
     -- Q119p (S10): "试饮装还剩 38 / 50 份", "绑定茶山「遮阴树与生物多样性」", "23 人在等这一场".
     p.{{QbPublication.prizeName}}           AS prizeName,
     node.treeName                           AS treeName,
@@ -117,6 +122,10 @@ LEFT JOIN LATERAL (
     SELECT sum(m.{{QbAttempt.entryFee}}) AS ef_total
     FROM {{QbAttempt}} m
     WHERE m.{{QbAttempt.publicationId}} = p.{{QbPublication.publicationId}} AND m.{{QbAttempt.entryFee}} > 0) ef ON true
+LEFT JOIN LATERAL (
+    SELECT min(r.{{QbRewardTier.reward}}) AS minReward
+    FROM {{QbRewardTier}} r
+    WHERE r.{{QbRewardTier.publicationId}} = p.{{QbPublication.publicationId}} AND r.{{QbRewardTier.reward}} > 0) tr ON true
 -- Q119p: the node it is bound to as the graph's current version names it; the waiting count (the daily job's people
 -- who answered and have not lit, qb.sponsor.tree's answeredUnlit) only for the caller's own graph and only at the
 -- minimum group or more (stats.MinGroup), so that it never tells one person's progress.

@@ -316,8 +316,11 @@ class AssetUseIT extends PlayItSupport {
         assertThat(stats.get(lib.redeem())).containsEntry("uses", 1).containsEntry("staleUses", 1)
             .containsEntry("publicationUses", 1);
         assertThat(stats.get(lib.image())).containsEntry("uses", 1).containsEntry("staleUses", 0)
-            .containsEntry("publicationUses", 0);
-        assertThat(stats.get(lib.article())).containsEntry("uses", 0).containsEntry("staleUses", 0);
+            .containsEntry("publicationUses", 0)
+            // P29 (S29-1): an image's pixels, as the upload recorded them (「图片 400×300」).
+            .containsEntry("imageWidth", 400).containsEntry("imageHeight", 300);
+        assertThat(stats.get(lib.article())).containsEntry("uses", 0).containsEntry("staleUses", 0)
+            .containsEntry("imageWidth", null).containsEntry("imageHeight", null);
         // A submitted publication is saved no more: its record stays as it was.
         assertThat(use(QbAssets.PUBLICATION_REDEEM, publicationId)).containsEntry("asset_revision", BigDecimal.ONE);
     }

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18next from 'i18next'
 import App from '../App'
 import '../messages'
 import { SPONSOR } from '../messages'
@@ -215,14 +216,16 @@ describe('the asset library (F-C1)', () => {
       { assetId: 'v1', fileBytes: 0, textBytes: 9, uses: 3, staleUses: 1, publicationUses: 1 },
       { assetId: 'p1', fileBytes: 2.1 * MB, textBytes: 3, uses: 0, staleUses: 0, publicationUses: 0 },
       { assetId: 'z1', fileBytes: 0, textBytes: 3, uses: 4, staleUses: 0, publicationUses: 3 },
-      { assetId: 'a1', fileBytes: 10, textBytes: 3, uses: 1, staleUses: 0, publicationUses: 0 },
+      { assetId: 'a1', fileBytes: 10, textBytes: 3, uses: 1, staleUses: 0, publicationUses: 0, imageWidth: 1600,
+        imageHeight: 900 },
     ] })
     openLibrary()
     await waitFor(() => expect(shownNames()).toEqual(['Tea hills', 'Tasting set', 'Shop logo', 'Coffee at the counter',
       'Map']))
     const row = (id: string) => screen.getAllByTestId('asset-row').find((each) => each.dataset.id === id)!
     await waitFor(() => expect(within(row('v1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 3 places'))
-    expect(within(row('v1')).getByTestId('asset-kind-detail')).toHaveTextContent('Video link 6:20')
+    // P29 (S29-2): the kind is 视频, not the dictionary's 视频链接.
+    expect(within(row('v1')).getByTestId('asset-kind-detail')).toHaveTextContent(/^Video 6:20/)
     expect(within(row('v1')).getByTestId('asset-tags')).toHaveTextContent('hills · tea')
     expect(within(row('v1')).getByTestId('asset-note')).toHaveTextContent('1 place uses an older copy')
     // The note stacks under the count, in the same column, in the warning colour.
@@ -231,6 +234,8 @@ describe('the asset library (F-C1)', () => {
     expect(within(row('z1')).getByTestId('asset-kind-detail')).toHaveTextContent('Prize card · redeemed in store')
     expect(within(row('z1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 3 publications')
     expect(within(row('a1')).getByTestId('asset-uses-count')).toHaveTextContent('Used in 1 place')
+    // P29 (S29-1): an image gives its pixels, never its bytes.
+    expect(within(row('a1')).getByTestId('asset-kind-detail')).toHaveTextContent(/^Image 1600×900/)
     expect(within(row('a3')).getByTestId('asset-kind-detail')).toHaveTextContent('Text · used for: REDEEM_DESCRIPTION')
     expect(within(row('a3')).getByTestId('asset-uses-count')).toHaveTextContent('Not used yet')
     expect(within(row('p1')).getByTestId('asset-kind-detail')).toHaveTextContent('PDF 2.1 MB')
@@ -238,7 +243,7 @@ describe('the asset library (F-C1)', () => {
     // The first row is chosen.
     expect(within(row('v1')).getByRole('button')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('asset-panel-name')).toHaveTextContent('Tea hills')
-    expect(screen.getByTestId('asset-panel-kind')).toHaveTextContent('Video link · 6 min 20 s · YouTube')
+    expect(screen.getByTestId('asset-panel-kind')).toHaveTextContent(/^Video · 6 min 20 s · YouTube$/)
     await expectAccessible()
   })
 
@@ -577,5 +582,41 @@ describe('the sharing on the asset library (F-C3, Q119i: in the panel)', () => {
     await userEvent.click(within(box).getByTestId('asset-share'))
     expect(await screen.findByTestId('share-video-dialog')).toBeInTheDocument()
     expect(calls('QB_SHARED_VIDEO_SHARE')).toEqual([])
+  })
+})
+
+describe('the library\'s words (P29: S29-1, S29-2, S29-4)', () => {
+  const VIDEO = { ...LOGO, assetId: 'v1', kind: 'VIDEO_LINK', name: 'Tea hills', image: null, tags: null,
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 380, editedAt: '2026-11-25T00:00:00Z' }
+  const STATS = [{ assetId: 'v1', fileBytes: 0, textBytes: 9, uses: 0, staleUses: 0, publicationUses: 0 },
+    { assetId: 'a1', fileBytes: 86, textBytes: 3, uses: 0, staleUses: 0, publicationUses: 0, imageWidth: 1600,
+      imageHeight: 900 }]
+
+  afterEach(async () => {
+    await i18next.changeLanguage('en')
+  })
+
+  it.each([
+    ['zh', '视频 6:20', '1600×900', '视频 · 6 分 20 秒 · YouTube', '新建素材'],
+    ['ja', '動画 6:20', '1600×900', '動画 · 6 分 20 秒 · YouTube', '新しい素材'],
+    ['en', 'Video 6:20', 'Image 1600×900', 'Video · 6 min 20 s · YouTube', 'New asset'],
+    // The kinds' other names come from the server's dictionary, which this server answers in English.
+  ])('names a video 视频, an image by its pixels and the dialog 新建素材 (%s)', async (language, video, image, panel,
+    dialogTitle) => {
+    await i18next.changeLanguage(language)
+    assetServer({ assets: [VIDEO, LOGO], stats: STATS })
+    openLibrary()
+    const row = async (id: string) => (await screen.findAllByTestId('asset-row')).find((each) => each.dataset.id === id)!
+    await waitFor(async () => expect(within(await row('a1')).getByTestId('asset-kind-detail')).toHaveTextContent(image))
+    expect(within(await row('v1')).getByTestId('asset-kind-detail')).toHaveTextContent(video)
+    expect(within(await row('v1')).getByTestId('asset-kind-detail')).not.toHaveTextContent(/视频链接|Video link|86 B/)
+    expect(screen.getByTestId('asset-panel-kind').textContent?.replace(/[\u00a0\u202f]/g, ' ')).toBe(panel)
+    await userEvent.click(screen.getByTestId('asset-add'))
+    const dialog = await screen.findByTestId('asset-dialog')
+    expect(within(dialog).getByRole('heading', { name: dialogTitle })).toBeVisible()
+    // S29-4: the kind a video link is offered as is 视频, as in the list (its link is what it asks for).
+    expect(within(dialog).getByLabelText(video.split(' ')[0])).toHaveAttribute('data-testid', 'asset-kind-VIDEO_LINK')
+    expect(dialog).not.toHaveTextContent(/视频链接|Video link|资源建好后/)
+    if (language === 'zh') expect(dialog).toHaveTextContent('素材建好后种类不能改。')
   })
 })

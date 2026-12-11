@@ -98,7 +98,7 @@ test('an invited address answers through its mailed link; nobody else sees the p
   // (Q119e, board S19b).
   await page.goto(`/sponsor/publications/${publicationId}/audience`)
   await expect(page.getByTestId('publication-view')).toBeVisible()
-  await expect(page.getByTestId('summary-audience')).toHaveText('Invited e-mail addresses only')
+  await expect(page.getByTestId('summary-audience')).toHaveText('Only people I invite')
   await page.getByTestId('publication-invitations').click()
   await expect(page).toHaveURL(new RegExp(`/sponsor/scholars/invitations\\?publication=${publicationId}$`))
   const invitations = page.getByTestId('invitations-page')

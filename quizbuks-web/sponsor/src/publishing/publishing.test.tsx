@@ -985,9 +985,13 @@ describe('the publication wizard', () => {
     await openSection('check')
 
     const listed = await screen.findByTestId('publication-problems')
+    expect(screen.getByTestId('publication-wizard')).not.toHaveTextContent(/save again/i)
+    expect(screen.getByTestId('publication-autosaved'))
+      .toHaveTextContent('The draft saves itself all the time; there is nothing else to save.')
     expect(within(listed).getAllByTestId('problem').map((li) => li.textContent)).toEqual([
       'Reward tiers: The lowest tier must start at score 0.',
-      'Starts: This field is required before submitting.',
+      // P29 (S11-5): a missing field is a sentence in words, never 「Starts: This field is required…」.
+      'Starts is not filled in yet.',
       'Your Sponsor account is not approved yet.',
     ])
     // 「提交审核」 with something still to do opens the check, which lists it; nothing is submitted.
@@ -1643,7 +1647,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     // An old tab's address opens its section.
     const audience = await open('/publications/p1/audience')
     expect(audience).toHaveAttribute('data-tab', 'audience')
-    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
+    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Only people I invite')
   })
 
   it('opens one section at a time, each showing its blocks', async () => {
@@ -1651,7 +1655,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
     await userEvent.click(screen.getByTestId('tab-quiz'))
     expect(await screen.findByTestId('publication-version')).toBeInTheDocument()
     await userEvent.click(screen.getByTestId('tab-audience'))
-    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
+    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Only people I invite')
     expect(await screen.findByTestId('publication-invitations')).toBeInTheDocument()
     expect(screen.queryByTestId('publication-version')).toBeNull()
     await userEvent.click(screen.getByTestId('tab-reward'))
@@ -2169,7 +2173,7 @@ describe('invitation-only publications (Q25)', () => {
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(2))
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ audience: 'INVITED', regions: [] })
     await openSection('check')
-    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only')
+    expect(await screen.findByTestId('summary-audience')).toHaveTextContent('Only people I invite')
   })
 
   it('leads from a live invited publication to its list on the Takers\' invitation lists (Q119e, S19b)', async () => {
@@ -2185,7 +2189,7 @@ describe('invitation-only publications (Q25)', () => {
     })
     window.history.replaceState(null, '', '/publications/p1/audience')
     render(<App />)
-    await waitFor(() => expect(screen.getByTestId('summary-audience')).toHaveTextContent('Invited e-mail addresses only'))
+    await waitFor(() => expect(screen.getByTestId('summary-audience')).toHaveTextContent('Only people I invite'))
     expect(screen.queryByText('Regions')).toBeNull()
     const row = await screen.findByTestId('publication-invitations')
     await waitFor(() => expect(row).toHaveTextContent('Invitation list · 3 people'))
