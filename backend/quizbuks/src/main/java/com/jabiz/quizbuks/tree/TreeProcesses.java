@@ -96,9 +96,17 @@ public final class TreeProcesses {
      * @param subjectKind who lights a template's nodes ({@code TAKER} or {@code SPONSOR}); a Sponsor's graph is lit
      *                    by Takers whatever is given
      * @param name        the graph's name by language
+     * @param kind        (S13c) the first draft's kind, {@code KNOWLEDGE} or {@code TIERS} ({@link TreeRules#KINDS};
+     *                    only a Sponsor's own graph may be a tier graph); none is {@code KNOWLEDGE}
      */
     public record CreateInput(@NotBlank String ownerKind, String subjectKind, @NotNull Map<String, String> name,
-        Map<String, String> description) {}
+        Map<String, String> description, @Size(max = 16) String kind) {
+
+        public CreateInput(String ownerKind, String subjectKind, Map<String, String> name,
+            Map<String, String> description) {
+            this(ownerKind, subjectKind, name, description, null);
+        }
+    }
 
     /** @param templateTreeId the platform's template to copy (lit by Sponsors) */
     public record CopyInput(@NotBlank String templateTreeId) {}
@@ -269,6 +277,15 @@ public final class TreeProcesses {
                 Map.of("ownerKind", input.ownerKind()));
         }
         requireName(input.name());
+        // S13c: the kind is chosen on creating; a tier graph is a Sponsor's own only (as a save checks it).
+        String kind = input.kind() == null || input.kind().isBlank() ? TreeRules.KIND_KNOWLEDGE : input.kind().strip();
+        if (!TreeRules.KINDS.contains(kind)) {
+            throw rule("kind", TreeCodes.CONDITION_INVALID, "A graph is a knowledge or a tier graph",
+                Map.of("kind", kind));
+        }
+        if (TreeRules.KIND_TIERS.equals(kind) && !QbTrees.SPONSOR.equals(input.ownerKind())) {
+            throw rule("kind", TreeRules.KIND_NOT_ALLOWED, "Only a Sponsor's own graph is a tier graph", Map.of());
+        }
         Map<String, Object> tree = new LinkedHashMap<>();
         tree.put("ownerKind", input.ownerKind());
         tree.put("ownerId", ownerOf(ctx, input) == null ? null : String.valueOf(ownerOf(ctx, input)));
@@ -278,7 +295,7 @@ public final class TreeProcesses {
         tree.put("createdBy", ctx.request().actorId());
         tree.put("revision", BigDecimal.ONE);
         Object treeId = ctx.changes().insert(QbTrees.TREE, tree);
-        Object versionId = insertVersion(ctx, treeId, 1, input.name(), input.description());
+        Object versionId = insertVersion(ctx, treeId, 1, input.name(), input.description(), kind);
         ctx.put(OUTPUT, new TreeOutput(String.valueOf(treeId), String.valueOf(versionId), 1, QbTrees.DRAFT, 1,
             Map.of(), List.of(), null, null));
     }
