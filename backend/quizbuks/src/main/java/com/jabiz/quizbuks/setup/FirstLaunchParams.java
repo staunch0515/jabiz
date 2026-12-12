@@ -42,19 +42,19 @@ public final class FirstLaunchParams {
             QbParams.SUPPORT_EMAIL,
             // How far ahead a new legal text may be announced.
             QbParams.LEGAL_MAX_ANNOUNCE_DAYS,
-            // The methods every sponsor may publish with: offline redemption only at the launch (VALUE_RULES).
+            // The methods every sponsor may publish with: no money moves (VALUE_RULES).
             QbParams.REWARD_DEFAULT_METHODS),
         // The receipts' issuer and the accounting system's account codes: the requester's facts, no money moves.
         QbParams.ISSUER, QbParams.JOURNAL_ACCOUNTS)
         .flatMap(List::stream).toList();
 
     /**
-     * Rules on the configured value of a settable key; a key without one takes any value of its kind. The first launch
-     * uses offline redemption only (plan section 4), so the default reward methods are none or {@code OFFLINE_REDEEM}.
+     * Rules on the configured value of a settable key; a key without one takes any value of its kind. Nothing at the
+     * first launch moves money (plan section 4), so the default reward methods are some of {@code OFFLINE_REDEEM} and
+     * {@code DIGITAL_PRIZE} (comma-separated), or none.
      */
     public static final Map<String, Predicate<String>> VALUE_RULES = Map.of(
-        QbParams.REWARD_DEFAULT_METHODS, value -> value == null || value.isBlank()
-            || "OFFLINE_REDEEM".equals(value.strip()));
+        QbParams.REWARD_DEFAULT_METHODS, RewardDefaults::allowedAtLaunch);
 
     /**
      * Keys that are not money switches but are {@link Verdict#FIXED} all the same, with their first launch's value:

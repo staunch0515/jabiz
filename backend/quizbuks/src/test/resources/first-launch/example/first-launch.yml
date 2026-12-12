@@ -47,6 +47,14 @@ sponsors:
         redeemDescription: Show the result page at the Tokyo shop's till for a badge.
         startAt: launch
         endAt: 2026-12-31T23:59+09:00
+      How to become a scholar:
+        platformNode: scholar
+        startAt: launch
+        endAt: 2026-12-31T23:59+09:00
+      How to become a Sponsor:
+        platformNode: sponsor
+        startAt: launch
+        endAt: 2026-12-31T23:59+09:00
   - operator: kansai
     package: sponsors/kansai/package.json
     rewardMethods: [OFFLINE_REDEEM]
@@ -56,6 +64,17 @@ sponsors:
         redeemDescription: Show the result page at the Osaka shop for a postcard.
         startAt: launch
         endAt: 2026-11-30T23:59+09:00
+
+platformMap:
+  name: {en: The platform's map, ja: プラットフォームのマップ}
+  nodes:
+    - key: scholar
+      name: {en: Become a scholar}
+      gate: scholar
+    - key: sponsor
+      name: {en: Become a Sponsor}
+      gate: sponsorApply
+      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
 
 params:
   qb.ai.sponsor.daily-jobs: 5

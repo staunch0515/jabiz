@@ -68,8 +68,62 @@ final class QbFirstLaunchChecks {
         operators(sections, accounts, problems);
         operatorRoles(config, sections, problems);
         sponsors(sections, accounts, packages, launch, production, problems);
+        platformMap(sections, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         return problems;
+    }
+
+    /**
+     * The official platform map (the requester, 2026-12-13): becoming a scholar and becoming a Sponsor both need its
+     * node lit, so a production system's first launch makes it, with one node for each gate and an official quiz bound
+     * to each (an operator's own sponsor's publication with {@code platformNode}), and names the gates. Elsewhere a
+     * configuration without it is only warned of ({@link #warnings}).
+     */
+    private static void platformMap(QbFirstLaunchConfig sections, boolean production, List<Problem> problems) {
+        QbFirstLaunchConfig.PlatformMap map = sections.platformMap();
+        if (map == null) {
+            if (production) {
+                problems.add(new Problem("platformMap", "platformMapMissing", null));
+            }
+            return;
+        }
+        if (!named(map.name())) {
+            problems.add(new Problem("platformMap.name", "platformMapName", null));
+        }
+        if (map.nodes().isEmpty()) {
+            problems.add(new Problem("platformMap.nodes", "platformMapNodes", null));
+        }
+        Set<String> keys = new HashSet<>();
+        for (int i = 0; i < map.nodes().size(); i++) {
+            QbFirstLaunchConfig.MapNode node = map.nodes().get(i);
+            String at = "platformMap.nodes[" + i + "]";
+            if (node.key() == null || node.key().isEmpty() || !keys.add(node.key())) {
+                problems.add(new Problem(at + ".key", "platformNodeKey", Map.of("key", String.valueOf(node.key()))));
+            }
+            if (!named(node.name())) {
+                problems.add(new Problem(at + ".name", "platformMapName", null));
+            }
+            if (node.gate() != null && !QbFirstLaunchConfig.GATES.contains(node.gate())) {
+                problems.add(new Problem(at + ".gate", "platformGateUnknown", Map.of("gate", node.gate())));
+            }
+        }
+        Set<String> quizzes = new HashSet<>();
+        sections.sponsors().forEach(sponsor -> sponsor.publications().values().stream()
+            .filter(QbFirstLaunchConfig.PublicationExtra::official)
+            .forEach(extra -> quizzes.add(extra.platformNode())));
+        for (String gate : QbFirstLaunchConfig.GATES) {
+            java.util.Optional<QbFirstLaunchConfig.MapNode> node = map.gateNode(gate);
+            if (node.isEmpty()) {
+                problems.add(new Problem("platformMap.nodes", "platformGate", Map.of("gate", gate)));
+            } else if (!quizzes.contains(node.get().key())) {
+                problems.add(new Problem("platformMap.nodes", "platformQuiz", Map.of("gate", gate,
+                    "node", node.get().key())));
+            }
+        }
+    }
+
+    private static boolean named(Map<String, Object> name) {
+        return name != null && name.values().stream().anyMatch(v -> v != null && !String.valueOf(v).isBlank());
     }
 
     private static void operators(QbFirstLaunchConfig sections, Set<String> accounts, List<Problem> problems) {
@@ -175,6 +229,10 @@ final class QbFirstLaunchChecks {
                     Map.of("rule", QbSodRules.SECURITY.code())));
             }
         }
+        if (sections.platformMap() == null) {
+            // Refused on production (platformMap): there the two gates are always named.
+            warnings.add(new Problem("platformMap", "platformMapMissing", null));
+        }
         return warnings;
     }
 
@@ -234,7 +292,7 @@ final class QbFirstLaunchChecks {
                 continue;
             }
             packageContent(sponsor, pkg, problems);
-            publications(at, sponsor, pkg.document(), launch, production, problems);
+            publications(at, sponsor, sections, pkg.document(), launch, production, problems);
         }
     }
 
@@ -289,8 +347,31 @@ final class QbFirstLaunchChecks {
         }));
     }
 
-    private static void publications(String at, QbFirstLaunchConfig.Sponsor sponsor, PackagePlan.Document document,
-        Instant launch, boolean production, List<Problem> problems) {
+    /**
+     * An official quiz ({@code platformNode}): a node of the official platform map, bound only by an operator's own
+     * sponsor ({@code PublicationNodes.mayBind}), not bound in the package as well, and without a reward (the official
+     * quizzes have none).
+     */
+    private static void official(String place, QbFirstLaunchConfig.Sponsor sponsor, QbFirstLaunchConfig sections,
+        PackagePlan.Publication publication, QbFirstLaunchConfig.PublicationExtra extra, List<Problem> problems) {
+        if (sections.platformMap() == null || sections.platformMap().node(extra.platformNode()).isEmpty()) {
+            problems.add(new Problem(place + ".platformNode", "platformNodeUnknown",
+                Map.of("key", extra.platformNode())));
+        }
+        if (sponsor.account() != null) {
+            problems.add(new Problem(place + ".platformNode", "platformNodeSponsor", null));
+        }
+        if (publication.node() != null) {
+            problems.add(new Problem(place + ".platformNode", "platformNodeTwice", null));
+        }
+        if (extra.rewardMethod() != null || extra.redeemDescription() != null || extra.prizeName() != null
+            || extra.digitalDelivery() != null || extra.digitalDescription() != null || extra.sampleDigital()) {
+            problems.add(new Problem(place, "platformReward", null));
+        }
+    }
+
+    private static void publications(String at, QbFirstLaunchConfig.Sponsor sponsor, QbFirstLaunchConfig sections,
+        PackagePlan.Document document, Instant launch, boolean production, List<Problem> problems) {
         Set<String> names = new HashSet<>();
         for (PackagePlan.Publication publication : document.publications()) {
             String name = publication.name();
@@ -304,10 +385,15 @@ final class QbFirstLaunchChecks {
                 problems.add(new Problem(at + ".publications", "publicationMissing", Map.of("name", name)));
                 continue;
             }
-            if (!METHODS.contains(extra.rewardMethod()) || !sponsor.rewardMethods().contains(extra.rewardMethod())) {
+            if (extra.official()) {
+                official(place, sponsor, sections, publication, extra, problems);
+            } else if (!METHODS.contains(extra.rewardMethod())
+                || !sponsor.rewardMethods().contains(extra.rewardMethod())) {
                 problems.add(new Problem(place + ".rewardMethod", "rewardMethod", null));
             }
-            if (extra.digital()) {
+            if (extra.official()) {
+                // No reward: nothing of a prize to check.
+            } else if (extra.digital()) {
                 digital(place, extra, publication.settings(), production, problems);
             } else if (extra.redeemDescription() == null || extra.redeemDescription().isEmpty()
                 || extra.redeemDescription().length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
@@ -337,7 +423,7 @@ final class QbFirstLaunchChecks {
                     PublishingLimits.MAX_RUNNING.toDays())));
             }
             // With no reward (section 4) a publication is open only bound to a node of its graph (TierCoverage).
-            if (publication.node() == null) {
+            if (publication.node() == null && !extra.official()) {
                 problems.add(new Problem(place, "unbound", null));
             }
             money(place, publication, problems);
@@ -455,7 +541,9 @@ final class QbFirstLaunchChecks {
     private static final Set<String> SPONSOR_KEYS = Set.of("operator", "account", "package", "rewardMethods",
         "publications");
     private static final Set<String> PUBLICATION_KEYS = Set.of("rewardMethod", "redeemDescription", "startAt",
-        "endAt", "prizeName", "digitalDelivery", "digitalDescription", "sampleDigital");
+        "endAt", "prizeName", "digitalDelivery", "digitalDescription", "sampleDigital", "platformNode");
+    private static final Set<String> MAP_KEYS = Set.of("name", "description", "nodes");
+    private static final Set<String> MAP_NODE_KEYS = Set.of("key", "name", "description", "condition", "gate");
 
     /** The sections' shapes: lists and maps where they belong, and no key the first launch does not read. */
     private static void shapes(Map<String, Object> document, List<Problem> problems) {
@@ -473,6 +561,20 @@ final class QbFirstLaunchChecks {
         }
         keys("operators", operators, OPERATOR_KEYS, problems);
         keys("sponsors", sponsors, SPONSOR_KEYS, problems);
+        Object map = document.get("platformMap");
+        if (map != null) {
+            if (!(map instanceof Map<?, ?> fields)) {
+                problems.add(new Problem("platformMap", "shape", Map.of("shape", "map")));
+            } else {
+                fields.keySet().stream().map(String::valueOf).filter(key -> !MAP_KEYS.contains(key))
+                    .forEach(key -> problems.add(new Problem("platformMap." + key, "unknownKey",
+                        Map.of("key", key))));
+                if (fields.get("nodes") != null && !(fields.get("nodes") instanceof List<?>)) {
+                    problems.add(new Problem("platformMap.nodes", "shape", Map.of("shape", "list")));
+                }
+                keys("platformMap.nodes", fields.get("nodes"), MAP_NODE_KEYS, problems);
+            }
+        }
         List<Object> written = QbFirstLaunchConfig.list(sponsors);
         for (int i = 0; i < written.size(); i++) {
             if (!(written.get(i) instanceof Map<?, ?> sponsor)) {

@@ -1,0 +1,214 @@
+package com.jabiz.quizbuks.it;
+
+import com.icegreen.greenmail.junit5.GreenMailExtension;
+import com.icegreen.greenmail.util.ServerSetup;
+import com.jabiz.quizbuks.setup.QbParams;
+import com.jabiz.quizbuks.setup.QbRoles;
+import jakarta.mail.BodyPart;
+import jakarta.mail.Multipart;
+import jakarta.mail.Part;
+import jakarta.mail.internet.MimeMessage;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.server.WebFilter;
+
+import java.net.InetSocketAddress;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The requester's decision of 2026-12-13: becoming a Sponsor needs the official platform map's node lit on every path,
+ * not only the App's signed-in join (SponsorApplyGateIT). Registration at {@code /sponsor/} and the join link it mails
+ * go through the same sign-up guard ({@code tree.SponsorApplyGuard}, platform decision D66). Before the gate is named
+ * they stay as they were (the App's join closed, the others open); once named, a new address is refused (it has lit
+ * nothing: it registers in the App first), and the mailed join takes whoever lit the node and refuses the others.
+ */
+@TestPropertySource(properties = {
+    "jabiz.mail.enabled=true", "jabiz.mail.from=quizbuks@example.com",
+    "jabiz.mail.base-url=https://quizbuks.example.com",
+    "spring.mail.host=localhost", "spring.mail.port=3055",
+    "jabiz.security.entries.app.unified-sign-in=false",
+    "jabiz.security.entries.app.self-registration=true", "jabiz.security.entries.sponsor.self-registration=true",
+    "jabiz.security.sign-up.rate-limit.per-address=1000", "jabiz.security.sign-up.rate-limit.per-email=100"})
+class SponsorSignUpGateIT extends TreeItSupport {
+
+    @RegisterExtension
+    static final GreenMailExtension MAIL = new GreenMailExtension(new ServerSetup(3055, null,
+        ServerSetup.PROTOCOL_SMTP));
+
+    private static final Pattern VERIFY_LINK = Pattern.compile("https://quizbuks\\.example\\.com/(?:taker/|sponsor/)?"
+        + "auth/verify-email\\?entry=[a-z0-9-]+&token=([A-Za-z0-9_-]+)");
+    private static final Pattern JOIN_LINK = Pattern.compile(
+        "https://quizbuks\\.example\\.com/sponsor/auth/join\\?entry=sponsor&token=([A-Za-z0-9_-]+)");
+    private static final AtomicInteger ADDRESSES = new AtomicInteger();
+
+    /** Anonymous requests, each test from an address of its own (the mock server has no connections). */
+    private WebTestClient web;
+
+    @BeforeEach
+    void web() {
+        int n = ADDRESSES.incrementAndGet();
+        String address = "198.51.110." + (1 + n % 250);
+        WebFilter connection = (exchange, chain) -> chain.filter(exchange.mutate().request(request -> request
+            .remoteAddress(new InetSocketAddress(address, 40000))).build());
+        web = WebTestClient.bindToApplicationContext(context).webFilter(connection).configureClient()
+            .responseTimeout(Duration.ofSeconds(60)).defaultHeader(HttpHeaders.ACCEPT_LANGUAGE, "en").build();
+    }
+
+    private WebTestClient.ResponseSpec anonymous(String path, Map<String, ?> body) {
+        return web.post().uri(path).contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange();
+    }
+
+    private WebTestClient.ResponseSpec register(String entry, String email) {
+        return anonymous("/api/auth/register", Map.of("entry", entry, "email", email, "password", PASSWORD));
+    }
+
+    private WebTestClient.ResponseSpec joinByMail(String email) {
+        return anonymous("/api/auth/join", Map.of("token", token(JOIN_LINK, email)));
+    }
+
+    private static Map<String, Object> refused(WebTestClient.ResponseSpec response) {
+        Map<String, Object> problem = response.expectStatus().isForbidden().expectBody(MAP).returnResult()
+            .getResponseBody();
+        assertThat(refusalCode(problem)).isEqualTo("SIGN_UP_REFUSED");
+        return problem;
+    }
+
+    private static String address(String prefix) {
+        return unique(prefix).toLowerCase() + "@example.com";
+    }
+
+    private static String userIdOf(String email) {
+        return String.valueOf(query("SELECT DISTINCT ON (user_id) user_id::text AS id FROM sec_user_version "
+            + "WHERE lower(email) = lower(?) ORDER BY user_id, version_no DESC", email).getFirst().get("id"));
+    }
+
+    private static List<String> rolesOf(String userId) {
+        return query("""
+            SELECT r.role_code FROM (SELECT DISTINCT ON (user_role_id) role_id, is_deleted FROM sec_user_role_version
+                WHERE user_id = ?::uuid ORDER BY user_role_id, version_no DESC) a
+            JOIN (SELECT DISTINCT ON (role_id) role_id, role_code FROM sec_role_version
+                ORDER BY role_id, version_no DESC) r ON r.role_id = a.role_id
+            WHERE NOT a.is_deleted ORDER BY r.role_code""", userId).stream()
+            .map(row -> String.valueOf(row.get("role_code"))).toList();
+    }
+
+    /** A Taker registered in the App, the address verified. */
+    private String registeredTaker(String email) {
+        register("app", email).expectStatus().isAccepted();
+        deliverEvents();
+        anonymous("/api/auth/verify-email", Map.of("token", token(VERIFY_LINK, email), "password", PASSWORD))
+            .expectStatus().isNoContent();
+        return userIdOf(email);
+    }
+
+    /** The Taker asks for the Sponsor entry at /sponsor/: the address is taken, so a join link is mailed. */
+    private void askToJoin(String email) {
+        register("sponsor", email).expectStatus().isAccepted();
+        deliverEvents();
+        assertThat(token(JOIN_LINK, email)).isNotBlank();
+    }
+
+    @Test
+    void registeringAtTheSponsorEntryNeedsTheLitNode() {
+        // Before the gate is named: registration and the mailed join stay as they were (open).
+        String early = address("gate-early");
+        String earlyId = registeredTaker(early);
+        askToJoin(early);
+        joinByMail(early).expectStatus().isNoContent();
+        assertThat(rolesOf(earlyId)).contains(QbRoles.SPONSOR);
+        register("sponsor", address("gate-new-early")).expectStatus().isAccepted();
+
+        // Two Takers ask for the join link before the gate is named; only one of them lights the node.
+        String lit = address("gate-lit");
+        String litId = registeredTaker(lit);
+        String other = address("gate-other");
+        String otherId = registeredTaker(other);
+        askToJoin(lit);
+        askToJoin(other);
+
+        Gate gate = gate();
+        nameGate(QbParams.TREE_GATE_SPONSOR_APPLY, gate);
+
+        // A new address at /sponsor/ has lit nothing: refused, and told to register in the App first.
+        String fresh = address("gate-new");
+        assertThat(refused(register("sponsor", fresh))).containsEntry("reason", "qb.sponsor-node-required");
+        assertThat(query("SELECT 1 FROM sec_user_version WHERE lower(email) = lower(?)", fresh)).isEmpty();
+        // The address of an existing Taker is refused alike (the guard answers before the address is looked up).
+        refused(register("sponsor", lit));
+
+        // The mailed join: refused until the node is lit, then accepted with the same link.
+        assertThat(refused(joinByMail(lit))).containsEntry("reason", "qb.certification-required");
+        assertThat(rolesOf(litId)).containsExactly(QbRoles.TAKER);
+        light(gate, litId);
+        joinByMail(lit).expectStatus().isNoContent();
+        assertThat(rolesOf(litId)).containsExactlyInAnyOrder(QbRoles.TAKER, QbRoles.SPONSOR);
+
+        refused(joinByMail(other));
+        assertThat(rolesOf(otherId)).containsExactly(QbRoles.TAKER);
+
+        // Whoever joined before the gate keeps the role and still signs in there.
+        anonymous("/api/auth/login", Map.of("userName", early, "password", PASSWORD, "entry", "sponsor"))
+            .expectStatus().isOk();
+    }
+
+    /** Mail received at the address, oldest first. */
+    private static List<MimeMessage> received(String address) {
+        return Arrays.stream(MAIL.getReceivedMessages()).filter(message -> {
+            try {
+                return message.getAllRecipients()[0].toString().equalsIgnoreCase(address);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).toList();
+    }
+
+    /** The token of the latest link of the pattern mailed to the address. */
+    private static String token(Pattern pattern, String address) {
+        List<MimeMessage> mail = received(address);
+        for (int i = mail.size() - 1; i >= 0; i--) {
+            Matcher matcher = pattern.matcher(text(mail.get(i)));
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        }
+        throw new AssertionError("No link " + pattern + " in the mail to " + address);
+    }
+
+    private static String text(MimeMessage message) {
+        try {
+            String found = part(message);
+            return found == null ? "" : found;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String part(Part part) throws Exception {
+        if (part.isMimeType("text/plain")) {
+            return String.valueOf(part.getContent());
+        }
+        if (part.getContent() instanceof Multipart multipart) {
+            for (int i = 0; i < multipart.getCount(); i++) {
+                BodyPart child = multipart.getBodyPart(i);
+                String found = part(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+}

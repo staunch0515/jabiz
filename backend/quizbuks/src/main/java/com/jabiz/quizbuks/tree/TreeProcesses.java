@@ -470,13 +470,23 @@ public final class TreeProcesses {
             case QbTrees.SPONSOR -> owner.equals(ctx.request().actorId());
             case QbTrees.OPERATOR -> ctx.contains(OperatorChecks.OPERATOR_ID)
                 && owner.equals(OperatorChecks.operatorId(ctx));
-            case QbTrees.PLATFORM -> ctx.request().permissions().contains(QbPermissions.TREE_PLATFORM_WRITE);
+            case QbTrees.PLATFORM -> writesTemplates(ctx);
             default -> false;
         };
     }
 
+    /**
+     * Who writes the platform's templates: holders of {@code qb.tree.platform.write}, and the system, which only the
+     * server's own code runs as: the first launch makes the official platform map (㊸) and names its gates
+     * ({@code firstlaunch.QbFirstLaunch}, the requester's decision of 2026-12-13).
+     */
+    private static boolean writesTemplates(ProcessContext ctx) {
+        return ctx.request().permissions().contains(QbPermissions.TREE_PLATFORM_WRITE)
+            || com.jabiz.context.RequestContext.SYSTEM_ACTOR.equals(ctx.request().actorId());
+    }
+
     private static void requirePlatform(ProcessContext ctx) {
-        if (!ctx.request().permissions().contains(QbPermissions.TREE_PLATFORM_WRITE)) {
+        if (!writesTemplates(ctx)) {
             throw new com.jabiz.runtime.PermissionDeniedException(QbPermissions.TREE_PLATFORM_WRITE, "The platform's templates are written by "
                 + "holders of " + QbPermissions.TREE_PLATFORM_WRITE);
         }

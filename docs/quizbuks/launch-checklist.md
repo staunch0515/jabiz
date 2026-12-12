@@ -338,17 +338,20 @@
 - [ ] **总部的运营商有两位能审核的成员**（直营发起方的发布由另一位成员审核，F-S1；首发按两账号的做法即账号 A 与账号 B）；每个运营商恰好一个直营发起方，每日核对 `qb.operator-check` 没有 `NO_DEFAULT_OPERATOR`、`DIRECT_SPONSOR`、`FEW_REVIEWERS`（`operations.md` §7.13）
       谁：超级管理员（建成员、分配 `QB_OPERATOR`，另一位超级管理员审批）；在哪里：平台管理系统「运营商」与「用户与角色」；怎么确认：每日核对与平台管理系统首页没有这三项
       确认人： ／ 日期： ／ 依据：
-- [ ] **门槛参数与平台图的官方发布**（2026-12-12 检查，B-01、A-03、A-04；`operations.md` §7.41，`setup/QbParams.java` 的 `qb.tree.gate.*`）：门槛参数都不由 `QB_SETUP` 建立，**不设时**的结果各不相同，清单原来只提到两个：
-      - `qb.tree.gate.scholar-node`（成为学者）：不设即不启用，人人可答；
-      - `qb.tree.gate.sponsor-apply-node`（成为发起方）：不设时学者从 App"成为发起方"**一律被拒**，而在 `/sponsor/` 直接注册不受限制（两条路结果相反）；
-      - `qb.tree.gate.digital-prize-node` / `qb.tree.gate.offline-redeem-node`（开通电子奖品 / 线下兑奖）：不设即关闭；首次上线缺省奖励方式 `qb.reward.default-methods` 为空、学分奖励关，所以**两个都不设、也不给缺省方式时，自己注册的发起方没有任何可用的奖励方式**（首发配置只给配置中的发起方写 `rewardMethods`）；
+- [ ] **门槛参数与平台图的官方发布**（2026-12-12 检查，B-01、A-03、A-04；需求方 2026-12-13 已定；`operations.md` §7.41，`setup/QbParams.java` 的 `qb.tree.gate.*`）：
+      **需求方的决定（2026-12-13）**：
+      - 新发起方缺省有**电子奖品与线下兑奖**：首发配置把 `qb.reward.default-methods` 设为 `DIGITAL_PRIZE,OFFLINE_REDEEM`（`setup.FirstLaunchSwitches`、`setup.RewardDefaults`），自己注册的发起方不点亮任何节点也能选这两种；
+      - **成为学者、成为发起方都先答官方的知识问答点亮**，每条路都一样：首发配置的 `platformMap` 一节由系统建官方的平台图（学者点亮），配置中官方账号的两份知识问答（`platformNode`）绑在它的两个节点上、审核上架，之后首发以受控变更把 `qb.tree.gate.scholar-node` 与 `qb.tree.gate.sponsor-apply-node` 指向这两个节点（步骤 `qb:gate:*`，`QB_FIRST_LAUNCH_GATE`）。设了之后，App 中的"成为发起方"、`/sponsor/` 的注册与它寄出的加入链接都经同一个注册守卫（`tree.SponsorApplyGuard`）：没点亮的被拒，新地址在 `/sponsor/` 注册一律被拒（先在 App 注册、答题点亮，再用同一账号申请）；首发配置的发起方与入驻已批准的照旧不受限；
+      - 正式系统的首发配置没有 `platformMap` 一节即不能执行（`platformMapMissing`）；其他环境只是警告；
+      - `qb.tree.gate.digital-prize-node` / `qb.tree.gate.offline-redeem-node`（开通电子奖品 / 线下兑奖）**可选**：这两种已是缺省方式，不设即只按缺省；设了也只是多一条开通的路。
+      其余门槛参数不由 `QB_SETUP` 建立，不设时：
       - `qb.tree.gate.referrer-node`（推荐好友）、`qb.tree.gate.benefit-provider-node` / `benefit-sponsor-node`（合作权益的两侧）：不设即关闭；
       - `qb.tree.gate.platform-kudos-node`、`cash-node`、`ai-node`（开通学分、现金奖励、用 AI 额度出题与翻译）：不设即不拦；
       - `qb.achievement.official-owner`（官方成就的所有者）。
-      **待需求方定（2026-12-12 检查）**：**新发起方上线时有哪些奖励方式、门槛设不设**。两种选择：甲、按"答题点亮开通"（需求方"成为学者、成为发起方都先看官方视频答题点亮"的方向）：平台图上这些节点的挑战由官方账号发布并审核上架，再以受控变更设上面要用的门槛参数；乙、上线时不设门槛：以受控变更给 `qb.reward.default-methods` 一个缺省值（如 `OFFLINE_REDEEM,DIGITAL_PRIZE`），或逐个以 `QB_SPONSOR_REWARD_METHODS_SET` 开通，"成为发起方"只经 `/sponsor/` 注册（App 中的申请按钮会被拒）。逐个写明每个参数设不设、指向哪个节点
-      谁：需求方决定；账号 A 提出、账号 B 发布；官方账号发布挑战，另一位成员审核；在哪里：受控变更；平台管理系统的模板编辑器（`/admin/qb/trees`）；怎么确认：需求方的决定逐个写在"依据"；要设的都已发布；每日核对没有 `GATE_INVALID`
-      确认人： ／ 日期： ／ 依据：
-- [ ] **新注册的发起方能选奖励方式**（A-03）：用一个新注册的发起方（不在首发配置中）走到能提交一份发布：入驻 → 建知识问答 → 发布向导里能选到至少一种奖励方式（照上一项的决定：点亮相应节点，或缺省方式）；从 App 以学者"成为发起方"的结果与上一项的决定一致
+      在首发之外再改两个门槛（换节点）照旧经受控变更；`qb.tree.gate.sponsor-apply-node` 在首发前不设时，App 的"成为发起方"页只说申请还没有开放、不出申请按钮（B-02），`/sponsor/` 的注册不受限。
+      谁：首发配置（需求方定节点与两份官方知识问答的内容）；之后的修改由账号 A 提出、账号 B 发布；在哪里：首发配置的 `platformMap` 与官方账号的发布；受控变更；平台管理系统的模板编辑器（`/admin/qb/trees`）；怎么确认：首发的报告中 `qb:gate:scholar` 与 `qb:gate:sponsorApply` 已完成；受控变更中两个门槛参数已发布、指向官方平台图的两个节点；`qb.reward.default-methods` 为 `DIGITAL_PRIZE,OFFLINE_REDEEM`；每日核对没有 `GATE_INVALID`
+      确认人： ／ 日期： ／ 依据：需求方 2026-12-13
+- [ ] **新注册的发起方能选奖励方式**（A-03）：用一个新注册的发起方（不在首发配置中）走到能提交一份发布：入驻 → 建知识问答 → 发布向导里能选到电子奖品与线下兑奖（缺省方式）；从 App 以学者"成为发起方"：没答官方知识问答的被拒，答过点亮的能申请；新地址在 `/sponsor/` 注册被拒
       谁：需求方或内容管理员；在哪里：正式系统的发起方页面与 App；怎么确认：能选的奖励方式与申请的结果写在"依据"
       确认人： ／ 日期： ／ 依据：
 - [ ] **平台图第一个节点的发布**（官方账号，即平台运营商的直营发起方）三语已发布（与本节招商网站"试试看"一项同时确认）
@@ -443,7 +446,7 @@
 - [ ] **赠送额度的开关**（新增：§4 第 2 步、§7.39）：`qb.fee-credit.grant.enabled`（首次上线的值为开）在价目表与赠送额度设好之后发布；之后运营商负责人才能在运营商管理系统的发起方页"平台费账户"一块点"确认资料完整并发放"
       谁：财务管理员发布；在哪里："数据 → SysControlChange"；财务页卡片；怎么确认：卡片中 `grant` 一行"一致"；在一个测试的发起方上确认一次入驻赠送，钱包页"平台费账户"出现这一笔
       确认人： ／ 日期： ／ 依据：
-- [ ] **赠送的上限与按节点开通（需要时）**（新增：§7.39、§7.41、`setup.FirstLaunchSwitches` 中两条"手工"行）：`qb.fee-credit.manual.max`（追加赠送每笔的上限，`QB_SETUP` 不建，不设即不限）、`qb.tree.grant.max-per-node`（点亮时赠送的上限，不设即不能设赠送）由需求方决定是否在上线时设（两个奖励方式的门槛参数 `qb.tree.gate.digital-prize-node` / `offline-redeem-node` 移到 2.6"门槛参数与平台图的官方发布"，不再是"需要时"）
+- [ ] **赠送的上限与按节点开通（需要时）**（新增：§7.39、§7.41、`setup.FirstLaunchSwitches` 中两条"手工"行）：`qb.fee-credit.manual.max`（追加赠送每笔的上限，`QB_SETUP` 不建，不设即不限）、`qb.tree.grant.max-per-node`（点亮时赠送的上限，不设即不能设赠送）由需求方决定是否在上线时设（两个奖励方式的门槛参数 `qb.tree.gate.digital-prize-node` / `offline-redeem-node` 见 2.6"门槛参数与平台图的官方发布"：可选）
       谁：需求方决定，一位管理员提出、另一位发布；在哪里：受控变更（新建参数）；平台管理系统的模板编辑器（`/admin/qb/trees`）；怎么确认：需求方的决定写在"依据"；要设的都已发布；每日核对没有 `GATE_INVALID`
       确认人： ／ 日期： ／ 依据：
 

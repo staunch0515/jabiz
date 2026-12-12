@@ -161,6 +161,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         Set<String> keys = new LinkedHashSet<>(switchesAtLaunch().keySet());
         keys.addAll(asDeclared());
         QbApprovalRules.ALL.forEach(rule -> keys.add(rule.code()));
+        keys.addAll(GATE_PARAMS.values());
         return keys;
     }
 
@@ -187,6 +188,11 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                     results.userId(lead.key()), operator.isDefault() ? Boolean.TRUE : null))
                 .describedAs("Operator " + operator.name() + (operator.isDefault() ? " (default)" : "")
                     + ", lead " + lead.key()));
+        }
+        // The official platform map first (the requester, 2026-12-13): the official quizzes are bound to its nodes when
+        // the packages are imported, which needs them in effect.
+        if (sections.platformMap() != null) {
+            platformMapSteps(sections.platformMap(), steps);
         }
         List<Sponsored> sponsored = new ArrayList<>();
         for (QbFirstLaunchConfig.Sponsor sponsor : sections.sponsors()) {
@@ -246,7 +252,74 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             results -> new QbFirstLaunchProcesses.ApproveInput()).describedAs("Approve the publications"));
         steps.add(FirstLaunchStep.await("qb:wait:publications", QbFirstLaunchProcesses.READY,
             results -> ready(sponsored, results, true)).describedAs("Wait for the publications to go live"));
+        // Once the official quizzes are live: the gates name their nodes, so nobody is shut out by a gate that has no
+        // quiz to light it.
+        if (sections.platformMap() != null) {
+            for (String gate : QbFirstLaunchConfig.GATES) {
+                sections.platformMap().gateNode(gate).ifPresent(node -> steps.add(FirstLaunchStep.run(
+                    "qb:gate:" + gate, QbFirstLaunchProcesses.GATE, results -> new QbFirstLaunchProcesses.GateInput(
+                        GATE_PARAMS.get(gate), mapTreeId(results) + "/" + mapNodeId(results, node.key()), reason))
+                    .describedAs("Gate " + GATE_PARAMS.get(gate) + " = the platform map's node " + node.key())));
+            }
+        }
         return steps;
+    }
+
+    /** The parameter each gate of the official platform map names. */
+    static final Map<String, String> GATE_PARAMS = Map.of(
+        QbFirstLaunchConfig.GATE_SCHOLAR, QbParams.TREE_GATE_SCHOLAR,
+        QbFirstLaunchConfig.GATE_SPONSOR_APPLY, QbParams.TREE_GATE_SPONSOR_APPLY);
+
+    static final String MAP_CREATE = "qb:map:create";
+    static final String MAP_SAVE = "qb:map:save";
+
+    /**
+     * The official platform map, lit by Takers: made and saved as the system (which writes the platform's templates),
+     * submitted, approved by the first launch and waited for.
+     */
+    private void platformMapSteps(QbFirstLaunchConfig.PlatformMap map, List<FirstLaunchStep> steps) {
+        Map<String, String> name = texts(map.name());
+        Map<String, String> description = map.description() == null ? null : texts(map.description());
+        steps.add(FirstLaunchStep.run(MAP_CREATE, TreeProcesses.CREATE, results -> new TreeProcesses.CreateInput(
+            com.jabiz.quizbuks.tree.QbTrees.PLATFORM, com.jabiz.quizbuks.tree.QbTrees.TAKER, name, description))
+            .describedAs("Create the official platform map"));
+        steps.add(FirstLaunchStep.run(MAP_SAVE, TreeProcesses.SAVE, results -> {
+            TreeProcesses.TreeOutput created = results.output(MAP_CREATE, TreeProcesses.TreeOutput.class);
+            List<TreeProcesses.NodeInput> nodes = map.nodes().stream().map(node -> new TreeProcesses.NodeInput(null,
+                node.key(), texts(node.name()), node.description() == null ? null : texts(node.description()),
+                node.conditionOrPassed())).toList();
+            return new TreeProcesses.SaveInput(created.treeId(), created.revision(), name, description, nodes);
+        }).describedAs("Save the official platform map's nodes"));
+        steps.add(FirstLaunchStep.run("qb:map:submit", TreeProcesses.SUBMIT,
+            results -> new TreeProcesses.TreeInput(mapTreeId(results), null)).describedAs("Submit the platform map"));
+        steps.add(FirstLaunchStep.run("qb:approve:map", QbFirstLaunchProcesses.APPROVE,
+            results -> new QbFirstLaunchProcesses.ApproveInput()).describedAs("Approve the platform map"));
+        steps.add(FirstLaunchStep.await("qb:wait:map", QbFirstLaunchProcesses.READY,
+            results -> new QbFirstLaunchProcesses.ReadyInput(List.of(mapTreeId(results)), List.of(), List.of()))
+            .describedAs("Wait for the platform map"));
+    }
+
+    private static String mapTreeId(FirstLaunchResults results) {
+        return results.output(MAP_CREATE, TreeProcesses.TreeOutput.class).treeId();
+    }
+
+    private static String mapNodeId(FirstLaunchResults results, String key) {
+        String id = results.output(MAP_SAVE, TreeProcesses.TreeOutput.class).nodeIds().get(key);
+        if (id == null) {
+            throw new IllegalStateException("The platform map has no node " + key);
+        }
+        return id;
+    }
+
+    /** A name by language as the configuration writes it, as text. */
+    private static Map<String, String> texts(Map<String, Object> written) {
+        Map<String, String> texts = new LinkedHashMap<>();
+        written.forEach((language, text) -> {
+            if (text != null && !String.valueOf(text).isBlank()) {
+                texts.put(language, String.valueOf(text).strip());
+            }
+        });
+        return texts;
     }
 
     @Override
@@ -478,7 +551,12 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             @SuppressWarnings("unchecked")
             Map<String, Object> save = new LinkedHashMap<>((Map<String, Object>) publication.get("save"));
             save.put("rewardMethod", extra.rewardMethod());
-            if (extra.digital()) {
+            if (extra.official()) {
+                // An official quiz (the requester, 2026-12-13): bound to the platform map's node, no reward.
+                save.put("redeemDescription", null);
+                save.put("treeId", mapTreeId(results));
+                save.put("treeNodeId", mapNodeId(results, extra.platformNode()));
+            } else if (extra.digital()) {
                 // Q119m: a digital prize, the configuration's delivery and description or else the package's.
                 Map<String, Object> settings = publication(made, ((PackagePlan.Step.PublicationStep) step).name())
                     .settings();

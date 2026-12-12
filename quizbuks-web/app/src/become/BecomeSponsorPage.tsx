@@ -26,8 +26,9 @@ import { publicationHref } from './ScholarIntro'
  * move): what Sponsors do, then the card of the gate. Its node not lit (㉕): its name, how many conditions and how many
  * must hold, each condition lit or not (from `qb.app.tree`), and "开始挑战" to the quiz bound to it. Lit (㉕d): when,
  * and "申请成为发起方", the platform's signed-in join as before (the sign-up guard decides, and says why when it does
- * not let them). While the gate is not set up the apply button stays, as it was in the settings. A Sponsor already
- * goes to their own page.
+ * not let them). While the gate is not set up (only a system the first launch did not set up: it names the gate,
+ * the requester's decision of 2026-12-13) the page says applying is not open and gives no apply button, which could
+ * only be refused (audit B-02). A Sponsor already goes to their own page.
  */
 export function BecomeSponsorPage({ country }: { country: string | null }) {
   const { t, i18n } = useTranslation(APP)
@@ -68,7 +69,9 @@ export function BecomeSponsorPage({ country }: { country: string | null }) {
         )
         : gate && gate.enabled && !gate.open
           ? <GateToLight gate={gate} country={country} language={i18n.language} />
-          : <Apply gate={gate ?? null} language={i18n.language} />}
+          : gate && gate.enabled
+            ? <Apply gate={gate} language={i18n.language} />
+            : <NotOpen />}
     </section>
   )
 }
@@ -163,35 +166,38 @@ function durationWords(seconds: number, language: string): string {
 }
 
 /**
- * ㉕d: the gate's node is lit (or no gate is set up yet: the apply button as the settings had it). Applying is the
- * platform's signed-in join; the server decides.
+ * The gate is not set up (no board: a system the first launch did not set up): applying is not open, and there is no
+ * apply button, which the sign-up guard could only refuse (audit B-02).
  */
-function Apply({ gate, language }: { gate: PlatformGate | null; language: string }) {
+function NotOpen() {
+  const { t } = useTranslation(APP)
+  return (
+    <p className="text-muted-foreground mt-3 text-[13px] leading-[1.6]" data-testid="become-sponsor-not-open">
+      {t('become.sponsor.notOpen')}
+    </p>
+  )
+}
+
+/** ㉕d: the gate's node is lit. Applying is the platform's signed-in join; the server decides. */
+function Apply({ gate, language }: { gate: PlatformGate; language: string }) {
   const { t } = useTranslation(APP)
   const join = useMutation({ mutationFn: () => joinEntry('sponsor') })
-  const lit = !!gate?.enabled && gate.open
-  const nodeName = pickText(i18nOf(gate?.nodeName) as I18nText | null, language).text
+  const nodeName = pickText(i18nOf(gate.nodeName) as I18nText | null, language).text
   return (
     <>
-      {lit ? (
-        // ㉕d: a tinted box with the lit node as the maps draw it (gold ring), as the board has it.
-        <div className="bg-muted mt-3 flex items-center gap-2 rounded-[18px] px-3.5 py-3" data-testid="become-sponsor-lit">
-          <svg aria-hidden width={46} height={46} className="shrink-0" data-testid="become-sponsor-lit-glyph">
-            <NodeGlyph cx={23} cy={23} r={13} state="LIT" gold />
-          </svg>
-          <span className="flex flex-col gap-0.5">
-            <b className="text-[16px] font-extrabold">{t('become.sponsor.litTitle', { node: nodeName })}</b>
-            <span className="text-muted-foreground text-[13px]">
-              {t('become.sponsor.litMeta', { when: litWhen(gate?.litAt ?? null, language, new Date(),
-                (time) => t('become.today', { time })) })}
-            </span>
+      {/* ㉕d: a tinted box with the lit node as the maps draw it (gold ring), as the board has it. */}
+      <div className="bg-muted mt-3 flex items-center gap-2 rounded-[18px] px-3.5 py-3" data-testid="become-sponsor-lit">
+        <svg aria-hidden width={46} height={46} className="shrink-0" data-testid="become-sponsor-lit-glyph">
+          <NodeGlyph cx={23} cy={23} r={13} state="LIT" gold />
+        </svg>
+        <span className="flex flex-col gap-0.5">
+          <b className="text-[16px] font-extrabold">{t('become.sponsor.litTitle', { node: nodeName })}</b>
+          <span className="text-muted-foreground text-[13px]">
+            {t('become.sponsor.litMeta', { when: litWhen(gate.litAt, language, new Date(),
+              (time) => t('become.today', { time })) })}
           </span>
-        </div>
-      ) : (
-        <p className="text-muted-foreground mt-3 text-[13px] leading-[1.6]" data-testid="become-sponsor-not-open">
-          {t('become.sponsor.notOpen')}
-        </p>
-      )}
+        </span>
+      </div>
       {join.isError && (
         <Alert variant="destructive" className="mt-3" data-testid="become-sponsor-refused">
           <AlertDescription>{problemText(join.error)}</AlertDescription>

@@ -7,7 +7,9 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * F-LAUNCH Q4 (docs/quizbuks/plans/impl/F-LAUNCH.md section 9): the application started on an empty database with the
  * sample handed to the requester (docs/quizbuks/first-launch-sample/, its end date moved by
  * tools/quizbuks/first-launch-e2e-config.sh) and no first administrator. Its content phase makes the operator, its
- * lead's Sponsor with the package's quiz, graph and publication; a Taker answers that publication. The lead (account-b,
+ * lead's Sponsor with the package's quiz, graph and publication, the official platform map with its two official quizzes,
+ * and names the map's nodes in the scholar and Sponsor gates (the requester, 2026-12-13). A Taker first answers the
+ * official quiz that makes them a Taker, then the spring publication. The lead (account-b,
  * whose roles make nobody an administrator, so no operator's confirmation is needed) sets a password from the mailed
  * invitation, signs in at /admin/ and binds a second factor, and once the job jabiz.first-launch has granted the
  * configured roles signs in at /operator/ and sees their operator. Mail is read from the tests' Mailpit.
@@ -17,6 +19,8 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
 
 const HANDLE = 'official-sample'
 const PUBLICATION = '春季答题'
+/** The official quiz on the platform map's node the scholar gate names: a new Taker answers it first. */
+const SCHOLAR_QUIZ = '怎样成为学者'
 const OPERATOR = '官方运营'
 const LEAD = 'b@example.com'
 /** The platform's invitation in the account's language (the sample's accounts are in Chinese). */
@@ -27,19 +31,21 @@ const ANSWERS: Record<string, string> = {
   '东京的樱花一般几月开？': '三月下旬',
   '下图是什么花？': '樱花',
   '郁金香是春天开的花吗？': '是',
+  '在这里答题的人叫什么？': '学者',
+  '答题之前要看什么？': '发起方给出的视频与说明',
 }
 
-/** The publication of the sample, once the content phase has put it live (503 until then). */
-async function livePublication(request: APIRequestContext): Promise<string> {
+/** A publication of the sample, once the content phase has put it live (503 until then). */
+async function livePublication(request: APIRequestContext, name = PUBLICATION): Promise<string> {
   let id = ''
   await expect.poll(async () => {
     const response = await request.get('/api/public/queries/qb.public.sponsor-page-publications',
       { params: { 'p.handle': HANDLE } })
     if (!response.ok()) return response.status()
     const items = ((await response.json()).items ?? []) as { publicationId: string; name: string }[]
-    id = items.find((item) => item.name === PUBLICATION)?.publicationId ?? ''
+    id = items.find((item) => item.name === name)?.publicationId ?? ''
     return id ? 'live' : 'not yet'
-  }, { message: 'the first launch puts the sample publication live', timeout: 300_000, intervals: [2_000] })
+  }, { message: `the first launch puts the sample publication ${name} live`, timeout: 300_000, intervals: [2_000] })
     .toBe('live')
   return id
 }
@@ -59,6 +65,42 @@ async function freshCode(secret: string): Promise<string> {
   return totp(secret)
 }
 
+/** Waits until the Taker has lit the node the scholar gate names (the lighting follows the pass by an event). */
+async function untilScholar(request: APIRequestContext, token: string) {
+  await expect.poll(async () => {
+    const response = await request.post('/api/queries/qb.app.platform-gates', {
+      headers: { Authorization: `Bearer ${token}` }, data: { params: { at: new Date().toISOString() } },
+    })
+    if (!response.ok()) return response.status()
+    const rows = ((await response.json()).items ?? []) as { gate: string; enabled: boolean; gateOpen: boolean }[]
+    const scholar = rows.find((row) => row.gate === 'scholar')
+    return scholar?.enabled && scholar.gateOpen ? 'lit' : 'not yet'
+  }, { message: 'the official quiz lights the scholar node', timeout: 60_000, intervals: [1_000] }).toBe('lit')
+}
+
+/** Answers the publication's questions right, from its page, and checks the result. */
+async function answer(page: Page, publicationId: string, name: string, count: number) {
+  await page.goto(`/taker/p/${publicationId}`)
+  await expect(page.getByTestId('detail-name')).toHaveText(name)
+  await page.getByTestId('detail-start').click()
+  await expect(page).toHaveURL(/\/play\/[^/]+$/)
+  for (let i = 1; i <= count; i++) {
+    await expect(page.getByTestId('play-progress')).toContainText(`Question ${i} of ${count} ·`)
+    const stem = (await page.getByTestId('play-question').innerText()).trim()
+    const right = Object.entries(ANSWERS).find(([question]) => stem.includes(question))?.[1]
+    expect(right, `a question of the sample: ${stem}`).toBeDefined()
+    const saved = page.waitForResponse((r) => r.url().includes('/api/processes/QB_ATTEMPT_SAVE/') && r.ok())
+    await page.getByRole('radio', { name: right, exact: true }).click()
+    await saved
+    if (i < count) await page.getByTestId('play-next').click()
+  }
+  await page.getByTestId('play-submit').click()
+  await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
+  await expect(page).toHaveURL(/\/result\/[^/]+$/)
+  await expect(page.getByTestId('result-score')).toHaveText(`${count} / ${count} points · passed`)
+  await expect(page.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
+}
+
 /** Fills in and sends a sign-in page's password form (`/admin/login`, `/operator/login`). */
 async function submitPassword(page: Page, userName: string) {
   await page.getByPlaceholder('User name', { exact: true }).fill(userName)
@@ -72,28 +114,14 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   test.setTimeout(600_000)
   const publicationId = await livePublication(request)
 
-  // A Taker opens the publication the first launch put live and answers it.
+  // A Taker: the scholar gate is named, so the spring publication waits until the official quiz has made them a
+  // Taker (its node lit); then they answer it.
+  const scholarQuiz = await livePublication(request, SCHOLAR_QUIZ)
   const me = await taker(request, 'Fumi')
   await signIn(page, '/taker/', me.email)
-  await page.goto(`/taker/p/${publicationId}`)
-  await expect(page.getByTestId('detail-name')).toHaveText(PUBLICATION)
-  await page.getByTestId('detail-start').click()
-  await expect(page).toHaveURL(/\/play\/[^/]+$/)
-  for (let i = 1; i <= 3; i++) {
-    await expect(page.getByTestId('play-progress')).toContainText(`Question ${i} of 3 ·`)
-    const stem = (await page.getByTestId('play-question').innerText()).trim()
-    const answer = Object.entries(ANSWERS).find(([question]) => stem.includes(question))?.[1]
-    expect(answer, `a question of the sample: ${stem}`).toBeDefined()
-    const saved = page.waitForResponse((r) => r.url().includes('/api/processes/QB_ATTEMPT_SAVE/') && r.ok())
-    await page.getByRole('radio', { name: answer, exact: true }).click()
-    await saved
-    if (i < 3) await page.getByTestId('play-next').click()
-  }
-  await page.getByTestId('play-submit').click()
-  await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
-  await expect(page).toHaveURL(/\/result\/[^/]+$/)
-  await expect(page.getByTestId('result-score')).toHaveText('3 / 3 points · passed')
-  await expect(page.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
+  await answer(page, scholarQuiz, SCHOLAR_QUIZ, 2)
+  await untilScholar(request, me.token)
+  await answer(page, publicationId, PUBLICATION, 3)
 
   // The lead: the invitation (sent once the content is in place), a password, the second factor, the roles.
   const lead = await browser.newContext()

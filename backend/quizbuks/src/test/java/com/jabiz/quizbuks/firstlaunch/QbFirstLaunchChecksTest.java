@@ -402,8 +402,9 @@ class QbFirstLaunchChecksTest {
         assertThat(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
             "SPONSOR_SENT", "digitalDescription", "Sent by mail.")))), template(), false)).isEmpty();
 
+        // (Production also needs the official platform map, which this document lacks.)
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(pool))), template(), true)))
-            .containsExactly("sampleProduction");
+            .containsExactly("sampleProduction", "platformMapMissing");
         // Codes come from nowhere but a sample: a pool without sampleDigital, or sampleDigital without codes to make.
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery", "POOL",
             "digitalDescription", "x")))), template(), false))).containsExactly("digitalCodes");
@@ -498,7 +499,9 @@ class QbFirstLaunchChecksTest {
     private static List<QbFirstLaunchChecks.Problem> warnings(Map<String, Object> document,
         List<FirstLaunchAccount> accounts) {
         FirstLaunchConfig config = config(document, accounts);
-        return QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config));
+        // These documents have no official platform map: that warning has a test of its own.
+        return QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)).stream()
+            .filter(problem -> !"platformMapMissing".equals(problem.code())).toList();
     }
 
     private static Map<String, Object> oneOperator(String lead, List<String> members) {
@@ -585,5 +588,109 @@ class QbFirstLaunchChecksTest {
         assertThat(QbFirstLaunchChecks.losesApprovals(List.of("QB_OPERATOR", "QB_ADMIN_FINANCE", "QB_ADMIN_CONTENT",
             "QB_TAKER", "QB_SPONSOR"))).isFalse();
         assertThat(QbFirstLaunchChecks.losesApprovals(List.of("NO_SUCH_ROLE"))).isFalse();
+    }
+
+    // ---- The official platform map: the gates to becoming a Taker and a Sponsor (the requester, 2026-12-13) -------
+
+    private static String officialTemplate() {
+        try (InputStream in = QbFirstLaunchChecksTest.class.getResourceAsStream(
+            "/first-launch/example/sponsors/package.official.template.json")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("__JPEG__", "/9j/AAAA")
+                .replace("__SIZE__", "4").replace("__HANDLE__", "shop").replace("__COMPANY__", "Shop")
+                .replace("__CONTACT__", "Ann");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Map<String, Object> officialQuiz(String node) {
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("platformNode", node);
+        extra.put("startAt", "launch");
+        extra.put("endAt", "2026-12-31T23:59+09:00");
+        return extra;
+    }
+
+    private static Map<String, Object> mapNode(String key, String gate) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("key", key);
+        node.put("name", Map.of("en", "Become " + key));
+        if (gate != null) {
+            node.put("gate", gate);
+        }
+        return node;
+    }
+
+    /** The example's shape: Tokyo's lead sponsor publishes the two official quizzes of the map's two gate nodes. */
+    private static Map<String, Object> withPlatformMap(Map<String, Object> scholarQuiz, Object account,
+        List<Map<String, Object>> nodes) {
+        Map<String, Object> publications = new LinkedHashMap<>(offline());
+        publications.put("How to become a scholar", scholarQuiz);
+        publications.put("How to become a Sponsor", officialQuiz("sponsor"));
+        Map<String, Object> tokyo = sponsor("tokyo", (String) account, List.of("OFFLINE_REDEEM"), publications);
+        // The checks read the same package for both sponsors: Kansai's lead publishes the official quizzes as well.
+        Map<String, Object> kansaiPublications = new LinkedHashMap<>(offline());
+        kansaiPublications.put("How to become a scholar", new LinkedHashMap<>(scholarQuiz));
+        kansaiPublications.put("How to become a Sponsor", officialQuiz("sponsor"));
+        Map<String, Object> document = withSponsors(tokyo,
+            sponsor("kansai", null, List.of("OFFLINE_REDEEM"), kansaiPublications));
+        document.put("platformMap", Map.of("name", Map.of("en", "The platform's map"), "nodes", nodes));
+        return document;
+    }
+
+    private static List<Map<String, Object>> bothGates() {
+        return List.of(mapNode("scholar", "scholar"), mapNode("sponsor", "sponsorApply"));
+    }
+
+    @Test
+    void theOfficialMapNamesBothGatesWithAnOfficialQuizEach() {
+        assertThat(check(withPlatformMap(officialQuiz("scholar"), null, bothGates()), officialTemplate(), true))
+            .isEmpty();
+
+        // A gate without a node, a gate on two nodes, an unknown gate, a key twice, a node without a name.
+        Map<String, Object> unnamed = mapNode("other", null);
+        unnamed.put("name", Map.of("en", " "));
+        assertThat(codes(check(withPlatformMap(officialQuiz("scholar"), null, List.of(mapNode("scholar", "scholar"),
+            mapNode("scholar", "scholar"), mapNode("x", "mystery"), unnamed)), officialTemplate(), false)))
+            .contains("platformGate", "platformNodeKey", "platformGateUnknown", "platformMapName")
+            // The Sponsor's quiz names a node the map lacks.
+            .contains("platformNodeUnknown");
+
+        // A gate's node without an official quiz.
+        Map<String, Object> elsewhere = officialQuiz("third");
+        List<Map<String, Object>> three = List.of(mapNode("scholar", "scholar"), mapNode("sponsor", "sponsorApply"),
+            mapNode("third", null));
+        assertThat(check(withPlatformMap(elsewhere, null, three), officialTemplate(), false))
+            .filteredOn(problem -> problem.code().equals("platformQuiz"))
+            .extracting(QbFirstLaunchChecks.Problem::params).containsExactly(Map.of("gate", "scholar", "node",
+                "scholar"));
+    }
+
+    @Test
+    void anOfficialQuizHasNoRewardAndIsAnOperatorsOwn() {
+        Map<String, Object> rewarded = officialQuiz("scholar");
+        rewarded.put("rewardMethod", "OFFLINE_REDEEM");
+        rewarded.put("redeemDescription", "At the till.");
+        assertThat(codes(check(withPlatformMap(rewarded, null, bothGates()), officialTemplate(), false)))
+            .containsOnly("platformReward");
+        // Another account's sponsor may not bind a platform map's node (PublicationNodes.mayBind).
+        assertThat(codes(check(withPlatformMap(officialQuiz("scholar"), "D", bothGates()), officialTemplate(),
+            false))).contains("platformNodeSponsor");
+        // Bound in the package as well.
+        String bound = officialTemplate().replaceFirst("\"node\": null",
+            "\"node\": { \"tree\": \"spring\", \"node\": \"basics\" }");
+        assertThat(codes(check(withPlatformMap(officialQuiz("scholar"), null, bothGates()), bound, false)))
+            .contains("platformNodeTwice");
+    }
+
+    @Test
+    void withoutTheMapProductionRefusesAndElsewhereWarns() {
+        assertThat(codes(check(valid()))).doesNotContain("platformMapMissing");
+        assertThat(codes(check(withSponsors(sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline()),
+            sponsor("kansai", null, List.of("OFFLINE_REDEEM"), offline())), template(), true)))
+            .contains("platformMapMissing");
+        FirstLaunchConfig config = config(valid());
+        assertThat(QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)))
+            .extracting(QbFirstLaunchChecks.Problem::code).contains("platformMapMissing");
     }
 }

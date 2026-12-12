@@ -278,8 +278,10 @@ public final class PublicationLifecycle {
         if (unpaidFees != null) {
             ctx.reject(unpaidFees);
         }
-        // F-S4c: a challenge pays nothing; no reward method is asked of it (PublicationProcesses#save).
-        if (!Boolean.TRUE.equals(publication.get("forSponsors"))) {
+        // F-S4c: a challenge pays nothing, nor does a bound publication whose tiers are all 0: no reward method is
+        // asked of it (PublicationEditing#paysNothing).
+        if (!Boolean.TRUE.equals(publication.get("forSponsors")) && !PublicationEditing.paysNothing(
+            publication.get("treeNodeId"), PublicationEditing.tiersOf(list(ctx, TIERS)))) {
             PublicationEditing.methodProblems(ctx, PublicationEditing.methodOf(publication.attributes()))
                 .forEach(ctx::reject);
         }
