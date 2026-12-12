@@ -47,7 +47,7 @@ export const en = {
         title: 'Takers',
         text: 'Short quizzes about the shops and products around you. Learn something, pass, collect a real prize, light up your knowledge map.',
         bullets: ['Two to five questions, about two minutes', 'A prize in store, or a digital one in the app', 'Light up nodes, earn certificates', 'Runs in the browser; add it to your home screen'],
-        more: 'How answering works',
+        more: 'How a challenge works',
       },
       sponsors: {
         title: 'Sponsors',
@@ -165,7 +165,7 @@ export const en = {
     title: 'Get to know the places around you and light up your map.',
     lead: 'Shops, cafés and venues publish short quizzes about themselves. Answer in two minutes on your phone, pass to collect a prize in store or a digital one, light up nodes and earn certificates.',
     sections: [
-      { title: 'How answering works', text: 'Open a quiz from a link, a QR code, your home page or a knowledge map. Read, answer within the time limit, and see the result at once.',
+      { title: 'How a challenge works', text: 'Open a quiz from a link, a QR code, your home page or a knowledge map. Read, answer within the time limit, and see the result at once.',
         steps: [
           { title: 'Open', text: 'Scan in the shop, tap a link, or pick a node open to challenge on a map.' },
           { title: 'Answer', text: 'Two to five questions, a few minutes at most. Once per quiz.' },
@@ -175,7 +175,7 @@ export const en = {
       { title: 'Light up your knowledge map', text: `${BRAND.names.en}’s platform map and every Sponsor’s map show the whole picture: what you have lit, what you can challenge now, what is still missing. A lit node carries a certificate you can show and anyone can verify online.`,
         bullets: ['The whole map at a glance', 'Pass a challenge to light a node', 'Certificates to show and verify'] },
       { title: 'Prizes worth the trip', text: 'Most quizzes reward with a prize you collect in person: a coffee, a discount, a sample; some give digital coupons and codes straight in the app.',
-        bullets: ['Scan the shop’s code in store, or show your claim code', 'Digital prizes open under “My benefits”', 'Your history keeps every quiz and prize', 'Email invitations sign you in with one tap'] },
+        bullets: ['Scan the shop’s code in store, or show your claim code', 'Digital prizes open under “Prizes” in the side menu', 'Your history keeps every quiz and prize', 'Email invitations sign you in with one tap'] },
       { title: 'Your answers are yours', text: 'Sponsors see how many answered and how well, not who you are. Your email is for signing in and for the mail you ask for; every email has an unsubscribe link.',
         cards: [
           { icon: 'shield', title: 'No data for sale', text: `${BRAND.names.en} does not sell or share your data with Sponsors.` },

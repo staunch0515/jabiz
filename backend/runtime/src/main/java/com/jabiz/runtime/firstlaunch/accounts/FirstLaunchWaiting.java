@@ -56,9 +56,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *       {@code remind-after}), the configured roles that do not make an administrator ({@code SEC_USER_ROLE_ASSIGN}),
  *       the waiting role's withdrawal once a configured role is in effect;</li>
  *   <li>per account again (key: {@code x} and the user id's 32 hex digits): the roles that make an administrator
- *       (decision D51) - only once the operator confirmed the account's fingerprint
- *       ({@code jabiz.first-launch.confirm-admins}); until then the log names the account by its place and user id,
- *       with the fingerprint (once an hour);</li>
+ *       (decision D51), in a transaction of their own after the others; like them once the account accepted its
+ *       invitation and bound a second factor, with no operator's confirmation (decision D98);</li>
  *   <li>the end (key: {@code end}): once every role is in effect or handed over to the administrators' approval, the
  *       run ends {@code DONE}; past {@code jabiz.first-launch.deadline} it ends {@code EXPIRED}. Either way the waiting
  *       role is disabled for good and the report goes to the report accounts and the log.</li>
@@ -314,8 +313,7 @@ public class FirstLaunchWaiting {
         String item = String.valueOf(ctx.get(ITEM));
         Instant now = ctx.opTime();
         List<GrantPlan.Account> accounts = accounts(state);
-        String runId = state.run().runId().toString();
-        List<Action> actions = GrantPlan.next(runId, accounts, settings.confirmed(), now, settings.remindAfter());
+        List<Action> actions = GrantPlan.next(accounts, now, settings.remindAfter());
         String reason = REASON + state.run().configHash();
         if (END.equals(item)) {
             return end(state, accounts, now, settings, messages, handlers, throttle, ready);
@@ -366,16 +364,6 @@ public class FirstLaunchWaiting {
                         invite.add(new InvitationProcesses.InviteInput(user, InvitationProcesses.DEFAULT_ENTRY));
                         log.warn("First launch: account {} (user {}) has not accepted its invitation after {};"
                             + " invited once more", reminded.key(), user, settings.remindAfter());
-                    }
-                }
-                case Action.AwaitConfirmation awaiting -> {
-                    if (administrators && throttle.due("confirm:" + awaiting.fingerprint(), now)) {
-                        FirstLaunchAccountStore.Facts facts = state.facts().get(user);
-                        log.warn("First launch: account {} (user {}) accepted its invitation at {} and bound a second"
-                            + " factor at {}. It gets an administrator's role only once the operator has confirmed"
-                            + " it with the person: fingerprint {}. Add it to JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS and"
-                            + " restart.", awaiting.key(), user, facts.acceptedAt(), facts.mfaConfirmedAt(),
-                            awaiting.fingerprint());
                     }
                 }
             }

@@ -190,7 +190,7 @@ export const quizMessages = {
     versionContent: '{{label}} の内容',
     unreadable: 'このバージョンの内容は表示できません。',
     draft: '下書き（主催者が現在編集している内容）',
-    draftHint: 'まだバージョンではありません。受験者に見えるのは公開されたバージョンの内容だけです。',
+    draftHint: 'まだバージョンではありません。テイカーに見えるのは公開されたバージョンの内容だけです。',
   },
 }
 
@@ -273,7 +273,7 @@ export const publicationsMessages = {
     sentBack: '差し戻し',
     period: '期間',
     periodValue: '{{start}} – {{end}}',
-    participants: '参加者数',
+    participants: 'テイカー数',
     completed: '完了数',
     winners: '当選者数',
     attempts: '受験',

@@ -85,7 +85,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.getByTestId('account-mail-reminders-change').click()
     const preferences = page.getByTestId('account-mail-reminders-change-dialog')
     // Each of them once, by name (a notification added later adds a row, not a failure here).
-    for (const name of ['Publications short of funds', 'Publication ended', 'Platform fee Kudos expiring',
+    for (const name of ['Publications short of funds', 'Publication ended', 'Granted credit expiring',
       'Exposures nearly used up']) {
       await expect(preferences.getByTestId('mail-preference').filter({ hasText: name })).toHaveCount(1)
     }

@@ -29,6 +29,26 @@ export const STOP_WORDS = [
   // The same day, later: 模版 (the sponsor's quiz) and 答卷 (the quiz a taker answers) are 知识问答 too.
   { word: /模版/g, use: '知识问答', zhOnly: true },
   { word: /答卷/g, use: '知识问答', zhOnly: true },
+  // 2026-12-12 launch audit (A-08～A-10, A-18, A-20, B-12, B-13, C-1, C-6, E-10): the one who answers is never a
+  // customer, the counter's code is 领奖码, buttons say 挑战 (never 去答), the granted credit is 赠送额度, the library is
+  // 素材库, the platform is not 总部, and watching a video is no longer needed before answering (Q121b).
+  { word: /顾客/g, use: '学者', launchAudit: true },
+  { word: /お客様/g, use: 'テイカー / 主催者', launchAudit: true },
+  { word: /\bcustomers?\b/gi, use: 'Taker', textsOnly: true, launchAudit: true },
+  { word: /通行码/g, use: '领奖码', launchAudit: true },
+  { word: /去答/g, use: '挑战 / 去挑战', zhOnly: true, launchAudit: true },
+  { word: /平台费 ?Kudos/g, use: '赠送额度', launchAudit: true },
+  { word: /\bplatform fee Kudos\b/gi, use: 'granted credit', textsOnly: true, launchAudit: true },
+  { word: /プラットフォーム料金の ?Kudos|利用料 ?(?:クドス|Kudos)/g, use: '付与クレジット', launchAudit: true },
+  { word: /资源库/g, use: '素材库', launchAudit: true },
+  { word: /リソースライブラリ/g, use: '素材ライブラリ', launchAudit: true },
+  { word: /参加者|受験者|解答者/g, use: 'テイカー', launchAudit: true },
+  { word: /客户匹配/g, use: '受众', launchAudit: true },
+  { word: /顧客マッチング/g, use: '対象', launchAudit: true },
+  { word: /总部/g, use: '平台', launchAudit: true },
+  { word: /赞助商/g, use: '发起方', launchAudit: true },
+  { word: /看完(?:才能|即可)答|须先?看完|見終わってから回答|見れば回答/g, use: '（不再要求看完视频，Q121b）', launchAudit: true },
+  { word: /\bmust (?:be )?watch(?:ed)?\b/gi, use: '(watching is no longer required, Q121b)', textsOnly: true, launchAudit: true },
 ]
 
 /** A line of Chinese text: Han characters and no kana (a Japanese line has kana, and keeps クイズ / Quiz). */
@@ -46,7 +66,8 @@ const SCANNED = [
   { dir: 'quizbuks-web/biz/src', ext: ['.mjs', '.json', '.js'] },
   { dir: 'quizbuks-web/brands', ext: ['.json'] },
   { dir: 'backend/quizbuks/admin-extension/src', ext: ['.ts', '.tsx'] },
-  { dir: 'backend/quizbuks/src/main/resources', ext: ['.properties', '.txt', '.json', '.sql', '.html', '.zh.md'] },
+  // The AI help's manuals in all three languages (the launch audit, 2026-12-12: the Japanese and English ones too).
+  { dir: 'backend/quizbuks/src/main/resources', ext: ['.properties', '.txt', '.json', '.sql', '.html', '.zh.md', '.ja.md', '.en.md'] },
   // The code's display texts: role names, dictionaries, legal drafts' titles. Its comments are in English.
   { dir: 'backend/quizbuks/src/main/java', ext: ['.java'], cjkOnly: true },
   { dir: 'docs/quizbuks/legal', ext: ['.md'] },
@@ -94,6 +115,19 @@ const RETIRED_DOCS = [
   'docs/quizbuks/first-launch-guide.md',
 ]
 
+/**
+ * The launch audit's words (2026-12-12, `launchAudit` above) are not yet looked for in the texts another work package
+ * rewrites at the same time: the help centre's drafts, the legal drafts, the troubleshooting entries and the business
+ * site (their wording, 顾客 / お客様 / customers for a Sponsor's own clientele included, is decided there). Remove a
+ * folder from this list once its texts follow the glossary.
+ */
+export const LAUNCH_AUDIT_PENDING = [
+  'docs/quizbuks/help/',
+  'docs/quizbuks/legal/',
+  'docs/quizbuks/troubleshooting.md',
+  'quizbuks-web/biz/',
+]
+
 /** Files whose texts may keep a word, each with the reason. */
 export const EXCEPTIONS = [
   {
@@ -139,9 +173,11 @@ function helpTexts() {
 export function findOldTerms() {
   const problems = []
   const check = (file, lineNo, text, cjkOnly) => {
-    for (const { word, use, zhOnly } of STOP_WORDS) {
+    for (const { word, use, zhOnly, textsOnly, launchAudit } of STOP_WORDS) {
+      if (launchAudit && LAUNCH_AUDIT_PENDING.some((path) => file.startsWith(path))) continue
       if (cjkOnly && word.flags.includes('i')) continue
       if (zhOnly && !isChinese(text)) continue
+      if (textsOnly && (cjkOnly || !isText(file) || isComment(file, text))) continue
       for (const match of text.matchAll(word)) {
         if (EXCEPTIONS.some((e) => e.file === file && e.word.test(match[0]))) continue
         problems.push(`${file}:${lineNo} ${match[0]} (use ${use})`)
@@ -201,6 +237,24 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.equal([...'打开这个 Quiz'.matchAll(quiz.word)].length, 1)
   assert.equal([...'QuizBuks 的 quizId'.matchAll(quiz.word)].length, 0)
   assert.ok(isChinese('打开这个 Quiz') && !isChinese('クイズ Quiz を開く') && !isChinese('Open the Quiz'))
+  // The launch audit's words (2026-12-12), in all three languages.
+  const hits = (text) => STOP_WORDS.filter((w) => w.launchAudit && (!w.zhOnly || isChinese(text)))
+    .flatMap(({ word }) => [...text.matchAll(word)].map((m) => m[0]))
+  assert.deepEqual(hits('请顾客出示通行码'), ['顾客', '通行码'])
+  assert.deepEqual(hits('お客様の QR コード'), ['お客様'])
+  assert.deepEqual(hits("Scan the customer's QR code"), ['customer'])
+  assert.deepEqual(hits('去答题'), ['去答'])
+  assert.deepEqual(hits('去挑战'), [])
+  assert.deepEqual(hits('你的平台费 Kudos 即将到期'), ['平台费 Kudos'])
+  assert.deepEqual(hits('Your platform fee Kudos expire'), ['platform fee Kudos'])
+  assert.deepEqual(hits('プラットフォーム料金の Kudos と利用料クドス'), ['プラットフォーム料金の Kudos', '利用料クドス'])
+  assert.deepEqual(hits('在资源库中'), ['资源库'])
+  assert.deepEqual(hits('参加者数、受験者、解答者ごと'), ['参加者', '受験者', '解答者'])
+  assert.deepEqual(hits('参加費'), [])
+  assert.deepEqual(hits('客户匹配、顧客マッチング'), ['客户匹配', '顧客マッチング'])
+  assert.deepEqual(hits('请联系总部；赞助商认证'), ['总部', '赞助商'])
+  assert.deepEqual(hits('看完才能答题；看完即可答题；学者须先看完'), ['看完才能答', '看完即可答', '须先看完'])
+  assert.deepEqual(hits('Takers must watch it'), ['must watch'])
   // A scanned folder holds files: a moved folder would make the first test pass by finding nothing.
   for (const { dir, ext } of SCANNED.filter((s) => !s.dir.includes('maintenance'))) {
     assert.ok([...files(join(ROOT, dir), ext)].length > 0, `${dir} has no files to scan`)

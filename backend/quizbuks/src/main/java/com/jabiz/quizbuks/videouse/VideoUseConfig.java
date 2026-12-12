@@ -185,7 +185,7 @@ public class VideoUseConfig {
         return StaticDictionary.define(QbVideoUses.PRICING_DICTIONARY, d -> d
             .item(VideoUseRules.FIXED, "en", "Fixed price", "zh", "固定价", "ja", "固定価格")
             .item(VideoUseRules.PER_MILLE, "en", "Per 1,000 exposures", "zh", "按千次曝光", "ja", "表示 1,000 回あたり")
-            .item(VideoUseRules.PER_TAKER, "en", "Per Taker who went on to answer", "zh", "按去答题的人数",
+            .item(VideoUseRules.PER_TAKER, "en", "Per Taker who went on to answer", "zh", "按去挑战的人数",
                 "ja", "回答に進んだテイカー 1 人あたり"));
     }
 

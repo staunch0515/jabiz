@@ -113,7 +113,7 @@ export const helpMessages = {
   },
   zh: {
     title: '客服对话',
-    description: '转人工的 AI 帮助对话。总部回答学者与运营商的直营发起方；运营商回答辖下的发起方。回复会以站内信送达用户。',
+    description: '转人工的 AI 帮助对话。平台回答学者与运营商的直营发起方；运营商回答辖下的发起方。回复会以站内信送达用户。',
     filter: '显示',
     filters: { open: '未结束', waiting: '等我们回复', all: '全部' },
     table: '转人工的对话',
@@ -122,7 +122,7 @@ export const helpMessages = {
       last: '最近活动' },
     entries: { app: '学者', sponsor: '发起方' },
     waitingFor: { STAFF: '我们', USER: '用户' },
-    headquarters: '总部',
+    headquarters: '平台',
     statuses: { OPEN: '进行中', ESCALATED: '已转人工', CLOSED: '已结束' },
     closeReasons: { USER: '用户结束', STAFF: '客服结束', RESOLVED: '已解决', AUTO: '无回应自动结束' },
     open: '打开',

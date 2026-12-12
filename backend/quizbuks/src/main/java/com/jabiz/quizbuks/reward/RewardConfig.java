@@ -416,7 +416,7 @@ public class RewardConfig {
             .item(RedemptionStatus.KIND_ROTATING, "en", "Code on the Sponsor app's screen", "zh", "发起方屏幕上的码",
                 "ja", "主催者ページに表示されるコード")
             .item(RedemptionStatus.KIND_PRINTED, "en", "Printed code", "zh", "打印的固定码", "ja", "印刷したコード")
-            .item(RedemptionStatus.KIND_PASS, "en", "Taker's pass", "zh", "学者的通行码", "ja", "テイカーのパス"));
+            .item(RedemptionStatus.KIND_PASS, "en", "Taker's pass", "zh", "学者的领奖码", "ja", "テイカーのパス"));
     }
 
     @Bean

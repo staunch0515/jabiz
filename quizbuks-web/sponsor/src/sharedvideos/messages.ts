@@ -59,7 +59,7 @@ const en = {
     },
     field: {
       title: 'Shared video',
-      hint: 'Show a video another Sponsor shares in this publication: it becomes the video of its card (unless your quiz has a video to watch before answering). The video was reviewed once; it needs no review again. If it is ever taken down as illegal or infringing, this publication ends; that is not a breach on your part.',
+      hint: 'Show a video another Sponsor shares in this publication: it becomes the video of its card (unless your quiz has a video set to show on the home page). The video was reviewed once; it needs no review again. If it is ever taken down as illegal or infringing, this publication ends; that is not a breach on your part.',
       none: 'No shared video: the publication shows its quiz\'s own videos.',
       choose: 'Choose from the catalog',
       change: 'Choose another',
@@ -142,7 +142,7 @@ const zh: typeof en = {
     },
     field: {
       title: '共享视频',
-      hint: '在这个发布中展示其他发起方共享的视频：它成为发布卡片上的视频（除非你的知识问答有"看完才能答题"的视频）。这个视频已审核过一次，不需要再审核。如果它日后因违法或侵权被下架，这个发布随之结束；这不算你的违约。',
+      hint: '在这个发布中展示其他发起方共享的视频：它成为发布卡片上的视频（除非你的知识问答有设为"显示在首页"的视频）。这个视频已审核过一次，不需要再审核。如果它日后因违法或侵权被下架，这个发布随之结束；这不算你的违约。',
       none: '不用共享视频：发布展示知识问答自己的视频。',
       choose: '从共享目录选择',
       change: '另选一个',
@@ -225,7 +225,7 @@ const ja: typeof en = {
     },
     field: {
       title: '共有動画',
-      hint: 'ほかの主催者が共有している動画をこの公開で表示します。公開カードの動画になります（クイズに「見てから回答」の動画がある場合を除く）。この動画は一度審査済みで、改めて審査する必要はありません。違法または権利侵害で公開停止された場合、この公開は終了します。あなたの違反にはなりません。',
+      hint: 'ほかの主催者が共有している動画をこの公開で表示します。公開カードの動画になります（クイズに「ホームに表示」の動画がある場合を除く）。この動画は一度審査済みで、改めて審査する必要はありません。違法または権利侵害で公開停止された場合、この公開は終了します。あなたの違反にはなりません。',
       none: '共有動画なし：公開はクイズ自身の動画を表示します。',
       choose: 'カタログから選ぶ',
       change: 'ほかを選ぶ',

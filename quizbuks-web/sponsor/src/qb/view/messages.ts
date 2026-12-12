@@ -136,7 +136,6 @@ const en = {
     hasVideo: 'With a video',
     // F-S15: a video file that does not play: its link instead.
     openVideo: 'Open the video',
-    watchFirst: 'Watch to answer',
     upTo: 'Up to {{amount}}',
     entryFee: 'Entry fee {{amount}}',
     sponsorPage: "{{name}}'s page",
@@ -285,7 +284,6 @@ const zh: typeof en = {
     videoTitle: '视频：{{name}}',
     hasVideo: '有视频',
     openVideo: '打开视频',
-    watchFirst: '看完即可答题',
     upTo: '最高 {{amount}}',
     entryFee: '报名费 {{amount}}',
     sponsorPage: '{{name}}的主页',
@@ -430,7 +428,6 @@ const ja: typeof en = {
     videoTitle: '動画：{{name}}',
     hasVideo: '動画あり',
     openVideo: '動画を開く',
-    watchFirst: '見れば回答できる',
     upTo: '最高 {{amount}}',
     entryFee: '参加費 {{amount}}',
     sponsorPage: '{{name}}のページ',

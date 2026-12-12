@@ -210,7 +210,7 @@ const zh = {
     seeAll: '查看全部',
     noAnswers: '还没有答过知识问答',
     noAnswersHint: '你答过的知识问答会出现在这里。',
-    toQuizzes: '去答题',
+    toQuizzes: '去挑战',
   },
   settings: {
     search: '搜索设置',

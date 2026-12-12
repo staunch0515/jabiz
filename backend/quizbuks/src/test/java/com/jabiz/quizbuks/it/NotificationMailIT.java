@@ -661,8 +661,8 @@ class NotificationMailIT extends PayoutItSupport {
         assertThat((List<Map<String, Object>>) atConsole.get("templates"))
             .extracting(row -> row.get("template") + " " + row.get("displayName"))
             .containsExactlyInAnyOrder("qb.publication.funds-short 公開の残高不足", "qb.publication.ended 公開の終了",
-                // F-M2: the reminder of platform fee Kudos expiring.
-                "qb.fee-credit.expiring プラットフォーム料金の Kudos の期限",
+                // F-M2: the reminder of granted credit expiring.
+                "qb.fee-credit.expiring 付与クレジットの期限",
                 // F-M8: the reminder that the exposures bought are nearly used up.
                 "qb.publication.exposure-low 露出の残りがわずか",
                 // Q119v (R2): what waits for the Sponsor, at most once an hour each.
