@@ -1,13 +1,24 @@
-import { expect, expectAccessible, prepareQuizbuks, rows, signIn, test, setAppearance } from './support'
-import { earnReward, takerInJapan } from './wallet'
+import { expect, expectAccessible, prepareQuizbuks, rows, setControlledParam, signIn, test, setAppearance } from './support'
+import { earnReward, payoutSwitches, takerInJapan } from './wallet'
 
 /**
  * The app's wallet (docs/quizbuks/plans/QP-pages.md, QP4): the Kudos earned and the transactions, then the payout
  * account opened through the Stripe stub's onboarding, enabled once the server recorded Stripe's signed report. axe
- * checks every page in both appearances, at a phone's width (and the wallet at a desktop's).
+ * checks every page in both appearances, at a phone's width (and the wallet at a desktop's). While neither transfers
+ * nor bank withdrawals are on (the first launch, E-2) none of it is offered and its pages say "not open yet".
  */
+let restoreSwitches: (() => Promise<void>) | undefined
+
+// Payout accounts are opened only while transfers (or bank withdrawals) are on (launch audit E-2): on for these tests,
+// as they were after.
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
+  restoreSwitches = await payoutSwitches(request, true)
+})
+
+test.afterEach(async () => {
+  await restoreSwitches?.()
+  restoreSwitches = undefined
 })
 
 const MY_PAYOUT_ACCOUNT = 'urn:jabiz:dataset:taker:QbPayoutAccount'
@@ -95,4 +106,45 @@ test('an expired onboarding link leads to a new one', async ({ page, request }) 
   await expectAccessible(page, 'app payout unfinished')
   await page.getByTestId('payout-onboard').click()
   await page.waitForURL(first, { timeout: 30_000 })
+})
+
+test('while transfers and bank withdrawals are both off, nothing about being paid is offered (E-2)', async ({ page,
+  request }) => {
+  test.setTimeout(120_000)
+  // The first launch's switches; the test's afterEach puts back what was there.
+  await setControlledParam(request, 'qb.transfer.enabled', 'false')
+  await setControlledParam(request, 'qb.withdrawal.bank.enabled', 'false')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const me = await takerInJapan(request, 'Closed')
+  await earnReward(request, me.token, 500)
+  await signIn(page, '/taker/', me.email)
+  await expect(page.getByTestId('home')).toBeVisible()
+
+  await page.goto('/taker/wallet')
+  await expect(page.getByTestId('wallet-total')).toBeVisible()
+  await expect(page.getByTestId('wallet-hint')).toHaveAttribute('data-open', 'false')
+  // The glossary's "paid by QuizBuks" (the brand's English name).
+  await expect(page.getByTestId('wallet-hint')).toHaveText(new RegExp('^Every reward is counted in Kudos\\. Only Kudos '
+    + 'paid by \\S+ can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are '
+    + 'settled with the Sponsor\\.$'))
+  await expect(page.getByTestId('ledger')).toBeVisible()
+  await expect(page.getByTestId('wallet-method')).toHaveCount(0)
+  await expect(page.getByTestId('wallet-payout')).toHaveCount(0)
+  await expectAccessible(page, 'app wallet payouts closed')
+
+  // Typed in: "not open yet", and no way to set anything up.
+  for (const path of ['/taker/wallet/payout', '/taker/wallet/bank', '/taker/wallet/transfer']) {
+    await page.goto(path)
+    const closed = page.getByTestId('payouts-not-open')
+    await expect(closed.getByRole('heading', { level: 2 })).toHaveText("Payouts aren't open yet")
+    await expect(closed).toContainText("can be paid out. We'll let you know when they open.")
+    await expect(page.getByTestId('payout-onboard')).toHaveCount(0)
+  }
+  await expectAccessible(page, 'app payouts not open')
+  // The server refuses it the same.
+  const refused = await request.post('/api/processes/QB_PAYOUT_ONBOARD/latest', {
+    headers: { Authorization: `Bearer ${me.token}`, 'Idempotency-Key': crypto.randomUUID() }, data: {} })
+  expect(refused.status()).toBe(422)
+  expect(await refused.text()).toContain('QB_PAYOUT_NOT_OPEN')
+  expect(await rows(request, me.token, MY_PAYOUT_ACCOUNT, [])).toHaveLength(0)
 })

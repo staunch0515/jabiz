@@ -42,11 +42,37 @@ abstract class PayoutItSupport extends TopUpItSupport {
         return newTaker(name, "JP");
     }
 
-    /** Opens the taker's payout account: the onboarding and its job against the simulation. */
+    /**
+     * Opens the taker's payout account: the onboarding and its job against the simulation. A payout account is opened
+     * only while transfers or bank withdrawals are on (E-2): when both are off, as at the first launch, transfers are
+     * turned on for the onboarding alone and off again, so a test's own switches stay as it set them.
+     */
     Map<String, Object> openPayoutAccount(String userId) {
-        Map<String, Object> output = run("QB_PAYOUT_ONBOARD", taker(userId), body());
-        runJobs();
-        return output;
+        boolean closed = !payoutsOpen();
+        if (closed) {
+            param(QbParams.TRANSFER_ENABLED, "true");
+        }
+        try {
+            return run("QB_PAYOUT_ONBOARD", taker(userId), body());
+        } finally {
+            if (closed) {
+                param(QbParams.TRANSFER_ENABLED, "false");
+            }
+            runJobs();
+        }
+    }
+
+    /** Whether transfers or bank withdrawals are on now, as their latest stored values say. */
+    static boolean payoutsOpen() {
+        return "true".equals(latestParam(QbParams.TRANSFER_ENABLED))
+            || "true".equals(latestParam(QbParams.WITHDRAWAL_BANK_ENABLED));
+    }
+
+    /** A parameter's latest stored value; null when it has none. */
+    static String latestParam(String key) {
+        List<Map<String, Object>> rows = query("SELECT param_value FROM sys_param_version WHERE param_key = ? "
+            + "ORDER BY effect_start_time DESC, version_no DESC LIMIT 1", key);
+        return rows.isEmpty() ? null : String.valueOf(rows.getFirst().get("param_value"));
     }
 
     Map<String, Object> payoutAccount(String userId) {

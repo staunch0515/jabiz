@@ -8,6 +8,7 @@ import '../messages'
 import { freshLink, onboardingReturn, type PayoutAccount } from './api'
 import { walletMessages } from './messages'
 import { kudosPageMessages } from './pageMessages'
+import { BRAND } from '../qb/brand'
 import { APP } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { goToStripe } from './stripePage'
@@ -88,7 +89,8 @@ function server(options: Server = {}) {
           { code: 'RESTRICTED', label: 'Restricted' }, { code: 'DEAUTHORIZED', label: 'Disconnected' }])
       case '/api/queries/qb.app.wallet':
         return json(200, { items: [options.wallet ?? { available: '1250', totalEarned: '1500', pendingCount: 1,
-          pendingAmount: '300', inTransfer: '250', held: '0', heldOpen: '0', heldUntil: null }], offset: 0, limit: 1 })
+          pendingAmount: '300', inTransfer: '250', held: '0', heldOpen: '0', heldUntil: null, usable: true }],
+          offset: 0, limit: 1 })
       case '/api/queries/qb.app.ledger':
         return json(200, { items: options.ledger ?? [
           { entryId: 'a1', type: 'REWARD', status: 'COMPLETED', amount: '1350', occurredAt: '2026-10-14T01:00:00Z',
@@ -327,6 +329,65 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
     expect(screen.queryByTestId('wallet-payout-line')).toBeNull()
     expect(screen.queryByTestId('wallet-payout')).toBeNull()
   })
+
+  it('says Kudos cannot go out yet and has no "收款方式" row while transfers and bank withdrawals are off (E-2)', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      const { processCalls } = server({ wallet: { ...WALLET, usable: false } })
+      window.history.replaceState(null, '', '/wallet')
+      render(<App />)
+      const page = await screen.findByTestId('wallet')
+      // ⑯ as drawn, only folded at the first launch: the hint says so, and how you are paid is not offered.
+      expect(await within(page).findByTestId('wallet-hint')).toHaveTextContent(
+        '每份奖励都折合成学分。只有平台支付学分能转出，转出暂未开放；现金、到店兑换和电子奖品在发起方那里兑现。')
+      expect(within(page).getByTestId('wallet-hint')).toHaveAttribute('data-open', 'false')
+      expect(within(page).getByTestId('wallet-hint')).not.toHaveTextContent('银行')
+      expect(await within(page).findAllByTestId('ledger-row')).not.toHaveLength(0)
+      expect(within(page).queryByTestId('wallet-method')).toBeNull()
+      expect(page).not.toHaveTextContent('收款方式')
+      expect(page).not.toHaveTextContent('开通')
+      expect(processCalls()).toEqual([])
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  })
+
+  it('says "paid by" the brand in English where the Kudos page tells what can be paid out (glossary, E-2)', () => {
+    const { kudosPage } = kudosPageMessages.en
+    for (const text of [kudosPage.hint, kudosPage.hintClosed, kudosPage.notOpen.description]) {
+      expect(text).toContain(`Kudos paid by ${BRAND.names.en}`)
+      expect(text).not.toContain('the platform')
+    }
+    expect(kudosPage.notOpen).toEqual({ title: "Payouts aren't open yet",
+      description: `Only Kudos paid by ${BRAND.names.en} can be paid out. We'll let you know when they open.` })
+    expect(kudosPageMessages.ja.kudosPage.notOpen).toEqual({ title: '送金はまだ始まっていません',
+      description: '送金できるのはプラットフォームが支払うクドスだけです。始まったらお知らせします。' })
+  })
+
+  it.each([['/wallet/payout', '收款账户'], ['/wallet/bank', '收款方式'], ['/wallet/bank/edit', '收款方式'],
+    ['/wallet/transfer', '转到银行账户']])('says "转出暂未开放" at %s while payouts are closed, with no step to take (E-2)',
+    async (path, title) => {
+      await i18n.changeLanguage('zh')
+      try {
+        const { processCalls } = server({ wallet: { ...WALLET, usable: false },
+          bank: { enabled: false, payoutMethod: 'STRIPE', bankCode: null, bankName: null, accountNumber: null } })
+        window.history.replaceState(null, '', path)
+        render(<App />)
+        const closed = await screen.findByTestId('payouts-not-open')
+        // ⑦c: the same words at all four addresses (paying out is not set up at /wallet/transfer).
+        expect(within(closed).getByRole('heading', { level: 2 })).toHaveTextContent(/^转出暂未开放$/)
+        expect(closed).toHaveTextContent('只有平台支付学分能转出。开放后会通知你。')
+        expect(closed).not.toHaveTextContent('设置')
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+        expect(screen.getByTestId('payouts-closed')).toHaveAttribute('data-state', 'closed')
+        for (const id of ['payout-onboard', 'payout', 'bank', 'transfer']) expect(screen.queryByTestId(id)).toBeNull()
+        expect(screen.queryByRole('button', { name: /开通|继续/ })).toBeNull()
+        expect(processCalls()).toEqual([])
+        if (path === '/wallet/payout') await expectAccessible()
+      } finally {
+        await i18n.changeLanguage('en')
+      }
+    })
 
   it('asks the server as of now, and shows the payouts only when chosen', async () => {
     const { queryBodies } = server()

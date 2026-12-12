@@ -99,6 +99,7 @@ import { PassPage } from './pass/PassPage'
 import { PassShowPage } from './pass/PassShowPage'
 import { StaffHandledPage } from './staff/StaffHandledPage'
 import { PayoutPage } from './wallet/PayoutPage'
+import { PayoutsGate } from './wallet/PayoutsGate'
 import { TransferPage } from './wallet/TransferPage'
 import { WalletPage } from './wallet/WalletPage'
 import { MaintenanceRedirect } from './maintenance'
@@ -290,10 +291,11 @@ function SignedIn({ path }: { path: string }) {
   else if (path === MY_PASSES_PATH) page = <MyPassesPage />
   // Q121e ㊶: a prize's pass, a page of its own.
   else if (passShowOf(path)) page = <PassShowPage key={path} redemptionId={passShowOf(path)!} />
-  else if (path === PAYOUT_PATH) page = <PayoutPage />
-  else if (path === BANK_PATH) page = <BankPage />
-  else if (path === BANK_EDIT_PATH) page = <BankEditPage />
-  else if (path === TRANSFER_PATH) page = <TransferPage />
+  // E-2: while neither transfers nor bank withdrawals are on, these say "not open yet" and offer nothing.
+  else if (path === PAYOUT_PATH) page = <PayoutsGate title="payout.title"><PayoutPage /></PayoutsGate>
+  else if (path === BANK_PATH) page = <PayoutsGate title="bank.title"><BankPage /></PayoutsGate>
+  else if (path === BANK_EDIT_PATH) page = <PayoutsGate title="bank.title"><BankEditPage /></PayoutsGate>
+  else if (path === TRANSFER_PATH) page = <PayoutsGate title="transfer.title"><TransferPage /></PayoutsGate>
   else if (kudosMethodOf(path)) page = <KudosMethodPage key={path} method={kudosMethodOf(path)!} />
   else if (path === WALLET_PATH) page = <WalletPage />
   // No other page under the wallet: an address that is none of them goes to the wallet itself.

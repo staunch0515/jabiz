@@ -283,8 +283,11 @@ test('the profile\'s four numbers are one row; Kudos is the drawer\'s, its page 
   await openTakerDrawerRow(page, 'kudos', '/wallet')
   await expect(page).toHaveURL(/\/taker\/wallet$/)
   await expect(page.getByTestId('wallet-total')).toBeVisible()
-  // ⑯: what cannot be paid out yet is not a button; how you are paid leads to setting it up.
-  await expect(page.getByTestId('wallet-method')).toBeVisible()
+  // ⑯: what cannot be paid out yet is not a button; how you are paid leads to setting it up while payouts are open,
+  // and is not there at all while they are closed (E-2), whichever the suite has now.
+  await expect(page.getByTestId('wallet-hint')).toBeVisible()
+  const open = await page.getByTestId('wallet-hint').getAttribute('data-open')
+  await expect(page.getByTestId('wallet-method')).toHaveCount(open === 'true' ? 1 : 0)
 })
 
 test('the old menu is gone, and each of its entries has a place', async ({ page, request }) => {

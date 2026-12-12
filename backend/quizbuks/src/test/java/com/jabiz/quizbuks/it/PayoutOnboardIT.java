@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.it;
 
+import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.wallet.WalletCodes;
 import com.jabiz.runtime.test.StubHttpServer;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * No Stripe account is ever recorded for a second user.
  */
 class PayoutOnboardIT extends PayoutItSupport {
+
+    /** Payout accounts are opened while transfers are on (E-2); one test turns both ways off itself. */
+    @org.junit.jupiter.api.BeforeEach
+    void transfersAreOn() {
+        if (!payoutsOpen()) {
+            transfersOn();
+        }
+    }
 
     @Test
     void aTakerOpensAPayoutAccountAndStripeEnablesIt() {
@@ -87,6 +96,44 @@ class PayoutOnboardIT extends PayoutItSupport {
         assertThat(payoutAccount(taker)).containsEntry("status", "DEAUTHORIZED");
         assertThat(codes(refused("QB_PAYOUT_ONBOARD", taker(taker), body(), 422)))
             .containsExactly(WalletCodes.PAYOUT_ACCOUNT_CLOSED);
+    }
+
+    @Test
+    void noPayoutAccountIsOpenedWhileNeitherTransfersNorBankWithdrawalsAreOn() {
+        // An account opened while transfers were on (staging may have some) stays readable when both are off.
+        String earlier = payee("t-onboard-earlier");
+        transfersOn();
+        openPayoutAccount(earlier);
+        String accountId = stripeAccountOf(earlier);
+        int accounts = STRIPE.requests("/v1/accounts").size();
+
+        // The first launch: neither way of moving Kudos out is on.
+        param(QbParams.TRANSFER_ENABLED, "false");
+        param(QbParams.WITHDRAWAL_BANK_ENABLED, "false");
+        String taker = payee("t-onboard-off");
+        assertThat(codes(refused("QB_PAYOUT_ONBOARD", taker(taker), body(), 422)))
+            .containsExactly(WalletCodes.PAYOUT_NOT_OPEN);
+        runJobs();
+        assertThat(payoutAccount(taker)).isNull();
+        assertThat(STRIPE.requests("/v1/accounts")).hasSize(accounts);
+        // Nor a new link for the account opened before.
+        assertThat(codes(refused("QB_PAYOUT_ONBOARD", taker(earlier), body(), 422)))
+            .containsExactly(WalletCodes.PAYOUT_NOT_OPEN);
+
+        // The earlier account is still the taker's to read, and Stripe's reports still reach it.
+        assertThat(items("qb.app.payout-account", taker(earlier), Map.of("params", Map.of("now", now().toString()))))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("status", "PENDING"));
+        deliverConnect(connectEvent("account.updated", accountId, account(accountId, earlier, true)));
+        assertThat(payoutAccount(earlier)).containsEntry("status", "ENABLED");
+
+        // Either switch on opens it again.
+        param(QbParams.WITHDRAWAL_BANK_ENABLED, "true");
+        assertThat(run("QB_PAYOUT_ONBOARD", taker(taker), body())).containsKey("jobId");
+        param(QbParams.WITHDRAWAL_BANK_ENABLED, "false");
+        transfersOn();
+        assertThat(run("QB_PAYOUT_ONBOARD", taker(payee("t-onboard-on")), body())).containsKey("jobId");
+        // The jobs run here, not in the next test.
+        runJobs();
     }
 
     @Test
