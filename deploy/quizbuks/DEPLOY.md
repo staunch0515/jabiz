@@ -389,9 +389,8 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
    再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 做第 4 节的部署：日志列出问题（逐条"位置 | 问题 | 怎么改"）或全部步骤后退出（容器会被重启而反复列出，看完即 `docker stop <APP_NAME>-app`）。核对日志中的每个邮箱。
 2. **正式运行**：删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`，在空库、空的文件卷上以下文"回滚"的方式重新部署当前的 SHA（Run workflow，`image-tag` 填当前的 SHA）。
    完成时日志"首发：内容已就位，开始对外服务"；在那之前对外 503。内容阶段出错即退出，之后每次启动同样失败：按日志改配置，照"重置 staging"第 2–4 步的做法（换成本环境的名字）停应用、删库重建、清空文件卷，再从第 1 步重来。
-3. **等人阶段**：每个账号收到邀请，本人设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色。
-   超级管理员的角色另要运维确认：日志 WARN 给出账号与 12 位指纹，与本人核对后写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`（逗号分隔）并重新部署当前的 SHA
-   （**平台 PR #1036 已在 `1.3/platform` 去掉这一步，同步到 `1.3/quizbuks` 之后删去这一段**）。
+3. **等人阶段**：每个账号收到邀请，本人设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（超级管理员也一样）。
+   旧变量 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 已不需要（平台 D98）：`.env` 里有的可以删，留着只会在日志中警告、不起作用。
 4. **撤下配置**：首发完成（`DONE` 或 `EXPIRED`，报告邮件寄给 `report: true` 的账号）后，从 `.env` 删去 `JABIZ_FIRST_LAUNCH_CONFIG`、加 `QB_BOOTSTRAP_ADMIN_DONE=true`
    （入口脚本在没有首个管理员的密码时要它），清空 `first-launch/`，再以"回滚"的方式重新部署当前的 SHA；上线前的设置检查 `env-check.sh` 应为 `0 error(s)`。
    报告中剩下的人工事项（正式法律文本、负责人在发起方页面"加入"、等前提的开关、金额类提议等）照 `docs/quizbuks/launch-checklist.md` 2.2 以后各节做；两账号的做法下三条职责分离规则保持待发布。

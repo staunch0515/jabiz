@@ -54,7 +54,7 @@
 
 ## 4. 正式那天与之后
 
-- **超级管理员要运维确认**：本人接受邀请并绑定二次验证后，日志会给出这个账号的 12 位"指纹"和绑定的时刻。运维与本人核对时刻（例如电话），把指纹写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 后重启，角色才授予。（平台 PR #1036 已在平台分支去掉这一步；同步到 QuizBuks 之后删去本条与第 5 节表中的这一行。）
+- **超级管理员不用另外确认**：和其他账号一样，本人接受邀请并绑定二次验证后一分钟内得到角色。以前要运维写的 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 已不需要（平台 D98），有的话可以删，留着只会在日志里警告。
 - **邮箱写错了**：只要本人还没接受邀请，改配置里的 `email` 后重启，邀请就重寄到新地址，旧链接作废。已经接受的，在平台管理系统中照常改。
 - **运营商的成员**：配置里写在 `members` 下的账号，要等本人接受邀请、绑定二次验证、得到角色之后，系统才把他加进运营商。加不进去时（例如已是别的运营商的成员），系统不再重试，请在平台管理系统中手工加入。
 - **有可疑的账号**：在平台管理系统中停用它，首发就不再给它邀请或角色。
@@ -68,7 +68,6 @@
 |---|---|---|
 | `JABIZ_FIRST_LAUNCH_CONFIG` | 首发时 | 容器里 `first-launch.yml` 的路径（整个文件夹放到容器能读到的地方，例如只读挂载）。 |
 | `JABIZ_FIRST_LAUNCH_DRY_RUN` | 试运行时 | `true`：只检查、列出步骤、退出。正式运行时不设。 |
-| `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` | 等人阶段 | 运维核对过的超级管理员指纹，逗号分隔；加了之后重启。平台 PR #1036 同步过来之后不再需要。 |
 | `JABIZ_JWT_SECRET`、`JABIZ_INTEGRITY_KEY`、`JABIZ_MFA_KEY`、`JABIZ_SEAL_KEY` | 一直 | 四把密钥（`operations.md` §1.1）。缺任何一把，系统拒绝启动。 |
 | `JABIZ_MAIL_ENABLED=true`、`JABIZ_MAIL_FROM`、`JABIZ_MAIL_BASE_URL`、`SPRING_MAIL_*` | 一直 | 邮件。没有邮件就寄不出邀请，首发等不到人。 |
 | `JABIZ_WEB_ENVIRONMENT` | 一直 | 正式系统 `production`，测试系统 `staging`。 |

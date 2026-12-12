@@ -222,7 +222,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
 3. **正式运行**：全新的空库与空的文件卷（`/var/lib/jabiz/files`），设 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`（容器中的路径，第 1 步的目录以只读卷挂进容器），**不设** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`（镜像的入口脚本与平台都拒绝两者同时出现；入口脚本此时自己给平台入口脚本一个不打印的密码与空的首个管理员名）；四把密钥（§1.1）与邮件（§1.2，`JABIZ_MAIL_ENABLED=true`）照常。内容就位之前对外 503（`FIRST_LAUNCH_IN_PROGRESS`），完成时日志"首发：内容已就位，开始对外服务"。
 4. **出错即重来**：内容阶段任一步失败时日志写出步骤与原因并退出，之后每次启动同样失败（首发不续做）。按日志改配置（或程序）→ **清空数据库与文件卷** → 重新启动。
-5. **等人阶段**（任务 `jabiz.first-launch`，每分钟）：给每个账号寄邀请；本人设密码、在 `/admin/` 登录并绑定二次验证后一分钟内得到配置的角色（经 `SEC_USER_ROLE_ASSIGN`）。使人成为管理员的角色（持 `security.user-role.write` 等管理员权限，即 `QB_ADMIN_SUPER`，平台 D51）另须运维确认：日志 WARN 给出账号、姓名、邮箱、接受与绑定的时刻和 12 位指纹，与本人核对后把指纹写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`（逗号分隔）并重启（平台 PR #1036 已在 `1.3/platform` 去掉这一步；同步到 `1.3/quizbuks` 之后删去这半句与下表的一行）。
+5. **等人阶段**（任务 `jabiz.first-launch`，每分钟）：给每个账号寄邀请；本人设密码、在 `/admin/` 登录并绑定二次验证后一分钟内得到配置的角色（经 `SEC_USER_ROLE_ASSIGN`）。使人成为管理员的角色（`QB_ADMIN_SUPER`，平台 D51）同样如此，不再要运维确认。旧变量 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 已不需要（平台 D98）：`.env` 里有的可以删，留着只会在日志中警告、不起作用。
    - **邮箱写错**：该账号尚未接受邀请时，改配置中的 `email` 后重启即重寄（旧链接作废；仍受 `allowedEmailDomains` 约束）；其他改动不执行，日志说明，在平台管理系统中照常办理。
    - **可疑的账号**：在平台管理系统中停用它，首发即不再为它邀请或授予，报告列出它。
    - 未接受的账号 3 天后再邀请一次（`JABIZ_FIRST_LAUNCH_REMIND_AFTER`）。
@@ -236,7 +236,6 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 |---|---|---|
 | `JABIZ_FIRST_LAUNCH_CONFIG` | 首发 | `first-launch.yml` 在容器中的路径 |
 | `JABIZ_FIRST_LAUNCH_DRY_RUN` | 试运行 | `true`：只校验并列出步骤 |
-| `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` | 等人阶段 | 运维核对过的管理员指纹，逗号分隔 |
 | `JABIZ_FIRST_LAUNCH_DEADLINE` / `_REMIND_AFTER` / `_CONTENT_TIMEOUT` | 可选 | 缺省 14 天 / 3 天 / 10 分钟 |
 | `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD` | 首发时不设 | 与首发互斥 |
 | `QB_BOOTSTRAP_ADMIN_DONE` | 首发之后 | `true` |
@@ -1361,7 +1360,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **恢复的步骤**：
   1. （运维）测试系统停下应用，**清空数据库与文件卷**（首发只在从未有过用户的库上执行；§3"首发配置"第 3、4 步）。
   2. （运维）把 `docs/quizbuks/first-launch-samples/` 以只读卷挂进容器，设 `JABIZ_FIRST_LAUNCH_CONFIG` 指向其中的 `first-launch.yml`，不设首个管理员；先加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 试运行，核对日志中的每个邮箱与步骤，再去掉它正式运行。内容就位之前对外 503；完成时日志"首发：内容已就位，开始对外服务"。出错即按日志改配置（或程序）、清空、重来。
-  3. （账号本人）收邀请、设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（管理员另须运维核对指纹，§3"首发配置"第 5 步）。审核成员得到角色后由首发加入运营商。
+  3. （账号本人）收邀请、设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（管理员也一样，§3"首发配置"第 5 步）。审核成员得到角色后由首发加入运营商。
   4. （负责人与 5 位样板发起方）各自在学者 App 登录，打开「我的发起方」（`/taker/my-sponsor`），点「打开好好学习吧发起方」（页面先替本人加入发起方入口），再在发起方页面登录（同意条款），照常验证公司。加入之前在 `/sponsor/` 登录会被拒（`NO_ROLE`）。加入之前他们的内容已上线，只是本人还不能在发起方页面管理。
   5. 首发的报告（寄给 `report: true` 的账号）列出剩下的人工事项；与样板有关的是下面几项。
 - **首发不做、恢复后按需由人做的事**：入驻赠送（`QB_FEE_CREDIT_ONBOARDING`，动钱）与充值；邮件服务器的密码（包里从不带，发起方在 `/sponsor/profile/mail-server` 重新输入）；含境外视频的发布 / 发起方的**中国大陆例外**（§7.24；原因写"样板：测试中国大陆访问"）；共享视频（由提供方重新共享并审核，§7.33；首发拒绝用他人视频的发布）；店员、邀请名单、资源库、发布封面与福利购买；领奖码。首发同样拒绝预算、报名费、推荐与付费的受众条件（不动钱，F-LAUNCH §4）；档位的奖励额照包写入，它只说明奖励"值多少"，奖励方式是线下或电子奖品，不动钱（Q119m）。

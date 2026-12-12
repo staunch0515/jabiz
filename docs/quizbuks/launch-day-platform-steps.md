@@ -39,12 +39,11 @@
 | 2.2 | **试运行**：`.env` 再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true`，部署 | 推送 `1.3/quizbuks-release`，或 Actions → **QuizBuks deploy**；`docker logs quizbuks-app` | 有问题：启动失败，日志逐条"位置 \| 问题 \| 怎么改"，改配置再试；没有问题：日志列出全部步骤后退出（容器被重启会反复列出，看完即 `docker stop quizbuks-app`）。逐个核对日志中的邮箱 | 测试系统上演练（`operations.md` §3"首发配置"第 2 步） |
 | 2.3 | **正式运行**：删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`，在空库、空的文件卷上重新部署当前的 SHA | `DEPLOY.md`"5. 首次启动之后"第 2 步 | 工作流绿；日志"首发：内容已就位，开始对外服务"，没有 `Platform check failed`；内容就位之前对外 503 `FIRST_LAUNCH_IN_PROGRESS` | — |
 | 2.4 | 内容阶段出错 | 日志写出失败的步骤与原因后退出 | 按日志改配置 → 停应用、删库重建、清空文件卷 → 从 2.2 重来（首发不续做） | — |
-| 2.5 | **等人阶段**：账号 A、B 收到邀请，本人设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（账号 A 的超级管理员最后授予，`two-account-setup.md`） | 邀请邮件；`/admin/` | 角色到位；运营商的成员在得到角色后加入运营商 | — |
-| 2.6 | **超级管理员的指纹确认**（**平台 PR #1036 已在 `1.3/platform` 去掉这一步，同步到 `1.3/quizbuks` 之后删去本行**）：日志 WARN 给出账号 A 的 12 位指纹与绑定时刻，与本人核对后写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`，重新部署当前的 SHA | `.env`；`DEPLOY.md`"5. 首次启动之后" | 一分钟内账号 A 得到 `QB_ADMIN_SUPER` | — |
-| 2.7 | 首发结束（`DONE`，或 14 天后 `EXPIRED`）：报告邮件寄给 `report: true` 的账号，列出剩下的人工事项（清单 2.2"正式系统的首发"） | 报告邮件 | 每项人工事项有人负责 | — |
-| 2.8 | **撤下首发配置**：从 `.env` 删去 `JABIZ_FIRST_LAUNCH_CONFIG`，加 `QB_BOOTSTRAP_ADMIN_DONE=true`，清空 `/opt/apps/quizbuks/first-launch/`，重新部署当前 SHA | `DEPLOY.md`"5. 首次启动之后"第 4 步 | 健康 | 首个管理员的做法中同一步（删两个变量、加这一行）彩排过 |
-| 2.9 | 平台的设置检查，这次必须 0 错误 | 同 1.4 | `0 error(s)`，`.env` 中没有 `JABIZ_FIRST_LAUNCH_*` 与 `JABIZ_BOOTSTRAP_ADMIN_*` | 通过（`0 error(s), 1 warning(s)`，首个管理员的做法） |
-| 2.10 | 正式环境没有横条 | 打开 App、发起方页面与平台管理系统的登录页 | 顶部**没有**"测试环境"的横条、标题没有 `[TEST]` | 服务器上做 |
+| 2.5 | **等人阶段**：账号 A、B 收到邀请，本人设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（账号 A 的超级管理员也不再要运维确认；`.env` 中旧的 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 可删，留着只会警告，平台 D98；`two-account-setup.md`） | 邀请邮件；`/admin/` | 角色到位；运营商的成员在得到角色后加入运营商 | — |
+| 2.6 | 首发结束（`DONE`，或 14 天后 `EXPIRED`）：报告邮件寄给 `report: true` 的账号，列出剩下的人工事项（清单 2.2"正式系统的首发"） | 报告邮件 | 每项人工事项有人负责 | — |
+| 2.7 | **撤下首发配置**：从 `.env` 删去 `JABIZ_FIRST_LAUNCH_CONFIG`，加 `QB_BOOTSTRAP_ADMIN_DONE=true`，清空 `/opt/apps/quizbuks/first-launch/`，重新部署当前 SHA | `DEPLOY.md`"5. 首次启动之后"第 4 步 | 健康 | 首个管理员的做法中同一步（删两个变量、加这一行）彩排过 |
+| 2.8 | 平台的设置检查，这次必须 0 错误 | 同 1.4 | `0 error(s)`，`.env` 中没有 `JABIZ_FIRST_LAUNCH_*` 与 `JABIZ_BOOTSTRAP_ADMIN_*` | 通过（`0 error(s), 1 warning(s)`，首个管理员的做法） |
+| 2.9 | 正式环境没有横条 | 打开 App、发起方页面与平台管理系统的登录页 | 顶部**没有**"测试环境"的横条、标题没有 `[TEST]` | 服务器上做 |
 
 ## 3. 备份与恢复演练（加密钥轮换）
 
