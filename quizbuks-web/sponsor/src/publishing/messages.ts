@@ -200,7 +200,7 @@ export const publishingEn = {
       contentHint: 'Name and version',
       policy: 'Time and rewards',
       policyHint: 'Period, marks, tiers',
-      audience: 'Customer matching',
+      audience: 'Audience',
       audienceHint: 'Who it is for',
       confirm: 'Check and submit',
       confirmHint: 'Every problem at once',
@@ -398,7 +398,7 @@ export const publishingEn = {
       rule: {
         NOT_REGULAR: 'Not a regular: never passed one of my quizzes',
         NEW_TO_PLATFORM: 'New to the platform: joined within 7 days',
-        MATCHES_AUDIENCE: 'Already matches this quiz\'s customer conditions',
+        MATCHES_AUDIENCE: 'Already matches this quiz\'s audience conditions',
         SAME_REGION_AS_REFERRER: 'From the referrer\'s country',
       },
     },
@@ -696,7 +696,7 @@ export const publishingEn = {
     },
     redeem: {
       pass: {
-        title: 'Customer\'s pass',
+        title: 'Taker\'s pass',
         intro: 'A Taker may show their pass instead of scanning your code: type the six digits they read out.',
         digits: 'Six digits',
         digitsHint: 'As the Taker reads them out, spaces allowed.',
@@ -1058,7 +1058,7 @@ export const publishingZh: typeof publishingEn = {
       contentHint: '名称与版本',
       policy: '时间与奖励',
       policyHint: '期间、分数、档位',
-      audience: '客户匹配',
+      audience: '受众',
       audienceHint: '面向哪些人',
       confirm: '检查并提交',
       confirmHint: '一次列出全部问题',
@@ -1256,7 +1256,7 @@ export const publishingZh: typeof publishingEn = {
       rule: {
         NOT_REGULAR: '不是熟客（没有在本发起方答题合格过）',
         NEW_TO_PLATFORM: '本平台新注册（7 天内注册）',
-        MATCHES_AUDIENCE: '已符合这个知识问答的客户匹配条件',
+        MATCHES_AUDIENCE: '已符合这个知识问答的受众条件',
         SAME_REGION_AS_REFERRER: '与推荐人同一国家',
       },
     },
@@ -1554,7 +1554,7 @@ export const publishingZh: typeof publishingEn = {
     },
     redeem: {
       pass: {
-        title: '顾客的领奖码',
+        title: '学者的领奖码',
         intro: '学者也可以出示自己的领奖码，不必扫你的码：请输入对方报出的 6 位数字。',
         digits: '6 位数字',
         digitsHint: '按学者报出的输入，可以带空格。',
@@ -1847,7 +1847,7 @@ export const publishingJa: typeof publishingEn = {
       quiz: 'クイズ',
       status: '状態',
       regions: '地域',
-      takers: '参加者',
+      takers: 'テイカー',
       winners: '当選者',
       spent: '支払済み',
       period: '期間',
@@ -1916,7 +1916,7 @@ export const publishingJa: typeof publishingEn = {
       contentHint: '名前とバージョン',
       policy: '期間と報酬',
       policyHint: '期間、点数、報酬段階',
-      audience: '顧客マッチング',
+      audience: '対象',
       audienceHint: '誰に向けるか',
       confirm: '確認して提出',
       confirmHint: '問題をまとめて表示',
@@ -2114,7 +2114,7 @@ export const publishingJa: typeof publishingEn = {
       rule: {
         NOT_REGULAR: '常連でない（当店のクイズに合格したことがない）',
         NEW_TO_PLATFORM: '新規登録（7日以内に登録）',
-        MATCHES_AUDIENCE: 'このクイズの顧客条件にすでに合う',
+        MATCHES_AUDIENCE: 'このクイズの対象条件にすでに合う',
         SAME_REGION_AS_REFERRER: '紹介者と同じ国',
       },
     },
@@ -2412,7 +2412,7 @@ export const publishingJa: typeof publishingEn = {
     },
     redeem: {
       pass: {
-        title: 'お客様のパス',
+        title: 'テイカーの引き換えパス',
         intro: 'テイカーはあなたのコードを読み取る代わりに、自分のパスを見せることもできます。伝えられた 6 桁の数字を入力してください。',
         digits: '6 桁の数字',
         digitsHint: 'テイカーが伝えたとおりに。空白があっても構いません。',

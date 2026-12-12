@@ -41,8 +41,8 @@ export const exposureFeeMessages = {
   zh: {
     pricesTitle: '曝光费价目',
     pricesDescription: '每个运营商为曝光费定价：发起方的发布展示其他发起方共享的视频时，按计入的曝光次数付费（学者看够时长才计一次），单位为日元 / 次。没有价目的运营商不收费、也不限制曝光次数。价目只适用于保存之后提交的发布。',
-    ownDescription: '你的发起方的发布购买并用到其他发起方共享视频的曝光时，按这个价目付费。只有负责人可以修改，且须在总部的范围内。',
-    rangeNote: '总部的范围（qb.exposure.unit.min 与 .max）、提交时最少购买的次数（qb.exposure.min-purchase）与一次追加购买的上限（qb.exposure.top-up.max）在平台的参数页修改：一位管理员提出，另一位发布。收窄范围不会改动已保存的价目；每日核对会列出超出范围的价目。',
+    ownDescription: '你的发起方的发布购买并用到其他发起方共享视频的曝光时，按这个价目付费。只有负责人可以修改，且须在平台的范围内。',
+    rangeNote: '平台的范围（qb.exposure.unit.min 与 .max）、提交时最少购买的次数（qb.exposure.min-purchase）与一次追加购买的上限（qb.exposure.top-up.max）在平台的参数页修改：一位管理员提出，另一位发布。收窄范围不会改动已保存的价目；每日核对会列出超出范围的价目。',
     operator: '运营商',
     pickOperator: '选择运营商',
     noOperators: '还没有运营商。',

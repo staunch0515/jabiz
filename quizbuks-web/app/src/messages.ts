@@ -1039,7 +1039,7 @@ const zh: typeof en = {
   },
   certificates: {
     held: '你的成就',
-    names: { SPONSOR_APPLY: `${BRAND.names.zh} 赞助商认证`, REFERRER: `${BRAND.names.zh} 推荐人认证`, TERMS_APP_UNDERSTOOD: '已理解：条款与隐私政策', CONTEST_RULES_UNDERSTOOD: '已理解：有奖活动规则', TERMS_SPONSOR_UNDERSTOOD: '已理解：发起方条款', BENEFIT_PROVIDER: `${BRAND.names.zh} 权益提供认证`, BENEFIT_SPONSOR: `${BRAND.names.zh} 权益赞助认证` },
+    names: { SPONSOR_APPLY: `${BRAND.names.zh} 发起方认证`, REFERRER: `${BRAND.names.zh} 推荐人认证`, TERMS_APP_UNDERSTOOD: '已理解：条款与隐私政策', CONTEST_RULES_UNDERSTOOD: '已理解：有奖活动规则', TERMS_SPONSOR_UNDERSTOOD: '已理解：发起方条款', BENEFIT_PROVIDER: `${BRAND.names.zh} 权益提供认证`, BENEFIT_SPONSOR: `${BRAND.names.zh} 权益赞助认证` },
     period: '{{from}} – {{until}}',
     copy: '复制链接',
     copied: '链接已复制',
@@ -1546,7 +1546,7 @@ const zh: typeof en = {
     entryFeeConfirmText: '从你可转出的学分中扣（现在 {{available}}），只付一次，不论结果都不退。',
     entryFeePay: '付 {{fee}} 开始',
     entryFeeShort: '报名费 {{fee}}，你可用的只有 {{available}}：还差 {{short}}。刚赢得的学分过几天才能用。',
-    earnKudos: '去答其他知识问答赚学分',
+    earnKudos: '挑战其他知识问答赚学分',
     continue: '继续挑战（还剩 {{count}} 分钟）',
     answered: '你已参加过此知识问答。每人只有一次机会。',
     seeResult: '查看结果',

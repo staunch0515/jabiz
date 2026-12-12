@@ -113,8 +113,8 @@ public class ReferralConfig {
                 "不是熟客（没有在本发起方答题合格过）", "ja", "常連でない（当店のクイズに合格したことがない）")
             .item(RefereeRules.NEW_TO_PLATFORM, "en", "New to the platform (joined within 7 days)", "zh",
                 "本平台新注册（7 天内注册）", "ja", "新規登録（7日以内に登録）")
-            .item(RefereeRules.MATCHES_AUDIENCE, "en", "Matches the quiz's customer conditions", "zh",
-                "符合发布的客户匹配条件", "ja", "クイズの顧客条件に合う")
+            .item(RefereeRules.MATCHES_AUDIENCE, "en", "Matches the quiz's audience conditions", "zh",
+                "符合发布的受众条件", "ja", "クイズの対象条件に合う")
             .item(RefereeRules.SAME_REGION_AS_REFERRER, "en", "Same country as the referrer", "zh",
                 "与推荐人同一国家", "ja", "紹介者と同じ国"));
     }

@@ -25,6 +25,7 @@ import { problemText } from '../qb/problems'
 import { Link, navigate, useLocation } from '../qb/router'
 import { FilterChips, RowsLoading } from '../rows/RowList'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
+import { useShellState } from '../shell/context'
 import { TRANSACTIONS_PATH } from '../shell/paths'
 import { downloadReceipt, searchFeeCharges, WALLET_QUERY, type ChargeRow } from '../wallet/api'
 import {
@@ -63,6 +64,7 @@ const REWARD_KINDS = new Set(['REWARD', 'REFERRAL'])
  */
 export function TransactionsPage() {
   const { t, i18n } = useTranslation(SPONSOR)
+  const { kudos } = useShellState()
   const { search } = useLocation()
   const now = useMemo(() => new Date(), [])
   const filters = ledgerFiltersOf(search, now)
@@ -100,7 +102,7 @@ export function TransactionsPage() {
 
   return (
     <section className="flex flex-col gap-5" data-testid="money-transactions">
-      <AreaPageHeader title={t('money.title')} description={t('money.intro')} />
+      <AreaPageHeader title={t('money.title')} description={t(kudos ? 'money.intro' : 'money.introTwo')} />
       <div className="flex flex-wrap items-center gap-3">
         <span id="ledger-month-label" className="text-sm font-bold">{t('money.ledger.month')}</span>
         {/* A menu that is not modal, not a Select: a Select hides the page with aria-hidden while it stays focusable
