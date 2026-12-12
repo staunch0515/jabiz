@@ -38,7 +38,12 @@ class SponsorInAppIT extends PlayItSupport {
         String app = taker(sponsor);
 
         assertThat(rows("qb.app.my-sponsor", app, Map.of())).singleElement().satisfies(row ->
-            assertThat(row).containsEntry("company", "Company of " + sponsor).containsEntry("reviewStatus", "APPROVED"));
+            assertThat(row).containsEntry("company", "Company of " + sponsor).containsEntry("reviewStatus", "APPROVED")
+                .containsEntry("joined", false));
+        // Joined: the account holds the Sponsor entry's role, and the page offers only to open the Sponsor app.
+        assignRole(sponsor, com.jabiz.quizbuks.setup.QbRoles.SPONSOR);
+        assertThat(rows("qb.app.my-sponsor", app, Map.of())).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("joined", true));
         assertThat(rows("qb.app.sponsor-publications", app, Map.of())).singleElement().satisfies(row -> {
             assertThat(row).containsEntry("publicationId", live).containsEntry("name", "Q68 live")
                 .containsEntry("status", "LIVE").containsEntry("pausedBy", null);
