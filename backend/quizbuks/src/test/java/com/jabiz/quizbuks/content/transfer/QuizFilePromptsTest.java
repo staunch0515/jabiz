@@ -70,6 +70,9 @@ class QuizFilePromptsTest {
                     keys.add("q" + (q + 1) + ".o" + (o + 1) + ".text");
                 }
             }
+            if (question.explanation() != null) {
+                keys.add("q" + (q + 1) + ".explanation");
+            }
         }
         return keys;
     }

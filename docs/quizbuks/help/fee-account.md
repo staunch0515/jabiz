@@ -1,11 +1,11 @@
-# 帮助文案：费用与平台费账户、学分即将开放（F-F10b）
+# 帮助文案：费用与平台费账户、学分（F-F10b）
 
 给发起方与学者看的帮助文案（三语）。帮助中心的内容存在数据库里（FAQ 为 `QbFaqEntry`），**由内容管理员在平台管理系统的"FAQ"中发布**，改了不用重新部署；这里是文案的底稿，功能改了先改这里再请内容管理员照改。
 用词照 `docs/quizbuks/glossary.md`；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-F10.md` §1.6、`docs/quizbuks/plans/impl/F-M.md`、`operations.md` §4 与 §7.38、§7.39。
 
 - 文案不写具体金额：金额由运营商的价目表与平台的参数决定，写"见价目表"或点名参数；写进文案的缺省数字只有赠送额度的两档与有效期（`qb.fee-credit.grant.basic` 1,000、`.certified` 10,000、`.valid-days` 90，改了参数时同步改这里）。
-- 首次上线的状态（写进文案，`FirstLaunchSwitches` 的值）：学分不使用（发起方的说法是"学分暂不使用"，学者的是"学分只显示、还不能使用"；不能用现金换学分、不能换回现金、不转账、不提现；发布不能设学分奖励）；赠送额度开；`qb.fee.monthly` 与抽成为 0。学分开放的日期不承诺；开放那天删去首次上线的句子，按开放后的功能改写本文案与 AI 使用手册（`manual-*.md`）。文案不承诺平台届时会单独通知（没有这样的通知功能），只请读者留意公告。
-- 页面：发起方页面"资金 → 平台费账户"（`/sponsor/money/account`）、"资金 → 账单"；学者 App"我的"最上面的"学分"（带"即将开放"）。
+- 首次上线的状态（写进文案，`FirstLaunchSwitches` 的值）：平台支付学分不使用（发起方的说法是"学分暂不使用"；不能用现金换学分、不能换回现金、不转账、不提现；发布不能选平台支付学分。学者那边学分照常作为四种奖励的统计显示，只是转出暂未开放）；赠送额度开；`qb.fee.monthly` 与抽成为 0。学分开放的日期不承诺；开放那天删去首次上线的句子，按开放后的功能改写本文案与 AI 使用手册（`manual-*.md`）。文案不承诺平台届时会单独通知（没有这样的通知功能），只请读者留意公告。
+- 页面：发起方页面"资金 → 平台费账户"（`/sponsor/money/account`）、"资金 → 账单"；学者 App 的"学分"页（`/taker/wallet`）。学分是四种奖励方式的统计（每份奖励"值 N 学分"），只有平台支付的学分能转出（需求方 12 月的决定）；页面已不标"即将开放"，只在转出未开放时写"转到银行账户暂未开放"。
 
 ## 一、给发起方（FAQ 的 `audience` = `SPONSOR`，分类 `ACCOUNT`）
 
@@ -125,14 +125,20 @@ When you ask to delete your account, the page first lists what concerns you, and
 
 ## 二、给学者（FAQ 的 `audience` = `TAKER`，分类 `REWARDS`）
 
-### 中文 · "我的"里的学分为什么显示 0，还写着"即将开放"？
+### 中文 · "学分"页上的学分是什么？为什么不能全部转出？
 
-学分是答题奖励的一种点数。**首次上线时学分只显示、还不能使用**，所以"我的"最上面的"学分"是 0 并标着"即将开放"：现在发起方给的奖励是到店领取的奖品和电子奖品等，不发学分，你也不会因此少得任何东西。学分何时开放使用，请留意 App 中的公告；已经得到的奖品和证书不受影响。我们现在不承诺开放的日期。
+学分是你全部奖励的统计。每份奖励都写着值多少学分，"学分"页最上面是全部奖励折合的学分数和奖励的份数，下面按四种方式各一行：平台支付学分、发起方直接付现金、到店兑换奖品、电子奖品。
+**只有平台支付的学分**会留在这里、可以转到银行；现金、到店兑换的奖品和电子奖品在发起方那里兑现，它们的学分数只表示价值，不能转出。所以合计可能比能转出的多，这是正常的。
+平台支付的学分新到时先保留几天，之后才能转出。首次上线时发起方还不能选平台支付学分，转到银行也暂未开放（页面会写明）；何时开放，请留意 App 中的公告，我们现在不承诺日期。已经得到的奖品和成就不受影响。
 
-### 日本語 · 「マイページ」のクドスが 0 で「近日公開」と出ているのはなぜ？
+### 日本語 · 「クドス」ページのクドスは何ですか？全部を送金できないのはなぜ？
 
-クドスは、回答の報酬のひとつのポイントです。**運用開始時、クドスは表示のみで、まだ使えません**。そのため「マイページ」の一番上の「クドス」は 0 で「近日公開」と表示されています。今、主催者が用意する報酬はお店で受け取る景品やデジタル景品などで、クドスは付与されません。そのために受け取れるものが減ることはありません。クドスがいつ使えるようになるかは、アプリのお知らせをご確認ください。すでに受け取った景品や証明書には影響しません。公開の時期は、今のところお約束できません。
+クドスはあなたのすべての報酬の集計です。どの報酬にも何クドス相当かが表示され、「クドス」ページのいちばん上にすべての報酬のクドス換算と報酬の件数、その下に四つの方法（プラットフォームが支払うクドス、主催者からの現金、店頭で引き換える賞品、デジタル賞品）が一行ずつ並びます。
+**プラットフォームが支払うクドスだけ**がここに残り、銀行に送金できます。現金、店頭の賞品、デジタル賞品は主催者のところで受け取り、そのクドスは価値を表すだけで送金できません。そのため合計が送金できる額より多いのは正常です。
+プラットフォームが支払うクドスは、届いてから数日保留された後に送金できます。運用開始時は、主催者はまだプラットフォームのクドスを選べず、銀行への送金もまだ使えません（ページにそう表示されます）。いつ使えるようになるかはアプリのお知らせをご確認ください。時期は今のところお約束できません。すでに受け取った賞品や実績には影響しません。
 
-### English · Why does Kudos show 0 on "Me", with "Coming soon"?
+### English · What are the Kudos on the Kudos page? Why can I not transfer all of them?
 
-Kudos are a kind of points for rewards. **At the first launch, Kudos are shown but cannot be used yet**, so the "Kudos" at the top of "Me" is 0 and says "Coming soon". The rewards Sponsors give now are prizes you collect in store, digital prizes and the like, not Kudos, so you are not missing anything. Watch the announcements in the app for when Kudos open for use; the prizes and certificates you already have are not affected. We cannot promise a date yet.
+Kudos count all your rewards. Each reward says how many Kudos it is worth; the top of the Kudos page shows all your rewards in Kudos and how many rewards, and below is one row for each of the four ways: Kudos paid by the platform, cash from the Sponsor, in-store prize and digital prize.
+**Only Kudos paid by the platform** stay here and can be transferred to a bank; cash, in-store prizes and digital prizes are settled with the Sponsor, and their Kudos only show their worth and cannot be transferred. So the total can be more than what you can transfer; that is expected.
+Kudos paid by the platform are held for a few days after they arrive before they can be transferred. At the first launch, Sponsors cannot choose Kudos paid by the platform yet and transfers to a bank are not open yet (the page says so); watch the announcements in the app for when they open. We cannot promise a date yet. The prizes and achievements you already have are not affected.

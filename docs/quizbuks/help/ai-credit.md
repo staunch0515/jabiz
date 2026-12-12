@@ -4,13 +4,13 @@
 用词照 `docs/quizbuks/glossary.md`（中文"AI 额度"，日文"AI クレジット"）；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-M9.md`、`operations.md` §7.56。
 
 - 参数（写进文案的是缺省值，改了参数时同步改这里）：倍数 `qb.ai.fee.markup`（1.5，即提供方价目的 150%）；汇率 `qb.ai.fee.usd-jpy`（每美元 150 日元）；最低购买额 `qb.ai.credit.min-purchase`（未设置时不限，设置后页面会写明）；税率 `qb.fee.tax-rate`。文案不写具体的单价。
-- 内部备注（不写进 FAQ）：开关 `qb.ai.fee.enabled` 关着时请求不收费、不能购买、可以退回；从官网生成只在收费开着时可用。请求时按"可能的最大费用"（含税）预留，作业结束时按有回答的用量收费，至多收到预留为止，超出部分由平台承担。审核人的翻译核对与 AI 帮助不收费。
+- 内部备注（不写进 FAQ）：开关 `qb.ai.fee.enabled` 关着时请求不收费、不能购买、可以退回（首次上线时关着）。"从官网生成资料"的页面已撤下（Q119g / Q119l），不再写进文案。请求时按"可能的最大费用"（含税）预留，作业结束时按有回答的用量收费，至多收到预留为止，超出部分由平台承担。审核人的翻译核对与 AI 帮助不收费。
 
 ## 给发起方（FAQ 的 `audience` = `SPONSOR`，分类 `BILLING`）
 
 ### 中文 · AI 额度是什么？怎么收费？
 
-用 AI 出题、翻译和从官网生成资料，费用从你的 **AI 额度**中扣。AI 额度要先在"资金 → AI 额度"中购买：先用你平台费账户中的赠送，不够的部分用现金。
+用 AI 出题和翻译，费用从你的 **AI 额度**中扣。平台还没开始对 AI 收费时，"资金 → AI 额度"页面最上面写着"目前 AI 免费：不扣费，也不需要额度"，这时下面的扣费都不发生。AI 额度要先在"资金 → AI 额度"中购买：先用你平台费账户中的赠送，不够的部分用现金。
 
 费用按 AI 提供方的价目计算：你的请求实际用到的量 × 价目 × 150%，按当时的汇率换算，**向上取整为整数**（有用量时至少 1），每月合计后另加消费税。页面上的金额与平台费账户一样以点数（Kudos）显示，不显示美元。
 - 发起请求时，会先按这次请求"可能的最大费用"（含税）从额度中**预留**；额度不够时请求会被拒，页面给出购买的入口。
@@ -27,7 +27,7 @@
 
 ### 日本語 · AI クレジットとは何ですか？料金はどのように決まりますか？
 
-AI による問題作成・翻訳・公式サイトからの資料作成の料金は、**AI クレジット**から差し引かれます。AI クレジットは「資金 → AI クレジット」で先に購入してください。プラットフォーム料金アカウントの付与分から先に使い、足りない分は現金で支払います。
+AI による問題作成と翻訳の料金は、**AI クレジット**から差し引かれます。プラットフォームが AI の料金をまだ取っていないときは、「資金 → AI クレジット」の上部に「今は AI を無料でお使いいただけます。料金もクレジットも不要です。」と表示され、以下の差し引きは行われません。AI クレジットは「資金 → AI クレジット」で先に購入してください。プラットフォーム料金アカウントの付与分から先に使い、足りない分は現金で支払います。
 
 料金は AI の提供元の価格表で計算します：リクエストで実際に使った量 × 価格 × 150% を、その時点の為替レートで換算し、**整数に切り上げ**ます（利用があれば最低 1）。月ごとに合計し、消費税を加えます。画面の金額はプラットフォーム利用料アカウントと同じくポイント（クドス）で表示し、ドルは表示しません。
 - リクエストの時点で、そのリクエストに**かかりうる最大の料金**（税込）を AI クレジットから**予約**します。足りないときはリクエストを受け付けず、購入への入口を表示します。
@@ -44,7 +44,7 @@ AI クレジットの中の付与分は、もとの有効期限のままです�
 
 ### English · What is the AI credit, and how is it charged?
 
-Writing questions, translating and drafting from your website with AI are paid from your **AI credit**. Buy it first under "Money → AI credit": the granted credit in your platform fee account is used first, the rest paid in cash.
+Writing questions and translating with AI are paid from your **AI credit**. While the platform does not charge for AI yet, the top of "Money → AI credit" says "AI is free for now: nothing is charged and no credit is needed.", and none of the charges below happen. Buy it first under "Money → AI credit": the granted credit in your platform fee account is used first, the rest paid in cash.
 
 The fee follows the AI provider's price list: what your request actually used × the price × 150%, converted at the rate of the day and **rounded up to a whole number** (at least 1 when anything was used), with consumption tax added to each month's total. The pages show amounts in points (Kudos), as the platform fee account does, never in dollars.
 - When you ask, the **most this request may cost** (with tax) is **held** from your credit; when the credit cannot hold it, the request is refused and the page offers a purchase.

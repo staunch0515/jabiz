@@ -4,7 +4,7 @@
 
 - 对象：发起方（FAQ 的 `audience` = `SPONSOR`）
 - 分类：`ACCOUNT`
-- 页面：发起方页面"发起方资料"页的"发起方资料包"一行（导出 / 导入 / 给 AI 的提示词，Q119g 起）；商品在"资源库"的"商品"标签
+- 页面：发起方页面"发起方资料"页的"发起方资料包"一行（导出 / 导入 / 给 AI 的提示词，Q119g 起）（`/sponsor/company`）；商品是右上角发起方名字下的另一页"商品"（`/sponsor/company/products`）
 - 参数（写进文案的数字是缺省值，改了参数时同步改这里）：`qb.products.max` = 12（商品个数上限）
 - 模板：`docs/quizbuks/profile-package-prompts.md`（规则与示例由测试 `ProfilePackagePromptsTest` 与服务器的检查核对；页面上的提示词由 `aiPrompt.test.ts` 核对与它相同）
 - 核对：`ProfilePackageHelpTest` 读本文件，核对上面的数字、页面与按钮的名字（与 `messages.ts` 一致）、三种语言的小节结构相同、文件格式的写法
@@ -21,7 +21,7 @@
 
 **导入**：在同一行点"导入"，选择文件。确认页会逐项列出将新增、修改与删除的内容，你确认后才会写入；全部成功或全部不写。导入只写草稿，不会改变任何审核：公开主页照常自己提交审核，入驻申请还没通过时，基本信息只填进申请表，由你自己提交。
 
-**商品**：商品在"资源库"的"商品"标签里。导入时，文件里的商品会**整体替换**现有的商品：有商品编号的按编号对上原来的商品，没有编号的按导出时的标识对上；对不上的新增，现有而文件里没有的删除。确认页会先列出将被删除的商品，被删除的商品如果关联着知识问答，还会列出这些知识问答，请你勾选确认。一个发起方最多 12 个商品，超过时整个文件都不能导入。运营商下架的商品照旧保持隐藏。
+**商品**：商品在右上角你的发起方名字下的"商品"页。导入时，文件里的商品会**整体替换**现有的商品：有商品编号的按编号对上原来的商品，没有编号的按导出时的标识对上；对不上的新增，现有而文件里没有的删除。确认页会先列出将被删除的商品，被删除的商品如果关联着知识问答，还会列出这些知识问答，请你勾选确认。一个发起方最多 12 个商品，超过时整个文件都不能导入。运营商下架的商品照旧保持隐藏。
 
 **图片**：导出的文件把图片直接放在里面。AI 工具写不出真实的图片，只能给出图片的链接：导入时服务器会把链接里的图片逐张下载一次（只收网上公开的 https 图片），之后与你自己上传的图片完全一样。下载不了的（对方网站拒绝、不是图片等），确认页会写明原因，你可以重试、改为自己上传图片，或让它保持现状，其余内容照常导入。
 
@@ -41,7 +41,7 @@
 
 **取り込み**：同じ行の「読み込む」を押してファイルを選びます。確認画面に追加・変更・削除される内容が一つずつ表示され、確認してから書き込まれます。すべて成功するか、何も書き込まれないかのどちらかです。取り込まれるのは下書きだけで、審査の状態は変わりません。公開ページは通常どおりご自身で審査に提出し、参加申請がまだ承認されていないときは、基本情報は申請フォームに入るだけで、ご自身で提出します。
 
-**商品**：商品は「リソースライブラリ」の「商品」タブにあります。取り込みでは、ファイルの商品が現在の商品と**丸ごと入れ替わります**。商品コードがあるものはコードで、ないものは書き出し時の識別子で元の商品に対応させ、対応しないものは追加、現在あってファイルにないものは削除されます。確認画面には削除される商品が先に表示され、Quiz に関連づけられているものは Quiz も表示されるので、チェックして確認してください。商品は主催者ごとに最大 12 件で、超えるとファイル全体が取り込めません。運営パートナーが非表示にした商品は、そのまま非表示です。
+**商品**：商品は右上の主催者名の下にある「商品」ページにあります。取り込みでは、ファイルの商品が現在の商品と**丸ごと入れ替わります**。商品コードがあるものはコードで、ないものは書き出し時の識別子で元の商品に対応させ、対応しないものは追加、現在あってファイルにないものは削除されます。確認画面には削除される商品が先に表示され、Quiz に関連づけられているものは Quiz も表示されるので、チェックして確認してください。商品は主催者ごとに最大 12 件で、超えるとファイル全体が取り込めません。運営パートナーが非表示にした商品は、そのまま非表示です。
 
 **画像**：書き出したファイルには画像がそのまま入っています。AI ツールは本物の画像を作れず、画像のリンクだけを出せます。取り込むとき、サーバーがリンク先の画像を一枚ずつ一度だけダウンロードします（インターネット上の公開された https の画像のみ）。ダウンロード後は、ご自身でアップロードした画像と同じです。ダウンロードできなかったもの（相手のサイトが拒否した、画像ではない、など）は確認画面に理由が表示され、やり直す、ご自身の画像をアップロードする、そのままにする、のいずれかを選べます。ほかの内容は通常どおり取り込まれます。
 
@@ -61,7 +61,7 @@
 
 **Import**: in the same line press "Import" and choose the file. The confirmation screen lists each thing that will be added, changed and removed, and nothing is written until you confirm; everything is written or nothing is. An import writes drafts only and never changes a review: your public page is submitted for review as usual, and while your application is not approved the basics only fill in the application, which you send yourself.
 
-**Products**: products are in the "Products" tab of the asset library. An import **replaces** your products with those in the file: one with a product code is matched by the code, one without by the identifier it had when exported; those that match nothing are added, and those you have that the file lacks are deleted. The confirmation screen lists the products to be deleted first, and for those linked to a Quiz it names the Quiz, so you tick to confirm. A Sponsor can have at most 12 products, and a file with more is refused as a whole. Products your operator took down stay hidden.
+**Products**: products are on the "Products" page under your Sponsor name at the top right. An import **replaces** your products with those in the file: one with a product code is matched by the code, one without by the identifier it had when exported; those that match nothing are added, and those you have that the file lacks are deleted. The confirmation screen lists the products to be deleted first, and for those linked to a Quiz it names the Quiz, so you tick to confirm. A Sponsor can have at most 12 products, and a file with more is refused as a whole. Products your operator took down stay hidden.
 
 **Images**: an exported file holds its images inside. An AI tool cannot write a real image and can only give a link to one: when you import, the server downloads each linked image once (public https images only), and after that it is the same as an image you uploaded yourself. One it cannot download (the other site refuses, it is not an image and so on) is shown on the confirmation screen with the reason, and you can try again, upload an image of your own, or leave it as it is. Everything else is imported as usual.
 
