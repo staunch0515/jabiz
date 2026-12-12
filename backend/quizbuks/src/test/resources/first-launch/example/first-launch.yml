@@ -14,7 +14,7 @@ accounts:
     email: a.suzuki@example.co.jp
     name: Ichiro Suzuki
     language: ja
-    roles: [QB_ADMIN_SUPER]
+    roles: [QB_ADMIN_SUPER, QB_OPERATOR]
     report: true
   - key: B
     email: b.tanaka@example.co.jp

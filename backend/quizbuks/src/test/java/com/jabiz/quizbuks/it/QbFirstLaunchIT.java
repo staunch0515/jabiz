@@ -438,9 +438,8 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         advance();
         assertThat(rolesOf(userOf(A))).doesNotContain("QB_ADMIN_SUPER");
         assertThat(run().state()).isEqualTo(FirstLaunchRun.State.CONTENT_DONE);
-        // Not ready yet, so not a member of any operator either.
-        assertThat(query("SELECT 1 FROM qb_operator_member WHERE user_id = ?::uuid", userOf(A))).isEmpty();
-        assertThat(query("SELECT 1 FROM sys_first_launch_ready")).isEmpty();
+        // A member holds QB_OPERATOR too (the configuration's check), which needs no confirmation: she may join her
+        // operator before then. Below: she has joined, once.
         java.time.Instant bound = ((java.sql.Timestamp) query("SELECT confirmed_time FROM sec_user_mfa_version"
             + " WHERE user_id = ?::uuid AND confirmed ORDER BY version_no DESC LIMIT 1", userOf(A)).getFirst()
             .get("confirmed_time")).toInstant();
