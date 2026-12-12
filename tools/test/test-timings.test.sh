@@ -32,10 +32,27 @@ check "longest first, one decimal, a jqwik container counts its tests" $r
 grep -q '^# Regenerate' <<<"$out" && r=yes || r=no
 check "says how to regenerate" $r
 
+# Two runs: a class in both counts their average, a class in one its time there.
+mkdir -p "$work/second"
+cp "$work/results/TEST-a.QuickTest.xml" "$work/second/"
+echo '<?xml version="1.0"?><testsuite name="a.SlowIT" tests="1" time="50.25"><testcase name="t" classname="a.SlowIT" time="40"/></testsuite>' \
+  >"$work/second/TEST-a.SlowIT.xml"
+echo '<?xml version="1.0"?><testsuite name="a.NewIT" tests="1" time="7"><testcase name="t" classname="a.NewIT" time="6"/></testsuite>' \
+  >"$work/second/TEST-a.NewIT.xml"
+out=$(python3 -I "$script" "$work/results" "$work/second")
+lines=$(grep -v '^#' <<<"$out")
+[ "$lines" = $'a.SlowIT 40.2\na.NewIT 7.0\na.PropertyTest 0.3\na.QuickTest 0.0' ] && r=yes || r=no
+check "several runs: the average of the runs a class is in" $r
+grep -q 'average of 2 run' <<<"$out" && r=yes || r=no
+check "says how many runs" $r
+
 mkdir -p "$work/empty"
 status=0; out=$(python3 -I "$script" "$work/empty" 2>&1) || status=$?
 [ "$status" -eq 1 ] && r=yes || r=no
 check "no results: exit 1" $r
+status=0; out=$(python3 -I "$script" "$work/results" "$work/empty" 2>&1) || status=$?
+[ "$status" -eq 1 ] && r=yes || r=no
+check "one of several runs without results: exit 1" $r
 status=0; out=$(python3 -I "$script" "$work/nowhere" 2>&1) || status=$?
 [ "$status" -eq 2 ] && r=yes || r=no
 check "no directory: usage, exit 2" $r
