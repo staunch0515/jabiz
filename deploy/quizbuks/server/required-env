@@ -27,9 +27,11 @@ STRIPE_CONNECT_WEBHOOK_SECRET
 # Claude (Q8a)
 ANTHROPIC_API_KEY
 
-# QuizBuks for Shopify (S1): placeholders until the Shopify app exists; the secret of at least 32 characters
-SHOPIFY_API_KEY
-SHOPIFY_API_SECRET 32
+# QuizBuks for Shopify (S1): needed only when the image includes it (built with QB_SHOPIFY=on, the repository variable
+# QUIZBUKS_SHOPIFY=on; the deploy workflow then checks the profile "shopify"). Off since 2026-12-13 (not part of the
+# first launch): a .env may keep its values or leave them out. The secret of at least 32 characters.
+shopify:SHOPIFY_API_KEY
+shopify:SHOPIFY_API_SECRET 32
 
 # Signing in with providers: needed only with the Spring profile that declares them (`<profile>:NAME`; Q40, platform
 # 17j), one of the three. "google" has Google's client; "social" Google's, Facebook's and LINE's (LINE's secret of at

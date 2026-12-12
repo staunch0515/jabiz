@@ -11,6 +11,7 @@ import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.runtime.inbound.InboundEvents;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -265,18 +266,21 @@ public class ShopifyConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = Shopify.ENABLED, havingValue = "true")
     ProcessDefinition<StorefrontProcesses.CampaignInput, StorefrontProcesses.CampaignOutput, ProcessContext>
         qbsStorefrontCampaignProcess() {
         return StorefrontProcesses.campaign();
     }
 
     @Bean
+    @ConditionalOnProperty(name = Shopify.ENABLED, havingValue = "true")
     ProcessDefinition<StorefrontProcesses.StartInput, com.jabiz.quizbuks.channel.Channel.StartOutput, ProcessContext>
         qbsStorefrontStartProcess() {
         return StorefrontProcesses.start();
     }
 
     @Bean
+    @ConditionalOnProperty(name = Shopify.ENABLED, havingValue = "true")
     ProcessDefinition<StorefrontProcesses.SubmitInput, StorefrontProcesses.SubmitOutput, ProcessContext>
         qbsStorefrontSubmitProcess() {
         return StorefrontProcesses.submit();
@@ -289,6 +293,7 @@ public class ShopifyConfig {
 
     /** Every ten minutes, one shop per transaction (S2a): the pools' batches and new codes. */
     @Bean
+    @ConditionalOnProperty(name = Shopify.ENABLED, havingValue = "true")
     JobDefinition<DiscountPool.RefillInput> qbsDiscountRefillJob(
         ProcessDefinition<DiscountPool.RefillInput, DiscountPool.RefillOutput, ProcessContext>
             qbsDiscountRefillProcess) {
@@ -328,6 +333,7 @@ public class ShopifyConfig {
      * never came and for the period that moved on.
      */
     @Bean
+    @ConditionalOnProperty(name = Shopify.ENABLED, havingValue = "true")
     JobDefinition<PlanProcesses.SyncInput> qbsPlanSyncJob(
         ProcessDefinition<PlanProcesses.SyncInput, PlanProcesses.SyncOutput, ProcessContext> qbsPlanSyncProcess) {
         return JobDefinition.forEach(PlanProcesses.JOB, "0 23 4 * * *", ZoneOffset.UTC,
@@ -337,6 +343,7 @@ public class ShopifyConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = Shopify.ENABLED, havingValue = "true")
     ExternalService shopifyService() {
         return ShopifyApi.DEFINITION;
     }
