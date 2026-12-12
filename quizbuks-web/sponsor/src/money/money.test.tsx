@@ -44,6 +44,8 @@ interface Options {
   invoices?: Record<string, unknown>[]
   summary?: Record<string, unknown>
   months?: Record<string, unknown>[]
+  /** The wallet's automatic payment (`qb.fee.auto-pay.enabled`); off unless given. */
+  autoPay?: boolean
 }
 
 const hang = () => new Promise<Response>(() => {})
@@ -67,7 +69,7 @@ function server(options: Options = {}) {
         return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED', company: '云岭茶舍' } }] })
       case '/api/queries/qb.sponsor.reward-methods':
         return page([{ methods: options.rewardMethods ?? 'PLATFORM,OFFLINE_REDEEM', maxRewardPerAttempt: null }])
-      case '/api/queries/qb.sponsor.wallet': return page([WALLET])
+      case '/api/queries/qb.sponsor.wallet': return page([{ ...WALLET, autoPay: options.autoPay ?? false }])
       case '/api/queries/qb.sponsor.cash-settings':
         return page([{ targets: 'KUDOS,CASH', defaultTarget: 'KUDOS', buyEnabled: true, sellEnabled: false }])
       case '/api/queries/qb.sponsor.fee-account-lots':
@@ -328,7 +330,7 @@ describe('the transactions (board S24)', () => {
   })
 
   it('say a bill paid by the automatic payment was paid automatically (boards S24, S25)', async () => {
-    server({ months: [{ ...MONTH, state: 'PAID_AUTO' }] })
+    server({ autoPay: true, months: [{ ...MONTH, state: 'PAID_AUTO' }] })
     open('/money/accounts')
     const [bill] = await screen.findAllByTestId('money-bill')
     expect(within(bill).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
@@ -421,7 +423,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
   ]
 
   it('list every month before this one, newest first: the month, what, the total, how it stands, the PDF', async () => {
-    const { asked } = server({ months })
+    const { asked } = server({ months, autoPay: true })
     open('/money/accounts')
     const rows = await screen.findAllByTestId('money-bill')
     expect(rows.map((row) => row.dataset.period)).toEqual(['2026-11', '2026-10', '2025-12'])
@@ -472,6 +474,26 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     expect(within(rows[0]).getByTestId('money-bill-month')).toHaveTextContent(
       new Date().getFullYear() === 2026 ? /^Nov$/ : /^Nov 2026$/)
     expect(within(rows[0]).getByTestId('money-bill-what')).toHaveTextContent(/^Platform fees: exposure 500$/)
+  })
+
+  it('say when bills are issued, and that they are paid by themselves only while automatic payment is on (board S24 1797070605-2d77)', async () => {
+    server({ months, autoPay: true })
+    open('/money/accounts')
+    const bills = await screen.findByTestId('money-bills')
+    await waitFor(() => expect(bills).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付'))
+    const on = await within(bills).findAllByTestId('money-bill')
+    expect(within(on[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付 · 自动$/)
+    cleanup()
+
+    server({ months })
+    open('/money/accounts')
+    const off = await screen.findAllByTestId('money-bill')
+    expect(within(off[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
+    expect(within(off[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
+    expect(within(off[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
+    const hint = screen.getByTestId('money-bills')
+    expect(hint).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）')
+    expect(hint).not.toHaveTextContent('自动付')
   })
 
   it("download the month's statement as kept, issued by the server", async () => {

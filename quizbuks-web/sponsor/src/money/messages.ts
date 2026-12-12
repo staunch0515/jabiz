@@ -51,7 +51,8 @@ const zh = {
     exchange: { sellTitle: '换回平台费账户', buyTitle: '买学分', close: '关闭' },
     bills: {
       title: '账单',
-      hint: '每月 1 日出上个月的；平台费账户里有钱时自动付',
+      hint: '上个月的费用结算完后开出（每月 2 日起）',
+      hintAutoPay: '上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付',
       month: '{{month}} 月',
       monthWithYear: '{{year}} 年 {{month}} 月',
       what: '平台费：{{parts}}',
@@ -165,7 +166,8 @@ const en: Messages = {
     exchange: { sellTitle: 'Move back to the fee account', buyTitle: 'Buy Kudos', close: 'Close' },
     bills: {
       title: 'Invoices',
-      hint: "Issued on the 1st for the month before; paid by themselves when the platform fee account has money",
+      hint: 'Issued for the month before once its fees are settled (from the 2nd)',
+      hintAutoPay: 'Issued for the month before once its fees are settled (from the 2nd); paid by themselves when the platform fee account has money',
       month: '{{monthName}}',
       monthWithYear: '{{monthName}} {{year}}',
       what: 'Platform fees: {{parts}}',
@@ -280,7 +282,8 @@ const ja: Messages = {
     exchange: { sellTitle: '利用料アカウントに戻す', buyTitle: 'クドスを買う', close: '閉じる' },
     bills: {
       title: '請求書',
-      hint: '毎月 1 日に前月分を発行。利用料アカウントに残高があれば自動で支払われます',
+      hint: '前月分の料金が確定してから発行（毎月 2 日から）',
+      hintAutoPay: '前月分の料金が確定してから発行（毎月 2 日から）。利用料アカウントに残高があれば自動で支払われます',
       month: '{{month}} 月',
       monthWithYear: '{{year}} 年 {{month}} 月',
       what: 'プラットフォーム料金：{{parts}}',
