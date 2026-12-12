@@ -22,9 +22,9 @@
 | 平台的"认证"与"轮"（人工授予、认领合格、认证概况） | 平台的知识结构图。学者在绑定节点的发布上合格，节点就点亮，不再有人工授予、认领和"轮" | 学者 App 侧边菜单的"技能" |
 | 发起方自己的认证与轮（含奖励为 0 的"轮"） | 发起方自己的知识结构图：每位发起方可以有至多 10 张，提交后由你的运营商的另一位成员审核。点亮节点的发布可以不设奖励档位 | "技能 → 技能图"，发布草稿的"合格后得到" |
 | "持有认证的人不能再答这一轮" | 去掉了。节点点亮是永久的，学者再答同一节点上的其他知识问答照常得到奖励，只是节点不会再"点亮一次" | — |
-| 协议理解答题卡（首页与概况里的"理解条款"卡） | 去掉了。需要类似的答题时，由总部在平台的图上建节点 | — |
+| 协议理解答题卡（首页与概况里的"理解条款"卡） | 去掉了。需要类似的答题时，由平台在自己的图上建节点 | — |
 | 科技树 | 知识结构图。发起方的图上显示每个节点的点亮人数（人数很少时不显示） | "技能 → 技能图" |
-| 申请成为发起方、生成推荐链接、提供或赞助合作权益所需的认证 | 点亮平台指定的节点。哪个节点由总部设定；没有指定时，这些功能不开放，页面会说明要点亮哪个节点 | 学者 App 或发起方页面上相应功能的页面 |
+| 申请成为发起方、生成推荐链接、提供或赞助合作权益所需的认证 | 点亮平台指定的节点。哪个节点由平台设定；没有指定时，这些功能不开放，页面会说明要点亮哪个节点 | 学者 App 或发起方页面上相应功能的页面 |
 | 证书（按认证签发） | 成就：学者点亮节点（或答题记录够了）就得到成就，成就的凭证就是证书，没有有效期；第一次下载时签发 PDF；持有人可以停用和恢复核实页的分享。以前签发的旧证书照常核实和下载，到有效期为止 | 学者 App 侧边菜单的"成就"；发起方在"技能 → 成就"建成就，在"技能 → 技能图"给节点选点亮后颁发的成就 |
 | **照旧**：复制发布、发布设置的导出、版本切换、知识问答文件、资料包（发起方包已撤下） | 同前 | 发起方资料页的"导出 / 导入"，发布详情页 |
 
@@ -38,9 +38,9 @@
 | プラットフォームの「認証」と「ラウンド」（手動の付与、合格の申請、認証の概況） | プラットフォームの知識マップ。テイカーがノードに結び付いた公開に合格するとノードが点灯します。手動の付与、申請、「ラウンド」はなくなりました | テイカーのアプリのサイドメニューの「スキル」 |
 | 主催者自身の認証とラウンド（報酬が 0 の「ラウンド」を含む） | 主催者自身の知識マップ。主催者ごとに 10 枚まで持て、提出すると運営パートナーの別のメンバーが審査します。ノードを点灯させる公開は報酬の段階を設けなくてもかまいません | 「スキル → スキルマップ」、公開の下書きの「合格で得られるもの」 |
 | 「認証を持つ人は、そのラウンドにもう回答できない」 | なくなりました。ノードの点灯はずっと続き、同じノードのほかのクイズに回答しても報酬はいつもどおりです。ノードがもう一度「点灯」することはありません | — |
-| 規約理解クイズのカード（ホームや概況の「規約を理解する」カード） | なくなりました。同様のクイズが必要なときは、本部がプラットフォームのマップにノードを作ります | — |
+| 規約理解クイズのカード（ホームや概況の「規約を理解する」カード） | なくなりました。同様のクイズが必要なときは、プラットフォームが自分のマップにノードを作ります | — |
 | テックツリー | 知識マップ。主催者のマップには、ノードごとの点灯人数が表示されます（人数が少ないときは表示されません） | 「スキル → スキルマップ」 |
-| 主催者への申請、紹介リンクの作成、提携特典の提供・協賛に必要だった認証 | プラットフォームが指定したノードを点灯すること。どのノードかは本部が設定します。指定がないときはこれらの機能は使えず、その画面にどのノードを点灯すればよいかが表示されます | テイカーのアプリまたは主催者ページの、該当する機能の画面 |
+| 主催者への申請、紹介リンクの作成、提携特典の提供・協賛に必要だった認証 | プラットフォームが指定したノードを点灯すること。どのノードかはプラットフォームが設定します。指定がないときはこれらの機能は使えず、その画面にどのノードを点灯すればよいかが表示されます | テイカーのアプリまたは主催者ページの、該当する機能の画面 |
 | 証明書（認証に基づく発行） | 実績：テイカーがノードを点灯する（または回答の記録が足りる）と実績を得ます。実績の証明書には有効期限がなく、PDF は最初にダウンロードしたときに発行されます。持ち主は確認ページの共有を止めたり再開したりできます。以前に発行された証明書は、有効期限までこれまでどおり確認・ダウンロードできます | テイカーのアプリのサイドメニューの「実績」。主催者は「スキル → 実績」で実績を作り、「スキル → スキルマップ」でノードに点灯時に付与する実績を選びます |
 | **これまでどおり**：公開のコピー、公開設定のエクスポート、版の切り替え、Quiz ファイル、資料パッケージ（主催者パッケージは廃止） | 変わりません | 主催者資料ページの「書き出す / 読み込む」、公開の詳細ページ |
 
@@ -54,8 +54,8 @@ The features that used to decide who may answer what, and who gets what, are now
 | The platform's "certifications" and "rounds" (granting by hand, claiming a pass, the overview) | The platform's knowledge maps. A Taker who passes a publication bound to a node lights it; there is no granting by hand, no claiming and no "round" | "Skills" in the side menu of the Taker App |
 | A Sponsor's own certifications and rounds (including "rounds" with a reward of 0) | A Sponsor's own knowledge maps: each Sponsor may have up to 10, and another member of your operator reviews each once submitted. A publication that lights a node may have no reward tiers | "Skills → Skill maps"; "What passing lights" in the publication's draft |
 | "Whoever holds the certification can no longer answer that round" | Gone. A lit node stays lit, and answering other quizzes of the same node still gives their rewards as usual; the node is just not "lit again" | — |
-| The agreement-understanding quiz card (the "understand the terms" card on the home and overview) | Gone. When a similar quiz is needed, headquarters makes a node on the platform's map | — |
+| The agreement-understanding quiz card (the "understand the terms" card on the home and overview) | Gone. When a similar quiz is needed, the platform makes a node on its own map | — |
 | The tech tree | The knowledge map. A Sponsor's map shows, for each node, how many Takers lit it (not shown when the number is small) | "Skills → Skill maps" |
-| The certification needed to apply as a Sponsor, make a referral link, or provide or sponsor partner benefits | Lighting the node the platform names. Headquarters sets which node; when none is set, these features are not open, and their page says which node to light | The page of the feature in the Taker App or the Sponsor app |
+| The certification needed to apply as a Sponsor, make a referral link, or provide or sponsor partner benefits | Lighting the node the platform names. The platform sets which node; when none is set, these features are not open, and their page says which node to light | The page of the feature in the Taker App or the Sponsor app |
 | Certificates (issued by certification) | Achievements: a Taker who lights a node (or whose answer record qualifies) earns an achievement, and its certificate has no validity period; the PDF is issued the first time it is downloaded; the holder may stop and resume sharing its verify page. Certificates issued before can still be verified and downloaded until their validity ends | "Achievements" in the side menu of the Taker App; a Sponsor makes achievements in "Skills → Achievements" and chooses the one lighting a node grants in "Skills → Skill maps" |
 | **Unchanged**: copying a publication, exporting publication settings, switching versions, Quiz files, profile packages (Sponsor packages were withdrawn) | As before | "Export / Import" on the Sponsor profile page; a publication's detail page |
