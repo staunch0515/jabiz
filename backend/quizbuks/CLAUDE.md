@@ -119,7 +119,7 @@
 
 | 文件 | 主题 |
 |---|---|
-| `quizbuks-web/CLAUDE.md` | 已确认的原型是约定；两个 SPA，各是独立的 pnpm 工程；品牌档案；品牌与插画；共用代码只在 `src/qb/`；商户资料包；发起方包；发起方页面的区域；学者 App 的框架；内容工坊；发起方页面的列表；发布页；答题页；支付页；收据；分析页；交易页；条款、帮助与关于；收件箱与消息中心；AI 出题页；认证与账户只用平台的积木；金额只经 `qb/kudos.ts` 的 `formatKudos`；文案；界面；检查；端到端；Google AdSense |
+| `quizbuks-web/CLAUDE.md` | 已确认的原型是约定；两个 SPA，各是独立的 pnpm 工程；品牌档案；品牌与插画；共用代码只在 `src/qb/`；商户资料包；发起方包（页面已删，只有首发配置读包）；发起方页面的区域；学者 App 的框架；内容工坊；发起方页面的列表；发布页；答题页；支付页；收据；分析页；交易页；条款、帮助与关于；收件箱与消息中心；AI 出题页；认证与账户只用平台的积木；金额只经 `qb/kudos.ts` 的 `formatKudos`；文案；界面；检查；端到端；Google AdSense |
 | `backend/quizbuks/admin-extension/CLAUDE.md` | 管理系统扩展 |
 | `quizbuks-mobile/CLAUDE.md` | 商店 App 的外壳 |
 

@@ -8,9 +8,11 @@
 - **DEPLOY** = `deploy/quizbuks/DEPLOY.md`；**运维** = `docs/quizbuks/operations.md`；**清单** = `docs/quizbuks/launch-checklist.md`；
   **手册** = `backend/quizbuks/src/main/resources/quizbuks/help/manual-app.zh.md`（学者使用 App）；**词表** = `docs/quizbuks/glossary.md`（界面里的叫法：学者、发起方、运营商、平台管理系统等）。
 
+**正式环境用首发配置、不用首个管理员**（2026-12-12 注）：第 1–9 节按首个管理员与多人的做法写，是 2026-11 这一轮 staging 彩排的取法；要照正式那天的样子彩排，用 DEPLOY"重置 staging"的第 5' 步与 `first-launch-sample/`（两个账号，`two-account-setup.md`），顺序照 `launch-day-platform-steps.md` 第 1、2 节。
+
 **这一轮彩排的取法**（总控 2026-11-10 答复；是 staging 的取法，不是正式环境的）：
 
-- 奖励只有**到店兑换**与**电子奖品**（首次上线的范围；F-S4 还没做）。**学分（Kudos）与现金不在这一轮**，Stripe 测试模式的步骤不做；收费的平台费充值若需要另说。
+- 奖励只有**到店兑换**与**电子奖品**（首次上线的范围；F-S4 还没做）。**学分（Kudos）与现金不在这一轮**，Stripe 测试模式的完整闭环（学分奖励、转账、打款）不做；首次上线用到的现金充值、退款、争议与核对按 `stripe-test-mode.md` 开头"首次上线与这份手册"另做（上线清单 1.3）。
 - **收据与分录导出**（科目映射）这一轮不做，列为「以后」。**法律文本**用 `QB_SETUP` 建的占位草稿（`legal/README.md`），不贴正式文本。
 
 ## 0. 开始之前

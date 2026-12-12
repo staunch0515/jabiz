@@ -21,23 +21,30 @@
 
 ## 1. 正式环境的设置文件
 
+正式系统**用首发配置初始化，不设首个管理员**（`launch-checklist.md` 2.2，`operations.md` §3"首发配置"，一页说明 `first-launch-guide.md`，两个账号的分工 `two-account-setup.md`）。
+`JABIZ_FIRST_LAUNCH_CONFIG` 与 `JABIZ_BOOTSTRAP_ADMIN_*` 互斥：两者同时出现，镜像的入口脚本与平台都拒绝启动。首个管理员的做法只用于没有首发配置的系统（以前建好的测试系统），见 `DEPLOY.md`"5. 首次启动之后"的"不用首发配置时"。
+
 | # | 做什么 | 命令 / 位置 | 应看到 | 本机彩排 |
 |---|---|---|---|---|
-| 1.1 | 按 `DEPLOY.md`"2. `.env`"写好 `/opt/apps/quizbuks/.env`；四把平台密钥各自 `openssl rand -base64 48`，`JABIZ_INTEGRITY_KEY`、`JABIZ_MFA_KEY`、`JABIZ_SEAL_KEY` 另存离线副本 | 服务器 | — | 按模板写出的文件通过 1.2 |
+| 1.1 | 按 `DEPLOY.md`"2. `.env`"写好 `/opt/apps/quizbuks/.env`（**不写** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`，邮件 `JABIZ_MAIL_ENABLED=true` 必须开着：没有邮件寄不出邀请）；四把平台密钥各自 `openssl rand -base64 48`，`JABIZ_INTEGRITY_KEY`、`JABIZ_MFA_KEY`、`JABIZ_SEAL_KEY` 另存离线副本 | 服务器 | — | 按模板写出的文件通过 1.2 |
 | 1.2 | 部署工作流的检查（缺少、过短、格式） | `sh deploy/quizbuks/server/check-env.sh /opt/apps/quizbuks/.env deploy/quizbuks/server/required-env` | 无输出、退出码 0 | 通过 |
-| 1.3 | 平台的设置检查（此时还有首个管理员的两个变量，**预期**正是这两条错误） | `tools/ops/env-check.sh /opt/apps/quizbuks/.env deploy/quizbuks/server/env-check.rules` | 只有 `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD` 两条 `ERROR`；`JABIZ_FILES_LOCAL_ROOT` 的警告（镜像中已设）看过即可 | 与预期相同 |
+| 1.3 | 首发配置放到服务器：把需求方改好的配置目录（`first-launch.yml` 与 `sponsors/`，从 `docs/quizbuks/first-launch-sample/` 复制后改，真实邮箱只在服务器上这一份）放到 `/opt/apps/quizbuks/first-launch/`（`compose.yaml` 只读挂到容器的 `/var/lib/jabiz/first-launch`）；`.env` 加 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml` | 服务器 | — | 服务器上做 |
+| 1.4 | 平台的设置检查 | `tools/ops/env-check.sh /opt/apps/quizbuks/.env deploy/quizbuks/server/env-check.rules` | `0 error(s)`；`JABIZ_FILES_LOCAL_ROOT` 的警告（镜像中已设）看过即可 | 首个管理员的做法彩排过（2026-11-08，`0 error(s), 1 warning(s)`）；首发配置的做法在测试系统上演练（清单 2.2 第一项） |
 
-## 2. 第一次部署与首次启动
+## 2. 第一次部署与首发
 
 | # | 做什么 | 命令 / 位置 | 应看到 | 本机彩排 |
 |---|---|---|---|---|
 | 2.1 | 先把 quizbuks.com 从 staging 移交出来（否则 Caddy 拒绝整个配置） | `DEPLOY.md`"4. 第一次部署" | — | 服务器上做 |
-| 2.2 | 部署 | 推送 `1.3/quizbuks-release`，或 Actions → **QuizBuks deploy** | 工作流绿；`docker logs quizbuks-app` 中没有 `Platform check failed` | 同一个 jar 在本机以非 dev 启动：约 15 秒健康，无启动检查错误 |
-| 2.3 | 首个管理员开启两步验证、保存恢复码 | `/admin/` →"安全设置" | — | 本机经接口做过（恢复码 10 个） |
-| 2.4 | `QB_SETUP`、财务管理员、两位超级管理员 | `operations.md` §3 第 3–5 步 | — | 不在本页（业务设置） |
-| 2.5 | 从 `.env` 删去 `JABIZ_BOOTSTRAP_ADMIN_USER` **与** `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`，加 `QB_BOOTSTRAP_ADMIN_DONE=true`，重新部署当前 SHA | `DEPLOY.md`"5. 首次启动之后"第 3 步 | 健康 | 删去两者后 1.2、2.6 都通过；只删密码时 2.6 仍报 `JABIZ_BOOTSTRAP_ADMIN_USER`（文档已改为两者都删） |
-| 2.6 | 平台的设置检查，这次必须 0 错误 | 同 1.3 | `0 error(s)` | 通过（`0 error(s), 1 warning(s)`） |
-| 2.7 | 正式环境没有横条 | 打开 App、发起方页面与平台管理系统的登录页 | 顶部**没有**"测试环境"的横条、标题没有 `[TEST]` | 服务器上做 |
+| 2.2 | **试运行**：`.env` 再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true`，部署 | 推送 `1.3/quizbuks-release`，或 Actions → **QuizBuks deploy**；`docker logs quizbuks-app` | 有问题：启动失败，日志逐条"位置 \| 问题 \| 怎么改"，改配置再试；没有问题：日志列出全部步骤后退出（容器被重启会反复列出，看完即 `docker stop quizbuks-app`）。逐个核对日志中的邮箱 | 测试系统上演练（`operations.md` §3"首发配置"第 2 步） |
+| 2.3 | **正式运行**：删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`，在空库、空的文件卷上重新部署当前的 SHA | `DEPLOY.md`"5. 首次启动之后"第 2 步 | 工作流绿；日志"首发：内容已就位，开始对外服务"，没有 `Platform check failed`；内容就位之前对外 503 `FIRST_LAUNCH_IN_PROGRESS` | — |
+| 2.4 | 内容阶段出错 | 日志写出失败的步骤与原因后退出 | 按日志改配置 → 停应用、删库重建、清空文件卷 → 从 2.2 重来（首发不续做） | — |
+| 2.5 | **等人阶段**：账号 A、B 收到邀请，本人设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色（账号 A 的超级管理员最后授予，`two-account-setup.md`） | 邀请邮件；`/admin/` | 角色到位；运营商的成员在得到角色后加入运营商 | — |
+| 2.6 | **超级管理员的指纹确认**（**平台 PR #1036 已在 `1.3/platform` 去掉这一步，同步到 `1.3/quizbuks` 之后删去本行**）：日志 WARN 给出账号 A 的 12 位指纹与绑定时刻，与本人核对后写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`，重新部署当前的 SHA | `.env`；`DEPLOY.md`"5. 首次启动之后" | 一分钟内账号 A 得到 `QB_ADMIN_SUPER` | — |
+| 2.7 | 首发结束（`DONE`，或 14 天后 `EXPIRED`）：报告邮件寄给 `report: true` 的账号，列出剩下的人工事项（清单 2.2"正式系统的首发"） | 报告邮件 | 每项人工事项有人负责 | — |
+| 2.8 | **撤下首发配置**：从 `.env` 删去 `JABIZ_FIRST_LAUNCH_CONFIG`，加 `QB_BOOTSTRAP_ADMIN_DONE=true`，清空 `/opt/apps/quizbuks/first-launch/`，重新部署当前 SHA | `DEPLOY.md`"5. 首次启动之后"第 4 步 | 健康 | 首个管理员的做法中同一步（删两个变量、加这一行）彩排过 |
+| 2.9 | 平台的设置检查，这次必须 0 错误 | 同 1.4 | `0 error(s)`，`.env` 中没有 `JABIZ_FIRST_LAUNCH_*` 与 `JABIZ_BOOTSTRAP_ADMIN_*` | 通过（`0 error(s), 1 warning(s)`，首个管理员的做法） |
+| 2.10 | 正式环境没有横条 | 打开 App、发起方页面与平台管理系统的登录页 | 顶部**没有**"测试环境"的横条、标题没有 `[TEST]` | 服务器上做 |
 
 ## 3. 备份与恢复演练（加密钥轮换）
 
@@ -56,7 +63,7 @@
 
 | # | 做什么 | 命令 / 位置 | 应看到 |
 |---|---|---|---|
-| 4.1 | 全部管理员有二次验证、管理员角色"要求二次验证"、建立期已结束 | 平台管理系统的用户与角色页；`operations.md` §3 | — |
+| 4.1 | 全部管理员有二次验证、管理员角色"要求二次验证"；两账号的做法下只有一位超级管理员、建立期不结束（清单末"带着未完成项上线的决定"），以后有了第二个人再结束建立期 | 平台管理系统的用户与角色页；`operations.md` §3；`two-account-setup.md` | — |
 | 4.2 | 依赖与镜像的已知漏洞 | `security/dependency-review.md`；部署的镜像来自已合入平台 17zz6 的提交 | QuizBuks CI 的"Image vulnerability report"中 `app.jar` 没有高、严重条目 |
 | 4.3 | 数据库与管理端口不对公网开放、只经 HTTPS | `ss -ltnp` 只在内部地址；`curl -I http://quizbuks.com` 转到 https | — |
 

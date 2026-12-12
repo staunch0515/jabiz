@@ -1023,10 +1023,10 @@ public final class QbParams {
                 + "there); a video of any other site is foreign and not answerable from mainland China"),
         // F-S10: the home's shelves of vertical short videos (ordinary; last, so that the setup's earlier keys stay).
         new Param(FEED_SHORTS_POSITIONS, Map.of("type", "text", "maxLength", 200), "3,12",
-            "After which cards of the App's home a shelf of vertical short videos is shown, comma-separated (the first "
-                + "card is 1); empty: no shelf"),
+            "No longer has any effect: the home's shelf of short videos was removed on 2026-11-28 (was: after which "
+                + "cards of the App's home a shelf is shown)"),
         new Param(FEED_SHORTS_PER_SHELF, Map.of("type", "numeric", "precision", 3, "scale", 0), "10",
-            "How many vertical short videos one shelf of the App's home shows"),
+            "No longer has any effect: the home's shelf of short videos was removed on 2026-11-28 (was: how many one shelf shows)"),
         // F-S2: knowledge graphs (ordinary; last).
         new Param(TREE_MAX_NODES, Map.of("type", "numeric", "precision", 4, "scale", 0), "200",
             "The most nodes one knowledge graph has"),
@@ -1068,10 +1068,10 @@ public final class QbParams {
                 + "video: all of it; at most 600)"),
         new Param(EXPOSURE_DAILY_CAP, Map.of("type", "numeric", "precision", 5, "scale", 0),
             String.valueOf(com.jabiz.quizbuks.exposure.ExposureRules.DEFAULT_DAILY_CAP),
-            "The most exposures one Taker counts a day (UTC; at most 10000); beyond it nothing counts"),
+            "The most exposures one Taker counts a day (the day of jabiz.fiscal-year-zone, Japan time; at most 10000); beyond it nothing counts"),
         new Param(EXPOSURE_PUSH_EVERY, Map.of("type", "numeric", "precision", 2, "scale", 0),
             String.valueOf(com.jabiz.quizbuks.exposure.ExposureRules.DEFAULT_PUSH_EVERY),
-            "Every how many screens of the App's vertical mode a push (another's shared video) stands (1 to 50)"),
+            "No longer has any effect: the pushes stopped on 2026-11-28 (was: every how many screens of the App's vertical mode a push stands, 1 to 50)"),
         new Param(EXPOSURE_REPORT_BATCH, Map.of("type", "numeric", "precision", 2, "scale", 0),
             String.valueOf(com.jabiz.quizbuks.exposure.ExposureRules.DEFAULT_REPORT_BATCH),
             "How many reports of exposures the App gathers before it sends them (1 to 50)"),

@@ -4,6 +4,14 @@
 
 充值（Checkout，测试卡 4242）→ Webhook 到达 → 答题得奖励 → Connect Express 开户（测试账户）→ 自动转账（转账任务）→ 退款一次 → 争议一次（测试争议卡）→ 打款到银行（`payout.paid`，测试模式允许时）。
 
+**首次上线与这份手册（2026-12-12 检查，E-7）**：脚本按"学分奖励 + 转账"的完整闭环写（步骤 4–9），而首次上线不开学分的使用、转账与提现（`setup.FirstLaunchSwitches`）：
+`JABIZ_WEB_ENVIRONMENT` 为 `production` 或 `staging` 的系统，`QB_SETUP` 提出的是首次上线的值——充值只进现金账户（`qb.topup.targets` = `CASH`）、学分奖励关（`qb.reward.kudos.enabled` = `false`）、缺省奖励方式为空。
+脚本只改 `qb.reward.default-methods`（→ `PLATFORM`）与 `qb.transfer.enabled`（→ `true`），不动这几项，所以**在按首次上线配置的 staging 上，步骤 4 起走不通**；跑过之后 staging 还会留下 `qb.transfer.enabled=true` 与缺省方式 `PLATFORM`，与正式系统不同。
+
+- **上线清单 1.3 要的是首次上线真正用到的部分**：卡充值进**现金账户**、退款、争议、次日核对与 Webhook 的到达。在 staging 上按第 5 节的步骤 3、7、8 的"在 Stripe Dashboard 看什么"手工做（发起方页面"资金"充值，Stripe Dashboard 退款与测试争议卡），核对现金账户的余额与分录、次日核对为 `OK`；结论写在第 9 节。
+- **完整闭环（含转账与打款）只在本机的 `serve` 上跑**（4.1）：`serve` 不设 `JABIZ_WEB_ENVIRONMENT`，`QB_SETUP` 提出声明值（充值可进学分、学分奖励开），闭环走得通。转账与打款属于上线清单"首次上线不适用"，以后开放转账之前再在 staging 跑一次。
+- 在 staging 上跑过脚本的，跑完由一位管理员把 `qb.transfer.enabled` 提出为 `false`、`qb.reward.default-methods` 提出为空，另一位发布，恢复首次上线的状态（财务页卡片"首次上线的资金开关"全部"一致"）。
+
 - 计划：`plans/Q10-launch.md` §5 与决定 L-3（**脚本与手册由你在本机或测试服务器上运行**；CI 作业只在提供 secrets 后启用）。Stripe 的设计：`plans/Q6-payments.md`。
 - 脚本：`tools/quizbuks/stripe-test-mode/run.sh`（入口与本机启动）、`stm.py`（API 与核对，只用 Python 标准库）、`browser.mjs`（无人值守时代替人操作 Stripe 页面，尽力而为）。
 - 测试：`tools/quizbuks/test/stripe-test-mode.test.sh`（安全检查、参数、不打印密钥；以假的 Stripe 与应用覆盖真实模式的分支，`stm_test.py`；离线，CI 的 `deploy` 作业每次运行）。
@@ -64,11 +72,11 @@
 | `STRIPE_TM_ADMIN_USER` / `STRIPE_TM_ADMIN_PASSWORD` | run | 管理员（缺省 `admin`）；serve 启动的实例自动提供 |
 | `STRIPE_TM_ADMIN_TOTP` | run | 管理员有二次验证时其 TOTP 种子（Base32，绑定时的 `secret`）；脚本按 RFC 6238 计算验证码 |
 | `STRIPE_TM_PUBLISHER_USER` / `_PASSWORD` / `_TOTP` | run | 第二位管理员（持 `control.publish`）：发布 `QB_SETUP` 的提案与"开启转账"。本机 serve 的实例由脚本自建（`QB_STM_PUBLISHER`，只有 `control.publish`）：**只在**目标正是 serve 写在状态目录 `run.env` 中的地址、且 serve 的 `app.pid` 进程还在运行时；其他回环地址上的安装不自建，需要这两个变量 |
-| `STRIPE_TM_MAILPIT_URL` | run | 有它时每次运行注册新的商家与答题人并经 Mailpit 验证邮箱（serve 自动提供） |
+| `STRIPE_TM_MAILPIT_URL` | run | 有它时每次运行注册新的发起方与学者并经 Mailpit 验证邮箱（serve 自动提供） |
 | `STRIPE_TM_SPONSOR_EMAIL` / `_PASSWORD`、`STRIPE_TM_TAKER_EMAIL` / `_PASSWORD` | run | 没有 Mailpit 时（测试服务器发真实邮件）用事先准备的、已验证邮箱的账号 |
 | `STRIPE_TM_FUND_BALANCE` | run | `yes` 等同 `--fund-balance`（见步骤 6） |
 | `STRIPE_TM_BROWSER` | run | 等同 `--browser`：无人值守（CI） |
-| `STRIPE_TM_COUNTRY` | run | 答题人的国家，缺省 `JP`，须与应用的 `QB_STRIPE_CONNECT_COUNTRY` 相同 |
+| `STRIPE_TM_COUNTRY` | run | 学者的国家，缺省 `JP`，须与应用的 `QB_STRIPE_CONNECT_COUNTRY` 相同 |
 | `STRIPE_TM_DB_HOST` / `_PORT` / `_NAME` / `_USER` / `_PASSWORD` | serve | 缺省 `localhost:5440`、数据库 `quizbuks_stripe_test`（不存在就建）、`quizbuks` / `quizbuks`。**用自己的库**：完整性与二次验证的密钥属于库，不要与本机演示共用 |
 | `STRIPE_TM_PORT`、`STRIPE_TM_STUB_PORT`、`STRIPE_TM_SMTP_PORT`、`STRIPE_TM_MAILPIT_PORT` | serve | 缺省 8080、8093、1025、8025 |
 | `QB_STRIPE_API_VERSION` | run | 脚本调用 Stripe 时固定的版本，缺省同应用 |
@@ -122,10 +130,10 @@ tools/quizbuks/stripe-test-mode/run.sh stop
 5. **两位管理员**：`STRIPE_TM_ADMIN_*` 是提出变更、批准入驻与发布的管理员（如首个管理员 `admin`），`STRIPE_TM_PUBLISHER_*` 是持 `control.publish` 的另一位
    （财务管理员）。staging 的管理要求二次验证，所以两人都要给 `_TOTP`：**绑定二次验证时显示的密钥**（Base32），不是 6 位验证码。绑定时没有记下密钥的，
    在平台管理系统的"安全设置"中重新绑定一次并记下。
-6. **商家与答题人**：staging 发真实邮件、没有 Mailpit，脚本不能替它们验证邮箱：事先在 `https://staging.quizbuks.com/sponsor/` 与 `/taker/` 各注册一个、点邮件中的链接验证。
+6. **发起方与学者**：staging 发真实邮件、没有 Mailpit，脚本不能替它们验证邮箱：事先在 `https://staging.quizbuks.com/sponsor/` 与 `/taker/` 各注册一个、点邮件中的链接验证。
    Gmail 的别名很方便（`you+qb-sponsor-1@gmail.com`、`you+qb-taker-1@gmail.com`，邮件都到同一个信箱）。
-   **每次运行用新的商家**：新商家首次充值成功前与之后 30 天内累计充值至多 100 000（`qb.topup.new-sponsor.max-total`），几次运行（每次 10 000 + 争议的 2 000，
-   加上手工试过的充值）就会用完，之后充值一律 422 `QB_TOPUP_NEW_SPONSOR_LIMIT`。答题人也尽量新建（见下）。
+   **每次运行用新的发起方**：新发起方首次充值成功前与之后 30 天内累计充值至多 100 000（`qb.topup.new-sponsor.max-total`），几次运行（每次 10 000 + 争议的 2 000，
+   加上手工试过的充值）就会用完，之后充值一律 422 `QB_TOPUP_NEW_SPONSOR_LIMIT`。学者也尽量新建（见下）。
 
 **运行**（在本机或服务器上，从仓库根目录；`--allow-remote` 只放行 https 的远程地址，`production-hosts` 中的正式域名永远拒绝）：
 
@@ -138,7 +146,7 @@ export STRIPE_TM_ADMIN_USER=admin STRIPE_TM_ADMIN_PASSWORD=… STRIPE_TM_ADMIN_T
 tools/quizbuks/stripe-test-mode/run.sh run --base-url https://staging.quizbuks.com --allow-remote --fund-balance
 ```
 
-事先准备的答题人若已开通收款账户，步骤 5 记为 SKIP；若它有余额，转账任务可能在脚本之前就把它转走（脚本只看本次运行之后建立的转账）。尽量每次用新的账号。
+事先准备的学者若已开通收款账户，步骤 5 记为 SKIP；若它有余额，转账任务可能在脚本之前就把它转走（脚本只看本次运行之后建立的转账）。尽量每次用新的账号。
 
 **应用中的核对**（在服务器上，库与角色见 `DEPLOY.md`）：
 
@@ -167,16 +175,16 @@ tools/quizbuks/stripe-test-mode/run.sh stop
 | # | 步骤 | 脚本做什么 | 你做什么 | Stripe Dashboard （测试模式）中看 | 应用中核对（经 API） |
 |---|---|---|---|---|---|
 | 1 | setup | （`preflight` 已确认测试模式。）serve 的实例上自建发布人；`QB_SETUP`，由第二位管理员只发布**本次**调用返回的提案；若 `qb.transfer.enabled` 不是 true，提出并发布 true（四眼） | — | — | 参数：门槛、审核线、抽成、转账手续费 |
-| 2 | sponsor | 注册并验证商家（或用给定账号），申请入驻，管理员批准 | — | — | 入驻 `APPROVED` |
-| 3 | topup | `QB_TOPUP_START`（10 000）；核对会话 `cs_test_`、本账户可读、`livemode=false`；等到账 | 打开打印的支付页地址，用 **4242 4242 4242 4242**、任意未来有效期、任意 CVC 与姓名付款 | 支付 → 一笔 ¥10,000 成功；开发者 → 事件（或 `stripe listen` 的输出）中 `checkout.session.completed` 投递 200 | 充值 `PAID`、`livemode=false`、有 `pi_`；钱包 +10 000；分录"Top-up"借 1110 / 贷 2110；手续费记下后分录"Stripe fee"借 5110 / 贷 1110（`stripe_fee` + `net_amount` = 金额：手续费由平台承担，商家照样得到全额 Kudos；日本的卡约 3.6%，真实的一次 50 000 的付款为 1 998）；Stripe 上 PaymentIntent `succeeded`、金额相同 |
-| 4 | quiz | 建一题的 Quiz 与发布（及格档奖励 2 000）、管理员批准上架；答题人（JP）答对并提交 | — | — | 提交 `rewardStatus=PAID`；分录（来源 `QbAttempt`）借 2110 2 000 / 贷 2120（扣抽成）/ 贷 4110（抽成）；答题人余额增加，且不低于转账门槛 |
+| 2 | sponsor | 注册并验证发起方（或用给定账号），申请入驻，管理员批准 | — | — | 入驻 `APPROVED` |
+| 3 | topup | `QB_TOPUP_START`（10 000）；核对会话 `cs_test_`、本账户可读、`livemode=false`；等到账 | 打开打印的支付页地址，用 **4242 4242 4242 4242**、任意未来有效期、任意 CVC 与姓名付款 | 支付 → 一笔 ¥10,000 成功；开发者 → 事件（或 `stripe listen` 的输出）中 `checkout.session.completed` 投递 200 | 充值 `PAID`、`livemode=false`、有 `pi_`；钱包 +10 000；分录"Top-up"借 1110 / 贷 2110；手续费记下后分录"Stripe fee"借 5110 / 贷 1110（`stripe_fee` + `net_amount` = 金额：手续费由平台承担，发起方照样得到全额 Kudos；日本的卡约 3.6%，真实的一次 50 000 的付款为 1 998）；Stripe 上 PaymentIntent `succeeded`、金额相同 |
+| 4 | quiz | 建一题的 Quiz 与发布（及格档奖励 2 000）、管理员批准上架；学者（JP）答对并提交 | — | — | 提交 `rewardStatus=PAID`；分录（来源 `QbAttempt`）借 2110 2 000 / 贷 2120（扣抽成）/ 贷 4110（抽成）；学者余额增加，且不低于转账门槛 |
 | 5 | onboarding | `QB_PAYOUT_ONBOARD`，把开通链接写进私有文件 `deploy/quizbuks/.stripe-test-mode/onboarding-<运行号>.url`（链接过期即换新）；等 `account.updated` | 在浏览器中打开文件中的链接，用 Stripe 的测试数据完成 Express 开通：测试手机号与验证码 `000000`、出生日期 1901-01-01、地址 `address_full_match`、身份证号 `000000000`、测试银行账号（见 Stripe 文档"Testing Connect"）；完成后被送回 App 的 `/wallet/payout?onboarding=done` | Connect → 账户：新的 Express 账户（JP），"已启用"打款 | 收款账户 `ENABLED`、`acct_…`、`livemode=false`；Stripe 上 `payouts_enabled` |
-| 6 | transfer | 检查转账任务的下一次运行在等待时间内；等本次之后建立的转账（大额审核时由管理员批准）；等 `SENT` | — | 余额 → 转账：一笔到该 `acct_` 的转账；Connect → 该账户 → 余额中可见 | 转账 `SENT`、`tr_…`；分录"Transfer"借 2120 / 贷 2130（/ 贷 4110 手续费）与"Transfer settled"借 2130 / 贷 1110；答题人余额 0；Stripe 上金额与目的账户相同 |
+| 6 | transfer | 检查转账任务的下一次运行在等待时间内；等本次之后建立的转账（大额审核时由管理员批准）；等 `SENT` | — | 余额 → 转账：一笔到该 `acct_` 的转账；Connect → 该账户 → 余额中可见 | 转账 `SENT`、`tr_…`；分录"Transfer"借 2120 / 贷 2130（/ 贷 4110 手续费）与"Transfer settled"借 2130 / 贷 1110；学者余额 0；Stripe 上金额与目的账户相同 |
 | 7 | refund | 用 API 对步骤 3 的付款退款 1 000（等同在 Stripe Dashboard 点"退款"；QuizBuks 自己不提供退款） | — | 支付 → 该付款"部分退款"；事件 `charge.refunded` 投递 200 | 充值 `refundedAmount` + `refundShortfall` = 1 000；钱包减去扣回的部分；分录借 2110 / 贷 1110；余额不够时差额开待办（财务） |
 | 8 | dispute | 再发起一笔 2 000 的充值；到账后等争议；以 Stripe 的测试证据 `winning_evidence` 提交，等结束 | 用争议测试卡 **4000 0000 0000 0259** 付款 | 支付 → 争议：一笔"欺诈"争议，提交证据后数分钟内"胜诉" | 争议开始：`disputeStatus=OPEN`、冻结 2 000（钱包 `held`）；结束：`WON`、冻结释放 |
 | 9 | payout | 用 API 发起一笔 1 000 的手动打款；等 `payout.paid`（至多 15 分钟） | — | 余额 → 打款：一笔 ¥1,000 到测试银行，状态"已支付" | `QbStripePayout` `PAID`；分录"Stripe payout"借 1120 / 贷 1110。测试模式下打款按到账日才"已支付"：超时记 `PENDING`，之后 `run.sh payout-check po_…` 再查 |
 
-**可用余额（`--fund-balance`）**：卡付款的钱在 Stripe 上先是"待入账"，几天后才可用；转账、退款与打款要可用余额。步骤 4 之前（转账任务会在开通后立即取走答题人）、步骤 7、9 之前，
+**可用余额（`--fund-balance`）**：卡付款的钱在 Stripe 上先是"待入账"，几天后才可用；转账、退款与打款要可用余额。步骤 4 之前（转账任务会在开通后立即取走学者）、步骤 7、9 之前，
 脚本查询可用的日元余额，不够且有 `--fund-balance` 时用 Stripe 的测试支付方式 `pm_card_bypassPending`（卡 4000 0000 0000 0077，直接进入可用余额）付一笔补足（多 1 000）。
 这笔钱**不是 QuizBuks 的充值、不进账本**（每日核对不比较 Stripe 的余额，`deploy/quizbuks/README.md`），在 Stripe Dashboard 显示为一笔"QuizBuks Stripe test-mode run …: balance for transfers and payouts"的付款。
 没有 `--fund-balance` 而余额不够时，脚本在那一步之前失败并说明，不让转账失败（余额不足的转账被 Stripe 拒绝后冲正、次日再试）。
@@ -225,18 +233,18 @@ Summary of run 20261017-101500
 | 步骤 3 `this key cannot read the application's checkout` | 应用与脚本的密钥属于不同的账户（或应用是正式模式）：两边用同一个账户的测试密钥 |
 | 步骤 3 支付后跳回的页面显示"处理中"很久 | 页面只等服务端的记录；记录要等 Webhook。看 `stripe listen` 是否在运行、投递是否 200 |
 | 步骤 5 开通页说链接已过期或已使用 | Stripe 的开通链接几分钟有效、只能用一次：脚本过期即换新，重新打开文件中的链接；若跳回 `?onboarding=refresh`，同样重新打开文件 |
-| 步骤 5 一直不是 `ENABLED` | Connect 端点（或 `--forward-connect-to`）没有收到 `account.updated`；或开通还缺资料（Connect → 账户 → 该账户的"需要的信息"）；或答题人的国家与 `QB_STRIPE_CONNECT_COUNTRY` 不同（开通被拒） |
+| 步骤 5 一直不是 `ENABLED` | Connect 端点（或 `--forward-connect-to`）没有收到 `account.updated`；或开通还缺资料（Connect → 账户 → 该账户的"需要的信息"）；或学者的国家与 `QB_STRIPE_CONNECT_COUNTRY` 不同（开通被拒） |
 | `preflight` `REFUSED: the application does not show test mode` | 转账任务是每日的计划（或没有）：测试安装设 `QB_TRANSFER_RUN_CRON='0 * * * * *'` 后重启（serve 已设）。脚本在此之前什么也没写 |
 | `preflight` `FAIL: GET …/actuator/health: URLError …` | 应用没有在该地址运行（或还在启动）：`run.sh status`、`run.sh logs` |
 | 步骤 6 `the next transfer run is at …` | 转账任务按日运行：测试安装设 `QB_TRANSFER_RUN_CRON='0 * * * * *'`（正式模式下启动即失败） |
-| 步骤 6 转账 `REVERSED`，`failureCode` 为 `balance_insufficient` | 平台可用余额不够：用 `--fund-balance`，或等卡付款变为可用。该答题人次日自动重试，不计连续失败 |
+| 步骤 6 转账 `REVERSED`，`failureCode` 为 `balance_insufficient` | 平台可用余额不够：用 `--fund-balance`，或等卡付款变为可用。该学者次日自动重试，不计连续失败 |
 | 步骤 6 转账 `CHECK` | 结果不明（超时、5xx）：每小时的 `qb.transfer-stale` 向 Stripe 核实后定论；或看 `operations.md`"卡住的转账" |
-| 步骤 7 差额不为 0 | 商家的可用余额不够扣回（Kudos 已作为奖励付出）：这是设计（差额记下、开待办由财务处理），汇总中照样 PASS 并写出差额 |
+| 步骤 7 差额不为 0 | 发起方的可用余额不够扣回（Kudos 已作为奖励付出）：这是设计（差额记下、开待办由财务处理），汇总中照样 PASS 并写出差额 |
 | 步骤 8 一直 `OPEN` | 证据提交后 Stripe 需要几分钟；`--wait-event` 加长。 Stripe Dashboard → 争议中看状态 |
 | 步骤 9 `SKIP: Stripe refused a manual payout` | 打款计划是自动的，或没有测试银行账户：第 2 节第 5 条 |
 | 步骤 9 `PENDING` | 测试模式的打款按到账日变为已支付；之后 `run.sh payout-check po_…` |
 | 管理员登录 `MFA_REQUIRED` | 测试服务器开着管理的二次验证：设 `STRIPE_TM_ADMIN_TOTP`（与发布人的 `_TOTP`）。同一个码只能用一次：脚本会等下一个 30 秒 |
-| 步骤 3 `QB_TOPUP_NEW_SPONSOR_LIMIT` | 这个商家在新商家期内的充值已到上限（4.2 第 6 条）：用新的商家 |
+| 步骤 3 `QB_TOPUP_NEW_SPONSOR_LIMIT` | 这个发起方在新发起方期内的充值已到上限（4.2 第 6 条）：用新的发起方 |
 | 步骤 2 `qb.review.sponsor.auto` 等参数"没有生效的值" | `QB_SETUP` 的提案还没有发布（4.2 第 4 条） |
 
 ## 8. 没有覆盖的

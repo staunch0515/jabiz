@@ -49,7 +49,7 @@ docker compose -f deploy/quizbuks/compose.dev.yaml exec app cat /var/lib/jabiz/s
   需求方决定由平台 16r（决策 D48）修正；在此之前只有**检查性控制**：按季度的访问审查（下一条）、审计记录 `GET /api/audit/records` 中对
   `SecUserRole` / `SecRole` 的变更逐条复核、只给最少的人用户与角色管理权限。
 - **残留风险：保留期按 UTC 计、选项图片的文件编号**（评审 L7、L8）：由平台 16r 修正，本应用不另做处理。
-- **上线清单**：首个管理员（`ADMIN`，全部权限）只用于建立各管理员账户，之后在后台用户页**停用**（`SecUser.enabled = false`）；访问审查按季度签发
+- **上线清单**：正式系统用首发配置建账号、不设首个管理员（`docs/quizbuks/first-launch-guide.md`，`DEPLOY.md`"5. 首次启动之后"）；不用首发配置的系统，首个管理员（`ADMIN`，全部权限）只用于建立各管理员账户，之后在平台管理系统的用户页**停用**（`SecUser.enabled = false`）。访问审查按季度签发
   （模板 `jabiz.security.access_review`，`REPORT_ISSUE`，签核 `ACCESS_REVIEW_SIGN_OFF`）。
 - **限流**（L2）：每用户每实例：开通收款 `QB_PAYOUT_ONBOARD` 每小时 5 次、充值 `QB_TOPUP_START` 每小时 20 次、分录预览每分钟 10 次、保存答案每分钟 120 次、
   首次浏览每分钟 300 次、保存发布每分钟 60 次（`application.yml` 的 `jabiz.process.rate-limits`），超出 429 `RATE_LIMITED`。
@@ -323,7 +323,7 @@ tools/quizbuks/e2e.sh stop | status | logs | env            # env：给应用的
 | `QB_ADMIN_ROLES` | 否 | 后台入口接受的角色，逗号分隔；缺省 `ADMIN,QB_ADMIN_SUPER,QB_ADMIN_CONTENT,QB_ADMIN_FINANCE,FIRST_LAUNCH_PENDING`。**不得**含 `*`、`QB_TAKER`、`QB_SPONSOR`（启动错误） |
 | `QB_SESSION_IDLE_TIMEOUT` | 否 | 平台管理系统、发起方页面、运营商管理系统与 Shopify 内嵌页闲置多久后需要重新登录（四个入口共用这一个变量）；缺省 `PT24H`（App 不因闲置锁定）。不能为 `0`（平台管理系统的入口必须闲置锁定：启动错误），不能短于访问令牌的有效期 15 分钟（启动错误） |
 | `QB_SESSION_REFRESH_TOKEN_TTL` | 否 | 上述入口的刷新令牌自最后一次刷新起的有效期；缺省 `P2D`，须不短于 15 分钟加闲置时长（否则启动警告） |
-| `QB_APP_SELF_REGISTRATION` / `QB_SPONSOR_SELF_REGISTRATION` | 否 | 答题 App、商家后台是否允许自助注册，缺省 `true` |
+| `QB_APP_SELF_REGISTRATION` / `QB_SPONSOR_SELF_REGISTRATION` | 否 | 学者 App（`/taker/`）、发起方页面（`/sponsor/`）是否允许自助注册，缺省 `true` |
 | `JABIZ_MAIL_ENABLED` | 注册时必需 | `true` 开启邮件（缺省关闭：消息只记录为 `SKIPPED`） |
 | `JABIZ_MAIL_FROM` | 开启邮件时 | 发件人地址 |
 | `JABIZ_MAIL_BASE_URL` | 开启邮件时 | 主机的根地址，如 `https://quizbuks.example.com`（链接按入口指向各自的前端，退订页也是） |
