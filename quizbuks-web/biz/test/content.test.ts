@@ -147,3 +147,37 @@ describe('the rendered pages', () => {
     expect(html).toContain('Coming soon')
   })
 })
+
+/**
+ * Free is for Takers only; Sponsors pay the distribution, audience rule and exposure fees from the first launch
+ * (2026-12-13, launch audit A-01). No language may say everything is free again.
+ */
+describe('the fees', () => {
+  const assets = { css: '/biz/assets/site-x.css', js: '/biz/assets/site-x.js' }
+  const siteUrl = 'https://quizbuks.com'
+  const tryQuizzes = { en: { url: '', qr: '' }, zh: { url: '', qr: '' }, ja: { url: '', qr: '' } }
+  const FEES = {
+    en: ['Distribution fee', 'Audience rule fee', 'Exposure fee'],
+    zh: ['配送费', '受众规则费', '曝光费'],
+    ja: ['配信料', '対象者ルール料', '露出料'],
+  } as const
+
+  it('are the three Sponsor fees on the fees page, and Takers are free', () => {
+    for (const language of LANGUAGES) {
+      const html = renderPage({ language, page: 'pricing', content: contentOf(language), base: '/biz/', tryQuizzes,
+        assets, siteUrl })
+      for (const fee of FEES[language]) {
+        expect(html).toContain(`<h3>${fee}</h3>`)
+      }
+      expect(contentOf(language).pricing.fees.cards).toHaveLength(3)
+      expect(html).toContain(`href="/taker/legal/commerce?lang=${language}"`)
+    }
+  })
+
+  it('are never said to be nothing for Sponsors', () => {
+    const everythingFree = /全部免费|不向发起方收取任何|现在免费|現在はすべて無料|現在は無料|for now|no card|カード登録/i
+    for (const language of LANGUAGES) {
+      expect(JSON.stringify(contentOf(language))).not.toMatch(everythingFree)
+    }
+  })
+})

@@ -299,7 +299,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    限流（`application.yml` 的 `jabiz.process.rate-limits`）：已读与点击每人每分钟 120 次、全部已读与推广开关各 30 次、发起方保存通知 60 次、发送每小时 10 次。
    对话（Q82，`plans/Q82-conversations.md`）：任务 `qb.conversation-expire`（每日 03:41 UTC，关闭 `qb.conversation.close-days`（90，普通参数）天无消息的对话；`quizbuks.conversations.expire-cron`；停了它只是安静的对话不自动关闭，恢复后一次补做）；每侧每对话每日条数 `qb.conversation.daily-cap`（20，普通参数）；限流：发送每人每小时 30 次、开启 10 次。发起方的回复经消费者 `qb.msg-conversation-reply` 写站内信并推送。对话内容的纠纷由内容管理员（与运营商，限其发起方）在管理系统扩展的举报页经“查看对话”只读查看。
 
-**阶段一（推广期）的设置（Q28，`plans/Q28-phase1-defaults.md`）**：推广期只有线下奖品、发起方免费、不经手资金（招商网站 §7.11 的承诺）。由超级管理员提出、财务管理员发布（都是受控参数，四眼），按顺序：
+**阶段一（推广期）的设置（Q28，`plans/Q28-phase1-defaults.md`）**：推广期只有线下奖品、不经手资金。首次上线起免费只对学者，发起方付配送费、受众规则费、曝光费（2026-12-13 定；招商网站 §7.11 的费用页照此写）。由超级管理员提出、财务管理员发布（都是受控参数，四眼），按顺序：
 
 - [ ] `qb.reward.default-methods` 保持**空**（首次上线：新发起方缺省没有任何奖励方式，答平台图上"电子奖品" / "线下兑奖"的考试点亮节点后才开通，门槛参数见 §7.41）；发起方页面在没有 Kudos 方式时不显示学分钱包（资金 → 学分钱包），平台费账户与账单照常显示（F-F3）。要让所有发起方都能用某种方式，把它写进这个参数（逗号分隔，如 `OFFLINE_REDEEM,DIGITAL_PRIZE`）；只给某个发起方，在平台管理系统"发起方审核"页单独允许（`QB_SPONSOR_REWARD_METHODS_SET`，单个管理员，与缺省取并集）。
 - [ ] `qb.reward.max-per-attempt` = 法务给出的上限（Kudos 等值）。按答对与否给奖是景品表示法的"懸賞"而不是"総付"：与购买或到店挂钩的一般懸賞，单个景品至多交易额的 20 倍（交易额不足 5,000 日元）或 10 万日元（5,000 日元以上），总额不超过预计销售额的 2%；不要求购买的开放式懸賞没有上限（填 `0`）。线下兑换是否算与购买挂钩由法务认定。高于它的奖励档在保存时报 `QB_REWARD_ABOVE_MAX`、提交被拒。
@@ -372,9 +372,9 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
   2. 发布的顺序：
      - 先发布 `qb.reward.kudos.enabled` 与 `qb.reward.default-methods` 这两个键，**再**发布审批规则（`qb.sponsor.review`、`qb.publication.review`）：正式环境里学分奖励的开关没有发布就算关，这样发起方入驻与发布的流程不会出现不一致的中间状态；
      - 法务相关的不打开：`qb.transfer.enabled`、`qb.withdrawal.bank.enabled` 保持 `false`（§1.3b、§1.3c）；`qb.kudos.buy.enabled`、`qb.kudos.sell.enabled`、`qb.reward.kudos.enabled`、`qb.play.entry-fee.enabled` 的首次上线的值也是 `false`（学分只显示、不使用，学分的帮助见 `help/fee-account.md`）；
-     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 在价目表与赠送额度（`qb.fee-credit.grant.*`）设好之后发布；
+     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 与它们一起发布（自首发起即开，2026-12-13 定），赠送的金额与有效期（`qb.fee-credit.grant.*`、`qb.fee-credit.valid-days`）在第一位发起方入驻之前发布（未发布时确认入驻赠送被拒，不会多发）；
      - AI 使用说明发布、**且 AI 使用手册（`manual-sponsor.*.md`、`manual-app.*.md`）已按首次上线的状态（学分只显示、不使用，无报名费）改好并由内容管理员重新载入、发布**之后，才发布 `qb.ai.enabled` 与 `qb.help.enabled`（两条提案的值都是 `true`）；
-     - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，按清单 3.2、3.7、3.4 的前提发布；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值为 `true`，需求方定下占位数之后发布（清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled`、配送费、曝光费四条留作提案；这与清单"前提满足后才发布"的顺序不一致，待需求方定（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
+     - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，自首发起即开（2026-12-13 定）：与其他提案一起发布，不等价目表与法务确认（没有受众规则价目表的运营商收 0；注销收尾不等自动付款）；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值为 `true`，需求方定下占位数之后发布（清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled`、配送费、曝光费四条留作提案（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
   3. 财务页卡片中可比较的行全部显示"一致"（金额类的行显示"金额，不比较"）。新建的测试系统（`staging`）同样应全部一致；只有此前已经建过参数的测试系统，以及本地环境（不是 `production` / `staging`，提出声明值），才会显示"不同"；
   4. 启动日志没有 `FirstLaunchSwitchesCheck` 的警告（`production` 上：学分买卖、转账、提现、学分奖励、报名费的开关为开，AI 收费 `qb.ai.fee.enabled`、网站资料的 AI `qb.ai.site-profile.enabled` 或自动付款 `qb.fee.auto-pay.enabled` 为开，或学分奖励的开关从未发布；Stripe 正式模式而环境不是 `production`）。
   运营商自己的提现（`qb.operator.withdrawal.*`）没有开关：那是运营商的收入，不是学分，不由本项挡住。
@@ -616,7 +616,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 
 `/biz/` 是静态站点（`quizbuks-web/biz`），随 jar 一起构建与发布，不读服务器的数据。要改文案改 `src/content/{en,zh,ja}.mjs`（三种语言结构必须一致，`pnpm test` 检查）；
 首页的"试答"区在 `src/content/try-quizzes.json` 里填每种语言的分享链接（`https://quizbuks.com/taker/p/<发布>`）与二维码图片（放到 `public/`，填相对路径），为空即显示"即将推出"。
-价格页的数字是推广期估价，标"计划中"的套餐与费用尚未开售、尚未计费，改动前先在 `docs/quizbuks/plans/Q31-biz-site.md` 记下新值。链接只接受 `https://`、二维码只接受 `public/` 下的 PNG/SVG，否则构建失败。页面的 `canonical`、`hreflang` 与 `sitemap.xml` 用完整地址，源自构建时的 `SITE_URL`（缺省 `https://quizbuks.com`，换域名时在构建环境设置）。裸域名 302 到 `/biz/`；中文与日文在 `/biz/zh/…`、`/biz/ja/…`，从站外首次访问按浏览器语言转向（`localStorage` 记住切换；站内点击的语言从不被改）。
+费用页（`pricing`）写首次上线的收费：学者免费；发起方没有月费，付配送费、受众规则费、曝光费三种平台费，先用赠送额度（2026-12-13 定）。页面不写单价（单价是各运营商的价目表），页脚链接到特定商取引法的表示 `/taker/legal/commerce`；`test/content.test.ts` 检查三种费用都在、不再写"全部免费"。链接只接受 `https://`、二维码只接受 `public/` 下的 PNG/SVG，否则构建失败。页面的 `canonical`、`hreflang` 与 `sitemap.xml` 用完整地址，源自构建时的 `SITE_URL`（缺省 `https://quizbuks.com`，换域名时在构建环境设置）。裸域名 302 到 `/biz/`；中文与日文在 `/biz/zh/…`、`/biz/ja/…`，从站外首次访问按浏览器语言转向（`localStorage` 记住切换；站内点击的语言从不被改）。
 
 ### 7.12 发起方的邮件服务器（Q29）
 

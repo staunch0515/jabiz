@@ -11,19 +11,19 @@ export const en = {
   cta: { taker: 'Start answering', sponsor: 'Become a Sponsor', takerLong: 'Start answering — it’s free',
     sponsorLong: 'Become a Sponsor' },
   meta: {
-    home: { title: `${BRAND.names.en} — Attention you can measure`, description: `${BRAND.names.en} turns your ad budget into a short quiz people actually read; the ones who pass collect a prize in your shop. Knowledge maps let them learn you step by step, light up nodes and earn certificates. Free for now.` },
+    home: { title: `${BRAND.names.en} — Attention you can measure`, description: `${BRAND.names.en} turns your ad budget into a short quiz people actually read; the ones who pass collect a prize in your shop. Knowledge maps let them learn you step by step, light up nodes and earn certificates. Free for Takers.` },
     maps: { title: `${BRAND.names.en} knowledge maps`, description: 'A map drawn in advance and visible as a whole: each node is one thing to learn, a passed challenge lights it up, and a lit node carries a certificate anyone can verify.' },
-    sponsors: { title: `${BRAND.names.en} for Sponsors`, description: 'Publish quizzes about your shop or products, reward the people who pass, and grow customers who really know you with your own knowledge map. In-store and digital prizes, free for now.' },
+    sponsors: { title: `${BRAND.names.en} for Sponsors`, description: 'Publish quizzes about your shop or products, reward the people who pass, and grow customers who really know you with your own knowledge map. In-store and digital prizes.' },
     takers: { title: `${BRAND.names.en} for Takers`, description: 'Two-minute quizzes about the shops, products and places around you. Pass to collect a prize in store or a digital one in the app, light up your knowledge map and earn certificates.' },
     surveys: { title: `${BRAND.names.en} surveys`, description: 'Surveys people finish: a prize for every complete answer, one per person, daily results, invitation-only if you like.' },
-    pricing: { title: `${BRAND.names.en} fees`, description: 'Everything is free for now. Three principles that stay: trades are never charged, tools and resources have a price list, services a fee per use.' },
+    pricing: { title: `${BRAND.names.en} fees`, description: 'Free for Takers. Sponsors pay three platform fees: the distribution fee, the audience rule fee and the exposure fee; trades are never charged.' },
     contact: { title: `Contact ${BRAND.names.en}`, description: 'Write to us, become a Sponsor, or open the app’s help page.' },
   },
   home: {
     eyebrow: 'Quizzes, prizes and knowledge maps for local businesses',
     title: 'Attention you can measure.',
     lead: `${BRAND.names.en} turns your ad budget into a two-minute quiz about your shop, your products or your town. Takers answer on their phones, and the ones who pass collect a prize in your shop. You pay for understanding, not for impressions.`,
-    heroNote: 'Free for now: no app to install, no card needed.',
+    heroNote: 'Free for Takers, with no app to install.',
     mock: { chip: 'Question 2 of 5', question: 'Which roast does Kissa Coffee serve by default?', a: 'Light', b: 'Medium', c: 'Dark', reward: '4 of 5 right → a free coffee', statLabel: 'Pass rate this week', statValue: '78%' },
     maps: {
       eyebrow: 'Knowledge maps',
@@ -52,7 +52,7 @@ export const en = {
       sponsors: {
         title: 'Sponsors',
         text: 'Write a quiz about what you sell, set a prize, share a link or QR code, and draw your knowledge map. Then see who really understood you.',
-        bullets: ['Quizzes or surveys, live in minutes', 'In-store and digital prizes, free for now', 'Challenges bound to the nodes of your map', 'Daily and per-question statistics, CSV export'],
+        bullets: ['Quizzes or surveys, live in minutes', 'In-store and digital prizes', 'Challenges bound to the nodes of your map', 'Daily and per-question statistics, CSV export'],
         more: 'See the Sponsor app',
       },
     },
@@ -84,15 +84,15 @@ export const en = {
       note: 'The quiz opens in the Taker app; on a computer, in a phone-sized window.',
     },
     pricing: {
-      title: 'Free for now',
-      text: `Quizzes and surveys, knowledge maps, in-store and digital prizes, statistics and exports: none of it costs anything now. ${BRAND.names.en} never takes a cut of a trade.`,
+      title: 'Free for Takers, Sponsors pay per publication',
+      text: `Takers answer for free. Sponsors pay no monthly fee: a publication pays the distribution fee, the audience rule fee and the exposure fee, from the granted credit first. ${BRAND.names.en} never takes a cut of a trade.`,
       cta: 'See the fees',
     },
     faq: {
       title: 'Questions',
       items: [
         { q: 'Do Takers need to install an app?', a: `No. ${BRAND.names.en} runs in any phone’s browser; whoever wants can add it to the home screen like an app.` },
-        { q: 'What do the prizes cost me?', a: `You decide what to hand over: a coffee, a discount, a sample or a digital coupon. ${BRAND.names.en} charges nothing for prizes.` },
+        { q: 'What do the prizes cost me?', a: `You decide what to hand over: a coffee, a discount, a sample or a digital coupon. ${BRAND.names.en} charges nothing for prizes; the only platform fees are the distribution, audience rule and exposure fees (see Fees).` },
         { q: 'What is a knowledge map?', a: 'A map drawn in advance, each node one thing to learn. Pass a node’s challenge to light it up; a lit node carries a certificate. Takers see the whole map and their progress.' },
         { q: 'How do you stop guessing?', a: 'You set the pass mark, the time limit and how many win. Everyone answers a quiz once, and the result is tied to the account.' },
         { q: 'Can I ask only my own customers?', a: 'Yes. An invitation-only quiz or survey goes to a list of addresses; each gets a one-tap link, and nobody else can answer.' },
@@ -158,7 +158,7 @@ export const en = {
           { icon: 'shield', title: 'Your data, your rules', text: `Your exports are yours. ${BRAND.names.en} keeps Takers’ personal data under its privacy policy.` },
         ] },
     ],
-    closing: { title: `Open ${BRAND.names.en} for Sponsors`, text: 'Signing up takes a minute; review usually takes a few days. Free for now.' },
+    closing: { title: `Open ${BRAND.names.en} for Sponsors`, text: 'Signing up takes a minute; review usually takes a few days. No monthly fee, and a granted credit to start with.' },
   },
   takers: {
     eyebrow: 'For Takers',
@@ -201,32 +201,43 @@ export const en = {
       { title: 'Results as they arrive', text: 'The Sponsor app shows completions and prizes by day; export CSV or XLSX. Individual answers are never shown.',
         bullets: ['Completions and prizes by day', 'CSV and XLSX export', 'Individual answers never shown or exported'] },
     ],
-    closing: { title: 'Run your first survey this week', text: 'Become a Sponsor, write your questions, set the prize. Free for now.' },
+    closing: { title: 'Run your first survey this week', text: 'Become a Sponsor, write your questions, set the prize. No monthly fee; platform fees per publication.' },
   },
   pricing: {
     eyebrow: 'Fees',
-    title: 'Everything is free for now.',
-    lead: `${BRAND.names.en} charges Sponsors and Takers nothing for now. When fees come, they follow three principles: trades are never charged, tools and resources have a price list, services a fee per use.`,
+    title: 'Free for Takers. Sponsors pay three platform fees.',
+    lead: `Takers answer, collect prizes and light up nodes on ${BRAND.names.en} for free. Sponsors pay no monthly fee, only three platform fees for their publications: the distribution fee, the audience rule fee and the exposure fee, priced by your operator. When your sign-up is approved you receive a granted credit, which pays your platform fees first.`,
     now: {
-      title: 'Free now',
-      items: ['Unlimited quizzes and surveys', 'Your knowledge map and node certificates', 'In-store and digital prizes', 'QR posters, share links and 2,000 invitations a day', 'Daily and per-question statistics, CSV and XLSX export'],
+      title: 'What costs nothing',
+      items: ['For Takers: answering, prizes, lit nodes and certificates', 'For Sponsors: no monthly fee', 'Writing quizzes and surveys, drawing your knowledge map', 'In-store and digital prizes: the platform charges nothing for prizes', 'QR posters, share links and 2,000 invitations a day', 'Daily and per-question statistics, CSV and XLSX export'],
+    },
+    fees: {
+      title: 'The three platform fees Sponsors pay',
+      text: 'Each fee belongs to a publication and is paid from your platform fee account (the granted credit first, then the cash you topped up). The prices are your operator’s price list.',
+      cards: [
+        { icon: 'users', title: 'Distribution fee', text: 'By the number of Takers who start your publication, with no minimum: nobody starts, nothing is charged.' },
+        { icon: 'target', title: 'Audience rule fee', text: 'When a publication uses a charged audience condition (which Takers see it), by the days it is used; none used, nothing charged.' },
+        { icon: 'globe', title: 'Exposure fee', text: 'When a publication uses another Sponsor’s video, by the exposures bought; your own videos are free.' },
+      ],
+      note: 'Each charge is listed in the publication’s Fees section and under Money → Invoices, with an invoice every month. Prices are stated in yen, marked with or without tax; see the Notice under the Act on Specified Commercial Transactions.',
     },
     principles: {
       title: 'Three principles that stay',
       text: 'We charge only for what the platform provides, never a cut of what passes between you and others.',
       cards: [
         { icon: 'gift', title: 'Trades are never charged', text: 'The prizes you give Takers and the deals between sponsors: the platform takes no cut.' },
-        { icon: 'spark', title: 'Tools and resources by price list', text: 'More maps, more volume, featured placement and other tools and resources of the platform will have a public price list.' },
+        { icon: 'spark', title: 'Tools and resources by price list', text: 'Distribution, audience rules, exposures and the platform’s other tools and resources have a public price list.' },
         { icon: 'shield', title: 'Services by the use', text: 'Services the platform performs for you, such as withdrawals, have a fee announced when they open.' },
       ],
     },
-    disclaimer: 'Registered Sponsors are told before any fee starts; publications already running are not affected. Prices will be stated in yen, marked with or without tax.',
+    disclaimer: 'Registered Sponsors are told before a fee is added or a price changes; publications already running are not affected.',
     contactCta: 'Contact us',
     faq: {
       title: 'About fees',
       items: [
-        { q: 'Is free really free?', a: 'Yes. Publishing quizzes, drawing your map and giving prizes cost nothing now, and no card is needed.' },
-        { q: 'When do fees start?', a: 'When the platform brings out new tools and resources, with a price list and notice in advance; you choose whether to use them.' },
+        { q: 'Do Takers pay anything?', a: 'No. Answering, collecting prizes and lighting up nodes cost Takers nothing.' },
+        { q: 'What do Sponsors pay?', a: 'Three platform fees only: the distribution fee (by the Takers who start), the audience rule fee (when a charged audience condition is used) and the exposure fee (when another’s video is used). No monthly fee, and nothing for prizes.' },
+        { q: 'What is the granted credit?', a: 'Platform fee credit given to you when your sign-up is approved. It pays your platform fees first and has an expiry date; after it, the cash you topped up pays.' },
         { q: 'Why no cut of trades?', a: `Prizes and deals are between you and others. ${BRAND.names.en} charges only for the platform’s own tools, resources and services.` },
       ],
     },
@@ -244,6 +255,6 @@ export const en = {
   footer: {
     tagline: 'Quizzes, prizes and knowledge maps for local businesses, in English, Chinese and Japanese.',
     product: 'Product', open: 'Open', legal: 'Legal',
-    terms: 'Terms for Takers', sponsorTerms: 'Terms for Sponsors', privacy: 'Privacy', rights: 'All rights reserved.',
+    terms: 'Terms for Takers', sponsorTerms: 'Terms for Sponsors', privacy: 'Privacy', commerce: 'Specified Commercial Transactions', rights: 'All rights reserved.',
   },
 }
