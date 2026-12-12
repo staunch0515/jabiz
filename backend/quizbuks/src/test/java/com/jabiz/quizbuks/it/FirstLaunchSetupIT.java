@@ -150,22 +150,9 @@ class FirstLaunchSetupIT extends ContentItSupport {
             assertThat(problem.location()).isEqualTo("parameter " + QbParams.KUDOS_BUY_ENABLED);
         });
 
-        // #702 review M2: the AI fee published on (the website draft still off) names it and each of the website
-        // draft's reservation limits not set; once they are set, only the switch.
+        // The AI fee published on names it; the website draft is not offered (2026-12-13) and stays off, so its
+        // reservation limits are not asked for.
         setControlledParam(QbParams.AI_FEE_ENABLED, "true");
-        assertThat(check.check()).extracting(CheckProblem::location).containsExactlyInAnyOrder(
-            "parameter " + QbParams.KUDOS_BUY_ENABLED, "parameter " + QbParams.AI_FEE_ENABLED,
-            "parameter " + QbParams.AI_FEE_SITE_CALLS, "parameter " + QbParams.AI_FEE_SITE_PAGES,
-            "parameter " + QbParams.AI_FEE_SITE_OUTPUT);
-        for (Map.Entry<String, String> limit : Map.of(QbParams.AI_FEE_SITE_CALLS, "3", QbParams.AI_FEE_SITE_PAGES, "8",
-            QbParams.AI_FEE_SITE_OUTPUT, "4000").entrySet()) {
-            // Not created by QB_SETUP: the first change gives its kind.
-            Map<String, Object> change = run("CONTROL_CHANGE_PROPOSE", TestTokens.bearer(tokens, "super-admin",
-                "control.propose"), body("targetEntity", "SysParam", "values", Map.of("paramKey", limit.getKey(),
-                "value", limit.getValue(), "valueKind", QbParams.AI_FEE_SITE_LIMIT_KIND), "reason", "test"));
-            run("CONTROL_CHANGE_PUBLISH", TestTokens.bearer(tokens, "finance-admin", "control.publish"),
-                body("changeId", change.get("changeId")));
-        }
         assertThat(check.check()).extracting(CheckProblem::location).containsExactlyInAnyOrder(
             "parameter " + QbParams.KUDOS_BUY_ENABLED, "parameter " + QbParams.AI_FEE_ENABLED);
     }
