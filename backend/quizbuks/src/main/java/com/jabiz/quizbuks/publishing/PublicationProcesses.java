@@ -502,7 +502,8 @@ public final class PublicationProcesses {
             : input.rewardMethod();
         // F-S4c: a challenge pays nothing (its tiers are all 0), so no reward method is asked of it: a Sponsor whose
         // default methods are empty (F-S4b) publishes challenges too.
-        if (!PublicationNodes.forSponsors(ctx)) {
+        if (!PublicationNodes.forSponsors(ctx) && !PublicationEditing.paysNothing(input.treeNodeId(),
+            tiers.stream().map(TierPlan::tier).toList())) {
             PublicationEditing.methodProblems(ctx, method).forEach(ctx::reject);
         }
         // Q70: the referral reward's method is one the sponsor may use too (the rest is a problem of the draft).
@@ -851,7 +852,8 @@ public final class PublicationProcesses {
         // What submitting would also say: the caller is no approved sponsor, or is banned (D-Q2-6); the method is
         // one they may not use (Q22: a copy of a publication made before the method was taken away).
         problems.addAll(PublicationEditing.sponsorProblems(ctx));
-        if (!Boolean.TRUE.equals(values.get("forSponsors"))) {
+        if (!Boolean.TRUE.equals(values.get("forSponsors"))
+            && !PublicationEditing.paysNothing(values.get("treeNodeId"), ranges)) {
             problems.addAll(PublicationEditing.methodProblems(ctx, PublicationEditing.methodOf(values)));
         }
         problems.addAll(PublicationEditing.languageProblems(values, version));

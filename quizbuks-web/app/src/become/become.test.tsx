@@ -283,11 +283,27 @@ describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
 
   it('says why when the sign-up guard refuses', async () => {
     joinEntry.mockRejectedValue(new ApiError(403, { detail: '先点亮「成为发起方」' }))
-    draw(<BecomeSponsorPage country="JP" />, { scholar: OFF('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
-    expect(screen.getByTestId('become-sponsor-not-open')).toBeInTheDocument()
+    draw(<BecomeSponsorPage country="JP" />,
+      { scholar: OFF('scholar'), 'sponsor-apply': gate('sponsor-apply', { open: true, litAt: new Date().toISOString() }) })
     await userEvent.click(screen.getByTestId('become-sponsor-apply'))
     expect(await screen.findByTestId('become-sponsor-refused')).toBeInTheDocument()
     expect(screen.queryByTestId('become-sponsor-onboarding')).toBeNull()
+  })
+
+  it('B-02: the gate not set up says applying is not open, with no apply button that could only be refused', async () => {
+    const { container } = draw(<BecomeSponsorPage country="JP" />,
+      { scholar: OFF('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
+    // Where ㉕'s card sits, in ㉕d's tinted box: the state, then when it changes (⑦c); no button, no bottom bar.
+    const box = screen.getByTestId('become-sponsor-not-open')
+    expect(box).toHaveClass('bg-muted', 'rounded-[18px]')
+    expect(within(box).getByText('申请还没有开放').tagName).toBe('B')
+    expect(box).toHaveTextContent('开放后这里会出现「成为发起方」技能点，点亮后就能申请。')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
+    expect(screen.queryByTestId('become-sponsor-challenge')).toBeNull()
+    expect(screen.queryByTestId('become-sponsor-gate')).toBeNull()
+    expect(screen.queryByTestId('become-sponsor-lit')).toBeNull()
+    await expectAccessible(container)
   })
 
   it('is not for a Sponsor: their own page instead', () => {

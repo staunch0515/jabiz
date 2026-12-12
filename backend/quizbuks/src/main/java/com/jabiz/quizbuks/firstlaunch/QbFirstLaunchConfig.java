@@ -13,14 +13,61 @@ import java.util.Objects;
 
 /**
  * The QuizBuks sections of the first-launch configuration (F-LAUNCH, docs/quizbuks/plans/impl/F-LAUNCH.md section
- * 1.3), as written: {@code operators}, {@code sponsors} and {@code params}. Reading never fails; what is wrong is
+ * 1.3), as written: {@code operators}, {@code sponsors}, {@code platformMap} and {@code params}. Reading never fails; what is wrong is
  * reported by {@link QbFirstLaunchChecks} with the place it was found.
  *
  * @param operators the operators, in the order written
  * @param sponsors  the operators' sponsors, in the order written: each operator's lead, and other accounts (Q119m)
  * @param params    the parameters to set, by key, as written (YAML scalars)
+ * @param platformMap the official platform map Takers light (㊸), with the nodes the two gates name; null when not
+ *                  written
  */
-public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponsors, Map<String, Object> params) {
+public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponsors, Map<String, Object> params,
+    PlatformMap platformMap) {
+
+    /** The gate a node of the platform map is: becoming a scholar ({@code qb.tree.gate.scholar-node}). */
+    public static final String GATE_SCHOLAR = "scholar";
+    /** The gate a node of the platform map is: becoming a Sponsor ({@code qb.tree.gate.sponsor-apply-node}). */
+    public static final String GATE_SPONSOR_APPLY = "sponsorApply";
+    /** The gates the official platform map must name (the requester, 2026-12-13): both, every path. */
+    public static final List<String> GATES = List.of(GATE_SCHOLAR, GATE_SPONSOR_APPLY);
+
+    /**
+     * A node of the official platform map, as a package's map node is written.
+     *
+     * @param key         the node's name within the configuration (publications name it as {@code platformNode})
+     * @param name        its name by language
+     * @param description its description by language, optional
+     * @param condition   its condition as a package writes it; none: passing a publication bound to it
+     * @param gate        {@link #GATE_SCHOLAR}, {@link #GATE_SPONSOR_APPLY} or null
+     */
+    public record MapNode(String key, Map<String, Object> name, Map<String, Object> description,
+        Map<String, Object> condition, String gate) {
+
+        /** The condition the node is saved with. */
+        public Map<String, Object> conditionOrPassed() {
+            return condition == null || condition.isEmpty()
+                ? Map.of("op", "ALL", "items", List.of(Map.of("passed", true))) : condition;
+        }
+    }
+
+    /**
+     * The official platform map (㊸), made, reviewed and put in effect by the run as the system; its gate nodes' quizzes
+     * are publications of an operator's own sponsor ({@code platformNode}); once they are live the run names the gates.
+     */
+    public record PlatformMap(Map<String, Object> name, Map<String, Object> description, List<MapNode> nodes) {
+
+        /** The node of a gate, if exactly one is. */
+        public java.util.Optional<MapNode> gateNode(String gate) {
+            List<MapNode> found = nodes.stream().filter(n -> gate.equals(n.gate())).toList();
+            return found.size() == 1 ? java.util.Optional.of(found.getFirst()) : java.util.Optional.empty();
+        }
+
+        /** The node with this key, if any. */
+        public java.util.Optional<MapNode> node(String key) {
+            return nodes.stream().filter(n -> Objects.equals(n.key(), key)).findFirst();
+        }
+    }
 
     /** {@code startAt: launch}: the moment the run began. */
     public static final String LAUNCH = "launch";
@@ -43,9 +90,17 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * @param digitalDescription a digital prize's description (Q119m); null takes the package's
      * @param sampleDigital      {@code sampleDigital: true} (Q119m, never on production): the run makes made-up codes
      *                           {@code SAMPLE-…} for a pool or a shared code, as the samples' prizes are made up
+     * @param platformNode       the key of a node of the official platform map the publication is bound to (an
+     *                           official quiz, an operator's own sponsor's only, with no reward); null for none
      */
     public record PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt,
-        String prizeName, String digitalDelivery, String digitalDescription, boolean sampleDigital) {
+        String prizeName, String digitalDelivery, String digitalDescription, boolean sampleDigital,
+        String platformNode) {
+
+        /** An official quiz: bound to the node {@code platformNode} of the official platform map, without a reward. */
+        public boolean official() {
+            return platformNode != null && !platformNode.isEmpty();
+        }
 
         /** Whether the prize is a digital one (Q119m). */
         public boolean digital() {
@@ -101,12 +156,31 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
                 publications.put(name, new PublicationExtra(text(p.get("rewardMethod")),
                     text(p.get("redeemDescription")), text(p.get("startAt")), text(p.get("endAt")),
                     text(p.get("prizeName")), text(p.get("digitalDelivery")), text(p.get("digitalDescription")),
-                    Boolean.TRUE.equals(p.get("sampleDigital"))));
+                    Boolean.TRUE.equals(p.get("sampleDigital")), text(p.get("platformNode"))));
             });
             sponsors.add(new Sponsor(i, text(s.get("operator")), text(s.get("account")), text(s.get("package")),
                 texts(s.get("rewardMethods")), publications));
         }
-        return new QbFirstLaunchConfig(operators, sponsors, map(document.get("params")));
+        return new QbFirstLaunchConfig(operators, sponsors, map(document.get("params")),
+            platformMap(document.get("platformMap")));
+    }
+
+    private static PlatformMap platformMap(Object value) {
+        if (!(value instanceof Map<?, ?>)) {
+            return null;
+        }
+        Map<String, Object> m = map(value);
+        List<MapNode> nodes = new ArrayList<>();
+        for (Object node : list(m.get("nodes"))) {
+            Map<String, Object> n = map(node);
+            nodes.add(new MapNode(text(n.get("key")), map(n.get("name")), mapOrNull(n.get("description")),
+                mapOrNull(n.get("condition")), text(n.get("gate"))));
+        }
+        return new PlatformMap(map(m.get("name")), mapOrNull(m.get("description")), nodes);
+    }
+
+    private static Map<String, Object> mapOrNull(Object value) {
+        return value instanceof Map<?, ?> ? map(value) : null;
     }
 
     /** The operator with this key, if any. */

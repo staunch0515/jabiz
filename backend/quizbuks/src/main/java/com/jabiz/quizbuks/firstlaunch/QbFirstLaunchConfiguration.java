@@ -17,6 +17,12 @@ class QbFirstLaunchConfiguration {
     }
 
     @Bean
+    ProcessDefinition<QbFirstLaunchProcesses.GateInput, ControlChanges.ChangeOutput, ProcessContext>
+        qbFirstLaunchGateProcess() {
+        return QbFirstLaunchProcesses.gate();
+    }
+
+    @Bean
     ProcessDefinition<QbFirstLaunchProcesses.ApproveInput, QbFirstLaunchProcesses.ApproveOutput, ProcessContext>
         qbFirstLaunchApproveProcess() {
         return QbFirstLaunchProcesses.approve();

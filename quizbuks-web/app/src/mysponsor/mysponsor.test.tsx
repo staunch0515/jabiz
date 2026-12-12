@@ -36,6 +36,8 @@ interface Server {
   unverifiedJoin?: boolean
   /** The join answers once this settles. */
   holdJoin?: Promise<void>
+  /** The Sponsor gate is set up and the caller has lit its node (㉕d); otherwise it is not set up (no apply button). */
+  gateLit?: boolean
 }
 
 /** The server as the app sees it, for a verified taker who may also be a sponsor. Records what was posted. */
@@ -92,6 +94,11 @@ function server(options: Server = {}) {
         return json(200, { items: [options.figures ?? FIGURES], offset: 0, limit: 1 })
       case '/api/queries/qb.app.sponsor-publications':
         return json(200, { items: publications, offset: 0, limit: 100 })
+      case '/api/queries/qb.app.platform-gates':
+        return json(200, { items: options.gateLit
+          ? [{ gate: 'sponsor-apply', enabled: true, gateOpen: true, litAt: '2026-10-30T05:00:00Z', treeId: 't-1',
+            nodeId: 'n-1', treeName: { zh: '平台的技能图' }, nodeName: { zh: '成为发起方' }, publicationId: null }]
+          : [], offset: 0, limit: 2 })
       case '/api/queries/qb.sponsor.analytics.trend':
         return json(200, { items: [{ day: '2026-10-30', completions: 4, passes: 3, spent: 300 },
           { day: '2026-10-31', completions: 5, passes: 3, spent: 300 }], offset: 0, limit: 10 })
@@ -279,7 +286,7 @@ describe('a Sponsor in the app (Q68)', () => {
 
   it('tells a Taker who is no Sponsor what opens applying, and says why when the join is refused (F-S2c2b)',
     async () => {
-    const api = server({ account: null, refuseJoin: true })
+    const api = server({ account: null, refuseJoin: true, gateLit: true })
     window.history.replaceState(null, '', '/settings')
     render(<App />)
     // Q123a (Q4, a move): the settings have a row to "成为发起方" (㉕), where applying now is.
@@ -287,17 +294,24 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(row).toHaveAttribute('href', '/become-sponsor')
     await userEvent.click(row)
     const section = await screen.findByTestId('become-sponsor-page')
-    // No gate set up (the gates are not read here): applying is offered as before, the guard deciding.
-    expect(await within(section).findByTestId('become-sponsor-not-open')).toBeInTheDocument()
-    await userEvent.click(within(section).getByTestId('become-sponsor-apply'))
+    // The node lit (㉕d), yet the guard refuses (say, the lighting revoked meanwhile): the page says why.
+    await userEvent.click(await within(section).findByTestId('become-sponsor-apply'))
     expect(await within(section).findByTestId('become-sponsor-refused')).toBeInTheDocument()
     expect(within(section).queryByTestId('become-sponsor-onboarding')).toBeNull()
     expect(api.joined()).toBe(1)
     await expectAccessible()
   })
 
+  it('offers no apply button while the gate is not set up (B-02)', async () => {
+    server({ account: null })
+    window.history.replaceState(null, '', '/become-sponsor')
+    render(<App />)
+    expect(await screen.findByTestId('become-sponsor-not-open')).toBeInTheDocument()
+    expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
+  })
+
   it('applies once the gate is open: the Sponsor sign-in is added and the console is linked', async () => {
-    const api = server({ account: null })
+    const api = server({ account: null, gateLit: true })
     window.history.replaceState(null, '', '/become-sponsor')
     render(<App />)
     await userEvent.click(await screen.findByTestId('become-sponsor-apply'))

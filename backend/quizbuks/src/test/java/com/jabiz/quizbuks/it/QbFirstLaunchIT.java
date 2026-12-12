@@ -1,5 +1,7 @@
 package com.jabiz.quizbuks.it;
 
+import com.jabiz.quizbuks.setup.QbParams;
+
 import com.jabiz.context.RequestContext;
 import com.jabiz.runtime.context.RequestContexts;
 import com.jabiz.runtime.firstlaunch.FirstLaunchExit;
@@ -92,7 +94,11 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
             String template = resource("sponsors/package.template.json")
                 .replace("__JPEG__", Base64.getEncoder().encodeToString(jpeg))
                 .replace("__SIZE__", String.valueOf(jpeg.length));
-            Files.writeString(directory.resolve("sponsors/tokyo/package.json"), template
+            // Tokyo's lead's own sponsor publishes the official quizzes of the platform map's two gates too.
+            String official = resource("sponsors/package.official.template.json")
+                .replace("__JPEG__", Base64.getEncoder().encodeToString(jpeg))
+                .replace("__SIZE__", String.valueOf(jpeg.length));
+            Files.writeString(directory.resolve("sponsors/tokyo/package.json"), official
                 .replace("__HANDLE__", "tokyo-direct").replace("__COMPANY__", "Tokyo Direct")
                 .replace("__CONTACT__", "Misaki Tanaka"));
             Files.writeString(directory.resolve("sponsors/kansai/package.json"), template
@@ -200,12 +206,54 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         // The pages are published, the graphs in effect and the publications live, all the sponsors' own.
         assertThat(query("SELECT * FROM qb_sponsor_page")).extracting(row -> row.get("status"))
             .containsOnly("PUBLISHED").hasSize(2);
-        assertThat(query("SELECT * FROM qb_tree_version WHERE status = 'ACTIVE'")).hasSize(2);
+        assertThat(query("SELECT * FROM qb_tree_version WHERE status = 'ACTIVE'")).hasSize(3);
         List<Map<String, Object>> publications = latest("qb_publication_version", "publication_id", "true");
-        assertThat(publications).extracting(row -> row.get("status")).containsOnly("LIVE").hasSize(2);
-        assertThat(publications).extracting(row -> row.get("reward_method")).containsOnly("OFFLINE_REDEEM");
+        assertThat(publications).extracting(row -> row.get("status")).containsOnly("LIVE").hasSize(4);
+        // The configured quizzes are offline redemptions; the official quizzes below pay nothing.
+        assertThat(publications).filteredOn(row -> row.get("tree_id") == null
+                || !"PLATFORM".equals(query("SELECT owner_kind FROM qb_tree WHERE tree_id = ?", row.get("tree_id"))
+                    .getFirst().get("owner_kind")))
+            .extracting(row -> row.get("reward_method")).containsOnly("OFFLINE_REDEEM").hasSize(2);
         assertThat(publications).extracting(row -> String.valueOf(row.get("sponsor_id")))
-            .containsExactlyInAnyOrder(tokyo, kansai);
+            .containsExactlyInAnyOrder(tokyo, tokyo, tokyo, kansai);
+
+        // The official platform map (the requester, 2026-12-13): the platform's, lit by Takers, made by the system and
+        // in effect; Tokyo's lead's two official quizzes are bound to its nodes, without a reward; the two gates name
+        // those nodes, and every new Sponsor has the two reward methods that move no money.
+        List<Map<String, Object>> maps = query("SELECT * FROM qb_tree WHERE owner_kind = 'PLATFORM'");
+        assertThat(maps).hasSize(1).allSatisfy(map -> {
+            assertThat(map.get("subject_kind")).isEqualTo("TAKER");
+            assertThat(map.get("created_by")).isEqualTo("system");
+        });
+        String map = String.valueOf(maps.getFirst().get("tree_id"));
+        assertThat(query("SELECT 1 FROM qb_tree_version WHERE tree_id = ? AND status = 'ACTIVE'", map)).hasSize(1);
+        Map<String, String> nodes = new java.util.HashMap<>();
+        query("SELECT n.node_id, d.name->>'en' AS name FROM qb_tree_node n JOIN qb_tree_version v ON v.tree_id ="
+            + " n.tree_id AND v.status = 'ACTIVE' JOIN qb_tree_node_def d ON d.version_id = v.version_id"
+            + " AND d.node_id = n.node_id WHERE n.tree_id = ? AND n.active", map)
+            .forEach(row -> nodes.put(String.valueOf(row.get("name")), String.valueOf(row.get("node_id"))));
+        assertThat(nodes).containsOnlyKeys("Become a scholar", "Become a Sponsor");
+        List<Map<String, Object>> official = publications.stream().filter(row -> map.equals(row.get("tree_id")))
+            .toList();
+        assertThat(official).hasSize(2).allSatisfy(row -> {
+            assertThat(String.valueOf(row.get("sponsor_id"))).isEqualTo(tokyo);
+            // No reward method was asked of it (PublicationEditing.paysNothing): its tiers all pay 0.
+            assertThat(query("SELECT reward FROM qb_reward_tier_version WHERE publication_id = ?",
+                row.get("publication_id"))).isNotEmpty().allSatisfy(tier -> assertThat(
+                    ((java.math.BigDecimal) tier.get("reward")).signum()).isZero());
+        });
+        assertThat(official).extracting(row -> row.get("tree_node_id"))
+            .containsExactlyInAnyOrderElementsOf(nodes.values());
+        assertThat(String.valueOf(param(QbParams.TREE_GATE_SCHOLAR)))
+            .contains(map + "/" + nodes.get("Become a scholar"));
+        assertThat(String.valueOf(param(QbParams.TREE_GATE_SPONSOR_APPLY)))
+            .contains(map + "/" + nodes.get("Become a Sponsor"));
+        assertThat(String.valueOf(param(QbParams.REWARD_DEFAULT_METHODS))).contains("DIGITAL_PRIZE,OFFLINE_REDEEM");
+        // Both gates and the default methods were proposed by the system and published by the first launch.
+        assertThat(latest("sys_control_change_version", "change_id", "true")).filteredOn(row ->
+                QbParams.TREE_GATE_SCHOLAR.equals(row.get("target_key"))
+                || QbParams.TREE_GATE_SPONSOR_APPLY.equals(row.get("target_key")))
+            .hasSize(2).allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
 
         // The images are stored as uploaded by the sponsors (avatar, cover and the question's image each).
         assertThat(query("SELECT uploaded_by FROM sys_file")).extracting(row -> String.valueOf(row.get("uploaded_by")))
@@ -464,14 +512,34 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
             com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.TAKER).permissions()
                 .toArray(String[]::new));
         String publicationId = String.valueOf(latest("qb_publication_version", "publication_id",
-            "sponsor_id = '" + userOf(B) + "'").getFirst().get("publication_id"));
+            "sponsor_id = '" + userOf(B) + "' AND reward_method = 'OFFLINE_REDEEM'").getFirst().get("publication_id"));
+        // Not a scholar yet (the gate the first launch named): the Sponsor's quiz is not open to them.
+        assertThat(String.valueOf(post("/api/processes/QB_ATTEMPT_START/latest", takerToken,
+            Map.of("publicationId", publicationId), 422))).contains("QB_NOT_SCHOLAR");
+        // The official quiz of "Become a scholar" lights its node.
+        String scholarQuiz = String.valueOf(latest("qb_publication_version", "publication_id",
+            "tree_node_id = '" + String.valueOf(param(QbParams.TREE_GATE_SCHOLAR))
+                .replaceAll(".*/([0-9a-f-]{36}).*", "$1") + "'").getFirst().get("publication_id"));
+        assertThat(answer(takerToken, scholarQuiz, Map.of("What is a person who answers here called?", "A Taker",
+            "What comes before answering?", "The Sponsor's video and notes"))).containsEntry("passed", true);
+        while (deliverer.deliverPending().block() > 0) {
+            // until the node is lit
+        }
+        Map<String, Object> result = answer(takerToken, publicationId, Map.of("When do cherries blossom in Tokyo?",
+            "Late March", "Which flower is this?", "Cherry", "Is a tulip a spring flower?", "Yes"));
+        assertThat(result).containsEntry("passed", true);
+        assertThat(query("SELECT 1 FROM ledger_transaction_version")).isEmpty();
+
+        // Started again with the configuration still there: nothing is done again (a warning only).
+        startedAgain();
+    }
+
+    /** Answers a publication as the App does: by the options as this attempt shows them (their order is its own). */
+    private Map<String, Object> answer(String takerToken, String publicationId, Map<String, String> right) {
         @SuppressWarnings("unchecked")
         Map<String, Object> started = (Map<String, Object>) post("/api/processes/QB_ATTEMPT_START/latest", takerToken,
             Map.of("publicationId", publicationId), 200).get("output");
         String attemptId = (String) started.get("attemptId");
-        // Answered as the App answers: by the options as this attempt shows them (their order is the attempt's).
-        Map<String, String> right = Map.of("When do cherries blossom in Tokyo?", "Late March",
-            "Which flower is this?", "Cherry", "Is a tulip a spring flower?", "Yes");
         List<Object> answers = new java.util.ArrayList<>();
         for (Object shown : (List<?>) started.get("questions")) {
             Map<?, ?> question = (Map<?, ?>) shown;
@@ -485,10 +553,10 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> result = (Map<String, Object>) post("/api/processes/QB_ATTEMPT_SUBMIT/latest", takerToken,
             submission, 200).get("output");
-        assertThat(result).containsEntry("passed", true);
-        assertThat(query("SELECT 1 FROM ledger_transaction_version")).isEmpty();
+        return result;
+    }
 
-        // Started again with the configuration still there: nothing is done again (a warning only).
+    private void startedAgain() {
         long events = query("SELECT 1 FROM sys_first_launch_event").size();
         FirstLaunchGate another = new FirstLaunchGate();
         new com.jabiz.runtime.firstlaunch.FirstLaunchRunner(context.getEnvironment(), runs, another,

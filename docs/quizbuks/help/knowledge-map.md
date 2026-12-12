@@ -25,6 +25,8 @@
 
 平台图上的一些节点点亮后会开放平台的功能，例如推荐朋友、在 App 中申请成为发起方；发起方点亮相应的节点后可以提供或赞助权益。功能没有开放时，相应的页面会说明要点亮哪个节点。撤销点亮后功能随之关闭。
 
+成为学者、成为发起方都要先答官方的知识问答，点亮平台图上的「成为学者」「成为发起方」。成为发起方的每条路都一样：在 App 中申请、在发起方页面注册或用加入链接加入，都要已点亮「成为发起方」；还没有账号的，先在 App 注册、答题点亮，再用同一账号申请。
+
 ### 中文 · 为什么我看不到某个知识问答？
 
 绑定知识结构图节点的知识问答，要先点亮这个节点要求"答题前点亮"的节点才能看到：在那之前，首页不列出它，打开链接也显示找不到，收件箱里关于它的通知也不显示。点亮要求的节点后它就会出现，页面上写着它的节点"合格即点亮"；合格后写"已点亮"。已经答过的知识问答，随时都能看自己的结果。
@@ -44,6 +46,8 @@
 
 プラットフォームのマップには、点灯すると機能が使えるようになるノードがあります。たとえば友だち紹介や、アプリからの主催者への申請です。主催者は該当するノードを点灯すると、特典の提供や協賛ができるようになります。使えないときは、その画面にどのノードを点灯すればよいかが表示されます。点灯が取り消されると、その機能も使えなくなります。
 
+テイカーになるにも主催者になるにも、先に公式のクイズに答えて、プラットフォームのマップの「テイカーになる」「主催者になる」を点灯します。主催者になる方法はどれも同じで、アプリからの申請、主催者ページでの登録、参加リンクからの参加のいずれも「主催者になる」の点灯が必要です。まだアカウントがない場合は、先にアプリで登録してクイズに答えて点灯し、同じアカウントで申請してください。
+
 ### 日本語 · 見えないクイズがあるのはなぜですか？
 
 知識マップのノードに結び付いたクイズは、そのノードが「回答前に点灯が必要」とするノードを先に点灯すると見えるようになります。それまではホームに出ず、リンクを開いても見つからないと表示され、そのクイズについての受信箱のお知らせも表示されません。必要なノードを点灯すると現れ、ページにはそのノードが「合格で点灯」と書かれます。合格すると「点灯済み」になります。回答したクイズは、いつでも自分の結果を見られます。
@@ -62,6 +66,8 @@ If a lighting was wrong (for example, answers were shared), the operator or the 
 ### English · What does lighting a node unlock?
 
 Some nodes of the platform's maps unlock a feature once lit, such as referring friends or applying in the App to become a Sponsor; a Sponsor who lights the matching node may provide or sponsor benefits. While a feature is not open, its page says which node to light. If a lighting is revoked, the feature closes again.
+
+Becoming a Taker and becoming a Sponsor both start with the official quiz: answer it to light "Become a Taker" or "Become a Sponsor" on the platform's map. Every way to become a Sponsor needs "Become a Sponsor" lit: applying in the App, registering in the Sponsor app, or joining from a join link. Without an account yet, register in the App first, light the node, then apply with the same account.
 
 ### English · Why can't I see a quiz?
 

@@ -45,7 +45,7 @@ WITH wanted (k, grp, expected, seq) AS (
         ('qb.transfer.enabled', 'kudos', 'false', 16),
         ('qb.withdrawal.bank.enabled', 'kudos', 'false', 17),
         ('qb.reward.kudos.enabled', 'kudos', 'false', 18),
-        ('qb.reward.default-methods', 'kudos', '', 19),
+        ('qb.reward.default-methods', 'kudos', 'DIGITAL_PRIZE,OFFLINE_REDEEM', 19),
         ('qb.play.entry-fee.enabled', 'kudos', 'false', 20),
         ('qb.distribution.billing.enabled', 'distribution', 'true', 21),
         ('qb.distribution.unit-floor.min', 'distribution', CAST(NULL AS text), 22),

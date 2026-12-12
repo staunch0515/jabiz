@@ -54,7 +54,7 @@ case "$sql" in
       case "$k" in
         qb.topup.targets|qb.topup.default-target) v=CASH ;;
         qb.creator-fee-rate|qb.transfer.fee-rate|qb.fee.monthly) v=0.0000 ;;
-        qb.reward.default-methods) v= ;;
+        qb.reward.default-methods) v=DIGITAL_PRIZE,OFFLINE_REDEEM ;;
         *.enabled) v=$(grep -A0 "'$k', '[^']*', 'true'" "$TEMPLATE" >/dev/null && echo true || echo false) ;;
       esac
       [[ "$fault" == switch && "$k" == qb.kudos.buy.enabled ]] && v=true

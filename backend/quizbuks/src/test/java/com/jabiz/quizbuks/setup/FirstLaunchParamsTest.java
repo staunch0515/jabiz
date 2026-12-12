@@ -50,14 +50,18 @@ class FirstLaunchParamsTest {
     }
 
     @Test
-    void theRewardMethodsMayOnlyBeNoneOrOfflineRedemption() {
+    void theRewardMethodsMayOnlyBeThoseThatMoveNoMoney() {
         String key = QbParams.REWARD_DEFAULT_METHODS;
         assertThat(FirstLaunchParams.verdict(key, "")).isEqualTo(Verdict.SETTABLE);
         assertThat(FirstLaunchParams.verdict(key, null)).isEqualTo(Verdict.SETTABLE);
         assertThat(FirstLaunchParams.verdict(key, " OFFLINE_REDEEM ")).isEqualTo(Verdict.SETTABLE);
         assertThat(FirstLaunchParams.verdict(key, "PLATFORM")).isEqualTo(Verdict.VALUE_REFUSED);
         assertThat(FirstLaunchParams.verdict(key, "OFFLINE_REDEEM,PLATFORM")).isEqualTo(Verdict.VALUE_REFUSED);
-        assertThat(FirstLaunchParams.verdict(key, "DIGITAL_PRIZE")).isEqualTo(Verdict.VALUE_REFUSED);
+        // The requester, 2026-12-13: the two methods that move no money, alone or together.
+        assertThat(FirstLaunchParams.verdict(key, "DIGITAL_PRIZE")).isEqualTo(Verdict.SETTABLE);
+        assertThat(FirstLaunchParams.verdict(key, "DIGITAL_PRIZE, OFFLINE_REDEEM")).isEqualTo(Verdict.SETTABLE);
+        assertThat(FirstLaunchParams.verdict(key, "DIGITAL_PRIZE,DIGITAL_PRIZE")).isEqualTo(Verdict.VALUE_REFUSED);
+        assertThat(FirstLaunchParams.verdict(key, "DIGITAL_PRIZE,SPONSOR_CASH")).isEqualTo(Verdict.VALUE_REFUSED);
         assertThat(FirstLaunchParams.verdict(key, "SPONSOR_CASH")).isEqualTo(Verdict.VALUE_REFUSED);
         // A key without a rule on its value takes any value (its kind is checked as for every parameter).
         assertThat(FirstLaunchParams.verdict(QbParams.ISSUER_NAME, "株式会社サンプル")).isEqualTo(Verdict.SETTABLE);

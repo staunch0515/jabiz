@@ -75,6 +75,8 @@ class QbFirstLaunchFailureIT extends PostgresIntegrationTest {
         });
         // The first sponsor's content was imported; nothing of the second sponsor's page or later steps ran.
         assertThat(query("SELECT 1 FROM qb_sponsor_page")).hasSize(1);
-        assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'QB_FIRST_LAUNCH_APPROVE'")).isEmpty();
+        // Only the official platform map's approval (before the sponsors) ran, not the content's or the publications'.
+        assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'QB_FIRST_LAUNCH_APPROVE'")).hasSize(1);
+        assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'QB_FIRST_LAUNCH_GATE'")).isEmpty();
     }
 }

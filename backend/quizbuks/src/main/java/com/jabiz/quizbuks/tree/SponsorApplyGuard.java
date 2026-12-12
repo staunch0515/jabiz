@@ -16,11 +16,20 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Applying to become a Sponsor from the App (F-S2c2b, D7): a signed-in Taker joins the Sponsor entry only while they
- * have lit the node the controlled parameter {@value QbParams#TREE_GATE_SPONSOR_APPLY} names, by the rule of the other
- * gates ({@link TreeGates#open}: a node in effect of a platform map Takers light, a lit record of that map and node
- * without a revocation). No parameter (the default) is closed. Registration at the Sponsor pages and its mailed join
- * are not gated (D-Q69-9). An operator's own Sponsor (F-S1: its first lead's account) joins without it: that is how
+ * Becoming a Sponsor (F-S2c2b, D7; every path since the requester's decision of 2026-12-13, audit A-04): an account
+ * gets the Sponsor entry's registration role only while it has lit the node the controlled parameter
+ * {@value QbParams#TREE_GATE_SPONSOR_APPLY} names, by the rule of the other gates ({@link TreeGates#open}: a node in
+ * effect of a platform map Takers light, a lit record of that map and node without a revocation). The first launch
+ * names it (the official platform map, ㊸).
+ * <ul>
+ *   <li>Named: a join (the App's "成为发起方", the Sponsor pages' mailed join) needs the node lit; a new account (a
+ *       registration at the Sponsor pages, a mailed sign-in link, an identity provider, another platform's token) has
+ *       lit nothing and is refused alike for every address ({@value #REASON_NEW}: register in the App first).</li>
+ *   <li>Named but malformed: closed on every path.</li>
+ *   <li>Not named (a system the first launch did not set up: development and tests): the App's join is closed, as
+ *       before; the other paths are not gated, as before.</li>
+ * </ul>
+ * An operator's own Sponsor (F-S1: its first lead's account) joins without it: that is how
  * the lead gets the Sponsor role. So does an account whose onboarding is approved (the first launch's other sponsors
  * of an operator, Q119m, written approved without the role): it was reviewed already, and the App's "my sponsor" page
  * offers it the join.
@@ -41,6 +50,8 @@ class SponsorApplyGuard implements SignUpGuard {
     static final String REVOCATIONS = "gateRevocations";
     /** The refusal's code: its texts are {@code SIGN_UP_REFUSED.reason.<code>} in the three languages. */
     static final String REASON = "qb.certification-required";
+    /** The refusal of a new account while the gate is named: it lights the node in the App first. */
+    static final String REASON_NEW = "qb.sponsor-node-required";
 
     private static final String GATE = QbParams.TREE_GATE_SPONSOR_APPLY;
     private static final Function<Object, Object> TREE_OF = value ->
@@ -67,12 +78,22 @@ class SponsorApplyGuard implements SignUpGuard {
 
     @Override
     public SignUpDecision check(SignUpAttempt attempt) {
-        if (!SPONSOR_ENTRY.equals(attempt.entry()) || attempt.path() != SignUpAttempt.Path.SIGNED_IN_JOIN) {
+        if (!SPONSOR_ENTRY.equals(attempt.entry())) {
             return SignUpDecision.ALLOW;
         }
-        if (!attempt.rows(DIRECT_OF).isEmpty() || attempt.rows(ONBOARDING).stream()
-            .anyMatch(row -> SponsorStatus.APPROVED.equals(row.get("reviewStatus")))) {
+        if (attempt.existingUser() && (!attempt.rows(DIRECT_OF).isEmpty() || attempt.rows(ONBOARDING).stream()
+            .anyMatch(row -> SponsorStatus.APPROVED.equals(row.get("reviewStatus"))))) {
             return SignUpDecision.ALLOW;
+        }
+        Object value = attempt.params().find(GATE, Object.class).orElse(null);
+        boolean named = value != null && !value.toString().isBlank();
+        if (!named) {
+            // Not set up: the App's join stays closed (it would only send people to a node nobody can light).
+            return attempt.path() == SignUpAttempt.Path.SIGNED_IN_JOIN ? SignUpDecision.refuse(REASON)
+                : SignUpDecision.ALLOW;
+        }
+        if (!attempt.existingUser()) {
+            return SignUpDecision.refuse(REASON_NEW);
         }
         return open(attempt) ? SignUpDecision.ALLOW : SignUpDecision.refuse(REASON);
     }

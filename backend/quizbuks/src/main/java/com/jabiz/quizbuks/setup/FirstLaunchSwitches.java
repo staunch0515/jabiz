@@ -83,7 +83,11 @@ public final class FirstLaunchSwitches {
         active(QbParams.WITHDRAWAL_BANK_ENABLED, "kudos", false, null),
         active(QbParams.REWARD_KUDOS_ENABLED, "kudos", false,
             "no publication offers a Kudos reward at the launch (declared on: today's behaviour)"),
-        active(QbParams.REWARD_DEFAULT_METHODS, "kudos", "", null),
+        // The requester, 2026-12-13 (audit A-03): a new Sponsor offers a digital prize or an offline redemption from the
+        // start, without lighting a node; neither moves money.
+        active(QbParams.REWARD_DEFAULT_METHODS, "kudos", RewardDefaults.AT_LAUNCH,
+            "a new Sponsor may publish with a digital prize or an offline redemption from the start (the requester, "
+                + "2026-12-13); declared empty: the tests rely on it"),
         // Kudos are only shown at the launch, not used: an entry fee is paid in Kudos, so a sponsor may not set one.
         active(QbParams.ENTRY_FEE_ENABLED, "kudos", false, null),
         // The charge groups of F-M: their rows turn ACTIVE in the pull request that adds the key (F-F10 plan, 2).

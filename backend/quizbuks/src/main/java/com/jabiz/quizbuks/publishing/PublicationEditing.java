@@ -882,6 +882,17 @@ final class PublicationEditing {
             String.valueOf(base), PublicationLanguages.ofVersion(version.get("languages"), base));
     }
 
+    /**
+     * Whether no reward method is asked of the publication: bound to a node, it pays nothing (every tier 0), so what
+     * passing it gives is the node, not a reward. F-S4c said so of a Sponsors' map's challenge; the requester's decision
+     * of 2026-12-13 (the official quizzes that open becoming a Taker and a Sponsor) says it of every map, so that such a
+     * quiz is published while no paying method is open. Its stored method stays the default ({@link #methodOf}).
+     */
+    static boolean paysNothing(Object treeNodeId, List<TierCoverage.Tier> tiers) {
+        return treeNodeId != null && !treeNodeId.toString().isBlank() && !tiers.isEmpty()
+            && tiers.stream().allMatch(tier -> tier.reward().signum() == 0);
+    }
+
     /** The reward method of a publication's values; {@link RewardMethod#PLATFORM} when none is written (Q22). */
     static String methodOf(Map<String, Object> values) {
         Object method = values.get("rewardMethod");
