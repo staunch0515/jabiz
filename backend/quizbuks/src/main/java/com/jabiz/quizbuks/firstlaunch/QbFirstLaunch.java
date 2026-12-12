@@ -26,6 +26,8 @@ import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.approval.ControlChanges;
 import com.jabiz.runtime.param.ParamProcesses;
 import com.jabiz.runtime.web.JabizWebProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -61,6 +63,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @Component
 public class QbFirstLaunch implements FirstLaunchHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(QbFirstLaunch.class);
 
     /** The processes a step runs as a sponsor (section 6.3: the platform refuses any other). */
     static final Set<String> ACTING = Set.of(PackageImportProcesses.START, PackageImportProcesses.STEP,
@@ -101,6 +105,10 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     public List<FirstLaunchProblem> validate(FirstLaunchConfig config) {
         QbFirstLaunchConfig sections = QbFirstLaunchConfig.of(config);
         Locale locale = locale(config);
+        // Warnings stop nothing; they are logged here, before anything is written, in the dry run and the run alike.
+        QbFirstLaunchChecks.warnings(config, sections).forEach(warning -> LOG.warn("First launch: warning: {}",
+            new FirstLaunchProblem(warning.location(), say(locale, "problem." + warning.code(), warning.params()),
+                say(locale, "fix." + warning.code(), warning.params())).format()));
         return QbFirstLaunchChecks.check(config, sections, path -> packageAt(config, path), clock.instant(),
                 web.production()).stream()
             .map(problem -> new FirstLaunchProblem(problem.location(),

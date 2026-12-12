@@ -47,7 +47,7 @@ class QbFirstLaunchChecksTest {
 
     private static FirstLaunchConfig config(Map<String, Object> document) {
         return config(document, List.of(
-            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER"), true),
+            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER", "QB_OPERATOR"), true),
             new FirstLaunchAccount("B", "b@example.co.jp", "B", "ja", List.of("QB_OPERATOR"), false),
             new FirstLaunchAccount("C", "c@example.co.jp", "C", "ja", List.of("QB_OPERATOR"), false)));
     }
@@ -327,7 +327,7 @@ class QbFirstLaunchChecksTest {
     private static List<QbFirstLaunchChecks.Problem> check(Map<String, Object> document, String pkg,
         boolean production) {
         FirstLaunchConfig config = config(document, List.of(
-            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER"), true),
+            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER", "QB_OPERATOR"), true),
             new FirstLaunchAccount("B", "b@example.co.jp", "B", "ja", List.of("QB_OPERATOR"), false),
             new FirstLaunchAccount("C", "c@example.co.jp", "C", "ja", List.of("QB_OPERATOR"), false), D, E));
         QbPackages.Package read = QbPackages.read(pkg, JSON);
@@ -450,7 +450,7 @@ class QbFirstLaunchChecksTest {
             sponsor("tokyo", "D", List.of("OFFLINE_REDEEM", "DIGITAL_PRIZE"), digital(Map.of("digitalDelivery",
                 "POOL", "digitalDescription", "A code.", "sampleDigital", true))));
         FirstLaunchConfig config = config(document, List.of(
-            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER"), true),
+            new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER", "QB_OPERATOR"), true),
             new FirstLaunchAccount("B", "b@example.co.jp", "B", "ja", List.of("QB_OPERATOR"), false),
             new FirstLaunchAccount("C", "c@example.co.jp", "C", "ja", List.of("QB_OPERATOR"), false), D));
         var steps = handler.plan(config);
@@ -491,5 +491,99 @@ class QbFirstLaunchChecksTest {
             assertThat(handler.whenAccountReady(config, member, null)).as(language).singleElement()
                 .satisfies(step -> assertThat(step.describe()).isEqualTo(text));
         });
+    }
+
+    // ---- Operators' reviewers (staging after the first launch) ---------------------------------------------------
+
+    private static List<QbFirstLaunchChecks.Problem> warnings(Map<String, Object> document,
+        List<FirstLaunchAccount> accounts) {
+        FirstLaunchConfig config = config(document, accounts);
+        return QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config));
+    }
+
+    private static Map<String, Object> oneOperator(String lead, List<String> members) {
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        document.put("operators", List.of(Map.of("key", "tokyo", "name", "Tokyo", "default", true, "lead", lead,
+            "members", members)));
+        document.put("sponsors", List.of(((List<Object>) valid().get("sponsors")).getFirst()));
+        return document;
+    }
+
+    private static FirstLaunchAccount account(String key, String... roles) {
+        return new FirstLaunchAccount(key, key.toLowerCase() + "@example.co.jp", key, "ja", List.of(roles), false);
+    }
+
+    /** The staging configuration: the lead and the members must hold QB_OPERATOR, or the run is refused. */
+    @Test
+    void theLeadAndTheMembersHoldTheOperatorsRole() {
+        Map<String, Object> document = oneOperator("C", List.of("A", "B"));
+        FirstLaunchConfig config = config(document, List.of(account("A", "QB_ADMIN_SUPER", "QB_OPERATOR"),
+            account("B", "QB_ADMIN_FINANCE", "QB_ADMIN_CONTENT"), account("C", "QB_ADMIN_FINANCE")));
+        List<QbFirstLaunchChecks.Problem> problems = QbFirstLaunchChecks.check(config,
+            QbFirstLaunchConfig.of(config), path -> config.files().exists(path)
+                ? QbPackages.read(config.files().read(path), JSON) : null, LAUNCH, false);
+        assertThat(problems).filteredOn(problem -> problem.code().equals("operatorRole"))
+            .extracting(QbFirstLaunchChecks.Problem::location)
+            .containsExactlyInAnyOrder("operators[0].lead", "operators[0].members[1]");
+        assertThat(problems).filteredOn(problem -> problem.code().equals("operatorRole")).first()
+            .satisfies(problem -> assertThat(problem.params()).containsEntry("role", "QB_OPERATOR"));
+        // Its words, in every language.
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        for (String language : List.of("zh", "ja", "en")) {
+            FirstLaunchConfig said = config(document, config.accounts(), language);
+            assertThat(handler.validate(said)).as(language).filteredOn(problem -> problem.location()
+                .equals("operators[0].members[1]")).singleElement().satisfies(problem -> {
+                    assertThat(problem.problem()).contains("B").contains("QB_OPERATOR")
+                        .doesNotContain("qb.firstLaunch");
+                    assertThat(problem.fix()).contains("QB_OPERATOR").doesNotContain("qb.firstLaunch");
+                });
+        }
+    }
+
+    /**
+     * A super administrator among the members is only a warning (the two-account setup keeps the separation of duties
+     * unpublished, so it reviews); with no other member who can review the operator is warned of too.
+     */
+    @Test
+    void aSuperAdministratorMemberIsAWarningAndSoIsAnOperatorNobodyButItCanReview() {
+        Map<String, Object> document = oneOperator("B", List.of("A"));
+        List<FirstLaunchAccount> accounts = List.of(account("A", "QB_ADMIN_SUPER", "QB_OPERATOR"),
+            account("B", "QB_OPERATOR", "QB_ADMIN_FINANCE", "QB_ADMIN_CONTENT"));
+        assertThat(warnings(document, accounts)).extracting(QbFirstLaunchChecks.Problem::code,
+                QbFirstLaunchChecks.Problem::location)
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("memberSod", "operators[0].members[0]"),
+                org.assertj.core.groups.Tuple.tuple("operatorReviewer", "operators[0].members"));
+        assertThat(warnings(document, accounts).getFirst().params())
+            .containsEntry("key", "A").containsEntry("rule", "qb.sod.security-administration");
+        // Warnings stop nothing: the configuration has no problem, and validate returns none.
+        FirstLaunchConfig config = config(document, accounts);
+        assertThat(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path ->
+            config.files().exists(path) ? QbPackages.read(config.files().read(path), JSON) : null, LAUNCH, false))
+            .isEmpty();
+        assertThat(new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB).validate(config)).isEmpty();
+    }
+
+    @Test
+    void anOperatorWithNoMemberButTheLeadHasNobodyToReview() {
+        List<FirstLaunchAccount> accounts = List.of(account("B", "QB_OPERATOR"), account("C", "QB_OPERATOR"));
+        assertThat(warnings(oneOperator("B", List.of()), accounts)).extracting(QbFirstLaunchChecks.Problem::code)
+            .containsExactly("operatorReviewer");
+        // A member without the role cannot review either (and is a problem of its own).
+        assertThat(warnings(oneOperator("B", List.of("C")), List.of(account("B", "QB_OPERATOR"),
+            account("C", "QB_ADMIN_CONTENT")))).extracting(QbFirstLaunchChecks.Problem::code)
+            .containsExactly("operatorReviewer");
+        // One member who can review besides a super administrator: only the super administrator is warned of.
+        assertThat(warnings(oneOperator("B", List.of("A", "C")), List.of(account("A", "QB_ADMIN_SUPER", "QB_OPERATOR"),
+            account("B", "QB_OPERATOR"), account("C", "QB_OPERATOR", "QB_ADMIN_FINANCE"))))
+            .extracting(QbFirstLaunchChecks.Problem::code).containsExactly("memberSod");
+        assertThat(warnings(oneOperator("B", List.of("C")), accounts)).isEmpty();
+    }
+
+    @Test
+    void whoLosesApprovalsIsWhoseRolesManageRolesOrTheirHolders() {
+        assertThat(QbFirstLaunchChecks.losesApprovals(List.of("QB_ADMIN_SUPER"))).isTrue();
+        assertThat(QbFirstLaunchChecks.losesApprovals(List.of("QB_OPERATOR", "QB_ADMIN_FINANCE", "QB_ADMIN_CONTENT",
+            "QB_TAKER", "QB_SPONSOR"))).isFalse();
+        assertThat(QbFirstLaunchChecks.losesApprovals(List.of("NO_SUCH_ROLE"))).isFalse();
     }
 }

@@ -31,6 +31,11 @@ accounts:
 
 # 运营商。default: true 的是新发起方的默认运营商（恰好一个）。
 # lead 是负责人，也是这个运营商的直营发起方（官方账号）；一个账号只能属于一个运营商。
+# 负责人与 members 中的每个账号，roles 都必须含 QB_OPERATOR，否则校验失败。
+# 直营发起方的发布只能由负责人以外的成员审核，所以至少要有一位不是负责人、能审批的成员。
+# 这里的成员 account-a 是超级管理员：只在两账号的做法中能审核（职责分离规则保持待发布）。
+# 一旦发布 qb.sod.security-administration，超级管理员就不能审批了，启动日志会为此警告。
+# 发布之前先加一位持有 QB_OPERATOR、不是超级管理员的成员（operations.md §7.13）。
 operators:
   - key: official
     name: 官方运营
