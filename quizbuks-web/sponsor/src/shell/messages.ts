@@ -88,6 +88,9 @@ const en = {
     settings: { title: 'Language & appearance', language: 'Language', appearance: 'Appearance',
       appearances: { light: 'Light', dark: 'Dark', system: 'As the device' } },
     inbox: { title: 'Platform messages', intro: 'What the platform tells you: announcements, and messages that ask you to do something.' },
+    /** Staging 12-12: a part of a page that failed while drawing; the frame stays (`PageErrorBoundary`). */
+    failed: { title: 'This part of the page could not be shown', text: 'Nothing you saved is lost. Try again, or reload the page.',
+      retry: 'Try again', reload: 'Reload the page' },
   },
 }
 
@@ -168,6 +171,7 @@ const zh: typeof en = {
     settings: { title: '语言与外观', language: '语言', appearance: '外观',
       appearances: { light: '浅色', dark: '深色', system: '跟随设备' } },
     inbox: { title: '平台的消息', intro: '平台告诉你的事：公告，以及需要你处理的消息。' },
+    failed: { title: '这部分页面没能显示', text: '已保存的内容不会丢失。请重试，或重新加载页面。', retry: '重试', reload: '重新加载页面' },
   },
 }
 
@@ -250,6 +254,8 @@ const ja: typeof en = {
     settings: { title: '言語と表示', language: '言語', appearance: '表示',
       appearances: { light: 'ライト', dark: 'ダーク', system: '端末の設定' } },
     inbox: { title: 'プラットフォームからのメッセージ', intro: 'プラットフォームからのお知らせと、対応が必要なメッセージ。' },
+    failed: { title: 'ページのこの部分を表示できませんでした', text: '保存した内容は失われていません。もう一度試すか、ページを再読み込みしてください。',
+      retry: 'もう一度試す', reload: 'ページを再読み込み' },
   },
 }
 
