@@ -37,6 +37,14 @@ export function useEditing(): Editing {
 }
 
 /**
+ * The quiz editor's context when there is one: for parts also used outside the editor (the AI translation dialog of a
+ * publication's texts), which must not throw there.
+ */
+export function useEditingIfAny(): Editing | null {
+  return useContext(EditingContext)
+}
+
+/**
  * A form's problem that is not about one of its fields; nothing for an out-of-date page, which the editor's banner
  * explains once.
  */

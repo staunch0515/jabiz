@@ -21,7 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Languages } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formProblem, ProblemList, useEditing } from '../content/editing'
+import { formProblem, ProblemList, useEditing, useEditingIfAny } from '../content/editing'
 import { AiCreditRefusal, AiQuoteNote, useAiQuote } from '../aicredit/AiQuote'
 import { AI_CREDIT_PROCESS } from '../aicredit/api'
 import { SPONSOR } from '../messages'
@@ -83,7 +83,9 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
-  const editing = useEditing()
+  // Staging 12-12: a publication's texts are translated outside the quiz editor, which has its quiz; there the caller
+  // gives `send` and `quote`, and reading the editor's context must not throw (it blanked the page).
+  const quizId = useEditingIfAny()?.quizId ?? null
   const id = useId()
   const [scope, setScope] = useState<'pending' | 'all'>('pending')
   const [agreed, setAgreed] = useState(false)
@@ -91,15 +93,16 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
   const notice = useAiNotice(true)
   const name = spacedName(tQb(`languages.${language}`), i18n.language)
 
-  const asked = quoteOf ? quoteOf(scope === 'all') : { process: AI_CREDIT_PROCESS.translateQuote,
-    input: { quizId: editing.quizId, language, all: scope === 'all' } }
-  const quote = useAiQuote(asked.process, asked.input)
+  const asked = quoteOf ? quoteOf(scope === 'all') : quizId === null ? null
+    : { process: AI_CREDIT_PROCESS.translateQuote, input: { quizId, language, all: scope === 'all' } }
+  const quote = useAiQuote(asked?.process ?? AI_CREDIT_PROCESS.translateQuote, asked?.input ?? null)
 
   const request = useMutation({
     mutationFn: () => {
       const version = notice.data?.mustAccept ? notice.data.versionNo : null
-      return send ? send(scope === 'all', version) : requestAiTranslation({
-        quizId: editing.quizId, language, all: scope === 'all', aiNoticeVersionNo: version })
+      if (send) return send(scope === 'all', version)
+      if (quizId === null) throw new Error('TranslateDialog outside the quiz editor needs `send`')
+      return requestAiTranslation({ quizId, language, all: scope === 'all', aiNoticeVersionNo: version })
     },
     onSuccess: async () => {
       onOpenChange(false)

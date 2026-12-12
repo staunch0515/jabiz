@@ -48,6 +48,7 @@ import { pageOf } from './shell/routes'
 import { PreviewPage } from './preview/PreviewPage'
 import { previewOf } from './preview/paths'
 import { SponsorShell } from './shell/SponsorShell'
+import { AppErrorBoundary, PageErrorBoundary } from './shell/PageErrorBoundary'
 
 const HELP = '/help'
 
@@ -166,7 +167,8 @@ function SignedIn({ path }: { path: string }) {
         <OfflineBanner />
         {/* Signed in unverified (Q40): every write waits for the address, so say so and offer the mail again. */}
         <VerifyEmailBanner />
-        {page}
+        {/* Staging 12-12: an error while a page draws leaves the frame and says so, never a blank page. */}
+        <PageErrorBoundary resetKey={`${path}?${search}`}>{page}</PageErrorBoundary>
         {/* S1, board D0: no footer; the help centre and the texts are rows under "?". */}
       </div>
     </SponsorShell>
@@ -340,7 +342,9 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <div className="bg-background text-foreground min-h-full">
-            <Routes />
+            <AppErrorBoundary>
+              <Routes />
+            </AppErrorBoundary>
           </div>
           <Toaster />
         </AuthProvider>

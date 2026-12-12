@@ -67,7 +67,7 @@ class QbFirstLaunchSponsorsIT extends PostgresIntegrationTest {
           - key: A
             email: a.suzuki@example.co.jp
             name: Ichiro Suzuki
-            roles: [QB_ADMIN_SUPER]
+            roles: [QB_ADMIN_SUPER, QB_OPERATOR]
             report: true
           - key: B
             email: b.tanaka@example.co.jp

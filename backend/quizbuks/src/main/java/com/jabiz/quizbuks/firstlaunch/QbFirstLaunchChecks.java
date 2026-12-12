@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.firstlaunch;
 
+import com.jabiz.firstlaunch.FirstLaunchAccount;
 import com.jabiz.firstlaunch.FirstLaunchConfig;
 import com.jabiz.quizbuks.content.transfer.QuizFileChecks;
 import com.jabiz.quizbuks.content.transfer.QuizFileFormat;
@@ -7,11 +8,14 @@ import com.jabiz.quizbuks.page.ProfilePackage;
 import com.jabiz.quizbuks.publishing.PublishingLimits;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
 import com.jabiz.quizbuks.setup.QbParams;
+import com.jabiz.quizbuks.setup.QbRoles;
+import com.jabiz.quizbuks.setup.QbSodRules;
 import com.jabiz.quizbuks.sponsorpackage.PackageJson;
 import com.jabiz.quizbuks.sponsorpackage.PackagePlan;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,6 +66,7 @@ final class QbFirstLaunchChecks {
         config.accounts().forEach(account -> accounts.add(account.key()));
         shapes(config.document(), problems);
         operators(sections, accounts, problems);
+        operatorRoles(config, sections, problems);
         sponsors(sections, accounts, packages, launch, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         return problems;
@@ -110,6 +115,80 @@ final class QbFirstLaunchChecks {
         if (defaults != 1) {
             problems.add(new Problem("operators", "operatorDefault", Map.of("count", defaults)));
         }
+    }
+
+    /**
+     * The operators' people hold {@code QB_OPERATOR}: the role that signs in to the Operator Management System and
+     * decides reviews. Without it the run would still add the member (QB_LAUNCH_MEMBER_ADD) and the operator's page
+     * would show it as holding no role. An account the configuration does not list is reported by
+     * {@link #operators} already.
+     */
+    private static void operatorRoles(FirstLaunchConfig config, QbFirstLaunchConfig sections, List<Problem> problems) {
+        for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
+            String at = "operators[" + operator.index() + "]";
+            requireOperatorRole(config, at + ".lead", operator.lead(), problems);
+            for (int i = 0; i < operator.members().size(); i++) {
+                requireOperatorRole(config, at + ".members[" + i + "]", operator.members().get(i), problems);
+            }
+        }
+    }
+
+    private static void requireOperatorRole(FirstLaunchConfig config, String at, String key, List<Problem> problems) {
+        if (key == null) {
+            return;
+        }
+        config.account(key).filter(account -> !account.roles().contains(QbRoles.OPERATOR))
+            .ifPresent(account -> problems.add(new Problem(at, "operatorRole",
+                Map.of("key", key, "role", QbRoles.OPERATOR))));
+    }
+
+    /**
+     * What does not stop the run but leaves an operator's own sponsor with nobody to review it (the lead prepares its
+     * publications, so another member decides them): a member who would lose approvals once the separation of duties
+     * {@link QbSodRules#SECURITY} is published (the super administrator: the two-account setup keeps that rule
+     * unpublished, so this is no problem), and an operator with no member besides the lead who can review. Logged as
+     * warnings in the dry run and the run alike; the daily check {@code FEW_REVIEWERS} watches the same afterwards.
+     */
+    static List<Problem> warnings(FirstLaunchConfig config, QbFirstLaunchConfig sections) {
+        List<Problem> warnings = new ArrayList<>();
+        for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
+            String at = "operators[" + operator.index() + "]";
+            int reviewers = 0;
+            for (int i = 0; i < operator.members().size(); i++) {
+                String member = operator.members().get(i);
+                if (Objects.equals(member, operator.lead())) {
+                    continue;
+                }
+                List<String> roles = config.account(member).map(FirstLaunchAccount::roles).orElse(List.of());
+                if (!roles.contains(QbRoles.OPERATOR)) {
+                    continue;
+                }
+                if (losesApprovals(roles)) {
+                    warnings.add(new Problem(at + ".members[" + i + "]", "memberSod",
+                        Map.of("key", member, "rule", QbSodRules.SECURITY.code())));
+                } else {
+                    reviewers++;
+                }
+            }
+            if (reviewers == 0) {
+                warnings.add(new Problem(at + ".members", "operatorReviewer",
+                    Map.of("rule", QbSodRules.SECURITY.code())));
+            }
+        }
+        return warnings;
+    }
+
+    /**
+     * Whether roles give a permission of the left side of {@link QbSodRules#SECURITY} (managing roles or their
+     * holders), whose right side holds {@code approval.decide}: once that rule is published its holder decides no
+     * approval. Codes that are no QuizBuks role give nothing here.
+     */
+    static boolean losesApprovals(List<String> roles) {
+        Map<String, QbRoles.Role> known = new HashMap<>();
+        QbRoles.all().forEach(role -> known.put(role.code(), role));
+        return roles.stream().map(known::get).filter(Objects::nonNull)
+            .flatMap(role -> role.permissions().stream())
+            .anyMatch(QbSodRules.SECURITY.left()::contains);
     }
 
     private static void sponsors(QbFirstLaunchConfig sections, Set<String> accounts,

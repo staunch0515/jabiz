@@ -8,7 +8,7 @@
       "kind" : "CONTENT_DONE",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "27303dfa55f5b3710b556bf980abc9b735869a928ca3375164d9e022caa336d5",
+      "configHash" : "b23985ec27320e77ad6046ce8b6e00facb559ca16bfe0697d04b46cd0dddd313",
       "eventTime" : "2026-01-31T09:00:00Z",
       "processSeqId" : "#op:3"
     }, {
@@ -17,7 +17,7 @@
       "kind" : "EXPIRED",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "27303dfa55f5b3710b556bf980abc9b735869a928ca3375164d9e022caa336d5",
+      "configHash" : "b23985ec27320e77ad6046ce8b6e00facb559ca16bfe0697d04b46cd0dddd313",
       "eventTime" : "2026-02-14T09:01:00Z",
       "processSeqId" : "#op:9"
     } ],
@@ -210,6 +210,8 @@
       "rewardMethod" : "OFFLINE_REDEEM",
       "redeemDescription" : "在店内收银台出示答题结果页，即可领取纪念徽章。",
       "prizeName" : "在店内收银台出示答题结果页，即可领取纪念徽章",
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : null,
