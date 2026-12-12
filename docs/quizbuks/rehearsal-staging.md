@@ -143,7 +143,7 @@
 1. **重置**：照 DEPLOY"重置 staging（演练前）"第 0–4 步（停应用、删库重建、清文件），只用 `quizbuks-staging`、`quizbuks_staging`、`quizbuks-staging_files` 这几个名字。
 2. **放好样板配置并试运行**（DEPLOY 第 5' 步）：复制 `first-launch-samples/` 到 `/opt/apps/quizbuks-staging/first-launch/`，改账号的邮箱为演练的人能收信的地址；`.env` 去掉首个管理员、加 `JABIZ_FIRST_LAUNCH_CONFIG` 与 `JABIZ_FIRST_LAUNCH_DRY_RUN=true`，部署。日志列出步骤后应用退出（被重启也只是再列一遍），核对每个邮箱后 `docker stop quizbuks-staging-app`。
 3. **正式运行**：去掉 `JABIZ_FIRST_LAUNCH_DRY_RUN`，重新部署同一个版本（DEPLOY 第 6 步），`docker logs -f quizbuks-staging-app` 看到"首发：内容已就位，开始对外服务"。记下开始部署与这一行的时刻。出错即从第 1 步重来。
-4. **接受邀请**：每个账号的本人收邀请、设密码、在 `/admin/` 登录并绑定二次验证；一分钟内得到配置的角色（管理员另须运维核对指纹，运维 §3"首发配置"第 5 步）。
+4. **接受邀请**：每个账号的本人收邀请、设密码、在 `/admin/` 登录并绑定二次验证；一分钟内得到配置的角色（管理员也一样，运维 §3"首发配置"第 5 步）。
 5. **加入发起方入口**：样板运营商的负责人与 5 位样板发起方在 `/sponsor/` 登录并"加入"（同意条款）。
 6. **核对**：`/sponsor/` 中每位样板发起方看到自己的 Quiz、图与发布（30 个发布全部上线或待开始）；App 首页有样板的帖子；含电子奖品的发布答对后能领到 `SAMPLE-…` 的码（码池与共用码各试一个）。
 7. **按需的人工事项**（运维 §7.49"首发不做的事"）：入驻赠送、邮件服务器的密码、中国大陆例外（运营商负责人在 `/operator/qb/operator/sponsors` 对含 YouTube 视频的样板发起方那一行点"设中国大陆例外"，原因写"样板：测试中国大陆访问"）、共享视频。

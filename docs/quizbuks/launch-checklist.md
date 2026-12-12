@@ -209,7 +209,7 @@
 - [ ] **首发配置已演练**（F-LAUNCH，`operations.md` §3"首发配置"，`first-launch-guide.md`）：在测试用的空库上试运行（`JABIZ_FIRST_LAUNCH_DRY_RUN=true`）没有问题、日志中的每个邮箱都核对过，并真正运行过一次（邀请收到、本人设密码与二次验证、角色到位、发布上线、学者能回答）
       谁：需求方准备配置，运维启动；在哪里：服务器的 `.env` 与日志；怎么确认：日志"首发：内容已就位，开始对外服务"，`DONE` 的报告邮件
       确认人： ／ 日期： ／ 依据：
-- [ ] **正式系统的首发**（步骤照 `launch-day-platform-steps.md` 第 1、2 节与 `DEPLOY.md`"5. 首次启动之后"）：空库、空的文件卷，设 `JABIZ_FIRST_LAUNCH_CONFIG`，没有 `JABIZ_BOOTSTRAP_ADMIN_*`；超级管理员的指纹经与本人核对后写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`（平台 PR #1036 同步到 `1.3/quizbuks` 之后去掉这一步）；运行为 `DONE`，报告中剩下的人工事项各有人负责；之后撤下配置、设 `QB_BOOTSTRAP_ADMIN_DONE=true`
+- [ ] **正式系统的首发**（步骤照 `launch-day-platform-steps.md` 第 1、2 节与 `DEPLOY.md`"5. 首次启动之后"）：空库、空的文件卷，设 `JABIZ_FIRST_LAUNCH_CONFIG`，没有 `JABIZ_BOOTSTRAP_ADMIN_*`（也不要 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`：平台 D98 之后不用，留着只会警告）；运行为 `DONE`，报告中剩下的人工事项各有人负责；之后撤下配置、设 `QB_BOOTSTRAP_ADMIN_DONE=true`
       **待需求方定（2026-12-12 检查）**：**官方账号的内容怎么准备**（发起方页面已不能导出发起方包）。两种选择：甲、首发不带内容，首发之后账号 B 在发起方页面做内容、账号 A 审核；乙、手工维护包文件（以示例包为底改写，或请开发另做只给运维的导出工具）。见 `first-launch-guide.md` §2 第 2 步
       谁：运维与需求方；在哪里：服务器的 `.env`、日志、报告邮件；怎么确认：日志"系统已正式运行"；`.env` 中没有 `JABIZ_FIRST_LAUNCH_CONFIG`
       确认人： ／ 日期： ／ 依据：
@@ -247,14 +247,14 @@
       没有 `dev`、首个管理员的变量已删、管理的二次验证没有关、`JABIZ_TRUSTED_PROXIES`、`JABIZ_WEB_ENVIRONMENT=production`、告警收件人与 Grafana 的 SMTP；
       QuizBuks 的规则检查 §1.4 的测试开关、本地 `.env` 的占位开关、QuizBuks 测试用的封存密钥、监控已开启（`COMPOSE_PROFILES=observability`、指标与日志的 OTLP）。
       警告（如"轮换进行中"）逐条看过
-      谁：运维；在哪里：服务器（`launch-day-platform-steps.md` 2.6）；怎么确认：输出 `0 error(s)`，警告逐条看过
+      谁：运维；在哪里：服务器（`launch-day-platform-steps.md` 2.8）；怎么确认：输出 `0 error(s)`，警告逐条看过
       确认人： ／ 日期： ／ 依据：
 - [ ] **只经 HTTPS 访问**（HSTS），`JABIZ_TRUSTED_PROXIES` 已设；数据库与管理端口不对公网开放；指标不在应用端口上暴露
       谁：运维；在哪里：服务器（`launch-day-platform-steps.md` 4.3）；怎么确认：`ss -ltnp` 只在内部地址；`curl -I http://quizbuks.com` 转到 https
       确认人： ／ 日期： ／ 依据：
 - [ ] **正式环境没有"测试环境"的横条**：正式环境的 `.env` 有 `JABIZ_WEB_ENVIRONMENT=production`（平台 16zd）：打开 App、发起方页面与平台管理系统的登录页，顶部**没有**"测试环境"的横条、标题没有 `[TEST]`；
       staging 打开同样的页面**有**横条（两边各看一次，确认标志指向正确的环境）
-      谁：运维或需求方；在哪里：两个环境的 App、发起方页面与平台管理系统的登录页（`launch-day-platform-steps.md` 0.6、2.7）；怎么确认：正式没有横条，staging 有
+      谁：运维或需求方；在哪里：两个环境的 App、发起方页面与平台管理系统的登录页（`launch-day-platform-steps.md` 0.6、2.9）；怎么确认：正式没有横条，staging 有
       确认人： ／ 日期： ／ 依据：
 
 ### 2.4 资金开关的首批发布与 Stripe 正式模式

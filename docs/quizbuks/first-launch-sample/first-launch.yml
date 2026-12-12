@@ -14,7 +14,7 @@ site:
 allowedEmailDomains: [example.com]
 
 # 账号。内容就位后才寄邀请；本人从邀请邮件设密码、在 /admin/ 登录并绑定二次验证，之后一分钟内得到这里写的角色。
-# 超级管理员另须运维确认：日志中会出现它的指纹，与本人核对后写进 JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS 并重启。
+# 超级管理员也一样，不用运维另外确认。
 # key 是登录名。邮箱写错了：只要本人还没接受邀请，改这里的 email 后重启，邀请就重寄到新地址。
 accounts:
   - key: account-a
