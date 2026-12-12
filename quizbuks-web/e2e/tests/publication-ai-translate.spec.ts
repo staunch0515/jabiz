@@ -53,8 +53,8 @@ test('the AI translation of a publication\'s texts into Japanese keeps the page 
   const dialog = page.getByTestId('ai-translate-dialog')
   await expect(dialog).toBeVisible()
   await expect(page.getByTestId('publication-wizard')).toBeVisible()
-  const agree = dialog.getByTestId('ai-notice-agree')
-  if (await agree.isVisible()) await agree.click()
+  // A new Sponsor's first AI request: the notice to agree to.
+  await dialog.getByTestId('ai-notice-agree').click()
   await dialog.getByTestId('ai-translate-submit').click()
   await expect(dialog).toBeHidden()
   // The job runs or is done; either way the page is there, with no part of it failed.
