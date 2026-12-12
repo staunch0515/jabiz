@@ -6176,6 +6176,19 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz54 状态**：开发中（`1.3/phase-17zz54-entry-forms`）。
 
+### 17zz55 首发不再要运维以指纹确认管理员的角色（2026-12-12，需求方在 staging 实测后决定）
+
+**缘由**：首发的等人阶段，使人成为管理员的角色要运维从日志取 12 位指纹、写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 再重启才授予。需求方认为只多手续，决定去掉（决策 D98）。线内兼容：只删去一个设置，旧部署留着它照常启动。
+
+| # | 内容 |
+|---|---|
+| 17zz55-1 | `GrantPlan`：去掉 `AwaitConfirmation` 与 `fingerprint`；管理员的角色同样在接受邀请并绑定二次验证后授予，仍排在一轮的最后、在自己的事务中（`x` 选项）。23 §8、决策 D98 |
+| 17zz55-2 | `WaitingSettings`：删去 `jabiz.first-launch.confirm-admins`；仍设着时启动警告一次"已不再使用"。`FirstLaunchWaiting` 不再写"待确认"的日志 |
+| 17zz55-3 | 文档：09 D98（D83 剩余风险注明）、23 §8、`docs/guide/first-launch.md`、`CLAUDE.md`「首发配置」 |
+| 17zz55-4 | 测试：`GrantPlanTest`、`WaitingSettingsTest`、`FirstLaunchWaitingIT`（管理员的角色在接受并绑定后的下一轮即授予；留着旧设置照常启动）、`FirstLaunchHandoverIT` |
+
+**17zz55 状态**：开发中（`1.3/phase-17zz55-first-launch-no-fingerprint`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

@@ -16,7 +16,6 @@ import com.jabiz.runtime.firstlaunch.FirstLaunchExit;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRun;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRuns;
 import com.jabiz.runtime.firstlaunch.accounts.FirstLaunchWaiting;
-import com.jabiz.runtime.firstlaunch.accounts.GrantPlan;
 import com.jabiz.runtime.firstlaunch.accounts.WaitingRole;
 import com.jabiz.runtime.job.JobRunner;
 import com.jabiz.runtime.security.SecurityEntities;
@@ -69,7 +68,6 @@ class FirstLaunchHandoverIT extends SignUpItSupport {
     static final String F = "fl-h-f@example.com";
     static final String DAVE = "Dave Qx7Handover";
     static final String OWN = "own horse battery";
-    static final AtomicReference<String> CONFIRMED = new AtomicReference<>("");
 
     @DynamicPropertySource
     static void firstLaunch(DynamicPropertyRegistry registry) {
@@ -110,7 +108,6 @@ class FirstLaunchHandoverIT extends SignUpItSupport {
         registry.add("jabiz.erasure.datasource.url", () -> DB.r2dbcUrl() + "?schema=" + schema());
         registry.add("jabiz.erasure.datasource.username", DB::username);
         registry.add("jabiz.erasure.datasource.password", DB::password);
-        registry.add("jabiz.first-launch.confirm-admins", CONFIRMED::get);
     }
 
     public record Roles() {}
@@ -224,7 +221,7 @@ class FirstLaunchHandoverIT extends SignUpItSupport {
         deliver();
     }
 
-    private String acceptAndBind(String email) {
+    private void acceptAndBind(String email) {
         anonymous("/api/auth/invitation/confirm", Map.of("token", token(InvitationIT.INVITE_LINK, email),
             "password", OWN)).expectStatus().isNoContent();
         Map<String, Object> first = session(email, OWN, null);
@@ -233,10 +230,6 @@ class FirstLaunchHandoverIT extends SignUpItSupport {
             .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody().get("secret");
         post("/api/auth/challenge/enroll/confirm", null, Map.of("challenge", challenge, "code", totp(secret)))
             .expectStatus().isOk();
-        Instant bound = ((java.sql.Timestamp) query("SELECT confirmed_time FROM sec_user_mfa_version WHERE user_id ="
-            + " ?::uuid AND confirmed ORDER BY version_no DESC LIMIT 1", userId(email)).getFirst()
-            .get("confirmed_time")).toInstant();
-        return GrantPlan.fingerprint(run().runId().toString(), UUID.fromString(userId(email)), bound);
     }
 
     private static String userId(String email) {
@@ -260,10 +253,9 @@ class FirstLaunchHandoverIT extends SignUpItSupport {
         advance();
         assertThat(to(D)).hasSize(1);
 
-        // Two administrators: the setup window ends.
-        String alice = acceptAndBind(A);
-        String carol = acceptAndBind(C);
-        CONFIRMED.set(alice + "," + carol);
+        // Two administrators, granted with no operator's confirmation (decision D98): the setup window ends.
+        acceptAndBind(A);
+        acceptAndBind(C);
         advance();
         assertThat(rolesOf(userId(A))).contains("IT_SUPER");
         assertThat(rolesOf(userId(C))).contains("IT_SUPER");
