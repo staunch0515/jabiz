@@ -20,8 +20,8 @@ import {
  * the vertical one on two publications (one with a single exposure bought, through the tests' own purchase, which runs
  * F-M8's sub-process) and the horizontal one on a third, and has a short of its own. The home's preview never counts;
  * in the video mode (the home's posts' videos; no shelf of shorts and no pushes since 2026-11-28) opening one and
- * watching it counts; the publication with one exposure bought ends within a minute; the start page counts the
- * horizontal video. The players are pages of another site (timed on the screen), answered by a blank page here.
+ * watching it counts; the publication with one exposure bought ends within a minute; the video mode counts the
+ * horizontal video too (the requester, 2026-12-13), and so does the start page. The players are pages of another site (timed on the screen), answered by a blank page here.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -193,6 +193,24 @@ test('the home does not count; the video mode and the start page do; used up end
     await page.keyboard.press('Escape')
     await expect(viewer).toHaveCount(0)
 
+    // 3b. The video mode counts another's horizontal video too (the requester, 2026-12-13): the onlooker opens it on
+    // the wide one, watches it for the seconds and leaves (what waits is sent as the page goes).
+    const later = await browser.newContext({ baseURL: test.info().project.use.baseURL })
+    const mode = await later.newPage()
+    await players(mode)
+    await signIn(mode, '/taker/', onlooker.email)
+    await expect(mode.getByTestId('home')).toBeVisible()
+    await mode.goto(`/taker/?q=${encodeURIComponent(base)}&video=${wide}`)
+    const wideScreen = mode.locator('[data-testid="shorts-screen"][data-current]')
+    await expect(wideScreen).toHaveAttribute('data-publication', wide)
+    await expect(wideScreen.getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'landscape')
+    await mode.waitForTimeout(times.watchMs)
+    await mode.goto('/taker/account/preferences')
+    await mode.waitForTimeout(LEAVE_MS)
+    await later.close()
+    await expect.poll(async () => (await figures(request, sponsor.token, wide)).successes,
+      { message: 'the video mode counted the horizontal video', ...counted }).toBe(1)
+
     // 4. The start page counts the horizontal video on the screen (light, then dark).
     await page.goto(`/taker/p/${wide}`)
     await expect(page.getByTestId('exposure-start')).toBeVisible()
@@ -200,7 +218,7 @@ test('the home does not count; the video mode and the start page do; used up end
     await page.waitForTimeout(times.watchMs)
     await page.goto('/taker/account/preferences')
     await expect.poll(async () => (await figures(request, sponsor.token, wide)).successes,
-      { message: 'the start page counted the exposure', ...counted }).toBe(1)
+      { message: 'the start page counted the exposure', ...counted }).toBe(2)
     await setAppearance(page, 'dark')
     await page.goto(`/taker/p/${wide}`)
     await expect(page.getByTestId('exposure-start')).toBeVisible()

@@ -192,6 +192,16 @@ describe('the vertical mode (F-S13)', () => {
     expect(still.reports().filter((r) => r.kind === 'EXPOSURE')).toEqual([])
   })
 
+  it('times another\'s horizontal video in the video mode too (the requester, 2026-12-13)', async () => {
+    const wide = card('w', { video: BILIBILI, videoVertical: false, exposed: true, videoDurationSec: 95 })
+    const { reports } = server({ shorts: [wide, short('s1')], seconds: '1' })
+    render(<App />)
+    await open('w')
+    await waitFor(() => expect(reports()).toContainEqual({ publicationId: 'w', kind: 'EXPOSURE', surface: 'VERTICAL',
+      seconds: expect.any(Number), timer: 'SCREEN' }), { timeout: 4000 })
+    expect(reports().filter((r) => r.kind === 'EXPOSURE')).toHaveLength(1)
+  })
+
   it('reports nothing for an unverified address, nor for the home\'s cards', async () => {
     const { reports } = server({ emailVerified: false, feed: [card('h', { video: BILIBILI, exposed: true })],
       seconds: '1' })

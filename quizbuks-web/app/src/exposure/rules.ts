@@ -7,7 +7,10 @@
 
 export const KINDS = ['OPEN', 'EXPOSURE', 'GO'] as const
 export type ReportKind = (typeof KINDS)[number]
-/** The vertical mode (vertical videos count there) and the start page (horizontal ones). */
+/**
+ * The full-screen video mode (every video counts there, vertical or horizontal: the requester, 2026-12-13; `VERTICAL`
+ * is the stored value from when it showed vertical videos only) and the start page (horizontal ones).
+ */
 export type Surface = 'VERTICAL' | 'START'
 /** The player's own clock (YouTube, Vimeo, video files) or the time on the screen with the page in front. */
 export type Timer = 'PLAYER' | 'SCREEN'
@@ -54,9 +57,9 @@ export function excluded(viewerId: string | null, staffOf: readonly string[], ca
   return staffOf.some((sponsor) => sponsor === card.publisherId || sponsor === card.providerId)
 }
 
-/** Whether a surface counts the card's video: the vertical mode a vertical one, the start page the others. */
+/** Whether a surface counts the card's video: the video mode any, the start page a horizontal one. */
 export function fits(surface: string, vertical: boolean): boolean {
-  return surface === 'VERTICAL' ? vertical : surface === 'START' && !vertical
+  return surface === 'VERTICAL' || (surface === 'START' && !vertical)
 }
 
 /** The seconds to watch: the parameter, or the whole video when it is shorter. */

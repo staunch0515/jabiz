@@ -13,8 +13,9 @@ import java.util.List;
  *       is not its publisher. One's own video never counts and is never pushed.</li>
  *   <li>Whose watching counts: a signed-in taker with a verified address (the process asks for it), neither the
  *       publisher nor the provider nor the staff of either ({@link #excluded}).</li>
- *   <li>A vertical video counts in the vertical mode only, a horizontal one on the start page only ({@link #fits}); the
- *       home's shelf and its autoplay never count. Played on, without a break, for {@code qb.exposure.seconds}, or the
+ *   <li>The full-screen video mode counts every video, vertical or horizontal (the requester, 2026-12-13: it plays
+ *       them all since Q113c); the start page counts a horizontal one only ({@link #fits}); the home's autoplay never
+ *       counts. Played on, without a break, for {@code qb.exposure.seconds}, or the
  *       whole of a shorter video ({@link #neededSec}).</li>
  *   <li>At most once per taker and publication; at most {@code qb.exposure.daily-cap-per-user} a taker a day, the days
  *       of the deployment's zone ({@code jabiz.fiscal-year-zone}, the same for the daily check).</li>
@@ -35,7 +36,10 @@ public final class ExposureRules {
     public static final String GO = "GO";
     public static final List<String> KINDS = List.of(OPEN, EXPOSURE, GO);
 
-    /** The full-screen vertical mode (F-S10): vertical videos count there. */
+    /**
+     * The full-screen video mode (F-S10; the name is the column's value from when it showed vertical videos only):
+     * every video counts there, vertical or horizontal.
+     */
     public static final String VERTICAL = "VERTICAL";
     /** The start page: horizontal videos count there. */
     public static final String START = "START";
@@ -113,9 +117,9 @@ public final class ExposureRules {
             && (sponsor.equals(card.publisherId()) || sponsor.equals(card.providerId())));
     }
 
-    /** Whether a surface counts the card's video: the vertical mode a vertical one, the start page the others. */
+    /** Whether a surface counts the card's video: the video mode any, the start page a horizontal one. */
     public static boolean fits(String surface, boolean vertical) {
-        return VERTICAL.equals(surface) ? vertical : START.equals(surface) && !vertical;
+        return VERTICAL.equals(surface) || START.equals(surface) && !vertical;
     }
 
     /** The seconds to watch: the parameter, or the whole video when it is shorter. */
