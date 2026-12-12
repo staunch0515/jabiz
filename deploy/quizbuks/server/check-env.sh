@@ -1,8 +1,10 @@
 #!/bin/sh
-# check-env.sh <.env> <required-env>: whether the environment's .env gives every variable of the list (required-env in
+# check-env.sh <.env> <required-env> [<profiles>]: whether the environment's .env gives every variable of the list (required-env in
 # this directory), each non-empty, as long as the list asks and starting as it asks; a name marked `?` may be absent,
 # but when given is checked the same; a name written `<profile>:NAME` is needed only when the .env's
-# SPRING_PROFILES_ACTIVE names that Spring profile (the providers of "social", say). A fourth column names a form the
+# SPRING_PROFILES_ACTIVE names that Spring profile (the providers of "social", say), or the optional third argument
+# does: the profiles the image itself includes, comma-separated (the deploy workflow passes "shopify" when the image is
+# built with QB_SHOPIFY=on, the repository variable QUIZBUKS_SHOPIFY; DEPLOY.md "Shopify 的开关"). A fourth column names a form the
 # value must have, as the application checks it at startup: `apple-id` (ten capital letters or digits), `url` (an https
 # address with a host and nothing a URL cannot hold, such as a placeholder's `<host>`), `p8` (a .p8 key: PEM, line
 # breaks written \n, or its Base64 body), `vapid-public` / `vapid-private` (the halves of a VAPID key pair), `keep-images` (a whole number of at least 2: the
@@ -28,8 +30,8 @@ value_of() {
   printf '%s' "$v"
 }
 
-# The active Spring profiles, one per line, without blanks.
-profiles=$(value_of SPRING_PROFILES_ACTIVE | tr ',' '\n' | tr -d ' \t')
+# The active Spring profiles, one per line, without blanks: the .env's and the image's own.
+profiles=$(printf '%s,%s' "$(value_of SPRING_PROFILES_ACTIVE)" "${3:-}" | tr ',' '\n' | tr -d ' \t')
 
 # has_form VALUE FORM: whether the value has the form.
 has_form() {

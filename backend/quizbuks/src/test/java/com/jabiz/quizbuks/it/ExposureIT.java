@@ -266,17 +266,15 @@ class ExposureIT extends PlayItSupport {
     }
 
     @Test
-    void aHorizontalVideoCountsOnTheStartPageOncePerTakerAndPublication() {
+    void aHorizontalVideoCountsOnTheStartPageAndInTheVideoModeOncePerTakerAndPublication() {
         String provider = newSponsor(unique("s-fs13-h-provider"));
         String user = newSponsor(unique("s-fs13-h-user"));
         credit(user, 100_000);
         String horizontal = live(user, "FS13 horizontal", approvedVideo(provider, false));
         String takerId = newTaker(unique("t-fs13-h"), "JP");
         String token = taker(takerId);
-        // Not a push: the vertical mode shows vertical videos only.
+        // Not a push (the pushes were vertical videos only).
         assertThat(pushes(token)).doesNotContain(horizontal);
-        assertThat(outcome(token, watched(horizontal, ExposureRules.VERTICAL, 30)))
-            .isEqualTo(ExposureRules.WRONG_SURFACE);
         assertThat(outcome(token, report(horizontal, ExposureRules.EXPOSURE, ExposureRules.START, 10,
             ExposureRules.SCREEN))).isEqualTo(ExposureRules.COUNTED);
         assertThat(outcome(token, report(horizontal, ExposureRules.EXPOSURE, ExposureRules.START, 40,
@@ -287,6 +285,16 @@ class ExposureIT extends PlayItSupport {
         assertThat(outcome(newTakerToken("h-other"), watched(horizontal, ExposureRules.START, 11)))
             .isEqualTo(ExposureRules.COUNTED);
         assertThat(number(figures(user, horizontal).get("successes"))).isEqualTo(2);
+        // The video mode counts it too (the requester, 2026-12-13), with the same seconds and once per taker and
+        // publication across the two surfaces.
+        String videoMode = newTakerToken("h-video");
+        assertThat(outcome(videoMode, watched(horizontal, ExposureRules.VERTICAL, 9)))
+            .isEqualTo(ExposureRules.TOO_SHORT);
+        assertThat(outcome(videoMode, watched(horizontal, ExposureRules.VERTICAL, 10)))
+            .isEqualTo(ExposureRules.COUNTED);
+        assertThat(outcome(videoMode, watched(horizontal, ExposureRules.START, 30))).isEqualTo(ExposureRules.ALREADY);
+        assertThat(outcome(token, watched(horizontal, ExposureRules.VERTICAL, 30))).isEqualTo(ExposureRules.ALREADY);
+        assertThat(number(figures(user, horizontal).get("successes"))).isEqualTo(3);
     }
 
     @Test

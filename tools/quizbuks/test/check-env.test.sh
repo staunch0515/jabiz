@@ -129,6 +129,13 @@ run $'PLAIN=a\nLONG=12345678\nSPRING_PROFILES_ACTIVE=staging,social\nSOCIAL_ID=x
 expect "an active profile's variables given" 0
 run $'PLAIN=a\nLONG=12345678\nSPRING_PROFILES_ACTIVE=socials'
 expect "only the profile's own name" 0
+# The profiles the image includes (the third argument; QB_SHOPIFY=on includes "shopify"), with or without the .env's.
+printf 'PLAIN=a\nLONG=12345678\n' >"$work/env"
+status=0; out="$(/bin/sh "$script" "$work/env" "$work/required" social 2>&1)" || status=$?
+expect "a profile the image includes asks for its variables" 1 "SOCIAL_ID is not set"
+printf 'PLAIN=a\nLONG=12345678\nSPRING_PROFILES_ACTIVE=staging\n' >"$work/env"
+status=0; out="$(/bin/sh "$script" "$work/env" "$work/required" "" 2>&1)" || status=$?
+expect "an empty third argument asks for nothing" 0
 cp "$work/plain" "$work/required"
 
 # Forms, as the application checks the values at startup: placeholders left in stop the deployment here.
@@ -213,6 +220,16 @@ run "$base"$'\nSPRING_PROFILES_ACTIVE=staging,apple\n'"$three"$'\nJABIZ_OIDC_APP
 JABIZ_OIDC_APPLE_TEAM_ID=ABCDE12345\nJABIZ_OIDC_APPLE_KEY_ID=KEY1234567\nJABIZ_OIDC_APPLE_PRIVATE_KEY='"$key_body"'
 QB_OIDC_APPLE_FORM_POST=https://staging.example.com/api/auth/oidc/apple/form-post'
 expect "staging with apple and real values" 0
+# QuizBuks for Shopify (off since 2026-12-13): its keys are asked for only when the image includes it.
+run "$base"$'\nSPRING_PROFILES_ACTIVE=staging'
+expect "Shopify off: no Shopify keys needed" 0
+printf '%s\n' "$base"$'\nSPRING_PROFILES_ACTIVE=staging' >"$work/env"
+status=0; out="$(/bin/sh "$script" "$work/env" "$work/required" shopify 2>&1)" || status=$?
+expect "Shopify on: its key is needed" 1 "SHOPIFY_API_KEY is not set"
+expect "and its secret" 1 "SHOPIFY_API_SECRET is not set"
+printf '%s\n' "$base"$'\nSPRING_PROFILES_ACTIVE=staging\nSHOPIFY_API_KEY=k\nSHOPIFY_API_SECRET=0123456789abcdef0123456789abcdef' >"$work/env"
+status=0; out="$(/bin/sh "$script" "$work/env" "$work/required" shopify 2>&1)" || status=$?
+expect "Shopify on with its keys" 0
 cp "$work/plain" "$work/required"
 
 # The number of images kept after a deployment (prune-images.sh): optional, a whole number of at least 2.

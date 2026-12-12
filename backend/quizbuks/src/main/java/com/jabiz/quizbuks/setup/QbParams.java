@@ -1190,8 +1190,8 @@ public final class QbParams {
         new Param(DISTRIBUTION_RATE_MAX, DISTRIBUTION_RATE_KIND, "1.0000",
             "The highest rate an operator may set: yen per start for each Kudos of the publication's highest tier"),
         new Param(DISTRIBUTION_UNIT_FLOOR_MIN, DISTRIBUTION_RATE_KIND, "1.0000",
-            "The least floor of the price per start an operator may set, in yen (a placeholder: confirmed by the "
-                + "requester before qb.distribution.billing.enabled is turned on; a tier set too low lands on it)"),
+            "The least floor of the price per start an operator may set, in yen (the launch value; a tier set too "
+                + "low lands on it)"),
         new Param(DISTRIBUTION_UNIT_FLOOR_MAX, DISTRIBUTION_RATE_KIND, "100.0000",
             "The highest floor of the price per start an operator may set, in yen"),
         new Param(DISTRIBUTION_UNIT_CEILING_MAX, DISTRIBUTION_RATE_KIND, "1000.0000",
@@ -1219,13 +1219,11 @@ public final class QbParams {
             "Whether a publication that uses another's shared video buys exposures at its submission (read at the "
                 + "submission only; publications submitted while on are settled to their end)"),
         new Param(EXPOSURE_UNIT_MIN, DISTRIBUTION_RATE_KIND, "1.0000",
-            "The least price per exposure an operator may set, in yen (a placeholder: confirmed by the requester before "
-                + "qb.exposure.billing.enabled is turned on)"),
+            "The least price per exposure an operator may set, in yen (the launch value)"),
         new Param(EXPOSURE_UNIT_MAX, DISTRIBUTION_RATE_KIND, "100.0000",
-            "The highest price per exposure an operator may set, in yen (a placeholder: confirmed by the requester)"),
+            "The highest price per exposure an operator may set, in yen (the launch value)"),
         new Param(EXPOSURE_MIN_PURCHASE, Map.of("type", "numeric", "precision", 9, "scale", 0), "100",
-            "The fewest exposures a submission buys (1 to 999,999,999; a placeholder: set by the requester before "
-                + "qb.exposure.billing.enabled is turned on; a top-up has no least)"),
+            "The fewest exposures a submission buys (1 to 999,999,999; the launch value; a top-up has no least)"),
         new Param(EXPOSURE_FINAL_END_GRACE_SEC, Map.of("type", "numeric", "precision", 5, "scale", 0), "3600",
             "How many seconds after a publication ended its final exposure settlement waits, so that the reports on "
                 + "the way are counted (60 to 86400; less counts as 60). Not qb.exposure.reconcile.end-grace-sec, which "
@@ -1237,8 +1235,8 @@ public final class QbParams {
             "After how many hours of its end a publication without its final exposure settlement is reported by the "
                 + "daily check (1 to 720)"),
         new Param(EXPOSURE_TOP_UP_MAX, Map.of("type", "numeric", "precision", 9, "scale", 0), "1000000",
-            "The most exposures one top-up buys (1 to 999,999,999; a placeholder; keeps the parts of a deposit within "
-                + "what it can be shared into)"),
+            "The most exposures one top-up buys (1 to 999,999,999; the launch value; keeps the parts of a deposit "
+                + "within what it can be shared into)"),
         // F-M15 b: the wind-up of an erased sponsor's money (controlled, before the Kudos reward switch).
         new Param(ERASURE_CLOSE_ENABLED, BOOL, false,
             "Whether an erased sponsor's platform fee account is wound up: invoiced, paid as far as it goes, the granted "

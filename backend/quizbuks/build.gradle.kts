@@ -11,15 +11,31 @@ plugins {
     id("jabiz.boot-app")
 }
 
+/**
+ * The switch of QuizBuks for Shopify (docs/quizbuks/shopify/00-overview.md "开关"; the requester, 2026-12-13: not part of the
+ * first launch, hidden but kept). QB_SHOPIFY=on when the jar is built (the deploy workflow passes the repository
+ * variable QUIZBUKS_SHOPIFY) packs its two front ends and writes the Spring profile "shopify" into application.yml,
+ * which includes application-shopify.yml: its entry, token provider, webhooks, app proxy and pages. Anything else: none
+ * of it is in the jar or configured, and the server needs no Shopify secret. Its code and tables stay either way, and
+ * the tests always run with it on (src/test/resources/config/application.properties).
+ */
+val shopifyOn: Boolean = providers.environmentVariable("QB_SHOPIFY").map { it.trim().lowercase() }.orElse("").get()
+    .let { value ->
+        require(value in setOf("", "on", "off")) { "QB_SHOPIFY must be on or off (or unset: off), was \"$value\"" }
+        value == "on"
+    }
+
 jabizApp {
     mainClass = "com.jabiz.quizbuks.QuizbuksApp"
     spa("/taker", "../../quizbuks-web/app", entry = "app", pwa = Pwa.ON)
     spa("/biz", "../../quizbuks-web/biz")
     spa("/sponsor", "../../quizbuks-web/sponsor", entry = "sponsor")
-    // QuizBuks for Shopify's embedded pages (S1): framed by the shop that opened them (jabiz.web.spa[].embedding).
-    spa("/shopify", "../../quizbuks-web/shopify", entry = "shopify")
-    // Its public pages (S4a): the landing page, the privacy policy and support, static like the business site.
-    spa("/shopify-app", "../../quizbuks-web/shopify-site")
+    if (shopifyOn) {
+        // QuizBuks for Shopify's embedded pages (S1): framed by the shop that opened them (jabiz.web.spa[].embedding).
+        spa("/shopify", "../../quizbuks-web/shopify", entry = "shopify")
+        // Its public pages (S4a): the landing page, the privacy policy and support, static like the business site.
+        spa("/shopify-app", "../../quizbuks-web/shopify-site")
+    }
     spa("/admin", "../../frontend", extension = "admin-extension", entry = "admin")
     // Q48a: the operators' back office, the same admin frontend and pages signing in to the entry operator; the menu
     // offers what the operator's permissions allow.
@@ -102,9 +118,12 @@ tasks.named<JavaExec>("platformCheck") {
     // Q29: the key sealing the sponsors' mail server passwords (platform decision D56): declared a MailSenderSource,
     // the application refuses to start without it; a throwaway value here, as the launcher's own keys.
     environment("JABIZ_SEAL_KEY", "cGxhdGZvcm0tY2hlY2stdGhyb3dhd2F5LXNlYWwta2V5LW5vdC1mb3ItYW55LXVzZS0wMA==")
-    // S1: the Shopify app's key and secret (session tokens, webhooks and the Admin API), from the environment only.
-    environment("SHOPIFY_API_KEY", "platform-check-throwaway-shopify-key")
-    environment("SHOPIFY_API_SECRET", "platform_check_throwaway_shopify_secret_00")
+    // S1: the Shopify app's key and secret (session tokens, webhooks and the Admin API), from the environment only;
+    // needed only when the jar includes QuizBuks for Shopify (QB_SHOPIFY=on), so that off is checked without them.
+    if (shopifyOn) {
+        environment("SHOPIFY_API_KEY", "platform-check-throwaway-shopify-key")
+        environment("SHOPIFY_API_SECRET", "platform_check_throwaway_shopify_secret_00")
+    }
 }
 
 tasks.register<Test>("perfTest") {
@@ -202,6 +221,7 @@ fun qbBrandTokensIn(language: String): Map<String, String> =
 
 tasks.named<ProcessResources>("processResources") {
     inputs.property("brand", qbBrandTokens)
+    inputs.property("shopify", shopifyOn)
     filteringCharset = "UTF-8"
     // The messages name the product in their language; brand.properties and application.yml keep its one name.
     filesMatching(listOf("messages_zh*.properties")) {
@@ -213,7 +233,8 @@ tasks.named<ProcessResources>("processResources") {
     filesMatching(listOf("messages.properties", "messages_en*.properties")) {
         filter(mapOf("tokens" to qbBrandTokensIn("en")), org.apache.tools.ant.filters.ReplaceTokens::class.java)
     }
-    filesMatching(listOf("quizbuks/brand.properties", "application.yml")) {
-        filter(mapOf("tokens" to qbBrandTokens.get()), org.apache.tools.ant.filters.ReplaceTokens::class.java)
+    filesMatching(listOf("quizbuks/brand.properties", "application.yml", "application-shopify.yml")) {
+        filter(mapOf("tokens" to qbBrandTokens.get() + ("QB_SHOPIFY_PROFILE" to if (shopifyOn) "shopify" else "")),
+            org.apache.tools.ant.filters.ReplaceTokens::class.java)
     }
 }

@@ -13,6 +13,17 @@ public final class Shopify {
 
     private Shopify() {}
 
+    /**
+     * Whether QuizBuks for Shopify is on ({@code quizbuks.shopify.enabled}): set by the Spring profile
+     * {@code shopify} (application-shopify.yml) only, which the jar includes when it is built with
+     * {@code QB_SHOPIFY=on} (the requester, 2026-12-13: not part of the first launch). Off, the entry, the token
+     * provider, the webhooks, the app proxy and the pages are not configured; the storefront's processes (which need the
+     * app proxy), the external service (which needs the app's key and secret) and the two jobs that call Shopify for
+     * every shop are not declared. The tables, roles, the other processes and the consumers of the webhooks stay
+     * (nothing reaches them: their entry, token provider and webhooks are not configured).
+     */
+    public static final String ENABLED = "quizbuks.shopify.enabled";
+
     /** The app proxy the storefront's requests come through ({@code jabiz.app-proxies.shopify}, D60). */
     public static final String PROXY = "shopify";
 

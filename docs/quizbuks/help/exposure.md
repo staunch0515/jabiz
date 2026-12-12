@@ -4,7 +4,7 @@
 用词照 `docs/quizbuks/glossary.md`；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-S13.md`、`operations.md` §7.31。
 
 - 参数（写进文案的是缺省值，改了参数时同步改这里）：连续看 10 秒算一次（`qb.exposure.seconds`）；`qb.exposure.push.every`（竖屏模式中的推送）已不起作用：推送 2026-11-28 停用、首页的"短视频"一排已删，文案不再提推送；每位学者每天（日本时间）至多计 200 次（`qb.exposure.daily-cap-per-user`）。
-- 曝光费的参数（F-M8；写进文案的是缺省值，改了参数时同步改这里）：购买至少多少次由 `qb.exposure.min-purchase` 决定（占位值 100，上线前由需求方定，提交时页面会写明）；剩余不足一成时提醒（`qb.exposure.low-ratio` 缺省 0.1）；价格由运营商定、在平台的范围内（`qb.exposure.unit.min` / `.max`）。文案不写具体金额。
+- 曝光费的参数（F-M8；写进文案的是缺省值，改了参数时同步改这里）：购买至少多少次由 `qb.exposure.min-purchase` 决定（上线值 100，2026-12-13 定，提交时页面会写明）；剩余不足一成时提醒（`qb.exposure.low-ratio` 缺省 0.1）；价格由运营商定、在平台的范围内（`qb.exposure.unit.min` / `.max`）。文案不写具体金额。
 - 内部备注（不写进 FAQ）：曝光费随 F-M8 上线：提交时购买并冻结预付、进行中可追加购买、每月与结束时结算、剩余不足一成时提醒；页面见发布详情的"共享视频的曝光"一节（`qb.sponsor.publication-exposure`）。开关 `qb.exposure.billing.enabled` 打开之前提交的发布没有已购次数，仍显示"不限"。
 
 ## 一、给学者（FAQ 的 `audience` = `TAKER`，分类 `ANSWERING`）
@@ -26,28 +26,28 @@ No. The full-screen video mode starts from the video you tapped on the home page
 ### 中文 · 用了共享视频的发布，曝光怎么计？
 
 你的发布用了其他发起方共享的视频时，学者看得够久即计一次曝光：
-- **竖视频**：在 App 的全屏视频模式中连续播放 10 秒（视频不到 10 秒时看完即算）。学者从首页点视频进入这个模式；首页帖子上的自动播放不计。
-- **横视频**：在开始答题页，视频在画面上且 App 在前台连续 10 秒。首页的自动播放不计。
+- **视频模式**（竖视频、横视频都算）：在 App 的全屏视频模式中连续播放 10 秒（视频不到 10 秒时看完即算）。学者从首页点视频进入这个模式；首页帖子上的自动播放不计。
+- **开始答题页**（横视频）：视频在画面上且 App 在前台连续 10 秒。首页的自动播放不计。
 
-每位学者每个发布至多计一次；你自己、视频的提供方和你们的店员看不计；每位学者每天有上限。用你自己的视频（自己的资料）不计曝光。
+每位学者每个发布至多计一次（视频模式与开始答题页合计）；你自己、视频的提供方和你们的店员看不计；每位学者每天有上限。用你自己的视频（自己的资料）不计曝光。
 发布详情的"费用"标签中，"共享视频的曝光"一节显示已购次数（没有购买时为"不限"）、已成功、计费、在视频模式中被打开的次数与点了开始挑战的人数。买的次数用完后，发布会在一分钟内自动结束（结束原因"曝光已用完"），已经开始的答题照常完成，你会收到邮件；同时可能多计几次，超出已购的不收费。
 
 ### 日本語 · 共有動画を使った公開の表示回数はどう数えますか？
 
 ほかの主催者が共有した動画をあなたの公開で使うと、テイカーが十分な時間見たときに 1 回の表示としてカウントします。
-- **縦型の動画**：アプリの全画面の動画モードで 10 秒続けて再生されたとき（10 秒未満の動画は最後まで再生されたとき）。テイカーはホームで動画をタップしてこのモードに入ります。ホームの投稿での自動再生はカウントしません。
-- **横型の動画**：クイズの開始ページで、動画が画面に表示され、アプリが前面にある状態で 10 秒続いたとき。ホームの自動再生はカウントしません。
+- **動画モード**（縦型・横型どちらも）：アプリの全画面の動画モードで 10 秒続けて再生されたとき（10 秒未満の動画は最後まで再生されたとき）。テイカーはホームで動画をタップしてこのモードに入ります。ホームの投稿での自動再生はカウントしません。
+- **クイズの開始ページ**（横型の動画）：動画が画面に表示され、アプリが前面にある状態で 10 秒続いたとき。ホームの自動再生はカウントしません。
 
-テイカー 1 人につき 1 つの公開で 1 回までです。あなた自身、動画の提供者、それぞれのスタッフの視聴はカウントしません。テイカーごとに 1 日の上限があります。あなた自身の動画（自分の資料）は表示回数をカウントしません。
+テイカー 1 人につき 1 つの公開で 1 回までです（動画モードと開始ページを合わせて）。あなた自身、動画の提供者、それぞれのスタッフの視聴はカウントしません。テイカーごとに 1 日の上限があります。あなた自身の動画（自分の資料）は表示回数をカウントしません。
 公開の詳細の「費用」タブの「共有動画の表示回数」に、購入した回数（購入していないときは「上限なし」）、カウント済み、課金の対象、動画モードで開かれた回数、挑戦を始めた人数を表示します。購入した回数を使い切ると、公開は 1 分以内に自動で終了し（終了の理由「表示回数を使い切り」）、始まっている回答は通常どおり最後までできます。メールでお知らせします。終了までの間に少し多くカウントされることがありますが、購入した回数を超えた分は課金されません。
 
 ### English · How are exposures counted for a publication using a shared video?
 
 When your publication uses a video another Sponsor shared, each Taker who watches it long enough counts one exposure:
-- **Vertical videos**: 10 seconds of play without a break in the App's full-screen video mode (a video shorter than 10 seconds: played to the end). Takers enter it by tapping a video on the home page; autoplay in the home page's posts does not count.
-- **Horizontal videos**: 10 seconds on the quiz's start page with the video on the screen and the App in front. Autoplay on the home page does not count.
+- **The video mode** (vertical and horizontal videos alike): 10 seconds of play without a break in the App's full-screen video mode (a video shorter than 10 seconds: played to the end). Takers enter it by tapping a video on the home page; autoplay in the home page's posts does not count.
+- **The quiz's start page** (horizontal videos): 10 seconds with the video on the screen and the App in front. Autoplay on the home page does not count.
 
-At most once per Taker and publication; your own views, the video provider's and your staff's are not counted; each Taker has a daily limit. Your own videos (your own materials) do not count exposures.
+At most once per Taker and publication (the video mode and the start page together); your own views, the video provider's and your staff's are not counted; each Taker has a daily limit. Your own videos (your own materials) do not count exposures.
 The "Exposures of the shared video" section on the "Fees" tab of your publication shows the exposures bought ("Unlimited" when none were bought), counted, charged, how many times it was opened in the video mode and the Takers who started the challenge. Once the exposures bought are used up, the publication ends within a minute (the reason: "Exposures used up"); attempts already started finish as usual, and you get an email. A few more may be counted meanwhile: what goes beyond what you bought is not charged.
 
 ### 中文 · 曝光费怎么收？怎么追加购买？

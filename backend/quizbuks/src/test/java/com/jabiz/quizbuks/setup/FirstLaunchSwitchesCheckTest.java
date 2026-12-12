@@ -92,8 +92,12 @@ class FirstLaunchSwitchesCheckTest {
             .allSatisfy(row -> {
                 assertThat(row.status()).isEqualTo(FirstLaunchSwitches.Status.ACTIVE);
                 assertThat(row.value()).isEqualTo(false);
-                assertThat(row.why()).contains("reservation limits").contains("markup");
             });
+        // 2026-12-13: drafting from a website is an offline service; the AI fee no longer waits for it.
+        assertThat(FirstLaunchSwitches.ALL).filteredOn(row -> row.key().equals(QbParams.AI_FEE_ENABLED)).singleElement()
+            .satisfies(row -> assertThat(row.why()).contains("markup").doesNotContain("website"));
+        assertThat(FirstLaunchSwitches.ALL).filteredOn(row -> row.key().equals(QbParams.SITE_PROFILE_ENABLED))
+            .singleElement().satisfies(row -> assertThat(row.why()).contains("offline service").contains("stays off"));
     }
 
     /**
@@ -126,15 +130,15 @@ class FirstLaunchSwitchesCheckTest {
     }
 
     /**
-     * F-M9a-2b (#692 re-review L-b, #702 review M2): with the AI fee on, whether the website draft is on or not, each of
-     * the website draft's reservation limits not set or not usable warns; usable ones do not.
+     * F-M9a-2b (#692 re-review L-b): with the AI fee and the website draft on, each of the website draft's reservation
+     * limits not set or not usable warns; usable ones do not. The website draft is not offered (2026-12-13), so the AI
+     * fee on with the draft off asks for none of them.
      */
     @Test
-    void theWebsiteDraftsReservationLimitsNotSetOrNotUsableWarnOnceTheAiFeeIsOn() {
+    void theWebsiteDraftsReservationLimitsNotSetOrNotUsableWarnOnlyWithTheDraftOn() {
         List<String> limits = List.of("parameter " + QbParams.AI_FEE_SITE_CALLS,
             "parameter " + QbParams.AI_FEE_SITE_PAGES, "parameter " + QbParams.AI_FEE_SITE_OUTPUT);
-        assertThat(FirstLaunchSwitchesCheck.aiFeeProblems(Map.of(QbParams.AI_FEE_ENABLED, "true")))
-            .extracting(CheckProblem::location).containsExactlyElementsOf(limits);
+        assertThat(FirstLaunchSwitchesCheck.aiFeeProblems(Map.of(QbParams.AI_FEE_ENABLED, "true"))).isEmpty();
         Map<String, String> on = Map.of(QbParams.SITE_PROFILE_ENABLED, "true", QbParams.AI_FEE_ENABLED, "true");
         assertThat(FirstLaunchSwitchesCheck.aiFeeProblems(on)).extracting(CheckProblem::location)
             .containsExactlyElementsOf(limits);

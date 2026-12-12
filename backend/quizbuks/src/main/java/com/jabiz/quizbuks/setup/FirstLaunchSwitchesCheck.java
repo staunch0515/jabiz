@@ -169,12 +169,13 @@ public class FirstLaunchSwitchesCheck implements PlatformCheck {
 
     /**
      * F-M9a-2b, the warnings of the AI fee (values in effect, by key; production and staging): the website draft on
-     * while the AI fee is off (a draft is then refused, plan question 6); and with the AI fee on, whether the website
-     * draft is on yet or not (#702 review M2: the limits are published before the AI fee), each of the website draft's
+     * while the AI fee is off (a draft is then refused, plan question 6); and with both on, each of the website draft's
      * reservation limits not set or not usable (a whole number from 1, the calls at most {@value #SITE_CALLS_MAX}): the
      * reservation is then the job's worst case, and requests are refused more often than they need be (#692 re-review
      * L-b; set them from the P95 of real jobs, operations.md §7.56). A warning only: refusing to start is a later item
-     * (F-M9.md).
+     * (F-M9.md). The website draft is an offline service, not offered in the system (2026-12-13): its switch stays
+     * off, so the AI fee alone does not ask for its limits (#702 review M2 asked for them before the AI fee while the
+     * draft was still to be offered).
      */
     static List<CheckProblem> aiFeeProblems(Map<String, String> values) {
         List<CheckProblem> problems = new ArrayList<>();
@@ -186,7 +187,7 @@ public class FirstLaunchSwitchesCheck implements PlatformCheck {
                     + "credit, so every request is refused (QB_AI_UNAVAILABLE). Turn the AI fee on first, or the "
                     + "website draft off (operations.md §7.56)"));
         }
-        if (fee) {
+        if (fee && site) {
             for (String key : List.of(QbParams.AI_FEE_SITE_CALLS, QbParams.AI_FEE_SITE_PAGES,
                 QbParams.AI_FEE_SITE_OUTPUT)) {
                 String value = values.get(key);

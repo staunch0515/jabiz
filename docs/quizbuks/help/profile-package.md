@@ -9,7 +9,7 @@
 - 模板：`docs/quizbuks/profile-package-prompts.md`（规则与示例由测试 `ProfilePackagePromptsTest` 与服务器的检查核对；页面上的提示词由 `aiPrompt.test.ts` 核对与它相同）
 - 核对：`ProfilePackageHelpTest` 读本文件，核对上面的数字、页面与按钮的名字（与 `messages.ts` 一致）、三种语言的小节结构相同、文件格式的写法
 - 规则：`docs/quizbuks/first-launch-spec.md` F-C5、F-C6、F-C11；设计 `plans/Q100-profile-package.md`
-- 结构：每种语言九个小节，顺序相同（资料包是什么、导出、导入、商品、图片、邮件服务器、用 AI 根据官网起草、一定要校对、导入被拒绝）。原来的"想用 AI 根据官网生成发起方资料包"并入后三节，内容不丢；没有别处链接到旧小标题。
+- 结构：每种语言九个小节，顺序相同（资料包是什么、导出、导入、商品、图片、邮件服务器、给 AI 的提示词、一定要校对、导入被拒绝）。第七节写的是按钮"给 AI 的提示词"（F-C5，在外部 AI 工具里起草），不是系统内已不提供的从官网生成（F-C7，2026-12-13 定为线下服务），小标题因此照按钮命名。
 
 ## 帮助页
 
@@ -27,7 +27,7 @@
 
 **邮件服务器**：资料包带着邮件服务器的设置，但不带密码；导入后到"邮件服务器"页补上密码，说明见那一页。它不由 AI 起草。
 
-**用 AI 根据官网起草**：点"给 AI 的提示词"，填好官网地址和联系人姓名，点"复制提示词"，交给能读网页的 AI 工具（ChatGPT、Gemini、Claude 等）。AI 会回答一个 JSON，保存成 `.quizbuks-profile.json` 文件，再按上面的"导入"选择它。不要让 AI 在文件里放图片数据，只要链接。
+**给 AI 的提示词：在外部 AI 里起草资料包**：点"给 AI 的提示词"，填好官网地址和联系人姓名，点"复制提示词"，交给能读网页的 AI 工具（ChatGPT、Gemini、Claude 等）。AI 会回答一个 JSON，保存成 `.quizbuks-profile.json` 文件，再按上面的"导入"选择它。不要让 AI 在文件里放图片数据，只要链接。
 
 **一定要校对**：导入前的确认页会列出将新增、修改与删除的内容。AI 可能读错或漏掉信息，请把公司名、简介、商品的价格与链接与官网逐项对照，确认无误再导入。
 
@@ -47,7 +47,7 @@
 
 **メールサーバー**：資料パッケージにはメールサーバーの設定が入りますが、パスワードは入りません。取り込み後に「メールサーバー」ページでパスワードを入れてください。説明はそのページにあります。AI による下書きの対象ではありません。
 
-**AI で公式サイトから下書きを作る**：「AI へのプロンプト」を押し、公式サイトの URL と担当者名を入れて「プロンプトをコピー」し、ウェブページを読める AI ツール（ChatGPT、Gemini、Claude など）に渡します。AI が返した JSON を `.quizbuks-profile.json` として保存し、上の「読み込む」で選びます。AI に画像データを入れさせず、リンクだけにしてください。
+**AI へのプロンプト：外部の AI で資料パッケージを下書きする**：「AI へのプロンプト」を押し、公式サイトの URL と担当者名を入れて「プロンプトをコピー」し、ウェブページを読める AI ツール（ChatGPT、Gemini、Claude など）に渡します。AI が返した JSON を `.quizbuks-profile.json` として保存し、上の「読み込む」で選びます。AI に画像データを入れさせず、リンクだけにしてください。
 
 **必ず確認してください**：取り込み前の確認画面に、追加・変更・削除される内容が表示されます。AI は読み違いや抜けをすることがあるため、会社名・紹介文・商品の価格とリンクを公式サイトと一つずつ照らし合わせ、間違いがなければ取り込んでください。
 
@@ -67,7 +67,7 @@
 
 **Mail server**: a package carries the mail server's settings but never its password; after an import, add the password on the "Mail server" page, where it is explained. An AI tool does not draft it.
 
-**Drafting with an AI tool from your website**: press "Prompt for an AI", enter your website address and the contact name, press "Copy the prompt" and give it to an AI tool that can read web pages (ChatGPT, Gemini, Claude and others). The AI answers with one JSON; save it as a `.quizbuks-profile.json` file and choose it with "Import" as above. Do not let the AI put image data in the file, only links.
+**Prompt for an AI: drafting the package in an outside AI tool**: press "Prompt for an AI", enter your website address and the contact name, press "Copy the prompt" and give it to an AI tool that can read web pages (ChatGPT, Gemini, Claude and others). The AI answers with one JSON; save it as a `.quizbuks-profile.json` file and choose it with "Import" as above. Do not let the AI put image data in the file, only links.
 
 **Always check it**: the confirmation screen before the import lists what will be added, changed and removed. An AI can misread or miss things, so compare the company name, the introduction and each product's price and link with your website, and import only when they are right.
 
