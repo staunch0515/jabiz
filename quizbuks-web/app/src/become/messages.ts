@@ -60,7 +60,8 @@ const en = {
       litMeta: '{{when}} · You can apply now',
       apply: 'Apply to become a Sponsor',
       applyNote: 'Apply with this account; once approved, “Sponsor account” appears in the menu.',
-      notOpen: 'Applying is not open yet: the skill point that opens it is not set up.',
+      notOpenTitle: "Applying isn't open yet",
+      notOpen: 'When it opens, the “Become a Sponsor” skill point appears here; light it to apply.',
     },
     gates: {
       opened: 'Opened: {{what}}',
@@ -134,7 +135,8 @@ const zh: typeof en = {
       litMeta: '{{when}} · 现在可以申请了',
       apply: '申请成为发起方',
       applyNote: '用现在的账号申请，通过后菜单里会出现"发起方账号"',
-      notOpen: '申请还没有开放：开放申请的技能点还没设好。',
+      notOpenTitle: '申请还没有开放',
+      notOpen: '开放后这里会出现「成为发起方」技能点，点亮后就能申请。',
     },
     gates: {
       opened: '开放了：{{what}}',
@@ -208,7 +210,8 @@ const ja: typeof en = {
       litMeta: '{{when}} · 申請できます',
       apply: '主催者に申請する',
       applyNote: '今のアカウントで申請します。承認されるとメニューに「主催者アカウント」が表示されます。',
-      notOpen: '申請はまだ開いていません：申請を開くスキルポイントが設定されていません。',
+      notOpenTitle: '申請はまだ始まっていません',
+      notOpen: '始まると、ここに「主催者になる」スキルポイントが表示され、点灯すると申請できます。',
     },
     gates: {
       opened: '開放：{{what}}',

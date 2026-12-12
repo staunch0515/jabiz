@@ -293,8 +293,14 @@ describe('㉕ 成为发起方 before the node is lit, ㉕d once it is', () => {
   it('B-02: the gate not set up says applying is not open, with no apply button that could only be refused', async () => {
     const { container } = draw(<BecomeSponsorPage country="JP" />,
       { scholar: OFF('scholar'), 'sponsor-apply': OFF('sponsor-apply') })
-    expect(screen.getByTestId('become-sponsor-not-open')).toHaveTextContent('申请还没有开放：开放申请的技能点还没设好。')
+    // Where ㉕'s card sits, in ㉕d's tinted box: the state, then when it changes (⑦c); no button, no bottom bar.
+    const box = screen.getByTestId('become-sponsor-not-open')
+    expect(box).toHaveClass('bg-muted', 'rounded-[18px]')
+    expect(within(box).getByText('申请还没有开放').tagName).toBe('B')
+    expect(box).toHaveTextContent('开放后这里会出现「成为发起方」技能点，点亮后就能申请。')
+    expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
+    expect(screen.queryByTestId('become-sponsor-challenge')).toBeNull()
     expect(screen.queryByTestId('become-sponsor-gate')).toBeNull()
     expect(screen.queryByTestId('become-sponsor-lit')).toBeNull()
     await expectAccessible(container)

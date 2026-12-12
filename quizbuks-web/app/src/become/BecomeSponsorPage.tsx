@@ -166,15 +166,17 @@ function durationWords(seconds: number, language: string): string {
 }
 
 /**
- * The gate is not set up (no board: a system the first launch did not set up): applying is not open, and there is no
- * apply button, which the sign-up guard could only refuse (audit B-02).
+ * The gate is not set up (a system the first launch did not set up): applying is not open, and there is no apply
+ * button, which the sign-up guard could only refuse (audit B-02). Where ㉕'s gate card sits, in ㉕d's tinted box; the
+ * text as ⑦c has it, one line for the state and one for when it changes (the taker board check of #1052).
  */
 function NotOpen() {
   const { t } = useTranslation(APP)
   return (
-    <p className="text-muted-foreground mt-3 text-[13px] leading-[1.6]" data-testid="become-sponsor-not-open">
-      {t('become.sponsor.notOpen')}
-    </p>
+    <div className="bg-muted mt-3 flex flex-col gap-0.5 rounded-[18px] px-3.5 py-3" data-testid="become-sponsor-not-open">
+      <b className="text-[16px] font-extrabold">{t('become.sponsor.notOpenTitle')}</b>
+      <span className="text-muted-foreground text-[13px] leading-[1.6]">{t('become.sponsor.notOpen')}</span>
+    </div>
   )
 }
 
