@@ -881,6 +881,28 @@ describe('the publication wizard', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ translations: { zh: { name: '咖啡周（AI）' } } })
   })
 
+  // Staging 12-12: 「AI 翻译」 on a publication's Japanese texts blanked the whole page. The dialog read the quiz
+  // editor's context (for the quiz's own quote), which the publication page has none of, and threw while rendering.
+  it('opens the AI translation of a publication\'s texts into Japanese and asks for it, the page kept', async () => {
+    const { processCalls } = server({ versions: [{ ...VERSIONS[0], language: 'zh', languages: 'zh,ja' }],
+      publication: { ...DRAFT, languages: 'zh,ja' },
+      processes: { QB_AI_PUBLICATION_TRANSLATE_REQUEST: [{ status: 200, body: { output: { aiJobId: 'j8',
+        externalJobId: 'x8', status: 'QUEUED', estimatedTokens: 100 } } }], QB_PUBLICATION_SAVE: [saved(4)] } })
+    window.history.replaceState(null, '', '/publications/p1?section=name')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-ja'))
+    const texts = await screen.findByTestId('publication-texts-ja')
+    await userEvent.click(within(texts).getByTestId('publication-ai-translate-ja'))
+    const dialog = await screen.findByTestId('ai-translate-dialog')
+    expect(screen.getByTestId('publication-wizard')).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getByTestId('ai-translate-submit')).toBeEnabled())
+    await userEvent.click(within(dialog).getByTestId('ai-translate-submit'))
+    await waitFor(() => expect(processCalls('QB_AI_PUBLICATION_TRANSLATE_REQUEST')).toEqual([{ quizId: 'q1',
+      publicationId: 'p1', language: 'ja', all: false, aiNoticeVersionNo: null }]))
+    expect(screen.getByTestId('publication-wizard')).toBeInTheDocument()
+    expect(screen.queryByTestId('page-failed')).toBeNull()
+  })
+
   it('marks a translation of an older name and sends it as confirmed when still right (Q73c)', async () => {
     const { processCalls } = server({ versions: [{ ...VERSIONS[0], language: 'en', languages: 'en,zh' }],
       publication: { ...DRAFT, languages: 'en,zh',
