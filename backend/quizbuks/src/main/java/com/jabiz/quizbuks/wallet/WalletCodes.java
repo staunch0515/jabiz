@@ -63,6 +63,11 @@ public final class WalletCodes {
     public static final String PAYOUT_COUNTRY_UNSUPPORTED = "QB_PAYOUT_COUNTRY_UNSUPPORTED";
     /** Payout accounts are not configured here: the app's address, where Stripe returns, is missing. */
     public static final String PAYOUT_UNAVAILABLE = "QB_PAYOUT_UNAVAILABLE";
+    /**
+     * Neither transfers ({@code qb.transfer.enabled}) nor bank withdrawals ({@code qb.withdrawal.bank.enabled}) are on,
+     * as at the first launch: no payout account is opened that nothing could use (launch audit E-2).
+     */
+    public static final String PAYOUT_NOT_OPEN = "QB_PAYOUT_NOT_OPEN";
     /** The taker disconnected their payout account from QuizBuks: finance opens it again. */
     public static final String PAYOUT_ACCOUNT_CLOSED = "QB_PAYOUT_ACCOUNT_CLOSED";
     /** A release of a taker whose transfers are not held (nothing rejected or reversed since the last release). */
@@ -112,7 +117,7 @@ public final class WalletCodes {
     public static final List<String> ALL = List.of(TOPUP_AMOUNT_RANGE, TOPUP_TOO_MANY_OPEN, TOPUP_UNAVAILABLE, TOPUP_TARGET, KUDOS_EXCHANGE_OFF,
         KUDOS_EXCHANGE_PENDING, TOPUP_NEW_SPONSOR_LIMIT, TOPUP_BANK_UNAVAILABLE,
         TOPUP_BANK_STATE, TOPUP_BANK_PAYER_NAME, TOPUP_BANK_DATE_FUTURE, TOPUP_BANK_NO_REVIEW,
-        TOPUP_BANK_REFERENCE_USED, TOPUP_BANK_OWN, PAYOUT_COUNTRY_UNSUPPORTED, PAYOUT_UNAVAILABLE,
+        TOPUP_BANK_REFERENCE_USED, TOPUP_BANK_OWN, PAYOUT_COUNTRY_UNSUPPORTED, PAYOUT_UNAVAILABLE, PAYOUT_NOT_OPEN,
         PAYOUT_ACCOUNT_CLOSED, TRANSFER_NOT_HELD, TRANSFER_RELEASE_OWN, TRANSFER_NOW_OWN, BANK_ACCOUNT_INVALID,
         BANK_ACCOUNT_IN_USE, BANK_ACCOUNT_MISSING, PAYOUT_METHOD_OPEN_TRANSFER, WITHDRAWAL_UNAVAILABLE,
         WITHDRAWAL_AMOUNT, WITHDRAWAL_STATE, WITHDRAWAL_OWN, WITHDRAWAL_APPROVER, WITHDRAWAL_REFERENCE_USED,

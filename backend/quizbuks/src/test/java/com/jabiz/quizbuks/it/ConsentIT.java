@@ -119,6 +119,11 @@ class ConsentIT extends LegalItSupport {
         assertThat(codes(refused("QB_PAYOUT_ONBOARD", taker(u1()), body(), 422)))
             .containsExactly(LegalCodes.CONSENT_REQUIRED, LegalCodes.CONSENT_REQUIRED);
         acceptCall(taker(u1()), QbLegal.TERMS_APP, 1, QbLegal.PRIVACY, 1).expectStatus().isOk();
+        // Payout accounts are opened only while transfers (or bank withdrawals) are on (launch audit E-2).
+        Map<String, Object> change = run("CONTROL_CHANGE_PROPOSE", proposer(), body("targetEntity", "SysParam",
+            "values", Map.of("paramKey", com.jabiz.quizbuks.setup.QbParams.TRANSFER_ENABLED, "value", "true"),
+            "reason", "Transfers on"));
+        run("CONTROL_CHANGE_PUBLISH", financeAdmin(), body("changeId", change.get("changeId")));
         var onboard = call("QB_PAYOUT_ONBOARD", taker(u1()), body()).expectBody(MAP).returnResult();
         assertThat(String.valueOf(onboard.getResponseBody())).doesNotContain(LegalCodes.CONSENT_REQUIRED);
         assertThat(onboard.getStatus().value()).isEqualTo(200);
