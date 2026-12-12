@@ -33,9 +33,12 @@ ARG QB_SHOPIFY_SUPPORT_EMAIL=""
 # The brand profile (quizbuks-web/brands/<brand>, Q54/Q55b): its name, marks, colours, support address and site in the
 # messages and every front end. Empty: QuizBuks.
 ARG QB_BRAND=""
+# QuizBuks for Shopify (hidden since 2026-12-13, not part of the first launch): "on" packs its two front ends and
+# includes its configuration (the Spring profile "shopify"); anything else leaves all of it out (DEPLOY.md, "Shopify 的开关").
+ARG QB_SHOPIFY=""
 RUN --mount=type=cache,target=/opt/gradle-home/caches \
     cd backend && JABIZ_BUILD_COMMIT="$JABIZ_BUILD_COMMIT" QB_SHOPIFY_SUPPORT_EMAIL="$QB_SHOPIFY_SUPPORT_EMAIL" \
-    QB_BRAND="$QB_BRAND" ./gradlew :quizbuks:bootJar --no-daemon --console=plain \
+    QB_BRAND="$QB_BRAND" QB_SHOPIFY="$QB_SHOPIFY" ./gradlew :quizbuks:bootJar --no-daemon --console=plain \
     && cp quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar /src/app.jar
 
 FROM eclipse-temurin:21-jre

@@ -344,9 +344,8 @@ jobs:
           export STRIPE_API_KEY=sk_test_ci_throwaway
           # Claude (Q8a): startup refuses a missing key; AI stays off, so nothing is sent.
           export ANTHROPIC_API_KEY=ci-throwaway-not-a-claude-key
-          # QuizBuks for Shopify (S1): startup refuses a missing app key or secret.
-          export SHOPIFY_API_KEY=ci-throwaway-shopify-key
-          export SHOPIFY_API_SECRET=ci_throwaway_shopify_$(openssl rand -hex 16)
+          # QuizBuks for Shopify is not in this jar (built without QB_SHOPIFY=on; hidden since 2026-12-13): it starts
+          # without SHOPIFY_API_KEY / SHOPIFY_API_SECRET.
           nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true \
             -jar quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar > ../quizbuks.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
@@ -368,9 +367,13 @@ jobs:
           curl -sf localhost:8080/taker/ | grep -q 'id="root"'
           curl -sf localhost:8080/taker/welcome | grep -q '<title>QuizBuks</title>'
           curl -sf localhost:8080/biz/ | grep -q 'QuizBuks'
-          curl -sf localhost:8080/shopify-app/privacy/ | grep -q 'Privacy policy'
-          # The embedded pages carry the deployment's Client ID, written in at startup (S4a, platform 17g).
-          curl -sf localhost:8080/shopify/ | grep -q 'content="ci-throwaway-shopify-key"'
+          # QuizBuks for Shopify is off (hidden since 2026-12-13): neither its public pages nor its embedded pages
+          # are served, and its webhooks and app proxy are unknown.
+          for path in /shopify-app/ /shopify-app/privacy/ /shopify-app/sitemap.xml /shopify/; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "localhost:8080$path")" = 404 || { echo "$path served"; exit 1; }
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' \
+            localhost:8080/api/inbound/shopify)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/)" = 302
           curl -sI 'localhost:8080/?ref=card' | tr -d '\r' | grep -qi '^location: /biz/?ref=card$'
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/p/some-id)" = 301
@@ -401,6 +404,16 @@ jobs:
       - name: Another brand profile in the backend's resources
         run: QB_BRAND=sample ./gradlew :quizbuks:test --tests '*BrandTest'
         working-directory: backend
+      # The switch of QuizBuks for Shopify (DEPLOY.md, "Shopify 的开关"): built with QB_SHOPIFY=on, the jar holds its two
+      # front ends and includes the profile "shopify" (its configuration; the module's tests run with it on).
+      - name: QuizBuks for Shopify switched on packs it
+        working-directory: backend
+        run: |
+          QB_SHOPIFY=on ./gradlew :quizbuks:bootJar
+          jar=quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar
+          unzip -l "$jar" | grep -q 'BOOT-INF/classes/static/shopify-app/privacy/index.html'
+          unzip -l "$jar" | grep -q 'BOOT-INF/classes/static/shopify/index.html'
+          unzip -p "$jar" BOOT-INF/classes/application.yml | grep -q 'include: "shopify"'
       - if: failure()
         uses: actions/upload-artifact@v6
         with:

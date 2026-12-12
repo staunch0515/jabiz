@@ -4,6 +4,24 @@
 开发在 `1.3/quizbuks`（应用）与 `1.3/platform`（平台）上进行；`1.2/quizbuks` 已冻结，只修 bug，继续测试与部署到真实环境。
 每个阶段仍按根目录 `CLAUDE.md` §7 的方式交付：先出实施计划并等待需求方确认，再写代码；PR 由需求方合并。
 
+> **现状（2026-12-13，需求方决定）：Shopify 不在首次上线中，整块隐藏（不删除）。** 开关见下文"开关"一节；关着时没有任何对外的 Shopify 页面、入口、注册或 Webhook，服务器也不需要 Shopify 的密钥。
+
+## 开关（2026-12-13）
+
+QuizBuks for Shopify 只有**一个开关**：构建镜像时的 `QB_SHOPIFY=on`（部署 workflow 取 GitHub 的变量 `QUIZBUKS_SHOPIFY`；Environment `staging` / `production` 上的同名变量优先，两个环境可以各开各的）。缺省关闭。
+
+| | 关（缺省） | 开（`QUIZBUKS_SHOPIFY=on`） |
+|---|---|---|
+| 两个前端 `/shopify/`（内嵌页）与 `/shopify-app/`（公开落地页、隐私政策、支持，含它的 `sitemap.xml`） | 不构建、不在镜像里：404 | 构建并提供 |
+| 配置（`backend/quizbuks/src/main/resources/application-shopify.yml`）：入口 `shopify`（会话令牌登录与自助开户）、外部令牌提供方、入站 Webhook `/api/inbound/shopify`、应用代理 `/api/proxy/shopify` 与店面的限流 | 不读（Spring profile `shopify` 不在镜像里）：入口不存在，令牌不能登录或开户，Webhook 与代理是未知的提供方（404） | 镜像的 `application.yml` 含 `spring.profiles.include: "shopify"`，读入它 |
+| 店面的三个流程（`QBS_SF_*`，要应用代理）、外部服务 `shopify`（要密钥）、两个逐店调用 Shopify 的定时任务（折扣码补充、套餐同步） | 不声明（`quizbuks.shopify.enabled`，`Shopify.ENABLED`） | 声明 |
+| `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET` | 不需要（`.env` 里留着也无妨） | 必需：部署前的检查（`required-env` 的 `shopify:` 行）与启动检查都要 |
+
+不随开关变化的：代码、表与迁移（`qbs_*`）、角色 `QBS_SHOP`、受控参数、其余流程与 Webhook 的消费者（入口、令牌与 Webhook 都不存在，没有途径到达它们），以及测试：后端测试一律以开着的状态运行（`src/test/resources/config/application.properties` 包含 profile `shopify`），`ShopifyOffIT` 以关着的状态启动并检查以上各项，`platformCheck` 检查关着的镜像；CI 的 `package` 作业检查关着的 jar 不提供 Shopify 的页面，另以 `QB_SHOPIFY=on` 构建一次检查它们在。
+
+**重新打开**：在 Shopify Partner 后台建好应用，把 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET` 写进该环境服务器的 `.env`，把该环境的变量 `QUIZBUKS_SHOPIFY` 设为 `on`，重新部署（`deploy/quizbuks/DEPLOY.md`"Shopify 的开关"）。之后照 `S4-launch.md` 上架。本机：`QB_SHOPIFY=on ./gradlew :quizbuks:bootJar` 或 `QB_SHOPIFY=on docker compose -f deploy/quizbuks/compose.dev.yaml up -d --build`。
+加新的 Shopify 配置时只写进 `application-shopify.yml`；`jabiz.web.spa` 在两个文件中是同一张清单（Spring 整张替换列表），`ShopifySwitchTest` 保证二者只差 Shopify 的两项。
+
 ## 1. 需求方的原始设想（摘要）
 
 把"视频答题 + 领券 + 极速下单"做成 Shopify App，卖给全球的 D2C 独立站商户：

@@ -177,9 +177,10 @@ STRIPE_CONNECT_WEBHOOK_SECRET=<whsec_…>
 # Claude（AI 出题；开关 qb.ai.enabled 缺省关闭）
 ANTHROPIC_API_KEY=<sk-ant-…>
 
-# QuizBuks for Shopify（S1）：Shopify 应用的 API 密钥与密钥；还没有应用时填占位，密钥至少 32 个字符（openssl rand -hex 32）
-SHOPIFY_API_KEY=<API key 或占位>
-SHOPIFY_API_SECRET=<API secret 或占位>
+# QuizBuks for Shopify（S1）：只在本环境的 GitHub 变量 QUIZBUKS_SHOPIFY=on 时需要（下文"Shopify 的开关"；2026-12-13 起关闭，
+# 不设即可，留着旧的占位也无妨）。开着时是 Shopify 应用的 API 密钥与密钥，密钥至少 32 个字符
+# SHOPIFY_API_KEY=<API key>
+# SHOPIFY_API_SECRET=<API secret>
 
 # 监控与告警（下文"2a"）：本环境的 LGTM 与应用推送的指标、日志、追踪；告警发给值班的人
 COMPOSE_PROFILES=observability
@@ -208,6 +209,16 @@ JABIZ_GEOIP_DATABASE=/var/lib/jabiz/geoip/dbip-country-lite.csv.gz
 应用启动时还检查格式的变量，清单中写明同样的格式，检查与应用一致：Apple 的 Team ID 与 Key ID 是 10 个大写字母或数字（`apple-id`），
 回调与 Return URL 是有主机名的 `https://` 地址（`url`，留着 `<主机>` 这样的占位即不通过），`.p8` 密钥是 PEM（换行写作 `\n`）或其 Base64 正文（`p8`）。
 填占位不能让检查通过：还没有 Apple 的凭据时开 `social`（Google、Facebook、LINE）或 `google`，不开 `apple`。以 Windows 换行保存的 `.env`（值的末尾带回车）同样停止。
+镜像自己包含的 profile 由 workflow 作为第三个参数交给检查：镜像带 Shopify 时（下一节）是 `shopify`，`shopify:SHOPIFY_API_KEY` 等行因此只在开着时才要。
+
+### Shopify 的开关
+
+QuizBuks for Shopify 不在首次上线中（需求方 2026-12-13），**缺省关闭**：镜像里没有 `/shopify/` 与 `/shopify-app/` 两个前端（404），
+不读 `application-shopify.yml`（入口 `shopify`、会话令牌登录与开户、`/api/inbound/shopify`、`/api/proxy/shopify` 都不存在），服务器不需要 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`。
+开关只有一个：GitHub 的变量 `QUIZBUKS_SHOPIFY`（Settings → Secrets and variables → Actions → Variables；Environment `staging` / `production` 上的同名变量优先，两个环境可以各开各的），
+值为 `on` 时 workflow 以构建参数 `QB_SHOPIFY=on` 构建镜像，并让部署前的检查要求 Shopify 的两个变量。打开：先在该环境的 `.env` 写好真实的 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`，
+再设变量、重新运行部署（推送或手动运行 workflow）；关上：删掉变量（或设为 `off`）再部署，`.env` 里的值可以留着。已有的店铺数据都在库里，开关不动数据。
+本机：`QB_SHOPIFY=on ./gradlew :quizbuks:bootJar`，或 `QB_SHOPIFY=on docker compose -f deploy/quizbuks/compose.dev.yaml up -d --build`。详见 `docs/quizbuks/shopify/00-overview.md`"开关"。
 
 `QB_LOCAL_SECRETS=false`、`QB_STRIPE_PLACEHOLDERS=false` 已写在 compose 中：缺少任何密钥时应用拒绝启动，不会自己生成。
 **关于可信代理**：`proxy` 网络上还有其他应用（包括另一个环境）的容器，它们能直接访问本环境的容器。只信任 Caddy 的地址，它们就不能伪造客户端地址；
@@ -505,6 +516,7 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 
 1. **1.2 停止自动部署**：合并 1.2 上的部署 PR（推送 `1.2/quizbuks` 不再部署，手动运行须填 `deploy-1.2`）。先做这一步，以免之后 1.2 的一次推送把 1.2 部署到已迁移的库上。
 2. **补齐 `.env`**：1.3 比 1.2 多出的必需变量只有 `SHOPIFY_API_KEY` 与 `SHOPIFY_API_SECRET`（缺少即启动失败；还没有 Shopify 应用时填占位，密钥至少 32 个字符）。
+   （2026-12-13 起 Shopify 缺省关闭，这两个变量只在"Shopify 的开关"打开时才需要。）
    部署前的检查会拦下缺少它们的部署；在这个检查之前（2026-10-28 staging 的第一次 1.3 部署），缺少它们时新镜像已迁移了库才启动失败，回滚到 1.2 也起不来：补上变量后重新运行部署即可。
    其余 Shopify 变量（`QB_SHOPIFY_*`）都有缺省值，见 `README.md` 的环境变量表与 `operations.md` §1。
 3. **GitHub 的 Environments**：`staging`、`production` 若设了 Deployment branches，改为允许 `1.3/quizbuks`、`1.3/quizbuks-release`（原来的 1.2 分支可以删掉）。
@@ -673,7 +685,7 @@ Settings → Environments → 新建 `appstore`（建议 Required reviewers 与 
   加载脚本由 `quizbuks-web/{app,sponsor}/src/qb/ads.ts` 与 `quizbuks-web/biz/src/assets/site.js` 加入；三个前端的 CSP（`application.yml`）放开 Google 的广告域名。
   广告放在哪里由 AdSense 的"自动广告"决定。
 - **没加的**：商店 App 的外壳中（AdSense 不允许直接投放到 App 的网页视图，且要改商店的数据声明）、自动化浏览器中（e2e 与商店截图，Google 视为无效流量）、
-  管理后台与运营商后台（平台的页面、只给内部人员）、嵌在 Shopify 后台中的页面与商户的店面、Shopify 应用的公开页 `/shopify-app/`（刻意不带任何脚本，供 Shopify 审核）、维护页（AdSense 不允许在错误页上投放）。
+  管理后台与运营商后台（平台的页面、只给内部人员）、嵌在 Shopify 后台中的页面与商户的店面、Shopify 应用的公开页 `/shopify-app/`（刻意不带任何脚本，供 Shopify 审核；两者都只在"Shopify 的开关"打开时提供）、维护页（AdSense 不允许在错误页上投放）。
 - **`ads.txt`**：Caddy 站点在域名根下提供（`server/site.caddy.tpl`，维护模式中也能取到）：`google.com, pub-8399814237019515, DIRECT, f08c47fec0942fa0`。
 
 ### 上线前 quizbuks.com 与 staging 共用（2026-11-02 起，临时）

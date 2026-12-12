@@ -12,7 +12,7 @@ plugins {
 }
 
 /**
- * The switch of QuizBuks for Shopify (docs/quizbuks/shopify/README.md "开关"; the requester, 2026-12-13: not part of the
+ * The switch of QuizBuks for Shopify (docs/quizbuks/shopify/00-overview.md "开关"; the requester, 2026-12-13: not part of the
  * first launch, hidden but kept). QB_SHOPIFY=on when the jar is built (the deploy workflow passes the repository
  * variable QUIZBUKS_SHOPIFY) packs its two front ends and writes the Spring profile "shopify" into application.yml,
  * which includes application-shopify.yml: its entry, token provider, webhooks, app proxy and pages. Anything else: none

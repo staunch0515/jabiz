@@ -3,7 +3,7 @@ spring:
     name: quizbuks
   # QuizBuks for Shopify is off unless the jar was built with QB_SHOPIFY=on (the requester, 2026-12-13: not part of the
   # first launch): the build writes "shopify" here then, which includes application-shopify.yml (all of its
-  # configuration), and packs its two front ends. Empty: nothing of it is served (docs/quizbuks/shopify/README.md).
+  # configuration), and packs its two front ends. Empty: nothing of it is served (docs/quizbuks/shopify/00-overview.md "开关").
   profiles:
     include: "@QB_SHOPIFY_PROFILE@"
   # A JSON request body held in memory: Spring's default (256 KB) is less than a quiz file's content may be (Q16: up

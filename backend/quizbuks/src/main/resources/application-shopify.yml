@@ -1,5 +1,5 @@
 # QuizBuks for Shopify (docs/quizbuks/shopify/S1-install.md … S4-launch.md), hidden for the first launch (the requester,
-# 2026-12-13; docs/quizbuks/shopify/README.md "开关"). Everything that makes it reachable is here, and only here: its
+# 2026-12-13; docs/quizbuks/shopify/00-overview.md "开关"). Everything that makes it reachable is here, and only here: its
 # sign-in entry and session tokens, its webhooks, the storefront's app proxy and rate limits, and its two front ends
 # (/shopify/ and /shopify-app/). The jar includes this profile, and the build packs the two front ends, only when it is
 # built with QB_SHOPIFY=on (build.gradle.kts); the server then needs SHOPIFY_API_KEY and SHOPIFY_API_SECRET

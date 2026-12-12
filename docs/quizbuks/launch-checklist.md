@@ -32,7 +32,7 @@
 ④ 正式首发的官方内容怎么准备（2.2，`first-launch-guide.md` §2）；
 ⑤ "从官网生成"还在不在首次上线之内（3.8）；
 ⑥ 别人的横视频在视频模式里算不算曝光（3.3）；
-⑦ Shopify 的公开落地页 `/shopify-app/` 上线时撤不撤（"首次上线不适用"）；
+⑦ ~~Shopify 的公开落地页 `/shopify-app/` 上线时撤不撤~~：已定（需求方 2026-12-13）：Shopify 整块隐藏，见"首次上线不适用"；
 ⑧ 配送费、曝光费的五个占位数（3.2、3.3）。
 
 **旧的节名**（本页以前按主题分节，其他文档仍引用旧节名）：开发完成 → 1.1；法务与合规 → 1.2、2.5、2.6；资金开关 → 2.4 与第 3 部分；内容与运营 → 1.1、2.5、2.6；性能 → 1.5、2.6；AI → 1.2、1.6、3.5、3.8；Stripe → 1.3、2.4；安全 → 1.4、2.1、2.3；运维 → 1.1、1.7、1.8、2.2、2.5、2.6；测试环境 → 1.8；上线 → 2.1 与第 4 部分。
@@ -581,10 +581,10 @@
 - **替代条件**：不发布 Android App（同上）：
   - [ ] **Android App（Q49b）**：封闭测试版装在一台 Android 手机上：打开后没有浏览器地址栏（`assetlinks.json` 验证通过）；首页、结果页、"App 设置"页都没有安装提示；验证与邮件登录的邮件链接在 App 中打开，`/sponsor/` 与 `/biz/` 的链接在浏览器打开；Google、Facebook、LINE 登录回到 App；返回键与断网时的表现可以接受（`plans/Q49b-android.md` §4）
       确认人： ／ 日期： ／ 依据：
-- **替代条件**：Shopify 不在首次上线，但它没有开关，随正式镜像一起运行（入口、内嵌页 `/shopify/`、Webhook、app proxy 与公开页 `/shopify-app/`）；`SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET` 是随机生成、没有人知道的占位（`openssl rand -hex 32`），内嵌页与接口因此走不通：
-  - [ ] **占位密钥是随机值**：正式环境的 `SHOPIFY_API_SECRET` 为新生成的随机值，不与 staging 共用
+- **替代条件**：Shopify 不在首次上线，整块隐藏（需求方 2026-12-13；`shopify/00-overview.md`"开关"、`DEPLOY.md`"Shopify 的开关"）：production 的 GitHub 变量 `QUIZBUKS_SHOPIFY` 不设（或不是 `on`），镜像因此不带入口、内嵌页 `/shopify/`、Webhook、app proxy 与公开页 `/shopify-app/`，`.env` 不需要 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`：
+  - [ ] **开关是关的**：Settings → Variables 中，仓库与 Environment `production` 都没有值为 `on` 的 `QUIZBUKS_SHOPIFY`；部署后 `curl -s -o /dev/null -w '%{http_code}' https://<域名>/shopify-app/` 与 `/shopify/` 都是 404，`POST /api/inbound/shopify` 是 404
       确认人： ／ 日期： ／ 依据：
-  - [ ] **待需求方定（2026-12-12 检查）**：**Shopify 的公开落地页 `/shopify-app/` 上线时撤不撤**。它三语公开可见（也会被搜索引擎收录），承诺"一次性折扣码""免费套餐"。两种选择：甲、撤下：正式环境不提供 `/shopify-app/`（构建时去掉，或在 Caddy 上挡住，开发与运维做）；乙、留着：需求方书面接受，写进本页末"带着未完成项上线的决定"
+  - [ ] **没有指向 Shopify 的链接**：招商网站、帮助（FAQ）、页脚与招商网站的 `sitemap.xml` 中没有 `/shopify-app/` 或 Shopify 应用的链接（2026-12-13 检查时代码中没有；FAQ 是数据，由内容管理员确认已发布的条目）
       确认人： ／ 日期： ／ 依据：
 - **替代条件**：Shopify 只在测试库中存在的旧行，换测试环境的封存密钥前照下面处理：
   - [ ] **更换 `JABIZ_SEAL_KEY` 之前**（含恢复演练的 `DRILL_ROTATE=true` 用的是测试库时）：迁移 V84 之前保存的 Shopify 访问令牌行没有店铺地址（`qbs_shop_token.shop_domain` 为空），
