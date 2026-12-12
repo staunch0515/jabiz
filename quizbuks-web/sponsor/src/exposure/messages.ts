@@ -5,7 +5,7 @@ import { SPONSOR } from '../messages'
 const en = {
   exposure: {
     title: 'Exposures of the shared video',
-    hint: 'Your publication uses another Sponsor\'s shared video. One exposure is counted when a Taker watches it for long enough: in the vertical mode for a vertical video, on the quiz\'s start page for a horizontal one; at most once per Taker. Your own views and your staff\'s are not counted.',
+    hint: 'Your publication uses another Sponsor\'s shared video. One exposure is counted when a Taker watches it for long enough: in the video mode (vertical and horizontal videos), or on the quiz\'s start page (horizontal ones); at most once per Taker. Your own views and your staff\'s are not counted.',
     purchased: 'Bought',
     unlimited: 'Unlimited',
     successes: 'Counted',
@@ -39,7 +39,7 @@ const en = {
 const zh: typeof en = {
   exposure: {
     title: '共享视频的曝光',
-    hint: '你的发布用了其他发起方共享的视频。学者看得够久即计一次曝光：竖视频在竖屏模式中，横视频在开始答题页；每位学者至多一次。你自己和你的店员看不计。',
+    hint: '你的发布用了其他发起方共享的视频。学者看得够久即计一次曝光：视频模式中竖视频、横视频都算，开始答题页算横视频；每位学者至多一次。你自己和你的店员看不计。',
     purchased: '已购',
     unlimited: '不限',
     successes: '已成功',
@@ -73,7 +73,7 @@ const zh: typeof en = {
 const ja: typeof en = {
   exposure: {
     title: '共有動画の表示回数',
-    hint: 'この公開は他の主催者の共有動画を使っています。テイカーが十分な時間見ると 1 回の表示としてカウントします（縦型の動画は縦型モード、横型の動画はクイズの開始ページで、テイカー 1 人につき 1 回まで）。あなた自身とあなたのスタッフの視聴はカウントしません。',
+    hint: 'この公開は他の主催者の共有動画を使っています。テイカーが十分な時間見ると 1 回の表示としてカウントします（動画モードでは縦型・横型どちらも、クイズの開始ページでは横型の動画を、テイカー 1 人につき 1 回まで）。あなた自身とあなたのスタッフの視聴はカウントしません。',
     purchased: '購入済み',
     unlimited: '上限なし',
     successes: 'カウント済み',

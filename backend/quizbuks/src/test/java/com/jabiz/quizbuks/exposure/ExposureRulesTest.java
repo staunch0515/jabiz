@@ -128,7 +128,8 @@ class ExposureRulesTest {
     @Test
     void theSurfacesFitTheOrientation() {
         assertThat(ExposureRules.fits(ExposureRules.VERTICAL, true)).isTrue();
-        assertThat(ExposureRules.fits(ExposureRules.VERTICAL, false)).isFalse();
+        // The video mode counts horizontal videos too (the requester, 2026-12-13).
+        assertThat(ExposureRules.fits(ExposureRules.VERTICAL, false)).isTrue();
         assertThat(ExposureRules.fits(ExposureRules.START, false)).isTrue();
         assertThat(ExposureRules.fits(ExposureRules.START, true)).isFalse();
         assertThat(ExposureRules.fits("HOME", false)).isFalse();

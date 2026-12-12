@@ -991,7 +991,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 ### 7.31 曝光计数与争议（F-S13）
 
-用了**其他发起方共享视频**（F-S12，卡片的提供方不是发布方）的发布，学者看得够久即计一次曝光（`docs/quizbuks/plans/impl/F-S13.md`）：竖视频在 App 的视频模式中（**推送自 2026-11-28 停用**：App 不再插入推送、不再读 `qb.exposure.push.every`；`exposure/CLAUDE.md`），横视频在开始答题页（视频在画面上、页面在前台）；首页的预览与自动播放从不计。每位学者每个发布至多一次，每天至多 `qb.exposure.daily-cap-per-user` 次（日界按 `jabiz.fiscal-year-zone`，即日本时间的午夜，每日核对同）；发布方、提供方本人及两边的店员（Q39）不计；用自己视频的发布不计、不推送。给用户的帮助文案在 `docs/quizbuks/help/exposure.md`。屏蔽（§7.30）与"只看喜欢的主题"（§7.26）同样作用于推送：付多少钱都越不过。
+用了**其他发起方共享视频**（F-S12，卡片的提供方不是发布方）的发布，学者看得够久即计一次曝光（`docs/quizbuks/plans/impl/F-S13.md`）：App 的视频模式中竖横都计（横视频自 2026-12-13 起，需求方决定；**推送自 2026-11-28 停用**：App 不再插入推送、不再读 `qb.exposure.push.every`；`exposure/CLAUDE.md`），开始答题页计横视频（视频在画面上、页面在前台）；同一学者在两处合计至多一次；首页的预览与自动播放从不计。每位学者每个发布至多一次，每天至多 `qb.exposure.daily-cap-per-user` 次（日界按 `jabiz.fiscal-year-zone`，即日本时间的午夜，每日核对同）；发布方、提供方本人及两边的店员（Q39）不计；用自己视频的发布不计、不推送。给用户的帮助文案在 `docs/quizbuks/help/exposure.md`。屏蔽（§7.30）与"只看喜欢的主题"（§7.26）同样作用于推送：付多少钱都越不过。
 
 - **部署**：迁移 `V97`建 `qb_exposure`，发布（只追加表，只加列）与卡片加列 `exposure_purchased`。部署后运行一次 `QB_SETUP`：建九个普通参数（下表），给内容管理员补上 `qb.admin.exposure.read` / `.monitor`、给运营商补上 `qb.admin.exposure.read`。两个任务：`qb.exposure-ends`（每分钟，逐项）、`qb.exposure-check`（每天 UTC 19:47）。没有新的环境变量。
 - **已购次数**（总控决定 A）：发布的 `exposurePurchased`，空即不限（永不因曝光结束）。只由 F-M8 的购买流程经子流程 `QB_EXPOSURE_PURCHASED_SET` 写入；**本项没有任何页面能改它**（F-M8 之前所有发布都是"不限"）。
@@ -1019,7 +1019,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   1. 发布的数字：`SELECT count(*) FILTER (WHERE counted_at IS NOT NULL) AS successes, count(*) FILTER (WHERE opened_at IS NOT NULL) AS opens FROM qb_exposure WHERE publication_id = '<发布>'`；已购：`SELECT exposure_purchased, status, ended_at FROM qb_publication_card WHERE publication_id = '<发布>'`。
   2. 按天与地方：`SELECT date_trunc('day', counted_at) AS day, surface, timer, count(*) FROM qb_exposure WHERE publication_id = '<发布>' AND counted_at IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1`。
   3. 集中的账号：`SELECT user_id, capped_days, last_capped_on FROM qb_exposure WHERE publication_id = '<发布>' ORDER BY capped_days DESC LIMIT 20`。
-  4. 不计的常见原因：用自己的视频、方向不对（竖视频只在竖屏模式计，横视频只在开始页计）、学者没验证邮箱、店员、到了每日上限、发布已结束、系统设为"减少动态效果"时视频不自动播放（学者点播放才开始计）。
+  4. 不计的常见原因：用自己的视频、方向不对（竖视频在开始页不计；横视频在开始页与视频模式都计；`surface` 列的 `VERTICAL` 即视频模式，2026-12-13 之前的横视频在那里不计）、学者没验证邮箱、店员、到了每日上限、发布已结束、系统设为"减少动态效果"时视频不自动播放（学者点播放才开始计）。
 - **"学者说竖屏模式里总是同一家"**：推送已停用（2026-11-28），这一条不再适用；视频模式照首页的顺序。
 
 ### 7.32 共享视频的使用台账（F-S14）

@@ -124,7 +124,87 @@
       "outcome": "ALREADY"
     },
     {
-      "name": "a horizontal video does not count in the vertical mode",
+      "name": "a horizontal video counts in the video mode (2026-12-13)",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": false,
+        "live": true,
+        "durationSec": null
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "surface": "VERTICAL",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "COUNTED"
+    },
+    {
+      "name": "nine seconds of a horizontal video in the video mode do not",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": false,
+        "live": true,
+        "durationSec": null
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "surface": "VERTICAL",
+      "reportedSec": 9,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "TOO_SHORT"
+    },
+    {
+      "name": "a horizontal video shorter than the seconds counts in the video mode when played through",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": false,
+        "live": true,
+        "durationSec": 6
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "surface": "VERTICAL",
+      "reportedSec": 6,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "COUNTED"
+    },
+    {
+      "name": "a horizontal video counted on the start page does not count again in the video mode",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": false,
+        "live": true,
+        "durationSec": null
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "surface": "VERTICAL",
+      "reportedSec": 30,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "ALREADY"
+    },
+    {
+      "name": "a horizontal video in the video mode keeps the daily cap",
       "card": {
         "publisherId": "p",
         "providerId": "v",
@@ -139,9 +219,9 @@
       "reportedSec": 30,
       "seconds": 10,
       "alreadyCounted": false,
-      "countedToday": 0,
+      "countedToday": 200,
       "cap": 200,
-      "outcome": "WRONG_SURFACE"
+      "outcome": "DAILY_CAP"
     },
     {
       "name": "a vertical video does not count on the start page",
