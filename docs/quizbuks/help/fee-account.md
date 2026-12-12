@@ -11,19 +11,19 @@
 
 ### 中文 · 平台收哪些费用？什么时候扣？
 
-平台费有这几类：**月费**、**受众规则费**（客户匹配中按天收费的条件）、**配送费**（按开始答题的人数）、**曝光费**（购买的曝光次数）、**AI 费**（用 AI 生成或翻译知识问答）。每一类是否已经开始收取、金额多少，以你的运营商设定的价目表为准，见"资金 → 账单"和运营商给你的价目表；还没有开始收取的费用不会扣款。
+平台费有这几类：**月费**、**受众规则费**（受众条件中按天收费的条件）、**配送费**（按开始答题的人数）、**曝光费**（购买的曝光次数）、**AI 费**（用 AI 生成或翻译知识问答）。每一类是否已经开始收取、金额多少，以你的运营商设定的价目表为准，见"资金 → 账单"和运营商给你的价目表；还没有开始收取的费用不会扣款。
 
 扣款的时点由各类费用的规则决定，开始收取时会在价目表中写明。月费等按月结算的费用开具账单，到期前从平台费账户支付。每一笔费用都会写明用途和金额，在"资金 → 账单"可以看到，并可下载账单。
 
 ### 日本語 · プラットフォーム利用料にはどんな種類がある？ いつ引かれる？
 
-プラットフォーム利用料は次の種類です。**月額利用料**、**対象条件の料金**（顧客マッチングのうち日割りで課金される条件）、**配信料**（回答を開始した人数に応じて）、**露出料**（購入した露出回数）、**AI 利用料**（AI でクイズを作成・翻訳したとき）。それぞれの料金をすでに請求しているか、いくらかは、運営パートナーが設定した価格表によります。「資金 → 請求書」と、運営パートナーからの価格表をご覧ください。請求を始めていない料金が引かれることはありません。
+プラットフォーム利用料は次の種類です。**月額利用料**、**対象条件の料金**（対象条件のうち日割りで課金される条件）、**配信料**（回答を開始した人数に応じて）、**露出料**（購入した露出回数）、**AI 利用料**（AI でクイズを作成・翻訳したとき）。それぞれの料金をすでに請求しているか、いくらかは、運営パートナーが設定した価格表によります。「資金 → 請求書」と、運営パートナーからの価格表をご覧ください。請求を始めていない料金が引かれることはありません。
 
 引かれるタイミングは料金の種類ごとの規則で決まり、請求を始めるときに価格表に記されます。月額利用料など月ごとに精算される料金は請求書になり、期日までにプラットフォーム利用料アカウントから支払われます。どの料金も用途と金額が記され、「資金 → 請求書」で確認と請求書のダウンロードができます。
 
 ### English · Which platform fees are there, and when are they taken?
 
-The platform's fees are of these kinds: the **monthly fee**, the **audience rule fee** (the customer-matching conditions that are charged by the day), the **distribution fee** (by the number of people who start answering), the **exposure fee** (the exposure you buy) and the **AI fee** (when AI drafts or translates a quiz). Whether each kind is being charged yet, and how much, is set in your Operator's price list: see "Money → Invoices" and the price list your Operator gave you. A fee that is not being charged yet is never taken.
+The platform's fees are of these kinds: the **monthly fee**, the **audience rule fee** (the audience conditions that are charged by the day), the **distribution fee** (by the number of people who start answering), the **exposure fee** (the exposure you buy) and the **AI fee** (when AI drafts or translates a quiz). Whether each kind is being charged yet, and how much, is set in your Operator's price list: see "Money → Invoices" and the price list your Operator gave you. A fee that is not being charged yet is never taken.
 
 When a fee is taken is set by the rule of its kind, and the price list says so once the fee is being charged. Fees settled by the month, such as the monthly fee, are invoiced and paid from the Platform fee account by the due date. Every fee states what it is for and how much; you see them in "Money → Invoices" and can download the invoice.
 

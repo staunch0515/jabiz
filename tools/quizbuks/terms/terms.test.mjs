@@ -116,26 +116,73 @@ const RETIRED_DOCS = [
 ]
 
 /**
- * The launch audit's words (2026-12-12, `launchAudit` above) are not yet looked for in the texts another work package
- * rewrites at the same time: the help centre's drafts, the legal drafts, the troubleshooting entries and the business
- * site (their wording, 顾客 / お客様 / customers for a Sponsor's own clientele included, is decided there). Remove a
- * folder from this list once its texts follow the glossary.
+ * Folders where the launch audit's words (2026-12-12, `launchAudit` above) are not yet looked for, while another work
+ * package rewrites their texts. Empty since the help centre's drafts, the legal drafts, the troubleshooting entries and
+ * the business site follow the glossary (the words they keep on purpose are in EXCEPTIONS, line by line).
  */
-export const LAUNCH_AUDIT_PENDING = [
-  'docs/quizbuks/help/',
-  'docs/quizbuks/legal/',
-  'docs/quizbuks/troubleshooting.md',
-  'quizbuks-web/biz/',
-]
+export const LAUNCH_AUDIT_PENDING = []
 
-/** Files whose texts may keep a word, each with the reason. */
+/**
+ * Files whose texts may keep a word, each with the reason; `line` (text the line contains) narrows it to the lines
+ * meant, so the rest of the file is still checked.
+ */
 export const EXCEPTIONS = [
   {
     file: 'quizbuks-web/sponsor/src/publishing/MailServerPage.tsx',
     word: /merchant/,
     why: 'A comment names the plan file docs/quizbuks/plans/Q29-merchant-mail-server.md, kept as it was written.',
   },
+  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /资源库|リソースライブラリ/, line: '素材', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
+  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /お客様/, line: 'テイカー', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
+  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /[Cc]ustomers?/, line: 'Takers', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
+  { file: 'docs/quizbuks/legal/contest-rules.ja.md', word: /参加者/, why: '法律文本用语：比赛规约按法律文本的惯用说法写参加者。' },
+  { file: 'docs/quizbuks/legal/contest-rules.zh.md', word: /参加者/, why: '法律文本用语：比赛规约按法律文本的惯用说法写参加者。' },
+  { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: '中文 · 问：', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
+  { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: '日本語 · 問：', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
+  { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: 'English · Q:', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "grow customers who really know you",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "invitation to your customer list",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Invitation-only for your own customer list",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Can I ask only my own customers?",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "grow customers who know you",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "or only to your own customer list",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Share where your customers are",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Ask your customers what they think",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "or only to your customer list",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Invitation-only surveys for your customer list",
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "本当に理解したお客様を育てます",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様リストへのワンタップ招待",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様だけに開く招待制",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "自分のお客様だけに聞けますか",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "一歩ずつお客様を育て",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "自分のお客様リストだけに公開",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様のいる場所で共有",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様の考えを聞いて",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様リスト向けの招待制アンケート",
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
 ]
+
+/** Whether EXCEPTIONS let this file keep this word on this line. */
+export const excepted = (file, found, text) =>
+  EXCEPTIONS.some((e) => e.file === file && e.word.test(found) && (!e.line || text.includes(e.line)))
 
 const isTest = (path) => /\.test\.|[/\\]test[/\\]|[/\\]testing[/\\]/.test(path)
 
@@ -179,7 +226,7 @@ export function findOldTerms() {
       if (zhOnly && !isChinese(text)) continue
       if (textsOnly && (cjkOnly || !isText(file) || isComment(file, text))) continue
       for (const match of text.matchAll(word)) {
-        if (EXCEPTIONS.some((e) => e.file === file && e.word.test(match[0]))) continue
+        if (excepted(file, match[0], text)) continue
         problems.push(`${file}:${lineNo} ${match[0]} (use ${use})`)
       }
     }
@@ -254,6 +301,11 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.deepEqual(hits('客户匹配、顧客マッチング'), ['客户匹配', '顧客マッチング'])
   assert.deepEqual(hits('请联系总部；赞助商认证'), ['总部', '赞助商'])
   assert.deepEqual(hits('看完才能答题；看完即可答题；学者须先看完'), ['看完才能答', '看完即可答', '须先看完'])
+  // An exception with `line` keeps the word on its own line only: the same word elsewhere in the file is still found.
+  const biz = 'quizbuks-web/biz/src/content/en.mjs'
+  assert.ok(excepted(biz, 'customers', 'Ask your customers what they think; results come in by day.'))
+  assert.ok(!excepted(biz, 'customers', 'Customers answer on their phones'))
+  assert.ok(!excepted('quizbuks-web/biz/src/content/ja.mjs', 'お客様', 'お客様はスマートフォンで回答'))
   assert.deepEqual(hits('Takers must watch it'), ['must watch'])
   // A scanned folder holds files: a moved folder would make the first test pass by finding nothing.
   for (const { dir, ext } of SCANNED.filter((s) => !s.dir.includes('maintenance'))) {
