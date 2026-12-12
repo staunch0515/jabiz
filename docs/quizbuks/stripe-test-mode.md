@@ -10,7 +10,7 @@
 
 - **上线清单 1.3 要的是首次上线真正用到的部分**：卡充值进**现金账户**、退款、争议、次日核对与 Webhook 的到达。在 staging 上按第 5 节的步骤 3、7、8 的"在 Stripe Dashboard 看什么"手工做（发起方页面"资金"充值，Stripe Dashboard 退款与测试争议卡），核对现金账户的余额与分录、次日核对为 `OK`；结论写在第 9 节。
 - **完整闭环（含转账与打款）只在本机的 `serve` 上跑**（4.1）：`serve` 不设 `JABIZ_WEB_ENVIRONMENT`，`QB_SETUP` 提出声明值（充值可进学分、学分奖励开），闭环走得通。转账与打款属于上线清单"首次上线不适用"，以后开放转账之前再在 staging 跑一次。
-- 在 staging 上跑过脚本的，跑完由一位管理员把 `qb.transfer.enabled` 提出为 `false`、`qb.reward.default-methods` 提出为空，另一位发布，恢复首次上线的状态（财务页卡片"首次上线的资金开关"全部"一致"）。
+- 在 staging 上跑过脚本的，跑完由一位管理员把 `qb.transfer.enabled` 提出为 `false`、`qb.reward.default-methods` 提出为 `DIGITAL_PRIZE,OFFLINE_REDEEM`（首次上线的值，需求方 2026-12-13），另一位发布，恢复首次上线的状态（财务页卡片"首次上线的资金开关"全部"一致"）。
 
 - 计划：`plans/Q10-launch.md` §5 与决定 L-3（**脚本与手册由你在本机或测试服务器上运行**；CI 作业只在提供 secrets 后启用）。Stripe 的设计：`plans/Q6-payments.md`。
 - 脚本：`tools/quizbuks/stripe-test-mode/run.sh`（入口与本机启动）、`stm.py`（API 与核对，只用 Python 标准库）、`browser.mjs`（无人值守时代替人操作 Stripe 页面，尽力而为）。

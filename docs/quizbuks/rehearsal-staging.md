@@ -82,7 +82,7 @@
 2. **第二位能审核的成员**：直营发起方的发布由同一运营商的**另一位**成员审核（准备人不能审批）；只有负责人一人时每日核对报 `FEW_REVIEWERS`。
    做法在运维 §7.13「签下一个运营商」第 2–5 步：建账户、在运营商页面添加成员、给成员分配角色 `QB_OPERATOR`（**受保护的授权，要另一位超级管理员审批**）、成员登录 `/operator/` 并绑定二次验证。
 3. **阶段一（推广期）的设置**（运维 §3「阶段一」清单，由超级管理员提出、财务管理员发布，都是受控参数）：
-   - `qb.reward.default-methods`：F-S4b 起**空 = 没有任何方式**（`QB_SETUP` 提出的首个值即为空；首次上线照此）。彩排要用到奖励时二选一：明确发布 `OFFLINE_REDEEM,DIGITAL_PRIZE`（逗号分隔，所有发起方都可用；方式码取自代码 `RewardMethod`），或只对彩排的发起方单独开通（平台管理系统「发起方审核」页，`QB_SPONSOR_REWARD_METHODS_SET`，单个管理员，与缺省取并集）。也可以照首次上线的做法，让发起方答平台图上的考试点亮门槛节点开通（运维 §7.41）。
+   - `qb.reward.default-methods`：F-S4b 起**空 = 没有任何方式**（`QB_SETUP` 提出的首个值即为空）；**首次上线由首发配置设为 `DIGITAL_PRIZE,OFFLINE_REDEEM`**（需求方 2026-12-13）。不经首发配置的彩排要用到奖励时二选一：明确发布 `OFFLINE_REDEEM,DIGITAL_PRIZE`（逗号分隔，所有发起方都可用；方式码取自代码 `RewardMethod`），或只对彩排的发起方单独开通（平台管理系统「发起方审核」页，`QB_SPONSOR_REWARD_METHODS_SET`，单个管理员，与缺省取并集）。也可以让发起方答平台图上的考试点亮门槛节点开通（可选，运维 §7.41）。
    - `qb.reward.max-per-attempt` = **`0`（不限）**——这是 staging 的取法；**正式环境须等法务给值**（运维 §3 阶段一第二条）。
    - `qb.review.sponsor.auto` = `true`、`qb.review.publication.auto` = `false`（发布一律在上架前审核）；
    - `qb.transfer.enabled` 保持 `false`，`qb.ai.enabled` 保持 `false`（清单「AI」一节）。
