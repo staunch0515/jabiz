@@ -3,6 +3,7 @@ package com.jabiz.quizbuks.wallet;
 import com.jabiz.entity.Violation;
 import com.jabiz.external.ExternalJobCompletion;
 import com.jabiz.external.ExternalJobFailure;
+import com.jabiz.param.ParamValues;
 import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
@@ -15,7 +16,9 @@ import com.jabiz.runtime.BusinessRuleViolationException;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.inbound.LoadInboundEvent;
 import com.jabiz.runtime.inbound.ReceivedEvent;
+import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.runtime.process.steps.HoldLock;
+import com.jabiz.runtime.process.steps.LoadParams;
 import com.jabiz.runtime.process.steps.PublishEvent;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import com.jabiz.runtime.process.steps.StartExternalJob;
@@ -33,8 +36,8 @@ import static com.jabiz.quizbuks.wallet.TopUpCrediting.first;
  * Payout accounts (docs/quizbuks/plans/Q6-payments.md, D-Q6-10): a taker opens a Stripe Express account to receive
  * transfers. QuizBuks keeps no bank details; Stripe collects them on its own pages.
  * <ul>
- *   <li>{@value #ONBOARD} (the taker): checks the caller (verified, not banned, of the deployment's country) and
- *       starts the job that creates the account (once per user) and a link to Stripe's onboarding.</li>
+ *   <li>{@value #ONBOARD} (the taker): only while transfers or bank withdrawals are on (not at the first launch,
+ *       launch audit E-2); checks the caller (verified, not banned, of the deployment's country) and starts the job that creates the account (once per user) and a link to Stripe's onboarding.</li>
  *   <li>{@value #ONBOARD_READY} / {@value #ONBOARD_FAILED} (the job's result, under the user's account lock): records
  *       the account ({@code PENDING}) and the link; an account that belongs to another user, or a user who has another
  *       account, is a task and changes nothing.</li>
@@ -81,6 +84,7 @@ public final class PayoutProcesses {
     static final String REASON = "reason";
     static final String STATUS_AFTER = "statusAfter";
     static final String RESTRICTED = "restricted";
+    static final String PARAMS = "params";
 
     // ---- onboarding ------------------------------------------------------------------------------------------------
 
@@ -100,6 +104,9 @@ public final class PayoutProcesses {
                     EntityInstance account = first(ctx, ACCOUNT);
                     return new OnboardOutput((String) ctx.get(JOB_ID), account == null ? null : account.get("status"));
                 })
+                // A switch not yet published counts as off (the first launch proposes both off).
+                .step("Load the switches", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
+                    QbParams.TRANSFER_ENABLED, QbParams.WITHDRAWAL_BANK_ENABLED))
                 .step("Load the profile", QueryEntities.<ProcessContext>of(QbAccounts.defaultDataset(QbAccounts.PROFILE),
                     ctx -> byUser(ctx.request().actorId()), PROFILE))
                 .step("Load the payout account", QueryEntities.<ProcessContext>of(
@@ -116,6 +123,11 @@ public final class PayoutProcesses {
     }
 
     static void checkOnboarding(ProcessContext ctx, PayoutSettings settings) {
+        if (!open(ctx.get(PARAMS, ParamValues.class))) {
+            // Nothing could use the account: its own reason, whatever else would be wrong.
+            throw new BusinessRuleViolationException(List.of(new Violation(null, WalletCodes.PAYOUT_NOT_OPEN,
+                "Neither transfers nor bank withdrawals are on", Map.of())));
+        }
         List<Violation> problems = new ArrayList<>();
         EntityInstance profile = first(ctx, PROFILE);
         String country = profile == null ? null : profile.get("countryCode");
@@ -135,6 +147,12 @@ public final class PayoutProcesses {
         if (!problems.isEmpty()) {
             throw new BusinessRuleViolationException(problems);
         }
+    }
+
+    /** Whether Kudos can be moved out at all: transfers or bank withdrawals are on (unpublished is off). */
+    static boolean open(ParamValues params) {
+        return params.find(QbParams.TRANSFER_ENABLED, Boolean.class).orElse(false)
+            || params.find(QbParams.WITHDRAWAL_BANK_ENABLED, Boolean.class).orElse(false);
     }
 
     public static ProcessDefinition<ExternalJobCompletion, AccountOutput, ProcessContext> onboardReady(

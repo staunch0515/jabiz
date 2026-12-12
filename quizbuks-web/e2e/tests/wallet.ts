@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test'
-import { expect, PASSWORD, rows, run, tokenOf, unique, verifiedUser } from './support'
+import { expect, PASSWORD, rememberParams, rows, run, setControlledParam, tokenOf, unique, verifiedUser } from './support'
 import { reviewerFor } from './operators'
 
 /*
@@ -120,4 +120,21 @@ export async function earnReward(request: APIRequestContext, takerToken: string,
     answers })
   expect(result.rewardStatus).toBe('PAID')
   return name
+}
+
+/** The switches that open payouts: neither is on at the first launch (E-2), and then nothing about being paid shows. */
+const PAYOUT_SWITCHES = [
+  { key: 'qb.transfer.enabled', absent: 'false' },
+  { key: 'qb.withdrawal.bank.enabled', absent: 'false' },
+]
+
+/**
+ * Sets transfers and bank withdrawals for a test (a payout account is opened only while one of them is on, E-2) and
+ * returns what puts them back as they were (call it in a `finally`).
+ */
+export async function payoutSwitches(request: APIRequestContext, transfer: boolean, bank = false) {
+  const restore = await rememberParams(request, PAYOUT_SWITCHES)
+  await setControlledParam(request, 'qb.transfer.enabled', String(transfer))
+  await setControlledParam(request, 'qb.withdrawal.bank.enabled', String(bank))
+  return restore
 }

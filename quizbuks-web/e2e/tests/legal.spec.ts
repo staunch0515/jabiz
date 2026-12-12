@@ -13,6 +13,7 @@ import {
   unique,
   verifiedUser,
   takerArea } from './support'
+import { payoutSwitches } from './wallet'
 
 /*
  * Terms, privacy and help (docs/quizbuks/plans/Q7-messages-legal.md, Q7b): anybody reads the help centre and the texts
@@ -100,33 +101,39 @@ test('after a change of substance a Taker accepts again on signing in; a rewordi
   await signIn(page, '/taker/', email)
   await expect(page.getByTestId('home')).toBeVisible()
   await expect(page.getByTestId('consent-gate')).toHaveCount(0)
-  // T1 (⑯): Kudos, opened before the change (the page has read the texts already).
-  await page.goto('/taker/wallet')
-  await expect(page.getByTestId('wallet')).toBeVisible()
-  await expect(page.getByTestId('consent-gate')).toHaveCount(0)
+  // Payout accounts are offered only while transfers (or bank withdrawals) are on (E-2).
+  const restoreSwitches = await payoutSwitches(request, true)
+  try {
+    // T1 (⑯): Kudos, opened before the change (the page has read the texts already).
+    await page.goto('/taker/wallet')
+    await expect(page.getByTestId('wallet')).toBeVisible()
+    await expect(page.getByTestId('consent-gate')).toHaveCount(0)
 
-  const version = await publishVersion(request, content, 'TERMS_APP', true, unique('substance '))
-  // Money and contracts wait (opening a payout account here), whatever the pages do.
-  const refused = await request.post('/api/processes/QB_PAYOUT_ONBOARD/latest', {
-    headers: { Authorization: `Bearer ${taker}`, 'Idempotency-Key': crypto.randomUUID() }, data: {} })
-  expect(refused.status()).toBe(422)
-  expect(await refused.text()).toContain('QB_CONSENT_REQUIRED')
+    const version = await publishVersion(request, content, 'TERMS_APP', true, unique('substance '))
+    // Money and contracts wait (opening a payout account here), whatever the pages do.
+    const refused = await request.post('/api/processes/QB_PAYOUT_ONBOARD/latest', {
+      headers: { Authorization: `Bearer ${taker}`, 'Idempotency-Key': crypto.randomUUID() }, data: {} })
+    expect(refused.status()).toBe(422)
+    expect(await refused.text()).toContain('QB_CONSENT_REQUIRED')
 
-  // The page read the texts before the change: the server's refusal brings the prompt up at once (review M3).
-  await page.getByTestId('wallet-method').click()
-  await page.getByTestId('payout-onboard').click()
-  const gate = page.getByTestId('consent-gate')
-  await expect(gate).toBeVisible()
-  await expect(gate.getByTestId('consent-item-TERMS_APP')).toContainText(`version ${version}`)
-  await expect(gate.getByTestId('consent-changes')).toContainText('Changed for the tests')
-  await expect(takerArea(page, 'home')).toHaveCount(0)
-  // ㊺c (Q122c): no box to tick, the button is the agreement.
-  await page.getByTestId('consent-accept').click()
-  await expect(gate).toHaveCount(0)
-  await expect(page.getByTestId('payout-onboard')).toBeVisible()
-  const after = await request.post('/api/processes/QB_PAYOUT_ONBOARD/latest', {
-    headers: { Authorization: `Bearer ${taker}`, 'Idempotency-Key': crypto.randomUUID() }, data: {} })
-  expect(await after.text()).not.toContain('QB_CONSENT_REQUIRED')
+    // The page read the texts before the change: the server's refusal brings the prompt up at once (review M3).
+    await page.getByTestId('wallet-method').click()
+    await page.getByTestId('payout-onboard').click()
+    const gate = page.getByTestId('consent-gate')
+    await expect(gate).toBeVisible()
+    await expect(gate.getByTestId('consent-item-TERMS_APP')).toContainText(`version ${version}`)
+    await expect(gate.getByTestId('consent-changes')).toContainText('Changed for the tests')
+    await expect(takerArea(page, 'home')).toHaveCount(0)
+    // ㊺c (Q122c): no box to tick, the button is the agreement.
+    await page.getByTestId('consent-accept').click()
+    await expect(gate).toHaveCount(0)
+    await expect(page.getByTestId('payout-onboard')).toBeVisible()
+    const after = await request.post('/api/processes/QB_PAYOUT_ONBOARD/latest', {
+      headers: { Authorization: `Bearer ${taker}`, 'Idempotency-Key': crypto.randomUUID() }, data: {} })
+    expect(await after.text()).not.toContain('QB_CONSENT_REQUIRED')
+  } finally {
+    await restoreSwitches()
+  }
 })
 
 test('a version announced by mistake is withdrawn before it takes effect, and the pages say so', async ({ page,

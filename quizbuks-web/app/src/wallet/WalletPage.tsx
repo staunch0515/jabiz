@@ -344,10 +344,17 @@ export function WalletPage() {
             {kudos.data.map((row) => <MethodRow key={row.method} row={row} wallet={wallet.data} />)}
           </ul>
           <div className="-mx-4 flex flex-col">
-            <p className="text-muted-foreground px-4 pt-3 text-[13px] leading-relaxed" data-testid="wallet-hint">
-              {t('kudosPage.hint')}
-            </p>
-            <MethodLink />
+            {/* E-2: while Kudos cannot be moved out (the first launch) the words say so and how you are paid is
+                not offered; until that is known, the hint waits in grey. */}
+            {wallet.isPending ? (
+              <div className="px-4 pt-3" data-testid="wallet-hint-loading"><Bone.Bar width={90} /></div>
+            ) : (
+              <p className="text-muted-foreground px-4 pt-3 text-[13px] leading-relaxed" data-testid="wallet-hint"
+                data-open={String(wallet.data?.usable === true)}>
+                {t(wallet.data?.usable === true ? 'kudosPage.hint' : 'kudosPage.hintClosed')}
+              </p>
+            )}
+            {wallet.data?.usable === true && <MethodLink />}
             <Records />
           </div>
         </>

@@ -36,6 +36,7 @@
     向 Stripe 核实后定论：查询"没有"只有在晚于发送结束（`sendEndedAt`）至少 10 分钟时才是定论。Stripe 把执行过的请求的回答（含错误）保存在幂等键下，
     同一键重试余额不足或 5xx 永远得到同样的回答：这两者立即结束作业（`StripeTransferHandler.kept`），次日的新转账用新键。
     被驳回或被撤回（含部分）的转账使用户暂停，直到财务以 `QB_TRANSFER_HOLD_RELEASE` 放行；审核人的意见不写进用户可读的字段。
+    开通收款账户（`QB_PAYOUT_ONBOARD`）只在转账或银行提现至少一个开着时可行（两者都关即首次上线：422 `QB_PAYOUT_NOT_OPEN`，未发布算关；上线检查 E-2），已开通的账户照常读取、照常接收 Stripe 的通知；学者 App 按 `qb.app.wallet` 的 `usable` 同样收起"收款方式"与 `/wallet/payout|bank|transfer`（`wallet/PayoutsGate.tsx`）。
     开通链接只由本人的数据视图读取（默认数据视图的读权限是不授予任何角色的 `qb.payout.system`）。大额审批的准备人是收款人（平台挡住自审）。撤回按累计金额只记一次。新增 Stripe 交互照 `PayoutJobs` / `StripeTransferHandler` 的写法。
 
 另见（规则在别处，同样约束本目录）：
