@@ -17,7 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * F-S2c2b (D7): applying to become a Sponsor from the App (the Sponsor entry's signed-in join) is open only to whoever
  * lit the node the controlled parameter {@value QbParams#TREE_GATE_SPONSOR_APPLY} names, through the platform's
  * sign-up guard (its loads by the parameter's value, platform decision D80). Closed while the parameter is absent
- * (the default) or names no node to light; closed again after the lighting is revoked.
+ * (the default) or names no node to light; closed again after the lighting is revoked. An approved onboarding joins
+ * without it (the first launch's sponsors, Q119m).
  */
 // The Sponsor entry takes registrations (the signed-in join needs it), as in production.
 @org.springframework.test.context.TestPropertySource(properties = "jabiz.security.entries.sponsor.self-registration=true")
@@ -87,6 +88,23 @@ class SponsorApplyGateIT extends TreeItSupport {
             "Answers shared"));
         decide(revoker(), asked.get("approvalRequestId"), "APPROVE", null);
         refused(later);
+    }
+
+    @Test
+    void anApprovedSponsorJoinsWithoutTheGate() {
+        // The first launch's other sponsors are approved without the role (Q119m): they join as the direct one does,
+        // the gate closed (no parameter) or not lit by them.
+        String approved = verifiedUser(unique("fs2c2b-approved"));
+        String another = verifiedUser(unique("fs2c2b-approved-2"));
+        // Onboarded before the gate is named: applying is gated by it as well (QB_SPONSOR_APPLY_GATE).
+        onboard(approved);
+        onboard(another);
+        joined(approved);
+        Gate gate = gate();
+        nameGate(KEY, gate);
+        joined(another);
+        // Joining again changes nothing.
+        join(another).expectStatus().isNoContent();
     }
 
     @Test
