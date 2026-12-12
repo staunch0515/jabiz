@@ -268,7 +268,7 @@ class TopUpConfig {
             .item(ReconChecks.DISTRIBUTION_FINAL_MISSING, "en", "Ended publications without their final distribution "
                 + "settlement", "zh", "已结束但无最终结算的配送费", "ja", "終了後に最終精算がない配信料")
             .item(ReconChecks.DISTRIBUTION_PRICE_RANGE, "en", "Distribution prices outside the headquarters' "
-                + "range", "zh", "超出总部范围的配送费价目", "ja", "本部の範囲外の配信料の価格")
+                + "range", "zh", "超出平台范围的配送费价目", "ja", "プラットフォームの範囲外の配信料の価格")
             .item(ReconChecks.DISTRIBUTION_AT_FLOOR, "en", "Publications charged the least distribution price (a note)",
                 "zh", "按下限计费的配送费（仅提示）", "ja", "下限で計算した配信料（お知らせのみ）")
             .item(ReconChecks.AUDIENCE_REFUND_MISSING, "en", "Audience fees of ended publications not decided",
@@ -300,7 +300,7 @@ class TopUpConfig {
             .item(ReconChecks.EXPOSURE_FINAL_MISSING, "en", "Ended publications without their final exposure "
                 + "settlement", "zh", "已结束但无最终结算的曝光费", "ja", "終了後に最終精算がない露出料")
             .item(ReconChecks.EXPOSURE_PRICE_RANGE, "en", "Exposure prices outside the headquarters' range",
-                "zh", "超出总部范围的曝光价目", "ja", "本部の範囲外の露出単価")
+                "zh", "超出平台范围的曝光价目", "ja", "プラットフォームの範囲外の露出単価")
             .item(ReconChecks.EXPOSURE_UNIT_MISMATCH, "en", "Exposures bought without a price frozen, or a price "
                 + "without a purchase", "zh", "有已购次数却没有冻结单价，或有单价却没有已购", "ja",
                 "購入数があるのに単価が固定されていない、またはその逆")
@@ -348,8 +348,8 @@ class TopUpConfig {
 
             // Retired: named in the summaries of runs written before its rename (ReconChecks.RETIRED).
             .disabledItem(ReconChecks.DISTRIBUTION_PRICE_OUT_OF_RANGE, "en", "Distribution prices outside the "
-                + "headquarters' range (former name)", "zh", "超出总部范围的配送费价目（旧名）", "ja",
-                "本部の範囲外の配信料の価格（旧名）"));
+                + "headquarters' range (former name)", "zh", "超出平台范围的配送费价目（旧名）", "ja",
+                "プラットフォームの範囲外の配信料の価格（旧名）"));
     }
 
     /**

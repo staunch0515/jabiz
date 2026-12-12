@@ -316,9 +316,9 @@ public class PublishingConfig {
     @Bean
     StaticDictionary qbRewardMethodDictionary() {
         return StaticDictionary.define(RewardMethod.DICTIONARY, d -> d
-            .item(RewardMethod.PLATFORM, "en", "Kudos paid by QuizBuks", "zh", "平台支付学分",
-                "ja", "QuizBuks が Kudos を支払う")
-            .item(RewardMethod.SPONSOR_CASH, "en", "Cash from the sponsor", "zh", "发起方直接付现金",
+            .item(RewardMethod.PLATFORM, "en", "Kudos paid by the platform", "zh", "平台支付学分",
+                "ja", "プラットフォームがクドスを支払う")
+            .item(RewardMethod.SPONSOR_CASH, "en", "Cash from the Sponsor", "zh", "发起方直接付现金",
                 "ja", "主催者が現金で支払う")
             .item(RewardMethod.OFFLINE_REDEEM, "en", "In-store prize", "zh", "发起方线下兑付",
                 "ja", "主催者の店頭で引き換え")

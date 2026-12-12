@@ -49,8 +49,8 @@ export const distributionMessages = {
   zh: {
     pricesTitle: '配送费价目',
     pricesDescription: '每个运营商为配送费定价：发起方按开始答题的人数付费。比例为发布最高档位每 1 Kudos、每人收多少日元，单价保持在下限与上限之间；不设中奖名额上限的发布冻结最低预付。没有价目的运营商不收配送费。价目只影响保存之后提交的发布。',
-    ownDescription: '你的发起方按开始答题的人数支付这项配送费：比例为发布最高档位每 1 Kudos、每人收多少日元，单价保持在下限与上限之间；不设中奖名额上限的发布冻结最低预付。只有负责人可以在总部的范围内修改。',
-    rangeNote: '总部的范围（qb.distribution.rate.min|max、unit-floor.min|max、unit-ceiling.max、minimum-deposit.max）在平台的参数页修改：一位管理员提出，另一位发布。范围收窄不改已保存的价目；每日核对列出超出范围的价目。',
+    ownDescription: '你的发起方按开始答题的人数支付这项配送费：比例为发布最高档位每 1 Kudos、每人收多少日元，单价保持在下限与上限之间；不设中奖名额上限的发布冻结最低预付。只有负责人可以在平台的范围内修改。',
+    rangeNote: '平台的范围（qb.distribution.rate.min|max、unit-floor.min|max、unit-ceiling.max、minimum-deposit.max）在平台的参数页修改：一位管理员提出，另一位发布。范围收窄不改已保存的价目；每日核对列出超出范围的价目。',
     operator: '运营商',
     pickOperator: '选择运营商',
     noOperators: '还没有运营商。',

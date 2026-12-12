@@ -739,7 +739,7 @@ describe('the quiz editor', () => {
     await userEvent.click(within(dialog).getByRole('radio', { name: 'VIDEO_LINK' }))
     await userEvent.type(within(dialog).getByTestId('material-title'), 'Watch')
     await userEvent.type(within(dialog).getByTestId('material-url'), 'https://youtu.be/dQw4w9WgXcQ')
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Watching this video is enough to answer' }))
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Show this video on the home page' }))
     await userEvent.click(within(dialog).getByTestId('material-save'))
     await waitFor(() => expect(processCalls('QB_MATERIAL_SAVE')).toHaveLength(1))
     expect(processCalls('QB_MATERIAL_SAVE')[0]).toMatchObject({ kind: 'VIDEO_LINK',
@@ -755,10 +755,10 @@ describe('the quiz editor', () => {
     await userEvent.click(within(dialog).getByRole('radio', { name: 'VIDEO_LINK' }))
     expect(within(dialog).getByTestId('material-url')).toHaveAccessibleDescription(/Bilibili \(b23\.tv short links too\), Niconico, Dailymotion/)
     await userEvent.type(within(dialog).getByTestId('material-url'), 'https://www.bilibili.com/video/BV1GJ411x7h7')
-    const watch = within(dialog).getByRole('checkbox', { name: 'Watching this video is enough to answer' })
+    const watch = within(dialog).getByRole('checkbox', { name: 'Show this video on the home page' })
     expect(watch).toBeDisabled()
-    expect(within(dialog).getByTestId('material-watch-unavailable')).toHaveTextContent('does not tell how much was watched')
-    expect(watch).toHaveAccessibleDescription(/does not tell how much was watched/)
+    expect(within(dialog).getByTestId('material-watch-unavailable')).toHaveTextContent('cannot be the one shown on the home page')
+    expect(watch).toHaveAccessibleDescription(/cannot be the one shown on the home page/)
     await userEvent.clear(within(dialog).getByTestId('material-url'))
     await userEvent.type(within(dialog).getByTestId('material-url'), 'https://vimeo.com/76979871')
     expect(watch).toBeEnabled()
@@ -812,7 +812,7 @@ describe('the quiz editor', () => {
     const probe = within(dialog).getByTestId('material-video-probe') as HTMLVideoElement
     expect(probe.tagName).toBe('VIDEO')
     expect(probe).toHaveAttribute('src', 'https://videos.staging.quizbuks.com/quizbuks-demo-30s.mp4')
-    const watch = within(dialog).getByRole('checkbox', { name: 'Watching this video is enough to answer' })
+    const watch = within(dialog).getByRole('checkbox', { name: 'Show this video on the home page' })
     expect(watch).toBeEnabled()
     await userEvent.click(watch)
     // Not saved before its length was read.
@@ -864,7 +864,7 @@ describe('the quiz editor', () => {
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation')
     expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer')
     expect(within(dialog).getByTestId('material-page-hint')).toHaveTextContent('If this preview stays blank')
-    expect(within(dialog).getByRole('checkbox', { name: 'Watching this video is enough to answer' })).toBeDisabled()
+    expect(within(dialog).getByRole('checkbox', { name: 'Show this video on the home page' })).toBeDisabled()
     await expectAccessible()
   })
 
@@ -882,7 +882,7 @@ describe('the quiz editor', () => {
     expect(within(dialog).queryByTestId('material-video-probe')).not.toBeInTheDocument()
     // Before the preview's frame: axe cannot look into a frame in jsdom.
     await expectAccessible()
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Watching this video is enough to answer' }))
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Show this video on the home page' }))
     const probe = within(dialog).getByTestId('material-video-probe') as HTMLIFrameElement
     expect(probe.getAttribute('src')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?enablejsapi=1&origin=/)
     // The player says how long the video is: filled in, until the sponsor types.

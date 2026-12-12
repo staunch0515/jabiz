@@ -277,7 +277,7 @@ const zh: typeof en = {
     unknownDevice: '未知设备',
   },
   certification: {
-    names: { SPONSOR_APPLY: `${BRAND.names.zh} 赞助商认证`, REFERRER: `${BRAND.names.zh} 推荐人认证`,
+    names: { SPONSOR_APPLY: `${BRAND.names.zh} 发起方认证`, REFERRER: `${BRAND.names.zh} 推荐人认证`,
       TERMS_APP_UNDERSTOOD: '已理解：条款与隐私政策', CONTEST_RULES_UNDERSTOOD: '已理解：有奖活动规则',
       TERMS_SPONSOR_UNDERSTOOD: '已理解：发起方条款',
       BENEFIT_PROVIDER: `${BRAND.names.zh} 权益提供认证`, BENEFIT_SPONSOR: `${BRAND.names.zh} 权益赞助认证` },

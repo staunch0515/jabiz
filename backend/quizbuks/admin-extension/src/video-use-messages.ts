@@ -57,7 +57,7 @@ export const videoUseMessages = {
     status: '状态',
     pricing: '计价',
     period: '期间',
-    figures: '打开 / 曝光成功 / 去答题 / 合格',
+    figures: '打开 / 曝光成功 / 去挑战 / 合格',
     amount: '参考金额',
     revision: '版本',
     final: '已定稿',

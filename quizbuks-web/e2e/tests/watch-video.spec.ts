@@ -3,8 +3,8 @@ import { fundedSponsor, searchHome, taker, untilLive } from './play'
 import { reviewerFor } from './operators'
 
 /*
- * The video to watch (docs/quizbuks/plans/Q19-embedded-video.md): a sponsor ticks "Watching this video is enough to
- * answer" on a YouTube video in the console; once the publication is live, a taker's home shows the video's own player
+ * The video to watch (docs/quizbuks/plans/Q19-embedded-video.md): a sponsor ticks "Show this video on the home
+ * page" on a YouTube video in the Sponsor app; once the publication is live, a taker's home shows the video's own player
  * (YouTube without cookies, not playing by itself) with what answering earns and a Start button that starts the quiz.
  * The player is a stub page here: the test does not reach YouTube. Q75 (docs/quizbuks/plans/Q75-video-playback.md):
  * the stub speaks YouTube's player protocol back — its duration (which fills the console's duration field), its time

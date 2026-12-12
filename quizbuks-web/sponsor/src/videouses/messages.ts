@@ -101,7 +101,7 @@ const zh: typeof en = {
     figures: '数字',
     opens: '推送被打开',
     successes: '曝光成功',
-    goes: '去答题的人数',
+    goes: '去挑战的人数',
     qualified: '合格人数',
     fewer: '少于 {{n}}',
     fewerHint: '少于 {{n}} 的数字不显示，以保护学者的隐私。',
@@ -132,7 +132,7 @@ const zh: typeof en = {
     pricing: {
       FIXED: '固定价',
       PER_MILLE: '按每千次曝光成功',
-      PER_TAKER: '按每位去答题的学者',
+      PER_TAKER: '按每位去挑战的学者',
     },
     price: '价格（日元）',
     priceOf: {

@@ -47,7 +47,7 @@ const zh: typeof en = {
     overshoot: '超出已购 {{n}} 次（不计费）',
     usedUp: '已购的曝光已用完：发布将在一分钟内结束。',
     opens: '推送被打开',
-    goes: '去答题',
+    goes: '去挑战',
     fee: {
       title: '曝光费',
       price: '每次曝光 {{unit}}',

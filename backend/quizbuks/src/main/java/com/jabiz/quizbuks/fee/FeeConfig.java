@@ -551,8 +551,8 @@ public class FeeConfig {
         return StaticDictionary.define(QbFees.REQUEST_KIND_DICTIONARY, d -> d
             .item(QbFees.REQUEST_MANUAL, "en", "Fee charged by hand", "zh", "手工记费", "ja", "手動の料金")
             .item(QbFees.REQUEST_VOID, "en", "Invoice voided", "zh", "作废账单", "ja", "請求書の取消")
-            .item(QbFees.REQUEST_CREDIT, "en", "Platform fee Kudos granted by hand", "zh", "追加赠送平台费 Kudos",
-                "ja", "利用料 Kudos の追加付与")
+            .item(QbFees.REQUEST_CREDIT, "en", "Granted credit given by hand", "zh", "追加赠送额度",
+                "ja", "付与クレジットの追加")
             .item(QbFees.REQUEST_CREDIT_NOTE, "en", "Credit note by hand", "zh", "手工开贷项凭证", "ja",
                 "手動の返還インボイス"));
     }
