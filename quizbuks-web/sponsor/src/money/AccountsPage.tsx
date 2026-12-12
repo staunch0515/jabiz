@@ -35,7 +35,6 @@ import { formatYen } from './format'
 import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api'
 import { BillsSection } from './BillsSection'
 import { MONEY_QUERY } from './ids'
-import { useRewardSettings } from '../publishing/useRewardSettings'
 import './messages'
 
 /** How many publications the shortfall note names before "and N more" (board S25: two named). */
@@ -56,10 +55,9 @@ export function AccountsPage({ focusBills = false }: { focusBills?: boolean }) {
   const [topUp, setTopUp] = useState<TopUpTarget | null>(null)
   return (
     <section className="flex flex-col gap-6" data-testid="money-accounts">
-      {/* E-14: without the Kudos wallet the page has two accounts, and says so. */}
-      <AreaPageHeader title={t('money.title')} description={t(kudos ? 'money.intro' : 'money.introTwo')} />
+      <AreaPageHeader title={t('money.title')} description={t('money.intro')} />
       {kudos && <ShortNote onTopUp={() => setTopUp('KUDOS')} />}
-      <section aria-label={t(kudos ? 'money.accounts' : 'money.accountsTwo')} className="grid gap-4 lg:grid-cols-3">
+      <section aria-label={t('money.accounts')} className="grid gap-4 lg:grid-cols-3">
         {wallet.isPending ? (
           [0, 1, 2].map((i) => <CardPlaceholder key={i} />)
         ) : wallet.isError || !wallet.data ? (
@@ -132,13 +130,11 @@ function ShortNote({ onTopUp }: { onTopUp: () => void }) {
 }
 
 /** One account (board S25–28): its name, what it is for, the amount, its lines and its buttons. */
-function AccountCard({ id, amount, lines, actions, what }: {
+function AccountCard({ id, amount, lines, actions }: {
   id: 'wallet' | 'fee' | 'ai'
   amount: ReactNode
   lines: { key: string; label: string; value: ReactNode }[]
   actions: ReactNode
-  /** What the account is for, when it depends on a switch; otherwise its fixed text. */
-  what?: string
 }) {
   const { t } = useTranslation(SPONSOR)
   const name = t(`money.card.${id}.name`)
@@ -148,7 +144,7 @@ function AccountCard({ id, amount, lines, actions, what }: {
       <h2 id={`money-card-${id}-name`} className="text-[17px] font-extrabold">
         {name}
       </h2>
-      <p className="text-muted-foreground text-sm leading-relaxed">{what ?? t(`money.card.${id}.what`)}</p>
+      <p className="text-muted-foreground text-sm leading-relaxed">{t(`money.card.${id}.what`)}</p>
       <p className="text-[30px] leading-tight font-extrabold" data-testid={`money-card-${id}-amount`}>{amount}</p>
       <dl className="flex flex-col gap-1.5 text-sm">
         {lines.map((line) => (
@@ -201,7 +197,6 @@ function FeeCard({ wallet, onTopUp }: { wallet: SponsorWallet; onTopUp: () => vo
   const lang = i18n.language
   const { kudos } = useShellState()
   const [buying, setBuying] = useState(false)
-  const entryFee = useRewardSettings().data?.entryFeeEnabled === true
   const settings = useQuery({ queryKey: [...WALLET_QUERY, 'cash-settings'], queryFn: readCashSettings })
   const lots = useQuery({ queryKey: [...WALLET_QUERY, 'fee-lots', 'money'], queryFn: () => readFeeAccountLots(0, 100),
     enabled: wallet.feeCreditBalance > 0 })
@@ -223,8 +218,6 @@ function FeeCard({ wallet, onTopUp }: { wallet: SponsorWallet; onTopUp: () => vo
   return (
     <>
       <AccountCard id="fee" amount={yen(feeAccountAvailable(wallet))}
-        // E-14: the entry fees are named only while they can be charged (`qb.play.entry-fee.enabled`).
-        what={t(entryFee ? 'money.card.fee.what' : 'money.card.fee.whatNoEntryFee')}
         lines={lines}
         actions={<>
           <CardButton testId="money-card-fee-top-up" onClick={onTopUp}>{t('money.card.fee.topUp')}</CardButton>

@@ -41,10 +41,6 @@ interface Options {
   outstanding?: Record<string, unknown>[]
   ledger?: Record<string, unknown>[] | 'hang'
   rewardMethods?: string
-  /** E-14: `qb.play.entry-fee.enabled` as the reward methods' template gives it. */
-  entryFee?: boolean
-  /** E-3: `qb.fee.auto-pay.enabled` as the wallet's template gives it. */
-  autoPay?: boolean
   invoices?: Record<string, unknown>[]
   summary?: Record<string, unknown>
   months?: Record<string, unknown>[]
@@ -70,9 +66,8 @@ function server(options: Options = {}) {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED', company: '云岭茶舍' } }] })
       case '/api/queries/qb.sponsor.reward-methods':
-        return page([{ methods: options.rewardMethods ?? 'PLATFORM,OFFLINE_REDEEM', maxRewardPerAttempt: null,
-          entryFeeEnabled: options.entryFee ?? false }])
-      case '/api/queries/qb.sponsor.wallet': return page([{ ...WALLET, autoPay: options.autoPay ?? false }])
+        return page([{ methods: options.rewardMethods ?? 'PLATFORM,OFFLINE_REDEEM', maxRewardPerAttempt: null }])
+      case '/api/queries/qb.sponsor.wallet': return page([WALLET])
       case '/api/queries/qb.sponsor.cash-settings':
         return page([{ targets: 'KUDOS,CASH', defaultTarget: 'KUDOS', buyEnabled: true, sellEnabled: false }])
       case '/api/queries/qb.sponsor.fee-account-lots':
@@ -216,33 +211,6 @@ describe('the accounts (boards S25–28)', () => {
     expect(screen.queryByTestId('money-short-note')).toBeNull()
     expect(page).not.toHaveTextContent(/money\./)
     await expectAccessible()
-  })
-
-  it('say what the switches allow: two accounts without Kudos, no entry fees, no automatic payment (E-3, E-14)', async () => {
-    server({ rewardMethods: 'OFFLINE_REDEEM' })
-    open('/money/accounts')
-    const page = await screen.findByTestId('money-accounts')
-    await waitFor(() => expect(screen.queryByTestId('money-card-wallet')).toBeNull())
-    expect(page).toHaveTextContent('有两个账户，各有各的用处。AI 额度按学分写，平台费账户按日元写。')
-    expect(screen.getByRole('region', { name: '你的两个账户' })).toBeInTheDocument()
-    const fee = await screen.findByTestId('money-card-fee')
-    expect(fee).toHaveTextContent('付平台的费用：配送费、按条件计费、账单。')
-    expect(fee).not.toHaveTextContent('报名费')
-    const bills = screen.getByTestId('money-bills')
-    await waitFor(() => expect(bills).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）'))
-    expect(bills).not.toHaveTextContent('自动付')
-    expect(bills).not.toHaveTextContent('每月 1 日')
-  })
-
-  it('name the entry fees and the automatic payment once they are on (E-3, E-14)', async () => {
-    server({ entryFee: true, autoPay: true })
-    open('/money/accounts')
-    const page = await screen.findByTestId('money-accounts')
-    expect(page).toHaveTextContent('有三个账户')
-    const fee = await screen.findByTestId('money-card-fee')
-    await waitFor(() => expect(fee).toHaveTextContent('也收你的知识问答的报名费。'))
-    await waitFor(() => expect(screen.getByTestId('money-bills'))
-      .toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付'))
   })
 
   it('warn when the wallet may run short, naming the publications and leaving out those without a cap', async () => {

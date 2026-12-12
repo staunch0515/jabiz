@@ -11,8 +11,6 @@ const zh = {
     title: '资金',
     intro: `你在${BRAND.names.zh}有三个账户，各有各的用处。学分钱包与 AI 额度按学分写，平台费账户按日元写。`,
     accounts: '你的三个账户',
-    introTwo: `你在${BRAND.names.zh}有两个账户，各有各的用处。AI 额度按学分写，平台费账户按日元写。`,
-    accountsTwo: '你的两个账户',
     short: {
       title: '学分钱包可能不够：',
       text: '进行中和排期中的发布最多还要付 {{total}}（{{list}}），钱包里有 {{available}}。不够时奖励会排队，等你充值后补发。',
@@ -32,7 +30,6 @@ const zh = {
       fee: {
         name: '平台费账户',
         what: '付平台的费用：配送费、按条件计费、账单。也收你的知识问答的报名费。',
-        whatNoEntryFee: '付平台的费用：配送费、按条件计费、账单。',
         credit: '其中赠送额度',
         creditValue: '{{amount}}（{{date}}到期）',
         reserved: '为发布预留',
@@ -54,8 +51,7 @@ const zh = {
     exchange: { sellTitle: '换回平台费账户', buyTitle: '买学分', close: '关闭' },
     bills: {
       title: '账单',
-      hint: '上个月的费用结算完后开出（每月 2 日起）',
-      hintAutoPay: '上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付',
+      hint: '每月 1 日出上个月的；平台费账户里有钱时自动付',
       month: '{{month}} 月',
       monthWithYear: '{{year}} 年 {{month}} 月',
       what: '平台费：{{parts}}',
@@ -129,8 +125,6 @@ const en: Messages = {
     title: 'Money',
     intro: `You have three accounts with ${BRAND.names.en}, each for its own use. The Kudos wallet and the AI credit are in Kudos, the platform fee account in yen.`,
     accounts: 'Your three accounts',
-    introTwo: `You have two accounts with ${BRAND.names.en}, each for its own use. The AI credit is in Kudos, the platform fee account in yen.`,
-    accountsTwo: 'Your two accounts',
     short: {
       title: 'The Kudos wallet may run short: ',
       text: 'Your running and scheduled publications may still pay up to {{total}} ({{list}}), and the wallet holds {{available}}. When it runs short, rewards wait in line and are paid once you top up.',
@@ -150,7 +144,6 @@ const en: Messages = {
       fee: {
         name: 'Platform fee account',
         what: "Pays the platform's fees: distribution, audience rules and invoices. It also receives your quizzes' entry fees.",
-        whatNoEntryFee: "Pays the platform's fees: distribution, audience rules and invoices.",
         credit: 'Of which granted credit',
         creditValue: '{{amount}} (expires {{date}})',
         reserved: 'Set aside for publications',
@@ -172,8 +165,7 @@ const en: Messages = {
     exchange: { sellTitle: 'Move back to the fee account', buyTitle: 'Buy Kudos', close: 'Close' },
     bills: {
       title: 'Invoices',
-      hint: 'Issued for the month before once its fees are settled (from the 2nd)',
-      hintAutoPay: 'Issued for the month before once its fees are settled (from the 2nd); paid by themselves when the platform fee account has money',
+      hint: "Issued on the 1st for the month before; paid by themselves when the platform fee account has money",
       month: '{{monthName}}',
       monthWithYear: '{{monthName}} {{year}}',
       what: 'Platform fees: {{parts}}',
@@ -248,8 +240,6 @@ const ja: Messages = {
     title: '資金',
     intro: `${BRAND.names.ja}には用途の異なる 3 つの口座があります。クドスウォレットと AI クレジットはクドス、プラットフォーム利用料アカウントは円で表示します。`,
     accounts: '3 つの口座',
-    introTwo: `${BRAND.names.ja}には用途の異なる 2 つの口座があります。AI クレジットはクドス、プラットフォーム利用料アカウントは円で表示します。`,
-    accountsTwo: '2 つの口座',
     short: {
       title: 'クドスウォレットが足りなくなるかもしれません：',
       text: '公開中・予定の公開があと最大 {{total}}（{{list}}）を支払う可能性があり、ウォレットには {{available}} あります。足りないときは報酬が順番待ちになり、チャージ後に支払われます。',
@@ -269,7 +259,6 @@ const ja: Messages = {
       fee: {
         name: 'プラットフォーム利用料アカウント',
         what: 'プラットフォームの料金（配信料・条件別料金・請求書）を支払います。クイズの参加費もここに入ります。',
-        whatNoEntryFee: 'プラットフォームの料金（配信料・条件別料金・請求書）を支払います。',
         credit: 'うち付与クレジット',
         creditValue: '{{amount}}（{{date}}まで）',
         reserved: '公開のための確保',
@@ -291,8 +280,7 @@ const ja: Messages = {
     exchange: { sellTitle: '利用料アカウントに戻す', buyTitle: 'クドスを買う', close: '閉じる' },
     bills: {
       title: '請求書',
-      hint: '前月分の料金が確定してから発行（毎月 2 日から）',
-      hintAutoPay: '前月分の料金が確定してから発行（毎月 2 日から）。利用料アカウントに残高があれば自動で支払われます',
+      hint: '毎月 1 日に前月分を発行。利用料アカウントに残高があれば自動で支払われます',
       month: '{{month}} 月',
       monthWithYear: '{{year}} 年 {{month}} 月',
       what: 'プラットフォーム料金：{{parts}}',
