@@ -194,7 +194,7 @@ test('the home does not count; the video mode and the start page do; used up end
     await expect(viewer).toHaveCount(0)
 
     // 3b. The video mode counts another's horizontal video too (the requester, 2026-12-13): the onlooker opens it on
-    // the wide one, watches it for the seconds and leaves (what waits is sent as the page goes).
+    // the wide one, watches it for the seconds and leaves (the reports go within the interval, or as the page goes).
     const later = await browser.newContext({ baseURL: test.info().project.use.baseURL })
     const mode = await later.newPage()
     await players(mode)
@@ -206,10 +206,9 @@ test('the home does not count; the video mode and the start page do; used up end
     await expect(wideScreen.getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'landscape')
     await mode.waitForTimeout(times.watchMs)
     await mode.goto('/taker/account/preferences')
-    await mode.waitForTimeout(LEAVE_MS)
-    await later.close()
     await expect.poll(async () => (await figures(request, sponsor.token, wide)).successes,
       { message: 'the video mode counted the horizontal video', ...counted }).toBe(1)
+    await later.close()
 
     // 4. The start page counts the horizontal video on the screen (light, then dark).
     await page.goto(`/taker/p/${wide}`)
