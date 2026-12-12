@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { problemText } from '../qb/problems'
+import { readWallet, WALLET_QUERY } from '../wallet/api'
 import { BILLS_QUERY, downloadStatement, monthOf, PAID_QUERIES, payMonth, readBillMonths, type BillMonth } from './bills'
 import { formatYen } from './format'
 import './messages'
@@ -49,6 +50,9 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
   const queryClient = useQueryClient()
   const ref = useRef<HTMLElement>(null)
   const months = useQuery({ queryKey: [...BILLS_QUERY, before], queryFn: () => readBillMonths(before) })
+  // Board S24 (1797070605-2d77): "paid by themselves" and 「已付 · 自动」 only while automatic payment is on
+  // (`qb.fee.auto-pay.enabled`, the wallet's `autoPay`); otherwise a paid month is simply 「已付」.
+  const autoPay = useQuery({ queryKey: [...WALLET_QUERY, 'summary'], queryFn: readWallet }).data?.autoPay === true
   const download = useMutation({
     mutationFn: (period: string) => downloadStatement(period, lang),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: BILLS_QUERY }),
@@ -70,7 +74,7 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-5 py-4">
         <h2 id="money-bills-title" className="flex-1 text-lg font-extrabold">
           {t('money.bills.title')}</h2>
-        <span className="text-muted-foreground text-sm">{t('money.bills.hint')}</span>
+        <span className="text-muted-foreground text-sm">{t(autoPay ? 'money.bills.hintAutoPay' : 'money.bills.hint')}</span>
       </div>
       {months.isPending ? (
         <div className="flex flex-col gap-3 px-5 py-4" aria-hidden data-testid="money-bills-loading">
@@ -101,7 +105,7 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
                 month.state === 'UNPAID' ? 'text-warning' : 'text-primary')} data-testid="money-bill-state">
                 {month.state === 'UNPAID'
                   ? t('money.bills.unpaid', { amount: formatYen(month.owed, lang) })
-                  : t(`money.bills.states.${month.state}`)}
+                  : t(`money.bills.states.${month.state === 'PAID_AUTO' && !autoPay ? 'PAID' : month.state}`)}
               </span>
               {/* Fixed widths for the state (120px, as the board) and the buttons, so the totals stay in one column whether or not 付清 is shown. */}
               <span className="col-start-2 row-start-3 flex items-center justify-end gap-1 md:flex-[0_0_8rem]">
