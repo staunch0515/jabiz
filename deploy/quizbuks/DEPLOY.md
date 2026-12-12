@@ -137,9 +137,12 @@ JABIZ_MFA_KEY=<base64>
 # 商家邮件服务器密码的密封密钥（Q29）：丢失或更换后商家要重新输入密码
 JABIZ_SEAL_KEY=<base64>
 
-# 首个管理员：只在第一次启动（空库）时需要，见下文"首次启动之后"
-JABIZ_BOOTSTRAP_ADMIN_USER=admin
-JABIZ_BOOTSTRAP_ADMIN_PASSWORD=<强密码>
+# 首次启动：正式系统用首发配置（docs/quizbuks/first-launch-guide.md），不写首个管理员的两行（两者同时出现即拒绝启动）。
+# 试运行时另加 JABIZ_FIRST_LAUNCH_DRY_RUN=true；首发完成后删去这一行、加 QB_BOOTSTRAP_ADMIN_DONE=true（见下文"首次启动之后"）
+JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml
+# 不用首发配置的系统（以前建好的测试系统）改写首个管理员的两行，只在第一次启动（空库）时需要：
+# JABIZ_BOOTSTRAP_ADMIN_USER=admin
+# JABIZ_BOOTSTRAP_ADMIN_PASSWORD=<强密码>
 
 # 反向代理：只信任 Caddy 在 proxy 网络中的地址，使登录限流与登录记录看到真实的客户端地址
 #   docker inspect <Caddy 容器名> -f '{{(index .NetworkSettings.Networks "proxy").IPAddress}}'
@@ -379,8 +382,24 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 
 ### 5. 首次启动之后
 
+**正式系统用首发配置**（`docs/quizbuks/operations.md` §3"首发配置"、给需求方的一页说明 `docs/quizbuks/first-launch-guide.md`、两个账号 `docs/quizbuks/two-account-setup.md`；值班的人照做的顺序在 `docs/quizbuks/launch-day-platform-steps.md` 第 1、2 节）：
+
+1. **放好配置并试运行**：把需求方改好的配置目录（`first-launch.yml` 与 `sponsors/`，以 `docs/quizbuks/first-launch-sample/` 为底改出，真实邮箱只写在服务器上这一份）放到 `/opt/apps/<APP_NAME>/first-launch/`
+   （`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`）。`.env` 有 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`、没有 `JABIZ_BOOTSTRAP_ADMIN_*`、邮件已开启（`JABIZ_MAIL_ENABLED=true`），
+   再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 做第 4 节的部署：日志列出问题（逐条"位置 | 问题 | 怎么改"）或全部步骤后退出（容器会被重启而反复列出，看完即 `docker stop <APP_NAME>-app`）。核对日志中的每个邮箱。
+2. **正式运行**：删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`，在空库、空的文件卷上以下文"回滚"的方式重新部署当前的 SHA（Run workflow，`image-tag` 填当前的 SHA）。
+   完成时日志"首发：内容已就位，开始对外服务"；在那之前对外 503。内容阶段出错即退出，之后每次启动同样失败：按日志改配置，照"重置 staging"第 2–4 步的做法（换成本环境的名字）停应用、删库重建、清空文件卷，再从第 1 步重来。
+3. **等人阶段**：每个账号收到邀请，本人设密码、在 `/admin/` 登录并绑定二次验证，一分钟内得到配置的角色。
+   超级管理员的角色另要运维确认：日志 WARN 给出账号与 12 位指纹，与本人核对后写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`（逗号分隔）并重新部署当前的 SHA
+   （**平台 PR #1036 已在 `1.3/platform` 去掉这一步，同步到 `1.3/quizbuks` 之后删去这一段**）。
+4. **撤下配置**：首发完成（`DONE` 或 `EXPIRED`，报告邮件寄给 `report: true` 的账号）后，从 `.env` 删去 `JABIZ_FIRST_LAUNCH_CONFIG`、加 `QB_BOOTSTRAP_ADMIN_DONE=true`
+   （入口脚本在没有首个管理员的密码时要它），清空 `first-launch/`，再以"回滚"的方式重新部署当前的 SHA；上线前的设置检查 `env-check.sh` 应为 `0 error(s)`。
+   报告中剩下的人工事项（正式法律文本、负责人在发起方页面"加入"、等前提的开关、金额类提议等）照 `docs/quizbuks/launch-checklist.md` 2.2 以后各节做；两账号的做法下三条职责分离规则保持待发布。
+
+**不用首发配置时**（以前建好的测试系统；正式系统不用）：
+
 1. 以 `admin` 登录 `https://<本环境的域名>/admin/`，在右上角用户名 →"安全设置"中开启两步验证。
-2. 在"流程"中执行 `QB_SETUP`，再按 `docs/quizbuks/operations.md` §3 建财务管理员并由其发布 `QB_SETUP` 的提案（发布之前充值、入驻与提交发布一律被拒）。
+2. 在"流程"中执行 `QB_SETUP`，再按 `docs/quizbuks/operations.md` §3 建财务管理员并由其发布 `QB_SETUP` 的提案（发布之前充值、入驻与提交发布一律被拒）；两个账号的做法照 `docs/quizbuks/two-account-setup.md`。
 3. 从 `.env` 删去 `JABIZ_BOOTSTRAP_ADMIN_USER` 与 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`，加上 `QB_BOOTSTRAP_ADMIN_DONE=true`（入口脚本在密码与这一行都没有时拒绝启动；
    上线前的设置检查 `env-check.sh` 对留下的任何一个都报错），
    再以下文"回滚"的方式重新部署当前的 SHA（Run workflow，`image-tag` 填当前的 SHA，即 `docker inspect <APP_NAME>-app -f '{{.Config.Image}}'` 中冒号后的部分），
@@ -418,7 +437,7 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 
    - **`APP_NAME` 必须是 `quizbuks-staging`**：它决定 compose 的项目名与容器名。从 production 复制 `.env` 而忘了改它时，compose 会替换 production 的容器；
      workflow 在部署前检查这一行，不一致即停止。
-   - 平台密钥（`JABIZ_JWT_SECRET`、`JABIZ_INTEGRITY_KEY`、`JABIZ_MFA_KEY`、`JABIZ_SEAL_KEY`）与首个管理员的密码都**另外生成**，不与 production 共用。
+   - 平台密钥（`JABIZ_JWT_SECRET`、`JABIZ_INTEGRITY_KEY`、`JABIZ_MFA_KEY`、`JABIZ_SEAL_KEY`）与首个管理员的密码（用首个管理员时）都**另外生成**，不与 production 共用。
    - Stripe 只用测试模式的密钥（`sk_test_` / `rk_test_`）。在 Stripe 后台（测试模式）建两个端点 `https://staging.quizbuks.com/api/inbound/stripe` 与
      `/api/inbound/stripe-connect`（订阅的事件见 `docs/quizbuks/stripe-test-mode.md` §4.2），`STRIPE_WEBHOOK_SECRET` / `STRIPE_CONNECT_WEBHOOK_SECRET` 是
      **这两个端点各自的签名密钥**（`whsec_…`，由 Stripe 给出，不能自己生成：签名对不上时每个事件都被拒绝，充值停在 `OPEN`）。经 Cloudflare 时先做"3a. Cloudflare"。
@@ -461,23 +480,24 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 
 4. **清空上传的文件**（它们的记录已随库删除）：`docker run --rm -v "$FILES":/f alpine sh -c 'rm -rf /f/* /f/.[!.]*'`。
    `quizbuks-staging_secrets` 不用动（服务器上不在其中生成密钥）。
-5. **让首个管理员重新创建**：在 `/opt/apps/quizbuks-staging/.env` 中写回 `JABIZ_BOOTSTRAP_ADMIN_USER` 与**新的** `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`，
+5. **让首个管理员重新创建**（不用首发配置时；用首发配置演练正式上线的，照下面的 5'）：在 `/opt/apps/quizbuks-staging/.env` 中写回 `JABIZ_BOOTSTRAP_ADMIN_USER` 与**新的** `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`，
    删去 `QB_BOOTSTRAP_ADMIN_DONE=true`。平台密钥可以不变（空库用原来的密钥没有问题），也可以按"`.env`"一节重新生成，顺便演练换密钥。
 6. **重新部署同一个版本**：`/opt/infra/scripts/deploy-app.sh "$APP" "$SHA"`（或 Run workflow，分支 `1.3/quizbuks`，`image-tag` 填 `$SHA`），
    再 `docker logs -f "$APP-app"` 直到健康、没有 `Platform check failed`。
 7. **外部的旧测试数据**：Stripe（测试模式）中旧的顾客与 Connect 账户还在，可在 Developers 中"删除所有测试数据"（端点与签名密钥不受影响）；
    登录过 staging 的浏览器与已安装的 App 的会话都已失效，清掉 `staging.<基础域名>` 的站点数据再开始。
 
-**以首发配置恢复样板**（`operations.md` §7.49，Q119m）：第 5 步改为下面的做法，第 6 步照旧。
+**以首发配置演练正式上线、或恢复样板**（`operations.md` §3"首发配置"、§7.49，Q119m）：第 5 步改为下面的做法，第 6 步照旧。
+样板的配置 `docs/quizbuks/first-launch-samples/` **还不在仓库**（等需求方的 5 个包文件，`operations.md` §7.49）：在那之前样板只能手工重建，首发的演练用示例 `docs/quizbuks/first-launch-sample/`（两个账号，同正式系统的做法）。
 
-5'. **首发配置代替首个管理员**：把仓库的 `docs/quizbuks/first-launch-samples/`（`first-launch.yml` 与 `sponsors/`）复制到服务器的
+5'. **首发配置代替首个管理员**：把配置目录（演练正式上线用 `docs/quizbuks/first-launch-sample/`，样板入库后用 `docs/quizbuks/first-launch-samples/`；都是 `first-launch.yml` 与 `sponsors/`）复制到服务器的
    `/opt/apps/quizbuks-staging/first-launch/`（`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`），按测试系统改其中账号的邮箱（须能收信、在 `allowedEmailDomains` 中）。
    在 `.env` 中**删去** `JABIZ_BOOTSTRAP_ADMIN_USER` 与 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、删去 `QB_BOOTSTRAP_ADMIN_DONE=true`，加
    `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`，先再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 部署一次（试运行：日志列出问题或步骤后退出；容器会被重启而反复列出，看完即 `docker stop`），
    核对后删去 `JABIZ_FIRST_LAUNCH_DRY_RUN` 再部署（第 6 步）。邮件须已开启（`JABIZ_MAIL_ENABLED=true`）。首发完成（`DONE` 或 `EXPIRED`）后删去 `JABIZ_FIRST_LAUNCH_CONFIG`、
    加 `QB_BOOTSTRAP_ADMIN_DONE=true`、清空 `first-launch/`，再部署。内容阶段出错即从第 2 步（停应用、删库、清文件）重来。
 
-然后从"5. 首次启动之后"（`operations.md` §3）开始演练；首个管理员开启两步验证、`QB_SETUP` 的提案发布之后，照第 3 步改回 `.env`
+然后从"5. 首次启动之后"（`operations.md` §3）开始演练：用首发配置的照其第 1–4 步（与正式那天相同）；用首个管理员的，首个管理员开启两步验证、`QB_SETUP` 的提案发布之后，照"不用首发配置时"第 3 步改回 `.env`
 （删 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、加 `QB_BOOTSTRAP_ADMIN_DONE=true`）并重新部署，这一步本身也是演练的一部分。
 
 ## 从 1.2 切到 1.3（一次性，2026-10-28）

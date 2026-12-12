@@ -79,7 +79,7 @@
 | 参数 | 含义 | 类型 | 首发的值 | values（整行复制） |
 |---|---|---|---|---|
 | `qb.transfer.enabled` | 每日自动转账 | 开关 | `false`（取得法务意见前保持关） | `{"paramKey": "qb.transfer.enabled", "value": false, "valueKind": {"type": "bool"}}` |
-| `qb.reward.default-methods` | 所有发起方都可用的奖励方式，逗号分隔：`PLATFORM`、`SPONSOR_CASH`、`OFFLINE_REDEEM`、`DIGITAL_PRIZE` | 文字，至多 50 字 | 空（首发：没有任何方式，点亮节点或单独开通才有） | `{"paramKey": "qb.reward.default-methods", "value": "", "valueKind": {"type": "text", "maxLength": 50}}` |
+| `qb.reward.default-methods` | 所有发起方都可用的奖励方式，逗号分隔：`PLATFORM`、`SPONSOR_CASH`、`OFFLINE_REDEEM`、`DIGITAL_PRIZE` | 文字，至多 50 字 | 空（首发：没有任何方式，点亮节点或单独开通才有；上线时用哪条路**待需求方定（2026-12-12 检查）**，见 `launch-checklist.md` 开头的第 3 件事） | `{"paramKey": "qb.reward.default-methods", "value": "", "valueKind": {"type": "text", "maxLength": 50}}` |
 | `qb.reward.max-per-attempt` | 每次答题可得的最高奖励（0 = 不限；上限由法务给出） | Kudos | 0 | `{"paramKey": "qb.reward.max-per-attempt", "value": "0", "valueKind": {"type": "monetary", "currency": "JPY", "scale": 0}}` |
 | `qb.legal.max-announce-days` | 法律文本最长可提前预告几天 | 整数天，至多 3 位 | 180 | `{"paramKey": "qb.legal.max-announce-days", "value": "180", "valueKind": {"type": "numeric", "precision": 3, "scale": 0}}` |
 | `qb.ai.enabled` | 发起方可否用 AI 出题 | 开关 | `true`，但要等 AI 使用说明（法律文本 `AI_NOTICE`）发布之后才发布这条 | `{"paramKey": "qb.ai.enabled", "value": true, "valueKind": {"type": "bool"}}` |

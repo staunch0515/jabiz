@@ -3,6 +3,8 @@
 依据：`01-requirements-analysis.md`（含第 0 节已确认的决定）与需求原文。本文件是 QuizBuks 的应用设计；
 它依赖的平台能力（第 10 节，G*）在 `1.2/platform` 上另写平台设计与决策（`docs/design/`、`09-decisions.md`），不在本文件中展开。
 
+> **用词（2026-12-12 注）**：文中的"答题人""商家""商户"是 F-F5 之前的旧称，即现在的"学者""发起方"（`glossary.md`）；第 1 节的入口与第 2–4 节标了注的地方已按现状改写，其余以各模块的 `CLAUDE.md` 为准。
+
 未回答的问题按下列**缺省**设计，回答后再改（文中以【缺省 Qn】标出）：
 
 | 问题 | 缺省 |
@@ -45,20 +47,24 @@ deploy/quizbuks/             docker-compose 与部署说明
 docs/quizbuks/               本文件等
 ```
 
-一个可部署的 jar 提供三个前端与接口：
+一个可部署的 jar 提供下列前端与接口（2026-12-12 照 `application.yml` 的 `jabiz.security.entries` 与 `build.gradle.kts` 的 `spa(...)` 改写；裸域名转到 `/biz/`，`jabiz.web.root-redirect`，§7.5）：
 
 | 路径 | 前端 | 登录入口（G1） | 接受的角色 | 自助注册（授予） | 要求已验证才能登录 |
 |---|---|---|---|---|---|
-| `/` | `quizbuks-web/app`（PWA） | `app` | `QB_TAKER` | 是（`QB_TAKER`，`QB_APP_SELF_REGISTRATION`） | 否：未验证可登录浏览，QuizBuks 的写入一律要求已验证 |
-| `/sponsor/` | `quizbuks-web/sponsor` | `sponsor` | `QB_SPONSOR`（且入驻已通过才能发布） | 是（`QB_SPONSOR`，`QB_SPONSOR_SELF_REGISTRATION`） | 否（Q40 起；经 Facebook、LINE 开的账号在本人会话中验证）：写入一律要求已验证，`VerifiedEmailWritesIT` 守住 |
-| `/admin/` | 平台管理系统的通用页面 + QuizBuks 扩展页 | `admin` | `ADMIN`（首个管理员）/ `QB_ADMIN_SUPER` / `QB_ADMIN_CONTENT` / `QB_ADMIN_FINANCE`（`QB_ADMIN_ROLES` 可改） | 否 | 否 |
+| `/taker/` | `quizbuks-web/app`（学者 App，PWA） | `app` | `QB_TAKER` | 是（`QB_TAKER`，`QB_APP_SELF_REGISTRATION`） | 否：未验证可登录浏览，QuizBuks 的写入一律要求已验证 |
+| `/sponsor/` | `quizbuks-web/sponsor`（发起方页面） | `sponsor` | `QB_SPONSOR`（且入驻已通过才能发布） | 是（`QB_SPONSOR`，`QB_SPONSOR_SELF_REGISTRATION`） | 否（Q40 起；经 Facebook、LINE 开的账号在本人会话中验证）：写入一律要求已验证，`VerifiedEmailWritesIT` 守住 |
+| `/operator/` | 平台管理系统的通用页面 + QuizBuks 扩展页（运营商管理系统，Q48a） | `operator` | `QB_OPERATOR`（要求二次验证） | 否 | 否 |
+| `/admin/` | 平台管理系统的通用页面 + QuizBuks 扩展页 | `admin` | `ADMIN`（首个管理员）/ `QB_ADMIN_SUPER` / `QB_ADMIN_CONTENT` / `QB_ADMIN_FINANCE`（`QB_ADMIN_ROLES` 可改），首发配置时另有待命角色 `FIRST_LAUNCH_PENDING` | 否 | 否 |
+| `/shopify/` | `quizbuks-web/shopify`（Shopify 内嵌页，不在首次上线） | `shopify` | `QBS_SHOP` | 是（`QBS_SHOP`，以 Shopify 的会话令牌 `external-token`） | 否 |
+
+另有两个不登录的静态前端：招商网站 `/biz/`（`quizbuks-web/biz`）与 Shopify 应用的公开页 `/shopify-app/`（`quizbuks-web/shopify-site`）。
 
 不用 pnpm 工作区：`pnpm app:check` 读每个 SPA 目录自己的 lockfile，Gradle 只把 SPA 自己的目录与平台的包作为构建输入（`plans/QP-pages.md` 第 1 节）。
-`jabizApp` 以 `spa("/", "../../quizbuks-web/app", entry = "app", pwa = Pwa.ON)`、`spa("/sponsor", "../../quizbuks-web/sponsor", entry = "sponsor")`
-与 `spa("/admin", "../../frontend", entry = "admin")` 构建三者；`application.yml` 不写 `jabiz.web.spa`（用 jar 中的缺省）。
+`jabizApp` 以 `spa("/taker", "../../quizbuks-web/app", entry = "app", pwa = Pwa.ON)`、`spa("/sponsor", …, entry = "sponsor")`、`spa("/admin", "../../frontend", extension = "admin-extension", entry = "admin")`、
+`spa("/operator", "../../frontend", extension = "admin-extension", entry = "operator")`、`spa("/shopify", …, entry = "shopify")` 与两个静态前端构建；`application.yml` 不写 `jabiz.web.spa`（用 jar 中的缺省）。
 
-三个入口**分开登录**：入口决定接受哪些角色，签发的令牌只带这些角色的权限（同一邮箱既是答题人又是商家时，在 App 中拿不到商家权限，反之亦然）。
-入口的机制属于平台（G1），本应用只声明三个入口与各自的角色（`application.yml`，Q2 D-Q2-1）。"待激活"即邮箱未验证（不另设状态）。
+各入口**分开登录**：入口决定接受哪些角色，签发的令牌只带这些角色的权限（同一邮箱既是学者又是发起方时，在 App 中拿不到发起方的权限，反之亦然）。
+入口的机制属于平台（G1），本应用只声明各入口与各自的角色（`application.yml`，Q2 D-Q2-1）。"待激活"即邮箱未验证（不另设状态）。
 
 ## 2. 角色与权限
 
@@ -66,7 +72,7 @@ docs/quizbuks/               本文件等
 |---|---|
 | `QB_TAKER` | `qb.play`（浏览发布、答题）、`qb.me`（本人资料、钱包、流水、消息）、`qb.payout.onboard`（开通收款账户）、`qb.account.read`（本人资料与登录记录，Q2）、`qb.sponsor.avatar.read`（发布人头像，Q2）、`qb.sponsor.app`（Q68：App 中的“我的商户”，见下） |
 | `QB_SPONSOR` | `qb.sponsor.me`、`qb.content.write`、`qb.content.file.read`（读内容文件，Q3；Q5 再授予答题人）、`qb.ai.use`、`qb.publication.write`、`qb.topup`、`qb.sponsor.finance.read`、`qb.broadcast.write`、`qb.account.read`、`qb.sponsor.avatar.read`、`document.archive.read`（Q9d：下载本人签发的充值收据）、`qb.stats.read`（Q9e：本人发布的分析，只有汇总；管理员角色不持有，E-10）、`qb.sponsor.app`（Q68） |
-| `QB_ADMIN_CONTENT` | `qb.admin.users.read`、`qb.admin.quiz.read`（只读全部模版与版本，Q3）、`qb.content.file.read`、`qb.review.sponsor`、`qb.review.publication`、`qb.admin.content.write`（下架发布：管理员暂停、恢复、结束，Q10b；以后 FAQ、条款、公告）、`qb.sponsor.avatar.read`、`approval.decide`、`task.read`、`qb.topup.bank.approve`（Q13a：审批财务登记的银行转账充值） |
+| `QB_ADMIN_CONTENT` | `qb.admin.users.read`、`qb.admin.quiz.read`（只读全部模版与版本，Q3）、`qb.content.file.read`、~~`qb.review.sponsor`、`qb.review.publication`~~（F-S1 起审核只归运营商，`QbRoles`）、`qb.admin.content.write`（下架发布：管理员暂停、恢复、结束，Q10b；以后 FAQ、条款、公告）、`qb.sponsor.avatar.read`、`approval.decide`、`task.read`、`qb.topup.bank.approve`（Q13a：审批财务登记的银行转账充值） |
 | `QB_ADMIN_FINANCE` | `qb.admin.users.read`、`qb.admin.finance.read`、`qb.payout.review`、`qb.reconcile`、`qb.sponsor.avatar.read`、`ledger.read`、`report.issue`、`report.archive.read`（Q9c：读已签发的月报）、`approval.decide`、`task.read`、`control.publish`（发布受控变更，超级管理员不持有）与 `approval.read`（读受控变更 `SysControlChange` 与审批规则，没有它就看不到要发布的提案）、`qb.journal.export`、`qb.journal.confirm`、`file.generated.read`（Q9d：分录导出、记录外部凭证号、下载存档的 CSV）、`qb.topup.bank.record`、`qb.topup.bank.approve`（Q13a：登记银行转账的到账；审批另一位登记的）|
 | `QB_ADMIN_SUPER` | 上述全部（`control.publish`、`inbound.read` 与 `approval.decide` 除外：Q10b 的职责分离 `QbSodRules`）+ `qb.admin.users.ban`、`platform.param.read`、`control.propose`、平台安全管理权限、`security.protected-change.decide` 与 `approval.read`（平台 16u，D51：两位超级管理员互为受保护授权的四眼，一位申请、另一位审批；不是 `approval.decide`）（不再有 `platform.param.write`，见下） |
 
@@ -75,7 +81,7 @@ docs/quizbuks/               本文件等
 （只有调用者本人的行）：`qb.app.my-sponsor`、`qb.app.sponsor-publications`、与发起方页面共用的 `qb.sponsor.dashboard`、`qb.sponsor.analytics.trend`，流程 `QB_PUBLICATION_PAUSE` / `_RESUME`。
 不是商户的答题人什么也读不到（零或无行）；动 Kudos 的一切（充值、发布、现金与兑换的处理）仍只在发起方页面。以后要给 App 加商户的操作，同样只能是不动 Kudos、可撤回的。
 
-| `QB_OPERATOR` | 运营商的成员（Q48a，`plans/Q48-operators.md`，只在入口 `operator` / `/operator/`，要求二次验证）：`qb.operator.use`（本运营商的页面、模板与动作，每个动作再查成员关系）、`qb.review.sponsor`、`qb.review.publication`、`approval.decide`、`task.read`（审核为终审）、`qb.admin.quiz.read`、`qb.admin.publication.read`、`qb.content.file.read`、`qb.sponsor.avatar.read`、`qb.redemption.void`、`qb.digital.resolve`（不动钱的争议）、`qb.country.read`。不持有用户资料、财务、法律文本、参数、角色与运营商管理。持有 `approval.decide`，是受保护的授权：只经平台的角色分配与四眼 |
+| `QB_OPERATOR` | 运营商的成员（Q48a，`plans/Q48-operators.md`，只在入口 `operator` / `/operator/`，要求二次验证）：`qb.operator.use`（本运营商的页面、模板与动作，每个动作再查成员关系）、`qb.review.sponsor`、`qb.review.publication`、`approval.decide`、`task.read`（审核为终审）、`qb.admin.quiz.read`、`qb.admin.publication.read`、`qb.content.file.read`、`qb.sponsor.avatar.read`、`qb.redemption.void`、`qb.digital.resolve`（不动钱的争议）、`qb.country.read`。不持有用户资料、财务、法律文本、参数、角色与运营商管理。持有 `approval.decide`，是受保护的授权：只经平台的角色分配与四眼；F-S2 起另有 `qb.tree.edit`、`qb.review.tree`、`qb.tree.lit.revoke`、`qb.admin.tree-state.read` 等（以 `setup/QbRoles.java` 的 `OPERATOR_PERMISSIONS` 为准） |
 
 - Q48a 的总部权限：`qb.admin.operators.read`（运营商、成员、商户归属；内容与财务管理员，超级管理员随之持有）、`qb.admin.operators.write`（建与改运营商、添加与移除成员、改派商户；超级管理员）、`qb.admin.spot-check`（抽查运营商的审核；内容管理员与超级管理员）。
 - 另有两个公用权限（Q1）：`qb.country.read`（读国家字典，五个角色都有）、`qb.setup`（执行 `QB_SETUP`，超级管理员；平台的 `ADMIN` 角色持有全部权限）。
@@ -90,6 +96,8 @@ docs/quizbuks/               本文件等
 
 ## 3. 领域模型
 
+> **2026-12-12 注**：本节写到 Q88 前后的模型。之后的实体（知识结构图 `QbTree` / `QbTreeLit` 等、成就 `QbAchievement`、屏蔽 `QbBlock`、资源库、共享视频、曝光、平台费账户与 AI 额度等）以各模块的 `CLAUDE.md` 为准（`backend/quizbuks/src/main/java/com/jabiz/quizbuks/<模块>/CLAUDE.md`：`tree`、`achievement`、`block`、`asset`、`sharedvideo`、`exposure`、`fee`、`operator` 等），这里不重复。
+
 记号：**T** = 时态实体（只追加，有历史）；**W** = 只写一次（`t.writeOnce()`）；**P** = 普通表（可更新，平台的非时态实体，用于高频计数与工作状态）。
 金额字段一律 `Monetary(JPY, scale 0)`，界面显示为 "Kudos"（见 7.4）。时间一律来自注入的 `Clock`。
 
@@ -101,15 +109,15 @@ docs/quizbuks/               本文件等
 | `QbSponsor` | T | 主键 `onboardingId`；`userId`（文本，不可变、唯一）、`contactName`（商家的名字，随入驻审核）、`company`、`intro`（Markdown）、`avatar`（文件，策略 `qb.sponsor-avatar`）；`processOnly`：`reviewStatus`（PENDING / APPROVED / REJECTED，状态机）、`termsAcceptedAt`、`approvalRequestId`、`submittedAt`、`approvedAt`、`rejectReason`、`rejectedAt`、`revision`、`editedAt`；Q87：`billingMode`（PREPAID / POSTPAID，空 = 受控参数 `qb.fee.default-billing-mode`）、`creditLimit`（后付的信用额）、`billingReason`、`billingSetBy` / `billingSetAt`（只经 `QB_OPERATOR_BILLING_SET`） | 商家入驻（审批对象 `qb.sponsor`）；发布人的公开信息来自这里（U-10 发布人名称 / 头像）；平台费的计费方式由所属运营商（或总部）按商户设（Q87） |
 | `QbTakerAvatar` | P（Q114） | 主键 `userId`（一人一行）；`kind`（`INITIAL` / `PRESET` / `PHOTO`）、`preset`（`AvatarPresets.CODES` 之一）、`photo`（文件，策略 `qb.taker-avatar`，Q114b：JPEG / PNG ≤ 2 MB、重新编码、`privateMetadata()`、上传与读取 `qb.me`）、`editedAt` | 学者本人的头像（`docs/quizbuks/plans/impl/Q114.md`）：只有本人经 `me:` 视图与模板 `qb.app.avatar` 读到，没有行即首字；只经 `QB_AVATAR_SET` 写入，换下或去掉的照片当即删除；删除账号时删除（照片由平台清扫） |
 | `QbUserBan` | T | 主键 `banId`；`userId`（引用平台用户，不可变、唯一）；`processOnly`：`banned`、`reason`、`bannedAt` / `bannedBy`、`liftedAt` / `liftedBy` / `liftNote`、`revision` | 封禁（Q2 D-Q2-4）：与资料分开，没有资料的人也能封禁；历史即封禁与解封的记录 |
-| `QbOperator` | P（Q48a） | 主键 `operatorId`；`name`、`contactName`、`contactEmail`、`collection`（PLATFORM；DIRECT 留给以后的直接收款）、`status`（ACTIVE / SUSPENDED）、`note`、`createdAt` / `createdBy`、`revision` | 运营商（代理商）。直营（总部）没有记录：没有归属的商户即总部的 |
+| `QbOperator` | P（Q48a） | 主键 `operatorId`；`name`、`contactName`、`contactEmail`、`collection`（PLATFORM；DIRECT 留给以后的直接收款）、`status`（ACTIVE / SUSPENDED）、`note`、`createdAt` / `createdBy`、`revision` | 运营商（代理商）。F-S1 起**每个发起方都属于一个运营商**（平台自己的发起方属于缺省运营商，首发配置建立）；原来"没有归属即总部的"已不适用 |
 | `QbOperatorMember` | P（Q48a） | `operatorId`、`userId`（引用平台用户：登录检查按 UUID 读）、`lead`、`operatorActive`（随运营商的状态，登录检查只读本人的行）、`addedAt` / `addedBy`、`removedAt` / `removedBy` | 成员关系；移除只写移除时间（抽查按决定时的成员关系判断），一人同时只属于一个运营商（部分唯一索引） |
-| `QbSponsorOperator` | P（Q48a） | `userId`（唯一）、`operatorId`、`assignedAt` / `assignedBy`、`reason` | 商户的归属；没有行即总部的；改派的历史在平台审计中 |
+| `QbSponsorOperator` | P（Q48a） | `userId`（唯一）、`operatorId`、`assignedAt` / `assignedBy`、`reason` | 发起方的归属（F-S1 起每个发起方都有一行）；改派的历史在平台审计中 |
 | `QbReviewSpotCheck` | P（Q48a） | `decisionId`（平台审批决定，唯一）、`result`（OK / PROBLEM）、`note`、`checkedAt` / `checkedBy` | 总部对运营商审核的抽查 |
 | `QbCountry` | T（字典） | `code`（ISO 3166-1）、`name`（多语言）、`regions`（多值：GLOBAL、JP、CN、US、EUROPE、ASIA、NORTH_AMERICA、SOUTH_AMERICA） | 【缺省 Q7】国家到地区的映射。平台没有多值字段：`regions` 存为按固定顺序、以逗号连接的地区代码（`GLOBAL,JP,ASIA`），总含 GLOBAL（Q1）。只经流程写入（`QB_SETUP` 导入） |
 | `QbPayoutAccount` | P（Q6b） | `userId`（唯一）、`provider`（STRIPE_CONNECT）、`externalAccountId`（唯一，`f.masked(qb.admin.finance.read, LAST4)`）、`country`、`status`（PENDING / ENABLED / RESTRICTED / DEAUTHORIZED）、`payoutsEnabled`、`detailsSubmitted`、`requirementsDue`、`stripeUpdatedAt`（以上 `processOnly`，由 Stripe 的 Connect 通知更新，只取更新的报告） | 用户的收款账户；银行信息由 Stripe 保存，平台不存银行账号。普通表（不是计划中的时态表）：通知按 Stripe 账户号查找，且只有表的唯一约束能保证一个 Stripe 账户只属于一个用户；历史由平台审计保留。开通链接另存普通表 `QbPayoutOnboarding`（每人一行、覆盖，只有本人的数据视图给出） |
 
-| `QbCertificate` | P（Q77） | 主键 `certificateId`；`userId`、`certification`、`certificationVersion`、`heldFrom`、`validUntil`（与前三项唯一：同一段持有一张）、`holderName`（签发时冻结）、`verifyKey`（随机 128 位，唯一）、`language`、`issuedAt` | 本人签发的证书（`plans/Q77-certificates.md`），只经 `QB_CERTIFICATE_ISSUE` 插入；PDF 是平台单据 `qb.certificate`（主体即此行）。`QbUserSettings` 另有 `publicHandle`（唯一）与 `publicPage`（缺省关闭）：公开认证页 `/taker/u/<名>`。F-S2c 起暂停签发（D8）；F-S2c2b 删去认证与轮（D1）之后，已签发的照常有效："我的认证"列出仍有效的，`qb_certification_record` 只读保留，供核实页与学者公开页读之前记下的撤销 |
-| `QbSponsorCertification` | P（Q88a） | 主键 `certificationId`；`sponsorId`、`name` 与 `description`（多语言 `I18nText`）、`validityDays`（30–3650）、`certificationVersion`（商户升版）、`status`（`ACTIVE` / `RETIRED`）、`createdAt`、`updatedAt` | 商户自己的认证（`plans/Q88-sponsor-certifications-entry-fee.md`），在轮、记录、前置、证书中的键是 `sp:<certificationId>`（四张表的 `certification` 列改为文本，目录不变）。~~`QB_SPONSOR_CERTIFICATION_CREATE` / `_UPDATE` / `_RETIRE`、`QB_SPONSOR_ROUND_SET` / `_CLOSE`、0 奖励的轮与受控开关 `qb.certification.sponsor-rounds.enabled`~~已由 F-S2c2 删去（D6）：之前的行只读，供已持有的记录与已签发的证书（D8）显示名字与颁发方；之前登记的轮不再记入合格、不再显示 |
+| `QbCertificate` | P（Q77；F-S5 起为节点证书，不写有效期，见 `tree/CLAUDE.md`） | 主键 `certificateId`；`userId`、`certification`、`certificationVersion`、`heldFrom`、`validUntil`（与前三项唯一：同一段持有一张）、`holderName`（签发时冻结）、`verifyKey`（随机 128 位，唯一）、`language`、`issuedAt` | 本人签发的证书（`plans/Q77-certificates.md`），只经 `QB_CERTIFICATE_ISSUE` 插入；PDF 是平台单据 `qb.certificate`（主体即此行）。`QbUserSettings` 另有 `publicHandle`（唯一）与 `publicPage`（缺省关闭）：公开认证页 `/taker/u/<名>`。F-S2c 起暂停签发（D8）；F-S2c2b 删去认证与轮（D1）之后，已签发的照常有效："我的认证"列出仍有效的，`qb_certification_record` 只读保留，供核实页与学者公开页读之前记下的撤销 |
+| ~~`QbSponsorCertification`~~ | — | — | 已删除：认证与轮由 F-S2c 删去，代之以知识结构图的节点（`certification/CLAUDE.md`） |
 
 ### 3.2 内容：模版、版本、题目、资料
 
@@ -190,6 +198,8 @@ docs/quizbuks/               本文件等
 
 ## 4. 账本
 
+> **2026-12-12 注**：本节写到 Q88 为止。F-M1～F-M15 加了科目 2180 平台费预付款、2190 发起方平台费 Kudos（赠送额度）、5140 推广费用（赠送的平台费 Kudos）（`wallet/QbLedger.java`），记费种类在 `MONTHLY` / `MANUAL` 之外有 `AUDIENCE`、`DISTRIBUTION`、`EXPOSURE`、`AI`（`fee/FeeRules.KINDS`），账单多了部分付款的状态 `PARTIAL`，付账单与记费按**赠送额度 → 现金**的顺序分摊（F-M1，不再只从现金账户）。这些科目、分录、核对与月报分类以 `operations.md` §7.55 与 `fee/CLAUDE.md` 为准，下表与 §4.2 不再逐条补。
+
 ### 4.1 科目（本位币 JPY，小数位 0）
 
 | 代码 | 名称 | 类型 | 维度 |
@@ -229,7 +239,7 @@ docs/quizbuks/               本文件等
 | 现金换学分 / 学分换回现金（Q87，1 : 1；来源 `QbKudosExchange`） | `QB_KUDOS_BUY` / `QB_KUDOS_SELL` | 2160（商家）/ 2110（商家） | 2110（商家）/ 2160（商家） |
 | 平台费记费（Q87：月费 `qb.fee.monthly` 或手工；税 = 费 × `qb.fee.tax-rate` 向下取整；来源 `QbFeeCharge`，参照 `fee_<种类>_<期间>`） | `QB_FEE_CHARGE` | 1130 应收平台费（商家）：费 + 税 | 4120 平台使用费收入：费；2150 应付消费税：税（为 0 时不出该行） |
 | 预付商户的记费立即从现金付（同一事务，现金够时；不够即账单 `OPEN`，直到付清） | `QB_FEE_CHARGE` | 2160 商户现金账户（商家） | 1130 应收平台费（商家） |
-| 付账单（Q87，只从现金账户） | `QB_FEE_INVOICE_PAY` | 2160 商户现金账户（商家） | 1130 应收平台费（商家） |
+| 付账单（Q87，只从现金账户；F-M1 起先用赠送额度，见本节开头的注） | `QB_FEE_INVOICE_PAY` | 2160 商户现金账户（商家） | 1130 应收平台费（商家） |
 | 付报名费（Q88b，开始答题时；来源 `QbAttempt`，不退） | `QB_ATTEMPT_START` | 2120 应付用户奖励（答题者） | 2170 报名费待入账（商家，发布） |
 | 报名费入账（Q88b，每日任务 `qb.entry-fee-settle`；来源商家的现金钱包行，引用为日期） | `QB_ENTRY_FEE_SETTLE` | 2170 报名费待入账（商家） | 2160 商户现金账户（商家） |
 | 作废账单（四眼，Q87） | `QB_FEE_REQUEST_APPROVAL_RESULT` | `LEDGER_REVERSE` 该账单各条记费的记费与付款分录 | |
@@ -600,7 +610,7 @@ SCHEDULED / LIVE / PAUSED / FUNDS_SHORT ──到结束时间（Q4）、名额�
 - 一人一次：`QbAttempt (userId, publicationId)` 唯一。
 - **看完视频才能开始**（Q75，`plans/Q75-video-playback.md`；**2026-12 取消检查**（Q121b）：开始不再要求看完，服务器不再拒绝，播放报告照旧记在会话上、只作记录，下文是原来的规则）：卡片冻结 `watchRequired` 与 `videoDurationSec`（商户填的时长）；要求看完的发布，新的开始须带 App 从播放器接口读到的报告（播完，或已看 ≥ 时长的 90%），否则 422 `QB_ATTEMPT_WATCH_REQUIRED`；读不到播放器的报告 `UNKNOWN` 放行并记在会话上。规则只在 `play.WatchRules`（App 的 `video/playback.ts` 同一规则）。**服务器不能验证报告的真伪**：它保证的是诚实的客户端不看完不能开始，并把报告记下来供分析与防刷使用；伪造报告的脚本由最短作答时间等后续手段对付。继续进行中的会话不查；答题路径不多一条语句。
 - **开始前的规则**，都在锁外、模板写同一段 SQL：客户匹配（Q47，`AudienceMatch`，422 `QB_AUDIENCE_NOT_MATCHED`）；~~持有该轮的认证（Q70a）~~由 F-S2c1 去掉（D2），
-  ~~前置条件（Q76、Q86）~~由 F-S2c2 去掉（D4），节点的"答前须点亮"（F-S2b1，`play.TreeGate`）代替。首页只列出都满足的；发布页照样显示并说明缺什么。
+  ~~前置条件（Q76、Q86）~~由 F-S2c2 去掉（D4），节点的"答前须点亮"（F-S2b1，`play.TreeGate`）代替。首页只列出都满足的；~~发布页照样显示并说明缺什么~~（F-S2d 起不可见即不存在：直接打开详情也是 0 行 / 404，`tree/CLAUDE.md`"三态与不可见"）。
 - **管理员下架之后**（Q10b，评审 M-d）："被下架"= 管理员结束的，或管理员暂停（含封禁的暂停）而没有被管理员恢复的，此后因时间或名额结束的也算（`pausedBy = ADMIN` 保留，只有管理员恢复清除它；核查修正）。被下架的发布不能复制（422 `QB_PUBLICATION_TAKEN_DOWN`）；同一 Quiz 以后的任何发布都要人工审核：
   提交时案件的事实 `autoApprove = false`、`takenDown = true`（不论免审核开关），规则仍不要求审核或会沿用以前的批准时拒绝提交（422 `QB_PUBLICATION_REVIEW_REQUIRED`）；
   管理系统扩展的审核页以模板 `qb.admin.quiz-takedowns` 显示被下架的发布与理由，读好之前不给出决定面板。封禁的暂停记固定的理由 `QB_ACCOUNT_SUSPENDED`（评审 L3，封禁的理由是内部的），封禁期间管理员不能恢复（评审 L9；恢复先取商家的账户锁，与封禁依次进行）。

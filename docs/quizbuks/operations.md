@@ -222,7 +222,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
 3. **正式运行**：全新的空库与空的文件卷（`/var/lib/jabiz/files`），设 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`（容器中的路径，第 1 步的目录以只读卷挂进容器），**不设** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`（镜像的入口脚本与平台都拒绝两者同时出现；入口脚本此时自己给平台入口脚本一个不打印的密码与空的首个管理员名）；四把密钥（§1.1）与邮件（§1.2，`JABIZ_MAIL_ENABLED=true`）照常。内容就位之前对外 503（`FIRST_LAUNCH_IN_PROGRESS`），完成时日志"首发：内容已就位，开始对外服务"。
 4. **出错即重来**：内容阶段任一步失败时日志写出步骤与原因并退出，之后每次启动同样失败（首发不续做）。按日志改配置（或程序）→ **清空数据库与文件卷** → 重新启动。
-5. **等人阶段**（任务 `jabiz.first-launch`，每分钟）：给每个账号寄邀请；本人设密码、在 `/admin/` 登录并绑定二次验证后一分钟内得到配置的角色（经 `SEC_USER_ROLE_ASSIGN`）。使人成为管理员的角色（持 `security.user-role.write` 等管理员权限，即 `QB_ADMIN_SUPER`，平台 D51）另须运维确认：日志 WARN 给出账号、姓名、邮箱、接受与绑定的时刻和 12 位指纹，与本人核对后把指纹写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`（逗号分隔）并重启。
+5. **等人阶段**（任务 `jabiz.first-launch`，每分钟）：给每个账号寄邀请；本人设密码、在 `/admin/` 登录并绑定二次验证后一分钟内得到配置的角色（经 `SEC_USER_ROLE_ASSIGN`）。使人成为管理员的角色（持 `security.user-role.write` 等管理员权限，即 `QB_ADMIN_SUPER`，平台 D51）另须运维确认：日志 WARN 给出账号、姓名、邮箱、接受与绑定的时刻和 12 位指纹，与本人核对后把指纹写进 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS`（逗号分隔）并重启（平台 PR #1036 已在 `1.3/platform` 去掉这一步；同步到 `1.3/quizbuks` 之后删去这半句与下表的一行）。
    - **邮箱写错**：该账号尚未接受邀请时，改配置中的 `email` 后重启即重寄（旧链接作废；仍受 `allowedEmailDomains` 约束）；其他改动不执行，日志说明，在平台管理系统中照常办理。
    - **可疑的账号**：在平台管理系统中停用它，首发即不再为它邀请或授予，报告列出它。
    - 未接受的账号 3 天后再邀请一次（`JABIZ_FIRST_LAUNCH_REMIND_AFTER`）。
@@ -260,7 +260,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    建立期结束后，平台不把受保护的权限给一个由别人设过密码的账号（批准后生效时 `TARGET_CREDENTIALS_NOT_OWN`，本人之后自己改过也不算；平台 10 §16.2），以后给这些角色增加受保护的权限也会因此失败。
    邀请要求邮件已开启（`JABIZ_MAIL_ENABLED=true`，否则 422 `MAIL_DISABLED`），只寄到建号时填写、之后没改过的邮箱：邮箱填错时重新建号。
    已用临时密码建好、尚未经邮件设定密码的管理员账号，同样对其执行"发送邀请"（替换已有密码另需 `security.user.password`，首个管理员持有）。
-5. 财务管理员在平台管理系统**发布** `QB_SETUP` 的提案（`CONTROL_CHANGE_PUBLISH`，四眼：提出人不能发布自己的），**包括三条职责分离规则**（含 F-C8、F-C9 的 `qb.sod.mail-texts`）。发布之前发起方入驻与提交发布一律被拒。
+5. 财务管理员在平台管理系统**发布** `QB_SETUP` 的提案（`CONTROL_CHANGE_PUBLISH`，四眼：提出人不能发布自己的），**包括三条职责分离规则**（含 F-C8、F-C9 的 `qb.sod.mail-texts`；这是有了第二个人之后的做法，**两账号的做法下三条规则保持待发布**，`two-account-setup.md`）。发布之前发起方入驻与提交发布一律被拒。
    发布的顺序有要求：**先发布 `qb.reward.kudos.enabled` 与 `qb.reward.default-methods` 这两个参数，再发布审批规则 `qb.sponsor.review` 与 `qb.publication.review`**，另有几项要等前置条件满足后才发布（见 §4 的"首次上线的开关"）。
    操作：平台管理系统"数据 → SysControlChange"列出提案，在状态为待发布（`PROPOSED`）的一行执行行操作 `CONTROL_CHANGE_PUBLISH`。财务角色以 `approval.read` 读这个视图；
    这项权限在 2026-10-29 才加入财务角色，此前建好的系统要由超级管理员再执行一次 `QB_SETUP` 补上（不是受保护的权限，当即生效），财务管理员重新登录后才看得到。
@@ -367,7 +367,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 - [ ] **首次上线的开关**（F-F10；`setup.FirstLaunchSwitches` 是唯一的清单，`JABIZ_WEB_ENVIRONMENT` 须为 `production`，测试系统为 `staging`：只有这两个环境的 `QB_SETUP` 提出首次上线的值，其他环境提出声明值，卡片上会显示"不同"）：
   1. 执行 `QB_SETUP` 后，核对平台管理系统"数据 → SysControlChange"中待发布的提案，与"QuizBuks 财务"总览页的卡片"首次上线的资金开关"一致（每行：首次上线的值、现值、状态；读提案需要 `approval.read`，财务角色已有）。卡片显示"待发布的值与首次上线的值不同"时**不要发布**：多半是 `JABIZ_WEB_ENVIRONMENT` 没设成 `production` 就执行了 `QB_SETUP`，改好环境变量重新部署，然后：
      - **撤回**：只有提案人能撤回，即当初执行 `QB_SETUP` 的管理员。在"数据 → SysControlChange"中对这几行执行行操作"撤回"（`CONTROL_CHANGE_WITHDRAW`）；
-     - **重提**（`QB_SETUP` 每项只提一次，再执行不会重新提出）：首次上线的值与声明值不同的只有这 7 条：`qb.fee-credit.grant.enabled` → `true`、`qb.help.enabled` → `true`、`qb.ai.enabled` → `true`、`qb.topup.targets` → `CASH`、`qb.topup.default-target` → `CASH`、`qb.kudos.buy.enabled` → `false`、`qb.reward.kudos.enabled` → `false`。以被撤回提案的 `changeValues` 为准，原样填 `paramKey`、`valueKind`、`description`，只改 `value`（字符串）；
+     - **重提**（`QB_SETUP` 每项只提一次，再执行不会重新提出）：首次上线的值与声明值不同的有这 11 条（以 `setup.FirstLaunchSwitches` 为准，2026-12-12 核对）：`qb.fee-credit.grant.enabled` → `true`、`qb.help.enabled` → `true`、`qb.ai.enabled` → `true`、`qb.topup.targets` → `CASH`、`qb.topup.default-target` → `CASH`、`qb.kudos.buy.enabled` → `false`、`qb.reward.kudos.enabled` → `false`、`qb.distribution.billing.enabled` → `true`、`qb.audience.billing.enabled` → `true`、`qb.exposure.billing.enabled` → `true`、`qb.erasure.close.enabled` → `true`。以被撤回提案的 `changeValues` 为准，原样填 `paramKey`、`valueKind`、`description`，只改 `value`（字符串）；
      - **用接口提交**（本机演练过：撤回后重提得到新的待发布提案）：先 `POST /api/auth/login`（`{"userName":…,"password":…,"entry":"admin"}`）取 `accessToken`，再以 `Authorization: Bearer <accessToken>`、每次新的 `Idempotency-Key` 调用 `POST /api/processes/CONTROL_CHANGE_PROPOSE/latest`，正文如 `{"targetEntity":"SysParam","values":{"paramKey":"qb.kudos.buy.enabled","valueKind":{"type":"bool"},"value":"false","description":"Whether sponsors may turn cash into Kudos"},"reason":"首次上线的值：QB_SETUP 未按 production 执行后重提"}`（不带 `targetId` 即新建参数）。平台管理系统的流程表单中 `values` 是一个 JSON 输入框，按理也能提交同样的内容，但没有在浏览器里演练过，以接口为准；
      - 重提后卡片应显示"待发布"（值与首次上线的值相同），再由另一位管理员发布；
   2. 发布的顺序：
@@ -375,7 +375,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
      - 法务相关的不打开：`qb.transfer.enabled`、`qb.withdrawal.bank.enabled` 保持 `false`（§1.3b、§1.3c）；`qb.kudos.buy.enabled`、`qb.kudos.sell.enabled`、`qb.reward.kudos.enabled`、`qb.play.entry-fee.enabled` 的首次上线的值也是 `false`（学分只显示、不使用，学分的帮助见 `help/fee-account.md`）；
      - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 在价目表与赠送额度（`qb.fee-credit.grant.*`）设好之后发布；
      - AI 使用说明发布、**且 AI 使用手册（`manual-sponsor.*.md`、`manual-app.*.md`）已按首次上线的状态（学分只显示、不使用，无报名费）改好并由内容管理员重新载入、发布**之后，才发布 `qb.ai.enabled` 与 `qb.help.enabled`（两条提案的值都是 `true`）；
-     - 收费组尚未上线的行：已经存在的两个键 `qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`（F-M9）由 `QB_SETUP` 提出 `false`，**照常发布**，卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`（F-M7）已是生效行、提案值为 `true`，价目表设好后发布；其余的键（自动付账单 `qb.fee.auto-pay.enabled`；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled`（F-M8c）已是普通的生效行）尚不存在，卡片显示"等 F-Mx 上线"，不提案、不用管；它们的上线顺序见 `plans/impl/F-M.md` §4；
+     - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，按清单 3.2、3.7、3.4 的前提发布；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值为 `true`，需求方定下占位数之后发布（清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled`、配送费、曝光费四条留作提案；这与清单"前提满足后才发布"的顺序不一致，待需求方定（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
   3. 财务页卡片中可比较的行全部显示"一致"（金额类的行显示"金额，不比较"）。新建的测试系统（`staging`）同样应全部一致；只有此前已经建过参数的测试系统，以及本地环境（不是 `production` / `staging`，提出声明值），才会显示"不同"；
   4. 启动日志没有 `FirstLaunchSwitchesCheck` 的警告（`production` 上：学分买卖、转账、提现、学分奖励、报名费的开关为开，AI 收费 `qb.ai.fee.enabled`、网站资料的 AI `qb.ai.site-profile.enabled` 或自动付款 `qb.fee.auto-pay.enabled` 为开，或学分奖励的开关从未发布；Stripe 正式模式而环境不是 `production`）。
   运营商自己的提现（`qb.operator.withdrawal.*`）没有开关：那是运营商的收入，不是学分，不由本项挡住。
@@ -475,7 +475,13 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 | F-M5 提交时的资金检查与预付款 | §7.47 |
 | F-M6 配送费 | §7.48 |
 | F-M7 受众规则费（退回与贷项凭证） | §7.50 |
-| F-M8 曝光费、F-M9 AI 额度、F-M10 平台承担的 AI、F-M12 运营商结算、F-M13 账单与收据、F-M14 月报与核对、F-M15 封禁与抹除 | 随功能交付 |
+| F-M8 曝光费 | §7.54 |
+| F-M9 AI 额度 | §7.56 |
+| F-M10 平台承担的 AI | §7.53 |
+| F-M12 运营商结算 | §7.60 |
+| F-M13 账单与收据 | §7.57、§7.58 |
+| F-M14 月报与核对 | §7.52、§7.55 |
+| F-M15 封禁与抹除 | §7.51、§7.59 |
 | F-F3 发起方页面的区域 | §7.40 |
 | F-F6 刷新令牌的重用宽限 | §5（安全） |
 | F-F8 AI 获客的开关 | §7.14 |
@@ -677,9 +683,9 @@ AI 为运营商找发起方（F-S1：所有者一律是运营商；平台不自�
 客户匹配的规则是平台的产品，运营商自定价格（`plans/Q47c-audience-billing.md`）。Q47c-1 只给出价目与报价，**不扣款**（扣款与退回在 Q87 之后的 Q47c-2）。
 
 - **规则目录**：内容管理员（`qb.audience.rules.write`）在平台管理系统「受众规则」决定每种规则是否开放给发起方、是否计费、排序；没改过的规则即开放、计费。关闭的规则发起方不能再选，已提交的发布照旧。新增一种规则要开发。
-- **价目表**：每个所有者（直营 `direct` 与每个运营商）一张：每种规则的日价与每次最低使用费，理由必填，历史在审计中。直营与任何运营商的由财务（`qb.audience.prices.write`）在平台管理系统改，运营商的负责人在 `/operator/` 改自己的。没有价目表的直营即免费；运营商没有价目表时按受控参数 `qb.audience.price.fallback`（`DIRECT` 用直营的价，`FREE` 免费）。
+- **价目表**：每个运营商一张（总部自己的 `direct` 价目表与参数 `qb.audience.price.fallback` 已由需求方 2026-11-09 确认删除，见 §7.50）：每种规则的日价与每次最低使用费，理由必填，历史在审计中。财务（`qb.audience.prices.write`）在平台管理系统为任何运营商改，运营商的负责人在 `/operator/` 改自己的。没有价目表的运营商下，规则按 0 计费。
 - **费用** = max（最低使用费，Σ 所用计费规则的日价 × 天数），天数为发布期间按 24 小时向上取整；没用计费规则的不收。
-- **开关**（受控参数，四眼）：`qb.audience.billing.enabled`（缺省关：报价为 0）、`qb.audience.price.fallback`、`qb.audience.fee.refund-unused-days`（Q47c-2 才起作用）。打开之前先设好各运营商的价目表（没有价目表的运营商下，规则按 0 计费）。提交发布时的预留与上架时的记费已在 F-M5、F-M7 上线，所以**首次上线即开**：首次上线的登记行是"生效行、值为开"，部署后执行一次 `QB_SETUP` 提出这三个参数（`qb.audience.billing.enabled` 的提案值为 `true`），由另一位管理员在价目表设好之后发布。
+- **开关**（受控参数，四眼）：`qb.audience.billing.enabled`（缺省关：报价为 0）、`qb.audience.fee.refund-unused-days`（Q47c-2 才起作用）。打开之前先设好各运营商的价目表（没有价目表的运营商下，规则按 0 计费）。提交发布时的预留与上架时的记费已在 F-M5、F-M7 上线，所以**首次上线即开**：首次上线的登记行是"生效行、值为开"，部署后执行一次 `QB_SETUP` 提出这三个参数（`qb.audience.billing.enabled` 的提案值为 `true`），由另一位管理员在价目表设好之后发布。
 
 ### 7.16 ~~协议答题（Q86）~~
 
@@ -798,7 +804,7 @@ AI 为运营商找发起方（F-S1：所有者一律是运营商；平台不自�
 
 ### 7.23 发起方的商品上限（F-C11）
 
-- **参数** `qb.products.max`（普通参数，不受控，缺省 50；`QB_SETUP` 建立，之后以平台的 `PARAM_SET` 修改，对之后的保存与资料包检查立即生效）：每个发起方的商品件数上限。保存新商品时已满即 422 `QB_PRODUCT_LIMIT`；资料包里的商品多于上限即整包拒绝（同一错误码）；商品页从模板 `qb.sponsor.product-limit` 读同一个值。
+- **参数** `qb.products.max`（普通参数，不受控，缺省 12，画板 S29b"至多 12 件"；`QB_SETUP` 建立，之后以平台的 `PARAM_SET` 修改，对之后的保存与资料包检查立即生效）：每个发起方的商品件数上限。保存新商品时已满即 422 `QB_PRODUCT_LIMIT`；资料包里的商品多于上限即整包拒绝（同一错误码）；商品页从模板 `qb.sponsor.product-limit` 读同一个值。
 - **调整的影响**：调低不删已有的商品，只是不能再新增，已有的照常修改、上下架与删除；多于新上限的发起方导出的资料包要先删掉几件才能再导入。
 - **部署后**：运行一次 `QB_SETUP`（建这个参数；缺少时启动检查警告，流程按缺省值 50）。没有新任务、新科目、新环境变量。
 
@@ -839,22 +845,24 @@ AI 为运营商找发起方（F-S1：所有者一律是运营商；平台不自�
 
 ### 7.25 竖屏短视频与竖屏模式（F-S10）
 
-App 首页在参数给出的位置插入一排竖屏小卡（"短视频"），点开进入全屏的竖屏模式，一个一个滑动（`docs/quizbuks/plans/impl/F-S10.md`）。给用户的帮助文案在 `docs/quizbuks/help/shorts.md`（由内容管理员发布为 FAQ）。
+**2026-11-28 起首页的"短视频一排"已删除**（需求方决定；`publishing/CLAUDE.md`"首页没有短视频一排"）：首页不再插入竖屏小卡，下表两个参数仍由 `QB_SETUP` 建立但**不再起作用**；全屏的视频模式照常（从首页点进的那条视频开始，往回划即退出）。2026-12（Q121b）起答题也不再要求看完视频，"卡片视频"只决定卡片与视频模式里显示哪个视频。下文按删除之前写的说明保留，只作历史。
 
-- **哪些算竖屏**：卡片视频（看完即可答题的视频，否则第一个能播放的视频）是 YouTube 的 Shorts 链接，或发起方在视频资料上勾选了"竖屏视频"。上线与切换版本时冻结到卡片 `videoVertical`（平台管理系统发布卡片的"竖屏视频"）；已上线的卡片不随资料的修改而变，要变就保存新版本并切换。迁移 `V85`（合并前按最大号 + 1 重编）按版本快照回填了已上线卡片中的 Shorts 链接。
+原来的做法：App 首页在参数给出的位置插入一排竖屏小卡（"短视频"），点开进入全屏的竖屏模式，一个一个滑动（`docs/quizbuks/plans/impl/F-S10.md`）。给用户的帮助文案在 `docs/quizbuks/help/shorts.md`（由内容管理员发布为 FAQ）。
+
+- **哪些算竖屏**：卡片视频（发起方勾选显示在首页的视频，否则第一个能播放的视频）是 YouTube 的 Shorts 链接，或发起方在视频资料上勾选了"竖屏视频"。上线与切换版本时冻结到卡片 `videoVertical`（平台管理系统发布卡片的"竖屏视频"）；已上线的卡片不随资料的修改而变，要变就保存新版本并切换。迁移 `V85`（合并前按最大号 + 1 重编）按版本快照回填了已上线卡片中的 Shorts 链接。
 - **参数**（普通参数，`PARAM_SET`，不受控；部署后运行一次 `QB_SETUP` 建立）：
 
   | 参数 | 缺省 | 作用 | 调整的影响 |
   |---|---|---|---|
-  | `qb.feed.shorts.positions` | `3,12` | 在第几张卡之后放一排（以逗号分隔，第一张卡为 1；空 = 不放） | 第 n 个位置放第 n 组短视频；卡片不够时第一排放在列表末尾。App 下次打开首页时生效 |
-  | `qb.feed.shorts.per-shelf` | `10` | 每排的个数（1–50） | 全屏模式可以滑过全部读到的短视频（至多 50 个） |
+  | `qb.feed.shorts.positions` | `3,12` | （已不起作用）在第几张卡之后放一排（以逗号分隔，第一张卡为 1；空 = 不放） | 第 n 个位置放第 n 组短视频；卡片不够时第一排放在列表末尾。App 下次打开首页时生效 |
+  | `qb.feed.shorts.per-shelf` | `10` | （已不起作用）每排的个数（1–50） | 全屏模式可以滑过全部读到的短视频（至多 50 个） |
 
 - **数据**：短视频由首页模板 `qb.app.feed` 加参数 `shorts=true` 读取，条件与首页相同（地区、客户匹配、语言、搜索与筛选、F-S11 的中国大陆、以后 F-S8 的屏蔽）；没有竖屏发布时不显示这一排。答题路径一条语句也不加。
 - **打开数**：每次打开竖屏模式计入平台的公开计数器 `qb.shorts-open`（按打开时的发布 `publicationId`，每个访客每个发布每天一次，日期按 `jabiz.fiscal-year-zone`），写入 `sys_public_counter_day`。只读查询：`SELECT day, sum(hits) FROM sys_public_counter_day WHERE counter_name = 'qb.shorts-open' GROUP BY day ORDER BY day DESC`。发起方经 `me:PublicCounterDay` 只看到自己发布的数字；显示页面随 F-S13（推送与曝光的计数）一起做。
 - **"短视频不出现"的排查**：
-  1. 发布卡片的"竖屏视频"是否为是（平台管理系统的发布卡片；审核页的"竖屏"提示）。不是：卡片视频不是 Shorts 链接也没有勾选，或者"看完即可答题"的视频是另一个横屏视频。
+  1. 发布卡片的"竖屏视频"是否为是（平台管理系统的发布卡片；审核页的"竖屏"提示）。不是：卡片视频不是 Shorts 链接也没有勾选，或者勾选显示在首页的视频是另一个横屏视频。
   2. 学者在首页能否看到这张卡（短视频与首页同样的条件）；看不到就按首页的排查（地区、客户匹配、中国大陆 §7.24 等）。
-  3. 参数 `qb.feed.shorts.positions` 是否为空或位置太靠后（卡片不够且还有下一页时，那一排要等滚到那里才出现）。
+  3. （一排已删除，这一条不再适用。）
   4. 全屏模式中只有一个播放器：YouTube、Vimeo 由 App 的播放器播放并可以开声音；其他网站点播放器本身开声音（A3-18）。系统设为"减少动态效果"时不自动播放，要点"播放"。
 
 ### 7.26 主题词的词表（F-S9）
@@ -881,9 +889,9 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   | `qb.topic.custom-max-length` | `30` | 一个自定义词最多的字数（最多 60） | 同上 |
 
 - **数据**：Quiz `qb_quiz_version.topics` / `custom_topics`（`QB_QUIZ_TOPICS_SET`）；版本保存时复制到 `qb_quiz_version_version`；发布的增删 `qb_publication_version.topic_changes`（`QB_PUBLICATION_TOPICS_SET`，只在草稿）；上线与切换版本时冻结到卡片 `qb_publication_card.topics` / `custom_topics`；学者的 `qb_user_settings.liked_topics` / `strict_topics`（删除账号时随设置一起删除，审计中遮蔽）。迁移 `V87`（临时编号，合并前按最大号 + 1 重编）之前上线的卡片没有主题词：在"只看喜欢的主题"中不出现，直到切换版本。
-- **"只看喜欢的主题"**：首页模板 `qb.app.feed`（含短视频一排）读学者自己的设置，只列卡片的词表中的词（合并的词按目标词）与喜欢的主题有交集的发布；自定义词、没有主题词的发布不列。指定邮箱的邀请（不进首页）、对话不受影响。推送（F-S13）做时套用同一条件。答题路径不读主题词，`AttemptStatementBudgetIT` 不变。
+- **"只看喜欢的主题"**：首页模板 `qb.app.feed`（首页与搜索都用它）读学者自己的设置，只列卡片的词表中的词（合并的词按目标词）与喜欢的主题有交集的发布；自定义词、没有主题词的发布不列。指定邮箱的邀请（不进首页）、对话不受影响。推送（F-S13）做时套用同一条件。答题路径不读主题词，`AttemptStatementBudgetIT` 不变。
 - **统计**：同一页显示每个词的发布数（全部、进行中）与喜欢的人数（其中打开"只看喜欢的主题"的人数）；人数只在达到最小分组（`qb.stats.min-group`，缺省 5、下限 3）时显示，否则"少于 k"。合并的词的数字算在目标词上。模板 `qb.admin.topics`。
-- **以后**：自定义词的搜索在 F-S6（题库与搜索）合入后接上（卡片已保存自定义词）；推送在 F-S13。
+- **现状**：自定义词的搜索已接上（首页模板按 `customTopics` 搜索）；推送自 2026-11-28 停用。
 - **"学者说看不到发布"的排查**（打开了"只看喜欢的主题"时）：
   1. 学者的设置：`SELECT liked_topics, strict_topics FROM qb_user_settings WHERE user_id = '<学者>'`。
   2. 发布卡片的主题词：`SELECT topics, custom_topics FROM qb_publication_card WHERE publication_id = '<发布>'`；只有自定义词或为空时不会列出（发起方在新版本中加词表中的词后切换版本）。
@@ -894,7 +902,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 知识结构图的定义、审核与点亮（`docs/quizbuks/plans/impl/F-S2.md`）。页面（F-S3，`docs/quizbuks/plans/impl/F-S3.md`）：
 
-- **编辑**：发起方在发起方页面"发布 → 结构图"编辑自己的图；平台模板（持 `qb.tree.platform.write`）与运营商的副本（运营商成员）在平台管理系统 / 运营商管理系统的"知识结构图"中打开一张图后按"编辑"：按层级列出节点与条件的文字列表编辑器，保存即给出全部问题（按节点），提交后由另一位管理员或成员审核；审核中的版本可撤回，保存改动也会撤回审核。新建模板在列表页"新建模板"；运营商在列表页"复制模板"（每个模板一份副本），副本的页面有"模板的改动"：逐个勾选要采用的节点（`QB_TREE_ADOPT`，模板中已没有的节点采用即从副本中去掉），采用后照常提交审核。
+- **编辑**：发起方在发起方页面"技能 → 技能图"编辑自己的图；平台模板（持 `qb.tree.platform.write`）与运营商的副本（运营商成员）在平台管理系统 / 运营商管理系统的"知识结构图"中打开一张图后按"编辑"：按层级列出节点与条件的文字列表编辑器，保存即给出全部问题（按节点），提交后由另一位管理员或成员审核；审核中的版本可撤回，保存改动也会撤回审核。新建模板在列表页"新建模板"；运营商在列表页"复制模板"（每个模板一份副本），副本的页面有"模板的改动"：逐个勾选要采用的节点（`QB_TREE_ADOPT`，模板中已没有的节点采用即从副本中去掉），采用后照常提交审核。
 - **客服按人查看**：列表页的"按人查看点亮"（`/qb/tree-support`，持 `qb.admin.tree-state.read`：内容管理员与运营商成员）输入用户与图，给出每个节点的状态、要先点亮的节点与点亮、撤销记录。每次查看是一次 `QB_SUPPORT_TREE_STATE`，记在平台的操作记录中（输入摘要只有两个编号）；运营商成员只能看本运营商的发起方的图与平台的图，其他一律"找不到"。
 
 - **审核**：发起方的图由其运营商的另一位成员审（规则 `qb.tree.review`，持 `qb.review.tree`），运营商的副本由同一运营商的另一位成员审（`qb.tree.copy.review`），平台模板由另一位持 `qb.tree.platform.write` 的平台管理员审（`qb.tree.platform.review`）。三条规则与撤销点亮的规则 `qb.tree.lit-revoke.review` 由 `QB_SETUP` 提出、另一位管理员发布；没有规则时提交被拒（`QB_REVIEW_NOT_CONFIGURED`），从不免审。审核超过 `qb.tree.review.remind-after` 天（普通参数，缺省 3）由任务 `qb.tree-review-remind`（每天 00:43 UTC）给审核方一个提醒待办（每个版本一次，审核结束、撤回或停用时关闭），并计入每日核对的 `REVIEW_OVERDUE`。
@@ -936,11 +944,11 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **使用数**：运营商看到的"使用中的发布"只含自己发起方的发布；平台看到全部。共享视频的主题词只用于目录搜索，不并入发布的主题词。
 - **审计**：共享、审核结果、撤回、下架都经平台的写入路径（`GET /api/audit/records?entityType=QbSharedVideo`）；发布的结束在发布的历史中。
 - **"选不到某个共享视频"的排查**：视频的状态（平台管理系统的"共享视频"页；只有"共享中"的在目录中）；提供方的入驻记录被删除（账号删除）时目录不列它。
-- **数据**：`qb_shared_video`（共享的内容不变；状态、理由、时间由流程写）；发布 `qb_publication_version.shared_video_id`（草稿时 `QB_PUBLICATION_SHARED_VIDEO_SET`，提交即冻结）；卡片 `qb_publication_card.shared_video_id`、`video_provider_id`（上线时冻结，供以后的屏蔽 F-S8 与统计）。卡片的视频即共享视频，除非 Quiz 有"看完才能答题"的视频；App 的开始答题页以卡片的共享视频开头（Quiz 自己的视频仍在资料中）；共享视频的链接计入"中国大陆看不到"（§7.24）与竖屏（§7.25）。答题路径不变。
+- **数据**：`qb_shared_video`（共享的内容不变；状态、理由、时间由流程写）；发布 `qb_publication_version.shared_video_id`（草稿时 `QB_PUBLICATION_SHARED_VIDEO_SET`，提交即冻结）；卡片 `qb_publication_card.shared_video_id`、`video_provider_id`（上线时冻结，供以后的屏蔽 F-S8 与统计）。卡片的视频即共享视频，除非 Quiz 勾选了显示在首页的视频（2026-12 起不再要求看完，Q121b）；App 的开始答题页以卡片的共享视频开头（Quiz 自己的视频仍在资料中）；共享视频的链接计入"中国大陆看不到"（§7.24）与竖屏（§7.25）。答题路径不变。
 
 ### 7.29 任意网址的视频（F-S15）
 
-视频资料可以是任何 https 地址（`docs/quizbuks/plans/impl/F-S15.md`）：七个已知网站照旧用各自的播放器；**视频文件**（路径以 `.mp4`、`.webm`、`.mov` 结尾，查询串与片段不算）用 App 自己的 `<video>`，可以设为"看完才能答"；**其他网页**原样嵌入（iframe，沙箱中不能跳转、弹窗、提交表单）。给用户的帮助文案在 `docs/quizbuks/help/any-video.md`，常见问题见 `troubleshooting.md` T16、T17。没有新的环境变量、参数或部署设置。
+视频资料可以是任何 https 地址（`docs/quizbuks/plans/impl/F-S15.md`）：七个已知网站照旧用各自的播放器；**视频文件**（路径以 `.mp4`、`.webm`、`.mov` 结尾，查询串与片段不算）用 App 自己的 `<video>`（2026-12 起不再要求看完才能答，Q121b）；**其他网页**原样嵌入（iframe，沙箱中不能跳转、弹窗、提交表单）。给用户的帮助文案在 `docs/quizbuks/help/any-video.md`，常见问题见 `troubleshooting.md` T16、T17。没有新的环境变量、参数或部署设置。
 
 - **放视频的服务器的要求**（平台自己的服务器：正式环境 `videos.quizbuks.com`，测试环境 `videos.staging.quizbuks.com`；需求方 2026-11-08 确认）：
   1. https（http 的地址不算视频）；用标准端口（地址中不能写端口）。
@@ -956,14 +964,14 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **审核**：审核页对所审的版本标出"非已知网站的嵌入页"并逐个列出地址：嵌入页的内容由对方网站控制，审核人照内容标准检查；上线后内容被改，照常经举报下架（Q10b）。
 - **安全**：学者 App 与发起方页面的内容安全策略是 `frame-src https:`、`media-src 'self' https:`（`application.yml`，`QuizbuksAppIT` 检查）；其他网页的 iframe 有固定的沙箱与 `referrerpolicy="no-referrer"`。不要为某个网站放宽沙箱。
 - **没有做的**：服务器端探测（判断地址是不是视频、能不能嵌入）要发往任意主机，须先改平台决策 D38；HLS（`.m3u8`）；发起方把视频上传到平台的服务器（需求方 2026-11-08 定：只放平台自己的视频，发起方贴链接使用）。
-- **共享视频（F-S12）**：共享的视频链接同样可以是三类中的任何一类（共享时按同一规则判断"QuizBuks 能播放"）；卡片上共享视频照旧优先（除非 Quiz 有"看完才能答"的视频），即使它是其他网页；审核运营商对其他网页的共享视频同样照内容标准检查。
+- **共享视频（F-S12）**：共享的视频链接同样可以是三类中的任何一类（共享时按同一规则判断"QuizBuks 能播放"）；卡片上共享视频照旧优先（除非 Quiz 勾选了显示在首页的视频），即使它是其他网页；审核运营商对其他网页的共享视频同样照内容标准检查。
 
 ### 7.30 屏蔽（F-S8）
 
 学者可以屏蔽一个发布（"不想看"）、一个 Quiz 的所有期（含以后新发的）、一个发起方，或者共享视频的制作方（`docs/quizbuks/plans/impl/F-S8.md`）。给用户的帮助文案在 `docs/quizbuks/help/blocks.md`（由内容管理员发布为 FAQ）。**硬屏蔽是平台原则：付多少钱都越不过**（奖励、推广、受众规则，以后的付费曝光同样不能越过）。
 
 - **部署**：迁移 `V95`建 `qb_block`，卡片加列 `quiz_id` 并按版本回填（一条 `UPDATE`，卡片多时几秒）。部署后运行一次 `QB_SETUP`：建两个普通参数，给内容管理员补上 `qb.admin.block.read`。没有任务，没有新的环境变量。
-- **生效的地方**：App 的首页、"短视频"一排、竖屏模式、搜索、发布的页面（显示"你已屏蔽"与解除，不显示内容；已经开始或答过的照常可以看结果、继续答）、收件箱中发起方的通知与带发布的推广（未读数一致）；开始答题 422 `QB_PUBLICATION_BLOCKED`。系统公告照常；发送时的触达人数不减去屏蔽的人（否则发起方能推算出屏蔽人数）。
+- **生效的地方**：App 的首页、视频模式、搜索、发布的页面（显示"你已屏蔽"与解除，不显示内容；已经开始或答过的照常可以看结果、继续答）、收件箱中发起方的通知与带发布的推广（未读数一致）；开始答题 422 `QB_PUBLICATION_BLOCKED`。系统公告照常；发送时的触达人数不减去屏蔽的人（否则发起方能推算出屏蔽人数）。
 - **学者自己**：卡片、竖屏模式与发布页面的菜单（⋮）屏蔽，提示中可以撤销；"我的 → 设置 → 屏蔽与主题"列出全部，逐个解除。
 - **参数**（普通参数，`PARAM_SET`，不受控）：
 
@@ -984,7 +992,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 ### 7.31 曝光计数与争议（F-S13）
 
-用了**其他发起方共享视频**（F-S12，卡片的提供方不是发布方）的发布，学者看得够久即计一次曝光（`docs/quizbuks/plans/impl/F-S13.md`）：竖视频在 App 的竖屏模式中（这类发布在那里作为"推送"每隔几屏出现一个，几家发起方轮流，打开过的不再推送给这个人），横视频在开始答题页（视频在画面上、页面在前台）；首页的预览与自动播放从不计。每位学者每个发布至多一次，每天至多 `qb.exposure.daily-cap-per-user` 次（日界按 `jabiz.fiscal-year-zone`，即日本时间的午夜，每日核对同）；发布方、提供方本人及两边的店员（Q39）不计；用自己视频的发布不计、不推送。给用户的帮助文案在 `docs/quizbuks/help/exposure.md`。屏蔽（§7.30）与"只看喜欢的主题"（§7.26）同样作用于推送：付多少钱都越不过。
+用了**其他发起方共享视频**（F-S12，卡片的提供方不是发布方）的发布，学者看得够久即计一次曝光（`docs/quizbuks/plans/impl/F-S13.md`）：竖视频在 App 的视频模式中（**推送自 2026-11-28 停用**：App 不再插入推送、不再读 `qb.exposure.push.every`；`exposure/CLAUDE.md`），横视频在开始答题页（视频在画面上、页面在前台）；首页的预览与自动播放从不计。每位学者每个发布至多一次，每天至多 `qb.exposure.daily-cap-per-user` 次（日界按 `jabiz.fiscal-year-zone`，即日本时间的午夜，每日核对同）；发布方、提供方本人及两边的店员（Q39）不计；用自己视频的发布不计、不推送。给用户的帮助文案在 `docs/quizbuks/help/exposure.md`。屏蔽（§7.30）与"只看喜欢的主题"（§7.26）同样作用于推送：付多少钱都越不过。
 
 - **部署**：迁移 `V97`建 `qb_exposure`，发布（只追加表，只加列）与卡片加列 `exposure_purchased`。部署后运行一次 `QB_SETUP`：建九个普通参数（下表），给内容管理员补上 `qb.admin.exposure.read` / `.monitor`、给运营商补上 `qb.admin.exposure.read`。两个任务：`qb.exposure-ends`（每分钟，逐项）、`qb.exposure-check`（每天 UTC 19:47）。没有新的环境变量。
 - **已购次数**（总控决定 A）：发布的 `exposurePurchased`，空即不限（永不因曝光结束）。只由 F-M8 的购买流程经子流程 `QB_EXPOSURE_PURCHASED_SET` 写入；**本项没有任何页面能改它**（F-M8 之前所有发布都是"不限"）。
@@ -995,8 +1003,8 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   | 参数 | 缺省 | 作用 | 调整的影响 |
   |---|---|---|---|
   | `qb.exposure.seconds` | `10` | 连续观看多少秒算一次（视频更短时看完即算；1–600） | 调高后难计；App 在下次读设置时（约 10 分钟内）照新值计时 |
-  | `qb.exposure.daily-cap-per-user` | `200` | 每位学者每天至多计多少次（1–10000） | 调低会让更多账号出现在可疑刷量页 |
-  | `qb.exposure.push.every` | `5` | 竖屏模式中每几屏一个推送（1–50） | 调低推送更密，影响学者体验 |
+  | `qb.exposure.daily-cap-per-user` | `200` | 每位学者每天（日本时间，`jabiz.fiscal-year-zone`）至多计多少次（1–10000） | 调低会让更多账号出现在可疑刷量页 |
+  | `qb.exposure.push.every` | `5` | （已不起作用：推送停用）竖屏模式中每几屏一个推送（1–50） | 无 |
   | `qb.exposure.report.batch` | `20` | App 攒多少条报告后上报（1–50） | 调低请求更多（限流每人每分钟 30 次） |
   | `qb.exposure.report.interval-sec` | `30` | App 至多攒多少秒后上报（5–600） | 调高时数字更新得慢（切到别的应用、锁屏或离开页面时会先发，未发出的下一个页面补发） |
   | `qb.exposure.report.max-per-call` | `50` | App 一次调用至多上报几条（1–200） | 超过的调用被拒（`QB_EXPOSURE_BATCH_TOO_LARGE`）；App 读到新值后照分批 |
@@ -1013,7 +1021,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   2. 按天与地方：`SELECT date_trunc('day', counted_at) AS day, surface, timer, count(*) FROM qb_exposure WHERE publication_id = '<发布>' AND counted_at IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1`。
   3. 集中的账号：`SELECT user_id, capped_days, last_capped_on FROM qb_exposure WHERE publication_id = '<发布>' ORDER BY capped_days DESC LIMIT 20`。
   4. 不计的常见原因：用自己的视频、方向不对（竖视频只在竖屏模式计，横视频只在开始页计）、学者没验证邮箱、店员、到了每日上限、发布已结束、系统设为"减少动态效果"时视频不自动播放（学者点播放才开始计）。
-- **"学者说竖屏模式里总是同一家"**：推送按发起方编号轮流（服务器按编号排轮次，一轮中谁先每天换一次），同一家的新的在前；打开过的不再推送。看 `qb.exposure.push.every` 与有几家在用共享视频。
+- **"学者说竖屏模式里总是同一家"**：推送已停用（2026-11-28），这一条不再适用；视频模式照首页的顺序。
 
 ### 7.32 共享视频的使用台账（F-S14）
 
@@ -1259,7 +1267,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 - **缺省信纸**来自品牌档案：打包时把品牌在各语言的名字、客服邮箱与官网写进 `application.yml` 的 `jabiz.mail.layout.<语言>.*`（页眉是品牌名，页脚是"品牌名 · 客服邮箱 · 官网"）。首次上线没有标志（`logo-url` 为空：多数邮件客户端不显示 SVG），也不写住所。品牌档案没有官网或客服邮箱时，页脚不放那一条链接。
 - **谁能改**：平台管理系统「邮件信纸」页（`/admin/mail/layout`）。内容管理员**提出**（受控变更 `mail-layout`），**财务管理员发布**（另一位；本人不能发布自己提出的）。两者都须持有 `mail.text.write`、邮箱已验证；超级管理员不持有。提出之后再改须重新提出（审批绑定内容）。恢复默认（`MAIL_LAYOUT_RESET`）由内容管理员即时生效，不需要审批。
-- **`mail.text.write` 由职责分离规则保护**：职责分离规则 `qb.sod.mail-texts`（`QB_SETUP` 提出、另一位管理员发布，和 `qb.sod.control-changes` 等同一做法）规定，管理角色与角色分配的人（`security.role.write`、`security.user-role.write`，即超级管理员）不能同时持有 `mail.text.write`，所以他们没法给自己加。持有 `mail.text.write` 的只有内容管理员与财务管理员。**规则发布之前**（`QB_SETUP` 刚运行、提案还没发布时）这一条只能靠季度访问审查（`ACCESS_REVIEW_SIGN_OFF`）。规则发布之后访问审查**仍然**要查 `mail.text.write` 的持有人，不只是发布之前：超级管理员仍可把只含这个权限的角色分配给别的账号（规则只拦同一个人同时持有），审查时发现不是内容管理员或财务管理员的持有人即须撤销。
+- **`mail.text.write` 由职责分离规则保护**（两账号的做法下这条规则保持待发布、受保护的文字与信纸首发不改，`two-account-setup.md`）：职责分离规则 `qb.sod.mail-texts`（`QB_SETUP` 提出、另一位管理员发布，和 `qb.sod.control-changes` 等同一做法）规定，管理角色与角色分配的人（`security.role.write`、`security.user-role.write`，即超级管理员）不能同时持有 `mail.text.write`，所以他们没法给自己加。持有 `mail.text.write` 的只有内容管理员与财务管理员。**规则发布之前**（`QB_SETUP` 刚运行、提案还没发布时）这一条只能靠季度访问审查（`ACCESS_REVIEW_SIGN_OFF`）。规则发布之后访问审查**仍然**要查 `mail.text.write` 的持有人，不只是发布之前：超级管理员仍可把只含这个权限的角色分配给别的账号（规则只拦同一个人同时持有），审查时发现不是内容管理员或财务管理员的持有人即须撤销。
 - **`control.propose` 的副作用**：内容管理员为了提出信纸与邮件文字的修改，持有通用的受控变更提出权限 `control.propose`，因此也能提出别的受控变更（业务参数、审批规则等）。提出不生效，仍须财务管理员发布（四眼不变），但待发布的列表里会出现内容管理员提出的这类变更，发布前要看清是什么。
 - **规则**：标志只能是本站（`{baseUrl}/…`）的图片；页脚不能含令牌、登录链接与退订链接（退订行由平台自动加），不许原始 HTML 与图片；链接只许 `http`、`https`、`mailto`。页脚里的外部链接只许本站和 `jabiz.mail.texts.allowed-link-hosts` 中的主机。
 - **官网主机**：`JABIZ_MAIL_BASE_URL` 按部署而定（staging 是 `staging.quizbuks.com`），与官网主机不同；打包时把品牌档案 `siteUrl` 的主机写进 `allowed-link-hosts`，所以缺省页脚的官网链接在任何部署上都合格。**换品牌或改 `siteUrl` 必须重新打包**；在部署的环境变量里覆盖 `JABIZ_MAIL_TEXTS_ALLOWED_LINK_HOSTS` 时，要把官网主机保留在内，否则启动失败。
@@ -1644,7 +1652,7 @@ FROM per_attempt WHERE calls > 0;
 
 钱到平台费账户后，发起方未付的账单由平台自己付，不需要本人操作。
 
-- **开关**：受控参数 `qb.fee.auto-pay.enabled`，**首次上线登记为生效行、声明为关**（F-M13c 已合并，作废通知与监控都在）：首次上线不提议它。每次运行时读，没有值即关；发布为 `true` **就是打开**，所以打开前先通知有未付账单的发起方（`launch-checklist.md`）：打开后的第一个夜里（每日任务），有钱又有未付账单的发起方会被付清，并收到邮件。
+- **开关**：受控参数 `qb.fee.auto-pay.enabled`，**首次上线登记为生效行、声明为关**（F-M13c 已合并，作废通知与监控都在）：`QB_SETUP` 提出 `false`（与其他提案一起发布；用首发配置时当场发布），要打开时另提 `true`。每次运行时读，没有值即关；发布为 `true` **就是打开**，所以打开前先通知有未付账单的发起方（`launch-checklist.md`）：打开后的第一个夜里（每日任务），有钱又有未付账单的发起方会被付清，并收到邮件。
 - **一次付几张**：`qb.fee.auto-pay.max-invoices`（缺省 20，1–50，不是受控参数；事件链最多付这么多张，每日任务每个发起方每次最多这么多张；取值在读取时夹在 1–50 内，平台没有参数范围规则）。
 - **流程**：`QB_FEE_AUTO_PAY`（`internal()`，输入发起方；链上带已付的账单号与付款号）**一次运行付一张账单、一个事务**：先取发起方的钱包锁（与手工付同一把），读未付账单（含已被贷项凭证部分抵减的，欠额 = `QbFees.owed`）与账户，按开具时刻、账单号选最早的欠款账单，调与手工付同一个子流程 `QB_FEE_SETTLE`（赠送额度先，现金后），与手工付共用"记付款"辅助方法；一分钱也付不了的什么都不写；付不完的账单变 `PARTIAL`；不碰贷项凭证，不查封禁。付清一张且还有欠款账单、链内张数未到上限时再发一次事件，下一张在自己的事务里付（只付了一部分说明账户已用完，不再续发，等账户变多后由事件或每日任务再来）。**每日任务也每个发起方一项、走同一条链**：一个发起方最早的那张账单若一直失败，会拖住他后面的账单（失败的运行被看到、被补跑；这是已接受的取舍，换来每次触发只发一封邮件）。
 - **触发**：事件 `qb.fee-account.funded`（现金充值入账含银行转账、平台费 Kudos 的赠送、运营商转入）——只为快，学分充值不发；其他让账户变多的途径（预付款退回、账单作废、贷项凭证的现金）与事件丢失，由每日任务 `qb.fee-auto-pay` 补（取项模板 `qb.system.fee-auto-pay-due`：开关为 `true`、有欠款账单且有可用额的发起方，**每项一个发起方，启动一条链**；cron 缺省 `0 27 2 * * *`，在 02:37 的逾期任务之前，部署时用 `QUIZBUKS_FEE_AUTO_PAY_CRON` 改）。

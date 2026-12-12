@@ -2478,7 +2478,7 @@
         "type" : "text"
       },
       "value" : "3,12",
-      "description" : "After which cards of the App's home a shelf of vertical short videos is shown, comma-separated (the first card is 1); empty: no shelf",
+      "description" : "No longer has any effect: the home's shelf of short videos was removed on 2026-11-28 (was: after which cards of the App's home a shelf is shown)",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
       "createdTime" : "2026-10-01T00:00:00Z",
@@ -2492,7 +2492,7 @@
         "type" : "numeric"
       },
       "value" : "10",
-      "description" : "How many vertical short videos one shelf of the App's home shows",
+      "description" : "No longer has any effect: the home's shelf of short videos was removed on 2026-11-28 (was: how many one shelf shows)",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
       "createdTime" : "2026-10-01T00:00:00Z",
@@ -2688,7 +2688,7 @@
         "type" : "numeric"
       },
       "value" : "200",
-      "description" : "The most exposures one Taker counts a day (UTC; at most 10000); beyond it nothing counts",
+      "description" : "The most exposures one Taker counts a day (the day of jabiz.fiscal-year-zone, Japan time; at most 10000); beyond it nothing counts",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
       "createdTime" : "2026-10-01T00:00:00Z",
@@ -2702,7 +2702,7 @@
         "type" : "numeric"
       },
       "value" : "5",
-      "description" : "Every how many screens of the App's vertical mode a push (another's shared video) stands (1 to 50)",
+      "description" : "No longer has any effect: the pushes stopped on 2026-11-28 (was: every how many screens of the App's vertical mode a push stands, 1 to 50)",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
       "createdTime" : "2026-10-01T00:00:00Z",
