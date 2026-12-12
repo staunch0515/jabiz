@@ -8,10 +8,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * The settings of the first launch's waiting phase (docs/design/23-first-launch.md section 8), from the environment:
@@ -19,16 +16,18 @@ import java.util.stream.Collectors;
  *   <li>{@code jabiz.first-launch.deadline} (14 days): from the end of the content phase; then the run ends
  *       {@code EXPIRED} and what is left is done by people as usual;</li>
  *   <li>{@code jabiz.first-launch.remind-after} (3 days): an account that has not accepted by then is invited once
- *       more;</li>
- *   <li>{@code jabiz.first-launch.confirm-admins} ({@code JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS}): the fingerprints the
- *       operator confirmed, comma separated; an administrator's role is granted only to an account whose fingerprint is
- *       among them.</li>
+ *       more.</li>
  * </ul>
+ * {@code jabiz.first-launch.confirm-admins} ({@code JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS}), the operator's confirmation of
+ * administrators' roles, is no longer used (decision D98): when still set it is ignored, with a warning at startup.
  */
 @Component
 public class WaitingSettings implements SmartInitializingSingleton {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WaitingSettings.class);
+
+    /** The setting decision D98 retired; an old deployment may still set it. */
+    static final String RETIRED_CONFIRM_ADMINS = "jabiz.first-launch.confirm-admins";
 
     private final Environment environment;
     private final ConfigShape shapes;
@@ -49,17 +48,23 @@ public class WaitingSettings implements SmartInitializingSingleton {
         return environment.getProperty("jabiz.first-launch.remind-after", Duration.class, Duration.ofDays(3));
     }
 
-    /** The fingerprints the operator confirmed (lower case). */
-    public Set<String> confirmed() {
-        String value = environment.getProperty("jabiz.first-launch.confirm-admins", "");
-        return Arrays.stream(value.split(",")).map(String::strip).filter(text -> !text.isEmpty())
-            .map(text -> text.toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
-    }
-
-    /** Reads the configuration once, at startup: it is read from files, which the request path does not. */
+    /**
+     * Reads the configuration once, at startup: it is read from files, which the request path does not. Warns once
+     * when the retired confirmation of administrators' roles is still set.
+     */
     @Override
     public void afterSingletonsInstantiated() {
+        if (retiredConfirmAdminsSet(environment)) {
+            log.warn("First launch: {} (JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS) is no longer used and is ignored:"
+                + " administrators' roles are granted once the account accepted its invitation and bound a second"
+                + " factor (decision D98). It can be removed.", RETIRED_CONFIRM_ADMINS);
+        }
         config = read();
+    }
+
+    /** Whether the setting decision D98 retired is still given a value. */
+    static boolean retiredConfirmAdminsSet(Environment environment) {
+        return !environment.getProperty(RETIRED_CONFIRM_ADMINS, "").isBlank();
     }
 
     /**

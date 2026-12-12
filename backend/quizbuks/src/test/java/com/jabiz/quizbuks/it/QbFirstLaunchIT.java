@@ -46,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * (its images stored as uploaded by the sponsor), submits the pages and graphs, approves them, waits for them, then
  * the publications: the application opens with everything live, and no money moved. Then the waiting phase (item
  * 17): the job invites the accounts; the operators' leads accept, bind a second factor and get their roles; the super
- * administrator gets hers only once the operator confirmed the fingerprint; the run is done and its report mailed
+ * administrator gets hers the same way (no fingerprint confirmation since D98); the run is done and its report mailed
  * with QuizBuks's items left for people; a taker passes a publication (offline redemption, no money); a start with
  * the configuration still there does nothing again. An operator's other member joins once her roles are in effect
  * (the platform's account-ready hook).
@@ -65,10 +65,6 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         new com.icegreen.greenmail.junit5.GreenMailExtension(InvitationIT.patient(
             new com.icegreen.greenmail.util.ServerSetup(3043, null, com.icegreen.greenmail.util.ServerSetup.PROTOCOL_SMTP)));
 
-    /** What the operator confirmed (JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS), read anew at every use. */
-    static final java.util.concurrent.atomic.AtomicReference<String> CONFIRMED =
-        new java.util.concurrent.atomic.AtomicReference<>("");
-
     static final List<Integer> EXITS = new CopyOnWriteArrayList<>();
     static Path directory;
 
@@ -83,7 +79,6 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
     @DynamicPropertySource
     static void firstLaunch(DynamicPropertyRegistry registry) {
         registry.add("jabiz.first-launch.config", () -> example("kansai-direct"));
-        registry.add("jabiz.first-launch.confirm-admins", CONFIRMED::get);
     }
 
     /** The example written out, its packages made from the template with a real image. */
@@ -433,18 +428,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         assertThat(rolesOf(userOf(B))).containsExactly("QB_OPERATOR");
         assertThat(rolesOf(userOf(C))).containsExactly("QB_OPERATOR");
 
-        // A, the super administrator, only once the operator has confirmed the fingerprint.
+        // A, the super administrator, gets her roles once she has accepted and bound a second factor (D98: no
+        // fingerprint confirmation by the operator).
         acceptAndBind(A);
-        advance();
-        assertThat(rolesOf(userOf(A))).doesNotContain("QB_ADMIN_SUPER");
-        assertThat(run().state()).isEqualTo(FirstLaunchRun.State.CONTENT_DONE);
-        // A member holds QB_OPERATOR too (the configuration's check), which needs no confirmation: she may join her
-        // operator before then. Below: she has joined, once.
-        java.time.Instant bound = ((java.sql.Timestamp) query("SELECT confirmed_time FROM sec_user_mfa_version"
-            + " WHERE user_id = ?::uuid AND confirmed ORDER BY version_no DESC LIMIT 1", userOf(A)).getFirst()
-            .get("confirmed_time")).toInstant();
-        CONFIRMED.set(com.jabiz.runtime.firstlaunch.accounts.GrantPlan.fingerprint(run().runId().toString(),
-            java.util.UUID.fromString(userOf(A)), bound));
         advance();
         assertThat(rolesOf(userOf(A))).contains("QB_ADMIN_SUPER");
         advance();
