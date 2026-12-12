@@ -166,7 +166,7 @@ describe('the fees', () => {
     for (const language of LANGUAGES) {
       const html = renderPage({ language, page: 'pricing', content: contentOf(language), base: '/biz/', tryQuizzes,
         assets, siteUrl })
-      for (const fee of FEES[language]) {
+      for (const fee of FEES[language as keyof typeof FEES]) {
         expect(html).toContain(`<h3>${fee}</h3>`)
       }
       expect(contentOf(language).pricing.fees.cards).toHaveLength(3)
