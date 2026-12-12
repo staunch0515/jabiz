@@ -18,7 +18,6 @@ import com.jabiz.runtime.firstlaunch.FirstLaunchConfigReader;
 import com.jabiz.runtime.firstlaunch.FirstLaunchSettings;
 import com.jabiz.runtime.firstlaunch.accounts.FirstLaunchRevisions;
 import com.jabiz.runtime.firstlaunch.accounts.FirstLaunchWaiting;
-import com.jabiz.runtime.firstlaunch.accounts.GrantPlan;
 import com.jabiz.runtime.firstlaunch.accounts.WaitingRole;
 import com.jabiz.runtime.job.JobRunner;
 import com.jabiz.runtime.security.SecurityEntities;
@@ -43,20 +42,20 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The first launch's waiting phase end to end (docs/design/23-first-launch.md section 8; plan F-LAUNCH sections 5,
  * 6.5): the accounts are created in the content phase without a password and invited only once it is done; each gets
- * its configured roles once it accepted the invitation and bound a second factor - an administrator's role only after
- * the operator confirmed its fingerprint; the waiting role is withdrawn once a configured role is in effect; then the
+ * its configured roles once it accepted the invitation and bound a second factor - an administrator's role too, with
+ * no operator's confirmation (decision D98); the waiting role is withdrawn once a configured role is in effect; then the
  * run ends DONE, the waiting role is disabled for good and the report goes to the report account.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
     "jabiz.first-launch.await-interval=50ms", "jabiz.jobs.lock-at-least-for=0s",
+    // Left over from before decision D98 in an old deployment's environment: ignored, the start does not fail.
+    "jabiz.first-launch.confirm-admins=000000000000",
     "jabiz.mail.enabled=true", "jabiz.mail.from=jabiz@example.com", "jabiz.mail.base-url=https://app.example.com",
     "spring.mail.host=localhost", "spring.mail.port=3044",
     "jabiz.security.entries.admin.accepted-roles=IT_STAFF,IT_SUPER," + WaitingRole.CODE})
@@ -70,13 +69,10 @@ class FirstLaunchWaitingIT extends SignUpItSupport {
     static final String B = "fl-b@example.com";
     static final String B_WRONG = "fl-b-wrong@example.com";
     static final String OWN = "own horse battery";
-    /** What the operator confirmed (JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS), read anew at every use. */
-    static final AtomicReference<String> CONFIRMED = new AtomicReference<>("");
 
     @DynamicPropertySource
     static void firstLaunch(DynamicPropertyRegistry registry) {
         registry.add("jabiz.first-launch.config", () -> configFile(config(A, B_WRONG)));
-        registry.add("jabiz.first-launch.confirm-admins", CONFIRMED::get);
     }
 
     /** The configuration, with the accounts' addresses given. */
@@ -352,26 +348,27 @@ class FirstLaunchWaitingIT extends SignUpItSupport {
         advance();
         assertThat(rolesOf(userId(B))).isEmpty();
 
-        // The administrator: the ordinary role at once, the administrator's only after the operator's confirmation.
-        acceptAndBind(A);
+        // The administrator: not before accepting and binding a second factor.
         advance();
-        assertThat(holds(A, "IT_STAFF")).isTrue();
+        assertThat(holds(A, "IT_STAFF")).isFalse();
         assertThat(holds(A, "IT_SUPER")).isFalse();
+        acceptAndBind(A);
         // An accepted account's address is no longer corrected from the configuration.
         configFile(config("fl-a2@example.com", B));
         assertThat(revisions.revise(onDisk())).isEmpty();
         assertThat(userOf(A)).isNotNull();
         assertThat(revised()).isEqualTo(1);
         configFile(config(A, B));
+        // Then both roles in the next round, the administrator's too: no operator's confirmation (decision D98).
         advance();
-        assertThat(holds(A, "IT_SUPER")).as("no confirmation yet").isFalse();
-        assertThat(run().state()).isEqualTo(FirstLaunchRun.State.CONTENT_DONE);
-        Instant bound = ((java.sql.Timestamp) query("SELECT confirmed_time FROM sec_user_mfa_version WHERE user_id = ?::uuid"
-            + " AND confirmed ORDER BY version_no DESC LIMIT 1", userId(A)).getFirst().get("confirmed_time")).toInstant();
-        String fingerprint = GrantPlan.fingerprint(run().runId().toString(), UUID.fromString(userId(A)), bound);
-        CONFIRMED.set("000000000000," + fingerprint.toUpperCase(Locale.ROOT));
+        assertThat(holds(A, "IT_STAFF")).isTrue();
+        assertThat(holds(A, "IT_SUPER")).as("an administrator's role needs no confirmation").isTrue();
+        assertThat(query("SELECT DISTINCT r.role_code, o.actor_id FROM sec_user_role_version v JOIN op_process o"
+            + " ON o.process_seq_id = v.process_seq_id JOIN sec_role_version r ON r.role_id = v.role_id"
+            + " WHERE v.user_id = ?::uuid AND o.process_name = 'SEC_USER_ROLE_ASSIGN'", userId(A)))
+            .extracting(row -> row.get("role_code") + " " + row.get("actor_id"))
+            .containsExactlyInAnyOrder("IT_STAFF system", "IT_SUPER system");
         advance();
-        assertThat(holds(A, "IT_SUPER")).isTrue();
 
         // Done: the waiting role disabled for good, the report mailed to the report account.
         assertThat(run().state()).isEqualTo(FirstLaunchRun.State.DONE);
