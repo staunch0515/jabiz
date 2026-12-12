@@ -122,7 +122,8 @@ function footer({ language, content, base }) {
     <div><h3>${esc(f.legal)}</h3><ul class="plain">
       <li><a href="/taker/legal/terms">${esc(f.terms)}</a></li>
       <li><a href="/taker/legal/sponsor-terms">${esc(f.sponsorTerms)}</a></li>
-      <li><a href="/taker/legal/privacy">${esc(f.privacy)}</a></li></ul></div>
+      <li><a href="/taker/legal/privacy">${esc(f.privacy)}</a></li>
+      <li><a href="/taker/legal/commerce">${esc(f.commerce)}</a></li></ul></div>
   </div>
   <div class="wrap fine"><span>© 2026 ${esc(BRAND.name)}</span><span>${esc(f.rights)}</span></div>
 </footer>`
@@ -314,6 +315,12 @@ function pricing(ctx) {
     ${list(p.now.items)}
     <a class="button primary" href="/sponsor/signup" data-signup="sponsor" target="_blank" rel="noopener">${esc(ctx.content.cta.sponsorLong)}</a>
   </div>
+</section>
+<section class="wrap section" aria-labelledby="sponsor-fees">
+  <h2 id="sponsor-fees" class="center">${esc(p.fees.title)}</h2>
+  <p class="lead center">${esc(p.fees.text)}</p>
+  ${cards(p.fees.cards)}
+  <p class="muted small">${esc(p.fees.note)}</p>
 </section>
 <section class="wrap section" aria-labelledby="principles">
   <h2 id="principles" class="center">${esc(p.principles.title)}</h2>

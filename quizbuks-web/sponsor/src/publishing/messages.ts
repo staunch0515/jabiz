@@ -533,7 +533,7 @@ export const publishingEn = {
       aside: 'Status and next steps',
       status: 'Status',
       links: 'Go to',
-      feesHint: 'What this publication costs you beyond its rewards: the exposures and use of another Sponsor\'s shared video appear here. The platform\'s delivery and audience-rule fees are added here when they start.',
+      feesHint: 'What this publication costs you beyond its rewards: the exposures and use of another Sponsor\'s shared video appear here. The platform\'s distribution fee and audience rule fee are added here too.',
       shareText: 'The link takers open, and its QR code: save it for your own design or as a poster to print.',
     },
     detail: {
@@ -1391,7 +1391,7 @@ export const publishingZh: typeof publishingEn = {
       aside: '状态与下一步',
       status: '状态',
       links: '前往',
-      feesHint: '这个发布在奖励之外的花费：使用其他发起方共享视频的曝光与台账显示在这里。平台的配送费、受众规则费开始收取后也加在这里。',
+      feesHint: '这个发布在奖励之外的花费：使用其他发起方共享视频的曝光与台账显示在这里。平台的配送费、受众规则费也加在这里。',
       shareText: '学者打开的链接和它的二维码：可保存后用于自己的设计，或存成海报打印。',
     },
     detail: {
@@ -2249,7 +2249,7 @@ export const publishingJa: typeof publishingEn = {
       aside: '状態と次の操作',
       status: '状態',
       links: '移動',
-      feesHint: 'この公開で報酬のほかにかかる費用です。ほかの主催者の共有動画を使った場合の露出と台帳がここに表示されます。プラットフォームの配信手数料と対象ルールの手数料も、開始されるとここに加わります。',
+      feesHint: 'この公開で報酬のほかにかかる費用です。ほかの主催者の共有動画を使った場合の露出と台帳がここに表示されます。プラットフォームの配信料と対象者ルール料もここに加わります。',
       shareText: 'テイカーが開くリンクとそのQRコードです。自分のデザイン用に保存するか、ポスターとして印刷できます。',
     },
     detail: {

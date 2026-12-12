@@ -87,41 +87,35 @@ public final class FirstLaunchSwitches {
         // Kudos are only shown at the launch, not used: an entry fee is paid in Kudos, so a sponsor may not set one.
         active(QbParams.ENTRY_FEE_ENABLED, "kudos", false, null),
         // The charge groups of F-M: their rows turn ACTIVE in the pull request that adds the key (F-F10 plan, 2).
-        // F-M6: on at the launch once the requester has confirmed the floor of the price per start (its least value
-        // qb.distribution.unit-floor.min is a placeholder, 1 yen); the operators' prices are their own (no row).
-        awaiting(active(QbParams.DISTRIBUTION_BILLING_ENABLED, "distribution", true,
-            "publications pay the distribution fee at the launch (declared off: the tests rely on it); the requester "
-                + "confirms qb.distribution.unit-floor.min before the proposal is published"),
-            "the requester confirms the floor of the distribution fee (qb.distribution.unit-floor.min)"),
+        // F-M6: on from the first launch (2026-12-13: the floor of the price per start, qb.distribution.unit-floor.min
+        // = 1 yen, is the launch value); the operators' prices are their own (no row).
+        active(QbParams.DISTRIBUTION_BILLING_ENABLED, "distribution", true,
+            "publications pay the distribution fee from the first launch (declared off: the tests rely on it)"),
         keep(QbParams.DISTRIBUTION_UNIT_FLOOR_MIN, "distribution"),
         // F-M7 (§10.3-13): on at the launch, then whether an early end gives back the unused days, which the requester
         // decides apart (off: no refund is promised, the wizard says so).
         active(QbParams.AUDIENCE_BILLING_ENABLED, "audience", true,
             "publications pay for the audience rules they use at the launch (declared off: the tests rely on it)"),
         keep(QbParams.AUDIENCE_REFUND_UNUSED_DAYS, "audience"),
-        // F-M8: on at the launch once the requester has confirmed the placeholders: the range of the operators' prices
-        // qb.exposure.unit.min / .max, the fewest exposures bought qb.exposure.min-purchase and the most a top-up buys
-        // qb.exposure.top-up.max. An operator without a price charges nothing, so each operator sets its own price
-        // before the first publication that uses another's video (launch checklist).
-        awaiting(active(QbParams.EXPOSURE_BILLING_ENABLED, "exposure", true,
-            "publications that use another's video pay for their exposures at the launch (declared off: the tests rely "
-                + "on it); the requester confirms the range of the prices, the fewest bought and the biggest top-up first"),
-            "the requester confirms the range of the exposure prices (qb.exposure.unit.min/.max, min-purchase, top-up.max)"),
+        // F-M8: on from the first launch (2026-12-13: the range of the operators' prices qb.exposure.unit.min / .max
+        // = 1 / 100 yen, the fewest exposures bought qb.exposure.min-purchase = 100 and the most a top-up buys
+        // qb.exposure.top-up.max = 1,000,000 are the launch values). An operator without a price charges nothing, so
+        // each operator sets its own price before the first publication that uses another's video (launch checklist).
+        active(QbParams.EXPOSURE_BILLING_ENABLED, "exposure", true,
+            "publications that use another's video pay for their exposures from the first launch (declared off: the "
+                + "tests rely on it)"),
         keep(QbParams.EXPOSURE_UNIT_MIN, "exposure"),
         keep(QbParams.EXPOSURE_UNIT_MAX, "exposure"),
         keep(QbParams.EXPOSURE_MIN_PURCHASE, "exposure"),
         keep(QbParams.EXPOSURE_TOP_UP_MAX, "exposure"),
         // F-M9a-2b: the AI credit is bought, charged by the month, given back and voided by expiry, and checked daily,
-        // but the AI fee is off at the launch (#702 review M1, the coordinator's decision as at the #692 re-review): the
-        // reservation's limits come from the P95 of real jobs on staging first (launch checklist, operations.md §7.56).
+        // but the AI fee is off at the launch (#702 review M1): it is turned on after a staging run and once the markup
+        // and the rate are confirmed (launch checklist 3.8). It no longer waits for the website draft (2026-12-13).
         active(QbParams.AI_FEE_ENABLED, "aifee", false,
-            "off at the launch; turned on only after the website draft's three reservation limits "
-                + "(qb.ai.fee.site-profile.calls/.pages/.output-tokens) are published from the P95 of real jobs on "
-                + "staging and the markup and the rate are confirmed"),
-        // F-C7a: drafting from a website is charged to the AI credit (F-M9), so it opens after the AI fee.
+            "off at the launch; turned on after a staging run, once the markup and the rate are confirmed"),
+        // F-C7a: drafting from a website is an offline service, not offered in the system (2026-12-13): it stays off.
         active(QbParams.SITE_PROFILE_ENABLED, "aifee", false,
-            "off at the launch; turned on after qb.ai.fee.enabled, once the website draft's three reservation limits "
-                + "are published and the markup and the rate are confirmed"),
+            "drafting from a website is an offline service and not offered in the system: it stays off"),
         // F-M13: the automatic payment is off at the launch and turned on by hand: the parameter is read at each run and
         // is on only once it is published as true, so publishing IS turning it on (the sponsors with unpaid invoices and
         // money are paid that night: tell them first, launch-checklist).

@@ -299,7 +299,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    限流（`application.yml` 的 `jabiz.process.rate-limits`）：已读与点击每人每分钟 120 次、全部已读与推广开关各 30 次、发起方保存通知 60 次、发送每小时 10 次。
    对话（Q82，`plans/Q82-conversations.md`）：任务 `qb.conversation-expire`（每日 03:41 UTC，关闭 `qb.conversation.close-days`（90，普通参数）天无消息的对话；`quizbuks.conversations.expire-cron`；停了它只是安静的对话不自动关闭，恢复后一次补做）；每侧每对话每日条数 `qb.conversation.daily-cap`（20，普通参数）；限流：发送每人每小时 30 次、开启 10 次。发起方的回复经消费者 `qb.msg-conversation-reply` 写站内信并推送。对话内容的纠纷由内容管理员（与运营商，限其发起方）在管理系统扩展的举报页经“查看对话”只读查看。
 
-**阶段一（推广期）的设置（Q28，`plans/Q28-phase1-defaults.md`）**：推广期只有线下奖品、发起方免费、不经手资金（招商网站 §7.11 的承诺）。由超级管理员提出、财务管理员发布（都是受控参数，四眼），按顺序：
+**阶段一（推广期）的设置（Q28，`plans/Q28-phase1-defaults.md`）**：推广期只有线下奖品、不经手资金。首次上线起免费只对学者，发起方付配送费、受众规则费、曝光费（2026-12-13 定；招商网站 §7.11 的费用页照此写）。由超级管理员提出、财务管理员发布（都是受控参数，四眼），按顺序：
 
 - [ ] `qb.reward.default-methods` 保持**空**（首次上线：新发起方缺省没有任何奖励方式，答平台图上"电子奖品" / "线下兑奖"的考试点亮节点后才开通，门槛参数见 §7.41）；发起方页面在没有 Kudos 方式时不显示学分钱包（资金 → 学分钱包），平台费账户与账单照常显示（F-F3）。要让所有发起方都能用某种方式，把它写进这个参数（逗号分隔，如 `OFFLINE_REDEEM,DIGITAL_PRIZE`）；只给某个发起方，在平台管理系统"发起方审核"页单独允许（`QB_SPONSOR_REWARD_METHODS_SET`，单个管理员，与缺省取并集）。
 - [ ] `qb.reward.max-per-attempt` = 法务给出的上限（Kudos 等值）。按答对与否给奖是景品表示法的"懸賞"而不是"総付"：与购买或到店挂钩的一般懸賞，单个景品至多交易额的 20 倍（交易额不足 5,000 日元）或 10 万日元（5,000 日元以上），总额不超过预计销售额的 2%；不要求购买的开放式懸賞没有上限（填 `0`）。线下兑换是否算与购买挂钩由法务认定。高于它的奖励档在保存时报 `QB_REWARD_ABOVE_MAX`、提交被拒。
@@ -372,9 +372,9 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
   2. 发布的顺序：
      - 先发布 `qb.reward.kudos.enabled` 与 `qb.reward.default-methods` 这两个键，**再**发布审批规则（`qb.sponsor.review`、`qb.publication.review`）：正式环境里学分奖励的开关没有发布就算关，这样发起方入驻与发布的流程不会出现不一致的中间状态；
      - 法务相关的不打开：`qb.transfer.enabled`、`qb.withdrawal.bank.enabled` 保持 `false`（§1.3b、§1.3c）；`qb.kudos.buy.enabled`、`qb.kudos.sell.enabled`、`qb.reward.kudos.enabled`、`qb.play.entry-fee.enabled` 的首次上线的值也是 `false`（学分只显示、不使用，学分的帮助见 `help/fee-account.md`）；
-     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 在价目表与赠送额度（`qb.fee-credit.grant.*`）设好之后发布；
+     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 与它们一起发布（自首发起即开，2026-12-13 定），赠送的金额与有效期（`qb.fee-credit.grant.*`、`qb.fee-credit.valid-days`）在第一位发起方入驻之前发布（未发布时确认入驻赠送被拒，不会多发）；
      - AI 使用说明发布、**且 AI 使用手册（`manual-sponsor.*.md`、`manual-app.*.md`）已按首次上线的状态（学分只显示、不使用，无报名费）改好并由内容管理员重新载入、发布**之后，才发布 `qb.ai.enabled` 与 `qb.help.enabled`（两条提案的值都是 `true`）；
-     - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，按清单 3.2、3.7、3.4 的前提发布；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值为 `true`，需求方定下占位数之后发布（清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled`、配送费、曝光费四条留作提案；这与清单"前提满足后才发布"的顺序不一致，待需求方定（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
+     - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，自首发起即开（2026-12-13 定）：与其他提案一起发布，不等价目表与法务确认（没有受众规则价目表的运营商收 0；注销收尾不等自动付款）；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值同样为 `true`，自首发起即收（2026-12-13 定：两种费已实现，五个范围值即上线值，清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾、配送费、曝光费与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled` 两条留作提案（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
   3. 财务页卡片中可比较的行全部显示"一致"（金额类的行显示"金额，不比较"）。新建的测试系统（`staging`）同样应全部一致；只有此前已经建过参数的测试系统，以及本地环境（不是 `production` / `staging`，提出声明值），才会显示"不同"；
   4. 启动日志没有 `FirstLaunchSwitchesCheck` 的警告（`production` 上：学分买卖、转账、提现、学分奖励、报名费的开关为开，AI 收费 `qb.ai.fee.enabled`、网站资料的 AI `qb.ai.site-profile.enabled` 或自动付款 `qb.fee.auto-pay.enabled` 为开，或学分奖励的开关从未发布；Stripe 正式模式而环境不是 `production`）。
   运营商自己的提现（`qb.operator.withdrawal.*`）没有开关：那是运营商的收入，不是学分，不由本项挡住。
@@ -616,7 +616,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 
 `/biz/` 是静态站点（`quizbuks-web/biz`），随 jar 一起构建与发布，不读服务器的数据。要改文案改 `src/content/{en,zh,ja}.mjs`（三种语言结构必须一致，`pnpm test` 检查）；
 首页的"试答"区在 `src/content/try-quizzes.json` 里填每种语言的分享链接（`https://quizbuks.com/taker/p/<发布>`）与二维码图片（放到 `public/`，填相对路径），为空即显示"即将推出"。
-价格页的数字是推广期估价，标"计划中"的套餐与费用尚未开售、尚未计费，改动前先在 `docs/quizbuks/plans/Q31-biz-site.md` 记下新值。链接只接受 `https://`、二维码只接受 `public/` 下的 PNG/SVG，否则构建失败。页面的 `canonical`、`hreflang` 与 `sitemap.xml` 用完整地址，源自构建时的 `SITE_URL`（缺省 `https://quizbuks.com`，换域名时在构建环境设置）。裸域名 302 到 `/biz/`；中文与日文在 `/biz/zh/…`、`/biz/ja/…`，从站外首次访问按浏览器语言转向（`localStorage` 记住切换；站内点击的语言从不被改）。
+费用页（`pricing`）写首次上线的收费：学者免费；发起方没有月费，付配送费、受众规则费、曝光费三种平台费，先用赠送额度（2026-12-13 定）。页面不写单价（单价是各运营商的价目表），页脚链接到特定商取引法的表示 `/taker/legal/commerce`；`test/content.test.ts` 检查三种费用都在、不再写"全部免费"。链接只接受 `https://`、二维码只接受 `public/` 下的 PNG/SVG，否则构建失败。页面的 `canonical`、`hreflang` 与 `sitemap.xml` 用完整地址，源自构建时的 `SITE_URL`（缺省 `https://quizbuks.com`，换域名时在构建环境设置）。裸域名 302 到 `/biz/`；中文与日文在 `/biz/zh/…`、`/biz/ja/…`，从站外首次访问按浏览器语言转向（`localStorage` 记住切换；站内点击的语言从不被改）。
 
 ### 7.12 发起方的邮件服务器（Q29）
 
@@ -1292,10 +1292,12 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 ### 7.46 从官网生成资料与“认识我们”的 Quiz（F-C7）
 
-发起方给自己官网的地址，AI 读该网站，起草资料包与一份“认识我们”的 Quiz（`docs/quizbuks/plans/impl/F-C7.md`，帮助 `help/site-profile.md`）。作业类型 `qb.ai.site-profile`（外部作业，平台 D38），请求流程 `QB_SITE_PROFILE_REQUEST`，Quiz 由 `QB_SITE_PROFILE_QUIZ` 建立。它只起草：结果存在作业里（`READY`），发起方在确认页确认后才经现有的 `QB_PROFILE_IMPORT` 写入；题目只经 `QB_AI_ACCEPT` 逐题由人确认入库。
+> **关闭、不提供**（2026-12-13 定）：从官网生成是线下服务，系统中不提供，也不在页面、帮助、手册与 FAQ 中出现。`qb.ai.site-profile.enabled` 保持关（首发配置提出 `false`），不要发布 `true`；后端作业与流程 `QB_SITE_PROFILE_REQUEST` 留着、没有页面调用；AI 收费（`qb.ai.fee.enabled`）不以它为前提。帮助底稿 `help/site-profile.md` 已删去（三语 FAQ 若曾发布，由内容管理员撤下）。下文只记后端的现状。
 
-- **开关与参数**：`qb.ai.site-profile.enabled`（受控参数，**缺省关**，四眼：一人提出、另一人发布）与 `qb.ai.enabled` 都开才可用；`qb.ai.site-profile.monthly`（每月次数，受控，缺省 10）；普通参数 `.daily`（每天次数 3）、`.max-pages`（最多读几页 10）、`.questions`（题数 5）、`.options`（选项数 4）、`.materials-max`（文章数 5）、`.handle-alternatives`（链接名被占用时给几个备选 3）。失败的也计入每日与每月次数。发起方页面只在 `siteProfileEnabled`（模版 `qb.sponsor.ai-usage`）为真时显示入口。
-- **上线前必须做**：开关保持关闭，直到（1）在 staging 用一个真实网站测一次耗时。平台对一次外部调用封顶 2 分钟、没有流式，读多页再写三语资料包可能超过；若超过，需要平台支持流式（须总控决定）或降低页数、输出上限；配置 `quizbuks.ai.site-profile.request-timeout`（缺省用 `quizbuks.ai.request-timeout`，至多 PT2M）。（2）核对输入 token 是否按轮累计：服务端工具多轮读取时每轮的输入可能累计，预留（页数 × 每页上限 + 固定部分，`SiteProfileJob.reservedInput`）是否够，不够就提高预留。结果记在 `plans/impl/F-C7.md`「待核实」。F-M9（预付 AI 额度）做好之前费用由平台承担，用量照 `QbAiUsage` 计入并受 AI 额度限制。
+发起方给自己官网的地址，AI 读该网站，起草资料包与一份“认识我们”的 Quiz（`docs/quizbuks/plans/impl/F-C7.md`）。作业类型 `qb.ai.site-profile`（外部作业，平台 D38），请求流程 `QB_SITE_PROFILE_REQUEST`，Quiz 由 `QB_SITE_PROFILE_QUIZ` 建立。它只起草：结果存在作业里（`READY`），发起方在确认页确认后才经现有的 `QB_PROFILE_IMPORT` 写入；题目只经 `QB_AI_ACCEPT` 逐题由人确认入库。
+
+- **开关与参数**：`qb.ai.site-profile.enabled`（受控参数，**缺省关**，四眼：一人提出、另一人发布）与 `qb.ai.enabled` 都开才可用；`qb.ai.site-profile.monthly`（每月次数，受控，缺省 10）；普通参数 `.daily`（每天次数 3）、`.max-pages`（最多读几页 10）、`.questions`（题数 5）、`.options`（选项数 4）、`.materials-max`（文章数 5）、`.handle-alternatives`（链接名被占用时给几个备选 3）。失败的也计入每日与每月次数。发起方页面没有入口（2026-12-13 起页面也不再读 `siteProfileEnabled`，模板 `qb.sponsor.ai-usage` 的这一列留着）。
+- **若以后要重新提供**（须需求方另定，现在不做）：开关保持关闭，直到（1）在 staging 用一个真实网站测一次耗时。平台对一次外部调用封顶 2 分钟、没有流式，读多页再写三语资料包可能超过；若超过，需要平台支持流式（须总控决定）或降低页数、输出上限；配置 `quizbuks.ai.site-profile.request-timeout`（缺省用 `quizbuks.ai.request-timeout`，至多 PT2M）。（2）核对输入 token 是否按轮累计：服务端工具多轮读取时每轮的输入可能累计，预留（页数 × 每页上限 + 固定部分，`SiteProfileJob.reservedInput`）是否够，不够就提高预留。结果记在 `plans/impl/F-C7.md`「待核实」。F-M9（预付 AI 额度）做好之前费用由平台承担，用量照 `QbAiUsage` 计入并受 AI 额度限制。
 - **只读该网站**：请求带 `allowed_domains`（主机与其 `www.` 的另一种写法）、不用网页搜索；地址须是 `https://` 的公网主机，不收账号、端口、IP、内网名，也不收**公共后缀**本身（`co.jp`、`github.io` 等）；写了路径就从那个路径读，查询与片段丢掉；Unicode 域名转 punycode。**补公共后缀**：在资源文件 `backend/quizbuks/src/main/resources/quizbuks/ai/public-suffixes.txt` 加一行（小写、punycode，一行一个）并发版，没有别处读它；清单是下限，不是公共后缀表的全部。社交服务的主机清单在同目录的 `social-hosts.txt`，补法相同。
 - **个人信息**：联系人姓名不取；电话、邮箱、社交账号在 `PersonalDetails` 中去掉（NFKC 归一后匹配，没有可去掉的文字原样保留），被改动的字段列在草稿的 `dropped` 里，确认页逐项给发起方看。已知限制（也写在帮助里）：不以 0 或 + 开头的境外号码、“LINE ID xxx”这类写法不去掉；订单号、品番等长数字可能被误去掉；站外店铺链接会被去掉。
 - **图片**：处理器不下载图片，只给链接，确认页导入时才按 D75 逐张下载。
@@ -1333,8 +1335,8 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 发起方按开始答题的人数向平台付配送费，由运营商定价、每月结算（`docs/quizbuks/plans/impl/F-M.md` §9）。学者读到的内容不变。
 
-- **价目与范围**：每个运营商一行价目（`QbDistributionPrice`）：比例（**日元 / Kudos**：发布最高档位每 1 Kudos、每人收多少日元，不是百分比）、单价下限、单价上限、最低预付（没有中奖名额上限的发布冻结它）。由运营商负责人在运营商管理系统的"配送费价目"页（`QB_OPERATOR_DISTRIBUTION_PRICE_SET`）或总部在平台管理系统的"配送费价目"页（`QB_DISTRIBUTION_PRICE_SET`，`qb.fee.manage`：只有总部的财务管理员，运营商没有）保存，理由必填；没有价目的运营商不收配送费。总部的范围是受控参数 `qb.distribution.rate.min|max`、`unit-floor.min|max`、`unit-ceiling.max`、`minimum-deposit.max`（一位管理员提出、另一位发布）；保存价目时按当时的范围检查，范围改窄后已有的价目不变，每日核对报 `DISTRIBUTION_PRICE_RANGE`（`sponsorId` 一列是运营商），请运营商或总部改价。`qb.distribution.unit-floor.min` 的缺省值 1 日元是占位，**打开开关之前由需求方确认**。
-- **开关**：`qb.distribution.billing.enabled`（受控，缺省关）只在提交时读。打开后提交的发布冻结单价（clamp（比例 × 最高档位，下限，上限），四位小数）与预付（`⌈名额 × 单价⌉ + 税`，或最低预付），预付是 F-M5 的预付款，用途 `DISTRIBUTION`。**关掉不追溯**：已冻结单价的发布照常结算到结束。挑战与店面的发布不收；直营发起方照付。名额乘单价超过一笔费用的上限即 422 `QB_DISTRIBUTION_DEPOSIT_RANGE`。
+- **价目与范围**：每个运营商一行价目（`QbDistributionPrice`）：比例（**日元 / Kudos**：发布最高档位每 1 Kudos、每人收多少日元，不是百分比）、单价下限、单价上限、最低预付（没有中奖名额上限的发布冻结它）。由运营商负责人在运营商管理系统的"配送费价目"页（`QB_OPERATOR_DISTRIBUTION_PRICE_SET`）或总部在平台管理系统的"配送费价目"页（`QB_DISTRIBUTION_PRICE_SET`，`qb.fee.manage`：只有总部的财务管理员，运营商没有）保存，理由必填；没有价目的运营商不收配送费。总部的范围是受控参数 `qb.distribution.rate.min|max`、`unit-floor.min|max`、`unit-ceiling.max`、`minimum-deposit.max`（一位管理员提出、另一位发布）；保存价目时按当时的范围检查，范围改窄后已有的价目不变，每日核对报 `DISTRIBUTION_PRICE_RANGE`（`sponsorId` 一列是运营商），请运营商或总部改价。`qb.distribution.unit-floor.min` 的缺省值 1 日元是上线值（2026-12-13 定），以后照常经受控变更修改。
+- **开关**：`qb.distribution.billing.enabled`（受控，声明的缺省关；首次上线的值为开，自首发起即收，2026-12-13 定）只在提交时读。打开后提交的发布冻结单价（clamp（比例 × 最高档位，下限，上限），四位小数）与预付（`⌈名额 × 单价⌉ + 税`，或最低预付），预付是 F-M5 的预付款，用途 `DISTRIBUTION`。**关掉不追溯**：已冻结单价的发布照常结算到结束。挑战与店面的发布不收；直营发起方照付。名额乘单价超过一笔费用的上限即 422 `QB_DISTRIBUTION_DEPOSIT_RANGE`。
 - **结算**（`QB_DISTRIBUTION_SETTLE`，逐项任务，每项一个事务，只取发起方的钱包锁）：
   - 月度 `qb.distribution-fee`：每月 2 日 00:37（`jabiz.fiscal-year-zone`，部署设置 `QB_DISTRIBUTION_MONTHLY_CRON`），结算上个月该结算的发布（上架时间早于月末、月初之前没有结束、还没有 `final` 行）；已结束超过宽限的直接写成 `final` 并退回剩余。
   - 结束 `qb.distribution-final`：每天 03:07（`QB_DISTRIBUTION_FINAL_CRON`），在 03:23 的预付款退回之前；结束超过宽限 `qb.distribution.final.end-grace-sec`（受控，缺省 3600 秒）而没有 `final` 行的发布写 `final`，期间是结束所在的月（该月已有行即其后第一个没有行的月），并退回剩余（按用途，`DISTRIBUTION` 只在有 `final` 行之后退回）。
@@ -1368,7 +1370,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **实测（机器时间）**：包导入本身以 `SampleRestoreIT` 量过（本机，PostgreSQL 同机）：5 个样板共 125 步（15 套 Quiz、30 个发布；其中 35 步是清除旧内容的"清除"步），合计约 2.4 分钟，其中千题库的样板（1000 题 × 6 选项 × 三语，当前内容加 2 个版本）53 步约 2 分钟，其余四个各 18 步 4–8 秒；最长一步 5.4 秒（清除步），千题库每批（200 题，按 3 MiB 再切）1–2.3 秒。首发整体（含审批与等待）的用时在样板包进仓库后由 `SampleFirstLaunchIT` 量出写在这里。从 1000 题中每人抽 20 题：开始答题的语句数与 `AttemptStatementBudgetIT` 的预算相同（`SampleDrawBudgetIT`）。
 - **测试系统的地址库**：要验证"在中国的手机上能答设了例外的 YouTube 发布"，测试系统须放 IP 地址库（§7.24 第 1–4 步）。没放时所有地址按 `qb.region.unknown-ip-country`（缺省中国大陆）处理：含境外视频且没有例外的发布谁也答不了、有例外的谁都能答，**不能证明地址库工作**。验收用手机的做法见 `china-access-check.md`。
 - **赠送 90 天到期**：入驻赠送的有效期是 `qb.fee-credit.valid-days`（缺省 90 天）。需要时由总部以 `MANUAL`（四眼）追加（§7.39）；入驻赠送一个账户一生一次，重置后是新账户，再领一次。**不要为此调长 `qb.fee-credit.valid-days`**：它是全局受控参数。
-- **配送费**（§7.48）：首发时配送费的开关不生效（它等需求方确认最低单价，`FirstLaunchSwitches` 的 `prerequisite`），运营商也没有价目，所以首发提交的样板发布不收配送费；之后打开开关再提交的发布照 §7.48 收取。赠送额度先于现金由 `SampleSponsorFeesIT` 与 `DistributionIT` 证明。
+- **配送费**（§7.48）：首发时配送费的开关当场发布为开（2026-12-13 定），但运营商还没有价目，所以首发提交的样板发布不收配送费；运营商设好价目之后提交的发布照 §7.48 收取。赠送额度先于现金由 `SampleSponsorFeesIT` 与 `DistributionIT` 证明。
 - **自动收尾**：样板中已经结束的发布照常结算，没有人付费的部分为 0（`SampleRestoreIT`：奖励在实物、电子奖品与绑定节点的发布，到期结束后账本与费用表都没有新行）。样板人员的问题记录即验收材料，由需求方保管，本系统不另建。
 - **千题库的 AI 生成**：站内 AI 每天至多 400 题（`qb.ai.sponsor.daily-jobs`，受控），1000 题的题库用外部 AI 按 `quiz-file-prompts.md` 生成 Quiz 文件再导入；样板做成后靠仓库中的包恢复，不需要反复生成。
 - **部署**：Q119m 没有迁移、环境变量、角色权限或任务；新的系统流程 `QB_FIRST_LAUNCH_SPONSOR`（`internal()`，经流程接口一律 403 `PROCESS_INTERNAL`）。
@@ -1457,11 +1459,11 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 用了**他人共享视频**（卡片的提供方不是发布方）的发布，按计入的曝光向平台付曝光费：提交时先买一个次数、冻结含税的预付，用多少收多少，超出已购的不收，结束后退回未用的（`docs/quizbuks/plans/impl/F-M8.md`）。学者读到的内容、曝光的计数（§7.31，F-S13）不变；用自己的视频、挑战与店面的发布不收，直营发起方照付。
 
-- **价目与范围**：每个运营商一行单价（日元 / 次，`QbExposurePrice`），在总部定的范围（`qb.exposure.unit.min` / `.max`，受控，**现为占位 1 与 100，上线前由需求方定**）之内；运营商负责人在运营商管理系统的"曝光费价目"页、总部在平台管理系统的价目页保存，理由必填。**没有价目的运营商不收费也不限次数**：打开开关之前先让各运营商设好价（上线检查清单）。每个运营商的价目只管之后提交的发布：单价在提交时冻结到发布。
+- **价目与范围**：每个运营商一行单价（日元 / 次，`QbExposurePrice`），在总部定的范围（`qb.exposure.unit.min` / `.max`，受控，上线值 1 与 100 日元，2026-12-13 定）之内；运营商负责人在运营商管理系统的"曝光费价目"页、总部在平台管理系统的价目页保存，理由必填。**没有价目的运营商不收费也不限次数**：开关自首发起即开，对外开放前先让各运营商设好价（上线检查清单 3.3）。每个运营商的价目只管之后提交的发布：单价在提交时冻结到发布。
 - **开关**：`qb.exposure.billing.enabled`（受控；声明值关，首次上线值开，§2.4 的首次上线开关核对）**只在提交时读**，关掉不追溯：已冻结单价的发布照常结算到结束。
-- **购买**：发布向导的"资金"一步显示曝光行（购买次数 ≥ `qb.exposure.min-purchase`，受控，**现为占位 100**，否则 422 `QB_EXPOSURE_PURCHASE_REQUIRED`）；预付 = ⌈次数 × 单价⌉ + 税（税向下取整），超过一笔费用的上限即 422 `QB_EXPOSURE_DEPOSIT_RANGE`；资金不足走提交时的资金检查（§7.47）。预付是 F-M5 的预付款，用途 `EXPOSURE`，后付的发起方不冻结，按月记应收。审核中或被驳回、撤回、审核过期，全额退回，已购与单价清空。
+- **购买**：发布向导的"资金"一步显示曝光行（购买次数 ≥ `qb.exposure.min-purchase`，受控，上线值 100，否则 422 `QB_EXPOSURE_PURCHASE_REQUIRED`）；预付 = ⌈次数 × 单价⌉ + 税（税向下取整），超过一笔费用的上限即 422 `QB_EXPOSURE_DEPOSIT_RANGE`；资金不足走提交时的资金检查（§7.47）。预付是 F-M5 的预付款，用途 `EXPOSURE`，后付的发起方不冻结，按月记应收。审核中或被驳回、撤回、审核过期，全额退回，已购与单价清空。
 - **报价**（`QB_EXPOSURE_TOP_UP_QUOTE`，只读，不取锁，每人每小时 300 次）：追加对话框输入时问它，返回含税的冻结额、可用额与差额；它与追加同一组检查与同一个函数，但追加在锁内重算，过时的报价只会是追加的 422 拒绝。
-- **追加购买**（`QB_EXPOSURE_TOP_UP`，发布页的"追加购买"，进行中的发布；审核中的先撤回）：每次至多 `qb.exposure.top-up.max`（受控，占位 100 万），不设最少；`expectedPurchased` 与当前不符即拒绝（重发同一请求只买一次）；追加的预付按累计计（新总额的预付减此前各次冻结之和），加到**同一笔**预付款上，所以分摊（一笔预付款至多 1000 段）有上限，超过即 `QB_EXPOSURE_PARTS_LIMIT`，请发起方结束后另发新发布。每人每小时至多 30 次（`application.yml` 的限流）。
+- **追加购买**（`QB_EXPOSURE_TOP_UP`，发布页的"追加购买"，进行中的发布；审核中的先撤回）：每次至多 `qb.exposure.top-up.max`（受控，上线值 100 万），不设最少；`expectedPurchased` 与当前不符即拒绝（重发同一请求只买一次）；追加的预付按累计计（新总额的预付减此前各次冻结之和），加到**同一笔**预付款上，所以分摊（一笔预付款至多 1000 段）有上限，超过即 `QB_EXPOSURE_PARTS_LIMIT`，请发起方结束后另发新发布。每人每小时至多 30 次（`application.yml` 的限流）。
 - **结算**（`QB_EXPOSURE_SETTLE`，逐项任务，每项一个事务，只取发起方的钱包锁）：
   - 月度 `qb.exposure-fee`：每月 2 日 00:47（`jabiz.fiscal-year-zone`，部署设置 `QB_EXPOSURE_MONTHLY_CRON`）。
   - 结束 `qb.exposure-final`：每天 03:12（`QB_EXPOSURE_FINAL_CRON`），在配送费的 03:07 之后、预付款退回的 03:23 之前；结束超过宽限 `qb.exposure.final.end-grace-sec`（受控，缺省 3600 秒）而没有 `final` 行的发布写 `final` 并退回未用。
