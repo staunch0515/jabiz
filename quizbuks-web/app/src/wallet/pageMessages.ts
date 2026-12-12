@@ -1,5 +1,6 @@
 import { addMessages } from '@jabiz/client'
 import { APP } from '../messages'
+import { BRAND } from '../qb/brand'
 
 /**
  * The texts of the Kudos page (T1, boards ⑯ ⑯b; the Chinese are the boards' words), part of the app's namespace `app`
@@ -28,11 +29,11 @@ const en = {
     heldWhy: 'new rewards are held for a few days',
     heldFrom: 'new rewards are held for a few days, can be paid out from {{date}}',
     payout: 'Pay out {{amount}} Kudos to the bank',
-    hint: 'Every reward is counted in Kudos. Only Kudos paid by the platform stay here and can go to the bank; cash, in-store prizes and digital prizes are settled with the Sponsor.',
-    hintClosed: 'Every reward is counted in Kudos. Only Kudos paid by the platform can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are settled with the Sponsor.',
+    hint: `Every reward is counted in Kudos. Only Kudos paid by ${BRAND.names.en} stay here and can go to the bank; cash, in-store prizes and digital prizes are settled with the Sponsor.`,
+    hintClosed: `Every reward is counted in Kudos. Only Kudos paid by ${BRAND.names.en} can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are settled with the Sponsor.`,
     notOpen: {
-      title: 'Not open yet',
-      description: 'Only Kudos paid by the platform can be paid out, and paying out is not open yet. Once it opens, you set up how you are paid here.',
+      title: "Payouts aren't open yet",
+      description: `Only Kudos paid by ${BRAND.names.en} can be paid out. We'll let you know when they open.`,
     },
     method: {
       title: 'How you are paid',
@@ -86,8 +87,8 @@ const zh: typeof en = {
     hint: '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。',
     hintClosed: '每份奖励都折合成学分。只有平台支付学分能转出，转出暂未开放；现金、到店兑换和电子奖品在发起方那里兑现。',
     notOpen: {
-      title: '暂未开放',
-      description: '只有平台支付学分能转出，转出暂未开放。开放后在这里设置收款方式。',
+      title: '转出暂未开放',
+      description: '只有平台支付学分能转出。开放后会通知你。',
     },
     method: {
       title: '收款方式',
@@ -141,8 +142,8 @@ const ja: typeof en = {
     hint: 'すべての報酬はクドスに換算されます。プラットフォームが支払うクドスだけがここに残り、銀行に送金できます。現金、店頭の賞品、デジタル賞品は主催者のところで受け取ります。',
     hintClosed: 'すべての報酬はクドスに換算されます。送金できるのはプラットフォームが支払うクドスだけで、送金はまだ始まっていません。現金、店頭の賞品、デジタル賞品は主催者のところで受け取ります。',
     notOpen: {
-      title: 'まだ始まっていません',
-      description: '送金できるのはプラットフォームが支払うクドスだけで、送金はまだ始まっていません。始まったら、ここで受け取り方法を設定します。',
+      title: '送金はまだ始まっていません',
+      description: '送金できるのはプラットフォームが支払うクドスだけです。始まったらお知らせします。',
     },
     method: {
       title: '受け取り方法',

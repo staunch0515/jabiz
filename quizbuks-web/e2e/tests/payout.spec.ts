@@ -123,9 +123,10 @@ test('while transfers and bank withdrawals are both off, nothing about being pai
   await page.goto('/taker/wallet')
   await expect(page.getByTestId('wallet-total')).toBeVisible()
   await expect(page.getByTestId('wallet-hint')).toHaveAttribute('data-open', 'false')
-  await expect(page.getByTestId('wallet-hint')).toHaveText('Every reward is counted in Kudos. Only Kudos paid by the '
-    + 'platform can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are settled '
-    + 'with the Sponsor.')
+  // The glossary's "paid by QuizBuks" (the brand's English name).
+  await expect(page.getByTestId('wallet-hint')).toHaveText(new RegExp('^Every reward is counted in Kudos\\. Only Kudos '
+    + 'paid by \\S+ can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are '
+    + 'settled with the Sponsor\\.$'))
   await expect(page.getByTestId('ledger')).toBeVisible()
   await expect(page.getByTestId('wallet-method')).toHaveCount(0)
   await expect(page.getByTestId('wallet-payout')).toHaveCount(0)
@@ -134,7 +135,9 @@ test('while transfers and bank withdrawals are both off, nothing about being pai
   // Typed in: "not open yet", and no way to set anything up.
   for (const path of ['/taker/wallet/payout', '/taker/wallet/bank', '/taker/wallet/transfer']) {
     await page.goto(path)
-    await expect(page.getByTestId('payouts-not-open')).toContainText('Not open yet')
+    const closed = page.getByTestId('payouts-not-open')
+    await expect(closed.getByRole('heading', { level: 2 })).toHaveText("Payouts aren't open yet")
+    await expect(closed).toContainText("can be paid out. We'll let you know when they open.")
     await expect(page.getByTestId('payout-onboard')).toHaveCount(0)
   }
   await expectAccessible(page, 'app payouts not open')

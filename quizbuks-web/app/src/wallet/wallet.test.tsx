@@ -8,6 +8,7 @@ import '../messages'
 import { freshLink, onboardingReturn, type PayoutAccount } from './api'
 import { walletMessages } from './messages'
 import { kudosPageMessages } from './pageMessages'
+import { BRAND } from '../qb/brand'
 import { APP } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { goToStripe } from './stripePage'
@@ -351,8 +352,20 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
     }
   })
 
+  it('says "paid by" the brand in English where the Kudos page tells what can be paid out (glossary, E-2)', () => {
+    const { kudosPage } = kudosPageMessages.en
+    for (const text of [kudosPage.hint, kudosPage.hintClosed, kudosPage.notOpen.description]) {
+      expect(text).toContain(`Kudos paid by ${BRAND.names.en}`)
+      expect(text).not.toContain('the platform')
+    }
+    expect(kudosPage.notOpen).toEqual({ title: "Payouts aren't open yet",
+      description: `Only Kudos paid by ${BRAND.names.en} can be paid out. We'll let you know when they open.` })
+    expect(kudosPageMessages.ja.kudosPage.notOpen).toEqual({ title: '送金はまだ始まっていません',
+      description: '送金できるのはプラットフォームが支払うクドスだけです。始まったらお知らせします。' })
+  })
+
   it.each([['/wallet/payout', '收款账户'], ['/wallet/bank', '收款方式'], ['/wallet/bank/edit', '收款方式'],
-    ['/wallet/transfer', '转到银行账户']])('says "暂未开放" at %s while payouts are closed, with no step to take (E-2)',
+    ['/wallet/transfer', '转到银行账户']])('says "转出暂未开放" at %s while payouts are closed, with no step to take (E-2)',
     async (path, title) => {
       await i18n.changeLanguage('zh')
       try {
@@ -361,8 +374,10 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
         window.history.replaceState(null, '', path)
         render(<App />)
         const closed = await screen.findByTestId('payouts-not-open')
-        expect(closed).toHaveTextContent('暂未开放')
-        expect(closed).toHaveTextContent('只有平台支付学分能转出，转出暂未开放。开放后在这里设置收款方式。')
+        // ⑦c: the same words at all four addresses (paying out is not set up at /wallet/transfer).
+        expect(within(closed).getByRole('heading', { level: 2 })).toHaveTextContent(/^转出暂未开放$/)
+        expect(closed).toHaveTextContent('只有平台支付学分能转出。开放后会通知你。')
+        expect(closed).not.toHaveTextContent('设置')
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
         expect(screen.getByTestId('payouts-closed')).toHaveAttribute('data-state', 'closed')
         for (const id of ['payout-onboard', 'payout', 'bank', 'transfer']) expect(screen.queryByTestId(id)).toBeNull()
