@@ -22,7 +22,7 @@ export const en = {
   home: {
     eyebrow: 'Quizzes, prizes and knowledge maps for local businesses',
     title: 'Attention you can measure.',
-    lead: `${BRAND.names.en} turns your ad budget into a two-minute quiz about your shop, your products or your town. Customers answer on their phones, and the ones who pass collect a prize in your shop. You pay for understanding, not for impressions.`,
+    lead: `${BRAND.names.en} turns your ad budget into a two-minute quiz about your shop, your products or your town. Takers answer on their phones, and the ones who pass collect a prize in your shop. You pay for understanding, not for impressions.`,
     heroNote: 'Free for now: no app to install, no card needed.',
     mock: { chip: 'Question 2 of 5', question: 'Which roast does Kissa Coffee serve by default?', a: 'Light', b: 'Medium', c: 'Dark', reward: '4 of 5 right → a free coffee', statLabel: 'Pass rate this week', statValue: '78%' },
     maps: {
@@ -61,7 +61,7 @@ export const en = {
       steps: [
         { title: 'Publish', text: 'Sign up as a Sponsor, write a quiz or survey, set the prize and how many win; to grow people who know you, bind it to a node of your knowledge map.' },
         { title: 'Share', text: 'One link and one QR code: on the counter, in the window, on a flyer, or as a one-tap invitation to your customer list.' },
-        { title: 'Answer', text: 'Customers answer on their phones, nothing to install. Passing takes real attention; the result shows at once and the node lights up.' },
+        { title: 'Answer', text: 'Takers answer on their phones, nothing to install. Passing takes real attention; the result shows at once and the node lights up.' },
         { title: 'Prizes and insight', text: 'Winners collect in your shop or receive a digital prize in the app. Every attempt, the pass rate and each question are in the Sponsor app.' },
       ],
     },
@@ -76,7 +76,7 @@ export const en = {
     tryIt: {
       eyebrow: 'Try it now',
       title: `Take ${BRAND.names.en}’s own quiz`,
-      text: `${BRAND.names.en} is the first Sponsor on ${BRAND.names.en}. Scan or tap to see, in the language you choose, what your customers will see.`,
+      text: `${BRAND.names.en} is the first Sponsor on ${BRAND.names.en}. Scan or tap to see, in the language you choose, what Takers will see.`,
       buttons: { en: 'Try the quiz in English', zh: '用中文试答', ja: '日本語で試す' },
       comingSoon: 'Coming soon',
       qrPending: 'QR code coming soon',
@@ -91,7 +91,7 @@ export const en = {
     faq: {
       title: 'Questions',
       items: [
-        { q: 'Do my customers need to install an app?', a: `No. ${BRAND.names.en} runs in any phone’s browser; whoever wants can add it to the home screen like an app.` },
+        { q: 'Do Takers need to install an app?', a: `No. ${BRAND.names.en} runs in any phone’s browser; whoever wants can add it to the home screen like an app.` },
         { q: 'What do the prizes cost me?', a: `You decide what to hand over: a coffee, a discount, a sample or a digital coupon. ${BRAND.names.en} charges nothing for prizes.` },
         { q: 'What is a knowledge map?', a: 'A map drawn in advance, each node one thing to learn. Pass a node’s challenge to light it up; a lit node carries a certificate. Takers see the whole map and their progress.' },
         { q: 'How do you stop guessing?', a: 'You set the pass mark, the time limit and how many win. Everyone answers a quiz once, and the result is tied to the account.' },
@@ -140,7 +140,7 @@ export const en = {
           { icon: 'gift', title: 'Your prize', text: 'Something handed over in your shop, or a digital coupon or code. Set the pass mark and how many win.' },
           { icon: 'globe', title: 'Local or targeted', text: 'Open to everyone around, to a region, or only to your own customer list.' },
         ] },
-      { title: 'Draw your knowledge map', text: 'Draw what you want customers to learn: first the brand, then the products, finally the expert level. Bind challenges to nodes and issue a certificate when one lights up. The map goes public after review, and Takers see it whole.',
+      { title: 'Draw your knowledge map', text: 'Draw what you want Takers to learn: first the brand, then the products, finally the expert level. Bind challenges to nodes and issue a certificate when one lights up. The map goes public after review, and Takers see it whole.',
         bullets: ['Node conditions: which nodes come first', 'Several challenges per node', 'A certificate when lit, verifiable online', 'Versioned maps; changes take effect after review'] },
       { title: 'Share where your customers are', text: 'Every quiz has a link and a QR code. Print a poster for the counter or window, put the link in a newsletter, or invite a list: one tap and they answer.',
         bullets: ['QR posters as A4, PNG or SVG, ready to print', 'Share links for social media and messages', 'Email invitations to up to 2,000 addresses a day, one-tap sign-in', 'Scheduled start and end, a maximum number of winners'] },
@@ -183,7 +183,7 @@ export const en = {
           { icon: 'phone', title: 'No app store', text: 'Runs in the browser; add it to your home screen if you like.' },
         ] },
     ],
-    closing: { title: 'Start with a quiz nearby', text: 'Sign up with your email. On a computer the app opens in a phone-sized window, so you see it as a customer does.' },
+    closing: { title: 'Start with a quiz nearby', text: 'Sign up with your email. On a computer the app opens in a phone-sized window, so you see it as a Taker does.' },
   },
   surveys: {
     eyebrow: 'Surveys',

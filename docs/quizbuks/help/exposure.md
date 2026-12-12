@@ -4,7 +4,7 @@
 用词照 `docs/quizbuks/glossary.md`；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-S13.md`、`operations.md` §7.31。
 
 - 参数（写进文案的是缺省值，改了参数时同步改这里）：连续看 10 秒算一次（`qb.exposure.seconds`）；`qb.exposure.push.every`（竖屏模式中的推送）已不起作用：推送 2026-11-28 停用、首页的"短视频"一排已删，文案不再提推送；每位学者每天（日本时间）至多计 200 次（`qb.exposure.daily-cap-per-user`）。
-- 曝光费的参数（F-M8；写进文案的是缺省值，改了参数时同步改这里）：购买至少多少次由 `qb.exposure.min-purchase` 决定（占位值 100，上线前由需求方定，提交时页面会写明）；剩余不足一成时提醒（`qb.exposure.low-ratio` 缺省 0.1）；价格由运营商定、在总部的范围内（`qb.exposure.unit.min` / `.max`）。文案不写具体金额。
+- 曝光费的参数（F-M8；写进文案的是缺省值，改了参数时同步改这里）：购买至少多少次由 `qb.exposure.min-purchase` 决定（占位值 100，上线前由需求方定，提交时页面会写明）；剩余不足一成时提醒（`qb.exposure.low-ratio` 缺省 0.1）；价格由运营商定、在平台的范围内（`qb.exposure.unit.min` / `.max`）。文案不写具体金额。
 - 内部备注（不写进 FAQ）：曝光费随 F-M8 上线：提交时购买并冻结预付、进行中可追加购买、每月与结束时结算、剩余不足一成时提醒；页面见发布详情的"共享视频的曝光"一节（`qb.sponsor.publication-exposure`）。开关 `qb.exposure.billing.enabled` 打开之前提交的发布没有已购次数，仍显示"不限"。
 
 ## 一、给学者（FAQ 的 `audience` = `TAKER`，分类 `ANSWERING`）

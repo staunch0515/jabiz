@@ -80,7 +80,7 @@
 
 ## T4 视频资料的"看完这个视频即可答题"勾不上
 
-> **已过时（2026-12-12 注）**：2026-12（Q121b）起开始答题不再要求看完视频，服务器不再检查（`play/CLAUDE.md`）；勾选只决定卡片与视频模式里显示哪个视频。下面的帮助页文案**不要发布**，已发布的由内容管理员撤下。发起方编辑器的文字另行改（界面文字的包）。条目保留作记录，确认没有人再问后移到"已归档"。
+> **已过时（2026-12-12 注）**：2026-12（Q121b）起开始答题不再要求看完视频，服务器不再检查（`play/CLAUDE.md`）；勾选只决定卡片与视频模式里显示哪个视频。下面的帮助页文案已改为说明这个要求已经取消（给记得旧设置的发起方），已发布的旧文案由内容管理员换成它。发起方编辑器的文字已改（#1041：勾选现在是"把这个视频显示在首页"）。条目保留作记录，确认没有人再问后移到"已归档"。
 
 - **对象**：发起方。FAQ：`SPONSOR` / `PUBLISHING`
 - **状态**：设计如此（Q99，`plans/Q99-more-video-sites.md`）；已过时，见上
@@ -91,11 +91,11 @@
 **帮助页文案**
 
 - 中文 · 问：为什么哔哩哔哩等网站的视频不能设为"看完才能答题"？
-  答：只有 YouTube 和 Vimeo 的播放器能告诉我们学者看了多少，所以只有它们能要求看完再答题。其他网站（哔哩哔哩、niconico、Dailymotion、优酷、腾讯视频）的视频照样能在 App 中播放，只是不能要求看完。需要看完的视频请上传到 YouTube 或 Vimeo。
+  答：这个要求已经取消（2026 年 12 月起）：学者开始答题不再需要看完视频，任何网站的视频都不用这样设。哔哩哔哩、niconico、Dailymotion、优酷、腾讯视频的视频照样能在 App 中播放。编辑器里原来的勾选现在是"把这个视频显示在首页"，这几个网站的视频不能选作首页显示的视频。
 - 日本語 · 問：ニコニコ動画などの動画を「見終わってから回答」にできないのはなぜですか。
-  答：どこまで見たかを伝えるのは YouTube と Vimeo のプレーヤーだけなので、見終わってからの回答にできるのはこの 2 つだけです。ほかのサイト（ニコニコ動画、bilibili、Dailymotion、Youku、Tencent Video）の動画も App で再生できますが、見終わることを条件にはできません。必要な動画は YouTube か Vimeo にアップロードしてください。
+  答：この条件は廃止されました（2026 年 12 月から）。テイカーは動画を見終わらなくても回答を始められるので、どのサイトの動画にも設定は不要です。ニコニコ動画、bilibili、Dailymotion、Youku、Tencent Video の動画もこれまでどおり App で再生できます。エディターの以前のチェックは「この動画をホームに表示」になり、これらのサイトの動画はホームに表示する動画には選べません。
 - English · Q: Why can't a Bilibili or Niconico video be one takers must watch before answering?
-  A: Only YouTube's and Vimeo's players tell us how much was watched, so only their videos can be required. Videos of the other sites (Bilibili, Niconico, Dailymotion, Youku, Tencent Video) still play in the App; they just cannot be required. Put a video that must be watched on YouTube or Vimeo.
+  A: This requirement has been dropped (since December 2026): Takers can start answering without watching the video, so no video needs to be set that way. Videos of Bilibili, Niconico, Dailymotion, Youku and Tencent Video still play in the App. The editor's old checkbox is now "Show this video on the home page", and a video of these sites cannot be the one shown on the home page.
 
 ---
 
