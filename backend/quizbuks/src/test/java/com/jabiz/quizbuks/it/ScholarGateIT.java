@@ -61,7 +61,8 @@ class ScholarGateIT extends TreeItSupport {
         // Absent (the default): off. Everyone answers; the page says the gate is not enabled.
         assertThat(start(taker(newcomer), ordinary)).containsKey("attemptId");
         assertThat(gates(newcomer).get("scholar")).containsEntry("enabled", false).containsEntry("gateOpen", false);
-        assertThat(gates(newcomer).get("sponsor-apply")).containsEntry("enabled", false);
+        // Q124: becoming a Sponsor is a gate quiz of its own, no node of the map: the template has the scholar's row alone.
+        assertThat(gates(newcomer)).containsOnlyKeys("scholar");
         // The official quiz's page: a platform map's node, which opens nothing while no gate names it.
         assertThat(detail(newcomer, gate.publicationId())).containsEntry("treeOwnerKind", "PLATFORM")
             .containsEntry("nodeGates", null);
