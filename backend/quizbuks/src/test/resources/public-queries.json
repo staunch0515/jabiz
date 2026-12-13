@@ -1155,5 +1155,102 @@
         "type" : "text"
       }
     }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "D-Q77-5b (board ⑮b): the head of a taker's public page as anybody sees it, one row: the name in the profile now, when the profile was made (the page shows the month) and how many times they passed; none when the page is off or the name unknown. Nothing of the attempts but that count: no failed ones, no scores, no publications.",
+    "id" : "qb.public.taker-profile",
+    "list" : {
+      "defaultSort" : {
+        "asc" : true,
+        "field" : "handle"
+      },
+      "filters" : [ ],
+      "sorts" : [ "handle" ]
+    },
+    "params" : {
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "displayName" : {
+        "maxLength" : 100,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "handle" : {
+        "maxLength" : 30,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "joinedAt" : {
+        "role" : "EVENT_TIME",
+        "type" : "temporal"
+      },
+      "passed" : {
+        "precision" : 9,
+        "scale" : 0,
+        "type" : "numeric"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "D-Q77-5b (board ⑮b): the skills of a taker's public page as anybody sees them, one row a graph in effect that Takers light in which they lit at least one node in effect (a lit record no revocation ended): how many of its nodes in effect they lit, of how many, and who drew it (an approved Sponsor's company; none for the platform's); none when the page is off or the name unknown. Not which nodes, nor when.",
+    "id" : "qb.public.taker-skills",
+    "list" : {
+      "defaultSort" : {
+        "asc" : false,
+        "field" : "litNodes"
+      },
+      "filters" : [ ],
+      "sorts" : [ "litNodes" ]
+    },
+    "params" : {
+      "handle" : {
+        "kind" : {
+          "maxLength" : 30,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "litNodes" : {
+        "precision" : 9,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "name" : {
+        "multiline" : false,
+        "type" : "text"
+      },
+      "nodes" : {
+        "precision" : 9,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "ownerKind" : {
+        "allowedValues" : [ "PLATFORM", "OPERATOR", "SPONSOR" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:tree-owner",
+        "type" : "code"
+      },
+      "sponsorCompany" : {
+        "maxLength" : 200,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "treeId" : {
+        "type" : "semanticIdentity",
+        "urn" : "urn:jabiz:entity:quizbuks:tree"
+      }
+    }
   } ]
 }

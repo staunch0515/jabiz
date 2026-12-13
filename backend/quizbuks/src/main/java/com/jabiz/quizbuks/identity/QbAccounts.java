@@ -45,6 +45,8 @@ public final class QbAccounts {
 
     /** One's own profile (takers and sponsors), read only. */
     public static final String MY_PROFILE_DATASET = "urn:jabiz:dataset:me:" + PROFILE;
+    /** D-Q77-5b (board ⑮b): a profile's name and when it was made, for the public page's template only. */
+    public static final String PUBLIC_PROFILE_DATASET = "urn:jabiz:dataset:public:" + PROFILE;
     /** A sponsor's own onboarding, read only. */
     public static final String MY_SPONSOR_DATASET = "urn:jabiz:dataset:sponsor:" + SPONSOR;
     /** Approved sponsors' company names, for a share link's page (Q15): nothing else of the onboarding. */
