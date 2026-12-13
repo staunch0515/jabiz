@@ -63,6 +63,7 @@ class SetupIT extends QbItSupport {
             com.jabiz.quizbuks.setup.QbApprovalRules.SHARED_VIDEO_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.VERIFICATION_REVIEW.code(),
             com.jabiz.quizbuks.setup.QbApprovalRules.ACHIEVEMENT_REVOKE_REVIEW.code(),
+            com.jabiz.quizbuks.setup.QbApprovalRules.SPONSOR_FEATURE_REVIEW.code(),
             QbSodRules.CONTROL.code(), QbSodRules.SECURITY.code(), QbSodRules.MAIL_TEXTS.code()));
         assertThat((List<?>) first.get("proposals")).hasSize(QbParams.CONTROLLED.size() + QbApprovalRules.ALL.size()
             + QbSodRules.ALL.size());
@@ -156,6 +157,13 @@ class SetupIT extends QbItSupport {
                     .satisfies(r -> assertThat(r.get("condition").toString()).contains("shared"))
                     .satisfies(r -> assertThat(r.get("levels").toString())
                         .contains(QbPermissions.REVIEW_PUBLICATION)),
+                // Q125: a Sponsor's application for a reward method or feature, reviewed by their operator.
+                rule -> assertThat(rule).containsEntry("rule_code",
+                        com.jabiz.quizbuks.reward.SponsorFeatureApprovals.RULE)
+                    .containsEntry("subject", com.jabiz.quizbuks.reward.SponsorFeatureApprovals.SUBJECT)
+                    .containsEntry("enabled", true)
+                    .satisfies(r -> assertThat(r.get("condition").toString()).contains("featureApplication"))
+                    .satisfies(r -> assertThat(r.get("levels").toString()).contains(QbPermissions.REVIEW_SPONSOR)),
                 // Q60a: sponsors' pages, reviewed by those who review the onboarding.
                 rule -> assertThat(rule).containsEntry("rule_code", com.jabiz.quizbuks.page.SponsorPageApprovals.RULE)
                     .containsEntry("subject", com.jabiz.quizbuks.page.SponsorPageApprovals.SUBJECT)

@@ -15,6 +15,7 @@ import { settlementMenu, settlementMessages } from './settlement-messages'
 import { operatorHelpMenu, operatorHelpMessages } from './operator-help-messages'
 import { accountMenu, accountMessages, operatorWithdrawalMessages, planMessages } from './account-messages'
 import { pageMenu, pageMessages } from './page-messages'
+import { featureMessages } from './feature-messages'
 import { productMenu, productMessages } from './product-messages'
 import { abuseReportMenu, abuseReportMessages } from './report-messages'
 import { audiencePricingMenu, audiencePricingMessages } from './audience-pricing-messages'
@@ -80,6 +81,7 @@ export const messages = {
     operatorWithdrawal: operatorWithdrawalMessages.en,
     plan: planMessages.en,
     sponsorPages: pageMessages.en,
+    featureApplications: featureMessages.en,
     sponsorProducts: productMessages.en,
     abuseReports: abuseReportMessages.en,
     quizzes: quizzesMessages.en,
@@ -420,6 +422,7 @@ export const messages = {
     operatorWithdrawal: operatorWithdrawalMessages.zh,
     plan: planMessages.zh,
     sponsorPages: pageMessages.zh,
+    featureApplications: featureMessages.zh,
     sponsorProducts: productMessages.zh,
     abuseReports: abuseReportMessages.zh,
     quizzes: quizzesMessages.zh,
@@ -760,6 +763,7 @@ export const messages = {
     operatorWithdrawal: operatorWithdrawalMessages.ja,
     plan: planMessages.ja,
     sponsorPages: pageMessages.ja,
+    featureApplications: featureMessages.ja,
     sponsorProducts: productMessages.ja,
     abuseReports: abuseReportMessages.ja,
     quizzes: quizzesMessages.ja,

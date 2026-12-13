@@ -152,6 +152,19 @@ abstract class ContentItSupport extends QbItSupport {
         return (List<Map<String, Object>>) problem.get("violations");
     }
 
+    /**
+     * Q125: opens reward methods or features to the user as an operator's review would (a GRANTED row of each); tests of
+     * the review itself are {@code SponsorFeatureApplyIT}.
+     */
+    static void openFeatures(String userId, String... features) {
+        for (String feature : features) {
+            execute("INSERT INTO qb_sponsor_feature (feature_row_id, user_id, feature, status, source, revision, version) "
+                + "VALUES (?, ?, ?, 'GRANTED', 'APPLICATION', 1, 1) ON CONFLICT (user_id, feature) DO UPDATE SET "
+                + "status = 'GRANTED', version = qb_sponsor_feature.version + 1",
+                java.util.UUID.randomUUID().toString(), userId, feature);
+        }
+    }
+
     static Map<String, Object> body(Object... pairs) {
         Map<String, Object> map = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) {

@@ -122,6 +122,17 @@ public final class NotificationMails {
             .sample("name", "Spring quiz")
             .sample("reason", "The prize description is missing."));
 
+    /** Q125: the Sponsor's operator opened the reward method or feature they applied for. */
+    public static final MailTemplate SPONSOR_FEATURE_GRANTED = MailTemplate.define("qb.sponsor-feature.granted", t -> t
+        .category(MailCategory.TRANSACTIONAL).param("feature")
+            .sample("feature", "Cash"));
+
+    /** Q125: the Sponsor's operator sent an application back, with the reason; they may apply again. */
+    public static final MailTemplate SPONSOR_FEATURE_REJECTED = MailTemplate.define("qb.sponsor-feature.rejected",
+        t -> t.category(MailCategory.TRANSACTIONAL).param("feature", "reason")
+            .sample("feature", "Cash")
+            .sample("reason", "Please verify your company first."));
+
     /** An administrator paused or ended a sponsor's publication. */
     public static final MailTemplate PUBLICATION_TAKEN_DOWN = MailTemplate.define("qb.publication.taken-down", t -> t
         .category(MailCategory.TRANSACTIONAL).param("name", "reason")
@@ -189,7 +200,8 @@ public final class NotificationMails {
 
     public static final List<MailTemplate> ALL = List.of(TRANSFER_SENT, TRANSFER_FAILED, PAYOUT_ACTION_NEEDED,
         TOPUP_PAID, TOPUP_PAID_CASH, TOPUP_GRANTED, FEE_INVOICE_ISSUED, FEE_INVOICE_OVERDUE, FEE_AUTO_PAID, FEE_INVOICE_VOIDED, FEE_CREDIT_EXPIRING, PUBLICATION_APPROVED, PUBLICATION_REJECTED, PUBLICATION_TAKEN_DOWN, PUBLICATION_FUNDS_SHORT,
-        PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW, PRIZE_CLAIM_WAITING, CONVERSATION_NEW);
+        PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW, PRIZE_CLAIM_WAITING, CONVERSATION_NEW,
+        SPONSOR_FEATURE_GRANTED, SPONSOR_FEATURE_REJECTED);
 
     /**
      * At most one throttled notice per user and kind in this time: a sponsor's "short of funds" (a wallet may run dry

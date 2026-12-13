@@ -18,9 +18,10 @@ import {
 import { readPendingPublications, readPendingSponsors, type PublicationRow, type SponsorRow } from './api'
 import { readPendingSponsorsAsOperator } from './operator-api'
 import { EmptyState, LoadFailed, PublisherLink } from './components'
-import { money, QUEUE, usePaged, when } from './hooks'
-import { PATH, PERMISSION } from './ids'
+import { money, QUEUE, useLabels, usePaged, when } from './hooks'
+import { DICTIONARY, PATH, PERMISSION } from './ids'
 import { readPendingSponsorPages } from './page-api'
+import { readPendingFeatureApplications, type FeatureApplicationRow } from './feature-api'
 import { SponsorPageQueue } from './SponsorPagesPage'
 import { operatorColumn, useOperatorFilter } from './operator-filter'
 
@@ -128,6 +129,49 @@ function SponsorQueue({ filters, across }: Across) {
   )
 }
 
+/** The columns sorted on the server, by the template's `list.sorts` field (Q53a). */
+const SORTS_3 = { company: 'company', appliedAt: 'appliedAt' } as const
+
+/**
+ * Q125 (board O2 「开通申请」): the Sponsors' applications for reward methods and features, the first to arrive at the
+ * top; each opens on its page, where the operator decides it.
+ */
+function FeatureQueue({ filters }: { filters: Filter[] }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const featureLabel = useLabels(DICTIONARY.sponsorFeature)
+  const { query, table, sortable } = usePaged([...QUEUE.featureApplications, filters],
+    (offset, limit, sorts) => readPendingFeatureApplications(offset, limit, sorts, filters), true, SORTS_3)
+  const columns = useMemo<ColumnDef<FeatureApplicationRow, unknown>[]>(() => [
+    {
+      id: 'company',
+      header: t('featureApplications.columns.sponsor'),
+      cell: ({ row }) => {
+        const name = row.original.company
+        return (
+          <Link to={PATH.featureApplication(row.original.featureRowId)} className={linkClass}
+            aria-label={t('featureApplications.open', { name: name ?? '', feature: featureLabel(row.original.feature) })}
+            data-testid="queue-feature-link">
+            {name ?? <UserName id={row.original.userId} />}
+          </Link>
+        )
+      },
+    },
+    { id: 'approvedAt', header: t('featureApplications.columns.approvedAt'), cell: ({ row }) => when(row.original.approvedAt) },
+    { id: 'feature', header: t('featureApplications.columns.feature'), cell: ({ row }) => featureLabel(row.original.feature) },
+    { id: 'appliedAt', header: t('featureApplications.columns.appliedAt'), cell: ({ row }) => when(row.original.appliedAt) },
+  ], [t, featureLabel])
+  if (query.isError) return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-muted-foreground text-sm">{t('featureApplications.queueHint')}</p>
+      <DataTable label={t('featureApplications.table')} columns={sortable(columns)} {...table}
+        getRowId={(row) => row.featureRowId}
+        empty={<EmptyState art="done" title={t('featureApplications.nonePending')} />}
+        rowProps={(row) => ({ 'data-testid': 'queue-feature', 'data-id': row.featureRowId })} />
+    </div>
+  )
+}
+
 /** How many wait in a queue, as the server counted them (a request of one row). */
 function useCount(key: readonly unknown[], read: (offset: number, limit: number) => Promise<{ total?: number }>,
   enabled: boolean) {
@@ -160,8 +204,14 @@ export default function ReviewsPage() {
   const pages = sponsors && can(PERMISSION.publicationRead)
   const pageCount = useCount([...QUEUE.sponsorPages, filters],
     (offset, limit) => readPendingSponsorPages(offset, limit, undefined, filters), pages)
+  // Q125: the applications for reward methods and features are decided by the Sponsor's operator (those who review
+  // Sponsors); the platform's read-across view has no such tab (the template takes no operator filter).
+  const features = !across && can(PERMISSION.reviewSponsor)
+  const featureCount = useCount([...QUEUE.featureApplications, filters],
+    (offset, limit) => readPendingFeatureApplications(offset, limit, undefined, filters), features)
   const asked = search.get('tab')
-  const tab = (asked === 'sponsors' && sponsors) || (asked === 'pages' && pages) ? asked
+  const tab = (asked === 'sponsors' && sponsors) || (asked === 'pages' && pages) || (asked === 'features' && features)
+    ? asked
     : publications ? 'publications' : 'sponsors'
   return (
     <div className="flex flex-col gap-4" data-testid="qb-reviews">
@@ -186,10 +236,16 @@ export default function ReviewsPage() {
               {t('sponsorPages.reviewsTab', { n: pageCount })}
             </TabsTrigger>
           )}
+          {features && (
+            <TabsTrigger value="features" data-testid="tab-feature-applications">
+              {t('featureApplications.reviewsTab', { n: featureCount })}
+            </TabsTrigger>
+          )}
         </TabsList>
         {publications && <TabsContent value="publications"><PublicationQueue filters={filters} across={across} /></TabsContent>}
         {sponsors && <TabsContent value="sponsors"><SponsorQueue filters={filters} across={across} /></TabsContent>}
         {pages && <TabsContent value="pages"><SponsorPageQueue filters={filters} across={across} /></TabsContent>}
+        {features && <TabsContent value="features"><FeatureQueue filters={filters} /></TabsContent>}
       </Tabs>
     </div>
   )

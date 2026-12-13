@@ -240,25 +240,30 @@ final class PublicationEditing {
 
     /**
      * Loads the setting of the methods the caller may publish with (Q22, {@code QbSponsorRewardMethods}; none means
-     * the parameter's default, Q28) and the reward parameters. By the immutable user, read only: a setting changed
-     * meanwhile is caught by the next action, as the ban is.
+     * the parameter's default, Q28), the methods and cash limit their operator opened (Q125, {@code QbSponsorFeature})
+     * and the reward parameters. By the immutable user, read only: a setting changed meanwhile is caught by the next
+     * action, as the ban is.
      */
     static <I, O> void loadSponsorMethods(ProcessDefinitionBuilder<I, O, ProcessContext> pb, boolean firstLaunch) {
-        pb.step("Load the sponsor's reward methods", QueryEntities.<ProcessContext>of(
-                QbPublications.defaultDataset(QbPublications.SPONSOR_METHODS), ctx -> EntityQuery.builder()
-                    .where(new QueryPredicate.Eq("userId", ctx.request().actorId())).limit(1).build(), SPONSOR_METHODS))
+        pb.step("Load the sponsor's reward methods", QueryEntities.<ProcessContext>all(
+                QueryEntities.query(QbPublications.defaultDataset(QbPublications.SPONSOR_METHODS),
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId", ctx.request().actorId()))
+                        .limit(1).build(), SPONSOR_METHODS),
+                // Q125: what the operator opened (one row per item at most).
+                QueryEntities.query(com.jabiz.quizbuks.reward.QbSponsorFeatures.DEFAULT_DATASET,
+                    ctx -> com.jabiz.quizbuks.reward.SponsorFeatureGrants.granted(ctx.request().actorId()),
+                    GRANTED)))
             // Optional: before setup the parameters are missing and their declared values apply (a draft is saved).
             // Q88b: the entry fee's switch in the same read (D-Q88-14: it only decides whether a fee can be set).
-            // F-S4b: the gates of the reward methods a lit node opens, in the same read.
             .step("Load the reward parameters", LoadParams.<ProcessContext>optional(ProcessContext::opTime, REWARD_PARAMS,
                 QbParams.REWARD_DEFAULT_METHODS, QbParams.REWARD_MAX_PER_ATTEMPT, QbParams.ENTRY_FEE_ENABLED,
-                QbParams.TREE_GATE_DIGITAL_PRIZE, QbParams.TREE_GATE_OFFLINE_REDEEM, QbParams.TREE_GATE_PLATFORM_KUDOS,
-                QbParams.TREE_GATE_CASH, QbParams.REWARD_KUDOS_ENABLED))
-            .steps(b -> com.jabiz.quizbuks.tree.SponsorGates.load(b, REWARD_PARAMS, QbParams.SPONSOR_TREE_GATES,
-                METHOD_GATES))
+                QbParams.REWARD_KUDOS_ENABLED))
             // F-F10a: whether this system is default-deny for the Kudos reward (production, staging), for allowedMethods.
             .compute("Note the system's first launch mode", (metadata, ctx) -> ctx.put(FIRST_LAUNCH, firstLaunch));
     }
+
+    /** Q125: the caller's items their operator opened, from {@link #loadSponsorMethods}. */
+    static final String GRANTED = "sponsorFeaturesGranted";
 
     /** F-F10a: whether the system proposes the first launch's values, put by {@link #loadSponsorMethods}. */
     static final String FIRST_LAUNCH = "firstLaunch";
@@ -266,9 +271,6 @@ final class PublicationEditing {
     private static boolean firstLaunch(ProcessContext ctx) {
         return ctx.contains(FIRST_LAUNCH) && Boolean.TRUE.equals(ctx.get(FIRST_LAUNCH, Boolean.class));
     }
-
-    /** F-S4b: the context keys of the reward methods' gates ({@code tree.SponsorGates}). */
-    static final String METHOD_GATES = "methodGates.";
 
     /** Q88b (D-Q88-14): whether a fee may be set now, from {@link #loadSponsorMethods}; unpublished reads as off. */
     static boolean entryFeeEnabled(ProcessContext ctx) {
@@ -283,21 +285,32 @@ final class PublicationEditing {
 
     /**
      * The methods the caller may publish with, from {@link #loadSponsorMethods}: the default's, their own setting's
-     * and those a lit gate opens (F-S4b, the requester 2026-11-10; before F-S4b a setting replaced the default).
+     * and those their operator opened (Q125, the requester 2026-12-13: an application replaces the lit gates; F-S4b:
+     * no longer a setting replacing the default).
      */
     static List<String> allowedMethods(ProcessContext ctx) {
         EntityInstance setting = first(ctx, SPONSOR_METHODS);
         List<String> available = RewardMethod.available(RewardMethod.defaultMethods(rewardParams(ctx), firstLaunch(ctx)),
             setting == null ? List.of() : RewardMethod.parse(setting.get("methods")),
-            com.jabiz.quizbuks.tree.SponsorGates.open(ctx, REWARD_PARAMS, QbParams.SPONSOR_TREE_GATES, METHOD_GATES),
-            com.jabiz.quizbuks.tree.SponsorGates.set(ctx, REWARD_PARAMS, QbParams.SPONSOR_TREE_GATES));
+            com.jabiz.quizbuks.reward.SponsorFeatureGrants.features(ctx.contains(GRANTED) ? list(ctx, GRANTED)
+                : List.of()));
         return RewardMethod.withKudosSwitch(available, rewardParams(ctx), firstLaunch(ctx));
     }
 
-    /** The highest reward one attempt may win (Q28), from {@link #loadSponsorMethods}; null for no cap. */
-    static BigDecimal maxRewardPerAttempt(ProcessContext ctx) {
+    /**
+     * The highest reward one attempt may win with {@code method} (Q28), from {@link #loadSponsorMethods}; null for no
+     * cap. Q125: for cash, the lower of the parameter and the limit the operator set when they opened cash (none set:
+     * the parameter alone).
+     */
+    static BigDecimal maxRewardPerAttempt(ProcessContext ctx, Object method) {
         BigDecimal cap = QbParams.kudos(rewardParams(ctx), QbParams.REWARD_MAX_PER_ATTEMPT);
-        return cap.signum() > 0 ? cap : null;
+        BigDecimal global = cap.signum() > 0 ? cap : null;
+        if (!RewardMethod.SPONSOR_CASH.equals(method == null ? null : method.toString())) {
+            return global;
+        }
+        BigDecimal limit = com.jabiz.quizbuks.reward.SponsorFeatureGrants.cashLimit(ctx.contains(GRANTED)
+            ? list(ctx, GRANTED) : List.of());
+        return limit == null ? global : global == null ? limit : global.min(limit);
     }
 
     /**

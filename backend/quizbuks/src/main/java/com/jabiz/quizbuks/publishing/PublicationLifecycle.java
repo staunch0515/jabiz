@@ -260,7 +260,7 @@ public final class PublicationLifecycle {
         }
         PublicationReadiness.check(PublicationEditing.draftOf(publication),
             PublicationEditing.tiersOf(list(ctx, TIERS)), PublicationEditing.snapshot(version), ctx.opTime(),
-            PublicationEditing.maxRewardPerAttempt(ctx),
+            PublicationEditing.maxRewardPerAttempt(ctx, publication.get("rewardMethod")),
             publication.get("treeNodeId") != null).forEach(ctx::reject);
         PublicationNodes.problems(ctx, publication.get("publisherId"), (String) publication.get("treeId"),
             (String) publication.get("treeNodeId")).forEach(ctx::reject);

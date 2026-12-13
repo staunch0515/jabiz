@@ -77,6 +77,7 @@ import ReconciliationPage from './ReconciliationPage'
 import ReportsPage from './ReportsPage'
 import InvestorMetricsPage from './InvestorMetricsPage'
 import ReviewsPage from './ReviewsPage'
+import FeatureApplicationPage from './FeatureApplicationPage'
 import SponsorReviewPage from './SponsorReviewPage'
 import SponsorPagesPage from './SponsorPagesPage'
 import SponsorPageReviewPage from './SponsorPageReviewPage'
@@ -127,6 +128,7 @@ export default defineExtension({
     { path: PATH.reviews, element: <ReviewsPage /> },
     { path: '/qb/reviews/publications/:publicationId', element: <PublicationReviewPage /> },
     { path: '/qb/reviews/sponsors/:userId', element: <SponsorReviewPage /> },
+    { path: '/qb/feature-applications/:featureRowId', element: <FeatureApplicationPage /> },
     // Q60a-3: sponsors' pages, for headquarters and the operators (their own sponsors').
     { path: PATH.sponsorPages, element: <SponsorPagesPage /> },
     { path: '/qb/sponsor-pages/:userId', element: <SponsorPageReviewPage /> },

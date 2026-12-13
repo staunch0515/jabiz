@@ -101,6 +101,16 @@ class MessagingConfig {
     }
 
     @Bean
+    MailTemplate qbSponsorFeatureGrantedMail() {
+        return NotificationMails.SPONSOR_FEATURE_GRANTED;
+    }
+
+    @Bean
+    MailTemplate qbSponsorFeatureRejectedMail() {
+        return NotificationMails.SPONSOR_FEATURE_REJECTED;
+    }
+
+    @Bean
     MailTemplate qbPublicationTakenDownMail() {
         return NotificationMails.PUBLICATION_TAKEN_DOWN;
     }
@@ -232,6 +242,21 @@ class MessagingConfig {
         ProcessDefinition<MailProcesses.FeeCreditMailInput, MailProcesses.MailOutput, ProcessContext> qbMailFeeCredit) {
         return EventSubscription.of(MailProcesses.FEE_CREDIT_EXPIRING_CONSUMER,
             com.jabiz.quizbuks.fee.FeeCredits.EXPIRING_EVENT, qbMailFeeCredit, MailProcesses::feeCreditInput);
+    }
+
+    @Bean
+    ProcessDefinition<MailProcesses.SponsorFeatureMailInput, MailProcesses.MailOutput, ProcessContext>
+        qbMailSponsorFeature(MessageCatalog messages) {
+        return MailProcesses.sponsorFeature(messages);
+    }
+
+    @Bean
+    EventSubscription<MailProcesses.SponsorFeatureMailInput> qbMailSponsorFeatureSubscription(
+        ProcessDefinition<MailProcesses.SponsorFeatureMailInput, MailProcesses.MailOutput, ProcessContext>
+            qbMailSponsorFeature) {
+        return EventSubscription.of(MailProcesses.SPONSOR_FEATURE_CONSUMER,
+            com.jabiz.quizbuks.reward.SponsorFeatureProcesses.DECIDED_EVENT, qbMailSponsorFeature,
+            MailProcesses::sponsorFeatureInput);
     }
 
     @Bean
