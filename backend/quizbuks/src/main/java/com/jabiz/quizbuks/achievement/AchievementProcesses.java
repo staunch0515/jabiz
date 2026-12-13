@@ -67,6 +67,7 @@ public final class AchievementProcesses {
     static final String OUTPUT = "output";
     static final String OWNED = "achievement.owned";
     static final String PARAMS = "achievement.params";
+    static final String OFFICIAL_PARAMS = "achievement.official";
     /** Q118d: the owner's maps (a rule limited to a map names one of them). */
     static final String TREES = "achievement.trees";
 
@@ -78,6 +79,8 @@ public final class AchievementProcesses {
             loading(pb.description("Adds an achievement to the Sponsor's catalog, or renames one of theirs."));
             pb.step("Load the limit", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
                     QbParams.ACHIEVEMENT_SPONSOR_MAX))
+                .step("Load the official Sponsor", LoadParams.<ProcessContext>optional(ProcessContext::opTime,
+                    OFFICIAL_PARAMS, QbParams.ACHIEVEMENT_OFFICIAL_OWNER))
                 .step("Load the owner's maps", QueryEntities.<ProcessContext>of(
                     QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder().where(new QueryPredicate.And(
                         List.of(new QueryPredicate.Eq("ownerKind", QbTrees.SPONSOR),
@@ -219,6 +222,11 @@ public final class AchievementProcesses {
                 Map.of()));
             return INVALID;
         }
+        if (rule.official() && !ctx.request().actorId().equals(officialOwner(ctx))) {
+            ctx.reject(new Violation("recordRule", AchievementCodes.RULE_OFFICIAL, "Only the official Sponsor's "
+                + "achievements may have " + RecordRule.OFFICIAL_ITEMS, Map.of()));
+            return INVALID;
+        }
         String json = TreeProcesses.json(rule.toMap());
         if (json.length() > QbAchievements.RULE_LENGTH) {
             ctx.reject(new Violation("recordRule", AchievementCodes.RULE_INVALID, "The rule is too long",
@@ -226,6 +234,14 @@ public final class AchievementProcesses {
             return INVALID;
         }
         return json;
+    }
+
+    /** The official Sponsor's user id ({@code qb.achievement.official-owner}); none while it is unset. */
+    private static String officialOwner(ProcessContext ctx) {
+        ParamValues params = ctx.contains(OFFICIAL_PARAMS) ? ctx.get(OFFICIAL_PARAMS, ParamValues.class) : null;
+        Object value = params == null ? null : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class)
+            .orElse(null);
+        return value == null || value.toString().isBlank() ? null : value.toString().strip();
     }
 
     /** The map a rule given is limited to. */

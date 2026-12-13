@@ -35,9 +35,10 @@ import java.util.UUID;
  *       configured (or {@link com.jabiz.quizbuks.setup.FirstLaunchSwitches first launch's}) value proposed and
  *       published by the platform's {@code CONTROL_CHANGE_FIRST_LAUNCH_PUBLISH} (decision D82);</li>
  *   <li>{@value #GATE}: a gate of the official platform map ({@code qb.tree.gate.scholar-node},
- *       {@code sponsor-apply-node}) named once its quizzes are live: proposed and published as {@value #PARAM} is (these
- *       parameters {@code QB_SETUP} does not make, so there is no proposal to withdraw); the node must be of a platform
- *       map Takers light that the run made;</li>
+ *       {@code referrer-node}) named once its quizzes are live, and the official Sponsor
+ *       ({@code qb.achievement.official-owner}, before the map's achievements are saved): proposed and published as
+ *       {@value #PARAM} is (these parameters {@code QB_SETUP} does not make, so there is no proposal to withdraw); a
+ *       gate's node must be of a platform map Takers light that the run made, the official Sponsor a user id;</li>
  *   <li>{@value #APPROVE}: every pending approval request, approved by the platform's
  *       {@code APPROVAL_FIRST_LAUNCH_DECIDE} (which refuses a request the run did not make);</li>
  *   <li>{@value #READY}: whether the graphs, pages and publications made are in effect (the run waits on it);</li>
@@ -73,15 +74,21 @@ public final class QbFirstLaunchProcesses {
         @NotNull Object value, String description, @NotBlank @Size(max = 500) String reason) {}
 
     /**
-     * @param key    a gate the first launch names: {@code qb.tree.gate.scholar-node} or {@code sponsor-apply-node}
-     * @param value  {@code <treeId>/<nodeId>} of the official platform map the run made
+     * @param key    a gate the first launch names: {@code qb.tree.gate.scholar-node} or {@code referrer-node}; or
+     *               {@code qb.achievement.official-owner}
+     * @param value  {@code <treeId>/<nodeId>} of the official platform map the run made; the official Sponsor's user id
      * @param reason the proposal's reason (names the configuration's hash)
      */
     public record GateInput(@NotBlank String key, @NotBlank String value, @NotBlank @Size(max = 500) String reason) {}
 
-    /** The gates the first launch names (the requester, 2026-12-13); no other parameter goes through {@value #GATE}. */
+    /**
+     * The gates the first launch names (the requester, 2026-12-13: becoming a scholar and referring friends; becoming a
+     * Sponsor is no longer a node, ㊸ v264); with {@link #OFFICIAL_OWNER}, no other parameter goes through {@value #GATE}.
+     */
     static final Set<String> GATES = Set.of(com.jabiz.quizbuks.setup.QbParams.TREE_GATE_SCHOLAR,
-        com.jabiz.quizbuks.setup.QbParams.TREE_GATE_SPONSOR_APPLY);
+        com.jabiz.quizbuks.setup.QbParams.TREE_GATE_REFERRER);
+    /** The official Sponsor, whose achievements the platform map's conditions name. */
+    static final String OFFICIAL_OWNER = com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER;
 
     public record ApproveInput() {}
 
@@ -202,10 +209,11 @@ public final class QbFirstLaunchProcesses {
                 .internal()
                 .contextFactory(QbFirstLaunchProcesses::start)
                 .outputMapper(ctx -> ctx.get(PUBLISHED, ControlChanges.ChangeOutput.class))
-                .compute("Only a gate, naming a node", (metadata, ctx) -> {
+                .compute("Only a gate naming a node, or the official Sponsor", (metadata, ctx) -> {
                     GateInput input = ctx.get(INPUT, GateInput.class);
-                    if (!GATES.contains(input.key())
-                        || com.jabiz.quizbuks.tree.TreeGates.parse(input.value()).isEmpty()) {
+                    boolean owner = OFFICIAL_OWNER.equals(input.key()) && uuid(input.value());
+                    if (!owner && (!GATES.contains(input.key())
+                        || com.jabiz.quizbuks.tree.TreeGates.parse(input.value()).isEmpty())) {
                         ctx.reject(new com.jabiz.entity.Violation("value", PARAM_REFUSED, "The first launch does not "
                             + "set " + input.key() + " to this value", Map.of("key", input.key())));
                     }
@@ -217,6 +225,9 @@ public final class QbFirstLaunchProcesses {
                 // The publication below is the platform's first-launch power, which checks that this run proposed the
                 // change in its content phase (D82); the map is one the system made.
                 .compute("A platform map Takers light, made by the system", (metadata, ctx) -> {
+                    if (OFFICIAL_OWNER.equals(ctx.get(INPUT, GateInput.class).key())) {
+                        return;
+                    }
                     List<EntityInstance> maps = list(ctx, GATE_MAP);
                     if (maps.isEmpty() || !QbTrees.PLATFORM.equals(maps.getFirst().get("ownerKind"))
                         || !QbTrees.TAKER.equals(maps.getFirst().get("subjectKind"))
@@ -229,8 +240,9 @@ public final class QbFirstLaunchProcesses {
                     GateInput input = ctx.get(INPUT, GateInput.class);
                     Map<String, Object> values = new java.util.LinkedHashMap<>();
                     values.put(com.jabiz.runtime.param.ParamEntities.KEY, input.key());
-                    values.put(com.jabiz.runtime.param.ParamEntities.KIND,
-                        com.jabiz.quizbuks.setup.QbParams.TREE_GATE_KIND);
+                    values.put(com.jabiz.runtime.param.ParamEntities.KIND, OFFICIAL_OWNER.equals(input.key())
+                        ? com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER_KIND
+                        : com.jabiz.quizbuks.setup.QbParams.TREE_GATE_KIND);
                     values.put(com.jabiz.runtime.param.ParamEntities.VALUE, input.value());
                     return new ControlChanges.ProposeInput(com.jabiz.runtime.param.ParamEntities.ENTITY, null, false,
                         values, null, input.reason());
@@ -241,6 +253,15 @@ public final class QbFirstLaunchProcesses {
     }
 
     static final String GATE_MAP = "gateMap";
+
+    private static boolean uuid(String value) {
+        try {
+            UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
 
     public static ProcessDefinition<ApproveInput, ApproveOutput, ProcessContext> approve() {
         return ProcessDefinition.define(APPROVE, 1, ApproveInput.class, ApproveOutput.class, ProcessContext.class, pb -> pb

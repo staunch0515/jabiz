@@ -96,4 +96,22 @@ class RecordRulesTest {
         assertThat(RecordRules.progress(rule, RecordRules.Tally.NONE)).contains(
             new RecordRules.Item(RecordRule.AVERAGE_PERCENT, 0, 80));
     }
+
+    @Test
+    void theOfficialRulesCountEveryPublisherSinceBecomingAScholar() {
+        // The levels (the requester, 2026-12-13): any Sponsor's quiz counts, and only once one is a scholar.
+        RecordRule everyone = RecordRule.parse(java.util.Map.of("passed", 1, "allPublishers", true));
+        RecordRule sinceScholar = RecordRule.parse(java.util.Map.of("passed", 1, "allPublishers", true,
+            "sinceScholar", true));
+        RecordRules.Attempt anothers = new RecordRules.Attempt("another", false, null, null, DEC_1.plusSeconds(60),
+            BigDecimal.ONE, BigDecimal.TEN, true, null, null);
+        assertThat(RecordRules.counts(anothers, "official", ANY)).as("another publisher's, own rule").isFalse();
+        assertThat(RecordRules.counts(anothers, "official", everyone)).isTrue();
+        assertThat(RecordRules.counts(anothers, "official", sinceScholar, null)).as("not a scholar").isFalse();
+        assertThat(RecordRules.counts(anothers, "official", sinceScholar, DEC_1)).isTrue();
+        assertThat(RecordRules.counts(anothers, "official", sinceScholar, DEC_1.plusSeconds(61)))
+            .as("before becoming one").isFalse();
+        assertThat(RecordRules.tally(List.of(anothers, attempt("7", true, null, null)), "official", sinceScholar,
+            DEC_1).passed()).isEqualTo(2);
+    }
 }

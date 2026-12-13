@@ -128,4 +128,15 @@ class FirstLaunchParamsTest {
         assertThat(FirstLaunchParams.verdict(QbParams.PROSPECT_ENABLED)).isEqualTo(Verdict.NOT_SETTABLE);
         assertThat(FirstLaunchParams.verdict(null)).isEqualTo(Verdict.NOT_SETTABLE);
     }
+
+    @Test
+    void theMainlandVideoSitesAreSettableWhenEveryEntryIsASiteOrAHost() {
+        assertThat(FirstLaunchParams.verdict(QbParams.VIDEO_MAINLAND_SITES)).isEqualTo(Verdict.SETTABLE);
+        var rule = FirstLaunchParams.VALUE_RULES.get(QbParams.VIDEO_MAINLAND_SITES);
+        assertThat(rule.test("bilibili,youku,tencent,videos.quizbuks.com")).isTrue();
+        assertThat(rule.test("videos.quizbuks.com")).isTrue();
+        assertThat(rule.test("bilibili,no-such-site")).as("neither a site nor a host").isFalse();
+        assertThat(rule.test("bilibili,,youku")).isFalse();
+        assertThat(rule.test(" ")).isFalse();
+    }
 }

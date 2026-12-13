@@ -51,8 +51,8 @@ sponsors:
         platformNode: scholar
         startAt: launch
         endAt: 2026-12-31T23:59+09:00
-      How to become a Sponsor:
-        platformNode: sponsor
+      How to refer friends:
+        platformNode: referrer
         startAt: launch
         endAt: 2026-12-31T23:59+09:00
   - operator: kansai
@@ -71,10 +71,20 @@ platformMap:
     - key: scholar
       name: {en: Become a scholar, ja: テイカーになる, zh: 成为学者}
       gate: scholar
-    - key: sponsor
-      name: {en: Become a Sponsor, ja: 主催者になる, zh: 成为发起方}
-      gate: sponsorApply
+    - key: referrer
+      name: {en: Can refer friends, ja: 紹介できる, zh: 可以推荐}
+      gate: referrer
       condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
+    - key: level2
+      name: {en: Level 2, ja: レベル 2, zh: 2级}
+      condition: {op: ALL, items: [{node: scholar}, {achievement: lv2}]}
+  achievements:
+    - key: first-pass
+      name: {en: First pass, ja: はじめての合格, zh: 初次合格}
+      recordRule: {passed: 1, allPublishers: true, sinceScholar: true}
+    - key: lv2
+      name: {en: 2 passes as a Taker, ja: テイカーになってから 2 回合格, zh: 成为学者之后合格 2 次}
+      recordRule: {passed: 2, allPublishers: true, sinceScholar: true, conditionOnly: true}
 
 params:
   qb.ai.sponsor.daily-jobs: 5

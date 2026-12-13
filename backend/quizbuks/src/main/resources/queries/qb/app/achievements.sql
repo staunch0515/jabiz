@@ -60,7 +60,8 @@ permissions: [qb.play]
 -- resolved it (QbTreeNodeRef); an achievement item by an award not revoked. A pass is a passed attempt of a publication
 -- bound to the node (no Sponsors' challenge). The condition's JSON is tree.TreeCondition's.
 -- Close ones by the answers: the counts are those of the rule's scope (RecordRule#scopeKey: '' for all, 'tree:<map>' and
--- 'since:<time>' joined by '|') as QB_ACHIEVEMENT_EVALUATE last wrote them (at most a minute behind the answers).
+-- 'since:<time>', 'all' and 'scholar' joined by '|') as QB_ACHIEVEMENT_EVALUATE last wrote them (at most a minute behind
+-- the answers). An achievement only conditions read (conditionOnly) is never a row, held or close.
 WITH awards AS (
     SELECT DISTINCT ON (w.{{QbAchievementAward.achievementId}})
            CAST(w.{{QbAchievementAward.awardId}} AS text) AS awardId, w.{{QbAchievementAward.achievementId}} AS achievementId,
@@ -162,8 +163,12 @@ ruled AS (
     CROSS JOIN LATERAL (SELECT CAST(a.{{QbAchievement.recordRule}} AS jsonb) AS rule) r
     JOIN {{QbAchievementTally}} t
         ON t.{{QbAchievementTally.ownerId}} = a.{{QbAchievement.ownerId}}
-       AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'))
+       AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'),
+                                                       CASE WHEN r.rule ->> 'allPublishers' = 'true' THEN 'all' END,
+                                                       CASE WHEN r.rule ->> 'sinceScholar' = 'true' THEN 'scholar' END)
     WHERE a.{{QbAchievement.recordRule}} IS NOT NULL
+      -- An achievement only conditions read (RecordRule#conditionOnly, the platform's levels) is never listed.
+      AND (r.rule ->> 'conditionOnly') IS DISTINCT FROM 'true'
       AND a.{{QbAchievement.status}} = 'ACTIVE'
       AND t.{{QbAchievementTally.finished}} > 0
       AND NOT EXISTS (SELECT 1 FROM awards w WHERE w.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text))
@@ -207,6 +212,7 @@ LEFT JOIN LATERAL (
        OR (h.litId IS NOT NULL AND cc.{{QbCertificate.litId}} = h.litId)
     LIMIT 1) c ON TRUE
 WHERE CAST(:held AS boolean) IS NOT FALSE
+  AND (CAST(a.{{QbAchievement.recordRule}} AS jsonb) ->> 'conditionOnly') IS DISTINCT FROM 'true'
 UNION ALL
 SELECT 'near:' || p.treeId || '/' || p.nodeId AS key, p.achievementId AS achievementId,
        CAST(a.{{QbAchievement.name}} AS text) AS name,

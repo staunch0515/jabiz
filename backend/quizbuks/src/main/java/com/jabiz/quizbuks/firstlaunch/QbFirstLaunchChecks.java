@@ -112,6 +112,43 @@ final class QbFirstLaunchChecks {
                 problems.add(new Problem(at + ".gate", "platformGateUnknown", Map.of("gate", node.gate())));
             }
         }
+        Set<String> achievementKeys = new HashSet<>();
+        for (int i = 0; i < map.achievements().size(); i++) {
+            QbFirstLaunchConfig.MapAchievement achievement = map.achievements().get(i);
+            String at = "platformMap.achievements[" + i + "]";
+            if (achievement.key() == null || achievement.key().isEmpty() || !achievementKeys.add(achievement.key())) {
+                problems.add(new Problem(at + ".key", "platformAchievementKey",
+                    Map.of("key", String.valueOf(achievement.key()))));
+            }
+            if (!named(achievement.name())) {
+                problems.add(new Problem(at + ".name", "platformMapName", null));
+            } else {
+                languages(at + ".name", achievement.name(), problems);
+            }
+            if (achievement.description() != null) {
+                languages(at + ".description", achievement.description(), problems);
+            }
+            try {
+                com.jabiz.quizbuks.achievement.RecordRule.parse(achievement.recordRule() == null ? Map.of()
+                    : achievement.recordRule());
+            } catch (IllegalArgumentException e) {
+                problems.add(new Problem(at + ".recordRule", "platformAchievementRule",
+                    Map.of("key", String.valueOf(achievement.key()), "problems", String.valueOf(e.getMessage()))));
+            }
+        }
+        if (!map.achievements().isEmpty() && sections.defaultOperator().isEmpty()) {
+            // The official Sponsor is the default operator's lead; operators() reports the missing default.
+            problems.add(new Problem("platformMap.achievements", "platformAchievementRule",
+                Map.of("key", "*", "problems", "no default operator, whose lead is the official Sponsor")));
+        }
+        Set<String> nodeKeys = new HashSet<>();
+        map.nodes().forEach(node -> nodeKeys.add(node.key()));
+        for (int i = 0; i < map.nodes().size(); i++) {
+            Map<String, Object> condition = map.nodes().get(i).condition();
+            if (condition != null) {
+                references("platformMap.nodes[" + i + "].condition", condition, nodeKeys, achievementKeys, problems);
+            }
+        }
         Set<String> quizzes = new HashSet<>();
         sections.sponsors().forEach(sponsor -> sponsor.publications().values().stream()
             .filter(QbFirstLaunchConfig.PublicationExtra::official)
@@ -123,6 +160,27 @@ final class QbFirstLaunchChecks {
             } else if (!quizzes.contains(node.get().key())) {
                 problems.add(new Problem("platformMap.nodes", "platformQuiz", Map.of("gate", gate,
                     "node", node.get().key())));
+            }
+        }
+    }
+
+    /** The nodes and achievements a condition names by key are the map's (the run puts their ids in their place). */
+    private static void references(String at, Map<String, Object> condition, Set<String> nodes,
+        Set<String> achievements, List<Problem> problems) {
+        Object node = condition.get("node");
+        if (node != null && !nodes.contains(String.valueOf(node))) {
+            problems.add(new Problem(at, "platformConditionRef", Map.of("kind", "node", "key", String.valueOf(node))));
+        }
+        Object achievement = condition.get("achievement");
+        if (achievement != null && !achievements.contains(String.valueOf(achievement))) {
+            problems.add(new Problem(at, "platformConditionRef",
+                Map.of("kind", "achievement", "key", String.valueOf(achievement))));
+        }
+        List<Object> items = QbFirstLaunchConfig.list(condition.get("items"));
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i) instanceof Map<?, ?>) {
+                references(at + ".items[" + i + "]", QbFirstLaunchConfig.map(items.get(i)), nodes, achievements,
+                    problems);
             }
         }
     }
@@ -483,7 +541,7 @@ final class QbFirstLaunchChecks {
                     Map.of("max", com.jabiz.quizbuks.publishing.PrizeNames.LENGTH)));
             }
             Instant start = extra.start(launch);
-            Instant end = extra.end();
+            Instant end = extra.end(start);
             if (start == null) {
                 problems.add(new Problem(place + ".startAt", "startAt", null));
             }
@@ -614,7 +672,8 @@ final class QbFirstLaunchChecks {
         "publications");
     private static final Set<String> PUBLICATION_KEYS = Set.of("rewardMethod", "redeemDescription", "startAt",
         "endAt", "prizeName", "digitalDelivery", "digitalDescription", "sampleDigital", "platformNode");
-    private static final Set<String> MAP_KEYS = Set.of("name", "description", "nodes");
+    private static final Set<String> MAP_KEYS = Set.of("name", "description", "nodes", "achievements");
+    private static final Set<String> MAP_ACHIEVEMENT_KEYS = Set.of("key", "name", "description", "recordRule");
     private static final Set<String> MAP_NODE_KEYS = Set.of("key", "name", "description", "condition", "gate");
 
     /** The sections' shapes: lists and maps where they belong, and no key the first launch does not read. */
@@ -645,6 +704,10 @@ final class QbFirstLaunchChecks {
                     problems.add(new Problem("platformMap.nodes", "shape", Map.of("shape", "list")));
                 }
                 keys("platformMap.nodes", fields.get("nodes"), MAP_NODE_KEYS, problems);
+                if (fields.get("achievements") != null && !(fields.get("achievements") instanceof List<?>)) {
+                    problems.add(new Problem("platformMap.achievements", "shape", Map.of("shape", "list")));
+                }
+                keys("platformMap.achievements", fields.get("achievements"), MAP_ACHIEVEMENT_KEYS, problems);
             }
         }
         List<Object> written = QbFirstLaunchConfig.list(sponsors);
