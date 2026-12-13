@@ -450,7 +450,7 @@ export function EntryLayout(props: EntryLayoutProps) {
               {offerAppearance && (compactPhone ? (
                 <div data-slot="entry-appearance-row"
                   className="max-lg:border-border flex max-lg:justify-end max-lg:border-t max-lg:px-6 max-lg:pt-2">
-                  <ThemeToggle className="max-lg:border-border max-lg:size-10 max-lg:rounded-full max-lg:border" />
+                  <ThemeToggle className="max-lg:border-input max-lg:size-10 max-lg:rounded-full max-lg:border" />
                 </div>
               ) : <ThemeToggle />)}
               {footer && <p data-testid="auth-footer" className={cn(compactPhone && 'max-lg:px-6 max-lg:pt-2 max-lg:text-xs')}>{footer}</p>}
