@@ -11,9 +11,13 @@ export type OidcProvider = components['schemas']['ProviderEntry']
 
 /**
  * The identity providers offered to the frontend's sign-in entry (`GET /api/auth/oidc/providers?entry=`, decision D43
- * item 5: only those with a callback for it), loaded once; none while loading or on failure.
+ * item 5: only those with a callback for it); none while first loading or on failure. Their labels are worded by the
+ * server in the request's language (Accept-Language, the interface language), so a change of language reads them again
+ * (phase 17zz58, D99); the list shown meanwhile stays, and an answer asked in the language left behind is dropped.
  */
 export function useOidcProviders(given?: readonly OidcProvider[]): readonly OidcProvider[] {
+  const { i18n } = useTranslation()
+  const language = i18n.language
   const [loaded, setLoaded] = useState<readonly OidcProvider[]>([])
   useEffect(() => {
     if (given) return undefined
@@ -26,7 +30,7 @@ export function useOidcProviders(given?: readonly OidcProvider[]): readonly Oidc
     return () => {
       live = false
     }
-  }, [given])
+  }, [given, language])
   return given ?? loaded
 }
 
