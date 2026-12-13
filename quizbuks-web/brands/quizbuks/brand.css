@@ -58,9 +58,11 @@
   --qb-coin-deep: #d97706;
   --qb-sky: #ecfdf5;
   --qb-ink: #064e3b;
-  /* The mark (the checkmark logo set, 2026-12-14): its green square with the check knocked out. The set's own green,
-     not the accent; white in the dark appearance, as the set's README asks on dark backgrounds. */
-  --qb-mark: #2b5e4a;
+  /* The mark (the three-colour checkmark logo set, 2026-12-14): knowledge below, achievement above, the check of
+     learning between. The set's own colours, not the accent; source/build.py paints mark.svg's paths with these. */
+  --qb-mark-knowledge: #264653;
+  --qb-mark-achievement: #33b977;
+  --qb-mark-learning: #e9c46a;
   /* Q114a: the initial's backgrounds, one taken from the taker's id (avatar/colour.ts); white text on each
      ≥ 6:1. The same in both appearances. */
   --qb-avatar-1: #0f6b5c;
@@ -122,8 +124,11 @@
   --qb-coin-deep: #f59e0b;
   --qb-sky: #121a18;
   --qb-ink: #d1fae5;
-  /* The mark: the set's white version on the dark page. */
-  --qb-mark: #ffffff;
+  /* The mark: the set's logo-white on the dark page (its README: the lower field would merge with the background),
+     the two fields white and the check left out. */
+  --qb-mark-knowledge: #ffffff;
+  --qb-mark-achievement: #ffffff;
+  --qb-mark-learning: transparent;
   /* Q114a: the initial's backgrounds are the same in both appearances. */
   --qb-avatar-1: #0f6b5c;
   --qb-avatar-2: #1d4ed8;

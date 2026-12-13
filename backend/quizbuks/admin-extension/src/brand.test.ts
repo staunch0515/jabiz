@@ -9,9 +9,11 @@ describe('the brand (Q55b)', () => {
     expect(adminBrand('sample')).toMatchObject({ name: { en: 'Sample Quiz', zh: '示例答题', ja: 'サンプルクイズ' } })
     expect(adminBrand('sample').logo).toMatch(/^data:image\/svg\+xml/)
     expect(adminBrand('sample').favicon).toMatch(/^data:image\/png;base64,/)
-    // QuizBuks's tab icon is the logo set's favicon.svg (2026-12-14), its mark the set's green square.
+    // QuizBuks's tab icon is the logo set's favicon.svg (2026-12-14), its mark the set's three colours.
     expect(adminBrand('quizbuks').favicon).toMatch(/^data:image\/svg\+xml/)
-    expect(decodeURIComponent(adminBrand('quizbuks').logo ?? '')).toContain('fill="#2b5e4a"')
+    for (const colour of ['#264653', '#33b977', '#e9c46a']) {
+      expect(decodeURIComponent(adminBrand('quizbuks').logo ?? '')).toContain(`fill="${colour}"`)
+    }
     expect(() => adminBrand('nope')).toThrow('no brand profile')
   })
 

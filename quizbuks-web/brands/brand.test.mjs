@@ -139,13 +139,20 @@ test('the pages link the logo set\'s favicons and social preview when the profil
   assert.equal(socialImage(loadBrand('sample')), 'icon-512.png')
 })
 
-test('QuizBuks\'s mark is the logo set\'s square, green on the light page and white on the dark', () => {
+test('QuizBuks\'s mark is the logo set\'s three paths, in its colours on the light page and logo-white on the dark', () => {
   const mark = readFileSync(join(BRANDS_DIR, 'quizbuks', 'mark.svg'), 'utf8')
   const set = readFileSync(join(BRANDS_DIR, 'quizbuks', 'source', 'checkmark-logo', 'svg', 'logo-tight.svg'), 'utf8')
-  assert.equal(/ d="([^"]+)"/.exec(mark)[1], / d="([^"]+)"/.exec(set)[1])
+  const paths = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(paths(mark), paths(set))
+  const colours = { 'qb-mark-knowledge': '#264653', 'qb-mark-achievement': '#33b977', 'qb-mark-learning': '#e9c46a' }
+  const white = { 'qb-mark-knowledge': '#ffffff', 'qb-mark-achievement': '#ffffff', 'qb-mark-learning': 'transparent' }
   for (const file of ['brand.css', 'site.css']) {
     const css = readFileSync(join(BRANDS_DIR, 'quizbuks', file), 'utf8')
-    assert.equal(tokens(css, 'light')['qb-mark'], '#2b5e4a', file)
+    for (const [token, colour] of Object.entries(colours)) assert.equal(tokens(css, 'light')[token], colour, `${file} ${token}`)
   }
-  assert.equal(tokens(readFileSync(join(BRANDS_DIR, 'quizbuks', 'site.css'), 'utf8'), 'dark')['qb-mark'], '#ffffff')
+  const site = tokens(readFileSync(join(BRANDS_DIR, 'quizbuks', 'site.css'), 'utf8'), 'dark')
+  for (const [token, colour] of Object.entries(white)) assert.equal(site[token], colour, `site.css dark ${token}`)
+  const app = readFileSync(join(BRANDS_DIR, 'quizbuks', 'brand.css'), 'utf8')
+  const dark = app.slice(app.indexOf('.dark'))
+  for (const [token, colour] of Object.entries(white)) assert.match(dark, new RegExp(`--${token}: ${colour};`), `brand.css dark ${token}`)
 })
