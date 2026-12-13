@@ -61,6 +61,17 @@ describe('the narrow phone layout (`compactPhone`)', () => {
     expect(form(container).className).toContain('lg:w-[24rem]')
   })
 
+  it('puts the intro sentence at the left too, under the brand row', () => {
+    const { container } = render(
+      <EntryLayoutProvider look="open" brand="QuizBuks" intro={{ sentence: 'Learn' }} compactPhone>
+        <EntryLayout title="Sign in"><p>form</p></EntryLayout>
+      </EntryLayoutProvider>,
+    )
+    const sentence = container.querySelector('[data-slot="entry-intro-sentence"]') as HTMLElement
+    expect(sentence.className).toMatch(/(^|\s)text-left/)
+    expect(sentence.className).not.toContain('text-center')
+  })
+
   it("a page's own setting wins over the provider's", () => {
     const { container } = render(
       <EntryLayoutProvider look="open" brand="QuizBuks" compactPhone>

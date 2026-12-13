@@ -402,7 +402,7 @@ export function EntryLayout(props: EntryLayoutProps) {
                   {brand}
                 </h1>
               </div>
-              {intro && <p data-slot="entry-intro-sentence" className="text-muted-foreground text-center lg:text-left">{intro.sentence}</p>}
+              {intro && <p data-slot="entry-intro-sentence" className={cn('text-muted-foreground lg:text-left', compactPhone ? 'text-left' : 'text-center')}>{intro.sentence}</p>}
               {tabs}
               {/* The sign above the title also with this look (phase 17zz50, QuizBuks board ㉟h), close over it. */}
               {!ownHeading && titleIcon && !inlineSign && <div className="-mb-2">{titleIcon}</div>}
