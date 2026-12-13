@@ -5,6 +5,7 @@ import { api, endSession, refreshSession as refreshTokens, unwrap, type RefreshO
 import { session } from '../api/session'
 import { loadSessionSettings, type EmailLinkSignUp } from './account'
 import { passkeySecondStep, passkeySignIn, type PasskeySignInOptions } from './passkey'
+import { syncAccountLanguage } from '../i18n'
 
 /**
  * How far a sign-in got (docs/design/10-security.md section 9): signed in, or a second factor (or its enrolment)
@@ -161,6 +162,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   })
   const identity = token ? me.data ?? null : null
+  const signedInUser = identity?.userId || null
+
+  // Decision D99: once a sign-in or a restored session names the user, the interface shows the account's language
+  // (or saves to it the one chosen on this device while signed out).
+  useEffect(() => {
+    if (signedInUser) void syncAccountLanguage()
+  }, [signedInUser])
 
   const signIn = useCallback(
     async (userName: string, password: string): Promise<SignInStep> => {

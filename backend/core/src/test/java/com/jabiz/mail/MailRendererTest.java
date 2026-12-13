@@ -188,4 +188,51 @@ class MailRendererTest {
         assertThat(mail.text()).isEqualTo("Line <1>\nLine 2\n\n\nNext & last\n");
         assertThat(MailRenderer.escape("'\"")).isEqualTo("&#39;&quot;");
     }
+
+    /** Decision D99 item 3: links to an entry's auth pages name the mail's language; no other link does. */
+    @Test
+    void linksToAnEntrysAuthPagesNameTheMailsLanguage() {
+        MailTemplate template = MailTemplate.define("jabiz.auth.sample", t -> t.category(MailCategory.TRANSACTIONAL)
+            .param("entry").token("jabiz.verify", Duration.ofHours(1)));
+        Map<String, String> values = Map.of("entryUrl", "https://app.example.com/portal/",
+            "entryUrl.admin", "https://app.example.com/", "baseUrl", "https://app.example.com",
+            "entry", "portal", "jabiz.verify", "tok_EN");
+        MailRenderer.Rendered mail = MailRenderer.render("Hi", """
+            [verify]({entryUrl}auth/verify-email?entry={entry}&token={jabiz.verify})
+            [plain]({entryUrl}auth/password-reset)
+            [fragment]({entryUrl}auth/join?token={jabiz.verify}#top)
+            [chosen]({entryUrl}auth/join?lang=en&token={jabiz.verify})
+            [admin]({entryUrl.admin}auth/email-link?entry=admin)
+            [home]({entryUrl}p/1) [site]({baseUrl}/auth/x) [other](https://example.com/auth/x)
+            """, values, template.urlSafePlaceholders(), MailTextRules.DEFAULT_MAX_SUBJECT, java.util.Locale.JAPANESE);
+
+        assertThat(mail.html()).contains(
+            "href=\"https://app.example.com/portal/auth/verify-email?entry=portal&amp;token=tok_EN&amp;lang=ja\"",
+            "href=\"https://app.example.com/portal/auth/password-reset?lang=ja\"",
+            "href=\"https://app.example.com/portal/auth/join?token=tok_EN&amp;lang=ja#top\"",
+            "href=\"https://app.example.com/portal/auth/join?lang=en&amp;token=tok_EN\"",
+            "href=\"https://app.example.com/auth/email-link?entry=admin&amp;lang=ja\"",
+            "href=\"https://app.example.com/portal/p/1\"", "href=\"https://app.example.com/auth/x\"",
+            "href=\"https://example.com/auth/x\"");
+        assertThat(mail.text()).contains("https://app.example.com/portal/auth/password-reset?lang=ja");
+
+        // Without a language (or with something that is none) nothing is added.
+        assertThat(MailRenderer.render("Hi", "[v]({entryUrl}auth/password-reset)", values,
+            template.urlSafePlaceholders(), MailTextRules.DEFAULT_MAX_SUBJECT, null).html())
+            .contains("href=\"https://app.example.com/portal/auth/password-reset\"");
+        assertThat(MailRenderer.render("Hi", "[v]({entryUrl}auth/password-reset)", values,
+            template.urlSafePlaceholders(), MailTextRules.DEFAULT_MAX_SUBJECT, java.util.Locale.of("x&y")).html())
+            .contains("href=\"https://app.example.com/portal/auth/password-reset\"");
+    }
+
+    @Test
+    void theLanguageGoesIntoTheQueryBeforeAnyFragment() {
+        assertThat(MailRenderer.withLanguage("https://a/auth/x", "zh")).isEqualTo("https://a/auth/x?lang=zh");
+        assertThat(MailRenderer.withLanguage("https://a/auth/x?", "zh")).isEqualTo("https://a/auth/x?lang=zh");
+        assertThat(MailRenderer.withLanguage("https://a/auth/x?a=1#f", "zh")).isEqualTo("https://a/auth/x?a=1&lang=zh#f");
+        assertThat(MailRenderer.withLanguage("https://a/auth/x?lang=en", "zh")).isEqualTo("https://a/auth/x?lang=en");
+        assertThat(MailRenderer.withLanguage("https://a/auth/x?language=en", "zh"))
+            .isEqualTo("https://a/auth/x?language=en&lang=zh");
+        assertThat(MailRenderer.withLanguage("", "zh")).isEmpty();
+    }
 }

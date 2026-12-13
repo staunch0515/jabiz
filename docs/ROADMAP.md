@@ -6206,6 +6206,23 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz56 状态**：开发中（`1.3/phase-17zz56-four-test-shards`）。
 
+### 17zz57 界面语言跟着人的选择走，界面与邮件语言合为一个设定（决策 D99）
+
+需求方 2026-12-13 在 staging 实测：选了日语、收到日语邮件，在手机上打开邮件中的登录链接却是英文界面。原因：界面语言只在各浏览器的 `localStorage`、登录后从不应用账号的语言、链接不带语言、首次只看浏览器语言；邮件链接开户取打开链接的浏览器的语言。
+需求方决定：首次按国家（中国中文、日本日语、其他英语），选过之后各处严格按选择；界面语言与邮件语言合为一个设定（取代 D49 第 3、6 条）。
+
+| # | 内容 |
+|---|---|
+| 17zz57-1 | `@jabiz/client`：语言带来源（`guess` / `choice` / `saved`，`i18n/choice.ts`）；首次以 `GET /api/client/region` 猜、`languageReady()`；`auth/` 页 URL 的 `lang` 算选择；`changeLanguage` 登录中即保存到账号；`syncAccountLanguage()` 由 `AuthProvider` 在会话认出用户后调用（未登录时的选择优先并保存，否则显示账号的）；`setMailLanguage` 也改界面语言；`mailLanguageOffer` 废弃 |
+| 17zz57-2 | `@jabiz/ui`：`MailPreferences` 撤下邮件语言的选择，改为说明邮件随界面语言；`offerMailLanguage` 废弃；通用后台顶栏不再询问；通用后台与示范门户的 `main.tsx` 渲染前等 `languageReady()` |
+| 17zz57-3 | 服务端：`MailRenderer` 给指向入口 `auth/` 页的链接加 `lang=<邮件的语言>`（含改过的文字与预览）；`MailMessageParams` 给出邮件的语言；`EMAIL_LINK_OPEN` 开户取它（所有入口） |
+| 17zz57-4 | 测试：`choice.test.ts`、`account.test.ts`、`AuthContext.test.tsx`、`MailPreferences.test.tsx`、`AccountSecurityPage.test.tsx`、`MailRendererTest`、`EmailLinkIT`；e2e 以浏览器的选择为中文运行（`e2e/language.ts`），`mail-preferences.spec.ts` 改为切换即改账号语言 |
+| 17zz57-5 | 文档：决策 D99（D49 第 3、6 条注明被取代）、12 §10 / §12、18 §5.6、10 §1 / §15.11、`docs/guide/app-spa.md`、`CLAUDE.md` |
+
+**验收**：首次访问按国家显示；登录后显示账号的语言，未登录时选的语言在登录时存入账号；登录中切换即改邮件语言；认证邮件的链接带 `lang`，在另一个浏览器打开即是邮件的语言；邮件链接开的账号取请求时的语言。
+
+**17zz57 状态**：开发中（`1.3/phase-17zz57-lang-follows-choice`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

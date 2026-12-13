@@ -279,7 +279,8 @@ const en = {
   },
   mailPreferences: {
     title: 'E-mail',
-    hint: 'Choose which notifications you receive by e-mail, and in which language. Mail about your account itself, such as verifying your address or resetting your password, is always sent.',
+    hint: 'Choose which notifications you receive by e-mail. Mail about your account itself, such as verifying your address or resetting your password, is always sent.',
+    languageFollows: 'Your e-mail is in the language you use here: {{language}}. Changing the language changes both.',
     language: 'Language of your mail',
     languageSaved: 'Your mail will be in {{language}}.',
     list: 'Notifications',
@@ -772,7 +773,8 @@ const zh: Messages = {
   },
   mailPreferences: {
     title: '邮件',
-    hint: '选择要通过邮件接收的通知以及邮件的语言。与账号本身有关的邮件（如验证邮箱、重置密码）总会发送。',
+    hint: '选择要通过邮件接收的通知。与账号本身有关的邮件（如验证邮箱、重置密码）总会发送。',
+    languageFollows: '邮件使用你在这里使用的语言：{{language}}。切换语言时两者一起改变。',
     language: '邮件语言',
     languageSaved: '今后的邮件将使用{{language}}。',
     list: '通知',
@@ -1260,7 +1262,8 @@ const ja: Messages = {
   },
   mailPreferences: {
     title: 'メール',
-    hint: 'メールで受け取るお知らせと、メールの言語を選べます。メールアドレスの確認やパスワードの再設定など、アカウントそのものに関するメールは常に送信されます。',
+    hint: 'メールで受け取るお知らせを選べます。メールアドレスの確認やパスワードの再設定など、アカウントそのものに関するメールは常に送信されます。',
+    languageFollows: 'メールはここで使っている言語（{{language}}）でお送りします。言語を切り替えると両方が変わります。',
     language: 'メールの言語',
     languageSaved: '今後のメールは{{language}}でお送りします。',
     list: 'お知らせ',

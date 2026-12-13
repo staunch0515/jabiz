@@ -161,12 +161,14 @@ export default defineConfig({
 - **页面积木**（`@jabiz/ui`，不依赖路由，导航经 `onNavigate` / `hrefOf`）：`SignInForm`（`signUpPath`、`passwordResetPath`；入口开启了 `email-link` 时 `emailLink` 把邮件链接放在密码之上，`userNameLabel="email"` 把名字一栏写作"邮箱"，17m）、`SignUpForm`、
   `MailLinkPage`（路径 `auth/verify-email`、`auth/join`、`auth/password-reset`，开启通行密钥时还有 `auth/passkey-confirm`，开启邮件链接时还有 `auth/email-link`，开启删除账号时还有 `auth/account-deletion`，管理员把邀请指向这个入口时还有 `auth/invitation`（D63）；不要传 `search`，它自己读一次地址并立即去掉令牌）、`PasswordResetRequest`、
   `OidcCallback`（路径 `login/oidc`；登录与本人关联共用，关联完成后调用 `onLinked`）、`LinkedIdentities`（本人的外部账号：列表、关联、解除，16f-1）、`Passkeys`（本人的通行密钥，入口开启 `passkeys` 时；`SignInForm` 的 `passkey` 给出登录按钮与浏览器建议，D71）、`StepUpProvider`、`MfaEnrollment`、`ChangePasswordForm`、`SessionList`（本人在该入口的会话，结束本机会话后调用 `onSignedOut`，10 §15.9）、
-  `MailPreferences`（本人的邮件：该入口的可退订通知与邮件语言，16s；应用的模板以 `.entries("app")` 声明给该入口、显示名写在 `mail.<名>.name`）、
+  `MailPreferences`（本人的邮件：该入口的可退订通知，邮件用界面语言（D99），16s；应用的模板以 `.entries("app")` 声明给该入口、显示名写在 `mail.<名>.name`）、
   `AccountDeletion`（入口开启 `account-deletion` 时：申请删除本人账号、确认提示与身份、撤回；冷静期内账号照常可用，10 §17.5）、
   `AccountDeletionRequest`（不装 App 也能申请的网页：填邮箱，寄出链接；链接打开 `MailLinkPage` 的 `auth/account-deletion`，应用商店要求的"网页删除"即此页）、
   `VerifyEmailBanner`、`OfflineBanner`、`PwaUpdatePrompt`。
   示范门户用一个几十行的小路由（`src/router.ts`）；也可以用任何版本的 react-router。
-  自己的语言切换在 `changeLanguage(lang)` 之后调用 `offerMailLanguage(lang)`：邮件用的是另一种语言时询问是否一起改，用户接受才修改（决策 D49 第 3 条）。
+  语言（决策 D99）：自己的语言切换只调用 `changeLanguage(lang)`——登录中即保存到账号（邮件随之改变），未登录时在下次登录时保存；登录后由 `AuthProvider` 显示账号的语言，不另写。
+  首次访问按国家猜（中国中文、日本日语、其他英语）：在 `createRoot(...).render` 之前 `await languageReady()`（或 `languageReady().then(...)`），首次就显示猜出的语言。
+  不再调用 `offerMailLanguage`（D99 起不做事），也不自己画邮件语言的选择。
 - **内容显示积木**（`@jabiz/ui`，16n）：`MarkdownView`（`text`、可选 `lang`；原始 HTML 一律不渲染，`javascript:` 等链接被去掉，样式随 `theme.css`）、
   `FilePreview`（`fileId`、`field`（`{ image, variants }`）、`width`：以会话取文件，图片为缩略图、可放大，其余为下载按钮），以及自己画图片时用的
   `useFileUrl(fileId, variant)`（对象 URL，卸载时释放；变体用 `@jabiz/client` 的 `previewVariant`）与 `downloadFile(fileId)`。不要从 `@jabiz/admin` 引用（它只给后台扩展）。

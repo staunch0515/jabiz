@@ -174,7 +174,7 @@ frontend/                   pnpm 工作区（pnpm-workspace.yaml：packages/*）
 | `/auth/verify-email?entry=&token=` | 验证邮件的链接（10 §15.7）：不需要已登录；点击后才先问 `check`、再提交（可预占的账号要当前密码或新密码），成功后"继续"到入口的 `app-path`；链接无效时可输入邮箱重发（对任何邮箱同样回答），其他失败可重试 |
 | `/auth/join?entry=&token=` | "你已有账号"邮件的链接（10 §15.7）：点击"继续"才提交（邮件扫描器打开链接不改变任何东西）；账号的邮箱从未验证时要求设置新密码 |
 | `/auth/password-reset[?entry=&token=]` | 找回密码（10 §15.7）：无令牌时输入邮箱申请（对任何邮箱同样回答）；有令牌时设置新密码，完成后到入口的 `app-path` 登录。登录页有"忘记密码"链接。三个 `/auth/*` 页读出令牌后即从地址栏去掉它，打开期间不发送 referrer |
-| `/account/security` | 安全设置：由各节组成，节的顺序由页面中的数组 `ACCOUNT_SECTIONS` 声明（每节一个 `<section aria-labelledby>` 加 `Card`，测试 id `account-section-<名>`）：两步验证（`@jabiz/ui` 的 `MfaSettings`，10 §9：状态、剩余恢复码数、未绑定时绑定，二维码用 `qrcode` 绘制在 canvas 上，另显示密钥；示范门户的账户页也用它）、改密码（`ChangePasswordForm`，10 §15.8）、本人当前入口的会话（`SessionList`，10 §15.9）、关联的外部账号（`LinkedIdentities`，10 §12，16f-1；只在后台入口提供了身份提供方时显示——与登录页同一个 `/api/auth/oidc/providers` 查询——节可声明 `shown`；关联完成后 OIDC 回调页经路由状态把结果带回本页）、邮件（`MailPreferences`，18 §5.6，16s：后台入口的可退订通知与邮件语言）；新的一节只需往数组里加一项；从页头用户菜单进入 |
+| `/account/security` | 安全设置：由各节组成，节的顺序由页面中的数组 `ACCOUNT_SECTIONS` 声明（每节一个 `<section aria-labelledby>` 加 `Card`，测试 id `account-section-<名>`）：两步验证（`@jabiz/ui` 的 `MfaSettings`，10 §9：状态、剩余恢复码数、未绑定时绑定，二维码用 `qrcode` 绘制在 canvas 上，另显示密钥；示范门户的账户页也用它）、改密码（`ChangePasswordForm`，10 §15.8）、本人当前入口的会话（`SessionList`，10 §15.9）、关联的外部账号（`LinkedIdentities`，10 §12，16f-1；只在后台入口提供了身份提供方时显示——与登录页同一个 `/api/auth/oidc/providers` 查询——节可声明 `shown`；关联完成后 OIDC 回调页经路由状态把结果带回本页）、邮件（`MailPreferences`，18 §5.6，16s：后台入口的可退订通知；邮件用界面语言，D99）；新的一节只需往数组里加一项；从页头用户菜单进入 |
 | `/processes`、`/processes/:name/:version` | 流程目录与由输入 Schema 生成的表单（嵌套 record → 分组，record 列表 → 可增减的行）；每次打开表单生成一个 `Idempotency-Key`，成功后更换 |
 | 浏览器中的整份列表（17w） | 数据目录、流程目录、导入目录、报表目录与最近的运行（导入记录、报表存档、单据）在浏览器中搜索（`ListSearch`：每个词都要出现，不分大小写与重音）与按列排序（`useLocalList`，按语言的排序规则、数字按大小，空值总在最后），再分页；服务端分页的列表（数据视图、报表）照旧由列表视图的 `sorts` / `filters` 决定 |
 
@@ -285,10 +285,11 @@ jabizApp {
 | 方面 | 做法 |
 |---|---|
 | 服务端 | 插件把语言写入 jar 中的 `META-INF/jabiz-app.properties`（`jabiz.i18n.languages`）；消息目录只含这些语言，文案完整性检查只要求这些语言；请求其他语言时以缺省语言回答。启动检查（类别 `I18N`）报告不是平台语言的代码、空列表、不在其中的 `jabiz.i18n.default-locale` |
-| 前端 | 以 `VITE_JABIZ_LANGUAGES` / `VITE_JABIZ_REGION` 构建（构建时校验，`scripts/app-settings.ts`）；语言切换只列所选语言，只有一种时不显示；记住的或浏览器的语言不在其中时取第一种（有中文时取中文） |
+| 前端 | 以 `VITE_JABIZ_LANGUAGES` / `VITE_JABIZ_REGION` 构建（构建时校验，`scripts/app-settings.ts`）；语言切换只列所选语言，只有一种时不显示；首次的语言、选择与账号的语言见下行（D99） |
 | 区域 | `@jabiz/client` 的 `meta/format.ts`：时间 `formatDateTime`（`en-US`：`01/31/2026, 02:05:09 PM`；无区域：`2026-01-31 14:05:09`）、日期 `formatDate`、金额 `formatAmount(value, {scale, currency?, negative: 'minus' | 'parentheses'})`（精确的十进制文本、千分位、固定小数位；财务报表用括号表示负数）；列表与详情中的金额按区域格式化 |
 | 内容语言 | 不变：多语言文本字段仍按平台的三种语言编辑（D20 第 3 条），字段声明自己的必填语言 |
-| 邮件语言 | 界面语言是浏览器的，邮件语言是账号的（`SecUser.locale`，18 §5.6），两者分开保存（D49 第 3 条）。切换界面语言**不**静默修改邮件语言：后台顶栏的语言切换在 `changeLanguage` 之后调用 `@jabiz/ui` 的 `offerMailLanguage(lang)`——已登录且邮件用的是另一种语言时，以带按钮的提示询问"邮件也改用该语言吗？"，用户点按钮才 `setMailLanguage`。应用 SPA 的语言切换照此显式调用；判断本身是 `@jabiz/client` 的 `mailLanguageOffer(lang)`（只读，不修改） |
+| 选哪种语言 | D99：①`auth/` 页上 URL 的 `lang`（平台的认证邮件中的链接都带邮件的语言，18 §5.6）算本人的选择；②否则这台浏览器记住的（`localStorage` 的 `jabiz.language`，来源 `jabiz.language.source`：`guess` / `choice` / `saved`）；③否则首次按 `GET /api/client/region` 的国家：中国 `zh`、日本 `ja`、其他与查不到 `en`（查到的记为 `guess`，查不到不记）。`languageReady()` 在问到时（至多 1.5 秒）完成，平台与应用的 `main.tsx` 在第一次渲染前等它 |
+| 界面语言与邮件语言 | 同一个设定：账号的 `SecUser.locale`（18 §5.6，D99 取代 D49 第 3 条）。`changeLanguage` 在登录时即保存到账号；未登录时记为 `choice`，下一次登录或注册时保存（优先于账号已有的）；否则登录与恢复会话后显示账号的语言（`AuthProvider` 调用 `syncAccountLanguage()`），账号没有语言时保存当前显示的。`setMailLanguage` 设下的也成为界面语言。不再询问：`offerMailLanguage` / `mailLanguageOffer` 是线 1.3 内保留的空函数 |
 
 扩展经 `@jabiz/admin` 使用 `formatAmount`、`formatDate`、`formatDateTime`、`enabledLanguages`。
 
@@ -344,8 +345,8 @@ jabizApp {
   10 §15.16，17zf-b）、`StepUpProvider` 的对话框在用户有通行密钥时另给"使用通行密钥"、`ChangePasswordForm`（`POST /api/auth/account/password`，16m）、
   `SessionList`（本人当前入口的有效会话：设备、地址、最近使用与登录时间，本机标记；确认后结束单个会话（本机即退出登录）或"退出其他全部设备"，
   提示按 `effectiveWithinSeconds` 给出生效时间；16g，10 §15.9；另导出 `SessionDeviceIcon`、`sessionDeviceName`、`effectiveMinutes` 供应用自绘列表）、
-  `MailPreferences`（本人的邮件：当前入口的每个可退订通知一个开关（`Switch` 加 `Label`，名称为服务端给出的显示名），其后"您关闭的其他邮件"（其他入口、用户关闭过的，可重新开启），邮件语言的选择（应用语言多于一种时，含"默认"一项）；每次改动即时保存并以状态提示说明，失败时保持原值；读取失败时有"重试"；界面语言变化时重读显示名；别处设置的邮件语言经 `onMailLanguageChange` 立即显示；默认调用下面的函数，可经属性替换；18 §5.6，16s，D49）、
-  `offerMailLanguage(lang)`（切换界面语言后询问是否把邮件也改为该语言，见 §10；提示一直显示到回答，说明以后在哪里修改；`notify` 为此增加可选的 `action` 与 `cancel` 按钮）、
+  `MailPreferences`（本人的邮件：当前入口的每个可退订通知一个开关（`Switch` 加 `Label`，名称为服务端给出的显示名），其后"您关闭的其他邮件"（其他入口、用户关闭过的，可重新开启），一句"邮件使用你在这里使用的语言：…"（D99 起没有自己的语言选择，`loadLanguage` / `saveLanguage` 不再使用）；每次改动即时保存并以状态提示说明，失败时保持原值；读取失败时有"重试"；界面语言变化时重读显示名；默认调用下面的函数，可经属性替换；18 §5.6，16s，D49、D99）、
+  `offerMailLanguage(lang)`（D99 起不做事，线 1.3 内保留；`notify` 的可选 `action` 与 `cancel` 按钮照旧）、
   `MailUnsubscribe`（退订链接的落地页：读出令牌，只 POST 一次 `/api/auth/mail/unsubscribe`，状态 `working` / `done` / `invalid` / `failed`（`data-testid="unsubscribe-state"` 的 `data-state`），说出哪一类、寄到哪个遮蔽的地址；`undo`（缺省开）以同一令牌 POST `/api/auth/mail/resubscribe`，状态 `restoring` / `restored` / `restoreExpired` / `restoreFailed`；`children` 加应用自己的内容，`render(result)` 由应用画整页（D92）；`brand`、`appearance`、`search` 同其他落地页；通用后台的 `/mail/unsubscribe` 与示范门户的 `/portal/mail/unsubscribe` 都是它；18 §5.6，16v-1，D52 第 3 条）、
   `VerifyEmailBanner`、`OfflineBanner`（离线时的提示；在线而服务不响应时整页显示一次"系统维护中"：`ServiceUnavailableNotice`，见下）。积木**不依赖路由**：导航经属性 `onNavigate(path)` / `hrefOf(path)` 与回调（`onSignedIn(path)` 等）交出，
   没有时为普通链接与整页跳转；邮件链接的入口与令牌从 `window.location` 读（有路由时传 `search`）。后台的登录页、OIDC 回调页、三个落地页与 step-up

@@ -443,11 +443,15 @@ HTML 部分转义全部文本与正文中的原始 HTML，纯文本部分为原�
   投递（`MAIL_SEND`）在用户没有选择过时跳过（`SKIPPED`，`UNSUBSCRIBED`），与关闭了的相同。偏好仍按用户 × 模板保存：只有与模板缺省不同的选择才写一行
   （`subscribed = true` 表示开启），删除的行视为没有选择；退订链接照常写入"关"。其他入口的模板只列出用户自己关闭的（缺省为关的不算）。
   只能用于列在用户偏好中的 NOTIFICATION（不是 `addressesOnly`），否则定义即失败。推送模板同样以 `PushTemplate…offByDefault()` 声明（5.7）。无迁移。
-- `GET /api/auth/account/locale`（16s）：本人的邮件语言 `{locale, effective, languages, defaultLocale}`——`locale` 为所选（未选为 null），`effective` 为邮件实际使用的语言
+- `GET /api/auth/account/locale`（16s）：本人的语言（D99 起界面与邮件同一个，12 §10） `{locale, effective, languages, defaultLocale}`——`locale` 为所选（未选为 null），`effective` 为邮件实际使用的语言
   （所选且在应用语言中，否则缺省语言，同 `SendMail`），`languages` 为应用语言，`defaultLocale` 为应用的缺省语言。只读调用者自己的用户；开发请求头的操作人不是用户，403。
-  积木的语言选择含"默认（…）"一项（`locale: null`）。
+  `POST` 同一路径（`SEC_USER_SET_LOCALE`）由 `@jabiz/client` 在登录中切换语言、以及登录后保存未登录时的选择时调用（D99）。
 - 前端：`@jabiz/client` 的 `getMailPreferences` / `setMailPreference` / `getMailLanguage` / `setMailLanguage` / `mailLanguageOffer`，`@jabiz/ui` 的积木
-  `MailPreferences` 与 `offerMailLanguage`（12 §10、§12），以及 `onMailLanguageChange`（询问被接受时，打开着的积木立即显示新的语言）。通用后台的安全设置页有"邮件"一节，示范门户的账户页同样使用它；切换界面语言时只**询问**是否同步邮件语言，从不静默修改。
+  `MailPreferences`（12 §10、§12），以及 `onMailLanguageChange`（`setMailLanguage` 改了账号的语言）。通用后台的安全设置页有"邮件"一节，示范门户的账户页同样使用它。
+  D99 起界面语言与邮件语言是同一个设定：切换界面语言即改邮件语言，不再询问（`mailLanguageOffer` 总是 null、`offerMailLanguage` 不做事，线 1.3 内保留）。
+- **认证链接带语言**（D99 第 3 条）：`MailRenderer` 在渲染时给指向入口 `auth/` 页的链接（`{entryUrl}auth/…`、`{entryUrl.<入口>}auth/…`）加 `lang=<邮件的语言>`（已有 `lang` 的不动），
+  管理员改过的文字与预览、试发同样如此；其他链接不加。前端只在 `auth/` 页上把它当作本人的选择。
+- **邮件链接开户的语言**（D99 第 4 条）：`MailMessageParams` 另给出邮件的语言（键 `jabiz.locale`，参数不可能有这个名字），`EMAIL_LINK_OPEN` 开的账号取它，邮件没有语言时才取页面给的 `locale`。
 - 示范：`commerce.order-shipped` 声明 `.entries("portal")`（客户在门户登录），后台用户的偏好中没有它。
 
 **查询**：平台实体 `MailMessage`（`sys_mail_message`，`mail.read`，`processOnlyWrites()`，经变更集写入并审计）与 `MailAttempt`

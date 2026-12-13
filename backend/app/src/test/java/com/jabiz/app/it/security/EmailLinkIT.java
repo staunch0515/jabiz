@@ -103,6 +103,25 @@ class EmailLinkIT extends SignUpItSupport {
         assertThat(factorsOf((String) user.get("user_id"))).hasSize(3);
     }
 
+    /**
+     * Decision D99 items 3 and 4: the link names the language its mail went in, and the account it opens takes the
+     * language the link was asked for in, not the one of the browser that opens it (a phone's in-app browser).
+     */
+    @Test
+    void theLinkNamesItsLanguageAndTheAccountItOpensTakesIt() {
+        String email = address("lang");
+        anonymous("/api/auth/email-link", Map.of("entry", PORTAL, "email", email, "locale", "ja"))
+            .expectStatus().isAccepted();
+        deliver();
+        assertThat(to(email)).singleElement().satisfies(m -> assertThat(text(m))
+            .containsPattern("auth/email-link\\?entry=portal&token=[A-Za-z0-9_-]+&to=[^)\\s&]*&lang=ja"));
+        String token = token(LINK, email);
+
+        anonymous("/api/auth/email-link/confirm", Map.of("token", token, "locale", "en")).expectStatus().isOk();
+        assertThat(query("SELECT locale FROM sec_user_version WHERE lower(email) = lower(?) ORDER BY version_no DESC",
+            email)).first().satisfies(row -> assertThat(row).containsEntry("locale", "ja"));
+    }
+
     @Test
     void ofTwoMailsOutAtOnceTheFirstUsedWins() {
         String email = address("two");

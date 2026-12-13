@@ -295,7 +295,8 @@ class DeliverMail implements StepHandler<DeliverMail.Metadata, ProcessContext> {
                     templates.tokenValidity(template, purpose, pending.params().get(MailTemplate.ENTRY_PARAM))));
             }
             Arrays.fill(bytes, (byte) 0);
-            MailRenderer.Rendered mail = layouts.wrap(texts.render(template, text.subject(), text.body(), values),
+            MailRenderer.Rendered mail = layouts.wrap(texts.render(template, text.subject(), text.body(), values,
+                pending.locale()),
                 found.getT3().layout());
             MailMessage message = new MailMessage(pending.address(), mail.subject(), mail.text(), mail.html(),
                 List.of());

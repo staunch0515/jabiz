@@ -30,9 +30,19 @@ import java.util.regex.Pattern;
  * {@code https} and {@code mailto} (or relative), and parameters in them are percent-encoded, so a value cannot turn
  * a link into {@code javascript:}. The subject is plain text on one line, cut to the configured longest subject
  * ({@code jabiz.mail.texts.max-subject-length}, {@value MailTextRules#DEFAULT_MAX_SUBJECT} characters by default).
+ * Given the mail's language, every link to the pages of a sign-in entry's {@code auth/} path
+ * ({@code {entryUrl}auth/…}, {@code {entryUrl.<entry>}auth/…}) gets {@code lang=<language>}, so that the page opens in
+ * the language of the mail whatever the browser that opens it (decision D99 item 3); also in texts edited before.
  */
 public final class MailRenderer {
 
+    /** A link target that leads to the {@code auth/} pages of a sign-in entry's frontend. */
+    private static final Pattern ENTRY_AUTH_LINK = Pattern.compile(
+        "^\\{" + MailTemplate.ENTRY_URL + "(?:\\.[a-z][a-z0-9-]{0,39})?\\}auth/");
+    /** A language code: only such a value is put into a link as it is. */
+    private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
+    /** The query parameter that names the language of the mail a link came in. */
+    public static final String LANGUAGE_PARAM = "lang";
     private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*):");
     private static final Set<String> ALLOWED_SCHEMES = Set.of("http", "https", "mailto");
     private static final Parser PARSER = Parser.builder().build();
@@ -82,10 +92,22 @@ public final class MailRenderer {
      */
     public static Rendered render(String subject, String body, Map<String, String> values, Set<String> urlSafe,
         int maxSubject) {
+        return render(subject, body, values, urlSafe, maxSubject, null);
+    }
+
+    /**
+     * As {@link #render(String, String, Map, Set, int)}, with the language of the mail: links to an entry's
+     * {@code auth/} pages get {@code lang=<language>} (decision D99 item 3) unless they name a language already.
+     *
+     * @param language the mail's language; null (or not a language code) adds nothing
+     */
+    public static Rendered render(String subject, String body, Map<String, String> values, Set<String> urlSafe,
+        int maxSubject, Locale language) {
         Objects.requireNonNull(values, "values must not be null");
         Objects.requireNonNull(urlSafe, "urlSafe must not be null");
         Node document = PARSER.parse(Objects.requireNonNull(body, "body must not be null"));
-        document.accept(new Filler(values, urlSafe));
+        String lang = language == null ? null : language.getLanguage();
+        document.accept(new Filler(values, urlSafe, lang != null && LANGUAGE.matcher(lang).matches() ? lang : null));
         String html = HTML.render(document);
         String text = TEXT.render(document);
         return new Rendered(subject(subject, values, maxSubject), text, html);
@@ -263,15 +285,40 @@ public final class MailRenderer {
         return -1;
     }
 
+    /**
+     * The link with {@code lang=<language>} added to its query (before any fragment), unless its query names a
+     * language already.
+     */
+    static String withLanguage(String url, String language) {
+        if (url.isEmpty()) {
+            return url;
+        }
+        int hash = url.indexOf('#');
+        String head = hash < 0 ? url : url.substring(0, hash);
+        String fragment = hash < 0 ? "" : url.substring(hash);
+        int question = head.indexOf('?');
+        if (question >= 0) {
+            for (String pair : head.substring(question + 1).split("&")) {
+                if (pair.equals(LANGUAGE_PARAM) || pair.startsWith(LANGUAGE_PARAM + "=")) {
+                    return url;
+                }
+            }
+        }
+        String separator = question < 0 ? "?" : head.endsWith("?") || head.endsWith("&") ? "" : "&";
+        return head + separator + LANGUAGE_PARAM + "=" + language + fragment;
+    }
+
     /** Puts the values into the parsed document. */
     private static final class Filler extends AbstractVisitor {
 
         private final Map<String, String> values;
         private final Set<String> urlSafe;
+        private final String language;
 
-        Filler(Map<String, String> values, Set<String> urlSafe) {
+        Filler(Map<String, String> values, Set<String> urlSafe, String language) {
             this.values = values;
             this.urlSafe = urlSafe;
+            this.language = language;
         }
 
         @Override
@@ -296,7 +343,12 @@ public final class MailRenderer {
 
         @Override
         public void visit(Link link) {
-            link.setDestination(safeUrl(fill(link.getDestination(), values, true, urlSafe)));
+            String destination = link.getDestination();
+            String filled = safeUrl(fill(destination, values, true, urlSafe));
+            if (language != null && destination != null && ENTRY_AUTH_LINK.matcher(destination).find()) {
+                filled = withLanguage(filled, language);
+            }
+            link.setDestination(filled);
             link.setTitle(fill(link.getTitle(), values, false, urlSafe));
             visitChildren(link);
         }
