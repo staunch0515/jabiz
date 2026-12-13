@@ -54,7 +54,8 @@ import { LitGains } from './result/LitGains'
 import { gateOfParam } from '../become/api'
 import '../become/messages'
 import { BECOME_SPONSOR_PATH } from '../become/paths'
-import { correctCount, daysLeft, durationSec, monthDay } from './result/model'
+import { daysLeft, durationSec, monthDay, pointsShort, shownCorrectCount } from './result/model'
+import { useStartAttempt } from '../play/useStartAttempt'
 import { prizeNamed } from '../qb/view/prize'
 import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
@@ -81,7 +82,8 @@ function fromSubmission(submitted: SubmitOutput, start: StartOutput | null): Att
     rewardMethod: submitted.rewardStatus === 'CASH' ? 'SPONSOR_CASH'
       : submitted.rewardStatus === 'REDEEM' ? 'OFFLINE_REDEEM'
         : submitted.rewardStatus === 'DIGITAL' ? 'DIGITAL_PRIZE' : 'PLATFORM', cash: null, redeem: null, digital: null,
-    startedAt: null, submittedAt: null, lighting: NO_LIGHTING }
+    startedAt: null, submittedAt: null, lighting: NO_LIGHTING, rightCount: submitted.rightCount ?? null,
+    retakeable: submitted.retakeable === true }
 }
 
 /** A finished attempt as the page shows it, from the server's result. */
@@ -822,9 +824,8 @@ function ResultLoading({ title, testId = 'result-loading' }: { title?: string; t
 /** "Correct 9 · pass mark 40 · took 3 min 12 s" (board ③): each part left out when it is not known. */
 function scoreLine(t: TFunction, data: AttemptResult, outcome: Outcome): string {
   const parts: string[] = []
-  if (data.questions.length > 0 && outcome.questions.length > 0) {
-    parts.push(t('result.correct', { count: correctCount(outcome.questions, data.questions) }))
-  }
+  const correct = shownCorrectCount(outcome.questions, data.questions, data.rightCount)
+  if (correct !== null) parts.push(t('result.correct', { count: correct }))
   if (outcome.passScore !== null) parts.push(t('result.passMark', { score: outcome.passScore }))
   const seconds = durationSec(data.startedAt, data.submittedAt)
   if (seconds !== null) {
@@ -834,6 +835,56 @@ function scoreLine(t: TFunction, data: AttemptResult, outcome: Outcome): string 
       ? t('result.minSec', { m, s: String(s).padStart(2, '0') }) : t('result.sec', { s }) }))
   }
   return parts.join(t('result.separator'))
+}
+
+/**
+ * Q126 (board ㉕+f): what a fail that may be retaken says in place of ③b: how far from the pass mark, and that it may be
+ * tried again as often as wanted, shuffled anew (with a video, after watching it again).
+ */
+function RetakeNote({ score, passScore, video }: { score: number; passScore: number | null; video: boolean }) {
+  const { t } = useTranslation(APP)
+  const short = pointsShort(score, passScore)
+  return (
+    <section className="flex flex-col gap-1.5 pt-[18px] pb-4" data-testid="result-retake" aria-label={t('result.rewardLabel')}>
+      <p className="text-[17px] font-bold">
+        {short !== null ? t('result.retake.short', { count: short }) : t('result.retake.failed')}
+      </p>
+      <p className="text-muted-foreground text-[15px] leading-relaxed">
+        {t(video ? 'result.retake.hintVideo' : 'result.retake.hint')}
+      </p>
+    </section>
+  )
+}
+
+/** Q126 (board ㉕+f): the foot of a fail that may be retaken: 再挑战 starts the next round, 重看视频 opens the quiz's page. */
+function RetakeFoot({ publicationId, video }: { publicationId: string; video: boolean }) {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  const start = useStartAttempt()
+  return (
+    <div data-testid="result-actions"
+      className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex flex-col gap-2.5 border-t px-4 pt-3 pb-6 md:bottom-0">
+      <Button className="bg-foreground text-background h-[50px] rounded-full text-[17px] font-bold"
+        disabled={!publicationId || start.isPending} aria-busy={start.isPending || undefined}
+        data-testid="result-retake-start" onClick={() => start.mutate(publicationId)}>
+        {t('result.retake.again')}
+      </Button>
+      {video && (
+        <Link to={`/p/${encodeURIComponent(publicationId)}`} data-testid="result-retake-video"
+          className={cn(OUTLINE_PILL, 'flex h-12 items-center justify-center border text-base font-bold no-underline')}>
+          {t('result.retake.video')}
+        </Link>
+      )}
+      <p className="text-muted-foreground text-center text-sm empty:hidden" role="status">
+        {start.busy ? t('play.busy') : ''}
+      </p>
+      {start.isError && (
+        <p className="text-destructive text-center text-sm" role="alert" data-testid="result-retake-error">
+          {problemText(start.error) || tQb('failed')}
+        </p>
+      )}
+    </div>
+  )
 }
 
 /** How long the lighting is waited for before the page says it comes later (decision 1). */
@@ -970,6 +1021,8 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} gates={gateRows}
     official={official ? { brand, action: gateAction } : undefined} />
   const failed = !survey && !outcome.passed
+  // Q126 (board ㉕+f): a fail that does not count; the count only, and the way to try again.
+  const retake = failed && data.retakeable === true
   // Q57: a sound for the result just submitted in this tab (not for an old result opened from the history).
   const cue: SoundCue | null = !submitted ? null
     : survey ? (outcome.passed ? 'success' : null)
@@ -1026,7 +1079,9 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         </div>
       )}
       <div className="border-border border-t" aria-hidden />
-      {failed ? (
+      {retake ? (
+        <RetakeNote score={outcome.score} passScore={outcome.passScore} video={!!publication?.video} />
+      ) : failed ? (
         // ③b: no reward and nothing lit; one try each, the explanations help the next one.
         <section className="flex flex-col gap-2 py-4" data-testid="result-none" aria-label={t('result.rewardLabel')}>
           <p className="text-base font-bold">{t('result.noneFailed')}</p>
@@ -1057,7 +1112,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         </section>
       )}
       {publication && !failed && !official && <div className="pb-3"><ShareCard publication={publication} /></div>}
-      {publication && sponsor && data.publicationId && !official && (
+      {publication && sponsor && data.publicationId && !official && !retake && (
         <SponsorMore publicationId={data.publicationId} now={now} sponsor={sponsor} handle={publication.sponsorHandle ?? null}
           country={country} />
       )}
@@ -1067,6 +1122,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
       </div>
       {/* The foot (decision 5): right on the bottom menu (its height is `--bottom-bar-offset`); on a short page (③b) at the bottom of the
           screen all the same (`mt-auto` in a page as tall as the screen), not right under the content. */}
+      {retake ? <RetakeFoot publicationId={data.publicationId} video={!!publication?.video} /> : (
       <div data-testid="result-actions"
         className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
         {!survey && (
@@ -1089,6 +1145,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
           </Link>
         )}
       </div>
+      )}
     </section>
   )
 }

@@ -1,0 +1,120 @@
+import type { APIRequestContext, Page } from '@playwright/test'
+import { boardShot } from './boards'
+import { fundedSponsor, taker, untilLive } from './play'
+import { publicationOf } from './publishing'
+import { adminToken, expect, expectAccessible, prepareQuizbuks, rememberParams, run, setControlledParam, signIn,
+  test } from './support'
+
+/*
+ * Q126 (operations.md §7.67): the official Sponsor's study quiz that gives nothing may be tried again after a fail. The
+ * fail shows the count only (board ㉕+f with the quiz's name in place), the detail page offers 再挑战, and the pass shows
+ * the explanations as any pass. In Chinese at 390 px, for the pull request's table.
+ */
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+let restore: (() => Promise<void>) | undefined
+test.afterEach(async () => {
+  await restore?.()
+  restore = undefined
+})
+
+const OFFICIAL_OWNER = 'qb.achievement.official-owner'
+const NAME = '平台规则入门'
+
+/** Five questions of ten points, 40 of 50 to pass, a video to watch again, and no reward of any kind. */
+async function studyQuiz(request: APIRequestContext, token: string) {
+  const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: NAME, language: 'zh',
+    intro: '用五道题认识平台的基本规则：知识问答、学分与奖品。', timeLimitSec: 300, shuffleQuestions: false })
+  const quizId = quiz.quizId as string
+  await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '三分钟看懂平台',
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 185 })
+  for (let no = 1; no <= 5; no++) {
+    await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 10,
+      options: [{ text: '对', correct: true }, { text: '错' }] })
+  }
+  const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
+  const now = Date.now()
+  const saved = await run(request, token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId, name: NAME,
+    regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
+    endAt: new Date(now + 30 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 40, budgetCap: 0,
+    maxWinners: 100_000, tiers: [{ fromScore: 0, toScore: 50, reward: 0 }] })
+  expect(saved.problems).toEqual([])
+  const publicationId = saved.publicationId as string
+  const submitted = await run(request, token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+  if (submitted.approval === 'PENDING') {
+    await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,
+      decision: 'APPROVE' })
+  }
+  return publicationId
+}
+
+/** Answers the five questions through the player, `right` of them right, and submits. */
+async function answer(page: Page, right: number) {
+  await expect(page).toHaveURL(/\/play\/[^/]+$/)
+  for (let no = 1; no <= 5; no++) {
+    await expect(page.getByTestId('play-question')).toContainText(`第 ${no} 题`)
+    await page.getByTestId('play-option').filter({ hasText: no <= right ? '对' : '错' }).click()
+    if (no < 5) await page.getByTestId('play-next').click()
+  }
+  await page.getByTestId('play-submit').click()
+  await page.getByTestId('play-confirm-submit').click()
+  await expect(page).toHaveURL(/\/result\/[^/]+$/)
+}
+
+test.describe('the official study quiz tried again (Q126), at 390 px in Chinese', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('a fail shows the count only and offers 再挑战; the pass shows the explanations', async ({ page, request }) => {
+    test.setTimeout(300_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const official = await fundedSponsor(request, '好好学习吧')
+    const publicationId = await studyQuiz(request, official.token)
+    // The publisher becomes the official Sponsor; put back afterwards (nobody's, when nobody was).
+    restore = await rememberParams(request, [{ key: OFFICIAL_OWNER, absent: crypto.randomUUID() }])
+    const owner = String((await publicationOf(request, official.token, publicationId)).publisherId)
+    await setControlledParam(request, OFFICIAL_OWNER, owner, { type: 'text', maxLength: 36 })
+    const me = await taker(request, 'Retake')
+    await untilLive(request, me.token, publicationId)
+
+    await signIn(page, '/taker/', me.email)
+    await page.goto(`/taker/p/${publicationId}`)
+    await page.getByTestId('detail-start').click()
+    await answer(page, 3)
+
+    // ㉕+f: the count, how far from the pass, 再挑战 and 重看视频; no answers, no explanations.
+    await expect(page.getByTestId('result-score')).toHaveText('30 / 50 分 · 没合格')
+    await expect(page.getByTestId('result-score-line')).toContainText('答对 3 题 · 40 分合格')
+    await expect(page.getByTestId('result-retake')).toContainText('差 10 分合格')
+    await expect(page.getByTestId('result-retake')).toContainText('可以重看视频，再挑战一次；次数不限')
+    await expect(page.getByTestId('result-retake-start')).toHaveText('再挑战')
+    await expect(page.getByTestId('result-retake-video')).toHaveText('重看视频')
+    await expect(page.getByTestId('result-review')).toHaveCount(0)
+    await expectAccessible(page, 'app result of a fail that may be retaken')
+    await boardShot(page, '㉕+f 不合格（官方学习问答）', 'RetakeFail-390.png')
+
+    // The detail page: 再挑战 in place of the result.
+    await page.getByTestId('result-retake-video').click()
+    await expect(page.getByTestId('detail-retake')).toHaveText('再挑战')
+    await expect(page.getByTestId('detail-answered')).toHaveCount(0)
+    await expectAccessible(page, 'app detail of a fail that may be retaken')
+    await boardShot(page, '详情页「再挑战」', 'RetakeDetail-390.png')
+
+    // The next round, passed: the result and the explanations as any pass.
+    await page.getByTestId('detail-retake').click()
+    await answer(page, 5)
+    await expect(page.getByTestId('result-score')).toHaveText('50 / 50 分 · 合格')
+    await expect(page.getByTestId('result-retake')).toHaveCount(0)
+    await expect(page.getByTestId('result-review')).toBeVisible()
+    await boardShot(page, '合格（官方学习问答）', 'RetakePass-390.png')
+    await page.getByTestId('result-review').click()
+    await expect(page.getByTestId('review-question')).toHaveCount(5)
+    await boardShot(page, '合格后的答案解析', 'RetakeReview-390.png')
+
+    // Passed: no 再挑战 any more.
+    await page.goto(`/taker/p/${publicationId}`)
+    await expect(page.getByTestId('detail-answered')).toBeVisible()
+    await expect(page.getByTestId('detail-retake')).toHaveCount(0)
+  })
+})

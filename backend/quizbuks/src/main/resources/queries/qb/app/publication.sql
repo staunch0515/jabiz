@@ -120,6 +120,7 @@ results:
   myAttemptId:    { from: QbAttempt.attemptId }
   myStatus:       { from: QbAttempt.status }
   myDeadline:     { from: QbAttempt.deadline }
+  myRetakeable:   { kind: { type: bool } }
 list:
   key: [publicationId]
 permissions: [qb.play]
@@ -127,7 +128,7 @@ permissions: [qb.play]
 -- Shown (the conditions QB_VIEW checks too): live, within its time and aimed at a region of the taker's country (for
 -- an invited publication, Q25: the caller's account holds an invitation of it, claimed by QB_VIEW or the start), or
 -- the caller has an attempt of it (to look at what they answered). canStart adds the feed's other conditions (winners
--- and budget not used up, a sponsor who can pay), no attempt yet, not the caller's own publication, (Q47) matched: the caller's
+-- and budget not used up, a sponsor who can pay), no attempt yet (Q126: or a fail it may retake), not the caller's own publication, (Q47) matched: the caller's
 -- profile meets the conditions (a shared link still shows the page, so the App can ask for the profile). The
 -- introduction and the materials come from the version's snapshot, never its questions (design section 9). The
 -- windows' counts and their time are the statistics job's (every ten minutes); the total is the counter's, live.
@@ -183,6 +184,7 @@ WITH official AS (
 ), mr AS (
     SELECT m_key, m_code, m_number, CAST(NULL AS text) AS m_owner FROM mr0
     UNION ALL
+    -- Q126: a fail that may still be retaken (it has a round) is not counted until a pass replaces it.
     -- P30 (「在我这里」, audience.AudienceDerived.Here): the caller's own submitted attempts at a publisher's
     -- publications (the quizzes answered, passed, and how many), the nodes of a Sponsor's graphs they lit and the
     -- achievements they hold, each with its publisher in m_owner (a condition reads only its publication's publisher's).
@@ -190,17 +192,20 @@ WITH official AS (
     FROM {{QbAttempt}} ha
     JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
     UNION ALL
     SELECT 'herePassed', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
     FROM {{QbAttempt}} ha
     JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND ha.{{QbAttempt.passed}} IS TRUE AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
     UNION ALL
     SELECT 'hereAnswers', NULL, CAST(least(count(*), 1000) AS numeric), ha.{{QbAttempt.publisherId}}
     FROM {{QbAttempt}} ha
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
     GROUP BY ha.{{QbAttempt.publisherId}}
     UNION ALL
     SELECT 'hereTier', ht.{{QbTreeLit.nodeId}}, NULL, tt.{{QbTree.ownerId}}
@@ -272,7 +277,7 @@ SELECT
     d.last30d AS last30d,
     d.statsAt AS statsAt,
     (d.shown AND d.startable AND d.matched AND d.nodeUnlocked
-     AND d.myAttemptId IS NULL AND NOT d.regionBlocked AND d.blocks IS NULL) AS canStart,
+     AND (d.myAttemptId IS NULL OR d.myRetakeable) AND NOT d.regionBlocked AND d.blocks IS NULL) AS canStart,
     d.regionBlocked AS regionBlocked,
     d.matched AS matched,
     d.treeId AS treeId,
@@ -297,7 +302,8 @@ SELECT
     d.myReferralExpiresAt AS myReferralExpiresAt,
     d.myAttemptId AS myAttemptId,
     d.myStatus AS myStatus,
-    d.myDeadline AS myDeadline
+    d.myDeadline AS myDeadline,
+    d.myRetakeable AS myRetakeable
 FROM (
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
@@ -538,6 +544,10 @@ SELECT
     m.{{QbAttempt.attemptId}}              AS myAttemptId,
     m.{{QbAttempt.status}}                 AS myStatus,
     m.{{QbAttempt.deadline}}               AS myDeadline,
+    -- Q126: the caller's attempt is a fail that may be retaken (it has a round, play.Retakes): another round may
+    -- start ("再挑战"), so the page can start again although an attempt exists.
+    coalesce(m.{{QbAttempt.round}} IS NOT NULL AND m.{{QbAttempt.status}} <> 'IN_PROGRESS'
+             AND m.{{QbAttempt.passed}} IS NOT TRUE, false) AS myRetakeable,
     -- F-S11: from mainland China (the page passes what the platform's clientRegion() said; the start checks the address
     -- itself), a publication whose card has a foreign video, or none recorded yet, is not for the caller unless an exception
     -- of headquarters is in force (the public dataset holds those not revoked; region.RegionRules is the one definition).

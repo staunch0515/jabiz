@@ -46,9 +46,10 @@ public final class ScholarGate {
     public static QueryEntities.Metadata<ProcessContext> param() {
         return QueryEntities.query(QbWallets.PARAMS_NOW, ctx -> EntityQuery.builder()
             .where(new QueryPredicate.In("paramKey", new ArrayList<>(List.of(QbParams.TREE_GATE_SCHOLAR,
-                // Q124: the gate quiz's parameter in the same statement (SponsorGate).
-                QbParams.BECOME_SPONSOR_PUBLICATION))))
-            .limit(2).build(), PARAM);
+                // Q124: the gate quiz's parameter in the same statement (SponsorGate); Q126: and the official
+                // Sponsor's (Retakes).
+                QbParams.BECOME_SPONSOR_PUBLICATION, QbParams.ACHIEVEMENT_OFFICIAL_OWNER))))
+            .limit(3).build(), PARAM);
     }
 
     /**

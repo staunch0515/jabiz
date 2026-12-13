@@ -66,7 +66,9 @@ SELECT
               AND m.{{QbAttempt.onBehalfOf}} IS NULL AND m.{{QbAttempt.passed}}) AS myPassed,
     EXISTS (SELECT 1 FROM {{QbAttempt}} m
             WHERE m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
-              AND m.{{QbAttempt.onBehalfOf}} IS NULL AND m.{{QbAttempt.status}} <> 'IN_PROGRESS') AS answered
+              AND m.{{QbAttempt.onBehalfOf}} IS NULL AND m.{{QbAttempt.status}} <> 'IN_PROGRESS'
+              -- Q126: a fail that may be retaken is not answered (play.Retakes).
+              AND (m.{{QbAttempt.round}} IS NULL OR m.{{QbAttempt.passed}} IS TRUE)) AS answered
 FROM {{QbPublicationCard}} c
 LEFT JOIN {{QbTreeNode}} g ON g.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
     AND g.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}

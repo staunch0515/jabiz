@@ -10,6 +10,7 @@ import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.content.QbContent;
 import com.jabiz.quizbuks.content.QuizSnapshot;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.publishing.CardTiers;
@@ -139,10 +140,13 @@ public final class AttemptFinishing {
      *
      * @param message the notice of a pending reward in the caller's language; null otherwise
      * @param kind    {@code QUIZ} or {@code SURVEY} (Q12): a survey's questions have no correct options
+     * @param rightCount   Q126: how many questions were right (a survey: null)
+     * @param retakeable   Q126: a fail that may be tried again ({@link Retakes}): {@code questions} is then empty, the
+     *                     Taker is told only how many were right (neither the correct answers nor the explanations)
      */
     public record SubmitOutput(String attemptId, String status, int score, int fullScore, int passScore,
         boolean passed, BigDecimal reward, String rewardStatus, String message, List<QuestionOutput> questions,
-        String kind) {}
+        String kind, Integer rightCount, boolean retakeable) {}
 
     /** @param status the attempt's state afterwards; null when there is no such attempt */
     public record ExpireOutput(String attemptId, String status, boolean finished) {}
@@ -324,8 +328,12 @@ public final class AttemptFinishing {
             }))
             // The rate in effect now: a reward is split when it is paid (D-Q5-4).
             // Q22: with the days a sponsor has to pay a cash reward and a taker to collect a prize.
-            .step("Load the commission rate", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
-                QbParams.CREATOR_FEE_RATE, QbParams.CASH_PAY_DAYS, QbParams.REDEEM_DAYS, QbParams.DIGITAL_SEND_DAYS))
+            // Q126: with the gate quiz's parameter, which may be unset (so optional: the others are read by get, which
+            // still refuses one without a value), in the same statement: an attempt with a round is not always the gate
+            // quiz's (Retakes).
+            .step("Load the commission rate", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
+                QbParams.CREATOR_FEE_RATE, QbParams.CASH_PAY_DAYS, QbParams.REDEEM_DAYS, QbParams.DIGITAL_SEND_DAYS,
+                QbParams.BECOME_SPONSOR_PUBLICATION))
             .step("Lock the publication", HoldLock.<ProcessContext>exclusive(
                 ctx -> PublicationMoves.lockName(publicationOf(ctx))))
             // The card only: its state is the publication's, its limits the publication's frozen ones (Q10a). One
@@ -395,10 +403,12 @@ public final class AttemptFinishing {
                 ctx -> announced(ctx, RewardStatus.DIGITAL), DIGITAL_EVENT, AttemptFinishing::payload))
             .step("Announce a pass of a node", PublishEvent.<ProcessContext>when(AttemptFinishing::passedANode,
                 TREE_PASSED_EVENT, AttemptFinishing::nodePayload))
-            // Q124: a pass of the gate quiz of becoming a Sponsor (its attempts alone carry a round) is recorded apart
-            // from the attempt, in a transaction of its own (BecomeSponsorPasses); no other attempt writes more.
+            // Q124: a pass of the gate quiz of becoming a Sponsor is recorded apart from the attempt, in a transaction
+            // of its own (BecomeSponsorPasses); no other attempt writes more.
             .step("Announce a pass of the gate quiz", PublishEvent.<ProcessContext>when(
-                ctx -> plan(ctx) != null && BecomeSponsorPasses.announces(plan(ctx).attempt(), plan(ctx).passed()),
+                ctx -> plan(ctx) != null && BecomeSponsorPasses.announces(plan(ctx).attempt(), plan(ctx).passed(),
+                    ctx.get(PARAMS, ParamValues.class).find(QbParams.BECOME_SPONSOR_PUBLICATION, Object.class)
+                        .orElse(null)),
                 BecomeSponsorPasses.PASSED_EVENT, ctx -> Map.of(
                     "attemptId", String.valueOf(plan(ctx).attempt().id()),
                     "userId", String.valueOf((Object) plan(ctx).attempt().get("userId")))));
@@ -593,7 +603,17 @@ public final class AttemptFinishing {
         if (plan.currentIndex() != null) {
             values.put("currentIndex", BigDecimal.valueOf(plan.currentIndex()));
         }
-        values.put("result", Scoring.toJson(plan.result()));
+        // Q126: a fail that may be retaken keeps no result: the Taker's own dataset returns it, and it names the
+        // correct options; only how many were right (the next round replaces the attempt). The attempt that passes
+        // keeps its result as every other.
+        boolean provisional = Retakes.provisionalFail(true, plan.passed(), attempt.get("round"));
+        int rightCount = Retakes.rightCount(plan.result());
+        if (!provisional) {
+            values.put("result", Scoring.toJson(plan.result()));
+        }
+        if (!plan.result().questions().isEmpty() && !QbContent.KIND_SURVEY.equals(plan.card().get("kind"))) {
+            values.put("rightCount", BigDecimal.valueOf(rightCount));
+        }
         values.put("score", BigDecimal.valueOf(plan.result().score()));
         values.put("fullScore", BigDecimal.valueOf(plan.result().fullScore()));
         values.put("passed", plan.passed());
@@ -654,13 +674,14 @@ public final class AttemptFinishing {
             .map(text -> MessageTemplate.format(text, Map.of("code", QbRewards.codeOf(attempt.id())))).orElse(null);
         // Q81 (D-Q81-5): the taker's rows are numbered by position (the record keeps the version's numbers).
         List<QuestionOutput> questions = new java.util.ArrayList<>();
-        for (int i = 0; i < plan.result().questions().size(); i++) {
+        for (int i = 0; !provisional && i < plan.result().questions().size(); i++) {
             Scoring.QuestionResult q = plan.result().questions().get(i);
             questions.add(new QuestionOutput(i + 1, q.selected(), q.correct(), q.points(), q.earned()));
         }
         ctx.put(OUTPUT, new SubmitOutput(String.valueOf(attempt.id()), plan.status(), plan.result().score(),
             plan.result().fullScore(), plan.passScore(), plan.passed(), plan.reward(), settlement.rewardStatus(),
-            message, questions, plan.card().get("kind")));
+            message, questions, plan.card().get("kind"),
+            QbContent.KIND_SURVEY.equals(plan.card().get("kind")) ? null : rightCount, provisional));
     }
 
     /**

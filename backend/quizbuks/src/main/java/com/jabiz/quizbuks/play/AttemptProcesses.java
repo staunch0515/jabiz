@@ -465,8 +465,9 @@ public final class AttemptProcesses {
     /** An attempt of the caller's already exists: continue it while in time, else refuse; or note a new start. */
     static void resume(ProcessContext ctx) {
         EntityInstance mine = first(ctx, MINE);
-        if (SponsorGate.retries(ctx, mine)) {
-            // Q124 (board ㉕+f): the gate quiz not passed is tried again, the next round replacing this attempt.
+        if (Retakes.provisionalFail(mine)) {
+            // Q124 (board ㉕+f), Q126: a fail that may be retaken (the gate quiz, the official Sponsor's quizzes that
+            // give nothing) is tried again, the next round replacing this attempt.
             ctx.put(SponsorGate.RETRY, mine);
             ctx.put(NEW, true);
             return;
@@ -529,8 +530,8 @@ public final class AttemptProcesses {
         }
         // Another start of the caller's went first while this one waited for the lock: continue that one.
         EntityInstance mine = first(ctx, MINE_AGAIN);
-        // Q124: the gate quiz's attempt that did not pass, read again under the lock, is replaced by the next round.
-        EntityInstance replaced = SponsorGate.retries(ctx, mine) ? mine : null;
+        // Q124, Q126: a fail that may be retaken, read again under the lock, is replaced by the next round.
+        EntityInstance replaced = Retakes.provisionalFail(mine) ? mine : null;
         if (mine != null && replaced == null) {
             continueOrRefuse(ctx, mine);
             return;
@@ -586,8 +587,10 @@ public final class AttemptProcesses {
         // attempt's snapshot is that subset in that order (the language first: its texts are keyed by the version's
         // numbers).
         boolean gate = SponsorGate.is(ctx, publicationId);
+        // Q126: whether a fail of this attempt may be retaken is decided now and kept on it (its round).
+        boolean retake = replaced != null || gate || Retakes.retakeable(ctx, card, publicationId);
         int round = SponsorGate.nextRound(replaced);
-        Object seed = gate ? SponsorGate.seed(publicationId, round) : publicationId;
+        Object seed = retake ? SponsorGate.seed(publicationId, round) : publicationId;
         List<Integer> questionSet = pick.set(userId, seed, snapshot, card);
         QuizSnapshot given = questionSet == null ? snapshot : snapshot.subset(questionSet);
         List<List<Integer>> order = shuffle.order(userId, seed, given.questions());
@@ -619,6 +622,8 @@ public final class AttemptProcesses {
             PublicationRef ref = ctx.get(INPUT) instanceof PublicationRef gateRef ? gateRef : null;
             SponsorGate.values(values, round, SponsorGate.carried(ref == null ? null : ref.pushCode(), replaced,
                 "pushCode"), SponsorGate.carried(ref == null ? null : ref.trialKey(), replaced, "trialKey"));
+        } else if (retake) {
+            values.put("round", BigDecimal.valueOf(round));
         }
         if (replaced != null) {
             // One attempt per taker and publication (the unique constraint): the try that failed makes way.

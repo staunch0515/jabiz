@@ -1703,6 +1703,30 @@ describe('a publication\'s page', () => {
     expect(screen.getByRole('main')).toHaveClass('flex-1', 'pb-0')
   })
 
+  it('Q126: a fail of a quiz that may be retaken offers 再挑战 in place of the result, and starts the next round', async () => {
+    const { posted } = server({ publicationPage: () => json(200, { items: [publication({ myAttemptId: ATTEMPT,
+      myStatus: 'COMPLETED', myRetakeable: true, canStart: true })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const again = await screen.findByTestId('detail-retake')
+    expect(again).toHaveTextContent('Challenge again')
+    expect(screen.getByTestId('detail-retake-note')).toHaveTextContent('Not passed last time.')
+    expect(screen.queryByTestId('detail-answered')).toBeNull()
+    expect(screen.queryByTestId('detail-result')).toBeNull()
+    await userEvent.click(again)
+    await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
+    expect(posted('QB_ATTEMPT_START')[0]).toMatchObject({ publicationId: PUB })
+  })
+
+  it('Q126: an answered quiz that may not be retaken still shows the result (one try each)', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ myAttemptId: ATTEMPT, myStatus: 'COMPLETED',
+      myRetakeable: false, canStart: false })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    expect(await screen.findByTestId('detail-answered')).toBeInTheDocument()
+    expect(screen.queryByTestId('detail-retake')).toBeNull()
+  })
+
   it('keeps the bottom menu on a start address that shows no quiz, as a way on (T5)', async () => {
     server({ publicationPage: () => json(200, { items: [], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)

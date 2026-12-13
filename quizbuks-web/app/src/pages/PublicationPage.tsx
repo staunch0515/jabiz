@@ -132,6 +132,8 @@ function Action({ publication, country, official }: { publication: PublicationVi
   const start = useStartAttempt()
   const mine = publication.myAttemptId
   const inProgress = mine && publication.myStatus === 'IN_PROGRESS' && minutesUntil(publication.myDeadline) > 0
+  // Q126: a fail that does not count (the official Sponsor's quiz that gives nothing): 再挑战 instead of the result.
+  const retake = !!mine && !inProgress && publication.myRetakeable === true && publication.canStart
   const playback = usePlayback(publication.publicationId)
   const report = prefersStillVideo() && !toInput(playback) ? { status: 'UNKNOWN' as const } : toInput(playback)
   // Q88b: the entry fee a new start pays (an attempt in progress paid it already).
@@ -153,7 +155,7 @@ function Action({ publication, country, official }: { publication: PublicationVi
   // become a scholar first ㊹e) stays in the page's flow, where the boards draw it.
   let bar = true
   let action
-  if (mine && !inProgress) {
+  if (mine && !inProgress && !retake) {
     action = (
       <>
         <p className="text-muted-foreground text-center text-[14px]" data-testid="detail-answered">{t('detail.answered')}</p>
@@ -179,6 +181,16 @@ function Action({ publication, country, official }: { publication: PublicationVi
         data-testid="detail-start" onClick={begin}>
         {t('detail.continue', { count: minutesUntil(publication.myDeadline) })}
       </Button>
+    )
+  } else if (retake) {
+    action = (
+      <>
+        <p className="text-muted-foreground text-center text-[14px]" data-testid="detail-retake-note">{t('detail.retakeNote')}</p>
+        <Button className={start50} disabled={start.isPending} aria-busy={start.isPending || undefined}
+          data-testid="detail-retake" onClick={begin}>
+          {t('detail.retake')}
+        </Button>
+      </>
     )
   } else if (publication.canStart) {
     action = fee > 0

@@ -124,7 +124,10 @@ public final class AudienceRows {
                     new QueryPredicate.In("userId", ids(askedAny(ctx, conditionsKey, AudienceCriteria.HERE_ANSWERED,
                         AudienceCriteria.HERE_PASSED, AudienceCriteria.HERE_ANSWERS), ctx.request().actorId())),
                     new QueryPredicate.Eq("publisherId", publisherText(ctx, conditionsKey)),
-                    new QueryPredicate.Eq("status", com.jabiz.quizbuks.play.AttemptStatus.SUBMITTED))))
+                    new QueryPredicate.Eq("status", com.jabiz.quizbuks.play.AttemptStatus.SUBMITTED),
+                    // Q126: a fail that may still be retaken counts nowhere until a pass replaces it.
+                    new QueryPredicate.Or(List.of(new QueryPredicate.IsNull("round"),
+                        new QueryPredicate.Eq("passed", true))))))
                 .limit(MAX_PASSED_ROWS).build(), HERE_ATTEMPTS),
             QueryEntities.query(com.jabiz.quizbuks.publishing.QbPublications.defaultDataset(
                 com.jabiz.quizbuks.publishing.QbPublications.PUBLICATION), ctx -> EntityQuery.builder()
@@ -238,7 +241,8 @@ public final class AudienceRows {
         for (EntityInstance attempt : list(ctx, HERE_ATTEMPTS)) {
             // The caller's own (not a Sponsor's on their behalf, F-S4a), submitted.
             if (attempt.get("onBehalfOf") != null
-                || !com.jabiz.quizbuks.play.AttemptStatus.SUBMITTED.equals(attempt.get("status"))) {
+                || !com.jabiz.quizbuks.play.AttemptStatus.SUBMITTED.equals(attempt.get("status"))
+                || com.jabiz.quizbuks.play.Retakes.provisionalFail(attempt)) {
                 continue;
             }
             submitted++;

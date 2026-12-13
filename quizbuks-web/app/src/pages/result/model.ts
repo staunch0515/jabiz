@@ -13,6 +13,21 @@ export function correctCount(results: readonly QuestionResult[], questions: read
   return results.filter((r) => reviewOutcome(r, byNo.get(r.no)).kind === 'right').length
 }
 
+/**
+ * Q126: the right answers the page states: counted from the result when the server gave one, else the server's own
+ * count (a fail that may be retaken carries no answers, only the count); null when neither is known.
+ */
+export function shownCorrectCount(results: readonly QuestionResult[], questions: readonly QuestionView[],
+  serverCount: number | null | undefined): number | null {
+  if (results.length > 0 && questions.length > 0) return correctCount(results, questions)
+  return serverCount ?? null
+}
+
+/** Q126 (board ㉕+f): the points still short of the pass mark ("差 10 分合格"); null when there is none to state. */
+export function pointsShort(score: number, passScore: number | null): number | null {
+  return passScore !== null && passScore > score ? passScore - score : null
+}
+
 /** The seconds from the start to the submission; null when either is unknown or they are out of order. */
 export function durationSec(startedAt: string | null | undefined, submittedAt: string | null | undefined): number | null {
   if (!startedAt || !submittedAt) return null

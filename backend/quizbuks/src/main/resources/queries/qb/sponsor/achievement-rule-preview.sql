@@ -47,6 +47,8 @@ counted AS (
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = a.{{QbAttempt.publicationId}}
     WHERE a.{{QbAttempt.submittedAt}} IS NOT NULL
       AND a.{{QbAttempt.onBehalfOf}} IS NULL
+      -- Q126: a fail that may still be retaken (it has a round, play.Retakes) is no record until a pass replaces it.
+      AND (a.{{QbAttempt.round}} IS NULL OR a.{{QbAttempt.passed}} IS TRUE)
       AND a.{{QbAttempt.score}} IS NOT NULL
       AND a.{{QbAttempt.fullScore}} > 0
       AND c.{{QbPublicationCard.kind}} <> 'SURVEY'
