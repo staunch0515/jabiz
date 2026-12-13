@@ -76,7 +76,8 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await accessibleInBoth(page, '㉖+b SettingsLanguage')
 
     await page.goto('/taker/account/appearance')
-    await expect(page.getByTestId('appearance-system')).toHaveAttribute('data-state', 'checked')
+    // The checks in both appearances above leave it light.
+    await expect(page.getByTestId('appearance-light')).toHaveAttribute('data-state', 'checked')
     await shot(page, '外观（㉖+b 的样子）', '26plus-appearance-390.png')
     await accessibleInBoth(page, '外观')
 
