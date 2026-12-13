@@ -26,12 +26,16 @@ import java.util.function.Function;
  * .step("Read the mail", MailMessageParams.of(ctx -> consumed(ctx).messageId(), "mailParams"))
  * }</pre>
  * The context receives a {@code Map<String, String>} under the target key: empty when no message is named (a token
- * that was not accepted) or the message does not exist.
+ * that was not accepted) or the message does not exist. Besides the parameters it holds the language the mail went in
+ * under {@value #LOCALE} (a name no parameter can have), for an account a link opens (decision D99 item 4).
  */
 @Component
 public class MailMessageParams<C extends ProcessContext> implements StepHandler<MailMessageParams.Metadata<C>, C> {
 
     private static final TypeReference<Map<String, Object>> PARAMS = new TypeReference<>() {};
+
+    /** The key of the mail's language ({@code zh}, {@code ja}, {@code en}) among the values read. */
+    public static final String LOCALE = "jabiz.locale";
 
     /**
      * @param messageId the message, computed on the context; null for none
@@ -69,7 +73,7 @@ public class MailMessageParams<C extends ProcessContext> implements StepHandler<
                 return Mono.empty();
             }
             return storages.getEngine(poolRef)
-                .select("SELECT params FROM sys_mail_message WHERE message_id = :id",
+                .select("SELECT params, locale FROM sys_mail_message WHERE message_id = :id",
                     Map.of("id", BoundValue.of(messageId)))
                 .next()
                 .map(row -> {
@@ -79,6 +83,10 @@ public class MailMessageParams<C extends ProcessContext> implements StepHandler<
                             values.put(name, String.valueOf(value));
                         }
                     });
+                    String locale = Rows.string(row.get("locale"));
+                    if (locale != null && !locale.isBlank()) {
+                        values.put(LOCALE, locale);
+                    }
                     return Map.copyOf(values);
                 })
                 .defaultIfEmpty(Map.of())

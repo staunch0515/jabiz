@@ -1,16 +1,13 @@
 import {
   api,
   getAccountDeletion,
-  getMailLanguage,
   getMailPreferences,
   LANGUAGE_NAMES,
   listIdentities,
   listPasskeys,
   listSessions,
-  onMailLanguageChange,
   revokeOtherSessions,
   revokeSession,
-  setMailLanguage,
   unwrap,
   useAuth,
   type Language,
@@ -29,11 +26,6 @@ import {
   notify,
   Passkeys,
   SegmentedControl,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   useAppearance,
   useEntryPasskeys,
@@ -100,7 +92,6 @@ const SESSIONS_QUERY = [...ACCOUNT_KEY, 'sessions'] as const
 const IDENTITIES_QUERY = ['qb', 'identities'] as const
 const PASSKEYS_QUERY = [...ACCOUNT_KEY, 'passkeys'] as const
 const MAIL_QUERY = [...ACCOUNT_KEY, 'mail-preferences'] as const
-const MAIL_LANGUAGE_QUERY = [...ACCOUNT_KEY, 'mail-language'] as const
 const DELETION_QUERY = ['qb', 'account-deletion'] as const
 
 interface MfaStatus {
@@ -392,16 +383,14 @@ function DevicesGroup() {
   )
 }
 
-/** The mail: what is always sent, the reminders that can be turned off (the platform's block), the mail's language. */
+/**
+ * The mail: what is always sent and the reminders that can be turned off (the platform's block). No mail language of
+ * its own: the mail goes in the one language chosen under the look (the requester, 2026-12-13, over S38's row).
+ */
 function MailGroup() {
   const { t } = useTranslation(SPONSOR)
   const queryClient = useQueryClient()
   const preferences = useQuery({ queryKey: MAIL_QUERY, queryFn: getMailPreferences })
-  const language = useQuery({ queryKey: MAIL_LANGUAGE_QUERY, queryFn: getMailLanguage })
-  // The language changed elsewhere on the page (the notice that follows a change of the page language).
-  useEffect(() => onMailLanguageChange(() => {
-    void queryClient.invalidateQueries({ queryKey: MAIL_LANGUAGE_QUERY })
-  }), [queryClient])
   const reminders = remindersLine(preferences.data ?? [], t)
   return (
     <AccountGroup id={idOf('mail')} title={t('s38.groups.mail')} testId="account-mail">
@@ -416,37 +405,7 @@ function MailGroup() {
             <MailPreferences />
           </RowDialog>
         ) : undefined} />
-      <AccountRow testId="account-mail-language" name={t('s38.mail.language.label')}
-        value={language.data?.effective ? LANGUAGE_NAMES[language.data.effective as Language]
-          ?? language.data.effective : ''}
-        loading={language.isPending}
-        action={language.data ? <MailLanguageDialog current={language.data.effective}
-          languages={language.data.languages ?? []} /> : undefined} />
     </AccountGroup>
-  )
-}
-
-function MailLanguageDialog({ current, languages }: { current?: string; languages: readonly string[] }) {
-  const { t } = useTranslation(SPONSOR)
-  const queryClient = useQueryClient()
-  const set = useMutation({
-    mutationFn: (locale: Language) => setMailLanguage(locale),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: MAIL_LANGUAGE_QUERY }),
-    onError: (error) => notify.error(problemText(error)),
-  })
-  return (
-    <RowDialog testId="account-mail-language-change" label={t('s38.change')} title={t('s38.mail.language.dialog')}>
-      <Select value={current} onValueChange={(value) => set.mutate(value as Language)}>
-        <SelectTrigger aria-label={t('s38.mail.language.label')} data-testid="account-mail-language-select">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {languages.map((lang) => (
-            <SelectItem key={lang} value={lang} lang={lang}>{LANGUAGE_NAMES[lang as Language] ?? lang}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </RowDialog>
   )
 }
 
@@ -454,7 +413,7 @@ function MailLanguageDialog({ current, languages }: { current?: string; language
 const APPEARANCE_ORDER: readonly Appearance[] = ['system', 'light', 'dark']
 
 /**
- * The page language (the mail language is asked about, never changed silently, D49), the appearance and the sounds.
+ * The one language (the pages' and the mail's, the requester 2026-12-13), the appearance and the sounds.
  * The name's menu leads here (S1).
  */
 function LookGroup() {
@@ -466,7 +425,7 @@ function LookGroup() {
   useEffect(() => {
     if (window.location.hash === `#${APPEARANCE_SECTION}`) showSection()
   }, [])
-  // Once chosen, the dialog closes: the question whether the mail follows (D49) must not sit behind it.
+  // Once chosen, the dialog closes.
   useEffect(() => {
     const close = () => setChoosingLanguage(false)
     i18n.on('languageChanged', close)

@@ -116,7 +116,7 @@ html[data-lang="en"] [data-l]:not([data-l="en"]) { display: none; }
   function known(l) { return l && LANGS.indexOf(l) >= 0 ? l : null; }
   function pick() {
     var l = null;
-    try { l = known(new URLSearchParams(location.search).get('lang')); } catch (e) {}
+    try { l = known(new URLSearchParams(location.search).get('ui')); } catch (e) {}
     if (l) return l;
     try { l = known(localStorage.getItem('jabiz.language')); } catch (e) {}
     if (l) return l;

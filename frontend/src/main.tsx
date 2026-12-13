@@ -1,6 +1,7 @@
 import { applyAppearance } from '@jabiz/ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { languageReady } from '@jabiz/client'
 import i18n from './i18n'
 import './index.css'
 import App from './App'
@@ -15,8 +16,11 @@ i18n.on('languageChanged', (language) => applyBrandHead(extension.brand, languag
 // The remembered appearance before the first paint, so a dark choice does not flash light.
 applyAppearance()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// On a first visit the language is guessed from the visitor's country before anything shows (decision D99).
+void languageReady().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )

@@ -3,7 +3,6 @@ import {
   APPEARANCES,
   cn,
   notify,
-  offerMailLanguage,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -136,8 +135,8 @@ export function PreferencesPart() {
           <PickRow key={each} lang={each} chosen={each === language} testId={`prefs-language-${each}`}
             onPick={() => {
               setSheet(null)
-              // The mail's language is the account's: asked, never changed silently (D49 item 3).
-              void changeLanguage(each).then(() => offerMailLanguage(each))
+              // One language for the interface and the mail (the requester, 2026-12-13).
+              void changeLanguage(each)
             }}>
             {LANGUAGE_NAMES[each]}
           </PickRow>

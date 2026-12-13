@@ -152,7 +152,8 @@ class UnifiedSignInIT extends SignUpItSupport {
         assertThat(query("""
             SELECT display_name, locale FROM sec_user_version WHERE user_id = ?::uuid ORDER BY version_no DESC
             LIMIT 1""", user.get("user_id")).getFirst()).containsEntry("display_name", "Sora")
-            .containsEntry("locale", "ja");
+            // The language the link was asked for in, which its mail went in, not the opening page's (D99 item 4).
+            .containsEntry("locale", "en");
         assertThat(rolesOf((String) user.get("user_id"))).containsExactly(MEMBER);
         // Opened by a link: no password yet, which the account page says (17zz36).
         assertThat(get("/api/auth/me", bearerOf(session)).expectStatus().isOk().expectBody(MAP).returnResult()

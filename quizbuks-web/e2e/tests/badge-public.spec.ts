@@ -6,7 +6,7 @@ import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { livePublication, publishedPage, savedBasics } from './sponsor-pages'
 import { operatorTree } from './tree'
-import { expect, expectAccessible, prepareQuizbuks, run, signIn, test } from './support'
+import { expect, expectAccessible, prepareQuizbuks, regionOfLocale, run, signIn, test } from './support'
 
 /*
  * T1 ⑮d (taker canvas v232, boards BadgePublic and BadgePublicIn): an achievement's page at its check link, walked in
@@ -85,6 +85,7 @@ test('⑮d: an achievement\'s page at its check link, signed out and signed in',
   // BadgePublic: anybody, signed out (a browser of its own: the page is cached for up to a minute).
   const context = await browser.newContext({ baseURL, locale: 'zh-CN', timezoneId: 'Asia/Tokyo',
     viewport: { width: 390, height: 844 }, hasTouch: true })
+  await regionOfLocale(context, 'zh-CN')
   const visitor = await context.newPage()
   await visitor.goto(`/taker/verify/${key}`)
   await expect(visitor.getByTestId('badge-name')).toHaveText('古树茶寻访者')

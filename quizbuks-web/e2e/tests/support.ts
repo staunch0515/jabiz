@@ -1,5 +1,5 @@
 import { expectAccessible as expectAccessibleWith, setAppearance } from '@jabiz/ui/testing/playwright'
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test'
 
 /** One grey pixel: YouTube's picture of any video in the tests (`VIDEO_PICTURE`). */
 const GREY_PIXEL = Buffer.from(
@@ -9,11 +9,32 @@ const GREY_PIXEL = Buffer.from(
 export const VIDEO_PICTURE = 'https://i.ytimg.com/**'
 
 /**
- * Playwright's test, failing any test during which a page reported a Content-Security-Policy violation: the server
+ * The country the server would find for a browser of this locale (`zh-CN` China, `ja-JP` Japan, else the United States).
+ * The test machine's address has none, and since platform D99 a first visit takes its language from the country, not
+ * from the browser: a test written for a Chinese or Japanese browser is a visitor from there. A test that routes the
+ * region itself afterwards decides instead (the later route wins). Not the mainland: before D99 the region was
+ * unknown, and the tests count on videos from YouTube; `foreign-video` routes the mainland itself.
+ */
+export async function regionOfLocale(context: BrowserContext, locale: string | undefined) {
+  const country = locale?.startsWith('zh') ? 'CN' : locale?.startsWith('ja') ? 'JP' : 'US'
+  await context.route('**/api/client/region', (route) => route.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ country, mainlandChina: false, known: true }) }))
+}
+
+/**
+ * Playwright's test, the region answered by the browser's locale (`regionOfLocale`), failing any test during which a
+ * page reported a Content-Security-Policy violation: the server
  * sends each SPA's policy (docs/design/17-apps-and-branches.md section 3.2) and the pages must work within it. YouTube's
  * pictures of videos are answered with one grey pixel (the same every run, for the pixel baselines too).
  */
-export const test = base.extend<{ contentSecurityPolicy: void; videoPictures: void }>({
+export const test = base.extend<{ contentSecurityPolicy: void; videoPictures: void; region: void }>({
+  region: [
+    async ({ context, locale }, use) => {
+      await regionOfLocale(context, locale)
+      await use()
+    },
+    { auto: true },
+  ],
   videoPictures: [
     async ({ page }, use) => {
       await page.route(VIDEO_PICTURE, (route) => route.fulfill({ contentType: 'image/png', body: GREY_PIXEL }))
@@ -384,16 +405,18 @@ export async function verifyByMail(page: Page, email: string, base: string) {
 
 /**
  * A user who registered at an entry and verified the address through the mailed link, both through the API (for
- * tests about what comes after). Returns the address; the password is {@link PASSWORD}.
+ * tests about what comes after). Returns the address; the password is {@link PASSWORD}. A Sponsor's account is in
+ * `locale`, the language of their mail and of the pages its links open (D99).
  */
-export async function verifiedUser(request: APIRequestContext, entry: 'app' | 'sponsor', name: string) {
+export async function verifiedUser(request: APIRequestContext, entry: 'app' | 'sponsor', name: string,
+  locale: 'zh' | 'ja' | 'en' = 'en') {
   if (entry === 'app') return takerWithPassword(request, name)
   const email = address(entry)
   const registered = await request.post('/api/auth/register', {
-    data: { email, password: PASSWORD, displayName: name, locale: 'en', entry },
+    data: { email, password: PASSWORD, displayName: name, locale, entry },
   })
   expect(registered.status(), await registered.text()).toBe(202)
-  const mail = await mailTo(request, email, /verify|confirm|address/i)
+  const mail = await mailTo(request, email, /verify|confirm|address|验证你的邮箱|メールアドレス/i)
   const token = linkIn(mail.text, '/auth/verify-email').searchParams.get('token')!
   const check = await request.post('/api/auth/verify-email/check', { data: { token } })
   expect(check.status(), await check.text()).toBe(200)
@@ -449,7 +472,29 @@ export async function signIn(page: Page, base: string, email: string) {
  */
 export async function submitSignIn(page: Page, base: string, email: string) {
   await page.goto(`${base}login`)
+  await keepShownLanguage(page)
   await fillSignIn(page, email)
+}
+
+/**
+ * The tests' accounts are registered through the API in English, and since platform D99 a signed-in account's
+ * language wins over the country's guess. A test's browser language is the language its person chose before signing
+ * in (a test that chose one on the page keeps it), which D99 saves to the account at this sign-in: a Chinese browser
+ * routed to China, and an English one routed there (`foreign-video`), each read their own.
+ */
+async function keepShownLanguage(page: Page) {
+  await page.waitForFunction(() => localStorage.getItem('jabiz.language.source') !== null, null, { timeout: 5_000 })
+    .catch(() => undefined)
+  const changed = await page.evaluate(() => {
+    if (localStorage.getItem('jabiz.language.source') === 'choice') return false
+    const browser = navigator.language.slice(0, 2)
+    const language = ['zh', 'ja', 'en'].includes(browser) ? browser : 'en'
+    const shown = localStorage.getItem('jabiz.language')
+    localStorage.setItem('jabiz.language', language)
+    localStorage.setItem('jabiz.language.source', 'choice')
+    return shown !== language
+  })
+  if (changed) await page.reload()
 }
 
 /** Fills in and sends the sign-in form of the page already open (a sign-in the app led to, `/login?next=…`). */

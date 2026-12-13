@@ -3,7 +3,8 @@ import { expect, expectAccessible, setAppearance, test } from './support'
 
 /**
  * The business site at /biz/ (docs/quizbuks/plans/Q31-biz-site.md): every page in three languages with the same
- * layout, the language a first visitor is sent to by the browser's language, the switch that is remembered, the
+ * layout, the language a first visitor is sent to by country (else the browser's language), the switch that is
+ * remembered in the apps' own key, the
  * sign-up buttons (a phone-sized window for takers on a desktop, a new tab for merchants), and axe on both
  * appearances. The server's part (a page per directory, platform 16zf-b) is what makes /biz/zh/ answer.
  */
@@ -46,10 +47,13 @@ async function chooseLanguage(page: Page, name: string) {
   await page.locator('[data-lang-menu]').getByRole('link', { name }).click()
 }
 
-test('a Chinese browser is sent to the Chinese page, keeps the page, and the switch is remembered', async ({
+test('a visitor from China is sent to the Chinese page, keeps the page, and the switch is remembered', async ({
   browser,
 }) => {
-  const context = await browser.newContext({ locale: 'zh-CN' })
+  const context = await browser.newContext({ locale: 'en-US' })
+  // The country, answered by the test as the server would for a mainland address: it decides, not the browser's.
+  await context.route('**/api/client/region', (route) => route.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ country: 'CN', mainlandChina: true, known: true }) }))
   const page = await context.newPage()
   await page.goto('/biz/pricing/')
   await expect(page).toHaveURL(/\/biz\/zh\/pricing\/$/)
@@ -57,7 +61,7 @@ test('a Chinese browser is sent to the Chinese page, keeps the page, and the swi
   // The visible switch to Japanese is remembered: the English root now goes to Japanese.
   await chooseLanguage(page, '日本語')
   await expect(page).toHaveURL(/\/biz\/ja\/pricing\/$/)
-  // Following the site's own links is a choice: English chosen on the page stays English, whatever the browser says.
+  // Following the site's own links is a choice: English chosen on the page stays English, whatever the country.
   await chooseLanguage(page, 'English')
   await expect(page).toHaveURL(/\/biz\/pricing\/$/)
   await page.waitForLoadState('networkidle')
@@ -72,13 +76,35 @@ test('a Chinese browser is sent to the Chinese page, keeps the page, and the swi
   await context.close()
 })
 
-test('an English browser stays on the English pages', async ({ browser }) => {
-  const context = await browser.newContext({ locale: 'en-US' })
+test('a visitor whose country is not known stays on the English pages, whatever the browser', async ({ browser }) => {
+  // The test machine's address has no country (D99 item 1: English); a Chinese browser does not change that.
+  const context = await browser.newContext({ locale: 'zh-CN' })
   const page = await context.newPage()
   await page.goto('/biz/')
   await page.waitForLoadState('networkidle')
   await expect(page).toHaveURL(/\/biz\/$/)
   await expect(page.locator('h1')).toHaveText('Attention you can measure.')
+  await context.close()
+})
+
+test('a first visit goes by country, and the choice made here is the apps\' choice too', async ({ browser }) => {
+  // The requester, 2026-12-13: first by country (Japan here, answered by the test as the server would), whatever the
+  // browser says; after that strictly the visitor's choice, kept in the platform's key the apps read.
+  const context = await browser.newContext({ locale: 'en-US' })
+  await context.route('**/api/client/region', (route) => route.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ country: 'JP', mainlandChina: false, known: true }) }))
+  const page = await context.newPage()
+  await page.goto('/biz/pricing/')
+  await expect(page).toHaveURL(/\/biz\/ja\/pricing\/$/)
+  // The country's guess, remembered as the platform remembers it; the choice below replaces it.
+  expect(await page.evaluate(() => localStorage.getItem('jabiz.language.source'))).toBe('guess')
+  await chooseLanguage(page, '中文')
+  await expect(page).toHaveURL(/\/biz\/zh\/pricing\/$/)
+  expect(await page.evaluate(() => localStorage.getItem('jabiz.language'))).toBe('zh')
+  expect(await page.evaluate(() => localStorage.getItem('jabiz.language.source'))).toBe('choice')
+  // The taker app on the same site opens in the choice, not in the country's language.
+  await page.goto('/taker/login')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh')
   await context.close()
 })
 

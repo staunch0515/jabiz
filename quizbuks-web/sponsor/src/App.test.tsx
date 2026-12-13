@@ -855,20 +855,7 @@ describe('a signed-in Sponsor', () => {
       body: { template: 'qb.publication.ended', subscribed: true } }))
   })
 
-  it('offers the new interface language for mail, and changes nothing when declined', async () => {
-    const { asked, posted } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
-      reviewStatus: 'APPROVED', revision: 3 } })
-    window.history.replaceState(null, '', '/account')
-    render(<App />)
-    await userEvent.click(await screen.findByTestId('account-page-language-change'))
-    await userEvent.click(await screen.findByTestId('language-switch'))
-    await userEvent.click(await screen.findByRole('option', { name: '中文' }))
-    await userEvent.click(await screen.findByRole('button', { name: '暂不' }))
-    expect(asked).toContain('/api/auth/account/locale')
-    expect(posted.filter((p) => p.path === '/api/auth/account/locale')).toEqual([])
-  })
-
-  it('sends mail in the new interface language once the Sponsor accepts', async () => {
+  it('changes the mail\'s language with the pages\', without asking: one language (the requester, 2026-12-13)', async () => {
     const { posted } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
       reviewStatus: 'APPROVED', revision: 3 } })
     window.history.replaceState(null, '', '/account')
@@ -876,11 +863,8 @@ describe('a signed-in Sponsor', () => {
     await userEvent.click(await screen.findByTestId('account-page-language-change'))
     await userEvent.click(await screen.findByTestId('language-switch'))
     await userEvent.click(await screen.findByRole('option', { name: '日本語' }))
-    // Nothing changes until the sponsor accepts (decision D49 item 3).
-    const accept = await screen.findByRole('button', { name: 'メールにも使う' })
-    expect(posted.filter((p) => p.path === '/api/auth/account/locale')).toEqual([])
-    await userEvent.click(accept)
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/account/locale', body: { locale: 'ja' } }))
+    expect(screen.queryByRole('button', { name: 'メールにも使う' })).toBeNull()
   })
 
   it('is sent home from the sign-up and password reset pages', async () => {

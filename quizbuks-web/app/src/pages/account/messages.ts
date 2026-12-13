@@ -57,8 +57,7 @@ const en = {
       },
     },
     mail: {
-      title: 'Notifications', language: 'Mail language', languageValue: '{{language}} (as the app)',
-      languageOther: '{{language}}',
+      title: 'Notifications',
       tableLabel: 'How you are notified', columns: { what: 'What you receive', push: 'Push', mail: 'Mail' },
       pushOf: '{{kind}}: push', mailOf: '{{kind}}: mail',
       failed: 'Could not save. Try again.', pushDenied: 'Notifications are blocked for this site. Allow them in the browser\'s settings, then try again.',
@@ -149,8 +148,7 @@ const zh: typeof en = {
       },
     },
     mail: {
-      title: '通知', language: '邮件语言', languageValue: '{{language}}（和界面一样）',
-      languageOther: '{{language}}',
+      title: '通知',
       tableLabel: '通知方式', columns: { what: '收到什么', push: '推送', mail: '邮件' },
       pushOf: '{{kind}}：推送', mailOf: '{{kind}}：邮件',
       failed: '没能保存，请再试一次。', pushDenied: '这个网站的通知被浏览器挡住了。请在浏览器设置里允许通知后再试。',
@@ -241,8 +239,7 @@ const ja: typeof en = {
       },
     },
     mail: {
-      title: '通知', language: 'メールの言語', languageValue: '{{language}}（アプリと同じ）',
-      languageOther: '{{language}}',
+      title: '通知',
       tableLabel: '通知の方法', columns: { what: '受け取るもの', push: 'プッシュ', mail: 'メール' },
       pushOf: '{{kind}}：プッシュ', mailOf: '{{kind}}：メール',
       failed: '保存できませんでした。もう一度お試しください。', pushDenied: 'このサイトの通知はブラウザーでブロックされています。ブラウザーの設定で許可してから、もう一度お試しください。',

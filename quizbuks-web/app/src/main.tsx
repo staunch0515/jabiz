@@ -1,4 +1,4 @@
-import { configureClient, registerServiceWorker } from '@jabiz/client'
+import { configureClient, languageReady, registerServiceWorker } from '@jabiz/client'
 import { applyAppearance } from '@jabiz/ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -21,7 +21,8 @@ import { followAppearanceInStatusBar } from './statusBar'
 configureClient({ entry: 'app', environment: siteEnvironment() })
 // Opened by a store app (Q49b): noted for the tab before the router reads the address, which loses the shell's mark.
 rememberShell()
-// Q59b: a link's language (?lang=) for someone new to the app, before the first page; the parameter goes.
+// Q59b / Q73b: a link's language (?lang=) is the opened page's content language only, never the interface's; the
+// parameter goes.
 applyLinkLanguage()
 // Q70: a friend's referral link: its key noted for the tab, the parameter gone, before the router reads the address.
 takeReferralFromAddress()
@@ -35,8 +36,12 @@ rememberInstalled()
 // Google AdSense in the browser and the installed PWA; not in the store apps' shells (qb/ads.ts).
 loadAds({ skip: nativeShell() !== null })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Platform D99: on a first visit the country picks the language (at most 1.5 s); the first paint is already in it, and
+// a later answer only counts from the next visit, so the page never changes language by itself.
+void languageReady().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})
