@@ -417,9 +417,10 @@ class QbFirstLaunchChecksTest {
         assertThat(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
             "SPONSOR_SENT", "digitalDescription", "Sent by mail.")))), template(), false)).isEmpty();
 
-        // (Production also needs the official platform map, which this document lacks.)
+        // (Production also needs the official platform map and the gate quiz of becoming a Sponsor, which this
+        // document lacks.)
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(pool))), template(), true)))
-            .containsExactly("sampleProduction", "platformMapMissing");
+            .containsExactly("sampleProduction", "platformMapMissing", "sponsorGateMissing");
         // Codes come from nowhere but a sample: a pool without sampleDigital, or sampleDigital without codes to make.
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery", "POOL",
             "digitalDescription", "x")))), template(), false))).containsExactly("digitalCodes");
@@ -514,9 +515,11 @@ class QbFirstLaunchChecksTest {
     private static List<QbFirstLaunchChecks.Problem> warnings(Map<String, Object> document,
         List<FirstLaunchAccount> accounts) {
         FirstLaunchConfig config = config(document, accounts);
-        // These documents have no official platform map: that warning has a test of its own.
+        // These documents have no official platform map nor gate quiz of becoming a Sponsor: those warnings have tests
+        // of their own.
         return QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)).stream()
-            .filter(problem -> !"platformMapMissing".equals(problem.code())).toList();
+            .filter(problem -> !"platformMapMissing".equals(problem.code())
+                && !"sponsorGateMissing".equals(problem.code())).toList();
     }
 
     private static Map<String, Object> oneOperator(String lead, List<String> members) {
@@ -626,6 +629,15 @@ class QbFirstLaunchChecksTest {
         return extra;
     }
 
+    /** Q124: the gate quiz of becoming a Sponsor, no longer a node of the map. */
+    private static Map<String, Object> sponsorGateQuiz() {
+        Map<String, Object> extra = new LinkedHashMap<>();
+        extra.put("sponsorGate", true);
+        extra.put("startAt", "launch");
+        extra.put("endAt", "2026-12-31T23:59+09:00");
+        return extra;
+    }
+
     private static Map<String, Object> mapNode(String key, String gate) {
         Map<String, Object> node = new LinkedHashMap<>();
         node.put("key", key);
@@ -641,11 +653,15 @@ class QbFirstLaunchChecksTest {
         List<Map<String, Object>> nodes) {
         Map<String, Object> publications = new LinkedHashMap<>(offline());
         publications.put("How to become a scholar", scholarQuiz);
+        publications.put("How to become a Sponsor", sponsorGateQuiz());
         publications.put("How to refer friends", officialQuiz("referrer"));
         Map<String, Object> tokyo = sponsor("tokyo", (String) account, List.of("OFFLINE_REDEEM"), publications);
         // The checks read the same package for both sponsors: Kansai's lead publishes the official quizzes as well.
         Map<String, Object> kansaiPublications = new LinkedHashMap<>(offline());
         kansaiPublications.put("How to become a scholar", new LinkedHashMap<>(scholarQuiz));
+        // Q124: only one gate quiz of becoming a Sponsor (sponsorGateTwice): Kansai publishes the package's copy of it
+        // as another official quiz of the scholar's quiz's node.
+        kansaiPublications.put("How to become a Sponsor", new LinkedHashMap<>(scholarQuiz));
         kansaiPublications.put("How to refer friends", officialQuiz("referrer"));
         Map<String, Object> document = withSponsors(tokyo,
             sponsor("kansai", null, List.of("OFFLINE_REDEEM"), kansaiPublications));
@@ -654,6 +670,7 @@ class QbFirstLaunchChecksTest {
         return document;
     }
 
+    /** Q124: the map's one gate (becoming a Sponsor is a gate quiz, not a node). */
     private static List<Map<String, Object>> bothGates() {
         return List.of(mapNode("scholar", "scholar"), mapNode("referrer", "referrer"));
     }
@@ -668,8 +685,9 @@ class QbFirstLaunchChecksTest {
         unnamed.put("name", Map.of("en", " "));
         assertThat(codes(check(withPlatformMap(officialQuiz("scholar"), null, List.of(mapNode("scholar", "scholar"),
             mapNode("scholar", "scholar"), mapNode("x", "mystery"), unnamed)), officialTemplate(), false)))
-            .contains("platformGate", "platformNodeKey", "platformGateUnknown", "platformMapName")
-            // The Sponsor's quiz names a node the map lacks.
+            .contains("platformGate", "platformNodeKey", "platformGateUnknown", "platformMapName");
+        // An official quiz names a node the map lacks.
+        assertThat(codes(check(withPlatformMap(officialQuiz("missing"), null, bothGates()), officialTemplate(), false)))
             .contains("platformNodeUnknown");
 
         // A gate's node without an official quiz.
@@ -697,6 +715,38 @@ class QbFirstLaunchChecksTest {
             "\"node\": { \"tree\": \"spring\", \"node\": \"basics\" }");
         assertThat(codes(check(withPlatformMap(officialQuiz("scholar"), null, bothGates()), bound, false)))
             .contains("platformNodeTwice");
+    }
+
+    @Test
+    void theGateQuizOfBecomingASponsorIsOneUnboundOfficialQuizWithoutAReward() {
+        // Q124: none is refused on production and warned of elsewhere; two are refused.
+        Map<String, Object> none = withPlatformMap(officialQuiz("scholar"), null, bothGates());
+        ((Map<String, Object>) ((List<Map<String, Object>>) none.get("sponsors")).getFirst().get("publications"))
+            .put("How to become a Sponsor", officialQuiz("scholar"));
+        assertThat(codes(check(none, officialTemplate(), true))).contains("sponsorGateMissing");
+        assertThat(codes(check(none, officialTemplate(), false))).doesNotContain("sponsorGateMissing");
+        FirstLaunchConfig config = config(none, List.of());
+        assertThat(QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)))
+            .extracting(QbFirstLaunchChecks.Problem::code).contains("sponsorGateMissing");
+
+        Map<String, Object> twice = withPlatformMap(officialQuiz("scholar"), null, bothGates());
+        ((Map<String, Object>) ((List<Map<String, Object>>) twice.get("sponsors")).get(1).get("publications"))
+            .put("How to become a Sponsor", sponsorGateQuiz());
+        assertThat(codes(check(twice, officialTemplate(), false))).contains("sponsorGateTwice");
+
+        // Not on a node as well, and paying nothing.
+        Map<String, Object> onNode = sponsorGateQuiz();
+        onNode.put("platformNode", "scholar");
+        Map<String, Object> rewarded = sponsorGateQuiz();
+        rewarded.put("rewardMethod", "OFFLINE_REDEEM");
+        rewarded.put("redeemDescription", "At the till.");
+        for (Map<String, Object> quiz : List.of(onNode, rewarded)) {
+            Map<String, Object> document = withPlatformMap(officialQuiz("scholar"), null, bothGates());
+            ((Map<String, Object>) ((List<Map<String, Object>>) document.get("sponsors")).getFirst()
+                .get("publications")).put("How to become a Sponsor", quiz);
+            assertThat(codes(check(document, officialTemplate(), false)))
+                .containsAnyOf("sponsorGateNode", "platformReward");
+        }
     }
 
     @Test
@@ -752,7 +802,7 @@ class QbFirstLaunchChecksTest {
         java.nio.file.Path sample = java.nio.file.Path.of(
             "../../docs/quizbuks/first-launch-sample/sponsors/official/package.json");
         QbPackages.Package pkg = QbPackages.read(java.nio.file.Files.readAllBytes(sample), JSON);
-        assertThat(pkg.document().publications()).hasSize(9);
+        assertThat(pkg.document().publications()).hasSize(10);
         for (var publication : pkg.document().publications()) {
             assertThat(QbFirstLaunchChecks.officialLanguagesMissing(pkg.document(), publication))
                 .as(publication.name()).isEmpty();

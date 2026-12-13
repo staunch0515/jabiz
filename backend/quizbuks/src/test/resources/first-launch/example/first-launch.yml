@@ -51,6 +51,10 @@ sponsors:
         platformNode: scholar
         startAt: launch
         endAt: 2026-12-31T23:59+09:00
+      How to become a Sponsor:
+        sponsorGate: true
+        startAt: launch
+        endAt: 2026-12-31T23:59+09:00
       How to refer friends:
         platformNode: referrer
         startAt: launch

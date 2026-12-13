@@ -1,9 +1,9 @@
 /*---
 id: qb.app.platform-gates
 description: >-
-  Q123a (boards ㊹ ㊹d ㊹e ㉕ ㉕d): the two gates of the platform map Takers light that becoming someone goes through,
-  one row each: scholar (qb.tree.gate.scholar-node, "正式身份": answering Sponsors' quizzes) and sponsor-apply
-  (qb.tree.gate.sponsor-apply-node, applying to become a Sponsor). Whether the gate's parameter is set, whether it is
+  Q123a (boards ㊹ ㊹d ㊹e): the gate of the platform map Takers light that becoming a scholar goes through, one row:
+  scholar (qb.tree.gate.scholar-node, "正式身份": answering Sponsors' quizzes). Q124: becoming a Sponsor is no longer a
+  node (qb.app.become-sponsor). Whether the gate's parameter is set, whether it is
   open to the caller and since when, the node and its map, and the publication bound to the node that takes new
   attempts now (where "开始挑战" leads; none: nothing to answer yet).
 entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard]
@@ -39,7 +39,7 @@ permissions: [qb.play]
 -- the other gates, which are closed then. The publication: live, within its time, the App's (a Sponsor's, not a
 -- challenge), open to everyone; the earliest started if there are more.
 WITH keys(gate, param_key) AS (
-    VALUES ('scholar', 'qb.tree.gate.scholar-node'), ('sponsor-apply', 'qb.tree.gate.sponsor-apply-node')
+    VALUES ('scholar', 'qb.tree.gate.scholar-node')
 ),
 named AS (
     SELECT k.gate,

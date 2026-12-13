@@ -205,6 +205,37 @@ public class AccountsConfig {
         return AccountMails.SPONSOR_REJECTED;
     }
 
+    // ---- Q124: the mail that opens the Sponsor pages on a computer ---------------------------------------------------
+
+    @Bean
+    MailTemplate qbBecomeSponsorOpenMail() {
+        return BecomeSponsorLinks.OPEN;
+    }
+
+    @Bean
+    ProcessDefinition<BecomeSponsorLinks.SendInput, BecomeSponsorLinks.SendOutput, ProcessContext>
+        qbBecomeSponsorLinkSend() {
+        return BecomeSponsorLinks.send();
+    }
+
+    @Bean
+    ProcessDefinition<BecomeSponsorLinks.MailInput, BecomeSponsorLinks.SendOutput, ProcessContext>
+        qbMailBecomeSponsor(
+            @org.springframework.beans.factory.annotation.Value("${jabiz.security.entries.sponsor.app-path:/}")
+            String appPath) {
+        return BecomeSponsorLinks.mail(appPath);
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<BecomeSponsorLinks.MailInput> qbMailBecomeSponsorSubscription(
+        ProcessDefinition<BecomeSponsorLinks.MailInput, BecomeSponsorLinks.SendOutput, ProcessContext>
+            qbMailBecomeSponsor) {
+        return com.jabiz.event.EventSubscription.of(BecomeSponsorLinks.CONSUMER, BecomeSponsorLinks.REQUESTED_EVENT,
+            qbMailBecomeSponsor, event -> new BecomeSponsorLinks.MailInput(
+                String.valueOf(event.payload().get("userId")),
+                java.time.Instant.parse(String.valueOf(event.payload().get("requestedAt")))));
+    }
+
     @Bean
     AccountLinks qbAccountLinks(@Value("${quizbuks.links.sponsor:}") String sponsor,
         @Value("${jabiz.mail.base-url:}") String mailBaseUrl) {

@@ -45,8 +45,10 @@ public final class ScholarGate {
     /** The parameter's row, to be read in the start's first statement. */
     public static QueryEntities.Metadata<ProcessContext> param() {
         return QueryEntities.query(QbWallets.PARAMS_NOW, ctx -> EntityQuery.builder()
-            .where(new QueryPredicate.In("paramKey", new ArrayList<>(List.of(QbParams.TREE_GATE_SCHOLAR))))
-            .limit(1).build(), PARAM);
+            .where(new QueryPredicate.In("paramKey", new ArrayList<>(List.of(QbParams.TREE_GATE_SCHOLAR,
+                // Q124: the gate quiz's parameter in the same statement (SponsorGate).
+                QbParams.BECOME_SPONSOR_PUBLICATION))))
+            .limit(2).build(), PARAM);
     }
 
     /**
@@ -83,7 +85,8 @@ public final class ScholarGate {
 
     /** Refuses a new start the gate keeps out (422 {@code QB_NOT_SCHOLAR}). */
     public static void refuse(ProcessContext ctx, EntityInstance card, boolean starting) {
-        if (!starting || card == null) {
+        if (!starting || card == null || SponsorGate.is(ctx, card.get("publicationId"))) {
+            // Q124 (decision 6): the gate quiz to become a Sponsor is open to who is not a scholar yet.
             return;
         }
         String value = value(ctx);
@@ -102,12 +105,18 @@ public final class ScholarGate {
 
     /** The parameter's value; null when it is absent or empty (the gate is off). */
     static String value(ProcessContext ctx) {
-        EntityInstance row = PlaySteps.first(ctx, PARAM);
-        if (row == null || row.get("value") == null) {
-            return null;
+        return paramValue(ctx, QbParams.TREE_GATE_SCHOLAR);
+    }
+
+    /** The value of one of the parameters {@link #param} read; null when it is absent or empty. */
+    static String paramValue(ProcessContext ctx, String key) {
+        for (EntityInstance row : PlaySteps.list(ctx, PARAM)) {
+            if (key.equals(row.get("paramKey")) && row.get("value") != null) {
+                String text = String.valueOf((Object) row.get("value"));
+                return text.isBlank() ? null : text.strip();
+            }
         }
-        String text = String.valueOf((Object) row.get("value"));
-        return text.isBlank() ? null : text;
+        return null;
     }
 
     private static boolean onGateMap(EntityInstance card, TreeGates.GateNode gate) {
@@ -122,7 +131,8 @@ public final class ScholarGate {
         String value = value(ctx);
         TreeGates.GateNode gate = value == null ? null : TreeGates.parse(value).orElse(null);
         EntityInstance found = card.apply(ctx);
-        return gate == null || found == null || onGateMap(found, gate) ? null : gate;
+        return gate == null || found == null || onGateMap(found, gate)
+            || SponsorGate.is(ctx, found.get("publicationId")) ? null : gate;
     }
 
     private static boolean open(ProcessContext ctx) {

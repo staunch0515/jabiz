@@ -164,6 +164,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         keys.addAll(asDeclared());
         QbApprovalRules.ALL.forEach(rule -> keys.add(rule.code()));
         keys.addAll(GATE_PARAMS.values());
+        keys.add(QbParams.BECOME_SPONSOR_PUBLICATION);
         keys.add(QbParams.ACHIEVEMENT_OFFICIAL_OWNER);
         return keys;
     }
@@ -241,6 +242,22 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             results -> new QbFirstLaunchProcesses.ApproveInput()).describedAs("Approve the pages and graphs"));
         steps.add(FirstLaunchStep.await("qb:wait:content", QbFirstLaunchProcesses.READY,
             results -> ready(sponsored, results, false)).describedAs("Wait for the pages and graphs"));
+        // Q124: the gate quiz of becoming a Sponsor is named before it is submitted: its submission asks no reward of
+        // it because it is the one the parameter names (PublicationEditing.gatePublication). Not live yet, it opens
+        // nothing: the Sponsor entry needs its pass, which nobody has before it is live.
+        for (Sponsored made : sponsored) {
+            for (PackagePlan.Step step : made.pkg().planned().steps()) {
+                if (step instanceof PackagePlan.Step.PublicationStep publication
+                    && made.sponsor().publications().get(publication.name()) != null
+                    && made.sponsor().publications().get(publication.name()).sponsorGate()) {
+                    steps.add(FirstLaunchStep.run("qb:gate:sponsor", QbFirstLaunchProcesses.GATE,
+                        results -> new QbFirstLaunchProcesses.GateInput(QbParams.BECOME_SPONSOR_PUBLICATION,
+                            publicationId(made, results, publication.key()).toString(), reason))
+                        .describedAs("Gate " + QbParams.BECOME_SPONSOR_PUBLICATION + " = the publication "
+                            + publication.name()));
+                }
+            }
+        }
         for (Sponsored made : sponsored) {
             for (PackagePlan.Step step : made.pkg().planned().steps()) {
                 if (step instanceof PackagePlan.Step.PublicationStep publication) {
@@ -273,8 +290,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         QbFirstLaunchConfig.GATE_SCHOLAR, QbParams.TREE_GATE_SCHOLAR,
         QbFirstLaunchConfig.GATE_REFERRER, QbParams.TREE_GATE_REFERRER);
     // Becoming a Sponsor: its official quiz is no node of the map (the requester, 2026-12-13, ㊸ v264). The gate before
-    // onboarding is named by the publication (sponsorGate: true, qb.become-sponsor.publication) once the become-Sponsor
-    // change (1.3/quizbuks-124-become-sponsor) is in; until then the first launch names no Sponsor gate.
+    // onboarding is named by the publication (sponsorGate: true, qb.become-sponsor.publication, Q124).
 
     static final String OFFICIAL_OWNER_STEP = "qb:map:official-owner";
 
@@ -600,6 +616,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 save.put("redeemDescription", null);
                 save.put("treeId", mapTreeId(results));
                 save.put("treeNodeId", mapNodeId(results, extra.platformNode()));
+            } else if (extra.sponsorGate()) {
+                // Q124: the gate quiz of becoming a Sponsor: bound to no node, no reward.
+                save.put("redeemDescription", null);
             } else if (extra.digital()) {
                 // Q119m: a digital prize, the configuration's delivery and description or else the package's.
                 Map<String, Object> settings = publication(made, ((PackagePlan.Step.PublicationStep) step).name())

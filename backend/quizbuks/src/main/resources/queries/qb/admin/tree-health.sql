@@ -81,7 +81,7 @@ UNION ALL
 -- of a platform template Sponsors light): the feature it opens is closed to everyone.
 SELECT CAST('GATE_INVALID' AS varchar(30)), CAST(count(*) AS numeric)
 FROM {{SysParam}} p
-WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.sponsor-apply-node', 'qb.tree.gate.referrer-node',
+WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.referrer-node',
                                   'qb.tree.gate.benefit-provider-node', 'qb.tree.gate.benefit-sponsor-node',
                                   'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node',
                                   'qb.tree.gate.platform-kudos-node', 'qb.tree.gate.cash-node',

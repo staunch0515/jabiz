@@ -78,6 +78,8 @@ public class TakerErasure {
                     ErasedEntity.delete(com.jabiz.quizbuks.reward.StaffCodes.ENTITY, "userId"),
                     // Q89c: the taker's passes go with them (only hashes, but the rows say whose prize).
                     ErasedEntity.delete(QbRewards.PASS, "userId"),
+                    // Q124: the record of their pass of becoming a Sponsor (its push code and trial key).
+                    ErasedEntity.delete(com.jabiz.quizbuks.play.QbPlay.SPONSOR_GATE_PASS, "userId"),
                     // Q82: the sponsors they blocked (their conversations stay, holding only their id; what they wrote
                     // is emptied with every account's messages, SponsorErasure).
                     ErasedEntity.delete(com.jabiz.quizbuks.conversation.QbConversations.BLOCK, "takerId"),

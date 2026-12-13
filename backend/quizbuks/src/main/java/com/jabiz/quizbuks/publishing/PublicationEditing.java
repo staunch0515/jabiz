@@ -253,7 +253,9 @@ final class PublicationEditing {
             .step("Load the reward parameters", LoadParams.<ProcessContext>optional(ProcessContext::opTime, REWARD_PARAMS,
                 QbParams.REWARD_DEFAULT_METHODS, QbParams.REWARD_MAX_PER_ATTEMPT, QbParams.ENTRY_FEE_ENABLED,
                 QbParams.TREE_GATE_DIGITAL_PRIZE, QbParams.TREE_GATE_OFFLINE_REDEEM, QbParams.TREE_GATE_PLATFORM_KUDOS,
-                QbParams.TREE_GATE_CASH, QbParams.REWARD_KUDOS_ENABLED))
+                QbParams.TREE_GATE_CASH, QbParams.REWARD_KUDOS_ENABLED,
+                // Q124: the gate quiz of becoming a Sponsor pays nothing, unbound (gatePublication).
+                QbParams.BECOME_SPONSOR_PUBLICATION))
             .steps(b -> com.jabiz.quizbuks.tree.SponsorGates.load(b, REWARD_PARAMS, QbParams.SPONSOR_TREE_GATES,
                 METHOD_GATES))
             // F-F10a: whether this system is default-deny for the Kudos reward (production, staging), for allowedMethods.
@@ -890,6 +892,32 @@ final class PublicationEditing {
      */
     static boolean paysNothing(Object treeNodeId, List<TierCoverage.Tier> tiers) {
         return treeNodeId != null && !treeNodeId.toString().isBlank() && !tiers.isEmpty()
+            && tiers.stream().allMatch(tier -> tier.reward().signum() == 0);
+    }
+
+    /**
+     * Q124: whether the publication is the gate quiz of becoming a Sponsor (the controlled parameter
+     * {@value QbParams#BECOME_SPONSOR_PUBLICATION} names it, from {@link #loadSponsorMethods}). It pays nothing and is
+     * bound to no node: passing it opens the Sponsor entry, so its tiers may all be 0 and no reward method is asked of
+     * it, as of a bound publication ({@link #paysNothing}). The first launch names it before submitting it.
+     */
+    static boolean gatePublication(ProcessContext ctx, Object publicationId) {
+        ParamValues params = rewardParams(ctx);
+        String named = params == null ? null
+            : params.find(QbParams.BECOME_SPONSOR_PUBLICATION, String.class).orElse(null);
+        return named != null && !named.isBlank() && publicationId != null
+            && named.strip().equalsIgnoreCase(String.valueOf(publicationId));
+    }
+
+    /** Whether no reward is required of the publication's tiers: bound to a node, or the gate quiz (Q124). */
+    static boolean rewardOptional(ProcessContext ctx, Object publicationId, Object treeNodeId) {
+        return treeNodeId != null || gatePublication(ctx, publicationId);
+    }
+
+    /** {@link #paysNothing} for a bound publication or the gate quiz (Q124). */
+    static boolean paysNothing(ProcessContext ctx, Object publicationId, Object treeNodeId,
+                               List<TierCoverage.Tier> tiers) {
+        return paysNothing(treeNodeId, tiers) || gatePublication(ctx, publicationId) && !tiers.isEmpty()
             && tiers.stream().allMatch(tier -> tier.reward().signum() == 0);
     }
 

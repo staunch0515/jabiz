@@ -3309,6 +3309,51 @@
       "node": null,
       "topics": null,
       "sharedVideo": null
+    },
+    {
+      "quiz": "become-sponsor",
+      "version": "become-sponsor-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "怎样成为发起方",
+        "fullScore": 6,
+        "durationDays": 366,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "主催者になるには"
+          },
+          "en": {
+            "name": "How to become a Sponsor"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
     }
   ]
 }

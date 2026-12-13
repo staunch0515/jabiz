@@ -2,7 +2,6 @@ package com.jabiz.quizbuks.it;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetup;
-import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.setup.QbRoles;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Multipart;
@@ -29,11 +28,12 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The requester's decision of 2026-12-13: becoming a Sponsor needs the official platform map's node lit on every path,
+ * The requester's decision of 2026-12-13: becoming a Sponsor needs the gate quiz passed (Q124; once the official
+ * platform map's node) on every path,
  * not only the App's signed-in join (SponsorApplyGateIT). Registration at {@code /sponsor/} and the join link it mails
  * go through the same sign-up guard ({@code tree.SponsorApplyGuard}, platform decision D66). Before the gate is named
- * they stay as they were (the App's join closed, the others open); once named, a new address is refused (it has lit
- * nothing: it registers in the App first), and the mailed join takes whoever lit the node and refuses the others.
+ * they stay as they were (the App's join closed, the others open); once named, a new address is refused (it has passed
+ * nothing: it starts in the App), and the mailed join takes whoever passed the quiz and refuses the others.
  */
 @TestPropertySource(properties = {
     "jabiz.mail.enabled=true", "jabiz.mail.from=quizbuks@example.com",
@@ -42,6 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
     "jabiz.security.entries.app.unified-sign-in=false",
     "jabiz.security.entries.app.self-registration=true", "jabiz.security.entries.sponsor.self-registration=true",
     "jabiz.security.sign-up.rate-limit.per-address=1000", "jabiz.security.sign-up.rate-limit.per-email=100"})
+// The tests share a schema, and so the gate: the one that starts before it is named runs first.
+@org.junit.jupiter.api.TestMethodOrder(org.junit.jupiter.api.MethodOrderer.OrderAnnotation.class)
 class SponsorSignUpGateIT extends TreeItSupport {
 
     @RegisterExtension
@@ -122,7 +124,8 @@ class SponsorSignUpGateIT extends TreeItSupport {
     }
 
     @Test
-    void registeringAtTheSponsorEntryNeedsTheLitNode() {
+    @org.junit.jupiter.api.Order(1)
+    void registeringAtTheSponsorEntryNeedsTheGateQuizPassed() {
         // Before the gate is named: registration and the mailed join stay as they were (open).
         String early = address("gate-early");
         String earlyId = registeredTaker(early);
@@ -131,7 +134,7 @@ class SponsorSignUpGateIT extends TreeItSupport {
         assertThat(rolesOf(earlyId)).contains(QbRoles.SPONSOR);
         register("sponsor", address("gate-new-early")).expectStatus().isAccepted();
 
-        // Two Takers ask for the join link before the gate is named; only one of them lights the node.
+        // Two Takers ask for the join link before the gate is named; only one of them passes its quiz.
         String lit = address("gate-lit");
         String litId = registeredTaker(lit);
         String other = address("gate-other");
@@ -139,20 +142,19 @@ class SponsorSignUpGateIT extends TreeItSupport {
         askToJoin(lit);
         askToJoin(other);
 
-        Gate gate = gate();
-        nameGate(QbParams.TREE_GATE_SPONSOR_APPLY, gate);
+        sponsorGate();
 
-        // A new address at /sponsor/ has lit nothing: refused, and told to register in the App first.
+        // A new address at /sponsor/ has passed nothing: refused, and told to start in the App.
         String fresh = address("gate-new");
-        assertThat(refused(register("sponsor", fresh))).containsEntry("reason", "qb.sponsor-node-required");
+        assertThat(refused(register("sponsor", fresh))).containsEntry("reason", "qb.sponsor-gate-required");
         assertThat(query("SELECT 1 FROM sec_user_version WHERE lower(email) = lower(?)", fresh)).isEmpty();
         // The address of an existing Taker is refused alike (the guard answers before the address is looked up).
         refused(register("sponsor", lit));
 
-        // The mailed join: refused until the node is lit, then accepted with the same link.
+        // The mailed join: refused until the gate quiz is passed, then accepted with the same link.
         assertThat(refused(joinByMail(lit))).containsEntry("reason", "qb.certification-required");
         assertThat(rolesOf(litId)).containsExactly(QbRoles.TAKER);
-        light(gate, litId);
+        unlockSponsor(litId);
         joinByMail(lit).expectStatus().isNoContent();
         assertThat(rolesOf(litId)).containsExactlyInAnyOrder(QbRoles.TAKER, QbRoles.SPONSOR);
 
@@ -162,6 +164,48 @@ class SponsorSignUpGateIT extends TreeItSupport {
         // Whoever joined before the gate keeps the role and still signs in there.
         anonymous("/api/auth/login", Map.of("userName", early, "password", PASSWORD, "entry", "sponsor"))
             .expectStatus().isOk();
+    }
+
+    private static final Pattern SPONSOR_LINK = Pattern.compile("https://quizbuks\\.example\\.com/sponsor/"
+        + "auth/email-link\\?entry=sponsor&token=([A-Za-z0-9_-]+)&to=([^)\\s&]*)");
+
+    /**
+     * Q124 (decision 5, board ㉕+h): who passed the gate quiz in the App joins the Sponsor entry (the guard allows it
+     * now), asks for a one-time sign-in link to the Sponsor app, opens it on a computer and is signed in there with the
+     * same account. Refused before the pass.
+     */
+    @Test
+    @org.junit.jupiter.api.Order(2)
+    void aPasserOpensTheSponsorAppFromTheMailedLink() {
+        sponsorGate();
+        String email = address("q124-mail");
+        String takerId = registeredTaker(email);
+        profile(takerId, "JP");
+        assertThat(String.valueOf(refused(com.jabiz.quizbuks.identity.BecomeSponsorLinks.SEND, taker(takerId),
+            Map.of(), 422).get("violations"))).contains(com.jabiz.quizbuks.identity.AccountCodes.SPONSOR_APPLY_GATE);
+
+        unlockSponsor(takerId);
+        // The pass page joins the Sponsor entry first (the platform's signed-in join, which the guard now allows), so
+        // that the link signs in there: the platform's email link takes only an account holding the entry's role.
+        client.post().uri("/api/auth/account/entries/sponsor/join").header(HttpHeaders.AUTHORIZATION, taker(takerId))
+            .exchange().expectStatus().isNoContent();
+        assertThat(rolesOf(takerId)).containsExactlyInAnyOrder(QbRoles.TAKER, QbRoles.SPONSOR);
+        assertThat(run(com.jabiz.quizbuks.identity.BecomeSponsorLinks.SEND, taker(takerId), Map.of()))
+            .containsEntry("sent", true);
+        deliverEvents();
+        assertThat(templatesTo(takerId)).contains(com.jabiz.quizbuks.identity.BecomeSponsorLinks.OPEN.name());
+        String mailed = received(email).stream().map(SponsorSignUpGateIT::text)
+            .filter(text -> SPONSOR_LINK.matcher(text).find()).findFirst().orElse("");
+        Matcher link = SPONSOR_LINK.matcher(mailed);
+        assertThat(link.find()).as(String.valueOf(received(email).stream().map(SponsorSignUpGateIT::text).toList()))
+            .isTrue();
+        assertThat(java.net.URLDecoder.decode(link.group(2), java.nio.charset.StandardCharsets.UTF_8))
+            .isEqualTo("/sponsor/" + com.jabiz.quizbuks.identity.BecomeSponsorLinks.PAGE);
+        assertThat(mailed).contains("quizbuks.example.com/sponsor");
+
+        Map<String, Object> session = anonymous("/api/auth/email-link/confirm", Map.of("token", link.group(1)))
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        assertThat(session).containsEntry("status", "SIGNED_IN");
     }
 
     /** Mail received at the address, oldest first. */

@@ -92,6 +92,8 @@ gate AS (
            string_agg(p.{{SysParam.paramKey}}, ',' ORDER BY p.{{SysParam.paramKey}}) AS gates
     FROM {{SysParam}} p
     WHERE p.{{SysParam.paramKey}} LIKE 'qb.tree.gate.%'
+      -- Q124: no longer a node (the gate quiz replaced it); a value left in an installation marks nothing.
+      AND p.{{SysParam.paramKey}} <> 'qb.tree.gate.sponsor-apply-node'
     GROUP BY CAST(p.{{SysParam.value}} AS text)
 )
 SELECT coalesce((SELECT approved FROM me), false) AS approved,

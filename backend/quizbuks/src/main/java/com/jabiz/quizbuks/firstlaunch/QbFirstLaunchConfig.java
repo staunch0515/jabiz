@@ -31,8 +31,8 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
     public static final String GATE_REFERRER = "referrer";
     /**
      * The gates the official platform map must name (the requester, 2026-12-13, ㊸ v264): becoming a scholar and referring
-     * friends. Becoming a Sponsor is not on the map: Sponsors take no part in the skill maps; its quiz is a gate before
-     * onboarding, named by the publication.
+     * friends. Becoming a Sponsor is not on the map: Sponsors take no part in the skill maps; its quiz is the gate before
+     * onboarding (Q124), a publication written {@code sponsorGate: true}.
      */
     public static final List<String> GATES = List.of(GATE_SCHOLAR, GATE_REFERRER);
 
@@ -134,14 +134,29 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      *                           {@code SAMPLE-…} for a pool or a shared code, as the samples' prizes are made up
      * @param platformNode       the key of a node of the official platform map the publication is bound to (an
      *                           official quiz, an operator's own sponsor's only, with no reward); null for none
+     * @param sponsorGate        {@code sponsorGate: true} (Q124): the gate quiz of becoming a Sponsor, at most one in
+     *                           the configuration, an operator's own sponsor's, bound to no node and with no reward;
+     *                           the run names it ({@code qb.become-sponsor.publication}) before submitting it
      */
     public record PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt,
         String prizeName, String digitalDelivery, String digitalDescription, boolean sampleDigital,
-        String platformNode) {
+        String platformNode, boolean sponsorGate) {
+
+        public PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt,
+            String prizeName, String digitalDelivery, String digitalDescription, boolean sampleDigital,
+            String platformNode) {
+            this(rewardMethod, redeemDescription, startAt, endAt, prizeName, digitalDelivery, digitalDescription,
+                sampleDigital, platformNode, false);
+        }
 
         /** An official quiz: bound to the node {@code platformNode} of the official platform map, without a reward. */
         public boolean official() {
             return platformNode != null && !platformNode.isEmpty();
+        }
+
+        /** Whether the publication pays nothing: an official quiz, or the gate quiz of becoming a Sponsor (Q124). */
+        public boolean noReward() {
+            return official() || sponsorGate;
         }
 
         /** Whether the prize is a digital one (Q119m). */
@@ -201,7 +216,8 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
                 publications.put(name, new PublicationExtra(text(p.get("rewardMethod")),
                     text(p.get("redeemDescription")), text(p.get("startAt")), text(p.get("endAt")),
                     text(p.get("prizeName")), text(p.get("digitalDelivery")), text(p.get("digitalDescription")),
-                    Boolean.TRUE.equals(p.get("sampleDigital")), text(p.get("platformNode"))));
+                    Boolean.TRUE.equals(p.get("sampleDigital")), text(p.get("platformNode")),
+                    Boolean.TRUE.equals(p.get("sponsorGate"))));
             });
             sponsors.add(new Sponsor(i, text(s.get("operator")), text(s.get("account")), text(s.get("package")),
                 texts(s.get("rewardMethods")), publications));
