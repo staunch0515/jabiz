@@ -590,6 +590,16 @@ jabizApp {
 
 测试：Vitest `entry-tone-points.test.tsx`（每项及其缺省；亮暗两种外观、有无品牌色的 axe）。
 
+### 14.5 手机上的窄边距（17zz58，QuizBuks 画板 ㉞）
+
+同 §14.3：缺省关闭，缺省时与之前完全相同。
+
+| 块 | 选项 | 缺省 | 开启时 |
+|---|---|---|---|
+| `EntryLayoutProvider`（或页面） | `compactPhone` | `false` | 只对 `open` 样式：窄于宽屏布局（`lg`）时表单栏左右各 24px（内容至多 24rem 宽），标志与名称一行靠左（`data-compact`）；缺省为 38px、居中；宽屏不变 |
+
+测试：Vitest `entry-compact-phone.test.tsx`（开启与缺省；亮暗两种外观的 axe）。
+
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 
 > 格式经 OneDesk 一方审阅（OneDesk 仓库 `docs/handoff/jabiz-console-api.md` §5，2026-11-30，需求方同意）后定稿。

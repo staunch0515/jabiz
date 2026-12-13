@@ -112,6 +112,12 @@ export interface EntryLayoutSettings {
    * above the card then holds the name, the sentence and the ✓ points. Off by default (17zz39: wide screens only).
    */
   phonePoints?: boolean
+  /**
+   * With the `open` look, the narrow phone layout (phase 17zz58, QuizBuks board ㉞): below the wide layout the column
+   * stands 24 px from each side (its content up to 24rem wide) and the row of the mark and the name starts at the
+   * left. Off by default: 38 px in and the row centred, as before.
+   */
+  compactPhone?: boolean
 }
 
 /** The colour of the `alert` title icon: red (`destructive`, the default) or the warning colours. */
@@ -215,6 +221,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
     ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
   const phonePoints = props.phonePoints ?? shared.phonePoints ?? false
+  const compactPhone = props.compactPhone ?? shared.compactPhone ?? false
   // ✓ ringed (㉟m) or ✉ (phase 17zz51, ㉟) in the title's line.
   const inlineSign = Boolean(titleIcon) && (props.titleIcon === 'ok' || props.titleIcon === 'mail')
     && props.titleIconInline === true
@@ -379,13 +386,15 @@ export function EntryLayout(props: EntryLayoutProps) {
           </header>
           <main data-slot="entry-main"
             className={cn('flex flex-1 flex-col lg:flex-row lg:items-center lg:gap-8 lg:px-9 lg:py-8', className)}>
-            <div data-slot="entry-form" data-testid={testId}
-              className={cn('mx-auto flex w-full max-w-[24rem] flex-col gap-5 px-[38px] pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
+            <div data-slot="entry-form" data-testid={testId} data-compact={compactPhone ? '' : undefined}
+              className={cn('mx-auto flex w-full flex-col gap-5 pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
+                // The compact one 24 px in (board ㉞), its content up to 24rem wide; else 38 px in a 24rem column.
+                compactPhone ? 'max-w-[27rem] px-6' : 'max-w-[24rem] px-[38px]',
                 '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold',
                 // A line at the foot of the page on a phone (`MailSent`'s `spamAtFoot`, 17zz51): the column fills the page.
                 'max-lg:has-[[data-slot=entry-foot]]:flex-1', OPEN_OUTLINE_CLASS)}>
               <div data-slot="entry-brand-row" data-on-phone={props.brandOnPhone === false ? 'no' : undefined}
-                className={cn('flex items-center justify-center gap-2.5 lg:mb-5 lg:justify-start',
+                className={cn('flex items-center gap-2.5 lg:mb-5 lg:justify-start', compactPhone ? 'justify-start' : 'justify-center',
                   props.brandOnPhone === false && 'max-lg:sr-only')}>
                 {mark && <span aria-hidden className="flex size-[30px] shrink-0 lg:hidden [&>*]:size-full">{mark}</span>}
                 <h1 data-slot="entry-brand"
