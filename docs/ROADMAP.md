@@ -6223,6 +6223,19 @@ OneDesk 以通用的 jabiz 连接器按元数据画出页面；个人信息不�
 
 **17zz57 状态**：开发中（`1.3/phase-17zz57-lang-follows-choice`）。
 
+### 17zz58 第三方登录按钮的文字跟着界面语言变（决策 D99 的补漏）
+
+需求方 2026-12-14 在 QuizBuks 的学者登录页发现：界面是 English，「Googleで続ける」等三个第三方登录按钮却是日语，只有通行密钥是英文。原因：按钮文字由服务端按请求的 Accept-Language 给出（`OidcController.providers`），Accept-Language 随界面语言（17zz57），但 `useOidcProviders` 只在挂载时取一次，在页面上换语言之后不再重取。
+
+| # | 内容 |
+|---|---|
+| 17zz58-1 | `@jabiz/ui`：`useOidcProviders` 以当前界面语言为依赖，换语言即重取；重取期间仍显示原来的列表，旧语言的迟到应答丢弃。登录、注册、`LinkedIdentities`、`OidcCallback` 都用它 |
+| 17zz58-2 | 测试：`oidc-language.test.tsx`（换语言后按钮文字改变、旧语言的迟到应答不覆盖新的、`LinkedIdentities` 的关联按钮随之改变） |
+
+**验收**：在登录页把界面从日语换成英语，第三方登录按钮随即变成英文；关联账号页同样。
+
+**17zz58 状态**：开发中（`1.3/phase-17zz58-oidc-labels-language`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
