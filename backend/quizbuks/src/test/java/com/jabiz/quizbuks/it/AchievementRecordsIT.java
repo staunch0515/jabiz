@@ -235,4 +235,59 @@ class AchievementRecordsIT extends NodeCertificateItSupport {
         assertThat(String.valueOf(row.get("record_rule"))).contains("6");
         assertThat(((Number) row.get("rule_revision")).intValue()).isEqualTo(2);
     }
+
+    @Test
+    void theOfficialLevelsCountEveryPublisherSinceBecomingAScholarAndAConditionOnlyOneIsNeverShown() {
+        // The requester, 2026-12-13: "初次合格" with its certificate, and the levels' helpers (conditionOnly) that
+        // only the map's conditions read: awarded, but listed nowhere and with no certificate.
+        String official = newSponsor(unique("s-levels-official"));
+        setControlledParam(com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER, official,
+            com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER_KIND);
+        String token = sponsorToken(official);
+        String first = ruled(token, "First pass", Map.of("passed", 1, "allPublishers", true, "sinceScholar", true));
+        String level = ruled(token, "Two passes", Map.of("passed", 2, "allPublishers", true, "sinceScholar", true,
+            "conditionOnly", true));
+        // Only the official Sponsor's rules may count others' publications.
+        String other = newSponsor(unique("s-levels-other"));
+        credit(other, 10_000);
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("name", Map.of("en", "Everyone's"));
+        input.put("recordRule", Map.of("passed", 1, "allPublishers", true));
+        assertThat(codes(refused(AchievementProcesses.SAVE, sponsorToken(other), input, 422)))
+            .contains(AchievementCodes.RULE_OFFICIAL);
+
+        Gate gate = gate();
+        nameGate(com.jabiz.quizbuks.setup.QbParams.TREE_GATE_SCHOLAR, gate);
+        String taker = newTaker(unique("t-levels"), "JP");
+        // The pass that makes one a scholar does not count.
+        light(gate, taker);
+        evaluate(taker);
+        assertThat(awardRows(taker, first)).isEmpty();
+        assertThat(tallies(taker, official)).allSatisfy(row ->
+            assertThat(((Number) row.get("passed")).intValue()).isZero());
+
+        // Another Sponsor's quiz counts for the official Sponsor's rules.
+        play(taker, livePublication(other, unique("Levels one")), true, true);
+        evaluate(taker);
+        assertThat(awardRows(taker, first)).hasSize(1);
+        assertThat(awardRows(taker, level)).isEmpty();
+        play(taker, livePublication(other, unique("Levels two")), true, true);
+        evaluate(taker);
+        assertThat(awardRows(taker, level)).hasSize(1);
+        assertThat(only(tallies(taker, official))).containsEntry("scope_key", "all|scholar");
+        deliverEvents();
+
+        // A certificate for "First pass" only.
+        assertThat(query("SELECT achievement_id FROM qb_certificate WHERE user_id = ? AND source = 'RECORD'", taker))
+            .extracting(row -> String.valueOf(row.get("achievement_id"))).containsExactly(first);
+        // Held, yet listed nowhere: neither the App's achievements nor the Sponsor's page.
+        for (boolean held : List.of(true, false)) {
+            assertThat(items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", held), "limit",
+                100))).noneSatisfy(row -> assertThat(row).containsEntry("achievementId", level));
+        }
+        assertThat(items("qb.app.achievements", taker(taker), Map.of("params", Map.of("held", true), "limit", 100)))
+            .anySatisfy(row -> assertThat(row).containsEntry("achievementId", first));
+        assertThat(items("qb.app.sponsor-achievements", taker(taker), Map.of("params", Map.of("sponsorId", official),
+            "limit", 100))).extracting(row -> row.get("achievementId")).contains(first).doesNotContain(level);
+    }
 }

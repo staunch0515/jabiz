@@ -61,28 +61,45 @@ public final class RecordRules {
         }
     }
 
-    /** Whether an attempt counts for a rule of this owner and scope. */
+    /** Whether an attempt counts for a rule of this owner and scope (a rule without {@code sinceScholar}). */
     public static boolean counts(Attempt attempt, String ownerId, RecordRule scope) {
+        return counts(attempt, ownerId, scope, null);
+    }
+
+    /**
+     * Whether an attempt counts for a rule of this owner and scope. {@code scholarSince} is when the person lit the
+     * scholar's gate node (none: not lit), read only by a rule with {@code sinceScholar}; {@code allPublishers} counts
+     * every publisher's publication, not only the owner's.
+     */
+    public static boolean counts(Attempt attempt, String ownerId, RecordRule scope, Instant scholarSince) {
         if (attempt.survey() || attempt.onBehalfOf() != null || attempt.submittedAt() == null
             || attempt.score() == null || attempt.fullScore() == null || attempt.fullScore().signum() <= 0
-            || ownerId == null || !ownerId.equals(attempt.publisherId())) {
+            || ownerId == null || (!scope.allPublishers() && !ownerId.equals(attempt.publisherId()))) {
             return false;
         }
         if (scope.treeId() != null && !scope.treeId().equals(attempt.treeId())) {
             return false;
         }
+        if (scope.sinceScholar() && (scholarSince == null || attempt.submittedAt().isBefore(scholarSince))) {
+            return false;
+        }
         return scope.since() == null || !attempt.submittedAt().isBefore(scope.since());
     }
 
-    /** What the attempts that count for this owner and the rule's scope add up to. */
+    /** What the attempts that count for this owner and the rule's scope add up to (no {@code sinceScholar}). */
     public static Tally tally(Collection<Attempt> attempts, String ownerId, RecordRule scope) {
+        return tally(attempts, ownerId, scope, null);
+    }
+
+    /** What the attempts that count for this owner and the rule's scope add up to. */
+    public static Tally tally(Collection<Attempt> attempts, String ownerId, RecordRule scope, Instant scholarSince) {
         int finished = 0;
         int passed = 0;
         int perfect = 0;
         BigDecimal percentSum = BigDecimal.ZERO;
         BigDecimal kudos = BigDecimal.ZERO;
         for (Attempt attempt : attempts) {
-            if (!counts(attempt, ownerId, scope)) {
+            if (!counts(attempt, ownerId, scope, scholarSince)) {
                 continue;
             }
             finished++;

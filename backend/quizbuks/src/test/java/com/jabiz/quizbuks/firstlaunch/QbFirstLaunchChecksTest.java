@@ -6,6 +6,7 @@ import com.jabiz.quizbuks.reward.DigitalCodeProcesses;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
 import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbApprovalRules;
+import com.jabiz.quizbuks.publishing.PublishingLimits;
 import com.jabiz.quizbuks.setup.QbParams;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -144,6 +145,20 @@ class QbFirstLaunchChecksTest {
         });
         assertThat(problems).anySatisfy(problem -> assertThat(problem.location())
             .isEqualTo("sponsors[0].publications.Spring quiz.rewardMethod"));
+    }
+
+    /** {@code endAt: max} runs the longest a publication may (the official quizzes stay open, 2026-12-13). */
+    @Test
+    void endAtMaxIsTheLongestRunFromTheStart() {
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        document.put("sponsors", List.of(
+            Map.of("operator", "tokyo", "package", "sponsors/tokyo/package.json", "rewardMethods",
+                List.of("OFFLINE_REDEEM"), "publications", publication("Spring quiz", "OFFLINE_REDEEM", "max"))));
+        assertThat(codes(check(document))).doesNotContain("endAt", "running");
+        QbFirstLaunchConfig.PublicationExtra extra = QbFirstLaunchConfig.of(config(document)).sponsors().get(0)
+            .publications().get("Spring quiz");
+        assertThat(extra.end(LAUNCH)).isEqualTo(LAUNCH.plus(PublishingLimits.MAX_RUNNING));
+        assertThat(extra.end(null)).isNull();
     }
 
     @Test
@@ -590,7 +605,7 @@ class QbFirstLaunchChecksTest {
         assertThat(QbFirstLaunchChecks.losesApprovals(List.of("NO_SUCH_ROLE"))).isFalse();
     }
 
-    // ---- The official platform map: the gates to becoming a Taker and a Sponsor (the requester, 2026-12-13) -------
+    // ---- The official platform map: the gates to becoming a Taker and referring friends (the requester, 2026-12-13) -------
 
     private static String officialTemplate() {
         try (InputStream in = QbFirstLaunchChecksTest.class.getResourceAsStream(
@@ -626,12 +641,12 @@ class QbFirstLaunchChecksTest {
         List<Map<String, Object>> nodes) {
         Map<String, Object> publications = new LinkedHashMap<>(offline());
         publications.put("How to become a scholar", scholarQuiz);
-        publications.put("How to become a Sponsor", officialQuiz("sponsor"));
+        publications.put("How to refer friends", officialQuiz("referrer"));
         Map<String, Object> tokyo = sponsor("tokyo", (String) account, List.of("OFFLINE_REDEEM"), publications);
         // The checks read the same package for both sponsors: Kansai's lead publishes the official quizzes as well.
         Map<String, Object> kansaiPublications = new LinkedHashMap<>(offline());
         kansaiPublications.put("How to become a scholar", new LinkedHashMap<>(scholarQuiz));
-        kansaiPublications.put("How to become a Sponsor", officialQuiz("sponsor"));
+        kansaiPublications.put("How to refer friends", officialQuiz("referrer"));
         Map<String, Object> document = withSponsors(tokyo,
             sponsor("kansai", null, List.of("OFFLINE_REDEEM"), kansaiPublications));
         document.put("platformMap", Map.of("name", Map.of("en", "The platform's map", "ja", "スキルマップ", "zh",
@@ -640,7 +655,7 @@ class QbFirstLaunchChecksTest {
     }
 
     private static List<Map<String, Object>> bothGates() {
-        return List.of(mapNode("scholar", "scholar"), mapNode("sponsor", "sponsorApply"));
+        return List.of(mapNode("scholar", "scholar"), mapNode("referrer", "referrer"));
     }
 
     @Test
@@ -659,7 +674,7 @@ class QbFirstLaunchChecksTest {
 
         // A gate's node without an official quiz.
         Map<String, Object> elsewhere = officialQuiz("third");
-        List<Map<String, Object>> three = List.of(mapNode("scholar", "scholar"), mapNode("sponsor", "sponsorApply"),
+        List<Map<String, Object>> three = List.of(mapNode("scholar", "scholar"), mapNode("referrer", "referrer"),
             mapNode("third", null));
         assertThat(check(withPlatformMap(elsewhere, null, three), officialTemplate(), false))
             .filteredOn(problem -> problem.code().equals("platformQuiz"))
@@ -688,7 +703,7 @@ class QbFirstLaunchChecksTest {
     void theOfficialMapIsNamedInEveryLanguage() {
         // Takers read the map in their own language (the requester, 2026-12-13): a name lacking one is refused.
         Map<String, Object> document = withPlatformMap(officialQuiz("scholar"), null, List.of(mapNode("scholar",
-            "scholar"), new LinkedHashMap<>(Map.of("key", "sponsor", "gate", "sponsorApply", "name",
+            "scholar"), new LinkedHashMap<>(Map.of("key", "referrer", "gate", "referrer", "name",
                 Map.of("zh", "成为发起方", "en", " ")))));
         document.put("platformMap", Map.of("name", Map.of("zh", "技能图"), "nodes",
             ((Map<String, Object>) document.get("platformMap")).get("nodes")));
@@ -737,7 +752,7 @@ class QbFirstLaunchChecksTest {
         java.nio.file.Path sample = java.nio.file.Path.of(
             "../../docs/quizbuks/first-launch-sample/sponsors/official/package.json");
         QbPackages.Package pkg = QbPackages.read(java.nio.file.Files.readAllBytes(sample), JSON);
-        assertThat(pkg.document().publications()).hasSize(3);
+        assertThat(pkg.document().publications()).hasSize(9);
         for (var publication : pkg.document().publications()) {
             assertThat(QbFirstLaunchChecks.officialLanguagesMissing(pkg.document(), publication))
                 .as(publication.name()).isEmpty();
@@ -753,5 +768,52 @@ class QbFirstLaunchChecksTest {
         FirstLaunchConfig config = config(valid());
         assertThat(QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)))
             .extracting(QbFirstLaunchChecks.Problem::code).contains("platformMapMissing");
+    }
+
+    @Test
+    void theOfficialMapsAchievementsAreCheckedAndNamedByKey() {
+        // The levels (the requester, 2026-12-13): achievements of the official Sponsor, named in the nodes' conditions.
+        Map<String, Object> level = mapNode("level2", null);
+        level.put("condition", Map.of("op", "ALL", "items", List.of(Map.of("node", "scholar"),
+            Map.of("achievement", "lv2"))));
+        List<Map<String, Object>> nodes = List.of(mapNode("scholar", "scholar"), mapNode("referrer", "referrer"),
+            level);
+        Map<String, Object> lv2 = new LinkedHashMap<>();
+        lv2.put("key", "lv2");
+        lv2.put("name", Map.of("en", "3 passes", "ja", "3 回合格", "zh", "合格 3 次"));
+        lv2.put("recordRule", Map.of("passed", 3, "allPublishers", true, "sinceScholar", true, "conditionOnly", true));
+        Map<String, Object> document = withPlatformMap(officialQuiz("scholar"), null, nodes);
+        document.put("platformMap", Map.of("name", Map.of("en", "Map", "ja", "マップ", "zh", "图"), "nodes", nodes,
+            "achievements", List.of(lv2)));
+        assertThat(check(document, officialTemplate(), true)).isEmpty();
+
+        // A key twice, a name lacking languages, a rule that is not one, and a condition naming what is not there.
+        Map<String, Object> twice = new LinkedHashMap<>(lv2);
+        twice.put("name", Map.of("en", "Again"));
+        twice.put("recordRule", Map.of("passed", 0));
+        Map<String, Object> stray = mapNode("stray", null);
+        stray.put("condition", Map.of("op", "ALL", "items", List.of(Map.of("node", "nowhere"),
+            Map.of("achievement", "unknown"))));
+        List<Map<String, Object>> more = List.of(mapNode("scholar", "scholar"), mapNode("referrer", "referrer"),
+            level, stray);
+        document.put("platformMap", Map.of("name", Map.of("en", "Map", "ja", "マップ", "zh", "图"), "nodes", more,
+            "achievements", List.of(lv2, twice)));
+        List<QbFirstLaunchChecks.Problem> problems = check(document, officialTemplate(), false);
+        assertThat(codes(problems)).contains("platformAchievementKey", "platformMapLanguages",
+            "platformAchievementRule");
+        assertThat(problems).filteredOn(problem -> problem.code().equals("platformConditionRef"))
+            .extracting(QbFirstLaunchChecks.Problem::params)
+            .containsExactlyInAnyOrder(Map.of("kind", "node", "key", "nowhere"),
+                Map.of("kind", "achievement", "key", "unknown"));
+    }
+
+    @Test
+    void becomingASponsorIsNoLongerAGateOfTheMap() {
+        // The requester, 2026-12-13: its quiz is off the map; a node still naming the old gate is refused.
+        List<Map<String, Object>> nodes = List.of(mapNode("scholar", "scholar"), mapNode("referrer", "referrer"),
+            mapNode("sponsor", "sponsorApply"));
+        assertThat(check(withPlatformMap(officialQuiz("scholar"), null, nodes), officialTemplate(), false))
+            .filteredOn(problem -> problem.code().equals("platformGateUnknown"))
+            .extracting(QbFirstLaunchChecks.Problem::params).containsExactly(Map.of("gate", "sponsorApply"));
     }
 }

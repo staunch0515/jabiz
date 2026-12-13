@@ -27,10 +27,14 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
 
     /** The gate a node of the platform map is: becoming a scholar ({@code qb.tree.gate.scholar-node}). */
     public static final String GATE_SCHOLAR = "scholar";
-    /** The gate a node of the platform map is: becoming a Sponsor ({@code qb.tree.gate.sponsor-apply-node}). */
-    public static final String GATE_SPONSOR_APPLY = "sponsorApply";
-    /** The gates the official platform map must name (the requester, 2026-12-13): both, every path. */
-    public static final List<String> GATES = List.of(GATE_SCHOLAR, GATE_SPONSOR_APPLY);
+    /** The gate a node of the platform map is: referring friends ({@code qb.tree.gate.referrer-node}). */
+    public static final String GATE_REFERRER = "referrer";
+    /**
+     * The gates the official platform map must name (the requester, 2026-12-13, ㊸ v264): becoming a scholar and referring
+     * friends. Becoming a Sponsor is not on the map: Sponsors take no part in the skill maps; its quiz is a gate before
+     * onboarding, named by the publication.
+     */
+    public static final List<String> GATES = List.of(GATE_SCHOLAR, GATE_REFERRER);
 
     /**
      * A node of the official platform map, as a package's map node is written.
@@ -38,8 +42,9 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * @param key         the node's name within the configuration (publications name it as {@code platformNode})
      * @param name        its name by language
      * @param description its description by language, optional
-     * @param condition   its condition as a package writes it; none: passing a publication bound to it
-     * @param gate        {@link #GATE_SCHOLAR}, {@link #GATE_SPONSOR_APPLY} or null
+     * @param condition   its condition as a package writes it, naming the map's nodes and achievements by their keys;
+     *                    none: passing a publication bound to it
+     * @param gate        {@link #GATE_SCHOLAR}, {@link #GATE_REFERRER} or null
      */
     public record MapNode(String key, Map<String, Object> name, Map<String, Object> description,
         Map<String, Object> condition, String gate) {
@@ -55,7 +60,22 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * The official platform map (㊸), made, reviewed and put in effect by the run as the system; its gate nodes' quizzes
      * are publications of an operator's own sponsor ({@code platformNode}); once they are live the run names the gates.
      */
-    public record PlatformMap(Map<String, Object> name, Map<String, Object> description, List<MapNode> nodes) {
+    public record PlatformMap(Map<String, Object> name, Map<String, Object> description, List<MapNode> nodes,
+        List<MapAchievement> achievements) {
+
+        public PlatformMap(Map<String, Object> name, Map<String, Object> description, List<MapNode> nodes) {
+            this(name, description, nodes, List.of());
+        }
+
+        public PlatformMap {
+            nodes = List.copyOf(nodes);
+            achievements = List.copyOf(achievements);
+        }
+
+        /** The achievement with this key, if any. */
+        public java.util.Optional<MapAchievement> achievement(String key) {
+            return achievements.stream().filter(a -> Objects.equals(a.key(), key)).findFirst();
+        }
 
         /** The node of a gate, if exactly one is. */
         public java.util.Optional<MapNode> gateNode(String gate) {
@@ -69,8 +89,29 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
         }
     }
 
+    /**
+     * An achievement of the official Sponsor (the requester, 2026-12-13, ㊸c): got from the answers by its rule
+     * ({@code achievement.RecordRule}); the map's nodes name it in their conditions by its key. The official Sponsor is
+     * the lead of the default operator.
+     *
+     * @param key         its name within the configuration
+     * @param name        its name by language
+     * @param description its description by language, optional
+     * @param recordRule  its rule on the answers, as {@code QB_ACHIEVEMENT_SAVE} takes it
+     */
+    public record MapAchievement(String key, Map<String, Object> name, Map<String, Object> description,
+        Map<String, Object> recordRule) {}
+
     /** {@code startAt: launch}: the moment the run began. */
     public static final String LAUNCH = "launch";
+
+    /**
+     * {@code endAt: max}: the longest a publication may run from its start ({@code PublishingLimits.MAX_RUNNING}).
+     * The official quizzes are the gates to becoming a scholar and a Sponsor and must stay open; their date is not
+     * known when the configuration is written (the requester, 2026-12-13: the longest window, republished before it
+     * ends, operations.md).
+     */
+    public static final String MAX = "max";
 
     /**
      * @param index     its place in {@code operators}
@@ -84,6 +125,7 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * What the configuration adds to a publication of the package (the package carries no money or times).
      *
      * @param startAt {@link #LAUNCH} or a time with its offset
+     * @param endAt   {@link #MAX} or a time with its offset
      * @param prizeName the prize's name (Q123e), optional: without it the save takes the description's first sentence
      * @param digitalDelivery    a digital prize's delivery (Q119m): {@code POOL}, {@code SHARED} or
      *                           {@code SPONSOR_SENT}; null takes the package's
@@ -112,8 +154,11 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
             return LAUNCH.equals(startAt) ? launch : time(startAt);
         }
 
-        /** The end; null when not a time. */
-        public Instant end() {
+        /** The end, for a publication starting at {@code start}; null when not a time (or no start for {@link #MAX}). */
+        public Instant end(Instant start) {
+            if (MAX.equals(endAt)) {
+                return start == null ? null : start.plus(com.jabiz.quizbuks.publishing.PublishingLimits.MAX_RUNNING);
+            }
             return time(endAt);
         }
     }
@@ -176,11 +221,23 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
             nodes.add(new MapNode(text(n.get("key")), map(n.get("name")), mapOrNull(n.get("description")),
                 mapOrNull(n.get("condition")), text(n.get("gate"))));
         }
-        return new PlatformMap(map(m.get("name")), mapOrNull(m.get("description")), nodes);
+        List<MapAchievement> achievements = new ArrayList<>();
+        for (Object achievement : list(m.get("achievements"))) {
+            Map<String, Object> a = map(achievement);
+            achievements.add(new MapAchievement(text(a.get("key")), map(a.get("name")), mapOrNull(a.get("description")),
+                mapOrNull(a.get("recordRule"))));
+        }
+        return new PlatformMap(map(m.get("name")), mapOrNull(m.get("description")), nodes, achievements);
     }
 
     private static Map<String, Object> mapOrNull(Object value) {
         return value instanceof Map<?, ?> ? map(value) : null;
+    }
+
+    /** The default operator, if exactly one is. */
+    public java.util.Optional<Operator> defaultOperator() {
+        List<Operator> found = operators.stream().filter(Operator::isDefault).toList();
+        return found.size() == 1 ? java.util.Optional.of(found.getFirst()) : java.util.Optional.empty();
     }
 
     /** The operator with this key, if any. */

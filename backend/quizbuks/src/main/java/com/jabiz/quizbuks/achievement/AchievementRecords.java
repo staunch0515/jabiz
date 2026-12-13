@@ -1,6 +1,7 @@
 package com.jabiz.quizbuks.achievement;
 
 import com.jabiz.event.DomainEvent;
+import com.jabiz.param.ParamValues;
 import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
@@ -10,12 +11,14 @@ import com.jabiz.quizbuks.certification.NodeCertificates;
 import com.jabiz.quizbuks.content.QbContent;
 import com.jabiz.quizbuks.play.QbPlay;
 import com.jabiz.quizbuks.publishing.QbPublications;
+import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.tree.QbTrees;
 import com.jabiz.quizbuks.tree.TreeLighting;
 import com.jabiz.quizbuks.tree.TreeLights;
 import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.HoldLock;
+import com.jabiz.runtime.process.steps.LoadParams;
 import com.jabiz.runtime.process.steps.PublishEvent;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import java.math.BigDecimal;
@@ -76,6 +79,7 @@ public final class AchievementRecords {
     static final String NAMED = "records.named";
     static final String EARNED = "records.earned";
     static final String RECORDED = "records.recorded";
+    static final String PARAMS = "records.params";
     static final int MAX_ROWS = 5000;
 
     /** A subject to evaluate (a Taker, {@code USER}; a Sponsor's lit records only, {@code SPONSOR}). */
@@ -107,6 +111,10 @@ public final class AchievementRecords {
                     : new EvaluateOutput(List.of(), List.of(), List.of()))
                 .step("Lock the subject's lighting", HoldLock.<ProcessContext>exclusive(ctx -> subject(ctx) == null
                     ? null : QbTrees.litLockName(input(ctx).subjectKind(), subject(ctx))))
+                // The official Sponsor (whose rules may count every publisher's answers) and the scholar's gate node
+                // (where a rule counting since becoming a scholar starts): the requester, 2026-12-13.
+                .step("Load the official Sponsor and the scholar's gate", LoadParams.<ProcessContext>optional(
+                    ProcessContext::opTime, PARAMS, QbParams.ACHIEVEMENT_OFFICIAL_OWNER, QbParams.TREE_GATE_SCHOLAR))
                 .step("Load what the subject holds and answered", QueryEntities.<ProcessContext>all(
                     QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.AWARD), AchievementRecords::mine,
                         AWARDS),
@@ -178,10 +186,70 @@ public final class AchievementRecords {
             .limit(MAX_ROWS).build();
     }
 
-    /** The owners of the publications the Taker answered. */
+    /**
+     * The owners of the publications the Taker answered, and the official Sponsor once they answered anything (their
+     * rules may count every publisher's answers).
+     */
     private static List<Object> owners(ProcessContext ctx) {
-        return list(ctx, ATTEMPTS).stream().map(row -> (Object) text(row.get("publisherId")))
-            .filter(Objects::nonNull).distinct().toList();
+        List<Object> owners = new ArrayList<>(list(ctx, ATTEMPTS).stream()
+            .map(row -> (Object) text(row.get("publisherId"))).filter(Objects::nonNull).distinct().toList());
+        String official = param(ctx, QbParams.ACHIEVEMENT_OFFICIAL_OWNER);
+        if (official != null && !owners.isEmpty() && !owners.contains(official)) {
+            owners.add(official);
+        }
+        return List.copyOf(owners);
+    }
+
+    private static String param(ProcessContext ctx, String key) {
+        ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
+        Object value = params == null ? null : params.find(key, Object.class).orElse(null);
+        return value == null || value.toString().isBlank() ? null : value.toString().strip();
+    }
+
+    /**
+     * When the Taker became a scholar: the earliest lit record, not revoked, of the node {@code qb.tree.gate.scholar-node}
+     * names (its map and node both); none while the gate is unset or they have not lit it.
+     */
+    static Instant scholarSince(ProcessContext ctx) {
+        return scholarLit(ctx).map(ScholarLit::at).orElse(null);
+    }
+
+    /**
+     * When the person became a scholar and by which attempt: the earliest standing lighting of the scholar's gate. The
+     * attempt that lit it is left out of {@code sinceScholar} counts by its id (the requester, 2026-12-13: the pass that
+     * made one a scholar does not count), not by time alone: the lighting may bear its submission's time.
+     */
+    static java.util.Optional<ScholarLit> scholarLit(ProcessContext ctx) {
+        String gate = param(ctx, QbParams.TREE_GATE_SCHOLAR);
+        int slash = gate == null ? -1 : gate.indexOf('/');
+        if (slash <= 0) {
+            return java.util.Optional.empty();
+        }
+        String tree = gate.substring(0, slash);
+        String node = gate.substring(slash + 1);
+        Set<String> revoked = new LinkedHashSet<>();
+        list(ctx, LIT_REVOCATIONS).forEach(row -> revoked.add(text(row.get("litId"))));
+        return list(ctx, LITS).stream()
+            .filter(lit -> tree.equals(text(lit.get("treeId"))) && node.equals(text(lit.get("nodeId")))
+                && !revoked.contains(String.valueOf(lit.id())) && instant(lit.get("litAt")) != null)
+            .min(java.util.Comparator.comparing(lit -> instant(lit.get("litAt"))))
+            .map(lit -> new ScholarLit(instant(lit.get("litAt")), attemptOf(lit)));
+    }
+
+    /** The scholar's gate lit at this time, by this attempt (null when not by one). */
+    record ScholarLit(Instant at, String attemptId) {}
+
+    private static String attemptOf(EntityInstance lit) {
+        Object basis = lit.get("basis");
+        if (basis == null) {
+            return null;
+        }
+        try {
+            Object attempt = TreeProcesses.parse(String.valueOf(basis)).get("attemptId");
+            return attempt == null ? null : String.valueOf(attempt);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private static Set<String> held(ProcessContext ctx) {
@@ -255,9 +323,7 @@ public final class AchievementRecords {
         List<String> earned = new ArrayList<>(nodeAwards);
         earned.addAll(recordAwards);
         ctx.put(EARNED, List.copyOf(earned));
-        if (!recordAwards.isEmpty()) {
-            ctx.put(RECORDED, true);
-        }
+
         ctx.put(OUTPUT, new EvaluateOutput(nodeAwards, recordAwards, awardIds));
     }
 
@@ -270,19 +336,27 @@ public final class AchievementRecords {
             survey.put(id, QbContent.KIND_SURVEY.equals(card.get("kind")));
             treeOf.put(id, text(card.get("treeId")));
         }
+        java.util.Optional<ScholarLit> scholar = scholarLit(ctx);
+        String scholarAttempt = scholar.map(ScholarLit::attemptId).orElse(null);
         List<RecordRules.Attempt> attempts = new ArrayList<>();
+        List<RecordRules.Attempt> sinceScholar = new ArrayList<>();
         for (EntityInstance row : list(ctx, ATTEMPTS)) {
             String publication = String.valueOf((Object) row.get("publicationId"));
-            attempts.add(new RecordRules.Attempt(text(row.get("publisherId")), survey.getOrDefault(publication, true),
+            RecordRules.Attempt attempt = new RecordRules.Attempt(text(row.get("publisherId")), survey.getOrDefault(publication, true),
                 treeOf.get(publication), text(row.get("onBehalfOf")), instant(row.get("submittedAt")),
                 number(row.get("score")), number(row.get("fullScore")), Boolean.TRUE.equals(row.get("passed")),
-                text(row.get("rewardStatus")), number(row.get("reward"))));
+                text(row.get("rewardStatus")), number(row.get("reward")));
+            attempts.add(attempt);
+            if (!String.valueOf(row.id()).equals(scholarAttempt)) {
+                sinceScholar.add(attempt);
+            }
         }
         Map<String, EntityInstance> tallies = new LinkedHashMap<>();
         for (EntityInstance row : list(ctx, TALLIES)) {
             tallies.put(row.get("ownerId") + "\n" + row.get("scopeKey"), row);
         }
         Map<String, RecordRules.Tally> counted = new LinkedHashMap<>();
+        Instant scholarSince = scholar.map(ScholarLit::at).orElse(null);
         Set<String> barred = barred(ctx);
         List<String> got = new ArrayList<>();
         for (EntityInstance achievement : list(ctx, RULED)) {
@@ -295,7 +369,8 @@ public final class AchievementRecords {
             String owner = text(achievement.get("ownerId"));
             String key = owner + "\n" + rule.scopeKey();
             RecordRules.Tally tally = counted.computeIfAbsent(key, k -> {
-                RecordRules.Tally t = RecordRules.tally(attempts, owner, rule);
+                RecordRules.Tally t = RecordRules.tally(rule.sinceScholar() ? sinceScholar : attempts, owner, rule,
+                    scholarSince);
                 keep(ctx, tallies.get(k), owner, rule.scopeKey(), t);
                 return t;
             });
@@ -324,6 +399,10 @@ public final class AchievementRecords {
             values.put("basis", TreeProcesses.json(basis));
             awardIds.add(String.valueOf(ctx.changes().insert(QbAchievements.AWARD, values)));
             got.add(id);
+            if (!rule.conditionOnly()) {
+                // An achievement only conditions read (the levels' steps) issues no certificate.
+                ctx.put(RECORDED, true);
+            }
         }
         return got;
     }

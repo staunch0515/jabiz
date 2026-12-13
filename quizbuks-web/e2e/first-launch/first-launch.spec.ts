@@ -7,9 +7,9 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * F-LAUNCH Q4 (docs/quizbuks/plans/impl/F-LAUNCH.md section 9): the application started on an empty database with the
  * sample handed to the requester (docs/quizbuks/first-launch-sample/, its end date moved by
  * tools/quizbuks/first-launch-e2e-config.sh) and no first administrator. Its content phase makes the operator, its
- * lead's Sponsor with the package's quiz, graph and publication, the official platform map with its two official quizzes,
- * and names the map's nodes in the scholar and Sponsor gates (the requester, 2026-12-13). A Taker first answers the
- * official quiz that makes them a Taker, then the spring publication. The lead (account-b,
+ * lead's Sponsor with the package's quiz, graph and publication, the official platform map with its official quizzes
+ * and achievements, and names the map's nodes in the scholar and referral gates (the requester, 2026-12-13). A Taker
+ * first answers the official quiz that makes them a Taker, then the spring publication. The lead (account-b,
  * whose roles make nobody an administrator, so no operator's confirmation is needed) sets a password from the mailed
  * invitation, signs in at /admin/ and binds a second factor, and once the job jabiz.first-launch has granted the
  * configured roles signs in at /operator/ and sees their operator. Mail is read from the tests' Mailpit.
@@ -39,8 +39,12 @@ const ANSWERS: Record<string, string> = {
   'When do cherry blossoms usually bloom in Tokyo?': 'Late March',
   'What flower is in the picture below?': 'Cherry blossom',
   'Do tulips bloom in spring?': 'Yes',
-  'What are the people who answer quizzes here called?': 'Takers',
-  'What do you look at before answering?': "The Sponsor's videos and notes",
+  'What are the people who answer quizzes on QuizBuks called?': 'Takers',
+  'What can you do once you are a Taker?': "Take Sponsors' quizzes and collect the reward when you pass",
+  'In how many ways can a reward come?': 'Four: Kudos paid by the platform, cash, collecting in a shop, and digital prizes',
+  'How many times can one person answer the same quiz?': 'Once',
+  'While you answer, will the AI help pick your answers?': 'No, it answers questions about using the app and never helps answer a quiz',
+  "What can you do if you no longer want to see a Sponsor's content?": 'Block that Sponsor; a block always works',
 }
 
 /** A publication of the sample, once the content phase has put it live (503 until then). */
@@ -132,7 +136,7 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   const scholarQuiz = await livePublication(request, SCHOLAR_QUIZ)
   const me = await taker(request, 'Fumi')
   await signIn(page, '/taker/', me.email)
-  await answer(page, scholarQuiz, SCHOLAR_QUIZ, 2)
+  await answer(page, scholarQuiz, SCHOLAR_QUIZ, 6)
   await untilScholar(request, me.token)
   await answer(page, publicationId, PUBLICATION, 3)
 
