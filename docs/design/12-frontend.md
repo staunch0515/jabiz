@@ -288,7 +288,7 @@ jabizApp {
 | 前端 | 以 `VITE_JABIZ_LANGUAGES` / `VITE_JABIZ_REGION` 构建（构建时校验，`scripts/app-settings.ts`）；语言切换只列所选语言，只有一种时不显示；首次的语言、选择与账号的语言见下行（D99） |
 | 区域 | `@jabiz/client` 的 `meta/format.ts`：时间 `formatDateTime`（`en-US`：`01/31/2026, 02:05:09 PM`；无区域：`2026-01-31 14:05:09`）、日期 `formatDate`、金额 `formatAmount(value, {scale, currency?, negative: 'minus' | 'parentheses'})`（精确的十进制文本、千分位、固定小数位；财务报表用括号表示负数）；列表与详情中的金额按区域格式化 |
 | 内容语言 | 不变：多语言文本字段仍按平台的三种语言编辑（D20 第 3 条），字段声明自己的必填语言 |
-| 选哪种语言 | D99：①`auth/` 页上 URL 的 `lang`（平台的认证邮件中的链接都带邮件的语言，18 §5.6）算本人的选择；②否则这台浏览器记住的（`localStorage` 的 `jabiz.language`，来源 `jabiz.language.source`：`guess` / `choice` / `saved`）；③否则首次按 `GET /api/client/region` 的国家：中国 `zh`、日本 `ja`、其他与查不到 `en`（查到的记为 `guess`，查不到不记）。`languageReady()` 在问到时（至多 1.5 秒）完成，平台与应用的 `main.tsx` 在第一次渲染前等它 |
+| 选哪种语言 | D99：①URL 的 `ui`（邮件中进入前端的链接都带邮件的语言，18 §5.6；读后即从地址中去掉；应用的 `lang` 是内容语言，平台不读）算本人的选择；②否则这台浏览器记住的（`localStorage` 的 `jabiz.language`，来源 `jabiz.language.source`：`guess` / `choice` / `saved`）；③否则首次按 `GET /api/client/region` 的国家：中国 `zh`、日本 `ja`、其他与查不到 `en`（查到的记为 `guess`，查不到不记）。`languageReady()` 在问到时（至多 1.5 秒）完成，平台与应用的 `main.tsx` 在第一次渲染前等它 |
 | 界面语言与邮件语言 | 同一个设定：账号的 `SecUser.locale`（18 §5.6，D99 取代 D49 第 3 条）。`changeLanguage` 在登录时即保存到账号；未登录时记为 `choice`，下一次登录或注册时保存（优先于账号已有的）；否则登录与恢复会话后显示账号的语言（`AuthProvider` 调用 `syncAccountLanguage()`），账号没有语言时保存当前显示的。`setMailLanguage` 设下的也成为界面语言。不再询问：`offerMailLanguage` / `mailLanguageOffer` 是线 1.3 内保留的空函数 |
 
 扩展经 `@jabiz/admin` 使用 `formatAmount`、`formatDate`、`formatDateTime`、`enabledLanguages`。

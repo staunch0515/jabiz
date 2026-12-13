@@ -3,8 +3,8 @@ import type { Language } from './languages'
 /**
  * Where the interface language of this browser came from (decision D99):
  * - `guess`: picked by the platform on a first visit from the visitor's country; never overrides anything;
- * - `choice`: chosen by the person on this device (a language switch, or the `lang` of a mailed link to an entry's
- *   `auth/` pages) and not yet saved to their account: the next sign-in on this device saves it;
+ * - `choice`: chosen by the person on this device (a language switch, or the `ui` of a mailed link into an entry's
+ *   frontend) and not yet saved to their account: the next sign-in on this device saves it;
  * - `saved`: the account's language, or a choice already saved to it (also a language remembered before D99).
  */
 export type LanguageSource = 'guess' | 'choice' | 'saved'
@@ -63,15 +63,26 @@ export function regionLanguage(country: string | null | undefined, enabled: read
   return enabled.includes('en') ? 'en' : enabled[0]
 }
 
+/** The query parameter of a mailed link that names the mail's language (decision D99 item 3). */
+export const LINK_LANGUAGE_PARAM = 'ui'
+
 /**
- * The language a mailed link names (`?lang=`, decision D99 item 3): only on the pages of an entry's `auth/` paths
- * (sign-in and mail-link pages), only one of the application's languages; null otherwise.
+ * The language a mailed link names (`?ui=`, decision D99 item 3), on any page, if it is one of the application's;
+ * null otherwise. Never `lang`: applications use that for the language of content (a shared page), which must not set
+ * the interface.
  */
-export function linkLanguage(location: { pathname: string; search: string } | undefined,
-  enabled: readonly Language[]): Language | null {
-  if (!location || !/\/auth\//.test(location.pathname)) return null
-  const lang = new URLSearchParams(location.search).get('lang')
+export function linkLanguage(location: { search: string } | undefined, enabled: readonly Language[]): Language | null {
+  if (!location) return null
+  const lang = new URLSearchParams(location.search).get(LINK_LANGUAGE_PARAM)
   return lang && (enabled as readonly string[]).includes(lang) ? (lang as Language) : null
+}
+
+/** The address without the mail's language, once taken: a bookmark or a shared address does not carry it on. */
+export function withoutLinkLanguage(href: string): string | null {
+  const url = new URL(href)
+  if (!url.searchParams.has(LINK_LANGUAGE_PARAM)) return null
+  url.searchParams.delete(LINK_LANGUAGE_PARAM)
+  return url.pathname + url.search + url.hash
 }
 
 /** What to do once the signed-in account's language is known: show one, save one, or neither. */

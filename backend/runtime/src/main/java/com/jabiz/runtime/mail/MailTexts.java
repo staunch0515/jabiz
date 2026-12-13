@@ -242,8 +242,8 @@ public class MailTexts {
     }
 
     /**
-     * As {@link #render(MailTemplate, String, String, Map)} for a mail in {@code language}: its links to an entry's
-     * {@code auth/} pages name that language (decision D99 item 3).
+     * As {@link #render(MailTemplate, String, String, Map)} for a mail in {@code language}: its links into an entry's
+     * frontend name that language ({@code ui=}, decision D99 item 3).
      */
     public MailRenderer.Rendered render(MailTemplate template, String subject, String body, Map<String, String> values,
         java.util.Locale language) {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   accountLanguageStep, LANGUAGE_KEY, linkLanguage, readStoredLanguage, regionLanguage, SOURCE_KEY, storeLanguage,
+  withoutLinkLanguage,
 } from './choice'
 import type { Language } from './languages'
 
@@ -50,14 +51,24 @@ describe('what the browser remembers', () => {
 })
 
 describe('the language a mailed link names (decision D99 item 3)', () => {
-  it('counts on the pages of an entry’s auth path only, and only for the application’s languages', () => {
-    expect(linkLanguage({ pathname: '/portal/auth/email-link', search: '?entry=portal&token=t&lang=ja' }, ALL)).toBe('ja')
-    expect(linkLanguage({ pathname: '/auth/verify-email', search: '?lang=zh' }, ALL)).toBe('zh')
-    expect(linkLanguage({ pathname: '/portal/p/1', search: '?lang=ja' }, ALL)).toBeNull()
-    expect(linkLanguage({ pathname: '/auth/verify-email', search: '?lang=fr' }, ALL)).toBeNull()
-    expect(linkLanguage({ pathname: '/auth/verify-email', search: '?lang=ja' }, ['zh', 'en'])).toBeNull()
-    expect(linkLanguage({ pathname: '/auth/verify-email', search: '' }, ALL)).toBeNull()
+  it('is the `ui` parameter on any page, only for the application’s languages', () => {
+    expect(linkLanguage({ search: '?entry=portal&token=t&ui=ja' }, ALL)).toBe('ja')
+    expect(linkLanguage({ search: '?ui=zh' }, ALL)).toBe('zh')
+    expect(linkLanguage({ search: '?ui=fr' }, ALL)).toBeNull()
+    expect(linkLanguage({ search: '?ui=ja' }, ['zh', 'en'])).toBeNull()
+    expect(linkLanguage({ search: '' }, ALL)).toBeNull()
     expect(linkLanguage(undefined, ALL)).toBeNull()
+  })
+
+  it('never takes `lang`, which applications use for the language of content', () => {
+    expect(linkLanguage({ search: '?lang=ja' }, ALL)).toBeNull()
+  })
+
+  it('is taken out of the address, the rest kept', () => {
+    expect(withoutLinkLanguage('https://a.example/portal/auth/email-link?entry=p&token=t&ui=ja#x'))
+      .toBe('/portal/auth/email-link?entry=p&token=t#x')
+    expect(withoutLinkLanguage('https://a.example/p/1?lang=en&ui=ja')).toBe('/p/1?lang=en')
+    expect(withoutLinkLanguage('https://a.example/p/1?lang=en')).toBeNull()
   })
 })
 

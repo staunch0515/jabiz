@@ -449,8 +449,8 @@ HTML 部分转义全部文本与正文中的原始 HTML，纯文本部分为原�
 - 前端：`@jabiz/client` 的 `getMailPreferences` / `setMailPreference` / `getMailLanguage` / `setMailLanguage` / `mailLanguageOffer`，`@jabiz/ui` 的积木
   `MailPreferences`（12 §10、§12），以及 `onMailLanguageChange`（`setMailLanguage` 改了账号的语言）。通用后台的安全设置页有"邮件"一节，示范门户的账户页同样使用它。
   D99 起界面语言与邮件语言是同一个设定：切换界面语言即改邮件语言，不再询问（`mailLanguageOffer` 总是 null、`offerMailLanguage` 不做事，线 1.3 内保留）。
-- **认证链接带语言**（D99 第 3 条）：`MailRenderer` 在渲染时给指向入口 `auth/` 页的链接（`{entryUrl}auth/…`、`{entryUrl.<入口>}auth/…`）加 `lang=<邮件的语言>`（已有 `lang` 的不动），
-  管理员改过的文字与预览、试发同样如此；其他链接不加。前端只在 `auth/` 页上把它当作本人的选择。
+- **进入前端的链接带语言**（D99 第 3 条）：`MailRenderer` 在渲染时给以 `{entryUrl}` / `{entryUrl.<入口>}` 开头的链接加 `ui=<邮件的语言>`（已有 `ui` 的不动；`lang` 是应用的内容语言，照旧保留），
+  管理员改过的文字与预览、试发同样如此；`{baseUrl}`、退订与外部链接不加。前端在任何页面上把 `ui` 当作本人的选择并从地址中去掉。
 - **邮件链接开户的语言**（D99 第 4 条）：`MailMessageParams` 另给出邮件的语言（键 `jabiz.locale`，参数不可能有这个名字），`EMAIL_LINK_OPEN` 开的账号取它，邮件没有语言时才取页面给的 `locale`。
 - 示范：`commerce.order-shipped` 声明 `.entries("portal")`（客户在门户登录），后台用户的偏好中没有它。
 

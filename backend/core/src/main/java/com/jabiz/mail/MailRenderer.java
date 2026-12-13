@@ -30,19 +30,20 @@ import java.util.regex.Pattern;
  * {@code https} and {@code mailto} (or relative), and parameters in them are percent-encoded, so a value cannot turn
  * a link into {@code javascript:}. The subject is plain text on one line, cut to the configured longest subject
  * ({@code jabiz.mail.texts.max-subject-length}, {@value MailTextRules#DEFAULT_MAX_SUBJECT} characters by default).
- * Given the mail's language, every link to the pages of a sign-in entry's {@code auth/} path
- * ({@code {entryUrl}auth/…}, {@code {entryUrl.<entry>}auth/…}) gets {@code lang=<language>}, so that the page opens in
- * the language of the mail whatever the browser that opens it (decision D99 item 3); also in texts edited before.
+ * Given the mail's language, every link into a sign-in entry's frontend ({@code {entryUrl}…},
+ * {@code {entryUrl.<entry>}…}) gets {@code ui=<language>}, so that the page opens in the language of the mail whatever
+ * the browser that opens it (decision D99 item 3); also in texts edited before. Not {@code lang}: applications use that
+ * for the language of content (a shared page), which must never set the interface.
  */
 public final class MailRenderer {
 
-    /** A link target that leads to the {@code auth/} pages of a sign-in entry's frontend. */
-    private static final Pattern ENTRY_AUTH_LINK = Pattern.compile(
-        "^\\{" + MailTemplate.ENTRY_URL + "(?:\\.[a-z][a-z0-9-]{0,39})?\\}auth/");
+    /** A link target that leads into a sign-in entry's frontend. */
+    private static final Pattern ENTRY_LINK = Pattern.compile(
+        "^\\{" + MailTemplate.ENTRY_URL + "(?:\\.[a-z][a-z0-9-]{0,39})?\\}");
     /** A language code: only such a value is put into a link as it is. */
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
-    /** The query parameter that names the language of the mail a link came in. */
-    public static final String LANGUAGE_PARAM = "lang";
+    /** The query parameter that names the language of the mail a link came in: the interface's, for the page. */
+    public static final String LANGUAGE_PARAM = "ui";
     private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9+.-]*):");
     private static final Set<String> ALLOWED_SCHEMES = Set.of("http", "https", "mailto");
     private static final Parser PARSER = Parser.builder().build();
@@ -96,8 +97,8 @@ public final class MailRenderer {
     }
 
     /**
-     * As {@link #render(String, String, Map, Set, int)}, with the language of the mail: links to an entry's
-     * {@code auth/} pages get {@code lang=<language>} (decision D99 item 3) unless they name a language already.
+     * As {@link #render(String, String, Map, Set, int)}, with the language of the mail: links into an entry's frontend
+     * get {@code ui=<language>} (decision D99 item 3) unless they name one already.
      *
      * @param language the mail's language; null (or not a language code) adds nothing
      */
@@ -286,8 +287,8 @@ public final class MailRenderer {
     }
 
     /**
-     * The link with {@code lang=<language>} added to its query (before any fragment), unless its query names a
-     * language already.
+     * The link with {@code ui=<language>} added to its query (before any fragment), unless its query has it
+     * already.
      */
     static String withLanguage(String url, String language) {
         if (url.isEmpty()) {
@@ -345,7 +346,7 @@ public final class MailRenderer {
         public void visit(Link link) {
             String destination = link.getDestination();
             String filled = safeUrl(fill(destination, values, true, urlSafe));
-            if (language != null && destination != null && ENTRY_AUTH_LINK.matcher(destination).find()) {
+            if (language != null && destination != null && ENTRY_LINK.matcher(destination).find()) {
                 filled = withLanguage(filled, language);
             }
             link.setDestination(filled);

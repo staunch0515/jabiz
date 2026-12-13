@@ -168,7 +168,7 @@ export default defineConfig({
   示范门户用一个几十行的小路由（`src/router.ts`）；也可以用任何版本的 react-router。
   语言（决策 D99）：自己的语言切换只调用 `changeLanguage(lang)`——登录中即保存到账号（邮件随之改变），未登录时在下次登录时保存；登录后由 `AuthProvider` 显示账号的语言，不另写。
   首次访问按国家猜（中国中文、日本日语、其他英语）：在 `createRoot(...).render` 之前 `await languageReady()`（或 `languageReady().then(...)`），首次就显示猜出的语言。
-  不再调用 `offerMailLanguage`（D99 起不做事），也不自己画邮件语言的选择。
+  不再调用 `offerMailLanguage`（D99 起不做事），也不自己画邮件语言的选择。邮件中进入前端的链接由平台加 `ui=<邮件的语言>`，模板不写；`ui` 留给平台，应用的内容语言用别的参数（如 `lang`）。
 - **内容显示积木**（`@jabiz/ui`，16n）：`MarkdownView`（`text`、可选 `lang`；原始 HTML 一律不渲染，`javascript:` 等链接被去掉，样式随 `theme.css`）、
   `FilePreview`（`fileId`、`field`（`{ image, variants }`）、`width`：以会话取文件，图片为缩略图、可放大，其余为下载按钮），以及自己画图片时用的
   `useFileUrl(fileId, variant)`（对象 URL，卸载时释放；变体用 `@jabiz/client` 的 `previewVariant`）与 `downloadFile(fileId)`。不要从 `@jabiz/admin` 引用（它只给后台扩展）。

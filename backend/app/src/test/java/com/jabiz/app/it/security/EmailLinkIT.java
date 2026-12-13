@@ -114,7 +114,7 @@ class EmailLinkIT extends SignUpItSupport {
             .expectStatus().isAccepted();
         deliver();
         assertThat(to(email)).singleElement().satisfies(m -> assertThat(text(m))
-            .containsPattern("auth/email-link\\?entry=portal&token=[A-Za-z0-9_-]+&to=[^)\\s&]*&lang=ja"));
+            .containsPattern("auth/email-link\\?entry=portal&token=[A-Za-z0-9_-]+&to=[^)\\s&]*&ui=ja"));
         String token = token(LINK, email);
 
         anonymous("/api/auth/email-link/confirm", Map.of("token", token, "locale", "en")).expectStatus().isOk();
