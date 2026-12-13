@@ -121,15 +121,17 @@ function answerArrives(threadId = T1, over: Row = {}) {
     links: '/wallet\nhttps://evil.example/x\n//evil.example/y\n/help', ...over }))
 }
 
-function Harness({ initial = null, page = 'wallet' }: { initial?: string | null; page?: string | null }) {
+function Harness({ initial = null, page = 'wallet', draft }: { initial?: string | null; page?: string | null;
+  draft?: string }) {
   const [threadId, setThreadId] = useState<string | null>(initial)
-  return <HelpChat entry="app" page={page} threadId={threadId} onThreadChange={setThreadId} />
+  return <HelpChat entry="app" page={page} threadId={threadId} onThreadChange={setThreadId} draft={draft} />
 }
 
-function renderChat(props: { initial?: string | null; page?: string | null; noticeRead?: boolean } = {}) {
+function renderChat(props: { initial?: string | null; page?: string | null; noticeRead?: boolean; draft?: string } = {}) {
   if (props.noticeRead !== false) window.localStorage.setItem('qb.help.notice.app', '1')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}><Harness initial={props.initial} page={props.page} />
+  return render(<QueryClientProvider client={client}><Harness initial={props.initial} page={props.page}
+    draft={props.draft} />
   </QueryClientProvider>)
 }
 
@@ -145,6 +147,12 @@ describe('the AI help', () => {
     await userEvent.click(within(notice).getByTestId('help-ai-notice-ok'))
     expect(await screen.findByTestId('help-ai-form')).toBeVisible()
     expect(window.localStorage.getItem('qb.help.notice.app')).toBe('1')
+  })
+
+  it('starts with words handed in (the help\'s search, ⑦c ㊲) in the box, asking nothing until sent', async () => {
+    renderChat({ draft: 'refund' })
+    expect(await screen.findByTestId('help-ai-text')).toHaveValue('refund')
+    expect(posted('QB_HELP_ASK')).toEqual([])
   })
 
   it('asks with the page\'s name, waits for the answer, shows it as plain text with the site\'s links and reads it out',

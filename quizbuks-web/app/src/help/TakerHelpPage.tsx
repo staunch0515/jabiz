@@ -17,7 +17,7 @@ import { FAQ_CATEGORIES, pickText, readFaq, readSupportEmail, type FaqEntry } fr
 import { QB } from '../qb/messages'
 import { OUTLINE_PILL } from '../share/site/style'
 import { navigate, Redirect, useLocation } from '../qb/router'
-import { askedFrom, faqPath, HELP_ASK_PATH, helpThreadPath } from './pages'
+import { askedFrom, faqPath, HELP_ASK_PATH, HELP_DRAFT_PARAM, helpThreadPath } from './pages'
 
 /*
  * The Taker's help (board ㊲ Help, v118; Q122b): the title with its icon, a search, "Ask the AI" as a whole row, the
@@ -63,7 +63,7 @@ function AskRow() {
   const { t } = useTranslation(APP)
   const auth = useOptionalAuth()
   if (auth?.signedIn && !auth.permissions.has(HELP.use)) return null
-  const to = auth?.signedIn ? HELP_ASK_PATH : `/login?next=${encodeURIComponent(HELP_ASK_PATH)}`
+  const to = askPath(!!auth?.signedIn)
   return (
     <FrameLink to={to} className={CARD} data-testid="help-ask-row">
       <span className="bg-accent flex size-10 shrink-0 items-center justify-center rounded-full">
@@ -75,6 +75,26 @@ function AskRow() {
       </span>
       <ChevronRight aria-hidden className="text-muted-foreground size-5 shrink-0" />
     </FrameLink>
+  )
+}
+
+/** Where "Ask the AI" leads: the conversation (with words to start from), signing in first when signed out. */
+function askPath(signedIn: boolean, words?: string): string {
+  const to = words ? `${HELP_ASK_PATH}?${HELP_DRAFT_PARAM}=${encodeURIComponent(words)}` : HELP_ASK_PATH
+  return signedIn ? to : `/login?next=${encodeURIComponent(to)}`
+}
+
+/** "Ask the AI" under a search that found nothing (⑦c ㊲): the mail button's look, the search's words carried over. */
+function AskButton({ words }: { words: string }) {
+  const { t } = useTranslation(APP)
+  const auth = useOptionalAuth()
+  if (auth?.signedIn && !auth.permissions.has(HELP.use)) return null
+  return (
+    <div className="mt-2 flex">
+      <Button asChild variant="outline" className={cn(OUTLINE_PILL, 'w-full')}>
+        <FrameLink to={askPath(!!auth?.signedIn, words)} data-testid="help-empty-ask">{t('takerHelp.ask')}</FrameLink>
+      </Button>
+    </div>
   )
 }
 
@@ -157,9 +177,11 @@ export function TakerHelpPage() {
           "no skills yet"): not the centred empty state of a whole page, which stood apart from its heading. */}
       {faq.isSuccess && entries.length === 0 && (
         <p className="text-muted-foreground py-2 text-[15px] leading-6" data-testid="help-empty">
-          {q ? t('help.empty') : t('help.none')}
+          {q ? tApp('takerHelp.noMatch') : t('help.none')}
         </p>
       )}
+      {/* ⑦c's ㊲ row: a search with nothing found offers "Ask the AI" across the row, the words carried over. */}
+      {faq.isSuccess && entries.length === 0 && q && <AskButton words={q} />}
       <div className="mt-6 flex">
         <MailButton />
       </div>
@@ -177,11 +199,14 @@ export function HelpAskPage() {
   const { path, search } = useLocation()
   if (!auth?.signedIn) return <Redirect to={`/login?next=${encodeURIComponent(path + search)}`} />
   if (!auth.permissions.has(HELP.use)) return <Redirect to="/help" />
-  const threadId = new URLSearchParams(search).get(HELP_THREAD_PARAM)
+  const params = new URLSearchParams(search)
+  const threadId = params.get(HELP_THREAD_PARAM)
+  // A search that found nothing hands its words over (⑦c ㊲): in the box, not asked until sent.
+  const draft = params.get(HELP_DRAFT_PARAM)?.slice(0, 200) ?? undefined
   return (
     <section className="flex flex-col gap-4" aria-labelledby="help-ask-title" data-testid="help-ask">
       <TitleLead id="help-ask-title" title={t('takerHelp.ask')} note={t('takerHelp.askHint')} />
-      <HelpChat entry="app" page={askedFrom()} threadId={threadId}
+      <HelpChat entry="app" page={askedFrom()} threadId={threadId} draft={draft}
         onThreadChange={(next) => navigate(next ? helpThreadPath(next) : HELP_ASK_PATH, { replace: true })} />
     </section>
   )
