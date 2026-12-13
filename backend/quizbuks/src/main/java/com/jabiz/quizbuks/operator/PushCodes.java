@@ -81,6 +81,7 @@ public final class PushCodes {
         return ProcessDefinition.define(ISSUE, 1, IssueInput.class, IssueOutput.class, ProcessContext.class, pb -> {
             pb.description("Makes the operator's push code, or stops the one in use and makes a new one (board O1).")
                 .permissions(QbPermissions.OPERATOR_USE)
+                .requiresVerifiedEmail()
                 .contextFactory((start, input) -> {
                     ProcessContext ctx = new ProcessContext(start);
                     ctx.put("input", input);

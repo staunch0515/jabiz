@@ -133,10 +133,11 @@ class BecomeSponsorIT extends TreeItSupport {
         assertThat(((Number) gateAttempt(taker).get("round")).intValue()).isEqualTo(1);
         assertThat(becomeSponsorRow(taker, code)).containsEntry("passed", false).containsEntry("codeActive", true);
 
-        // Again: a new attempt, round 2; the failed one is gone.
-        String second = (String) startGate(taker, code).get("attemptId");
+        // Again, from the App's own row (no code): a new attempt, round 2, keeping the code the first try came by;
+        // the failed one is gone.
+        String second = (String) startGate(taker, null).get("attemptId");
         assertThat(second).isNotEqualTo(first);
-        assertThat(gateAttempt(taker)).containsEntry("attempt_id", second);
+        assertThat(gateAttempt(taker)).containsEntry("attempt_id", second).containsEntry("push_code", code);
         assertThat(((Number) gateAttempt(taker).get("round")).intValue()).isEqualTo(2);
         assertThat(submit(taker(taker), second, answers(true, true))).containsEntry("passed", true);
 
@@ -276,5 +277,38 @@ class BecomeSponsorIT extends TreeItSupport {
             assertThat(((Number) row.get("applied")).intValue()).isEqualTo(1);
             assertThat(((Number) row.get("approved")).intValue()).isEqualTo(1);
         });
+    }
+
+    @Test
+    @Order(7)
+    void aPassOutlivesTheQuizPublishedAgainAndAnAttemptGoesOnAfterItsCodeStopped() {
+        NewOperator operator = officialOperator("Q124 again");
+        String lead = memberSession(operator.leadId(), operator.operatorId());
+        String code = issue(lead, false);
+        String passer = verifiedUser(unique("q124-again"));
+        passSponsorGate(code, passer);
+        // The pass is recorded apart from the attempt, with its code.
+        assertThat(query("SELECT * FROM qb_become_sponsor_pass WHERE user_id = ?", passer)).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("push_code", code)
+                .containsEntry("publication_id", sponsorGate().publicationId()));
+
+        // An attempt in progress, begun by the code, goes on after the code is stopped (only new starts are refused).
+        String answering = verifiedUser(unique("q124-going"));
+        profile(answering, "JP");
+        String going = (String) startGate(answering, code).get("attemptId");
+        issue(lead, true);
+        assertThat(startGate(answering, code)).containsEntry("attemptId", going);
+
+        // The official quiz is published again: the parameter names another publication. The pass still counts.
+        nameSponsorGate(java.util.UUID.randomUUID().toString());
+        try {
+            assertThat(becomeSponsorRow(passer, null)).containsEntry("passed", true)
+                .containsEntry("operatorReason", "PUSH");
+            applied(passer);
+            assertThat(assignment(passer)).containsEntry("operator_id", operator.operatorId())
+                .containsEntry("assigned_by", QbOperators.BY_PUSH_PREFIX + code);
+        } finally {
+            nameSponsorGate(sponsorGate().publicationId());
+        }
     }
 }

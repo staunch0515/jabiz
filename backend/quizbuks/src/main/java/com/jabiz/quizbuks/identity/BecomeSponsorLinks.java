@@ -10,7 +10,9 @@ import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.play.BecomeSponsorPass;
 import com.jabiz.runtime.mail.SendMail;
 
+import com.jabiz.runtime.EntityInstance;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -56,6 +58,7 @@ public final class BecomeSponsorLinks {
         @jakarta.validation.constraints.NotNull java.time.Instant requestedAt) {}
 
     static final String INPUT = AccountEditing.INPUT;
+    static final String BAN = "becomeSponsorBan";
 
     private BecomeSponsorLinks() {}
 
@@ -109,6 +112,12 @@ public final class BecomeSponsorLinks {
                 })
                 .outputMapper(ctx -> new SendOutput(sending(ctx)));
             AccountEditing.loadUser(pb, ctx -> ctx.get(INPUT, MailInput.class).userId());
+            // The record read again, not the event (identity/CLAUDE.md): still passed, and not banned since.
+            BecomeSponsorPass.load(pb, ctx -> ctx.get(INPUT, MailInput.class).userId(), ctx -> true);
+            pb.step("Load the ban", com.jabiz.runtime.process.steps.QueryEntities.<ProcessContext>of(
+                QbAccounts.defaultDataset(QbAccounts.BAN), ctx -> com.jabiz.query.EntityQuery.builder()
+                    .where(new com.jabiz.query.QueryPredicate.In("userId",
+                        AccountEditing.uuids(ctx.get(INPUT, MailInput.class).userId()))).limit(1).build(), BAN));
             pb.step("Mail the link", SendMail.<ProcessContext>when(BecomeSponsorLinks::sending, OPEN,
                 ctx -> MailRecipient.user(ctx.get(INPUT, MailInput.class).userId()),
                 Map.of(MailTemplate.ENTRY_PARAM, ctx -> ENTRY, MailTemplate.RETURN_PARAM, ctx -> to)));
@@ -118,7 +127,10 @@ public final class BecomeSponsorLinks {
     /** An account with an address, asked for within the link's validity (a later request sends its own). */
     private static boolean sending(ProcessContext ctx) {
         MailInput input = ctx.get(INPUT, MailInput.class);
-        return AccountEditing.hasAddress(ctx) && !input.requestedAt().plus(LINK_VALIDITY).isBefore(ctx.opTime());
+        List<EntityInstance> bans = ctx.contains(BAN) ? ctx.get(BAN, List.class) : List.of();
+        return AccountEditing.hasAddress(ctx) && !input.requestedAt().plus(LINK_VALIDITY).isBefore(ctx.opTime())
+            && (!BecomeSponsorPass.gated(ctx) || BecomeSponsorPass.passed(ctx) != null)
+            && !BanRules.banned(bans.isEmpty() ? null : bans.getFirst().attributes());
     }
 
     private static String caller(ProcessContext ctx) {

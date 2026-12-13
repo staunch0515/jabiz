@@ -142,9 +142,8 @@ public final class GatePassGrants {
     }
 
     private static Instant passedAt(ProcessContext ctx) {
-        EntityInstance passed = BecomeSponsorPass.passed(ctx);
-        Object at = passed == null ? null : passed.get("submittedAt");
-        return at instanceof Instant instant ? instant : ctx.opTime();
+        Instant at = BecomeSponsorPass.passedAt(ctx);
+        return at == null ? ctx.opTime() : at;
     }
 
     private static String sponsorId(ProcessContext ctx) {

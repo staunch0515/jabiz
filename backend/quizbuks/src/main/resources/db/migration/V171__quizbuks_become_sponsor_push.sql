@@ -27,3 +27,18 @@ ALTER TABLE qb_attempt ADD COLUMN round numeric(5, 0);
 
 -- What the operator tells the sponsors it looks after (board S5b "你的运营商"), in its own words.
 ALTER TABLE qb_operator ADD COLUMN intro varchar(1000);
+
+-- A person's first pass of the gate quiz, kept apart from the attempt: the official quiz runs at most a year and is
+-- published again under a new id (operations.md §7.64), and the parameter then names the new one; a pass of an
+-- earlier one still counts, and its push code still decides the operator. One row per person, written once by the
+-- consumer of the pass's event (play.BecomeSponsorPasses); until it is written, the attempt of the publication the
+-- parameter names counts.
+CREATE TABLE qb_become_sponsor_pass (
+    user_id        varchar(128) PRIMARY KEY,
+    attempt_id     varchar(36)  NOT NULL,
+    publication_id varchar(36)  NOT NULL,
+    push_code      varchar(16),
+    trial_key      varchar(64),
+    passed_at      timestamptz  NOT NULL,
+    version        bigint       NOT NULL
+);

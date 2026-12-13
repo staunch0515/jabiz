@@ -9,6 +9,7 @@ import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.wallet.QbWallets;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.QueryEntities;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
@@ -28,6 +29,7 @@ public final class BecomeSponsorPass {
 
     private static final String PARAM = "becomeSponsor.param";
     private static final String PASSES = "becomeSponsor.passes";
+    private static final String RECORD = "becomeSponsor.record";
     private static final String CODE = "becomeSponsor.code";
     private static final String OPERATOR = "becomeSponsor.operator";
 
@@ -49,7 +51,11 @@ public final class BecomeSponsorPass {
                     .where(new QueryPredicate.And(List.of(
                         new QueryPredicate.In("userId", when.test(ctx) ? List.of(userId.apply(ctx)) : List.of()),
                         new QueryPredicate.Eq("passed", true),
-                        new QueryPredicate.IsNotNull("round")))).limit(20).build(), PASSES)))
+                        new QueryPredicate.IsNotNull("round")))).limit(20).build(), PASSES),
+                // The recorded first pass (BecomeSponsorPasses), of whichever publication the gate was then.
+                QueryEntities.query(QbPlay.defaultDataset(QbPlay.SPONSOR_GATE_PASS), ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.In("userId", when.test(ctx) ? List.of(userId.apply(ctx)) : List.of()))
+                    .limit(1).build(), RECORD)))
             .step("Load the push code it came by", QueryEntities.<ProcessContext>of(
                 QbOperators.defaultDataset(QbOperators.PUSH_CODE), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("code", codeOf(ctx))).limit(1).build(), CODE))
@@ -66,15 +72,35 @@ public final class BecomeSponsorPass {
         return publication(ctx) != null;
     }
 
-    /** The person's attempt that passed the gate quiz the parameter names now; null when none. */
+    /**
+     * The person's first pass: the recorded one ({@link QbPlay#SPONSOR_GATE_PASS}, whatever publication the gate was
+     * then), else, until it is recorded, their attempt that passed the quiz the parameter names now; null when none.
+     * Both carry {@code pushCode} and {@code trialKey}; the time is {@link #passedAt}.
+     */
     public static EntityInstance passed(ProcessContext ctx) {
         String publication = publication(ctx);
         if (publication == null) {
             return null;
         }
+        EntityInstance recorded = PlaySteps.first(ctx, RECORD);
+        if (recorded != null) {
+            return recorded;
+        }
         return PlaySteps.list(ctx, PASSES).stream()
             .filter(attempt -> publication.equalsIgnoreCase(String.valueOf((Object) attempt.get("publicationId"))))
             .findFirst().orElse(null);
+    }
+
+    /** When the first pass was submitted; null without one. */
+    public static Instant passedAt(ProcessContext ctx) {
+        EntityInstance pass = passed(ctx);
+        Object at = pass == null ? null : pass.get(pass.get("passedAt") != null ? "passedAt" : "submittedAt");
+        return switch (at) {
+            case null -> null;
+            case Instant instant -> instant;
+            case java.time.OffsetDateTime time -> time.toInstant();
+            default -> Instant.parse(String.valueOf(at));
+        };
     }
 
     /** The push code the pass carries; null when it came from the App (no code). */

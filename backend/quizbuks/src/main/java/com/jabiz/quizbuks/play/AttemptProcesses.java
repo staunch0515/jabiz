@@ -312,9 +312,12 @@ public final class AttemptProcesses {
                 })
                 // F-S4a: a challenge is the operator's Sponsors', answered in the Sponsor app (SponsorPlay).
                 .compute("Refuse a challenge", (metadata, ctx) -> refuseChallenge(ctx))
-                .compute("Refuse a push code no longer in use", (metadata, ctx) -> SponsorGate.refuseStoppedCode(
-                    ctx, ctx.get(PUB_KEY), ctx.get(INPUT) instanceof PublicationRef ref ? ref.pushCode() : null))
                 .compute("Continue an attempt in progress", (metadata, ctx) -> resume(ctx))
+                // Only a new attempt (or round) is refused a stopped code: one in progress, begun while the code
+                // worked, is continued whatever the link still says.
+                .compute("Refuse a push code no longer in use", (metadata, ctx) -> SponsorGate.refuseStoppedCode(
+                    ctx, ctx.get(PUB_KEY), ctx.contains(NEW) && ctx.get(INPUT) instanceof PublicationRef ref
+                        ? ref.pushCode() : null))
                 // F-S8: a new start of a publication the caller blocked (its publication, quiz, sponsor or video's
                 // provider) is refused, whatever it pays. A caller without blocks sends nothing more (the first read
                 // said so); with blocks, one statement before any lock reads those covering the card.
@@ -461,9 +464,6 @@ public final class AttemptProcesses {
 
     /** An attempt of the caller's already exists: continue it while in time, else refuse; or note a new start. */
     static void resume(ProcessContext ctx) {
-        if (ctx.hasViolations()) {
-            return;
-        }
         EntityInstance mine = first(ctx, MINE);
         if (SponsorGate.retries(ctx, mine)) {
             // Q124 (board ㉕+f): the gate quiz not passed is tried again, the next round replacing this attempt.
@@ -613,8 +613,12 @@ public final class AttemptProcesses {
         if (ctx.contains(ON_BEHALF_OF)) {
             values.put("onBehalfOf", ctx.get(ON_BEHALF_OF));
         }
-        if (gate && ctx.get(INPUT) instanceof PublicationRef ref) {
-            SponsorGate.values(values, round, ref.pushCode(), ref.trialKey());
+        if (gate) {
+            // A round started without a code (the App's own row) keeps the code and trial of the try it replaces:
+            // the operator is the one whose link brought the person, whichever round passes.
+            PublicationRef ref = ctx.get(INPUT) instanceof PublicationRef gateRef ? gateRef : null;
+            SponsorGate.values(values, round, SponsorGate.carried(ref == null ? null : ref.pushCode(), replaced,
+                "pushCode"), SponsorGate.carried(ref == null ? null : ref.trialKey(), replaced, "trialKey"));
         }
         if (replaced != null) {
             // One attempt per taker and publication (the unique constraint): the try that failed makes way.

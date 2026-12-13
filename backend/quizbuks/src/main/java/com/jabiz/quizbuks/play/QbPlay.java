@@ -18,6 +18,9 @@ public final class QbPlay {
     public static final String VIEW = "QbPublicationView";
     public static final String STATS = "QbPublicationStats";
     public static final String STATS_RUN = "QbStatsRun";
+    /** Q124: a person's first pass of the gate quiz of becoming a Sponsor. */
+    public static final String SPONSOR_GATE_PASS = "QbBecomeSponsorPass";
+    public static final String TAKER_SPONSOR_GATE_PASS = "urn:jabiz:dataset:taker:" + SPONSOR_GATE_PASS;
 
     public static final String ATTEMPT_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:attempt-status";
     public static final String REWARD_STATUS_DICTIONARY = "urn:jabiz:dict:quizbuks:reward-status";
@@ -179,6 +182,30 @@ public final class QbPlay {
             .filters("job")
             .sorts("job", "refreshedAt")
             .defaultSort("job", true));
+    });
+
+    /**
+     * Q124: a person's first pass of the gate quiz of becoming a Sponsor (one row per person, written once by
+     * {@link BecomeSponsorPasses}), which outlives the publication: the parameter names a new one when the official quiz
+     * is published again. It carries the push code and trial key the attempt that passed was started with.
+     */
+    public static final EntityDefinition SPONSOR_GATE_PASS_ENTITY = EntityDefinition.define(SPONSOR_GATE_PASS, eb -> {
+        eb.physicalTable("qb_become_sponsor_pass");
+        eb.primaryKey("userId");
+        eb.field("userId", f -> f.physicalColumn("user_id").immutable(true).required(true).asText(128));
+        eb.field("attemptId", f -> f.physicalColumn("attempt_id").immutable(true).required(true).asText(36));
+        eb.field("publicationId", f -> f.physicalColumn("publication_id").immutable(true).required(true)
+            .asText(36));
+        eb.field("pushCode", f -> f.physicalColumn("push_code").immutable(true).asText(16));
+        eb.field("trialKey", f -> f.physicalColumn("trial_key").immutable(true).asText(64));
+        eb.field("passedAt", f -> f.physicalColumn("passed_at").immutable(true).required(true)
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.listView("default", lv -> lv
+            .columns("userId", "publicationId", "pushCode", "passedAt")
+            .filters("userId", "publicationId", "pushCode", "passedAt")
+            .sorts("passedAt")
+            .defaultSort("passedAt", false));
     });
 
     private QbPlay() {}

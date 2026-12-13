@@ -394,7 +394,14 @@ public final class AttemptFinishing {
             .step("Announce a digital prize", PublishEvent.<ProcessContext>when(
                 ctx -> announced(ctx, RewardStatus.DIGITAL), DIGITAL_EVENT, AttemptFinishing::payload))
             .step("Announce a pass of a node", PublishEvent.<ProcessContext>when(AttemptFinishing::passedANode,
-                TREE_PASSED_EVENT, AttemptFinishing::nodePayload));
+                TREE_PASSED_EVENT, AttemptFinishing::nodePayload))
+            // Q124: a pass of the gate quiz of becoming a Sponsor (its attempts alone carry a round) is recorded apart
+            // from the attempt, in a transaction of its own (BecomeSponsorPasses); no other attempt writes more.
+            .step("Announce a pass of the gate quiz", PublishEvent.<ProcessContext>when(
+                ctx -> plan(ctx) != null && BecomeSponsorPasses.announces(plan(ctx).attempt(), plan(ctx).passed()),
+                BecomeSponsorPasses.PASSED_EVENT, ctx -> Map.of(
+                    "attemptId", String.valueOf(plan(ctx).attempt().id()),
+                    "userId", String.valueOf((Object) plan(ctx).attempt().get("userId")))));
     }
 
     private static Plan plan(ProcessContext ctx) {

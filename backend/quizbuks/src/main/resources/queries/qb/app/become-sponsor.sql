@@ -3,16 +3,18 @@ id: qb.app.become-sponsor
 description: >-
   Q124 (boards ㉕+, ㉕+a–h, ㉖+'s row 成为发起方): the App's page of becoming a Sponsor, one row. The gate quiz (the
   controlled parameter qb.become-sponsor.publication; gated false without it), the caller's attempt of it (none, going
-  on, finished and not passed: another round may start (㉕+f), passed: the first pass, final), the push code the page
+  on, finished and not passed: another round may start (㉕+f), passed: the first pass, final), passed also when the
+  first pass is recorded for an earlier publication of the quiz (QbBecomeSponsorPass), the push code the page
   came with (?op=, /r/<code>) and whether it still works (㉕+c), and the operator that will review the application as
   QB_SPONSOR_APPLY assigns it: the caller's own when they have one (an existing Sponsor keeps theirs), else the operator
   of the code the pass carried, else (before a pass) of the code given, while it runs and takes Sponsors, else the
   operator of new Sponsors (the platform's). Never the person's choice. The platform fee Kudos are
   qb.app.become-sponsor-grant at passedAt (else now); the quiz's card is qb.app.publication.
-entities: [SysParam, QbAttempt, QbSponsor, QbSponsorOperator, QbOperator, QbOperatorPushCode]
+entities: [SysParam, QbAttempt, QbBecomeSponsorPass, QbSponsor, QbSponsorOperator, QbOperator, QbOperatorPushCode]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
+  QbBecomeSponsorPass: urn:jabiz:dataset:taker:QbBecomeSponsorPass
   QbSponsor: urn:jabiz:dataset:sponsor:QbSponsor
   QbSponsorOperator: urn:jabiz:dataset:sponsor:QbSponsorOperator
   QbOperator: urn:jabiz:dataset:default:QbOperator
@@ -41,8 +43,8 @@ permissions: [qb.play]
 ---*/
 -- One row. operatorReason: ASSIGNED (the caller's own operator), PUSH (the code's: the pass's, else the one given),
 -- FALLBACK (the code's operator no longer takes Sponsors: the platform's; the application tells them), PLATFORM (no
--- code). A code is active while not stopped and its operator runs; codeOperatorName is null for a stopped one (㉕+c
--- names nobody). The rule is SponsorProcesses.operatorOf's (BecomeSponsorIT compares).
+-- code). A code is active while not stopped and its operator runs; codeOperatorName is null for a stopped one and for a
+-- suspended operator's (㉕+c names nobody). The rule is SponsorProcesses.operatorOf's (BecomeSponsorIT compares).
 WITH param AS (
     SELECT lower(btrim(max(CAST(p.{{SysParam.value}} AS text)))) AS value
     FROM {{SysParam}} p
@@ -54,21 +56,31 @@ WITH param AS (
     FROM {{QbAttempt}} a, param
     WHERE CAST(a.{{QbAttempt.publicationId}} AS text) = param.value
     LIMIT 1
+), rec AS (
+    -- The recorded first pass (of whichever publication the gate named then): it decides once written.
+    SELECT r.{{QbBecomeSponsorPass.passedAt}} AS passed_at, r.{{QbBecomeSponsorPass.pushCode}} AS push_code
+    FROM {{QbBecomeSponsorPass}} r LIMIT 1
+), first_pass AS (
+    SELECT passed_at, push_code FROM rec
+    UNION ALL
+    SELECT submitted_at, push_code FROM mine WHERE passed AND NOT EXISTS (SELECT 1 FROM rec)
 ), given AS (
     SELECT c.{{QbOperatorPushCode.operatorId}} AS operator_id,
            c.{{QbOperatorPushCode.stoppedAt}} IS NULL AND o.{{QbOperator.status}} = 'ACTIVE' AS active,
-           CASE WHEN c.{{QbOperatorPushCode.stoppedAt}} IS NULL THEN o.{{QbOperator.name}} END AS operator_name
+           CASE WHEN c.{{QbOperatorPushCode.stoppedAt}} IS NULL AND o.{{QbOperator.status}} = 'ACTIVE'
+                THEN o.{{QbOperator.name}} END AS operator_name
     FROM {{QbOperatorPushCode}} c
     JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = c.{{QbOperatorPushCode.operatorId}}
     WHERE CAST(:code AS text) IS NOT NULL AND c.{{QbOperatorPushCode.code}} = upper(btrim(CAST(:code AS text)))
 ), used AS (
-    -- The code that decides: the pass's (permanent, even stopped since), else the one given.
+    -- The code that decides: the pass's (permanent, even stopped since); before a pass the one given, else the one
+    -- the try that failed was started with (a new round keeps it, AttemptProcesses).
     SELECT c.{{QbOperatorPushCode.operatorId}} AS operator_id
     FROM {{QbOperatorPushCode}} c
-    WHERE c.{{QbOperatorPushCode.code}} = coalesce(
-        (SELECT push_code FROM mine WHERE passed),
-        CASE WHEN NOT coalesce((SELECT passed FROM mine), false)
-             THEN (SELECT CAST(upper(btrim(CAST(:code AS text))) AS varchar(16)) WHERE (SELECT active FROM given)) END)
+    WHERE c.{{QbOperatorPushCode.code}} = CASE WHEN EXISTS (SELECT 1 FROM first_pass)
+        THEN (SELECT push_code FROM first_pass)
+        ELSE coalesce((SELECT CAST(upper(btrim(CAST(:code AS text))) AS varchar(16)) WHERE (SELECT active FROM given)),
+                      (SELECT push_code FROM mine)) END
 ), used_running AS (
     SELECT used.operator_id FROM used JOIN {{QbOperator}} o
         ON CAST(o.{{QbOperator.operatorId}} AS text) = used.operator_id
@@ -93,9 +105,9 @@ SELECT
     CAST(CASE WHEN coalesce(param.value, '') <> '' THEN param.value END AS varchar(36)) AS publicationId,
     (SELECT attempt_id FROM mine) AS attemptId,
     (SELECT status FROM mine) AS attemptStatus,
-    coalesce((SELECT passed FROM mine), false) AS passed,
+    EXISTS (SELECT 1 FROM first_pass) AS passed,
     (SELECT round FROM mine) AS round,
-    (SELECT submitted_at FROM mine WHERE passed) AS passedAt,
+    (SELECT passed_at FROM first_pass) AS passedAt,
     CAST(:code AS text) IS NOT NULL AS codeGiven,
     coalesce((SELECT active FROM given), false) AS codeActive,
     (SELECT operator_name FROM given) AS codeOperatorName,

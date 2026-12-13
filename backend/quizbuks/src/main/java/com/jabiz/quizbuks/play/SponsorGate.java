@@ -87,6 +87,15 @@ public final class SponsorGate {
         return round <= 1 ? publicationId : publicationId + "#" + round;
     }
 
+    /** What a new round records: the value given, else the one of the attempt it replaces (null: none). */
+    static String carried(String given, EntityInstance replaced, String field) {
+        if (given != null && !given.isBlank()) {
+            return given;
+        }
+        Object before = replaced == null ? null : replaced.get(field);
+        return before == null ? null : before.toString();
+    }
+
     /** The values a gate attempt adds to its insert: its round, code and trial key. */
     static void values(Map<String, Object> values, int round, String code, String trialKey) {
         values.put("round", BigDecimal.valueOf(round));

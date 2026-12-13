@@ -13,8 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * F-S2c2b (D7), Q124: applying to become a Sponsor from the App (the Sponsor entry's signed-in join) is open only to
  * whoever passed the gate quiz the controlled parameter {@value QbParams#BECOME_SPONSOR_PUBLICATION} names, through
  * the platform's sign-up guard (its loads by the parameter's value, platform decision D80). Closed while the parameter
- * is absent (the default), malformed or names another quiz; a failed attempt does not open it. An approved onboarding
- * joins without it (the first launch's sponsors, Q119m).
+ * is absent (the default) and to whoever has not passed; a failed attempt does not open it. The recorded first pass
+ * keeps it open when the quiz is published again and the parameter names the new one. An approved onboarding joins
+ * without it (the first launch's sponsors, Q119m).
  */
 // The Sponsor entry takes registrations (the signed-in join needs it), as in production.
 @org.springframework.test.context.TestPropertySource(properties = "jabiz.security.entries.sponsor.self-registration=true")
@@ -59,18 +60,22 @@ class SponsorApplyGateIT extends TreeItSupport {
         profile(failed, "JP");
         assertThat(play(failed, gate.publicationId(), true, false)).containsEntry("passed", false);
 
-        // A malformed value: closed, even to who passed.
-        nameSponsorGate("NOT-A-PUBLICATION");
-        refused(passer);
-        // Another quiz named: who passed the old one does not count.
-        nameSponsorGate(java.util.UUID.randomUUID().toString());
-        refused(passer);
-
         // Named: open to whoever passed it, closed to the others and to a failed attempt.
-        nameSponsorGate(gate.publicationId());
         refused(other);
         refused(failed);
         joined(passer);
+
+        // The quiz published again (another publication named): the recorded pass still counts; the others stay out.
+        String later = verifiedUser(unique("q124-later"));
+        unlockSponsor(later);
+        nameSponsorGate(java.util.UUID.randomUUID().toString());
+        try {
+            joined(later);
+            refused(other);
+            refused(failed);
+        } finally {
+            nameSponsorGate(gate.publicationId());
+        }
     }
 
     @Test

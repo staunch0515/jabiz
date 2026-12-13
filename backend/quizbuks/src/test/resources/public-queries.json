@@ -466,7 +466,7 @@
     }
   }, {
     "cacheSeconds" : 60,
-    "description" : "A trial quiz a prospecting mail sent (Q48c), by the random key of its link; Q119h (board S4): with the site it was made from and the operator that prepared it (the default operator's trial names the platform instead)",
+    "description" : "A trial quiz a prospecting mail sent (Q48c), by the random key of its link; Q119h (board S4): with the site it was made from and the operator that prepared it (the default operator's trial names the platform instead). Q124 (decision 3): the operator's push code in use, which the page's sign-up link carries (/r/<code>?src=<key>): whoever passes the gate quiz by it becomes that operator's Sponsor; none when the operator has none in use (the link has no code)",
     "id" : "qb.public.prospect-trial",
     "list" : {
       "filters" : [ ],
@@ -504,6 +504,11 @@
       },
       "operatorName" : {
         "maxLength" : 200,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "pushCode" : {
+        "maxLength" : 10,
         "multiline" : false,
         "type" : "text"
       },
@@ -734,6 +739,40 @@
       },
       "shopUrl" : {
         "maxLength" : 300,
+        "multiline" : false,
+        "type" : "text"
+      }
+    }
+  }, {
+    "cacheSeconds" : 60,
+    "description" : "Q124 (boards ㉕+, ㉕+c): an operator's push code, by the code in the link (/r/<code>), before anyone signs in: the operator's name (\"由 … 推荐\") and whether the code still works",
+    "id" : "qb.public.push-code",
+    "list" : {
+      "filters" : [ ],
+      "sorts" : [ ]
+    },
+    "params" : {
+      "code" : {
+        "kind" : {
+          "maxLength" : 10,
+          "multiline" : false,
+          "type" : "text"
+        },
+        "list" : false,
+        "required" : true
+      }
+    },
+    "results" : {
+      "active" : {
+        "type" : "bool"
+      },
+      "code" : {
+        "maxLength" : 10,
+        "multiline" : false,
+        "type" : "text"
+      },
+      "operatorName" : {
+        "maxLength" : 200,
         "multiline" : false,
         "type" : "text"
       }

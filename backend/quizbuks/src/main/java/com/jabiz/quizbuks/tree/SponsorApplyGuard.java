@@ -45,6 +45,8 @@ class SponsorApplyGuard implements SignUpGuard {
     static final String DIRECT_OF = "directSponsorOf";
     static final String ONBOARDING = "sponsorOnboarding";
     static final String PASS = "gatePass";
+    /** The recorded first pass (one row at most), of whichever publication the gate named then. */
+    static final String RECORD = "gatePassRecord";
     /** The refusal's code: its texts are {@code SIGN_UP_REFUSED.reason.<code>} in the three languages. */
     static final String REASON = "qb.certification-required";
     /** The refusal of a new account while the gate is named: it passes the quiz in the App first. */
@@ -69,6 +71,7 @@ class SponsorApplyGuard implements SignUpGuard {
     public List<SignInLoad> loads() {
         return List.of(SignInLoad.of(DIRECT_OF, QbOperators.defaultDataset(QbOperators.OPERATOR), "directSponsorId"),
             SignInLoad.of(ONBOARDING, QbAccounts.defaultDataset(QbAccounts.SPONSOR), "userId"),
+            SignInLoad.of(RECORD, QbPlay.defaultDataset(QbPlay.SPONSOR_GATE_PASS), "userId"),
             SignInLoad.of(PASS, QbPlay.defaultDataset(QbPlay.ATTEMPT), "userId")
                 .whereParam("publicationId", GATE, PUBLICATION));
     }
@@ -92,7 +95,8 @@ class SponsorApplyGuard implements SignUpGuard {
         if (!attempt.existingUser()) {
             return SignUpDecision.refuse(REASON_NEW);
         }
-        return attempt.rows(PASS).stream().anyMatch(row -> Boolean.TRUE.equals(row.get("passed")))
+        return !attempt.rows(RECORD).isEmpty()
+            || attempt.rows(PASS).stream().anyMatch(row -> Boolean.TRUE.equals(row.get("passed")))
             ? SignUpDecision.ALLOW : SignUpDecision.refuse(REASON);
     }
 }

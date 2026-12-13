@@ -7,10 +7,11 @@ description: >-
   change): the caller's own if they have one, else the operator of the push code the passing attempt carried (while it
   runs), else the operator of new Sponsors. The platform fee Kudos the pass earned: qb.sponsor.become-sponsor-grant at
   passedAt (frozen at the pass)
-entities: [SysParam, QbAttempt, QbPublicationCard, QbSponsorOperator, QbOperator, QbOperatorPushCode]
+entities: [SysParam, QbAttempt, QbBecomeSponsorPass, QbPublicationCard, QbSponsorOperator, QbOperator, QbOperatorPushCode]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
+  QbBecomeSponsorPass: urn:jabiz:dataset:taker:QbBecomeSponsorPass
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbSponsorOperator: urn:jabiz:dataset:sponsor:QbSponsorOperator
   QbOperator: urn:jabiz:dataset:default:QbOperator
@@ -34,17 +35,23 @@ list:
 permissions: [qb.sponsor.me]
 ---*/
 -- One row. The rule is SponsorProcesses.operatorOf's and SponsorApplyGuard's (BecomeSponsorIT compares): no parameter,
--- no gate (gated false); with one, open when the caller's attempt of the publication it names passed (that attempt is
--- the first pass: a passed attempt is never replaced). operatorReason: ASSIGNED (the caller has an operator already),
+-- no gate (gated false); with one, open when the caller's first pass is recorded (QbBecomeSponsorPass, of whichever
+-- publication the gate named then) or, until it is, their attempt of the publication it names passed (a passed
+-- attempt is never replaced). operatorReason: ASSIGNED (the caller has an operator already),
 -- PUSH (the push code's operator), FALLBACK (the code's operator no longer runs: the platform's), PLATFORM (no code).
 WITH param AS (
     SELECT lower(btrim(max(CAST(p.{{SysParam.value}} AS text)))) AS value
     FROM {{SysParam}} p
     WHERE p.{{SysParam.paramKey}} = 'qb.become-sponsor.publication'
 ), passed AS (
-    SELECT a.{{QbAttempt.submittedAt}} AS passed_at, a.{{QbAttempt.pushCode}} AS push_code
+    SELECT r.{{QbBecomeSponsorPass.passedAt}} AS passed_at, r.{{QbBecomeSponsorPass.pushCode}} AS push_code
+    FROM {{QbBecomeSponsorPass}} r, param
+    WHERE coalesce(param.value, '') <> ''
+    UNION ALL
+    SELECT a.{{QbAttempt.submittedAt}}, a.{{QbAttempt.pushCode}}
     FROM {{QbAttempt}} a, param
     WHERE CAST(a.{{QbAttempt.publicationId}} AS text) = param.value AND a.{{QbAttempt.passed}}
+      AND NOT EXISTS (SELECT 1 FROM {{QbBecomeSponsorPass}})
     LIMIT 1
 ), own AS (
     SELECT so.{{QbSponsorOperator.operatorId}} AS operator_id FROM {{QbSponsorOperator}} so LIMIT 1
