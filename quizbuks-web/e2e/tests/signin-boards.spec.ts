@@ -142,7 +142,8 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
   })
 
   test('㉟i: a Sponsor\'s address continues as a Taker with the same account', async ({ page, request }) => {
-    const email = await verifiedUser(request, 'sponsor', 'Board sponsor')
+    // A Sponsor whose account is in Chinese: the mailed link opens its page in the account's language (D99).
+    const email = await verifiedUser(request, 'sponsor', 'Board sponsor', 'zh')
     await page.goto('/taker/login')
     await page.getByTestId('continue-email').fill(email)
     await page.getByTestId('continue-form').locator('button[type="submit"]').click()

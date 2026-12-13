@@ -110,10 +110,15 @@ async function answer(page: Page, publicationId: string, name: string, count: nu
 }
 
 /** Fills in and sends a sign-in page's password form (`/admin/login`, `/operator/login`). */
+/**
+ * Signs the lead in. Their account is in Chinese (the sample's), and since platform D99 the mailed links carry the
+ * account's language (`ui=zh`), which the pages of this origin then keep as the person's choice: the lead's pages are
+ * in Chinese, whatever the browser says.
+ */
 async function submitPassword(page: Page, userName: string) {
-  await page.getByPlaceholder('User name', { exact: true }).fill(userName)
-  await page.getByPlaceholder('Password', { exact: true }).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByPlaceholder('用户名', { exact: true }).fill(userName)
+  await page.getByPlaceholder('密码', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
 }
 
 test('a first launch from the sample: a Taker answers, the lead accepts the invitation and sees the operator', async ({
@@ -144,9 +149,12 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     const invitation = await mailTo(request, LEAD, INVITATION)
     const link = linkIn(invitation.text, '/auth/invitation')
     expect(link.pathname).toBe('/admin/auth/invitation')
+    // The link carries the account's language (D99): the page opens in Chinese in an English browser.
+    expect(link.searchParams.get('ui')).toBe('zh')
     await desk.goto(link.pathname + link.search)
-    await desk.getByPlaceholder('New password', { exact: true }).fill(PASSWORD)
-    await desk.getByPlaceholder('Repeat the new password', { exact: true }).fill(PASSWORD)
+    await expect(desk.locator('html')).toHaveAttribute('lang', /^zh/)
+    await desk.getByPlaceholder('新密码', { exact: true }).fill(PASSWORD)
+    await desk.getByPlaceholder('再次输入新密码', { exact: true }).fill(PASSWORD)
     await desk.getByTestId('invitation').locator('button[type="submit"]').click()
     await expect(desk.getByTestId('invitation-state')).toBeVisible()
     await expect(desk.getByTestId('invitation-hint')).toHaveCount(0)
@@ -160,7 +168,7 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     await desk.getByTestId('mfa-code').fill(await freshCode(secret))
     await desk.getByTestId('mfa-confirm').click()
     await desk.getByTestId('mfa-saved').click()
-    if (await desk.getByPlaceholder('User name', { exact: true }).isVisible()) await submitPassword(desk, LEAD)
+    if (await desk.getByPlaceholder('用户名', { exact: true }).isVisible()) await submitPassword(desk, LEAD)
     const code = desk.locator('input[autocomplete="one-time-code"]')
     await code.fill(await freshCode(secret))
     await code.press('Enter')
