@@ -14,13 +14,14 @@ import {
   SheetTitle,
 } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Ban, Ellipsis, Flag, LogIn } from 'lucide-react'
+import { Ban, Ellipsis, Flag } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sponsorBackground } from '../qb/avatarColour'
 import { useBlock } from '../blocks/BlockMenu'
 import { EmptyState } from '../frame/EmptyState'
 import { FrameLink } from '../frame/FrameLink'
+import { SIGN_IN_PILL } from '../frame/FooterRows'
 import { StickyHead } from '../frame/Header'
 import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
@@ -186,14 +187,12 @@ function LanguageChoice({ offered, shownIn, onChange }: { offered: string[]; sho
   )
 }
 
-/** Signed out: signing in, and back to this page (Q60a), a round button at the end of the first row. */
+/** Signed out: signing in, and back to this page (Q60a), a small outlined pill at the end of the first row (㉑h, v265). */
 function SignInButton({ path }: { path: string }) {
   const { t } = useTranslation(APP)
   return (
-    <Button asChild variant="outline" size="icon" className="size-9 shrink-0 rounded-full">
-      <Link to={`/login?next=${encodeURIComponent(path)}`} aria-label={t('public.signIn')} data-testid="public-back">
-        <LogIn aria-hidden className="size-[18px]" />
-      </Link>
+    <Button asChild variant="outline" className={SIGN_IN_PILL}>
+      <Link to={`/login?next=${encodeURIComponent(path)}`} data-testid="public-back">{t('public.signIn')}</Link>
     </Button>
   )
 }

@@ -93,26 +93,55 @@ afterEach(() => {
 })
 
 describe('the share link before signing in', () => {
-  it('shows the quiz and asks for the address only, for a link back to it', async () => {
-    const { posted, asked } = server()
+  it('shows the quiz, its sponsor as a row, and one button to signing in and back (②c, v265)', async () => {
+    const { asked } = server()
     window.history.replaceState(null, '', '/p/pub1')
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Spring quiz' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/p/pub1')
-    expect(screen.getByTestId('share-sponsor')).toHaveTextContent('Acme')
+    expect(screen.getByTestId('share-sponsor')).toHaveTextContent('SponsorAcme')
     expect(screen.getByTestId('share-facts')).toHaveTextContent('10')
     expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.publication?p.publicationId=pub1&')))
       .toBe(true)
     // No token is sent for the public page.
     expect(asked).not.toContain('/api/auth/me')
+    // One full-width main button to the sign-in page (㉞b), back here after; the ways of signing in in grey under it.
+    const start = screen.getByTestId('share-sign-in-start')
+    expect(start).toHaveTextContent('Sign in to start the challenge')
+    expect(start).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
+    expect(start).toHaveClass('w-full', 'rounded-full')
+    expect(screen.getByTestId('share-sign-in-hint')).toHaveTextContent('passkey')
+    // No loose text links: no mailed link's form, no "sign in with a password".
+    expect(screen.queryByTestId('email-link-form')).toBeNull()
+    expect(screen.queryByTestId('share-password')).toBeNull()
+    // Signing in at the top right is a small outlined pill, back here too.
+    const signIn = screen.getByTestId('public-back')
+    expect(signIn).toHaveTextContent('Sign in')
+    expect(signIn).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
+    expect(signIn).toHaveAttribute('data-variant', 'outline')
+    expect(signIn).not.toHaveClass('underline')
+    // The foot: the help, the terms of use and the privacy policy, each a row.
+    const foot = screen.getByTestId('footer-rows')
+    expect(Array.from(foot.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Help', '/help'], ['Terms of use', '/legal/terms'], ['Privacy policy', '/legal/privacy']])
+    expect(screen.queryByTestId('legal-links')).toBeNull()
+  })
 
-    await userEvent.type(screen.getByTestId('email-link-email'), 'mei@example.com')
-    await userEvent.click(screen.getByRole('button', { name: 'Start with my e-mail address' }))
-    expect(await screen.findByTestId('email-link-sent')).toHaveTextContent('mei@example.com')
-    expect(posted).toContainEqual({ path: '/api/auth/email-link',
-      body: { email: 'mei@example.com', entry: 'app', to: '/p/pub1', locale: 'en' } })
-    // A password still works, and leads back here.
-    expect(screen.getByTestId('share-password')).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
+  it('says it in each language, with the terms of use by that name', async () => {
+    server()
+    window.history.replaceState(null, '', '/p/pub1')
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Spring quiz' })).toBeInTheDocument()
+    const expected: Record<string, [string, string, string]> = {
+      zh: ['登录后开始挑战', '发起方', '用户条款'], ja: ['ログインして挑戦を始める', '主催者', '利用規約'] }
+    for (const [language, [start, sponsor, terms]] of Object.entries(expected)) {
+      await act(async () => { await i18n.changeLanguage(language) })
+      await waitFor(() => expect(screen.getByTestId('share-sign-in-start')).toHaveTextContent(start))
+      expect(screen.getByTestId('share-sponsor')).toHaveTextContent(sponsor)
+      expect(screen.getByTestId('footer-row-TERMS_APP')).toHaveTextContent(terms)
+      expect(rawKeysIn(document.body.textContent ?? '')).toEqual([])
+    }
+    await act(async () => { await i18n.changeLanguage('en') })
   })
 
   it('says how many questions are drawn, in each language, and never shows a message key', async () => {
@@ -159,13 +188,13 @@ describe('the share link before signing in', () => {
     expect(window.location.search).not.toContain('token')
   })
 
-  it('offers the password only when the entry does not sign in by link', async () => {
+  it('names no ways of signing in when the entry does not sign in by link', async () => {
     server({ emailLink: false })
     window.history.replaceState(null, '', '/p/pub1')
     render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Sign in to start' })).toBeInTheDocument()
+    expect(await screen.findByTestId('share-sign-in-start')).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
+    expect(screen.queryByTestId('share-sign-in-hint')).toBeNull()
     expect(screen.queryByTestId('email-link-form')).toBeNull()
-    expect(screen.getByTestId('share-password')).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
     expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
   })
 

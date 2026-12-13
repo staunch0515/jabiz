@@ -119,10 +119,17 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     expect(screen.getAllByTestId(/^site-tab-/).map((tab) => tab.dataset.testid))
       .toEqual(['site-tab-publications', 'site-tab-system', 'site-tab-shop', 'site-tab-about'])
     expect(screen.getByTestId('site-tab-publications')).toHaveAttribute('aria-current', 'page')
-    // Signing in returns here: a round button at the end of the first row, nothing floating over the picture.
+    // Signing in returns here: a small outlined pill saying it at the end of the first row (㉑h, v265), nothing
+    // floating over the picture.
     const signIn = screen.getByTestId('public-back')
     expect(signIn).toHaveAttribute('href', '/login?next=%2Fs%2FAcme-Bakery')
+    expect(signIn).toHaveTextContent('Sign in')
+    expect(signIn).toHaveAttribute('data-variant', 'outline')
+    expect(signIn).toHaveClass('rounded-full', 'h-[34px]')
     expect(screen.getByTestId('page-lead')).toContainElement(signIn)
+    // After the list, the help and the texts as three rows (㉑h).
+    expect(Array.from(screen.getByTestId('footer-rows').querySelectorAll('a')).map((a) => a.textContent))
+      .toEqual(['Help', 'Terms of use', 'Privacy policy'])
     expect(screen.queryByTestId('sponsor-site-controls')).toBeNull()
     // The live quizzes as ㉑b's rows, each leading to its own page.
     const quiz = await screen.findByTestId('site-publication')
@@ -193,7 +200,7 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
       fullScore: 5, passScore: 3, maxReward: '500', sponsorCompany: 'Acme', sponsorHandle: 'acme-bakery' } })
     window.history.replaceState(null, '', '/p/pub1')
     render(<App />)
-    expect(await screen.findByTestId('share-sponsor-page')).toHaveAttribute('href', '/s/acme-bakery')
+    expect(await screen.findByTestId('share-sponsor')).toHaveAttribute('href', '/s/acme-bakery')
   })
 
   it("shows a share link's cover as a public file, and no picture without one (Q115)", async () => {
@@ -213,7 +220,7 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     vi.restoreAllMocks()
     server({ shared })
     render(<App />)
-    expect(await screen.findByTestId('share-sponsor-page')).toBeInTheDocument()
+    expect(await screen.findByTestId('share-sponsor')).toBeInTheDocument()
     expect(screen.queryByTestId('share-cover')).toBeNull()
   })
 
