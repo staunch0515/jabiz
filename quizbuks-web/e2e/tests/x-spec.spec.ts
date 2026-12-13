@@ -482,13 +482,13 @@ test('The profile and the settings at 390 px: a banner of 120 px, the picture of
   await expect(page.getByTestId('profile-meta')).toBeVisible()
   await expectAccessible(page, 'app profile (T1 ⑮)')
 
-  // The settings (Q121f, board ㉖): no search; a row of plain words is 46 px, one with its line of hint under it 58 px.
+  // The settings (board ㉖+, v262): no search; a row is 52 px, the staff counter's with its hint 62 px.
   await page.goto('/taker/settings')
   await expect(page.getByTestId('me-settings')).toBeVisible()
   await expect(page.getByTestId('settings-search')).toHaveCount(0)
   const row = (await page.getByTestId('account-menu-help').boundingBox())!
   expect(row.width, 'the rows span the screen').toBeCloseTo(390, 0)
-  expect(row.height).toBeCloseTo(46, 0)
-  expect((await page.getByTestId('account-menu-profile').boundingBox())!.height).toBeCloseTo(58, 0)
+  expect(row.height).toBeCloseTo(52, 0)
+  expect((await page.getByTestId('account-menu-id').boundingBox())!.height).toBeCloseTo(62, 0)
   await expectAccessible(page, 'app settings (Q113d-2)')
 })

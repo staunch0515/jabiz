@@ -30,7 +30,7 @@ const GOOGLE = [{ id: 'google', kind: 'google', label: 'Google' }]
 test.describe('the settings boards at 390 px, in Chinese (screenshots for the pull request)', () => {
   test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  test('㉖ ㉗ ㉗b ㉙ ㉚ ㉛ ㉜ ㉖b ㉖c', async ({ page, request }) => {
+  test('㉖+ ㉖+b 外观 ㉗ ㉗b ㉙ ㉚ ㉛ ㉜ ㉖b ㉖c', async ({ page, request }) => {
     test.setTimeout(300_000)
     const me = await taker(request, '林小满')
     let pending = false
@@ -54,8 +54,31 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await page.goto('/taker/settings')
     await expect(page.getByTestId('me-settings')).toBeVisible()
     await expect(page.getByTestId('account-menu-delete')).toBeVisible()
-    await shot(page, '㉖ Settings', '26-settings-390.png')
-    await shot(page, '㉖ Settings（整页）', '26-settings-full-390.png', true)
+    // ㉖+ (v262): the account's block on top, 52 px rows with the value at the right, the texts 40 px, deleting 44 px.
+    await expect(page.getByTestId('account-name')).toHaveText('林小满')
+    const height = async (testId: string) => (await page.getByTestId(testId).boundingBox())!.height
+    expect(await height('settings-account')).toBeCloseTo(76, 0)
+    expect(await height('account-menu-mail')).toBeCloseTo(52, 0)
+    expect(await height('account-menu-id')).toBeCloseTo(62, 0)
+    expect(await height('account-menu-terms')).toBeCloseTo(40, 0)
+    expect(await height('account-menu-delete')).toBeCloseTo(44, 0)
+    await expect(page.getByTestId('account-menu-language')).toContainText('中文')
+    await expect(page.getByTestId('account-menu-appearance')).toContainText('跟随系统')
+    await shot(page, '㉖+ SettingsNew', '26-settings-390.png')
+    await shot(page, '㉖+ SettingsNew（整页）', '26-settings-full-390.png', true)
+    await accessibleInBoth(page, '㉖+ SettingsNew')
+
+    await page.getByTestId('account-menu-language').click()
+    await expect(page.getByTestId('language-lead')).toHaveText('页面和寄给你的邮件都用这种语言，知识问答也尽量用它。')
+    await expect(page.getByTestId('language-zh')).toHaveAttribute('data-state', 'checked')
+    expect(await height('language-ja')).toBeCloseTo(56, 0)
+    await shot(page, '㉖+b SettingsLanguage', '26plus-b-language-390.png')
+    await accessibleInBoth(page, '㉖+b SettingsLanguage')
+
+    await page.goto('/taker/account/appearance')
+    await expect(page.getByTestId('appearance-system')).toHaveAttribute('data-state', 'checked')
+    await shot(page, '外观（㉖+b 的样子）', '26plus-appearance-390.png')
+    await accessibleInBoth(page, '外观')
 
     await page.goto('/taker/account/profile')
     await expect(page.getByTestId('profile-name')).toBeVisible()
@@ -109,6 +132,9 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/account/preferences')
     await expect(page.getByTestId('prefs-currency')).toBeVisible()
+    // v262: only the currency, other languages' quizzes, the sound and installing.
+    await expect(page.getByTestId('prefs-language')).toHaveCount(0)
+    await expect(page.getByTestId('prefs-appearance')).toHaveCount(0)
     await shot(page, '㉜ SetApp', '32-app-390.png')
 
     await page.goto('/taker/account/delete')

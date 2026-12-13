@@ -3,19 +3,15 @@ import { APP } from '../../messages'
 
 /**
  * The texts of the settings and the account's pages as the boards of Q121f draw them (㉖ ㉖b ㉖c ㉗ ㉗b ㉙ ㉙b ㉚ ㉛ ㉜ ㉟b
- * ㉟c ㉟d; prototype v209), in the app's namespace under `set`. The Chinese is the boards' own words.
+ * ㉟c ㉟d; prototype v209; ㉖+ ㉖+b ㉜ v262), in the app's namespace under `set`. The Chinese is the boards' own words.
  */
 const en = {
   set: {
     title: 'Settings',
-    groups: { account: 'Account', use: 'Using the app', about: 'About' },
     rows: {
-      profile: 'Profile', profileHint: 'Photo, name, gender, birth year, job, home, interests',
-      security: 'Sign-in and security', securityHint: 'Password, two-step verification, signed-in devices',
-      mail: 'Notifications', mailHint: 'Mail and push',
-      blocks: 'Blocks and topics', blocksHint: 'Sponsors you do not want to see, topics you like',
-      preferences: 'App settings', preferencesHint: 'Language, currency, appearance, sound',
-      id: 'Staff counter', idHint: 'For handing out prizes in store',
+      mail: 'Notifications', language: 'Language', appearance: 'Appearance',
+      security: 'Sign-in and security', blocks: 'Blocks and topics', preferences: 'App settings',
+      id: 'Staff counter', idHint: 'For handing over prizes for a Sponsor',
       help: 'Help', terms: 'Terms of use', privacy: 'Privacy policy', contest: 'Prize contest rules', about: 'About this app',
       delete: 'Delete account', mySponsor: 'Sponsor account',
     },
@@ -77,12 +73,15 @@ const en = {
       unblock: 'Unblock', empty: 'Nothing blocked.',
     },
     prefs: {
-      title: 'App settings', language: 'Language', languageHint: '{{language}} · quizzes are also shown in this language where they can be',
+      title: 'App settings',
       currency: 'Currency', currencyHint: '{{currency}} · follows the country where you live; cash rewards and transfers are shown in it',
       others: 'Also show quizzes with no {{language}} version', othersHint: 'Then you also see those only in other languages, marked "Original · Japanese"',
       appearances: { light: 'Light', dark: 'Dark', system: 'System' },
       appearance: 'Appearance', sound: 'Sound effects', soundHint: 'Short sounds when you hand in and when you win',
       install: 'Install the app', installHint: 'Push notifications need the app installed',
+    },
+    language: {
+      title: 'Language', lead: 'Pages and the mail we send you are in this language, and quizzes are shown in it where they can be.',
     },
     deletion: {
       title: 'Delete account', lead: 'The account is deleted <b>14 days</b> after you ask. Meanwhile it works as usual, and you can withdraw the request any time after signing in.',
@@ -99,14 +98,10 @@ const en = {
 const zh: typeof en = {
   set: {
     title: '设置',
-    groups: { account: '账号', use: '使用', about: '关于' },
     rows: {
-      profile: '资料', profileHint: '头像、名字、性别、出生年份、职业、所在地、兴趣',
-      security: '登录与安全', securityHint: '密码、两步验证、登录的设备',
-      mail: '通知', mailHint: '邮件与推送',
-      blocks: '屏蔽与主题', blocksHint: '不想看的发起方、喜欢的主题',
-      preferences: 'App 设置', preferencesHint: '语言、币种、外观、音效',
-      id: '店员柜台', idHint: '在发起方店里帮忙发奖品时用',
+      mail: '通知', language: '语言', appearance: '外观',
+      security: '登录与安全', blocks: '屏蔽与主题', preferences: 'App 设置',
+      id: '店员柜台', idHint: '替发起方交付奖品时用',
       help: '帮助', terms: '用户条款', privacy: '隐私政策', contest: '有奖活动规则', about: '关于本 App',
       delete: '删除账号', mySponsor: '发起方账户',
     },
@@ -168,13 +163,14 @@ const zh: typeof en = {
       unblock: '解除', empty: '没有屏蔽的。',
     },
     prefs: {
-      title: 'App 设置', language: '语言', languageHint: '{{language}} · 知识问答的内容也尽量用这种语言',
+      title: 'App 设置',
       currency: '币种', currencyHint: '{{currency}} · 跟着所在国家，现金奖励和转出金额用它显示',
       others: '也显示没有{{language}}版的知识问答', othersHint: '打开后会看到只有日语、英语的，标"原文 · 日语"',
       appearances: { light: '浅色', dark: '深色', system: '跟随系统' },
       appearance: '外观', sound: '音效', soundHint: '交卷、获奖时的短提示音',
       install: '安装 App', installHint: '装了才能收到推送',
     },
+    language: { title: '语言', lead: '页面和寄给你的邮件都用这种语言，知识问答也尽量用它。' },
     deletion: {
       title: '删除账号', lead: '申请后 <b>14 天</b>删除。这 14 天里账号照常能用，登录后随时可以撤回。',
       erased: '会删掉', erasedItems: ['名字、头像、邮箱、所在地、资料里的回答', '给发起方的回答、银行账户', '登录的设备和通行密钥'],
@@ -190,14 +186,10 @@ const zh: typeof en = {
 const ja: typeof en = {
   set: {
     title: '設定',
-    groups: { account: 'アカウント', use: '使い方', about: 'このアプリについて' },
     rows: {
-      profile: 'プロフィール', profileHint: 'アイコン、名前、性別、生年、職業、住まい、興味',
-      security: 'ログインとセキュリティ', securityHint: 'パスワード、2 段階認証、ログイン中の端末',
-      mail: '通知', mailHint: 'メールとプッシュ',
-      blocks: 'ブロックとトピック', blocksHint: '見たくない主催者、好きなトピック',
-      preferences: 'アプリの設定', preferencesHint: '言語、通貨、外観、効果音',
-      id: 'スタッフカウンター', idHint: '店頭で賞品を渡すときに使います',
+      mail: '通知', language: '言語', appearance: '外観',
+      security: 'ログインとセキュリティ', blocks: 'ブロックとトピック', preferences: 'アプリの設定',
+      id: 'スタッフカウンター', idHint: '主催者の代わりに賞品を渡すときに使います',
       help: 'ヘルプ', terms: '利用規約', privacy: 'プライバシーポリシー', contest: '懸賞キャンペーンの規約', about: 'このアプリについて',
       delete: 'アカウントを削除', mySponsor: '主催者アカウント',
     },
@@ -259,7 +251,7 @@ const ja: typeof en = {
       unblock: '解除', empty: 'ブロックしているものはありません。',
     },
     prefs: {
-      title: 'アプリの設定', language: '言語', languageHint: '{{language}} · クイズもできるだけこの言語で表示します',
+      title: 'アプリの設定',
       currency: '通貨', currencyHint: '{{currency}} · 住んでいる国に合わせます。現金の報酬と出金額はこの通貨で表示します',
       others: '{{language}}版のないクイズも表示', othersHint: 'オンにすると、英語・中国語だけのものも「原文 · 英語」の印付きで表示します',
       // P23: one short word each in the board's segment; the platform's 「システムに合わせる」 wraps in it.
@@ -267,6 +259,7 @@ const ja: typeof en = {
       appearance: '外観', sound: '効果音', soundHint: '提出と当選のときの短い音',
       install: 'アプリを入れる', installHint: 'プッシュ通知はアプリを入れると届きます',
     },
+    language: { title: '言語', lead: '画面とお送りするメールはこの言語になります。クイズもできるだけこの言語で表示します。' },
     deletion: {
       title: 'アカウントを削除', lead: '申請から <b>14 日後</b>に削除します。その間もアカウントはふだんどおり使え、ログインすればいつでも取り消せます。',
       erased: '削除するもの', erasedItems: ['名前、アイコン、メールアドレス、住んでいる場所、プロフィールの回答', '主催者への回答、銀行口座', 'ログイン中の端末とパスキー'],
@@ -290,21 +283,21 @@ addMessages(APP, {
     set: {
       security: { device: '{{browser}} on {{os}}', unknownDevice: 'Unknown device', none: 'No sign-ins yet.' },
       when: { today: 'Today {{time}}', yesterday: 'Yesterday {{time}}' },
-      prefs: { languageTitle: 'Language', currencyTitle: 'Currency', installTitle: 'Install the app' },
+      prefs: { currencyTitle: 'Currency', installTitle: 'Install the app' },
     },
   },
   zh: {
     set: {
       security: { device: '{{os}} 上的 {{browser}}', unknownDevice: '不明设备', none: '还没有登录记录。' },
       when: { today: '今天 {{time}}', yesterday: '昨天 {{time}}' },
-      prefs: { languageTitle: '语言', currencyTitle: '币种', installTitle: '安装 App' },
+      prefs: { currencyTitle: '币种', installTitle: '安装 App' },
     },
   },
   ja: {
     set: {
       security: { device: '{{os}} の {{browser}}', unknownDevice: '不明な端末', none: 'ログインの記録はまだありません。' },
       when: { today: '今日 {{time}}', yesterday: '昨日 {{time}}' },
-      prefs: { languageTitle: '言語', currencyTitle: '通貨', installTitle: 'アプリを入れる' },
+      prefs: { currencyTitle: '通貨', installTitle: 'アプリを入れる' },
     },
   },
 })

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { ProfilePage } from '../profile/ProfilePage'
 import { BlocksPart } from './account/BlocksPart'
+import { AppearancePart, LanguagePart } from './account/ChoiceParts'
 import { DeletionPart } from './account/DeletionPart'
 import { MailPart } from './account/MailPart'
 import { PreferencesPart } from './account/PreferencesPart'
@@ -53,9 +54,9 @@ function partOf(path: string): AccountPart | null | undefined {
 
 /**
  * "Me" and the parts of the account under it (U-70, U-71; Q56, F-F4; the boards of Q121f): the profile (㉗), sign-in
- * and security (㉙, a page per row under it), notifications (㉚), blocks and topics (㉛), the app's settings (㉜),
- * deleting the account (㉖b ㉖c), the certificates and the staff counter. The settings that lead here are
- * `frame/SettingsPage.tsx`; the profile itself (T1, ⑮) is `profile/ProfilePage.tsx`.
+ * and security (㉙, a page per row under it), notifications (㉚), blocks and topics (㉛), the app's settings (㉜), the
+ * language (㉖+b) and the appearance, deleting the account (㉖b ㉖c), the certificates and the staff counter. The
+ * settings that lead here are `frame/SettingsPage.tsx`; the profile itself (T1, ⑮) is `profile/ProfilePage.tsx`.
  */
 export function AccountPage({ path }: { path: string }) {
   if (path === ACCOUNT_DELETION_PATH) return <DeletionPart />
@@ -73,6 +74,8 @@ export function AccountPage({ path }: { path: string }) {
     case 'mail': return <MailPart />
     case 'blocks': return <BlocksPart />
     case 'preferences': return <PreferencesPart />
+    case 'language': return <LanguagePart />
+    case 'appearance': return <AppearancePart />
     case 'certificates': return (
       <LeadPart part={part} icon={CertificateIcon} title="frame.drawer.items.achievements"><CertificatesPart /></LeadPart>
     )

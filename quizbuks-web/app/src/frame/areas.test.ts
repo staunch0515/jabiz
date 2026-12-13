@@ -225,7 +225,9 @@ describe('the rows of "Me" (F-F4)', () => {
 
   it('hold every entry the old account menu and the top-right menu had', () => {
     const paths = rows.map((row) => row.path)
-    for (const old of ['/account/profile', '/account/certificates', '/account/security',
+    // The profile is the settings' account block (㉖+), not a row.
+    expect(paths).not.toContain('/account/profile')
+    for (const old of ['/account/certificates', '/account/security',
       '/account/mail', '/account/preferences', '/account/id', '/referrals', '/wallet', '/maps', '/help', '/about']) {
       expect(paths, old).toContain(old)
     }
