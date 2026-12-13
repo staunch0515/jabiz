@@ -161,12 +161,12 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.goto('/taker/help')
     await expect(page.getByTestId('help-ask-row')).toBeVisible()
     await expect(page.locator('[data-state="loading"]')).toHaveCount(0)
-    await expect(page.getByTestId('legal-links')).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows')).toHaveCount(0)
     await shot(page, '㊲ Help', 'Help-390.png')
 
     await page.goto('/taker/about')
     await expect(page.getByTestId('about-version')).toBeVisible()
-    await expect(page.getByTestId('legal-links')).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows')).toHaveCount(0)
     await shot(page, '㊳ About', 'About-390.png')
 
     await page.getByTestId('about-row-licenses').click()

@@ -46,6 +46,11 @@ export function verifyKeyOf(path: string): string | null {
   return decoded(VERIFY_PAGE.exec(path))
 }
 
+/** The path of a taker's public certification page. */
+export function takerPagePath(handle: string): string {
+  return `/u/${encodeURIComponent(handle)}`
+}
+
 /** The name of a public certification page's path (`/u/<name>`), lowercase, or null for any other path. */
 export function takerHandleOf(path: string): string | null {
   return decoded(TAKER_PAGE.exec(path))
@@ -351,6 +356,25 @@ function JoinBar({ quiz, next }: { quiz: string | null; next: string }) {
   )
 }
 
+/** ⑮b (v265), signed out: the brand, what the app is for, and "我也来挑战" to signing in and back here. */
+function TakerJoinBar({ next }: { next: string }) {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  return (
+    <div className={BAR} data-testid="taker-join" data-slot="join-bar">
+      <BrandMark className="size-10 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] font-bold">{tQb('brand')}</span>
+        <span className="text-muted-foreground truncate text-[13px]">{t('public.joinLine')}</span>
+      </span>
+      <Button asChild className={BAR_BUTTON}>
+        <Link to={`/login?next=${encodeURIComponent(next)}`} data-testid="taker-join-button">
+          {t('certificates.badge.challenge')}</Link>
+      </Button>
+    </div>
+  )
+}
+
 /** Signed in: the quiz lighting it, its cover, and "挑战" to its page. */
 function ChallengeBar({ earned }: { earned: EarnedHow }) {
   const { t } = useTranslation(APP)
@@ -377,7 +401,7 @@ function ChallengeBar({ earned }: { earned: EarnedHow }) {
  * A taker's public certification page (Q77, D-Q77-5): the certificates they issued that are valid now, each leading
  * to its verify page. Off or unknown, the same "not available".
  */
-export function TakerPage({ handle }: { handle: string }) {
+export function TakerPage({ handle, signedIn = false }: { handle: string; signedIn?: boolean }) {
   const { t, i18n: { language } } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   useNoIndex()
@@ -419,7 +443,8 @@ export function TakerPage({ handle }: { handle: string }) {
           </li>
         ))}
       </ul>
-      <HomeLink />
+      {/* ⑮b2 (v265): no loose "go to the app" link; signed out, the bar of ⑮b, "我也来挑战" to signing in. */}
+      {!signedIn && <TakerJoinBar next={takerPagePath(handle)} />}
     </article>
   )
 }

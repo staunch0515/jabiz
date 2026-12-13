@@ -164,7 +164,7 @@ describe('a visitor', () => {
     }
     expect(screen.getByTestId('help-search')).toHaveAttribute('placeholder', 'Search the help')
     // No row of text links at the bottom (Q122b2): the board draws none.
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
     expect(screen.getByTestId('help-ask-row')).toHaveTextContent('Ask the AI')
     expect(screen.getByTestId('help-ask-row')).toHaveAttribute('href', '/login?next=%2Fhelp%2Fask')
     expect(screen.getByTestId('help-faq-title')).toHaveTextContent('Frequently asked questions')
@@ -306,8 +306,8 @@ describe('a visitor', () => {
     expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('Version 2')
     expect(screen.getByTestId('legal-history-2')).toHaveTextContent('Announced')
     expect(screen.getByTestId('legal-history-1')).toHaveTextContent('In effect')
-    // Signed out, the texts keep the row of links at the bottom; the help and About have none (Q122b2).
-    expect(screen.getByTestId('legal-links')).toBeInTheDocument()
+    // Signed out, the texts end with the help and the texts as rows (v265); the help and About have none (Q122b2).
+    expect(screen.getByTestId('footer-rows')).toBeInTheDocument()
     // Q122c ㊺: the yellow row is itself the link.
     await userEvent.click(screen.getByTestId('legal-upcoming'))
     await waitFor(() => expect(screen.getByTestId('legal-text')).toHaveAttribute('data-version', '2'))
@@ -379,7 +379,7 @@ describe('a visitor', () => {
     expect(note.querySelector('a')).toBeNull()
     expect(screen.queryByTestId('about-sign-out')).toBeNull()
     // No row of text links at the bottom (Q122b2): the texts are rows of the page.
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
     await expectAccessible()
     // The licences' row opens ㊳b.
     await userEvent.click(rows[3])
@@ -510,7 +510,7 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/legal/terms')
     render(<App />)
     expect(await screen.findByTestId('legal-text')).toBeInTheDocument()
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
   })
 
   it('reads the very version the prompt names (review L6)', async () => {

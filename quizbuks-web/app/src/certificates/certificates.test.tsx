@@ -533,6 +533,14 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(within(page).getByTestId('taker-page-SPONSOR_APPLY')).toHaveTextContent('–')
     // Q77's, expired: left out.
     expect(within(page).queryByTestId('taker-page-REFERRER')).toBeNull()
+    // ⑮b2 (v265): no loose "go to the app" link; the bar of ⑮b, "我也来挑战" to signing in and back here, and the
+    // help and the texts as rows above it.
+    expect(screen.queryByTestId('certificates-home')).toBeNull()
+    const bar = screen.getByTestId('taker-join')
+    expect(bar).toHaveTextContent('Answer quizzes, earn Kudos and prizes')
+    expect(within(bar).getByTestId('taker-join-button')).toHaveAttribute('href', '/login?next=%2Fu%2Fmei-q77')
+    expect(screen.getByTestId('footer-rows')).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveClass('has-[[data-slot=join-bar]]:pb-28')
     await expectAccessible()
     cleanup()
     vi.restoreAllMocks()
@@ -572,7 +580,7 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
     expect(screen.getByTestId('verify-hint')).toHaveTextContent('这一页是好好学习吧对这张证书的记录。名字是颁发时证书上的名字。')
     expect(screen.queryByTestId('public-header')).toBeNull()
     expect(screen.queryByTestId('public-back')).toBeNull()
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
     expect(screen.queryByTestId('spinner')).toBeNull()
     await expectAccessible()
   })
