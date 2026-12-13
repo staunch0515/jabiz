@@ -1,5 +1,5 @@
 import { configureClient, i18n, session } from '@jabiz/client'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, within, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -23,6 +23,10 @@ const SHARED = { publicationId: 'pub1', name: 'Spring quiz', quizTitle: 'Capital
 interface Server {
   /** The entry signs in by a mailed link (QB_APP_EMAIL_LINK); on unless said. */
   emailLink?: boolean
+  /** More of the entry: the one "continue" (D84), passkeys. */
+  entry?: Record<string, unknown>
+  /** The identity providers offered to the entry; none unless said. */
+  providers?: { id: string; kind: string; label: string }[]
   /** The public template's row; none when the publication is not live. */
   shared?: Record<string, unknown> | null
   /** Signed in: who (no profile yet), from a link that opened the account. */
@@ -44,11 +48,11 @@ function server(options: Server = {}) {
     if (request.method === 'POST') posted.push({ path, body })
     switch (path) {
       case '/api/auth/entries/app':
-        return json(200, { ...ENTRY, emailLink: options.emailLink ?? true })
+        return json(200, { ...ENTRY, emailLink: options.emailLink ?? true, ...options.entry })
       case '/api/auth/login':
         return json(200, { status: 'SIGNED_IN', accessToken: 'a1', refreshToken: 'r1' })
       case '/api/auth/oidc/providers':
-        return json(200, [])
+        return json(200, options.providers ?? [])
       case '/api/public/queries/qb.public.publication':
         return json(200, { items: options.shared === null ? [] : [options.shared ?? SHARED], offset: 0, limit: 1 })
       case '/api/auth/email-link':
@@ -110,7 +114,13 @@ describe('the share link before signing in', () => {
     expect(start).toHaveTextContent('Sign in to start the challenge')
     expect(start).toHaveAttribute('href', '/login?next=%2Fp%2Fpub1')
     expect(start).toHaveClass('w-full', 'rounded-full')
-    expect(screen.getByTestId('share-sign-in-hint')).toHaveTextContent('passkey')
+    // Only the mailed link is on here (no providers, no passkeys, no "continue"): the line names the address alone.
+    expect(screen.getByTestId('share-sign-in-hint')).toHaveTextContent(/^Sign in with your e-mail address\.$/)
+    // The facts as ②c's rows, the label at the left and the value at the right, the deadline written as on ②.
+    expect(Array.from(screen.getByTestId('share-facts').querySelectorAll('dt, dd')).map((e) => e.textContent))
+      .toEqual(['Questions', '10 questions', 'Time limit', '5 min', 'Highest reward', expect.stringMatching(/^500\sKudos$/), 'Open until',
+        expect.stringMatching(/^January 1(,| at) \d\d:00$/)])
+    expect(screen.getByTestId('share-fact-endAt')).not.toHaveTextContent('2099')
     // No loose text links: no mailed link's form, no "sign in with a password".
     expect(screen.queryByTestId('email-link-form')).toBeNull()
     expect(screen.queryByTestId('share-password')).toBeNull()
@@ -172,12 +182,45 @@ describe('the share link before signing in', () => {
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('says when the quiz is not open', async () => {
+  it('says when the quiz is not there: a title, a sentence, one button across the row (⑦c rule 1)', async () => {
     server({ shared: null })
     window.history.replaceState(null, '', '/p/gone')
     render(<App />)
-    expect(await screen.findByText('This quiz is not open now')).toBeInTheDocument()
+    const state = await screen.findByTestId('share-not-found')
+    expect(within(state).getByRole('heading', { level: 1 })).toHaveTextContent('This quiz does not exist or has been taken down')
+    const button = within(state).getByTestId('share-sign-in')
+    expect(button).toHaveTextContent('See all quizzes')
+    expect(button).toHaveAttribute('href', '/login')
+    expect(button).toHaveClass('w-full', 'rounded-full')
+    expect(state.querySelector('a.underline')).toBeNull()
     expect(screen.queryByTestId('email-link-form')).toBeNull()
+  })
+
+  it('names the ways of signing in that are on, in the order of the language (②c, v265)', async () => {
+    const providers = [{ id: 'google', kind: 'google', label: 'Continue with Google' },
+      { id: 'facebook', kind: 'facebook', label: 'Continue with Facebook' }, { id: 'line', kind: 'line', label: 'Continue with LINE' }]
+    server({ entry: { unifiedSignIn: true, passkeys: true }, providers })
+    window.history.replaceState(null, '', '/p/pub1')
+    render(<App />)
+    const hint = await screen.findByTestId('share-sign-in-hint')
+    await waitFor(() => expect(hint).toHaveTextContent('Google'))
+    // Japanese and English: the providers first (Q50); the password after the address.
+    expect(hint).toHaveTextContent('Sign in with Google, Facebook, LINE, a passkey, or your e-mail address. Have a password? '
+      + 'You can switch to it after entering your e-mail address.')
+    await act(async () => { await i18n.changeLanguage('zh') })
+    // Chinese: the address first, as the board draws it.
+    await waitFor(() => expect(screen.getByTestId('share-sign-in-hint'))
+      .toHaveTextContent(/^用邮箱、Google、Facebook、LINE\s?或\s?通行密钥登录；有密码的，输入邮箱后可改用密码$/))
+    await act(async () => { await i18n.changeLanguage('en') })
+  })
+
+  it('names the address alone when only it is on: 用邮箱登录；有密码的，输入邮箱后可改用密码', async () => {
+    server({ entry: { unifiedSignIn: true, passkeys: false } })
+    window.history.replaceState(null, '', '/p/pub1')
+    await act(async () => { await i18n.changeLanguage('zh') })
+    render(<App />)
+    expect(await screen.findByTestId('share-sign-in-hint')).toHaveTextContent(/^用邮箱登录；有密码的，输入邮箱后可改用密码$/)
+    await act(async () => { await i18n.changeLanguage('en') })
   })
 
   it('opens the page of the mailed link', async () => {

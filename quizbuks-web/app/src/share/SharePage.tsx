@@ -1,11 +1,13 @@
 import { readPublicationProducts } from './api'
-import { formatWhen } from '../qb/when'
 import { quizProducts } from '../qb/products'
 import { countProductClick } from './counting'
 import { ProductCards } from '../qb/view/ProductCards'
 import { QBVIEW } from '../qb/view/messages'
-import { entryInfo, i18n } from '@jabiz/client'
-import { Button, cn, DescriptionList, PageState } from '@jabiz/ui'
+import { entryInfo, i18n, type EntryInfo } from '@jabiz/client'
+import { EmptyState } from '../frame/EmptyState'
+import { signInOrder } from '../signin'
+import { signInWays, waysPhrase } from './signInWays'
+import { Button, cn, oidcProviderName, PageState, useOidcProviders, type OidcProvider } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -44,24 +46,26 @@ export function SharePage({ publicationId }: { publicationId: string }) {
   const { t: tView } = useTranslation(QBVIEW)
   // Signing in by a mailed link is the entry's (QB_APP_EMAIL_LINK): off, the password only.
   const entry = useQuery({ queryKey: ['qb', 'entry'], queryFn: () => entryInfo(), staleTime: Infinity })
+  // ②c: the line under the button names the ways ㉞b offers now, in its order (the same order and providers as there).
+  const providers = useOidcProviders()
+  const hint = useSignInHint(entry.data, providers)
   const here = sharePath(publicationId)
   const signIn = `/login?next=${encodeURIComponent(here)}`
 
   if (shared.isPending || entry.isPending) return <PageState kind="loading" />
   if (shared.isError) return <PageState kind="error" description={tQb('failed')} />
   const p = shared.data
+  // ⑦c rule 1 (as ㉕+c): a title saying how things are, one sentence, one button across the row; no underlined link.
   if (!p) {
     return (
-      <PageState kind="notFound" titleAs="h1" title={t('share.notFound')} description={t('share.notFoundHint')}
-        action={<Link to="/login" className="text-primary text-sm underline" data-testid="share-sign-in">
-          {t('share.home')}</Link>} />
+      <EmptyState titleAs="h1" title={t('share.notFound')} description={t('share.notFoundHint')}
+        action={{ label: t('share.home'), to: '/login', testId: 'share-sign-in' }} data-testid="share-not-found" />
     )
   }
   if (p.regionBlocked) {
     return (
-      <PageState kind="notFound" titleAs="h1" title={t('share.regionUnavailable')}
-        description={t('share.regionUnavailableHint')} data-testid="share-region-unavailable"
-        action={<Link to="/login" className="text-primary text-sm underline">{t('share.home')}</Link>} />
+      <EmptyState titleAs="h1" title={t('share.regionUnavailable')} description={t('share.regionUnavailableHint')}
+        action={{ label: t('share.home'), to: '/login', testId: 'share-sign-in' }} data-testid="share-region-unavailable" />
     )
   }
   const survey = p.kind === 'SURVEY'
@@ -81,16 +85,27 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         {p.quizTitle !== p.name && <p className="text-muted-foreground text-sm">{p.quizTitle}</p>}
       </header>
       {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null} />}
-      <DescriptionList data-testid="share-facts" items={[
-        ...(survey ? [{ key: 'kind', label: t('detail.kind'), value: t('detail.survey') }] : []),
-        { key: 'questions', label: t('detail.questions'), value: p.pickCount != null
-          // The text of the quiz's own page (namespace qbview), the same words wherever takers see the draw.
-          ? tView('detail.pickCount', { count: p.pickCount, total: p.questionCount }) : p.questionCount },
-        { key: 'timeLimit', label: t('detail.timeLimit'), value: duration(p.timeLimitSec) },
-        { key: 'maxReward', label: survey ? t('detail.surveyReward') : t('detail.maxReward'),
-          value: formatKudos(p.maxReward) },
-        { key: 'endAt', label: t('detail.endAt'), value: formatWhen(p.endAt) },
-      ]} />
+      {/* ②c: one row a fact, the grey label at the left and the bold value at the right, thin lines between, no
+          box; the values written as on ② (the deadline "1月31日 20:00"). */}
+      <dl className={cn('-mx-4 flex flex-col', p.sponsorCompany && '-mt-4')} data-testid="share-facts">
+        {[
+          ...(survey ? [{ key: 'kind', label: t('detail.kind'), value: t('detail.survey') }] : []),
+          { key: 'questions', label: t('detail.questions'), value: p.pickCount != null
+            // The text of the quiz's own page (namespace qbview), the same words wherever takers see the draw.
+            ? tView('detail.pickCount', { count: p.pickCount, total: p.questionCount })
+            : tView('detail.questionCount', { count: p.questionCount }) },
+          { key: 'timeLimit', label: t('detail.timeLimit'), value: duration(p.timeLimitSec) },
+          { key: 'maxReward', label: survey ? t('detail.surveyReward') : t('detail.maxReward'),
+            value: formatKudos(p.maxReward) },
+          { key: 'endAt', label: t('detail.endAt'), value: deadline(p.endAt, i18n.language) },
+        ].map((fact) => (
+          <div key={fact.key} className="border-border flex min-h-12 items-center gap-3 border-b px-4 text-[15px]"
+            data-testid={`share-fact-${fact.key}`}>
+            <dt className="text-muted-foreground flex-1">{fact.label}</dt>
+            <dd className="text-right font-bold">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
       <ProductCards products={quizProducts(products.data)}
         title={tView('products.related')} testId="share-products" onOpen={countProductClick} />
       {/* ②c: one full-width main button to ㉞b and back here, the ways of signing in under it in grey. */}
@@ -98,9 +113,9 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         <Button asChild className="bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-bold">
           <Link to={signIn} data-testid="share-sign-in-start">{t('share.signInToStart')}</Link>
         </Button>
-        {entry.data?.emailLink && (
+        {hint && (
           <p className="text-muted-foreground text-center text-[13px] leading-normal" data-testid="share-sign-in-hint">
-            {t('share.signInHint')}</p>
+            {hint}</p>
         )}
       </section>
     </article>
@@ -128,4 +143,31 @@ function SponsorRow({ company, handle }: { company: string; handle: string | nul
       <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
     </Link>
   ) : <div className={classes} data-testid="share-sponsor">{body}</div>
+}
+
+/** A deadline as ② writes it: "1月31日 20:00", "January 31 at 20:00" (the month in words, the time on 24 hours). */
+function deadline(time: string, language: string): string {
+  const date = new Date(time)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(language, { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23' }).format(date)
+}
+
+/**
+ * ②c: "用邮箱、Google、Facebook、LINE 或通行密钥登录；有密码的，输入邮箱后可改用密码" — the ways ㉞b offers now (the
+ * entry's mailed link and passkeys, the providers offered to it), in its order for the language; the password's half
+ * where the address leads to it (the one "continue"). Null when there is none to name.
+ */
+function useSignInHint(entry: EntryInfo | undefined, providers: readonly OidcProvider[]): string | null {
+  const { t, i18n: { language } } = useTranslation(APP)
+  if (!entry) return null
+  const unified = !!entry.unifiedSignIn
+  const ways = signInWays(signInOrder(language, unified), { unified, emailLink: !!entry.emailLink,
+    providers: providers.map((p) => oidcProviderName(p)).filter((name): name is string => !!name),
+    passkey: !!entry.passkeys })
+  if (ways.length === 0) return null
+  const names = ways.map((way) => way.kind === 'email' ? t('share.ways.email')
+    : way.kind === 'passkey' ? t('share.ways.passkey') : way.name)
+  const password = unified && ways.some((way) => way.kind === 'email')
+  return t('share.ways.signInWith', { ways: waysPhrase(names, language) }) + (password ? t('share.ways.password') : '')
 }

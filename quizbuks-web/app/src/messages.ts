@@ -878,12 +878,12 @@ const en = {
   },
   share: {
     sponsor: 'Sponsor',
-    notFound: 'This quiz is not open now',
+    notFound: 'This quiz does not exist or has been taken down',
     notFoundHint: 'It may have ended or been paused. Sign in to see the quizzes offered to you.',
     regionUnavailable: 'This content is not available in your region',
     regionUnavailableHint: 'It has a video that cannot be played where you are now (such as YouTube).',
     signInToStart: 'Sign in to start the challenge',
-    signInHint: 'Sign in with your e-mail address, Google, Facebook, LINE or a passkey. Have a password? You can switch to it after entering your e-mail address.',
+    ways: { signInWith: 'Sign in with {{ways}}.', password: ' Have a password? You can switch to it after entering your e-mail address.', email: 'your e-mail address', passkey: 'a passkey' },
     home: 'See all quizzes',
   },
   topics: {
@@ -1828,12 +1828,12 @@ const zh: typeof en = {
   },
   share: {
     sponsor: '发起方',
-    notFound: '此知识问答目前未开放',
+    notFound: '这个知识问答不存在或已撤下',
     notFoundHint: '它可能已结束或暂停。登录后可以看到面向你的知识问答。',
     regionUnavailable: '该内容在你所在的地区不可用',
     regionUnavailableHint: '它含有在你现在所在的地区无法播放的视频（如 YouTube）。',
     signInToStart: '登录后开始挑战',
-    signInHint: '用邮箱、Google、Facebook、LINE 或通行密钥登录；有密码的，输入邮箱后可改用密码',
+    ways: { signInWith: '用{{ways}}登录', password: '；有密码的，输入邮箱后可改用密码', email: '邮箱', passkey: '通行密钥' },
     home: '查看全部知识问答',
   },
   topics: {
@@ -2777,12 +2777,12 @@ const ja: typeof en = {
   },
   share: {
     sponsor: '主催者',
-    notFound: 'このクイズは現在公開されていません',
+    notFound: 'このクイズは存在しないか、取り下げられました',
     notFoundHint: '終了したか一時停止中の可能性があります。ログインすると、あなたに提供されているクイズが表示されます。',
     regionUnavailable: 'このコンテンツは、いまいる地域ではご利用いただけません',
     regionUnavailableHint: 'いまいる地域では再生できない動画（YouTube など）が含まれています。',
     signInToStart: 'ログインして挑戦を始める',
-    signInHint: 'メールアドレス、Google、Facebook、LINE、パスキーでログインできます。パスワードをお持ちの方は、メールアドレスを入力したあとで切り替えられます。',
+    ways: { signInWith: '{{ways}}でログインできます。', password: 'パスワードをお持ちの方は、メールアドレスを入力したあとで切り替えられます。', email: 'メールアドレス', passkey: 'パスキー' },
     home: 'すべてのクイズを見る',
   },
   topics: {
