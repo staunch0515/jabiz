@@ -1,5 +1,5 @@
 import { expectAccessible as expectAccessibleWith, setAppearance } from '@jabiz/ui/testing/playwright'
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test'
 
 /** One grey pixel: YouTube's picture of any video in the tests (`VIDEO_PICTURE`). */
 const GREY_PIXEL = Buffer.from(
@@ -9,11 +9,31 @@ const GREY_PIXEL = Buffer.from(
 export const VIDEO_PICTURE = 'https://i.ytimg.com/**'
 
 /**
- * Playwright's test, failing any test during which a page reported a Content-Security-Policy violation: the server
+ * Playwright's test, the region answered by the browser's locale (`regionOfLocale`), failing any test during which a
+ * page reported a Content-Security-Policy violation: the server
  * sends each SPA's policy (docs/design/17-apps-and-branches.md section 3.2) and the pages must work within it. YouTube's
  * pictures of videos are answered with one grey pixel (the same every run, for the pixel baselines too).
  */
-export const test = base.extend<{ contentSecurityPolicy: void; videoPictures: void }>({
+/**
+ * The country the server would find for a browser of this locale (`zh-CN` China, `ja-JP` Japan, else the United States).
+ * The test machine's address has none, and since platform D99 a first visit takes its language from the country, not
+ * from the browser: a test written for a Chinese or Japanese browser is a visitor from there. A test that routes the
+ * region itself afterwards decides instead (the later route wins).
+ */
+export async function regionOfLocale(context: BrowserContext, locale: string | undefined) {
+  const country = locale?.startsWith('zh') ? 'CN' : locale?.startsWith('ja') ? 'JP' : 'US'
+  await context.route('**/api/client/region', (route) => route.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ country, mainlandChina: country === 'CN', known: true }) }))
+}
+
+export const test = base.extend<{ contentSecurityPolicy: void; videoPictures: void; region: void }>({
+  region: [
+    async ({ context, locale }, use) => {
+      await regionOfLocale(context, locale)
+      await use()
+    },
+    { auto: true },
+  ],
   videoPictures: [
     async ({ page }, use) => {
       await page.route(VIDEO_PICTURE, (route) => route.fulfill({ contentType: 'image/png', body: GREY_PIXEL }))
@@ -449,7 +469,21 @@ export async function signIn(page: Page, base: string, email: string) {
  */
 export async function submitSignIn(page: Page, base: string, email: string) {
   await page.goto(`${base}login`)
+  await keepShownLanguage(page)
   await fillSignIn(page, email)
+}
+
+/**
+ * The tests' accounts are registered through the API in English, and since platform D99 a signed-in account's
+ * language wins over the country's guess. A test in a Chinese or Japanese browser is a person who saw the page in that
+ * language and kept it: the guess becomes their choice, which D99 saves to the account at this sign-in.
+ */
+async function keepShownLanguage(page: Page) {
+  await page.waitForFunction(() => localStorage.getItem('jabiz.language.source') !== null, null, { timeout: 5_000 })
+    .catch(() => undefined)
+  await page.evaluate(() => {
+    if (localStorage.getItem('jabiz.language.source') === 'guess') localStorage.setItem('jabiz.language.source', 'choice')
+  })
 }
 
 /** Fills in and sends the sign-in form of the page already open (a sign-in the app led to, `/login?next=…`). */

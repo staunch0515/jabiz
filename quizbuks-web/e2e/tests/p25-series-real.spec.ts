@@ -6,7 +6,7 @@ import { operatorTree } from './tree'
 import { query } from './content'
 import { fundedSponsor, taker, untilLive } from './play'
 import { livePublication, publishedPage } from './sponsor-pages'
-import { expect, prepareQuizbuks, run, signIn, test } from './support'
+import { expect, prepareQuizbuks, regionOfLocale, run, signIn, test } from './support'
 
 /*
  * P25 (sponsor walk B-2: S18, S19, S33; taker ② ⑱) in the real app, no route mocked: a publication that is issue 3
@@ -135,6 +135,7 @@ test('P25: 「第 3 期」 and 「中级茶客」 where the Sponsor and the take
 
   const context = await browser.newContext({ locale: 'zh-CN', timezoneId: 'Asia/Shanghai',
     viewport: { width: 390, height: 844 }, hasTouch: true })
+  await regionOfLocale(context, 'zh-CN')
   const app = await context.newPage()
   await signIn(app, '/taker/', me.email)
   // ②: the Sponsor's row says the series and the issue in place of the slogan.
