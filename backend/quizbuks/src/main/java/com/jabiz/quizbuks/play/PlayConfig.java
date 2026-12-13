@@ -164,6 +164,22 @@ public class PlayConfig {
             .scope(s -> s.fromContext("userId", "actorId", RequestContext::actorId)));
     }
 
+    /**
+     * D-Q77-5b (board ⑮b): how many times a taker passed, on their public page. The rows are the passed attempts only
+     * (no failed ones, no scores, no publications) and the fields whose and on whose behalf; only the public template
+     * {@code qb.public.taker-profile} reads it, for a page its owner turned on.
+     */
+    @Bean
+    DatasetDefinition qbPublicPassDataset() {
+        return DatasetDefinition.define(QbPlay.PUBLIC_PASSES, d -> d
+            .targetEntityType(QbPlay.ATTEMPT)
+            .scope(s -> s.fixed("passed", true))
+            .publicRead(p -> p.fields("userId", "onBehalfOf"))
+            .permissions(QbPermissions.PLAY_SYSTEM, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
     @Bean
     StaticDictionary qbAttemptStatusDictionary() {
         return StaticDictionary.define(QbPlay.ATTEMPT_STATUS_DICTIONARY, d -> d

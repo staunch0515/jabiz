@@ -156,6 +156,17 @@ public class TreeConfig {
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }
 
+    /**
+     * D-Q77-5b (board ⑮b): a taker's lit records, which graph and which node, for the skills of their public page; only
+     * the public templates of that page read it, for a page its owner turned on. Not the basis, the grant or the names.
+     */
+    @Bean
+    DatasetDefinition qbPublicTreeLitDataset() {
+        return publicDataset(QbTrees.PUBLIC_LITS, QbTrees.LIT, d -> d
+            .scope(s -> s.fixed("subjectKind", QbTrees.USER))
+            .publicRead(p -> p.fields("litId", "subjectId", "treeId", "nodeId")));
+    }
+
     /** F-S3c: the graphs in effect that Takers light (the Sponsor's page shows its owner's), templates only. */
     @Bean
     DatasetDefinition qbPublicTreeDataset() {
