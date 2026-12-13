@@ -25,6 +25,8 @@ describe('the ways of signing in named under ②c\'s button', () => {
   it('joins them as alternatives in the language', () => {
     expect(waysPhrase(['your e-mail address'], 'en')).toBe('your e-mail address')
     expect(waysPhrase(['Google', 'a passkey', 'your e-mail address'], 'en')).toBe('Google, a passkey, or your e-mail address')
-    expect(waysPhrase(['邮箱', 'Google', '通行密钥'], 'zh')).toMatch(/^邮箱、Google\s?或\s?通行密钥$/)
+    // A Latin name and 或 a space apart, as the board writes it; none between 或 and Chinese.
+    expect(waysPhrase(['邮箱', 'Google', 'Facebook', 'LINE', '通行密钥'], 'zh')).toBe('邮箱、Google、Facebook、LINE 或通行密钥')
+    expect(waysPhrase(['邮箱', 'Google'], 'zh')).toBe('邮箱或 Google')
   })
 })

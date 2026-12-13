@@ -210,7 +210,7 @@ describe('the share link before signing in', () => {
     await act(async () => { await i18n.changeLanguage('zh') })
     // Chinese: the address first, as the board draws it.
     await waitFor(() => expect(screen.getByTestId('share-sign-in-hint'))
-      .toHaveTextContent(/^用邮箱、Google、Facebook、LINE\s?或\s?通行密钥登录；有密码的，输入邮箱后可改用密码$/))
+      .toHaveTextContent(/^用邮箱、Google、Facebook、LINE 或通行密钥登录；有密码的，输入邮箱后可改用密码$/))
     await act(async () => { await i18n.changeLanguage('en') })
   })
 
