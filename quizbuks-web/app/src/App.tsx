@@ -487,6 +487,8 @@ function EntryPages({ children }: { children: ReactNode }) {
   return (
     <EntryLayoutProvider
       look="open"
+      // Board ㉞ (platform 17zz58): on a phone the column 24 px from the sides and the brand row at the left.
+      compactPhone
       // Q122b (boards ㉞ ㉞c ㉞e): the fields' names above them, as on every entry page.
       fieldLabels="above"
       mark={<BrandMark className="size-full" />}
