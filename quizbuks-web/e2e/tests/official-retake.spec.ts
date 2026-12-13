@@ -1,7 +1,9 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 import { boardShot } from './boards'
+import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { publicationOf } from './publishing'
+import { operatorTree } from './tree'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, rememberParams, run, setControlledParam, signIn,
   test } from './support'
 
@@ -23,8 +25,28 @@ test.afterEach(async () => {
 const OFFICIAL_OWNER = 'qb.achievement.official-owner'
 const NAME = '平台规则入门'
 
-/** Five questions of ten points, 40 of 50 to pass, a video to watch again, and no reward of any kind. */
+/** A map of one node, 平台规则入门, which passing the study quiz lights (a quiz bound to a node may give nothing). */
+async function studyMap(request: APIRequestContext, token: string) {
+  const name = { zh: '好好学习吧学习图', en: 'Platform study' }
+  const tree = await run(request, token, 'QB_TREE_CREATE', { ownerKind: 'SPONSOR', name })
+  const saved = await run(request, token, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
+    name, nodes: [{ key: 'rules', name: { zh: '平台规则入门', en: 'Platform rules' },
+      condition: { op: 'ALL', items: [{ passed: true }] } }] })
+  expect(saved.problems).toEqual([])
+  const submitted = await run(request, token, 'QB_TREE_SUBMIT', { treeId: tree.treeId, baseRevision: saved.revision })
+  const reviewer = await reviewerFor(request, token)
+  await run(request, reviewer, 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId, decision: 'APPROVE' })
+  await expect.poll(async () => (await operatorTree(request, reviewer, String(tree.treeId)))?.currentVersionId ?? null,
+    { message: 'the map is in effect', timeout: 30_000 }).not.toBeNull()
+  return { treeId: String(tree.treeId), nodeId: (saved.nodeIds as Record<string, string>).rules }
+}
+
+/**
+ * Five questions of ten points, 40 of 50 to pass, a video to watch again, and no reward of any kind: every tier 0,
+ * bound to the map's node (what passing gives); a budget is required but never spent.
+ */
 async function studyQuiz(request: APIRequestContext, token: string) {
+  const map = await studyMap(request, token)
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: NAME, language: 'zh',
     intro: '用五道题认识平台的基本规则：知识问答、学分与奖品。', timeLimitSec: 300, shuffleQuestions: false })
   const quizId = quiz.quizId as string
@@ -38,8 +60,9 @@ async function studyQuiz(request: APIRequestContext, token: string) {
   const now = Date.now()
   const saved = await run(request, token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId, name: NAME,
     regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
-    endAt: new Date(now + 30 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 40, budgetCap: 0,
-    maxWinners: 100_000, tiers: [{ fromScore: 0, toScore: 50, reward: 0 }] })
+    endAt: new Date(now + 30 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 40, budgetCap: 1_000,
+    maxWinners: 100_000, treeId: map.treeId, treeNodeId: map.nodeId,
+    tiers: [{ fromScore: 0, toScore: 50, reward: 0 }] })
   expect(saved.problems).toEqual([])
   const publicationId = saved.publicationId as string
   const submitted = await run(request, token, 'QB_PUBLICATION_SUBMIT', { publicationId })
@@ -78,6 +101,9 @@ test.describe('the official study quiz tried again (Q126), at 390 px in Chinese'
     const me = await taker(request, 'Retake')
     await untilLive(request, me.token, publicationId)
 
+    // No YouTube here: the player is a blank page (axe checks our page, not the player's).
+    await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
+      body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
     await signIn(page, '/taker/', me.email)
     await page.goto(`/taker/p/${publicationId}`)
     await page.getByTestId('detail-start').click()
@@ -107,6 +133,8 @@ test.describe('the official study quiz tried again (Q126), at 390 px in Chinese'
     await expect(page.getByTestId('result-score')).toHaveText('50 / 50 分 · 合格')
     await expect(page.getByTestId('result-retake')).toHaveCount(0)
     await expect(page.getByTestId('result-review')).toBeVisible()
+    // What passing gives (③): the node lit, once the event is delivered.
+    await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
     await boardShot(page, '合格（官方学习问答）', 'RetakePass-390.png')
     await page.getByTestId('result-review').click()
     await expect(page.getByTestId('review-question')).toHaveCount(5)
