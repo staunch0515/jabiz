@@ -3,49 +3,611 @@
   "version": 2,
   "exportedAt": "2026-11-21T00:00:00Z",
   "profile": {
-    "format": "quizbuks-profile", "schema": 1, "languages": ["zh"],
-    "basics": { "contactName": "示例 负责人", "company": "示例官方", "intro": { "zh": "平台官方的问卷。" }, "avatar": "avatar" },
-    "page": { "handle": "official-sample", "headline": { "zh": "来自示例官方的问卷" }, "website": null, "cover": "cover" },
+    "format": "quizbuks-profile",
+    "schema": 1,
+    "languages": [
+      "zh",
+      "ja",
+      "en"
+    ],
+    "basics": {
+      "contactName": "示例 负责人",
+      "company": "示例官方",
+      "intro": {
+        "zh": "平台官方的问卷。",
+        "ja": "プラットフォーム公式のクイズです。",
+        "en": "The platform's official quizzes."
+      },
+      "avatar": "avatar"
+    },
+    "page": {
+      "handle": "official-sample",
+      "headline": {
+        "zh": "来自示例官方的问卷",
+        "ja": "サンプル公式のクイズ",
+        "en": "Quizzes from Sample Official"
+      },
+      "website": null,
+      "cover": "cover"
+    },
     "products": [],
     "files": {
-      "avatar": { "type": "image/jpeg", "size": 866, "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDu6KKKo+iCiitK00O8u4hKoSNCMqZDjcPwoJlOMFeTsZtFas/h6+hjLgRy46rGTn9QKyqBQqRnrF3CiiigsKKKKANLQ7SO71ELKAyIpcqRw3QY/X9K7KuR8PXKwaj5bsQsq7Rzxu6jP6j8a66kzyca37TUK5bxJaRwXUc8YC+cDuAHcd/xz+ldTXM+J50e4ghU5eMEt7ZxgfXj9RQicG37VWMGiiimewFFFFABW3aeJJ4IhHPEJsDAbdg/j1zWJRQZzpxqK0kb0/ieV4ysNusbn+Jm3Y+gwOawmZnYsxLMTkknJJpKKAp0oU/hQUUUUGh//9k=" },
-      "cover": { "type": "image/jpeg", "size": 866, "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDu6KKKo+iCiitK00O8u4hKoSNCMqZDjcPwoJlOMFeTsZtFas/h6+hjLgRy46rGTn9QKyqBQqRnrF3CiiigsKKKKANLQ7SO71ELKAyIpcqRw3QY/X9K7KuR8PXKwaj5bsQsq7Rzxu6jP6j8a66kzyca37TUK5bxJaRwXUc8YC+cDuAHcd/xz+ldTXM+J50e4ghU5eMEt7ZxgfXj9RQicG37VWMGiiimewFFFFABW3aeJJ4IhHPEJsDAbdg/j1zWJRQZzpxqK0kb0/ieV4ysNusbn+Jm3Y+gwOawmZnYsxLMTkknJJpKKAp0oU/hQUUUUGh//9k=" }
+      "avatar": {
+        "type": "image/jpeg",
+        "size": 866,
+        "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDu6KKKo+iCiitK00O8u4hKoSNCMqZDjcPwoJlOMFeTsZtFas/h6+hjLgRy46rGTn9QKyqBQqRnrF3CiiigsKKKKANLQ7SO71ELKAyIpcqRw3QY/X9K7KuR8PXKwaj5bsQsq7Rzxu6jP6j8a66kzyca37TUK5bxJaRwXUc8YC+cDuAHcd/xz+ldTXM+J50e4ghU5eMEt7ZxgfXj9RQicG37VWMGiiimewFFFFABW3aeJJ4IhHPEJsDAbdg/j1zWJRQZzpxqK0kb0/ieV4ysNusbn+Jm3Y+gwOawmZnYsxLMTkknJJpKKAp0oU/hQUUUUGh//9k="
+      },
+      "cover": {
+        "type": "image/jpeg",
+        "size": 866,
+        "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDu6KKKo+iCiitK00O8u4hKoSNCMqZDjcPwoJlOMFeTsZtFas/h6+hjLgRy46rGTn9QKyqBQqRnrF3CiiigsKKKKANLQ7SO71ELKAyIpcqRw3QY/X9K7KuR8PXKwaj5bsQsq7Rzxu6jP6j8a66kzyca37TUK5bxJaRwXUc8YC+cDuAHcd/xz+ldTXM+J50e4ghU5eMEt7ZxgfXj9RQicG37VWMGiiimewFFFFABW3aeJJ4IhHPEJsDAbdg/j1zWJRQZzpxqK0kb0/ieV4ysNusbn+Jm3Y+gwOawmZnYsxLMTkknJJpKKAp0oU/hQUUUUGh//9k="
+      }
     }
   },
   "trees": [
-    { "key": "spring", "name": { "zh": "春季知识" }, "description": null, "nodes": [
-      { "key": "basics", "name": { "zh": "入门" }, "description": null, "condition": { "op": "ALL", "items": [{ "passed": true }] } },
-      { "key": "advanced", "name": { "zh": "进阶" }, "description": null,
-        "condition": { "op": "ALL", "items": [{ "node": "basics", "beforeAnswer": true }, { "passed": true }] } } ] }
+    {
+      "key": "spring",
+      "name": {
+        "zh": "春季知识",
+        "ja": "春の知識",
+        "en": "Spring knowledge"
+      },
+      "description": null,
+      "nodes": [
+        {
+          "key": "basics",
+          "name": {
+            "zh": "入门",
+            "ja": "入門",
+            "en": "Basics"
+          },
+          "description": null,
+          "condition": {
+            "op": "ALL",
+            "items": [
+              {
+                "passed": true
+              }
+            ]
+          }
+        },
+        {
+          "key": "advanced",
+          "name": {
+            "zh": "进阶",
+            "ja": "応用",
+            "en": "Advanced"
+          },
+          "description": null,
+          "condition": {
+            "op": "ALL",
+            "items": [
+              {
+                "node": "basics",
+                "beforeAnswer": true
+              },
+              {
+                "passed": true
+              }
+            ]
+          }
+        }
+      ]
+    }
   ],
   "quizzes": [
-    { "key": "spring", "versions": [
-      { "key": "v1", "label": "v1", "topics": [], "customTopics": [], "file": {
-        "format": "quizbuks.quiz", "formatVersion": 3, "exportedAt": "2026-11-21T00:00:00Z",
-        "quiz": { "kind": "QUIZ", "title": "春天的花", "intro": null, "timeLimitSec": null, "cover": null, "language": "zh" },
-        "materials": [],
-        "questions": [
-          { "stem": "东京的樱花一般几月开？", "image": null, "points": 1, "selection": null,
-            "options": [ { "text": "二月", "image": null, "correct": false }, { "text": "三月下旬", "image": null, "correct": true } ] },
-          { "stem": "下图是什么花？", "image": "img1", "points": 1, "selection": null,
-            "options": [ { "text": "梅花", "image": null, "correct": false }, { "text": "樱花", "image": null, "correct": true } ] },
-          { "stem": "郁金香是春天开的花吗？", "image": null, "points": 1, "selection": null,
-            "options": [ { "text": "是", "image": null, "correct": true }, { "text": "不是", "image": null, "correct": false } ] } ],
-        "files": { "img1": { "name": "flower.jpg", "type": "image/jpeg", "size": 866, "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDu6KKKo+iCiitK00O8u4hKoSNCMqZDjcPwoJlOMFeTsZtFas/h6+hjLgRy46rGTn9QKyqBQqRnrF3CiiigsKKKKANLQ7SO71ELKAyIpcqRw3QY/X9K7KuR8PXKwaj5bsQsq7Rzxu6jP6j8a66kzyca37TUK5bxJaRwXUc8YC+cDuAHcd/xz+ldTXM+J50e4ghU5eMEt7ZxgfXj9RQicG37VWMGiiimewFFFFABW3aeJJ4IhHPEJsDAbdg/j1zWJRQZzpxqK0kb0/ieV4ysNusbn+Jm3Y+gwOawmZnYsxLMTkknJJpKKAp0oU/hQUUUUGh//9k=" } } } } ],
-      "current": null, "topics": [], "customTopics": [] },
-    {"key": "become-scholar", "versions": [{"key": "scholar-v1", "label": "v1", "topics": [], "customTopics": [], "file": {"format": "quizbuks.quiz", "formatVersion": 3, "exportedAt": "2026-11-21T00:00:00Z", "quiz": {"kind": "QUIZ", "title": "怎样成为学者", "intro": null, "timeLimitSec": null, "cover": null, "language": "zh"}, "materials": [], "questions": [{"stem": "在这里答题的人叫什么？", "image": null, "points": 1, "selection": null, "options": [{"text": "学者", "image": null, "correct": true}, {"text": "顾问", "image": null, "correct": false}]}, {"stem": "答题之前要看什么？", "image": null, "points": 1, "selection": null, "options": [{"text": "发起方给出的视频与说明", "image": null, "correct": true}, {"text": "什么都不用看", "image": null, "correct": false}]}], "files": {}}}], "current": null, "topics": [], "customTopics": []},
-    {"key": "become-sponsor", "versions": [{"key": "sponsor-v1", "label": "v1", "topics": [], "customTopics": [], "file": {"format": "quizbuks.quiz", "formatVersion": 3, "exportedAt": "2026-11-21T00:00:00Z", "quiz": {"kind": "QUIZ", "title": "怎样成为发起方", "intro": null, "timeLimitSec": null, "cover": null, "language": "zh"}, "materials": [], "questions": [{"stem": "发起方做什么？", "image": null, "points": 1, "selection": null, "options": [{"text": "出题并发布知识问答", "image": null, "correct": true}, {"text": "只答题", "image": null, "correct": false}]}, {"stem": "发起方的发布上线前要经过什么？", "image": null, "points": 1, "selection": null, "options": [{"text": "审核", "image": null, "correct": true}, {"text": "什么都不用", "image": null, "correct": false}]}], "files": {}}}], "current": null, "topics": [], "customTopics": []}
+    {
+      "key": "spring",
+      "versions": [
+        {
+          "key": "v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 3,
+            "exportedAt": "2026-11-21T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "春天的花",
+              "intro": null,
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "东京的樱花一般几月开？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "二月",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "三月下旬",
+                    "image": null,
+                    "correct": true
+                  }
+                ]
+              },
+              {
+                "stem": "下图是什么花？",
+                "image": "img1",
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "梅花",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "樱花",
+                    "image": null,
+                    "correct": true
+                  }
+                ]
+              },
+              {
+                "stem": "郁金香是春天开的花吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "是",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "不是",
+                    "image": null,
+                    "correct": false
+                  }
+                ]
+              }
+            ],
+            "files": {
+              "img1": {
+                "name": "flower.jpg",
+                "type": "image/jpeg",
+                "size": 866,
+                "data": "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDu6KKKo+iCiitK00O8u4hKoSNCMqZDjcPwoJlOMFeTsZtFas/h6+hjLgRy46rGTn9QKyqBQqRnrF3CiiigsKKKKANLQ7SO71ELKAyIpcqRw3QY/X9K7KuR8PXKwaj5bsQsq7Rzxu6jP6j8a66kzyca37TUK5bxJaRwXUc8YC+cDuAHcd/xz+ldTXM+J50e4ghU5eMEt7ZxgfXj9RQicG37VWMGiiimewFFFFABW3aeJJ4IhHPEJsDAbdg/j1zWJRQZzpxqK0kb0/ieV4ysNusbn+Jm3Y+gwOawmZnYsxLMTkknJJpKKAp0oU/hQUUUUGh//9k="
+              }
+            },
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "春の花",
+                  "q1.stem": "東京の桜はふつう何月に咲きますか？",
+                  "q1.o1.text": "2月",
+                  "q1.o2.text": "3月下旬",
+                  "q2.stem": "下の写真は何の花ですか？",
+                  "q2.o1.text": "梅",
+                  "q2.o2.text": "桜",
+                  "q3.stem": "チューリップは春に咲く花ですか？",
+                  "q3.o1.text": "はい",
+                  "q3.o2.text": "いいえ"
+                },
+                "hashes": {
+                  "title": "ad424eb5a8116fd8",
+                  "q1.stem": "7bc4a4348acfae13",
+                  "q1.o1.text": "37c607040dffacec",
+                  "q1.o2.text": "a3f8801e190820ac",
+                  "q2.stem": "c977395f072991f1",
+                  "q2.o1.text": "b27207e6a363c0ed",
+                  "q2.o2.text": "a4bc0bb9b7da608c",
+                  "q3.stem": "2eb1aa094278cbb8",
+                  "q3.o1.text": "b5141d3d19e9a048",
+                  "q3.o2.text": "584cd0fcf368adcc"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "Spring flowers",
+                  "q1.stem": "When do cherry blossoms usually bloom in Tokyo?",
+                  "q1.o1.text": "February",
+                  "q1.o2.text": "Late March",
+                  "q2.stem": "What flower is in the picture below?",
+                  "q2.o1.text": "Plum blossom",
+                  "q2.o2.text": "Cherry blossom",
+                  "q3.stem": "Do tulips bloom in spring?",
+                  "q3.o1.text": "Yes",
+                  "q3.o2.text": "No"
+                },
+                "hashes": {
+                  "title": "ad424eb5a8116fd8",
+                  "q1.stem": "7bc4a4348acfae13",
+                  "q1.o1.text": "37c607040dffacec",
+                  "q1.o2.text": "a3f8801e190820ac",
+                  "q2.stem": "c977395f072991f1",
+                  "q2.o1.text": "b27207e6a363c0ed",
+                  "q2.o2.text": "a4bc0bb9b7da608c",
+                  "q3.stem": "2eb1aa094278cbb8",
+                  "q3.o1.text": "b5141d3d19e9a048",
+                  "q3.o2.text": "584cd0fcf368adcc"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "become-scholar",
+      "versions": [
+        {
+          "key": "scholar-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 3,
+            "exportedAt": "2026-11-21T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "怎样成为学者",
+              "intro": null,
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "在这里答题的人叫什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "学者",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "顾问",
+                    "image": null,
+                    "correct": false
+                  }
+                ]
+              },
+              {
+                "stem": "答题之前要看什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "发起方给出的视频与说明",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "什么都不用看",
+                    "image": null,
+                    "correct": false
+                  }
+                ]
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "テイカーになるには",
+                  "q1.stem": "ここでクイズに答える人は何と呼ばれますか？",
+                  "q1.o1.text": "テイカー",
+                  "q1.o2.text": "アドバイザー",
+                  "q2.stem": "回答する前に何を見ますか？",
+                  "q2.o1.text": "主催者が用意した動画と説明",
+                  "q2.o2.text": "何も見なくてよい"
+                },
+                "hashes": {
+                  "title": "9edcc18d5490cfc9",
+                  "q1.stem": "2aef50631cead7ab",
+                  "q1.o1.text": "230cc1d6c852cac8",
+                  "q1.o2.text": "5c1ceb063314d6c9",
+                  "q2.stem": "6adbdd79181451af",
+                  "q2.o1.text": "d35f82d98a68493b",
+                  "q2.o2.text": "da672997c2da4b71"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "How to become a Taker",
+                  "q1.stem": "What are the people who answer quizzes here called?",
+                  "q1.o1.text": "Takers",
+                  "q1.o2.text": "Advisors",
+                  "q2.stem": "What do you look at before answering?",
+                  "q2.o1.text": "The Sponsor's videos and notes",
+                  "q2.o2.text": "Nothing at all"
+                },
+                "hashes": {
+                  "title": "9edcc18d5490cfc9",
+                  "q1.stem": "2aef50631cead7ab",
+                  "q1.o1.text": "230cc1d6c852cac8",
+                  "q1.o2.text": "5c1ceb063314d6c9",
+                  "q2.stem": "6adbdd79181451af",
+                  "q2.o1.text": "d35f82d98a68493b",
+                  "q2.o2.text": "da672997c2da4b71"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "become-sponsor",
+      "versions": [
+        {
+          "key": "sponsor-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 3,
+            "exportedAt": "2026-11-21T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "怎样成为发起方",
+              "intro": null,
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "发起方做什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "出题并发布知识问答",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "只答题",
+                    "image": null,
+                    "correct": false
+                  }
+                ]
+              },
+              {
+                "stem": "发起方的发布上线前要经过什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "审核",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "什么都不用",
+                    "image": null,
+                    "correct": false
+                  }
+                ]
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "主催者になるには",
+                  "q1.stem": "主催者は何をしますか？",
+                  "q1.o1.text": "問題を作ってクイズを公開する",
+                  "q1.o2.text": "クイズに答えるだけ",
+                  "q2.stem": "主催者の公開は、始まる前に何を受けますか？",
+                  "q2.o1.text": "審査",
+                  "q2.o2.text": "何も受けない"
+                },
+                "hashes": {
+                  "title": "b6173a0aabea7e0f",
+                  "q1.stem": "92647a0f96e9d29e",
+                  "q1.o1.text": "b3f0d07f94c51635",
+                  "q1.o2.text": "3765120b5c84c226",
+                  "q2.stem": "10a77ac6950a9a0e",
+                  "q2.o1.text": "948c5c16d8fec64d",
+                  "q2.o2.text": "6d4f6b9fca5fd468"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "How to become a Sponsor",
+                  "q1.stem": "What does a Sponsor do?",
+                  "q1.o1.text": "Writes questions and publishes quizzes",
+                  "q1.o2.text": "Only answers quizzes",
+                  "q2.stem": "What does a Sponsor's publication go through before it goes live?",
+                  "q2.o1.text": "A review",
+                  "q2.o2.text": "Nothing"
+                },
+                "hashes": {
+                  "title": "b6173a0aabea7e0f",
+                  "q1.stem": "92647a0f96e9d29e",
+                  "q1.o1.text": "b3f0d07f94c51635",
+                  "q1.o2.text": "3765120b5c84c226",
+                  "q2.stem": "10a77ac6950a9a0e",
+                  "q2.o1.text": "948c5c16d8fec64d",
+                  "q2.o2.text": "6d4f6b9fca5fd468"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    }
   ],
   "publications": [
-    { "quiz": "spring", "version": "v1",
-      "settings": { "format": "quizbuks.publication-settings", "version": 1, "name": "春季答题", "fullScore": 3,
-        "durationDays": 30, "timeLimitSec": 300, "passScore": 2, "budgetCap": null, "maxWinners": 100,
-        "tiers": [ { "fromScore": 0, "toScore": 3, "reward": 0 } ], "rewardMethod": "OFFLINE_REDEEM",
-        "redeemDescription": "在店内出示结果页领取。", "audience": "PUBLIC", "regions": ["GLOBAL"], "languages": [],
-        "translations": {}, "conditions": [] },
-      "node": { "tree": "spring", "node": "basics", "name": { "zh": "入门" } },
-      "topics": null, "sharedVideo": null },
-    {"quiz": "become-scholar", "version": "scholar-v1", "settings": {"format": "quizbuks.publication-settings", "version": 1, "name": "怎样成为学者", "fullScore": 2, "durationDays": 30, "timeLimitSec": 300, "passScore": 2, "budgetCap": null, "maxWinners": null, "tiers": [{"fromScore": 0, "toScore": 2, "reward": 0}], "rewardMethod": null, "redeemDescription": null, "audience": "PUBLIC", "regions": ["GLOBAL"], "languages": [], "translations": {}, "conditions": []}, "node": null, "topics": null, "sharedVideo": null},
-    {"quiz": "become-sponsor", "version": "sponsor-v1", "settings": {"format": "quizbuks.publication-settings", "version": 1, "name": "怎样成为发起方", "fullScore": 2, "durationDays": 30, "timeLimitSec": 300, "passScore": 2, "budgetCap": null, "maxWinners": null, "tiers": [{"fromScore": 0, "toScore": 2, "reward": 0}], "rewardMethod": null, "redeemDescription": null, "audience": "PUBLIC", "regions": ["GLOBAL"], "languages": [], "translations": {}, "conditions": []}, "node": null, "topics": null, "sharedVideo": null}
+    {
+      "quiz": "spring",
+      "version": "v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "春季答题",
+        "fullScore": 3,
+        "durationDays": 30,
+        "timeLimitSec": 300,
+        "passScore": 2,
+        "budgetCap": null,
+        "maxWinners": 100,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 3,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": "OFFLINE_REDEEM",
+        "redeemDescription": "在店内收银台出示答题结果页，即可领取纪念徽章。",
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "春のクイズ",
+            "redeemDescription": "店内のレジでクイズの結果ページを見せると、記念バッジがもらえます。",
+            "prizeName": "記念バッジ"
+          },
+          "en": {
+            "name": "Spring quiz",
+            "redeemDescription": "Show your quiz result page at the checkout in the store to get a commemorative badge.",
+            "prizeName": "Commemorative badge"
+          }
+        },
+        "conditions": []
+      },
+      "node": {
+        "tree": "spring",
+        "node": "basics",
+        "name": {
+          "zh": "入门",
+          "ja": "入門",
+          "en": "Basics"
+        }
+      },
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "become-scholar",
+      "version": "scholar-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "怎样成为学者",
+        "fullScore": 2,
+        "durationDays": 30,
+        "timeLimitSec": 300,
+        "passScore": 2,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 2,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "テイカーになるには"
+          },
+          "en": {
+            "name": "How to become a Taker"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "become-sponsor",
+      "version": "sponsor-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "怎样成为发起方",
+        "fullScore": 2,
+        "durationDays": 30,
+        "timeLimitSec": 300,
+        "passScore": 2,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 2,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "主催者になるには"
+          },
+          "en": {
+            "name": "How to become a Sponsor"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    }
   ]
 }
