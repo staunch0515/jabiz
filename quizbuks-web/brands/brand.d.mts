@@ -28,3 +28,5 @@ export function chosenBrand(env?: Record<string, string | undefined>): string
 export function problems(id: string, profile: Record<string, unknown>, exists?: (path: string) => boolean): string[]
 export function loadBrand(id?: string): Brand
 export function publicBrand(brand: Brand): PublicBrand
+export function iconLinks(brand: Brand, base?: string): string[]
+export function socialImage(brand: Brand): string

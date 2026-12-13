@@ -88,3 +88,26 @@ export function publicBrand(brand) {
   const { name, names, shortName, description, supportEmail, siteUrl } = brand
   return { name, names, shortName, description, supportEmail, siteUrl }
 }
+
+/** Whether the brand has a public file besides the required icons (favicons, a social preview). */
+function hasPublic(brand, file) {
+  return existsSync(join(brand.dir, 'public', file))
+}
+
+/**
+ * The tab and home-screen icons of a page under `base`: the brand's own favicons when it has them (favicon.ico,
+ * favicon.svg, apple-touch-icon.png, as the QuizBuks logo set gives them), else its 192 px app icon.
+ */
+export function iconLinks(brand, base = '/') {
+  const links = []
+  if (hasPublic(brand, 'favicon.ico')) links.push(`<link rel="icon" href="${base}favicon.ico" sizes="48x48" />`)
+  if (hasPublic(brand, 'favicon.svg')) links.push(`<link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />`)
+  if (links.length === 0) links.push(`<link rel="icon" type="image/png" href="${base}icon-192.png" />`)
+  const touch = hasPublic(brand, 'apple-touch-icon.png') ? 'apple-touch-icon.png' : 'icon-192.png'
+  return [...links, `<link rel="apple-touch-icon" href="${base}${touch}" />`]
+}
+
+/** The image a link to the brand's pages shows when shared (og:image): its 1200×630 preview, else its 512 px icon. */
+export function socialImage(brand) {
+  return hasPublic(brand, 'social-preview-1200x630.png') ? 'social-preview-1200x630.png' : 'icon-512.png'
+}

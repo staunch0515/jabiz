@@ -24,8 +24,7 @@
   --qb-coin: var(--coin);
   --qb-coin-deep: var(--coin-deep);
   --qb-ink: var(--ink);
-  --qb-mark: #0f6b5c;
-  --qb-mark-foreground: #ffffff;
+  --qb-mark: #2b5e4a;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -43,5 +42,6 @@
     --coin-deep: #f59e0b;
     --sky: #123b2d;
     --ink: #d1fae5;
+    --qb-mark: #ffffff;
   }
 }
