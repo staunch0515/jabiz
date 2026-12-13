@@ -52,7 +52,7 @@ sponsors:
         startAt: launch
         endAt: 2026-12-31T23:59+09:00
       How to become a Sponsor:
-        platformNode: sponsor
+        sponsorGate: true
         startAt: launch
         endAt: 2026-12-31T23:59+09:00
   - operator: kansai
@@ -71,10 +71,6 @@ platformMap:
     - key: scholar
       name: {en: Become a scholar, ja: テイカーになる, zh: 成为学者}
       gate: scholar
-    - key: sponsor
-      name: {en: Become a Sponsor, ja: 主催者になる, zh: 成为发起方}
-      gate: sponsorApply
-      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
 
 params:
   qb.ai.sponsor.daily-jobs: 5

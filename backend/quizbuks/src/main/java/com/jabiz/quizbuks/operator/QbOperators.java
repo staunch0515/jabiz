@@ -40,9 +40,18 @@ public final class QbOperators {
      * its configuration. Not fixed; a prospecting claim does not replace it (only {@link #BY_DEFAULT} is replaced).
      */
     public static final String BY_FIRST_LAUNCH = "auto:first-launch";
+    /** Q124: the prefix of who assigned a Sponsor who passed the gate quiz by an operator's push code ({@code push:<code>}). */
+    public static final String BY_PUSH_PREFIX = "push:";
+    /**
+     * Q124: who assigned a Sponsor to the platform's operator because the operator of the push code they passed by no
+     * longer takes Sponsors (they are told). Not replaced by a prospecting claim.
+     */
+    public static final String BY_PUSH_FALLBACK = "auto:push-fallback";
     /** The kind of publisher a sponsor is ({@code PublisherKind.SPONSOR}); the only one operators take for now. */
     public static final String SPONSOR_KIND = "SPONSOR";
     public static final String SPOT_CHECK = "QbReviewSpotCheck";
+    /** Q124: an operator's push code (the QR code and {@code /r/<code>}), {@link PushCodes}. */
+    public static final String PUSH_CODE = "QbOperatorPushCode";
 
     /** The operators' sign-in entry ({@code jabiz.security.entries.operator}, {@code /operator/}). */
     public static final String ENTRY = "operator";
@@ -74,6 +83,7 @@ public final class QbOperators {
     public static final int EMAIL_LENGTH = 254;
     public static final int NOTE_LENGTH = 2000;
     public static final int REASON_LENGTH = 500;
+    public static final int INTRO_LENGTH = 1000;
     /** Members of one operator at most (they are few, like a sponsor's staff, D-Q48-3). */
     public static final int MAX_MEMBERS = 50;
 
@@ -132,6 +142,8 @@ public final class QbOperators {
         eb.field("status", f -> f.physicalColumn("status").required(true)
             .asCode(STATUS_DICTIONARY, STATUSES.toArray(String[]::new)));
         eb.field("note", f -> f.physicalColumn("note").asText(NOTE_LENGTH, true));
+        // Q124 (board S5b "你的运营商"): what the operator tells the sponsors it looks after, in its own words.
+        eb.field("intro", f -> f.physicalColumn("intro").asText(INTRO_LENGTH, true));
         // Q59c: the operator's language, shown and used by prospecting; it no longer decides where sponsors go (F-S1).
         eb.field("language", f -> f.physicalColumn("language")
             .asCode(QbContent.LANGUAGE_DICTIONARY, QbContent.LANGUAGES.toArray(String[]::new)));
@@ -219,6 +231,31 @@ public final class QbOperators {
             .filters("decisionId", "result", "checkedAt")
             .sorts("checkedAt")
             .defaultSort("checkedAt", false));
+    });
+
+    /**
+     * Q124 (docs/quizbuks/plans/Q124-become-sponsor-push.md): an operator's push code. One in use per operator (a
+     * partial unique index); stopping it keeps the row, so a link printed before is told it no longer works.
+     */
+    public static final EntityDefinition PUSH_CODE_ENTITY = EntityDefinition.define(PUSH_CODE, eb -> {
+        eb.physicalTable("qb_operator_push_code");
+        eb.primaryKey("codeId");
+        eb.field("codeId", f -> f.physicalColumn("code_id").immutable(true).required(true).generated(true)
+            .asSemanticIdentity("urn:jabiz:entity:quizbuks:operator-push-code"));
+        eb.field("code", f -> f.physicalColumn("code").immutable(true).required(true).asText(PushCodes.LENGTH));
+        eb.field("operatorId", f -> f.physicalColumn("operator_id").immutable(true).required(true).asText(36));
+        eb.field("createdAt", f -> f.physicalColumn("created_at").immutable(true).required(true)
+            .asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("createdBy", f -> f.physicalColumn("created_by").immutable(true).required(true).asText(128));
+        eb.field("stoppedAt", f -> f.physicalColumn("stopped_at").asTemporal(TemporalRole.EVENT_TIME));
+        eb.field("stoppedBy", f -> f.physicalColumn("stopped_by").asText(128));
+        eb.field("version", f -> f.physicalColumn("version").asVersion());
+        eb.unique("uk_qb_operator_push_code_code", "code");
+        eb.listView("default", lv -> lv
+            .columns("code", "operatorId", "createdAt", "stoppedAt")
+            .filters("code", "operatorId", "createdAt", "stoppedAt")
+            .sorts("createdAt")
+            .defaultSort("createdAt", false));
     });
 
     private QbOperators() {}

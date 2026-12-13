@@ -99,6 +99,11 @@ public final class QbPlay {
             .asText(10));
         // F-S4a: the Sponsor the attempt answers for (the Sponsor's own account: userId); null for a Taker's.
         eb.field("onBehalfOf", f -> f.physicalColumn("on_behalf_of").immutable(true).asText(36));
+        // Q124: the gate quiz's attempts only (qb.become-sponsor.publication, SponsorGate): the push code and trial
+        // key the attempt started with, and its round (a failed one is replaced by the next round's); null otherwise.
+        eb.field("pushCode", f -> f.physicalColumn("push_code").immutable(true).processOnly().asText(16));
+        eb.field("trialKey", f -> f.physicalColumn("trial_key").immutable(true).processOnly().asText(64));
+        eb.field("round", f -> f.physicalColumn("round").immutable(true).processOnly().asNumeric(5, 0));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         // Finished is final: the platform refuses any other move as well.
         eb.stateTransitions("status", st -> st

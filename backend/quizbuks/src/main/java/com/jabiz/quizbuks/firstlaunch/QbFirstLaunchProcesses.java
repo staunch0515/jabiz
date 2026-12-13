@@ -34,10 +34,11 @@ import java.util.UUID;
  *   <li>{@value #PARAM}: a controlled parameter's initial value: the proposal {@code QB_SETUP} made is withdrawn, the
  *       configured (or {@link com.jabiz.quizbuks.setup.FirstLaunchSwitches first launch's}) value proposed and
  *       published by the platform's {@code CONTROL_CHANGE_FIRST_LAUNCH_PUBLISH} (decision D82);</li>
- *   <li>{@value #GATE}: a gate of the official platform map ({@code qb.tree.gate.scholar-node},
- *       {@code sponsor-apply-node}) named once its quizzes are live: proposed and published as {@value #PARAM} is (these
- *       parameters {@code QB_SETUP} does not make, so there is no proposal to withdraw); the node must be of a platform
- *       map Takers light that the run made;</li>
+ *   <li>{@value #GATE}: a gate of the official platform map ({@code qb.tree.gate.scholar-node}) named once its quiz
+ *       is live, or (Q124) the gate quiz of becoming a Sponsor ({@code qb.become-sponsor.publication}) named before it
+ *       is submitted: proposed and published as {@value #PARAM} is (these parameters {@code QB_SETUP} does not make, so
+ *       there is no proposal to withdraw); the node must be of a platform map Takers light that the run made, the
+ *       publication an operator's own Sponsor's;</li>
  *   <li>{@value #APPROVE}: every pending approval request, approved by the platform's
  *       {@code APPROVAL_FIRST_LAUNCH_DECIDE} (which refuses a request the run did not make);</li>
  *   <li>{@value #READY}: whether the graphs, pages and publications made are in effect (the run waits on it);</li>
@@ -73,15 +74,17 @@ public final class QbFirstLaunchProcesses {
         @NotNull Object value, String description, @NotBlank @Size(max = 500) String reason) {}
 
     /**
-     * @param key    a gate the first launch names: {@code qb.tree.gate.scholar-node} or {@code sponsor-apply-node}
-     * @param value  {@code <treeId>/<nodeId>} of the official platform map the run made
+     * @param key    a gate the first launch names: {@code qb.tree.gate.scholar-node} or
+     *               {@code qb.become-sponsor.publication}
+     * @param value  {@code <treeId>/<nodeId>} of the official platform map the run made; for the gate quiz, the
+     *               publication's id
      * @param reason the proposal's reason (names the configuration's hash)
      */
     public record GateInput(@NotBlank String key, @NotBlank String value, @NotBlank @Size(max = 500) String reason) {}
 
     /** The gates the first launch names (the requester, 2026-12-13); no other parameter goes through {@value #GATE}. */
     static final Set<String> GATES = Set.of(com.jabiz.quizbuks.setup.QbParams.TREE_GATE_SCHOLAR,
-        com.jabiz.quizbuks.setup.QbParams.TREE_GATE_SPONSOR_APPLY);
+        com.jabiz.quizbuks.setup.QbParams.BECOME_SPONSOR_PUBLICATION);
 
     public record ApproveInput() {}
 
@@ -204,19 +207,45 @@ public final class QbFirstLaunchProcesses {
                 .outputMapper(ctx -> ctx.get(PUBLISHED, ControlChanges.ChangeOutput.class))
                 .compute("Only a gate, naming a node", (metadata, ctx) -> {
                     GateInput input = ctx.get(INPUT, GateInput.class);
-                    if (!GATES.contains(input.key())
-                        || com.jabiz.quizbuks.tree.TreeGates.parse(input.value()).isEmpty()) {
+                    if (!GATES.contains(input.key()) || (sponsorGate(input)
+                        ? publicationOf(input) == null : com.jabiz.quizbuks.tree.TreeGates.parse(input.value()).isEmpty())) {
                         ctx.reject(new com.jabiz.entity.Violation("value", PARAM_REFUSED, "The first launch does not "
                             + "set " + input.key() + " to this value", Map.of("key", input.key())));
                     }
                 })
                 .step("Load the map", QueryEntities.<ProcessContext>of(QbTrees.defaultDataset(QbTrees.TREE),
-                    ctx -> EntityQuery.builder().where(new QueryPredicate.In("treeId", com.jabiz.quizbuks.tree.TreeGates
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.In("treeId",
+                        sponsorGate(ctx.get(INPUT, GateInput.class)) ? List.of() : com.jabiz.quizbuks.tree.TreeGates
                         .parse(ctx.get(INPUT, GateInput.class).value()).map(g -> List.<Object>of(g.treeId()))
                         .orElse(List.of()))).limit(1).build(), GATE_MAP))
+                // Q124: the gate quiz and the operator whose own Sponsor publishes it.
+                .step("Load the gate quiz", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.publishing.QbPublications.defaultDataset(
+                        com.jabiz.quizbuks.publishing.QbPublications.PUBLICATION),
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.In("publicationId",
+                        publicationOf(ctx.get(INPUT, GateInput.class)) == null ? List.of()
+                            : List.of(publicationOf(ctx.get(INPUT, GateInput.class))))).limit(1).build(), GATE_QUIZ))
+                .step("Load its publisher's operator", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.operator.QbOperators.defaultDataset(
+                        com.jabiz.quizbuks.operator.QbOperators.OPERATOR), ctx -> {
+                        List<EntityInstance> quiz = list(ctx, GATE_QUIZ);
+                        return EntityQuery.builder().where(new QueryPredicate.In("directSponsorId", quiz.isEmpty()
+                            ? List.of() : List.of(String.valueOf((Object) quiz.getFirst().get("publisherId")))))
+                            .limit(1).build();
+                    }, GATE_QUIZ_OPERATOR))
                 // The publication below is the platform's first-launch power, which checks that this run proposed the
                 // change in its content phase (D82); the map is one the system made.
                 .compute("A platform map Takers light, made by the system", (metadata, ctx) -> {
+                    if (sponsorGate(ctx.get(INPUT, GateInput.class))) {
+                        List<EntityInstance> quiz = list(ctx, GATE_QUIZ);
+                        if (quiz.isEmpty() || !com.jabiz.quizbuks.publishing.PublisherKind.SPONSOR.equals(
+                                quiz.getFirst().get("publisherKind")) || list(ctx, GATE_QUIZ_OPERATOR).isEmpty()) {
+                            ctx.reject(new com.jabiz.entity.Violation("value", PARAM_REFUSED, "The gate quiz is a "
+                                + "publication of an operator's own Sponsor", Map.of("key",
+                                    ctx.get(INPUT, GateInput.class).key())));
+                        }
+                        return;
+                    }
                     List<EntityInstance> maps = list(ctx, GATE_MAP);
                     if (maps.isEmpty() || !QbTrees.PLATFORM.equals(maps.getFirst().get("ownerKind"))
                         || !QbTrees.TAKER.equals(maps.getFirst().get("subjectKind"))
@@ -241,6 +270,25 @@ public final class QbFirstLaunchProcesses {
     }
 
     static final String GATE_MAP = "gateMap";
+    static final String GATE_QUIZ = "gateQuiz";
+    static final String GATE_QUIZ_OPERATOR = "gateQuizOperator";
+
+    /** Q124: whether the gate named is the gate quiz of becoming a Sponsor (a publication, not a node). */
+    static boolean sponsorGate(GateInput input) {
+        return com.jabiz.quizbuks.setup.QbParams.BECOME_SPONSOR_PUBLICATION.equals(input.key());
+    }
+
+    /** The gate quiz's id from the input; null when it is not one. */
+    static UUID publicationOf(GateInput input) {
+        if (!sponsorGate(input)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(input.value().strip());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
 
     public static ProcessDefinition<ApproveInput, ApproveOutput, ProcessContext> approve() {
         return ProcessDefinition.define(APPROVE, 1, ApproveInput.class, ApproveOutput.class, ProcessContext.class, pb -> pb

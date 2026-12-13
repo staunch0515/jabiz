@@ -769,6 +769,30 @@ public class FeeConfig {
             .maxItems(10_000);
     }
 
+    // ---- Q124: what the pass of the gate quiz earned -----------------------------------------------------------------
+
+    @Bean
+    ProcessDefinition<FeeCredits.SponsorRef, FeeProcesses.ItemOutput, ProcessContext> qbBecomeSponsorGrant() {
+        return GatePassGrants.settle();
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<FeeCredits.SponsorRef> qbBecomeSponsorGrantSubscription(
+        ProcessDefinition<FeeCredits.SponsorRef, FeeProcesses.ItemOutput, ProcessContext> qbBecomeSponsorGrant) {
+        return com.jabiz.event.EventSubscription.of(GatePassGrants.DUE_CONSUMER, GatePassGrants.DUE_EVENT,
+            qbBecomeSponsorGrant, event -> new FeeCredits.SponsorRef(String.valueOf(event.payload().get("sponsorId"))));
+    }
+
+    @Bean
+    JobDefinition<FeeCredits.SponsorRef> qbBecomeSponsorGrantRetryJob(
+        ProcessDefinition<FeeCredits.SponsorRef, FeeProcesses.ItemOutput, ProcessContext> qbBecomeSponsorGrant) {
+        return JobDefinition.forEach(GatePassGrants.RETRY_JOB, GatePassGrants.RETRY_CRON, zone,
+                JobItems.template(GatePassGrants.DUE_TEMPLATE, "sponsorId"),
+                qbBecomeSponsorGrant,
+                (scheduledTime, row) -> new FeeCredits.SponsorRef(String.valueOf(row.get("sponsorId"))))
+            .maxItems(10_000);
+    }
+
     // ---- F-M3: the top-up of a verified company ---------------------------------------------------------------------
 
     @Bean

@@ -360,6 +360,11 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
   -- F-S4a: a challenge is answered by the operator's Sponsors in the Sponsor app, never by Takers.
   AND NOT c.{{QbPublicationCard.forSponsors}}
+  -- Q124: the gate quiz to become a Sponsor opens from its own page (/become-sponsor), never in the feed, the search or
+  -- the video feed.
+  AND NOT EXISTS (SELECT 1 FROM {{SysParam}} bs
+                  WHERE bs.{{SysParam.paramKey}} = 'qb.become-sponsor.publication'
+                    AND lower(trim(CAST(bs.{{SysParam.value}} AS text))) = CAST(c.{{QbPublicationCard.publicationId}} AS text))
   -- Q25: an invited publication is reached from its mail only, never listed.
   AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
   AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}

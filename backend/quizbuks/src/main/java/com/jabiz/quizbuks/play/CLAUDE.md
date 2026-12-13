@@ -38,6 +38,7 @@
 - **报名费**（Q88b，`play.EntryFees`、`wallet.EntryFeeSettlements`，`docs/quizbuks/plans/Q88-sponsor-certifications-entry-fee.md` §11）：发布的 `entryFee`（0 = 不收，只有测验，随卡片冻结），受控开关 `qb.play.entry-fee.enabled` 只在保存草稿时读（`PublicationEditing.entryFeeEnabled`），不在答题路径上。
   开始时（`starting` 且卡片收费）在开始锁之前取用户钱包锁、一条语句读钱包行与持有期参数、`RunTemplate.when` 读可转出额（`qb.wallet.taker-transferable`），`EntryFees.shortfall` 不够即 422 `QB_ENTRY_FEE_SHORT`；写入时会话记 `entryFee`、钱包缓存按读到的版本减、`SaveChanges.when` 后 `LEDGER_POST` 2120 → 2170（来源 `QbAttempt`）；普通开始的语句数与锁不变（`AttemptStatementBudgetIT.aStartWithAnEntryFee`）。
   入账只由逐项任务 `qb.entry-fee-settle`（`QB_ENTRY_FEE_SETTLE`，`internal()`，商户钱包锁内 2170 → 2160，来源是现金钱包行）；不退。月报 `ENTRY_FEE` / `ENTRY_FEE_SETTLED`，核对 `ENTRY_FEES_UNSETTLED`。
+- **成为发起方的门槛知识问答**（Q124，`play.SponsorGate`、`BecomeSponsorPass`，`operations.md` §7.66）：受控参数 `qb.become-sponsor.publication` 指的发布是"一人一次"的**唯一例外**：完成而未合格的会话在开始锁内删去、插入第 `round + 1` 轮（同一条唯一约束兜底，打乱的种子加上轮次），合格的那一轮是终局；开始的输入可带推送码 `pushCode`（停用的即 422 `QB_PUSH_CODE_STOPPED`，记在会话上，决定运营商），也不要求先成为学者（`ScholarGate` 跳过它）。普通发布的语句数与锁不变（`AttemptStatementBudgetIT`）。新的"再挑战"不要照此为别的发布开：需求方只对这一份确认过。
 
 另见（规则在别处，同样约束本目录）：
 

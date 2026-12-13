@@ -453,11 +453,10 @@ public final class QbParams {
      * the old certifications opened), but not created by {@code QB_SETUP} and read as optional, like
      * {@link #SHOPIFY_DAILY_CODES}: an absent parameter is the specification's "empty by default = closed" (nobody may
      * refer, nobody may offer or sponsor benefits). Kept out of {@link #CONTROLLED} and {@link #ALL} for that reason.
-     * The first launch names {@link #TREE_GATE_SPONSOR_APPLY} and {@link #TREE_GATE_SCHOLAR} (the official platform
-     * map's nodes, the requester's decision of 2026-12-13); once named, the Sponsor gate holds on every path to the
-     * Sponsor entry ({@code tree.SponsorApplyGuard}).
+     * The first launch names {@link #TREE_GATE_SCHOLAR} (the official platform map's node). Q124: becoming a Sponsor
+     * is no longer a node ({@link #BECOME_SPONSOR_PUBLICATION}); the old parameter {@code qb.tree.gate.sponsor-apply-node}
+     * is no longer read.
      */
-    public static final String TREE_GATE_SPONSOR_APPLY = "qb.tree.gate.sponsor-apply-node";
     public static final String TREE_GATE_REFERRER = "qb.tree.gate.referrer-node";
     public static final String TREE_GATE_BENEFIT_PROVIDER = "qb.tree.gate.benefit-provider-node";
     public static final String TREE_GATE_BENEFIT_SPONSOR = "qb.tree.gate.benefit-sponsor-node";
@@ -467,7 +466,16 @@ public final class QbParams {
      * (the requester's decision of 2026-12-05); a malformed one, or one naming no node in effect, closes it to everyone.
      */
     public static final String TREE_GATE_SCHOLAR = "qb.tree.gate.scholar-node";
-    public static final List<String> TREE_GATES = List.of(TREE_GATE_SPONSOR_APPLY, TREE_GATE_REFERRER,
+    /**
+     * Q124 (docs/quizbuks/plans/Q124-become-sponsor-push.md, the requester's decision of 2026-12-13): the official
+     * publication whose first pass opens the Sponsor entry and decides the new Sponsor's operator (by the push code the
+     * attempt carried). Not a node of any map: Sponsors take no part in the knowledge graphs. Controlled, not created
+     * by {@code QB_SETUP} (the first launch names it once the quiz is live); absent = no gate, as before the first
+     * launch. Its publication may be tried again until passed, is open to who is not a scholar yet, and is not shown
+     * in the feed or search.
+     */
+    public static final String BECOME_SPONSOR_PUBLICATION = "qb.become-sponsor.publication";
+    public static final List<String> TREE_GATES = List.of(TREE_GATE_REFERRER,
         TREE_GATE_BENEFIT_PROVIDER, TREE_GATE_BENEFIT_SPONSOR, TREE_GATE_SCHOLAR);
     /**
      * F-S4b: the reward methods a Sponsor unlocks by lighting a node of a platform template Sponsors light, in any

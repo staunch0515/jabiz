@@ -27,10 +27,11 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
 
     /** The gate a node of the platform map is: becoming a scholar ({@code qb.tree.gate.scholar-node}). */
     public static final String GATE_SCHOLAR = "scholar";
-    /** The gate a node of the platform map is: becoming a Sponsor ({@code qb.tree.gate.sponsor-apply-node}). */
-    public static final String GATE_SPONSOR_APPLY = "sponsorApply";
-    /** The gates the official platform map must name (the requester, 2026-12-13): both, every path. */
-    public static final List<String> GATES = List.of(GATE_SCHOLAR, GATE_SPONSOR_APPLY);
+    /**
+     * The gates the official platform map must name (the requester, 2026-12-13). Q124: becoming a Sponsor is no node
+     * any more but the gate quiz, a publication written {@code sponsorGate: true}.
+     */
+    public static final List<String> GATES = List.of(GATE_SCHOLAR);
 
     /**
      * A node of the official platform map, as a package's map node is written.
@@ -39,7 +40,7 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * @param name        its name by language
      * @param description its description by language, optional
      * @param condition   its condition as a package writes it; none: passing a publication bound to it
-     * @param gate        {@link #GATE_SCHOLAR}, {@link #GATE_SPONSOR_APPLY} or null
+     * @param gate        {@link #GATE_SCHOLAR} or null
      */
     public record MapNode(String key, Map<String, Object> name, Map<String, Object> description,
         Map<String, Object> condition, String gate) {
@@ -92,14 +93,29 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      *                           {@code SAMPLE-…} for a pool or a shared code, as the samples' prizes are made up
      * @param platformNode       the key of a node of the official platform map the publication is bound to (an
      *                           official quiz, an operator's own sponsor's only, with no reward); null for none
+     * @param sponsorGate        {@code sponsorGate: true} (Q124): the gate quiz of becoming a Sponsor, at most one in
+     *                           the configuration, an operator's own sponsor's, bound to no node and with no reward;
+     *                           the run names it ({@code qb.become-sponsor.publication}) before submitting it
      */
     public record PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt,
         String prizeName, String digitalDelivery, String digitalDescription, boolean sampleDigital,
-        String platformNode) {
+        String platformNode, boolean sponsorGate) {
+
+        public PublicationExtra(String rewardMethod, String redeemDescription, String startAt, String endAt,
+            String prizeName, String digitalDelivery, String digitalDescription, boolean sampleDigital,
+            String platformNode) {
+            this(rewardMethod, redeemDescription, startAt, endAt, prizeName, digitalDelivery, digitalDescription,
+                sampleDigital, platformNode, false);
+        }
 
         /** An official quiz: bound to the node {@code platformNode} of the official platform map, without a reward. */
         public boolean official() {
             return platformNode != null && !platformNode.isEmpty();
+        }
+
+        /** Whether the publication pays nothing: an official quiz, or the gate quiz of becoming a Sponsor (Q124). */
+        public boolean noReward() {
+            return official() || sponsorGate;
         }
 
         /** Whether the prize is a digital one (Q119m). */
@@ -156,7 +172,8 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
                 publications.put(name, new PublicationExtra(text(p.get("rewardMethod")),
                     text(p.get("redeemDescription")), text(p.get("startAt")), text(p.get("endAt")),
                     text(p.get("prizeName")), text(p.get("digitalDelivery")), text(p.get("digitalDescription")),
-                    Boolean.TRUE.equals(p.get("sampleDigital")), text(p.get("platformNode"))));
+                    Boolean.TRUE.equals(p.get("sampleDigital")), text(p.get("platformNode")),
+                    Boolean.TRUE.equals(p.get("sponsorGate"))));
             });
             sponsors.add(new Sponsor(i, text(s.get("operator")), text(s.get("account")), text(s.get("package")),
                 texts(s.get("rewardMethods")), publications));

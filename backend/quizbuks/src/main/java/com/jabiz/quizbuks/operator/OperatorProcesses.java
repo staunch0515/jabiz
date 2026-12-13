@@ -86,11 +86,19 @@ public final class OperatorProcesses {
         @NotBlank @Size(max = QbOperators.CONTACT_NAME_LENGTH) String contactName,
         @NotBlank @Size(max = QbOperators.EMAIL_LENGTH) String contactEmail, String status,
         @Size(max = QbOperators.NOTE_LENGTH) String note, Long baseRevision,
-        @Pattern(regexp = "ja|zh|en") String language, String leadUserId, Boolean defaultForNew) {
+        @Pattern(regexp = "ja|zh|en") String language, String leadUserId, Boolean defaultForNew,
+        @Size(max = QbOperators.INTRO_LENGTH) String intro) {
 
         public SaveInput(String operatorId, String name, String contactName, String contactEmail, String status,
             String note, Long baseRevision) {
             this(operatorId, name, contactName, contactEmail, status, note, baseRevision, null, null, null);
+        }
+
+        /** Before Q124's {@code intro}: an absent intro keeps the operator's. */
+        public SaveInput(String operatorId, String name, String contactName, String contactEmail, String status,
+            String note, Long baseRevision, String language, String leadUserId, Boolean defaultForNew) {
+            this(operatorId, name, contactName, contactEmail, status, note, baseRevision, language, leadUserId,
+                defaultForNew, null);
         }
     }
 
@@ -294,6 +302,10 @@ public final class OperatorProcesses {
         values.put("contactEmail", email);
         values.put("status", status);
         values.put("note", input.note() == null || input.note().isBlank() ? null : input.note());
+        // Q124 (board S5b): the intro sponsors see on "你的运营商"; absent keeps it, blank clears it.
+        if (input.intro() != null) {
+            values.put("intro", input.intro().isBlank() ? null : input.intro().strip());
+        }
         long revision;
         String operatorId;
         if (operator == null) {
