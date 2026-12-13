@@ -29,6 +29,7 @@ results:
   company:             { from: QbSponsor.company }
   approvedAt:          { from: QbSponsor.approvedAt }
   verified:            { kind: { type: bool } }
+  verifiedDomain:      { kind: { type: text, maxLength: 253 } }
   granted:             { kind: { type: text, maxLength: 200 } }
   runningPublications: { kind: { type: numeric, precision: 9, scale: 0 } }
   endedPublications:   { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -62,6 +63,10 @@ SELECT
     EXISTS (SELECT 1 FROM {{QbSponsorVerification}} v
             WHERE v.{{QbSponsorVerification.sponsorId}} = f.{{QbSponsorFeature.userId}}
               AND v.{{QbSponsorVerification.status}} = 'APPROVED') AS verified,
+    (SELECT v.{{QbSponsorVerification.domain}} FROM {{QbSponsorVerification}} v
+      WHERE v.{{QbSponsorVerification.sponsorId}} = f.{{QbSponsorFeature.userId}}
+        AND v.{{QbSponsorVerification.status}} = 'APPROVED'
+      ORDER BY v.{{QbSponsorVerification.verifiedAt}} DESC NULLS LAST LIMIT 1) AS verifiedDomain,
     coalesce((SELECT string_agg(g.{{QbSponsorFeature.feature}}, ',' ORDER BY array_position(
                   ARRAY['PLATFORM', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE', 'SPONSOR_CASH', 'BENEFIT_SPONSOR',
                         'BENEFIT_PROVIDER', 'AI'], CAST(g.{{QbSponsorFeature.feature}} AS text)))

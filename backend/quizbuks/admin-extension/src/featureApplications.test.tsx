@@ -11,7 +11,7 @@ import { expectAccessible } from '@jabiz/admin/testing'
 import FeatureApplicationPage from './FeatureApplicationPage'
 import ReviewsPage from './ReviewsPage'
 import { featureMessages } from './feature-messages'
-import { FEATURE_PROCESS, PERMISSION, TEMPLATE } from './ids'
+import { APPROVAL_PROCESS, FEATURE_PROCESS, PERMISSION, TEMPLATE } from './ids'
 import { messages } from './messages'
 
 type Row = Record<string, unknown>
@@ -35,9 +35,6 @@ vi.mock('@jabiz/admin', async (original) => {
     runQuery: server.runQuery,
     runProcess: server.runProcess,
     useAuth: () => ({ can: (p: string) => server.permissions.has(p), entry: server.entry }),
-    ApprovalPanel: ({ requestId }: { requestId: string }) => (
-      <div data-testid="approval-panel" data-request={requestId}>decide</div>
-    ),
   }
 })
 
@@ -46,7 +43,7 @@ const ROW = '0192f0a0-0000-7000-8000-00000000f001'
 const application = (change: Row = {}): Row => ({ featureRowId: ROW, userId: 'u1', feature: 'SPONSOR_CASH',
   status: 'PENDING', note: 'We pay at the counter.', appliedAt: '2026-12-12T01:00:00Z', approvalRequestId: 'r1',
   cashLimit: null, decidedAt: '2026-12-01T01:00:00Z', rejectReason: 'Verify your company first.', company: 'Acme',
-  approvedAt: '2026-11-01T01:00:00Z', verified: true, granted: 'OFFLINE_REDEEM,DIGITAL_PRIZE',
+  approvedAt: '2026-11-01T01:00:00Z', verified: true, verifiedDomain: 'acme.example', granted: 'OFFLINE_REDEEM,DIGITAL_PRIZE',
   runningPublications: 2, endedPublications: 5, reports: 0, ...change })
 
 beforeAll(async () => {
@@ -60,7 +57,7 @@ beforeEach(() => {
   server.runQuery.mockReset().mockImplementation(async (id: string, options: {
     count?: boolean; params?: Row
   } = {}) => {
-    let items = id === TEMPLATE.featureApplications ? server.rows : []
+    let items = id === TEMPLATE.featureApplications || id === TEMPLATE.featureApplicationsAcross ? server.rows : []
     if (options.params?.status) items = items.filter((row) => row.status === options.params?.status)
     if (options.params?.featureRowId) items = items.filter((row) => row.featureRowId === options.params?.featureRowId)
     return { items, offset: 0, limit: 20, ...(options.count ? { total: items.length } : {}) }
@@ -100,22 +97,104 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     expect(keys(featureMessages.ja)).toEqual(english)
   })
 
-  it('wait in their own tab of the review queue, the first to arrive at the top', async () => {
-    renderAt('/qb/reviews?tab=features', '/qb/reviews', <ReviewsPage />)
+  it('wait beside the application chosen, the first to arrive at the top, as board O2 draws them', async () => {
+    const { container } = renderAt('/qb/reviews?tab=features', '/qb/reviews', <ReviewsPage />)
     await waitFor(() => expect(screen.getByTestId('tab-feature-applications'))
       .toHaveTextContent('Feature applications (1)'))
     const row = await screen.findByTestId('queue-feature')
-    expect(within(row).getByTestId('queue-feature-link')).toHaveAttribute('href', `/qb/feature-applications/${ROW}`)
+    expect(row).toHaveTextContent('Acme')
+    expect(row).toHaveTextContent('Joined November 1')
+    expect(within(row).getByTestId('queue-feature-link')).toHaveAttribute('aria-current', 'true')
     expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.objectContaining({
       params: { status: 'PENDING' }, sorts: [{ field: 'appliedAt', asc: true }] }))
+    // The first is open on the right: what the item is, and what the decision rests on, in the board's words.
+    const chosen = await screen.findByTestId('feature-application')
+    expect(chosen).toHaveAttribute('data-status', 'PENDING')
+    expect(screen.getByTestId('feature-application-what'))
+      .toHaveTextContent('A transfer to the Taker’s bank account, paid once the Sponsor confirms.')
+    expect(screen.getByTestId('feature-fact-approvedAt')).toHaveTextContent('Approved November 1 · yours')
+    expect(screen.getByTestId('feature-fact-verified')).toHaveTextContent('Verified · acme.example')
+    expect(screen.getByTestId('feature-fact-publications')).toHaveTextContent('Running 2 · ended 5')
+    expect(screen.getByTestId('feature-fact-reports')).toHaveTextContent('None')
+    expect(screen.getByTestId('feature-fact-last')).toHaveTextContent('Not approved December 1: Verify your company first.')
+    expect(screen.getByTestId('feature-application-note')).toHaveTextContent('We pay at the counter.')
+    expect(screen.getByTestId('feature-application-grant')).toHaveTextContent('Open')
+    expect(screen.getByTestId('feature-application-reject')).toHaveTextContent('Not approve…')
+    await expectAccessible(container)
   })
 
-  it("are not in the platform's read-across view, which decides none", async () => {
+  it('say "never applied" and count the reports', async () => {
+    server.rows = [application({ feature: 'AI', decidedAt: null, rejectReason: null, reports: 3 })]
+    renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    expect(await screen.findByTestId('feature-fact-last')).toHaveTextContent('Never applied')
+    expect(screen.getByTestId('feature-fact-reports')).toHaveTextContent('3')
+    expect(screen.getByTestId('feature-application-what')).toHaveTextContent('Writes and translates questions with AI credit.')
+    expect(screen.queryByTestId('feature-application-limit-input')).toBeNull()
+  })
+
+  it('open cash with the most per attempt: the limit saved, then the approval', async () => {
+    server.runProcess.mockImplementation(async (id: string) => (id === APPROVAL_PROCESS
+      ? { status: 'APPROVED' } : { featureRowId: ROW, status: 'PENDING' }))
+    renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    await userEvent.click(await screen.findByTestId('feature-application-grant'))
+    // No limit yet: asked for first, nothing decided.
+    expect(await screen.findByText('Enter the most Kudos per attempt first.')).toBeInTheDocument()
+    expect(server.runProcess).not.toHaveBeenCalled()
+    await userEvent.type(screen.getByTestId('feature-application-limit-input'), '3000')
+    await userEvent.click(screen.getByTestId('feature-application-grant'))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(APPROVAL_PROCESS,
+      { requestId: 'r1', decision: 'APPROVE', reason: undefined }))
+    expect(server.runProcess.mock.calls.map((call) => call[0])).toEqual([FEATURE_PROCESS.limitSet, APPROVAL_PROCESS])
+    expect(server.runProcess).toHaveBeenCalledWith(FEATURE_PROCESS.limitSet, { featureRowId: ROW, cashLimit: '3000' })
+  })
+
+  it('send an application back only with a reason', async () => {
+    server.rows = [application({ feature: 'AI' })]
+    server.runProcess.mockResolvedValue({ status: 'REJECTED' })
+    const { container } = renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    await userEvent.click(await screen.findByTestId('feature-application-reject'))
+    const reason = await screen.findByTestId('feature-application-reason')
+    await expectAccessible(container)
+    await userEvent.click(screen.getByTestId('feature-application-reject'))
+    expect(await screen.findByText('Write the reason first.')).toBeInTheDocument()
+    expect(server.runProcess).not.toHaveBeenCalled()
+    await userEvent.type(reason, 'Finish your company verification first.')
+    await userEvent.click(screen.getByTestId('feature-application-reject'))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(APPROVAL_PROCESS,
+      { requestId: 'r1', decision: 'REJECT', reason: 'Finish your company verification first.' }))
+  })
+
+  it("say why the server refused the limit, and decide nothing", async () => {
+    server.runProcess.mockRejectedValue(new ApiError(422, { detail: 'The limit is a whole number of Kudos above 0.' }))
+    renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    await userEvent.type(await screen.findByTestId('feature-application-limit-input'), '1')
+    await userEvent.click(screen.getByTestId('feature-application-grant'))
+    expect(await screen.findByTestId('feature-application-problem')).toBeInTheDocument()
+    expect(server.runProcess).not.toHaveBeenCalledWith(APPROVAL_PROCESS, expect.anything())
+  })
+
+  it('say when the application is decided', async () => {
+    server.rows = [application({ feature: 'AI', status: 'GRANTED' })]
+    renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    expect(await screen.findByTestId('feature-application-not-pending')).toBeInTheDocument()
+    expect(screen.queryByTestId('feature-application-grant')).toBeNull()
+  })
+
+  it("are read by the platform across operators, by the operator chosen, without deciding", async () => {
     server.entry = 'admin'
-    renderAt('/qb/reviews?tab=features', '/qb/reviews', <ReviewsPage />)
-    expect(await screen.findByTestId('tab-sponsors')).toBeInTheDocument()
-    expect(screen.queryByTestId('tab-feature-applications')).toBeNull()
+    server.permissions = new Set([PERMISSION.usersRead, PERMISSION.operatorsRead])
+    server.rows = [application({ operatorId: 'op1', operatorName: 'Tokyo Ops' })]
+    renderAt(`/qb/reviews?tab=features&operator=op1`, '/qb/reviews', <ReviewsPage />)
+    const row = await screen.findByTestId('queue-feature')
+    expect(row).toHaveTextContent('Joined November 1 · Tokyo Ops')
+    expect(screen.getByRole('heading', { name: 'Feature applications waiting for the operators' })).toBeInTheDocument()
+    expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.featureApplicationsAcross, expect.objectContaining({
+      params: { status: 'PENDING' }, filters: [{ field: 'operatorId', op: 'eq', value: 'op1' }] }))
     expect(server.runQuery).not.toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.anything())
+    expect(await screen.findByTestId('feature-application-read-only')).toHaveTextContent('The Sponsor’s operator decides.')
+    expect(screen.getByTestId('feature-fact-approvedAt')).toHaveTextContent('Approved November 1 · Tokyo Ops')
+    expect(screen.queryByTestId('feature-application-grant')).toBeNull()
+    expect(screen.queryByTestId('feature-application-limit-input')).toBeNull()
   })
 
   it('are not offered to those who do not review Sponsors', async () => {
@@ -126,37 +205,8 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     expect(server.runQuery).not.toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.anything())
   })
 
-  it('show what the decision rests on, take a cash limit and offer the approval panel', async () => {
-    const { container } = renderAt(`/qb/feature-applications/${ROW}`, '/qb/feature-applications/:featureRowId',
-      <FeatureApplicationPage />)
-    expect(await screen.findByTestId('feature-application')).toHaveAttribute('data-status', 'PENDING')
-    const facts = screen.getByTestId('feature-application-facts')
-    expect(facts).toHaveTextContent('Verified')
-    expect(facts).toHaveTextContent('2 running · 5 ended')
-    expect(facts).toHaveTextContent('Verify your company first.')
-    expect(screen.getByTestId('feature-application-note')).toHaveTextContent('We pay at the counter.')
-    expect(screen.getByTestId('approval-panel')).toHaveAttribute('data-request', 'r1')
-    await userEvent.type(screen.getByTestId('feature-application-limit-input'), '500')
-    await userEvent.click(screen.getByTestId('feature-application-limit-save'))
-    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(FEATURE_PROCESS.limitSet,
-      { featureRowId: ROW, cashLimit: '500' }))
-    expect(await screen.findByTestId('feature-application-limit-saved')).toBeInTheDocument()
-    await expectAccessible(container)
-  })
-
-  it('take no cash limit for another item, and say when the application is decided', async () => {
-    server.rows = [application({ feature: 'AI', status: 'GRANTED', rejectReason: null })]
+  it('open from their old address beside the queue', async () => {
     renderAt(`/qb/feature-applications/${ROW}`, '/qb/feature-applications/:featureRowId', <FeatureApplicationPage />)
-    expect(await screen.findByTestId('feature-application-not-pending')).toBeInTheDocument()
-    expect(screen.queryByTestId('feature-application-limit')).toBeNull()
-    expect(screen.queryByTestId('approval-panel')).toBeNull()
-  })
-
-  it("say why the server refused a cash limit", async () => {
-    server.runProcess.mockRejectedValue(new ApiError(422, { detail: 'The limit is a whole number of Kudos above 0.' }))
-    renderAt(`/qb/feature-applications/${ROW}`, '/qb/feature-applications/:featureRowId', <FeatureApplicationPage />)
-    await userEvent.type(await screen.findByTestId('feature-application-limit-input'), '1')
-    await userEvent.click(screen.getByTestId('feature-application-limit-save'))
-    expect(await screen.findByTestId('feature-application-limit-problem')).toBeInTheDocument()
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument()
   })
 })

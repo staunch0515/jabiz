@@ -1762,8 +1762,8 @@ FROM per_attempt WHERE calls > 0;
 
 ### 7.66 奖励方式与功能的开通申请（Q125）
 
-- **七项**（学分、到店兑换、电子奖品、现金、赞助权益、提供权益、AI 出题）由发起方在「发起方资料 › 奖励方式与功能」申请，发起方所属运营商在运营商管理系统的「审核 › 开通申请」决定（权限 `qb.review.sponsor`，审批规则 `qb.sponsor-feature.review` 由 `QB_SETUP` 建立；部署后执行一次 `QB_SETUP`）。不通过须写原因，发起方在页面上看到并收到邮件，可以再申请。新发起方缺省只有 `qb.reward.default-methods` 给的（首次上线为电子奖品与到店兑换）。
-- **现金的上限**：开通现金前在申请页填"每次最多"（`QB_SPONSOR_FEATURE_LIMIT_SET`）；没有填时按 `qb.reward.max-per-attempt`。画板写的"之后要改，发起方再申请"（对已开通的现金再申请、审核期间旧上限照用）与发起方页面一起在 Q125b 做；在那之前开通后的上限不能改。
+- **七项**（学分、到店兑换、电子奖品、现金、赞助权益、提供权益、AI 出题）由发起方在「发起方资料 › 奖励方式与功能」申请，发起方所属运营商在运营商管理系统的「审核 › 开通申请」决定（权限 `qb.review.sponsor`，审批规则 `qb.sponsor-feature.review` 由 `QB_SETUP` 建立；部署后执行一次 `QB_SETUP`）。页面照画板 O2：左边排队、右边选中的一条，「开通」（现金连同每次上限）与「不通过…」（必填原因）两个按钮都经平台的 `APPROVAL_DECIDE`。平台总部在平台管理系统的同一标签只读、可按运营商筛选（模板 `qb.admin.feature-applications`，权限 `qb.admin.users.read`）。不通过须写原因，发起方在页面上看到并收到邮件，可以再申请。新发起方缺省只有 `qb.reward.default-methods` 给的（首次上线为电子奖品与到店兑换）。
+- **现金的上限**：开通现金时填"每次最多"（按「开通」先存上限 `QB_SPONSOR_FEATURE_LIMIT_SET`、再批准）；没有填时按 `qb.reward.max-per-attempt`。画板写的"之后要改，发起方再申请"（对已开通的现金再申请、审核期间旧上限照用）与发起方页面一起在 Q125b 做；在那之前开通后的上限不能改。
 - **结转**：迁移 V170 把当时已有的发起方记入 `qb_sponsor_feature_carry`（`PENDING`）。任务 `qb.sponsor-feature-carry`（每分钟）逐个运行 `QB_SPONSOR_FEATURE_CARRY`，把此刻实际可用的（缺省与单独设定给的方式、点亮门槛开通的、门槛未设而对所有人开放的学分、现金与 AI、点亮的两种权益）写成 `GRANTED` / 来源 `CARRIED`，该行改为 `DONE` 并记下条数（`carried`）。部署后一分钟内完成；在那之前旧发起方的页面暂时少列。核对：`SELECT status, count(*), sum(carried) FROM qb_sponsor_feature_carry GROUP BY status` 应只剩 `DONE`；结转的条数为 `SELECT feature, count(*) FROM qb_sponsor_feature WHERE source = 'CARRIED' GROUP BY feature`。任务失败由平台的任务告警覆盖。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）

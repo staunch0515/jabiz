@@ -1,6 +1,6 @@
 import { runProcess, runQuery, type Filter } from '@jabiz/admin'
 import type { Page, SortSpec } from './api'
-import { FEATURE_PROCESS, SPONSOR_FEATURE_PENDING, TEMPLATE } from './ids'
+import { APPROVAL_PROCESS, FEATURE_PROCESS, SPONSOR_FEATURE_PENDING, TEMPLATE } from './ids'
 
 /**
  * A row of `qb.operator.feature-applications` (Q125, board O2 「开通申请」): a Sponsor's application for a reward method
@@ -21,11 +21,16 @@ export interface FeatureApplicationRow {
   company: string | null
   approvedAt: string | null
   verified: boolean
+  /** The domain of the company's verification (the latest approved). */
+  verifiedDomain: string | null
   /** The items open to the Sponsor now. */
   granted: string[]
   runningPublications: number
   endedPublications: number
   reports: number
+  /** The Sponsor's operator: the platform's read-only view across operators only. */
+  operatorId: string | null
+  operatorName: string | null
 }
 
 type Row = Record<string, unknown>
@@ -47,17 +52,26 @@ export function featureRowOf(row: Row): FeatureApplicationRow {
     company: str(row.company),
     approvedAt: str(row.approvedAt),
     verified: row.verified === true || row.verified === 'true',
+    verifiedDomain: str(row.verifiedDomain),
     granted: (str(row.granted) ?? '').split(',').filter(Boolean),
     runningPublications: num(row.runningPublications),
     endedPublications: num(row.endedPublications),
     reports: num(row.reports),
+    operatorId: str(row.operatorId),
+    operatorName: str(row.operatorName),
   }
 }
 
+/**
+ * The template read: the operator's own Sponsors' (deciding them), or the platform's view across operators (reading,
+ * by the operator chosen; F-S1b).
+ */
+const templateOf = (across: boolean) => (across ? TEMPLATE.featureApplicationsAcross : TEMPLATE.featureApplications)
+
 /** The review queue: the applications waiting for a decision, the longest waiting first. */
 export async function readPendingFeatureApplications(offset: number, limit: number, sorts?: SortSpec[],
-  more?: Filter[]): Promise<Page<FeatureApplicationRow>> {
-  const answer = await runQuery<Row>(TEMPLATE.featureApplications, {
+  more?: Filter[], across = false): Promise<Page<FeatureApplicationRow>> {
+  const answer = await runQuery<Row>(templateOf(across), {
     params: { status: SPONSOR_FEATURE_PENDING },
     filters: more,
     sorts: sorts ?? [{ field: 'appliedAt', asc: true }],
@@ -69,11 +83,26 @@ export async function readPendingFeatureApplications(offset: number, limit: numb
 }
 
 /** One application; null when there is none (or it is not one of the caller's operator's Sponsors'). */
-export async function readFeatureApplication(featureRowId: string): Promise<FeatureApplicationRow | null> {
-  const answer = await runQuery<Row>(TEMPLATE.featureApplications, { params: { featureRowId }, offset: 0, limit: 1 })
+export async function readFeatureApplication(featureRowId: string, across = false):
+  Promise<FeatureApplicationRow | null> {
+  const answer = await runQuery<Row>(templateOf(across), { params: { featureRowId }, offset: 0, limit: 1 })
   return answer.items.length === 0 ? null : featureRowOf(answer.items[0])
 }
 
 /** Sets the most one attempt may win in cash, before the application for cash is opened. */
 export const setCashLimit = (featureRowId: string, cashLimit: string) =>
   runProcess<{ featureRowId: string; status: string }>(FEATURE_PROCESS.limitSet, { featureRowId, cashLimit })
+
+/**
+ * Decides the application's approval request at the current level: the platform's `APPROVAL_DECIDE`, as its
+ * `ApprovalPanel` would, with the board's two buttons (O2) in its place. A rejection carries the reason the Sponsor
+ * reads. Answers the request's state: APPROVED or REJECTED closes it, PENDING waits for the next level.
+ */
+export const decideFeatureApplication = (requestId: string, decision: 'APPROVE' | 'REJECT', reason?: string) =>
+  runProcess<{ status: string }>(APPROVAL_PROCESS, { requestId, decision, reason })
+
+/** 「开通」: the cash limit saved first (for cash), then the approval. */
+export async function grantFeatureApplication(application: FeatureApplicationRow, cashLimit: string | null) {
+  if (cashLimit != null) await setCashLimit(application.featureRowId, cashLimit)
+  return decideFeatureApplication(application.approvalRequestId!, 'APPROVE')
+}

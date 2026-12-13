@@ -1,10 +1,12 @@
 package com.jabiz.quizbuks.it;
 
+import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.content.ai.AiCodes;
 import com.jabiz.quizbuks.content.ai.AiProcesses;
 import com.jabiz.quizbuks.publishing.PublishingCodes;
 import com.jabiz.quizbuks.reward.SponsorFeatureCodes;
 import com.jabiz.quizbuks.reward.SponsorFeatureProcesses;
+import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -77,6 +79,32 @@ class SponsorFeatureApplyIT extends TreeItSupport {
         assertThat(mails(s.sponsor(), "qb.sponsor-feature.granted")).hasSize(1);
         assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature", "AI",
             "rulesRead", true), 422))).contains(SponsorFeatureCodes.GRANTED);
+    }
+
+    @Test
+    void thePlatformReadsTheApplicationsAcrossOperatorsByTheOneChosen() {
+        Setting s = setting("across");
+        Map<String, Object> applied = apply(s.sponsor(), "AI", null);
+        Object rowId = applied.get("featureRowId");
+        String hq = TestTokens.bearer(tokens, "q125-hq", QbPermissions.ADMIN_USERS_READ);
+
+        // Board O2 for headquarters (F-S1b): every operator's, with the Sponsor's operator, by the operator chosen.
+        Map<String, Object> row = items("qb.admin.feature-applications", hq, Map.of("params",
+            Map.of("featureRowId", rowId))).getFirst();
+        assertThat(row).containsEntry("operatorId", s.operator().operatorId()).containsEntry("feature", "AI");
+        assertThat(row.get("operatorName")).isNotNull();
+        assertThat(items("qb.admin.feature-applications", hq, Map.of("params", Map.of("featureRowId", rowId),
+            "filters", List.of(Map.of("field", "operatorId", "op", "eq", "value", s.operator().operatorId())))))
+            .hasSize(1);
+        assertThat(items("qb.admin.feature-applications", hq, Map.of("params", Map.of("featureRowId", rowId),
+            "filters", List.of(Map.of("field", "operatorId", "op", "eq", "value", "0192f0a0-0000-7000-8000-000000000000")))))
+            .isEmpty();
+
+        // An operator's session reads its own through its template, not the platform's.
+        client.post().uri("/api/queries/qb.admin.feature-applications").contentType(MediaType.APPLICATION_JSON)
+            .header(HttpHeaders.AUTHORIZATION, s.member()).bodyValue(Map.of()).exchange().expectStatus().isForbidden();
+        // The operator's row says where the company is verified (null until it is).
+        assertThat(queue(s.member(), rowId).getFirst()).containsKey("verifiedDomain");
     }
 
     @Test
