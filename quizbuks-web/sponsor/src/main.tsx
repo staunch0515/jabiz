@@ -1,4 +1,4 @@
-import { configureClient } from '@jabiz/client'
+import { configureClient, languageReady } from '@jabiz/client'
 import { applyAppearance } from '@jabiz/ui'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -20,8 +20,12 @@ applyAppearance()
 // Google AdSense (qb/ads.ts).
 loadAds()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Platform D99: on a first visit the country picks the language (at most 1.5 s); the first paint is already in it, and
+// a later answer only counts from the next visit, so the page never changes language by itself.
+void languageReady().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})
