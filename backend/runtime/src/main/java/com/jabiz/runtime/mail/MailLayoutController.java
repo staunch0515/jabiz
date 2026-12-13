@@ -126,7 +126,7 @@ class MailLayoutController {
                 MailLayout chosen = found.getT1().layout();
                 MailTexts.Text text = found.getT2();
                 MailRenderer.Rendered mail = layouts.wrap(texts.render(sample, text.subject(), text.body(),
-                    texts.sampleValues(sample)), chosen);
+                    texts.sampleValues(sample), locale), chosen);
                 List<Violation> problems = body.layout() == null ? List.of() : layouts.problems(chosen);
                 return new LayoutPreviewResponse(mail.subject(), mail.text(), mail.html(), found.getT1().versionNo(),
                     problems);

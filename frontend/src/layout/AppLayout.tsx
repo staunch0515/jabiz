@@ -11,7 +11,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  offerMailLanguage,
   ServiceUnavailableNotice,
   ShellNav,
   ThemeToggle,
@@ -54,12 +53,11 @@ import type { MenuItem } from '../meta/types'
 import { BrandTitle } from '../extension/BrandTitle'
 
 /**
- * Switches the interface language, then offers (never makes) the same change for the user's mail, which is the
- * account's and goes on in its own language until the user accepts (decision D49 item 3).
+ * Switches the language: the interface's and, signed in as the user is here, the account's, which their mail goes in
+ * (decision D99: one setting).
  */
 async function switchLanguage(lang: Language) {
   await changeLanguage(lang)
-  await offerMailLanguage(lang)
 }
 
 /** Menu items from the server (SecMenu, already filtered by permission) as entries of the shell's menu. */

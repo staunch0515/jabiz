@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { chineseChosen } from './language'
 import { PORTAL, portalCustomer, signInToPortal } from './portal-support'
 import { test } from './support'
 import { expectAccessible } from '@jabiz/ui/testing/playwright'
@@ -105,7 +106,8 @@ const WECHAT = 'Mozilla/5.0 (Linux; Android 14; 23116PN5BC Build/UKQ1.230804.001
 test('a browser without its own installation gets the steps of its menu; WeChat, the way out', async ({ browser, request }) => {
   const customer = await portalCustomer(request)
   for (const [userAgent, situation] of [[HUAWEI_BROWSER, 'menu'], [WECHAT, 'in-app']] as const) {
-    const context = await browser.newContext({ userAgent, viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'zh-CN' })
+    const context = await browser.newContext({ userAgent, viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'zh-CN',
+      storageState: chineseChosen })
     // Neither browser ever offers its own installation; Chromium, under their names here, keeps quiet too.
     await context.addInitScript(() => window.addEventListener('beforeinstallprompt',
       (event) => event.stopImmediatePropagation(), true))

@@ -175,7 +175,10 @@ export type {
 export type { UserNameProps } from './components/UserName'
 
 // Language and formatting.
-export { default as i18n, addMessages, changeLanguage, languages } from './i18n'
+export {
+  default as i18n, addMessages, changeLanguage, languages, languageReady, languageSource, syncAccountLanguage,
+} from './i18n'
+export type { LanguageSource } from './i18n'
 export { PLATFORM_LANGUAGES, LANGUAGE_NAMES, enabledLanguages, enabledLanguagesOf } from './i18n/languages'
 export type { Language } from './i18n/languages'
 export {

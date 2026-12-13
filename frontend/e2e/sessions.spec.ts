@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { chineseChosen } from './language'
 import { adminToken, insert, signIn, test, unique } from './support'
 
 /** The administration keeps its refresh token per tab (decision D43 item 2), under the entry's key. */
@@ -42,7 +43,7 @@ test('a user signs out their other session, which can no longer be renewed', asy
   await insert(request, token, 'urn:jabiz:dataset:platform:SecUserRole', { userId, roleId: role.id })
 
   // Another device: a browser context of its own.
-  const elsewhere = await browser.newContext()
+  const elsewhere = await browser.newContext({ storageState: chineseChosen })
   try {
     const other = await elsewhere.newPage()
     await signIn(other, { userName, password })

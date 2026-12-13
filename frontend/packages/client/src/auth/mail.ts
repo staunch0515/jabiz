@@ -1,6 +1,5 @@
 import { api, unwrap } from '../api/client'
 import type { components } from '../api/schema'
-import { session } from '../api/session'
 import type { Language } from '../i18n/languages'
 
 /**
@@ -38,26 +37,34 @@ export async function setMailPreference(template: string, subscribed: boolean): 
   await unwrap(api.POST('/api/auth/mail/preferences', { body: { template, subscribed } }))
 }
 
-/** The language of the signed-in user's mail (`GET /api/auth/account/locale`). */
+/**
+ * The language of the signed-in user's account (`GET /api/auth/account/locale`): the one their mail goes in and,
+ * since decision D99, the interface's too.
+ */
 export async function getMailLanguage(): Promise<MailLanguage> {
   return unwrap(api.GET('/api/auth/account/locale')) as Promise<MailLanguage>
 }
 
+/** Saves the account's language (`POST /api/auth/account/locale`) without telling anyone; the interface's own call. */
+export async function saveAccountLanguage(locale: Language | null): Promise<void> {
+  await unwrap(api.POST('/api/auth/account/locale', { body: { locale: locale ?? '' } }))
+}
+
 /**
- * Sets the language of the signed-in user's mail (`POST /api/auth/account/locale`); null: the application's
- * default.
+ * Sets the signed-in user's language (`POST /api/auth/account/locale`); null: the application's default. Since
+ * decision D99 interface and mail language are one setting: a language set here is shown at once too. A frontend's
+ * language switch calls `changeLanguage`, which saves it this way while signed in.
  */
 export async function setMailLanguage(locale: Language | null): Promise<void> {
-  await unwrap(api.POST('/api/auth/account/locale', { body: { locale: locale ?? '' } }))
+  await saveAccountLanguage(locale)
   for (const listener of [...languageListeners]) listener(locale)
 }
 
 const languageListeners = new Set<(locale: Language | null) => void>()
 
 /**
- * Calls `listener` whenever {@link setMailLanguage} has changed the mail language on this page (for example from the
- * notice of `offerMailLanguage` while a page with the settings is open), with the new choice (null: the default).
- * Returns the function that stops listening.
+ * Calls `listener` whenever {@link setMailLanguage} has changed the account's language on this page, with the new
+ * choice (null: the default). Returns the function that stops listening.
  */
 export function onMailLanguageChange(listener: (locale: Language | null) => void): () => void {
   languageListeners.add(listener)
@@ -67,20 +74,10 @@ export function onMailLanguageChange(listener: (locale: Language | null) => void
 }
 
 /**
- * After the interface language changed to `lang`: whether to offer making it the language of the user's mail too.
- * The answer is `lang` when the user is signed in, mail can be in `lang` and their mail goes in another language;
- * null otherwise, and when it cannot be told (offline, refused). It changes nothing: changing the mail language is
- * the user's choice ({@link setMailLanguage} once they accept), never a side effect of switching the interface
- * (decision D49 item 3).
+ * @deprecated Decision D99 made interface and mail language one setting: switching the interface language while
+ * signed in changes the mail's too, so there is nothing left to offer. Always null; kept for line 1.3.
  */
 export async function mailLanguageOffer(lang: Language): Promise<Language | null> {
-  if (!session.accessToken() && !session.refreshToken()) return null
-  try {
-    const current = await getMailLanguage()
-    const languages = current.languages ?? []
-    if (!languages.includes(lang)) return null
-    return current.effective === lang ? null : lang
-  } catch {
-    return null
-  }
+  void lang
+  return null
 }

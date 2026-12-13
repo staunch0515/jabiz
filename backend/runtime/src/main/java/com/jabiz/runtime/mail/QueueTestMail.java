@@ -75,7 +75,7 @@ class QueueTestMail implements StepHandler<NoMetadata, ProcessContext> {
                 String address = found.getT1();
                 MailTexts.Text chosen = found.getT2();
                 MailRenderer.Rendered mail = layouts.wrap(texts.render(template, chosen.subject(), chosen.body(),
-                    texts.sampleValues(template)), found.getT3());
+                    texts.sampleValues(template), locale), found.getT3());
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("template", template.name());
                 // Transactional whatever the template is: the test reaches its operator, who asked for it.
