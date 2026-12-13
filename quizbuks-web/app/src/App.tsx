@@ -72,6 +72,7 @@ import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { HELP_THREAD_PARAM } from './qb/help'
 import { FaqAnswerPage, HelpAskPage, TakerHelpPage } from './help/TakerHelpPage'
+import { xspecVariables } from './frame/xspec'
 import { isFirstLevel } from './frame/AreaHeader'
 import { TitleLead } from './frame/PageLead'
 import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
@@ -404,8 +405,10 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
   const back = signedIn ? HOME : itemPage(path) || sponsorPageOf(path) ? `/login?next=${encodeURIComponent(path)}`
     : '/login'
   const backLabel = signedIn ? tApp('public.back') : tApp('public.signIn')
+  // The frame's lengths (`--x-side`, `--x-lead-top`, `--x-empty-top` …) as the app's frame gives them: the pages' first
+  // row and empty states are laid out by them, signed out as signed in (without them the title of ㊲ stood at the edge).
   return (
-    <div className="flex min-h-full flex-col">
+    <div style={xspecVariables()} data-slot="public-frame" className="flex min-h-full flex-col">
       {/* A test system's mark (platform 17zz27) is a corner badge, outside the header: no room of the page. */}
       <EnvironmentBadge />
       {!sponsorSite && (

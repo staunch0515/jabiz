@@ -58,6 +58,9 @@ export function forgetPage() {
 /** "Ask the AI" on its own page (board ㊲'s row; Q122b). */
 export const HELP_ASK_PATH = '/help/ask'
 
+/** The words a search of the help found nothing for, handed to the conversation's box (⑦c ㊲). */
+export const HELP_DRAFT_PARAM = 'q'
+
 /** The help's conversation with the AI, one conversation open (an inbox message's link, F-C10c). */
 export function helpThreadPath(threadId: string): string {
   return `${HELP_ASK_PATH}?${HELP_THREAD_PARAM}=${encodeURIComponent(threadId)}`
