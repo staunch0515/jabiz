@@ -181,6 +181,35 @@ describe('a visitor', () => {
     expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/login')
   })
 
+  it('signed out, lays the help out by the frame\'s spec: the title row 16 px in and 20 px down, as signed in (㊲)', async () => {
+    // The public pages' frame gave no `--x-*` lengths: the title row's `px-(--x-side)` and `pt-(--x-lead-top)` came
+    // to nothing, so the title stood ~10 px from the edge and against the header while the rest stood 16 px in.
+    server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    const lead = within(await screen.findByTestId('help')).getByTestId('page-lead')
+    const frame = lead.closest<HTMLElement>('[data-slot="public-frame"]')
+    expect(frame, 'the public page sits in a frame with the spec\'s lengths').not.toBeNull()
+    expect(frame!.style.getPropertyValue('--x-side')).toBe('16px')
+    expect(frame!.style.getPropertyValue('--x-lead-top')).toBe('20px')
+    expect(lead).toHaveClass('-mx-4', 'px-(--x-side)', 'pt-(--x-lead-top)')
+  })
+
+  it('with no question to list, says so in a line under the questions\' heading, at its left edge (㊲, ⑦c rule 4)', async () => {
+    server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    await screen.findAllByTestId('faq-entry')
+    await userEvent.type(screen.getByTestId('help-search'), 'zzz')
+    const empty = await screen.findByTestId('help-empty')
+    expect(empty).toHaveTextContent('No answers match your search.')
+    // A block of the page, not the page's empty state: no centred section with its 56 px above it.
+    expect(empty).not.toHaveAttribute('data-slot', 'empty-state')
+    expect(empty).not.toHaveClass('text-center')
+    expect(screen.getByTestId('help-faq-title').compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+  })
+
   it('opens a question on its own page, the answer without raw HTML; an unknown one says so', async () => {
     server()
     window.history.replaceState(null, '', '/help/q/f1')

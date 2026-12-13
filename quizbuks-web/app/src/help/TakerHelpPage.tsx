@@ -153,8 +153,12 @@ export function TakerHelpPage() {
         <EmptyState description={t('failed')} data-testid="help-error"
           action={{ label: t('retry'), onClick: () => void faq.refetch() }} />
       )}
+      {/* A block of the page with nothing in it says so in a line under its heading, at the same left edge (⑦c rule
+          4, as ⑮'s "no skills yet"): not the centred empty state of a whole page. */}
       {faq.isSuccess && entries.length === 0 && (
-        <EmptyState description={q ? t('help.empty') : t('help.none')} data-testid="help-empty" />
+        <p className="text-muted-foreground py-2 text-[15px] leading-6" data-testid="help-empty">
+          {q ? t('help.empty') : t('help.none')}
+        </p>
       )}
       <div className="mt-6 flex">
         <MailButton />
