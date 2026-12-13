@@ -49,6 +49,8 @@ const en = {
   },
   takerHelp: {
     ask: 'Ask the AI',
+    // ⑦c's ㊲ row: a search with nothing found (not "none published", which stays qb's help.none).
+    noMatch: 'No help found for that.',
     askHint: 'Answers how to use the app only; you can switch to a person anytime',
     faq: 'Frequently asked questions',
     mail: 'Still stuck? E-mail us',
@@ -1005,6 +1007,7 @@ const zh: typeof en = {
   },
   takerHelp: {
     ask: '问 AI',
+    noMatch: '没有找到相关的帮助。',
     askHint: '只回答怎样使用，随时可以转人工',
     faq: '常见问题',
     mail: '还没解决？发邮件给我们',
@@ -1957,6 +1960,7 @@ const ja: typeof en = {
   },
   takerHelp: {
     ask: 'AI に聞く',
+    noMatch: '関連するヘルプは見つかりませんでした。',
     askHint: '使い方だけに答えます。いつでも担当者に切り替えられます',
     faq: 'よくある質問',
     mail: '解決しないときはメールで問い合わせる',
