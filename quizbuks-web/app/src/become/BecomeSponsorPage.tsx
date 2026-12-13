@@ -1,7 +1,7 @@
 import { useAuth } from '@jabiz/client'
 import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Link2Off, Mail, Minus, Play, QrCode } from 'lucide-react'
+import { Check, Copy, Flag, Gift, Link2Off, Mail, Minus, Play, QrCode } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { reviewPath } from '../frame/areas'
@@ -152,12 +152,15 @@ function BrandRow() {
   )
 }
 
-/** A row of the tinted box: a title in bold and a line under it. */
-function TintRow({ title, text, testId }: { title: string; text: string; testId: string }) {
+/** A row of the tinted box: its icon (20 px), a title in bold and a line under it. */
+function TintRow({ title, text, testId, icon }: { title: string; text: string; testId: string; icon: ReactNode }) {
   return (
-    <div className="border-border/60 flex flex-col gap-0.5 border-t py-2.5 first:border-t-0" data-testid={testId}>
-      <b className="text-[15px]">{title}</b>
-      <span className="text-muted-foreground text-[13px] leading-[1.55]">{text}</span>
+    <div className="border-border/60 flex gap-2.5 border-t py-2.5 first:border-t-0" data-testid={testId}>
+      <span aria-hidden className="flex size-5 shrink-0 pt-0.5 [&>svg]:size-5">{icon}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <b className="text-[15px]">{title}</b>
+        <span className="text-muted-foreground text-[13px] leading-[1.55]">{text}</span>
+      </span>
     </div>
   )
 }
@@ -173,7 +176,7 @@ function GrantRow({ state }: { state: BecomeSponsorState }) {
   const { t } = useTranslation(APP)
   const grant = useGrant(state)
   if (!grant.data) return null
-  return <TintRow testId="become-sponsor-grant" title={t(state.passed ? 'become.sponsor.grantPassed' : 'become.sponsor.grant',
+  return <TintRow testId="become-sponsor-grant" icon={<Gift className="text-qb-reward" />} title={t(state.passed ? 'become.sponsor.grantPassed' : 'become.sponsor.grant',
     { amount: formatYen(grant.data) })} text={t('become.sponsor.grantHint')} />
 }
 
@@ -212,13 +215,16 @@ function Intro({ state, code, country, resume, autoplay }: { state: BecomeSponso
       {code && operator && <RefBand operator={operator} />}
       <BrandRow />
       <h1 id="become-sponsor-title" className="pt-4 text-[26px] leading-[1.35] font-extrabold">
-        {t(code ? 'become.sponsor.titleRef' : 'become.sponsor.title')}
+        {t('become.sponsor.titleRef')}
       </h1>
       <p className="text-muted-foreground pt-1.5 text-[15px] leading-[1.6]">{t('become.sponsor.lead')}</p>
       {quiz.isPending ? <Loading className="pt-3"><Bone.Media className="aspect-video" /></Loading> : q && <QuizVideo quiz={q} autoplay={autoplay} />}
       <div className={cn(TINT, 'mt-3.5')} data-testid="become-sponsor-box">
         {state.operatorName && (
-          <TintRow testId="become-sponsor-operator" title={t('become.sponsor.becomeOf', { operator: state.operatorName })}
+          // ㉕+a: from the App, the platform's: "成为发起方", no name (as no "由…推荐").
+          <TintRow testId="become-sponsor-operator" icon={<Flag className="text-primary" />}
+            title={state.operatorReason === 'PLATFORM' ? t('become.sponsor.title')
+              : t('become.sponsor.becomeOf', { operator: state.operatorName })}
             text={[operatorLine(t, state), t('become.sponsor.becomeOfHint')].filter(Boolean).join(' ')} />
         )}
         <GrantRow state={state} />
@@ -267,9 +273,10 @@ function Rules({ quiz }: { quiz: PublicationView }) {
   return (
     <dl className="flex flex-col pt-2" data-testid="become-sponsor-rules">
       {rows.map(([key, label, text]) => (
-        <div key={key} className="border-border flex gap-3 border-b py-2.5 text-[14px] last:border-b-0" data-testid={`become-sponsor-rule-${key}`}>
-          <dt className="text-muted-foreground w-12 shrink-0">{label}</dt>
-          <dd className="flex-1">{text}</dd>
+        <div key={key} className="border-border flex justify-between gap-3 border-b py-2.5 text-[14px] last:border-b-0"
+          data-testid={`become-sponsor-rule-${key}`}>
+          <dt className="text-muted-foreground shrink-0">{label}</dt>
+          <dd className="text-right">{text}</dd>
         </div>
       ))}
     </dl>
@@ -360,7 +367,8 @@ function Passed({ state }: { state: BecomeSponsorState }) {
     <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-passed">
       <ResultHead state={state} country={null} />
       <div className={cn(TINT, 'mt-4')} data-testid="become-sponsor-box">
-        <TintRow testId="become-sponsor-operator" title={t('become.sponsor.passedTitle')}
+        <TintRow testId="become-sponsor-operator" icon={<Check className="text-primary" strokeWidth={2.6} />}
+          title={t('become.sponsor.passedTitle')}
           text={[t('become.sponsor.willBecome', { operator: state.operatorName ?? '' }), operatorLine(t, state)]
             .filter(Boolean).join(' ')} />
         <GrantRow state={state} />

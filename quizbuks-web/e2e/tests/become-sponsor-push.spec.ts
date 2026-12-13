@@ -153,7 +153,7 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
     await asGate(other, quiz, passing)
     await signIn(other, '/taker/', second.email)
     await other.goto('/taker/become-sponsor')
-    await expect(other.getByRole('heading', { level: 1 })).toHaveText('成为发起方')
+    await expect(other.getByRole('heading', { level: 1 })).toHaveText('怎样成为发起方')
     await expect(other.getByTestId('become-sponsor-ref')).toHaveCount(0)
     await expect(other.getByTestId('become-sponsor-rules')).toBeVisible()
     await boardShot(other, '㉕+a BecomeSponsorApp', 'BecomeSponsorApp-390.png', { fullPage: true })

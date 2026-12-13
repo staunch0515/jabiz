@@ -122,6 +122,12 @@ describe('㉕+ with a code, ㉕+a without', () => {
     expect(within(rules).getByTestId('become-sponsor-rule-pass')).toHaveTextContent('合格40 分（满分 50）')
     expect(within(rules).getByTestId('become-sponsor-rule-time')).toHaveTextContent('时限5 分钟，点开始即计时')
     expect(within(rules).getByTestId('become-sponsor-rule-chances')).toHaveTextContent('机会没合格可以重看视频、再挑战')
+    // The values at the right, the grey labels at the left (justify-content: space-between, as ②c).
+    expect(within(rules).getByTestId('become-sponsor-rule-time')).toHaveClass('justify-between')
+    expect(rules.querySelectorAll('dd.text-right')).toHaveLength(4)
+    // Each row of the box has its icon: a flag before whose Sponsor, a gift before the credit.
+    expect(screen.getByTestId('become-sponsor-operator').querySelector('svg.lucide-flag')).not.toBeNull()
+    expect(screen.getByTestId('become-sponsor-grant').querySelector('svg.lucide-gift')).not.toBeNull()
     expect(screen.getByTestId('become-sponsor-start')).toHaveTextContent('开始挑战')
     expect(document.body).not.toHaveTextContent('学分 1,000')
     await expectAccessible(container)
@@ -137,14 +143,15 @@ describe('㉕+ with a code, ㉕+a without', () => {
     expect(startAttempt.mock.calls[0]![4]).toBe('K7M2P9Q4RT')
   })
 
-  it('㉕+a: no band and the title 成为发起方; the start sends no code', async () => {
+  it('㉕+a: no band, the title 怎样成为发起方, the box says 成为发起方 (no name); the start sends no code', async () => {
     readBecomeSponsor.mockResolvedValue(state({ codeGiven: false, codeActive: false, codeOperatorName: null,
       operatorName: '好好学习吧官方', operatorReason: 'PLATFORM', operatorPlatform: true }))
     startAttempt.mockReturnValue(new Promise(() => {}))
     draw(<BecomeSponsorPage country="JP" />)
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^成为发起方$/)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^怎样成为发起方$/)
     expect(screen.queryByTestId('become-sponsor-ref')).toBeNull()
-    expect(screen.getByTestId('become-sponsor-operator')).toHaveTextContent('成为 好好学习吧官方 的发起方')
+    expect(screen.getByTestId('become-sponsor-operator')).toHaveTextContent(/^成为发起方合格后/)
+    expect(screen.getByTestId('become-sponsor-operator')).not.toHaveTextContent('好好学习吧官方')
     await userEvent.click(screen.getByTestId('become-sponsor-start'))
     await waitFor(() => expect(startAttempt).toHaveBeenCalled())
     expect(startAttempt.mock.calls[0]![4]).toBeNull()
@@ -193,6 +200,7 @@ describe('㉕+d passed, ㉕+e mailed', () => {
     expect(screen.getByTestId('become-sponsor-score-line')).toHaveTextContent('答对 5 题 · 40 分合格 · 用时 2分40秒')
     expect(screen.getByTestId('become-sponsor-quiz-name')).toHaveTextContent('怎样成为发起方')
     expect(screen.getByTestId('become-sponsor-operator')).toHaveTextContent('你已通过将成为 东京学习推进社 的发起方。')
+    expect(screen.getByTestId('become-sponsor-operator').querySelector('svg.lucide-check')).not.toBeNull()
     expect(await screen.findByTestId('become-sponsor-grant')).toHaveTextContent('平台费赠送额度 ¥1,000入驻审核通过后到账')
     expect(readBecomeSponsorGrant).toHaveBeenCalledWith('2026-12-13T05:05:00Z')
     const computer = screen.getByTestId('become-sponsor-computer')
