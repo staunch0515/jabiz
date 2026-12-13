@@ -6,6 +6,7 @@ import { FileImage } from '../qb/FileImage'
 import { useMainlandChina } from '../qb/region'
 import { itemPage } from '../routes'
 import { readSharedPublication } from '../share/share'
+import { FitLine } from './FitLine'
 
 /**
  * Above the sign-in form (boards ㉞ and ㉞b, v144; Q122b): a person sent to sign in from a quiz (`next=/p/<id>`) sees
@@ -28,8 +29,12 @@ export function SignInAbove({ next }: { next: string | null }) {
   if (publicationId && (region.pending || shared.isPending)) return null
   const p = shared.data
   if (!publicationId || !p || p.regionBlocked) {
+    // ㉞: one line of 30 px / 800. "Learn | Answer | Achieve" is wider than the entry column of a phone, so the line
+    // is made only as much smaller as it needs (Chinese and Japanese stay at 30 px).
     return (
-      <p className="pt-2 text-[30px] leading-tight font-extrabold" data-testid="signin-slogan">{t('entry.slogan')}</p>
+      <FitLine max={30} min={18} className="pt-2 leading-tight font-extrabold" data-testid="signin-slogan">
+        {t('entry.slogan')}
+      </FitLine>
     )
   }
   return (

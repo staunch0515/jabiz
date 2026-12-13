@@ -35,7 +35,9 @@ FROM (
       AND a.{{QbAttempt.submittedAt}} IS NOT NULL
       AND a.{{QbAttempt.onBehalfOf}} IS NULL
       AND EXISTS (SELECT 1 FROM {{QbAchievement}} r
-                  WHERE r.{{QbAchievement.ownerId}} = a.{{QbAttempt.publisherId}}
+                  WHERE (r.{{QbAchievement.ownerId}} = a.{{QbAttempt.publisherId}}
+                         -- the official Sponsor's rules that count every publisher's answers (RecordRule#allPublishers)
+                         OR CAST(r.{{QbAchievement.recordRule}} AS jsonb) ->> 'allPublishers' = 'true')
                     AND r.{{QbAchievement.recordRule}} IS NOT NULL
                     AND r.{{QbAchievement.status}} = 'ACTIVE')
     UNION

@@ -453,9 +453,10 @@ public final class QbParams {
      * the old certifications opened), but not created by {@code QB_SETUP} and read as optional, like
      * {@link #SHOPIFY_DAILY_CODES}: an absent parameter is the specification's "empty by default = closed" (nobody may
      * refer, nobody may offer or sponsor benefits). Kept out of {@link #CONTROLLED} and {@link #ALL} for that reason.
-     * The first launch names {@link #TREE_GATE_SCHOLAR} (the official platform map's node). Q124: becoming a Sponsor
-     * is no longer a node ({@link #BECOME_SPONSOR_PUBLICATION}); the old parameter {@code qb.tree.gate.sponsor-apply-node}
-     * is no longer read.
+     * The first launch names {@link #TREE_GATE_SCHOLAR} and {@link #TREE_GATE_REFERRER} (the official platform map's
+     * nodes, the requester's decision of 2026-12-13, ㊸ v264). Q124: becoming a Sponsor is no node any more but the gate
+     * quiz ({@link #BECOME_SPONSOR_PUBLICATION}); the old parameter {@code qb.tree.gate.sponsor-apply-node} is no longer
+     * read.
      */
     public static final String TREE_GATE_REFERRER = "qb.tree.gate.referrer-node";
     public static final String TREE_GATE_BENEFIT_PROVIDER = "qb.tree.gate.benefit-provider-node";

@@ -85,4 +85,27 @@ class RecordRuleTest {
         assertThat(new RecordRule(3, null, null, null, null, null, null, Instant.parse("2026-12-01T00:00:00Z"))
             .scopeKey()).isEqualTo("since:2026-12-01T00:00:00Z");
     }
+
+    @Test
+    void theOfficialItemsAreWrittenOnlyWhenSetAndScopeTheCount() {
+        RecordRule level = RecordRule.parse(Map.of("passed", 3, "allPublishers", true, "sinceScholar", "true",
+            "conditionOnly", true));
+        assertThat(level.allPublishers()).isTrue();
+        assertThat(level.sinceScholar()).isTrue();
+        assertThat(level.conditionOnly()).isTrue();
+        assertThat(level.official()).isTrue();
+        assertThat(level.toMap()).containsEntry("allPublishers", true).containsEntry("sinceScholar", true)
+            .containsEntry("conditionOnly", true);
+        assertThat(RecordRule.parse(level.toMap())).isEqualTo(level);
+        // Condition-only does not change what is counted: it shares the certificate's count of the same scope.
+        RecordRule certificate = RecordRule.parse(Map.of("passed", 5, "allPublishers", true, "sinceScholar", true));
+        assertThat(certificate.scopeKey()).isEqualTo(level.scopeKey()).isEqualTo("all|scholar");
+        assertThat(new RecordRule(null, 3, null, null, null, null, null, null).toMap())
+            .doesNotContainKeys("allPublishers", "sinceScholar", "conditionOnly");
+        assertThat(new RecordRule(null, 3, null, null, null, null, null, null).official()).isFalse();
+        assertThatThrownBy(() -> RecordRule.parse(Map.of("passed", 1, "allPublishers", true, "treeId", "t1")))
+            .hasMessageContaining("allPublishers and treeId");
+        assertThatThrownBy(() -> RecordRule.parse(Map.of("passed", 1, "conditionOnly", "yes")))
+            .hasMessageContaining("true or false");
+    }
 }

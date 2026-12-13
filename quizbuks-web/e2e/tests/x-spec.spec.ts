@@ -11,8 +11,9 @@ import { earnReward, takerInJapan } from './wallet'
  * the tabs and the scrolling (sections 9.1 and 9.1a); Q113a-2 the navigation; Q113b-1 the home's post (9.1 "条目");
  * Q113b-2 the quiz's page (9.1 "详情页"); Q113f the entry pages
  * (section 9.4): no card, the brand's name and mark, a column of pills 46 px high, fields 48 px high with the label
- * above the box (board ㉞, Q122b; §9.4 had 62 px with the label inside), on a phone a column 38 px in from its sides
- * and on a wide screen 384 px wide, 36 px in, the name at 64 px and the mark large beside it.
+ * above the box (board ㉞, Q122b; §9.4 had 62 px with the label inside), on a phone a column 24 px in from its sides
+ * with the name and the mark at its left (board ㉞, `compactPhone`, 17zz58; §9.4 had 38 px and the name centred) and on a
+ * wide screen 384 px wide, 36 px in, the name at 64 px and the mark large beside it.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -30,15 +31,21 @@ async function signInPage(page: Page, width: number, height: number) {
   await page.evaluate(() => document.fonts.ready)
 }
 
-test('the entry pages on a phone: the name and the mark at the top, a column of pills 38 px in (Q113 §9.4)', async ({ page }) => {
+test('the entry pages on a phone: the name and the mark at the top left, a column of pills 24 px in (board ㉞)', async ({ page }) => {
   await signInPage(page, 390, 844)
   await expect(page.locator('[data-slot="entry-layout"]')).toHaveAttribute('data-look', 'open')
   await expect(page.locator('[data-slot="card"]')).toHaveCount(0)
 
+  // Board ㉞ (compactPhone): 24 px in, the content up to 24rem (the column up to 27rem).
+  await expect(page.locator('[data-slot="entry-form"]')).toHaveAttribute('data-compact', '')
   const column = (await page.locator('[data-slot="entry-form"]').boundingBox())!
-  expect(column.width, 'the column is at most 384 px wide').toBeLessThanOrEqual(384)
-  expect(await style(page, '[data-slot="entry-form"]', 'padding-left')).toBe('38px')
-  expect(await style(page, '[data-slot="entry-form"]', 'padding-right')).toBe('38px')
+  expect(column.width, 'the column is at most 432 px wide').toBeLessThanOrEqual(432)
+  expect(await style(page, '[data-slot="entry-form"]', 'padding-left')).toBe('24px')
+  expect(await style(page, '[data-slot="entry-form"]', 'padding-right')).toBe('24px')
+  // The name and the mark at the column's left, not centred.
+  expect(await style(page, '[data-slot="entry-brand-row"]', 'justify-content')).toBe('flex-start')
+  const brandRow = (await page.locator('[data-slot="entry-brand-row"] > *').first().boundingBox())!
+  expect(brandRow.x, 'the mark at the left of the content').toBeCloseTo(column.x + 24, 0)
 
   // The name at 20 px bold with the small mark beside it; the large mark is a wide screen's.
   expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('20px')
@@ -52,7 +59,7 @@ test('the entry pages on a phone: the name and the mark at the top, a column of 
     if (!(await pill.isVisible())) continue
     const box = (await pill.boundingBox())!
     expect(box.height, 'a pill is 46 px high').toBeCloseTo(46, 0)
-    expect(box.width, 'a pill spans the column').toBeCloseTo(column.width - 2 * 38, 0)
+    expect(box.width, 'a pill spans the column').toBeCloseTo(column.width - 2 * 24, 0)
     expect(await pill.evaluate((b) => b.scrollWidth <= b.clientWidth), `"${await pill.textContent()}" fits its pill`).toBe(true)
     expect(parseFloat(await pill.evaluate((b) => getComputedStyle(b).borderTopLeftRadius)), 'round ends')
       .toBeGreaterThanOrEqual(box.height / 2)

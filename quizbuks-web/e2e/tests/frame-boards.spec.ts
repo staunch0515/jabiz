@@ -47,7 +47,7 @@ test.describe('signed in, the texts at 390 px in Chinese (screenshots for the pu
     const text = page.getByTestId('legal-text')
     await expect(text).toBeVisible()
     await expect(page.getByTestId('legal-history')).toBeVisible()
-    await expect(page.getByTestId('legal-links')).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows')).toHaveCount(0)
     await shot(page, '㊺ LegalTerms', 'LegalTerms-390.png')
 
     // ㊺b: an older version than the one in effect, where the test system has one.
@@ -58,7 +58,7 @@ test.describe('signed in, the texts at 390 px in Chinese (screenshots for the pu
     if (older !== undefined) {
       await page.goto(`/taker/legal/terms?v=${older}`)
       await expect(page.getByTestId('legal-text')).toHaveAttribute('data-version', String(older))
-      await expect(page.getByTestId('legal-links')).toHaveCount(0)
+      await expect(page.getByTestId('footer-rows')).toHaveCount(0)
       await shot(page, '㊺b LegalOld', 'LegalOld-390.png')
     } else {
       test.info().annotations.push({ type: '㊺b', description: 'the test system has no older version of the terms' })
@@ -66,7 +66,7 @@ test.describe('signed in, the texts at 390 px in Chinese (screenshots for the pu
 
     await page.goto('/taker/legal/privacy')
     await expect(page.getByTestId('legal-text')).toBeVisible()
-    await expect(page.getByTestId('legal-links')).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows')).toHaveCount(0)
     await shot(page, 'Privacy (signed in)', 'LegalPrivacy-390.png')
   })
 
@@ -86,10 +86,10 @@ test.describe('signed in, the texts at 390 px in Chinese (screenshots for the pu
     }
   })
 
-  test('signed out, the texts keep the row of text links', async ({ page, request }) => {
+  test('signed out, the texts end with the help and the texts as rows (v265)', async ({ page, request }) => {
     await textsInEffect(request)
     await page.goto('/taker/legal/terms')
     await expect(page.getByTestId('legal-text')).toBeVisible()
-    await expect(page.getByTestId('legal-links')).toBeVisible()
+    await expect(page.getByTestId('footer-rows')).toBeVisible()
   })
 })

@@ -14,6 +14,13 @@ import java.util.Map;
  * publications bound to one of the owner's maps ({@code treeId}) and to the attempts submitted from a time
  * ({@code since}). Stored as JSON on the achievement ({@code recordRule}).
  *
+ * <p>Three items only the official Sponsor's achievements ({@code qb.achievement.official-owner}) may have (the requester,
+ * 2026-12-13: the platform's levels and achievements, ㊸ / ㊸c): {@code allPublishers} counts the answers to every
+ * Sponsor's publications, not the owner's own; {@code sinceScholar} counts only those submitted from the moment the person
+ * lit the node {@code qb.tree.gate.scholar-node} names (none before it, and none at all while they have not), so the pass
+ * that made them a scholar never counts; {@code conditionOnly} makes the achievement one that only conditions read
+ * (the levels' steps): it is never listed to its holder, never issues a certificate and never announces itself.
+ *
  * @param finished       attempts finished (submitted and scored), at least
  * @param passed         of them passed, at least
  * @param perfect        of them with the full score, at least
@@ -22,7 +29,14 @@ import java.util.Map;
  * @param kudos          the Kudos the rewards of them were worth, at least
  */
 public record RecordRule(Integer finished, Integer passed, Integer perfect, Integer averagePercent,
-    Integer averageMin, BigDecimal kudos, String treeId, Instant since) {
+    Integer averageMin, BigDecimal kudos, String treeId, Instant since, boolean allPublishers, boolean sinceScholar,
+    boolean conditionOnly) {
+
+    /** A rule of the owner's own publications (Q118d), with none of the official items. */
+    public RecordRule(Integer finished, Integer passed, Integer perfect, Integer averagePercent, Integer averageMin,
+        BigDecimal kudos, String treeId, Instant since) {
+        this(finished, passed, perfect, averagePercent, averageMin, kudos, treeId, since, false, false, false);
+    }
 
     public static final String FINISHED = "finished";
     public static final String PASSED = "passed";
@@ -32,6 +46,11 @@ public record RecordRule(Integer finished, Integer passed, Integer perfect, Inte
     public static final String KUDOS = "kudos";
     public static final String TREE_ID = "treeId";
     public static final String SINCE = "since";
+    public static final String ALL_PUBLISHERS = "allPublishers";
+    public static final String SINCE_SCHOLAR = "sinceScholar";
+    public static final String CONDITION_ONLY = "conditionOnly";
+    /** The items only the official Sponsor's achievements may have. */
+    public static final List<String> OFFICIAL_ITEMS = List.of(ALL_PUBLISHERS, SINCE_SCHOLAR, CONDITION_ONLY);
 
     /** The largest count an item may ask for. */
     public static final int MAX_COUNT = 100_000;
@@ -48,6 +67,9 @@ public record RecordRule(Integer finished, Integer passed, Integer perfect, Inte
         put(map, KUDOS, kudos == null ? null : kudos.stripTrailingZeros().toPlainString());
         put(map, TREE_ID, treeId);
         put(map, SINCE, since == null ? null : since.toString());
+        put(map, ALL_PUBLISHERS, allPublishers ? Boolean.TRUE : null);
+        put(map, SINCE_SCHOLAR, sinceScholar ? Boolean.TRUE : null);
+        put(map, CONDITION_ONLY, conditionOnly ? Boolean.TRUE : null);
         return map;
     }
 
@@ -60,13 +82,15 @@ public record RecordRule(Integer finished, Integer passed, Integer perfect, Inte
     /** The rule a map writes; an unknown key, a value of the wrong kind or no item at all is refused. */
     public static RecordRule parse(Map<String, ?> map) {
         for (String key : map.keySet()) {
-            if (!List.of(FINISHED, PASSED, PERFECT, AVERAGE_PERCENT, AVERAGE_MIN, KUDOS, TREE_ID, SINCE).contains(key)) {
+            if (!List.of(FINISHED, PASSED, PERFECT, AVERAGE_PERCENT, AVERAGE_MIN, KUDOS, TREE_ID, SINCE, ALL_PUBLISHERS,
+                SINCE_SCHOLAR, CONDITION_ONLY).contains(key)) {
                 throw new IllegalArgumentException("unknown item " + key);
             }
         }
         RecordRule rule = new RecordRule(count(map.get(FINISHED)), count(map.get(PASSED)), count(map.get(PERFECT)),
             count(map.get(AVERAGE_PERCENT)), count(map.get(AVERAGE_MIN)), amount(map.get(KUDOS)),
-            text(map.get(TREE_ID)), time(map.get(SINCE)));
+            text(map.get(TREE_ID)), time(map.get(SINCE)), flag(map.get(ALL_PUBLISHERS)), flag(map.get(SINCE_SCHOLAR)),
+            flag(map.get(CONDITION_ONLY)));
         List<String> problems = rule.problems();
         if (!problems.isEmpty()) {
             throw new IllegalArgumentException(String.join(", ", problems));
@@ -98,6 +122,9 @@ public record RecordRule(Integer finished, Integer passed, Integer perfect, Inte
         if (treeId != null && treeId.isBlank()) {
             problems.add("treeId blank");
         }
+        if (allPublishers && treeId != null) {
+            problems.add("allPublishers and treeId do not go together");
+        }
         return List.copyOf(problems);
     }
 
@@ -113,6 +140,12 @@ public record RecordRule(Integer finished, Integer passed, Integer perfect, Inte
         if (since != null) {
             parts.add("since:" + since);
         }
+        if (allPublishers) {
+            parts.add("all");
+        }
+        if (sinceScholar) {
+            parts.add("scholar");
+        }
         return String.join("|", parts);
     }
 
@@ -125,6 +158,20 @@ public record RecordRule(Integer finished, Integer passed, Integer perfect, Inte
                 n.intValue();
             case String s when s.matches("-?\\d{1,9}") -> Integer.parseInt(s);
             default -> throw new IllegalArgumentException("not a whole number: " + value);
+        };
+    }
+
+    /** Whether the rule has any item only the official Sponsor's achievements may have. */
+    public boolean official() {
+        return allPublishers || sinceScholar || conditionOnly;
+    }
+
+    private static boolean flag(Object value) {
+        return switch (value) {
+            case null -> false;
+            case Boolean b -> b;
+            case String s when s.equals("true") || s.equals("false") -> Boolean.parseBoolean(s);
+            default -> throw new IllegalArgumentException("not true or false: " + value);
         };
     }
 

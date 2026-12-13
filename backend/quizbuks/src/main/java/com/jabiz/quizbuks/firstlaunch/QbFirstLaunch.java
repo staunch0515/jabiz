@@ -7,6 +7,7 @@ import com.jabiz.firstlaunch.FirstLaunchProblem;
 import com.jabiz.firstlaunch.FirstLaunchResults;
 import com.jabiz.firstlaunch.FirstLaunchStep;
 import com.jabiz.i18n.MessageCatalog;
+import com.jabiz.quizbuks.achievement.AchievementProcesses;
 import com.jabiz.quizbuks.operator.OperatorProcesses;
 import com.jabiz.quizbuks.page.ProfilePackage;
 import com.jabiz.quizbuks.page.SponsorPageProcesses;
@@ -68,7 +69,8 @@ public class QbFirstLaunch implements FirstLaunchHandler {
 
     /** The processes a step runs as a sponsor (section 6.3: the platform refuses any other). */
     static final Set<String> ACTING = Set.of(PackageImportProcesses.START, PackageImportProcesses.STEP,
-        SponsorPageProcesses.SUBMIT, TreeProcesses.SUBMIT, PublicationLifecycle.SUBMIT, DigitalCodeProcesses.LOAD);
+        SponsorPageProcesses.SUBMIT, TreeProcesses.SUBMIT, PublicationLifecycle.SUBMIT, DigitalCodeProcesses.LOAD,
+        AchievementProcesses.SAVE);
 
     /** The prefix of the made-up codes of a sample's digital prize (Q119m). */
     static final String SAMPLE_CODE = "SAMPLE-";
@@ -163,6 +165,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         QbApprovalRules.ALL.forEach(rule -> keys.add(rule.code()));
         keys.addAll(GATE_PARAMS.values());
         keys.add(QbParams.BECOME_SPONSOR_PUBLICATION);
+        keys.add(QbParams.ACHIEVEMENT_OFFICIAL_OWNER);
         return keys;
     }
 
@@ -193,7 +196,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         // The official platform map first (the requester, 2026-12-13): the official quizzes are bound to its nodes when
         // the packages are imported, which needs them in effect.
         if (sections.platformMap() != null) {
-            platformMapSteps(sections.platformMap(), steps);
+            platformMapSteps(sections, reason, steps);
         }
         List<Sponsored> sponsored = new ArrayList<>();
         for (QbFirstLaunchConfig.Sponsor sponsor : sections.sponsors()) {
@@ -284,7 +287,31 @@ public class QbFirstLaunch implements FirstLaunchHandler {
 
     /** The parameter each gate of the official platform map names. */
     static final Map<String, String> GATE_PARAMS = Map.of(
-        QbFirstLaunchConfig.GATE_SCHOLAR, QbParams.TREE_GATE_SCHOLAR);
+        QbFirstLaunchConfig.GATE_SCHOLAR, QbParams.TREE_GATE_SCHOLAR,
+        QbFirstLaunchConfig.GATE_REFERRER, QbParams.TREE_GATE_REFERRER);
+    // Becoming a Sponsor: its official quiz is no node of the map (the requester, 2026-12-13, ㊸ v264). The gate before
+    // onboarding is named by the publication (sponsorGate: true, qb.become-sponsor.publication, Q124).
+
+    static final String OFFICIAL_OWNER_STEP = "qb:map:official-owner";
+
+    static String achievementStep(String key) {
+        return "qb:map:achievement:" + key;
+    }
+
+    /** A condition as written, with each achievement named by its key replaced by the id its step gave. */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> achievementIds(Map<String, Object> condition, FirstLaunchResults results) {
+        Map<String, Object> copy = new LinkedHashMap<>(condition);
+        if (copy.get("achievement") != null) {
+            copy.put("achievement", results.output(achievementStep(String.valueOf(copy.get("achievement"))),
+                AchievementProcesses.AchievementOutput.class).achievementId());
+        }
+        if (copy.get("items") instanceof List<?> items) {
+            copy.put("items", items.stream().map(item -> item instanceof Map<?, ?> m
+                ? (Object) achievementIds((Map<String, Object>) m, results) : item).toList());
+        }
+        return copy;
+    }
 
     static final String MAP_CREATE = "qb:map:create";
     static final String MAP_SAVE = "qb:map:save";
@@ -293,7 +320,24 @@ public class QbFirstLaunch implements FirstLaunchHandler {
      * The official platform map, lit by Takers: made and saved as the system (which writes the platform's templates),
      * submitted, approved by the first launch and waited for.
      */
-    private void platformMapSteps(QbFirstLaunchConfig.PlatformMap map, List<FirstLaunchStep> steps) {
+    private void platformMapSteps(QbFirstLaunchConfig sections, String reason, List<FirstLaunchStep> steps) {
+        QbFirstLaunchConfig.PlatformMap map = sections.platformMap();
+        if (!map.achievements().isEmpty()) {
+            // The official Sponsor (the default operator's lead) first: the map's conditions may name only its
+            // achievements, and its achievements alone may count every publisher's answers.
+            String lead = sections.defaultOperator().orElseThrow().lead();
+            steps.add(FirstLaunchStep.run(OFFICIAL_OWNER_STEP, QbFirstLaunchProcesses.GATE,
+                results -> new QbFirstLaunchProcesses.GateInput(QbParams.ACHIEVEMENT_OFFICIAL_OWNER,
+                    results.userId(lead), reason))
+                .describedAs("Parameter " + QbParams.ACHIEVEMENT_OFFICIAL_OWNER + " = the default operator's lead"));
+            for (QbFirstLaunchConfig.MapAchievement achievement : map.achievements()) {
+                steps.add(FirstLaunchStep.run(achievementStep(achievement.key()), AchievementProcesses.SAVE,
+                    results -> new AchievementProcesses.SaveInput(null, null, texts(achievement.name()),
+                        achievement.description() == null ? null : texts(achievement.description()),
+                        achievement.recordRule()))
+                    .asAccount(lead).describedAs("Official achievement " + achievement.key()));
+            }
+        }
         Map<String, String> name = texts(map.name());
         Map<String, String> description = map.description() == null ? null : texts(map.description());
         steps.add(FirstLaunchStep.run(MAP_CREATE, TreeProcesses.CREATE, results -> new TreeProcesses.CreateInput(
@@ -303,7 +347,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             TreeProcesses.TreeOutput created = results.output(MAP_CREATE, TreeProcesses.TreeOutput.class);
             List<TreeProcesses.NodeInput> nodes = map.nodes().stream().map(node -> new TreeProcesses.NodeInput(null,
                 node.key(), texts(node.name()), node.description() == null ? null : texts(node.description()),
-                node.conditionOrPassed())).toList();
+                achievementIds(node.conditionOrPassed(), results))).toList();
             return new TreeProcesses.SaveInput(created.treeId(), created.revision(), name, description, nodes);
         }).describedAs("Save the official platform map's nodes"));
         steps.add(FirstLaunchStep.run("qb:map:submit", TreeProcesses.SUBMIT,
@@ -593,7 +637,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             if (extra.prizeName() != null) {
                 save.put("prizeName", extra.prizeName());
             }
-            save.put("endAt", extra.end().toString());
+            save.put("endAt", extra.end(start).toString());
             // No Kudos at the first launch (section 4): a budget of 0 is no budget.
             if (save.get("budgetCap") instanceof Number budget && budget.doubleValue() == 0) {
                 save.put("budgetCap", null);

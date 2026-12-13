@@ -43,7 +43,12 @@ public final class FirstLaunchParams {
             // How far ahead a new legal text may be announced.
             QbParams.LEGAL_MAX_ANNOUNCE_DAYS,
             // The methods every sponsor may publish with: no money moves (VALUE_RULES).
-            QbParams.REWARD_DEFAULT_METHODS),
+            QbParams.REWARD_DEFAULT_METHODS,
+            // The video sites and hosts mainland China plays: the official quizzes' videos are on the platform's own
+            // host, and a card freezes whether its video is foreign when it goes live, so the host must be named before
+            // the official publications are (F-S11, F-S15; the requester, 2026-12-13). Moves no money; an ordinary
+            // four-eyes change undoes it.
+            QbParams.VIDEO_MAINLAND_SITES),
         // The receipts' issuer and the accounting system's account codes: the requester's facts, no money moves.
         QbParams.ISSUER, QbParams.JOURNAL_ACCOUNTS)
         .flatMap(List::stream).toList();
@@ -54,7 +59,20 @@ public final class FirstLaunchParams {
      * {@code DIGITAL_PRIZE} (comma-separated), or none.
      */
     public static final Map<String, Predicate<String>> VALUE_RULES = Map.of(
-        QbParams.REWARD_DEFAULT_METHODS, RewardDefaults::allowedAtLaunch);
+        QbParams.REWARD_DEFAULT_METHODS, RewardDefaults::allowedAtLaunch,
+        QbParams.VIDEO_MAINLAND_SITES, FirstLaunchParams::sitesOrHosts);
+
+    /** Every comma-separated entry is a known site's key or a host name (the parameter ignores any other quietly). */
+    static boolean sitesOrHosts(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        List<String> entries = java.util.Arrays.stream(value.split(",")).map(String::strip).toList();
+        com.jabiz.quizbuks.content.ForeignVideos.Accessible read =
+            com.jabiz.quizbuks.content.ForeignVideos.sites(value);
+        return entries.stream().noneMatch(String::isEmpty)
+            && read.sites().size() + read.hosts().size() == new java.util.HashSet<>(entries).size();
+    }
 
     /**
      * Keys that are not money switches but are {@link Verdict#FIXED} all the same, with their first launch's value:

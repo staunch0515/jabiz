@@ -72,12 +72,14 @@ import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { HELP_THREAD_PARAM } from './qb/help'
 import { FaqAnswerPage, HelpAskPage, TakerHelpPage } from './help/TakerHelpPage'
+import { xspecVariables } from './frame/xspec'
 import { isFirstLevel } from './frame/AreaHeader'
 import { TitleLead } from './frame/PageLead'
 import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
-import { EntryLegalLinks, LegalLinks } from './qb/LegalLinks'
+import { EntryLegalLinks } from './qb/LegalLinks'
+import { FooterRows, SIGN_IN_PILL } from './frame/FooterRows'
 import { LegalPage } from './qb/LegalPage'
 import { QB } from './qb/messages'
 import { canGoBack, currentPath, Link, navigate, navigation, Redirect, useLocation } from './qb/router'
@@ -403,8 +405,10 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
   const back = signedIn ? HOME : itemPage(path) || sponsorPageOf(path) ? `/login?next=${encodeURIComponent(path)}`
     : '/login'
   const backLabel = signedIn ? tApp('public.back') : tApp('public.signIn')
+  // The frame's lengths (`--x-side`, `--x-lead-top`, `--x-empty-top` …) as the app's frame gives them: the pages' first
+  // row and empty states are laid out by them, signed out as signed in (without them the title of ㊲ stood at the edge).
   return (
-    <div className="flex min-h-full flex-col">
+    <div style={xspecVariables()} data-slot="public-frame" className="flex min-h-full flex-col">
       {/* A test system's mark (platform 17zz27) is a corner badge, outside the header: no room of the page. */}
       <EnvironmentBadge />
       {!sponsorSite && (
@@ -424,17 +428,22 @@ function PublicPage({ path, signedIn, sponsorSite = false, children }: { path: s
             )}
             {signedIn ? <span className="mr-auto" /> : <Wordmark name={t('brand')} compact className="text-primary mr-auto" />}
             <ThemeToggle />
+            {/* ②c (v265): a small outlined pill, not underlined text. */}
             {!signedIn && (
-              <Link to={back} className="text-primary text-sm underline" data-testid="public-back">{backLabel}</Link>
+              <Button asChild variant="outline" className={SIGN_IN_PILL}>
+                <Link to={back} data-testid="public-back">{backLabel}</Link>
+              </Button>
             )}
           </div>
         </header>
       )}
-      <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4">
+      {/* A bar fixed at the foot (⑮b's "我也来挑战") leaves the page's last rows above it. */}
+      <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-4 has-[[data-slot=join-bar]]:pb-28">
         <OfflineBanner />
         {page}
-        {/* Signed in, no page ends with the row of text links (Q122e): they are rows of Settings and About. */}
-        {!signedIn && hasLegalLinks(path) && <LegalLinks kinds={LEGAL.appKinds} className="border-t pt-4" />}
+        {/* Signed in, no page ends with them (Q122e): they are rows of Settings and About. Signed out, the help and the
+            texts are rows of their own (②c ⑮b2 ㉑h, v265), no line of text links. */}
+        {!signedIn && hasLegalLinks(path) && <FooterRows />}
       </main>
     </div>
   )
@@ -478,6 +487,8 @@ function EntryPages({ children }: { children: ReactNode }) {
   return (
     <EntryLayoutProvider
       look="open"
+      // Board ㉞ (platform 17zz58): on a phone the column 24 px from the sides and the brand row at the left.
+      compactPhone
       // Q122b (boards ㉞ ㉞c ㉞e): the fields' names above them, as on every entry page.
       fieldLabels="above"
       mark={<BrandMark className="size-full" />}
@@ -565,7 +576,7 @@ function Routes() {
   if (verifyKey) return <VerifyPage key={verifyKey} verifyKey={verifyKey} />
   const takerHandle = takerHandleOf(path)
   if (takerHandle) {
-    return <PublicPage path={path} signedIn={signedIn}><TakerPage key={takerHandle} handle={takerHandle} /></PublicPage>
+    return <PublicPage path={path} signedIn={signedIn}><TakerPage key={takerHandle} handle={takerHandle} signedIn={signedIn} /></PublicPage>
   }
   // A sponsor's page (Q60a): anybody's, signed in or not, from the public templates.
   // Signed in, it is a page of the app's frame (Q114 C14, as x.com's profile): the menus, the bottom bar, the way back.

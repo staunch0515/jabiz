@@ -11,6 +11,7 @@ const en = {
   public: {
     back: 'Back to the app',
     signIn: 'Sign in',
+    joinLine: 'Answer quizzes, earn Kudos and prizes',
     signUpTerms: 'You accept these after signing up, when you complete your profile:',
   },
   /** The entry pages' column about the app (phase 17zk; P4), the way to the Sponsor app and the in-app note's line. */
@@ -49,6 +50,8 @@ const en = {
   },
   takerHelp: {
     ask: 'Ask the AI',
+    // ⑦c's ㊲ row: a search with nothing found (not "none published", which stays qb's help.none).
+    noMatch: 'No help found for that.',
     askHint: 'Answers how to use the app only; you can switch to a person anytime',
     faq: 'Frequently asked questions',
     mail: 'Still stuck? E-mail us',
@@ -876,16 +879,13 @@ const en = {
     mapSignIn: 'Sign in to see which nodes you have lit and which quizzes you can answer now.',
   },
   share: {
-    by: 'By {{sponsor}}',
-    notFound: 'This quiz is not open now',
+    sponsor: 'Sponsor',
+    notFound: 'This quiz does not exist or has been taken down',
     notFoundHint: 'It may have ended or been paused. Sign in to see the quizzes offered to you.',
     regionUnavailable: 'This content is not available in your region',
     regionUnavailableHint: 'It has a video that cannot be played where you are now (such as YouTube).',
-    start: 'Start with my e-mail address',
-    startHint: 'Enter your e-mail address and open the link we send you. New here? The link creates your account; no password needed.',
-    delay: 'The mail may take a few minutes. Open the link on any device: you then continue there.',
-    password: 'Sign in with a password instead',
-    signIn: 'Sign in to start',
+    signInToStart: 'Sign in to start the challenge',
+    ways: { signInWith: 'Sign in with {{ways}}.', password: ' Have a password? You can switch to it after entering your e-mail address.', email: 'your e-mail address', passkey: 'a passkey' },
     home: 'See all quizzes',
   },
   topics: {
@@ -968,6 +968,7 @@ const zh: typeof en = {
   public: {
     back: '返回 App',
     signIn: '登录',
+    joinLine: '答题，赚学分和奖品',
     signUpTerms: '注册后完善资料时，你将同意以下文本：',
   },
   entry: {
@@ -1005,6 +1006,7 @@ const zh: typeof en = {
   },
   takerHelp: {
     ask: '问 AI',
+    noMatch: '没有找到相关的帮助。',
     askHint: '只回答怎样使用，随时可以转人工',
     faq: '常见问题',
     mail: '还没解决？发邮件给我们',
@@ -1828,16 +1830,13 @@ const zh: typeof en = {
     mapSignIn: '登录后可以看到你点亮了哪些节点、现在能答哪些知识问答。',
   },
   share: {
-    by: '来自 {{sponsor}}',
-    notFound: '此知识问答目前未开放',
+    sponsor: '发起方',
+    notFound: '这个知识问答不存在或已撤下',
     notFoundHint: '它可能已结束或暂停。登录后可以看到面向你的知识问答。',
     regionUnavailable: '该内容在你所在的地区不可用',
     regionUnavailableHint: '它含有在你现在所在的地区无法播放的视频（如 YouTube）。',
-    start: '用我的邮箱开始',
-    startHint: '输入你的邮箱地址，然后打开我们寄给你的链接。第一次使用？链接会为你开设账号，无需密码。',
-    delay: '邮件可能需要几分钟才能送达。在哪台设备上打开链接，就在那台设备上继续。',
-    password: '改用密码登录',
-    signIn: '登录后开始',
+    signInToStart: '登录后开始挑战',
+    ways: { signInWith: '用{{ways}}登录', password: '；有密码的，输入邮箱后可改用密码', email: '邮箱', passkey: '通行密钥' },
     home: '查看全部知识问答',
   },
   topics: {
@@ -1920,6 +1919,7 @@ const ja: typeof en = {
   public: {
     back: 'アプリに戻る',
     signIn: 'ログイン',
+    joinLine: 'クイズに答えて、クドスと賞品をもらおう',
     signUpTerms: '登録後、プロフィールの入力時に以下へ同意していただきます：',
   },
   entry: {
@@ -1957,6 +1957,7 @@ const ja: typeof en = {
   },
   takerHelp: {
     ask: 'AI に聞く',
+    noMatch: '関連するヘルプは見つかりませんでした。',
     askHint: '使い方だけに答えます。いつでも担当者に切り替えられます',
     faq: 'よくある質問',
     mail: '解決しないときはメールで問い合わせる',
@@ -2779,16 +2780,13 @@ const ja: typeof en = {
     mapSignIn: 'ログインすると、点灯したノードと、いま回答できる Quiz が表示されます。',
   },
   share: {
-    by: '提供：{{sponsor}}',
-    notFound: 'このクイズは現在公開されていません',
+    sponsor: '主催者',
+    notFound: 'このクイズは存在しないか、取り下げられました',
     notFoundHint: '終了したか一時停止中の可能性があります。ログインすると、あなたに提供されているクイズが表示されます。',
     regionUnavailable: 'このコンテンツは、いまいる地域ではご利用いただけません',
     regionUnavailableHint: 'いまいる地域では再生できない動画（YouTube など）が含まれています。',
-    start: 'メールアドレスで始める',
-    startHint: 'メールアドレスを入力し、届いたリンクを開いてください。初めての方は、リンクからアカウントが作成されます。パスワードは不要です。',
-    delay: 'メールが届くまで数分かかることがあります。リンクを開いた端末で続きを行えます。',
-    password: 'パスワードでログインする',
-    signIn: 'ログインして始める',
+    signInToStart: 'ログインして挑戦を始める',
+    ways: { signInWith: '{{ways}}でログインできます。', password: 'パスワードをお持ちの方は、メールアドレスを入力したあとで切り替えられます。', email: 'メールアドレス', passkey: 'パスキー' },
     home: 'すべてのクイズを見る',
   },
   topics: {
