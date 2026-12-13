@@ -85,12 +85,14 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.getByTestId('continue-use-password').click()
     await expect(page.getByTestId('continue-password')).toBeVisible()
     await expect(page.getByTestId('signin-password-hint')).toBeVisible()
-    // ㉞c (board check of P21c): "还没有账号的…" at the foot of the page, well below the last button.
+    // ㉞c (board check of P21c): "还没有账号的…" at the foot of the page, well below the last button. The footer's
+    // rows of ㉞g (17zz59) are taller than the old line, so at 844 px the space above the hint is 78 px, not over 80:
+    // "well below" is more than two of the form's gaps.
     const hintBox = (await page.getByTestId('signin-password-hint').boundingBox())!
     const stepForm = (await page.locator('[data-slot="entry-form"]').boundingBox())!
     const mailButton = (await page.getByTestId('continue-use-link').boundingBox())!
     expect(stepForm.y + stepForm.height - (hintBox.y + hintBox.height)).toBeLessThan(40)
-    expect(hintBox.y - (mailButton.y + mailButton.height)).toBeGreaterThan(80)
+    expect(hintBox.y - (mailButton.y + mailButton.height)).toBeGreaterThan(48)
     // ㉞c dark: the password field is a line with no fill, as the app's own fields (⑲d).
     await setDark(page, true)
     await expect(page.getByTestId('continue-password')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
@@ -161,12 +163,12 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await page.goto('/taker/help')
     await expect(page.getByTestId('help-ask-row')).toBeVisible()
     await expect(page.locator('[data-state="loading"]')).toHaveCount(0)
-    await expect(page.getByTestId('legal-links')).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows')).toHaveCount(0)
     await shot(page, '㊲ Help', 'Help-390.png')
 
     await page.goto('/taker/about')
     await expect(page.getByTestId('about-version')).toBeVisible()
-    await expect(page.getByTestId('legal-links')).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows')).toHaveCount(0)
     await shot(page, '㊳ About', 'About-390.png')
 
     await page.getByTestId('about-row-licenses').click()

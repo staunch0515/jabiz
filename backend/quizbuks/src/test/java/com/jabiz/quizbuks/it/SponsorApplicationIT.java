@@ -16,8 +16,9 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 /**
  * Q119h (board S5): the Sponsor application's four steps on the server. Step ② is the gate of the controlled parameter
- * {@value QbParams#TREE_GATE_SPONSOR_APPLY}: no parameter, no gate; named, applying needs the node lit (422
- * {@code QB_SPONSOR_APPLY_GATE}; replaces D-Q69-9 for this path, plans/Q69-certifications.md), and the page's template
+ * {@value QbParams#BECOME_SPONSOR_PUBLICATION} (Q124: a gate quiz, no longer a node): no parameter, no gate; named,
+ * applying needs its quiz passed (422 {@code QB_SPONSOR_APPLY_GATE}; replaces D-Q69-9 for this path,
+ * plans/Q69-certifications.md), and the page's template
  * {@code qb.sponsor.apply-gate} says the same. Step ③ adds the website and the main language to the reviewed content,
  * and keeps a draft until the application is submitted.
  */
@@ -49,7 +50,7 @@ class SponsorApplicationIT extends TreeItSupport {
 
     @Test
     @Order(1)
-    void applyingNeedsTheNamedNodeLitAndNothingWithoutAParameter() {
+    void applyingNeedsTheGateQuizPassedAndNothingWithoutAParameter() {
         // No parameter (the default): no gate, the application goes to review.
         String early = applicant("q119h-early");
         assertThat(gateRow(tokenOf(early, QbRoles.SPONSOR))).containsEntry("gated", false)
@@ -57,22 +58,21 @@ class SponsorApplicationIT extends TreeItSupport {
         assertThat(run("QB_SPONSOR_APPLY", tokenOf(early, QbRoles.SPONSOR), application("Early Coffee")))
             .containsEntry("reviewStatus", SponsorStatus.PENDING);
 
-        // Named: refused until lit; the page's template says so and names the publication to answer.
-        Gate gate = gate();
-        nameGate(QbParams.TREE_GATE_SPONSOR_APPLY, gate);
+        // Named: refused until passed; the page's template says so and names the publication to answer.
+        SponsorGate gate = sponsorGate();
         String chen = applicant("q119h-chen");
         String token = tokenOf(chen, QbRoles.SPONSOR);
         assertThat(gateRow(token)).containsEntry("gated", true).containsEntry("open", false)
-            .containsEntry("treeId", gate.treeId()).containsEntry("nodeId", gate.nodeId())
-            .containsEntry("publicationId", gate.publicationId());
+            .containsEntry("publicationId", gate.publicationId()).containsEntry("passedAt", null);
         // Q119n (board S5 「答 5 题」): the questions a Taker answers there, from the publication's card.
         assertThat(((Number) gateRow(token).get("questions")).intValue()).isEqualTo(cardQuestions(gate.publicationId()));
         assertThat(String.valueOf(refused("QB_SPONSOR_APPLY", token, application("Morino"), 422).get("violations")))
             .contains(AccountCodes.SPONSOR_APPLY_GATE);
         assertThat(onboardingOf(chen)).isNull();
 
-        light(gate, chen);
+        unlockSponsor(chen);
         assertThat(gateRow(token)).containsEntry("gated", true).containsEntry("open", true);
+        assertThat(gateRow(token).get("passedAt")).isNotNull();
         assertThat(run("QB_SPONSOR_APPLY", token, application("Morino")))
             .containsEntry("reviewStatus", SponsorStatus.PENDING);
     }
@@ -101,8 +101,8 @@ class SponsorApplicationIT extends TreeItSupport {
         Object defaultOperator = query("SELECT name FROM qb_operator WHERE default_for_new").getFirst().get("name");
         assertThat(gateRow(token)).containsEntry("operatorName", defaultOperator);
 
-        // Step ②: the node lit (the gate named, as the first test leaves it).
-        unlock(QbParams.TREE_GATE_SPONSOR_APPLY, chen);
+        // Step ②: the gate quiz passed (the gate named, as the first test leaves it).
+        unlockSponsor(chen);
         Map<String, Object> applied = run("QB_SPONSOR_APPLY", token, application("Morino Coffee"));
         assertThat(onboardingOf(chen)).containsEntry("website", "https://morino-coffee.example")
             .containsEntry("language", "ja");

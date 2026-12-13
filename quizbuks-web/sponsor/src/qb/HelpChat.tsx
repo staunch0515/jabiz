@@ -76,6 +76,8 @@ export interface HelpChatProps {
    * a new `key` asks again. A refusal shows as for a typed one, the text kept in the box.
    */
   question?: { text: string; key: number } | null
+  /** Words to start the box with (the help's search that found nothing, ⑦c ㊲); nothing is asked until sent. */
+  draft?: string
 }
 
 /** The problem shown above the box: what kind, and the server's words. */
@@ -91,14 +93,14 @@ interface Shown {
  * ending it, and the caller's earlier conversations. Answers and replies are announced to screen readers; everything
  * works from the keyboard. A 409 (the conversation changed meanwhile) reads it again and keeps what was typed.
  */
-export function HelpChat({ entry, page, threadId, onThreadChange, heading = true, onFollowLink, question = null }:
-  HelpChatProps) {
+export function HelpChat({ entry, page, threadId, onThreadChange, heading = true, onFollowLink, question = null,
+  draft: initialDraft = '' }: HelpChatProps) {
   const { t, i18n } = useTranslation(QB)
   const id = useId()
   const client = useQueryClient()
   const [noticeSeen, setNoticeSeen] = useState(() => noticeRead(entry))
   const [showHistory, setShowHistory] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(initialDraft)
   const [problem, setProblem] = useState<Shown | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [timedOutFor, setTimedOutFor] = useState<string | null>(null)

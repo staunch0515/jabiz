@@ -510,6 +510,8 @@ SELECT
      WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}) AS treeOwnerKind,
     (SELECT string_agg(p.{{SysParam.paramKey}}, ',' ORDER BY p.{{SysParam.paramKey}}) FROM {{SysParam}} p
      WHERE p.{{SysParam.paramKey}} LIKE 'qb.tree.gate.%'
+       -- Q124: no longer a node (the gate quiz replaced it); a value left in an installation marks nothing.
+       AND p.{{SysParam.paramKey}} <> 'qb.tree.gate.sponsor-apply-node'
        AND CAST(p.{{SysParam.value}} AS text) = c.{{QbPublicationCard.treeId}} || '/' || c.{{QbPublicationCard.treeNodeId}}) AS nodeGates,
     -- Q121b: the achievement lighting the bound node grants (Q118a2), its name by language and who issues it (the
     -- owner's company, an approved onboarding's); the page asks qb.app.achievement-holders how many hold it.

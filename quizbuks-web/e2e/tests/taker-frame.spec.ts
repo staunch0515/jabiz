@@ -232,7 +232,7 @@ test('signed in, the help, About and the texts are pages of the frame, each with
     await expect(page.getByTestId('header-back'), path).toHaveCount(0)
     await expect(page.locator('[data-slot="page-title"]'), path).toHaveText(title)
     // Signed in, no page ends with the row of text links (boards ㊲ ㊳ ㊺, Q122b2 and Q122e).
-    await expect(page.getByTestId('legal-links'), path).toHaveCount(0)
+    await expect(page.getByTestId('footer-rows'), path).toHaveCount(0)
     await page.waitForLoadState('networkidle')
   }
 })

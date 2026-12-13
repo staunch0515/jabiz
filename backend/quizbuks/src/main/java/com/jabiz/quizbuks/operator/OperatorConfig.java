@@ -111,6 +111,46 @@ public class OperatorConfig {
     }
 
     @Bean
+    EntityDefinition qbOperatorPushCodeEntity() {
+        return QbOperators.PUSH_CODE_ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbOperatorPushCodeDataset() {
+        return defaultDataset(QbOperators.PUSH_CODE);
+    }
+
+    /**
+     * Q124 (boards ㉕+, ㉕+c): a push code as the page it opens shows it before anyone signs in, read only through the
+     * public template {@code qb.public.push-code} by the code asked for. Every code, stopped ones too (the page says
+     * the link no longer works); a code is random (50 bits), so the codes cannot be walked through.
+     */
+    @Bean
+    DatasetDefinition qbPublicOperatorPushCodeDataset() {
+        return DatasetDefinition.define(PushCodes.PUBLIC_DATASET, d -> d
+            .targetEntityType(QbOperators.PUSH_CODE)
+            .publicRead(p -> p.allRows().fields("code", "operatorId", "stoppedAt"))
+            .permissions(QbPermissions.OPERATORS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    /**
+     * Q124 (board O1 "扫码打开"): the visitors who opened a push code's page, once a day each, owned by the code's
+     * operator (the template {@code qb.operator.recruit} sums its own codes').
+     */
+    @Bean
+    com.jabiz.dataset.PublicCounter qbPushCodeOpens() {
+        return com.jabiz.dataset.PublicCounter.define(PushCodes.OPENS,
+            c -> c.keys(PushCodes.PUBLIC_DATASET, "code").owner("operatorId").zone(zone.getId()));
+    }
+
+    @Bean
+    ProcessDefinition<PushCodes.IssueInput, PushCodes.IssueOutput, ProcessContext> qbOperatorPushCodeIssue() {
+        return PushCodes.issue();
+    }
+
+    @Bean
     DatasetDefinition qbOperatorMemberDataset() {
         return defaultDataset(QbOperators.MEMBER);
     }

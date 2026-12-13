@@ -79,7 +79,9 @@ public final class AttemptProcesses {
      *                 before starting.
      */
     public record PublicationRef(@NotNull UUID publicationId, @jakarta.validation.constraints.Pattern(
-        regexp = "ja|zh|en") String language, @Valid WatchRules.Playback playback) {
+        regexp = "ja|zh|en") String language, @Valid WatchRules.Playback playback,
+        @jakarta.validation.constraints.Pattern(regexp = "[0-9A-Z]{1,16}") String pushCode,
+        @jakarta.validation.constraints.Pattern(regexp = "[0-9a-f]{1,64}") String trialKey) {
 
         public PublicationRef(UUID publicationId) {
             this(publicationId, null, null);
@@ -87,6 +89,10 @@ public final class AttemptProcesses {
 
         public PublicationRef(UUID publicationId, String language) {
             this(publicationId, language, null);
+        }
+
+        public PublicationRef(UUID publicationId, String language, WatchRules.Playback playback) {
+            this(publicationId, language, playback, null, null);
         }
     }
 
@@ -278,8 +284,10 @@ public final class AttemptProcesses {
                     AudienceRows.callers(ATTRIBUTES),
                     // F-S8: whether the caller has any block (one row at most), in the same statement.
                     com.jabiz.quizbuks.block.BlockStart.any(),
-                    // Q123a: the scholar gate's parameter (one row at most), in the same statement.
-                    ScholarGate.param()))
+                    // Q123a: the scholar gate's parameter (one row at most), in the same statement; Q124: with the
+                    // gate quiz's, and the push code's row when the App sends one (none otherwise).
+                    ScholarGate.param(),
+                    SponsorGate.code(ctx -> ctx.get(INPUT) instanceof PublicationRef ref ? ref.pushCode() : null)))
                 // Q119r: what the derived criteria read, only when the conditions name one (no statement otherwise).
                 .steps(b -> AudienceRows.loadDerived(b, CONDITIONS))
                 .steps(b -> PlaySteps.loadRegions(b, ctx -> ctx.request().actorId()))
@@ -305,6 +313,11 @@ public final class AttemptProcesses {
                 // F-S4a: a challenge is the operator's Sponsors', answered in the Sponsor app (SponsorPlay).
                 .compute("Refuse a challenge", (metadata, ctx) -> refuseChallenge(ctx))
                 .compute("Continue an attempt in progress", (metadata, ctx) -> resume(ctx))
+                // Only a new attempt (or round) is refused a stopped code: one in progress, begun while the code
+                // worked, is continued whatever the link still says.
+                .compute("Refuse a push code no longer in use", (metadata, ctx) -> SponsorGate.refuseStoppedCode(
+                    ctx, ctx.get(PUB_KEY), ctx.contains(NEW) && ctx.get(INPUT) instanceof PublicationRef ref
+                        ? ref.pushCode() : null))
                 // F-S8: a new start of a publication the caller blocked (its publication, quiz, sponsor or video's
                 // provider) is refused, whatever it pays. A caller without blocks sends nothing more (the first read
                 // said so); with blocks, one statement before any lock reads those covering the card.
@@ -452,6 +465,12 @@ public final class AttemptProcesses {
     /** An attempt of the caller's already exists: continue it while in time, else refuse; or note a new start. */
     static void resume(ProcessContext ctx) {
         EntityInstance mine = first(ctx, MINE);
+        if (SponsorGate.retries(ctx, mine)) {
+            // Q124 (board ㉕+f): the gate quiz not passed is tried again, the next round replacing this attempt.
+            ctx.put(SponsorGate.RETRY, mine);
+            ctx.put(NEW, true);
+            return;
+        }
         if (mine != null) {
             continueOrRefuse(ctx, mine);
             return;
@@ -510,7 +529,9 @@ public final class AttemptProcesses {
         }
         // Another start of the caller's went first while this one waited for the lock: continue that one.
         EntityInstance mine = first(ctx, MINE_AGAIN);
-        if (mine != null) {
+        // Q124: the gate quiz's attempt that did not pass, read again under the lock, is replaced by the next round.
+        EntityInstance replaced = SponsorGate.retries(ctx, mine) ? mine : null;
+        if (mine != null && replaced == null) {
             continueOrRefuse(ctx, mine);
             return;
         }
@@ -564,9 +585,12 @@ public final class AttemptProcesses {
         // difficulty, and in an order of their own when the version shuffles (else the version's). From here on the
         // attempt's snapshot is that subset in that order (the language first: its texts are keyed by the version's
         // numbers).
-        List<Integer> questionSet = pick.set(userId, publicationId, snapshot, card);
+        boolean gate = SponsorGate.is(ctx, publicationId);
+        int round = SponsorGate.nextRound(replaced);
+        Object seed = gate ? SponsorGate.seed(publicationId, round) : publicationId;
+        List<Integer> questionSet = pick.set(userId, seed, snapshot, card);
         QuizSnapshot given = questionSet == null ? snapshot : snapshot.subset(questionSet);
-        List<List<Integer>> order = shuffle.order(userId, publicationId, given.questions());
+        List<List<Integer>> order = shuffle.order(userId, seed, given.questions());
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("userId", userId);
         values.put("publicationId", publicationId);
@@ -588,6 +612,17 @@ public final class AttemptProcesses {
         values.put("entryFee", entryFee);
         if (ctx.contains(ON_BEHALF_OF)) {
             values.put("onBehalfOf", ctx.get(ON_BEHALF_OF));
+        }
+        if (gate) {
+            // A round started without a code (the App's own row) keeps the code and trial of the try it replaces:
+            // the operator is the one whose link brought the person, whichever round passes.
+            PublicationRef ref = ctx.get(INPUT) instanceof PublicationRef gateRef ? gateRef : null;
+            SponsorGate.values(values, round, SponsorGate.carried(ref == null ? null : ref.pushCode(), replaced,
+                "pushCode"), SponsorGate.carried(ref == null ? null : ref.trialKey(), replaced, "trialKey"));
+        }
+        if (replaced != null) {
+            // One attempt per taker and publication (the unique constraint): the try that failed makes way.
+            ctx.changes().delete(QbPlay.ATTEMPT, replaced.id(), replaced.version());
         }
         Object attemptId = ctx.changes().insert(QbPlay.ATTEMPT, values);
         if (entryFee.signum() > 0) {

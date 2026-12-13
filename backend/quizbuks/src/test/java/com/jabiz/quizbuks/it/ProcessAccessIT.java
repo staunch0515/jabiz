@@ -151,6 +151,10 @@ class ProcessAccessIT extends QbItSupport {
         // Mail (Q7a): the consumers of the transfer, payout account, top-up and publication events, and the items of the
         // hourly job of deferred short-of-funds mail.
         Map.entry("QB_MAIL_TRANSFER", ProcessAccess.INTERNAL),
+        // Q124: the sign-in link to the Sponsor app (the event's consumer) and the grant of becoming a Sponsor.
+        Map.entry("QB_MAIL_BECOME_SPONSOR", ProcessAccess.INTERNAL),
+        Map.entry("QB_BECOME_SPONSOR_GRANT", ProcessAccess.INTERNAL),
+        Map.entry("QB_BECOME_SPONSOR_PASS_RECORD", ProcessAccess.INTERNAL),
         Map.entry("QB_MAIL_PAYOUT_ACCOUNT", ProcessAccess.INTERNAL),
         Map.entry("QB_MAIL_TOPUP", ProcessAccess.INTERNAL),
         Map.entry("QB_MAIL_FUNDS_SHORT_DUE", ProcessAccess.INTERNAL),

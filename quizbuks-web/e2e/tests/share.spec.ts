@@ -49,7 +49,7 @@ async function sharedPublication(request: APIRequestContext) {
   return { publicationId, name }
 }
 
-test('a visitor starts from a share link with an e-mail address only', async ({ page, request }) => {
+test('a visitor starts from a share link: one button to signing in by e-mail, and back to the quiz', async ({ page, request }) => {
   test.setTimeout(180_000)
   await page.setViewportSize({ width: 390, height: 844 })
   const shared = await sharedPublication(request)
@@ -62,9 +62,12 @@ test('a visitor starts from a share link with an e-mail address only', async ({ 
   await expect(page.getByRole('heading', { name: shared.name })).toBeVisible()
   await expectAccessible(page, 'share page')
   const email = address('shared')
-  await page.getByTestId('email-link-email').fill(email)
-  await page.getByRole('button', { name: 'Start with my e-mail address' }).click()
-  await expect(page.getByTestId('email-link-sent')).toBeVisible()
+  // ②c (v265): one full-width button to the sign-in page (㉞b), which keeps the way back here.
+  await page.getByTestId('share-sign-in-start').click()
+  await expect(page).toHaveURL(/\/taker\/login\?next=/)
+  await page.getByTestId('continue-email').fill(email)
+  await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+  await expect(page.getByTestId('continue-link-sent')).toContainText(email)
 
   const mail = await mailTo(request, email, /sign-in link/i)
   const link = linkIn(mail.text, '/auth/email-link')

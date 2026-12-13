@@ -1,9 +1,9 @@
 import { issuerShown } from '../qb/sponsorShown'
-import { formatDate, useOptionalAuth } from '@jabiz/client'
+import { useOptionalAuth } from '@jabiz/client'
 import { Button, cn, EnvironmentBadge, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Award, Check, ChevronRight, Clock, ShieldCheck, X } from 'lucide-react'
-import { useEffect, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
@@ -21,11 +21,15 @@ import {
   nameOf,
   readEarnedHow,
   readTakerPage,
+  readTakerProfile,
+  readTakerSkills,
   readVerifiedCertificate,
   stateOf,
   verifyPath,
   type CertificateState,
   type EarnedHow,
+  type PublicCertificate,
+  type TakerSkill,
   type VerifiedCertificate,
 } from './api'
 
@@ -44,6 +48,11 @@ function decoded(match: RegExpExecArray | null): string | null {
 /** The key of a verify page's path (`/verify/<key>`), lowercase, or null for any other path. */
 export function verifyKeyOf(path: string): string | null {
   return decoded(VERIFY_PAGE.exec(path))
+}
+
+/** The path of a taker's public certification page. */
+export function takerPagePath(handle: string): string {
+  return `/u/${encodeURIComponent(handle)}`
 }
 
 /** The name of a public certification page's path (`/u/<name>`), lowercase, or null for any other path. */
@@ -351,6 +360,25 @@ function JoinBar({ quiz, next }: { quiz: string | null; next: string }) {
   )
 }
 
+/** ⑮b (v265), signed out: the brand, what the app is for, and "我也来挑战" to signing in and back here. */
+function TakerJoinBar({ next }: { next: string }) {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  return (
+    <div className={BAR} data-testid="taker-join" data-slot="join-bar">
+      <BrandMark className="size-10 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] font-bold">{tQb('brand')}</span>
+        <span className="text-muted-foreground truncate text-[13px]">{t('public.joinLine')}</span>
+      </span>
+      <Button asChild className={BAR_BUTTON}>
+        <Link to={`/login?next=${encodeURIComponent(next)}`} data-testid="taker-join-button">
+          {t('certificates.badge.challenge')}</Link>
+      </Button>
+    </div>
+  )
+}
+
 /** Signed in: the quiz lighting it, its cover, and "挑战" to its page. */
 function ChallengeBar({ earned }: { earned: EarnedHow }) {
   const { t } = useTranslation(APP)
@@ -377,49 +405,178 @@ function ChallengeBar({ earned }: { earned: EarnedHow }) {
  * A taker's public certification page (Q77, D-Q77-5): the certificates they issued that are valid now, each leading
  * to its verify page. Off or unknown, the same "not available".
  */
-export function TakerPage({ handle }: { handle: string }) {
+export function TakerPage({ handle, signedIn = false }: { handle: string; signedIn?: boolean }) {
   const { t, i18n: { language } } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   useNoIndex()
-  const page = useQuery({ queryKey: ['qb', 'taker-page', handle], queryFn: () => readTakerPage(handle) })
-  if (page.isPending) return <PageState kind="loading" />
-  if (page.isError) return <PageState kind="error" description={tQb('failed')} />
-  if (page.data.length === 0) {
+  // D-Q77-5b (board ⑮b): the head decides whether the page exists (off or unknown: none); the skills and the
+  // achievements (the shared certificates, as before) are blocks of it.
+  const head = useQuery({ queryKey: ['qb', 'taker-page', handle, 'head'], queryFn: () => readTakerProfile(handle) })
+  const skills = useQuery({ queryKey: ['qb', 'taker-page', handle, 'skills'], queryFn: () => readTakerSkills(handle),
+    enabled: !!head.data })
+  const badges = useQuery({ queryKey: ['qb', 'taker-page', handle], queryFn: () => readTakerPage(handle),
+    enabled: !!head.data })
+  if (head.isPending || (head.data && (skills.isPending || badges.isPending))) return <TakerPagePlaceholder />
+  if (head.isError || skills.isError || badges.isError) return <PageState kind="error" description={tQb('failed')} />
+  if (!head.data) {
     return <PageState kind="notFound" titleAs="h1" title={t('certificates.takerPage.notFound')}
       description={t('certificates.takerPage.notFoundHint')} action={<HomeLink />} />
   }
-  const name = page.data[0].holderName
+  const profile = head.data
+  const trees = skills.data ?? []
+  const held = badges.data ?? []
+  const lit = trees.reduce((sum, tree) => sum + tree.litNodes, 0)
+  const joined = joinedMonth(profile.joinedAt, language)
   return (
-    <article className="flex flex-col gap-4" aria-labelledby="taker-page-title" data-testid="taker-page">
-      <div className="flex flex-col gap-1">
-        <h1 id="taker-page-title" className="text-xl font-semibold" data-testid="taker-page-name">{name}</h1>
-        <p className="text-muted-foreground text-sm">{t('certificates.takerPage.subtitle')}</p>
+    <article className="flex flex-col" aria-labelledby="taker-page-title" data-testid="taker-page">
+      {/* ⑮b: a band of 120 px across the page, the initial 88 px over its foot (no photo, D-Q77-5b). */}
+      <div aria-hidden className="from-primary/25 to-primary/5 -mx-4 -mt-4 h-[120px] bg-gradient-to-br" />
+      {/* The colour from the page's name: the public page has no user id, and the name is as stable. */}
+      <span aria-hidden data-testid="taker-page-initial"
+        className={cn(initialBackground(profile.handle), 'text-qb-avatar-foreground border-background relative -mt-11 flex size-[88px] items-center justify-center rounded-full border-4 text-[34px] font-bold')}>
+        {initialOf(profile.displayName)}
+      </span>
+      <div className="mt-2.5 flex flex-col gap-1">
+        <h1 id="taker-page-title" className="text-2xl font-extrabold" data-testid="taker-page-name">{profile.displayName}</h1>
+        {joined && <span className="text-muted-foreground text-sm" data-testid="taker-page-joined">
+          {t('certificates.takerPage.joined', { month: joined })}</span>}
       </div>
-      {/* Q113 X2 (2026-11-28): rows across the column between dividers, no box. */}
-      <ul className="divide-border border-border -mx-4 flex flex-col divide-y border-y">
-        {page.data.map((c) => (
+      {/* Three numbers that are not links (v232); none when all are 0 (⑦c rule 4: another's page leaves out what is empty). */}
+      {(profile.passed > 0 || lit > 0 || held.length > 0) && (
+        <dl className="border-muted mt-3.5 grid grid-cols-3 rounded-[16px] border" data-testid="taker-page-numbers">
+          {[
+            ['passed', profile.passed, t('certificates.takerPage.passed')],
+            ['lit', lit, t('certificates.takerPage.lit')],
+            ['achievements', held.length, t('certificates.takerPage.achievements')],
+          ].map(([key, value, label], i) => (
+            <div key={key} className={cn('flex flex-col-reverse items-center gap-0.5 px-1 py-3', i > 0 && 'border-muted border-l')}
+              data-testid={`taker-page-number-${key}`}>
+              <dt className="text-muted-foreground text-xs">{label}</dt>
+              <dd className="text-xl font-extrabold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {trees.length > 0 && <TakerSkills trees={trees} lit={lit} />}
+      {held.length > 0 && <TakerAchievements held={held} />}
+      {/* ⑮b2 (v265): no loose "go to the app" link; signed out, the bar of ⑮b, "我也来挑战" to signing in. */}
+      {!signedIn && <TakerJoinBar next={takerPagePath(handle)} />}
+    </article>
+  )
+}
+
+/** The first letter of a name, as the avatars without a picture show it. */
+function initialOf(name: string): string {
+  return Array.from(name.trim())[0]?.toUpperCase() ?? '?'
+}
+
+/** "2026年6月", "June 2026": the month the profile was made in. */
+function joinedMonth(time: string, language: string): string | null {
+  const date = new Date(time)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long' }).format(date)
+}
+
+/** How many skills and achievements show before "还有 N 个…" (⑮b: three rows, two lines of four). */
+const SKILLS_SHOWN = 3
+const ACHIEVEMENTS_SHOWN = 8
+
+/** The button under a block that shows the rest in place (⑮b: an outline pill across the column, 44 px). */
+function MoreButton({ label, onClick, testId }: { label: string; onClick: () => void; testId: string }) {
+  return (
+    <Button type="button" variant="outline" onClick={onClick} data-testid={testId}
+      className="border-input h-11 w-full rounded-full bg-transparent text-[15px] font-bold">{label}</Button>
+  )
+}
+
+/** ⑮b's skills: each graph with a node lit, a ring of how much, "茶山 18/32" and who drew it; the most lit first. */
+function TakerSkills({ trees, lit }: { trees: readonly TakerSkill[]; lit: number }) {
+  const { t, i18n: { language } } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  const [all, setAll] = useState(false)
+  const shown = all ? trees : trees.slice(0, SKILLS_SHOWN)
+  return (
+    <section aria-labelledby="taker-page-skills" className="flex flex-col gap-2.5 pt-6" data-testid="taker-page-skills">
+      <div className="flex items-baseline gap-2">
+        <h2 id="taker-page-skills" className="text-[17px] font-extrabold">{t('certificates.takerPage.skills')}</h2>
+        <span className="text-muted-foreground text-[13px]">
+          {t('certificates.takerPage.skillsLine', { lit, trees: trees.length })}</span>
+      </div>
+      <ul className="flex flex-col">
+        {shown.map((tree) => {
+          const share = tree.nodes > 0 ? Math.min(1, tree.litNodes / tree.nodes) : 0
+          return (
+            <li key={tree.treeId} className="flex items-center gap-3 py-1" data-testid={`taker-skill-${tree.treeId}`}>
+              <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full"
+                style={{ background: `conic-gradient(var(--primary) ${Math.round(share * 360)}deg, var(--muted) 0)` }}>
+                <span className={cn('bg-background text-primary flex size-[34px] items-center justify-center rounded-full font-extrabold',
+                  share >= 0.995 ? 'text-[10px] tracking-tight' : 'text-xs')}>
+                  {Math.round(share * 100)}%</span>
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-base font-bold">
+                  {t('certificates.takerPage.skill', { name: tree.name ? pickText(tree.name, language).text : '',
+                    lit: tree.litNodes, all: tree.nodes })}</span>
+                <span className="text-muted-foreground truncate text-[13px]">
+                  {tree.ownerKind === 'PLATFORM' ? tQb('brand') : issuerShown(tree.sponsorCompany ?? '', language)}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {!all && trees.length > SKILLS_SHOWN && (
+        <MoreButton label={t('certificates.takerPage.moreSkills', { count: trees.length - SKILLS_SHOWN })}
+          onClick={() => setAll(true)} testId="taker-page-more-skills" />
+      )}
+    </section>
+  )
+}
+
+/** ⑮b's achievements: four a line, all gold (v234), each to its verify page; the newest first. */
+function TakerAchievements({ held }: { held: readonly PublicCertificate[] }) {
+  const { t } = useTranslation(APP)
+  const { t: tQb } = useTranslation(QB)
+  const [all, setAll] = useState(false)
+  const shown = all ? held : held.slice(0, ACHIEVEMENTS_SHOWN)
+  return (
+    <section aria-labelledby="taker-page-achievements" className="flex flex-col gap-3 pt-6"
+      data-testid="taker-page-achievements">
+      <div className="flex items-baseline gap-2">
+        <h2 id="taker-page-achievements" className="text-[17px] font-extrabold">
+          {t('certificates.takerPage.achievements')}</h2>
+        <span className="text-muted-foreground text-[13px]">
+          {t('certificates.takerPage.achievementsCount', { count: held.length })}</span>
+      </div>
+      <ul className="grid grid-cols-4 gap-2">
+        {shown.map((c) => (
           <li key={c.verifyKey}>
             <Link to={verifyPath(c.verifyKey)} data-testid={`taker-page-${c.certification ?? c.verifyKey}`}
-              className="hover:bg-accent/60 flex items-start gap-2 px-4 py-3 text-[15px] leading-5">
-              <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
-                <Award className="size-5" />
+              className="flex flex-col items-center gap-1.5 text-center">
+              <span aria-hidden className="bg-qb-reward/15 border-qb-reward text-qb-reward-foreground flex size-16 items-center justify-center rounded-full border-2">
+                <Award className="size-[30px]" strokeWidth={1.8} />
               </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="font-bold">{nameOf(c, tQb)}</span>
-                {c.issuerName && (
-                  <span className="text-muted-foreground">{tQb('certification.issuedBy', { sponsor: issuerShown(c.issuerName, language) })}</span>
-                )}
-                <span className="text-muted-foreground">
-                  {c.validUntil
-                    ? t('certificates.period', { from: formatDate(c.heldFrom), until: formatDate(c.validUntil) })
-                    : t('certificates.takerPage.litOn', { date: formatDate(c.heldFrom) })}
-                </span>
-              </span>
+              <span className="line-clamp-2 text-[13px] leading-[1.3] font-semibold">{nameOf(c, tQb)}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <HomeLink />
-    </article>
+      {!all && held.length > ACHIEVEMENTS_SHOWN && (
+        <MoreButton label={t('certificates.takerPage.moreAchievements', { count: held.length - ACHIEVEMENTS_SHOWN })}
+          onClick={() => setAll(true)} testId="taker-page-more-achievements" />
+      )}
+    </section>
+  )
+}
+
+/** While the page loads (⑦d): grey shapes where the band, the initial, the name and the numbers will be. */
+function TakerPagePlaceholder() {
+  return (
+    <Loading className="flex flex-col" data-testid="taker-page-loading">
+      <div className="bg-muted -mx-4 -mt-4 h-[120px]" />
+      <Bone.Circle className="border-background -mt-11 size-[88px] border-4" />
+      <Bone.Bar title width={45} className="mt-3" />
+      <Bone.Bar width={30} className="mt-2" />
+      <Bone.Bar className="mt-4 h-[72px] rounded-2xl" />
+    </Loading>
   )
 }

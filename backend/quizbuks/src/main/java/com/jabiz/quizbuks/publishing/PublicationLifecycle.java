@@ -261,7 +261,8 @@ public final class PublicationLifecycle {
         PublicationReadiness.check(PublicationEditing.draftOf(publication),
             PublicationEditing.tiersOf(list(ctx, TIERS)), PublicationEditing.snapshot(version), ctx.opTime(),
             PublicationEditing.maxRewardPerAttempt(ctx, publication.get("rewardMethod")),
-            publication.get("treeNodeId") != null).forEach(ctx::reject);
+            PublicationEditing.rewardOptional(ctx, publication.id(), publication.get("treeNodeId")))
+            .forEach(ctx::reject);
         PublicationNodes.problems(ctx, publication.get("publisherId"), (String) publication.get("treeId"),
             (String) publication.get("treeNodeId")).forEach(ctx::reject);
         // F-S4a: a challenge pays nothing and has none of the extras.
@@ -280,8 +281,8 @@ public final class PublicationLifecycle {
         }
         // F-S4c: a challenge pays nothing, nor does a bound publication whose tiers are all 0: no reward method is
         // asked of it (PublicationEditing#paysNothing).
-        if (!Boolean.TRUE.equals(publication.get("forSponsors")) && !PublicationEditing.paysNothing(
-            publication.get("treeNodeId"), PublicationEditing.tiersOf(list(ctx, TIERS)))) {
+        if (!Boolean.TRUE.equals(publication.get("forSponsors")) && !PublicationEditing.paysNothing(ctx,
+            publication.id(), publication.get("treeNodeId"), PublicationEditing.tiersOf(list(ctx, TIERS)))) {
             PublicationEditing.methodProblems(ctx, PublicationEditing.methodOf(publication.attributes()))
                 .forEach(ctx::reject);
         }

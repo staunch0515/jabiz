@@ -10,10 +10,11 @@ import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.page.QbSponsorPages;
-import com.jabiz.quizbuks.tree.TreeGates;
+import com.jabiz.quizbuks.play.BecomeSponsorPass;
 import com.jabiz.quizbuks.messaging.ConsentChecks;
 import com.jabiz.quizbuks.messaging.QbLegal;
 import com.jabiz.quizbuks.operator.OperatorCodes;
+import com.jabiz.quizbuks.operator.OperatorProcesses;
 import com.jabiz.quizbuks.operator.QbOperators;
 import com.jabiz.quizbuks.prospect.QbProspects;
 import com.jabiz.quizbuks.setup.QbParams;
@@ -101,8 +102,8 @@ public final class SponsorProcesses {
     static final String DIRECT_OF = "directSponsorOf";
     /** Q119h: the caller's application draft, deleted once applied. */
     static final String DRAFT = "applicationDraft";
-    /** Q119h: the prefix of what {@link TreeGates#load} reads for the gate of applying (board S5, step ②). */
-    static final String GATE = "applyGate.";
+    /** Q124: the platform's operator a pass whose code's operator stopped was given to (they are told). */
+    static final String FELL_BACK = "pushFellBack";
 
     /**
      * @param displayName  the sponsor's name (their profile's)
@@ -233,9 +234,9 @@ public final class SponsorProcesses {
                     .build(), DIRECT_OF),
                 QueryEntities.query(SponsorDrafts.DEFAULT_DATASET,
                     ctx -> AccountEditing.ofUser(AccountEditing.userId(ctx)), DRAFT)));
-            // Q119h (board S5, step ②; replaces D-Q69-9 for this path, plans/Q69-certifications.md): applying needs the
-            // node the controlled parameter names lit, by the rule of every gate (TreeGates); no parameter, no gate.
-            TreeGates.load(pb, QbParams.TREE_GATE_SPONSOR_APPLY, GATE, ctx -> first(ctx, DIRECT_OF) == null);
+            // Q124 (replaces Q119h's node): applying needs the gate quiz passed, the publication the controlled
+            // parameter names; no parameter, no gate. The pass also carries the push code that decides the operator.
+            BecomeSponsorPass.load(pb, AccountEditing::userId, ctx -> true);
             // Q48e-1: the trial that brought the sponsor, read again under its lock (after the assignment's, as the
             // claim takes them), for a first application only.
             pb.step("Find the trial that brought them", QueryEntities.<ProcessContext>of(
@@ -257,6 +258,12 @@ public final class SponsorProcesses {
                 ctx -> QbAccounts.taskSource(AccountEditing.userId(ctx))));
             releaseOldAvatar(pb);
             approvedMail(pb);
+            // Q124 (decision 3): the operator of the push code they passed by stopped taking Sponsors before they
+            // applied, so the platform's looks after them: they are told, as when an operator changes.
+            pb.step("Tell them of the platform's operator", com.jabiz.runtime.process.steps.PublishEvent
+                .<ProcessContext>when(ctx -> ctx.contains(FELL_BACK) && !ctx.hasViolations(),
+                    OperatorProcesses.OPERATOR_CHANGED_EVENT, ctx -> Map.of("userId", AccountEditing.userId(ctx),
+                        "operatorId", ctx.get(FELL_BACK, String.class))));
         });
     }
 
@@ -286,9 +293,8 @@ public final class SponsorProcesses {
             sponsor == null ? null : sponsor.get("avatar"));
         String introTranslations = introTranslations(ctx, sponsor, blankToNull(input.intro()),
             input.introTranslations(), input.introConfirmed());
-        if (first(ctx, DIRECT_OF) == null && TreeGates.isSet(ctx, QbParams.TREE_GATE_SPONSOR_APPLY, GATE)
-            && !TreeGates.isOpen(ctx, QbParams.TREE_GATE_SPONSOR_APPLY, GATE)) {
-            ctx.reject(new Violation(null, AccountCodes.SPONSOR_APPLY_GATE, "Light the node of becoming a Sponsor "
+        if (first(ctx, DIRECT_OF) == null && BecomeSponsorPass.gated(ctx) && BecomeSponsorPass.passed(ctx) == null) {
+            ctx.reject(new Violation(null, AccountCodes.SPONSOR_APPLY_GATE, "Pass the quiz of becoming a Sponsor "
                 + "before applying", Map.of()));
         }
         if (ctx.hasViolations()) {
@@ -372,7 +378,10 @@ public final class SponsorProcesses {
      * its id once locked ({@code found}).
      */
     static EntityQuery trialQuery(ProcessContext ctx, EntityInstance found) {
-        String key = ctx.get(INPUT, ApplyInput.class).trialKey();
+        // Q124: the trial the pass carries (kept with the attempt on the server); the input's only from pages of
+        // before (removed with the page's change, 124c).
+        String key = BecomeSponsorPass.trialKey(ctx) != null ? BecomeSponsorPass.trialKey(ctx)
+            : ctx.get(INPUT, ApplyInput.class).trialKey();
         List<Object> values = new java.util.ArrayList<>();
         boolean first = first(ctx, SPONSORS) == null && first(ctx, ASSIGNMENT) == null;
         if (found != null) {
@@ -408,7 +417,13 @@ public final class SponsorProcesses {
         if (assignment != null) {
             return String.valueOf((Object) assignment.get("operatorId"));
         }
-        EntityInstance trial = trial(ctx);
+        // Q124: whoever's push code the pass came by (never the person's choice); a code whose operator no longer
+        // takes Sponsors sends them to the platform's (and they are told, assignOnFirstApplication).
+        EntityInstance pushed = BecomeSponsorPass.runningOperator(ctx);
+        if (pushed != null) {
+            return String.valueOf(pushed.id());
+        }
+        EntityInstance trial = BecomeSponsorPass.fellBack(ctx) ? null : trial(ctx);
         if (trial != null) {
             return String.valueOf((Object) trial.get("owner"));
         }
@@ -425,18 +440,51 @@ public final class SponsorProcesses {
         if (first(ctx, ASSIGNMENT) != null) {
             return;
         }
-        EntityInstance trial = trial(ctx);
+        EntityInstance trial = BecomeSponsorPass.fellBack(ctx) ? null : trial(ctx);
+        EntityInstance pushed = BecomeSponsorPass.runningOperator(ctx);
+        if (pushed != null) {
+            assignByPushCode(ctx, userId, pushed, trial);
+            return;
+        }
         if (trial != null) {
             assignToProspecting(ctx, userId, trial);
             return;
         }
         EntityInstance operator = first(ctx, DEFAULT_OPERATOR);
+        boolean fellBack = BecomeSponsorPass.fellBack(ctx);
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("userId", userId);
         values.put("operatorId", String.valueOf(operator.id()));
         values.put("assignedAt", ctx.opTime());
-        values.put("assignedBy", QbOperators.BY_DEFAULT);
-        values.put("reason", "Applied on their own");
+        values.put("assignedBy", fellBack ? QbOperators.BY_PUSH_FALLBACK : QbOperators.BY_DEFAULT);
+        values.put("reason", fellBack ? "The operator of push code " + BecomeSponsorPass.code(ctx)
+            + " no longer takes Sponsors" : "Applied on their own");
+        values.put("fixed", false);
+        ctx.changes().insert(QbOperators.ASSIGNMENT, values);
+        if (fellBack) {
+            ctx.put(FELL_BACK, String.valueOf(operator.id()));
+        }
+    }
+
+    /**
+     * Q124: the operator whose push code the pass came by takes the new Sponsor ({@code push:<code>}, which the
+     * operator's page counts); a trial of the same operator is marked converted by them, as a prospecting assignment
+     * would (a trial of another operator is left alone: the code wins).
+     */
+    static void assignByPushCode(ProcessContext ctx, String userId, EntityInstance operator, EntityInstance trial) {
+        String operatorId = String.valueOf(operator.id());
+        if (trial != null && operatorId.equals(String.valueOf((Object) trial.get("owner")))
+            && trial.get("convertedUserId") == null) {
+            ctx.changes().update(QbProspects.PROSPECT, trial.id(), trial.version(), Map.of("convertedUserId", userId,
+                "convertedAt", ctx.opTime(), "revision",
+                BigDecimal.valueOf(AccountEditing.number(trial.get("revision")) + 1)));
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("userId", userId);
+        values.put("operatorId", operatorId);
+        values.put("assignedAt", ctx.opTime());
+        values.put("assignedBy", QbOperators.BY_PUSH_PREFIX + BecomeSponsorPass.code(ctx));
+        values.put("reason", "Passed the gate quiz by the operator's push code");
         values.put("fixed", false);
         ctx.changes().insert(QbOperators.ASSIGNMENT, values);
     }
@@ -538,7 +586,13 @@ public final class SponsorProcesses {
         pb.step("Tell the sponsor they are approved", SendMail.<ProcessContext>when(ctx -> !ctx.hasViolations()
                 && Boolean.TRUE.equals(ctx.get(APPROVED_NOW)) && AccountEditing.hasAddress(ctx),
             AccountMails.SPONSOR_APPROVED, ctx -> MailRecipient.user(AccountEditing.userId(ctx)),
-            Map.of("company", SponsorProcesses::company)));
+            Map.of("company", SponsorProcesses::company)))
+            // Q124 (decision 4): the platform fee Kudos the pass of the gate quiz earned, in a transaction of its own
+            // (a failure there never rolls the approval back; the operator's lead can still confirm it by hand).
+            .step("Grant what the pass earned", com.jabiz.runtime.process.steps.PublishEvent.<ProcessContext>when(
+                ctx -> !ctx.hasViolations() && Boolean.TRUE.equals(ctx.get(APPROVED_NOW)),
+                com.jabiz.quizbuks.fee.GatePassGrants.DUE_EVENT,
+                ctx -> Map.of("sponsorId", AccountEditing.userId(ctx))));
     }
 
     /** The company of the onboarding the process wrote or found. */

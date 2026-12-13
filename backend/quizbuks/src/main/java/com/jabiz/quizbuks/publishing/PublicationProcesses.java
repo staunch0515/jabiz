@@ -501,9 +501,13 @@ public final class PublicationProcesses {
         String method = input.rewardMethod() == null || input.rewardMethod().isBlank() ? RewardMethod.PLATFORM
             : input.rewardMethod();
         // F-S4c: a challenge pays nothing (its tiers are all 0), so no reward method is asked of it: a Sponsor whose
-        // default methods are empty (F-S4b) publishes challenges too.
-        if (!PublicationNodes.forSponsors(ctx) && !PublicationEditing.paysNothing(input.treeNodeId(),
-            tiers.stream().map(TierPlan::tier).toList())) {
+        // default methods are empty (F-S4b) publishes challenges too. Q124: nor of a draft whose tiers all pay 0 (the
+        // gate quiz of becoming a Sponsor is saved so before the first launch names it): it is still not submitted
+        // without a reward unless bound or the gate quiz (TierCoverage, and the method again at submission).
+        List<TierCoverage.Tier> planned = tiers.stream().map(TierPlan::tier).toList();
+        if (!PublicationNodes.forSponsors(ctx) && !PublicationEditing.paysNothing(ctx, input.publicationId(),
+                input.treeNodeId(), planned)
+            && !(!planned.isEmpty() && planned.stream().allMatch(tier -> tier.reward().signum() == 0))) {
             PublicationEditing.methodProblems(ctx, method).forEach(ctx::reject);
         }
         // Q70: the referral reward's method is one the sponsor may use too (the rest is a problem of the draft).
@@ -841,7 +845,8 @@ public final class PublicationProcesses {
         List<TierCoverage.Tier> ranges = tiers.stream().map(TierPlan::tier).toList();
         List<Violation> problems = new ArrayList<>(PublicationReadiness.check(PublicationEditing.draftOf(values),
             ranges, PublicationEditing.snapshot(version), ctx.opTime(),
-            PublicationEditing.maxRewardPerAttempt(ctx, values.get("rewardMethod")), values.get("treeNodeId") != null));
+            PublicationEditing.maxRewardPerAttempt(ctx, values.get("rewardMethod")),
+            PublicationEditing.rewardOptional(ctx, publicationId, values.get("treeNodeId"))));
         // F-S2b1: the node it is bound to.
         problems.addAll(PublicationNodes.problems(ctx, ctx.request().actorId(), (String) values.get("treeId"),
             (String) values.get("treeNodeId")));
@@ -853,7 +858,7 @@ public final class PublicationProcesses {
         // one they may not use (Q22: a copy of a publication made before the method was taken away).
         problems.addAll(PublicationEditing.sponsorProblems(ctx));
         if (!Boolean.TRUE.equals(values.get("forSponsors"))
-            && !PublicationEditing.paysNothing(values.get("treeNodeId"), ranges)) {
+            && !PublicationEditing.paysNothing(ctx, publicationId, values.get("treeNodeId"), ranges)) {
             problems.addAll(PublicationEditing.methodProblems(ctx, PublicationEditing.methodOf(values)));
         }
         problems.addAll(PublicationEditing.languageProblems(values, version));

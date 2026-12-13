@@ -2,12 +2,15 @@
 id: qb.public.prospect-trial
 description: >-
   A trial quiz a prospecting mail sent (Q48c), by the random key of its link; Q119h (board S4): with the site it was
-  made from and the operator that prepared it (the default operator's trial names the platform instead)
+  made from and the operator that prepared it (the default operator's trial names the platform instead). Q124 (decision
+  3): the operator's push code in use, which the page's sign-up link carries (/r/<code>?src=<key>): whoever passes the
+  gate quiz by it becomes that operator's Sponsor; none when the operator has none in use (the link has no code)
 access: public
-entities: [QbProspect, QbOperator]
+entities: [QbProspect, QbOperator, QbOperatorPushCode]
 datasets:
   QbProspect: urn:jabiz:dataset:public:QbProspect
   QbOperator: urn:jabiz:dataset:public:QbOperator
+  QbOperatorPushCode: urn:jabiz:dataset:public:QbOperatorPushCode
 params:
   key: { like: QbProspect.trialKey, required: true, description: The key in the mail's link }
 results:
@@ -18,6 +21,7 @@ results:
   domain:          { from: QbProspect.domain }
   operatorName:    { from: QbOperator.name }
   operatorDefault: { kind: { type: bool } }
+  pushCode:        { from: QbOperatorPushCode.code }
 list:
   key: [trialKey]
 ---*/
@@ -26,7 +30,11 @@ list:
 -- whether it is the operator of new sponsors (the platform's own, which the page names by the brand).
 SELECT p.{{QbProspect.trialKey}} AS trialKey, p.{{QbProspect.company}} AS company,
        p.{{QbProspect.language}} AS language, p.{{QbProspect.trial}} AS trial, p.{{QbProspect.domain}} AS domain,
-       o.{{QbOperator.name}} AS operatorName, coalesce(o.{{QbOperator.defaultForNew}}, false) AS operatorDefault
+       o.{{QbOperator.name}} AS operatorName, coalesce(o.{{QbOperator.defaultForNew}}, false) AS operatorDefault,
+       (SELECT c.{{QbOperatorPushCode.code}} FROM {{QbOperatorPushCode}} c
+        WHERE o.{{QbOperator.operatorId}} IS NOT NULL
+          AND c.{{QbOperatorPushCode.operatorId}} = p.{{QbProspect.owner}}
+          AND c.{{QbOperatorPushCode.stoppedAt}} IS NULL LIMIT 1) AS pushCode
 FROM {{QbProspect}} p
 LEFT JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = p.{{QbProspect.owner}}
 WHERE p.{{QbProspect.trialKey}} = :key

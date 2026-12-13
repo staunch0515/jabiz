@@ -56,6 +56,9 @@ const OSS = [
     text: 'MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.' },
 ]
 
+/** No question is published (㊲ with an empty list). */
+let noFaq = false
+
 function server(me?: Me, withdrawn = false) {
   const asked: string[] = []
   const posted: { path: string; body: Record<string, unknown> }[] = []
@@ -109,7 +112,7 @@ function server(me?: Me, withdrawn = false) {
           created: true } })
       case '/api/public/queries/qb.public.faq': {
         const q = url.searchParams.get('p.q')
-        const rows = [
+        const rows = noFaq ? [] : [
           { faqId: 'f1', category: 'REWARDS', question: { en: 'When are rewards paid?', ja: '報酬はいつ？' },
             answer: { en: 'At once. <img src=x onerror=alert(1)>' }, seq: 2 },
           { faqId: 'f2', category: 'ACCOUNT', question: { en: 'How do I sign up?' }, answer: { en: 'Use **Sign up**.' },
@@ -140,6 +143,7 @@ beforeEach(() => {
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ja-JP', 'en'])
 })
 afterEach(async () => {
+  noFaq = false
   vi.restoreAllMocks()
   await changeLanguage('en')
 })
@@ -160,7 +164,7 @@ describe('a visitor', () => {
     }
     expect(screen.getByTestId('help-search')).toHaveAttribute('placeholder', 'Search the help')
     // No row of text links at the bottom (Q122b2): the board draws none.
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
     expect(screen.getByTestId('help-ask-row')).toHaveTextContent('Ask the AI')
     expect(screen.getByTestId('help-ask-row')).toHaveAttribute('href', '/login?next=%2Fhelp%2Fask')
     expect(screen.getByTestId('help-faq-title')).toHaveTextContent('Frequently asked questions')
@@ -179,6 +183,78 @@ describe('a visitor', () => {
     await waitFor(() => expect(screen.getAllByTestId('faq-entry').map((row) => row.textContent))
       .toEqual(['How do I sign up?']))
     expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/login')
+  })
+
+  it('signed out, lays the help out by the frame\'s spec: the title row 16 px in and 20 px down, as signed in (㊲)', async () => {
+    // The public pages' frame gave no `--x-*` lengths: the title row's `px-(--x-side)` and `pt-(--x-lead-top)` came
+    // to nothing, so the title stood ~10 px from the edge and against the header while the rest stood 16 px in.
+    server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    const lead = within(await screen.findByTestId('help')).getByTestId('page-lead')
+    const frame = lead.closest<HTMLElement>('[data-slot="public-frame"]')
+    expect(frame, 'the public page sits in a frame with the spec\'s lengths').not.toBeNull()
+    expect(frame!.style.getPropertyValue('--x-side')).toBe('16px')
+    expect(frame!.style.getPropertyValue('--x-lead-top')).toBe('20px')
+    expect(lead).toHaveClass('-mx-4', 'px-(--x-side)', 'pt-(--x-lead-top)')
+    // About (㊳) has the same first row in the same frame.
+    cleanup()
+    window.history.replaceState(null, '', '/about')
+    render(<App />)
+    const about = await screen.findByTestId('page-lead')
+    expect(about.closest<HTMLElement>('[data-slot="public-frame"]')?.style.getPropertyValue('--x-side')).toBe('16px')
+  })
+
+  it('with no question published, says so in a line under the questions\' heading, at its left edge (㊲, ⑦c rule 4)', async () => {
+    noFaq = true
+    server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    const empty = await screen.findByTestId('help-empty')
+    expect(empty).toHaveTextContent('No questions have been published yet.')
+    // A block of the page, not the page's empty state: no centred section with its 56 px above it.
+    expect(empty).not.toHaveAttribute('data-slot', 'empty-state')
+    expect(empty).not.toHaveClass('text-center')
+    expect(screen.getByTestId('help-faq-title').compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    // Nothing searched: no way on besides the page's own (⑦c's ㊲ row is for a search).
+    expect(screen.queryByTestId('help-empty-ask')).toBeNull()
+  })
+
+  it('with nothing found for a search, says so and offers "Ask the AI" across the row, the words carried over (⑦c ㊲)', async () => {
+    server()
+    window.history.replaceState(null, '', '/help')
+    render(<App />)
+    await screen.findAllByTestId('faq-entry')
+    await userEvent.type(screen.getByTestId('help-search'), 'refund')
+    const empty = await screen.findByTestId('help-empty')
+    expect(empty).toHaveTextContent('No help found for that.')
+    const ask = screen.getByTestId('help-empty-ask')
+    expect(ask).toHaveTextContent('Ask the AI')
+    // Signed out, as the "Ask the AI" card: signing in first, back to the conversation with the words.
+    expect(ask).toHaveAttribute('href', `/login?next=${encodeURIComponent('/help/ask?q=refund')}`)
+    // The mail button's look (㊲): the outline pill across the row.
+    expect(ask).toHaveClass('bg-transparent', 'w-full')
+    // Between the line and the mail button; the card above stays.
+    const mail = screen.getByTestId('help-mail')
+    expect(empty.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ask.compareDocumentPosition(mail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('help-ask-row')).toBeInTheDocument()
+  })
+
+  it('in Japanese and Chinese, words the search\'s empty line and its button as ⑦c', async () => {
+    server()
+    for (const [lang, line, button] of [['ja', '関連するヘルプは見つかりませんでした。', 'AI に聞く'],
+      ['zh', '没有找到相关的帮助。', '问 AI']] as const) {
+      await changeLanguage(lang)
+      window.history.replaceState(null, '', '/help')
+      const { unmount } = render(<App />)
+      await screen.findAllByTestId('faq-entry')
+      await userEvent.type(screen.getByTestId('help-search'), 'zzz')
+      expect(await screen.findByTestId('help-empty')).toHaveTextContent(line)
+      expect(screen.getByTestId('help-empty-ask')).toHaveTextContent(button)
+      unmount()
+    }
   })
 
   it('opens a question on its own page, the answer without raw HTML; an unknown one says so', async () => {
@@ -230,8 +306,8 @@ describe('a visitor', () => {
     expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('Version 2')
     expect(screen.getByTestId('legal-history-2')).toHaveTextContent('Announced')
     expect(screen.getByTestId('legal-history-1')).toHaveTextContent('In effect')
-    // Signed out, the texts keep the row of links at the bottom; the help and About have none (Q122b2).
-    expect(screen.getByTestId('legal-links')).toBeInTheDocument()
+    // Signed out, the texts end with the help and the texts as rows (v265); the help and About have none (Q122b2).
+    expect(screen.getByTestId('footer-rows')).toBeInTheDocument()
     // Q122c ㊺: the yellow row is itself the link.
     await userEvent.click(screen.getByTestId('legal-upcoming'))
     await waitFor(() => expect(screen.getByTestId('legal-text')).toHaveAttribute('data-version', '2'))
@@ -303,7 +379,7 @@ describe('a visitor', () => {
     expect(note.querySelector('a')).toBeNull()
     expect(screen.queryByTestId('about-sign-out')).toBeNull()
     // No row of text links at the bottom (Q122b2): the texts are rows of the page.
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
     await expectAccessible()
     // The licences' row opens ㊳b.
     await userEvent.click(rows[3])
@@ -434,7 +510,7 @@ describe('a signed-in Taker', () => {
     window.history.replaceState(null, '', '/legal/terms')
     render(<App />)
     expect(await screen.findByTestId('legal-text')).toBeInTheDocument()
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
   })
 
   it('reads the very version the prompt names (review L6)', async () => {

@@ -104,6 +104,43 @@ public class PlayConfig {
     }
 
     @Bean
+    EntityDefinition qbBecomeSponsorPassEntity() {
+        return QbPlay.SPONSOR_GATE_PASS_ENTITY;
+    }
+
+    /** Q124: the passes, for the processes and templates only (as the attempts). */
+    @Bean
+    DatasetDefinition qbBecomeSponsorPassDataset() {
+        return defaultDataset(QbPlay.SPONSOR_GATE_PASS, QbPermissions.PLAY_SYSTEM, 10);
+    }
+
+    /** Q124: the caller's own pass, read only, for the App's and the Sponsor pages' templates. */
+    @Bean
+    DatasetDefinition qbTakerBecomeSponsorPassDataset() {
+        return DatasetDefinition.define(QbPlay.TAKER_SPONSOR_GATE_PASS, d -> d
+            .targetEntityType(QbPlay.SPONSOR_GATE_PASS)
+            .permissions(QbPermissions.ME, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
+            .scope(s -> s.fromContext("userId", "actorId", RequestContext::actorId)));
+    }
+
+    @Bean
+    ProcessDefinition<BecomeSponsorPasses.RecordInput, BecomeSponsorPasses.RecordOutput, ProcessContext>
+        qbBecomeSponsorPassRecord() {
+        return BecomeSponsorPasses.record();
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<BecomeSponsorPasses.RecordInput> qbBecomeSponsorPassSubscription(
+        ProcessDefinition<BecomeSponsorPasses.RecordInput, BecomeSponsorPasses.RecordOutput, ProcessContext>
+            qbBecomeSponsorPassRecord) {
+        return com.jabiz.event.EventSubscription.of(BecomeSponsorPasses.CONSUMER, BecomeSponsorPasses.PASSED_EVENT,
+            qbBecomeSponsorPassRecord, event -> new BecomeSponsorPasses.RecordInput(
+                String.valueOf(event.payload().get("attemptId"))));
+    }
+
+    @Bean
     EntityDefinition qbStatsRunEntity() {
         return QbPlay.STATS_RUN_ENTITY;
     }
@@ -125,6 +162,22 @@ public class PlayConfig {
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
             .scope(s -> s.fromContext("userId", "actorId", RequestContext::actorId)));
+    }
+
+    /**
+     * D-Q77-5b (board ⑮b): how many times a taker passed, on their public page. The rows are the passed attempts only
+     * (no failed ones, no scores, no publications) and the fields whose and on whose behalf; only the public template
+     * {@code qb.public.taker-profile} reads it, for a page its owner turned on.
+     */
+    @Bean
+    DatasetDefinition qbPublicPassDataset() {
+        return DatasetDefinition.define(QbPlay.PUBLIC_PASSES, d -> d
+            .targetEntityType(QbPlay.ATTEMPT)
+            .scope(s -> s.fixed("passed", true))
+            .publicRead(p -> p.fields("userId", "onBehalfOf"))
+            .permissions(QbPermissions.PLAY_SYSTEM, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }
 
     @Bean

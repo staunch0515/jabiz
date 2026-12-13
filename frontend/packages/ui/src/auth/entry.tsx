@@ -112,6 +112,13 @@ export interface EntryLayoutSettings {
    * above the card then holds the name, the sentence and the ✓ points. Off by default (17zz39: wide screens only).
    */
   phonePoints?: boolean
+  /**
+   * With the `open` look, the narrow phone layout (phase 17zz58, QuizBuks board ㉞): below the wide layout the column
+   * stands 24 px from each side (its content up to 24rem wide) and the row of the mark and the name starts at the
+   * left; the footer's links are rows across the page and the appearance a button at the right of a row of its own
+   * (17zz59, board ㉞g). Off by default: 38 px in, the row centred and the footer one line, as before.
+   */
+  compactPhone?: boolean
 }
 
 /** The colour of the `alert` title icon: red (`destructive`, the default) or the warning colours. */
@@ -215,6 +222,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
     ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
   const phonePoints = props.phonePoints ?? shared.phonePoints ?? false
+  const compactPhone = props.compactPhone ?? shared.compactPhone ?? false
   // ✓ ringed (㉟m) or ✉ (phase 17zz51, ㉟) in the title's line.
   const inlineSign = Boolean(titleIcon) && (props.titleIcon === 'ok' || props.titleIcon === 'mail')
     && props.titleIconInline === true
@@ -379,13 +387,15 @@ export function EntryLayout(props: EntryLayoutProps) {
           </header>
           <main data-slot="entry-main"
             className={cn('flex flex-1 flex-col lg:flex-row lg:items-center lg:gap-8 lg:px-9 lg:py-8', className)}>
-            <div data-slot="entry-form" data-testid={testId}
-              className={cn('mx-auto flex w-full max-w-[24rem] flex-col gap-5 px-[38px] pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
+            <div data-slot="entry-form" data-testid={testId} data-compact={compactPhone ? '' : undefined}
+              className={cn('mx-auto flex w-full flex-col gap-5 pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
+                // The compact one 24 px in (board ㉞), its content up to 24rem wide; else 38 px in a 24rem column.
+                compactPhone ? 'max-w-[27rem] px-6' : 'max-w-[24rem] px-[38px]',
                 '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold',
                 // A line at the foot of the page on a phone (`MailSent`'s `spamAtFoot`, 17zz51): the column fills the page.
                 'max-lg:has-[[data-slot=entry-foot]]:flex-1', OPEN_OUTLINE_CLASS)}>
               <div data-slot="entry-brand-row" data-on-phone={props.brandOnPhone === false ? 'no' : undefined}
-                className={cn('flex items-center justify-center gap-2.5 lg:mb-5 lg:justify-start',
+                className={cn('flex items-center gap-2.5 lg:mb-5 lg:justify-start', compactPhone ? 'justify-start' : 'justify-center',
                   props.brandOnPhone === false && 'max-lg:sr-only')}>
                 {mark && <span aria-hidden className="flex size-[30px] shrink-0 lg:hidden [&>*]:size-full">{mark}</span>}
                 <h1 data-slot="entry-brand"
@@ -393,7 +403,7 @@ export function EntryLayout(props: EntryLayoutProps) {
                   {brand}
                 </h1>
               </div>
-              {intro && <p data-slot="entry-intro-sentence" className="text-muted-foreground text-center lg:text-left">{intro.sentence}</p>}
+              {intro && <p data-slot="entry-intro-sentence" className={cn('text-muted-foreground lg:text-left', compactPhone ? 'text-left' : 'text-center')}>{intro.sentence}</p>}
               {tabs}
               {/* The sign above the title also with this look (phase 17zz50, QuizBuks board ㉟h), close over it. */}
               {!ownHeading && titleIcon && !inlineSign && <div className="-mb-2">{titleIcon}</div>}
@@ -430,11 +440,20 @@ export function EntryLayout(props: EntryLayoutProps) {
             )}
           </main>
           {(links || offerAppearance || footer) && (
-            <footer data-slot="entry-footer"
-              className="text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 text-[0.6875rem]">
-              {links && <nav aria-label={t('entry.links')} data-testid="entry-links" className="flex flex-wrap justify-center gap-x-3 gap-y-1">{links}</nav>}
-              {offerAppearance && <ThemeToggle />}
-              {footer && <p data-testid="auth-footer">{footer}</p>}
+            <footer data-slot="entry-footer" data-rows={compactPhone ? '' : undefined}
+              className={cn('text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 text-[0.6875rem]',
+                // Compact on a phone (board ㉞g, as ㉖+ and ②c): each link a row across the page, 14 px, thin lines
+                // between, under a band of 8 px; the appearance in a row of its own at the right. A wide screen as before.
+                compactPhone && 'max-lg:border-muted max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:border-t-8 max-lg:px-0 max-lg:pt-1 max-lg:pb-6 max-lg:text-sm')}>
+              {links && <nav aria-label={t('entry.links')} data-testid="entry-links"
+                className={cn('flex flex-wrap justify-center gap-x-3 gap-y-1', compactPhone && FOOTER_ROWS_CLASS)}>{links}</nav>}
+              {offerAppearance && (compactPhone ? (
+                <div data-slot="entry-appearance-row"
+                  className="max-lg:border-border flex max-lg:justify-end max-lg:border-t max-lg:px-6 max-lg:pt-2">
+                  <ThemeToggle className="max-lg:border-input max-lg:size-10 max-lg:rounded-full max-lg:border" />
+                </div>
+              ) : <ThemeToggle />)}
+              {footer && <p data-testid="auth-footer" className={cn(compactPhone && 'max-lg:px-6 max-lg:pt-2 max-lg:text-xs')}>{footer}</p>}
             </footer>
           )}
         </div>
@@ -647,6 +666,11 @@ const WIDE_QUERY = '(min-width: 1024px)'
 export function useIsWide(): boolean {
   return useSyncExternalStore(subscribeWide, () => window.innerWidth >= 1024, () => false)
 }
+
+/** The footer's links as rows across a phone's page (`compactPhone`, board ㉞g): 44 px high, 24 px in, lines between. */
+const FOOTER_ROWS_CLASS = 'max-lg:flex-col max-lg:flex-nowrap max-lg:gap-0 max-lg:[&>*]:flex max-lg:[&>*]:min-h-11 '
+  + 'max-lg:[&>*]:items-center max-lg:[&>*]:px-6 max-lg:[&>*]:no-underline max-lg:[&>*:hover]:no-underline '
+  + 'max-lg:[&>*+*]:border-t max-lg:[&>*+*]:border-border'
 
 /** A plain link of the footer (help, terms, privacy). */
 export function EntryLink({ className, ...props }: ComponentProps<'a'>) {

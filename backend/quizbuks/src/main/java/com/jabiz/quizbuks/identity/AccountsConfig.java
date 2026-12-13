@@ -116,6 +116,21 @@ public class AccountsConfig {
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
     }
 
+    /**
+     * D-Q77-5b (board ⑮b): the name and the month of joining that a taker's public page shows. Only the public template
+     * {@code qb.public.taker-profile} reads it, and only for a page its owner turned on (joined to the public settings,
+     * which hold the pages that are on); not the country, the city or the currency.
+     */
+    @Bean
+    DatasetDefinition qbPublicProfileDataset() {
+        return DatasetDefinition.define(QbAccounts.PUBLIC_PROFILE_DATASET, d -> d
+            .targetEntityType(QbAccounts.PROFILE)
+            .publicRead(p -> p.allRows().fields("userId", "displayName", "createdAt"))
+            .permissions(QbPermissions.ADMIN_USERS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
     @Bean
     DatasetDefinition qbUserBanDataset() {
         return defaultDataset(QbAccounts.BAN);
@@ -203,6 +218,37 @@ public class AccountsConfig {
     @Bean
     MailTemplate qbSponsorRejectedMail() {
         return AccountMails.SPONSOR_REJECTED;
+    }
+
+    // ---- Q124: the mail that opens the Sponsor pages on a computer ---------------------------------------------------
+
+    @Bean
+    MailTemplate qbBecomeSponsorOpenMail() {
+        return BecomeSponsorLinks.OPEN;
+    }
+
+    @Bean
+    ProcessDefinition<BecomeSponsorLinks.SendInput, BecomeSponsorLinks.SendOutput, ProcessContext>
+        qbBecomeSponsorLinkSend() {
+        return BecomeSponsorLinks.send();
+    }
+
+    @Bean
+    ProcessDefinition<BecomeSponsorLinks.MailInput, BecomeSponsorLinks.SendOutput, ProcessContext>
+        qbMailBecomeSponsor(
+            @org.springframework.beans.factory.annotation.Value("${jabiz.security.entries.sponsor.app-path:/}")
+            String appPath) {
+        return BecomeSponsorLinks.mail(appPath);
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<BecomeSponsorLinks.MailInput> qbMailBecomeSponsorSubscription(
+        ProcessDefinition<BecomeSponsorLinks.MailInput, BecomeSponsorLinks.SendOutput, ProcessContext>
+            qbMailBecomeSponsor) {
+        return com.jabiz.event.EventSubscription.of(BecomeSponsorLinks.CONSUMER, BecomeSponsorLinks.REQUESTED_EVENT,
+            qbMailBecomeSponsor, event -> new BecomeSponsorLinks.MailInput(
+                String.valueOf(event.payload().get("userId")),
+                java.time.Instant.parse(String.valueOf(event.payload().get("requestedAt")))));
     }
 
     @Bean

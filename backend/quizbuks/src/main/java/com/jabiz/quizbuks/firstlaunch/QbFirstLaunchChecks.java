@@ -70,6 +70,7 @@ final class QbFirstLaunchChecks {
         operatorRoles(config, sections, problems);
         sponsors(sections, accounts, packages, launch, production, problems);
         platformMap(sections, production, problems);
+        sponsorGate(sections, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         return problems;
     }
@@ -305,8 +306,15 @@ final class QbFirstLaunchChecks {
             }
         }
         if (sections.platformMap() == null) {
-            // Refused on production (platformMap): there the two gates are always named.
+            // Refused on production (platformMap): there the scholar gate is always named.
             warnings.add(new Problem("platformMap", "platformMapMissing", null));
+        }
+        if (!sections.sponsors().isEmpty() && sections.sponsors().stream()
+            .flatMap(sponsor -> sponsor.publications().values().stream())
+            .noneMatch(QbFirstLaunchConfig.PublicationExtra::sponsorGate)) {
+            // Refused on production (sponsorGate): there becoming a Sponsor always has its gate quiz. A document without
+            // sponsors has nobody to publish it (and is refused there for that).
+            warnings.add(new Problem("sponsors", "sponsorGateMissing", null));
         }
         return warnings;
     }
@@ -423,6 +431,44 @@ final class QbFirstLaunchChecks {
     }
 
     /**
+     * Q124: the gate quiz of becoming a Sponsor ({@code sponsorGate: true}): at most one in the configuration, and on a
+     * production system exactly one (without it the Sponsor pages would take any new address).
+     */
+    private static void sponsorGate(QbFirstLaunchConfig sections, boolean production, List<Problem> problems) {
+        long gates = sections.sponsors().stream().flatMap(sponsor -> sponsor.publications().values().stream())
+            .filter(QbFirstLaunchConfig.PublicationExtra::sponsorGate).count();
+        if (gates > 1) {
+            problems.add(new Problem("sponsors", "sponsorGateTwice", null));
+        } else if (gates == 0 && production) {
+            problems.add(new Problem("sponsors", "sponsorGateMissing", null));
+        }
+    }
+
+    /**
+     * Q124: the gate quiz is an operator's own sponsor's (as the official quizzes), bound to no node (passing it opens
+     * the Sponsor entry, not a node), without a reward, and in every language of the app (every new Sponsor answers it).
+     */
+    private static void sponsorGateQuiz(String place, QbFirstLaunchConfig.Sponsor sponsor,
+        PackagePlan.Document document, PackagePlan.Publication publication, QbFirstLaunchConfig.PublicationExtra extra,
+        List<Problem> problems) {
+        if (extra.official() || publication.node() != null) {
+            problems.add(new Problem(place + ".sponsorGate", "sponsorGateNode", null));
+        }
+        if (sponsor.account() != null) {
+            problems.add(new Problem(place + ".sponsorGate", "platformNodeSponsor", null));
+        }
+        List<String> missing = officialLanguagesMissing(document, publication);
+        if (!missing.isEmpty()) {
+            problems.add(new Problem(place, "platformQuizLanguages", Map.of("name", publication.name(),
+                "languages", String.join(", ", missing))));
+        }
+        if (extra.rewardMethod() != null || extra.redeemDescription() != null || extra.prizeName() != null
+            || extra.digitalDelivery() != null || extra.digitalDescription() != null || extra.sampleDigital()) {
+            problems.add(new Problem(place, "platformReward", null));
+        }
+    }
+
+    /**
      * An official quiz ({@code platformNode}): a node of the official platform map, bound only by an operator's own
      * sponsor ({@code PublicationNodes.mayBind}), not bound in the package as well, and without a reward (the official
      * quizzes have none).
@@ -515,13 +561,15 @@ final class QbFirstLaunchChecks {
                 problems.add(new Problem(at + ".publications", "publicationMissing", Map.of("name", name)));
                 continue;
             }
-            if (extra.official()) {
+            if (extra.sponsorGate()) {
+                sponsorGateQuiz(place, sponsor, document, publication, extra, problems);
+            } else if (extra.official()) {
                 official(place, sponsor, sections, document, publication, extra, problems);
             } else if (!METHODS.contains(extra.rewardMethod())
                 || !sponsor.rewardMethods().contains(extra.rewardMethod())) {
                 problems.add(new Problem(place + ".rewardMethod", "rewardMethod", null));
             }
-            if (extra.official()) {
+            if (extra.noReward()) {
                 // No reward: nothing of a prize to check.
             } else if (extra.digital()) {
                 digital(place, extra, publication.settings(), production, problems);
@@ -553,7 +601,7 @@ final class QbFirstLaunchChecks {
                     PublishingLimits.MAX_RUNNING.toDays())));
             }
             // With no reward (section 4) a publication is open only bound to a node of its graph (TierCoverage).
-            if (publication.node() == null && !extra.official()) {
+            if (publication.node() == null && !extra.noReward()) {
                 problems.add(new Problem(place, "unbound", null));
             }
             money(place, publication, problems);
@@ -671,7 +719,7 @@ final class QbFirstLaunchChecks {
     private static final Set<String> SPONSOR_KEYS = Set.of("operator", "account", "package", "rewardMethods",
         "publications");
     private static final Set<String> PUBLICATION_KEYS = Set.of("rewardMethod", "redeemDescription", "startAt",
-        "endAt", "prizeName", "digitalDelivery", "digitalDescription", "sampleDigital", "platformNode");
+        "endAt", "prizeName", "digitalDelivery", "digitalDescription", "sampleDigital", "platformNode", "sponsorGate");
     private static final Set<String> MAP_KEYS = Set.of("name", "description", "nodes", "achievements");
     private static final Set<String> MAP_ACHIEVEMENT_KEYS = Set.of("key", "name", "description", "recordRule");
     private static final Set<String> MAP_NODE_KEYS = Set.of("key", "name", "description", "condition", "gate");

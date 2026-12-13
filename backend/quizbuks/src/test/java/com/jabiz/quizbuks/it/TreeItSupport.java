@@ -196,6 +196,67 @@ abstract class TreeItSupport extends PlayItSupport {
         light(gate, userIds);
     }
 
+    /**
+     * Q124: the gate quiz of becoming a Sponsor as production makes one: an unbound publication of an operator's own
+     * Sponsor, every tier paying 0 and no reward method asked (it is the gate's), named in the controlled parameter
+     * {@value com.jabiz.quizbuks.setup.QbParams#BECOME_SPONSOR_PUBLICATION} before it is submitted.
+     */
+    record SponsorGate(String publicationId, NewOperator operator) {}
+
+    private SponsorGate sponsorGate;
+
+    /** The class's gate quiz, made and named the first time (later calls name it again, in case it was replaced). */
+    SponsorGate sponsorGate() {
+        if (sponsorGate == null) {
+            NewOperator operator = officialOperator("Q124 gate");
+            String token = sponsorToken(operator.leadId());
+            Instant now = clock.instant();
+            Map<String, Object> save = complete(version(token, "Becoming a Sponsor"), unique("Become a Sponsor"), now,
+                now.plus(Duration.ofDays(365)));
+            save.put("maxWinners", 100_000);
+            save.put("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0)));
+            // Saved before it is named (it has no id yet): until then it lacks a reward like any quiz; named, it does
+            // not (PublicationEditing.gatePublication), and the submission checks it again.
+            String publicationId = (String) run("QB_PUBLICATION_SAVE", token, save).get("publicationId");
+            nameSponsorGate(publicationId);
+            assertThat(submit(token, publicationId).get("status")).isIn("LIVE", "SCHEDULED");
+            sponsorGate = new SponsorGate(publicationId, operator);
+        }
+        return sponsorGate;
+    }
+
+    /** Names {@code value} in the gate's controlled parameter (four eyes: proposed and published). */
+    void nameSponsorGate(String value) {
+        Map<String, Object> change = run("CONTROL_CHANGE_PROPOSE", proposer(), body("targetEntity", "SysParam",
+            "values", Map.of("paramKey", com.jabiz.quizbuks.setup.QbParams.BECOME_SPONSOR_PUBLICATION, "value", value,
+                "valueKind", com.jabiz.quizbuks.setup.QbParams.TREE_GATE_KIND), "reason", "Q124 gate"));
+        run("CONTROL_CHANGE_PUBLISH", financeAdmin(), body("changeId", change.get("changeId")));
+    }
+
+    /** The users pass the gate quiz (made and named the first time), each by {@code pushCode} when not null. */
+    void passSponsorGate(String pushCode, String... userIds) {
+        SponsorGate gate = sponsorGate();
+        for (String userId : userIds) {
+            Map<String, Object> profile = profileOf(userId);
+            if (profile == null || profile.get("country_code") == null) {
+                profile(userId, "JP");
+            }
+            String token = taker(userId);
+            Map<String, Object> input = body("publicationId", gate.publicationId());
+            if (pushCode != null) {
+                input.put("pushCode", pushCode);
+            }
+            String attemptId = (String) run("QB_ATTEMPT_START", token, input).get("attemptId");
+            assertThat(submit(token, attemptId, answers(true, true))).containsEntry("passed", true);
+        }
+        deliverEvents();
+    }
+
+    /** As {@link #passSponsorGate(String, String...)} without a code (the App, the platform's operator). */
+    void unlockSponsor(String... userIds) {
+        passSponsorGate(null, userIds);
+    }
+
     /** F-S4a: a platform map Sponsors light, its copy by a new operator in effect, the operator and its two nodes. */
     record Copy(String templateId, String treeId, String start, String next, NewOperator operator) {}
 

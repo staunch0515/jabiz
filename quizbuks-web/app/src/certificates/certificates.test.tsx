@@ -59,6 +59,9 @@ interface Server {
   verified?: Record<string, unknown> | null
   earned?: Record<string, unknown> | null
   page?: Record<string, unknown>[]
+  /** D-Q77-5b: the head of the public page (none: the page is off or unknown); a page given has a head by default. */
+  head?: Record<string, unknown> | null
+  skills?: Record<string, unknown>[]
   settingsRefusal?: Record<string, unknown>
 }
 
@@ -127,7 +130,16 @@ function server(options: Server = {}) {
       case '/api/public/queries/qb.public.certificate-earned':
         return json(200, { items: options.earned ? [options.earned] : [], offset: 0, limit: 1 })
       case '/api/public/queries/qb.public.taker-page':
-        return json(200, { items: options.page ?? [], offset: 0, limit: 20 })
+        return json(200, { items: options.page ?? [], offset: 0, limit: 100 })
+      case '/api/public/queries/qb.public.taker-profile': {
+        const head = options.head === undefined
+          ? (options.page?.length ? { handle: 'mei-q77', displayName: 'Mei', joinedAt: '2026-06-10T00:00:00Z', passed: 3 }
+            : null)
+          : options.head
+        return json(200, { items: head ? [head] : [], offset: 0, limit: 1 })
+      }
+      case '/api/public/queries/qb.public.taker-skills':
+        return json(200, { items: options.skills ?? [], offset: 0, limit: 100 })
       default:
         return json(404, {})
     }
@@ -526,20 +538,103 @@ describe('certificates (Q77, F-S5b)', () => {
     render(<App />)
     const page = await screen.findByTestId('taker-page')
     expect(within(page).getByTestId('taker-page-name')).toHaveTextContent('Mei')
+    // The achievements' grid: each to its verify page, by its name.
     const node = within(page).getByTestId(`taker-page-${KEY}`)
     expect(node).toHaveAttribute('href', `/verify/${KEY}`)
     expect(node).toHaveTextContent('Coffee basics')
-    expect(node).toHaveTextContent('Lit on')
-    expect(within(page).getByTestId('taker-page-SPONSOR_APPLY')).toHaveTextContent('–')
+    expect(within(page).getByTestId('taker-page-SPONSOR_APPLY')).toBeInTheDocument()
     // Q77's, expired: left out.
     expect(within(page).queryByTestId('taker-page-REFERRER')).toBeNull()
+    // ⑮b2 (v265): no loose "go to the app" link; the bar of ⑮b, "我也来挑战" to signing in and back here, and the
+    // help and the texts as rows above it.
+    expect(screen.queryByTestId('certificates-home')).toBeNull()
+    const bar = screen.getByTestId('taker-join')
+    expect(bar).toHaveTextContent('Answer quizzes, earn Kudos and prizes')
+    expect(within(bar).getByTestId('taker-join-button')).toHaveAttribute('href', '/login?next=%2Fu%2Fmei-q77')
+    expect(screen.getByTestId('footer-rows')).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveClass('has-[[data-slot=join-bar]]:pb-28')
     await expectAccessible()
     cleanup()
     vi.restoreAllMocks()
 
-    server({ signedIn: false, page: [] })
+    server({ signedIn: false, page: [], head: null })
     render(<App />)
     expect(await screen.findByText('This page is not available')).toBeInTheDocument()
+  })
+})
+
+
+describe('a taker\'s public page as the boards ⑮b ⑮b2 draw it (D-Q77-5b, v232, v265)', () => {
+  const TREE = (i: number, lit: number, all: number, owner = 'SPONSOR') => ({ treeId: `t${i}`, ownerKind: owner,
+    name: JSON.stringify({ zh: `树${i}`, en: `Tree ${i}` }), sponsorCompany: owner === 'SPONSOR' ? `发起方${i}` : null,
+    nodes: all, litNodes: lit })
+  const BADGE = (i: number) => ({ handle: 'mei-q77', source: 'NODE', certification: null, certificationNames: null,
+    certificateNames: JSON.stringify({ zh: `成就${i}`, en: `Badge ${i}` }), issuerName: 'X', holderName: 'Mei',
+    heldFrom: '2026-10-01T00:00:00Z', validUntil: null, verifyKey: `k${i}`.padEnd(32, '0') })
+
+  beforeEach(async () => {
+    await changeLanguage('zh')
+    window.history.replaceState(null, '', '/u/mei-q77')
+  })
+  afterEach(() => changeLanguage('en'))
+
+  it('⑮b: the initial, the name and the month, three numbers, three skills then 还有, eight achievements then 还有', async () => {
+    server({ signedIn: false, head: { handle: 'mei-q77', displayName: 'mei', joinedAt: '2026-06-10T00:00:00Z', passed: 24 },
+      skills: [TREE(1, 18, 32), TREE(2, 4, 9, 'PLATFORM'), TREE(3, 2, 10), TREE(4, 1, 5)],
+      page: Array.from({ length: 10 }, (_, i) => BADGE(i)) })
+    render(<App />)
+    const page = await screen.findByTestId('taker-page')
+    expect(within(page).getByTestId('taker-page-initial')).toHaveTextContent('M')
+    expect(within(page).getByTestId('taker-page-name')).toHaveTextContent('mei')
+    expect(within(page).getByTestId('taker-page-joined')).toHaveTextContent('2026年6月加入')
+    // Three numbers, not links: passes, points lit (18 + 4 + 2 + 1), achievements.
+    const numbers = within(page).getByTestId('taker-page-numbers')
+    expect([...numbers.querySelectorAll('dt')].map((dt) => `${dt.nextElementSibling?.textContent}${dt.textContent}`))
+      .toEqual(['24合格', '25技能点亮', '10成就'])
+    expect(numbers.querySelector('a')).toBeNull()
+    // Skills: the line, three rows "树1 18/32" with who drew it (the platform's by the brand), then 还有 1 个技能.
+    const skills = within(page).getByTestId('taker-page-skills')
+    expect(skills).toHaveTextContent('点亮 25 个，在 4 个领域')
+    expect(within(skills).getByTestId('taker-skill-t1')).toHaveTextContent('树1 18/32')
+    expect(within(skills).getByTestId('taker-skill-t1')).toHaveTextContent('56%')
+    expect(within(skills).getByTestId('taker-skill-t2')).toHaveTextContent('好好学习吧')
+    expect(within(skills).queryByTestId('taker-skill-t4')).toBeNull()
+    await userEvent.click(within(skills).getByTestId('taker-page-more-skills'))
+    expect(within(skills).getByTestId('taker-skill-t4')).toHaveTextContent('树4 1/5')
+    expect(within(skills).queryByTestId('taker-page-more-skills')).toBeNull()
+    // Achievements: "10 个", eight in the grid, then 还有 2 个成就.
+    const badges = within(page).getByTestId('taker-page-achievements')
+    expect(badges).toHaveTextContent('10 个')
+    expect(badges.querySelectorAll('li')).toHaveLength(8)
+    expect(within(badges).getByTestId('taker-page-more-achievements')).toHaveTextContent('还有 2 个成就')
+    await userEvent.click(within(badges).getByTestId('taker-page-more-achievements'))
+    expect(badges.querySelectorAll('li')).toHaveLength(10)
+    // ⑮b2: signed out, the bar "我也来挑战"; the footer rows after the achievements.
+    expect(screen.getByTestId('taker-join')).toBeInTheDocument()
+    expect(screen.getByTestId('footer-rows')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('⑦c rule 4: another\'s page leaves out what is empty; all empty, only the name, the month and the bar', async () => {
+    server({ signedIn: false, head: { handle: 'mei-q77', displayName: '林小雨', joinedAt: '2026-06-10T00:00:00Z', passed: 0 },
+      skills: [], page: [] })
+    render(<App />)
+    const page = await screen.findByTestId('taker-page')
+    expect(within(page).getByTestId('taker-page-name')).toHaveTextContent('林小雨')
+    expect(within(page).getByTestId('taker-page-initial')).toHaveTextContent('林')
+    expect(within(page).queryByTestId('taker-page-numbers')).toBeNull()
+    expect(within(page).queryByTestId('taker-page-skills')).toBeNull()
+    expect(within(page).queryByTestId('taker-page-achievements')).toBeNull()
+    expect(screen.getByTestId('taker-join')).toBeInTheDocument()
+  })
+
+  it('signed in, no bar', async () => {
+    server({ signedIn: true, head: { handle: 'mei-q77', displayName: 'Mei', joinedAt: '2026-06-10T00:00:00Z', passed: 1 },
+      skills: [], page: [] })
+    session.store('access', 'refresh')
+    render(<App />)
+    await screen.findByTestId('taker-page')
+    expect(screen.queryByTestId('taker-join')).toBeNull()
   })
 })
 
@@ -572,7 +667,7 @@ describe('the certificate check as the boards ㊻ ㊻b ㊻c ㊻d draw it (Q122c,
     expect(screen.getByTestId('verify-hint')).toHaveTextContent('这一页是好好学习吧对这张证书的记录。名字是颁发时证书上的名字。')
     expect(screen.queryByTestId('public-header')).toBeNull()
     expect(screen.queryByTestId('public-back')).toBeNull()
-    expect(screen.queryByTestId('legal-links')).toBeNull()
+    expect(screen.queryByTestId('footer-rows')).toBeNull()
     expect(screen.queryByTestId('spinner')).toBeNull()
     await expectAccessible()
   })
