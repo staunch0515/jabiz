@@ -193,6 +193,12 @@ describe('a visitor', () => {
     expect(frame!.style.getPropertyValue('--x-side')).toBe('16px')
     expect(frame!.style.getPropertyValue('--x-lead-top')).toBe('20px')
     expect(lead).toHaveClass('-mx-4', 'px-(--x-side)', 'pt-(--x-lead-top)')
+    // About (㊳) has the same first row in the same frame.
+    cleanup()
+    window.history.replaceState(null, '', '/about')
+    render(<App />)
+    const about = await screen.findByTestId('page-lead')
+    expect(about.closest<HTMLElement>('[data-slot="public-frame"]')?.style.getPropertyValue('--x-side')).toBe('16px')
   })
 
   it('with no question to list, says so in a line under the questions\' heading, at its left edge (㊲, ⑦c rule 4)', async () => {
