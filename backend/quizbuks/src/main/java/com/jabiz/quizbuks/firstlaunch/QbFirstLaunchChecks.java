@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.firstlaunch;
 
 import com.jabiz.firstlaunch.FirstLaunchAccount;
 import com.jabiz.firstlaunch.FirstLaunchConfig;
+import com.jabiz.quizbuks.content.QbContent;
 import com.jabiz.quizbuks.content.transfer.QuizFileChecks;
 import com.jabiz.quizbuks.content.transfer.QuizFileFormat;
 import com.jabiz.quizbuks.page.ProfilePackage;
@@ -89,6 +90,8 @@ final class QbFirstLaunchChecks {
         }
         if (!named(map.name())) {
             problems.add(new Problem("platformMap.name", "platformMapName", null));
+        } else {
+            languages("platformMap.name", map.name(), problems);
         }
         if (map.nodes().isEmpty()) {
             problems.add(new Problem("platformMap.nodes", "platformMapNodes", null));
@@ -102,6 +105,8 @@ final class QbFirstLaunchChecks {
             }
             if (!named(node.name())) {
                 problems.add(new Problem(at + ".name", "platformMapName", null));
+            } else {
+                languages(at + ".name", node.name(), problems);
             }
             if (node.gate() != null && !QbFirstLaunchConfig.GATES.contains(node.gate())) {
                 problems.add(new Problem(at + ".gate", "platformGateUnknown", Map.of("gate", node.gate())));
@@ -119,6 +124,18 @@ final class QbFirstLaunchChecks {
                 problems.add(new Problem("platformMap.nodes", "platformQuiz", Map.of("gate", gate,
                     "node", node.get().key())));
             }
+        }
+    }
+
+    /**
+     * Takers read the platform map in their own language: a name lacking one of the app's languages would show them
+     * another language's (the requester, 2026-12-13).
+     */
+    private static void languages(String at, Map<String, Object> name, List<Problem> problems) {
+        List<String> missing = QbContent.LANGUAGES.stream().filter(language -> name.get(language) == null
+            || String.valueOf(name.get(language)).isBlank()).toList();
+        if (!missing.isEmpty()) {
+            problems.add(new Problem(at, "platformMapLanguages", Map.of("languages", String.join(", ", missing))));
         }
     }
 
@@ -353,7 +370,7 @@ final class QbFirstLaunchChecks {
      * quizzes have none).
      */
     private static void official(String place, QbFirstLaunchConfig.Sponsor sponsor, QbFirstLaunchConfig sections,
-        PackagePlan.Publication publication, QbFirstLaunchConfig.PublicationExtra extra, List<Problem> problems) {
+        PackagePlan.Document document, PackagePlan.Publication publication, QbFirstLaunchConfig.PublicationExtra extra, List<Problem> problems) {
         if (sections.platformMap() == null || sections.platformMap().node(extra.platformNode()).isEmpty()) {
             problems.add(new Problem(place + ".platformNode", "platformNodeUnknown",
                 Map.of("key", extra.platformNode())));
@@ -364,10 +381,65 @@ final class QbFirstLaunchChecks {
         if (publication.node() != null) {
             problems.add(new Problem(place + ".platformNode", "platformNodeTwice", null));
         }
+        List<String> missing = officialLanguagesMissing(document, publication);
+        if (!missing.isEmpty()) {
+            problems.add(new Problem(place, "platformQuizLanguages", Map.of("name", publication.name(),
+                "languages", String.join(", ", missing))));
+        }
         if (extra.rewardMethod() != null || extra.redeemDescription() != null || extra.prizeName() != null
             || extra.digitalDelivery() != null || extra.digitalDescription() != null || extra.sampleDigital()) {
             problems.add(new Problem(place, "platformReward", null));
         }
+    }
+
+    /**
+     * The app's languages an official quiz does not offer (the requester, 2026-12-13: every Taker answers it first, in
+     * their own language): those its version would not have ({@link QuizFileChecks#completeLanguages}), the
+     * publication does not offer ({@code languages}; none is the base only), or whose publication name is not
+     * translated (official quizzes have no reward, so the name is their only text).
+     */
+    static List<String> officialLanguagesMissing(PackagePlan.Document document, PackagePlan.Publication publication) {
+        Map<String, Object> file = quizFile(document, publication);
+        QuizFileFormat.Reading reading = file == null ? null : QuizFileFormat.read(file);
+        List<String> version = reading == null || !reading.supported() ? List.of()
+            : QuizFileChecks.completeLanguages(reading.file());
+        String base = version.isEmpty() ? null : version.getFirst();
+        List<String> offered = PackageJson.items(publication.settings().get("languages")).stream()
+            .map(String::valueOf).toList();
+        if (offered.isEmpty() && base != null) {
+            offered = List.of(base);
+        }
+        Map<String, Object> translations = PackageJson.isObject(publication.settings().get("translations"))
+            ? PackageJson.object(publication.settings().get("translations")) : Map.of();
+        List<String> missing = new ArrayList<>();
+        for (String language : QbContent.LANGUAGES) {
+            boolean named = language.equals(base) || PackageJson.isObject(translations.get(language))
+                && PackageJson.object(translations.get(language)).get("name") instanceof String name
+                && !name.isBlank();
+            if (!version.contains(language) || !offered.contains(language) || !named) {
+                missing.add(language);
+            }
+        }
+        return missing;
+    }
+
+    /** The quiz file a publication's version names: that version's, else the quiz's current or last one; or null. */
+    private static Map<String, Object> quizFile(PackagePlan.Document document, PackagePlan.Publication publication) {
+        for (PackagePlan.Quiz quiz : document.quizzes()) {
+            if (!quiz.key().equals(publication.quiz())) {
+                continue;
+            }
+            for (PackagePlan.QuizVersion version : quiz.versions()) {
+                if (version.key().equals(publication.version())) {
+                    return version.file();
+                }
+            }
+            if (quiz.current() != null) {
+                return quiz.current();
+            }
+            return quiz.versions().isEmpty() ? null : quiz.versions().getLast().file();
+        }
+        return null;
     }
 
     private static void publications(String at, QbFirstLaunchConfig.Sponsor sponsor, QbFirstLaunchConfig sections,
@@ -386,7 +458,7 @@ final class QbFirstLaunchChecks {
                 continue;
             }
             if (extra.official()) {
-                official(place, sponsor, sections, publication, extra, problems);
+                official(place, sponsor, sections, document, publication, extra, problems);
             } else if (!METHODS.contains(extra.rewardMethod())
                 || !sponsor.rewardMethods().contains(extra.rewardMethod())) {
                 problems.add(new Problem(place + ".rewardMethod", "rewardMethod", null));

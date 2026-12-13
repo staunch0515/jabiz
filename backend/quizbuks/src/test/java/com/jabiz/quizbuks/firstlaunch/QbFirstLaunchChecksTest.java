@@ -614,7 +614,7 @@ class QbFirstLaunchChecksTest {
     private static Map<String, Object> mapNode(String key, String gate) {
         Map<String, Object> node = new LinkedHashMap<>();
         node.put("key", key);
-        node.put("name", Map.of("en", "Become " + key));
+        node.put("name", Map.of("en", "Become " + key, "ja", key + "になる", "zh", "成为" + key));
         if (gate != null) {
             node.put("gate", gate);
         }
@@ -634,7 +634,8 @@ class QbFirstLaunchChecksTest {
         kansaiPublications.put("How to become a Sponsor", officialQuiz("sponsor"));
         Map<String, Object> document = withSponsors(tokyo,
             sponsor("kansai", null, List.of("OFFLINE_REDEEM"), kansaiPublications));
-        document.put("platformMap", Map.of("name", Map.of("en", "The platform's map"), "nodes", nodes));
+        document.put("platformMap", Map.of("name", Map.of("en", "The platform's map", "ja", "スキルマップ", "zh",
+            "技能图"), "nodes", nodes));
         return document;
     }
 
@@ -681,6 +682,66 @@ class QbFirstLaunchChecksTest {
             "\"node\": { \"tree\": \"spring\", \"node\": \"basics\" }");
         assertThat(codes(check(withPlatformMap(officialQuiz("scholar"), null, bothGates()), bound, false)))
             .contains("platformNodeTwice");
+    }
+
+    @Test
+    void theOfficialMapIsNamedInEveryLanguage() {
+        // Takers read the map in their own language (the requester, 2026-12-13): a name lacking one is refused.
+        Map<String, Object> document = withPlatformMap(officialQuiz("scholar"), null, List.of(mapNode("scholar",
+            "scholar"), new LinkedHashMap<>(Map.of("key", "sponsor", "gate", "sponsorApply", "name",
+                Map.of("zh", "成为发起方", "en", " ")))));
+        document.put("platformMap", Map.of("name", Map.of("zh", "技能图"), "nodes",
+            ((Map<String, Object>) document.get("platformMap")).get("nodes")));
+        assertThat(check(document, officialTemplate(), false))
+            .filteredOn(problem -> problem.code().equals("platformMapLanguages"))
+            .extracting(QbFirstLaunchChecks.Problem::location, QbFirstLaunchChecks.Problem::params)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("platformMap.name", Map.of("languages", "ja, en")),
+                org.assertj.core.groups.Tuple.tuple("platformMap.nodes[1].name", Map.of("languages", "ja, en")));
+    }
+
+    @Test
+    void anOfficialQuizIsOfferedInEveryLanguage() {
+        Map<String, Object> document = withPlatformMap(officialQuiz("scholar"), null, bothGates());
+        // The publication offers only its base language.
+        String baseOnly = officialTemplate().replaceFirst("\"languages\": \\[\"en\", \"ja\", \"zh\"\\]",
+            "\"languages\": []");
+        assertThat(check(document, baseOnly, false))
+            .filteredOn(problem -> problem.code().equals("platformQuizLanguages"))
+            .extracting(QbFirstLaunchChecks.Problem::params)
+            .contains(Map.of("name", "How to become a scholar", "languages", "ja, zh"));
+        // The quiz's Japanese misses an option: its version would not have Japanese.
+        String incomplete = officialTemplate().replaceFirst("\"q1\\.o2\\.text\": \"アドバイザー\", ", "");
+        assertThat(check(document, incomplete, false))
+            .filteredOn(problem -> problem.code().equals("platformQuizLanguages"))
+            .extracting(QbFirstLaunchChecks.Problem::params)
+            .contains(Map.of("name", "How to become a scholar", "languages", "ja"));
+        // A translation of another base text (its hash names it) is out of date: the version leaves Chinese out.
+        String stale = officialTemplate().replaceFirst("(\"zh\": \\{\"texts\": \\{[^}]*\\}, \"hashes\": \\{\"title\": \")"
+            + "[0-9a-f]{16}", "$10000000000000000");
+        assertThat(check(document, stale, false))
+            .filteredOn(problem -> problem.code().equals("platformQuizLanguages"))
+            .extracting(QbFirstLaunchChecks.Problem::params)
+            .contains(Map.of("name", "How to become a scholar", "languages", "zh"));
+        // The publication's name is not translated into Chinese.
+        String unnamed = officialTemplate().replaceFirst("\"zh\": \\{\"name\": \"怎样成为学者\"\\}", "\"zh\": {}");
+        assertThat(check(document, unnamed, false))
+            .filteredOn(problem -> problem.code().equals("platformQuizLanguages"))
+            .extracting(QbFirstLaunchChecks.Problem::params)
+            // Both sponsors of the checks read the same package: the scholar's quiz of each, and nothing else.
+            .containsOnly(Map.of("name", "How to become a scholar", "languages", "zh"));
+    }
+
+    @Test
+    void theSampleHandedToTheRequesterIsOfferedInEveryLanguage() throws IOException {
+        java.nio.file.Path sample = java.nio.file.Path.of(
+            "../../docs/quizbuks/first-launch-sample/sponsors/official/package.json");
+        QbPackages.Package pkg = QbPackages.read(java.nio.file.Files.readAllBytes(sample), JSON);
+        assertThat(pkg.document().publications()).hasSize(3);
+        for (var publication : pkg.document().publications()) {
+            assertThat(QbFirstLaunchChecks.officialLanguagesMissing(pkg.document(), publication))
+                .as(publication.name()).isEmpty();
+        }
     }
 
     @Test
