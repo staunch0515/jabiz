@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import {
@@ -20,6 +20,7 @@ import {
   decideFeatureApplication,
   grantFeatureApplication,
   readFeatureApplication,
+  readFirstLaunch,
   readPendingFeatureApplications,
   type FeatureApplicationRow,
 } from './feature-api'
@@ -147,8 +148,8 @@ export function FeatureReview({ filters, across }: { filters: Filter[]; across: 
 
 /** The application chosen: what it is, what the decision rests on, and the decision. */
 function Application({ featureRowId, across }: { featureRowId: string; across: boolean }) {
-  const { t, i18n } = useTranslation(EXTENSION_NAMESPACE)
-  const { can } = useAuth()
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { can, entry } = useAuth()
   const queryClient = useQueryClient()
   const after = useAfterDecision()
   const featureLabel = useLabels(DICTIONARY.sponsorFeature)
@@ -156,9 +157,15 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
   const points = usePoints()
   const date = useDates()
   const id = useId()
+  const firstLaunch = useQuery({
+    queryKey: ['qb-ext', 'first-launch', entry],
+    queryFn: () => readFirstLaunch(entry),
+    staleTime: Infinity,
+  })
   const application = useQuery({
-    queryKey: ['qb-ext', 'feature-application', featureRowId, across],
-    queryFn: () => readFeatureApplication(featureRowId, across),
+    queryKey: ['qb-ext', 'feature-application', featureRowId, across, firstLaunch.data],
+    queryFn: () => readFeatureApplication(featureRowId, across, firstLaunch.data),
+    enabled: firstLaunch.data !== undefined,
     refetchInterval: (query) => after.interval(query.state.data?.status === SPONSOR_FEATURE_PENDING),
     refetchOnWindowFocus: false,
   })
@@ -166,6 +173,7 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [missing, setMissing] = useState<'limit' | 'reason' | null>(null)
+  const reasonBox = useRef<HTMLTextAreaElement>(null)
   const decided = (status: string) => {
     after.decide(status)
     void application.refetch()
@@ -181,6 +189,7 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
     onSuccess: (output) => decided(output.status),
   })
 
+  if (firstLaunch.isError) return <LoadFailed error={firstLaunch.error} onRetry={() => void firstLaunch.refetch()} />
   if (application.isPending) return <PageState kind="loading" />
   if (application.isError) return <LoadFailed error={application.error} onRetry={() => void application.refetch()} />
   const a = application.data
@@ -201,9 +210,9 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
       ? t('featureApplications.verifiedNo')
       : a.verifiedDomain ? t('featureApplications.verifiedDomain', { domain: a.verifiedDomain })
         : t('featureApplications.verifiedYes') },
-    { key: 'granted', label: t('featureApplications.granted'), value: a.granted.length === 0
+    { key: 'granted', label: t('featureApplications.granted'), value: a.usable.length === 0
       ? t('featureApplications.grantedNone')
-      : new Intl.ListFormat(i18n.language, { type: 'unit' }).format(a.granted.map(featureLabel)) },
+      : a.usable.map(featureLabel).join(t('featureApplications.grantedSeparator')) },
     { key: 'publications', label: t('featureApplications.publications'), value: t('featureApplications.publicationsValue',
       { running: a.runningPublications.toLocaleString(), ended: a.endedPublications.toLocaleString() }) },
     { key: 'reports', label: t('featureApplications.reports'), value: a.reports === 0
@@ -229,6 +238,7 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
     }
     if (!reason.trim()) {
       setMissing('reason')
+      reasonBox.current?.focus()
       return
     }
     reject.mutate(a)
@@ -256,12 +266,17 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
         {rejecting && (
           <div className="border-destructive/40 flex flex-col gap-1.5 rounded-xl border px-4 py-3.5">
             <Label htmlFor={`${id}-reason`} className="text-sm font-bold">{t('featureApplications.reason')}</Label>
-            <Textarea id={`${id}-reason`} value={reason} rows={3} maxLength={REASON_MAX} autoFocus
+            <Textarea ref={reasonBox} id={`${id}-reason`} value={reason} rows={3} maxLength={REASON_MAX} autoFocus
               aria-invalid={missing === 'reason' || undefined} data-testid="feature-application-reason"
-              onChange={(event) => setReason(event.target.value)} />
-            <span className="text-muted-foreground text-[13px] leading-relaxed">{t('featureApplications.reasonHint')}</span>
-            {missing === 'reason' && <span className="text-destructive text-sm" role="alert">
+              aria-describedby={missing === 'reason' ? `${id}-reason-required` : undefined}
+              onChange={(event) => {
+                setReason(event.target.value)
+                if (missing === 'reason' && event.target.value.trim()) setMissing(null)
+              }} />
+            {missing === 'reason' && <span id={`${id}-reason-required`} className="text-destructive text-sm"
+              role="alert" data-testid="feature-application-reason-required">
               {t('featureApplications.reasonRequired')}</span>}
+            <span className="text-muted-foreground text-[13px] leading-relaxed">{t('featureApplications.reasonHint')}</span>
           </div>
         )}
         {problem && (

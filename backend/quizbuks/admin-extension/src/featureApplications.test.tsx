@@ -21,6 +21,7 @@ const server = vi.hoisted(() => ({
   permissions: new Set<string>(),
   entry: 'operator',
   rows: [] as Record<string, unknown>[],
+  environment: 'test',
   runQuery: vi.fn(),
   runProcess: vi.fn(),
   get: vi.fn(),
@@ -43,7 +44,7 @@ const ROW = '0192f0a0-0000-7000-8000-00000000f001'
 const application = (change: Row = {}): Row => ({ featureRowId: ROW, userId: 'u1', feature: 'SPONSOR_CASH',
   status: 'PENDING', note: 'We pay at the counter.', appliedAt: '2026-12-12T01:00:00Z', approvalRequestId: 'r1',
   cashLimit: null, decidedAt: '2026-12-01T01:00:00Z', rejectReason: 'Verify your company first.', company: 'Acme',
-  approvedAt: '2026-11-01T01:00:00Z', verified: true, verifiedDomain: 'acme.example', granted: 'OFFLINE_REDEEM,DIGITAL_PRIZE',
+  approvedAt: '2026-11-01T01:00:00Z', verified: true, verifiedDomain: 'acme.example', usable: 'PLATFORM,OFFLINE_REDEEM,DIGITAL_PRIZE,BENEFIT_SPONSOR',
   runningPublications: 2, endedPublications: 5, reports: 0, ...change })
 
 beforeAll(async () => {
@@ -52,6 +53,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   server.entry = 'operator'
+  server.environment = 'test'
   server.permissions = new Set([PERMISSION.reviewSponsor])
   server.rows = [application()]
   server.runQuery.mockReset().mockImplementation(async (id: string, options: {
@@ -67,8 +69,10 @@ beforeEach(() => {
     if (path === '/api/dictionaries/{urn}') {
       return [{ code: 'PENDING', label: 'In review' }, { code: 'GRANTED', label: 'Open' },
         { code: 'SPONSOR_CASH', label: 'Cash' }, { code: 'OFFLINE_REDEEM', label: 'In-person redemption' },
-        { code: 'DIGITAL_PRIZE', label: 'Digital prize' }]
+        { code: 'DIGITAL_PRIZE', label: 'Digital prize' }, { code: 'PLATFORM', label: 'Kudos' },
+        { code: 'BENEFIT_SPONSOR', label: 'Sponsored benefits' }]
     }
+    if (path === '/api/auth/entries/{name}') return { environment: server.environment }
     throw new ApiError(404, { detail: 'Not found' })
   })
 })
@@ -106,7 +110,7 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     expect(row).toHaveTextContent('Joined November 1')
     expect(within(row).getByTestId('queue-feature-link')).toHaveAttribute('aria-current', 'true')
     expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.objectContaining({
-      params: { status: 'PENDING' }, sorts: [{ field: 'appliedAt', asc: true }] }))
+      params: { status: 'PENDING', firstLaunch: false }, sorts: [{ field: 'appliedAt', asc: true }] }))
     // The first is open on the right: what the item is, and what the decision rests on, in the board's words.
     const chosen = await screen.findByTestId('feature-application')
     expect(chosen).toHaveAttribute('data-status', 'PENDING')
@@ -114,6 +118,11 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
       .toHaveTextContent('A transfer to the Taker’s bank account, paid once the Sponsor confirms.')
     expect(screen.getByTestId('feature-fact-approvedAt')).toHaveTextContent('Approved November 1 · yours')
     expect(screen.getByTestId('feature-fact-verified')).toHaveTextContent('Verified · acme.example')
+    // Everything usable now, the default methods too, in the order of the seven items (the template's order).
+    expect(screen.getByTestId('feature-fact-granted'))
+      .toHaveTextContent('Kudos, In-person redemption, Digital prize, Sponsored benefits')
+    expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.objectContaining({
+      params: { featureRowId: ROW, firstLaunch: false } }))
     expect(screen.getByTestId('feature-fact-publications')).toHaveTextContent('Running 2 · ended 5')
     expect(screen.getByTestId('feature-fact-reports')).toHaveTextContent('None')
     expect(screen.getByTestId('feature-fact-last')).toHaveTextContent('Not approved December 1: Verify your company first.')
@@ -154,11 +163,17 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     const { container } = renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
     await userEvent.click(await screen.findByTestId('feature-application-reject'))
     const reason = await screen.findByTestId('feature-application-reason')
+    // The cursor is in the box as it opens.
+    expect(reason).toHaveFocus()
     await expectAccessible(container)
     await userEvent.click(screen.getByTestId('feature-application-reject'))
-    expect(await screen.findByText('Write the reason first.')).toBeInTheDocument()
+    // Empty: said under the box, the cursor back in it, nothing sent.
+    expect(await screen.findByTestId('feature-application-reason-required')).toHaveTextContent('Write the reason first.')
+    expect(reason).toHaveAttribute('aria-invalid', 'true')
+    expect(reason).toHaveFocus()
     expect(server.runProcess).not.toHaveBeenCalled()
     await userEvent.type(reason, 'Finish your company verification first.')
+    expect(screen.queryByTestId('feature-application-reason-required')).toBeNull()
     await userEvent.click(screen.getByTestId('feature-application-reject'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(APPROVAL_PROCESS,
       { requestId: 'r1', decision: 'REJECT', reason: 'Finish your company verification first.' }))
@@ -189,12 +204,26 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     expect(row).toHaveTextContent('Joined November 1 · Tokyo Ops')
     expect(screen.getByRole('heading', { name: 'Feature applications waiting for the operators' })).toBeInTheDocument()
     expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.featureApplicationsAcross, expect.objectContaining({
-      params: { status: 'PENDING' }, filters: [{ field: 'operatorId', op: 'eq', value: 'op1' }] }))
+      params: { status: 'PENDING', firstLaunch: false }, filters: [{ field: 'operatorId', op: 'eq', value: 'op1' }] }))
     expect(server.runQuery).not.toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.anything())
     expect(await screen.findByTestId('feature-application-read-only')).toHaveTextContent('The Sponsor’s operator decides.')
     expect(screen.getByTestId('feature-fact-approvedAt')).toHaveTextContent('Approved November 1 · Tokyo Ops')
     expect(screen.queryByTestId('feature-application-grant')).toBeNull()
     expect(screen.queryByTestId('feature-application-limit-input')).toBeNull()
+  })
+
+  it('ask as a first launch on production and staging, as the server decides there', async () => {
+    server.environment = 'Staging'
+    renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    await screen.findByTestId('feature-fact-granted')
+    expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.featureApplications, expect.objectContaining({
+      params: { featureRowId: ROW, firstLaunch: true } }))
+  })
+
+  it('say "none" when nothing is usable', async () => {
+    server.rows = [application({ usable: '' })]
+    renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
+    expect(await screen.findByTestId('feature-fact-granted')).toHaveTextContent('None')
   })
 
   it('are not offered to those who do not review Sponsors', async () => {

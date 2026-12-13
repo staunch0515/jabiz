@@ -4,6 +4,7 @@ import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.content.ai.AiCodes;
 import com.jabiz.quizbuks.content.ai.AiProcesses;
 import com.jabiz.quizbuks.publishing.PublishingCodes;
+import com.jabiz.quizbuks.reward.QbSponsorFeatures;
 import com.jabiz.quizbuks.reward.SponsorFeatureCodes;
 import com.jabiz.quizbuks.reward.SponsorFeatureProcesses;
 import com.jabiz.runtime.test.TestTokens;
@@ -52,6 +53,12 @@ class SponsorFeatureApplyIT extends TreeItSupport {
             featureRowId)));
     }
 
+    static List<String> usable(Map<String, Object> row) {
+        Object value = row.get("usable");
+        return value == null ? List.of() : List.of(String.valueOf(value).split(",")).stream()
+            .filter(m -> !m.isBlank()).toList();
+    }
+
     static List<Object> mails(String userId, String template) {
         return query("SELECT params::text AS params FROM sys_mail_message WHERE user_id = ?::uuid AND template = ? "
             + "ORDER BY created_time", userId, template).stream().map(row -> row.get("params")).toList();
@@ -74,9 +81,21 @@ class SponsorFeatureApplyIT extends TreeItSupport {
         Map<String, Object> row = queue(s.member(), applied.get("featureRowId")).getFirst();
         assertThat(row).containsEntry("feature", "AI").containsEntry("note", "We write quizzes about our coffee.");
 
+        // 「已开通」 (board O2): what the Sponsor may use now, the reward methods given by default as the publication
+        // wizard offers them, in the order of the seven items; AI not before it is opened.
+        List<String> methods = List.of(String.valueOf(items("qb.sponsor.reward-methods", sponsorToken(s.sponsor()),
+            Map.of()).getFirst().get("methods")).split(",")).stream().filter(m -> !m.isBlank()).toList();
+        assertThat(usable(row)).containsExactlyElementsOf(QbSponsorFeatures.FEATURES.stream()
+            .filter(methods::contains).toList());
+
         decide(s.member(), applied.get("approvalRequestId"), "APPROVE", null);
         assertThat(mine(s.sponsor(), "AI")).containsEntry("status", "GRANTED");
         assertThat(mails(s.sponsor(), "qb.sponsor-feature.granted")).hasSize(1);
+        List<String> now = usable(queue(s.member(), applied.get("featureRowId")).getFirst());
+        assertThat(now).endsWith("AI").containsAll(methods);
+        // On a first launch's system the template reads the switches as the processes do there; it still lists AI.
+        assertThat(usable(items("qb.operator.feature-applications", s.member(), Map.of("params", Map.of(
+            "featureRowId", applied.get("featureRowId"), "firstLaunch", true))).getFirst())).endsWith("AI");
         assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature", "AI",
             "rulesRead", true), 422))).contains(SponsorFeatureCodes.GRANTED);
     }

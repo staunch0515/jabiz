@@ -1,4 +1,4 @@
-import { runProcess, runQuery, type Filter } from '@jabiz/admin'
+import { api, runProcess, runQuery, unwrap, type Filter } from '@jabiz/admin'
 import type { Page, SortSpec } from './api'
 import { APPROVAL_PROCESS, FEATURE_PROCESS, SPONSOR_FEATURE_PENDING, TEMPLATE } from './ids'
 
@@ -23,8 +23,11 @@ export interface FeatureApplicationRow {
   verified: boolean
   /** The domain of the company's verification (the latest approved). */
   verifiedDomain: string | null
-  /** The items open to the Sponsor now. */
-  granted: string[]
+  /**
+   * What the Sponsor may use now (board O2 「已开通」): the reward methods given by default, by their own setting or by
+   * the operator, and the features the operator opened, in the order of the seven items.
+   */
+  usable: string[]
   runningPublications: number
   endedPublications: number
   reports: number
@@ -53,7 +56,7 @@ export function featureRowOf(row: Row): FeatureApplicationRow {
     approvedAt: str(row.approvedAt),
     verified: row.verified === true || row.verified === 'true',
     verifiedDomain: str(row.verifiedDomain),
-    granted: (str(row.granted) ?? '').split(',').filter(Boolean),
+    usable: (str(row.usable) ?? '').split(',').filter(Boolean),
     runningPublications: num(row.runningPublications),
     endedPublications: num(row.endedPublications),
     reports: num(row.reports),
@@ -72,7 +75,7 @@ const templateOf = (across: boolean) => (across ? TEMPLATE.featureApplicationsAc
 export async function readPendingFeatureApplications(offset: number, limit: number, sorts?: SortSpec[],
   more?: Filter[], across = false): Promise<Page<FeatureApplicationRow>> {
   const answer = await runQuery<Row>(templateOf(across), {
-    params: { status: SPONSOR_FEATURE_PENDING },
+    params: { status: SPONSOR_FEATURE_PENDING, firstLaunch: false },
     filters: more,
     sorts: sorts ?? [{ field: 'appliedAt', asc: true }],
     offset,
@@ -83,9 +86,9 @@ export async function readPendingFeatureApplications(offset: number, limit: numb
 }
 
 /** One application; null when there is none (or it is not one of the caller's operator's Sponsors'). */
-export async function readFeatureApplication(featureRowId: string, across = false):
+export async function readFeatureApplication(featureRowId: string, across = false, firstLaunch = false):
   Promise<FeatureApplicationRow | null> {
-  const answer = await runQuery<Row>(templateOf(across), { params: { featureRowId }, offset: 0, limit: 1 })
+  const answer = await runQuery<Row>(templateOf(across), { params: { featureRowId, firstLaunch }, offset: 0, limit: 1 })
   return answer.items.length === 0 ? null : featureRowOf(answer.items[0])
 }
 
@@ -105,4 +108,16 @@ export const decideFeatureApplication = (requestId: string, decision: 'APPROVE' 
 export async function grantFeatureApplication(application: FeatureApplicationRow, cashLimit: string | null) {
   if (cashLimit != null) await setCashLimit(application.featureRowId, cashLimit)
   return decideFeatureApplication(application.approvalRequestId!, 'APPROVE')
+}
+
+/**
+ * Whether the system proposes the first launch's values (production, staging; F-F10a), as the sponsor app's
+ * `isFirstLaunch`: the Kudos switch and the default methods not published then count as off and none, so 「已开通」 does
+ * not list what the server would refuse. Read from the entry's public settings (`jabiz.web.environment`).
+ */
+export async function readFirstLaunch(entry: string): Promise<boolean> {
+  const info = (await unwrap(api.GET('/api/auth/entries/{name}', { params: { path: { name: entry } } }))) as
+    { environment?: string | null }
+  const name = (info.environment ?? '').trim().toLowerCase()
+  return name === 'production' || name === 'staging'
 }

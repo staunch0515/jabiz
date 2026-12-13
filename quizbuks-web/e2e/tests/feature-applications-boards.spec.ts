@@ -29,6 +29,7 @@ test('O2 an operator opens cash with a limit and sends AI back with a reason', a
   const rows = page.locator('[data-testid="queue-feature"]').filter({ hasText: tag })
   await expect(rows).toHaveCount(2)
   const application = page.getByTestId('feature-application')
+  await expect(page.getByText('你负责的发起方提交的入驻申请、发布、主页改动，以及奖励方式与功能的开通申请。')).toBeVisible()
 
   // Cash: the most per attempt with 「开通」.
   await rows.filter({ hasText: '现金' }).getByTestId('queue-feature-link').click()
@@ -36,6 +37,9 @@ test('O2 an operator opens cash with a limit and sends AI back with a reason', a
   await expect(page.getByTestId('feature-application-what')).toHaveText('转账给学者的银行账户，发起方确认后付出。')
   await expect(page.getByTestId('feature-fact-reports')).toContainText('没有')
   await expect(page.getByTestId('feature-fact-last')).toContainText('没有申请过')
+  // 「已开通」 lists what the Sponsor may use now, the methods every Sponsor has by default too.
+  await expect(page.getByTestId('feature-fact-granted')).not.toContainText('没有')
+  const usableBefore = await page.getByTestId('feature-fact-granted').locator('dd').innerText()
   await page.getByTestId('feature-application-limit-input').fill('3000')
   await boardShot(page, 'O2 开通申请 · 现金填上限', 'o2-cash-limit.png', { fullPage: true })
   await page.getByTestId('feature-application-grant').click()
@@ -44,8 +48,17 @@ test('O2 an operator opens cash with a limit and sends AI back with a reason', a
   // AI: 「不通过…」 asks for the reason.
   await rows.filter({ hasText: 'AI' }).getByTestId('queue-feature-link').click()
   await expect(application).toHaveAttribute('data-status', 'PENDING')
+  // Cash opened: now among what the Sponsor may use, after the methods they had.
+  await expect(page.getByTestId('feature-fact-granted')).toContainText(`${usableBefore}、现金`)
   await page.getByTestId('feature-application-reject').click()
+  // The cursor is in the reason box; empty, a second 「不通过…」 says it is required and sends nothing.
+  await expect(page.getByTestId('feature-application-reason')).toBeFocused()
+  await page.getByTestId('feature-application-reject').click()
+  await expect(page.getByTestId('feature-application-reason-required')).toBeVisible()
+  await expect(application).toHaveAttribute('data-status', 'PENDING')
+  await expect(page.getByTestId('feature-application-reason')).toBeFocused()
   await page.getByTestId('feature-application-reason').fill('请先完成企业实名认证，再申请 AI 出题。')
+  await expect(page.getByTestId('feature-application-reason-required')).toHaveCount(0)
   await boardShot(page, 'O2 开通申请 · 不通过填原因', 'o2-reject-reason.png', { fullPage: true })
   await page.getByTestId('feature-application-reject').click()
   await expect(application).toHaveAttribute('data-status', 'REJECTED', { timeout: 30_000 })
