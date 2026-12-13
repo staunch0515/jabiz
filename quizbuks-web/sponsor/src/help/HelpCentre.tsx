@@ -1,4 +1,4 @@
-import { LANGUAGE_NAMES, languages, useOptionalAuth, type Language } from '@jabiz/client'
+import { changeLanguage, LANGUAGE_NAMES, languages, useOptionalAuth, type Language } from '@jabiz/client'
 import { Button, cn, Input, MarkdownView, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
@@ -6,7 +6,6 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { BrandMark } from '../qb/Illustrations'
-import { chooseLanguage } from '../qb/language'
 import { legalPath, pickText, readFaq, readLegal, type FaqEntry, type LegalKind } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { Link, navigate } from '../qb/router'
@@ -96,7 +95,7 @@ export function LanguageLinks() {
         const current = lang === i18n.language
         return (
           <button key={lang} type="button" lang={lang} aria-pressed={current}
-            onClick={() => void chooseLanguage(lang as Language)}
+            onClick={() => void changeLanguage(lang as Language)}
             className={cn('focus-visible:ring-ring/50 rounded-md px-2 py-1 outline-none focus-visible:ring-[3px]',
               current ? 'font-extrabold' : 'text-muted-foreground hover:text-foreground')}>
             {LANGUAGE_NAMES[lang]}

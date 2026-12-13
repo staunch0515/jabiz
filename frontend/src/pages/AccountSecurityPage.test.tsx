@@ -114,14 +114,15 @@ describe('AccountSecurityPage', () => {
     expect(mfa.getByTestId('mfa-start')).toBeTruthy()
   })
 
-  it("has the user's mail: the notifications of the administration and the language (phase 16s)", async () => {
+  it("has the user's mail: the notifications of the administration and the language they go in (phase 16s, D99)", async () => {
     answers({ enrolled: true, recoveryCodesLeft: 4 })
     show()
     const mail = within(await screen.findByTestId('account-section-mail'))
     expect(screen.getByRole('region', { name: 'E-mail' })).toBe(screen.getByTestId('account-section-mail'))
     const news = await mail.findByRole('switch', { name: 'News' })
     expect(news).toBeChecked()
-    expect(mail.getByRole('combobox', { name: 'Language of your mail' })).toHaveTextContent('Default (English)')
+    // The mail goes in the interface language (decision D99): named, not chosen here.
+    expect(mail.getByTestId('mail-language-follows')).toHaveTextContent('English')
     await userEvent.click(news)
     expect(setMailPreference).toHaveBeenCalledWith('it.news', false)
     expect(await mail.findByTestId('mail-preferences-state')).toHaveTextContent('News: off.')

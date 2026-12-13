@@ -1,16 +1,16 @@
-import { languages, LANGUAGE_NAMES, type Language } from '@jabiz/client'
+import { changeLanguage, languages, LANGUAGE_NAMES, type Language } from '@jabiz/client'
 import { APPEARANCES, useAppearance, type Appearance } from '@jabiz/ui'
 import { Globe, SunMoon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TitleLead } from '../../frame/PageLead'
 import { APP } from '../../messages'
-import { chooseLanguage } from '../../qb/language'
 import './messages'
 import { ChoiceRows } from './SettingsRow'
 
 /**
  * The language (board ㉖+b, v262): one language for the pages and the mail the taker is sent (the requester,
- * 2026-12-13), which the quizzes follow where they can. Choosing it is the person's choice from then on.
+ * 2026-12-13), which the quizzes follow where they can. Choosing it is the person's choice from then on, saved to the
+ * account so that the mail follows (`changeLanguage`, platform D99).
  */
 export function LanguagePart() {
   const { t, i18n } = useTranslation(APP)
@@ -24,7 +24,7 @@ export function LanguagePart() {
       <ChoiceRows label={t('set.language.title')} chosen={language}
         options={languages.map((each) => ({ value: each, name: LANGUAGE_NAMES[each] ?? each }))}
         lang={(each) => each} testId={(each) => `language-${each}`}
-        onChoose={(each) => { if (each !== language) void chooseLanguage(each) }} />
+        onChoose={(each) => { if (each !== language) void changeLanguage(each) }} />
     </section>
   )
 }

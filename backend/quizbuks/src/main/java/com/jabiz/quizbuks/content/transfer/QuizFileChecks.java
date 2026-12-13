@@ -223,6 +223,48 @@ public final class QuizFileChecks {
         });
     }
 
+    /**
+     * The languages a version made from the file has, as {@code QuizLanguages} decides them once imported: the base
+     * (when the file names it), then each other platform language that translates every base text (title,
+     * introduction, stems, explanations, options) from the base text as it is now. A translation whose hash names
+     * another base text is out of date, so its language is left out as the version would leave it out.
+     */
+    public static List<String> completeLanguages(QuizFile file) {
+        List<String> languages = new ArrayList<>();
+        if (file.language() != null) {
+            languages.add(file.language());
+        }
+        Map<String, String> sources = new LinkedHashMap<>();
+        sources.put(com.jabiz.quizbuks.content.QuizSnapshot.TITLE_KEY, file.title());
+        sources.put(com.jabiz.quizbuks.content.QuizSnapshot.INTRO_KEY, file.intro());
+        for (int q = 0; q < file.questions().size(); q++) {
+            QuizFile.Question question = file.questions().get(q);
+            sources.put(com.jabiz.quizbuks.content.QuizSnapshot.stemKey(q + 1), question.stem());
+            sources.put(com.jabiz.quizbuks.content.QuizSnapshot.explanationKey(q + 1), question.explanation());
+            for (int o = 0; o < question.options().size(); o++) {
+                sources.put(com.jabiz.quizbuks.content.QuizSnapshot.optionTextKey(q + 1, o + 1),
+                    question.options().get(o).text());
+            }
+        }
+        file.translations().forEach((language, t) -> {
+            if (!QbContent.LANGUAGES.contains(language) || language.equals(file.language())
+                || languages.contains(language)) {
+                return;
+            }
+            boolean complete = sources.entrySet().stream().filter(source -> source.getValue() != null)
+                .allMatch(source -> {
+                    String text = t.texts().get(source.getKey());
+                    String hash = t.hashes().get(source.getKey());
+                    return text != null
+                        && (hash == null || hash.equals(ContentLanguages.sourceHash(source.getValue())));
+                });
+            if (complete) {
+                languages.add(language);
+            }
+        });
+        return List.copyOf(languages);
+    }
+
     /** The base text a translation's key names; null when the quiz has none there. */
     private static String baseText(QuizFile file, String key) {
         if ("title".equals(key)) {

@@ -4,7 +4,7 @@ import { reviewerFor } from './operators'
 import { fundedSponsor, taker } from './play'
 import { allowRewardMethods } from './publishing'
 import { boundPublicationOf, operatorTree, pass, type BoundOptions } from './tree'
-import { accessibleInBoth, expect, prepareQuizbuks, run, setDark, signIn, test } from './support'
+import { accessibleInBoth, expect, prepareQuizbuks, regionOfLocale, run, setDark, signIn, test } from './support'
 import { boardShot } from './boards'
 
 /*
@@ -214,6 +214,7 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     await run(request, first.token, 'QB_ATTEMPT_START', { publicationId: gt })
     const other = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'zh-CN',
       viewport: { width: 390, height: 844 }, hasTouch: true })
+    await regionOfLocale(other, 'zh-CN')
     const fresh = await other.newPage()
     try {
       await fresh.route(TREES, async (route) => {

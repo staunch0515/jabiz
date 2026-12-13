@@ -54,6 +54,9 @@ sponsors:
     publications:
       春季答题:
         rewardMethod: OFFLINE_REDEEM
+        # 奖品名与兑换说明的日文、英文写在包中该发布的 settings.translations 里（prizeName、redeemDescription）；
+        # 这里改了它们，包中的译文也要一起改。
+        prizeName: 纪念徽章
         redeemDescription: 在店内收银台出示答题结果页，即可领取纪念徽章。
         startAt: launch                   # launch = 首发运行的时刻；也可写 2026-12-01T09:00+09:00
         endAt: 2027-01-31T23:59+09:00      # 带时区；不能晚于开始后 366 天
@@ -74,14 +77,16 @@ sponsors:
 #   gate: sponsorApply → qb.tree.gate.sponsor-apply-node（成为发起方：App 中申请与 /sponsor/ 注册都要先点亮）
 # 两个 gate 都必须有，且各有一个 platformNode 指向它的官方知识问答；正式环境没有本段即校验失败。
 # condition 不写 = 答绑定的知识问答合格即点亮；写法同发起方包中图的节点。
+# 图名与每个节点的名称都要写全平台的三种语言（zh、ja、en），缺一种即校验失败：学者按自己的界面语言看它们。
+# 两份官方知识问答同样要提供三种语言（包中知识问答的 translations 与发布的 languages / translations），否则校验失败。
 platformMap:
-  name: {zh: 平台的技能图}
+  name: {zh: 平台的技能图, ja: プラットフォームのスキルマップ, en: Platform skill map}
   nodes:
     - key: scholar
-      name: {zh: 成为学者}
+      name: {zh: 成为学者, ja: テイカーになる, en: Become a Taker}
       gate: scholar
     - key: sponsor
-      name: {zh: 成为发起方}
+      name: {zh: 成为发起方, ja: 主催者になる, en: Become a Sponsor}
       gate: sponsorApply
 
 # 参数：只能写首发可设的键（启动日志列出清单；金额与资金开关不能写）。没有要改的可以整段删去。

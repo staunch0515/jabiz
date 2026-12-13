@@ -366,4 +366,30 @@ class QuizFileTest {
         // A file without products shows none.
         assertThat(QuizFileFormat.read(document()).file().products().isEmpty()).isTrue();
     }
+
+    /** The languages a version made from the file would have: the base, then each fully, freshly translated one. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void completeLanguagesAreTheBaseAndEveryFullyTranslatedOne() {
+        // translated(): Chinese lacks most texts, so only the base.
+        assertThat(QuizFileChecks.completeLanguages(QuizFileFormat.read(translated()).file())).containsExactly("en");
+
+        Map<String, Object> document = document();
+        ((Map<String, Object>) document.get("quiz")).put("language", "en");
+        Map<String, Object> texts = map("title", "首都", "intro", "两道**简单**的题。", "q1.stem", "法国的首都？",
+            "q1.o1.text", "巴黎", "q1.o2.text", "里昂", "q2.stem", "日本的首都？", "q2.o1.text", "东京",
+            "q2.o2.text", "大阪");
+        Map<String, Object> ja = new LinkedHashMap<>(texts);
+        ja.remove("q2.o2.text");
+        document.put("translations", map("zh", map("texts", texts, "hashes",
+                map("q1.stem", com.jabiz.quizbuks.content.ContentLanguages.sourceHash("Capital of France?"))),
+            "ja", map("texts", ja)));
+        assertThat(QuizFileChecks.completeLanguages(QuizFileFormat.read(document).file()))
+            .containsExactly("en", "zh");
+
+        // A hash of another base text: out of date, as the version would find it.
+        ((Map<String, Object>) ((Map<String, Object>) document.get("translations")).get("zh"))
+            .put("hashes", map("q1.stem", "0123456789abcdef"));
+        assertThat(QuizFileChecks.completeLanguages(QuizFileFormat.read(document).file())).containsExactly("en");
+    }
 }

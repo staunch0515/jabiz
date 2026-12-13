@@ -1,6 +1,6 @@
 import type { Browser } from '@playwright/test'
 import { taker } from './play'
-import { expect, expectAccessible, prepareQuizbuks, signIn, test } from './support'
+import { expect, expectAccessible, prepareQuizbuks, regionOfLocale, signIn, test } from './support'
 
 /*
  * Adding the app to the home screen (docs/quizbuks/plans/Q38-install.md, platform 16zj): the account's app settings are the
@@ -17,9 +17,12 @@ const XIAOMI = 'Mozilla/5.0 (Linux; U; Android 14; zh-cn; 23116PN5BC Build/UKQ1.
 const WECHAT = 'Mozilla/5.0 (Linux; Android 14; 23116PN5BC Build/UKQ1.230804.001; wv) AppleWebKit/537.36 (KHTML, like '
   + 'Gecko) Version/4.0 Chrome/116.0.0.0 Mobile Safari/537.36 XWEB/1160117 MicroMessenger/8.0.49.2600(0x28003133) WeChat/arm64'
 
-function phone(browser: Browser, userAgent: string, locale = 'en-US') {
-  return browser.newContext({ locale, userAgent, viewport: { width: 390, height: 844 }, hasTouch: true,
+async function phone(browser: Browser, userAgent: string, locale = 'en-US') {
+  const context = await browser.newContext({ locale, userAgent, viewport: { width: 390, height: 844 }, hasTouch: true,
     isMobile: true })
+  // A visitor from the locale's country (D99: the first visit's language is the country's).
+  await regionOfLocale(context, locale)
+  return context
 }
 
 test.beforeEach(async ({ request }) => {

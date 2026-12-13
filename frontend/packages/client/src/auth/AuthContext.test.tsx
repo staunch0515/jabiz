@@ -6,11 +6,12 @@ import { configureSession, session } from '../api/session'
 import { fakeLocks, json, urlOf, withLocks } from '../test/locks'
 import { forgetEntryInfo } from './account'
 import { AuthProvider, useAuth } from './AuthContext'
+import i18n, { changeLanguage } from '../i18n'
 
 type Me = { userId: string; entry?: string; email?: string; emailVerified?: boolean }
 
 /** The server of these tests: the entry's settings, sign-in, refresh and /me as given. Returns the bodies posted. */
-function server(options: { me: () => Me; persistence?: 'tab' | 'device'; secondFactor?: boolean }) {
+function server(options: { me: () => Me; persistence?: 'tab' | 'device'; secondFactor?: boolean; locale?: string | null }) {
   const posts: { path: string; body: Record<string, unknown> }[] = []
   let issued = 0
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -33,6 +34,10 @@ function server(options: { me: () => Me; persistence?: 'tab' | 'device'; secondF
       return json(200, { status: 'SIGNED_IN', accessToken: `a${issued}`, refreshToken: `r${issued}` })
     }
     if (url.pathname === '/api/auth/me') return json(200, options.me())
+    if (url.pathname === '/api/auth/account/locale' && options.locale !== undefined) {
+      return method === 'POST' ? json(200, { userId: 'u1' })
+        : json(200, { locale: options.locale, effective: options.locale ?? 'en', languages: ['zh', 'ja', 'en'] })
+    }
     return json(404, {})
   }))
   return posts
@@ -62,6 +67,29 @@ describe('AuthProvider with a sign-in entry (decision D43)', () => {
     window.localStorage.clear()
     withLocks(undefined)
     vi.unstubAllGlobals()
+  })
+
+  it('shows the account’s language once a sign-in names the user (decision D99)', async () => {
+    configureSession('portal')
+    await i18n.changeLanguage('en')
+    server({ me: () => ({ userId: 'u1', entry: 'portal' }), locale: 'ja' })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    await act(() => result.current.signIn('ann@example.com', 'secret'))
+    await waitFor(() => expect(i18n.language).toBe('ja'))
+    await act(() => i18n.changeLanguage('en'))
+  })
+
+  it('saves a language chosen here while signed out at the next sign-in instead (decision D99)', async () => {
+    configureSession('portal')
+    await changeLanguage('zh')
+    const posts = server({ me: () => ({ userId: 'u1', entry: 'portal' }), locale: 'ja' })
+    const { result } = renderHook(() => useAuth(), { wrapper })
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    await act(() => result.current.signIn('ann@example.com', 'secret'))
+    await waitFor(() => expect(posts.find((p) => p.path === '/api/auth/account/locale')?.body).toEqual({ locale: 'zh' }))
+    expect(i18n.language).toBe('zh')
+    await act(() => i18n.changeLanguage('en'))
   })
 
   it('signs in at the entry and tells who signed in, with the address', async () => {

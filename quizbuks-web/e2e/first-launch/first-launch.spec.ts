@@ -21,18 +21,26 @@ const HANDLE = 'official-sample'
 const PUBLICATION = '春季答题'
 /** The official quiz on the platform map's node the scholar gate names: a new Taker answers it first. */
 const SCHOLAR_QUIZ = '怎样成为学者'
+/**
+ * The names the Taker reads: the browser is in English and the sample is in Chinese, Japanese and English, so the
+ * pages show its English (the official content offers every language of the app, the requester 2026-12-13).
+ */
+const SHOWN: Record<string, string> = { [PUBLICATION]: 'Spring quiz', [SCHOLAR_QUIZ]: 'How to become a Taker' }
 const OPERATOR = '官方运营'
 const LEAD = 'b@example.com'
 /** The platform's invitation in the account's language (the sample's accounts are in Chinese). */
 const INVITATION = /设定密码/
 const MAILPIT = (process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025').replace(/\/+$/, '')
-/** The sample's questions and the correct option of each (the questions and options are shown shuffled). */
+/**
+ * The sample's questions in English, as the Taker answers them, and the correct option of each (the questions and
+ * options are shown shuffled).
+ */
 const ANSWERS: Record<string, string> = {
-  '东京的樱花一般几月开？': '三月下旬',
-  '下图是什么花？': '樱花',
-  '郁金香是春天开的花吗？': '是',
-  '在这里答题的人叫什么？': '学者',
-  '答题之前要看什么？': '发起方给出的视频与说明',
+  'When do cherry blossoms usually bloom in Tokyo?': 'Late March',
+  'What flower is in the picture below?': 'Cherry blossom',
+  'Do tulips bloom in spring?': 'Yes',
+  'What are the people who answer quizzes here called?': 'Takers',
+  'What do you look at before answering?': "The Sponsor's videos and notes",
 }
 
 /** A publication of the sample, once the content phase has put it live (503 until then). */
@@ -81,7 +89,7 @@ async function untilScholar(request: APIRequestContext, token: string) {
 /** Answers the publication's questions right, from its page, and checks the result. */
 async function answer(page: Page, publicationId: string, name: string, count: number) {
   await page.goto(`/taker/p/${publicationId}`)
-  await expect(page.getByTestId('detail-name')).toHaveText(name)
+  await expect(page.getByTestId('detail-name')).toHaveText(SHOWN[name] ?? name)
   await page.getByTestId('detail-start').click()
   await expect(page).toHaveURL(/\/play\/[^/]+$/)
   for (let i = 1; i <= count; i++) {

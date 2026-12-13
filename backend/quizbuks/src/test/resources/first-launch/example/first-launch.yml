@@ -66,13 +66,13 @@ sponsors:
         endAt: 2026-11-30T23:59+09:00
 
 platformMap:
-  name: {en: The platform's map, ja: プラットフォームのマップ}
+  name: {en: The platform's map, ja: プラットフォームのマップ, zh: 平台的技能图}
   nodes:
     - key: scholar
-      name: {en: Become a scholar}
+      name: {en: Become a scholar, ja: テイカーになる, zh: 成为学者}
       gate: scholar
     - key: sponsor
-      name: {en: Become a Sponsor}
+      name: {en: Become a Sponsor, ja: 主催者になる, zh: 成为发起方}
       gate: sponsorApply
       condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
 
