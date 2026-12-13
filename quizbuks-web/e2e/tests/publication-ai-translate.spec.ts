@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test'
-import { aiCredit, aiReady } from './ai'
+import { aiCredit, aiOpened, aiReady } from './ai'
 import { query } from './content'
 import { approvedSponsor } from './publishing'
 import { expect, prepareQuizbuks, run, signIn, test, unique } from './support'
@@ -37,6 +37,7 @@ async function zhJaVersion(request: APIRequestContext, token: string): Promise<s
 test('the AI translation of a publication\'s texts into Japanese keeps the page (staging 12-12)', async ({ page, request }) => {
   const sponsor = await approvedSponsor(request, 'Mio')
   await aiCredit(request, sponsor.token)
+  await aiOpened(request, sponsor.token)
   const versionId = await zhJaVersion(request, sponsor.token)
   const now = Date.now()
   const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId, name: '茶的一周',
