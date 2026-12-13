@@ -251,17 +251,26 @@ function install(win) {
   // at most REGION_TIMEOUT_MS, so that a visitor sent elsewhere never sees the English page flash.
   const root = doc.documentElement
   root.style.visibility = 'hidden'
+  let settled = false
+  const show = () => {
+    if (settled) return
+    settled = true
+    root.style.visibility = ''
+    proceed()
+  }
+  // Shown at the latest after the wait, even where the request cannot be aborted.
+  win.setTimeout(show, REGION_TIMEOUT_MS + 100)
   void fetchRegion(win).then((region) => {
     const wanted = languageOfRegion(region)
     // Remembered only when the country is known, as the platform does: an unknown one asks again next time.
     if (region?.known) rememberGuess(store, wanted)
-    if (go(wanted)) return
-    root.style.visibility = ''
-    proceed()
-  }, () => {
-    root.style.visibility = ''
-    proceed()
-  })
+    if (settled) return
+    if (go(wanted)) {
+      settled = true
+      return
+    }
+    show()
+  }, show)
 }
 
 function wire(win, doc, store, language) {
