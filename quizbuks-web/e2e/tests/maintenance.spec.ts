@@ -83,10 +83,13 @@ test.describe('in Japan', () => {
 test.describe('in China', () => {
   test.use({ timezoneId: 'Asia/Shanghai', locale: 'en-US' })
 
-  test('shows Chinese only; the link\'s language and the switch choose another', async ({ page }) => {
+  test('shows Chinese only; a mailed link\'s language and the switch choose another', async ({ page }) => {
     await page.goto(`${base}/taker/`)
     expect(await shown(page)).toEqual(['zh'])
+    // A shared quiz's ?lang= is its content's language, not the page's (2026-12-13); a mail's ?ui= is.
     await page.goto(`${base}/taker/p/x?lang=en`)
+    expect(await shown(page)).toEqual(['zh'])
+    await page.goto(`${base}/taker/p/x?ui=en`)
     expect(await shown(page)).toEqual(['en'])
     await page.locator('header details.langs summary').click()
     await page.getByRole('button', { name: '日本語' }).click()

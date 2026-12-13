@@ -1,19 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ADSENSE_SRC, APP_INSTALLED, cameFromThisSite, loadAds, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, pickLanguage, redirectTarget,
+import { ADSENSE_SRC, APP_INSTALLED, cameFromThisSite, loadAds, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, redirectTarget,
+  languageOfRegion, readStored, needsGuess, fetchRegion, rememberChoice, rememberGuess, rememberSignUpLanguage, STORAGE_KEY,
+  SOURCE_KEY,
   phoneWindow, PHONE_HEIGHT, PHONE_WIDTH } from '../src/assets/site.js'
 import { readTryQuizzes } from '../scripts/build.mjs'
-
-describe('language from the browser', () => {
-  it('takes zh and ja by their primary tag, English otherwise', () => {
-    expect(pickLanguage(['zh-CN', 'en'])).toBe('zh')
-    expect(pickLanguage(['ja-JP'])).toBe('ja')
-    expect(pickLanguage(['en-US', 'ja'])).toBe('en')
-    expect(pickLanguage(['fr-FR', 'de'])).toBe('en')
-    expect(pickLanguage(['zh-Hant-TW'])).toBe('zh')
-    expect(pickLanguage([])).toBe('en')
-    expect(pickLanguage(undefined)).toBe('en')
-  })
-})
 
 describe('paths under the base', () => {
   it('parses the language and the page', () => {
@@ -33,28 +23,104 @@ describe('paths under the base', () => {
 
 describe('the first visit', () => {
   const base = '/biz/'
-  it('sends a Chinese browser from the English root to the Chinese page, keeping the page', () => {
-    expect(redirectTarget({ pathname: '/biz/', base, stored: null, browserLanguages: ['zh-CN'] })).toBe('/biz/zh/')
-    expect(redirectTarget({ pathname: '/biz/pricing/', base, stored: null, browserLanguages: ['ja'] }))
-      .toBe('/biz/ja/pricing/')
+  it('goes by country: China Chinese, Japan Japanese, any other country English', () => {
+    expect(languageOfRegion({ country: 'CN', known: true, mainlandChina: true })).toBe('zh')
+    expect(languageOfRegion({ country: 'JP', known: true, mainlandChina: false })).toBe('ja')
+    expect(languageOfRegion({ country: 'US', known: true, mainlandChina: false })).toBe('en')
+    expect(languageOfRegion({ country: 'TW', known: true, mainlandChina: false })).toBe('en')
+    // An unknown country (or no answer) is English, as the platform's first guess (D99 item 1); the browser's
+    // languages do not count.
+    expect(languageOfRegion({ known: false, mainlandChina: false })).toBe('en')
+    expect(languageOfRegion(null)).toBe('en')
   })
 
-  it('leaves an English browser and a page already in the right language alone', () => {
-    expect(redirectTarget({ pathname: '/biz/', base, stored: null, browserLanguages: ['en-GB'] })).toBeNull()
-    expect(redirectTarget({ pathname: '/biz/zh/', base, stored: null, browserLanguages: ['zh'] })).toBeNull()
+  it('sends the English root to the wanted language, keeping the page', () => {
+    expect(redirectTarget({ pathname: '/biz/', base, wanted: 'zh' })).toBe('/biz/zh/')
+    expect(redirectTarget({ pathname: '/biz/pricing/', base, wanted: 'ja' })).toBe('/biz/ja/pricing/')
   })
 
-  it('follows a remembered choice over the browser, and never moves a visitor off a language page', () => {
-    expect(redirectTarget({ pathname: '/biz/', base, stored: 'ja', browserLanguages: ['zh'] })).toBe('/biz/ja/')
-    expect(redirectTarget({ pathname: '/biz/', base, stored: 'en', browserLanguages: ['zh'] })).toBeNull()
-    // A shared Japanese link opened by a Chinese browser stays Japanese: the visitor chose that link.
-    expect(redirectTarget({ pathname: '/biz/ja/', base, stored: null, browserLanguages: ['zh'] })).toBeNull()
-    expect(redirectTarget({ pathname: '/biz/ja/', base, stored: 'zh', browserLanguages: ['zh'] })).toBeNull()
+  it('leaves English for English and never moves a visitor off a language page', () => {
+    expect(redirectTarget({ pathname: '/biz/', base, wanted: 'en' })).toBeNull()
+    // A shared Japanese link stays Japanese, whatever the choice or the country: the visitor opened that link.
+    expect(redirectTarget({ pathname: '/biz/ja/', base, wanted: 'zh' })).toBeNull()
+    expect(needsGuess('/biz/ja/', base)).toBe(false)
+    expect(needsGuess('/biz/pricing/', base)).toBe(true)
   })
 
   it('ignores paths outside the base and nonsense in storage', () => {
-    expect(redirectTarget({ pathname: '/taker/', base, stored: null, browserLanguages: ['zh'] })).toBeNull()
-    expect(redirectTarget({ pathname: '/biz/', base, stored: 'xx', browserLanguages: ['zh'] })).toBe('/biz/zh/')
+    expect(redirectTarget({ pathname: '/taker/', base, wanted: 'zh' })).toBeNull()
+    expect(redirectTarget({ pathname: '/biz/', base, wanted: 'xx' })).toBeNull()
+  })
+})
+
+describe('the remembered language', () => {
+  function area(initial: Record<string, string> = {}) {
+    const values = new Map(Object.entries(initial))
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+      values,
+    }
+  }
+
+  it('is the platform\'s pair of keys, which the taker app and the sponsor pages read too (D99)', () => {
+    expect([STORAGE_KEY, SOURCE_KEY]).toEqual(['jabiz.language', 'jabiz.language.source'])
+    const s = area()
+    rememberChoice(s, 'ja')
+    expect(Object.fromEntries(s.values)).toEqual({ 'jabiz.language': 'ja', 'jabiz.language.source': 'choice' })
+    rememberChoice(s, 'xx')
+    expect(s.values.get('jabiz.language')).toBe('ja')
+    expect(readStored(s)).toEqual({ language: 'ja', source: 'choice' })
+    // Remembered before D99, with no source: the platform takes it as the account's.
+    expect(readStored(area({ 'jabiz.language': 'zh' }))).toEqual({ language: 'zh', source: 'saved' })
+    expect(readStored(area({ 'jabiz.language': 'xx' }))).toBeNull()
+    expect(readStored(null)).toBeNull()
+  })
+
+  it('keeps a guess only where nothing is remembered', () => {
+    const fresh = area()
+    rememberGuess(fresh, 'ja')
+    expect(readStored(fresh)).toEqual({ language: 'ja', source: 'guess' })
+    const chosen = area({ 'jabiz.language': 'en', 'jabiz.language.source': 'choice' })
+    rememberGuess(chosen, 'ja')
+    expect(readStored(chosen)).toEqual({ language: 'en', source: 'choice' })
+  })
+
+  it('takes the page\'s language when the visitor goes on to sign up without having chosen, and keeps a choice', () => {
+    const fresh = area()
+    rememberSignUpLanguage(fresh, 'zh')
+    expect(readStored(fresh)).toEqual({ language: 'zh', source: 'choice' })
+    const guessed = area({ 'jabiz.language': 'ja', 'jabiz.language.source': 'guess' })
+    rememberSignUpLanguage(guessed, 'zh')
+    expect(readStored(guessed)).toEqual({ language: 'zh', source: 'choice' })
+    const chosen = area({ 'jabiz.language': 'en', 'jabiz.language.source': 'choice' })
+    rememberSignUpLanguage(chosen, 'zh')
+    expect(readStored(chosen)).toEqual({ language: 'en', source: 'choice' })
+    const saved = area({ 'jabiz.language': 'ja', 'jabiz.language.source': 'saved' })
+    rememberSignUpLanguage(saved, 'zh')
+    expect(readStored(saved)).toEqual({ language: 'ja', source: 'saved' })
+  })
+})
+
+describe('the country', () => {
+  function win(answer: () => Promise<Response>) {
+    return { fetch: vi.fn(answer), AbortController, setTimeout, clearTimeout }
+  }
+
+  it('is asked of the server without credentials', async () => {
+    const w = win(async () => new Response(JSON.stringify({ country: 'JP', known: true, mainlandChina: false })))
+    expect(await fetchRegion(w)).toEqual({ country: 'JP', known: true, mainlandChina: false })
+    expect(w.fetch).toHaveBeenCalledWith('/api/client/region', expect.objectContaining({ credentials: 'omit', cache: 'no-store' }))
+  })
+
+  it('is unknown when the server fails, refuses or takes too long', async () => {
+    expect(await fetchRegion(win(async () => { throw new Error('offline') }))).toBeNull()
+    expect(await fetchRegion(win(async () => new Response('', { status: 500 })))).toBeNull()
+    const slow = { fetch: (_url: string, init: RequestInit) => new Promise<Response>((_, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+    }), AbortController, setTimeout, clearTimeout }
+    expect(await fetchRegion(slow, 10)).toBeNull()
   })
 })
 

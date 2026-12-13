@@ -5,16 +5,49 @@
 // runs before the English page is painted (the DOM wiring waits for DOMContentLoaded).
 
 export const LANGUAGES = ['en', 'zh', 'ja']
-const STORAGE_KEY = 'qb-biz-lang'
+/**
+ * Where the visitor's language is remembered: the platform's keys (`@jabiz/client` i18n, decision D99), shared with the
+ * taker app and the sponsor pages on the same origin, so a choice made here is the apps' choice too and the other way
+ * round (the requester, 2026-12-13: the first visit goes by country, after that strictly the visitor's choice).
+ */
+export const STORAGE_KEY = 'jabiz.language'
+/** Where it came from: `guess` (the country's, on a first visit), `choice` (the person's), `saved` (the account's). */
+export const SOURCE_KEY = 'jabiz.language.source'
+/** The site's own key before 2026-12-13, written on every visit and so never a choice: removed, not read. */
+const OLD_STORAGE_KEY = 'qb-biz-lang'
+/** How long the first visit of an English page waits for the country before it shows the page as it is. */
+export const REGION_TIMEOUT_MS = 1500
 
-/** The site's language for the browser's languages: zh and ja by their primary tag, English for everything else. */
-export function pickLanguage(languages) {
-  for (const tag of languages ?? []) {
-    const primary = String(tag).toLowerCase().split('-')[0]
-    if (primary === 'zh' || primary === 'ja') return primary
-    if (primary === 'en') return 'en'
-  }
+/**
+ * The first language for the country of the visitor's address (`GET /api/client/region`, platform D74): China zh,
+ * Japan ja, anywhere else and an unknown country en (as the platform's first guess, D99 item 1).
+ */
+export function languageOfRegion(region) {
+  const country = region && region.known && region.country ? String(region.country).toUpperCase() : ''
+  if (country === 'CN') return 'zh'
+  if (country === 'JP') return 'ja'
   return 'en'
+}
+
+/** The remembered language and where it came from, if it is one of the site's; null when none. */
+export function readStored(store) {
+  try {
+    const language = store?.getItem(STORAGE_KEY) ?? null
+    if (!language || !LANGUAGES.includes(language)) return null
+    const source = store.getItem(SOURCE_KEY)
+    // Remembered before D99 without a source: the platform takes it as the account's.
+    return { language, source: ['guess', 'choice', 'saved'].includes(source) ? source : 'saved' }
+  } catch {
+    return null
+  }
+}
+
+function write(storeArea, language, source) {
+  if (!storeArea || !LANGUAGES.includes(language)) return
+  try {
+    storeArea.setItem(STORAGE_KEY, language)
+    storeArea.setItem(SOURCE_KEY, source)
+  } catch { /* private mode: nothing to remember */ }
 }
 
 /** The language and the page of a path under the base: `/biz/zh/pricing/` → { language: 'zh', page: 'pricing/' }. */
@@ -32,17 +65,54 @@ export function pathFor(language, page, base) {
 }
 
 /**
- * Where a first visit of the English root should go: the remembered choice, else the browser's language; null when
- * the page already is in that language or the visitor chose one before.
+ * Where a visit of an English page should go when the visitor wants another language (`wanted`: the remembered
+ * choice, else the first visit's guess); null when the page already is in that language. A visitor who opened a
+ * language page directly (a shared link) stays on it: only the English pages redirect.
  */
-export function redirectTarget({ pathname, base, stored, browserLanguages }) {
+export function redirectTarget({ pathname, base, wanted }) {
   const here = parsePath(pathname, base)
-  if (!here) return null
-  const wanted = stored && LANGUAGES.includes(stored) ? stored : pickLanguage(browserLanguages)
-  if (wanted === here.language) return null
-  // A visitor who opened a language page directly (a shared link) stays on it; only the English pages redirect.
-  if (here.language !== 'en') return null
+  if (!here || !wanted || !LANGUAGES.includes(wanted)) return null
+  if (wanted === here.language || here.language !== 'en') return null
   return pathFor(wanted, here.page, base)
+}
+
+/** Whether a first visit of this page asks for the country: only an English page can redirect. */
+export function needsGuess(pathname, base) {
+  return parsePath(pathname, base)?.language === 'en'
+}
+
+/** Asks the server for the visitor's country, giving up after `timeoutMs`; null when unknown or not answered. */
+export async function fetchRegion(win, timeoutMs = REGION_TIMEOUT_MS) {
+  const controller = typeof win.AbortController === 'function' ? new win.AbortController() : null
+  const timer = controller ? win.setTimeout(() => controller.abort(), timeoutMs) : null
+  try {
+    const response = await win.fetch('/api/client/region',
+      { cache: 'no-store', credentials: 'omit', signal: controller?.signal })
+    return response.ok ? await response.json() : null
+  } catch {
+    return null
+  } finally {
+    if (timer !== null) win.clearTimeout(timer)
+  }
+}
+
+/**
+ * Going on to sign in or sign up from a page of the site: a visitor who has not chosen (nothing remembered, or only the
+ * country's guess) keeps reading in the page's language, which becomes the choice; a choice or the account's stays.
+ */
+export function rememberSignUpLanguage(storeArea, language) {
+  const stored = readStored(storeArea)
+  if (!stored || stored.source === 'guess') rememberChoice(storeArea, language)
+}
+
+/** Remembers the visitor's choice (the platform saves it to the account at the next sign-in, D99). */
+export function rememberChoice(storeArea, language) {
+  write(storeArea, language, 'choice')
+}
+
+/** Remembers the country's guess of a first visit (never over anything remembered). */
+export function rememberGuess(storeArea, language) {
+  if (!readStored(storeArea)) write(storeArea, language, 'guess')
 }
 
 /** Whether the visitor is on a phone: a coarse pointer or a narrow screen. */
@@ -157,32 +227,52 @@ function install(win) {
   // The page's own language (the server may answer an unknown directory with the English home).
   const language = doc.documentElement.dataset.language ?? 'en'
   const store = storage(win)
-  let stored = null
-  try { stored = store?.getItem(STORAGE_KEY) ?? null } catch { stored = null }
-  const target = cameFromThisSite(doc.referrer, win.location.origin) ? null
-    : redirectTarget({ pathname: win.location.pathname, base, stored,
-      browserLanguages: win.navigator.languages ?? [win.navigator.language] })
-  if (target) {
+  try { store?.removeItem(OLD_STORAGE_KEY) } catch { /* ignore */ }
+  const stored = readStored(store)?.language ?? null
+  const proceed = () => {
+    loadAds(win)
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => wire(win, doc, store, language))
+    else wire(win, doc, store, language)
+  }
+  // Following the site's own links is the visitor's doing: only an arrival from elsewhere is redirected.
+  if (cameFromThisSite(doc.referrer, win.location.origin)) return proceed()
+  const go = (wanted) => {
+    const target = redirectTarget({ pathname: win.location.pathname, base, wanted })
+    if (!target) return false
     win.location.replace(target + win.location.search + win.location.hash)
+    return true
+  }
+  if (stored) {
+    if (!go(stored)) proceed()
     return
   }
-  loadAds(win)
-  // The visible switch remembers the choice; a direct visit of a language page counts as a choice too.
-  if (store) {
-    try { store.setItem(STORAGE_KEY, language) } catch { /* private mode: nothing to remember */ }
-  }
-  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => wire(win, doc, store))
-  else wire(win, doc, store)
+  if (!needsGuess(win.location.pathname, base)) return proceed()
+  // The first visit of an English page: the country decides (asked of the server). The page stays hidden meanwhile,
+  // at most REGION_TIMEOUT_MS, so that a visitor sent elsewhere never sees the English page flash.
+  const root = doc.documentElement
+  root.style.visibility = 'hidden'
+  void fetchRegion(win).then((region) => {
+    const wanted = languageOfRegion(region)
+    // Remembered only when the country is known, as the platform does: an unknown one asks again next time.
+    if (region?.known) rememberGuess(store, wanted)
+    if (go(wanted)) return
+    root.style.visibility = ''
+    proceed()
+  }, () => {
+    root.style.visibility = ''
+    proceed()
+  })
 }
 
-function wire(win, doc, store) {
+function wire(win, doc, store, language) {
+  // The visible switch is the visitor's choice, for this site and the apps alike.
   for (const link of doc.querySelectorAll('[data-lang]')) {
-    link.addEventListener('click', () => {
-      try { store?.setItem(STORAGE_KEY, link.dataset.lang) } catch { /* ignore */ }
-    })
+    link.addEventListener('click', () => rememberChoice(store, link.dataset.lang))
   }
   for (const button of doc.querySelectorAll('[data-signup]')) {
     button.addEventListener('click', (event) => {
+      // Going on from a page read in a language, with no choice yet, chooses it: the app opens in the same language.
+      rememberSignUpLanguage(store, language)
       if (isModifiedClick(event)) return
       if (opensInApp(button.dataset.signup, win)) {
         // Followed as a link to a new browsing context: the browser hands it to the installed app's window.

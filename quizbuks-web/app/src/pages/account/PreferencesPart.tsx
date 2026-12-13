@@ -1,9 +1,8 @@
-import { changeLanguage, i18n as appI18n, languages, LANGUAGE_NAMES, useInstallPrompt, type Language } from '@jabiz/client'
+import { i18n as appI18n, languages, LANGUAGE_NAMES, useInstallPrompt, type Language } from '@jabiz/client'
 import {
   APPEARANCES,
   cn,
   notify,
-  offerMailLanguage,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -31,6 +30,7 @@ import {
   type ContentLanguage,
   type UserSettings,
 } from '../../qb/api'
+import { chooseLanguage } from '../../qb/language'
 import { QB } from '../../qb/messages'
 import { problemText } from '../../qb/problems'
 import { SETTINGS_QUERY, useSoundSetting, useSoundToggle } from '../../qb/SoundSettings'
@@ -136,8 +136,8 @@ export function PreferencesPart() {
           <PickRow key={each} lang={each} chosen={each === language} testId={`prefs-language-${each}`}
             onPick={() => {
               setSheet(null)
-              // The mail's language is the account's: asked, never changed silently (D49 item 3).
-              void changeLanguage(each).then(() => offerMailLanguage(each))
+              // One language for the interface and the mail (the requester, 2026-12-13).
+              void chooseLanguage(each)
             }}>
             {LANGUAGE_NAMES[each]}
           </PickRow>

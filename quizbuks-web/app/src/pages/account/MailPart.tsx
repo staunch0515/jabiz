@@ -1,8 +1,7 @@
 import {
-  enablePush, getMailLanguage, getMailPreferences, LANGUAGE_NAMES, pushEnabledHere, pushSettings, setMailLanguage,
-  setMailPreference, setPushPreference, type Language,
+  enablePush, getMailPreferences, pushEnabledHere, pushSettings, setMailPreference, setPushPreference,
 } from '@jabiz/client'
-import { cn, pushAvailability, Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
+import { cn, pushAvailability } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
 import { useState } from 'react'
@@ -10,16 +9,12 @@ import { useTranslation } from 'react-i18next'
 import { Loading, RowPlaceholder } from '../../frame/Placeholder'
 import { TitleLead } from '../../frame/PageLead'
 import { APP } from '../../messages'
-import { PickRow } from '../location/PickSheet'
 import './authTexts'
 import './messages'
 import { NOTIFY_ROWS, type NotifyRow } from './notifyKinds'
-import { SHEET_CLASS, SheetHandle } from '../../report/ReportSheet'
-import { SheetRow } from './PreferencesPart'
 
 const MAIL_KEY = ['qb', 'notify', 'mail'] as const
 const PUSH_KEY = ['qb', 'notify', 'push'] as const
-const LANGUAGE_KEY = ['qb', 'notify', 'mail-language'] as const
 
 /** The push settings and whether push is on here, read together: a push cell is on only when both are. */
 async function readPush() {
@@ -52,20 +47,19 @@ function Toggle({ checked, disabled, label, onChange, testId }: {
 }
 
 /**
- * Notifications (board ㉚; T2): one table of what a Taker receives (rows) by push and mail (columns), then the mail's
- * language (a row opening a sheet) and the board's word on which mail always goes. Every cell is the platform's
+ * Notifications (board ㉚; T2): one table of what a Taker receives (rows) by push and mail (columns), then the board's
+ * word on which mail always goes. No mail language of its own: the mail goes in the user's one language, chosen in
+ * the app settings (the requester, 2026-12-13, over board ㉚'s mail-language row). Every cell is the platform's
  * preference of its template (`setPushPreference` / `setMailPreference`, D49, D69); turning a push cell on where push
  * is not on yet first asks for it on this device (`enablePush`). Where push cannot be had, its cells are off and
  * disabled, and the footnote says why.
  */
 export function MailPart() {
-  const { t, i18n } = useTranslation(APP)
+  const { t } = useTranslation(APP)
   const client = useQueryClient()
-  const [sheet, setSheet] = useState(false)
   const [problem, setProblem] = useState<'failed' | 'pushDenied' | null>(null)
   const mail = useQuery({ queryKey: MAIL_KEY, queryFn: getMailPreferences })
   const push = useQuery({ queryKey: PUSH_KEY, queryFn: readPush })
-  const language = useQuery({ queryKey: LANGUAGE_KEY, queryFn: getMailLanguage })
 
   const failed = () => setProblem('failed')
   const saveMail = useMutation({
@@ -91,20 +85,10 @@ export function MailPart() {
     onSettled: () => client.invalidateQueries({ queryKey: PUSH_KEY }),
     onError: failed,
   })
-  const saveLanguage = useMutation({
-    mutationFn: (locale: Language) => setMailLanguage(locale),
-    onSettled: () => client.invalidateQueries({ queryKey: LANGUAGE_KEY }),
-    onError: failed,
-  })
 
   const mailOf = (template: string | null) => mail.data?.find((each) => each.template === template)
   const pushOf = (template: string | null) => push.data?.settings.templates?.find((each) => each.template === template)
   const title = (row: NotifyRow) => t(`set.mail.kinds.${row.kind}.title`)
-
-  // The mail's language is the account's (D49): the row says which, and "as the app" when it is the interface's.
-  const effective = (language.data?.effective ?? i18n.language) as Language
-  const languageHint = t(effective === i18n.language ? 'set.mail.languageValue' : 'set.mail.languageOther',
-    { language: LANGUAGE_NAMES[effective] ?? effective })
 
   return (
     <section className="flex flex-col" aria-labelledby="account-part-title" data-testid="account-mail-page">
@@ -158,28 +142,7 @@ export function MailPart() {
           {t(`set.mail.${problem}`)}
         </p>
       )}
-      {(language.data?.languages?.length ?? 0) > 1 && (
-        <SheetRow title={t('set.mail.language')} hint={languageHint} testId="notify-language"
-          onOpen={() => setSheet(true)} />
-      )}
       <p className="text-muted-foreground py-3 text-[13px] leading-relaxed" data-testid="mail-footnote">{t('set.mail.footnote')}</p>
-
-      {/* As ⑬ and ⑲d: a handle and no ×; it closes, as they do, by a tap outside or Escape. */}
-      <Sheet open={sheet} onOpenChange={setSheet}>
-        <SheetContent side="bottom" showCloseButton={false} className={SHEET_CLASS} data-testid="notify-language-sheet">
-          <SheetHandle />
-          <SheetTitle className="pb-2 text-lg font-extrabold">{t('set.mail.language')}</SheetTitle>
-          <SheetDescription className="sr-only">{t('set.mail.language')}</SheetDescription>
-          <div className="flex max-h-[70dvh] flex-col overflow-y-auto">
-            {(language.data?.languages ?? []).map((each) => (
-              <PickRow key={each} lang={each} chosen={effective === each} testId={`notify-language-${each}`}
-                onPick={() => { setSheet(false); if (effective !== each) saveLanguage.mutate(each as Language) }}>
-                {LANGUAGE_NAMES[each as Language] ?? each}
-              </PickRow>
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
     </section>
   )
 }

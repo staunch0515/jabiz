@@ -89,7 +89,7 @@ test('a visitor starts from a share link with an e-mail address only', async ({ 
   await expect(page.getByTestId('profile-name')).toHaveValue('Mio')
 })
 
-test('a link\'s language opens the app in it for a new visitor, and leaves the address (Q59b)', async ({
+test('a link\'s language is the page\'s content language only, never the interface\'s, and leaves the address (Q59b)', async ({
   browser, request,
 }) => {
   test.setTimeout(180_000)
@@ -97,17 +97,17 @@ test('a link\'s language opens the app in it for a new visitor, and leaves the a
   await expect.poll(async () => (await request.get('/api/public/queries/qb.public.publication', {
     params: { 'p.publicationId': shared.publicationId } })).json()
     .then((page) => page.items?.length ?? 0), { timeout: 60_000 }).toBe(1)
-  // A browser in English that never opened the app: the link's Japanese wins.
+  // A browser in English, in the United States, that never opened the app: the link's Japanese (the quiz's) does not
+  // choose the interface's language (the requester, 2026-12-13: first by country, then only by the user's choice).
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+  await context.route('**/api/client/region', (route) => route.fulfill({ contentType: 'application/json',
+    body: JSON.stringify({ country: 'US', mainlandChina: false, known: true }) }))
   const page = await context.newPage()
   await page.goto(`/taker/p/${shared.publicationId}?lang=ja`)
   await expect(page.getByRole('heading', { name: shared.name })).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   expect(new URL(page.url()).search).toBe('')
-  await expectAccessible(page, 'share page in Japanese')
-  // Chosen now: a link in another language no longer changes it.
-  await page.goto(`/taker/p/${shared.publicationId}?lang=en`)
-  await expect(page.getByRole('heading', { name: shared.name })).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+  expect(await page.evaluate(() => localStorage.getItem('jabiz.language'))).not.toBe('ja')
+  await expectAccessible(page, 'share page opened by a Japanese link')
   await context.close()
 })

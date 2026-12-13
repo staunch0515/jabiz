@@ -139,8 +139,9 @@ describe('the account and its security (S38)', () => {
       .map((name) => name.textContent)
     expect(rows('account-sign-in')).toEqual(['名字', '邮箱', '密码'])
     expect(rows('account-security')).toEqual(['二次验证'])
-    expect(rows('account-mail')).toEqual(['必收', '待办提醒', '邮件语言'])
-    expect(rows('account-appearance')).toEqual(['页面语言', '外观', '提示音'])
+    // One language for the pages and the mail (the requester, 2026-12-13): no mail-language row of its own.
+    expect(rows('account-mail')).toEqual(['必收', '待办提醒'])
+    expect(rows('account-appearance')).toEqual(['语言', '外观', '提示音'])
 
     await waitFor(() => expect(valueOf('account-email')).toBe('lin@example.com · 已验证'))
     // No change of the address: the platform has none for oneself.
@@ -153,7 +154,6 @@ describe('the account and its security (S38)', () => {
     expect(valueOf('account-mail-always')).toBe('充值、发布的审核结果、发布被停止')
     // Q119v (R2, board S38): the row names the two "waiting for you" kinds, in the board's order.
     await waitFor(() => expect(valueOf('account-mail-reminders')).toBe('有学者等你确认领奖、有新对话时 · 开'))
-    await waitFor(() => expect(valueOf('account-mail-language')).toBe('中文'))
 
     const opens = async (button: string, block: string) => {
       await userEvent.click(await screen.findByTestId(button))

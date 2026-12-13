@@ -241,33 +241,11 @@ describe('㉚ Notifications', () => {
     mail('replies').click()
     await waitFor(() => expect(saved).toEqual([{ template: 'qb.conversation-reply', subscribed: true }]))
 
-    expect(screen.getByTestId('notify-language')).toHaveTextContent('邮件语言中文（和界面一样）')
+    // One language for the app and the mail (the requester, 2026-12-13): no mail-language row of its own.
+    expect(screen.queryByTestId('notify-language')).toBeNull()
     expect(screen.getByTestId('mail-footnote')).toHaveTextContent(
       '验证邮箱、重设密码、转账这类和账号有关的邮件总会发送。推送只在装了 App 或把网页加到主屏幕后才有。')
     await expectAccessible(container)
-  })
-
-  it('changes the mail language in a sheet, and says another language without "as the app"', async () => {
-    const saved: unknown[] = []
-    serve({
-      '/api/auth/mail/preferences': () => json(200, { templates: MAIL }),
-      '/api/auth/account/push': () => json(200, PUSH),
-      '/api/auth/account/locale': (body) => {
-        if (body) saved.push(body)
-        return json(200, body ? {} : { ...LANGUAGE, effective: 'ja', locale: 'ja' })
-      },
-    })
-    window.history.replaceState(null, '', '/account/mail')
-    render(<App />)
-    const row = await screen.findByTestId('notify-language')
-    await waitFor(() => expect(row).toHaveTextContent('邮件语言日本語'))
-    row.click()
-    const sheet = await screen.findByTestId('notify-language-sheet')
-    // As ⑬ and ⑲d: a handle, no × in the corner.
-    expect(within(sheet).queryByRole('button', { name: /close|关闭/i })).toBeNull()
-    expect(within(sheet).getByTestId('notify-language-ja')).toHaveAttribute('aria-current', 'true')
-    within(sheet).getByTestId('notify-language-zh').click()
-    await waitFor(() => expect(saved).toEqual([{ locale: 'zh' }]))
   })
 })
 
@@ -353,6 +331,25 @@ describe('㉜ App settings', () => {
       expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
     await expectAccessible()
+  })
+
+  it('picks the one language: the app\'s and, signed in, the mail\'s, without asking (the requester, 2026-12-13)', async () => {
+    const saved: unknown[] = []
+    serve({
+      '/api/dictionaries/urn:jabiz:dict:quizbuks:currency': () => json(200, [{ code: 'JPY', label: '日元' }]),
+      '/api/datasets/urn:jabiz:dataset:me:QbUserSettings/query': () => json(200, { items: [], offset: 0, limit: 1 }),
+      '/api/auth/account/locale': (body) => {
+        if (body) saved.push(body)
+        return json(200, body ? {} : { defaultLocale: 'en', effective: 'zh', locale: 'zh', languages: ['en', 'zh', 'ja'] })
+      },
+    })
+    window.history.replaceState(null, '', '/account/preferences')
+    render(<App />)
+    ;(await screen.findByTestId('prefs-language')).click()
+    ;(await screen.findByTestId('prefs-language-ja')).click()
+    await waitFor(() => expect(saved).toEqual([{ locale: 'ja' }]))
+    expect(localStorage.getItem('jabiz.language')).toBe('ja')
+    await changeLanguage('zh')
   })
 })
 

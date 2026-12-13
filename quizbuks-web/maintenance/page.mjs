@@ -2,8 +2,9 @@
 // every address while the application is down or the maintenance lock is set. Nothing may be loaded from the
 // application then, so the brand's mark, icon and colours, the illustration and the scripts are all inline.
 //
-// It shows one language, chosen in the browser: the link's ?lang=, else the language chosen in the app on this browser,
-// else the time zone's (Japan → ja; mainland China, Hong Kong, Macao, Taiwan → zh), else the browser's, else English.
+// It shows one language, chosen in the browser: a mailed link's ?ui= (the mail's language, platform D99; never ?lang=,
+// which is a shared quiz's content language), else the language chosen in the app on this browser, else (the server
+// that would know the country being down) the time zone's (Japan → ja; mainland China, Hong Kong, Macao, Taiwan → zh), else the browser's, else English.
 // Every 10 seconds it asks for the address that was opened again and, once that is no longer 503, loads it; quietly
 // (board ㊴ Maintenance, v59, Q122b: no countdown on the page). When the lock file holds a time (ISO 8601, DEPLOY.md),
 // Caddy gives it at /.maintenance/until and the page says when the app is expected back; otherwise it says nothing of it.
@@ -94,7 +95,7 @@ function chooser(names) {
   function known(l) { return l && LANGS.indexOf(l) >= 0 ? l : null; }
   function pick() {
     var l = null;
-    try { l = known(new URLSearchParams(location.search).get('lang')); } catch (e) {}
+    try { l = known(new URLSearchParams(location.search).get('ui')); } catch (e) {}
     if (l) return l;
     try { l = known(localStorage.getItem('jabiz.language')); } catch (e) {}
     if (l) return l;

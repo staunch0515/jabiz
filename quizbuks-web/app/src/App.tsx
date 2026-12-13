@@ -675,7 +675,7 @@ export default function App() {
             <Routes />
           </div>
           <MaintenanceRedirect />
-          {/* The account page's offer to send mail in the new interface language (offerMailLanguage). */}
+          {/* Notices of the pages (saved, failed, …). */}
           <Toaster />
           {/* Board ④: links to other sites open inside the app, × at the bottom back (the requester, 2026-12-11). */}
           <InAppBrowser />

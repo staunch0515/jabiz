@@ -9,11 +9,14 @@ describe('a link\'s language (Q59b)', () => {
     localStorage.clear()
   })
 
-  it('is the language of someone new to the app, and leaves the address', () => {
+  it('never becomes the interface\'s language, even for someone new to the app, and leaves the address', () => {
+    // The requester, 2026-12-13: the interface goes by country on a first visit, then by the user's own choice; the
+    // quiz's language on a share link, poster or invitation is the content's, for the page it opened.
     window.history.replaceState(null, '', '/p/pub-1?lang=zh&ref=poster#top')
     applyLinkLanguage()
-    expect(i18n.language).toBe('zh')
-    expect(localStorage.getItem('jabiz.language')).toBe('zh')
+    expect(i18n.language).toBe('en')
+    expect(localStorage.getItem('jabiz.language')).toBeNull()
+    expect(linkLanguageOf('/p/pub-1')).toBe('zh')
     expect(window.location.pathname + window.location.search + window.location.hash).toBe('/p/pub-1?ref=poster#top')
   })
 
@@ -28,6 +31,7 @@ describe('a link\'s language (Q59b)', () => {
     applyLinkLanguage()
     expect(i18n.language).toBe('en')
     expect(window.location.search).toBe('')
+    expect(linkLanguageOf('/p/pub-1')).toBeNull()
   })
 
   it('leaves an address without one as it is', () => {

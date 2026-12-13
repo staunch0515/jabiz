@@ -1258,18 +1258,15 @@ describe('a signed-in Taker', () => {
       .map((p) => (p.body as { params: { languages: string } }).params.languages)).not.toContain('en')
   })
 
-  it('asks before sending mail in the language the interface was switched to', async () => {
+  it('sends mail in the language the interface was switched to, without asking: one language (2026-12-13)', async () => {
     const { posted } = server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null,
       preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/account/preferences')
     render(<App />)
     await userEvent.click(await screen.findByTestId('prefs-language'))
     await userEvent.click(await screen.findByTestId('prefs-language-ja'))
-    // Nothing changes until the taker accepts (decision D49 item 3).
-    const accept = await screen.findByRole('button', { name: 'メールにも使う' })
-    expect(posted.filter((p) => p.path === '/api/auth/account/locale')).toEqual([])
-    await userEvent.click(accept)
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/account/locale', body: { locale: 'ja' } }))
+    expect(screen.queryByRole('button', { name: 'メールにも使う' })).toBeNull()
   })
 
   it('is sent home from the sign-up and password reset pages', async () => {
