@@ -238,10 +238,20 @@ public class MailTexts {
      * ({@code {entryUrl.<entry>}}, from configuration), the subject cut to the configured length.
      */
     public MailRenderer.Rendered render(MailTemplate template, String subject, String body, Map<String, String> values) {
+        return render(template, subject, body, values, null);
+    }
+
+    /**
+     * As {@link #render(MailTemplate, String, String, Map)} for a mail in {@code language}: its links into an entry's
+     * frontend name that language ({@code ui=}, decision D99 item 3).
+     */
+    public MailRenderer.Rendered render(MailTemplate template, String subject, String body, Map<String, String> values,
+        java.util.Locale language) {
         Map<String, String> filled = new LinkedHashMap<>(values);
         MailPlaceholders.of(subject + "\n" + body).stream().filter(MailTemplate::namedEntryUrl)
             .forEach(name -> filled.put(name, templates.entryUrl(MailTemplate.entryOf(name))));
-        return MailRenderer.render(subject, body, filled, template.urlSafePlaceholders(), limits.maxSubjectLength());
+        return MailRenderer.render(subject, body, filled, template.urlSafePlaceholders(), limits.maxSubjectLength(),
+            language);
     }
 
     /**

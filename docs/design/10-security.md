@@ -63,7 +63,7 @@
 
 | 实体 | 表 | 要点 | 数据视图权限（读 / 写） |
 |---|---|---|---|
-| `SecUser` | `sec_user_version` | `userName`（唯一）、`displayName`、`email`（可选，通知用，18 §5.4；非空时不区分大小写唯一，§15）、`locale`（可选，邮件语言，18 §5.6）、`tenantId`、`enabled`、`passwordHash`（**敏感**）、`verifiedEmail` / `emailVerifiedAt`（只由流程写，§15） | `security.user.read` / `security.user.write` |
+| `SecUser` | `sec_user_version` | `userName`（唯一）、`displayName`、`email`（可选，通知用，18 §5.4；非空时不区分大小写唯一，§15）、`locale`（可选，本人的语言：邮件与界面同一个，18 §5.6、D99）、`tenantId`、`enabled`、`passwordHash`（**敏感**）、`verifiedEmail` / `emailVerifiedAt`（只由流程写，§15） | `security.user.read` / `security.user.write` |
 | `SecUserMailPreference` | `sec_user_mail_preference_version` | `userId`、`template`、`subscribed`；唯一（用户, 模板）；只经 `SEC_MAIL_PREFERENCE_SET`（用户本人）写入，18 §5.6 | 同 `SecUser`（写入只经流程） |
 | `SecRole` | `sec_role_version` | `roleCode`（唯一）、`labels`（`jabiz.labels`）、`enabled`；可预定 | `security.role.read` / `security.role.write` |
 | `SecRolePermission` | `sec_role_permission_version` | `roleId` → `SecRole`、`permission`；唯一 `(roleId, permission)` | 同 `SecRole` |
@@ -88,7 +88,7 @@
 | `SEC_USER_ROLE_ASSIGN` / `SEC_ROLE_PERMISSION_ADD` / `SEC_USER_IDENTITY_LINK` | `security.user-role.write` / `security.role.write` / `security.user.identity.write` | 分配角色、角色增加权限、关联外部账号；受保护的须另一位管理员审批，其余当即写入（§16） |
 | `SEC_USER_UNLOCK` | `security.user.unlock` | 解除锁定 |
 | `SEC_BOOTSTRAP_ADMIN` | `security.bootstrap` | 只由平台在启动时执行（第 7 节） |
-| `SEC_USER_SET_LOCALE` | `auth.account`（不授予角色） | 本人设置邮件语言；只经 `POST /api/auth/account/locale` 执行（18 §5.6） |
+| `SEC_USER_SET_LOCALE` | `auth.account`（不授予角色） | 本人设置语言（邮件与界面，D99）；只经 `POST /api/auth/account/locale` 执行（18 §5.6） |
 | `SEC_MAIL_PREFERENCE_SET` | `auth.mail-preference`（不授予角色） | 本人开关通知邮件；只经退订链接与 `/api/auth/mail/preferences` 执行（18 §5.6） |
 | `SEC_ACCOUNT_SESSION_REVOKE` / `SEC_ACCOUNT_SESSIONS_REVOKE_OTHERS` | `auth.account`（不授予角色） | 本人结束自己当前入口的一个会话 / 其他全部会话；只经 `/api/auth/account/sessions/**` 执行（§15.9） |
 | `SEC_USER_SESSIONS_REVOKE` | `security.user.session.revoke`，近期二次验证 | 管理员结束某用户的一个或全部会话（全部入口），须填写原因；`SecUser` 上的行操作（§15.9） |
@@ -1211,7 +1211,7 @@ jabiz:
      可预占的账号照旧被接管（§15.11）。禁用的用户、守卫拒绝的照旧什么也不寄或在链接处拒绝。
   3. 无人使用的地址，入口开放注册：**开户链接**。打开后先"完成注册"，见下条。
 - **完成注册**：`POST /api/auth/email-link/check {token}` 是试运行（不使用令牌、不改变任何东西），答 `{signUp}`：为真时页面先请用户填显示名（必填，规则同注册）并显示应用的条款说明，
-  再以 `POST /api/auth/email-link/confirm {token, displayName, locale?}` 开户并登录（已验证、没有密码、入口的注册角色；邮件语言取 `locale`，没有则不设，同注册）。
+  再以 `POST /api/auth/email-link/confirm {token, displayName, locale?}` 开户并登录（已验证、没有密码、入口的注册角色；语言取请求链接时的、即该邮件的语言，邮件没有语言时才取 `locale`，D99 第 4 条）。
   开户链接缺显示名即 422 `REQUIRED`（`field: displayName`），**令牌不消费**；登录与加入链接不需要也不使用这两个值。
   `check` 只回答令牌的持有人（能读该邮箱的人），与 §15.7 的 `verify-email/check` 相同；限流计 `LINK`。
   `check` 同时答 `join`：为真时这是加入链接（已有账号、还没有该入口的注册角色），页面先说"这个邮箱已经有账号"再继续（17zz35）；这时还答 `email`（令牌的地址，只给持有令牌即能读该邮箱的人，邮件本身就写着它；

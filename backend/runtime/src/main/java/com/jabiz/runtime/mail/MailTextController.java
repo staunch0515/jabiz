@@ -168,7 +168,7 @@ class MailTextController {
             return Mono.zip(text, layouts.effective(locale)).map(found -> {
                 MailTexts.Text chosen = found.getT1();
                 MailRenderer.Rendered mail = layouts.wrap(texts.render(template, chosen.subject(), chosen.body(),
-                    texts.sampleValues(template)), found.getT2().layout());
+                    texts.sampleValues(template), locale), found.getT2().layout());
                 List<Violation> problems = body.subject() == null ? List.of()
                     : texts.problems(template, chosen.subject(), chosen.body());
                 return new MailTextPreviewResponse(mail.subject(), mail.text(), mail.html(), chosen.versionNo(),

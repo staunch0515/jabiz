@@ -97,29 +97,9 @@ describe('mail settings (phase 16s)', () => {
     await expect(setMailPreference('shop.other', false)).rejects.toBeInstanceOf(ApiError)
   })
 
-  describe('mailLanguageOffer', () => {
-    it('offers the new interface language when mail goes in another one, and changes nothing', async () => {
-      const calls = server({ 'GET /api/auth/account/locale': language('en') })
-      expect(await mailLanguageOffer('ja')).toBe('ja')
-      expect(calls.map((c) => c.method)).toEqual(['GET'])
-    })
-
-    it('offers nothing when mail goes in that language already, also by default', async () => {
-      server({ 'GET /api/auth/account/locale': language('en', null) })
-      expect(await mailLanguageOffer('en')).toBeNull()
-    })
-
-    it('offers nothing for a language mail cannot be in', async () => {
-      server({ 'GET /api/auth/account/locale': () => json(200, { locale: null, effective: 'en', languages: ['en'] }) })
-      expect(await mailLanguageOffer('zh')).toBeNull()
-    })
-
-    it('offers nothing without a session or when it cannot tell', async () => {
-      const calls = server({ 'GET /api/auth/account/locale': () => json(403, { status: 403, violations: [] }) })
-      expect(await mailLanguageOffer('ja')).toBeNull()
-      session.clear()
-      expect(await mailLanguageOffer('ja')).toBeNull()
-      expect(calls).toHaveLength(1)
-    })
+  it('offers nothing any more and asks nothing: the language switch sets both (decision D99)', async () => {
+    const calls = server({ 'GET /api/auth/account/locale': language('en') })
+    expect(await mailLanguageOffer('ja')).toBeNull()
+    expect(calls).toHaveLength(0)
   })
 })

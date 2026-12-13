@@ -2,6 +2,7 @@ package com.jabiz.runtime.security;
 
 import com.jabiz.entity.Violation;
 import com.jabiz.i18n.PlatformErrorCodes;
+import com.jabiz.i18n.PlatformLanguages;
 import com.jabiz.mail.MailCategory;
 import com.jabiz.mail.MailRecipient;
 import com.jabiz.mail.MailTemplate;
@@ -235,6 +236,18 @@ public class EmailLinkProcesses {
 
     // ---- the link ---------------------------------------------------------------------------------------------------
 
+    /**
+     * The language of an account a link opens (decision D99 item 4): the one the link was asked for in, which its mail
+     * went in, whatever browser opens it; the one the opening page names only for a mail recorded without one.
+     */
+    static String requestedLocale(AccountContext ctx) {
+        String mailed = ctx.mailParams().get(MailMessageParams.LOCALE);
+        if (PlatformLanguages.isSupported(mailed)) {
+            return mailed;
+        }
+        return PlatformLanguages.isSupported(ctx.locale()) ? ctx.locale() : null;
+    }
+
     static ProcessDefinition<OpenInput, OpenOutput, AccountContext> open(SignInEntries entries) {
         return ProcessDefinition.define(OPEN, 1, OpenInput.class, OpenOutput.class, AccountContext.class, pb -> pb
             .description("Uses a mailed sign-in link: proves the address, and opens the account where it may.")
@@ -394,8 +407,8 @@ public class EmailLinkProcesses {
         created.put("enabled", true);
         if (entry.unifiedSignIn()) {
             created.put("displayName", displayName);
-            created.put("locale", ctx.locale());
         }
+        created.put("locale", requestedLocale(ctx));
         Object userId = ctx.changes().insert(SecurityEntities.USER, created);
         for (EntityInstance role : roles.values()) {
             ctx.changes().insert(SecurityEntities.USER_ROLE, Map.of("userId", userId, "roleId", role.id()));
