@@ -106,6 +106,14 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
     public static final String LAUNCH = "launch";
 
     /**
+     * {@code endAt: max}: the longest a publication may run from its start ({@code PublishingLimits.MAX_RUNNING}).
+     * The official quizzes are the gates to becoming a scholar and a Sponsor and must stay open; their date is not
+     * known when the configuration is written (the requester, 2026-12-13: the longest window, republished before it
+     * ends, operations.md).
+     */
+    public static final String MAX = "max";
+
+    /**
      * @param index     its place in {@code operators}
      * @param isDefault {@code default: true}: the operator new sponsors go to
      * @param lead      the account key of its lead, who is also its own sponsor
@@ -117,6 +125,7 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * What the configuration adds to a publication of the package (the package carries no money or times).
      *
      * @param startAt {@link #LAUNCH} or a time with its offset
+     * @param endAt   {@link #MAX} or a time with its offset
      * @param prizeName the prize's name (Q123e), optional: without it the save takes the description's first sentence
      * @param digitalDelivery    a digital prize's delivery (Q119m): {@code POOL}, {@code SHARED} or
      *                           {@code SPONSOR_SENT}; null takes the package's
@@ -145,8 +154,11 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
             return LAUNCH.equals(startAt) ? launch : time(startAt);
         }
 
-        /** The end; null when not a time. */
-        public Instant end() {
+        /** The end, for a publication starting at {@code start}; null when not a time (or no start for {@link #MAX}). */
+        public Instant end(Instant start) {
+            if (MAX.equals(endAt)) {
+                return start == null ? null : start.plus(com.jabiz.quizbuks.publishing.PublishingLimits.MAX_RUNNING);
+            }
             return time(endAt);
         }
     }

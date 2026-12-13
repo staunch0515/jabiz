@@ -6,6 +6,7 @@ import com.jabiz.quizbuks.reward.DigitalCodeProcesses;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
 import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbApprovalRules;
+import com.jabiz.quizbuks.publishing.PublishingLimits;
 import com.jabiz.quizbuks.setup.QbParams;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -144,6 +145,20 @@ class QbFirstLaunchChecksTest {
         });
         assertThat(problems).anySatisfy(problem -> assertThat(problem.location())
             .isEqualTo("sponsors[0].publications.Spring quiz.rewardMethod"));
+    }
+
+    /** {@code endAt: max} runs the longest a publication may (the official quizzes stay open, 2026-12-13). */
+    @Test
+    void endAtMaxIsTheLongestRunFromTheStart() {
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        document.put("sponsors", List.of(
+            Map.of("operator", "tokyo", "package", "sponsors/tokyo/package.json", "rewardMethods",
+                List.of("OFFLINE_REDEEM"), "publications", publication("Spring quiz", "OFFLINE_REDEEM", "max"))));
+        assertThat(codes(check(document))).doesNotContain("endAt", "running");
+        QbFirstLaunchConfig.PublicationExtra extra = QbFirstLaunchConfig.of(config(document)).sponsors().get(0)
+            .publications().get("Spring quiz");
+        assertThat(extra.end(LAUNCH)).isEqualTo(LAUNCH.plus(PublishingLimits.MAX_RUNNING));
+        assertThat(extra.end(null)).isNull();
     }
 
     @Test

@@ -618,7 +618,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             if (extra.prizeName() != null) {
                 save.put("prizeName", extra.prizeName());
             }
-            save.put("endAt", extra.end().toString());
+            save.put("endAt", extra.end(start).toString());
             // No Kudos at the first launch (section 4): a budget of 0 is no budget.
             if (save.get("budgetCap") instanceof Number budget && budget.doubleValue() == 0) {
                 save.put("budgetCap", null);

@@ -62,45 +62,47 @@ sponsors:
         endAt: 2027-01-31T23:59+09:00      # 带时区；不能晚于开始后 366 天
       # 官方知识问答：platformNode 写下面 platformMap 中节点的 key，答完合格即点亮它；没有奖励，不写奖励的各项。
       # 只有运营商负责人自己的发起方（不写 account 的一项）能发布。每人只能答一次，所以合格线定得宽一些（6 题中 4 题）。
+      # endAt: max = 开始后平台允许的最长期限（366 天）：这些是成为学者、成为发起方的关，要一直开着。
+      # 到期前由官方账号复制并重新发布（operations.md 首次上线一段）；已经点亮的人不受影响。
       怎样成为学者:
         platformNode: scholar
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       怎样推荐朋友:
         platformNode: referrer
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       怎么答题:
         platformNode: how-to-answer
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       学分与奖励:
         platformNode: kudos-rewards
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       安全领奖:
         platformNode: safe-prizes
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       账号与隐私:
         platformNode: account-privacy
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       了解条款:
         platformNode: terms
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       学分转出:
         platformNode: payout
         startAt: launch
-        endAt: 2027-01-31T23:59+09:00
+        endAt: max
       # 成为发起方的知识问答（包中的 become-sponsor）不在平台图上（需求方 2026-12-13）：它是成为发起方之前的一关，
       # 由 sponsorGate 指定（受控参数 qb.become-sponsor.publication）。这个键在 1.3/quizbuks-124-become-sponsor 合入后才认得：
       # 合入后在包的 publications 中加上它的发布，再去掉下面的注释。
       # 怎样成为发起方:
       #   sponsorGate: true
       #   startAt: launch
-      #   endAt: 2027-01-31T23:59+09:00
+      #   endAt: max
 
 # 官方的平台技能图（㊸ v264）：学者按自己的界面语言看它；首发以系统身份建图、审核通过，
 # 等上面的官方知识问答上线后，把两个门槛参数指向这里 gate 标出的节点：

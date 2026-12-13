@@ -541,7 +541,7 @@ final class QbFirstLaunchChecks {
                     Map.of("max", com.jabiz.quizbuks.publishing.PrizeNames.LENGTH)));
             }
             Instant start = extra.start(launch);
-            Instant end = extra.end();
+            Instant end = extra.end(start);
             if (start == null) {
                 problems.add(new Problem(place + ".startAt", "startAt", null));
             }
