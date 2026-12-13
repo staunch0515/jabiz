@@ -114,13 +114,49 @@ export interface PublicCertificate {
   verifyKey: string
 }
 
+/** The head of a taker's public page (D-Q77-5b, board ⑮b): the name in the profile, when it was made, the passes. */
+export interface TakerProfile {
+  handle: string
+  displayName: string
+  joinedAt: string
+  passed: number
+}
+
+/** A graph on a taker's public page: its name, who drew it (none for the platform's), how many nodes lit of how many. */
+export interface TakerSkill {
+  treeId: string
+  ownerKind: string
+  name: I18nText | null
+  sponsorCompany: string | null
+  nodes: number
+  litNodes: number
+}
+
+/** The head of a page that is on; null when it is off or the name unknown (the page then does not exist). */
+export async function readTakerProfile(handle: string): Promise<TakerProfile | null> {
+  const [row] = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.takerProfile,
+    { handle: handle.toLowerCase() }, 1)
+  if (!row) return null
+  return { handle: String(row.handle ?? ''), displayName: String(row.displayName ?? ''),
+    joinedAt: String(row.joinedAt ?? ''), passed: Number(row.passed ?? 0) || 0 }
+}
+
+/** The graphs of a page that is on, the most lit first. */
+export async function readTakerSkills(handle: string): Promise<TakerSkill[]> {
+  const rows = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.takerSkills,
+    { handle: handle.toLowerCase() }, 100)
+  return rows.map((row) => ({ treeId: String(row.treeId ?? ''), ownerKind: String(row.ownerKind ?? ''),
+    name: i18nTextOf(row.name), sponsorCompany: row.sponsorCompany == null ? null : String(row.sponsorCompany),
+    nodes: Number(row.nodes ?? 0) || 0, litNodes: Number(row.litNodes ?? 0) || 0 }))
+}
+
 /**
  * The shared, unrevoked certificates of a page that is on (none when it is off or unknown): a node's, and Q77's still
  * valid at `now` (a node's has no end).
  */
 export async function readTakerPage(handle: string, now: number = serverNow()): Promise<PublicCertificate[]> {
   const rows = await publicQuery<PublicCertificate>(CERTIFICATE_TEMPLATE.takerPage, { handle: handle.toLowerCase() },
-    20)
+    100)
   return rows.filter((row) => row.validUntil == null || Date.parse(row.validUntil) > now).map(withNames)
 }
 

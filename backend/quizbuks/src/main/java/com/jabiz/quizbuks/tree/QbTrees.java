@@ -38,6 +38,8 @@ public final class QbTrees {
 
     /** A person's own lit records and revocations ({@code me:}). */
     public static final String MY_LITS = "urn:jabiz:dataset:me:" + LIT;
+    /** D-Q77-5b (board ⑮b): takers' lit records (which graph and node), for the public page's skills only. */
+    public static final String PUBLIC_LITS = "urn:jabiz:dataset:public:" + LIT;
     /** F-S2d: the nodes as the public pages read them (whether a node has prerequisites), templates only. */
     public static final String PUBLIC_NODES = "urn:jabiz:dataset:public:" + NODE;
     /**
