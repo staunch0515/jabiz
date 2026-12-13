@@ -221,10 +221,12 @@ class OfficialRetakeIT extends TreeItSupport {
             "decision", "APPROVE"));
         deliverEvents();
 
-        String failing = taker(newTaker("q126-site-fail"));
+        String failingId = newTaker("q126-site-fail");
+        String failing = taker(failingId);
         String failed = (String) start(failing, gate.publicationId()).get("attemptId");
         assertThat(submit(failing, failed, answers(true, false))).containsEntry("passed", false);
-        String passing = taker(newTaker("q126-site-pass"));
+        String passingId = newTaker("q126-site-pass");
+        String passing = taker(passingId);
         String fail = (String) start(passing, gate.publicationId()).get("attemptId");
         submit(passing, fail, answers(true, false));
         String pass = (String) start(passing, gate.publicationId()).get("attemptId");
@@ -236,6 +238,8 @@ class OfficialRetakeIT extends TreeItSupport {
             .satisfies(e -> assertThat(e).containsEntry("ref", pass).containsEntry("passed", true));
         // 已结束: once it has ended, the fail is not "answered", the pass is.
         clock.advance(java.time.Duration.ofDays(400));
+        failing = taker(failingId);
+        passing = taker(passingId);
         assertThat(past(failing, handle)).filteredOn(p -> gate.publicationId().equals(p.get("publicationId")))
             .singleElement().satisfies(p -> assertThat(p).containsEntry("answered", false));
         assertThat(past(passing, handle)).filteredOn(p -> gate.publicationId().equals(p.get("publicationId")))

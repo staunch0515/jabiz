@@ -31,6 +31,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "4",
       "version" : 2
     }, {
       "attemptId" : "#uuid:7",
@@ -61,6 +65,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "5",
       "version" : 2
     }, {
       "attemptId" : "#uuid:9",
@@ -91,6 +99,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 2
     } ],
     "QbQuizVersion" : [ {
@@ -149,6 +161,7 @@
       "endAt" : "2026-10-08T00:00:00Z",
       "name" : "One of each",
       "quizTitle" : "Numbers",
+      "introLead" : null,
       "cover" : null,
       "coverJa" : null,
       "coverZh" : null,
@@ -184,6 +197,9 @@
       "language" : "en",
       "rewardMethod" : "PLATFORM",
       "redeemDescription" : null,
+      "prizeName" : null,
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : null,
@@ -207,6 +223,7 @@
       "endAt" : "2026-10-08T00:00:00Z",
       "name" : "All six",
       "quizTitle" : "Numbers",
+      "introLead" : null,
       "cover" : null,
       "coverJa" : null,
       "coverZh" : null,
@@ -242,6 +259,9 @@
       "language" : "en",
       "rewardMethod" : "PLATFORM",
       "redeemDescription" : null,
+      "prizeName" : null,
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : null,

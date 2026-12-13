@@ -50,6 +50,8 @@
       "rewardMethod" : "DIGITAL_PRIZE",
       "redeemDescription" : null,
       "prizeName" : "A month of Capitals Premium",
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : "SHARED",
@@ -110,6 +112,8 @@
       "rewardMethod" : "DIGITAL_PRIZE",
       "redeemDescription" : null,
       "prizeName" : "A 1000 yen gift code",
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : "POOL",
@@ -170,6 +174,8 @@
       "rewardMethod" : "DIGITAL_PRIZE",
       "redeemDescription" : null,
       "prizeName" : "An online tea class",
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : "SPONSOR_SENT",
@@ -212,6 +218,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 2
     }, {
       "attemptId" : "#uuid:11",
@@ -242,6 +252,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 2
     }, {
       "attemptId" : "#uuid:14",
@@ -272,6 +286,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 2
     }, {
       "attemptId" : "#uuid:16",
@@ -302,6 +320,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "1",
       "version" : 2
     } ],
     "QbDigitalPrize" : [ {
