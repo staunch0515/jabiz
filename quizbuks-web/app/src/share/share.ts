@@ -56,11 +56,12 @@ export function rememberShareNext(path: string) {
   }
 }
 
-/** The page kept by {@link rememberShareNext}, if it is a publication's. */
+/** The page kept by {@link rememberShareNext}, if it is a publication's or becoming a Sponsor (Q124). */
 export function shareNext(): string | null {
   try {
     const path = window.sessionStorage.getItem(NEXT_KEY)
-    return path && /^\/p\/[^/?#]+$/.test(path) ? path : null
+    // Q124: also becoming a Sponsor with the push code the page came with (kept in the address, not on the device).
+    return path && (/^\/p\/[^/?#]+$/.test(path) || /^\/become-sponsor(\?op=[A-Za-z0-9_-]{1,16})?$/.test(path)) ? path : null
   } catch {
     return null
   }
