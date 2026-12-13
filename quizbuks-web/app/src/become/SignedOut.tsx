@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link2Off } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Bone, Loading } from '../frame/Placeholder'
 import { FitLine } from '../signin/FitLine'
 import { BrandMark } from '../qb/Illustrations'
 import { Redirect } from '../qb/router'
@@ -33,7 +34,9 @@ export function BecomeSponsorSignedOut({ search }: { search: string }) {
   const push = useQuery({ queryKey: ['qb', 'push-code', code], queryFn: () => readPushCode(code!), enabled: !!code,
     retry: false })
   if (!given) return <Redirect to={signInWith(BECOME_SPONSOR_PATH, '')} />
-  if (code && push.isPending) return null
+  if (code && push.isPending) {
+    return <Loading className="mx-auto w-full max-w-[600px] gap-3 px-4 pt-6"><Bone.Bar title width={60} /><Bone.Bar width={80} /></Loading>
+  }
   // A code that cannot be read is let through: the page after signing in asks again.
   if (code && (push.isError || push.data?.active)) return <Redirect to={signInWith(BECOME_SPONSOR_PATH, `?op=${code}`)} />
   return (
@@ -63,7 +66,7 @@ export function BecomeSponsorAbove({ next }: { next: string }) {
   const { code } = path === BECOME_SPONSOR_PATH ? pushCodeOf(`?${query}`) : { code: null }
   const push = useQuery({ queryKey: ['qb', 'push-code', code], queryFn: () => readPushCode(code!), enabled: !!code,
     retry: false })
-  if (code && push.isPending) return null
+  if (code && push.isPending) return <Loading className="gap-2"><Bone.Bar title width={60} /><Bone.Media className="h-16" /></Loading>
   const operator = push.data?.operatorName ?? null
   const brand = brandName(i18n.language)
   return (

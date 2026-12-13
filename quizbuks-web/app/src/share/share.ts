@@ -61,7 +61,7 @@ export function shareNext(): string | null {
   try {
     const path = window.sessionStorage.getItem(NEXT_KEY)
     // Q124: also becoming a Sponsor with the push code the page came with (kept in the address, not on the device).
-    return path && (/^\/p\/[^/?#]+$/.test(path) || /^\/become-sponsor(\?op=[A-Za-z0-9_-]{1,16})?$/.test(path)) ? path : null
+    return path && (/^\/p\/[^/?#]+$/.test(path) || /^\/become-sponsor(\?op=[0-9A-Z]{1,16})?$/.test(path)) ? path : null
   } catch {
     return null
   }

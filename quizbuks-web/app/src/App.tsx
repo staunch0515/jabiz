@@ -108,6 +108,7 @@ import { MaintenanceRedirect } from './maintenance'
 import { BecomeSponsorPage } from './become/BecomeSponsorPage'
 import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from './become/paths'
 import { BecomeSponsorSignedOut, pushLinkOf, pushLinkTarget } from './become/SignedOut'
+import { becomeSponsorHref, pushCodeOf } from './become/api'
 import { ScholarIntro } from './become/ScholarIntro'
 import { MapsPage } from './maps/MapsPage'
 import { questionsOf } from './qb/customItems'
@@ -262,7 +263,7 @@ function SignedIn({ path }: { path: string }) {
     // From a share link (Q15): the short welcome step, then back to the publication.
     if (itemPage(path)?.page === 'p') rememberShareNext(path)
     // Q124: and becoming a Sponsor, with the operator's code of the address.
-    if (path === BECOME_SPONSOR_PATH) rememberShareNext(path + window.location.search)
+    if (path === BECOME_SPONSOR_PATH) rememberShareNext(becomeSponsorHref(pushCodeOf(window.location.search).code))
     return <Redirect to={WELCOME} />
   }
   if (complete && path === WELCOME) return <Redirect to={HOME} />

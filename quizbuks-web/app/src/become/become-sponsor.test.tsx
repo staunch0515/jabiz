@@ -247,8 +247,17 @@ describe('㉕+f not passed', () => {
     await expectAccessible(container)
     await userEvent.click(screen.getByTestId('become-sponsor-retry'))
     await waitFor(() => expect(startAttempt).toHaveBeenCalled())
-    // Another round carries the last one's code (the server's): the page sends none.
-    expect(startAttempt.mock.calls[0]![4]).toBeUndefined()
+    // Without a code in the address the next round carries the last one's (the server's): the page sends none.
+    expect(startAttempt.mock.calls[0]![4] ?? null).toBeNull()
+  })
+  it('"再挑战" sends the code the page was opened with: the code scanned decides (decision 3)', async () => {
+    readBecomeSponsor.mockResolvedValue(state({ attemptId: 'a1', attemptStatus: 'SUBMITTED', round: 1 }))
+    readAttemptResult.mockResolvedValue(result(30, false))
+    startAttempt.mockReturnValue(new Promise(() => {}))
+    draw(<BecomeSponsorPage country="JP" />, '?op=K7M2P9Q4RT')
+    await userEvent.click(await screen.findByTestId('become-sponsor-retry'))
+    await waitFor(() => expect(startAttempt).toHaveBeenCalled())
+    expect(startAttempt.mock.calls[0]![4]).toBe('K7M2P9Q4RT')
   })
   it('"重看视频" shows the video and the rules again, with the start', async () => {
     readBecomeSponsor.mockResolvedValue(state({ attemptId: 'a1', attemptStatus: 'EXPIRED', round: 2, codeGiven: false }))

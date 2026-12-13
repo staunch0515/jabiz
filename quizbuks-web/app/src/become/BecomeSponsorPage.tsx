@@ -71,7 +71,7 @@ export function BecomeSponsorPage({ country }: { country: string | null }) {
     return <NotOpen />
   }
   const finished = !!s.attemptId && !inProgress
-  if (finished && !rewatch) return <Failed state={s} onRewatch={() => setRewatch(true)} />
+  if (finished && !rewatch) return <Failed state={s} code={given ? code : null} onRewatch={() => setRewatch(true)} />
   return <Intro state={s} code={given ? code : null} country={country} resume={inProgress} autoplay={rewatch} />
 }
 
@@ -325,7 +325,7 @@ function ResultHead({ state, country }: { state: BecomeSponsorState; country: st
 }
 
 /** ㉕+f: not passed; again as often as wanted, each time shuffled anew (the server's), or the video again. */
-function Failed({ state, onRewatch }: { state: BecomeSponsorState; onRewatch: () => void }) {
+function Failed({ state, code, onRewatch }: { state: BecomeSponsorState; code: string | null; onRewatch: () => void }) {
   const { t } = useTranslation(APP)
   const start = useStartAttempt()
   return (
@@ -337,9 +337,11 @@ function Failed({ state, onRewatch }: { state: BecomeSponsorState; onRewatch: ()
         </Alert>
       )}
       <Foot>
-        {/* Another round carries the code of the last one (the server's): none is sent here. */}
+        {/* Another round carries the code the page came with (decision 3: the code scanned decides); without one,
+            the server carries the last round's. */}
         <Button className={MAIN_PILL} disabled={start.isPending}
-          onClick={() => start.mutate({ publicationId: state.publicationId!, language: null })} data-testid="become-sponsor-retry">
+          onClick={() => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code })}
+          data-testid="become-sponsor-retry">
           {start.isPending && <Spinner />}
           {start.busy ? t('play.busy') : t('become.sponsor.retry')}
         </Button>

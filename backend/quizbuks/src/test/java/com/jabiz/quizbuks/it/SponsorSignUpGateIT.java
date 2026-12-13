@@ -55,6 +55,8 @@ class SponsorSignUpGateIT extends TreeItSupport {
     private static final Pattern JOIN_LINK = Pattern.compile(
         "https://quizbuks\\.example\\.com/sponsor/auth/join\\?entry=sponsor&token=([A-Za-z0-9_-]+)");
     private static final AtomicInteger ADDRESSES = new AtomicInteger();
+    /** A Sponsor onboarded before the gate was named (the tests share the schema, in order). */
+    private static String onboardedBeforeTheGate;
 
     /** Anonymous requests, each test from an address of its own (the mock server has no connections). */
     private WebTestClient web;
@@ -127,6 +129,8 @@ class SponsorSignUpGateIT extends TreeItSupport {
     @org.junit.jupiter.api.Order(1)
     void registeringAtTheSponsorEntryNeedsTheGateQuizPassed() {
         // Before the gate is named: registration and the mailed join stay as they were (open).
+        // A Sponsor onboarded now never passes the gate quiz (aSponsorAlreadyIsMailedTheLinkWithoutAPass).
+        onboardedBeforeTheGate = newSponsor(unique("q124-already"));
         String early = address("gate-early");
         String earlyId = registeredTaker(early);
         askToJoin(early);
@@ -206,6 +210,19 @@ class SponsorSignUpGateIT extends TreeItSupport {
         Map<String, Object> session = anonymous("/api/auth/email-link/confirm", Map.of("token", link.group(1)))
             .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         assertThat(session).containsEntry("status", "SIGNED_IN");
+    }
+
+    /**
+     * Q124 (board ㉕+g): a Sponsor already, onboarded before the gate (no pass), is mailed the link to open the Sponsor
+     * app on a computer too.
+     */
+    @Test
+    @org.junit.jupiter.api.Order(3)
+    void aSponsorAlreadyIsMailedTheLinkWithoutAPass() {
+        sponsorGate();
+        assertThat(onboardedBeforeTheGate).as("onboarded by the first test, before the gate was named").isNotNull();
+        assertThat(run(com.jabiz.quizbuks.identity.BecomeSponsorLinks.SEND, taker(onboardedBeforeTheGate), Map.of()))
+            .containsKey("sent");
     }
 
     /** Mail received at the address, oldest first. */

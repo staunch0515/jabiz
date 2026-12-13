@@ -9,6 +9,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.play.BecomeSponsorPass;
 import com.jabiz.runtime.mail.SendMail;
+import com.jabiz.runtime.process.steps.QueryEntities;
 
 import com.jabiz.runtime.EntityInstance;
 import java.time.Duration;
@@ -77,8 +78,13 @@ public final class BecomeSponsorLinks {
             CallerChecks.refuseBanned(pb);
             BecomeSponsorPass.load(pb, BecomeSponsorLinks::caller, ctx -> true);
             AccountEditing.loadUser(pb, BecomeSponsorLinks::caller);
+            // A Sponsor already (board ㉕+g) is mailed the link too: one onboarded before the gate never passed it.
+            pb.step("Load the caller's Sponsor account", QueryEntities.<ProcessContext>of(
+                QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> AccountEditing.ofUser(caller(ctx)),
+                AccountEditing.SPONSORS));
             pb.compute("Passed the gate quiz", (metadata, ctx) -> {
-                if (BecomeSponsorPass.gated(ctx) && BecomeSponsorPass.passed(ctx) == null) {
+                boolean sponsor = !AccountEditing.list(ctx, AccountEditing.SPONSORS).isEmpty();
+                if (!sponsor && BecomeSponsorPass.gated(ctx) && BecomeSponsorPass.passed(ctx) == null) {
                     ctx.reject(new Violation(null, AccountCodes.SPONSOR_APPLY_GATE, "Pass the quiz of becoming a "
                         + "Sponsor first", Map.of()));
                 }
