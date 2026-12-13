@@ -297,6 +297,9 @@ public final class NodeCertificates {
             if (achievement == null) {
                 continue; // an achievement is never deleted; read again next time
             }
+            if (conditionOnly(achievement)) {
+                continue; // only conditions read it (the platform's levels): no certificate, ever
+            }
             String awardId = String.valueOf(award.id());
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("userId", subjectId(ctx));
@@ -315,6 +318,20 @@ public final class NodeCertificates {
             written++;
         }
         ctx.put(WRITTEN, written);
+    }
+
+    /** Whether an achievement is one only conditions read ({@code RecordRule.conditionOnly}): it issues no certificate. */
+    static boolean conditionOnly(EntityInstance achievement) {
+        Object rule = achievement.get("recordRule");
+        if (rule == null) {
+            return false;
+        }
+        try {
+            return com.jabiz.quizbuks.achievement.RecordRule.parse(
+                com.jabiz.quizbuks.tree.TreeProcesses.parse(String.valueOf(rule))).conditionOnly();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** The holder's name as shown now: a Taker's display name, a Sponsor's company; {@code -} when there is none. */

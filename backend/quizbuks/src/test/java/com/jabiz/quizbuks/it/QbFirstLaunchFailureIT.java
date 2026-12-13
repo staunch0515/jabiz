@@ -77,6 +77,10 @@ class QbFirstLaunchFailureIT extends PostgresIntegrationTest {
         assertThat(query("SELECT 1 FROM qb_sponsor_page")).hasSize(1);
         // Only the official platform map's approval (before the sponsors) ran, not the content's or the publications'.
         assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'QB_FIRST_LAUNCH_APPROVE'")).hasSize(1);
-        assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'QB_FIRST_LAUNCH_GATE'")).isEmpty();
+        // Only the official Sponsor was named before the map (its achievements need it); no gate was.
+        assertThat(query("SELECT 1 FROM op_process WHERE process_name = 'QB_FIRST_LAUNCH_GATE'")).hasSize(1);
+        assertThat(query("SELECT 1 FROM sys_param_version WHERE param_key IN (?, ?)",
+            com.jabiz.quizbuks.setup.QbParams.TREE_GATE_SCHOLAR, com.jabiz.quizbuks.setup.QbParams.TREE_GATE_REFERRER))
+            .isEmpty();
     }
 }

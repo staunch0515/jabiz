@@ -61,34 +61,132 @@ sponsors:
         startAt: launch                   # launch = 首发运行的时刻；也可写 2026-12-01T09:00+09:00
         endAt: 2027-01-31T23:59+09:00      # 带时区；不能晚于开始后 366 天
       # 官方知识问答：platformNode 写下面 platformMap 中节点的 key，答完合格即点亮它；没有奖励，不写奖励的各项。
-      # 只有运营商负责人自己的发起方（不写 account 的一项）能发布。
+      # 只有运营商负责人自己的发起方（不写 account 的一项）能发布。每人只能答一次，所以合格线定得宽一些（6 题中 4 题）。
       怎样成为学者:
         platformNode: scholar
         startAt: launch
         endAt: 2027-01-31T23:59+09:00
-      怎样成为发起方:
-        platformNode: sponsor
+      怎样推荐朋友:
+        platformNode: referrer
         startAt: launch
         endAt: 2027-01-31T23:59+09:00
+      怎么答题:
+        platformNode: how-to-answer
+        startAt: launch
+        endAt: 2027-01-31T23:59+09:00
+      学分与奖励:
+        platformNode: kudos-rewards
+        startAt: launch
+        endAt: 2027-01-31T23:59+09:00
+      安全领奖:
+        platformNode: safe-prizes
+        startAt: launch
+        endAt: 2027-01-31T23:59+09:00
+      账号与隐私:
+        platformNode: account-privacy
+        startAt: launch
+        endAt: 2027-01-31T23:59+09:00
+      了解条款:
+        platformNode: terms
+        startAt: launch
+        endAt: 2027-01-31T23:59+09:00
+      学分转出:
+        platformNode: payout
+        startAt: launch
+        endAt: 2027-01-31T23:59+09:00
+      # 成为发起方的知识问答（包中的 become-sponsor）不在平台图上（需求方 2026-12-13）：它是成为发起方之前的一关，
+      # 由 sponsorGate 指定（受控参数 qb.become-sponsor.publication）。这个键在 1.3/quizbuks-124-become-sponsor 合入后才认得：
+      # 合入后在包的 publications 中加上它的发布，再去掉下面的注释。
+      # 怎样成为发起方:
+      #   sponsorGate: true
+      #   startAt: launch
+      #   endAt: 2027-01-31T23:59+09:00
 
-# 官方的平台技能图（㊸）：成为学者、成为发起方都要先答官方的知识问答点亮它的节点（需求方 2026-12-13）。
-# 首发以系统身份建图、审核通过，等上面的官方知识问答上线后，把两个门槛参数指向这里 gate 标出的节点：
-#   gate: scholar      → qb.tree.gate.scholar-node（成为学者：点亮之前不能答发起方的知识问答）
-#   gate: sponsorApply → qb.tree.gate.sponsor-apply-node（成为发起方：App 中申请与 /sponsor/ 注册都要先点亮）
+# 官方的平台技能图（㊸ v264）：学者按自己的界面语言看它；首发以系统身份建图、审核通过，
+# 等上面的官方知识问答上线后，把两个门槛参数指向这里 gate 标出的节点：
+#   gate: scholar  → qb.tree.gate.scholar-node（成为学者：点亮之前不能答发起方的知识问答）
+#   gate: referrer → qb.tree.gate.referrer-node（可以推荐：点亮之后分享出去的链接才带上自己）
 # 两个 gate 都必须有，且各有一个 platformNode 指向它的官方知识问答；正式环境没有本段即校验失败。
-# condition 不写 = 答绑定的知识问答合格即点亮；写法同发起方包中图的节点。
-# 图名与每个节点的名称都要写全平台的三种语言（zh、ja、en），缺一种即校验失败：学者按自己的界面语言看它们。
-# 两份官方知识问答同样要提供三种语言（包中知识问答的 translations 与发布的 languages / translations），否则校验失败。
+# condition 不写 = 答绑定的知识问答合格即点亮；写法同发起方包中图的节点，另可用 {achievement: <下面成就的 key>}。
+# beforeAnswer: true 的条件要在答题之前满足（只能写在最外层的 ALL 中）。
+# 图名、节点名与成就名都要写全三种语言（zh、ja、en），官方知识问答同样要提供三种语言，否则校验失败。
 platformMap:
   name: {zh: 平台的技能图, ja: プラットフォームのスキルマップ, en: Platform skill map}
   nodes:
     - key: scholar
-      name: {zh: 成为学者, ja: テイカーになる, en: Become a Taker}
+      name: {zh: 学者, ja: テイカー, en: Taker}
       gate: scholar
-    - key: sponsor
-      name: {zh: 成为发起方, ja: 主催者になる, en: Become a Sponsor}
-      gate: sponsorApply
+    - key: referrer
+      name: {zh: 可以推荐, ja: 紹介できる, en: Can refer friends}
+      gate: referrer
+      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
+    - key: how-to-answer
+      name: {zh: 怎么答题, ja: クイズの答え方, en: How to answer}
+      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
+    - key: kudos-rewards
+      name: {zh: 学分与奖励, ja: クドスと報酬, en: Kudos and rewards}
+      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
+    - key: safe-prizes
+      name: {zh: 安全领奖, ja: 安心して受け取る, en: Collecting safely}
+      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
+    - key: account-privacy
+      name: {zh: 账号与隐私, ja: アカウントとプライバシー, en: Account and privacy}
+      condition: {op: ALL, items: [{node: scholar, beforeAnswer: true}, {passed: true}]}
+    - key: terms
+      name: {zh: 了解条款, ja: 規約を知る, en: Know the rules}
+      condition: {op: ALL, items: [{node: how-to-answer, beforeAnswer: true}, {passed: true}]}
+    # 学分转出：账号与隐私，加上学分与奖励、安全领奖中的至少一个（㊸ 的虚线）。
+    - key: payout
+      name: {zh: 学分转出, ja: クドスの引き出し, en: Paying out Kudos}
+      condition:
+        op: ALL
+        items:
+          - {node: account-privacy, beforeAnswer: true}
+          - {op: AT_LEAST, n: 1, items: [{node: kudos-rewards}, {node: safe-prizes}]}
+          - {passed: true}
+    # 等级：成为学者之后合格的次数（任何发起方的知识问答都算，成为学者的那一次不算）到了即自动点亮，不用答题。
+    - key: level2
+      name: {zh: 2级, ja: レベル 2, en: Level 2}
+      condition: {op: ALL, items: [{node: scholar}, {achievement: lv2}]}
+    - key: level3
+      name: {zh: 3级, ja: レベル 3, en: Level 3}
+      condition: {op: ALL, items: [{node: level2}, {achievement: lv3}]}
+    - key: level4
+      name: {zh: 4级, ja: レベル 4, en: Level 4}
+      condition: {op: ALL, items: [{node: level3}, {achievement: lv4}]}
+    - key: level5
+      name: {zh: 5级, ja: レベル 5, en: Level 5}
+      condition: {op: ALL, items: [{node: level4}, {achievement: lv5}]}
+  # 官方发起方（默认运营商的负责人）的成就，按答题记录自动得到；recordRule 的写法同发起方页面的"挑战与成就"：
+  #   passed: N            合格 N 次
+  #   allPublishers: true  任何发起方的知识问答都算（只有官方发起方能这样写）
+  #   sinceScholar: true   只算成为学者（点亮 gate: scholar 的节点）之后的
+  #   conditionOnly: true  只供上面的条件使用：不列在成就中、不颁发证书、不通知
+  achievements:
+    - key: first-pass
+      name: {zh: 初次合格, ja: はじめての合格, en: First pass}
+      description: {zh: 成为学者之后第一次合格, ja: テイカーになってから初めて合格した, en: Your first pass as a Taker}
+      recordRule: {passed: 1, allPublishers: true, sinceScholar: true}
+    - key: keen-learner
+      name: {zh: 勤学不倦, ja: 学び続ける人, en: Keen learner}
+      description: {zh: 成为学者之后合格 5 次, ja: テイカーになってから 5 回合格した, en: Five passes as a Taker}
+      recordRule: {passed: 5, allPublishers: true, sinceScholar: true}
+    - key: lv2
+      name: {zh: 成为学者之后合格 3 次, ja: テイカーになってから 3 回合格, en: 3 passes as a Taker}
+      recordRule: {passed: 3, allPublishers: true, sinceScholar: true, conditionOnly: true}
+    - key: lv3
+      name: {zh: 成为学者之后合格 10 次, ja: テイカーになってから 10 回合格, en: 10 passes as a Taker}
+      recordRule: {passed: 10, allPublishers: true, sinceScholar: true, conditionOnly: true}
+    - key: lv4
+      name: {zh: 成为学者之后合格 30 次, ja: テイカーになってから 30 回合格, en: 30 passes as a Taker}
+      recordRule: {passed: 30, allPublishers: true, sinceScholar: true, conditionOnly: true}
+    - key: lv5
+      name: {zh: 成为学者之后合格 100 次, ja: テイカーになってから 100 回合格, en: 100 passes as a Taker}
+      recordRule: {passed: 100, allPublishers: true, sinceScholar: true, conditionOnly: true}
 
 # 参数：只能写首发可设的键（启动日志列出清单；金额与资金开关不能写）。没有要改的可以整段删去。
 params:
   qb.ai.sponsor.daily-jobs: 5
+  # 中国大陆能播放的视频网站与主机：官方知识问答的视频在平台自己的主机上，要在它们上架之前登记，
+  # 否则中国大陆（和查不到地址）的人不能答（发布上架时冻结"含境外视频"）。测试系统写它自己的视频主机。
+  qb.video.mainland-accessible-sites: bilibili,youku,tencent,videos.quizbuks.com

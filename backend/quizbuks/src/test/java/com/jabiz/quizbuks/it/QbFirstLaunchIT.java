@@ -232,7 +232,7 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
             + " n.tree_id AND v.status = 'ACTIVE' JOIN qb_tree_node_def d ON d.version_id = v.version_id"
             + " AND d.node_id = n.node_id WHERE n.tree_id = ? AND n.active", map)
             .forEach(row -> nodes.put(String.valueOf(row.get("name")), String.valueOf(row.get("node_id"))));
-        assertThat(nodes).containsOnlyKeys("Become a scholar", "Become a Sponsor");
+        assertThat(nodes).containsOnlyKeys("Become a scholar", "Can refer friends", "Level 2");
         List<Map<String, Object>> official = publications.stream().filter(row -> map.equals(row.get("tree_id")))
             .toList();
         assertThat(official).hasSize(2).allSatisfy(row -> {
@@ -243,17 +243,31 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
                     ((java.math.BigDecimal) tier.get("reward")).signum()).isZero());
         });
         assertThat(official).extracting(row -> row.get("tree_node_id"))
-            .containsExactlyInAnyOrderElementsOf(nodes.values());
+            .containsExactlyInAnyOrder(nodes.get("Become a scholar"), nodes.get("Can refer friends"));
         assertThat(String.valueOf(param(QbParams.TREE_GATE_SCHOLAR)))
             .contains(map + "/" + nodes.get("Become a scholar"));
-        assertThat(String.valueOf(param(QbParams.TREE_GATE_SPONSOR_APPLY)))
-            .contains(map + "/" + nodes.get("Become a Sponsor"));
+        assertThat(String.valueOf(param(QbParams.TREE_GATE_REFERRER)))
+            .contains(map + "/" + nodes.get("Can refer friends"));
+        // Becoming a Sponsor is off the map (the requester, 2026-12-13): the run no longer names its old gate.
+        assertThat(param(QbParams.TREE_GATE_SPONSOR_APPLY)).isNull();
+        // The official Sponsor is Tokyo's lead, and its achievements are on the map: the condition-only one holds the
+        // level's condition, listed nowhere and with no certificate (the requester, 2026-12-13).
+        assertThat(String.valueOf(param(QbParams.ACHIEVEMENT_OFFICIAL_OWNER))).contains(tokyo);
+        List<Map<String, Object>> achievements = query("SELECT name->>'en' AS name, record_rule, owner_id"
+            + " FROM qb_achievement");
+        assertThat(achievements).extracting(row -> String.valueOf(row.get("name")))
+            .containsExactlyInAnyOrder("First pass", "2 passes as a Taker");
+        assertThat(achievements).allSatisfy(row -> assertThat(String.valueOf(row.get("owner_id"))).isEqualTo(tokyo));
+        assertThat(achievements).filteredOn(row -> "2 passes as a Taker".equals(row.get("name")))
+            .singleElement().satisfies(row -> assertThat(String.valueOf(row.get("record_rule")))
+                .contains("conditionOnly", "sinceScholar", "allPublishers"));
         assertThat(String.valueOf(param(QbParams.REWARD_DEFAULT_METHODS))).contains("DIGITAL_PRIZE,OFFLINE_REDEEM");
         // Both gates and the default methods were proposed by the system and published by the first launch.
         assertThat(latest("sys_control_change_version", "change_id", "true")).filteredOn(row ->
                 QbParams.TREE_GATE_SCHOLAR.equals(row.get("target_key"))
-                || QbParams.TREE_GATE_SPONSOR_APPLY.equals(row.get("target_key")))
-            .hasSize(2).allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
+                || QbParams.TREE_GATE_REFERRER.equals(row.get("target_key"))
+                || QbParams.ACHIEVEMENT_OFFICIAL_OWNER.equals(row.get("target_key")))
+            .hasSize(3).allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
 
         // The images are stored as uploaded by the sponsors (avatar, cover and the question's image each).
         assertThat(query("SELECT uploaded_by FROM sys_file")).extracting(row -> String.valueOf(row.get("uploaded_by")))

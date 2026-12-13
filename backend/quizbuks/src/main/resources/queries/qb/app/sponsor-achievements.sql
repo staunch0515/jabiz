@@ -109,6 +109,10 @@ LEFT JOIN LATERAL (
 ) mh ON true
 LEFT JOIN {{QbAchievementTally}} t
     ON t.{{QbAchievementTally.ownerId}} = a.{{QbAchievement.ownerId}}
-   AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'))
+   AND t.{{QbAchievementTally.scopeKey}} = concat_ws('|', 'tree:' || (r.rule ->> 'treeId'), 'since:' || (r.rule ->> 'since'),
+                                                    CASE WHEN r.rule ->> 'allPublishers' = 'true' THEN 'all' END,
+                                                    CASE WHEN r.rule ->> 'sinceScholar' = 'true' THEN 'scholar' END)
 WHERE a.{{QbAchievement.ownerId}} = (SELECT ownerId FROM owner)
+  -- An achievement only conditions read (RecordRule#conditionOnly, the platform's levels) is never listed.
+  AND (r.rule ->> 'conditionOnly') IS DISTINCT FROM 'true'
   AND (a.{{QbAchievement.status}} = 'ACTIVE' OR mh.awardedAt IS NOT NULL)

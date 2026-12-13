@@ -18,6 +18,8 @@ public final class AchievementCodes {
     public static final String RULE_INVALID = "QB_ACHIEVEMENT_RULE_INVALID";
     /** Q118d: the rule is limited to a map that is not the owner's. */
     public static final String RULE_TREE = "QB_ACHIEVEMENT_RULE_TREE";
+    /** The rule has an item only the official Sponsor's achievements may have (RecordRule#OFFICIAL_ITEMS). */
+    public static final String RULE_OFFICIAL = "QB_ACHIEVEMENT_RULE_OFFICIAL";
 
     /** Q118d-2: the award is revoked already. */
     public static final String ALREADY_REVOKED = "QB_ACHIEVEMENT_ALREADY_REVOKED";
@@ -31,6 +33,7 @@ public final class AchievementCodes {
     public static final String REAWARD_NO_RULE = "QB_ACHIEVEMENT_REAWARD_NO_RULE";
 
     public static final List<String> CODES = List.of(NAME_REQUIRED, LIMIT, CHANGED, RETIRED, RULE_INVALID, RULE_TREE,
+        RULE_OFFICIAL,
         ALREADY_REVOKED, REVOKE_PENDING, REVOKE_OWN, REAWARD_RUNNING, REAWARD_NO_RULE);
 
     private AchievementCodes() {

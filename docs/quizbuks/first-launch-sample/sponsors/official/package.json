@@ -1,7 +1,7 @@
 {
   "format": "quizbuks.sponsor-package",
   "version": 2,
-  "exportedAt": "2026-11-21T00:00:00Z",
+  "exportedAt": "2026-12-13T00:00:00Z",
   "profile": {
     "format": "quizbuks-profile",
     "schema": 1,
@@ -246,26 +246,33 @@
       "key": "become-scholar",
       "versions": [
         {
-          "key": "scholar-v1",
+          "key": "become-scholar-v1",
           "label": "v1",
           "topics": [],
           "customTopics": [],
           "file": {
             "format": "quizbuks.quiz",
-            "formatVersion": 3,
-            "exportedAt": "2026-11-21T00:00:00Z",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
             "quiz": {
               "kind": "QUIZ",
               "title": "怎样成为学者",
-              "intro": null,
+              "intro": "看完平台的介绍视频，答对这几道题，就成为学者：可以挑战发起方的知识问答、领取奖励。",
               "timeLimitSec": null,
               "cover": null,
               "language": "zh"
             },
-            "materials": [],
+            "materials": [
+              {
+                "kind": "VIDEO_LINK",
+                "title": "QuizBuks 介绍",
+                "url": "https://videos.quizbuks.com/quizbuks/dc14dc8a4d854e0c.mp4",
+                "watchToAnswer": false
+              }
+            ],
             "questions": [
               {
-                "stem": "在这里答题的人叫什么？",
+                "stem": "在 QuizBuks 答题的人叫什么？",
                 "image": null,
                 "points": 1,
                 "selection": null,
@@ -276,29 +283,132 @@
                     "correct": true
                   },
                   {
+                    "text": "会员",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
                     "text": "顾问",
                     "image": null,
                     "correct": false
                   }
-                ]
+                ],
+                "explanation": "答题的一方叫学者，出题的一方叫发起方，两者位置平等。"
               },
               {
-                "stem": "答题之前要看什么？",
+                "stem": "成为学者之后可以做什么？",
                 "image": null,
                 "points": 1,
                 "selection": null,
                 "options": [
                   {
-                    "text": "发起方给出的视频与说明",
+                    "text": "只能看视频，不能答题",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "挑战发起方的知识问答，合格后领取奖励",
                     "image": null,
                     "correct": true
                   },
                   {
-                    "text": "什么都不用看",
+                    "text": "替发起方审核别人的答案",
                     "image": null,
                     "correct": false
                   }
-                ]
+                ],
+                "explanation": "点亮「学者」之前，只能看看；点亮之后，就能挑战发起方的知识问答，合格即按规则得到奖励。"
+              },
+              {
+                "stem": "奖励有几种方式？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "一种：只有学分",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "两种：学分和现金",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "四种：平台支付学分、现金、到店兑换、电子奖品",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "每个知识问答在「规则」标签里写明奖励的方式；不论哪种，都写着「值 N 学分」，方便比较。"
+              },
+              {
+                "stem": "同一个知识问答，每人可以答几次？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "一次",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "三次",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不限次数",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "每个知识问答每人只有一次机会，所以开始之前先看好资料和规则。"
+              },
+              {
+                "stem": "答题时，AI 问题解答会帮你选答案吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "会，直接告诉正确答案",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不会，它只解答使用上的问题，不帮答题",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "AI 问题解答只帮你弄清怎么使用 QuizBuks，不替你答题；分享答案或用工具代答会被取消资格。"
+              },
+              {
+                "stem": "不想再看到某个发起方的内容，可以怎么做？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "屏蔽这个发起方，屏蔽一定生效",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "没有办法，发起方付了钱就会一直出现",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "只能删除账号",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "在「设置 → 屏蔽与主题」可以屏蔽发起方；发起方付多少钱都越不过你的屏蔽。"
               }
             ],
             "files": {},
@@ -306,41 +416,2165 @@
               "ja": {
                 "texts": {
                   "title": "テイカーになるには",
-                  "q1.stem": "ここでクイズに答える人は何と呼ばれますか？",
+                  "intro": "プラットフォームの紹介動画を見て、この問題に答えるとテイカーになれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。",
+                  "q1.stem": "QuizBuks でクイズに答える人は何と呼ばれますか？",
+                  "q1.explanation": "答える側はテイカー、出題する側は主催者と呼びます。両者は対等です。",
                   "q1.o1.text": "テイカー",
-                  "q1.o2.text": "アドバイザー",
-                  "q2.stem": "回答する前に何を見ますか？",
-                  "q2.o1.text": "主催者が用意した動画と説明",
-                  "q2.o2.text": "何も見なくてよい"
+                  "q1.o2.text": "会員",
+                  "q1.o3.text": "アドバイザー",
+                  "q2.stem": "テイカーになると何ができますか？",
+                  "q2.explanation": "「テイカー」を点灯するまでは見るだけです。点灯すると主催者のクイズに挑戦でき、合格すればルールどおり報酬を受け取れます。",
+                  "q2.o1.text": "動画を見ることだけで、答えることはできない",
+                  "q2.o2.text": "主催者のクイズに挑戦し、合格すれば報酬を受け取る",
+                  "q2.o3.text": "主催者の代わりにほかの人の回答を審査する",
+                  "q3.stem": "報酬の受け取り方は何種類ありますか？",
+                  "q3.explanation": "どのクイズも「ルール」タブに報酬の受け取り方が書いてあります。どの方法でも「N クドス相当」と書かれているので比べられます。",
+                  "q3.o1.text": "1 種類：クドスだけ",
+                  "q3.o2.text": "2 種類：クドスと現金",
+                  "q3.o3.text": "4 種類：プラットフォームが支払うクドス、現金、店頭での引き換え、デジタル景品",
+                  "q4.stem": "同じクイズには 1 人何回答えられますか？",
+                  "q4.explanation": "クイズは 1 人 1 回だけです。始める前に資料とルールをよく見ておきましょう。",
+                  "q4.o1.text": "1 回",
+                  "q4.o2.text": "3 回",
+                  "q4.o3.text": "何回でも",
+                  "q5.stem": "回答中、AI の質問サポートは答えを選んでくれますか？",
+                  "q5.explanation": "AI の質問サポートは QuizBuks の使い方を説明するだけで、クイズの答えは手伝いません。答えの共有やツールでの回答は資格の取り消しになります。",
+                  "q5.o1.text": "はい、正解を教えてくれる",
+                  "q5.o2.text": "いいえ、使い方の質問に答えるだけで、回答は手伝わない",
+                  "q6.stem": "ある主催者の内容をもう見たくないときは？",
+                  "q6.explanation": "「設定 → ブロックとトピック」で主催者をブロックできます。主催者がいくら払ってもブロックは越えられません。",
+                  "q6.o1.text": "その主催者をブロックする。ブロックは必ず効く",
+                  "q6.o2.text": "方法はない。お金を払った主催者は表示され続ける",
+                  "q6.o3.text": "アカウントを削除するしかない"
                 },
                 "hashes": {
                   "title": "9edcc18d5490cfc9",
-                  "q1.stem": "2aef50631cead7ab",
+                  "intro": "bc9effa1a24bc84e",
+                  "q1.stem": "dd4acc79426702d1",
+                  "q1.explanation": "8aed16e7a772d81c",
                   "q1.o1.text": "230cc1d6c852cac8",
-                  "q1.o2.text": "5c1ceb063314d6c9",
-                  "q2.stem": "6adbdd79181451af",
-                  "q2.o1.text": "d35f82d98a68493b",
-                  "q2.o2.text": "da672997c2da4b71"
-                }
+                  "q1.o2.text": "0efb3a20951d2d3f",
+                  "q1.o3.text": "5c1ceb063314d6c9",
+                  "q2.stem": "86a735839b8756ac",
+                  "q2.explanation": "49aa674a048db743",
+                  "q2.o1.text": "f37801d25fdf53a2",
+                  "q2.o2.text": "415ac022de67a212",
+                  "q2.o3.text": "657cd038d5917cfa",
+                  "q3.stem": "ee10fb574f858220",
+                  "q3.explanation": "f4e443d8840c43be",
+                  "q3.o1.text": "bcf4a330c5213a4b",
+                  "q3.o2.text": "fac8d7859725afc0",
+                  "q3.o3.text": "09b0a3a5d1680639",
+                  "q4.stem": "5887e80cf2cc90a7",
+                  "q4.explanation": "61768fc996cad594",
+                  "q4.o1.text": "d736c7e459521de9",
+                  "q4.o2.text": "b2bf3228542304e4",
+                  "q4.o3.text": "e06b63bd4fe302fd",
+                  "q5.stem": "fdb44e5d4a4254d2",
+                  "q5.explanation": "741bfbb4032379a8",
+                  "q5.o1.text": "33b9933fb79237a0",
+                  "q5.o2.text": "32749bf2d58f277d",
+                  "q6.stem": "33e81c9953859b76",
+                  "q6.explanation": "df8f970f26973ca7",
+                  "q6.o1.text": "1a12f373d0d83978",
+                  "q6.o2.text": "c1866d779e3a12fc",
+                  "q6.o3.text": "2e484049489e261c"
+                },
+                "materials": [
+                  {
+                    "no": 1,
+                    "kind": "VIDEO_LINK",
+                    "title": "QuizBuks の紹介",
+                    "url": "https://videos.quizbuks.com/quizbuks/dc14dc8a4d854e0c.mp4",
+                    "watchToAnswer": false
+                  }
+                ]
               },
               "en": {
                 "texts": {
                   "title": "How to become a Taker",
-                  "q1.stem": "What are the people who answer quizzes here called?",
+                  "intro": "Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.",
+                  "q1.stem": "What are the people who answer quizzes on QuizBuks called?",
+                  "q1.explanation": "The side that answers are Takers and the side that sets quizzes are Sponsors; the two stand as equals.",
                   "q1.o1.text": "Takers",
-                  "q1.o2.text": "Advisors",
-                  "q2.stem": "What do you look at before answering?",
-                  "q2.o1.text": "The Sponsor's videos and notes",
-                  "q2.o2.text": "Nothing at all"
+                  "q1.o2.text": "Members",
+                  "q1.o3.text": "Advisors",
+                  "q2.stem": "What can you do once you are a Taker?",
+                  "q2.explanation": "Until \"Taker\" is lit you can only look around; once it is lit you can take Sponsors' quizzes and receive the reward under their rules when you pass.",
+                  "q2.o1.text": "Only watch videos, not answer",
+                  "q2.o2.text": "Take Sponsors' quizzes and collect the reward when you pass",
+                  "q2.o3.text": "Review other people's answers for Sponsors",
+                  "q3.stem": "In how many ways can a reward come?",
+                  "q3.explanation": "Each quiz says how its reward comes in the \"Rules\" tab; whichever way it is, it says what it is worth in Kudos, so you can compare.",
+                  "q3.o1.text": "One: Kudos only",
+                  "q3.o2.text": "Two: Kudos and cash",
+                  "q3.o3.text": "Four: Kudos paid by the platform, cash, collecting in a shop, and digital prizes",
+                  "q4.stem": "How many times can one person answer the same quiz?",
+                  "q4.explanation": "Every quiz gives each person one chance, so read the materials and rules before you start.",
+                  "q4.o1.text": "Once",
+                  "q4.o2.text": "Three times",
+                  "q4.o3.text": "As many times as they like",
+                  "q5.stem": "While you answer, will the AI help pick your answers?",
+                  "q5.explanation": "The AI only explains how to use QuizBuks and never answers a quiz for you; sharing answers or using tools to answer gets you disqualified.",
+                  "q5.o1.text": "Yes, it tells you the right answer",
+                  "q5.o2.text": "No, it answers questions about using the app and never helps answer a quiz",
+                  "q6.stem": "What can you do if you no longer want to see a Sponsor's content?",
+                  "q6.explanation": "Block a Sponsor in \"Settings → Blocks and topics\"; no amount a Sponsor pays gets past your block.",
+                  "q6.o1.text": "Block that Sponsor; a block always works",
+                  "q6.o2.text": "Nothing; a Sponsor that pays keeps showing up",
+                  "q6.o3.text": "Only by deleting your account"
                 },
                 "hashes": {
                   "title": "9edcc18d5490cfc9",
-                  "q1.stem": "2aef50631cead7ab",
+                  "intro": "bc9effa1a24bc84e",
+                  "q1.stem": "dd4acc79426702d1",
+                  "q1.explanation": "8aed16e7a772d81c",
                   "q1.o1.text": "230cc1d6c852cac8",
-                  "q1.o2.text": "5c1ceb063314d6c9",
-                  "q2.stem": "6adbdd79181451af",
-                  "q2.o1.text": "d35f82d98a68493b",
-                  "q2.o2.text": "da672997c2da4b71"
+                  "q1.o2.text": "0efb3a20951d2d3f",
+                  "q1.o3.text": "5c1ceb063314d6c9",
+                  "q2.stem": "86a735839b8756ac",
+                  "q2.explanation": "49aa674a048db743",
+                  "q2.o1.text": "f37801d25fdf53a2",
+                  "q2.o2.text": "415ac022de67a212",
+                  "q2.o3.text": "657cd038d5917cfa",
+                  "q3.stem": "ee10fb574f858220",
+                  "q3.explanation": "f4e443d8840c43be",
+                  "q3.o1.text": "bcf4a330c5213a4b",
+                  "q3.o2.text": "fac8d7859725afc0",
+                  "q3.o3.text": "09b0a3a5d1680639",
+                  "q4.stem": "5887e80cf2cc90a7",
+                  "q4.explanation": "61768fc996cad594",
+                  "q4.o1.text": "d736c7e459521de9",
+                  "q4.o2.text": "b2bf3228542304e4",
+                  "q4.o3.text": "e06b63bd4fe302fd",
+                  "q5.stem": "fdb44e5d4a4254d2",
+                  "q5.explanation": "741bfbb4032379a8",
+                  "q5.o1.text": "33b9933fb79237a0",
+                  "q5.o2.text": "32749bf2d58f277d",
+                  "q6.stem": "33e81c9953859b76",
+                  "q6.explanation": "df8f970f26973ca7",
+                  "q6.o1.text": "1a12f373d0d83978",
+                  "q6.o2.text": "c1866d779e3a12fc",
+                  "q6.o3.text": "2e484049489e261c"
+                },
+                "materials": [
+                  {
+                    "no": 1,
+                    "kind": "VIDEO_LINK",
+                    "title": "Introducing QuizBuks",
+                    "url": "https://videos.quizbuks.com/quizbuks/dc14dc8a4d854e0c.mp4",
+                    "watchToAnswer": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "referrer",
+      "versions": [
+        {
+          "key": "referrer-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "怎样推荐朋友",
+              "intro": "看完视频答对这几道题，就点亮「可以推荐」：分享出去的推荐链接会带上你，朋友合格后你可能得到推荐奖励。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [
+              {
+                "kind": "VIDEO_LINK",
+                "title": "怎样推荐朋友",
+                "url": "https://videos.quizbuks.com/ads/mcppxfmfwy0.mp4",
+                "watchToAnswer": false
+              }
+            ],
+            "questions": [
+              {
+                "stem": "每个知识问答都能推荐吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "都能",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不是，要看发起方是否在这个发布上允许推荐",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "推荐由发起方在每个发布上决定；允许推荐的，在「规则 → 奖励」里写着推荐奖励。"
+              },
+              {
+                "stem": "下面哪一种推荐不成立？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "朋友先打开你的链接，然后开始答题",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "用自己的另一个账号打开自己的链接",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "推荐必须在朋友答题之前、对象不是你自己，也不是发起方和店员；每人只能有一个账号。"
+              },
+              {
+                "stem": "有的发布对推荐人有什么要求？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "按发布的要求，自己先答过或先合格",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "先向发起方付费",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "没有任何要求",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "有的发布只要你答过，有的要你合格；满足之后分享出去的链接才带上你。"
+              },
+              {
+                "stem": "朋友什么时候合格才算推荐成功？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "在推荐的期限内",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "什么时候都行",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "推荐有期限；过期的链接作废，之后朋友再合格也不算。"
+              },
+              {
+                "stem": "推荐的期限和奖励由谁定？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "平台统一规定",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "发起方在发布上设定",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "推荐人自己定",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "名额、奖励方式、金额和期限都由发起方在发布上设定，写在知识问答的规则里。"
+              },
+              {
+                "stem": "发起方的预算暂时不够时，推荐奖励会怎样？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "作废",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "等待支付",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "推荐奖励不会因为预算暂时不够而作废，会等待支付。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "友だちを紹介するには",
+                  "intro": "動画を見てこの問題に答えると「紹介できる」が点灯します。共有する紹介リンクにあなたが記録され、友だちが合格すると紹介報酬を受け取れることがあります。",
+                  "q1.stem": "どのクイズでも紹介できますか？",
+                  "q1.explanation": "紹介を受け付けるかは主催者が公開ごとに決めます。受け付けている場合は「ルール → 報酬」に紹介報酬が書いてあります。",
+                  "q1.o1.text": "すべてできる",
+                  "q1.o2.text": "いいえ、主催者がその公開で紹介を受け付けているかによる",
+                  "q2.stem": "次のうち、紹介として成立しないのはどれですか？",
+                  "q2.explanation": "紹介は友だちが回答する前であること、相手があなた自身でも主催者やスタッフでもないことが条件です。アカウントは 1 人 1 つだけです。",
+                  "q2.o1.text": "友だちがまずあなたのリンクを開き、それから回答を始めた",
+                  "q2.o2.text": "自分の別のアカウントで自分のリンクを開いた",
+                  "q3.stem": "公開によっては紹介する人に何が求められますか？",
+                  "q3.explanation": "回答済みでよい公開も、合格が必要な公開もあります。条件を満たしてから共有したリンクにあなたが記録されます。",
+                  "q3.o1.text": "公開の条件どおり、自分が先に回答している、または合格している",
+                  "q3.o2.text": "先に主催者に料金を払う",
+                  "q3.o3.text": "条件は何もない",
+                  "q4.stem": "友だちがいつまでに合格すれば紹介になりますか？",
+                  "q4.explanation": "紹介には期限があります。期限を過ぎたリンクは無効になり、その後に合格しても紹介にはなりません。",
+                  "q4.o1.text": "紹介の期限内に",
+                  "q4.o2.text": "いつでもよい",
+                  "q5.stem": "紹介の期限と報酬は誰が決めますか？",
+                  "q5.explanation": "枠の数、報酬の方法、金額、期限は主催者が公開ごとに設定し、クイズのルールに書いてあります。",
+                  "q5.o1.text": "プラットフォームが一律に決める",
+                  "q5.o2.text": "主催者が公開ごとに設定する",
+                  "q5.o3.text": "紹介する人が自分で決める",
+                  "q6.stem": "主催者の予算が一時的に足りないとき、紹介報酬はどうなりますか？",
+                  "q6.explanation": "紹介報酬は予算が一時的に足りなくても無効にはならず、支払い待ちになります。",
+                  "q6.o1.text": "無効になる",
+                  "q6.o2.text": "支払い待ちになる"
+                },
+                "hashes": {
+                  "title": "96406d6e4c15c314",
+                  "intro": "013947c730aef978",
+                  "q1.stem": "9e835b069f13f14a",
+                  "q1.explanation": "f74ace192e7cce2b",
+                  "q1.o1.text": "f71693ccdd53381d",
+                  "q1.o2.text": "817152e9f569d9c4",
+                  "q2.stem": "8677ebc744ed8fc0",
+                  "q2.explanation": "e0007b2296c3248a",
+                  "q2.o1.text": "24e848d875967a9e",
+                  "q2.o2.text": "f69cd15fad699cf2",
+                  "q3.stem": "68cb22305d5dc692",
+                  "q3.explanation": "5f371faedd9cca9b",
+                  "q3.o1.text": "403a6cd29ab8a906",
+                  "q3.o2.text": "9a702d152adfdf62",
+                  "q3.o3.text": "b3fa5ed6b12c209b",
+                  "q4.stem": "9476a3b9107894ef",
+                  "q4.explanation": "e57cdd984528d282",
+                  "q4.o1.text": "efefced222dcc834",
+                  "q4.o2.text": "570215f8cf63441c",
+                  "q5.stem": "ff29b1130189c98e",
+                  "q5.explanation": "f0f4d21ca3a88ff4",
+                  "q5.o1.text": "c841aa4690a8270d",
+                  "q5.o2.text": "dadd8db08e65a182",
+                  "q5.o3.text": "a154c64abe01679a",
+                  "q6.stem": "b2fa9b48166c7dec",
+                  "q6.explanation": "531cf3ed539ef48d",
+                  "q6.o1.text": "d1a61d663759bab6",
+                  "q6.o2.text": "d8ea0e08a4964f87"
+                },
+                "materials": [
+                  {
+                    "no": 1,
+                    "kind": "VIDEO_LINK",
+                    "title": "友だちを紹介するには",
+                    "url": "https://videos.quizbuks.com/ads/mcppxfmfwy0.mp4",
+                    "watchToAnswer": false
+                  }
+                ]
+              },
+              "en": {
+                "texts": {
+                  "title": "How to refer friends",
+                  "intro": "Watch the video and answer these questions to light \"Can refer friends\": the links you share then carry your name, and you may earn a referral reward when a friend passes.",
+                  "q1.stem": "Can you refer friends to every quiz?",
+                  "q1.explanation": "The Sponsor decides on each quiz; when referrals are allowed, the referral reward is shown under \"Rules → Reward\".",
+                  "q1.o1.text": "Yes, every one",
+                  "q1.o2.text": "No, only when the Sponsor allows referrals on that quiz",
+                  "q2.stem": "Which of these does not count as a referral?",
+                  "q2.explanation": "A referral must come before your friend answers, and the friend cannot be you, the Sponsor or their staff; each person has one account only.",
+                  "q2.o1.text": "A friend opens your link first and then starts the quiz",
+                  "q2.o2.text": "You open your own link with another account of yours",
+                  "q3.stem": "What may a quiz ask of the person who refers?",
+                  "q3.explanation": "Some quizzes only need you to have answered, others need you to have passed; the links you share carry your name once you qualify.",
+                  "q3.o1.text": "To have answered it, or passed it, first, as the quiz says",
+                  "q3.o2.text": "To pay the Sponsor first",
+                  "q3.o3.text": "Nothing at all",
+                  "q4.stem": "By when must your friend pass for the referral to count?",
+                  "q4.explanation": "A referral has a time limit; an expired link no longer counts, even if your friend passes later.",
+                  "q4.o1.text": "Within the referral's time limit",
+                  "q4.o2.text": "Any time at all",
+                  "q5.stem": "Who sets the referral's time limit and reward?",
+                  "q5.explanation": "The number of places, how the reward is paid, how much and the time limit are all set by the Sponsor on the quiz and shown in its rules.",
+                  "q5.o1.text": "The platform, the same for all",
+                  "q5.o2.text": "The Sponsor, on each quiz",
+                  "q5.o3.text": "The person who refers",
+                  "q6.stem": "What happens to a referral reward when the Sponsor's budget runs short for a while?",
+                  "q6.explanation": "A referral reward is not cancelled because the budget is short for a while; it waits to be paid.",
+                  "q6.o1.text": "It is cancelled",
+                  "q6.o2.text": "It waits to be paid"
+                },
+                "hashes": {
+                  "title": "96406d6e4c15c314",
+                  "intro": "013947c730aef978",
+                  "q1.stem": "9e835b069f13f14a",
+                  "q1.explanation": "f74ace192e7cce2b",
+                  "q1.o1.text": "f71693ccdd53381d",
+                  "q1.o2.text": "817152e9f569d9c4",
+                  "q2.stem": "8677ebc744ed8fc0",
+                  "q2.explanation": "e0007b2296c3248a",
+                  "q2.o1.text": "24e848d875967a9e",
+                  "q2.o2.text": "f69cd15fad699cf2",
+                  "q3.stem": "68cb22305d5dc692",
+                  "q3.explanation": "5f371faedd9cca9b",
+                  "q3.o1.text": "403a6cd29ab8a906",
+                  "q3.o2.text": "9a702d152adfdf62",
+                  "q3.o3.text": "b3fa5ed6b12c209b",
+                  "q4.stem": "9476a3b9107894ef",
+                  "q4.explanation": "e57cdd984528d282",
+                  "q4.o1.text": "efefced222dcc834",
+                  "q4.o2.text": "570215f8cf63441c",
+                  "q5.stem": "ff29b1130189c98e",
+                  "q5.explanation": "f0f4d21ca3a88ff4",
+                  "q5.o1.text": "c841aa4690a8270d",
+                  "q5.o2.text": "dadd8db08e65a182",
+                  "q5.o3.text": "a154c64abe01679a",
+                  "q6.stem": "b2fa9b48166c7dec",
+                  "q6.explanation": "531cf3ed539ef48d",
+                  "q6.o1.text": "d1a61d663759bab6",
+                  "q6.o2.text": "d8ea0e08a4964f87"
+                },
+                "materials": [
+                  {
+                    "no": 1,
+                    "kind": "VIDEO_LINK",
+                    "title": "How to refer friends",
+                    "url": "https://videos.quizbuks.com/ads/mcppxfmfwy0.mp4",
+                    "watchToAnswer": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "how-to-answer",
+      "versions": [
+        {
+          "key": "how-to-answer-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "怎么答题",
+              "intro": "知识问答页上有什么、从哪里开始、没答完怎么办。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "知识问答页上的两个标签是什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "资料和规则",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "排行和评论",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "视频和商店",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "「资料」是发起方提供的资料、商品和主页；「规则」是题数、合格线、时限、截止时间和奖励。"
+              },
+              {
+                "stem": "题数、合格线、时限和截止时间写在哪里？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "资料标签",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "规则标签",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "哪里都没有写",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "开始之前看「规则」：合格线和时限决定你要答对多少、有多少时间。"
+              },
+              {
+                "stem": "「开始答题」按钮在哪里？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "固定在屏幕下方，换哪个标签都在",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "只在资料标签的最后",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "按钮一直在屏幕下方（手机上在底部菜单之上），不会盖住内容。"
+              },
+              {
+                "stem": "要先看完视频才能开始答题吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "是，要先看到最后",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不是，可以直接开始",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "开始答题不要求先看完视频，但视频和资料里通常就有答案的线索。"
+              },
+              {
+                "stem": "没答完的知识问答在哪里接着答？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "「已答」的「未完成」标签",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "只能重新从首页找",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "没答完就不能再答",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "「已答」有三个标签：全部、待领奖、未完成；在时限之内可以从「未完成」接着答。"
+              },
+              {
+                "stem": "怎样算合格？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "得分达到规则中写的合格线",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "答完就算合格",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "必须全部答对",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "每个知识问答的合格线写在「规则」里；合格后才有奖励，答完后可以看每题的解析。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "クイズの答え方",
+                  "intro": "クイズのページに何があるか、どこから始めるか、途中でやめたらどうするか。",
+                  "q1.stem": "クイズのページにある 2 つのタブは？",
+                  "q1.explanation": "「資料」は主催者の資料・商品・ページ、「ルール」は問題数・合格点・制限時間・締め切りと報酬です。",
+                  "q1.o1.text": "資料とルール",
+                  "q1.o2.text": "ランキングとコメント",
+                  "q1.o3.text": "動画とショップ",
+                  "q2.stem": "問題数・合格点・制限時間・締め切りはどこに書いてありますか？",
+                  "q2.explanation": "始める前に「ルール」を見ましょう。合格点と制限時間で、何問正解すればよいか、時間がどれだけあるかがわかります。",
+                  "q2.o1.text": "資料タブ",
+                  "q2.o2.text": "ルールタブ",
+                  "q2.o3.text": "どこにも書いていない",
+                  "q3.stem": "「クイズを始める」ボタンはどこにありますか？",
+                  "q3.explanation": "ボタンは常に画面の下（スマートフォンでは下のメニューの上）にあり、内容を隠しません。",
+                  "q3.o1.text": "画面の下に固定され、どのタブでも表示される",
+                  "q3.o2.text": "資料タブの一番下だけ",
+                  "q4.stem": "動画を最後まで見ないとクイズを始められませんか？",
+                  "q4.explanation": "動画を見終わらなくても始められますが、動画や資料に答えのヒントがあることが多いです。",
+                  "q4.o1.text": "はい、最後まで見る必要がある",
+                  "q4.o2.text": "いいえ、すぐに始められる",
+                  "q5.stem": "答え終わっていないクイズの続きはどこから？",
+                  "q5.explanation": "「回答済み」には「すべて」「受け取り待ち」「未完了」の 3 つのタブがあり、制限時間内なら「未完了」から続きを答えられます。",
+                  "q5.o1.text": "「回答済み」の「未完了」タブ",
+                  "q5.o2.text": "ホームから探し直すしかない",
+                  "q5.o3.text": "途中でやめたらもう答えられない",
+                  "q6.stem": "どうなれば合格ですか？",
+                  "q6.explanation": "合格点はクイズごとに「ルール」に書いてあります。報酬は合格したときにもらえます。答え終わると各問題の解説が見られます。",
+                  "q6.o1.text": "得点がルールに書かれた合格点に達したとき",
+                  "q6.o2.text": "答え終われば合格",
+                  "q6.o3.text": "全問正解したときだけ"
+                },
+                "hashes": {
+                  "title": "7160707307625fe4",
+                  "intro": "16930668df8fc7bb",
+                  "q1.stem": "7951afba7787a709",
+                  "q1.explanation": "72f0efaa1a750476",
+                  "q1.o1.text": "feddd7a9525cf471",
+                  "q1.o2.text": "58a20f7ad382edf3",
+                  "q1.o3.text": "dabd9a20725c5fbc",
+                  "q2.stem": "8c061dd0411c2d9d",
+                  "q2.explanation": "0c4435874cfbf1bb",
+                  "q2.o1.text": "6b4a2f24af8a13b0",
+                  "q2.o2.text": "8b7c1a28069bdd3a",
+                  "q2.o3.text": "975e13de48916390",
+                  "q3.stem": "774b07b410db1060",
+                  "q3.explanation": "3d158d9445630020",
+                  "q3.o1.text": "16da68f388636aab",
+                  "q3.o2.text": "8128ffb52e4f5212",
+                  "q4.stem": "6085a714f27f899a",
+                  "q4.explanation": "5f633db4cca2c859",
+                  "q4.o1.text": "11e858357013aa1a",
+                  "q4.o2.text": "cac2d9e834a7053c",
+                  "q5.stem": "bf6b61344cc16c7e",
+                  "q5.explanation": "7ccd046f689fe6b6",
+                  "q5.o1.text": "144adaefaeb16f28",
+                  "q5.o2.text": "e2fffc56a786cb9c",
+                  "q5.o3.text": "a61e959f6db3b4b7",
+                  "q6.stem": "f9d918224ecba378",
+                  "q6.explanation": "7c41749cbd003de5",
+                  "q6.o1.text": "6f8024f8a0d31442",
+                  "q6.o2.text": "f6676e28500ebcdf",
+                  "q6.o3.text": "fc73675c7c820b20"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "How to answer a quiz",
+                  "intro": "What is on a quiz page, where to start, and what to do if you stop halfway.",
+                  "q1.stem": "What are the two tabs on a quiz page?",
+                  "q1.explanation": "\"Materials\" holds the Sponsor's materials, products and page; \"Rules\" the number of questions, pass mark, time limit, deadline and reward.",
+                  "q1.o1.text": "Materials and Rules",
+                  "q1.o2.text": "Ranking and Comments",
+                  "q1.o3.text": "Videos and Shop",
+                  "q2.stem": "Where are the number of questions, pass mark, time limit and deadline?",
+                  "q2.explanation": "Check \"Rules\" before you start: the pass mark and time limit tell you how many you must get right and how long you have.",
+                  "q2.o1.text": "The Materials tab",
+                  "q2.o2.text": "The Rules tab",
+                  "q2.o3.text": "Nowhere",
+                  "q3.stem": "Where is the \"Start the quiz\" button?",
+                  "q3.explanation": "The button stays at the bottom of the screen (above the bottom menu on a phone) and never covers the content.",
+                  "q3.o1.text": "Fixed at the bottom of the screen, on every tab",
+                  "q3.o2.text": "Only at the end of the Materials tab",
+                  "q4.stem": "Must you watch the whole video before you can start?",
+                  "q4.explanation": "You need not finish the video to start, but the video and materials usually hold the clues to the answers.",
+                  "q4.o1.text": "Yes, all of it",
+                  "q4.o2.text": "No, you can start right away",
+                  "q5.stem": "Where do you go on with a quiz you have not finished?",
+                  "q5.explanation": "\"Answered\" has three tabs, All, To collect and Not finished; within the time limit you can go on from \"Not finished\".",
+                  "q5.o1.text": "The \"Not finished\" tab of \"Answered\"",
+                  "q5.o2.text": "Only by finding it on Home again",
+                  "q5.o3.text": "You cannot go on with it",
+                  "q6.stem": "When have you passed?",
+                  "q6.explanation": "Each quiz's pass mark is in its \"Rules\"; the reward comes when you pass, and after you finish you can read each question's explanation.",
+                  "q6.o1.text": "When your score reaches the pass mark in the rules",
+                  "q6.o2.text": "As soon as you finish",
+                  "q6.o3.text": "Only with every answer right"
+                },
+                "hashes": {
+                  "title": "7160707307625fe4",
+                  "intro": "16930668df8fc7bb",
+                  "q1.stem": "7951afba7787a709",
+                  "q1.explanation": "72f0efaa1a750476",
+                  "q1.o1.text": "feddd7a9525cf471",
+                  "q1.o2.text": "58a20f7ad382edf3",
+                  "q1.o3.text": "dabd9a20725c5fbc",
+                  "q2.stem": "8c061dd0411c2d9d",
+                  "q2.explanation": "0c4435874cfbf1bb",
+                  "q2.o1.text": "6b4a2f24af8a13b0",
+                  "q2.o2.text": "8b7c1a28069bdd3a",
+                  "q2.o3.text": "975e13de48916390",
+                  "q3.stem": "774b07b410db1060",
+                  "q3.explanation": "3d158d9445630020",
+                  "q3.o1.text": "16da68f388636aab",
+                  "q3.o2.text": "8128ffb52e4f5212",
+                  "q4.stem": "6085a714f27f899a",
+                  "q4.explanation": "5f633db4cca2c859",
+                  "q4.o1.text": "11e858357013aa1a",
+                  "q4.o2.text": "cac2d9e834a7053c",
+                  "q5.stem": "bf6b61344cc16c7e",
+                  "q5.explanation": "7ccd046f689fe6b6",
+                  "q5.o1.text": "144adaefaeb16f28",
+                  "q5.o2.text": "e2fffc56a786cb9c",
+                  "q5.o3.text": "a61e959f6db3b4b7",
+                  "q6.stem": "f9d918224ecba378",
+                  "q6.explanation": "7c41749cbd003de5",
+                  "q6.o1.text": "6f8024f8a0d31442",
+                  "q6.o2.text": "f6676e28500ebcdf",
+                  "q6.o3.text": "fc73675c7c820b20"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "kudos-rewards",
+      "versions": [
+        {
+          "key": "kudos-rewards-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "学分与奖励",
+              "intro": "学分是什么、奖励按什么决定、什么情况下拿不到奖励。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "每份奖励上写的「值 N 学分」是什么意思？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "奖励的价值折合成学分，方便比较和统计",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "要先付 N 学分才能领取",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "不论奖品是什么，都写一个学分数，你的主页上的「学分」就是这样累计的。"
+              },
+              {
+                "stem": "1 学分相当于多少日元？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "1 日元",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "10 日元",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "0.1 日元",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "学分与日元按 1:1 计算。"
+              },
+              {
+                "stem": "哪种方式得到的学分可以转出？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "所有方式得到的",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "只有平台支付的学分",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "只有到店兑换得到的",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "现金、到店兑换和电子奖品由发起方直接交给你，学分只用于统计；只有平台支付的学分在你的钱包里，可以转出。"
+              },
+              {
+                "stem": "奖励按什么决定？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "按得分对应的档位，在时限内提交时确定",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "按答题用的时间，越快越多",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "由发起方事后随意决定",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "活动页面写着各分数档能得多少，你提交时按得分确定奖励。"
+              },
+              {
+                "stem": "达到中奖人数上限或发起方的预算后再答，会怎样？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "照样有奖励",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不再有奖励，按服务器受理提交的先后判断",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "名额和预算有限，先提交的先得；活动期间结束后同样不再有奖励。"
+              },
+              {
+                "stem": "用多个账号或分享答案作答，会怎样？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "没有影响",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "可能被取消资格，奖励被撤销",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "有奖活动规则第七条：不正当作答会被取消资格并撤销奖励与礼品。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "クドスと報酬",
+                  "intro": "クドスとは何か、報酬はどう決まるか、報酬がもらえないのはどんなときか。",
+                  "q1.stem": "報酬に書かれた「N クドス相当」とは？",
+                  "q1.explanation": "景品が何であってもクドスの数が書かれ、マイページの「クドス」はそれを集計したものです。",
+                  "q1.o1.text": "報酬の価値をクドスに換算したもので、比べたり集計したりするため",
+                  "q1.o2.text": "受け取るには先に N クドス払う",
+                  "q2.stem": "1 クドスは何円にあたりますか？",
+                  "q2.explanation": "クドスと円は 1 対 1 で計算します。",
+                  "q2.o1.text": "1 円",
+                  "q2.o2.text": "10 円",
+                  "q2.o3.text": "0.1 円",
+                  "q3.stem": "どの方法で得たクドスを引き出せますか？",
+                  "q3.explanation": "現金・店頭での引き換え・デジタル景品は主催者から直接受け取るもので、クドスは集計のためだけです。プラットフォームが支払ったクドスだけが財布に入り、引き出せます。",
+                  "q3.o1.text": "すべての方法で得たもの",
+                  "q3.o2.text": "プラットフォームが支払ったクドスだけ",
+                  "q3.o3.text": "店頭での引き換えで得たものだけ",
+                  "q4.stem": "報酬は何で決まりますか？",
+                  "q4.explanation": "各得点でもらえる報酬はクイズのページに書いてあり、提出したときの得点で決まります。",
+                  "q4.o1.text": "得点に応じた段階で、制限時間内に提出したときに決まる",
+                  "q4.o2.text": "回答にかかった時間。速いほど多い",
+                  "q4.o3.text": "主催者が後から自由に決める",
+                  "q5.stem": "当選人数の上限や主催者の予算に達したあとに答えると？",
+                  "q5.explanation": "枠と予算には限りがあり、先に提出した人から決まります。期間が終わったあとも報酬はありません。",
+                  "q5.o1.text": "それでも報酬がある",
+                  "q5.o2.text": "報酬はない。サーバーが提出を受け付けた順で判断する",
+                  "q6.stem": "複数のアカウントや答えの共有で回答すると？",
+                  "q6.explanation": "景品付きキャンペーンのルール第 7 条により、不正な回答は資格の取り消しと報酬・景品の取り消しになります。",
+                  "q6.o1.text": "影響はない",
+                  "q6.o2.text": "資格を取り消され、報酬も取り消されることがある"
+                },
+                "hashes": {
+                  "title": "75764fd16b27b2b3",
+                  "intro": "69eef1c160ff5c80",
+                  "q1.stem": "76e6132223a6643a",
+                  "q1.explanation": "ebabc67d8da14858",
+                  "q1.o1.text": "10f3c4b2dc639e74",
+                  "q1.o2.text": "db40848703353900",
+                  "q2.stem": "c3870c6bb38b8bb5",
+                  "q2.explanation": "e2f2e4a004e8dd1a",
+                  "q2.o1.text": "0d25b7b22c05176d",
+                  "q2.o2.text": "42de68e42336e262",
+                  "q2.o3.text": "869fd3732679b80d",
+                  "q3.stem": "72b1e7ae0d0cdc94",
+                  "q3.explanation": "674892b9db3d43e7",
+                  "q3.o1.text": "d26c233baa3b7715",
+                  "q3.o2.text": "6da3f7f111f225d6",
+                  "q3.o3.text": "e52c0493b6fae4a2",
+                  "q4.stem": "e59274303f1e320b",
+                  "q4.explanation": "d4ad1ed923737c77",
+                  "q4.o1.text": "2e9185a7541bc7db",
+                  "q4.o2.text": "83e224e43ab5d9ca",
+                  "q4.o3.text": "f1d6b9fd03dc449b",
+                  "q5.stem": "6078b95e3f428adc",
+                  "q5.explanation": "ff02caead211c8ba",
+                  "q5.o1.text": "dd929ea791360ac0",
+                  "q5.o2.text": "59fa7ea17b09dc27",
+                  "q6.stem": "105a7478444aae7f",
+                  "q6.explanation": "2149fc6813efe595",
+                  "q6.o1.text": "62c643c74ea6027e",
+                  "q6.o2.text": "8d22c4f3c6010495"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "Kudos and rewards",
+                  "intro": "What Kudos are, how a reward is decided, and when there is none.",
+                  "q1.stem": "What does \"worth N Kudos\" on a reward mean?",
+                  "q1.explanation": "Whatever the prize, it shows a number of Kudos, and the Kudos on your page add those up.",
+                  "q1.o1.text": "The reward's value in Kudos, to compare and count rewards",
+                  "q1.o2.text": "You pay N Kudos to collect it",
+                  "q2.stem": "How many yen is 1 Kudos worth?",
+                  "q2.explanation": "Kudos and yen count one to one.",
+                  "q2.o1.text": "1 yen",
+                  "q2.o2.text": "10 yen",
+                  "q2.o3.text": "0.1 yen",
+                  "q3.stem": "Which Kudos can be paid out?",
+                  "q3.explanation": "Cash, shop prizes and digital prizes come straight from the Sponsor and their Kudos are only a count; only Kudos the platform pays go into your wallet and can be paid out.",
+                  "q3.o1.text": "All of them",
+                  "q3.o2.text": "Only Kudos paid by the platform",
+                  "q3.o3.text": "Only those from shop prizes",
+                  "q4.stem": "What decides your reward?",
+                  "q4.explanation": "The quiz page shows what each score earns, and your reward is fixed by your score when you submit.",
+                  "q4.o1.text": "The tier for your score, fixed when you submit within the time limit",
+                  "q4.o2.text": "How fast you answer; the faster, the more",
+                  "q4.o3.text": "Whatever the Sponsor decides afterwards",
+                  "q5.stem": "What if you answer after the winner limit or the Sponsor's budget is reached?",
+                  "q5.explanation": "Places and budgets are limited and go to whoever submits first; after the quiz ends there is no reward either.",
+                  "q5.o1.text": "You still get the reward",
+                  "q5.o2.text": "There is no reward; the order in which the server receives submissions decides",
+                  "q6.stem": "What happens if you answer with several accounts or share answers?",
+                  "q6.explanation": "Under article 7 of the contest rules, answering unfairly gets you disqualified and your rewards and prizes withdrawn.",
+                  "q6.o1.text": "Nothing",
+                  "q6.o2.text": "You may be disqualified and lose the reward"
+                },
+                "hashes": {
+                  "title": "75764fd16b27b2b3",
+                  "intro": "69eef1c160ff5c80",
+                  "q1.stem": "76e6132223a6643a",
+                  "q1.explanation": "ebabc67d8da14858",
+                  "q1.o1.text": "10f3c4b2dc639e74",
+                  "q1.o2.text": "db40848703353900",
+                  "q2.stem": "c3870c6bb38b8bb5",
+                  "q2.explanation": "e2f2e4a004e8dd1a",
+                  "q2.o1.text": "0d25b7b22c05176d",
+                  "q2.o2.text": "42de68e42336e262",
+                  "q2.o3.text": "869fd3732679b80d",
+                  "q3.stem": "72b1e7ae0d0cdc94",
+                  "q3.explanation": "674892b9db3d43e7",
+                  "q3.o1.text": "d26c233baa3b7715",
+                  "q3.o2.text": "6da3f7f111f225d6",
+                  "q3.o3.text": "e52c0493b6fae4a2",
+                  "q4.stem": "e59274303f1e320b",
+                  "q4.explanation": "d4ad1ed923737c77",
+                  "q4.o1.text": "2e9185a7541bc7db",
+                  "q4.o2.text": "83e224e43ab5d9ca",
+                  "q4.o3.text": "f1d6b9fd03dc449b",
+                  "q5.stem": "6078b95e3f428adc",
+                  "q5.explanation": "ff02caead211c8ba",
+                  "q5.o1.text": "dd929ea791360ac0",
+                  "q5.o2.text": "59fa7ea17b09dc27",
+                  "q6.stem": "105a7478444aae7f",
+                  "q6.explanation": "2149fc6813efe595",
+                  "q6.o1.text": "62c643c74ea6027e",
+                  "q6.o2.text": "8d22c4f3c6010495"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "safe-prizes",
+      "versions": [
+        {
+          "key": "safe-prizes-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "安全领奖",
+              "intro": "到店领奖、电子奖品和现金奖励怎样安全地拿到手。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "到店领奖时，给店员看什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "领奖码：二维码和六位数字",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "登录密码",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "答题结果的截图",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "点右下的「扫一扫」，再点「出示领奖码」；绝不要把密码告诉任何人。"
+              },
+              {
+                "stem": "领奖码有效多久？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "一分钟，过期后换一个新码",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "一直有效",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "一个月",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "领奖码很快过期、只能用一次，别人截图拿去也用不了。"
+              },
+              {
+                "stem": "出示领奖码需要打开相机吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "需要，要先扫店里的码",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不需要，直接出示给店员扫",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "出示领奖码不用相机，也不用先扫任何码；店员扫码或输入数字即可。"
+              },
+              {
+                "stem": "还没领的奖品在哪里看？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "「已答」的「待领奖」标签",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "发起方的主页",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "待领奖里有到店领取的、发起方现金支付的和电子奖品；逾期没领的可能作废。"
+              },
+              {
+                "stem": "电子奖品的码怎样打开？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "本人点「查看奖品」才打开",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "会公开显示在你的主页上",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "码以加密形式保存，只有你自己打开时才显示；打开后可以确认「能用」或反馈问题。"
+              },
+              {
+                "stem": "发起方用现金支付的奖励，收到后要做什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "在 App 中确认收到；没收到就提出异议",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "什么都不用做",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "确认让双方都有记录；没收到时提出异议，由发起方处理。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "安心して景品を受け取る",
+                  "intro": "店頭の景品、デジタル景品、現金の報酬を安心して受け取る方法。",
+                  "q1.stem": "お店で景品を受け取るとき、スタッフに何を見せますか？",
+                  "q1.explanation": "右下の「スキャン」から「引き換えパスを表示」を押します。パスワードは誰にも教えないでください。",
+                  "q1.o1.text": "引き換えパス：QR コードと 6 桁の数字",
+                  "q1.o2.text": "ログインのパスワード",
+                  "q1.o3.text": "結果画面のスクリーンショット",
+                  "q2.stem": "引き換えパスの有効時間は？",
+                  "q2.explanation": "引き換えパスはすぐに切れ、1 回しか使えないので、スクリーンショットを取られても使えません。",
+                  "q2.o1.text": "1 分間。切れたら新しいパスを表示する",
+                  "q2.o2.text": "ずっと有効",
+                  "q2.o3.text": "1 か月",
+                  "q3.stem": "引き換えパスを表示するのにカメラは必要ですか？",
+                  "q3.explanation": "引き換えパスの表示にカメラは不要で、先に何かを読み取る必要もありません。スタッフが読み取るか数字を入力します。",
+                  "q3.o1.text": "必要。先にお店のコードを読み取る",
+                  "q3.o2.text": "不要。そのまま表示してスタッフに読み取ってもらう",
+                  "q4.stem": "まだ受け取っていない景品はどこで見られますか？",
+                  "q4.explanation": "受け取り待ちには店頭の景品、主催者が現金で支払う景品、デジタル景品が並びます。期限を過ぎると受け取れなくなることがあります。",
+                  "q4.o1.text": "「回答済み」の「受け取り待ち」タブ",
+                  "q4.o2.text": "主催者のページ",
+                  "q5.stem": "デジタル景品のコードはどう開きますか？",
+                  "q5.explanation": "コードは暗号化して保存され、あなたが開いたときだけ表示されます。開いたあとは「使えた」と確認するか、問題を報告できます。",
+                  "q5.o1.text": "本人が「景品を見る」を押したときだけ開く",
+                  "q5.o2.text": "マイページに公開される",
+                  "q6.stem": "主催者から現金で受け取った報酬は、受け取ったあと何をしますか？",
+                  "q6.explanation": "確認すれば双方に記録が残ります。受け取っていないときは異議を出し、主催者が対応します。",
+                  "q6.o1.text": "アプリで受け取りを確認する。受け取っていなければ異議を出す",
+                  "q6.o2.text": "何もしなくてよい"
+                },
+                "hashes": {
+                  "title": "e518fe659787c72d",
+                  "intro": "f69a5bf03a12a22e",
+                  "q1.stem": "2700735655f47ecf",
+                  "q1.explanation": "a7e215dafeec1b19",
+                  "q1.o1.text": "27d804ce611ab6cd",
+                  "q1.o2.text": "fb5bbea8d049c01d",
+                  "q1.o3.text": "57041f813d76beda",
+                  "q2.stem": "a767fa713496ded8",
+                  "q2.explanation": "d43125c8b99ced80",
+                  "q2.o1.text": "fb1b0cde0a100cee",
+                  "q2.o2.text": "faeccebcaa31a117",
+                  "q2.o3.text": "2bbabc6f36419cc2",
+                  "q3.stem": "6e8c0e022d9a1e2a",
+                  "q3.explanation": "3d8c9249d7fef407",
+                  "q3.o1.text": "ecb31306166bcc21",
+                  "q3.o2.text": "17fc2b95c1af4a32",
+                  "q4.stem": "cf94b8af2835659d",
+                  "q4.explanation": "a3a099a174d29bd0",
+                  "q4.o1.text": "8475260288cfcac4",
+                  "q4.o2.text": "b13f9111a50b5f48",
+                  "q5.stem": "a4ac139f8b7b3e5a",
+                  "q5.explanation": "d368e6a405623239",
+                  "q5.o1.text": "3142a8edb5b320d3",
+                  "q5.o2.text": "96d0c30c1a5d2587",
+                  "q6.stem": "a8f672b40599bb9b",
+                  "q6.explanation": "106536962e613879",
+                  "q6.o1.text": "7502d1f4853bbcea",
+                  "q6.o2.text": "894bf757416d2b04"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "Collecting prizes safely",
+                  "intro": "How to collect shop prizes, digital prizes and cash rewards safely.",
+                  "q1.stem": "What do you show the staff when you collect a prize in a shop?",
+                  "q1.explanation": "Tap \"Scan\" at the bottom right, then \"Show my pass\"; never tell anyone your password.",
+                  "q1.o1.text": "Your pass: a QR code and six digits",
+                  "q1.o2.text": "Your password",
+                  "q1.o3.text": "A screenshot of your result",
+                  "q2.stem": "How long is a pass good for?",
+                  "q2.explanation": "A pass runs out quickly and works once, so a screenshot in someone else's hands is useless.",
+                  "q2.o1.text": "A minute; then show a new one",
+                  "q2.o2.text": "Forever",
+                  "q2.o3.text": "A month",
+                  "q3.stem": "Do you need the camera to show your pass?",
+                  "q3.explanation": "Showing your pass needs no camera and no scan first; the staff scan it or type the digits.",
+                  "q3.o1.text": "Yes, you scan the shop's code first",
+                  "q3.o2.text": "No, you just show it for the staff to scan",
+                  "q4.stem": "Where do you see prizes you have not collected?",
+                  "q4.explanation": "\"To collect\" lists shop prizes, cash from Sponsors and digital prizes; one not collected in time may be lost.",
+                  "q4.o1.text": "The \"To collect\" tab of \"Answered\"",
+                  "q4.o2.text": "The Sponsor's page",
+                  "q5.stem": "How do you open a digital prize's code?",
+                  "q5.explanation": "Codes are stored encrypted and only shown when you open them; afterwards you confirm it worked or report a problem.",
+                  "q5.o1.text": "Only when you yourself tap to view the prize",
+                  "q5.o2.text": "It is shown publicly on your page",
+                  "q6.stem": "What do you do after a Sponsor pays you a cash reward?",
+                  "q6.explanation": "Confirming leaves a record for both sides; if nothing came, object and the Sponsor deals with it.",
+                  "q6.o1.text": "Confirm in the app that you received it, or object if you did not",
+                  "q6.o2.text": "Nothing"
+                },
+                "hashes": {
+                  "title": "e518fe659787c72d",
+                  "intro": "f69a5bf03a12a22e",
+                  "q1.stem": "2700735655f47ecf",
+                  "q1.explanation": "a7e215dafeec1b19",
+                  "q1.o1.text": "27d804ce611ab6cd",
+                  "q1.o2.text": "fb5bbea8d049c01d",
+                  "q1.o3.text": "57041f813d76beda",
+                  "q2.stem": "a767fa713496ded8",
+                  "q2.explanation": "d43125c8b99ced80",
+                  "q2.o1.text": "fb1b0cde0a100cee",
+                  "q2.o2.text": "faeccebcaa31a117",
+                  "q2.o3.text": "2bbabc6f36419cc2",
+                  "q3.stem": "6e8c0e022d9a1e2a",
+                  "q3.explanation": "3d8c9249d7fef407",
+                  "q3.o1.text": "ecb31306166bcc21",
+                  "q3.o2.text": "17fc2b95c1af4a32",
+                  "q4.stem": "cf94b8af2835659d",
+                  "q4.explanation": "a3a099a174d29bd0",
+                  "q4.o1.text": "8475260288cfcac4",
+                  "q4.o2.text": "b13f9111a50b5f48",
+                  "q5.stem": "a4ac139f8b7b3e5a",
+                  "q5.explanation": "d368e6a405623239",
+                  "q5.o1.text": "3142a8edb5b320d3",
+                  "q5.o2.text": "96d0c30c1a5d2587",
+                  "q6.stem": "a8f672b40599bb9b",
+                  "q6.explanation": "106536962e613879",
+                  "q6.o1.text": "7502d1f4853bbcea",
+                  "q6.o2.text": "894bf757416d2b04"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "account-privacy",
+      "versions": [
+        {
+          "key": "account-privacy-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "账号与隐私",
+              "intro": "一个人一个账号、发起方能看到什么、怎样停用分享和删除账号。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "每人可以用几个账号参加？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "一个",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "两个",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不限",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "有奖活动规则第三条：每人只能用一个账号参加。"
+              },
+              {
+                "stem": "用 Google 等账号登录时，QuizBuks 会收到你的密码吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "会",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不会，只收到标识符、邮箱和显示名",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "隐私政策写明：通过其他公司的账号登录时，不会收到密码等其他信息。"
+              },
+              {
+                "stem": "为交付奖品，发起方能看到你的哪些信息？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "必要的范围，如显示名和领取状况",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "你的全部个人信息",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "有奖活动规则第九条：只在交付奖励所需的范围内提供给发起方。"
+              },
+              {
+                "stem": "不想让别人通过核实链接看到某张证书，怎么办？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "在证书页停用这张证书的分享",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "只能删除账号",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "每张证书都可以停用和恢复分享；停用后最多一分钟，核实页就不再显示。"
+              },
+              {
+                "stem": "怎样删除账号？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "在「设置」申请删除，等待期过后删除",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "没有办法删除",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "必须给发起方打电话",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "在「设置 → 删除账号」申请（不装 App 也可以在网页申请），等待期内可以撤回。"
+              },
+              {
+                "stem": "在哪里退出登录？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "侧边菜单和「设置」的最下方",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "只能卸载 App",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "在别人的设备上用完记得退出登录；侧边菜单由左上的头像打开。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "アカウントとプライバシー",
+                  "intro": "1 人 1 アカウント、主催者に見える情報、共有の停止とアカウントの削除。",
+                  "q1.stem": "1 人いくつのアカウントで参加できますか？",
+                  "q1.explanation": "景品付きキャンペーンのルール第 3 条：参加できるアカウントは 1 人 1 つです。",
+                  "q1.o1.text": "1 つ",
+                  "q1.o2.text": "2 つ",
+                  "q1.o3.text": "制限なし",
+                  "q2.stem": "Google などのアカウントでログインすると、QuizBuks はパスワードを受け取りますか？",
+                  "q2.explanation": "プライバシーポリシーのとおり、ほかの会社のアカウントでログインしてもパスワードなどは受け取りません。",
+                  "q2.o1.text": "受け取る",
+                  "q2.o2.text": "受け取らない。識別子・メールアドレス・表示名だけ",
+                  "q3.stem": "景品を届けるため、主催者に見える情報は？",
+                  "q3.explanation": "景品付きキャンペーンのルール第 9 条：報酬を届けるのに必要な範囲でだけ主催者に提供します。",
+                  "q3.o1.text": "必要な範囲だけ。表示名や受け取りの状況など",
+                  "q3.o2.text": "あなたの個人情報すべて",
+                  "q4.stem": "ある証明書を確認リンクで見られたくないときは？",
+                  "q4.explanation": "証明書ごとに共有を止めたり戻したりできます。止めると、確認ページには遅くとも 1 分で表示されなくなります。",
+                  "q4.o1.text": "証明書のページでその証明書の共有を止める",
+                  "q4.o2.text": "アカウントを削除するしかない",
+                  "q5.stem": "アカウントを削除するには？",
+                  "q5.explanation": "「設定 → アカウントを削除」で申し込みます（アプリがなくてもウェブで申し込めます）。待機期間中は取り消せます。",
+                  "q5.o1.text": "「設定」で削除を申し込み、待機期間のあとに削除される",
+                  "q5.o2.text": "削除できない",
+                  "q5.o3.text": "主催者に電話する必要がある",
+                  "q6.stem": "ログアウトはどこから？",
+                  "q6.explanation": "ほかの人の端末で使ったら必ずログアウトしましょう。サイドメニューは左上のアイコンで開きます。",
+                  "q6.o1.text": "サイドメニューと「設定」の一番下",
+                  "q6.o2.text": "アプリを削除するしかない"
+                },
+                "hashes": {
+                  "title": "495f240fa1aa076e",
+                  "intro": "ea70dc2a9d260eda",
+                  "q1.stem": "0f123d4e9f70d25b",
+                  "q1.explanation": "49cdd78b375dec04",
+                  "q1.o1.text": "e1dbc1c99fb499ef",
+                  "q1.o2.text": "eab040a4964afffa",
+                  "q1.o3.text": "f203d577d14268cd",
+                  "q2.stem": "f7b0e794450669e8",
+                  "q2.explanation": "6c7d16f7cbe8aee4",
+                  "q2.o1.text": "5ba1e3c0eb636161",
+                  "q2.o2.text": "8da38f2fdeac1968",
+                  "q3.stem": "01a740064039d5a6",
+                  "q3.explanation": "8aff33bce0746bea",
+                  "q3.o1.text": "161dab3939e6e3f0",
+                  "q3.o2.text": "8b3aafa882ee21a3",
+                  "q4.stem": "3eca5ef12de82718",
+                  "q4.explanation": "2979650da03b58f7",
+                  "q4.o1.text": "8984912a1f7da701",
+                  "q4.o2.text": "2e484049489e261c",
+                  "q5.stem": "b08a6ab4eb6c3b46",
+                  "q5.explanation": "3d4fc42a3bf86a22",
+                  "q5.o1.text": "8e54893d93645034",
+                  "q5.o2.text": "e96ba2b7712b4bc6",
+                  "q5.o3.text": "7119fdc22a84314c",
+                  "q6.stem": "8c6112974fca9486",
+                  "q6.explanation": "28564988fe4c02fd",
+                  "q6.o1.text": "419d49c41ad4f1ec",
+                  "q6.o2.text": "8edfeea09be592ef"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "Account and privacy",
+                  "intro": "One account per person, what Sponsors can see, and how to stop sharing or delete your account.",
+                  "q1.stem": "How many accounts may one person use?",
+                  "q1.explanation": "Article 3 of the contest rules: each person takes part with one account.",
+                  "q1.o1.text": "One",
+                  "q1.o2.text": "Two",
+                  "q1.o3.text": "Any number",
+                  "q2.stem": "When you sign in with a Google or similar account, does QuizBuks receive your password?",
+                  "q2.explanation": "As the privacy policy says, signing in with another company's account never gives us your password.",
+                  "q2.o1.text": "Yes",
+                  "q2.o2.text": "No, only an identifier, your email address and display name",
+                  "q3.stem": "What does a Sponsor see about you to deliver a prize?",
+                  "q3.explanation": "Article 9 of the contest rules: Sponsors get only what is needed to deliver your reward.",
+                  "q3.o1.text": "Only what is needed, such as your display name and whether you collected",
+                  "q3.o2.text": "All your personal data",
+                  "q4.stem": "How do you stop others seeing a certificate through its verify link?",
+                  "q4.explanation": "Each certificate can be stopped from sharing and shared again; within a minute of stopping, its verify page no longer shows it.",
+                  "q4.o1.text": "Stop sharing that certificate on the certificates page",
+                  "q4.o2.text": "Only by deleting your account",
+                  "q5.stem": "How do you delete your account?",
+                  "q5.explanation": "Ask in \"Settings → Delete account\" (or on the web without the app); you can take it back during the waiting period.",
+                  "q5.o1.text": "Ask in \"Settings\"; it is deleted after a waiting period",
+                  "q5.o2.text": "You cannot",
+                  "q5.o3.text": "You must phone a Sponsor",
+                  "q6.stem": "Where do you sign out?",
+                  "q6.explanation": "Sign out when you have used someone else's device; the side menu opens from your picture at the top left.",
+                  "q6.o1.text": "At the bottom of the side menu and of \"Settings\"",
+                  "q6.o2.text": "Only by uninstalling the app"
+                },
+                "hashes": {
+                  "title": "495f240fa1aa076e",
+                  "intro": "ea70dc2a9d260eda",
+                  "q1.stem": "0f123d4e9f70d25b",
+                  "q1.explanation": "49cdd78b375dec04",
+                  "q1.o1.text": "e1dbc1c99fb499ef",
+                  "q1.o2.text": "eab040a4964afffa",
+                  "q1.o3.text": "f203d577d14268cd",
+                  "q2.stem": "f7b0e794450669e8",
+                  "q2.explanation": "6c7d16f7cbe8aee4",
+                  "q2.o1.text": "5ba1e3c0eb636161",
+                  "q2.o2.text": "8da38f2fdeac1968",
+                  "q3.stem": "01a740064039d5a6",
+                  "q3.explanation": "8aff33bce0746bea",
+                  "q3.o1.text": "161dab3939e6e3f0",
+                  "q3.o2.text": "8b3aafa882ee21a3",
+                  "q4.stem": "3eca5ef12de82718",
+                  "q4.explanation": "2979650da03b58f7",
+                  "q4.o1.text": "8984912a1f7da701",
+                  "q4.o2.text": "2e484049489e261c",
+                  "q5.stem": "b08a6ab4eb6c3b46",
+                  "q5.explanation": "3d4fc42a3bf86a22",
+                  "q5.o1.text": "8e54893d93645034",
+                  "q5.o2.text": "e96ba2b7712b4bc6",
+                  "q5.o3.text": "7119fdc22a84314c",
+                  "q6.stem": "8c6112974fca9486",
+                  "q6.explanation": "28564988fe4c02fd",
+                  "q6.o1.text": "419d49c41ad4f1ec",
+                  "q6.o2.text": "8edfeea09be592ef"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "terms",
+      "versions": [
+        {
+          "key": "terms-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "了解条款",
+              "intro": "有奖活动规则的要点：谁主办、谁能参加、出问题时找谁。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "一个有奖知识问答的主办方是谁？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "页面上显示的发起方",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "Apple 或 Google",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "答题的学者",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "奖励与礼品的内容和提供责任由发起方承担；平台提供举办活动的地方。"
+              },
+              {
+                "stem": "Apple 和 Google 是活动的赞助方吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "是",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不是，也不以任何方式参与",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "App Store 与 Google Play 只负责分发 App；有关活动的咨询请联系我们或发起方。"
+              },
+              {
+                "stem": "规则与活动页面的显示不一致时，以哪个为准？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "活动页面",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "哪个都不算",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "各活动的具体条件写在它的页面上，就该事项以页面为准。"
+              },
+              {
+                "stem": "未成年人可以参加吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "取得监护人同意后可以",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "完全不可以",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不需要任何同意",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "有奖活动规则第三条：未成年人请在取得监护人同意后参加。"
+              },
+              {
+                "stem": "奖励需要缴税时，由谁申报？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "学者自己",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "平台代缴",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "有奖活动规则第十条：需要缴税时由学者自行申报和缴纳。"
+              },
+              {
+                "stem": "发现知识问答的内容有问题，怎么告诉我们？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "用知识问答页上的「举报这个知识问答」",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "在评论区留言",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "举报在知识问答页的「规则」标签最后；其他咨询发邮件给我们。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "規約を知る",
+                  "intro": "景品付きキャンペーンのルールの要点：主催は誰か、誰が参加できるか、困ったときの連絡先。",
+                  "q1.stem": "景品付きクイズの主催者は誰ですか？",
+                  "q1.explanation": "報酬と景品の内容と提供の責任は主催者にあります。プラットフォームは開催の場を提供します。",
+                  "q1.o1.text": "ページに表示されている主催者",
+                  "q1.o2.text": "Apple または Google",
+                  "q1.o3.text": "回答するテイカー",
+                  "q2.stem": "Apple と Google はキャンペーンを後援していますか？",
+                  "q2.explanation": "App Store と Google Play はアプリを配信するだけです。キャンペーンについては私たちか主催者にお問い合わせください。",
+                  "q2.o1.text": "はい",
+                  "q2.o2.text": "いいえ。どのような形でも関わっていない",
+                  "q3.stem": "ルールとクイズのページの表示が違うときは、どちらが優先ですか？",
+                  "q3.explanation": "クイズごとの具体的な条件はそのページに書かれ、その事項はページが優先します。",
+                  "q3.o1.text": "クイズのページ",
+                  "q3.o2.text": "どちらも無効",
+                  "q4.stem": "未成年でも参加できますか？",
+                  "q4.explanation": "景品付きキャンペーンのルール第 3 条：未成年の方は保護者の同意を得て参加してください。",
+                  "q4.o1.text": "保護者の同意を得れば参加できる",
+                  "q4.o2.text": "まったくできない",
+                  "q4.o3.text": "同意は何もいらない",
+                  "q5.stem": "報酬に税金がかかるとき、申告するのは誰ですか？",
+                  "q5.explanation": "景品付きキャンペーンのルール第 10 条：税金はテイカーが自分で申告し納めます。",
+                  "q5.o1.text": "テイカー自身",
+                  "q5.o2.text": "プラットフォームが代わりに納める",
+                  "q6.stem": "クイズの内容に問題を見つけたら、どう知らせますか？",
+                  "q6.explanation": "通報はクイズのページの「ルール」タブの最後にあります。そのほかの問い合わせはメールでどうぞ。",
+                  "q6.o1.text": "クイズのページの「このクイズを通報」から",
+                  "q6.o2.text": "コメント欄に書く"
+                },
+                "hashes": {
+                  "title": "b484cf3de2e615de",
+                  "intro": "25a5e23a9bae3d66",
+                  "q1.stem": "47d4fa093a6331b3",
+                  "q1.explanation": "5d5e8aea1593125b",
+                  "q1.o1.text": "c668a3ea1ca06dab",
+                  "q1.o2.text": "eab1180e1b04cdde",
+                  "q1.o3.text": "73755ef745314082",
+                  "q2.stem": "43561f8ae94a19e2",
+                  "q2.explanation": "7fe45cc2dbb76919",
+                  "q2.o1.text": "b5141d3d19e9a048",
+                  "q2.o2.text": "925bece4b10e054b",
+                  "q3.stem": "175561e70a7321c9",
+                  "q3.explanation": "e64d9c5aa13f37c1",
+                  "q3.o1.text": "374c78c290adebd4",
+                  "q3.o2.text": "151f7615a9384de9",
+                  "q4.stem": "ef3c1a02b1b67b73",
+                  "q4.explanation": "ea97a3372c9e6deb",
+                  "q4.o1.text": "792ac6f8bfaec347",
+                  "q4.o2.text": "baf99143e705b7a2",
+                  "q4.o3.text": "4e81f785407c7892",
+                  "q5.stem": "1ea27ecde86282f8",
+                  "q5.explanation": "b69fb49510acfdf0",
+                  "q5.o1.text": "2232e434f93051eb",
+                  "q5.o2.text": "1f371ce373b4e742",
+                  "q6.stem": "0385ddc892bd8fec",
+                  "q6.explanation": "a889635c2ac3c1a5",
+                  "q6.o1.text": "4bb86e537d279d65",
+                  "q6.o2.text": "4f76f2d586abe2ca"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "Know the rules",
+                  "intro": "The key points of the contest rules: who runs a quiz, who can take part, and whom to contact.",
+                  "q1.stem": "Who runs a quiz with a reward?",
+                  "q1.explanation": "The Sponsor is responsible for the rewards and prizes; the platform provides the place to run the quiz.",
+                  "q1.o1.text": "The Sponsor shown on its page",
+                  "q1.o2.text": "Apple or Google",
+                  "q1.o3.text": "The Takers who answer",
+                  "q2.stem": "Are Apple and Google sponsors of the contests?",
+                  "q2.explanation": "The App Store and Google Play only distribute the app; ask us or the Sponsor about a contest.",
+                  "q2.o1.text": "Yes",
+                  "q2.o2.text": "No, and they take no part in any way",
+                  "q3.stem": "When the rules and a quiz page differ, which applies?",
+                  "q3.explanation": "Each quiz's own terms are on its page, and on those points the page applies.",
+                  "q3.o1.text": "The quiz page",
+                  "q3.o2.text": "Neither",
+                  "q4.stem": "Can minors take part?",
+                  "q4.explanation": "Article 3 of the contest rules: minors take part with a guardian's consent.",
+                  "q4.o1.text": "Yes, with a parent's or guardian's consent",
+                  "q4.o2.text": "Not at all",
+                  "q4.o3.text": "Yes, with no consent needed",
+                  "q5.stem": "Who declares the tax when a reward is taxable?",
+                  "q5.explanation": "Article 10 of the contest rules: the participant declares and pays any tax.",
+                  "q5.o1.text": "You, the participant",
+                  "q5.o2.text": "The platform pays it for you",
+                  "q6.stem": "How do you tell us about a problem in a quiz?",
+                  "q6.explanation": "Reporting is at the end of the quiz page's \"Rules\" tab; for anything else, email us.",
+                  "q6.o1.text": "Use \"Report this quiz\" on the quiz page",
+                  "q6.o2.text": "Post a comment"
+                },
+                "hashes": {
+                  "title": "b484cf3de2e615de",
+                  "intro": "25a5e23a9bae3d66",
+                  "q1.stem": "47d4fa093a6331b3",
+                  "q1.explanation": "5d5e8aea1593125b",
+                  "q1.o1.text": "c668a3ea1ca06dab",
+                  "q1.o2.text": "eab1180e1b04cdde",
+                  "q1.o3.text": "73755ef745314082",
+                  "q2.stem": "43561f8ae94a19e2",
+                  "q2.explanation": "7fe45cc2dbb76919",
+                  "q2.o1.text": "b5141d3d19e9a048",
+                  "q2.o2.text": "925bece4b10e054b",
+                  "q3.stem": "175561e70a7321c9",
+                  "q3.explanation": "e64d9c5aa13f37c1",
+                  "q3.o1.text": "374c78c290adebd4",
+                  "q3.o2.text": "151f7615a9384de9",
+                  "q4.stem": "ef3c1a02b1b67b73",
+                  "q4.explanation": "ea97a3372c9e6deb",
+                  "q4.o1.text": "792ac6f8bfaec347",
+                  "q4.o2.text": "baf99143e705b7a2",
+                  "q4.o3.text": "4e81f785407c7892",
+                  "q5.stem": "1ea27ecde86282f8",
+                  "q5.explanation": "b69fb49510acfdf0",
+                  "q5.o1.text": "2232e434f93051eb",
+                  "q5.o2.text": "1f371ce373b4e742",
+                  "q6.stem": "0385ddc892bd8fec",
+                  "q6.explanation": "a889635c2ac3c1a5",
+                  "q6.o1.text": "4bb86e537d279d65",
+                  "q6.o2.text": "4f76f2d586abe2ca"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "current": null,
+      "topics": [],
+      "customTopics": []
+    },
+    {
+      "key": "payout",
+      "versions": [
+        {
+          "key": "payout-v1",
+          "label": "v1",
+          "topics": [],
+          "customTopics": [],
+          "file": {
+            "format": "quizbuks.quiz",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
+            "quiz": {
+              "kind": "QUIZ",
+              "title": "学分转出",
+              "intro": "平台支付的学分怎样转到你自己的账户，什么时候能转。",
+              "timeLimitSec": null,
+              "cover": null,
+              "language": "zh"
+            },
+            "materials": [],
+            "questions": [
+              {
+                "stem": "哪些学分可以转出？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "平台支付、已在钱包里的学分",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "主页上显示的全部学分",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "主页上的学分是所有奖励的统计；能转出的只有平台支付、在钱包里的那部分。"
+              },
+              {
+                "stem": "转出之前要先做什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "在学分页开通收款账户",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "把银行卡密码发给发起方",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "收款账户由你自己开通；任何人向你要密码或卡号都不要给。"
+              },
+              {
+                "stem": "刚得到的学分能马上转出吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "能，立刻全部转出",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "最近入账的会保留一段时间，学分页显示预计可转的时刻",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "保留是为了处理可能的争议；保留期过后即可转出。"
+              },
+              {
+                "stem": "可转的学分很少时，能转出吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "要达到平台规定的门槛才能转出",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "一学分也能转",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "门槛和手续费由平台公布；没达到门槛时先攒着。"
+              },
+              {
+                "stem": "同时可以有几笔未完成的转出？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "一笔",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "五笔",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不限",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "上一笔完成后才能申请下一笔。"
+              },
+              {
+                "stem": "发起方的付款有未结的争议时，之后从这位发起方得到的学分会怎样？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "暂时冻结，争议结束后再转",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "立即作废",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "冻结只是暂停，不是没收；争议结束后照常转出。"
+              }
+            ],
+            "files": {},
+            "translations": {
+              "ja": {
+                "texts": {
+                  "title": "クドスの引き出し",
+                  "intro": "プラットフォームが支払ったクドスを自分の口座に移す方法と、移せる時期。",
+                  "q1.stem": "どのクドスを引き出せますか？",
+                  "q1.explanation": "マイページのクドスはすべての報酬の集計です。引き出せるのは、プラットフォームが支払って財布に入っている分だけです。",
+                  "q1.o1.text": "プラットフォームが支払い、財布に入っているクドス",
+                  "q1.o2.text": "マイページに表示されるクドスすべて",
+                  "q2.stem": "引き出す前に何をしますか？",
+                  "q2.explanation": "受け取り口座は自分で開設します。パスワードやカード番号を求められても教えないでください。",
+                  "q2.o1.text": "クドスのページで受け取り口座を開設する",
+                  "q2.o2.text": "カードの暗証番号を主催者に送る",
+                  "q3.stem": "もらったばかりのクドスはすぐに引き出せますか？",
+                  "q3.explanation": "保留は異議に備えるためです。保留期間が過ぎれば引き出せます。",
+                  "q3.o1.text": "はい、すぐに全部引き出せる",
+                  "q3.o2.text": "最近入った分はしばらく保留され、クドスのページに引き出せる見込みの時刻が出る",
+                  "q4.stem": "引き出せるクドスが少ないときは？",
+                  "q4.explanation": "最低額と手数料はプラットフォームが公表しています。届かないうちは貯めておきましょう。",
+                  "q4.o1.text": "プラットフォームが決めた最低額に達してから引き出せる",
+                  "q4.o2.text": "1 クドスでも引き出せる",
+                  "q5.stem": "完了していない引き出しは同時にいくつまで？",
+                  "q5.explanation": "前の引き出しが終わってから次を申し込めます。",
+                  "q5.o1.text": "1 件",
+                  "q5.o2.text": "5 件",
+                  "q5.o3.text": "制限なし",
+                  "q6.stem": "主催者の支払いに未解決の異議があるとき、その後その主催者から得たクドスは？",
+                  "q6.explanation": "凍結は一時停止で、没収ではありません。異議が終われば通常どおり引き出せます。",
+                  "q6.o1.text": "一時的に凍結され、異議が終わってから引き出せる",
+                  "q6.o2.text": "すぐに無効になる"
+                },
+                "hashes": {
+                  "title": "4e72bf44c66d3179",
+                  "intro": "0d278cd807080798",
+                  "q1.stem": "dec6029343cade6f",
+                  "q1.explanation": "cb29bc155c6b7ddf",
+                  "q1.o1.text": "605a4a7b2d16ed1d",
+                  "q1.o2.text": "db91531c7e6ee30e",
+                  "q2.stem": "0cd4301c2f8a3bb0",
+                  "q2.explanation": "e253e3ff11e1bb6b",
+                  "q2.o1.text": "f30a5ec4d510523c",
+                  "q2.o2.text": "48997da20c911c58",
+                  "q3.stem": "980eb5e8a62064c1",
+                  "q3.explanation": "029cc2df46369f76",
+                  "q3.o1.text": "9fcfb71ce704392f",
+                  "q3.o2.text": "7f74236b7d049e8a",
+                  "q4.stem": "9fa8280e7dfe6e6e",
+                  "q4.explanation": "b6978741593c00cc",
+                  "q4.o1.text": "936f1edfc1acb981",
+                  "q4.o2.text": "b555ad9dd6fefd3c",
+                  "q5.stem": "6c9f6b52cbdcf614",
+                  "q5.explanation": "3737a7004a0926e6",
+                  "q5.o1.text": "e3ccb714841c65ac",
+                  "q5.o2.text": "87a2470d112728b0",
+                  "q5.o3.text": "f203d577d14268cd",
+                  "q6.stem": "7360d090930c88e7",
+                  "q6.explanation": "8d107a249792b64f",
+                  "q6.o1.text": "01c0cf9b8f12539c",
+                  "q6.o2.text": "ad35f59bff4e7b93"
+                }
+              },
+              "en": {
+                "texts": {
+                  "title": "Paying out Kudos",
+                  "intro": "How Kudos paid by the platform move to your own account, and when.",
+                  "q1.stem": "Which Kudos can be paid out?",
+                  "q1.explanation": "The Kudos on your page count every reward; only the part the platform paid into your wallet can be paid out.",
+                  "q1.o1.text": "Kudos the platform paid into your wallet",
+                  "q1.o2.text": "All the Kudos shown on your page",
+                  "q2.stem": "What must you do before a payout?",
+                  "q2.explanation": "You open the payout account yourself; never give anyone a password or card number who asks for one.",
+                  "q2.o1.text": "Open a payout account on the Kudos page",
+                  "q2.o2.text": "Send a Sponsor your card PIN",
+                  "q3.stem": "Can you pay out Kudos the moment you get them?",
+                  "q3.explanation": "The hold covers possible disputes; once it ends you can pay them out.",
+                  "q3.o1.text": "Yes, all at once",
+                  "q3.o2.text": "Recent ones are held for a while; the Kudos page shows when they can go",
+                  "q4.stem": "Can you pay out a very small amount?",
+                  "q4.explanation": "The platform publishes the minimum and any fee; below the minimum, keep saving.",
+                  "q4.o1.text": "Only once it reaches the platform's minimum",
+                  "q4.o2.text": "Even a single Kudos",
+                  "q5.stem": "How many unfinished payouts can you have at once?",
+                  "q5.explanation": "You ask for the next one after the last has finished.",
+                  "q5.o1.text": "One",
+                  "q5.o2.text": "Five",
+                  "q5.o3.text": "Any number",
+                  "q6.stem": "When a Sponsor's payment is under an open dispute, what happens to Kudos you got from that Sponsor afterwards?",
+                  "q6.explanation": "Freezing is a pause, not a loss; once the dispute ends they pay out as usual.",
+                  "q6.o1.text": "They are frozen for now and can go once the dispute ends",
+                  "q6.o2.text": "They are cancelled at once"
+                },
+                "hashes": {
+                  "title": "4e72bf44c66d3179",
+                  "intro": "0d278cd807080798",
+                  "q1.stem": "dec6029343cade6f",
+                  "q1.explanation": "cb29bc155c6b7ddf",
+                  "q1.o1.text": "605a4a7b2d16ed1d",
+                  "q1.o2.text": "db91531c7e6ee30e",
+                  "q2.stem": "0cd4301c2f8a3bb0",
+                  "q2.explanation": "e253e3ff11e1bb6b",
+                  "q2.o1.text": "f30a5ec4d510523c",
+                  "q2.o2.text": "48997da20c911c58",
+                  "q3.stem": "980eb5e8a62064c1",
+                  "q3.explanation": "029cc2df46369f76",
+                  "q3.o1.text": "9fcfb71ce704392f",
+                  "q3.o2.text": "7f74236b7d049e8a",
+                  "q4.stem": "9fa8280e7dfe6e6e",
+                  "q4.explanation": "b6978741593c00cc",
+                  "q4.o1.text": "936f1edfc1acb981",
+                  "q4.o2.text": "b555ad9dd6fefd3c",
+                  "q5.stem": "6c9f6b52cbdcf614",
+                  "q5.explanation": "3737a7004a0926e6",
+                  "q5.o1.text": "e3ccb714841c65ac",
+                  "q5.o2.text": "87a2470d112728b0",
+                  "q5.o3.text": "f203d577d14268cd",
+                  "q6.stem": "7360d090930c88e7",
+                  "q6.explanation": "8d107a249792b64f",
+                  "q6.o1.text": "01c0cf9b8f12539c",
+                  "q6.o2.text": "ad35f59bff4e7b93"
                 }
               }
             }
@@ -355,59 +2589,154 @@
       "key": "become-sponsor",
       "versions": [
         {
-          "key": "sponsor-v1",
+          "key": "become-sponsor-v1",
           "label": "v1",
           "topics": [],
           "customTopics": [],
           "file": {
             "format": "quizbuks.quiz",
-            "formatVersion": 3,
-            "exportedAt": "2026-11-21T00:00:00Z",
+            "formatVersion": 4,
+            "exportedAt": "2026-12-13T00:00:00Z",
             "quiz": {
               "kind": "QUIZ",
               "title": "怎样成为发起方",
-              "intro": null,
+              "intro": "看完视频答对这几道题，就可以申请成为发起方：出题、发布、给学者发奖品。",
               "timeLimitSec": null,
               "cover": null,
               "language": "zh"
             },
-            "materials": [],
+            "materials": [
+              {
+                "kind": "VIDEO_LINK",
+                "title": "怎样成为发起方",
+                "url": "https://videos.quizbuks.com/ads/584c94d257ec4939.mp4",
+                "watchToAnswer": false
+              }
+            ],
             "questions": [
               {
-                "stem": "发起方做什么？",
+                "stem": "发起方可以做什么？",
                 "image": null,
                 "points": 1,
                 "selection": null,
                 "options": [
                   {
-                    "text": "出题并发布知识问答",
+                    "text": "写知识问答、发布、设奖励、画技能图、看统计",
                     "image": null,
                     "correct": true
                   },
                   {
-                    "text": "只答题",
+                    "text": "修改学者的答案",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "只能看别人的知识问答",
                     "image": null,
                     "correct": false
                   }
-                ]
+                ],
+                "explanation": "这些都在发起方页面完成。"
               },
               {
-                "stem": "发起方的发布上线前要经过什么？",
+                "stem": "申请成为发起方，由谁审核？",
                 "image": null,
                 "points": 1,
                 "selection": null,
                 "options": [
                   {
-                    "text": "审核",
+                    "text": "所属的运营商",
                     "image": null,
                     "correct": true
                   },
                   {
-                    "text": "什么都不用",
+                    "text": "不用审核",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "其他学者投票",
                     "image": null,
                     "correct": false
                   }
-                ]
+                ],
+                "explanation": "审核方是运营商，不是平台；结果以邮件通知。"
+              },
+              {
+                "stem": "申请被驳回后怎么办？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "按写明的原因修改后重新申请",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "永远不能再申请",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "驳回时会写明原因，修改后可以重新申请。"
+              },
+              {
+                "stem": "发布知识问答要付平台费吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "要，配送费按开始答题的人数计，有赠送额度时先用赠送额度",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "完全免费",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "费用的计算和赠送额度在发起方页面的「资金」里看。"
+              },
+              {
+                "stem": "学者屏蔽了你，多付钱能让你的内容仍然出现吗？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "能",
+                    "image": null,
+                    "correct": false
+                  },
+                  {
+                    "text": "不能，屏蔽一定生效",
+                    "image": null,
+                    "correct": true
+                  }
+                ],
+                "explanation": "学者的屏蔽付多少钱都越不过。"
+              },
+              {
+                "stem": "设了奖品之后，发起方必须做到什么？",
+                "image": null,
+                "points": 1,
+                "selection": null,
+                "options": [
+                  {
+                    "text": "按发布上写的兑现奖品",
+                    "image": null,
+                    "correct": true
+                  },
+                  {
+                    "text": "可以随时换成别的东西",
+                    "image": null,
+                    "correct": false
+                  }
+                ],
+                "explanation": "发布要经过内容审核，奖品必须与发布上写的一致并兑现。"
               }
             ],
             "files": {},
@@ -415,42 +2744,144 @@
               "ja": {
                 "texts": {
                   "title": "主催者になるには",
-                  "q1.stem": "主催者は何をしますか？",
-                  "q1.o1.text": "問題を作ってクイズを公開する",
-                  "q1.o2.text": "クイズに答えるだけ",
-                  "q2.stem": "主催者の公開は、始まる前に何を受けますか？",
-                  "q2.o1.text": "審査",
-                  "q2.o2.text": "何も受けない"
+                  "intro": "動画を見てこの問題に答えると、主催者に申し込めます。クイズを作り、公開し、テイカーに景品を届けます。",
+                  "q1.stem": "主催者は何ができますか？",
+                  "q1.explanation": "これらはすべて主催者ページで行います。",
+                  "q1.o1.text": "クイズを作る、公開する、報酬を決める、スキルマップを作る、統計を見る",
+                  "q1.o2.text": "テイカーの回答を書き換える",
+                  "q1.o3.text": "ほかの人のクイズを見ることだけ",
+                  "q2.stem": "主催者への申し込みは誰が審査しますか？",
+                  "q2.explanation": "審査するのは運営パートナーで、プラットフォームではありません。結果はメールで届きます。",
+                  "q2.o1.text": "所属する運営パートナー",
+                  "q2.o2.text": "審査はない",
+                  "q2.o3.text": "ほかのテイカーの投票",
+                  "q3.stem": "申し込みが却下されたら？",
+                  "q3.explanation": "却下には理由が書かれます。直せばもう一度申し込めます。",
+                  "q3.o1.text": "書かれた理由に沿って直し、もう一度申し込む",
+                  "q3.o2.text": "二度と申し込めない",
+                  "q4.stem": "クイズの公開にプラットフォーム料金はかかりますか？",
+                  "q4.explanation": "料金の計算と無料枠は主催者ページの「資金」で確認できます。",
+                  "q4.o1.text": "かかる。配信料は回答を始めた人数で計算し、無料枠があれば先に使う",
+                  "q4.o2.text": "完全に無料",
+                  "q5.stem": "テイカーにブロックされたら、お金を多く払えば表示されますか？",
+                  "q5.explanation": "テイカーのブロックはいくら払っても越えられません。",
+                  "q5.o1.text": "できる",
+                  "q5.o2.text": "できない。ブロックは必ず効く",
+                  "q6.stem": "景品を設定したら、主催者は何を守らなければなりませんか？",
+                  "q6.explanation": "公開は内容の審査を受け、景品は公開に書いたとおりに渡さなければなりません。",
+                  "q6.o1.text": "公開に書いたとおりに景品を渡す",
+                  "q6.o2.text": "いつでも別のものに替えてよい"
                 },
                 "hashes": {
                   "title": "b6173a0aabea7e0f",
-                  "q1.stem": "92647a0f96e9d29e",
-                  "q1.o1.text": "b3f0d07f94c51635",
-                  "q1.o2.text": "3765120b5c84c226",
-                  "q2.stem": "10a77ac6950a9a0e",
-                  "q2.o1.text": "948c5c16d8fec64d",
-                  "q2.o2.text": "6d4f6b9fca5fd468"
-                }
+                  "intro": "bf398696136e8817",
+                  "q1.stem": "81582305b0524652",
+                  "q1.explanation": "949ad9d11e24ee4a",
+                  "q1.o1.text": "d64fc3165c3e930d",
+                  "q1.o2.text": "b117ddabd2529a18",
+                  "q1.o3.text": "0865d6cdf4919f6c",
+                  "q2.stem": "cf60626610e95534",
+                  "q2.explanation": "fae2f4e4fdff5ea5",
+                  "q2.o1.text": "265624f9e82406dd",
+                  "q2.o2.text": "f6c00ec718927aad",
+                  "q2.o3.text": "5d58514430734987",
+                  "q3.stem": "b4afbab7b9508cd7",
+                  "q3.explanation": "aefaab75ca8747a7",
+                  "q3.o1.text": "dc50949e07cce695",
+                  "q3.o2.text": "6f8fdac03894fa75",
+                  "q4.stem": "a6a12d446f25df88",
+                  "q4.explanation": "9eceb592501d5ff5",
+                  "q4.o1.text": "96442c8f391fef66",
+                  "q4.o2.text": "49379d9f0e4d3034",
+                  "q5.stem": "5b5f6c50358aaf39",
+                  "q5.explanation": "6ec753d086696406",
+                  "q5.o1.text": "413c06bcef7c934d",
+                  "q5.o2.text": "68b376d18c9443b3",
+                  "q6.stem": "8f396f2f26732dce",
+                  "q6.explanation": "0116f17af0b90ca7",
+                  "q6.o1.text": "48cedad4d1c433b9",
+                  "q6.o2.text": "372c5087a7974615"
+                },
+                "materials": [
+                  {
+                    "no": 1,
+                    "kind": "VIDEO_LINK",
+                    "title": "主催者になるには",
+                    "url": "https://videos.quizbuks.com/ads/584c94d257ec4939.mp4",
+                    "watchToAnswer": false
+                  }
+                ]
               },
               "en": {
                 "texts": {
                   "title": "How to become a Sponsor",
-                  "q1.stem": "What does a Sponsor do?",
-                  "q1.o1.text": "Writes questions and publishes quizzes",
-                  "q1.o2.text": "Only answers quizzes",
-                  "q2.stem": "What does a Sponsor's publication go through before it goes live?",
-                  "q2.o1.text": "A review",
-                  "q2.o2.text": "Nothing"
+                  "intro": "Watch the video and answer these questions to apply as a Sponsor: write quizzes, publish them and give Takers prizes.",
+                  "q1.stem": "What can a Sponsor do?",
+                  "q1.explanation": "All of this is done in the Sponsor app.",
+                  "q1.o1.text": "Write quizzes, publish them, set rewards, draw skill maps and read statistics",
+                  "q1.o2.text": "Change Takers' answers",
+                  "q1.o3.text": "Only look at others' quizzes",
+                  "q2.stem": "Who reviews an application to become a Sponsor?",
+                  "q2.explanation": "The Operator reviews it, not the platform; the result comes by email.",
+                  "q2.o1.text": "Your Operator",
+                  "q2.o2.text": "Nobody",
+                  "q2.o3.text": "A vote of Takers",
+                  "q3.stem": "What if your application is turned down?",
+                  "q3.explanation": "A refusal says why; once you have fixed it you can apply again.",
+                  "q3.o1.text": "Fix what the stated reason says and apply again",
+                  "q3.o2.text": "You can never apply again",
+                  "q4.stem": "Does publishing a quiz cost a platform fee?",
+                  "q4.explanation": "See the fees and any free allowance under \"Funds\" in the Sponsor app.",
+                  "q4.o1.text": "Yes: the delivery fee counts the people who start, and any free allowance is used first",
+                  "q4.o2.text": "No, it is entirely free",
+                  "q5.stem": "If a Taker blocks you, can paying more still show them your content?",
+                  "q5.explanation": "No amount of money gets past a Taker's block.",
+                  "q5.o1.text": "Yes",
+                  "q5.o2.text": "No, a block always works",
+                  "q6.stem": "Once you set a prize, what must you do?",
+                  "q6.explanation": "Quizzes go through content review, and prizes must match what the quiz says and be delivered.",
+                  "q6.o1.text": "Deliver the prize as the quiz says",
+                  "q6.o2.text": "Swap it for something else whenever you like"
                 },
                 "hashes": {
                   "title": "b6173a0aabea7e0f",
-                  "q1.stem": "92647a0f96e9d29e",
-                  "q1.o1.text": "b3f0d07f94c51635",
-                  "q1.o2.text": "3765120b5c84c226",
-                  "q2.stem": "10a77ac6950a9a0e",
-                  "q2.o1.text": "948c5c16d8fec64d",
-                  "q2.o2.text": "6d4f6b9fca5fd468"
-                }
+                  "intro": "bf398696136e8817",
+                  "q1.stem": "81582305b0524652",
+                  "q1.explanation": "949ad9d11e24ee4a",
+                  "q1.o1.text": "d64fc3165c3e930d",
+                  "q1.o2.text": "b117ddabd2529a18",
+                  "q1.o3.text": "0865d6cdf4919f6c",
+                  "q2.stem": "cf60626610e95534",
+                  "q2.explanation": "fae2f4e4fdff5ea5",
+                  "q2.o1.text": "265624f9e82406dd",
+                  "q2.o2.text": "f6c00ec718927aad",
+                  "q2.o3.text": "5d58514430734987",
+                  "q3.stem": "b4afbab7b9508cd7",
+                  "q3.explanation": "aefaab75ca8747a7",
+                  "q3.o1.text": "dc50949e07cce695",
+                  "q3.o2.text": "6f8fdac03894fa75",
+                  "q4.stem": "a6a12d446f25df88",
+                  "q4.explanation": "9eceb592501d5ff5",
+                  "q4.o1.text": "96442c8f391fef66",
+                  "q4.o2.text": "49379d9f0e4d3034",
+                  "q5.stem": "5b5f6c50358aaf39",
+                  "q5.explanation": "6ec753d086696406",
+                  "q5.o1.text": "413c06bcef7c934d",
+                  "q5.o2.text": "68b376d18c9443b3",
+                  "q6.stem": "8f396f2f26732dce",
+                  "q6.explanation": "0116f17af0b90ca7",
+                  "q6.o1.text": "48cedad4d1c433b9",
+                  "q6.o2.text": "372c5087a7974615"
+                },
+                "materials": [
+                  {
+                    "no": 1,
+                    "kind": "VIDEO_LINK",
+                    "title": "How to become a Sponsor",
+                    "url": "https://videos.quizbuks.com/ads/584c94d257ec4939.mp4",
+                    "watchToAnswer": false
+                  }
+                ]
               }
             }
           }
@@ -521,21 +2952,21 @@
     },
     {
       "quiz": "become-scholar",
-      "version": "scholar-v1",
+      "version": "become-scholar-v1",
       "settings": {
         "format": "quizbuks.publication-settings",
         "version": 1,
         "name": "怎样成为学者",
-        "fullScore": 2,
+        "fullScore": 6,
         "durationDays": 30,
-        "timeLimitSec": 300,
-        "passScore": 2,
+        "timeLimitSec": 600,
+        "passScore": 4,
         "budgetCap": null,
         "maxWinners": null,
         "tiers": [
           {
             "fromScore": 0,
-            "toScore": 2,
+            "toScore": 6,
             "reward": 0
           }
         ],
@@ -565,22 +2996,22 @@
       "sharedVideo": null
     },
     {
-      "quiz": "become-sponsor",
-      "version": "sponsor-v1",
+      "quiz": "referrer",
+      "version": "referrer-v1",
       "settings": {
         "format": "quizbuks.publication-settings",
         "version": 1,
-        "name": "怎样成为发起方",
-        "fullScore": 2,
+        "name": "怎样推荐朋友",
+        "fullScore": 6,
         "durationDays": 30,
-        "timeLimitSec": 300,
-        "passScore": 2,
+        "timeLimitSec": 600,
+        "passScore": 4,
         "budgetCap": null,
         "maxWinners": null,
         "tiers": [
           {
             "fromScore": 0,
-            "toScore": 2,
+            "toScore": 6,
             "reward": 0
           }
         ],
@@ -597,10 +3028,280 @@
         ],
         "translations": {
           "ja": {
-            "name": "主催者になるには"
+            "name": "友だちを紹介するには"
           },
           "en": {
-            "name": "How to become a Sponsor"
+            "name": "How to refer friends"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "how-to-answer",
+      "version": "how-to-answer-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "怎么答题",
+        "fullScore": 6,
+        "durationDays": 30,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "クイズの答え方"
+          },
+          "en": {
+            "name": "How to answer a quiz"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "kudos-rewards",
+      "version": "kudos-rewards-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "学分与奖励",
+        "fullScore": 6,
+        "durationDays": 30,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "クドスと報酬"
+          },
+          "en": {
+            "name": "Kudos and rewards"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "safe-prizes",
+      "version": "safe-prizes-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "安全领奖",
+        "fullScore": 6,
+        "durationDays": 30,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "安心して景品を受け取る"
+          },
+          "en": {
+            "name": "Collecting prizes safely"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "account-privacy",
+      "version": "account-privacy-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "账号与隐私",
+        "fullScore": 6,
+        "durationDays": 30,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "アカウントとプライバシー"
+          },
+          "en": {
+            "name": "Account and privacy"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "terms",
+      "version": "terms-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "了解条款",
+        "fullScore": 6,
+        "durationDays": 30,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "規約を知る"
+          },
+          "en": {
+            "name": "Know the rules"
+          }
+        },
+        "conditions": []
+      },
+      "node": null,
+      "topics": null,
+      "sharedVideo": null
+    },
+    {
+      "quiz": "payout",
+      "version": "payout-v1",
+      "settings": {
+        "format": "quizbuks.publication-settings",
+        "version": 1,
+        "name": "学分转出",
+        "fullScore": 6,
+        "durationDays": 30,
+        "timeLimitSec": 600,
+        "passScore": 4,
+        "budgetCap": null,
+        "maxWinners": null,
+        "tiers": [
+          {
+            "fromScore": 0,
+            "toScore": 6,
+            "reward": 0
+          }
+        ],
+        "rewardMethod": null,
+        "redeemDescription": null,
+        "audience": "PUBLIC",
+        "regions": [
+          "GLOBAL"
+        ],
+        "languages": [
+          "zh",
+          "ja",
+          "en"
+        ],
+        "translations": {
+          "ja": {
+            "name": "クドスの引き出し"
+          },
+          "en": {
+            "name": "Paying out Kudos"
           }
         },
         "conditions": []
