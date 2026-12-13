@@ -39,8 +39,10 @@ class ShareLinkIT extends PlayItSupport {
 
     static final String TEMPLATE = "qb.public.publication";
 
+    /** The mailed sign-in link; the platform adds the mail's language last (`ui=`, D99). */
     static final Pattern LINK = Pattern.compile(
-        "https://quizbuks\\.example\\.com/taker/auth/email-link\\?entry=app&token=([A-Za-z0-9_-]+)&to=([^)\\s]*)");
+        "https://quizbuks\\.example\\.com/taker/auth/email-link\\?entry=app&token=([A-Za-z0-9_-]+)&to=([^&)\\s]*)"
+            + "(?:&ui=([a-z]{2}))?");
 
     /** Anonymous: the public template's answer (no token). */
     private WebTestClient.ResponseSpec publicQuery(String query) {
@@ -117,6 +119,7 @@ class ShareLinkIT extends PlayItSupport {
         Matcher link = LINK.matcher(textTo(email));
         assertThat(link.find()).as("a sign-in link").isTrue();
         assertThat(link.group(2)).isEqualTo("%2Ftaker%2Fp%2F" + publicationId);
+        assertThat(link.group(3)).as("the mail's language on the link (D99)").isEqualTo("en");
 
         // A new address finishes signing up first: the link asks for a name, and stays good until it has one.
         assertThat(client.post().uri("/api/auth/email-link/check").contentType(MediaType.APPLICATION_JSON)

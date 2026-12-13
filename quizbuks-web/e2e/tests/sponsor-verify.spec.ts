@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { address, linkIn, mailTo, PASSWORD, prepareQuizbuks } from './support'
+import type { Page } from '@playwright/test'
+import { address, expect, linkIn, mailTo, PASSWORD, prepareQuizbuks, regionOfLocale, test } from './support'
 
 /**
  * S-1 (boards S2 ① ② ⑥, canvas MoDRsYwnA5qxfJyUvs13TC): a new Sponsor signs up at S1b and opens the mailed
@@ -70,6 +70,7 @@ test('S2: the link opened in another browser still asks for the password (platfo
 
     // Another browser (or device) has none of the registrant's tabs: whoever holds the mailbox proves the password.
     const other = await browser.newContext({ locale: 'zh-CN' })
+    await regionOfLocale(other, 'zh-CN')
     try {
       const tab = await other.newPage()
       await tab.goto(link.pathname + link.search)
