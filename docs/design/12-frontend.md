@@ -596,7 +596,7 @@ jabizApp {
 
 | 块 | 选项 | 缺省 | 开启时 |
 |---|---|---|---|
-| `EntryLayoutProvider`（或页面） | `compactPhone` | `false` | 只对 `open` 样式：窄于宽屏布局（`lg`）时表单栏左右各 24px（内容至多 24rem 宽），标志与名称一行靠左（`data-compact`）；缺省为 38px、居中；宽屏不变 |
+| `EntryLayoutProvider`（或页面） | `compactPhone` | `false` | 只对 `open` 样式：窄于宽屏布局（`lg`）时表单栏左右各 24px（内容至多 24rem 宽），标志与名称一行靠左（`data-compact`），页脚的链接各占一整行（44px、行间细线、上面 8px 的底色带）、外观按钮单独一行靠右（17zz59，`data-rows`）；缺省为 38px、居中、页脚一行；宽屏不变 |
 
 测试：Vitest `entry-compact-phone.test.tsx`（开启与缺省；亮暗两种外观的 axe）。
 
