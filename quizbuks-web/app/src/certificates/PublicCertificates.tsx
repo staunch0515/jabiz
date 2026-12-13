@@ -509,7 +509,8 @@ function TakerSkills({ trees, lit }: { trees: readonly TakerSkill[]; lit: number
             <li key={tree.treeId} className="flex items-center gap-3 py-1" data-testid={`taker-skill-${tree.treeId}`}>
               <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full"
                 style={{ background: `conic-gradient(var(--primary) ${Math.round(share * 360)}deg, var(--muted) 0)` }}>
-                <span className="bg-background text-primary flex size-[34px] items-center justify-center rounded-full text-xs font-extrabold">
+                <span className={cn('bg-background text-primary flex size-[34px] items-center justify-center rounded-full font-extrabold',
+                  share >= 0.995 ? 'text-[10px] tracking-tight' : 'text-xs')}>
                   {Math.round(share * 100)}%</span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
