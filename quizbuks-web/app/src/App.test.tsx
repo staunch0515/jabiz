@@ -794,6 +794,8 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
       window.history.replaceState(null, '', at)
       const { unmount } = render(<App />)
       expect(await screen.findByTestId('signin-slogan'), at).toHaveTextContent('知识｜答题｜成就')
+      // One line, never wrapped: made smaller only when the column is too narrow for it (signin/FitLine).
+      expect(screen.getByTestId('signin-slogan')).toHaveStyle({ whiteSpace: 'nowrap', fontSize: '30px' })
       expect(screen.queryByTestId('signin-from')).toBeNull()
       unmount()
     }
