@@ -219,6 +219,18 @@ describe('㉕+d passed, ㉕+e mailed', () => {
     expect(screen.getByTestId('become-sponsor-resend')).toHaveTextContent('再寄一次')
     await waitFor(() => expect(sendSponsorLink).toHaveBeenCalledTimes(2))
   })
+
+  it('says why when the join or the mail is refused, and keeps the button for another try', async () => {
+    readBecomeSponsor.mockResolvedValue(state({ passed: true, attemptId: 'a1', attemptStatus: 'SUBMITTED',
+      passedAt: '2026-12-13T05:05:00Z' }))
+    sendSponsorLink.mockRejectedValueOnce(new Error('Pass the quiz first'))
+    const { container } = draw(<BecomeSponsorPage country="JP" />)
+    await userEvent.click(await screen.findByTestId('become-sponsor-mail'))
+    expect(await screen.findByTestId('become-sponsor-mail-error')).toBeInTheDocument()
+    expect(screen.queryByTestId('become-sponsor-sent')).toBeNull()
+    expect(screen.getByTestId('become-sponsor-mail')).toBeEnabled()
+    await expectAccessible(container)
+  })
 })
 
 describe('㉕+f not passed', () => {

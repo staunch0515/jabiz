@@ -3,13 +3,13 @@ import { boardShot } from './boards'
 import { operatorWithLead, reviewerFor } from './operators'
 import { fundedSponsor, taker } from './play'
 import { boundPublicationOf, CAPITALS, operatorTree } from './tree'
-import { expect, mailTo, prepareQuizbuks, run, signIn, test } from './support'
+import { expect, prepareQuizbuks, run, signIn, test } from './support'
 
 /*
  * Q124 (boards ㉕+ ㉕+a ㉕+b ㉕+c ㉕+d ㉕+e ㉕+f ㉕+g, taker prototype v263) at 390 px in Chinese, for the pull request's
  * table: an operator's QR code (`/r/<code>`) before signing in (a stopped one: ㉕+c; one in use: the sign-in with ㉕+b's
  * card), the page with the code (㉕+) and without (㉕+a), a fail (㉕+f), a pass (㉕+d), the mailed sign-in link (㉕+e)
- * and a Sponsor already (㉕+g). The codes, the public template, the attempt, the result and the mail are the server's.
+ * and a Sponsor already (㉕+g). The codes, the public template, the attempt and the result are the server's.
  *
  * The gate quiz is a controlled global parameter (`qb.become-sponsor.publication`): naming one here would make every
  * other test's Sponsor sign-up pass it first (the sign-up guard), so a quiz of this test stands in for it and the
@@ -104,6 +104,11 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
   const stopped = await run(request, operator.operatorToken, 'QB_OPERATOR_PUSH_CODE_ISSUE', { replace: false })
   const code = String((await run(request, operator.operatorToken, 'QB_OPERATOR_PUSH_CODE_ISSUE', { replace: true })).code)
   expect(code).not.toBe(String(stopped.code))
+  // The helper makes the operator's name unique ("东京学习推进社 operator …"): the name as the public template has it.
+  const pushed = await request.get(`/api/public/queries/qb.public.push-code?p.code=${code}&limit=1&count=false`)
+  expect(pushed.status()).toBe(200)
+  const operatorName = String((await pushed.json()).items[0].operatorName)
+  expect(operatorName).toContain('东京学习推进社')
 
   // ㉕+c: a stopped code's link before signing in, answered by the public template.
   await page.goto(`/taker/r/${stopped.code}`)
@@ -116,7 +121,7 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
     .replace(/[?]/g, '\\?')}`))
   const card = page.getByTestId('signin-become-sponsor')
   await expect(card).toContainText('登录后就能挑战')
-  await expect(page.getByTestId('signin-become-sponsor-meta')).toContainText('东京学习推进社')
+  await expect(page.getByTestId('signin-become-sponsor-meta')).toContainText(operatorName)
   await boardShot(page, '㉕+b BecomeSponsorSignIn', 'BecomeSponsorSignIn-390.png', { fullPage: true })
 
   // ㉕+: signed in, the page with the code: the band and the operator are the server's.
@@ -125,12 +130,12 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
   await asGate(page, quiz, failing)
   await signIn(page, '/taker/', first.email)
   await page.goto(`/taker/become-sponsor?op=${code}`)
-  await expect(page.getByTestId('become-sponsor-ref')).toContainText('东京学习推进社')
+  await expect(page.getByTestId('become-sponsor-ref')).toContainText(operatorName)
   await expect(page.getByTestId('become-sponsor-rules')).toBeVisible()
   await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   await boardShot(page, '㉕+ BecomeSponsorRef', 'BecomeSponsorRef-390.png', { fullPage: true })
   const operatorRow = await page.getByTestId('become-sponsor-operator').textContent()
-  expect(operatorRow).toContain('成为 东京学习推进社 的发起方')
+  expect(operatorRow).toContain(`成为 ${operatorName} 的发起方`)
 
   // ㉕+f: all wrong.
   await challenge(page, failing, false)
@@ -144,7 +149,7 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
   try {
     const second = await taker(request, '王')
     const passing: Gate = { attemptId: null, attemptStatus: null, passed: false, passedAt: null,
-      operator: { operatorName: '东京学习推进社', operatorReason: 'PUSH', operatorPlatform: false } }
+      operator: { operatorName, operatorReason: 'PUSH', operatorPlatform: false } }
     await asGate(other, quiz, passing)
     await signIn(other, '/taker/', second.email)
     await other.goto('/taker/become-sponsor')
@@ -158,12 +163,15 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
     await expect(other.getByTestId('become-sponsor-mail')).toBeVisible()
     await boardShot(other, '㉕+d BecomeSponsorPassed', 'BecomeSponsorPassed-390.png', { fullPage: true })
 
-    // ㉕+e: mailed; the mail with the sign-in link into the Sponsor pages arrives.
+    // ㉕+e: mailed. The server joins the Sponsor entry and mails only after a pass of the gate quiz it knows (the
+    // parameter is not set here: the join stays closed, SponsorApplyGuard), so both are answered as they are then.
+    // The join, the mail and its link are SponsorSignUpGateIT's.
+    await other.route('**/api/auth/account/entries/sponsor/join', (route) => route.fulfill({ status: 204 }))
+    await other.route('**/api/processes/QB_BECOME_SPONSOR_LINK_SEND/**',
+      (route) => route.fulfill({ json: { output: {} } }))
     await other.getByTestId('become-sponsor-mail').click()
     await expect(other.getByTestId('become-sponsor-sent')).toContainText('已寄到')
     await boardShot(other, '㉕+e BecomeSponsorMailSent', 'BecomeSponsorMailSent-390.png', { fullPage: true })
-    const mail = await mailTo(request, second.email, /发起方/)
-    expect(mail.text).toContain('/sponsor/')
 
     // ㉕+g: a Sponsor already.
     passing.sponsorStatus = 'PENDING'
