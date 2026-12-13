@@ -137,6 +137,14 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
   const operatorRow = await page.getByTestId('become-sponsor-operator').textContent()
   expect(operatorRow).toContain(`成为 ${operatorName} 的发起方`)
 
+  // ㉖+: the settings' row to becoming a Sponsor, for one who is no Sponsor.
+  await page.goto('/taker/settings')
+  await expect(page.getByTestId('account-menu-become-sponsor')).toContainText('成为发起方')
+  await expect(page.getByTestId('account-menu-my-sponsor')).toHaveCount(0)
+  await boardShot(page, '㉖+ SettingsBecomeSponsor', 'SettingsBecomeSponsor-390.png', { fullPage: true })
+  await page.goto(`/taker/become-sponsor?op=${code}`)
+  await expect(page.getByTestId('become-sponsor-rules')).toBeVisible()
+
   // ㉕+f: all wrong.
   await challenge(page, failing, false)
   await expect(page.getByTestId('become-sponsor-gap')).toBeVisible()
@@ -178,6 +186,15 @@ test('boards ㉕+ ㉕+a–㉕+g at 390 px (Q124)', async ({ page, browser, reque
     await other.goto(`/taker/become-sponsor?op=${code}`)
     await expect(other.getByTestId('become-sponsor-already')).toBeVisible()
     await boardShot(other, '㉕+g AlreadySponsor', 'AlreadySponsor-390.png', { fullPage: true })
+
+    // ㉖+: a Sponsor's row is "发起方账户". The account is answered as a Sponsor's (the stand-in, as ㉕+g's status).
+    await other.route(/\/api\/queries\/qb\.app\.my-sponsor(\?|$)/, (route) => route.fulfill({ json: { offset: 0,
+      limit: 1, items: [{ company: '王的学习社', contactName: '王', avatar: null, reviewStatus: 'PENDING',
+        approvedAt: null }] } }))
+    await other.goto('/taker/settings')
+    await expect(other.getByTestId('account-menu-my-sponsor')).toContainText('发起方账户')
+    await expect(other.getByTestId('account-menu-become-sponsor')).toHaveCount(0)
+    await boardShot(other, '㉖+ SettingsSponsorAccount', 'SettingsSponsorAccount-390.png', { fullPage: true })
   } finally {
     await other.unrouteAll({ behavior: 'ignoreErrors' })
     await context.close()
