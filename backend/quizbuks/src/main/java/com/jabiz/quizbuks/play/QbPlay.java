@@ -27,6 +27,8 @@ public final class QbPlay {
 
     /** The taker's own attempts, read only. */
     public static final String TAKER_ATTEMPTS = "urn:jabiz:dataset:taker:" + ATTEMPT;
+    /** D-Q77-5b (board ⑮b): the passed attempts only, whose and on whose behalf, for the public page's count. */
+    public static final String PUBLIC_PASSES = "urn:jabiz:dataset:public-passes:" + ATTEMPT;
 
     /**
      * Every attempt with its reward and commission, read only, for finance (Q9c, C-2). A dataset cannot leave fields

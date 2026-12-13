@@ -198,7 +198,7 @@ test('the public pages say there is nothing to verify for an unknown number, and
     await accessibleInBoth(page, 'app achievements, none')
 
     // The public page: turned on, it asks for an address first (the sheet), then it is on; with no certificate it is
-    // not available.
+    // the page of ⑮b2 (D-Q77-5b): the name, no numbers, no skills, no achievements, the bar to join.
     const handle = unique('cert-').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 30).replace(/-+$/, '')
     const on = page.getByTestId('certificates-page-on')
     await on.focus()
@@ -210,7 +210,11 @@ test('the public pages say there is nothing to verify for an unknown number, and
     const context = await browser.newContext({ baseURL })
     const visitor = await context.newPage()
     await visitor.goto(`/taker/u/${handle}`)
-    await expect(visitor.getByText('This page is not available')).toBeVisible()
+    await expect(visitor.getByTestId('taker-page-name')).toHaveText('Mei')
+    await expect(visitor.getByTestId('taker-page-numbers')).toHaveCount(0)
+    await expect(visitor.getByTestId('taker-page-skills')).toHaveCount(0)
+    await expect(visitor.getByTestId('taker-page-achievements')).toHaveCount(0)
+    await expect(visitor.getByTestId('taker-join')).toBeVisible()
     await accessibleInBoth(visitor, 'public certification page')
     await visitor.goto(`/taker/verify/${'0'.repeat(32)}`)
     await expect(visitor.getByText('No such certificate')).toBeVisible()
