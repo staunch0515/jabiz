@@ -17,7 +17,7 @@ const WALLET = { available: '1250', totalEarned: '1500', pendingCount: 0, pendin
   held: '0', heldOpen: '0', heldUntil: null, usable: false }
 
 describe('the settings (Q113d-2)', () => {
-  it('has every entry the menu of "Me" had, in groups, and signing out (board ㉖)', async () => {
+  it('has every entry the menu of "Me" had, in parts split by bands, and signing out (board ㉖+, v262)', async () => {
     frameServer({ wallet: WALLET })
     window.history.replaceState(null, '', '/settings')
     render(<App />)
@@ -31,7 +31,10 @@ describe('the settings (Q113d-2)', () => {
     expect(screen.queryByTestId('account-menu-my-sponsor')).toBeNull()
     await expectAccessible()
     expect(within(rows).getAllByRole('group').map((group) => group.getAttribute('data-testid')))
-      .toEqual(['settings-group-account', 'settings-group-use', 'settings-group-about'])
+      .toEqual(['settings-part-common', 'settings-part-account', 'settings-part-help', 'settings-part-more'])
+    expect(screen.getByTestId('settings-account')).toHaveAttribute('href', '/account/profile')
+    expect(screen.queryByTestId('account-menu-profile')).toBeNull()
+    expect(within(screen.getByTestId('settings')).queryByRole('heading', { level: 2 })).toBeNull()
   })
 
   it('opens its parts with their title row and no bar back (Q120a: back is the system\'s gesture)', async () => {

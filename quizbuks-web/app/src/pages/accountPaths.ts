@@ -11,7 +11,11 @@ export const ACCOUNT_PATH = '/account'
  * ("Blocks and topics": the blocks of F-S8 and the liked topics of F-S9). Q121f (board ㉗) took "About me" (`details`)
  * into the profile: its old address leads there (`frame/areas.ts`, `LEGACY_APP_PATHS`).
  */
-export const ACCOUNT_PARTS = ['profile', 'certificates', 'security', 'mail', 'preferences', 'blocks', 'id'] as const
+export const ACCOUNT_PARTS = [
+  'profile', 'certificates', 'security', 'mail', 'preferences', 'blocks', 'id',
+  // Board ㉖+b (v262): the language for the pages and the mail; the appearance, as its own page in the same shape.
+  'language', 'appearance',
+] as const
 export type AccountPart = (typeof ACCOUNT_PARTS)[number]
 
 /** The settings (Q113d-2): the rows "Me" listed before it became My page; the drawer's "Settings". */

@@ -51,26 +51,88 @@ const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/
 
 const texts = (elements: HTMLElement[]) => elements.map((element) => element.textContent)
 
-describe('㉖ Settings', () => {
-  it('lists the groups and their rows in the board\'s order and words, then sign-out and the delete row', async () => {
+describe('㉖+ Settings (v262)', () => {
+  it('has the account on top, then the parts in the board\'s order and words, the texts and the delete row', async () => {
     serve({ '/api/auth/account/deletion': () => json(200, DELETION_OPEN) })
     window.history.replaceState(null, '', '/settings')
     render(<App />)
     const nav = await screen.findByTestId('me-settings')
     expect(screen.getByRole('heading', { level: 1, name: '设置' })).toBeInTheDocument()
+    // The account's block: the name, the address under it, to the profile (㉗); no "资料" row any more.
+    const account = screen.getByTestId('settings-account')
+    expect(account).toHaveAttribute('href', '/account/profile')
+    await waitFor(() => expect(screen.getByTestId('account-name')).toHaveTextContent('Kai'))
     expect(screen.getByTestId('account-who')).toHaveTextContent('kai@example.com')
-    const groups = within(nav).getAllByRole('group')
-    expect(groups.map((group) => group.getAttribute('aria-labelledby') && document.getElementById(
-      group.getAttribute('aria-labelledby')!)!.textContent)).toEqual(['账号', '使用', '关于'])
-    const titles = (group: HTMLElement) => within(group).getAllByRole('link')
+    expect(screen.queryByTestId('account-menu-profile')).toBeNull()
+    // Parts split by grey bands, with no names.
+    expect(within(screen.getByTestId('settings')).queryByRole('heading', { level: 2 })).toBeNull()
+    const titles = (part: string) => within(screen.getByTestId(`settings-part-${part}`)).getAllByRole('link')
       .map((link) => link.querySelector('span > span')!.textContent)
-    expect(titles(groups[0]!)).toEqual(['资料', '登录与安全', '通知'])
-    expect(titles(groups[1]!)).toEqual(['屏蔽与主题', 'App 设置', '店员柜台'])
-    expect(titles(groups[2]!)).toEqual(['帮助', '用户条款', '隐私政策', '有奖活动规则', '关于本 App'])
-    expect(screen.getByTestId('account-menu-profile')).toHaveTextContent('头像、名字、性别、出生年份、职业、所在地、兴趣')
+    expect(titles('common')).toEqual(['通知', '语言', '外观'])
+    expect(titles('account')).toEqual(['登录与安全', '屏蔽与主题', 'App 设置'])
+    expect(titles('help')).toEqual(['帮助', '店员柜台'])
+    expect(texts(within(screen.getByTestId('settings-part-legal')).getAllByRole('link')))
+      .toEqual(['用户条款', '隐私政策', '有奖活动规则', '关于本 App'])
+    expect(nav.querySelectorAll('[data-slot="settings-band"]').length).toBeGreaterThanOrEqual(4)
+    // The values at the right; only the staff counter has a hint.
+    expect(screen.getByTestId('account-menu-language').querySelector('[data-slot="row-value"]')).toHaveTextContent('中文')
+    expect(screen.getByTestId('account-menu-appearance').querySelector('[data-slot="row-value"]')).toHaveTextContent('跟随系统')
+    expect(screen.getByTestId('account-menu-language')).toHaveAttribute('href', '/account/language')
+    expect(screen.getByTestId('account-menu-appearance')).toHaveAttribute('href', '/account/appearance')
+    expect(nav.querySelectorAll('[data-slot="row-hint"]')).toHaveLength(1)
+    expect(screen.getByTestId('account-menu-id')).toHaveTextContent('店员柜台替发起方交付奖品时用')
+    // The texts: small and grey, no arrow; deleting last, in red.
+    expect(screen.getByTestId('account-menu-terms')).toHaveClass('text-sm', 'text-muted-foreground')
+    expect(screen.getByTestId('account-menu-terms').querySelector('svg')).toBeNull()
     expect(screen.getByTestId('sign-out')).toHaveTextContent('退出登录')
-    expect(await screen.findByTestId('account-menu-delete')).toHaveTextContent('删除账号')
+    const deleteRow = await screen.findByTestId('account-menu-delete')
+    expect(deleteRow).toHaveTextContent('删除账号')
+    expect(deleteRow).toHaveClass('text-destructive', 'text-sm')
+    expect(screen.getByTestId('account-about').compareDocumentPosition(deleteRow) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
     await expectAccessible()
+  })
+})
+
+describe('㉖+b Language (v262)', () => {
+  it('says the one language is for the pages and the mail, and saves the choice at once', async () => {
+    const saved: unknown[] = []
+    serve({
+      '/api/auth/account/locale': (body) => {
+        if (body) saved.push(body)
+        return json(200, body ? {} : { defaultLocale: 'en', effective: 'zh', locale: 'zh', languages: ['en', 'zh', 'ja'] })
+      },
+    })
+    window.history.replaceState(null, '', '/account/language')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '语言' })).toBeInTheDocument()
+    expect(screen.getByTestId('language-lead')).toHaveTextContent('页面和寄给你的邮件都用这种语言，知识问答也尽量用它。')
+    const group = screen.getByRole('radiogroup', { name: '语言' })
+    expect(texts(within(group).getAllByTestId(/^language-/))).toEqual(['中文', '日本語', 'English'])
+    expect(screen.getByTestId('language-zh')).toHaveClass('bg-accent')
+    expect(within(screen.getByTestId('language-zh')).getByRole('radio')).toHaveAttribute('aria-checked', 'true')
+    await expectAccessible()
+    await userEvent.click(within(screen.getByTestId('language-ja')).getByRole('radio'))
+    await waitFor(() => expect(saved).toEqual([{ locale: 'ja' }]))
+    expect(localStorage.getItem('jabiz.language')).toBe('ja')
+    await changeLanguage('zh')
+  })
+})
+
+describe('Appearance (its own page in ㉖+b\'s shape)', () => {
+  it('offers light, dark and the system\'s, the chosen one in the light green', async () => {
+    serve()
+    window.history.replaceState(null, '', '/account/appearance')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: '外观' })).toBeInTheDocument()
+    const group = screen.getByRole('radiogroup', { name: '外观' })
+    expect(texts(within(group).getAllByTestId(/^appearance-/))).toEqual(['浅色', '深色', '跟随系统'])
+    expect(screen.getByTestId('appearance-system')).toHaveClass('bg-accent')
+    await userEvent.click(within(screen.getByTestId('appearance-dark')).getByRole('radio'))
+    await waitFor(() => expect(screen.getByTestId('appearance-dark')).toHaveClass('bg-accent'))
+    expect(document.documentElement).toHaveClass('dark')
+    await expectAccessible()
+    await userEvent.click(within(screen.getByTestId('appearance-system')).getByRole('radio'))
   })
 })
 
@@ -315,41 +377,22 @@ describe('㉜ App settings', () => {
     render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: 'App 设置' })).toBeInTheDocument()
     expect(await screen.findByTestId('prefs-currency')).toHaveTextContent('币种日元 · 跟着所在国家，现金奖励和转出金额用它显示')
-    expect(screen.getByTestId('prefs-language')).toHaveTextContent('语言')
-    expect(screen.getByTestId('prefs-language')).toHaveTextContent('知识问答的内容也尽量用这种语言')
+    // v262: the language and the appearance moved to the settings (㉖+), each a page of its own.
+    expect(screen.queryByTestId('prefs-language')).toBeNull()
+    expect(screen.queryByTestId('prefs-appearance')).toBeNull()
     expect(screen.getByTestId('prefs-others')).toHaveTextContent('也显示没有中文版的知识问答打开后会看到只有日语、英语的，标"原文 · 日语"')
-    expect(texts(within(screen.getByTestId('prefs-appearance')).getAllByRole('radio'))).toEqual(['浅色', '深色', '跟随系统'])
     // P23: one short word each in Japanese and English, so the segment never wraps (the platform's 「システムに合わせる」 did).
     for (const [language, words] of [['ja', ['ライト', 'ダーク', 'システム']], ['en', ['Light', 'Dark', 'System']]] as const) {
       expect(Object.values((accountMessages[language] as { set: { prefs: { appearances: Record<string, string> } } })
         .set.prefs.appearances)).toEqual(words)
     }
     expect(screen.getByTestId('prefs-sound')).toHaveTextContent('音效交卷、获奖时的短提示音')
-    const order = ['prefs-language', 'prefs-currency', 'prefs-others', 'prefs-appearance', 'prefs-sound']
+    const order = ['prefs-currency', 'prefs-others', 'prefs-sound']
       .map((id) => screen.getByTestId(id))
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
     await expectAccessible()
-  })
-
-  it('picks the one language: the app\'s and, signed in, the mail\'s, without asking (the requester, 2026-12-13)', async () => {
-    const saved: unknown[] = []
-    serve({
-      '/api/dictionaries/urn:jabiz:dict:quizbuks:currency': () => json(200, [{ code: 'JPY', label: '日元' }]),
-      '/api/datasets/urn:jabiz:dataset:me:QbUserSettings/query': () => json(200, { items: [], offset: 0, limit: 1 }),
-      '/api/auth/account/locale': (body) => {
-        if (body) saved.push(body)
-        return json(200, body ? {} : { defaultLocale: 'en', effective: 'zh', locale: 'zh', languages: ['en', 'zh', 'ja'] })
-      },
-    })
-    window.history.replaceState(null, '', '/account/preferences')
-    render(<App />)
-    ;(await screen.findByTestId('prefs-language')).click()
-    ;(await screen.findByTestId('prefs-language-ja')).click()
-    await waitFor(() => expect(saved).toEqual([{ locale: 'ja' }]))
-    expect(localStorage.getItem('jabiz.language')).toBe('ja')
-    await changeLanguage('zh')
   })
 })
 

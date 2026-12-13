@@ -296,14 +296,14 @@ test('the old menu is gone, and each of its entries has a place', async ({ page,
   await signIn(page, '/taker/', me.email)
   await expect(page.getByTestId('home')).toBeVisible()
   await expect(page.getByTestId('app-menu')).toHaveCount(0)
-  // Scanning: the floating button. Referrals: the drawer's "share" (T1). Appearance: App settings. Signing out: the
+  // Scanning: the floating button. Referrals: the drawer's "share" (T1). Appearance: its own row in the settings (㉖+). Signing out: the
   // drawer, and the bottom of the settings.
   await openTakerDrawerRow(page, 'share', '/referrals')
   await expect(page).toHaveURL(/\/taker\/referrals$/)
   await openTakerSettings(page)
-  await page.getByTestId('account-menu-preferences').click()
+  await page.getByTestId('account-menu-appearance').click()
   await page.getByTestId('appearance-dark').click()
-  await expect(page.getByTestId('appearance-dark')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByTestId('appearance-dark')).toHaveAttribute('data-state', 'checked')
   await page.getByTestId('appearance-light').click()
   await openTakerSettings(page)
   await page.getByTestId('sign-out').click()

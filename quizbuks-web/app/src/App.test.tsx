@@ -1037,16 +1037,16 @@ describe('a signed-in Taker', () => {
     expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
   })
 
-  it('signs out from the bottom of "Me", and picks the appearance in the app settings (F-F4)', async () => {
+  it('signs out from the bottom of "Me", and picks the appearance on its own page (F-F4; ㉖+, v262)', async () => {
     server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 3 } })
-    window.history.replaceState(null, '', '/account/preferences')
+    window.history.replaceState(null, '', '/account/appearance')
     const user = userEvent.setup()
     render(<App />)
-    const group = await screen.findByTestId('prefs-appearance')
-    await user.click(within(group).getByTestId('appearance-dark'))
+    const dark = await screen.findByTestId('appearance-dark')
+    await user.click(within(dark).getByRole('radio'))
     expect(document.documentElement).toHaveClass('dark')
-    expect(within(group).getByTestId('appearance-dark')).toHaveAttribute('aria-checked', 'true')
-    expect(within(group).getByTestId('appearance-light')).toHaveAttribute('aria-checked', 'false')
+    expect(within(dark).getByRole('radio')).toHaveAttribute('aria-checked', 'true')
+    expect(within(screen.getByTestId('appearance-light')).getByRole('radio')).toHaveAttribute('aria-checked', 'false')
     await expectAccessible()
     // No bar back (Q120a): the settings are where the system's gesture goes back to.
     cleanup()
@@ -1066,9 +1066,10 @@ describe('a signed-in Taker', () => {
     const menu = await screen.findByTestId('settings')
     expect(await screen.findByTestId('account-who')).toHaveTextContent('mei@example.com')
     const settings = within(menu).getByRole('navigation', { name: 'Settings' })
+    expect(within(menu).getByTestId('settings-account')).toHaveAttribute('href', '/account/profile')
     expect(within(settings).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/account/profile', '/account/security', '/account/mail', '/account/blocks',
-      '/account/preferences', '/account/id', '/help', '/legal/terms', '/legal/privacy', '/legal/contest-rules',
+      '/account/mail', '/account/language', '/account/appearance', '/account/security', '/account/blocks',
+      '/account/preferences', '/help', '/account/id', '/legal/terms', '/legal/privacy', '/legal/contest-rules',
       '/about'])
     expect(within(menu).getByTestId('account-menu-security')).toHaveTextContent('Sign-in and security')
     // Only the menu: no form of a part on it.
@@ -1090,7 +1091,7 @@ describe('a signed-in Taker', () => {
     server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 } })
     window.history.replaceState(null, '', '/settings')
     const { unmount } = render(<App />)
-    expect(await screen.findByTestId('account-menu-profile')).toBeInTheDocument()
+    expect(await screen.findByTestId('settings-account')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByTestId('account-menu-delete')).toBeNull())
     unmount()
 
@@ -1261,10 +1262,10 @@ describe('a signed-in Taker', () => {
   it('sends mail in the language the interface was switched to, without asking: one language (2026-12-13)', async () => {
     const { posted } = server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null,
       preferredCurrency: 'JPY', revision: 1 } })
-    window.history.replaceState(null, '', '/account/preferences')
+    window.history.replaceState(null, '', '/settings')
     render(<App />)
-    await userEvent.click(await screen.findByTestId('prefs-language'))
-    await userEvent.click(await screen.findByTestId('prefs-language-ja'))
+    await userEvent.click(await screen.findByTestId('account-menu-language'))
+    await userEvent.click(within(await screen.findByTestId('language-ja')).getByRole('radio'))
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/auth/account/locale', body: { locale: 'ja' } }))
     expect(screen.queryByRole('button', { name: 'メールにも使う' })).toBeNull()
   })

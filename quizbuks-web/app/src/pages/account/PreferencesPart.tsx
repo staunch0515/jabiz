@@ -1,14 +1,11 @@
-import { changeLanguage, i18n as appI18n, languages, LANGUAGE_NAMES, useInstallPrompt, type Language } from '@jabiz/client'
+import { i18n as appI18n, useInstallPrompt } from '@jabiz/client'
 import {
-  APPEARANCES,
-  cn,
   notify,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
   Switch,
-  useAppearance,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, Smartphone } from 'lucide-react'
@@ -39,9 +36,9 @@ import './messages'
 import { ROW_SWITCH } from './rowSwitch'
 import { ControlRow } from './SettingsRow'
 
-type OpenSheet = 'language' | 'currency' | 'install' | null
+type OpenSheet = 'currency' | 'install' | null
 
-/** A row that opens a sheet: ㉜'s language, currency and install rows (a button, the whole row). */
+/** A row that opens a sheet: ㉜'s currency and install rows (a button, the whole row). */
 export function SheetRow({ title, hint, onOpen, testId }: { title: string; hint: ReactNode; onOpen: () => void; testId: string }) {
   return (
     <button type="button" onClick={onOpen} data-testid={testId} aria-haspopup="dialog"
@@ -77,9 +74,10 @@ export function ChoiceSheet({ open, onOpenChange, title, testId, children }: {
 }
 
 /**
- * App settings (board ㉜; Q121f): the interface language and the currency (each a row opening a sheet), whether quizzes
- * with no version in that language show too (Q59a), the appearance, the sound (Q57), and installing the app where it
- * can be (not once installed, not in a store app, not where the browser cannot).
+ * App settings (board ㉜, v262): the currency (a row opening a sheet), whether quizzes with no version in the
+ * interface's language show too (Q59a), the sound (Q57), and installing the app where it can be (not once installed,
+ * not in a store app, not where the browser cannot). The language and the appearance are rows of the settings since
+ * ㉖+ (the requester, 2026-12-13), each a page of its own (`ChoiceParts.tsx`).
  */
 export function PreferencesPart() {
   const { t, i18n } = useTranslation(APP)
@@ -88,7 +86,6 @@ export function PreferencesPart() {
   const close = (open: boolean) => { if (!open) setSheet(null) }
   const { situation } = useInstallPrompt()
   const installable = !nativeShell() && situation !== 'installed' && situation !== 'none'
-  const language = i18n.language as Language
 
   const profile = useQuery({ queryKey: PROFILE_QUERY, queryFn: readMyProfile })
   const currencies = useQuery({ queryKey: ['qb', 'currencies', i18n.language], queryFn: readCurrencies })
@@ -107,41 +104,23 @@ export function PreferencesPart() {
     onError: (error) => notify.error(problemText(error)),
   })
 
-  const contentLanguage = contentLanguageOf(language)
+  const contentLanguage = contentLanguageOf(i18n.language)
   const contentName = tQb(`languages.${contentLanguage}`)
 
   return (
     <section className="flex flex-col" aria-labelledby="account-part-title" data-testid="account-preferences-page">
       <TitleLead icon={Smartphone} id="account-part-title" title={t('set.prefs.title')} />
-      {languages.length > 1 && (
-        <SheetRow title={t('set.prefs.language')} testId="prefs-language" onOpen={() => setSheet('language')}
-          hint={t('set.prefs.languageHint', { language: LANGUAGE_NAMES[language] ?? language })} />
-      )}
       {profile.data && (
         <SheetRow title={t('set.prefs.currency')} testId="prefs-currency" onOpen={() => setSheet('currency')}
           hint={t('set.prefs.currencyHint', { currency: currencyName })} />
       )}
       <OtherLanguages language={contentLanguage} name={contentName} />
-      <AppearanceRow />
       <SoundRow />
       {installable && (
         <SheetRow title={t('set.prefs.install')} hint={t('set.prefs.installHint')} testId="prefs-install"
           onOpen={() => setSheet('install')} />
       )}
 
-      <ChoiceSheet open={sheet === 'language'} onOpenChange={close} title={t('set.prefs.languageTitle')}
-        testId="prefs-language-sheet">
-        {languages.map((each) => (
-          <PickRow key={each} lang={each} chosen={each === language} testId={`prefs-language-${each}`}
-            onPick={() => {
-              setSheet(null)
-              // One language for the interface and the mail (the requester, 2026-12-13).
-              void changeLanguage(each)
-            }}>
-            {LANGUAGE_NAMES[each]}
-          </PickRow>
-        ))}
-      </ChoiceSheet>
       <ChoiceSheet open={sheet === 'currency'} onOpenChange={close} title={t('set.prefs.currencyTitle')}
         testId="prefs-currency-sheet">
         {(currencies.data ?? []).map((each) => (
@@ -196,31 +175,6 @@ function OtherLanguages({ language, name }: { language: ContentLanguage; name: s
           disabled={settings.isPending || save.isPending}
           onCheckedChange={(checked) => save.mutate(checked ? [...CONTENT_LANGUAGES] : [])} />
       )} />
-  )
-}
-
-/** Light, dark or following the system, as three parts of one control (㉜). */
-function AppearanceRow() {
-  const { t } = useTranslation(APP)
-  const { appearance, setAppearance } = useAppearance()
-  const id = useId()
-  return (
-    <div className="border-border -mx-4 flex flex-col gap-2.5 border-b px-4 py-3.5" data-testid="prefs-appearance">
-      <span id={id} className="text-base">{t('set.prefs.appearance')}</span>
-      <div role="radiogroup" aria-labelledby={id} className="bg-muted grid grid-cols-3 gap-1.5 rounded-full p-1">
-        {APPEARANCES.map((value) => {
-          const chosen = appearance === value
-          return (
-            <button key={value} type="button" role="radio" aria-checked={chosen} data-testid={`appearance-${value}`}
-              onClick={() => setAppearance(value)}
-              className={cn('h-[34px] rounded-full text-sm',
-                chosen ? 'bg-background font-bold shadow-sm' : 'text-foreground')}>
-              {t(`set.prefs.appearances.${value}`)}
-            </button>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
