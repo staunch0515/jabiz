@@ -84,7 +84,7 @@ test('boards S5bi and S33i at 390 and 1280 px (three languages, package 2)', asy
   await expect(page.getByTestId('s33-company-en')).toHaveValue('Yunling Teahouse')
   await expect(page.getByTestId('s33-company-edited-en')).toHaveText('你改过')
   await expect(page.getByTestId('s33-company-ai-ja')).toHaveText('AI')
-  await expect(page.getByTestId('s33-logo-upload')).toContainText('换一张')
+  await expect(page.getByTestId('editor-section-basics').getByText('换一张', { exact: true })).toBeVisible()
   await expectAccessible(page, 'S33i')
   for (const width of [390, 1280]) await at(page, width, 'S33i', 'S33i-three-names')
 
