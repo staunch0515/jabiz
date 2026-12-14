@@ -93,6 +93,7 @@ WITH official AS (
 ), mr AS (
     SELECT m_user, m_key, m_code, m_number, CAST(NULL AS text) AS m_owner FROM mr0
     UNION ALL
+    -- Q126: a fail that may still be retaken (it has a round) is not counted until a pass replaces it.
     -- P30 (「在我这里」, audience.AudienceDerived.Here): each taker's own submitted attempts at a publisher's
     -- publications (the quizzes answered, passed, and how many), the nodes of a Sponsor's graphs they lit and the
     -- achievements they hold, each with its publisher in m_owner (a condition reads only its publication's publisher's).
@@ -100,6 +101,7 @@ WITH official AS (
     FROM {{QbAttempt}} ha
     JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND ha.{{QbAttempt.publisherId}} = CAST(:publisherId AS text)
       AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
     UNION ALL
@@ -107,12 +109,14 @@ WITH official AS (
     FROM {{QbAttempt}} ha
     JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND ha.{{QbAttempt.publisherId}} = CAST(:publisherId AS text)
       AND ha.{{QbAttempt.passed}} IS TRUE AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
     UNION ALL
     SELECT ha.{{QbAttempt.userId}}, 'hereAnswers', NULL, CAST(least(count(*), 1000) AS numeric), ha.{{QbAttempt.publisherId}}
     FROM {{QbAttempt}} ha
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND ha.{{QbAttempt.publisherId}} = CAST(:publisherId AS text)
     GROUP BY ha.{{QbAttempt.userId}}, ha.{{QbAttempt.publisherId}}
     UNION ALL

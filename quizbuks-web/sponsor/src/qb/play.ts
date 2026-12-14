@@ -469,6 +469,12 @@ export interface PublicationView {
   myAttemptId: string | null
   myStatus: string | null
   myDeadline: string | null
+  /** Q126: the caller's attempt is a fail that may be tried again ("再挑战"; `canStart` says whether now). */
+  myRetakeable?: boolean
+  /** Q126: a fail of this publication may be tried again, as often as wanted (the 机会 row says so). */
+  retakes?: boolean
+  /** Q126: the official Sponsor (`qb.achievement.official-owner`) publishes it: headed with the platform's mark. */
+  officialPublisher?: boolean
   /** Q25: who may answer, and whether the caller's account holds an invitation (claimed by `QB_VIEW` or a start). */
   audience: 'PUBLIC' | 'INVITED'
   invited: boolean
@@ -634,6 +640,9 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     myAttemptId: textOrNull(row.myAttemptId),
     myStatus: textOrNull(row.myStatus),
     myDeadline: textOrNull(row.myDeadline),
+    myRetakeable: row.myRetakeable === true || row.myRetakeable === 'true',
+    retakes: row.retakes === true || row.retakes === 'true',
+    officialPublisher: row.officialPublisher === true || row.officialPublisher === 'true',
     audience: row.audience === 'INVITED' ? 'INVITED' : 'PUBLIC',
     invited: row.invited === true || row.invited === 'true',
     languages: String(row.languages ?? '').split(',').map((l) => l.trim()).filter((l) => l !== ''),
@@ -825,6 +834,15 @@ export interface SubmitOutput {
   message: string | null
   questions: QuestionResult[]
   kind: QuizKind
+  /** Q126: how many questions were right (null for a survey): the only result of a fail that may be retaken. */
+  rightCount?: number | null
+  /**
+   * Q126: a fail of a quiz that may be tried again (the official Sponsor's that gives nothing, or the Q124 gate): it
+   * does not count, and the server gives no answers or explanations (`questions` is empty) until the pass.
+   */
+  retakeable?: boolean
+  /** Q126: `retakeable` and the publication takes a new attempt now: 再挑战 is offered only then. */
+  retakeOpen?: boolean
 }
 
 /**
@@ -877,6 +895,12 @@ export interface AttemptResult {
   submittedAt: string | null
   /** Q121c: what the pass lit (the bound node only); NONE for anything else. */
   lighting: LightingView
+  /** Q126: how many questions were right, once finished (null for a survey or before). */
+  rightCount?: number | null
+  /** Q126: a fail that may be tried again, as {@link SubmitOutput.retakeable}: `result` is empty. */
+  retakeable?: boolean
+  /** Q126: `retakeable` and the publication takes a new attempt now: 再挑战 is offered only then. */
+  retakeOpen?: boolean
 }
 
 /**

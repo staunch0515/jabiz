@@ -45,13 +45,16 @@ public final class BecomeSponsorPass {
                 QueryEntities.query(QbWallets.PARAMS_NOW, ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("paramKey", when.test(ctx)
                         ? List.of(QbParams.BECOME_SPONSOR_PUBLICATION) : List.of())).limit(1).build(), PARAM),
-                // Only gate attempts carry a round (SponsorGate.values); the publication is compared afterwards, so
-                // that one statement reads both.
+                // Gate attempts carry a round (SponsorGate.values), and so do the official Sponsor's quizzes that may
+                // be retaken (Q126, Retakes): the publication is compared afterwards, so that one statement reads both;
+                // the latest passes first, so a person with many official passes still has the gate's among them
+                // while its record (RECORD) is not written yet.
                 QueryEntities.query(QbPlay.defaultDataset(QbPlay.ATTEMPT), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.And(List.of(
                         new QueryPredicate.In("userId", when.test(ctx) ? List.of(userId.apply(ctx)) : List.of()),
                         new QueryPredicate.Eq("passed", true),
-                        new QueryPredicate.IsNotNull("round")))).limit(20).build(), PASSES),
+                        new QueryPredicate.IsNotNull("round")))).orderBy("submittedAt", false).limit(20).build(),
+                    PASSES),
                 // The recorded first pass (BecomeSponsorPasses), of whichever publication the gate was then.
                 QueryEntities.query(QbPlay.defaultDataset(QbPlay.SPONSOR_GATE_PASS), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("userId", when.test(ctx) ? List.of(userId.apply(ctx)) : List.of()))

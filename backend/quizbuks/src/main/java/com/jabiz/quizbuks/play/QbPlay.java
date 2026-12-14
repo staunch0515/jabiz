@@ -105,10 +105,14 @@ public final class QbPlay {
         // F-S4a: the Sponsor the attempt answers for (the Sponsor's own account: userId); null for a Taker's.
         eb.field("onBehalfOf", f -> f.physicalColumn("on_behalf_of").immutable(true).asText(36));
         // Q124: the gate quiz's attempts only (qb.become-sponsor.publication, SponsorGate): the push code and trial
-        // key the attempt started with, and its round (a failed one is replaced by the next round's); null otherwise.
+        // key the attempt started with; its round (a failed one is replaced by the next round's), which Q126 gives
+        // every attempt that may be retaken (Retakes): null otherwise.
         eb.field("pushCode", f -> f.physicalColumn("push_code").immutable(true).processOnly().asText(16));
         eb.field("trialKey", f -> f.physicalColumn("trial_key").immutable(true).processOnly().asText(64));
         eb.field("round", f -> f.physicalColumn("round").immutable(true).processOnly().asNumeric(5, 0));
+        // Q126: how many questions were right, when finished (a survey's: null). A fail that may be retaken (it has a
+        // round, Retakes) keeps this and no result: the Taker is told the count and not which were right.
+        eb.field("rightCount", f -> f.physicalColumn("right_count").processOnly().asNumeric(4, 0));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         // Finished is final: the platform refuses any other move as well.
         eb.stateTransitions("status", st -> st

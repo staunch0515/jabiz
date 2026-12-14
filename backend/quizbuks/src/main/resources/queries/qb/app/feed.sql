@@ -168,6 +168,7 @@ WITH official AS (
 ), mr AS (
     SELECT m_key, m_code, m_number, CAST(NULL AS text) AS m_owner FROM mr0
     UNION ALL
+    -- Q126: a fail that may still be retaken (it has a round) is not counted until a pass replaces it.
     -- P30 (「在我这里」, audience.AudienceDerived.Here): the caller's own submitted attempts at a publisher's
     -- publications (the quizzes answered, passed, and how many), the nodes of a Sponsor's graphs they lit and the
     -- achievements they hold, each with its publisher in m_owner (a condition reads only its publication's publisher's).
@@ -175,17 +176,20 @@ WITH official AS (
     FROM {{QbAttempt}} ha
     JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
     UNION ALL
     SELECT 'herePassed', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
     FROM {{QbAttempt}} ha
     JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
       AND ha.{{QbAttempt.passed}} IS TRUE AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
     UNION ALL
     SELECT 'hereAnswers', NULL, CAST(least(count(*), 1000) AS numeric), ha.{{QbAttempt.publisherId}}
     FROM {{QbAttempt}} ha
     WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
+      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
     GROUP BY ha.{{QbAttempt.publisherId}}
     UNION ALL
     SELECT 'hereTier', ht.{{QbTreeLit.nodeId}}, NULL, tt.{{QbTree.ownerId}}
@@ -416,10 +420,13 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   -- Q34: what the caller answered is done, and so is an attempt whose time ran out before the expiry job closed it;
   -- one still in progress stays, so that it can be resumed from here. The view holds the caller's own attempts only
   -- (taker), found by qb_attempt_once (user_id, publication_id).
+  -- Q126: a fail that may be retaken (it has a round) is not done: the publication stays, to be tried again.
   AND (CAST(:includeAnswered AS boolean) IS TRUE
        OR NOT EXISTS (SELECT 1 FROM {{QbAttempt}} a
                       WHERE a.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
-                        AND (a.{{QbAttempt.status}} <> 'IN_PROGRESS' OR a.{{QbAttempt.deadline}} <= :at)))
+                        AND (a.{{QbAttempt.status}} <> 'IN_PROGRESS' OR a.{{QbAttempt.deadline}} <= :at)
+                        AND NOT (a.{{QbAttempt.round}} IS NOT NULL AND a.{{QbAttempt.status}} <> 'IN_PROGRESS'
+                                 AND a.{{QbAttempt.passed}} IS NOT TRUE)))
   -- Q47: the caller's profile meets every condition of the publication (qb.system.audience-count, the same; the
   -- view holds the caller's own attributes only). Q119d: with prompts, instead at least one is not met and every one
   -- not met is a custom item the caller has not answered at all.

@@ -26,6 +26,8 @@ WITH finished AS (
     WHERE m.{{QbAttempt.onBehalfOf}} IS NULL
       AND m.{{QbAttempt.status}} <> 'IN_PROGRESS'
       AND m.{{QbAttempt.submittedAt}} IS NOT NULL
+      -- Q126: a fail that may still be retaken (it has a round, play.Retakes) is no record until a pass replaces it.
+      AND (m.{{QbAttempt.round}} IS NULL OR m.{{QbAttempt.status}} = 'IN_PROGRESS' OR m.{{QbAttempt.passed}} IS TRUE)
 ),
 today AS (
     SELECT CAST(CAST(:at AS timestamptz) AT TIME ZONE CAST(:zone AS text) AS date) AS day

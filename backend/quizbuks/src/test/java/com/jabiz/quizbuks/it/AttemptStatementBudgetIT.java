@@ -132,6 +132,16 @@ class AttemptStatementBudgetIT extends TreeItSupport {
     static final Budget CHALLENGE_SUBMIT_TOTAL = new Budget(9, 12);
     static final Budget CHALLENGE_SUBMIT_LOCKED = new Budget(3, 6);
 
+    /**
+     * Q126: {@code QB_ATTEMPT_START} of another round of a quiz that may be retaken (play.Retakes), only after a fail:
+     * the start bound to a node (12 / 3) with the Taker's country read outside the lock (the region check of a Taker
+     * with a profile), and under the lock the platform's delete of the fail it replaces (the row read for the audit,
+     * the legal holds and the delete; the insert goes with the audit). An ordinary start is unchanged: the official
+     * Sponsor's parameter comes with the start's first statement.
+     */
+    static final Budget RETAKE_TOTAL = new Budget(16, 18);
+    static final Budget RETAKE_LOCKED = new Budget(6, 8);
+
     @Autowired
     WriteBatching batching;
 
@@ -210,6 +220,34 @@ class AttemptStatementBudgetIT extends TreeItSupport {
         int event = batching.acrossTransaction() ? 0 : 1;
         assertBudget("QB_ATTEMPT_SUBMIT (a node's pass)", submit, budget(SUBMIT_TOTAL) + event,
             budget(SUBMIT_LOCKED) + event);
+    }
+
+    /**
+     * Q126: another round of the official Sponsor's quiz that gives nothing (play.Retakes), after a fail: the official
+     * Sponsor's parameter comes with the start's first statement (no statement more for any start), the fail read
+     * before the lock and again under it is deleted with the new round's insert.
+     */
+    @Test
+    void aRetakeOfTheOfficialQuiz() {
+        warmUp();
+        Gate official = gate();
+        String owner = String.valueOf(query("SELECT publisher_id FROM qb_publication_card WHERE publication_id = "
+            + "CAST(? AS uuid)", official.publicationId()).getFirst().get("publisher_id"));
+        setControlledParam(com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER, owner,
+            com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER_KIND);
+        // Warm: a taker who failed tries again, as counted below for the next.
+        String warm = newTaker("t-budget-retake-warm-" + UUID.randomUUID(), "JP");
+        assertThat(play(warm, official.publicationId(), true, false)).containsEntry("retakeable", true);
+        play(warm, official.publicationId(), true, true);
+        String userId = newTaker("t-budget-retake-" + UUID.randomUUID(), "JP");
+        assertThat(play(userId, official.publicationId(), true, false)).containsEntry("retakeable", true);
+
+        SqlStatementLog.clear();
+        keyed("QB_ATTEMPT_START", taker(userId), body("publicationId", official.publicationId()));
+        List<List<String>> start = SqlStatementLog.transactions();
+        report("QB_ATTEMPT_START (a retake)", start);
+        assertBudget("QB_ATTEMPT_START (a retake)", start, budget(RETAKE_TOTAL), budget(RETAKE_LOCKED));
+        assertThat(SqlStatementLog.locks()).containsExactly(PublicationMoves.startLockName(official.publicationId()));
     }
 
     /**

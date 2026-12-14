@@ -24,7 +24,9 @@ import java.util.function.Function;
  *   <li>it is open to who is not a scholar yet (decision 6: the requester, 2026-12-13);</li>
  *   <li>a finished attempt that did not pass is replaced by the next round's (board ㉕+f: as many tries as wanted,
  *       questions and options shuffled anew): the old row is deleted and a new one inserted, so the publication stays
- *       one attempt per taker (the unique constraint) and the attempt that passed is never replaced.</li>
+ *       one attempt per taker (the unique constraint) and the attempt that passed is never replaced. Q126 extends this
+ *       to the official Sponsor's quizzes that give nothing ({@link Retakes}): every attempt that may be retaken
+ *       carries a round, so a round alone does not tell the gate quiz's attempts (compare the publication).</li>
  * </ul>
  * The parameter's row comes with the start's first statement ({@link ScholarGate#param}), and so does the push code's
  * row when a code is given: an ordinary start reads nothing more.
@@ -62,12 +64,6 @@ public final class SponsorGate {
             ctx.reject(new Violation("pushCode", PushCodes.STOPPED, "The push code no longer works: ask the "
                 + "operator for a new one", Map.of()));
         }
-    }
-
-    /** Whether a finished attempt may be replaced by the next round: the gate quiz's, not passed. */
-    static boolean retries(ProcessContext ctx, EntityInstance attempt) {
-        return attempt != null && AttemptStatus.finished(attempt.get("status"))
-            && !Boolean.TRUE.equals(attempt.get("passed")) && is(ctx, attempt.get("publicationId"));
     }
 
     /** The round of the attempt that replaces {@code replaced} (null: the first). */

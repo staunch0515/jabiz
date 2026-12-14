@@ -127,7 +127,11 @@ public final class AchievementRecords {
                         .where(new QueryPredicate.And(List.of(
                             new QueryPredicate.In("userId", taker(ctx) == null ? List.of() : List.of(taker(ctx))),
                             new QueryPredicate.IsNotNull("submittedAt"),
-                            new QueryPredicate.IsNull("onBehalfOf"))))
+                            new QueryPredicate.IsNull("onBehalfOf"),
+                            // Q126: a fail that may still be retaken (it has a round) counts in no record until a
+                            // pass replaces it: only the attempt that passed counts.
+                            new QueryPredicate.Or(List.of(new QueryPredicate.IsNull("round"),
+                                new QueryPredicate.Eq("passed", true))))))
                         .limit(MAX_ROWS).build(), ATTEMPTS),
                     QueryEntities.query(QbAchievements.defaultDataset(QbAchievements.TALLY), ctx -> EntityQuery
                         .builder().where(new QueryPredicate.In("subjectId",

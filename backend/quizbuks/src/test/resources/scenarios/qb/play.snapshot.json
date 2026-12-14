@@ -31,6 +31,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 3
     }, {
       "attemptId" : "#uuid:8",
@@ -61,6 +65,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 3
     }, {
       "attemptId" : "#uuid:11",
@@ -91,6 +99,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "1",
       "version" : 3
     } ],
     "QbPublicationCard" : [ {
@@ -141,6 +153,8 @@
       "rewardMethod" : "PLATFORM",
       "redeemDescription" : null,
       "prizeName" : null,
+      "series" : null,
+      "issueNo" : null,
       "benefitPurchaseId" : null,
       "fulfillerId" : null,
       "digitalDelivery" : null,

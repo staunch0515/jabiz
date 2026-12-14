@@ -139,6 +139,8 @@ LEFT JOIN {{QbRedemption}} rd ON rd.{{QbRedemption.attemptId}} = m.{{QbAttempt.a
 LEFT JOIN {{QbDigitalPrize}} dg ON dg.{{QbDigitalPrize.attemptId}} = m.{{QbAttempt.attemptId}}
 -- F-S4a: a Sponsor's challenge attempts are the Sponsor app's, not the Taker's history.
 WHERE m.{{QbAttempt.onBehalfOf}} IS NULL
+  -- Q126: a fail that may still be retaken (it has a round, play.Retakes) is no record until a pass replaces it.
+  AND (m.{{QbAttempt.round}} IS NULL OR m.{{QbAttempt.status}} = 'IN_PROGRESS' OR m.{{QbAttempt.passed}} IS TRUE)
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0

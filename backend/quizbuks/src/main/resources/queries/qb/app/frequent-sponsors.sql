@@ -38,6 +38,8 @@ WITH mine AS (
     FROM {{QbAttempt}} m
     JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = m.{{QbAttempt.publicationId}}
     WHERE m.{{QbAttempt.onBehalfOf}} IS NULL AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+      -- Q126: a fail that may still be retaken (it has a round, play.Retakes) is no record until a pass replaces it.
+      AND (m.{{QbAttempt.round}} IS NULL OR m.{{QbAttempt.status}} = 'IN_PROGRESS' OR m.{{QbAttempt.passed}} IS TRUE)
     GROUP BY c.{{QbPublicationCard.publisherId}}
 )
 SELECT s.{{QbSponsor.userId}} AS sponsorId, s.{{QbSponsor.company}} AS company, s.{{QbSponsor.avatar}} AS avatar,
