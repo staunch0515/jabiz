@@ -56,14 +56,12 @@ const FRAME_WIDTH = 'mx-auto w-full max-w-[1360px] px-4 md:px-7'
  * Sponsor's name. On a phone the areas are in a drawer at the top left and the parameter `qb.sponsor.bottom-bar` names
  * the bottom menu's. The focus moves to the page's title when the route changes.
  */
-export function SponsorShell({ path, state, sponsorName, displayName, unread, onSignOut, tools, children }: {
+export function SponsorShell({ path, state, sponsorName, displayName, onSignOut, tools, children }: {
   path: string
   state: ShellState
   /** The Sponsor's name, on the menu at the top right (the account's name until it is known). */
   sponsorName: string | null | undefined
   displayName: string | null | undefined
-  /** The platform's unread messages, on "Platform messages" under the name. */
-  unread: number
   onSignOut: () => void
   /** The help's "?" after "+ New" (S1: one window to ask the AI or open the help centre). */
   tools?: ReactNode
@@ -151,7 +149,7 @@ export function SponsorShell({ path, state, sponsorName, displayName, unread, on
             <div className={cn('ml-auto flex shrink-0 items-center', mobile ? 'gap-1' : 'gap-3')}>
               {createMenu}
               {tools}
-              <SponsorMenu name={name} state={state} compact={mobile} current={current === 'company'} unread={unread}
+              <SponsorMenu name={name} state={state} compact={mobile} current={current === 'company'}
                 onSignOut={onSignOut} />
             </div>
           </div>

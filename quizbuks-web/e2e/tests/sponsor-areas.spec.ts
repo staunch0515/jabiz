@@ -49,6 +49,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   }
   // Board S6a: the skills area is 「技能与成就」 (Skills & achievements); only the Sponsor's own challenges went (Q125c).
   await expect(page.getByTestId('menu-skills')).toHaveText(/Skills & achievements/)
+  // Board S6a (需求方 2026-12-14): 首页 first, 技能与成就 before 学者.
+  await expect(page.getByTestId('menu-home')).toHaveText(/Home/)
+  const order = await page.locator('[data-testid^="menu-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))
+  expect(order.filter((id) => ['menu-home', 'menu-quizzes', 'menu-publications', 'menu-skills', 'menu-scholars', 'menu-money'].includes(id!)))
+    .toEqual(['menu-home', 'menu-quizzes', 'menu-publications', 'menu-skills', 'menu-scholars', 'menu-money'])
   await expectAccessible(page, 'sponsor top row')
   // A tab is an address of its own: opening it marks it current; a tab of several pages has its views.
   await openArea(page, 'money', 'bills')
@@ -66,6 +71,7 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page.getByTestId('name-menu-page')).toBeVisible()
   await expect(page.getByTestId('name-menu-benefits')).toHaveCount(0)
   await expect(page.getByTestId('name-menu-challenges')).toHaveCount(0) // Q125c: S36 and S37 are taken down
+  await expect(page.getByTestId('name-menu-inbox')).toHaveCount(0) // board S6a: not in the menu (需求方 2026-12-14)
   await expectAccessible(page, 'sponsor name menu')
   await page.getByTestId('name-menu-staff').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)

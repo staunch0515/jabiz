@@ -19,15 +19,15 @@ const en = {
     waiting: '{{count}} waiting on you',
     help: 'Help',
     areas: {
-      home: 'Today', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills & achievements', scholars: 'Takers',
+      home: 'Home', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills & achievements', scholars: 'Takers',
       money: 'Money', company: 'Your Sponsor pages',
     },
     bottom: {
-      home: 'Today', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills', scholars: 'Takers', money: 'Money',
+      home: 'Home', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills', scholars: 'Takers', money: 'Money',
       company: 'You',
     },
     tabs: {
-      home: { home: 'Today' },
+      home: { home: 'Home' },
       quizzes: { quizzes: 'All quizzes' },
       publications: { publications: 'All publications' },
       skills: { maps: 'Skill maps', achievements: 'Achievements' },
@@ -59,7 +59,6 @@ const en = {
     avatar: {
       label: '{{name}}: public page, Sponsor profile, account',
       fallback: 'Your account',
-      unread: '{{count}} unread',
       account: 'Account & security',
       appearance: 'Language & appearance',
       signOut: 'Sign out',
@@ -68,7 +67,7 @@ const en = {
         page: 'How Takers see you: edit, preview, statistics',
         products: 'Products beside your page and your quizzes',
         library: 'Videos, articles, pictures, prize cards and texts you reuse',
-        profile: 'Basic details, company verification',
+        profile: 'Basic details, company verification, opening reward methods & features',
         staff: 'Who may confirm prizes at the counter for you',
         benefits: 'Buy from and sell to other Sponsors',
         'mail-server': 'Send invitations from your own server',
@@ -104,14 +103,14 @@ const zh: typeof en = {
     waiting: '{{count}} 件等你处理',
     help: '帮助',
     areas: {
-      home: '今天', quizzes: '知识问答', publications: '发布', skills: '技能与成就', scholars: '学者', money: '资金',
+      home: '首页', quizzes: '知识问答', publications: '发布', skills: '技能与成就', scholars: '学者', money: '资金',
       company: '发起方的页面',
     },
     bottom: {
-      home: '今天', quizzes: '知识问答', publications: '发布', skills: '技能', scholars: '学者', money: '资金', company: '我',
+      home: '首页', quizzes: '知识问答', publications: '发布', skills: '技能', scholars: '学者', money: '资金', company: '我',
     },
     tabs: {
-      home: { home: '今天' },
+      home: { home: '首页' },
       quizzes: { quizzes: '全部知识问答' },
       publications: { publications: '全部发布' },
       skills: { maps: '技能图', achievements: '成就' },
@@ -141,7 +140,6 @@ const zh: typeof en = {
     avatar: {
       label: '{{name}}：公开主页、发起方资料、账户',
       fallback: '你的账户',
-      unread: '{{count}} 条未读',
       account: '账户与安全',
       appearance: '语言与外观',
       signOut: '退出',
@@ -150,7 +148,7 @@ const zh: typeof en = {
         page: '学者看到的你：编辑、预览、统计',
         products: '主页和知识问答旁的商品',
         library: '视频、文章、图片、奖品卡片和常用文字',
-        profile: '基本信息、企业认证',
+        profile: '基本信息、企业认证、奖励方式与功能的开通',
         staff: '谁能在柜台替你确认领奖',
         benefits: '和别的发起方互相采购',
         'mail-server': '用自己的服务器发邀请',
@@ -184,15 +182,15 @@ const ja: typeof en = {
     waiting: '対応待ち {{count}} 件',
     help: 'ヘルプ',
     areas: {
-      home: '今日', quizzes: 'クイズ', publications: '公開', skills: 'スキルと実績', scholars: 'テイカー', money: '資金',
+      home: 'ホーム', quizzes: 'クイズ', publications: '公開', skills: 'スキルと実績', scholars: 'テイカー', money: '資金',
       company: '主催者のページ',
     },
     bottom: {
-      home: '今日', quizzes: 'クイズ', publications: '公開', skills: 'スキル', scholars: 'テイカー', money: '資金',
+      home: 'ホーム', quizzes: 'クイズ', publications: '公開', skills: 'スキル', scholars: 'テイカー', money: '資金',
       company: 'わたし',
     },
     tabs: {
-      home: { home: '今日' },
+      home: { home: 'ホーム' },
       quizzes: { quizzes: 'すべてのクイズ' },
       publications: { publications: 'すべての公開' },
       skills: { maps: 'スキルマップ', achievements: '実績' },
@@ -223,7 +221,6 @@ const ja: typeof en = {
     avatar: {
       label: '{{name}}：公開ページ、主催者情報、アカウント',
       fallback: 'あなたのアカウント',
-      unread: '未読 {{count}} 件',
       account: 'アカウントとセキュリティ',
       appearance: '言語と表示',
       signOut: 'ログアウト',
@@ -232,7 +229,7 @@ const ja: typeof en = {
         page: 'テイカーから見たあなた：編集、プレビュー、統計',
         products: '公開ページとクイズの横に出す商品',
         library: '動画、記事、画像、賞品カード、よく使う文章',
-        profile: '基本情報、企業認証',
+        profile: '基本情報、企業認証、賞品の種類と機能の開通',
         staff: 'カウンターで代わりに賞品の受け取りを確認できる人',
         benefits: 'ほかの主催者と互いに仕入れる',
         'mail-server': '自分のサーバーから招待を送る',
