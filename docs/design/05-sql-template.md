@@ -108,6 +108,9 @@ WHERE w.{{WaybillTracking.freightCharge}} >= :minFreight
 - 时间与日期须在 PostgreSQL 能保存、驱动能如实绑定的范围内（`timestamptz`：ISO 年 -4712-01-01（公元前 4713 年）至 294276-12-31 23:59:59.999999 UTC；`date`：-4712-01-01 至 5874897-12-31），
   超出即 400 `INVALID_VALUE`，不是数据库的 500（`FieldValueCoercer.storable`；筛选、实体属性、请求与导出的 `asOf` / `knownAt` / `reportsFrom` / `reportsTo`、写入的 `effectiveTime` 同样，D51 第 3 条）。
 - 平台保留的参数：`scope_` 前缀（数据视图范围）、`__` 前缀（时态：`__asOf`、`__knownAt`；分页 `__limit`、`__offset`；外层筛选 `__f*`）。业务参数不得使用。
+- **调用者的语言** `:__language`（17zz61）：模板不声明即可使用，平台绑定为请求的语言（`Accept-Language` 按支持的语言解析的结果，
+  不支持即缺省语言；文本，如 `ja`），调用者不能以参数给出（传入即 400 `UNKNOWN_FIELD`）。按观看者的语言取多语言文字时用它，
+  不再由页面各自传语言参数；在类型不明显处写 `CAST(:__language AS text)`（预编译时参数没有类型）。公开模板的回答已按 `Accept-Language` 区分缓存（`Vary`）。
 
 ## 5. 外层分页、筛选、排序
 
