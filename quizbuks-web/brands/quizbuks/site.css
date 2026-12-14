@@ -24,9 +24,10 @@
   --qb-coin: var(--coin);
   --qb-coin-deep: var(--coin-deep);
   --qb-ink: var(--ink);
-  --qb-mark-knowledge: #264653;
-  --qb-mark-achievement: #33b977;
-  --qb-mark-learning: #e9c46a;
+  --qb-mark-from: #2f7355;
+  --qb-mark-to: #7bdca9;
+  --qb-mark-shade: #123f2c;
+  --qb-mark-check: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -44,8 +45,5 @@
     --coin-deep: #f59e0b;
     --sky: #123b2d;
     --ink: #d1fae5;
-    --qb-mark-knowledge: #ffffff;
-    --qb-mark-achievement: #ffffff;
-    --qb-mark-learning: transparent;
   }
 }

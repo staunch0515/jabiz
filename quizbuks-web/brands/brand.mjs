@@ -100,11 +100,20 @@ function hasPublic(brand, file) {
  */
 export function iconLinks(brand, base = '/') {
   const links = []
-  if (hasPublic(brand, 'favicon.ico')) links.push(`<link rel="icon" href="${base}favicon.ico" sizes="48x48" />`)
+  if (hasPublic(brand, 'favicon.ico')) links.push(`<link rel="icon" href="${base}favicon.ico" sizes="32x32" />`)
   if (hasPublic(brand, 'favicon.svg')) links.push(`<link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />`)
   if (links.length === 0) links.push(`<link rel="icon" type="image/png" href="${base}icon-192.png" />`)
   const touch = hasPublic(brand, 'apple-touch-icon.png') ? 'apple-touch-icon.png' : 'icon-192.png'
   return [...links, `<link rel="apple-touch-icon" href="${base}${touch}" />`]
+}
+
+/**
+ * A copy of an SVG whose ids (and the url(#…) that point at them) end in `suffix`: a page that shows the mark more
+ * than once gives each copy its own (two elements with one id would let a hidden copy's gradient blank the others).
+ */
+export function uniqueIds(svg, suffix) {
+  const ids = [...svg.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id)
+  return ids.reduce((out, id) => out.replaceAll(`id="${id}"`, `id="${id}-${suffix}"`).replaceAll(`url(#${id})`, `url(#${id}-${suffix})`), svg)
 }
 
 /** The image a link to the brand's pages shows when shared (og:image): its 1200×630 preview, else its 512 px icon. */
