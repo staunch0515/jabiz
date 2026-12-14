@@ -52,6 +52,9 @@
   /* The soft warning pill (钱包余额不足). */
   --qb-desk-warn: #fbe9d6;
   --qb-desk-warn-foreground: #8a3b00;
+  /* The soft pill of what was not approved (S30–32 「未通过」). */
+  --qb-desk-bad: #fdecea;
+  --qb-desk-bad-foreground: #9b1c1c;
   /* What waits on the Sponsor: the count bubble (学者 5, an unread count) and the dot; as text, the same. */
   --qb-desk-alert: #c2410c;
   --qb-desk-alert-foreground: #ffffff;
@@ -117,6 +120,8 @@
   --qb-desk-ok-foreground: #a7e3d2;
   --qb-desk-warn: #3a2412;
   --qb-desk-warn-foreground: #f8c79c;
+  --qb-desk-bad: #3d1816;
+  --qb-desk-bad-foreground: #f8b8b0;
   /* The bubble keeps the light look's pair; as text on the dark page it is lifted (7.9:1). */
   --qb-desk-alert: #c2410c;
   --qb-desk-alert-foreground: #ffffff;
@@ -168,6 +173,8 @@
   --color-qb-desk-ok-foreground: var(--qb-desk-ok-foreground);
   --color-qb-desk-warn: var(--qb-desk-warn);
   --color-qb-desk-warn-foreground: var(--qb-desk-warn-foreground);
+  --color-qb-desk-bad: var(--qb-desk-bad);
+  --color-qb-desk-bad-foreground: var(--qb-desk-bad-foreground);
   --color-qb-desk-alert: var(--qb-desk-alert);
   --color-qb-desk-alert-foreground: var(--qb-desk-alert-foreground);
   --color-qb-desk-alert-text: var(--qb-desk-alert-text);
@@ -240,7 +247,7 @@
   background-color: var(--accent);
 }
 
-/* Badges: 26 px soft pills, 13 / 700; success and warning in their soft pairs, a label chip in the warm grey. */
+/* Badges: 26 px soft pills, 13 / 700; success, warning and not approved in their soft pairs, a label chip in the warm grey. */
 [data-slot='badge'] {
   min-height: 1.625rem;
   border-radius: 9999px;
@@ -255,6 +262,11 @@
 [data-slot='badge'].bg-warning {
   background-color: var(--qb-desk-warn);
   color: var(--qb-desk-warn-foreground);
+}
+[data-slot='badge'].bg-qb-desk-bad {
+  border-color: transparent;
+  background-color: var(--qb-desk-bad);
+  color: var(--qb-desk-bad-foreground);
 }
 [data-slot='badge'].bg-secondary {
   color: var(--qb-desk-chip-foreground);

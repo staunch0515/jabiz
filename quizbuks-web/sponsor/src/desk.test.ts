@@ -37,6 +37,7 @@ const PAIRS: [string, string][] = [
   ['qb-desk-avatar-foreground', 'qb-desk-avatar'], ['qb-desk-bar-foreground', 'qb-desk-bar'],
   ['primary-foreground', 'qb-desk-primary-hover'], ['success-foreground', 'success'], ['warning', 'card'],
   ['warning-foreground', 'warning'], ['qb-desk-ok-foreground', 'qb-desk-ok'], ['qb-desk-warn-foreground', 'qb-desk-warn'],
+  ['qb-desk-bad-foreground', 'qb-desk-bad'],
   ['qb-desk-alert-foreground', 'qb-desk-alert'], ['qb-desk-alert-text', 'background'], ['qb-desk-alert-text', 'card'],
   ['qb-desk-chip-foreground', 'secondary'], ['qb-desk-medal-foreground', 'qb-desk-medal'],
   ['entry-panel-foreground', 'entry-panel'], ['entry-warn-foreground', 'entry-warn'],
@@ -72,6 +73,7 @@ describe('the Sponsor theme (boards S0–S38)', () => {
       'muted-foreground': '#5f6b66', secondary: '#eee8dc', border: '#ebe6dc', 'qb-outline': '#ddd6c8', input: '#ddd6c8',
       primary: '#0f6b5c', 'qb-desk-primary-hover': '#0a4f44', 'qb-desk-alert': '#c2410c', 'qb-desk-ok': '#e8f1ee',
       'qb-desk-ok-foreground': '#0f4f43', 'qb-desk-warn': '#fbe9d6', 'qb-desk-warn-foreground': '#8a3b00',
+      'qb-desk-bad': '#fdecea', 'qb-desk-bad-foreground': '#9b1c1c',
       'qb-desk-avatar': '#2f4f43', 'qb-desk-avatar-foreground': '#ffffff' })
     // The dark look (the boards have none; the main session's set).
     expect(tokens('.dark')).toMatchObject({ background: '#151816', card: '#1c201e', secondary: '#2b2a25',

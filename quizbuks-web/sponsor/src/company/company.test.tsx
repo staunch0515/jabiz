@@ -229,6 +229,9 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
       '赞助权益为学者买别的发起方的商品、服务作奖品（合作权益）')
     expect(screen.getByTestId('company-method-BENEFIT_SPONSOR-state')).toHaveTextContent(/^已开通 · 11月20日$/)
     expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-state')).toHaveTextContent(/^未通过 · 12月5日$/)
+    // The soft red pill like the other states (the boards' #fdecea / #9b1c1c in desk.css), not the solid one.
+    expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-state')).toHaveClass('bg-qb-desk-bad')
+    expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-state')).not.toHaveClass('bg-destructive')
     expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-note')).toHaveTextContent(
       '运营商的原因：公开主页上还没有可以提供的商品，先在「商品」里加好再申请。')
     expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-apply')).toHaveTextContent('再申请')

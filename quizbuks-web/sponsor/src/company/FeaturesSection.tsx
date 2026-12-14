@@ -22,9 +22,12 @@ type State = 'on' | 'wait' | 'no' | 'off'
 /** A number of Kudos as the boards write it inside a sentence ("5,000"), the unit said once elsewhere. */
 const whole = (n: number) => n.toLocaleString('en-US')
 
-const STATE_BADGE: Record<State, 'success' | 'warning' | 'destructive' | 'secondary'> = {
-  on: 'success', wait: 'warning', no: 'destructive', off: 'secondary',
+const STATE_BADGE: Record<State, 'success' | 'warning' | 'outline' | 'secondary'> = {
+  on: 'success', wait: 'warning', no: 'outline', off: 'secondary',
 }
+
+/** 「未通过」 is the boards' soft red pill (#fdecea / #9b1c1c, desk.css), like the other three states, not a solid one. */
+const STATE_CLASS: Partial<Record<State, string>> = { no: 'bg-qb-desk-bad' }
 
 /**
  * 「奖励方式与功能」 (Q125, boards S30–32): the seven items, each open (by default or by the operator: with the cap for
@@ -123,7 +126,7 @@ export function FeaturesSection() {
                     )}
                   </span>
                   <span>
-                    <Badge variant={STATE_BADGE[s.state]} className="text-xs font-bold"
+                    <Badge variant={STATE_BADGE[s.state]} className={`text-xs font-bold ${STATE_CLASS[s.state] ?? ''}`}
                       data-testid={`company-method-${row.feature}-state`}>{s.label}</Badge>
                   </span>
                   <span className="flex md:justify-end">
