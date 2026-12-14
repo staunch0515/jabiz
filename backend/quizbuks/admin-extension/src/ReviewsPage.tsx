@@ -21,6 +21,8 @@ import { EmptyState, LoadFailed, PublisherLink } from './components'
 import { money, QUEUE, usePaged, when } from './hooks'
 import { PATH, PERMISSION } from './ids'
 import { readPendingSponsorPages } from './page-api'
+import { readPendingFeatureApplications } from './feature-api'
+import { FeatureReview } from './FeatureApplicationPage'
 import { SponsorPageQueue } from './SponsorPagesPage'
 import { operatorColumn, useOperatorFilter } from './operator-filter'
 
@@ -160,8 +162,14 @@ export default function ReviewsPage() {
   const pages = sponsors && can(PERMISSION.publicationRead)
   const pageCount = useCount([...QUEUE.sponsorPages, filters],
     (offset, limit) => readPendingSponsorPages(offset, limit, undefined, filters), pages)
+  // Q125 (board O2): the applications for reward methods and features are decided by the Sponsor's operator (those
+  // who review Sponsors); the platform reads them across operators, as it reads the applications to join.
+  const features = across ? can(PERMISSION.usersRead) : can(PERMISSION.reviewSponsor)
+  const featureCount = useCount([...QUEUE.featureApplications, across, filters],
+    (offset, limit) => readPendingFeatureApplications(offset, limit, undefined, filters, across), features)
   const asked = search.get('tab')
-  const tab = (asked === 'sponsors' && sponsors) || (asked === 'pages' && pages) ? asked
+  const tab = (asked === 'sponsors' && sponsors) || (asked === 'pages' && pages) || (asked === 'features' && features)
+    ? asked
     : publications ? 'publications' : 'sponsors'
   return (
     <div className="flex flex-col gap-4" data-testid="qb-reviews">
@@ -186,10 +194,16 @@ export default function ReviewsPage() {
               {t('sponsorPages.reviewsTab', { n: pageCount })}
             </TabsTrigger>
           )}
+          {features && (
+            <TabsTrigger value="features" data-testid="tab-feature-applications">
+              {t('featureApplications.reviewsTab', { n: featureCount })}
+            </TabsTrigger>
+          )}
         </TabsList>
         {publications && <TabsContent value="publications"><PublicationQueue filters={filters} across={across} /></TabsContent>}
         {sponsors && <TabsContent value="sponsors"><SponsorQueue filters={filters} across={across} /></TabsContent>}
         {pages && <TabsContent value="pages"><SponsorPageQueue filters={filters} across={across} /></TabsContent>}
+        {features && <TabsContent value="features"><FeatureReview filters={filters} across={across} /></TabsContent>}
       </Tabs>
     </div>
   )

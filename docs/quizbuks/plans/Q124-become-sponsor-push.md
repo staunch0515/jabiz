@@ -119,6 +119,12 @@
 - S5g：没有通过记录的人打开 `/sponsor/`（登录页的"不能加入"与已登录未通过两种）显示门槛页：二维码 = 平台的推荐页 `quizbuks.com/taker/become-sponsor`、三步说明、「用答题的账号登录」。
 - `/apply` 改为四步：① 手机答题（已合格）② 条款（S5a，本人勾选，记版本与时间，用现有的条款同意）③ 公司资料（S5b，「你的运营商」卡只读：名字、介绍、联系、原因）④ 等待审核（S5c：审核方、赠送额度「金额按平台设定」/ 冻结值、先写知识问答、改申请、提交的内容）。
   去掉"验证邮箱""点亮门槛"两步（邮件链接登录即已验证）。
+- **实现（124c，以此为准）**：
+  - S5g 是 `sponsor/src/apply/GatePage.tsx` 的 `SponsorGatePage`（入口页模板，左栏为三步）：已登录、有门槛题、未合格且尚无入驻行的人在 `/apply` 看到它（「用答题的账号登录」先退出再到登录页）；未登录可经公开地址 `/sponsor/become-sponsor` 打开（获客体验无推送码时链到这里）。二维码只在浏览器中由地址画出（`qrImageUrl`），带上体验的 `?src=`。
+  - 四步在 `apply/ApplyPage.tsx`：`applyStage(条款已同意, 审核状态, 改申请中)`；② 以 `QB_CONSENT_ACCEPT` 同意发起方条款与隐私政策的现行版本（`acceptConsents`），没有现行版本即视为已同意；③ 提交照旧带 `acceptTerms` 与版本号（`QB_TERMS_OUTDATED` 即回到 ②），同意的版本与时间取自 `me:QbConsent`；④ 的赠送额度读 `qb.sponsor.become-sponsor-grant`（参数为合格时刻，冻结值），为 0（未开启）即不显示该格；「改申请」回到 ③ 重新提交。没有门槛题（开发环境）时不显示 ①，其余依次编号。
+  - 未验证邮箱的人（不经邮件链接登录的旧路径）照旧看到"先验证邮箱"的卡片（不再是一步），在验证之前不显示条款与表单：不删除该功能。
+  - 删除 `trial/claim.ts`（`?src=` 的 localStorage 与申请后的 `QB_PROSPECT_CLAIM`，§1.6）：试答页的注册按钮链到运营商当前推送码的短链 `/r/<码>?src=<体验>`（模板 `qb.public.prospect-trial` 的 `pushCode`），没有码即 S5g；App 把 `src` 与推送码一起带进门槛题的会话（`trialKeyOf`、`QB_ATTEMPT_START` 的 `trialKey`），申请时由后端认领。
+  - O1 未在本 PR：后台扩展只能引用 `@jabiz/admin`，没有二维码组件，须先在 `1.3/platform` 导出（另立平台阶段与 124d）；「最近答合格的人」与 `operator/CLAUDE.md` 的"只读计数"不一致，待协调会话决定。
 
 ## 4. 测试
 - IT：`PushCodeIT`（生成、替换、范围隔离、公开解析、停用后 ㉕+c）、`SponsorGatePassIT`（码进会话、第一次合格定归属、再挑战重置与乱序、之后的码不改、已是发起方不改、

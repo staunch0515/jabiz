@@ -1,4 +1,4 @@
-import { ApiError, i18n, resendVerification, uploadFile, useAuth } from '@jabiz/client'
+import { ApiError, resendVerification, uploadFile, useAuth } from '@jabiz/client'
 import { EntryWordmark } from '../entry/EntryFrame'
 import {
   Alert,
@@ -20,6 +20,7 @@ import {
   FileUpload,
   Input,
   Label,
+  MarkdownView,
   Select,
   SelectContent,
   SelectItem,
@@ -29,30 +30,31 @@ import {
   Textarea,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, CircleCheck } from 'lucide-react'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Check, ChevronDown, CircleCheck } from 'lucide-react'
+import { Fragment, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { neutralName } from '../content/api'
+import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
+import { formatYen } from '../money/format'
 import { ACCOUNT_PATH } from '../pages/AccountPage'
 import { SPONSOR_QUERY, useMySponsor } from '../profile/api'
 import { takeApplyDraft } from '../profile/transfer'
-import { APP_BASE } from '../publishing/paths'
 import { applyAsSponsor, CONTENT_LANGUAGES, contentLanguageOf, type ContentLanguage, type Sponsor,
   type SponsorInput } from '../qb/api'
 import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { FileImage } from '../qb/FileImage'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
+import { acceptConsents, formatDay, pickText, readLegalVersion, type ConsentState } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
-import type { ConsentState } from '../qb/legal'
 import { acceptedVersions } from '../qb/TermsAgreement'
 import { shortDate } from '../rows/RowList'
 import { initialOf } from '../shell/SponsorMenu'
-import { claimSource, remembered } from '../trial/claim'
-import { APPLY_QUERY, readApplied, readApplyGate, readDraft, saveDraft, type ApplicationDraft,
-  type ApplyGate } from './api'
+import { APPLY_QUERY, readApplied, readApplyGate, readDraft, readGrant, readTermsAccepted, saveDraft,
+  type ApplicationDraft, type ApplyGate } from './api'
+import { SponsorGatePage } from './GatePage'
 import './messages'
 
 export { APPLY_PATH } from './paths'
@@ -65,26 +67,29 @@ const AVATAR_BYTES = 2 * 1024 * 1024
 const FIELDS = ['displayName', 'company', 'website', 'language', 'intro', 'avatar', 'acceptTerms'] as const
 
 type Mark = 'done' | 'now' | 'next'
-interface Step { key: 'verify' | 'gate' | 'company' | 'review'; mark: Mark; sub: string }
+type StepKey = 'passed' | 'terms' | 'company' | 'review'
+interface Step { key: StepKey; mark: Mark; sub: string }
+/** Where an applicant stands: the step that is now (② the terms, ③ the details, ④ the review). */
+export type ApplyStage = 'terms' | 'company' | 'review'
 
 /**
- * Where an applicant stands (board S5): the address verified, the gate lit (or none named), the application
- * submitted, sent back. Pure, so the four steps' marks are tested apart from the page.
+ * Where an applicant stands (Q124, boards S5a S5b S5c): the Sponsor terms in effect not accepted yet, the details to
+ * fill in (or sent back, or being changed during the review), the review. Pure, so the four steps' marks are tested
+ * apart from the page. Step ① (the gate quiz on the phone) is done by the time the page shows the steps.
  */
-export function applyStage(verified: boolean, gate: Pick<ApplyGate, 'gated' | 'open'> | undefined,
-  status: Sponsor['reviewStatus'] | 'NONE'): 'verify' | 'gate' | 'company' | 'review' {
-  if (status === 'PENDING') return 'review'
-  if (!verified) return 'verify'
-  if (status !== 'REJECTED' && gate && gate.gated && !gate.open) return 'gate'
-  return 'company'
+export function applyStage(termsAccepted: boolean, status: Sponsor['reviewStatus'] | 'NONE',
+  changing = false): ApplyStage {
+  if (status === 'PENDING' && !changing) return 'review'
+  // Sent back, changed during the review or not yet sent: the details, once the terms in effect are accepted (submitting
+  // accepts the same versions again, never ones not ticked at ②).
+  return termsAccepted ? 'company' : 'terms'
 }
 
-const ORDER = ['verify', 'gate', 'company', 'review'] as const
+const ORDER = ['passed', 'terms', 'company', 'review'] as const
 
-function markOf(step: (typeof ORDER)[number], stage: (typeof ORDER)[number]): Mark {
+function markOf(step: StepKey, stage: ApplyStage): Mark {
   const at = ORDER.indexOf(stage)
   const here = ORDER.indexOf(step)
-  // A gate that names nothing, or one lit, is done once the address is.
   return here < at ? 'done' : here === at ? 'now' : 'next'
 }
 
@@ -140,64 +145,84 @@ function ApplyHeader({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * The application to become a Sponsor (Q119h, board S5): the four steps (sign up and verify, light "成为发起方",
- * the company's details, the operator's review), the one that is now drawn as current, and the company's details as
- * a card under them. Before approval the root leads here; approved, the root leads home (`App.tsx`).
+ * The application to become a Sponsor (Q119h, board S5; Q124, boards S5g S5a S5b S5c): someone who has not passed the
+ * gate quiz on their phone sees the way there (S5g) instead; then the four steps (① answered on the phone, ② the
+ * Sponsor terms, ③ the company's details under the operator that will review them, ④ waiting for the review), the one
+ * that is now drawn as current and its card under them. Before approval the root leads here; approved, home.
  */
 export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
-  const { emailVerified, email } = useAuth()
+  const { email, emailVerified } = useAuth()
   const sponsor = useMySponsor()
-  const trialKey = remembered()
-  const gate = useQuery({ queryKey: [...APPLY_QUERY, 'gate', trialKey], queryFn: () => readApplyGate(trialKey) })
-  // The draft and the onboarding's own fields only once the address is verified (both need it).
-  const draft = useQuery({ queryKey: [...APPLY_QUERY, 'draft'], queryFn: readDraft, enabled: !!emailVerified })
-  const applied = useQuery({ queryKey: [...APPLY_QUERY, 'applied'], queryFn: readApplied,
-    enabled: !!sponsor.data })
+  const gate = useQuery({ queryKey: [...APPLY_QUERY, 'gate'], queryFn: readApplyGate })
+  const consents = useMyConsents(LEGAL.sponsorKinds)
+  const accepted = useQuery({ queryKey: [...APPLY_QUERY, 'terms-accepted'], queryFn: readTermsAccepted })
+  const draft = useQuery({ queryKey: [...APPLY_QUERY, 'draft'], queryFn: readDraft })
+  const applied = useQuery({ queryKey: [...APPLY_QUERY, 'applied'], queryFn: readApplied, enabled: !!sponsor.data })
+  // S5c 「改申请」: the details again during the review, submitted anew.
+  const [changing, setChanging] = useState(false)
 
-  const loading = sponsor.isPending || gate.isPending || (!!emailVerified && draft.isPending)
-    || (!!sponsor.data && applied.isPending)
   const status = sponsor.data?.reviewStatus ?? 'NONE'
-  const stage = applyStage(!!emailVerified, gate.data, status)
-  // 已合格 only once ② is done: while it is still 之后 (the address not verified) it says what it asks.
-  // Board S5 「答 5 题」: the number from the publication when there is one, else "a few".
-  const questions = gate.data?.questions ?? null
-  // S-5: with no gate (none configured, or it names nothing) step ② does not apply and is not shown (it said 「✓ 完成 ·
-  // 点亮「成为发起方」 · 现在不用点亮」); the steps after it move up.
   const gated = !!gate.data?.gated
-  const gateSub = !gated ? ''
-    : gate.data?.open && markOf('gate', stage) === 'done'
-      ? (questions ? t('apply.sub.gatePassedCount', { count: questions }) : t('apply.sub.gatePassed'))
-      : (questions ? t('apply.sub.gateCount', { count: questions }) : t('apply.sub.gate'))
+  // S5g: no pass and nothing applied yet (an application from before the gate keeps its steps).
+  const notPassed = gated && !gate.data?.open && status === 'NONE'
+  const loading = sponsor.isPending || gate.isPending
+    || (!notPassed && (consents.isPending || accepted.isPending || draft.isPending
+      || (!!sponsor.data && applied.isPending)))
+  if (!loading && notPassed) {
+    return <SponsorGatePage signedIn questions={gate.data?.questions ?? null} onSignIn={onSignOut} />
+  }
+  const sponsorTerms = consents.data?.find((row) => row.kind === 'TERMS_SPONSOR')
+  // No version in effect: nothing to accept (the application then accepts none, as before).
+  const termsAccepted = !sponsorTerms || (sponsorTerms.accepted != null && sponsorTerms.accepted >= sponsorTerms.toAccept)
+  const stage = applyStage(termsAccepted, status, changing)
+  // Unverified, nothing applied yet: the mail first (the old step ①), the steps stay as they are.
+  const waitingMail = !emailVerified && status === 'NONE'
+  const day = (value: string | null | undefined) => value ? shortDate(new Date(value), i18n.language) : ''
+  const termsDate = accepted.data?.acceptedAt ?? null
   const steps = ([
-    { key: 'verify', mark: markOf('verify', stage), sub: emailVerified ? (email ?? '')
-      : t('apply.sub.verifyNot', { email: email ?? '' }) },
-    { key: 'gate', mark: markOf('gate', stage), sub: gateSub },
+    { key: 'passed', mark: 'done', sub: t('apply.sub.passed') },
+    { key: 'terms', mark: markOf('terms', stage),
+      sub: markOf('terms', stage) === 'done' && termsDate ? t('apply.sub.termsAgreed', { date: day(termsDate) })
+        : t('apply.sub.terms') },
     { key: 'company', mark: markOf('company', stage),
-      sub: status === 'REJECTED' ? t('apply.sub.companyRejected') : t('apply.sub.company') },
-    { key: 'review', mark: markOf('review', stage), sub: status === 'PENDING' && sponsor.data?.submittedAt
-      ? t('apply.sub.reviewSince', { time: shortDate(new Date(sponsor.data.submittedAt), i18n.language, true) }) : t('apply.sub.review') },
-  ] satisfies Step[]).filter((step) => gated || step.key !== 'gate')
+      sub: status === 'REJECTED' ? t('apply.sub.companyRejected')
+        : markOf('company', stage) === 'done' && sponsor.data?.submittedAt
+          ? t('apply.sub.companySent', { date: day(sponsor.data.submittedAt) }) : t('apply.sub.company') },
+    { key: 'review', mark: markOf('review', stage), sub: t('apply.sub.review') },
+  ] satisfies Step[]).filter((step) => gated || step.key !== 'passed')
 
   return (
     <div className="bg-background min-h-svh" data-testid="apply-page" data-stage={loading ? 'loading' : stage}>
       <ApplyHeader onSignOut={onSignOut} />
-      <main className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-4 py-6 md:px-7 md:py-10">
-        <h1 data-slot="page-title" className="text-2xl font-bold md:text-[1.75rem]">
-          {t('apply.title')}
-        </h1>
-        {loading ? <ApplyLoading /> : sponsor.isError || gate.isError ? (
+      <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 px-4 py-6 md:px-7 md:py-7">
+        <div className="flex flex-col gap-1.5">
+          <h1 data-slot="page-title" className="text-2xl font-bold md:text-[2rem]">{t('apply.title')}</h1>
+          {!loading && stage === 'terms' && (
+            <p className="text-muted-foreground text-[0.9375rem] leading-relaxed" data-testid="apply-lead">
+              {t(gated ? 'apply.lead' : 'apply.leadNoGate')}
+            </p>
+          )}
+        </div>
+        {loading ? <ApplyLoading /> : sponsor.isError || gate.isError || consents.isError ? (
           <Alert variant="destructive" data-testid="apply-failed"><AlertDescription>{tQb('failed')}</AlertDescription></Alert>
         ) : (
           <>
             <StepList steps={steps} gated={gated} />
-            {stage === 'verify' && <VerifyCard email={email ?? ''} />}
-            {stage === 'gate' && <GateCard publicationId={gate.data?.publicationId ?? null} />}
-            {stage !== 'verify' && (
-              <CompanyForm key={status} sponsor={sponsor.data ?? null} draft={draft.data ?? null}
-                applied={applied.data ?? null} operatorName={gate.data?.operatorName ?? null}
-                canSubmit={stage !== 'gate'} gated={gated} />
+            {waitingMail && <VerifyCard email={email ?? ''} />}
+            {stage === 'terms' && !waitingMail && <TermsStep gated={gated} rows={consents.data ?? []} />}
+            {stage === 'review' && gate.data && sponsor.data && (
+              <Waiting gate={gate.data} sponsor={sponsor.data} applied={applied.data ?? null}
+                accepted={accepted.data ?? null} onChange={() => setChanging(true)} />
+            )}
+            {stage === 'company' && !waitingMail && gate.data && (
+              <>
+                <OperatorCard gate={gate.data} />
+                <CompanyForm key={`${status}-${changing}`} sponsor={sponsor.data ?? null} draft={draft.data ?? null}
+                  applied={applied.data ?? null} gate={gate.data} gated={gated}
+                  accepted={accepted.data ?? null} onSubmitted={() => setChanging(false)} />
+              </>
             )}
           </>
         )}
@@ -206,11 +231,11 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
   )
 }
 
-/** Grey placeholders in the shape of the steps and the form (no spinner). */
+/** Grey placeholders in the shape of the steps and the card (no spinner). */
 function ApplyLoading() {
   return (
-    <div className="flex flex-col gap-6" data-testid="apply-loading" aria-busy="true">
-      <div className="grid gap-3 md:grid-cols-4">
+    <div className="flex flex-col gap-5" data-testid="apply-loading" aria-busy="true">
+      <div className="grid gap-2.5 md:grid-cols-4">
         {[0, 1, 2, 3].map((n) => <Skeleton key={n} className="h-20 rounded-xl" />)}
       </div>
       <Skeleton className="h-96 rounded-xl" />
@@ -221,12 +246,12 @@ function ApplyLoading() {
 function StepList({ steps, gated }: { steps: Step[]; gated: boolean }) {
   const { t } = useTranslation(SPONSOR)
   return (
-    <ol aria-label={t('apply.steps')} className={cn('grid gap-3', gated ? 'md:grid-cols-4' : 'md:grid-cols-3')}
+    <ol aria-label={t('apply.steps')} className={cn('grid gap-2.5', gated ? 'md:grid-cols-4' : 'md:grid-cols-3')}
       data-testid="apply-steps">
       {steps.map((step) => (
         <li key={step.key} data-testid={`apply-step-${step.key}`} data-mark={step.mark}
           aria-current={step.mark === 'now' ? 'step' : undefined}
-          className={cn('flex flex-col gap-1 rounded-xl px-4 py-3',
+          className={cn('flex flex-col gap-1 rounded-xl px-4 py-3.5',
             step.mark === 'done' && 'bg-card border',
             step.mark === 'now' && 'bg-card border-primary border-2',
             step.mark === 'next' && 'border border-dashed')}>
@@ -234,11 +259,9 @@ function StepList({ steps, gated }: { steps: Step[]; gated: boolean }) {
             : step.mark === 'now' ? 'text-foreground' : 'text-muted-foreground')}>
             {t(`apply.mark.${step.mark}`)}
           </span>
-          <span className={cn('text-[0.9375rem] font-bold', step.mark === 'next' && 'text-muted-foreground')}>
-            {!gated && (step.key === 'company' || step.key === 'review')
-              ? t(`apply.stepNoGate.${step.key}`) : t(`apply.step.${step.key}`)}
+          <span className="text-[0.9375rem] font-bold">
+            {!gated && step.key !== 'passed' ? t(`apply.stepNoGate.${step.key}`) : t(`apply.step.${step.key}`)}
           </span>
-          {/* The whole address, wrapped where it must (S5: 「还没验证：chen@yunling-te…」 was cut). */}
           <span className="text-muted-foreground text-[13px] [overflow-wrap:anywhere]" data-testid={`apply-step-${step.key}-sub`}>
             {step.sub}
           </span>
@@ -248,22 +271,14 @@ function StepList({ steps, gated }: { steps: Step[]; gated: boolean }) {
   )
 }
 
-function Panel({ testId, title, children }: { testId: string; title: string; children: ReactNode }) {
-  return (
-    <section data-testid={testId} className="bg-card flex flex-col gap-3 rounded-xl border p-5 md:p-6">
-      <h2 className="text-lg font-bold">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-/** Step ① now (board S2 ①'s card): the mail went to the address; send it again. */
+/** An address not verified yet: applying waits for it (the processes require it), so the mail can be sent again. */
 function VerifyCard({ email }: { email: string }) {
   const { t } = useTranslation(SPONSOR)
   const [sent, setSent] = useState(false)
   const resend = useMutation({ mutationFn: () => resendVerification(email), onSuccess: () => setSent(true) })
   return (
-    <Panel testId="apply-verify" title={t('apply.verify.title')}>
+    <section data-testid="apply-verify" className="bg-card flex flex-col gap-3 rounded-2xl border p-5 md:p-6">
+      <h2 className="text-lg font-extrabold">{t('apply.verify.title')}</h2>
       <p className="text-muted-foreground">{t('apply.verify.body', { email })}</p>
       {sent ? <p role="status" className="text-sm" data-testid="apply-verify-sent">{t('apply.verify.sent')}</p> : (
         <Button variant="outline" className="self-start rounded-full" disabled={resend.isPending || !email}
@@ -271,73 +286,262 @@ function VerifyCard({ email }: { email: string }) {
           {t('apply.verify.resend')}
         </Button>
       )}
-    </Panel>
+    </section>
   )
 }
 
 /**
- * S5: "I have read and agree to the Sponsor terms (version N) and the privacy policy", one line with both texts linked
- * inside it, the version being the one in effect (`qb.me.consents`) that the submission accepts.
+ * Step ② now (board S5a): the Sponsor terms in effect in full (the same text as the help centre's), the person ticks
+ * the box themselves, and the button records the versions in effect of the terms and the privacy policy
+ * (`QB_CONSENT_ACCEPT`: the version and the time on the account). Not ticked, the button cannot be pressed.
  */
-function ApplyTerms({ id, rows, checked, onChange, invalid, describedBy }: {
-  id: string
-  rows: readonly ConsentState[]
-  checked: boolean
-  onChange: (checked: boolean) => void
-  invalid?: boolean
-  describedBy?: string
-}) {
-  const { t } = useTranslation(SPONSOR)
+function TermsStep({ gated, rows }: { gated: boolean; rows: readonly ConsentState[] }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const queryClient = useQueryClient()
+  const id = useId()
+  const [checked, setChecked] = useState(false)
   const terms = rows.find((row) => row.kind === 'TERMS_SPONSOR')
+  // The text of the very version being accepted, by its number: not "the one in effect this minute", which a version
+  // that took effect seconds ago is not yet (public reads are to the minute), and which a newer one may replace.
+  const legal = useQuery({
+    queryKey: [...APPLY_QUERY, 'terms-text', terms?.toAccept ?? null],
+    queryFn: () => readLegalVersion('TERMS_SPONSOR', terms!.toAccept),
+    enabled: !!terms,
+  })
   const privacy = rows.find((row) => row.kind === 'PRIVACY')
+  const accept = useMutation({
+    mutationFn: () => acceptConsents([terms, privacy].filter((row): row is ConsentState => !!row)
+      .map((row) => ({ kind: row.kind, versionNo: row.toAccept }))),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
+      await queryClient.invalidateQueries({ queryKey: APPLY_QUERY })
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.violations.some((v) => v.ruleCode === CODE.termsOutdated)) {
+        setChecked(false)
+        void queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
+      }
+    },
+  })
+  const body = pickText(legal.data?.body, i18n.language)
+  const versionNo = terms?.toAccept ?? null
   return (
-    <div className="flex items-start gap-2" data-testid="apply-terms-block">
-      <Checkbox id={id} checked={checked} data-testid="apply-terms" aria-invalid={invalid} aria-describedby={describedBy}
-        onCheckedChange={(value) => onChange(value === true)} />
-      <Label htmlFor={id} className="block leading-snug font-normal">
-        {/* The sentence with its two places for the links, as each language orders them. */}
-        {t('apply.terms.agree', { terms: '{{terms}}', privacy: '{{privacy}}' }).split(/(\{\{terms\}\}|\{\{privacy\}\})/)
-          .map((part, index) => part === '{{terms}}' ? (
-            <LegalLink key={index} kind="TERMS_SPONSOR" versionNo={terms?.versionNo} testId="apply-terms-sponsor">
-              {terms ? t('apply.terms.sponsorVersion', { n: terms.versionNo }) : t('apply.terms.sponsor')}
-            </LegalLink>
-          ) : part === '{{privacy}}' ? (
-            <LegalLink key={index} kind="PRIVACY" versionNo={privacy?.versionNo} testId="apply-terms-privacy">
-              {t('apply.terms.privacy')}
-            </LegalLink>
-          ) : part)}
-      </Label>
-    </div>
+    <section aria-labelledby={`${id}-title`} data-testid="apply-terms-step"
+      className="bg-card flex flex-col gap-4.5 rounded-2xl border p-5 md:p-6">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+        <h2 id={`${id}-title`} className="flex-1 text-xl font-extrabold">
+          {versionNo == null ? t('apply.terms.sponsor')
+            : t(gated ? 'apply.termsStep.title' : 'apply.termsStep.titleNoGate', { n: versionNo })}
+        </h2>
+        {terms?.effectiveAt && (
+          <span className="text-muted-foreground text-[13px]" data-testid="apply-terms-effective">
+            {t('apply.termsStep.effective', { date: formatDay(terms.effectiveAt, i18n.language) })}
+          </span>
+        )}
+      </div>
+      {terms && legal.isPending ? <Skeleton className="h-[420px] rounded-xl" /> : !terms || !body.text ? (
+        <p className="text-muted-foreground" data-testid="apply-terms-none">{t('apply.termsStep.none')}</p>
+      ) : (
+        <div tabIndex={0} role="region" aria-label={t('apply.termsStep.text')} lang={body.lang}
+          className="bg-background h-[420px] overflow-auto rounded-xl border px-5 py-4.5 text-[0.9375rem] leading-[1.8]"
+          data-testid="apply-terms-text">
+          <MarkdownView text={body.text} />
+        </div>
+      )}
+      <label htmlFor={`${id}-agree`} className="flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5"
+        data-testid="apply-terms-block">
+        <Checkbox id={`${id}-agree`} checked={checked} disabled={!terms} data-testid="apply-terms"
+          className="mt-0.5 size-5" onCheckedChange={(value) => setChecked(value === true)} />
+        <span className="text-[0.9375rem] leading-relaxed">
+          {t('apply.termsStep.agree', { n: versionNo ?? '', privacy: '{{privacy}}' }).split('{{privacy}}')
+            .map((part, index) => (
+              <Fragment key={index}>
+                {index > 0 && (
+                  <LegalLink kind="PRIVACY" versionNo={privacy?.toAccept} testId="apply-terms-privacy">
+                    {t('apply.terms.privacy')}
+                  </LegalLink>
+                )}
+                {part}
+              </Fragment>
+            ))}
+        </span>
+      </label>
+      {accept.error && (
+        <Alert variant="destructive" data-testid="apply-terms-error">
+          <AlertDescription>{generalProblem(accept.error, []) ?? tQb('failed')}</AlertDescription>
+        </Alert>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <p className="text-muted-foreground flex-1 text-[13px] leading-relaxed" data-testid="apply-terms-note">
+          {t('apply.termsStep.note')}
+        </p>
+        <Button className="h-11.5 shrink-0 self-end rounded-full px-5 sm:self-auto" data-testid="apply-terms-next"
+          disabled={!checked || !terms || accept.isPending} aria-busy={accept.isPending || undefined}
+          onClick={() => accept.mutate()}>
+          {t('apply.termsStep.next')}
+        </Button>
+      </div>
+    </section>
   )
 }
 
-/** Step ② now: the App's publication bound to the gate's node, to answer and light it. */
-function GateCard({ publicationId }: { publicationId: string | null }) {
-  const { t } = useTranslation(SPONSOR)
+/**
+ * Board S5b's and S5c's "你的运营商": the operator that reviews, its introduction in the page's language and how to
+ * reach it, and why it is this one (the push code the pass came by, or none). Read only: nobody chooses it.
+ */
+export function OperatorCard({ gate }: { gate: ApplyGate }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const id = useId()
+  if (!gate.operatorName) return null
+  const intro = pickText(gate.operatorIntro, i18n.language)
+  const contact = gate.operatorContactEmail
+    ? gate.operatorContactName
+      ? t('apply.operator.contact', { name: gate.operatorContactName, email: gate.operatorContactEmail })
+      : t('apply.operator.contactEmail', { email: gate.operatorContactEmail })
+    : null
   return (
-    <Panel testId="apply-gate" title={t('apply.gate.title')}>
-      <p className="text-muted-foreground">{t('apply.gate.body')}</p>
-      {publicationId ? (
-        <Button asChild className="self-start rounded-full" data-testid="apply-gate-start">
-          <a href={`${APP_BASE}p/${encodeURIComponent(publicationId)}`}>{t('apply.gate.start')}</a>
-        </Button>
-      ) : <p className="text-sm" data-testid="apply-gate-none">{t('apply.gate.none')}</p>}
-    </Panel>
+    <section aria-labelledby={`${id}-name`} data-testid="apply-operator-card"
+      className="bg-card flex flex-wrap items-start gap-4 rounded-2xl border px-5 py-5 md:px-6">
+      <span aria-hidden data-testid="apply-operator-mark"
+        className={cn('flex size-12 shrink-0 items-center justify-center rounded-xl text-xl font-extrabold',
+          gate.operatorPlatform ? 'bg-primary text-primary-foreground'
+            : 'bg-qb-desk-avatar text-qb-desk-avatar-foreground')}>
+        {gate.operatorPlatform ? <Check className="size-6" strokeWidth={3} /> : initialOf(gate.operatorName)}
+      </span>
+      <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
+        <span className="text-muted-foreground text-[13px] font-bold">{t('apply.operator.label')}</span>
+        <h2 id={`${id}-name`} className="text-lg font-extrabold" data-testid="apply-operator-name">{gate.operatorName}</h2>
+        {intro.text && (
+          <p className="text-[0.9375rem] leading-[1.7] whitespace-pre-wrap" lang={intro.lang}
+            data-testid="apply-operator-intro">{intro.text}</p>
+        )}
+        {contact && <p className="text-muted-foreground text-sm" data-testid="apply-operator-contact">{contact}</p>}
+      </div>
+      {gate.operatorReason && (
+        <p className="bg-background text-muted-foreground flex-[0_1_300px] rounded-xl px-3.5 py-3 text-[13px] leading-relaxed"
+          data-testid="apply-operator-why">
+          {t(`apply.operator.why.${gate.operatorReason}`)}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** Who reviews, in a sentence: the operator by name (the platform's own by its name too, as the card says). */
+function operatorShort(gate: ApplyGate, platform: string): string {
+  return gate.operatorName || platform
+}
+
+/**
+ * Step ④ now (board S5c): when it was submitted and who reviews, the platform fee credit the pass earned (the frozen
+ * amount, credited once approved; not shown when the grants are off), writing quizzes meanwhile, changing the
+ * application, the operator and what was submitted.
+ */
+function Waiting({ gate, sponsor, applied, accepted, onChange }: {
+  gate: ApplyGate
+  sponsor: Sponsor
+  applied: { website: string | null; language: string | null } | null
+  accepted: { versionNo: number; acceptedAt: string } | null
+  onChange: () => void
+}) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const { email } = useAuth()
+  const id = useId()
+  // The amount at the pass (frozen), or now before one; only for someone who passed (decision 4).
+  const at = gate.passedAt
+  const grant = useQuery({ queryKey: [...APPLY_QUERY, 'grant', at], queryFn: () => readGrant(at!),
+    enabled: gate.gated && !!at })
+  const when = (value: string | null | undefined) => value ? shortDate(new Date(value), i18n.language, true) : ''
+  const operator = operatorShort(gate, t('apply.operator.platform'))
+  const language = contentLanguageOf(applied?.language ?? '')
+  const rows: { key: string; label: string; value: string }[] = [
+    { key: 'company', label: t('apply.waiting.rows.company'), value: sponsor.company ?? '' },
+    { key: 'contact', label: t('apply.waiting.rows.contact'), value: sponsor.contactName ?? '' },
+    { key: 'website', label: t('apply.waiting.rows.website'), value: applied?.website ?? '' },
+    { key: 'language', label: t('apply.waiting.rows.language'), value: applied?.language ? tQb(`languages.${language}`) : '' },
+    { key: 'intro', label: t('apply.waiting.rows.intro'), value: sponsor.intro ?? '' },
+    { key: 'terms', label: t('apply.waiting.rows.terms'), value: accepted
+      ? t('apply.waiting.termsValue', { n: accepted.versionNo, time: when(accepted.acceptedAt) }) : '' },
+  ].filter((row) => row.value)
+  return (
+    <>
+      <section aria-labelledby={`${id}-title`} data-testid="apply-waiting"
+        className="bg-card border-primary flex flex-col gap-4.5 rounded-2xl border-2 p-5 md:p-6">
+        <div className="flex flex-col gap-1.5">
+          {sponsor.submittedAt && (
+            <span className="text-primary text-[13px] font-extrabold" data-testid="apply-waiting-submitted">
+              {t('apply.waiting.submitted', { time: when(sponsor.submittedAt) })}
+            </span>
+          )}
+          <h2 id={`${id}-title`} className="text-[1.375rem] font-extrabold" data-testid="apply-waiting-title">
+            {t('apply.waiting.title', { operator })}
+          </h2>
+          <p className="text-[0.9375rem] leading-[1.7]" data-testid="apply-waiting-body">
+            {email ? t('apply.waiting.body', { email }) : t('apply.waiting.bodyNoEmail')}
+          </p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {grant.data != null && grant.data > 0 && (
+            <div className="bg-background flex flex-col gap-1 rounded-xl p-4" data-testid="apply-waiting-grant">
+              <span className="text-muted-foreground text-[13px] font-bold">{t('apply.waiting.grantLabel')}</span>
+              <span className="text-xl font-extrabold">
+                {t('apply.waiting.grantTitle', { amount: formatYen(grant.data, i18n.language) })}
+              </span>
+              <span className="text-muted-foreground text-[13px] leading-relaxed">{t('apply.waiting.grantNote')}</span>
+            </div>
+          )}
+          <div className="bg-background flex flex-col gap-1 rounded-xl p-4" data-testid="apply-waiting-now">
+            <span className="text-muted-foreground text-[13px] font-bold">{t('apply.waiting.nowLabel')}</span>
+            <span className="text-xl font-extrabold">{t('apply.waiting.nowTitle')}</span>
+            <span className="text-muted-foreground text-[13px] leading-relaxed">{t('apply.waiting.nowNote')}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Button asChild className="h-11.5 rounded-full px-5" data-testid="apply-waiting-write">
+            <Link to={QUIZZES_PATH}>{t('apply.waiting.write')}</Link>
+          </Button>
+          <Button variant="outline" className="rounded-full" data-testid="apply-change" onClick={onChange}>
+            {t('apply.waiting.change')}
+          </Button>
+        </div>
+      </section>
+      <OperatorCard gate={gate} />
+      <section aria-labelledby={`${id}-sent`} data-testid="apply-sent"
+        className="bg-card flex flex-col gap-4.5 rounded-2xl border p-5 md:p-6">
+        <h2 id={`${id}-sent`} className="text-lg font-extrabold">{t('apply.waiting.sent')}</h2>
+        <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+          {rows.map((row) => (
+            <Fragment key={row.key}>
+              <dt className="text-muted-foreground border-t py-2.5 text-sm">{row.label}</dt>
+              <dd className="border-t py-2.5 text-[0.9375rem] whitespace-pre-wrap [overflow-wrap:anywhere]"
+                data-testid={`apply-sent-${row.key}`}>{row.value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </section>
+    </>
   )
 }
 
 /** The first value given (an empty text counts as none). */
 const first = (...values: (string | null | undefined)[]) => values.find((value) => value != null && value !== '') ?? ''
 
-function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }: {
+/**
+ * Step ③ now (board S5b): the company's details, under the operator's card; the terms accepted at step ② in a grey row
+ * (submitting accepts the same versions again, as the application always did); "先保存" and "提交申请". Also the
+ * details sent back, and changed during the review (S5c 「改申请」).
+ */
+function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitted }: {
   sponsor: Sponsor | null
   draft: ApplicationDraft | null
   applied: { website: string | null; language: string | null } | null
-  operatorName: string | null
-  /** False while step ② is not done: the details can be saved, not submitted. */
-  canSubmit: boolean
-  /** Step ② is shown (S-5): the details are ③, else ②. */
+  gate: ApplyGate
+  /** Step ① is shown: the details are ③, else ②. */
   gated: boolean
+  accepted: { versionNo: number; acceptedAt: string } | null
+  onSubmitted: () => void
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -348,7 +552,6 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
   // Q100 (D-Q100-3): an imported profile package fills the application first; then the saved draft, then what was
   // submitted, then the sign-up name.
   const [imported] = useState(() => (pending ? null : takeApplyDraft()))
-  const [editing, setEditing] = useState(!pending)
   const [displayName, setDisplayName] = useState(() =>
     first(imported?.contactName, draft?.displayName, sponsor?.contactName, signedUpAs))
   const [company, setCompany] = useState(() => first(imported?.company, draft?.company, sponsor?.company))
@@ -357,10 +560,9 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
     contentLanguageOf(first(draft?.language, applied?.language) || i18n.language))
   const [intro, setIntro] = useState(() => first(imported?.intro, draft?.intro, sponsor?.intro))
   const [avatar, setAvatar] = useState<string | null>(() => draft?.avatar ?? sponsor?.avatar ?? null)
-  const [acceptTerms, setAcceptTerms] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const terms = useMyConsents(LEGAL.sponsorKinds, editing)
+  const terms = useMyConsents(LEGAL.sponsorKinds)
 
   const blank = (text: string) => (text.trim() === '' ? null : text.trim())
   const keep = useMutation({
@@ -375,22 +577,21 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
     mutationFn: () => {
       const input: SponsorInput & { website: string | null; language: string } = {
         displayName: displayName.trim(), company: company.trim(), intro: blank(intro), avatar,
-        baseRevision: sponsor?.revision ?? null, acceptTerms, ...acceptedVersions(terms.data),
-        trialKey: remembered(), website: blank(website), language,
+        baseRevision: sponsor?.revision ?? null, acceptTerms: true, ...acceptedVersions(terms.data),
+        website: blank(website), language,
       }
       return applyAsSponsor(input)
     },
     onSuccess: async () => {
       setSubmitted(true)
-      setAcceptTerms(false)
-      void claimSource()
+      onSubmitted()
       await queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
       await queryClient.invalidateQueries({ queryKey: APPLY_QUERY })
       await queryClient.invalidateQueries({ queryKey: SPONSOR_QUERY })
     },
     onError: (error) => {
+      // Newer terms took effect meanwhile: the page goes back to step ② with them.
       if (error instanceof ApiError && error.violations.some((v) => v.ruleCode === CODE.termsOutdated)) {
-        setAcceptTerms(false)
         void queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
       }
     },
@@ -404,7 +605,6 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
   const errorOf = (field: string) => problem(field)
     && <p id={errorId(field)} className="text-destructive text-sm">{problem(field)}</p>
   const general = generalProblem(error, FIELDS)
-  const readOnly = !editing
   const busy = keep.isPending || submit.isPending
 
   const onSubmit = (event: FormEvent) => {
@@ -443,7 +643,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
               </AvatarFallback>
             </Avatar>
           )}
-          {!readOnly && (
+          {(
             <FileUpload id={`${id}-avatar`} className="[&_label]:rounded-full" accept={AVATAR_TYPES} maxSize={AVATAR_BYTES} maxSizeText="2 MB"
               label={avatar ? t('apply.form.replaceLogo') : t('apply.form.uploadLogo')}
               aria-invalid={invalid('avatar')} aria-describedby={describedBy('avatar')} data-testid="apply-logo"
@@ -459,21 +659,21 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
       <div className="grid min-w-0 flex-1 gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-company`}>{t('apply.form.company')}</Label>
-          <Input id={`${id}-company`} value={company} maxLength={100} autoComplete="organization" readOnly={readOnly}
+          <Input id={`${id}-company`} value={company} maxLength={100} autoComplete="organization"
             aria-invalid={invalid('company')} aria-describedby={describedBy('company')} data-testid="apply-company"
             onChange={(event) => setCompany(event.target.value)} />
           {errorOf('company')}
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-contact`}>{t('apply.form.contact')}</Label>
-          <Input id={`${id}-contact`} value={displayName} maxLength={100} autoComplete="name" readOnly={readOnly}
+          <Input id={`${id}-contact`} value={displayName} maxLength={100} autoComplete="name"
             aria-invalid={invalid('displayName')} aria-describedby={describedBy('displayName')}
             data-testid="apply-contact" onChange={(event) => setDisplayName(event.target.value)} />
           {errorOf('displayName')}
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-website`}>{t('apply.form.website')}</Label>
-          <Input id={`${id}-website`} type="url" inputMode="url" value={website} maxLength={2000} readOnly={readOnly}
+          <Input id={`${id}-website`} type="url" inputMode="url" value={website} maxLength={2000}
             placeholder={t('apply.form.websitePlaceholder')} autoComplete="url"
             aria-invalid={invalid('website')} aria-describedby={describedBy('website')} data-testid="apply-website"
             onChange={(event) => setWebsite(event.target.value)} />
@@ -481,7 +681,7 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
         </div>
         <div className="flex flex-col gap-2">
           <Label id={`${id}-language-label`}>{t('apply.form.language')}</Label>
-          <Select value={language} disabled={readOnly} onValueChange={(value) => setLanguage(value as ContentLanguage)}>
+          <Select value={language} onValueChange={(value) => setLanguage(value as ContentLanguage)}>
             <SelectTrigger className="w-full" aria-labelledby={`${id}-language-label`} data-testid="apply-language"
               aria-invalid={invalid('language')} aria-describedby={describedBy('language')}>
               <SelectValue />
@@ -500,29 +700,25 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-intro`}>{t('apply.form.intro')}</Label>
-        <Textarea id={`${id}-intro`} value={intro} rows={5} maxLength={INTRO_LENGTH} readOnly={readOnly}
+        <Textarea id={`${id}-intro`} value={intro} rows={5} maxLength={INTRO_LENGTH}
           aria-invalid={invalid('intro')} aria-describedby={describedBy('intro', `${id}-intro-hint`)}
           data-testid="apply-intro" onChange={(event) => setIntro(event.target.value)} />
         <p id={`${id}-intro-hint`} className="text-muted-foreground text-sm">{t('apply.form.introHint')}</p>
         {errorOf('intro')}
       </div>
-      {/* Board S5: one grey row, the consent on the left and the operator that will review at its right end. */}
-      {(editing || operatorName) && (
-        <div className="bg-muted/60 flex flex-col gap-2 rounded-xl px-4 py-3" data-testid="apply-consent-row">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            {editing && (
-              <ApplyTerms id={`${id}-terms`} rows={terms.data ?? []} checked={acceptTerms} onChange={setAcceptTerms}
-                invalid={invalid('acceptTerms')} describedBy={describedBy('acceptTerms')} />
-            )}
-            {operatorName && (
-              <p className="text-muted-foreground ms-auto text-sm" data-testid="apply-operator">
-                {t('apply.form.operator', { name: operatorName })}
-              </p>
-            )}
-          </div>
-          {editing && errorOf('acceptTerms')}
+      {/* Board S5b: the terms accepted at step ②, one grey row with a filled ✓. */}
+      {accepted && (
+        <div className="bg-background flex items-center gap-2.5 rounded-xl px-4 py-3.5" data-testid="apply-agreed">
+          <span aria-hidden className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-sm">
+            <Check className="size-3.5" strokeWidth={3} />
+          </span>
+          <span className="text-[0.9375rem]">
+            {t('apply.agreed', { n: accepted.versionNo,
+              time: shortDate(new Date(accepted.acceptedAt), i18n.language, true) })}
+          </span>
         </div>
       )}
+      {errorOf('acceptTerms')}
       {general && (
         <Alert variant="destructive" data-testid="apply-error"><AlertDescription>{general}</AlertDescription></Alert>
       )}
@@ -534,26 +730,21 @@ function CompanyForm({ sponsor, draft, applied, operatorName, canSubmit, gated }
       )}
       {/* S5: the note on the left of the buttons, one row on a wide screen. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="apply-foot">
-      <p className="text-muted-foreground text-sm" data-testid="apply-note">{t('apply.form.note')}</p>
+      <p className="text-muted-foreground text-sm" data-testid="apply-note">
+        {gate.operatorName ? t('apply.form.noteOperator', { operator: operatorShort(gate, t('apply.operator.platform')) })
+          : t('apply.form.note')}
+      </p>
       <div className="flex shrink-0 flex-wrap justify-end gap-3">
-        {readOnly ? (
-          <Button type="button" variant="outline" className="rounded-full" data-testid="apply-change" onClick={() => setEditing(true)}>
-            {t('apply.form.change')}
+        {!pending && (
+          <Button type="button" variant="outline" className="rounded-full" disabled={busy} aria-busy={keep.isPending || undefined}
+            data-testid="apply-save" onClick={() => { setSubmitted(false); keep.mutate() }}>
+            {t('apply.form.save')}
           </Button>
-        ) : (
-          <>
-            {!pending && (
-              <Button type="button" variant="outline" className="rounded-full" disabled={busy} aria-busy={keep.isPending || undefined}
-                data-testid="apply-save" onClick={() => { setSubmitted(false); keep.mutate() }}>
-                {t('apply.form.save')}
-              </Button>
-            )}
-            <Button type="submit" className="rounded-full" disabled={busy || !canSubmit || terms.isPending}
-              aria-busy={submit.isPending || undefined} data-testid="apply-submit">
-              {t('apply.form.submit')}
-            </Button>
-          </>
         )}
+        <Button type="submit" className="h-11.5 rounded-full px-5" disabled={busy || terms.isPending}
+          aria-busy={submit.isPending || undefined} data-testid="apply-submit">
+          {t('apply.form.submit')}
+        </Button>
       </div>
       </div>
     </form>

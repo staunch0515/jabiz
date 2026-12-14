@@ -27,10 +27,12 @@ export interface OperatorLead {
   enrolledAt: number
 }
 
-/** A new operator and its lead, signed in at both entries. */
+/**
+ * A new operator and its lead, signed in at both entries. `locale` is the lead's account language, which the
+ * Operator Management System shows them in (D99).
+ */
 export async function operatorWithLead(request: APIRequestContext, name = 'Ope',
   locale: 'zh' | 'ja' | 'en' = 'en'): Promise<OperatorLead> {
-  // The lead's account language is the language of the pages once signed in (D99).
   const email = await verifiedUser(request, 'sponsor', name, locale)
   const admin = await adminToken(request)
   const userId = String((await rows(request, admin, USERS, [{ field: 'userName', op: 'eq', value: email }], 1))[0].id)

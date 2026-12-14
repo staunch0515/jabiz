@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../messages'
 import type { AttemptResult, PublicationView } from '../qb/play'
 import { shareNext, rememberShareNext } from '../share/share'
-import { becomeSponsorHref, becomeSponsorOf, maskedAddress, pushCodeOf, type BecomeSponsorState } from './api'
+import { becomeSponsorHref, becomeSponsorOf, maskedAddress, pushCodeOf, trialKeyOf, type BecomeSponsorState } from './api'
+
+const TRIAL = 'ab'.repeat(24)
 import { BecomeSponsorPage, formatYen } from './BecomeSponsorPage'
 import { BecomeSponsorAbove, leadsToBecomeSponsor, pushLinkOf, pushLinkTarget } from './SignedOut'
 import { ResultPage } from '../pages/ResultPage'
@@ -81,16 +83,24 @@ describe('the push code in the address (decision 3: never on the device)', () =>
     expect(pushCodeOf('?op=a%20b')).toEqual({ given: true, code: null })
     expect(becomeSponsorHref('K7M2P9Q4RT')).toBe('/become-sponsor?op=K7M2P9Q4RT')
     expect(becomeSponsorHref(null)).toBe('/become-sponsor')
+    // Q124 §1.6: a prospecting trial's key goes on with the code (48 hexadecimal digits, else dropped).
+    expect(trialKeyOf(`?op=K7&src=${TRIAL}`)).toBe(TRIAL)
+    expect(trialKeyOf('?src=abc')).toBeNull()
+    expect(becomeSponsorHref('K7M2P9Q4RT', TRIAL)).toBe(`/become-sponsor?op=K7M2P9Q4RT&src=${TRIAL}`)
+    expect(becomeSponsorHref(null, TRIAL)).toBe(`/become-sponsor?src=${TRIAL}`)
   })
   it('leads /r/<code> to becoming a Sponsor with the code', () => {
     expect(pushLinkOf('/r/K7M2P9Q4RT')).toBe('K7M2P9Q4RT')
     expect(pushLinkOf('/r/')).toBeNull()
     expect(pushLinkOf('/result/a1')).toBeNull()
     expect(pushLinkTarget('k7m2p9q4rt')).toBe('/become-sponsor?op=K7M2P9Q4RT')
+    expect(pushLinkTarget('k7m2p9q4rt', `?src=${TRIAL}`)).toBe(`/become-sponsor?op=K7M2P9Q4RT&src=${TRIAL}`)
   })
   it('keeps the way back through the welcome step in this tab only, as a share link\'s', () => {
     rememberShareNext('/become-sponsor?op=K7M2P9Q4RT')
     expect(shareNext()).toBe('/become-sponsor?op=K7M2P9Q4RT')
+    rememberShareNext(`/become-sponsor?op=K7M2P9Q4RT&src=${TRIAL}`)
+    expect(shareNext()).toBe(`/become-sponsor?op=K7M2P9Q4RT&src=${TRIAL}`)
     rememberShareNext('/become-sponsor?op=K7M2P9Q4RT&x=//evil')
     expect(shareNext()).toBeNull()
     expect(leadsToBecomeSponsor('/become-sponsor?op=K7')).toBe(true)
@@ -141,6 +151,16 @@ describe('㉕+ with a code, ㉕+a without', () => {
     await waitFor(() => expect(startAttempt).toHaveBeenCalled())
     expect(startAttempt.mock.calls[0]![0]).toBe('p-gate')
     expect(startAttempt.mock.calls[0]![4]).toBe('K7M2P9Q4RT')
+  })
+
+  it('starts the attempt with a prospecting trial\'s key of the address too (Q124 §1.6)', async () => {
+    readBecomeSponsor.mockResolvedValue(state())
+    startAttempt.mockReturnValue(new Promise(() => {}))
+    draw(<BecomeSponsorPage country="JP" />, `?op=K7M2P9Q4RT&src=${TRIAL}`)
+    await userEvent.click(await screen.findByTestId('become-sponsor-start'))
+    await waitFor(() => expect(startAttempt).toHaveBeenCalled())
+    expect(startAttempt.mock.calls[0]![4]).toBe('K7M2P9Q4RT')
+    expect(startAttempt.mock.calls[0]![5]).toBe(TRIAL)
   })
 
   it('㉕+a: no band, the title 怎样成为发起方, the box says 成为发起方 (no name); the start sends no code', async () => {

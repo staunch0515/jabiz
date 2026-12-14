@@ -33,6 +33,10 @@ class ProcessAccessIT extends QbItSupport {
     private static final Map<String, ProcessAccess> CLOSED = Map.ofEntries(
         Map.entry("QB_SPONSOR_APPROVAL_RESULT", ProcessAccess.INTERNAL),
         Map.entry("QB_SPONSOR_PAGE_APPROVAL_RESULT", ProcessAccess.INTERNAL),
+        // Q125: the operator's decision on an application, and the one-time carry-over (job).
+        Map.entry("QB_SPONSOR_FEATURE_APPROVAL_RESULT", ProcessAccess.INTERNAL),
+        Map.entry("QB_SPONSOR_FEATURE_CARRY", ProcessAccess.INTERNAL),
+        Map.entry("QB_MAIL_SPONSOR_FEATURE", ProcessAccess.INTERNAL),
         // F-M3: the verification's review decided, and the top-up of a verified company (event and daily job).
         Map.entry("QB_SPONSOR_VERIFICATION_APPROVAL_RESULT", ProcessAccess.INTERNAL),
         Map.entry("QB_TREE_APPROVAL_RESULT", ProcessAccess.INTERNAL),

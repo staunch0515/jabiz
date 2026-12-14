@@ -60,8 +60,9 @@ export function rememberShareNext(path: string) {
 export function shareNext(): string | null {
   try {
     const path = window.sessionStorage.getItem(NEXT_KEY)
-    // Q124: also becoming a Sponsor with the push code the page came with (kept in the address, not on the device).
-    return path && (/^\/p\/[^/?#]+$/.test(path) || /^\/become-sponsor(\?op=[0-9A-Z]{1,16})?$/.test(path)) ? path : null
+    // Q124: also becoming a Sponsor with the push code the page came with (kept in the address, not on the device),
+    // and a prospecting trial's key (§1.6).
+    return path && (/^\/p\/[^/?#]+$/.test(path) || /^\/become-sponsor(\?(op=[0-9A-Z]{1,16}(&src=[0-9a-f]{48})?|src=[0-9a-f]{48}))?$/.test(path)) ? path : null
   } catch {
     return null
   }

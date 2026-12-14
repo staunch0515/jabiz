@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test'
 import { inEffect, legalAdmin, publishVersion } from './legal'
 import { adminToken, expect, run, setControlledParam } from './support'
+import { decideAsOperator } from './operators'
 import { fund } from './wallet'
 
 /*
@@ -38,6 +39,15 @@ export async function aiReady(request: APIRequestContext) {
 export async function aiCredit(request: APIRequestContext, token: string, amount = 100_000) {
   await fund(request, token, amount)
   await run(request, token, 'QB_AI_CREDIT_BUY', { amount, requestKey: crypto.randomUUID() })
+}
+
+/**
+ * Q125: AI opens to a Sponsor once their operator opens it on application (no node lights it any more): the Sponsor
+ * applies as on board S31 and a member of their operator approves it, as on board O2.
+ */
+export async function aiOpened(request: APIRequestContext, token: string) {
+  const applied = await run(request, token, 'QB_SPONSOR_FEATURE_APPLY', { feature: 'AI', rulesRead: true })
+  if (applied.approvalRequestId) await decideAsOperator(request, token, applied.approvalRequestId)
 }
 
 /** A quiz with an introduction and an article, through the processes the console calls; returns its key. */

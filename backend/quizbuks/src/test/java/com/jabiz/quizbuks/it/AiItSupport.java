@@ -291,9 +291,18 @@ abstract class AiItSupport extends LegalItSupport {
             QbLegal.AI_NOTICE).getFirst().get("n")).intValue();
     }
 
-    /** A sponsor's full token (QB_SPONSOR's permissions). */
+    /** A sponsor's full token (QB_SPONSOR's permissions), AI opened to them (Q125: as their operator would). */
     String sponsorFull(String sponsorId) {
+        openFeatures(sponsorId, "AI");
         return sponsorToken(sponsorId);
+    }
+
+    /** A sponsor of the test's own, AI opened to them (Q125: as their operator would). */
+    @Override
+    String newSponsor(String name) {
+        String sponsor = super.newSponsor(name);
+        openFeatures(sponsor, "AI");
+        return sponsor;
     }
 
     /** A quiz of the sponsor's with an introduction and one article; returns {quizId, materialId}. */

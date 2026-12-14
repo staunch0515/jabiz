@@ -16,6 +16,7 @@ import { settlementMenu, settlementMessages } from './settlement-messages'
 import { operatorHelpMenu, operatorHelpMessages } from './operator-help-messages'
 import { accountMenu, accountMessages, operatorWithdrawalMessages, planMessages } from './account-messages'
 import { pageMenu, pageMessages } from './page-messages'
+import { featureMessages } from './feature-messages'
 import { productMenu, productMessages } from './product-messages'
 import { abuseReportMenu, abuseReportMessages } from './report-messages'
 import { audiencePricingMenu, audiencePricingMessages } from './audience-pricing-messages'
@@ -81,6 +82,7 @@ export const messages = {
     operatorWithdrawal: operatorWithdrawalMessages.en,
     plan: planMessages.en,
     sponsorPages: pageMessages.en,
+    featureApplications: featureMessages.en,
     sponsorProducts: productMessages.en,
     abuseReports: abuseReportMessages.en,
     quizzes: quizzesMessages.en,
@@ -111,8 +113,8 @@ export const messages = {
     },
     reviews: {
       title: 'Reviews',
-      description: 'Sponsor applications and submitted publications waiting for a decision, the longest waiting first.',
-      acrossDescription: 'What waits for every operator’s review, the longest waiting first, by operator if you choose one. Read only: each operator decides its own Sponsors’ in the Operator Management System.',
+      description: 'Applications to join, publications and page changes submitted by the Sponsors you are responsible for, and their applications for reward methods and features.',
+      acrossDescription: 'What waits for every operator’s review (applications to join, publications, page changes and applications for reward methods and features), the longest waiting first, by operator if you choose one. Read only: each operator decides its own Sponsors’ in the Operator Management System.',
       publications: 'Publications ({{n}})',
       sponsors: 'Sponsor applications ({{n}})',
       publicationsTable: 'Publications waiting for review',
@@ -422,6 +424,7 @@ export const messages = {
     operatorWithdrawal: operatorWithdrawalMessages.zh,
     plan: planMessages.zh,
     sponsorPages: pageMessages.zh,
+    featureApplications: featureMessages.zh,
     sponsorProducts: productMessages.zh,
     abuseReports: abuseReportMessages.zh,
     quizzes: quizzesMessages.zh,
@@ -452,8 +455,8 @@ export const messages = {
     },
     reviews: {
       title: '审核',
-      description: '等待决定的发起方入驻申请与已提交的发布，等待最久的在前。',
-      acrossDescription: '全部运营商等待审核的内容，等待最久的在前，可按运营商筛选。只读：各运营商在运营商管理系统中审核自己的发起方。',
+      description: '你负责的发起方提交的入驻申请、发布、主页改动，以及奖励方式与功能的开通申请。',
+      acrossDescription: '全部运营商等待审核的入驻申请、发布、主页改动与开通申请，等待最久的在前，可按运营商筛选。只读：各运营商在运营商管理系统中审核自己的发起方。',
       publications: '发布（{{n}}）',
       sponsors: '发起方入驻（{{n}}）',
       publicationsTable: '等待审核的发布',
@@ -763,6 +766,7 @@ export const messages = {
     operatorWithdrawal: operatorWithdrawalMessages.ja,
     plan: planMessages.ja,
     sponsorPages: pageMessages.ja,
+    featureApplications: featureMessages.ja,
     sponsorProducts: productMessages.ja,
     abuseReports: abuseReportMessages.ja,
     quizzes: quizzesMessages.ja,
@@ -793,8 +797,8 @@ export const messages = {
     },
     reviews: {
       title: '審査',
-      description: '判断を待っている主催者の申請と提出された公開。待ち時間の長いものが先です。',
-      acrossDescription: 'すべての運営パートナーの審査待ち。待ち時間の長いものが先で、運営パートナーで絞り込めます。閲覧のみです。審査は各運営パートナーが運営パートナー管理システムで行います。',
+      description: 'あなたが担当する主催者が提出した参加申請・公開・ページの変更と、報酬方法と機能の開通申請。',
+      acrossDescription: 'すべての運営パートナーの審査待ち（参加申請・公開・ページの変更・開通申請）。待ち時間の長いものが先で、運営パートナーで絞り込めます。閲覧のみです。審査は各運営パートナーが運営パートナー管理システムで行います。',
       publications: '公開（{{n}}）',
       sponsors: '主催者申請（{{n}}）',
       publicationsTable: '審査待ちの公開',

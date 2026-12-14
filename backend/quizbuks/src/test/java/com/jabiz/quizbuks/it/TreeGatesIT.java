@@ -6,7 +6,6 @@ import com.jabiz.quizbuks.benefit.OfferProcesses;
 import com.jabiz.quizbuks.benefit.QbBenefits;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.tree.TreeProcesses;
-import com.jabiz.quizbuks.tree.TreeRevocations;
 import com.jabiz.runtime.test.TestTokens;
 import java.util.List;
 import java.util.Map;
@@ -15,10 +14,10 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * F-S2c: a platform feature unlocked by lighting the node a controlled parameter names (tree.TreeGates), shown with
- * the role of providing benefits: closed while the parameter is absent (the default), open only to whoever lit the
- * node, closed again after a revocation, and closed (and reported by the daily check) when the parameter names no
- * node in effect of a platform map Takers light. The processes and the template qb.sponsor.benefit-access agree.
+ * F-S2c gates as Q125 leaves them for the role of providing benefits: the parameter is only read by the carry-over, so
+ * lighting its node opens nothing (the operator's grant does), and the daily check still reports a parameter naming
+ * no node in effect of a platform map Takers light (until Q125c removes the parameters). The processes and the
+ * template qb.sponsor.benefit-access agree.
  */
 class TreeGatesIT extends TreeItSupport {
 
@@ -44,12 +43,6 @@ class TreeGatesIT extends TreeItSupport {
             .toList();
     }
 
-    /** Headquarters' content administrator, who asks for a revocation of a platform map's lighting or approves one. */
-    private String revoker() {
-        return TestTokens.bearer(tokens, verifiedUser(unique("fs2c-revoker")), QbPermissions.TREE_LIT_REVOKE,
-            QbPermissions.TREES_READ, "approval.decide");
-    }
-
     private void nameValue(String value) {
         Map<String, Object> change = run("CONTROL_CHANGE_PROPOSE", proposer(), body("targetEntity", "SysParam",
             "values", Map.of("paramKey", KEY, "value", value, "valueKind", QbParams.TREE_GATE_KIND),
@@ -58,34 +51,20 @@ class TreeGatesIT extends TreeItSupport {
     }
 
     @Test
-    void aLitNodeOpensTheFeatureToWhoeverLitItWhileTheParameterNamesIt() {
+    void lightingNoLongerOpensTheRoleTheOperatorsGrantDoes() {
         String lit = newSponsor(unique("s-fs2c-lit"));
-        String other = newSponsor(unique("s-fs2c-other"));
         Gate gate = gate();
         light(gate, lit);
 
-        // No parameter (the default): closed to everyone, the node lit or not.
+        // Q125: named and lit, the role stays closed: it is applied for and opened by the operator.
+        nameGate(KEY, gate);
         assertThat(refusal(lit)).containsExactly(BenefitCodes.NOT_CERTIFIED);
         assertThat(access(lit)).containsEntry("open", false).containsEntry("nodeId", null);
         assertThat(health()).doesNotContain("GATE_INVALID");
 
-        // Named: open to whoever lit the node, and the page names the node to the others.
-        nameGate(KEY, gate);
+        openFeatures(lit, "BENEFIT_PROVIDER");
         assertThat(run(OfferProcesses.SAVE, sponsorToken(lit), offer())).containsKey("offerId");
-        assertThat(access(lit)).containsEntry("open", true).containsEntry("nodeId", gate.nodeId());
-        assertThat(refusal(other)).containsExactly(BenefitCodes.NOT_CERTIFIED);
-        assertThat(access(other)).containsEntry("open", false).containsEntry("treeId", gate.treeId())
-            .containsEntry("nodeName", Map.of("en", "Fair dealing"));
-        assertThat(health()).doesNotContain("GATE_INVALID");
-
-        // The lighting revoked (four eyes): closed again; a new pass lights the node anew and opens it.
-        Object litId = query("SELECT lit_id FROM qb_tree_lit_version WHERE subject_id = ? AND node_id = ?", lit,
-            gate.nodeId()).getFirst().get("lit_id");
-        Map<String, Object> asked = run(TreeRevocations.REVOKE, revoker(), body("litId", litId, "reason",
-            "Answers shared"));
-        decide(revoker(), asked.get("approvalRequestId"), "APPROVE", null);
-        assertThat(refusal(lit)).containsExactly(BenefitCodes.NOT_CERTIFIED);
-        assertThat(access(lit)).containsEntry("open", false);
+        assertThat(access(lit)).containsEntry("open", true);
     }
 
     @Test
@@ -106,15 +85,13 @@ class TreeGatesIT extends TreeItSupport {
         assertThat(refusal(lit)).containsExactly(BenefitCodes.NOT_CERTIFIED);
         assertThat(health()).contains("GATE_INVALID");
 
-        // The right node: open, nothing reported; then the map retired: closed, reported.
+        // The right node: nothing reported; then the map retired: reported.
         nameGate(KEY, gate);
-        assertThat(run(OfferProcesses.SAVE, sponsorToken(lit), offer())).containsKey("offerId");
         assertThat(health()).doesNotContain("GATE_INVALID");
         Object revision = query("SELECT revision FROM qb_tree WHERE tree_id = ?", gate.treeId()).getFirst()
             .get("revision");
         run(TreeProcesses.RETIRE, mapWriter(), body("treeId", gate.treeId(), "baseRevision", revision));
         assertThat(refusal(lit)).containsExactly(BenefitCodes.NOT_CERTIFIED);
-        assertThat(access(lit)).containsEntry("open", false).containsEntry("nodeId", null);
         assertThat(health()).contains("GATE_INVALID");
     }
 }

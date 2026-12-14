@@ -179,11 +179,22 @@ public final class QbApprovalRules {
         List.of(entries("permission", QbPermissions.TREE_LIT_REVOKE)), 100,
         "Revoking an achievement someone got takes another member's approval");
 
+    /**
+     * Q125 (the requester 2026-12-13): every application for a reward method or feature is reviewed by the Sponsor's
+     * operator (the case is in its scope; the Sponsor prepared it); the fact is always true, nothing skips it.
+     */
+    public static final Rule SPONSOR_FEATURE_REVIEW = new Rule(
+        com.jabiz.quizbuks.reward.SponsorFeatureApprovals.RULE,
+        com.jabiz.quizbuks.reward.SponsorFeatureApprovals.SUBJECT,
+        entries("fact", "featureApplication", "op", "eq", "value", true),
+        List.of(entries("permission", QbPermissions.REVIEW_SPONSOR)), 100,
+        "Every application for a reward method or feature is reviewed by the Sponsor's operator");
+
     public static final List<Rule> ALL = List.of(PUBLICATION_REVIEW, SPONSOR_REVIEW, TRANSFER_REVIEW,
         BANK_TOPUP_REVIEW, MANUAL_CREDIT_REVIEW, OPERATOR_PAYMENT_REVIEW, SPONSOR_PAGE_REVIEW,
         OPERATOR_PLAN_REVIEW, OPERATOR_WITHDRAWAL_REVIEW, FEE_REQUEST_REVIEW, TREE_REVIEW, TREE_COPY_REVIEW,
         TREE_PLATFORM_REVIEW, TREE_LIT_REVOKE_REVIEW, SHARED_VIDEO_REVIEW, VERIFICATION_REVIEW,
-        ACHIEVEMENT_REVOKE_REVIEW);
+        ACHIEVEMENT_REVOKE_REVIEW, SPONSOR_FEATURE_REVIEW);
 
     private static Map<String, Object> entries(Object... pairs) {
         Map<String, Object> map = new LinkedHashMap<>();

@@ -1,6 +1,5 @@
 package com.jabiz.quizbuks.it;
 
-import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.benefit.BenefitCodes;
 import com.jabiz.quizbuks.benefit.BenefitConversationProcesses;
@@ -30,10 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class BenefitIT extends TreeItSupport {
 
-    /** F-S2c: the benefit role opened as production opens it: the gate's node lit by the user. */
+    /** Q125: the benefit role opened as the operator's review opens it. */
     private void grant(String userId, String role) {
-        unlock(role.equals("BENEFIT_PROVIDER") ? QbParams.TREE_GATE_BENEFIT_PROVIDER : QbParams.TREE_GATE_BENEFIT_SPONSOR,
-            userId);
+        openFeatures(userId, role);
     }
 
     /** A provider holding BENEFIT_PROVIDER, a sponsor holding BENEFIT_SPONSOR and a sponsor holding neither. */
@@ -117,11 +115,11 @@ class BenefitIT extends TreeItSupport {
                 assertThat(row.get("providerCompany")).isNotNull();
             });
         assertThat(catalog(s.stranger())).isEmpty();
-        // F-S2c: the roles open to the caller, with the node that opens each (both named here).
+        // The roles open to the caller (Q125: opened by the operator; no node opens them any more).
         assertThat(items("qb.sponsor.benefit-access", sponsorToken(s.sponsor()), Map.of()))
             .extracting(row -> row.get("certification"), row -> row.get("open"), row -> row.get("nodeId") != null)
-            .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("BENEFIT_PROVIDER", false, true),
-                org.assertj.core.groups.Tuple.tuple("BENEFIT_SPONSOR", true, true));
+            .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("BENEFIT_PROVIDER", false, false),
+                org.assertj.core.groups.Tuple.tuple("BENEFIT_SPONSOR", true, false));
 
         // Hidden by its provider: off the catalog; a stale edit is refused.
         run(OfferProcesses.SAVE, sponsorToken(s.provider()), noodles("offerId", offerId, "listed", false,
