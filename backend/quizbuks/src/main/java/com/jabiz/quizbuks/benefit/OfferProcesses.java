@@ -47,7 +47,16 @@ public final class OfferProcesses {
      */
     public record SaveInput(String offerId, @NotBlank String kind, @NotBlank String name, @NotBlank String description,
         @Size(max = 10) List<UUID> images, @NotNull BigDecimal unitValue, String pickupAddress, String pickupHours,
-        String terms, boolean listed, Long baseRevision) {}
+        String terms, boolean listed, Long baseRevision, Map<String, String> nameTranslations) {
+
+        /** Before three languages (package 2): absent name translations keep the benefit's. */
+        public SaveInput(String offerId, String kind, String name, String description, List<UUID> images,
+            BigDecimal unitValue, String pickupAddress, String pickupHours, String terms, boolean listed,
+            Long baseRevision) {
+            this(offerId, kind, name, description, images, unitValue, pickupAddress, pickupHours, terms, listed,
+                baseRevision, null);
+        }
+    }
 
     public record OfferOutput(String offerId, String status, long revision) {}
 
@@ -96,6 +105,10 @@ public final class OfferProcesses {
         String hours = BenefitSteps.blankToNull(input.pickupHours());
         BenefitRules.offerProblems(new BenefitRules.Offer(input.kind(), input.unitValue(), address, hours,
             images.size())).forEach(ctx::reject);
+        // Three languages, package 2: the name in other languages, as the provider writes it (the benefit has no
+        // language of its own, so any of the platform's).
+        com.jabiz.quizbuks.content.NameTranslations.problems("nameTranslations", null, input.nameTranslations(),
+            QbBenefits.NAME_LENGTH).forEach(ctx::reject);
         BenefitSteps.requireOwnFiles(ctx, "images", images, BenefitSteps.stored(offer, QbBenefits.imageFields()));
         if (ctx.hasViolations()) {
             return;
@@ -103,6 +116,10 @@ public final class OfferProcesses {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("kind", input.kind());
         values.put("name", input.name().strip());
+        if (input.nameTranslations() != null) {
+            values.put("nameTranslations",
+                com.jabiz.quizbuks.content.NameTranslations.toJson(input.nameTranslations(), null));
+        }
         values.put("description", input.description().strip());
         BenefitSteps.putFiles(values, QbBenefits.imageFields(), images);
         values.put("unitValue", input.unitValue().setScale(0));

@@ -513,11 +513,18 @@ public final class ReferralProcesses {
                 Instant end = instant(card.get("endAt"));
                 values.put("status", RedemptionStatus.DUE);
                 values.put("description", description);
+                values.put("descriptionTranslations", referralTranslations(card));
                 values.put("expiresAt", end != null && end.isAfter(expires) ? end : expires);
                 ctx.put("record", ctx.changes().insert(QbRewards.REDEMPTION, values));
             }
             default -> digital(ctx, plan, values, description, params);
         }
+    }
+
+    /** Three languages, package 2: the referral's description in each language, kept with the prize. */
+    static String referralTranslations(EntityInstance card) {
+        return com.jabiz.quizbuks.content.NameTranslations.fromCard(card.get("translations"),
+            com.jabiz.quizbuks.publishing.PublicationLanguages.REFERRAL_DESCRIPTION);
     }
 
     /** A digital prize for the referrer, delivered as the publication's are (D-Q70-19: the same pool). */
@@ -527,6 +534,7 @@ public final class ReferralProcesses {
         String delivery = DigitalDelivery.of(card.get("digitalDelivery"));
         values.remove("code");
         values.put("description", description);
+        values.put("descriptionTranslations", referralTranslations(card));
         values.put("delivery", delivery == null ? DigitalDelivery.SPONSOR_SENT : delivery);
         EntityInstance code = DigitalDelivery.POOL.equals(delivery) ? first(ctx, POOL_CODE) : null;
         String sealed = code != null ? (String) code.get("sealedContent")

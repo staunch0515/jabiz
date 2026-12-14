@@ -62,6 +62,16 @@ describe('the profile package', () => {
       introTranslations: { zh: { intro: '茶' } } })
     expect(takeApplyDraft()).toBeNull()
   })
+
+  // Three languages, package 2: a package's company may be per language; the form takes the base language's.
+  it('takes the base language\'s company from a package with names in three languages', () => {
+    keepApplyDraft({ languages: ['zh', 'ja'], basics: { contactName: 'Sara',
+      company: { zh: '云岭茶舍', ja: '雲嶺茶舎', en: 'Yunling Teahouse' }, intro: { zh: '茶' } } })
+    expect(takeApplyDraft()).toMatchObject({ company: '云岭茶舍' })
+    expect(packageFileName({ format: 'x', schema: 1, exportedAt: '2026-12-15T00:00:00Z', languages: ['zh'],
+      products: [], files: [], basics: { contactName: 'Sara', company: { zh: '云岭茶舍' }, intro: {}, avatar: null },
+    } as never)).toBe('云岭茶舍-2026-12-15.quizbuks-profile.json')
+  })
 })
 
 const PLAN: ImportPlan = {

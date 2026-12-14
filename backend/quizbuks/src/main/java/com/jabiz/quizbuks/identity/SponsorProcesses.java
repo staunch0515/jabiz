@@ -48,6 +48,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.ZoneId;
+import com.jabiz.quizbuks.content.ai.AiUserKeys;
+import com.jabiz.quizbuks.content.ai.CompanyNameJobs;
 
 import static com.jabiz.quizbuks.identity.AccountEditing.INPUT;
 import static com.jabiz.quizbuks.identity.AccountEditing.OUTPUT;
@@ -77,6 +80,9 @@ public final class SponsorProcesses {
     public static final String APPLY = "QB_SPONSOR_APPLY";
     public static final String PROFILE_SAVE = "QB_SPONSOR_PROFILE_SAVE";
     public static final String APPROVAL_RESULT = "QB_SPONSOR_APPROVAL_RESULT";
+    /** Three languages, package 2: the AI's name of the company goes onto the onboarding (internal). */
+    public static final String COMPANY_NAME_FILL = "QB_SPONSOR_COMPANY_NAME_FILL";
+    static final String AI_JOB = "companyNameJob";
 
     static final String NEW_ID = "newOnboardingId";
     static final String PARAMS = "params";
@@ -122,7 +128,17 @@ public final class SponsorProcesses {
     public record ApplyInput(@NotNull String displayName, @NotNull String company, String intro, UUID avatar,
         Boolean acceptTerms, Long baseRevision, Integer termsVersionNo, Integer privacyVersionNo,
         @Size(max = 64) String trialKey, Map<String, Map<String, String>> introTranslations,
-        List<String> introConfirmed, @Size(max = QbSponsorPages.WEBSITE_LENGTH) String website, String language) {
+        List<String> introConfirmed, @Size(max = QbSponsorPages.WEBSITE_LENGTH) String website, String language,
+        Map<String, CompanyNames.Given> companyNames, Boolean companyUntranslated) {
+
+        /** An application of the name in one language (before the three languages, boards S5bi). */
+        public ApplyInput(String displayName, String company, String intro, UUID avatar, Boolean acceptTerms,
+            Long baseRevision, Integer termsVersionNo, Integer privacyVersionNo, String trialKey,
+            Map<String, Map<String, String>> introTranslations, List<String> introConfirmed, String website,
+            String language) {
+            this(displayName, company, intro, avatar, acceptTerms, baseRevision, termsVersionNo, privacyVersionNo,
+                trialKey, introTranslations, introConfirmed, website, language, null, null);
+        }
 
         /** An application without a website or a main language (before Q119h). */
         public ApplyInput(String displayName, String company, String intro, UUID avatar, Boolean acceptTerms,
@@ -148,11 +164,22 @@ public final class SponsorProcesses {
         }
     }
 
+    /**
+     * @param companyNames        the company in the other languages as the page shows them (S33i), by language; none
+     *                            keeps them as stored
+     * @param companyUntranslated "名字不翻译"; none keeps it as stored
+     */
     public record ProfileInput(@NotNull String displayName, @NotNull String company, String intro, UUID avatar,
-        Long baseRevision, Map<String, Map<String, String>> introTranslations, List<String> introConfirmed) {
+        Long baseRevision, Map<String, Map<String, String>> introTranslations, List<String> introConfirmed,
+        Map<String, CompanyNames.Given> companyNames, Boolean companyUntranslated) {
+
+        public ProfileInput(String displayName, String company, String intro, UUID avatar, Long baseRevision,
+            Map<String, Map<String, String>> introTranslations, List<String> introConfirmed) {
+            this(displayName, company, intro, avatar, baseRevision, introTranslations, introConfirmed, null, null);
+        }
 
         public ProfileInput(String displayName, String company, String intro, UUID avatar, Long baseRevision) {
-            this(displayName, company, intro, avatar, baseRevision, null, null);
+            this(displayName, company, intro, avatar, baseRevision, null, null, null, null);
         }
     }
 
@@ -201,7 +228,8 @@ public final class SponsorProcesses {
 
     // ---- apply -----------------------------------------------------------------------------------------------------
 
-    public static ProcessDefinition<ApplyInput, SponsorOutput, ProcessContext> apply() {
+    public static ProcessDefinition<ApplyInput, SponsorOutput, ProcessContext> apply(AiUserKeys userKeys,
+        ZoneId zone) {
         return ProcessDefinition.define(APPLY, 1, ApplyInput.class, SponsorOutput.class, ProcessContext.class, pb -> {
             pb.description("Applies for sponsor onboarding: name, company, introduction and avatar, with the terms "
                     + "accepted; reviewed unless reviews are switched off.")
@@ -254,6 +282,7 @@ public final class SponsorProcesses {
             pb.step("Ask for a review", RequireApproval.<ProcessContext>when(ctx -> ctx.contains(CASE),
                 SponsorApprovals.SUBJECT, ctx -> ctx.get(CASE, ApprovalCase.class), APPROVAL));
             pb.compute("Apply", (metadata, ctx) -> applied(ctx));
+            CompanyNameJobs.start(pb, userKeys, zone);
             pb.step("Close the request to submit again", CloseTasks.<ProcessContext>done(
                 ctx -> QbAccounts.taskSource(AccountEditing.userId(ctx))));
             releaseOldAvatar(pb);
@@ -293,6 +322,19 @@ public final class SponsorProcesses {
             sponsor == null ? null : sponsor.get("avatar"));
         String introTranslations = introTranslations(ctx, sponsor, blankToNull(input.intro()),
             input.introTranslations(), input.introConfirmed());
+        // Three languages, package 2 (board S5bi): the name is written in the main language; the AI fills the others.
+        String companyLanguage = CompanyNames.language(blankToNull(input.language()),
+            sponsor == null ? null : sponsor.get("language"));
+        boolean untranslated = Boolean.TRUE.equals(input.companyUntranslated());
+        CompanyNames.problems(companyLanguage, input.companyNames(), AccountLimits.COMPANY_LENGTH)
+            .forEach(ctx::reject);
+        Map<String, CompanyNames.Row> storedNames = sponsor == null || !companyLanguage.equals(CompanyNames.language(
+            sponsor.get("companyLanguage"), sponsor.get("language"))) ? Map.of()
+            : CompanyNames.parse(sponsor.get("companyTranslations"));
+        CompanyNames.Merged names = CompanyNames.merge(input.company(), companyLanguage, untranslated,
+            input.companyNames(), storedNames);
+        CompanyNames.Stored storedAs = new CompanyNames.Stored(companyLanguage, CompanyNames.toJson(names.rows()),
+            untranslated);
         if (first(ctx, DIRECT_OF) == null && BecomeSponsorPass.gated(ctx) && BecomeSponsorPass.passed(ctx) == null) {
             ctx.reject(new Violation(null, AccountCodes.SPONSOR_APPLY_GATE, "Pass the quiz of becoming a Sponsor "
                 + "before applying", Map.of()));
@@ -317,6 +359,9 @@ public final class SponsorProcesses {
         values.put("avatar", input.avatar());
         values.put("website", blankToNull(input.website()));
         values.put("language", blankToNull(input.language()));
+        values.put("companyLanguage", storedAs.language());
+        values.put("companyTranslations", storedAs.translations());
+        values.put("companyUntranslated", untranslated);
         values.put("termsAcceptedAt", terms);
         values.put("termsVersionNo", termsVersionNo == null ? null : BigDecimal.valueOf(termsVersionNo));
         values.put("submittedAt", ctx.opTime());
@@ -326,8 +371,10 @@ public final class SponsorProcesses {
         oldAvatar(ctx, sponsor, input.avatar());
         ApprovalCase review = ApprovalCase.of(id, SponsorApprovals.facts(autoApprove(ctx)), SponsorApprovals.content(
             input.displayName(), input.company(), blankToNull(input.intro()), input.avatar(), terms, termsVersionNo,
-            introTranslations, blankToNull(input.website()), blankToNull(input.language())))
+            introTranslations, blankToNull(input.website()), blankToNull(input.language()), storedAs))
             .reference(reference(input.company()));
+        ctx.put(CompanyNameJobs.WANTED, new CompanyNameJobs.Wanted(AccountEditing.userId(ctx), String.valueOf(id),
+            input.company(), companyLanguage, names.toFill()));
         // Q59c-2, F-S1: the review is the operator's who looks after the sponsor (for a first application, the one
         // this process assigns them to). Every sponsor has one.
         String operator = operatorOf(ctx);
@@ -607,7 +654,8 @@ public final class SponsorProcesses {
 
     // ---- profile ---------------------------------------------------------------------------------------------------
 
-    public static ProcessDefinition<ProfileInput, SponsorOutput, ProcessContext> profileSave() {
+    public static ProcessDefinition<ProfileInput, SponsorOutput, ProcessContext> profileSave(AiUserKeys userKeys,
+        ZoneId zone) {
         return ProcessDefinition.define(PROFILE_SAVE, 1, ProfileInput.class, SponsorOutput.class, ProcessContext.class,
             pb -> {
                 pb.description("Changes an approved sponsor's name at once, and asks the operator to review a change "
@@ -635,6 +683,7 @@ public final class SponsorProcesses {
                 pb.step("Withdraw the change", WithdrawApproval.<ProcessContext>when(
                     ctx -> !ctx.hasViolations() && ctx.contains(WITHDRAW), SponsorApprovals.SUBJECT,
                     ctx -> first(ctx, SPONSORS).id()));
+                CompanyNameJobs.start(pb, userKeys, zone);
                 releaseOldAvatar(pb);
             });
     }
@@ -664,9 +713,22 @@ public final class SponsorProcesses {
         tooLong(ctx, "intro", input.intro(), AccountLimits.INTRO_LENGTH);
         String introTranslations = storedIntroTranslations(ctx, storedTranslations, blankToNull(input.intro()),
             input.introTranslations(), input.introConfirmed());
+        // Three languages, package 2 (board S33i): the names of the change shown, else the approved ones.
+        CompanyNames.Stored before = changing ? changeNames(sponsor) : approvedNames(sponsor);
+        String companyLanguage = before.language();
+        boolean untranslated = input.companyUntranslated() != null ? input.companyUntranslated()
+            : Boolean.TRUE.equals(before.untranslated());
+        CompanyNames.problems(companyLanguage, input.companyNames(), AccountLimits.COMPANY_LENGTH)
+            .forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
+        CompanyNames.Merged names = CompanyNames.merge(input.company(), companyLanguage, untranslated,
+            input.companyNames(), CompanyNames.parse(before.translations()));
+        CompanyNames.Stored proposedNames = new CompanyNames.Stored(companyLanguage,
+            CompanyNames.toJson(names.rows()), untranslated);
+        ctx.put(CompanyNameJobs.WANTED, new CompanyNameJobs.Wanted(userId, String.valueOf(sponsor.id()),
+            input.company(), companyLanguage, names.toFill()));
         // The name is the sponsor's own, shown beside the company: it changes at once (board S38).
         AccountEditing.writeName(ctx, first(ctx, PROFILES), userId, input.displayName());
         Map<String, Object> values = new LinkedHashMap<>();
@@ -681,7 +743,8 @@ public final class SponsorProcesses {
             && !AccountEditing.same(proposedAvatar, input.avatar())) {
             ctx.put(OLD_PROPOSED_AVATAR, proposedAvatar);
         }
-        if (AccountEditing.differences(sponsor, proposal).isEmpty()) {
+        if (AccountEditing.differences(sponsor, proposal).isEmpty()
+            && sameNames(approvedNames(sponsor), proposedNames)) {
             // The approved values again: nothing waits any more, and a pending request is withdrawn (board S33 draws
             // no withdrawal of its own; decided by the main session for Q119k).
             if (changing) {
@@ -697,8 +760,12 @@ public final class SponsorProcesses {
         values.put("changeIntro", blankToNull(input.intro()));
         values.put("changeIntroTranslations", introTranslations);
         values.put("changeAvatar", input.avatar());
+        values.put("changeCompanyLanguage", proposedNames.language());
+        values.put("changeCompanyTranslations", proposedNames.translations());
+        values.put("changeCompanyUntranslated", untranslated);
         if (SponsorStatus.PENDING.equals(sponsor.get("changeStatus"))
-            && AccountEditing.differences(sponsor, prefixed(proposal)).isEmpty()) {
+            && AccountEditing.differences(sponsor, prefixed(proposal)).isEmpty()
+            && sameNames(changeNames(sponsor), proposedNames)) {
             // The same change again while it waits: the request stays as it is.
             writeProfile(ctx, sponsor, values, null);
             return;
@@ -712,7 +779,7 @@ public final class SponsorProcesses {
         }
         ctx.put(CASE, ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(autoApprove(ctx)),
                 SponsorApprovals.changeContent(input.company(), blankToNull(input.intro()), input.avatar(),
-                    introTranslations))
+                    introTranslations, proposedNames))
             .reference(reference(input.company())).scope(QbOperators.SCOPE, operator));
     }
 
@@ -760,6 +827,9 @@ public final class SponsorProcesses {
         values.put("intro", values.get("changeIntro"));
         values.put("introTranslations", values.get("changeIntroTranslations"));
         values.put("avatar", values.get("changeAvatar"));
+        values.put("companyLanguage", values.get("changeCompanyLanguage"));
+        values.put("companyTranslations", values.get("changeCompanyTranslations"));
+        values.put("companyUntranslated", values.get("changeCompanyUntranslated"));
         values.putAll(noChange());
         oldAvatar(ctx, sponsor, AccountEditing.uuidOrNull(values.get("avatar")));
     }
@@ -776,7 +846,7 @@ public final class SponsorProcesses {
     private static Map<String, Object> noChange() {
         Map<String, Object> values = new LinkedHashMap<>();
         for (String field : List.of("changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
-            "changeStatus", "changeRequestId", "changeSubmittedAt", "changeRejectReason", "changeRejectedAt")) {
+            "changeCompanyLanguage", "changeCompanyTranslations", "changeCompanyUntranslated", "changeStatus", "changeRequestId", "changeSubmittedAt", "changeRejectReason", "changeRejectedAt")) {
             values.put(field, null);
         }
         return values;
@@ -801,6 +871,209 @@ public final class SponsorProcesses {
             return;
         }
         write(ctx, sponsor, changed, approval);
+    }
+
+    // ---- the AI's names of the company ------------------------------------------------------------------------------
+
+    /** Input of {@value #COMPANY_NAME_FILL}: the AI job of {@code CompanyNameJobs} that became ready. */
+    public record CompanyNameFillInput(@NotBlank String aiJobId) {}
+
+    /**
+     * Three languages, package 2 (boards S33i, S5bi): run as the system for {@code CompanyNameJobs.READY_EVENT}, puts
+     * the AI's name of the company in one language where it still belongs ({@link CompanyNames#fill}: the name it
+     * translated is still the one written, the language has no row yet, the name is translated). The reviewer
+     * approves it with the rest: an onboarding or a change in review goes to review again with it (the request
+     * superseding the one pending); an approved onboarding with no change gets a change of its names alone, for
+     * review (put in at once when reviews are switched off); an onboarding or change sent back only gets the row,
+     * submitted with the next submission. Under the account's lock, as every write of the onboarding.
+     */
+    public static ProcessDefinition<CompanyNameFillInput, SponsorOutput, ProcessContext> companyNameFill() {
+        return ProcessDefinition.define(COMPANY_NAME_FILL, 1, CompanyNameFillInput.class, SponsorOutput.class,
+            ProcessContext.class, pb -> {
+                pb.description("Puts the AI's name of a sponsor's company in another language on the onboarding, "
+                        + "for review with the rest.")
+                    .permissions(QbPermissions.SPONSOR_SYSTEM)
+                    .internal()
+                    .contextFactory((start, input) -> AccountEditing.start(start, input, null))
+                    .outputMapper(ctx -> ctx.contains(OUTPUT) ? ctx.get(OUTPUT, SponsorOutput.class)
+                        : new SponsorOutput(null, null, null, 0, null, null));
+                pb.step("Load the job", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.content.ai.QbAi.defaultDataset(com.jabiz.quizbuks.content.ai.QbAi.JOB),
+                    // The job's key is compared as text, as AiFeeSettlements loads its jobs.
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.In("aiJobId",
+                        List.of(ctx.get(INPUT, CompanyNameFillInput.class).aiJobId()))).limit(1).build(),
+                    AI_JOB));
+                pb.step("Lock the account", HoldLock.<ProcessContext>exclusive(ctx -> {
+                    EntityInstance job = first(ctx, AI_JOB);
+                    return QbAccounts.lockName(job == null ? "-" : String.valueOf((Object) job.get("sponsorId")));
+                }));
+                pb.compute("Whose job it is", (metadata, ctx) -> {
+                    EntityInstance job = first(ctx, AI_JOB);
+                    ctx.put(AccountEditing.USER_ID, job == null ? "" : job.get("sponsorId"));
+                });
+                AccountEditing.loadOfUser(pb, "Load the onboarding", QbAccounts.SPONSOR, SPONSORS);
+                pb.step("Load the assignment", QueryEntities.<ProcessContext>of(
+                    QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("userId", List.of(AccountEditing.userId(ctx)))).limit(1).build(),
+                    ASSIGNMENT));
+                pb.step("Load the review switch", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
+                    QbParams.REVIEW_SPONSOR_AUTO));
+                AccountEditing.loadUser(pb, AccountEditing::userId);
+                pb.compute("Put the name in", (metadata, ctx) -> fillName(ctx));
+                pb.step("Ask for a review with the name", RequireApproval.<ProcessContext>when(
+                    ctx -> ctx.contains(CASE), SponsorApprovals.SUBJECT, ctx -> ctx.get(CASE, ApprovalCase.class),
+                    APPROVAL));
+                pb.compute("Write the name", (metadata, ctx) -> nameFilled(ctx));
+                // Reviews switched on automatically while the onboarding waited: approved as at applying.
+                approvedMail(pb);
+            });
+    }
+
+    static void fillName(ProcessContext ctx) {
+        EntityInstance job = first(ctx, AI_JOB);
+        EntityInstance sponsor = first(ctx, SPONSORS);
+        if (job == null || sponsor == null
+            || !com.jabiz.quizbuks.content.ai.QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
+            || !com.jabiz.quizbuks.content.ai.QbAi.READY.equals(job.get("status"))) {
+            return;
+        }
+        Map<String, Object> params = CompanyNameJobs.params(job);
+        String language = String.valueOf(params.get("language"));
+        String hash = String.valueOf(params.get("sourceHash"));
+        String text = CompanyNameJobs.candidate(job);
+        Map<String, Object> values = new LinkedHashMap<>();
+        boolean approved = SponsorStatus.APPROVED.equals(sponsor.get("reviewStatus"));
+        String operator = operatorOf(ctx);
+        if (!approved) {
+            CompanyNames.Stored names = approvedNames(sponsor);
+            Map<String, CompanyNames.Row> rows = CompanyNames.fill(CompanyNames.parse(names.translations()),
+                sponsor.get("company"), names.language(), Boolean.TRUE.equals(names.untranslated()), language, text,
+                hash, AccountLimits.COMPANY_LENGTH);
+            if (rows == null) {
+                return;
+            }
+            String json = CompanyNames.toJson(rows);
+            values.put("company", sponsor.get("company"));
+            values.put("companyTranslations", json);
+            if (SponsorStatus.PENDING.equals(sponsor.get("reviewStatus")) && operator != null) {
+                ctx.put(CASE, ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(autoApprove(ctx)),
+                        SponsorApprovals.content(sponsor.get("contactName"), sponsor.get("company"),
+                            sponsor.get("intro"), AccountEditing.uuid(sponsor.get("avatar")),
+                            AccountEditing.instant(sponsor.get("termsAcceptedAt")),
+                            termsVersionNo(sponsor.get("termsVersionNo")), sponsor.get("introTranslations"),
+                            sponsor.get("website"), sponsor.get("language"), new CompanyNames.Stored(
+                                sponsor.get("companyLanguage"), json, sponsor.get("companyUntranslated"))))
+                    .reference(reference(sponsor.get("company"))).scope(QbOperators.SCOPE, operator));
+            }
+        } else if (sponsor.get("changeStatus") != null) {
+            CompanyNames.Stored names = changeNames(sponsor);
+            Map<String, CompanyNames.Row> rows = CompanyNames.fill(CompanyNames.parse(names.translations()),
+                sponsor.get("changeCompany"), names.language(), Boolean.TRUE.equals(names.untranslated()), language,
+                text, hash, AccountLimits.COMPANY_LENGTH);
+            if (rows == null) {
+                return;
+            }
+            String json = CompanyNames.toJson(rows);
+            values.put("changeCompanyTranslations", json);
+            if (SponsorStatus.PENDING.equals(sponsor.get("changeStatus")) && operator != null) {
+                ctx.put(CASE, ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(autoApprove(ctx)),
+                        SponsorApprovals.changeContent(sponsor.get("changeCompany"), sponsor.get("changeIntro"),
+                            AccountEditing.uuidOrNull(sponsor.get("changeAvatar")),
+                            sponsor.get("changeIntroTranslations"), new CompanyNames.Stored(
+                                sponsor.get("changeCompanyLanguage"), json, sponsor.get("changeCompanyUntranslated"))))
+                    .reference(reference(sponsor.get("changeCompany"))).scope(QbOperators.SCOPE, operator));
+            }
+        } else {
+            CompanyNames.Stored names = approvedNames(sponsor);
+            Map<String, CompanyNames.Row> rows = CompanyNames.fill(CompanyNames.parse(names.translations()),
+                sponsor.get("company"), names.language(), Boolean.TRUE.equals(names.untranslated()), language, text,
+                hash, AccountLimits.COMPANY_LENGTH);
+            if (rows == null || operator == null) {
+                return;
+            }
+            // A change of the names alone: Takers keep the approved names until it is reviewed.
+            CompanyNames.Stored proposed = new CompanyNames.Stored(names.language(), CompanyNames.toJson(rows),
+                Boolean.TRUE.equals(names.untranslated()));
+            values.put("changeCompany", sponsor.get("company"));
+            values.put("changeIntro", sponsor.get("intro"));
+            values.put("changeIntroTranslations", sponsor.get("introTranslations"));
+            values.put("changeAvatar", sponsor.get("avatar"));
+            values.put("changeCompanyLanguage", proposed.language());
+            values.put("changeCompanyTranslations", proposed.translations());
+            values.put("changeCompanyUntranslated", proposed.untranslated());
+            ctx.put(CASE, ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(autoApprove(ctx)),
+                    SponsorApprovals.changeContent(sponsor.get("company"), sponsor.get("intro"),
+                        AccountEditing.uuidOrNull(sponsor.get("avatar")), sponsor.get("introTranslations"), proposed))
+                .reference(reference(sponsor.get("company"))).scope(QbOperators.SCOPE, operator));
+        }
+        ctx.put(VALUES, values);
+    }
+
+    @SuppressWarnings("unchecked")
+    static void nameFilled(ProcessContext ctx) {
+        if (ctx.hasViolations()) {
+            return;
+        }
+        if (!ctx.contains(VALUES)) {
+            discardName(ctx);
+            return;
+        }
+        EntityInstance sponsor = first(ctx, SPONSORS);
+        Map<String, Object> values = new LinkedHashMap<>((Map<String, Object>) ctx.get(VALUES));
+        ApprovalOutcome approval = ctx.contains(APPROVAL) ? ctx.get(APPROVAL, ApprovalOutcome.class) : null;
+        boolean approved = SponsorStatus.APPROVED.equals(sponsor.get("reviewStatus"));
+        if (approval != null) {
+            ApprovalOutcome.Status status = approval.status();
+            boolean in = status == ApprovalOutcome.Status.APPROVED
+                || status == ApprovalOutcome.Status.NOT_REQUIRED && autoApprove(ctx);
+            if (!approved) {
+                if (status == ApprovalOutcome.Status.PENDING) {
+                    values.put("approvalRequestId", approval.requestId());
+                } else if (in) {
+                    approve(ctx, values, status == ApprovalOutcome.Status.APPROVED ? approval.requestId() : null);
+                }
+            } else if (status == ApprovalOutcome.Status.PENDING) {
+                values.put("changeStatus", SponsorStatus.PENDING);
+                values.put("changeRequestId", approval.requestId());
+                values.put("changeSubmittedAt", ctx.opTime());
+                values.put("changeRejectReason", null);
+                values.put("changeRejectedAt", null);
+            } else if (in) {
+                for (String field : List.of("changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
+                    "changeCompanyLanguage", "changeCompanyTranslations", "changeCompanyUntranslated")) {
+                    values.putIfAbsent(field, sponsor.get(field));
+                }
+                putIn(ctx, sponsor, values);
+            } else {
+                return;
+            }
+        }
+        write(ctx, sponsor, values, approval == null ? null : approval.status().name());
+        EntityInstance job = first(ctx, AI_JOB);
+        Map<String, Object> accepted = new LinkedHashMap<>();
+        accepted.put("status", com.jabiz.quizbuks.content.ai.QbAi.ACCEPTED);
+        accepted.put("acceptedCount", BigDecimal.ONE);
+        // Closed as every accepted job: its candidates go (the table holds them only while it is ready).
+        accepted.put("candidates", null);
+        accepted.put("closedAt", ctx.opTime());
+        ctx.changes().update(com.jabiz.quizbuks.content.ai.QbAi.JOB, job.id(), job.version(), accepted);
+    }
+
+    /**
+     * A ready name the onboarding no longer takes (the name changed, the language has a row, or it is not translated):
+     * discarded, its candidate gone, as an AI job the Sponsor did not keep.
+     */
+    private static void discardName(ProcessContext ctx) {
+        EntityInstance job = first(ctx, AI_JOB);
+        if (job == null || !com.jabiz.quizbuks.content.ai.QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
+            || !com.jabiz.quizbuks.content.ai.QbAi.READY.equals(job.get("status"))) {
+            return;
+        }
+        Map<String, Object> discarded = new LinkedHashMap<>();
+        discarded.put("status", com.jabiz.quizbuks.content.ai.QbAi.DISCARDED);
+        discarded.put("candidates", null);
+        discarded.put("closedAt", ctx.opTime());
+        ctx.changes().update(com.jabiz.quizbuks.content.ai.QbAi.JOB, job.id(), job.version(), discarded);
     }
 
     // ---- approval result -------------------------------------------------------------------------------------------
@@ -926,14 +1199,15 @@ public final class SponsorProcesses {
         if (ownChange(ctx)) {
             return ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(false), SponsorApprovals.changeContent(
                 sponsor.get("changeCompany"), sponsor.get("changeIntro"),
-                AccountEditing.uuidOrNull(sponsor.get("changeAvatar")), sponsor.get("changeIntroTranslations")))
+                AccountEditing.uuidOrNull(sponsor.get("changeAvatar")), sponsor.get("changeIntroTranslations"),
+                storedChangeNames(sponsor)))
                 .reference(reference(sponsor.get("changeCompany")));
         }
         return ApprovalCase.of(sponsor.id(), SponsorApprovals.facts(false), SponsorApprovals.content(
             sponsor.get("contactName"), sponsor.get("company"), sponsor.get("intro"),
             AccountEditing.uuid(sponsor.get("avatar")), AccountEditing.instant(sponsor.get("termsAcceptedAt")),
             termsVersionNo(sponsor.get("termsVersionNo")), sponsor.get("introTranslations"), sponsor.get("website"),
-            sponsor.get("language")))
+            sponsor.get("language"), storedNames(sponsor)))
             .reference(reference(sponsor.get("company")));
     }
 
@@ -1003,6 +1277,9 @@ public final class SponsorProcesses {
             values.put("changeIntro", sponsor.get("changeIntro"));
             values.put("changeIntroTranslations", sponsor.get("changeIntroTranslations"));
             values.put("changeAvatar", sponsor.get("changeAvatar"));
+            values.put("changeCompanyLanguage", sponsor.get("changeCompanyLanguage"));
+            values.put("changeCompanyTranslations", sponsor.get("changeCompanyTranslations"));
+            values.put("changeCompanyUntranslated", sponsor.get("changeCompanyUntranslated"));
             putIn(ctx, sponsor, values);
         } else if (ApprovalEntities.REJECTED.equals(input.status())
             && ApprovalEntities.REJECTED.equals(first(ctx, REQUEST).get("status"))) {
@@ -1027,6 +1304,10 @@ public final class SponsorProcesses {
     }
 
     /** The input of {@code QB_SPONSOR_APPROVAL_RESULT} from an approval event. */
+    static CompanyNameFillInput companyNameInput(DomainEvent event) {
+        return new CompanyNameFillInput(text(event.payload(), "aiJobId"));
+    }
+
     static ApprovalResultInput resultInput(DomainEvent event) {
         Map<String, Object> payload = event.payload();
         return new ApprovalResultInput(text(payload, "subject"), text(payload, "entityId"), text(payload, "status"),
@@ -1041,6 +1322,38 @@ public final class SponsorProcesses {
 
     private static String blankToNull(String text) {
         return text == null || text.isBlank() ? null : text;
+    }
+
+    /** The approved names exactly as stored, for the review's content (none stored: none). */
+    static CompanyNames.Stored storedNames(EntityInstance sponsor) {
+        return new CompanyNames.Stored(sponsor.get("companyLanguage"), sponsor.get("companyTranslations"),
+            sponsor.get("companyUntranslated"));
+    }
+
+    /** The names of the change exactly as stored. */
+    static CompanyNames.Stored storedChangeNames(EntityInstance sponsor) {
+        return new CompanyNames.Stored(sponsor.get("changeCompanyLanguage"),
+            sponsor.get("changeCompanyTranslations"), sponsor.get("changeCompanyUntranslated"));
+    }
+
+    /** The approved names as they read: an onboarding of before has its name in its main language, and no others. */
+    static CompanyNames.Stored approvedNames(EntityInstance sponsor) {
+        return new CompanyNames.Stored(CompanyNames.language(sponsor.get("companyLanguage"), sponsor.get("language")),
+            sponsor.get("companyTranslations"), Boolean.TRUE.equals(sponsor.get("companyUntranslated")));
+    }
+
+    /** The change's names as they read (the change's language, else the approved one's). */
+    static CompanyNames.Stored changeNames(EntityInstance sponsor) {
+        return new CompanyNames.Stored(CompanyNames.language(sponsor.get("changeCompanyLanguage") != null
+                ? sponsor.get("changeCompanyLanguage") : sponsor.get("companyLanguage"), sponsor.get("language")),
+            sponsor.get("changeCompanyTranslations"), Boolean.TRUE.equals(sponsor.get("changeCompanyUntranslated")));
+    }
+
+    /** Whether two sets of names read the same. */
+    static boolean sameNames(CompanyNames.Stored a, CompanyNames.Stored b) {
+        return java.util.Objects.equals(a.language(), b.language())
+            && CompanyNames.parse(a.translations()).equals(CompanyNames.parse(b.translations()))
+            && Boolean.TRUE.equals(a.untranslated()) == Boolean.TRUE.equals(b.untranslated());
     }
 
     /** How reviewers know the case in their task: the company (at most 100 characters, as the platform's). */

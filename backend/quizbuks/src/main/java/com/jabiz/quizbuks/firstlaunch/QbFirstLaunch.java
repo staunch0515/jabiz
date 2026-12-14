@@ -212,7 +212,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                     ? basics.company() : name;
                 steps.add(FirstLaunchStep.run(made.prefix() + "sponsor", QbFirstLaunchProcesses.SPONSOR,
                     results -> new QbFirstLaunchProcesses.SponsorInput(results.userId(operator.lead()),
-                        results.userId(account.key()), contact, company))
+                        results.userId(account.key()), contact, company, companyLanguage(made.pkg()),
+                        basics == null || basics.company() == null || basics.company().isBlank() ? null
+                            : basics.companyNames()))
                     .describedAs("Sponsor " + company + " of the operator " + operator.name()));
             }
             steps.add(FirstLaunchStep.run(made.prefix() + "rewards", RewardMethodProcesses.SET,
@@ -677,6 +679,15 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         }
         ProfilePackage profile = ProfilePackage.read(pkg.document().profile()).profile();
         return profile == null ? null : profile.basics();
+    }
+
+    /** The language the package's company is written in: its base language. */
+    private static String companyLanguage(QbPackages.Package pkg) {
+        if (pkg == null || pkg.document() == null || pkg.document().profile() == null) {
+            return null;
+        }
+        ProfilePackage profile = ProfilePackage.read(pkg.document().profile()).profile();
+        return profile == null ? null : profile.base();
     }
 
     private static boolean hasPage(QbPackages.Package pkg) {

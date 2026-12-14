@@ -128,6 +128,8 @@ public final class QbBenefits {
             .asCode(KIND_DICTIONARY, KINDS.toArray(String[]::new)));
         eb.field("name", f -> f.physicalColumn("name").required(true).asText(NAME_LENGTH)
             .apply(Rules.notBlank(BenefitCodes.NAME_BLANK)));
+        // Three languages, package 2: the name in other languages ({language: text}, NameTranslations).
+        eb.field("nameTranslations", f -> f.physicalColumn("name_translations").asText(null, true));
         eb.field("description", f -> f.physicalColumn("description").required(true)
             .asText(DESCRIPTION_LENGTH, true).apply(Rules.notBlank(BenefitCodes.DESCRIPTION_BLANK)));
         for (String image : imageFields()) {
@@ -223,6 +225,8 @@ public final class QbBenefits {
         eb.field("kind", f -> f.physicalColumn("kind").required(true).processOnly()
             .asCode(KIND_DICTIONARY, KINDS.toArray(String[]::new)));
         eb.field("title", f -> f.physicalColumn("title").required(true).processOnly().asText(NAME_LENGTH));
+        // Three languages, package 2: the offer's name translations, copied when bought.
+        eb.field("titleTranslations", f -> f.physicalColumn("title_translations").processOnly().asText(null, true));
         eb.field("unitValue", f -> f.physicalColumn("unit_value").required(true).processOnly()
             .asMonetary("JPY", 0));
         eb.field("pickupAddress", f -> f.physicalColumn("pickup_address").processOnly()

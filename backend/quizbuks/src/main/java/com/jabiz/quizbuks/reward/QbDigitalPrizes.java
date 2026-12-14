@@ -99,6 +99,9 @@ public final class QbDigitalPrizes {
         // What the prize is, as the card said when the attempt finished; how it is delivered.
         eb.field("description", f -> f.physicalColumn("description").immutable(true)
             .asText(PublishingLimits.REDEEM_DESCRIPTION_LENGTH, true));
+        // Three languages, package 2: the description in each language the card had ({language: text}).
+        eb.field("descriptionTranslations", f -> f.physicalColumn("description_translations").immutable(true)
+            .asText(null, true));
         eb.field("delivery", f -> f.physicalColumn("delivery").immutable(true).required(true)
             .asCode(DigitalDelivery.DICTIONARY, DigitalDelivery.ALL.toArray(String[]::new)));
         eb.field("status", f -> f.physicalColumn("status").required(true).processOnly()

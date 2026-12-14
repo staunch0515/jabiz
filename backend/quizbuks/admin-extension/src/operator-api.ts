@@ -1,5 +1,5 @@
 import { runProcess, runQuery, type Filter } from '@jabiz/admin'
-import { changeOf, storedTexts } from './api'
+import { changeOf, storedNames, storedTexts, type CompanyNames } from './api'
 import type { Page, Sponsor, SponsorChange, SponsorRow } from './api'
 import { OPERATOR_PROCESS, TEMPLATE } from './ids'
 import type { SortSpec } from './api'
@@ -280,6 +280,8 @@ export interface OperatorSponsor {
   intro: string | null
   /** Q73c: the introduction in other languages. */
   introTranslations: Record<string, Record<string, string>>
+  /** Three languages, package 2: the company in the other languages. */
+  companyNames: CompanyNames
   email: string | null
   reviewStatus: string
   submittedAt: string | null
@@ -309,6 +311,7 @@ export function toOperatorSponsor(row: Row): OperatorSponsor {
     contactName: String(row.contactName ?? ''),
     intro: str(row.intro),
     introTranslations: storedTexts(row.introTranslations),
+    companyNames: storedNames(row.companyLanguage, row.companyTranslations, row.companyUntranslated),
     email: str(row.email),
     reviewStatus: String(row.reviewStatus ?? ''),
     submittedAt: str(row.submittedAt),
@@ -463,7 +466,7 @@ export async function readSponsorAsOperator(userId: string):
   if (!s) return null
   return {
     sponsor: { userId: s.userId, contactName: s.contactName || null, company: s.company || null, intro: s.intro,
-      introTranslations: s.introTranslations, avatar: s.avatar, reviewStatus: s.reviewStatus, termsAcceptedAt: s.termsAcceptedAt,
+      introTranslations: s.introTranslations, companyNames: s.companyNames, avatar: s.avatar, reviewStatus: s.reviewStatus, termsAcceptedAt: s.termsAcceptedAt,
       approvalRequestId: s.approvalRequestId, submittedAt: s.submittedAt, approvedAt: s.approvedAt,
       rejectReason: s.rejectReason, change: s.change },
     email: s.email,

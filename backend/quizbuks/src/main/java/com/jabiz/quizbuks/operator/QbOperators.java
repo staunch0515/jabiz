@@ -146,6 +146,8 @@ public final class QbOperators {
         eb.field("note", f -> f.physicalColumn("note").asText(NOTE_LENGTH, true));
         // Q124 (board S5b "你的运营商"): what the operator tells the sponsors it looks after, in its own words.
         eb.field("intro", f -> f.physicalColumn("intro").asText(INTRO_LENGTH, true));
+        // Three languages, package 2: the name in the other languages ({language: text}, NameTranslations).
+        eb.field("nameTranslations", f -> f.physicalColumn("name_translations").asText(null, true));
         // Q59c: the operator's language, shown and used by prospecting; it no longer decides where sponsors go (F-S1).
         eb.field("language", f -> f.physicalColumn("language")
             .asCode(QbContent.LANGUAGE_DICTIONARY, QbContent.LANGUAGES.toArray(String[]::new)));

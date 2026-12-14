@@ -22,7 +22,7 @@ import {
   useAuth,
   type DescriptionItem,
 } from '@jabiz/admin'
-import { readSponsor, readUser, type Sponsor, type SponsorChange } from './api'
+import { readSponsor, readUser, type CompanyNames, type Sponsor, type SponsorChange } from './api'
 import { readSponsorAsOperator } from './operator-api'
 import { readRewardDefaults, readSponsorMethods, REWARD_METHODS, setSponsorMethods, type RewardMethod } from './reward-api'
 import { AVATAR_VARIANTS, DICTIONARY, isUserId, PATH, PERMISSION, SPONSOR_PENDING } from './ids'
@@ -121,6 +121,41 @@ function RewardMethods({ userId }: { userId: string }) {
 }
 
 /**
+ * Three languages, package 2 (boards S33i, S5bi): the company as written, then each other language's name, the AI's
+ * marked 「AI」 (reviewed with the rest); or that it is the same in every language.
+ */
+function CompanyNamesView({ company, names, notSet }: {
+  company: string | null
+  names?: CompanyNames
+  notSet: string
+}) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const language = (code: string) => t(`preview.languages.${code}`, { defaultValue: code })
+  return (
+    <span className="flex flex-col gap-0.5" data-testid="sponsor-company-names">
+      <span>{company ?? notSet}</span>
+      {names?.untranslated && (
+        <span className="text-muted-foreground text-xs" data-testid="sponsor-company-untranslated">
+          {t('sponsor.companyUntranslated')}
+        </span>
+      )}
+      {!names?.untranslated && names?.rows.map((row) => (
+        <span key={row.language} className="text-sm" data-testid={`sponsor-company-${row.language}`}>
+          <span className="text-muted-foreground">{language(row.language)}：</span>
+          <span lang={row.language}>{row.text}</span>
+          {row.ai && <span className="text-muted-foreground ml-1 rounded border px-1 text-xs"
+            data-testid="sponsor-company-ai">{t('sponsor.companyAi')}</span>}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function sameNames(a?: CompanyNames, b?: CompanyNames): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+}
+
+/**
  * Q119k (board S33): an approved sponsor's change of name, logo and introduction beside the approved values, and the
  * decision on it while it waits (the same subject and panel as the application's).
  */
@@ -155,8 +190,10 @@ function ChangeSection({ sponsor, change, onDecided }: {
           : t('sponsor.change.rejected', { when: when(change.submittedAt), reason: change.rejectReason ?? '' })}
       </p>
       <div>
-        {row('company', t('sponsor.company'), <p>{sponsor.company ?? notSet}</p>, <p>{change.company ?? notSet}</p>,
-          sponsor.company === change.company)}
+        {row('company', t('sponsor.company'),
+          <CompanyNamesView company={sponsor.company} names={sponsor.companyNames} notSet={notSet} />,
+          <CompanyNamesView company={change.company} names={change.companyNames} notSet={notSet} />,
+          sponsor.company === change.company && sameNames(sponsor.companyNames, change.companyNames))}
         {row('avatar', t('sponsor.avatar'), avatar(sponsor.avatar), avatar(change.avatar), sponsor.avatar === change.avatar)}
         {row('intro', t('sponsor.intro'), text(sponsor.intro), text(change.intro), sponsor.intro === change.intro)}
         {languages.map((language) => {
@@ -225,7 +262,8 @@ export default function SponsorReviewPage() {
     : notSet
   const items: DescriptionItem[] = [
     { key: 'contactName', label: t('sponsor.contactName'), value: s.contactName ?? notSet },
-    { key: 'company', label: t('sponsor.company'), value: s.company ?? notSet },
+    { key: 'company', label: t('sponsor.company'),
+      value: <CompanyNamesView company={s.company} names={s.companyNames} notSet={notSet} /> },
     { key: 'email', label: t('sponsor.email'), value: <span data-testid="sponsor-email">{email}</span> },
     { key: 'terms', label: t('sponsor.termsAcceptedAt'), value: when(s.termsAcceptedAt) || notSet },
     { key: 'submittedAt', label: t('sponsor.submittedAt'), value: when(s.submittedAt) || notSet },

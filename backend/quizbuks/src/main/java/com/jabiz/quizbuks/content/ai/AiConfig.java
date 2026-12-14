@@ -91,6 +91,16 @@ public class AiConfig {
         return AiTranslateJob.type(maxConcurrency);
     }
 
+    /**
+     * Three languages, package 2: a company's name in another language, by the translation's handler and prompt
+     * (CompanyNameJobs).
+     */
+    @Bean
+    ExternalJobType<AiTranslateJob.Input, AiTranslateJob.Result> qbAiCompanyNameJob(
+        @Value("${quizbuks.ai.max-concurrency:" + AiQuestionsJob.DEFAULT_CONCURRENCY + "}") int maxConcurrency) {
+        return AiTranslateJob.companyNameType(maxConcurrency);
+    }
+
     /** AI covers (Q8b), withdrawn (Q98a): registered so that jobs queued before end. */
     @Bean
     ExternalJobType<AiCoverJob.Input, AiCoverJob.Result> qbAiCoverJob(
@@ -261,7 +271,8 @@ public class AiConfig {
             .item(QbAi.KIND_TRANSLATION, "en", "Translation", "zh", "翻译", "ja", "翻訳")
             .item(QbAi.KIND_PUBLICATION_TEXTS, "en", "Publication texts", "zh", "发布文字", "ja", "公開の文言")
             .item(QbAi.KIND_TRANSLATION_CHECK, "en", "Translation check", "zh", "译文对照检查", "ja", "訳文の照合")
-            .item(QbAi.KIND_SITE_PROFILE, "en", "Draft from a website", "zh", "官网草稿", "ja", "公式サイトの下書き"));
+            .item(QbAi.KIND_SITE_PROFILE, "en", "Draft from a website", "zh", "官网草稿", "ja", "公式サイトの下書き")
+            .item(QbAi.KIND_COMPANY_NAME, "en", "Company name", "zh", "公司名", "ja", "会社名"));
     }
 
     /** The values the model parameter may take (its kind lists them; the dictionary labels them). */

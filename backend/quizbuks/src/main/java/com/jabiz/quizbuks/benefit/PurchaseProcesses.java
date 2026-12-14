@@ -146,6 +146,8 @@ public final class PurchaseProcesses {
         if (offer != null) {
             values.put("kind", offer.get("kind"));
             values.put("title", offer.get("name"));
+            // Three languages, package 2: the name in other languages as it was when bought.
+            values.put("titleTranslations", offer.get("nameTranslations"));
             values.put("unitValue", offer.get("unitValue"));
             values.put("pickupAddress", offer.get("pickupAddress"));
             values.put("pickupHours", offer.get("pickupHours"));

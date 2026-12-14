@@ -124,7 +124,13 @@ public final class QbFirstLaunchProcesses {
      */
     public record SponsorInput(@NotBlank String leadUserId, @NotBlank String userId,
         @NotBlank @Size(max = com.jabiz.quizbuks.identity.AccountLimits.DISPLAY_NAME_LENGTH) String contactName,
-        @NotBlank @Size(max = com.jabiz.quizbuks.identity.AccountLimits.COMPANY_LENGTH) String company) {}
+        @NotBlank @Size(max = com.jabiz.quizbuks.identity.AccountLimits.COMPANY_LENGTH) String company,
+        String companyLanguage, Map<String, String> companyNames) {
+
+        public SponsorInput(String leadUserId, String userId, String contactName, String company) {
+            this(leadUserId, userId, contactName, company, null, null);
+        }
+    }
 
     /** @param operatorId the operator the sponsor now belongs to */
     public record SponsorOutput(String operatorId, String userId) {}
@@ -454,7 +460,7 @@ public final class QbFirstLaunchProcesses {
                 + "launch makes a sponsor only of an account nothing else has made one");
         }
         com.jabiz.quizbuks.identity.DirectSponsors.writeOnboarded(ctx, leadOperator(ctx), input.userId(),
-            input.contactName().strip(), input.company().strip(), false,
+            input.contactName().strip(), input.company().strip(), input.companyLanguage(), input.companyNames(), false,
             com.jabiz.quizbuks.operator.QbOperators.BY_FIRST_LAUNCH, "First launch configuration");
     }
 

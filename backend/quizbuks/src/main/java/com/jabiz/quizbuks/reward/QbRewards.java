@@ -208,6 +208,9 @@ public final class QbRewards {
         eb.field("amount", f -> f.physicalColumn("amount").immutable(true).required(true).asMonetary("JPY", 0));
         eb.field("description", f -> f.physicalColumn("description").immutable(true).required(true)
             .asText(PublishingLimits.REDEEM_DESCRIPTION_LENGTH, true));
+        // Three languages, package 2: the description in each language the card had ({language: text}).
+        eb.field("descriptionTranslations", f -> f.physicalColumn("description_translations").immutable(true)
+            .asText(null, true));
         eb.field("code", f -> f.physicalColumn("code").immutable(true).required(true).asText(CODE_LENGTH));
         // Q89b-1: the sponsor who hands it over when it is another sponsor's benefit (none: the publisher).
         eb.field("fulfillerId", f -> f.physicalColumn("fulfiller_id").immutable(true).processOnly().asText(128));

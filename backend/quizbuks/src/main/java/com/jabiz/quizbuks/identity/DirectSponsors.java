@@ -45,7 +45,22 @@ public final class DirectSponsors {
      */
     public static void writeOnboarded(ProcessContext ctx, String operatorId, String userId, String contactName,
         String company, boolean fixed, String assignedBy, String reason) {
+        writeOnboarded(ctx, operatorId, userId, contactName, company, null, null, fixed, assignedBy, reason);
+    }
+
+    /**
+     * As above, with the company in other languages (three languages, package 2: the first launch's package gives
+     * them), each the Sponsor's own, of the name in {@code companyLanguage}.
+     */
+    public static void writeOnboarded(ProcessContext ctx, String operatorId, String userId, String contactName,
+        String company, String companyLanguage, Map<String, String> companyNames, boolean fixed, String assignedBy,
+        String reason) {
         Map<String, Object> pending = new LinkedHashMap<>();
+        String names = companyLanguage == null ? null : CompanyNames.written(company, companyLanguage, companyNames);
+        if (names != null) {
+            pending.put("companyLanguage", companyLanguage);
+            pending.put("companyTranslations", names);
+        }
         pending.put("userId", userId);
         pending.put("contactName", contactName == null || contactName.isBlank() ? company : contactName);
         pending.put("company", company);

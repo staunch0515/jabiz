@@ -46,7 +46,17 @@ public record ProfilePackage(List<String> languages, Basics basics, Page page, L
         }
     }
 
-    public record Basics(String contactName, String company, Map<String, String> intro, Image avatar) {}
+    /**
+     * @param companyNames three languages, package 2: the company in the package's other languages (the package gives
+     *                     {@code company} as text, or by language as the headline)
+     */
+    public record Basics(String contactName, String company, Map<String, String> intro, Image avatar,
+        Map<String, String> companyNames) {
+
+        public Basics(String contactName, String company, Map<String, String> intro, Image avatar) {
+            this(contactName, company, intro, avatar, Map.of());
+        }
+    }
 
     public record Page(String handle, Map<String, String> headline, String website, Image cover) {}
 
@@ -265,9 +275,12 @@ public record ProfilePackage(List<String> languages, Basics basics, Page page, L
                 problem("basics", FIELD_INVALID, "The basics");
                 return null;
             }
+            Map<String, String> company = texts(map.get("company"), "basics.company", true);
+            Map<String, String> others = new LinkedHashMap<>(company);
+            others.remove(languages.getFirst());
             return new Basics(text(map.get("contactName"), "basics.contactName", true),
-                text(map.get("company"), "basics.company", true), texts(map.get("intro"), "basics.intro", false),
-                image(map, "avatar", "basics.avatar"));
+                company.get(languages.getFirst()), texts(map.get("intro"), "basics.intro", false),
+                image(map, "avatar", "basics.avatar"), Map.copyOf(others));
         }
 
         Page page(Object value) {

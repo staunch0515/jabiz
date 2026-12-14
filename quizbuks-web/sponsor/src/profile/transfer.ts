@@ -2,6 +2,7 @@ import { fetchFileContent, fetchFileFromLink, runProcess, uploadFile } from '@ja
 import { parseStoredTranslations, type TextsByLanguage } from '../content/TextTranslationsFields'
 import { base64Of, blobOf, withoutData } from '../content/transfer'
 import type { MySponsorPage } from '../page/api'
+import { originalLanguage, parseStoredNames } from '../page/companyNames'
 import { SPONSOR_PAGE } from '../page/ids'
 import type { MyProduct } from '../products/api'
 import type { MailServer } from '../publishing/api'
@@ -38,7 +39,8 @@ export interface ProfilePackageDocument {
   schema: number
   exportedAt: string
   languages: ContentLanguage[]
-  basics?: { contactName: string; company: string; intro: Texts; avatar: PackageImage }
+  /** Three languages, package 2: the company is a string, or per language when it has names in others. */
+  basics?: { contactName: string; company: string | Texts; intro: Texts; avatar: PackageImage }
   page?: { handle: string; headline: Texts; website: string | null; cover: PackageImage }
   products: {
     productId: string; code?: string; name: Texts; description: Texts; price: string; currency: string; shopUrl: string
@@ -104,7 +106,9 @@ export async function exportProfile(sources: ProfileSources, now: Date = new Dat
   if (sponsor) {
     const intro = textsOf(base, sponsor.intro, parseStoredTranslations(sponsor.introTranslations).texts, 'intro')
     note(intro)
-    document.basics = { contactName: sponsor.contactName, company: sponsor.company, intro,
+    const company = companyTexts(sponsor)
+    if (typeof company !== 'string') note(company)
+    document.basics = { contactName: sponsor.contactName, company, intro,
       avatar: await image(sponsor.avatar) }
   }
   if (page) {
@@ -132,7 +136,10 @@ export async function exportProfile(sources: ProfileSources, now: Date = new Dat
 
 /** The file name of an export: the page's handle (or the company) and the day. */
 export function packageFileName(document: ProfilePackageDocument): string {
-  const name = (document.page?.handle ?? document.basics?.company ?? 'profile').trim()
+  const company = document.basics?.company
+  const companyName = typeof company === 'string' ? company
+    : company?.[document.languages[0] ?? 'zh'] ?? Object.values(company ?? {}).find((text) => text)
+  const name = (document.page?.handle ?? companyName ?? 'profile').trim()
     .replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 60) || 'profile'
   return `${name}-${document.exportedAt.slice(0, 10)}.quizbuks-profile.json`
 }
@@ -222,6 +229,19 @@ export async function importProfile(document: Record<string, unknown>, plan: Imp
 
 const APPLY_DRAFT_KEY = 'qb.sponsor.apply-draft'
 
+/**
+ * The company as the package writes it (three languages, package 2): per language when the Sponsor has names in
+ * other languages and the name is translated, else the one name as before.
+ */
+function companyTexts(sponsor: Sponsor): string | Texts {
+  const stored = parseStoredNames(sponsor.companyTranslations)
+  const others = Object.entries(stored).filter(([, row]) => row?.text)
+  if (sponsor.companyUntranslated || others.length === 0) return sponsor.company
+  const texts: Texts = { [originalLanguage(sponsor.companyLanguage)]: sponsor.company }
+  for (const [language, row] of others) texts[language as ContentLanguage] = row!.text
+  return texts
+}
+
 /** The basics of a package for the application form (D-Q100-3 ①): kept in this tab until the form takes them. */
 export interface ApplyDraft { contactName: string; company: string; intro: string; introTranslations: TextsByLanguage }
 
@@ -235,7 +255,10 @@ export function keepApplyDraft(document: Record<string, unknown>) {
   for (const language of languages.slice(1)) {
     if (intro[language]) introTranslations[language] = { intro: intro[language]! }
   }
-  const draft: ApplyDraft = { contactName: basics.contactName ?? '', company: basics.company ?? '',
+  // The application takes one name (board S5bi): the base language's, else the first given.
+  const company = typeof basics.company === 'string' ? basics.company
+    : basics.company?.[base] ?? Object.values(basics.company ?? {}).find((text) => text) ?? ''
+  const draft: ApplyDraft = { contactName: basics.contactName ?? '', company,
     intro: intro[base] ?? '', introTranslations }
   try {
     sessionStorage.setItem(APPLY_DRAFT_KEY, JSON.stringify(draft))

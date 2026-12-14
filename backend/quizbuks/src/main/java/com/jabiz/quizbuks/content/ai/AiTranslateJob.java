@@ -102,5 +102,23 @@ public final class AiTranslateJob {
             .onCancelled(AiProcesses.CANCELLED_JOB).enabledBy(QbParams.AI_ENABLED));
     }
 
+    /** Three languages, package 2: the job type of a company's name in another language (CompanyNameJobs). */
+    public static final String COMPANY_NAME_TYPE = "qb.ai.company-name";
+
+    /**
+     * The job type of a company's name: the translation's handler, input and answer, a few minutes an attempt (one
+     * short call), three attempts, held while {@code qb.ai.enabled} is not {@code true}. Not limited per requester: the
+     * saves that start it start at most two, and none for a language that has one open for the same name.
+     */
+    public static ExternalJobType<Input, Result> companyNameType(int maxConcurrency) {
+        return ExternalJobType.define(COMPANY_NAME_TYPE, Input.class, Result.class, t -> t
+            .handler(AiTranslateHandler.class).services(ClaudeService.SERVICE)
+            .timeout(Duration.ofMinutes(5)).retry(AiQuestionsJob.ATTEMPTS, Duration.ofSeconds(10),
+                Duration.ofMinutes(2))
+            .maxConcurrency(maxConcurrency).maxInputSize(16 * 1024)
+            .onCompleted(AiProcesses.COMPLETED).onFailed(AiProcesses.FAILED)
+            .onCancelled(AiProcesses.CANCELLED_JOB).enabledBy(QbParams.AI_ENABLED));
+    }
+
     private AiTranslateJob() {}
 }

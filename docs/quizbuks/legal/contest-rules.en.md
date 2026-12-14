@@ -57,6 +57,6 @@ Any tax on a reward or prize is the Taker's to declare and pay.
 
 ## 11. Contact
 
-Questions about a campaign: quizbuks@gmail.com. If something is wrong with a quiz, use "Report this quiz" on its page.
+Questions about a campaign: quizbuks@gmail.com. If something is wrong with a quiz, choose "Report" in the "···" menu on the Sponsor's row of its page.
 
 Established: 【Date】

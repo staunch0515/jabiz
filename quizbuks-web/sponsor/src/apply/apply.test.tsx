@@ -242,7 +242,25 @@ describe('the details (board S5b)', () => {
     expect(await screen.findByTestId('apply-done')).toHaveTextContent('已保存')
     expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLICATION_DRAFT_SAVE/latest')?.body).toEqual({
       displayName: '陈静', company: '云岭茶舍', website: 'https://yunling-tea.jp', language: 'zh', intro: null,
-      avatar: null })
+      avatar: null, companyUntranslated: false })
+  })
+
+  // Three languages, package 2 (board S5bi): one field, the box 「名字不翻译」 and the AI's hint under it.
+  it('offers not translating the name, with the board\'s hint, and sends the box', async () => {
+    const { posted } = server({ accepted: AGREED })
+    render(<App />)
+    const company = await screen.findByTestId('apply-company')
+    expect(screen.getByText('公司或品牌（学者看到的）')).toBeInTheDocument()
+    expect(screen.getByText('名字不翻译，各语言都用这个')).toBeInTheDocument()
+    expect(screen.getByTestId('apply-company-untranslated')).not.toBeChecked()
+    await userEvent.type(company, '云岭茶舍')
+    expect(screen.getByTestId('apply-company-hint')).toHaveTextContent('用哪种语言填都行。提交时 AI 补上另外两种语言，'
+      + '标「AI」，和这个一起给运营商审核；通过后在「云岭茶舍 › 公开主页」里看和改。')
+    await userEvent.click(screen.getByTestId('apply-company-untranslated'))
+    await userEvent.click(screen.getByTestId('apply-save'))
+    expect(await screen.findByTestId('apply-done')).toHaveTextContent('已保存')
+    expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLICATION_DRAFT_SAVE/latest')?.body)
+      .toMatchObject({ company: '云岭茶舍', companyUntranslated: true })
   })
 
   it('without a gate quiz, leaves step ① out and numbers the rest ① ② ③', async () => {
