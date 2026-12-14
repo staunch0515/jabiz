@@ -1,233 +1,470 @@
-import { joinEntry } from '@jabiz/client'
+import { useAuth } from '@jabiz/client'
 import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Check, ExternalLink, Flag, Play } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
-import { TitleLead } from '../frame/PageLead'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, Copy, Flag, Gift, Link2Off, Mail, Minus, Play, QrCode } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { reviewPath } from '../frame/areas'
+import { EntityLead } from '../frame/PageLead'
+import { useClaimHead, useHideNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { MY_SPONSOR_PATH, useMySponsor } from '../mysponsor/api'
-import { SPONSOR_ONBOARDING } from '../mysponsor/BecomeSponsor'
-import { i18nOf } from '../pages/result/LitGains'
-import { minuteNow, pickText, type I18nText } from '../qb/legal'
-import { readPublication } from '../qb/play'
+import { scoreLine } from '../pages/ResultPage'
+import { monthDay } from '../pages/result/model'
+import { openReviewFromResult } from '../pages/ReviewPage'
+import { refusedWith, useStartAttempt } from '../play/useStartAttempt'
+import { playProblemText } from '../play/busy'
+import { BrandMark } from '../qb/Illustrations'
+import { CODE } from '../qb/ids'
+import { minuteNow } from '../qb/legal'
+import { readAttemptResult, readPublication, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
-import { Link, Redirect } from '../qb/router'
-import { readMap } from '../qb/tree/api'
-import { NodeGlyph } from '../qb/tree/NodeGlyph'
-import { usePlatformGates, type PlatformGate } from './api'
+import { Link, useLocation } from '../qb/router'
+import { VideoPlayer } from '../qb/view/VideoPlayer'
+import { cn } from '@jabiz/ui'
+import {
+  becomeSponsorQuery, maskedAddress, pushCodeOf, readBecomeSponsor, readBecomeSponsorGrant, sendSponsorLink,
+  SPONSOR_SITE_PATH, type BecomeSponsorState,
+} from './api'
 import './messages'
 import { brandName } from './messages'
-import { conditionLines, litWhen, questionsAnswered, summaryOf, type ConditionLine } from './model'
-import { publicationHref } from './ScholarIntro'
+import { questionsAnswered, wholeMinutes } from './model'
+
+/** "¥1,000": the platform fee credit is real yen (the requester, 2026-12-05: "平台费写 ¥"), never Kudos. */
+export const formatYen = (amount: number) => `¥${Math.round(amount).toLocaleString('en-US')}`
+
+/** The pills of the page's foot: the main one near black, the other an outline (as ㊹ and ③ draw them). */
+const MAIN_PILL = 'bg-foreground text-background hover:bg-foreground/90 dark:bg-primary dark:text-primary-foreground h-[50px] w-full rounded-full text-[17px] font-bold'
+const OUTLINE = 'border-qb-outline bg-background text-foreground flex h-[46px] w-full items-center justify-center rounded-full border text-[15px] font-bold no-underline'
+/** The tinted box of ㉕+ ㉕+d ㉕+g. */
+const TINT = 'bg-primary/5 rounded-[16px] px-3.5 py-1'
 
 /**
- * Becoming a Sponsor (Q123a, boards ㉕ and ㉕d; before, a part of the settings, which now has a row to here — Q4, a
- * move): what Sponsors do, then the card of the gate. Its node not lit (㉕): its name, how many conditions and how many
- * must hold, each condition lit or not (from `qb.app.tree`), and "开始挑战" to the quiz bound to it. Lit (㉕d): when,
- * and "申请成为发起方", the platform's signed-in join as before (the sign-up guard decides, and says why when it does
- * not let them). While the gate is not set up (only a system the first launch did not set up: it names the gate,
- * the requester's decision of 2026-12-13) the page says applying is not open and gives no apply button, which could
- * only be refused (audit B-02). A Sponsor already goes to their own page.
+ * Becoming a Sponsor (Q124; boards ㉕+ ㉕+a ㉕+c ㉕+d ㉕+e ㉕+f ㉕+g, docs/quizbuks/plans/Q124-become-sponsor-push.md §2):
+ * the gate quiz of the platform, open to anyone signed in (no scholar first, decision 6). The push code of an operator
+ * (`?op=`, from `/r/<code>`) stays in the address, never on the device (decision 3): with it the band "由 X 推荐"
+ * (㉕+), a stopped one says so (㉕+c); without it ㉕+a. A pass (㉕+d) says whose Sponsor the person becomes and mails a
+ * sign-in link into the Sponsor pages (㉕+e, decision 5); a fail (㉕+f) is challenged again as often as wanted. A
+ * Sponsor already sees ㉕+g. Who reviews the application is the server's (`qb.app.become-sponsor`), never chosen here;
+ * the platform fee credit is the frozen amount of `qb.app.become-sponsor-grant` (decision 4).
  */
 export function BecomeSponsorPage({ country }: { country: string | null }) {
-  const { t, i18n } = useTranslation(APP)
-  const sponsor = useMySponsor()
-  const gates = usePlatformGates()
-  if (sponsor.isSuccess && sponsor.data) return <Redirect to={MY_SPONSOR_PATH} />
-  const points = t('become.sponsor.points', { returnObjects: true }) as { title: string; text: string }[]
-  const gate = gates.data?.['sponsor-apply']
+  const { search } = useLocation()
+  const { given, code } = pushCodeOf(search)
+  // T2: the page stands alone (its own first row, no bottom menu), as ㊹.
+  useClaimHead()
+  useHideNav()
+  const state = useQuery({ queryKey: becomeSponsorQuery(code), queryFn: () => readBecomeSponsor(code), retry: false })
+  const [rewatch, setRewatch] = useState(false)
+  if (state.isPending) return <PageLoading />
+  if (state.isError) {
+    return <PageMessage testId="become-sponsor-error" title={problemText(state.error)} />
+  }
+  const s = state.data
+  const inProgress = s.attemptStatus === 'IN_PROGRESS'
+  // ㉕+g: a Sponsor already (an existing Sponsor keeps their operator, decision 3).
+  if (s.sponsorStatus) return <AlreadySponsor state={s} />
+  if (s.passed) return <Passed state={s} />
+  // ㉕+c: a code that no longer works (stopped, its operator suspended, or never made); an attempt it started goes on.
+  if (given && (!code || !s.codeActive) && !inProgress) return <Stopped />
+  if (!s.gated || !s.publicationId) {
+    return <NotOpen />
+  }
+  const finished = !!s.attemptId && !inProgress
+  if (finished && !rewatch) return <Failed state={s} code={given ? code : null} onRewatch={() => setRewatch(true)} />
+  return <Intro state={s} code={given ? code : null} country={country} resume={inProgress} autoplay={rewatch} />
+}
+
+/** The gate quiz is not set (the controlled parameter): nothing to challenge yet. */
+function NotOpen() {
+  const { t } = useTranslation(APP)
+  return <PageMessage testId="become-sponsor-not-open" title={t('become.sponsor.notOpenTitle')} text={t('become.sponsor.notOpen')} />
+}
+
+function PageLoading() {
   return (
-    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-page">
-      {/* T2: the first row in the page, as every page under another (no bar with ←, ㉕). */}
-      <TitleLead icon={Flag} id="become-sponsor-title" title={t('become.sponsor.title')} />
-      <div className="flex flex-col gap-2 pt-2 pb-[18px]">
-        <span className="text-[24px] leading-[1.35] font-extrabold whitespace-pre-line">{t('become.sponsor.headline')}</span>
-        <span className="text-muted-foreground text-[15px] leading-[1.6]">{t('become.sponsor.lead')}</span>
+    <Loading className="gap-3 pt-2" data-testid="become-sponsor-loading">
+      <Bone.Bar title width={60} />
+      <Bone.Bar width={90} />
+      <Bone.Media className="mt-2 aspect-video" />
+      <Bone.Bar width={80} />
+    </Loading>
+  )
+}
+
+/** A centred message (words already in the page's language) with "去首页" at the foot (㉕+c's shape). */
+function PageMessage({ title, text, testId, icon }: { title: string; text?: string; testId: string; icon?: ReactNode }) {
+  const { t } = useTranslation(APP)
+  return (
+    <section className="flex flex-1 flex-col" data-testid={testId}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+        {icon}
+        <h1 className="text-[22px] font-extrabold" data-testid={`${testId}-title`}>{title}</h1>
+        {text && <p className="text-muted-foreground text-[15px] leading-[1.6]">{text}</p>}
       </div>
-      <ol className="border-border flex flex-col border-t" data-testid="become-sponsor-points">
-        {points.map((point, index) => (
-          <li key={point.title} className="border-border flex gap-3.5 border-b py-3">
-            <span aria-hidden className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold">
-              {index + 1}
-            </span>
-            <span className="flex flex-col gap-0.5">
-              <b className="text-[16px]">{point.title}</b>
-              <span className="text-muted-foreground text-[14px] leading-[1.5]">{point.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="text-muted-foreground pt-2 text-[13px] leading-[1.6]">{t('become.sponsor.needs')}</p>
-      {gates.isPending || sponsor.isPending
-        ? (
-          <Loading className="mt-3 gap-2" data-testid="become-sponsor-loading">
-            <Bone.Bar title width={60} />
-            <Bone.Bar width={90} />
-            <Bone.Bar width={80} />
-          </Loading>
-        )
-        : gate && gate.enabled && !gate.open
-          ? <GateToLight gate={gate} country={country} language={i18n.language} />
-          : gate && gate.enabled
-            ? <Apply gate={gate} language={i18n.language} />
-            : <NotOpen />}
+      <Foot><Link to="/" className={OUTLINE} data-testid="become-sponsor-home">{t('become.sponsor.home')}</Link></Foot>
     </section>
   )
 }
 
-/** ㉕: the gate's node is not lit yet; its conditions and the way to its quiz. */
-function GateToLight({ gate, country, language }: { gate: PlatformGate; country: string | null; language: string }) {
+/** ㉕+c: the link of a stopped code. */
+function Stopped() {
   const { t } = useTranslation(APP)
-  const map = useQuery({ queryKey: ['qb', 'tree', 'map', gate.treeId], queryFn: () => readMap(gate.treeId!),
-    enabled: !!gate.treeId, retry: false })
-  const quiz = useQuery({
-    queryKey: ['qb', 'become-sponsor-quiz', gate.publicationId, country],
-    queryFn: () => readPublication({ publicationId: gate.publicationId!, at: minuteNow(), country, languages: [language] }),
-    enabled: !!gate.publicationId,
-    retry: false,
-  })
-  const node = map.data?.nodes.find((n) => n.nodeId === gate.nodeId) ?? null
-  const nodeName = pickText(i18nOf(gate.nodeName) as I18nText | null, language).text
-  const summary = node ? summaryOf(node.condition) : null
-  const summaryText = summary
-    ? t(`become.sponsor.summary${summary.kind === 'all' ? 'All' : summary.kind === 'any' ? 'Any' : 'AtLeast'}`,
-      { total: summary.total, n: summary.n })
-    : ''
-  const lines = node ? conditionLines(node) : []
-  const quizData = quiz.data ?? null
-  const lineText = (line: ConditionLine) => {
-    if (line.kind === 'passed') return t('become.sponsor.passed', { name: quizData?.name ?? nodeName })
-    const name = pickText(line.name, language).text
-    if (line.kind === 'achievement') return t('become.sponsor.achievement', { name })
-    return line.beforeAnswer ? t('become.sponsor.beforeAnswer', { name }) : name
-  }
-  const lineMeta = (line: ConditionLine) => {
-    if (line.kind !== 'passed' || line.lit || !quizData) return line.lit ? t('become.sponsor.lit') : t('become.sponsor.notLit')
-    const minutes = quizData.videoDurationSec
-    const video = minutes ? t('become.sponsor.passedVideo', { duration: durationWords(minutes, language) }) : ''
-    return t('become.sponsor.passedMeta', { video, count: questionsAnswered(quizData) })
-  }
   return (
-    <>
-      <section aria-label={t('become.sponsor.before')} data-testid="become-sponsor-gate"
-        className="border-border mt-3 flex flex-col gap-1 rounded-[18px] border px-3.5 py-3">
-        <div className="flex items-center gap-2 pb-1.5">
-          <span aria-hidden className="border-qb-reward bg-primary flex size-[46px] shrink-0 items-center justify-center rounded-full border-[3px]">
-            <Play className="size-4 fill-white text-white" />
-          </span>
-          <span className="flex flex-col gap-0.5">
-            <b className="text-[16px] font-extrabold">{t('become.sponsor.gateTitle', { node: nodeName })}</b>
-            <span className="text-muted-foreground text-[13px]">
-              {summaryText
-                ? t('become.sponsor.gateMeta', { brand: brandName(language), summary: summaryText })
-                // Before the map is read: the sentence without its count.
-                : t('become.sponsor.gateMeta', { brand: brandName(language), summary: '' }).replace(/\s*·\s*$/, '')}
-            </span>
-          </span>
-        </div>
-        {map.isPending && !!gate.treeId
-          ? <Loading className="gap-2"><Bone.Bar width={70} /><Bone.Bar width={60} /></Loading>
-          : lines.map((line, index) => (
-            <div key={index} className="border-border flex items-start gap-2.5 border-t py-2"
-              data-testid={`become-sponsor-condition-${index + 1}`} data-lit={line.lit}>
-              {line.lit
-                ? <span aria-hidden className="bg-primary flex size-5 shrink-0 items-center justify-center rounded-full"><Check className="size-3.5 text-white" /></span>
-                : <span aria-hidden className="border-muted-foreground size-5 shrink-0 rounded-full border-[1.5px]" />}
-              <span className="flex flex-col gap-0.5">
-                <b className="text-[14px]">{lineText(line)}</b>
-                <span className="text-muted-foreground text-[12.5px]">{lineMeta(line)}</span>
-              </span>
-            </div>
-          ))}
-      </section>
-      <div className="border-border bg-background sticky bottom-0 mt-auto -mx-4 flex flex-col gap-2 border-t px-4 pt-3 pb-6">
-        {gate.publicationId && (
-          <Button asChild className="h-12 rounded-full text-[16px]">
-            <Link to={publicationHref(gate.publicationId)} data-testid="become-sponsor-challenge">
-              <Play aria-hidden className="fill-current" />
-              {t('become.sponsor.start')}
-            </Link>
-          </Button>
-        )}
-        <span className="text-muted-foreground text-center text-[12px]">{t('become.sponsor.startNote')}</span>
-      </div>
-    </>
+    <PageMessage testId="become-sponsor-stopped" title={t('become.sponsor.stoppedTitle')} text={t('become.sponsor.stopped')}
+      icon={<span aria-hidden className="bg-muted text-muted-foreground mb-2 flex size-16 items-center justify-center rounded-full">
+        <Link2Off className="size-7" />
+      </span>} />
   )
 }
 
-/** "3 分 20 秒" / "2 分钟": a video's length in words. */
-function durationWords(seconds: number, language: string): string {
-  const m = Math.floor(seconds / 60)
-  const s = Math.round(seconds % 60)
-  if (language.startsWith('zh')) return s ? `${m} 分 ${s} 秒` : `${m} 分钟`
-  if (language.startsWith('ja')) return s ? `${m} 分 ${s} 秒` : `${m} 分`
-  return s ? `${m} min ${s} s` : `${m} min`
-}
-
-/**
- * The gate is not set up (a system the first launch did not set up): applying is not open, and there is no apply
- * button, which the sign-up guard could only refuse (audit B-02). Where ㉕'s gate card sits, in ㉕d's tinted box; the
- * text as ⑦c has it, one line for the state and one for when it changes (the taker board check of #1052).
- */
-function NotOpen() {
-  const { t } = useTranslation(APP)
+/** The foot of the page: on the bottom of the screen, its buttons one under the other. */
+function Foot({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-muted mt-3 flex flex-col gap-0.5 rounded-[18px] px-3.5 py-3" data-testid="become-sponsor-not-open">
-      <b className="text-[16px] font-extrabold">{t('become.sponsor.notOpenTitle')}</b>
-      <span className="text-muted-foreground text-[13px] leading-[1.6]">{t('become.sponsor.notOpen')}</span>
+    <div className="border-border bg-background sticky bottom-0 mt-auto -mx-4 flex flex-col gap-2.5 border-t px-4 pt-3 pb-6"
+      data-testid="become-sponsor-foot">
+      {children}
     </div>
   )
 }
 
-/** ㉕d: the gate's node is lit. Applying is the platform's signed-in join; the server decides. */
-function Apply({ gate, language }: { gate: PlatformGate; language: string }) {
-  const { t } = useTranslation(APP)
-  const join = useMutation({ mutationFn: () => joinEntry('sponsor') })
-  const nodeName = pickText(i18nOf(gate.nodeName) as I18nText | null, language).text
+/** "由 X 推荐" over the page (㉕+ ㉕+g): the operator of the code the page came with. */
+function RefBand({ operator }: { operator: string }) {
   return (
-    <>
-      {/* ㉕d: a tinted box with the lit node as the maps draw it (gold ring), as the board has it. */}
-      <div className="bg-muted mt-3 flex items-center gap-2 rounded-[18px] px-3.5 py-3" data-testid="become-sponsor-lit">
-        <svg aria-hidden width={46} height={46} className="shrink-0" data-testid="become-sponsor-lit-glyph">
-          <NodeGlyph cx={23} cy={23} r={13} state="LIT" gold />
-        </svg>
-        <span className="flex flex-col gap-0.5">
-          <b className="text-[16px] font-extrabold">{t('become.sponsor.litTitle', { node: nodeName })}</b>
-          <span className="text-muted-foreground text-[13px]">
-            {t('become.sponsor.litMeta', { when: litWhen(gate.litAt, language, new Date(),
-              (time) => t('become.today', { time })) })}
-          </span>
-        </span>
+    <div className="bg-muted/70 -mx-4 -mt-4 mb-3 flex items-center gap-2 px-4 py-2.5 text-[14px]" data-testid="become-sponsor-ref">
+      <QrCode aria-hidden className="text-primary size-[18px] shrink-0" />
+      <span><Trans ns={APP} i18nKey="become.sponsor.refBy" values={{ operator }} components={{ b: <b /> }} /></span>
+    </div>
+  )
+}
+
+/** The brand's row: the mark, the name, "官方 · 发起方入驻" (㉕+ ㉕+a). */
+function BrandRow() {
+  const { t, i18n } = useTranslation(APP)
+  return (
+    <div className="flex items-center gap-2.5 pt-1" data-testid="become-sponsor-brand">
+      <BrandMark className="size-10 shrink-0" />
+      <span className="flex flex-col">
+        <b className="text-[17px] font-extrabold">{brandName(i18n.language)}</b>
+        <span className="text-muted-foreground text-[13px]">{t('become.sponsor.brandMeta')}</span>
+      </span>
+    </div>
+  )
+}
+
+/** A row of the tinted box: its icon (20 px), a title in bold and a line under it. */
+function TintRow({ title, text, testId, icon }: { title: string; text: string; testId: string; icon: ReactNode }) {
+  return (
+    <div className="border-border/60 flex gap-2.5 border-t py-2.5 first:border-t-0" data-testid={testId}>
+      <span aria-hidden className="flex size-5 shrink-0 pt-0.5 [&>svg]:size-5">{icon}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <b className="text-[15px]">{title}</b>
+        <span className="text-muted-foreground text-[13px] leading-[1.55]">{text}</span>
+      </span>
+    </div>
+  )
+}
+
+/** The frozen amount a pass earns (at the pass, else now). Nothing is said while it is read, or when it is 0. */
+function useGrant(state: BecomeSponsorState) {
+  const at = state.passedAt ?? minuteNow()
+  return useQuery({ queryKey: ['qb', 'become-sponsor-grant', state.passedAt ?? 'now'],
+    queryFn: () => readBecomeSponsorGrant(at), retry: false, staleTime: 60_000 })
+}
+
+function GrantRow({ state }: { state: BecomeSponsorState }) {
+  const { t } = useTranslation(APP)
+  const grant = useGrant(state)
+  if (!grant.data) return null
+  return <TintRow testId="become-sponsor-grant" icon={<Gift className="text-qb-reward" />} title={t(state.passed ? 'become.sponsor.grantPassed' : 'become.sponsor.grant',
+    { amount: formatYen(grant.data) })} text={t('become.sponsor.grantHint')} />
+}
+
+/** "将成为 X 的发起方" / "成为 X 的发起方": the operator the application goes to, and why when it fell back. */
+function operatorLine(t: (key: string, values?: Record<string, unknown>) => string, state: BecomeSponsorState): string {
+  return state.operatorReason === 'FALLBACK' ? t('become.sponsor.fallback') : ''
+}
+
+function useQuiz(publicationId: string | null, country: string | null) {
+  const { i18n } = useTranslation(APP)
+  const [at] = useState(minuteNow)
+  return useQuery({
+    queryKey: ['qb', 'become-sponsor-quiz', publicationId, country],
+    queryFn: () => readPublication({ publicationId: publicationId!, at, country, languages: [i18n.language] }),
+    enabled: !!publicationId, retry: false, staleTime: 60_000,
+  })
+}
+
+/** ㉕+ (with a code) and ㉕+a (without): what it takes, the video, the rules, "开始挑战". */
+function Intro({ state, code, country, resume, autoplay }: { state: BecomeSponsorState; code: string | null
+  country: string | null; resume: boolean; autoplay: boolean }) {
+  const { t } = useTranslation(APP)
+  const queryClient = useQueryClient()
+  const quiz = useQuiz(state.publicationId, country)
+  const start = useStartAttempt()
+  const q = quiz.data ?? null
+  const operator = state.codeOperatorName
+  const begin = () => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code },
+    { onError: (error) => {
+      // The code was stopped meanwhile: the page reads again and says so (㉕+c).
+      if (refusedWith(error, CODE.pushCodeStopped)) void queryClient.invalidateQueries({ queryKey: becomeSponsorQuery(code) })
+    } })
+  return (
+    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-intro"
+      data-code={code ? 'true' : 'false'}>
+      {code && operator && <RefBand operator={operator} />}
+      <BrandRow />
+      <h1 id="become-sponsor-title" className="pt-4 text-[26px] leading-[1.35] font-extrabold">
+        {t('become.sponsor.titleRef')}
+      </h1>
+      <p className="text-muted-foreground pt-1.5 text-[15px] leading-[1.6]">{t('become.sponsor.lead')}</p>
+      {quiz.isPending ? <Loading className="pt-3"><Bone.Media className="aspect-video" /></Loading> : q && <QuizVideo quiz={q} autoplay={autoplay} />}
+      <div className={cn(TINT, 'mt-3.5')} data-testid="become-sponsor-box">
+        {state.operatorName && (
+          // ㉕+a: from the App, the platform's: "成为发起方", no name (as no "由…推荐").
+          <TintRow testId="become-sponsor-operator" icon={<Flag className="text-primary" />}
+            title={state.operatorReason === 'PLATFORM' ? t('become.sponsor.title')
+              : t('become.sponsor.becomeOf', { operator: state.operatorName })}
+            text={[operatorLine(t, state), t('become.sponsor.becomeOfHint')].filter(Boolean).join(' ')} />
+        )}
+        <GrantRow state={state} />
       </div>
-      {join.isError && (
-        <Alert variant="destructive" className="mt-3" data-testid="become-sponsor-refused">
-          <AlertDescription>{problemText(join.error)}</AlertDescription>
+      {q && <Rules quiz={q} />}
+      {start.isError && !refusedWith(start.error, CODE.pushCodeStopped) && (
+        <Alert variant="destructive" className="mt-3" data-testid="become-sponsor-start-error">
+          <AlertDescription>{playProblemText(start.error)}</AlertDescription>
         </Alert>
       )}
-      <div className="border-border bg-background sticky bottom-0 mt-auto -mx-4 flex flex-col gap-2 border-t px-4 pt-3 pb-6">
-        {join.isSuccess ? (
-          <div className="flex flex-col gap-2" data-testid="become-sponsor-joined">
-            <p className="text-[15px] leading-5">{t('becomeSponsor.joined')}</p>
-            <Button asChild className="h-12 rounded-full">
-              <a href={SPONSOR_ONBOARDING} data-testid="become-sponsor-onboarding">
-                <ExternalLink aria-hidden />
-                {t('becomeSponsor.onboarding')}
-              </a>
-            </Button>
-          </div>
-        ) : (
-          <>
-            <Button className="bg-foreground text-background hover:bg-foreground/90 h-12 rounded-full text-[16px] font-bold"
-              disabled={join.isPending} onClick={() => join.mutate()}
-              data-testid="become-sponsor-apply">
-              {join.isPending && <Spinner />}
-              {t('become.sponsor.apply')}
-            </Button>
-            <span className="text-muted-foreground text-center text-[12px]">{t('become.sponsor.applyNote')}</span>
-          </>
-        )}
-      </div>
+      <Foot>
+        <Button className={MAIN_PILL} disabled={start.isPending || !state.publicationId} onClick={begin}
+          data-testid="become-sponsor-start">
+          {start.isPending ? <Spinner /> : <Play aria-hidden className="fill-current" />}
+          {start.busy ? t('play.busy') : t(resume ? 'become.sponsor.resume' : 'become.sponsor.start')}
+        </Button>
+      </Foot>
+    </section>
+  )
+}
+
+/** The quiz's video (3:20 on the board), else its cover. */
+function QuizVideo({ quiz, autoplay }: { quiz: PublicationView; autoplay: boolean }) {
+  return (
+    <div className="bg-muted relative mt-3.5 aspect-video overflow-hidden rounded-[14px]" data-testid="become-sponsor-video">
+      {quiz.video
+        ? <VideoPlayer player={quiz.video} title={quiz.name} autoplay={autoplay} className="bg-muted size-full overflow-hidden" />
+        : null}
+    </div>
+  )
+}
+
+/** The four rows under the box: questions, pass mark, time, chances (from the quiz, never written in). */
+function Rules({ quiz }: { quiz: PublicationView }) {
+  const { t } = useTranslation(APP)
+  const count = questionsAnswered(quiz)
+  const each = count > 0 && quiz.fullScore % count === 0 ? quiz.fullScore / count : null
+  const minutes = wholeMinutes(quiz.timeLimitSec) ?? 0
+  const rows: [string, string, string][] = [
+    ['questions', t('become.sponsor.rules.questions'), each !== null
+      ? t('become.sponsor.rules.questionsEach', { count, points: each }) : t('become.sponsor.rules.questionsText', { count })],
+    ['pass', t('become.sponsor.rules.pass'), t('become.sponsor.rules.passText', { pass: quiz.passScore, full: quiz.fullScore })],
+    ['time', t('become.sponsor.rules.time'), t('become.sponsor.rules.timeText', { count: Math.max(1, minutes) })],
+    ['chances', t('become.sponsor.rules.chances'), t('become.sponsor.rules.chancesText')],
+  ]
+  return (
+    <dl className="flex flex-col pt-2" data-testid="become-sponsor-rules">
+      {rows.map(([key, label, text]) => (
+        <div key={key} className="border-border flex justify-between gap-3 border-b py-2.5 text-[14px] last:border-b-0"
+          data-testid={`become-sponsor-rule-${key}`}>
+          <dt className="text-muted-foreground shrink-0">{label}</dt>
+          <dd className="text-right">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** The head of the finished pages (㉕+d ㉕+f): the brand, when it was finished, the quiz's name, the score. */
+function ResultHead({ state, country }: { state: BecomeSponsorState; country: string | null }) {
+  const { t, i18n } = useTranslation(APP)
+  const result = useQuery({ queryKey: ['qb', 'attempt-result', state.attemptId], queryFn: () => readAttemptResult(state.attemptId!),
+    enabled: !!state.attemptId, retry: false })
+  const quiz = useQuiz(state.publicationId, country)
+  const r = result.data ?? null
+  const passed = state.passed
+  return (
+    <>
+      <EntityLead id="become-sponsor-title" square avatar={<BrandMark className="size-full" />} name={brandName(i18n.language)}
+        note={r?.submittedAt ? t('result.lead', { when: monthDay(r.submittedAt, i18n.language, true) }) : undefined} />
+      {(r?.name ?? quiz.data?.name) && (
+        <p className="mt-1.5 text-[17px] leading-snug font-bold" data-testid="become-sponsor-quiz-name">{r?.name ?? quiz.data?.name}</p>
+      )}
+      <div className="border-border mt-3.5 border-t" aria-hidden />
+      {!r ? (
+        <Loading className="py-5"><Bone.Bar title width={50} /></Loading>
+      ) : (
+        <div className="flex items-center gap-4 py-5">
+          <span aria-hidden className={cn('flex size-13 shrink-0 items-center justify-center rounded-full',
+            passed ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+            {passed ? <Check className="size-[26px]" strokeWidth={2.6} /> : <Minus className="size-[26px]" />}
+          </span>
+          <p className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[30px] leading-none font-extrabold tabular-nums" data-testid="become-sponsor-score"
+              data-passed={passed ? 'true' : 'false'}>
+              {r.score ?? 0}{' '}
+              <span className="text-muted-foreground text-[17px] font-semibold">
+                {t('result.outOf', { full: r.fullScore ?? 0,
+                  verdict: passed ? t('result.verdictPassed') : t('result.verdictFailed') })}
+              </span>
+            </span>
+            <span className="text-muted-foreground text-sm" data-testid="become-sponsor-score-line">{scoreLine(t, r)}</span>
+          </p>
+        </div>
+      )}
+      <div className="border-border border-t" aria-hidden />
+      {!passed && r && r.passScore !== null && (
+        <div className="flex flex-col gap-1 py-4" data-testid="become-sponsor-gap">
+          <b className="text-[16px]">{t('become.sponsor.gap', { count: Math.max(0, r.passScore - (r.score ?? 0)) })}</b>
+          <span className="text-muted-foreground text-[14px] leading-[1.6]">{t('become.sponsor.gapHint')}</span>
+        </div>
+      )}
     </>
+  )
+}
+
+/** ㉕+f: not passed; again as often as wanted, each time shuffled anew (the server's), or the video again. */
+function Failed({ state, code, onRewatch }: { state: BecomeSponsorState; code: string | null; onRewatch: () => void }) {
+  const { t } = useTranslation(APP)
+  const start = useStartAttempt()
+  return (
+    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-failed">
+      <ResultHead state={state} country={null} />
+      {start.isError && (
+        <Alert variant="destructive" className="mt-3" data-testid="become-sponsor-start-error">
+          <AlertDescription>{playProblemText(start.error)}</AlertDescription>
+        </Alert>
+      )}
+      <Foot>
+        {/* Another round carries the code the page came with (decision 3: the code scanned decides); without one,
+            the server carries the last round's. */}
+        <Button className={MAIN_PILL} disabled={start.isPending}
+          onClick={() => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code })}
+          data-testid="become-sponsor-retry">
+          {start.isPending && <Spinner />}
+          {start.busy ? t('play.busy') : t('become.sponsor.retry')}
+        </Button>
+        <button type="button" className={OUTLINE} onClick={onRewatch} data-testid="become-sponsor-rewatch">
+          {t('become.sponsor.rewatch')}
+        </button>
+      </Foot>
+    </section>
+  )
+}
+
+/** ㉕+d (then ㉕+e once mailed): passed, whose Sponsor, the fee credit, and the way on to a computer. */
+function Passed({ state }: { state: BecomeSponsorState }) {
+  const { t } = useTranslation(APP)
+  return (
+    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-passed">
+      <ResultHead state={state} country={null} />
+      <div className={cn(TINT, 'mt-4')} data-testid="become-sponsor-box">
+        <TintRow testId="become-sponsor-operator" icon={<Check className="text-primary" strokeWidth={2.6} />}
+          title={t('become.sponsor.passedTitle')}
+          text={[t('become.sponsor.willBecome', { operator: state.operatorName ?? '' }), operatorLine(t, state)]
+            .filter(Boolean).join(' ')} />
+        <GrantRow state={state} />
+      </div>
+      <OnComputer />
+      <Foot>
+        {state.attemptId && (
+          <Link to={reviewPath(state.attemptId)} onNavigate={() => openReviewFromResult(state.attemptId!)}
+            className={OUTLINE} data-testid="become-sponsor-review">
+            {t('become.sponsor.review')}
+          </Link>
+        )}
+      </Foot>
+    </section>
+  )
+}
+
+/** ㉕+g: a Sponsor already; the Sponsor's work is on a computer. */
+function AlreadySponsor({ state }: { state: BecomeSponsorState }) {
+  const { t } = useTranslation(APP)
+  return (
+    <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-already">
+      {state.codeOperatorName && <RefBand operator={state.codeOperatorName} />}
+      <span aria-hidden className="bg-primary text-primary-foreground mt-4 flex size-13 items-center justify-center rounded-full">
+        <Check className="size-[26px]" strokeWidth={2.6} />
+      </span>
+      <h1 id="become-sponsor-title" className="pt-4 text-[24px] leading-[1.35] font-extrabold">
+        {t('become.sponsor.alreadyTitle', { operator: state.operatorName ?? '' })}
+      </h1>
+      <p className="text-muted-foreground pt-1.5 text-[15px] leading-[1.6]">{t('become.sponsor.already')}</p>
+      <OnComputer />
+    </section>
+  )
+}
+
+/**
+ * "发到我的邮箱，在电脑上打开" (㉕+d ㉕+g; sent, ㉕+e), or the Sponsor pages' address to type on a computer with the same
+ * address. The mail's link signs in once within 30 minutes (decision 5).
+ */
+function OnComputer() {
+  const { t } = useTranslation(APP)
+  const { email } = useAuth()
+  const masked = maskedAddress(email)
+  const send = useMutation({ mutationFn: sendSponsorLink })
+  const [copied, setCopied] = useState(false)
+  const site = `${window.location.host}${SPONSOR_SITE_PATH}`
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${SPONSOR_SITE_PATH}/`)
+      setCopied(true)
+    } catch {
+      // Not allowed here: the address stays on the screen to type.
+    }
+  }
+  return (
+    <section className="flex flex-col gap-3 pt-5" data-testid="become-sponsor-computer">
+      <div className="flex flex-col gap-0.5">
+        <b className="text-[16px]">{t('become.sponsor.nextTitle')}</b>
+        <span className="text-muted-foreground text-[14px] leading-[1.6]">{t('become.sponsor.nextText')}</span>
+      </div>
+      {send.isSuccess ? (
+        <>
+          <div className="border-border flex gap-3 rounded-[14px] border p-3.5" data-testid="become-sponsor-sent">
+            <Mail aria-hidden className="text-primary mt-0.5 size-5 shrink-0" />
+            <span className="flex flex-col gap-0.5">
+              <b className="text-[15px]">{t('become.sponsor.sentTitle', { email: masked })}</b>
+              <span className="text-muted-foreground text-[13px] leading-[1.55]">{t('become.sponsor.sent')}</span>
+            </span>
+          </div>
+          <Button variant="outline" className={OUTLINE} disabled={send.isPending} onClick={() => send.mutate()}
+            data-testid="become-sponsor-resend">
+            {send.isPending && <Spinner />}
+            {t('become.sponsor.resend')}
+          </Button>
+        </>
+      ) : (
+        <Button className={MAIN_PILL} disabled={send.isPending} onClick={() => send.mutate()} data-testid="become-sponsor-mail">
+          {send.isPending ? <Spinner /> : <Mail aria-hidden />}
+          {t('become.sponsor.mail')}
+        </Button>
+      )}
+      {send.isError && (
+        <Alert variant="destructive" data-testid="become-sponsor-mail-error">
+          <AlertDescription>{problemText(send.error)}</AlertDescription>
+        </Alert>
+      )}
+      <p className="text-muted-foreground pt-1 text-[14px]">{t('become.sponsor.orBrowser')}</p>
+      <div className="border-border flex items-center gap-2 rounded-[12px] border py-1.5 pr-1.5 pl-3.5" data-testid="become-sponsor-site">
+        <span className="flex-1 truncate font-mono text-[15px]" data-testid="become-sponsor-site-address">{site}</span>
+        <Button variant="ghost" size="sm" onClick={() => void copy()} data-testid="become-sponsor-copy">
+          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          {t(copied ? 'become.sponsor.copied' : 'become.sponsor.copy')}
+        </Button>
+      </div>
+      {masked && <p className="text-muted-foreground text-[13px]" data-testid="become-sponsor-same-email">
+        {t('become.sponsor.sameEmail', { email: masked })}</p>}
+    </section>
   )
 }

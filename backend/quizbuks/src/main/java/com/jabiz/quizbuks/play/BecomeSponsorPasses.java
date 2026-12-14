@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * Q124: the record of a person's first pass of the gate quiz ({@link QbPlay#SPONSOR_GATE_PASS}). The finishing of an
- * attempt that carries a round (only the gate quiz's do) and passed announces {@value #PASSED_EVENT} in its own
+ * attempt of the publication the parameter names that passed announces {@value #PASSED_EVENT} in its own
  * transaction (no statement more for any other attempt); {@value #RECORD} ({@code internal()}) reads the attempt again
  * and writes the person's row once. The row outlives the publication: when the official quiz is published again and
  * the parameter names the new one, a pass of the earlier one still opens the Sponsor entry and keeps its push code's
@@ -87,8 +87,13 @@ public final class BecomeSponsorPasses {
         ctx.put("passRecorded", true);
     }
 
-    /** Whether the finished attempt is a pass of the gate quiz (it carries a round), to be announced. */
-    static boolean announces(EntityInstance attempt, boolean passed) {
-        return passed && attempt != null && attempt.get("round") != null;
+    /**
+     * Whether the finished attempt is a pass of the gate quiz, to be announced: it carries a round and is of the
+     * publication the parameter names (Q126: the official Sponsor's quizzes that may be retaken carry rounds too).
+     */
+    static boolean announces(EntityInstance attempt, boolean passed, Object gatePublication) {
+        return passed && attempt != null && attempt.get("round") != null && gatePublication != null
+            && String.valueOf(gatePublication).strip().equalsIgnoreCase(String.valueOf((Object) attempt.get(
+                "publicationId")));
     }
 }

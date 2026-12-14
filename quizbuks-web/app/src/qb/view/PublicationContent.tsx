@@ -185,7 +185,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     </>
   ) : sponsor && (
     <>
-      <SponsorPicture avatar={p.sponsorAvatar} name={sponsor} />
+      {/* Q126 (㉕+): the official Sponsor is headed with the platform's mark, not a letter. */}
+      {p.officialPublisher ? <BrandMark className="size-10 shrink-0" />
+        : <SponsorPicture avatar={p.sponsorAvatar} name={sponsor} />}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px] leading-5 font-bold" data-testid="detail-sponsor">{sponsor}</span>
         {second && <span className="text-muted-foreground truncate text-[13px] leading-[18px]"
@@ -348,13 +350,17 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       pass: draft && !(Number(p.passScore) > 0) ? '–' : p.passScore, full: p.fullScore }),
       'detail-rule-pass'] as [string, ReactNode, string]]),
     [t('start.rules.time'), t('start.rules.timeOf', { time: duration(p.timeLimitSec) }), 'detail-rule-time'],
-    [t('start.rules.tries'), t('start.rules.once'), 'detail-rule-tries'],
+    // Q126 (㉕+): a quiz that may be tried again after a fail says so in place of one per person.
+    [t('start.rules.tries'), t(p.retakes ? 'start.rules.retakes' : 'start.rules.once'), 'detail-rule-tries'],
     ...(p.entryFee ? [[t('start.rules.fee'), formatKudos(p.entryFee), 'detail-entry-fee'] as [string, ReactNode, string]] : []),
   ]
   // Boards ② ㊹b ㉕b: the label at the left, the value at the right (right-aligned when it wraps), 10 px above and below;
   // the platform's own quiz in 14.5 px.
   const rowClass = cn('flex justify-between gap-4 border-b py-2.5 leading-5 last:border-b-0', official ? 'text-[14.5px]' : 'text-[15px]')
   const noReward = !!official && !survey && !positive(p.maxReward)
+  // Q126 (prototype check of ②): a quiz that pays nothing but gives something for passing (a skill point, an
+  // achievement) lists that only: no "0 – 50 分 没有奖励" row under it.
+  const bandsHidden = !survey && !positive(p.maxReward) && !!outcome
   // ㊹b ㉕b draw no line between the blocks; ② does.
   const divider = official ? null : <Divider />
 
@@ -403,7 +409,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
             data-testid="detail-reward">
             {outcome}
             {noReward && <p className="text-muted-foreground text-[13px]" data-testid="detail-no-reward">{official!.noReward}</p>}
-            {!noReward && rewardRows.length > 0 && (
+            {!noReward && !bandsHidden && rewardRows.length > 0 && (
               <dl className="flex flex-col" data-testid="detail-tiers" aria-label={t('detail.tiers')}>
                 {rewardRows.map(([label, value, testId, none], index) => (
                   <div key={index} className={rowClass} data-testid={testId} data-none={none || undefined}>

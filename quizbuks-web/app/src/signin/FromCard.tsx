@@ -7,6 +7,7 @@ import { useMainlandChina } from '../qb/region'
 import { itemPage } from '../routes'
 import { readSharedPublication } from '../share/share'
 import { FitLine } from './FitLine'
+import { BecomeSponsorAbove, leadsToBecomeSponsor } from '../become/SignedOut'
 
 /**
  * Above the sign-in form (boards ㉞ and ㉞b, v144; Q122b): a person sent to sign in from a quiz (`next=/p/<id>`) sees
@@ -15,6 +16,12 @@ import { FitLine } from './FitLine'
  * cannot be read, sees the slogan (㉞). Nothing is drawn while the quiz is on its way.
  */
 export function SignInAbove({ next }: { next: string | null }) {
+  // Q124 (㉕+b): signing in on the way to becoming a Sponsor.
+  if (leadsToBecomeSponsor(next)) return <BecomeSponsorAbove next={next!} />
+  return <QuizAbove next={next} />
+}
+
+function QuizAbove({ next }: { next: string | null }) {
   const { t } = useTranslation(APP)
   const item = next ? itemPage(next.split('?')[0]) : null
   const publicationId = item?.page === 'p' ? item.id : null

@@ -2,7 +2,7 @@
 // pages show of it, its mark (an SVG in the --qb-* tokens of its site.css), its stylesheet and its icons.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { loadBrand, publicBrand } from '../../brands/brand.mjs'
+import { iconLinks, loadBrand, publicBrand, socialImage } from '../../brands/brand.mjs'
 
 const brand = loadBrand()
 
@@ -19,3 +19,11 @@ export const BRAND_CSS = readFileSync(join(brand.dir, 'site.css'), 'utf8')
 
 /** The folder of the brand's icons, copied into the site. */
 export const BRAND_PUBLIC = join(brand.dir, 'public')
+
+/** The tab and home-screen icons of a page under `base` (the brand's favicons, else its app icon). */
+export function brandIcons(base) {
+  return iconLinks(brand, base).join('\n    ')
+}
+
+/** The brand's image for links shared to social networks (og:image), a file of BRAND_PUBLIC. */
+export const BRAND_SOCIAL_IMAGE = socialImage(brand)

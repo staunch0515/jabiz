@@ -29,13 +29,14 @@ export function useStartAttempt() {
     return () => controller.abort()
   }, [])
   const mutation = useMutation({
-    mutationFn: (start: string | { publicationId: string; language: string | null; playback?: Playback | null }) => {
-      const { publicationId, language, playback } = typeof start === 'string'
-        ? { publicationId: start, language: null, playback: null } : start
+    mutationFn: (start: string | { publicationId: string; language: string | null; playback?: Playback | null
+      pushCode?: string | null }) => {
+      const { publicationId, language, playback, pushCode } = typeof start === 'string'
+        ? { publicationId: start, language: null, playback: null, pushCode: null } : start
       // One key for this start and its retries. Each click is a new start: the server keeps one attempt per taker
       // and publication (its unique key) and a second start continues the one in progress.
       const key = crypto.randomUUID()
-      return retryWhenBusy(() => startAttempt(publicationId, key, language, playback),
+      return retryWhenBusy(() => startAttempt(publicationId, key, language, playback, pushCode),
         { onBusy: setBusy, signal: page.current?.signal })
     },
     onSuccess: (output) => {

@@ -104,6 +104,23 @@ describe('the start page (Q121b, board ②)', () => {
       .toEqual(['PDF', 'ARTICLE', 'LINK'])
   })
 
+  it('Q126 (㉕+): the official Sponsor is headed with the platform\'s mark, others with their picture', () => {
+    const { unmount } = page({ ...VIEW, officialPublisher: true } as PublicationView)
+    expect(within(screen.getByTestId('detail-author-row')).getByTestId('brand-mark')).toBeInTheDocument()
+    unmount()
+    page(VIEW)
+    expect(within(screen.getByTestId('detail-author-row')).queryByTestId('brand-mark')).toBeNull()
+  })
+
+  it('Q126 (②): a quiz paying nothing that lights a skill point lists that, without the "没有奖励" band row', () => {
+    page({ ...VIEW, maxReward: '0', rewardMethod: 'PLATFORM', retakes: true } as PublicationView,
+      { tiers: [{ fromScore: 0, toScore: 100, reward: '0' }] as unknown as Parameters<typeof PublicationContent>[0]['tiers'] })
+    expect(screen.getByTestId('detail-reward')).toHaveTextContent('普洱茶')
+    expect(screen.queryByTestId('detail-tiers')).toBeNull()
+    expect(screen.getByTestId('detail-reward')).not.toHaveTextContent('没有奖励')
+    expect(screen.getByTestId('detail-rule-tries')).toHaveTextContent('没合格可以再挑战，次数不限')
+  })
+
   it('says what a pass earns: the prize, the skill point it lights and the node\'s achievement', () => {
     page()
     const outcome = screen.getByTestId('detail-outcome')

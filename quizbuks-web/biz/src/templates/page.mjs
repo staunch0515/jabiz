@@ -2,7 +2,7 @@
 // Everything the content gives is escaped; the few places that take markup (a paragraph with a link) are rendered by
 // the template itself. No inline scripts or styles: the platform's content security policy allows neither.
 
-import { BRAND, brandMark } from '../brand.mjs'
+import { BRAND, BRAND_SOCIAL_IMAGE, brandIcons, brandMark } from '../brand.mjs'
 
 const PAGE_PATH = { home: '', maps: 'maps/', sponsors: 'sponsors/', takers: 'takers/', surveys: 'surveys/',
   pricing: 'pricing/', contact: 'contact/' }
@@ -378,10 +378,9 @@ export function renderPage(ctx) {
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${siteUrl}${pagePath(language, page, base)}" />
     <meta property="og:locale" content="${{ en: 'en_US', zh: 'zh_CN', ja: 'ja_JP' }[language]}" />
-    <meta property="og:image" content="${siteUrl}${base}icon-512.png" />
+    <meta property="og:image" content="${siteUrl}${base}${BRAND_SOCIAL_IMAGE}" />
     <link rel="canonical" href="${siteUrl}${pagePath(language, page, base)}" />
-    <link rel="icon" type="image/png" href="${base}icon-192.png" />
-    <link rel="apple-touch-icon" href="${base}icon-192.png" />
+    ${brandIcons(base)}
     ${alternates}
     <link rel="alternate" hreflang="x-default" href="${siteUrl}${pagePath('en', page, base)}" />
     <link rel="stylesheet" href="${assets.css}" />

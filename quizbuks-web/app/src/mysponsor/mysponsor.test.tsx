@@ -36,8 +36,8 @@ interface Server {
   unverifiedJoin?: boolean
   /** The join answers once this settles. */
   holdJoin?: Promise<void>
-  /** The Sponsor gate is set up and the caller has lit its node (㉕d); otherwise it is not set up (no apply button). */
-  gateLit?: boolean
+  /** Q124: the gate quiz is set up (`qb.app.become-sponsor`'s `gated`); otherwise the page says it is not open. */
+  gated?: boolean
 }
 
 /** The server as the app sees it, for a verified taker who may also be a sponsor. Records what was posted. */
@@ -95,10 +95,15 @@ function server(options: Server = {}) {
       case '/api/queries/qb.app.sponsor-publications':
         return json(200, { items: publications, offset: 0, limit: 100 })
       case '/api/queries/qb.app.platform-gates':
-        return json(200, { items: options.gateLit
-          ? [{ gate: 'sponsor-apply', enabled: true, gateOpen: true, litAt: '2026-10-30T05:00:00Z', treeId: 't-1',
-            nodeId: 'n-1', treeName: { zh: '平台的技能图' }, nodeName: { zh: '成为发起方' }, publicationId: null }]
-          : [], offset: 0, limit: 2 })
+        return json(200, { items: [], offset: 0, limit: 2 })
+      case '/api/queries/qb.app.become-sponsor': {
+        const account = options.account === undefined ? ACCOUNT : options.account
+        return json(200, { items: [{ gated: options.gated ?? false, publicationId: options.gated ? 'gate-1' : null,
+          attemptId: null, attemptStatus: null, passed: false, round: null, passedAt: null, codeGiven: false,
+          codeActive: null, codeOperatorName: null, operatorName: 'Capitals Partners', operatorIntro: null,
+          operatorPlatform: false, operatorReason: 'PLATFORM',
+          sponsorStatus: account ? account.reviewStatus : null }], offset: 0, limit: 1 })
+      }
       case '/api/queries/qb.sponsor.analytics.trend':
         return json(200, { items: [{ day: '2026-10-30', completions: 4, passes: 3, spent: 300 },
           { day: '2026-10-31', completions: 5, passes: 3, spent: 300 }], offset: 0, limit: 10 })
@@ -228,13 +233,12 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(openSponsorConsole).not.toHaveBeenCalled()
   })
 
-  it('takes a Sponsor from "Become a Sponsor" to their own page, never to applying', async () => {
+  it('shows a Sponsor already that they are one, with nothing to challenge (Q124 ㉕+g)', async () => {
     server({ account: { ...ACCOUNT, joined: false } })
     window.history.replaceState(null, '', '/become-sponsor')
     render(<App />)
-    expect(await screen.findByTestId('my-sponsor')).toBeInTheDocument()
-    expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
-    expect(screen.queryByTestId('become-sponsor-challenge')).toBeNull()
+    expect(await screen.findByTestId('become-sponsor-already')).toBeInTheDocument()
+    expect(screen.queryByTestId('become-sponsor-start')).toBeNull()
   })
 
   it('pauses and resumes a publication after asking, and not one an administrator paused', async () => {
@@ -284,39 +288,24 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(await screen.findByRole('option', { name: 'Sponsor' })).toBeInTheDocument()
   })
 
-  it('tells a Taker who is no Sponsor what opens applying, and says why when the join is refused (F-S2c2b)',
-    async () => {
-    const api = server({ account: null, refuseJoin: true, gateLit: true })
+  it('leads a Taker who is no Sponsor from the settings to "成为发起方" (Q123a ㉖+, Q124)', async () => {
+    server({ account: null, gated: true })
     window.history.replaceState(null, '', '/settings')
     render(<App />)
-    // Q123a (Q4, a move): the settings have a row to "成为发起方" (㉕), where applying now is.
     const row = await screen.findByTestId('account-menu-become-sponsor')
     expect(row).toHaveAttribute('href', '/become-sponsor')
     await userEvent.click(row)
-    const section = await screen.findByTestId('become-sponsor-page')
-    // The node lit (㉕d), yet the guard refuses (say, the lighting revoked meanwhile): the page says why.
-    await userEvent.click(await within(section).findByTestId('become-sponsor-apply'))
-    expect(await within(section).findByTestId('become-sponsor-refused')).toBeInTheDocument()
-    expect(within(section).queryByTestId('become-sponsor-onboarding')).toBeNull()
-    expect(api.joined()).toBe(1)
+    // Q124: the challenge comes first; joining the Sponsor entry is after the pass (become-sponsor.test.tsx).
+    expect(await screen.findByTestId('become-sponsor-start')).toBeInTheDocument()
     await expectAccessible()
   })
 
-  it('offers no apply button while the gate is not set up (B-02)', async () => {
+  it('offers nothing to challenge while the gate quiz is not set up (B-02)', async () => {
     server({ account: null })
     window.history.replaceState(null, '', '/become-sponsor')
     render(<App />)
     expect(await screen.findByTestId('become-sponsor-not-open')).toBeInTheDocument()
-    expect(screen.queryByTestId('become-sponsor-apply')).toBeNull()
-  })
-
-  it('applies once the gate is open: the Sponsor sign-in is added and the console is linked', async () => {
-    const api = server({ account: null, gateLit: true })
-    window.history.replaceState(null, '', '/become-sponsor')
-    render(<App />)
-    await userEvent.click(await screen.findByTestId('become-sponsor-apply'))
-    expect(await screen.findByTestId('become-sponsor-onboarding')).toHaveAttribute('href', '/sponsor/onboarding')
-    expect(api.joined()).toBe(1)
+    expect(screen.queryByTestId('become-sponsor-start')).toBeNull()
   })
 
   it('shows nothing of it to a Sponsor', async () => {

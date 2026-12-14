@@ -50,12 +50,19 @@ public final class AttemptResults {
      * @param passScore  the publication's pass mark; null for a survey
      * @param questions  once finished: the questions in the attempt's order, each option by its position
      * @param result     once finished: per question, the positions chosen and the correct ones (none for a survey)
+     * @param rightCount   Q126: once finished, how many questions were right (null for a survey and for an attempt
+     *                     finished before Q126)
+     * @param retakeable   Q126: a fail that may be tried again ({@link Retakes}): {@code questions} and {@code result}
+     *                     are then empty (neither the correct answers nor the explanations), only the count is told
+     * @param retakeOpen   Q126: {@code retakeable} and the publication takes a new attempt now (live and within its time):
+     *                     the page offers 再挑战 only then (once it has ended, only the video stays)
      */
     public record ResultOutput(String attemptId, UUID publicationId, String name, String status, String kind,
         Instant deadline, Instant serverTime, Integer score, Integer fullScore, Integer passScore, Boolean passed, BigDecimal reward,
         String rewardStatus, List<AttemptProcesses.QuestionView> questions,
         List<AttemptFinishing.QuestionOutput> result, String rewardMethod, CashView cash, RedeemView redeem,
-        DigitalView digital, Instant startedAt, Instant submittedAt, LightingView lighting) {}
+        DigitalView digital, Instant startedAt, Instant submittedAt, LightingView lighting, Integer rightCount,
+        boolean retakeable, boolean retakeOpen) {}
 
     /**
      * Q121c: the node the publication is bound to, as the pass lit it (③; the requester, 2026-12-03: only that node, the
@@ -215,12 +222,16 @@ public final class AttemptResults {
         QuizSnapshot snapshot = PlaySteps.forAttempt(PlaySteps.snapshot(ctx), attempt);
         EntityInstance card = first(ctx, CARD);
         boolean finished = AttemptStatus.finished(attempt.get("status"));
+        // Q126: a fail that may be retaken shows neither the questions nor the result (its stored result is empty).
+        boolean provisional = Retakes.provisionalFail(attempt);
+        boolean shown = finished && !provisional;
         Integer passScore = snapshot.survey() || card == null ? null : PlaySteps.integer(card.get("passScore"));
-        List<AttemptProcesses.QuestionView> questions = finished
+        List<AttemptProcesses.QuestionView> questions = shown
             ? AttemptProcesses.questions(snapshot, Answers.fromJson(attempt.get("optionOrder"))) : List.of();
         // Q81 (D-Q81-5): the result's rows follow the attempt's questions, so a row's position is its number to the
         // taker (the row keeps the version's number for the statistics).
-        List<Scoring.QuestionResult> rows = finished ? Scoring.fromJson(attempt.get("result")) : List.of();
+        List<Scoring.QuestionResult> rows = shown && attempt.get("result") != null
+            ? Scoring.fromJson(attempt.get("result")) : List.of();
         List<AttemptFinishing.QuestionOutput> result = new java.util.ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
             Scoring.QuestionResult question = rows.get(i);
@@ -240,7 +251,9 @@ public final class AttemptResults {
             card == null || card.get("rewardMethod") == null ? RewardMethod.PLATFORM : card.get("rewardMethod"),
             cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, attempt)),
             digital(first(ctx, DIGITAL), company(ctx), prizeName(card, attempt)), PlaySteps.instant(attempt.get("startedAt")),
-            PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx)));
+            PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx),
+            finished ? number(attempt.get("rightCount")) : null, provisional,
+            provisional && Retakes.open(card, ctx.opTime())));
     }
 
     /** A finished, passed attempt of a Taker on a card bound to a node (a Sponsor's challenge lights the Sponsor's). */

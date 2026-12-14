@@ -66,6 +66,8 @@ events AS (
     WHERE a.{{QbAttempt.onBehalfOf}} IS NULL AND a.{{QbAttempt.publisherKind}} = 'SPONSOR'
       AND a.{{QbAttempt.publisherId}} = (SELECT userId FROM sponsor)
       AND a.{{QbAttempt.status}} <> 'IN_PROGRESS' AND a.{{QbAttempt.submittedAt}} IS NOT NULL
+      -- Q126: a fail that may be retaken is not a record (play.Retakes); only the passing round is.
+      AND (a.{{QbAttempt.round}} IS NULL OR a.{{QbAttempt.passed}} IS TRUE)
     UNION ALL
     SELECT 'PRIZE', 'REDEEM:' || CAST(r.{{QbRedemption.redemptionId}} AS text), r.{{QbRedemption.dueAt}},
            CAST(coalesce(k.{{QbPublicationCard.prizeName}}, r.{{QbRedemption.description}}) AS text), CAST(NULL AS text),

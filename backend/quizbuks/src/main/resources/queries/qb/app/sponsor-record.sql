@@ -42,6 +42,8 @@ mine AS (
     FROM {{QbAttempt}} m
     WHERE m.{{QbAttempt.onBehalfOf}} IS NULL AND m.{{QbAttempt.publisherKind}} = 'SPONSOR'
       AND m.{{QbAttempt.publisherId}} = (SELECT userId FROM sponsor)
+      -- Q126: a fail that may still be retaken (it has a round, play.Retakes) is no record until a pass replaces it.
+      AND (m.{{QbAttempt.round}} IS NULL OR m.{{QbAttempt.status}} = 'IN_PROGRESS' OR m.{{QbAttempt.passed}} IS TRUE)
 ),
 prizes AS (
     SELECT r.{{QbRedemption.status}} IN ('REDEEMED') AS got, r.{{QbRedemption.status}} IN ('DUE', 'CLAIMED') AS open

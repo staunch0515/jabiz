@@ -1,29 +1,43 @@
-# The mark and the app icons (Q113 §9.5): a large white tick on the accent colour. Drawn on the 24 grid of the
-# prototype the client approved (tick M6 12.5 l4 4 8-9, stroke 2.8; the page mark's square has corners of 7) and
-# scaled to each size, so every file shows the same tick.
-ACCENT, WHITE = "#0F6B5C", "#FFFFFF"
-TICK, STROKE = "M6 12.5l4 4 8-9", 2.8
+# The mark and the app icons (2026-12-14, the requester: 「quizbuks的logo更换成这一套。」 and then 「最后决定，用这个。」):
+# the three-colour checkmark logo set in checkmark-logo/ (its README: the lower field is knowledge #264653, the upper
+# achievement #33B977, the check learning #E9C46A; do not recolour, stretch or rotate; on dark backgrounds use
+# logo-white; at least 16 px). Every file here is that set's own artwork, its paths copied as they are, never redrawn:
+# - icon-master.svg   ← svg/logo-primary.svg (the rounded square in three colours; the set's android-chrome)
+# - icon-maskable.svg ← svg/app-icon-maskable.svg (full bleed, the check inside the safe zone)
+# - icon-store.svg    ← svg/app-icon.svg (full bleed and opaque; the OS rounds the corners)
+# - ../mark.svg       ← svg/logo-tight.svg (the square without padding), each of its three paths painted with a brand
+#   token: brand.css and site.css give the set's colours in the light appearance and, in the dark, white fields with
+#   the check left transparent, which is logo-white (its one path is the two fields' paths together).
+import re
+
+SET = "checkmark-logo/svg"
+# The tokens of the mark's paths, by the colour the set gives each.
+TOKENS = {"#264653": "--qb-mark-knowledge", "#33B977": "--qb-mark-achievement", "#E9C46A": "--qb-mark-learning"}
 
 
-def tick(size, colour):
-    s = size / 24
-    return (f'<path d="{TICK}" transform="scale({s:.4f})" fill="none" stroke="{colour}" stroke-width="{STROKE}" '
-            f'stroke-linecap="round" stroke-linejoin="round"/>')
+def read(name):
+    return open(f"{SET}/{name}.svg").read()
 
 
-def svg(size, body):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}">{body}</svg>\n'
+def without_title(svg):
+    # The set's files are role="img" with a title; the icons are rendered to PNGs and the page's mark is decorative.
+    svg = re.sub(r"<title>.*?</title>", "", svg)
+    return re.sub(r' role="img" aria-label="[^"]*"', "", svg).strip() + "\n"
 
 
-# App icon (PWA 192/512, Android launcher and splash, iOS splash): the launcher's rounded square as before (rx 224).
-open("icon-master.svg", "w").write(svg(1024, f'<rect width="1024" height="1024" rx="224" fill="{ACCENT}"/>' + tick(1024, WHITE)))
-# Maskable and store: full bleed. The tick's farthest point with its stroke is 380 of 1024 from the centre, inside the
-# maskable circle of 80 % (radius 410).
-open("icon-maskable.svg", "w").write(svg(1024, f'<rect width="1024" height="1024" fill="{ACCENT}"/>' + tick(1024, WHITE)))
-open("icon-store.svg", "w").write(svg(1024, f'<rect width="1024" height="1024" fill="{ACCENT}"/>' + tick(1024, WHITE)))
-# The page's mark: 48 grid, the brand's tokens (brand.css and site.css give both).
+open("icon-master.svg", "w").write(without_title(read("logo-primary")))
+open("icon-maskable.svg", "w").write(without_title(read("app-icon-maskable")))
+open("icon-store.svg", "w").write(without_title(read("app-icon")))
+
+tight = read("logo-tight")
+view_box = re.search(r'viewBox="([^"]+)"', tight).group(1)
+paths = re.findall(r'<path fill="(#[0-9A-Fa-f]{6})" d="([^"]+)"/>', tight)
+assert sorted(colour for colour, _ in paths) == sorted(TOKENS), paths
+# The white version is the two fields: the check is what is left out of it.
+white = re.search(r' d="([^"]+)"', read("logo-white")).group(1)
+fields = dict((colour, d) for colour, d in paths)
+assert white == fields["#33B977"] + fields["#264653"], "logo-white is not the set's two fields"
 open("../mark.svg", "w").write(
-    '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">\n'
-    '  <rect width="48" height="48" rx="14" fill="var(--qb-mark)"/>'
-    f'<path d="{TICK}" transform="scale(2)" fill="none" stroke="var(--qb-mark-foreground)" stroke-width="{STROKE}" '
-    'stroke-linecap="round" stroke-linejoin="round"/>\n</svg>\n')
+    f'<svg viewBox="{view_box}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">\n'
+    + "".join(f'  <path fill="var({TOKENS[colour]})" d="{d}"/>\n' for colour, d in paths)
+    + "</svg>\n")

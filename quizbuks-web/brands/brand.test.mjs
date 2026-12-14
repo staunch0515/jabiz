@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
-import { BRANDS_DIR, brandIds, loadBrand, problems } from './brand.mjs'
+import { BRANDS_DIR, brandIds, iconLinks, loadBrand, problems, socialImage } from './brand.mjs'
 
 const WEB = join(BRANDS_DIR, '..')
 
@@ -121,4 +121,38 @@ test('the support address and the site of a profile are refused when they could 
     assert.deepEqual(found({ supportEmail }).map((p) => p.split(':')[0]), ['supportEmail'], supportEmail)
   }
   assert.deepEqual(found({ siteUrl: 'https://www.example.co.jp', supportEmail: 'help+qb@mail.example.co.jp' }), [])
+})
+
+// 2026-12-14 (the requester: 「quizbuks的logo更换成这一套。」): QuizBuks's pages take the logo set's favicons and its
+// social preview; a profile without them (sample) keeps its app icon.
+test('the pages link the logo set\'s favicons and social preview when the profile has them', () => {
+  assert.deepEqual(iconLinks(loadBrand('quizbuks'), '/taker/'), [
+    '<link rel="icon" href="/taker/favicon.ico" sizes="48x48" />',
+    '<link rel="icon" href="/taker/favicon.svg" type="image/svg+xml" />',
+    '<link rel="apple-touch-icon" href="/taker/apple-touch-icon.png" />',
+  ])
+  assert.equal(socialImage(loadBrand('quizbuks')), 'social-preview-1200x630.png')
+  assert.deepEqual(iconLinks(loadBrand('sample')), [
+    '<link rel="icon" type="image/png" href="/icon-192.png" />',
+    '<link rel="apple-touch-icon" href="/icon-192.png" />',
+  ])
+  assert.equal(socialImage(loadBrand('sample')), 'icon-512.png')
+})
+
+test('QuizBuks\'s mark is the logo set\'s three paths, in its colours on the light page and logo-white on the dark', () => {
+  const mark = readFileSync(join(BRANDS_DIR, 'quizbuks', 'mark.svg'), 'utf8')
+  const set = readFileSync(join(BRANDS_DIR, 'quizbuks', 'source', 'checkmark-logo', 'svg', 'logo-tight.svg'), 'utf8')
+  const paths = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(paths(mark), paths(set))
+  const colours = { 'qb-mark-knowledge': '#264653', 'qb-mark-achievement': '#33b977', 'qb-mark-learning': '#e9c46a' }
+  const white = { 'qb-mark-knowledge': '#ffffff', 'qb-mark-achievement': '#ffffff', 'qb-mark-learning': 'transparent' }
+  for (const file of ['brand.css', 'site.css']) {
+    const css = readFileSync(join(BRANDS_DIR, 'quizbuks', file), 'utf8')
+    for (const [token, colour] of Object.entries(colours)) assert.equal(tokens(css, 'light')[token], colour, `${file} ${token}`)
+  }
+  const site = tokens(readFileSync(join(BRANDS_DIR, 'quizbuks', 'site.css'), 'utf8'), 'dark')
+  for (const [token, colour] of Object.entries(white)) assert.equal(site[token], colour, `site.css dark ${token}`)
+  const app = readFileSync(join(BRANDS_DIR, 'quizbuks', 'brand.css'), 'utf8')
+  const dark = app.slice(app.indexOf('.dark'))
+  for (const [token, colour] of Object.entries(white)) assert.match(dark, new RegExp(`--${token}: ${colour};`), `brand.css dark ${token}`)
 })

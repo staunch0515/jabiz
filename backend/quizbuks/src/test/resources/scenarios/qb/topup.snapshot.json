@@ -165,6 +165,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 2
     }, {
       "attemptId" : "#uuid:17",
@@ -195,6 +199,10 @@
       "videoEnded" : null,
       "playbackStatus" : null,
       "onBehalfOf" : null,
+      "pushCode" : null,
+      "trialKey" : null,
+      "round" : null,
+      "rightCount" : "2",
       "version" : 3
     } ],
     "QbReconRun" : [ {
