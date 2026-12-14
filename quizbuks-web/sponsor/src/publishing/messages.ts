@@ -152,7 +152,6 @@ export const publishingEn = {
     period: '{{start}} – {{end}}',
     notSet: 'Not set',
     noLimit: 'No limit',
-    challenge: { note: 'This is a challenge: no reward, answered only by the Sponsors of the same operator, and a pass lights the node (rewards, audience, referrals and the like do not apply).' },
     gain: {
       lights_one: 'A pass lights {{count}} skill on “{{tree}}”:', lights_other: 'A pass lights {{count}} skills on “{{tree}}”:',
       achievements: 'and grants the achievement {{names}}.',
@@ -1009,7 +1008,6 @@ export const publishingZh: typeof publishingEn = {
     period: '{{start}} – {{end}}',
     notSet: '未设置',
     noLimit: '不限',
-    challenge: { note: '这是挑战：没有奖励，只由同一运营商的发起方作答，合格即点亮节点（奖励、受众、推荐等设置不适用）。' },
     gain: {
       lights_one: '合格后点亮「{{tree}}」的 {{count}} 个技能点：', lights_other: '合格后点亮「{{tree}}」的 {{count}} 个技能点：',
       achievements: '并得到成就{{names}}。',
@@ -1868,7 +1866,6 @@ export const publishingJa: typeof publishingEn = {
     period: '{{start}} – {{end}}',
     notSet: '未設定',
     noLimit: '上限なし',
-    challenge: { note: 'チャレンジです。報酬はなく、同じ運営パートナーの主催者だけが回答します。合格するとノードが点灯します（報酬・対象者・紹介などの設定はありません）。' },
     gain: {
       lights_one: '合格すると「{{tree}}」のスキル {{count}} 個が点灯：', lights_other: '合格すると「{{tree}}」のスキル {{count}} 個が点灯：',
       achievements: 'さらに実績{{names}}を獲得。',

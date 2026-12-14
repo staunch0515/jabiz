@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { DataTable, EXTENSION_NAMESPACE, PageHeader, UserName, useAuth, useLanguage, type ColumnDef } from '@jabiz/admin'
-import { CopyTemplateButton, CreateTemplateButton } from './TreeActions'
+import { CreateTemplateButton } from './TreeActions'
 import { EmptyState, LoadFailed, StatusBadge } from './components'
 import { useLabels, usePaged, when } from './hooks'
 import { DICTIONARY, PATH, PERMISSION } from './ids'
@@ -68,9 +68,8 @@ export default function TreesPage() {
         description={operator ? t('trees.operatorDescription') : t('trees.description')}
         actions={(
           <span className="flex flex-wrap gap-2">
-            {/* F-S3e: a new platform template (its writers), an operator's copy of one (its members). */}
+            {/* F-S3e: a new platform template (its writers). Q125c: operators copy no template any more. */}
             {!operator && can(PERMISSION.treePlatformWrite) && <CreateTemplateButton />}
-            {operator && can(PERMISSION.treeEdit) && <CopyTemplateButton />}
             {can(PERMISSION.treeStateRead) && (
               <Link to={PATH.treeSupport} className={linkClass} data-testid="tree-support-link">{t('trees.support.title')}</Link>
             )}

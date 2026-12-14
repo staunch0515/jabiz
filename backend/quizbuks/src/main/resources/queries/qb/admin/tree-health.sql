@@ -40,10 +40,10 @@ FROM (
         AND tn.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}} AND tn.{{QbTreeNode.active}}
     JOIN {{QbAttempt}} a ON a.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
         AND a.{{QbAttempt.passed}} AND a.{{QbAttempt.status}} <> 'IN_PROGRESS'
-    WHERE c.{{QbPublicationCard.treeNodeId}} IS NOT NULL
+    WHERE c.{{QbPublicationCard.treeNodeId}} IS NOT NULL AND a.{{QbAttempt.onBehalfOf}} IS NULL
       AND NOT EXISTS (
           SELECT 1 FROM {{QbTreeLit}} l
-          WHERE l.{{QbTreeLit.subjectKind}} = CASE WHEN a.{{QbAttempt.onBehalfOf}} IS NULL THEN 'USER' ELSE 'SPONSOR' END
+          WHERE l.{{QbTreeLit.subjectKind}} = 'USER'
             AND l.{{QbTreeLit.subjectId}} = a.{{QbAttempt.userId}}
             AND l.{{QbTreeLit.treeId}} = c.{{QbPublicationCard.treeId}}
             AND l.{{QbTreeLit.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
@@ -53,7 +53,7 @@ FROM (
           SELECT max(r.{{QbTreeLitRevocation.revokedAt}})
           FROM {{QbTreeLitRevocation}} r
           JOIN {{QbTreeLit}} l ON CAST(l.{{QbTreeLit.litId}} AS text) = r.{{QbTreeLitRevocation.litId}}
-          WHERE l.{{QbTreeLit.subjectKind}} = CASE WHEN a.{{QbAttempt.onBehalfOf}} IS NULL THEN 'USER' ELSE 'SPONSOR' END
+          WHERE l.{{QbTreeLit.subjectKind}} = 'USER'
             AND l.{{QbTreeLit.subjectId}} = a.{{QbAttempt.userId}}
             AND l.{{QbTreeLit.treeId}} = c.{{QbPublicationCard.treeId}}
             AND l.{{QbTreeLit.nodeId}} = c.{{QbPublicationCard.treeNodeId}}), '-infinity')
@@ -77,19 +77,13 @@ WHERE v.{{QbTreeVersion.status}} = 'REVIEW'
 HAVING count(*) > 0
 UNION ALL
 -- GATE_INVALID (F-S2c): a gate parameter that names no node to light (tree.TreeGates.names: a node in effect of a
--- platform map Takers light, as <treeId>/<nodeId>; F-S4b: for the reward methods' gates, TreeGates.namesForSponsors:
--- of a platform template Sponsors light): the feature it opens is closed to everyone.
+-- platform map Takers light, as <treeId>/<nodeId>): the feature it opens is closed to everyone. Q125c: the reward
+-- methods' and AI's gates of Sponsors are no gates any more (the operator's review opens them), so they are not checked.
 SELECT CAST('GATE_INVALID' AS varchar(30)), CAST(count(*) AS numeric)
 FROM {{SysParam}} p
 WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.referrer-node',
                                   'qb.tree.gate.benefit-provider-node', 'qb.tree.gate.benefit-sponsor-node',
-                                  'qb.tree.gate.digital-prize-node', 'qb.tree.gate.offline-redeem-node',
-                                  'qb.tree.gate.platform-kudos-node', 'qb.tree.gate.cash-node',
-                                  'qb.tree.gate.ai-node', 'qb.tree.gate.scholar-node')
-  -- Q119v: a blank one of the gates an unset parameter leaves open is unset, not invalid.
-  AND NOT (p.{{SysParam.paramKey}} IN ('qb.tree.gate.platform-kudos-node', 'qb.tree.gate.cash-node',
-                                      'qb.tree.gate.ai-node')
-           AND btrim(coalesce(CAST(p.{{SysParam.value}} AS text), '')) = '')
+                                  'qb.tree.gate.scholar-node')
   AND NOT EXISTS (
       SELECT 1 FROM {{QbTree}} t
       JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text)
@@ -97,10 +91,7 @@ WHERE p.{{SysParam.paramKey}} IN ('qb.tree.gate.referrer-node',
         AND CAST(t.{{QbTree.treeId}} AS text) = split_part(p.{{SysParam.value}}, '/', 1)
         AND tn.{{QbTreeNode.nodeId}} = split_part(p.{{SysParam.value}}, '/', 2)
         AND t.{{QbTree.ownerKind}} = 'PLATFORM'
-        AND t.{{QbTree.subjectKind}} = CASE WHEN p.{{SysParam.paramKey}} IN ('qb.tree.gate.digital-prize-node',
-                                            'qb.tree.gate.offline-redeem-node', 'qb.tree.gate.platform-kudos-node',
-                                            'qb.tree.gate.cash-node', 'qb.tree.gate.ai-node')
-                                       THEN 'SPONSOR' ELSE 'TAKER' END
+        AND t.{{QbTree.subjectKind}} = 'TAKER'
         AND t.{{QbTree.status}} = 'ACTIVE' AND tn.{{QbTreeNode.active}})
 HAVING count(*) > 0
 UNION ALL

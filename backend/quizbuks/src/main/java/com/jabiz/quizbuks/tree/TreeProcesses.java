@@ -62,28 +62,24 @@ import java.util.UUID;
  * Knowledge graphs' definitions, versions and review (F-S2a, docs/quizbuks/plans/impl/F-S2.md §4):
  * <ul>
  *   <li>{@value #CREATE}: a Sponsor's own graph (lit by Takers, at most {@code qb.tree.sponsor.max-trees}), or a
- *       platform's template (lit by Takers or by Sponsors), with its first draft;</li>
- *   <li>{@value #COPY}: an operator's copy of a template lit by Sponsors, keeping the template's node ids (one copy
- *       per template and operator);</li>
+ *       platform's template (lit by Takers; Q125c: no new graph is lit by Sponsors), with its first draft;</li>
  *   <li>{@value #SAVE}: the whole draft (its name and every node), giving every problem the rules find; a version in
  *       review goes back to its draft (the review is withdrawn);</li>
- *   <li>{@value #ADOPT}: an operator's copy takes, node by node, the template's version in effect;</li>
  *   <li>{@value #SUBMIT} / {@value #WITHDRAW}: the draft goes to review (a Sponsor's to their operator, an operator's
  *       copy to another member of it, a template to another administrator) and comes back;</li>
  *   <li>{@value #APPROVAL_RESULT}: run as the system for the approval events: puts the version in effect or sends it
  *       back;</li>
  *   <li>{@value #RETIRE}: the graph is shown to nobody new and none of its nodes is lit any more.</li>
  * </ul>
- * Who may edit a graph is checked here, by its owner (any other caller finds no graph: 404). Locks: an operator's
+ * Q125c (the requester, 2026-12-13) took the operators' copying and adopting of templates lit by Sponsors away; copies
+ * made before stay as they are, edited and reviewed as before. Who may edit a graph is checked here, by its owner (any other caller finds no graph: 404). Locks: an operator's
  * membership (shared), then {@code qb.tree-owner:<owner>} (creating), then {@code qb.tree:<graph>}, all before any
  * publication's.
  */
 public final class TreeProcesses {
 
     public static final String CREATE = "QB_TREE_CREATE";
-    public static final String COPY = "QB_TREE_COPY";
     public static final String SAVE = "QB_TREE_DRAFT_SAVE";
-    public static final String ADOPT = "QB_TREE_ADOPT";
     public static final String SUBMIT = "QB_TREE_SUBMIT";
     public static final String WITHDRAW = "QB_TREE_WITHDRAW";
     public static final String APPROVAL_RESULT = "QB_TREE_APPROVAL_RESULT";
@@ -93,8 +89,8 @@ public final class TreeProcesses {
 
     /**
      * @param ownerKind   {@code SPONSOR} (the caller's own graph) or {@code PLATFORM} (a template)
-     * @param subjectKind who lights a template's nodes ({@code TAKER} or {@code SPONSOR}); a Sponsor's graph is lit
-     *                    by Takers whatever is given
+     * @param subjectKind who lights a template's nodes: {@code TAKER} (or none); Q125c refuses {@code SPONSOR}. A
+     *                    Sponsor's graph is lit by Takers whatever is given
      * @param name        the graph's name by language
      * @param kind        (S13c) the first draft's kind, {@code KNOWLEDGE} or {@code TIERS} ({@link TreeRules#KINDS};
      *                    only a Sponsor's own graph may be a tier graph); none is {@code KNOWLEDGE}
@@ -107,9 +103,6 @@ public final class TreeProcesses {
             this(ownerKind, subjectKind, name, description, null);
         }
     }
-
-    /** @param templateTreeId the platform's template to copy (lit by Sponsors) */
-    public record CopyInput(@NotBlank String templateTreeId) {}
 
     /**
      * A node of a draft.
@@ -158,9 +151,6 @@ public final class TreeProcesses {
         }
     }
 
-    /** @param nodeIds the template's nodes to take: as the template has them in effect, or gone when it has not */
-    public record AdoptInput(@NotBlank String treeId, Long baseRevision, @NotNull List<String> nodeIds) {}
-
     public record TreeInput(@NotBlank String treeId, Long baseRevision) {}
 
     /** A problem the rules find in a draft, on a node (none for the graph). */
@@ -202,8 +192,6 @@ public final class TreeProcesses {
     }
     static final String DEFS = "defs";
     static final String OWNED = "owned";
-    static final String TEMPLATE = "template";
-    static final String TEMPLATE_DEFS = "templateDefs";
     static final String GRAPHS = "graphs";
     static final String GRAPH_DEFS = "graphDefs";
     static final String ASSIGNMENT = "assignment";
@@ -215,8 +203,6 @@ public final class TreeProcesses {
     static final String REQUEST = "request";
     static final String DECISIONS = "decisions";
     static final String FIRST = "first";
-    /** More of the graph's fields a save writes with its revision. */
-    static final String TOUCH = "touch";
 
     private TreeProcesses() {}
 
@@ -267,9 +253,11 @@ public final class TreeProcesses {
             }
         } else if (QbTrees.PLATFORM.equals(input.ownerKind())) {
             requirePlatform(ctx);
-            subject = input.subjectKind();
-            if (!QbTrees.SUBJECTS.contains(subject)) {
-                throw rule("subjectKind", TreeCodes.STATE, "A template is lit by Takers or by Sponsors",
+            // Q125c (the requester, 2026-12-13): a new template is lit by Takers; Sponsors light no maps any more.
+            subject = input.subjectKind() == null || input.subjectKind().isBlank() ? QbTrees.TAKER
+                : input.subjectKind();
+            if (!QbTrees.TAKER.equals(subject)) {
+                throw rule("subjectKind", TreeCodes.STATE, "A template is lit by Takers",
                     Map.of("subjectKind", String.valueOf(subject)));
             }
         } else {
@@ -316,80 +304,6 @@ public final class TreeProcesses {
         version.put("status", QbTrees.DRAFT);
         version.put("editedAt", ctx.opTime());
         return ctx.changes().insert(QbTrees.VERSION, version);
-    }
-
-    // ---- copy ------------------------------------------------------------------------------------------------------
-
-    public static ProcessDefinition<CopyInput, TreeOutput, ProcessContext> copy() {
-        return ProcessDefinition.define(COPY, 1, CopyInput.class, TreeOutput.class, ProcessContext.class, pb -> {
-            pb.description("Copies a platform's template lit by Sponsors as the caller's operator's own graph, keeping "
-                    + "its node ids; the copy is a draft until another member approves it.")
-                .permissions(QbPermissions.TREE_EDIT)
-                .requiresVerifiedEmail()
-                .contextFactory(TreeProcesses::start)
-                .outputMapper(ctx -> ctx.get(OUTPUT, TreeOutput.class));
-            // F-ban-coverage: a banned member's still valid token is refused before anything else.
-            CallerChecks.refuseBanned(pb);
-            OperatorChecks.member(pb);
-            pb.step("Lock the operator's graphs", HoldLock.<ProcessContext>exclusive(
-                    ctx -> QbTrees.ownerLockName(QbTrees.OPERATOR, OperatorChecks.operatorId(ctx))))
-                .step("Load the template and the operator's copies", QueryEntities.<ProcessContext>all(
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> byIds("treeId",
-                        ctx.get(INPUT, CopyInput.class).templateTreeId()), TEMPLATE),
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.And(List.of(
-                            new QueryPredicate.In("ownerKind", List.of(QbTrees.OPERATOR)),
-                            new QueryPredicate.In("ownerId", List.of(OperatorChecks.operatorId(ctx))),
-                            new QueryPredicate.In("templateTreeId",
-                                List.of(ctx.get(INPUT, CopyInput.class).templateTreeId())))))
-                        .limit(1).build(), OWNED)))
-                .step("Load the template's version in effect", QueryEntities.<ProcessContext>all(
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.VERSION), ctx -> byIds("versionId",
-                        templateVersionId(ctx)), VERSIONS),
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_DEF), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("versionId", ids(templateVersionId(ctx))))
-                        .limit(Integer.MAX_VALUE).build(), TEMPLATE_DEFS)))
-                .compute("Copy the template", (metadata, ctx) -> copied(ctx));
-        });
-    }
-
-    private static Object templateVersionId(ProcessContext ctx) {
-        EntityInstance template = first(ctx, TEMPLATE);
-        return template == null ? null : template.get("currentVersionId");
-    }
-
-    static void copied(ProcessContext ctx) {
-        EntityInstance template = first(ctx, TEMPLATE);
-        EntityInstance version = first(ctx, VERSIONS);
-        if (template == null || !QbTrees.PLATFORM.equals(template.get("ownerKind"))
-            || !QbTrees.SPONSOR.equals(template.get("subjectKind")) || !QbTrees.ACTIVE.equals(template.get("status"))
-            || version == null) {
-            throw rule("templateTreeId", TreeCodes.NOT_A_TEMPLATE, "Only a platform's template in effect whose nodes "
-                + "Sponsors light is copied", Map.of());
-        }
-        if (first(ctx, OWNED) != null) {
-            throw rule("templateTreeId", TreeCodes.COPY_EXISTS, "The operator has a copy of this template",
-                Map.of("treeId", String.valueOf(first(ctx, OWNED).id())));
-        }
-        Map<String, Object> tree = new LinkedHashMap<>();
-        tree.put("ownerKind", QbTrees.OPERATOR);
-        tree.put("ownerId", OperatorChecks.operatorId(ctx));
-        tree.put("subjectKind", QbTrees.SPONSOR);
-        tree.put("templateTreeId", String.valueOf(template.id()));
-        tree.put("templateVersionNo", version.get("versionNo"));
-        tree.put("status", QbTrees.ACTIVE);
-        tree.put("createdAt", ctx.opTime());
-        tree.put("createdBy", ctx.request().actorId());
-        tree.put("revision", BigDecimal.ONE);
-        Object treeId = ctx.changes().insert(QbTrees.TREE, tree);
-        Object versionId = insertVersion(ctx, treeId, 1, i18n(version.get("name")), i18n(version.get("description")));
-        for (EntityInstance def : list(ctx, TEMPLATE_DEFS)) {
-            insertDef(ctx, versionId, def.get("nodeId"), i18n(def.get("name")), i18n(def.get("description")),
-                String.valueOf((Object) def.get("condition")), AccountEditing.number(def.get("seq")),
-                grantOf(def), certificateOf(def), null);
-        }
-        ctx.put(OUTPUT, new TreeOutput(String.valueOf(treeId), String.valueOf(versionId), 1, QbTrees.DRAFT, 1,
-            Map.of(), List.of(), null, null));
     }
 
     /** F-S4b: a node definition's grant, none for no grant. */
@@ -586,8 +500,6 @@ public final class TreeProcesses {
     }
 
     static final String GRANT_PARAMS = "grantParams";
-    /** F-S4b: set while taking a template's nodes into a copy, whose grants then come from the template. */
-    static final String ADOPTING = "adopting";
 
     /** F-S4b: the most a node may grant, from {@link #loadRules}; none while the parameter is not published. */
     private static BigDecimal maxGrant(ProcessContext ctx) {
@@ -871,19 +783,19 @@ public final class TreeProcesses {
                 problems.add(new Problem(order.get(i), TreeCodes.NAME_REQUIRED, Map.of()));
             }
         }
-        // F-S4b: the grants. A copy keeps what its draft (or version in effect) has, whatever is given, except while
-        // taking its template's nodes; a problem says a different one was given.
+        // F-S4b: the grants. A copy keeps what its draft (or version in effect) has, whatever is given; a problem says
+        // a different one was given.
         Map<String, BigDecimal> kept = new HashMap<>();
         EntityInstance had = open(ctx) != null ? open(ctx) : version(ctx, QbTrees.IN_EFFECT);
         if (had != null) {
             defsOf(ctx, had).forEach(def -> kept.put(String.valueOf((Object) def.get("nodeId")), grantOf(def)));
         }
-        boolean copy = QbTrees.OPERATOR.equals(tree.get("ownerKind")) && !ctx.contains(ADOPTING);
+        boolean copy = QbTrees.OPERATOR.equals(tree.get("ownerKind"));
         Map<String, BigDecimal> grants = new LinkedHashMap<>();
         for (int i = 0; i < input.nodes().size(); i++) {
             grants.put(order.get(i), input.nodes().get(i).grantAmount());
         }
-        problems.addAll(ctx.contains(ADOPTING) ? List.of() : grantProblems(ctx, tree, grants, kept));
+        problems.addAll(grantProblems(ctx, tree, grants, kept));
         // F-S5a: the certificates, likewise: a copy keeps what its draft (or version in effect) has.
         Map<String, Map<String, String>> keptCertificates = new HashMap<>();
         if (had != null) {
@@ -894,8 +806,7 @@ public final class TreeProcesses {
         for (int i = 0; i < input.nodes().size(); i++) {
             certificates.put(order.get(i), input.nodes().get(i).certificateNames());
         }
-        problems.addAll(ctx.contains(ADOPTING) ? List.of() : certificateProblems(tree, certificates,
-            keptCertificates));
+        problems.addAll(certificateProblems(tree, certificates, keptCertificates));
         // Q118a2: the achievements a Sponsor's nodes grant, from their catalog; the certificate is then the
         // achievement's name (its content), whatever names were given.
         Map<String, String> achievementIds = new LinkedHashMap<>();
@@ -951,9 +862,7 @@ public final class TreeProcesses {
                     : storable(node.certificateNames()),
                 catalog.containsKey(achievementIds.get(order.get(i))) ? achievementIds.get(order.get(i)) : null);
         }
-        @SuppressWarnings("unchecked")
-        Map<String, Object> more = ctx.contains(TOUCH) ? (Map<String, Object>) ctx.get(TOUCH) : Map.of();
-        long revision = touch(ctx, more);
+        long revision = touch(ctx, Map.of());
         ctx.put(OUTPUT, new TreeOutput(String.valueOf(tree.id()), String.valueOf(versionId), versionNo,
             QbTrees.DRAFT, revision, Map.copyOf(newIds), views(problems), null, null));
     }
@@ -1079,89 +988,6 @@ public final class TreeProcesses {
                 TreeCondition.parse(parse(String.valueOf((Object) def.get("condition")))));
         }
         return conditions;
-    }
-
-    // ---- adopt -----------------------------------------------------------------------------------------------------
-
-    public static ProcessDefinition<AdoptInput, TreeOutput, ProcessContext> adopt() {
-        return ProcessDefinition.define(ADOPT, 1, AdoptInput.class, TreeOutput.class, ProcessContext.class, pb -> {
-            pb.description("Takes into an operator's copy, node by node, its template's version in effect: a node "
-                    + "the template has as the template has it, one it no longer has out of the copy's draft.")
-                .permissions(QbPermissions.TREE_EDIT)
-                .requiresVerifiedEmail()
-                .contextFactory(TreeProcesses::start)
-                .outputMapper(ctx -> ctx.get(OUTPUT, TreeOutput.class));
-            // F-ban-coverage: a banned member's or Sponsor's still valid token is refused before anything else.
-            CallerChecks.refuseBanned(pb);
-            pb.step("Draw", RandomBytesStep.class, new RandomBytesStep.Metadata(RANDOM, 32));
-            loadGraph(pb);
-            pb.step("Load the template", QueryEntities.<ProcessContext>of(QbTrees.defaultDataset(QbTrees.TREE),
-                    ctx -> byIds("treeId", first(ctx, TREE).get("templateTreeId")), TEMPLATE))
-                .step("Load the template's version in effect", QueryEntities.<ProcessContext>all(
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.VERSION), ctx -> byIds("versionId",
-                        templateVersionId(ctx)), FIRST),
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_DEF), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("versionId", ids(templateVersionId(ctx))))
-                        .limit(Integer.MAX_VALUE).build(), TEMPLATE_DEFS)));
-            loadRules(pb);
-            pb.compute("Take the template's nodes", (metadata, ctx) -> adopted(ctx))
-                .step("Withdraw the review", WithdrawApproval.<ProcessContext>when(
-                    ctx -> ctx.contains(WITHDRAW_REVIEW), TreeApprovals.SUBJECT, TreeProcesses::reviewedVersionId))
-                // F-S2b2: the reminder of the review, when one was sent, goes with it.
-                .step("Close the reminder", CloseTasks.<ProcessContext>cancel(ctx -> TreeUpkeep.reminderSource(
-                    ctx.contains(WITHDRAW_REVIEW) ? reviewedVersionId(ctx) : "none")));
-        });
-    }
-
-    static void adopted(ProcessContext ctx) {
-        AdoptInput input = ctx.get(INPUT, AdoptInput.class);
-        current(ctx, input.baseRevision());
-        requireActive(ctx);
-        EntityInstance tree = first(ctx, TREE);
-        EntityInstance templateVersion = first(ctx, FIRST);
-        if (!QbTrees.OPERATOR.equals(tree.get("ownerKind")) || templateVersion == null) {
-            throw rule(null, TreeCodes.NOT_A_TEMPLATE, "Only an operator's copy takes its template's nodes",
-                Map.of());
-        }
-        Map<String, EntityInstance> template = new LinkedHashMap<>();
-        list(ctx, TEMPLATE_DEFS).forEach(def -> template.put(String.valueOf((Object) def.get("nodeId")), def));
-        EntityInstance base = open(ctx) != null ? open(ctx) : version(ctx, QbTrees.IN_EFFECT);
-        Map<String, Map<String, Object>> draft = new LinkedHashMap<>();
-        for (EntityInstance def : defsOf(ctx, base)) {
-            draft.put(String.valueOf((Object) def.get("nodeId")), fields(def));
-        }
-        for (String nodeId : input.nodeIds()) {
-            EntityInstance taken = template.get(nodeId);
-            if (taken == null) {
-                draft.remove(nodeId);
-            } else {
-                draft.put(nodeId, fields(taken));
-            }
-        }
-        // Written as a save of the whole draft would be.
-        List<NodeInput> nodes = new ArrayList<>();
-        draft.forEach((nodeId, def) -> nodes.add(new NodeInput(nodeId, null, i18n(def.get("name")),
-            i18n(def.get("description")), parse(String.valueOf(def.get("condition"))),
-            def.get("grantAmount") == null ? null : new BigDecimal(def.get("grantAmount").toString()),
-            def.get("certificateNames") == null ? null : i18n(def.get("certificateNames")))));
-        ctx.put(ADOPTING, true);
-        ctx.put(INPUT, new SaveInput(input.treeId(), input.baseRevision(), i18n(base.get("name")),
-            i18n(base.get("description")), nodes));
-        // The copy has now taken the template up to its version in effect (what it took or left is in its versions),
-        // written with the save's own change to the graph.
-        ctx.put(TOUCH, Map.of("templateVersionNo", templateVersion.get("versionNo")));
-        saved(ctx);
-    }
-
-    private static Map<String, Object> fields(EntityInstance def) {
-        Map<String, Object> fields = new HashMap<>();
-        fields.put("name", def.get("name"));
-        fields.put("description", def.get("description"));
-        fields.put("condition", def.get("condition"));
-        fields.put("grantAmount", def.get("grantAmount"));
-        fields.put("certificateNames", def.get("certificateNames"));
-        fields.put("achievementId", def.get("achievementId"));
-        return fields;
     }
 
     // ---- submit ----------------------------------------------------------------------------------------------------
@@ -1668,8 +1494,6 @@ public final class TreeProcesses {
             ctx.put(TREE_ID, save.treeId());
         } else if (input instanceof TreeInput tree) {
             ctx.put(TREE_ID, tree.treeId());
-        } else if (input instanceof AdoptInput adopt) {
-            ctx.put(TREE_ID, adopt.treeId());
         }
         return ctx;
     }

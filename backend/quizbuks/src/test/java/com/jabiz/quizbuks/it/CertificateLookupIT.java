@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Looking a certificate up (F-S5a, docs/quizbuks/plans/impl/F-S5.md §2.4): the platform's administrators find any by its
  * number or its holder, with the state of its lighting; an operator's members find only those of the maps they look
- * after (their copies and their Sponsors' maps), never another operator's or the platform's.
+ * after (their Sponsors' maps), never another operator's or the platform's.
  */
 class CertificateLookupIT extends NodeCertificateItSupport {
 
@@ -24,16 +24,38 @@ class CertificateLookupIT extends NodeCertificateItSupport {
         return Map.of("filters", List.of(Map.of("field", "verifyKey", "op", "eq", "value", key)), "limit", 100);
     }
 
+    /**
+     * A Sponsor's own map of one node issuing a certificate, reviewed by {@code reviewer}, a live publication bound to
+     * it, and the Taker {@code takerName} passing it: the Taker's certificate as written.
+     */
+    private Map<String, Object> litOwnMap(String owner, String reviewer, String name, String takerName) {
+        String token = sponsorToken(owner);
+        Map<String, Object> tree = run(com.jabiz.quizbuks.tree.TreeProcesses.CREATE, token, body("ownerKind",
+            "SPONSOR", "name", name(name + " graph")));
+        Map<String, Object> node = node(null, "own", "Own", all(passed()));
+        node.put("certificateNames", names(name + " certificate"));
+        Map<String, Object> saved = save(token, tree, List.of(node));
+        decide(reviewer, submit(token, saved).get("approvalRequestId"), "APPROVE", null);
+        @SuppressWarnings("unchecked")
+        String ownNode = ((Map<String, String>) saved.get("nodeIds")).get("own");
+        String publication = liveBound(owner, unique(name), String.valueOf(tree.get("treeId")), ownNode,
+            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0))));
+        String taker = newTaker(takerName, "JP");
+        assertThat(play(taker, publication, true, true)).containsEntry("passed", true);
+        deliverEvents();
+        return only(certificateRows(taker));
+    }
+
     @Test
     void theAdministratorFindsAnyCertificateByItsNumberAndAnOperatorOnlyItsOwn() {
-        Map<String, Object> start = node(null, "start", "Getting started", all(passed()));
-        start.put("certificateNames", names("Getting started"));
-        Copy copy = copy(List.of(start, node(null, "next", "Running a quiz", all(lit("start", true), passed()))));
-        String sponsor = sponsorOf(copy.operator(), "s-fs5a-lookup");
-        pass(sponsor, liveBound(copy.operator().leadId(), unique("FS5a lookup"), copy.treeId(), copy.start(),
-            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0)))));
-        Map<String, Object> copysRow = only(certificateRows(sponsor));
-        String copysKey = (String) copysRow.get("verify_key");
+        // Q125c: Sponsors light no node; the operator's certificate is a Taker's of its Sponsor's own map.
+        NewOperator operator = officialOperator("FS5a lookup");
+        String member = memberSession(operator.leadId(), operator.operatorId());
+        String sponsor = sponsorOf(operator, "s-fs5a-lookup");
+        Map<String, Object> ownRow = litOwnMap(sponsor, member, "FS5a lookup", "fs5a-lookup-cat");
+        String ownKey = (String) ownRow.get("verify_key");
+        String cat = String.valueOf(ownRow.get("user_id"));
+        String treeId = String.valueOf(ownRow.get("tree_id"));
 
         // A Taker's certificate of the platform's own map.
         Gate gate = gate(names("Platform"));
@@ -42,58 +64,45 @@ class CertificateLookupIT extends NodeCertificateItSupport {
         String platformsKey = (String) only(certificateRows(ann)).get("verify_key");
 
         // The platform's administrators: by number, with the state of the lighting; by holder.
-        assertThat(items("qb.admin.certificates", reader(), byKey(copysKey))).singleElement().satisfies(row ->
-            assertThat(row).containsEntry("source", "NODE").containsEntry("subjectKind", "SPONSOR")
-                .containsEntry("userId", sponsor).containsEntry("treeId", copy.treeId())
-                .containsEntry("revokedAt", null).containsEntry("shared", true)
-                .containsEntry("issuerName", copysRow.get("issuer_name")));
+        assertThat(items("qb.admin.certificates", reader(), byKey(ownKey))).singleElement().satisfies(row ->
+            assertThat(row).containsEntry("source", "NODE").containsEntry("subjectKind", "USER")
+                .containsEntry("userId", cat).containsEntry("treeId", treeId)
+                .containsEntry("revokedAt", null)
+                .containsEntry("issuerName", ownRow.get("issuer_name")));
         assertThat(items("qb.admin.certificates", reader(), Map.of("params", Map.of("userId", ann))))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("verifyKey", platformsKey)
                 .containsEntry("subjectKind", "USER"));
-        revoke(copysRow.get("lit_id"));
-        assertThat(items("qb.admin.certificates", reader(), byKey(copysKey))).singleElement().satisfies(row ->
+        revoke(ownRow.get("lit_id"));
+        assertThat(items("qb.admin.certificates", reader(), byKey(ownKey))).singleElement().satisfies(row ->
             assertThat(row.get("revokedAt")).isNotNull());
         assertThat(items("qb.admin.certificates", reader(), byKey("0".repeat(32)))).isEmpty();
 
-        // The operator's member: the copy's certificate (and its Sponsor), not the platform's map's.
-        String member = memberSession(copy.operator().leadId(), copy.operator().operatorId());
-        assertThat(items("qb.operator.certificates", member, byKey(copysKey))).singleElement().satisfies(row ->
-            assertThat(row).containsEntry("userId", sponsor).containsEntry("treeId", copy.treeId())
-                .containsEntry("holderName", copysRow.get("holder_name")));
+        // The operator's member: its Sponsor's map's certificate, not the platform's map's.
+        assertThat(items("qb.operator.certificates", member, byKey(ownKey))).singleElement().satisfies(row ->
+            assertThat(row).containsEntry("userId", cat).containsEntry("treeId", treeId)
+                .containsEntry("holderName", ownRow.get("holder_name")));
         assertThat(items("qb.operator.certificates", member, byKey(platformsKey))).isEmpty();
         assertThat(items("qb.operator.certificates", member, Map.of("params", Map.of("userId", ann)))).isEmpty();
 
         // Another operator's member finds neither.
         NewOperator other = officialOperator("FS5a lookup other");
         String stranger = memberSession(other.leadId(), other.operatorId());
-        assertThat(items("qb.operator.certificates", stranger, byKey(copysKey))).isEmpty();
+        assertThat(items("qb.operator.certificates", stranger, byKey(ownKey))).isEmpty();
         assertThat(items("qb.operator.certificates", stranger, byKey(platformsKey))).isEmpty();
-        assertThat(items("qb.operator.certificates", stranger, Map.of("params", Map.of("userId", sponsor)))).isEmpty();
+        assertThat(items("qb.operator.certificates", stranger, Map.of("params", Map.of("userId", cat)))).isEmpty();
 
         // The platform's own operator looks after the Sponsors who signed up by themselves: it finds a certificate of
-        // such a Sponsor's own map (below) and still not the copy's.
+        // such a Sponsor's own map (below) and still not another operator's Sponsor's.
         String platformMember = platformOperatorMember();
-        assertThat(items("qb.operator.certificates", platformMember, byKey(copysKey))).isEmpty();
+        assertThat(items("qb.operator.certificates", platformMember, byKey(ownKey))).isEmpty();
     }
 
     @Test
     void anOperatorFindsTheCertificatesOfItsSponsorsOwnMaps() {
         String owner = newSponsor("fs5a-lookup-owner");
-        String token = sponsorToken(owner);
-        Map<String, Object> tree = run(com.jabiz.quizbuks.tree.TreeProcesses.CREATE, token, body("ownerKind",
-            "SPONSOR", "name", name("Lookup graph")));
-        Map<String, Object> node = node(null, "own", "Own", all(passed()));
-        node.put("certificateNames", names("Own certificate"));
-        Map<String, Object> saved = save(token, tree, List.of(node));
-        decide(platformOperatorMember(), submit(token, saved).get("approvalRequestId"), "APPROVE", null);
-        @SuppressWarnings("unchecked")
-        String ownNode = ((Map<String, String>) saved.get("nodeIds")).get("own");
-        String publication = liveBound(owner, unique("Lookup"), String.valueOf(tree.get("treeId")), ownNode,
-            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0))));
-        String bob = newTaker("fs5a-lookup-bob", "JP");
-        assertThat(play(bob, publication, true, true)).containsEntry("passed", true);
-        deliverEvents();
-        String key = (String) only(certificateRows(bob)).get("verify_key");
+        Map<String, Object> written = litOwnMap(owner, platformOperatorMember(), "Lookup", "fs5a-lookup-bob");
+        String bob = String.valueOf(written.get("user_id"));
+        String key = (String) written.get("verify_key");
 
         // The Sponsor has no operator of their own but the platform's: its member finds it, another operator's not.
         assertThat(items("qb.operator.certificates", platformOperatorMember(), byKey(key))).singleElement()

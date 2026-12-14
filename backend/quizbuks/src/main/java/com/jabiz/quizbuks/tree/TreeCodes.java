@@ -11,10 +11,6 @@ public final class TreeCodes {
     public static final String STATE = "QB_TREE_STATE";
     /** The Sponsor has as many graphs of their own as {@code qb.tree.sponsor.max-trees} allows. */
     public static final String LIMIT = "QB_TREE_LIMIT";
-    /** Only a template of the platform whose nodes Sponsors light is copied by operators. */
-    public static final String NOT_A_TEMPLATE = "QB_TREE_NOT_A_TEMPLATE";
-    /** The operator has a copy of that template already. */
-    public static final String COPY_EXISTS = "QB_TREE_COPY_EXISTS";
     /** A draft with problems is not submitted; the problems are the rules' codes. */
     public static final String HAS_PROBLEMS = "QB_TREE_HAS_PROBLEMS";
     /** A condition that is no condition (its shape), or a node named twice in a save. */
@@ -31,7 +27,7 @@ public final class TreeCodes {
     /** F-S2b2: one's own lighting is revoked by others. */
     public static final String REVOKE_OWN = "QB_TREE_REVOKE_OWN";
 
-    public static final List<String> ALL = List.of(CHANGED, STATE, LIMIT, NOT_A_TEMPLATE, COPY_EXISTS, HAS_PROBLEMS,
+    public static final List<String> ALL = List.of(CHANGED, STATE, LIMIT, HAS_PROBLEMS,
         CONDITION_INVALID, NAME_REQUIRED, NODE_IN_USE, ALREADY_REVOKED, REVOKE_PENDING, REVOKE_OWN);
 
     private TreeCodes() {}

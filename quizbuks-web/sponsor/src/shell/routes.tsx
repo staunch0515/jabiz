@@ -28,10 +28,6 @@ import { previewOf } from '../preview/paths'
 import { BasicsRoute } from '../company/BasicsRoute'
 import { CompanyLayout } from '../company/CompanyLayout'
 import { CompanyProfilePage } from '../company/CompanyProfilePage'
-import { challengeRouteOf } from '../challenges/api'
-import { ChallengePlayPage } from '../challenges/ChallengePlayPage'
-import { ChallengeResultPage } from '../challenges/ChallengeResultPage'
-import { ChallengesPage } from '../challenges/ChallengesPage'
 import { VerificationConfirmPage } from '../verification/VerificationConfirmPage'
 import { VerificationPage } from '../verification/VerificationPage'
 import { VERIFICATION_CONFIRM_PATH } from '../verification/api'
@@ -184,19 +180,8 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (path === BILLS_PATH) return <AccountsPage focusBills />
 
   // Q79: the sponsor hub and its sections (Q119g, boards S30–S37: the row of the Sponsor's own pages under one head);
-  // the public page's statistics, a challenge answered and the company verification are pages under their tab.
+  // the public page's statistics and the company verification are pages under their tab (Q125c: no challenges).
   if (path === STATS_PATH) return <CompanyLayout><StatsPage /></CompanyLayout>
-  // F-S4c: a challenge answered, and an answered one's result, under the challenges.
-  const challenge = challengeRouteOf(path)
-  if (challenge) {
-    return (
-      <CompanyLayout>
-        {'attemptId' in challenge
-          ? <ChallengeResultPage key={challenge.attemptId} attemptId={challenge.attemptId} />
-          : <ChallengePlayPage key={challenge.publicationId} publicationId={challenge.publicationId} />}
-      </CompanyLayout>
-    )
-  }
   // F-M3: the link mailed to the company's address lands under the company verification.
   if (path === VERIFICATION_CONFIRM_PATH) return <CompanyLayout><VerificationConfirmPage search={search} /></CompanyLayout>
   const section = profileSectionOf(path)
@@ -207,7 +192,6 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
           : section === 'basics' ? <BasicsRoute />
             : section === 'page' ? <SponsorPagePage />
               : section === 'staff' ? <StaffPage />
-                : section === 'challenges' ? <ChallengesPage />
                   : section === 'verification' ? <VerificationPage />
                     : <MailServerPage />}
       </CompanyLayout>

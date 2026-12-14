@@ -3,7 +3,7 @@
 给学者与发起方看的帮助文案（三语）。帮助中心的内容存在数据库里（FAQ 为 `QbFaqEntry`），**由内容管理员在平台管理系统的"FAQ"中发布**，改了不用重新部署；这里是文案的底稿，功能改了先改这里再请内容管理员照改。
 用词照 `docs/quizbuks/glossary.md`；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-S2.md`、`operations.md` §7.27。
 
-- **可以发布**（F-S3e）：看图与编辑的页面都已上线。学者的页面：App 侧边菜单的"技能"（`/taker/maps`）、"成就"（`/taker/account/certificates`）与发起方页面上的图；发起方的页面："技能"区域的"技能图"（`/sponsor/skills`，编辑器与版本）与"成就"（`/sponsor/skills/achievements`）两个标签（旧地址 `/sponsor/publications/map` 转到 `/sponsor/skills`），发布草稿的"合格后得到"一节（选点亮的技能点），发起方名菜单的"挑战与成就"（`/sponsor/company/challenges`，挑战与发起方的证书；旧的"证书"地址转到这里）。
+- **可以发布**（F-S3e）：看图与编辑的页面都已上线。学者的页面：App 侧边菜单的"技能"（`/taker/maps`）、"成就"（`/taker/account/certificates`）与发起方页面上的图；发起方的页面："技能"区域的"技能图"（`/sponsor/skills`，编辑器与版本）与"成就"（`/sponsor/skills/achievements`）两个标签（旧地址 `/sponsor/publications/map` 转到 `/sponsor/skills`），发布草稿的"合格后得到"一节（选点亮的技能点）（发起方名菜单的"挑战与成就"已于 2026-12 撤下，旧地址转到发起方资料）。
 - **截图**：由 e2e `quizbuks-web/e2e/tests/tree-graph.spec.ts` 截取（亮色、英文界面），在 CI 的 e2e 报告（`quizbuks-e2e-report-*`）中该用例的附件：`knowledge-map-sponsor-editor.png`（编辑器）、`knowledge-map-sponsor-map.png`（生效的图与点亮人数）、`knowledge-map-taker-locked.png`（学者的图：前置未点亮的节点）、`knowledge-map-taker-lit.png`（合格后节点点亮）。页面改了，下一轮 CI 的截图随之更新；内容管理员发布条目时取最新一轮的。
 - 参数（写进文案的是缺省值，改了参数时同步改这里）：一张图至多 200 个节点（`qb.tree.max-nodes`），一位发起方至多 10 张自己的图（`qb.tree.sponsor.max-trees`，"＋ 再建一张图"另建一张）。
 - 技能图的编辑页没有"证书名称"一栏：发起方的图上，学者点亮节点得到的是该节点颁发的成就（成就的凭证就是证书，见 glossary）；旧版本里节点已有的证书名称随版本原样保留。图之间不互相引用节点，要用别处的进展就以成就作条件。
@@ -119,15 +119,15 @@ An achievement is an honour Takers earn on the way. "Skills → Achievements" (`
 
 ### 中文 · 什么是挑战？合格后得到什么？
 
-挑战是你所属运营商在平台图副本的节点上出的知识问答，只给发起方答，在发起方名菜单的"挑战与成就"里（`/sponsor/company/challenges`）。点节点可看它的状态、点亮后开放的功能（如电子奖品、到店领取的奖品）与赠送额度，以及可以开始的挑战。挑战没有奖励，每个只能答一次。合格后节点点亮：开放的奖励方式即可在发布中使用，赠送额度进入平台费账户（每个节点只赠送一次，有到期日）。不合格时请等运营商的下一场挑战。入驻申请通过后才能答。
+发起方的挑战已经撤下（2026-12）：发起方不再答题点亮节点，发起方名菜单中也没有"挑战与成就"了。要用电子奖品、到店领取的奖品、现金、合作权益或 AI 出题，在发起方名菜单的"发起方资料 › 奖励方式与功能"申请，由你的运营商审核开通。以前点亮得到的赠送额度照常使用，到期日不变。
 
 ### 日本語 · チャレンジとは？ 合格すると何が得られますか？
 
-チャレンジは、所属する運営パートナーがプラットフォームマップのコピーのノードに出すクイズで、主催者だけが回答します。主催者名のメニューの「チャレンジと実績」（`/sponsor/company/challenges`）にあります。ノードを押すと、状態、点灯で使えるようになる機能（デジタル賞品、店頭で受け取る賞品など）と付与クレジット、始められるチャレンジがわかります。チャレンジに報酬はなく、各チャレンジに回答できるのは 1 回だけです。合格するとノードが点灯し、使えるようになった報酬の方法を公開で選べるようになります。付与クレジットはプラットフォーム利用料アカウントに入ります（ノードごとに 1 回だけ、有効期限あり）。不合格のときは次のチャレンジをお待ちください。主催者の申し込みが承認されると回答できます。
+主催者のチャレンジは終了しました（2026 年 12 月）：主催者がクイズに答えてノードを点灯することはなくなり、主催者名のメニューの「チャレンジと実績」もなくなりました。デジタル賞品、店頭で受け取る賞品、現金、協賛特典、AI 出題を使いたいときは、主催者名のメニューの「主催者情報 › 賞品の種類と機能」で申請すると、運営パートナーが審査して開通します。以前の点灯で得た付与クレジットはそのまま使え、有効期限も変わりません。
 
 ### English · What is a challenge, and what does passing it give?
 
-A challenge is a quiz your operator sets on a node of its copy of a platform map, answered only by Sponsors, under "Challenges & achievements" in the menu of your Sponsor name (`/sponsor/company/challenges`). Choose a node to see its state, what lighting it opens (such as digital prizes or prizes collected in person) and its granted credit, and the challenges you can start. A challenge has no reward, and each is answered once. Passing lights the node: the reward methods it opens can be chosen for your publications, and the granted credit goes to your platform fee account (once per node; it expires). If you did not pass, wait for your operator's next challenge. You can answer once your Sponsor application is approved.
+Sponsors' challenges have ended (December 2026): Sponsors no longer answer quizzes to light nodes, and "Challenges & achievements" is no longer in the menu of your Sponsor name. To use digital prizes, prizes collected in person, cash, sponsored benefits or AI questions, apply under "Sponsor profile › Reward methods & features" in that menu; your operator reviews and opens them. Granted credit from earlier lightings stays usable until its expiry date.
 
 ## 三、怎样核实证书（F-S5）
 
@@ -156,15 +156,15 @@ The PDF is issued the first time you choose "Download the certificate (PDF)"; ev
 
 ### 中文 · 发起方的证书怎样核实与分享？
 
-发起方点亮节点（例如运营商出的挑战）得到的证书在发起方名菜单的"挑战与成就"里：可以下载 PDF（第一次下载时签发）、复制核实链接、停用与恢复分享。核实页与学者的证书相同：显示证书名称、颁发方（图的主人：平台、运营商或设置了证书的发起方）、证书上的公司名、点亮日期与状态，没有有效期；点亮被撤销显示"已收回"，账号删除后显示"没有这张证书"。发起方的证书不出现在任何公开页上，只有拿到链接的人才能看到。停用与撤销最多晚一分钟（60 秒）才在核实页上更新。
+发起方以前点亮节点（运营商出的挑战，2026-12 已撤下）得到的证书仍然有效，拿到核实链接的人照样能核实；发起方页面不再列出这些证书。核实页与学者的证书相同：显示证书名称、颁发方（图的主人：平台、运营商或设置了证书的发起方）、证书上的公司名、点亮日期与状态，没有有效期；点亮被撤销显示"已收回"，账号删除后显示"没有这张证书"。发起方的证书不出现在任何公开页上，只有拿到链接的人才能看到。撤销最多晚一分钟（60 秒）才在核实页上更新。
 你自己的图（技能 → 技能图）上，给节点选点亮后颁发的成就：点亮这个节点的学者得到这个成就，可以下载它的证书，颁发方是你的公司；这随版本一起由运营商审核。运营商的副本沿用平台模板的证书，不能改。
 
 ### 日本語 · 主催者の証明書はどう確認してもらいますか？
 
-主催者がノード（運営パートナーのチャレンジなど）を点灯して得た証明書は、主催者名のメニューの「チャレンジと実績」にあります。PDF のダウンロード（初回に発行）、確認用リンクのコピー、共有の停止と再開ができます。確認ページはテイカーの証明書と同じで、証明書の名前、発行者（マップの持ち主：プラットフォーム、運営パートナー、または証明書を設定した主催者）、証明書上の会社名、点灯日、状態を表示し、有効期限はありません。点灯が取り消されると「取り消し」、アカウントを削除すると「この証明書は見つかりません」になります。主催者の証明書はどの公開ページにも載らず、リンクを知っている人だけが見られます。共有の停止や取り消しが確認ページに反映されるまで最大 1 分（60 秒）かかります。
+主催者が以前ノードを点灯して得た証明書（運営パートナーのチャレンジ、2026 年 12 月に終了）は引き続き有効で、確認リンクを知っている人は確認できます。主催者ページにはもう表示されません。確認ページはテイカーの証明書と同じで、証明書の名前、発行者（マップの持ち主：プラットフォーム、運営パートナー、または証明書を設定した主催者）、証明書上の会社名、点灯日、状態を表示し、有効期限はありません。点灯が取り消されると「取り消し」、アカウントを削除すると「この証明書は見つかりません」になります。主催者の証明書はどの公開ページにも載らず、リンクを知っている人だけが見られます。取り消しが確認ページに反映されるまで最大 1 分（60 秒）かかります。
 自分のマップ（スキル → スキルマップ）では、ノードに点灯時に付与する実績を選べます。そのノードを点灯したテイカーはこの実績を得て、貴社名義の証明書をダウンロードできます。版と一緒に運営パートナーが審査します。運営パートナーのコピーはプラットフォームのテンプレートの証明書をそのまま使い、変更できません。
 
 ### English · How can others verify a Sponsor's certificate?
 
-The certificates a Sponsor gets by lighting a node (such as an operator's challenge) are under "Challenges & achievements" in the menu of your Sponsor name: download the PDF (issued the first time), copy the verify link, turn sharing off and on. The verify page is the same as for a Taker's certificate: its name, who issued it (the owner of the map: the platform, an operator, or a Sponsor who named a certificate), the company name on it, the day it was lit and its state, with no end date; a revoked lighting shows "Revoked", and once the account is deleted it shows "No such certificate". A Sponsor's certificate is on no public page: only someone with the link sees it. Turning sharing off, or a revocation, can take up to a minute (60 seconds) to show on the verify page.
+The certificates a Sponsor got by lighting a node earlier (an operator's challenge; challenges ended in December 2026) stay valid, and anyone with the verify link can still check them; the Sponsor app no longer lists them. The verify page is the same as for a Taker's certificate: its name, who issued it (the owner of the map: the platform, an operator, or a Sponsor who named a certificate), the company name on it, the day it was lit and its state, with no end date; a revoked lighting shows "Revoked", and once the account is deleted it shows "No such certificate". A Sponsor's certificate is on no public page: only someone with the link sees it. A revocation can take up to a minute (60 seconds) to show on the verify page.
 In your own map (Skills → Skill maps) you choose the achievement lighting a node grants: a Taker who lights it earns that achievement and can download its certificate, issued by your company; your operator reviews it with the rest of the version. An operator's copy keeps the platform template's certificate and cannot change it.

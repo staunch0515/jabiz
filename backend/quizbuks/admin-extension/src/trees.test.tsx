@@ -329,71 +329,25 @@ describe('the map editor (F-S3e)', () => {
     expect(screen.queryByTestId('tree-edit')).toBeNull()
   })
 
-  it('shows an operator\'s copy the template\'s changes and takes the chosen ones', async () => {
-    server.permissions = new Set(['qb.operator.use', 'qb.tree.edit'])
-    server.templates.set(TEMPLATE.operatorTrees, [{ ...tree('DRAFT'), ownerKind: 'OPERATOR', ownerId: 'op1',
-      subjectKind: 'SPONSOR', templateTreeId: 'tmpl', approvalRequestId: null }])
-    server.templates.set(TEMPLATE.operatorTreeLit, [])
-    server.templates.set(TEMPLATE.operatorTreeVersion, OPEN_NODES)
-    server.templates.set(TEMPLATE.operatorTreeTemplateDiff, [
-      { nodeId: 'basics', change: 'CHANGED', name: name('Basics better'), copyName: name('Basics'), condition: null,
-        templateVersionNo: 3, takenVersionNo: 2 },
-      { nodeId: 'extra', change: 'SAME', name: name('Extra'), copyName: name('Extra'), condition: null,
-        templateVersionNo: 3, takenVersionNo: 2 },
-      { nodeId: 'gone', change: 'NOT_IN_TEMPLATE', name: name('Gone'), copyName: name('Gone'), condition: null,
-        templateVersionNo: 3, takenVersionNo: 2 },
-    ])
-    server.runProcess.mockResolvedValue(saved())
-    const { container } = renderReview()
-    const adopt = await screen.findByTestId('tree-adopt')
-    expect(await within(adopt).findByTestId('tree-adopt-versions')).toHaveTextContent('version 3')
-    const rows = await within(adopt).findAllByTestId('tree-adopt-node')
-    expect(rows.map((r) => r.getAttribute('data-change'))).toEqual(['CHANGED', 'NOT_IN_TEMPLATE'])
-    expect(within(adopt).getByTestId('tree-adopt-submit')).toBeDisabled()
-    await userEvent.click(within(rows[0]).getByRole('checkbox'))
-    await userEvent.click(within(adopt).getByTestId('tree-adopt-submit'))
-    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(PROCESS.treeAdopt, { treeId: TREE_ID,
-      baseRevision: 3, nodeIds: ['basics'] }))
-    expect(screen.getByTestId('tree-edit')).toBeInTheDocument()
-    await expectAccessible(container)
-  })
-
-  it('gives a template Sponsors light its grant, sent with the draft; the review and a copy show it', async () => {
+  it('shows the grant a node of a map Sponsors light had, never edited and kept with the draft (Q125c)', async () => {
     const granted = OPEN_NODES.map((node, i) => (i === 0 ? { ...node, grantAmount: '200' } : node))
     const read = server.runQuery.getMockImplementation()!
     server.runQuery.mockImplementation(async (id: string, options: { params?: Row } = {}) =>
-      (id === TEMPLATE.treeVersion || id === TEMPLATE.operatorTreeVersion)
-        ? { items: granted, offset: 0, limit: 100 } : read(id, options))
+      id === TEMPLATE.treeVersion ? { items: granted, offset: 0, limit: 100 } : read(id, options))
     server.templates.set(TEMPLATE.trees, [{ ...template(), subjectKind: 'SPONSOR' }])
     server.runProcess.mockResolvedValue(saved())
-    const { container, unmount } = renderReview()
+    const { container } = renderReview()
     expect((await screen.findAllByTestId('tree-node-grant'))[0]).toHaveTextContent('200')
     await userEvent.click(await screen.findByTestId('tree-edit'))
     const editor = await screen.findByTestId('tree-editor')
-    const fields = within(editor).getAllByTestId('tree-editor-node-grant')
-    expect(fields[0]).toHaveValue(200)
-    expect(fields[1]).toHaveValue(null)
-    await userEvent.clear(fields[0])
-    await userEvent.type(fields[0], '300')
+    expect(within(editor).queryByTestId('tree-editor-node-grant')).toBeNull()
+    expect(within(editor).getByTestId('tree-editor-node-grant-copy')).toHaveTextContent('200')
     await userEvent.click(within(editor).getByTestId('tree-editor-save'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(PROCESS.treeSave, expect.anything()))
     const input = server.runProcess.mock.calls.find((call) => call[0] === PROCESS.treeSave)![1] as
       { nodes: { grantAmount: number | null }[] }
-    expect(input.nodes.map((n) => n.grantAmount)).toEqual([300, null])
+    expect(input.nodes.map((n) => n.grantAmount)).toEqual([200, null])
     await expectAccessible(container)
-    unmount()
-
-    // An operator's copy: the template's grant is shown, not edited (it is kept on save).
-    server.permissions = new Set(['qb.operator.use', 'qb.tree.edit'])
-    server.templates.set(TEMPLATE.operatorTrees, [{ ...tree('DRAFT'), ownerKind: 'OPERATOR', ownerId: 'op1',
-      subjectKind: 'SPONSOR', templateTreeId: 'tmpl', approvalRequestId: null }])
-    server.templates.set(TEMPLATE.operatorTreeLit, [])
-    server.templates.set(TEMPLATE.operatorTreeTemplateDiff, [])
-    renderReview()
-    await userEvent.click(await screen.findByTestId('tree-edit'))
-    const copy = await screen.findByTestId('tree-editor')
-    expect(within(copy).queryByTestId('tree-editor-node-grant')).toBeNull()
-    expect(within(copy).getByTestId('tree-editor-node-grant-copy')).toHaveTextContent('200')
   })
 
   it('names the certificate of a template\'s node, kept with the draft; a copy shows it and sends it back (F-S5b)', async () => {
@@ -432,7 +386,6 @@ describe('the map editor (F-S3e)', () => {
     server.templates.set(TEMPLATE.operatorTrees, [{ ...tree('DRAFT'), ownerKind: 'OPERATOR', ownerId: 'op1',
       subjectKind: 'SPONSOR', templateTreeId: 'tmpl', approvalRequestId: null }])
     server.templates.set(TEMPLATE.operatorTreeLit, [])
-    server.templates.set(TEMPLATE.operatorTreeTemplateDiff, [])
     renderReview()
     await userEvent.click(await screen.findByTestId('tree-edit'))
     const copy = await screen.findByTestId('tree-editor')
@@ -451,6 +404,8 @@ describe('the map editor (F-S3e)', () => {
     await userEvent.click(await screen.findByTestId('tree-create'))
     await userEvent.click(screen.getByTestId('tree-create-submit'))
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
+    // Q125c: Takers light every new template; there is no choice of who lights it.
+    expect(screen.queryByTestId('tree-create-subject')).toBeNull()
     await userEvent.type(screen.getByTestId('tree-create-name'), 'Learning')
     await userEvent.click(screen.getByTestId('tree-create-submit'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(PROCESS.treeCreate, { ownerKind: 'PLATFORM',

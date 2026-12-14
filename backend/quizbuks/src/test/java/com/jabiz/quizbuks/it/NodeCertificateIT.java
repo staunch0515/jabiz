@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * once, frozen as lit (the holder, the names, the issuer, the time); it is not issued for a node that names none, nor
  * back-issued to those who lit a node before it named one; a revoked lighting leaves the certificate revoked on its
  * verify page and a new lighting gets a new certificate; the issuer is the owner of the graph (the platform's name even
- * with the receipts' issuer {@code qb.issuer.name} set (P6, ㊸c), an operator's name for its copy, a Sponsor's company for their own graph); a Sponsor's certificates are
- * theirs as a Sponsor and a person's as a Taker are theirs as a Taker; who may name a certificate and what it may be named.
+ * with the receipts' issuer {@code qb.issuer.name} set (P6, ㊸c), an operator's name for its copy, a Sponsor's company for their own graph); a Sponsor's account is issued
+ * certificates only as a Taker (Q125c: Sponsors light no node); who may name a certificate and what it may be named.
  */
 class NodeCertificateIT extends NodeCertificateItSupport {
 
@@ -133,39 +133,22 @@ class NodeCertificateIT extends NodeCertificateItSupport {
         return ((List<Map<String, Object>>) saved.get("problems")).stream().map(p -> p.get("code")).toList();
     }
 
+    /** Q125c: a Sponsor lights no node as a Sponsor; their account answering as a Taker is issued a Taker's one. */
     @Test
-    void aSponsorLightingAnOperatorsCopyIsIssuedTheCopysCertificateNamingTheOperatorAndNeverMixedWithTheirTakers() {
-        Map<String, Object> start = node(null, "start", "Getting started", all(passed()));
-        start.put("certificateNames", names("Getting started"));
-        Copy copy = copy(List.of(start, node(null, "next", "Running a quiz", all(lit("start", true), passed()))));
-        String sponsor = sponsorOf(copy.operator(), "s-fs5a-cert");
-        // The Sponsor is also a Taker (a Sponsor's account answers in the app): they light the platform's gate too.
+    void aSponsorsAccountIsIssuedCertificatesOnlyAsATaker() {
+        NewOperator operator = officialOperator("FS5a cert");
+        String sponsor = sponsorOf(operator, "s-fs5a-cert");
         Gate gate = gate(names("As a Taker"));
-        String publication = liveBound(copy.operator().leadId(), unique("FS5a"), copy.treeId(), copy.start(),
-            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0))));
-        pass(sponsor, publication);
         light(gate, sponsor);
 
         List<Map<String, Object>> rows = query("SELECT subject_kind, tree_id, issuer_name FROM qb_certificate "
-            + "WHERE user_id = ? AND source = 'NODE' ORDER BY subject_kind", sponsor);
-        assertThat(rows).hasSize(2);
-        assertThat(rows.get(0)).containsEntry("subject_kind", "SPONSOR").containsEntry("tree_id", copy.treeId());
-        // The operator's name, not the Sponsor's and not the platform's.
-        assertThat(rows.get(0).get("issuer_name")).isEqualTo(String.valueOf(query(
-            "SELECT name FROM qb_operator WHERE operator_id = ?", copy.operator().operatorId()).getFirst().get("name")));
-        assertThat(rows.get(1)).containsEntry("subject_kind", "USER").containsEntry("tree_id", gate.treeId());
-
-        // Each sees theirs: the Sponsor's list has the one as a Sponsor, the App's the one as a Taker.
-        // The Sponsor's list also names the node lit (Q119g board S37: "点亮「…」"); the App's does not.
-        assertThat(sponsorMine(sponsorToken(sponsor))).singleElement().satisfies(c -> {
-            assertThat(c).containsEntry("source", "NODE").containsEntry("issuerName", rows.get(0).get("issuer_name"));
-            assertThat(String.valueOf(c.get("nodeNames"))).contains("Getting started");
-        });
+            + "WHERE user_id = ? AND source = 'NODE'", sponsor);
+        assertThat(rows).singleElement().satisfies(row -> assertThat(row).containsEntry("subject_kind", "USER")
+            .containsEntry("tree_id", gate.treeId()));
+        assertThat(lits(sponsor, "SPONSOR")).isEmpty();
         assertThat(mine(sponsorToken(sponsor))).singleElement().satisfies(c -> assertThat(c)
-            .containsEntry("source", "NODE").containsEntry("issuerName", rows.get(1).get("issuer_name"))
+            .containsEntry("source", "NODE").containsEntry("issuerName", rows.getFirst().get("issuer_name"))
             .containsEntry("nodeNames", null));
-        // A Taker as such has nothing of a Sponsor's.
-        assertThat(rows.get(0).get("subject_kind")).isNotEqualTo(rows.get(1).get("subject_kind"));
     }
 
     @Test
@@ -242,7 +225,7 @@ class NodeCertificateIT extends NodeCertificateItSupport {
         String writer = mapWriter();
         // A template names one; the names need a text, at most the node's name length, in the platform's languages.
         Map<String, Object> template = run(TreeProcesses.CREATE, writer, body("ownerKind", "PLATFORM", "subjectKind",
-            "SPONSOR", "name", name("Rules")));
+            "TAKER", "name", name("Rules")));
         Map<String, Object> blank = node(null, "n", "N", all(passed()));
         blank.put("certificateNames", Map.of("en", "  ", "zh", ""));
         assertThat(problemCodes(save(writer, template, List.of(blank)))).containsExactly(TreeRules.CERTIFICATE_INVALID);
@@ -258,27 +241,6 @@ class NodeCertificateIT extends NodeCertificateItSupport {
         one.put("certificateNames", Map.of("ja", "認定"));
         Map<String, Object> saved = save(writer, current(template), List.of(one));
         assertThat(problemCodes(saved)).isEmpty();
-
-        // An operator's copy keeps the template's certificate: a save naming another is a problem, none keeps it.
-        decide(mapWriter(), submit(writer, saved).get("approvalRequestId"), "APPROVE", null);
-        NewOperator operator = officialOperator("FS5a rules");
-        String lead = memberSession(operator.leadId(), operator.operatorId());
-        Map<String, Object> copy = run(TreeProcesses.COPY, lead, body("templateTreeId", template.get("treeId")));
-        String nodeId = String.valueOf(query("SELECT node_id FROM qb_tree_node_def WHERE version_id = ?",
-            copy.get("versionId")).getFirst().get("node_id"));
-        assertThat(String.valueOf(query("SELECT certificate_names FROM qb_tree_node_def WHERE version_id = ?",
-            copy.get("versionId")).getFirst().get("certificate_names"))).contains("認定");
-        Map<String, Object> changed = node(nodeId, null, "N", all(passed()));
-        changed.put("certificateNames", Map.of("en", "Another"));
-        assertThat(problemCodes(save(lead, copy, List.of(changed)))).containsExactly(TreeRules.CERTIFICATE_COPY);
-        assertThat(problemCodes(save(lead, current(copy), List.of(node(nodeId, null, "N", all(passed()))))))
-            .isEmpty();
-        assertThat(String.valueOf(query("SELECT certificate_names FROM qb_tree_node_def WHERE version_id = ?",
-            copy.get("versionId")).getFirst().get("certificate_names"))).contains("認定");
-        // The same names given again are no change.
-        Map<String, Object> same = node(nodeId, null, "N", all(passed()));
-        same.put("certificateNames", Map.of("ja", "認定"));
-        assertThat(problemCodes(save(lead, current(copy), List.of(same)))).isEmpty();
     }
 
     /** F-S5b: the Sponsor's editor reads the names back (the template it reads) and sends them again unchanged. */

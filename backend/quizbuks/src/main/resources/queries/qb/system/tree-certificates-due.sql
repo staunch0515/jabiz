@@ -17,10 +17,11 @@ permissions: [qb.certificate.system]
 ---*/
 -- The same rule as certification.NodeCertificates#due, which the item runs again under the person's certificate lock.
 -- An erased account (platform D62) has none: the lit records stay, holding ids only.
--- A person is one item whatever kinds of lit record they have (a Taker's and a Sponsor's).
+-- Q125c: only a Taker's lit records (subject USER); Sponsors are given no certificate any more, as in NodeCertificates#due.
 SELECT DISTINCT l.{{QbTreeLit.subjectId}} AS subjectId
 FROM {{QbTreeLit}} l
 WHERE l.{{QbTreeLit.certificateNames}} IS NOT NULL
+  AND l.{{QbTreeLit.subjectKind}} = 'USER'
   AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} r
                   WHERE r.{{QbTreeLitRevocation.litId}} = CAST(l.{{QbTreeLit.litId}} AS text))
   AND NOT EXISTS (SELECT 1 FROM {{QbCertificate}} c

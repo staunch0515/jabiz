@@ -76,7 +76,9 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/company/staff')?.tab.key).toBe('staff')
     expect(placeOf('/company')?.tab.key).toBe('profile')
     expect(placeOf('/company/verification')?.tab.key).toBe('profile')
-    expect(placeOf('/company/challenges/p1')?.tab.key).toBe('challenges')
+    // Q125c: the Sponsor's challenges are gone: their old addresses lead to the profile (legacy-paths.json), under
+    // whose address they are.
+    expect(placeOf('/company/challenges/p1')?.tab.key).toBe('profile')
     expect(placeOf('/company/library/media')?.tab.key).toBe('library')
     expect(placeOf('/company/products')?.tab.key).toBe('products')
     expect(placeOf('/company/inbox')?.tab.key).toBe('inbox')
@@ -98,19 +100,19 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(rootOf(money, NONE)).toBe('/money/accounts')
     // S1, board D0: the platform's messages first; then board S6a's order (v1796630019-7cc7).
     expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library',
-      'profile', 'staff', 'challenges', 'mail-server'])
+      'profile', 'staff', 'mail-server'])
     expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library',
-      'profile', 'staff', 'challenges', 'benefits', 'mail-server'])
-    // Q119g, boards S30–S37: the row of the Sponsor's own pages, six tabs in the board's order, the benefits only with
-    // a benefit role.
-    expect(companyRow(ALL).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges', 'benefits',
+      'profile', 'staff', 'benefits', 'mail-server'])
+    // Q119g, boards S30–S37: the row of the Sponsor's own pages in the board's order (Q125c: 挑战与成就 gone), the
+    // benefits only with a benefit role.
+    expect(companyRow(ALL).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'benefits',
       'mail-server'])
-    expect(companyRow(NONE).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges', 'mail-server'])
+    expect(companyRow(NONE).map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'mail-server'])
     // A page under a hidden row tab keeps it in the row (合作权益 reached without a benefit role); a tab that is not
     // in the row (the platform's messages) never joins it.
-    expect(companyRow(NONE, 'benefits').map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges',
+    expect(companyRow(NONE, 'benefits').map((tab) => tab.key)).toEqual(['page', 'profile', 'staff',
       'benefits', 'mail-server'])
-    expect(companyRow(NONE, 'inbox').map((tab) => tab.key)).toEqual(['page', 'profile', 'staff', 'challenges',
+    expect(companyRow(NONE, 'inbox').map((tab) => tab.key)).toEqual(['page', 'profile', 'staff',
       'mail-server'])
   })
 

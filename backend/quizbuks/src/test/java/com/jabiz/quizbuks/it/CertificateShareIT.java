@@ -12,7 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Sharing a node's certificate (F-S5a, docs/quizbuks/plans/impl/F-S5.md §2.3): its verify page shows by default (the key
  * is random and listed nowhere); the holder turns the sharing off and on again, the key staying the same; off, the page
  * shows nothing but that and the public certification page does not list it; the public page lists a Taker's shared,
- * unrevoked certificates of nodes once its holder turned it on, never a Sponsor's; only the holder changes it.
+ * unrevoked certificates of nodes once its holder turned it on, never a Sponsor's (from before Q125c); only the holder changes
+ * it.
  */
 class CertificateShareIT extends NodeCertificateItSupport {
 
@@ -89,33 +90,23 @@ class CertificateShareIT extends NodeCertificateItSupport {
             .containsEntry("verifyKey", rows.get(1).get("verify_key")));
     }
 
+    /** Q125c: a Sponsor's certificate from before (none is issued any more) is on no public page and no Taker's. */
     @Test
-    void aSponsorsCertificateIsOnNoPublicPageAndTheyShareItAsASponsor() {
-        Map<String, Object> start = node(null, "start", "Getting started", all(passed()));
-        start.put("certificateNames", names("Getting started"));
-        Copy copy = copy(List.of(start, node(null, "next", "Running a quiz", all(lit("start", true), passed()))));
-        String sponsor = sponsorOf(copy.operator(), "s-fs5a-share");
-        pass(sponsor, liveBound(copy.operator().leadId(), unique("FS5a share"), copy.treeId(), copy.start(),
-            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0)))));
-        Map<String, Object> row = only(certificateRows(sponsor));
-        String id = (String) row.get("certificate_id");
+    void aSponsorsCertificateFromBeforeIsOnNoPublicPageAndNotTheTakerSides() {
+        Gate gate = gate(names("Sponsor legacy"));
+        String sponsor = newSponsor(unique("s-fs5a-share"));
+        Map<String, Object> legacy = legacySponsorCertificate(sponsor, gate, "Legacy Company");
 
         // The Sponsor's account has a public page of its own as a Taker, and the certificate is on no page.
         String handle = "sp-" + java.util.UUID.randomUUID().toString().substring(0, 8);
         run("QB_SETTINGS_SAVE", sponsorToken(sponsor), body("publicHandle", handle, "publicPage", true));
         assertThat(page(handle)).isEmpty();
-        assertThat(verify(row.get("verify_key"))).containsEntry("shared", true);
+        assertThat(verify(legacy.get("verifyKey"))).containsEntry("shared", true);
 
-        // The Taker side cannot set it; the Sponsor side does.
-        refused(CertificateProcesses.SHARE, sponsorToken(sponsor), body("certificateId", id, "shared", false), 404);
-        assertThat(run(CertificateProcesses.SPONSOR_SHARE, sponsorToken(sponsor), body("certificateId", id, "shared",
-            false))).containsEntry("shared", false);
-        assertThat(verify(row.get("verify_key"))).containsEntry("shared", false);
-        assertThat(sponsorMine(sponsorToken(sponsor))).singleElement().satisfies(c -> assertThat(c)
-            .containsEntry("shared", false));
+        // The Taker side neither lists nor sets it.
+        refused(CertificateProcesses.SHARE, sponsorToken(sponsor), body("certificateId", legacy.get("certificateId"),
+            "shared", false), 404);
+        assertThat(verify(legacy.get("verifyKey"))).containsEntry("shared", true);
         assertThat(mine(sponsorToken(sponsor))).isEmpty();
-        // The Taker permission is not the Sponsor's.
-        call(CertificateProcesses.SPONSOR_SHARE, taker(newTaker("fs5a-share-taker", "JP")), body("certificateId", id,
-            "shared", false)).expectStatus().isForbidden();
     }
 }

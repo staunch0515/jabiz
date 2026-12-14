@@ -47,6 +47,8 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   for (const area of ['home', 'quizzes', 'publications', 'skills', 'scholars', 'money']) {
     await expect(page.getByTestId(`menu-${area}`), area).toBeVisible()
   }
+  // Board S6a: the skills area is 「技能与成就」 (Skills & achievements); only the Sponsor's own challenges went (Q125c).
+  await expect(page.getByTestId('menu-skills')).toHaveText(/Skills & achievements/)
   await expectAccessible(page, 'sponsor top row')
   // A tab is an address of its own: opening it marks it current; a tab of several pages has its views.
   await openArea(page, 'money', 'bills')
@@ -63,6 +65,7 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await page.getByTestId('avatar-menu-open').click()
   await expect(page.getByTestId('name-menu-page')).toBeVisible()
   await expect(page.getByTestId('name-menu-benefits')).toHaveCount(0)
+  await expect(page.getByTestId('name-menu-challenges')).toHaveCount(0) // Q125c: S36 and S37 are taken down
   await expectAccessible(page, 'sponsor name menu')
   await page.getByTestId('name-menu-staff').click()
   await expect(page).toHaveURL(/\/sponsor\/company\/staff$/)
@@ -70,10 +73,10 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expect(page.getByTestId('avatar-menu-open')).toHaveAttribute('aria-current', 'page')
   await expect(page.getByTestId('avatar-menu-open')).toHaveClass(/\bbg-secondary\b/)
   await expect(page.getByTestId('avatar-menu-open')).not.toHaveClass(/\btext-primary\b/)
-  // Q119g (S30–S37): the Sponsor's pages share one row of tabs (the benefits only with a benefit role).
+  // Q119g (S30–S35): the Sponsor's pages share one row of tabs (the benefits only with a benefit role); Q125c took
+  // 挑战与成就 (S36, S37) away. No name-menu item leads to it either.
   const row = page.getByTestId('company').getByRole('navigation')
-  await expect(row.getByRole('link')).toHaveText(['Public page', 'Sponsor profile', 'Staff',
-    'Challenges & achievements', 'Mail server'])
+  await expect(row.getByRole('link')).toHaveText(['Public page', 'Sponsor profile', 'Staff', 'Mail server'])
   await expect(page.getByTestId('page-tab-staff')).toHaveAttribute('aria-current', 'page')
 
   // "+ New" from any page: a new quiz opens the quiz list's dialog.

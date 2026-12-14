@@ -1,21 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { certificatesOf, verifyPage } from './certificates'
 import { query } from './content'
-import { decideAsOperator, reviewerFor } from './operators'
+import { reviewerFor } from './operators'
 import { searchHome, taker } from './play'
 import { publicationOf } from './publishing'
 import { boundPublicationOf, CAPITALS, operatorTree, platformMap, pass } from './tree'
 import {
-  answerQuiz, GRANT, loopCast, minuteJobWaitMs, phone, rememberParams, STEP_TIMEOUT_MS, type Loop,
+  answerQuiz, loopCast, minuteJobWaitMs, phone, rememberParams, STEP_TIMEOUT_MS, type Loop,
 } from './launch-loop'
 import { sharedVideos } from './exposure-videos'
-import { contentAdmin } from './legal'
 import { signInAdmin } from './admin'
-import { approvedSponsor, fund } from './wallet'
+import { fund } from './wallet'
 import {
-  accessibleInBoth, adminToken, expect, mailTo, openArea, PASSWORD, prepareQuizbuks, run, setControlledParam, signIn,
-  signOut,
-  test, tokenOf, unique, openTakerArea } from './support'
+  accessibleInBoth, adminToken, expect, mailTo, openArea, prepareQuizbuks, run, setControlledParam, signIn,
+  test, unique, openTakerArea } from './support'
 
 /*
  * The first launch's closed loop (docs/quizbuks/first-launch-spec.md F-F12, plan docs/quizbuks/plans/impl/F-F12.md):
@@ -32,8 +30,6 @@ import {
  *   4  the prizes: the digital one is shown, copied and confirmed; the other is handed over at Sora's counter by Kai
  *   5  the certificate of the basics node: the PDF, and the verify page anybody opens
  *   6a the platform's own map: its issuer is the platform
- *   6b a Sponsor of the operator lights the platform's template on the challenges tab: the credit and the way to give
- *      digital prizes arrive
  *   7  F-M6: the distribution fee set aside when submitted; the publication ends, the final job charges its one start
  *      from the prepayment and gives back the rest
  *   7b F-M7: an audience-rule publication ends early (its one winner's place taken): with the refund switch on, the
@@ -67,7 +63,7 @@ test.describe.serial('the first launch\'s loop', () => {
   test('0. the people of the story', async ({ request }) => {
     test.setTimeout(STEP_TIMEOUT_MS)
     loop = await loopCast(request)
-    // Sora's platform fee account can be read (the credit of step 6b lands in it).
+    // Sora's platform fee account can be read (empty before step 2' credits it).
     expect(await query(request, loop.sora.token, 'qb.sponsor.fee-account-lots', {})).toEqual([])
     const [own] = await query(request, loop.sora.token, 'qb.sponsor.operator', {})
     expect(String(own.operatorId)).toBe(loop.operator.operatorId)
@@ -483,90 +479,6 @@ test.describe.serial('the first launch\'s loop', () => {
       }
     })
 
-  test('6b. a Sponsor of the operator lights the platform\'s template on the challenges tab: credit, no prizes opened',
-    async ({ page, request }) => {
-      test.setTimeout(STEP_TIMEOUT_MS)
-      const { operator, rin } = loop
-      const restore = await rememberParams(request, [
-        { key: 'qb.tree.grant.max-per-node', absent: '0' },
-        { key: 'qb.fee-credit.grant.enabled', absent: 'false' },
-        { key: 'qb.tree.gate.digital-prize-node', absent: '' },
-      ])
-      try {
-        await setControlledParam(request, 'qb.tree.grant.max-per-node', String(GRANT),
-          { type: 'monetary', currency: 'JPY', scale: 0 })
-        await setControlledParam(request, 'qb.fee-credit.grant.enabled', 'true')
-        // The platform's template Sponsors light: one node granting credit. The old gate names it; since Q125 it
-        // opens nothing.
-        const template = await platformMap(request, 'SPONSOR', unique('Sponsor skills certificate '), GRANT)
-        await setControlledParam(request, 'qb.tree.gate.digital-prize-node', `${template.treeId}/${template.node}`,
-          { type: 'text', maxLength: 73 })
-        // The operator copies it; another member puts the copy in effect; the official account publishes on its node.
-        const copy = await run(request, operator.operatorToken, 'QB_TREE_COPY', { templateTreeId: template.treeId })
-        const submitted = await run(request, operator.operatorToken, 'QB_TREE_SUBMIT', { treeId: copy.treeId,
-          baseRevision: copy.revision })
-        await decideAsOperator(request, operator.sponsorToken, submitted.approvalRequestId, 'APPROVE')
-        const reviewer = await reviewerFor(request, operator.sponsorToken)
-        await expect.poll(async () => (await operatorTree(request, reviewer, String(copy.treeId)))
-          ?.currentVersionId ?? null, { message: 'the copy is in effect', timeout: 30_000 }).not.toBeNull()
-        const publication = await boundPublicationOf(request, operator.sponsorToken, String(copy.treeId),
-          template.node, unique('First prizes '))
-
-        // Another Sponsor of the operator; a Taker cannot start the challenge.
-        const chika = await sponsorOfOperator(request, operator.operatorId, 'Chika')
-        const refused = await request.post('/api/processes/QB_ATTEMPT_START/latest', {
-          headers: { Authorization: `Bearer ${rin.token}`, 'Idempotency-Key': crypto.randomUUID() },
-          data: { publicationId: publication.publicationId } })
-        expect(refused.status()).toBe(422)
-
-        // Chika answers it on the challenges tab, from the keyboard, and passes.
-        await signIn(page, '/sponsor/', chika.email)
-        await expect(page.getByTestId('today-status')).toBeVisible()
-        await page.goto('/sponsor/company/challenges')
-        const map = page.locator(`[data-testid="challenge-map"][data-tree="${copy.treeId}"]`)
-        await expect(map).toBeVisible()
-        // Q119g (S36): the road's rows, one per node; the node's row starts its challenge.
-        const node = map.locator(`[data-testid="challenge-node"][data-node="${template.node}"]`)
-        await expect(node.getByTestId('challenge-start')).toBeVisible()
-        await accessibleInBoth(page, 'sponsor challenges')
-        await node.getByTestId('challenge-start').click()
-        await expect(page.getByTestId('play-question')).toContainText('Capital of France?')
-        await page.getByTestId('play-option').filter({ hasText: 'Paris' }).click()
-        await page.getByTestId('play-submit').focus()
-        await page.keyboard.press('Enter')
-        await page.getByTestId('play-confirm').getByRole('button', { name: 'Submit answers' }).click()
-        const result = page.getByTestId('challenge-result')
-        await expect(result).toHaveAttribute('data-passed', 'true')
-        await expect(result.getByTestId('challenge-grant')).toBeVisible({ timeout: 60_000 })
-        await accessibleInBoth(page, 'sponsor challenge passed')
-
-        // The node is lit: the credit is a lot of her platform fee account. Q125 (the requester 2026-12-13): lighting
-        // no longer opens digital prizes; only her operator opens them on application.
-        await expect.poll(async () => (await query(request, chika.token, 'qb.sponsor.fee-account-lots', {}))
-          .some((row) => row.subAccount === 'FEE_CREDIT' && Number(row.remaining) === GRANT), { timeout: 30_000 })
-          .toBe(true)
-        expect(String((await query(request, chika.token, 'qb.sponsor.reward-methods', {}))[0]?.methods ?? '')
-          .split(',')).not.toContain('DIGITAL_PRIZE')
-
-        // Another Sponsor who answers wrong is told to wait for the next challenge.
-        const kei = await sponsorOfOperator(request, operator.operatorId, 'Kei')
-        const started = await run(request, kei.token, 'QB_SPONSOR_ATTEMPT_START',
-          { publicationId: publication.publicationId })
-        const questions = started.questions as { no: number; options: { no: number; text: string }[] }[]
-        await run(request, kei.token, 'QB_SPONSOR_ATTEMPT_SUBMIT', { attemptId: started.attemptId,
-          publicationId: publication.publicationId, answers: questions.map((q) => ({ questionNo: q.no,
-            selected: q.options.filter((o) => o.text !== 'Paris').map((o) => o.no) })) })
-        await signOut(page)
-        await signIn(page, '/sponsor/', kei.email)
-        await expect(page.getByTestId('today-status')).toBeVisible()
-        await page.goto(`/sponsor/company/challenges/results/${started.attemptId}`)
-        await expect(page.getByTestId('challenge-result')).toHaveAttribute('data-passed', 'false')
-        await expect(page.getByTestId('challenge-next')).toBeVisible()
-      } finally {
-        await restore()
-      }
-    })
-
   test('7. the distribution fee: set aside when submitted, settled by the final job once it ends, the rest given back',
     async ({ request }) => {
       // Up to a minute and a half of the publication running, the grace of a minute after its end (the least, review
@@ -834,11 +746,3 @@ test.describe.serial('the first launch\'s loop', () => {
   })
 })
 
-/** An approved Sponsor moved to the operator (a Sponsor signs up with the default operator). */
-async function sponsorOfOperator(request: Parameters<typeof approvedSponsor>[0], operatorId: string, name: string) {
-  const sponsor = await approvedSponsor(request, name)
-  const me = await (await request.get('/api/auth/me', { headers: { Authorization: `Bearer ${sponsor.token}` } })).json()
-  const hq = await tokenOf(request, await contentAdmin(request), PASSWORD, 'admin')
-  await run(request, hq, 'QB_SPONSOR_OPERATOR_ASSIGN', { userId: me.userId, operatorId, reason: 'Closed loop' })
-  return { ...sponsor, token: await tokenOf(request, sponsor.email, PASSWORD, 'sponsor') }
-}

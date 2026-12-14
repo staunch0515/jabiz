@@ -5,8 +5,7 @@ import { pickText, type I18nText } from './legal'
 
 /*
  * The caller's certificates (F-S5b, docs/quizbuks/plans/impl/F-S5.md section 3), typed by hand after
- * `CertificateProcesses`: a Taker's in the app, a Sponsor's in the Sponsor app (the same list, the same actions, their
- * own processes). The same file in both SPAs.
+ * `CertificateProcesses`: a Taker's in the app (Q125c took the Sponsor's away). The same file in both SPAs.
  */
 
 /** Where a certificate comes from (`CertificateProcesses.Certificate.source`): a lit node's, or Q77's certification. */
@@ -24,12 +23,6 @@ export const TAKER_CERTIFICATES: CertificateCalls = {
   mine: 'QB_MY_CERTIFICATIONS',
   issue: 'QB_CERTIFICATE_ISSUE',
   share: 'QB_CERTIFICATE_SHARE_SET',
-}
-
-export const SPONSOR_CERTIFICATES: CertificateCalls = {
-  mine: 'QB_SPONSOR_MY_CERTIFICATES',
-  issue: 'QB_SPONSOR_CERTIFICATE_ISSUE',
-  share: 'QB_SPONSOR_CERTIFICATE_SHARE_SET',
 }
 
 /** The layout of a Q77 certificate's PDF; documents of it have the certificate as their subject. */

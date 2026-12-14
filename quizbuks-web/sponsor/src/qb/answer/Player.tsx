@@ -24,9 +24,8 @@ export interface Started {
 }
 
 /**
- * Who answers (F-S4c): the Taker app's processes (`QB_ATTEMPT_*`) or the Sponsor app's for its challenges
- * (`QB_SPONSOR_ATTEMPT_*`, the same inputs and outputs), where a finished attempt's result is, and what the app keeps
- * of a submission (the Taker app's tab storage; none for the Sponsor's).
+ * How an attempt is answered (F-S4c): the Taker app's processes (`QB_ATTEMPT_*`; the Sponsor's challenges went in Q125c),
+ * where a finished attempt's result is, and what the app keeps of a submission (the Taker app's tab storage).
  */
 export interface AnswerFlow {
   save: (input: SaveInput) => Promise<SaveOutput>

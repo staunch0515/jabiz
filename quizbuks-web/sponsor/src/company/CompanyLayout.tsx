@@ -15,9 +15,9 @@ import './messages'
 
 /**
  * The head of the Sponsor's own pages (Q119g, boards S30–S37): the Sponsor's name as the title with "✓ Verified
- * company · domain" beside it while verified, one line about the pages, and the row of the six tabs (公开主页 · 发起方
- * 资料 · 店员 · 挑战与成就 · 合作权益 · 邮件服务器; the benefits only with a benefit role). Each tab's own line is in
- * its content. A page under a tab (the statistics, the verification, a challenge answered) keeps its tab current.
+ * company · domain" beside it while verified, one line about the pages, and the row of the tabs (公开主页 · 发起方
+ * 资料 · 店员 · 合作权益 · 邮件服务器; the benefits only with a benefit role; Q125c took 挑战与成就 away). Each tab's own
+ * line is in its content. A page under a tab (the statistics, the verification) keeps its tab current.
  */
 export function CompanyHeader() {
   const { t } = useTranslation(SPONSOR)

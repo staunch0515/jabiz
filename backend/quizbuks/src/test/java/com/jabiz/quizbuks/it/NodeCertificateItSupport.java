@@ -4,7 +4,6 @@ import com.jabiz.job.JobDefinition;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.certification.CertificateProcesses;
 import com.jabiz.quizbuks.certification.NodeCertificates;
-import com.jabiz.quizbuks.play.SponsorPlay;
 import com.jabiz.quizbuks.tree.TreeRevocations;
 import com.jabiz.runtime.test.TestTokens;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,11 +58,6 @@ abstract class NodeCertificateItSupport extends TreeItSupport {
         return (List<Map<String, Object>>) run(CertificateProcesses.MINE, token, body()).get("certificates");
     }
 
-    @SuppressWarnings("unchecked")
-    List<Map<String, Object>> sponsorMine(String token) {
-        return (List<Map<String, Object>>) run(CertificateProcesses.SPONSOR_MINE, token, body()).get("certificates");
-    }
-
     /** Anonymous: a public template's items. */
     @SuppressWarnings("unchecked")
     List<Map<String, Object>> publicItems(String id, String query) {
@@ -78,15 +72,21 @@ abstract class NodeCertificateItSupport extends TreeItSupport {
         return items.isEmpty() ? null : items.getFirst();
     }
 
-    /** A Sponsor passes the challenge; the events (the lighting, its certificate) are delivered. */
-    void pass(String sponsor, String publicationId) {
-        String token = sponsorToken(sponsor);
-        String attemptId = (String) run(SponsorPlay.START, token, body("publicationId", publicationId))
-            .get("attemptId");
-        Map<String, Object> input = submission(attemptId);
-        input.put("answers", shown(attemptId, answers(true, true)));
-        assertThat(run(SponsorPlay.SUBMIT, token, input)).containsEntry("passed", true);
-        deliverEvents();
+    /**
+     * Q125c: a certificate issued to a Sponsor before Sponsors stopped lighting nodes, written as that lighting wrote
+     * it (no process writes one any more), of the gate's node. Its id and verify key.
+     */
+    Map<String, Object> legacySponsorCertificate(String sponsor, Gate gate, String holderName) {
+        String id = java.util.UUID.randomUUID().toString();
+        String key = java.util.HexFormat.of().formatHex(java.nio.ByteBuffer.allocate(16)
+            .putLong(java.util.UUID.randomUUID().getMostSignificantBits())
+            .putLong(java.util.UUID.randomUUID().getLeastSignificantBits()).array());
+        execute("INSERT INTO qb_certificate (certificate_id, user_id, held_from, holder_name, verify_key, issued_at, "
+            + "source, subject_kind, lit_id, tree_id, node_id, certificate_names, issuer_name, shared, version) "
+            + "VALUES (?, ?, now(), ?, ?, now(), 'NODE', 'SPONSOR', ?, ?, ?, '{\"en\":\"Getting started\"}'::jsonb, "
+            + "'Issuer', true, 1)", id, sponsor, holderName, key, java.util.UUID.randomUUID().toString(),
+            gate.treeId(), gate.nodeId());
+        return Map.of("certificateId", id, "verifyKey", key);
     }
 
     String revoker() {

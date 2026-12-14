@@ -51,8 +51,6 @@ export const TEMPLATE = {
   operatorTreeVersion: 'qb.operator.tree-version',
   operatorTreeLit: 'qb.operator.tree-lit',
   /** F-S3e: an operator's copy against its template, and the templates an operator may copy. */
-  operatorTreeTemplateDiff: 'qb.operator.tree-template-diff',
-  operatorTreeTemplates: 'qb.operator.tree-templates',
   /** F-C2: the sponsors' usage by month and meter (headquarters every sponsor, an operator its own). */
   usage: 'qb.admin.usage',
   /** Q73e-1: a publication by the language its attempts are answered in. */
@@ -318,11 +316,9 @@ export const PROCESS = {
   treeLitRevoke: 'QB_TREE_LIT_REVOKE',
   /** F-S3e: editing a platform template (`qb.tree.platform.write`) or an operator's copy (`qb.tree.edit`). */
   treeCreate: 'QB_TREE_CREATE',
-  treeCopy: 'QB_TREE_COPY',
   treeSave: 'QB_TREE_DRAFT_SAVE',
   treeSubmit: 'QB_TREE_SUBMIT',
   treeWithdraw: 'QB_TREE_WITHDRAW',
-  treeAdopt: 'QB_TREE_ADOPT',
   /** F-S3a: one person's lighting of one map, recorded (`qb.admin.tree-state.read`). */
   supportTreeState: 'QB_SUPPORT_TREE_STATE',
   /** Lets transfers to a taker held after a rejected or reversed transfer go on (`qb.payout.review`). */

@@ -31,9 +31,6 @@ export function minuteJobWaitMs(firstMs = 0): number {
   return firstMs + 2 * MINUTE_JOB_MS
 }
 
-/** The platform fee Kudos a lit node of the platform's template grants (step 6b), and the reward a prize quiz pays. */
-export const GRANT = 1000
-
 /** A person of the story: the address and a session at the entry of their app. */
 export interface Person {
   email: string

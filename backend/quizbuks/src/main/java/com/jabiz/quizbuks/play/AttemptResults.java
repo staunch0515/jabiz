@@ -181,7 +181,7 @@ public final class AttemptResults {
 
     /**
      * The steps after the attempt is loaded under {@link #ATTEMPT}: the version, the card and the reward's records,
-     * then the result (F-S4a: a Sponsor's challenge reads it the same way, {@link SponsorPlay}).
+     * then the result (F-S4a: a Sponsor's challenge reads it the same way, the Sponsor's challenges, Q125c took their processes away).
      */
     static void readSteps(ProcessDefinitionBuilder<ResultInput, ResultOutput, ProcessContext> pb) {
         pb

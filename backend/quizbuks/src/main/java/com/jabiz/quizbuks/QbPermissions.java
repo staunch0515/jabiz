@@ -185,11 +185,6 @@ public final class QbPermissions {
      */
     public static final String SPONSOR_APP = "qb.sponsor.app";
     /**
-     * F-S4a: a Sponsor answering their operator's challenges in the Sponsor app ({@code QB_SPONSOR_ATTEMPT_*}, the
-     * template {@code qb.sponsor.challenges}). Sponsors only: their staff answer nothing as them.
-     */
-    public static final String SPONSOR_CHALLENGE = "qb.sponsor.challenge";
-    /**
      * Q70: the referrals' system processes ({@code QB_REFERRAL_REWARD}, {@code _EXPIRE}, {@code internal()}), their
      * templates and the default datasets. Granted to no role.
      */
@@ -389,11 +384,12 @@ public final class QbPermissions {
     public static final String VERIFICATION_SYSTEM = "qb.sponsor-verification.system";
 
     /**
-     * Codes that no longer exist (F-S2c2b, D1: the certifications and their rounds are gone). {@code QB_SETUP} removes
-     * every grant of them, from any role, so that an installation that had them keeps no stale grant.
+     * Codes that no longer exist (F-S2c2b, D1: the certifications and their rounds are gone; Q125c: the Sponsors'
+     * challenges, {@code qb.sponsor.challenge}, are gone). {@code QB_SETUP} removes every grant of them, from any role,
+     * so that an installation that had them keeps no stale grant.
      */
     public static final java.util.Set<String> RETIRED = java.util.Set.of("qb.certification.manage",
-        "qb.certification.admin");
+        "qb.certification.admin", "qb.sponsor.challenge");
 
     /** F-C4: the sponsor packages' import records past their retention ({@code internal()}). Granted to no role. */
     public static final String PACKAGE_SYSTEM = "qb.package.system";

@@ -175,33 +175,15 @@ public class CertificateConfig {
     }
 
     @Bean
-    ProcessDefinition<CertificateProcesses.MineInput, CertificateProcesses.MineOutput, ProcessContext>
-        qbSponsorMyCertificates() {
-        return CertificateProcesses.sponsorMine();
-    }
-
-    @Bean
     ProcessDefinition<CertificateProcesses.IssueInput, CertificateProcesses.IssueOutput, ProcessContext>
         qbCertificateIssue(@Value("${jabiz.mail.base-url:}") String siteUrl) {
         return CertificateProcesses.issue(siteUrl);
     }
 
     @Bean
-    ProcessDefinition<CertificateProcesses.IssueInput, CertificateProcesses.IssueOutput, ProcessContext>
-        qbSponsorCertificateIssue(@Value("${jabiz.mail.base-url:}") String siteUrl) {
-        return CertificateProcesses.sponsorIssue(siteUrl);
-    }
-
-    @Bean
     ProcessDefinition<CertificateProcesses.ShareInput, CertificateProcesses.ShareOutput, ProcessContext>
         qbCertificateShareSet() {
         return CertificateProcesses.share();
-    }
-
-    @Bean
-    ProcessDefinition<CertificateProcesses.ShareInput, CertificateProcesses.ShareOutput, ProcessContext>
-        qbSponsorCertificateShareSet() {
-        return CertificateProcesses.sponsorShare();
     }
 
     // ---- F-S5a: the certificates the lighting issues ---------------------------------------------------------------

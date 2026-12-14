@@ -20,14 +20,14 @@ list:
   key: [itemKey]
 permissions: [qb.tree.system]
 ---*/
--- The item's key is an md5 of the three ids (a job's item keys are at most 36 characters). F-S4a: a Sponsor's pass of a
--- challenge (on_behalf_of) lights the Sponsor (subject SPONSOR, the same account's id), a Taker's the user (USER).
+-- The item's key is an md5 of the three ids (a job's item keys are at most 36 characters). A Taker's pass lights the
+-- user (USER); Q125c: a Sponsor's pass of a challenge (on_behalf_of, from before) lights nothing any more.
 -- A pass counts only after the person's last revoked lighting of the node (tree.TreeLighting, the same rule): a
 -- revoked lighting is not lit again from the passes it rested on. QB_TREE_EVALUATE reads everything again under the
 -- person's lighting lock and lights only what holds; the node's condition may ask for more than the pass.
 SELECT DISTINCT md5(a.{{QbAttempt.userId}} || '|' || c.{{QbPublicationCard.treeId}} || '|'
            || c.{{QbPublicationCard.treeNodeId}}) AS itemKey,
-       CASE WHEN a.{{QbAttempt.onBehalfOf}} IS NULL THEN 'USER' ELSE 'SPONSOR' END AS subjectKind,
+       CAST('USER' AS varchar(10)) AS subjectKind,
        a.{{QbAttempt.userId}} AS userId, c.{{QbPublicationCard.treeId}} AS treeId,
        c.{{QbPublicationCard.treeNodeId}} AS nodeId
 FROM {{QbPublicationCard}} c
@@ -35,10 +35,10 @@ JOIN {{QbTreeNode}} tn ON tn.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeI
     AND tn.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}} AND tn.{{QbTreeNode.active}}
 JOIN {{QbAttempt}} a ON a.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
     AND a.{{QbAttempt.passed}} AND a.{{QbAttempt.status}} <> 'IN_PROGRESS'
-WHERE c.{{QbPublicationCard.treeNodeId}} IS NOT NULL
+WHERE c.{{QbPublicationCard.treeNodeId}} IS NOT NULL AND a.{{QbAttempt.onBehalfOf}} IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM {{QbTreeLit}} l
-      WHERE l.{{QbTreeLit.subjectKind}} = CASE WHEN a.{{QbAttempt.onBehalfOf}} IS NULL THEN 'USER' ELSE 'SPONSOR' END
+      WHERE l.{{QbTreeLit.subjectKind}} = 'USER'
         AND l.{{QbTreeLit.subjectId}} = a.{{QbAttempt.userId}}
         AND l.{{QbTreeLit.treeId}} = c.{{QbPublicationCard.treeId}}
         AND l.{{QbTreeLit.nodeId}} = c.{{QbPublicationCard.treeNodeId}}
@@ -48,7 +48,7 @@ WHERE c.{{QbPublicationCard.treeNodeId}} IS NOT NULL
       SELECT max(r.{{QbTreeLitRevocation.revokedAt}})
       FROM {{QbTreeLitRevocation}} r
       JOIN {{QbTreeLit}} l ON CAST(l.{{QbTreeLit.litId}} AS text) = r.{{QbTreeLitRevocation.litId}}
-      WHERE l.{{QbTreeLit.subjectKind}} = CASE WHEN a.{{QbAttempt.onBehalfOf}} IS NULL THEN 'USER' ELSE 'SPONSOR' END
+      WHERE l.{{QbTreeLit.subjectKind}} = 'USER'
         AND l.{{QbTreeLit.subjectId}} = a.{{QbAttempt.userId}}
         AND l.{{QbTreeLit.treeId}} = c.{{QbPublicationCard.treeId}}
         AND l.{{QbTreeLit.nodeId}} = c.{{QbPublicationCard.treeNodeId}}), '-infinity')

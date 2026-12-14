@@ -267,12 +267,16 @@ class SetupIT extends QbItSupport {
         String scheduledRole = roleId(QbRoles.ADMIN_FINANCE);
         commit(SecurityEntities.ROLE_PERMISSION_DATASET, "INSERT", null, null, Map.of("roleId", scheduledRole,
             "permission", "qb.certification.admin"), later);
+        // Every retired code (Q125c added qb.sponsor.challenge) granted to both roles.
         List<Object> ids = query("SELECT DISTINCT role_permission_id FROM sec_role_permission_version WHERE "
-            + "permission IN ('qb.certification.manage', 'qb.certification.admin') AND role_id IN (?::uuid, ?::uuid)",
-            content, custom).stream().map(row -> row.get("role_permission_id")).toList();
-        assertThat(ids).hasSize(4);
+            + "permission IN ('qb.certification.manage', 'qb.certification.admin', 'qb.sponsor.challenge') AND "
+            + "role_id IN (?::uuid, ?::uuid)", content, custom).stream()
+            .map(row -> row.get("role_permission_id")).toList();
+        assertThat(QbPermissions.RETIRED).contains("qb.sponsor.challenge");
+        assertThat(ids).hasSize(2 * QbPermissions.RETIRED.size());
 
-        assertThat(setup()).containsEntry("permissionsRemoved", 4).containsEntry("permissionsAdded", 0);
+        assertThat(setup()).containsEntry("permissionsRemoved", 2 * QbPermissions.RETIRED.size())
+            .containsEntry("permissionsAdded", 0);
         for (Object id : ids) {
             assertThat(query("SELECT is_deleted FROM sec_role_permission_version WHERE role_permission_id = ? "
                 + "ORDER BY version_no DESC LIMIT 1", id).getFirst().get("is_deleted")).as("%s", id).isEqualTo(true);

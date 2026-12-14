@@ -188,13 +188,9 @@ export interface TreeOutput {
   approvalRequestId: string | null
 }
 
-/** A new platform template (`qb.tree.platform.write`), lit by Takers or by Sponsors. */
-export const createTemplate = (subjectKind: 'TAKER' | 'SPONSOR', name: Record<string, string>) =>
-  runProcess<TreeOutput>(PROCESS.treeCreate, { ownerKind: 'PLATFORM', subjectKind, name })
-
-/** The caller's operator's copy of a template lit by Sponsors (one per template). */
-export const copyTemplate = (templateTreeId: string) =>
-  runProcess<TreeOutput>(PROCESS.treeCopy, { templateTreeId })
+/** A new platform template (`qb.tree.platform.write`), lit by Takers (Q125c: Sponsors light no new map). */
+export const createTemplate = (name: Record<string, string>) =>
+  runProcess<TreeOutput>(PROCESS.treeCreate, { ownerKind: 'PLATFORM', subjectKind: 'TAKER', name })
 
 /** Saves the whole draft (`TreeProcesses.SaveInput`). */
 export const saveTreeDraft = (input: Record<string, unknown>) => runProcess<TreeOutput>(PROCESS.treeSave, input)
@@ -204,45 +200,6 @@ export const submitTree = (treeId: string, baseRevision: number) =>
 
 export const withdrawTree = (treeId: string, baseRevision: number) =>
   runProcess<TreeOutput>(PROCESS.treeWithdraw, { treeId, baseRevision })
-
-/** Takes the template's nodes into an operator's copy, node by node (`QB_TREE_ADOPT`). */
-export const adoptTemplate = (treeId: string, baseRevision: number, nodeIds: string[]) =>
-  runProcess<TreeOutput>(PROCESS.treeAdopt, { treeId, baseRevision, nodeIds })
-
-export type TemplateChange = 'ADDED' | 'CHANGED' | 'SAME' | 'NOT_IN_TEMPLATE'
-
-/** A node of an operator's copy against its template's version in effect (`qb.operator.tree-template-diff`). */
-export interface TemplateDiffRow {
-  nodeId: string
-  change: TemplateChange | string
-  name: string | null
-  copyName: string | null
-  condition: string | null
-  templateVersionNo: number | null
-  takenVersionNo: number | null
-}
-
-export async function readTemplateDiff(treeId: string): Promise<TemplateDiffRow[]> {
-  const page = await runQuery<Row>(TEMPLATE.operatorTreeTemplateDiff, { params: { treeId }, limit: 1000 })
-  return page.items.map((row) => ({ nodeId: String(row.nodeId), change: String(row.change ?? ''), name: str(row.name),
-    copyName: str(row.copyName), condition: row.condition == null ? null : String(row.condition),
-    templateVersionNo: row.templateVersionNo == null ? null : num(row.templateVersionNo),
-    takenVersionNo: row.takenVersionNo == null ? null : num(row.takenVersionNo) }))
-}
-
-/** A template an operator may copy (`qb.operator.tree-templates`): lit by Sponsors, in effect. */
-export interface TemplateRow {
-  treeId: string
-  name: string | null
-  versionNo: number | null
-  copyTreeId: string | null
-}
-
-export async function readCopyableTemplates(): Promise<TemplateRow[]> {
-  const page = await runQuery<Row>(TEMPLATE.operatorTreeTemplates, { limit: 200 })
-  return page.items.map((row) => ({ treeId: String(row.treeId), name: str(row.name),
-    versionNo: row.versionNo == null ? null : num(row.versionNo), copyTreeId: str(row.copyTreeId) }))
-}
 
 /** One person's lighting of one map, read by support and recorded (`QB_SUPPORT_TREE_STATE`). */
 export interface SupportLit {

@@ -1,7 +1,6 @@
 package com.jabiz.quizbuks.it;
 
 import com.jabiz.quizbuks.certification.CertificateProcesses;
-import com.jabiz.quizbuks.certification.QbCertificates;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -103,34 +102,25 @@ class CertificateErasureIT extends NodeCertificateItSupport {
         assertThat(query("SELECT 1 FROM qb_certificate WHERE user_id = ?", cat)).isEmpty();
     }
 
+    /**
+     * Q125c: Sponsors light no node any more, but certificates issued to them before stay theirs until their account
+     * is erased: such a row (written as the lighting of a Sponsor wrote it) goes with the account.
+     */
     @Test
-    void anErasedSponsorsCertificateAndItsPdfGoToo() {
-        Map<String, Object> start = node(null, "start", "Getting started", all(passed()));
-        start.put("certificateNames", names("Getting started"));
-        Copy copy = copy(List.of(start, node(null, "next", "Running a quiz", all(lit("start", true), passed()))));
-        String sponsor = sponsorOf(copy.operator(), "s-fs5a-erase");
-        pass(sponsor, liveBound(copy.operator().leadId(), unique("FS5a erase"), copy.treeId(), copy.start(),
-            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0)))));
-        Map<String, Object> row = only(certificateRows(sponsor));
-        String key = (String) row.get("verify_key");
-        String company = (String) row.get("holder_name");
-        Map<String, Object> issued = issue(CertificateProcesses.SPONSOR_ISSUE, sponsorToken(sponsor),
-            row.get("certificate_id"), "en");
+    void anErasedSponsorsCertificateFromBeforeGoesToo() {
+        Gate gate = gate(names("Sponsor legacy"));
+        String sponsor = newSponsor(unique("s-fs5a-erase"));
+        String company = "Legacy Company " + UUID.randomUUID().toString().substring(0, 8);
+        String key = (String) legacySponsorCertificate(sponsor, gate, company).get("verifyKey");
         assertThat(verify(key)).containsEntry("holderName", company);
-        assertThat(query("SELECT 1 FROM sys_document_run WHERE layout_id = ?", QbCertificates.NODE_SPONSOR_LAYOUT_ID))
-            .isNotEmpty();
 
         runAsSystem("ACCOUNT_ERASE", Map.of("userId", sponsor, "requestedBy", "it-support"));
         deliverEvents();
 
         assertThat(query("SELECT 1 FROM qb_certificate WHERE user_id = ?", sponsor)).isEmpty();
         assertThat(verify(key)).isNull();
-        assertThat(query("SELECT octet_length(pdf) AS size FROM sys_document_run WHERE run_id = ?::uuid",
-            String.valueOf(issued.get("runId")))).singleElement()
-            .satisfies(r -> assertThat(((Number) r.get("size")).longValue()).isZero());
-        // (the company name is the onboarding's, found where the approvals and tasks of it are; not in a certificate's)
         assertThat(occurrences(company)).as("where the company still is")
-            .noneMatch(where -> where.startsWith("sys_document_run.") || where.startsWith("qb_certificate."));
+            .noneMatch(where -> where.startsWith("qb_certificate."));
     }
 
     @Test

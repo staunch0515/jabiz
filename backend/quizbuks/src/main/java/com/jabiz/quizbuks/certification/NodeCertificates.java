@@ -212,8 +212,9 @@ public final class NodeCertificates {
         Set<String> done = new LinkedHashSet<>();
         list(ctx, EXISTING).forEach(row -> done.add(String.valueOf((Object) row.get("litId"))));
         return list(ctx, LITS).stream()
-            .filter(lit -> lit.get("certificateNames") != null && !revoked.contains(String.valueOf(lit.id()))
-                && !done.contains(String.valueOf(lit.id())))
+            // Q125c (the requester, 2026-12-13): a Sponsor's lit record (from before) gets no certificate any more.
+            .filter(lit -> lit.get("certificateNames") != null && !SPONSOR.equals(lit.get("subjectKind"))
+                && !revoked.contains(String.valueOf(lit.id())) && !done.contains(String.valueOf(lit.id())))
             .sorted(Comparator.comparing((EntityInstance lit) -> CertificateProcesses.instant(lit.get("litAt")))
                 .thenComparing(lit -> String.valueOf(lit.id())))
             .toList();

@@ -1,13 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { certificatesOf, stateOfVerifyPage, verifyPage } from './certificates'
-import { query } from './content'
-import { contentAdmin } from './legal'
-import { decideAsOperator, operatorWithLead, reviewerFor } from './operators'
+import { operatorWithLead } from './operators'
 import { taker } from './play'
-import { boundPublication, operatorTree, pass, platformMap } from './tree'
-import { approvedSponsor } from './wallet'
+import { boundPublication, pass, platformMap } from './tree'
 import {
-  accessibleInBoth, adminToken, expect, PASSWORD, prepareQuizbuks, run, signIn, test, tokenOf, unique,
+  accessibleInBoth, adminToken, expect, prepareQuizbuks, run, signIn, test, unique,
 } from './support'
 
 /*
@@ -15,9 +12,8 @@ import {
  * that names a certificate gives one the moment it is lit, with no end date. A Taker lights a node of the platform's map:
  * the certificate is in the app, its PDF is issued on the first download, anybody opens its verify page without signing in
  * (valid, with the day it was lit and no validity), the holder turns the link off (the page says only that) and back on,
- * and once the account is deleted the number finds nothing. A Sponsor of an operator lights the operator's copy of a
- * template on the "challenges" tab: the certificate is on the "certificates" tab of the Sponsor hub, and once the
- * lighting is revoked (four eyes) the verify page says so. The pages are checked by keyboard and with axe in both
+ * and once the account is deleted the number finds nothing. (Q125c took the Sponsor's challenges and
+ * certificates away.) The pages are checked by keyboard and with axe in both
  * appearances.
  *
  * The verify page is cached by the browser for up to a minute (`cacheSeconds` of `qb.public.certificate`), so every
@@ -111,79 +107,6 @@ test('a Taker lights a node: the achievement is in the app and leads to its cert
     await expect(gone.visitor.getByText('No such certificate')).toBeVisible()
     await accessibleInBoth(gone.visitor, 'certificate verify page, no such certificate')
     await gone.close()
-  })
-
-test('a Sponsor lights an operator\'s copy on the challenges tab: the certificate is on the certificates tab, and a revoked lighting is revoked on its verify page',
-  async ({ page, browser, baseURL, request }) => {
-    test.setTimeout(420_000)
-    const certificate = unique('Sponsor skills certificate ')
-    const template = await platformMap(request, 'SPONSOR', certificate)
-    const operator = await operatorWithLead(request, 'Cert')
-    // The operator copies the template (the copy keeps its certificate); another member puts it in effect.
-    const copy = await run(request, operator.operatorToken, 'QB_TREE_COPY', { templateTreeId: template.treeId })
-    const submitted = await run(request, operator.operatorToken, 'QB_TREE_SUBMIT', { treeId: copy.treeId,
-      baseRevision: copy.revision })
-    await decideAsOperator(request, operator.sponsorToken, submitted.approvalRequestId, 'APPROVE')
-    const reviewer = await reviewerFor(request, operator.sponsorToken)
-    await expect.poll(async () => (await operatorTree(request, reviewer, String(copy.treeId)))?.currentVersionId ?? null,
-      { message: 'the copy is in effect', timeout: 30_000 }).not.toBeNull()
-    const publicationId = await boundPublication(request, operator.sponsorToken, String(copy.treeId), template.node,
-      unique('Skills challenge '))
-
-    // Another Sponsor of the operator answers the challenge (the keyboard answering is sponsor-challenge.spec's).
-    const sponsor = await approvedSponsor(request, 'Chika')
-    const profile = await (await request.get('/api/auth/me', { headers: { Authorization: `Bearer ${sponsor.token}` } }))
-      .json()
-    const hq = await tokenOf(request, await contentAdmin(request), PASSWORD, 'admin')
-    await run(request, hq, 'QB_SPONSOR_OPERATOR_ASSIGN', { userId: profile.userId, operatorId: operator.operatorId,
-      reason: 'Certificate test' })
-    const token = await tokenOf(request, sponsor.email, PASSWORD, 'sponsor')
-    const started = await run(request, token, 'QB_SPONSOR_ATTEMPT_START', { publicationId })
-    const questions = started.questions as { no: number; options: { no: number; text: string }[] }[]
-    await run(request, token, 'QB_SPONSOR_ATTEMPT_SUBMIT', { attemptId: started.attemptId, publicationId,
-      answers: questions.map((q) => ({ questionNo: q.no,
-        selected: q.options.filter((o) => o.text === 'Paris').map((o) => o.no) })) })
-    const [issued] = await certificatesOf(request, token, 'QB_SPONSOR_MY_CERTIFICATES')
-    const key = String(issued.verifyKey)
-    // The operator's name is the issuer (the copy is the operator's).
-    expect(String(issued.issuerName)).toContain('operator')
-
-    // The certificates, a card on the challenges page under the Sponsor's name (Q119g, board S37); the old address
-    // leads there.
-    await signIn(page, '/sponsor/', sponsor.email)
-    await expect(page.getByTestId('today-status')).toBeVisible()
-    await page.goto('/sponsor/company/certificates')
-    await expect(page).toHaveURL(/\/company\/challenges$/)
-    await expect(page.getByTestId('s37-certificates')).toBeVisible()
-    const item = page.getByTestId('certificate-item').filter({ hasText: certificate })
-    await expect(item).toBeVisible()
-    await expect(item.getByTestId('certificate-from')).toContainText('operator')
-    await expect(item.getByTestId('certificate-link')).toHaveCount(0)
-    await expect(item.getByTestId('certificate-copy')).toHaveCount(0)
-    await accessibleInBoth(page, 'sponsor certificates')
-    const downloading = page.waitForEvent('download')
-    await item.getByTestId('certificate-download').focus()
-    await page.keyboard.press('Enter')
-    expect(readFileSync(await (await downloading).path()!).subarray(0, 4).toString()).toBe('%PDF')
-    expect(await stateOfVerifyPage(browser, baseURL, key)).toBe('VALID')
-
-    // Revoked (another administrator approves): the verify page says so; the Sponsor's list marks it.
-    const revoker = await tokenOf(request, await contentAdmin(request, 'Revoker'), PASSWORD, 'admin')
-    const [row] = await query(request, revoker, 'qb.admin.certificates', { userId: profile.userId })
-    const asked = await run(request, revoker, 'QB_TREE_LIT_REVOKE', { litId: row.litId, reason: 'Answers shared' })
-    await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: asked.approvalRequestId,
-      decision: 'APPROVE' })
-    await expect.poll(() => stateOfVerifyPage(browser, baseURL, key), { message: 'the verify page says revoked',
-      timeout: 90_000 }).toBe('REVOKED')
-    const revoked = await verifyPage(browser, baseURL, key)
-    await expect(revoked.visitor.getByTestId('verify-state')).toHaveText('Revoked')
-    await accessibleInBoth(revoked.visitor, 'certificate verify page, revoked')
-    await revoked.close()
-    await page.reload()
-    const marked = page.getByTestId('certificate-item').filter({ hasText: certificate })
-    await expect(marked.getByTestId('certificate-revoked')).toBeVisible()
-    await expect(marked.getByTestId('certificate-share')).toHaveCount(0)
-    await accessibleInBoth(page, 'sponsor certificates, revoked')
   })
 
 test('the public pages say there is nothing to verify for an unknown number, and the public certification page lists nothing without a certificate',

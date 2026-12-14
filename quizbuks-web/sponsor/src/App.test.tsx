@@ -644,7 +644,7 @@ describe('a signed-in Sponsor', () => {
     // the Sponsor's name, the help is the "?".
     const nav = screen.getByRole('navigation', { name: 'Areas' })
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Quizzes',
-      'Publications', 'Takers', 'Skills', 'Money'])
+      'Publications', 'Takers', 'Skills & achievements', 'Money'])
     expect(within(nav).getByRole('link', { name: 'Takers' })).toHaveAttribute('href', '/scholars/prizes')
     expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('global-create')).toBeInTheDocument()
@@ -702,7 +702,7 @@ describe('a signed-in Sponsor', () => {
     // is signed in and the account's items.
     expect(within(menu).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
       'name-menu-inbox', 'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-profile',
-      'name-menu-staff', 'name-menu-challenges', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
+      'name-menu-staff', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
       'sign-out'])
     expect(screen.getByTestId('sponsor-user')).toHaveTextContent('Me')
     // S-5: each entry carries its line from board S6a, under a heading with the Sponsor's name.
