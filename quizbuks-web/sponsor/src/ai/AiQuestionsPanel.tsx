@@ -42,6 +42,7 @@ import { AI_CREDIT_PROCESS } from '../aicredit/api'
 import { SPONSOR } from '../messages'
 import { pickText, readLegal, readMyConsents } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { unavailableText } from '../qb/problems'
 import {
   acceptAiQuestions,
   cancelAiJob,
@@ -356,7 +357,7 @@ function Review({ job }: { job: AiJob }) {
     notify.success(t('ai.review.discarded'))
     await queryClient.invalidateQueries({ queryKey: AI_QUERY })
   }, (error: unknown) => {
-    notify.error(error instanceof ApiError ? error.message : String(error))
+    notify.error(error instanceof ApiError ? unavailableText(error) ?? error.message : String(error))
   })
 
   return (

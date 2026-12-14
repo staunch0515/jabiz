@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { problemText } from '../qb/problems'
+import { problemText, violationText } from '../qb/problems'
 import { ApiError } from '@jabiz/client'
 import { Link } from '../qb/router'
 import { confirmVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from './api'
@@ -70,7 +70,7 @@ export function VerificationConfirmPage({ search }: { search: string }) {
 function reasonOf(error: unknown): string {
   if (error instanceof ApiError) {
     const own = error.violations.filter((v) => v.ruleCode !== 'TOKEN_INVALID' && v.message)
-    if (own.length > 0) return own.map((v) => v.message).join(' ')
+    if (own.length > 0) return [...new Set(own.map(violationText))].join(' ')
   }
   return problemText(error)
 }

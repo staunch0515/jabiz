@@ -302,22 +302,24 @@ class QbFirstLaunchChecksTest {
     }
 
     @Test
-    void theRunPublishesNoAmountAndNoSwitchThatWaits() {
+    void theRunPublishesNoAmountOfItsOwnAndHoldsOffTheSwitchesThatWait() {
         QbFirstLaunch handler = new QbFirstLaunch(JSON, null, java.time.Clock.systemUTC(), WEB);
         var keys = handler.publishableControlKeys();
         QbApprovalRules.ALL.forEach(rule -> assertThat(keys).contains(rule.code()));
         assertThat(keys).contains(QbParams.KUDOS_BUY_ENABLED, QbParams.REVIEW_SPONSOR_AUTO,
             QbParams.REVIEW_PUBLICATION_AUTO);
-        FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null)
-            .forEach(row -> assertThat(keys).doesNotContain(row.key()));
+        // A switch that waits for a decision is in effect as off, never at its proposed value (the requester,
+        // 2026-12-15: nothing is left a proposal; turning it on is the decision's own change).
+        FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null).forEach(row -> {
+            assertThat(keys).contains(row.key());
+            assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(row.key(), false);
+            assertThat(QbFirstLaunch.switchesOn()).doesNotContain(row.key());
+        });
         // An amount only at the value the money switches' table gives for the launch (the fees at 0), or as QB_SETUP
-        // proposed it when a switch the run turns on needs it (the grant's amounts, the fees' ranges: the requester's
-        // launch values, 2026-12-13).
-        java.util.Set<String> needed = new java.util.HashSet<>();
-        QbFirstLaunch.switchesOn().forEach(on -> needed.addAll(FirstLaunchSwitches.REQUIRES.get(on)));
+        // proposed it (the requester's launch values; staging reset, 2026-12-14): never one the configuration gives.
         keys.stream().filter(key -> FirstLaunchParams.verdict(key) == FirstLaunchParams.Verdict.AMOUNT)
-            .filter(key -> !needed.contains(key))
-            .forEach(key -> assertThat(QbFirstLaunch.switchesAtLaunch()).as(key).containsKey(key));
+            .forEach(key -> assertThat(QbFirstLaunch.switchesAtLaunch().containsKey(key)
+                || QbFirstLaunch.asDeclared().contains(key)).as(key).isTrue());
         // A fixed parameter is published as QB_SETUP proposed it: its declared value is the fixed one.
         FirstLaunchParams.FIXED_VALUES.forEach((key, value) -> {
             assertThat(QbFirstLaunch.asDeclared()).contains(key);
@@ -977,6 +979,68 @@ class QbFirstLaunchChecksTest {
                 org.assertj.core.groups.Tuple.tuple("switchUndeclared", Map.of("key", "qb.mystery.enabled")));
         // A parameter QB_SETUP never makes (the manual grant's cap) cannot be one a switch needs.
         assertThat(QbFirstLaunch.asDeclared()).doesNotContain(QbParams.FEE_CREDIT_MANUAL_MAX);
+    }
+
+    /**
+     * Staging reset, 2026-12-14 (second time): the top-up's four amounts stayed QB_SETUP's proposals, and a Sponsor's
+     * top-up dialog showed "Business parameter qb.topup.min has no value in effect at …". The requester, 2026-12-15:
+     * "以后重置，就直接发布": every controlled parameter QB_SETUP proposes takes effect, at its proposed value, but the
+     * switches that wait for a decision, which take effect as off.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void everyParameterQbSetupProposesTakesEffect() {
+        Set<String> declared = QbFirstLaunch.asDeclared();
+        assertThat(declared).contains(QbParams.TOPUP_MIN, QbParams.TOPUP_MAX, QbParams.TOPUP_NEW_SPONSOR_DAYS,
+            QbParams.TOPUP_NEW_SPONSOR_MAX_TOTAL, QbParams.TRANSFER_THRESHOLD, QbParams.TRANSFER_REVIEW_ABOVE,
+            QbParams.TRANSFER_FEE, QbParams.TRANSFER_HOLD_DAYS, QbParams.PROSPECT_ENABLED);
+        assertThat(declared).containsAll(QbParams.BANK_RECEIVING);
+        Set<String> inEffect = QbFirstLaunchChecks.inEffect(Set.of());
+        QbParams.ALL.stream().map(QbParams.Param::key).filter(QbParams.CONTROLLED::contains)
+            .forEach(key -> assertThat(inEffect).as(key).contains(key));
+        assertThat(QbFirstLaunchChecks.proposalsLeft(Set.of())).isEmpty();
+        assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(QbParams.AI_ENABLED, false)
+            .containsEntry(QbParams.HELP_ENABLED, false);
+        // H4 stands: the configuration still cannot set an amount.
+        assertThat(FirstLaunchParams.verdict(QbParams.TOPUP_MIN)).isEqualTo(FirstLaunchParams.Verdict.AMOUNT);
+        Map<String, Object> amount = valid();
+        Map<String, Object> params = new LinkedHashMap<>((Map<String, Object>) amount.get("params"));
+        params.put(QbParams.TOPUP_MIN, 1);
+        amount.put("params", params);
+        assertThat(check(amount)).isNotEmpty();
+    }
+
+    /**
+     * The dry run refuses a parameter a process loads as required ({@code LoadParams.of}) that the run leaves without
+     * a value: the second staging reset of 2026-12-14 (the top-up's four amounts) is caught.
+     */
+    @Test
+    void theDryRunRefusesAParameterReadAsRequiredThatTheRunLeavesWithoutValue() {
+        List<String> topUp = List.of(QbParams.TOPUP_MIN, QbParams.TOPUP_MAX, QbParams.TOPUP_NEW_SPONSOR_DAYS,
+            QbParams.TOPUP_NEW_SPONSOR_MAX_TOTAL);
+        Map<String, Set<String>> reads = new LinkedHashMap<>();
+        topUp.forEach(key -> reads.put(key, Set.of("QB_TOPUP_START")));
+        reads.put("jabiz.platform.something", Set.of("QB_TOPUP_START"));
+        // What the run put into effect before: the switches, the settable and fixed keys, what the switches need.
+        Set<String> before = new java.util.HashSet<>(QbFirstLaunch.switchesAtLaunch().keySet());
+        before.addAll(FirstLaunchParams.SETTABLE);
+        before.addAll(FirstLaunchParams.FIXED_VALUES.keySet());
+        QbFirstLaunch.switchesOn().forEach(on -> before.addAll(FirstLaunchSwitches.REQUIRES.get(on)));
+        assertThat(QbFirstLaunchChecks.requiredParams(reads, before))
+            .extracting(QbFirstLaunchChecks.Problem::code, problem -> problem.params().get("key"))
+            .containsExactlyInAnyOrderElementsOf(topUp.stream()
+                .map(key -> org.assertj.core.groups.Tuple.tuple("requiredParam", key)).toList());
+        assertThat(QbFirstLaunchChecks.requiredParams(reads, before)).first()
+            .satisfies(problem -> assertThat(problem.params()).containsEntry("processes", "QB_TOPUP_START"));
+        // Now: nothing.
+        assertThat(QbFirstLaunchChecks.requiredParams(reads, QbFirstLaunchChecks.inEffect(Set.of()))).isEmpty();
+        // And whatever reads them: the run that left them proposals is refused for leaving proposals at all.
+        assertThat(QbFirstLaunchChecks.proposalsLeftOf(before)).extracting(problem -> problem.params().get("key"))
+            .contains(topUp.toArray());
+        // A parameter no step of the run puts into effect that a process reads as required is refused.
+        assertThat(QbFirstLaunchChecks.requiredParams(Map.of("qb.mystery.amount", Set.of("QB_X")),
+            QbFirstLaunchChecks.inEffect(Set.of()))).extracting(QbFirstLaunchChecks.Problem::code)
+            .containsExactly("requiredParam");
     }
 
     private static List<QbFirstLaunchChecks.Problem> videoWarnings(Map<String, Object> document, String pkg) {

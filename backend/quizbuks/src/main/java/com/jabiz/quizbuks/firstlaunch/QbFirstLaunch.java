@@ -26,9 +26,12 @@ import com.jabiz.quizbuks.sponsorpackage.PackageStepInputs;
 import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.approval.ControlChanges;
 import com.jabiz.runtime.param.ParamProcesses;
+import com.jabiz.runtime.process.ProcessRegistry;
 import com.jabiz.runtime.web.JabizWebProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -90,12 +93,21 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     private final JabizWebProperties web;
     /** The package last read for a file step: each of its files is picked out of the same bytes. */
     private final AtomicReference<QbPackages.Package> lastPackage = new AtomicReference<>();
+    /** The processes, to find what they load as required ({@link QbFirstLaunchChecks#requiredParams}); none in tests. */
+    private final ObjectProvider<ProcessRegistry> processes;
 
     public QbFirstLaunch(JsonMapper json, MessageCatalog messages, Clock clock, JabizWebProperties web) {
+        this(json, messages, clock, web, null);
+    }
+
+    @Autowired
+    public QbFirstLaunch(JsonMapper json, MessageCatalog messages, Clock clock, JabizWebProperties web,
+        ObjectProvider<ProcessRegistry> processes) {
         this.json = json;
         this.messages = messages;
         this.clock = clock;
         this.web = web;
+        this.processes = processes;
     }
 
     @Override
@@ -111,8 +123,14 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         QbFirstLaunchChecks.warnings(config, sections, path -> packageAt(config, path)).forEach(warning -> LOG.warn("First launch: warning: {}",
             new FirstLaunchProblem(warning.location(), say(locale, "problem." + warning.code(), warning.params()),
                 say(locale, "fix." + warning.code(), warning.params())).format()));
-        return QbFirstLaunchChecks.check(config, sections, path -> packageAt(config, path), clock.instant(),
-                web.production()).stream()
+        List<QbFirstLaunchChecks.Problem> problems = new ArrayList<>(QbFirstLaunchChecks.check(config, sections,
+            path -> packageAt(config, path), clock.instant(), web.production()));
+        ProcessRegistry registry = processes == null ? null : processes.getIfAvailable();
+        if (registry != null) {
+            problems.addAll(QbFirstLaunchChecks.requiredParams(QbFirstLaunchChecks.requiredReads(registry.all()),
+                QbFirstLaunchChecks.inEffect(sections.params().keySet())));
+        }
+        return problems.stream()
             .map(problem -> new FirstLaunchProblem(problem.location(),
                 say(locale, "problem." + problem.code(), problem.params()),
                 say(locale, "fix." + problem.code(), problem.params())))
@@ -399,7 +417,6 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null)
             .forEach(row -> remaining.add(say(locale, "remaining.prerequisite",
                 Map.of("key", row.key(), "prerequisite", row.prerequisite()))));
-        remaining.add(say(locale, "remaining.amounts", Map.of()));
         remaining.add(say(locale, "remaining.verification", Map.of()));
         remaining.add(say(locale, "remaining.money", Map.of()));
         return remaining;
@@ -444,11 +461,14 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         return "qb:operator:" + operator.key();
     }
 
-    /** The money switches that take their first launch's value now, with it (the others stay proposals). */
+    /**
+     * The money switches with the value the run puts into effect ({@link FirstLaunchSwitches.Row#valueAtLaunch}): their
+     * first launch's value, and off for those that wait for a prerequisite (the requester, 2026-12-15).
+     */
     static Map<String, Object> switchesAtLaunch() {
         Map<String, Object> values = new LinkedHashMap<>();
-        FirstLaunchSwitches.ALL.stream().filter(FirstLaunchSwitches.Row::takesEffectAtLaunch)
-            .forEach(row -> values.put(row.key(), row.value()));
+        FirstLaunchSwitches.ALL.stream().filter(row -> row.valueAtLaunch() != null)
+            .forEach(row -> values.put(row.key(), row.valueAtLaunch()));
         return values;
     }
 
@@ -480,18 +500,23 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     }
 
     /**
-     * The parameters published as {@code QB_SETUP} proposed them: the settable ones unless configured, those
-     * {@link FirstLaunchParams#FIXED_VALUES fixed} at their declared value (the publications' review: no automatic
-     * approval, plan section 3.1), which the configuration cannot set, and what each money switch the run turns on
-     * needs ({@link FirstLaunchSwitches#REQUIRES}: the onboarding grant's amounts, the fees' ranges), which
-     * {@code QB_SETUP} proposes and the run would otherwise leave proposals (staging reset, 2026-12-14).
+     * The controlled parameters the run publishes as {@code QB_SETUP} proposed them: every one {@code QB_SETUP}
+     * proposes (amounts, ranges, thresholds, limits, the receiving bank account still empty, the settable keys unless
+     * configured, those {@link FirstLaunchParams#FIXED_VALUES fixed} at their declared value) but the money switches,
+     * which take the run's own value ({@link #switchesAtLaunch}). The requester, 2026-12-15: "以后重置，就直接发布"
+     * (after the staging reset of 2026-12-14 left the top-up's four amounts proposals and a Sponsor's top-up failed with
+     * {@code PARAM_NOT_FOUND}); nothing of {@code QB_SETUP} is left for people to publish but the separation-of-duties
+     * rules, which are not parameters (the two-account setup keeps them proposals, 2026-11-17). The configuration still
+     * sets no amount (H4): these take the value {@code QB_SETUP} proposed. {@link QbFirstLaunchChecks#proposalsLeft}
+     * refuses a run that would leave one.
      */
     static Set<String> asDeclared() {
         Set<String> keys = new LinkedHashSet<>();
         FirstLaunchParams.SETTABLE.stream().filter(QbParams.CONTROLLED::contains).forEach(keys::add);
         FirstLaunchParams.FIXED_VALUES.keySet().stream().filter(QbParams.CONTROLLED::contains).forEach(keys::add);
-        switchesOn().forEach(on -> FirstLaunchSwitches.REQUIRES.getOrDefault(on, List.of()).stream()
-            .filter(QbParams.CONTROLLED::contains).filter(QbFirstLaunch::proposedBySetup).forEach(keys::add));
+        Map<String, Object> switches = switchesAtLaunch();
+        QbParams.ALL.stream().map(QbParams.Param::key).filter(QbParams.CONTROLLED::contains)
+            .filter(key -> !switches.containsKey(key)).forEach(keys::add);
         return keys;
     }
 
@@ -499,11 +524,6 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     static List<String> switchesOn() {
         return switchesAtLaunch().entrySet().stream().filter(entry -> Boolean.TRUE.equals(entry.getValue()))
             .map(Map.Entry::getKey).toList();
-    }
-
-    /** Whether {@code QB_SETUP} makes the parameter (proposes it when controlled; else sets it at once). */
-    static boolean proposedBySetup(String key) {
-        return QbParams.ALL.stream().anyMatch(param -> param.key().equals(key));
     }
 
     /** The change {@code QB_SETUP} proposed of a parameter or an approval rule. */

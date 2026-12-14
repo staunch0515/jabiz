@@ -289,7 +289,8 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         // The configured parameter and a money switch took effect; a switch that waits for a decision did not.
         assertThat(String.valueOf(param("qb.ai.sponsor.daily-jobs"))).contains("5");
         assertThat(String.valueOf(param("qb.kudos.buy.enabled"))).contains("false");
-        assertThat(param("qb.ai.enabled")).isNull();
+        // The requester, 2026-12-15: a switch that waits for a decision is in effect as off, not left a proposal.
+        assertThat(String.valueOf(param("qb.ai.enabled"))).contains("false");
         // Staging reset, 2026-12-14: a switch turned on has what its feature reads in effect, not left as proposals.
         com.jabiz.quizbuks.setup.FirstLaunchSwitches.ALL.stream()
             .filter(com.jabiz.quizbuks.setup.FirstLaunchSwitches.Row::takesEffectAtLaunch)
@@ -317,12 +318,39 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         assertThat(changes).filteredOn(row -> "SysSodRule".equals(row.get("target_entity")))
             .hasSize(com.jabiz.quizbuks.setup.QbSodRules.ALL.size())
             .allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PROPOSED"));
+        // The requester, 2026-12-15 ("以后重置，就直接发布"): nothing else of QB_SETUP is left a proposal.
+        assertThat(changes).filteredOn(row -> !"SysSodRule".equals(row.get("target_entity")))
+            .filteredOn(row -> "PROPOSED".equals(row.get("status")))
+            .extracting(row -> String.valueOf(row.get("target_key"))).isEmpty();
         // Publications are reviewed: the switch is in effect at its declared value (no automatic approval).
         assertThat(String.valueOf(param("qb.review.publication.auto"))).contains("false");
 
-        // Every consumer of the approvals decided takes them in its stride, though the transfers' period has no value
-        // yet: the transfers' consumer recognises that none of them is a transfer's before it needs a setting.
-        assertThat(param("qb.transfer.hold-days")).isNull();
+        // Staging reset, 2026-12-14 (second time): the amounts QB_SETUP proposes are in effect, the top-up's four first
+        // (the Sponsor's top-up dialog showed PARAM_NOT_FOUND); those left to people are not.
+        for (String key : List.of(QbParams.TOPUP_MIN, QbParams.TOPUP_MAX, QbParams.TOPUP_NEW_SPONSOR_DAYS,
+            QbParams.TOPUP_NEW_SPONSOR_MAX_TOTAL, QbParams.TRANSFER_THRESHOLD, QbParams.TRANSFER_REVIEW_ABOVE,
+            QbParams.TRANSFER_FEE, QbParams.TRANSFER_HOLD_DAYS)) {
+            assertThat(param(key)).as(key).isNotNull();
+        }
+        assertThat(String.valueOf(param(QbParams.PROSPECT_ENABLED))).contains("false");
+        assertThat(String.valueOf(param(QbParams.HELP_ENABLED))).contains("false");
+        QbParams.BANK_RECEIVING.forEach(key -> assertThat(param(key)).as(key).isNotNull());
+        // The check over every process: nothing a process loads as required is left without a value, and taking
+        // one of them out of what the run puts into effect is refused. (The top-up now loads its four limits as
+        // optional and says QB_TOPUP_UNAVAILABLE, TopUpParamsUnsetIT; the second staging reset's case is refused by
+        // proposalsLeft as well, QbFirstLaunchChecksTest.)
+        Map<String, java.util.Set<String>> reads = com.jabiz.quizbuks.firstlaunch.QbFirstLaunchChecks.requiredReads(
+            registry.all());
+        java.util.Set<String> inEffect = com.jabiz.quizbuks.firstlaunch.QbFirstLaunchChecks.inEffect(
+            java.util.Set.of("qb.ai.sponsor.daily-jobs"));
+        assertThat(com.jabiz.quizbuks.firstlaunch.QbFirstLaunchChecks.requiredParams(reads, inEffect)).isEmpty();
+        List<String> controlledReads = reads.keySet().stream().filter(QbParams.CONTROLLED::contains).toList();
+        assertThat(controlledReads).isNotEmpty();
+        java.util.Set<String> asOnStaging = new java.util.HashSet<>(inEffect);
+        asOnStaging.removeAll(controlledReads);
+        assertThat(com.jabiz.quizbuks.firstlaunch.QbFirstLaunchChecks.requiredParams(reads, asOnStaging))
+            .extracting(problem -> problem.params().get("key")).containsExactlyInAnyOrderElementsOf(controlledReads);
+        // Every consumer of the approvals decided takes them in its stride.
         assertThat(query("SELECT 1 FROM sys_outbox_event WHERE event_type = 'jabiz.approval.approved'")).isNotEmpty();
         while (deliverer.deliverPending().block() > 0) {
             // until every event is delivered
