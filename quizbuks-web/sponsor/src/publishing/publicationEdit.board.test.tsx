@@ -252,6 +252,16 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(screen.getByTestId('publication-summary-audience')).toHaveTextContent(/ · 用中文的学者$/)
   })
 
+  it('sends to 「名称与封面」 when the quiz has English and the publication does not tick it (case b, S11 1797268822-27f7)', async () => {
+    server({ draft: { languages: 'zh,ja' }, problems: ['startAt', 'endAt', 'tiers'] })
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    const section = await screen.findByTestId('editor-section-audience')
+    await waitFor(() => expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件、用中文或日文的学者约 640 人'))
+    expect(within(section).getByTestId('audience-languages-unseen'))
+      .toHaveTextContent(/^用英文的学者看不到：在「名称与封面」里勾上英文就能看到。$/)
+  })
+
   it('sends to the quiz when its version is in Chinese only: no switch at the top (case a)', async () => {
     server({ draft: { languages: 'zh', translations: null }, versionLanguages: 'zh' })
     window.history.replaceState(null, '', '/publications/p4?section=audience')
