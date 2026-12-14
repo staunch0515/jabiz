@@ -1,3 +1,5 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <rect width="48" height="48" rx="14" fill="var(--qb-mark)"/><path d="M6 12.5l4 4 8-9" transform="scale(2)" fill="none" stroke="var(--qb-mark-foreground)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<svg viewBox="32 32 448 448" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path fill="var(--qb-mark-knowledge)" d="M480 153.5L480 402C480 463.4 463.4 480 402 480L110 480C48.6 480 32 463.4 32 402L32 266.8C108.3 320.4 152.5 376.7 180 428Q192 448 214 448Q240 448 252 424C310.8 326.6 403.3 222.5 480 153.5Z"/>
+  <path fill="var(--qb-mark-achievement)" d="M110 32L402 32C463.4 32 480 48.6 480 110L480 116.5C343.8 176.6 259.4 265.8 206 344C161 297.2 98.1 255.2 32 240L32 110C32 48.6 48.6 32 110 32Z"/>
+  <path fill="var(--qb-mark-learning)" d="M32 266.8L32 240C98.1 255.2 161 297.2 206 344C259.4 265.8 343.8 176.6 480 116.5L480 153.5C403.3 222.5 310.8 326.6 252 424Q240 448 214 448Q192 448 180 428C152.5 376.7 108.3 320.4 32 266.8Z"/>
 </svg>

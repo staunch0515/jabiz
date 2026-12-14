@@ -16,7 +16,8 @@ function tokens(css: string, selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`) >= 0 ? css.indexOf(`${selector} {`) : css.indexOf(`${selector},`)
   if (start < 0) return {}
   const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start))
-  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]))
+  // `transparent`: a part of the mark left out in one appearance (the logo set's logo-white leaves out the check).
+  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6}|transparent);/g)].map((m) => [m[1], m[2]]))
 }
 
 function luminance(hex: string): number {
