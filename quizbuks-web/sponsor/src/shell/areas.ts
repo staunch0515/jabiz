@@ -20,11 +20,11 @@ import {
   CONVERSATIONS_PATH,
   FEE_ACCOUNT_PATH,
   HOME_PATH,
-  INBOX_PATH,
   MAP_PATH,
   MONEY_ACCOUNTS_PATH,
   NOTICES_PATH,
   CUSTOM_ITEMS_PATH,
+  INBOX_PATH,
   PRODUCTS_PATH,
   PRIZES_PATH,
   INVITATIONS_PATH,
@@ -75,6 +75,11 @@ export interface AreaTab {
    * lists every tab of `company`; the row only these.
    */
   row?: boolean
+  /**
+   * A page of the area that no menu lists (board S6a, 需求方 2026-12-14: 「平台的消息」 is not under the name; the same list
+   * is under 学者 › 通知与公告, and "Home"'s to-do leads to its page). It still belongs to the area: no tab row over it.
+   */
+  unlisted?: boolean
 }
 
 export interface Area {
@@ -91,6 +96,8 @@ export const AREAS: readonly Area[] = [
   { key: 'home', icon: House, place: 'top', tabs: [{ key: 'home', path: HOME_PATH }] },
   { key: 'quizzes', icon: FileQuestion, place: 'top', tabs: [{ key: 'quizzes', path: QUIZZES_PATH }] },
   { key: 'publications', icon: Megaphone, place: 'top', tabs: [{ key: 'publications', path: PUBLICATIONS_PATH }] },
+  { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH },
+    { key: 'achievements', path: ACHIEVEMENTS_PATH }] },
   { key: 'scholars', icon: Users, place: 'top', tabs: [
     // Q119e (S15–17): one page; what was three views (in store, cash, digital) is the queue's filter.
     { key: 'prizes', path: PRIZES_PATH },
@@ -99,8 +106,6 @@ export const AREAS: readonly Area[] = [
     { key: 'invitations', path: INVITATIONS_PATH },
     { key: 'custom-items', path: CUSTOM_ITEMS_PATH },
   ] },
-  { key: 'skills', icon: Network, place: 'top', tabs: [{ key: 'maps', path: MAP_PATH },
-    { key: 'achievements', path: ACHIEVEMENTS_PATH }] },
   { key: 'money', icon: Wallet, place: 'top', tabs: [
     // Q119f (board S25): one page of the three accounts, each card leading to its detail page (no view row).
     { key: 'accounts', path: MONEY_ACCOUNTS_PATH, also: [
@@ -112,11 +117,10 @@ export const AREAS: readonly Area[] = [
     { key: 'bills', path: BILLS_PATH },
   ] },
   // S1 (board D0): the name's menu in the board's order; the products and the asset library moved here from the
-  // quizzes, the platform's messages are first. Q119g (S30–S37): six of them are the row of the Sponsor's own pages;
+  // quizzes. Board S6a has no 「平台的消息」 in the menu (需求方 2026-12-14): its page is unlisted. Q119g (S30–S37): six of them are the row of the Sponsor's own pages;
   // the public page's statistics and the company verification are pages under their tab (Q125c took 挑战与成就 away), the
   // benefits' four lists one page with filters.
   { key: 'company', icon: Store, place: 'name', tabs: [
-    { key: 'inbox', path: INBOX_PATH },
     { key: 'page', path: profilePath('page'), row: true },
     { key: 'products', path: PRODUCTS_PATH },
     // Q119i (board S29): the library's kinds are a row of chips on its page, with their counts.
@@ -127,6 +131,7 @@ export const AREAS: readonly Area[] = [
     { key: 'staff', path: profilePath('staff'), row: true },
     { key: 'benefits', path: BENEFITS_PATH, row: true, when: (state) => state.benefits },
     { key: 'mail-server', path: profilePath('mail-server'), row: true },
+    { key: 'inbox', path: INBOX_PATH, unlisted: true },
   ] },
 ]
 
@@ -144,9 +149,9 @@ export function shownViews(tab: AreaTab, state: ShellState): AreaView[] {
 const tabShown = (tab: AreaTab, state: ShellState) =>
   (tab.when?.(state) ?? true) && (tab.views === undefined || shownViews(tab, state).length > 0)
 
-/** The tabs of an area that show. */
+/** The tabs of an area that show (in the menus; an unlisted one never). */
 export function shownTabs(area: Area, state: ShellState): AreaTab[] {
-  return area.tabs.filter((tab) => tabShown(tab, state))
+  return area.tabs.filter((tab) => !tab.unlisted && tabShown(tab, state))
 }
 
 /** Where a tab opens: its first view that shows, or its own address. */

@@ -28,7 +28,6 @@ import TrialPage, { trialKeyOf } from './trial/TrialPage'
 import { useMySponsor } from './profile/api'
 import { APPLY_PATH, ApplyPage } from './apply/ApplyPage'
 import { BECOME_SPONSOR_PATH, SponsorGatePage } from './apply/GatePage'
-import { useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { BecomingSteps, EntryPages, EntryWordmark, useEntryIntro } from './entry/EntryFrame'
 import { HelpCentre, PublicHeader } from './help/HelpCentre'
@@ -125,7 +124,6 @@ function SignedIn({ path }: { path: string }) {
   const benefits = access.data?.some((row) => row.open) ?? false
   const { search } = useLocation()
   // S1: the platform's unread messages, on "Platform messages" under the name.
-  const unreadInbox = useUnreadInbox(!!userId).length
   // The pages start from who is signed in (the sign-up name prefills the onboarding): wait until the server said so.
   if (!userId) return <GatePlaceholder />
 
@@ -160,7 +158,7 @@ function SignedIn({ path }: { path: string }) {
 
   const shell = (
     <SponsorShell path={path} state={state}
-      sponsorName={sponsor.data?.company} displayName={displayName} unread={unreadInbox}
+      sponsorName={sponsor.data?.company} displayName={displayName}
       onSignOut={() => void signOut().then(toSignIn)}
       tools={<HelpPanel path={path} search={search} helpPath={HELP} legal={LINKED} />}>
       <div className="flex flex-col gap-4">

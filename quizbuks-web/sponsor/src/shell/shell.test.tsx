@@ -15,9 +15,9 @@ const NONE = { kudos: false, benefits: false }
 
 describe('the areas (F-F3, Q119a)', () => {
   it('are six areas in the top row and the pages under the name, each with an icon, its tabs and views unique and every one a page', () => {
-    // S1, board D0: Today, quizzes, publications, Takers, skills, money.
-    expect(AREA_KEYS).toEqual(['home', 'quizzes', 'publications', 'scholars', 'skills', 'money', 'company'])
-    expect(TOP_AREAS.map((area) => area.key)).toEqual(['home', 'quizzes', 'publications', 'scholars', 'skills', 'money'])
+    // Board S6a (需求方 2026-12-14): 首页, quizzes, publications, skills & achievements, Takers, money.
+    expect(AREA_KEYS).toEqual(['home', 'quizzes', 'publications', 'skills', 'scholars', 'money', 'company'])
+    expect(TOP_AREAS.map((area) => area.key)).toEqual(['home', 'quizzes', 'publications', 'skills', 'scholars', 'money'])
     expect(COMPANY_AREA.place).toBe('name')
     for (const area of AREAS) {
       expect(area.icon, area.key).toBeDefined()
@@ -36,6 +36,16 @@ describe('the areas (F-F3, Q119a)', () => {
         }
       }
     }
+  })
+
+  it('say what board S6a says: 首页, and the profile with the opening of reward methods and features (需求方 2026-12-14)', () => {
+    const zh = shellMessages.zh.shell
+    expect(TOP_AREAS.map((area) => zh.areas[area.key])).toEqual(['首页', '知识问答', '发布', '技能与成就', '学者', '资金'])
+    expect(zh.tabs.home.home).toBe('首页')
+    expect(zh.avatar.hints.profile).toBe('基本信息、企业认证、奖励方式与功能的开通')
+    expect(shellMessages.ja.shell.areas.home).toBe('ホーム')
+    expect(shellMessages.en.shell.areas.home).toBe('Home')
+    expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).not.toContain('inbox')
   })
 
   it('name every area, tab and view in every language', () => {
@@ -81,6 +91,7 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(placeOf('/company/challenges/p1')?.tab.key).toBe('profile')
     expect(placeOf('/company/library/media')?.tab.key).toBe('library')
     expect(placeOf('/company/products')?.tab.key).toBe('products')
+    // Board S6a: the platform's messages are in no menu, but their page is still theirs, not the profile's.
     expect(placeOf('/company/inbox')?.tab.key).toBe('inbox')
     expect(placeOf('/quizzes/q1')?.tab.key).toBe('quizzes')
     expect(placeOf('/scholars/conversations/c1')?.tab.key).toBe('conversations')
@@ -98,10 +109,10 @@ describe('the areas (F-F3, Q119a)', () => {
     expect(money.tabs.map((tab) => tab.key)).toEqual(['accounts', 'transactions', 'bills'])
     expect(rootOf(money, ALL)).toBe('/money/accounts')
     expect(rootOf(money, NONE)).toBe('/money/accounts')
-    // S1, board D0: the platform's messages first; then board S6a's order (v1796630019-7cc7).
-    expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library',
+    // Board S6a's order (v1796630019-7cc7); the platform's messages are not listed (需求方 2026-12-14).
+    expect(shownTabs(COMPANY_AREA, NONE).map((tab) => tab.key)).toEqual(['page', 'products', 'library',
       'profile', 'staff', 'mail-server'])
-    expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toEqual(['inbox', 'page', 'products', 'library',
+    expect(shownTabs(COMPANY_AREA, ALL).map((tab) => tab.key)).toEqual(['page', 'products', 'library',
       'profile', 'staff', 'benefits', 'mail-server'])
     // Q119g, boards S30–S37: the row of the Sponsor's own pages in the board's order (Q125c: 挑战与成就 gone), the
     // benefits only with a benefit role.

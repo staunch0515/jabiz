@@ -643,10 +643,10 @@ describe('a signed-in Sponsor', () => {
     // S1, board D0: the top row is the six areas; the Sponsor's own pages, the account and signing out are under
     // the Sponsor's name, the help is the "?".
     const nav = screen.getByRole('navigation', { name: 'Areas' })
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Quizzes',
-      'Publications', 'Takers', 'Skills & achievements', 'Money'])
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Quizzes',
+      'Publications', 'Skills & achievements', 'Takers', 'Money'])
     expect(within(nav).getByRole('link', { name: 'Takers' })).toHaveAttribute('href', '/scholars/prizes')
-    expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('global-create')).toBeInTheDocument()
     expect(screen.getByTestId('avatar-menu-open')).toHaveAccessibleName('Acme: public page, Sponsor profile, account')
     await userEvent.click(screen.getByTestId('avatar-menu-open'))
@@ -698,17 +698,17 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     await userEvent.click(await screen.findByTestId('avatar-menu-open'))
     const menu = await screen.findByTestId('avatar-menu')
-    // S1, board D0: the platform's messages first; the name's pages in board S6a's order (v1796630019-7cc7), then who
-    // is signed in and the account's items.
+    // The name's pages in board S6a's order (v1796630019-7cc7), without the platform's messages (需求方 2026-12-14),
+    // then who is signed in and the account's items.
     expect(within(menu).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'))).toEqual([
-      'name-menu-inbox', 'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-profile',
+      'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-profile',
       'name-menu-staff', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
       'sign-out'])
     expect(screen.getByTestId('sponsor-user')).toHaveTextContent('Me')
     // S-5: each entry carries its line from board S6a, under a heading with the Sponsor's name.
     expect(screen.getByTestId('name-menu-sponsor')).toHaveTextContent('Acme')
     expect(screen.getByTestId('name-menu-page-hint')).toHaveTextContent('How Takers see you: edit, preview, statistics')
-    expect(screen.getByTestId('name-menu-profile-hint')).toHaveTextContent('Basic details, company verification')
+    expect(screen.getByTestId('name-menu-profile-hint')).toHaveTextContent('Basic details, company verification, opening reward methods & features')
     expect(screen.getByTestId('avatar-account-hint')).toHaveTextContent('Password, passkeys, devices signed in')
     // Without a benefit role, no benefits under the name.
     expect(screen.queryByTestId('name-menu-benefits')).toBeNull()
@@ -743,7 +743,7 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/home'))
     const bar = await screen.findByRole('navigation', { name: 'Main areas' })
     // The parameter is not answered here: the declared value, the home, publications, Takers and money.
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Publications',
+    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Publications',
       'Takers', 'Money'])
     expect(within(bar).getByTestId('bottom-bar-home')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()

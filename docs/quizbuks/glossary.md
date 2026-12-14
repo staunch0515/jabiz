@@ -70,11 +70,11 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 
 | 区域 | 中文 | 日文 | 英文 |
 |---|---|---|---|
-| `home` | 今天 | 今日 | Today |
+| `home` | 首页（画板 S6a，需求方 2026-12-14；原为"今天"） | ホーム | Home |
 | `quizzes` | 知识问答 | クイズ | Quizzes |
 | `publications` | 发布 | 公開 | Publications |
-| `scholars` | 学者 | テイカー | Takers |
 | `skills` | 技能与成就（画板 S6a；手机底部菜单仍为"技能"） | スキルと実績（下部メニューは「スキル」） | Skills & achievements (the bottom bar: Skills) |
+| `scholars` | 学者 | テイカー | Takers |
 | `money` | 资金 | 資金 | Money |
 | `company`（发起方名菜单） | 发起方自己的名字 | 主催者の名前 | the Sponsor's name |
 
@@ -87,7 +87,9 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 | 技能 | 技能图 | スキルマップ | Skill maps |
 | 学者 | 领奖 / 对话 / 通知与公告 / 邀请名单 / 自定义项目 | 賞品の受け取り / やり取り / お知らせ / 招待リスト / カスタム項目 | Prize claims / Conversations / Notices & announcements / Invitation lists / Custom items |
 | 资金 | 账户 / 交易 / 账单 | アカウント / 取引 / 請求書 | Accounts / Transactions / Invoices |
-| 发起方名菜单 | 平台的消息 / 公开主页 / 商品 / 素材库 / 店员 / 挑战与成就 / 发起方资料 / 邮件服务器 / 合作权益 | プラットフォームからのメッセージ / 公開ページ / 商品 / 素材ライブラリ / スタッフ / チャレンジと実績 / 主催者情報 / メールサーバー / 協賛特典 | Platform messages / Public page / Products / Asset library / Staff / Challenges & achievements / Sponsor profile / Mail server / Sponsored benefits |
+| 发起方名菜单 | 公开主页 / 商品 / 素材库 / 发起方资料 / 店员 / 合作权益 / 邮件服务器 | 公開ページ / 商品 / 素材ライブラリ / 主催者情報 / スタッフ / 協賛特典 / メールサーバー | Public page / Products / Asset library / Sponsor profile / Staff / Sponsored benefits / Mail server |
+
+"平台的消息"（プラットフォームからのメッセージ / Platform messages）不在菜单中（画板 S6a，需求方 2026-12-14），页面 `/company/inbox` 由首页的待办打开；同样的公告在学者 › 通知与公告 › 平台公告。
 
 发起方名菜单的下半部分：账户与安全 / 语言与外观 / 退出登录（语言与外观是账户页的一节）。
 

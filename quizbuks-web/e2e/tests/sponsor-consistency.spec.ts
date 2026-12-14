@@ -132,7 +132,7 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const menu = page.getByTestId('avatar-menu')
     await expect(menu.getByTestId('name-menu-sponsor')).toHaveText('云岭茶舍（S5）')
     await expect(menu.getByTestId('name-menu-page-hint')).toHaveText('学者看到的你：编辑、预览、统计')
-    await expect(menu.getByTestId('name-menu-profile-hint')).toHaveText('基本信息、企业认证')
+    await expect(menu.getByTestId('name-menu-profile-hint')).toHaveText('基本信息、企业认证、奖励方式与功能的开通')
     await expect(menu.getByTestId('sponsor-user')).toHaveText('我')
     await expect(menu.getByTestId('avatar-account-hint')).toHaveText('密码、通行密钥、登录设备')
     await expect(menu.getByTestId('sign-out')).toHaveText('退出')

@@ -28,11 +28,11 @@ export const countText = (count: number) => (count > 99 ? '99+' : String(count))
 
 /**
  * The menu under the Sponsor's name at the top right (S1, board D0; S-5, board S6a): under the Sponsor's name, the pages
- * about the Sponsor (the tabs of `company` in `areas.ts`, in the board's order, "Platform messages" first with its
- * unread count, not drawn on S6a), each with its line; under 「我」 (the person's name and address as its title), the
+ * about the Sponsor (the tabs of `company` in `areas.ts`, in the board's order; the platform's messages are not
+ * among them, as on S6a: they are under 学者 › 通知与公告), each with its line; under 「我」 (the person's name and address as its title), the
  * account and its security, the language and appearance (a section of the account page) and signing out. The help is the "?" beside it. Built from the platform's dropdown menu and avatar.
  */
-export function SponsorMenu({ name, state, compact, current, unread, onSignOut }: {
+export function SponsorMenu({ name, state, compact, current, onSignOut }: {
   /** The Sponsor's name (the account's until it is known). */
   name: string | null | undefined
   state: ShellState
@@ -40,8 +40,6 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
   compact: boolean
   /** A page under the name is open. */
   current: boolean
-  /** The platform's unread messages (`qb.sponsor.inbox`). */
-  unread: number
   onSignOut: () => void
 }) {
   const { t } = useTranslation(SPONSOR)
@@ -76,13 +74,7 @@ export function SponsorMenu({ name, state, compact, current, unread, onSignOut }
         <MenuHead testId="name-menu-sponsor">{name ?? t('shell.avatar.fallback')}</MenuHead>
         {shownTabs(COMPANY_AREA, state).map((tab) => (
           <MenuEntry key={tab.key} testId={`name-menu-${tab.key}`} onSelect={() => navigate(tabRoot(tab, state))}
-            label={t(`shell.tabs.company.${tab.key}`)} hint={t(`shell.avatar.hints.${tab.key}`, { defaultValue: '' })}
-            count={tab.key === 'inbox' && unread > 0 ? (
-              <span className="bg-qb-desk-alert text-qb-desk-alert-foreground min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-extrabold"
-                aria-label={t('shell.avatar.unread', { count: unread })} data-testid="name-menu-inbox-count">
-                {countText(unread)}
-              </span>
-            ) : undefined} />
+            label={t(`shell.tabs.company.${tab.key}`)} hint={t(`shell.avatar.hints.${tab.key}`, { defaultValue: '' })} />
         ))}
         <DropdownMenuSeparator />
         <MenuHead testId="sponsor-user" title={me || undefined}>{t('shell.avatar.me')}</MenuHead>
@@ -104,11 +96,10 @@ function MenuHead({ testId, title, children }: { testId: string; title?: string;
   )
 }
 
-function MenuEntry({ testId, label, hint, count, onSelect }: {
+function MenuEntry({ testId, label, hint, onSelect }: {
   testId: string
   label: string
   hint?: string
-  count?: ReactNode
   onSelect: () => void
 }) {
   return (
@@ -117,7 +108,6 @@ function MenuEntry({ testId, label, hint, count, onSelect }: {
         <span className="font-bold">{label}</span>
         {hint && <span className="text-muted-foreground text-[13px] leading-snug" data-testid={`${testId}-hint`}>{hint}</span>}
       </span>
-      {count}
     </DropdownMenuItem>
   )
 }
