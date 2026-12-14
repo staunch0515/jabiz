@@ -59,6 +59,8 @@ import static com.jabiz.quizbuks.wallet.TopUpCrediting.first;
  */
 public final class TopUpProcesses {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(TopUpProcesses.class);
+
     public static final String START = "QB_TOPUP_START";
     public static final String OPENED = "QB_TOPUP_OPENED";
     public static final String OPEN_FAILED = "QB_TOPUP_OPEN_FAILED";
@@ -90,6 +92,9 @@ public final class TopUpProcesses {
 
     static final String INPUT = "input";
     static final String PARAMS = "params";
+    /** The limits a top-up reads; without a value in effect the top-up is unavailable ({@code QB_TOPUP_UNAVAILABLE}). */
+    static final List<String> LIMITS = List.of(QbParams.TOPUP_MIN, QbParams.TOPUP_MAX,
+        QbParams.TOPUP_NEW_SPONSOR_DAYS, QbParams.TOPUP_NEW_SPONSOR_MAX_TOTAL);
     static final String UNFINISHED = "unfinished";
     static final String PAID = "paid";
     static final String TOPUP_ID = "topUpId";
@@ -118,9 +123,10 @@ public final class TopUpProcesses {
             .outputMapper(ctx -> new StartOutput((String) ctx.get(TOPUP_ID), TopUpStatus.OPENING,
                 (String) ctx.get(JOB_ID)))
             .steps(SponsorChecks::load)
-            .step("Load the limits", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
-                QbParams.TOPUP_MIN, QbParams.TOPUP_MAX, QbParams.TOPUP_NEW_SPONSOR_DAYS,
-                QbParams.TOPUP_NEW_SPONSOR_MAX_TOTAL))
+            // Optional: limits without a value (a launch that left them proposals, staging 2026-12-14) refuse the
+            // top-up as unavailable (QB_TOPUP_UNAVAILABLE), not with the parameter's name and a time.
+            .step("Load the limits", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
+                LIMITS.toArray(String[]::new)))
             .steps(TopUpProcesses::loadTargets)
             // The new sponsors' limit (Q10b, M3) counts the unfinished top-ups too, so two starts at once must not
             // both fit in it: a sponsor's starts take turns. Nothing else takes this lock, and nothing is locked
@@ -159,20 +165,29 @@ public final class TopUpProcesses {
         List<Violation> problems = new ArrayList<>(SponsorChecks.problems(ctx));
         BigDecimal amount = ctx.get(INPUT, StartInput.class).amount();
         ParamValues params = ctx.get(PARAMS, ParamValues.class);
-        BigDecimal min = params.get(QbParams.TOPUP_MIN, BigDecimal.class);
-        BigDecimal max = params.get(QbParams.TOPUP_MAX, BigDecimal.class);
-        if (amount.compareTo(min) < 0 || amount.compareTo(max) > 0) {
-            problems.add(new Violation("amount", WalletCodes.TOPUP_AMOUNT_RANGE, "A top-up is between " + min
-                + " and " + max + " Kudos", Map.of("min", min.toPlainString(), "max", max.toPlainString())));
-        }
-        NewSponsorLimit.Standing standing = newSponsor(ctx, params);
-        if (standing == null) {
-            problems.add(new Violation(null, WalletCodes.TOPUP_UNAVAILABLE, "The new sponsors' limit is not set",
+        List<String> unset = LIMITS.stream().filter(key -> params.find(key, BigDecimal.class).isEmpty()).toList();
+        if (!unset.isEmpty()) {
+            // The sponsor reads "not available"; who runs the system reads which parameters (launch checklist E-6).
+            LOG.warn("Top-up refused as unavailable: parameters without a value in effect at {}: {}", ctx.opTime(),
+                unset);
+            problems.add(new Violation(null, WalletCodes.TOPUP_UNAVAILABLE, "The top-up's limits are not set",
                 Map.of()));
         } else {
-            Violation refusal = NewSponsorLimit.refusal(standing, amount);
-            if (refusal != null) {
-                problems.add(refusal);
+            BigDecimal min = params.get(QbParams.TOPUP_MIN, BigDecimal.class);
+            BigDecimal max = params.get(QbParams.TOPUP_MAX, BigDecimal.class);
+            if (amount.compareTo(min) < 0 || amount.compareTo(max) > 0) {
+                problems.add(new Violation("amount", WalletCodes.TOPUP_AMOUNT_RANGE, "A top-up is between " + min
+                    + " and " + max + " Kudos", Map.of("min", min.toPlainString(), "max", max.toPlainString())));
+            }
+            NewSponsorLimit.Standing standing = newSponsor(ctx, params);
+            if (standing == null) {
+                problems.add(new Violation(null, WalletCodes.TOPUP_UNAVAILABLE, "The new sponsors' limit is not set",
+                    Map.of()));
+            } else {
+                Violation refusal = NewSponsorLimit.refusal(standing, amount);
+                if (refusal != null) {
+                    problems.add(refusal);
+                }
             }
         }
         if (TopUpCrediting.list(ctx, UNFINISHED).size() >= WalletLimits.MAX_OPEN_TOPUPS) {

@@ -36,7 +36,7 @@ params:
   itemKind: { kind: { type: text, maxLength: 10 }, description: "One item: MESSAGE or BROADCAST" }
   itemId:   { kind: { type: text, maxLength: 36 }, description: "One item: its id" }
   enabled:  { kind: { type: bool }, description: "false: nothing (the mark process runs one inbox of the two)" }
-  languages: { kind: { type: text, maxLength: 20 }, description: "Only the sponsors' notices about publications in these languages (Q59b), comma-separated (ja, zh, en): the taker's switches, or their interface language; all when not given" }
+  languages: { kind: { type: text, maxLength: 20 }, description: "Given (any value): only the sponsors' notices about publications offering the caller's interface language (Q59b; the requester, 2026-12-15), the value itself no longer read; all when not given" }
 results:
   itemKind:      { kind: { type: text, maxLength: 10 } }
   itemId:        { kind: { type: text, maxLength: 36 } }
@@ -162,10 +162,10 @@ items AS (
                    OR c.{{QbPublicationCard.audience}} = 'INVITED'
                       AND EXISTS (SELECT 1 FROM {{QbInvitation}} inv
                                   WHERE inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}))
-              -- Q59b: a sponsor's notice is about a publication: only those of the languages the taker sees.
+              -- Q59b: a sponsor's notice is about a publication: only those offering the taker's interface language (2026-12-15).
               AND (CAST(:languages AS text) IS NULL
-                   OR string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')
-                          && string_to_array(CAST(:languages AS text), ','))
+                   OR CAST(:__language AS text)
+                          = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')))
               AND NOT EXISTS (SELECT 1 FROM {{QbPublicationOwner}} own
                               WHERE own.{{QbPublicationOwner.publicationId}} = f.{{QbBroadcastFeed.publicationId}}))
       -- F-S8: a sponsor's notice or a promotion about a publication the caller blocked (its publication, quiz, sponsor or

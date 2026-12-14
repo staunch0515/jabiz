@@ -27,6 +27,7 @@ import { AI_CREDIT_PROCESS } from '../aicredit/api'
 import { SPONSOR } from '../messages'
 import type { ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
+import { unavailableText } from '../qb/problems'
 import { AI_NOTICE_QUERY, AI_QUERY, AI_USAGE_QUERY, AiNoticeSection, failureText, useAiNotice } from './AiQuestionsPanel'
 import {
   cancelAiJob,
@@ -208,7 +209,7 @@ export function AiTranslatePanel({ language, job, bare, generateLabel }: { langu
     notify.success(t('ai.translate.discarded'))
     await queryClient.invalidateQueries({ queryKey: AI_QUERY })
   }, (error: unknown) => {
-    notify.error(error instanceof ApiError ? error.message : String(error))
+    notify.error(error instanceof ApiError ? unavailableText(error) ?? error.message : String(error))
   })
   const enabled = usage.data?.enabled ?? false
   const running = job?.status === 'QUEUED'

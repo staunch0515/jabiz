@@ -32,7 +32,7 @@ import java.util.function.Function;
  * packages and the parameters. Every problem at once, each with a code whose words are in the messages
  * ({@code qb.firstLaunch.problem.<code>} and {@code qb.firstLaunch.fix.<code>}).
  */
-final class QbFirstLaunchChecks {
+public final class QbFirstLaunchChecks {
 
     /** The reward methods the first launch allows (plan section 4; the digital prize since Q119m): neither moves money. */
     static final String OFFLINE = "OFFLINE_REDEEM";
@@ -48,8 +48,8 @@ final class QbFirstLaunchChecks {
      * @param code     the problem's code
      * @param params   the values its words name
      */
-    record Problem(String location, String code, Map<String, Object> params) {
-        Problem {
+    public record Problem(String location, String code, Map<String, Object> params) {
+        public Problem {
             params = params == null ? Map.of() : Map.copyOf(params);
         }
     }
@@ -75,6 +75,7 @@ final class QbFirstLaunchChecks {
         sponsorGate(sections, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         problems.addAll(switchParams(sections.params().keySet()));
+        problems.addAll(proposalsLeft(sections.params().keySet()));
         problems.addAll(videos(sections, packages).errors());
         return problems;
     }
@@ -86,12 +87,79 @@ final class QbFirstLaunchChecks {
      * {@code QB_SETUP} sets at once.
      */
     static List<Problem> switchParams(Set<String> configured) {
+        return switchParams(QbFirstLaunch.switchesOn(), FirstLaunchSwitches.REQUIRES, inEffect(configured));
+    }
+
+    /**
+     * The application's parameters that have a value once the run is done: the money switches at their launch value,
+     * the configured keys, those the run publishes as {@code QB_SETUP} proposed them ({@link QbFirstLaunch#asDeclared}),
+     * and the ordinary ones {@code QB_SETUP} sets at once.
+     */
+    public static Set<String> inEffect(Set<String> configured) {
         Set<String> inEffect = new HashSet<>(QbFirstLaunch.switchesAtLaunch().keySet());
         inEffect.addAll(configured);
         inEffect.addAll(QbFirstLaunch.asDeclared());
         QbParams.ALL.stream().map(QbParams.Param::key).filter(key -> !QbParams.CONTROLLED.contains(key))
             .forEach(inEffect::add);
-        return switchParams(QbFirstLaunch.switchesOn(), FirstLaunchSwitches.REQUIRES, inEffect);
+        return inEffect;
+    }
+
+    /**
+     * Every controlled parameter {@code QB_SETUP} proposes that the run would leave a proposal (the requester,
+     * 2026-12-15: "以后重置，就直接发布": nothing is left for people to publish but the separation-of-duties rules,
+     * which are not parameters and stay proposals in the two-account setup). Empty today; a parameter added to
+     * {@link QbParams#CONTROLLED} is published as proposed unless something takes it out of
+     * {@link QbFirstLaunch#asDeclared}, which this refuses.
+     */
+    static List<Problem> proposalsLeft(Set<String> configured) {
+        return proposalsLeftOf(inEffect(configured));
+    }
+
+    static List<Problem> proposalsLeftOf(Set<String> inEffect) {
+        return QbParams.ALL.stream().map(QbParams.Param::key).filter(QbParams.CONTROLLED::contains)
+            .filter(key -> !inEffect.contains(key))
+            .map(key -> new Problem("params." + key, "proposalLeft", Map.of("key", key))).toList();
+    }
+
+    /**
+     * The parameters each process loads as required ({@code LoadParams.of}: a key without a value in effect fails the
+     * process with {@code PARAM_NOT_FOUND}), each with the processes that do; read from the definitions themselves, so
+     * the list cannot fall behind the code. {@code LoadParams.optional} reads are left out: their process decides what
+     * "not set" means.
+     */
+    public static Map<String, Set<String>> requiredReads(
+        java.util.Collection<? extends com.jabiz.process.ProcessDefinition<?, ?, ?>> definitions) {
+        Map<String, Set<String>> reads = new java.util.TreeMap<>();
+        for (com.jabiz.process.ProcessDefinition<?, ?, ?> definition : definitions) {
+            for (com.jabiz.process.StepDefinition<?, ?> step : definition.steps()) {
+                if ((Object) step.handlerClass() == com.jabiz.runtime.process.steps.LoadParams.class
+                    && step.metadata() instanceof com.jabiz.runtime.process.steps.LoadParams.Metadata<?> load
+                    && !load.optional()) {
+                    load.keys().forEach(key -> reads.computeIfAbsent(key, k -> new java.util.TreeSet<>())
+                        .add(definition.name()));
+                }
+            }
+        }
+        return reads;
+    }
+
+    /**
+     * Every application parameter ({@code qb.}) a process loads as required that the run leaves without a value
+     * (staging reset, 2026-12-14, the second time: the top-up's four amounts stayed proposals, and a Sponsor's top-up
+     * failed with {@code PARAM_NOT_FOUND}). The platform's own parameters are the platform's to set.
+     *
+     * @param reads    {@link #requiredReads}
+     * @param inEffect {@link #inEffect}
+     */
+    public static List<Problem> requiredParams(Map<String, Set<String>> reads, Set<String> inEffect) {
+        List<Problem> problems = new ArrayList<>();
+        new java.util.TreeMap<>(reads).forEach((key, processes) -> {
+            if (key.startsWith("qb.") && !inEffect.contains(key)) {
+                problems.add(new Problem("params." + key, "requiredParam",
+                    Map.of("key", key, "processes", String.join(", ", new java.util.TreeSet<>(processes)))));
+            }
+        });
+        return problems;
     }
 
     static List<Problem> switchParams(List<String> on, Map<String, List<String>> requires, Set<String> inEffect) {

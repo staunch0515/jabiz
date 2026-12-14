@@ -607,7 +607,8 @@ jobs:
           export JABIZ_FIRST_LAUNCH_CONFIG=$(../tools/quizbuks/first-launch-e2e-config.sh "$RUNNER_TEMP/first-launch")
           nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true \
             -jar quizbuks/build/libs/quizbuks-0.0.1-SNAPSHOT.jar > ../quizbuks.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
+          # Health is DOWN until the content phase ends, which publishes every QB_SETUP proposal (2026-12-15).
+          for i in $(seq 1 150); do curl -sf localhost:8080/actuator/health && exit 0; sleep 2; done
           cat ../quizbuks.log; exit 1
         env:
           SPRING_R2DBC_URL: r2dbc:postgresql://localhost:5432/quizbuks_e2e

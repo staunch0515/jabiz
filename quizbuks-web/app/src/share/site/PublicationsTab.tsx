@@ -15,7 +15,6 @@ import { formatKudos } from '../../qb/kudos'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link, navigate } from '../../qb/router'
-import { useSoundSetting } from '../../qb/SoundSettings'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { QBVIEW } from '../../qb/view/messages'
 import { prizeOf } from '../../qb/view/prize'
@@ -117,8 +116,7 @@ export function PublicationsTab({ handle, country, at, filter }: { handle: strin
   filter: PublicationFilter }) {
   const { t } = useTranslation(APP)
   const language = i18n.language
-  const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, language)
+  const languages = shownLanguages(language)
   const region = useMainlandChina()
   const live = useQuery({
     queryKey: ['qb', 'sponsor-site', handle, 'live', at, country, languages, region.mainlandChina],

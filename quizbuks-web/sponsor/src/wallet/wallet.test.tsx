@@ -290,6 +290,26 @@ describe('the wallet', () => {
     await waitFor(() => expect(processCalls()).toHaveLength(2))
     expect(processCalls()[1].key).not.toBe(processCalls()[0].key)
   })
+
+  // Staging reset, 2026-12-14: the top-up's limits had no value, and the dialog showed the platform's message with the
+  // parameter's name and a time. The server now says QB_TOPUP_UNAVAILABLE; a PARAM_NOT_FOUND that still comes is
+  // shown as "not available", never as it is.
+  it('says top-ups are not available, never a parameter\'s name or a time', async () => {
+    server({ start: { status: 422, body: { status: 422, detail: 'Refused', violations: [
+      { field: null, ruleCode: 'PARAM_NOT_FOUND',
+        message: 'Business parameter qb.topup.min has no value in effect at 2026-12-14T08:00:00Z' },
+      { field: null, ruleCode: 'PARAM_NOT_FOUND',
+        message: 'Business parameter qb.topup.max has no value in effect at 2026-12-14T08:00:00Z' }] } } })
+    window.history.replaceState(null, '', '/money/wallet')
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByTestId('topup-open'))
+    await user.type(screen.getByTestId('topup-amount'), '1000')
+    await user.click(screen.getByTestId('topup-submit'))
+    const problem = await screen.findByTestId('topup-problem')
+    expect(problem).toHaveTextContent('This is not available at the moment. Please try again later or contact us.')
+    expect(problem.textContent).not.toMatch(/qb\.topup|has no value|2026-12-14/)
+  })
 })
 
 describe('the cash account (Q87a)', () => {

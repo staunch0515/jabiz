@@ -10,7 +10,6 @@ import { formatKudos } from '../../qb/kudos'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
-import { useSoundSetting } from '../../qb/SoundSettings'
 import { CoverPlaceholder } from '../../qb/Illustrations'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { daysLeft } from './model'
@@ -35,8 +34,7 @@ export function SponsorMore({ publicationId, sponsor, handle, country, now }: {
   country: string | null
 }) {
   const [at] = useState(() => new Date().toISOString())
-  const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const region = useMainlandChina()
   const feed = useQuery({
     queryKey: ['qb', 'result-more', publicationId, at, country, languages, region.mainlandChina],

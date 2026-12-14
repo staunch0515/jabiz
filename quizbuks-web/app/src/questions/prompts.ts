@@ -19,7 +19,7 @@ export const PROMPTS_QUERY = ['qb', 'feed', 'prompts'] as const
 export function usePromptCards(country: string | null, enabled = true) {
   const [at] = useState(() => new Date().toISOString())
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const region = useMainlandChina()
   return useQuery({
     queryKey: [...PROMPTS_QUERY, at, country, languages, region.mainlandChina],
@@ -91,7 +91,7 @@ export const SPONSOR_CARDS_QUERY = ['qb', 'feed', 'sponsor-cards'] as const
 /** The cards a Sponsor's answers decide, read with what the page needs to read them again after a save. */
 export function useSponsorCards(sponsor: SponsorCards | null, country: string | null) {
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const region = useMainlandChina()
   const read = () => readSponsorCards(sponsor!, country, languages, region.mainlandChina)
   const query = useQuery({
