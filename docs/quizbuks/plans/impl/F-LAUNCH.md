@@ -186,7 +186,7 @@ sponsors:
         endAt: 2027-01-31T23:59+09:00
 
 # 受控参数：只能写 QuizBuks 声明为"首发可设"的键（启动检查列出这份清单），以配置值直接生效。
-# 资金类的开关固定为 FirstLaunchSwitches 的首发值，金额类不能设；等前提的行一律只提议、不生效。
+# 资金类的开关固定为 FirstLaunchSwitches 的首发值，金额类不能设（按 QB_SETUP 的提议生效）；等前提的行以"关"生效（2026-12-15）。
 params:
   qb.ai.sponsor.daily-jobs: 5
 ```
@@ -864,3 +864,16 @@ Q1、Q2（与平台并行）────────┘
 - **空的版本键**（总控 2026-11-18 决定为缺陷）：版本的键为空字符串时，页面原先把它当作当前内容，两个内容步骤同键（`quiz:q1:c:content`），导入记录把第二个当作已做而静默跳过。现在页面的 `readPackage` 与 Java 的 `PackagePlan.read` 都把它报为格式问题（`shape`，位置 `quizzes[i].versions[j]`，沿用三语的"发起方包在这些地方有损坏"），共用样例"a version with an empty key"先让两边失败再修好；首发的校验因此自然拒绝。
 - **每步的结果**（给 Q3）：`PackageStepInputs.inputOf` 的 `results` 是各步 `QB_PACKAGE_IMPORT_STEP` 输出的 `result`（继续的导入取 `QB_PACKAGE_IMPORT_START` 的 `done`），按步骤键；读的键：内容步骤的 `quizId`、版本步骤的 `versionId`、图步骤的 `treeId` 与 `nodeIds`（包中节点键 → 节点编号）。
 - **改动的规则**：改 `package.ts`、`content/bank.ts` 的切分、`publishing/settings.ts` 的 `parseSettings` / `formOfSettings` 或 `publishing/api.ts` 的 `inputOf` 时，同一个 PR 里改对应的 Java，重写期望并让两边都通过；包或 Quiz 文件的新字段若影响切分或输入，先在 `PackagePlanCasesWriterTest` 加一例。
+
+## 附：需求方的决定（2026-12-15）：重置时一律直接发布
+
+**原话**：「以后重置，就直接发布。这么多东西，系统不自己发布，我不可能一一处理，我要是处理核对，那么彩排就失去意义了。」
+
+起因：2026-12-14 staging 以首发配置重置后，`QB_SETUP` 提出的 87 条受控变更多数留在待发布，充值的四个金额没有值，发起方的充值弹窗显示参数原文（`troubleshooting.md` T20）。
+
+决定的内容（取代本计划中"金额类留作提案""等前提的行只提议"的说法）：
+
+- 首发时 `QB_SETUP` 提出的**全部**受控参数与审批规则当场生效，不留待发布的提案：金额类按提议的值（配置仍不能设金额，H4 不变）；空值的 `qb.bank.receiving.*` 以空值生效；等前提的开关（`qb.ai.enabled`、`qb.help.enabled`）以"关"生效——它们在 staging / 正式环境的提议值是 `true`，照提议生效会在 AI 说明发布之前打开 AI，所以首发写入 `false`（`FirstLaunchSwitches.Row.valueAtLaunch`），前提确定后以受控变更打开。
+- 唯一的例外：三条职责分离规则 `qb.sod.*`，两账号的做法下保持待发布（需求方 2026-11-17，`two-account-setup.md`）。
+- 首发报告不再列"剩下的金额类提议"。
+- 首发的试运行报错：`proposalLeft`（`QB_SETUP` 的某个参数提议首发后仍会待发布）、`requiredParam`（某流程以 `LoadParams.of` 读取的 `qb.` 参数首发后不会有值，从流程定义推出）。`QbFirstLaunchIT` 在运行之后断言除 `qb.sod.*` 外没有待发布的提议。
