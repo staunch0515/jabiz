@@ -26,6 +26,7 @@ import { SPONSOR } from '../messages'
 import { criterionOf, type Condition } from '../qb/audience'
 import { useBuiltInValues } from './conditionValues'
 import { useRewardMethodName, useVersionName } from './naming'
+import { useAudienceLanguages } from './draftSummaries'
 import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import {
@@ -272,6 +273,8 @@ export interface SummaryValues {
   cover?: string | null
   /** Q47: the matching conditions of a public publication; undefined while unknown (not shown). */
   conditions?: readonly Condition[]
+  /** 需求方 2026-12-15 (S12): the languages Takers can see it in (`offeredLanguages`); undefined while unknown. */
+  offered?: readonly string[]
   quizTitle: string | null
   versionLabel: string | null
   regions: readonly string[]
@@ -371,6 +374,8 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
   const prizeWorth = usePrizeWorth()
   const deliveryLabel = useDigitalDeliveryLabel()
   const conditionsText = useConditionsText()
+  // 需求方 2026-12-15: 「所有用中文的学者」 unless it offers all three languages.
+  const spoken = useAudienceLanguages().named(values.offered ?? [])
   const method = values.rewardMethod ?? 'PLATFORM'
   const delivery = values.digitalDelivery ?? null
   const audience = values.audience ?? 'PUBLIC'
@@ -401,7 +406,9 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
         // P29 (S11-5): 按条件 with no condition is complete and means everyone: 「所有学者」, as the closed summary and the
         // audience section say (「没有条件就是所有学者。」), never 「所选地区的所有人」.
         value: <span data-testid="summary-conditions">
-          {values.conditions.length === 0 ? t('publishing.sectionLine.everyone') : conditionsText(values.conditions)}
+          {values.conditions.length === 0
+            ? spoken ? t('publishing.sectionLine.everyoneUsing', { languages: spoken }) : t('publishing.sectionLine.everyone')
+            : conditionsText(values.conditions)}
         </span> }] : []),
     { key: 'period', label: t('publishing.list.period'), value: <Period startAt={values.startAt} endAt={values.endAt} /> },
     {

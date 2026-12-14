@@ -185,6 +185,8 @@ describe('board S12 进行中的发布', () => {
     await waitFor(() => expect(line('gain'))
       .toHaveTextContent(/^点亮「茶山」的古茶树、海拔与气候、采摘季节 · 成就「古树茶寻访者」$/))
     await waitFor(() => expect(line('audience')).toHaveTextContent(/^所有学者 · 居住的国家或地区：日本、中国$/))
+    // 需求方 2026-12-15: all three languages offered, so no grey line under it.
+    expect(screen.queryByTestId('audience-languages-unseen')).toBeNull()
     await waitFor(() => expect(line('share'))
       .toHaveTextContent(/^分享奖励开：朋友 7 天内合格，分享的人也得试饮装 1 份 · 已有 3 位朋友来过$/))
     await waitFor(() => expect(line('fees')).toHaveTextContent(/^没有按条件计费的项目 · 预付 0$/))
@@ -225,6 +227,17 @@ describe('board S12 进行中的发布', () => {
     expect(await screen.findByTestId('publication-copy')).toHaveTextContent(/^复制成新发布$/)
     for (const id of ['preview-open', 'publication-export', 'publication-analytics-link', 'publication-transactions',
       'publication-tree']) expect(screen.getByTestId(id)).toBeInTheDocument()
+  })
+
+  it('names Chinese when it offers only Chinese, with the grey line to copy it (需求方 2026-12-15, S12 另一种)', async () => {
+    server({ live: { languages: 'zh', translations: null } })
+    window.history.replaceState(null, '', '/publications/p3')
+    await act(async () => { render(<App />) })
+    await waitFor(() => expect(screen.getByTestId('publication-summary-audience')).toHaveTextContent(/^所有用中文的学者 · 居住的国家或地区：日本、中国$/))
+    const unseen = screen.getByTestId('audience-languages-unseen')
+    expect(unseen).toHaveTextContent(/^用日文、英文的学者看不到：在「···」里复制成新发布，加上这两种语言的版本就能看到。$/)
+    expect(unseen).toHaveClass('text-muted-foreground')
+    expect(unseen.querySelector('a, button')).toBeNull()
   })
 
   it('P28 (S12-2, ⑦c): grey bars for the closed sections until their data is in, never a blank or a guess', async () => {
