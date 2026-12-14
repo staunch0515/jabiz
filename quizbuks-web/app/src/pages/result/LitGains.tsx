@@ -46,7 +46,7 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
   if (lighting.state === 'NONE' || !treeId || !lighting.nodeId) return null
   if (lighting.state === 'PENDING') {
     return (
-      <div className="border-qb-reward/30 flex flex-col gap-2 border-t pt-2.5" data-testid="result-lit" data-state="PENDING">
+      <div className="border-qb-reward/30 flex flex-col gap-2 border-t pt-2.5 first:border-t-0 first:pt-0" data-testid="result-lit" data-state="PENDING">
         {slow
           ? <p className="text-qb-reward-foreground text-[12.5px]" data-testid="result-lit-later">{t('result.litLater')}</p>
           : (
@@ -74,7 +74,7 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
   const after = count - 1
   const treeName = map ? pickText(map.name, i18n.language).text : ''
   return (
-    <div className={cn('flex flex-col gap-1.5 text-sm', official ? 'pt-0.5' : 'border-qb-reward/30 border-t pt-2.5')}
+    <div className={cn('flex flex-col gap-1.5 text-sm', official ? 'pt-0.5' : 'border-qb-reward/30 border-t pt-2.5 first:border-t-0 first:pt-0')}
       data-testid="result-lit" data-state="DONE">
       <Link to={mapPath(treeId)} className="text-foreground flex flex-col gap-1.5 rounded-md no-underline"
         data-testid="result-lit-link">

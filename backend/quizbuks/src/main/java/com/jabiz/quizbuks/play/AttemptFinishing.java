@@ -143,10 +143,11 @@ public final class AttemptFinishing {
      * @param rightCount   Q126: how many questions were right (a survey: null)
      * @param retakeable   Q126: a fail that may be tried again ({@link Retakes}): {@code questions} is then empty, the
      *                     Taker is told only how many were right (neither the correct answers nor the explanations)
+     * @param retakeOpen   Q126: {@code retakeable} and the publication takes a new attempt now ({@link Retakes#open})
      */
     public record SubmitOutput(String attemptId, String status, int score, int fullScore, int passScore,
         boolean passed, BigDecimal reward, String rewardStatus, String message, List<QuestionOutput> questions,
-        String kind, Integer rightCount, boolean retakeable) {}
+        String kind, Integer rightCount, boolean retakeable, boolean retakeOpen) {}
 
     /** @param status the attempt's state afterwards; null when there is no such attempt */
     public record ExpireOutput(String attemptId, String status, boolean finished) {}
@@ -681,7 +682,8 @@ public final class AttemptFinishing {
         ctx.put(OUTPUT, new SubmitOutput(String.valueOf(attempt.id()), plan.status(), plan.result().score(),
             plan.result().fullScore(), plan.passScore(), plan.passed(), plan.reward(), settlement.rewardStatus(),
             message, questions, plan.card().get("kind"),
-            QbContent.KIND_SURVEY.equals(plan.card().get("kind")) ? null : rightCount, provisional));
+            QbContent.KIND_SURVEY.equals(plan.card().get("kind")) ? null : rightCount, provisional,
+            provisional && Retakes.open(plan.card(), ctx.opTime())));
     }
 
     /**

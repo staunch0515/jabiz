@@ -349,7 +349,7 @@ describe('③b ResultFail: not passed', () => {
   it('Q126 (board ㉕+f, the quiz\'s name in place): a fail that may be retaken has the count, how far, and 再挑战', async () => {
     // The server gives no answers for it: only the count (and no explanations).
     const failed = { ...attempt({ right: 3, score: 30, passed: false, started: local(12, 2, 14, 2) }), result: [],
-      rightCount: 3, retakeable: true }
+      rightCount: 3, retakeable: true, retakeOpen: true }
     const { container } = draw(failed, { publication: { ...PUBLICATION, video: 'https://www.youtube.com/embed/x' } as PublicationView })
     expect(screen.getByTestId('result-score')).toHaveTextContent('30 / 50 分 · 没合格')
     expect(screen.getByTestId('result-score-line')).toHaveTextContent(/^答对 3 题 · 40 分合格 · 用时 3分05秒$/)
@@ -371,10 +371,45 @@ describe('③b ResultFail: not passed', () => {
   })
 
   it('Q126: without a video the retake says so without 重看视频', () => {
-    draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true },
-      { publication: { ...PUBLICATION, video: null } as PublicationView })
+    draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true,
+      retakeOpen: true }, { publication: { ...PUBLICATION, video: null } as PublicationView })
     expect(screen.getByTestId('result-retake')).toHaveTextContent('可以再挑战一次；次数不限，每次的题目与选项都重新乱序。')
     expect(screen.queryByTestId('result-retake-video')).toBeNull()
+  })
+
+  it('Q126 (㉕+f): the official Sponsor\'s quiz is headed with the platform\'s mark', () => {
+    draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true,
+      retakeOpen: true }, { publication: { ...PUBLICATION, officialPublisher: true } as PublicationView })
+    expect(screen.getByTestId('brand-mark')).toBeInTheDocument()
+  })
+
+  it('Q126: once the quiz has ended, a fail says so and offers only the video, no 再挑战', async () => {
+    const { container } = draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3,
+      retakeable: true, retakeOpen: false },
+    { publication: { ...PUBLICATION, video: 'https://www.youtube.com/embed/x' } as PublicationView })
+    const retake = screen.getByTestId('result-retake')
+    expect(retake).toHaveTextContent('差 10 分合格')
+    expect(retake).toHaveTextContent('这个知识问答已结束，不能再挑战了。')
+    expect(screen.queryByTestId('result-retake-start')).toBeNull()
+    expect(screen.getByTestId('result-retake-video')).toHaveTextContent('重看视频')
+    // Still no answers once it has ended (the server stores none for the fail).
+    expect(screen.queryByTestId('result-review')).toBeNull()
+    await expectAccessible(container)
+  })
+
+  it('Q126: ended and without a video, the fail has no foot at all', () => {
+    draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true,
+      retakeOpen: false }, { publication: { ...PUBLICATION, video: null } as PublicationView })
+    expect(screen.getByTestId('result-retake')).toHaveTextContent('这个知识问答已结束，不能再挑战了。')
+    expect(screen.queryByTestId('result-retake-start')).toBeNull()
+    expect(screen.queryByTestId('result-actions')).toBeNull()
+  })
+
+  it('board ③ (Q126 check): a pass with no prize lists what it lit, without "这次没有奖励" above it', async () => {
+    draw(attempt({ right: 9, score: 45, passed: true, redeem: null, lighting: DONE }))
+    expect(await screen.findByTestId('result-lit')).toHaveAttribute('data-state', 'DONE')
+    expect(screen.getByTestId('result-reward-card')).not.toHaveTextContent('这次没有奖励')
+    expect(screen.queryByText('这次没有奖励')).toBeNull()
   })
 
   it('has no 接着答 block when the Sponsor has no other open quiz', async () => {

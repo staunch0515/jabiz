@@ -54,13 +54,15 @@ public final class AttemptResults {
      *                     finished before Q126)
      * @param retakeable   Q126: a fail that may be tried again ({@link Retakes}): {@code questions} and {@code result}
      *                     are then empty (neither the correct answers nor the explanations), only the count is told
+     * @param retakeOpen   Q126: {@code retakeable} and the publication takes a new attempt now (live and within its time):
+     *                     the page offers 再挑战 only then (once it has ended, only the video stays)
      */
     public record ResultOutput(String attemptId, UUID publicationId, String name, String status, String kind,
         Instant deadline, Instant serverTime, Integer score, Integer fullScore, Integer passScore, Boolean passed, BigDecimal reward,
         String rewardStatus, List<AttemptProcesses.QuestionView> questions,
         List<AttemptFinishing.QuestionOutput> result, String rewardMethod, CashView cash, RedeemView redeem,
         DigitalView digital, Instant startedAt, Instant submittedAt, LightingView lighting, Integer rightCount,
-        boolean retakeable) {}
+        boolean retakeable, boolean retakeOpen) {}
 
     /**
      * Q121c: the node the publication is bound to, as the pass lit it (③; the requester, 2026-12-03: only that node, the
@@ -250,7 +252,8 @@ public final class AttemptResults {
             cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, attempt)),
             digital(first(ctx, DIGITAL), company(ctx), prizeName(card, attempt)), PlaySteps.instant(attempt.get("startedAt")),
             PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx),
-            finished ? number(attempt.get("rightCount")) : null, provisional));
+            finished ? number(attempt.get("rightCount")) : null, provisional,
+            provisional && Retakes.open(card, ctx.opTime())));
     }
 
     /** A finished, passed attempt of a Taker on a card bound to a node (a Sponsor's challenge lights the Sponsor's). */

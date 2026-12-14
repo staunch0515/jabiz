@@ -1705,12 +1705,15 @@ describe('a publication\'s page', () => {
 
   it('Q126: a fail of a quiz that may be retaken offers 再挑战 in place of the result, and starts the next round', async () => {
     const { posted } = server({ publicationPage: () => json(200, { items: [publication({ myAttemptId: ATTEMPT,
-      myStatus: 'COMPLETED', myRetakeable: true, canStart: true })], offset: 0, limit: 1 }) })
+      myStatus: 'COMPLETED', myRetakeable: true, retakes: true, canStart: true })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const again = await screen.findByTestId('detail-retake')
     expect(again).toHaveTextContent('Challenge again')
-    expect(screen.getByTestId('detail-retake-note')).toHaveTextContent('Not passed last time.')
+    // Prototype check (v268): no "gives nothing" (what passing lights is a gain too).
+    expect(screen.getByTestId('detail-retake-note')).toHaveTextContent(/^Not passed last time\. You can challenge it again\.$/)
+    // ㉕+'s 机会 row: tried again after a fail, as often as wanted.
+    expect(screen.getByTestId('detail-rule-tries')).toHaveTextContent('Try again after a fail, as often as you like')
     expect(screen.queryByTestId('detail-answered')).toBeNull()
     expect(screen.queryByTestId('detail-result')).toBeNull()
     await userEvent.click(again)
@@ -1725,6 +1728,7 @@ describe('a publication\'s page', () => {
     render(<App />)
     expect(await screen.findByTestId('detail-answered')).toBeInTheDocument()
     expect(screen.queryByTestId('detail-retake')).toBeNull()
+    expect(screen.getByTestId('detail-rule-tries')).toHaveTextContent('One per person')
   })
 
   it('keeps the bottom menu on a start address that shows no quiz, as a way on (T5)', async () => {

@@ -69,7 +69,9 @@ export function ReviewPage({ attemptId }: { attemptId: string }) {
   const official = publication.data?.treeOwnerKind === 'PLATFORM'
   const sponsor = official ? brandNameIn(i18n.language) : sponsorShown(publication.data, i18n.language)
   return (
-    <ReviewView attempt={data} sponsor={sponsor} avatar={publication.data?.sponsorAvatar ?? null} official={official}
+    // Q126: the official Sponsor's own quizzes have its mark too (their name stays the Sponsor's).
+    <ReviewView attempt={data} sponsor={sponsor} avatar={publication.data?.sponsorAvatar ?? null}
+      official={official || publication.data?.officialPublisher === true}
       quizName={data.name ?? publication.data?.name ?? null} onlyWrong={onlyWrong} />
   )
 }

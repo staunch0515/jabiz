@@ -51,7 +51,9 @@ class AttemptResultIT extends PlayItSupport {
         Map<String, Object> after = result(token, attemptId);
         assertThat(after).containsOnlyKeys("attemptId", "publicationId", "name", "status", "kind", "deadline",
             "serverTime", "score", "fullScore", "passScore", "passed", "reward", "rewardStatus", "questions", "result",
-            "rewardMethod", "cash", "redeem", "digital", "startedAt", "submittedAt", "lighting");
+            "rewardMethod", "cash", "redeem", "digital", "startedAt", "submittedAt", "lighting",
+            // Q126: the count of right answers and whether (and now whether) another round may be tried.
+            "rightCount", "retakeable", "retakeOpen");
         // Q121c: when it was started and handed in (the fixed clock), and nothing lit (no tree bound).
         assertThat(after).containsEntry("startedAt", "2026-01-31T10:06:00Z").containsEntry("submittedAt", "2026-01-31T10:06:00Z");
         assertThat(after.get("lighting")).asInstanceOf(InstanceOfAssertFactories.MAP).containsEntry("state", "NONE");

@@ -121,6 +121,8 @@ results:
   myStatus:       { from: QbAttempt.status }
   myDeadline:     { from: QbAttempt.deadline }
   myRetakeable:   { kind: { type: bool } }
+  retakes:        { kind: { type: bool } }
+  officialPublisher: { kind: { type: bool } }
 list:
   key: [publicationId]
 permissions: [qb.play]
@@ -303,7 +305,9 @@ SELECT
     d.myAttemptId AS myAttemptId,
     d.myStatus AS myStatus,
     d.myDeadline AS myDeadline,
-    d.myRetakeable AS myRetakeable
+    d.myRetakeable AS myRetakeable,
+    d.retakes AS retakes,
+    d.officialPublisher AS officialPublisher
 FROM (
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
@@ -548,6 +552,23 @@ SELECT
     -- start ("再挑战"), so the page can start again although an attempt exists.
     coalesce(m.{{QbAttempt.round}} IS NOT NULL AND m.{{QbAttempt.status}} <> 'IN_PROGRESS'
              AND m.{{QbAttempt.passed}} IS NOT TRUE, false) AS myRetakeable,
+    -- Q126: whether a fail of the publication may be tried again at all (the page's 机会 row): play.Retakes.retakeable's
+    -- rule, one definition (OfficialRetakeIT compares the two): the gate quiz of becoming a Sponsor, or the official
+    -- Sponsor's knowledge quiz with no reward of any kind.
+    (CAST(c.{{QbPublicationCard.publicationId}} AS text) = (SELECT lower(trim(CAST(bp.{{SysParam.value}} AS text)))
+         FROM {{SysParam}} bp WHERE bp.{{SysParam.paramKey}} = 'qb.become-sponsor.publication')
+     OR (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+         AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(o.o_owner) FROM official o)
+         AND c.{{QbPublicationCard.maxReward}} = 0
+         AND coalesce(c.{{QbPublicationCard.rewardMethod}}, 'PLATFORM') = 'PLATFORM'
+         AND coalesce(c.{{QbPublicationCard.entryFee}}, 0) = 0
+         AND coalesce(trim(c.{{QbPublicationCard.referral}}), '') = ''
+         AND c.{{QbPublicationCard.kind}} = 'QUIZ'
+         AND c.{{QbPublicationCard.forSponsors}} IS NOT TRUE)) IS TRUE AS retakes,
+    -- Q126 (prototype check of ㉕+ ㉕+f): the official Sponsor publishes it, so the page heads it with the platform's mark.
+    (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+     AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(o.o_owner) FROM official o)) IS TRUE
+        AS officialPublisher,
     -- F-S11: from mainland China (the page passes what the platform's clientRegion() said; the start checks the address
     -- itself), a publication whose card has a foreign video, or none recorded yet, is not for the caller unless an exception
     -- of headquarters is in force (the public dataset holds those not revoked; region.RegionRules is the one definition).

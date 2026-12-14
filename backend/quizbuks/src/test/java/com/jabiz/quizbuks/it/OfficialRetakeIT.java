@@ -91,7 +91,7 @@ class OfficialRetakeIT extends TreeItSupport {
         assertThat(((Number) attemptsOf(taker, gate.publicationId()).getFirst().get("round")).intValue()).isEqualTo(1);
         // One right of two, below the pass mark (3 points): a fail.
         Map<String, Object> failed = submit(token, first, answers(true, false));
-        assertThat(failed).containsEntry("passed", false).containsEntry("retakeable", true)
+        assertThat(failed).containsEntry("passed", false).containsEntry("retakeable", true).containsEntry("retakeOpen", true)
             .containsEntry("rightCount", 1).containsEntry("questions", List.of());
         assertThat(JSON.writeValueAsString(failed)).doesNotContain("\"correct\"").doesNotContain("explanation");
         // Not stored either: the Taker's own dataset returns the row.
@@ -105,11 +105,12 @@ class OfficialRetakeIT extends TreeItSupport {
         // The result read again says the same and no more.
         Map<String, Object> result = run(AttemptResults.RESULT, token, body("attemptId", first));
         assertThat(result).containsEntry("passed", false).containsEntry("retakeable", true)
-            .containsEntry("rightCount", 1).containsEntry("questions", List.of()).containsEntry("result", List.of());
+            .containsEntry("retakeOpen", true).containsEntry("rightCount", 1).containsEntry("questions", List.of()).containsEntry("result", List.of());
         assertThat(JSON.writeValueAsString(result)).doesNotContain("\"correct\"").doesNotContain("explanation");
 
         // The page offers another try ("再挑战"); the fail is in no record of the Taker's.
-        assertThat(page(token, gate.publicationId())).containsEntry("myRetakeable", true)
+        assertThat(page(token, gate.publicationId())).containsEntry("myRetakeable", true).containsEntry("retakes", true)
+            .containsEntry("officialPublisher", true)
             .containsEntry("canStart", true);
         assertThat(items("qb.app.history", token, Map.of())).isEmpty();
         assertThat(((Number) items("qb.app.activity", token, Map.of("params", Map.of("zone", "UTC", "at",
@@ -123,7 +124,7 @@ class OfficialRetakeIT extends TreeItSupport {
             assertThat(((Number) attempt.get("round")).intValue()).isEqualTo(2);
         });
         Map<String, Object> passed = submit(token, second, answers(true, true));
-        assertThat(passed).containsEntry("passed", true).containsEntry("retakeable", false)
+        assertThat(passed).containsEntry("passed", true).containsEntry("retakeable", false).containsEntry("retakeOpen", false)
             .containsEntry("rightCount", 2);
         assertThat((List<Map<String, Object>>) passed.get("questions")).hasSize(2)
             .allSatisfy(q -> assertThat(q.get("correct")).isNotNull());
@@ -155,13 +156,14 @@ class OfficialRetakeIT extends TreeItSupport {
         String token = taker(taker);
         String attemptId = (String) start(token, other.publicationId()).get("attemptId");
         Map<String, Object> failed = submit(token, attemptId, answers(true, false));
-        assertThat(failed).containsEntry("passed", false).containsEntry("retakeable", false);
+        assertThat(failed).containsEntry("passed", false).containsEntry("retakeable", false)
+            .containsEntry("retakeOpen", false);
         assertThat((List<?>) failed.get("questions")).hasSize(2);
         assertThat(attemptsOf(taker, other.publicationId()).getFirst().get("round")).isNull();
         assertThat(String.valueOf(refused("QB_ATTEMPT_START", token, body("publicationId", other.publicationId()), 422)
             .get("violations"))).contains(PlayCodes.ALREADY_TAKEN);
         assertThat(page(token, other.publicationId())).containsEntry("myRetakeable", false)
-            .containsEntry("canStart", false);
+            .containsEntry("retakes", false).containsEntry("officialPublisher", false).containsEntry("canStart", false);
 
         // The official Sponsor's quiz with a reward: one attempt as well.
         credit(publisherOf(official().publicationId()), 1_000);
@@ -175,6 +177,8 @@ class OfficialRetakeIT extends TreeItSupport {
             .containsEntry("retakeable", false);
         assertThat(String.valueOf(refused("QB_ATTEMPT_START", secondToken, body("publicationId", rewarded), 422)
             .get("violations"))).contains(PlayCodes.ALREADY_TAKEN);
+        // The page's 机会 row: one per person (the template's rule is Retakes.retakeable's).
+        assertThat(page(secondToken, rewarded)).containsEntry("retakes", false).containsEntry("officialPublisher", true);
     }
 
     @Test
@@ -240,6 +244,10 @@ class OfficialRetakeIT extends TreeItSupport {
         clock.advance(java.time.Duration.ofDays(400));
         failing = taker(failingId);
         passing = taker(passingId);
+        // Ended: the fail still shows no answers, and 再挑战 is no longer offered (the start refuses it anyway).
+        assertThat(run(AttemptResults.RESULT, failing, body("attemptId", failed))).containsEntry("retakeable", true)
+            .containsEntry("retakeOpen", false).containsEntry("result", List.of());
+        refused("QB_ATTEMPT_START", failing, body("publicationId", gate.publicationId()), 422);
         assertThat(past(failing, handle)).filteredOn(p -> gate.publicationId().equals(p.get("publicationId")))
             .singleElement().satisfies(p -> assertThat(p).containsEntry("answered", false));
         assertThat(past(passing, handle)).filteredOn(p -> gate.publicationId().equals(p.get("publicationId")))

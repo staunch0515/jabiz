@@ -124,6 +124,8 @@ test.describe('the official study quiz tried again (Q126), at 390 px in Chinese'
     await page.getByTestId('result-retake-video').click()
     await expect(page.getByTestId('detail-retake')).toHaveText('再挑战')
     await expect(page.getByTestId('detail-answered')).toHaveCount(0)
+    await expect(page.getByTestId('detail-retake-note')).toHaveText('上次没合格，可以再挑战。')
+    await expect(page.getByTestId('detail-rule-tries')).toContainText('没合格可以再挑战，次数不限')
     await expectAccessible(page, 'app detail of a fail that may be retaken')
     await boardShot(page, '详情页「再挑战」', 'RetakeDetail-390.png')
 
@@ -135,6 +137,8 @@ test.describe('the official study quiz tried again (Q126), at 390 px in Chinese'
     await expect(page.getByTestId('result-review')).toBeVisible()
     // What passing gives (③): the node lit, once the event is delivered.
     await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
+    // Board ③: what the pass gave, without "这次没有奖励" above the lit skill point.
+    await expect(page.getByTestId('result-reward-card')).not.toContainText('没有奖励')
     await boardShot(page, '合格（官方学习问答）', 'RetakePass-390.png')
     await page.getByTestId('result-review').click()
     await expect(page.getByTestId('review-question')).toHaveCount(5)

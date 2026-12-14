@@ -78,6 +78,16 @@ public final class Retakes {
             ScholarGate.paramValue(ctx, QbParams.ACHIEVEMENT_OFFICIAL_OWNER), SponsorGate.is(ctx, publicationId));
     }
 
+    /**
+     * Whether the next round may start now: the card takes new attempts (live and within its time, as the start checks
+     * it). A fail of a publication that has ended or paused keeps its count only; 再挑战 is not offered.
+     */
+    static boolean open(EntityInstance card, java.time.Instant now) {
+        return card != null && com.jabiz.quizbuks.publishing.PublicationRules.acceptsNewAttempts(
+            card.get("status") == null ? null : String.valueOf((Object) card.get("status")),
+            PlaySteps.instant(card.get("startAt")), PlaySteps.instant(card.get("endAt")), now);
+    }
+
     /** Whether a finished attempt is a fail the next round may replace: it carries a round and did not pass. */
     public static boolean provisionalFail(boolean finished, boolean passed, Object round) {
         return finished && !passed && round != null;
