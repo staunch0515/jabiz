@@ -76,6 +76,32 @@ class QueryTemplateApiIT extends PostgresIntegrationTest {
             .containsExactly("kept");
     }
 
+    /**
+     * 17zz61: {@code :__language} is the language of the request as {@code Accept-Language} resolved it, a supported
+     * one; the caller cannot give it as a parameter.
+     */
+    @Test
+    void theCallersLanguageIsBoundForTheTemplate() {
+        execute("INSERT INTO it_soft (f_id, f_name, is_deleted) VALUES ('1', 'kept', false)");
+
+        assertThat(languageOf("ja")).isEqualTo("ja");
+        assertThat(languageOf("zh-CN,zh;q=0.9")).isEqualTo("zh");
+        assertThat(languageOf("en-GB")).isEqualTo("en");
+        assertThat(languageOf("fr")).isEqualTo("en"); // not supported: the default language
+
+        expectViolation(post("it.soft_names_language", "alice", null, Map.of("params", Map.of("__language", "ja"))),
+            "UNKNOWN_FIELD");
+    }
+
+    private String languageOf(String acceptLanguage) {
+        Map<String, Object> page = client.post().uri("/api/queries/{id}", "it.soft_names_language")
+            .header("X-Jabiz-Actor", "alice").header("X-Jabiz-Permissions", "it.query")
+            .header("Accept-Language", acceptLanguage)
+            .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of()).exchange()
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        return String.valueOf(items(page).getFirst().get("language"));
+    }
+
     /** Only the version in effect, never a tombstone, a scheduled version or an entity moved out of the scope. */
     @Test
     void temporalEntitiesShowTheirVersionInEffectOnly() {
