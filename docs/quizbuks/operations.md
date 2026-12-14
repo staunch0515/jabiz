@@ -216,10 +216,10 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 
 **首发按两账号的做法初始化**（需求方 2026-11-17）：需求方本人用两个账号（超级管理员与负责人）完成初始化与日常运营，步骤与分工见 `two-account-setup.md`。本节下面的多人步骤保留，作为以后有了第二个人时的做法。
 
-**首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值（职责分离规则除外）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
+**首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值：`QB_SETUP` 的提议全部由首发当场生效，只有职责分离规则留作提案（需求方 2026-12-15：「以后重置，就直接发布。」）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
 
 1. **准备**：把整个 `first-launch-sample/`（`first-launch.yml` 与 `sponsors/`）复制到服务器的 `/opt/apps/<APP_NAME>/first-launch/`（正式系统 `/opt/apps/quizbuks/first-launch/`；`deploy/quizbuks/server/compose.yaml` 把它以只读卷挂到容器的 `/var/lib/jabiz/first-launch`，第 3 步的 `JABIZ_FIRST_LAUNCH_CONFIG` 即 `/var/lib/jabiz/first-launch/first-launch.yml`），只改服务器上的这一份（真实邮箱不写回仓库：仓库公开，测试也用这份示例），按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、发起方（直营发起方，与 `account` 写出的运营商的其他发起方，Q119m）的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包是已有的发起方包文件（格式 `quizbuks.sponsor-package` 第 2 版；发起方页面自 Q119g 起不再导出发起方包，§7.33）。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字）与电子奖品（码池与共用码只限测试系统的样板，§7.49），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
-2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
+2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"（其中 `requiredParam`：某流程以"必须有值"读取的参数首发后不会有值；`proposalLeft`：`QB_SETUP` 的某个提议首发后仍会待发布：都要由开发者修正）；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
 3. **正式运行**：全新的空库与空的文件卷（`/var/lib/jabiz/files`），设 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`（容器中的路径，第 1 步的目录以只读卷挂进容器），**不设** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`（镜像的入口脚本与平台都拒绝两者同时出现；入口脚本此时自己给平台入口脚本一个不打印的密码与空的首个管理员名）；四把密钥（§1.1）与邮件（§1.2，`JABIZ_MAIL_ENABLED=true`）照常。内容就位之前对外 503（`FIRST_LAUNCH_IN_PROGRESS`），完成时日志"首发：内容已就位，开始对外服务"。
 4. **出错即重来**：内容阶段任一步失败时日志写出步骤与原因并退出，之后每次启动同样失败（首发不续做）。按日志改配置（或程序）→ **清空数据库与文件卷** → 重新启动。
 5. **等人阶段**（任务 `jabiz.first-launch`，每分钟）：给每个账号寄邀请；本人设密码、在 `/admin/` 登录并绑定二次验证后一分钟内得到配置的角色（经 `SEC_USER_ROLE_ASSIGN`）。使人成为管理员的角色（`QB_ADMIN_SUPER`，平台 D51）同样如此，不再要运维确认。旧变量 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 已不需要（平台 D98）：`.env` 里有的可以删，留着只会在日志中警告、不起作用。
@@ -229,7 +229,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    - `members` 中的账号在得到角色之后才加入运营商（`QB_LAUNCH_MEMBER_ADD`，见下面"以首发配置初始化时的人工处理"）。
    - **运营商的负责人与成员都要有 `QB_OPERATOR`**（写在它们的 `roles` 中）：缺了即校验失败（`operatorRole`），否则它登录不了运营商管理系统，运营商页面显示"尚无角色"。
    - **至少要有一位不是负责人、能审批的成员**：直营发起方（负责人）的发布只能由别的成员审核。超级管理员当审核成员只在两账号的做法中可行：职责分离规则 `qb.sod.security-administration` 一旦发布，超级管理员即不能审批（平台拒绝其决定）。首发对此只在日志中**警告**（`First launch: warning:`，`memberSod`、`operatorReviewer`），不挡启动；发布该规则之前，先加一位持有 `QB_OPERATOR`、不是超级管理员的成员（§7.13"签下一个运营商"），否则直营发起方的发布没有人能审，每日核对报 `FEW_REVIEWERS`。
-6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在学者 App「我的发起方」中点「打开好好学习吧发起方」（页面先替本人加入发起方入口）、三条职责分离规则、等前提的参数（`FirstLaunchSwitches` 的 `prerequisite`）、剩下的金额类提议、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
+6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在学者 App「我的发起方」中点「打开好好学习吧发起方」（页面先替本人加入发起方入口）、三条职责分离规则、等前提的开关（`FirstLaunchSwitches` 的 `prerequisite`：首发已让它们以"关"生效，前提确定后以受控变更打开）、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
 7. **之后**：撤下配置目录与 `JABIZ_FIRST_LAUNCH_CONFIG`（留着只得到一行警告，有用户的库永不再执行），设 `QB_BOOTSTRAP_ADMIN_DONE=true`（没有首个管理员的密码时入口脚本要它）。部署新版本后照常执行 `QB_SETUP`（下面第 8 步）。
 
 | 变量 | 何时 | 说明 |

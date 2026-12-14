@@ -126,6 +126,8 @@ export const LEGAL = {
 
 /** Error codes the pages react to (the server translates every `QB_*` message itself). */
 export const CODE = {
+  /** 422 from the platform: a setting the server reads has no value yet; shown as `unavailable`, never as is. */
+  paramNotFound: 'PARAM_NOT_FOUND',
   userBanned: 'QB_USER_BANNED',
   emailNotVerified: 'EMAIL_NOT_VERIFIED',
   attemptAlreadyTaken: 'QB_ATTEMPT_ALREADY_TAKEN',

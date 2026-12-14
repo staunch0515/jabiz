@@ -340,6 +340,25 @@
 
 ---
 
+## T20 充值弹窗显示一大段英文"Business parameter qb.topup.min has no value in effect at …"
+
+- **对象**：发起方。FAQ：`SPONSOR` / `MONEY`
+- **状态**：已修复（2026-12-15）。2026-12-14 staging 以首发配置重置后出现。
+- **现象**：在「资金 → 学分钱包」点充值、填金额后，弹窗里出现英文原始报错，含参数名与时间戳。
+- **原因**：首发只让开关与可设的键生效，充值的四个金额（`qb.topup.min`、`.max`、`.new-sponsor.days`、`.new-sponsor.max-total`）留在待发布的提议，充值读不到值。现在首发让 `QB_SETUP` 的全部提议当场生效（需求方 2026-12-15），试运行对仍会待发布的提议（`proposalLeft`）与"必须有值"读取却不会有值的参数（`requiredParam`）报错；参数缺值时充值返回 422 `QB_TOPUP_UNAVAILABLE`，页面不再显示参数原文（`launch-checklist.md` E-6）。
+- **使用者的解决办法**：稍后再试；仍不能充值时联系我们。
+
+**帮助页文案**
+
+- 中文 · 问：充值时提示"暂时不能充值"，怎么办？
+  答：充值暂时不可用，通常是平台正在调整设置。请稍后再试；如果一直不能充值，请联系我们。
+- 日本語 · 問：チャージしようとすると「現在チャージはご利用いただけません」と表示されます。
+  答：プラットフォームの設定を調整している間、一時的にチャージできないことがあります。しばらくしてからもう一度お試しください。続く場合はお問い合わせください。
+- English · Q: Topping up says top-ups are not available at the moment. What should I do?
+  A: Top-ups can be briefly unavailable while the platform adjusts its settings. Please try again later; if it keeps happening, contact us.
+
+---
+
 ## 已归档
 
 （暂无）

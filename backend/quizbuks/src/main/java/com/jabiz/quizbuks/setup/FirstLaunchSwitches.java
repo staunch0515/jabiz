@@ -53,6 +53,21 @@ public final class FirstLaunchSwitches {
         public boolean takesEffectAtLaunch() {
             return status == Status.ACTIVE && value != null && prerequisite == null;
         }
+
+        /**
+         * The value the first launch's configuration puts into effect, or null for none: the row's value when it
+         * {@link #takesEffectAtLaunch takes effect}, and off ({@code false}) for a switch that waits for its
+         * prerequisite. The requester, 2026-12-15: a reset publishes everything itself, nothing is left a proposal for
+         * people; a switch whose decision is still to come is in effect as off, and turning it on later is that
+         * decision's controlled change ({@code QB_SETUP} proposes {@code true} for these on staging and production, so
+         * publishing the proposal would turn the AI on before its notice is published).
+         */
+        public Object valueAtLaunch() {
+            if (takesEffectAtLaunch()) {
+                return value;
+            }
+            return status == Status.ACTIVE && prerequisite != null && value instanceof Boolean ? Boolean.FALSE : null;
+        }
     }
 
     /** The group of each row, in the order the card shows them. */

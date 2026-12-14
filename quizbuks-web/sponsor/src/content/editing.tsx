@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { createContext, useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { problemText } from '../qb/problems'
+import { problemText, violationText } from '../qb/problems'
 import { isStale, neutralName, type EditOutput } from './api'
 import { CONTENT_FILE_POLICY } from './ids'
 import { ContentImage } from './ContentImage'
@@ -51,7 +51,7 @@ export function useEditingIfAny(): Editing | null {
 export function formProblem(error: unknown, fields: readonly string[]): string[] {
   if (error === undefined || error === null || isStale(error)) return []
   if (!(error instanceof ApiError) || error.violations.length === 0) return [problemText(error)]
-  return error.violations.filter((v) => !v.field || !fields.includes(v.field)).map((v) => v.message)
+  return error.violations.filter((v) => !v.field || !fields.includes(v.field)).map(violationText)
 }
 
 /** The problems of a form, one per line, for its alert. */

@@ -34,7 +34,7 @@ import { ShownAt, type ShownField } from '../content/ShownAt'
 import { FileField } from '../content/editing'
 import { formatKudos, kudosName } from '../qb/kudos'
 import { noticeConsentProblem } from '../qb/ConsentGate'
-import { fieldProblem, problemText } from '../qb/problems'
+import { fieldProblem, problemText, violationText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { WALLET_PATH } from '../wallet/api'
 import type { Condition } from '../qb/audience'
@@ -232,7 +232,7 @@ function hasRule(error: unknown, ruleCode: string): boolean {
 function refusalProblems(error: unknown): Pick<Problem, 'field' | 'message'>[] {
   if (error === undefined || error === null || isStale(error)) return []
   if (error instanceof ApiError && error.violations.length > 0) {
-    return error.violations.map((v) => ({ field: v.field ?? null, message: v.message }))
+    return error.violations.map((v) => ({ field: v.field ?? null, message: violationText(v) }))
   }
   return [{ field: null, message: problemText(error) }]
 }

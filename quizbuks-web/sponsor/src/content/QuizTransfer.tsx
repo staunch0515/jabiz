@@ -18,6 +18,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { QB } from '../qb/messages'
+import { violationText } from '../qb/problems'
 import { SPONSOR } from '../messages'
 import { navigate } from '../qb/router'
 import { quizPath, QUIZZES_QUERY } from './paths'
@@ -106,7 +107,7 @@ export function reasonsOf(error: unknown, t: TFunction): string[] {
   if (error instanceof CorruptFileData) return [t('quizzes.transfer.reason.corrupt', { key: error.key })]
   if (error instanceof ApiError) {
     if (error.violations.length > 0) {
-      return error.violations.map((v) => (v.field ? `${v.field}: ${v.message}` : v.message))
+      return error.violations.map((v) => (v.field ? `${v.field}: ${violationText(v)}` : violationText(v)))
     }
     const { status } = error
     if (status === 401) return [t('quizzes.transfer.reason.signedOut')]
