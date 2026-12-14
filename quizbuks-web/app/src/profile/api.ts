@@ -1,5 +1,6 @@
 import { runQuery } from '@jabiz/client'
 import type { I18nText } from '../qb/legal'
+import { i18nTextOf } from '../qb/text'
 
 /*
  * What the taker's profile (T1, boards ⑮ ⑮e) reads besides the profile, the maps, the achievements and the history:
@@ -73,15 +74,6 @@ export interface FrequentSponsor {
   tier: I18nText | null
 }
 
-function i18nOf(value: unknown): I18nText | null {
-  if (typeof value !== 'string' || !value) return null
-  try {
-    const parsed: unknown = JSON.parse(value)
-    return parsed && typeof parsed === 'object' ? parsed as I18nText : null
-  } catch {
-    return null
-  }
-}
 
 /** The Sponsors answered most (at most `limit`), and how many there are in all. */
 export async function readFrequentSponsors(limit = 20): Promise<{ items: FrequentSponsor[]; total: number }> {
@@ -93,7 +85,7 @@ export async function readFrequentSponsors(limit = 20): Promise<{ items: Frequen
     avatar: str(row.avatar),
     handle: str(row.handle),
     attempts: num(row.attempts),
-    tier: i18nOf(row.tier),
+    tier: i18nTextOf(row.tier),
   }))
   return { items, total: page.total ?? items.length }
 }

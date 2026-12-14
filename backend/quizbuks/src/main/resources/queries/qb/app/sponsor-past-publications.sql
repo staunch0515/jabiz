@@ -11,7 +11,7 @@ datasets:
 params:
   handle:   { like: QbSponsorPage.handle, required: true, description: "The Sponsor's page (its handle, lowercase)" }
   at:       { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "Now (the page's): a live card whose end has passed counts as ended" }
-  language: { kind: { type: text, maxLength: 2 }, description: "The language to name the prize and the achievement in (ja, zh, en); else the card's own" }
+  language: { kind: { type: text, maxLength: 2 }, description: "No longer read (2026-12-14): every text is in the caller's language (:__language, 17zz61), else its original; still accepted from clients that send it" }
 results:
   publicationId:     { from: QbPublicationCard.publicationId }
   name:              { from: QbPublicationCard.name }
@@ -35,32 +35,33 @@ permissions: [qb.play]
 -- The same cards the App lists (qb.app.feed's: a SPONSOR's, PUBLIC, never a challenge for Sponsors), ended (or live past
 -- their end, before the task closes them), while the Sponsor is approved. What passing gives is said whatever the caller
 -- lit since (the history of the publication, ㉑b), unlike the feed's (what is still to gain): the bound node and the
--- certificate name its lighting gives, in the language asked. The caller's state: whether any of their own attempts
+-- certificate name its lighting gives, each in the caller's language, else its original (qb_text, V176). The
+-- caller's state: whether any of their own attempts
 -- (not on behalf of a Sponsor) finished and passed, and whether they finished one at all.
 WITH sponsor AS (
-    SELECT pg.{{QbSponsorPage.userId}} AS userId FROM {{QbSponsorPage}} pg
+    SELECT pg.{{QbSponsorPage.userId}} AS userId, pg.{{QbSponsorPage.language}} AS language FROM {{QbSponsorPage}} pg
     JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = pg.{{QbSponsorPage.userId}}
         AND sp.{{QbSponsor.reviewStatus}} = 'APPROVED'
     WHERE pg.{{QbSponsorPage.handle}} = :handle
 )
 SELECT
     c.{{QbPublicationCard.publicationId}} AS publicationId,
-    c.{{QbPublicationCard.name}}          AS name,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', :__language,
+            c.{{QbPublicationCard.name}}) AS name,
     c.{{QbPublicationCard.cover}}         AS cover,
     c.{{QbPublicationCard.kind}}          AS kind,
     c.{{QbPublicationCard.endAt}}         AS endAt,
     c.{{QbPublicationCard.maxReward}}     AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> CAST(:language AS text) ->> 'prizeName',
-             c.{{QbPublicationCard.prizeName}}) AS prizeName,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', :__language,
+            c.{{QbPublicationCard.prizeName}}) AS prizeName,
     CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM'
-         THEN coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> CAST(:language AS text)
-                           ->> 'redeemDescription', c.{{QbPublicationCard.redeemDescription}}) END AS redeemDescription,
+         THEN qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', :__language,
+                      c.{{QbPublicationCard.redeemDescription}})
+         END AS redeemDescription,
     CAST(CASE WHEN g.{{QbTreeNode.nodeId}} IS NOT NULL THEN 1 END AS numeric(3, 0)) AS gainNodes,
-    coalesce(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> CAST(:language AS text),
-             CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'en',
-             CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'ja',
-             CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'zh') AS gainAchievement,
+    qb_text(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb), :__language, (SELECT language FROM sponsor))
+        AS gainAchievement,
     EXISTS (SELECT 1 FROM {{QbAttempt}} m
             WHERE m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
               AND m.{{QbAttempt.onBehalfOf}} IS NULL AND m.{{QbAttempt.passed}}) AS myPassed,
@@ -75,6 +76,8 @@ LEFT JOIN {{QbTreeNode}} g ON g.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.tr
 WHERE c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
   AND c.{{QbPublicationCard.publisherId}} = (SELECT userId FROM sponsor)
   AND NOT c.{{QbPublicationCard.forSponsors}}
+  -- 2026-12-14: :language is accepted from clients still sending it, and no longer read.
+  AND (CAST(:language AS text) IS NULL OR CAST(:language AS text) IS NOT NULL)
   AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
   AND (c.{{QbPublicationCard.status}} = 'ENDED'
        OR (c.{{QbPublicationCard.status}} = 'LIVE' AND c.{{QbPublicationCard.endAt}} <= :at))

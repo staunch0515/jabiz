@@ -92,6 +92,20 @@ class TemplateChecksTest {
                 "parameter nokind has no kind");
     }
 
+    /** 17zz61: the caller's language is the platform's to bind; a template uses it without declaring it. */
+    @Test
+    void theCallersLanguageNeedsNoDeclaration() {
+        assertThat(problems(query(q -> q
+            .returns("x", new SemanticKind.Text(null, false))
+            .sqlTemplate("SELECT CAST(:__language AS text) AS x FROM {{Order}} o")))).isEmpty();
+        // Declaring it is a reserved name all the same.
+        assertThat(problems(query(q -> q
+            .parameter("__language", new SemanticKind.Text(null, false), false)
+            .returns("x", new SemanticKind.Text(null, false))
+            .sqlTemplate("SELECT CAST(:__language AS text) AS x FROM {{Order}} o"))))
+            .contains("parameter __language uses a reserved prefix (scope_, __)");
+    }
+
     /** Decision D7. */
     @Test
     void listParametersGoThroughAnyOrAll() {

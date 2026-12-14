@@ -3,6 +3,7 @@ package com.jabiz.quizbuks.publishing;
 import com.jabiz.entity.Violation;
 import com.jabiz.quizbuks.content.ContentLanguages;
 import com.jabiz.quizbuks.content.QbContent;
+import com.jabiz.quizbuks.content.QbTexts;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -265,49 +266,21 @@ public final class PublicationLanguages {
 
     /**
      * A card's text in a language: the card's translation into it when it has one, else its base text (the field of
-     * the card itself).
+     * the card itself, in the author's language): {@link QbTexts}.
      */
     public static String cardText(com.jabiz.runtime.EntityInstance card, Object language, String field) {
-        Object base = card.get(field);
-        if (language != null && card.get("translations") != null) {
-            Map<String, Map<String, String>> texts = JSON.readValue(card.get("translations").toString(),
-                new TypeReference<Map<String, Map<String, String>>>() {});
-            String text = texts.getOrDefault(language.toString(), Map.of()).get(field);
-            if (text != null) {
-                return text;
-            }
-        }
-        return base == null ? null : base.toString();
+        return QbTexts.in(card.get("translations"), field, language == null ? null : language.toString(),
+            card.get(field));
     }
 
     /**
      * A publication's or a card's text for a reader of {@code language} (Q73b §3.5, the inbox's and the mail's
-     * publication names): its translation into that language, else into its main language, else the base text (the
-     * field itself). Reads both the card's texts and the publication's texts with their hashes.
+     * publication names): its translation into that language, else the base text (the field itself, in the author's
+     * language; the main language is no longer tried first, 2026-12-14). Reads both the card's texts and the
+     * publication's texts with their hashes ({@link QbTexts}).
      */
     public static String textIn(com.jabiz.runtime.EntityInstance publication, String language, String field) {
-        Object base = publication.get(field);
-        Object stored = publication.get("translations");
-        if (stored != null && !stored.toString().isBlank()) {
-            Map<String, Map<String, Object>> texts = JSON.readValue(stored.toString(),
-                new TypeReference<Map<String, Map<String, Object>>>() {});
-            List<String> offered = ContentLanguages.parseList(publication.get("languages") == null ? null
-                : publication.get("languages").toString());
-            Object main = offered.isEmpty() ? publication.get("language") : offered.getFirst();
-            for (Object candidate : java.util.Arrays.asList(language, main)) {
-                if (candidate == null) {
-                    continue;
-                }
-                Object text = texts.getOrDefault(candidate.toString(), Map.of()).get(field);
-                if (text instanceof Map<?, ?> withHash) {
-                    text = withHash.get("text");
-                }
-                if (text != null && !text.toString().isBlank()) {
-                    return text.toString();
-                }
-            }
-        }
-        return base == null ? null : base.toString();
+        return QbTexts.in(publication.get("translations"), field, language, publication.get(field));
     }
 
     /** A blank text is none. */

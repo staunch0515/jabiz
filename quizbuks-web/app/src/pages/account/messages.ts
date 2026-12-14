@@ -75,7 +75,6 @@ const en = {
     prefs: {
       title: 'App settings',
       currency: 'Currency', currencyHint: '{{currency}} · follows the country where you live; cash rewards and transfers are shown in it',
-      others: 'Also show quizzes with no {{language}} version', othersHint: 'Then you also see those only in other languages, marked "Original · Japanese"',
       appearances: { light: 'Light', dark: 'Dark', system: 'System' },
       appearance: 'Appearance', sound: 'Sound effects', soundHint: 'Short sounds when you hand in and when you win',
       install: 'Install the app', installHint: 'Push notifications need the app installed',
@@ -165,7 +164,6 @@ const zh: typeof en = {
     prefs: {
       title: 'App 设置',
       currency: '币种', currencyHint: '{{currency}} · 跟着所在国家，现金奖励和转出金额用它显示',
-      others: '也显示没有{{language}}版的知识问答', othersHint: '打开后会看到只有日语、英语的，标"原文 · 日语"',
       appearances: { light: '浅色', dark: '深色', system: '跟随系统' },
       appearance: '外观', sound: '音效', soundHint: '交卷、获奖时的短提示音',
       install: '安装 App', installHint: '装了才能收到推送',
@@ -253,7 +251,6 @@ const ja: typeof en = {
     prefs: {
       title: 'アプリの設定',
       currency: '通貨', currencyHint: '{{currency}} · 住んでいる国に合わせます。現金の報酬と出金額はこの通貨で表示します',
-      others: '{{language}}版のないクイズも表示', othersHint: 'オンにすると、英語・中国語だけのものも「原文 · 英語」の印付きで表示します',
       // P23: one short word each in the board's segment; the platform's 「システムに合わせる」 wraps in it.
       appearances: { light: 'ライト', dark: 'ダーク', system: 'システム' },
       appearance: '外観', sound: '効果音', soundHint: '提出と当選のときの短い音',

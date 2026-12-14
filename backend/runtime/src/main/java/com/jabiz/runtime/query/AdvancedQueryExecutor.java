@@ -229,6 +229,9 @@ public class AdvancedQueryExecutor {
             QueryCompiler.Binder platform = new QueryCompiler.Binder(TemplateChecks.SCOPE_PREFIX);
             String sql = renderer.render(query, bindings, slice, platform).sql();
             params.putAll(platform.params());
+            if (usesLanguage(query)) {
+                params.put(TemplateChecks.LANGUAGE_PARAMETER, BoundValue.of(request.locale().getLanguage()));
+            }
 
             int maxRows = datasets.values().stream().mapToInt(d -> d.policy().maxQueryBatchSize()).min().orElseThrow();
             int effectiveLimit = capped ? Math.min(limit, maxRows) : limit;
@@ -355,6 +358,12 @@ public class AdvancedQueryExecutor {
             timeout = timeout == null || own.compareTo(timeout) < 0 ? own : timeout;
         }
         return timeout;
+    }
+
+    /** Whether the template reads the caller's language ({@code :__language}, 17zz61). */
+    private static boolean usesLanguage(AdvancedQueryDefinition query) {
+        return SqlText.parameters(SqlText.mask(query.sqlTemplate())).stream()
+            .anyMatch(ref -> TemplateChecks.LANGUAGE_PARAMETER.equals(ref.name()));
     }
 
     /** Converts every declared parameter; all problems are reported together. */

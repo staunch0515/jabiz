@@ -5,24 +5,13 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mapPath } from '../../maps/paths'
 import { APP } from '../../messages'
-import { pickText, type I18nText } from '../../qb/legal'
+import { pickText } from '../../qb/legal'
+import { i18nTextOf } from '../../qb/text'
 import type { LightingView } from '../../qb/play'
 import { Link } from '../../qb/router'
 import { readMap } from '../../qb/tree/api'
 import { LitMiniMap } from './LitMiniMap'
 import { litCount, litOpenedBy } from './model'
-
-/** An I18n text as the server gives it: its JSON as text, or the object. */
-export function i18nOf(value: unknown): I18nText | null {
-  if (value == null || value === '') return null
-  if (typeof value === 'object') return value as I18nText
-  try {
-    const parsed = JSON.parse(String(value)) as unknown
-    return parsed && typeof parsed === 'object' ? parsed as I18nText : null
-  } catch {
-    return null
-  }
-}
 
 /**
  * What the pass lit (board ③, plan §2a, decision 1): the bound node only. While the server has still to light it
@@ -60,15 +49,15 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
     )
   }
   const nodeId = lighting.nodeId
-  const nodeName = pickText(i18nOf(lighting.nodeName), i18n.language).text
-  const achievement = pickText(i18nOf(lighting.achievementName), i18n.language).text
+  const nodeName = pickText(i18nTextOf(lighting.nodeName), i18n.language).text
+  const achievement = pickText(i18nTextOf(lighting.achievementName), i18n.language).text
   const map = graph.data ?? null
   const counts = map ? litCount(map, nodeId) : null
   const chain = chainInGraph(lighting, treeId, nodeId)
   const opened = map ? litOpenedBy(map, chain.map((node) => node.nodeId)).map((node) => ({ nodeId: node.nodeId,
     name: pickText(node.name, i18n.language).text })) : []
   const miniChain = chain.map((node) => ({ nodeId: node.nodeId,
-    name: node.nodeId === nodeId ? nodeName : pickText(i18nOf(node.nodeName), i18n.language).text }))
+    name: node.nodeId === nodeId ? nodeName : pickText(i18nTextOf(node.nodeName), i18n.language).text }))
   const count = Math.max(1, lighting.chainCount ?? 1)
   const depth = Math.max(1, lighting.chainDepth ?? 1)
   const after = count - 1

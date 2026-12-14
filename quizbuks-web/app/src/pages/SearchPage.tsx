@@ -135,7 +135,7 @@ function SearchResults({ q, tab, country }: { q: string; tab: SearchTab; country
   const { t: tQb } = useTranslation(QB)
   const [at] = useState(() => new Date().toISOString())
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const region = useMainlandChina()
   const mainlandChina = region.mainlandChina
   const ready = !settings.isPending && !region.pending
@@ -262,7 +262,7 @@ function SponsorsNow({ country }: { country: string | null }) {
   const { t } = useTranslation(APP)
   const [at] = useState(() => new Date().toISOString())
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const region = useMainlandChina()
   const feed = useQuery({
     queryKey: ['qb', 'search-sponsors', at, country, languages, region.mainlandChina],

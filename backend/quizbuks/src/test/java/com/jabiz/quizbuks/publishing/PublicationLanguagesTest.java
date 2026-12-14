@@ -18,18 +18,21 @@ class PublicationLanguagesTest {
     }
 
     @Test
-    void aCardsNameIsInTheReadersLanguageElseItsMainOneElseTheBase() {
+    void aCardsNameIsInTheReadersLanguageElseTheAuthorsOriginal() {
         // English base, Chinese main, Japanese also offered.
         EntityInstance card = entity(Map.of("name", "Capitals", "language", "zh", "languages", "zh,en,ja",
             "translations", "{\"ja\":{\"name\":\"首都クイズ\"},\"zh\":{\"name\":\"首都\"}}"));
         assertThat(PublicationLanguages.textIn(card, "ja", PublicationLanguages.NAME)).isEqualTo("首都クイズ");
         assertThat(PublicationLanguages.textIn(card, "zh", PublicationLanguages.NAME)).isEqualTo("首都");
-        // English is the base: no translation into it, so the main one's.
-        assertThat(PublicationLanguages.textIn(card, "en", PublicationLanguages.NAME)).isEqualTo("首都");
-        assertThat(PublicationLanguages.textIn(card, null, PublicationLanguages.NAME)).isEqualTo("首都");
+        // English is the base, the author's original: no translation into it, so the original, never the main
+        // language's translation (2026-12-14: viewer's language, else the original).
+        assertThat(PublicationLanguages.textIn(card, "en", PublicationLanguages.NAME)).isEqualTo("Capitals");
+        assertThat(PublicationLanguages.textIn(card, null, PublicationLanguages.NAME)).isEqualTo("Capitals");
+        assertThat(PublicationLanguages.cardText(card, "en", PublicationLanguages.NAME)).isEqualTo("Capitals");
+        assertThat(PublicationLanguages.cardText(card, "ja", PublicationLanguages.NAME)).isEqualTo("首都クイズ");
         MessageTexts.Value name = MessageTexts.publicationName(card);
         assertThat(name.apply(Locale.JAPANESE)).isEqualTo("首都クイズ");
-        assertThat(name.apply(Locale.ENGLISH)).isEqualTo("首都");
+        assertThat(name.apply(Locale.ENGLISH)).isEqualTo("Capitals");
     }
 
     @Test

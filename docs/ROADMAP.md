@@ -6264,6 +6264,19 @@ QuizBuks 的运营商页（画板 O1）要在后台扩展中显示推送码的�
 
 **17zz60 状态**：开发中（`1.3/phase-17zz60-admin-qr-code`）。
 
+### 17zz61 模板中调用者的语言
+
+QuizBuks 的学者在英文界面下看到中文的发布名（发起方主页的往来）：模板读原文，取哪种语言由各页面自己传 `:languages` / `:language`，规则各不相同，约 50 个模板根本不带语言。请求已带 `Accept-Language`（`@jabiz/client` 按界面语言发送，D99），平台也已解析，但模板读不到。
+
+| # | 内容 |
+|---|---|
+| 17zz61-1 | 保留参数 `:__language`：模板不声明即可使用（`TemplateChecks.LANGUAGE_PARAMETER`），`AdvancedQueryExecutor` 用到它时绑定为请求的语言（支持的语言，否则缺省语言）；调用者传入即 400 `UNKNOWN_FIELD`；经模板 API、公开模板、`RunTemplate`、导出与签发都一样（同一执行器）；05 §4 |
+| 17zz61-2 | 测试：`TemplateChecksTest`（不声明可用、声明仍是保留名）；`QueryTemplateApiIT`（ja、zh-CN、en-GB 与不支持的 fr，调用者不能给出） |
+
+**验收**：模板以 `:__language` 读到观看者的语言而不必声明参数、页面不必传；Web 接口不变（不需要更新 OpenAPI 快照）。
+
+**17zz61 状态**：开发中（`1.3/phase-17zz61-template-language`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

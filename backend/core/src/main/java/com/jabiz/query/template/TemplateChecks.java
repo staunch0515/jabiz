@@ -30,6 +30,11 @@ public final class TemplateChecks {
 
     public static final String SCOPE_PREFIX = "scope_";
     public static final String RESERVED_PREFIX = "__";
+    /**
+     * The language of the caller (17zz61): a template may use {@code :__language} without declaring it; the platform
+     * binds it to the request's language (a supported one, as {@code Accept-Language} resolved it), as text.
+     */
+    public static final String LANGUAGE_PARAMETER = "__language";
 
     private static final Set<String> OUTER_CLAUSES = Set.of("LIMIT", "OFFSET", "FETCH");
     private static final Set<String> OUTER_ORDER = Set.of("ORDER");
@@ -150,6 +155,9 @@ public final class TemplateChecks {
         for (SqlText.ParameterRef ref : SqlText.parameters(masked)) {
             used.add(ref.name());
             QueryParameter parameter = declared.get(ref.name());
+            if (parameter == null && LANGUAGE_PARAMETER.equals(ref.name())) {
+                continue;
+            }
             if (parameter == null) {
                 problems.add(TemplateProblem.error(ref.start(), "parameter :" + ref.name() + " is not declared"));
             } else if (parameter.list()) {

@@ -133,7 +133,9 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
     await page.goto('/taker/account/preferences')
     await expect(page.getByTestId('prefs-currency')).toBeVisible()
-    // v262: only the currency, other languages' quizzes, the sound and installing.
+    // v262: only the currency, the sound and installing (the switch for other languages' quizzes is gone: the
+    // requester, 2026-12-01 and 2026-12-15, the quizzes follow the interface language).
+    await expect(page.getByTestId('prefs-others')).toHaveCount(0)
     await expect(page.getByTestId('prefs-language')).toHaveCount(0)
     await expect(page.getByTestId('prefs-appearance')).toHaveCount(0)
     await shot(page, '㉜ SetApp', '32-app-390.png')

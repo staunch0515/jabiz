@@ -45,7 +45,7 @@ import { applyAsSponsor, CONTENT_LANGUAGES, contentLanguageOf, type ContentLangu
 import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { FileImage } from '../qb/FileImage'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
-import { acceptConsents, formatDay, pickText, readLegalVersion, type ConsentState } from '../qb/legal'
+import { acceptConsents, formatDay, LEGAL_ORIGINAL, pickText, readLegalVersion, type ConsentState } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
@@ -324,7 +324,7 @@ function TermsStep({ gated, rows }: { gated: boolean; rows: readonly ConsentStat
       }
     },
   })
-  const body = pickText(legal.data?.body, i18n.language)
+  const body = pickText(legal.data?.body, i18n.language, LEGAL_ORIGINAL)
   const versionNo = terms?.toAccept ?? null
   return (
     <section aria-labelledby={`${id}-title`} data-testid="apply-terms-step"

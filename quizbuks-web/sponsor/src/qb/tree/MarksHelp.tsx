@@ -1,6 +1,6 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@jabiz/ui'
 import type { ReactNode } from 'react'
-import { BRAND } from '../brand'
+import { brandNameIn } from '../sponsorShown'
 import { StateIcon } from './NodeGlyph'
 import { useSay } from './say'
 import { LEGEND_ORDER } from './StateLegend'
@@ -58,7 +58,7 @@ function Mark({ row }: { row: (typeof MARK_ROWS)[number] }): ReactNode {
 
 export function MarksHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { say, language } = useSay()
-  const brand = BRAND.names[language.split('-')[0] as 'en' | 'zh' | 'ja'] ?? BRAND.name
+  const brand = brandNameIn(language)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {/* The board's bottom sheet: a rounded top with a handle, closed by a swipe or a tap outside (no ×). */}

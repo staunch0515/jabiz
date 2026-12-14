@@ -29,14 +29,14 @@ datasets:
 params:
   category: { kind: { type: text, maxLength: 10 }, description: "Only SYSTEM (system messages, announcements and notices), PROMO, REWARD, REMINDER or SPONSOR (a sponsor's own messages, Q68)" }
   unread:   { kind: { type: bool }, description: Only the unread ones }
-  q:        { kind: { type: text, maxLength: 100 }, description: "Only those whose title or text contains this, in the language lang or English" }
-  lang:     { kind: { type: text, maxLength: 5 }, description: "The interface's language (en, zh, ja)" }
+  q:        { kind: { type: text, maxLength: 100 }, description: "Only those whose title or text, as the caller reads it (their interface language, else the first written) or in English, contains this" }
+  lang:     { kind: { type: text, maxLength: 5 }, description: "No longer read (2026-12-14: the request's language); still accepted from clients that send it" }
   from:     { kind: { type: temporal, role: EVENT_TIME }, description: Only those that came at or after this time }
   to:       { kind: { type: temporal, role: EVENT_TIME }, description: Only those that came before this time }
   itemKind: { kind: { type: text, maxLength: 10 }, description: "One item: MESSAGE or BROADCAST" }
   itemId:   { kind: { type: text, maxLength: 36 }, description: "One item: its id" }
   enabled:  { kind: { type: bool }, description: "false: nothing (the mark process runs one inbox of the two)" }
-  languages: { kind: { type: text, maxLength: 20 }, description: "Only the sponsors' notices about publications in these languages (Q59b), comma-separated (ja, zh, en): the taker's switches, or their interface language; all when not given" }
+  languages: { kind: { type: text, maxLength: 20 }, description: "Given (any value): only the sponsors' notices about publications offering the caller's interface language (Q59b; the requester, 2026-12-15), the value itself no longer read; all when not given" }
 results:
   itemKind:      { kind: { type: text, maxLength: 10 } }
   itemId:        { kind: { type: text, maxLength: 36 } }
@@ -162,10 +162,10 @@ items AS (
                    OR c.{{QbPublicationCard.audience}} = 'INVITED'
                       AND EXISTS (SELECT 1 FROM {{QbInvitation}} inv
                                   WHERE inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}))
-              -- Q59b: a sponsor's notice is about a publication: only those of the languages the taker sees.
+              -- Q59b: a sponsor's notice is about a publication: only those offering the taker's interface language (2026-12-15).
               AND (CAST(:languages AS text) IS NULL
-                   OR string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')
-                          && string_to_array(CAST(:languages AS text), ','))
+                   OR CAST(:__language AS text)
+                          = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')))
               AND NOT EXISTS (SELECT 1 FROM {{QbPublicationOwner}} own
                               WHERE own.{{QbPublicationOwner.publicationId}} = f.{{QbBroadcastFeed.publicationId}}))
       -- F-S8: a sponsor's notice or a promotion about a publication the caller blocked (its publication, quiz, sponsor or
@@ -260,8 +260,12 @@ WHERE coalesce(CAST(:enabled AS boolean), true)
   AND (CAST(:to AS timestamptz) IS NULL OR i.at < CAST(:to AS timestamptz))
   AND (CAST(:itemKind AS text) IS NULL OR i.item_kind = CAST(:itemKind AS text))
   AND (CAST(:itemId AS text) IS NULL OR i.item_id = CAST(:itemId AS text))
+  -- 2026-12-14: the search is in the texts as the caller reads them (qb_text, as the app's pickText: their interface
+  -- language, :__language of 17zz61, else the first written) and, as before, in English. :lang is accepted from
+  -- clients still sending it, and not read.
+  AND (CAST(:lang AS text) IS NULL OR CAST(:lang AS text) IS NOT NULL)
   AND (CAST(:q AS text) IS NULL
-       OR strpos(lower(coalesce(i.title ->> coalesce(CAST(:lang AS text), 'en'), '')), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(i.body ->> coalesce(CAST(:lang AS text), 'en'), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(i.title, :__language, CAST(NULL AS text)), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(i.body, :__language, CAST(NULL AS text)), '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(i.title ->> 'en', '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(i.body ->> 'en', '')), lower(CAST(:q AS text))) > 0)

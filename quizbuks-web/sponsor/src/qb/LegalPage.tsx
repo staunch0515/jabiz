@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, FileText } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatDay, minuteNow, pickText, readLegal, readLegalHistory, readLegalVersion, type I18nText,
+import { formatDay, LEGAL_ORIGINAL, minuteNow, pickText, readLegal, readLegalHistory, readLegalVersion, type I18nText,
   type LegalHistoryRow, type LegalKind } from './legal'
 import { QB } from './messages'
 import { Link, useLocation } from './router'
@@ -82,7 +82,7 @@ export function LegalText({ body, title, testId, boxRadius = 'rounded-xl' }: {
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
   const [original, setOriginal] = useState(false)
-  const translated = pickText(body, language)
+  const translated = pickText(body, language, LEGAL_ORIGINAL)
   const shown = original && body.ja?.trim() ? { text: body.ja, lang: language.startsWith('ja') ? undefined : 'ja' }
     : translated
   const japanese = language.startsWith('ja')
@@ -122,7 +122,7 @@ function VersionText({ version, boxRadius = 'rounded-xl' }: {
   boxRadius?: string
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
-  const title = pickText(version.title, language)
+  const title = pickText(version.title, language, LEGAL_ORIGINAL)
   return (
     <article className="flex flex-col gap-4" data-testid="legal-text" data-version={version.versionNo}>
       {version.withdrawn && (
@@ -148,7 +148,7 @@ function History({ kind, rows, current, path }: {
       <h2 id={`history-${kind}`} className="pt-3 pb-2 text-[20px] leading-6 font-extrabold">{t('legal.history')}</h2>
       <ul className="border-border -mx-4 flex flex-col border-t">
         {rows.map((row) => {
-          const summary = pickText(row.changeSummary, language)
+          const summary = pickText(row.changeSummary, language, LEGAL_ORIGINAL)
           const announced = !row.withdrawn && (current === null || row.versionNo > current)
           return (
             <li key={row.versionNo} className="border-border border-b" data-testid={`legal-history-${row.versionNo}`}>

@@ -38,7 +38,7 @@ params:
   at:            { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the page is for (the client's now) }
   country:       { kind: { type: text, maxLength: 2 }, description: "The taker's country (QbCountry.code)" }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the caller's address is in mainland China, as GET /api/client/region said; publications with a foreign video and no exception are then not for them" }
-  languages:     { kind: { type: text, maxLength: 20 }, description: "Q73b: the languages to show it in, in the taker's order (a link's first); the first one it offers is shown, else its main one; an attempt shows its own" }
+  languages:     { kind: { type: text, maxLength: 20 }, description: "No longer read (2026-12-14): it is shown in the caller's interface language when it offers it, else in its own; an attempt in progress in its own. Still accepted from clients that send it" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
   name:           { from: QbPublicationCard.name }
@@ -594,13 +594,17 @@ LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.pu
     AND sp.{{QbSponsor.reviewStatus}} = 'APPROVED'
 LEFT JOIN {{QbSponsorPage}} sp_page ON sp_page.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
--- Q73b: the language shown: the caller's attempt's, else the first of the asked ones the card offers, else its main.
+-- The language shown (2026-12-14, one rule): the caller's attempt's while it is in progress (it is answered in the
+-- language it started in), else the caller's interface language (:__language, 17zz61) when the card offers it, else
+-- its main language (the one its Sponsor leads with, offered and answerable). :languages is accepted from clients
+-- still sending it, and not read.
 CROSS JOIN LATERAL (
-    SELECT coalesce(m.{{QbAttempt.language}},
-        (SELECT u.l FROM unnest(string_to_array(CAST(:languages AS text), ',')) WITH ORDINALITY AS u(l, i)
-         WHERE u.l = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}},
-                                                  c.{{QbPublicationCard.language}}), ','))
-         ORDER BY u.i LIMIT 1), c.{{QbPublicationCard.language}}) AS lang) dl
+    SELECT coalesce(CASE WHEN m.{{QbAttempt.status}} = 'IN_PROGRESS' THEN m.{{QbAttempt.language}} END,
+        CASE WHEN CAST(:__language AS text)
+                    = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ','))
+             THEN CAST(:__language AS text) END,
+        c.{{QbPublicationCard.language}},
+        CASE WHEN CAST(:languages AS text) IS NULL THEN NULL END) AS lang) dl
 LEFT JOIN {{QbReferral}} mr ON mr.{{QbReferral.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
 LEFT JOIN {{QbPublicationOwner}} own
     ON own.{{QbPublicationOwner.publicationId}} = c.{{QbPublicationCard.publicationId}}
