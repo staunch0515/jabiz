@@ -28,7 +28,6 @@ import { SPONSOR } from '../messages'
 import { ShownAt } from '../content/ShownAt'
 import { applyAsSponsor, CONTENT_LANGUAGES, saveSponsorProfile, type ContentLanguage, type Sponsor,
   type SponsorOutput } from '../qb/api'
-import { claimSource, remembered } from '../trial/claim'
 import { FileImage } from '../qb/FileImage'
 import { CONSENTS_QUERY, useMyConsents } from '../qb/ConsentGate'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
@@ -179,14 +178,12 @@ function OnboardingForm({ sponsor }: { sponsor: Sponsor | null }) {
           [l, introTranslations[l] ?? {}])), introConfirmed } : {}),
       }
       return approved ? saveSponsorProfile(input)
-        : applyAsSponsor({ ...input, acceptTerms, ...acceptedVersions(terms.data), trialKey: remembered() })
+        : applyAsSponsor({ ...input, acceptTerms, ...acceptedVersions(terms.data) })
     },
     onSuccess: async (output: SponsorOutput) => {
       setDone(approved ? t('onboarding.saved')
         : output.reviewStatus === 'APPROVED' ? t('onboarding.approvedNow') : t('onboarding.applied'))
       setAcceptTerms(false)
-      // Q48d: the prospecting trial the sponsor came by, if any (once their onboarding exists).
-      void claimSource()
       // The consents first: once the application is there, the prompt reads them, and must not see the old ones.
       await queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
       await queryClient.invalidateQueries({ queryKey: SPONSOR_QUERY })

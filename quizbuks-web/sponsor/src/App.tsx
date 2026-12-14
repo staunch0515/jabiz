@@ -24,10 +24,10 @@ import { BENEFITS_QUERY, readAccess } from './benefits/api'
 import { SPONSOR } from './messages'
 import { ACCOUNT_PATH } from './pages/AccountPage'
 import { useRewardSettings } from './publishing/useRewardSettings'
-import { rememberSource } from './trial/claim'
 import TrialPage, { trialKeyOf } from './trial/TrialPage'
 import { useMySponsor } from './profile/api'
 import { APPLY_PATH, ApplyPage } from './apply/ApplyPage'
+import { BECOME_SPONSOR_PATH, SponsorGatePage } from './apply/GatePage'
 import { useUnreadInbox } from './today/useTodo'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { BecomingSteps, EntryPages, EntryWordmark, useEntryIntro } from './entry/EntryFrame'
@@ -276,6 +276,11 @@ function Routes() {
       onBack={() => navigate('/login', { replace: true })} />)
   }
   if (!ready) return <GatePlaceholder />
+  // Q124 (board S5g): the way of becoming a Sponsor, for a link before signing in; signed in, the application says it.
+  if (path === BECOME_SPONSOR_PATH) {
+    return signedIn ? <Redirect to="/" />
+      : <SponsorGatePage signedIn={false} questions={null} onSignIn={() => navigate('/login')} />
+  }
   const open = signedIn ? null : publicPage(path)
   if (open) return <PublicPage page={open} path={path} />
   // Signed in, the pages of signing up and asking for a new password lead home; not the card of a sign-up just sent.
@@ -286,11 +291,7 @@ function Routes() {
   // The form, then "look in your mailbox"; the console signs unverified sponsors in (Q40), but applying waits for the
   // verification. Google, Facebook and LINE open an account at their first sign-in, so they are offered here too.
   // The sponsors' terms are accepted with the application (Q7b); signing up says where to read them.
-  if (path === '/signup') {
-    // Q48d: a sign-up from a prospecting trial keeps its key until the sponsor applies.
-    rememberSource(search)
-    return frame(<SignUpPage />)
-  }
+  if (path === '/signup') return frame(<SignUpPage />)
   if (path === '/login') {
     if (signedIn) return <Redirect to="/" />
     const notice = lockedIdle ? 'idle' : undefined

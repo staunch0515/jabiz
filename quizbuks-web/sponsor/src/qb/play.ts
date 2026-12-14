@@ -771,9 +771,10 @@ export interface Playback {
 }
 
 export const startAttempt = (publicationId: string, idempotencyKey?: string, language?: string | null,
-  playback?: Playback | null, pushCode?: string | null) =>
+  playback?: Playback | null, pushCode?: string | null, trialKey?: string | null) =>
   runProcess<StartOutput>(PLAY.start, { publicationId, ...(language ? { language } : {}),
-    ...(playback ? { playback } : {}), ...(pushCode ? { pushCode } : {}) }, { idempotencyKey })
+    ...(playback ? { playback } : {}), ...(pushCode ? { pushCode } : {}), ...(trialKey ? { trialKey } : {}) },
+  { idempotencyKey })
 
 /** `AttemptProcesses.SaveInput`. */
 export interface SaveInput {

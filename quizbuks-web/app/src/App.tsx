@@ -108,7 +108,7 @@ import { MaintenanceRedirect } from './maintenance'
 import { BecomeSponsorPage } from './become/BecomeSponsorPage'
 import { BECOME_SCHOLAR_PATH, BECOME_SPONSOR_PATH } from './become/paths'
 import { BecomeSponsorSignedOut, pushLinkOf, pushLinkTarget } from './become/SignedOut'
-import { becomeSponsorHref, pushCodeOf } from './become/api'
+import { becomeSponsorHref, pushCodeOf, trialKeyOf } from './become/api'
 import { ScholarIntro } from './become/ScholarIntro'
 import { MapsPage } from './maps/MapsPage'
 import { questionsOf } from './qb/customItems'
@@ -263,7 +263,8 @@ function SignedIn({ path }: { path: string }) {
     // From a share link (Q15): the short welcome step, then back to the publication.
     if (itemPage(path)?.page === 'p') rememberShareNext(path)
     // Q124: and becoming a Sponsor, with the operator's code of the address.
-    if (path === BECOME_SPONSOR_PATH) rememberShareNext(becomeSponsorHref(pushCodeOf(window.location.search).code))
+    if (path === BECOME_SPONSOR_PATH) rememberShareNext(becomeSponsorHref(pushCodeOf(window.location.search).code,
+      trialKeyOf(window.location.search)))
     return <Redirect to={WELCOME} />
   }
   if (complete && path === WELCOME) return <Redirect to={HOME} />
@@ -569,7 +570,7 @@ function Routes() {
   if (!ready) return <PageState kind="loading" />
   // Q124: an operator's QR code (`/r/<code>`) leads to becoming a Sponsor, the code in the address.
   const pushLink = pushLinkOf(path)
-  if (pushLink) return <Redirect to={pushLinkTarget(pushLink)} />
+  if (pushLink) return <Redirect to={pushLinkTarget(pushLink, search)} />
   // ㉕+c before signing in, else the sign-in page with ㉕+b's card, back here with the code.
   if (path === BECOME_SPONSOR_PATH && !signedIn) return <BecomeSponsorSignedOut search={search} />
   // Q122b: the AI help moved to a page of its own; the inbox's older links (`/help?thread=`) open the conversation there.

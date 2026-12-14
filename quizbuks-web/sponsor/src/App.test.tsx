@@ -375,7 +375,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     }
   })
 
-  it('make signing in and signing up two tabs; the old sign-up address with ?src= still remembers the trial', async () => {
+  it('make signing in and signing up two tabs; the old sign-up address with ?src= keeps it in the address only', async () => {
     server()
     window.history.replaceState(null, '', '/signup?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     render(<App />)
@@ -383,14 +383,14 @@ describe('the entry pages (platform 17zk; P4)', () => {
     const signUp = await screen.findByTestId('sign-up-link')
     expect(signUp).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('sign-in-link')).toHaveAttribute('href', '/login?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
-    expect(window.localStorage.getItem('qb.trial-src')).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+    // Q124 decision 3: nothing on the device (the trial goes with the gate quiz's attempt).
+    expect(window.localStorage.getItem('qb.trial-src')).toBeNull()
     await userEvent.click(screen.getByTestId('sign-in-link'))
     await waitFor(() => expect(window.location.pathname).toBe('/login'))
     expect(window.location.search).toBe('?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     expect(await screen.findByTestId('sign-in-link')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('sign-up-link')).toHaveAttribute('href', '/signup?src=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
     await expectAccessible()
-    window.localStorage.removeItem('qb.trial-src')
   })
 
   it.each(['verify-email', 'join', 'password-reset', 'email-link', 'account-deletion', 'invitation', 'passkey-confirm'])(
@@ -501,12 +501,11 @@ describe('a signed-in Sponsor', () => {
     document.documentElement.classList.remove('dark')
   })
 
-  it('signed in with an unverified address starts at step ① of the application (Q40; Q119h, board S5)', async () => {
+  it('signed in with an unverified address, the application asks for the mail first (Q40; Q119h, Q124)', async () => {
     server({ sponsor: null, emailVerified: false })
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/apply'))
-    expect(await screen.findByTestId('apply-step-verify')).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByTestId('apply-verify')).toHaveTextContent('sara@example.com')
+    expect(await screen.findByTestId('apply-verify')).toHaveTextContent('sara@example.com')
     expect(screen.queryByTestId('apply-form')).toBeNull()
   })
 
@@ -520,34 +519,32 @@ describe('a signed-in Sponsor', () => {
     expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()
     expect(await screen.findByTestId('apply-step-company')).toHaveAttribute('aria-current', 'step')
     expect(screen.getByTestId('apply-contact')).toHaveValue('Sara')
-    expect(screen.getByTestId('apply-operator')).toHaveTextContent('Operator: Tokyo Tea Centre')
+    expect(screen.getByTestId('apply-operator-name')).toHaveTextContent('Tokyo Tea Centre')
     await userEvent.type(screen.getByTestId('apply-company'), 'Acme Quiz')
     await userEvent.type(screen.getByTestId('apply-website'), 'https://acme.example')
     await userEvent.type(screen.getByTestId('apply-intro'), 'We make **quizzes**.')
-    await userEvent.click(screen.getByTestId('apply-terms'))
     await userEvent.click(screen.getByTestId('apply-submit'))
     // Submitted: step ④ is now, the details read-only with a way to change them.
     await waitFor(() => expect(screen.getByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step'))
     expect(await screen.findByTestId('apply-change')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_SPONSOR_APPLY/latest', body: {
       displayName: 'Sara', company: 'Acme Quiz', intro: 'We make **quizzes**.', avatar: null, baseRevision: null,
-      acceptTerms: true, termsVersionNo: null, privacyVersionNo: null, trialKey: null,
+      acceptTerms: true, termsVersionNo: null, privacyVersionNo: null,
       website: 'https://acme.example', language: 'en' } })
   })
 
-  it('sends the trial that brought the Sponsor with the application, for its operator to review (Q48e-1)', async () => {
+  it('applies without a trial key of the browser: the trial goes with the gate quiz\'s attempt (Q124 §1.6)', async () => {
     const key = 'ab'.repeat(24)
+    // Left by a browser of before Q124: no longer read.
     window.localStorage.setItem('qb.trial-src', key)
     const { posted } = server({ sponsor: null, applied: { status: 200, body: { output: { userId: 'u2',
       onboardingId: 'o1', reviewStatus: 'PENDING', revision: 1, approval: 'PENDING', approvalRequestId: 'r1' } } } })
     render(<App />)
     await waitFor(() => expect(window.location.pathname).toBe('/apply'))
     await userEvent.type(await screen.findByTestId('apply-company'), 'Acme Quiz')
-    await userEvent.click(screen.getByTestId('apply-terms'))
     await userEvent.click(screen.getByTestId('apply-submit'))
-    await waitFor(() => expect(screen.getByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step'))
-    expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLY/latest')?.body)
-      .toMatchObject({ trialKey: key })
+    await waitFor(() => expect(posted.some((p) => p.path === '/api/processes/QB_SPONSOR_APPLY/latest')).toBe(true))
+    expect(posted.find((p) => p.path === '/api/processes/QB_SPONSOR_APPLY/latest')?.body).not.toHaveProperty('trialKey')
     window.localStorage.removeItem('qb.trial-src')
   })
 
