@@ -100,21 +100,46 @@ export function useAudienceLanguages() {
   /** One or two of them (all three are everyone, and never named). */
   const named = (offered: readonly string[]) => offered.length === 0 || missingLanguages(offered).length === 0 ? null
     : offered.map(name).join(t('publishing.audience.languagesOr'))
-  // In Chinese and Japanese a Latin name stands apart from the words around it (「切到 English 写」, 「日本語・English に」).
-  const spaced = (text: string) => i18n.language.startsWith('en') ? text
-    : `${/^[A-Za-z]/.test(text) ? ' ' : ''}${text}${/[A-Za-z]$/.test(text) ? ' ' : ''}`
+  // In Chinese and Japanese a Latin name stands apart from the words around it (「切到 English 写」, 「日本語・English に」),
+  // but not from the punctuation after it (「切到 English）」).
+  const cjk = !i18n.language.startsWith('en')
+  const lead = (text: string) => (cjk && /^[A-Za-z]/.test(text) ? ' ' : '') + text
+  const spaced = (text: string) => lead(text) + (cjk && /[A-Za-z]$/.test(text) ? ' ' : '')
+  const names = (codes: readonly string[], join: string) => codes.map(name).join(t(`publishing.audience.${join}`))
+  const switchNames = (codes: readonly string[]) => codes.map((code) => tQb(`languages.${code}`))
+    .join(t('publishing.audience.switchJoin'))
   return {
     named,
     countNow: (offered: readonly string[]) => {
       const languages = named(offered)
       return languages ? t('publishing.audience.countNowUsing', { languages }) : t('publishing.audience.countNow')
     },
-    unseen: (offered: readonly string[], state: 'draft' | 'live'): string | null => {
+    /**
+     * Who does not see it for its languages, and where they would be added. Once submitted: by copying it from 「···」.
+     * While editing, each missing language by its cause (`draft` known): (a) not in the quiz version, which then has
+     * no switch at the top — add it to the quiz and pick the new version; (b) in the quiz but not ticked — tick it in
+     * 「名称与封面」; (c) ticked but not all written — the switch at the top. One sentence per cause, in that order.
+     */
+    unseen: (offered: readonly string[], state: 'draft' | 'live',
+      draft?: { quiz: readonly string[] | null; listed: readonly string[] }): string | null => {
       const missing = missingLanguages(offered)
       if (missing.length === 0) return null
-      const key = `publishing.audience.unseen${state === 'draft' ? 'Draft' : 'Live'}${missing.length === 1 ? 'One' : 'Two'}`
-      return t(key, { missing: missing.map(name).join(t('publishing.audience.missingJoin')),
-        switch: spaced(missing.map((code) => tQb(`languages.${code}`)).join(t('publishing.audience.switchJoin'))) })
+      const count = (codes: readonly string[]) => (codes.length === 1 ? 'One' : 'Two')
+      if (state === 'live') {
+        return t(`publishing.audience.unseenLive${count(missing)}`, { missing: names(missing, 'missingJoin') })
+      }
+      const notInQuiz = draft?.quiz ? missing.filter((code) => !draft.quiz!.includes(code)) : []
+      const notTicked = draft ? missing.filter((code) => !notInQuiz.includes(code) && !draft.listed.includes(code)) : []
+      const unwritten = missing.filter((code) => !notInQuiz.includes(code) && !notTicked.includes(code))
+      return [
+        notInQuiz.length > 0 && t(`publishing.audience.unseenQuiz${count(notInQuiz)}`, {
+          missing: names(notInQuiz, 'missingJoin'), switch: spaced(switchNames(notInQuiz)),
+          switchEnd: lead(switchNames(notInQuiz)), quiz: t('publishing.sections.quiz') }),
+        notTicked.length > 0 && t('publishing.audience.unseenTick', { missing: names(notTicked, 'missingJoin'),
+          ticked: names(notTicked, 'tickJoin'), section: t('publishing.sections.name') }),
+        unwritten.length > 0 && t(`publishing.audience.unseenDraft${count(unwritten)}`, {
+          missing: names(unwritten, 'missingJoin'), switch: spaced(switchNames(unwritten)) }),
+      ].filter((sentence): sentence is string => !!sentence).join(t('publishing.audience.sentenceJoin'))
     },
   }
 }

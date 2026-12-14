@@ -673,6 +673,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const problems = latest?.problems ?? []
   // 需求方 2026-12-15 (S11, S11c): the languages Takers can see it in; a language not written yet is not one of them.
   const offered = seenInLanguages(form, missingItems(problems), version?.language)
+  // Where a missing language is added: the quiz version's languages (null while not read) and those ticked here.
+  const unseenWhere = { quiz: version?.languages ?? null,
+    listed: form.languages.length > 0 ? form.languages : version?.language ? [version.language] : [] }
 
   // Q119p (S11 「现在满足条件的学者 约 640 人」): counted by itself for each saved revision, in the rows' order (each row's
   // "N left"); the count button goes.
@@ -1095,9 +1098,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
               touch()
             }} />}
           {/* 需求方 2026-12-15 (S11): who cannot see it for its languages, under the green panel; words only. */}
-          {audienceLanguages.unseen(offered, 'draft') && (
+          {audienceLanguages.unseen(offered, 'draft', unseenWhere) && (
             <p className="text-muted-foreground text-sm" data-testid="audience-languages-unseen">
-              {audienceLanguages.unseen(offered, 'draft')}</p>
+              {audienceLanguages.unseen(offered, 'draft', unseenWhere)}</p>
           )}
         </div>
       )}
@@ -1272,7 +1275,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     <CheckSection loading={!latest} problems={problems}
       sections={sections.filter((section) => section.key !== 'check').map(({ key, title }) => ({ key, title }))}
       recap={recap} pending={pendingOf} onOpen={(key) => openSection(key)}
-      notes={form.audience === 'PUBLIC' ? { audience: audienceLanguages.unseen(offered, 'draft') } : undefined}
+      notes={form.audience === 'PUBLIC' ? { audience: audienceLanguages.unseen(offered, 'draft', unseenWhere) } : undefined}
       // P29c (S11c): 「现在约 640 人」 after who can answer, from the same count as the audience section; grey while it
       // is counted, left out when it could not be.
       figures={form.audience === 'PUBLIC' && publicationId !== null ? { audience: {

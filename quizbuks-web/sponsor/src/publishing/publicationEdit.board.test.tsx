@@ -36,7 +36,9 @@ const CHECK = { publicationId: 'p4', status: 'DRAFT', revision: 3, editedAt: DRA
 /** S-5: the draft, its conditions and the check's problems, for the case 「没有条件就是所有学者」. */
 interface Over { draft?: Record<string, unknown>; criteria?: Record<string, unknown>[]; problems?: string[]
   /** P28: paths whose answer never comes (to see the page while they load), and paths that fail. */
-  hold?: string[]; fail?: string[] }
+  hold?: string[]; fail?: string[]
+  /** The quiz version's languages (`zh,ja,en` unless given). */
+  versionLanguages?: string }
 
 function server(over: Over = {}) {
   const draft = { ...DRAFT, ...over.draft }
@@ -83,7 +85,7 @@ function server(over: Over = {}) {
         return json(200, [{ code: 'PLATFORM', label: '平台支付 Kudos' }, { code: 'OFFLINE_REDEEM', label: '发起方线下兑付' }])
       case '/api/queries/qb.sponsor.quiz-versions':
         return json(200, { items: [{ versionId: 'v3', versionNo: 3, label: 'v1.2', title: '一片叶子背后的山',
-          questionCount: 10, fullScore: 50, versionedAt: '2026-11-20T00:00:00Z', contentHash: 'h', languages: 'zh,ja,en',
+          questionCount: 10, fullScore: 50, versionedAt: '2026-11-20T00:00:00Z', contentHash: 'h', languages: over.versionLanguages ?? 'zh,ja,en',
           language: 'zh' }], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.quizzes':
         return json(200, { items: [{ quizId: 'q1', title: '一片叶子背后的山', versionLabel: 'v1.2', latestVersionNo: 3,
@@ -233,6 +235,7 @@ describe('board S11 编辑发布（草稿）', () => {
   })
 
   it('names the languages in the check and under it, for a publication in Chinese only (需求方 2026-12-15, S11c 另一种)', async () => {
+    // The quiz has Japanese and English, the publication ticks neither: (b), tick them in 「名称与封面」.
     server({ draft: { languages: 'zh', translations: null, startAt: '2026-12-12T01:00:00Z', endAt: '2026-12-19T11:00:00Z' },
       problems: [] })
     window.history.replaceState(null, '', '/publications/p4?section=check')
@@ -245,8 +248,20 @@ describe('board S11 编辑发布（草稿）', () => {
     await waitFor(() => expect(within(row).getByTestId('check-recap-row-text')).toHaveTextContent(/ · 用中文的学者$/))
     expect(within(row).getByTestId('check-recap-row-text')).toHaveTextContent(/^按条件 4 条：居住在日本或中国 · /)
     expect(within(row).getByTestId('check-recap-row-note'))
-      .toHaveTextContent(/^用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。$/)
+      .toHaveTextContent(/^用日文、英文的学者看不到：在「名称与封面」里勾上日文、英文就能看到。$/)
     expect(screen.getByTestId('publication-summary-audience')).toHaveTextContent(/ · 用中文的学者$/)
+  })
+
+  it('sends to the quiz when its version is in Chinese only: no switch at the top (case a)', async () => {
+    server({ draft: { languages: 'zh', translations: null }, versionLanguages: 'zh' })
+    window.history.replaceState(null, '', '/publications/p4?section=audience')
+    await act(async () => { render(<App />) })
+    const section = await screen.findByTestId('editor-section-audience')
+    await waitFor(() => expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件、用中文的学者'))
+    await waitFor(() => expect(within(section).getByTestId('audience-languages-unseen')).toHaveTextContent(
+      /^用日文、英文的学者看不到：所用的知识问答还没有这两种语言。先在知识问答里加上（知识问答编辑器顶上切到日本語、English），再在「知识问答」一节换成新的版本，就能看到。$/))
+    // The place it would otherwise send to is indeed not there.
+    expect(screen.queryByRole('button', { name: /English/ })).toBeNull()
   })
 
   it('shows the start page Takers will see beside the sections, with what is still unset (S-5)', async () => {

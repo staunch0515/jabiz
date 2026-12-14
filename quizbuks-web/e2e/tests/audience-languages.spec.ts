@@ -7,9 +7,12 @@ import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } 
 /*
  * 需求方 2026-12-15 (canvas 1797262083-2dc2: S11 PubEdit, S11c PubEditCheck, S12 PubLive): the home lists a publication only
  * to Takers using a language it offers, so who can see and answer it names its languages, and a grey line says who
- * does not see it and how they would — while editing, by the language switch at the top; once submitted, by copying it.
- * On the real application, a quiz in Chinese only. Screenshots at 1440 and 390 for the pull request's table.
+ * does not see it and how they would — while editing, by adding the language to the quiz when its version lacks it
+ * (no switch at the top then); once submitted, by copying it. On the real application, a quiz in Chinese only. Screenshots at 1440 and 390 for the pull request's table.
  */
+/** (a): the quiz version has no Japanese or English, so the page has no switch at the top: add them to the quiz. */
+const A_QUIZ_LINE = '用日文、英文的学者看不到：所用的知识问答还没有这两种语言。先在知识问答里加上（知识问答编辑器顶上切到日本語、English），再在「知识问答」一节换成新的版本，就能看到。'
+
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
@@ -66,7 +69,7 @@ test.describe('the audience names the languages offered (zh)', () => {
       '满足下面全部条件、并且用这个发布所提供的语言的学者，首页上才看得到这个发布，也才能答。没有条件就是用这些语言的所有学者。')
     await expect(page.getByTestId('audience-count')).toContainText('现在满足条件、用中文的学者', { timeout: 30_000 })
     await expect(page.getByTestId('audience-languages-unseen'))
-      .toHaveText('用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。')
+      .toHaveText(A_QUIZ_LINE)
     await expectAccessible(page, 'sponsor audience languages S11')
     await shots(page, 'S11-audience', async () => {
       await expect(page.getByTestId('audience-languages-unseen')).toBeVisible()
@@ -78,7 +81,7 @@ test.describe('the audience names the languages offered (zh)', () => {
     await expect(row.getByTestId('check-recap-row-text')).toHaveText('所有用中文的学者 · 居住的国家或地区：日本、中国',
       { timeout: 30_000 })
     await expect(row.getByTestId('check-recap-row-note'))
-      .toHaveText('用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。')
+      .toHaveText(A_QUIZ_LINE)
     await expectAccessible(page, 'sponsor audience languages S11c')
     await shots(page, 'S11c-check', async () => {
       await expect(row.getByTestId('check-recap-row-note')).toBeVisible()
