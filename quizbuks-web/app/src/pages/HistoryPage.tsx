@@ -17,6 +17,7 @@ import { APP } from '../messages'
 import { playProblemText } from '../play/busy'
 import { useStartAttempt } from '../play/useStartAttempt'
 import { formatKudos } from '../qb/kudos'
+import { paysSomething } from '../qb/view/FeedCard'
 import { QB } from '../qb/messages'
 import { readHistory, type HistoryCategory, type HistoryRow } from '../qb/play'
 import { problemText } from '../qb/problems'
@@ -97,7 +98,7 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
   if (open) {
     state = t('history.row.inProgress', { count: left })
     tone = 'warning'
-    const worth = row.maxReward ? formatKudos(row.maxReward) : ''
+    const worth = paysSomething(row.maxReward) ? formatKudos(row.maxReward) : ''
     // Q123e: the prize by its name (a publication from before it: the description's first sentence).
     const offer = row.offerRedeem || row.offerDigital ? prizeNamed(row.prizeName, row.offerRedeem ?? row.offerDigital) : null
     const text = offer && worth ? t('history.row.worth', { name: offer, amount: worth })

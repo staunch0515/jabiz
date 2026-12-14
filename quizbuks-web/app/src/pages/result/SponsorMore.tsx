@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
 import { formatKudos } from '../../qb/kudos'
+import { paysSomething } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
@@ -96,9 +97,12 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
                   <span className="text-qb-reward-foreground text-[13px]">
                     {prize
                       ? `${prize}${t('result.worth', { amount: formatKudos(card.maxReward) })}`
-                      : t('result.moreReward', { amount: formatKudos(card.maxReward) })}
+                      // ⑦c: a quiz that pays nothing says no amount, never "最高 0 学分".
+                      : paysSomething(card.maxReward) ? t('result.moreReward', { amount: formatKudos(card.maxReward) }) : null}
                     {left !== null && (
-                      <span className="text-muted-foreground">{t('result.separator')}{t('result.moreLeft', { count: left })}</span>
+                      <span className="text-muted-foreground">
+                        {(prize || paysSomething(card.maxReward)) && t('result.separator')}{t('result.moreLeft', { count: left })}
+                      </span>
                     )}
                   </span>
                   {gains.length > 0 && (

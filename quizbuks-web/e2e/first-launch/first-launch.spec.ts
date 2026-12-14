@@ -134,13 +134,24 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   await answer(page, scholarQuiz, SCHOLAR_QUIZ, 6)
   await untilScholar(request, me.token)
   // The official Sponsor's page and the home with the package's avatar and cover, for the pull request.
+  // In the English interface, then the Japanese (the account's language is the interface's, D99).
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/taker/s/${HANDLE}`)
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await boardShot(page, 'official page', 'official-page-390.png', { fullPage: true })
-  await page.goto('/taker/')
-  await expect(page.getByTestId('feed-card').first()).toBeVisible()
-  await boardShot(page, 'home', 'official-home-390.png')
+  for (const language of ['en', 'ja'] as const) {
+    const saved = await request.post('/api/auth/account/locale', { headers: { Authorization: `Bearer ${me.token}` },
+      data: { locale: language } })
+    expect(saved.ok()).toBeTruthy()
+    await page.goto(`/taker/s/${HANDLE}`)
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // The "···" (report, share) comes once the page knows one of its publications: wait for it (boards ㉑).
+    await expect(page.getByTestId('sponsor-page-more')).toBeVisible()
+    await boardShot(page, `official page (${language})`, `official-page-${language}-390.png`, { fullPage: true })
+    if (language === 'en') {
+      await page.goto('/taker/')
+      await expect(page.getByTestId('feed-card').first()).toBeVisible()
+      await boardShot(page, 'home (en)', 'official-home-en-390.png')
+    }
+  }
 
   // The lead: the invitation (sent once the content is in place), a password, the second factor, the roles.
   const lead = await browser.newContext()

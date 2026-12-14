@@ -3,7 +3,7 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { FeedCard } from '../play'
-import { FeedCardView } from './FeedCard'
+import { FeedCardView, paysSomething, RewardText, rewardParts } from './FeedCard'
 import './messages'
 import { prizeName, timeLeft } from './timeLeft'
 
@@ -88,6 +88,23 @@ describe('a card of the home (Q121a, board ①)', () => {
     // A survey says what answering earns.
     const survey = card({ ...PLATFORM, publicationId: 'p4', kind: 'SURVEY', maxReward: 10 } as FeedCard)
     expect(within(survey).getByTestId('feed-card-reward-text')).toHaveTextContent('作答得 10 学分')
+  })
+
+  it('says no amount for a quiz that pays nothing (⑦c: never "最高 0 学分")', () => {
+    const free = { ...PLATFORM, publicationId: 'p0', maxReward: 0, gainNodes: 1 } as unknown as FeedCard
+    const view = card(free)
+    expect(within(view).queryByTestId('feed-card-reward')).toBeNull()
+    expect(view).not.toHaveTextContent('最高 0')
+    expect(within(view).getByTestId('feed-card-completions')).toBeInTheDocument()
+    expect(within(view).getByTestId('feed-card-time-limit')).toBeInTheDocument()
+    const t = (key: string) => key
+    expect(rewardParts(free, t)).toEqual({ reward: '', after: [] })
+    expect(rewardParts({ ...free, kind: 'SURVEY' } as unknown as FeedCard, t).reward).toBe('')
+    // A prize is still named when it is worth nothing in Kudos.
+    expect(rewardParts({ ...PRIZE, maxReward: 0 } as unknown as FeedCard, t).reward).toBe('试饮装')
+    render(<RewardText card={free} />)
+    expect(screen.queryByTestId('feed-card-reward-text')).toBeNull()
+    expect([paysSomething(0), paysSomething('0'), paysSomething(null), paysSomething(1)]).toEqual([false, false, false, true])
   })
 
   it('says what passing lights in the brand colour, and nothing once it is lit', () => {

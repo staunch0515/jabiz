@@ -36,6 +36,8 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 export function rewardParts(card: FeedCard, t: Translate): { reward: string; after: string[] } {
   const survey = card.kind === 'SURVEY'
   const prize = prizeOf(card) ?? (!survey && card.rewardMethod === 'SPONSOR_CASH' ? t('feed.cashReward') : null)
+  // ⑦c: a quiz that pays nothing (the official study quizzes) says no amount, never "最高 0 学分".
+  if (!prize && !paysSomething(card.maxReward)) return { reward: '', after: [] }
   const reward = survey ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
     : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
   const after = [
@@ -43,6 +45,12 @@ export function rewardParts(card: FeedCard, t: Translate): { reward: string; aft
     card.entryFee ? t('feed.entryFee', { amount: formatKudos(card.entryFee) }) : null,
   ].filter((part): part is string => !!part)
   return { reward, after }
+}
+
+/** Whether the most a quiz pays is more than nothing (⑦c: no "最高 0 学分"). */
+export function paysSomething(maxReward: unknown): boolean {
+  const amount = Number(maxReward ?? 0)
+  return Number.isFinite(amount) && amount > 0
 }
 
 /**
@@ -65,6 +73,7 @@ export function RewardText({ card, className }: { card: FeedCard
   className?: string }) {
   const { t } = useTranslation(QBVIEW)
   const { reward, after } = rewardParts(card, t)
+  if (!reward) return null
   return (
     <span className={cn('text-foreground flex min-w-0 font-medium', className)} data-testid="feed-card-reward"
       data-entry-fee={card.entryFee || undefined}>
@@ -284,7 +293,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
             : picture}
         {/* ①: one row 44 px high; the reward is cut short when long, the counts never. */}
         <div className="flex h-11 min-w-0 items-center gap-1.5 text-[14px] leading-5" data-testid="feed-card-facts">
-          <span className="text-qb-reward-foreground flex min-w-0 items-center gap-1.5" data-testid="feed-card-reward"
+          {(draftNote || reward) && <span className="text-qb-reward-foreground flex min-w-0 items-center gap-1.5" data-testid="feed-card-reward"
             data-entry-fee={card.entryFee || undefined}>
             <span className="contents" data-testid="feed-card-method" data-method={card.rewardMethod}>
               <MethodIcon aria-hidden className="size-[18px] shrink-0" />
@@ -299,7 +308,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
               // The worth is never cut: the name gives way (Q123e, decision 1).
               <span className="shrink-0 whitespace-nowrap" data-testid="feed-card-prize-value">· {after.join(' · ')}</span>
             )}
-          </span>
+          </span>}
           {!draftNote && (
             <span className="text-muted-foreground ml-1.5 flex shrink-0 items-center gap-0.5" data-testid="feed-card-completions"
               role="img" aria-label={t('feed.answeredBy', { count: card.completions })}>

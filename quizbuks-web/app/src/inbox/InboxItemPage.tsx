@@ -12,6 +12,7 @@ import { APP } from '../messages'
 import { BRAND } from '../qb/brand'
 import { BrandMark, CoverPlaceholder } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
+import { paysSomething } from '../qb/view/FeedCard'
 import { pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { sponsorPagePath } from '../qb/page'
@@ -30,7 +31,7 @@ const GO = 'bg-foreground text-background hover:bg-foreground/90 h-12 w-full rou
 /** ⑪f: what passing the notice's quiz offers and how long it is open ("门票 1 张 · 值 300 学分 · 还剩 28 天"). */
 export function offerLine(publication: Pick<PublicationView, 'maxReward' | 'redeemDescription' | 'digitalDescription'
   | 'rewardMethod' | 'endAt' | 'prizeName'>, at: string, t: (key: string, options?: Record<string, unknown>) => string): string {
-  const amount = publication.maxReward ? formatKudos(publication.maxReward) : ''
+  const amount = paysSomething(publication.maxReward) ? formatKudos(publication.maxReward) : ''
   // Q123e: the prize by its name.
   const offer = prizeOf(publication)
   const worth = offer && amount ? t('history.row.worth', { name: offer, amount })
