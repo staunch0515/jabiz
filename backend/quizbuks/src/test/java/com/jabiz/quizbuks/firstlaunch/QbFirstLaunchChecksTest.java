@@ -161,6 +161,26 @@ class QbFirstLaunchChecksTest {
         assertThat(extra.end(null)).isNull();
     }
 
+    /**
+     * Staging, 2026-12-14: {@code startAt: launch} with {@code endAt: max} failed at the submission ("A publication
+     * runs at most 366 days") on a real clock, which is not on a whole millisecond. The package input writes the start
+     * to the millisecond (as JavaScript's Date, PackageStepInputs), so the end must be counted from that start.
+     */
+    @Test
+    void endAtMaxStaysWithinTheLimitOfTheStartTheDraftKeeps() {
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        document.put("sponsors", List.of(
+            Map.of("operator", "tokyo", "package", "sponsors/tokyo/package.json", "rewardMethods",
+                List.of("OFFLINE_REDEEM"), "publications", publication("Spring quiz", "OFFLINE_REDEEM", "max"))));
+        QbFirstLaunchConfig.PublicationExtra extra = QbFirstLaunchConfig.of(config(document)).sponsors().get(0)
+            .publications().get("Spring quiz");
+        Instant launch = Instant.parse("2026-12-14T03:04:05.123456789Z");
+        Instant start = extra.start(launch);
+        // What the draft keeps: PackageStepInputs writes the start as epoch milliseconds.
+        Instant kept = Instant.ofEpochMilli(start.toEpochMilli());
+        assertThat(java.time.Duration.between(kept, extra.end(start))).isEqualTo(PublishingLimits.MAX_RUNNING);
+    }
+
     @Test
     void anAccountBelongsToOneOperatorOnly() {
         Map<String, Object> document = new LinkedHashMap<>(valid());

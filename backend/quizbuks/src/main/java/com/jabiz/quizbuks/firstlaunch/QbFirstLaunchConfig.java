@@ -169,10 +169,16 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
             return LAUNCH.equals(startAt) ? launch : time(startAt);
         }
 
-        /** The end, for a publication starting at {@code start}; null when not a time (or no start for {@link #MAX}). */
+        /**
+         * The end, for a publication starting at {@code start}; null when not a time (or no start for {@link #MAX}).
+         * {@link #MAX} counts from the start to the millisecond: the draft keeps the start as the package input writes
+         * it (epoch milliseconds, PackageStepInputs), and the run's clock is finer (staging, 2026-12-14: the end came
+         * out a fraction of a millisecond past the longest run and the submission was refused).
+         */
         public Instant end(Instant start) {
             if (MAX.equals(endAt)) {
-                return start == null ? null : start.plus(com.jabiz.quizbuks.publishing.PublishingLimits.MAX_RUNNING);
+                return start == null ? null : start.truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+                    .plus(com.jabiz.quizbuks.publishing.PublishingLimits.MAX_RUNNING);
             }
             return time(endAt);
         }
