@@ -14,8 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The PDF of a node's certificate (F-S5a, docs/quizbuks/plans/impl/F-S5.md §2.2): the holder issues it by their first
  * download (a document only its issuer reads), every download after is the stored one whatever the language asked; it
  * has the certificate's name in the language, the holder, the issuer, when the node was lit and the verify address, and no
- * end; another person finds nothing; a revoked certificate is issued none (one issued before stays); a Sponsor's is issued
- * by the Sponsor as a Sponsor.
+ * end; another person finds nothing; a revoked certificate is issued none (one issued before stays).
  */
 class CertificateDocumentIT extends NodeCertificateItSupport {
 
@@ -87,36 +86,5 @@ class CertificateDocumentIT extends NodeCertificateItSupport {
         assertThat(codes(refused(CertificateProcesses.ISSUE, taker(ann), body("certificateId", row.get("certificate_id"),
             "language", "en"), 422))).containsExactly(CertificateProcesses.REVOKED);
         assertThat(only(certificateRows(ann)).get("run_id")).isNull();
-    }
-
-    @Test
-    void aSponsorsCertificateIsIssuedByTheSponsorAsASponsorAndNotByTheirTakerSide() throws Exception {
-        Map<String, Object> start = node(null, "start", "Getting started", all(passed()));
-        start.put("certificateNames", names("Getting started"));
-        Copy copy = copy(List.of(start, node(null, "next", "Running a quiz", all(lit("start", true), passed()))));
-        String sponsor = sponsorOf(copy.operator(), "s-fs5a-doc");
-        String publication = liveBound(copy.operator().leadId(), unique("FS5a doc"), copy.treeId(), copy.start(),
-            Map.of("tiers", List.of(body("fromScore", 0, "toScore", 5, "reward", 0))));
-        pass(sponsor, publication);
-        Map<String, Object> row = only(certificateRows(sponsor));
-        String certificateId = (String) row.get("certificate_id");
-
-        // The Taker side finds nothing of it; the Sponsor side issues it.
-        refused(CertificateProcesses.ISSUE, sponsorToken(sponsor), body("certificateId", certificateId, "language",
-            "en"), 404);
-        Map<String, Object> issued = issue(CertificateProcesses.SPONSOR_ISSUE, sponsorToken(sponsor), certificateId,
-            "en");
-        assertThat(issued).containsEntry("issued", true);
-        String text = text(pdf(sponsorToken(sponsor), issued.get("runId")));
-        // (a long name wraps in its column)
-        assertThat(text).contains("Getting started").doesNotContain("Valid until");
-        assertThat(text.replace(" ", "")).contains(String.valueOf(row.get("issuer_name")).replace(" ", ""))
-            .contains(String.valueOf(row.get("holder_name")).replace(" ", ""));
-        assertThat(issue(CertificateProcesses.SPONSOR_ISSUE, sponsorToken(sponsor), certificateId, "zh"))
-            .containsEntry("issued", false).containsEntry("runId", issued.get("runId"));
-        // A Taker has not the Sponsor's permission to issue it.
-        String bob = newTaker("fs5a-doc-taker", "JP");
-        call(CertificateProcesses.SPONSOR_ISSUE, taker(bob), body("certificateId", certificateId, "language", "en"))
-            .expectStatus().isForbidden();
     }
 }

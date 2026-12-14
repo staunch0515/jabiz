@@ -126,15 +126,17 @@ export async function operatorTree(request: APIRequestContext, token: string, tr
 
 const passed = { op: 'ALL', items: [{ passed: true }] }
 
-/** A platform map in effect with one node that names a certificate; the other administrator reviews it. */
-export async function platformMap(request: APIRequestContext, subjectKind: 'TAKER' | 'SPONSOR', certificate: string,
-  grantAmount?: number) {
+/**
+ * A platform map in effect with one node that names a certificate; the other administrator reviews it. Takers light it
+ * (Q125c: no map is lit by Sponsors any more).
+ */
+export async function platformMap(request: APIRequestContext, subjectKind: 'TAKER', certificate: string) {
   const writer = await tokenOf(request, await contentAdmin(request, 'Maps'), PASSWORD, 'admin')
   const tree = await run(request, writer, 'QB_TREE_CREATE', { ownerKind: 'PLATFORM', subjectKind,
     name: { en: unique('Certificates ') } })
   const saved = await run(request, writer, 'QB_TREE_DRAFT_SAVE', { treeId: tree.treeId, baseRevision: tree.revision,
     name: { en: 'Certificates' }, nodes: [{ key: 'node', name: { en: 'Fair dealing' }, condition: passed,
-      certificateNames: { en: certificate }, ...(grantAmount ? { grantAmount } : {}) }] })
+      certificateNames: { en: certificate } }] })
   expect(saved.problems).toEqual([])
   const submitted = await run(request, writer, 'QB_TREE_SUBMIT', { treeId: tree.treeId, baseRevision: saved.revision })
   await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,

@@ -70,8 +70,11 @@ class ReconChecksTest {
     /** A retired code is no longer a check (never written) but stays readable: the sealed summaries name it. */
     @Test
     void aRetiredCodeIsReadableButNotACheck() {
-        assertThat(ReconChecks.RETIRED).contains(ReconChecks.DISTRIBUTION_PRICE_OUT_OF_RANGE)
+        // Q125c: nothing grants for a lighting any more, so its two checks are retired.
+        assertThat(ReconChecks.RETIRED).contains(ReconChecks.DISTRIBUTION_PRICE_OUT_OF_RANGE,
+                ReconChecks.LIGHT_GRANTS, ReconChecks.LIGHT_VOIDS)
             .doesNotContainAnyElementsOf(ReconChecks.ALL);
+        assertThat(ReconChecks.ALL).doesNotContain(ReconChecks.LIGHT_GRANTS, ReconChecks.LIGHT_VOIDS);
         var entries = new TopUpConfig("default").qbReconCheckDictionary().entries();
         assertThat(entries).filteredOn(e -> ReconChecks.RETIRED.contains(e.code())).hasSize(ReconChecks.RETIRED.size())
             .allSatisfy(e -> {

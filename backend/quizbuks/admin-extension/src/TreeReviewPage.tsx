@@ -35,7 +35,6 @@ import { money, useAfterDecision, useLabels, usePaged, when } from './hooks'
 import { DICTIONARY, PATH, PERMISSION } from './ids'
 import { TreeOwner } from './TreesPage'
 import TreeEditor from './TreeEditor'
-import { AdoptSection } from './TreeActions'
 import { useConditionText, useOperatorTrees } from './trees-hooks'
 import {
   i18nText,
@@ -383,7 +382,6 @@ export default function TreeReviewPage() {
         <Button type="button" data-testid="tree-edit" onClick={() => setEditing(true)}>{t('trees.editor.edit')}</Button>
       ) : undefined} />
       {editable && editing && <TreeEditor tree={m} operator={operator} onClose={() => setEditing(false)} />}
-      {editable && m.ownerKind === 'OPERATOR' && m.templateTreeId && <AdoptSection tree={m} />}
       <Section title={t('trees.details')} testId="tree-details">
         <DescriptionList items={items} columns={2} />
       </Section>

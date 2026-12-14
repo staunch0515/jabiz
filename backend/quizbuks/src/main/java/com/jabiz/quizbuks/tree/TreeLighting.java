@@ -36,8 +36,8 @@ import java.util.Set;
  * again while its record stands; a person who passes again gets the reward as usual and no new record.
  *
  * <p>The subject's lock {@code qb.tree-lit:<kind>:<id>} is taken first and alone (never with a publication's, start
- * or wallet lock); every record is read again under it. In the first launch the subjects are people (Takers): the
- * graphs Sponsors light have no bound publications before F-S4, so a Sponsor's evaluation finds nothing to do.
+ * or wallet lock); every record is read again under it. The subjects are people (Takers): Q125c took the Sponsors'
+ * lighting away, so a Sponsor's evaluation finds nothing to do.
  */
 public final class TreeLighting {
 
@@ -64,10 +64,8 @@ public final class TreeLighting {
     static final String PASSES = "lighting.passes";
     static final String PARAMS = "lighting.params";
     static final String LIT_NOW = "lighting.litNow";
-    /** F-S4b: the candidates' maps (for a copy's template, whose node row holds the grant). */
+    /** The candidates' maps (Q118d: their owners, who own the achievements the nodes grant). */
     static final String TREES = "lighting.trees";
-    /** F-S4b: whether a lit record here holds a grant (the grant is then asked for). */
-    static final String GRANTED = "lighting.granted";
     /** F-S5a: whether a lit record here froze a certificate's names (the certificate is then asked for). */
     static final String CERTIFIED = "lighting.certified";
     /** Q118a2-2: the achievements first held by this evaluation. */
@@ -148,9 +146,8 @@ public final class TreeLighting {
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_REF), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("nodeId", candidateNodes(ctx))).limit(MAX_ROWS).build(),
                         CANDIDATE_REFS),
-                    // F-S4b: a Sponsor's candidates' maps, for the template whose node grants (the node rows above,
-                    // read by node id, hold the template's row too: a copy keeps its template's node ids). Q118d: and
-                    // the owner of a map whose node grants an achievement (the achievement's owner, frozen on the award).
+                    // Q118d: the owner of a map whose node grants an achievement (the achievement's owner, frozen on
+                    // the award).
                     QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("treeId", candidateList(ctx).stream()
                             .map(c -> (Object) c.treeId()).distinct().toList())).limit(MAX_ROWS).build(), TREES)))
@@ -172,9 +169,6 @@ public final class TreeLighting {
                 .compute("Light the nodes that hold", (metadata, ctx) -> light(ctx))
                 .step("Evaluate the nodes depending on them", PublishEvent.<ProcessContext>when(
                     TreeLighting::goesDeeper, LIT_EVENT, TreeLighting::litPayload))
-                // F-S4b: the grants are given outside the lighting, under the Sponsor's wallet lock (fee.LightGrants).
-                .step("Ask for the grants", PublishEvent.<ProcessContext>when(ctx -> ctx.contains(GRANTED),
-                    com.jabiz.quizbuks.fee.LightGrants.DUE_EVENT, ctx -> Map.of("sponsorId", person(ctx))))
                 // F-S5a: the certificates are written outside the lighting too, under their own lock
                 // (certification.NodeCertificates); here only a record of what was frozen and an event.
                 .step("Ask for the certificates", PublishEvent.<ProcessContext>when(ctx -> ctx.contains(CERTIFIED),
@@ -183,13 +177,13 @@ public final class TreeLighting {
     }
 
     /**
-     * The subject evaluated: a Taker ({@code USER}) or (F-S4a) a Sponsor answering challenges ({@code SPONSOR}); none for
-     * another kind.
+     * The subject evaluated: a Taker ({@code USER}); none for another kind. Q125c (the requester, 2026-12-13): Sponsors
+     * light no nodes any more (their challenges are gone), so a Sponsor's subject lights nothing.
      */
     private static String person(ProcessContext ctx) {
         EvaluateInput input = input(ctx);
         // Q118d: an achievement got from the answers evaluates its dependants with no node lit.
-        return QbTrees.LIT_SUBJECTS.contains(input.subjectKind()) && input.subjectId() != null
+        return QbTrees.USER.equals(input.subjectKind()) && input.subjectId() != null
             && !input.subjectId().isBlank() && (!input.nodeIds().isEmpty()
                 || input.dependants() && !input.achievementIds().isEmpty()) ? input.subjectId() : null;
     }
@@ -199,12 +193,9 @@ public final class TreeLighting {
         return input(ctx).subjectKind();
     }
 
-    /**
-     * F-S4a: whether a card's passes count for the subject: a Sponsor lights by passing challenges (bound to maps
-     * Sponsors light), a Taker by passing the others.
-     */
+    /** F-S4a: a challenge's passes (a card for Sponsors, made before Q125c) never light a Taker's node. */
     private static boolean countsFor(ProcessContext ctx, EntityInstance card) {
-        return Boolean.TRUE.equals(card.get("forSponsors")) == QbTrees.SPONSOR.equals(subject(ctx));
+        return !Boolean.TRUE.equals(card.get("forSponsors"));
     }
 
     private static EvaluateInput input(ProcessContext ctx) {
@@ -384,12 +375,6 @@ public final class TreeLighting {
             values.put("nodeId", candidate.nodeId());
             values.put("litAt", ctx.opTime());
             values.put("basis", TreeProcesses.json(basis));
-            // F-S4b: a Sponsor's lighting freezes the grant of the template's version in effect.
-            java.math.BigDecimal grant = QbTrees.SPONSOR.equals(subject(ctx)) ? grantOf(ctx, nodes, candidate) : null;
-            values.put("grantAmount", grant);
-            if (grant != null) {
-                ctx.put(GRANTED, true);
-            }
             // F-S5a: the certificate the node issues now, frozen as lit (a node row of its own graph: a copy has the
             // template's, taken over with its nodes).
             Object certificate = node.get("certificateNames");
@@ -424,29 +409,6 @@ public final class TreeLighting {
         ctx.put(LIT_NOW, List.copyOf(litKeys));
         ctx.put(EARNED, List.copyOf(earned));
         ctx.put(OUTPUT, new EvaluateOutput(lit));
-    }
-
-    /**
-     * F-S4b: the grant lighting {@code candidate} earns: the node row of its template in effect (the map itself when it
-     * is a platform template Sponsors light, an operator's copy's template otherwise); none for another map, a node the
-     * template no longer has, or no grant.
-     */
-    private static java.math.BigDecimal grantOf(ProcessContext ctx, Map<Candidate, EntityInstance> nodes,
-        Candidate candidate) {
-        EntityInstance tree = list(ctx, TREES).stream()
-            .filter(row -> candidate.treeId().equals(String.valueOf(row.id()))).findFirst().orElse(null);
-        if (tree == null || !QbTrees.SPONSOR.equals(tree.get("subjectKind"))) {
-            return null;
-        }
-        String templateId = QbTrees.PLATFORM.equals(tree.get("ownerKind")) ? String.valueOf(tree.id())
-            : QbTrees.OPERATOR.equals(tree.get("ownerKind")) && tree.get("templateTreeId") != null
-                ? String.valueOf((Object) tree.get("templateTreeId")) : null;
-        EntityInstance row = templateId == null ? null : nodes.get(new Candidate(templateId, candidate.nodeId()));
-        if (row == null || !Boolean.TRUE.equals(row.get("active")) || row.get("grantAmount") == null) {
-            return null;
-        }
-        java.math.BigDecimal amount = new java.math.BigDecimal(row.get("grantAmount").toString());
-        return amount.signum() > 0 ? amount : null;
     }
 
     /** The owner of a map read (a Sponsor's own map grants their achievements only, Q118a2). */

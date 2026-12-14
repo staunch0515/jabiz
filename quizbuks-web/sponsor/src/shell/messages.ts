@@ -19,7 +19,7 @@ const en = {
     waiting: '{{count}} waiting on you',
     help: 'Help',
     areas: {
-      home: 'Today', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills', scholars: 'Takers',
+      home: 'Today', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills & achievements', scholars: 'Takers',
       money: 'Money', company: 'Your Sponsor pages',
     },
     bottom: {
@@ -35,7 +35,7 @@ const en = {
         'custom-items': 'Custom items' },
       money: { accounts: 'Accounts', transactions: 'Transactions', bills: 'Invoices' },
       company: { inbox: 'Platform messages', page: 'Public page', products: 'Products', library: 'Asset library',
-        staff: 'Staff', challenges: 'Challenges & achievements', profile: 'Sponsor profile', 'mail-server': 'Mail server',
+        staff: 'Staff', profile: 'Sponsor profile', 'mail-server': 'Mail server',
         benefits: 'Sponsored benefits' },
     },
     views: {
@@ -70,7 +70,6 @@ const en = {
         library: 'Videos, articles, pictures, prize cards and texts you reuse',
         profile: 'Basic details, company verification',
         staff: 'Who may confirm prizes at the counter for you',
-        challenges: "Your operator's challenges open reward methods and more; certificates",
         benefits: 'Buy from and sell to other Sponsors',
         'mail-server': 'Send invitations from your own server',
         account: 'Password, passkeys, devices signed in',
@@ -105,7 +104,7 @@ const zh: typeof en = {
     waiting: '{{count}} 件等你处理',
     help: '帮助',
     areas: {
-      home: '今天', quizzes: '知识问答', publications: '发布', skills: '技能', scholars: '学者', money: '资金',
+      home: '今天', quizzes: '知识问答', publications: '发布', skills: '技能与成就', scholars: '学者', money: '资金',
       company: '发起方的页面',
     },
     bottom: {
@@ -119,7 +118,7 @@ const zh: typeof en = {
       scholars: { prizes: '领奖', conversations: '对话', notices: '通知与公告', invitations: '邀请名单', 'custom-items': '自定义项目' },
       money: { accounts: '账户', transactions: '交易', bills: '账单' },
       company: { inbox: '平台的消息', page: '公开主页', products: '商品', library: '素材库', staff: '店员',
-        challenges: '挑战与成就', profile: '发起方资料', 'mail-server': '邮件服务器', benefits: '合作权益' },
+        profile: '发起方资料', 'mail-server': '邮件服务器', benefits: '合作权益' },
     },
     views: {
     },
@@ -153,7 +152,6 @@ const zh: typeof en = {
         library: '视频、文章、图片、奖品卡片和常用文字',
         profile: '基本信息、企业认证',
         staff: '谁能在柜台替你确认领奖',
-        challenges: '答运营商的挑战，开通奖励方式等功能；证书',
         benefits: '和别的发起方互相采购',
         'mail-server': '用自己的服务器发邀请',
         account: '密码、通行密钥、登录设备',
@@ -186,7 +184,7 @@ const ja: typeof en = {
     waiting: '対応待ち {{count}} 件',
     help: 'ヘルプ',
     areas: {
-      home: '今日', quizzes: 'クイズ', publications: '公開', skills: 'スキル', scholars: 'テイカー', money: '資金',
+      home: '今日', quizzes: 'クイズ', publications: '公開', skills: 'スキルと実績', scholars: 'テイカー', money: '資金',
       company: '主催者のページ',
     },
     bottom: {
@@ -201,7 +199,7 @@ const ja: typeof en = {
       scholars: { prizes: '賞品の受け取り', conversations: 'やり取り', notices: 'お知らせ', invitations: '招待リスト', 'custom-items': 'カスタム項目' },
       money: { accounts: 'アカウント', transactions: '取引', bills: '請求書' },
       company: { inbox: 'プラットフォームからのメッセージ', page: '公開ページ', products: '商品', library: '素材ライブラリ',
-        staff: 'スタッフ', challenges: 'チャレンジと実績', profile: '主催者情報', 'mail-server': 'メールサーバー',
+        staff: 'スタッフ', profile: '主催者情報', 'mail-server': 'メールサーバー',
         benefits: '協賛特典' },
     },
     views: {
@@ -236,7 +234,6 @@ const ja: typeof en = {
         library: '動画、記事、画像、賞品カード、よく使う文章',
         profile: '基本情報、企業認証',
         staff: 'カウンターで代わりに賞品の受け取りを確認できる人',
-        challenges: '運営パートナーのチャレンジに答えて報酬の方法などを開く；証明書',
         benefits: 'ほかの主催者と互いに仕入れる',
         'mail-server': '自分のサーバーから招待を送る',
         account: 'パスワード、パスキー、ログイン中の端末',

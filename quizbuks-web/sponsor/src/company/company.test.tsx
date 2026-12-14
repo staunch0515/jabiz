@@ -42,8 +42,6 @@ interface Server {
   operator?: Record<string, unknown> | null
   verification?: Record<string, unknown> | null
   benefits?: boolean
-  /** S-5: the operator's challenge nodes (`qb.sponsor.challenges`): by default one that opens digital prizes. */
-  challenges?: Record<string, unknown>[]
   /** Q125: the rows of `qb.sponsor.features` (default: the board S30–32's seven). */
   features?: Record<string, unknown>[]
   /** Q125: the answer to QB_SPONSOR_FEATURE_APPLY (default: in review). */
@@ -64,14 +62,6 @@ const FEATURE_ROWS = [
     rejectReason: '公开主页上还没有可以提供的商品，先在「商品」里加好再申请。' },
   { feature: 'AI', status: null, byDefault: false },
 ]
-
-/** One node of the operator's challenges, as `qb.sponsor.challenges` gives it (the challenges page's fixture). */
-function challengeNode(gates: string, over: Record<string, unknown> = {}) {
-  return { approved: true, treeId: 'c1', templateTreeId: 'tmpl', treeName: JSON.stringify({ en: 'Sponsor skills' }),
-    nodeId: `n-${gates}`, name: JSON.stringify({ en: 'A challenge' }), description: null,
-    condition: JSON.stringify({ op: 'ALL', items: [{ passed: true }] }), seq: 1, lit: false, litAt: null, unmet: '[]',
-    refs: '[]', gates, grantAmount: null, publications: '[]', ...over }
-}
 
 /** The server as the hub sees it: the sponsor, the page, the products, the staff, the mail server, the methods. */
 function server(options: Server = {}) {
@@ -118,9 +108,6 @@ function server(options: Server = {}) {
       case '/api/queries/qb.sponsor.benefit-access':
         return json(200, { items: options.benefits ? [{ role: 'BENEFIT_SPONSOR', open: true }] : [], offset: 0,
           limit: 10 })
-      case '/api/queries/qb.sponsor.challenges':
-        return json(200, { items: options.challenges ?? [challengeNode('qb.tree.gate.digital-prize-node')], offset: 0,
-          limit: 500 })
       case '/api/queries/qb.sponsor.features':
         return json(200, { items: options.features ?? FEATURE_ROWS, offset: 0, limit: 7 })
       case '/api/processes/QB_SPONSOR_FEATURE_APPLY/latest':
@@ -161,20 +148,21 @@ afterEach(async () => {
 })
 
 describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
-  it('shows the head, the six tabs, the four cards, the reward methods and the package as drawn', async () => {
+  it('shows the head, the five tabs, the four cards, the reward methods and the package as drawn', async () => {
     await changeLanguage('zh')
     server({ products: [PRODUCT], staff: [STAFF], mailServer: MAIL, methods: 'PLATFORM,OFFLINE_REDEEM,DIGITAL_PRIZE',
       benefits: true })
     window.history.replaceState(null, '', '/company')
     render(<App />)
-    // The head: the Sponsor's name, verified with the domain, the line, the row of six tabs in the board's order.
+    // The head: the Sponsor's name, verified with the domain, the line, the row of five tabs in the board's order
+    // (Q125c took 挑战与成就 away).
     expect(await screen.findByTestId('company-name')).toHaveTextContent('Acme Bakery')
     expect(await screen.findByTestId('company-verified')).toHaveTextContent('已实名认证 · acme.example')
     expect(screen.getByTestId('company-description')).toHaveTextContent('Acme Bakery在')
     expect(screen.getByTestId('company-description')).toHaveTextContent('的一切：学者看到的、平台审核的、替你做事的人。')
     const row = screen.getByRole('navigation', { name: '发起方的页面' })
     await waitFor(() => expect(within(row).getAllByRole('link').map((link) => link.textContent)).toEqual(['公开主页',
-      '发起方资料', '店员', '挑战与成就', '合作权益', '邮件服务器']))
+      '发起方资料', '店员', '合作权益', '邮件服务器']))
     expect(within(row).getByTestId('page-tab-profile')).toHaveAttribute('aria-current', 'page')
 
     // 发起方审核
@@ -278,7 +266,7 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     window.history.replaceState(null, '', '/company')
     render(<App />)
     const row = await screen.findByRole('navigation', { name: 'Your Sponsor pages' })
-    await waitFor(() => expect(within(row).getAllByRole('link')).toHaveLength(5))
+    await waitFor(() => expect(within(row).getAllByRole('link')).toHaveLength(4))
     expect(within(row).queryByTestId('page-tab-benefits')).toBeNull()
     expect(await screen.findByTestId('company-operator-rows-name')).toBeInTheDocument()
     expect(screen.queryByTestId('company-operator-write')).toBeNull()
@@ -326,8 +314,8 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
   })
 
   it.each([['/onboarding', '/company/basics'], ['/page', '/company/page'], ['/staff', '/company/staff'],
-    ['/mail-server', '/company/mail-server'], ['/company/certificates', '/company/challenges'],
-    ['/profile/certificates', '/company/challenges']])('leads %s to %s', async (from, to) => {
+    ['/mail-server', '/company/mail-server'], ['/company/certificates', '/company'],
+    ['/profile/certificates', '/company'], ['/company/challenges', '/company']])('leads %s to %s', async (from, to) => {
     server({ sponsor: { ...APPROVED, reviewStatus: to === '/company/basics' ? 'PENDING' : 'APPROVED' } })
     window.history.replaceState(null, '', from)
     render(<App />)

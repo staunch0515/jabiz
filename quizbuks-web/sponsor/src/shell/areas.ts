@@ -113,7 +113,7 @@ export const AREAS: readonly Area[] = [
   ] },
   // S1 (board D0): the name's menu in the board's order; the products and the asset library moved here from the
   // quizzes, the platform's messages are first. Q119g (S30–S37): six of them are the row of the Sponsor's own pages;
-  // the public page's statistics, the company verification and a challenge answered are pages under their tab, the
+  // the public page's statistics and the company verification are pages under their tab (Q125c took 挑战与成就 away), the
   // benefits' four lists one page with filters.
   { key: 'company', icon: Store, place: 'name', tabs: [
     { key: 'inbox', path: INBOX_PATH },
@@ -125,7 +125,6 @@ export const AREAS: readonly Area[] = [
     // mail server, as in the row of the Sponsor's own pages.
     { key: 'profile', path: PROFILE_PATH, row: true },
     { key: 'staff', path: profilePath('staff'), row: true },
-    { key: 'challenges', path: profilePath('challenges'), row: true },
     { key: 'benefits', path: BENEFITS_PATH, row: true, when: (state) => state.benefits },
     { key: 'mail-server', path: profilePath('mail-server'), row: true },
   ] },
@@ -204,9 +203,9 @@ export const COMPANY_AREA: Area = AREAS.find((area) => area.key === 'company')!
 
 /**
  * Q119g (S30–S37): the tabs in the row of the Sponsor's own pages, in the board's order (公开主页 · 发起方资料 · 店员 ·
- * 挑战与成就 · 合作权益 · 邮件服务器), those that show.
+ * 合作权益 · 邮件服务器; Q125c took 挑战与成就 away), those that show.
  */
-export const COMPANY_ROW_ORDER: readonly string[] = ['page', 'profile', 'staff', 'challenges', 'benefits', 'mail-server']
+export const COMPANY_ROW_ORDER: readonly string[] = ['page', 'profile', 'staff', 'benefits', 'mail-server']
 export function companyRow(state: ShellState, current?: string): AreaTab[] {
   // A page under a row tab keeps that tab in the row, current, even where the tab is hidden (合作权益 without a
   // benefit role, reached from the overview's card): the row never loses the page the Sponsor is on.

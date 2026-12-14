@@ -500,13 +500,11 @@ public final class PublicationProcesses {
         List<TierPlan> tiers = tierPlan(ctx, input.tiers(), PublicationEditing.ordered(list(ctx, TIERS)));
         String method = input.rewardMethod() == null || input.rewardMethod().isBlank() ? RewardMethod.PLATFORM
             : input.rewardMethod();
-        // F-S4c: a challenge pays nothing (its tiers are all 0), so no reward method is asked of it: a Sponsor whose
-        // default methods are empty (F-S4b) publishes challenges too. Q124: nor of a draft whose tiers all pay 0 (the
+        // No reward method is asked of a draft that pays nothing. Q124: nor of a draft whose tiers all pay 0 (the
         // gate quiz of becoming a Sponsor is saved so before the first launch names it): it is still not submitted
         // without a reward unless bound or the gate quiz (TierCoverage, and the method again at submission).
         List<TierCoverage.Tier> planned = tiers.stream().map(TierPlan::tier).toList();
-        if (!PublicationNodes.forSponsors(ctx) && !PublicationEditing.paysNothing(ctx, input.publicationId(),
-                input.treeNodeId(), planned)
+        if (!PublicationEditing.paysNothing(ctx, input.publicationId(), input.treeNodeId(), planned)
             && !(!planned.isEmpty() && planned.stream().allMatch(tier -> tier.reward().signum() == 0))) {
             PublicationEditing.methodProblems(ctx, method).forEach(ctx::reject);
         }
@@ -633,7 +631,8 @@ public final class PublicationProcesses {
         values.put("treeId", bound && input.treeId() != null ? input.treeId().strip() : null);
         values.put("treeNodeId", bound && input.treeId() != null ? input.treeNodeId().strip() : null);
         // F-S4a: a node of a map Sponsors light makes it a challenge (the map's kind never changes).
-        values.put("forSponsors", PublicationNodes.forSponsors(ctx));
+        // Q125c: no publication is for Sponsors any more (PublicationNodes refuses the maps Sponsors light).
+        values.put("forSponsors", false);
         // Q88b (D-Q88-9, D-Q88-14): the entry fee, none by default; set only while the switch is on.
         BigDecimal entryFee = input.entryFee() == null ? BigDecimal.ZERO : input.entryFee();
         if (entryFee.signum() > 0 && !PublicationEditing.entryFeeEnabled(ctx)) {

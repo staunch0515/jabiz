@@ -364,12 +364,3 @@ export function withdrawMap(treeId: string, baseRevision: number | null): Promis
   return runProcess<TreeOutput>(TREE.withdraw, { treeId, baseRevision })
 }
 
-/**
- * Whether the node chosen among the bindable ones is lit by Sponsors (F-S4a/F-S4c): the publication is a challenge,
- * with no reward, audience or extras (`publishing.PublicationChallenges`).
- */
-export function isChallengeNode(nodes: readonly BindableNode[] | undefined,
-  chosen: { treeId: string; nodeId: string } | null | undefined): boolean {
-  return !!chosen && !!nodes?.some((node) => node.treeId === chosen.treeId && node.nodeId === chosen.nodeId
-    && node.subjectKind === 'SPONSOR')
-}

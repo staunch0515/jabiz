@@ -353,18 +353,8 @@ public class TreeConfig {
     }
 
     @Bean
-    ProcessDefinition<TreeProcesses.CopyInput, TreeOutput, ProcessContext> qbTreeCopy() {
-        return TreeProcesses.copy();
-    }
-
-    @Bean
     ProcessDefinition<TreeProcesses.SaveInput, TreeOutput, ProcessContext> qbTreeSave() {
         return TreeProcesses.save();
-    }
-
-    @Bean
-    ProcessDefinition<TreeProcesses.AdoptInput, TreeOutput, ProcessContext> qbTreeAdopt() {
-        return TreeProcesses.adopt();
     }
 
     @Bean

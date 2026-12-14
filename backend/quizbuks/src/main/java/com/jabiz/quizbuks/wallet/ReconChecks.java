@@ -41,9 +41,9 @@ public final class ReconChecks {
     public static final String FEE_PAYMENTS = "FEE_PAYMENTS";
     /** F-M2: the promotion expenses of the grants (5140) by operator against what was granted less what was voided. */
     public static final String FEE_CREDIT_PROMOTION = "FEE_CREDIT_PROMOTION";
-    /** F-S4b: a sponsor's lighting lots (source LIGHT) that no lit record of theirs earned. */
+    /** F-S4b: a sponsor's lighting lots (source LIGHT) that no lit record of theirs earned (retired by Q125c). */
     public static final String LIGHT_GRANTS = "LIGHT_GRANTS";
-    /** F-S4b: what is left of a sponsor's lighting lots whose node they no longer hold lit (to be voided). */
+    /** F-S4b: what is left of a sponsor's lighting lots whose node they no longer hold lit (retired by Q125c). */
     public static final String LIGHT_VOIDS = "LIGHT_VOIDS";
     /**
      * F-M3: a sponsor's top-up of a verified company (source CERTIFIED_TOP_UP) though never verified, or with the
@@ -218,7 +218,7 @@ public final class ReconChecks {
         TOTAL_2110, LEDGER_ZERO, TOPUP_LEDGER, TOPUP_ARRIVALS, TOPUP_REFUNDS, TOPUP_FEE, TAKER_WALLET,
         TAKER_IN_TRANSFER, TAKER_WALLET_LAG, TRANSFER_LEDGER, TRANSFER_IN_TRANSIT, CASH_ACCOUNT, TOTAL_2160,
         FEES_RECEIVABLE, ENTRY_FEES_UNSETTLED, FEE_CREDIT, CASH_LOTS, FEE_PAYMENTS, FEE_CREDIT_PROMOTION,
-        LIGHT_GRANTS, LIGHT_VOIDS, CERTIFIED_GRANTS, OPERATOR_ACCOUNT, PREPAYMENTS, PREPAYMENT_STALE,
+        CERTIFIED_GRANTS, OPERATOR_ACCOUNT, PREPAYMENTS, PREPAYMENT_STALE,
         PREPAYMENT_PARTS, PREPAYMENT_UNCHARGED, DISTRIBUTION_DEPOSITS, DISTRIBUTION_UNSETTLED,
         DISTRIBUTION_FINAL_MISSING, DISTRIBUTION_PRICE_RANGE, DISTRIBUTION_AT_FLOOR, AUDIENCE_REFUND_MISSING,
         AUDIENCE_REFUND_NO_PERIOD, AUDIENCE_FEE_NOT_LIVE, CREDIT_NOTE_USES, CREDIT_NOTE_LIMITS, CREDIT_NOTE_USE_VOID,
@@ -229,8 +229,11 @@ public final class ReconChecks {
         AI_RESERVATION_SHORT, AI_CREDIT, AI_FEE_MONTH, AI_FEE_UNBILLED, AI_FEE_RESERVED, AI_CREDIT_EXPIRED_HELD,
         ERASED_GIFT_LEFT, ERASED_CLOSE_OPEN, ERASED_FEE_OWED, ERASED_NO_CLOSURE);
 
-    /** Codes no longer reported that runs written before may still name: readable, never written. */
-    public static final List<String> RETIRED = List.of(DISTRIBUTION_PRICE_OUT_OF_RANGE);
+    /**
+     * Codes no longer reported that runs written before may still name: readable, never written. Q125c: nothing grants
+     * for a lighting any more (fee.LightGrants is gone), so LIGHT_GRANTS and LIGHT_VOIDS are no checks.
+     */
+    public static final List<String> RETIRED = List.of(DISTRIBUTION_PRICE_OUT_OF_RANGE, LIGHT_GRANTS, LIGHT_VOIDS);
 
     /** The checks that only note something: a run with notes alone is {@code OK}, and nobody is asked. */
     public static final Set<String> NOTES = Set.of(TAKER_WALLET_LAG, DISTRIBUTION_AT_FLOOR, EXPOSURE_UNPURCHASED,

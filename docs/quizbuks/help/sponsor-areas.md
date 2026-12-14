@@ -14,7 +14,7 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 
 **菜单**：页面最上面一行是 6 个区域：今天、知识问答（全部知识问答）、发布（全部发布）、学者（领奖、对话、通知与公告、邀请名单、自定义项目）、技能（技能图、成就）、资金（账户、交易、账单）。每个区域里的页面在标题下的一排标签中切换。每个标签都有自己的地址，可以加书签。
 
-**右上角你的发起方名**：点开是你自己的页面：平台的消息（带未读数）、公开主页、商品、素材库、店员、挑战与成就、发起方资料、邮件服务器、合作权益（只在你有合作权益时出现）；下面是账户与安全、语言与外观和退出登录。旁边的"?"是帮助。
+**右上角你的发起方名**：点开是你自己的页面：平台的消息（带未读数）、公开主页、商品、素材库、店员、发起方资料、邮件服务器、合作权益（只在你有合作权益时出现）；下面是账户与安全、语言与外观和退出登录。旁边的"?"是帮助。
 
 **今天的"要你处理的"**："今天"按先后列出需要你做的事：在店里等你确认领奖的学者、学者发来的消息、要发出的电子奖品、平台要你处理的消息、快不够的学分钱包、账单等。点一行直接去处理它的页面；没有的项目不显示，全部处理完时写明。下面是进行中的发布与"钱"（学分钱包、平台费账户与 AI 额度还剩多少）。
 
@@ -32,7 +32,7 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 - 发布页里的邀请名单 → 学者 → 邀请名单（发布页留一行链接）
 - 学分钱包、平台费账户、AI 额度 → 资金 → 账户
 - 首页 → 今天
-- 发起方中心 → 右上角你的发起方名（概况、企业认证与你的运营商在"发起方资料"，基本信息与统计在"公开主页"，证书在"挑战与成就"）
+- 发起方中心 → 右上角你的发起方名（概况、企业认证与你的运营商在"发起方资料"，基本信息与统计在"公开主页"）
 - 头像菜单 → 右上角你的发起方名；帮助 → "?"
 
 原来的地址和书签照常可用，会自动转到新的位置。
@@ -41,7 +41,7 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 
 **メニュー**：ページのいちばん上の行に 6 つのエリアがあります：今日、クイズ（すべてのクイズ）、公開（すべての公開）、テイカー（賞品の受け取り、やり取り、お知らせ、招待リスト、カスタム項目）、スキル（スキルマップ、実績）、資金（アカウント、取引、請求書）。各エリアのページは、タイトルの下に並ぶタブで切り替えます。タブにはそれぞれのアドレスがあり、ブックマークできます。
 
-**右上の主催者名**：あなた自身のページが開きます：プラットフォームからのメッセージ（未読数つき）、公開ページ、商品、素材ライブラリ、スタッフ、チャレンジと実績、主催者情報、メールサーバー、協賛特典（協賛特典があるときだけ表示）。その下にアカウントとセキュリティ、言語と表示、ログアウトがあります。となりの「?」はヘルプです。
+**右上の主催者名**：あなた自身のページが開きます：プラットフォームからのメッセージ（未読数つき）、公開ページ、商品、素材ライブラリ、スタッフ、主催者情報、メールサーバー、協賛特典（協賛特典があるときだけ表示）。その下にアカウントとセキュリティ、言語と表示、ログアウトがあります。となりの「?」はヘルプです。
 
 **今日の「対応が必要なこと」**：「今日」には、あなたを待っていることが急ぐ順に並びます：店頭で賞品の確認を待っているテイカー、テイカーからのメッセージ、送るデジタル賞品、対応を求めるプラットフォームからのメッセージ、残りが少ないクドスウォレット、請求書など。行を押すと対応するページが開きます。ないものは表示されず、すべて済んだときはそう表示されます。その下に実施中の公開と「お金」（クドスウォレット、プラットフォーム利用料アカウント、AI クレジットの残り）が並びます。
 
@@ -59,7 +59,7 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 - 公開ページの招待リスト → テイカー → 招待リスト（公開ページにリンクが残ります）
 - クドスウォレット、プラットフォーム利用料アカウント、AI クレジット → 資金 → アカウント
 - ホーム → 今日
-- 主催者センター → 右上の主催者名（概要、企業認証、運営パートナーは「主催者情報」、基本情報と統計は「公開ページ」、証明書は「チャレンジと実績」）
+- 主催者センター → 右上の主催者名（概要、企業認証、運営パートナーは「主催者情報」、基本情報と統計は「公開ページ」）
 - アバターのメニュー → 右上の主催者名。ヘルプ → 「?」
 
 以前のアドレスやブックマークもそのまま使えます。新しい場所に自動で移動します。
@@ -68,7 +68,7 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 
 **The menu**: the top row holds six areas: Today, Quizzes (All quizzes), Publications (All publications), Takers (Prize claims, Conversations, Notices & announcements, Invitation lists, Custom items), Skills (Skill maps, Achievements) and Money (Accounts, Transactions, Invoices). The pages of an area are the tabs under its title. Every tab has an address of its own, so you can bookmark it.
 
-**Your Sponsor name at the top right**: it opens your own pages: Platform messages (with the unread count), Public page, Products, Asset library, Staff, Challenges & achievements, Sponsor profile, Mail server and Sponsored benefits (only when you have them); then Account & security, Language & appearance and Sign out. The "?" beside it is the help.
+**Your Sponsor name at the top right**: it opens your own pages: Platform messages (with the unread count), Public page, Products, Asset library, Staff, Sponsor profile, Mail server and Sponsored benefits (only when you have them); then Account & security, Language & appearance and Sign out. The "?" beside it is the help.
 
 **"Needs you" on Today**: "Today" lists what waits for you, most urgent first: Takers waiting in store for you to confirm a prize, messages from Takers, digital prizes to send, platform messages that ask for something, a Kudos wallet running low, invoices and so on. A row leads straight to the page that handles it; rows with nothing are left out, and the block says when all is done. Below are the running publications and "Money" (what is left in the Kudos wallet, the platform fee account and the AI credit).
 
@@ -86,7 +86,7 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 - The invitation list on a publication's page → Takers → Invitation lists (the publication's page keeps a link)
 - Kudos wallet, Platform fee account, AI credit → Money → Accounts
 - Home → Today
-- Sponsor hub → your Sponsor name at the top right (Overview, company verification and your operator on "Sponsor profile", Basics and Statistics on "Public page", Certificates on "Challenges & achievements")
+- Sponsor hub → your Sponsor name at the top right (Overview, company verification and your operator on "Sponsor profile", Basics and Statistics on "Public page")
 - The avatar menu → your Sponsor name at the top right; Help → "?"
 
 Your old addresses and bookmarks keep working: they take you to the new place.

@@ -24,9 +24,8 @@ import java.util.function.Function;
  *
  * <p>A publication may be bound to a node in effect whose condition asks for a pass, of the publisher's own graph,
  * or, for an operator's direct Sponsor (the operator's official publisher, F-S1), of a platform graph Takers light or
- * (F-S4a, docs/quizbuks/plans/impl/F-S4.md §2) of the operator's own copy, which Sponsors light: such a publication is a
- * challenge the operator's Sponsors answer in the Sponsor app ({@link #forSponsors}). A platform template Sponsors light
- * is answered only through an operator's copy (the controller, 2026-11-10).
+ * of the operator's own copy. Q125c (the requester, 2026-12-13) took the Sponsors' challenges away: no publication is
+ * bound to a node of a map Sponsors light any more (a template or an operator's copy), so none is for Sponsors.
  */
 public final class PublicationNodes {
 
@@ -90,9 +89,9 @@ public final class PublicationNodes {
                 + "knowledge graph this publication may be bound to", params));
             return problems;
         }
-        if (QbTrees.PLATFORM.equals(tree.get("ownerKind")) && QbTrees.SPONSOR.equals(tree.get("subjectKind"))) {
-            problems.add(new Violation("treeNodeId", PublishingCodes.NODE_SPONSOR_LIT, "Sponsors answer this "
-                + "template's nodes through their operator's copy", params));
+        if (QbTrees.SPONSOR.equals(tree.get("subjectKind"))) {
+            problems.add(new Violation("treeNodeId", PublishingCodes.NODE_SPONSOR_LIT, "Sponsors light this map's "
+                + "nodes: no publication is bound to them any more", params));
         } else if (!Boolean.TRUE.equals(node.get("bindable"))) {
             problems.add(new Violation("treeNodeId", PublishingCodes.NODE_NOT_BINDABLE, "The node's condition asks "
                 + "for no pass of a publication", params));
@@ -114,15 +113,6 @@ public final class PublicationNodes {
         }
         return QbTrees.PLATFORM.equals(kind) || QbTrees.OPERATOR.equals(kind)
             && Objects.equals(String.valueOf((Object) tree.get("ownerId")), String.valueOf(direct.id()));
-    }
-
-    /**
-     * F-S4a: whether the publication's node, as {@link #load} read it, is of a map Sponsors light: a challenge for the
-     * operator's Sponsors, not for Takers. False when bound to none (or to a node not found: its problems say so).
-     */
-    static boolean forSponsors(ProcessContext ctx) {
-        EntityInstance tree = first(ctx, TREE);
-        return tree != null && QbTrees.SPONSOR.equals(tree.get("subjectKind"));
     }
 
     @SuppressWarnings("unchecked")

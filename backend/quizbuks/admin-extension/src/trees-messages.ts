@@ -101,9 +101,7 @@ export const treesMessages = {
       removeConfirm: 'Remove “{{name}}”?',
       removeConfirmNamed: 'Remove “{{name}}”? It is also taken out of the conditions of: {{names}}.',
       inUse: '{{count}} publications bound to it are still running: it cannot be removed until they end.',
-      grant: 'Granted credit for lighting it',
-      grantHint: 'Empty: none. Each Sponsor is granted a node once (within the most a node may grant).',
-      grantOfTemplate: 'Lighting it grants {{amount}} of granted credit (the template\'s amount)',
+      grantOfTemplate: 'Lighting it granted {{amount}} of granted credit (no longer given)',
       certificate: 'Certificate name',
       certificateHint: 'Empty: no certificate. Whoever lights the node gets a certificate with this name, issued by the platform; it is reviewed with the version. A name needs text in at least one language.',
       certificateOfTemplate: 'Lighting it issues the certificate “{{name}}” (the template\'s: a copy keeps it)',
@@ -146,42 +144,10 @@ export const treesMessages = {
       action: 'New template',
       title: 'New platform template',
       name: 'Name',
-      subject: 'Lit by',
-      subjects: {
-        TAKER: 'Takers',
-        SPONSOR: 'Sponsors'
-      },
       submit: 'Create',
       cancel: 'Cancel',
       done: 'Template created. Add its nodes and submit it for review.',
       nameRequired: 'Enter a name.'
-    },
-    copy: {
-      action: 'Copy a template',
-      title: 'Copy a platform template',
-      hint: 'Your operator\'s copy keeps the template\'s node ids; another member reviews it.',
-      template: 'Template',
-      none: 'No template lit by Sponsors is in effect.',
-      copied: 'Already copied',
-      open: 'Open the copy',
-      submit: 'Copy',
-      cancel: 'Cancel',
-      done: 'Copy made. Edit it and submit it for review.'
-    },
-    adopt: {
-      title: 'Changes of the template',
-      hint: 'Take the template\'s nodes you choose into this copy\'s draft. A node the template no longer has is removed from the copy when taken.',
-      versions: 'Template version {{template}} in effect; this copy took version {{taken}}.',
-      none: 'The copy has every node as the template has it.',
-      pick: 'Take {{name}}',
-      changes: {
-        ADDED: 'New in the template',
-        CHANGED: 'Changed in the template',
-        NOT_IN_TEMPLATE: 'Not in the template'
-      },
-      submit: 'Take the chosen nodes',
-      done: 'Taken into the draft.',
-      failed: 'Could not take the nodes'
     },
     support: {
       title: 'Lighting of one person',
@@ -320,9 +286,7 @@ export const treesMessages = {
       removeConfirm: '删除「{{name}}」？',
       removeConfirmNamed: '删除「{{name}}」？它也会从这些节点的条件中去掉：{{names}}。',
       inUse: '有 {{count}} 个绑定它的发布仍在进行，结束之前不能删除。',
-      grant: '点亮时的赠送额度',
-      grantHint: '留空即不赠送。每个发起方一个节点只得一次（不超过每个节点的上限）。',
-      grantOfTemplate: '点亮时赠送 {{amount}} 的赠送额度（模板设定的金额）',
+      grantOfTemplate: '点亮时曾赠送 {{amount}} 的赠送额度（已不再赠送）',
       certificate: '证书名称',
       certificateHint: '留空即不颁发证书。点亮该节点的人会得到这个名称的证书，颁发方是平台；它随版本一起审核。名称至少要有一种语言的文字。',
       certificateOfTemplate: '点亮时颁发证书“{{name}}”（模板设定的：副本沿用它）',
@@ -365,42 +329,10 @@ export const treesMessages = {
       action: '新建模板',
       title: '新建平台模板',
       name: '名称',
-      subject: '点亮者',
-      subjects: {
-        TAKER: '学者',
-        SPONSOR: '发起方'
-      },
       submit: '创建',
       cancel: '取消',
       done: '模板已创建。请添加节点并提交审核。',
       nameRequired: '请输入名称。'
-    },
-    copy: {
-      action: '复制模板',
-      title: '复制平台模板',
-      hint: '运营商的副本沿用模板的节点编号；由另一位成员审核。',
-      template: '模板',
-      none: '没有生效中、由发起方点亮的模板。',
-      copied: '已复制',
-      open: '打开副本',
-      submit: '复制',
-      cancel: '取消',
-      done: '已复制。请编辑后提交审核。'
-    },
-    adopt: {
-      title: '模板的改动',
-      hint: '把选中的模板节点放进这个副本的草稿。模板已没有的节点，选中后会从副本中去掉。',
-      versions: '模板生效版本为第 {{template}} 版；这个副本采用过第 {{taken}} 版。',
-      none: '副本的节点与模板相同。',
-      pick: '采用 {{name}}',
-      changes: {
-        ADDED: '模板新增',
-        CHANGED: '模板已修改',
-        NOT_IN_TEMPLATE: '模板中没有'
-      },
-      submit: '采用选中的节点',
-      done: '已放进草稿。',
-      failed: '未能采用'
     },
     support: {
       title: '按人查看点亮',
@@ -539,9 +471,7 @@ export const treesMessages = {
       removeConfirm: '「{{name}}」を削除しますか？',
       removeConfirmNamed: '「{{name}}」を削除しますか？次のノードの条件からも外れます：{{names}}。',
       inUse: '紐づいた公開が {{count}} 件まだ続いているため、終了するまで削除できません。',
-      grant: '点灯時の付与クレジット',
-      grantHint: '空欄なら付与しません。主催者ごとに 1 つのノードにつき 1 回だけです（ノードごとの上限まで）。',
-      grantOfTemplate: '点灯すると付与クレジット {{amount}} を付与します（テンプレートの金額）',
+      grantOfTemplate: '点灯すると付与クレジット {{amount}} を付与していました（現在は付与しません）',
       certificate: '証明書の名前',
       certificateHint: '空欄なら証明書は発行されません。このノードを点灯した人に、この名前の証明書をプラットフォーム名義で発行します。版と一緒に審査されます。名前は少なくとも 1 つの言語で入力してください。',
       certificateOfTemplate: '点灯すると証明書「{{name}}」を発行します（テンプレートのもの。コピーはそのまま使います）',
@@ -584,42 +514,10 @@ export const treesMessages = {
       action: '新しいテンプレート',
       title: '新しいプラットフォームのテンプレート',
       name: '名前',
-      subject: '点灯する人',
-      subjects: {
-        TAKER: 'テイカー',
-        SPONSOR: '主催者'
-      },
       submit: '作成',
       cancel: 'キャンセル',
       done: 'テンプレートを作成しました。ノードを追加して審査に提出してください。',
       nameRequired: '名前を入力してください。'
-    },
-    copy: {
-      action: 'テンプレートをコピー',
-      title: 'プラットフォームのテンプレートをコピー',
-      hint: '運営パートナーのコピーはテンプレートのノード ID を引き継ぎます。別のメンバーが審査します。',
-      template: 'テンプレート',
-      none: '有効で、主催者が点灯するテンプレートはありません。',
-      copied: 'コピー済み',
-      open: 'コピーを開く',
-      submit: 'コピー',
-      cancel: 'キャンセル',
-      done: 'コピーしました。編集して審査に提出してください。'
-    },
-    adopt: {
-      title: 'テンプレートの変更',
-      hint: '選んだテンプレートのノードをこのコピーの下書きに取り込みます。テンプレートにもうないノードは、選ぶとコピーから外れます。',
-      versions: 'テンプレートの有効なバージョンは {{template}}、このコピーが取り込んだのはバージョン {{taken}} です。',
-      none: 'コピーのノードはテンプレートと同じです。',
-      pick: '{{name}} を取り込む',
-      changes: {
-        ADDED: 'テンプレートで追加',
-        CHANGED: 'テンプレートで変更',
-        NOT_IN_TEMPLATE: 'テンプレートにない'
-      },
-      submit: '選んだノードを取り込む',
-      done: '下書きに取り込みました。',
-      failed: '取り込めませんでした'
     },
     support: {
       title: '一人の点灯状況',

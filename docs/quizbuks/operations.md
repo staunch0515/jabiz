@@ -418,7 +418,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 | 安全 | 平台 `jabiz-refresh-reuse-granted`、`jabiz-refresh-reuse-revoked`（F-F6） | |
 | 地址库 | 平台 `jabiz-geoip-stale`、`jabiz-geoip-empty`（P5） | |
 | 境外视频（F-S11，§7.24） | 平台 `jabiz-job-failed`（`qb.region-check`、`qb.region-refusals`）；地址库的待办 `qb.region-check`（权限 `qb.admin.region.monitor`，只有总部）；被拒次数在 `/admin/qb/region` | 地址库的待办出现（缺失、读不了或过旧）；某天被拒次数突然上升（地址库误判，或发布方大量用了境外视频；`jabiz.process{process="QB_ATTEMPT_START", outcome="rejected"}` 在仪表盘上看） |
-| 知识结构图（F-S2，§7.27） | 平台 `jabiz-job-failed`（`qb.tree-check`、`qb.tree-recheck`、`qb.tree-review-remind`、`qb.tree-node-counts`、Q118d 的 `qb.achievement-records` 与 `qb.achievement-records-daily`、Q118d-2 的 `qb.achievement-reaward`、F-S4b 的 `qb.tree-grant-retry`，§7.41、F-S5 的 `qb.tree-certificate-retry`）；每日核对的待办 `qb.tree-health`（权限 `qb.admin.trees.read`）；审核提醒的待办 `qb.tree-review` | `UNLIT_PASS` 连续两天出现（点亮的事件消费或 `QB_TREE_EVALUATE` 一直失败）；`ORPHAN_LIT` 出现；`REVIEW_OVERDUE` 持续增加（审核方人手不足）；`GATE_INVALID` 出现（门槛参数指不到可点亮的节点，功能对所有人关闭）；`CERTIFICATE_MISSING` 出现（有证书名称、没有撤销的点亮没有证书，每日补发之后仍缺：补发任务一直失败）；`CERTIFICATE_OF_ERASED` 出现（已删除账号被写入了证书行，下一次任务会删除）；Q118d 的 `AWARD_MISSING` 出现（颁发成就的点亮没有得到记录，`qb.achievement-records` 一直失败，§7.62）；Q118d-2 的 `REAWARD_STUCK` 出现（"现在就判断"一天未结束，`qb.achievement-reaward` 一直失败，§7.62） |
+| 知识结构图（F-S2，§7.27） | 平台 `jabiz-job-failed`（`qb.tree-check`、`qb.tree-recheck`、`qb.tree-review-remind`、`qb.tree-node-counts`、Q118d 的 `qb.achievement-records` 与 `qb.achievement-records-daily`、Q118d-2 的 `qb.achievement-reaward`、F-S5 的 `qb.tree-certificate-retry`）；每日核对的待办 `qb.tree-health`（权限 `qb.admin.trees.read`）；审核提醒的待办 `qb.tree-review` | `UNLIT_PASS` 连续两天出现（点亮的事件消费或 `QB_TREE_EVALUATE` 一直失败）；`ORPHAN_LIT` 出现；`REVIEW_OVERDUE` 持续增加（审核方人手不足）；`GATE_INVALID` 出现（门槛参数指不到可点亮的节点，功能对所有人关闭）；`CERTIFICATE_MISSING` 出现（有证书名称、没有撤销的点亮没有证书，每日补发之后仍缺：补发任务一直失败）；`CERTIFICATE_OF_ERASED` 出现（已删除账号被写入了证书行，下一次任务会删除）；Q118d 的 `AWARD_MISSING` 出现（颁发成就的点亮没有得到记录，`qb.achievement-records` 一直失败，§7.62）；Q118d-2 的 `REAWARD_STUCK` 出现（"现在就判断"一天未结束，`qb.achievement-reaward` 一直失败，§7.62） |
 | 题库（F-S6，§7.37） | 平台 `jabiz-job-failed`（`qb.content-check`）；每日核对的待办 `qb.content-health`（权限 `qb.admin.quiz.read`） | `SNAPSHOT_NEAR_LIMIT` 出现（某个版本的快照超过上限的 80 %，题库再增长即不能保存下一个版本） |
 | 应用的磁盘 | 平台 `jabiz-disk-usage`（`JABIZ_ALERT_DISK_PERCENT`，缺省 80，F-F13）；应用停止时没有这个指标，由 `jabiz-metrics-absent` 告警 | 应用测量两个文件系统：工作目录 `/app`（在容器的文件系统上，也就是服务器上存放 Docker 镜像与容器日志的那块盘，T8 满的就是它）与上传文件的卷。处理：`df -h /`、`docker system df` 看占用；旧镜像部署时自动只留最近几个（`DEPLOY.md`"旧镜像的清理"，`QB_DEPLOY_KEEP_IMAGES`），仍不够时删不用的镜像与已停止的容器（`docker image prune`、`docker container prune`，只删没有容器在用的），再看日志与上传文件；扩容。试发：`tools/ops/alert-fire-test.sh disk <目录>` |
 | 数据库主机 | **托管方或主机监控的告警**（不由应用测量；pgBackRest 的备份与 WAL 归档见 `deploy/quizbuks/DEPLOY.md`"备份"，失败由死人开关与邮件通知） | WAL 归档延迟 > 15 分钟、最近的基础备份超过 26 小时、数据库所在磁盘 > 80 %、连接数、死锁 > 0、`pg_stat_statements` 的前几名 |
@@ -907,7 +907,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **审核**：发起方的图由其运营商的另一位成员审（规则 `qb.tree.review`，持 `qb.review.tree`），运营商的副本由同一运营商的另一位成员审（`qb.tree.copy.review`），平台模板由另一位持 `qb.tree.platform.write` 的平台管理员审（`qb.tree.platform.review`）。三条规则与撤销点亮的规则 `qb.tree.lit-revoke.review` 由 `QB_SETUP` 提出、另一位管理员发布；没有规则时提交被拒（`QB_REVIEW_NOT_CONFIGURED`），从不免审。审核超过 `qb.tree.review.remind-after` 天（普通参数，缺省 3）由任务 `qb.tree-review-remind`（每天 00:43 UTC）给审核方一个提醒待办（每个版本一次，审核结束、撤回或停用时关闭），并计入每日核对的 `REVIEW_OVERDUE`。
 - **新版本与停用**：新版本不能去掉仍有进行中发布（排程、进行中、暂停、预算不足）绑定的节点（`QB_TREE_NODE_IN_USE`，列出这些发布）：保留节点，或等发布结束。停用整张图时其节点失效，绑定的进行中发布在同一事务中结束（结束原因 `TREE`，发起方照结束通知收到邮件）。
 - **点亮**：学者在绑定节点的发布上合格后，事件 `qb.tree.passed` 由 `QB_TREE_EVALUATE` 在答题之外判断并写只追加的点亮记录，再逐层连带判断依赖它的节点（每层一个事务，至多 `qb.tree.max-depth` 层）。点亮永久；已点亮的再合格不写新记录。
-- **挑战（发起方点亮的图）**（F-S4a）：平台模板中点亮者为发起方的图不直接绑定发布；运营商复制并经另一位成员审核生效后，由该运营商的**直营发起方**发布绑定副本节点的"挑战"：所有档位为 0，不能邀请、推荐、收参加费或用共享视频（保存时列出 `QB_PUBLICATION_CHALLENGE_*`），不收配送费、不扣预算。挑战只给本运营商的发起方：在发起方页面作答（`QB_SPONSOR_ATTEMPT_*`，权限 `qb.sponsor.challenge`，店员没有），合格即在副本上为该发起方点亮节点（点亮记录的主体为 `SPONSOR`）。学者看不到挑战（首页、详情、收件箱、公开页都没有），打开链接开始答题即 422 `QB_ATTEMPT_FOR_SPONSORS`；别的运营商的发起方打开即 404。客服在答题记录（`qb.admin.attempts`）的 `onBehalfOf` 看到是哪位发起方答的；分析与发起方的学者统计不含挑战。发起方问"为什么看不到挑战"：先看他所属的运营商是否就是挑战发布方的运营商，再看入驻是否已通过。
+- **挑战（发起方点亮的图）**（F-S4a，**Q125c 起已删去**：发起方不再点亮节点，新模板只由学者点亮，运营商不再复制模板，点亮者为发起方的图不能绑定发布；以下只为读懂旧的记录）：平台模板中点亮者为发起方的图不直接绑定发布；运营商复制并经另一位成员审核生效后，由该运营商的**直营发起方**发布绑定副本节点的"挑战"：所有档位为 0，不能邀请、推荐、收参加费或用共享视频（保存时列出 `QB_PUBLICATION_CHALLENGE_*`），不收配送费、不扣预算。挑战只给本运营商的发起方：在发起方页面作答（`QB_SPONSOR_ATTEMPT_*`，权限 `qb.sponsor.challenge`，店员没有），合格即在副本上为该发起方点亮节点（点亮记录的主体为 `SPONSOR`）。学者看不到挑战（首页、详情、收件箱、公开页都没有），打开链接开始答题即 422 `QB_ATTEMPT_FOR_SPONSORS`；别的运营商的发起方打开即 404。客服在答题记录（`qb.admin.attempts`）的 `onBehalfOf` 看到是哪位发起方答的；分析与发起方的学者统计不含挑战。发起方问"为什么看不到挑战"：先看他所属的运营商是否就是挑战发布方的运营商，再看入驻是否已通过。
 - **节点对一个人的三态与不可见**（F-S2d）：节点对每个学者是三态之一：**未满足前置**（答题前须点亮的节点还有没点亮的）、**可挑战**（前置都已点亮，含挑战中）、**已点亮**。未满足前置时，绑定该节点的发布对这个人**等同于不存在**：首页不列出，详情与档位读不到，查看（`QB_VIEW`）、开始答题、推荐链接的生成与领取都 404，收件箱中发起方关于它的通知与推广不显示、不计入未读（系统公告照旧）；本人已有答题记录的发布照旧能看自己的结果。公开页（不登录）只列没有答题前条件的绑定发布。前置点亮后发布即出现，发布页写明节点名与"合格即点亮"，合格并点亮后写"已点亮"。点亮一律按**图与节点两者**核对（节点编号只在一张图内唯一，副本沿用模板的编号）：条件中的节点在版本生效时解析到一张图（本图优先，否则可引用的生效图中唯一有它的一张）；两张以上都有即提交时拒绝（`QB_TREE_AMBIGUOUS_NODE`，启动检查 `QB_TREE` 也报告）。学者问"为什么看不到某个发布"：多半是还没点亮它要求的前置节点。
 - **撤销点亮**：运营商成员（本运营商的发起方的图与副本）或平台（任何图）以 `QB_TREE_LIT_REVOKE` 填写原因申请（持 `qb.tree.lit.revoke`；本人的点亮不能自己申请），另一位成员或管理员在审批中批准后才写撤销记录（只追加），学者收到站内信（`TREE_LIT_REVOKED`，含原因）；驳回则点亮照旧、记下驳回理由。撤销后，原来那次合格不再点亮它；之后新的合格照常点亮（新的一条记录）。撤销**不连带下游**：已经因它点亮的节点照旧点亮；前置因此不再满足的发布按上面的规则对这个人不可见（已有答题记录的仍能看自己的结果）。节点证书随之作废：核实页与持有人的证书列表读撤销记录，撤销一提交即生效（证书行不改，不依赖事件；核实页有最长 60 秒的缓存，见下）；赠送剩余部分的扣回见 §7.41。
 - **每日核对**（任务 `qb.tree-check`，每天 19:23 UTC，模板 `qb.admin.tree-health`）：合格了却没有点亮的（`UNLIT_PASS`：事件丢失或判断失败）、点亮记录指向不存在的节点（`ORPHAN_LIT`：绕过流程写入的数据）、等待审核过久的版本（`REVIEW_OVERDUE`）、门槛参数指不到可点亮的节点（`GATE_INVALID`，见下）、生效的节点引用了没有唯一一张图的节点（`BEFORE_ANSWER_UNRESOLVED`：这个引用永远不算点亮，绑定的发布对所有人不可见）。有问题即给持 `qb.admin.trees.read` 的人一个待办（每天一个）。`UNLIT_PASS` 由随后的任务 `qb.tree-recheck`（19:33 UTC，逐项）自动重新判断；次日仍有即查 `QB_TREE_EVALUATE` 的失败记录（平台的操作记录）。`ORPHAN_LIT` 不自动处理：查是谁写入的，按撤销点亮的流程更正。`BEFORE_ANSWER_UNRESOLVED` 不自动处理：引用的节点所在的图停用、去掉了该节点或出现了同编号的另一张图；改图后重新提交审核。 节点证书的两类见下（`CERTIFICATE_MISSING`、`CERTIFICATE_OF_ERASED`）。
@@ -1222,6 +1222,8 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 ### 7.41 点亮的好处：奖励方式与赠送平台费 Kudos（F-S4b）
 
+> **Q125c 起整节停用**（需求方 2026-12-13）：发起方不再点亮节点，挑战、奖励方式的点亮门槛与点亮的赠送都已删去（`QB_TREE_LIT_GRANT`、`qb.tree-grant-retry`、`qb.admin.tree-grants-pending`、`QB_SPONSOR_ATTEMPT_*` 都不存在；核对 `LIGHT_GRANTS` / `LIGHT_VOIDS` 停用）。奖励方式与 AI 改由申请开通，见 §7.68。下面的内容只为读懂旧的记录：之前发出的来源 `LIGHT` 的赠送照常到期、作废与核对（`FEE_CREDIT` 等），下面的排查 SQL 照样可用。
+
 发起方在运营商的副本上答挑战合格（点亮节点）得到两种好处（`docs/quizbuks/plans/impl/F-S4.md` §3）。
 
 - **奖励方式按节点开通**：受控参数 `qb.tree.gate.digital-prize-node`（电子奖品）、`qb.tree.gate.offline-redeem-node`（到店领取的奖品），值是**发起方点亮的平台模板**的 `<图编号>/<节点编号>`（不是副本的）；`QB_SETUP` 不建立，没有即关闭。**两个都是可选的**（需求方 2026-12-13）：首次上线这两种已是缺省方式（`qb.reward.default-methods`），不设门槛也人人可用；设了只是在缺省之外多一条开通的路（缺省方式以后改窄时才有区别）。发起方在该模板或任一运营商的副本中点亮了同一节点、没有撤销即开通；撤销点亮即关闭。可用的奖励方式 = 缺省参数 `qb.reward.default-methods` ∪ 对单个发起方的设定（`QB_SPONSOR_REWARD_METHODS_SET`）∪ 已开通的（需求方 2026-11-10；以前单独设定取代缺省，现在是并集）。参数写错或节点失效即对所有人关闭、每日核对报 `GATE_INVALID`（同其他门槛参数，§7.27）。
@@ -1487,7 +1489,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 ### 7.55 每日核对与月报分类一览（F-M14a）
 
-**核对总表**（`ReconChecks.ALL`，按它的顺序，共 69 项：差异 55、需关注 8、提示 6）。级别的含义与待办见 §7.52；"差异"拦月末分录导出，"需关注"与"提示"不拦。"报开发"＝代码或数据有缺陷，不要手工改表；"补跑"一律经 `JOB_RUN_REQUEST`（任务名、计划时刻与原因）。核对页每组标题下的一句"怎么办"与本表一致。
+**核对总表**（`ReconChecks.ALL`，按它的顺序，共 67 项：差异 53、需关注 8、提示 6）。已停用的核对（`ReconChecks.RETIRED`：`DISTRIBUTION_PRICE_OUT_OF_RANGE`、Q125c 的 `LIGHT_GRANTS` / `LIGHT_VOIDS`）不再运行，旧的运行记录中照样读得到。级别的含义与待办见 §7.52；"差异"拦月末分录导出，"需关注"与"提示"不拦。"报开发"＝代码或数据有缺陷，不要手工改表；"补跑"一律经 `JOB_RUN_REQUEST`（任务名、计划时刻与原因）。核对页每组标题下的一句"怎么办"与本表一致。
 
 | 码 | 查什么 | 级别 | 常见原因 | 怎么办 | 谁处理 | 相关项 |
 |---|---|---|---|---|---|---|
@@ -1513,8 +1515,6 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 | `CASH_LOTS` | 2160 = 现金笔剩余 | 差异 | 现金笔与过账不一致 | §7.38 | 报开发 | CASH_ACCOUNT |
 | `FEE_PAYMENTS` | 付款分录 = 付款的分摊 | 差异 | 付款写了过账没写分摊（或反之） | §7.38 | 报开发 | FEES_RECEIVABLE |
 | `FEE_CREDIT_PROMOTION` | 5140（按运营商）= 发放 − 作废 | 差异 | 赠送或作废漏过账 | §7.39 | 报开发 | FEE_CREDIT |
-| `LIGHT_GRANTS` | 点亮赠送没有对应的点亮 | 差异 | 点亮被撤销而赠送未作废，或过账出错 | §7.41 | 报开发 | LIGHT_VOIDS |
-| `LIGHT_VOIDS` | 撤销点亮后赠送剩余未作废 | 差异 | 结算任务失败 | 补跑 qb.tree-grant-retry；仍在则报开发 | 财务 | LIGHT_GRANTS |
 | `CERTIFIED_GRANTS` | 企业认证补发与认证或额度不符 | 差异 | 补发条件判断有误 | §7.42 | 报开发 | — |
 | `OPERATOR_ACCOUNT` | 2140（按运营商）= 结算 − 提现 − 转出 | 差异 | 结算、提现或转出漏过账 | §7.13、§7.43 | 报开发 | — |
 | `PREPAYMENTS` | 2180（按发起方）= 未关闭预付款剩余 | 差异 | 预付款与过账不一致 | §7.47 | 报开发 | PREPAYMENT_PARTS |
@@ -1788,6 +1788,7 @@ FROM per_attempt WHERE calls > 0;
 - **现金的上限**：开通现金时填"每次最多"（按「开通」先存上限 `QB_SPONSOR_FEATURE_LIMIT_SET`、再批准）；没有填时按 `qb.reward.max-per-attempt`。批准绑定上限（Q125b）：存上限即以带上限的内容重新请求审核，发起方申请时的请求被取代；存了不同的上限之后，对之前那个请求的批准被拒（`APPROVAL_NOT_PENDING`），页面照常以存上限答复的请求批准。开通后改上限（Q125b2，画板 S32b / O2b，画布 1797223058-8cad，需求方 2026-12-14 确认）：发起方对已开通的现金按「申请改上限」再申请（不再勾选读过规则，可以填想改成的每次最多 `wantedCashLimit`，只供运营商参考），行仍是已开通、`changeStatus` 为审核中，排进同一队列（标「现金 · 改上限」，右边显示现在的上限与发起方想改成的）；运营商填新的上限（先填好发起方想要的数）按「改上限」（同样先存、再批准；新上限存在 `proposedCashLimit` 并绑定在审批内容中），审核期间照旧用现在的上限，批准后才换；不通过须写原因，现金照旧开着、上限不变，发起方看到原因可再申请。两种结果各有邮件（`qb.sponsor-feature.limit-changed` / `limit-rejected`）。
 - **缺省就有的不能申请**（Q125b）：`qb.reward.default-methods` 或管理员的单独设定已给的方式，发起方页面显示「已开通」、没有申请按钮，服务器拒绝申请（`QB_SPONSOR_FEATURE_GRANTED`）。
 - **结转**：迁移 V174 把当时已有的发起方记入 `qb_sponsor_feature_carry`（`PENDING`）。任务 `qb.sponsor-feature-carry`（每分钟）逐个运行 `QB_SPONSOR_FEATURE_CARRY`，把此刻实际可用的（缺省与单独设定给的方式、点亮门槛开通的、门槛未设而对所有人开放的学分、现金与 AI、点亮的两种权益）写成 `GRANTED` / 来源 `CARRIED`，该行改为 `DONE` 并记下条数（`carried`）。部署后一分钟内完成；在那之前旧发起方的页面暂时少列。核对：`SELECT status, count(*), sum(carried) FROM qb_sponsor_feature_carry GROUP BY status` 应只剩 `DONE`；结转的条数为 `SELECT feature, count(*) FROM qb_sponsor_feature WHERE source = 'CARRIED' GROUP BY feature`。任务失败由平台的任务告警覆盖。
+- **挑战撤下**（Q125c，需求方 2026-12-13）：发起方页面没有「挑战与成就」了（旧地址 `/company/challenges`、`/company/certificates`、`/profile/challenges`、`/profile/certificates` 转到 `/company`）；发起方不再答题点亮节点，`qb.sponsor.challenge` 列入 `QbPermissions.RETIRED`（`QB_SETUP` 收回已有的授予）。发起方说找不到挑战或证书：照此答复，要用的功能在「发起方资料 › 奖励方式与功能」申请。已发的发起方证书照常可核实（核实页不变）。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 

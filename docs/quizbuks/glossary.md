@@ -74,7 +74,7 @@ F-F5（`docs/quizbuks/first-launch-spec.md`）固定的用词。界面、邮件�
 | `quizzes` | 知识问答 | クイズ | Quizzes |
 | `publications` | 发布 | 公開 | Publications |
 | `scholars` | 学者 | テイカー | Takers |
-| `skills` | 技能 | スキル | Skills |
+| `skills` | 技能与成就（画板 S6a；手机底部菜单仍为"技能"） | スキルと実績（下部メニューは「スキル」） | Skills & achievements (the bottom bar: Skills) |
 | `money` | 资金 | 資金 | Money |
 | `company`（发起方名菜单） | 发起方自己的名字 | 主催者の名前 | the Sponsor's name |
 

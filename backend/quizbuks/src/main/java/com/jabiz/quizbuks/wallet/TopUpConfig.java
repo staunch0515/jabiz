@@ -245,10 +245,6 @@ class TopUpConfig {
             .item(ReconChecks.FEE_PAYMENTS, "en", "Platform fee payments", "zh", "平台费付款", "ja", "利用料の支払い")
             .item(ReconChecks.FEE_CREDIT_PROMOTION, "en", "Promotion expenses of granted credit (5140, by operator)",
                 "zh", "赠送额度推广费（5140，按运营商）", "ja", "付与クレジットの販促費（5140、運営パートナー別）")
-            .item(ReconChecks.LIGHT_GRANTS, "en", "Grants for lit nodes not earned", "zh", "无对应点亮的点亮赠送",
-                "ja", "対応する点灯のない点灯の付与")
-            .item(ReconChecks.LIGHT_VOIDS, "en", "Grants left after a revoked lighting", "zh", "撤销点亮后赠送的剩余",
-                "ja", "取り消された点灯の付与の残り")
             .item(ReconChecks.CERTIFIED_GRANTS, "en", "Top-ups of verified companies", "zh", "企业认证的补发",
                 "ja", "企業認証の追加付与")
             .item(ReconChecks.OPERATOR_ACCOUNT, "en", "Operators' accounts (2140)", "zh", "运营商账户（2140）",
@@ -349,7 +345,12 @@ class TopUpConfig {
             // Retired: named in the summaries of runs written before its rename (ReconChecks.RETIRED).
             .disabledItem(ReconChecks.DISTRIBUTION_PRICE_OUT_OF_RANGE, "en", "Distribution prices outside the "
                 + "headquarters' range (former name)", "zh", "超出平台范围的配送费价目（旧名）", "ja",
-                "プラットフォームの範囲外の配信料の価格（旧名）"));
+                "プラットフォームの範囲外の配信料の価格（旧名）")
+            // Retired by Q125c: nothing grants for a lighting any more.
+            .disabledItem(ReconChecks.LIGHT_GRANTS, "en", "Grants for lit nodes not earned", "zh", "无对应点亮的点亮赠送",
+                "ja", "対応する点灯のない点灯の付与")
+            .disabledItem(ReconChecks.LIGHT_VOIDS, "en", "Grants left after a revoked lighting", "zh",
+                "撤销点亮后赠送的剩余", "ja", "取り消された点灯の付与の残り"));
     }
 
     /**

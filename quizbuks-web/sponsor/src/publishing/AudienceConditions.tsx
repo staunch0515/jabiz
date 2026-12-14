@@ -69,7 +69,7 @@ const pill = 'h-7 rounded-full border px-2.5 text-sm'
 export function AudienceConditions({ value, onChange, disabled, rules, charged, regions, items, steps, reached,
   sponsorName, countLine }: {
   value: Condition[]
-  /** The regions' row, first (absent: none, as for a challenge). */
+  /** The regions' row, first (absent: none). */
   regions?: RegionsRow
   onChange: (conditions: Condition[]) => void
   disabled: boolean

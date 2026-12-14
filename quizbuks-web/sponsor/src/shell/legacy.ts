@@ -9,8 +9,11 @@ import rules from './legacy-paths.json'
 export interface LegacyRule {
   from: string
   to: string
-  /** `prefix`: the rest of the path after `from` follows `to` (an id); exact otherwise. */
-  match?: 'exact' | 'prefix'
+  /**
+   * `prefix`: the rest of the path after `from` follows `to` (an id); `under`: `from` and every page below it lead to
+   * `to` itself (a page taken away with its sub-pages, Q125c); exact otherwise.
+   */
+  match?: 'exact' | 'prefix' | 'under'
   /** Only when the old address's `?tab=` is this (the asset library's and message centre's tabs). */
   tab?: string
   /** The old address's query goes along (Stripe's `?checkout=`, the transactions' filters). */
@@ -30,7 +33,9 @@ export function legacyTarget(path: string, search: string): string | null {
   const tab = new URLSearchParams(search).get('tab')
   for (const rule of LEGACY_RULES) {
     const query = rule.keepSearch ? search : ''
-    if (rule.match === 'prefix') {
+    if (rule.match === 'under') {
+      if (at === rule.from || at.startsWith(`${rule.from}/`)) return rule.to + query
+    } else if (rule.match === 'prefix') {
       if (at.startsWith(rule.from) && at.length > rule.from.length) return rule.to + at.slice(rule.from.length) + query
     } else if (at === rule.from && (rule.tab === undefined || rule.tab === tab)) {
       return rule.to + query

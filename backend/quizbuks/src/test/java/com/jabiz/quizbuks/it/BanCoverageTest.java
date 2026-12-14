@@ -60,10 +60,8 @@ class BanCoverageTest extends PlayItSupport {
         Map.entry("QB_PUBLICATION_FUNDS_CHECK", READ_ONLY + "：向导最后一步的试算，不写任何东西"),
         Map.entry("QB_PUBLICATION_CHECK", READ_ONLY + "：发布列表中草稿还差的项，与保存同样的问题，不写任何东西（Q119p）"),
         Map.entry("QB_MY_CERTIFICATIONS", READ_ONLY),
-        Map.entry("QB_SPONSOR_MY_CERTIFICATES", READ_ONLY),
         Map.entry("QB_REFERRAL_VIEW", READ_ONLY),
         Map.entry("QB_ATTEMPT_RESULT", READ_ONLY),
-        Map.entry("QB_SPONSOR_ATTEMPT_RESULT", READ_ONLY),
         Map.entry("QB_BLOCK_ADD", "本人的屏蔽清单，不影响他人"),
         Map.entry("QB_BLOCK_REMOVE", "本人的屏蔽清单，不影响他人"),
         Map.entry("QB_MESSAGE_MARK", "本人收件箱的已读，不影响他人"),
@@ -122,8 +120,7 @@ class BanCoverageTest extends PlayItSupport {
         "QB_OPERATOR_PUBLICATION_PAUSE", "QB_OPERATOR_PUBLICATION_RESUME", "QB_OPERATOR_PUBLICATION_END",
         "QB_OPERATOR_SPONSOR_PAGE_TAKEDOWN", "QB_OPERATOR_PRODUCT_TAKEDOWN", "QB_OPERATOR_PRODUCT_RESTORE",
         "QB_OPERATOR_REPORT_RESOLVE", "QB_OPERATOR_SPONSOR_BAN", "QB_OPERATOR_SPONSOR_UNBAN",
-        "QB_TREE_COPY", "QB_TREE_ADOPT", "QB_TREE_RETIRE", "QB_EXPOSURE_REPORT",
-        "QB_SETTINGS_SAVE", "QB_CERTIFICATE_SHARE_SET", "QB_SPONSOR_CERTIFICATE_SHARE_SET");
+        "QB_TREE_RETIRE", "QB_EXPOSURE_REPORT", "QB_SETTINGS_SAVE", "QB_CERTIFICATE_SHARE_SET");
 
     /** How many processes the scope held when it was written; a new one only raises it. */
     static final int MIN_INVENTORY = 219;

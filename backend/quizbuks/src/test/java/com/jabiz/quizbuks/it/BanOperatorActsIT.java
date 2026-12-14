@@ -285,19 +285,11 @@ class BanOperatorActsIT extends CreditNoteItSupport {
     // ---- the knowledge graphs -----------------------------------------------------------------------------------
 
     @Test
-    void aBannedMemberCopiesAdoptsAndRetiresNoGraph() {
+    void aBannedMemberRetiresNoGraph() {
         Banned b = banned("trees");
-        Map<String, Object> copy = body("templateTreeId", anId());
-        Map<String, Object> adopt = body("treeId", anId(), "nodeIds", List.of("a"));
         Map<String, Object> retire = body("treeId", anId());
-        writingNothing(() -> {
-            refusedForTheBan(TreeProcesses.COPY, b.lead(), copy);
-            refusedForTheBan(TreeProcesses.ADOPT, b.lead(), adopt);
-            refusedForTheBan(TreeProcesses.RETIRE, b.lead(), retire);
-        });
+        writingNothing(() -> refusedForTheBan(TreeProcesses.RETIRE, b.lead(), retire));
         unban(b);
-        notRefusedForTheBan(TreeProcesses.COPY, b.lead(), copy);
-        notRefusedForTheBan(TreeProcesses.ADOPT, b.lead(), adopt);
         notRefusedForTheBan(TreeProcesses.RETIRE, b.lead(), retire);
     }
 
@@ -305,7 +297,7 @@ class BanOperatorActsIT extends CreditNoteItSupport {
 
     /**
      * The settings hold the unique public name and the public certification page; a certificate's sharing opens its
-     * public verify page. A banned taker or Sponsor changes neither while their token lasts.
+     * public verify page. A banned taker changes neither, and a banned Sponsor no setting, while their token lasts.
      */
     @Test
     void aBannedPersonChangesNoPublicNameAndSharesNoCertificate() {
@@ -322,14 +314,12 @@ class BanOperatorActsIT extends CreditNoteItSupport {
             refusedForTheBan("QB_SETTINGS_SAVE", takerToken, settings);
             refusedForTheBan("QB_SETTINGS_SAVE", sponsorToken, body("soundOn", false));
             refusedForTheBan("QB_CERTIFICATE_SHARE_SET", takerToken, share);
-            refusedForTheBan("QB_SPONSOR_CERTIFICATE_SHARE_SET", sponsorToken, share);
         });
         assertThat(query("SELECT 1 FROM qb_user_settings WHERE public_handle = ?", handle)).isEmpty();
         run(BanProcesses.UNBAN, bossToken(), body("userId", taker, "note", "Cleared"));
         run(BanProcesses.UNBAN, bossToken(), body("userId", sponsor, "note", "Cleared"));
         run("QB_SETTINGS_SAVE", takerToken, settings);
         notRefusedForTheBan("QB_CERTIFICATE_SHARE_SET", takerToken, share);
-        notRefusedForTheBan("QB_SPONSOR_CERTIFICATE_SHARE_SET", sponsorToken, share);
     }
 
     // ---- the taker ----------------------------------------------------------------------------------------------

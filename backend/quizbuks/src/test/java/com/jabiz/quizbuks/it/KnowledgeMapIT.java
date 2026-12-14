@@ -13,9 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Knowledge maps' definitions, versions and review (F-S2a, docs/quizbuks/plans/impl/F-S2.md): a Sponsor's own map
- * reviewed by their operator, the platform's template reviewed by another administrator, an operator's copy keeping
- * the template's node ids and taking the template's changes node by node; the drafts give every problem the rules
- * find, and only the owner edits a map.
+ * reviewed by their operator, the platform's template (lit by Takers, Q125c) reviewed by another administrator; the
+ * drafts give every problem the rules find, and only the owner edits a map.
  */
 class KnowledgeMapIT extends TreeItSupport {
 
@@ -124,93 +123,35 @@ class KnowledgeMapIT extends TreeItSupport {
     }
 
     @Test
-    void thePlatformsTemplateIsReviewedByAnotherAdministratorAndAnOperatorCopiesIt() {
+    void thePlatformsTemplateIsReviewedByAnotherAdministrator() {
         String writer = mapWriter();
         Map<String, Object> template = run(TreeProcesses.CREATE, writer, body("ownerKind", "PLATFORM",
-            "subjectKind", "SPONSOR", "name", name("Sponsor skills")));
+            "subjectKind", "TAKER", "name", name("Taker skills")));
         Map<String, Object> saved = save(writer, template, List.of(
             node(null, "start", "Getting started", all(passed())),
             node(null, "next", "Running a quiz", all(lit("start", true), passed()))));
-        @SuppressWarnings("unchecked")
-        Map<String, String> ids = (Map<String, String>) saved.get("nodeIds");
         Map<String, Object> submitted = submit(writer, saved);
         // The writer does not approve their own; another administrator does.
         assertThat(codes(refused("APPROVAL_DECIDE", writer, body("requestId", submitted.get("approvalRequestId"),
             "decision", "APPROVE"), 422))).containsExactly("APPROVAL_OWN_REQUEST");
         decide(mapWriter(), submitted.get("approvalRequestId"), "APPROVE", null);
         assertThat(nodes(template.get("treeId"))).hasSize(2);
-
-        // An operator's member copies it: the copy keeps the template's node ids, as a draft.
-        NewOperator operator = newOperatorWithLead(operatorsAdmin(), unique("FS2 copy"), null);
-        String lead = memberSession(operator.leadId(), operator.operatorId());
-        // F-S3e: the templates an operator may copy, before and after its copy.
-        assertThat(items("qb.operator.tree-templates", lead, Map.of("limit", 200)))
-            .filteredOn(row -> template.get("treeId").equals(row.get("treeId"))).singleElement()
-            .satisfies(row -> assertThat(row).containsEntry("copyTreeId", null).containsEntry("versionNo", 1));
-        Map<String, Object> copy = run(TreeProcesses.COPY, lead, body("templateTreeId", template.get("treeId")));
-        assertThat(query("SELECT node_id FROM qb_tree_node_def WHERE version_id = ? ORDER BY seq",
-            copy.get("versionId"))).extracting(row -> row.get("node_id"))
-            .containsExactly(ids.get("start"), ids.get("next"));
-        assertThat(items("qb.operator.tree-templates", lead, Map.of("limit", 200)))
-            .filteredOn(row -> template.get("treeId").equals(row.get("treeId"))).singleElement()
-            .satisfies(row -> assertThat(row).containsEntry("copyTreeId", String.valueOf(copy.get("treeId"))));
-        assertThat(codes(refused(TreeProcesses.COPY, lead, body("templateTreeId", template.get("treeId")), 422)))
-            .containsExactly("QB_TREE_COPY_EXISTS");
-        // A Sponsor cannot copy, nor edit the operator's copy.
-        String sponsor = newSponsor(unique("s-fs2-nocopy"));
-        refused(TreeProcesses.SAVE, sponsorToken(sponsor), body("treeId", copy.get("treeId"), "name", name("x"),
+        // A Sponsor cannot edit the platform's template.
+        String sponsor = newSponsor(unique("s-fs2-notemplate"));
+        refused(TreeProcesses.SAVE, sponsorToken(sponsor), body("treeId", template.get("treeId"), "name", name("x"),
             "nodes", List.of()), 404);
-
-        // The copy is reviewed by another member of the operator, not the one who submitted it.
-        Map<String, Object> copySubmitted = submit(lead, copy);
-        String other = verifiedUser(unique("fs2-member"));
-        run(com.jabiz.quizbuks.operator.OperatorProcesses.MEMBER_ADD, operatorsAdmin(), body("operatorId",
-            operator.operatorId(), "userId", other, "lead", false));
-        decide(memberSession(other, operator.operatorId()), copySubmitted.get("approvalRequestId"), "APPROVE",
-            null);
-        assertThat(nodes(copy.get("treeId"))).extracting(row -> row.get("node_id"))
-            .containsExactlyInAnyOrder(ids.get("start"), ids.get("next"));
-
-        // The template's next version changes a node; the copy keeps its own until it takes the change.
-        Map<String, Object> templateNow = Map.of("treeId", template.get("treeId"), "revision",
-            ((Number) treeRow(template.get("treeId")).get("revision")).longValue());
-        Map<String, Object> v2 = save(writer, templateNow, List.of(
-            node(ids.get("start"), null, "Getting started well", all(passed())),
-            node(ids.get("next"), null, "Running a quiz", all(lit(ids.get("start"), true), passed()))));
-        decide(mapWriter(), submit(writer, v2).get("approvalRequestId"), "APPROVE", null);
-        assertThat(query("SELECT d.name ->> 'en' AS name FROM qb_tree t JOIN qb_tree_node_def d ON d.version_id = "
-            + "t.current_version_id WHERE t.tree_id = ? AND d.node_id = ?", String.valueOf(copy.get("treeId")),
-            ids.get("start")).getFirst()).containsEntry("name", "Getting started");
-
-        // F-S3e: the editor shows the template's changes node by node before taking them.
-        assertThat(templateDiff(lead, copy.get("treeId"))).extracting(row -> row.get("nodeId") + ":" + row.get("change"))
-            .containsExactly(ids.get("start") + ":CHANGED", ids.get("next") + ":SAME");
-        assertThat(templateDiff(lead, copy.get("treeId")).getFirst()).containsEntry("templateVersionNo", 2)
-            .containsEntry("takenVersionNo", 1);
-        NewOperator stranger = newOperatorWithLead(operatorsAdmin(), unique("FS3e other"), null);
-        assertThat(templateDiff(memberSession(stranger.leadId(), stranger.operatorId()), copy.get("treeId")))
-            .isEmpty();
-
-        Map<String, Object> copyNow = Map.of("treeId", copy.get("treeId"), "revision",
-            ((Number) treeRow(copy.get("treeId")).get("revision")).longValue());
-        Map<String, Object> adopted = run(TreeProcesses.ADOPT, lead, body("treeId", copy.get("treeId"),
-            "baseRevision", copyNow.get("revision"), "nodeIds", List.of(ids.get("start"))));
-        assertThat(query("SELECT name ->> 'en' AS name FROM qb_tree_node_def WHERE version_id = ? AND node_id = ?",
-            adopted.get("versionId"), ids.get("start")).getFirst()).containsEntry("name", "Getting started well");
-        assertThat(treeRow(copy.get("treeId"))).containsEntry("template_version_no",
-            new java.math.BigDecimal(2));
-        assertThat(templateDiff(lead, copy.get("treeId"))).extracting(row -> row.get("change"))
-            .containsOnly("SAME");
-        // The list gives the editor the name and description of the open version, else the one in effect.
-        assertThat(items("qb.operator.trees", lead, Map.of("limit", 50))).filteredOn(row -> copy.get("treeId")
-            .equals(row.get("treeId"))).singleElement().satisfies(row -> assertThat(String.valueOf(row.get("draftName")))
-                .isEqualTo(query("SELECT name::text AS name FROM qb_tree_version WHERE version_id = ?",
-                    adopted.get("versionId")).getFirst().get("name")));
     }
 
-    private List<Map<String, Object>> templateDiff(String token, Object treeId) {
-        return items("qb.operator.tree-template-diff", token, Map.of("params", Map.of("treeId", treeId),
-            "limit", 500));
+    /** Q125c (the requester, 2026-12-13): Sponsors light no maps; a new template is lit by Takers only. */
+    @Test
+    void aNewTemplateIsLitByTakersOnly() {
+        String writer = mapWriter();
+        assertThat(codes(refused(TreeProcesses.CREATE, writer, body("ownerKind", "PLATFORM", "subjectKind",
+            "SPONSOR", "name", name("Sponsor skills")), 422))).containsExactly("QB_TREE_STATE");
+        // None given is Takers.
+        Map<String, Object> template = run(TreeProcesses.CREATE, writer, body("ownerKind", "PLATFORM", "name",
+            name("Unsaid")));
+        assertThat(treeRow(template.get("treeId"))).containsEntry("subject_kind", "TAKER");
     }
 
     @Test

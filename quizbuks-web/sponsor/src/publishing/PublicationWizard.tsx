@@ -4,7 +4,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Checkbox,
   Combobox,
   cn,
   ConfirmDialog,
@@ -54,7 +53,6 @@ import { StartPagePanel } from './StartPagePanel'
 import { useRewardSettings } from './useRewardSettings'
 import { ReferralFields } from './ReferralFields'
 import {
-  asChallenge,
   asSurvey,
   checkPublication,
   searchPublications,
@@ -110,7 +108,7 @@ import { PublicationTopicsField } from '../topics/PublicationTopicsField'
 import { setPublicationSharedVideo } from '../sharedvideos/api'
 import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
-import { isChallengeNode, readBindableNodes } from '../qb/tree/api'
+import { readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
@@ -423,10 +421,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     : version?.fullScore ?? output?.fullScore ?? detail?.publication.fullScore ?? null
   const quizTitle = version?.title ?? versions.data?.[0]?.title
     ?? quizzes.data?.items.find((quiz) => quiz.quizId === form.quizId)?.title ?? null
-  // F-S4c: bound to a node Sponsors light, the publication is a challenge: no reward, audience or extras; the page
-  // sends its one tier of 0 (the server checks it all the same, publishing.PublicationChallenges).
   const bindable = useQuery({ queryKey: ['qb', 'tree-bindable-nodes'], queryFn: readBindableNodes })
-  const challenge = isChallengeNode(bindable.data, form.treeNode)
   // A survey (Q12) has one reward for a complete response: the page builds its pass mark and tiers.
   const survey = (version?.kind ?? quizzes.data?.items.find((quiz) => quiz.quizId === form.quizId)?.kind) === 'SURVEY'
 
@@ -593,8 +588,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   /** Saves the whole draft when what is typed can be sent; marks what cannot (and says false). */
   const run = (then: 'stay' | 'next', { quiet = false }: { quiet?: boolean } = {}): boolean => {
     const chosen = rewardMethod === form.rewardMethod ? form : { ...form, rewardMethod }
-    const shaped = challenge && fullScore !== null ? asChallenge(chosen, fullScore)
-      : survey && fullScore !== null ? asSurvey(chosen, fullScore, surveyReward(chosen)) : chosen
+    const shaped = survey && fullScore !== null ? asSurvey(chosen, fullScore, surveyReward(chosen)) : chosen
     if (shaped !== form) setForm(shaped)
     const built = inputOf(shaped, publicationId, revision)
     setTyped(built.errors ?? {})
@@ -682,7 +676,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const counted = useQuery({
     queryKey: ['qb', 'audience-count', publicationId, revision],
     queryFn: () => countAudience(publicationId!, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
-    enabled: publicationId !== null && form.audience === 'PUBLIC' && !challenge && !savedConditions.isPending
+    enabled: publicationId !== null && form.audience === 'PUBLIC' && !savedConditions.isPending
       && !feeQuote.isPending && customItems.data !== undefined,
   })
   const count: AudienceCount | null = counted.data ?? null
@@ -692,36 +686,12 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     queryFn: () => searchPublications({ publicationId: publicationId!, offset: 0, limit: 1 }),
     enabled: publicationId !== null,
   })
-  /** The section after one, skipping those a challenge has not. */
+  /** The section after one. */
   const nextSection = (key: DraftSection): DraftSection | null => {
-    const shown = DRAFT_SECTIONS.filter((k) => !(challenge && (k === 'share' || k === 'fees')))
-    return shown[shown.indexOf(key) + 1] ?? null
+    return DRAFT_SECTIONS[DRAFT_SECTIONS.indexOf(key) + 1] ?? null
   }
 
   /** Q119c: the draft's nine sections (S11), each the fields one decision needs. */
-  // Q119c (S11): the regions are stored on the publication; the page shows them as the first condition.
-  const regionsRow = (
-      <fieldset className="flex flex-col gap-2" aria-describedby={[`${id}-regions-hint`,
-        problemOf('regions') ? `${id}-regions-error` : undefined].filter(Boolean).join(' ')} data-testid="publication-regions">
-        <legend className="text-sm font-medium">{t('publishing.field.regions')}</legend>
-        <p id={`${id}-regions-hint`} className="text-muted-foreground text-sm">{t('publishing.field.regionsHint')}</p>
-        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-          {REGIONS.map((region) => (
-            <div key={region} className="flex items-center gap-2">
-              <Checkbox id={`${id}-region-${region}`} checked={form.regions.includes(region)} disabled={locked}
-                data-testid="publication-region" data-region={region}
-                onCheckedChange={(checked) => set('regions', checked === true
-                  ? [...form.regions.filter((r) => r !== region), region]
-                  : form.regions.filter((r) => r !== region))} />
-              <Label htmlFor={`${id}-region-${region}`} className="font-normal">{regionLabel(region)}</Label>
-            </div>
-          ))}
-        </div>
-        {problemOf('regions') && (
-          <p id={`${id}-regions-error`} className="text-destructive text-sm">{problemOf('regions')}</p>
-        )}
-      </fieldset>
-  )
 
   const sectionBodies: Record<DraftSection, ReactNode> = {
     quiz: (
@@ -885,11 +855,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     ),
     reward: (
       <div className="flex flex-col gap-6">
-      {/* F-S4c: a challenge pays nothing and has none of the extras: its reward fields are not offered. */}
-      {challenge && (
-        <p className="text-muted-foreground text-sm" data-testid="publication-challenge-note">{t('publishing.challenge.note')}</p>
-      )}
-      {!challenge && (<>
       {settings.data?.maxRewardPerAttempt != null && (
         <p className="text-muted-foreground text-sm" data-testid="publication-reward-cap">
           {t('publishing.field.rewardCap', { max: settings.data.maxRewardPerAttempt.toLocaleString() })}
@@ -1037,7 +1002,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           )}
         </div>
       )}
-      </>)}
         <div className="grid gap-4 md:grid-cols-2">
         {survey && (
           <Field id={`${id}-survey-reward`} label={t('publishing.field.surveyReward')}
@@ -1055,7 +1019,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         )}
         {/* Q88b (D-Q88-14, D-Q88-16): a quiz may charge an entry fee while the switch is on; one set before stays
             visible (the server refuses a new one while it is off). */}
-        {!survey && !challenge && (settings.data?.entryFeeEnabled || form.entryFee.trim() !== '') && (
+        {!survey && (settings.data?.entryFeeEnabled || form.entryFee.trim() !== '') && (
           <Field id={`${id}-entry-fee`} label={t('publishing.field.entryFee')} problem={problemOf('entryFee')}
             hint={t('publishing.field.entryFeeHint')}>
             {(aria) => (
@@ -1065,11 +1029,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           </Field>
         )}
         </div>
-      {!survey && !challenge && (
+      {!survey && (
         <TiersEditor tiers={form.tiers} onChange={(tiers) => set('tiers', tiers)} fullScore={fullScore}
           problemOf={problemOf} disabled={locked} />
       )}
-      {!challenge && <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <Field id={`${id}-budget`} label={t('publishing.field.budgetCap')} problem={problemOf('budgetCap')}
           hint={t('publishing.field.budgetHint')}>
           {(aria) => (
@@ -1085,7 +1049,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
               data-testid="publication-max-winners" onChange={(event) => set('maxWinners', event.target.value)} />
           )}
         </Field>
-      </div>}
+      </div>
       </div>
     ),
     gain: (
@@ -1096,7 +1060,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     ),
     audience: (
       <div className="flex flex-col gap-4">
-      {!challenge && (
         <div className="flex flex-col gap-3">
           <p id={`${id}-audience-hint`} className="text-muted-foreground text-sm">{t('publishing.audience.scopeHint')}</p>
           <PillRadios label={t('publishing.field.audience')} describedBy={`${id}-audience-hint`} value={form.audience}
@@ -1107,9 +1070,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             <p id={`${id}-audience-error`} className="text-destructive text-sm">{problemOf('audience')}</p>
           )}
         </div>
-      )}
-      {form.audience === 'PUBLIC' && challenge && regionsRow}
-      {form.audience === 'PUBLIC' && !challenge && (
+      {form.audience === 'PUBLIC' && (
         <div className="flex flex-col gap-4" data-testid="publication-conditions">
           {publicationId && savedConditions.isPending
             ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loading')}</p>
@@ -1141,10 +1102,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     share: (
       <div className="flex flex-col gap-6">
       {/* F-S12: a video another Sponsor shares, shown by this publication. */}
-      {!challenge && <SharedVideoField value={sharedVideoId} disabled={locked}
-        onChange={(video) => { setEditedShared(video); touch() }} />}
+      <SharedVideoField value={sharedVideoId} disabled={locked}
+        onChange={(video) => { setEditedShared(video); touch() }} />
       {/* F-M8: with another Sponsor's video the platform may charge for exposures: how many to buy (the server checks the least). */}
-      {!challenge && sharedVideoId !== null && (
+      {sharedVideoId !== null && (
         <Field id={`${id}-exposure`} label={t('publishing.field.exposureRequested')}
           problem={problemOf('exposureRequested')} hint={t('publishing.field.exposureRequestedHint')}>
           {(aria) => (
@@ -1154,8 +1115,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           )}
         </Field>
       )}
-        {!challenge && (
-          <>
       {/* Q70: "referrals welcome": the sponsor's offer to referrers, frozen with the rest at submission. */}
       <ReferralFields id={id} form={form} set={set} locked={locked} problemOf={problemOf} methods={methodChoices}
         library={<LibraryActions target="PUBLICATION_REFERRAL" disabled={locked} testId="publication-referral-library"
@@ -1167,8 +1126,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             || t('publishing.referral.description'), language: baseLanguage,
           content: { body: form.referralDescription, usage: 'REFERRAL_DESCRIPTION' } } : null}
           onStored={(assetId) => referralCopy.chose(assetId, form.referralDescription)} />} />
-          </>
-        )}
       </div>
     ),
     fees: (
@@ -1237,7 +1194,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   // ⑦d: fees that could not be read say so, rather than an empty line.
   if (feeQuote.isError && summaries.fees === null) summaries.fees = t('publishing.sectionLine.feesFailed')
   const sections: (EditorSection & { key: DraftSection })[] = DRAFT_SECTIONS
-    .filter((key) => !(challenge && (key === 'share' || key === 'fees')))
     .map((key) => {
       const mark = markOf(key)
       const line = summaries[key]
@@ -1310,7 +1266,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       recap={recap} pending={pendingOf} onOpen={(key) => openSection(key)}
       // P29c (S11c): 「现在约 640 人」 after who can answer, from the same count as the audience section; grey while it
       // is counted, left out when it could not be.
-      figures={form.audience === 'PUBLIC' && !challenge && publicationId !== null ? { audience: {
+      figures={form.audience === 'PUBLIC' && publicationId !== null ? { audience: {
         pending: counted.isPending,
         text: counted.isError || !count ? null : count.count == null
           ? t('pubCheck.reachFewer', { n: count.fewerThan ?? 20 })

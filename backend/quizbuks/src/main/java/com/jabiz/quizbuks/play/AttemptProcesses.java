@@ -148,7 +148,7 @@ public final class AttemptProcesses {
     static final String VIEWS = "play.views";
     static final String ATTEMPT = "play.attempt";
     static final String NEW = "play.new";
-    /** F-S4a: the Sponsor an attempt is answered as ({@link SponsorPlay}); absent for a Taker's or a channel's. */
+    /** F-S4a: the Sponsor an attempt is answered as (the Sponsor's challenges, Q125c took their processes away); absent for a Taker's or a channel's. */
     static final String ON_BEHALF_OF = "play.onBehalfOf";
     /**
      * Q88b: a publication charging an entry fee reads, under the taker's wallet lock, their wallet row, the hold
@@ -310,7 +310,7 @@ public final class AttemptProcesses {
                             + " not found");
                     }
                 })
-                // F-S4a: a challenge is the operator's Sponsors', answered in the Sponsor app (SponsorPlay).
+                // F-S4a: a challenge is the operator's Sponsors', answered in the Sponsor app (Q125c took its processes away).
                 .compute("Refuse a challenge", (metadata, ctx) -> refuseChallenge(ctx))
                 .compute("Continue an attempt in progress", (metadata, ctx) -> resume(ctx))
                 // Only a new attempt (or round) is refused a stopped code: one in progress, begun while the code
@@ -452,7 +452,7 @@ public final class AttemptProcesses {
 
     /**
      * F-S4a: 422 when a Taker starts a challenge (the operator's Sponsors answer it in the Sponsor app), or continues
-     * one: an attempt of it is a Sponsor's ({@link SponsorPlay}), even when the same person is also a Taker.
+     * one: an attempt of it is a Sponsor's (the Sponsor's challenges, Q125c took their processes away), even when the same person is also a Taker.
      */
     static void refuseChallenge(ProcessContext ctx) {
         EntityInstance card = first(ctx, CARD_BEFORE);
@@ -555,7 +555,7 @@ public final class AttemptProcesses {
         }
         // Q47: an invited publication takes its list; a sponsor's public one only the takers whose profile meets it.
         // A channel's publication has no conditions and its takers no profile (ChannelPlay reads neither): never asked.
-        // F-S4a: a Sponsor answering a challenge has no Taker's profile either (SponsorPlay reads none).
+        // F-S4a: a Sponsor answering a challenge has no Taker's profile either (those processes went in Q125c).
         if (!ctx.contains(ON_BEHALF_OF) && PublisherKind.sponsor(card.get("publisherKind")) && !PlaySteps.invited(card)
             && !AudienceRows.matches(PlaySteps.list(ctx, CONDITIONS),
             PlaySteps.list(ctx, ATTRIBUTES), AudienceRows.derived(ctx), ctx.opTime())) {

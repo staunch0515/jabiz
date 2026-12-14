@@ -7,8 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicationAnalyticsPage } from '../analytics/PublicationAnalyticsPage'
 import { CollectDialog } from '../assets/AssetsPage'
 import { BenefitConversationPage, PurchasePage } from '../benefits/BenefitsPages'
-import { ChallengePlayPage } from '../challenges/ChallengePlayPage'
-import { ChallengeResultPage } from '../challenges/ChallengeResultPage'
 import { ContentImage } from '../content/ContentImage'
 import { QuizEditorPage } from '../content/QuizEditorPage'
 import { VersionView } from '../content/VersionsPanel'
@@ -45,10 +43,6 @@ const CASES: Case[] = [
     parts: ['placeholder-rows'] },
   { name: 'the quiz\'s products (S29b)', page: () => <QuizProductsPanel quizId="q1" />,
     testId: 'quiz-products-placeholder', parts: ['placeholder-fields'] },
-  { name: 'a challenge\'s result (S36–37)', page: () => <ChallengeResultPage attemptId="a1" />,
-    testId: 'challenge-result-placeholder', parts: ['placeholder-rows'] },
-  { name: 'a challenge being answered (S36–37)', page: () => <ChallengePlayPage publicationId="p1" />,
-    testId: 'challenge-loading' },
   { name: 'the platform\'s messages (D0, S19)', page: () => <Announcements />, testId: 'announcements-placeholder',
     parts: ['placeholder-rows'] },
   { name: 'the company verification (S30–32)', page: () => <VerificationPage />, testId: 'verification-placeholder',

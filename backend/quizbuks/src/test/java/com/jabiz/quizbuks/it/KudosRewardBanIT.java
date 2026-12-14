@@ -22,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * no publication can offer the reward method {@code PLATFORM} whatever gave it to the sponsor (their own setting here),
  * at saving (the referral reward too), copying, submitting and in the package import's publication step, with
  * 422 {@code QB_REWARD_KUDOS_DISABLED} (any other method that is not allowed keeps {@code QB_REWARD_METHOD_NOT_ALLOWED}
- * and its message); the other methods are untouched, a publication already live or in review goes on, a challenge
- * pays nothing and is not asked, and the sponsor console's template offers the same methods as the processes accept.
+ * and its message); the other methods are untouched, a publication already live or in review goes on, and the
+ * sponsor console's template offers the same methods as the processes accept.
  * The system that says it is production is default-deny: {@code KudosRewardBanProductionIT}.
  */
 @Import(PackageImportRelays.class)
@@ -205,21 +205,6 @@ class KudosRewardBanIT extends TreeItSupport {
             }
         } finally {
             autoApprove(true);
-        }
-    }
-
-    @Test
-    void aChallengePaysNothingAndIsNotAskedForTheRewardMethod() {
-        Copy copy = copy();
-        String direct = sponsorToken(copy.operator().leadId());
-        kudosRewards(false);
-        try {
-            Map<String, Object> saved = run("QB_PUBLICATION_SAVE", direct, challenge(direct, copy.treeId(),
-                copy.start(), "Challenge while Kudos are closed"));
-            assertThat(problemCodes(saved)).isEmpty();
-            assertThat(submit(direct, (String) saved.get("publicationId")).get("status")).isIn("LIVE", "SCHEDULED");
-        } finally {
-            kudosRewards(true);
         }
     }
 

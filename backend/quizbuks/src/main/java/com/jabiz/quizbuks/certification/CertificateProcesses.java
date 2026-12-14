@@ -33,22 +33,20 @@ import java.util.Map;
 
 /**
  * A person's certificates (Q77, docs/quizbuks/plans/Q77-certificates.md; F-S5a, docs/quizbuks/plans/impl/F-S5.md):
- * {@link #MINE} lists the caller's (a Taker's; {@link #SPONSOR_MINE} a Sponsor's) certificates of lit nodes, revoked ones
+ * {@link #MINE} lists the caller's (a Taker's) certificates of lit nodes, revoked ones
  * marked, and those of Q77 still valid (F-S5b: the App reads this one list; the earlier {@code held} output is gone). F-S2c (D8) paused issuing the Q77 kind and F-S2c2b (D1) removed the certifications
  * themselves: what was issued stays valid, verifiable and downloadable until its end, unless a revocation recorded before
  * ends it. A node's certificate is written by the lighting ({@link NodeCertificates}); here its holder issues its PDF on
- * their first download ({@link #ISSUE}, {@link #SPONSOR_ISSUE}: the document is the holder's alone to read, so the holder
+ * their first download ({@link #ISSUE}: the document is the holder's alone to read, so the holder
  * issues it and every download after is the stored one) and turns the sharing of its verify page off or on
- * ({@link #SHARE}, {@link #SPONSOR_SHARE}).
+ * ({@link #SHARE}). Q125c (the requester, 2026-12-13) took a Sponsor's own processes away: Sponsors light no nodes any
+ * more; certificates issued to them before stay verifiable, and their PDFs stay in the archive.
  */
 public final class CertificateProcesses {
 
     public static final String MINE = "QB_MY_CERTIFICATIONS";
-    public static final String SPONSOR_MINE = "QB_SPONSOR_MY_CERTIFICATES";
     public static final String ISSUE = "QB_CERTIFICATE_ISSUE";
-    public static final String SPONSOR_ISSUE = "QB_SPONSOR_CERTIFICATE_ISSUE";
     public static final String SHARE = "QB_CERTIFICATE_SHARE_SET";
-    public static final String SPONSOR_SHARE = "QB_SPONSOR_CERTIFICATE_SHARE_SET";
 
     /** A certificate of Q77's kind has no PDF to issue and no sharing to set (F-S2c, D8: they are no longer issued). */
     public static final String NOT_NODE = "QB_CERTIFICATE_NOT_NODE";
@@ -126,32 +124,6 @@ public final class CertificateProcesses {
             pb.compute("Find the certificates", (metadata, ctx) -> ctx.put(OUTPUT,
                 new MineOutput(certificates(ctx))));
         });
-    }
-
-    /** F-S5a: a Sponsor's own certificates of the nodes they lit (a Sponsor has none of Q77's). */
-    public static ProcessDefinition<MineInput, MineOutput, ProcessContext> sponsorMine() {
-        return ProcessDefinition.define(SPONSOR_MINE, 1, MineInput.class, MineOutput.class, ProcessContext.class,
-            pb -> pb
-                .description("Lists the certificates of the nodes the caller lit as a Sponsor.")
-                .permissions(QbPermissions.SPONSOR_ME)
-                .contextFactory((start, input) -> start(start, input))
-                .outputMapper(ctx -> ctx.get(OUTPUT, MineOutput.class))
-                .step("Load the certificates", QueryEntities.<ProcessContext>of(QbCertificates.MY_SPONSOR_DATASET,
-                    ctx -> EntityQuery.builder().limit(MAX_ROWS).build(), CERTIFICATES))
-                .step("Load their revocations and the nodes' names", QueryEntities.<ProcessContext>all(
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.REVOCATION),
-                        CertificateProcesses::nodeRevocations, NODE_REVOCATIONS),
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.TREE), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
-                        .limit(MAX_ROWS).build(), NODE_TREES),
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.VERSION), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("treeId", certificateValues(ctx, "treeId")))
-                        .limit(MAX_ROWS).build(), NODE_VERSIONS),
-                    QueryEntities.query(QbTrees.defaultDataset(QbTrees.NODE_DEF), ctx -> EntityQuery.builder()
-                        .where(new QueryPredicate.In("nodeId", certificateValues(ctx, "nodeId")))
-                        .limit(MAX_ROWS).build(), NODE_DEFS)))
-                .compute("Find the certificates", (metadata, ctx) -> ctx.put(OUTPUT,
-                    new MineOutput(withNodeNames(ctx, certificates(ctx))))));
     }
 
     /** Orders a node's definitions: the version in effect first, then the newest. */
@@ -316,12 +288,6 @@ public final class CertificateProcesses {
                 + "one issued.");
     }
 
-    public static ProcessDefinition<IssueInput, IssueOutput, ProcessContext> sponsorIssue(String siteUrl) {
-        return issueProcess(SPONSOR_ISSUE, QbPermissions.SPONSOR_ME, QbCertificates.MY_SPONSOR_DATASET,
-            QbCertificates.NODE_SPONSOR_LAYOUT_ID, siteUrl, "Issues the PDF of one of the caller's certificates of a "
-                + "node lit as a Sponsor on their first download, or gives the one issued.");
-    }
-
     private static ProcessDefinition<IssueInput, IssueOutput, ProcessContext> issueProcess(String code,
         String permission, String dataset, String layoutId, String siteUrl, String description) {
         return ProcessDefinition.define(code, 1, IssueInput.class, IssueOutput.class, ProcessContext.class, pb -> pb
@@ -431,11 +397,6 @@ public final class CertificateProcesses {
     public static ProcessDefinition<ShareInput, ShareOutput, ProcessContext> share() {
         return shareProcess(SHARE, QbPermissions.ME, QbCertificates.MY_DATASET,
             "Turns the sharing of the verify page of one of the caller's certificates off or on.");
-    }
-
-    public static ProcessDefinition<ShareInput, ShareOutput, ProcessContext> sponsorShare() {
-        return shareProcess(SPONSOR_SHARE, QbPermissions.SPONSOR_ME, QbCertificates.MY_SPONSOR_DATASET,
-            "Turns the sharing of the verify page of one of the caller's certificates as a Sponsor off or on.");
     }
 
     private static ProcessDefinition<ShareInput, ShareOutput, ProcessContext> shareProcess(String code,
