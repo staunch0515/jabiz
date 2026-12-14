@@ -871,7 +871,6 @@ const en = {
     views: { tree: 'Tree', list: 'List' },
   },
   sponsorPage: {
-    language: 'Language of the page',
     notFound: 'This page is not available',
     notFoundHint: 'The Sponsor may have renamed or unpublished it.',
     website: 'Website',
@@ -1831,7 +1830,6 @@ const zh: typeof en = {
     views: { tree: '树', list: '列表' },
   },
   sponsorPage: {
-    language: '主页的语言',
     notFound: '这个主页现在无法查看',
     notFoundHint: '发起方可能已更改链接名或撤下了主页。',
     website: '网站',
@@ -2790,7 +2788,6 @@ const ja: typeof en = {
     views: { tree: 'ツリー', list: 'リスト' },
   },
   sponsorPage: {
-    language: 'ページの言語',
     notFound: 'このページは表示できません',
     notFoundHint: '主催者がリンク名を変えたか、非公開にした可能性があります。',
     website: 'ウェブサイト',
