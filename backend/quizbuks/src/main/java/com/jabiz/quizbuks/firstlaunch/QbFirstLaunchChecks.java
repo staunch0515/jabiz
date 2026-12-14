@@ -2,12 +2,14 @@ package com.jabiz.quizbuks.firstlaunch;
 
 import com.jabiz.firstlaunch.FirstLaunchAccount;
 import com.jabiz.firstlaunch.FirstLaunchConfig;
+import com.jabiz.quizbuks.content.ForeignVideos;
 import com.jabiz.quizbuks.content.QbContent;
 import com.jabiz.quizbuks.content.transfer.QuizFileChecks;
 import com.jabiz.quizbuks.content.transfer.QuizFileFormat;
 import com.jabiz.quizbuks.page.ProfilePackage;
 import com.jabiz.quizbuks.publishing.PublishingLimits;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
+import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.setup.QbRoles;
 import com.jabiz.quizbuks.setup.QbSodRules;
@@ -30,7 +32,7 @@ import java.util.function.Function;
  * packages and the parameters. Every problem at once, each with a code whose words are in the messages
  * ({@code qb.firstLaunch.problem.<code>} and {@code qb.firstLaunch.fix.<code>}).
  */
-final class QbFirstLaunchChecks {
+public final class QbFirstLaunchChecks {
 
     /** The reward methods the first launch allows (plan section 4; the digital prize since Q119m): neither moves money. */
     static final String OFFLINE = "OFFLINE_REDEEM";
@@ -46,8 +48,8 @@ final class QbFirstLaunchChecks {
      * @param code     the problem's code
      * @param params   the values its words name
      */
-    record Problem(String location, String code, Map<String, Object> params) {
-        Problem {
+    public record Problem(String location, String code, Map<String, Object> params) {
+        public Problem {
             params = params == null ? Map.of() : Map.copyOf(params);
         }
     }
@@ -72,7 +74,177 @@ final class QbFirstLaunchChecks {
         platformMap(sections, production, problems);
         sponsorGate(sections, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
+        problems.addAll(switchParams(sections.params().keySet()));
+        problems.addAll(proposalsLeft(sections.params().keySet()));
+        problems.addAll(videos(sections, packages).errors());
         return problems;
+    }
+
+    /**
+     * Every switch the run turns on has what its feature reads in effect once the run is done (staging reset,
+     * 2026-12-14: the onboarding grant was on with its amounts still proposals, and nobody was granted anything): each
+     * is declared in {@link FirstLaunchSwitches#REQUIRES}, and each parameter listed there is one the run publishes or
+     * {@code QB_SETUP} sets at once.
+     */
+    static List<Problem> switchParams(Set<String> configured) {
+        return switchParams(QbFirstLaunch.switchesOn(), FirstLaunchSwitches.REQUIRES, inEffect(configured));
+    }
+
+    /**
+     * The application's parameters that have a value once the run is done: the money switches at their launch value,
+     * the configured keys, those the run publishes as {@code QB_SETUP} proposed them ({@link QbFirstLaunch#asDeclared}),
+     * and the ordinary ones {@code QB_SETUP} sets at once.
+     */
+    public static Set<String> inEffect(Set<String> configured) {
+        Set<String> inEffect = new HashSet<>(QbFirstLaunch.switchesAtLaunch().keySet());
+        inEffect.addAll(configured);
+        inEffect.addAll(QbFirstLaunch.asDeclared());
+        QbParams.ALL.stream().map(QbParams.Param::key).filter(key -> !QbParams.CONTROLLED.contains(key))
+            .forEach(inEffect::add);
+        return inEffect;
+    }
+
+    /**
+     * Every controlled parameter {@code QB_SETUP} proposes that the run would leave a proposal (the requester,
+     * 2026-12-15: "以后重置，就直接发布": nothing is left for people to publish but the separation-of-duties rules,
+     * which are not parameters and stay proposals in the two-account setup). Empty today; a parameter added to
+     * {@link QbParams#CONTROLLED} is published as proposed unless something takes it out of
+     * {@link QbFirstLaunch#asDeclared}, which this refuses.
+     */
+    static List<Problem> proposalsLeft(Set<String> configured) {
+        return proposalsLeftOf(inEffect(configured));
+    }
+
+    static List<Problem> proposalsLeftOf(Set<String> inEffect) {
+        return QbParams.ALL.stream().map(QbParams.Param::key).filter(QbParams.CONTROLLED::contains)
+            .filter(key -> !inEffect.contains(key))
+            .map(key -> new Problem("params." + key, "proposalLeft", Map.of("key", key))).toList();
+    }
+
+    /**
+     * The parameters each process loads as required ({@code LoadParams.of}: a key without a value in effect fails the
+     * process with {@code PARAM_NOT_FOUND}), each with the processes that do; read from the definitions themselves, so
+     * the list cannot fall behind the code. {@code LoadParams.optional} reads are left out: their process decides what
+     * "not set" means.
+     */
+    public static Map<String, Set<String>> requiredReads(
+        java.util.Collection<? extends com.jabiz.process.ProcessDefinition<?, ?, ?>> definitions) {
+        Map<String, Set<String>> reads = new java.util.TreeMap<>();
+        for (com.jabiz.process.ProcessDefinition<?, ?, ?> definition : definitions) {
+            for (com.jabiz.process.StepDefinition<?, ?> step : definition.steps()) {
+                if ((Object) step.handlerClass() == com.jabiz.runtime.process.steps.LoadParams.class
+                    && step.metadata() instanceof com.jabiz.runtime.process.steps.LoadParams.Metadata<?> load
+                    && !load.optional()) {
+                    load.keys().forEach(key -> reads.computeIfAbsent(key, k -> new java.util.TreeSet<>())
+                        .add(definition.name()));
+                }
+            }
+        }
+        return reads;
+    }
+
+    /**
+     * Every application parameter ({@code qb.}) a process loads as required that the run leaves without a value
+     * (staging reset, 2026-12-14, the second time: the top-up's four amounts stayed proposals, and a Sponsor's top-up
+     * failed with {@code PARAM_NOT_FOUND}). The platform's own parameters are the platform's to set.
+     *
+     * @param reads    {@link #requiredReads}
+     * @param inEffect {@link #inEffect}
+     */
+    public static List<Problem> requiredParams(Map<String, Set<String>> reads, Set<String> inEffect) {
+        List<Problem> problems = new ArrayList<>();
+        new java.util.TreeMap<>(reads).forEach((key, processes) -> {
+            if (key.startsWith("qb.") && !inEffect.contains(key)) {
+                problems.add(new Problem("params." + key, "requiredParam",
+                    Map.of("key", key, "processes", String.join(", ", new java.util.TreeSet<>(processes)))));
+            }
+        });
+        return problems;
+    }
+
+    static List<Problem> switchParams(List<String> on, Map<String, List<String>> requires, Set<String> inEffect) {
+        List<Problem> problems = new ArrayList<>();
+        for (String key : on) {
+            List<String> needed = requires.get(key);
+            if (needed == null) {
+                problems.add(new Problem("params." + key, "switchUndeclared", Map.of("key", key)));
+                continue;
+            }
+            needed.stream().filter(param -> !inEffect.contains(param)).forEach(param -> problems.add(
+                new Problem("params." + param, "switchParam", Map.of("switch", key, "key", param))));
+        }
+        return problems;
+    }
+
+    /** What the videos of the configured publications give: errors and warnings. */
+    record VideoFindings(List<Problem> errors, List<Problem> warnings) {}
+
+    /**
+     * Whether mainland China plays the configured publications' videos, by the sites the run sets
+     * ({@code qb.video.mainland-accessible-sites}, else {@code QB_SETUP}'s) and the rule that freezes a card's
+     * {@code foreignVideo} when it goes live ({@link ForeignVideos}). Staging reset, 2026-12-14: the sites named a host
+     * no video was on, so every official quiz froze as foreign and mainland China could not answer how to become a
+     * scholar. A gate quiz's or an official quiz's foreign video is an error (every Taker answers them); another
+     * publication's a warning; a host of the sites no video is on, a warning (a misspelt or another environment's
+     * host). The known sites' keys are not warned of: they are for the Sponsors' own videos later.
+     */
+    static VideoFindings videos(QbFirstLaunchConfig sections, Function<String, QbPackages.Package> packages) {
+        List<Problem> errors = new ArrayList<>();
+        List<Problem> warnings = new ArrayList<>();
+        Object configured = sections.params().get(QbParams.VIDEO_MAINLAND_SITES);
+        String sites = configured instanceof String text ? text : null;
+        ForeignVideos.Accessible accessible = ForeignVideos.sites(sites);
+        List<String> all = new ArrayList<>();
+        for (QbFirstLaunchConfig.Sponsor sponsor : sections.sponsors()) {
+            QbPackages.Package pkg = sponsor.packagePath() == null ? null : packages.apply(sponsor.packagePath());
+            if (pkg == null || pkg.read().document() == null) {
+                continue;
+            }
+            for (PackagePlan.Publication publication : pkg.document().publications()) {
+                QbFirstLaunchConfig.PublicationExtra extra = sponsor.publications().get(publication.name());
+                if (extra == null) {
+                    continue;
+                }
+                List<String> links = videoLinks(quizFile(pkg.document(), publication));
+                all.addAll(links);
+                List<String> foreign = links.stream().filter(url -> !accessible.plays(url)).toList();
+                if (foreign.isEmpty()) {
+                    continue;
+                }
+                String at = "sponsors[" + sponsor.index() + "].publications." + publication.name();
+                Map<String, Object> params = Map.of("name", publication.name(), "links", String.join(", ", foreign),
+                    "sites", sites == null ? ForeignVideos.DEFAULT_SITES : sites);
+                if (extra.sponsorGate() || extra.official()) {
+                    errors.add(new Problem(at, "officialForeignVideo", params));
+                } else {
+                    warnings.add(new Problem(at, "foreignVideo", params));
+                }
+            }
+        }
+        for (String host : accessible.hosts()) {
+            ForeignVideos.Accessible only = new ForeignVideos.Accessible(Set.of(), Set.of(host));
+            if (all.stream().noneMatch(only::plays)) {
+                warnings.add(new Problem("params." + QbParams.VIDEO_MAINLAND_SITES, "videoSiteUnused",
+                    Map.of("host", host)));
+            }
+        }
+        return new VideoFindings(errors, warnings);
+    }
+
+    /** The video links of a quiz file's materials, the base's and every other language's own (as a version's). */
+    static List<String> videoLinks(Map<String, Object> file) {
+        QuizFileFormat.Reading reading = file == null ? null : QuizFileFormat.read(file);
+        if (reading == null || !reading.supported()) {
+            return List.of();
+        }
+        List<com.jabiz.quizbuks.content.transfer.QuizFile.Material> materials = new ArrayList<>(
+            reading.file().materials());
+        reading.file().translations().values().forEach(language -> language.materials()
+            .forEach(numbered -> materials.add(numbered.material())));
+        return materials.stream()
+            .filter(material -> com.jabiz.quizbuks.content.MaterialKind.VIDEO_LINK.name().equals(material.kind()))
+            .map(com.jabiz.quizbuks.content.transfer.QuizFile.Material::url)
+            .filter(url -> url != null && !url.isBlank()).toList();
     }
 
     /**
@@ -279,6 +451,14 @@ final class QbFirstLaunchChecks {
      * unpublished, so this is no problem), and an operator with no member besides the lead who can review. Logged as
      * warnings in the dry run and the run alike; the daily check {@code FEW_REVIEWERS} watches the same afterwards.
      */
+    /** As {@link #warnings(FirstLaunchConfig, QbFirstLaunchConfig)}, and the videos' ({@link #videos}). */
+    static List<Problem> warnings(FirstLaunchConfig config, QbFirstLaunchConfig sections,
+        Function<String, QbPackages.Package> packages) {
+        List<Problem> warnings = new ArrayList<>(warnings(config, sections));
+        warnings.addAll(videos(sections, packages).warnings());
+        return warnings;
+    }
+
     static List<Problem> warnings(FirstLaunchConfig config, QbFirstLaunchConfig sections) {
         List<Problem> warnings = new ArrayList<>();
         for (QbFirstLaunchConfig.Operator operator : sections.operators()) {

@@ -216,10 +216,10 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 
 **首发按两账号的做法初始化**（需求方 2026-11-17）：需求方本人用两个账号（超级管理员与负责人）完成初始化与日常运营，步骤与分工见 `two-account-setup.md`。本节下面的多人步骤保留，作为以后有了第二个人时的做法。
 
-**首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值（职责分离规则除外）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
+**首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值：`QB_SETUP` 的提议全部由首发当场生效，只有职责分离规则留作提案（需求方 2026-12-15：「以后重置，就直接发布。」）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
 
 1. **准备**：把整个 `first-launch-sample/`（`first-launch.yml` 与 `sponsors/`）复制到服务器的 `/opt/apps/<APP_NAME>/first-launch/`（正式系统 `/opt/apps/quizbuks/first-launch/`；`deploy/quizbuks/server/compose.yaml` 把它以只读卷挂到容器的 `/var/lib/jabiz/first-launch`，第 3 步的 `JABIZ_FIRST_LAUNCH_CONFIG` 即 `/var/lib/jabiz/first-launch/first-launch.yml`），只改服务器上的这一份（真实邮箱不写回仓库：仓库公开，测试也用这份示例），按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、发起方（直营发起方，与 `account` 写出的运营商的其他发起方，Q119m）的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包是已有的发起方包文件（格式 `quizbuks.sponsor-package` 第 2 版；发起方页面自 Q119g 起不再导出发起方包，§7.33）。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字）与电子奖品（码池与共用码只限测试系统的样板，§7.49），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
-2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
+2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"（其中 `requiredParam`：某流程以"必须有值"读取的参数首发后不会有值；`proposalLeft`：`QB_SETUP` 的某个提议首发后仍会待发布：都要由开发者修正）；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
 3. **正式运行**：全新的空库与空的文件卷（`/var/lib/jabiz/files`），设 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`（容器中的路径，第 1 步的目录以只读卷挂进容器），**不设** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`（镜像的入口脚本与平台都拒绝两者同时出现；入口脚本此时自己给平台入口脚本一个不打印的密码与空的首个管理员名）；四把密钥（§1.1）与邮件（§1.2，`JABIZ_MAIL_ENABLED=true`）照常。内容就位之前对外 503（`FIRST_LAUNCH_IN_PROGRESS`），完成时日志"首发：内容已就位，开始对外服务"。
 4. **出错即重来**：内容阶段任一步失败时日志写出步骤与原因并退出，之后每次启动同样失败（首发不续做）。按日志改配置（或程序）→ **清空数据库与文件卷** → 重新启动。
 5. **等人阶段**（任务 `jabiz.first-launch`，每分钟）：给每个账号寄邀请；本人设密码、在 `/admin/` 登录并绑定二次验证后一分钟内得到配置的角色（经 `SEC_USER_ROLE_ASSIGN`）。使人成为管理员的角色（`QB_ADMIN_SUPER`，平台 D51）同样如此，不再要运维确认。旧变量 `JABIZ_FIRST_LAUNCH_CONFIRM_ADMINS` 已不需要（平台 D98）：`.env` 里有的可以删，留着只会在日志中警告、不起作用。
@@ -229,7 +229,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    - `members` 中的账号在得到角色之后才加入运营商（`QB_LAUNCH_MEMBER_ADD`，见下面"以首发配置初始化时的人工处理"）。
    - **运营商的负责人与成员都要有 `QB_OPERATOR`**（写在它们的 `roles` 中）：缺了即校验失败（`operatorRole`），否则它登录不了运营商管理系统，运营商页面显示"尚无角色"。
    - **至少要有一位不是负责人、能审批的成员**：直营发起方（负责人）的发布只能由别的成员审核。超级管理员当审核成员只在两账号的做法中可行：职责分离规则 `qb.sod.security-administration` 一旦发布，超级管理员即不能审批（平台拒绝其决定）。首发对此只在日志中**警告**（`First launch: warning:`，`memberSod`、`operatorReviewer`），不挡启动；发布该规则之前，先加一位持有 `QB_OPERATOR`、不是超级管理员的成员（§7.13"签下一个运营商"），否则直营发起方的发布没有人能审，每日核对报 `FEW_REVIEWERS`。
-6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在学者 App「我的发起方」中点「打开好好学习吧发起方」（页面先替本人加入发起方入口）、三条职责分离规则、等前提的参数（`FirstLaunchSwitches` 的 `prerequisite`）、剩下的金额类提议、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
+6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在学者 App「我的发起方」中点「打开好好学习吧发起方」（页面先替本人加入发起方入口）、三条职责分离规则、等前提的开关（`FirstLaunchSwitches` 的 `prerequisite`：首发已让它们以"关"生效，前提确定后以受控变更打开）、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
 7. **之后**：撤下配置目录与 `JABIZ_FIRST_LAUNCH_CONFIG`（留着只得到一行警告，有用户的库永不再执行），设 `QB_BOOTSTRAP_ADMIN_DONE=true`（没有首个管理员的密码时入口脚本要它）。部署新版本后照常执行 `QB_SETUP`（下面第 8 步）。
 
 | 变量 | 何时 | 说明 |
@@ -372,7 +372,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
   2. 发布的顺序：
      - 先发布 `qb.reward.kudos.enabled` 与 `qb.reward.default-methods` 这两个键，**再**发布审批规则（`qb.sponsor.review`、`qb.publication.review`）：正式环境里学分奖励的开关没有发布就算关，这样发起方入驻与发布的流程不会出现不一致的中间状态；
      - 法务相关的不打开：`qb.transfer.enabled`、`qb.withdrawal.bank.enabled` 保持 `false`（§1.3b、§1.3c）；`qb.kudos.buy.enabled`、`qb.kudos.sell.enabled`、`qb.reward.kudos.enabled`、`qb.play.entry-fee.enabled` 的首次上线的值也是 `false`（学分只显示、不使用，学分的帮助见 `help/fee-account.md`）；
-     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 与它们一起发布（自首发起即开，2026-12-13 定），赠送的金额与有效期（`qb.fee-credit.grant.*`、`qb.fee-credit.valid-days`）在第一位发起方入驻之前发布（未发布时确认入驻赠送被拒，不会多发）；
+     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 与它们一起发布（自首发起即开，2026-12-13 定），赠送的金额与有效期（`qb.fee-credit.grant.*`、`qb.fee-credit.valid-days`）在第一位发起方入驻之前发布（未发布时确认入驻赠送被拒，不会多发；用首发配置时首发按提议的值与开关一起发布，配送费、受众规则费、曝光费的范围与小时数同样，`FirstLaunchSwitches.REQUIRES`）；
      - AI 使用说明发布、**且 AI 使用手册（`manual-sponsor.*.md`、`manual-app.*.md`）已按首次上线的状态（学分只显示、不使用，无报名费）改好并由内容管理员重新载入、发布**之后，才发布 `qb.ai.enabled` 与 `qb.help.enabled`（两条提案的值都是 `true`）；
      - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，自首发起即开（2026-12-13 定）：与其他提案一起发布，不等价目表与法务确认（没有受众规则价目表的运营商收 0；注销收尾不等自动付款）；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值同样为 `true`，自首发起即收（2026-12-13 定：两种费已实现，五个范围值即上线值，清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾、配送费、曝光费与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled` 两条留作提案（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
   3. 财务页卡片中可比较的行全部显示"一致"（金额类的行显示"金额，不比较"）。新建的测试系统（`staging`）同样应全部一致；只有此前已经建过参数的测试系统，以及本地环境（不是 `production` / `staging`，提出声明值），才会显示"不同"；
@@ -949,7 +949,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 视频资料可以是任何 https 地址（`docs/quizbuks/plans/impl/F-S15.md`）：七个已知网站照旧用各自的播放器；**视频文件**（路径以 `.mp4`、`.webm`、`.mov` 结尾，查询串与片段不算）用 App 自己的 `<video>`（2026-12 起不再要求看完才能答，Q121b）；**其他网页**原样嵌入（iframe，沙箱中不能跳转、弹窗、提交表单）。给用户的帮助文案在 `docs/quizbuks/help/any-video.md`，常见问题见 `troubleshooting.md` T16、T17。没有新的环境变量、参数或部署设置。
 
-- **放视频的服务器的要求**（平台自己的服务器：正式环境 `videos.quizbuks.com`，测试环境 `videos.staging.quizbuks.com`；需求方 2026-11-08 确认）：
+- **放视频的服务器的要求**（平台自己的服务器 `videos.quizbuks.com`，正式与测试环境共用；需求方 2026-12-14 确认，取代 2026-11-08 的测试环境 `videos.staging.quizbuks.com`）：
   1. https（http 的地址不算视频）；用标准端口（地址中不能写端口）。
   2. 支持 HTTP Range 请求（`Accept-Ranges: bytes`、`206 Partial Content`）：浏览器拖动进度条、iPhone 播放都要靠它。
   3. 正确的 `Content-Type`（`video/mp4`、`video/webm`、`video/quicktime`），不要 `application/octet-stream`。
@@ -958,7 +958,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   6. 要用签名地址时，签名的有效期要长于发布的期间：地址随版本冻结，过期即打不开（App 改为封面与链接）。
 - **中国大陆**：程序只保证**不拦截**这些视频；能不能看到、多久开始播放取决于服务器与线路（海外机房或 Cloudflare 在中国大陆可能很慢或打不开）。要让中国大陆的学者能答含这类视频的发布：
   1. 确认服务器从中国大陆能访问（上线检查清单"从中国大陆访问"一行，含开始播放的等待时间）；
-  2. 总部经受控变更（四眼，`CONTROL_CHANGE_PROPOSE` / `_PUBLISH`）把主机名加进 `qb.video.mainland-accessible-sites`（主机名小写、不带协议与路径）：**正式环境只登记 `videos.quizbuks.com`**（值如 `bilibili,youku,tencent,videos.quizbuks.com`），**测试环境只登记 `videos.staging.quizbuks.com`**（值如 `bilibili,youku,tencent,videos.staging.quizbuks.com`）。这两个主机**不写在 `QB_SETUP` 或代码中**：`QB_SETUP` 提出的初值仍只有三个网站的键，主机由总部在各环境按上述各登记一个。**参数值至多 200 个字符**（参数定义 `maxLength` 200，已有安装的定义不随代码改变），只够登记几个主机：主机多了先合并到少数几个域名。之后上线或切换版本的发布按新值冻结，**已上线的卡片不变**（要变就切换版本）；
+  2. 总部经受控变更（四眼，`CONTROL_CHANGE_PROPOSE` / `_PUBLISH`）把主机名加进 `qb.video.mainland-accessible-sites`（主机名小写、不带协议与路径）：**正式与测试环境都登记 `videos.quizbuks.com`**（值如 `bilibili,youku,tencent,videos.quizbuks.com`；首发时写在首发配置的 `params` 中，`DEPLOY.md`"重置 staging"）。这个主机**不写在 `QB_SETUP` 或代码中**：`QB_SETUP` 提出的初值仍只有三个网站的键。首发的试运行检查它：官方问答与门槛问答的视频按它在中国大陆被判为境外即报错，参数中一个视频都对不上的主机给警告。**参数值至多 200 个字符**（参数定义 `maxLength` 200，已有安装的定义不随代码改变），只够登记几个主机：主机多了先合并到少数几个域名。之后上线或切换版本的发布按新值冻结，**已上线的卡片不变**（要变就切换版本）；
   3. 只对个别发布或发起方放行时，用 §7.24 的例外（总部或运营商设）。
 - **审核**：审核页对所审的版本标出"非已知网站的嵌入页"并逐个列出地址：嵌入页的内容由对方网站控制，审核人照内容标准检查；上线后内容被改，照常经举报下架（Q10b）。
 - **安全**：学者 App 与发起方页面的内容安全策略是 `frame-src https:`、`media-src 'self' https:`（`application.yml`，`QuizbuksAppIT` 检查）；其他网页的 iframe 有固定的沙箱与 `referrerpolicy="no-referrer"`。不要为某个网站放宽沙箱。

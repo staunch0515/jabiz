@@ -23,6 +23,16 @@ html {
   scroll-padding-top: var(--qb-sticky-top, 0px);
 }
 
+/*
+ * No rubber band at the top or the bottom of the page, as in the taker app (Q113 §9.1a): on a Mac (a trackpad or a
+ * mouse wheel) and in iOS Safari, scrolling past the top or the bottom bounces the whole document, and the sticky top
+ * bar bounces with it. The top bar stays still (the requester, 2026-12-15).
+ */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

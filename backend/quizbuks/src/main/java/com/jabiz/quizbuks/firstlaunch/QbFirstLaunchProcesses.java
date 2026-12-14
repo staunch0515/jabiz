@@ -181,8 +181,8 @@ public final class QbFirstLaunchProcesses {
                     boolean settable = com.jabiz.quizbuks.setup.FirstLaunchParams.verdict(input.key(),
                         String.valueOf(input.value())) == com.jabiz.quizbuks.setup.FirstLaunchParams.Verdict.SETTABLE;
                     boolean fixed = com.jabiz.quizbuks.setup.FirstLaunchSwitches.row(input.key())
-                        .filter(com.jabiz.quizbuks.setup.FirstLaunchSwitches.Row::takesEffectAtLaunch)
-                        .filter(row -> java.util.Objects.equals(row.value(), input.value())).isPresent();
+                        .filter(row -> row.valueAtLaunch() != null)
+                        .filter(row -> java.util.Objects.equals(row.valueAtLaunch(), input.value())).isPresent();
                     if (!settable && !fixed) {
                         ctx.reject(new com.jabiz.entity.Violation("value", PARAM_REFUSED, "The first launch does not "
                             + "set " + input.key() + " to this value", Map.of("key", input.key())));
