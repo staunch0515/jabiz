@@ -166,3 +166,19 @@ test('the home lists what needs the Sponsor and each item leads to the page that
   expect(look.title!.font).not.toMatch(/QB Desk Latin Serif|Noto Serif|Songti|Mincho|Georgia/)
   if (look.card) expect(look.card.radius).toBe('16px')
 })
+
+test('the top bar stays still: no rubber band at the top or the bottom, as in the taker app', async ({
+  page, request,
+}) => {
+  const sponsor = await approvedSponsor(request)
+  await signIn(page, '/sponsor/', sponsor.email)
+  const overscroll = (selector: string) => page.locator(selector).first()
+    .evaluate(element => getComputedStyle(element).getPropertyValue('overscroll-behavior-y'))
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/sponsor/')
+    await expect(page.locator('#root > *').first()).toBeAttached()
+    expect(await overscroll('html'), `html at ${width}`).toBe('none')
+    expect(await overscroll('body'), `body at ${width}`).toBe('none')
+  }
+})
