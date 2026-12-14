@@ -136,10 +136,10 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   // The official Sponsor's page and the home with the package's avatar and cover, for the pull request.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/taker/s/${HANDLE}`)
-  await expect(page.getByRole('img').first()).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await boardShot(page, 'official page', 'official-page-390.png', { fullPage: true })
   await page.goto('/taker/')
-  await expect(page.getByTestId('detail-name').or(page.locator('main')).first()).toBeVisible()
+  await expect(page.getByTestId('feed-card').first()).toBeVisible()
   await boardShot(page, 'home', 'official-home-390.png')
 
   // The lead: the invitation (sent once the content is in place), a password, the second factor, the roles.
