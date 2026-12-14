@@ -254,4 +254,52 @@ class OfficialRetakeIT extends TreeItSupport {
             .singleElement().satisfies(p -> assertThat(p).containsEntry("answered", true)
                 .containsEntry("myPassed", true));
     }
+
+    /**
+     * The requester's rule (2026-12-15): once the interface language is chosen, everything follows it. A fail that
+     * may be retaken no longer decides the language: the page, and so the next round, are in the language asked now;
+     * only an attempt in progress keeps its own.
+     */
+    @Test
+    // First: the last test ends the official publication.
+    @Order(0)
+    void aRetakeIsShownAndStartedInTheLanguageAskedNow_notTheFailedOnes() {
+        Gate gate = official();
+        String publicationId = gate.publicationId();
+        String main = String.valueOf(query("SELECT language FROM qb_publication_card WHERE publication_id = CAST(? AS uuid)",
+            publicationId).getFirst().get("language"));
+        String other = "ja".equals(main) ? "en" : "ja";
+        // Offered in two languages (the version's texts fall back to its base; only the choice matters here).
+        execute("UPDATE qb_publication_card SET languages = ? WHERE publication_id = CAST(? AS uuid)",
+            main + "," + other, publicationId);
+        String taker = newTaker("retake-language");
+        String token = taker(taker);
+
+        String first = (String) run("QB_ATTEMPT_START", token, body("publicationId", publicationId, "language", other))
+            .get("attemptId");
+        // In progress: the attempt's own language, whatever the interface asks.
+        assertThat(page(token, publicationId, main)).containsEntry("displayLanguage", other);
+        assertThat(submit(token, first, answers(true, false))).containsEntry("passed", false);
+
+        // Failed, the interface switched: the page is in the language asked now, as for someone who never answered.
+        assertThat(page(token, publicationId, main)).containsEntry("myRetakeable", true)
+            .containsEntry("displayLanguage", main);
+        assertThat(page(token, publicationId, other)).containsEntry("displayLanguage", other);
+        // 再挑战 starts in the language the page shows (the App sends it), and the page follows the new round.
+        String second = (String) run("QB_ATTEMPT_START", token, body("publicationId", publicationId, "language", main))
+            .get("attemptId");
+        assertThat(attemptsOf(taker, publicationId)).singleElement().satisfies(attempt -> assertThat(attempt)
+            .containsEntry("attempt_id", second).containsEntry("language", main));
+        assertThat(page(token, publicationId, other)).containsEntry("displayLanguage", main);
+        // Ended (passed), the page follows the interface again; the result itself is read in the round's language.
+        assertThat(submit(token, second, answers(true, true))).containsEntry("passed", true);
+        assertThat(page(token, publicationId, other)).containsEntry("displayLanguage", other);
+    }
+
+    /** The page for a taker whose interface is in {@code language} (the template reads it as :__language). */
+    private Map<String, Object> page(String token, String publicationId, String language) {
+        return itemsIn("qb.app.publication", token, Map.of("params", Map.of("publicationId", publicationId, "at",
+            clock.instant().toString(), "country", "JP")), language)
+            .getFirst();
+    }
 }
