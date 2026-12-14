@@ -19,6 +19,11 @@ export const messages = {
       search: '查询',
       required: '请填写。',
       atLeastOne: '至少为 1。',
+      label: {
+        title: '货架标签',
+        qr: '二维码：{{warehouse}} 的库存',
+        hint: '印出来贴在 {{warehouse}} 的货架上；用手机扫码即打开这个仓库的库存（先登录）。',
+      },
     },
   },
   ja: {
@@ -40,6 +45,11 @@ export const messages = {
       search: '検索',
       required: '入力してください。',
       atLeastOne: '1 以上にしてください。',
+      label: {
+        title: '棚ラベル',
+        qr: 'QR コード：{{warehouse}} の在庫',
+        hint: '印刷して {{warehouse}} の棚に貼ります。スマートフォンで読み取ると、この倉庫の在庫が開きます（先にログイン）。',
+      },
     },
   },
   en: {
@@ -61,6 +71,11 @@ export const messages = {
       search: 'Search',
       required: 'Required.',
       atLeastOne: 'At least 1.',
+      label: {
+        title: 'Shelf label',
+        qr: 'QR code: the stock of {{warehouse}}',
+        hint: 'Print it for the shelves of {{warehouse}}; a phone that scans it opens this warehouse\'s stock (after signing in).',
+      },
     },
   },
 }
