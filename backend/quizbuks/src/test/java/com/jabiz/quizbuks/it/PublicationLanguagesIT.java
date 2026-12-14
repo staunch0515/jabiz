@@ -107,11 +107,10 @@ class PublicationLanguagesIT extends PlayItSupport {
         assertThat(feedIn(mei, "JP", Map.of("languages", "zh,en"), "en")).filteredOn(row -> publicationId.equals(
             row.get("publicationId"))).singleElement().satisfies(row -> assertThat(row)
                 .containsEntry("name", "Capitals of the world").containsEntry("displayLanguage", "en"));
-        // A Japanese interface, not offered: its main language (Chinese).
-        assertThat(feedIn(mei, "JP", Map.of("languages", "ja,zh"), "ja")).filteredOn(row -> publicationId.equals(
-            row.get("publicationId"))).singleElement().satisfies(row -> assertThat(row)
-                .containsEntry("name", "世界各国的首都").containsEntry("displayLanguage", "zh"));
-        assertThat(feed(mei, "JP", Map.of("languages", "ja"))).noneMatch(row -> publicationId.equals(
+        // A Japanese interface, not offered: not listed (the requester, 2026-12-15), whatever the switches say.
+        assertThat(feedIn(mei, "JP", Map.of("languages", "ja,zh"), "ja")).noneMatch(row -> publicationId.equals(
+            row.get("publicationId")));
+        assertThat(feedIn(mei, "JP", Map.of("languages", "ja"), "ja")).noneMatch(row -> publicationId.equals(
             row.get("publicationId")));
 
         // Its page in Chinese: the publication's and the version's texts.
@@ -170,7 +169,8 @@ class PublicationLanguagesIT extends PlayItSupport {
         assertThat(card.get("languages")).isEqualTo(card.get("language"));
         assertThat(card.get("translations")).isNull();
         String mei = taker(newTaker(unique("t-q73b-plain"), "JP"));
-        assertThat(feed(mei, "JP", Map.of("languages", String.valueOf(card.get("language")))))
+        String language = String.valueOf(card.get("language"));
+        assertThat(feedIn(mei, "JP", Map.of("languages", language), language))
             .anyMatch(row -> publicationId.equals(row.get("publicationId")));
     }
 }

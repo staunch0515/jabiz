@@ -90,13 +90,18 @@ class LanguagesIT extends PlayItSupport {
         assertThat(card(zh)).containsEntry("language", "zh");
         String token = taker(newTaker("t-q59-feed", "JP"));
 
-        java.util.function.Function<String, List<Object>> listed = languages -> feed(token, "JP",
-            languages == null ? Map.of() : Map.of("languages", languages)).stream()
+        // The requester, 2026-12-15 ("保持不显示"): the feed lists only what offers the taker's interface language.
+        java.util.function.Function<String, List<Object>> listed = language -> feedIn(token, "JP",
+            language == null ? Map.of() : Map.of("languages", language), language).stream()
             .map(row -> row.get("publicationId")).filter(List.of(ja, zh, en)::contains).toList();
         assertThat(listed.apply("zh")).containsExactly(zh);
-        assertThat(listed.apply("ja,en")).containsExactlyInAnyOrder(ja, en);
+        assertThat(listed.apply("ja")).containsExactly(ja);
+        assertThat(listed.apply("en")).containsExactly(en);
         assertThat(listed.apply(null)).containsExactlyInAnyOrder(ja, zh, en);
-        assertThat(feed(token, "JP", Map.of("languages", "zh"))).filteredOn(row -> zh.equals(row.get("publicationId")))
+        // The old content-language switches no longer choose: only the interface language does.
+        assertThat(feedIn(token, "JP", Map.of("languages", "ja,en"), "zh").stream().map(row -> row.get("publicationId"))
+            .filter(List.of(ja, zh, en)::contains).toList()).containsExactly(zh);
+        assertThat(feedIn(token, "JP", Map.of("languages", "zh"), "zh")).filteredOn(row -> zh.equals(row.get("publicationId")))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("language", "zh"));
         // The publication's page (a link opens it whatever the switches) says its language.
         assertThat(items("qb.app.publication", token, Map.of("params", Map.of("at", clock.instant().toString(),
