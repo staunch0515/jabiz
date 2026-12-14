@@ -684,6 +684,8 @@ export interface RewardSettings {
   own: boolean
   /** The highest reward one attempt may win, in Kudos; null for no cap. */
   maxRewardPerAttempt: number | null
+  /** Q125: the cap of a cash reward, the lower of the above and the limit the operator set; null for no cap. */
+  maxCashPerAttempt: number | null
   /** Q88b: whether a quiz may charge an entry fee now (the switch); the server refuses one otherwise. */
   entryFeeEnabled: boolean
 }
@@ -701,10 +703,12 @@ export async function readRewardSettings(firstLaunch = false): Promise<RewardSet
   // Names that are no method are dropped, as the server drops them (a typo allows less, never more).
   const named = String(row.methods ?? '').split(',').map((name) => name.trim())
   const max = row.maxRewardPerAttempt == null || row.maxRewardPerAttempt === '' ? null : Number(row.maxRewardPerAttempt)
+  const cash = row.maxCashPerAttempt == null || row.maxCashPerAttempt === '' ? null : Number(row.maxCashPerAttempt)
   return {
     methods: REWARD_METHODS.filter((method) => named.includes(method)),
     own: row.own === true || row.own === 'true',
     maxRewardPerAttempt: max != null && Number.isFinite(max) && max > 0 ? max : null,
+    maxCashPerAttempt: cash != null && Number.isFinite(cash) && cash > 0 ? cash : null,
     entryFeeEnabled: row.entryFeeEnabled === true || row.entryFeeEnabled === 'true',
   }
 }

@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.reward;
 
 import com.jabiz.entity.Violation;
 import com.jabiz.event.DomainEvent;
+import com.jabiz.param.ParamValues;
 import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
@@ -13,6 +14,9 @@ import com.jabiz.quizbuks.identity.QbAccounts;
 import com.jabiz.quizbuks.identity.SponsorStatus;
 import com.jabiz.quizbuks.operator.OperatorChecks;
 import com.jabiz.quizbuks.operator.QbOperators;
+import com.jabiz.quizbuks.publishing.QbPublications;
+import com.jabiz.quizbuks.publishing.RewardMethod;
+import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.setup.ReviewCodes;
 import com.jabiz.runtime.BusinessRuleViolationException;
 import com.jabiz.runtime.EntityInstance;
@@ -23,6 +27,7 @@ import com.jabiz.runtime.approval.ApprovalOutcome;
 import com.jabiz.runtime.approval.ApprovalProcesses;
 import com.jabiz.runtime.approval.RequireApproval;
 import com.jabiz.runtime.process.steps.HoldLock;
+import com.jabiz.runtime.process.steps.LoadParams;
 import com.jabiz.runtime.process.steps.PublishEvent;
 import com.jabiz.runtime.process.steps.QueryEntities;
 import com.jabiz.runtime.process.steps.SaveChanges;
@@ -41,10 +46,11 @@ import java.util.Map;
  * sends it back with a reason the Sponsor reads and is mailed; they may apply again. No lit node opens anything any
  * more.
  * <ul>
- *   <li>{@value #APPLY}: the Sponsor applies (an approved Sponsor's, one application per item at a time); the review is
- *       their operator's ({@code qb.sponsor-feature}, the rule {@value SponsorFeatureApprovals#RULE});</li>
+ *   <li>{@value #APPLY}: the Sponsor applies (an approved Sponsor's, one application per item at a time, not for a
+ *       method the default or their own setting gives them already: Q125b); the review is their operator's
+ *       ({@code qb.sponsor-feature}, the rule {@value SponsorFeatureApprovals#RULE});</li>
  *   <li>{@value #LIMIT_SET}: the operator's member reviewing an application for cash sets the most one attempt may win
- *       in cash; the result freezes it;</li>
+ *       in cash and asks for the review again with it (Q125b), so that the approval binds the limit;</li>
  *   <li>{@value #APPROVAL_RESULT}: run for the approval events, as the system: opens the item, or records the reason,
  *       when the row's own request was decided and the row still hashes as reviewed;</li>
  *   <li>{@value #CARRY}: the one-time carry-over (decision 3): what a Sponsor there was when V174 went in could use
@@ -103,12 +109,18 @@ public final class SponsorFeatureProcesses {
     static final String DECIDED = "decided";
     static final String CARRY_ROW = "carryRow";
     static final String ROWS = "rows";
+    static final String OWN_METHODS = "ownMethods";
+    static final String PARAMS = "params";
 
     private SponsorFeatureProcesses() {}
 
     // ---- apply -----------------------------------------------------------------------------------------------------
 
-    public static ProcessDefinition<ApplyInput, FeatureOutput, ProcessContext> apply() {
+    /**
+     * @param firstLaunch whether the system proposes the first launch's values (production, staging; F-F10a): the
+     *                    default methods not there then give none, as the publishing processes read them
+     */
+    public static ProcessDefinition<ApplyInput, FeatureOutput, ProcessContext> apply(boolean firstLaunch) {
         return ProcessDefinition.define(APPLY, 1, ApplyInput.class, FeatureOutput.class, ProcessContext.class, pb -> {
             pb.description("Applies for a reward method or feature; the Sponsor's operator reviews it.")
                 .permissions(QbPermissions.SPONSOR_ME)
@@ -131,8 +143,13 @@ public final class SponsorFeatureProcesses {
                         new QueryPredicate.Eq("enabled", true)))).limit(1).build(), RULES),
                 // The carry-over first: applying before it could hold back an item the Sponsor already uses.
                 QueryEntities.query(QbSponsorFeatures.CARRY_DATASET,
-                    ctx -> byField("userId", ctx.request().actorId()), CARRY_ROW)));
-            pb.compute("Check and record the application", (metadata, ctx) -> applied(ctx));
+                    ctx -> byField("userId", ctx.request().actorId()), CARRY_ROW),
+                // Q125b: what the default and the Sponsor's own setting give them needs no application.
+                QueryEntities.query(QbPublications.defaultDataset(QbPublications.SPONSOR_METHODS),
+                    ctx -> byField("userId", ctx.request().actorId()), OWN_METHODS)));
+            pb.step("Load the default methods", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
+                QbParams.REWARD_DEFAULT_METHODS));
+            pb.compute("Check and record the application", (metadata, ctx) -> applied(ctx, firstLaunch));
             // Written first, so that the approval names the row and binds what is stored.
             pb.step("Save the application", SaveChanges.now());
             pb.step("Read the application", QueryEntities.<ProcessContext>of(QbSponsorFeatures.DEFAULT_DATASET,
@@ -143,7 +160,7 @@ public final class SponsorFeatureProcesses {
         });
     }
 
-    static void applied(ProcessContext ctx) {
+    static void applied(ProcessContext ctx, boolean firstLaunch) {
         ApplyInput input = applyInput(ctx);
         List<Violation> problems = new ArrayList<>();
         if (!QbSponsorFeatures.FEATURES.contains(input.feature())) {
@@ -165,7 +182,8 @@ public final class SponsorFeatureProcesses {
                 + "carried over; apply in a minute", Map.of()));
         }
         EntityInstance row = first(ctx, ROW);
-        if (row != null && QbSponsorFeatures.GRANTED.equals(row.get("status"))) {
+        if (row != null && QbSponsorFeatures.GRANTED.equals(row.get("status")) || givenAlready(ctx, input.feature(),
+            firstLaunch)) {
             problems.add(new Violation("feature", SponsorFeatureCodes.GRANTED, "The item is open already",
                 Map.of("feature", input.feature())));
         }
@@ -200,6 +218,20 @@ public final class SponsorFeatureProcesses {
             ctx.changes().update(QbSponsorFeatures.FEATURE, row.id(), row.version(), values);
             ctx.put(NEW_ID, String.valueOf(row.id()));
         }
+    }
+
+    /**
+     * Whether a reward method is the Sponsor's without an application (Q125b): named by {@code qb.reward.default-methods}
+     * (read as the publishing processes read it) or by their own setting. The page shows these as open.
+     */
+    static boolean givenAlready(ProcessContext ctx, String feature, boolean firstLaunch) {
+        if (!RewardMethod.ALL.contains(feature)) {
+            return false;
+        }
+        ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
+        EntityInstance own = first(ctx, OWN_METHODS);
+        return RewardMethod.defaultMethods(params, firstLaunch).contains(feature)
+            || own != null && RewardMethod.parse(own.get("methods")).contains(feature);
     }
 
     static void waiting(ProcessContext ctx) {
@@ -254,6 +286,20 @@ public final class SponsorFeatureProcesses {
                 // Q59c-2: only an application of a Sponsor the caller's operator looks after; any other is not found.
                 OperatorChecks.ownSponsor(pb, ctx -> first(ctx, ROW) == null ? null : first(ctx, ROW).get("userId"));
                 pb.compute("Set the limit", (metadata, ctx) -> limited(ctx));
+                // Q125b: the review is asked again with the limit in it, so that the approval binds it; the request
+                // the Sponsor's application made is superseded (an unchanged limit finds the same request).
+                pb.step("Save the limit", SaveChanges.now());
+                pb.step("Read the application, the Sponsor and the operator", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbSponsorFeatures.DEFAULT_DATASET, ctx -> byField("featureRowId",
+                        String.valueOf(first(ctx, ROW).id())), ROW),
+                    QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> byField("userId",
+                        first(ctx, ROW).get("userId")), SPONSOR),
+                    QueryEntities.query(QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> byField("userId",
+                        first(ctx, ROW).get("userId")), ASSIGNMENT)));
+                pb.step("Ask for the review with the limit", RequireApproval.<ProcessContext>of(
+                    SponsorFeatureApprovals.SUBJECT, ctx -> storedCase(ctx).preparedBy(first(ctx, ROW).get("userId")),
+                    APPROVAL));
+                pb.compute("Wait for the review", (metadata, ctx) -> waiting(ctx));
             });
     }
 
@@ -276,8 +322,6 @@ public final class SponsorFeatureProcesses {
         }
         ctx.changes().update(QbSponsorFeatures.FEATURE, row.id(), row.version(),
             Map.of("cashLimit", limit.setScale(0)));
-        ctx.put(OUTPUT, new FeatureOutput(String.valueOf(row.id()), row.get("feature"), row.get("status"),
-            row.get("approvalRequestId")));
     }
 
     // ---- the review's result -----------------------------------------------------------------------------------------

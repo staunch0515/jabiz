@@ -9,7 +9,6 @@ import { minuteNow, pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
-import { gateKey } from '../qb/tree/messages'
 import { FEE_ACCOUNT_PATH } from '../shell/paths'
 import { CHALLENGES_PATH, readChallengeResult, readChallenges, type Challenges } from './api'
 import { CHALLENGES_QUERY } from './ChallengesPage'
@@ -34,8 +33,8 @@ function nodeOf(challenges: Challenges | undefined, publicationId: string) {
 
 /**
  * A challenge's result (F-S4c): the score and whether it passed, the questions with the answers (the shared review),
- * and what the Sponsor got: the node lit with what it opens and the granted credit (its lot and expiry in the platform
- * fee account), or, not passed, to wait for the next challenge. Lighting runs after the answer: until the node is lit
+ * and what the Sponsor got: the node lit and the granted credit (its lot and expiry in the platform fee account; Q125: a
+ * lit node opens no reward method or feature any more, so the page names none), or, not passed, to wait for the next challenge. Lighting runs after the answer: until the node is lit
  * the page says so and reads again.
  */
 export function ChallengeResultPage({ attemptId }: { attemptId: string }) {
@@ -68,7 +67,6 @@ export function ChallengeResultPage({ attemptId }: { attemptId: string }) {
   }
   const byNo = new Map(data.questions.map((question) => [question.no, question]))
   const found = passed ? nodeOf(challenges.data, data.publicationId) : null
-  const gates = (found?.node.gates ?? []).map(gateKey).filter((key): key is string => key !== null)
   return (
     <section className="flex flex-col gap-4" data-testid="challenge-result" data-passed={passed ? 'true' : 'false'}>
       <div className="flex flex-wrap items-center gap-2">
@@ -88,7 +86,6 @@ export function ChallengeResultPage({ attemptId }: { attemptId: string }) {
         <Alert data-testid="challenge-gained">
           <AlertDescription className="flex flex-col gap-1">
             <span>{t('challenges.lit', { name: pickText(found.node.name, i18n.language).text })}</span>
-            {gates.map((key) => <span key={key} data-testid="challenge-gate">{tQb(`tree.gates.${key}`)}</span>)}
             {found.grant !== null && (
               <span data-testid="challenge-grant">
                 {t('challenges.grant', { amount: formatKudos(found.grant) })}{' '}

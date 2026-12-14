@@ -12,7 +12,9 @@ import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.operator.OperatorScopes;
+import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.runtime.approval.ApprovalProcesses;
+import com.jabiz.runtime.web.JabizWebProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -125,8 +127,9 @@ public class SponsorFeatureConfig {
     }
 
     @Bean
-    ProcessDefinition<SponsorFeatureProcesses.ApplyInput, FeatureOutput, ProcessContext> qbSponsorFeatureApply() {
-        return SponsorFeatureProcesses.apply();
+    ProcessDefinition<SponsorFeatureProcesses.ApplyInput, FeatureOutput, ProcessContext> qbSponsorFeatureApply(
+        JabizWebProperties web) {
+        return SponsorFeatureProcesses.apply(FirstLaunchSwitches.appliesTo(web.environment()));
     }
 
     @Bean

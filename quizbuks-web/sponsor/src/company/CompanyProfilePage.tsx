@@ -1,20 +1,15 @@
 import { useAuth } from '@jabiz/client'
-import { Badge, Button, cn, Skeleton } from '@jabiz/ui'
+import { Badge, Button, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Check, Circle } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { challengeOpens, CHALLENGES_PATH, readChallenges } from '../challenges/api'
-import { CHALLENGES_QUERY } from '../challenges/ChallengesPage'
-import { minuteNow } from '../qb/legal'
 import { SPONSOR } from '../messages'
 import { useMySponsor, readYourOperator, YOUR_OPERATOR_QUERY } from '../profile/api'
 import { TransferTools, useTransferTools } from '../profile/TransferTools'
-import { REWARD_METHODS, type RewardMethod } from '../publishing/api'
-import { useRewardSettings } from '../publishing/useRewardSettings'
-import { formatKudos } from '../qb/kudos'
 import { Link } from '../qb/router'
 import { readVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from '../verification/api'
+import { FeaturesSection } from './FeaturesSection'
 import './messages'
 import { setupSeenKey, type SetupItem } from './setup'
 import { useSetup } from './useSetup'
@@ -23,14 +18,10 @@ import { useSetup } from './useSetup'
 export const monthDay = (iso: string, language: string) =>
   new Date(iso).toLocaleDateString(language, { month: 'long', day: 'numeric' })
 
-/** The board's order of the reward methods. */
-const METHOD_ORDER: readonly RewardMethod[] = ['PLATFORM', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE', 'SPONSOR_CASH']
-/** The methods whose tiers are amounts: the highest reward per attempt applies to them. */
-
 /**
  * "Sponsor profile" (Q119g, boards S30–S32): four cards two by two (the Sponsor review, the company verification, the
- * operator, the setup progress), the reward methods as a table and the profile package as a line. Reads what the
- * other pages read; nothing of its own.
+ * operator, the setup progress), the reward methods and features one applies for (Q125, {@link FeaturesSection}) and the
+ * profile package as a line.
  */
 export function CompanyProfilePage() {
   return (
@@ -49,7 +40,7 @@ function ProfileContent() {
         <OperatorCard />
         <SetupCard />
       </div>
-      <MethodsTable />
+      <FeaturesSection />
       <PackLine />
     </div>
   )
@@ -266,64 +257,6 @@ function SetupCard() {
         }))} />
       )}
     </InfoCard>
-  )
-}
-
-function MethodsTable() {
-  const { t } = useTranslation(SPONSOR)
-  const rewards = useRewardSettings()
-  const open = new Set<RewardMethod>(rewards.data?.methods ?? [])
-  const max = rewards.data?.maxRewardPerAttempt ?? null
-  const methods = METHOD_ORDER.filter((method) => REWARD_METHODS.includes(method))
-  // S-5: 「去挑战」 only where a challenge opens the method (the list 挑战与成就 shows, one read with it).
-  const challenges = useQuery({ queryKey: CHALLENGES_QUERY, queryFn: () => readChallenges(minuteNow()) })
-  return (
-    <section aria-labelledby="company-methods-title" data-testid="company-methods"
-      className="bg-card flex flex-col rounded-xl border">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-        <h2 id="company-methods-title" className="text-lg font-bold">{t('company.profile.methods.title')}</h2>
-        <p className="text-muted-foreground text-xs">{t('company.profile.methods.how')}</p>
-      </div>
-      {rewards.isPending ? <div className="px-5 py-4"><Loading testId="company-methods" /></div>
-        : rewards.isError ? <div className="px-5 py-4"><Failed testId="company-methods" onRetry={() => void rewards.refetch()} /></div>
-          : (
-            <ul className="flex flex-col divide-y">
-              {methods.map((method) => {
-                const isOpen = open.has(method)
-                return (
-                  <li key={method} data-testid={`company-method-${method}`} data-open={isOpen}
-                    className="grid gap-1 px-5 py-3 text-sm md:grid-cols-[9rem_minmax(0,1fr)_16rem] md:items-center md:gap-4">
-                    <span className="font-bold">{t(`company.profile.methods.names.${method}`)}</span>
-                    <span className="text-muted-foreground">{t(`company.profile.methods.what.${method}`)}</span>
-                    {isOpen ? (
-                      <span className={cn('text-primary font-bold')} data-testid={`company-method-${method}-state`}>
-                        {/* P15 (S30): the platform's per-attempt cap (qb.reward.max-per-attempt) holds for every
-                            method's tiers, so each open row names it; no cap, plain 已开通. */}
-                        {max != null
-                          ? t('company.profile.methods.openMax', { amount: formatKudos(max) })
-                          : t('company.profile.methods.open')}
-                      </span>
-                    ) : (
-                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid={`company-method-${method}-state`}>
-                        {/* Board S30: 未开通 in the warning ink (#8a3b00 as the theme's warning); the note stays grey. */}
-                        <span className="text-warning" data-testid={`company-method-${method}-closed`}>
-                          {t('company.profile.methods.closed')}</span>
-                        {challenges.data && (challengeOpens(challenges.data, method) ? (
-                          <Link to={CHALLENGES_PATH} className="text-primary font-bold underline-offset-4 hover:underline"
-                            data-testid={`company-method-${method}-go`}>{t('company.profile.methods.go')}</Link>
-                        ) : (
-                          // 「未开通 · 运营商还没出这项挑战」
-                          <span className="text-muted-foreground -ml-1.5 before:mr-1.5 before:content-['·']"
-                            data-testid={`company-method-${method}-none`}>{t('company.profile.methods.noChallenge')}</span>
-                        ))}
-                      </span>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-    </section>
   )
 }
 

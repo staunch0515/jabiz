@@ -1,6 +1,7 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
@@ -41,7 +42,26 @@ interface Server {
   benefits?: boolean
   /** S-5: the operator's challenge nodes (`qb.sponsor.challenges`): by default one that opens digital prizes. */
   challenges?: Record<string, unknown>[]
+  /** Q125: the rows of `qb.sponsor.features` (default: the board S30–32's seven). */
+  features?: Record<string, unknown>[]
+  /** Q125: the answer to QB_SPONSOR_FEATURE_APPLY (default: in review). */
+  apply?: Response
 }
+
+/** Board S30–32's seven rows: open (the cap, by default, by default, the day), in review, not approved, never. */
+const FEATURE_ROWS = [
+  { feature: 'PLATFORM', status: 'GRANTED', source: 'CARRIED', byDefault: false, decidedAt: '2026-12-13T00:00:00Z' },
+  { feature: 'OFFLINE_REDEEM', status: null, byDefault: true },
+  { feature: 'DIGITAL_PRIZE', status: null, byDefault: true },
+  { feature: 'SPONSOR_CASH', status: 'PENDING', source: 'APPLICATION', byDefault: false,
+    appliedAt: '2026-12-10T03:00:00Z' },
+  { feature: 'BENEFIT_SPONSOR', status: 'GRANTED', source: 'APPLICATION', byDefault: false,
+    appliedAt: '2026-11-19T03:00:00Z', decidedAt: '2026-11-20T03:00:00Z' },
+  { feature: 'BENEFIT_PROVIDER', status: 'REJECTED', source: 'APPLICATION', byDefault: false,
+    appliedAt: '2026-12-04T03:00:00Z', decidedAt: '2026-12-05T03:00:00Z',
+    rejectReason: '公开主页上还没有可以提供的商品，先在「商品」里加好再申请。' },
+  { feature: 'AI', status: null, byDefault: false },
+]
 
 /** One node of the operator's challenges, as `qb.sponsor.challenges` gives it (the challenges page's fixture). */
 function challengeNode(gates: string, over: Record<string, unknown> = {}) {
@@ -53,6 +73,7 @@ function challengeNode(gates: string, over: Record<string, unknown> = {}) {
 
 /** The server as the hub sees it: the sponsor, the page, the products, the staff, the mail server, the methods. */
 function server(options: Server = {}) {
+  const sent: Record<string, unknown>[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
     const url = new URL(request.url, window.location.origin)
@@ -97,6 +118,11 @@ function server(options: Server = {}) {
       case '/api/queries/qb.sponsor.challenges':
         return json(200, { items: options.challenges ?? [challengeNode('qb.tree.gate.digital-prize-node')], offset: 0,
           limit: 500 })
+      case '/api/queries/qb.sponsor.features':
+        return json(200, { items: options.features ?? FEATURE_ROWS, offset: 0, limit: 7 })
+      case '/api/processes/QB_SPONSOR_FEATURE_APPLY/latest':
+        sent.push(JSON.parse(await request.text()) as Record<string, unknown>)
+        return options.apply ?? json(200, { output: { featureRowId: 'f1', feature: 'AI', status: 'PENDING' } })
       case '/api/queries/qb.sponsor.operator': {
         const operator = options.operator === undefined ? OPERATOR : options.operator
         return json(200, { items: operator ? [operator] : [], offset: 0, limit: 1 })
@@ -106,6 +132,7 @@ function server(options: Server = {}) {
         return json(404, {})
     }
   })
+  return { sent }
 }
 
 beforeAll(() => configureClient({ entry: 'sponsor' }))
@@ -133,7 +160,8 @@ afterEach(async () => {
 describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
   it('shows the head, the six tabs, the four cards, the reward methods and the package as drawn', async () => {
     await changeLanguage('zh')
-    server({ products: [PRODUCT], staff: [STAFF], mailServer: MAIL, methods: 'PLATFORM,OFFLINE_REDEEM', benefits: true })
+    server({ products: [PRODUCT], staff: [STAFF], mailServer: MAIL, methods: 'PLATFORM,OFFLINE_REDEEM,DIGITAL_PRIZE',
+      benefits: true })
     window.history.replaceState(null, '', '/company')
     render(<App />)
     // The head: the Sponsor's name, verified with the domain, the line, the row of six tabs in the board's order.
@@ -177,21 +205,38 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(within(setup).getByTestId('company-setup-rows-products')).toHaveTextContent('1 件')
     expect(within(setup).getByTestId('company-setup-rows-staff')).toHaveTextContent('1 位')
     expect(within(setup).getByTestId('company-setup-rows-mailServer')).toHaveTextContent('已验证（发邀请要用）')
-    // 奖励方式: four rows; the open ones say so with the per-attempt cap (P15: on every open row), the others lead to
-    // the challenges.
+    expect(operator).toHaveTextContent('运营商审核你的发布和主页，开通奖励方式和功能，回答你的问题。由你答「成为发起方」时扫的码决定，不能改。')
+    // 奖励方式与功能 (Q125): the seven items in the board's order, each with its state.
     const methods = screen.getByTestId('company-methods')
-    expect(methods).toHaveTextContent('由平台开通：在「挑战与成就」里答运营商的挑战，合格就开通')
-    expect(within(methods).getAllByRole('listitem').map((item) => item.getAttribute('data-testid'))).toEqual([
-      'company-method-PLATFORM', 'company-method-OFFLINE_REDEEM', 'company-method-DIGITAL_PRIZE',
-      'company-method-SPONSOR_CASH'])
+    expect(within(methods).getByRole('heading')).toHaveTextContent('奖励方式与功能')
+    expect(within(methods).getByTestId('company-methods-how'))
+      .toHaveTextContent('在这里申请开通，由Kanto Partners审核；一般一个工作日，结果也寄邮件给你')
+    expect(await within(methods).findAllByRole('listitem').then((items) => items.map((item) =>
+      item.getAttribute('data-testid')))).toEqual(['company-method-PLATFORM', 'company-method-OFFLINE_REDEEM',
+      'company-method-DIGITAL_PRIZE', 'company-method-SPONSOR_CASH', 'company-method-BENEFIT_SPONSOR',
+      'company-method-BENEFIT_PROVIDER', 'company-method-AI'])
     expect(screen.getByTestId('company-method-PLATFORM')).toHaveTextContent('学分从学分钱包付，学者可以在平台里用或转出')
-    expect(screen.getByTestId('company-method-PLATFORM-state')).toHaveTextContent('已开通 · 每次最多 500 学分')
-    expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent(/^已开通 · 每次最多 500 学分$/)
-    expect(screen.getByTestId('company-method-DIGITAL_PRIZE-state')).toHaveTextContent('未开通')
-    expect(await screen.findByTestId('company-method-DIGITAL_PRIZE-go')).toHaveAttribute('href', '/company/challenges')
-    // S-5: no challenge opens cash, so cash leads nowhere and says why.
-    expect(screen.queryByTestId('company-method-SPONSOR_CASH-go')).toBeNull()
-    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent('未开通运营商还没出这项挑战')
+    expect(screen.getByTestId('company-method-PLATFORM-state')).toHaveTextContent(/^已开通 · 每次最多 500 学分$/)
+    expect(screen.getByTestId('company-method-OFFLINE_REDEEM')).toHaveTextContent('到店兑换学者来店出示领奖码，店员交付')
+    expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent(/^已开通$/)
+    expect(screen.getByTestId('company-method-DIGITAL_PRIZE-state')).toHaveTextContent(/^已开通$/)
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent(/^审核中 · 12月10日申请$/)
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-note')).toHaveTextContent('运营商审核完会寄邮件给你')
+    expect(screen.getByTestId('company-method-BENEFIT_SPONSOR')).toHaveTextContent(
+      '赞助权益为学者买别的发起方的商品、服务作奖品（合作权益）')
+    expect(screen.getByTestId('company-method-BENEFIT_SPONSOR-state')).toHaveTextContent(/^已开通 · 11月20日$/)
+    expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-state')).toHaveTextContent(/^未通过 · 12月5日$/)
+    expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-note')).toHaveTextContent(
+      '运营商的原因：公开主页上还没有可以提供的商品，先在「商品」里加好再申请。')
+    expect(screen.getByTestId('company-method-BENEFIT_PROVIDER-apply')).toHaveTextContent('再申请')
+    expect(screen.getByTestId('company-method-AI')).toHaveTextContent('AI 出题用 AI 额度出题和翻译')
+    expect(screen.getByTestId('company-method-AI-state')).toHaveTextContent(/^没有开通$/)
+    expect(screen.getByTestId('company-method-AI-apply')).toHaveTextContent('申请开通')
+    // Open or in review: nothing to apply for; no challenge is offered any more.
+    for (const feature of ['PLATFORM', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE', 'SPONSOR_CASH', 'BENEFIT_SPONSOR']) {
+      expect(screen.queryByTestId(`company-method-${feature}-apply`)).toBeNull()
+    }
+    expect(methods).not.toHaveTextContent('挑战')
     // 发起方资料包
     const pack = screen.getByTestId('company-pack')
     expect(pack).toHaveTextContent('把公开主页、商品、邮件服务器的设置存成一个文件（不含密码）；换账号或让 AI 照你的官网写好后再导入。')
@@ -285,26 +330,61 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
   })
 })
 
-describe('奖励方式 and 挑战与成就 agree (S-5)', () => {
-  it('says 「已开通 · 每次最多 N」 on each open row, and plain 已开通 without a cap (P15, board S30)', async () => {
+describe('奖励方式与功能 (Q125, boards S30–32)', () => {
+  it('names the cap of Kudos and cash only, and plain 已开通 without one', async () => {
     await changeLanguage('zh')
-    server({ maxReward: null })
+    server({ maxReward: null, features: [
+      { feature: 'PLATFORM', status: null, byDefault: true },
+      { feature: 'SPONSOR_CASH', status: 'GRANTED', source: 'CARRIED', byDefault: false, cashLimit: 300 },
+    ] })
     window.history.replaceState(null, '', '/company')
     render(<App />)
     expect(await screen.findByTestId('company-method-PLATFORM-state')).toHaveTextContent(/^已开通$/)
-    expect(screen.getByTestId('company-method-OFFLINE_REDEEM-state')).toHaveTextContent(/^已开通$/)
+    // The carry-over's opening has no day of its own.
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent(/^已开通$/)
+    // Not listed by the server: never applied for.
+    expect(screen.getByTestId('company-method-AI-state')).toHaveTextContent(/^没有开通$/)
   })
 
-  it('offers 「去挑战」 only for a method a challenge not lit yet opens, from the list the challenges page shows', async () => {
+  it('applies with the note and the rules read, and says what the server refuses', async () => {
     await changeLanguage('zh')
-    server({ methods: 'OFFLINE_REDEEM', challenges: [challengeNode('qb.tree.gate.cash-node'),
-      challengeNode('qb.tree.gate.digital-prize-node', { lit: true })] })
+    const { sent } = server()
     window.history.replaceState(null, '', '/company')
+    const { container } = render(<App />)
+    await userEvent.click(await screen.findByTestId('company-method-AI-apply'))
+    const form = await screen.findByTestId('company-apply')
+    expect(within(form).getByRole('heading')).toHaveTextContent('申请开通「AI 出题」')
+    expect(within(form).getByRole('heading')).toHaveFocus()
+    expect(form).toHaveTextContent('提交后由Kanto Partners审核；审核中不能再提交同一项。')
+    expect(within(form).getByTestId('company-apply-rules')).toHaveTextContent(
+      '用 AI 额度出题和翻译，按实际用量扣额度。AI 出的题要你看过再用；发布照常经运营商审核。')
+    expect(within(form).getByLabelText('想告诉运营商的（可不填）')).toBeInTheDocument()
+    expect(within(form).getByLabelText('我已读过「AI 出题」的使用规则（在帮助与条款里，和条款同一处）')).not.toBeChecked()
+    expect(within(form).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(
+      ['取消', '提交申请']))
+    await expectAccessible(container)
+    // Not ticked: said, nothing sent.
+    await userEvent.click(within(form).getByTestId('company-apply-submit'))
+    expect(await within(form).findByTestId('company-apply-unread')).toHaveTextContent('先勾选已读过使用规则。')
+    expect(sent).toHaveLength(0)
+    await userEvent.type(within(form).getByTestId('company-apply-note'), '  想做三种语言的知识问答。 ')
+    await userEvent.click(within(form).getByTestId('company-apply-read'))
+    await userEvent.click(within(form).getByTestId('company-apply-submit'))
+    await waitFor(() => expect(screen.queryByTestId('company-apply')).toBeNull())
+    expect(sent).toEqual([{ feature: 'AI', note: '想做三种语言的知识问答。', rulesRead: true }])
+
+    cleanup()
+    server({ apply: json(422, { title: 'Refused', violations: [{ ruleCode: 'QB_SPONSOR_FEATURE_PENDING',
+      message: '这一项的申请正在审核中。' }] }) })
     render(<App />)
-    expect(await screen.findByTestId('company-method-SPONSOR_CASH-go')).toHaveAttribute('href', '/company/challenges')
-    // Lit already (the method is closed for another reason), and no challenge at all for Kudos: no way through either.
-    expect(screen.getByTestId('company-method-DIGITAL_PRIZE-none')).toHaveTextContent('运营商还没出这项挑战')
-    expect(screen.getByTestId('company-method-PLATFORM-none')).toHaveTextContent('运营商还没出这项挑战')
-    await expectAccessible()
+    await userEvent.click(await screen.findByTestId('company-method-BENEFIT_PROVIDER-apply'))
+    const again = await screen.findByTestId('company-apply')
+    expect(within(again).getByRole('heading')).toHaveTextContent('申请开通「提供权益」')
+    await userEvent.click(within(again).getByTestId('company-apply-read'))
+    await userEvent.click(within(again).getByTestId('company-apply-submit'))
+    expect(await within(again).findByTestId('company-apply-error')).toHaveTextContent('这一项的申请正在审核中。')
+    // 取消 closes it.
+    await userEvent.click(within(again).getByTestId('company-apply-cancel'))
+    expect(screen.queryByTestId('company-apply')).toBeNull()
   })
 })

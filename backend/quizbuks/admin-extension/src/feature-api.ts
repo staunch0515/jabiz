@@ -92,9 +92,13 @@ export async function readFeatureApplication(featureRowId: string, across = fals
   return answer.items.length === 0 ? null : featureRowOf(answer.items[0])
 }
 
-/** Sets the most one attempt may win in cash, before the application for cash is opened. */
+/**
+ * Sets the most one attempt may win in cash, before the application for cash is opened. Q125b: the review is asked
+ * again with the limit in it (the approval binds it), so the answer names the request to decide now.
+ */
 export const setCashLimit = (featureRowId: string, cashLimit: string) =>
-  runProcess<{ featureRowId: string; status: string }>(FEATURE_PROCESS.limitSet, { featureRowId, cashLimit })
+  runProcess<{ featureRowId: string; status: string; approvalRequestId: string }>(FEATURE_PROCESS.limitSet,
+    { featureRowId, cashLimit })
 
 /**
  * Decides the application's approval request at the current level: the platform's `APPROVAL_DECIDE`, as its
@@ -104,10 +108,12 @@ export const setCashLimit = (featureRowId: string, cashLimit: string) =>
 export const decideFeatureApplication = (requestId: string, decision: 'APPROVE' | 'REJECT', reason?: string) =>
   runProcess<{ status: string }>(APPROVAL_PROCESS, { requestId, decision, reason })
 
-/** 「开通」: the cash limit saved first (for cash), then the approval. */
+/** 「开通」: the cash limit saved first (for cash), then the approval of the request that binds it. */
 export async function grantFeatureApplication(application: FeatureApplicationRow, cashLimit: string | null) {
-  if (cashLimit != null) await setCashLimit(application.featureRowId, cashLimit)
-  return decideFeatureApplication(application.approvalRequestId!, 'APPROVE')
+  const requestId = cashLimit != null
+    ? (await setCashLimit(application.featureRowId, cashLimit)).approvalRequestId
+    : application.approvalRequestId!
+  return decideFeatureApplication(requestId, 'APPROVE')
 }
 
 /**

@@ -141,9 +141,10 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     expect(screen.queryByTestId('feature-application-limit-input')).toBeNull()
   })
 
-  it('open cash with the most per attempt: the limit saved, then the approval', async () => {
+  it('open cash with the most per attempt: the limit saved, then the approval of the request that binds it', async () => {
+    // Q125b: setting the limit asks for the review again; the request it names is the one approved.
     server.runProcess.mockImplementation(async (id: string) => (id === APPROVAL_PROCESS
-      ? { status: 'APPROVED' } : { featureRowId: ROW, status: 'PENDING' }))
+      ? { status: 'APPROVED' } : { featureRowId: ROW, status: 'PENDING', approvalRequestId: 'r2' }))
     renderAt(`/qb/reviews?tab=features&item=${ROW}`, '/qb/reviews', <ReviewsPage />)
     await userEvent.click(await screen.findByTestId('feature-application-grant'))
     // No limit yet: asked for first, nothing decided.
@@ -152,7 +153,7 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     await userEvent.type(screen.getByTestId('feature-application-limit-input'), '3000')
     await userEvent.click(screen.getByTestId('feature-application-grant'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(APPROVAL_PROCESS,
-      { requestId: 'r1', decision: 'APPROVE', reason: undefined }))
+      { requestId: 'r2', decision: 'APPROVE', reason: undefined }))
     expect(server.runProcess.mock.calls.map((call) => call[0])).toEqual([FEATURE_PROCESS.limitSet, APPROVAL_PROCESS])
     expect(server.runProcess).toHaveBeenCalledWith(FEATURE_PROCESS.limitSet, { featureRowId: ROW, cashLimit: '3000' })
   })
