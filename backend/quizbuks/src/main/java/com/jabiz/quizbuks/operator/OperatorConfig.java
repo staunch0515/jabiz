@@ -273,6 +273,28 @@ public class OperatorConfig {
 
     // ---- the operator's own acts -------------------------------------------------------------------------------------
 
+    /**
+     * Q124 (board O1): the first passes of the gate quiz by the operator's own push codes, read only and only through
+     * {@code qb.operator.recruits} (D64: the pass's code, through the codes' table, is the operator's).
+     */
+    @Bean
+    DatasetDefinition qbOperatorRecruitPassDataset() {
+        return DatasetDefinition.define(QbOperators.RECRUIT_PASS_DATASET, d -> d
+            .targetEntityType(com.jabiz.quizbuks.play.QbPlay.SPONSOR_GATE_PASS)
+            .permissions(QbPermissions.OPERATOR_USE, QbPermissions.PLAY_SYSTEM)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .scope(s -> s.withinEntryScope(QbOperators.SCOPE, "pushCode",
+                com.jabiz.dataset.EntryScopeVia.of(QbOperators.PUSH_CODE, "code", "operatorId")))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    /** Q124 (board O1): who the operator's push codes brought lately. */
+    @Bean
+    ProcessDefinition<OperatorRecruits.RecruitsInput, OperatorRecruits.RecruitsOutput, ProcessContext>
+        qbOperatorRecruits() {
+        return OperatorRecruits.recruits();
+    }
+
     @Bean
     ProcessDefinition<OperatorProcesses.TeamInput, OperatorProcesses.TeamOutput, ProcessContext> qbOperatorTeam() {
         return OperatorProcesses.team();

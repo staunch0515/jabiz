@@ -101,6 +101,8 @@ public final class QbOperators {
 
     /** The caller's own memberships (the operator's templates start from it). */
     public static final String OWN_MEMBERSHIP_DATASET = "urn:jabiz:dataset:operator:QbOperatorMember";
+    /** Q124 (board O1): the gate quiz's first passes by the operator's own push codes (its entry scope). */
+    public static final String RECRUIT_PASS_DATASET = "urn:jabiz:dataset:operator:QbBecomeSponsorPass";
     /** The Sponsor's own assignment, read only (F-S1b: "your operator" on the Sponsor app). */
     public static final String OWN_ASSIGNMENT_DATASET = "urn:jabiz:dataset:sponsor:QbSponsorOperator";
 

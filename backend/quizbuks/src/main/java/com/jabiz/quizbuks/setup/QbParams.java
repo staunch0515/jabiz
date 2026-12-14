@@ -159,6 +159,11 @@ public final class QbParams {
      */
     public static final String OPERATOR_WITHDRAWAL_MIN = "qb.operator.withdrawal.min";
     public static final String OPERATOR_WITHDRAWAL_COOLDOWN_HOURS = "qb.operator.withdrawal.cooldown-hours";
+    /**
+     * Q124 (board O1, plan §1.9): the days back an operator's page lists who passed the gate quiz with its push codes
+     * (by name; the figures cover every day). A limit on what of the people an operator sees, read by the server.
+     */
+    public static final String OPERATOR_RECRUIT_DAYS = "qb.operator.recruit-days";
     public static final List<String> OPERATOR_WITHDRAWAL = List.of(OPERATOR_WITHDRAWAL_MIN,
         OPERATOR_WITHDRAWAL_COOLDOWN_HOURS);
     /**
@@ -954,6 +959,8 @@ public final class QbParams {
         planParam(PLAN_TERMS[4], true), planParam(PLAN_TERMS[4], false),
         new Param(OPERATOR_WITHDRAWAL_MIN, KUDOS, "10000",
             "The least an operator withdraws from its account at once, in yen"),
+        new Param(OPERATOR_RECRUIT_DAYS, DAYS, "30",
+            "Days back an operator's page lists who passed the gate quiz with its push codes"),
         new Param(OPERATOR_WITHDRAWAL_COOLDOWN_HOURS, Map.of("type", "numeric", "precision", 4, "scale", 0), "24",
             "Hours after a change of an operator's bank account before it may withdraw"),
         new Param(AI_EXPIRE_DAYS, DAYS, "7",
