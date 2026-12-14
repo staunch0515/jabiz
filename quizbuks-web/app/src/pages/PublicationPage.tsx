@@ -52,7 +52,6 @@ import { useBlock } from '../blocks/BlockMenu'
 import { BlockedNotice } from '../blocks/BlockedNotice'
 import { mapPath } from '../maps/paths'
 import { gateOfParam } from '../become/api'
-import { BECOME_SPONSOR_PATH } from '../become/paths'
 import { brandName } from '../become/messages'
 import { BecomeScholarFirst, notScholar, useScholarNeeded } from '../become/scholar'
 import type { OfficialView } from '../qb/view/PublicationContent'
@@ -233,9 +232,8 @@ function useOfficial(publication: PublicationView | null): OfficialView | undefi
     noReward: t('become.official.noReward'),
     // ㊹b ㉕b: "开放：…" (the result says "开放了"), what it means before passing, and the row on to it.
     gates: gates.map((gate) => ({ title: t('become.gates.opens', { what: t(`become.gates.${gate}`) }),
-      hint: t(gate === 'sponsor-apply' ? 'become.gates.sponsor-applyStartHint' : `become.gates.${gate}Hint`),
-      to: gate === 'sponsor-apply' ? BECOME_SPONSOR_PATH : '/' })),
-    // P11b: ㊹b (the scholar's quiz) has no title under its video; ㉕b keeps it.
+      hint: t(`become.gates.${gate}Hint`), to: '/' })),
+    // P11b: ㊹b (the scholar's quiz) has no title under its video.
     noVideoCaption: gates.includes('scholar'),
   }
 }
