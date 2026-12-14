@@ -4,8 +4,8 @@ description: >-
   Q124 (board O1): the caller's operator's push code (the one in use; none before the first is made with
   QB_OPERATOR_PUSH_CODE_ISSUE) and what its codes brought over a period: the opens of the page by a code (visitors once
   a day, approximate: the public counter qb.push-code-open), the first passes of the gate quiz by a code, and of the
-  Sponsors assigned by a code those who applied and those approved. Counts only: operators do not read the people
-  (they see a Sponsor once it applied, in qb.operator.sponsors).
+  Sponsors assigned by a code those who applied and those approved. With no period, every day (board O1: "all"). The
+  people of the last days are in qb.operator.recruits (by QB_OPERATOR_RECRUITS: the name only until they apply).
 entities: [QbOperatorMember, QbOperatorPushCode, PublicCounterDay, QbAttempt, QbSponsorOperator, QbSponsor]
 datasets:
   QbOperatorMember: urn:jabiz:dataset:operator:QbOperatorMember
@@ -15,8 +15,8 @@ datasets:
   QbSponsorOperator: urn:jabiz:dataset:default:QbSponsorOperator
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
 params:
-  from: { kind: { type: date }, required: true, description: The first day of the period }
-  to:   { kind: { type: date }, required: true, description: The last day of the period }
+  from: { kind: { type: date }, description: "The first day of the period; with no from and no to, every day (board O1: all)" }
+  to:   { kind: { type: date }, description: The last day of the period (given with from) }
   zone: { kind: { type: text, maxLength: 64 }, required: true, description: "The page's time zone (IANA): where a day begins" }
 results:
   code:      { from: QbOperatorPushCode.code }
@@ -40,10 +40,16 @@ WITH me AS (
            c.{{QbOperatorPushCode.stoppedAt}} AS stopped_at
     FROM {{QbOperatorPushCode}} c JOIN me ON c.{{QbOperatorPushCode.operatorId}} = me.operator_id
 ), period AS (
-    SELECT CAST(:from AS date) AS first_day, least(CAST(:to AS date), CAST(:from AS date) + 399) AS last_day,
-           CAST(CAST(:from AS date) AS timestamp) AT TIME ZONE CAST(:zone AS text) AS starts,
-           CAST(least(CAST(:to AS date), CAST(:from AS date) + 399) + 1 AS timestamp) AT TIME ZONE CAST(:zone AS text)
-               AS ends
+    -- A period of at most 400 days; with neither end given, every day (the board's "all": the codes' whole life).
+    SELECT CASE WHEN CAST(:from AS date) IS NULL AND CAST(:to AS date) IS NULL THEN DATE '-infinity'
+                ELSE CAST(:from AS date) END AS first_day,
+           CASE WHEN CAST(:from AS date) IS NULL AND CAST(:to AS date) IS NULL THEN DATE 'infinity'
+                ELSE least(CAST(:to AS date), CAST(:from AS date) + 399) END AS last_day,
+           CASE WHEN CAST(:from AS date) IS NULL AND CAST(:to AS date) IS NULL THEN TIMESTAMPTZ '-infinity'
+                ELSE CAST(CAST(:from AS date) AS timestamp) AT TIME ZONE CAST(:zone AS text) END AS starts,
+           CASE WHEN CAST(:from AS date) IS NULL AND CAST(:to AS date) IS NULL THEN TIMESTAMPTZ 'infinity'
+                ELSE CAST(least(CAST(:to AS date), CAST(:from AS date) + 399) + 1 AS timestamp)
+                     AT TIME ZONE CAST(:zone AS text) END AS ends
 )
 SELECT
     (SELECT code FROM codes WHERE stopped_at IS NULL LIMIT 1) AS code,

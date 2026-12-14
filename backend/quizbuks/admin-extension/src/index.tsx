@@ -28,7 +28,7 @@ import {
   Receipt,
   Globe,
   ShoppingBag, UserRoundPlus, Flag, SlidersHorizontal, Tags, HardDrive, Network, Tag, Clapperboard, BadgeCheck, Ban, Eye, NotebookTabs, LifeBuoy,
-  MessageCircleQuestion, BookOpen, Award } from 'lucide-react'
+  MessageCircleQuestion, BookOpen, Award, QrCode as QrCodeIcon } from 'lucide-react'
 import TopicsPage from './TopicsPage'
 import BlocksPage from './BlocksPage'
 import ExposurePage from './ExposurePage'
@@ -92,6 +92,7 @@ import TransfersPage from './TransfersPage'
 import UserSummaryPage from './UserSummaryPage'
 import UsersPage from './UsersPage'
 import OperatorHomePage from './OperatorHomePage'
+import OperatorRecruitPage from './OperatorRecruitPage'
 import HomePage from './HomePage'
 import OperatorPage from './OperatorPage'
 import OperatorReviewsPage from './OperatorReviewsPage'
@@ -203,6 +204,8 @@ export default defineExtension({
     { path: PATH.operatorReviews, element: <OperatorReviewsPage /> },
     { path: PATH.operatorHome, element: <OperatorHomePage /> },
     { path: PATH.operatorSponsors, element: <OperatorSponsorsPage /> },
+    // Q124 (board O1): the push code, its figures and who it brought.
+    { path: PATH.operatorRecruit, element: <OperatorRecruitPage /> },
     // Q87b: how the operator's sponsors pay the platform's fees.
     { path: PATH.operatorBilling, element: <OperatorBillingPage /> },
     // Q48c: AI prospecting, for an operator's members and headquarters alike (each reads its own templates).
@@ -240,6 +243,9 @@ export default defineExtension({
         { key: 'qb-operator-home', label: 'menu.operatorHome', path: PATH.operatorHome, icon: House,
           permission: PERMISSION.operatorUse },
         { key: 'qb-operator-sponsors', label: 'menu.operatorSponsors', path: PATH.operatorSponsors, icon: Users,
+          permission: PERMISSION.operatorUse },
+        // Q124 (board O1): recruiting Sponsors by the operator's push code, after Sponsors as on the board.
+        { key: 'qb-operator-recruit', label: 'menu.operatorRecruit', path: PATH.operatorRecruit, icon: QrCodeIcon,
           permission: PERMISSION.operatorUse },
         // Q48c: the operator's own prospecting.
         { key: 'qb-operator-prospects', label: 'menu.prospects', path: PATH.prospects, icon: Radar,

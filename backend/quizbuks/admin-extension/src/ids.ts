@@ -204,6 +204,8 @@ export const TEMPLATE = {
   /** Q48a, an operator's own pages (`qb.operator.use`): the totals and the sponsors, never a taker's profile. */
   operatorOverview: 'qb.operator.overview',
   operatorSponsors: 'qb.operator.sponsors',
+  /** Q124 (board O1): the operator's push code and the figures of what its codes brought. */
+  operatorRecruit: 'qb.operator.recruit',
   /** F-M9 b2: one of the operator's sponsors' AI credit and the month's AI fee charged under the operator. */
   operatorSponsorAi: 'qb.operator.sponsor-ai',
   /** Q87b: how the operator's sponsors pay the platform's fees. */
@@ -296,6 +298,10 @@ export const OPERATOR_PROCESS = {
   end: 'QB_OPERATOR_PUBLICATION_END',
   ban: 'QB_OPERATOR_SPONSOR_BAN',
   unban: 'QB_OPERATOR_SPONSOR_UNBAN',
+  /** Q124 (board O1): makes the push code, or stops it and makes a new one. */
+  pushCodeIssue: 'QB_OPERATOR_PUSH_CODE_ISSUE',
+  /** Q124 (board O1): who the codes brought lately (by name until they apply). */
+  recruits: 'QB_OPERATOR_RECRUITS',
 } as const
 
 /** The announcements' processes (`messaging.BroadcastProcesses`, Q7c); the server checks each. */
@@ -831,6 +837,8 @@ export const PATH = {
   /** Q48a, an operator's own pages: home (totals and team) and the sponsors. */
   operatorHome: '/qb/operator',
   operatorSponsors: '/qb/operator/sponsors',
+  /** Q124 (board O1): the operator's push code, its figures and who it brought. */
+  operatorRecruit: '/qb/operator/recruit',
   /** Q87b: the billing of the operator's sponsors. */
   operatorBilling: '/qb/operator/billing',
   /** Q48c: AI prospecting: the businesses found, one business's draft, and the settings. */

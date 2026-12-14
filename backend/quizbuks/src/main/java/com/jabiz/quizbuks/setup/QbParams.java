@@ -159,6 +159,11 @@ public final class QbParams {
      */
     public static final String OPERATOR_WITHDRAWAL_MIN = "qb.operator.withdrawal.min";
     public static final String OPERATOR_WITHDRAWAL_COOLDOWN_HOURS = "qb.operator.withdrawal.cooldown-hours";
+    /**
+     * Q124 (board O1, plan §1.9): the days back an operator's page lists who passed the gate quiz with its push codes
+     * (by name; the figures cover every day). A limit on what of the people an operator sees, read by the server.
+     */
+    public static final String OPERATOR_RECRUIT_DAYS = "qb.operator.recruit-days";
     public static final List<String> OPERATOR_WITHDRAWAL = List.of(OPERATOR_WITHDRAWAL_MIN,
         OPERATOR_WITHDRAWAL_COOLDOWN_HOURS);
     /**
@@ -808,7 +813,7 @@ public final class QbParams {
         TRANSFER_THRESHOLD, TRANSFER_REVIEW_ABOVE, TRANSFER_ENABLED, REVIEW_SPONSOR_AUTO, REVIEW_PUBLICATION_AUTO,
         TOPUP_MIN, TOPUP_MAX, TRANSFER_FEE, TRANSFER_HOLD_DAYS, TOPUP_NEW_SPONSOR_DAYS, TOPUP_NEW_SPONSOR_MAX_TOTAL),
         REWARD, JOURNAL_ACCOUNTS, ISSUER, List.of(LEGAL_MAX_ANNOUNCE_DAYS), AI_CONTROLLED, PROSPECT_CONTROLLED,
-        OPERATOR_PLANS, OPERATOR_WITHDRAWAL, List.of(TOPUP_BANK_MIN, TOPUP_BANK_MAX), BANK_RECEIVING, WITHDRAWAL_BANK, AUDIENCE_BILLING_PARAMS,
+        OPERATOR_PLANS, OPERATOR_WITHDRAWAL, List.of(OPERATOR_RECRUIT_DAYS), List.of(TOPUP_BANK_MIN, TOPUP_BANK_MAX), BANK_RECEIVING, WITHDRAWAL_BANK, AUDIENCE_BILLING_PARAMS,
         CASH_ACCOUNT_PARAMS, FEE_PARAMS,
         List.of(ENTRY_FEE_ENABLED), List.of(USAGE_FREE_BYTES), List.of(VIDEO_MAINLAND_SITES), HELP_CONTROLLED, FEE_CREDIT_PARAMS,
         SITE_PROFILE_CONTROLLED, DISTRIBUTION_CONTROLLED, EXPOSURE_CONTROLLED, ERASURE_CLOSE_CONTROLLED, REWARD_KUDOS,
@@ -954,6 +959,8 @@ public final class QbParams {
         planParam(PLAN_TERMS[4], true), planParam(PLAN_TERMS[4], false),
         new Param(OPERATOR_WITHDRAWAL_MIN, KUDOS, "10000",
             "The least an operator withdraws from its account at once, in yen"),
+        new Param(OPERATOR_RECRUIT_DAYS, DAYS, "30",
+            "Days back an operator's page lists who passed the gate quiz with its push codes"),
         new Param(OPERATOR_WITHDRAWAL_COOLDOWN_HOURS, Map.of("type", "numeric", "precision", 4, "scale", 0), "24",
             "Hours after a change of an operator's bank account before it may withdraw"),
         new Param(AI_EXPIRE_DAYS, DAYS, "7",
