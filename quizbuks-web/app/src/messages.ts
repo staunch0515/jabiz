@@ -66,11 +66,6 @@ const en = {
     back: 'Me',
     language: 'Language',
     appearance: 'Appearance',
-    quizLanguages: {
-      title: 'Languages of the quizzes',
-      hint: 'Your home lists the quizzes in the languages turned on here. Unless you choose, it is the app\'s language.',
-      interface: 'Following the app\'s language: {{language}}',
-    },
     titles: { certificates: 'My certifications', security: 'Sign-in and security', mail: 'Notifications', preferences: 'App settings', id: 'Staff counter', blocks: 'Blocks and topics' },
     push: 'Push notifications',
     deletion: {
@@ -1030,11 +1025,6 @@ const zh: typeof en = {
     back: '我的',
     language: '语言',
     appearance: '外观',
-    quizLanguages: {
-      title: '知识问答的语言',
-      hint: '首页只列出这里打开的语言的知识问答。没有选择时，就是 App 的界面语言。',
-      interface: '跟随 App 的界面语言：{{language}}',
-    },
     titles: { certificates: '我的认证', security: '登录与安全', mail: '通知', preferences: 'App 设置', id: '店员柜台', blocks: '屏蔽与主题' },
     push: '推送通知',
     deletion: {
@@ -1990,11 +1980,6 @@ const ja: typeof en = {
     back: 'マイページ',
     language: '言語',
     appearance: '外観',
-    quizLanguages: {
-      title: 'クイズの言語',
-      hint: 'ホームにはここでオンにした言語のクイズが表示されます。選ばない場合はアプリの表示言語です。',
-      interface: 'アプリの表示言語に合わせています：{{language}}',
-    },
     titles: { certificates: 'わたしの認定', security: 'ログインとセキュリティ', mail: 'お知らせ', preferences: 'アプリの設定', id: 'スタッフカウンター', blocks: 'ブロックとトピック' },
     push: 'プッシュ通知',
     deletion: {

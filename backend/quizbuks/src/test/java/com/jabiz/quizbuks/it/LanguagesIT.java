@@ -110,20 +110,15 @@ class LanguagesIT extends PlayItSupport {
     }
 
     @Test
-    void aTakerSwitchesTheLanguagesTheySeeAndTheSoundStaysAsItWas() {
+    void theQuizzesLanguagesAreNoLongerASettingAndAnOlderAppsChoiceChangesNothing() {
+        // The requester (2026-12-01, 2026-12-15): the quizzes follow the interface language. An installed older app
+        // still sends its switches: accepted, not stored, not answered; the sound untouched.
         String ann = newTaker("t-q59-switch", "JP");
         String token = taker(ann);
         run("QB_SETTINGS_SAVE", token, body("soundOn", false));
-        // The platform's order, each once; the sound untouched.
-        assertThat(run("QB_SETTINGS_SAVE", token, body("contentLanguages", List.of("en", "ja", "en"))))
-            .containsEntry("soundOn", false).containsEntry("contentLanguages", List.of("ja", "en"));
-        assertThat(rows(QbSettings.MY_DATASET, token)).singleElement()
-            .satisfies(row -> assertThat(row).containsEntry("contentLanguages", "ja,en"));
-        assertThat(latestSettings(ann)).containsEntry("content_languages", "ja,en").containsEntry("sound_off", true);
-        // None: back to the interface language.
-        assertThat(run("QB_SETTINGS_SAVE", token, body("contentLanguages", List.of())))
-            .containsEntry("contentLanguages", List.of());
-        assertThat(latestSettings(ann)).containsEntry("content_languages", null);
+        assertThat(run("QB_SETTINGS_SAVE", token, body("contentLanguages", List.of("en", "ja"))))
+            .containsEntry("soundOn", false).doesNotContainKey("contentLanguages");
+        assertThat(latestSettings(ann)).containsEntry("content_languages", null).containsEntry("sound_off", true);
     }
 
     private static Map<String, Object> latestSettings(String userId) {

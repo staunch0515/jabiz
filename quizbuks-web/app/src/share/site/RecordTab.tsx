@@ -17,7 +17,6 @@ import { formatKudos } from '../../qb/kudos'
 import { readFeed } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
-import { useSoundSetting } from '../../qb/SoundSettings'
 import { prizeNamed } from '../../qb/view/prize'
 import { prizeName } from '../../qb/view/timeLeft'
 import { WALLET_PATH } from '../../wallet/api'
@@ -291,8 +290,7 @@ function Events({ handle, company, at }: { handle: string; company: string; at: 
 /** "还有 N 个进行中的没答过" → ㉑b's 没答过: the home's feed of this Sponsor, answered ones left out. */
 function LiveNew({ handle, country, at }: { handle: string; country: string | null; at: string }) {
   const { t } = useTranslation(APP)
-  const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const region = useMainlandChina()
   const count = useQuery({ queryKey: [...SITE_QUERIES.liveNew(handle), at, country, languages, region.mainlandChina],
     queryFn: async () => {

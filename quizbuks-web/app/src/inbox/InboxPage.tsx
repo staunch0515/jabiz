@@ -287,7 +287,7 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   }, [queryClient])
   // Q59b: as the home, the sponsors' notices of the languages the taker sees (after reading the settings).
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const inbox = useInfiniteQuery({
     queryKey: [...INBOX_QUERY, 'list', at, filter, i18n.language, languages],
     queryFn: ({ pageParam }) => readInbox(i18n.language, filter, pageParam, INBOX_PAGE, languages),

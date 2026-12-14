@@ -57,7 +57,7 @@ function server(initial: Record<string, unknown> = {}) {
           strictTopics: given.strictTopics ?? settings.strictTopics }
         const liked = Array.isArray(settings.likedTopics) ? settings.likedTopics
           : typeof settings.likedTopics === 'string' ? settings.likedTopics.split(',') : []
-        return json(200, { output: { soundOn: true, contentLanguages: [], publicHandle: null, publicPage: false,
+        return json(200, { output: { soundOn: true, publicHandle: null, publicPage: false,
           likedTopics: liked, strictTopics: settings.strictTopics } })
       }
       case '/api/queries/qb.app.feed':

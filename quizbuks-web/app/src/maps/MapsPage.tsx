@@ -70,7 +70,7 @@ function store(key: string, value: string) {
 function useShownLanguages(): string[] | null {
   const settings = useSoundSetting()
   if (settings.isPending) return null
-  return shownLanguages(settings.data, i18n.language)
+  return shownLanguages(i18n.language)
 }
 
 /** The skills page: `/maps` (the map last chosen, else the first) and `/maps/<map>`. */

@@ -511,7 +511,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
 
   // Q59a: only the languages the taker switched on (the app's language until they choose).
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   // F-S11: from mainland China, what has a video that cannot be played there is left out.
   const region = useMainlandChina()
   const mainlandChina = region.mainlandChina

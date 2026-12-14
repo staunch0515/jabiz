@@ -99,3 +99,16 @@ test('the 往来 name each publication in the taker\'s interface language, else 
     await boardShot(page, `Record (${language})`, `Record-${language}-390.png`, { fullPage: true })
   }
 })
+
+test('the app settings have no switch for other languages\' quizzes (2026-12-15)', async ({ page, request }) => {
+  test.setTimeout(120_000)
+  await prepareQuizbuks(request)
+  const me = await taker(request, 'Settings')
+  await page.setViewportSize({ width: 393, height: 852 })
+  await signIn(page, '/taker/', me.email)
+  await page.goto('/taker/account/preferences')
+  await expect(page.getByTestId('prefs-currency')).toBeVisible()
+  await expect(page.getByTestId('prefs-sound')).toBeVisible()
+  await expect(page.getByTestId('prefs-others')).toHaveCount(0)
+  await boardShot(page, '㉜ SetApp (no Quiz languages switch)', 'Settings-preferences-393.png')
+})

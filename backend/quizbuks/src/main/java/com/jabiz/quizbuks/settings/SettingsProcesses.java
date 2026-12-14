@@ -7,7 +7,6 @@ import com.jabiz.process.ProcessStart;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
-import com.jabiz.quizbuks.content.QbContent;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.HoldLock;
@@ -16,12 +15,10 @@ import com.jabiz.quizbuks.topic.TopicCodes;
 import com.jabiz.quizbuks.topic.TopicRules;
 import com.jabiz.quizbuks.topic.TopicSteps;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 
 import jakarta.validation.constraints.Size;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,9 +36,7 @@ public final class SettingsProcesses {
      * The settings to change; a setting left out (null) stays as it is.
      *
      * @param soundOn          the sound effects (Q57)
-     * @param contentLanguages the languages of the quizzes shown (Q59a), each once; empty: the interface language
-     *                         only, whichever it is
-     * @param publicHandle     Q77: the public certification page's name ({@link PublicHandles}); blank clears it
+         * @param publicHandle     Q77: the public certification page's name ({@link PublicHandles}); blank clears it
      * @param publicPage       Q77: whether that page is shown; on needs a name
      * @param likedTopics      F-S9: the topics liked, codes of the word list, all of them (empty: none); a word liked
      *                         anew must be offered, one liked before stays though deactivated since
@@ -49,26 +44,24 @@ public final class SettingsProcesses {
      *                         and push); on needs a liked topic, off always works
      */
     public record SaveInput(Boolean soundOn,
-        @Size(max = 3) List<@Pattern(regexp = "ja|zh|en") String> contentLanguages,
         @Size(max = 60) String publicHandle, Boolean publicPage,
         @Size(max = TopicRules.MAX_LIKED + 1) List<@NotNull @Size(max = TopicRules.CODE_LENGTH) String> likedTopics,
         Boolean strictTopics) {
 
-        public SaveInput(Boolean soundOn, List<String> contentLanguages, String publicHandle, Boolean publicPage) {
-            this(soundOn, contentLanguages, publicHandle, publicPage, null, null);
+        public SaveInput(Boolean soundOn, String publicHandle, Boolean publicPage) {
+            this(soundOn, publicHandle, publicPage, null, null);
         }
 
         public SaveInput(Boolean soundOn) {
-            this(soundOn, null);
-        }
-
-        public SaveInput(Boolean soundOn, List<String> contentLanguages) {
-            this(soundOn, contentLanguages, null, null);
+            this(soundOn, null, null);
         }
     }
 
-    /** The settings after the save; no content languages: the interface language. */
-    public record SettingsOutput(boolean soundOn, List<String> contentLanguages, String publicHandle,
+    /**
+     * The settings after the save. The quizzes' languages are no longer a setting (the requester, 2026-12-01 and
+     * 2026-12-15): they follow the interface language; a stored choice stays in its column, unread.
+     */
+    public record SettingsOutput(boolean soundOn, String publicHandle,
         boolean publicPage, List<String> likedTopics, boolean strictTopics) {
     }
 
@@ -80,7 +73,7 @@ public final class SettingsProcesses {
     public static ProcessDefinition<SaveInput, SettingsOutput, ProcessContext> save() {
         return ProcessDefinition.define(SAVE, 1, SaveInput.class, SettingsOutput.class, ProcessContext.class, pb -> {
             pb.description("Saves one's own settings of the app or the sponsor console (the sound effects, the "
-                    + "languages of the quizzes shown).")
+                    + "public page, the liked topics).")
                 .permissions(QbPermissions.ACCOUNT_READ)
                 .contextFactory(SettingsProcesses::start)
                 .outputMapper(ctx -> ctx.get(OUTPUT, SettingsOutput.class));
@@ -112,8 +105,6 @@ public final class SettingsProcesses {
         EntityInstance current = first(ctx);
         boolean soundOff = input.soundOn() != null ? !input.soundOn()
             : current != null && Boolean.TRUE.equals(current.get("soundOff"));
-        String languages = input.contentLanguages() != null ? languages(input.contentLanguages())
-            : current == null ? null : (String) current.get("contentLanguages");
         String handle = input.publicHandle() != null ? PublicHandles.normalized(input.publicHandle())
             : current == null ? null : (String) current.get("publicHandle");
         boolean publicPage = input.publicPage() != null ? input.publicPage()
@@ -155,35 +146,25 @@ public final class SettingsProcesses {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("userId", ctx.request().actorId());
             row.put("soundOff", soundOff);
-            row.put("contentLanguages", languages);
             row.put("publicHandle", handle);
             row.put("publicPage", publicPage);
             row.put("likedTopics", likedColumn);
             row.put("strictTopics", strict);
             ctx.changes().insert(QbSettings.SETTINGS, row);
         } else if (!Boolean.valueOf(soundOff).equals(current.get("soundOff"))
-            || !Objects.equals(languages, current.get("contentLanguages"))
             || !Objects.equals(handle, current.get("publicHandle"))
             || !Boolean.valueOf(publicPage).equals(current.get("publicPage"))
             || !Objects.equals(likedColumn, current.get("likedTopics"))
             || !Boolean.valueOf(strict).equals(current.get("strictTopics"))) {
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("soundOff", soundOff);
-            values.put("contentLanguages", languages);
             values.put("publicHandle", handle);
             values.put("publicPage", publicPage);
             values.put("likedTopics", likedColumn);
             values.put("strictTopics", strict);
             ctx.changes().update(QbSettings.SETTINGS, current.id(), current.version(), values);
         }
-        ctx.put(OUTPUT, new SettingsOutput(!soundOff, languages == null ? List.of()
-            : Arrays.asList(languages.split(",")), handle, publicPage, liked, strict));
-    }
-
-    /** The languages as stored: in the platform's order, each once; none as null. */
-    static String languages(List<String> chosen) {
-        List<String> ordered = QbContent.LANGUAGES.stream().filter(chosen::contains).toList();
-        return ordered.isEmpty() ? null : String.join(",", ordered);
+        ctx.put(OUTPUT, new SettingsOutput(!soundOff, handle, publicPage, liked, strict));
     }
 
     private static EntityQuery mine(Object userId) {

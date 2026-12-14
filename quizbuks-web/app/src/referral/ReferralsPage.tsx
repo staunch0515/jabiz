@@ -110,7 +110,7 @@ export function ReferralsContent() {
   const { t: tQb } = useTranslation(QB)
   const bonus = useBonus()
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const links = useQuery({ queryKey: [...REFERRALS_QUERY, 'links', languages], queryFn: () => readMyLinks(languages),
     enabled: !settings.isPending })
   if (links.isPending) {
