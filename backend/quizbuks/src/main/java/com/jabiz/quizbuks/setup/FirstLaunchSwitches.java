@@ -1,6 +1,7 @@
 package com.jabiz.quizbuks.setup;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -132,6 +133,29 @@ public final class FirstLaunchSwitches {
                 + "at the launch (declared off: the tests rely on it)"),
         manual(QbParams.FEE_CREDIT_MANUAL_MAX, "grant"),
         manual(QbParams.TREE_GRANT_MAX_PER_NODE, "grant"));
+
+    /**
+     * What each switch the first launch turns on needs in effect besides itself: the parameters its feature reads
+     * (staging reset, 2026-12-14: the onboarding grant was on while its amounts were still {@code QB_SETUP}'s proposals,
+     * so nobody was granted anything). The first launch publishes them as {@code QB_SETUP} proposed them, since the
+     * proposed range values are the launch values (the requester, 2026-12-13); its checks refuse a switch on at the
+     * launch that is not listed here, and a listed parameter the run would leave without a value
+     * ({@code QbFirstLaunchChecks.switchParams}).
+     */
+    public static final Map<String, List<String>> REQUIRES = Map.of(
+        QbParams.FEE_CREDIT_GRANT_ENABLED, List.of(QbParams.FEE_CREDIT_GRANT_BASIC,
+            QbParams.FEE_CREDIT_GRANT_CERTIFIED, QbParams.FEE_CREDIT_VALID_DAYS),
+        QbParams.DISTRIBUTION_BILLING_ENABLED, without(QbParams.DISTRIBUTION_CONTROLLED,
+            QbParams.DISTRIBUTION_BILLING_ENABLED),
+        QbParams.AUDIENCE_BILLING_ENABLED, without(QbParams.AUDIENCE_BILLING_PARAMS,
+            QbParams.AUDIENCE_BILLING_ENABLED),
+        QbParams.EXPOSURE_BILLING_ENABLED, without(QbParams.EXPOSURE_CONTROLLED, QbParams.EXPOSURE_BILLING_ENABLED),
+        // Winding up an erased sponsor's account reads nothing more of its own.
+        QbParams.ERASURE_CLOSE_ENABLED, List.of());
+
+    private static List<String> without(List<String> keys, String key) {
+        return keys.stream().filter(k -> !k.equals(key)).toList();
+    }
 
     /**
      * The keys that are already in {@link QbParams#ALL} while their row still {@link Status#WAITING}: the key exists,

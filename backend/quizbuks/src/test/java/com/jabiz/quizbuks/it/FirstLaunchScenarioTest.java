@@ -1,9 +1,14 @@
 package com.jabiz.quizbuks.it;
 
 import com.jabiz.context.RequestContext;
+import com.jabiz.param.ParamValues;
 import com.jabiz.quizbuks.QuizbuksApp;
+import com.jabiz.quizbuks.fee.GatePassGrants;
+import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
+import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.runtime.context.RequestContexts;
 import com.jabiz.runtime.event.OutboxDeliverer;
+import com.jabiz.runtime.param.ParamService;
 import com.jabiz.runtime.firstlaunch.FirstLaunchExit;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRun;
 import com.jabiz.runtime.firstlaunch.FirstLaunchRuns;
@@ -73,11 +78,31 @@ class FirstLaunchScenarioTest {
             // publication's approval) from landing at whichever step of the replay the poll happens to meet.
             OutboxDeliverer deliverer = started.context().getBean(OutboxDeliverer.class);
             deliverRemaining(deliverer);
+            everySwitchOnWorks(started.context());
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
             assertThat(EXITS).isEmpty();
             SnapshotStore.verify(result);
         }
+    }
+
+    /**
+     * Staging reset, 2026-12-14: every money switch the sample's run turned on has the parameters its feature reads in
+     * effect (not left as {@code QB_SETUP}'s proposals), and a gate pass now earns the onboarding grant.
+     */
+    private static void everySwitchOnWorks(org.springframework.context.ApplicationContext context) {
+        List<String> on = FirstLaunchSwitches.ALL.stream().filter(FirstLaunchSwitches.Row::takesEffectAtLaunch)
+            .filter(row -> Boolean.TRUE.equals(row.value())).map(FirstLaunchSwitches.Row::key).toList();
+        assertThat(on).contains(QbParams.FEE_CREDIT_GRANT_ENABLED, QbParams.DISTRIBUTION_BILLING_ENABLED,
+            QbParams.AUDIENCE_BILLING_ENABLED, QbParams.EXPOSURE_BILLING_ENABLED);
+        List<String> needed = new java.util.ArrayList<>(on);
+        on.forEach(key -> needed.addAll(FirstLaunchSwitches.REQUIRES.get(key)));
+        ParamValues values = context.getBean(ParamService.class)
+            .loadAvailable(needed, context.getBean(java.time.Clock.class).instant())
+            .contextWrite(view -> RequestContexts.put(view, SYSTEM)).block();
+        assertThat(values.values().keySet()).as("in effect after the first launch").containsAll(needed);
+        on.forEach(key -> assertThat(values.get(key, Boolean.class)).as(key).isTrue());
+        assertThat(GatePassGrants.amountAtPass(values)).as("the grant a gate pass earns now").isPositive();
     }
 
     /**

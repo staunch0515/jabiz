@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.firstlaunch;
 
 import com.jabiz.firstlaunch.FirstLaunchAccount;
 import com.jabiz.firstlaunch.FirstLaunchConfig;
+import com.jabiz.quizbuks.content.ForeignVideos;
 import com.jabiz.quizbuks.reward.DigitalCodeProcesses;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
 import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -308,8 +310,13 @@ class QbFirstLaunchChecksTest {
             QbParams.REVIEW_PUBLICATION_AUTO);
         FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null)
             .forEach(row -> assertThat(keys).doesNotContain(row.key()));
-        // An amount only at the value the money switches' table gives for the launch (the fees at 0).
+        // An amount only at the value the money switches' table gives for the launch (the fees at 0), or as QB_SETUP
+        // proposed it when a switch the run turns on needs it (the grant's amounts, the fees' ranges: the requester's
+        // launch values, 2026-12-13).
+        java.util.Set<String> needed = new java.util.HashSet<>();
+        QbFirstLaunch.switchesOn().forEach(on -> needed.addAll(FirstLaunchSwitches.REQUIRES.get(on)));
         keys.stream().filter(key -> FirstLaunchParams.verdict(key) == FirstLaunchParams.Verdict.AMOUNT)
+            .filter(key -> !needed.contains(key))
             .forEach(key -> assertThat(QbFirstLaunch.switchesAtLaunch()).as(key).containsKey(key));
         // A fixed parameter is published as QB_SETUP proposed it: its declared value is the fixed one.
         FirstLaunchParams.FIXED_VALUES.forEach((key, value) -> {
@@ -885,5 +892,142 @@ class QbFirstLaunchChecksTest {
         assertThat(check(withPlatformMap(officialQuiz("scholar"), null, nodes), officialTemplate(), false))
             .filteredOn(problem -> problem.code().equals("platformGateUnknown"))
             .extracting(QbFirstLaunchChecks.Problem::params).containsExactly(Map.of("gate", "sponsorApply"));
+    }
+
+    // ---- Staging reset, 2026-12-14: what the first launch turns on works, and the official videos play in China ------
+
+    /**
+     * A money switch the first launch turns on is in effect with the parameters its feature reads: the onboarding
+     * grant's amounts and days, the distribution, audience and exposure fees' ranges and hours (the requester: the
+     * range values are the launch values). Before, they stayed QB_SETUP's proposals and the grant gave nothing.
+     */
+    @Test
+    void aSwitchTheLaunchTurnsOnHasItsParametersPublished() {
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, java.time.Clock.systemUTC(), WEB);
+        var keys = handler.publishableControlKeys();
+        Map<String, List<String>> needed = Map.of(
+            QbParams.FEE_CREDIT_GRANT_ENABLED, List.of(QbParams.FEE_CREDIT_GRANT_BASIC,
+                QbParams.FEE_CREDIT_GRANT_CERTIFIED, QbParams.FEE_CREDIT_VALID_DAYS),
+            QbParams.DISTRIBUTION_BILLING_ENABLED, QbParams.DISTRIBUTION_CONTROLLED,
+            QbParams.AUDIENCE_BILLING_ENABLED, QbParams.AUDIENCE_BILLING_PARAMS,
+            QbParams.EXPOSURE_BILLING_ENABLED, QbParams.EXPOSURE_CONTROLLED);
+        needed.forEach((on, parameters) -> {
+            assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(on, true);
+            parameters.forEach(key -> assertThat(keys).as(on + " needs " + key).contains(key));
+        });
+    }
+
+    /** The become-scholar quiz of the official template with one video, on the host given. */
+    private static String officialWithVideo(String url) {
+        String plain = "\"title\": \"How to become a scholar\", \"intro\": null, \"timeLimitSec\": null, "
+            + "\"cover\": null, \"language\": \"en\"}, \"materials\": []";
+        String template = officialTemplate();
+        assertThat(template).contains(plain);
+        return template.replace(plain, plain.replace("\"materials\": []", "\"materials\": [{\"kind\": "
+            + "\"VIDEO_LINK\", \"title\": \"Welcome\", \"url\": \"" + url + "\"}]"));
+    }
+
+    private static Map<String, Object> withSites(Map<String, Object> document, String sites) {
+        Map<String, Object> params = new LinkedHashMap<>((Map<String, Object>) document.get("params"));
+        if (sites == null) {
+            params.remove(QbParams.VIDEO_MAINLAND_SITES);
+        } else {
+            params.put(QbParams.VIDEO_MAINLAND_SITES, sites);
+        }
+        document.put("params", params);
+        return document;
+    }
+
+    /**
+     * Staging, 2026-12-14: the sites named a host no video was on, so the official quizzes' cards froze as foreign and
+     * mainland China could not answer them. A gate's or an official quiz's video foreign there is refused in the dry
+     * run.
+     */
+    @Test
+    void anOfficialQuizsVideoMustPlayInMainlandChina() {
+        String pkg = officialWithVideo("https://videos.quizbuks.com/official/scholar.mp4");
+        Map<String, Object> wrongHost = withSites(withPlatformMap(officialQuiz("scholar"), null, bothGates()),
+            "bilibili,youku,tencent,videos.staging.quizbuks.com");
+        assertThat(check(wrongHost, pkg, false)).filteredOn(problem -> problem.code().equals("officialForeignVideo"))
+            .isNotEmpty().allSatisfy(problem -> assertThat(problem.params()).containsEntry("name",
+                "How to become a scholar"));
+        // Not configured: QB_SETUP's sites, which name no host.
+        assertThat(codes(check(withSites(withPlatformMap(officialQuiz("scholar"), null, bothGates()), null), pkg,
+            false))).contains("officialForeignVideo");
+        Map<String, Object> rightHost = withSites(withPlatformMap(officialQuiz("scholar"), null, bothGates()),
+            "bilibili,youku,tencent,videos.quizbuks.com");
+        assertThat(codes(check(rightHost, pkg, false))).doesNotContain("officialForeignVideo");
+    }
+
+    /** The dry run's check of the same: nothing today; a switch not declared, or a parameter left without a value. */
+    @Test
+    void theDryRunRefusesASwitchWhoseParametersWouldHaveNoValue() {
+        assertThat(QbFirstLaunchChecks.switchParams(Set.of())).isEmpty();
+        assertThat(codes(check(valid()))).doesNotContain("switchParam", "switchUndeclared");
+        // Every switch the run turns on is declared.
+        assertThat(FirstLaunchSwitches.REQUIRES).containsKeys(QbFirstLaunch.switchesOn().toArray(String[]::new));
+        assertThat(QbFirstLaunchChecks.switchParams(List.of(QbParams.FEE_CREDIT_GRANT_ENABLED, "qb.mystery.enabled"),
+            FirstLaunchSwitches.REQUIRES, Set.of(QbParams.FEE_CREDIT_GRANT_BASIC)))
+            .extracting(QbFirstLaunchChecks.Problem::code, QbFirstLaunchChecks.Problem::params)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("switchParam", Map.of("switch", QbParams.FEE_CREDIT_GRANT_ENABLED,
+                    "key", QbParams.FEE_CREDIT_GRANT_CERTIFIED)),
+                org.assertj.core.groups.Tuple.tuple("switchParam", Map.of("switch", QbParams.FEE_CREDIT_GRANT_ENABLED,
+                    "key", QbParams.FEE_CREDIT_VALID_DAYS)),
+                org.assertj.core.groups.Tuple.tuple("switchUndeclared", Map.of("key", "qb.mystery.enabled")));
+        // A parameter QB_SETUP never makes (the manual grant's cap) cannot be one a switch needs.
+        assertThat(QbFirstLaunch.asDeclared()).doesNotContain(QbParams.FEE_CREDIT_MANUAL_MAX);
+    }
+
+    private static List<QbFirstLaunchChecks.Problem> videoWarnings(Map<String, Object> document, String pkg) {
+        FirstLaunchConfig config = config(document);
+        QbPackages.Package read = QbPackages.read(pkg, JSON);
+        return QbFirstLaunchChecks.videos(QbFirstLaunchConfig.of(config), path -> read).warnings();
+    }
+
+    @Test
+    void anotherQuizsForeignVideoAndAHostWithNoVideoAreWarnings() {
+        // The Spring quiz (an ordinary publication) with a YouTube video: a warning, not an error.
+        String spring = "\"materials\": []";
+        String template = template();
+        assertThat(template).contains(spring);
+        String withYoutube = template.replaceFirst(java.util.regex.Pattern.quote(spring), "\"materials\": [{\"kind\": "
+            + "\"VIDEO_LINK\", \"title\": \"Spring\", \"url\": \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"}]");
+        Map<String, Object> document = withSites(valid(), "bilibili,youku,tencent,videos.staging.quizbuks.com");
+        assertThat(codes(check(document, withYoutube, false))).doesNotContain("officialForeignVideo", "foreignVideo");
+        List<QbFirstLaunchChecks.Problem> warnings = videoWarnings(document, withYoutube);
+        assertThat(warnings).extracting(QbFirstLaunchChecks.Problem::code)
+            .containsOnly("foreignVideo", "videoSiteUnused");
+        assertThat(warnings).filteredOn(problem -> problem.code().equals("videoSiteUnused"))
+            .extracting(QbFirstLaunchChecks.Problem::params)
+            .containsExactly(Map.of("host", "videos.staging.quizbuks.com"));
+        // The host the videos are on: no warning of the host; YouTube listed: none at all.
+        assertThat(videoWarnings(withSites(withPlatformMap(officialQuiz("scholar"), null, bothGates()),
+            "youtube,videos.quizbuks.com"), officialWithVideo("https://videos.quizbuks.com/official/scholar.mp4")))
+            .isEmpty();
+        // The run's own warnings include them (the dry run logs them).
+        FirstLaunchConfig config = config(document);
+        QbPackages.Package read = QbPackages.read(withYoutube, JSON);
+        assertThat(QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config), path -> read))
+            .extracting(QbFirstLaunchChecks.Problem::code).contains("foreignVideo", "videoSiteUnused");
+    }
+
+    /** The sample handed to the requester: the official videos' host is the one its sites name. */
+    @Test
+    void theSamplesOfficialVideosPlayInMainlandChina() throws IOException {
+        java.nio.file.Path sample = java.nio.file.Path.of("../../docs/quizbuks/first-launch-sample/first-launch.yml");
+        assertThat(java.nio.file.Files.readString(sample))
+            .contains(QbParams.VIDEO_MAINLAND_SITES + ": bilibili,youku,tencent,videos.quizbuks.com");
+        QbPackages.Package pkg = QbPackages.read(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(
+            "../../docs/quizbuks/first-launch-sample/sponsors/official/package.json")), JSON);
+        ForeignVideos.Accessible sites = ForeignVideos.sites("bilibili,youku,tencent,videos.quizbuks.com");
+        List<String> links = new ArrayList<>();
+        pkg.document().quizzes().forEach(quiz -> {
+            quiz.versions().forEach(version -> links.addAll(QbFirstLaunchChecks.videoLinks(version.file())));
+            if (quiz.current() != null) {
+                links.addAll(QbFirstLaunchChecks.videoLinks(quiz.current()));
+            }
+        });
+        assertThat(links).allSatisfy(url -> assertThat(sites.plays(url)).as(url).isTrue());
     }
 }
