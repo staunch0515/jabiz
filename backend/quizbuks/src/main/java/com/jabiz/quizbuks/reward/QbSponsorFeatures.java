@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Q125 (the requester 2026-12-13): the reward methods and features a Sponsor applies for and their operator opens
- * ({@code qb_sponsor_feature}, one row per Sponsor and item, V170), and the Sponsors whose features were carried over
+ * ({@code qb_sponsor_feature}, one row per Sponsor and item, V174), and the Sponsors whose features were carried over
  * from the gates when this went in ({@code qb_sponsor_feature_carry}). Both are ordinary tables the processes alone
  * write ({@link SponsorFeatureProcesses}); the history is the platform's audit.
  */

@@ -47,7 +47,7 @@ import java.util.Map;
  *       in cash; the result freezes it;</li>
  *   <li>{@value #APPROVAL_RESULT}: run for the approval events, as the system: opens the item, or records the reason,
  *       when the row's own request was decided and the row still hashes as reviewed;</li>
- *   <li>{@value #CARRY}: the one-time carry-over (decision 3): what a Sponsor there was when V170 went in could use
+ *   <li>{@value #CARRY}: the one-time carry-over (decision 3): what a Sponsor there was when V174 went in could use
  *       then is opened ({@link QbSponsorFeatures#CARRIED}); an item of the job {@value #CARRY_JOB}.</li>
  * </ul>
  * Every write takes the Sponsor's account lock first.
@@ -412,7 +412,7 @@ public final class SponsorFeatureProcesses {
     // ---- the carry-over ------------------------------------------------------------------------------------------------
 
     /**
-     * Opens, once, what a Sponsor of the cohort (the {@code qb_sponsor_feature_carry} rows V170 wrote) could use when
+     * Opens, once, what a Sponsor of the cohort (the {@code qb_sponsor_feature_carry} rows V174 wrote) could use when
      * Q125 went in: the items the job's template found ({@code features}), each with a row of its own unless the
      * Sponsor has one already; then marks the Sponsor done with how many it opened. A Sponsor done finds nothing.
      */
