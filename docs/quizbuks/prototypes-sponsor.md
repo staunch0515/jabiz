@@ -28,6 +28,13 @@
 - 缺一两种语言时，摘要下一行灰字（不是链接，不加按钮）：编辑中（S11、S11c）「用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。」缺一种时「用英文的学者看不到：加上英文的版本就能看到（在顶上切到 English 写）。」去处是页顶已有的语言切换；进行中（S12）内容不能改，写「用日文、英文的学者看不到：在「···」里复制成新发布，加上这两种语言的版本就能看到。」日文：「日本語、英語を使うテイカーには表示されません。この 2 つの言語の版を加えると表示されます（上で日本語・English に切り替えて書きます）。」英文：「Takers who use Japanese or English don't see it. Add versions in these two languages and they will (switch to 日本語 or English at the top to write them).」S12 的同一行：日文「…「···」から新しい公開に複製し、この 2 つの言語の版を加えると表示されます。」英文「… Copy it to a new publication from 「···」 and add versions in these two languages, and they will.」
 - 各画板：S11 的例子缺英文，说明改为上面的 scopeHint，绿框「现在满足条件的学者」改为「现在满足条件、用中文或日文的学者」，绿框下加缺英文的灰字。S11c、S12 的例子三种语言都有，摘要照旧；各在受众一行下面加虚线框「另一种：只提供中文时，「谁能看、谁能答」这一行」，写出只有中文时的摘要与灰字。
 
+**主会话 2026-12-15 补齐，依需求方 12-15 的确认（「缺语言时提醒、并说怎样就能看到」）**：版本 `1797268822-27f7`。上面「受众带上语言」的灰字只画了一种情况：知识问答已有这种语言，发布的文字还差（S11 的例子，「在顶上切到 … 写」）。发布只能提供所用知识问答版本有的语言，页顶的语言切换与「名称与封面」的语言勾选也只在版本有这些语言时出现，所以编辑中（S11、S11c）的灰字按情况给出去处：
+- (a) 所用的知识问答版本没有这种语言：「用日文、英文的学者看不到：所用的知识问答还没有这两种语言。先在知识问答里加上（知识问答编辑器顶上切到日本語、English），再在「知识问答」一节换成新的版本，就能看到。」缺一种时写「还没有英文」「切到 English」。日文：「日本語、英語を使うテイカーには表示されません。使っているクイズにこの 2 つの言語がまだありません。クイズに加えてから（クイズ編集の上で日本語・English に切り替え）、「クイズ」の節で新しい版に替えると表示されます。」英文：「Takers who use Japanese or English don't see it: the quiz it uses has no Japanese or English yet. Add them to the quiz (switch to 日本語 or English at the top of the quiz editor), then choose the new version in 「Quiz」, and they will.」
+- (b) 知识问答版本有这种语言，这个发布没勾：「用英文的学者看不到：在「名称与封面」里勾上英文就能看到。」日文：「英語を使うテイカーには表示されません。「名前とカバー」で英語にチェックを入れると表示されます。」英文：「Takers who use English don't see it. Tick English in 「Name and cover」 and they will.」
+- (c) 已勾、文字还差：照上面的说法（「在顶上切到 … 写」）。
+- 几种语言分属不同情况时，每种情况一句。进行中（S12）的「在「···」里复制成新发布，加上…」三种情况都适用，不变。
+- S11（`PubEdit.dc.html`）在绿框下的灰字后加两个虚线框：「另一种：知识问答只有中文时」（「现在满足条件、用中文的学者」与 (a)）、「另一种：知识问答有英文、这个发布没勾英文时」（「现在满足条件、用中文或日文的学者」与 (b)）；画板加高到 2400。其余画板不变。
+
 需求方确认过的发起方页面原型（Design 类 artifact 的画板）是约定，规则同 `docs/quizbuks/prototypes.md` 与 `backend/quizbuks/CLAUDE.md` §5 第一条：开发以登记的版本为准；登记的画板冻结，改动须需求方同意、重新确认，并在这里更新版本与日期（旧行不删，划掉后加新行）。
 
 artifact：发起方页面原型 `41HV3zq4YMVVomUoP9r9zM`（https://claude.ai/artifact/41HV3zq4YMVVomUoP9r9zM，负责会话：发起方页面原型）。画布页「发起方页面（方向 A 案头）」；页「未选的方向 B、C」只作参照，不登记。
