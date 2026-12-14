@@ -1,3 +1,4 @@
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import type { APIRequestContext } from '@playwright/test'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { boardShot } from './boards'
@@ -179,6 +180,12 @@ test.describe('the link of a video that does not play, at 393 px', () => {
     await expect(page.getByTestId('in-app-back')).toContainText('返回')
     expect(page.url()).toBe(address)
     expect(page.context().pages()).toHaveLength(1)
+    // The page area covers the quiz page: its background fully opaque, the view itself at full opacity once open
+    // (a page without a background of its own, or one still loading, never lets the quiz show through).
+    await animationsSettled(page)
+    await expect(view).toHaveCSS('opacity', '1')
+    const background = await page.getByTestId('in-app-page').evaluate((area) => getComputedStyle(area).backgroundColor)
+    expect(background, 'the page area has an opaque background').not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)|transparent/)
     await boardShot(page, '问答页：观看视频在应用内打开（393）', 'VideoLinkInApp-393.png')
     await page.getByTestId('in-app-back').click()
     await expect(view).toHaveCount(0)

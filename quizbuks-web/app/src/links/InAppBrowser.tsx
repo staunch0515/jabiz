@@ -127,7 +127,9 @@ export function InAppBrowser() {
           'gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none sm:max-w-none',
           'data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100')}>
         <DialogTitle className="sr-only">{t('frame.inApp.page', { host })}</DialogTitle>
-        <div className="relative min-h-0 overscroll-contain">
+        {/* Board ④: the page area is opaque, so a page without a background of its own, or one still loading, never
+            lets the page underneath show through (prototype review of #1099). */}
+        <div className="bg-background relative min-h-0 overscroll-contain" data-testid="in-app-page">
           {framed && (
             <iframe key={shown.url.href} src={shown.url.href} title={t('frame.inApp.page', { host })}
               sandbox={PAGE_SANDBOX} referrerPolicy="no-referrer" data-testid="in-app-frame"

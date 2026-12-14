@@ -114,6 +114,18 @@ describe('the in-app view (board ④)', () => {
     expect(screen.getByTestId('in-app-open-browser')).toHaveClass('bg-transparent', 'dark:bg-transparent', 'border-(--qb-outline)', 'size-11', 'rounded-full')
   })
 
+  it('covers the page underneath: the page area is opaque, loading shows ⑦d grey placeholders (prototype review of #1099)', async () => {
+    page('https://videos.example.com/watch')
+    fireEvent.click(screen.getByTestId('link'))
+    await screen.findByTestId('in-app-browser')
+    const area = screen.getByTestId('in-app-page')
+    // The theme's background token, the same in the dark appearance (the token changes, the class does not).
+    expect(area).toHaveClass('bg-background')
+    expect(area).toContainElement(screen.getByTestId('in-app-frame'))
+    expect(screen.getByTestId('in-app-loading')).toHaveClass('bg-background')
+    expect(screen.getByTestId('in-app-frame')).toHaveClass('invisible')
+  })
+
   it('leaves links to the app’s own pages alone', () => {
     page('https://shop.example.com/tea')
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
