@@ -14,7 +14,8 @@ for (const id of brandIds()) {
     const html = maintenancePage(brand)
     // Nothing loaded from elsewhere: the application is down when it is shown.
     assert.deepEqual([...html.matchAll(/(?:src|href)="(?!data:)([^"]*)"/g)].map((m) => m[1]), [])
-    assert.doesNotMatch(html, /@import|url\((?!data:)/)
+    // Nothing fetched: data URIs and the page's own fragments (the mark's gradient) only.
+    assert.doesNotMatch(html, /@import|url\((?!data:|#)/)
     for (const language of LANGUAGES) {
       assert.ok(html.includes(`data-l="${language}"`), `${id}: the ${language} panel`)
       // The tab's title calls the brand by its name in that language (Q61); the page itself shows its mark (㊴).

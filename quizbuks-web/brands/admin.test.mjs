@@ -19,10 +19,11 @@ test('the marks carry the brand\'s colours of both appearances, the dark ones fo
   assert.throws(() => standaloneMark('<svg fill="var(--qb-x)"/>', ':root {}'), /--qb-x/)
 })
 
-// 2026-12-14 (the Sponsor prototype session on #1078): on the back offices' dark frame the three-colour mark's lower
-// field all but vanished; the dark appearance shows the logo set's logo-white, as the apps' dark pages do.
-test('QuizBuks\'s mark in the back offices is the three colours, and logo-white in the dark', () => {
+// 2026-12-14: the back offices' mark is the gradient logo set's, in its colours in both appearances (#1078 gave the
+// dark one its own values; the set keeps the tile in its colours on dark backgrounds).
+test('QuizBuks\'s mark in the back offices is the logo set\'s colours in both appearances', () => {
   const module = decodeURIComponent(adminBrandsModule())
-  assert.match(module, /svg\{--qb-mark-knowledge:#264653;--qb-mark-achievement:#33b977;--qb-mark-learning:#e9c46a\}/)
-  assert.match(module, /prefers-color-scheme: dark\)\{svg\{--qb-mark-knowledge:#ffffff;--qb-mark-achievement:#ffffff;--qb-mark-learning:transparent\}/)
+  const colours = '--qb-mark-from:#2f7355;--qb-mark-to:#7bdca9;--qb-mark-shade:#123f2c;--qb-mark-check:#ffffff'
+  assert.ok(module.includes(`svg{${colours}}`))
+  assert.ok(module.includes(`prefers-color-scheme: dark){svg{${colours}}}`))
 })

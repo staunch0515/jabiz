@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
-import { BRANDS_DIR, brandIds, iconLinks, loadBrand, problems, socialImage } from './brand.mjs'
+import { BRANDS_DIR, brandIds, iconLinks, loadBrand, problems, socialImage, uniqueIds } from './brand.mjs'
 
 const WEB = join(BRANDS_DIR, '..')
 
@@ -123,11 +123,11 @@ test('the support address and the site of a profile are refused when they could 
   assert.deepEqual(found({ siteUrl: 'https://www.example.co.jp', supportEmail: 'help+qb@mail.example.co.jp' }), [])
 })
 
-// 2026-12-14 (the requester: 「quizbuks的logo更换成这一套。」): QuizBuks's pages take the logo set's favicons and its
-// social preview; a profile without them (sample) keeps its app icon.
+// 2026-12-14 (the requester: 「logo全部更新成这一套。这套的颜色和现在页面的样式是一致的。」): QuizBuks's pages take the
+// logo set's favicons and its social preview; a profile without them (sample) keeps its app icon.
 test('the pages link the logo set\'s favicons and social preview when the profile has them', () => {
   assert.deepEqual(iconLinks(loadBrand('quizbuks'), '/taker/'), [
-    '<link rel="icon" href="/taker/favicon.ico" sizes="48x48" />',
+    '<link rel="icon" href="/taker/favicon.ico" sizes="32x32" />',
     '<link rel="icon" href="/taker/favicon.svg" type="image/svg+xml" />',
     '<link rel="apple-touch-icon" href="/taker/apple-touch-icon.png" />',
   ])
@@ -139,20 +139,25 @@ test('the pages link the logo set\'s favicons and social preview when the profil
   assert.equal(socialImage(loadBrand('sample')), 'icon-512.png')
 })
 
-test('QuizBuks\'s mark is the logo set\'s three paths, in its colours on the light page and logo-white on the dark', () => {
+test('QuizBuks\'s mark is the logo set\'s logo-tight, its colours the set\'s in both appearances', () => {
   const mark = readFileSync(join(BRANDS_DIR, 'quizbuks', 'mark.svg'), 'utf8')
-  const set = readFileSync(join(BRANDS_DIR, 'quizbuks', 'source', 'checkmark-logo', 'svg', 'logo-tight.svg'), 'utf8')
+  const set = readFileSync(join(BRANDS_DIR, 'quizbuks', 'source', 'quizbuks-logo', 'svg', 'logo-tight.svg'), 'utf8')
   const paths = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
   assert.deepEqual(paths(mark), paths(set))
-  const colours = { 'qb-mark-knowledge': '#264653', 'qb-mark-achievement': '#33b977', 'qb-mark-learning': '#e9c46a' }
-  const white = { 'qb-mark-knowledge': '#ffffff', 'qb-mark-achievement': '#ffffff', 'qb-mark-learning': 'transparent' }
+  assert.equal(/viewBox="([^"]+)"/.exec(mark)[1], /viewBox="([^"]+)"/.exec(set)[1])
+  const colours = { 'qb-mark-from': '#2f7355', 'qb-mark-to': '#7bdca9', 'qb-mark-shade': '#123f2c', 'qb-mark-check': '#ffffff' }
+  for (const [token, colour] of Object.entries(colours)) assert.ok(set.toLowerCase().includes(`"${colour}"`), token)
   for (const file of ['brand.css', 'site.css']) {
     const css = readFileSync(join(BRANDS_DIR, 'quizbuks', file), 'utf8')
     for (const [token, colour] of Object.entries(colours)) assert.equal(tokens(css, 'light')[token], colour, `${file} ${token}`)
   }
-  const site = tokens(readFileSync(join(BRANDS_DIR, 'quizbuks', 'site.css'), 'utf8'), 'dark')
-  for (const [token, colour] of Object.entries(white)) assert.equal(site[token], colour, `site.css dark ${token}`)
   const app = readFileSync(join(BRANDS_DIR, 'quizbuks', 'brand.css'), 'utf8')
   const dark = app.slice(app.indexOf('.dark'))
-  for (const [token, colour] of Object.entries(white)) assert.match(dark, new RegExp(`--${token}: ${colour};`), `brand.css dark ${token}`)
+  for (const [token, colour] of Object.entries(colours)) assert.match(dark, new RegExp(`--${token}: ${colour};`), `brand.css dark ${token}`)
+})
+
+test('each copy of a mark on a page has ids of its own', () => {
+  const svg = '<svg><linearGradient id="g"/><path fill="url(#g)"/></svg>'
+  assert.equal(uniqueIds(svg, 'm2'), '<svg><linearGradient id="g-m2"/><path fill="url(#g-m2)"/></svg>')
+  assert.equal(uniqueIds('<svg><path/></svg>', 'm1'), '<svg><path/></svg>')
 })

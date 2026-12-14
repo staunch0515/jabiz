@@ -1,5 +1,5 @@
 import { cn } from '@jabiz/ui'
-import type { SVGProps } from 'react'
+import { useState, type SVGProps } from 'react'
 import mark from '@qb-brand/mark.svg?raw'
 
 /*
@@ -27,11 +27,24 @@ export function Wordmark({ className, name, compact }: { className?: string; nam
   )
 }
 
+let marks = 0
+
+/**
+ * The mark with ids of its own (its gradient's): a page shows it several times, some copies hidden at a width, and
+ * two elements with one id would let a hidden copy's gradient blank the others.
+ */
+export function markWithIds(suffix: string) {
+  const ids = [...mark.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id)
+  return ids.reduce((svg, id) =>
+    svg.replaceAll(`id="${id}"`, `id="${id}-${suffix}"`).replaceAll(`url(#${id})`, `url(#${id}-${suffix})`), mark)
+}
+
 /** The brand profile's mark (its own SVG, written at build time, never anyone's input). */
 export function BrandMark({ className }: { className?: string }) {
+  const [svg] = useState(() => markWithIds(`m${++marks}`))
   return (
     <span aria-hidden className={cn('block [&>svg]:size-full', className)} data-testid="brand-mark"
-      dangerouslySetInnerHTML={{ __html: mark }} />
+      dangerouslySetInnerHTML={{ __html: svg }} />
   )
 }
 
