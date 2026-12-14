@@ -182,8 +182,8 @@ public final class SponsorFeatureProcesses {
                 + "carried over; apply in a minute", Map.of()));
         }
         EntityInstance row = first(ctx, ROW);
-        if (row != null && QbSponsorFeatures.GRANTED.equals(row.get("status")) || givenAlready(ctx, input.feature(),
-            firstLaunch)) {
+        boolean openAlready = row != null && QbSponsorFeatures.GRANTED.equals(row.get("status"));
+        if (openAlready || givenAlready(ctx, input.feature(), firstLaunch)) {
             problems.add(new Violation("feature", SponsorFeatureCodes.GRANTED, "The item is open already",
                 Map.of("feature", input.feature())));
         }
