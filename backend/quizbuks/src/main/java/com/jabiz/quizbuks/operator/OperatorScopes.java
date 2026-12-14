@@ -61,6 +61,8 @@ public final class OperatorScopes {
         // Q88a: a sponsor's own certifications.
         fields.put(com.jabiz.quizbuks.certification.QbSponsorCertifications.CERTIFICATION, "sponsorId");
         fields.put(QbSponsorPages.PAGE, "userId");
+        // Q125: a Sponsor's applications for reward methods and features (O2 「开通申请」).
+        fields.put(com.jabiz.quizbuks.reward.QbSponsorFeatures.FEATURE, "userId");
         fields.put(QbSponsorProducts.PRODUCT, "userId");
         fields.put(QbSponsorProducts.QUIZ_LINK, "ownerId");
         // F-C1: a sponsor's asset library and where its assets were copied to.

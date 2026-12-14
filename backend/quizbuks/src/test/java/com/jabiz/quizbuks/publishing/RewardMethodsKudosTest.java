@@ -24,10 +24,10 @@ class RewardMethodsKudosTest {
     void offTakesThePlatformMethodAwayWhateverGaveIt() {
         assertThat(RewardMethod.withKudosSwitch(ALL, values(false), false))
             .containsExactly("SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE");
-        // By the default, by the sponsor's own setting, and by a lit gate: all three sources go through the same list.
+        // By the default, by the sponsor's own setting, and opened by the operator (Q125): all three go through one list.
         List<String> byDefault = RewardMethod.available(List.of("PLATFORM"), List.of(), new HashSet<>());
         List<String> byOwn = RewardMethod.available(List.of(), List.of("PLATFORM", "SPONSOR_CASH"), new HashSet<>());
-        List<String> byGate = RewardMethod.available(List.of(), List.of(), new HashSet<>(List.of(QbParams.TREE_GATE_OFFLINE_REDEEM)));
+        List<String> byGate = RewardMethod.available(List.of(), List.of(), new HashSet<>(List.of("OFFLINE_REDEEM")));
         assertThat(RewardMethod.withKudosSwitch(byDefault, values(false), false)).isEmpty();
         assertThat(RewardMethod.withKudosSwitch(byOwn, values(false), false)).containsExactly("SPONSOR_CASH");
         assertThat(RewardMethod.withKudosSwitch(byGate, values(false), false)).containsExactly("OFFLINE_REDEEM");

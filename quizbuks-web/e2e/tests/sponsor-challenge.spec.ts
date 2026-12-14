@@ -12,10 +12,10 @@ import {
 
 /*
  * The first launch's loop, step 6 (docs/quizbuks/first-launch-spec.md F-S4, F-S4c): the platform makes a template
- * Sponsors light, with a node that opens digital prizes and grants granted credit; an operator copies it and puts it in
- * effect; its direct Sponsor publishes a challenge on the node; another Sponsor of the operator answers it on the
- * "challenges" tab and passes: the node is lit, digital prizes may be given, the granted credit is in the account. A
- * Sponsor who does not pass is told to wait for the next challenge; a Taker cannot start a challenge at all.
+ * Sponsors light, with a node that grants granted credit (since Q125 it opens no reward method); an operator copies it
+ * and puts it in effect; its direct Sponsor publishes a challenge on the node; another Sponsor of the operator answers
+ * it on the "challenges" tab and passes: the node is lit, the granted credit is in the account. A Sponsor who does not
+ * pass is told to wait for the next challenge; a Taker cannot start a challenge at all.
  */
 test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
@@ -55,7 +55,7 @@ async function template(request: APIRequestContext) {
   await expect.poll(async () => (await query(request, writer, 'qb.admin.trees', {}))
     .find((row) => row.treeId === tree.treeId)?.currentVersionId ?? null,
   { message: 'the template is in effect', timeout: 30_000 }).not.toBeNull()
-  // Lighting the node opens digital prizes (F-S4b's gate).
+  // F-S4b's gate pointed at the node: since Q125 lighting it opens nothing (the test checks so).
   await setControlledParam(request, 'qb.tree.gate.digital-prize-node', `${tree.treeId}/${node}`,
     { type: 'text', maxLength: 73 })
   return { treeId: String(tree.treeId), node }
@@ -70,7 +70,7 @@ async function sponsorOf(request: APIRequestContext, operatorId: string, name: s
   return { ...sponsor, token: await tokenOf(request, sponsor.email, PASSWORD, 'sponsor') }
 }
 
-test('a Sponsor passes a challenge: the node is lit, digital prizes open, the granted credit arrives',
+test('a Sponsor passes a challenge: the node is lit, the granted credit arrives, digital prizes stay closed (Q125)',
   async ({ page, request }) => {
     test.setTimeout(300_000)
     const made = await template(request)
@@ -120,14 +120,14 @@ test('a Sponsor passes a challenge: the node is lit, digital prizes open, the gr
     const result = page.getByTestId('challenge-result')
     await expect(result).toHaveAttribute('data-passed', 'true')
     await expect(result.getByTestId('challenge-grant')).toBeVisible({ timeout: 60_000 })
-    await expect(result.getByTestId('challenge-gate')).toContainText('digital prizes')
     await expectAccessible(page, 'sponsor challenge passed')
-    // The Sponsor may now give digital prizes, and the granted credit is a lot of their platform fee account.
-    await expect.poll(async () => String((await query(request, sponsor.token, 'qb.sponsor.reward-methods', {}))[0]
-      ?.methods ?? '').split(','), { timeout: 30_000 }).toContain('DIGITAL_PRIZE')
+    // The granted credit is a lot of their platform fee account. Q125 (the requester 2026-12-13): the lit node no
+    // longer opens digital prizes, though the old gate still names it; only the operator opens them on application.
     await expect.poll(async () => (await query(request, sponsor.token, 'qb.sponsor.fee-account-lots', {}))
       .some((row) => row.subAccount === 'FEE_CREDIT' && Number(row.remaining) === GRANT), { timeout: 30_000 })
       .toBe(true)
+    expect(String((await query(request, sponsor.token, 'qb.sponsor.reward-methods', {}))[0]?.methods ?? '')
+      .split(',')).not.toContain('DIGITAL_PRIZE')
 
     // Another Sponsor who does not pass is told to wait for the next challenge.
     const other = await sponsorOf(request, operator.operatorId, 'Kei')

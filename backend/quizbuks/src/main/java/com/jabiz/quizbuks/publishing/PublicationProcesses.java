@@ -844,7 +844,8 @@ public final class PublicationProcesses {
         List<UUID> tierIds) {
         List<TierCoverage.Tier> ranges = tiers.stream().map(TierPlan::tier).toList();
         List<Violation> problems = new ArrayList<>(PublicationReadiness.check(PublicationEditing.draftOf(values),
-            ranges, PublicationEditing.snapshot(version), ctx.opTime(), PublicationEditing.maxRewardPerAttempt(ctx),
+            ranges, PublicationEditing.snapshot(version), ctx.opTime(),
+            PublicationEditing.maxRewardPerAttempt(ctx, values.get("rewardMethod")),
             PublicationEditing.rewardOptional(ctx, publicationId, values.get("treeNodeId"))));
         // F-S2b1: the node it is bound to.
         problems.addAll(PublicationNodes.problems(ctx, ctx.request().actorId(), (String) values.get("treeId"),

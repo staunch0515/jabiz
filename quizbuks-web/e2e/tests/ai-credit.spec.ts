@@ -1,4 +1,4 @@
-import { aiReady, quizForAi } from './ai'
+import { aiOpened, aiReady, quizForAi } from './ai'
 import { approvedSponsor } from './publishing'
 import { expect, expectAccessible, openArea, prepareQuizbuks, setAppearance, signIn, test, unique } from './support'
 import { fund } from './wallet'
@@ -24,6 +24,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await setAppearance(page, appearance)
       const sponsor = await approvedSponsor(request, 'Ada')
       await fund(request, sponsor.token, 20_000)
+      await aiOpened(request, sponsor.token)
       const quizId = await quizForAi(request, sponsor.token, unique('AI credit quiz '))
       await signIn(page, '/sponsor/', sponsor.email)
       // Signed in once the home is drawn (a navigation before that would land on the sign-in page).

@@ -1,6 +1,5 @@
 package com.jabiz.quizbuks.it;
 
-import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.benefit.BenefitCodes;
 import com.jabiz.quizbuks.benefit.IncidentProcesses;
@@ -49,10 +48,9 @@ class BenefitSuspendIT extends TreeItSupport {
             QbPermissions.ADMIN_PUBLICATION_READ);
     }
 
-    /** F-S2c: the benefit role opened as production opens it: the gate's node lit by the user. */
+    /** Q125: the benefit role opened as the operator's review opens it. */
     private void grant(String userId, String role) {
-        unlock(role.equals("BENEFIT_PROVIDER") ? QbParams.TREE_GATE_BENEFIT_PROVIDER : QbParams.TREE_GATE_BENEFIT_SPONSOR,
-            userId);
+        openFeatures(userId, role);
     }
 
     private record Setting(String shop, String maker, String purchaseId) {}

@@ -6,7 +6,7 @@ import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
-import com.jabiz.quizbuks.tree.TreeGates;
+import com.jabiz.quizbuks.reward.SponsorFeatureGrants;
 import com.jabiz.quizbuks.identity.AccountCodes;
 import com.jabiz.quizbuks.identity.AccountEditing;
 import com.jabiz.quizbuks.identity.CallerChecks;
@@ -32,7 +32,7 @@ final class BenefitSteps {
     static final String OUTPUT = "output";
     static final String FILES = "benefitFiles";
     static final String OTHER_BAN = "otherBan";
-    /** The key prefix of {@link TreeGates#load} for the benefits' gates. */
+    /** The key prefix of the benefit roles' grants ({@link SponsorFeatureGrants#load}). */
     private static final String GATE = "benefit.gate.";
 
     private BenefitSteps() {}
@@ -51,18 +51,19 @@ final class BenefitSteps {
     }
 
     /**
-     * Reads whether the caller has the benefit role {@code gate} (F-S2c: one of {@code QbParams.TREE_GATE_BENEFIT_*},
-     * the node whose lighting unlocks it, {@link TreeGates}).
+     * Reads whether the caller's operator opened the benefit role {@code feature} for them (Q125, the requester
+     * 2026-12-13: {@code BENEFIT_PROVIDER} or {@code BENEFIT_SPONSOR}, applied for in the Sponsor profile; before it,
+     * F-S2c, a node lit on the Takers' map opened it).
      */
-    static <I, O> void loadGate(ProcessDefinitionBuilder<I, O, ProcessContext> pb, String gate) {
-        TreeGates.load(pb, gate, GATE, ctx -> true);
+    static <I, O> void loadGate(ProcessDefinitionBuilder<I, O, ProcessContext> pb, String feature) {
+        SponsorFeatureGrants.load(pb, GATE + feature);
     }
 
-    /** 422 {@code QB_BENEFIT_NOT_CERTIFIED} when the caller has not unlocked the benefit role {@code gate}. */
-    static void requireGate(ProcessContext ctx, String gate) {
-        if (!TreeGates.isOpen(ctx, gate, GATE)) {
+    /** 422 {@code QB_BENEFIT_NOT_CERTIFIED} when the caller's operator has not opened the benefit role {@code feature}. */
+    static void requireGate(ProcessContext ctx, String feature) {
+        if (!SponsorFeatureGrants.has(ctx, GATE + feature, feature)) {
             throw new BusinessRuleViolationException(new Violation(null, BenefitCodes.NOT_CERTIFIED,
-                "Light the knowledge map's node that unlocks " + gate + " first", Map.of("gate", gate)));
+                "Apply for " + feature + " in the Sponsor profile first", Map.of("feature", feature)));
         }
     }
 

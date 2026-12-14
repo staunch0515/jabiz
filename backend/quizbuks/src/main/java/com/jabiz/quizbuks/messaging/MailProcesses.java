@@ -104,6 +104,9 @@ public final class MailProcesses {
     public static final String FEE_INVOICE_VOIDED_CONSUMER = "qb.mail-fee-invoice-voided";
     public static final String FEE_CREDIT = "QB_MAIL_FEE_CREDIT";
     public static final String FEE_CREDIT_EXPIRING_CONSUMER = "qb.mail-fee-credit-expiring";
+    /** Q125: the operator opened a Sponsor's reward method or feature, or sent the application back. */
+    public static final String SPONSOR_FEATURE = "QB_MAIL_SPONSOR_FEATURE";
+    public static final String SPONSOR_FEATURE_CONSUMER = "qb.mail-sponsor-feature";
 
     /** The hourly per-sponsor job that sends the deferred short-of-funds mail once their window has passed. */
     public static final String FUNDS_SHORT_JOB = "qb.mail-funds-short-due";
@@ -163,6 +166,9 @@ public final class MailProcesses {
      * @param count     how many lots
      * @param expiresAt when the first of them expires
      */
+    /** Q125: an application decided; the row is read again (the event only names it). */
+    public record SponsorFeatureMailInput(@NotBlank String featureRowId, @NotNull Instant occurredAt) {}
+
     public record FeeCreditMailInput(@NotBlank String sponsorId, @NotBlank String amount, @NotNull Integer count,
         @NotBlank String expiresAt, String inAiCredit, @NotNull Instant occurredAt) {}
 
@@ -618,6 +624,41 @@ public final class MailProcesses {
         return new FeeCreditMailInput(text(event, "sponsorId"), text(event, "amount"),
             count == null ? null : Integer.valueOf(String.valueOf(count)), text(event, "expiresAt"),
             text(event, "inAiCredit"), event.createdTime());
+    }
+
+    // ---- Q125: reward methods and features ------------------------------------------------------------------------
+
+    /**
+     * Mails a Sponsor that their operator opened the item they applied for, or sent it back with the reason (board S30–32:
+     * 「结果也寄邮件给你」). The outcome, the item and the reason come from the row as it is now, not from the event: a row
+     * applied for again since is mailed for nothing (PENDING).
+     */
+    public static ProcessDefinition<SponsorFeatureMailInput, MailOutput, ProcessContext> sponsorFeature(
+        MessageCatalog messages) {
+        return define(SPONSOR_FEATURE, "Mails a Sponsor that the reward method or feature they applied for was opened, "
+                + "or why not.", SponsorFeatureMailInput.class, SponsorFeatureMailInput::occurredAt, pb -> pb
+                .step("Load the application", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.reward.QbSponsorFeatures.DEFAULT_DATASET, ctx -> byId("featureRowId",
+                        input(ctx, SponsorFeatureMailInput.class).featureRowId()), RECORD))
+                .step("Load the Sponsor", loadUser(ctx -> record(ctx) == null ? null : record(ctx).get("userId"))),
+            ctx -> {
+                EntityInstance row = record(ctx);
+                if (row == null) {
+                    return;
+                }
+                String feature = text(messages, ctx, "qb.sponsor-feature.name." + row.get("feature"));
+                if (com.jabiz.quizbuks.reward.QbSponsorFeatures.GRANTED.equals(row.get("status"))) {
+                    decide(ctx, NotificationMails.SPONSOR_FEATURE_GRANTED, Map.of("feature", feature));
+                } else if (com.jabiz.quizbuks.reward.QbSponsorFeatures.REJECTED.equals(row.get("status"))) {
+                    Object reason = row.get("rejectReason");
+                    decide(ctx, NotificationMails.SPONSOR_FEATURE_REJECTED, Map.of("feature", feature,
+                        "reason", reason == null ? "" : String.valueOf(reason)));
+                }
+            }, messages, NotificationMails.SPONSOR_FEATURE_GRANTED, NotificationMails.SPONSOR_FEATURE_REJECTED);
+    }
+
+    static SponsorFeatureMailInput sponsorFeatureInput(DomainEvent event) {
+        return new SponsorFeatureMailInput(text(event, "featureRowId"), event.createdTime());
     }
 
     // ---- publications ----------------------------------------------------------------------------------------------

@@ -152,6 +152,7 @@ export const QUEUE = {
   publications: ['qb-ext', 'queue', 'publications'],
   sponsors: ['qb-ext', 'queue', 'sponsors'],
   sponsorPages: ['qb-ext', 'queue', 'sponsor-pages'],
+  featureApplications: ['qb-ext', 'queue', 'feature-applications'],
   sponsorProducts: ['qb-ext', 'sponsor-products'],
   abuseReports: ['qb-ext', 'abuse-reports'],
   region: ['qb-ext', 'region'],

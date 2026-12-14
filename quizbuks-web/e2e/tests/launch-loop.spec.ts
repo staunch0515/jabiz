@@ -483,7 +483,7 @@ test.describe.serial('the first launch\'s loop', () => {
       }
     })
 
-  test('6b. a Sponsor of the operator lights the platform\'s template on the challenges tab: credit and digital prizes',
+  test('6b. a Sponsor of the operator lights the platform\'s template on the challenges tab: credit, no prizes opened',
     async ({ page, request }) => {
       test.setTimeout(STEP_TIMEOUT_MS)
       const { operator, rin } = loop
@@ -496,7 +496,8 @@ test.describe.serial('the first launch\'s loop', () => {
         await setControlledParam(request, 'qb.tree.grant.max-per-node', String(GRANT),
           { type: 'monetary', currency: 'JPY', scale: 0 })
         await setControlledParam(request, 'qb.fee-credit.grant.enabled', 'true')
-        // The platform's template Sponsors light: one node, granting credit and opening digital prizes.
+        // The platform's template Sponsors light: one node granting credit. The old gate names it; since Q125 it
+        // opens nothing.
         const template = await platformMap(request, 'SPONSOR', unique('Sponsor skills certificate '), GRANT)
         await setControlledParam(request, 'qb.tree.gate.digital-prize-node', `${template.treeId}/${template.node}`,
           { type: 'text', maxLength: 73 })
@@ -537,15 +538,15 @@ test.describe.serial('the first launch\'s loop', () => {
         const result = page.getByTestId('challenge-result')
         await expect(result).toHaveAttribute('data-passed', 'true')
         await expect(result.getByTestId('challenge-grant')).toBeVisible({ timeout: 60_000 })
-        await expect(result.getByTestId('challenge-gate')).toContainText('digital prizes')
         await accessibleInBoth(page, 'sponsor challenge passed')
 
-        // The node is lit: digital prizes are open to Chika, and the credit is a lot of her platform fee account.
-        await expect.poll(async () => String((await query(request, chika.token, 'qb.sponsor.reward-methods', {}))[0]
-          ?.methods ?? '').split(','), { timeout: 30_000 }).toContain('DIGITAL_PRIZE')
+        // The node is lit: the credit is a lot of her platform fee account. Q125 (the requester 2026-12-13): lighting
+        // no longer opens digital prizes; only her operator opens them on application.
         await expect.poll(async () => (await query(request, chika.token, 'qb.sponsor.fee-account-lots', {}))
           .some((row) => row.subAccount === 'FEE_CREDIT' && Number(row.remaining) === GRANT), { timeout: 30_000 })
           .toBe(true)
+        expect(String((await query(request, chika.token, 'qb.sponsor.reward-methods', {}))[0]?.methods ?? '')
+          .split(',')).not.toContain('DIGITAL_PRIZE')
 
         // Another Sponsor who answers wrong is told to wait for the next challenge.
         const kei = await sponsorOfOperator(request, operator.operatorId, 'Kei')

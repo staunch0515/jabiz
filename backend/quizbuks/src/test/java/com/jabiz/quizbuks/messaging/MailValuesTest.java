@@ -75,7 +75,7 @@ class MailValuesTest {
 
     @Test
     void onlyTheSponsorsSixNotificationsMayBeTurnedOffAndOnlyAtTheSponsorConsole() {
-        assertThat(NotificationMails.ALL).hasSize(19);
+        assertThat(NotificationMails.ALL).hasSize(21);
         assertThat(NotificationMails.ALL).filteredOn(MailTemplate::unsubscribable).extracting(MailTemplate::name)
             .containsExactly("qb.fee-credit.expiring", "qb.publication.funds-short", "qb.publication.ended",
                 "qb.publication.exposure-low", "qb.prize-claim.waiting", "qb.conversation.new");
@@ -86,6 +86,6 @@ class MailValuesTest {
         });
         // The transactional ones are always sent and name no entry (entries mean nothing for them, D49 item 5).
         assertThat(NotificationMails.ALL).filteredOn(template -> template.category() == MailCategory.TRANSACTIONAL)
-            .hasSize(13).allSatisfy(template -> assertThat(template.entries()).isEmpty());
+            .hasSize(15).allSatisfy(template -> assertThat(template.entries()).isEmpty());
     }
 }

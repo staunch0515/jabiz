@@ -63,6 +63,10 @@ export const TEMPLATE = {
   referrals: 'qb.admin.referrals',
   /** Sponsors' pages (Q60a-3): the list, the review queue and one page (an operator's own sponsors' only). */
   sponsorPages: 'qb.admin.sponsor-pages',
+  /** Q125 (board O2): the Sponsors' applications for reward methods and features, and one with its facts. */
+  featureApplications: 'qb.operator.feature-applications',
+  /** Q125: the platform's read-only view of the applications across operators (F-S1b). */
+  featureApplicationsAcross: 'qb.admin.feature-applications',
   /** Sponsors' products (Q60b-3), the list and one sponsor's (an operator's own sponsors' only). */
   sponsorProducts: 'qb.admin.sponsor-products',
   /** Q49a: the reported publications, with their reports counted by reason. */
@@ -473,6 +477,9 @@ export const DICTIONARY = {
   packageImportMode: 'urn:jabiz:dict:quizbuks:package-import-mode',
   packageImportStatus: 'urn:jabiz:dict:quizbuks:package-import-status',
   sponsorPageStatus: 'urn:jabiz:dict:quizbuks:sponsor-page-status',
+  /** Q125: the reward methods and features one applies for, and an application's state. */
+  sponsorFeature: 'urn:jabiz:dict:quizbuks:sponsor-feature',
+  sponsorFeatureStatus: 'urn:jabiz:dict:quizbuks:sponsor-feature-status',
   sponsorProductStatus: 'urn:jabiz:dict:quizbuks:sponsor-product-status',
   reportReason: 'urn:jabiz:dict:quizbuks:report-reason',
   reportStatus: 'urn:jabiz:dict:quizbuks:report-status',
@@ -651,6 +658,21 @@ export const AVATAR_VARIANTS = ['w128', 'w256']
 /** The widths the policy `qb.sponsor-page-image` keeps (a sponsor page's cover, Q60a; its logo is the avatar, Q65b). */
 export const SPONSOR_PAGE_IMAGE_VARIANTS = ['w256', 'w640', 'w1280']
 
+/** Q125: the operator's cash limit, set on an application for cash before it is opened. */
+export const FEATURE_PROCESS = {
+  limitSet: 'QB_SPONSOR_FEATURE_LIMIT_SET',
+} as const
+
+/** Q125: an application waiting for its review; the item that takes a cash limit. */
+export const SPONSOR_FEATURE_PENDING = 'PENDING'
+export const SPONSOR_FEATURE_CASH = 'SPONSOR_CASH'
+
+/**
+ * The platform's decision on an approval request. Q125's board O2 decides with two buttons of its own in place of the
+ * `ApprovalPanel`, through the same process.
+ */
+export const APPROVAL_PROCESS = 'APPROVAL_DECIDE'
+
 /** Taking a sponsor's page down (Q60a): headquarters', and an operator's for the sponsors it looks after. */
 export const SPONSOR_PAGE_PROCESS = {
   takedown: 'QB_SPONSOR_PAGE_TAKEDOWN',
@@ -743,6 +765,9 @@ export const PATH = {
   sponsor: (userId: string) => `/qb/reviews/sponsors/${encodeURIComponent(userId)}`,
   /** Sponsors' pages (Q60a-3): every one, and one page's content, review and takedown. */
   sponsorPages: '/qb/sponsor-pages',
+  /** Q125: one application for a reward method or feature (the queue is a tab of the reviews). */
+  /** Q125 (board O2): an application, chosen in the queue of the reviews' tab. */
+  featureApplication: (featureRowId: string) => `/qb/reviews?tab=features&item=${encodeURIComponent(featureRowId)}`,
   sponsorPage: (userId: string) => `/qb/sponsor-pages/${encodeURIComponent(userId)}`,
   /** Sponsors' products (Q60b-3), to take down and put back. */
   sponsorProducts: '/qb/sponsor-products',
