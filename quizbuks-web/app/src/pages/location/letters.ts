@@ -2,8 +2,10 @@
  * The lists of countries and cities under their letters, with a column of letters to jump by (boards ㉟c ㉟d). In
  * Chinese a name's letter is the first letter of its pinyin; without pinyin data, it is found by the collation, which
  * orders Chinese by pinyin: the last of these characters (the first of each letter's syllables) not after the name's
- * first gives its letter. In English and Japanese the letter is the English name's (a Japanese list of kana rows would
- * need every name's reading).
+ * first gives its letter. In English the letter is the English name's. In Japanese a name goes under its kana row (ア, カ,
+ * サ …, as a Japanese reader looks a country up), by the first kana of its reading (`kanaRow`): a name in katakana is its
+ * own reading; one that starts with kanji needs its reading given (the main session 2026-12-15: the English letters with
+ * Japanese names under them read as a jumble).
  */
 
 const PINYIN_FIRSTS: readonly [string, string][] = [
@@ -30,6 +32,30 @@ export function pinyinLetter(name: string): string {
     else break
   }
   return letter
+}
+
+const KANA_ROWS = ['ア', 'カ', 'サ', 'タ', 'ナ', 'ハ', 'マ', 'ヤ', 'ラ', 'ワ'] as const
+const NEXT_ROW = ['カ', 'サ', 'タ', 'ナ', 'ハ', 'マ', 'ヤ', 'ラ', 'ワ', 'ン'] as const
+
+/**
+ * The kana row of a reading (its first kana, in hiragana or katakana; voiced and small ones go with their plain kana):
+ * ア … ワ, or `#` when it does not start with kana.
+ */
+export function kanaRow(reading: string): string {
+  const first = reading.trim().normalize('NFD').charAt(0)
+  // Hiragana as katakana; the small kana are just before their plain ones, so they fall into the same row.
+  const kana = first >= '\u3041' && first <= '\u3096' ? String.fromCharCode(first.charCodeAt(0) + 0x60) : first
+  if (kana < '\u30a1' || kana > '\u30fa') return '#'
+  for (let i = 0; i < KANA_ROWS.length; i += 1) {
+    if (kana < NEXT_ROW[i]!) return KANA_ROWS[i]!
+  }
+  // ン, ヴ's forms (ヷ–ヺ) after it: ワ's row.
+  return 'ワ'
+}
+
+/** The name of a kana row's section: ア行, カ行 …; any other letter as it is. */
+export function rowLabel(letter: string): string {
+  return (KANA_ROWS as readonly string[]).includes(letter) ? `${letter}行` : letter
 }
 
 /** One letter's part of a list. */

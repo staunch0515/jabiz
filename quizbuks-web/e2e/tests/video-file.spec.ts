@@ -1,5 +1,7 @@
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import type { APIRequestContext } from '@playwright/test'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
+import { boardShot } from './boards'
 import { fundedSponsor, searchHome, taker, untilLive } from './play'
 import { MISSING_VIDEO_FILE as MISSING, VIDEO_FILE as FILE, videoServer } from './video-server'
 
@@ -133,4 +135,62 @@ test('a video file that does not open falls back to its cover', async ({ page, r
   await expect(card.getByTestId('feed-card-open-video')).toHaveCount(0)
   await expect(page.getByTestId('video-stage-file')).toHaveCount(0)
   await expectAccessible(page, 'app home video file that does not open')
+})
+
+/*
+ * The main session 2026-12-15: on the start page, a video that does not play here is a link in its rounded frame; its
+ * text and ↗ stood against the frame's left edge, under the corner. The link is the frame's whole width, its content
+ * in the middle. At 393 px in Chinese, for the pull request's table.
+ */
+test.describe('the link of a video that does not play, at 393 px', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 393, height: 852 } })
+
+  test('is the frame\'s whole width with its text in the middle', async ({ page, request }) => {
+    test.setTimeout(120_000)
+    await videoServer(page)
+    const sponsor = await fundedSponsor(request)
+    const { publicationId } = await livePublication(request, sponsor, MISSING, null, false)
+    const me = await taker(request, 'Vic')
+    await untilLive(request, me.token, publicationId)
+    await signIn(page, '/taker/', me.email)
+    await page.goto(`/taker/p/${publicationId}`)
+    const link = page.getByTestId('materials').getByTestId('material-link')
+    await expect(link).toContainText('观看视频')
+    const frame = (await link.locator('xpath=..').boundingBox())!
+    const box = (await link.boundingBox())!
+    expect(Math.abs(box.x - frame.x)).toBeLessThanOrEqual(1.5)
+    expect(Math.abs(box.width - frame.width)).toBeLessThanOrEqual(3)
+    // From the text's start to the ↗'s end, centred in the frame (the hidden "new tab" words are not drawn).
+    const text = await link.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNode(element.childNodes[0]!)
+      return { left: range.getBoundingClientRect().left, right: element.querySelector('svg')!.getBoundingClientRect().right }
+    })
+    expect(text.left).toBeGreaterThan(frame.x + 16)
+    expect(Math.abs((text.left + text.right) / 2 - (frame.x + frame.width / 2))).toBeLessThanOrEqual(4)
+    await link.scrollIntoViewIfNeeded()
+    await expectAccessible(page, 'app start page with a video link that does not play')
+    await boardShot(page, '问答页：不能在应用内播放的视频（393）', 'VideoLinkCentred-393.png')
+
+    // Board ④: the link opens inside the App, 「× 返回…」 at the bottom; nothing leaves it.
+    const address = page.url()
+    await link.click()
+    const view = page.getByTestId('in-app-browser')
+    await expect(view).toBeVisible()
+    await expect(page.getByTestId('in-app-back')).toContainText('返回')
+    expect(page.url()).toBe(address)
+    expect(page.context().pages()).toHaveLength(1)
+    // The page area covers the quiz page: its background fully opaque, the view itself at full opacity once open
+    // (a page without a background of its own, or one still loading, never lets the quiz show through).
+    await animationsSettled(page)
+    await expect(view).toHaveCSS('opacity', '1')
+    const background = await page.getByTestId('in-app-page').evaluate((area) => getComputedStyle(area).backgroundColor)
+    expect(background, 'the page area has an opaque background').not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)|transparent/)
+    // The other site's canvas is white in both appearances (boardShot's dark copy shows it); the bar follows.
+    await expect(page.getByTestId('in-app-frame')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await boardShot(page, '问答页：观看视频在应用内打开（393）', 'VideoLinkInApp-393.png')
+    await page.getByTestId('in-app-back').click()
+    await expect(view).toHaveCount(0)
+    expect(page.url()).toBe(address)
+  })
 })

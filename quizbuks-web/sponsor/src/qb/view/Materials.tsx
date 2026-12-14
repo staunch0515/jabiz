@@ -48,14 +48,20 @@ export function safeLink(url: string | null): string | null {
   }
 }
 
-/** A link of a material: always to another site, opened in a new tab (a video the App cannot show, Q-3, Q19). */
-function OutLink({ url, label }: { url: string; label: string }) {
+/**
+ * A link of a material: always to another site, opened in a new tab (a video the App cannot show, Q-3, Q19). `row`: the
+ * whole width with its content centred, for a video that does not play here, drawn in the video's rounded frame (the
+ * text inline would sit against the frame's left edge, under its corner).
+ */
+function OutLink({ url, label, row = false }: { url: string; label: string; row?: boolean }) {
   const { t } = useTranslation(QBVIEW)
   const safe = safeLink(url)
   if (!safe) return null
   return (
     <a href={safe} target="_blank" rel="noopener noreferrer" data-testid="material-link"
-      className="text-primary inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4">
+      className={row
+        ? 'text-primary hover:bg-accent/50 focus-visible:ring-ring/50 flex min-h-11 w-full items-center justify-center gap-1 px-4 py-2 text-center text-[15px] font-semibold outline-none focus-visible:ring-[3px]'
+        : 'text-primary inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4'}>
       {label}
       <ExternalLink aria-hidden className="size-3.5" />
       <span className="sr-only">{t('detail.newTab')}</span>
@@ -76,7 +82,7 @@ function MaterialContent({ material, title }: { material: Material; title: strin
         // Q19: a video the app plays plays in the page (F-S15: any https address); any other link, or a video file
         // that failed to play, opens on its own site.
         ? <VideoPlayer player={videoPlayer(m.url)!} title={title} />
-        : <OutLink url={m.url} label={t('detail.watchVideo')} />)}
+        : <OutLink url={m.url} label={t('detail.watchVideo')} row />)}
       {m.kind === 'PDF' && m.pdf && <FilePreview fileId={m.pdf} field={FILE_FIELD} width={0} />}
       {m.kind === 'AUDIO' && m.audio && <Audio fileId={m.audio} title={title} />}
       {m.kind === 'IMAGES' && m.images.length > 0 && (

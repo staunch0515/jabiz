@@ -127,15 +127,21 @@ export function InAppBrowser() {
           'gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none sm:max-w-none',
           'data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100')}>
         <DialogTitle className="sr-only">{t('frame.inApp.page', { host })}</DialogTitle>
-        <div className="relative min-h-0 overscroll-contain">
+        {/* Board ④: the page area is opaque, so a page without a background of its own, or one still loading, never
+            lets the page underneath show through (prototype review of #1099). */}
+        <div className="bg-background relative min-h-0 overscroll-contain" data-testid="in-app-page">
           {framed && (
+            // The frame's canvas is white in both appearances: it is the other site's page, not our interface, and a
+            // browser gives a page without a background of its own white, which the site was made for (black text on
+            // the dark token would not read). Like D44's third-party marks in their own colours; the placeholders,
+            // the bar and ④b's notice are ours and follow the appearance (prototype review of #1099).
             <iframe key={shown.url.href} src={shown.url.href} title={t('frame.inApp.page', { host })}
               sandbox={PAGE_SANDBOX} referrerPolicy="no-referrer" data-testid="in-app-frame"
               onLoad={() => {
                 setPhase('loaded')
                 setWhy(null)
               }}
-              className={cn('bg-background absolute inset-0 size-full border-0', phase !== 'loaded' && 'invisible')} />
+              className={cn('absolute inset-0 size-full border-0 bg-white', phase !== 'loaded' && 'invisible')} />
           )}
           {phase === 'loading' && (
             <Loading className="bg-background absolute inset-0 gap-3.5 p-5" data-testid="in-app-loading">
