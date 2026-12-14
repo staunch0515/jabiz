@@ -139,7 +139,9 @@ export function useAudienceLanguages() {
           ticked: names(notTicked, 'tickJoin'), section: t('publishing.sections.name') }),
         unwritten.length > 0 && t(`publishing.audience.unseenDraft${count(unwritten)}`, {
           missing: names(unwritten, 'missingJoin'), switch: spaced(switchNames(unwritten)) }),
-      ].filter((sentence): sentence is string => !!sentence).join(t('publishing.audience.sentenceJoin'))
+      ].filter((sentence): sentence is string => !!sentence)
+        // An English sentence ends with a full stop and needs a space before the next; 。 needs none.
+        .reduce((text, sentence) => text === '' ? sentence : `${text}${/[.!?]$/.test(text) ? ' ' : ''}${sentence}`, '')
     },
   }
 }

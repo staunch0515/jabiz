@@ -1131,9 +1131,10 @@ describe('the publication wizard', () => {
   it('marks every section done on a draft without problems, and writes the check in the board\'s words (P29b, S11c)',
     async () => {
       const tiers = [{ tierId: 't1', publicationId: 'p1', seq: 1, fromScore: 0, toScore: 2, reward: '100' }]
-      const { publication } = server({ tiers, processes: {
+      // 「所有学者」 is a publication in all three languages, on a version that has them.
+      const { publication } = server({ tiers, versions: [{ ...VERSIONS[0], languages: 'ja,zh,en' }], processes: {
         QB_PUBLICATION_SAVE: [saved(4, { tierIds: ['t1'], maxSpend: null })] } })
-      publication.current = { ...DRAFT, maxWinners: 30 }
+      publication.current = { ...DRAFT, maxWinners: 30, languages: 'ja,zh,en' }
       window.history.replaceState(null, '', '/publications/p1?section=fees')
       render(<App />)
       await next()
