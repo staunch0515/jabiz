@@ -251,7 +251,8 @@ application() {
   say "starting QuizBuks (log: $STATE/app.log)"
   nohup java -Dreactor.schedulers.defaultBoundedElasticOnVirtualThreads=true -jar "$JAR" > "$STATE/app.log" 2>&1 &
   echo $! > "$STATE/app.pid"
-  for _ in $(seq 180); do
+  # Health is DOWN while a first launch puts the content in place (every QB_SETUP proposal since 2026-12-15).
+  for _ in $(seq ${QB_E2E_HEALTH_WAIT:-420}); do
     curl -sf "http://localhost:$PORT/actuator/health" >/dev/null && break
     running app || die "QuizBuks stopped; see $STATE/app.log"
     sleep 1
