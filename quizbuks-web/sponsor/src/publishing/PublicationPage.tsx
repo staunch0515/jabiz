@@ -26,7 +26,7 @@ import { SectionCard, SectionOutline, type EditorSection } from '../editor/Edito
 import { DRAFT_SECTIONS, PublicationWizard, SECTION_OF_STEP, StaleBanner, type DraftSection } from './PublicationWizard'
 import { CreditNotesSection, DistributionSection, PrepaymentsSection } from './FundsPanel'
 import { readReferrals, ReferralsSection } from './ReferralsSection'
-import { useDraftSummaries } from './draftSummaries'
+import { seenInLanguages, useAudienceLanguages, useDraftSummaries } from './draftSummaries'
 import { useGain, useViewSummaries } from './viewSummaries'
 import { ruleKeyOf, useConditionLine } from './AudienceConditions'
 import { useCustomItems } from '../criteria/api'
@@ -140,8 +140,11 @@ function PublicationView({ detail, stale, onStale, tab }: {
   // Q47: the conditions it was submitted with (frozen with it).
   const conditions = useQuery({ queryKey: conditionsQuery(publication.publicationId),
     queryFn: () => readConditions(publication.publicationId), enabled: publication.audience === 'PUBLIC' })
+  const versionLanguage = usePublicationLanguage(publication.versionId)
+  const offered = seenInLanguages(publication, [], versionLanguage)
   const values = {
     ...publication,
+    offered,
     quizTitle: version?.title ?? null,
     questionCount: version?.questionCount ?? null,
     // F-S7: whether the version shuffles its questions (unknown while it is read: not shown).
@@ -150,11 +153,13 @@ function PublicationView({ detail, stale, onStale, tab }: {
     conditions: conditions.data,
   }
   const id = publication.publicationId
-  const versionLanguage = usePublicationLanguage(publication.versionId)
   const baseLanguage = (publication.languages[0] ?? versionLanguage ?? 'zh') as ContentLanguage
   const [now] = useState(() => new Date())
   const whenLabel = useWhenLabel()
   const { lines: summaries, pending } = usePublicationLines(detail, version, conditions, loadingOf(versions))
+  const audienceLanguages = useAudienceLanguages()
+  const unseen = publication.audience === 'PUBLIC'
+    ? audienceLanguages.unseen(offered, 'live') : null
   // Q119c (S12): the sections of a submitted publication, read only; the live figures first once it went out.
   const live = publication.status !== 'PENDING_REVIEW'
   const sections: (EditorSection & { key: ViewSection })[] = VIEW_SECTIONS
@@ -164,7 +169,16 @@ function PublicationView({ detail, stale, onStale, tab }: {
       // P28 (S12-2, ⑦c): a grey bar until what the line says is known, never a blank or a guess.
       return { key, title: t(`publishing.sections.${key}`), mark: 'none' as const,
         summary: key !== 'live' && pending[key] ? <SummaryPlaceholder section={key} />
-          : line ? <span data-testid={`publication-summary-${key}`}>{line}</span> : undefined }
+          : line ? (
+            <>
+              <span data-testid={`publication-summary-${key}`}>{line}</span>
+              {/* 需求方 2026-12-15 (S12): who cannot see it for its languages, under its line; words only. */}
+              {key === 'audience' && unseen && (
+                <span className="text-muted-foreground mt-1 block text-sm" data-testid="audience-languages-unseen">
+                  {unseen}</span>
+              )}
+            </>
+          ) : undefined }
     })
   const [open, setOpen] = useState<ViewSection | null>(() => {
     const section = SECTION_OF_TAB[tab]

@@ -232,6 +232,23 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(screen.getByTestId('publication-todo')).not.toHaveTextContent('受众')
   })
 
+  it('names the languages in the check and under it, for a publication in Chinese only (需求方 2026-12-15, S11c 另一种)', async () => {
+    server({ draft: { languages: 'zh', translations: null, startAt: '2026-12-12T01:00:00Z', endAt: '2026-12-19T11:00:00Z' },
+      problems: [] })
+    window.history.replaceState(null, '', '/publications/p4?section=check')
+    await act(async () => { render(<App />) })
+    const row = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-testid="check-recap-row"][data-section="audience"]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    await waitFor(() => expect(within(row).getByTestId('check-recap-row-text')).toHaveTextContent(/ · 用中文的学者$/))
+    expect(within(row).getByTestId('check-recap-row-text')).toHaveTextContent(/^按条件 4 条：居住在日本或中国 · /)
+    expect(within(row).getByTestId('check-recap-row-note'))
+      .toHaveTextContent(/^用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。$/)
+    expect(screen.getByTestId('publication-summary-audience')).toHaveTextContent(/ · 用中文的学者$/)
+  })
+
   it('shows the start page Takers will see beside the sections, with what is still unset (S-5)', async () => {
     server()
     window.history.replaceState(null, '', '/publications/p4?section=audience')
@@ -253,7 +270,8 @@ describe('board S11 编辑发布（草稿）', () => {
     window.history.replaceState(null, '', '/publications/p4?section=audience')
     await act(async () => { render(<App />) })
     const section = await screen.findByTestId('editor-section-audience')
-    expect(section).toHaveTextContent('满足下面全部条件的学者，首页上才看得到这个发布，也才能答。没有条件就是所有学者。')
+    // 需求方 2026-12-15 (S11 of 1797262083-2dc2): the hint names the publication's languages.
+    expect(section).toHaveTextContent('满足下面全部条件、并且用这个发布所提供的语言的学者，首页上才看得到这个发布，也才能答。没有条件就是用这些语言的所有学者。')
     expect(within(section).getByTestId('publication-audience-PUBLIC')).toHaveTextContent('按条件')
     expect(within(section).getByTestId('publication-audience-INVITED')).toHaveTextContent('只给我邀请的人')
     const list = await within(section).findByRole('list', { name: '满足以下全部' })
@@ -271,7 +289,13 @@ describe('board S11 编辑发布（草稿）', () => {
       '兴趣学者资料包含任一茶旅行剩 1,830',
       '每周喝几次茶自定义项目至少3 次剩 约 640',
     ])
-    expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件的学者约 640 人')
+    // 需求方 2026-12-15 (S11): English's name is not written, so only Chinese and Japanese Takers see it, and the grey
+    // line under the panel says so: words only, no link or button.
+    await waitFor(() => expect(within(section).getByTestId('audience-count')).toHaveTextContent('现在满足条件、用中文或日文的学者约 640 人'))
+    const unseen = within(section).getByTestId('audience-languages-unseen')
+    expect(unseen).toHaveTextContent(/^用英文的学者看不到：加上英文的版本就能看到（在顶上切到 English 写）。$/)
+    expect(unseen.querySelector('a, button')).toBeNull()
+    expect(within(section).getByTestId('audience-count-panel').compareDocumentPosition(unseen) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(section).queryByRole('button', { name: /统计/ })).toBeNull()
     expect(within(section).getByTestId('audience-prompt-note')).toHaveTextContent(
       '没回答「每周喝几次茶」的学者看不到这个发布；他们在首页会看到"回答云岭茶舍的 1 个问题，就能看到更多"。')

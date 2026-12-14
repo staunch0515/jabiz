@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { joinDots, useVersionName } from './naming'
 import { SPONSOR } from '../messages'
+import { QB } from '../qb/messages'
 import { pickText, type I18nText } from '../qb/legal'
 import { formatKudos } from '../qb/kudos'
 import { hasIssue, issueNumber, type Issue } from '../qb/issue'
 import type { Condition } from '../qb/audience'
+import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import type { MissingItem } from './missing'
 import type { DraftSection } from './sections'
 import type { PublicationForm, RewardMethod } from './api'
@@ -70,6 +72,53 @@ export function useSeriesLine() {
     ? t('publishing.sectionLine.series', { series: issue.series.trim(), issue: issueNumber(issue, t) }) : null
 }
 
+/**
+ * 需求方 2026-12-15 (S11, S11c, S12): the languages a publication offers Takers, the main one first: those it lists
+ * (none: its version's) less any whose texts are not all written yet (S11: English 差 1 处 is not offered). The home
+ * lists a publication only to Takers using one of them.
+ */
+export function seenInLanguages(form: Pick<PublicationForm, 'languages'>, missing: readonly MissingItem[],
+  baseLanguage: string | null | undefined): string[] {
+  const listed: readonly string[] = form.languages.length > 0 ? form.languages : baseLanguage ? [baseLanguage] : []
+  return listed.filter((code) => !missing.some((item) => item.kind === 'translation' && item.language === code))
+}
+
+/** The platform's languages a publication does not offer, in the language switch's order; none while unknown. */
+function missingLanguages(offered: readonly string[]): ContentLanguage[] {
+  return offered.length === 0 ? [] : CONTENT_LANGUAGES.filter((code) => !offered.includes(code))
+}
+
+/**
+ * 需求方 2026-12-15: the audience's words for the languages offered — 「中文或日文」 for the lines, the green panel's
+ * 「现在满足条件、用中文或日文的学者」, and the grey line under them for the languages missing: while editing it sends to
+ * the language switch at the top (S11, S11c), once submitted to copying it from 「···」 (S12). Words only, no link.
+ */
+export function useAudienceLanguages() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const name = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
+  /** One or two of them (all three are everyone, and never named). */
+  const named = (offered: readonly string[]) => offered.length === 0 || missingLanguages(offered).length === 0 ? null
+    : offered.map(name).join(t('publishing.audience.languagesOr'))
+  // In Chinese and Japanese a Latin name stands apart from the words around it (「切到 English 写」, 「日本語・English に」).
+  const spaced = (text: string) => i18n.language.startsWith('en') ? text
+    : `${/^[A-Za-z]/.test(text) ? ' ' : ''}${text}${/[A-Za-z]$/.test(text) ? ' ' : ''}`
+  return {
+    named,
+    countNow: (offered: readonly string[]) => {
+      const languages = named(offered)
+      return languages ? t('publishing.audience.countNowUsing', { languages }) : t('publishing.audience.countNow')
+    },
+    unseen: (offered: readonly string[], state: 'draft' | 'live'): string | null => {
+      const missing = missingLanguages(offered)
+      if (missing.length === 0) return null
+      const key = `publishing.audience.unseen${state === 'draft' ? 'Draft' : 'Live'}${missing.length === 1 ? 'One' : 'Two'}`
+      return t(key, { missing: missing.map(name).join(t('publishing.audience.missingJoin')),
+        switch: spaced(missing.map((code) => tQb(`languages.${code}`)).join(t('publishing.audience.switchJoin'))) })
+    },
+  }
+}
+
 export function useDraftSummaries() {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
@@ -79,6 +128,7 @@ export function useDraftSummaries() {
   const language = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
   const versionName = useVersionName()
   const seriesLine = useSeriesLine()
+  const audienceLanguages = useAudienceLanguages()
 
   return (facts: SummaryFacts): Record<DraftSection, string | null> => {
     const { form } = facts
@@ -157,15 +207,17 @@ export function useDraftSummaries() {
     // (S11c), the countries being one of the N unless they are 全球, which adds nothing and is never printed.
     const regionNames = form.regions.includes('GLOBAL') ? [] : facts.regionNames ?? []
     const conditionItems = facts.conditions.map(facts.conditionLine)
+    // 需求方 2026-12-15: 「所有用中文的学者」 / 「… · 用中文的学者」 unless it offers all three (none known: as before).
+    const spoken = audienceLanguages.named(seenInLanguages(form, facts.missing, facts.baseLanguage))
     const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
       : conditionItems.length === 0
-        ? joinDots([t('publishing.sectionLine.everyone'),
+        ? joinDots([spoken ? t('publishing.sectionLine.everyoneUsing', { languages: spoken }) : t('publishing.sectionLine.everyone'),
           ...(regionNames.length > 0 ? [t('publishing.sectionLine.regions', { regions: facts.regions })] : [])])
         : t('publishing.sectionLine.byConditions', { count: conditionItems.length + (regionNames.length > 0 ? 1 : 0),
           items: joinDots([...(regionNames.length > 0 ? [t('publishing.sectionLine.livesIn', { regions:
             regionNames.length === 1 ? regionNames[0] : `${regionNames.slice(0, -1).join(t('rows.publication.itemsJoin'))}${
               t('publishing.sectionLine.regionsOr')}${regionNames[regionNames.length - 1]}` })] : []),
-          ...conditionItems]) })
+          ...conditionItems, ...(spoken ? [t('publishing.sectionLine.takersUsing', { languages: spoken })] : [])]) })
 
     const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
       facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])
