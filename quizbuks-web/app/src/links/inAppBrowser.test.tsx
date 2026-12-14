@@ -124,6 +124,9 @@ describe('the in-app view (board ④)', () => {
     expect(area).toContainElement(screen.getByTestId('in-app-frame'))
     expect(screen.getByTestId('in-app-loading')).toHaveClass('bg-background')
     expect(screen.getByTestId('in-app-frame')).toHaveClass('invisible')
+    // The other site's canvas is white in both appearances (a browser's own for a page without a background).
+    expect(screen.getByTestId('in-app-frame')).toHaveClass('bg-white')
+    expect(screen.getByTestId('in-app-frame')).not.toHaveClass('bg-background')
   })
 
   it('leaves links to the app’s own pages alone', () => {

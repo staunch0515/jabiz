@@ -186,6 +186,8 @@ test.describe('the link of a video that does not play, at 393 px', () => {
     await expect(view).toHaveCSS('opacity', '1')
     const background = await page.getByTestId('in-app-page').evaluate((area) => getComputedStyle(area).backgroundColor)
     expect(background, 'the page area has an opaque background').not.toMatch(/rgba\(.*,\s*0(\.\d+)?\)|transparent/)
+    // The other site's canvas is white in both appearances (boardShot's dark copy shows it); the bar follows.
+    await expect(page.getByTestId('in-app-frame')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await boardShot(page, '问答页：观看视频在应用内打开（393）', 'VideoLinkInApp-393.png')
     await page.getByTestId('in-app-back').click()
     await expect(view).toHaveCount(0)
