@@ -11,18 +11,31 @@ import { brandIds, loadBrand } from './brand.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 export const ADMIN_MODULE = resolve(here, '../../backend/quizbuks/admin-extension/src/brands.generated.ts')
 
+/** The tokens of one block of brand.css (`:root` or `.dark`). */
+function blockTokens(css, selector) {
+  const body = new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+  return new Map([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]))
+}
+
 /**
  * The mark as an image of its own: mark.svg paints with the brand tokens (var(--qb-…)), which an image cannot read
- * from a page, so they are written in with the light appearance's values from the profile's brand.css.
+ * from a page, so the image defines the ones it uses itself: the light appearance's values from the profile's
+ * brand.css, and its dark (.dark) values under prefers-color-scheme: dark. The platform gives the back offices one
+ * logo, an <img>; an SVG image takes prefers-color-scheme from the <img>'s colour scheme, which the platform's theme
+ * sets with its appearance (color-scheme: dark on .dark), so the dark appearance shows the dark values (QuizBuks: the
+ * logo set's logo-white, as on the apps' dark pages) whatever the device's own setting.
  */
 export function standaloneMark(svg, css) {
-  const root = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-  const tokens = new Map([...root.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]))
-  const resolved = svg.trim().replace(/var\((--[\w-]+)\)/g, (_, name) => {
-    if (!tokens.has(name)) throw new Error(`the mark uses ${name}, which brand.css does not give`)
-    return tokens.get(name)
-  })
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(resolved)}`
+  const light = blockTokens(css, ':root')
+  const dark = blockTokens(css, '.dark')
+  const used = [...new Set([...svg.matchAll(/var\((--[\w-]+)\)/g)].map(([, name]) => name))]
+  for (const name of used) {
+    if (!light.has(name)) throw new Error(`the mark uses ${name}, which brand.css does not give`)
+  }
+  const declarations = (values) => used.map((name) => `${name}:${values.get(name) ?? light.get(name)}`).join(';')
+  const style = `<style>svg{${declarations(light)}}@media (prefers-color-scheme: dark){svg{${declarations(dark)}}}</style>`
+  const standalone = svg.trim().replace(/^(<svg\b[^>]*>)/, `$1${style}`)
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(standalone)}`
 }
 
 /** The tab icon: the brand's favicon.svg when it has one (the QuizBuks logo set's), else its 192 px app icon. */
