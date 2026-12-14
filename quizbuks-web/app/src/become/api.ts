@@ -170,9 +170,22 @@ export function pushCodeOf(search: string): { given: boolean; code: string | nul
   return { given: true, code: /^[0-9A-Z]{1,16}$/.test(code) ? code : null }
 }
 
-/** `/become-sponsor`, with the push code when there is one. */
-export function becomeSponsorHref(code: string | null): string {
-  return code ? `/become-sponsor?op=${encodeURIComponent(code)}` : '/become-sponsor'
+/**
+ * The prospecting trial a Sponsor's sign-up came from (`?src=`, the trial page's key, Q48 / Q124 §1.6), or null: it
+ * goes onto the gate quiz's attempt with the push code, so that on applying the trial's questions wait as a quiz.
+ */
+export function trialKeyOf(search: string): string | null {
+  const raw = new URLSearchParams(search).get('src')
+  return raw && /^[0-9a-f]{48}$/.test(raw) ? raw : null
+}
+
+/** `/become-sponsor`, with the push code and the trial's key when there are. */
+export function becomeSponsorHref(code: string | null, trialKey: string | null = null): string {
+  const params = new URLSearchParams()
+  if (code) params.set('op', code)
+  if (trialKey) params.set('src', trialKey)
+  const query = params.toString()
+  return query ? `/become-sponsor?${query}` : '/become-sponsor'
 }
 
 export const becomeSponsorQuery = (code: string | null) => ['qb', 'become-sponsor', code ?? ''] as const

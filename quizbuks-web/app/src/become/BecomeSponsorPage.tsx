@@ -23,7 +23,7 @@ import { Link, useLocation } from '../qb/router'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { cn } from '@jabiz/ui'
 import {
-  becomeSponsorQuery, maskedAddress, pushCodeOf, readBecomeSponsor, readBecomeSponsorGrant, sendSponsorLink,
+  becomeSponsorQuery, maskedAddress, pushCodeOf, readBecomeSponsor, trialKeyOf, readBecomeSponsorGrant, sendSponsorLink,
   SPONSOR_SITE_PATH, type BecomeSponsorState,
 } from './api'
 import './messages'
@@ -51,6 +51,7 @@ const TINT = 'bg-primary/5 rounded-[16px] px-3.5 py-1'
 export function BecomeSponsorPage({ country }: { country: string | null }) {
   const { search } = useLocation()
   const { given, code } = pushCodeOf(search)
+  const src = trialKeyOf(search)
   // T2: the page stands alone (its own first row, no bottom menu), as ㊹.
   useClaimHead()
   useHideNav()
@@ -71,8 +72,8 @@ export function BecomeSponsorPage({ country }: { country: string | null }) {
     return <NotOpen />
   }
   const finished = !!s.attemptId && !inProgress
-  if (finished && !rewatch) return <Failed state={s} code={given ? code : null} onRewatch={() => setRewatch(true)} />
-  return <Intro state={s} code={given ? code : null} country={country} resume={inProgress} autoplay={rewatch} />
+  if (finished && !rewatch) return <Failed state={s} code={given ? code : null} src={src} onRewatch={() => setRewatch(true)} />
+  return <Intro state={s} code={given ? code : null} src={src} country={country} resume={inProgress} autoplay={rewatch} />
 }
 
 /** The gate quiz is not set (the controlled parameter): nothing to challenge yet. */
@@ -196,7 +197,9 @@ function useQuiz(publicationId: string | null, country: string | null) {
 }
 
 /** ㉕+ (with a code) and ㉕+a (without): what it takes, the video, the rules, "开始挑战". */
-function Intro({ state, code, country, resume, autoplay }: { state: BecomeSponsorState; code: string | null
+function Intro({ state, code, src, country, resume, autoplay }: { state: BecomeSponsorState; code: string | null
+  /** The prospecting trial the link came from (`?src=`), onto the attempt with the code. */
+  src: string | null
   country: string | null; resume: boolean; autoplay: boolean }) {
   const { t } = useTranslation(APP)
   const queryClient = useQueryClient()
@@ -204,7 +207,7 @@ function Intro({ state, code, country, resume, autoplay }: { state: BecomeSponso
   const start = useStartAttempt()
   const q = quiz.data ?? null
   const operator = state.codeOperatorName
-  const begin = () => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code },
+  const begin = () => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code, trialKey: src },
     { onError: (error) => {
       // The code was stopped meanwhile: the page reads again and says so (㉕+c).
       if (refusedWith(error, CODE.pushCodeStopped)) void queryClient.invalidateQueries({ queryKey: becomeSponsorQuery(code) })
@@ -332,7 +335,8 @@ function ResultHead({ state, country }: { state: BecomeSponsorState; country: st
 }
 
 /** ㉕+f: not passed; again as often as wanted, each time shuffled anew (the server's), or the video again. */
-function Failed({ state, code, onRewatch }: { state: BecomeSponsorState; code: string | null; onRewatch: () => void }) {
+function Failed({ state, code, src, onRewatch }: { state: BecomeSponsorState; code: string | null; src: string | null
+  onRewatch: () => void }) {
   const { t } = useTranslation(APP)
   const start = useStartAttempt()
   return (
@@ -347,7 +351,7 @@ function Failed({ state, code, onRewatch }: { state: BecomeSponsorState; code: s
         {/* Another round carries the code the page came with (decision 3: the code scanned decides); without one,
             the server carries the last round's. */}
         <Button className={MAIN_PILL} disabled={start.isPending}
-          onClick={() => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code })}
+          onClick={() => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code, trialKey: src })}
           data-testid="become-sponsor-retry">
           {start.isPending && <Spinner />}
           {start.busy ? t('play.busy') : t('become.sponsor.retry')}

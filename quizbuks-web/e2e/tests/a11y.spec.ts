@@ -169,8 +169,11 @@ for (const appearance of ['light', 'dark'] as const) {
 
     const email = await verifiedUser(request, 'sponsor', 'Sam')
     await signIn(page, '/sponsor/', email)
-    // Q119h (board S5): not approved yet, the console leads to the application.
-    await expect(page.getByTestId('apply-form')).toBeVisible()
+    // Q119h, Q124 (boards S5a S5b): not approved yet, the console leads to the application: the terms, then the details.
+    await expect(page.getByTestId('apply-terms-step')).toBeVisible()
+    await expect(page.getByTestId('apply-terms-text')).toBeVisible()
+    // The details (S5b) and the review (S5c) once the terms are accepted: become-sponsor-apply.spec.ts (accepting here
+    // would take away the refusal of the onboarding form below).
     await expectAccessible(page, at('sponsor application'))
     await page.goto('/sponsor/company/basics')
     await expect(page.getByTestId('onboarding-form')).toBeVisible()

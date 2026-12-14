@@ -45,7 +45,7 @@ describe('the trial page', () => {
   it('reads the trial anonymously, asks one question at a time and invites to sign up with the key (board S4)',
     async () => {
       const asked = serve([{ trialKey: KEY, company: 'Green Leaf Tea', language: 'ja', trial: JSON.stringify(trial),
-        domain: 'greenleaf.example', operatorName: 'Tokyo Tea Centre', operatorDefault: false }])
+        domain: 'greenleaf.example', operatorName: 'Tokyo Tea Centre', operatorDefault: false, pushCode: 'K7Q2M9' }])
       const { container } = renderTrial()
       const question = await screen.findByTestId('trial-question')
       expect(asked[0]).toContain(`/api/public/queries/${TRIAL_TEMPLATE}?p.key=${KEY}`)
@@ -65,7 +65,8 @@ describe('the trial page', () => {
       const feedback = screen.getAllByTestId('trial-feedback')
       expect(feedback).toHaveLength(5)
       expect(feedback[0]).toHaveTextContent('Right 1')
-      expect(screen.getByTestId('trial-signup')).toHaveAttribute('href', expect.stringContaining(`signup?src=${KEY}`))
+      // Q124: the operator's push code with the trial's key, the operator decided on the server (never in the browser).
+      expect(screen.getByTestId('trial-signup')).toHaveAttribute('href', `/r/K7Q2M9?src=${KEY}`)
       await user.click(screen.getByTestId('trial-again'))
       expect(screen.getByTestId('trial-position')).toHaveTextContent('Question 1 of 5')
     })
@@ -89,7 +90,7 @@ describe('the trial page', () => {
     expect(within(cta).getByRole('heading', { level: 2 })).toHaveTextContent('Want to publish a quiz like this one?')
     expect(cta).toHaveTextContent('write a few questions about your shop')
     expect(within(cta).getByTestId('trial-signup')).toHaveTextContent('Sign up as a Sponsor')
-    expect(within(cta).getByTestId('trial-signup').getAttribute('href')).toMatch(/\/signup$/)
+    expect(within(cta).getByTestId('trial-signup').getAttribute('href')).toMatch(/\/become-sponsor$/)
     await expectAccessible(container)
   })
 

@@ -155,7 +155,7 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     })
   })
 
-  test('S5 has three steps while the gate is off, and S1a names no Google without a Google sign-in', async ({ page,
+  test('S5 has three steps while the gate is off (the terms first), and S1a names no Google without a Google sign-in', async ({ page,
     request }) => {
     test.setTimeout(240_000)
     await page.goto('/sponsor/login')
@@ -169,8 +169,10 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await signIn(page, '/sponsor/', email)
     await expect(page).toHaveURL(/\/sponsor\/apply$/)
     await expect(page.getByTestId('apply-steps').getByRole('listitem')).toHaveCount(3)
-    await expect(page.getByTestId('apply-step-gate')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: '② 公司资料' })).toBeVisible()
+    // Q124: without a gate quiz, no step ① 在手机上答题; the terms are ① and the details ②.
+    await expect(page.getByTestId('apply-step-passed')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: /^① 发起方条款（第 \d+ 版）$/ })).toBeVisible()
+    await expect(page.getByTestId('apply-step-company')).toContainText('② 公司资料')
     await shots(page, 'S5-apply', async () => {
       await expect(page.getByTestId('apply-steps')).toBeVisible()
     })

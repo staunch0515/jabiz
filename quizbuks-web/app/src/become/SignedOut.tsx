@@ -6,7 +6,7 @@ import { FitLine } from '../signin/FitLine'
 import { BrandMark } from '../qb/Illustrations'
 import { Redirect } from '../qb/router'
 import { APP } from '../messages'
-import { becomeSponsorHref, pushCodeOf, readPushCode } from './api'
+import { becomeSponsorHref, pushCodeOf, readPushCode, trialKeyOf } from './api'
 import './messages'
 import { brandName } from './messages'
 import { BECOME_SPONSOR_PATH } from './paths'
@@ -17,9 +17,12 @@ export function pushLinkOf(path: string): string | null {
   return match ? decodeURIComponent(match[1]!) : null
 }
 
-/** Where `/r/<code>` leads: becoming a Sponsor with the code in the address (decision 3: never on the device). */
-export function pushLinkTarget(code: string): string {
-  return becomeSponsorHref(code.trim().toUpperCase())
+/**
+ * Where `/r/<code>` leads: becoming a Sponsor with the code in the address (decision 3: never on the device), and the
+ * trial's key when the link came from a prospecting trial (`?src=`).
+ */
+export function pushLinkTarget(code: string, search = ''): string {
+  return becomeSponsorHref(code.trim().toUpperCase(), trialKeyOf(search))
 }
 
 const signInWith = (path: string, search: string) => `/login?next=${encodeURIComponent(path + search)}`
@@ -31,14 +34,15 @@ const signInWith = (path: string, search: string) => `/login?next=${encodeURICom
 export function BecomeSponsorSignedOut({ search }: { search: string }) {
   const { t } = useTranslation(APP)
   const { given, code } = pushCodeOf(search)
+  const src = trialKeyOf(search)
   const push = useQuery({ queryKey: ['qb', 'push-code', code], queryFn: () => readPushCode(code!), enabled: !!code,
     retry: false })
-  if (!given) return <Redirect to={signInWith(BECOME_SPONSOR_PATH, '')} />
+  if (!given) return <Redirect to={signInWith(becomeSponsorHref(null, src), '')} />
   if (code && push.isPending) {
     return <Loading className="mx-auto w-full max-w-[600px] gap-3 px-4 pt-6"><Bone.Bar title width={60} /><Bone.Bar width={80} /></Loading>
   }
   // A code that cannot be read is let through: the page after signing in asks again.
-  if (code && (push.isError || push.data?.active)) return <Redirect to={signInWith(BECOME_SPONSOR_PATH, `?op=${code}`)} />
+  if (code && (push.isError || push.data?.active)) return <Redirect to={signInWith(becomeSponsorHref(code, src), '')} />
   return (
     <section className="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col px-4 py-4" data-testid="become-sponsor-stopped">
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">

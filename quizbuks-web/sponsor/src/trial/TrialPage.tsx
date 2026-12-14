@@ -6,7 +6,8 @@ import { Check, X } from 'lucide-react'
 import { SPONSOR } from '../messages'
 import { publicQuery } from '../qb/legal'
 import { QB } from '../qb/messages'
-import { hrefOf, navigate } from '../qb/router'
+import { BECOME_SPONSOR_PATH } from '../apply/GatePage'
+import { hrefOf } from '../qb/router'
 
 /** The public template of the trials that went out (backend `qb.public.prospect-trial`, Q48c). */
 export const TRIAL_TEMPLATE = 'qb.public.prospect-trial'
@@ -31,6 +32,8 @@ interface TrialRow {
   domain: string | null
   operatorName: string | null
   operatorDefault: boolean | null
+  /** Q124: the operator's push code in use (none: the platform's way, no code). */
+  pushCode: string | null
 }
 
 export interface TrialData {
@@ -39,6 +42,7 @@ export interface TrialData {
   domain: string | null
   operatorName: string | null
   operatorDefault: boolean
+  pushCode: string | null
   trial: Trial
 }
 
@@ -46,7 +50,8 @@ async function readTrial(key: string): Promise<TrialData | null> {
   const row = (await publicQuery<TrialRow>(TRIAL_TEMPLATE, { key }, 1))[0]
   if (!row?.trial) return null
   return { company: row.company, language: row.language, domain: row.domain, operatorName: row.operatorName,
-    operatorDefault: row.operatorDefault === true, trial: JSON.parse(row.trial) as Trial }
+    operatorDefault: row.operatorDefault === true,
+    pushCode: row.pushCode && /^[0-9A-Z]{1,16}$/.test(row.pushCode) ? row.pushCode : null, trial: JSON.parse(row.trial) as Trial }
 }
 
 /** S4's progress: a short bar a question, filled up to the one shown. */
@@ -60,11 +65,22 @@ function Progress({ at, total }: { at: number; total: number }) {
   )
 }
 
+/**
+ * Where S4's sign-up leads (Q124 decisions 2 and 6): the App's page of becoming a Sponsor by the operator's push code
+ * (`/r/<code>`, the short link the operator prints), else S5g with the platform's QR code (no code); with the trial's key, which the
+ * gate quiz's attempt keeps, so that on applying the questions wait as a quiz. Nothing is kept in this browser.
+ */
+export function trialSignUpLink(trialKey: string | undefined, data: TrialData | undefined): string {
+  const src = trialKey && data ? `?src=${trialKey}` : ''
+  // Without a code, board S5g of this site: the platform's QR code, carrying the key.
+  return data?.pushCode ? `/r/${data.pushCode}${src}` : hrefOf(`${BECOME_SPONSOR_PATH}${src}`)
+}
+
 /** S4's dark card beside the question: publish a quiz like this one, and who prepared the trial. */
 function SignUpCard({ trialKey, data }: { trialKey?: string; data?: TrialData }) {
   const { t } = useTranslation(SPONSOR)
   // P28 (S4-2): without a trial (gone, or not read), the same panel says it in general and signs up without its key.
-  const signUp = trialKey && data ? `/signup?src=${trialKey}` : '/signup'
+  const signUp = trialSignUpLink(trialKey, data)
   const count = data?.trial.questions.length ?? 0
   return (
     <aside aria-labelledby="trial-cta-title" data-testid="trial-cta"
@@ -74,10 +90,7 @@ function SignUpCard({ trialKey, data }: { trialKey?: string; data?: TrialData })
       <p className="text-[0.9375rem] leading-relaxed">{data ? t('trial.cta', { count }) : t('trial.ctaGeneric')}</p>
       <Button asChild className="rounded-full bg-[var(--entry-panel-foreground,var(--primary-foreground))]
         text-[var(--entry-panel,var(--primary))] hover:opacity-90">
-        <a href={hrefOf(signUp)} data-testid="trial-signup" onClick={(event) => {
-          event.preventDefault()
-          navigate(signUp)
-        }}>{t('trial.signUp')}</a>
+        <a href={signUp} data-testid="trial-signup">{t('trial.signUp')}</a>
       </Button>
       {data?.operatorName && (
         <p className="text-[0.8125rem] leading-relaxed opacity-80" data-testid="trial-operator">
@@ -92,9 +105,9 @@ function SignUpCard({ trialKey, data }: { trialKey?: string; data?: TrialData })
 /**
  * The trial quiz a prospecting mail invites a business to (Q48c; Q119h, board S4): made from its own site, answered
  * here without an account one question at a time and checked in the page (nothing is sent or kept), then the score
- * and each answer (a state the board leaves out). Beside it, the invitation to sign up as a Sponsor; the sign-up's
- * link carries the key (`?src=`), so the platform can tell which mail brought it and, on applying, keeps the questions
- * as a quiz draft.
+ * and each answer (a state the board leaves out). Beside it, the invitation to sign up as a Sponsor: the App's page of
+ * becoming one by the operator's push code (else this site's page of the platform's code, S5g), with the trial's key (`?src=`), so the platform can tell which mail brought
+ * it and, on applying, keeps the questions as a quiz draft.
  */
 export default function TrialPage({ trialKey }: { trialKey: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
