@@ -52,6 +52,8 @@ class BanCoverageTest extends PlayItSupport {
      */
     static final Map<String, String> EXEMPT = new TreeMap<>(Map.ofEntries(
         Map.entry("QB_OPERATOR_TEAM", READ_ONLY),
+        // Q124 (board O1): who the operator's push codes brought; reads only.
+        Map.entry("QB_OPERATOR_RECRUITS", READ_ONLY),
         Map.entry("QB_AUDIENCE_FEE_QUOTE", READ_ONLY),
         // F-M9b: the caller's own AI credit at a glance (buying is refused while banned; the return is too).
         Map.entry("QB_AI_CREDIT_STANDING", READ_ONLY + "：自己的 AI 额度一览，购买与退回在封禁期间照常被拒"),

@@ -598,6 +598,8 @@ class SetupIT extends QbItSupport {
             QbParams.operatorPlanFee("5"), "100000", QbParams.operatorPlanShare("5"), "0.1000"));
         expected.putAll(Map.of(QbParams.OPERATOR_WITHDRAWAL_MIN, "10000",
             QbParams.OPERATOR_WITHDRAWAL_COOLDOWN_HOURS, "24"));
+        // Q124 (board O1): the days back the operator's page lists who passed by its push codes (not controlled).
+        expected.put(QbParams.OPERATOR_RECRUIT_DAYS, "30");
         // F-M12: the operators' share of the platform fees (controlled).
         expected.put(QbParams.OPERATOR_SHARE_KINDS, "MONTHLY,MANUAL,AUDIENCE,DISTRIBUTION,EXPOSURE");
         expected.put(QbParams.OPERATOR_SHARE_AI_COST_IN_BASE, "false");

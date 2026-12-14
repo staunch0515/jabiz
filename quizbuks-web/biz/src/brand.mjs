@@ -2,16 +2,19 @@
 // pages show of it, its mark (an SVG in the --qb-* tokens of its site.css), its stylesheet and its icons.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { iconLinks, loadBrand, publicBrand, socialImage } from '../../brands/brand.mjs'
+import { iconLinks, loadBrand, publicBrand, socialImage, uniqueIds } from '../../brands/brand.mjs'
 
 const brand = loadBrand()
 
 /** The brand's name, descriptions, support address and site. */
 export const BRAND = publicBrand(brand)
 
-/** The brand's mark, an inline SVG (decorative); `className` is given to its <svg>. */
+let marks = 0
+
+/** The brand's mark, an inline SVG (decorative) with ids of its own; `className` is given to its <svg>. */
 export function brandMark(className) {
-  return readFileSync(join(brand.dir, 'mark.svg'), 'utf8').trim().replace(/^<svg /, `<svg class="${className}" `)
+  const svg = readFileSync(join(brand.dir, 'mark.svg'), 'utf8').trim().replace(/^<svg /, `<svg class="${className}" `)
+  return uniqueIds(svg, `m${++marks}`)
 }
 
 /** The brand's colours on the static sites, appended to the site's own stylesheet. */

@@ -311,4 +311,91 @@ class BecomeSponsorIT extends TreeItSupport {
             nameSponsorGate(sponsorGate().publicationId());
         }
     }
+
+    private void named(String userId, String name) {
+        run("QB_PROFILE_SAVE", com.jabiz.runtime.test.TestTokens.bearer(tokens, userId,
+            com.jabiz.quizbuks.QbPermissions.ME), body("displayName", name, "countryCode", "JP",
+            "preferredCurrency", "JPY"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> recruits(String session) {
+        return (List<Map<String, Object>>) run(com.jabiz.quizbuks.operator.OperatorRecruits.PROCESS, session, body())
+            .get("recruits");
+    }
+
+    /**
+     * O1's list (plan §1.9, the coordinator's answer of 2026-12-14): who passed by the operator's own codes over the last
+     * {@code qb.operator.recruit-days} days by the server's clock; before applying their profile's name only, never an
+     * address or a user id; once they applied to this operator their company and review; another operator's passes
+     * never; the template is not the operators' to run with a window of their own.
+     */
+    @Test
+    @Order(8)
+    void anOperatorListsWhoItsCodesBroughtLatelyByNameOnlyUntilTheyApply() {
+        NewOperator mine = officialOperator("Q124 recruits");
+        NewOperator other = officialOperator("Q124 recruits other");
+        String lead = memberSession(mine.leadId(), mine.operatorId());
+        String otherLead = memberSession(other.leadId(), other.operatorId());
+        String code = issue(lead, false);
+        String otherCode = issue(otherLead, false);
+
+        String early = verifiedUser(unique("q124-early"));
+        named(early, "Early Bird");
+        passSponsorGate(code, early);
+        clock.set(clock.instant().plus(Duration.ofDays(31)));
+
+        String waiting = verifiedUser(unique("q124-waiting"));
+        named(waiting, "Wang Xiaoyu");
+        passSponsorGate(code, waiting);
+        clock.set(clock.instant().plus(Duration.ofMinutes(5)));
+        String applying = verifiedUser(unique("q124-applying"));
+        named(applying, "Chen Jing");
+        passSponsorGate(code, applying);
+        applied(applying);
+        String elsewhere = verifiedUser(unique("q124-elsewhere"));
+        named(elsewhere, "Mori Sho");
+        passSponsorGate(otherCode, elsewhere);
+
+        // The sessions made before the clock moved have expired: new ones.
+        lead = memberSession(mine.leadId(), mine.operatorId());
+        otherLead = memberSession(other.leadId(), other.operatorId());
+        List<Map<String, Object>> rows = recruits(lead);
+        // The latest pass first; the one before the window is not there.
+        // The name is the profile's as it is now (the application saved "Chen" as the name).
+        assertThat(rows).extracting(row -> row.get("name")).containsExactly("Chen", "Wang Xiaoyu");
+        assertThat(rows.get(0)).containsEntry("company", "Company of " + applying)
+            .containsEntry("reviewStatus", "PENDING").containsEntry("sponsorId", applying)
+            .satisfies(row -> assertThat(row.get("appliedAt")).isNotNull());
+        // Not applied: the name and the pass, nothing else.
+        assertThat(rows.get(1)).satisfies(row -> {
+            assertThat(row.get("passedAt")).isNotNull();
+            assertThat(java.util.Arrays.asList(row.get("company"), row.get("sponsorId"), row.get("reviewStatus"),
+                row.get("appliedAt"))).containsOnlyNulls();
+        });
+        String answer = String.valueOf(rows);
+        assertThat(answer).doesNotContain(waiting, "@", early, elsewhere);
+        assertThat(rows.getFirst().keySet()).containsExactlyInAnyOrder("name", "passedAt", "appliedAt",
+            "reviewStatus", "company", "sponsorId");
+
+        // The other operator sees its own only.
+        assertThat(recruits(otherLead)).extracting(row -> row.get("name")).containsExactly("Mori Sho");
+        // The window is the server's: the template is not the operators' (whatever moment they would give).
+        templateRefused(com.jabiz.quizbuks.operator.OperatorRecruits.TEMPLATE, lead);
+
+        // The figures with no period: every day (board O1, "all"), the early pass included.
+        List<Map<String, Object>> figures = items("qb.operator.recruit", lead,
+            Map.of("params", Map.of("zone", "UTC")));
+        assertThat(figures).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("code", code);
+            assertThat(((Number) row.get("passes")).intValue()).isEqualTo(3);
+            assertThat(((Number) row.get("applied")).intValue()).isEqualTo(1);
+        });
+    }
+
+    private void templateRefused(String template, String session) {
+        client.post().uri("/api/queries/" + template).header("Authorization", session)
+            .bodyValue(Map.of("params", Map.of("since", clock.instant().toString())))
+            .exchange().expectStatus().isForbidden();
+    }
 }

@@ -95,7 +95,10 @@
   限流 `jabiz.process.rate-limits`：每人 10 分钟 3 次。
 
 ### 1.9 运营商（O1，后台扩展 `/operator/`）
-- 模板 `qb.operator.recruit`（范围 operator，`personal:` 标名字）：当前码、生成时间、四个数字（扫码打开、答合格、已申请、已通过），最近 30 天答合格的人（谁、公司、合格时间、申请时间、审核状态）。
+- 模板 `qb.operator.recruit`：当前码、生成时间、四个数字（扫码打开、答合格、已申请、已通过；不给期间即全部）。
+- 名单（124d，协调会话 2026-12-14 转达：画板 O1 与本节是需求方确认过的，124a 的"只给计数"是实现时自加的限制）：只读流程 `QB_OPERATOR_RECRUITS`（成员；窗口为参数 `qb.operator.recruit-days`，缺省 30，以服务器时钟算起）
+  运行模板 `qb.operator.recruits`（`personal: [name, company]`，权限 `qb.play.system`：运营商不能自己给窗口；合格记录经运营商范围的数据视图 `urn:jabiz:dataset:operator:QbBecomeSponsorPass`，`withinEntryScope` 经推送码表）。
+  只列扫本运营商的码合格的人；未申请的只有资料中的名字与合格时刻，不给邮箱、头像、用户编号；向本运营商申请之后照 `qb.operator.sponsors` 给公司、申请时刻、审核状态与发起方编号（「去审核」到审核页）。
 - 页面 `OperatorRecruitPage`（菜单「招募发起方」）：二维码（服务端不生成；前端用平台已有的二维码组件，下载 PNG）、复制短链、停用并重新生成（确认框照 O1 文案）、四个数字、名单与「去审核」。
 - 总部的运营商编辑页加「介绍」三语字段。
 

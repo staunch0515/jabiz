@@ -22,8 +22,8 @@ function blockTokens(css, selector) {
  * from a page, so the image defines the ones it uses itself: the light appearance's values from the profile's
  * brand.css, and its dark (.dark) values under prefers-color-scheme: dark. The platform gives the back offices one
  * logo, an <img>; an SVG image takes prefers-color-scheme from the <img>'s colour scheme, which the platform's theme
- * sets with its appearance (color-scheme: dark on .dark), so the dark appearance shows the dark values (QuizBuks: the
- * logo set's logo-white, as on the apps' dark pages) whatever the device's own setting.
+ * sets with its appearance (color-scheme: dark on .dark), so the dark appearance shows the dark values whatever the
+ * device's own setting (a profile whose mark differs in the dark, as sample's does).
  */
 export function standaloneMark(svg, css) {
   const light = blockTokens(css, ':root')

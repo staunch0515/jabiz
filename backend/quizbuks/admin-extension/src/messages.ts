@@ -10,6 +10,7 @@ import { legalMenu, legalMessages } from './legal-messages'
 import { settingsMenu, settingsMessages } from './settings-messages'
 import { overviewMenu, publicationsMessages, quizMessages, quizzesMessages } from './overview-messages'
 import { operatorMenu, operatorMessages } from './operator-messages'
+import { recruitMenu, recruitMessages } from './recruit-messages'
 import { prospectMenu, prospectMessages } from './prospect-messages'
 import { settlementMenu, settlementMessages } from './settlement-messages'
 import { operatorHelpMenu, operatorHelpMessages } from './operator-help-messages'
@@ -48,7 +49,7 @@ export const messages = {
   en: {
     menu: { group: BRAND_NAMES.en, reviews: 'Reviews', users: 'Users', ...legalMenu.en, ...aiMenu.en,
       ...financeMenu.en, ...broadcastsMenu.en, ...attemptsMenu.en, ...bankMenu.en, ...manualMenu.en, ...rewardMenu.en, ...settingsMenu.en, ...withdrawalMenu.en,
-      ...overviewMenu.en, ...operatorMenu.en, ...prospectMenu.en, ...settlementMenu.en, ...accountMenu.en, ...pageMenu.en, ...productMenu.en, ...abuseReportMenu.en,
+      ...overviewMenu.en, ...operatorMenu.en, ...recruitMenu.en, ...prospectMenu.en, ...settlementMenu.en, ...accountMenu.en, ...pageMenu.en, ...productMenu.en, ...abuseReportMenu.en,
       ...referralMenu.en, ...audiencePricingMenu.en, ...distributionMenu.en, ...exposureFeeMenu.en, ...feeMenu.en, ...usageMenu.en, ...regionMenu.en, ...homeMenu.en, ...treesMenu.en, ...certificateLookupMenu.en, ...topicMenu.en, ...blockMenu.en, ...sharedVideoMenu.en, ...verificationMenu.en, ...exposureMenu.en, ...videoUseMenu.en, ...helpMenu.en, ...closureMenu.en, ...operatorHelpMenu.en },
     help: helpMessages.en,
     region: regionMessages.en,
@@ -98,6 +99,7 @@ export const messages = {
     reward: rewardMessages.en,
     bankSettings: settingsMessages.en,
     withdrawal: withdrawalMessages.en,
+    recruit: recruitMessages.en,
     common: {
       notSet: 'Not set',
       failed: 'Could not load this. Try again.',
@@ -389,7 +391,7 @@ export const messages = {
   zh: {
     menu: { group: BRAND_NAMES.zh, reviews: '审核', users: '用户', ...legalMenu.zh, ...aiMenu.zh,
       ...financeMenu.zh, ...broadcastsMenu.zh, ...attemptsMenu.zh, ...bankMenu.zh, ...manualMenu.zh, ...rewardMenu.zh, ...settingsMenu.zh, ...withdrawalMenu.zh,
-      ...overviewMenu.zh, ...operatorMenu.zh, ...prospectMenu.zh, ...settlementMenu.zh, ...accountMenu.zh, ...pageMenu.zh, ...productMenu.zh, ...abuseReportMenu.zh,
+      ...overviewMenu.zh, ...operatorMenu.zh, ...recruitMenu.zh, ...prospectMenu.zh, ...settlementMenu.zh, ...accountMenu.zh, ...pageMenu.zh, ...productMenu.zh, ...abuseReportMenu.zh,
       ...referralMenu.zh, ...audiencePricingMenu.zh, ...distributionMenu.zh, ...exposureFeeMenu.zh, ...feeMenu.zh, ...usageMenu.zh, ...regionMenu.zh, ...homeMenu.zh, ...treesMenu.zh, ...certificateLookupMenu.zh, ...topicMenu.zh, ...blockMenu.zh, ...sharedVideoMenu.zh, ...verificationMenu.zh, ...exposureMenu.zh, ...videoUseMenu.zh, ...helpMenu.zh, ...closureMenu.zh, ...operatorHelpMenu.zh },
     help: helpMessages.zh,
     region: regionMessages.zh,
@@ -439,6 +441,7 @@ export const messages = {
     reward: rewardMessages.zh,
     bankSettings: settingsMessages.zh,
     withdrawal: withdrawalMessages.zh,
+    recruit: recruitMessages.zh,
     common: {
       notSet: '未设置',
       failed: '无法读取，请重试。',
@@ -730,7 +733,7 @@ export const messages = {
   ja: {
     menu: { group: BRAND_NAMES.ja, reviews: '審査', users: 'ユーザー', ...legalMenu.ja, ...aiMenu.ja,
       ...financeMenu.ja, ...broadcastsMenu.ja, ...attemptsMenu.ja, ...bankMenu.ja, ...manualMenu.ja, ...rewardMenu.ja, ...settingsMenu.ja, ...withdrawalMenu.ja,
-      ...overviewMenu.ja, ...operatorMenu.ja, ...prospectMenu.ja, ...settlementMenu.ja, ...accountMenu.ja, ...pageMenu.ja, ...productMenu.ja, ...abuseReportMenu.ja,
+      ...overviewMenu.ja, ...operatorMenu.ja, ...recruitMenu.ja, ...prospectMenu.ja, ...settlementMenu.ja, ...accountMenu.ja, ...pageMenu.ja, ...productMenu.ja, ...abuseReportMenu.ja,
       ...referralMenu.ja, ...audiencePricingMenu.ja, ...distributionMenu.ja, ...exposureFeeMenu.ja, ...feeMenu.ja, ...usageMenu.ja, ...regionMenu.ja, ...homeMenu.ja, ...treesMenu.ja, ...certificateLookupMenu.ja, ...topicMenu.ja, ...blockMenu.ja, ...sharedVideoMenu.ja, ...verificationMenu.ja, ...exposureMenu.ja, ...videoUseMenu.ja, ...helpMenu.ja, ...closureMenu.ja, ...operatorHelpMenu.ja },
     help: helpMessages.ja,
     region: regionMessages.ja,
@@ -780,6 +783,7 @@ export const messages = {
     reward: rewardMessages.ja,
     bankSettings: settingsMessages.ja,
     withdrawal: withdrawalMessages.ja,
+    recruit: recruitMessages.ja,
     common: {
       notSet: '未設定',
       failed: '読み込めませんでした。もう一度お試しください。',

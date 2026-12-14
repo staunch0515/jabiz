@@ -1,18 +1,21 @@
-# The mark and the app icons (2026-12-14, the requester: 「quizbuks的logo更换成这一套。」 and then 「最后决定，用这个。」):
-# the three-colour checkmark logo set in checkmark-logo/ (its README: the lower field is knowledge #264653, the upper
-# achievement #33B977, the check learning #E9C46A; do not recolour, stretch or rotate; on dark backgrounds use
-# logo-white; at least 16 px). Every file here is that set's own artwork, its paths copied as they are, never redrawn:
-# - icon-master.svg   ← svg/logo-primary.svg (the rounded square in three colours; the set's android-chrome)
+# The mark and the app icons (2026-12-14, the requester: 「logo全部更新成这一套。这套的颜色和现在页面的样式是一致的。」):
+# the gradient checkmark logo set in quizbuks-logo/ (its README: a tile from dark green #2F7355 at lower left to light
+# green #7BDCA9 at upper right, the lower field shaded with #123F2C at 38 %, a white check from edge to edge; do not
+# recolour, stretch, rotate or add effects; at least 16 px). Every file here is that set's own artwork, its paths
+# copied as they are, never redrawn:
+# - icon-master.svg   ← svg/logo-primary.svg (the rounded tile on the 512 grid; the set's android-chrome)
 # - icon-maskable.svg ← svg/app-icon-maskable.svg (full bleed, the check inside the safe zone)
 # - icon-store.svg    ← svg/app-icon.svg (full bleed and opaque; the OS rounds the corners)
-# - ../mark.svg       ← svg/logo-tight.svg (the square without padding), each of its three paths painted with a brand
-#   token: brand.css and site.css give the set's colours in the light appearance and, in the dark, white fields with
-#   the check left transparent, which is logo-white (its one path is the two fields' paths together).
+# - ../mark.svg       ← svg/logo-tight.svg (the tile without padding), each of its colours a brand token
+#   (brand.css and site.css give the set's colours) and its gradient's id one that pages make unique per copy
+#   (brands/brand.mjs uniqueMarkIds), since a page shows the mark more than once.
 import re
 
-SET = "checkmark-logo/svg"
-# The tokens of the mark's paths, by the colour the set gives each.
-TOKENS = {"#264653": "--qb-mark-knowledge", "#33B977": "--qb-mark-achievement", "#E9C46A": "--qb-mark-learning"}
+SET = "quizbuks-logo/svg"
+# The mark's tokens, by the colour the set gives each.
+TOKENS = {"#2F7355": "--qb-mark-from", "#7BDCA9": "--qb-mark-to", "#123F2C": "--qb-mark-shade",
+          "#FFFFFF": "--qb-mark-check"}
+GRADIENT_ID = "qb-mark-gradient"
 
 
 def read(name):
@@ -29,15 +32,15 @@ open("icon-master.svg", "w").write(without_title(read("logo-primary")))
 open("icon-maskable.svg", "w").write(without_title(read("app-icon-maskable")))
 open("icon-store.svg", "w").write(without_title(read("app-icon")))
 
-tight = read("logo-tight")
-view_box = re.search(r'viewBox="([^"]+)"', tight).group(1)
-paths = re.findall(r'<path fill="(#[0-9A-Fa-f]{6})" d="([^"]+)"/>', tight)
-assert sorted(colour for colour, _ in paths) == sorted(TOKENS), paths
-# The white version is the two fields: the check is what is left out of it.
-white = re.search(r' d="([^"]+)"', read("logo-white")).group(1)
-fields = dict((colour, d) for colour, d in paths)
-assert white == fields["#33B977"] + fields["#264653"], "logo-white is not the set's two fields"
-open("../mark.svg", "w").write(
-    f'<svg viewBox="{view_box}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">\n'
-    + "".join(f'  <path fill="var({TOKENS[colour]})" d="{d}"/>\n' for colour, d in paths)
-    + "</svg>\n")
+tight = without_title(read("logo-tight"))
+colours = set(re.findall(r'(?:stop-color|fill)="(#[0-9A-Fa-f]{6})"', tight))
+assert colours == set(TOKENS), colours
+# The primary logo and the tight one are the same artwork, the tight one without the padding.
+assert re.sub(r'viewBox="[^"]+"', "", tight) == re.sub(r'viewBox="[^"]+"', "", without_title(read("logo-primary"))), \
+    "logo-tight is not logo-primary without its padding"
+mark = tight.replace('id="g"', f'id="{GRADIENT_ID}"').replace("url(#g)", f"url(#{GRADIENT_ID})")
+mark = re.sub(r'stop-color="(#[0-9A-Fa-f]{6})"', lambda m: f'stop-color="var({TOKENS[m.group(1)]})"', mark)
+mark = re.sub(r'fill="(#[0-9A-Fa-f]{6})"', lambda m: f'fill="var({TOKENS[m.group(1)]})"', mark)
+mark = mark.replace("<svg ", '<svg aria-hidden="true" focusable="false" ', 1)
+assert "#" not in re.sub(r"url\(#" + GRADIENT_ID + r"\)", "", mark), mark
+open("../mark.svg", "w").write(mark)
