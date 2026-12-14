@@ -386,7 +386,7 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 test.describe('the country picker at 393 px, in Japanese', () => {
   test.use({ locale: 'ja-JP', viewport: { width: 393, height: 852 }, hasTouch: true })
 
-  test('lists the countries under the kana rows', async ({ page, request }) => {
+  test('lists the countries and the cities under the kana rows', async ({ page, request }) => {
     test.setTimeout(180_000)
     const email = await verifiedUser(request, 'app', '林小満')
     await signIn(page, '/taker/', email)
@@ -406,5 +406,18 @@ test.describe('the country picker at 393 px, in Japanese', () => {
     await shot(page, '㉟c 国・地域（日本語、五十音）', '35c-country-ja-393.png')
     await sheet.getByTestId('country-sheet-jump-ナ').click()
     await shot(page, '㉟c 国・地域（日本語、ナ行）', '35c-country-ja-na-393.png')
+
+    // The cities the same way: Japan's under ア行 … ワ行 by their readings, 大阪 (おおさか) under ア行.
+    await sheet.getByTestId('country-JP').first().click()
+    await expect(sheet).toHaveCount(0)
+    await page.getByTestId('profile-city-other').click()
+    const cities = page.getByTestId('city-sheet')
+    await expect(cities).toBeVisible()
+    await expect(cities.getByTestId('city-letter-O')).toHaveCount(0)
+    await expect(cities.getByTestId('city-letter-ア').locator('[data-letter]')).toHaveText('ア行')
+    await expect(cities.getByTestId('city-letter-ア')).toContainText('大阪')
+    await expect(cities.getByTestId('city-letter-タ')).toContainText('東京')
+    await expectAccessible(page, 'app city picker in Japanese')
+    await shot(page, '㉟d 都市（日本語、五十音）', '35d-city-ja-393.png')
   })
 })

@@ -5,19 +5,32 @@ import { APP } from '../../messages'
 import '../account/messages'
 import { Chip } from './Chip'
 import { CITIES, cityName, findCity, hotCities, type City } from '../../qb/cities'
-import { byLetter, latinLetter, matches, pinyinLetter } from './letters'
+import { CITY_READINGS } from './cityReadings'
+import { byLetter, kanaRow, latinLetter, matches, pinyinLetter, rowLabel } from './letters'
 import { PickRow, PickSection, PickSheet } from './PickSheet'
 
 /** How many popular cities the list shows (board ㉟d: eight, the current one left out). */
 const HOT_IN_LIST = 8
 
+/** How a city's Japanese name is read: given for a name in kanji (`cityReadings.ts`), the name itself otherwise. */
+export function cityReading(city: City, countryCode: string): string {
+  return CITY_READINGS[countryCode]?.[city.zh] ?? city.ja
+}
+
 /**
  * A city's letter: in Chinese its pinyin's (China's cities carry their pinyin as their English name, which places a
- * character read two ways right), in English and Japanese its English name's.
+ * character read two ways right), in Japanese its reading's kana row (main session 2026-12-15, as the countries), in
+ * English its English name's.
  */
 export function cityLetter(city: City, countryCode: string, language: string): string {
+  if (language.startsWith('ja')) return kanaRow(cityReading(city, countryCode))
   if (!language.startsWith('zh')) return latinLetter(city.en)
   return countryCode === 'CN' ? latinLetter(city.en) : pinyinLetter(city.zh)
+}
+
+/** What a row is ordered by: the reading in Japanese, the shown name otherwise. */
+function cityOrder(city: City, countryCode: string, language: string): string {
+  return language.startsWith('ja') ? cityReading(city, countryCode) : cityName(city, language)
 }
 
 /**
@@ -41,7 +54,7 @@ export function CitySheet({ open, onOpenChange, countryCode, country, city, onCh
   const cities = useMemo(() => CITIES[countryCode]?.cities ?? [], [countryCode])
   const current = findCity(countryCode, city)
   const shownCurrent = current ? cityName(current, language) : city
-  const groups = useMemo(() => byLetter(cities, (c) => cityLetter(c, countryCode, language), (c) => cityName(c, language),
+  const groups = useMemo(() => byLetter(cities, (c) => cityLetter(c, countryCode, language), (c) => cityOrder(c, countryCode, language),
     language), [cities, countryCode, language])
   const hot = hotCities(countryCode, HOT_IN_LIST + 1).filter((each) => each !== current).slice(0, HOT_IN_LIST)
   const typed = search.trim()
@@ -92,7 +105,7 @@ export function CitySheet({ open, onOpenChange, countryCode, country, city, onCh
           )}
           {groups.map((group) => (
             <div key={group.letter} data-testid={`city-letter-${group.letter}`}>
-              <PickSection letter={group.letter}>{group.letter}</PickSection>
+              <PickSection letter={group.letter}>{rowLabel(group.letter)}</PickSection>
               {group.items.map((each) => row(each, group.letter))}
             </div>
           ))}

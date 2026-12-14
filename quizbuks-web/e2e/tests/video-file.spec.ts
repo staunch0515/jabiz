@@ -170,5 +170,18 @@ test.describe('the link of a video that does not play, at 393 px', () => {
     await link.scrollIntoViewIfNeeded()
     await expectAccessible(page, 'app start page with a video link that does not play')
     await boardShot(page, '问答页：不能在应用内播放的视频（393）', 'VideoLinkCentred-393.png')
+
+    // Board ④: the link opens inside the App, 「× 返回…」 at the bottom; nothing leaves it.
+    const address = page.url()
+    await link.click()
+    const view = page.getByTestId('in-app-browser')
+    await expect(view).toBeVisible()
+    await expect(page.getByTestId('in-app-back')).toContainText('返回')
+    expect(page.url()).toBe(address)
+    expect(page.context().pages()).toHaveLength(1)
+    await boardShot(page, '问答页：观看视频在应用内打开（393）', 'VideoLinkInApp-393.png')
+    await page.getByTestId('in-app-back').click()
+    await expect(view).toHaveCount(0)
+    expect(page.url()).toBe(address)
   })
 })

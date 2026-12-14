@@ -26,6 +26,7 @@ test.afterEach(async () => {
 const OFFICIAL_OWNER = 'qb.achievement.official-owner'
 const NAME = '平台规则入门'
 const EN_NAME = 'Platform rules: the basics'
+const EN_VIDEO = 'The platform in three minutes'
 
 /** A map of one node, 平台规则入门, which passing the study quiz lights (a quiz bound to a node may give nothing). */
 async function studyMap(request: APIRequestContext, token: string) {
@@ -52,7 +53,7 @@ async function studyQuiz(request: APIRequestContext, token: string, english = fa
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: NAME, language: 'zh',
     intro: '用五道题认识平台的基本规则：知识问答、学分与奖品。', timeLimitSec: 300, shuffleQuestions: false })
   const quizId = quiz.quizId as string
-  await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '三分钟看懂平台',
+  const video = await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '三分钟看懂平台',
     url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 185 })
   for (let no = 1; no <= 5; no++) {
     await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 10,
@@ -69,6 +70,9 @@ async function studyQuiz(request: APIRequestContext, token: string, english = fa
       options.forEach((option, i) => entries.push({ key: `option:${option.optionId}.text`, text: i === 0 ? 'True' : 'False' }))
     }
     await run(request, token, 'QB_TRANSLATION_SAVE', { quizId, language: 'en', entries })
+    // The video's English version (a material's language version, D-Q73-5).
+    await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: EN_VIDEO,
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', variantOf: video.itemId, language: 'en' })
   }
   const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
   const now = Date.now()
@@ -203,6 +207,8 @@ test.describe('再挑战 in the language chosen since', () => {
     await expect(page.getByTestId('detail-retake')).toHaveText('Challenge again')
     await expect(page.getByText(EN_NAME).first()).toBeVisible()
     await expect(page.getByText(NAME)).toHaveCount(0)
+    await expect(page.getByText(EN_VIDEO).first()).toBeVisible()
+    await expect(page.getByText('三分钟看懂平台')).toHaveCount(0)
     await boardShot(page, 'Retake in the language chosen since (393)', 'RetakeLanguage-393.png')
 
     await page.getByTestId('detail-retake').click()
