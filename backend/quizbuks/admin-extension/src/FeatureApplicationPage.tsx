@@ -109,7 +109,9 @@ export function FeatureReview({ filters, across }: { filters: Filter[]; across: 
                   <strong className="text-[15px]">{row.company ?? ''}</strong>
                   <span className="text-muted-foreground text-[13px]">{row.approvedAt ? joined : ''}</span>
                 </span>
-                <span className="w-28 flex-none text-[15px] font-bold">{featureLabel(row.feature)}</span>
+                <span className="min-w-28 flex-none text-[15px] font-bold">{featureLabel(row.feature)}
+                  {row.changeStatus === SPONSOR_FEATURE_PENDING && <span data-testid="queue-feature-change">
+                    {` · ${t('featureApplications.changeTag')}`}</span>}</span>
                 <span className="text-muted-foreground w-28 flex-none text-sm">{date(row.appliedAt)}</span>
               </Link>
             </li>
@@ -166,7 +168,8 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
     queryKey: ['qb-ext', 'feature-application', featureRowId, across, firstLaunch.data],
     queryFn: () => readFeatureApplication(featureRowId, across, firstLaunch.data),
     enabled: firstLaunch.data !== undefined,
-    refetchInterval: (query) => after.interval(query.state.data?.status === SPONSOR_FEATURE_PENDING),
+    refetchInterval: (query) => after.interval(query.state.data?.status === SPONSOR_FEATURE_PENDING
+      || query.state.data?.changeStatus === SPONSOR_FEATURE_PENDING),
     refetchOnWindowFocus: false,
   })
   const [limit, setLimit] = useState<string | null>(null)
@@ -195,10 +198,14 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
   const a = application.data
   if (!a) return <PageState kind="notFound" description={t('featureApplications.notFound')} />
 
-  const pending = a.status === SPONSOR_FEATURE_PENDING && !!a.approvalRequestId
+  // Q125b2: open cash applied for again to change its limit; the limit in force stays until the change is approved.
+  const change = a.changeStatus === SPONSOR_FEATURE_PENDING
+  const pending = (a.status === SPONSOR_FEATURE_PENDING || change) && !!a.approvalRequestId
   const mayDecide = !across && can(PERMISSION.reviewSponsor)
   const cash = a.feature === SPONSOR_FEATURE_CASH
-  const cashValue = limit ?? a.cashLimit ?? ''
+  // A change starts from what the Sponsor would like (board O2b); the operator decides.
+  const cashValue = limit ?? (change ? a.proposedCashLimit ?? a.requestedCashLimit : a.cashLimit) ?? ''
+  const now = a.cashLimit ? Number(a.cashLimit).toLocaleString('en-US') : '—'
   const busy = grant.isPending || reject.isPending
   const facts: { key: string; label: string; value: string }[] = [
     { key: 'approvedAt', label: t('featureApplications.approvedAt'), value: !a.approvedAt
@@ -210,6 +217,17 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
       ? t('featureApplications.verifiedNo')
       : a.verifiedDomain ? t('featureApplications.verifiedDomain', { domain: a.verifiedDomain })
         : t('featureApplications.verifiedYes') },
+    // Board O2b: a change of open cash's limit, the limit in force and what the Sponsor would like.
+    ...(change ? [
+      { key: 'current', label: t('featureApplications.currentLimit'), value: !a.cashLimit
+        ? t('featureApplications.limitNone')
+        : a.cashLimitSetAt
+          ? t('featureApplications.currentLimitSince', { limit: points(a.cashLimit), date: date(a.cashLimitSetAt) })
+          : t('featureApplications.currentLimitPlain', { limit: points(a.cashLimit) }) },
+      { key: 'wanted', label: t('featureApplications.wantedLimit'), value: a.requestedCashLimit
+        ? t('featureApplications.wantedLimitValue', { limit: points(a.requestedCashLimit) })
+        : t('featureApplications.wantedNone') },
+    ] : []),
     { key: 'granted', label: t('featureApplications.granted'), value: a.usable.length === 0
       ? t('featureApplications.grantedNone')
       : a.usable.map(featureLabel).join(t('featureApplications.grantedSeparator')) },
@@ -217,7 +235,7 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
       { running: a.runningPublications.toLocaleString(), ended: a.endedPublications.toLocaleString() }) },
     { key: 'reports', label: t('featureApplications.reports'), value: a.reports === 0
       ? t('featureApplications.reportsNone') : t('featureApplications.reportsValue', { n: a.reports.toLocaleString() }) },
-    { key: 'last', label: t('featureApplications.last'), value: a.rejectReason && a.decidedAt
+    { key: 'last', label: t(change ? 'featureApplications.lastChange' : 'featureApplications.last'), value: a.rejectReason && a.decidedAt
       ? t('featureApplications.lastRejected', { date: date(a.decidedAt), reason: a.rejectReason })
       : t('featureApplications.lastNone') },
   ]
@@ -276,7 +294,8 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
             {missing === 'reason' && <span id={`${id}-reason-required`} className="text-destructive text-sm"
               role="alert" data-testid="feature-application-reason-required">
               {t('featureApplications.reasonRequired')}</span>}
-            <span className="text-muted-foreground text-[13px] leading-relaxed">{t('featureApplications.reasonHint')}</span>
+            <span className="text-muted-foreground text-[13px] leading-relaxed">
+              {change ? t('featureApplications.changeReasonHint', { now }) : t('featureApplications.reasonHint')}</span>
           </div>
         )}
         {problem && (
@@ -290,7 +309,8 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
             {t('featureApplications.reject')}</Button>
           <Button onClick={onGrant} disabled={busy} aria-busy={grant.isPending || undefined}
             data-testid="feature-application-grant">
-            {grant.isPending ? t('featureApplications.granting') : t('featureApplications.grant')}</Button>
+            {grant.isPending ? t('featureApplications.granting')
+              : t(change ? 'featureApplications.changeGrant' : 'featureApplications.grant')}</Button>
         </div>
       </>
     )
@@ -302,9 +322,11 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
       <div className="flex flex-col gap-1">
         <span className="text-muted-foreground text-[13px] font-bold" data-testid="feature-application-sponsor">
           {t('featureApplications.applied', { company: a.company ?? '', at: date(a.appliedAt, true) })}</span>
-        <h2 className="m-0 text-[22px] font-extrabold">{t('featureApplications.title', { feature: featureLabel(a.feature) })}</h2>
+        <h2 className="m-0 text-[22px] font-extrabold">{t(change ? 'featureApplications.changeTitle'
+          : 'featureApplications.title', { feature: featureLabel(a.feature) })}</h2>
         <span className="text-[15px] leading-relaxed" data-testid="feature-application-what">
-          {t(`featureApplications.what.${a.feature}`, { defaultValue: '' })}</span>
+          {change ? t('featureApplications.changeWhat')
+            : t(`featureApplications.what.${a.feature}`, { defaultValue: '' })}</span>
       </div>
       <dl className="m-0 grid grid-cols-[150px_1fr]" data-testid="feature-application-facts">
         {facts.map((fact) => (
@@ -322,11 +344,14 @@ function Application({ featureRowId, across }: { featureRowId: string; across: b
       )}
       {cash && (pending && mayDecide ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-limit`} className="text-sm font-bold">{t('featureApplications.limit')}</Label>
+          <Label htmlFor={`${id}-limit`} className="text-sm font-bold">
+            {t(change ? 'featureApplications.newLimit' : 'featureApplications.limit')}</Label>
           <Input id={`${id}-limit`} value={cashValue} inputMode="numeric" maxLength={18} autoComplete="off"
             className="w-50" aria-invalid={missing === 'limit' || undefined} data-testid="feature-application-limit-input"
             onChange={(event) => setLimit(event.target.value)} />
-          <span className="text-muted-foreground text-[13px] leading-relaxed">{t('featureApplications.limitHint')}</span>
+          <span className="text-muted-foreground text-[13px] leading-relaxed">
+            {change ? t(a.requestedCashLimit ? 'featureApplications.newLimitHint'
+              : 'featureApplications.newLimitHintPlain', { now }) : t('featureApplications.limitHint')}</span>
           {missing === 'limit' && <span className="text-destructive text-sm" role="alert">
             {t('featureApplications.limitRequired')}</span>}
         </div>

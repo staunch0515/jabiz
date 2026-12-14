@@ -1,5 +1,5 @@
 import { useEnvironment } from '@jabiz/client'
-import { Badge, Button, Checkbox, Label, Skeleton, Textarea } from '@jabiz/ui'
+import { Badge, Button, Checkbox, Input, Label, Skeleton, Textarea } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,7 @@ import { SPONSOR } from '../messages'
 import { readYourOperator, YOUR_OPERATOR_QUERY } from '../profile/api'
 import { REWARD_SETTINGS_QUERY } from '../publishing/api'
 import { isFirstLaunch, useRewardSettings } from '../publishing/useRewardSettings'
-import { formatKudos } from '../qb/kudos'
+import { formatKudos, kudosName } from '../qb/kudos'
 import { problemText } from '../qb/problems'
 import { applyForFeature, FEATURES_QUERY, NOTE_LENGTH, readFeatures, type Feature, type FeatureRow } from './features'
 import './messages'
@@ -18,6 +18,9 @@ const day = (iso: string, language: string) =>
 
 /** How a row stands on the board: open, in review, not approved, or never applied for. */
 type State = 'on' | 'wait' | 'no' | 'off'
+
+/** A number of Kudos as the boards write it inside a sentence ("5,000"), the unit said once elsewhere. */
+const whole = (n: number) => n.toLocaleString('en-US')
 
 const STATE_BADGE: Record<State, 'success' | 'warning' | 'outline' | 'secondary'> = {
   on: 'success', wait: 'warning', no: 'outline', off: 'secondary',
@@ -54,6 +57,23 @@ export function FeaturesSection() {
         : row.status === 'GRANTED' && row.source === 'APPLICATION' && row.decidedAt
           ? t('company.profile.features.openOn', { day: day(row.decidedAt, i18n.language) })
           : t('company.profile.features.open')
+      // Q125b2: open cash, opened by the operator, is applied for again to change its limit; it stays open meanwhile.
+      if (row.feature === 'SPONSOR_CASH' && row.status === 'GRANTED') {
+        // Board S32b ②: the badge stays; the change in review is the grey line under what cash is.
+        if (row.changeStatus === 'PENDING') {
+          const on = { day: row.appliedAt ? day(row.appliedAt, i18n.language) : '' }
+          return { state: 'on', label, note: row.requestedCashLimit != null
+            ? t('company.profile.features.changePendingWanted', { ...on, wanted: whole(row.requestedCashLimit) })
+            : t('company.profile.features.changePending', on) }
+        }
+        // ③: sent back, in red with the reason; cash stays open with the limit in force.
+        if (row.changeStatus === 'REJECTED') {
+          return { state: 'on', label, noteDanger: true, action: t('company.profile.features.changeAgain'),
+            note: t('company.profile.features.changeRejected', { reason: row.rejectReason ?? '',
+              day: row.decidedAt ? day(row.decidedAt, i18n.language) : '' }) }
+        }
+        return { state: 'on', label, action: t('company.profile.features.change') }
+      }
       return { state: 'on', label }
     }
     if (row.status === 'PENDING') {
@@ -125,15 +145,24 @@ export function FeaturesSection() {
         )}
       </section>
       {applying && (
-        <ApplyForm key={applying} feature={applying} operator={operatorName} onClose={() => setApplying(null)} />
+        <ApplyForm key={applying} feature={applying} operator={operatorName} onClose={() => setApplying(null)}
+          change={applying === 'SPONSOR_CASH' ? features.data?.find((row) => row.feature === 'SPONSOR_CASH'
+            && row.status === 'GRANTED') ?? null : null} />
       )}
     </>
   )
 }
 
-/** The application of one item (board S30–32 with showApply): under the list, opened by 「申请开通」 / 「再申请」. */
-function ApplyForm({ feature, operator, onClose }: { feature: Feature; operator: string; onClose: () => void }) {
-  const { t } = useTranslation(SPONSOR)
+/**
+ * The application of one item (board S30–32 with showApply): under the list, opened by 「申请开通」 / 「再申请」. For open
+ * cash (`change`, Q125b2, board S32b) the application to change its limit: the limit in force, what the Sponsor would
+ * like (optional) and the note, without the box of the rules read (read when cash was applied for).
+ */
+function ApplyForm({ feature, operator, onClose, change }: { feature: Feature; operator: string;
+  onClose: () => void; change: FeatureRow | null }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const [wanted, setWanted] = useState('')
+  const [badWanted, setBadWanted] = useState(false)
   const id = useId()
   const client = useQueryClient()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -146,7 +175,7 @@ function ApplyForm({ feature, operator, onClose }: { feature: Feature; operator:
     heading.current?.focus()
   }, [])
   const apply = useMutation({
-    mutationFn: () => applyForFeature(feature, note, read),
+    mutationFn: () => applyForFeature(feature, note, read, change ? wanted : undefined),
     onSuccess: async () => {
       await Promise.all([client.invalidateQueries({ queryKey: FEATURES_QUERY }),
         client.invalidateQueries({ queryKey: REWARD_SETTINGS_QUERY })])
@@ -154,6 +183,14 @@ function ApplyForm({ feature, operator, onClose }: { feature: Feature; operator:
     },
   })
   const submit = () => {
+    if (change) {
+      if (wanted.trim() !== '' && !/^[1-9][0-9]{0,17}$/.test(wanted.trim())) {
+        setBadWanted(true)
+        return
+      }
+      apply.mutate()
+      return
+    }
     if (!read) {
       setUnread(true)
       return
@@ -165,18 +202,42 @@ function ApplyForm({ feature, operator, onClose }: { feature: Feature; operator:
       className="bg-card border-primary flex flex-col gap-3.5 rounded-xl border-2 px-6 py-5">
       <div className="flex flex-col gap-1">
         <h2 id={`${id}-title`} ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">
-          {t('company.profile.features.applyTitle', { name })}</h2>
-        <p className="text-muted-foreground text-[13px] leading-relaxed">
-          {t('company.profile.features.applyHow', { operator })}</p>
+          {t(change ? 'company.profile.features.changeTitle' : 'company.profile.features.applyTitle', { name })}</h2>
+        <p className="text-muted-foreground text-[13px] leading-relaxed" data-testid="company-apply-how">
+          {t(change ? 'company.profile.features.changeHow' : 'company.profile.features.applyHow', { operator })}</p>
       </div>
-      <p className="bg-muted rounded-xl px-4 py-3.5 leading-relaxed" data-testid="company-apply-rules">
-        {t(`company.profile.features.rules.${feature}`)}</p>
+      {change ? (
+        <p className="bg-muted rounded-xl px-4 py-3.5 leading-relaxed" data-testid="company-apply-now">
+          {change.cashLimit == null ? t('company.profile.features.changeNowNone')
+            : t(change.cashLimitSetAt ? 'company.profile.features.changeNow'
+              : 'company.profile.features.changeNowUndated', { limit: formatKudos(change.cashLimit),
+              amount: whole(change.cashLimit), unit: kudosName(i18n.language),
+              day: change.cashLimitSetAt ? day(change.cashLimitSetAt, i18n.language) : '' })}</p>
+      ) : (
+        <p className="bg-muted rounded-xl px-4 py-3.5 leading-relaxed" data-testid="company-apply-rules">
+          {t(`company.profile.features.rules.${feature}`)}</p>
+      )}
+      {change && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-wanted`} className="font-bold">
+            {t('company.profile.features.wanted', { unit: kudosName(i18n.language) })}</Label>
+          <Input id={`${id}-wanted`} value={wanted} inputMode="numeric" maxLength={18} autoComplete="off"
+            className="w-50" data-testid="company-apply-wanted" aria-invalid={badWanted || undefined}
+            aria-describedby={badWanted ? `${id}-wanted-bad` : `${id}-wanted-hint`}
+            onChange={(event) => { setWanted(event.target.value); setBadWanted(false) }} />
+          {badWanted
+            ? <span id={`${id}-wanted-bad`} role="alert" className="text-destructive text-sm"
+              data-testid="company-apply-wanted-invalid">{t('company.profile.features.wantedInvalid')}</span>
+            : <span id={`${id}-wanted-hint`} className="text-muted-foreground text-[13px] leading-relaxed">
+              {t('company.profile.features.wantedHint')}</span>}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-note`} className="font-bold">{t('company.profile.features.note')}</Label>
         <Textarea id={`${id}-note`} rows={3} maxLength={NOTE_LENGTH} value={note} data-testid="company-apply-note"
           onChange={(event) => setNote(event.target.value)} />
       </div>
-      <div className="flex flex-col gap-1.5">
+      {!change && <div className="flex flex-col gap-1.5">
         <div className="flex items-start gap-3 rounded-xl border px-3.5 py-3">
           <Checkbox id={`${id}-read`} checked={read} className="mt-0.5" data-testid="company-apply-read"
             aria-invalid={unread || undefined} aria-describedby={unread ? `${id}-unread` : undefined}
@@ -186,7 +247,7 @@ function ApplyForm({ feature, operator, onClose }: { feature: Feature; operator:
         </div>
         {unread && <span id={`${id}-unread`} role="alert" className="text-destructive text-sm"
           data-testid="company-apply-unread">{t('company.profile.features.readFirst')}</span>}
-      </div>
+      </div>}
       {apply.isError && (
         <p role="alert" className="text-destructive text-sm" data-testid="company-apply-error">
           {problemText(apply.error)}</p>

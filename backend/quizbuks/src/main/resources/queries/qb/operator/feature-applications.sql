@@ -17,7 +17,7 @@ datasets:
 params:
   firstLaunch:  { kind: { type: bool }, description: "True on a system that proposes the first launch's values (production, staging), as for qb.sponsor.reward-methods: the Kudos switch and the default methods not there mean off and none" }
   featureRowId: { like: QbSponsorFeature.featureRowId, description: One application }
-  status:       { like: QbSponsorFeature.status, description: "Only applications of this status (PENDING: the review queue)" }
+  status:       { like: QbSponsorFeature.status, description: "Only applications of this status (PENDING: the review queue, with the changes of open cash's limit in review, Q125b2)" }
 results:
   featureRowId:        { from: QbSponsorFeature.featureRowId }
   userId:              { from: QbSponsorFeature.userId }
@@ -27,6 +27,10 @@ results:
   appliedAt:           { from: QbSponsorFeature.appliedAt }
   approvalRequestId:   { from: QbSponsorFeature.approvalRequestId }
   cashLimit:           { from: QbSponsorFeature.cashLimit }
+  changeStatus:        { from: QbSponsorFeature.changeStatus }
+  proposedCashLimit:   { from: QbSponsorFeature.proposedCashLimit }
+  requestedCashLimit:  { from: QbSponsorFeature.requestedCashLimit }
+  cashLimitSetAt:      { from: QbSponsorFeature.cashLimitSetAt }
   decidedAt:           { from: QbSponsorFeature.decidedAt }
   rejectReason:        { from: QbSponsorFeature.rejectReason }
   company:             { from: QbSponsor.company }
@@ -49,7 +53,9 @@ permissions: [qb.review.sponsor]
 -- platform's approval panel (APPROVAL_DECIDE); the cash limit is QB_SPONSOR_FEATURE_LIMIT_SET before it.
 -- "verified" is verification.VerificationRules#verified (a submission APPROVED); "usable" what the Sponsor may use now
 -- (below); decidedAt and rejectReason of a PENDING row are the last decision on the item
--- (applying again keeps them: board O2 「上次这一项」).
+-- (applying again keeps them: board O2 「上次这一项」). Q125b2: a change of open cash's limit is the row GRANTED with
+-- changeStatus PENDING (in the queue) or REJECTED; cashLimit is the limit in force, proposedCashLimit the one the
+-- operator set for the change. A carried-over row is listed once it is applied for to change.
 WITH params AS (
     SELECT
         max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.reward.default-methods' THEN p.{{SysParam.value}} END) AS p_methods,
@@ -65,6 +71,10 @@ SELECT
     f.{{QbSponsorFeature.appliedAt}}         AS appliedAt,
     f.{{QbSponsorFeature.approvalRequestId}} AS approvalRequestId,
     f.{{QbSponsorFeature.cashLimit}}         AS cashLimit,
+    f.{{QbSponsorFeature.changeStatus}}      AS changeStatus,
+    f.{{QbSponsorFeature.proposedCashLimit}} AS proposedCashLimit,
+    f.{{QbSponsorFeature.requestedCashLimit}} AS requestedCashLimit,
+    f.{{QbSponsorFeature.cashLimitSetAt}}    AS cashLimitSetAt,
     f.{{QbSponsorFeature.decidedAt}}         AS decidedAt,
     f.{{QbSponsorFeature.rejectReason}}      AS rejectReason,
     s.{{QbSponsor.company}}                  AS company,
@@ -112,6 +122,7 @@ SELECT
 FROM {{QbSponsorFeature}} f
 CROSS JOIN params
 LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = f.{{QbSponsorFeature.userId}}
-WHERE f.{{QbSponsorFeature.source}} = 'APPLICATION'
+WHERE (f.{{QbSponsorFeature.source}} = 'APPLICATION' OR f.{{QbSponsorFeature.changeStatus}} IS NOT NULL)
   AND (CAST(:featureRowId AS text) IS NULL OR f.{{QbSponsorFeature.featureRowId}} = CAST(:featureRowId AS text))
-  AND (CAST(:status AS text) IS NULL OR f.{{QbSponsorFeature.status}} = CAST(:status AS text))
+  AND (CAST(:status AS text) IS NULL OR f.{{QbSponsorFeature.status}} = CAST(:status AS text)
+       OR f.{{QbSponsorFeature.changeStatus}} = CAST(:status AS text))

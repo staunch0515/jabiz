@@ -47,10 +47,13 @@ import java.util.Map;
  * more.
  * <ul>
  *   <li>{@value #APPLY}: the Sponsor applies (an approved Sponsor's, one application per item at a time, not for a
- *       method the default or their own setting gives them already: Q125b); the review is their operator's
+ *       method the default or their own setting gives them already: Q125b; open cash again to change its limit, the
+ *       item staying open: Q125b2); the review is their operator's
  *       ({@code qb.sponsor-feature}, the rule {@value SponsorFeatureApprovals#RULE});</li>
  *   <li>{@value #LIMIT_SET}: the operator's member reviewing an application for cash sets the most one attempt may win
- *       in cash and asks for the review again with it (Q125b), so that the approval binds the limit;</li>
+ *       in cash and asks for the review again with it (Q125b), so that the approval binds the limit; on open cash
+ *       whose Sponsor applied again to change it (Q125b2) it proposes the new limit, the one in force staying until
+ *       the change is approved;</li>
  *   <li>{@value #APPROVAL_RESULT}: run for the approval events, as the system: opens the item, or records the reason,
  *       when the row's own request was decided and the row still hashes as reviewed;</li>
  *   <li>{@value #CARRY}: the one-time carry-over (decision 3): what a Sponsor there was when V174 went in could use
@@ -65,8 +68,12 @@ public final class SponsorFeatureProcesses {
     public static final String APPROVAL_RESULT = "QB_SPONSOR_FEATURE_APPROVAL_RESULT";
     public static final String CARRY = "QB_SPONSOR_FEATURE_CARRY";
 
-    /** An application was decided: {@code featureRowId}. The mail's consumer reads the row again. */
+    /**
+     * An application was decided: {@code featureRowId}, and {@code change} {@value #CASH_LIMIT_CHANGE} for a change of
+     * open cash's limit (Q125b2; empty otherwise). The mail's consumer reads the row again.
+     */
     public static final String DECIDED_EVENT = "qb.sponsor-feature.decided";
+    public static final String CASH_LIMIT_CHANGE = "CASH_LIMIT";
 
     /** Every minute, until every Sponsor of the cohort is carried (then it finds nothing). */
     public static final String CARRY_JOB = "qb.sponsor-feature-carry";
@@ -76,10 +83,13 @@ public final class SponsorFeatureProcesses {
     /**
      * @param feature   one of {@link QbSponsorFeatures#FEATURES}
      * @param note      what the Sponsor tells their operator (optional)
-     * @param rulesRead the Sponsor ticked that they read the item's rules (required)
+     * @param rulesRead the Sponsor ticked that they read the item's rules (required, but not to change open cash's
+     *                  limit: its rules were read when it was applied for, board S32b)
+     * @param wantedCashLimit to change open cash's limit (Q125b2): what the Sponsor would like, in Kudos (optional,
+     *                  whole, positive); the operator decides the limit
      */
     public record ApplyInput(@NotBlank @Size(max = 24) String feature,
-        @Size(max = QbSponsorFeatures.NOTE_LENGTH) String note, boolean rulesRead) {}
+        @Size(max = QbSponsorFeatures.NOTE_LENGTH) String note, boolean rulesRead, BigDecimal wantedCashLimit) {}
 
     /** @param cashLimit the most one attempt may win in cash, in Kudos (whole, positive) */
     public record LimitInput(@NotBlank @Size(max = 36) String featureRowId, @NotNull BigDecimal cashLimit) {}
@@ -107,6 +117,8 @@ public final class SponsorFeatureProcesses {
     static final String REQUEST = "request";
     static final String DECISIONS = "decisions";
     static final String DECIDED = "decided";
+    /** The limit in force before the decision (empty: none), for the mail of a changed limit (board S32b). */
+    static final String PREVIOUS_LIMIT = "previousLimit";
     static final String CARRY_ROW = "carryRow";
     static final String ROWS = "rows";
     static final String OWN_METHODS = "ownMethods";
@@ -167,10 +179,6 @@ public final class SponsorFeatureProcesses {
             problems.add(new Violation("feature", SponsorFeatureCodes.UNKNOWN, "Not an item one applies for: "
                 + input.feature(), Map.of("feature", input.feature())));
         }
-        if (!input.rulesRead()) {
-            problems.add(new Violation("rulesRead", SponsorFeatureCodes.RULES_NOT_READ, "The item's rules are read "
-                + "before applying", Map.of()));
-        }
         EntityInstance sponsor = first(ctx, SPONSOR);
         if (sponsor == null || !SponsorStatus.APPROVED.equals(sponsor.get("reviewStatus"))) {
             problems.add(new Violation(null, SponsorFeatureCodes.NOT_APPROVED, "Only an approved Sponsor applies",
@@ -183,11 +191,24 @@ public final class SponsorFeatureProcesses {
         }
         EntityInstance row = first(ctx, ROW);
         boolean openAlready = row != null && QbSponsorFeatures.GRANTED.equals(row.get("status"));
-        if (openAlready || givenAlready(ctx, input.feature(), firstLaunch)) {
+        boolean given = givenAlready(ctx, input.feature(), firstLaunch);
+        // Q125b2: open cash is applied for again to change its limit (board O2: 「之后要改，发起方再申请」).
+        boolean limitChange = openAlready && !given && RewardMethod.SPONSOR_CASH.equals(input.feature());
+        if (openAlready && !limitChange || given) {
             problems.add(new Violation("feature", SponsorFeatureCodes.GRANTED, "The item is open already",
                 Map.of("feature", input.feature())));
         }
-        if (row != null && QbSponsorFeatures.PENDING.equals(row.get("status"))) {
+        if (!input.rulesRead() && !limitChange) {
+            problems.add(new Violation("rulesRead", SponsorFeatureCodes.RULES_NOT_READ, "The item's rules are read "
+                + "before applying", Map.of()));
+        }
+        BigDecimal wanted = limitChange ? input.wantedCashLimit() : null;
+        if (wanted != null && !wholePositive(wanted)) {
+            problems.add(new Violation("wantedCashLimit", SponsorFeatureCodes.LIMIT_INVALID, "The cash limit is a "
+                + "whole positive number of Kudos", Map.of()));
+        }
+        if (row != null && (QbSponsorFeatures.PENDING.equals(row.get("status"))
+            || limitChange && QbSponsorFeatures.PENDING.equals(row.get("changeStatus")))) {
             problems.add(new Violation("feature", SponsorFeatureCodes.PENDING, "An application for the item is in "
                 + "review", Map.of("feature", input.feature())));
         }
@@ -198,14 +219,23 @@ public final class SponsorFeatureProcesses {
             throw new BusinessRuleViolationException(problems);
         }
         Map<String, Object> values = new LinkedHashMap<>();
-        values.put("status", QbSponsorFeatures.PENDING);
-        values.put("source", QbSponsorFeatures.APPLICATION);
+        if (limitChange) {
+            // Cash stays open with the limit in force while the change is reviewed.
+            values.put("changeStatus", QbSponsorFeatures.PENDING);
+            values.put("requestedCashLimit", wanted == null ? null : wanted.setScale(0));
+        } else {
+            values.put("status", QbSponsorFeatures.PENDING);
+            values.put("source", QbSponsorFeatures.APPLICATION);
+            values.put("cashLimit", null);
+            values.put("changeStatus", null);
+            values.put("requestedCashLimit", null);
+            values.put("rulesReadAt", ctx.opTime());
+        }
+        values.put("proposedCashLimit", null);
         String note = input.note() == null || input.note().isBlank() ? null : input.note().strip();
         values.put("note", note);
-        values.put("rulesReadAt", ctx.opTime());
         values.put("appliedAt", ctx.opTime());
         values.put("approvalRequestId", null);
-        values.put("cashLimit", null);
         // decidedAt and rejectReason stay: the last decision on the item, which the operator sees (board O2 「上次这一项」);
         // the Sponsor's page shows the reason with REJECTED only.
         if (row == null) {
@@ -270,7 +300,7 @@ public final class SponsorFeatureProcesses {
         return ProcessDefinition.define(LIMIT_SET, 1, LimitInput.class, FeatureOutput.class, ProcessContext.class,
             pb -> {
                 pb.description("Sets the most one attempt may win in cash, on a Sponsor's application for cash in "
-                        + "review; opening it freezes the limit.")
+                        + "review or their change of open cash's limit; the approval binds it.")
                     .permissions(QbPermissions.REVIEW_SPONSOR)
                     .requiresVerifiedEmail()
                     .contextFactory((start, input) -> context(start, input))
@@ -303,25 +333,33 @@ public final class SponsorFeatureProcesses {
             });
     }
 
+    /** A whole positive number of Kudos that fits the column (18 digits). */
+    static boolean wholePositive(BigDecimal limit) {
+        return limit.signum() > 0 && limit.stripTrailingZeros().scale() <= 0 && limit.precision() - limit.scale() <= 18;
+    }
+
     static void limited(ProcessContext ctx) {
         LimitInput input = ctx.get(INPUT, LimitInput.class);
         EntityInstance row = first(ctx, ROW);
         if (row == null) {
             throw new EntityNotFoundException(QbSponsorFeatures.FEATURE + " " + input.featureRowId());
         }
-        if (!com.jabiz.quizbuks.publishing.RewardMethod.SPONSOR_CASH.equals(row.get("feature"))
-            || !QbSponsorFeatures.PENDING.equals(row.get("status"))) {
+        boolean change = QbSponsorFeatures.GRANTED.equals(row.get("status"))
+            && QbSponsorFeatures.PENDING.equals(row.get("changeStatus"));
+        if (!RewardMethod.SPONSOR_CASH.equals(row.get("feature"))
+            || !QbSponsorFeatures.PENDING.equals(row.get("status")) && !change) {
             throw new BusinessRuleViolationException(List.of(new Violation(null,
                 SponsorFeatureCodes.LIMIT_NOT_APPLICABLE, "A cash limit is set on an application for cash in review",
                 Map.of("status", String.valueOf((Object) row.get("status"))))));
         }
         BigDecimal limit = input.cashLimit();
-        if (limit.signum() <= 0 || limit.stripTrailingZeros().scale() > 0 || limit.precision() - limit.scale() > 18) {
+        if (!wholePositive(limit)) {
             throw new BusinessRuleViolationException(List.of(new Violation("cashLimit",
                 SponsorFeatureCodes.LIMIT_INVALID, "The cash limit is a whole positive number of Kudos", Map.of())));
         }
+        // A change of open cash proposes the limit; the one in force stays until the change is approved (Q125b2).
         ctx.changes().update(QbSponsorFeatures.FEATURE, row.id(), row.version(),
-            Map.of("cashLimit", limit.setScale(0)));
+            Map.of(change ? "proposedCashLimit" : "cashLimit", limit.setScale(0)));
     }
 
     // ---- the review's result -----------------------------------------------------------------------------------------
@@ -370,7 +408,9 @@ public final class SponsorFeatureProcesses {
                     APPROVAL));
                 pb.compute("Open or send back", (metadata, ctx) -> decided(ctx));
                 pb.step("Tell the Sponsor", PublishEvent.<ProcessContext>when(ctx -> ctx.contains(DECIDED),
-                    DECIDED_EVENT, ctx -> Map.of("featureRowId", String.valueOf(first(ctx, ROW).id()))));
+                    DECIDED_EVENT, ctx -> Map.of("featureRowId", String.valueOf(first(ctx, ROW).id()),
+                        "change", ctx.get(DECIDED, String.class),
+                        "previousCashLimit", ctx.get(PREVIOUS_LIMIT, String.class))));
             });
     }
 
@@ -378,10 +418,10 @@ public final class SponsorFeatureProcesses {
         return ctx.get(INPUT, ApprovalResultInput.class);
     }
 
-    /** Whether the event is about the request the row, still pending, waits for. */
+    /** Whether the event is about the request the row, still pending (or its change, Q125b2), waits for. */
     private static boolean ownRequest(ProcessContext ctx) {
         EntityInstance row = first(ctx, ROW);
-        return row != null && QbSponsorFeatures.PENDING.equals(row.get("status"))
+        return row != null && (QbSponsorFeatures.PENDING.equals(row.get("status")) || changing(row))
             && result(ctx).requestId() != null && result(ctx).requestId().equals(row.get("approvalRequestId"));
     }
 
@@ -408,6 +448,7 @@ public final class SponsorFeatureProcesses {
         }
         EntityInstance row = first(ctx, ROW);
         ApprovalResultInput input = result(ctx);
+        boolean change = changing(row);
         Map<String, Object> values = new LinkedHashMap<>();
         if (ApprovalEntities.APPROVED.equals(input.status()) && boundRequest(ctx)) {
             ApprovalOutcome approval = ctx.get(APPROVAL, ApprovalOutcome.class);
@@ -415,23 +456,54 @@ public final class SponsorFeatureProcesses {
                 || !input.requestId().equals(approval.requestId())) {
                 return;
             }
-            values.put("status", QbSponsorFeatures.GRANTED);
+            if (change) {
+                // The proposed limit, as the approver saw it, replaces the one in force (none proposed: unchanged).
+                Object proposed = row.get("proposedCashLimit");
+                values.put("cashLimit", proposed == null ? row.get("cashLimit") : proposed);
+                if (proposed != null) {
+                    values.put("cashLimitSetAt", ctx.opTime());
+                }
+                values.put("proposedCashLimit", null);
+                values.put("requestedCashLimit", null);
+                values.put("changeStatus", null);
+            } else {
+                values.put("status", QbSponsorFeatures.GRANTED);
+                if (row.get("cashLimit") != null) {
+                    values.put("cashLimitSetAt", ctx.opTime());
+                }
+            }
             values.put("rejectReason", null);
         } else if (ApprovalEntities.REJECTED.equals(input.status())
             && ApprovalEntities.REJECTED.equals(first(ctx, REQUEST).get("status"))) {
-            values.put("status", QbSponsorFeatures.REJECTED);
+            if (change) {
+                // Cash stays open with the limit in force.
+                values.put("changeStatus", QbSponsorFeatures.REJECTED);
+                values.put("proposedCashLimit", null);
+                values.put("requestedCashLimit", null);
+            } else {
+                values.put("status", QbSponsorFeatures.REJECTED);
+                // A limit set for an application not opened is not kept: a new application gets its own.
+                values.put("cashLimit", null);
+            }
             values.put("rejectReason", reason(ctx));
-            // A limit set for an application not opened is not kept: a new application gets its own.
-            values.put("cashLimit", null);
         } else {
             return;
         }
         values.put("decidedAt", ctx.opTime());
         values.put("revision", BigDecimal.valueOf(AccountEditing.number(row.get("revision")) + 1));
         ctx.changes().update(QbSponsorFeatures.FEATURE, row.id(), row.version(), values);
-        ctx.put(DECIDED, values.get("status"));
+        ctx.put(DECIDED, change ? CASH_LIMIT_CHANGE : "");
+        Object previous = row.get("cashLimit");
+        ctx.put(PREVIOUS_LIMIT, previous == null ? "" : new BigDecimal(String.valueOf(previous)).setScale(0)
+            .toPlainString());
         ctx.put(OUTPUT, new FeatureOutput(String.valueOf(row.id()), row.get("feature"),
-            (String) values.get("status"), row.get("approvalRequestId")));
+            change ? QbSponsorFeatures.GRANTED : (String) values.get("status"), row.get("approvalRequestId")));
+    }
+
+    /** Whether a change of open cash's limit is in review on the row (Q125b2). */
+    static boolean changing(EntityInstance row) {
+        return QbSponsorFeatures.GRANTED.equals(row.get("status"))
+            && QbSponsorFeatures.PENDING.equals(row.get("changeStatus"));
     }
 
     /** The operator's reason for the rejection, from their decision (the platform requires one). */

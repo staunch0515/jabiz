@@ -199,6 +199,92 @@ class SponsorFeatureApplyIT extends TreeItSupport {
             "cashLimit", 500), 422))).contains(SponsorFeatureCodes.LIMIT_NOT_APPLICABLE);
     }
 
+    @Test
+    void openCashIsAppliedForAgainToChangeItsLimit() {
+        Setting s = setting("change");
+        Map<String, Object> applied = apply(s.sponsor(), "SPONSOR_CASH", null);
+        Object rowId = applied.get("featureRowId");
+        Map<String, Object> limited = run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId,
+            "cashLimit", 300));
+        decide(s.member(), limited.get("approvalRequestId"), "APPROVE", null);
+        assertThat(mine(s.sponsor(), "SPONSOR_CASH")).containsEntry("status", "GRANTED");
+        assertThat(mine(s.sponsor(), "SPONSOR_CASH").get("cashLimitSetAt")).isNotNull();
+
+        // Q125b2 (board O2: 「之后要改，发起方再申请」): open cash is applied for again; it stays open with 300 meanwhile.
+        // Board S32b: no rules box for a change (read when cash was applied for); what the Sponsor would like is optional
+        // and only a whole positive number.
+        assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature",
+            "SPONSOR_CASH", "rulesRead", false, "wantedCashLimit", 0), 422))).contains(SponsorFeatureCodes.LIMIT_INVALID)
+            .doesNotContain(SponsorFeatureCodes.RULES_NOT_READ);
+        Map<String, Object> change = run(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature",
+            "SPONSOR_CASH", "note", "Our prizes grew.", "rulesRead", false, "wantedCashLimit", 5000));
+        assertThat(change.get("featureRowId")).isEqualTo(rowId);
+        assertThat(change).containsEntry("status", "PENDING");
+        Map<String, Object> mine = mine(s.sponsor(), "SPONSOR_CASH");
+        assertThat(mine).containsEntry("status", "GRANTED").containsEntry("changeStatus", "PENDING");
+        assertThat(new BigDecimal(String.valueOf(mine.get("cashLimit")))).isEqualByComparingTo("300");
+        assertThat(String.valueOf(items("qb.sponsor.reward-methods", sponsorToken(s.sponsor()), Map.of()).getFirst()
+            .get("unlocked"))).contains("SPONSOR_CASH");
+        assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature",
+            "SPONSOR_CASH", "rulesRead", true), 422))).contains(SponsorFeatureCodes.PENDING);
+        // In the operator's queue, with the limit in force.
+        Map<String, Object> queued = items("qb.operator.feature-applications", s.member(), Map.of("params",
+            Map.of("status", "PENDING"))).stream().filter(row -> rowId.equals(row.get("featureRowId"))).findFirst()
+            .orElseThrow();
+        assertThat(queued).containsEntry("status", "GRANTED").containsEntry("changeStatus", "PENDING")
+            .containsEntry("note", "Our prizes grew.");
+        assertThat(new BigDecimal(String.valueOf(queued.get("requestedCashLimit")))).isEqualByComparingTo("5000");
+        assertThat(new BigDecimal(String.valueOf(mine(s.sponsor(), "SPONSOR_CASH").get("requestedCashLimit"))))
+            .isEqualByComparingTo("5000");
+
+        // The operator proposes 800; the approval binds it, and 300 stays in force until it is approved.
+        refused(SponsorFeatureProcesses.LIMIT_SET, s.stranger(), body("featureRowId", rowId, "cashLimit", 800), 404);
+        Map<String, Object> proposed = run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId,
+            "cashLimit", 800));
+        assertThat(proposed.get("approvalRequestId")).isNotEqualTo(change.get("approvalRequestId"));
+        assertThat(codes(refused("APPROVAL_DECIDE", s.member(), body("requestId", change.get("approvalRequestId"),
+            "decision", "APPROVE"), 422))).contains("APPROVAL_NOT_PENDING");
+        Map<String, Object> row = queue(s.member(), rowId).getFirst();
+        assertThat(new BigDecimal(String.valueOf(row.get("cashLimit")))).isEqualByComparingTo("300");
+        assertThat(new BigDecimal(String.valueOf(row.get("proposedCashLimit")))).isEqualByComparingTo("800");
+        assertThat(new BigDecimal(String.valueOf(mine(s.sponsor(), "SPONSOR_CASH").get("cashLimit"))))
+            .isEqualByComparingTo("300");
+
+        decide(s.member(), proposed.get("approvalRequestId"), "APPROVE", null);
+        mine = mine(s.sponsor(), "SPONSOR_CASH");
+        assertThat(mine).containsEntry("status", "GRANTED").containsEntry("changeStatus", null);
+        assertThat(new BigDecimal(String.valueOf(mine.get("cashLimit")))).isEqualByComparingTo("800");
+        assertThat(mails(s.sponsor(), "qb.sponsor-feature.limit-changed")).singleElement().asString().contains("800")
+            .contains("300");
+        assertThat(mine(s.sponsor(), "SPONSOR_CASH")).containsEntry("requestedCashLimit", null);
+        // The day the limit in force was set is kept with the change (boards S32b, O2b).
+        assertThat(mine(s.sponsor(), "SPONSOR_CASH").get("cashLimitSetAt")).isNotNull();
+        assertThat(queue(s.member(), rowId).getFirst()).containsEntry("proposedCashLimit", null);
+
+        // Sent back: cash stays open with 800, and the Sponsor reads the reason; they may apply again.
+        Map<String, Object> second = apply(s.sponsor(), "SPONSOR_CASH", null);
+        decide(s.member(), second.get("approvalRequestId"), "REJECT", "Run a few cash quizzes first.");
+        mine = mine(s.sponsor(), "SPONSOR_CASH");
+        assertThat(mine).containsEntry("status", "GRANTED").containsEntry("changeStatus", "REJECTED")
+            .containsEntry("rejectReason", "Run a few cash quizzes first.");
+        assertThat(new BigDecimal(String.valueOf(mine.get("cashLimit")))).isEqualByComparingTo("800");
+        assertThat(mails(s.sponsor(), "qb.sponsor-feature.limit-rejected")).singleElement().asString()
+            .contains("Run a few cash quizzes first.").contains("800");
+        assertThat(mails(s.sponsor(), "qb.sponsor-feature.rejected")).isEmpty();
+        assertThat(apply(s.sponsor(), "SPONSOR_CASH", null)).containsEntry("status", "PENDING");
+        assertThat(mine(s.sponsor(), "SPONSOR_CASH")).containsEntry("changeStatus", "PENDING")
+            .containsEntry("rejectReason", null);
+
+        // An application, unlike a change, still needs the rules read.
+        assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature", "AI",
+            "rulesRead", false), 422))).contains(SponsorFeatureCodes.RULES_NOT_READ);
+        // Only cash is applied for again once open.
+        Map<String, Object> ai = apply(s.sponsor(), "AI", null);
+        decide(s.member(), ai.get("approvalRequestId"), "APPROVE", null);
+        assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature", "AI",
+            "rulesRead", true), 422))).contains(SponsorFeatureCodes.GRANTED);
+    }
+
     /** Whether a draft with the method is refused for the method alone. */
     private boolean methodRefused(String sponsor, String method) {
         String token = sponsorToken(sponsor);

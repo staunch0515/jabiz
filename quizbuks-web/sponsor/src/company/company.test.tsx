@@ -37,6 +37,8 @@ interface Server {
   methods?: string
   /** The per-attempt cap; null: none (default 500). */
   maxReward?: number | null
+  /** The most per attempt in cash in force (`qb.sponsor.reward-methods`), none by default. */
+  maxCash?: number | null
   operator?: Record<string, unknown> | null
   verification?: Record<string, unknown> | null
   benefits?: boolean
@@ -103,7 +105,8 @@ function server(options: Server = {}) {
         return json(200, { items: options.mailServer ? [options.mailServer] : [], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.reward-methods':
         return json(200, { items: [{ methods: options.methods ?? 'PLATFORM,OFFLINE_REDEEM', own: true,
-          maxRewardPerAttempt: options.maxReward === undefined ? 500 : options.maxReward }], offset: 0, limit: 1 })
+          maxRewardPerAttempt: options.maxReward === undefined ? 500 : options.maxReward,
+          maxCashPerAttempt: options.maxCash ?? null }], offset: 0, limit: 1 })
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:reward-method':
         return json(200, [{ code: 'PLATFORM', label: 'Kudos paid by QuizBuks' },
           { code: 'OFFLINE_REDEEM', label: "Prize at the Sponsor's place" }])
@@ -347,6 +350,65 @@ describe('奖励方式与功能 (Q125, boards S30–32)', () => {
     expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent(/^已开通$/)
     // Not listed by the server: never applied for.
     expect(screen.getByTestId('company-method-AI-state')).toHaveTextContent(/^没有开通$/)
+  })
+
+  it('applies again to change open cash\'s limit, which stays meanwhile (Q125b2, board S32b)', async () => {
+    await changeLanguage('zh')
+    const cash = (over: Record<string, unknown>) => [{ feature: 'SPONSOR_CASH', status: 'GRANTED', source: 'APPLICATION',
+      byDefault: false, cashLimit: 3000, decidedAt: '2026-12-11T03:00:00Z', cashLimitSetAt: '2026-12-11T03:00:00Z',
+      ...over }]
+    const { sent } = server({ features: cash({}), maxCash: 3000 })
+    window.history.replaceState(null, '', '/company')
+    const { container } = render(<App />)
+    // ① open: the badge and 「申请改上限」.
+    expect(await screen.findByTestId('company-method-SPONSOR_CASH-apply')).toHaveTextContent('申请改上限')
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent(/^已开通 · 每次最多 3,000 学分$/)
+    await userEvent.click(screen.getByTestId('company-method-SPONSOR_CASH-apply'))
+    const form = await screen.findByTestId('company-apply')
+    expect(within(form).getByRole('heading')).toHaveTextContent('申请改「现金」的上限')
+    expect(within(form).getByTestId('company-apply-how')).toHaveTextContent('提交后由Kanto Partners审核；审核中不能再提交。')
+    expect(within(form).getByTestId('company-apply-now')).toHaveTextContent(
+      '现在每次最多 3,000 学分（1 学分 = ¥1），12月11日由运营商定的。新的上限也由运营商定；审核期间照旧按 3,000 付。')
+    expect(within(form).getByText('想改成每次最多（学分，可不填）')).toBeInTheDocument()
+    expect(within(form).getByText('给运营商参考；可以比现在多，也可以比现在少。')).toBeInTheDocument()
+    // No box of the rules read: they were read when cash was applied for.
+    expect(within(form).queryByTestId('company-apply-read')).toBeNull()
+    expect(within(form).queryByTestId('company-apply-rules')).toBeNull()
+    await expectAccessible(container)
+    await userEvent.type(within(form).getByTestId('company-apply-wanted'), '5千')
+    await userEvent.click(within(form).getByTestId('company-apply-submit'))
+    expect(within(form).getByTestId('company-apply-wanted-invalid')).toHaveTextContent('请填大于 0 的整数，或者不填。')
+    expect(sent).toEqual([])
+    await userEvent.clear(within(form).getByTestId('company-apply-wanted'))
+    await userEvent.type(within(form).getByTestId('company-apply-wanted'), '5000')
+    await userEvent.type(within(form).getByTestId('company-apply-note'), '年底的茶园摄影比赛，一等奖想给 5,000。')
+    await userEvent.click(within(form).getByTestId('company-apply-submit'))
+    await waitFor(() => expect(screen.queryByTestId('company-apply')).toBeNull())
+    expect(sent).toEqual([{ feature: 'SPONSOR_CASH', note: '年底的茶园摄影比赛，一等奖想给 5,000。', rulesRead: false,
+      wantedCashLimit: '5000' }])
+
+    // ② in review: the badge stays; the grey line under it, no button.
+    cleanup()
+    server({ features: cash({ changeStatus: 'PENDING', appliedAt: '2026-12-14T03:00:00Z', requestedCashLimit: 5000 }),
+      maxCash: 3000 })
+    render(<App />)
+    expect(await screen.findByTestId('company-method-SPONSOR_CASH')).toHaveAttribute('data-state', 'on')
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent(/^已开通 · 每次最多 3,000 学分$/)
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-note')).toHaveTextContent(
+      /^改上限审核中 · 12月14日申请，想改成 5,000；运营商审核完会寄邮件给你$/)
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-note')).not.toHaveClass('text-destructive')
+    expect(screen.queryByTestId('company-method-SPONSOR_CASH-apply')).toBeNull()
+
+    // ③ sent back: still open, the reason in red, 「再申请」.
+    cleanup()
+    server({ features: cash({ changeStatus: 'REJECTED', decidedAt: '2026-12-15T03:00:00Z',
+      rejectReason: '摄影比赛的奖品先用 3,000 以内的现金加到店兑换，比赛结束后看情况再申请。' }), maxCash: 3000 })
+    render(<App />)
+    expect(await screen.findByTestId('company-method-SPONSOR_CASH-note')).toHaveTextContent(
+      /^改上限没通过 · 12月15日。运营商的原因：摄影比赛的奖品先用 3,000 以内的现金加到店兑换，比赛结束后看情况再申请。$/)
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-note')).toHaveClass('text-destructive')
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-apply')).toHaveTextContent('再申请')
+    expect(screen.getByTestId('company-method-SPONSOR_CASH-state')).toHaveTextContent(/^已开通 · 每次最多 3,000 学分$/)
   })
 
   it('applies with the note and the rules read, and says what the server refuses', async () => {

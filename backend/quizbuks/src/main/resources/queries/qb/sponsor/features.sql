@@ -19,6 +19,9 @@ results:
   appliedAt:    { from: QbSponsorFeature.appliedAt }
   decidedAt:    { from: QbSponsorFeature.decidedAt }
   rejectReason: { from: QbSponsorFeature.rejectReason }
+  changeStatus: { from: QbSponsorFeature.changeStatus }
+  requestedCashLimit: { from: QbSponsorFeature.requestedCashLimit }
+  cashLimitSetAt: { from: QbSponsorFeature.cashLimitSetAt }
   cashLimit:    { from: QbSponsorFeature.cashLimit }
 list:
   key: [feature]
@@ -30,7 +33,8 @@ permissions: [qb.sponsor.me]
 -- "status" is the caller's row's (none: never applied for). "byDefault": the method is in qb.reward.default-methods
 -- (read as the processes read it: missing gives PLATFORM, or none on a first launch's system), so it is usable
 -- without an application; the page says so instead of offering one, and the application refuses one (Q125b). The
--- operator's reason is shown with REJECTED only; "source" tells an application's opening (dated on the page) from the
+-- operator's reason is shown with REJECTED only (or a change of open cash's limit sent back: changeStatus REJECTED,
+-- Q125b2; cash then stays open with cashLimit, the limit in force, which a change in review does not replace); "source" tells an application's opening (dated on the page) from the
 -- carry-over's.
 WITH params AS (
     SELECT max(p.{{SysParam.value}}) AS p_methods
@@ -49,7 +53,11 @@ SELECT
     f.{{QbSponsorFeature.note}}                   AS note,
     f.{{QbSponsorFeature.appliedAt}}              AS appliedAt,
     f.{{QbSponsorFeature.decidedAt}}              AS decidedAt,
-    CASE WHEN f.{{QbSponsorFeature.status}} = 'REJECTED' THEN f.{{QbSponsorFeature.rejectReason}} END AS rejectReason,
+    f.{{QbSponsorFeature.changeStatus}}           AS changeStatus,
+    f.{{QbSponsorFeature.requestedCashLimit}}     AS requestedCashLimit,
+    f.{{QbSponsorFeature.cashLimitSetAt}}         AS cashLimitSetAt,
+    CASE WHEN f.{{QbSponsorFeature.status}} = 'REJECTED' OR f.{{QbSponsorFeature.changeStatus}} = 'REJECTED'
+         THEN f.{{QbSponsorFeature.rejectReason}} END AS rejectReason,
     f.{{QbSponsorFeature.cashLimit}}              AS cashLimit
 FROM items i
 LEFT JOIN {{QbSponsorFeature}} f ON f.{{QbSponsorFeature.feature}} = i.feature

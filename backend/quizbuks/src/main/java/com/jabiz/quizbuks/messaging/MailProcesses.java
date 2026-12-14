@@ -167,7 +167,12 @@ public final class MailProcesses {
      * @param expiresAt when the first of them expires
      */
     /** Q125: an application decided; the row is read again (the event only names it). */
-    public record SponsorFeatureMailInput(@NotBlank String featureRowId, @NotNull Instant occurredAt) {}
+    /**
+     * @param change            {@code CASH_LIMIT} for a change of open cash's limit (Q125b2), empty or none otherwise
+     * @param previousCashLimit the limit in force before the decision (empty: none)
+     */
+    public record SponsorFeatureMailInput(@NotBlank String featureRowId, String change, String previousCashLimit,
+        @NotNull Instant occurredAt) {}
 
     public record FeeCreditMailInput(@NotBlank String sponsorId, @NotBlank String amount, @NotNull Integer count,
         @NotBlank String expiresAt, String inAiCredit, @NotNull Instant occurredAt) {}
@@ -647,18 +652,37 @@ public final class MailProcesses {
                     return;
                 }
                 String feature = text(messages, ctx, "qb.sponsor-feature.name." + row.get("feature"));
-                if (com.jabiz.quizbuks.reward.QbSponsorFeatures.GRANTED.equals(row.get("status"))) {
+                if (com.jabiz.quizbuks.reward.SponsorFeatureProcesses.CASH_LIMIT_CHANGE.equals(
+                    input(ctx, SponsorFeatureMailInput.class).change())) {
+                    // Q125b2: the change's outcome as the row is now; a change applied for again since is mailed for
+                    // nothing (PENDING). No limit in force: the platform's own (unlimited) is never named here.
+                    Object change = row.get("changeStatus");
+                    String limit = row.get("cashLimit") == null ? "" : MailValues.amount(row.get("cashLimit"));
+                    String previous = input(ctx, SponsorFeatureMailInput.class).previousCashLimit();
+                    if (change == null && !limit.isEmpty()) {
+                        decide(ctx, NotificationMails.SPONSOR_FEATURE_LIMIT_CHANGED, Map.of("feature", feature,
+                            "limit", limit, "previous", previous == null || previous.isBlank() ? "—"
+                                : MailValues.amount(new java.math.BigDecimal(previous))));
+                    } else if (com.jabiz.quizbuks.reward.QbSponsorFeatures.REJECTED.equals(change)) {
+                        Object reason = row.get("rejectReason");
+                        decide(ctx, NotificationMails.SPONSOR_FEATURE_LIMIT_REJECTED, Map.of("feature", feature,
+                            "reason", reason == null ? "" : String.valueOf(reason), "limit",
+                            limit.isEmpty() ? "—" : limit));
+                    }
+                } else if (com.jabiz.quizbuks.reward.QbSponsorFeatures.GRANTED.equals(row.get("status"))) {
                     decide(ctx, NotificationMails.SPONSOR_FEATURE_GRANTED, Map.of("feature", feature));
                 } else if (com.jabiz.quizbuks.reward.QbSponsorFeatures.REJECTED.equals(row.get("status"))) {
                     Object reason = row.get("rejectReason");
                     decide(ctx, NotificationMails.SPONSOR_FEATURE_REJECTED, Map.of("feature", feature,
                         "reason", reason == null ? "" : String.valueOf(reason)));
                 }
-            }, messages, NotificationMails.SPONSOR_FEATURE_GRANTED, NotificationMails.SPONSOR_FEATURE_REJECTED);
+            }, messages, NotificationMails.SPONSOR_FEATURE_GRANTED, NotificationMails.SPONSOR_FEATURE_REJECTED,
+            NotificationMails.SPONSOR_FEATURE_LIMIT_CHANGED, NotificationMails.SPONSOR_FEATURE_LIMIT_REJECTED);
     }
 
     static SponsorFeatureMailInput sponsorFeatureInput(DomainEvent event) {
-        return new SponsorFeatureMailInput(text(event, "featureRowId"), event.createdTime());
+        return new SponsorFeatureMailInput(text(event, "featureRowId"), text(event, "change"),
+            text(event, "previousCashLimit"), event.createdTime());
     }
 
     // ---- publications ----------------------------------------------------------------------------------------------

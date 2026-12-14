@@ -133,6 +133,22 @@ public final class NotificationMails {
             .sample("feature", "Cash")
             .sample("reason", "Please verify your company first."));
 
+    /** Q125b2: the Sponsor's operator changed open cash's most per attempt, as the Sponsor applied for. */
+    public static final MailTemplate SPONSOR_FEATURE_LIMIT_CHANGED = MailTemplate.define(
+        "qb.sponsor-feature.limit-changed", t -> t.category(MailCategory.TRANSACTIONAL)
+            .param("feature", "limit", "previous")
+            .sample("feature", "Cash")
+            .sample("limit", "5,000")
+            .sample("previous", "3,000"));
+
+    /** Q125b2: the Sponsor's operator kept open cash's limit, with the reason; cash stays open. */
+    public static final MailTemplate SPONSOR_FEATURE_LIMIT_REJECTED = MailTemplate.define(
+        "qb.sponsor-feature.limit-rejected", t -> t.category(MailCategory.TRANSACTIONAL)
+            .param("feature", "reason", "limit")
+            .sample("feature", "Cash")
+            .sample("reason", "Please run a few cash publications first.")
+            .sample("limit", "3,000"));
+
     /** An administrator paused or ended a sponsor's publication. */
     public static final MailTemplate PUBLICATION_TAKEN_DOWN = MailTemplate.define("qb.publication.taken-down", t -> t
         .category(MailCategory.TRANSACTIONAL).param("name", "reason")
@@ -201,7 +217,7 @@ public final class NotificationMails {
     public static final List<MailTemplate> ALL = List.of(TRANSFER_SENT, TRANSFER_FAILED, PAYOUT_ACTION_NEEDED,
         TOPUP_PAID, TOPUP_PAID_CASH, TOPUP_GRANTED, FEE_INVOICE_ISSUED, FEE_INVOICE_OVERDUE, FEE_AUTO_PAID, FEE_INVOICE_VOIDED, FEE_CREDIT_EXPIRING, PUBLICATION_APPROVED, PUBLICATION_REJECTED, PUBLICATION_TAKEN_DOWN, PUBLICATION_FUNDS_SHORT,
         PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW, PRIZE_CLAIM_WAITING, CONVERSATION_NEW,
-        SPONSOR_FEATURE_GRANTED, SPONSOR_FEATURE_REJECTED);
+        SPONSOR_FEATURE_GRANTED, SPONSOR_FEATURE_REJECTED, SPONSOR_FEATURE_LIMIT_CHANGED, SPONSOR_FEATURE_LIMIT_REJECTED);
 
     /**
      * At most one throttled notice per user and kind in this time: a sponsor's "short of funds" (a wallet may run dry
