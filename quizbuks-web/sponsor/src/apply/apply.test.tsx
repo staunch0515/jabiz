@@ -56,9 +56,14 @@ function server(given: Given = {}) {
       case '/api/datasets/urn:jabiz:dataset:me:QbConsent/query':
         return json(200, { items: given.accepted ? [{ id: 'c1', version: 1, attributes: { kind: 'TERMS_SPONSOR',
           versionNumber: given.accepted.versionNo, acceptedAt: given.accepted.acceptedAt } }] : [] })
-      case '/api/public/queries/qb.public.legal':
-        return json(200, { items: [{ kind: 'TERMS_SPONSOR', versionNo: 3, title: { zh: '发起方条款' },
-          body: { zh: '第一条 发起方在平台上发布知识问答。' }, effectiveAt: '2026-12-01T00:00:00Z' }] })
+      case '/api/public/queries/qb.public.legal-version': {
+        // The text of the version being accepted, by its number (a version that took effect seconds ago is not yet
+        // "in effect" to the minute-rounded public reads): only the third has this text here.
+        const version = new URL(request.url, window.location.origin).searchParams.get('p.versionNo')
+        return json(200, { items: version !== '3' ? [] : [{ kind: 'TERMS_SPONSOR', versionNo: 3,
+          title: { zh: '发起方条款' }, body: { zh: '第一条 发起方在平台上发布知识问答。' }, changeSummary: null,
+          requiresConsent: true, effectiveAt: '2026-12-01T00:00:00Z', withdrawn: false }] })
+      }
       case '/api/queries/qb.me.consents':
         // Accepted: nothing to accept; else the texts in effect (the third version of the Sponsor terms).
         return json(200, { items: given.accepted ? ACCEPTED : CONSENTS })

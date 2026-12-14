@@ -45,7 +45,7 @@ import { applyAsSponsor, CONTENT_LANGUAGES, contentLanguageOf, type ContentLangu
 import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { FileImage } from '../qb/FileImage'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
-import { acceptConsents, formatDay, pickText, readLegal, type ConsentState } from '../qb/legal'
+import { acceptConsents, formatDay, pickText, readLegalVersion, type ConsentState } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
@@ -301,8 +301,14 @@ function TermsStep({ gated, rows }: { gated: boolean; rows: readonly ConsentStat
   const queryClient = useQueryClient()
   const id = useId()
   const [checked, setChecked] = useState(false)
-  const legal = useQuery({ queryKey: [...APPLY_QUERY, 'terms-text'], queryFn: () => readLegal('TERMS_SPONSOR') })
   const terms = rows.find((row) => row.kind === 'TERMS_SPONSOR')
+  // The text of the very version being accepted, by its number: not "the one in effect this minute", which a version
+  // that took effect seconds ago is not yet (public reads are to the minute), and which a newer one may replace.
+  const legal = useQuery({
+    queryKey: [...APPLY_QUERY, 'terms-text', terms?.toAccept ?? null],
+    queryFn: () => readLegalVersion('TERMS_SPONSOR', terms!.toAccept),
+    enabled: !!terms,
+  })
   const privacy = rows.find((row) => row.kind === 'PRIVACY')
   const accept = useMutation({
     mutationFn: () => acceptConsents([terms, privacy].filter((row): row is ConsentState => !!row)
@@ -319,7 +325,7 @@ function TermsStep({ gated, rows }: { gated: boolean; rows: readonly ConsentStat
     },
   })
   const body = pickText(legal.data?.body, i18n.language)
-  const versionNo = terms?.toAccept ?? legal.data?.versionNo ?? null
+  const versionNo = terms?.toAccept ?? null
   return (
     <section aria-labelledby={`${id}-title`} data-testid="apply-terms-step"
       className="bg-card flex flex-col gap-4.5 rounded-2xl border p-5 md:p-6">
@@ -334,7 +340,7 @@ function TermsStep({ gated, rows }: { gated: boolean; rows: readonly ConsentStat
           </span>
         )}
       </div>
-      {legal.isPending ? <Skeleton className="h-[420px] rounded-xl" /> : !terms || !body.text ? (
+      {terms && legal.isPending ? <Skeleton className="h-[420px] rounded-xl" /> : !terms || !body.text ? (
         <p className="text-muted-foreground" data-testid="apply-terms-none">{t('apply.termsStep.none')}</p>
       ) : (
         <div tabIndex={0} role="region" aria-label={t('apply.termsStep.text')} lang={body.lang}
