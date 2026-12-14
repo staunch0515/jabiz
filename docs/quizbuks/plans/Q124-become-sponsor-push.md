@@ -104,6 +104,13 @@
   码随登录往返保留在地址里（不存 localStorage）。开始与提交走现有答题页，结果页对门槛题换成 ㉕+d / ㉕+f。
 - `/r/:code` 跳转；㉖+ 的「成为发起方」行进 `/become-sponsor`（已是发起方时为「发起方账户」）。删除 ㉕ ㉕b ㉕c ㉕d ㉕e 的旧页面与平台图上的门。
 - 文字三语；「挑战」；不叫顾客；赠送额度按冻结的数字显示（学者画板 ¥1,000 = 参数值）。
+- 实施（124b）：页面 `become/BecomeSponsorPage.tsx`（各状态只读 `qb.app.become-sponsor`，赠送额度读 `qb.app.become-sponsor-grant`
+  在合格时刻（否则现在）的值，为 0 时不显示）；没登录的 `/become-sponsor` 与 `/r/<码>` 在 `become/SignedOut.tsx`（停用的码不登录即显示 ㉕+c，
+  读公开模板 `qb.public.push-code`；其余转到登录页并带 `next`，登录页上方是 ㉕+b 的卡片）；欢迎步骤只在本标签页（`sessionStorage`）记下带码的去处，
+  与分享链接相同。开始带 `pushCode`（`startAttempt` 的第 5 个参数，`qb/` 两个 SPA 相同）；再挑战不带码（服务端沿用上一轮的）。
+  门槛题的结果页（`/result/<会话>`，会话即模板的 `attemptId`）转到 `/become-sponsor`。㉖+ 的一行已是这样（`SettingsPage`），不改。
+  e2e `become-sponsor-push.spec.ts` 用自己的知识问答代替门槛题、只覆盖模板中门槛那几列（参数是全局受控的，设了会让其他测试的发起方注册先要合格），码、
+  公开模板、答题、结果与邮件都是服务端的。
 
 ## 3. 发起方端（PR 3：`124c`，`quizbuks-web/sponsor` + 后台扩展 O1）
 - S5g：没有通过记录的人打开 `/sponsor/`（登录页的"不能加入"与已登录未通过两种）显示门槛页：二维码 = 平台的推荐页 `quizbuks.com/taker/become-sponsor`、三步说明、「用答题的账号登录」。

@@ -51,9 +51,9 @@ import { LazyImage } from '../qb/view/LazyImage'
 import { formatWhen } from '../qb/when'
 import { SCAN_PATH } from '../scan/path'
 import { LitGains } from './result/LitGains'
-import { gateOfParam } from '../become/api'
-import '../become/messages'
+import { becomeSponsorQuery, gateOfParam, readBecomeSponsor } from '../become/api'
 import { BECOME_SPONSOR_PATH } from '../become/paths'
+import '../become/messages'
 import { daysLeft, durationSec, monthDay, pointsShort, shownCorrectCount } from './result/model'
 import { useStartAttempt } from '../play/useStartAttempt'
 import { prizeNamed } from '../qb/view/prize'
@@ -822,7 +822,8 @@ function ResultLoading({ title, testId = 'result-loading' }: { title?: string; t
 }
 
 /** "Correct 9 · pass mark 40 · took 3 min 12 s" (board ③): each part left out when it is not known. */
-function scoreLine(t: TFunction, data: AttemptResult, outcome: Outcome): string {
+export function scoreLine(t: TFunction, data: AttemptResult,
+  outcome: Pick<Outcome, 'questions' | 'passScore'> = { questions: data.result, passScore: data.passScore }): string {
   const parts: string[] = []
   const correct = shownCorrectCount(outcome.questions, data.questions, data.rightCount)
   if (correct !== null) parts.push(t('result.correct', { count: correct }))
@@ -946,7 +947,11 @@ export function ResultPage({ attemptId, country = null }: { attemptId: string; c
     queryFn: () => readPublication({ publicationId: publicationId!, at, country: null }), enabled: !!publicationId,
     retry: false })
 
-  if (result.isPending) return <ResultLoading />
+  // Q124: the gate quiz of becoming a Sponsor has its own result pages (㉕+d ㉕+f), the page of becoming a Sponsor.
+  const gate = useQuery({ queryKey: becomeSponsorQuery(null), queryFn: () => readBecomeSponsor(null), retry: false,
+    refetchOnMount: 'always' })
+  if (result.isPending || gate.isPending) return <ResultLoading />
+  if (gate.data?.attemptId === attemptId && result.data?.status !== 'IN_PROGRESS') return <Redirect to={BECOME_SPONSOR_PATH} />
   // The submission's own answer stands in only when the server could not answer (not when it refused: a 404 or 403 is
   // another user's or no attempt, and must not show what this tab kept).
   const refused = result.error instanceof ApiError && result.error.status < 500
@@ -1014,12 +1019,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   // its box; the foot is the explanations and the platform's map.
   useHideNav(official)
   const brand = brandName(i18n.language)
-  const gateAction = gates.includes('sponsor-apply') ? (
-    <Link to={BECOME_SPONSOR_PATH} data-testid="result-gate-action"
-      className="bg-foreground text-background dark:bg-primary dark:text-primary-foreground mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
-      {t('become.gates.apply')}
-    </Link>
-  ) : gates.includes('scholar') ? (
+  const gateAction = gates.includes('scholar') ? (
     <Link to="/" data-testid="result-gate-action"
       className="bg-foreground text-background dark:bg-primary dark:text-primary-foreground mt-1 flex h-[46px] items-center justify-center rounded-full text-base font-bold no-underline">
       {t('become.gates.goHome')}

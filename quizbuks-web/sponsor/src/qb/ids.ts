@@ -130,6 +130,8 @@ export const CODE = {
   emailNotVerified: 'EMAIL_NOT_VERIFIED',
   attemptAlreadyTaken: 'QB_ATTEMPT_ALREADY_TAKEN',
   attemptExpired: 'QB_ATTEMPT_EXPIRED',
+  /** Q124: a new attempt of the gate quiz of becoming a Sponsor with a push code that was stopped (board ㉕+c). */
+  pushCodeStopped: 'QB_PUSH_CODE_STOPPED',
   attemptNotInProgress: 'QB_ATTEMPT_NOT_IN_PROGRESS',
   attemptFinished: 'QB_ATTEMPT_FINISHED',
   /** 422: the terms in effect are to be accepted first (the consent prompt shows them). */

@@ -183,14 +183,6 @@ const en = {
   },
   nav: { label: 'App', home: 'Home', history: 'History', account: 'Account', back: 'Back', backTo: 'Back to {{name}}' },
   menu: { open: 'Menu' },
-  becomeSponsor: {
-    title: 'Become a Sponsor',
-    intro: 'Publish your own quizzes for Takers and reward them. Every Sponsor is reviewed before publishing.',
-    needed: 'Applying opens once you light the node of the knowledge map that unlocks it.',
-    apply: 'Apply to become a Sponsor',
-    joined: 'Your account can now sign in to the Sponsor app. Write your application there: it is reviewed before you can publish.',
-    onboarding: `Open ${BRAND.names.en} for Sponsors`,
-  },
   report: {
     // Q121b (board ㉓): the report of a quiz's Sponsor, from the page's and the video mode's menu.
     title: 'Report {{name}}',
@@ -1155,14 +1147,6 @@ const zh: typeof en = {
   },
   nav: { label: 'App', home: '首页', history: '记录', account: '账户', back: '返回', backTo: '返回{{name}}' },
   menu: { open: '菜单' },
-  becomeSponsor: {
-    title: '成为发起方',
-    intro: '发布自己的问答、奖励学者。所有发起方在发布前都要经过审核。',
-    needed: '点亮知识结构图中开放发起方申请的节点之后，就可以申请。',
-    apply: '申请成为发起方',
-    joined: '你的账号现在可以登录发起方页面了。请在那里填写入驻资料，审核通过后才能发布。',
-    onboarding: `打开${BRAND.names.zh}发起方`,
-  },
   report: {
     // Q121b（画板 ㉓）：举报知识问答的发起方，从开始页与视频模式的菜单打开。
     title: '举报{{name}}',
@@ -2123,14 +2107,6 @@ const ja: typeof en = {
   },
   nav: { label: 'アプリ', home: 'ホーム', history: '履歴', account: 'アカウント', back: '戻る', backTo: '{{name}}に戻る' },
   menu: { open: 'メニュー' },
-  becomeSponsor: {
-    title: '主催者になる',
-    intro: '自分のクイズを公開して、テイカーに報酬を贈れます。主催者は公開の前に必ず審査を受けます。',
-    needed: '主催者への申請を開放する知識マップのノードを点灯すると、申請できます。',
-    apply: '主催者に申請する',
-    joined: 'このアカウントで主催者ページにログインできるようになりました。そこで登録情報を入力してください。審査に通ると公開できます。',
-    onboarding: `${BRAND.names.ja} 主催者を開く`,
-  },
   report: {
     title: '{{name}}を通報',
     hint: 'いちばん近い理由を選んでください。誰が通報したかは主催者に伝えません。',

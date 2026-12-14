@@ -765,6 +765,8 @@ export function unanswered(questions: readonly QuestionView[], answers: Readonly
  * Starts the caller's attempt of a publication, or continues the one in progress (U-23, U-41). Pass the same key when
  * retrying the same start (a busy answer, a lost one): the retry of one that went through returns its answer. Q73b: a
  * new attempt answers in `language` (one the publication offers; its main one when none); one in progress keeps its own.
+ * Q124: the gate quiz of becoming a Sponsor takes the operator's push code the page came with (`pushCode`): a new
+ * attempt records it (422 `QB_PUSH_CODE_STOPPED` once stopped); one in progress keeps its own.
  */
 /**
  * `WatchRules.Playback` (Q75): what the App read from the video's player, sent with a start and recorded on the attempt
@@ -778,9 +780,9 @@ export interface Playback {
 }
 
 export const startAttempt = (publicationId: string, idempotencyKey?: string, language?: string | null,
-  playback?: Playback | null) =>
+  playback?: Playback | null, pushCode?: string | null) =>
   runProcess<StartOutput>(PLAY.start, { publicationId, ...(language ? { language } : {}),
-    ...(playback ? { playback } : {}) }, { idempotencyKey })
+    ...(playback ? { playback } : {}), ...(pushCode ? { pushCode } : {}) }, { idempotencyKey })
 
 /** `AttemptProcesses.SaveInput`. */
 export interface SaveInput {

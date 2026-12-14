@@ -522,16 +522,11 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     expect(screen.queryByTestId('frame-nav')).toBeNull()
   })
 
-  it('㉕c: the way on is applying to become a Sponsor', async () => {
+  it('Q124: the map\'s old sponsor-apply node opens nothing any more (the gate quiz has its own pages, ㉕+d ㉕+f)', () => {
     draw(attempt({ right: 5, score: 50, passed: true, redeem: null, lighting: DONE }),
       { publication: official('qb.tree.gate.sponsor-apply-node') })
-    expect(await screen.findByTestId('result-gate-opened')).toHaveTextContent('开放了：申请成为发起方')
-    expect(screen.getByTestId('result-gate-opened')).toHaveTextContent('以后在菜单「成为发起方」里也能申请')
-    const action = screen.getByTestId('result-gate-action')
-    expect(action).toHaveTextContent('申请成为发起方')
-    expect(action).toHaveAttribute('href', '/become-sponsor')
-    expect(screen.getByTestId('result-reward-box')).toContainElement(action)
-    expect(within(screen.getByTestId('result-actions')).getByTestId('result-map')).toHaveTextContent('看技能图')
+    expect(screen.queryByTestId('result-gate-action')).toBeNull()
+    expect(document.body).not.toHaveTextContent('申请成为发起方')
   })
 
   it('a Sponsor\'s quiz keeps its own foot', () => {
