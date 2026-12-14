@@ -8,7 +8,7 @@ import { expect, prepareQuizbuks, run, signIn, test, unique, verifiedUser } from
  * S-5 (canvas MoDRs v1796630019-7cc7: S1a, S5, S6a, S11, S30–32, S33, S7 today): one figure, one source, on the real
  * application (no route mocks). 今天's 「发起方资料还差 N 项」 is the profile card's 「还差 N 项」 and its 「N / 6」; the
  * public page's phone preview lists the live publications S10 counts before the page is published; a reward method
- * offers 「去挑战」 only when a challenge opens it; ＋新建 has 技能 and 成就; the name menu carries the board's lines;
+ * is applied for (Q125b, S30–32; no 「去挑战」); ＋新建 has 技能 and 成就; the name menu carries the board's lines;
  * S11 shows the start page Takers will see; S5 has three steps while the gate is off; S1a names Google only when the
  * entry offers it. (The expired counter claim is pinned by PrizeQueueIT: it needs a clock 10 minutes on.)
  * Screenshots at 1440 and 390, light and dark, for the pull request's table.
@@ -78,12 +78,11 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await expect(page.getByTestId('company-setup-count')).toHaveText(`${6 - left} / 6`)
     await expect(page.getByTestId('company-setup')).toContainText(`还差 ${left} 项`)
 
-    // 1d: no challenge of the operator opens cash: no 「去挑战」.
+    // 1d (Q125b, S30–32 replace the challenge's 「去挑战」): cash is applied for, never opened by a challenge.
     const cash = page.getByTestId('company-method-SPONSOR_CASH')
     await expect(cash.getByTestId('company-method-SPONSOR_CASH-go')).toHaveCount(0)
-    await expect(cash.getByTestId('company-method-SPONSOR_CASH-none')).toHaveText('运营商还没出这项挑战')
-    // 「未开通 · 运营商还没出这项挑战」: 未开通 in the warning ink, the note grey.
-    await expect(cash.getByTestId('company-method-SPONSOR_CASH-closed')).toHaveClass(/text-warning/)
+    await expect(cash.getByTestId('company-method-SPONSOR_CASH-state')).toHaveText('没有开通')
+    await expect(cash.getByTestId('company-method-SPONSOR_CASH-apply')).toHaveText('申请开通')
     await shots(page, 'S30-company', async () => {
       await expect(page.getByTestId('company-setup-count')).toBeVisible()
     })

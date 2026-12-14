@@ -295,7 +295,9 @@ describe('the Sponsor\'s challenges (F-S4c)', () => {
     const result = await screen.findByTestId('challenge-result')
     expect(result).toHaveAttribute('data-passed', 'true')
     expect(await within(result).findByTestId('challenge-grant')).toHaveTextContent('200')
-    expect(within(result).getByTestId('challenge-gate')).toHaveTextContent('digital prizes')
+    // Q125: a lit node opens nothing any more (reward methods are applied for), so no method is named.
+    expect(within(result).queryByTestId('challenge-gate')).toBeNull()
+    expect(result).not.toHaveTextContent('digital prizes')
     expect(within(result).getAllByTestId('result-question')).toHaveLength(1)
     expect(sent.map((s) => s.name)).toEqual(expect.arrayContaining(['QB_SPONSOR_ATTEMPT_START',
       'QB_SPONSOR_ATTEMPT_SUBMIT', 'QB_SPONSOR_ATTEMPT_RESULT']))

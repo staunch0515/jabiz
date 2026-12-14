@@ -10,9 +10,11 @@ import java.util.Map;
 
 /**
  * What the review of a Sponsor's application for a reward method or feature looks at and is bound to (Q125): the
- * Sponsor, the item, what they wrote to their operator and when they read the item's rules. The cash limit the operator
- * sets while reviewing is not part of it (the operator's own value, frozen when the item is opened). The review is the
- * Sponsor's operator's ({@code ApprovalCase.scope}), as the onboarding and the page.
+ * Sponsor, the item, what they wrote to their operator and when they read the item's rules; and, once the operator set
+ * one, the cash limit (Q125b): setting it asks for the review again with it, so an approval opens cash with the limit
+ * the approver saw, and a limit changed after it (by another reviewer) supersedes that approval. No limit, no key, so
+ * that a request made before a limit was ever set hashes as it did. The review is the Sponsor's operator's
+ * ({@code ApprovalCase.scope}), as the onboarding and the page.
  */
 public final class SponsorFeatureApprovals {
 
@@ -42,6 +44,10 @@ public final class SponsorFeatureApprovals {
         content.put("rulesReadAt", read == null ? null : String.valueOf(read));
         Object applied = row.get("appliedAt");
         content.put("appliedAt", applied == null ? null : String.valueOf(applied));
+        Object limit = row.get("cashLimit");
+        if (limit != null) {
+            content.put("cashLimit", limit);
+        }
         ApprovalCase review = ApprovalCase.of(String.valueOf(row.id()), facts, content).reference(reference);
         return operatorId == null ? review : review.scope(QbOperators.SCOPE, operatorId);
     }

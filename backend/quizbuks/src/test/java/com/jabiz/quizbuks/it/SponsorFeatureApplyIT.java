@@ -160,12 +160,30 @@ class SponsorFeatureApplyIT extends TreeItSupport {
         assertThat(codes(refused(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId,
             "cashLimit", 0), 422))).contains(SponsorFeatureCodes.LIMIT_INVALID);
         refused(SponsorFeatureProcesses.LIMIT_SET, s.stranger(), body("featureRowId", rowId, "cashLimit", 300), 404);
-        run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId, "cashLimit", 300));
+        Map<String, Object> limited = run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId,
+            "cashLimit", 300));
         assertThat(new BigDecimal(String.valueOf(queue(s.member(), rowId).getFirst().get("cashLimit"))))
             .isEqualByComparingTo("300");
+        // Q125b: the approval binds the limit. Setting it asks for the review again, superseding the Sponsor's
+        // request; the same limit again finds the same request.
+        assertThat(limited.get("approvalRequestId")).isNotNull().isNotEqualTo(applied.get("approvalRequestId"));
+        assertThat(codes(refused("APPROVAL_DECIDE", s.member(), body("requestId", applied.get("approvalRequestId"),
+            "decision", "APPROVE"), 422))).contains("APPROVAL_NOT_PENDING");
+        assertThat(run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId, "cashLimit", 300)))
+            .containsEntry("approvalRequestId", limited.get("approvalRequestId"));
+        // A limit changed after another reviewer looked (500) leaves their approval of 300 nothing to open.
+        Map<String, Object> changed = run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId,
+            "cashLimit", 500));
+        assertThat(codes(refused("APPROVAL_DECIDE", s.member(), body("requestId", limited.get("approvalRequestId"),
+            "decision", "APPROVE"), 422))).contains("APPROVAL_NOT_PENDING");
+        run(SponsorFeatureProcesses.LIMIT_SET, s.member(), body("featureRowId", rowId, "cashLimit", 300));
+        Map<String, Object> last = queue(s.member(), rowId).getFirst();
+        assertThat(last.get("approvalRequestId")).isNotEqualTo(changed.get("approvalRequestId"));
 
-        decide(s.member(), applied.get("approvalRequestId"), "APPROVE", null);
+        decide(s.member(), last.get("approvalRequestId"), "APPROVE", null);
         assertThat(mine(s.sponsor(), "SPONSOR_CASH")).containsEntry("status", "GRANTED");
+        assertThat(new BigDecimal(String.valueOf(mine(s.sponsor(), "SPONSOR_CASH").get("cashLimit"))))
+            .isEqualByComparingTo("300");
         Map<String, Object> methods = items("qb.sponsor.reward-methods", sponsorToken(s.sponsor()), Map.of())
             .getFirst();
         assertThat(String.valueOf(methods.get("methods"))).contains("SPONSOR_CASH");
@@ -231,6 +249,21 @@ class SponsorFeatureApplyIT extends TreeItSupport {
         decide(s.member(), ai.get("approvalRequestId"), "APPROVE", null);
         assertThat(methodRefused(s.sponsor(), "SPONSOR_CASH")).isFalse();
         assertThat(aiProblems(s.sponsor())).doesNotContain(AiCodes.NOT_GRANTED);
+    }
+
+    @Test
+    void aMethodGivenAlreadyIsNotAppliedFor() {
+        // Q125b: what the Sponsor's own setting (or the default parameter) gives needs no application; the page shows
+        // it as open, and the server refuses one.
+        Setting s = setting("given");
+        run(com.jabiz.quizbuks.publishing.RewardMethodProcesses.SET, admin(), body("userId", s.sponsor(), "methods",
+            List.of("OFFLINE_REDEEM")));
+        assertThat(codes(refused(SponsorFeatureProcesses.APPLY, sponsorToken(s.sponsor()), body("feature",
+            "OFFLINE_REDEEM", "rulesRead", true), 422))).contains(SponsorFeatureCodes.GRANTED);
+        assertThat(query("SELECT 1 FROM qb_sponsor_feature WHERE user_id = ? AND feature = 'OFFLINE_REDEEM'",
+            s.sponsor())).isEmpty();
+        // Another method is applied for as before.
+        assertThat(apply(s.sponsor(), "DIGITAL_PRIZE", null)).containsEntry("status", "PENDING");
     }
 
     @Test
