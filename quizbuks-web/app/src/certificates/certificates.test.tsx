@@ -121,7 +121,7 @@ function server(options: Server = {}) {
           : given.publicHandle.trim().toLowerCase() || null
         settings = { ...(settings ?? {}), publicHandle: handle, publicPage: given.publicPage ?? settings?.publicPage
           ?? false }
-        return json(200, { output: { soundOn: true, contentLanguages: [], publicHandle: handle,
+        return json(200, { output: { soundOn: true, publicHandle: handle,
           publicPage: settings.publicPage } })
       }
       case '/api/public/queries/qb.public.certificate':
@@ -322,7 +322,7 @@ describe('certificates (Q77, F-S5b)', () => {
     expect(screen.getByTestId('certificates-handle-ok')).toHaveTextContent('Available')
     await userEvent.click(screen.getByTestId('certificates-handle-save'))
     await waitFor(() => expect(processCalls('QB_SETTINGS_SAVE')).toContainEqual({ soundOn: null,
-      contentLanguages: null, publicHandle: 'mei-q77', publicPage: true }))
+      publicHandle: 'mei-q77', publicPage: true }))
     await waitFor(() => expect(screen.getByTestId('certificates-page-on')).toBeChecked())
     expect(await screen.findByTestId('certificates-page-url')).toHaveTextContent(/\/u\/mei-q77$/)
   })
@@ -343,7 +343,7 @@ describe('certificates (Q77, F-S5b)', () => {
     await userEvent.type(input, 'zhang-san')
     await userEvent.click(screen.getByTestId('certificates-handle-save'))
     await waitFor(() => expect(processCalls('QB_SETTINGS_SAVE')).toContainEqual({ soundOn: null,
-      contentLanguages: null, publicHandle: 'zhang-san', publicPage: null }))
+      publicHandle: 'zhang-san', publicPage: null }))
     await waitFor(() => expect(screen.getByTestId('certificates-page-url')).toHaveTextContent(/\/u\/zhang-san$/))
     await expectAccessible()
   })

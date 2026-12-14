@@ -8,7 +8,7 @@ datasets:
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
 params:
-  languages: { kind: { type: text, maxLength: 20 }, description: "Q123b: the taker's languages, comma-separated in their order (as qb.app.feed); the cover is that of the first the card offers, else its own" }
+  languages: { kind: { type: text, maxLength: 20 }, description: "No longer read (2026-12-14): the cover is that of the caller's interface language when the card offers it, else its own. Still accepted from clients that send it" }
 results:
   linkId:          { from: QbReferralLink.linkId }
   linkKey:         { from: QbReferralLink.linkKey }
@@ -53,11 +53,12 @@ SELECT
      WHERE q.{{QbReferral.linkId}} = l.{{QbReferralLink.linkId}} AND q.{{QbReferral.status}} = 'REWARDED') AS passedByMe,
     (SELECT coalesce(sum(q.{{QbReferral.amount}}), 0) FROM {{QbReferral}} q
      WHERE q.{{QbReferral.linkId}} = l.{{QbReferralLink.linkId}} AND q.{{QbReferral.status}} = 'REWARDED') AS rewardWorth,
-    -- Q123b: the cover of the language shown (as qb.app.feed), else the card's.
-    coalesce(CASE (SELECT u.l FROM unnest(string_to_array(CAST(:languages AS text), ',')) WITH ORDINALITY AS u(l, i)
-                   WHERE u.l = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}},
+    -- Q123b: the cover of the language shown (as qb.app.feed: the caller's interface language when the card offers it,
+    -- 2026-12-14), else the card's. :languages is accepted from clients still sending it, and not read.
+    coalesce(CASE (SELECT CAST(:__language AS text)
+                   WHERE CAST(:__language AS text) = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}},
                                                             c.{{QbPublicationCard.language}}), ','))
-                   ORDER BY u.i LIMIT 1)
+                     AND (CAST(:languages AS text) IS NULL OR CAST(:languages AS text) IS NOT NULL))
                   WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
                   WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
     (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s

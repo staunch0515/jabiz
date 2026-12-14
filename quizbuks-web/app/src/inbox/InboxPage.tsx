@@ -30,7 +30,7 @@ import { FilterIcon } from '../frame/icons'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
-import { BRAND } from '../qb/brand'
+import { brandNameIn } from '../qb/sponsorShown'
 import { pickText } from '../qb/legal'
 import { shownLanguages } from '../qb/api'
 import { QB } from '../qb/messages'
@@ -73,7 +73,7 @@ export function senderOf(item: InboxItem, t: (key: string, options?: Record<stri
 function senderName(item: InboxItem, t: (key: string) => string): string {
   if (item.sponsorName) return item.sponsorName
   if (item.sender === 'SPONSOR') return t('inbox.fromSponsorUnknown')
-  return BRAND.names[i18n.language as 'en' | 'zh' | 'ja'] ?? BRAND.names.en
+  return brandNameIn(i18n.language)
 }
 
 /** When a row came (⑪): the time today, "yesterday", else the month and day (the year too when not this one). */
@@ -287,7 +287,7 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   }, [queryClient])
   // Q59b: as the home, the sponsors' notices of the languages the taker sees (after reading the settings).
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const inbox = useInfiniteQuery({
     queryKey: [...INBOX_QUERY, 'list', at, filter, i18n.language, languages],
     queryFn: ({ pageParam }) => readInbox(i18n.language, filter, pageParam, INBOX_PAGE, languages),

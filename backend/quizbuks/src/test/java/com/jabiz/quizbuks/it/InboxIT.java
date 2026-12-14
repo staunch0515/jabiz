@@ -481,7 +481,9 @@ class InboxIT extends InboxItSupport {
             List.of(taker)));
 
         assertThat(itemIds(inbox(taker(taker), "q", "apples"))).containsExactly(apples);
-        assertThat(itemIds(inbox(taker(taker), "q", "（日本語）", "lang", "ja"))).contains(apples, pears);
+        // In the reader's interface language (the request's, 2026-12-14), and in English whatever it is.
+        assertThat(itemIds(inboxIn("ja", taker(taker), "q", "（日本語）"))).contains(apples, pears);
+        assertThat(itemIds(inboxIn("ja", taker(taker), "q", "apples"))).containsExactly(apples);
         assertThat(itemIds(inbox(taker(taker), "q", "%"))).isEmpty();
         assertThat(itemIds(inbox(taker(taker), "from", start.plus(Duration.ofHours(1)).toString())))
             .contains(pears).doesNotContain(apples);

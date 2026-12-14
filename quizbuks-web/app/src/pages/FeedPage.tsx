@@ -55,6 +55,7 @@ import { useExposureSettings } from '../exposure/ExposureWatch'
 import { BlockMenu } from '../blocks/BlockMenu'
 import { covers } from '../blocks/api'
 import { OUTLINE_PILL } from '../share/site/style'
+import { countryName } from './location/CountrySheet'
 
 /** The home's address, searched from the header (Q63): `/?q=<text>`. */
 export const HOME_PATH = '/'
@@ -377,7 +378,7 @@ function FiltersForm({ value, onApply }: { value: FeedFilters; onApply: (filters
   const [draft, setDraft] = useState(value)
   const countries = useQuery({ queryKey: ['qb', 'countries'], queryFn: readCountries, staleTime: Infinity })
   const options = (countries.data ?? [])
-    .map((c) => ({ value: c.code, label: c.name[language] ?? c.name.en ?? c.code }))
+    .map((c) => ({ value: c.code, label: countryName(c, language) }))
     .sort((a, b) => a.label.localeCompare(b.label, language))
   const set = (patch: Partial<FeedFilters>) => setDraft((current) => ({ ...current, ...patch }))
   const submit = (event: FormEvent) => {
@@ -510,7 +511,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
 
   // Q59a: only the languages the taker switched on (the app's language until they choose).
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   // F-S11: from mainland China, what has a video that cannot be played there is left out.
   const region = useMainlandChina()
   const mainlandChina = region.mainlandChina

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../../frame/EmptyState'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
-import { BRAND } from '../../qb/brand'
+import { brandNameIn } from '../../qb/sponsorShown'
 import { CoverPlaceholder } from '../../qb/Illustrations'
 import { Link } from '../../qb/router'
 import { LazyImage } from '../../qb/view/LazyImage'
@@ -76,7 +76,7 @@ export function joinedText(joinedAt: string, at: string, language: string, zone 
 export function ContribView({ handle, at, contrib }: { handle: string; at: string; contrib: SponsorContrib }) {
   const { t } = useTranslation(APP)
   const language = i18n.language
-  const brand = BRAND.names[language.slice(0, 2) as 'en' | 'zh' | 'ja'] ?? BRAND.name
+  const brand = brandNameIn(language)
   const joined = contrib.joinedAt ? joinedText(contrib.joinedAt, at, language) : null
   const nums: { key: string; value: string; label: string; tone?: 'pass' | 'gold' }[] = [
     { key: 'attempts', value: bigNumber(contrib.attempts, language), label: t('site.contrib.attempts') },

@@ -1,4 +1,4 @@
-import { i18n as appI18n, useInstallPrompt } from '@jabiz/client'
+import { useInstallPrompt } from '@jabiz/client'
 import {
   notify,
   Sheet,
@@ -15,21 +15,9 @@ import { TitleLead } from '../../frame/PageLead'
 import { AccountInstallEntry } from '../../install'
 import { APP } from '../../messages'
 import { nativeShell } from '../../shell'
-import {
-  CONTENT_LANGUAGES,
-  contentLanguageOf,
-  DEFAULT_SETTINGS,
-  readCurrencies,
-  readMyProfile,
-  saveMySettings,
-  saveProfile,
-  shownLanguages,
-  type ContentLanguage,
-  type UserSettings,
-} from '../../qb/api'
-import { QB } from '../../qb/messages'
+import { readCurrencies, readMyProfile, saveProfile } from '../../qb/api'
 import { problemText } from '../../qb/problems'
-import { SETTINGS_QUERY, useSoundSetting, useSoundToggle } from '../../qb/SoundSettings'
+import { useSoundToggle } from '../../qb/SoundSettings'
 import { PROFILE_QUERY } from '../ProfileForm'
 import { PickRow } from '../location/PickSheet'
 import './messages'
@@ -74,14 +62,12 @@ export function ChoiceSheet({ open, onOpenChange, title, testId, children }: {
 }
 
 /**
- * App settings (board ㉜, v262): the currency (a row opening a sheet), whether quizzes with no version in the
- * interface's language show too (Q59a), the sound (Q57), and installing the app where it can be (not once installed,
+ * App settings (board ㉜, v262): the currency (a row opening a sheet), the sound (Q57), and installing the app where it can be (not once installed,
  * not in a store app, not where the browser cannot). The language and the appearance are rows of the settings since
  * ㉖+ (the requester, 2026-12-13), each a page of its own (`ChoiceParts.tsx`).
  */
 export function PreferencesPart() {
   const { t, i18n } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
   const [sheet, setSheet] = useState<OpenSheet>(null)
   const close = (open: boolean) => { if (!open) setSheet(null) }
   const { situation } = useInstallPrompt()
@@ -104,9 +90,6 @@ export function PreferencesPart() {
     onError: (error) => notify.error(problemText(error)),
   })
 
-  const contentLanguage = contentLanguageOf(i18n.language)
-  const contentName = tQb(`languages.${contentLanguage}`)
-
   return (
     <section className="flex flex-col" aria-labelledby="account-part-title" data-testid="account-preferences-page">
       <TitleLead icon={Smartphone} id="account-part-title" title={t('set.prefs.title')} />
@@ -114,7 +97,6 @@ export function PreferencesPart() {
         <SheetRow title={t('set.prefs.currency')} testId="prefs-currency" onOpen={() => setSheet('currency')}
           hint={t('set.prefs.currencyHint', { currency: currencyName })} />
       )}
-      <OtherLanguages language={contentLanguage} name={contentName} />
       <SoundRow />
       {installable && (
         <SheetRow title={t('set.prefs.install')} hint={t('set.prefs.installHint')} testId="prefs-install"
@@ -138,43 +120,6 @@ export function PreferencesPart() {
         <AccountInstallEntry />
       </ChoiceSheet>
     </section>
-  )
-}
-
-/**
- * "Also show quizzes with no Chinese version" (Q59a): off, the home follows the interface's language (the account
- * keeps no choice); on, every language the quizzes come in.
- */
-function OtherLanguages({ language, name }: { language: ContentLanguage; name: string }) {
-  const { t } = useTranslation(APP)
-  const id = useId()
-  const queryClient = useQueryClient()
-  const settings = useSoundSetting()
-  const shown = shownLanguages(settings.data, appI18n.language)
-  const on = shown.some((each) => each !== language)
-  const save = useMutation({
-    mutationFn: (contentLanguages: ContentLanguage[]) => saveMySettings({ contentLanguages }),
-    onMutate: (contentLanguages) => {
-      const before = queryClient.getQueryData<UserSettings>(SETTINGS_QUERY)
-      queryClient.setQueryData<UserSettings>(SETTINGS_QUERY, { ...(before ?? DEFAULT_SETTINGS), contentLanguages })
-      return { before }
-    },
-    onError: (error, _languages, saved) => {
-      queryClient.setQueryData<UserSettings>(SETTINGS_QUERY, saved?.before ?? DEFAULT_SETTINGS)
-      notify.error(problemText(error))
-    },
-    // The home asks again for the languages now on.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['qb', 'feed'] }),
-  })
-  const label = t('set.prefs.others', { language: name })
-  return (
-    <ControlRow testId="prefs-others" hintId={`${id}-hint`} title={label} hint={t('set.prefs.othersHint')}
-      control={(
-        <Switch className={ROW_SWITCH} checked={on} aria-label={label} aria-describedby={`${id}-hint`}
-          data-testid="prefs-others-switch"
-          disabled={settings.isPending || save.isPending}
-          onCheckedChange={(checked) => save.mutate(checked ? [...CONTENT_LANGUAGES] : [])} />
-      )} />
   )
 }
 

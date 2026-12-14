@@ -100,7 +100,7 @@ const EVENTS: Rows = [
   { kind: 'RESULT', ref: 'a1', at: local(12, 2, 14, 5), title: '一片叶子背后的山', passed: true, score: 45,
     fullScore: 50 },
   { kind: 'PRIZE', ref: 'REDEEM:r1', at: local(12, 2, 14, 5), title: '古树普洱试饮装 1 份', amount: 100 },
-  { kind: 'ACHIEVEMENT', ref: 'w1', at: local(12, 2, 14, 5), title: JSON.stringify({ zh: '古树茶寻访者', en: 'Tea seeker' }) },
+  { kind: 'ACHIEVEMENT', ref: 'w1', at: local(12, 2, 14, 5), title: '古树茶寻访者' },
   { kind: 'COLLECTED', ref: 'r0', at: local(11, 15), title: '品鉴杯 1 只', amount: 200 },
 ]
 const DUE = { kind: 'REDEEM', prizeId: 'r1', attemptId: 'a1', publicationId: 'p1', publicationName: '一片叶子背后的山',

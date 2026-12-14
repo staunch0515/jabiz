@@ -182,17 +182,17 @@ describe('the buttons of messages (walk 12-08: a referral message read "inbox.ac
 })
 
 describe('the languages (Q59b)', () => {
-  it('ask for the Sponsors\' notices of the languages the Taker sees, in the list and its count', async () => {
+  it('ask for the Sponsors\' notices of the interface language only, in the list and its count (2026-12-15)', async () => {
+    // An older choice stored on the account is no longer read.
     const { queryBodies } = server({ contentLanguages: 'zh,ja' })
     window.history.replaceState(null, '', '/inbox')
     render(<App />)
     await waitFor(() => expect(queryBodies('qb.app.inbox')).toContainEqual(
-      expect.objectContaining({ params: expect.objectContaining({ languages: 'ja,zh' }) })))
+      expect.objectContaining({ params: expect.objectContaining({ languages: 'en' }) })))
     await waitFor(() => expect(queryBodies('qb.app.inbox-unread')).toContainEqual(
-      expect.objectContaining({ params: { languages: 'ja,zh' } })))
-    // Never the interface language alone first, while the settings are read.
+      expect.objectContaining({ params: { languages: 'en' } })))
     expect(queryBodies('qb.app.inbox-unread')).not.toContainEqual(
-      expect.objectContaining({ params: { languages: 'en' } }))
+      expect.objectContaining({ params: { languages: 'ja,zh' } }))
   })
 })
 

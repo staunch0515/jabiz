@@ -367,7 +367,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   // invitation) first. Q121b: nothing to choose on the page (the start answers in the language it reads in).
   const settings = useSoundSetting()
   const [chosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
-  const shown = shownLanguages(settings.data, i18n.language)
+  const shown = shownLanguages(i18n.language)
   const languages = chosen ? [chosen, ...shown.filter((l) => l !== chosen)] : shown
   // F-S11: from mainland China, a publication with a video that cannot be played there says it is not available.
   const region = useMainlandChina()

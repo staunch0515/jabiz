@@ -15,7 +15,7 @@ import { readUnread, UNREAD_INTERVAL, UNREAD_QUERY } from './api'
 export function useUnread(enabled = true) {
   // Q59b: counted as the inbox lists (the sponsors' notices of the languages the taker sees).
   const settings = useSoundSetting()
-  const languages = shownLanguages(settings.data, i18n.language)
+  const languages = shownLanguages(i18n.language)
   const unread = useQuery({
     queryKey: [...UNREAD_QUERY, languages],
     queryFn: () => readUnread(languages),

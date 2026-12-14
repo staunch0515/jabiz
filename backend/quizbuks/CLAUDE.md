@@ -40,6 +40,7 @@
 - **会计年度**为日历年（`jabiz.fiscal-year-end: 12`）。
 - **语言**：消息资源 `messages_{en,zh,ja}.properties` 三语齐全（`jabizApp { languages("en", "zh", "ja") }`，启动检查）；实体与字段 `entity.<实体>[.<字段>]`、流程 `process.<名>`、参数 `param.<键>`。
   产品显示名只写在 `app.name`（按语言：品牌档案的 `names`，Q61）。
+  **学者看到的内容文字一条规则**（需求方 2026-12-13/14）：按学者的界面语言，没有该语言的译文即退回作者的原文（不按固定的语言顺序）；模板以平台参数 `:__language` 读请求的语言（17zz61），不再由页面各自传 `:languages` / `:language`（只作筛选或兼容旧客户端）；取文字只经 `qb_text`（V176）/ `content.QbTexts` / 前端 `qb/text.ts`（规则写在内容模块的 `CLAUDE.md`）。
 - **初始数据只经 `QB_SETUP`**：角色、账本科目、国家、业务参数由它建立；它可重复执行，只补**从未存在过**的（`QbSetupRecord` 记下它建过或见过的每一项），不改已有的，也不加回管理员删除的角色、收回的权限。新阶段的新权限、科目、参数加到
   `QbRoles` / `QbLedger` / `QbParams`，部署后再执行一次 `QB_SETUP`。从代码中去掉的授权不会被收回：由管理员在已有安装中收回一次。
 - **受控参数**（平台决策 D40）：金额与免审核开关列在 `QbParams.CONTROLLED`（`ControlledParams` Bean），只经受控变更修改；`QB_SETUP` 提出它们的首个值，由另一位管理员发布。

@@ -90,13 +90,18 @@ class LanguagesIT extends PlayItSupport {
         assertThat(card(zh)).containsEntry("language", "zh");
         String token = taker(newTaker("t-q59-feed", "JP"));
 
-        java.util.function.Function<String, List<Object>> listed = languages -> feed(token, "JP",
-            languages == null ? Map.of() : Map.of("languages", languages)).stream()
+        // The requester, 2026-12-15 ("保持不显示"): the feed lists only what offers the taker's interface language.
+        java.util.function.Function<String, List<Object>> listed = language -> feedIn(token, "JP",
+            language == null ? Map.of() : Map.of("languages", language), language).stream()
             .map(row -> row.get("publicationId")).filter(List.of(ja, zh, en)::contains).toList();
         assertThat(listed.apply("zh")).containsExactly(zh);
-        assertThat(listed.apply("ja,en")).containsExactlyInAnyOrder(ja, en);
+        assertThat(listed.apply("ja")).containsExactly(ja);
+        assertThat(listed.apply("en")).containsExactly(en);
         assertThat(listed.apply(null)).containsExactlyInAnyOrder(ja, zh, en);
-        assertThat(feed(token, "JP", Map.of("languages", "zh"))).filteredOn(row -> zh.equals(row.get("publicationId")))
+        // The old content-language switches no longer choose: only the interface language does.
+        assertThat(feedIn(token, "JP", Map.of("languages", "ja,en"), "zh").stream().map(row -> row.get("publicationId"))
+            .filter(List.of(ja, zh, en)::contains).toList()).containsExactly(zh);
+        assertThat(feedIn(token, "JP", Map.of("languages", "zh"), "zh")).filteredOn(row -> zh.equals(row.get("publicationId")))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("language", "zh"));
         // The publication's page (a link opens it whatever the switches) says its language.
         assertThat(items("qb.app.publication", token, Map.of("params", Map.of("at", clock.instant().toString(),
@@ -105,20 +110,15 @@ class LanguagesIT extends PlayItSupport {
     }
 
     @Test
-    void aTakerSwitchesTheLanguagesTheySeeAndTheSoundStaysAsItWas() {
+    void theQuizzesLanguagesAreNoLongerASettingAndAnOlderAppsChoiceChangesNothing() {
+        // The requester (2026-12-01, 2026-12-15): the quizzes follow the interface language. An installed older app
+        // still sends its switches: accepted, not stored, not answered; the sound untouched.
         String ann = newTaker("t-q59-switch", "JP");
         String token = taker(ann);
         run("QB_SETTINGS_SAVE", token, body("soundOn", false));
-        // The platform's order, each once; the sound untouched.
-        assertThat(run("QB_SETTINGS_SAVE", token, body("contentLanguages", List.of("en", "ja", "en"))))
-            .containsEntry("soundOn", false).containsEntry("contentLanguages", List.of("ja", "en"));
-        assertThat(rows(QbSettings.MY_DATASET, token)).singleElement()
-            .satisfies(row -> assertThat(row).containsEntry("contentLanguages", "ja,en"));
-        assertThat(latestSettings(ann)).containsEntry("content_languages", "ja,en").containsEntry("sound_off", true);
-        // None: back to the interface language.
-        assertThat(run("QB_SETTINGS_SAVE", token, body("contentLanguages", List.of())))
-            .containsEntry("contentLanguages", List.of());
-        assertThat(latestSettings(ann)).containsEntry("content_languages", null);
+        assertThat(run("QB_SETTINGS_SAVE", token, body("contentLanguages", List.of("en", "ja"))))
+            .containsEntry("soundOn", false).doesNotContainKey("contentLanguages");
+        assertThat(latestSettings(ann)).containsEntry("content_languages", null).containsEntry("sound_off", true);
     }
 
     private static Map<String, Object> latestSettings(String userId) {

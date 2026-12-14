@@ -38,10 +38,13 @@ permissions: [qb.play]
 --   PRIZE        a prize won, to collect at the counter or digital (ref: REDEEM:<id> / DIGITAL:<id>; title: the prize's
 --                name, else its description; amount: the Kudos it is worth), unless voided;
 --   COLLECTED    a prize handed over at the counter (ref: the redemption; title, amount as PRIZE);
---   ACHIEVEMENT  one of the Sponsor's achievements awarded and not revoked (ref: the award; title: its name as JSON).
+--   ACHIEVEMENT  one of the Sponsor's achievements awarded and not revoked (ref: the award; title: its name).
+-- Every title is in the caller's language (:__language, 17zz61) when it has a translation into it, else in the
+-- author's original (qb_text, V176): the card's fields, the achievement's in the Sponsor page's language.
 -- A Sponsor's challenge attempts (onBehalfOf) are the Sponsor app's.
 WITH sponsor AS (
-    SELECT pg.{{QbSponsorPage.userId}} AS userId FROM {{QbSponsorPage}} pg WHERE pg.{{QbSponsorPage.handle}} = :handle
+    SELECT pg.{{QbSponsorPage.userId}} AS userId, pg.{{QbSponsorPage.language}} AS language
+    FROM {{QbSponsorPage}} pg WHERE pg.{{QbSponsorPage.handle}} = :handle
 ),
 events AS (
     SELECT 'MESSAGE' AS kind, CAST(c.{{QbConversation.conversationId}} AS text) || ':'
@@ -59,7 +62,8 @@ events AS (
       AND m.{{QbConversationMessage.sender}} = 'SPONSOR'
     UNION ALL
     SELECT 'RESULT', CAST(a.{{QbAttempt.attemptId}} AS text), a.{{QbAttempt.submittedAt}},
-           CAST(k.{{QbPublicationCard.name}} AS text), CAST(NULL AS text),
+           qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'name', :__language,
+               CAST(k.{{QbPublicationCard.name}} AS text)), CAST(NULL AS text),
            a.{{QbAttempt.passed}}, a.{{QbAttempt.score}}, a.{{QbAttempt.fullScore}}, CAST(NULL AS numeric)
     FROM {{QbAttempt}} a
     JOIN {{QbPublicationCard}} k ON k.{{QbPublicationCard.publicationId}} = a.{{QbAttempt.publicationId}}
@@ -70,14 +74,20 @@ events AS (
       AND (a.{{QbAttempt.round}} IS NULL OR a.{{QbAttempt.passed}} IS TRUE)
     UNION ALL
     SELECT 'PRIZE', 'REDEEM:' || CAST(r.{{QbRedemption.redemptionId}} AS text), r.{{QbRedemption.dueAt}},
-           CAST(coalesce(k.{{QbPublicationCard.prizeName}}, r.{{QbRedemption.description}}) AS text), CAST(NULL AS text),
+           coalesce(qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', :__language,
+                            CAST(k.{{QbPublicationCard.prizeName}} AS text)),
+                    qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', :__language,
+                            CAST(r.{{QbRedemption.description}} AS text))), CAST(NULL AS text),
            CAST(NULL AS boolean), CAST(NULL AS numeric), CAST(NULL AS numeric), r.{{QbRedemption.amount}}
     FROM {{QbRedemption}} r
     JOIN {{QbPublicationCard}} k ON k.{{QbPublicationCard.publicationId}} = r.{{QbRedemption.publicationId}}
     WHERE r.{{QbRedemption.publisherId}} = (SELECT userId FROM sponsor) AND r.{{QbRedemption.status}} <> 'VOID'
     UNION ALL
     SELECT 'COLLECTED', CAST(r.{{QbRedemption.redemptionId}} AS text), r.{{QbRedemption.redeemedAt}},
-           CAST(coalesce(k.{{QbPublicationCard.prizeName}}, r.{{QbRedemption.description}}) AS text), CAST(NULL AS text),
+           coalesce(qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', :__language,
+                            CAST(k.{{QbPublicationCard.prizeName}} AS text)),
+                    qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', :__language,
+                            CAST(r.{{QbRedemption.description}} AS text))), CAST(NULL AS text),
            CAST(NULL AS boolean), CAST(NULL AS numeric), CAST(NULL AS numeric), r.{{QbRedemption.amount}}
     FROM {{QbRedemption}} r
     JOIN {{QbPublicationCard}} k ON k.{{QbPublicationCard.publicationId}} = r.{{QbRedemption.publicationId}}
@@ -85,7 +95,10 @@ events AS (
       AND r.{{QbRedemption.redeemedAt}} IS NOT NULL
     UNION ALL
     SELECT 'PRIZE', 'DIGITAL:' || CAST(d.{{QbDigitalPrize.digitalPrizeId}} AS text), d.{{QbDigitalPrize.dueAt}},
-           CAST(coalesce(k.{{QbPublicationCard.prizeName}}, d.{{QbDigitalPrize.description}}) AS text),
+           coalesce(qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', :__language,
+                            CAST(k.{{QbPublicationCard.prizeName}} AS text)),
+                    qb_text(CAST(k.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', :__language,
+                            CAST(d.{{QbDigitalPrize.description}} AS text))),
            CAST(NULL AS text), CAST(NULL AS boolean), CAST(NULL AS numeric), CAST(NULL AS numeric),
            d.{{QbDigitalPrize.amount}}
     FROM {{QbDigitalPrize}} d
@@ -93,7 +106,8 @@ events AS (
     WHERE d.{{QbDigitalPrize.publisherId}} = (SELECT userId FROM sponsor) AND d.{{QbDigitalPrize.status}} <> 'VOID'
     UNION ALL
     SELECT 'ACHIEVEMENT', CAST(w.{{QbAchievementAward.awardId}} AS text), w.{{QbAchievementAward.awardedAt}},
-           CAST(a.{{QbAchievement.name}} AS text), CAST(NULL AS text),
+           qb_text(CAST(a.{{QbAchievement.name}} AS jsonb), :__language, (SELECT language FROM sponsor)),
+           CAST(NULL AS text),
            CAST(NULL AS boolean), CAST(NULL AS numeric), CAST(NULL AS numeric), CAST(NULL AS numeric)
     FROM {{QbAchievementAward}} w
     JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = w.{{QbAchievementAward.achievementId}}

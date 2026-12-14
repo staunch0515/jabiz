@@ -33,8 +33,8 @@ class InboxLanguagesIT extends InboxItSupport {
         return publicationId;
     }
 
-    private Map<String, Object> unreadIn(String token, String languages) {
-        return items("qb.app.inbox-unread", token, Map.of("params", Map.of("languages", languages))).getFirst();
+    private Map<String, Object> unreadIn(String token, String language) {
+        return itemsIn("qb.app.inbox-unread", token, Map.of("params", Map.of("languages", language)), language).getFirst();
     }
 
     @Test
@@ -45,13 +45,16 @@ class InboxLanguagesIT extends InboxItSupport {
         String ja = notice(sponsor, liveIn(sponsor, "Q59b ja", "ja"), List.of("JP"));
         String token = taker(newTaker(unique("t-inbox-lang"), "JP"));
 
-        assertThat(itemIds(inbox(token, "languages", "zh"))).contains(zh).doesNotContain(ja);
-        assertThat(itemIds(inbox(token, "languages", "ja,en"))).contains(ja).doesNotContain(zh);
+        // The requester (2026-12-15): by the interface language; the switches' value is no longer read.
+        assertThat(itemIds(inboxIn("zh", token, "languages", "zh"))).contains(zh).doesNotContain(ja);
+        assertThat(itemIds(inboxIn("ja", token, "languages", "ja"))).contains(ja).doesNotContain(zh);
+        assertThat(itemIds(inboxIn("en", token, "languages", "ja,zh"))).doesNotContain(ja, zh);
         // Without the parameter (the server's own reads): every language.
         assertThat(itemIds(inbox(token))).contains(zh, ja);
         // The unread count counts as the list.
         long both = count(unread(token), "broadcasts");
         assertThat(count(unreadIn(token, "zh"), "broadcasts")).isEqualTo(both - 1);
+        assertThat(count(unreadIn(token, "ja"), "broadcasts")).isEqualTo(both - 1);
         assertThat(count(unreadIn(token, "en"), "broadcasts")).isEqualTo(both - 2);
     }
 }

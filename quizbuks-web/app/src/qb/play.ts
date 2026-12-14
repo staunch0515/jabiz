@@ -2,6 +2,10 @@ import type { I18nText } from './legal'
 import { runProcess, runQuery, type Filter, type QueryPage, type Sort } from '@jabiz/client'
 import { trustedPlayer } from './video'
 import { PLAY } from './ids'
+import { i18nTextOf } from './text'
+
+/** A text of the template as an I18n text (qb/text.ts), here for the pages that import it from here. */
+export { i18nTextOf } from './text'
 
 /*
  * Answering as the app calls it (docs/quizbuks/plans/QP-pages.md, QP2), typed by hand after the Java records and
@@ -514,18 +518,6 @@ export interface PublicationView {
   shuffleQuestions?: boolean | null
 }
 
-/** A text of the template that is an I18n JSON object (as text or parsed), or a plain text for every language. */
-export function i18nTextOf(value: unknown): I18nText | null {
-  if (value && typeof value === 'object') return value as I18nText
-  if (typeof value !== 'string' || value.trim() === '') return null
-  try {
-    const parsed: unknown = JSON.parse(value)
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as I18nText
-  } catch {
-    // Not JSON: the same text in every language.
-  }
-  return { en: value, zh: value, ja: value }
-}
 
 function numberOrNull(value: unknown): number | null {
   return value == null || value === '' ? null : numberOf(value)

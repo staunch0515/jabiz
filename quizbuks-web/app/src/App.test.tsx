@@ -142,8 +142,7 @@ function server(me?: Me, providers: unknown[] = []) {
           userId: 'u1', soundOff: me?.soundOff === true, contentLanguages: me?.contentLanguages ?? null } }]
           : [], offset: 0, limit: 1 })
       case '/api/processes/QB_SETTINGS_SAVE/latest':
-        return json(200, { output: { soundOn: (body as { soundOn: boolean | null }).soundOn ?? true,
-          contentLanguages: (body as { contentLanguages: string[] | null }).contentLanguages ?? [] } })
+        return json(200, { output: { soundOn: (body as { soundOn: boolean | null }).soundOn ?? true } })
       case '/api/processes/QB_PROFILE_SAVE/latest':
         if (me?.refusal) return json(422, me.refusal)
         profile = { displayName: (body as { displayName: string }).displayName, countryCode: 'JP', city: null,
@@ -1222,43 +1221,27 @@ describe('a signed-in Taker', () => {
     expect(soundEnabled()).toBe(false)
     await userEvent.click(toggle)
     await waitFor(() => expect(posted).toContainEqual({ path: '/api/processes/QB_SETTINGS_SAVE/latest',
-      body: { soundOn: true, contentLanguages: null, publicHandle: null, publicPage: null } }))
+      body: { soundOn: true, publicHandle: null, publicPage: null } }))
     expect(toggle).toHaveAttribute('aria-checked', 'true')
     expect(soundEnabled()).toBe(true)
     await expectAccessible()
   })
 
-  it('shows the quizzes of the app\'s language until the Taker switches others on (Q59a)', async () => {
-    const profile = { displayName: 'Mei', countryCode: 'JP', city: null, preferredCurrency: 'JPY', revision: 1 }
-    const { posted } = server({ profile })
+  it('lists the quizzes of the app\'s language only, with no switch for others (the requester, 2026-12-15)', async () => {
+    // An older choice stored on the account (zh, en) is no longer read: the interface language (en) decides.
+    const { posted } = server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null,
+      preferredCurrency: 'JPY', revision: 1 }, contentLanguages: 'zh,ja' })
     render(<App />)
     const feedLanguages = () => posted.filter((p) => p.path === '/api/queries/qb.app.feed')
       .map((p) => (p.body as { params: { languages: string } }).params.languages)
     await waitFor(() => expect(feedLanguages()).toContain('en'))
+    expect(feedLanguages()).not.toContain('zh,ja')
     cleanup()
 
     window.history.replaceState(null, '', '/account/preferences')
     render(<App />)
-    // Off: the app's language is followed (board ㉜: "Also show quizzes with no English version").
-    const others = await screen.findByRole('switch', { name: 'Also show quizzes with no English version' })
-    await waitFor(() => expect(others).toBeEnabled())
-    expect(others).toHaveAttribute('aria-checked', 'false')
-    await userEvent.click(others)
-    await waitFor(() => expect(posted).toContainEqual({ path: '/api/processes/QB_SETTINGS_SAVE/latest',
-      body: { soundOn: null, contentLanguages: ['ja', 'zh', 'en'], publicHandle: null, publicPage: null } }))
-    expect(others).toHaveAttribute('aria-checked', 'true')
-    await expectAccessible()
-  })
-
-  it('asks the feed for the languages switched on (Q59a)', async () => {
-    const { posted } = server({ profile: { displayName: 'Mei', countryCode: 'JP', city: null,
-      preferredCurrency: 'JPY', revision: 1 }, contentLanguages: 'zh,en' })
-    render(<App />)
-    await waitFor(() => expect(posted.filter((p) => p.path === '/api/queries/qb.app.feed')
-      .map((p) => (p.body as { params: { languages: string } }).params.languages)).toContain('zh,en'))
-    // Never the app's language alone first, while the settings are read.
-    expect(posted.filter((p) => p.path === '/api/queries/qb.app.feed')
-      .map((p) => (p.body as { params: { languages: string } }).params.languages)).not.toContain('en')
+    await screen.findByTestId('prefs-sound')
+    expect(screen.queryByRole('switch', { name: 'Also show quizzes with no English version' })).toBeNull()
   })
 
   it('sends mail in the language the interface was switched to, without asking: one language (2026-12-13)', async () => {

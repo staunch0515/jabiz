@@ -26,7 +26,8 @@ public final class QbSettings {
         eb.field("userId", f -> f.physicalColumn("user_id").immutable(true).required(true).asText(USER_ID_LENGTH));
         // "Off" rather than "on", so that no row and a new column's default both mean the default: sound on.
         eb.field("soundOff", f -> f.physicalColumn("sound_off").required(true).asBool());
-        // Q59a: the languages of the quizzes shown, comma-separated; none: the interface language only.
+        // Q59a: the languages of the quizzes shown, comma-separated. No longer read or written (the requester, 2026-12-01
+        // and 2026-12-15: the quizzes follow the interface language); kept, the values stored stay.
         eb.field("contentLanguages", f -> f.physicalColumn("content_languages").asText(20));
         // Q77: the public certification page /taker/u/<publicHandle>, shown only while publicPage is on.
         eb.field("publicHandle", f -> f.physicalColumn("public_handle").asText(PublicHandles.MAX_LENGTH));
@@ -39,7 +40,7 @@ public final class QbSettings {
         eb.field("strictTopics", f -> f.physicalColumn("strict_topics").required(true).asBool());
 
         eb.field("version", f -> f.physicalColumn("version").asVersion());
-        eb.listView("default", lv -> lv.columns("userId", "soundOff", "contentLanguages").filters("userId", "soundOff")
+        eb.listView("default", lv -> lv.columns("userId", "soundOff").filters("userId", "soundOff")
             .sorts("userId").defaultSort("userId", true));
     });
 

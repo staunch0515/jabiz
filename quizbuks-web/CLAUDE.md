@@ -77,7 +77,7 @@
 - **交易页**（Q9b，`sponsor/src/transactions/`）：列表、汇总与导出用同一组模板参数（`transactions/api.ts` 的 `paramsOf`；筛选写成模板参数而不是列表筛选，汇总模板才能用同样的条件），
   导出只经平台的 `POST /api/queries/{id}/export`（`sessionFetch`，CSV 与 XLSX）。答题人只以资料的显示名出现，不给邮箱，也不给用户编号："只看此用户"按模板给出的 `userKey` 筛选，页面不显示它。`userKey` = md5(商家编号 : 用户编号)：不是用户编号，同一答题人在每个商家处的键不同；它不是秘密，知道两个编号的人都能算出。
 - **条款、帮助与关于**（Q7b，共用的在 `qb/legal.ts`、`qb/LegalPage.tsx`、`qb/HelpPage.tsx`、`qb/ConsentGate.tsx`、`qb/TermsAgreement.tsx`、`qb/LegalLinks.tsx`）：`/help`、`/legal/<terms|sponsor-terms|privacy|commerce>`（App 另有 `/about`）不需登录，经 `qb/legal.ts` 的 `publicQuery`（无令牌）读公开模板，时刻取整到分钟；
-  法律文本按界面语言显示、日文为准（其他语言注明并可切换日文，中文缺失时显示英文并注明，`lang` 属性），Markdown 只经 `MarkdownView`。`qb.me.consents` 按服务端的时间读（`qb/legal.ts` 由其应答的 `Date` 头得知设备时钟的偏差并改正，不按设备时钟判断是否已生效）；欢迎页与入驻页以 `TermsAgreement` 同意它给出的当前版本并发送版本号（`QB_TERMS_OUTDATED` 即重读）；
+  法律文本按界面语言显示、日文为准（其他语言注明并可切换日文，中文缺失时显示英文并注明（画板 ㊺；`pickText(…, LEGAL_ORIGINAL)`，2026-12-14 的一条规则中法律文本的例外），`lang` 属性），Markdown 只经 `MarkdownView`。`qb.me.consents` 按服务端的时间读（`qb/legal.ts` 由其应答的 `Date` 头得知设备时钟的偏差并改正，不按设备时钟判断是否已生效）；欢迎页与入驻页以 `TermsAgreement` 同意它给出的当前版本并发送版本号（`QB_TERMS_OUTDATED` 即重读）；
   `ConsentGate` 在资料完整（App）或已申请（商家）且有须同意的版本时整页替换页面（未验证邮箱只显示提示条），帮助与条款页不受它拦；它只是页面，服务端照样拦资金与合约类写入。
   任何调用收到 `QB_CONSENT_REQUIRED` 即重读同意状况、提示随之出现：两个 SPA 的 QueryClient 只用 `newQbQueryClient()`（查询与变更出错时都检查），不经 React Query 的调用自己调 `noticeConsentProblem`。
 - **收件箱与消息中心**（Q7c，App `src/inbox/`、发起方页面 `src/notices/`）：未读徽标经 `useUnread`（进入、回到前台、每 5 分钟重读，离开即停）；打开即 `QB_MESSAGE_MARK`（已读），按钮另记点击；

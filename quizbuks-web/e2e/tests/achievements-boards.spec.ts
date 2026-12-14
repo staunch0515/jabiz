@@ -95,7 +95,7 @@ test('boards ⑲ ⑲b ⑲c ⑲d ⑲e ⑳ ⑳b ⑳c at 390 px (Q123b)', async ({ 
   test.setTimeout(240_000)
   const me = await taker(request, '张三')
   const handle = unique('zhangsan-').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 30).replace(/-+$/, '')
-  await run(request, me.token, 'QB_SETTINGS_SAVE', { soundOn: null, contentLanguages: null, publicHandle: handle,
+  await run(request, me.token, 'QB_SETTINGS_SAVE', { soundOn: null, publicHandle: handle,
     publicPage: true })
   await signIn(page, '/taker/', me.email)
   await expect(page.getByTestId('home')).toBeVisible()

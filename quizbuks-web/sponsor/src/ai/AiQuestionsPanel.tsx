@@ -40,7 +40,7 @@ import { LIMITS } from '../content/limits'
 import { AiCreditRefusal, AiQuoteNote, useAiQuote } from '../aicredit/AiQuote'
 import { AI_CREDIT_PROCESS } from '../aicredit/api'
 import { SPONSOR } from '../messages'
-import { pickText, readLegal, readMyConsents } from '../qb/legal'
+import { LEGAL_ORIGINAL, pickText, readLegal, readMyConsents } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { unavailableText } from '../qb/problems'
 import {
@@ -107,8 +107,8 @@ export function AiNoticeSection({ notice, agreed, onAgreed }: {
   const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   const noticeText = notice.data?.text
-  const body = pickText(noticeText?.body, i18n.language)
-  const title = pickText(noticeText?.title, i18n.language)
+  const body = pickText(noticeText?.body, i18n.language, LEGAL_ORIGINAL)
+  const title = pickText(noticeText?.title, i18n.language, LEGAL_ORIGINAL)
   return (
     <>
       {notice.isPending && <p className="text-muted-foreground text-sm">{t('ai.notice.loading')}</p>}

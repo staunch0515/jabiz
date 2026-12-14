@@ -91,23 +91,31 @@ class PublicationLanguagesIT extends PlayItSupport {
         assertThat(card).containsEntry("language", "zh").containsEntry("languages", "zh,en");
         assertThat(String.valueOf(card.get("translations"))).contains("世界各国的首都").contains("首都");
 
-        // The feed lists it once, in the first of the taker's languages it offers.
+        // The feed lists it once (when it offers one of the taker's languages), in the taker's interface language
+        // when it offers it, else in its main one (the one rule of 2026-12-14).
         String mei = taker(newTaker(unique("t-q73b-mei"), "JP"));
-        assertThat(feed(mei, "JP", Map.of("languages", "zh"))).filteredOn(row -> publicationId.equals(
+        assertThat(feedIn(mei, "JP", Map.of("languages", "zh"), "zh")).filteredOn(row -> publicationId.equals(
             row.get("publicationId"))).singleElement().satisfies(row -> assertThat(row)
                 .containsEntry("name", "世界各国的首都").containsEntry("quizTitle", "首都")
                 // Q113b-1: the lead of the introduction in the language shown, frozen on the card.
                 .containsEntry("introLead", "两个首都。").containsEntry("displayLanguage", "zh"));
-        assertThat(feed(mei, "JP", Map.of("languages", "ja,en"))).filteredOn(row -> publicationId.equals(
+        assertThat(feedIn(mei, "JP", Map.of("languages", "ja,en"), "en")).filteredOn(row -> publicationId.equals(
             row.get("publicationId"))).singleElement().satisfies(row -> assertThat(row)
                 .containsEntry("name", "Capitals of the world").containsEntry("introLead", "Two capitals.")
                 .containsEntry("displayLanguage", "en"));
-        assertThat(feed(mei, "JP", Map.of("languages", "ja"))).noneMatch(row -> publicationId.equals(
+        // The switches no longer choose the language shown: an English interface reads English whatever they say.
+        assertThat(feedIn(mei, "JP", Map.of("languages", "zh,en"), "en")).filteredOn(row -> publicationId.equals(
+            row.get("publicationId"))).singleElement().satisfies(row -> assertThat(row)
+                .containsEntry("name", "Capitals of the world").containsEntry("displayLanguage", "en"));
+        // A Japanese interface, not offered: not listed (the requester, 2026-12-15), whatever the switches say.
+        assertThat(feedIn(mei, "JP", Map.of("languages", "ja,zh"), "ja")).noneMatch(row -> publicationId.equals(
+            row.get("publicationId")));
+        assertThat(feedIn(mei, "JP", Map.of("languages", "ja"), "ja")).noneMatch(row -> publicationId.equals(
             row.get("publicationId")));
 
         // Its page in Chinese: the publication's and the version's texts.
-        Map<String, Object> page = items("qb.app.publication", mei, Map.of("params", Map.of("publicationId",
-            publicationId, "at", clock.instant().toString(), "country", "JP", "languages", "zh"), "limit", 1))
+        Map<String, Object> page = itemsIn("qb.app.publication", mei, Map.of("params", Map.of("publicationId",
+            publicationId, "at", clock.instant().toString(), "country", "JP", "languages", "zh"), "limit", 1), "zh")
             .getFirst();
         assertThat(page).containsEntry("name", "世界各国的首都").containsEntry("intro", "两个首都。")
             .containsEntry("displayLanguage", "zh").containsEntry("languages", "zh,en");
@@ -161,7 +169,8 @@ class PublicationLanguagesIT extends PlayItSupport {
         assertThat(card.get("languages")).isEqualTo(card.get("language"));
         assertThat(card.get("translations")).isNull();
         String mei = taker(newTaker(unique("t-q73b-plain"), "JP"));
-        assertThat(feed(mei, "JP", Map.of("languages", String.valueOf(card.get("language")))))
+        String language = String.valueOf(card.get("language"));
+        assertThat(feedIn(mei, "JP", Map.of("languages", language), language))
             .anyMatch(row -> publicationId.equals(row.get("publicationId")));
     }
 }

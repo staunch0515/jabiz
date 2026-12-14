@@ -9,7 +9,7 @@ import { useClaimHead } from '../frame/Header'
 import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { BRAND } from '../qb/brand'
+import { brandNameIn } from '../qb/sponsorShown'
 import { BrandMark, CoverPlaceholder } from '../qb/Illustrations'
 import { formatKudos } from '../qb/kudos'
 import { paysSomething } from '../qb/view/FeedCard'
@@ -75,7 +75,7 @@ function Lead({ item, at }: { item: InboxItem; at: string }) {
     enabled: sponsor && !!item.publicationId, retry: false })
   const handle = publication.data?.sponsorHandle
   if (!sponsor) {
-    const brand = BRAND.names[i18n.language as 'en' | 'zh' | 'ja'] ?? BRAND.names.en
+    const brand = brandNameIn(i18n.language)
     return (
       <EntityLead square name={brand} to="/about" id="inbox-item-head"
         avatar={<span className="bg-primary text-primary-foreground flex size-full items-center justify-center"><BrandMark className="size-8" /></span>}

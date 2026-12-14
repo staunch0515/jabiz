@@ -444,13 +444,18 @@ abstract class PlayItSupport extends AccountItSupport {
 
     /** A feed query as a taker of the country: its items. */
     List<Map<String, Object>> feed(String token, String country, Map<String, Object> more) {
+        return feedIn(token, country, more, null);
+    }
+
+    /** As {@link #feed}, for a taker whose interface is in {@code language} (null: the server's default). */
+    List<Map<String, Object>> feedIn(String token, String country, Map<String, Object> more, String language) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("at", clock.instant().toString());
         if (country != null) {
             params.put("country", country);
         }
         params.putAll(more);
-        return items("qb.app.feed", token, Map.of("params", params, "limit", 200));
+        return itemsIn("qb.app.feed", token, Map.of("params", params, "limit", 200), language);
     }
 
     /**

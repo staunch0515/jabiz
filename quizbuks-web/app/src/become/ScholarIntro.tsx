@@ -14,7 +14,7 @@ import { readMap } from '../qb/tree/api'
 import { named } from '../qb/tree/layout'
 import { NodeGlyph } from '../qb/tree/NodeGlyph'
 import type { Graph } from '../qb/tree/states'
-import { i18nOf } from '../pages/result/LitGains'
+import { i18nTextOf } from '../qb/text'
 import { needsScholar, usePlatformGates } from './api'
 import { useScholarQuiz } from './scholar'
 import './messages'
@@ -46,7 +46,7 @@ export function ScholarIntro({ country }: { country: string | null }) {
   const brand = brandName(language)
   const loading = gates.isPending || (!!publicationId && publication.isPending)
   const quiz = publication.data ?? null
-  const nodeName = pickText(i18nOf(gate?.nodeName) as I18nText | null, language).text
+  const nodeName = pickText(i18nTextOf(gate?.nodeName) as I18nText | null, language).text
   const minutes = wholeMinutes(quiz?.videoDurationSec)
   const count = quiz ? questionsAnswered(quiz) : 0
   return (
@@ -155,7 +155,7 @@ export function ScholarMiniMap({ graph, nodeId, nodeName, brand, language }: { g
       <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gate />
       {after.map((node, i) => <NodeGlyph key={node.nodeId} cx={NEXT[i]!.x} cy={NEXT[i]!.y} r={NEXT_R} state="LOCKED" />)}
       <text x={FIRST.x} y={114} textAnchor="middle" fontSize={12.5} fontWeight={800} className="fill-foreground">
-        {first ? pickText(i18nOf(first.name) as I18nText | null, language).text || nodeName : nodeName}
+        {first ? pickText(i18nTextOf(first.name) as I18nText | null, language).text || nodeName : nodeName}
       </text>
       {after.length > 0 && (
         <text x={250} y={114} textAnchor="middle" fontSize={11.5} className="fill-muted-foreground">

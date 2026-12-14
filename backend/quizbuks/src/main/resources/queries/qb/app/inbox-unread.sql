@@ -24,7 +24,7 @@ datasets:
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
 params:
   withOldest: { kind: { type: bool }, description: "Also when the oldest unread broadcast was sent (QB_MESSAGE_MARK's read-through mark)" }
-  languages: { kind: { type: text, maxLength: 20 }, description: "Only the sponsors' notices about publications in these languages (Q59b), comma-separated (ja, zh, en): the taker's switches, or their interface language; all when not given" }
+  languages: { kind: { type: text, maxLength: 20 }, description: "Given (any value): only the sponsors' notices about publications offering the caller's interface language (Q59b; the requester, 2026-12-15), the value itself no longer read; all when not given" }
 results:
   messages:     { kind: { type: numeric, precision: 3, scale: 0 } }
   broadcasts:   { kind: { type: numeric, precision: 3, scale: 0 } }
@@ -78,8 +78,8 @@ unread_feed AS NOT MATERIALIZED (
                                       WHERE inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}))
                   -- Q59b: as the inbox's list.
                   AND (CAST(:languages AS text) IS NULL
-                       OR string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')
-                          && string_to_array(CAST(:languages AS text), ','))
+                       OR CAST(:__language AS text)
+                          = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')))
                   AND NOT EXISTS (SELECT 1 FROM {{QbPublicationOwner}} own
                                   WHERE own.{{QbPublicationOwner.publicationId}} = f.{{QbBroadcastFeed.publicationId}}))
           -- F-S8: a sponsor's notice or a promotion about a publication the caller blocked (its publication, quiz, sponsor or

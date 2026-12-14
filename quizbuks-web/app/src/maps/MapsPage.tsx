@@ -9,7 +9,7 @@ import { CentreIcon, MapIcon, WholeMapIcon } from '../frame/icons'
 import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { BRAND } from '../qb/brand'
+import { brandNameIn } from '../qb/sponsorShown'
 import { pickText, type I18nText } from '../qb/legal'
 import { appPublicationPath, sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
@@ -70,7 +70,7 @@ function store(key: string, value: string) {
 function useShownLanguages(): string[] | null {
   const settings = useSoundSetting()
   if (settings.isPending) return null
-  return shownLanguages(settings.data, i18n.language)
+  return shownLanguages(i18n.language)
 }
 
 /** The skills page: `/maps` (the map last chosen, else the first) and `/maps/<map>`. */
@@ -194,7 +194,7 @@ function MapTabs({ maps, chosen }: { maps: MapSummary[]; chosen: string }) {
 }
 
 function ownerName(map: MapSummary): string {
-  if (map.ownerKind === 'PLATFORM') return BRAND.names[(i18n.language.split('-')[0] as 'en' | 'zh' | 'ja')] ?? BRAND.name
+  if (map.ownerKind === 'PLATFORM') return brandNameIn(i18n.language)
   return map.sponsorCompany ?? ''
 }
 

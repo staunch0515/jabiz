@@ -230,12 +230,11 @@ export function contentLanguageOf(language: string | undefined): ContentLanguage
 }
 
 /**
- * One's own settings (Q57, Q59a): every default when there is no row (the sound on; the quizzes of the interface
- * language only, which `contentLanguages` empty means).
+ * One's own settings (Q57): every default when there is no row (the sound on). The quizzes' languages are no longer
+ * a setting: they are the interface language's (the requester, 2026-12-01 and 2026-12-15).
  */
 export interface UserSettings {
   soundOn: boolean
-  contentLanguages: ContentLanguage[]
   /** Q77: the public certification page's name (`/u/<name>`) and whether the page is on. */
   publicHandle?: string | null
   publicPage?: boolean
@@ -244,7 +243,7 @@ export interface UserSettings {
   strictTopics?: boolean
 }
 
-export const DEFAULT_SETTINGS: UserSettings = { soundOn: true, contentLanguages: [], publicHandle: null,
+export const DEFAULT_SETTINGS: UserSettings = { soundOn: true, publicHandle: null,
   publicPage: false, likedTopics: [], strictTopics: false }
 
 function topicsOf(value: unknown): string[] {
@@ -252,14 +251,9 @@ function topicsOf(value: unknown): string[] {
   return listed.map((code) => code.trim()).filter((code) => code !== '')
 }
 
-function languagesOf(value: unknown): ContentLanguage[] {
-  const listed = Array.isArray(value) ? value.map(String) : typeof value === 'string' ? value.split(',') : []
-  return CONTENT_LANGUAGES.filter((language) => listed.includes(language))
-}
-
 export async function readMySettings(): Promise<UserSettings> {
   const row = await ownRow(DATASET.mySettings)
-  return { soundOn: row?.soundOff !== true, contentLanguages: languagesOf(row?.contentLanguages),
+  return { soundOn: row?.soundOff !== true,
     publicHandle: typeof row?.publicHandle === 'string' ? row.publicHandle : null, publicPage: row?.publicPage === true,
     likedTopics: topicsOf(row?.likedTopics), strictTopics: row?.strictTopics === true }
 }
@@ -268,23 +262,25 @@ export async function readMySettings(): Promise<UserSettings> {
 export async function saveMySettings(input: Partial<UserSettings>): Promise<UserSettings> {
   // Q77: an empty name clears it; one left out (undefined) stays.
   const output = await runProcess<Record<string, unknown>>(PROCESS.settingsSave, {
-    soundOn: input.soundOn ?? null, contentLanguages: input.contentLanguages ?? null,
+    soundOn: input.soundOn ?? null,
     publicHandle: input.publicHandle === undefined ? null : (input.publicHandle ?? ''),
     publicPage: input.publicPage ?? null,
     // F-S9: sent only when changed, so that the other settings' saves stay as they were.
     ...(input.likedTopics !== undefined ? { likedTopics: input.likedTopics } : {}),
     ...(input.strictTopics !== undefined ? { strictTopics: input.strictTopics } : {}) })
-  return { soundOn: output.soundOn !== false, contentLanguages: languagesOf(output.contentLanguages),
+  return { soundOn: output.soundOn !== false,
     publicHandle: typeof output.publicHandle === 'string' ? output.publicHandle : null,
     publicPage: output.publicPage === true, likedTopics: topicsOf(output.likedTopics),
     strictTopics: output.strictTopics === true }
 }
 
 
-/** The languages whose quizzes are shown: the ones switched on, else the interface language. */
-export function shownLanguages(settings: UserSettings | undefined, interfaceLanguage: string): ContentLanguage[] {
-  const chosen = settings?.contentLanguages ?? []
-  return chosen.length > 0 ? chosen : [contentLanguageOf(interfaceLanguage)]
+/**
+ * The languages whose quizzes are listed: the interface language's (the requester, 2026-12-15, "保持不显示"; the
+ * server filters by the request's language and only reads that this is given).
+ */
+export function shownLanguages(interfaceLanguage: string): ContentLanguage[] {
+  return [contentLanguageOf(interfaceLanguage)]
 }
 
 /** The most rows a dataset answers at once (the platform's page limit). */

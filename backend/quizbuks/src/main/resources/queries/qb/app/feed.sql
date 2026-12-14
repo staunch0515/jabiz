@@ -43,7 +43,7 @@ params:
   customKeys: { kind: { type: bool }, description: "Q119d: if true, customKeys names the Sponsors' custom items among each publication's conditions (the page of a Sponsor's questions counts the quizzes its answers open, and those clearing them would hide)" }
   sameSponsorAs: { kind: { type: text, maxLength: 36 }, description: "Q121c: only the other publications of the Sponsor who published this one (a publication id; the result page's 'this Sponsor has N more in progress'), under every other condition of the feed; the Sponsor's id is never sent to the page" }
   sponsor: { like: QbSponsorPage.handle, description: "T4 (board ㉑b): only the publications of the Sponsor whose page has this handle (lowercase), under every other condition of the feed" }
-  languages: { kind: { type: text, maxLength: 20 }, description: "Only publications offering one of these languages (Q59a, Q73b), comma-separated in the taker's order (ja, zh, en): their switches, or their interface language; each shown in the first of them it offers; all when not given" }
+  languages: { kind: { type: text, maxLength: 20 }, description: "Given (any value): only publications offering the caller's interface language (Q59a; the requester, 2026-12-15), the value itself no longer read; all when not given. Each is shown in the caller's interface language when it offers it, else in its main one (2026-12-14)" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
   name:           { from: QbPublicationCard.name }
@@ -320,12 +320,14 @@ SELECT
     CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.passed}} END AS myPassed,
     CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.reward}} END AS myReward
 FROM {{QbPublicationCard}} c
--- Q73b: the language the card is shown in: the first of the taker's it offers, else its main one.
+-- The language the card is shown in (2026-12-14, one rule): the caller's interface language (:__language, 17zz61)
+-- when the card offers it, else its main language (the one its Sponsor leads with, offered and answerable); a text not
+-- translated into it is the card's own (its base). :languages only asks for the filter by
+-- the interface language (below).
 CROSS JOIN LATERAL (
-    SELECT coalesce((SELECT u.l FROM unnest(string_to_array(CAST(:languages AS text), ',')) WITH ORDINALITY AS u(l, i)
-                     WHERE u.l = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}},
-                                                              c.{{QbPublicationCard.language}}), ','))
-                     ORDER BY u.i LIMIT 1), c.{{QbPublicationCard.language}}) AS lang) dl
+    SELECT CASE WHEN CAST(:__language AS text)
+                    = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ','))
+                THEN CAST(:__language AS text) ELSE c.{{QbPublicationCard.language}} END AS lang) dl
 CROSS JOIN (
     SELECT max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.feed.shorts.positions' THEN CAST(p.{{SysParam.value}} AS text) END)
                AS positions,
@@ -412,11 +414,13 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
        OR (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
            AND c.{{QbPublicationCard.publisherId}} = (SELECT pg.{{QbSponsorPage.userId}} FROM {{QbSponsorPage}} pg
                                                       WHERE pg.{{QbSponsorPage.handle}} = CAST(:sponsor AS text))))
-  -- Q59a: publications of different languages are not listed together; the client says which the taker sees. Q73b:
-  -- one offering several is listed when it offers one of them, once, in the first of them it offers.
+  -- Q59a: publications of different languages are not listed together. The requester, 2026-12-15 ("保持不显示"): the
+  -- feed lists only those offering the taker's interface language (:__language, the one they are shown in); a quiz in
+  -- Chinese only is not listed to an English or Japanese interface. The page still asks for the filter by sending
+  -- :languages, whose value (the old content-language switches) is no longer read.
   AND (CAST(:languages AS text) IS NULL
-       OR string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')
-          && string_to_array(CAST(:languages AS text), ','))
+       OR CAST(:__language AS text)
+          = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ',')))
   -- Q34: what the caller answered is done, and so is an attempt whose time ran out before the expiry job closed it;
   -- one still in progress stays, so that it can be resumed from here. The view holds the caller's own attempts only
   -- (taker), found by qb_attempt_once (user_id, publication_id).

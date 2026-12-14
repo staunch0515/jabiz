@@ -186,9 +186,29 @@ abstract class ContentItSupport extends QbItSupport {
 
     /** Runs a template; returns its page. */
     Map<String, Object> template(String id, String token, Map<String, Object> request) {
+        return templateIn(id, token, request, null);
+    }
+
+    /**
+     * Runs a template for a reader of {@code language} (the interface's, sent as {@code Accept-Language} and read by
+     * the templates as {@code :__language}, 17zz61); null for the server's default.
+     */
+    Map<String, Object> templateIn(String id, String token, Map<String, Object> request, String language) {
         return client.post().uri("/api/queries/" + id).contentType(MediaType.APPLICATION_JSON)
-            .header(HttpHeaders.AUTHORIZATION, token).bodyValue(request).exchange().expectStatus().isOk()
+            .header(HttpHeaders.AUTHORIZATION, token)
+            .headers(headers -> {
+                if (language != null) {
+                    headers.set(HttpHeaders.ACCEPT_LANGUAGE, language);
+                }
+            })
+            .bodyValue(request).exchange().expectStatus().isOk()
             .expectBody(MAP).returnResult().getResponseBody();
+    }
+
+    /** As {@link #items}, for a reader of {@code language}. */
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> itemsIn(String id, String token, Map<String, Object> request, String language) {
+        return (List<Map<String, Object>>) templateIn(id, token, request, language).get("items");
     }
 
     @SuppressWarnings("unchecked")
