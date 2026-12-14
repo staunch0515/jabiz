@@ -309,8 +309,14 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
               <span className="shrink-0 whitespace-nowrap" data-testid="feed-card-prize-value">· {after.join(' · ')}</span>
             )}
           </span>}
+          {/* ①e: no reward and nothing lit says so, in grey, in the reward's place; with something lit the row begins
+              with who answered. */}
+          {!draftNote && !reward && gains.length === 0 && (
+            <span className="text-muted-foreground shrink-0" data-testid="feed-card-no-reward">{t('feed.noReward')}</span>
+          )}
           {!draftNote && (
-            <span className="text-muted-foreground ml-1.5 flex shrink-0 items-center gap-0.5" data-testid="feed-card-completions"
+            <span className={cn('text-muted-foreground flex shrink-0 items-center gap-0.5', reward && 'ml-1.5')}
+              data-testid="feed-card-completions"
               role="img" aria-label={t('feed.answeredBy', { count: card.completions })}>
               <Users aria-hidden className="size-3.5" />
               <span className="tabular-nums">{card.completions.toLocaleString()}</span>

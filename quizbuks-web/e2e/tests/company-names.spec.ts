@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { boardShot } from './boards'
+import { upload } from './content'
 import { reviewerFor } from './operators'
 import { expect, expectAccessible, PASSWORD, prepareQuizbuks, rows, run, signIn, test, tokenOf,
   verifiedUser } from './support'
@@ -50,10 +52,12 @@ test('boards S5bi and S33i at 390 and 1280 px (three languages, package 2)', asy
   for (const width of [390, 1280]) await at(page, width, 'S5bi', 'S5bi-OnboardFormI18n')
   await page.unroute(/\/api\/queries\/qb\.sponsor\.apply-gate(\?|$)/)
 
-  // Approved, with English written by the Sponsor.
+  // Approved, with English written by the Sponsor, and a logo as the board has (its pill then says 换一张).
   const token = await tokenOf(request, email, PASSWORD, 'sponsor')
+  const logo = await upload(request, token, 'qb.sponsor-avatar', 'logo.jpg', 'image/jpeg', readFileSync(new URL(
+    '../../../docs/quizbuks/first-launch-sample/sponsors/official/images/avatar.jpg', import.meta.url)))
   const applied = await run(request, token, 'QB_SPONSOR_APPLY', { displayName: '陈静', company: '云岭茶舍',
-    language: 'zh', acceptTerms: true, companyNames: { en: { text: 'Yunling Teahouse' } } })
+    language: 'zh', acceptTerms: true, avatar: logo, companyNames: { en: { text: 'Yunling Teahouse' } } })
   if (applied.approval === 'PENDING') {
     await run(request, await reviewerFor(request, token), 'APPROVAL_DECIDE', { requestId: applied.approvalRequestId,
       decision: 'APPROVE' })
@@ -80,6 +84,7 @@ test('boards S5bi and S33i at 390 and 1280 px (three languages, package 2)', asy
   await expect(page.getByTestId('s33-company-en')).toHaveValue('Yunling Teahouse')
   await expect(page.getByTestId('s33-company-edited-en')).toHaveText('你改过')
   await expect(page.getByTestId('s33-company-ai-ja')).toHaveText('AI')
+  await expect(page.getByTestId('s33-logo-upload')).toContainText('换一张')
   await expectAccessible(page, 'S33i')
   for (const width of [390, 1280]) await at(page, width, 'S33i', 'S33i-three-names')
 

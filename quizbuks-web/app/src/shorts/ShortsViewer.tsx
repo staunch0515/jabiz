@@ -16,7 +16,7 @@ import { Link, navigate } from '../qb/router'
 import { prefersStillVideo, trackable, videoKind } from '../qb/video'
 import { useVideoFailed, videoFailed } from '../qb/videoFailures'
 import { formatKudos } from '../qb/kudos'
-import { GainMark, gainsOf, RewardText } from '../qb/view/FeedCard'
+import { GainMark, gainsOf, RewardText, rewardParts } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
@@ -458,6 +458,7 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
               const hidden = ours && !controlsShown
               const videoTitle = tView('feed.videoTitle', { name: card.name })
               const progress = cardProgress(card, new Date(now))
+              const earned = progress === 'done' && card.myReward != null && card.rewardMethod === 'PLATFORM'
               const left = remaining(card.endAt, now)
               const sponsor = card.sponsorCompany ?? card.sponsorName
               const gains = gainsOf(card, tView)
@@ -568,17 +569,18 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                         {/* The reward is never cut: where its words and the keys do not fit on one line (a longer
                             language), the keys go under it, at the end. */}
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="bg-qb-reward/20 text-qb-reward flex h-10 max-w-full min-w-0 flex-[1_1_auto] items-center gap-1.5 rounded-full px-3 text-sm font-bold"
+                          {/* ①e: a quiz that pays nothing has no reward to show (never "最高 0 学分"). */}
+                          {(earned || rewardParts(card, tView).reward) && <span className="bg-qb-reward/20 text-qb-reward flex h-10 max-w-full min-w-0 flex-[1_1_auto] items-center gap-1.5 rounded-full px-3 text-sm font-bold"
                             data-testid="shorts-reward">
                             <Gift aria-hidden className="size-4 shrink-0" />
                             {/* Board ⑤: an answered one says what it earned ("你得到 45 学分"); paid by the platform only,
                                 a Sponsor's cash or prize being no amount of Kudos. */}
-                            {progress === 'done' && card.myReward != null && card.rewardMethod === 'PLATFORM'
+                            {earned
                               ? <span className="text-qb-reward font-bold" data-testid="shorts-earned">
                                 {t('shorts.earned', { amount: formatKudos(card.myReward) })}
                               </span>
                               : <RewardText card={card} className="text-qb-reward min-w-0 font-bold" />}
-                          </span>
+                          </span>}
                           <span className="ml-auto flex items-center gap-2">
                           <SharePostButton publicationId={card.publicationId} name={card.name} testId="shorts-share"
                             className="size-10 bg-white/15 text-white hover:bg-white/25 hover:text-white" />
