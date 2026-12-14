@@ -35,12 +35,12 @@ beforeEach(() => {
   calls.permissions = new Set(['commerce.stock.read'])
 })
 
-function renderPage() {
+function renderPage(entry = '/ext/stock') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <AppearanceProvider>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[entry]}>
           <StockOverviewPage />
         </MemoryRouter>
         {/* The application's toasts, as the admin's shell has them. */}
@@ -67,6 +67,30 @@ describe('StockOverviewPage', () => {
         limit: 100,
       }),
     )
+  })
+
+  it('shows a shelf label with the QR code of the warehouse\'s stock once filtered (phase 17zz60)', async () => {
+    renderPage()
+    await screen.findByText('Bolt')
+    expect(screen.queryByTestId('shelf-label')).toBeNull()
+    await userEvent.type(screen.getByLabelText('Filter by warehouse'), 'W1{Enter}')
+    const image = await screen.findByRole('img', { name: 'QR code: the stock of W1' })
+    // The page's address in the browser (in the admin, the router's path under its base).
+    expect(image).toHaveAttribute('data-value', `${window.location.origin}${window.location.pathname}?warehouse=W1`)
+    // The platform's button (its text in the platform's own namespace, not loaded here).
+    expect(screen.getByTestId('shelf-label-qr-download')).toBeInTheDocument()
+    await expectAccessible()
+  })
+
+  it('opens filtered by the warehouse a shelf label\'s QR code names', async () => {
+    renderPage('/ext/stock?warehouse=W1')
+    await screen.findByText('Bolt')
+    expect(calls.runQuery).toHaveBeenCalledWith('commerce.stock_availability', {
+      params: { warehouseCode: 'W1' },
+      limit: 100,
+    })
+    expect(screen.getByLabelText('Filter by warehouse')).toHaveValue('W1')
+    expect(await screen.findByTestId('shelf-label')).toBeInTheDocument()
   })
 
   it('lists every warehouse again once the filter is emptied', async () => {

@@ -95,6 +95,11 @@ const en = {
     copied: "Copied",
     failed: "Could not copy",
   },
+  qrCode: {
+    download: "Download the QR code image",
+    failed: "This cannot be made into a QR code.",
+    saveFailed: "Could not save the image",
+  },
   tags: { remove: "Remove {{tag}}", placeholder: "Type and press Enter" },
   pageState: {
     empty: "No data",
@@ -205,6 +210,11 @@ const zh: Messages = {
     copied: "已复制",
     failed: "无法复制",
   },
+  qrCode: {
+    download: "下载二维码图片",
+    failed: "无法生成二维码。",
+    saveFailed: "无法保存图片",
+  },
   tags: { remove: "移除 {{tag}}", placeholder: "输入后按 Enter" },
   pageState: {
     empty: "暂无数据",
@@ -312,6 +322,11 @@ const ja: Messages = {
     copyValue: "{{value}} をコピー",
     copied: "コピーしました",
     failed: "コピーできませんでした",
+  },
+  qrCode: {
+    download: "QRコード画像をダウンロード",
+    failed: "QRコードを作れません。",
+    saveFailed: "画像を保存できませんでした",
   },
   tags: { remove: "{{tag}} を削除", placeholder: "入力して Enter" },
   pageState: {
