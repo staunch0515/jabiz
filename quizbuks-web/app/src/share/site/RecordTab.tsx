@@ -55,22 +55,8 @@ export function eventWhen(time: string, at: string, language: string,
   return dayText(time, at, language, t('site.record.today'))
 }
 
-/** An achievement's name ({language: text} as JSON, or plain) in the language read. */
-export function nameIn(value: string | null, language: string): string {
-  if (!value) return ''
-  try {
-    const names = JSON.parse(value) as Record<string, string>
-    if (names && typeof names === 'object') {
-      return names[language.slice(0, 2)] ?? names.en ?? names.ja ?? names.zh ?? Object.values(names)[0] ?? ''
-    }
-  } catch {
-    // Not JSON: the name as it is.
-  }
-  return value
-}
-
 /** A 往来's text, icon, colour and where it leads. */
-export function eventView(event: SponsorEvent, company: string, language: string,
+export function eventView(event: SponsorEvent, company: string,
   t: (key: string, options?: Record<string, unknown>) => string): { text: string; icon: LucideIcon; gold: boolean; to: string } {
   switch (event.kind) {
     case 'MESSAGE': {
@@ -91,7 +77,7 @@ export function eventView(event: SponsorEvent, company: string, language: string
           amount: formatKudos(event.amount ?? 0) }) }
     case 'ACHIEVEMENT':
       return { icon: Award, gold: false, to: accountPath('certificates'),
-        text: t('site.record.event.ACHIEVEMENT', { title: nameIn(event.title, language) }) }
+        text: t('site.record.event.ACHIEVEMENT', { title: event.title ?? '' }) }
   }
 }
 
@@ -273,7 +259,7 @@ function Events({ handle, company, at }: { handle: string; company: string; at: 
       </h2>
       <ul className="flex flex-col">
         {items.map((event) => {
-          const view = eventView(event, company, i18n.language, t)
+          const view = eventView(event, company, t)
           const Icon = view.icon
           return (
             <li key={`${event.kind}:${event.ref}`}>

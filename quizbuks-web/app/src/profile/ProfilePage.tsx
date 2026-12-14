@@ -19,7 +19,7 @@ import { answeredRow } from '../pages/HistoryPage'
 import { PROFILE_QUERY } from '../pages/ProfileForm'
 import { accountPath } from '../pages/accountPaths'
 import { readMyProfile } from '../qb/api'
-import { BRAND } from '../qb/brand'
+import { brandNameIn } from '../qb/sponsorShown'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { pickText, type I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
@@ -191,7 +191,7 @@ function Heatmap({ activity }: { activity: Activity }) {
 
 /** The owner of a map as the rows name it: the Sponsor's company, or the brand for the platform's. */
 function ownerOf(map: MapSummary): string {
-  if (map.ownerKind === 'PLATFORM') return BRAND.names[language() as 'en' | 'zh' | 'ja'] ?? BRAND.name
+  if (map.ownerKind === 'PLATFORM') return brandNameIn(language())
   return map.sponsorCompany ?? ''
 }
 

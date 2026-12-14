@@ -1,4 +1,4 @@
-import { ApiError, useAuth } from '@jabiz/client'
+import { ApiError, i18n, useAuth } from '@jabiz/client'
 import { Alert, AlertDescription, Button } from '@jabiz/ui'
 import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient }
   from '@tanstack/react-query'
@@ -6,7 +6,7 @@ import { ChevronRight, FileText, MailWarning, Shield } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CODE } from './ids'
-import { acceptConsents, formatDay, legalPath, pickText, readMyConsents, type ConsentState,
+import { acceptConsents, formatDay, LEGAL_ORIGINAL, legalPath, pickText, readMyConsents, type ConsentState,
   type LegalKind } from './legal'
 import { QB } from './messages'
 import { consentRequired, problemText } from './problems'
@@ -26,13 +26,18 @@ export function noticeConsentProblem(queryClient: QueryClient, error: unknown) {
   if (consentRequired(error)) void queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
 }
 
-/** The query client of the SPAs: no retries, no refetch on focus, and any refusal for consent noticed. */
+/**
+ * The query client of the SPAs: no retries, no refetch on focus, any refusal for consent noticed, and every query read
+ * again when the interface language changes.
+ */
 export function newQbQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
     queryCache: new QueryCache({ onError: (error) => noticeConsentProblem(client, error) }),
     mutationCache: new MutationCache({ onError: (error) => noticeConsentProblem(client, error) }),
   })
+  // Templates answer in the request's language (:__language, 2026-12-14): another language reads everything again.
+  i18n.on('languageChanged', () => { void client.invalidateQueries() })
   return client
 }
 
@@ -126,7 +131,7 @@ function ConsentPrompt({ due, onSignOut }: { due: ConsentState[]; onSignOut: () 
   const outdated = accept.error instanceof ApiError
     && accept.error.violations.some((v) => v.ruleCode === CODE.termsOutdated)
   const latest = due.reduce((at, row) => (row.effectiveAt > at ? row.effectiveAt : at), due[0].effectiveAt)
-  const changes = due.map((row) => ({ row, summary: pickText(row.changeSummary, language) }))
+  const changes = due.map((row) => ({ row, summary: pickText(row.changeSummary, language, LEGAL_ORIGINAL) }))
     .filter(({ summary }) => summary.text)
   return (
     <main className="bg-background min-h-dvh" aria-labelledby={`${id}-title`} data-testid="consent-gate">

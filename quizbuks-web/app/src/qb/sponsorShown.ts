@@ -1,4 +1,5 @@
 import { BRAND } from './brand'
+import { textIn } from './text'
 
 /** What a row says about who stands behind a quiz: the fields the templates give, any of them missing. */
 export interface SponsorOf {
@@ -10,8 +11,7 @@ export interface SponsorOf {
 
 /** The brand's name in the language shown (the boards' "好好学习吧"). */
 export function brandNameIn(language: string): string {
-  const names = BRAND.names as Record<string, string>
-  return names[language.slice(0, 2)] ?? names.en ?? BRAND.name
+  return textIn(BRAND.names, language, 'en') || BRAND.name
 }
 
 /**

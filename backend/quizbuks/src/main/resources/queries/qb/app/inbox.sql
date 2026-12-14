@@ -29,8 +29,8 @@ datasets:
 params:
   category: { kind: { type: text, maxLength: 10 }, description: "Only SYSTEM (system messages, announcements and notices), PROMO, REWARD, REMINDER or SPONSOR (a sponsor's own messages, Q68)" }
   unread:   { kind: { type: bool }, description: Only the unread ones }
-  q:        { kind: { type: text, maxLength: 100 }, description: "Only those whose title or text contains this, in the language lang or English" }
-  lang:     { kind: { type: text, maxLength: 5 }, description: "The interface's language (en, zh, ja)" }
+  q:        { kind: { type: text, maxLength: 100 }, description: "Only those whose title or text, as the caller reads it (their interface language, else the first written) or in English, contains this" }
+  lang:     { kind: { type: text, maxLength: 5 }, description: "No longer read (2026-12-14: the request's language); still accepted from clients that send it" }
   from:     { kind: { type: temporal, role: EVENT_TIME }, description: Only those that came at or after this time }
   to:       { kind: { type: temporal, role: EVENT_TIME }, description: Only those that came before this time }
   itemKind: { kind: { type: text, maxLength: 10 }, description: "One item: MESSAGE or BROADCAST" }
@@ -260,8 +260,12 @@ WHERE coalesce(CAST(:enabled AS boolean), true)
   AND (CAST(:to AS timestamptz) IS NULL OR i.at < CAST(:to AS timestamptz))
   AND (CAST(:itemKind AS text) IS NULL OR i.item_kind = CAST(:itemKind AS text))
   AND (CAST(:itemId AS text) IS NULL OR i.item_id = CAST(:itemId AS text))
+  -- 2026-12-14: the search is in the texts as the caller reads them (qb_text, as the app's pickText: their interface
+  -- language, :__language of 17zz61, else the first written) and, as before, in English. :lang is accepted from
+  -- clients still sending it, and not read.
+  AND (CAST(:lang AS text) IS NULL OR CAST(:lang AS text) IS NOT NULL)
   AND (CAST(:q AS text) IS NULL
-       OR strpos(lower(coalesce(i.title ->> coalesce(CAST(:lang AS text), 'en'), '')), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(i.body ->> coalesce(CAST(:lang AS text), 'en'), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(i.title, :__language, CAST(NULL AS text)), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(i.body, :__language, CAST(NULL AS text)), '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(i.title ->> 'en', '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(i.body ->> 'en', '')), lower(CAST(:q AS text))) > 0)

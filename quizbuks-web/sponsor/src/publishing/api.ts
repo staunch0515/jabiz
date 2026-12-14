@@ -1,6 +1,7 @@
 import { api, ApiError, runProcess, runQuery, toApiError, unwrap, type Filter, type Sort } from '@jabiz/client'
 import { CONTENT_LANGUAGES, readDictionary, type ContentLanguage, type DictionaryItem } from '../qb/api'
 import { minuteNow, type I18nText } from '../qb/legal'
+import { i18nTextOf } from '../qb/text'
 import { CRITERIA, type Condition } from '../qb/audience'
 import { AUDIENCE } from '../qb/ids'
 import { referralPolicy, type ReferralPolicy } from '../qb/play'
@@ -594,16 +595,6 @@ function tiersOf(value: unknown): I18nText[] | null {
   }
 }
 
-function i18nOf(value: unknown): I18nText | null {
-  if (value == null || value === '') return null
-  if (typeof value === 'object') return value as I18nText
-  try {
-    const parsed = JSON.parse(String(value)) as unknown
-    return parsed && typeof parsed === 'object' ? parsed as I18nText : null
-  } catch {
-    return null
-  }
-}
 
 /** The sponsor's publications, one page, counted. */
 export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit,
@@ -643,8 +634,8 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       prizeName: str(row.prizeName),
       series: str(row.series),
       issueNo: numOrNull(row.issueNo),
-      treeName: i18nOf(row.treeName),
-      nodeName: i18nOf(row.nodeName),
+      treeName: i18nTextOf(row.treeName),
+      nodeName: i18nTextOf(row.nodeName),
       waiting: numOrNull(row.waiting),
       tiers: tiersOf(row.tiers),
       spent: String(row.spent ?? '0'),

@@ -103,8 +103,13 @@ abstract class InboxItSupport extends PayoutItSupport {
 
     /** The app's inbox of a taker now: its items (the server's time; the client gives none, review L1). */
     List<Map<String, Object>> inbox(String token, Object... params) {
+        return inboxIn(null, token, params);
+    }
+
+    /** As {@link #inbox}, for a reader whose interface is in {@code language} (null: the server's default). */
+    List<Map<String, Object>> inboxIn(String language, String token, Object... params) {
         Map<String, Object> values = new LinkedHashMap<>(body(params));
-        return items("qb.app.inbox", token, Map.of("params", values, "limit", 500));
+        return itemsIn("qb.app.inbox", token, Map.of("params", values, "limit", 500), language);
     }
 
     /** The sponsor console's announcements now. */

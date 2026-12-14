@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { browserHints, guessCountry } from '../../country'
 import { APP } from '../../messages'
 import type { Country } from '../../qb/api'
+import { textIn } from '../../qb/text'
 import '../account/messages'
 import { byLetter, latinLetter, matches, pinyinLetter } from './letters'
 import { PickRow, PickSection, PickSheet } from './PickSheet'
@@ -11,10 +12,9 @@ import { PickRow, PickSection, PickSheet } from './PickSheet'
 /** The countries most takers live in, under "Common" (board ㉟c: Japan and the US after the guessed China). */
 export const COMMON_COUNTRIES = ['CN', 'JP', 'US'] as const
 
-/** A country's name in the interface's language, else in English, else its code. */
+/** A country's name in the interface's language (qb/text.ts; the names are the platform's, in English first), else its code. */
 export function countryName(country: Country, language: string): string {
-  const lang = language.startsWith('zh') ? 'zh' : language.startsWith('ja') ? 'ja' : 'en'
-  return country.name[lang] ?? country.name.en ?? country.code
+  return textIn(country.name, language, 'en') || country.code
 }
 
 /** A country's letter in the list: its pinyin's in Chinese, its English name's otherwise. */

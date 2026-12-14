@@ -85,14 +85,16 @@ class CoverLanguagesIT extends PlayItSupport {
         return publicationId;
     }
 
-    private Object inFeed(String token, String publicationId, String languages) {
-        return feed(token, "JP", Map.of("languages", languages)).stream()
+    /** The cover the feed shows a taker whose interface is in {@code language} (and whose switches are only it). */
+    private Object inFeed(String token, String publicationId, String language) {
+        return feedIn(token, "JP", Map.of("languages", language), language).stream()
             .filter(item -> publicationId.equals(item.get("publicationId"))).findFirst().orElseThrow().get("cover");
     }
 
-    private Object onPage(String token, String publicationId, String languages) {
-        return items("qb.app.publication", token, Map.of("params", Map.of("publicationId", publicationId, "at",
-            clock.instant().toString(), "country", "JP", "languages", languages), "limit", 1)).getFirst()
+    /** The cover the publication's page shows a taker whose interface is in {@code language}. */
+    private Object onPage(String token, String publicationId, String language) {
+        return itemsIn("qb.app.publication", token, Map.of("params", Map.of("publicationId", publicationId, "at",
+            clock.instant().toString(), "country", "JP"), "limit", 1), language).getFirst()
             .get("cover");
     }
 

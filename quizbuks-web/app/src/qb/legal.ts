@@ -8,7 +8,17 @@ import { LEGAL } from './ids'
  */
 
 /** A text in several languages, as the server keeps it (`{en: …, ja: …}`). */
-export type I18nText = Record<string, string>
+import type { I18nText } from './text'
+
+export type { I18nText } from './text'
+/** The one way to take a text in the reader's language (qb/text.ts); here for the pages that import it from here. */
+export { pickText } from './text'
+
+/**
+ * The language a legal text missing in the reader's language is shown in: English, told so, with the Japanese (the
+ * governing text) a tap away (board ㊺, confirmed; kept by the one rule of 2026-12-14 as the legal texts' exception).
+ */
+export const LEGAL_ORIGINAL = 'en'
 
 /**
  * `AI_NOTICE` (Q8a): what the AI provider is sent; sponsors accept it on their first AI request. `CONTEST_RULES`
@@ -222,21 +232,6 @@ export async function readSupportEmail(): Promise<string | null> {
 export async function acceptConsents(items: { kind: LegalKind; versionNo: number }[]): Promise<string[]> {
   const output = await runProcess<{ recorded: string[] }>(LEGAL.accept, { items })
   return output?.recorded ?? []
-}
-
-/**
- * A text in the reader's language, else English, else Japanese, else any; `lang` is set when another language is
- * shown (for the element's `lang` attribute). Empty when the text has none.
- */
-export function pickText(text: I18nText | null | undefined, language: string):
-  { text: string; lang?: string } {
-  if (!text) return { text: '' }
-  const base = language.split('-')[0]
-  if (text[base]?.trim()) return { text: text[base] }
-  for (const fallback of ['en', 'ja', 'zh']) {
-    if (fallback !== base && text[fallback]?.trim()) return { text: text[fallback], lang: fallback }
-  }
-  return { text: '' }
 }
 
 /**

@@ -1,5 +1,6 @@
 import { runQuery } from '@jabiz/client'
 import { contentLanguageOf } from './api'
+import { textIn } from './text'
 
 /*
  * F-S9 (docs/quizbuks/plans/impl/F-S9.md): the platform's word list of topics, as both SPAs read it (the app for a
@@ -67,7 +68,7 @@ export function topicName(code: string, words: ReadonlyMap<string, Topic>, langu
   const word = words.get(resolvedCode(code, words)) ?? words.get(code)
   if (!word) return code
   const lang = contentLanguageOf(language)
-  return word.names[lang] || word.names.en || word.names.ja || word.names.zh || code
+  return textIn(word.names, lang) || code
 }
 
 /** The words offered, sorted by their names in the language. */

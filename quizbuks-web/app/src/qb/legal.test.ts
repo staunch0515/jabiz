@@ -1,6 +1,6 @@
 import { configureClient } from '@jabiz/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { learnServerClock, legalKindOf, legalPath, minuteNow, pickText, readMyConsents, resetServerClock,
+import { LEGAL_ORIGINAL, learnServerClock, legalKindOf, legalPath, minuteNow, pickText, readMyConsents, resetServerClock,
   serverNow } from './legal'
 import { acceptedVersions } from './TermsAgreement'
 
@@ -11,6 +11,8 @@ describe('the legal texts', () => {
     expect(pickText({ ja: '規約' }, 'en')).toEqual({ text: '規約', lang: 'ja' })
     expect(pickText({ en: ' ', ja: '規約' }, 'en')).toEqual({ text: '規約', lang: 'ja' })
     expect(pickText(null, 'en')).toEqual({ text: '' })
+    // The legal texts fall back to their authoritative original (Japanese), not to English (2026-12-14).
+    expect(pickText({ en: 'Terms', ja: '規約' }, 'zh', LEGAL_ORIGINAL)).toEqual({ text: 'Terms', lang: 'en' })
   })
 
   it('are read at the minute, so that the public answers can be cached', () => {
