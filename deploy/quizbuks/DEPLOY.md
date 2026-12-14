@@ -504,7 +504,13 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
    `/opt/apps/quizbuks-staging/first-launch/`（`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`），按测试系统改其中账号的邮箱（须能收信、在 `allowedEmailDomains` 中）。
    在 `.env` 中**删去** `JABIZ_BOOTSTRAP_ADMIN_USER` 与 `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`、删去 `QB_BOOTSTRAP_ADMIN_DONE=true`，加
    `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`，先再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 部署一次（试运行：日志列出问题或步骤后退出；容器会被重启而反复列出，看完即 `docker stop`），
-   核对后删去 `JABIZ_FIRST_LAUNCH_DRY_RUN` 再部署（第 6 步）。邮件须已开启（`JABIZ_MAIL_ENABLED=true`）。首发完成（`DONE` 或 `EXPIRED`）后删去 `JABIZ_FIRST_LAUNCH_CONFIG`、
+   核对后删去 `JABIZ_FIRST_LAUNCH_DRY_RUN` 再部署（第 6 步）。
+   **staging 的首发配置（2026-12-14 重置后的教训）**：
+   - **以仓库样例为准**，只替换三处：账号（`accounts` 的键与姓名）、它们的邮箱、`allowedEmailDomains`。其他（运营商、发起方、发布、`platformMap`、`params`）照样例原样，不为 staging 另改。
+   - **视频站点保持 `videos.quizbuks.com`**：`params.qb.video.mainland-accessible-sites` 照样例写 `bilibili,youku,tencent,videos.quizbuks.com`。staging 与正式共用这一个视频主机（官方包与发起方的视频都在那里），不写 `videos.staging.quizbuks.com`：
+     写了不存在视频的主机，官方问答的卡片会冻结为"含境外视频"，中国大陆的学者答不了「怎样成为学者」等，上架后改参数也不会改变已上架的卡片。
+   - **试运行的报错与警告都处理完再正式运行**：日志中的 `First launch: warning:` 与列出的问题逐条看完、改好，再试运行一次直到没有，才删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`。
+     官方问答、门槛问答的视频在中国大陆被判为境外即报错；其他发布的境外视频、站点参数中一个视频都对不上的主机给警告。邮件须已开启（`JABIZ_MAIL_ENABLED=true`）。首发完成（`DONE` 或 `EXPIRED`）后删去 `JABIZ_FIRST_LAUNCH_CONFIG`、
    加 `QB_BOOTSTRAP_ADMIN_DONE=true`、清空 `first-launch/`，再部署。内容阶段出错即从第 2 步（停应用、删库、清文件）重来。
 
 然后从"5. 首次启动之后"（`operations.md` §3）开始演练：用首发配置的照其第 1–4 步（与正式那天相同）；用首个管理员的，首个管理员开启两步验证、`QB_SETUP` 的提案发布之后，照"不用首发配置时"第 3 步改回 `.env`

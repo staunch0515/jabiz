@@ -290,6 +290,12 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         assertThat(String.valueOf(param("qb.ai.sponsor.daily-jobs"))).contains("5");
         assertThat(String.valueOf(param("qb.kudos.buy.enabled"))).contains("false");
         assertThat(param("qb.ai.enabled")).isNull();
+        // Staging reset, 2026-12-14: a switch turned on has what its feature reads in effect, not left as proposals.
+        com.jabiz.quizbuks.setup.FirstLaunchSwitches.ALL.stream()
+            .filter(com.jabiz.quizbuks.setup.FirstLaunchSwitches.Row::takesEffectAtLaunch)
+            .filter(row -> Boolean.TRUE.equals(row.value()))
+            .forEach(row -> com.jabiz.quizbuks.setup.FirstLaunchSwitches.REQUIRES.get(row.key())
+                .forEach(key -> assertThat(param(key)).as(row.key() + " needs " + key).isNotNull()));
 
         // Every approval the run asked for was decided by the first launch, level by level, bound to its content.
         List<Map<String, Object>> requests = latest("sys_approval_request_version", "request_id", "true");
@@ -556,6 +562,49 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
             "Late March", "Which flower is this?", "Cherry", "Is a tulip a spring flower?", "Yes"));
         assertThat(result).containsEntry("passed", true);
         assertThat(query("SELECT 1 FROM ledger_transaction_version")).isEmpty();
+
+        // Staging reset, 2026-12-14: the onboarding grant the first launch turned on works. The Taker passes the gate
+        // quiz of becoming a Sponsor, applies, the operator of new Sponsors approves, and the grant is given at the
+        // amount QB_SETUP proposed and the run published.
+        String gateQuiz = String.valueOf(param(QbParams.BECOME_SPONSOR_PUBLICATION)).replaceAll("[^0-9a-f-]", "");
+        assertThat(answer(takerToken, gateQuiz, Map.of("What does a Sponsor do?", "Writes and publishes quizzes",
+            "What does a Sponsor's publication go through before it is live?", "A review")))
+            .containsEntry("passed", true);
+        while (deliverer.deliverPending().block() > 0) {
+            // until the pass is known
+        }
+        String sponsorToken = com.jabiz.runtime.test.TestTokens.bearer(tokens, taker,
+            com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.SPONSOR).permissions()
+                .toArray(String[]::new));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> application = (Map<String, Object>) post("/api/processes/QB_SPONSOR_APPLY/latest",
+            sponsorToken, Map.of("displayName", "Chen", "company", "Chen Coffee", "intro", "We roast coffee.",
+                "acceptTerms", true), 200).get("output");
+        assertThat(query("SELECT 1 FROM qb_fee_credit_grant WHERE sponsor_id = ?", taker)).isEmpty();
+        if (!"APPROVED".equals(application.get("reviewStatus"))) {
+            String operator = String.valueOf(query("SELECT operator_id FROM qb_sponsor_operator WHERE user_id = ?",
+                taker).getFirst().get("operator_id"));
+            String lead = String.valueOf(query("SELECT direct_sponsor_id FROM qb_operator WHERE operator_id = ?",
+                operator).getFirst().get("direct_sponsor_id"));
+            com.jabiz.runtime.context.Actor reviewer = new com.jabiz.runtime.context.Actor(lead, null,
+                java.util.Set.of(com.jabiz.quizbuks.setup.QbRoles.OPERATOR), java.util.Set.copyOf(
+                    com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.OPERATOR).permissions()),
+                clock.instant(), null, com.jabiz.quizbuks.operator.QbOperators.ENTRY, true)
+                .inScope(new com.jabiz.context.EntryScope(com.jabiz.quizbuks.operator.QbOperators.SCOPE, operator));
+            post("/api/processes/APPROVAL_DECIDE/latest", "Bearer " + tokens.issue(reviewer).token(),
+                Map.of("requestId", application.get("approvalRequestId"), "decision", "APPROVE"), 200);
+        }
+        while (deliverer.deliverPending().block() > 0) {
+            // until the grant is given
+        }
+        java.math.BigDecimal basic = new java.math.BigDecimal(String.valueOf(param(QbParams.FEE_CREDIT_GRANT_BASIC))
+            .replaceAll("[^0-9.]", ""));
+        assertThat(basic.signum()).isPositive();
+        assertThat(query("SELECT * FROM qb_fee_credit_grant WHERE sponsor_id = ?", taker)).singleElement()
+            .satisfies(grant -> {
+                assertThat(grant).containsEntry("source_key", com.jabiz.quizbuks.fee.FeeCreditRules.ONBOARDING_KEY);
+                assertThat(((java.math.BigDecimal) grant.get("amount")).compareTo(basic)).isZero();
+            });
 
         // Started again with the configuration still there: nothing is done again (a warning only).
         startedAgain();

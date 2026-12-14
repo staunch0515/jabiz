@@ -372,7 +372,7 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
   2. 发布的顺序：
      - 先发布 `qb.reward.kudos.enabled` 与 `qb.reward.default-methods` 这两个键，**再**发布审批规则（`qb.sponsor.review`、`qb.publication.review`）：正式环境里学分奖励的开关没有发布就算关，这样发起方入驻与发布的流程不会出现不一致的中间状态；
      - 法务相关的不打开：`qb.transfer.enabled`、`qb.withdrawal.bank.enabled` 保持 `false`（§1.3b、§1.3c）；`qb.kudos.buy.enabled`、`qb.kudos.sell.enabled`、`qb.reward.kudos.enabled`、`qb.play.entry-fee.enabled` 的首次上线的值也是 `false`（学分只显示、不使用，学分的帮助见 `help/fee-account.md`）；
-     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 与它们一起发布（自首发起即开，2026-12-13 定），赠送的金额与有效期（`qb.fee-credit.grant.*`、`qb.fee-credit.valid-days`）在第一位发起方入驻之前发布（未发布时确认入驻赠送被拒，不会多发）；
+     - `qb.fee.monthly`、`qb.creator-fee-rate`（与 `qb.transfer.fee-rate`）的提案值是 0，**必须先发布**（与其他提案一起，不等价目表）：首次上线不收这些费用，发布后参数才存在、卡片才显示"一致"，以后改声明值也不会改到已上线的系统；价目表设好、收费开始前再由受控变更改为实际金额；赠送额度的开关 `qb.fee-credit.grant.enabled` 与它们一起发布（自首发起即开，2026-12-13 定），赠送的金额与有效期（`qb.fee-credit.grant.*`、`qb.fee-credit.valid-days`）在第一位发起方入驻之前发布（未发布时确认入驻赠送被拒，不会多发；用首发配置时首发按提议的值与开关一起发布，配送费、受众规则费、曝光费的范围与小时数同样，`FirstLaunchSwitches.REQUIRES`）；
      - AI 使用说明发布、**且 AI 使用手册（`manual-sponsor.*.md`、`manual-app.*.md`）已按首次上线的状态（学分只显示、不使用，无报名费）改好并由内容管理员重新载入、发布**之后，才发布 `qb.ai.enabled` 与 `qb.help.enabled`（两条提案的值都是 `true`）；
      - 收费组的行都已是生效行（登记表中已没有"等待"的行，2026-12-12 核对）：`qb.ai.fee.enabled`、`qb.ai.site-profile.enabled`、自动付款 `qb.fee.auto-pay.enabled` 由 `QB_SETUP` 提出 `false`，**照常发布**（自动付款要打开时另提 `true`，`launch-checklist.md` 3.6），卡片比较它们的现值（为开即"不同"，启动检查警告）；受众规则费 `qb.audience.billing.enabled`、注销收尾 `qb.erasure.close.enabled`、赠送额度 `qb.fee-credit.grant.enabled` 的提案值为 `true`，自首发起即开（2026-12-13 定）：与其他提案一起发布，不等价目表与法务确认（没有受众规则价目表的运营商收 0；注销收尾不等自动付款）；配送费 `qb.distribution.billing.enabled` 与曝光费 `qb.exposure.billing.enabled` 的提案值同样为 `true`，自首发起即收（2026-12-13 定：两种费已实现，五个范围值即上线值，清单 3.2、3.3）。**用首发配置时**，登记表中不带前提的行（含赠送额度、受众规则费、注销收尾、配送费、曝光费与上面三个 `false`）由首发当场发布，只有 `qb.help.enabled`、`qb.ai.enabled` 两条留作提案（清单 2.4）；上线顺序见 `plans/impl/F-M.md` §4；
   3. 财务页卡片中可比较的行全部显示"一致"（金额类的行显示"金额，不比较"）。新建的测试系统（`staging`）同样应全部一致；只有此前已经建过参数的测试系统，以及本地环境（不是 `production` / `staging`，提出声明值），才会显示"不同"；
@@ -949,7 +949,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 视频资料可以是任何 https 地址（`docs/quizbuks/plans/impl/F-S15.md`）：七个已知网站照旧用各自的播放器；**视频文件**（路径以 `.mp4`、`.webm`、`.mov` 结尾，查询串与片段不算）用 App 自己的 `<video>`（2026-12 起不再要求看完才能答，Q121b）；**其他网页**原样嵌入（iframe，沙箱中不能跳转、弹窗、提交表单）。给用户的帮助文案在 `docs/quizbuks/help/any-video.md`，常见问题见 `troubleshooting.md` T16、T17。没有新的环境变量、参数或部署设置。
 
-- **放视频的服务器的要求**（平台自己的服务器：正式环境 `videos.quizbuks.com`，测试环境 `videos.staging.quizbuks.com`；需求方 2026-11-08 确认）：
+- **放视频的服务器的要求**（平台自己的服务器 `videos.quizbuks.com`，正式与测试环境共用；需求方 2026-12-14 确认，取代 2026-11-08 的测试环境 `videos.staging.quizbuks.com`）：
   1. https（http 的地址不算视频）；用标准端口（地址中不能写端口）。
   2. 支持 HTTP Range 请求（`Accept-Ranges: bytes`、`206 Partial Content`）：浏览器拖动进度条、iPhone 播放都要靠它。
   3. 正确的 `Content-Type`（`video/mp4`、`video/webm`、`video/quicktime`），不要 `application/octet-stream`。
@@ -958,7 +958,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   6. 要用签名地址时，签名的有效期要长于发布的期间：地址随版本冻结，过期即打不开（App 改为封面与链接）。
 - **中国大陆**：程序只保证**不拦截**这些视频；能不能看到、多久开始播放取决于服务器与线路（海外机房或 Cloudflare 在中国大陆可能很慢或打不开）。要让中国大陆的学者能答含这类视频的发布：
   1. 确认服务器从中国大陆能访问（上线检查清单"从中国大陆访问"一行，含开始播放的等待时间）；
-  2. 总部经受控变更（四眼，`CONTROL_CHANGE_PROPOSE` / `_PUBLISH`）把主机名加进 `qb.video.mainland-accessible-sites`（主机名小写、不带协议与路径）：**正式环境只登记 `videos.quizbuks.com`**（值如 `bilibili,youku,tencent,videos.quizbuks.com`），**测试环境只登记 `videos.staging.quizbuks.com`**（值如 `bilibili,youku,tencent,videos.staging.quizbuks.com`）。这两个主机**不写在 `QB_SETUP` 或代码中**：`QB_SETUP` 提出的初值仍只有三个网站的键，主机由总部在各环境按上述各登记一个。**参数值至多 200 个字符**（参数定义 `maxLength` 200，已有安装的定义不随代码改变），只够登记几个主机：主机多了先合并到少数几个域名。之后上线或切换版本的发布按新值冻结，**已上线的卡片不变**（要变就切换版本）；
+  2. 总部经受控变更（四眼，`CONTROL_CHANGE_PROPOSE` / `_PUBLISH`）把主机名加进 `qb.video.mainland-accessible-sites`（主机名小写、不带协议与路径）：**正式与测试环境都登记 `videos.quizbuks.com`**（值如 `bilibili,youku,tencent,videos.quizbuks.com`；首发时写在首发配置的 `params` 中，`DEPLOY.md`"重置 staging"）。这个主机**不写在 `QB_SETUP` 或代码中**：`QB_SETUP` 提出的初值仍只有三个网站的键。首发的试运行检查它：官方问答与门槛问答的视频按它在中国大陆被判为境外即报错，参数中一个视频都对不上的主机给警告。**参数值至多 200 个字符**（参数定义 `maxLength` 200，已有安装的定义不随代码改变），只够登记几个主机：主机多了先合并到少数几个域名。之后上线或切换版本的发布按新值冻结，**已上线的卡片不变**（要变就切换版本）；
   3. 只对个别发布或发起方放行时，用 §7.24 的例外（总部或运营商设）。
 - **审核**：审核页对所审的版本标出"非已知网站的嵌入页"并逐个列出地址：嵌入页的内容由对方网站控制，审核人照内容标准检查；上线后内容被改，照常经举报下架（Q10b）。
 - **安全**：学者 App 与发起方页面的内容安全策略是 `frame-src https:`、`media-src 'self' https:`（`application.yml`，`QuizbuksAppIT` 检查）；其他网页的 iframe 有固定的沙箱与 `referrerpolicy="no-referrer"`。不要为某个网站放宽沙箱。
