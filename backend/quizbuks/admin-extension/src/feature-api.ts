@@ -15,6 +15,14 @@ export interface FeatureApplicationRow {
   appliedAt: string | null
   approvalRequestId: string | null
   cashLimit: string | null
+  /** Q125b2: a change of open cash's limit in review (PENDING) or sent back (REJECTED); null: an application. */
+  changeStatus: string | null
+  /** The limit the operator set for the change in review (cashLimit stays in force until it is approved). */
+  proposedCashLimit: string | null
+  /** What the Sponsor would like the limit changed to (board O2b 「发起方想改成」; optional). */
+  requestedCashLimit: string | null
+  /** When the limit in force was set (opened with it, or its last change approved; null: before Q125b2). */
+  cashLimitSetAt: string | null
   /** The last decision on the item (a PENDING row keeps the one before the new application). */
   decidedAt: string | null
   rejectReason: string | null
@@ -50,6 +58,10 @@ export function featureRowOf(row: Row): FeatureApplicationRow {
     appliedAt: str(row.appliedAt),
     approvalRequestId: str(row.approvalRequestId),
     cashLimit: str(row.cashLimit),
+    changeStatus: str(row.changeStatus),
+    proposedCashLimit: str(row.proposedCashLimit),
+    requestedCashLimit: str(row.requestedCashLimit),
+    cashLimitSetAt: str(row.cashLimitSetAt),
     decidedAt: str(row.decidedAt),
     rejectReason: str(row.rejectReason),
     company: str(row.company),

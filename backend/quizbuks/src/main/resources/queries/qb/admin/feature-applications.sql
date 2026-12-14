@@ -31,6 +31,10 @@ results:
   appliedAt:           { from: QbSponsorFeature.appliedAt }
   approvalRequestId:   { from: QbSponsorFeature.approvalRequestId }
   cashLimit:           { from: QbSponsorFeature.cashLimit }
+  changeStatus:        { from: QbSponsorFeature.changeStatus }
+  proposedCashLimit:   { from: QbSponsorFeature.proposedCashLimit }
+  requestedCashLimit:  { from: QbSponsorFeature.requestedCashLimit }
+  cashLimitSetAt:      { from: QbSponsorFeature.cashLimitSetAt }
   decidedAt:           { from: QbSponsorFeature.decidedAt }
   rejectReason:        { from: QbSponsorFeature.rejectReason }
   company:             { from: QbSponsor.company }
@@ -72,6 +76,10 @@ SELECT
     f.{{QbSponsorFeature.appliedAt}}         AS appliedAt,
     f.{{QbSponsorFeature.approvalRequestId}} AS approvalRequestId,
     f.{{QbSponsorFeature.cashLimit}}         AS cashLimit,
+    f.{{QbSponsorFeature.changeStatus}}      AS changeStatus,
+    f.{{QbSponsorFeature.proposedCashLimit}} AS proposedCashLimit,
+    f.{{QbSponsorFeature.requestedCashLimit}} AS requestedCashLimit,
+    f.{{QbSponsorFeature.cashLimitSetAt}}    AS cashLimitSetAt,
     f.{{QbSponsorFeature.decidedAt}}         AS decidedAt,
     f.{{QbSponsorFeature.rejectReason}}      AS rejectReason,
     s.{{QbSponsor.company}}                  AS company,
@@ -123,6 +131,7 @@ CROSS JOIN params
 LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = f.{{QbSponsorFeature.userId}}
 LEFT JOIN {{QbSponsorOperator}} qso ON qso.{{QbSponsorOperator.userId}} = f.{{QbSponsorFeature.userId}}
 LEFT JOIN {{QbOperator}} qop ON qop.{{QbOperator.operatorId}} = qso.{{QbSponsorOperator.operatorId}}
-WHERE f.{{QbSponsorFeature.source}} = 'APPLICATION'
+WHERE (f.{{QbSponsorFeature.source}} = 'APPLICATION' OR f.{{QbSponsorFeature.changeStatus}} IS NOT NULL)
   AND (CAST(:featureRowId AS text) IS NULL OR f.{{QbSponsorFeature.featureRowId}} = CAST(:featureRowId AS text))
-  AND (CAST(:status AS text) IS NULL OR f.{{QbSponsorFeature.status}} = CAST(:status AS text))
+  AND (CAST(:status AS text) IS NULL OR f.{{QbSponsorFeature.status}} = CAST(:status AS text)
+       OR f.{{QbSponsorFeature.changeStatus}} = CAST(:status AS text))

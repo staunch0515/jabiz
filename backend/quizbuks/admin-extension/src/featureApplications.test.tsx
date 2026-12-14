@@ -60,7 +60,9 @@ beforeEach(() => {
     count?: boolean; params?: Row
   } = {}) => {
     let items = id === TEMPLATE.featureApplications || id === TEMPLATE.featureApplicationsAcross ? server.rows : []
-    if (options.params?.status) items = items.filter((row) => row.status === options.params?.status)
+    if (options.params?.status) {
+      items = items.filter((row) => row.status === options.params?.status || row.changeStatus === options.params?.status)
+    }
     if (options.params?.featureRowId) items = items.filter((row) => row.featureRowId === options.params?.featureRowId)
     return { items, offset: 0, limit: 20, ...(options.count ? { total: items.length } : {}) }
   })
@@ -156,6 +158,37 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
       { requestId: 'r2', decision: 'APPROVE', reason: undefined }))
     expect(server.runProcess.mock.calls.map((call) => call[0])).toEqual([FEATURE_PROCESS.limitSet, APPROVAL_PROCESS])
     expect(server.runProcess).toHaveBeenCalledWith(FEATURE_PROCESS.limitSet, { featureRowId: ROW, cashLimit: '3000' })
+  })
+
+  it('change open cash\'s limit on a second application, as board O2b draws it (Q125b2)', async () => {
+    server.rows = [application({ status: 'GRANTED', changeStatus: 'PENDING', cashLimit: '3000', proposedCashLimit: null,
+      requestedCashLimit: '5000', cashLimitSetAt: '2026-12-11T01:00:00Z', rejectReason: null })]
+    server.runProcess.mockImplementation(async (id: string) => (id === APPROVAL_PROCESS
+      ? { status: 'APPROVED' } : { featureRowId: ROW, status: 'GRANTED', approvalRequestId: 'r3' }))
+    const { container } = renderAt('/qb/reviews?tab=features', '/qb/reviews', <ReviewsPage />)
+    expect(await screen.findByTestId('queue-feature')).toHaveTextContent('Cash · limit change')
+    const chosen = await screen.findByTestId('feature-application')
+    expect(chosen).toHaveTextContent('Change the limit of “Cash”')
+    expect(screen.getByTestId('feature-application-what')).toHaveTextContent(
+      'Cash is open already. Approved or not, cash stays open; until it is changed it is paid up to the limit now.')
+    // The board's order: joined, verified, the limit now, what the Sponsor would like, then the rest.
+    expect([...within(screen.getByTestId('feature-application-facts')).getAllByRole('term')].map((term) =>
+      term.textContent)).toEqual(['Joined', 'Company verification', 'Limit now', 'The Sponsor would like', 'Open now',
+      'Publications', 'Reports by Takers', 'Last limit change'])
+    expect(screen.getByTestId('feature-fact-current')).toHaveTextContent(/Up to 3,000 .+ each time · set by you on December 11/)
+    expect(screen.getByTestId('feature-fact-wanted')).toHaveTextContent(/Up to 5,000 .+ each time/)
+    expect(screen.getByTestId('feature-fact-last')).toHaveTextContent('Never applied')
+    // Filled in with what the Sponsor would like; 「改上限」.
+    expect(screen.getByTestId('feature-application-limit-input')).toHaveValue('5000')
+    expect(chosen).toHaveTextContent('Filled in with what the Sponsor would like; it is yours to decide. Now it is 3,000.')
+    expect(screen.getByTestId('feature-application-grant')).toHaveTextContent('Change the limit')
+    await expectAccessible(container)
+    await userEvent.click(screen.getByTestId('feature-application-reject'))
+    expect(chosen).toHaveTextContent('cash stays open at 3,000.')
+    await userEvent.click(screen.getByTestId('feature-application-grant'))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(APPROVAL_PROCESS,
+      { requestId: 'r3', decision: 'APPROVE', reason: undefined }))
+    expect(server.runProcess).toHaveBeenCalledWith(FEATURE_PROCESS.limitSet, { featureRowId: ROW, cashLimit: '5000' })
   })
 
   it('send an application back only with a reason', async () => {

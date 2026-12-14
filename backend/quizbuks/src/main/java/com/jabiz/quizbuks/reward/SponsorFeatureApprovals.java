@@ -48,6 +48,14 @@ public final class SponsorFeatureApprovals {
         if (limit != null) {
             content.put("cashLimit", limit);
         }
+        // Q125b2: a change of open cash's limit, with the limit the operator proposes (once set) beside the one in force.
+        if (SponsorFeatureProcesses.changing(row)) {
+            content.put("change", SponsorFeatureProcesses.CASH_LIMIT_CHANGE);
+            Object proposed = row.get("proposedCashLimit");
+            if (proposed != null) {
+                content.put("proposedCashLimit", proposed);
+            }
+        }
         ApprovalCase review = ApprovalCase.of(String.valueOf(row.id()), facts, content).reference(reference);
         return operatorId == null ? review : review.scope(QbOperators.SCOPE, operatorId);
     }

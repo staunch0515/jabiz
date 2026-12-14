@@ -39,6 +39,8 @@ public final class QbSponsorFeatures {
     public static final String GRANTED = "GRANTED";
     public static final String REJECTED = "REJECTED";
     public static final List<String> STATUSES = List.of(PENDING, GRANTED, REJECTED);
+    /** Q125b2: the states of a change to an open item (cash's limit): in review, or sent back. */
+    public static final List<String> CHANGE_STATUSES = List.of(PENDING, REJECTED);
 
     /** Applied for and reviewed. */
     public static final String APPLICATION = "APPLICATION";
@@ -73,6 +75,20 @@ public final class QbSponsorFeatures {
         // SPONSOR_CASH only: the most one attempt may win in cash, set by the operator while reviewing and frozen when
         // opened; none: qb.reward.max-per-attempt alone.
         eb.field("cashLimit", f -> f.physicalColumn("cash_limit").processOnly().asMonetary("JPY", 0));
+        // Q125b2, SPONSOR_CASH open only: a change of the limit applied for (PENDING) or sent back (REJECTED); none
+        // when there is none. Cash stays open with cashLimit throughout; the latest application's note, times,
+        // request and reason are the row's own fields.
+        eb.field("changeStatus", f -> f.physicalColumn("change_status").processOnly()
+            .asCode(STATUS_DICTIONARY, CHANGE_STATUSES.toArray(String[]::new)));
+        // The limit the operator sets for the change in review; it replaces cashLimit when the change is approved.
+        eb.field("proposedCashLimit", f -> f.physicalColumn("proposed_cash_limit").processOnly()
+            .asMonetary("JPY", 0));
+        // What the Sponsor would like the limit changed to (optional, board S32b); only for the operator to read.
+        eb.field("requestedCashLimit", f -> f.physicalColumn("requested_cash_limit").processOnly()
+            .asMonetary("JPY", 0));
+        // When the limit in force was set (opened with it, or a change approved); boards S32b / O2b name the day.
+        eb.field("cashLimitSetAt", f -> f.physicalColumn("cash_limit_set_at").processOnly()
+            .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("decidedAt", f -> f.physicalColumn("decided_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
         eb.field("rejectReason", f -> f.physicalColumn("reject_reason").processOnly().asText(REASON_LENGTH, true));
         eb.field("revision", f -> f.physicalColumn("revision").required(true).processOnly().asNumeric(9, 0));

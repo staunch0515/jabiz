@@ -111,6 +111,16 @@ class MessagingConfig {
     }
 
     @Bean
+    MailTemplate qbSponsorFeatureLimitChangedMail() {
+        return NotificationMails.SPONSOR_FEATURE_LIMIT_CHANGED;
+    }
+
+    @Bean
+    MailTemplate qbSponsorFeatureLimitRejectedMail() {
+        return NotificationMails.SPONSOR_FEATURE_LIMIT_REJECTED;
+    }
+
+    @Bean
     MailTemplate qbPublicationTakenDownMail() {
         return NotificationMails.PUBLICATION_TAKEN_DOWN;
     }

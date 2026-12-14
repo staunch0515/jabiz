@@ -25,12 +25,22 @@ export interface FeatureRow {
   byDefault: boolean
   appliedAt: string | null
   decidedAt: string | null
-  /** The operator's reason, with REJECTED only. */
+  /** The operator's reason, with REJECTED only (or a change of open cash's limit sent back). */
   rejectReason: string | null
   cashLimit: number | null
+  /** Q125b2, open cash only: a change of its limit in review (PENDING) or sent back (REJECTED); null: none. */
+  changeStatus: 'PENDING' | 'REJECTED' | null
+  /** What the Sponsor asked the limit changed to (board S32b, optional), while the change is in review. */
+  requestedCashLimit: number | null
+  /** When the limit in force was set: cash opened with it, or its last change approved (null: before Q125b2). */
+  cashLimitSetAt: string | null
 }
 
 const text = (value: unknown) => (value == null || value === '' ? null : String(value))
+const positive = (value: unknown) => {
+  const n = value == null || value === '' ? NaN : Number(value)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
 
 /** The seven rows, in the board's order; an item the server does not list reads as never applied for. */
 export async function readFeatures(firstLaunch: boolean): Promise<FeatureRow[]> {
@@ -50,11 +60,18 @@ export async function readFeatures(firstLaunch: boolean): Promise<FeatureRow[]> 
       decidedAt: text(row.decidedAt),
       rejectReason: text(row.rejectReason),
       cashLimit: limit != null && Number.isFinite(limit) && limit > 0 ? limit : null,
+      changeStatus: row.changeStatus === 'PENDING' || row.changeStatus === 'REJECTED' ? row.changeStatus : null,
+      requestedCashLimit: positive(row.requestedCashLimit),
+      cashLimitSetAt: text(row.cashLimitSetAt),
     }
   })
 }
 
-/** Applies for an item; the Sponsor ticked that they read its rules. */
-export const applyForFeature = (feature: Feature, note: string, rulesRead: boolean) =>
+/**
+ * Applies for an item; the Sponsor ticked that they read its rules. To change open cash's limit (Q125b2, board S32b)
+ * there is no box to tick, and `wantedCashLimit` is what they would like (optional).
+ */
+export const applyForFeature = (feature: Feature, note: string, rulesRead: boolean, wantedCashLimit?: string) =>
   runProcess<{ featureRowId: string; status: string }>(FEATURE_APPLY_PROCESS,
-    { feature, note: note.trim() === '' ? null : note.trim(), rulesRead })
+    { feature, note: note.trim() === '' ? null : note.trim(), rulesRead,
+      ...(wantedCashLimit != null && wantedCashLimit.trim() !== '' ? { wantedCashLimit: wantedCashLimit.trim() } : {}) })
