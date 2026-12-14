@@ -108,7 +108,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         QbFirstLaunchConfig sections = QbFirstLaunchConfig.of(config);
         Locale locale = locale(config);
         // Warnings stop nothing; they are logged here, before anything is written, in the dry run and the run alike.
-        QbFirstLaunchChecks.warnings(config, sections).forEach(warning -> LOG.warn("First launch: warning: {}",
+        QbFirstLaunchChecks.warnings(config, sections, path -> packageAt(config, path)).forEach(warning -> LOG.warn("First launch: warning: {}",
             new FirstLaunchProblem(warning.location(), say(locale, "problem." + warning.code(), warning.params()),
                 say(locale, "fix." + warning.code(), warning.params())).format()));
         return QbFirstLaunchChecks.check(config, sections, path -> packageAt(config, path), clock.instant(),
@@ -478,15 +478,30 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     }
 
     /**
-     * The parameters published as {@code QB_SETUP} proposed them: the settable ones unless configured, and those
+     * The parameters published as {@code QB_SETUP} proposed them: the settable ones unless configured, those
      * {@link FirstLaunchParams#FIXED_VALUES fixed} at their declared value (the publications' review: no automatic
-     * approval, plan section 3.1), which the configuration cannot set.
+     * approval, plan section 3.1), which the configuration cannot set, and what each money switch the run turns on
+     * needs ({@link FirstLaunchSwitches#REQUIRES}: the onboarding grant's amounts, the fees' ranges), which
+     * {@code QB_SETUP} proposes and the run would otherwise leave proposals (staging reset, 2026-12-14).
      */
     static Set<String> asDeclared() {
         Set<String> keys = new LinkedHashSet<>();
         FirstLaunchParams.SETTABLE.stream().filter(QbParams.CONTROLLED::contains).forEach(keys::add);
         FirstLaunchParams.FIXED_VALUES.keySet().stream().filter(QbParams.CONTROLLED::contains).forEach(keys::add);
+        switchesOn().forEach(on -> FirstLaunchSwitches.REQUIRES.getOrDefault(on, List.of()).stream()
+            .filter(QbParams.CONTROLLED::contains).filter(QbFirstLaunch::proposedBySetup).forEach(keys::add));
         return keys;
+    }
+
+    /** The money switches the run turns on (those it puts into effect as {@code true}). */
+    static List<String> switchesOn() {
+        return switchesAtLaunch().entrySet().stream().filter(entry -> Boolean.TRUE.equals(entry.getValue()))
+            .map(Map.Entry::getKey).toList();
+    }
+
+    /** Whether {@code QB_SETUP} makes the parameter (proposes it when controlled; else sets it at once). */
+    static boolean proposedBySetup(String key) {
+        return QbParams.ALL.stream().anyMatch(param -> param.key().equals(key));
     }
 
     /** The change {@code QB_SETUP} proposed of a parameter or an approval rule. */
