@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import {
   ApiError,
   Button,
@@ -23,6 +23,7 @@ import {
   notify,
   PageHeader,
   paths,
+  QrCode,
   runProcess,
   runQuery,
   Spinner,
@@ -67,8 +68,11 @@ export default function StockOverviewPage() {
   const { can } = useAuth()
   const queryClient = useQueryClient()
   const filterId = useId()
-  const [warehouse, setWarehouse] = useState<string>()
-  const [filter, setFilter] = useState('')
+  const location = useLocation()
+  // Opened from a shelf label's QR code: that warehouse's stock (phase 17zz60).
+  const [warehouse, setWarehouse] = useState<string | undefined>(
+    () => new URLSearchParams(location.search).get('warehouse')?.trim() || undefined)
+  const [filter, setFilter] = useState(warehouse ?? '')
 
   const stock = useQuery({
     queryKey: ['ext', QUERY, warehouse ?? null],
@@ -128,6 +132,7 @@ export default function StockOverviewPage() {
           {t('stock.search')}
         </Button>
       </form>
+      {warehouse && <ShelfLabel warehouse={warehouse} />}
       <div data-testid="stock-table">
         <DataTable
           label={t('stock.title')}
@@ -139,6 +144,30 @@ export default function StockOverviewPage() {
         />
       </div>
     </div>
+  )
+}
+
+/**
+ * A label for the warehouse's shelves (the demo of `QrCode`, phase 17zz60): a phone that scans it opens this page
+ * filtered by the warehouse (signing in first); the image is saved as a PNG for printing.
+ */
+function ShelfLabel({ warehouse }: { warehouse: string }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  // The browser's own path: the router's leaves out the base the admin is served under (VITE_BASE=/admin/).
+  const link = `${window.location.origin}${window.location.pathname}?${new URLSearchParams({ warehouse })}`
+  return (
+    <Card data-testid="shelf-label">
+      <CardHeader>
+        <CardTitle>
+          <h2 className="text-base font-semibold">{t('stock.label.title')}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center gap-6">
+        <QrCode value={link} label={t('stock.label.qr', { warehouse })} size={160} download={`stock ${warehouse}`}
+          data-testid="shelf-label-qr" />
+        <p className="text-muted-foreground max-w-sm text-sm">{t('stock.label.hint', { warehouse })}</p>
+      </CardContent>
+    </Card>
   )
 }
 
