@@ -140,7 +140,7 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   const live = page.getByTestId('publication-group-live').getByTestId('publication-row').filter({ hasText: name })
   await expect(live).toHaveAttribute('data-status', 'LIVE')
   await expect(live).toContainText(quiz.title)
-  await expect(live.getByTestId('publication-answered')).toContainText('0 passed')
+  await expect(live.getByTestId('publication-answered')).toContainText('Nobody has passed yet')
   await expect(live.getByTestId('publication-left')).toContainText('1,000 / 1,000 Kudos budget left')
 
   // A copy is a new draft with the same policy; deleting it (asked first) leaves the original.
