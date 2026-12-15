@@ -174,6 +174,15 @@ const PAGE_KEYS = ['handle', 'language', 'headline', 'cover', 'website', 'social
 const BASICS_KEYS = ['company', 'companyNames', 'companyUntranslated', 'avatar', 'intro', 'introTranslations',
   'introConfirmed'] as const
 
+/** The draft over a newer read: each part the Sponsor left as it was read takes the newer value. */
+function rebased(draft: Draft, before: Draft, after: Draft): Draft {
+  const next = { ...draft }
+  for (const key of Object.keys(after) as (keyof Draft)[]) {
+    if (same(draft[key], before[key])) (next as Record<keyof Draft, unknown>)[key] = after[key]
+  }
+  return next
+}
+
 /** The accounts the page sends: those with a name, without a leading `@`. */
 const socialsToSave = (socials: Social[]) => socials.map((s) => ({ kind: s.kind, handle: s.handle.trim().replace(/^@/, '') }))
   .filter((s) => s.handle !== '')
@@ -262,6 +271,13 @@ function PublicPageForm({ page, sponsor, fallback, open, setOpen, done, setDone 
 }) {
   const stored = useMemo(() => draftOf(sponsor, page, fallback), [sponsor, page, fallback])
   const [draft, setDraft] = useState(stored)
+  // The same revision read again can still differ: the AI's names of the company come in without one (they are not
+  // the Sponsor's edit to lose against). What the Sponsor has not touched follows them; what they typed stays.
+  const [base, setBase] = useState(stored)
+  if (base !== stored) {
+    setBase(stored)
+    setDraft((current) => rebased(current, base, stored))
+  }
   const offered = offeredOf(draft)
   const others = offered.filter((l) => l !== draft.language)
   // A language offered lacks its tagline: that is what is left to do in it.

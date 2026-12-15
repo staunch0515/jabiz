@@ -589,8 +589,19 @@ public final class SponsorProcesses {
 
     /** Writes the onboarding's next version (a new one with the key allocated beforehand); puts the output. */
     private static void write(ProcessContext ctx, EntityInstance sponsor, Map<String, Object> values, String approval) {
+        write(ctx, sponsor, values, approval, true);
+    }
+
+    /**
+     * Writes the onboarding. {@code advance} is false only for the AI's names of the company waiting for the review:
+     * they are not the Sponsor's edit, so a page read before them (its {@code baseRevision}) still saves, its rows
+     * merged with them as any save's are ({@link CompanyNames#merge}); the operator's review is asked again all the
+     * same.
+     */
+    private static void write(ProcessContext ctx, EntityInstance sponsor, Map<String, Object> values, String approval,
+        boolean advance) {
         String userId = AccountEditing.userId(ctx);
-        long revision = sponsor == null ? 1 : AccountEditing.number(sponsor.get("revision")) + 1;
+        long revision = sponsor == null ? 1 : AccountEditing.number(sponsor.get("revision")) + (advance ? 1 : 0);
         Map<String, Object> next = new LinkedHashMap<>(values);
         next.put("revision", BigDecimal.valueOf(revision));
         next.put("editedAt", ctx.opTime());
@@ -1022,10 +1033,12 @@ public final class SponsorProcesses {
         Map<String, Object> values = new LinkedHashMap<>((Map<String, Object>) ctx.get(VALUES));
         ApprovalOutcome approval = ctx.contains(APPROVAL) ? ctx.get(APPROVAL, ApprovalOutcome.class) : null;
         boolean approved = SponsorStatus.APPROVED.equals(sponsor.get("reviewStatus"));
+        boolean putIn = false;
         if (approval != null) {
             ApprovalOutcome.Status status = approval.status();
             boolean in = status == ApprovalOutcome.Status.APPROVED
                 || status == ApprovalOutcome.Status.NOT_REQUIRED && autoApprove(ctx);
+            putIn = in;
             if (!approved) {
                 if (status == ApprovalOutcome.Status.PENDING) {
                     values.put("approvalRequestId", approval.requestId());
@@ -1048,7 +1061,9 @@ public final class SponsorProcesses {
                 return;
             }
         }
-        write(ctx, sponsor, values, approval == null ? null : approval.status().name());
+        // Rows for the review are not a new revision: the Sponsor may be editing the page read before them (the e2e
+        // of board S33 met this). Approved and put in at once (reviews switched off) is one, as any decision is.
+        write(ctx, sponsor, values, approval == null ? null : approval.status().name(), putIn);
         EntityInstance job = first(ctx, AI_JOB);
         Map<String, Object> accepted = new LinkedHashMap<>();
         accepted.put("status", com.jabiz.quizbuks.content.ai.QbAi.ACCEPTED);
