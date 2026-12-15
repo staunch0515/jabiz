@@ -143,7 +143,7 @@ describe('the start page (Q121b, board ②)', () => {
     expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent('云岭茶舍（样板）颁发 · 还没有人得到')
     cleanup()
     page({ ...VIEW, winners: 50 })
-    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('到店兑换 · 已有 50 人获得 · 已经没有了')
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('到店兑换 · 已有 50 人获得 · 奖品已发完')
   })
 
   it('hides the skill point and the achievement once the node is lit, and both without a node', () => {

@@ -285,6 +285,7 @@ const en = {
     page: {
       title: 'Share',
       // Q123b (board ⑳): the totals, a row a quiz, the note; never who the friends are.
+      noneCame: 'No friend has come through your links yet',
       totalUnit_one: 'friend came through your links',
       totalUnit_other: 'friends came through your links',
       totalPassed: 'Of them {{count}} passed. Only how many is shown, never names.',
@@ -611,6 +612,8 @@ const en = {
     answered: 'You have answered this quiz. Each person has one try.',
     seeResult: 'See your result',
     retakeNote: 'Not passed last time. You can challenge it again.',
+    // ⑦c ②: none left; the quiz can still be answered, only without this reward.
+    prizesGone: 'All prizes are gone. You can still take the challenge, only without this reward.',
     retake: 'Challenge again',
     unavailable: 'Not open to new answers now',
     notMatched: 'This quiz is for people whose profile matches what the Sponsor is looking for. Telling more about yourself may let you answer it.',
@@ -1244,6 +1247,7 @@ const zh: typeof en = {
     page: {
       title: '分享',
       // Q123b（画板 ⑳）：合计、每个知识问答一行、说明；不显示朋友是谁。
+      noneCame: '还没有朋友经你的链接来',
       totalUnit_one: '位朋友经你的链接来',
       totalUnit_other: '位朋友经你的链接来',
       totalPassed: '其中 {{count}} 位合格了。只显示人数，不显示名字。',
@@ -1566,6 +1570,7 @@ const zh: typeof en = {
     answered: '你已参加过此知识问答。每人只有一次机会。',
     seeResult: '查看结果',
     retakeNote: '上次没合格，可以再挑战。',
+    prizesGone: '奖品已发完，仍可答题，只是没有这份奖励。',
     retake: '再挑战',
     unavailable: '现在不接受新的答题',
     notMatched: '这个知识问答面向资料符合发起方条件的人。完善你的资料后，也许就能回答。',
@@ -2198,6 +2203,7 @@ const ja: typeof en = {
     page: {
       title: 'シェア',
       // Q123b（ボード ⑳）：合計、クイズごとの行、説明。友だちが誰かは表示しない。
+      noneCame: 'まだあなたのリンクから来た友だちはいません',
       totalUnit_one: '人の友だちがあなたのリンクから来ました',
       totalUnit_other: '人の友だちがあなたのリンクから来ました',
       totalPassed: 'うち {{count}} 人が合格。人数だけを表示し、名前は表示しません。',
@@ -2520,6 +2526,7 @@ const ja: typeof en = {
     answered: 'このクイズには回答済みです。回答は 1 人 1 回です。',
     seeResult: '結果を見る',
     retakeNote: '前回は不合格でした。もう一度挑戦できます。',
+    prizesGone: '賞品の配布は終了しました。挑戦はできますが、この賞品はもらえません。',
     retake: 'もう一度挑戦',
     unavailable: '現在は新しい回答を受け付けていません',
     notMatched: 'このクイズは、主催者が求める条件にプロフィールが合う方向けです。プロフィールを充実させると回答できるかもしれません。',

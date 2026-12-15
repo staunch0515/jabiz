@@ -139,6 +139,20 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
   })
 
+  it('⑦c ⑳: links shared but nobody came yet: 还没有朋友经你的链接来, no 0, and the links still to share', async () => {
+    server({ links: [LINKS[2]] })
+    window.history.replaceState(null, '', '/referrals')
+    render(<App />)
+    const total = await screen.findByTestId('referrals-total')
+    expect(total).toHaveTextContent(/^还没有朋友经你的链接来$/)
+    expect(total).not.toHaveTextContent(/0/)
+    const [row] = screen.getAllByTestId('referral-link-row')
+    expect(within(row).getByTestId('referral-link-stats')).toHaveTextContent(/^还没有朋友来过$/)
+    expect(within(row).getByTestId('referral-share')).toBeEnabled()
+    expect(screen.queryByTestId('referrals-empty')).toBeNull()
+    await expectAccessible()
+  })
+
   it('⑳ with no link yet: 还没有分享过 and 去首页找知识问答', async () => {
     server({ links: [] })
     window.history.replaceState(null, '', '/referrals')
