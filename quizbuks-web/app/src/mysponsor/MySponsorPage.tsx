@@ -10,6 +10,7 @@ import { AreaHeader } from '../frame/AreaHeader'
 import '../frame/messages'
 import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
+import { QBVIEW } from '../qb/view/messages'
 import { problemText } from '../qb/problems'
 import { LazyImage } from '../qb/view/LazyImage'
 import {
@@ -184,6 +185,7 @@ function FiguresView({ query }: { query: ReturnType<typeof useQuery<Figures>> })
 function PublicationRow({ p }: { p: OnPublication }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
+  const { t: tView } = useTranslation(QBVIEW)
   const queryClient = useQueryClient()
   const paused = p.status === 'PAUSED'
   const byAdmin = paused && p.pausedBy === 'ADMIN'
@@ -210,7 +212,7 @@ function PublicationRow({ p }: { p: OnPublication }) {
           </p>
           <p className="text-muted-foreground flex flex-wrap gap-x-2 text-[13px] leading-4" data-testid="my-sponsor-counts">
             <span>{t('mySponsor.completed', { count: p.completions })}</span>
-            <span>{t('mySponsor.passed', { count: p.passes })}</span>
+            <span>{tView('passed', { count: p.passes })}</span>
             <span>{t('mySponsor.nowAnswering', { count: p.answering })}</span>
             <span>{p.budgetCap != null
               ? t('mySponsor.spentOf', { amount: formatKudos(p.spent), cap: formatKudos(p.budgetCap) })

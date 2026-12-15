@@ -284,7 +284,7 @@ describe('the quiz list', () => {
     // Q119o (S8): a draft never versioned says so and goes on being written; never published, nobody counted.
     expect(within(row).getByTestId('quiz-state')).toHaveTextContent(/^Not saved as a version yet: draft of \d+ question/)
     expect(within(row).getByTestId('quiz-used')).toHaveTextContent('Never published')
-    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('—')
+    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('Not started yet')
     expect(within(row).getByTestId('quiz-continue')).toHaveAttribute('href', '/quizzes/q1')
     // The chips carry their counts ("全部" none), the search its board text.
     expect(await screen.findByTestId('quiz-filter-changed')).toHaveTextContent('Draft changed 3')
@@ -332,7 +332,7 @@ describe('the quiz list', () => {
         { no: 2, status: 'DRAFT', startAt: '2026-12-10T00:00:00Z', endAt: null, node: null }])
       const { processCalls } = server({
         quizRows: [{ ...QUIZ, latestVersionNo: 3, versionLabel: 'v1.2', changedSinceVersion: true, questionCount: 10,
-          materialCount: 3, publicationCount: 1, published: true, livePublications: 1, answered: 312,
+          materialCount: 3, publicationCount: 1, published: true, livePublications: 1, answered: 400, passed: 312,
           publications: used }],
         changes: [{ quizId: 'q1', versionLabel: 'v1.2', versionedAt: '2026-11-25T00:00:00Z', titleChanged: false,
           headingChanged: false, materialsChanged: false, changedNos: '7', removedCount: 0 }],
@@ -347,8 +347,8 @@ describe('the quiz list', () => {
       expect(within(row).getByTestId('quiz-size')).toHaveTextContent('10 questions · 3 materials')
       expect(within(row).getByTestId('quiz-used')).toHaveTextContent('2 publications: issue 1 running, issue 2 draft')
       expect(within(row).getByRole('link', { name: /2 publications/ })).toHaveAttribute('href', '/publications')
-      expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('312 Takers answered')
-      // Q119v (S8): the answered column keeps its width and aligns right from md.
+      expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('312 passed')
+      // Q119v (S8): the passed column keeps its width and aligns right from md.
       expect(within(row).getByTestId('quiz-answered')).toHaveClass('flex-[0_0_7rem]', 'md:text-end')
       expect(within(row).getByTestId('quiz-publish')).toHaveAttribute('href', '/publications/new?quiz=q1')
 

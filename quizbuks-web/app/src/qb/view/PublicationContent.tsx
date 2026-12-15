@@ -117,7 +117,7 @@ export interface OfficialView {
   name: string
   /** Under it: "官方 · 平台的技能图". */
   tagline: string
-  /** The time line: "长期开放 · N 人已答". */
+  /** The time line: "长期开放 · N 人合格". */
   openEnded: string
   /** "这个知识问答没有奖励。" (shown when it pays nothing). */
   noReward: string
@@ -206,7 +206,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     </div>
   )
 
-  // The time line: "还剩 6小时 · 12月2日 20:00 截止 · 41 人已答" (the time left in the warning colour under a day).
+  // The time line: "还剩 6小时 · 12月2日 20:00 截止 · 41 人合格" (the time left in the warning colour under a day).
   // The time is read once when the page opens (a render must not read the clock).
   const [openedAt] = useState(() => Date.now())
   const left = draft ? null : timeLeft(p.endAt, now ?? openedAt)
@@ -227,7 +227,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       )}
       {!draft && <><span data-testid="detail-ends">{t('start.ends', { time: endTime(p.endAt, language) })}</span>
         <span aria-hidden> · </span></>}
-      <span data-testid="detail-completions">{t('start.answered', { count: p.completions })}</span>
+      <span data-testid="detail-passed">{t('passed', { count: p.passes })}</span>
       {p.audience === 'INVITED' && <><span aria-hidden> · </span>
         <span data-testid="detail-invited">{t('start.invitedOnly')}</span></>}
     </p>

@@ -34,7 +34,7 @@ import { Link, navigate } from '../qb/router'
 import { deleteQuiz, readDraft, readQuizChanges, readQuizCounts, saveQuiz, searchQuizzes,
   type QuizChanges, type QuizKind, type QuizRow } from './api'
 import { CopyQuizDialog } from './CopyQuizDialog'
-import { answeredLine, hasUnsavedChanges, rowAction, sizeLine, stateLine, usedLine } from './library'
+import { passedLine, hasUnsavedChanges, rowAction, sizeLine, stateLine, usedLine } from './library'
 import { Thumbnail } from './ContentImage'
 import { LIMITS } from './limits'
 import { publishFromQuizPath, quizPath, QUIZZES_QUERY } from './paths'
@@ -144,7 +144,7 @@ type QuizFilter = 'all' | 'changed' | 'unpublished'
 /**
  * A quiz as one row (Q119a; Q119o, board S8): its cover; its title (the link to its editor) with the version in use
  * and what the draft changed since, in words; its size; which publications use it (a link to them); how many
- * answered; "用它发布" (a new publication of it) or, without a version, "接着写"; and "···" with copy, export, delete.
+ * passed (「N 人合格」); "用它发布" (a new publication of it) or, without a version, "接着写"; and "···" with copy, export, delete.
  */
 function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | undefined }) {
   const { t, i18n: { language } } = useTranslation(SPONSOR)
@@ -194,7 +194,7 @@ function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | 
           </Link>}
       </span>
       <span className="text-muted-foreground flex-[0_0_7rem] text-sm md:text-end" data-testid="quiz-answered">
-        {answeredLine(t, quiz, language)}
+        {passedLine(t, quiz)}
       </span>
       <span className="relative z-10 ms-auto flex items-center gap-1">
         {/* One width for 用它发布 and 接着写, so every row's columns line up (S8): as wide as the longer of the two in

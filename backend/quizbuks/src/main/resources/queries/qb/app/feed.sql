@@ -79,6 +79,7 @@ results:
   gainAchievement: { kind: { type: text, maxLength: 200 } }
   referral:       { from: QbPublicationCard.referral }
   completions:    { from: QbPublicationCounter.completions }
+  passes:         { from: QbPublicationCounter.passes }
   sponsorName:    { from: QbSponsor.contactName }
   sponsorCompany: { from: QbSponsor.company }
   sponsorAvatar:  { from: QbSponsor.avatar }
@@ -101,8 +102,8 @@ results:
   myPassed:       { from: QbAttempt.passed }
   myReward:       { from: QbAttempt.reward }
 list:
-  filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, startAt]
-  sorts:   [startAt, maxReward, completions, pushTurn, pushRank, endAt]
+  filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, passes, startAt]
+  sorts:   [startAt, maxReward, completions, passes, pushTurn, pushRank, endAt]
   defaultSort: { field: startAt, asc: false }
   key: [publicationId]
 permissions: [qb.play]
@@ -297,6 +298,9 @@ SELECT
     gn.achievement                         AS gainAchievement,
     c.{{QbPublicationCard.referral}}       AS referral,
     n.{{QbPublicationCounter.completions}} AS completions,
+    -- 2026-12-15 (one-source audit §2.1): 「N 人合格」 is the Takers who passed it (one attempt each, a retake
+    -- replaces the fail), the one number every page shows; completions stay for the places and the budget.
+    n.{{QbPublicationCounter.passes}}      AS passes,
     sp.{{QbSponsor.contactName}}           AS sponsorName,
     -- The company's name in the interface language, else as written (three languages, package 2; S33i).
     CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}

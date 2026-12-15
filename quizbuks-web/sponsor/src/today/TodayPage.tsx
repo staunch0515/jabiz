@@ -331,7 +331,8 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
       <span className="text-muted-foreground text-[13px] sm:col-span-2" data-testid="today-live-method">{line}</span>
       <span className="flex flex-wrap gap-x-6 text-sm sm:col-span-2">
         {figure(t('today.live.starts'), n(row.starts))}
-        {figure(t('today.live.passes'), n(row.passes))}
+        {/* 2026-12-15 (board S7): the Takers who passed, the number first and 「人合格」 after it (one-source audit §2.1). */}
+        <span data-testid="today-live-passes"><b className="font-semibold">{n(row.passes)}</b>{t('today.live.passes')}</span>
         {platform
           ? figure(t('today.live.paid'), n(Number(row.spent)), ` ${kudosName(lang)}`, 'today-live-paid')
           : figure(t('today.live.prizes'), n(row.winners), row.maxWinners !== null ? ` / ${n(row.maxWinners)}` : '',

@@ -1,11 +1,12 @@
 import type { TFunction } from 'i18next'
 import { pickText } from '../qb/legal'
+import { QBVIEW } from '../qb/view/messages'
 import { shortDate } from '../rows/RowList'
 import type { QuizChanges, QuizPublication, QuizRow } from './api'
 
 /**
  * The words of a quiz's row in the library (Q119o, board S8): which version is in use and what the draft changed since,
- * its size, the publications using it, how many answered, and what the row's button does. Pure: the page only shows
+ * its size, the publications using it, how many passed, and what the row's button does. Pure: the page only shows
  * them, the tests pin the board's sentences.
  */
 
@@ -106,13 +107,16 @@ export function usedLine(t: TFunction, publications: readonly QuizPublication[],
   return t('rows.quizzes.usedLine', { count: publications.length, what })
 }
 
-/** "312 人答过", "还没人答", or "—" for a quiz never published. */
-export function answeredLine(t: TFunction, quiz: Pick<QuizRow, 'publicationCount' | 'answered'>,
-  language: string): string {
-  if (quiz.publicationCount === 0) return '—'
-  return quiz.answered > 0
-    ? t('rows.quizzes.answered', { count: quiz.answered, formatted: quiz.answered.toLocaleString(language) })
-    : t('rows.quizzes.noAnswers')
+/** A publication's states once Takers could answer it. */
+const STARTED = new Set(['LIVE', 'PAUSED', 'FUNDS_SHORT', 'ENDED'])
+
+/**
+ * Board S8 (2026-12-15): "312 人合格" (the Takers who passed its publications, the counter every page shows, summed),
+ * "还没有人合格", or "还没开始" while none of its publications has gone on.
+ */
+export function passedLine(t: TFunction, quiz: Pick<QuizRow, 'passed' | 'publications'>): string {
+  if (!quiz.publications.some((p) => STARTED.has(p.status))) return t('rows.publication.notStarted')
+  return t('passed', { ns: QBVIEW, count: quiz.passed })
 }
 
 /** The row's button: a quiz with a version is published from it ("用它发布"), a draft never saved goes on ("接着写"). */

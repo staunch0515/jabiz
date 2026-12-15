@@ -6,6 +6,7 @@ import { Thumbnail } from '../content/ContentImage'
 import { SPONSOR } from '../messages'
 import { withIssue } from '../qb/issue'
 import { QB } from '../qb/messages'
+import { QBVIEW } from '../qb/view/messages'
 import { checkPublication, type PublicationRow as Publication } from '../publishing/api'
 import { missingItems, useMissingText } from '../publishing/missing'
 import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
@@ -48,6 +49,7 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   menu?: ReactNode }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
+  const { t: tView } = useTranslation(QBVIEW)
   const methodLabel = useRewardMethodShort()
   const versionName = useVersionName()
   const whenLabel = useWhenLabel()
@@ -137,11 +139,10 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
           </span>
         )} />
       {/* S10: one column width in every group (wide enough for 「还差 3 项」's items without leaving a character alone), so
-          「41 人答」, 「还没开始」 and 「还差 N 项」 line up. */}
+          「41 人合格」, 「还没开始」 and 「还差 N 项」 line up. 2026-12-15: the Takers who passed, the App's one number. */}
       {started
         ? <RowFigure testId="publication-answered" className={FIGURE}
-          value={t('rows.publication.answered', { count: n(p.completions) })}
-          label={t('rows.publication.passed', { count: n(p.passes) })} />
+          value={tView('passed', { count: p.passes })} />
         // P28 (S10-4, ⑦c): until the check answers, a grey placeholder, not 「草稿」.
         : draft && check.isPending
           ? <div className={cn('flex flex-col gap-1.5', FIGURE)} data-testid="publication-answered"

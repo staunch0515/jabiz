@@ -94,7 +94,7 @@ function OverviewSection({ o }: { o: Overview }) {
           hint={t('analytics.publication.completionsHint')} />
         <Metric testId="overview-in-progress" label={t('analytics.publication.inProgress')} value={n(o.inProgress)}
           hint={asOf ?? undefined} />
-        <Metric testId="overview-passes" label={t('analytics.publication.passes')} value={n(o.passes)} />
+        <Metric testId="overview-passes" label={t('analytics.publication.passes')} value={n(o.passed)} />
         <Metric testId="overview-winners" label={t('analytics.publication.winners')} value={n(o.winners)} />
         <Metric testId="overview-spent" label={t('analytics.publication.spent')} value={formatKudos(o.spent)}
           hint={t('analytics.publication.spentHint')} />

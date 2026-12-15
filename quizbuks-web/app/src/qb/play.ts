@@ -122,6 +122,8 @@ export interface FeedCard {
   gainNodes?: number | null
   gainAchievement?: string | null
   completions: number
+  /** 2026-12-15 (one-source audit §2.1): the Takers who passed it, the one number shown (「N 人合格」). */
+  passes: number
   sponsorName: string | null
   sponsorCompany: string | null
   sponsorAvatar: string | null
@@ -160,8 +162,8 @@ export const FEED_SORTS = {
   oldest: { field: 'startAt', asc: true },
   rewardHigh: { field: 'maxReward', asc: false },
   rewardLow: { field: 'maxReward', asc: true },
-  popular: { field: 'completions', asc: false },
-  quiet: { field: 'completions', asc: true },
+  popular: { field: 'passes', asc: false },
+  quiet: { field: 'passes', asc: true },
 } as const satisfies Record<string, Sort>
 
 export type FeedSort = keyof typeof FEED_SORTS
@@ -238,6 +240,7 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     gainNodes: row.gainNodes == null ? null : numberOf(row.gainNodes),
     gainAchievement: textOrNull(row.gainAchievement),
     completions: numberOf(row.completions),
+    passes: numberOf(row.passes),
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),
     sponsorAvatar: textOrNull(row.sponsorAvatar),
@@ -451,6 +454,8 @@ export interface PublicationView {
   issueNo?: number | null
   sponsorCountry: string | null
   completions: number
+  /** The Takers who passed it, as the home's card shows it. */
+  passes: number
   last1h: number
   last24h: number
   last7d: number
@@ -621,6 +626,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     issueNo: row.issueNo == null ? null : Number(row.issueNo),
     sponsorCountry: textOrNull(row.sponsorCountry),
     completions: numberOf(row.completions),
+    passes: numberOf(row.passes),
     last1h: numberOf(row.last1h),
     last24h: numberOf(row.last24h),
     last7d: numberOf(row.last7d),

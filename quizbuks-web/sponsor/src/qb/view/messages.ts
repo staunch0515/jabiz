@@ -9,6 +9,10 @@ import { BRAND } from '../brand'
 export const QBVIEW = 'qbview'
 
 const en = {
+  // 2026-12-15 (one-source audit §2.1): how many Takers passed a publication, the one text every page uses for it
+  // (the home's card, the start page, the Sponsor's rows, preview and figures, the Sponsor in the App). Board ⑦c:
+  // none yet reads 「还没有人合格」 (i18next takes `_zero` for 0).
+  passed_zero: 'Nobody has passed yet', passed_one: '{{count, number}} passed', passed_other: '{{count, number}} passed',
   products: {
     title: 'From the Sponsor',
     related: 'Related products',
@@ -56,7 +60,6 @@ const en = {
       minutes_one: '{{count}} minute left', minutes_other: '{{count}} minutes left',
     },
     ends: 'ends {{time}}',
-    answered_one: '{{count}} answered', answered_other: '{{count}} answered',
     invitedOnly: 'by invitation only',
     moreMaterials_one: '{{count}} more material', moreMaterials_other: '{{count}} more materials',
     moreProducts_one: '{{count}} more product', moreProducts_other: '{{count}} more products',
@@ -150,7 +153,7 @@ const en = {
     openVideoMode: 'Watch {{name}} in full screen',
     shareCopied: 'Link copied',
     shareFailed: 'The link could not be copied',
-    // Q121a (①): how long it is still open, what a prize is worth, who answered, the time limit, what passing lights.
+    // Q121a (①): how long it is still open, what a prize is worth, who passed, the time limit, what passing lights.
     left: { daysHours: '{{days}}d {{hours}}h left', days: '{{count}}d left', hours: '{{count}}h left',
       minutes: '{{count}}m left' },
     prizeValue: 'worth {{amount}}',
@@ -158,7 +161,6 @@ const en = {
     cashReward: 'Cash reward',
     // ①e: a quiz that pays nothing and lights nothing.
     noReward: 'No reward',
-    answeredBy: '{{count}} answered',
     timeLimitShort: '{{count}} min',
     timeLimitMinutes: 'Time limit {{count}} min',
     gains: { nodes_one: 'Lights {{count}} node', nodes_other: 'Lights {{count}} nodes',
@@ -167,6 +169,7 @@ const en = {
 }
 
 const zh: typeof en = {
+  passed_zero: '还没有人合格', passed_one: '{{count, number}} 人合格', passed_other: '{{count, number}} 人合格',
   products: {
     title: '发起方的商品',
     related: '相关商品',
@@ -208,7 +211,6 @@ const zh: typeof en = {
   start: {
     left: { days_one: '还剩 {{count}}天', days_other: '还剩 {{count}}天', hours_one: '还剩 {{count}}小时', hours_other: '还剩 {{count}}小时', minutes_one: '还剩 {{count}}分钟', minutes_other: '还剩 {{count}}分钟' },
     ends: '{{time}} 截止',
-    answered_one: '{{count}} 人已答', answered_other: '{{count}} 人已答',
     invitedOnly: '受邀才能答',
     moreMaterials_one: '还有 {{count}} 个资料', moreMaterials_other: '还有 {{count}} 个资料',
     moreProducts_one: '还有 {{count}} 件商品', moreProducts_other: '还有 {{count}} 件商品',
@@ -305,7 +307,6 @@ const zh: typeof en = {
     prizeValue: '值 {{amount}}',
     cashReward: '现金奖励',
     noReward: '没有奖励',
-    answeredBy: '{{count}} 人答过',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '答题时限 {{count}} 分钟',
     gains: { nodes_one: '点亮 {{count}} 个技能点', nodes_other: '点亮 {{count}} 个技能点', achievement: '成就「{{name}}」' },
@@ -313,6 +314,7 @@ const zh: typeof en = {
 }
 
 const ja: typeof en = {
+  passed_zero: 'まだ合格者はいません', passed_one: '{{count, number}}人が合格', passed_other: '{{count, number}}人が合格',
   products: {
     title: '主催者の商品',
     related: '関連商品',
@@ -354,7 +356,6 @@ const ja: typeof en = {
   start: {
     left: { days_one: 'あと{{count}}日', days_other: 'あと{{count}}日', hours_one: 'あと{{count}}時間', hours_other: 'あと{{count}}時間', minutes_one: 'あと{{count}}分', minutes_other: 'あと{{count}}分' },
     ends: '{{time}} 締め切り',
-    answered_one: '{{count}} 人が回答', answered_other: '{{count}} 人が回答',
     invitedOnly: '招待された人だけ',
     moreMaterials_one: 'ほかに {{count}} 件の資料', moreMaterials_other: 'ほかに {{count}} 件の資料',
     moreProducts_one: 'ほかに {{count}} 件の商品', moreProducts_other: 'ほかに {{count}} 件の商品',
@@ -451,7 +452,6 @@ const ja: typeof en = {
     prizeValue: '{{amount}}相当',
     cashReward: '現金の特典',
     noReward: '報酬なし',
-    answeredBy: '{{count}} 人が回答',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '制限時間 {{count}} 分',
     gains: { nodes_one: '{{count}} 個のノードを点灯', nodes_other: '{{count}} 個のノードを点灯', achievement: '実績「{{name}}」' },
