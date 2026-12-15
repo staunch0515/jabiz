@@ -89,9 +89,9 @@ const textOf = (value: unknown) => {
   return text && typeof text === 'object' && !Array.isArray(text) ? text as I18nText : null
 }
 
-export async function readEarnedHow(key: string, language: string): Promise<EarnedHow | null> {
-  const rows = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.earned,
-    { key: key.toLowerCase(), language: language.slice(0, 2) }, 1)
+/** In the interface language, which publicQuery sends as the request's (the one rule): no language parameter. */
+export async function readEarnedHow(key: string): Promise<EarnedHow | null> {
+  const rows = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.earned, { key: key.toLowerCase() }, 1)
   const row = rows[0]
   if (!row) return null
   const str = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null)

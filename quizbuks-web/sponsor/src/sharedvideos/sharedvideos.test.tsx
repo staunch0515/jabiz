@@ -8,7 +8,8 @@ import { useState } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../messages'
 import type { Asset } from '../assets/api'
-import { titleIn, titlesOf } from './api'
+import { titlesOf } from './api'
+import { textIn } from '../qb/text'
 import { sharedVideosMessages } from './messages'
 import { SharedVideoField, sharedVideoForeign } from './SharedVideoField'
 import { MySharedVideos, ShareVideoDialog } from './Sharing'
@@ -117,8 +118,8 @@ describe('shared videos in the sponsor console (F-S12)', () => {
   })
 
   it('reads titles in the reader\'s language and counts a foreign video as the server does', () => {
-    expect(titleIn(titlesOf(TITLE), 'ja-JP')).toBe('猫の動画')
-    expect(titleIn(titlesOf(TITLE), 'fr')).toBe('Cats')
+    expect(textIn(titlesOf(TITLE), 'ja-JP')).toBe('猫の動画')
+    expect(textIn(titlesOf(TITLE), 'fr')).toBe('Cats')
     expect(titlesOf('broken')).toEqual({})
     expect(sharedVideoForeign({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } as never)).toBe(true)
     expect(sharedVideoForeign({ url: 'https://www.bilibili.com/video/BV1GJ411x7h7' } as never)).toBe(false)

@@ -12,7 +12,7 @@ datasets:
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
   handle: { like: QbSponsorPage.handle, required: true, description: The page's handle (lowercase) }
-  languages: { kind: { type: text, maxLength: 20 }, description: "Q73c: as the page's: the language to show the products in" }
+  languages: { kind: { type: text, maxLength: 20 }, description: "No longer read (old clients may still send it): the texts and the cover are in the reader's interface language, :__language (the one rule, 2026-12-14)" }
 results:
   productId:   { from: QbSponsorProduct.productId }
   name:        { from: QbSponsorProduct.name }
@@ -51,6 +51,7 @@ JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = pr.{{QbSponsorProduct.u
 -- The visitor's language (the three languages, package 3): the first asked (a shared link's ?lang=, else the
 -- interface's), else the request's (:__language, 17zz61); a link's ?lang= is the interface language of such a request.
 CROSS JOIN LATERAL (
-    SELECT coalesce(nullif(split_part(CAST(:languages AS text), ',', 1), ''), CAST(:__language AS text)) AS lang) dl
+    SELECT CAST(:__language AS text) AS lang) dl
 WHERE p.{{QbSponsorPage.handle}} = :handle
+  AND (CAST(:languages AS text) IS NULL OR CAST(:languages AS text) IS NOT NULL)  -- read by old clients only; the reader's language is :__language
   AND pr.{{QbSponsorProduct.onPage}}

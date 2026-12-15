@@ -38,15 +38,18 @@ class NodeCertificatesTest {
     }
 
     @Test
-    void aDocumentShowsTheNameInItsLanguageThenEnglishThenAnyOther() {
+    void aDocumentShowsTheNameInItsLanguageElseAsItsAuthorWroteIt() {
+        // The three languages, package 3: the asked language, else the original (the map's owner's), never English by
+        // a fixed order.
         Map<String, String> names = new LinkedHashMap<>();
         names.put("zh", "诚信交易");
         names.put("en", "Fair dealing");
-        assertThat(CertificateProcesses.nameIn(names, "zh")).isEqualTo("诚信交易");
-        assertThat(CertificateProcesses.nameIn(names, "ja")).isEqualTo("Fair dealing");
-        assertThat(CertificateProcesses.nameIn(Map.of("ja", "公正な取引"), "en")).isEqualTo("公正な取引");
-        assertThat(CertificateProcesses.nameIn(Map.of("en", " "), "en")).isEmpty();
-        assertThat(CertificateProcesses.nameIn(null, "en")).isEmpty();
+        assertThat(CertificateProcesses.certificateName(names, "zh", "zh")).isEqualTo("诚信交易");
+        assertThat(CertificateProcesses.certificateName(names, "en", "zh")).isEqualTo("Fair dealing");
+        assertThat(CertificateProcesses.certificateName(names, "ja", "zh")).isEqualTo("诚信交易");
+        assertThat(CertificateProcesses.certificateName(Map.of("ja", "公正な取引"), "en", "ja")).isEqualTo("公正な取引");
+        assertThat(CertificateProcesses.certificateName(Map.of("en", " "), "en", "en")).isEmpty();
+        assertThat(CertificateProcesses.certificateName(null, "en", "zh")).isEmpty();
     }
 
     @Test

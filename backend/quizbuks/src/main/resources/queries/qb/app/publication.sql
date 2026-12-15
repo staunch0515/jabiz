@@ -314,9 +314,9 @@ SELECT
     -- Q73b: the texts in the language shown (the card's translations; the version's for its introduction and
     -- materials, a language without a material of its own showing the base's, which says it is the base's), else
     -- the card's own and the version's base.
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'name',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', dl.lang,
              c.{{QbPublicationCard.name}}) AS name,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'quizTitle',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', dl.lang,
              c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
     -- Q98b: the cover of the language shown, else the card's.
     coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
@@ -333,7 +333,9 @@ SELECT
     -- unblock each, and the start is not offered. The condition of qb.app.feed (block.BlockRules.blocks; BlockIT).
     c.{{QbPublicationCard.quizId}}         AS quizId,
     c.{{QbPublicationCard.videoProviderId}} AS videoProviderId,
-    (SELECT vp.{{QbSponsor.company}} FROM {{QbSponsor}} vp
+    (SELECT CASE WHEN vp.{{QbSponsor.companyUntranslated}} IS TRUE THEN vp.{{QbSponsor.company}}
+             ELSE qb_text(CAST(vp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                 vp.{{QbSponsor.company}}) END FROM {{QbSponsor}} vp
      WHERE vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}) AS videoProviderName,
     -- F-S13: whether its video is another's shared video: a horizontal one's exposure counts on this page
     -- (exposure.ExposureRules.othersVideo; qb.app.feed the same).
@@ -354,7 +356,7 @@ SELECT
     c.{{QbPublicationCard.language}}       AS language,
     coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}) AS languages,
     dl.lang                                AS displayLanguage,
-    CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'referralDescription' AS referralDescription,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'referralDescription', dl.lang, NULL) AS referralDescription,
     coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'translations' -> dl.lang -> 'texts' ->> 'intro',
              CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'intro') AS intro,
     (SELECT CAST(coalesce(jsonb_agg(coalesce(
@@ -378,16 +380,16 @@ SELECT
     c.{{QbPublicationCard.passScore}}      AS passScore,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', dl.lang,
              c.{{QbPublicationCard.redeemDescription}}) AS redeemDescription,
     -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', dl.lang,
              c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- P25 (board ②): the series and issue under the sponsor's name, "一叶一山 · 第 3 期" (none: the slogan).
     c.{{QbPublicationCard.series}}         AS series,
     c.{{QbPublicationCard.issueNo}}        AS issueNo,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', dl.lang,
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
     c.{{QbPublicationCard.audience}}       AS audience,
     (inv.{{QbInvitation.invitationId}} IS NOT NULL) AS invited,

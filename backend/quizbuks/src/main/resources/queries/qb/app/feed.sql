@@ -209,12 +209,12 @@ WITH official AS (
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
     -- Q73b: the texts in the language shown (the card's translations), else the card's own.
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'name',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', dl.lang,
              c.{{QbPublicationCard.name}}) AS name,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'quizTitle',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', dl.lang,
              c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
     -- Q113b-1: the beginning of the introduction (publishing.IntroLeads), for the home's post.
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'introLead',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'introLead', dl.lang,
              c.{{QbPublicationCard.introLead}}) AS introLead,
     -- Q98b: the cover of the language shown, else the card's.
     coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
@@ -234,7 +234,10 @@ SELECT
     -- provider (none without a shared video), with the provider's company to name it.
     c.{{QbPublicationCard.quizId}}         AS quizId,
     c.{{QbPublicationCard.videoProviderId}} AS videoProviderId,
-    vp.{{QbSponsor.company}}               AS videoProviderName,
+    -- In the interface language, else as written (the one rule; package 3).
+    CASE WHEN vp.{{QbSponsor.companyUntranslated}} IS TRUE THEN vp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(vp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             vp.{{QbSponsor.company}}) END AS videoProviderName,
     -- F-S13: whether its video is another's shared video (the provider is not the publisher): its exposures count, in
     -- the vertical mode when vertical, on the start page otherwise (exposure.ExposureRules.othersVideo).
     (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
@@ -257,7 +260,7 @@ SELECT
     c.{{QbPublicationCard.language}}       AS language,
     c.{{QbPublicationCard.languages}}      AS languages,
     dl.lang                                AS displayLanguage,
-    CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'referralDescription' AS referralDescription,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'referralDescription', dl.lang, NULL) AS referralDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
     -- Q119d: with prompts, the custom items of the publication's conditions the caller has not answered.
     CASE WHEN CAST(:prompts AS boolean) IS TRUE
@@ -281,14 +284,14 @@ SELECT
          END AS customKeys,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', dl.lang,
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
     -- Q121a (①): a prize to collect, in the language shown; the card names it by its first sentence.
     CASE WHEN c.{{QbPublicationCard.rewardMethod}} = 'OFFLINE_REDEEM'
-         THEN coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+         THEN qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', dl.lang,
                        c.{{QbPublicationCard.redeemDescription}}) END AS redeemDescription,
     -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', dl.lang,
              c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- Q121a (①, the requester 2026-12-03): what passing lights: the node the publication is bound to, while the caller
     -- has not lit it (the lighting that follows on its own is the graph's to say, ⑱), and the achievement or certificate

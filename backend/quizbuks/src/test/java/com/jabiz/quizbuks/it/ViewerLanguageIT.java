@@ -132,12 +132,11 @@ class ViewerLanguageIT extends PayoutItSupport {
         return (List<Map<String, Object>>) page.get("items");
     }
 
-    /** The public Sponsor page's company, as a visitor asking for {@code languages} gets it. */
+    /** The public Sponsor page's company, as a visitor whose interface is {@code language} gets it. */
     @SuppressWarnings("unchecked")
-    private Object pageCompany(String handle, String languages) {
-        Map<String, Object> page = client.get().uri("/api/public/queries/qb.public.sponsor-page?p.handle=" + handle
-                + "&p.languages=" + languages)
-            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+    private Object pageCompany(String handle, String language) {
+        Map<String, Object> page = client.get().uri("/api/public/queries/qb.public.sponsor-page?p.handle=" + handle)
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language).exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         return ((List<Map<String, Object>>) page.get("items")).getFirst().get("company");
     }
 
@@ -189,7 +188,7 @@ class ViewerLanguageIT extends PayoutItSupport {
     /**
      * Package 3: the rest of what a taker reads of a quiz, its prize and its Sponsor follows the interface language
      * too, else the original: the record of answers, the Kudos ledger and the prize list (the company there was always
-     * the one written), and the public share page, where a link's ?lang= is the visitor's language.
+     * the one written), and the public share page, in the visitor's interface language (a link's ?lang= no longer picks it).
      */
     @Test
     void theTakersListsAndTheSharePageNameTheQuizAndTheCompanyInTheirLanguage() {
@@ -219,7 +218,8 @@ class ViewerLanguageIT extends PayoutItSupport {
                     assertThat(row.get("name")).as(language).isEqualTo(name);
                     assertThat(row.get("sponsorCompany")).as(language).isEqualTo(company);
                 });
-            // Signed out: the interface's language, or a share link's ?lang= (the page passes it as language).
+            // Signed out: the interface's language; a share link's ?lang= (old clients still pass it as language)
+            // no longer picks the texts (the one rule, 2026-12-14).
             assertThat(publicRows("qb.public.publication", "p.publicationId=" + publicationId, language))
                 .singleElement().satisfies(row -> {
                     assertThat(row.get("name")).as(language).isEqualTo(name);
@@ -227,7 +227,7 @@ class ViewerLanguageIT extends PayoutItSupport {
                 });
             assertThat(publicRows("qb.public.publication", "p.publicationId=" + publicationId + "&p.language="
                 + language, "zh")).singleElement()
-                .satisfies(row -> assertThat(row.get("name")).as("?lang=" + language).isEqualTo(name));
+                .satisfies(row -> assertThat(row.get("name")).as("?lang=" + language).isEqualTo("云岭的茶"));
         }
     }
 

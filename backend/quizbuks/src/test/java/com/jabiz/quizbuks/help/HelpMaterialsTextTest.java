@@ -53,6 +53,16 @@ class HelpMaterialsTextTest {
     }
 
     @Test
+    void aTextMissingInTheLanguageIsGivenAsItsAuthorWroteItNotInAFixedOrder() {
+        // The three languages, package 3: the FAQ written in Chinese and English reads, in Japanese, in the platform's
+        // original Chinese (not English first); the legal texts keep their English (board ㊺).
+        String ja = HelpMaterialsText.build(QbHelp.APP, "ja", Map.of("zh", "学者手册", "en", "Taker manual"), FAQS,
+            LEGAL);
+        assertThat(ja).contains("学者手册", "怎样提现？", "打开我的学分。", "(not available in this language; given in Simplified Chinese)",
+            "テイカーの規約", "What we keep").doesNotContain("Taker manual", "How do I withdraw?");
+    }
+
+    @Test
     void theSponsorsSnapshotHasTheirsAndSaysWhatIsNotPublished() {
         String ja = HelpMaterialsText.build(QbHelp.SPONSOR, "ja", null, FAQS, LEGAL);
         assertThat(ja).contains("(No manual has been published yet.)", "How do I publish?", "ウィザードを使います。",

@@ -87,12 +87,8 @@ export function titlesOf(value: unknown): Record<string, string> {
   }
 }
 
-/** The title in the reader's language, else English, else any. */
-export function titleIn(titles: Record<string, string>, language: string): string {
-  const short = language.split('-')[0]
-  return titles[short] || titles.en || Object.values(titles).find((title) => !!title) || ''
-}
-
+// A title is read through qb/text.ts (`textIn`): a share has it in every language of the platform (all required),
+// so the reader's is always there.
 const topicsOf = (value: unknown): string[] =>
   typeof value === 'string' && value !== '' ? value.split(',').filter((code) => code !== '') : []
 

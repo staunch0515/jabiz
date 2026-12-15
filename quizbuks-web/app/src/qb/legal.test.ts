@@ -1,7 +1,7 @@
-import { configureClient } from '@jabiz/client'
+import { configureClient, i18n } from '@jabiz/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { LEGAL_ORIGINAL, learnServerClock, legalKindOf, legalPath, minuteNow, pickText, readMyConsents, resetServerClock,
-  serverNow } from './legal'
+import { LEGAL_ORIGINAL, learnServerClock, legalKindOf, legalPath, minuteNow, pickText, publicQuery, readMyConsents,
+  resetServerClock, serverNow } from './legal'
 import { acceptedVersions } from './TermsAgreement'
 
 describe('the legal texts', () => {
@@ -104,5 +104,24 @@ describe('the caller\'s standing', () => {
     expect(learnServerClock(null, 0, 0)).toBe(false)
     expect(learnServerClock('not a date', 0, 0)).toBe(false)
     expect(serverNow(5)).toBe(5)
+  })
+})
+
+describe('a public template', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('is asked in the interface language, not the browser\'s, as the server shows each text in it (the one rule)', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    const before = i18n.language
+    await i18n.changeLanguage('ja')
+    try {
+      await publicQuery('qb.public.faq', { audience: 'APP' })
+    } finally {
+      await i18n.changeLanguage(before)
+    }
+    const [input, init] = fetched.mock.calls[0]
+    const headers = new Headers(input instanceof Request ? input.headers : (init as RequestInit | undefined)?.headers)
+    expect(headers.get('Accept-Language')).toBe('ja')
   })
 })

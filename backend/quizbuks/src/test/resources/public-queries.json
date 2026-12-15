@@ -215,13 +215,8 @@
     },
     "results" : {
       "answer" : {
-        "format" : "markdown",
-        "kindId" : "jabiz.i18n-text",
-        "locales" : [ "zh", "ja", "en" ],
-        "maxLength" : 10000,
-        "multiline" : true,
-        "requiredLanguages" : [ "en" ],
-        "type" : "custom"
+        "multiline" : false,
+        "type" : "text"
       },
       "category" : {
         "allowedValues" : [ "ACCOUNT", "QUIZ_RULES", "REWARDS", "OTHER", "ONBOARDING", "PUBLISHING", "BILLING", "START", "QUIZZES", "PUBLISH", "SKILLS", "TAKERS", "MONEY", "COMPANY" ],
@@ -233,13 +228,8 @@
         "urn" : "urn:jabiz:entity:quizbuks:faq-entry"
       },
       "question" : {
-        "format" : "plain",
-        "kindId" : "jabiz.i18n-text",
-        "locales" : [ "zh", "ja", "en" ],
-        "maxLength" : 300,
         "multiline" : false,
-        "requiredLanguages" : [ "en" ],
-        "type" : "custom"
+        "type" : "text"
       },
       "seq" : {
         "precision" : 6,

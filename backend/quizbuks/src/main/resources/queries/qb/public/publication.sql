@@ -17,7 +17,7 @@ params:
   publicationId: { like: QbPublicationCard.publicationId, required: true, description: The publication }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the visitor's address is in mainland China, as GET /api/client/region said" }
   at: { kind: { type: temporal, role: EVENT_TIME }, description: "F-S11: the visitor's now (rounded to the minute), for the exceptions' last day" }
-  language: { kind: { type: text, maxLength: 2 }, description: "Q115: the visitor's language (ja, zh, en; a share link's ?lang= else the interface's): the texts and the cover in it when the card has them, else its own" }
+  language: { kind: { type: text, maxLength: 2 }, description: "No longer read (old clients may still send it): the texts and the cover are in the reader's interface language, :__language (the one rule, 2026-12-14)" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
   name:           { from: QbPublicationCard.name }
@@ -49,13 +49,13 @@ list:
 -- paused or ended publication is no row. Live is the server's state (the minute's job ends it), not the visitor's
 -- clock. Who may start it (the regions, the budget, the winners, one attempt per taker) is decided after signing in,
 -- by the app's own page and QB_ATTEMPT_START.
--- The three languages, package 3: every text in the visitor's language (:language, the share link's ?lang= else the
--- interface's; else the request's, :__language of 17zz61), else as its author wrote it (qb_text, V176).
+-- The three languages, package 3: every text in the reader's interface language (the request's,
+-- :__language of 17zz61; a share link's ?lang= no longer picks it, the one rule of 2026-12-14), else as its author wrote it (qb_text, V176).
 SELECT
     c.{{QbPublicationCard.publicationId}} AS publicationId,
-    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text),
         CAST(c.{{QbPublicationCard.name}} AS text)) AS name,
-    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text),
         CAST(c.{{QbPublicationCard.quizTitle}} AS text)) AS quizTitle,
     c.{{QbPublicationCard.kind}}          AS kind,
     c.{{QbPublicationCard.startAt}}       AS startAt,
@@ -68,21 +68,21 @@ SELECT
     c.{{QbPublicationCard.maxReward}}     AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod,
     -- Q115: the cover of the visitor's language, else the card's (as qb.app.feed picks it for the language shown).
-    coalesce(CASE CAST(:language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
+    coalesce(CASE CAST(:__language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
                  WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}} WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END,
              c.{{QbPublicationCard.cover}}) AS cover,
-    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', CAST(:__language AS text),
         CAST(c.{{QbPublicationCard.redeemDescription}} AS text)) AS redeemDescription,
-    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', CAST(:__language AS text),
         CAST(c.{{QbPublicationCard.prizeName}} AS text)) AS prizeName,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
-    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', CAST(:__language AS text),
         CAST(c.{{QbPublicationCard.digitalDescription}} AS text)) AS digitalDescription,
     -- Q75: the video must be watched before answering (shown before signing in), and how long it is.
     c.{{QbPublicationCard.watchRequired}} AS watchRequired,
     c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec,
     CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
-         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
              sp.{{QbSponsor.company}}) END AS sponsorCompany,
     -- Q60a: the sponsor's published page, which the sponsor's name links to.
     pg.{{QbSponsorPage.handle}}           AS sponsorHandle,
@@ -103,6 +103,7 @@ FROM {{QbPublicationCard}} c
 LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
 LEFT JOIN {{QbSponsorPage}} pg ON pg.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 WHERE c.{{QbPublicationCard.publicationId}} = :publicationId
+  AND (CAST(:language AS text) IS NULL OR CAST(:language AS text) IS NOT NULL)  -- read by old clients only; the reader's language is :__language
   -- F-S2d: nobody is signed in, so a publication bound to a node with prerequisites (nodes to be lit before
   -- answering) is not shown; one bound to a node without them is (tree.TreeLights#visible, for a person).
   AND (c.{{QbPublicationCard.treeNodeId}} IS NULL OR NOT EXISTS (

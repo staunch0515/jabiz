@@ -21,6 +21,12 @@ public final class QbTexts {
      */
     public static final String PLATFORM_ORIGINAL = "zh";
 
+    /**
+     * The language the legal texts govern in where the reader's is missing: English, noted, the confirmed exception
+     * to the one rule (board ㊺; the apps' {@code LEGAL_ORIGINAL}).
+     */
+    public static final String LEGAL_ORIGINAL = "en";
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final TypeReference<Map<String, Object>> OBJECT = new TypeReference<>() {};
 
