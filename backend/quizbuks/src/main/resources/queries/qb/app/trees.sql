@@ -1,8 +1,9 @@
 /*---
 id: qb.app.trees
 description: "F-S3: the knowledge graphs in effect the caller's \"my graphs\" lists: the platform's graphs Takers light, and each Sponsor's graph the caller has lit a node of or answered a publication bound to, with how many of its nodes the caller has lit"
-entities: [QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbSponsor, QbSponsorPage]
+entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbSponsor, QbSponsorPage]
 datasets:
+  SysParam: urn:jabiz:dataset:now:SysParam
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
@@ -23,6 +24,7 @@ results:
   sponsorCompany: { from: QbSponsor.company }
   sponsorAvatar: { from: QbSponsor.avatar }
   sponsorHandle: { from: QbSponsorPage.handle }
+  officialOwner: { kind: { type: bool } }
   name:        { kind: { type: text } }
   description: { kind: { type: text } }
   kind:        { from: QbTreeVersion.kind }
@@ -63,6 +65,10 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
         WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}} AND s.{{QbSponsor.reviewStatus}} = 'APPROVED') AS sponsorAvatar,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = t.{{QbTree.ownerId}}) AS sponsorHandle,
+       -- Q126: the official Sponsor's map (qb.achievement.official-owner), drawn by the platform's mark as its quizzes.
+       (t.{{QbTree.ownerKind}} = 'SPONSOR' AND lower(t.{{QbTree.ownerId}}) = (
+            SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) FROM {{SysParam}} op
+            WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner')) IS TRUE AS officialOwner,
        CAST(v.{{QbTreeVersion.name}} AS text) AS name, CAST(v.{{QbTreeVersion.description}} AS text) AS description,
        v.{{QbTreeVersion.kind}} AS kind,
        (SELECT count(*) FROM {{QbTreeNode}} n

@@ -1,7 +1,6 @@
 import { cn } from '@jabiz/ui'
 import { Banknote, Gift, Share, Ticket, Timer, Users, type LucideIcon } from 'lucide-react'
 import { KudosIcon } from './icons'
-import { sponsorBackground } from '../avatarColour'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatKudos } from '../kudos'
@@ -10,6 +9,7 @@ import { sponsorPagePath } from '../page'
 import { Link } from '../router'
 import { LazyImage } from './LazyImage'
 import { QBVIEW } from './messages'
+import { SponsorPicture } from './SponsorPicture'
 import { VideoPlayer } from './VideoPlayer'
 import { VideoPoster } from './VideoPoster'
 import { useVideoFailed } from '../videoFailures'
@@ -218,13 +218,10 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   )
   // Q64, Q66: the sponsor's page, when it is published (the app's own route; the preview leads nowhere).
   const sponsorPage = href && card.sponsorHandle ? sponsorPagePath(card.sponsorHandle) : null
-  const initial = (sponsor ?? card.name).trim().charAt(0).toUpperCase()
-  const avatar = card.sponsorAvatar
-    ? <LazyImage fileId={card.sponsorAvatar} variant="w128" alt="" className="size-10 rounded-full" />
-    : <span aria-hidden data-testid="sponsor-initial"
-      className={cn(sponsorBackground(sponsor ?? card.name), 'text-qb-avatar-foreground flex size-10 items-center justify-center rounded-full text-sm font-bold')}>
-      {initial}
-    </span>
+  // Q126: the official Sponsor's post is headed with the platform's mark, as its page; a blank name falls back to
+  // the quiz's for the letter (never an empty circle).
+  const avatar = <SponsorPicture avatar={card.sponsorAvatar} name={sponsor?.trim() ? sponsor : card.name}
+    official={card.officialPublisher === true} />
   // ①: the name whole on a line of its own, the progress tag after it; the introduction under it, two lines at most.
   const text = (
     <>

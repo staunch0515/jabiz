@@ -242,15 +242,16 @@ public final class AttemptResults {
         }
         Object passed = attempt.get("passed");
         ctx.put(OUTPUT, new ResultOutput(String.valueOf(attempt.id()), PlaySteps.uuid(attempt.get("publicationId")),
-            card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.cardText(card,
-                attempt.get("language"), com.jabiz.quizbuks.publishing.PublicationLanguages.NAME), attempt.get("status"), snapshot.kind(), PlaySteps.instant(attempt.get("deadline")), ctx.opTime(),
+            // The name in the interface language (2026-12, one rule), not the one the attempt was answered in.
+            card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card,
+                ctx.request().locale(), com.jabiz.quizbuks.publishing.PublicationLanguages.NAME), attempt.get("status"), snapshot.kind(), PlaySteps.instant(attempt.get("deadline")), ctx.opTime(),
             number(attempt.get("score")), number(attempt.get("fullScore")), passScore,
             passed == null ? null : Boolean.TRUE.equals(passed) || "true".equals(String.valueOf(passed)),
             attempt.get("reward") == null ? null : PlaySteps.money(attempt.get("reward")),
             attempt.get("rewardStatus"), questions, result,
             card == null || card.get("rewardMethod") == null ? RewardMethod.PLATFORM : card.get("rewardMethod"),
-            cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, attempt)),
-            digital(first(ctx, DIGITAL), company(ctx), prizeName(card, attempt)), PlaySteps.instant(attempt.get("startedAt")),
+            cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, ctx.request().locale())),
+            digital(first(ctx, DIGITAL), company(ctx), prizeName(card, ctx.request().locale())), PlaySteps.instant(attempt.get("startedAt")),
             PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx),
             finished ? number(attempt.get("rightCount")) : null, provisional,
             provisional && Retakes.open(card, ctx.opTime())));
@@ -328,10 +329,13 @@ public final class AttemptResults {
             .toList();
     }
 
-    /** Q123e: the card's prize name in the attempt's language (none before Q123e: the page takes the description's). */
-    static String prizeName(EntityInstance card, EntityInstance attempt) {
-        return card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.cardText(card,
-            attempt.get("language"), com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
+    /**
+     * Q123e: the card's prize name in the language shown to the reader (none before Q123e: the page takes the
+     * description's).
+     */
+    static String prizeName(EntityInstance card, java.util.Locale reader) {
+        return card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card,
+            reader, com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
     }
 
     private static String text(Object value) {

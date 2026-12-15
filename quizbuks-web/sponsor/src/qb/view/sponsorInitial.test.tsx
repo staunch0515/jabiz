@@ -30,6 +30,19 @@ describe('a Sponsor\'s initial (T5: one solid colour per Sponsor on every page)'
   })
 })
 
+describe('the official Sponsor\'s picture (Q126: one source on every page)', () => {
+  it('is the platform\'s mark, never a letter, whatever the avatar', () => {
+    render(<SponsorPicture avatar={null} name="好好学习吧" official />)
+    expect(screen.getByTestId('brand-mark')).toHaveClass('size-10', 'shrink-0')
+    expect(screen.queryByTestId('sponsor-initial')).toBeNull()
+  })
+
+  it('a blank name has no letter to show (the callers fall back to the quiz\'s name)', () => {
+    render(<SponsorPicture avatar={null} name="  " />)
+    expect(screen.getByTestId('sponsor-initial')).toHaveTextContent('')
+  })
+})
+
 describe('the 学分 icon (boards ⑭ ⑯)', () => {
   it('is the board\'s circle with a P-like mark', () => {
     const { container } = render(<KudosIcon />)

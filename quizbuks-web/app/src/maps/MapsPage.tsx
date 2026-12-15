@@ -177,7 +177,7 @@ function MapTabs({ maps, chosen }: { maps: MapSummary[]; chosen: string }) {
                   aria-current={map.treeId === chosen ? 'true' : undefined} data-testid="map-all-item"
                   data-tree={map.treeId}
                   className="border-border hover:bg-accent/60 flex min-h-14 w-full items-center gap-3 border-b px-4 py-2 text-left">
-                  <SponsorPicture avatar={map.sponsorAvatar} name={ownerName(map)} />
+                  <SponsorPicture avatar={map.sponsorAvatar} name={ownerName(map)} official={officialMap(map)} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[15px] font-bold">{pickText(map.name, i18n.language).text}</span>
                     <span className="text-muted-foreground text-[13px]">{ownerName(map)}</span>
@@ -193,6 +193,11 @@ function MapTabs({ maps, chosen }: { maps: MapSummary[]; chosen: string }) {
   )
 }
 
+/** Q126: the platform's maps and the official Sponsor's are drawn by the platform's mark, as their quizzes. */
+function officialMap(map: MapSummary): boolean {
+  return map.ownerKind === 'PLATFORM' || map.officialOwner === true
+}
+
 function ownerName(map: MapSummary): string {
   if (map.ownerKind === 'PLATFORM') return brandNameIn(i18n.language)
   return map.sponsorCompany ?? ''
@@ -206,7 +211,7 @@ function MapOwner({ map }: { map: MapSummary }) {
     : t('maps.lit', { lit: map.litNodes, left: Math.max(0, map.nodes - map.litNodes) })
   const body = (
     <>
-      <SponsorPicture avatar={map.sponsorAvatar} name={name} />
+      <SponsorPicture avatar={map.sponsorAvatar} name={name} official={officialMap(map)} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] font-bold">{name}</span>
         <span className="text-muted-foreground text-[13px]" data-testid="map-progress">{progress}</span>

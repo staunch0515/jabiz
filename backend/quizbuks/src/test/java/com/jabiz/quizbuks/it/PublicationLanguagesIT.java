@@ -136,15 +136,25 @@ class PublicationLanguagesIT extends PlayItSupport {
             .containsExactly("法国的首都？", "日本的首都？");
         clock.advance(Duration.ofSeconds(1));
         assertThat(submit(mei, attemptId, answers(true, true))).containsEntry("score", 5);
-        Map<String, Object> result = run("QB_ATTEMPT_RESULT", mei, body("attemptId", attemptId));
+        Map<String, Object> result = runIn("QB_ATTEMPT_RESULT", mei, body("attemptId", attemptId), "zh");
         assertThat(result).containsEntry("name", "世界各国的首都");
         assertThat((List<Map<String, Object>>) result.get("questions")).extracting(q -> q.get("stem"))
             .containsExactly("法国的首都？", "日本的首都？");
+        // Its name follows the interface language afterwards (2026-12, one rule): answered in Chinese, read in English
+        // it is the English name; in Japanese, which it does not offer, its main language's.
+        assertThat(runIn("QB_ATTEMPT_RESULT", mei, body("attemptId", attemptId), "en"))
+            .containsEntry("name", "Capitals of the world");
+        assertThat(runIn("QB_ATTEMPT_RESULT", mei, body("attemptId", attemptId), "ja"))
+            .containsEntry("name", "世界各国的首都");
 
-        // The taker's history names it in the attempt's language (Q73b-3), and finds it by that name.
-        assertThat(items("qb.app.history", mei, Map.of("params", Map.of("q", "各国"), "limit", 10)))
+        // The taker's history names it in the interface language, and finds it by its name in either language.
+        assertThat(itemsIn("qb.app.history", mei, Map.of("params", Map.of("q", "各国"), "limit", 10), "zh"))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("name", "世界各国的首都")
                 .containsEntry("quizTitle", "首都"));
+        assertThat(itemsIn("qb.app.history", mei, Map.of("params", Map.of("q", "各国"), "limit", 10), "en"))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("name", "Capitals of the world"));
+        assertThat(itemsIn("qb.app.history", mei, Map.of("params", Map.of("q", "Capitals of"), "limit", 10), "ja"))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("name", "世界各国的首都"));
 
         // Without a language an attempt takes the main one; English is the base's text.
         String ren = taker(newTaker(unique("t-q73b-ren"), "JP"));

@@ -110,6 +110,8 @@ function Playing({ started }: { started: Started }) {
     // T3: the company (or, for the platform's own quizzes, the brand), as on every other page; never the contact person.
     ? { sponsorName: sponsorShown(publication.data, i18n.language) ?? '',
       sponsorAvatar: publication.data.treeOwnerKind === 'PLATFORM' ? null : publication.data.sponsorAvatar ?? null,
+      // Q126: the platform's mark, as the quiz's page and its result page head it (never a letter).
+      official: publication.data.treeOwnerKind === 'PLATFORM' || publication.data.officialPublisher === true,
       title: publication.data.name }
     : null
   const [leaving, setLeaving] = useState(false)
