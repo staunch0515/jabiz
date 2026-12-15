@@ -58,6 +58,13 @@
 - 数字奖品池（码池）：「还没有码。加载码后，学者合格时自动发出一个。」不放按钮（加载码的表单就在上面）。
 - 其余画板不变。
 
+**需求方 2026-12-16 说明收进 ⓘ（「发起方页面中的所有功能说明的部分都改成一个字母i图标，鼠标悬停再显示这个说明」；例外「照旧直接显示」）**：版本 `1797375466-aced`。新增规则画板 **S0i 说明收进 ⓘ**（`InfoTips.dc.html`），并按它改了各发起方画板：
+- 收进 ⓘ：栏下的灰字提示、页面与区块标题下的介绍、解释按钮做什么的一行。ⓘ 紧跟标题、栏名或按钮文字的同一行末尾；悬停、键盘聚焦（Tab）或点按（手机）显示，原文一字不改。
+- 照旧直接显示：出错提示；会挡住操作的警告（余额不足、「用英文的学者看不到：…」、还不能提交的原因、删除账户的后果、密码规则）；空列表的说明（S8e）。数据、状态、发起方自己写的内容、条款与邮件正文不动。
+- 样子：18px 圆圈、斜体 i；气泡在图标下方，最宽 320px，亮色深底白字、暗色反过来；各数值见 S0i。栏名旁的 ⓘ 不能成为 `<label>` 的控件（点栏名照旧聚焦输入框）。
+- 改过的画板：Account、Achievements、Apply、Benefits、CashLimit、Company、Conversations、CustomItems、Empty（S8 示例的页面介绍）、Invites、Library、MailServer、Money、Notices、OnboardForm、OnboardFormI18n、OnboardTerms、OnboardWaiting、Prizes、PrizesPaySend、Products、PubEdit、PubEditCheck、PubEditReward（S11r）、PubLive、PublicPage、Publications、QuizEdit、QuizEditTranslate、Quizzes、S33i、SignIn、SignInRefused、SignUp、Skills、SkillsNewMap、SponsorGate、Staff、Transactions。没有说明可收的：Help、Home、Nav、Preview、Trial。运营商页面（OperatorLimit / Recruit / Review）、S0 清单、Sitemap、Mail 不在此列。
+- 这一版取代上面各段里这些画板的旧版本；其他内容不变。
+
 需求方确认过的发起方页面原型（Design 类 artifact 的画板）是约定，规则同 `docs/quizbuks/prototypes.md` 与 `backend/quizbuks/CLAUDE.md` §5 第一条：开发以登记的版本为准；登记的画板冻结，改动须需求方同意、重新确认，并在这里更新版本与日期（旧行不删，划掉后加新行）。
 
 artifact：发起方页面原型 `41HV3zq4YMVVomUoP9r9zM`（https://claude.ai/artifact/41HV3zq4YMVVomUoP9r9zM，负责会话：发起方页面原型）。画布页「发起方页面（方向 A 案头）」；页「未选的方向 B、C」只作参照，不登记。
