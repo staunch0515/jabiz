@@ -52,7 +52,7 @@ describe('counts of people at zero (⑦c rule 2)', () => {
     expect(said('zh', 'referral.page.noneCame')).toBe('还没有朋友经你的链接来')
     expect(said('ja', 'referral.page.noneCame')).toBe('まだあなたのリンクから来た友だちはいません')
     expect(said('en', 'referral.page.noneCame')).toBe('No friend has come through your links yet')
-    expect(said('zh', 'detail.prizesGone')).toBe('奖品已发完，仍可答题，只是没有这份奖励。')
+    expect(said('zh', 'detail.prizesGone')).toBe('奖品已发完，仍可挑战，只是没有这份奖励。')
     expect(said('ja', 'detail.prizesGone')).toBe('賞品の配布は終了しました。挑戦はできますが、この賞品はもらえません。')
     expect(said('en', 'detail.prizesGone')).toBe('All prizes are gone. You can still take the challenge, only without this reward.')
   })

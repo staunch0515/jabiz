@@ -1570,7 +1570,7 @@ const zh: typeof en = {
     answered: '你已参加过此知识问答。每人只有一次机会。',
     seeResult: '查看结果',
     retakeNote: '上次没合格，可以再挑战。',
-    prizesGone: '奖品已发完，仍可答题，只是没有这份奖励。',
+    prizesGone: '奖品已发完，仍可挑战，只是没有这份奖励。',
     retake: '再挑战',
     unavailable: '现在不接受新的答题',
     notMatched: '这个知识问答面向资料符合发起方条件的人。完善你的资料后，也许就能回答。',

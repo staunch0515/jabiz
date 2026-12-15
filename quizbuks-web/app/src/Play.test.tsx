@@ -1712,7 +1712,7 @@ describe('a publication\'s page', () => {
       render(<App />)
       const start = await screen.findByTestId('detail-start')
       const note = screen.getByTestId('detail-prizes-gone')
-      expect(note).toHaveTextContent(/^奖品已发完，仍可答题，只是没有这份奖励。$/)
+      expect(note).toHaveTextContent(/^奖品已发完，仍可挑战，只是没有这份奖励。$/)
       expect(note.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('奖品已发完')
       await userEvent.click(start)
