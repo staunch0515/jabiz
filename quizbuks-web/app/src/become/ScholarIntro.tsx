@@ -95,7 +95,9 @@ export function ScholarIntro({ country }: { country: string | null }) {
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="truncate text-[15px]">{quiz.name}</b>
-              <span className="text-muted-foreground text-[12.5px]">{t('become.scholar.quizMeta', { brand, count })}</span>
+              {/* The quiz's Sponsor, as every quiz row names it (the official one by its company, v277's rule). */}
+              <span className="text-muted-foreground text-[12.5px]">
+                {t('become.scholar.quizMeta', { brand: sponsorShown(quiz) ?? brand, count })}</span>
             </span>
             <ChevronRight aria-hidden data-testid="row-more" className="text-muted-foreground size-[18px] shrink-0" />
           </Link>

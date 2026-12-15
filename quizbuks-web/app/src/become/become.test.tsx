@@ -151,7 +151,7 @@ describe('㊹ 先成为学者', () => {
     expect(screen.queryByTestId('scholar-intro-node')).toBeNull()
     expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('成为学者')
     expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('2:10')
-    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('好好学习吧 · 5 题')
+    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('好好学习吧平台官方 · 5 题')
     expect(within(screen.getByTestId('scholar-intro-video')).getByTestId('row-more')).toBeInTheDocument()
     expect(screen.getByTestId('scholar-intro-guest')).toHaveTextContent('还没成为学者也可以先看看')
     expect(screen.getByTestId('scholar-intro-start')).toHaveTextContent('开始挑战')
