@@ -65,14 +65,31 @@ class QbFirstLaunchChecksTest {
             new FirstLaunchConfig.Files() {
                 @Override
                 public byte[] read(String relativePath) {
-                    return template().getBytes(StandardCharsets.UTF_8);
+                    return (relativePath.endsWith(".md") ? NOTICE_TEXT.getOrDefault(relativePath, "")
+                        : template()).getBytes(StandardCharsets.UTF_8);
                 }
 
                 @Override
                 public boolean exists(String relativePath) {
-                    return relativePath.endsWith("package.json");
+                    return relativePath.endsWith("package.json") || NOTICE_TEXT.containsKey(relativePath);
                 }
             });
+    }
+
+    /** The AI notice's files the test configurations have. */
+    private static final Map<String, String> NOTICE_TEXT = Map.of("legal/ai-notice.ja.md", "## 第1条\n本文。",
+        "legal/ai-notice.en.md", "## 1.\nText.", "legal/placeholder.en.md", "> [TEST PLACEHOLDER] Not a text.");
+
+    /** A written AI notice in Japanese and English (production refuses a run without one). */
+    private static Map<String, Object> aiNotice() {
+        return Map.of("title", Map.of("ja", "AI 利用に関する説明", "en", "AI notice"),
+            "body", Map.of("ja", "legal/ai-notice.ja.md", "en", "legal/ai-notice.en.md"));
+    }
+
+    private static Map<String, Object> withNotice(Map<String, Object> document) {
+        Map<String, Object> copy = new LinkedHashMap<>(document);
+        copy.putIfAbsent("aiNotice", aiNotice());
+        return copy;
     }
 
     private static Map<String, Object> publication(String name, String method, String end) {
@@ -370,7 +387,9 @@ class QbFirstLaunchChecksTest {
 
     private static List<QbFirstLaunchChecks.Problem> check(Map<String, Object> document, String pkg,
         boolean production) {
-        FirstLaunchConfig config = config(document, List.of(
+        // Production refuses a run without the AI notice's text (aiNoticeIsWrittenOnProduction); the other cases
+        // have one.
+        FirstLaunchConfig config = config(production ? withNotice(document) : document, List.of(
             new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja", List.of("QB_ADMIN_SUPER", "QB_OPERATOR"), true),
             new FirstLaunchAccount("B", "b@example.co.jp", "B", "ja", List.of("QB_OPERATOR"), false),
             new FirstLaunchAccount("C", "c@example.co.jp", "C", "ja", List.of("QB_OPERATOR"), false), D, E));
@@ -912,7 +931,10 @@ class QbFirstLaunchChecksTest {
                 QbParams.FEE_CREDIT_GRANT_CERTIFIED, QbParams.FEE_CREDIT_VALID_DAYS),
             QbParams.DISTRIBUTION_BILLING_ENABLED, QbParams.DISTRIBUTION_CONTROLLED,
             QbParams.AUDIENCE_BILLING_ENABLED, QbParams.AUDIENCE_BILLING_PARAMS,
-            QbParams.EXPOSURE_BILLING_ENABLED, QbParams.EXPOSURE_CONTROLLED);
+            QbParams.EXPOSURE_BILLING_ENABLED, QbParams.EXPOSURE_CONTROLLED,
+            // The requester, 2026-12-16: the AI is on after a reset.
+            QbParams.AI_ENABLED, List.of(QbParams.AI_MODEL, QbParams.AI_EFFORT, QbParams.AI_SPONSOR_DAILY_JOBS,
+                QbParams.AI_SPONSOR_MONTHLY_TOKENS, QbParams.AI_GLOBAL_MONTHLY_TOKENS));
         needed.forEach((on, parameters) -> {
             assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(on, true);
             parameters.forEach(key -> assertThat(keys).as(on + " needs " + key).contains(key));
@@ -1093,5 +1115,47 @@ class QbFirstLaunchChecksTest {
             }
         });
         assertThat(links).allSatisfy(url -> assertThat(sites.plays(url)).as(url).isTrue());
+    }
+
+    // ---- the AI notice (the requester, 2026-12-16: the AI is on after a reset) ----------------------------------
+
+    /** The AI is on at the launch; the AI help still waits for its decision and is in effect as off. */
+    @Test
+    void theAiIsOnAtTheLaunchAndTheHelpStaysOff() {
+        assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(QbParams.AI_ENABLED, true)
+            .containsEntry(QbParams.HELP_ENABLED, false).containsEntry(QbParams.SITE_PROFILE_ENABLED, false);
+        assertThat(QbFirstLaunch.switchesOn()).contains(QbParams.AI_ENABLED);
+    }
+
+    /** Production publishes no test placeholder: the notice's text is required there, warned of elsewhere. */
+    @Test
+    void aiNoticeIsWrittenOnProduction() {
+        Map<String, Object> document = valid();
+        FirstLaunchConfig config = config(document);
+        assertThat(codes(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path -> null, LAUNCH,
+            true))).contains("aiNoticeMissing");
+        assertThat(codes(check(document))).doesNotContain("aiNoticeMissing");
+        assertThat(QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config), path -> null))
+            .extracting(QbFirstLaunchChecks.Problem::code).contains("aiNoticePlaceholder");
+        FirstLaunchConfig written = config(withNotice(document));
+        assertThat(codes(QbFirstLaunchChecks.check(written, QbFirstLaunchConfig.of(written), path -> null, LAUNCH,
+            true))).noneMatch(code -> code.startsWith("aiNotice"));
+        assertThat(QbFirstLaunchChecks.warnings(written, QbFirstLaunchConfig.of(written), path -> null))
+            .extracting(QbFirstLaunchChecks.Problem::code).doesNotContain("aiNoticePlaceholder");
+        assertThat(QbFirstLaunchConfig.of(written).aiNotice().body())
+            .containsEntry("ja", "legal/ai-notice.ja.md");
+    }
+
+    /** Japanese and English at least, the files there, no placeholder, no other language or key. */
+    @Test
+    void aWrittenAiNoticeIsComplete() {
+        Map<String, Object> document = valid();
+        document.put("aiNotice", Map.of("title", Map.of("ja", "AI 利用に関する説明", "fr", "Avis"),
+            "body", Map.of("en", "legal/placeholder.en.md", "zh", "legal/none.zh.md"), "summary", "x"));
+        List<QbFirstLaunchChecks.Problem> problems = check(document);
+        assertThat(problems).extracting(QbFirstLaunchChecks.Problem::location)
+            .contains("aiNotice.title", "aiNotice.body", "aiNotice.title.fr", "aiNotice.body.en", "aiNotice.body.zh",
+                "aiNotice.summary");
+        assertThat(codes(problems)).contains("aiNoticeLanguages", "aiNoticeText", "aiNoticeFile", "unknownKey");
     }
 }

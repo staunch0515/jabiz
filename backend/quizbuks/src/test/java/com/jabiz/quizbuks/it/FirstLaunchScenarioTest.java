@@ -79,6 +79,7 @@ class FirstLaunchScenarioTest {
             OutboxDeliverer deliverer = started.context().getBean(OutboxDeliverer.class);
             deliverRemaining(deliverer);
             everySwitchOnWorks(started.context());
+            theAiNoticeIsTheSamplesText(started.context());
             theOfficialCompanyIsInEveryLanguage(started.context());
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
@@ -95,7 +96,7 @@ class FirstLaunchScenarioTest {
         List<String> on = FirstLaunchSwitches.ALL.stream().filter(FirstLaunchSwitches.Row::takesEffectAtLaunch)
             .filter(row -> Boolean.TRUE.equals(row.value())).map(FirstLaunchSwitches.Row::key).toList();
         assertThat(on).contains(QbParams.FEE_CREDIT_GRANT_ENABLED, QbParams.DISTRIBUTION_BILLING_ENABLED,
-            QbParams.AUDIENCE_BILLING_ENABLED, QbParams.EXPOSURE_BILLING_ENABLED);
+            QbParams.AUDIENCE_BILLING_ENABLED, QbParams.EXPOSURE_BILLING_ENABLED, QbParams.AI_ENABLED);
         List<String> needed = new java.util.ArrayList<>(on);
         on.forEach(key -> needed.addAll(FirstLaunchSwitches.REQUIRES.get(key)));
         ParamValues values = context.getBean(ParamService.class)
@@ -104,6 +105,24 @@ class FirstLaunchScenarioTest {
         assertThat(values.values().keySet()).as("in effect after the first launch").containsAll(needed);
         on.forEach(key -> assertThat(values.get(key, Boolean.class)).as(key).isTrue());
         assertThat(GatePassGrants.amountAtPass(values)).as("the grant a gate pass earns now").isPositive();
+    }
+
+    /**
+     * The requester, 2026-12-16: the AI is on after a reset, so the run publishes the AI notice, here the sample's own
+     * text (docs/quizbuks/first-launch-sample/legal/), not QB_SETUP's placeholder; the other legal texts stay drafts.
+     */
+    private static void theAiNoticeIsTheSamplesText(org.springframework.context.ApplicationContext context) {
+        org.springframework.r2dbc.core.DatabaseClient db =
+            context.getBean(org.springframework.r2dbc.core.DatabaseClient.class);
+        List<Map<String, Object>> versions = db.sql("SELECT kind, legal_version_no, requires_consent, "
+                + "title->>'ja' AS title, body->>'ja' AS body FROM qb_legal_version_version")
+            .fetch().all().collectList().block();
+        assertThat(versions).singleElement().satisfies(version -> {
+            assertThat(version).containsEntry("kind", "AI_NOTICE").containsEntry("requires_consent", true)
+                .containsEntry("title", "AI 利用に関する説明");
+            assertThat(String.valueOf(version.get("legal_version_no"))).isEqualTo("1");
+            assertThat(String.valueOf(version.get("body"))).contains("Anthropic").doesNotContain("[TEST PLACEHOLDER]");
+        });
     }
 
     /**

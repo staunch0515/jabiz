@@ -62,6 +62,7 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_FIRST_LAUNCH_PARAM", ProcessAccess.INTERNAL),
         Map.entry("QB_FIRST_LAUNCH_APPROVE", ProcessAccess.INTERNAL),
         Map.entry("QB_FIRST_LAUNCH_GATE", ProcessAccess.INTERNAL),
+        Map.entry("QB_FIRST_LAUNCH_LEGAL", ProcessAccess.INTERNAL),
         Map.entry("QB_FIRST_LAUNCH_READY", ProcessAccess.INTERNAL),
         Map.entry("QB_FIRST_LAUNCH_LEAD", ProcessAccess.SUB_PROCESS_ONLY),
         Map.entry("QB_LAUNCH_MEMBER_ADD", ProcessAccess.SUB_PROCESS_ONLY),
