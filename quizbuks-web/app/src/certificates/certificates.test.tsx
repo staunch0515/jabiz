@@ -383,6 +383,37 @@ describe('certificates (Q77, F-S5b)', () => {
     await changeLanguage('en')
   })
 
+  it('⑲c: an achievement by the answer record says its rule (BadgePublic\'s wording), never 点亮「」的「」', async () => {
+    await changeLanguage('zh')
+    session.store('access', 'refresh')
+    const record = { ...HELD[0], source: 'RECORD', litTreeId: null, litTreeName: null, litNodeId: null,
+      litNodeName: null, litPublicationName: null, recordRule: '{"finished":3,"passed":2}' }
+    server({ certificates: [CERTIFICATE], held: [record] })
+    window.history.replaceState(null, '', '/account/certificates/c1')
+    render(<App />)
+    const how = await screen.findByTestId('certificate-detail-how')
+    expect(how).toHaveTextContent('怎么得到的')
+    expect(screen.getByTestId('certificate-detail-rule')).toHaveTextContent(/^答题记录：在云岭茶舍（样板）答完 3 次，合格 2 次$/)
+    expect(how).not.toHaveTextContent('「」')
+    // No map was lit: the row leads nowhere (no link to an empty map).
+    expect(how.tagName).not.toBe('A')
+    await changeLanguage('en')
+  })
+
+  it('⑲c: the official Sponsor\'s 「初次合格」 counts any Sponsor\'s quizzes after becoming a Taker, and says so', async () => {
+    await changeLanguage('zh')
+    session.store('access', 'refresh')
+    const record = { ...HELD[0], issuerName: '好好学习吧平台官方', issuerHandle: 'official', source: 'RECORD',
+      litTreeId: null, litTreeName: null, litNodeId: null, litNodeName: null, litPublicationName: null,
+      name: '{"zh":"初次合格"}', recordRule: '{"passed":1,"allPublishers":true,"sinceScholar":true}' }
+    server({ certificates: [CERTIFICATE], held: [record] })
+    window.history.replaceState(null, '', '/account/certificates/c1')
+    render(<App />)
+    expect(await screen.findByTestId('certificate-detail-rule'))
+      .toHaveTextContent(/^答题记录：在任何发起方合格 1 次（成为学者之后）$/)
+    await changeLanguage('en')
+  })
+
   it('⑲c: the medal, the issuer, how it was earned, then the certificate: PDF, the check link on, copy and share',
     async () => {
       await changeLanguage('zh')
@@ -775,6 +806,14 @@ describe('an achievement\'s public page as the boards BadgePublic and BadgePubli
     expect(screen.queryByTestId('badge-join')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'App' })).toBeNull()
     await expectAccessible()
+  })
+
+  it('one got from any Sponsor\'s answers says so, not 「在<issuer>」 (the official Sponsor\'s 初次合格)', async () => {
+    server({ signedIn: false, verified: { ...TEA, source: 'RECORD' }, earned: { ...EARNED, source: 'RECORD',
+      treeName: null, nodeName: null, recordRule: '{"passed": 1, "allPublishers": true, "sinceScholar": true}',
+      publicationId: null, publicationName: null } })
+    render(<App />)
+    expect(await screen.findByTestId('badge-how-rule')).toHaveTextContent(/^答题记录：在任何发起方合格 1 次（成为学者之后）$/)
   })
 
   it('one got from the answers says its rule; with no quiz to answer, signing in comes back here', async () => {

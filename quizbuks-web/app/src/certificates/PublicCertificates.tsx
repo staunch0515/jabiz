@@ -18,6 +18,7 @@ import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { sitePath } from '../share/site/paths'
 import '../share/site/messages'
+import { recordRuleText } from './recordRule'
 import {
   nameOf,
   readEarnedHow,
@@ -258,9 +259,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
   const map = TEXT(earned?.treeName ?? null, language)
   const quiz = earned?.publicationName ?? null
   const rule = earned?.recordRule ?? null
-  const ruleItems = rule ? (['finished', 'passed', 'perfect', 'averagePercent', 'kudos'] as const)
-    .filter((item) => rule[item] != null).map((item) => t(`site.system.rule.${item}`, { n: rule[item], count: Number(rule[item]) }))
-    .join(t('site.system.and')) : ''
+  const ruleLine = rule ? recordRuleText(rule, issuer, t) : ''
   return (
     <main className="bg-background mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28" data-testid="badge-page"
       data-signed-in={signedIn}>
@@ -281,7 +280,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
         </div>
       </header>
       {issuer && <BadgeIssuer issuer={issuer} logo={earned?.issuerLogo ?? null} handle={earned?.issuerHandle ?? null} />}
-      {(node || ruleItems) && (
+      {(node || ruleLine) && (
         <section className="flex flex-col gap-1.5 px-4 pt-4" data-testid="badge-how">
           <h2 className="text-[15px] font-extrabold">{t('certificates.detail.how')}</h2>
           {node ? (
@@ -295,7 +294,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
             </>
           ) : (
             <span className="text-[15px] leading-[1.6]" data-testid="badge-how-rule">
-              {t('site.system.how.rule', { company: issuer, items: ruleItems })}</span>
+              {ruleLine}</span>
           )}
         </section>
       )}

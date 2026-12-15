@@ -23,6 +23,10 @@ import { pickText, type I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { appUrl, readHeldAchievements, verifyPath, type HeldAchievement } from './api'
+import { recordRuleText } from './recordRule'
+
+/** `qb.app.achievements`' source of an achievement got by its rule on the answers. */
+const SOURCE_RECORD = 'RECORD'
 import { ACHIEVEMENTS_QUERY, CERTIFICATIONS_QUERY, monthDay, shownAddress } from './CertificatesPart'
 import { sitePath } from '../share/site/paths'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
@@ -93,18 +97,27 @@ function Detail({ row, certificate, language }: { row: HeldAchievement; certific
           {t('certificates.detail.gotOn', { date: monthDay(row.heldAt, language) })}</span>
       </header>
       {issuer && <IssuerRow row={row} issuer={issuer} />}
-      <FrameLink to={mapPath(row.treeId)} data-testid="certificate-detail-how"
-        className="text-foreground border-border mx-4 flex items-center gap-3 border-b py-3 no-underline">
-        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+      {row.source === SOURCE_RECORD ? (
+        // An achievement on the answers (BadgePublic's wording): no map lit, so the row leads nowhere.
+        <div data-testid="certificate-detail-how" className="border-border mx-4 flex flex-col gap-[3px] border-b py-3">
           <span className="text-muted-foreground text-[13px] font-bold">{t('certificates.detail.how')}</span>
-          <span className="text-[15px] font-bold">{t('certificates.gotten.lit', { map, node })}</span>
-          {row.publicationName && (
-            <span className="text-muted-foreground text-[13px]">
-              {t('certificates.detail.passToLight', { quiz: row.publicationName })}</span>
-          )}
-        </span>
-        <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
-      </FrameLink>
+          <span className="text-[15px] font-bold" data-testid="certificate-detail-rule">
+            {row.recordRule ? recordRuleText(row.recordRule, issuer, t) : ''}</span>
+        </div>
+      ) : (
+        <FrameLink to={mapPath(row.treeId)} data-testid="certificate-detail-how"
+          className="text-foreground border-border mx-4 flex items-center gap-3 border-b py-3 no-underline">
+          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+            <span className="text-muted-foreground text-[13px] font-bold">{t('certificates.detail.how')}</span>
+            <span className="text-[15px] font-bold">{t('certificates.gotten.lit', { map, node })}</span>
+            {row.publicationName && (
+              <span className="text-muted-foreground text-[13px]">
+                {t('certificates.detail.passToLight', { quiz: row.publicationName })}</span>
+            )}
+          </span>
+          <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
+        </FrameLink>
+      )}
       <h2 className="text-muted-foreground px-4 pt-[18px] pb-1 text-[13px] font-bold">
         {t('certificates.detail.certificate')}</h2>
       <PdfRow certificate={certificate} language={language} />
