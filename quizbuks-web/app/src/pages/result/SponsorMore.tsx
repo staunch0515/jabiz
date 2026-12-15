@@ -11,7 +11,7 @@ import { paysSomething } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
-import { CoverPlaceholder } from '../../qb/Illustrations'
+import { CoverBlank } from '../../qb/view/CoverBlank'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { daysLeft } from './model'
 import { prizeOf } from '../../qb/view/prize'
@@ -88,7 +88,7 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
                 <span className="border-qb-outline h-[45px] w-20 shrink-0 overflow-hidden rounded-[8px] border">
                   {card.cover
                     ? <LazyImage fileId={card.cover} variant="w256" alt="" className="size-full object-cover" />
-                    : <CoverPlaceholder seed={card.publicationId} className="size-full" />}
+                    : <CoverBlank className="size-full" />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-[15px] font-bold">{card.name}</span>

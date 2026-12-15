@@ -117,7 +117,7 @@ export function RowsLoading({ rows = 3, label }: { rows?: number; label: string 
       className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-6 px-5 py-4">
-          <Skeleton className="h-10 w-14 rounded-md" />
+          <Skeleton className="h-[54px] w-24 rounded-[10px]" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-1/2" />
             <Skeleton className="h-3 w-1/3" />

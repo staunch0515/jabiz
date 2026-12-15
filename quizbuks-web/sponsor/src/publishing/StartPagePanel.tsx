@@ -11,7 +11,7 @@ import { SPONSOR_QUERY } from '../profile/api'
 import { hasIssue, withIssue } from '../qb/issue'
 import { readMySponsor } from '../qb/api'
 import { FileImage } from '../qb/FileImage'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
 import { QBVIEW } from '../qb/view/messages'
@@ -118,7 +118,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
         <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>
           <div className="bg-muted relative h-[150px]">
             {cover ? <FileImage fileId={cover} variant="w640" alt="" className="size-full object-cover" />
-              : !version.isPending && <CoverPlaceholder seed={p.publicationId} className="size-full" />}
+              : !version.isPending && <CoverBlank className="size-full" />}
           </div>
           <div className="flex flex-col gap-2 p-3.5">
             {sponsor.isPending || page.isPending ? <Skeleton className="h-4 w-40" />

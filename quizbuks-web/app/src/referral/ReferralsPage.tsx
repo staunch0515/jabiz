@@ -15,7 +15,7 @@ import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { useSoundSetting } from '../qb/SoundSettings'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { LazyImage } from '../qb/view/LazyImage'
 import { formatPrice } from '../qb/products'
 import { prizeName } from '../qb/view/timeLeft'
@@ -43,13 +43,13 @@ export function ReferralsPage() {
 }
 
 /** A cover of 96 × 54 with a thin edge (⑳ ⑳b): the card's picture, else the drawn placeholder. */
-function Cover({ fileId, seed, radius = 'rounded-[10px]' }: { fileId: string | null; seed: string; radius?: string }) {
+function Cover({ fileId, radius = 'rounded-[10px]' }: { fileId: string | null; radius?: string }) {
   return (
     <span className={`bg-muted border-qb-outline relative h-[54px] w-24 shrink-0 overflow-hidden border ${radius}`}
       aria-hidden data-testid="referral-cover">
       {fileId
         ? <LazyImage fileId={fileId} variant="w320" alt="" className="absolute inset-0 size-full" />
-        : <CoverPlaceholder seed={seed} className="absolute inset-0 size-full" />}
+        : <CoverBlank className="absolute inset-0 size-full" />}
     </span>
   )
 }
@@ -151,7 +151,7 @@ export function ReferralsContent() {
           return (
             <li key={link.linkKey} className="border-border flex items-center gap-3 border-b p-3.5" data-testid="referral-link-row"
               data-publication={link.publicationId}>
-              <Cover fileId={link.cover} seed={link.publicationId} />
+              <Cover fileId={link.cover} />
               <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <span className="truncate text-[15px] font-bold" data-testid="referral-link-title">{link.publicationName}</span>
                 <span className="text-muted-foreground text-[13px]" data-testid="referral-link-stats">
@@ -207,7 +207,7 @@ function RewardBody({ r, referralId }: { r: ReferralView; referralId: string }) 
     <>
       <FrameLink to={sharePath(r.publicationId)} data-testid="referral-publication"
         className="border-border text-foreground mt-3 flex gap-3 rounded-[14px] border p-2.5 no-underline">
-        <Cover fileId={r.cover} seed={r.publicationId} radius="rounded-[8px]" />
+        <Cover fileId={r.cover} radius="rounded-[8px]" />
         <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <span className="truncate text-[15px] font-bold">{r.publicationName}</span>
           <span className="text-muted-foreground text-[13px]">

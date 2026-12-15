@@ -7,7 +7,6 @@ import App from './App'
 import { rawKeysIn } from './test/rawKeys'
 import { takeReferralFromAddress } from './referral/api'
 import { forgetRedeem, pendingRedeem, rememberRedeem, RESUME_FOR_MS } from './redeemReturn'
-import { placeholderIndex } from './qb/Illustrations'
 import './messages'
 import { stagedPlayer } from './video/stage'
 import { activeFilterCount, containsPattern, feedFilters, NO_FILTERS } from './pages/FeedPage'
@@ -357,8 +356,6 @@ describe('the feed', () => {
     expect(within(cards[0]).getByTestId('feed-card-name')).toHaveTextContent('Capitals week')
     // A cover: the image (loaded lazily), no placeholder.
     expect(within(cards[1]).queryByTestId('feed-card-placeholder')).toBeNull()
-    expect(placeholderIndex('pub-1')).toBe(placeholderIndex('pub-1'))
-    expect(new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(placeholderIndex)).size).toBeGreaterThan(1)
   })
 
   it("greets nobody: the cards come first, the page's heading only for assistive technology (Q66)", async () => {

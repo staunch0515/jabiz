@@ -1,15 +1,41 @@
-import type { ReactNode } from 'react'
-import { EmptyArt } from './qb/Illustrations'
+import { Button } from '@jabiz/ui'
+
+/** The one way on of an empty list: a full-width button to where its things are made, or "clear the filters". */
+export interface EmptyAction {
+  label: string
+  onClick: () => void
+  testId?: string
+  /** A list empty only by its filters: "clear the filters", a quiet outline button (S8e). */
+  quiet?: boolean
+}
 
 /**
- * An empty list with a picture (Q32): the illustration and the words (the page's own buttons say what to do next).
- * Goes into a DataTable's `empty`, so it is a block inside the table's one cell.
+ * An empty list as board S8e draws it (the sponsor canvas, 2026-12-16; the taker's ⑦c rule 1): in a white card, one
+ * sentence on how things are, one on when there will be something, and at most one green button across the row to
+ * where it is made. Empty only by its filters, it says "no … matches" with "clear the filters" instead (never "not
+ * yet"). No picture: the requester on 2026-12-16 ("不用插画", docs/quizbuks/plans/Q32-visual-refresh.md).
+ * Goes into a DataTable's `empty` too, so it is a block of its own inside the table's one cell.
  */
-export function EmptyState({ children, testId }: { children: ReactNode; testId?: string }) {
+export function EmptyState({ title, description, action, testId }: {
+  title: string
+  description?: string
+  action?: EmptyAction
+  testId?: string
+}) {
   return (
-    <span className="flex flex-col items-center gap-3 py-6 text-center" data-testid={testId}>
-      <EmptyArt className="h-24 w-28" />
-      <span className="text-muted-foreground text-sm">{children}</span>
+    <span className="bg-card text-card-foreground flex w-full flex-col items-center gap-2 rounded-2xl border px-6 py-8
+      text-center" data-slot="empty-state" data-testid={testId}>
+      <span className="text-foreground text-[17px] leading-7 font-bold" data-testid="empty-title">{title}</span>
+      {description && (
+        <span className="text-muted-foreground max-w-lg text-sm leading-relaxed" data-testid="empty-text">{description}</span>
+      )}
+      {action && (
+        <Button variant={action.quiet ? 'outline' : 'default'}
+          className="mt-3 h-11 w-full max-w-md rounded-full text-[15px] font-bold"
+          data-testid={action.testId ?? 'empty-action'} onClick={action.onClick}>
+          {action.label}
+        </Button>
+      )}
     </span>
   )
 }

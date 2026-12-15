@@ -194,6 +194,11 @@ describe('the asset library (F-C1)', () => {
     await userEvent.type(screen.getByTestId('assets-search'), 'nothing like it')
     expect(await screen.findByTestId('assets-none')).toHaveTextContent('No asset matches.')
     await expectAccessible()
+    // S8e: empty only by the filters, one quiet button clears them (never "not yet").
+    expect(screen.getByTestId('assets-none')).not.toHaveTextContent('empty')
+    await userEvent.click(screen.getByTestId('assets-clear-filters'))
+    await waitFor(() => expect(shownNames().length).toBeGreaterThan(1))
+    expect(screen.getByTestId('assets-search')).toHaveValue('')
   })
 
   it('shows grey rows while it reads, and opens on the view of its address when the library is empty', async () => {

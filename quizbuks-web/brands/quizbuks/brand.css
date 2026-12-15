@@ -57,6 +57,8 @@
   --qb-coin: #fbbf24;
   --qb-coin-deep: #d97706;
   --qb-sky: #ecfdf5;
+  /* A missing cover (2026-12-16): a still block of one colour, no picture; apart from the moving grey of loading. */
+  --qb-cover-blank: #d9e4dd;
   --qb-ink: #064e3b;
   /* The mark (the gradient checkmark logo set, 2026-12-14): the tile's gradient from lower left to upper right, the
      lower field's shade (at 38 %) and the check. The set's own colours; source/build.py paints mark.svg with these. */
@@ -124,6 +126,8 @@
   --qb-coin: #fbbf24;
   --qb-coin-deep: #f59e0b;
   --qb-sky: #121a18;
+  /* Dark: the taker canvas v279 ⑦c rule 7 and the sponsor board S8e. */
+  --qb-cover-blank: #2a3631;
   --qb-ink: #d1fae5;
   /* The mark: the same in both appearances (the logo set keeps the tile in its colours on dark backgrounds). */
   --qb-mark-from: #2f7355;

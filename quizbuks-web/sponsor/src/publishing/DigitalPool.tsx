@@ -182,7 +182,10 @@ export function DigitalPoolSection({ publicationId, status, mode = 'own' }: {
       ) : (
         <DataTable label={t('publishing.digital.pool.title')} columns={columns} data={list.data?.items ?? []}
           storageKey="qb.sponsor.digital-pool" getRowId={(row) => row.codeId} loading={list.isPending} stale={list.isPlaceholderData}
-          empty={<EmptyState testId="digital-pool-empty">{t('publishing.digital.pool.none')}</EmptyState>}
+          empty={<EmptyState testId="digital-pool-empty" title={t('publishing.digital.pool.none')}
+            description={mode === 'watch' ? undefined : t('publishing.digital.pool.noneText')}
+            action={mode === 'watch' ? undefined : { label: t('publishing.digital.pool.import'),
+              testId: 'digital-pool-empty-import', onClick: () => document.getElementById(`${id}-lines`)?.focus() }} />}
           pagination={pagination} onPaginationChange={setPagination} rowCount={list.data?.total}
           rowProps={(row) => ({ 'data-testid': 'digital-code-row', 'data-status': row.status })} />
       )}

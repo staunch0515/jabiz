@@ -10,7 +10,7 @@ import { LoadMore } from '../../frame/LoadMore'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
-import { CoverPlaceholder } from '../../qb/Illustrations'
+import { CoverBlank } from '../../qb/view/CoverBlank'
 import { formatKudos } from '../../qb/kudos'
 import { paysSomething } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
@@ -208,7 +208,7 @@ export function SiteRowList({ rows, at }: { rows: readonly SiteRow[]; at: string
                   data-testid="site-publication-cover">
                   {row.cover
                     ? <LazyImage fileId={row.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
-                    : <CoverPlaceholder seed={row.publicationId} className="absolute inset-0 size-full" />}
+                    : <CoverBlank className="absolute inset-0 size-full" />}
                 </span>
                 <span className="border-border flex min-w-0 flex-1 flex-col gap-[3px] border-b pb-2.5">
                   <span className="truncate text-[15px] font-bold">{row.name}</span>

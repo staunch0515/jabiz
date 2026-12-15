@@ -205,7 +205,9 @@ export function PublicationListPage() {
       <div className="flex flex-col gap-4" aria-busy={busy} data-testid="publication-results">
         {showGroups ? (
           allCount === 0
-            ? <div className="py-6 text-center"><EmptyState testId="publications-empty">{t('publishing.list.none')}</EmptyState></div>
+            ? <EmptyState testId="publications-empty" title={t('publishing.list.emptyTitle')}
+              description={t('publishing.list.emptyText')} action={{ label: t('publishing.list.new'),
+                onClick: () => navigate(publicationPath(NEW_PUBLICATION)), testId: 'publications-empty-new' }} />
             : (
               <div className="flex flex-col gap-6" data-testid="publication-groups">
                 <Group group="live" now={now} onAll={() => choose('live')} />
@@ -223,7 +225,13 @@ export function PublicationListPage() {
           ? <PageState kind="error" description={tQb('failed')}
             action={<Button variant="outline" onClick={() => void flat.refetch()}>{tQb('retry')}</Button>} />
           : flat.isPending ? <RowsLoading label={label} />
-            : rows.length === 0 ? <p className="text-muted-foreground py-6 text-center">{t('publishing.list.noMatch')}</p>
+            : rows.length === 0 ? <EmptyState testId="publications-no-match" title={t('publishing.list.noMatch')}
+              action={{ label: t('publishing.list.clearFilters'), testId: 'publications-clear-filters', quiet: true,
+                onClick: () => {
+                  setSearch('')
+                  setExposureLow(false)
+                  choose('all')
+                } }} />
               : (
                 <>
                   <RowList label={label} testId="publication-rows" className={flat.isPlaceholderData ? 'opacity-60' : undefined}>

@@ -1,6 +1,6 @@
 import { cn } from '@jabiz/ui'
 import { sponsorBackground } from '../avatarColour'
-import { BrandMark } from '../Illustrations'
+import { BrandMark } from '../BrandMark'
 import { FileImage } from '../FileImage'
 import { LazyImage } from './LazyImage'
 

@@ -194,9 +194,15 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             {assets.isError && <PageState kind="error" description={t('assets.library.failed')}
               action={<Button variant="outline" onClick={() => void assets.refetch()}>{tQb('retry')}</Button>} />}
             {assets.data && (rows.length === 0
-              ? <EmptyState testId={all.length === 0 ? 'assets-empty' : 'assets-none'}>
-                {all.length === 0 ? t('assets.library.empty') : t('assets.library.none')}
-              </EmptyState>
+              ? (all.length === 0
+                ? <EmptyState testId="assets-empty" title={t('assets.library.empty')}
+                  description={t('assets.library.emptyText')}
+                  action={{ label: t('assets.library.upload'), onClick: () => setEditing('new'), testId: 'assets-empty-new' }} />
+                : <EmptyState testId="assets-none" title={t('assets.library.none')} action={{ quiet: true,
+                  label: t('assets.library.clearFilters'), testId: 'assets-clear-filters', onClick: () => {
+                    setSearch('')
+                    setTag(ALL)
+                  } }} />)
               : (
                 <>
                   <ul aria-label={t('assets.library.list')} data-testid="assets-list"
@@ -606,7 +612,8 @@ function SharedCatalog({ q }: { q: string }) {
       {catalog.isPending && <ListLoading label={t('assets.library.views.shared')} />}
       {catalog.isError && <p className="text-destructive text-sm" role="alert">{problemText(catalog.error)}</p>}
       {catalog.data && (catalog.data.length === 0
-        ? <EmptyState testId="shared-empty">{t('assets.library.shared.empty')}</EmptyState>
+        ? <EmptyState testId="shared-empty" title={t('assets.library.shared.empty')}
+          description={t('assets.library.shared.emptyText')} />
         : (
           <ul className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border"
             data-testid="shared-list">
