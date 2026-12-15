@@ -622,7 +622,7 @@ public final class TreeProcesses {
         ParamValues params = ctx.contains(OFFICIAL_PARAMS) ? ctx.get(OFFICIAL_PARAMS, ParamValues.class) : null;
         Object value = params == null ? null : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class)
             .orElse(null);
-        return value == null || value.toString().isBlank() ? null : value.toString().strip();
+        return com.jabiz.quizbuks.achievement.OfficialSponsor.id(value);
     }
 
     /**

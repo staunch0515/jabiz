@@ -8,7 +8,7 @@ import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { BLOCKS_QUERY, readBlocks, refreshAfterBlocking, removeBlock, type BlockRow } from './api'
-import { sponsorBackground } from '../qb/avatarColour'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 
 /**
  * Everything the taker blocked (F-S8; board ㉛, Q121f), newest first: the first character, the name and what it is (a
@@ -52,13 +52,18 @@ export function BlockList({ labelledBy }: { labelledBy?: string } = {}) {
             return (
               <li key={row.blockId} className="-mx-4 flex items-center gap-3 px-4 py-2.5"
                 data-testid="block-list-item" data-kind={row.kind} data-object={row.objectId}>
-                {/* The first character on a plain ground: round for a Sponsor or a provider, square for a quiz. */}
-                <span aria-hidden data-testid="block-list-initial"
-                  className={cn('flex size-10 shrink-0 items-center justify-center text-[15px] font-semibold',
-                    row.kind === 'SPONSOR' ? cn(sponsorBackground(name(row)), 'text-qb-avatar-foreground rounded-full')
-                      : someone ? 'bg-primary text-primary-foreground rounded-full' : 'bg-muted-foreground text-background rounded-[10px]')}>
-                  {Array.from(name(row))[0]}
-                </span>
+                {/* The first character on a plain ground: round for a Sponsor or a provider, square for a quiz; a
+                    Sponsor's is their picture's initial, the official Sponsor's as any other's. */}
+                {row.kind === 'SPONSOR' ? (
+                  <SponsorPicture avatar={null} name={name(row)} initialTestId="block-list-initial"
+                    className="text-[15px] font-semibold" />
+                ) : (
+                  <span aria-hidden data-testid="block-list-initial"
+                    className={cn('flex size-10 shrink-0 items-center justify-center text-[15px] font-semibold',
+                      someone ? 'bg-primary text-primary-foreground rounded-full' : 'bg-muted-foreground text-background rounded-[10px]')}>
+                    {Array.from(name(row))[0]}
+                  </span>
+                )}
                 <span className="flex min-w-0 flex-1 flex-col gap-px">
                   <span className="text-[15px] font-bold">{title}</span>
                   <span className="text-muted-foreground text-[13px]" data-testid="block-list-kind">{t(`blocks.kinds.${row.kind}`)}</span>

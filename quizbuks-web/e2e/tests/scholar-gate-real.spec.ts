@@ -94,7 +94,7 @@ test('㊹ → ㊹b → ㊹c on the platform\'s own map: the small map, the offic
       // ㊹b: the official quiz, its gains in the official box, no tab bar.
       await page.getByTestId('scholar-intro-video').click()
       await expect(page).toHaveURL(new RegExp(`/p/${quiz.publicationId}$`))
-      await expect(page.getByTestId('detail-official')).toBeVisible()
+      await expect(page.getByTestId('detail-platform-map')).toBeVisible()
       await expect(page.locator('[data-official="true"]')).toContainText('点亮「成为学者」')
       await expect(page.locator('[data-official="true"]')).toContainText('你的第一个技能点')
       await expect(page.getByTestId('bottom-menu')).toHaveCount(0)

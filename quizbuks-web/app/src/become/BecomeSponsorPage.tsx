@@ -14,20 +14,21 @@ import { monthDay } from '../pages/result/model'
 import { openReviewFromResult } from '../pages/ReviewPage'
 import { refusedWith, useStartAttempt } from '../play/useStartAttempt'
 import { playProblemText } from '../play/busy'
-import { BrandMark } from '../qb/Illustrations'
 import { CODE } from '../qb/ids'
 import { minuteNow } from '../qb/legal'
 import { readAttemptResult, readPublication, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link, useLocation } from '../qb/router'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
+import { sponsorShown } from '../qb/sponsorShown'
+import { sponsorPagePath } from '../qb/page'
 import { cn } from '@jabiz/ui'
 import {
   becomeSponsorQuery, maskedAddress, pushCodeOf, readBecomeSponsor, trialKeyOf, readBecomeSponsorGrant, sendSponsorLink,
   SPONSOR_SITE_PATH, type BecomeSponsorState,
 } from './api'
 import './messages'
-import { brandName } from './messages'
 import { questionsAnswered, wholeMinutes } from './model'
 
 /** "¥1,000": the platform fee credit is real yen (the requester, 2026-12-05: "平台费写 ¥"), never Kudos. */
@@ -139,14 +140,20 @@ function RefBand({ operator }: { operator: string }) {
   )
 }
 
-/** The brand's row: the mark, the name, "官方 · 发起方入驻" (㉕+ ㉕+a). */
-function BrandRow() {
-  const { t, i18n } = useTranslation(APP)
+/**
+ * The publisher's row (㉕+ ㉕+a, v277): the quiz's Sponsor, the official one as any other (the requester, 2026-12-15:
+ * 「官方就是一个普通的发起方」): its round picture, its company and "发起方入驻"; grey while the quiz is on its way.
+ */
+function PublisherRow({ quiz, pending }: { quiz: PublicationView | null; pending: boolean }) {
+  const { t } = useTranslation(APP)
+  const name = sponsorShown(quiz)
+  if (pending) return <Loading className="pt-1"><Bone.Bar width={45} /></Loading>
+  if (!quiz || !name) return null
   return (
-    <div className="flex items-center gap-2.5 pt-1" data-testid="become-sponsor-brand">
-      <BrandMark className="size-10 shrink-0" />
+    <div className="flex items-center gap-2.5 pt-1" data-testid="become-sponsor-publisher">
+      <SponsorPicture avatar={quiz.sponsorAvatar} name={name} />
       <span className="flex flex-col">
-        <b className="text-[17px] font-extrabold">{brandName(i18n.language)}</b>
+        <b className="text-[17px] font-extrabold" data-testid="become-sponsor-publisher-name">{name}</b>
         <span className="text-muted-foreground text-[13px]">{t('become.sponsor.brandMeta')}</span>
       </span>
     </div>
@@ -216,7 +223,7 @@ function Intro({ state, code, src, country, resume, autoplay }: { state: BecomeS
     <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-intro"
       data-code={code ? 'true' : 'false'}>
       {code && operator && <RefBand operator={operator} />}
-      <BrandRow />
+      <PublisherRow quiz={q} pending={quiz.isPending} />
       <h1 id="become-sponsor-title" className="pt-4 text-[26px] leading-[1.35] font-extrabold">
         {t('become.sponsor.titleRef')}
       </h1>
@@ -296,7 +303,10 @@ function ResultHead({ state, country }: { state: BecomeSponsorState; country: st
   const passed = state.passed
   return (
     <>
-      <EntityLead id="become-sponsor-title" square avatar={<BrandMark className="size-full" />} name={brandName(i18n.language)}
+      {/* The quiz's Sponsor, the official one as any other (v277 ㉕+d ㉕+e ㉕+f): its round picture and company. */}
+      <EntityLead id="become-sponsor-title" sponsor={{ avatar: quiz.data?.sponsorAvatar ?? null, name: sponsorShown(quiz.data) ?? '' }}
+        name={sponsorShown(quiz.data) ?? ''}
+        to={quiz.data?.sponsorHandle ? sponsorPagePath(quiz.data.sponsorHandle) : undefined}
         note={r?.submittedAt ? t('result.lead', { when: monthDay(r.submittedAt, i18n.language, true) }) : undefined} />
       {(r?.name ?? quiz.data?.name) && (
         <p className="mt-1.5 text-[17px] leading-snug font-bold" data-testid="become-sponsor-quiz-name">{r?.name ?? quiz.data?.name}</p>

@@ -222,7 +222,7 @@ public final class AchievementProcesses {
                 Map.of()));
             return INVALID;
         }
-        if (rule.official() && !ctx.request().actorId().equals(officialOwner(ctx))) {
+        if (rule.official() && !OfficialSponsor.is(officialOwner(ctx), ctx.request().actorId())) {
             ctx.reject(new Violation("recordRule", AchievementCodes.RULE_OFFICIAL, "Only the official Sponsor's "
                 + "achievements may have " + RecordRule.OFFICIAL_ITEMS, Map.of()));
             return INVALID;
@@ -241,7 +241,7 @@ public final class AchievementProcesses {
         ParamValues params = ctx.contains(OFFICIAL_PARAMS) ? ctx.get(OFFICIAL_PARAMS, ParamValues.class) : null;
         Object value = params == null ? null : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class)
             .orElse(null);
-        return value == null || value.toString().isBlank() ? null : value.toString().strip();
+        return OfficialSponsor.id(value);
     }
 
     /** The map a rule given is limited to. */

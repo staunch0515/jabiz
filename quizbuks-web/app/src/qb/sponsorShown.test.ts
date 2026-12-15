@@ -4,16 +4,17 @@ import { brandNameIn, issuerShown, sponsorShown } from './sponsorShown'
 
 describe('sponsorShown (one name per Sponsor, T3)', () => {
   it('is the company, not the contact person', () => {
-    expect(sponsorShown({ sponsorCompany: '云岭茶舍（样板）', sponsorName: 'Sam Sponsor' }, 'zh')).toBe('云岭茶舍（样板）')
+    expect(sponsorShown({ sponsorCompany: '云岭茶舍（样板）', sponsorName: 'Sam Sponsor' })).toBe('云岭茶舍（样板）')
   })
-  it('is the brand for the platform’s own quizzes', () => {
-    expect(sponsorShown({ sponsorCompany: 'QuizBuks', sponsorName: 'x', treeOwnerKind: 'PLATFORM' }, 'zh'))
-      .toBe(brandNameIn('zh'))
+  it('is the company of the official Sponsor too, its quiz on the platform\'s map included, never the brand (v277)', () => {
+    const official = { sponsorCompany: '好好学习吧平台官方', sponsorName: 'x', treeOwnerKind: 'PLATFORM' }
+    expect(sponsorShown(official)).toBe('好好学习吧平台官方')
+    expect(sponsorShown(official)).not.toBe(brandNameIn('zh'))
   })
   it('falls back to the contact only without a company', () => {
-    expect(sponsorShown({ sponsorCompany: null, sponsorName: 'Sam' }, 'zh')).toBe('Sam')
-    expect(sponsorShown({ sponsorCompany: '', sponsorName: null }, 'zh')).toBeNull()
-    expect(sponsorShown(null, 'zh')).toBeNull()
+    expect(sponsorShown({ sponsorCompany: null, sponsorName: 'Sam' })).toBe('Sam')
+    expect(sponsorShown({ sponsorCompany: '', sponsorName: null })).toBeNull()
+    expect(sponsorShown(null)).toBeNull()
   })
 })
 

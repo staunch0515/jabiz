@@ -79,6 +79,46 @@ class OfficialRetakeIT extends TreeItSupport {
         return taker;
     }
 
+    /**
+     * One source (the requester, 2026-12-15: 「如果那两个页面的 logo 不是来自一个地方，说明你的设计有问题」): the official
+     * Sponsor's picture is its avatar, the same file on the home's post, the quiz's page (a quiz of the platform's map:
+     * 「全部圆形（发起方）」) and its own page (the mini site). Only what the platform owns is its mark.
+     */
+    @Test
+    @Order(0)
+    @SuppressWarnings("unchecked")
+    void theOfficialSponsorsPictureIsOneFileOnEveryPage() {
+        Gate gate = official();
+        String owner = publisherOf(gate.publicationId());
+        String ownerToken = sponsorToken(owner);
+        String avatar = (String) upload(com.jabiz.quizbuks.identity.QbAccounts.AVATAR_POLICY,
+            com.jabiz.runtime.test.FileSamples.jpeg(256, 256), "avatar.jpg", "image/jpeg", ownerToken)
+            .expectStatus().isCreated().expectBody(MAP).returnResult().getResponseBody().get("fileId");
+        saveSponsorProfile(ownerToken, body("displayName", "Study", "company", "Study Well", "intro", "Hello",
+            "avatar", avatar));
+        String handle = "q126-pic-" + UUID.randomUUID().toString().substring(0, 8);
+        run(SponsorPageProcesses.SAVE, ownerToken, body("handle", handle, "language", "en", "headline", "Learn",
+            "website", "https://example.com"));
+        Map<String, Object> submitted = run(SponsorPageProcesses.SUBMIT, ownerToken, body());
+        run("APPROVAL_DECIDE", sponsorReviewer(), body("requestId", submitted.get("approvalRequestId"),
+            "decision", "APPROVE"));
+        deliverEvents();
+        String taker = taker(newTaker("q126-picture"));
+
+        Map<String, Object> post = items("qb.app.feed", taker, Map.of("params", Map.of("at",
+            clock.instant().toString(), "country", "JP"), "limit", 200)).stream()
+            .filter(row -> gate.publicationId().equals(row.get("publicationId"))).findFirst().orElseThrow();
+        Map<String, Object> detail = page(taker, gate.publicationId());
+        Map<String, Object> site = ((List<Map<String, Object>>) client.get()
+            .uri("/api/public/queries/qb.public.sponsor-page?p.handle=" + handle).exchange()
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody().get("items")).getFirst();
+
+        for (Map<String, Object> row : List.of(post, detail)) {
+            assertThat(row).containsEntry("sponsorAvatar", avatar);
+        }
+        assertThat(site).containsEntry("logo", avatar);
+    }
+
     @Test
     @Order(1)
     @SuppressWarnings("unchecked")
@@ -110,7 +150,6 @@ class OfficialRetakeIT extends TreeItSupport {
 
         // The page offers another try ("再挑战"); the fail is in no record of the Taker's.
         assertThat(page(token, gate.publicationId())).containsEntry("myRetakeable", true).containsEntry("retakes", true)
-            .containsEntry("officialPublisher", true)
             .containsEntry("canStart", true);
         assertThat(items("qb.app.history", token, Map.of())).isEmpty();
         assertThat(((Number) items("qb.app.activity", token, Map.of("params", Map.of("zone", "UTC", "at",
@@ -163,7 +202,7 @@ class OfficialRetakeIT extends TreeItSupport {
         assertThat(String.valueOf(refused("QB_ATTEMPT_START", token, body("publicationId", other.publicationId()), 422)
             .get("violations"))).contains(PlayCodes.ALREADY_TAKEN);
         assertThat(page(token, other.publicationId())).containsEntry("myRetakeable", false)
-            .containsEntry("retakes", false).containsEntry("officialPublisher", false).containsEntry("canStart", false);
+            .containsEntry("retakes", false).containsEntry("canStart", false);
 
         // The official Sponsor's quiz with a reward: one attempt as well.
         credit(publisherOf(official().publicationId()), 1_000);
@@ -178,7 +217,7 @@ class OfficialRetakeIT extends TreeItSupport {
         assertThat(String.valueOf(refused("QB_ATTEMPT_START", secondToken, body("publicationId", rewarded), 422)
             .get("violations"))).contains(PlayCodes.ALREADY_TAKEN);
         // The page's 机会 row: one per person (the template's rule is Retakes.retakeable's).
-        assertThat(page(secondToken, rewarded)).containsEntry("retakes", false).containsEntry("officialPublisher", true);
+        assertThat(page(secondToken, rewarded)).containsEntry("retakes", false);
     }
 
     @Test

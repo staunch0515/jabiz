@@ -7,6 +7,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.achievement.OfficialSponsor;
 import com.jabiz.quizbuks.identity.AccountEditing;
 import com.jabiz.quizbuks.identity.QbAccounts;
 import com.jabiz.quizbuks.operator.QbOperators;
@@ -252,6 +253,12 @@ public final class NodeCertificates {
         if (QbTrees.SPONSOR.equals(ownerKind)) {
             // Q118d: the owners of the achievements got from the answers issue their certificates.
             dueAwards(ctx).forEach(award -> ids.add(String.valueOf((Object) award.get("ownerId"))));
+            // The platform's maps' certificates are issued by the official Sponsor (the requester, 2026-12-15).
+            String official = officialOwner(ctx);
+            if (official != null
+                && list(ctx, TREES).stream().anyMatch(tree -> QbTrees.PLATFORM.equals(tree.get("ownerKind")))) {
+                ids.add(official);
+            }
         }
         return List.copyOf(ids);
     }
@@ -343,8 +350,10 @@ public final class NodeCertificates {
     }
 
     /**
-     * The issuer: the owner of the graph the node is in. The platform's graph: the platform's name in the messages
-     * ({@link #PLATFORM_ISSUER_KEY}); an operator's copy: the operator; a Sponsor's own graph: their company.
+     * The issuer: the owner of the graph the node is in. The platform's graph: the official Sponsor's company (the
+     * requester, 2026-12-15: what the platform issues is issued by the official Sponsor, as a Sponsor), the platform's
+     * name in the messages ({@link #PLATFORM_ISSUER_KEY}) while there is none; an operator's copy: the operator; a
+     * Sponsor's own graph: their company.
      */
     private static String issuerName(ProcessContext ctx, EntityInstance tree, MessageCatalog messages) {
         String owner = tree == null ? null : String.valueOf((Object) tree.get("ownerId"));
@@ -353,9 +362,9 @@ public final class NodeCertificates {
             name = list(ctx, OPERATORS).stream().filter(row -> String.valueOf(row.id()).equals(owner))
                 .map(row -> (String) row.get("name")).findFirst().orElse(null);
         } else if (tree != null && QbTrees.SPONSOR.equals(tree.get("ownerKind"))) {
-            name = list(ctx, OWNERS).stream()
-                .filter(row -> String.valueOf((Object) row.get("userId")).equals(owner))
-                .map(row -> (String) row.get("company")).findFirst().orElse(null);
+            name = companyOf(ctx, owner);
+        } else if (tree != null && QbTrees.PLATFORM.equals(tree.get("ownerKind"))) {
+            name = companyOf(ctx, officialOwner(ctx));
         }
         if (name == null || name.isBlank()) {
             name = messages.find(PLATFORM_ISSUER_KEY, Locale.ENGLISH).orElse("QuizBuks");
@@ -364,23 +373,33 @@ public final class NodeCertificates {
     }
 
     /**
-     * Q118d: the issuer of an achievement got from the answers: its owner's company; the official Sponsor's
-     * ({@code qb.achievement.official-owner}) is the platform's, as a platform map's.
+     * Q118d: the issuer of an achievement got from the answers: its owner's company, the official Sponsor's as any
+     * other's (the requester, 2026-12-15: the same name the achievements page shows before it is got); the platform's
+     * name while the owner has none.
      */
     private static String achievementIssuer(ProcessContext ctx, String owner, MessageCatalog messages) {
-        ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
-        String official = params == null ? null
-            : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class).map(String::valueOf).orElse(null);
-        String name = null;
-        if (official == null || !official.equals(owner)) {
-            name = list(ctx, OWNERS).stream()
-                .filter(row -> String.valueOf((Object) row.get("userId")).equals(owner))
-                .map(row -> (String) row.get("company")).findFirst().orElse(null);
-        }
+        String name = companyOf(ctx, owner);
         if (name == null || name.isBlank()) {
             name = messages.find(PLATFORM_ISSUER_KEY, Locale.ENGLISH).orElse("QuizBuks");
         }
         return name.strip();
+    }
+
+    /** A Sponsor's company, by user id (compared as {@link OfficialSponsor} does); none when not read. */
+    private static String companyOf(ProcessContext ctx, String userId) {
+        if (userId == null) {
+            return null;
+        }
+        return list(ctx, OWNERS).stream()
+            .filter(row -> OfficialSponsor.is(row.get("userId"), userId))
+            .map(row -> (String) row.get("company")).findFirst().orElse(null);
+    }
+
+    /** The official Sponsor's user id ({@code qb.achievement.official-owner}); none while it is unset. */
+    private static String officialOwner(ProcessContext ctx) {
+        ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
+        return params == null ? null
+            : OfficialSponsor.id(params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class).orElse(null));
     }
 
     @SuppressWarnings("unchecked")

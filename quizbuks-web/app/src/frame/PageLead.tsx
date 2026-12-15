@@ -1,6 +1,7 @@
 import { cn } from '@jabiz/ui'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { FrameLink } from './FrameLink'
 import { StickyHead, useClaimHead } from './Header'
 
@@ -53,9 +54,17 @@ export function TitleLead({ icon: Icon, title, id = 'page-title', note, actions,
  * The first row as the one the page is about (⑩): their picture of 52 px, the name of 19 px, a grey line under it; the
  * whole of it leads to their page when `to` is given (the buttons at the right stay apart from it).
  */
-export function EntityLead({ avatar, name, id = 'page-title', note, to, actions, tabs, square = false }: {
+export function EntityLead({ avatar, sponsor, name, id = 'page-title', note, to, actions, tabs, square = false }: {
   /** The picture, drawn to fill a circle of 52 px. */
-  avatar: ReactNode
+  avatar?: ReactNode
+  /**
+   * Instead of `avatar`, a Sponsor's picture (`SponsorPicture`, round; the platform's own is its square mark, framed
+   * square as every lead around the mark).
+   */
+  sponsor?: { avatar: string | null | undefined; name: string; platform?: boolean
+    imageTestId?: string
+    /** The initial's size where a board draws another than the leads' (`text-xl`). */
+    textClass?: string }
   /** Q121d (⑪e): a mark rather than a picture, in a square of rounded corners instead of the circle. */
   square?: boolean
   name: string
@@ -66,10 +75,15 @@ export function EntityLead({ avatar, name, id = 'page-title', note, to, actions,
   tabs?: ReactNode
 }) {
   useClaimHead()
+  const picture = sponsor
+    ? <SponsorPicture platform={sponsor.platform} avatar={sponsor.avatar} name={sponsor.name}
+      className={cn('size-full', sponsor.textClass ?? 'text-xl')} imageTestId={sponsor.imageTestId} />
+    : avatar
+  const framed = square || sponsor?.platform === true
   const body = (
     <>
-      <span className={cn('flex size-(--x-lead-avatar) shrink-0 overflow-hidden', square ? 'rounded-(--x-lead-mark-radius)' : 'rounded-full')}
-        data-testid="lead-avatar">{avatar}</span>
+      <span className={cn('flex size-(--x-lead-avatar) shrink-0 overflow-hidden', framed ? 'rounded-(--x-lead-mark-radius)' : 'rounded-full')}
+        data-testid="lead-avatar">{picture}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h1 id={id} data-slot="page-title" tabIndex={-1}
           className="truncate text-(length:--x-lead-name) leading-tight font-extrabold outline-none">{name}</h1>

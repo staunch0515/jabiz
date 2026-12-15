@@ -38,7 +38,7 @@ vi.mock('@jabiz/client', async (original) => ({ ...(await original<typeof import
 
 /** The board's quiz: 怎样成为发起方, 5 questions of 10 points, 40 to pass, 5 minutes, a 3:20 video. */
 const QUIZ = {
-  publicationId: 'p-gate', name: '怎样成为发起方', cover: null, video: null, videoDurationSec: 200, questionCount: 5,
+  publicationId: 'p-gate', name: '怎样成为发起方', sponsorCompany: '好好学习吧平台官方', sponsorAvatar: null, cover: null, video: null, videoDurationSec: 200, questionCount: 5,
   pickCount: null, fullScore: 50, passScore: 40, timeLimitSec: 300,
 } as unknown as PublicationView
 
@@ -119,7 +119,11 @@ describe('㉕+ with a code, ㉕+a without', () => {
     readBecomeSponsor.mockResolvedValue(state())
     const { container } = draw(<BecomeSponsorPage country="JP" />, '?op=K7M2P9Q4RT')
     expect(await screen.findByTestId('become-sponsor-ref')).toHaveTextContent(/^由 东京学习推进社 推荐$/)
-    expect(screen.getByTestId('become-sponsor-brand')).toHaveTextContent('官方 · 发起方入驻')
+    // v277 ㉕+: the quiz's Sponsor, the official one as any other: its round picture and company, "发起方入驻".
+    const publisher = await screen.findByTestId('become-sponsor-publisher')
+    expect(publisher).toHaveTextContent(/好好学习吧平台官方发起方入驻$/)
+    expect(within(publisher).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+    expect(within(publisher).queryByTestId('brand-mark')).toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^怎样成为发起方$/)
     expect(screen.getByText('发起方能做什么、要准备什么、审核怎么走、奖励怎么发。')).toBeInTheDocument()
     expect(screen.getByTestId('become-sponsor-operator')).toHaveTextContent(

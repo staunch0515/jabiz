@@ -83,7 +83,6 @@ results:
   sponsorCompany: { from: QbSponsor.company }
   sponsorAvatar:  { from: QbSponsor.avatar }
   sponsorHandle:  { from: QbSponsorPage.handle }
-  officialPublisher: { kind: { type: bool } }
   sponsorCountry: { from: QbPublicationCard.sponsorCountry }
   startAt:        { from: QbPublicationCard.startAt }
   endAt:          { from: QbPublicationCard.endAt }
@@ -125,7 +124,7 @@ permissions: [qb.play]
 -- month - 1 in UTC), the publications they passed (their own attempts, at most 1000) and the official Sponsor's
 -- achievements they hold. Stored rows of those keys are never written; they are left out all the same.
 WITH official AS (
-    SELECT nullif(trim(CAST(op.{{SysParam.value}} AS text)), '') AS o_owner
+    SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) AS o_owner
     FROM {{SysParam}} op
     WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
 ), scholar_gate AS (
@@ -162,7 +161,7 @@ WITH official AS (
     UNION ALL
     SELECT 'platformAchievement', CAST(oa.{{QbAchievementAward.achievementId}} AS text), NULL
     FROM {{QbAchievementAward}} oa
-    JOIN official o ON o.o_owner = oa.{{QbAchievementAward.ownerId}}
+    JOIN official o ON o.o_owner = lower(oa.{{QbAchievementAward.ownerId}})
     WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
       AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
                       WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))
@@ -303,10 +302,6 @@ SELECT
          ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
              sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
-    -- Q126 (as qb.app.publication): the official Sponsor publishes it, so the post is headed with the platform's mark.
-    (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
-     AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(o.o_owner) FROM official o)) IS TRUE
-                                           AS officialPublisher,
     -- Q64: the sponsor's published page (the public view holds published ones only), which the card links to.
     sp_page.{{QbSponsorPage.handle}}       AS sponsorHandle,
     c.{{QbPublicationCard.sponsorCountry}} AS sponsorCountry,

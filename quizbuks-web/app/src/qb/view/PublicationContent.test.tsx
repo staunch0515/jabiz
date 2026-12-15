@@ -104,9 +104,11 @@ describe('the start page (Q121b, board ②)', () => {
       .toEqual(['PDF', 'ARTICLE', 'LINK'])
   })
 
-  it('Q126 (㉕+): the official Sponsor is headed with the platform\'s mark, others with their picture', () => {
-    const { unmount } = page({ ...VIEW, officialPublisher: true } as PublicationView)
-    expect(within(screen.getByTestId('detail-author-row')).getByTestId('brand-mark')).toBeInTheDocument()
+  it('㊹: a quiz of the platform\'s map is headed with its publishing Sponsor\'s round picture, never the mark (2026-12-15)', () => {
+    const { unmount } = page(VIEW, { official: { tagline: 'Official', openEnded: '', noReward: '', gates: [] } })
+    const row = screen.getByTestId('detail-author-row')
+    expect(within(row).queryByTestId('brand-mark')).toBeNull()
+    expect(within(row).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
     unmount()
     page(VIEW)
     expect(within(screen.getByTestId('detail-author-row')).queryByTestId('brand-mark')).toBeNull()
@@ -239,9 +241,9 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
   /** ㊹b: 成为学者 on the platform's map, no reward, opening 正式身份. */
   const OFFICIAL = { ...VIEW, name: '成为学者', maxReward: '0', rewardMethod: 'PLATFORM', redeemDescription: null,
     completions: 38520, treeName: { zh: '好好学习吧的技能图' }, nodeName: { zh: '成为学者' },
-    achievementName: { zh: '好好学习吧学者' }, achievementIssuer: '好好学习吧', passScore: 40, fullScore: 50,
-    pointsEach: 10, winners: null, maxWinners: null } as unknown as PublicationView
-  const WORDS = { name: '好好学习吧', tagline: '官方 · 平台的技能图', openEnded: '长期开放 · 38520 人已答',
+    achievementName: { zh: '好好学习吧学者' }, achievementIssuer: '好好学习吧平台官方', passScore: 40, fullScore: 50,
+    pointsEach: 10, winners: null, maxWinners: null, sponsorCompany: '好好学习吧平台官方' } as unknown as PublicationView
+  const WORDS = { tagline: '平台的技能图', openEnded: '长期开放 · 38520 人已答',
     noReward: '这个知识问答没有奖励。', gates: [{ title: '开放：正式身份', hint: '可以答发起方的知识问答、领奖、记学分' }] }
 
   it('㊹b has no title under its video; ㉕b (no such flag) keeps it, as a Sponsor\'s quiz (㊹e) does (P11b)', () => {
@@ -253,11 +255,14 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(screen.getByTestId('detail-hero-title')).toHaveTextContent('一片叶子的旅程')
   })
 
-  it('names the platform as its author, is always open, lists the gate among the gains and has no reward', () => {
+  it('names its Sponsor as any Sponsor (v277), is always open, lists the gate among the gains and has no reward', () => {
     page(OFFICIAL, { official: WORDS, achievementHolders: null })
-    const author = screen.getByTestId('detail-official')
-    expect(author).toHaveTextContent('好好学习吧')
-    expect(author).toHaveTextContent('官方 · 平台的技能图')
+    const author = screen.getByTestId('detail-author')
+    expect(screen.getByTestId('detail-sponsor')).toHaveTextContent(/^好好学习吧平台官方$/)
+    expect(screen.getByTestId('detail-platform-map')).toHaveTextContent(/^平台的技能图$/)
+    expect(author).not.toHaveTextContent('官方 ·')
+    expect(within(author).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+    expect(within(author).queryByTestId('brand-mark')).toBeNull()
     expect(screen.queryByTestId('detail-sponsor-slogan')).toBeNull()
     expect(screen.getByTestId('detail-open-ended')).toHaveTextContent('长期开放 · 38520 人已答')
     expect(screen.queryByTestId('detail-left')).toBeNull()
@@ -272,6 +277,10 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(rows[1]).toHaveTextContent('开放：正式身份')
     expect(rows[1]).toHaveTextContent('可以答发起方的知识问答、领奖、记学分')
     expect(rows[2]).toHaveTextContent('成就「好好学习吧学者」')
+    // v277 ㊹b: who issues it, its small round picture before "…颁发".
+    const issuer = within(rows[2]).getByTestId('detail-outcome-issuer')
+    expect(issuer).toHaveTextContent(/好好学习吧平台官方颁发$/)
+    expect(within(issuer).getByTestId('sponsor-initial')).toHaveClass('size-4', 'rounded-full')
     expect(screen.queryByTestId('detail-outcome-prize')).toBeNull()
     expect(screen.getByTestId('detail-no-reward')).toHaveTextContent('这个知识问答没有奖励。')
     expect(screen.queryByTestId('detail-tiers')).toBeNull()
@@ -293,7 +302,7 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(screen.getByTestId('detail-gains-gate')).toHaveAttribute('href', '/')
     // ㊹b: the toothed key the board draws.
     expect(screen.getByTestId('detail-gains-gate').querySelector('svg.lucide-key')).not.toBeNull()
-    expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent(/^好好学习吧颁发$/)
+    expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent(/好好学习吧平台官方颁发$/)
     expect(screen.getByTestId('detail-outcome-achievement')).toHaveAttribute('href', '/certificates')
     cleanup()
     // ㉕b: further along the map, how far the Taker is.

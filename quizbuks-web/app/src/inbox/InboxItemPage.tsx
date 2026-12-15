@@ -20,7 +20,6 @@ import { readPublication, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type InboxItem, type ItemKind } from './api'
 import './messages'
 import { prizeOf } from '../qb/view/prize'
@@ -64,7 +63,11 @@ function PublicationCard({ publicationId, at }: { publicationId: string; at: str
   )
 }
 
-/** The first row: who it is from (the product's mark, or the Sponsor's picture), and when. */
+/**
+ * The first row: who it is from, and when. A Sponsor's item (its notice, its prize, its reply, and the platform's
+ * announcements, which come from the official Sponsor as any Sponsor's, v277 ⑪e) is that Sponsor's picture, company
+ * and mini site; only the system's own messages, from no Sponsor, are the product's mark.
+ */
 function Lead({ item, at }: { item: InboxItem; at: string }) {
   const { t, i18n: { language } } = useTranslation(APP)
   const sponsor = !!item.sponsorName || item.sender === 'SPONSOR'
@@ -72,8 +75,8 @@ function Lead({ item, at }: { item: InboxItem; at: string }) {
   const until = item.expiresAt ? t('inbox.note.validUntil', { date: dayText(item.expiresAt, at, language, t('history.row.today')) }) : null
   const publication = useQuery({ queryKey: ['qb', 'inbox-publication', item.publicationId],
     queryFn: () => readPublication({ publicationId: item.publicationId!, at, country: null }),
-    enabled: sponsor && !!item.publicationId, retry: false })
-  const handle = publication.data?.sponsorHandle
+    enabled: sponsor && !item.sponsorHandle && !!item.publicationId, retry: false })
+  const handle = item.sponsorHandle ?? publication.data?.sponsorHandle
   if (!sponsor) {
     const brand = brandNameIn(i18n.language)
     return (
@@ -85,7 +88,7 @@ function Lead({ item, at }: { item: InboxItem; at: string }) {
   const name = item.sponsorName ?? t('inbox.fromSponsorUnknown')
   return (
     <EntityLead name={name} to={handle ? sponsorPagePath(handle) : undefined} id="inbox-item-head"
-      avatar={<SponsorPicture avatar={item.sponsorAvatar} name={name} className="size-full text-xl" />}
+      sponsor={{ avatar: item.sponsorAvatar, name }}
       note={[day, until].filter(Boolean).join(' · ')} />
   )
 }

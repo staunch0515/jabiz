@@ -17,7 +17,7 @@ import { sponsorPagePath } from '../qb/page'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { ChevronRight } from 'lucide-react'
-import { sponsorBackground } from '../qb/avatarColour'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { InAppBrowserNotice } from '../install'
 import { readSharedPublication, sharePath } from './share'
 import { useMainlandChina } from '../qb/region'
@@ -127,9 +127,8 @@ function SponsorRow({ company, handle }: { company: string; handle: string | nul
   const { t } = useTranslation(APP)
   const body = (
     <>
-      <span aria-hidden className={cn(sponsorBackground(company),
-        'text-qb-avatar-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-base font-bold')}>
-        {Array.from(company)[0] ?? ''}</span>
+      {/* The initial only (②c draws no picture here), the official Sponsor's as any other's. */}
+      <SponsorPicture avatar={null} name={company} className="text-base" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="text-muted-foreground text-[13px]">{t('share.sponsor')}</span>
         <span className="truncate text-base font-bold" data-testid="share-sponsor-name">{company}</span>

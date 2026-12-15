@@ -270,15 +270,13 @@ function SponsorsNow({ country }: { country: string | null }) {
     enabled: !settings.isPending && !region.pending,
   })
   const sponsors = useMemo(() => {
-    const byHandle = new Map<string, { handle: string; company: string; avatar: string | null; open: number
-      official: boolean }>()
+    const byHandle = new Map<string, { handle: string; company: string; avatar: string | null; open: number }>()
     for (const card of feed.data?.items ?? []) {
       if (!card.sponsorHandle) continue
       const known = byHandle.get(card.sponsorHandle)
       if (known) known.open += 1
       else byHandle.set(card.sponsorHandle, { handle: card.sponsorHandle,
-        company: card.sponsorCompany ?? card.sponsorName ?? card.sponsorHandle, avatar: card.sponsorAvatar, open: 1,
-        official: card.officialPublisher === true })
+        company: card.sponsorCompany ?? card.sponsorName ?? card.sponsorHandle, avatar: card.sponsorAvatar, open: 1 })
     }
     return [...byHandle.values()].slice(0, SPONSORS_SHOWN)
   }, [feed.data])

@@ -400,6 +400,10 @@ describe('certificates (Q77, F-S5b)', () => {
       expect(issuer).toHaveTextContent('云岭茶舍（样板）')
       expect(issuer).toHaveTextContent('颁发这个成就')
       expect(issuer).toHaveAttribute('href', '/s/yunling?tab=system')
+      // v277 ⑲c: the issuer's round picture, its initial while it has none (the official Sponsor's the same way).
+      expect(within(issuer).getByTestId('sponsor-initial')).toHaveTextContent('云')
+      expect(within(issuer).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+      expect(within(issuer).queryByTestId('brand-mark')).toBeNull()
       const how = screen.getByTestId('certificate-detail-how')
       expect(how).toHaveTextContent('怎么得到的')
       expect(how).toHaveTextContent('点亮「茶山」的「古茶树」')

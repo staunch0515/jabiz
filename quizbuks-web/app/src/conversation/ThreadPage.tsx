@@ -19,8 +19,8 @@ import { APP } from '../messages'
 import '../inbox/messages'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
-import { FileImage } from '../qb/FileImage'
 import { LazyImage } from '../qb/view/LazyImage'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { Link } from '../qb/router'
 import { formatWhen } from '../qb/when'
@@ -192,9 +192,8 @@ function ThreadHead({ company, avatar, handle, headline, pending, menu }: { comp
   const who = (
     <>
       {pending ? <Skeleton className="size-13 shrink-0 rounded-full" />
-        : avatar ? <FileImage fileId={avatar} variant="w128" alt="" className="size-13 shrink-0 rounded-full object-cover" />
-        : <span aria-hidden className="bg-primary text-primary-foreground flex size-13 shrink-0 items-center justify-center rounded-full text-[20px] font-bold">
-          {company.trim().charAt(0).toUpperCase()}</span>}
+        : <SponsorPicture avatar={avatar} name={company} className="size-13 text-[20px]"
+          initialClass="bg-primary text-primary-foreground" />}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         {pending ? <Skeleton className="h-5 w-32" /> : (
           <h1 id="conversation-title" data-slot="page-title" tabIndex={-1} data-testid="conversation-sponsor"

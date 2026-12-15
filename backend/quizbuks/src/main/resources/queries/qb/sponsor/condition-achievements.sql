@@ -32,16 +32,16 @@ WITH g AS (
       AND t.{{QbTree.ownerKind}} = 'SPONSOR' AND t.{{QbTree.status}} = 'ACTIVE'
 ),
 official AS (
-    SELECT nullif(trim(CAST(p.{{SysParam.value}} AS text)), '') AS ownerId
+    SELECT lower(nullif(trim(CAST(p.{{SysParam.value}} AS text)), '')) AS ownerId
     FROM {{SysParam}} p
     WHERE p.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
 )
 SELECT CAST(a.{{QbAchievement.achievementId}} AS text) AS achievementId,
        a.{{QbAchievement.ownerId}} AS ownerId,
        CAST(a.{{QbAchievement.name}} AS text) AS name,
-       EXISTS (SELECT 1 FROM official o WHERE o.ownerId = a.{{QbAchievement.ownerId}}) AS official
+       EXISTS (SELECT 1 FROM official o WHERE o.ownerId = lower(a.{{QbAchievement.ownerId}})) AS official
 FROM {{QbAchievement}} a
 WHERE a.{{QbAchievement.status}} = 'ACTIVE'
   AND EXISTS (SELECT 1 FROM g)
   AND (a.{{QbAchievement.ownerId}} IN (SELECT ownerId FROM g)
-       OR a.{{QbAchievement.ownerId}} IN (SELECT ownerId FROM official WHERE ownerId IS NOT NULL))
+       OR lower(a.{{QbAchievement.ownerId}}) IN (SELECT ownerId FROM official WHERE ownerId IS NOT NULL))

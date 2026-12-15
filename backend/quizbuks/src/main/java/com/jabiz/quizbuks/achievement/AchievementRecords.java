@@ -197,8 +197,9 @@ public final class AchievementRecords {
     private static List<Object> owners(ProcessContext ctx) {
         List<Object> owners = new ArrayList<>(list(ctx, ATTEMPTS).stream()
             .map(row -> (Object) text(row.get("publisherId"))).filter(Objects::nonNull).distinct().toList());
-        String official = param(ctx, QbParams.ACHIEVEMENT_OFFICIAL_OWNER);
-        if (official != null && !owners.isEmpty() && !owners.contains(official)) {
+        String official = OfficialSponsor.id(param(ctx, QbParams.ACHIEVEMENT_OFFICIAL_OWNER));
+        if (official != null && !owners.isEmpty()
+            && owners.stream().noneMatch(owner -> OfficialSponsor.is(official, owner))) {
             owners.add(official);
         }
         return List.copyOf(owners);

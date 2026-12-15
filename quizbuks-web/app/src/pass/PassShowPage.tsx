@@ -18,7 +18,6 @@ import { sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { useSoundOnce } from '../qb/SoundSettings'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { dayAndTime } from '../staff/format'
 import { issuePass, passLink } from '../staff/api'
 import './messages'
@@ -171,7 +170,7 @@ export function PassShowPage({ redemptionId }: { redemptionId: string }) {
     <section className="flex flex-col gap-5" aria-labelledby="pass-title" data-testid="pass-page" data-status={p.status}>
       <EntityLead id="pass-title" name={sponsor} note={t('pass.page.lead')}
         to={p.sponsorHandle ? sponsorPagePath(p.sponsorHandle) : undefined}
-        avatar={<SponsorPicture avatar={p.sponsorAvatar} name={sponsor} className="size-full text-xl" />} />
+        sponsor={{ avatar: p.sponsorAvatar, name: sponsor }} />
       <div className="flex flex-col items-center gap-1 text-center">
         <h2 className="text-[22px] leading-tight font-extrabold whitespace-pre-line" data-testid="pass-prize">
           {p.prizeName ?? p.description ?? p.publicationName}

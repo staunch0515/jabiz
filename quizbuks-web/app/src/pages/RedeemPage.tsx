@@ -20,7 +20,6 @@ import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { useSoundOnce } from '../qb/SoundSettings'
 import { dayAndTime } from '../staff/format'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { forgetRedeem } from '../redeemReturn'
 import { SCAN_PATH } from '../scan/path'
 import { sitePath } from '../share/site/paths'
@@ -159,7 +158,7 @@ export function RedeemPage({ scannedKey }: { scannedKey: string }) {
   const lead = (
     <EntityLead id="redeem-title" name={sponsor} note={t('redeemPage.lead')}
       to={handle ? sponsorPagePath(handle) : undefined}
-      avatar={<SponsorPicture avatar={check.data.sponsorAvatar} name={sponsor} className="size-full text-xl" />} />
+      sponsor={{ avatar: check.data.sponsorAvatar, name: sponsor }} />
   )
   if (claimed) {
     return (

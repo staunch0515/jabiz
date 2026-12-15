@@ -25,7 +25,7 @@ import { problemText } from '../qb/problems'
 import { appUrl, readHeldAchievements, verifyPath, type HeldAchievement } from './api'
 import { ACHIEVEMENTS_QUERY, CERTIFICATIONS_QUERY, monthDay, shownAddress } from './CertificatesPart'
 import { sitePath } from '../share/site/paths'
-import { sponsorBackground } from '../qb/avatarColour'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { QB_OUTLINE_ON_NOTE } from '../qb/outline'
 import { ROW_SWITCH } from '../pages/account/rowSwitch'
 
@@ -121,8 +121,8 @@ function IssuerRow({ row, issuer }: { row: HeldAchievement; issuer: string }) {
   const { t } = useTranslation(APP)
   const body = (
     <>
-      <span className={cn(sponsorBackground(issuer), 'text-qb-avatar-foreground flex size-10 shrink-0 items-center justify-center',
-        'rounded-full text-[16px] font-semibold')} aria-hidden data-testid="sponsor-initial">{Array.from(issuer)[0]}</span>
+      {/* v277 ⑲c ㊸c: the issuer's round picture (else its initial), the official Sponsor's as any other's. */}
+      <SponsorPicture avatar={row.issuerAvatar} name={issuer} className="text-[16px] font-semibold" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-bold">{issuer}</span>
         <span className="text-muted-foreground text-[13px]">{t('certificates.detail.issuer')}</span>

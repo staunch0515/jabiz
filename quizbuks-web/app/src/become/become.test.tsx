@@ -37,7 +37,7 @@ const OFF = (key: GateKey) => gate(key, { enabled: false, treeId: null, nodeId: 
 
 /** The official quizzes: 2:10 and 5 questions (㊹), 3:20 and 5 questions (㉕). */
 const quiz = (publicationId: string, name: string, seconds: number) => ({
-  publicationId, name, cover: null, videoDurationSec: seconds, questionCount: 5, pickCount: null,
+  publicationId, name, sponsorCompany: '好好学习吧平台官方', sponsorAvatar: null, cover: null, videoDurationSec: seconds, questionCount: 5, pickCount: null,
 }) as unknown as PublicationView
 
 /** ㉕: "成为发起方" wants 2 of 3: 了解条款 before answering (lit), 学者基本功 (lit), and a pass of its quiz. */
@@ -133,6 +133,11 @@ describe('㊹ 先成为学者', () => {
     readMap.mockResolvedValue(scholarMap())
     const { container } = draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('先成为学者')
+    // v277 ㊹: the first row is the quiz's Sponsor, the official one as any other: round picture and company.
+    const publisher = await screen.findByTestId('scholar-intro-publisher')
+    expect(publisher).toHaveTextContent(/好好学习吧平台官方$/)
+    expect(within(publisher).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+    expect(within(publisher).queryByTestId('brand-mark')).toBeNull()
     expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
       '看一段 2 分钟的视频，答 5 道题。合格以后你就是正式学者：可以答发起方的知识问答、领奖、记学分，点亮技能、得到成就。')
     // The board's small map: 成为学者 (can be challenged, the gold ring of its achievement) and the four after it, locked.

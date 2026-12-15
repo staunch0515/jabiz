@@ -12,7 +12,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Ban, Ellipsis, Flag } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { sponsorBackground } from '../qb/avatarColour'
 import { useBlock } from '../blocks/BlockMenu'
 import { EmptyState } from '../frame/EmptyState'
 import { FrameLink } from '../frame/FrameLink'
@@ -103,14 +102,10 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
   const offered = offeredTabs(signedIn)
   const tab = siteTabOf(search, offered)
   const shownIn = p.displayLanguage ?? p.language
-  const avatar = p.logo
-    ? <FileImage fileId={p.logo} variant="w256" alt="" className="size-full object-cover" data-testid="sponsor-page-logo" />
-    : <span aria-hidden data-testid="sponsor-initial" className={cn(sponsorBackground(p.company),
-      'text-qb-avatar-foreground flex size-full items-center justify-center text-xl font-bold')}>
-      {Array.from(p.company)[0] ?? ''}</span>
   return (
     <article className="flex flex-col" aria-labelledby="sponsor-page-title" data-testid="sponsor-page" data-tab={tab}>
-      <EntityLead id="sponsor-page-title" avatar={avatar} name={p.company}
+      <EntityLead id="sponsor-page-title" name={p.company}
+        sponsor={{ avatar: p.logo, name: p.company, imageTestId: 'sponsor-page-logo' }}
         note={<span lang={shownIn} data-testid="sponsor-page-headline">{p.headline}</span>}
         actions={signedIn ? <SiteMenu handle={handle} company={p.company} country={country} at={at} />
           : <SignInButton path={path} />} />

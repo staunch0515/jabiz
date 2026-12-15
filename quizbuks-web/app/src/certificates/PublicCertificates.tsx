@@ -14,6 +14,7 @@ import { Bone, Loading } from '../frame/Placeholder'
 import { initialBackground } from '../avatar/colour'
 import { CertificateIcon } from '../frame/icons'
 import { FileImage } from '../qb/FileImage'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { sitePath } from '../share/site/paths'
 import '../share/site/messages'
@@ -318,12 +319,9 @@ function BadgeIssuer({ issuer, logo, handle }: { issuer: string; logo: string | 
   const { t } = useTranslation(APP)
   const body = (
     <>
-      <span aria-hidden className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center
-        overflow-hidden rounded-full text-[16px] font-semibold">
-        {logo ? <FileImage fileId={logo} variant="w256" alt="" publicFile className="size-full object-cover"
-          fallback={Array.from(issuer)[0]} />
-          : Array.from(issuer)[0]}
-      </span>
+      {/* The issuer's round picture (the official Sponsor's as any other's), a public file here. */}
+      <SponsorPicture avatar={logo} name={issuer} variant="w256" publicFile
+        className="text-[16px] font-semibold" initialClass="bg-primary text-primary-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-bold">{issuer}</span>
         <span className="text-muted-foreground text-[13px]">{t('certificates.detail.issuer')}</span>

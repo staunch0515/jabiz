@@ -336,7 +336,8 @@ public final class AudienceRows {
 
     private static String official(ProcessContext ctx, String conditionsKey) {
         return keys(ctx, conditionsKey).contains(AudienceCriteria.PLATFORM_ACHIEVEMENT)
-            ? param(ctx, com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER) : null;
+            ? com.jabiz.quizbuks.achievement.OfficialSponsor.id(
+                param(ctx, com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER)) : null;
     }
 
     /** A parameter's value as text, trimmed; null when absent or empty (as the templates' nullif(trim(…))). */

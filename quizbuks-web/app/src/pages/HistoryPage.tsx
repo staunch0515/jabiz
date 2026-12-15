@@ -152,7 +152,7 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
  */
 export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow; at: string; onContinue: () => void; starting: boolean }) {
   const { t, i18n: { language } } = useTranslation(APP)
-  const sponsor = sponsorShown(row, language)
+  const sponsor = sponsorShown(row)
   const view = answeredRow(row, at, t, language)
   const line = view.line
   const day = dayText(row.submittedAt ?? row.startedAt, at, language, t('history.row.today'))

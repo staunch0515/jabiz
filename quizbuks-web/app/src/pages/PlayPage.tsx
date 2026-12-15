@@ -101,17 +101,16 @@ export function PlayPage({ attemptId }: { attemptId: string }) {
  * as the result page reads it: the start's output has neither) and the question before leaving by the back gesture.
  */
 function Playing({ started }: { started: Started }) {
-  const { t, i18n } = useTranslation(APP)
+  const { t } = useTranslation(APP)
   const publicationId = started.output.publicationId
   const [at] = useState(() => new Date().toISOString())
   const publication = useQuery({ queryKey: ['qb', 'play-publication', publicationId],
     queryFn: () => readPublication({ publicationId, at, country: null }), staleTime: Infinity, retry: false })
   const head: PlayHead = publication.isPending ? 'loading' : publication.data
     // T3: the company (or, for the platform's own quizzes, the brand), as on every other page; never the contact person.
-    ? { sponsorName: sponsorShown(publication.data, i18n.language) ?? '',
-      sponsorAvatar: publication.data.treeOwnerKind === 'PLATFORM' ? null : publication.data.sponsorAvatar ?? null,
-      // Q126: the platform's mark, as the quiz's page and its result page head it (never a letter).
-      official: publication.data.treeOwnerKind === 'PLATFORM' || publication.data.officialPublisher === true,
+    ? { sponsorName: sponsorShown(publication.data) ?? '',
+      // The publishing Sponsor's round picture, the official Sponsor's too (the requester, 2026-12-15).
+      sponsorAvatar: publication.data.sponsorAvatar ?? null,
       title: publication.data.name }
     : null
   const [leaving, setLeaving] = useState(false)

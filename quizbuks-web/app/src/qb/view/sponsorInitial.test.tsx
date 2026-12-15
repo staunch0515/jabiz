@@ -30,10 +30,23 @@ describe('a Sponsor\'s initial (T5: one solid colour per Sponsor on every page)'
   })
 })
 
-describe('the official Sponsor\'s picture (Q126: one source on every page)', () => {
-  it('is the platform\'s mark, never a letter, whatever the avatar', () => {
-    render(<SponsorPicture avatar={null} name="好好学习吧" official />)
-    expect(screen.getByTestId('brand-mark')).toHaveClass('size-10', 'shrink-0')
+describe('two identities, each from one source (the requester, 2026-12-15: 平台用的保持方形，作为发起方用的使用圆形)', () => {
+  it('a Sponsor, the official one too, is their own avatar in a circle, as stored', () => {
+    const { container } = render(<SponsorPicture avatar="file-official" name="好好学习吧" />)
+    expect(screen.queryByTestId('brand-mark')).toBeNull()
+    expect(screen.queryByTestId('sponsor-initial')).toBeNull()
+    // The file on its way (FileImage's grey box), in the circle the picture will fill.
+    expect(container.firstElementChild).toHaveClass('rounded-full')
+  })
+
+  it('the platform\'s own (its maps) is the square mark, at the row\'s size', () => {
+    render(<>
+      <SponsorPicture platform avatar="file-official" name="QuizBuks" />
+      <SponsorPicture platform avatar={null} name="QuizBuks" size={32} />
+    </>)
+    const marks = screen.getAllByTestId('brand-mark')
+    expect(marks[0]).toHaveClass('size-10', 'shrink-0')
+    expect(marks[1]).toHaveClass('size-8')
     expect(screen.queryByTestId('sponsor-initial')).toBeNull()
   })
 

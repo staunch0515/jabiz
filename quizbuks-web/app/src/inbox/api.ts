@@ -32,6 +32,8 @@ export interface InboxItem {
   sponsorName: string | null
   /** Q113d-1: the picture of a sponsor's notice. */
   sponsorAvatar?: string | null
+  /** v277 ⑪e: the sender Sponsor's mini site (any Sponsor's, the official one's too); none for the system's messages. */
+  sponsorHandle?: string | null
   title: I18nText
   body: I18nText
   /** Markdown (QuizBuks's texts) or plain text (a sponsor's notice, never rendered). */
@@ -152,6 +154,7 @@ function item(row: Row): InboxItem {
     sender: str(row.sender),
     sponsorName: str(row.sponsorName),
     sponsorAvatar: str(row.sponsorAvatar),
+    sponsorHandle: str(row.sponsorHandle),
     title: text(row.title),
     body: text(row.body),
     markdown: row.markdown === true,

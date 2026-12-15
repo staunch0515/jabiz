@@ -1,9 +1,11 @@
-import type { APIRequestContext, Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import { boardShot } from './boards'
-import { query } from './content'
+import { query, upload } from './content'
 import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { publicationOf } from './publishing'
+import { publishedPage, savedBasics } from './sponsor-pages'
 import { operatorTree } from './tree'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, rememberParams, run, setControlledParam, signIn,
   test } from './support'
@@ -106,6 +108,23 @@ async function studyQuiz(request: APIRequestContext, token: string, english = fa
       decision: 'APPROVE' })
   }
   return publicationId
+}
+
+/**
+ * The pixels of the one picture in `scope` (its 16 × 16 drawing as a data URL), once loaded: two pages show the same
+ * file exactly when these are equal (the pages fetch the file as a blob of their own, so its address differs).
+ */
+async function pictureOf(scope: Locator) {
+  const image = scope.locator('img').first()
+  await expect(image).toBeVisible()
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+  return image.evaluate((img: HTMLImageElement) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 16
+    canvas.height = 16
+    canvas.getContext('2d')!.drawImage(img, 0, 0, 16, 16)
+    return canvas.toDataURL()
+  })
 }
 
 /** Answers the five questions through the player, `right` of them right, and submits. */
@@ -241,58 +260,82 @@ test.describe('再挑战 in the language chosen since', () => {
 test.describe('the official quiz\'s picture and its result in the language chosen since', () => {
   test.use({ locale: 'zh-CN', viewport: { width: 393, height: 852 }, hasTouch: true })
 
-  test('the mark on every page, the result and 已答 in the interface language now', async ({ page, request }) => {
-    test.setTimeout(300_000)
+  test('the official Sponsor\'s avatar on every page, the result and 已答 in the interface language now', async ({
+    page, request }) => {
+    test.setTimeout(360_000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const official = await fundedSponsor(request, '好好学习吧')
+    // Two identities (the requester, 2026-12-15: 「平台用的保持方形。作为发起方用的使用圆形。」): the official Sponsor
+    // is a Sponsor, its picture its avatar in a circle on every page, as any Sponsor's; the first launch writes it (the
+    // mark drawn for a circle, the file used here). Only what the platform owns is the square mark.
+    const avatar = await upload(request, official.token, 'qb.sponsor-avatar', 'avatar.jpg', 'image/jpeg', readFileSync(
+      new URL('../../../docs/quizbuks/first-launch-sample/sponsors/official/images/avatar.jpg', import.meta.url)))
+    await savedBasics(request, official.token, { displayName: '好好学习吧', company: '好好学习吧',
+      intro: '用知识问答认识平台。', avatar })
     // A vertical video: the post is in the home's video mode too (the shorts page).
     const publicationId = await studyQuiz(request, official.token, true, true, true)
     restore = await rememberParams(request, [{ key: OFFICIAL_OWNER, absent: crypto.randomUUID() }])
     const owner = String((await publicationOf(request, official.token, publicationId)).publisherId)
     await setControlledParam(request, OFFICIAL_OWNER, owner, { type: 'text', maxLength: 36 })
-    const me = await taker(request, 'Official mark')
+    const handle = await publishedPage(request, official.token, '好好学习，天天向上。')
+    const me = await taker(request, 'Official avatar')
     await untilLive(request, me.token, publicationId)
     await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
       body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
 
     await signIn(page, '/taker/', me.email)
-    // ①: the home's post of the official Sponsor, headed with the mark.
+    // ①: the home's post of the official Sponsor, headed with its avatar in a circle.
     await page.goto(`/taker/?q=${encodeURIComponent(NAME)}`)
     const post = page.getByTestId('feed-card').filter({ hasText: NAME }).first()
-    await expect(post.getByTestId('brand-mark')).toBeVisible()
-    await expect(post.getByTestId('sponsor-initial')).toHaveCount(0)
+    const home = await pictureOf(post)
+    await expect(post.getByTestId('brand-mark')).toHaveCount(0)
     await post.scrollIntoViewIfNeeded()
-    await boardShot(page, '① 首页的官方卡片（官方标志）', 'OfficialHome-zh-393.png')
-    // ⑤: the video mode on it, headed with the mark.
+    await boardShot(page, '① 首页的官方卡片（官方发起方的头像）', 'OfficialHome-zh-393.png')
+    // ⑤: the video mode on it.
     await page.goto(`/taker/?q=${encodeURIComponent(NAME)}&video=${publicationId}`)
     const short = page.getByTestId('shorts-viewer').locator('[data-testid="shorts-screen"][data-current]')
     await expect(short).toHaveAttribute('data-publication', publicationId)
-    await expect(short.getByTestId('brand-mark')).toBeVisible()
-    await expect(short.getByTestId('sponsor-initial')).toHaveCount(0)
-    await boardShot(page, '⑤ 短视频页的官方（官方标志）', 'OfficialShorts-zh-393.png')
+    expect(await pictureOf(short)).toBe(home)
+    await expect(short.getByTestId('brand-mark')).toHaveCount(0)
+    await boardShot(page, '⑤ 短视频页的官方（官方发起方的头像）', 'OfficialShorts-zh-393.png')
 
+    // ㊹b: its detail page (a quiz of the platform's map): the publishing Sponsor's avatar, 「全部圆形（发起方）」.
     await page.goto(`/taker/p/${publicationId}`)
-    await expect(page.getByTestId('detail-author-row').getByTestId('brand-mark')).toBeVisible()
+    const author = page.getByTestId('detail-author-row')
+    expect(await pictureOf(author)).toBe(home)
+    await expect(author.getByTestId('brand-mark')).toHaveCount(0)
+    await boardShot(page, '㊹b 官方入门问答的详情（官方发起方的头像）', 'OfficialDetail-zh-393.png')
     await page.getByTestId('detail-start').click()
     await expect(page).toHaveURL(/\/play\/[^/]+$/)
-    // ⑧: the answering page is headed with the same mark, not a letter.
+    // ⑧: the answering page.
     const head = page.getByTestId('play-head')
     await expect(head.getByTestId('play-sponsor-name')).toBeVisible()
-    await expect(head.getByTestId('brand-mark')).toBeVisible()
-    await expect(head.getByTestId('sponsor-initial')).toHaveCount(0)
-    await boardShot(page, '⑧ 官方的答题页（官方标志）', 'OfficialPlay-zh-393.png')
+    expect(await pictureOf(head)).toBe(home)
+    await expect(head.getByTestId('brand-mark')).toHaveCount(0)
+    await boardShot(page, '⑧ 官方的答题页（官方发起方的头像）', 'OfficialPlay-zh-393.png')
     await answer(page, 5)
     await expect(page.getByTestId('result-name')).toHaveText(NAME)
     await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
     const result = page.url()
-    await boardShot(page, '合格页（中文）', 'OfficialResult-zh-393.png')
+    // ㉕b: the result's lead, the same avatar in a circle.
+    const lead = page.getByTestId('lead-avatar')
+    expect(await pictureOf(lead)).toBe(home)
+    await expect(lead).toHaveClass(/rounded-full/)
+    await boardShot(page, '合格页（中文，官方发起方的头像）', 'OfficialResult-zh-393.png')
 
-    // ⑱: the official Sponsor's map, headed with the mark too.
+    // ㉑ the official Sponsor's own page (its mini site): the very same picture as on its post.
+    await page.goto(`/taker/s/${handle}`)
+    const site = page.getByTestId('sponsor-page').getByTestId('lead-avatar')
+    expect(await pictureOf(site)).toBe(home)
+    await expect(site.getByTestId('brand-mark')).toHaveCount(0)
+    await boardShot(page, '㉑ 官方的迷你网站（官方发起方的头像）', 'OfficialSite-zh-393.png')
+
+    // ⑱: the official Sponsor's own map is a Sponsor's (its avatar); the platform's own maps keep the square mark.
     await page.goto('/taker/maps')
     await page.getByTestId('map-tab').filter({ hasText: '好好学习吧学习图' }).click()
-    await expect(page.getByTestId('map-owner').getByTestId('brand-mark')).toBeVisible()
-    await expect(page.getByTestId('map-owner').getByTestId('sponsor-initial')).toHaveCount(0)
-    await boardShot(page, '⑱ 官方的技能图（官方标志）', 'OfficialMap-zh-393.png')
+    expect(await pictureOf(page.getByTestId('map-owner'))).toBe(home)
+    await expect(page.getByTestId('map-owner').getByTestId('brand-mark')).toHaveCount(0)
+    await boardShot(page, '⑱ 官方发起方的知识图（官方发起方的头像）', 'OfficialMap-zh-393.png')
 
     // The interface in English, then Japanese: the result and 已答 name the quiz in it (answered in Chinese).
     for (const [language, name, file] of [['en', EN_NAME, 'en'], ['ja', JA_NAME, 'ja']] as const) {

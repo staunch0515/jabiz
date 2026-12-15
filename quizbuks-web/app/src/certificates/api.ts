@@ -206,6 +206,8 @@ export interface HeldAchievement {
   issuerName: string | null
   /** The issuer's published page (`/s/<handle>`); none while it is not published. */
   issuerHandle: string | null
+  /** The issuer's picture (its avatar file), from the row its name comes from: the official Sponsor's as any (v277 ⑲c). */
+  issuerAvatar: string | null
   heldAt: string
   treeId: string
   treeName: I18nText | null
@@ -239,6 +241,7 @@ export async function readHeldAchievements(): Promise<HeldAchievement[]> {
     issuerId: textOrNull(row.issuerId),
     issuerName: textOrNull(row.issuerName),
     issuerHandle: textOrNull(row.issuerHandle),
+    issuerAvatar: textOrNull(row.issuerAvatar),
     heldAt: String(row.heldAt ?? ''),
     treeId: String(row.litTreeId ?? ''),
     treeName: i18nTextOf(row.litTreeName),

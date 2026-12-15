@@ -255,17 +255,16 @@ describe('the page', () => {
     expect(await screen.findByTestId('review-author')).toHaveTextContent(`解析由${SPONSOR}写`)
   })
 
-  it('㊹f: the platform\'s own quiz reads as the platform\'s: its square mark and name, "解析由好好学习吧写", no ‹', async () => {
-    serve(() => json(200, { output: attempt(PASSED_CHOICES) }), { sponsorCompany: 'Official Co', treeOwnerKind: 'PLATFORM' })
+  it('㊹f (v277): a quiz of the platform\'s map is named and drawn by its Sponsor, the official one as any other', async () => {
+    serve(() => json(200, { output: attempt(PASSED_CHOICES) }), { sponsorCompany: '好好学习吧平台官方', treeOwnerKind: 'PLATFORM' })
     wrap(<ReviewPage attemptId="a-1" />)
-    expect(await screen.findByTestId('review-sponsor-name')).toHaveTextContent(/^好好学习吧$/)
+    expect(await screen.findByTestId('review-sponsor-name')).toHaveTextContent(/^好好学习吧平台官方$/)
     const head = screen.getByTestId('review-head')
-    expect(within(head).getByTestId('brand-mark')).toBeInTheDocument()
-    expect(within(head).queryByTestId('sponsor-initial')).toBeNull()
+    expect(within(head).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+    expect(within(head).queryByTestId('brand-mark')).toBeNull()
     expect(head).not.toHaveTextContent('‹')
     expect(within(head).queryByRole('link')).toBeNull()
-    expect(screen.getByTestId('review-author')).toHaveTextContent(/^解析由好好学习吧写$/)
-    expect(document.body).not.toHaveTextContent('Official Co')
+    expect(screen.getByTestId('review-author')).toHaveTextContent(/^解析由好好学习吧平台官方写$/)
   })
 
   it('sends a survey and an attempt not finished to the result page', async () => {

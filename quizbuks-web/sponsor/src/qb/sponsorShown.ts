@@ -5,8 +5,6 @@ import { textIn } from './text'
 export interface SponsorOf {
   sponsorCompany?: string | null
   sponsorName?: string | null
-  /** The quiz's map's owner (`QbTree.ownerKind`): `PLATFORM` for the platform's own quizzes. */
-  treeOwnerKind?: string | null
 }
 
 /** The brand's name in the language shown (the boards' "好好学习吧"). */
@@ -16,12 +14,13 @@ export function brandNameIn(language: string): string {
 
 /**
  * The one name a Sponsor goes by on every taker page (T3, walk 2026-12-07 #5): the company, as the feed's cards and
- * the boards draw it ("云岭茶舍（样板）"); the platform's own quizzes are the brand's ("好好学习吧"). The contact person
- * (`sponsorName`) stands in only where a Sponsor has no company, never beside it.
+ * the boards draw it ("云岭茶舍（样板）"). The official Sponsor is a Sponsor like any other (the requester, 2026-12-15:
+ * 「官方就是一个普通的发起方」, board v277): its quizzes, the platform's map's too, go by its company
+ * ("好好学习吧平台官方"), never by the brand. The contact person (`sponsorName`) stands in only where a Sponsor has no
+ * company, never beside it.
  */
-export function sponsorShown(row: SponsorOf | null | undefined, language: string): string | null {
+export function sponsorShown(row: SponsorOf | null | undefined): string | null {
   if (!row) return null
-  if (row.treeOwnerKind === 'PLATFORM') return brandNameIn(language)
   return row.sponsorCompany || row.sponsorName || null
 }
 
