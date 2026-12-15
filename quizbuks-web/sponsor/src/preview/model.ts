@@ -104,7 +104,7 @@ function base(given: Sponsor | null) {
   return {
     sponsorName: sponsor?.contactName ?? null, sponsorCompany: sponsor?.company ?? null,
     sponsorIntro: sponsor?.intro ?? null, sponsorAvatar: sponsor?.avatar ?? null, sponsorCountry: null,
-    completions: 0, last1h: 0, last24h: 0, last7d: 0, last30d: 0, statsAt: null,
+    completions: 0, passes: 0, last1h: 0, last24h: 0, last7d: 0, last30d: 0, statsAt: null,
     canStart: false, regionBlocked: false, matched: true, referral: null, myReferralStatus: null, myReferralExpiresAt: null, myAttemptId: null, myStatus: null, myDeadline: null, invited: false,
     // Q73b: a preview is read in one language, the one it is shown in.
     languages: [], displayLanguage: null,
@@ -113,10 +113,11 @@ function base(given: Sponsor | null) {
 
 /**
  * A publication's preview from the sponsor's own rows: its fields, its version's snapshot, the sponsor's profile and,
- * F-S12, the shared video it picked (the catalog's row; none when it picked none), which takes the card as on the App.
+ * F-S12, the shared video it picked (the catalog's row; none when it picked none), which takes the card as on the App;
+ * `passes`, the Takers who passed it (`readPassed`: the counter the App reads).
  */
 export function publicationPreview(p: Publication, tiers: SponsorTier[], snapshot: Snapshot | null,
-  sponsor: Sponsor | null, now: Date = new Date(), shared: PreviewSharedVideo | null = null): Preview {
+  sponsor: Sponsor | null, now: Date = new Date(), shared: PreviewSharedVideo | null = null, passes = 0): Preview {
   const questions = snapshot?.questions ?? []
   const video = videoOf(snapshot?.materials ?? [], p.sharedVideoId ? shared : null)
   return {
@@ -136,6 +137,8 @@ export function publicationPreview(p: Publication, tiers: SponsorTier[], snapsho
     view: {
       ...base(sponsor),
       publicationId: p.publicationId,
+      // 2026-12-15 (one-source audit §2.1): the Takers who passed it, as the App shows it (0 before it goes on).
+      passes,
       name: p.name,
       quizTitle: snapshot?.title ?? '',
       // Q64: the publication's own cover, as its card shows it; else the version's.

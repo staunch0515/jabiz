@@ -34,7 +34,7 @@ const VIEW = {
   questionCount: 5, pickCount: null, fullScore: 100, passScore: 60, maxReward: '300', rewardMethod: 'OFFLINE_REDEEM',
   redeemDescription: '店内任选一杯茶饮。限本店使用', digitalDelivery: null, digitalDescription: null,
   sponsorName: '李', sponsorCompany: '云岭茶舍（样板）', sponsorHeadline: '每天现泡的云南茶', sponsorAvatar: null,
-  sponsorCountry: null, completions: 41, audience: 'PUBLIC',
+  sponsorCountry: null, completions: 60, passes: 41, audience: 'PUBLIC',
   treeId: 'tr1', treeName: { zh: '茶叶知识' }, treeNodeId: 'n1', nodeName: { zh: '普洱茶' }, nodeLit: false,
   nodesInTree: 12, litInTree: 3, achievementId: 'a1', achievementName: { zh: '普洱入门' }, achievementIssuer: '云岭茶舍（样板）',
   winners: 9, maxWinners: 50, pointsEach: 20, shuffleQuestions: true, entryFee: 0,
@@ -74,12 +74,12 @@ describe('the start page (Q121b, board ②)', () => {
     // The whole introduction: no "show more".
     expect(screen.getByTestId('detail-intro')).toHaveTextContent('看完两分钟的视频，答 5 道题。')
     expect(screen.queryByRole('button', { name: /展开|更多内容/ })).toBeNull()
-    // "还剩 6小时 · …截止 · 41 人已答", what is left in the warning colour under a day.
+    // "还剩 6小时 · …截止 · 41 人合格" (the Takers who passed, not the submissions), what is left in the warning colour under a day.
     const left = screen.getByTestId('detail-left')
     expect(left).toHaveTextContent('还剩 6小时')
     expect(left).toHaveClass('text-warning')
     expect(screen.getByTestId('detail-ends')).toHaveTextContent('截止')
-    expect(screen.getByTestId('detail-completions')).toHaveTextContent('41 人已答')
+    expect(screen.getByTestId('detail-passed')).toHaveTextContent('41 人合格')
   })
 
   it('has no tabs, no language to choose and nothing about watching the video first', () => {
@@ -156,6 +156,25 @@ describe('the start page (Q121b, board ②)', () => {
       '怎么领到店扫柜台二维码，或出示领奖码',
     ])
     expect(rows[2]).toHaveAttribute('data-none', 'true')
+  })
+
+  it('says 「1 point」 in English when the pass mark is 1, 「2 points」 at 2; zh and ja are unchanged', async () => {
+    const pass = async (lang: 'zh' | 'ja' | 'en', passScore: number) => {
+      await changeLanguage(lang)
+      cleanup()
+      page({ ...VIEW, passScore, fullScore: 2 })
+      return screen.getByTestId('detail-rule-pass').textContent
+    }
+    try {
+      expect(await pass('en', 1)).toContain('1 point (out of 2)')
+      expect(await pass('en', 2)).toContain('2 points (out of 2)')
+      expect(await pass('zh', 1)).toContain('1 分（满分 2）')
+      expect(await pass('zh', 2)).toContain('2 分（满分 2）')
+      expect(await pass('ja', 1)).toContain('1 点（満点 2）')
+      expect(await pass('ja', 2)).toContain('2 点（満点 2）')
+    } finally {
+      await changeLanguage('zh')
+    }
   })
 
   it('has the rules: the questions, the pass mark, the time limit and one try', () => {
@@ -238,10 +257,10 @@ describe('the start page (Q121b, board ②)', () => {
 describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
   /** ㊹b: 成为学者 on the platform's map, no reward, opening 正式身份. */
   const OFFICIAL = { ...VIEW, name: '成为学者', maxReward: '0', rewardMethod: 'PLATFORM', redeemDescription: null,
-    completions: 38520, treeName: { zh: '好好学习吧的技能图' }, nodeName: { zh: '成为学者' },
+    completions: 40000, passes: 38520, treeName: { zh: '好好学习吧的技能图' }, nodeName: { zh: '成为学者' },
     achievementName: { zh: '好好学习吧学者' }, achievementIssuer: '好好学习吧', passScore: 40, fullScore: 50,
     pointsEach: 10, winners: null, maxWinners: null } as unknown as PublicationView
-  const WORDS = { name: '好好学习吧', tagline: '官方 · 平台的技能图', openEnded: '长期开放 · 38520 人已答',
+  const WORDS = { name: '好好学习吧', tagline: '官方 · 平台的技能图', openEnded: '长期开放 · 38,520 人合格',
     noReward: '这个知识问答没有奖励。', gates: [{ title: '开放：正式身份', hint: '可以答发起方的知识问答、领奖、记学分' }] }
 
   it('㊹b has no title under its video; ㉕b (no such flag) keeps it, as a Sponsor\'s quiz (㊹e) does (P11b)', () => {
@@ -259,7 +278,7 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(author).toHaveTextContent('好好学习吧')
     expect(author).toHaveTextContent('官方 · 平台的技能图')
     expect(screen.queryByTestId('detail-sponsor-slogan')).toBeNull()
-    expect(screen.getByTestId('detail-open-ended')).toHaveTextContent('长期开放 · 38520 人已答')
+    expect(screen.getByTestId('detail-open-ended')).toHaveTextContent('长期开放 · 38,520 人合格')
     expect(screen.queryByTestId('detail-left')).toBeNull()
     expect(screen.queryByTestId('detail-ends')).toBeNull()
     // "合格后你会得到": the skill point, what it opens, the achievement, in the board's order.

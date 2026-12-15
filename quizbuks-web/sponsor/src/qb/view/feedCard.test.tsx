@@ -17,7 +17,7 @@ const after = (ms: number) => new Date(Date.parse(AT) + ms).toISOString()
 const PLATFORM = {
   publicationId: 'p1', name: '体验豪华大力吹风机', quizTitle: 'q', introLead: '"3层"丝柔科技', cover: null, video: null,
   kind: 'QUIZ', maxReward: 300, rewardMethod: 'PLATFORM', digitalDelivery: null, digitalDescription: null,
-  redeemDescription: null, gainNodes: null, gainAchievement: null, completions: 8, sponsorName: 'cactify0515',
+  redeemDescription: null, gainNodes: null, gainAchievement: null, completions: 13, passes: 8, sponsorName: 'cactify0515',
   sponsorCompany: null, sponsorAvatar: null, sponsorCountry: 'CN', startAt: '2026-11-30T00:00:00Z',
   endAt: after(2 * 24 * HOUR + 5 * HOUR + 10 * 60_000), timeLimitSec: 600, questionCount: 5, pickCount: null,
   entryFee: 0, fullScore: 5, sponsorHandle: null,
@@ -25,7 +25,7 @@ const PLATFORM = {
 const PRIZE = {
   ...PLATFORM, publicationId: 'p2', name: '一片叶子背后的山', introLead: '西双版纳的气候、古树茶与台地茶、遮阴树与生物多样性。',
   maxReward: 100, rewardMethod: 'OFFLINE_REDEEM', redeemDescription: '试饮装。到柜台出示领取。\n每人一份。',
-  gainNodes: 3, gainAchievement: '古树茶寻访者', completions: 41, sponsorName: '云岭茶舍（样板）',
+  gainNodes: 3, gainAchievement: '古树茶寻访者', completions: 60, passes: 41, sponsorName: '云岭茶舍（样板）',
   endAt: after(6 * HOUR + 30 * 60_000), timeLimitSec: 300,
 } as unknown as FeedCard
 
@@ -78,11 +78,11 @@ describe('a card of the home (Q121a, board ①)', () => {
     const row = within(first).getByTestId('feed-card-facts')
     expect(row).toHaveClass('h-11')
     expect([...row.children].map((e) => e.getAttribute('data-testid'))).toEqual(['feed-card-reward',
-      'feed-card-completions', 'feed-card-time-limit', 'feed-card-share'])
+      'feed-card-passed', 'feed-card-time-limit', 'feed-card-share'])
     expect(within(first).getByTestId('feed-card-reward')).toHaveTextContent('最高 300 学分')
     expect(within(first).queryByTestId('feed-card-prize-value')).toBeNull()
-    expect(within(first).getByTestId('feed-card-completions')).toHaveTextContent('8')
-    expect(within(first).getByTestId('feed-card-completions')).toHaveAccessibleName('8 人答过')
+    expect(within(first).getByTestId('feed-card-passed')).toHaveTextContent('8')
+    expect(within(first).getByTestId('feed-card-passed')).toHaveAccessibleName('8 人合格')
     expect(within(first).getByTestId('feed-card-time-limit')).toHaveTextContent('10 分')
     expect(within(first).getByTestId('feed-card-time-limit')).toHaveAccessibleName('答题时限 10 分钟')
   })
@@ -92,7 +92,7 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(second).getByTestId('feed-card-method')).toHaveAttribute('data-method', 'OFFLINE_REDEEM')
     expect(within(second).getByTestId('feed-card-reward-text')).toHaveTextContent(/^试饮装$/)
     expect(within(second).getByTestId('feed-card-prize-value')).toHaveTextContent('· 值 100 学分')
-    expect(within(second).getByTestId('feed-card-completions')).toHaveAccessibleName('41 人答过')
+    expect(within(second).getByTestId('feed-card-passed')).toHaveAccessibleName('41 人合格')
     expect(within(second).getByTestId('feed-card-time-limit')).toHaveTextContent('5 分')
     // A digital prize the same way; an entry fee after what it pays (Q88b).
     const digital = card({ ...PRIZE, publicationId: 'p3', rewardMethod: 'DIGITAL_PRIZE', redeemDescription: null,
@@ -111,14 +111,14 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(view).queryByTestId('feed-card-reward')).toBeNull()
     expect(within(view).queryByTestId('feed-card-no-reward')).toBeNull()
     expect(view).not.toHaveTextContent('最高 0')
-    expect(within(view).getByTestId('feed-card-facts').firstElementChild).toHaveAttribute('data-testid', 'feed-card-completions')
+    expect(within(view).getByTestId('feed-card-facts').firstElementChild).toHaveAttribute('data-testid', 'feed-card-passed')
     expect(view).toHaveTextContent('点亮 1 个技能点')
     // Nothing paid, nothing lit: "没有奖励" in grey in the reward's place.
     const nothing = card({ ...free, publicationId: 'p00', gainNodes: null } as unknown as FeedCard)
     expect(within(nothing).getByTestId('feed-card-no-reward')).toHaveTextContent('没有奖励')
     expect(within(nothing).getByTestId('feed-card-no-reward')).toHaveClass('text-muted-foreground')
     expect(nothing).not.toHaveTextContent('最高 0')
-    expect(within(view).getByTestId('feed-card-completions')).toBeInTheDocument()
+    expect(within(view).getByTestId('feed-card-passed')).toBeInTheDocument()
     expect(within(view).getByTestId('feed-card-time-limit')).toBeInTheDocument()
     const t = (key: string) => key
     expect(rewardParts(free, t)).toEqual({ reward: '', after: [] })

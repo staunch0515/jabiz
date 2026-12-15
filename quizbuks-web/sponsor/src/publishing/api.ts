@@ -206,7 +206,10 @@ export interface PublicationRow {
   regions: string[]
   starts: number
   completions: number
-  /** Q119a: the completions that passed (the rows show answered and passed). */
+  /**
+   * Q119a: the completions that passed; one attempt per Taker, so the Takers who passed it: 2026-12-15 (one-source
+   * audit §2.1) the one number every page shows of it (「N 人合格」), the preview too.
+   */
   passes: number
   winners: number
   maxWinners: number | null
@@ -702,6 +705,16 @@ export async function readRewardSettings(firstLaunch = false): Promise<RewardSet
     maxCashPerAttempt: cash != null && Number.isFinite(cash) && cash > 0 ? cash : null,
     entryFeeEnabled: row.entryFeeEnabled === true || row.entryFeeEnabled === 'true',
   }
+}
+
+/**
+ * 2026-12-15 (one-source audit §2.1): how many Takers passed the publication, from the list's row of it (the counter
+ * every page reads); 0 for one not on the list (a draft has no counter yet).
+ */
+export async function readPassed(publicationId: string): Promise<number> {
+  const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
+    filters: [{ field: 'publicationId', op: 'eq', value: publicationId }], limit: 1 })
+  return num(page.items[0]?.passes)
 }
 
 /** Q88b: the entry fees a publication's takers paid, from the list's row of it. */

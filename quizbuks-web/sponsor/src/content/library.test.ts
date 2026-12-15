@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import '../App'
 import { SPONSOR } from '../messages'
 import type { QuizChanges, QuizPublication, QuizRow } from './api'
-import { answeredLine, changedCount, rowAction, sizeLine, stateLine, usedLine } from './library'
+import { passedLine, changedCount, rowAction, sizeLine, stateLine, usedLine } from './library'
 
 /** Q119o: the library's rows say what board S8 (MoDRs 1796438545-b8a9) says, word for word. */
 
@@ -14,7 +14,7 @@ const quiz = (values: Partial<QuizRow>): QuizRow => ({
   quizId: 'q', title: 'T', kind: 'QUIZ', cover: null, versionLabel: 'v1.2', latestVersionNo: 3, questionCount: 10,
   materialCount: 3, status: 'VERSIONED', changedSinceVersion: false, aiGenerated: false, timeLimitSec: null,
   editedAt: '2026-12-01T00:00:00Z', revision: 1, publicationCount: 1, published: true, livePublications: 1,
-  answered: 312, publications: [], ...values } as QuizRow)
+  answered: 400, passed: 312, publications: [], ...values } as QuizRow)
 
 const changes = (values: Partial<QuizChanges>): QuizChanges => ({ quizId: 'q', versionLabel: 'v1.2', versionedAt: '',
   titleChanged: false, headingChanged: false, materialsChanged: false, changedNos: [], removedCount: 0, ...values })
@@ -51,9 +51,21 @@ describe('the quiz library\'s words (board S8)', () => {
     expect(usedLine(t, [1, 2, 3].map((no) => pub(no, 'ENDED', { node: { zh: '初级茶客' } })), 'zh'))
       .toBe('3 个发布：都已结束 · 点亮「初级茶客」')
     expect(usedLine(t, [], 'zh')).toBe('还没发布过')
-    expect(answeredLine(t, quiz({}), 'zh')).toBe('312 人答过')
-    expect(answeredLine(t, quiz({ answered: 0 }), 'zh')).toBe('还没人答')
-    expect(answeredLine(t, quiz({ publicationCount: 0, answered: 0 }), 'zh')).toBe('—')
+    // 2026-12-15: the Takers who passed its publications, not the submissions.
+    const live = [pub(1, 'LIVE')]
+    expect(passedLine(t, quiz({ publications: live }))).toBe('312 人合格')
+    expect(passedLine(t, quiz({ publications: [pub(1, 'ENDED')], passed: 1234 }))).toBe('1,234 人合格')
+    expect(passedLine(t, quiz({ publications: live, passed: 0 }))).toBe('还没有人合格')
+    expect(passedLine(t, quiz({ publications: [pub(1, 'SCHEDULED'), pub(2, 'DRAFT')], passed: 0 }))).toBe('还没开始')
+  })
+
+  it('say 「—」 with no publication, 「还没开始」 before one goes on, then how many passed (S8)', () => {
+    const t = zh()
+    expect(passedLine(t, quiz({ publicationCount: 0, publications: [], passed: 0 }))).toBe('—')
+    expect(passedLine(t, quiz({ publicationCount: 1, publications: [pub(1, 'SCHEDULED')], passed: 0 }))).toBe('还没开始')
+    expect(passedLine(t, quiz({ publicationCount: 1, publications: [pub(1, 'LIVE')], passed: 0 }))).toBe('还没有人合格')
+    expect(passedLine(t, quiz({ publicationCount: 2, publications: [pub(1, 'ENDED'), pub(2, 'LIVE')], passed: 12 })))
+      .toBe('12 人合格')
   })
 
   it('publish a quiz with a version and go on writing one without', () => {

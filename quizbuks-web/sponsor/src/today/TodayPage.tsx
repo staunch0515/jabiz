@@ -11,17 +11,20 @@ import { useMySponsor } from '../profile/api'
 import { profilePath } from '../profile/paths'
 import { searchPublications, type PublicationRow } from '../publishing/api'
 import { PUBLICATIONS_PATH, PUBLICATIONS_QUERY, publicationPath } from '../publishing/paths'
-import { useRewardMethodLabel } from '../publishing/shared'
+import { useRewardMethodShort } from '../publishing/naming'
 import { formatKudos, kudosName } from '../qb/kudos'
 import { pickText } from '../qb/legal'
-import { shortDate, shortTime } from '../rows/RowList'
+import { RowMeter, RowWhen, shortDate, shortTime } from '../rows/RowList'
+import { usePublicationLeft, useWhenLabel } from '../rows/PublicationRow'
+import { whenOf } from '../rows/when'
+import { seriesIssue } from '../qb/issue'
 import { useShellState } from '../shell/context'
 import { NEW_PARAM, FEE_ACCOUNT_PATH, MONEY_PATH } from '../shell/paths'
 import { spaLink } from '../shell/links'
 import { initialOf } from '../shell/SponsorMenu'
 import { feeAccountAvailable, readWallet, WALLET_QUERY, type SponsorWallet } from '../wallet/api'
 import type { TodayReading } from './api'
-import { aiCreditLeft, actionMessages, daysLeft, excerpt, waited, type TodoItem } from './todo'
+import { aiCreditLeft, actionMessages, excerpt, waited, type TodoItem } from './todo'
 import { useTodoItems, type TodoState } from './useTodo'
 import './messages'
 import { formatYen } from '../money/format'
@@ -299,44 +302,43 @@ function LiveBlock({ now, rows, loading, failed, onRetry, today }: {
   )
 }
 
+/**
+ * One running publication (board S7, 「进行中的发布」): its name and what it is (series and issue, the node it is bound
+ * to, or the levels it is for; then how it rewards); the Takers who passed, the number large and 「人合格」 under it; what
+ * is left of its prize or budget, with a bar of the share used; and when it ends. The words are S10's (`rows/`).
+ */
 function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
-  const methodLabel = useRewardMethodLabel()
-  const n = (value: number) => value.toLocaleString(lang)
-  const platform = row.rewardMethod === 'PLATFORM'
-  const quiz = row.quizTitle ?? t('today.live.noQuiz')
-  const method = methodLabel(row.rewardMethod)
-  const value = row.rewardValue != null && Number(row.rewardValue) > 0 ? formatKudos(row.rewardValue) : null
-  // P29 (S7-3): tiers paying different amounts read as a range, 「20–40 学分」, as S12's reward summary writes it.
-  const low = row.minReward != null && Number(row.minReward) > 0 && value !== null
-    && Number(row.minReward) < Number(row.rewardValue) ? Number(row.minReward) : null
-  const line = !value ? t('today.live.methodOnly', { quiz, method })
-    : platform && low !== null ? t('today.live.methodPlatformRange', { quiz, method,
-      range: t('today.live.kudosRange', { min: n(low), max: n(Number(row.rewardValue)), unit: kudosName(lang) }) })
-      : t(platform ? 'today.live.methodPlatform' : 'today.live.method', { quiz, method, value })
-  const left = row.endAt ? daysLeft(row.endAt, now) : null
-  const figure = (label: string, number: string, after?: string, testId?: string) => (
-    <span data-testid={testId}>{label} <b className="font-semibold">{number}</b>{after}</span>
-  )
+  const methodLabel = useRewardMethodShort()
+  const leftOf = usePublicationLeft()
+  const whenLabel = useWhenLabel()
+  const when = whenOf(row, now)
+  const left = leftOf(row)
+  const node = row.nodeName ? pickText(row.nodeName, lang).text : ''
+  // S7: 「一叶一山 · 第 3 期」, 「茶山 · 山头与产区」 or 「高级茶客专享」, else the quiz; then the reward method.
+  const what = seriesIssue(row, t)
+    || (node ? `${pickText(row.treeName, lang).text} · ${node}` : '')
+    || (row.tiers && row.tiers.length > 0
+      ? t('rows.publication.tiersOnly', { tiers: row.tiers.map((name) => pickText(name, lang).text)
+        .join(t('rows.publication.itemsJoin')) })
+      : row.quizTitle ?? '')
+  const sub = [what, methodLabel(row.rewardMethod)].filter(Boolean).join(' · ')
   return (
     <RowLink to={publicationPath(row.publicationId)} data-testid="today-live-row" data-publication={row.publicationId}
-      className="hover:bg-accent/40 focus-visible:ring-ring grid grid-cols-1 gap-x-4 gap-y-1.5 px-[18px] py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset sm:grid-cols-[minmax(0,1fr)_auto]">
-      {/* S-4: narrow, the whole name on its line and the time under it (no 「…」 at 390). */}
-      <span className="font-bold break-words sm:truncate" data-testid="today-live-name">{row.name}</span>
-      <span className="text-muted-foreground text-[13px]" data-testid="today-live-ends">
-        {row.endAt && left !== null && (left === 0 ? t('today.live.endsToday', { time: shortTime(new Date(row.endAt), lang) })
-          : t('today.live.ends', { date: shortDate(new Date(row.endAt), lang), count: n(left) }))}
+      className="hover:bg-accent/40 focus-visible:ring-ring flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-[18px] outline-none focus-visible:ring-2 focus-visible:ring-inset">
+      <span className="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">
+        {/* S-4: narrow, the whole name on its lines (no 「…」 at 390). */}
+        <span className="text-[17px] font-bold break-words" data-testid="today-live-name">{row.name}</span>
+        <span className="text-muted-foreground text-sm" data-testid="today-live-method">{sub}</span>
       </span>
-      <span className="text-muted-foreground text-[13px] sm:col-span-2" data-testid="today-live-method">{line}</span>
-      <span className="flex flex-wrap gap-x-6 text-sm sm:col-span-2">
-        {figure(t('today.live.starts'), n(row.starts))}
-        {figure(t('today.live.passes'), n(row.passes))}
-        {platform
-          ? figure(t('today.live.paid'), n(Number(row.spent)), ` ${kudosName(lang)}`, 'today-live-paid')
-          : figure(t('today.live.prizes'), n(row.winners), row.maxWinners !== null ? ` / ${n(row.maxWinners)}` : '',
-            'today-live-prizes')}
+      {/* 2026-12-15 (S7): the Takers who passed, the one number every page shows (one-source audit §2.1). */}
+      <span className="flex flex-[0_0_7.5rem] flex-col gap-0.5" data-testid="today-live-passes">
+        <span className="text-xl font-extrabold tabular-nums">{row.passes.toLocaleString(lang)}</span>
+        <span className="text-muted-foreground text-[13px]">{t('today.live.passes')}</span>
       </span>
+      <RowMeter testId="today-live-left" text={left.text} used={left.used} />
+      <RowWhen testId="today-live-ends" soon={when.soon}>{whenLabel(when)}</RowWhen>
     </RowLink>
   )
 }

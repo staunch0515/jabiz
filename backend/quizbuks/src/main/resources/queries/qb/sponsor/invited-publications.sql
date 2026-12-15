@@ -1,12 +1,11 @@
 /*---
 id: qb.sponsor.invited-publications
 description: "Q119e (board S19b): the sponsor's publications open to invited addresses only, each with its list's size, how many answered and passed, and its prizes left; live first"
-entities: [QbPublication, QbPublicationCounter, QbInvitation, QbAttempt]
+entities: [QbPublication, QbPublicationCounter, QbInvitation]
 datasets:
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
   QbPublicationCounter: urn:jabiz:dataset:default:QbPublicationCounter
   QbInvitation: urn:jabiz:dataset:sponsor:QbInvitation
-  QbAttempt: urn:jabiz:dataset:default:QbAttempt
 results:
   publicationId: { from: QbPublication.publicationId }
   name:          { from: QbPublication.name }
@@ -49,7 +48,9 @@ SELECT
     p.{{QbPublication.maxWinners}}    AS maxWinners,
     coalesce(l.listed, 0)             AS listed,
     coalesce(l.answered, 0)           AS answered,
-    coalesce(l.passed, 0)             AS passed,
+    -- 2026-12-15 (one-source audit §2.1, board S19b 「名单 24 人 · 4 人合格」): the Takers who passed, from the counter
+    -- every page reads (only those invited can answer such a publication, so they are the invited who passed).
+    coalesce(n.{{QbPublicationCounter.passes}}, 0) AS passed,
     CASE WHEN p.{{QbPublication.status}} IN ('LIVE', 'PAUSED', 'FUNDS_SHORT') THEN 1
          WHEN p.{{QbPublication.status}} IN ('SCHEDULED', 'PENDING_REVIEW') THEN 2
          WHEN p.{{QbPublication.status}} = 'DRAFT' THEN 3
@@ -58,10 +59,8 @@ FROM {{QbPublication}} p
 LEFT JOIN {{QbPublicationCounter}} n ON n.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}
 LEFT JOIN LATERAL (
     SELECT count(*) AS listed,
-           count(*) FILTER (WHERE i.{{QbInvitation.status}} = 'ANSWERED') AS answered,
-           count(*) FILTER (WHERE i.{{QbInvitation.status}} = 'ANSWERED' AND a.{{QbAttempt.passed}}) AS passed
+           count(*) FILTER (WHERE i.{{QbInvitation.status}} = 'ANSWERED') AS answered
     FROM {{QbInvitation}} i
-    LEFT JOIN {{QbAttempt}} a ON CAST(a.{{QbAttempt.attemptId}} AS text) = i.{{QbInvitation.attemptId}}
     WHERE i.{{QbInvitation.publicationId}} = p.{{QbPublication.publicationId}}
 ) l ON true
 WHERE p.{{QbPublication.audience}} = 'INVITED'

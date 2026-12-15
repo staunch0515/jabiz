@@ -6,6 +6,7 @@ import { Thumbnail } from '../content/ContentImage'
 import { SPONSOR } from '../messages'
 import { withIssue } from '../qb/issue'
 import { QB } from '../qb/messages'
+import { QBVIEW } from '../qb/view/messages'
 import { checkPublication, type PublicationRow as Publication } from '../publishing/api'
 import { missingItems, useMissingText } from '../publishing/missing'
 import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
@@ -37,6 +38,37 @@ export function useWhenLabel() {
 }
 
 /**
+ * What is left of a publication's prizes (named) or budget, and the share used (S7 and S10, 「试饮装还剩 38 / 50 份」,
+ * 「预算还剩 4,580 / 5,000 学分」); a draft's says who waits for it. One wording for both boards.
+ */
+export function usePublicationLeft() {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const n = (value: number) => value.toLocaleString(i18n.language)
+  return (p: Publication): { text: string | null; used: number | null } => {
+    const draft = p.status === 'DRAFT'
+    const started = p.status === 'LIVE' || p.status === 'PAUSED' || p.status === 'FUNDS_SHORT' || p.status === 'ENDED'
+    const cap = p.budgetCap ?? p.maxSpend
+    const prize = p.prizeName?.trim() || null
+    // Board S10: a draft has sent nothing; its column says who is waiting for it, when its node is counted.
+    return draft
+      ? { text: p.waiting ? t('rows.publication.waiting', { count: p.waiting, formatted: n(p.waiting) }) : null, used: null }
+      // S-4 (S10): a reward in Kudos is counted against its budget (「预算还剩 4,580 / 5,000 学分」) even when it also caps
+      // the winners; prizes by the copies left.
+      : p.maxWinners !== null && !(p.rewardMethod === 'PLATFORM' && cap !== null)
+      ? { text: prize
+        ? t('rows.publication.namedLeft', { prize, left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) })
+        : t('rows.publication.prizesLeft', { left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) }),
+        used: p.maxWinners > 0 ? p.winners / p.maxWinners : null }
+      : cap !== null
+        ? started
+          ? { text: t('rows.publication.budgetLeft', { left: n(Math.max(0, Number(cap) - Number(p.spent))),
+            max: formatKudos(cap) }), used: Number(cap) > 0 ? Number(p.spent) / Number(cap) : null }
+          : { text: t('rows.publication.budget', { amount: formatKudos(cap) }), used: null }
+        : { text: t('rows.publication.paidOut', { amount: formatKudos(p.spent) }), used: null }
+  }
+}
+
+/**
  * A publication as one row (Q119a, S7 and S10): its quiz's cover, its name (the link to its page) with what needs
  * saying (sent back, wallet too low), its quiz and version and how it rewards; how many answered and passed; what is
  * left of its prize (named) or budget; its time; and its 「···」. Q119p (S10): a draft says what it lacks before it can
@@ -48,12 +80,13 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   menu?: ReactNode }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
+  const { t: tView } = useTranslation(QBVIEW)
   const methodLabel = useRewardMethodShort()
   const versionName = useVersionName()
   const whenLabel = useWhenLabel()
+  const leftOf = usePublicationLeft()
   const missingText = useMissingText()
   const lang = i18n.language
-  const n = (value: number) => value.toLocaleString(lang)
   const when = whenOf(p, now)
   const draft = p.status === 'DRAFT'
   const started = p.status === 'LIVE' || p.status === 'PAUSED' || p.status === 'FUNDS_SHORT' || p.status === 'ENDED'
@@ -65,28 +98,11 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
     retry: false,
   })
   const missing = check.data ? missingItems(check.data.problems) : null
-  const cap = p.budgetCap ?? p.maxSpend
   const quiz = p.versionLabel ? t('rows.publication.quiz', { title: p.quizTitle, version: versionName(p.versionLabel) })
     : t('rows.publication.noQuiz')
   const node = p.nodeName ? pickText(p.nodeName, lang).text : ''
   const bound = node ? t('rows.publication.bound', { tree: pickText(p.treeName, lang).text, node }) : null
-  const prize = p.prizeName?.trim() || null
-  // Board S10: a draft has sent nothing; its column says who is waiting for it, when its node is counted.
-  const left = draft
-    ? { text: p.waiting ? t('rows.publication.waiting', { count: p.waiting, formatted: n(p.waiting) }) : null, used: null }
-    // S-4 (S10): a reward in Kudos is counted against its budget (「预算还剩 4,580 / 5,000 学分」) even when it also caps
-    // the winners; prizes by the copies left.
-    : p.maxWinners !== null && !(p.rewardMethod === 'PLATFORM' && cap !== null)
-    ? { text: prize
-      ? t('rows.publication.namedLeft', { prize, left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) })
-      : t('rows.publication.prizesLeft', { left: n(Math.max(0, p.maxWinners - p.winners)), max: n(p.maxWinners) }),
-      used: p.maxWinners > 0 ? p.winners / p.maxWinners : null }
-    : cap !== null
-      ? started
-        ? { text: t('rows.publication.budgetLeft', { left: n(Math.max(0, Number(cap) - Number(p.spent))),
-          max: formatKudos(cap) }), used: Number(cap) > 0 ? Number(p.spent) / Number(cap) : null }
-        : { text: t('rows.publication.budget', { amount: formatKudos(cap) }), used: null }
-      : { text: t('rows.publication.paidOut', { amount: formatKudos(p.spent) }), used: null }
+  const left = leftOf(p)
   return (
     <Row testId="publication-row" data={{ publication: p.publicationId, status: p.status }}>
       <span className="h-10 w-14 shrink-0 overflow-hidden rounded-md">
@@ -137,11 +153,10 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
           </span>
         )} />
       {/* S10: one column width in every group (wide enough for 「还差 3 项」's items without leaving a character alone), so
-          「41 人答」, 「还没开始」 and 「还差 N 项」 line up. */}
+          「41 人合格」, 「还没开始」 and 「还差 N 项」 line up. 2026-12-15: the Takers who passed, the App's one number. */}
       {started
         ? <RowFigure testId="publication-answered" className={FIGURE}
-          value={t('rows.publication.answered', { count: n(p.completions) })}
-          label={t('rows.publication.passed', { count: n(p.passes) })} />
+          value={tView('passed', { count: p.passes })} />
         // P28 (S10-4, ⑦c): until the check answers, a grey placeholder, not 「草稿」.
         : draft && check.isPending
           ? <div className={cn('flex flex-col gap-1.5', FIGURE)} data-testid="publication-answered"

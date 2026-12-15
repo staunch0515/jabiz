@@ -90,8 +90,9 @@ test('a Sponsor reads the dashboard and a publication\'s analytics, and exports 
   await expect(live).toHaveCount(1)
   await expect(live).toHaveAttribute('data-publication', publicationId)
   await expect(live).toContainText(name)
-  await expect(live).toContainText('Challenges 2')
-  await expect(live.getByTestId('today-live-paid')).toHaveText('Paid 200 Kudos')
+  // Board S7: the Takers who passed, large, with its word under it; then what it has paid (S10's words).
+  await expect(live.getByTestId('today-live-passes')).toHaveText('2passed')
+  await expect(live.getByTestId('today-live-left')).toHaveText('200 Kudos paid out')
   await expect(page.getByTestId('today-money-wallet')).toHaveText('Kudos wallet 800 Kudos')
 
   // The publication's analytics.

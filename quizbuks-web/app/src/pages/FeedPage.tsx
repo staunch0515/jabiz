@@ -243,7 +243,7 @@ export function feedFilters(filters: FeedFilters): Filter[] {
   if (min !== null) result.push({ field: 'maxReward', op: 'gte', value: min })
   if (max !== null) result.push({ field: 'maxReward', op: 'lte', value: max })
   const completions = wholeNumber(filters.minCompletions)
-  if (completions !== null) result.push({ field: 'completions', op: 'gte', value: completions })
+  if (completions !== null) result.push({ field: 'passes', op: 'gte', value: completions })
   return result
 }
 

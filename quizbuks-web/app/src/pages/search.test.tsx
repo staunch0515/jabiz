@@ -20,7 +20,7 @@ fixDay()
  */
 
 const card = (over: Record<string, unknown>) => ({ publicationId: 'p1', name: '古树普洱的三种冲泡', quizTitle: '普洱入门',
-  cover: null, videoDurationSec: 95, maxReward: 100, completions: 12, sponsorName: '李云', sponsorCompany: '云岭茶舍',
+  cover: null, videoDurationSec: 95, maxReward: 100, completions: 12, passes: 12, sponsorName: '李云', sponsorCompany: '云岭茶舍',
   sponsorAvatar: null, sponsorCountry: 'CN', sponsorHandle: 'yunling', startAt: '2026-11-25T00:00:00Z',
   endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5, fullScore: 10, ...over })
 
