@@ -431,19 +431,27 @@ public final class ProfileTransferProcesses {
         Map<String, Map<String, String>> translations = new LinkedHashMap<>();
         List<String> confirmed = new ArrayList<>();
         translate(translations, basics.intro(), SponsorProcesses.INTRO, profile.base(), confirmed);
-        // Three languages, package 2: the package's company in other languages, as the Sponsor's own; none keeps
+        // Three languages, package 2: the save takes the company in the language the Sponsor's name is stored in
+        // and only the other two as its translations, whatever the package's first language. The package's name in
+        // that language is the company; without one, the package's first language's stands in for it. None keeps
         // what is stored.
-        Map<String, com.jabiz.quizbuks.identity.CompanyNames.Given> companyNames = null;
-        if (basics.companyNames() != null && !basics.companyNames().isEmpty()) {
-            companyNames = new LinkedHashMap<>();
-            for (Map.Entry<String, String> name : basics.companyNames().entrySet()) {
-                companyNames.put(name.getKey(), new com.jabiz.quizbuks.identity.CompanyNames.Given(name.getValue(),
-                    null));
-            }
+        Map<String, String> names = new LinkedHashMap<>();
+        names.put(profile.base(), basics.company());
+        if (basics.companyNames() != null) {
+            basics.companyNames().forEach(names::putIfAbsent);
         }
-        return new SponsorProcesses.ProfileInput(basics.contactName(), basics.company(),
+        String nameLanguage = SponsorProcesses.profileCompanyLanguage(stored);
+        String original = names.containsKey(nameLanguage) ? nameLanguage : profile.base();
+        Map<String, com.jabiz.quizbuks.identity.CompanyNames.Given> companyNames = new LinkedHashMap<>();
+        names.forEach((language, name) -> {
+            if (!language.equals(original) && !language.equals(nameLanguage)) {
+                companyNames.put(language, new com.jabiz.quizbuks.identity.CompanyNames.Given(name, null));
+            }
+        });
+        return new SponsorProcesses.ProfileInput(basics.contactName(), names.get(original),
             basics.intro().get(profile.base()), imageAt(ctx, "basics.avatar", basics.avatar(),
-            stored.get("avatar")), number(stored.get("revision")), translations, confirmed, companyNames, null);
+            stored.get("avatar")), number(stored.get("revision")), translations, confirmed,
+            companyNames.isEmpty() ? null : companyNames, null);
     }
 
     private static List<?> deletions(ProcessContext ctx) {

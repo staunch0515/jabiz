@@ -1,0 +1,267 @@
+{
+  "format": "quizbuks-profile",
+  "schema": 1,
+  "languages": [
+    "zh",
+    "ja",
+    "en"
+  ],
+  "basics": {
+    "contactName": "KINUJO 担当",
+    "company": {
+      "ja": "株式会社KINUJO",
+      "zh": "株式会社KINUJO（绢女）",
+      "en": "KINUJO Co., Ltd."
+    },
+    "intro": {
+      "ja": "KINUJO（絹女）は2012年創業、東京・千代田区に本社を置く美容家電ブランドです。髪の水分を守りながら摩擦や熱の負担をおさえる独自の「シルクプレート®」を軸に、ヘアドライヤー、ストレート・カール・2WAYアイロン、ヘアケア用品を手がけています。\n\n「Haute-Tech Maison（オートテック・メゾン）」を掲げ、日本の美意識と科学的な裏付けを組み合わせ、毎日の身だしなみの時間を心地よいひとときに変えることを目指しています。製品は海外のパートナーとともに世界各地でも届けられており、2024年からはパリ・ファッションウィークの舞台裏でもプロの仕事を支えています。\n\nお問い合わせは公式サイト（kinujo.jp）のお問い合わせフォームから受け付けています。",
+      "zh": "KINUJO（绢女）是 2012 年创立、总部位于东京千代田区的美容家电品牌。品牌以自主研发的「丝绸板®」（Silk Plate®）为核心——在保住头发水分的同时减轻摩擦与高温带来的负担——推出吹风机、直发夹、卷发棒、两用夹板与护发用品。\n\n品牌提出「Haute-Tech Maison（高定科技美学）」的理念，把日本的审美与有据可查的科学技术结合起来，让每天打理头发的时间变成舒适的享受。产品与各国合作伙伴一起销往世界各地，自 2024 年起还在巴黎时装周的后台为专业人士提供支持。\n\n如需咨询，请使用官网（kinujo.jp）上的咨询表单。",
+      "en": "KINUJO is a Japanese beauty-appliance brand founded in 2012 and headquartered in Chiyoda, Tokyo. Its products are built around the brand's own Silk Plate®, designed to keep moisture in the hair while easing friction and heat stress, and the range covers hair dryers, straighteners, curling and 2-way irons, and hair-care items.\n\nUnder the idea of \"Haute-Tech Maison\", KINUJO pairs a Japanese sense of beauty with tested technology to turn everyday grooming into a moment of real comfort. The products reach many countries through local partners, and since 2024 KINUJO has supported professionals backstage at Paris Fashion Week.\n\nFor enquiries, please use the contact form on the official website (kinujo.jp)."
+    },
+    "avatar": {
+      "url": "https://kinujo.jp/cdn/shop/t/4/assets/apple-touch-icon_df6326.png?v=25316036104281138151790663768"
+    }
+  },
+  "page": {
+    "handle": "kinujo",
+    "headline": {
+      "ja": "シルクプレート®で、毎日の髪にうるおいとツヤを",
+      "zh": "用丝绸板®，让每天的头发水润有光泽",
+      "en": "Silk Plate® care for smooth, glossy hair every day"
+    },
+    "website": "https://kinujo.jp/",
+    "cover": {
+      "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/kinujo-og_a553a1c4-7dff-4a2f-a691-d98cb120ecd5.png?v=1791820823"
+    }
+  },
+  "products": [
+    {
+      "code": "HP001",
+      "name": {
+        "ja": "KINUJO Silk Premium Dryer（ヘアドライヤー）",
+        "zh": "KINUJO Silk Premium Dryer 吹风机",
+        "en": "KINUJO Silk Premium Dryer"
+      },
+      "description": {
+        "ja": "ブランドの最上位ドライヤー。遠赤外線を含む3方向からの発熱と2種類のイオン、髪との距離を感じ取るセンサーで、うるおいを残しながら根元から毛先まで素早く乾かします。カラーはクリアシルバーとアーバンブラウン。",
+        "zh": "品牌的旗舰吹风机。以含远红外线在内的三重发热、两种离子和感知与头发距离的传感器，在保留水分的同时从发根到发梢快速吹干。颜色有透明银与都市棕两种。",
+        "en": "The brand's top-of-the-line dryer. Three-way heating including far infrared, two kinds of ions and sensors that read the distance to your hair dry it quickly from root to tip while keeping moisture in. Comes in Clear Silver and Urban Brown."
+      },
+      "price": 49500,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-silk-premium-dryer",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/7_000000000068_2e6646e3.jpg?v=1796728946"
+      }
+    },
+    {
+      "code": "KH301",
+      "name": {
+        "ja": "KINUJO Hair Dryer（ヘアドライヤー）",
+        "zh": "KINUJO Hair Dryer 吹风机",
+        "en": "KINUJO Hair Dryer"
+      },
+      "description": {
+        "ja": "大風量と遠赤外線で、熱に頼りすぎずに短時間で乾かす定番ドライヤー。本体は約350gと軽く、温度・風量・モードをそれぞれ3段階で選べます。カラーはホワイトとモカ。",
+        "zh": "以大风量和远红外线缩短吹干时间、不过度依赖高温的经典吹风机。机身约 350 克，温度、风量和模式各有三档可选。颜色有白色与摩卡色。",
+        "en": "The classic KINUJO dryer: strong airflow and far infrared dry hair fast without relying on high heat. The body weighs about 350 g, with three settings each for temperature, airflow and mode. Available in White and Mocha."
+      },
+      "price": 35200,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-hair-dryer",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/000000000015_Ogto6Xd.jpg?v=1787023602"
+      }
+    },
+    {
+      "code": "HW001",
+      "name": {
+        "ja": "KINUJO Hair Dryer Voyage（海外対応ドライヤー）",
+        "zh": "KINUJO Hair Dryer Voyage 旅行吹风机（全球电压）",
+        "en": "KINUJO Hair Dryer Voyage (travel dryer)"
+      },
+      "description": {
+        "ja": "100〜240Vに対応し、変圧器なしで海外でも使える軽量ドライヤー。約290gのコンパクトな本体ながら風量はしっかり。ボタンは3つだけで、旅行やジムにも持ち出しやすい一台です（国によっては変換プラグが必要）。",
+        "zh": "支持 100–240V、出国无需变压器的轻量吹风机。机身约 290 克，风量依然充足；只有三个按键，旅行和健身时都方便携带（部分国家需另备转换插头）。",
+        "en": "A lightweight dryer that runs on 100–240 V, so it works abroad without a transformer. At about 290 g it is compact yet still powerful, with just three buttons — easy to take on trips or to the gym (a plug adapter may be needed in some countries)."
+      },
+      "price": 35200,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-hair-dryer-voyage",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/IMG_3575.jpg?v=1796728058"
+      }
+    },
+    {
+      "code": "LM225",
+      "name": {
+        "ja": "絹女〜KINUJO〜 ストレートアイロン",
+        "zh": "绢女〜KINUJO〜 直发夹",
+        "en": "KINUJO Straight Iron"
+      },
+      "description": {
+        "ja": "シルクプレート®を採用したブランドの代表的なストレートアイロン。約20秒で立ち上がり、130〜220℃を10℃刻みで設定できます。プレートは水洗い可能で、毛先のワンカールにも対応します。",
+        "zh": "采用丝绸板®的品牌代表性直发夹。约 20 秒升温，可在 130–220℃ 之间以 10℃ 为单位调节。夹板可以水洗，也能轻松做出发梢内扣。",
+        "en": "The brand's signature straightener with Silk Plate®. It heats up in about 20 seconds and can be set from 130 to 220 °C in 10 °C steps. The plates are washable, and it handles a soft curl at the ends too."
+      },
+      "price": 24200,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-straight",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/IMG_3523a_1e2a461b-d2d2-49b5-900b-088a7cdc331a.jpg?v=1796727607"
+      }
+    },
+    {
+      "code": "2W01",
+      "name": {
+        "ja": "KINUJO 2WAY IRON（26mm／32mm）",
+        "zh": "KINUJO 2WAY IRON 两用卷直发器（26mm／32mm）",
+        "en": "KINUJO 2WAY IRON (26 mm / 32 mm)"
+      },
+      "description": {
+        "ja": "ストレートとカールを1本でこなす2WAYアイロン。4つのパーツで組んだ構造で髪に均一な力をかけ、ダメージをおさえながらまっすぐにも巻き髪にも仕上げます。海外電圧対応、26mmと32mmの2サイズ。",
+        "zh": "一支同时能拉直和卷发的两用夹。由四个部件组成的结构让头发受力均匀，在减少损伤的同时做出直发或卷发。支持海外电压，有 26mm 和 32mm 两种尺寸。",
+        "en": "One iron for both straight styles and curls. Its four-part build applies even tension to the hair, reducing damage whether you straighten or curl. Works on worldwide voltage; available in 26 mm and 32 mm."
+      },
+      "price": 29700,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-2way-iron-26mm-32mm",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/000000000046_HkOqlJJ.jpg?v=1787023857"
+      }
+    },
+    {
+      "code": "KC26N",
+      "name": {
+        "ja": "絹女〜KINUJO〜 カールアイロン（26mm／32mm／38mm）",
+        "zh": "绢女〜KINUJO〜 卷发棒（26mm／32mm／38mm）",
+        "en": "KINUJO Curling Iron (26 / 32 / 38 mm)"
+      },
+      "description": {
+        "ja": "シルクプレート®のカールアイロン。100〜200℃を10℃刻みで設定でき、使用中も温度を一定に保つので巻きが長持ちします。ボタン操作、ロック機能、約60分の自動電源オフ付き。",
+        "zh": "采用丝绸板®的卷发棒。温度可在 100–200℃ 之间以 10℃ 为单位设定，使用中保持恒温，卷度更持久。按键操作，带锁定功能，约 60 分钟自动关机。",
+        "en": "A curling iron with Silk Plate®. Set it anywhere from 100 to 200 °C in 10 °C steps; it holds the temperature steady so curls last longer. Button controls, a lock function and auto power-off after about 60 minutes."
+      },
+      "price": 24200,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-curl-iron-38mm-32mm-26mm",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/KC26N-KC32N-KC36N-1000x1000.jpg?v=1796729355"
+      }
+    },
+    {
+      "code": "KM001",
+      "name": {
+        "ja": "KINUJO MINI IRON -deux-（ミニアイロン）",
+        "zh": "KINUJO MINI IRON -deux- 迷你直发夹",
+        "en": "KINUJO MINI IRON -deux-"
+      },
+      "description": {
+        "ja": "約98gの手のひらサイズのミニアイロン。幅15mmの細いプレートで、前髪や顔まわり、毛先など細かいところを整えやすく、160℃と200℃の2段階で使えます。耐熱ポーチ付き。",
+        "zh": "约 98 克、手掌大小的迷你直发夹。15mm 窄夹板便于打理刘海、脸周和发梢等细节，有 160℃ 与 200℃ 两档。附耐热收纳袋。",
+        "en": "A palm-sized mini iron weighing about 98 g. Its slim 15 mm plates make it easy to style bangs, face-framing strands and ends, with two heat settings (160 °C and 200 °C). Comes with a heat-resistant pouch."
+      },
+      "price": 12100,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-mini-iron-deux",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/IMG_3535.jpg?v=1796730045"
+      }
+    },
+    {
+      "code": "LX001",
+      "name": {
+        "ja": "KINUJO LuxeJewel（コードレスアイロン）",
+        "zh": "KINUJO LuxeJewel 无线直发夹",
+        "en": "KINUJO LuxeJewel (cordless iron)"
+      },
+      "description": {
+        "ja": "充電式のコードレスストレートアイロン。約22mmのプレート幅で、外出先のお直しにも自宅での普段使いにも向いています。160〜200℃を20℃刻みで調整でき、海外電圧にも対応。",
+        "zh": "充电式无线直发夹。约 22mm 的夹板宽度，既适合外出补妆整理，也适合在家日常使用。温度可在 160–200℃ 之间以 20℃ 为单位调节，支持海外电压。",
+        "en": "A rechargeable, cordless straightener. Its 22 mm plates suit quick touch-ups on the go as well as everyday use at home. Adjustable from 160 to 200 °C in 20 °C steps, and it charges on worldwide voltage."
+      },
+      "price": 22000,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-luxejewel",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/IMG_3559.jpg?v=1796729811"
+      }
+    },
+    {
+      "code": "DS200",
+      "name": {
+        "ja": "KINUJO W -worldwide model-（海外対応ストレートアイロン）",
+        "zh": "KINUJO W -worldwide model- 全球电压直发夹",
+        "en": "KINUJO W -worldwide model- (straightener)"
+      },
+      "description": {
+        "ja": "シルクプレート®を採用した海外対応のストレートアイロン。約30秒で立ち上がり、140〜220℃を20℃刻みで設定できます。丸みのあるヘッドで毛先のカールもまとまり、持ち運び用のシリコンキャップ付き。",
+        "zh": "采用丝绸板®、支持全球电压的直发夹。约 30 秒升温，可在 140–220℃ 之间以 20℃ 为单位设定。圆润的夹头也能做出发梢卷度，附便携硅胶套。",
+        "en": "A worldwide-voltage straightener with Silk Plate®. It heats up in about 30 seconds and can be set from 140 to 220 °C in 20 °C steps. The rounded head also shapes curled ends, and a silicone cap is included for travel."
+      },
+      "price": 16500,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-w-worldwide-model",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/000000000002_nujUSAQ.jpg?v=1787023475"
+      }
+    },
+    {
+      "code": "SH001",
+      "name": {
+        "ja": "KINUJO Silk Rich Shower（シャワーヘッド）",
+        "zh": "KINUJO Silk Rich Shower 花洒",
+        "en": "KINUJO Silk Rich Shower (shower head)"
+      },
+      "description": {
+        "ja": "0.2mmの極小ホール777個からやわらかい水流が出る節水シャワーヘッド。細かい泡で頭皮や毛穴をやさしく洗い、LEDライトも付いています。工具なしで取り付けられ、交換用フィルターとプレート2種類付き。",
+        "zh": "由 777 个 0.2mm 微孔喷出柔和水流的节水花洒。细密气泡温和清洁头皮与毛孔，并带有 LED 灯。无需工具即可安装，附替换滤芯和两种出水面板。",
+        "en": "A water-saving shower head whose 777 tiny 0.2 mm holes give a soft, silky spray. Fine bubbles gently clean the scalp and pores, and it has a built-in LED light. Installs without tools; spare filters and two face plates are included."
+      },
+      "price": 28600,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-silk-rich-shower",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/2_000000000057_34922b5b.jpg?v=1787024179"
+      }
+    },
+    {
+      "code": "CDL01",
+      "name": {
+        "ja": "KINUJO Silk drop oil（ヘアオイル 60ml）",
+        "zh": "KINUJO Silk drop oil 护发油（60ml）",
+        "en": "KINUJO Silk drop oil (hair oil, 60 ml)"
+      },
+      "description": {
+        "ja": "さらっと軽いつけ心地のヘアオイル。髪の表面に薄い膜をつくって水分を閉じ込め、パサつきをおさえてなめらかなツヤを出します。加水分解シルクなどを配合。",
+        "zh": "质地清爽轻盈的护发油。在发丝表面形成薄膜锁住水分，改善毛躁，带来顺滑光泽。含水解丝蛋白等成分。",
+        "en": "A light, non-greasy hair oil. It forms a thin film on the hair to lock in moisture, calming frizz and adding a smooth shine. Contains hydrolyzed silk among other ingredients."
+      },
+      "price": 2970,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-silk-drop-oil",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/1_000000000066_d2502c88.jpg?v=1787023378"
+      }
+    },
+    {
+      "code": "TBK01",
+      "name": {
+        "ja": "KINUJO Silky treatment brush（ヘアブラシ）",
+        "zh": "KINUJO Silky treatment brush 护发梳",
+        "en": "KINUJO Silky treatment brush"
+      },
+      "description": {
+        "ja": "お風呂の中でも外でも使えるトリートメントブラシ。髪をやさしくとかして、指通りのよいなめらかな髪に整えます。ミラーホワイト・ミラーブラック・ミラーピンクの3色、専用スタンド付き。",
+        "zh": "浴室内外都能用的护发梳。温柔梳理头发，让发丝顺滑好梳。有镜面白、镜面黑、镜面粉三色，附专用支架。",
+        "en": "A treatment brush for use in or out of the bath. It gently detangles and leaves hair smooth to the touch. Comes in Mirror White, Mirror Black and Mirror Pink, with its own stand."
+      },
+      "price": 3960,
+      "currency": "JPY",
+      "shopUrl": "https://kinujo.jp/products/kinujo-silky-treatment-brush",
+      "image": {
+        "url": "https://cdn.shopify.com/s/files/1/0721/9396/6159/files/1_000000000070_9a3183aa.jpg?v=1787024833"
+      }
+    }
+  ]
+}

@@ -160,6 +160,54 @@ class ProfileImportIT extends PlayItSupport {
         assertNothingUpdated();
     }
 
+    /**
+     * The company by language in a package whose first language is not the one the Sponsor's name is stored in: the
+     * name in the stored language is the original and the other two its translations, as the page saves them; the
+     * import used to send the stored language's name as a translation and was refused whole
+     * ({@code companyNames.zh: Only the name in the other two languages can be given}).
+     */
+    @Test
+    void theCompanyIsImportedInTheLanguageTheNameIsStoredIn() {
+        String sponsor = newSponsor(unique("s-q100-lang"));
+        String token = sponsorToken(sponsor);
+        String stored = String.valueOf(latestOnboarding(sponsor).get("company_language"));
+        Map<String, String> names = Map.of("zh", "绢女", "ja", "絹女", "en", "Kinujo");
+        List<String> order = new ArrayList<>(List.of("zh", "ja", "en"));
+        order.remove(stored);
+        order.add(stored);
+        Map<String, Object> document = document(newHandle(), List.of(), false);
+        document.put("languages", order);
+        document.put("basics", body("contactName", "Ann", "company", names,
+            "intro", body(order.getFirst(), "intro " + order.getFirst())));
+        document.put("page", body("handle", newHandle(), "headline",
+            body("zh", "标语", "ja", "見出し", "en", "Headline")));
+
+        run(ProfileTransferProcesses.IMPORT, token, body("document", document));
+        Map<String, Object> onboarding = latestOnboarding(sponsor);
+        assertThat(onboarding).containsEntry("change_company", names.get(stored))
+            .containsEntry("change_status", "PENDING");
+        assertThat(onboarding.get("change_company_language")).isIn(null, stored);
+        String translations = String.valueOf(onboarding.get("change_company_translations"));
+        order.stream().filter(l -> !l.equals(stored)).forEach(l -> assertThat(translations).contains(names.get(l)));
+
+        // A package without the stored language: its first language's name stands as the name, the rest translate it.
+        String second = newSponsor(unique("s-q100-lang2"));
+        String secondToken = sponsorToken(second);
+        assertThat(latestOnboarding(second).get("company_language")).isEqualTo(stored);
+        Map<String, Object> without = document(newHandle(), List.of(), false);
+        without.put("languages", order.subList(0, 2));
+        without.put("basics", body("contactName", "Ann", "company", body(order.get(0), names.get(order.get(0)),
+            order.get(1), names.get(order.get(1))), "intro", body(order.getFirst(), "intro")));
+        without.put("page", body("handle", newHandle(), "headline", body(order.get(0), "headline 0",
+            order.get(1), "headline 1")));
+        run(ProfileTransferProcesses.IMPORT, secondToken, body("document", without));
+        onboarding = latestOnboarding(second);
+        assertThat(onboarding).containsEntry("change_company", names.get(order.get(0)));
+        assertThat(String.valueOf(onboarding.get("change_company_translations"))).contains(names.get(order.get(1)))
+            .doesNotContain(names.get(order.get(0)));
+        assertNothingUpdated();
+    }
+
     @Test
     void anImportNeverChangesAReview() {
         // Not yet applied: the basics go to the application form, the page waits for the approval.
