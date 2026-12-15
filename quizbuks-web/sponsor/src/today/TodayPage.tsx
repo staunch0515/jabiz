@@ -326,8 +326,8 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
   const sub = [what, methodLabel(row.rewardMethod)].filter(Boolean).join(' · ')
   return (
     <RowLink to={publicationPath(row.publicationId)} data-testid="today-live-row" data-publication={row.publicationId}
-      className="hover:bg-accent/40 focus-visible:ring-ring flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-[18px] outline-none focus-visible:ring-2 focus-visible:ring-inset">
-      <span className="flex min-w-0 flex-[1_1_18.75rem] flex-col gap-1">
+      className="hover:bg-accent/40 focus-visible:ring-ring flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-[18px] outline-none focus-visible:ring-2 focus-visible:ring-inset">
+      <span className="flex min-w-0 flex-[1_1_10rem] flex-col gap-1">
         {/* S-4: narrow, the whole name on its lines (no 「…」 at 390). */}
         <span className="text-[17px] font-bold break-words" data-testid="today-live-name">{row.name}</span>
         <span className="text-muted-foreground text-sm" data-testid="today-live-method">{sub}</span>
