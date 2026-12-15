@@ -67,8 +67,8 @@ class PassCountIT extends TreeItSupport {
         String viewer = taker(newTaker("pc-viewer"));
         String at = clock.instant().toString();
         // The home's card (and so search, the shorts and the maps, which draw it).
-        assertThat(count(only(items("qb.app.feed", viewer, Map.of("params", Map.of("at", at), "limit", 200)),
-            publicationId).get("passes"))).as("home").isEqualTo(2);
+        // As a Taker in Japan, as the other feed tests read it: without a country the feed lists GLOBAL ones only.
+        assertThat(count(only(feed(viewer, "JP", Map.of()), publicationId).get("passes"))).as("home").isEqualTo(2);
         // The start page.
         assertThat(count(items("qb.app.publication", viewer, Map.of("params", Map.of("publicationId", publicationId,
             "at", at, "country", "JP"))).getFirst().get("passes"))).as("start page").isEqualTo(2);
