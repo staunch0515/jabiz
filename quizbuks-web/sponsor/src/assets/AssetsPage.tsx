@@ -116,6 +116,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
     .map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(() => undefined)
 
   const all = assets.data ?? []
+  const libraryEmpty = tab !== 'shared' && assets.data !== undefined && all.length === 0
   const count = (view: AssetTab) => all.filter((asset) => TAB_KINDS[view].includes(asset.kind)).length
   const inView = all.filter((asset) => TAB_KINDS[tab].includes(asset.kind))
   const tags = [...new Set(inView.flatMap((asset) => asset.tags))].sort((a, b) => a.localeCompare(b))
@@ -162,7 +163,8 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
       )}
       {/* Board S29: the search pill and 全部标签 at the right end of the chip row; the shared videos' view keeps the
           same pill (they carry no tags, so no 全部标签 there). */}
-      <div className="flex flex-wrap items-center gap-2" data-testid="assets-chip-row">
+      {/* S8e: an empty library has no chips, no search and no 全部标签; the head's two buttons stay. */}
+      {!libraryEmpty && <div className="flex flex-wrap items-center gap-2" data-testid="assets-chip-row">
         <nav aria-label={t('assets.library.views.label')} className="min-w-0">
           <FilterChips chips={views} value={tab} testId="assets-view"
             onChange={(view) => navigate(assetTabPath(view))} />
@@ -186,7 +188,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             </>
           )}
         </div>
-      </div>
+      </div>}
       {tab === 'shared' ? <SharedCatalog q={sharedSearch} /> : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" data-testid={`assets-tab-content-${tab}`}>
           <div className="flex min-w-0 flex-col gap-3">

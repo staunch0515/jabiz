@@ -276,9 +276,9 @@ for (const appearance of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     // Board S10 (Q119p): 新建发布 at the head's right, in the head on a phone too (P28: no 提交全部草稿).
     await openArea(page, 'publications')
-    await expect(page.getByTestId('new-publication')).toBeVisible()
+    await expect(page.getByTestId('new-publication').or(page.getByTestId('publications-empty-new'))).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByTestId('new-publication')).toBeVisible()
+    await expect(page.getByTestId('new-publication').or(page.getByTestId('publications-empty-new'))).toBeVisible()
     await expect(page.getByTestId('page-fab')).toHaveCount(0)
     await page.setViewportSize({ width: WIDE_SCREEN, height: 900 })
     // Board S8 (#901 check): 导入 then 新建知识问答 at the head's right, at every width; with no quiz yet (S8e) the

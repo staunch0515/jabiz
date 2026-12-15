@@ -13,7 +13,8 @@ describe('EmptyState', () => {
         description="写好题目并存成版本后，它会出现在这里，就能用它发布。"
         action={{ label: '新建知识问答', onClick: create, testId: 'quizzes-empty-new' }} />)
       const card = screen.getByTestId('quizzes-empty')
-      expect(card).toHaveClass('bg-card', 'rounded-2xl', 'border')
+      // S8e, ⑦c: a white card, its words to the left, the button across the card's whole width.
+      expect(card).toHaveClass('bg-card', 'rounded-2xl', 'border', 'text-left', 'items-stretch')
       expect(screen.getByTestId('empty-title')).toHaveTextContent(/^还没有知识问答。$/)
       expect(screen.getByTestId('empty-text')).toHaveTextContent(/^写好题目并存成版本后，它会出现在这里，就能用它发布。$/)
       expect(container.querySelector('svg, img')).toBeNull()
@@ -21,6 +22,7 @@ describe('EmptyState', () => {
       const button = screen.getByTestId('quizzes-empty-new')
       expect(button).toHaveTextContent('新建知识问答')
       expect(button).toHaveClass('w-full')
+      expect(button.className).not.toMatch(/max-w-/)
       expect(button).not.toHaveClass('border')
       await userEvent.click(button)
       expect(create).toHaveBeenCalledOnce()

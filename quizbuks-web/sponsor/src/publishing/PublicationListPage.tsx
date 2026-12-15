@@ -151,6 +151,9 @@ export function PublicationListPage() {
   const endedCount = countOf('ended') ?? 0
   const allCount = countOf('all')
 
+  // S8e: no publication at all: the card's button starts one, so the head has no 新建发布 and there are no chips and
+  // no search (as on the quizzes' page).
+  const none = allCount === 0 && search === '' && !exposureLow && !exact
   const choose = (next: Chip) => {
     setChip(next)
     setExact(null)
@@ -172,13 +175,15 @@ export function PublicationListPage() {
           // Q119p (S10): 新建发布 at the head's right; on a phone too (not a floating button). P28: no 「提交全部草稿」
           // (removed, the owner on 12-11): each draft is submitted from its own page.
           <div className="flex flex-wrap gap-2">
-            <Button className="h-11 px-5" data-testid="new-publication"
-              onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
-              <Plus aria-hidden />{t('publishing.list.new')}
-            </Button>
+            {!none && (
+              <Button className="h-11 px-5" data-testid="new-publication"
+                onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
+                <Plus aria-hidden />{t('publishing.list.new')}
+              </Button>
+            )}
           </div>
         } />
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {!none && <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={chip} onChange={choose} testId="publication-filter" />
         <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
@@ -188,7 +193,7 @@ export function PublicationListPage() {
               setPageIndex(0)
             }} />
         </form>
-      </div>
+      </div>}
       {countFailed.length > 0 && (
         <GroupError message={t('rows.publications.countsFailed')} testId="publication-counts-error"
           onRetry={() => countFailed.forEach((count) => void count.refetch())} />
