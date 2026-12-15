@@ -36,6 +36,11 @@ class CompanyNamesIT extends AiItSupport {
             .getFirst();
     }
 
+    /** The revision the Sponsor's page edits ({@code baseRevision}). */
+    private static long revision(String userId) {
+        return ((Number) sponsorRow(userId).get("revision")).longValue();
+    }
+
     private static List<Map<String, Object>> nameJobs(String userId) {
         return query("SELECT * FROM qb_ai_job WHERE sponsor_id = ? AND kind = ? ORDER BY requested_at", userId,
             QbAi.KIND_COMPANY_NAME);
@@ -125,7 +130,7 @@ class CompanyNamesIT extends AiItSupport {
         runJobs();
         decide(sponsorRow(sara).get("approval_request_id"));
         assertThat(sponsorRow(sara)).containsEntry("review_status", SponsorStatus.APPROVED);
-        long revision = ((Number) sponsorRow(sara).get("version_no")).longValue();
+        long revision = revision(sara);
 
         // The name changes; English is the Sponsor's and stays as it was, marked by its older hash (「原文改过」);
         // Japanese is still the AI's and is filled again for the new name.
@@ -169,11 +174,11 @@ class CompanyNamesIT extends AiItSupport {
 
             // A new name: both rows are the AI's again, but one job is left of the day's three.
             run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "陈静", "company", "云岭茶舍 二",
-                "baseRevision", ((Number) sponsorRow(sara).get("version_no")).longValue()));
+                "baseRevision", revision(sara)));
             assertThat(nameJobs(sara)).hasSize(3);
             // Renamed again before it answers: none is left, and the answer for the name before is not put in.
             run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "陈静", "company", "云岭茶舍 三",
-                "baseRevision", ((Number) sponsorRow(sara).get("version_no")).longValue()));
+                "baseRevision", revision(sara)));
             assertThat(nameJobs(sara)).hasSize(3);
             runJobs();
             String second = ContentLanguages.sourceHash("云岭茶舍 二");
@@ -186,6 +191,50 @@ class CompanyNamesIT extends AiItSupport {
         } finally {
             param(QbParams.AI_SPONSOR_DAILY_JOBS, "20");
         }
+    }
+
+    @Test
+    void theAisNamesDoNotRefuseWhatTheSponsorWasEditing() {
+        // The page read the onboarding before the AI answered: its name rows came in while the Sponsor typed. They
+        // are not the Sponsor's edit to lose against: the application and, once approved, the change are taken.
+        aiOn();
+        String sara = applicant("meanwhile");
+        String token = tokenOf(sara, QbRoles.SPONSOR);
+        run("QB_SPONSOR_APPLY", token, body("displayName", "陈静", "company", "云岭茶舍", "language", "zh",
+            "acceptTerms", true));
+        long applying = revision(sara);
+        runJobs();
+        assertThat(names(sponsorRow(sara).get("company_translations")).get("ja")).isNotNull();
+        Map<String, Object> reapplied = run("QB_SPONSOR_APPLY", token, body("displayName", "陈静",
+            "company", "云岭茶舍", "intro", "云南的茶。", "language", "zh", "acceptTerms", true,
+            "baseRevision", applying));
+        assertThat(reapplied).containsEntry("reviewStatus", SponsorStatus.PENDING);
+        // The AI's rows stay: the page sent none for them.
+        assertThat(names(sponsorRow(sara).get("company_translations")).get("en").get("company").get("text")
+            .asString()).isEqualTo("译:云岭茶舍");
+
+        // Approved before the AI answers (as the e2e's operator does): its names come as a change of their own,
+        // and the Sponsor's rename, from the page read before them, goes to the review instead.
+        String yuki = applicant("approved-first");
+        String yukiToken = tokenOf(yuki, QbRoles.SPONSOR);
+        run("QB_SPONSOR_APPLY", yukiToken, body("displayName", "陈静", "company", "云岭茶舍", "language", "zh",
+            "acceptTerms", true));
+        decide(sponsorRow(yuki).get("approval_request_id"));
+        assertThat(sponsorRow(yuki)).containsEntry("review_status", SponsorStatus.APPROVED);
+        long approved = revision(yuki);
+        runJobs();
+        assertThat(sponsorRow(yuki)).containsEntry("change_status", SponsorStatus.PENDING);
+        Map<String, Object> saved = run("QB_SPONSOR_PROFILE_SAVE", yukiToken, body("displayName", "陈静",
+            "company", "云岭茶舍 东京", "baseRevision", approved));
+        assertThat(saved).containsEntry("approval", "PENDING");
+        assertThat(sponsorRow(yuki)).containsEntry("change_company", "云岭茶舍 东京")
+            .containsEntry("change_status", SponsorStatus.PENDING);
+
+        // What the Sponsor changed elsewhere still refuses a page read before it.
+        run("QB_SPONSOR_PROFILE_SAVE", yukiToken, body("displayName", "陈静", "company", "云岭茶舍 大阪",
+            "baseRevision", revision(yuki)));
+        assertThat(codes(refused("QB_SPONSOR_PROFILE_SAVE", yukiToken, body("displayName", "陈静",
+            "company", "云岭茶舍 京都", "baseRevision", approved), 422))).contains("QB_SPONSOR_CHANGED");
     }
 
     @Test
