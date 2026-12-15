@@ -725,7 +725,7 @@ public final class SponsorProcesses {
         String introTranslations = storedIntroTranslations(ctx, storedTranslations, blankToNull(input.intro()),
             input.introTranslations(), input.introConfirmed());
         // Three languages, package 2 (board S33i): the names of the change shown, else the approved ones.
-        CompanyNames.Stored before = changing ? changeNames(sponsor) : approvedNames(sponsor);
+        CompanyNames.Stored before = profileNames(sponsor);
         String companyLanguage = before.language();
         boolean untranslated = input.companyUntranslated() != null ? input.companyUntranslated()
             : Boolean.TRUE.equals(before.untranslated());
@@ -1355,6 +1355,22 @@ public final class SponsorProcesses {
     static CompanyNames.Stored approvedNames(EntityInstance sponsor) {
         return new CompanyNames.Stored(CompanyNames.language(sponsor.get("companyLanguage"), sponsor.get("language")),
             sponsor.get("companyTranslations"), Boolean.TRUE.equals(sponsor.get("companyUntranslated")));
+    }
+
+    /**
+     * The names a profile save of an approved Sponsor edits: those of the change while one waits or was sent back,
+     * else the approved ones.
+     */
+    static CompanyNames.Stored profileNames(EntityInstance sponsor) {
+        return sponsor.get("changeStatus") != null ? changeNames(sponsor) : approvedNames(sponsor);
+    }
+
+    /**
+     * The language a profile save ({@link #PROFILE_SAVE}) takes the company in: {@code companyNames} may only give the
+     * other two. An import of a profile package writes its names against it.
+     */
+    public static String profileCompanyLanguage(EntityInstance sponsor) {
+        return profileNames(sponsor).language();
     }
 
     /** The change's names as they read (the change's language, else the approved one's). */

@@ -103,14 +103,14 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
   return (
     <article className="flex flex-col" aria-labelledby="sponsor-page-title" data-testid="sponsor-page" data-tab={tab}>
       <EntityLead id="sponsor-page-title" name={p.company}
-        sponsor={{ avatar: p.logo, name: p.company, imageTestId: 'sponsor-page-logo' }}
+        sponsor={{ avatar: p.logo, name: p.company, imageTestId: 'sponsor-page-logo', publicFile: true }}
         note={<span lang={shownIn} data-testid="sponsor-page-headline">{p.headline}</span>}
         actions={signedIn ? <SiteMenu handle={handle} company={p.company} country={country} at={at} />
           : <SignInButton path={path} />} />
       <div className={cn(CARD, 'bg-muted relative mx-[-2px] mt-3 h-[120px] overflow-hidden')}
         data-testid="sponsor-page-cover-frame">
         {p.cover ? (
-          <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
+          <FileImage fileId={p.cover} variant="w640" alt="" publicFile className="absolute inset-0 size-full object-cover"
             data-testid="sponsor-page-cover" />
         ) : <CoverPlaceholder seed={handle} aria-hidden className="absolute inset-0 size-full" />}
       </div>

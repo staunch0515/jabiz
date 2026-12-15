@@ -44,7 +44,7 @@ export function ShopTab({ company, products }: { company: string
           const body = (
             <>
               {product.image
-                ? <FileImage fileId={product.image} variant="w640" alt="" className="aspect-square w-full rounded-[10px] object-cover" />
+                ? <FileImage fileId={product.image} variant="w640" alt="" publicFile className="aspect-square w-full rounded-[10px] object-cover" />
                 : <span aria-hidden className="bg-muted aspect-square w-full rounded-[10px]" />}
               <span className="line-clamp-2 text-sm leading-[1.4]" lang={product.textLanguage ?? undefined}>{product.name}</span>
               <span className="text-[15px] font-extrabold tabular-nums">

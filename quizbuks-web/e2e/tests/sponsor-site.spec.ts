@@ -1,5 +1,6 @@
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, taker, untilLive } from './play'
+import { reviewerFor } from './operators'
 import { livePublication, publishedPage, savedBasics, untilOnPage } from './sponsor-pages'
 import { png, upload } from './content'
 
@@ -133,3 +134,59 @@ test('the site and the share page show a live public quiz\'s cover to anybody (Q
   await page.screenshot({ path: test.info().outputPath('mini-site-covers.png') })
 })
 
+
+test('signed out, the site shows its logo, cover and products\' pictures (D17: the public view\'s file fields)', async ({
+  page, request }) => {
+  test.setTimeout(180_000)
+  const sponsor = await fundedSponsor(request)
+  const logo = await upload(request, sponsor.token, 'qb.sponsor-avatar', 'logo.png', 'image/png',
+    png(256, [40, 120, 80]))
+  await savedBasics(request, sponsor.token, { displayName: 'Ann', company: unique('Bakery '),
+    intro: 'Baking since 1990.', avatar: logo })
+  const handle = `row-${unique('').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-20)}`
+  const cover = await upload(request, sponsor.token, 'qb.sponsor-page-image', 'cover.png', 'image/png',
+    png(640, [200, 150, 90]))
+  await run(request, sponsor.token, 'QB_SPONSOR_PAGE_SAVE', { handle, language: 'en', headline: 'Fresh bread daily',
+    website: 'https://example.com/shop', cover })
+  const submitted = await run(request, sponsor.token, 'QB_SPONSOR_PAGE_SUBMIT', {})
+  if (submitted.status === 'PENDING') {
+    await run(request, await reviewerFor(request, sponsor.token), 'APPROVAL_DECIDE',
+      { requestId: submitted.approvalRequestId, decision: 'APPROVE' })
+  }
+  await expect.poll(async () => (await request.get(`/api/public/queries/qb.public.sponsor-page?p.handle=${handle}`))
+    .json().then((body) => body.items?.[0]?.cover ?? null), { timeout: 30_000 }).toBe(cover)
+  const listed = await upload(request, sponsor.token, 'qb.sponsor-page-image', 'image.png', 'image/png',
+    png(256, [90, 150, 200]))
+  const unlisted = await upload(request, sponsor.token, 'qb.sponsor-page-image', 'image.png', 'image/png',
+    png(256, [150, 90, 200]))
+  for (const [name, image, shown] of [['Rye loaf', listed, true], ['Hidden loaf', unlisted, false]] as const) {
+    await run(request, sponsor.token, 'QB_PRODUCT_SAVE', { name, description: 'Baked every morning.', image,
+      price: 1200, currency: 'JPY', shopUrl: 'https://example.com/shop/rye', listed: shown })
+  }
+
+  // Nobody signed in: every picture is the public file, none the session's /api/files/ (401 signed out).
+  await page.setViewportSize({ width: 390, height: 844 })
+  const files: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('/api/files/') || r.url().includes('/api/public/files/')) files.push(new URL(r.url()).pathname)
+  })
+  await page.goto(`/taker/s/${handle}?tab=shop`)
+  const site = page.getByTestId('sponsor-page')
+  const loaded = async (img: ReturnType<typeof page.locator>) => {
+    await expect(img).toBeVisible()
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+  }
+  await loaded(site.getByTestId('sponsor-page-logo'))
+  await loaded(site.getByTestId('sponsor-page-cover-frame').locator('img'))
+  await loaded(site.getByTestId('site-product').filter({ hasText: 'Rye loaf' }).locator('img').first())
+  await expect(site.getByTestId('site-product').filter({ hasText: 'Hidden loaf' })).toHaveCount(0)
+  expect(files.some((f) => f.startsWith(`/api/public/files/${logo}`))).toBe(true)
+  expect(files.some((f) => f.startsWith(`/api/public/files/${cover}`))).toBe(true)
+  expect(files.some((f) => f.startsWith(`/api/public/files/${listed}`))).toBe(true)
+  expect(files.filter((f) => f.startsWith('/api/files/'))).toEqual([])
+  await page.screenshot({ path: test.info().outputPath('signed-out-site.png'), fullPage: true })
+
+  // A file no public row points at stays closed to anybody: the unlisted product's picture.
+  expect((await request.get(`/api/public/files/${unlisted}`)).status()).toBe(404)
+  expect((await request.get(`/api/public/files/${listed}`)).status()).toBe(200)
+})

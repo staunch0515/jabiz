@@ -64,7 +64,9 @@ export function EntityLead({ avatar, sponsor, name, id = 'page-title', note, to,
   sponsor?: { avatar: string | null | undefined; name: string; platform?: boolean
     imageTestId?: string
     /** The initial's size where a board draws another than the leads' (`text-xl`). */
-    textClass?: string }
+    textClass?: string
+    /** A public page's picture (a published Sponsor page's logo), read without the session (`FileImage`). */
+    publicFile?: boolean }
   /** Q121d (⑪e): a mark rather than a picture, in a square of rounded corners instead of the circle. */
   square?: boolean
   name: string
@@ -77,7 +79,8 @@ export function EntityLead({ avatar, sponsor, name, id = 'page-title', note, to,
   useClaimHead()
   const picture = sponsor
     ? <SponsorPicture platform={sponsor.platform} avatar={sponsor.avatar} name={sponsor.name}
-      className={cn('size-full', sponsor.textClass ?? 'text-xl')} imageTestId={sponsor.imageTestId} />
+      className={cn('size-full', sponsor.textClass ?? 'text-xl')} imageTestId={sponsor.imageTestId}
+      publicFile={sponsor.publicFile} />
     : avatar
   const framed = square || sponsor?.platform === true
   const body = (

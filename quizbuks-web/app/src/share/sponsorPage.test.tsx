@@ -61,6 +61,10 @@ function server(options: { page?: Record<string, unknown> | null; live?: Record<
         // Q115: a live public quiz's cover, read without the session.
         return new Response('img', { status: 200, headers: { 'Content-Type': 'image/png' } })
       default:
+        // A published page's logo, cover and products' images: public files, read without the session.
+        if (path.startsWith('/api/public/files/page-')) {
+          return new Response('img', { status: 200, headers: { 'Content-Type': 'image/png' } })
+        }
         return json(404, {})
     }
   })
@@ -263,6 +267,23 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     expect(within(items[1]).queryByTestId('site-product-shop')).toBeNull()
     await expectAccessible()
   })
+
+  it("reads the page's logo, cover and products' images as public files, signed out (D17: whitelisted fields)",
+    async () => {
+      const { asked } = server({ page: { ...PAGE, logo: 'page-logo', cover: 'page-cover' }, products: [
+        { productId: 'p1', name: 'Rye loaf', description: null, image: 'page-rye', price: '1200', currency: 'JPY',
+          shopUrl: 'https://shop.example/rye', seq: 0 },
+      ] })
+      window.history.replaceState(null, '', '/s/acme-bakery?tab=shop')
+      render(<App />)
+      await screen.findAllByTestId('site-product')
+      await waitFor(() => expect(asked).toEqual(expect.arrayContaining(['/api/public/files/page-cover/w640',
+        '/api/public/files/page-rye/w640'])))
+      await waitFor(() => expect(asked.some((a) => a.startsWith('/api/public/files/page-logo'))).toBe(true))
+      // Never the session's file reads, which answer 401 to nobody signed in.
+      expect(asked.filter((a) => a.startsWith('/api/files/'))).toEqual([])
+      await waitFor(() => expect(screen.getByTestId('sponsor-page-cover').tagName).toBe('IMG'))
+    })
 
   it('offers 商品 with nothing listed, and says so', async () => {
     server({ products: [] })
