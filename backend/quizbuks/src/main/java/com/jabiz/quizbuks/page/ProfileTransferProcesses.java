@@ -431,9 +431,19 @@ public final class ProfileTransferProcesses {
         Map<String, Map<String, String>> translations = new LinkedHashMap<>();
         List<String> confirmed = new ArrayList<>();
         translate(translations, basics.intro(), SponsorProcesses.INTRO, profile.base(), confirmed);
+        // Three languages, package 2: the package's company in other languages, as the Sponsor's own; none keeps
+        // what is stored.
+        Map<String, com.jabiz.quizbuks.identity.CompanyNames.Given> companyNames = null;
+        if (basics.companyNames() != null && !basics.companyNames().isEmpty()) {
+            companyNames = new LinkedHashMap<>();
+            for (Map.Entry<String, String> name : basics.companyNames().entrySet()) {
+                companyNames.put(name.getKey(), new com.jabiz.quizbuks.identity.CompanyNames.Given(name.getValue(),
+                    null));
+            }
+        }
         return new SponsorProcesses.ProfileInput(basics.contactName(), basics.company(),
             basics.intro().get(profile.base()), imageAt(ctx, "basics.avatar", basics.avatar(),
-            stored.get("avatar")), number(stored.get("revision")), translations, confirmed);
+            stored.get("avatar")), number(stored.get("revision")), translations, confirmed, companyNames, null);
     }
 
     private static List<?> deletions(ProcessContext ctx) {

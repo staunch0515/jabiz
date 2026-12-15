@@ -3,11 +3,6 @@ import {
   Button,
   cn,
   PageTabs,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -34,7 +29,6 @@ import { readFeed } from '../qb/play'
 import { useMainlandChina } from '../qb/region'
 import { Link, useLocation } from '../qb/router'
 import { ReportSheet, SHEET_CLASS, SheetHandle } from '../report/ReportSheet'
-import { QB } from '../qb/messages'
 import { readPageProducts, readPagePublications, readPublicSponsorPage, type PublicSponsorPage } from './api'
 import { countPageView } from './counting'
 import { AboutTab } from './site/AboutTab'
@@ -78,8 +72,10 @@ export function offeredTabs(signedIn: boolean): SiteTab[] {
 export function SponsorPage({ handle, signedIn = false, country = null }: { handle: string; signedIn?: boolean
   country?: string | null }) {
   const { t } = useTranslation(APP)
-  // Q73c: in the language chosen on the page (a link's ?lang= first), else the interface's, else the page's main one.
-  const [chosen, setChosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
+  // The requester 2026-12-01 (content in the interface's language, Takers choose none; the page's language menu removed
+  // 2026-12-15): a shared link's ?lang= first (as a quiz's page, Q73b), else the interface's; the server falls back
+  // to the page's original where it has no translation.
+  const [chosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
   const languages = [chosen, i18n.language.slice(0, 2)].filter((l, i, all): l is string => !!l && all.indexOf(l) === i)
   const page = useQuery({ queryKey: ['qb', 'sponsor-page', handle, languages],
     queryFn: () => readPublicSponsorPage(handle, languages), placeholderData: keepPreviousData })
@@ -107,7 +103,6 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
   const offered = offeredTabs(signedIn)
   const tab = siteTabOf(search, offered)
   const shownIn = p.displayLanguage ?? p.language
-  const pageLanguages = String(p.languages ?? p.language).split(',').filter(Boolean)
   const avatar = p.logo
     ? <FileImage fileId={p.logo} variant="w256" alt="" className="size-full object-cover" data-testid="sponsor-page-logo" />
     : <span aria-hidden data-testid="sponsor-initial" className={cn(sponsorBackground(p.company),
@@ -125,8 +120,6 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
           <FileImage fileId={p.cover} variant="w640" alt="" className="absolute inset-0 size-full object-cover"
             data-testid="sponsor-page-cover" />
         ) : <CoverPlaceholder seed={handle} aria-hidden className="absolute inset-0 size-full" />}
-        {/* Q73c: the page's languages, over the banner's top right (the boards draw a page in one language). */}
-        {pageLanguages.length > 1 && <LanguageChoice offered={pageLanguages} shownIn={shownIn} onChange={setChosen} />}
       </div>
       <div className="-mx-4 mt-3">
         <StickyHead testId="sponsor-page-tabs" tabs={
@@ -164,27 +157,6 @@ function SiteTabContent({ tab, page, handle, signedIn, country, at, search, prod
     case 'about':
       return <AboutTab page={page} handle={handle} signedIn={signedIn} at={at} />
   }
-}
-
-function LanguageChoice({ offered, shownIn, onChange }: { offered: string[]; shownIn: string
-  onChange: (language: string) => void }) {
-  const { t } = useTranslation(APP)
-  const { t: tQb } = useTranslation(QB)
-  return (
-    <Select value={shownIn} onValueChange={onChange}>
-      <SelectTrigger size="sm" className="bg-background/80 text-foreground hover:bg-background dark:bg-background/80 dark:hover:bg-background absolute top-3 right-3 rounded-full shadow-md backdrop-blur" aria-label={t('sponsorPage.language')}
-        data-testid="sponsor-page-languages">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {offered.map((language) => (
-          <SelectItem key={language} value={language} lang={language} data-testid={`sponsor-page-language-${language}`}>
-            {tQb(`languages.${language}`)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
 }
 
 /** Signed out: signing in, and back to this page (Q60a), a small outlined pill at the end of the first row (㉑h, v265). */

@@ -28,6 +28,9 @@ public final class AiTranslatePrompt {
         - Keep the same Markdown (emphasis, lists, links) where a text is marked as Markdown, and keep URLs, numbers, \
         names of people and brands as they are, unless a name has a usual form in the target language.
         - A question and its options must stay a fair question: do not make one option stand out by its wording.
+        - When the title is "Company or brand name", the one text is the name of a company or brand: give the name its \
+        readers use in the target language (its own name there if it has one; otherwise a translation, or a \
+        romanization into Latin letters for English).
         - Answer with exactly one translation for each number given, and no other numbers.
         """;
 

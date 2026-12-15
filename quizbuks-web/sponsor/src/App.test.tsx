@@ -528,7 +528,7 @@ describe('a signed-in Sponsor', () => {
     await waitFor(() => expect(screen.getByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step'))
     expect(await screen.findByTestId('apply-change')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_SPONSOR_APPLY/latest', body: {
-      displayName: 'Sara', company: 'Acme Quiz', intro: 'We make **quizzes**.', avatar: null, baseRevision: null,
+      displayName: 'Sara', company: 'Acme Quiz', companyUntranslated: false, intro: 'We make **quizzes**.', avatar: null, baseRevision: null,
       acceptTerms: true, termsVersionNo: null, privacyVersionNo: null,
       website: 'https://acme.example', language: 'en' } })
   })

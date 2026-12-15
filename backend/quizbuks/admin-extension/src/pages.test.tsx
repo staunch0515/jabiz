@@ -704,6 +704,30 @@ describe('SponsorReviewPage, a change of profile (Q119k)', () => {
   })
 })
 
+describe('SponsorReviewPage, the company in three languages (boards S33i, S5bi)', () => {
+  const ai = (text: string) => ({ company: { text, hash: 'h', origin: 'AI' } })
+  it('lists the names under the company row, the AI\'s marked, without changing the layout', async () => {
+    server.datasets.set(DATASET.sponsor, [{ ...SPONSOR, companyLanguage: 'en', companyTranslations: JSON.stringify({
+      ja: ai('レア'), zh: { company: { text: '瑞亚', hash: 'h', origin: 'SPONSOR' } } }) }])
+    renderAt(`/qb/reviews/sponsors/${SPONSOR_ID}`, '/qb/reviews/sponsors/:userId', <SponsorReviewPage />)
+    const names = await screen.findByTestId('sponsor-company-names')
+    expect(names).toHaveTextContent('Rhea Co')
+    expect(within(names).getByTestId('sponsor-company-ja')).toHaveTextContent('レア')
+    expect(within(within(names).getByTestId('sponsor-company-ja')).getByTestId('sponsor-company-ai'))
+      .toHaveTextContent('AI')
+    expect(within(names).getByTestId('sponsor-company-zh')).toHaveTextContent('瑞亚')
+    expect(within(within(names).getByTestId('sponsor-company-zh')).queryByTestId('sponsor-company-ai')).toBeNull()
+    expect(screen.getByTestId('approval-panel')).toHaveAttribute('data-request', 'sponsor-request')
+  })
+
+  it('says when the name is not translated', async () => {
+    server.datasets.set(DATASET.sponsor, [{ ...SPONSOR, companyUntranslated: true }])
+    renderAt(`/qb/reviews/sponsors/${SPONSOR_ID}`, '/qb/reviews/sponsors/:userId', <SponsorReviewPage />)
+    expect(await screen.findByTestId('sponsor-company-untranslated'))
+      .toHaveTextContent('Same in every language (not translated)')
+  })
+})
+
 describe('UserSummaryPage', () => {
   const renderUser = () => renderAt(`/qb/users/${SPONSOR_ID}`, '/qb/users/:userId', <UserSummaryPage />)
 

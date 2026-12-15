@@ -37,10 +37,13 @@ class AiInitialStateTest {
     }
 
     @Test
-    void aJobIsInsertedInTwoPlacesAndOnlyTheSiteQuizOneStartsReady() throws IOException {
-        // Exactly once in each file: a second insert in either would be a new way to start a job.
-        assertThat(filesWith("insert(QbAi.JOB")).containsExactly("AiProcesses.java", "SiteQuizProcesses.java");
-        assertThat(filesWith("values.put(\"status\", QbAi.QUEUED); values.put(\"inputBytes\"")).containsExactly("AiProcesses.java");
+    void aJobIsInsertedInThreePlacesAndOnlyTheSiteQuizOneStartsReady() throws IOException {
+        // Exactly once in each file: a second insert in any would be a new way to start a job. The company's name in
+        // the other languages (CompanyNameJobs, three languages package 2) is asked like any job: QUEUED.
+        assertThat(filesWith("insert(QbAi.JOB"))
+            .containsExactly("AiProcesses.java", "CompanyNameJobs.java", "SiteQuizProcesses.java");
+        assertThat(filesWith("values.put(\"status\", QbAi.QUEUED); values.put(\"inputBytes\""))
+            .containsExactly("AiProcesses.java", "CompanyNameJobs.java");
         assertThat(filesWith("values.put(\"status\", QbAi.READY); values.put(\"candidates\", AiProcesses.candidatesJson"))
             .containsExactly("SiteQuizProcesses.java");
     }

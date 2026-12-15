@@ -52,16 +52,10 @@ sponsors:
     rewardMethods: [OFFLINE_REDEEM]       # 首发只允许线下兑换与电子奖品（DIGITAL_PRIZE）；新发起方缺省两种都有
     # 包中每个发布都要在这里写一项，按发布的名称对应（名称不能重复）。
     publications:
-      春季答题:
-        rewardMethod: OFFLINE_REDEEM
-        # 奖品名与兑换说明的日文、英文写在包中该发布的 settings.translations 里（prizeName、redeemDescription）；
-        # 这里改了它们，包中的译文也要一起改。
-        prizeName: 纪念徽章
-        redeemDescription: 在店内收银台出示答题结果页，即可领取纪念徽章。
-        startAt: launch                   # launch = 首发运行的时刻；也可写 2026-12-01T09:00+09:00
-        endAt: 2027-01-31T23:59+09:00      # 带时区；不能晚于开始后 366 天
+      # 有奖励的发布另写 rewardMethod、prizeName、redeemDescription（日文、英文写在包中该发布的 settings.translations
+      # 里）；startAt 的 launch = 首发运行的时刻，也可写 2026-12-01T09:00+09:00；endAt 带时区，不能晚于开始后 366 天。
       # 官方知识问答：platformNode 写下面 platformMap 中节点的 key，答完合格即点亮它；没有奖励，不写奖励的各项。
-      # 只有运营商负责人自己的发起方（不写 account 的一项）能发布。每人只能答一次，所以合格线定得宽一些（6 题中 4 题）。
+      # 只有运营商负责人自己的发起方（不写 account 的一项）能发布。没有奖励的官方学习问答没合格可以再挑战（operations.md §7.67）；合格线为 6 题中 4 题。
       # endAt: max = 开始后平台允许的最长期限（366 天）：这些是成为学者、成为发起方的关，要一直开着。
       # 到期前由官方账号复制并重新发布（operations.md 首次上线一段）；已经点亮的人不受影响。
       怎样成为学者:

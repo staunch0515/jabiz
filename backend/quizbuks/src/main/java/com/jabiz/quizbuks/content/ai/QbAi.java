@@ -58,6 +58,11 @@ public final class QbAi {
     public static final String KIND_TRANSLATION_CHECK = "TRANSLATION_CHECK";
     /** F-C7: a draft of a profile package and a "get to know us" quiz from the sponsor's website; it names no quiz. */
     public static final String KIND_SITE_PROFILE = "SITE_PROFILE";
+    /**
+     * Three languages, package 2: a Sponsor's company or brand name in another language, filled in for the review
+     * (CompanyNameJobs); it names no quiz and the platform pays for it.
+     */
+    public static final String KIND_COMPANY_NAME = "COMPANY_NAME";
 
     /**
      * The fields holding a cover job's candidate pictures while they wait for the sponsor's choice: files of
@@ -110,7 +115,7 @@ public final class QbAi {
         eb.field("fromSiteDraftId", f -> f.physicalColumn("from_site_draft_id").immutable(true).processOnly().asText(36));
         eb.field("kind", f -> f.physicalColumn("kind").immutable(true).required(true).processOnly()
             .asCode(KIND_DICTIONARY, KIND_QUESTIONS, KIND_COVER, KIND_TRANSLATION,
-                KIND_PUBLICATION_TEXTS, KIND_TRANSLATION_CHECK, KIND_SITE_PROFILE));
+                KIND_PUBLICATION_TEXTS, KIND_TRANSLATION_CHECK, KIND_SITE_PROFILE, KIND_COMPANY_NAME));
         // What was asked, as canonical JSON: the count, difficulty, language and materials (not their text).
         eb.field("params", f -> f.physicalColumn("params").immutable(true).required(true).processOnly()
             .asText(2_000));

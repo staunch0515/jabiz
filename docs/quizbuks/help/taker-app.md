@@ -33,7 +33,7 @@
 
 ### 中文 · 知识问答页上有什么？"资料"和"规则"各是什么？"开始答题"在哪里？
 
-打开一个知识问答，最上面是发起方和他们的标语（点这一行去发起方的主页），下面是知识问答的名称和介绍、视频或封面，然后一行写着发布了多久、多少人已答和截止日期，再下面一行是奖励、题数、时限和合格线。再往下是两个标签：**资料**（发起方提供的资料、商品和发起方的主页）、**规则**（题数、合格线、时限、参加费、截止时间；其下是**奖励**：奖励怎么发、各分数档能得多少、推荐奖励；最后是比赛规则、举报和屏蔽）。"开始答题"始终固定在屏幕下方（手机上在底部菜单之上），换哪个标签都在，不会盖住内容。分享给别人的链接照旧；想直接给别人看规则与奖励，把地址末尾加上 `?tab=rules` 即可（以前的 `?tab=reward` 也照样打开这里）。
+打开一个知识问答，最上面是发起方和他们的标语（点这一行去发起方的主页），下面是知识问答的名称和介绍、视频或封面，然后一行写着发布了多久、多少人已答和截止日期，再下面一行是奖励、题数、时限和合格线。再往下是两个标签：**资料**（发起方提供的资料、商品和发起方的主页）、**规则**（题数、合格线、时限、参加费、截止时间；其下是**奖励**：奖励怎么发、各分数档能得多少、推荐奖励；最后是比赛规则）。举报与屏蔽在发起方那一行的"···"菜单里。"开始答题"始终固定在屏幕下方（手机上在底部菜单之上），换哪个标签都在，不会盖住内容。分享给别人的链接照旧；想直接给别人看规则与奖励，把地址末尾加上 `?tab=rules` 即可（以前的 `?tab=reward` 也照样打开这里）。
 
 ### 日本語 · 下の 4 つのアイコン、右下の丸いボタン、左上のアイコンは、それぞれ何をするところ？
 
@@ -58,7 +58,7 @@
 
 ### 日本語 · クイズのページには何がある？「資料」と「ルール」は何？「クイズを始める」はどこ？
 
-クイズを開くと、一番上に主催者とそのスローガン（この行を押すと主催者のページへ）、その下にクイズの名前と紹介、動画または表紙、続いて公開からの時間・回答した人数・締め切りの行、さらに報酬・問題数・制限時間・合格点の行があります。その下は 2 つのタブです。**資料**（主催者の資料・商品・主催者のページ）、**ルール**（問題数・合格点・制限時間・参加費・締め切り。その下に**報酬**：報酬の支払い方、得点ごとの金額、紹介報酬。最後に公式ルール・通報・ブロック）。「クイズを始める」は画面の下に固定され（スマートフォンでは下のメニューの上）、どのタブでも見え、内容を隠しません。共有されたリンクはそのまま使えます。ルールと報酬を直接見せたいときは、アドレスの最後に `?tab=rules` を付けます（以前の `?tab=reward` もここを開きます）。
+クイズを開くと、一番上に主催者とそのスローガン（この行を押すと主催者のページへ）、その下にクイズの名前と紹介、動画または表紙、続いて公開からの時間・回答した人数・締め切りの行、さらに報酬・問題数・制限時間・合格点の行があります。その下は 2 つのタブです。**資料**（主催者の資料・商品・主催者のページ）、**ルール**（問題数・合格点・制限時間・参加費・締め切り。その下に**報酬**：報酬の支払い方、得点ごとの金額、紹介報酬。最後に公式ルール）。通報とブロックは主催者の行の「···」メニューにあります。「クイズを始める」は画面の下に固定され（スマートフォンでは下のメニューの上）、どのタブでも見え、内容を隠しません。共有されたリンクはそのまま使えます。ルールと報酬を直接見せたいときは、アドレスの最後に `?tab=rules` を付けます（以前の `?tab=reward` もここを開きます）。
 
 ### English · What do the four icons at the bottom, the round button and the picture at the top left do?
 
@@ -83,4 +83,4 @@ Signing out is at the bottom of the side menu (tap your picture at the top left)
 
 ### English · What is on a quiz page? What are "Materials" and "Rules"? Where is "Start the quiz"?
 
-When you open a quiz, the Sponsor and their slogan are at the top (tap that row for their page), then the quiz's name and introduction, its video or cover, a line with how long ago it went up, how many answered and when it ends, and a row with the reward, the number of questions, the time limit and the pass mark. Below are two tabs: **Materials** (the Sponsor's materials, products and page) and **Rules** (the number of questions, pass mark, time limit, entry fee and deadline; under them the **Reward**: how it is paid, what each score earns and any referral reward; last the official rules, reporting and blocking). "Start the quiz" stays at the bottom of the screen (above the bottom menu on a phone) on every tab and never covers the content. Shared links work as before; to point someone straight to the rules and the reward, add `?tab=rules` to the address (the old `?tab=reward` opens it too).
+When you open a quiz, the Sponsor and their slogan are at the top (tap that row for their page), then the quiz's name and introduction, its video or cover, a line with how long ago it went up, how many answered and when it ends, and a row with the reward, the number of questions, the time limit and the pass mark. Below are two tabs: **Materials** (the Sponsor's materials, products and page) and **Rules** (the number of questions, pass mark, time limit, entry fee and deadline; under them the **Reward**: how it is paid, what each score earns and any referral reward; last the official rules). Reporting and blocking are in the "···" menu on the Sponsor's row. "Start the quiz" stays at the bottom of the screen (above the bottom menu on a phone) on every tab and never covers the content. Shared links work as before; to point someone straight to the rules and the reward, add `?tab=rules` to the address (the old `?tab=reward` opens it too).

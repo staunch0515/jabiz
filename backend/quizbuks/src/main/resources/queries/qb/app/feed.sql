@@ -297,7 +297,10 @@ SELECT
     c.{{QbPublicationCard.referral}}       AS referral,
     n.{{QbPublicationCounter.completions}} AS completions,
     sp.{{QbSponsor.contactName}}           AS sponsorName,
-    sp.{{QbSponsor.company}}               AS sponsorCompany,
+    -- The company's name in the interface language, else as written (three languages, package 2; S33i).
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
     -- Q64: the sponsor's published page (the public view holds published ones only), which the card links to.
     sp_page.{{QbSponsorPage.handle}}       AS sponsorHandle,

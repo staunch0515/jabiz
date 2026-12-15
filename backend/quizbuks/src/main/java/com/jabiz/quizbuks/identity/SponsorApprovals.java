@@ -79,6 +79,39 @@ public final class SponsorApprovals {
     }
 
     /**
+     * Three languages, package 2 (boards S33i, S5bi): with the company's names as stored. The reviewer approves the
+     * other languages with the name, the AI's too; left out when none is stored, so that an onboarding of before
+     * hashes as before.
+     */
+    public static Map<String, Object> content(String contactName, String company, String intro, UUID avatar,
+        Instant termsAcceptedAt, Integer termsVersionNo, Object introTranslations, Object website, Object language,
+        CompanyNames.Stored names) {
+        Map<String, Object> content = content(contactName, company, intro, avatar, termsAcceptedAt, termsVersionNo,
+            introTranslations, website, language);
+        names(content, names);
+        return content;
+    }
+
+    /** As {@link #changeContent(String, String, UUID, Object)}, with the company's names as stored (when any). */
+    public static Map<String, Object> changeContent(String company, String intro, UUID avatar,
+        Object introTranslations, CompanyNames.Stored names) {
+        Map<String, Object> content = changeContent(company, intro, avatar, introTranslations);
+        names(content, names);
+        return content;
+    }
+
+    private static void names(Map<String, Object> content, CompanyNames.Stored names) {
+        // Only what the reviewer sees changes the hash: an application in one language, translated by nobody yet,
+        // hashes as before the three languages (its pending requests are still approved).
+        if (names == null || names.translations() == null && !Boolean.TRUE.equals(names.untranslated())) {
+            return;
+        }
+        content.put("companyLanguage", names.language());
+        content.put("companyTranslations", names.translations());
+        content.put("companyUntranslated", Boolean.TRUE.equals(names.untranslated()));
+    }
+
+    /**
      * Q119k (board S33): the content of an approved sponsor's change of name, logo and introduction. Marked as a change
      * so that it never hashes as an onboarding; the avatar as its key and the translations as stored, as above.
      */

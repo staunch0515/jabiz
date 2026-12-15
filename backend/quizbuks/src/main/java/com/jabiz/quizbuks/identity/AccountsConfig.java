@@ -110,7 +110,8 @@ public class AccountsConfig {
         return DatasetDefinition.define(QbAccounts.PUBLIC_SPONSOR_DATASET, d -> d
             .targetEntityType(QbAccounts.SPONSOR)
             .scope(s -> s.fixed("reviewStatus", SponsorStatus.APPROVED))
-            .publicRead(p -> p.fields("userId", "company", "intro", "avatar", "introTranslations"))
+            .publicRead(p -> p.fields("userId", "company", "intro", "avatar", "introTranslations",
+                "companyTranslations", "companyUntranslated"))
             .permissions(QbPermissions.ADMIN_USERS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
@@ -291,14 +292,17 @@ public class AccountsConfig {
     }
 
     @Bean
-    ProcessDefinition<SponsorProcesses.ApplyInput, SponsorProcesses.SponsorOutput, ProcessContext> qbSponsorApply() {
-        return SponsorProcesses.apply();
+    ProcessDefinition<SponsorProcesses.ApplyInput, SponsorProcesses.SponsorOutput, ProcessContext> qbSponsorApply(
+        com.jabiz.quizbuks.content.ai.AiUserKeys userKeys,
+        @Value("${jabiz.fiscal-year-zone:UTC}") String zone) {
+        return SponsorProcesses.apply(userKeys, java.time.ZoneId.of(zone));
     }
 
     @Bean
     ProcessDefinition<SponsorProcesses.ProfileInput, SponsorProcesses.SponsorOutput, ProcessContext>
-        qbSponsorProfileSave() {
-        return SponsorProcesses.profileSave();
+        qbSponsorProfileSave(com.jabiz.quizbuks.content.ai.AiUserKeys userKeys,
+            @Value("${jabiz.fiscal-year-zone:UTC}") String zone) {
+        return SponsorProcesses.profileSave(userKeys, java.time.ZoneId.of(zone));
     }
 
     @Bean
@@ -336,5 +340,20 @@ public class AccountsConfig {
             qbSponsorApprovalResult) {
         return EventSubscription.of("qb.sponsor-rejected", ApprovalProcesses.REJECTED_EVENT, qbSponsorApprovalResult,
             SponsorProcesses::resultInput);
+    }
+
+    @Bean
+    ProcessDefinition<SponsorProcesses.CompanyNameFillInput, SponsorProcesses.SponsorOutput, ProcessContext>
+        qbSponsorCompanyNameFill() {
+        return SponsorProcesses.companyNameFill();
+    }
+
+    /** Three languages, package 2: the AI's name of the company goes onto the onboarding once it is ready. */
+    @Bean
+    EventSubscription<SponsorProcesses.CompanyNameFillInput> qbSponsorCompanyNameSubscription(
+        ProcessDefinition<SponsorProcesses.CompanyNameFillInput, SponsorProcesses.SponsorOutput, ProcessContext>
+            qbSponsorCompanyNameFill) {
+        return EventSubscription.of("qb.sponsor-company-name", com.jabiz.quizbuks.content.ai.CompanyNameJobs.READY_EVENT,
+            qbSponsorCompanyNameFill, SponsorProcesses::companyNameInput);
     }
 }

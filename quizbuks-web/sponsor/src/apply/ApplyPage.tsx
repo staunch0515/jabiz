@@ -56,6 +56,7 @@ import { APPLY_QUERY, readApplied, readApplyGate, readDraft, readGrant, readTerm
   type ApplicationDraft, type ApplyGate } from './api'
 import { SponsorGatePage } from './GatePage'
 import './messages'
+import '../page/companyNamesMessages'
 
 export { APPLY_PATH } from './paths'
 const HELP_PATH = '/help'
@@ -555,6 +556,9 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
   const [displayName, setDisplayName] = useState(() =>
     first(imported?.contactName, draft?.displayName, sponsor?.contactName, signedUpAs))
   const [company, setCompany] = useState(() => first(imported?.company, draft?.company, sponsor?.company))
+  // Three languages, package 2 (board S5bi): one name, in any language; the AI fills the others on submitting.
+  const [untranslated, setUntranslated] = useState(() =>
+    draft?.companyUntranslated ?? sponsor?.companyUntranslated ?? false)
   const [website, setWebsite] = useState(() => first(draft?.website, applied?.website))
   const [language, setLanguage] = useState<ContentLanguage>(() =>
     contentLanguageOf(first(draft?.language, applied?.language) || i18n.language))
@@ -567,7 +571,7 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
   const blank = (text: string) => (text.trim() === '' ? null : text.trim())
   const keep = useMutation({
     mutationFn: () => saveDraft({ displayName: blank(displayName), company: blank(company), website: blank(website),
-      language, intro: blank(intro), avatar }),
+      language, intro: blank(intro), avatar, companyUntranslated: untranslated }),
     onSuccess: (output) => {
       setSavedAt(output.savedAt)
       void queryClient.invalidateQueries({ queryKey: [...APPLY_QUERY, 'draft'] })
@@ -578,7 +582,7 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
       const input: SponsorInput & { website: string | null; language: string } = {
         displayName: displayName.trim(), company: company.trim(), intro: blank(intro), avatar,
         baseRevision: sponsor?.revision ?? null, acceptTerms: true, ...acceptedVersions(terms.data),
-        website: blank(website), language,
+        website: blank(website), language, companyUntranslated: untranslated,
       }
       return applyAsSponsor(input)
     },
@@ -660,9 +664,17 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-company`}>{t('apply.form.company')}</Label>
           <Input id={`${id}-company`} value={company} maxLength={100} autoComplete="organization"
-            aria-invalid={invalid('company')} aria-describedby={describedBy('company')} data-testid="apply-company"
-            onChange={(event) => setCompany(event.target.value)} />
+            aria-invalid={invalid('company')} aria-describedby={describedBy('company', `${id}-company-hint`)}
+            data-testid="apply-company" onChange={(event) => setCompany(event.target.value)} />
           {errorOf('company')}
+          <div className="flex items-center gap-2">
+            <Checkbox id={`${id}-company-untranslated`} checked={untranslated} data-testid="apply-company-untranslated"
+              onCheckedChange={(checked) => setUntranslated(checked === true)} />
+            <Label htmlFor={`${id}-company-untranslated`} className="font-normal">{t('apply.form.untranslated')}</Label>
+          </div>
+          <p id={`${id}-company-hint`} className="text-muted-foreground text-sm" data-testid="apply-company-hint">
+            {company.trim() ? t('apply.form.companyHint', { company: company.trim() }) : t('apply.form.companyHintNoName')}
+          </p>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-contact`}>{t('apply.form.contact')}</Label>

@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
+import { boardShot } from '../tests/boards'
 import { totp } from '../tests/legal'
 import { taker } from '../tests/play'
 import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support'
@@ -9,7 +10,8 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * tools/quizbuks/first-launch-e2e-config.sh) and no first administrator. Its content phase makes the operator, its
  * lead's Sponsor with the package's quiz, graph and publication, the official platform map with its official quizzes
  * and achievements, and names the map's nodes in the scholar and referral gates (the requester, 2026-12-13). A Taker
- * first answers the official quiz that makes them a Taker, then the spring publication. The lead (account-b,
+ * answers the official quiz that makes them a Taker, and sees the official Sponsor's page and home (the avatar and
+ * cover of the package, the requester 2026-12-15; the spring quiz was removed the same day). The lead (account-b,
  * whose roles make nobody an administrator, so no operator's confirmation is needed) sets a password from the mailed
  * invitation, signs in at /admin/ and binds a second factor, and once the job jabiz.first-launch has granted the
  * configured roles signs in at /operator/ and sees their operator. Mail is read from the tests' Mailpit.
@@ -17,15 +19,14 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * Its own configuration (first-launch.config.ts): the main suite needs a first administrator, this one must have none.
  */
 
-const HANDLE = 'official-sample'
-const PUBLICATION = '春季答题'
+const HANDLE = 'official'
 /** The official quiz on the platform map's node the scholar gate names: a new Taker answers it first. */
 const SCHOLAR_QUIZ = '怎样成为学者'
 /**
  * The names the Taker reads: the browser is in English and the sample is in Chinese, Japanese and English, so the
  * pages show its English (the official content offers every language of the app, the requester 2026-12-13).
  */
-const SHOWN: Record<string, string> = { [PUBLICATION]: 'Spring quiz', [SCHOLAR_QUIZ]: 'How to become a Taker' }
+const SHOWN: Record<string, string> = { [SCHOLAR_QUIZ]: 'How to become a Taker' }
 const OPERATOR = '官方运营'
 const LEAD = 'b@example.com'
 /** The platform's invitation in the account's language (the sample's accounts are in Chinese). */
@@ -36,19 +37,16 @@ const MAILPIT = (process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025').replace
  * options are shown shuffled).
  */
 const ANSWERS: Record<string, string> = {
-  'When do cherry blossoms usually bloom in Tokyo?': 'Late March',
-  'What flower is in the picture below?': 'Cherry blossom',
-  'Do tulips bloom in spring?': 'Yes',
   'What are the people who answer quizzes on QuizBuks called?': 'Takers',
   'What can you do once you are a Taker?': "Take Sponsors' quizzes and collect the reward when you pass",
   'In how many ways can a reward come?': 'Four: Kudos paid by the platform, cash, collecting in a shop, and digital prizes',
-  'How many times can one person answer the same quiz?': 'Once',
-  'While you answer, will the AI help pick your answers?': 'No, it answers questions about using the app and never helps answer a quiz',
+  'How many times can one person challenge a quiz that pays Kudos or a prize?': 'Once',
+  'While you answer, will "Ask the AI" help pick your answers?': 'No, it answers questions about using the app and never helps answer a quiz',
   "What can you do if you no longer want to see a Sponsor's content?": 'Block that Sponsor; a block always works',
 }
 
 /** A publication of the sample, once the content phase has put it live (503 until then). */
-async function livePublication(request: APIRequestContext, name = PUBLICATION): Promise<string> {
+async function livePublication(request: APIRequestContext, name: string): Promise<string> {
   let id = ''
   await expect.poll(async () => {
     const response = await request.get('/api/public/queries/qb.public.sponsor-page-publications',
@@ -129,16 +127,31 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
   browser, page, request,
 }) => {
   test.setTimeout(600_000)
-  const publicationId = await livePublication(request)
-
-  // A Taker: the scholar gate is named, so the spring publication waits until the official quiz has made them a
-  // Taker (its node lit); then they answer it.
+  // A Taker: the scholar gate is named, so the official quiz makes them a Taker (its node lit).
   const scholarQuiz = await livePublication(request, SCHOLAR_QUIZ)
   const me = await taker(request, 'Fumi')
   await signIn(page, '/taker/', me.email)
   await answer(page, scholarQuiz, SCHOLAR_QUIZ, 6)
   await untilScholar(request, me.token)
-  await answer(page, publicationId, PUBLICATION, 3)
+  // The official Sponsor's page and the home with the package's avatar and cover, for the pull request.
+  // In the English interface, then the Japanese (the account's language is the interface's, D99).
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const language of ['en', 'ja'] as const) {
+    const saved = await request.post('/api/auth/account/locale', { headers: { Authorization: `Bearer ${me.token}` },
+      data: { locale: language } })
+    expect(saved.ok()).toBeTruthy()
+    await page.goto(`/taker/s/${HANDLE}`)
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    // The "···" (report, share) comes once the page knows one of its publications: wait for it (boards ㉑).
+    await expect(page.getByTestId('sponsor-page-more')).toBeVisible()
+    await boardShot(page, `official page (${language})`, `official-page-${language}-390.png`, { fullPage: true })
+    if (language === 'en') {
+      await page.goto('/taker/')
+      await expect(page.getByTestId('feed-card').first()).toBeVisible()
+      await boardShot(page, 'home (en)', 'official-home-en-390.png')
+    }
+  }
 
   // The lead: the invitation (sent once the content is in place), a password, the second factor, the roles.
   const lead = await browser.newContext()

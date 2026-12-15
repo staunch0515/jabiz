@@ -120,6 +120,63 @@ class ViewerLanguageIT extends PayoutItSupport {
         assertThat(resultTitles(taker, handle, "ja")).containsExactlyInAnyOrder("怎样推荐朋友", "只有中文的问答");
     }
 
+    /** Rows of a template as a taker reading {@code language} gets them. */
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> rowsIn(String template, String token, Map<String, Object> params,
+        String language) {
+        Map<String, Object> page = client.post().uri("/api/queries/" + template)
+            .contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, token)
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language)
+            .bodyValue(Map.of("params", params, "limit", 200)).exchange().expectStatus().isOk()
+            .expectBody(MAP).returnResult().getResponseBody();
+        return (List<Map<String, Object>>) page.get("items");
+    }
+
+    /** The public Sponsor page's company, as a visitor asking for {@code languages} gets it. */
+    @SuppressWarnings("unchecked")
+    private Object pageCompany(String handle, String languages) {
+        Map<String, Object> page = client.get().uri("/api/public/queries/qb.public.sponsor-page?p.handle=" + handle
+                + "&p.languages=" + languages)
+            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        return ((List<Map<String, Object>>) page.get("items")).getFirst().get("company");
+    }
+
+    /**
+     * Package 2 (S33i): the company's name in the taker's interface language, else as written: the home's card, the
+     * quiz's page and the Sponsor page's head (the official Sponsor showed 「好好学习吧平台官方」 in English).
+     */
+    @Test
+    void theCompanyIsNamedInTheTakersLanguageElseAsWritten() {
+        String sponsor = newSponsor(unique("s-vn"));
+        credit(sponsor, 50_000);
+        String handle = publishedPage(sponsor);
+        String token = sponsorToken(sponsor);
+        saveSponsorProfile(token, body("displayName", "Ann", "company", "云岭茶舍", "intro", "Hello",
+            "companyNames", Map.of("en", Map.of("text", "Yunling Teahouse"))));
+        String publicationId = live(sponsor, quizIn(token, "zh", "en"), "云岭的茶", List.of("zh", "en"),
+            Map.of("en", Map.of("name", "Yunling tea")));
+        String taker = taker(newTaker(unique("t-vn"), "JP"));
+
+        for (var expected : List.of(List.of("en", "Yunling Teahouse"), List.of("zh", "云岭茶舍"),
+                List.of("ja", "云岭茶舍"))) {
+            String language = expected.get(0);
+            Object named = expected.get(1);
+            assertThat(rowsIn("qb.app.feed", taker, Map.of("at", clock.instant().toString(), "country", "JP"),
+                language)).filteredOn(row -> publicationId.equals(row.get("publicationId"))).singleElement()
+                .satisfies(row -> assertThat(row.get("sponsorCompany")).as(language).isEqualTo(named));
+            assertThat(rowsIn("qb.app.publication", taker,
+                Map.of("publicationId", publicationId, "at", clock.instant().toString(), "country", "JP"), language))
+                .singleElement().satisfies(row -> assertThat(row.get("sponsorCompany")).as(language)
+                    .isEqualTo(named));
+            assertThat(pageCompany(handle, language)).as(language).isEqualTo(named);
+        }
+
+        // A brand name not translated is the same in every language.
+        saveSponsorProfile(token, body("displayName", "Ann", "company", "云岭茶舍", "intro", "Hello",
+            "companyNames", Map.of("en", Map.of("text", "Yunling Teahouse")), "companyUntranslated", true));
+        assertThat(pageCompany(handle, "en")).isEqualTo("云岭茶舍");
+    }
+
     private Object text(String sql, Object... args) {
         return query("SELECT " + sql + " AS t", args).getFirst().get("t");
     }

@@ -68,6 +68,8 @@ import {
 } from './api'
 import { addressInHandle } from './handle'
 import { SPONSOR_PAGE } from './ids'
+import { CompanyNamesField } from './CompanyNamesField'
+import { namesToSave, originalLanguage, parseStoredNames, rowsOf, type NameRow } from './companyNames'
 import { PagePreview } from './PagePreview'
 import { PageQrDialog } from './PageQrDialog'
 import './s33Messages'
@@ -96,6 +98,9 @@ type SectionKey = (typeof SECTION_KEYS)[number]
 /** Everything the page edits: the basics (the onboarding's, `QB_SPONSOR_PROFILE_SAVE`) and the page's own. */
 interface Draft {
   company: string
+  /** Three languages, package 2 (board S33i): the other languages' rows, and 「名字不翻译」. */
+  companyNames: Partial<Record<ContentLanguage, NameRow>>
+  companyUntranslated: boolean
   avatar: string | null
   intro: string
   introTranslations: TextsByLanguage
@@ -121,8 +126,11 @@ function draftOf(sponsor: Sponsor | null, page: MySponsorPage | null, fallback: 
   // Q119k: a change waiting for review (or sent back) is what the Sponsor edits; Takers keep the approved values.
   const change = sponsor?.change ?? null
   const storedIntro = parseStoredTranslations(change ? change.introTranslations : sponsor?.introTranslations)
+  const names = namesOf(sponsor)
   return {
     company: change ? change.company : sponsor?.company ?? '',
+    companyNames: rowsOf(names.stored, names.original),
+    companyUntranslated: names.untranslated,
     avatar: change ? change.avatar : sponsor?.avatar ?? null,
     intro: (change ? change.intro : sponsor?.intro) ?? '',
     introTranslations: storedIntro.texts,
@@ -141,6 +149,17 @@ function draftOf(sponsor: Sponsor | null, page: MySponsorPage | null, fallback: 
   }
 }
 
+/** The names as stored that the page edits: the change's while there is one, else the approved ones (board S33i). */
+function namesOf(sponsor: Sponsor | null) {
+  const change = sponsor?.change ?? null
+  return {
+    company: (change ? change.company : sponsor?.company) ?? '',
+    original: originalLanguage(change?.companyLanguage ?? sponsor?.companyLanguage),
+    stored: parseStoredNames(change ? change.companyTranslations : sponsor?.companyTranslations),
+    untranslated: (change ? change.companyUntranslated : sponsor?.companyUntranslated) === true,
+  }
+}
+
 /** The languages offered, the main one first; none when only the page's own. */
 function offeredOf(draft: Draft): ContentLanguage[] {
   const others = draft.extra.filter((l) => l !== draft.language)
@@ -152,7 +171,8 @@ function offeredOf(draft: Draft): ContentLanguage[] {
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const PAGE_KEYS = ['handle', 'language', 'headline', 'cover', 'website', 'socials', 'coverAlt', 'extra', 'main',
   'translations', 'confirmed'] as const
-const BASICS_KEYS = ['company', 'avatar', 'intro', 'introTranslations', 'introConfirmed'] as const
+const BASICS_KEYS = ['company', 'companyNames', 'companyUntranslated', 'avatar', 'intro', 'introTranslations',
+  'introConfirmed'] as const
 
 /** The accounts the page sends: those with a name, without a leading `@`. */
 const socialsToSave = (socials: Social[]) => socials.map((s) => ({ kind: s.kind, handle: s.handle.trim().replace(/^@/, '') }))
@@ -349,6 +369,8 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
             baseRevision: sponsor?.revision ?? null,
             introTranslations: Object.fromEntries(introLanguages.map((l) => [l, draft.introTranslations[l] ?? {}])),
             introConfirmed: draft.introConfirmed,
+            companyNames: namesToSave(draft.companyNames, namesOf(sponsor ?? null).original),
+            companyUntranslated: draft.companyUntranslated,
           })
         }
         return { page: pageOutput, profile: profileOutput }
@@ -393,7 +415,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
     && <p id={`${id}-${field}-error`} className="text-destructive text-sm">{problem(field)}</p>
   const general = generalProblem(error, ['handle', 'language', 'headline', 'cover', 'website', 'baseRevision',
     'coverAlt', ...draft.socials.map((_, i) => `socials[${i}]`),
-    'languages', 'displayName', 'company', 'intro', 'avatar',
+    'languages', 'displayName', 'company', 'intro', 'avatar', 'companyNames.ja', 'companyNames.zh', 'companyNames.en',
     ...others.map((l) => `translations.${l}.headline`), ...introLanguages.map((l) => `translations.${l}.intro`)])
 
   // The marks of the outline: what Takers would miss is "!"; what is optional and empty has no mark.
@@ -531,11 +553,13 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-company`}>{t('s33.basics.company')}</Label>
-              <Input id={`${id}-company`} value={draft.company} maxLength={COMPANY_LENGTH} autoComplete="organization"
-                aria-invalid={invalid('company')} aria-describedby={describedBy('company', `${id}-company-hint`)}
-                data-testid="s33-company" onChange={(event) => set('company', event.target.value)} />
-              <p id={`${id}-company-hint`} className="text-muted-foreground text-sm">{t('s33.basics.companyHint')}</p>
+              <CompanyNamesField id={id} company={draft.company} storedCompany={namesOf(sponsor ?? null).company}
+                original={namesOf(sponsor ?? null).original} rows={draft.companyNames}
+                stored={namesOf(sponsor ?? null).stored} untranslated={draft.companyUntranslated}
+                maxLength={COMPANY_LENGTH} invalid={invalid('company')}
+                describedBy={describedBy('company', `${id}-company-hint`)} problemOf={problem}
+                onCompany={(value) => set('company', value)} onRows={(value) => set('companyNames', value)}
+                onUntranslated={(value) => set('companyUntranslated', value)} />
               {errorOf('company')}
             </div>
             <div className="flex flex-col gap-2">

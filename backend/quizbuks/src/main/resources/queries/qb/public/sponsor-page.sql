@@ -47,7 +47,10 @@ SELECT
     sp.{{QbSponsor.avatar}}      AS logo,
     p.{{QbSponsorPage.cover}}    AS cover,
     p.{{QbSponsorPage.website}}  AS website,
-    sp.{{QbSponsor.company}}     AS company,
+    -- The company's name in the first asked language (the visitor's), else as written (package 2; S33i).
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', split_part(CAST(:languages AS text), ',', 1),
+             sp.{{QbSponsor.company}}) END AS company,
     coalesce(p.{{QbSponsorPage.languages}}, p.{{QbSponsorPage.language}}) AS languages,
     dl.lang                      AS displayLanguage,
     v.{{QbSponsorVerification.domain}} AS verifiedDomain

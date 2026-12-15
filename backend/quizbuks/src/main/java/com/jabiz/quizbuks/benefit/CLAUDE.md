@@ -10,3 +10,4 @@
   **答题者的通行码**（Q89c，`reward.PassProcesses`，对所有到店兑换）：`QbRedemptionPass` 每个奖品一行，只存密钥与数字（连同履约方）的哈希，60 秒、一次；签发与交付在奖品锁内，查询只认本柜台（`handlerOf`）、按数字只在本柜台的有效通行码中找、每人每分钟 10 次；查询的输入名不能与签发的输出同名（平台按名遮蔽，较严者胜）。App 的链接是 `/pass/<密钥>`（`scanTarget` 认得它）。
   **暂停与异常**（Q89d-1，`benefit.IncidentProcesses`）：暂停采购单先以子流程 `QB_PUBLICATION_BENEFIT_PAUSE` 按发布编号暂停用到它的发布、再取采购单锁（锁序同提交）；作废未用的奖品只由逐项任务 `qb.benefit-void` 做；采购单暂停时发布方不能恢复发布；暂停与恢复不改修订号。异常 `QbBenefitIncident` 两侧都能记录与写结果，模板只按"哪一方"显示。
 - **谁能赞助或提供权益**（Q125，需求方 2026-12-13）：`BENEFIT_SPONSOR` / `BENEFIT_PROVIDER` 由发起方申请、运营商开通（`QbSponsorFeature`，`BenefitSteps.loadGate` / `requireGate` 经 `reward.SponsorFeatureGrants` 读），不再由点亮门槛节点开放。
+- **权益名的其他语言**（三语第 2 包）：`QbBenefitOffer.nameTranslations` 为 `{语言:名}`（`content.NameTranslations`；权益没有自己的语言，三种都可），只经 `QB_BENEFIT_OFFER_SAVE` 的 `nameTranslations`（不给即不动）；采购单在 `QB_BENEFIT_PURCHASE_SAVE` 建立时把它冻结到 `titleTranslations`，同 `title`。暂时没有页面（没有确认过的画板）。

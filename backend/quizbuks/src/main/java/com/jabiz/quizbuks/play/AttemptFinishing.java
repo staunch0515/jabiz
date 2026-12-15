@@ -716,6 +716,9 @@ public final class AttemptFinishing {
             values.put("status", RedemptionStatus.DUE);
             values.put("description", plan.card().get("redeemDescription") == null ? ""
                 : plan.card().get("redeemDescription"));
+            // Three languages, package 2: what the card said in each language, kept with the prize.
+            values.put("descriptionTranslations", com.jabiz.quizbuks.content.NameTranslations.fromCard(plan.card().get("translations"),
+                com.jabiz.quizbuks.publishing.PublicationLanguages.REDEEM_DESCRIPTION));
             values.put("expiresAt", end != null && end.isAfter(expires) ? end : expires);
             // Q89b-1: another sponsor's benefit is handed over by its provider, as the card froze it.
             values.put("fulfillerId", plan.card().get("fulfillerId"));
@@ -737,6 +740,8 @@ public final class AttemptFinishing {
         String delivery = DigitalDelivery.of(card.get("digitalDelivery"));
         values.remove("code");
         values.put("description", card.get("digitalDescription"));
+        values.put("descriptionTranslations", com.jabiz.quizbuks.content.NameTranslations.fromCard(card.get("translations"),
+            com.jabiz.quizbuks.publishing.PublicationLanguages.DIGITAL_DESCRIPTION));
         values.put("delivery", delivery == null ? DigitalDelivery.SPONSOR_SENT : delivery);
         // Q89b-2: another sponsor's digital product: its provider loaded the code (sealed under its key).
         values.put("fulfillerId", card.get("fulfillerId"));

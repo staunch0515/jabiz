@@ -7,7 +7,7 @@ import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import type { FeedCard, SponsorHit } from '../qb/play'
 import { Link } from '../qb/router'
-import { GainMark, TimeLeftText } from '../qb/view/FeedCard'
+import { GainMark, paysSomething, TimeLeftText } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
@@ -31,7 +31,9 @@ export function lengthText(seconds: number): string {
  */
 export function rewardLine(card: FeedCard, t: TFunction): string {
   const prize = prizeOf(card)
-  const reward = card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
+  // ⑦c: nothing to pay is no amount, never "最高 0 学分".
+  const reward = !prize && !paysSomething(card.maxReward) ? null
+    : card.kind === 'SURVEY' ? t('feed.surveyReward', { amount: formatKudos(card.maxReward) })
     : prize ?? t('feed.upTo', { amount: formatKudos(card.maxReward) })
   return [
     reward,

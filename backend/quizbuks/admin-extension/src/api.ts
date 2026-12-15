@@ -444,6 +444,8 @@ export interface Sponsor {
   intro: string | null
   /** Q73c: the introduction in other languages, reviewed with it. */
   introTranslations: Record<string, Record<string, string>>
+  /** Three languages, package 2 (boards S33i, S5bi): the company in the other languages, reviewed with it. */
+  companyNames?: CompanyNames
   avatar: string | null
   reviewStatus: string
   termsAcceptedAt: string | null
@@ -460,6 +462,7 @@ export interface SponsorChange {
   company: string | null
   intro: string | null
   introTranslations: Record<string, Record<string, string>>
+  companyNames?: CompanyNames
   avatar: string | null
   status: string
   requestId: string | null
@@ -474,6 +477,8 @@ export function changeOf(row: Record<string, unknown>): SponsorChange | null {
     company: str(row.changeCompany),
     intro: str(row.changeIntro),
     introTranslations: storedTexts(row.changeIntroTranslations),
+    companyNames: storedNames(row.changeCompanyLanguage ?? row.companyLanguage, row.changeCompanyTranslations,
+      row.changeCompanyUntranslated),
     avatar: str(row.changeAvatar),
     status: String(row.changeStatus),
     requestId: str(row.changeRequestId),
@@ -492,6 +497,7 @@ export async function readSponsor(userId: string): Promise<Sponsor | null> {
     company: str(row.company),
     intro: str(row.intro),
     introTranslations: storedTexts(row.introTranslations),
+    companyNames: storedNames(row.companyLanguage, row.companyTranslations, row.companyUntranslated),
     avatar: str(row.avatar),
     reviewStatus: String(row.reviewStatus ?? ''),
     termsAcceptedAt: str(row.termsAcceptedAt),
@@ -852,6 +858,38 @@ export const requestTranslationCheck = (publicationId: string, language: string)
   runProcess<{ aiJobId: string; status: string }>(TRANSLATION_CHECK_PROCESS, { publicationId, language })
 
 /** Q73c: a sponsor's stored translations (`{language: {field: {text, hash}}}`): their texts by language and field. */
+/**
+ * Three languages, package 2: a Sponsor's company in the other languages, as stored (`{language: {company: {text,
+ * hash, origin, confirmed}}}`); a row the AI wrote and the Sponsor did not tick is marked `ai`.
+ */
+export interface CompanyNames {
+  /** The language of the name the Sponsor wrote; null on an onboarding of before (its main language). */
+  language: string | null
+  rows: { language: string; text: string; ai: boolean }[]
+  /** "名字不翻译": every language shows the name as written. */
+  untranslated: boolean
+}
+
+export function storedNames(language: unknown, value: unknown, untranslated: unknown): CompanyNames {
+  const rows: CompanyNames['rows'] = []
+  if (value != null && value !== '') {
+    try {
+      const parsed = JSON.parse(String(value)) as Record<string, { company?: { text?: unknown; origin?: unknown;
+        confirmed?: unknown } }>
+      for (const lang of ['ja', 'zh', 'en']) {
+        const entry = parsed?.[lang]?.company
+        if (typeof entry?.text === 'string') {
+          rows.push({ language: lang, text: entry.text, ai: entry.origin === 'AI' && entry.confirmed !== true })
+        }
+      }
+    } catch {
+      // Unreadable: shown as no other languages.
+    }
+  }
+  return { language: language == null || language === '' ? null : String(language), rows,
+    untranslated: untranslated === true || untranslated === 'true' }
+}
+
 export function storedTexts(value: unknown): Record<string, Record<string, string>> {
   if (value == null || value === '') return {}
   try {

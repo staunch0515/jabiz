@@ -79,24 +79,36 @@ afterEach(() => {
 })
 
 describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
-  it('shows a page of several languages in the one chosen on it (Q73c)', async () => {
+  it('shows the page in the interface language, else its original; Takers choose no language (2026-12-01)', async () => {
     const { asked } = server({ pageIn: (languages) => languages.startsWith('zh')
       ? { ...PAGE, headline: '新鲜面包', languages: 'en,zh', displayLanguage: 'zh' }
       : { ...PAGE, languages: 'en,zh', displayLanguage: 'en' } })
-    window.history.replaceState(null, '', '/s/acme-bakery')
-    render(<App />)
-    const choice = await screen.findByTestId('sponsor-page-languages')
-    // The language menu floats over the banner's top right, round; the first row has the name to itself.
-    const frame = screen.getByTestId('sponsor-page-cover-frame')
-    expect(frame).toContainElement(choice)
-    expect(choice).toHaveClass('absolute', 'top-3', 'right-3', 'rounded-full')
-    expect(screen.getByTestId('page-lead')).not.toContainElement(choice)
-    expect(choice).toHaveTextContent('English')
-    await userEvent.click(choice)
-    await userEvent.click(await screen.findByRole('option', { name: '中文' }))
-    await waitFor(() => expect(screen.getByTestId('sponsor-page-headline')).toHaveTextContent('新鲜面包'))
-    expect(screen.getByTestId('sponsor-page-headline')).toHaveAttribute('lang', 'zh')
-    expect(asked.some((a) => a.includes('p.languages=zh'))).toBe(true)
+    await i18n.changeLanguage('zh')
+    try {
+      window.history.replaceState(null, '', '/s/acme-bakery')
+      render(<App />)
+      await waitFor(() => expect(screen.getByTestId('sponsor-page-headline')).toHaveTextContent('新鲜面包'))
+      expect(screen.getByTestId('sponsor-page-headline')).toHaveAttribute('lang', 'zh')
+      expect(asked.some((a) => a.includes('p.languages=zh'))).toBe(true)
+      // No menu of the page's languages over the banner (removed 2026-12-15).
+      expect(screen.queryByTestId('sponsor-page-languages')).toBeNull()
+      expect(screen.queryByRole('combobox')).toBeNull()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  })
+
+  it('falls back to the original where the page has no text in the interface language', async () => {
+    server({ pageIn: () => ({ ...PAGE, languages: 'en', displayLanguage: 'en' }) })
+    await i18n.changeLanguage('ja')
+    try {
+      window.history.replaceState(null, '', '/s/acme-bakery')
+      render(<App />)
+      await waitFor(() => expect(screen.getByTestId('sponsor-page-headline')).toHaveAttribute('lang', 'en'))
+      expect(screen.queryByTestId('sponsor-page-languages')).toBeNull()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   it('knows its path', () => {

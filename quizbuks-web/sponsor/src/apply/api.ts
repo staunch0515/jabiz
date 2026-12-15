@@ -120,6 +120,8 @@ export interface ApplicationDraft {
   language: string | null
   intro: string | null
   avatar: string | null
+  /** Three languages, package 2 (board S5bi): 「名字不翻译」. */
+  companyUntranslated?: boolean
   savedAt: string | null
 }
 
@@ -138,6 +140,7 @@ export async function readDraft(): Promise<ApplicationDraft | null> {
   return {
     displayName: text(row.contactName), company: text(row.company), website: text(row.website),
     language: text(row.language), intro: text(row.intro), avatar: text(row.avatar), savedAt: text(row.savedAt),
+    companyUntranslated: row.companyUntranslated === true,
   }
 }
 

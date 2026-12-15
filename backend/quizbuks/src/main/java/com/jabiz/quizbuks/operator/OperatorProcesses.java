@@ -1,5 +1,7 @@
 package com.jabiz.quizbuks.operator;
 
+import com.jabiz.quizbuks.content.NameTranslations;
+
 import com.jabiz.entity.Violation;
 import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
@@ -87,7 +89,14 @@ public final class OperatorProcesses {
         @NotBlank @Size(max = QbOperators.EMAIL_LENGTH) String contactEmail, String status,
         @Size(max = QbOperators.NOTE_LENGTH) String note, Long baseRevision,
         @Pattern(regexp = "ja|zh|en") String language, String leadUserId, Boolean defaultForNew,
-        @Size(max = QbOperators.INTRO_LENGTH) String intro) {
+        @Size(max = QbOperators.INTRO_LENGTH) String intro, java.util.Map<String, String> nameTranslations) {
+
+        /** Before three languages (package 2): absent name translations keep the operator's. */
+        public SaveInput(String operatorId, String name, String contactName, String contactEmail, String status,
+            String note, Long baseRevision, String language, String leadUserId, Boolean defaultForNew, String intro) {
+            this(operatorId, name, contactName, contactEmail, status, note, baseRevision, language, leadUserId,
+                defaultForNew, intro, null);
+        }
 
         public SaveInput(String operatorId, String name, String contactName, String contactEmail, String status,
             String note, Long baseRevision) {
@@ -258,6 +267,10 @@ public final class OperatorProcesses {
                 + "read", Map.of("revision", AccountEditing.number(operator.get("revision")))));
         }
         String language = input.language() == null || input.language().isBlank() ? null : input.language();
+        // Three languages, package 2: the name in the other languages, as the HQ writes it (no AI, no review).
+        String nameLanguage = language != null ? language : operator == null ? null : operator.get("language");
+        NameTranslations.problems("nameTranslations", nameLanguage, input.nameTranslations(), QbOperators.NAME_LENGTH)
+            .forEach(ctx::reject);
         EntityInstance lead = null;
         if (operator == null) {
             if (newLead(ctx) == null) {
@@ -298,6 +311,9 @@ public final class OperatorProcesses {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("name", input.name().strip());
         values.put("language", language);
+        if (input.nameTranslations() != null) {
+            values.put("nameTranslations", NameTranslations.toJson(input.nameTranslations(), nameLanguage));
+        }
         values.put("contactName", input.contactName().strip());
         values.put("contactEmail", email);
         values.put("status", status);

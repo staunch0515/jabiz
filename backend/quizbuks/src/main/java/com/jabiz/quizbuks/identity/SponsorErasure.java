@@ -211,6 +211,8 @@ public class SponsorErasure {
                     // The onboarding: tombstoned; the purge overwrites who they are in every version.
                     ErasedEntity.delete(QbAccounts.SPONSOR, "userId", "contactName", "company", "intro", "avatar",
                         "introTranslations", "website",
+                        // Three languages, package 2: the company in the other languages.
+                        "companyTranslations", "changeCompanyTranslations",
                         // Q119k: a change waiting for review, or sent back, and the reviewer's reason.
                         "changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
                         "changeRejectReason"),

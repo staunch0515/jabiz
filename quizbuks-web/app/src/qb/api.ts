@@ -68,6 +68,14 @@ export interface Sponsor {
   revision: number
   /** Q73c: the introduction's translations as stored (`{language: {intro: {text, hash}}}`); none when there are none. */
   introTranslations?: string | null
+  /**
+   * Three languages, package 2 (boards S33i, S5bi): the language of the name written (an onboarding of before: its
+   * main language); the other languages as stored (`{language: {company: {text, hash, origin,
+   * confirmed}}}`); "名字不翻译".
+   */
+  companyLanguage?: string | null
+  companyTranslations?: string | null
+  companyUntranslated?: boolean
   /** Q119k (board S33): a change of the name, logo and introduction waiting for the operator's review, or sent back. */
   change?: SponsorChange | null
 }
@@ -79,6 +87,10 @@ export interface SponsorChange {
   avatar: string | null
   /** As stored, like `Sponsor.introTranslations`. */
   introTranslations: string | null
+  /** As stored, like `Sponsor.companyTranslations`. */
+  companyLanguage?: string | null
+  companyTranslations?: string | null
+  companyUntranslated?: boolean
   status: 'PENDING' | 'REJECTED'
   submittedAt: string | null
   rejectReason: string | null
@@ -100,6 +112,12 @@ export interface SponsorInput {
   /** Q73c: the introduction in other languages (`{language: {intro: text}}`), and those confirmed still right. */
   introTranslations?: Record<string, Record<string, string>>
   introConfirmed?: string[]
+  /**
+   * Three languages, package 2: the name in the other languages (`CompanyNames.Given`: the text, empty for the AI to
+   * fill; whether an AI row is ticked 「已确认」); absent keeps them. "名字不翻译" leaves no other languages.
+   */
+  companyNames?: Record<string, { text: string | null; confirmed?: boolean | null }>
+  companyUntranslated?: boolean
 }
 
 /** `SponsorProcesses.SponsorOutput`. */
@@ -181,11 +199,19 @@ export async function readMySponsor(): Promise<Sponsor | null> {
     rejectedAt: (row.rejectedAt as string | null) ?? null,
     revision: numberOf(row.revision),
     introTranslations: (row.introTranslations as string | null) ?? null,
+    // An onboarding of before has its name in its main language.
+    companyLanguage: (row.companyLanguage as string | null) ?? (row.language as string | null) ?? null,
+    companyTranslations: (row.companyTranslations as string | null) ?? null,
+    companyUntranslated: row.companyUntranslated === true,
     change: row.changeStatus === 'PENDING' || row.changeStatus === 'REJECTED' ? {
       company: String(row.changeCompany ?? ''),
       intro: (row.changeIntro as string | null) ?? null,
       avatar: row.changeAvatar == null ? null : String(row.changeAvatar),
       introTranslations: (row.changeIntroTranslations as string | null) ?? null,
+      companyLanguage: (row.changeCompanyLanguage as string | null) ?? (row.companyLanguage as string | null)
+        ?? (row.language as string | null) ?? null,
+      companyTranslations: (row.changeCompanyTranslations as string | null) ?? null,
+      companyUntranslated: row.changeCompanyUntranslated === true,
       status: row.changeStatus,
       submittedAt: (row.changeSubmittedAt as string | null) ?? null,
       rejectReason: (row.changeRejectReason as string | null) ?? null,
@@ -313,4 +339,6 @@ export const saveSponsorProfile = (input: SponsorInput) =>
     baseRevision: input.baseRevision,
     ...(input.introTranslations ? { introTranslations: input.introTranslations,
       introConfirmed: input.introConfirmed ?? [] } : {}),
+    ...(input.companyNames ? { companyNames: input.companyNames } : {}),
+    ...(input.companyUntranslated !== undefined ? { companyUntranslated: input.companyUntranslated } : {}),
   })

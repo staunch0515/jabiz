@@ -831,7 +831,7 @@ class QbFirstLaunchChecksTest {
         java.nio.file.Path sample = java.nio.file.Path.of(
             "../../docs/quizbuks/first-launch-sample/sponsors/official/package.json");
         QbPackages.Package pkg = QbPackages.read(java.nio.file.Files.readAllBytes(sample), JSON);
-        assertThat(pkg.document().publications()).hasSize(10);
+        assertThat(pkg.document().publications()).hasSize(9);
         for (var publication : pkg.document().publications()) {
             assertThat(QbFirstLaunchChecks.officialLanguagesMissing(pkg.document(), publication))
                 .as(publication.name()).isEmpty();

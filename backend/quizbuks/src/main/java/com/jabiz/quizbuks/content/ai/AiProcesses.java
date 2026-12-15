@@ -1003,6 +1003,10 @@ public final class AiProcesses {
                     ctx -> unfinishedCheck(ctx, ctx.get(INPUT, ExternalJobCompletion.class).requestedBy()),
                     ctx -> ctx.get(INPUT, ExternalJobCompletion.class).finishedTime(), zone))
                 .compute("Keep the candidates", (metadata, ctx) -> complete(ctx, zone))
+                // Three languages, package 2: a company's name goes onto the onboarding in a transaction of its own.
+                .step("Hand the company's name on", com.jabiz.runtime.process.steps.PublishEvent.<ProcessContext>when(
+                    ctx -> ctx.contains(CompanyNameJobs.READY), CompanyNameJobs.READY_EVENT,
+                    ctx -> Map.of("aiJobId", ctx.get(CompanyNameJobs.READY, String.class))))
                 .step("Ask the sponsor to review the draft", CreateTask.<ProcessContext>when(
                     SiteProfileProcesses::draftReady, SiteProfileProcesses::reviewTask))
                 .compute("Work out the share of the alert", (metadata, ctx) -> HelpCostGauge.share(ctx,
@@ -1093,8 +1097,13 @@ public final class AiProcesses {
             completeCover(ctx, completion, job, usage, month);
             return;
         }
-        if (QbAi.KIND_TRANSLATION.equals(job.get("kind")) || QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))) {
+        if (QbAi.KIND_TRANSLATION.equals(job.get("kind")) || QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
+            || QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))) {
             completeTranslation(ctx, completion, job, usage, month);
+            if (QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
+                && QbAi.READY.equals(ctx.get(OUTPUT, JobOutput.class).status())) {
+                ctx.put(CompanyNameJobs.READY, String.valueOf(job.id()));
+            }
             return;
         }
         if (QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind"))) {
@@ -1172,7 +1181,10 @@ public final class AiProcesses {
         if (QbAi.QUEUED.equals(job.get("status"))) {
             values.put("servedModel", result.servedModel());
             // A quiz's elements, or (Q73d-2) a publication's fields, each within its limit.
-            AiTranslations.Checked checked = QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
+            AiTranslations.Checked checked = QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
+                ? AiTranslations.check(result.translations(), key -> CompanyNameJobs.KEY.equals(key)
+                    ? CompanyNameJobs.MAX_LENGTH : null)
+                : QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
                 ? AiTranslations.check(result.translations(), key -> {
                     String field = publicationField(key);
                     return field == null ? null : publicationMaxLength(field);
@@ -1330,7 +1342,7 @@ public final class AiProcesses {
             return ClaudeCalls.priced(job.get("model"), ClaudeApi.unrecorded(input, output));
         }
         if (QbAi.KIND_TRANSLATION.equals(job.get("kind")) || QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
-            || QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind"))) {
+            || QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind")) || QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))) {
             // Every batch's call (Q73d): its reserved input and all the output it asks for.
             int batches = Math.max(1, ((Number) params.getOrDefault("batches", 1)).intValue());
             int perCall = QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind")) ? AiCheckJob.BATCH_MAX_TOKENS

@@ -156,6 +156,8 @@ const en = {
     prizeValue: 'worth {{amount}}',
     // Q123e: cash says what it is worth in Kudos, never the money (decision of batch 2).
     cashReward: 'Cash reward',
+    // ①e: a quiz that pays nothing and lights nothing.
+    noReward: 'No reward',
     answeredBy: '{{count}} answered',
     timeLimitShort: '{{count}} min',
     timeLimitMinutes: 'Time limit {{count}} min',
@@ -302,6 +304,7 @@ const zh: typeof en = {
       minutes: '还剩 {{count}} 分钟' },
     prizeValue: '值 {{amount}}',
     cashReward: '现金奖励',
+    noReward: '没有奖励',
     answeredBy: '{{count}} 人答过',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '答题时限 {{count}} 分钟',
@@ -447,6 +450,7 @@ const ja: typeof en = {
       minutes: '残り {{count}}分' },
     prizeValue: '{{amount}}相当',
     cashReward: '現金の特典',
+    noReward: '報酬なし',
     answeredBy: '{{count}} 人が回答',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '制限時間 {{count}} 分',

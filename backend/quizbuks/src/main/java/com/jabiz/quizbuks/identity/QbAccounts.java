@@ -116,6 +116,12 @@ public final class QbAccounts {
         eb.field("intro", f -> f.physicalColumn("intro").asText(AccountLimits.INTRO_LENGTH, true));
         // Q73c: the introduction in other languages ({language: {intro: {text, hash}}}), reviewed with it.
         eb.field("introTranslations", f -> f.physicalColumn("intro_translations").asText(null, true));
+        // Three languages, package 2 (boards S33i, S5bi, V177): the company in the other languages, the language of the
+        // one written (none: the main language) and "名字不翻译" (CompanyNames), reviewed with it.
+        eb.field("companyLanguage", f -> f.physicalColumn("company_language").asCode(com.jabiz.quizbuks.content
+            .QbContent.LANGUAGE_DICTIONARY, com.jabiz.quizbuks.content.QbContent.LANGUAGES.toArray(String[]::new)));
+        eb.field("companyTranslations", f -> f.physicalColumn("company_translations").asText(null, true));
+        eb.field("companyUntranslated", f -> f.physicalColumn("company_untranslated").asBool());
         eb.field("avatar", f -> f.physicalColumn("avatar").kind(FileKind.of(AVATAR_POLICY)));
         // Q119h (board S5): the website and the main language applied with, reviewed with the rest (V155).
         eb.field("website", f -> f.physicalColumn("website").asText(com.jabiz.quizbuks.page.QbSponsorPages.WEBSITE_LENGTH)
@@ -132,6 +138,13 @@ public final class QbAccounts {
             .asText(AccountLimits.INTRO_LENGTH, true));
         eb.field("changeIntroTranslations", f -> f.physicalColumn("change_intro_translations").processOnly()
             .asText(null, true));
+        eb.field("changeCompanyLanguage", f -> f.physicalColumn("change_company_language").processOnly()
+            .asCode(com.jabiz.quizbuks.content.QbContent.LANGUAGE_DICTIONARY,
+                com.jabiz.quizbuks.content.QbContent.LANGUAGES.toArray(String[]::new)));
+        eb.field("changeCompanyTranslations", f -> f.physicalColumn("change_company_translations").processOnly()
+            .asText(null, true));
+        eb.field("changeCompanyUntranslated", f -> f.physicalColumn("change_company_untranslated").processOnly()
+            .asBool());
         eb.field("changeAvatar", f -> f.physicalColumn("change_avatar").processOnly()
             .kind(FileKind.of(AVATAR_POLICY)));
         eb.field("changeStatus", f -> f.physicalColumn("change_status").processOnly()

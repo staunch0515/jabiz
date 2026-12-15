@@ -24,3 +24,4 @@
   店员（Q39，`reward.StaffProcesses`，`docs/quizbuks/plans/Q39-sponsor-staff.md`）：普通表 `qb_sponsor_staff`（一人至多属于一家），只经商家的 `QB_SPONSOR_STAFF_ADD` / `REMOVE` 与店员的
   `QB_STAFF_LEAVE` 写入；店员不另有角色或权限，店员的流程用 `qb.me`、每次经共享锁 `qb.staff:<用户>` 读本人的店员关系（加入与移除取排他锁），商家被封禁即拒绝
   （`QB_STAFF_SPONSOR_BANNED`）；锁的顺序 `qb.sponsor-staff:<商家>` → `qb.staff:<用户>` → `qb.redeem-token:<商家>`。店员只看待处理的申请与本人交付的（`qb.app.staff-redemptions`），不看商家的历史。Q74（`docs/quizbuks/plans/Q74-staff-handled.md`）：店员的"我的交付"（`qb.app.staff-handled` 与 `-totals`）同样只经本人当前的店员关系读取，离开即看不到；商户按经手人看统计（`qb.sponsor.redemption-handlers`，含已移除的店员）与筛选（`qb.sponsor.redemptions` 的 `handledBy`）；期间按部署时区的日界（`qb_stats_run.zone`），"现在"由页面按服务端时钟给出。
+- **奖品说明的存档副本的三种语言**（三语第 2 包）：到店兑换与电子奖品的 `descriptionTranslations` 在得奖时从卡片的译文冻结（`content.NameTranslations.fromCard`：`redeemDescription` / `digitalDescription`，推荐广告的为 `referralDescription`），`{语言:说明}`，以后不改；没有译文即为空。显示等第 1 包的统一出口。

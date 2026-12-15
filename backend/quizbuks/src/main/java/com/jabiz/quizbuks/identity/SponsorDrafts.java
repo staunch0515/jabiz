@@ -49,6 +49,8 @@ public final class SponsorDrafts {
         eb.field("language", f -> f.physicalColumn("language")
             .asCode(QbContent.LANGUAGE_DICTIONARY, QbContent.LANGUAGES.toArray(String[]::new)));
         eb.field("intro", f -> f.physicalColumn("intro").asText(AccountLimits.INTRO_LENGTH, true));
+        // Three languages, package 2 (board S5bi, V177): the box "名字不翻译".
+        eb.field("companyUntranslated", f -> f.physicalColumn("company_untranslated").asBool());
         // The avatar's file: a reference of the avatar's policy, so the platform's sweep keeps it while drafted.
         eb.field("avatar", f -> f.physicalColumn("avatar").kind(FileKind.of(QbAccounts.AVATAR_POLICY)));
         eb.field("savedAt", f -> f.physicalColumn("saved_at").required(true).processOnly()
@@ -66,7 +68,14 @@ public final class SponsorDrafts {
     public record SaveInput(@Size(max = AccountLimits.DISPLAY_NAME_LENGTH) String displayName,
         @Size(max = AccountLimits.COMPANY_LENGTH) String company,
         @Size(max = QbSponsorPages.WEBSITE_LENGTH) String website, String language,
-        @Size(max = AccountLimits.INTRO_LENGTH) String intro, UUID avatar) {}
+        @Size(max = AccountLimits.INTRO_LENGTH) String intro, UUID avatar, Boolean companyUntranslated) {
+
+        /** A draft without the box "名字不翻译" (before the three languages of the name). */
+        public SaveInput(String displayName, String company, String website, String language, String intro,
+            UUID avatar) {
+            this(displayName, company, website, language, intro, avatar, null);
+        }
+    }
 
     /** When the draft was saved. */
     public record SaveOutput(String savedAt) {}
@@ -110,6 +119,7 @@ public final class SponsorDrafts {
         values.put("language", blankToNull(input.language()));
         values.put("intro", blankToNull(input.intro()));
         values.put("avatar", input.avatar());
+        values.put("companyUntranslated", Boolean.TRUE.equals(input.companyUntranslated()) ? Boolean.TRUE : null);
         values.put("savedAt", ctx.opTime());
         if (draft == null) {
             values.put("userId", userId);

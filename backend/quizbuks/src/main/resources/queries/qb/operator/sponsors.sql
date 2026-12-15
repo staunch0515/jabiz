@@ -22,6 +22,10 @@ results:
   contactName:       { from: QbSponsor.contactName }
   intro:             { from: QbSponsor.intro }
   introTranslations: { from: QbSponsor.introTranslations }
+  # Three languages, package 2 (boards S33i, S5bi): the company in the other languages, the AI's marked.
+  companyLanguage:      { from: QbSponsor.companyLanguage }
+  companyTranslations:  { from: QbSponsor.companyTranslations }
+  companyUntranslated:  { from: QbSponsor.companyUntranslated }
   avatar:            { from: QbSponsor.avatar }
   termsAcceptedAt:   { from: QbSponsor.termsAcceptedAt }
   billingMode:       { from: QbSponsor.billingMode }
@@ -39,6 +43,9 @@ results:
   changeCompany:           { from: QbSponsor.changeCompany }
   changeIntro:             { from: QbSponsor.changeIntro }
   changeIntroTranslations: { from: QbSponsor.changeIntroTranslations }
+  changeCompanyLanguage:     { from: QbSponsor.changeCompanyLanguage }
+  changeCompanyTranslations: { from: QbSponsor.changeCompanyTranslations }
+  changeCompanyUntranslated: { from: QbSponsor.changeCompanyUntranslated }
   changeAvatar:            { from: QbSponsor.changeAvatar }
   changeStatus:            { from: QbSponsor.changeStatus }
   changeRequestId:         { from: QbSponsor.changeRequestId }
@@ -52,7 +59,8 @@ results:
   bannedByOperator:  { kind: { type: bool } }
   bannedAt:          { from: QbUserBan.bannedAt }
   runningPublications: { kind: { type: numeric, precision: 9, scale: 0 } }
-personal: [company, contactName, intro, introTranslations, email, changeCompany, changeIntro, changeIntroTranslations]
+personal: [company, contactName, intro, introTranslations, email, changeCompany, changeIntro, changeIntroTranslations,
+  companyTranslations, changeCompanyTranslations]
 list:
   filters: [reviewStatus, mine, banned, submittedAt, changeStatus]
   sorts:   [submittedAt, approvedAt, company, changeSubmittedAt, waitingSince]
@@ -73,6 +81,9 @@ SELECT
     s.{{QbSponsor.contactName}}       AS contactName,
     s.{{QbSponsor.intro}}             AS intro,
     s.{{QbSponsor.introTranslations}} AS introTranslations,
+    s.{{QbSponsor.companyLanguage}}   AS companyLanguage,
+    s.{{QbSponsor.companyTranslations}} AS companyTranslations,
+    s.{{QbSponsor.companyUntranslated}} AS companyUntranslated,
     s.{{QbSponsor.avatar}}            AS avatar,
     s.{{QbSponsor.termsAcceptedAt}}   AS termsAcceptedAt,
     CAST(coalesce(s.{{QbSponsor.billingMode}}, d.d_mode, 'PREPAID') AS varchar(10)) AS billingMode,
@@ -88,6 +99,9 @@ SELECT
     s.{{QbSponsor.changeCompany}}     AS changeCompany,
     s.{{QbSponsor.changeIntro}}       AS changeIntro,
     s.{{QbSponsor.changeIntroTranslations}} AS changeIntroTranslations,
+    s.{{QbSponsor.changeCompanyLanguage}} AS changeCompanyLanguage,
+    s.{{QbSponsor.changeCompanyTranslations}} AS changeCompanyTranslations,
+    s.{{QbSponsor.changeCompanyUntranslated}} AS changeCompanyUntranslated,
     s.{{QbSponsor.changeAvatar}}      AS changeAvatar,
     s.{{QbSponsor.changeStatus}}      AS changeStatus,
     s.{{QbSponsor.changeRequestId}}   AS changeRequestId,

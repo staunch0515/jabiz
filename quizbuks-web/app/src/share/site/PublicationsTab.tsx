@@ -12,6 +12,7 @@ import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
 import { CoverPlaceholder } from '../../qb/Illustrations'
 import { formatKudos } from '../../qb/kudos'
+import { paysSomething } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link, navigate } from '../../qb/router'
@@ -52,7 +53,9 @@ export function rewardText(row: { rewardMethod: string; maxReward: unknown; priz
   redeemDescription?: string | null; digitalDescription?: string | null }, t: T): string {
   const prize = prizeOf(row)
   const amount = formatKudos(row.maxReward)
-  return prize ? t('site.publications.prizeWorth', { prize, amount }) : t('site.publications.upTo', { amount })
+  if (prize) return t('site.publications.prizeWorth', { prize, amount })
+  // ⑦c: a quiz that pays nothing says no amount, never "最高 0 学分".
+  return paysSomething(row.maxReward) ? t('site.publications.upTo', { amount }) : ''
 }
 
 export function liveRow(card: FeedCard, t: T): SiteRow {
@@ -209,7 +212,7 @@ export function SiteRowList({ rows, at }: { rows: readonly SiteRow[]; at: string
                 </span>
                 <span className="border-border flex min-w-0 flex-1 flex-col gap-[3px] border-b pb-2.5">
                   <span className="truncate text-[15px] font-bold">{row.name}</span>
-                  <span className="text-qb-reward-foreground truncate text-[13px]">{row.reward}</span>
+                  {row.reward && <span className="text-qb-reward-foreground truncate text-[13px]">{row.reward}</span>}
                   {gains && (
                     <span className="text-primary flex items-center gap-1 text-[13px] leading-[1.4] font-semibold"
                       data-testid="site-publication-gains">

@@ -305,6 +305,16 @@ abstract class AiItSupport extends LegalItSupport {
         return sponsor;
     }
 
+    /**
+     * Three languages, package 2: the test's sponsors apply with their name not translated, so that no company-name
+     * job of the AI joins each test's requests, jobs and usage ({@code CompanyNamesIT} covers those jobs).
+     */
+    @Override
+    Map<String, Object> apply(String token, String company) {
+        return run("QB_SPONSOR_APPLY", token, body("displayName", "Owner of " + company, "company", company,
+            "acceptTerms", true, "companyUntranslated", true));
+    }
+
     /** A quiz of the sponsor's with an introduction and one article; returns {quizId, materialId}. */
     List<String> quizWithArticle(String token, String title, String article) {
         String quizId = newQuiz(token, title);
