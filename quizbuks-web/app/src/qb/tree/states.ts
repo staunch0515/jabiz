@@ -1,4 +1,5 @@
 import type { I18nText } from '../legal'
+import { i18nTextOf } from '../text'
 
 /**
  * A knowledge graph's node as a person sees it (F-S3, docs/quizbuks/plans/impl/F-S3.md §2): the server's
@@ -138,6 +139,23 @@ function json<T>(value: unknown, fallback: T): T {
   }
 }
 
+/**
+ * A name as a row gives it: the reader's text (`qb.app.tree` since the three languages, package 3), or the names by
+ * language as JSON (the Sponsor's own templates); the same in every language when it is one text.
+ */
+const nameOf = (value: unknown): I18nText | null => i18nTextOf(value)
+
+/** A name inside the JSON of `refs` / `achievements`: a text (package 3) is one for every language; else as given. */
+const inner = (value: unknown): I18nText | null =>
+  (typeof value === 'string' ? i18nTextOf(value) : value as I18nText | null)
+
+const refOf = (ref: NodeRef): NodeRef => ({ ...ref, name: inner(ref.name) })
+
+const achievementOf = (achievement: AchievementRef): AchievementRef => ({ ...achievement,
+  name: inner(achievement.name),
+  ...(Array.isArray(achievement.grantedBy) ? { grantedBy: achievement.grantedBy.map((source) => ({ ...source,
+    treeName: inner(source.treeName), nodeName: inner(source.nodeName) })) } : {}) })
+
 /** The graph from the rows of `qb.app.tree` (one per node); null for no rows (not a graph the person may see). */
 export function graphOf(rows: Record<string, unknown>[]): Graph | null {
   const first = rows[0]
@@ -147,21 +165,21 @@ export function graphOf(rows: Record<string, unknown>[]): Graph | null {
     kind: first.kind === 'TIERS' ? 'TIERS' : 'KNOWLEDGE',
     ownerKind: first.ownerKind === 'PLATFORM' ? 'PLATFORM' : 'SPONSOR',
     ownerId: first.ownerId == null ? null : String(first.ownerId),
-    name: json<I18nText>(first.treeName, {}),
-    description: json<I18nText | null>(first.treeDescription, null),
+    name: nameOf(first.treeName) ?? {},
+    description: nameOf(first.treeDescription),
     nodes: rows.map((row) => ({
       nodeId: String(row.nodeId),
-      name: json<I18nText>(row.name, {}),
-      description: json<I18nText | null>(row.description, null),
+      name: nameOf(row.name) ?? {},
+      description: nameOf(row.description),
       condition: json<Condition>(row.condition, { op: 'ALL', items: [] }),
       seq: Number(row.seq ?? 0),
       lit: row.lit === true,
       unmet: json<string[]>(row.unmet, []),
-      refs: json<NodeRef[]>(row.refs, []),
-      achievements: json<AchievementRef[]>(row.achievements, []),
+      refs: json<NodeRef[]>(row.refs, []).map(refOf),
+      achievements: json<AchievementRef[]>(row.achievements, []).map(achievementOf),
       gates: typeof row.gates === 'string' && row.gates ? row.gates.split(',') : [],
       achievementId: row.achievementId == null ? null : String(row.achievementId),
-      achievementName: json<I18nText | null>(row.achievementName, null),
+      achievementName: nameOf(row.achievementName),
       litAt: row.litAt == null ? null : String(row.litAt),
     })).sort((a, b) => a.seq - b.seq),
   }

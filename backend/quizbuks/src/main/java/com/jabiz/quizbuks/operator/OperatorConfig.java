@@ -104,7 +104,8 @@ public class OperatorConfig {
             .targetEntityType(QbOperators.OPERATOR)
             // Operators that run: a suspended one's trial names nobody (the page names the platform).
             .scope(s -> s.fixed("status", QbOperators.ACTIVE))
-            .publicRead(p -> p.fields("operatorId", "name", "defaultForNew"))
+            // Package 3: the name in the other languages, for a visitor reading one of them.
+            .publicRead(p -> p.fields("operatorId", "name", "nameTranslations", "defaultForNew"))
             .permissions(QbPermissions.OPERATORS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));

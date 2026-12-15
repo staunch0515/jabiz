@@ -40,6 +40,11 @@ class OperatorHelpIT extends LegalItSupport {
             .exchange().expectStatus().isOk();
     }
 
+    /** The public help gives each question in the reader's language already (qb_text). */
+    private List<Object> publicQuestions(List<Map<String, Object>> rows) {
+        return rows.stream().map(row -> row.get("question")).toList();
+    }
+
     private List<Object> questions(List<Map<String, Object>> rows) {
         return rows.stream().map(row -> (Object) ((Map<?, ?>) row.get("question")).get("en")).toList();
     }
@@ -68,11 +73,11 @@ class OperatorHelpIT extends LegalItSupport {
         client.post().uri("/api/queries/qb.operator.faq").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(Map.of()).exchange().expectStatus().isUnauthorized();
         // Never public: the public help centre does not hand it out, whatever audience is asked for.
-        assertThat(questions(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=OPERATOR")))
+        assertThat(publicQuestions(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=OPERATOR", "en")))
             .containsExactly("Both one");
-        assertThat(questions(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=APP")))
+        assertThat(publicQuestions(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=APP", "en")))
             .containsExactlyInAnyOrder("App one", "Both one");
-        assertThat(questions(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=SPONSOR")))
+        assertThat(publicQuestions(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=SPONSOR", "en")))
             .containsExactlyInAnyOrder("Sponsor one", "Both one");
         assertThat(publicSearch("APP", "Op one")).isEmpty();
     }

@@ -28,7 +28,7 @@
 - `qb.app.sponsor-past-publications`：`:language` 不再读，文字经 `qb_text`。
 - `qb.app.inbox`：搜索按读者看到的文字（`qb_text`）与英文（照旧），`:lang` 不再读。
 
-`public/` 下的模板（分享链接以 `?lang=` 定语言）不在本包，留给第 3 包。
+`public/` 下的模板（分享链接以 `?lang=` 定语言）与其余模板见第 3 包 `LANG-3-templates.md`。
 
 ## 测试
 
@@ -38,4 +38,4 @@
 
 ## 已知限制
 
-- 作者语言不明的 I18nText（无作者的语言时）退回按代码排序的第一个；第 3 包逐处给出作者的语言。
+- ~~作者语言不明的 I18nText 退回按代码排序的第一个~~：第 3 包已逐处给出作者的语言（`LANG-3-templates.md`）。

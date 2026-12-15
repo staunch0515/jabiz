@@ -36,7 +36,9 @@ SELECT
     l.{{QbReferralLink.linkId}}        AS linkId,
     l.{{QbReferralLink.linkKey}}       AS linkKey,
     l.{{QbReferralLink.publicationId}} AS publicationId,
-    c.{{QbPublicationCard.name}}       AS publicationName,
+    -- The names in the interface language, else as written (the one rule; package 3).
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text),
+        c.{{QbPublicationCard.name}}) AS publicationName,
     c.{{QbPublicationCard.referral}}   AS referral,
     c.{{QbPublicationCard.status}}     AS status,
     c.{{QbPublicationCard.endAt}}      AS endAt,
@@ -61,7 +63,9 @@ SELECT
                      AND (CAST(:languages AS text) IS NULL OR CAST(:languages AS text) IS NOT NULL))
                   WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
                   WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
-    (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+    (SELECT CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+                 ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                     s.{{QbSponsor.company}}) END FROM {{QbSponsor}} s
      WHERE s.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
        AND s.{{QbSponsor.reviewStatus}} = 'APPROVED' LIMIT 1) AS sponsorName
 FROM {{QbReferralLink}} l

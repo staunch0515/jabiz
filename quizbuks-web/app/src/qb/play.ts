@@ -648,7 +648,8 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     invited: row.invited === true || row.invited === 'true',
     languages: String(row.languages ?? '').split(',').map((l) => l.trim()).filter((l) => l !== ''),
     displayLanguage: textOrNull(row.displayLanguage),
-    nodeName: row.nodeName && typeof row.nodeName === 'object' ? (row.nodeName as I18nText) : null,
+    // The template gives it picked for the reader (package 3) as a plain string; an older one gave every language.
+    nodeName: i18nTextOf(row.nodeName),
     nodeLit: row.nodeLit === true || row.nodeLit === 'true',
     treeId: textOrNull(row.treeId),
     treeName: i18nTextOf(row.treeName),
@@ -919,6 +920,11 @@ export interface LightingView {
   achievementId: string | null
   /** The achievement's name, an I18n JSON text. */
   achievementName: unknown
+  /**
+   * The three languages, package 3: the language the map's owner writes its names in; a name with no text in the
+   * interface language is shown in this one (qb/text.ts).
+   */
+  original?: string | null
   /**
    * Q123e (③): the lighting the pass started, the bound node with the nodes lit after it in every graph and through
    * achievements (`chainCount`), over how many levels (`chainDepth`, the bound node's the first); each node with its

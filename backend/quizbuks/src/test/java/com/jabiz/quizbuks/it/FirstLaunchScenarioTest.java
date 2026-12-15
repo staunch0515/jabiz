@@ -79,6 +79,7 @@ class FirstLaunchScenarioTest {
             OutboxDeliverer deliverer = started.context().getBean(OutboxDeliverer.class);
             deliverRemaining(deliverer);
             everySwitchOnWorks(started.context());
+            theOfficialCompanyIsInEveryLanguage(started.context());
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
             assertThat(EXITS).isEmpty();
@@ -103,6 +104,26 @@ class FirstLaunchScenarioTest {
         assertThat(values.values().keySet()).as("in effect after the first launch").containsAll(needed);
         on.forEach(key -> assertThat(values.get(key, Boolean.class)).as(key).isTrue());
         assertThat(GatePassGrants.amountAtPass(values)).as("the grant a gate pass earns now").isPositive();
+    }
+
+    /**
+     * The three languages, package 3: the official Sponsor's company, as the sample's package gives it in Chinese,
+     * Japanese and English, reads in each Taker's interface language (it showed 「好好学习吧平台官方」 in English), with
+     * no company-name job of the AI in between. Read as the templates read it (the company exit of {@code qb.app.feed}).
+     */
+    private static void theOfficialCompanyIsInEveryLanguage(org.springframework.context.ApplicationContext context) {
+        org.springframework.r2dbc.core.DatabaseClient db =
+            context.getBean(org.springframework.r2dbc.core.DatabaseClient.class);
+        for (var expected : List.of(List.of("zh", "好好学习吧平台官方"), List.of("ja", "クイズdeおトク公式"),
+            List.of("en", "QuizBuks Official"))) {
+            List<String> shown = db.sql("SELECT CASE WHEN s.company_untranslated IS TRUE THEN s.company "
+                    + "ELSE qb_text(CAST(s.company_translations AS jsonb), 'company', :language, s.company) END AS name "
+                    + "FROM (SELECT DISTINCT ON (user_id) * FROM qb_sponsor_version ORDER BY user_id, version_no DESC) s "
+                    + "WHERE s.company = '好好学习吧平台官方'")
+                .bind("language", expected.get(0)).map(row -> row.get("name", String.class)).all().collectList()
+                .block();
+            assertThat(shown).as(expected.get(0)).containsExactly(expected.get(1));
+        }
     }
 
     /**

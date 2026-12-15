@@ -1,3 +1,4 @@
+import { textIn } from '../qb/text'
 import {
   Alert,
   AlertDescription,
@@ -18,7 +19,6 @@ import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
-import { titleIn } from '../sharedvideos/api'
 import {
   confirmVideoUse,
   PROVIDED_QUERY,
@@ -84,7 +84,7 @@ function ProvidedUse({ row }: { row: VideoUseRow }) {
           : <span className="text-muted-foreground text-sm" data-testid="video-use-not-sent">{t('videoUses.notSent')}</span>}
       </div>
       <p className="text-muted-foreground text-sm">
-        {titleIn(row.videoTitles, i18n.language)}
+        {textIn(row.videoTitles, i18n.language)}
         {' · '}{t('videoUses.otherSide', { company: row.otherCompany ?? t('videoUses.noCompany') })}
       </p>
       <FiguresGrid figures={row.figures} testId="video-use-provided-figures" />

@@ -1,4 +1,4 @@
-import { api, observedFetch, runProcess, runQuery, unwrap } from '@jabiz/client'
+import { api, i18n, observedFetch, runProcess, runQuery, unwrap } from '@jabiz/client'
 import { LEGAL } from './ids'
 
 /*
@@ -90,8 +90,9 @@ export type FaqAudience = 'APP' | 'SPONSOR'
 export interface FaqEntry {
   faqId: string
   category: string
-  question: I18nText
-  answer: I18nText
+  /** In the reader's interface language already (qb_text on the server); an older server gave every language. */
+  question: string | I18nText
+  answer: string | I18nText
   seq: number
 }
 
@@ -170,8 +171,10 @@ export async function publicQuery<Row>(id: string, params: Record<string, string
   if (offset > 0) query.set('offset', String(offset))
   query.set('count', 'false')
   // Through the client's note of the service's answers: during maintenance, one notice for the page (17x).
+  // The reader's interface language, as every signed-in call sends it: the templates read it (:__language) and show
+  // each text in it, else as its author wrote it (the one rule); the browser's own Accept-Language is not the choice.
   const response = await observedFetch(`/api/public/queries/${encodeURIComponent(id)}?${query}`, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'Accept-Language': i18n.language || 'zh' },
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const page = (await response.json()) as { items?: Row[] }

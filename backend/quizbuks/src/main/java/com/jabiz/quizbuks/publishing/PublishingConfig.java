@@ -165,6 +165,8 @@ public class PublishingConfig {
             .publicRead(p -> p.fields("publicationId", "publisherId", "versionId", "name", "quizTitle", "kind",
                 "startAt", "endAt", "timeLimitSec", "questionCount", "pickCount", "fullScore", "passScore", "maxReward",
                 "rewardMethod", "redeemDescription", "prizeName", "digitalDelivery", "digitalDescription",
+                // Package 3: the same texts in the card's other languages, for a visitor reading one of them.
+                "translations",
                 // Q75: the share page says the video must be watched first, and how long it is.
                 "watchRequired", "videoDurationSec",
                 // F-S11: whether mainland China may answer it (the page passes where the visitor is).

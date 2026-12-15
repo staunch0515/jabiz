@@ -66,6 +66,8 @@ export interface Sponsor {
   rejectReason: string | null
   rejectedAt: string | null
   revision: number
+  /** The language the Sponsor writes in (applied with); the original of their maps' and achievements' names. */
+  language?: string | null
   /** Q73c: the introduction's translations as stored (`{language: {intro: {text, hash}}}`); none when there are none. */
   introTranslations?: string | null
   /**
@@ -198,6 +200,7 @@ export async function readMySponsor(): Promise<Sponsor | null> {
     rejectReason: (row.rejectReason as string | null) ?? null,
     rejectedAt: (row.rejectedAt as string | null) ?? null,
     revision: numberOf(row.revision),
+    language: (row.language as string | null) ?? null,
     introTranslations: (row.introTranslations as string | null) ?? null,
     // An onboarding of before has its name in its main language.
     companyLanguage: (row.companyLanguage as string | null) ?? (row.language as string | null) ?? null,

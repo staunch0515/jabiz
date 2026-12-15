@@ -33,9 +33,11 @@ permissions: [qb.sponsor.app]
 -- Only the caller's publications (the sponsor's dataset of publications: another's are not there), those that are on;
 -- drafts, reviews and ended ones are the sponsor console's. The counts as qb.sponsor.publications reads them: both sides
 -- of the counters in this one statement (Q10a4), answering = starts - completions. The cover is the card's (Q64).
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3): the name.
 SELECT
     p.{{QbPublication.publicationId}}  AS publicationId,
-    p.{{QbPublication.name}}           AS name,
+    qb_text(CAST(p.{{QbPublication.translations}} AS jsonb), 'name', CAST(:__language AS text),
+        CAST(p.{{QbPublication.name}} AS text)) AS name,
     k.{{QbPublicationCard.cover}}  AS cover,
     p.{{QbPublication.status}}         AS status,
     p.{{QbPublication.pausedBy}}       AS pausedBy,

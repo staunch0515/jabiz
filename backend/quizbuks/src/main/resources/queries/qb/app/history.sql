@@ -63,6 +63,7 @@ list:
   key: [attemptId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The categories of the history (D-Q5-11): PASSED and FAILED once finished, IN_PROGRESS while it can still be
 -- continued, TIMED_OUT once its deadline passed and it waits to be finished with its saved answers. The text is found
 -- as written: strpos takes it literally, so % _ and \ match themselves. A cash reward or a prize (Q22) is the
@@ -72,9 +73,9 @@ SELECT
     m.{{QbAttempt.publicationId}}          AS publicationId,
     -- The names in the language shown (2026-12, one rule: the interface's when the card offers it, as the feed's;
     -- not the one the attempt was answered in), else the card's own.
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'name',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', dl.lang,
         c.{{QbPublicationCard.name}})      AS name,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'quizTitle',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', dl.lang,
         c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
     -- Q98b: the cover of the language shown, else the card's.
     coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
@@ -82,7 +83,9 @@ SELECT
     c.{{QbPublicationCard.kind}}           AS kind,
     -- Q113d-1: the row shows who published it, as the home's posts do.
     sp.{{QbSponsor.contactName}}           AS sponsorName,
-    sp.{{QbSponsor.company}}               AS sponsorCompany,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
     -- T3: the platform's own quizzes go by the brand's name, as on their start and result pages.
     (SELECT t.{{QbTree.ownerKind}} FROM {{QbTree}} t
@@ -115,15 +118,15 @@ SELECT
     dg.{{QbDigitalPrize.sendBy}}           AS digitalSendBy,
     dg.{{QbDigitalPrize.sendNote}}         AS digitalNote,
     -- Q121d (⑥): the prize won, by its name; while it is still being answered, the publication's top reward or prize.
-    rd.{{QbRedemption.description}}        AS redeemDescription,
-    dg.{{QbDigitalPrize.description}}      AS digitalDescription,
+    qb_text(CAST(rd.{{QbRedemption.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(rd.{{QbRedemption.description}} AS text)) AS redeemDescription,
+    qb_text(CAST(dg.{{QbDigitalPrize.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(dg.{{QbDigitalPrize.description}} AS text)) AS digitalDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', dl.lang,
         c.{{QbPublicationCard.redeemDescription}}) AS offerRedeem,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', dl.lang,
         c.{{QbPublicationCard.digitalDescription}}) AS offerDigital,
     -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', dl.lang,
         c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- Q121d (⑥ "4/10 题"): how many questions have an answer saved (a count only, never the answers), of how many.
     CAST((SELECT count(*) FROM jsonb_array_elements(CAST(m.{{QbAttempt.answers}} AS jsonb)) AS a(chosen)
@@ -151,7 +154,7 @@ WHERE m.{{QbAttempt.onBehalfOf}} IS NULL
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}}
-           ->> 'name', '')), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang
-           ->> 'name', '')), lower(CAST(:q AS text))) > 0)
+       OR strpos(lower(coalesce(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name',
+           m.{{QbAttempt.language}}, NULL), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', dl.lang, NULL),
+           '')), lower(CAST(:q AS text))) > 0)

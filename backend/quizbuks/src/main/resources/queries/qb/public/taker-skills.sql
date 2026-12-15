@@ -34,7 +34,9 @@ list:
 -- The settings dataset holds the pages that are on only; the lit dataset the takers' records (not a Sponsor's own); the
 -- graph and version datasets the graphs Takers light in effect and their versions in effect (fixed scopes). Lit, as in
 -- qb.app.trees: a lit record with no revocation, by graph and node; only the nodes in effect count. No user id leaves
--- the template. The graph's name is by language (JSON text).
+-- the template. The three languages, package 3: the graph's name and the company in the reader's language
+-- (:__language, 17zz61), else as written (qb_text, V176): a Sponsor's main language; the platform's Chinese
+-- (content.QbTexts.PLATFORM_ORIGINAL).
 WITH lit AS (
     SELECT DISTINCT l.{{QbTreeLit.treeId}} AS treeId, l.{{QbTreeLit.nodeId}} AS nodeId
     FROM {{QbUserSettings}} s
@@ -54,8 +56,13 @@ counted AS (
 )
 SELECT CAST(t.{{QbTree.treeId}} AS text)   AS treeId,
        t.{{QbTree.ownerKind}}              AS ownerKind,
-       CAST(v.{{QbTreeVersion.name}} AS text) AS name,
-       CAST((SELECT sp.{{QbSponsor.company}} FROM {{QbSponsor}} sp
+       qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text),
+           CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR'
+                THEN (SELECT ls.{{QbSponsor.language}} FROM {{QbSponsor}} ls WHERE ls.{{QbSponsor.userId}} = t.{{QbTree.ownerId}})
+                ELSE 'zh' END)            AS name,
+       CAST((SELECT CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+                         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                             sp.{{QbSponsor.company}}) END FROM {{QbSponsor}} sp
              WHERE t.{{QbTree.ownerKind}} = 'SPONSOR' AND sp.{{QbSponsor.userId}} = t.{{QbTree.ownerId}})
             AS varchar(200))               AS sponsorCompany,
        CAST(c.nodes AS numeric(9, 0))      AS nodes,

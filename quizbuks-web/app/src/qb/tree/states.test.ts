@@ -52,6 +52,19 @@ describe('the graph from the rows of qb.app.tree', () => {
     expect(graphOf(rows)!.nodes[0].achievements).toEqual([])
   })
 
+  it('reads the names the template gives in the reader\'s language as plain texts (package 3)', () => {
+    const plain = [{ ...rows[1], treeName: '咖啡', name: '入门', description: '从这里开始', achievementName: '咖啡师',
+      refs: '[{"node":"b","tree":"t","name":"进阶","lit":false}]',
+      achievements: '[{"achievement":"x","name":"品鉴","issuerId":"u","held":false,"grantedBy":[{"treeName":"咖啡","nodeName":"入门"}]}]' }]
+    const graph = graphOf(plain)!
+    expect(graph.name).toEqual({ en: '咖啡', zh: '咖啡', ja: '咖啡' })
+    expect(graph.nodes[0].name.en).toBe('入门')
+    expect(graph.nodes[0].description?.ja).toBe('从这里开始')
+    expect(graph.nodes[0].achievementName?.zh).toBe('咖啡师')
+    expect(graph.nodes[0].refs[0].name?.en).toBe('进阶')
+    expect(graph.nodes[0].achievements[0].name?.ja).toBe('品鉴')
+  })
+
   it('is no graph without rows', () => {
     expect(graphOf([])).toBeNull()
   })

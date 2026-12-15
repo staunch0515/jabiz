@@ -169,6 +169,7 @@ function WhyScreen({ preview, outcome }: { preview: Preview; outcome: Outcome })
  */
 function RewardScreen({ preview, outcome, language }: { preview: Preview; outcome: Outcome; language: string }) {
   const { t } = useTranslation(SPONSOR)
+  const author = useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor }).data?.language ?? null
   const { score } = outcomesOf(preview)
   const p = preview.view
   const gain = useGain({ treeId: preview.outcome?.treeId ?? null, treeNodeId: preview.outcome?.treeNodeId ?? null })
@@ -188,9 +189,10 @@ function RewardScreen({ preview, outcome, language }: { preview: Preview; outcom
     : prize && prizeName ? keepBracketsWhole(t('publishing.sectionLine.prizeWorth', { prize: prizeName,
       amount: formatKudos(amount) }))
       : formatKudos(amount)
-  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language).text
+  // Package 3: the Sponsor's own names in the language previewed, else as they wrote them (their language).
+  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language, author).text
   const nodes = gain ? gain.nodes.map(text).filter(Boolean)
-    : p.nodeName ? [pickText(p.nodeName, language).text] : []
+    : p.nodeName ? [text(p.nodeName)] : []
   const achievements = gain?.achievements.map(text).filter(Boolean) ?? []
   const join = (names: string[]) => names.map((name) => t('publishing.sectionLine.quoted', { name }))
     .join(t('rows.publication.itemsJoin'))

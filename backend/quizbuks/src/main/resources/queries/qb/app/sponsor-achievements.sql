@@ -1,9 +1,10 @@
 /*---
 id: qb.app.sponsor-achievements
 description: "Q118d (board ㉑d): one Sponsor's achievements as the caller sees them - those in use, and a retired one the caller holds: whether the caller holds it and since when, how many hold it, the nodes in effect that grant it, its rule on the answers with the caller's progress, and the nodes in effect whose condition names it"
-entities: [QbSponsorPage, QbProfile, QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeAchievementRef]
+entities: [QbSponsorPage, QbSponsor, QbProfile, QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeAchievementRef]
 datasets:
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbProfile: urn:jabiz:dataset:me:QbProfile
   QbAchievement: urn:jabiz:dataset:default:QbAchievement
   QbAchievementAward: urn:jabiz:dataset:default:QbAchievementAward
@@ -41,10 +42,22 @@ permissions: [qb.play]
 -- caller's own among them. grantedBy and conditionOf are JSON arrays of {tree, treeName, node, nodeName} of the maps in
 -- effect. progress is the fragment of qb.app.achievements's close rows by the answers (change both), none for a rule the caller has not
 -- started on. The Sponsor: sponsorId, else the one whose published page has the handle (T4b, ㉑d on that page).
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178;
+-- the three languages, package 3): the achievements as the Sponsor wrote them (their main language, else their page's),
+-- a map's texts as its owner did (the platform's own texts are Chinese, content.QbTexts.PLATFORM_ORIGINAL; an
+-- operator's copy is never a Takers' map and reads as the platform's).
 WITH owner AS (
     SELECT coalesce(CAST(:sponsorId AS text),
                     (SELECT CAST(pg.{{QbSponsorPage.userId}} AS text) FROM {{QbSponsorPage}} pg
                      WHERE pg.{{QbSponsorPage.handle}} = :handle)) AS ownerId
+),
+author AS (
+    SELECT coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                     WHERE s.{{QbSponsor.userId}} = o.ownerId
+                     ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                    (SELECT pg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} pg
+                     WHERE pg.{{QbSponsorPage.userId}} = o.ownerId)) AS lang
+    FROM owner o
 ),
 me AS (
     SELECT p.{{QbProfile.userId}} AS userId FROM {{QbProfile}} p
@@ -60,7 +73,8 @@ held AS (
 nodes AS (
     SELECT n.{{QbTreeNode.treeId}} AS treeId, n.{{QbTreeNode.nodeId}} AS nodeId,
            n.{{QbTreeNode.achievementId}} AS achievementId,
-           CAST(v.{{QbTreeVersion.name}} AS text) AS treeName, CAST(d.{{QbTreeNodeDef.name}} AS text) AS nodeName
+           t.{{QbTree.ownerKind}} AS ownerKind, t.{{QbTree.ownerId}} AS ownerId,
+           v.{{QbTreeVersion.name}} AS treeName, d.{{QbTreeNodeDef.name}} AS nodeName
     FROM {{QbTreeNode}} n
     JOIN {{QbTree}} t ON CAST(t.{{QbTree.treeId}} AS text) = n.{{QbTreeNode.treeId}} AND t.{{QbTree.status}} = 'ACTIVE'
     JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
@@ -69,15 +83,28 @@ nodes AS (
     WHERE n.{{QbTreeNode.active}}
 )
 SELECT CAST(a.{{QbAchievement.achievementId}} AS text) AS achievementId,
-       CAST(a.{{QbAchievement.name}} AS text) AS name, CAST(a.{{QbAchievement.description}} AS text) AS description,
+       qb_text(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(:__language AS text), (SELECT lang FROM author)) AS name,
+       qb_text(CAST(a.{{QbAchievement.description}} AS jsonb), CAST(:__language AS text), (SELECT lang FROM author))
+           AS description,
        a.{{QbAchievement.status}} AS status,
        mh.awardedAt IS NOT NULL AS held,
        mh.awardedAt AS heldAt,
        (SELECT count(DISTINCT (h.subjectKind, h.subjectId)) FROM held h
         WHERE h.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text)) AS holders,
-       CAST(coalesce((SELECT jsonb_agg(jsonb_build_object('tree', g.treeId, 'treeName', g.treeName, 'node', g.nodeId,
-                                                          'nodeName', g.nodeName) ORDER BY g.treeId, g.nodeId)
-                      FROM nodes g WHERE g.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text)), '[]'::jsonb)
+       CAST(coalesce((SELECT jsonb_agg(jsonb_build_object(
+                                 'tree', g.treeId, 'treeName', qb_text(CAST(g.treeName AS jsonb), CAST(:__language AS text), gl.lang),
+                                 'node', g.nodeId, 'nodeName', qb_text(CAST(g.nodeName AS jsonb), CAST(:__language AS text), gl.lang))
+                                 ORDER BY g.treeId, g.nodeId)
+                      FROM nodes g
+                      CROSS JOIN LATERAL (
+                          SELECT CASE WHEN g.ownerKind = 'SPONSOR'
+                                      THEN coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                                     WHERE s.{{QbSponsor.userId}} = g.ownerId
+                                                     ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                                    (SELECT pg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} pg
+                                                     WHERE pg.{{QbSponsorPage.userId}} = g.ownerId))
+                                      ELSE 'zh' END AS lang) gl
+                      WHERE g.achievementId = CAST(a.{{QbAchievement.achievementId}} AS text)), '[]'::jsonb)
             AS text) AS grantedBy,
        a.{{QbAchievement.recordRule}} AS recordRule,
        CAST((SELECT jsonb_agg(jsonb_build_object('item', i.item, 'done', i.done, 'need', i.need) ORDER BY i.ord)
@@ -92,11 +119,20 @@ SELECT CAST(a.{{QbAchievement.achievementId}} AS text) AS achievementId,
                  (6, 'kudos', floor(t.{{QbAchievementTally.kudos}}), CAST(r.rule ->> 'kudos' AS numeric))
              ) AS i(ord, item, done, need)
              WHERE i.need IS NOT NULL AND t.{{QbAchievementTally.tallyId}} IS NOT NULL) AS text) AS progress,
-       CAST(coalesce((SELECT jsonb_agg(DISTINCT jsonb_build_object('tree', g.treeId, 'treeName', g.treeName,
-                                                                   'node', g.nodeId, 'nodeName', g.nodeName))
+       CAST(coalesce((SELECT jsonb_agg(DISTINCT jsonb_build_object(
+                                 'tree', g.treeId, 'treeName', qb_text(CAST(g.treeName AS jsonb), CAST(:__language AS text), gl.lang),
+                                 'node', g.nodeId, 'nodeName', qb_text(CAST(g.nodeName AS jsonb), CAST(:__language AS text), gl.lang)))
                       FROM {{QbTreeAchievementRef}} ar
                       JOIN nodes g ON g.treeId = ar.{{QbTreeAchievementRef.treeId}}
                           AND g.nodeId = ar.{{QbTreeAchievementRef.nodeId}}
+                      CROSS JOIN LATERAL (
+                          SELECT CASE WHEN g.ownerKind = 'SPONSOR'
+                                      THEN coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                                     WHERE s.{{QbSponsor.userId}} = g.ownerId
+                                                     ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                                    (SELECT pg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} pg
+                                                     WHERE pg.{{QbSponsorPage.userId}} = g.ownerId))
+                                      ELSE 'zh' END AS lang) gl
                       WHERE ar.{{QbTreeAchievementRef.achievementId}} = CAST(a.{{QbAchievement.achievementId}} AS text)),
                      '[]'::jsonb) AS text) AS conditionOf,
        a.{{QbAchievement.createdAt}} AS createdAt

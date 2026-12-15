@@ -26,7 +26,7 @@ results:
   treeId:        { kind: { type: text, maxLength: 36 } }
   nodeId:        { kind: { type: text, maxLength: 36 } }
   treeName:      { kind: { type: text } }
-  nodeName:      { from: QbTreeNodeDef.name }
+  nodeName:      { kind: { type: text } }
   publicationId: { from: QbPublicationCard.publicationId }
 list:
   key: [gate]
@@ -38,6 +38,9 @@ permissions: [qb.play]
 -- off (everyone a scholar) while it is not (Q123a, the requester's decision of 2026-12-05; play.ScholarGate), unlike
 -- the other gates, which are closed then. The publication: live, within its time, the App's (a Sponsor's, not a
 -- challenge), open to everyone; the earliest started if there are more.
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178;
+-- the three languages, package 3): the map is the platform's, whose own texts are Chinese
+-- (content.QbTexts.PLATFORM_ORIGINAL).
 WITH keys(gate, param_key) AS (
     VALUES ('scholar', 'qb.tree.gate.scholar-node')
 ),
@@ -58,8 +61,9 @@ SELECT
     CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN lit.litAt END AS litAt,
     CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN n.tree_id END AS treeId,
     CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN n.node_id END AS nodeId,
-    CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN CAST(tv.{{QbTreeVersion.name}} AS text) END AS treeName,
-    nd.{{QbTreeNodeDef.name}} AS nodeName,
+    CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL
+         THEN qb_text(CAST(tv.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), 'zh') END AS treeName,
+    qb_text(CAST(nd.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text), 'zh') AS nodeName,
     (SELECT c.{{QbPublicationCard.publicationId}} FROM {{QbPublicationCard}} c
      WHERE tn.{{QbTreeNode.nodeId}} IS NOT NULL
        AND c.{{QbPublicationCard.treeId}} = n.tree_id AND c.{{QbPublicationCard.treeNodeId}} = n.node_id

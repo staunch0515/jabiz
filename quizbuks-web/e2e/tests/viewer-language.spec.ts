@@ -100,6 +100,38 @@ test('the 往来 name each publication in the taker\'s interface language, else 
   }
 })
 
+test('the answered list and the publication page name the company in the taker\'s language, else as written '
+  + '(package 3)', async ({ page, request }) => {
+  test.setTimeout(300_000)
+  // A Chinese sponsor whose company has English but no Japanese: English readers see the English, Japanese readers the
+  // Chinese original (no fixed order of languages), Chinese readers the original.
+  const company = `云岭茶舍${Date.now() % 100_000}`
+  const sponsor = await fundedSponsor(request, company, { language: 'zh',
+    companyNames: { en: { text: `Yunling Teahouse ${company.slice(4)}` } } })
+  const both = await chinesePublication(request, sponsor, '云岭的茶', { name: 'Yunling tea' })
+  const me = await taker(request, 'Lin')
+  await untilLive(request, me.token, both)
+  await pass(request, me.token, both)
+
+  await signIn(page, '/taker/', me.email)
+  for (const [language, name, named] of [['en', 'Yunling tea', `Yunling Teahouse ${company.slice(4)}`],
+    ['ja', '云岭的茶', company], ['zh', '云岭的茶', company]] as const) {
+    const saved = await request.post('/api/auth/account/locale', { headers: { Authorization: `Bearer ${me.token}` },
+      data: { locale: language } })
+    expect(saved.ok(), await saved.text()).toBe(true)
+    await page.goto('/taker/history')
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    const row = page.getByTestId('history-row').filter({ hasText: name })
+    await expect(row).toHaveCount(1)
+    await expect(row.getByTestId('history-meta')).toContainText(named)
+    await boardShot(page, `History (${language})`, `History-${language}-390.png`)
+    await page.goto(`/taker/p/${both}`)
+    await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible()
+    await expect(page.getByText(named, { exact: false }).first()).toBeVisible()
+    await boardShot(page, `Publication (${language})`, `Publication-${language}-390.png`)
+  }
+})
+
 test('the app settings have no switch for other languages\' quizzes (2026-12-15)', async ({ page, request }) => {
   test.setTimeout(120_000)
   await prepareQuizbuks(request)

@@ -69,16 +69,18 @@ public final class AttemptResults {
      * lighting that follows comes later with the ⑱ boards). {@code NONE}: not passed, not bound, a Sponsor's challenge,
      * the node already lit before (by another attempt or otherwise), or a pass that does not light it;
      * {@code PENDING}: passed and the node will be lit, the event not handled yet (the page reads again);
-     * {@code DONE}: this attempt lit it. Names are by language ({@code {"zh": …}}), as stored.
+     * {@code DONE}: this attempt lit it. Names are by language ({@code {"zh": …}}), as stored; {@code original} is the
+     * language the map's owner writes them in (the three languages, package 3: the page shows a name in the interface
+     * language, else in this one, through qb/text.ts; a process does not know the reader's language).
      */
     public record LightingView(String state, String treeId, String nodeId, String nodeName, String achievementId,
-        String achievementName, int chainCount, int chainDepth, List<ChainNode> chain) {
+        String achievementName, int chainCount, int chainDepth, List<ChainNode> chain, String original) {
 
         public static final String NONE = "NONE";
         public static final String PENDING = "PENDING";
         public static final String DONE = "DONE";
 
-        static final LightingView NOTHING = new LightingView(NONE, null, null, null, null, null);
+        static final LightingView NOTHING = new LightingView(NONE, null, null, null, null, null, null);
 
         public LightingView {
             chain = chain == null ? List.of() : List.copyOf(chain);
@@ -86,8 +88,8 @@ public final class AttemptResults {
 
         /** As before Q123e: no chain read yet. */
         public LightingView(String state, String treeId, String nodeId, String nodeName, String achievementId,
-            String achievementName) {
-            this(state, treeId, nodeId, nodeName, achievementId, achievementName, 0, 0, List.of());
+            String achievementName, String original) {
+            this(state, treeId, nodeId, nodeName, achievementId, achievementName, 0, 0, List.of(), original);
         }
     }
 
@@ -290,7 +292,8 @@ public final class AttemptResults {
             List<ChainNode> chain = chain(ctx);
             return new LightingView(LightingView.DONE, treeId, nodeId, nodeName, text(row.get("achievementId")),
                 text(row.get("achievementName")), chain.size(),
-                chain.isEmpty() ? 0 : chain.stream().mapToInt(ChainNode::depth).max().orElse(0) + 1, chain);
+                chain.isEmpty() ? 0 : chain.stream().mapToInt(ChainNode::depth).max().orElse(0) + 1, chain,
+                text(row.get("original")));
         }
         String refs = text(row.get("litRefs"));
         java.util.Set<String> litRefs = refs == null || refs.isEmpty() ? java.util.Set.of()
@@ -300,7 +303,8 @@ public final class AttemptResults {
             : java.util.Set.of(heldText.split(","));
         boolean lights = com.jabiz.quizbuks.tree.TreeLights.passLights(Boolean.TRUE.equals(row.get("active"))
             || "true".equals(String.valueOf(row.get("active"))), text(row.get("condition")), litRefs, held);
-        return lights ? new LightingView(LightingView.PENDING, treeId, nodeId, nodeName, null, null)
+        return lights ? new LightingView(LightingView.PENDING, treeId, nodeId, nodeName, null, null,
+            text(row.get("original")))
             : LightingView.NOTHING;
     }
 

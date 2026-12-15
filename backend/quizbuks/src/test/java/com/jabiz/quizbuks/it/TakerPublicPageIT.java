@@ -55,7 +55,8 @@ class TakerPublicPageIT extends NodeCertificateItSupport {
                 .containsEntry("sponsorCompany", null).doesNotContainKey("userId");
             assertThat(((Number) row.get("nodes")).intValue()).isEqualTo(1);
             assertThat(((Number) row.get("litNodes")).intValue()).isEqualTo(1);
-            assertThat(String.valueOf(row.get("name"))).contains("\"en\"");
+            // In the reader's language, else as its author wrote it (package 3): a text, not every language.
+            assertThat(row.get("name")).isEqualTo("Coffee");
         });
 
         // A revoked lighting leaves the skills; the pass stays a pass.

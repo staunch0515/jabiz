@@ -239,7 +239,7 @@ export function PublicPublications({ handle, at }: { handle: string; at: string 
   const region = useMainlandChina()
   const coverLanguage = i18n.language.slice(0, 2)
   const live = useQuery({ queryKey: ['qb', 'sponsor-page-publications', handle, region.mainlandChina, coverLanguage],
-    queryFn: () => readPagePublications(handle, region.mainlandChina, coverLanguage), enabled: !region.pending })
+    queryFn: () => readPagePublications(handle, region.mainlandChina), enabled: !region.pending })
   if (live.isPending) return <PublicationsPlaceholder />
   const rows = (live.data ?? []).map((card): SiteRow => ({ publicationId: card.publicationId, name: card.name,
     cover: card.cover ?? null, monthOf: card.startAt, live: true, endAt: card.endAt,

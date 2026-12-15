@@ -110,8 +110,9 @@ public class AccountsConfig {
         return DatasetDefinition.define(QbAccounts.PUBLIC_SPONSOR_DATASET, d -> d
             .targetEntityType(QbAccounts.SPONSOR)
             .scope(s -> s.fixed("reviewStatus", SponsorStatus.APPROVED))
+            // Package 3: the language the Sponsor writes in, the original of their maps' and achievements' names.
             .publicRead(p -> p.fields("userId", "company", "intro", "avatar", "introTranslations",
-                "companyTranslations", "companyUntranslated"))
+                "companyTranslations", "companyUntranslated", "language"))
             .permissions(QbPermissions.ADMIN_USERS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
             .policy(p -> p.readOnly(true).allowTimeTravel(false))
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));

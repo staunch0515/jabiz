@@ -39,6 +39,7 @@ permissions: [qb.play]
 -- the one :at falls in (in :zone), oldest first, a month without attempts 0. top: JSON [{publicationId, name, cover,
 -- attempts, passes}] of the three publications 学者 can see (public, not for Sponsors, gone live) with the most
 -- finished attempts. A Sponsor not approved, or a handle unknown: zeros and empty lists.
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3): the cards' names.
 WITH sponsor AS (
     SELECT pg.{{QbSponsorPage.userId}} AS userId, sp.{{QbSponsor.approvedAt}} AS joinedAt
     FROM {{QbSponsorPage}} pg
@@ -55,7 +56,9 @@ done AS (
       AND a.{{QbAttempt.status}} <> 'IN_PROGRESS' AND a.{{QbAttempt.submittedAt}} IS NOT NULL
 ),
 shown AS (
-    SELECT c.{{QbPublicationCard.publicationId}} AS publicationId, c.{{QbPublicationCard.name}} AS title,
+    SELECT c.{{QbPublicationCard.publicationId}} AS publicationId,
+           qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text),
+               CAST(c.{{QbPublicationCard.name}} AS text)) AS title,
            c.{{QbPublicationCard.cover}} AS picture
     FROM {{QbPublicationCard}} c
     WHERE c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'

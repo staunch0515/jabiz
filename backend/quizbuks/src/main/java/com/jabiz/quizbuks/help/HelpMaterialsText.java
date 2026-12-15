@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.help;
 
+import com.jabiz.quizbuks.content.QbTexts;
 import com.jabiz.quizbuks.messaging.QbLegal;
 
 import java.nio.charset.StandardCharsets;
@@ -17,7 +18,8 @@ import java.util.Map;
  * The text of one entry's and language's materials snapshot (F-C10b): the published manual, the published FAQ of the
  * entry's audience and both, and the legal texts in effect of the entry (Takers: terms of use, privacy policy, contest
  * rules, AI notice; Sponsors: Sponsor terms, privacy policy, the commerce notice, AI notice), as Markdown in that language; a text missing
- * in it is given in English (else Japanese, else Chinese), marked so. The same sources give the same bytes (nothing of
+ * in it is given as its author wrote it (the manual's and the FAQ's: the platform's, {@link QbTexts#PLATFORM_ORIGINAL};
+ * the legal texts': {@link QbTexts#LEGAL_ORIGINAL}, board ㊺), marked so - the one rule of the three languages. The same sources give the same bytes (nothing of
  * the time it was built is in it), so an unchanged snapshot keeps its hash, its file and the provider's prompt cache.
  */
 public final class HelpMaterialsText {
@@ -27,9 +29,6 @@ public final class HelpMaterialsText {
 
     /** The version in effect of one legal text. */
     public record Legal(String kind, int number, Instant effectiveAt, Map<?, ?> title, Map<?, ?> body) {}
-
-    /** The languages a text missing in the asked one is given in, in order. */
-    static final List<String> FALLBACK = List.of("en", "ja", "zh");
 
     /** The legal texts of each entry, in order. */
     static List<String> legalKinds(String entry) {
@@ -71,7 +70,7 @@ public final class HelpMaterialsText {
         text.append("# ").append(HEADINGS_EN.get("title")).append(" for ").append(who).append(" (")
             .append(language).append(")\n\n");
         text.append("## ").append(HEADINGS_EN.get("manual")).append("\n\n");
-        Picked manualText = pick(manual, language);
+        Picked manualText = pick(manual, language, QbTexts.PLATFORM_ORIGINAL);
         if (manualText == null) {
             text.append("(No manual has been published yet.)\n\n");
         } else {
@@ -87,8 +86,8 @@ public final class HelpMaterialsText {
             text.append("(No questions have been published yet.)\n\n");
         }
         for (Faq faq : kept) {
-            Picked question = pick(faq.question(), language);
-            Picked answer = pick(faq.answer(), language);
+            Picked question = pick(faq.question(), language, QbTexts.PLATFORM_ORIGINAL);
+            Picked answer = pick(faq.answer(), language, QbTexts.PLATFORM_ORIGINAL);
             if (question == null || answer == null) {
                 continue;
             }
@@ -105,8 +104,8 @@ public final class HelpMaterialsText {
                 text.append("### ").append(kind).append(" (").append(path).append(")\n\n(Not published yet.)\n\n");
                 continue;
             }
-            Picked title = pick(version.title(), language);
-            Picked body = pick(version.body(), language);
+            Picked title = pick(version.title(), language, QbTexts.LEGAL_ORIGINAL);
+            Picked body = pick(version.body(), language, QbTexts.LEGAL_ORIGINAL);
             text.append("### ").append(title == null ? kind : oneLine(title.text())).append(" (").append(path)
                 .append(", ").append(HEADINGS_EN.get("version").formatted(version.number(),
                     version.effectiveAt().atOffset(ZoneOffset.UTC).toLocalDate())).append(")\n\n");
@@ -134,21 +133,23 @@ public final class HelpMaterialsText {
 
     private record Picked(String language, String text) {}
 
-    /** The text in the language, else the first of {@link #FALLBACK} there is; null when there is none. */
-    private static Picked pick(Map<?, ?> texts, String language) {
-        if (texts == null) {
+    /**
+     * The text in the language, else as its author wrote it ({@code original}), through the one exit {@link QbTexts};
+     * with the language it is in (for the note). Null when there is none.
+     */
+    private static Picked pick(Map<?, ?> texts, String language, String original) {
+        String text = texts == null ? null : QbTexts.in(texts, language, original);
+        if (text == null) {
             return null;
         }
-        List<String> order = new ArrayList<>();
-        order.add(language);
-        order.addAll(FALLBACK);
-        for (String candidate : order) {
-            Object value = texts.get(candidate);
-            if (value instanceof String s && !s.isBlank()) {
-                return new Picked(candidate, s);
+        List<Object> keys = new ArrayList<>(List.of(language, original));
+        texts.keySet().stream().map(String::valueOf).sorted().forEach(keys::add);
+        for (Object key : keys) {
+            if (texts.get(key) instanceof String s && s.equals(text)) {
+                return new Picked(String.valueOf(key), s);
             }
         }
-        return null;
+        return new Picked(language, text);
     }
 
     private static void note(StringBuilder text, Picked picked, String language) {

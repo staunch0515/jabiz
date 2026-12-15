@@ -186,6 +186,13 @@ describe('③ Result: the lighting that followed (Q123e)', () => {
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」，后 3 个跟着自动点亮；点图看技能图')
   })
 
+  it('names the node in the interface language, else as its map\'s owner wrote it, not in the first language by code (package 3)', async () => {
+    await i18next.changeLanguage('ja')
+    draw(attempt({ right: 9, score: 45, passed: true, lighting: { ...DONE, original: 'zh' } }))
+    expect(screen.getByTestId('result-lit-note')).toHaveTextContent('古茶树')
+    expect(screen.getByTestId('result-lit-note')).not.toHaveTextContent('Old tea trees')
+  })
+
   it('says only how many when the lighting stayed on one level', () => {
     draw(attempt({ right: 9, score: 45, passed: true, lighting: { ...DONE, chainCount: 2, chainDepth: 1, chain: [
       { treeId: 't-1', nodeId: 'n1', depth: 0, nodeName: DONE.nodeName },

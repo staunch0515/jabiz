@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TakerTextCheckIT extends QbItSupport {
 
     /** The size of {@link TakerTextExceptions#PENDING_PACKAGE_3} when written: lower it as entries go, never raise. */
-    static final int PENDING_MAX = 117;
+    static final int PENDING_MAX = 0;
 
     @Autowired
     TakerTextCheck check;

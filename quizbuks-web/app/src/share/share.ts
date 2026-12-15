@@ -29,10 +29,10 @@ export interface SharedPublication {
 }
 
 /** The publication if it is live, else null (scheduled, paused, over, unknown: the page says it is not open). */
-export async function readSharedPublication(publicationId: string, mainlandChina = false, language?: string):
+export async function readSharedPublication(publicationId: string, mainlandChina = false):
   Promise<SharedPublication | null> {
-  // Q115: the language picks the card's cover of that language, if any.
-  const rows = await publicQuery<SharedPublication>(SHARE_TEMPLATE, { publicationId, language,
+  // The texts and (Q115) the cover in the interface language, which publicQuery sends as the request's (the one rule).
+  const rows = await publicQuery<SharedPublication>(SHARE_TEMPLATE, { publicationId,
     ...(mainlandChina ? { mainlandChina: 'true', at: minuteNow() } : {}) }, 1)
   return rows[0] ?? null
 }

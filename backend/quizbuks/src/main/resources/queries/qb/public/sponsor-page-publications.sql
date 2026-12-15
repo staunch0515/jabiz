@@ -17,7 +17,7 @@ params:
   handle: { like: QbSponsorPage.handle, required: true, description: The page's handle (lowercase) }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the visitor's address is in mainland China, as GET /api/client/region said" }
   at: { kind: { type: temporal, role: EVENT_TIME }, description: "F-S11: the visitor's now (rounded to the minute), for the exceptions' last day" }
-  language: { kind: { type: text, maxLength: 2 }, description: "Q115: the visitor's interface language (ja, zh, en): the cover of that language when the card has one, else its own" }
+  language: { kind: { type: text, maxLength: 2 }, description: "No longer read (old clients may still send it): the texts and the cover are in the reader's interface language, :__language (the one rule, 2026-12-14)" }
 results:
   publicationId: { from: QbPublicationCard.publicationId }
   name:          { from: QbPublicationCard.name }
@@ -38,10 +38,14 @@ list:
 ---*/
 -- Live public cards only (their dataset's fixed scope): who may start one is decided after signing in, as on the
 -- share page. The page shows only while its sponsor is approved, as qb.public.sponsor-page does.
+-- The three languages, package 3: the names in the reader's interface language (the request's :__language), else
+-- as written (qb_text, V176).
 SELECT
     c.{{QbPublicationCard.publicationId}} AS publicationId,
-    c.{{QbPublicationCard.name}}          AS name,
-    c.{{QbPublicationCard.quizTitle}}     AS quizTitle,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text),
+        CAST(c.{{QbPublicationCard.name}} AS text)) AS name,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text),
+        CAST(c.{{QbPublicationCard.quizTitle}} AS text)) AS quizTitle,
     c.{{QbPublicationCard.kind}}          AS kind,
     c.{{QbPublicationCard.startAt}}       AS startAt,
     c.{{QbPublicationCard.endAt}}         AS endAt,
@@ -51,13 +55,14 @@ SELECT
     c.{{QbPublicationCard.maxReward}}     AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod,
     -- Q115: the cover of the visitor's language, else the card's (as qb.app.feed picks it for the language shown).
-    coalesce(CASE CAST(:language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
+    coalesce(CASE CAST(:__language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
                  WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}} WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END,
              c.{{QbPublicationCard.cover}}) AS cover
 FROM {{QbPublicationCard}} c
 JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = c.{{QbPublicationCard.publisherId}}
 JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}
 WHERE p.{{QbSponsorPage.handle}} = :handle
+  AND (CAST(:language AS text) IS NULL OR CAST(:language AS text) IS NOT NULL)  -- read by old clients only; the reader's language is :__language
   -- F-S11: the visitor's page passes whether its address is in mainland China (GET /api/client/region): the result
   -- depends on the parameters only, never on the address, so the shared cache serves it like any other. A publication with
   -- a foreign video, or none recorded yet, is not for mainland China unless an exception of headquarters is in force on

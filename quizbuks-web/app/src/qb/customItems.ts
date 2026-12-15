@@ -47,13 +47,18 @@ export const refKey = (ref: SponsorRef) => ('handle' in ref ? `s:${ref.handle}` 
 
 export type ItemKind = 'SINGLE' | 'MULTI' | 'NUMBER'
 export type Texts = Record<string, string>
+/**
+ * A text of the Sponsor's: the server gives it already in the caller's interface language, else the Sponsor's original
+ * (qb.app.sponsor-criteria, qb_text); a page drawing a draft gives it by language.
+ */
+export type ItemText = Texts | string
 
 export interface AskedItem {
   key: string
   kind: ItemKind
-  question: Texts
-  unit: Texts | null
-  options: { code: string; name: Texts }[]
+  question: ItemText
+  unit: ItemText | null
+  options: { code: string; name: ItemText }[]
   min: number
   max: number
   /**
@@ -97,9 +102,9 @@ export function askedItemOf(row: Row): AskedItem {
   return {
     key: String(row.criterionKey),
     kind,
-    question: json<Texts>(row.question, {}),
-    unit: json<Texts | null>(row.unit, null),
-    options: json<{ code: string; name: Texts }[]>(row.options, []),
+    question: textOrNull(row.question) ?? '',
+    unit: textOrNull(row.unit),
+    options: json<{ code: string; name: ItemText }[]>(row.options, []),
     min: numberOrNull(row.minValue) ?? 0,
     max: numberOrNull(row.maxValue) ?? 999_999,
     active: row.status !== 'DISABLED',
@@ -185,8 +190,8 @@ export async function readAnsweredSponsors(): Promise<AnsweredSponsor[]> {
   })
 }
 
-/** A text in the language shown (else the item's first). */
-export const textIn = (texts: Texts | null | undefined, language: string) => pickText(texts ?? null, language).text
+/** A text in the language shown (else the item's first); a plain text is the same in every language. */
+export const textIn = (texts: ItemText | null | undefined, language: string) => pickText(texts ?? null, language).text
 
 /** The query keys, so that a save refreshes what depends on the answers. */
 export const CUSTOM_QUERIES = {

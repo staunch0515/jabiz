@@ -83,12 +83,8 @@ export const ALLOWED: Allowed[] = [
  * Not yet changed (the three languages, package 3, session `lang-pkg3-templates`, or whoever the coordinating session
  * gives it): each entry names its place. Only shrinks: an entry that no longer matches fails, and the count is capped.
  */
-export const PENDING: (Site & { spa: 'app' | 'sponsor' })[] = [
-  // The shared video's title: the reader's, else English, else any (a fixed order); use textIn.
-  { spa: 'sponsor', file: 'sharedvideos/api.ts', text: 'export function titleIn(titles: Record<string, string>, language: string): string {' },
-  { spa: 'sponsor', file: 'sharedvideos/api.ts', text: 'return titles[short] || titles.en || Object.values(titles).find((title) => !!title) || \'\'' },
-]
-const PENDING_MAX = 2
+export const PENDING: (Site & { spa: 'app' | 'sponsor' })[] = []
+const PENDING_MAX = 0
 
 const EXIT = 'qb/text.ts'
 const CATALOGUE_FILE = /(^|\/)([a-z0-9]*[mM]essages|[a-z0-9]*Texts)\.ts$/

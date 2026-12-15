@@ -48,25 +48,8 @@ class TextPickingSourceTest {
      * Not yet changed (the three languages: the coordinating session gives them to package 3 or a follow-up). Only
      * shrinks: an entry that no longer matches fails, and {@link #PENDING_MAX} caps the count.
      */
-    static final List<Finding> PENDING = List.of(
-        // The achievement's name in an inbox message: the reader's, else English, else any.
-        new Finding("messaging/MessageProcesses.java", "name = names.get(\"en\");", "BY_CODE"),
-        // The shared video's title in an inbox message: the reader's, else English.
-        new Finding("messaging/MessageProcesses.java", "title = titles.get(\"en\");", "BY_CODE"),
-        // The certificate's name in its mail: the asked language, else English, else the platform's order.
-        new Finding("certification/CertificateProcesses.java",
-            "params.put(\"certificateName\", nameIn(SponsorCertifications.texts(certificate.get(\"certificateNames\")),",
-            "OLD_HELPER"),
-        new Finding("certification/CertificateProcesses.java",
-            "static String nameIn(Map<String, String> names, String language) {", "OLD_HELPER"),
-        new Finding("certification/CertificateProcesses.java", "found = names.get(\"en\");", "BY_CODE"),
-        new Finding("certification/CertificateProcesses.java",
-            "found = PlatformLanguages.CODES.stream().map(names::get).filter(t -> t != null && !t.isBlank()).findFirst()",
-            "FIXED_ORDER"),
-        // The help materials given to the AI help: a text missing in the asked language in en, ja, zh order.
-        new Finding("help/HelpMaterialsText.java", "static final List<String> FALLBACK = List.of(\"en\", \"ja\", \"zh\");",
-            "FIXED_ORDER"));
-    static final int PENDING_MAX = 7;
+    static final List<Finding> PENDING = List.of();
+    static final int PENDING_MAX = 0;
 
     static List<Finding> findings(String file, String source) {
         if (file.equals(EXIT)) {

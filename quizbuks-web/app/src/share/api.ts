@@ -42,27 +42,24 @@ export interface PagePublication {
 }
 
 /** A published page by its handle (typed in any case); null when there is none. */
-export async function readPublicSponsorPage(handle: string, languages: readonly string[] = []):
-  Promise<PublicSponsorPage | null> {
-  const rows = await publicQuery<PublicSponsorPage>(SPONSOR_PAGE_TEMPLATE.page, { handle: handle.toLowerCase(),
-    ...(languages.length > 0 ? { languages: languages.join(',') } : {}) }, 1)
+export async function readPublicSponsorPage(handle: string): Promise<PublicSponsorPage | null> {
+  // In the interface language, which publicQuery sends as the request's (the one rule): no language parameter.
+  const rows = await publicQuery<PublicSponsorPage>(SPONSOR_PAGE_TEMPLATE.page, { handle: handle.toLowerCase() }, 1)
   return rows[0] ?? null
 }
 
 /** The live public publications of the page with the handle, ending soonest first. */
-export function readPagePublications(handle: string, mainlandChina = false, language?: string):
-  Promise<PagePublication[]> {
+export function readPagePublications(handle: string, mainlandChina = false): Promise<PagePublication[]> {
   // F-S11: from mainland China (as the platform said), without what has a video that cannot be played there; the
-  // template answers by these parameters only (the time to the minute), so the shared cache serves it. Q115: the
-  // language picks each card's cover of that language, if any.
-  return publicQuery<PagePublication>(SPONSOR_PAGE_TEMPLATE.publications, { handle: handle.toLowerCase(), language,
+  // template answers by these parameters only (the time to the minute) and the interface language publicQuery sends,
+  // so the shared cache serves it (Vary: Accept-Language). Q115: that language picks each card's cover, if any.
+  return publicQuery<PagePublication>(SPONSOR_PAGE_TEMPLATE.publications, { handle: handle.toLowerCase(),
     ...(mainlandChina ? { mainlandChina: 'true', at: minuteNow() } : {}) }, 50)
 }
 
 /** A published page's listed products, in the sponsor's order. */
-export function readPageProducts(handle: string, languages: readonly string[] = []): Promise<PublicProduct[]> {
-  return publicQuery<PublicProduct>(SPONSOR_PAGE_TEMPLATE.products, { handle: handle.toLowerCase(),
-    ...(languages.length > 0 ? { languages: languages.join(',') } : {}) }, 50)
+export function readPageProducts(handle: string): Promise<PublicProduct[]> {
+  return publicQuery<PublicProduct>(SPONSOR_PAGE_TEMPLATE.products, { handle: handle.toLowerCase() }, 50)
 }
 
 /** A live publication's products, by question number (0: the quiz's) and in the sponsor's order. */

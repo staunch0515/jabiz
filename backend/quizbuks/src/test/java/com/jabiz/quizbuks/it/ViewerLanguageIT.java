@@ -132,12 +132,11 @@ class ViewerLanguageIT extends PayoutItSupport {
         return (List<Map<String, Object>>) page.get("items");
     }
 
-    /** The public Sponsor page's company, as a visitor asking for {@code languages} gets it. */
+    /** The public Sponsor page's company, as a visitor whose interface is {@code language} gets it. */
     @SuppressWarnings("unchecked")
-    private Object pageCompany(String handle, String languages) {
-        Map<String, Object> page = client.get().uri("/api/public/queries/qb.public.sponsor-page?p.handle=" + handle
-                + "&p.languages=" + languages)
-            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+    private Object pageCompany(String handle, String language) {
+        Map<String, Object> page = client.get().uri("/api/public/queries/qb.public.sponsor-page?p.handle=" + handle)
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language).exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         return ((List<Map<String, Object>>) page.get("items")).getFirst().get("company");
     }
 
@@ -177,6 +176,88 @@ class ViewerLanguageIT extends PayoutItSupport {
         assertThat(pageCompany(handle, "en")).isEqualTo("云岭茶舍");
     }
 
+    /** A public template's rows, as a visitor whose interface is {@code language} gets them. */
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> publicRows(String template, String query, String language) {
+        Map<String, Object> page = client.get().uri("/api/public/queries/" + template + "?" + query)
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language)
+            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        return (List<Map<String, Object>>) page.get("items");
+    }
+
+    /**
+     * Package 3: the rest of what a taker reads of a quiz, its prize and its Sponsor follows the interface language
+     * too, else the original: the record of answers, the Kudos ledger and the prize list (the company there was always
+     * the one written), and the public share page, in the visitor's interface language (a link's ?lang= no longer picks it).
+     */
+    @Test
+    void theTakersListsAndTheSharePageNameTheQuizAndTheCompanyInTheirLanguage() {
+        String sponsor = newSponsor(unique("s-v3"));
+        credit(sponsor, 50_000);
+        publishedPage(sponsor);
+        String token = sponsorToken(sponsor);
+        saveSponsorProfile(token, body("displayName", "Ann", "company", "云岭茶舍", "intro", "Hello",
+            "companyNames", Map.of("en", Map.of("text", "Yunling Teahouse"))));
+        String publicationId = live(sponsor, quizIn(token, "zh", "en"), "云岭的茶", List.of("zh", "en"),
+            Map.of("en", Map.of("name", "Yunling tea")));
+        String takerId = newTaker(unique("t-v3"), "JP");
+        assertThat(play(takerId, publicationId, true, true)).containsEntry("passed", true);
+        String taker = taker(takerId);
+
+        for (var expected : List.of(List.of("en", "Yunling tea", "Yunling Teahouse"),
+                List.of("ja", "云岭的茶", "云岭茶舍"), List.of("zh", "云岭的茶", "云岭茶舍"))) {
+            String language = expected.get(0);
+            String name = expected.get(1);
+            String company = expected.get(2);
+            assertThat(rowsIn("qb.app.history", taker, Map.of("at", clock.instant().toString()), language))
+                .filteredOn(row -> publicationId.equals(row.get("publicationId"))).singleElement()
+                .satisfies(row -> assertThat(row.get("sponsorCompany")).as(language).isEqualTo(company));
+            assertThat(rowsIn("qb.app.ledger", taker, Map.of(), language))
+                .filteredOn(row -> publicationId.equals(String.valueOf(row.get("publicationId")))).isNotEmpty()
+                .allSatisfy(row -> {
+                    assertThat(row.get("name")).as(language).isEqualTo(name);
+                    assertThat(row.get("sponsorCompany")).as(language).isEqualTo(company);
+                });
+            // Signed out: the interface's language; a share link's ?lang= (old clients still pass it as language)
+            // no longer picks the texts (the one rule, 2026-12-14).
+            assertThat(publicRows("qb.public.publication", "p.publicationId=" + publicationId, language))
+                .singleElement().satisfies(row -> {
+                    assertThat(row.get("name")).as(language).isEqualTo(name);
+                    assertThat(row.get("sponsorCompany")).as(language).isEqualTo(company);
+                });
+            assertThat(publicRows("qb.public.publication", "p.publicationId=" + publicationId + "&p.language="
+                + language, "zh")).singleElement()
+                .satisfies(row -> assertThat(row.get("name")).as("?lang=" + language).isEqualTo("云岭的茶"));
+        }
+    }
+
+    /**
+     * Package 3 (LANG-1's known limit): a Sponsor's achievement written in Chinese and translated into Japanese only is
+     * shown to a taker reading English in Chinese, its author's language, never in Japanese because "ja" sorts first;
+     * the template gives the text, no longer every language for the page to choose from.
+     */
+    @Test
+    void anAchievementWithoutTheTakersLanguageIsShownAsItsAuthorWroteIt() {
+        String sponsor = newSponsor(unique("s-va"));
+        String handle = publishedPage(sponsor);
+        String token = sponsorToken(sponsor);
+        Map<String, Object> input = new java.util.LinkedHashMap<>();
+        input.put("name", Map.of("zh", "品茶师", "ja", "利き茶師"));
+        input.put("description", Map.of("zh", "喝过十种茶"));
+        String achievementId = (String) run(com.jabiz.quizbuks.achievement.AchievementProcesses.SAVE, token, input)
+            .get("achievementId");
+        String taker = taker(newTaker(unique("t-va"), "JP"));
+
+        for (var expected : List.of(List.of("en", "品茶师"), List.of("ja", "利き茶師"), List.of("zh", "品茶师"))) {
+            assertThat(rowsIn("qb.app.sponsor-achievements", taker, Map.of("handle", handle), expected.get(0)))
+                .filteredOn(row -> achievementId.equals(row.get("achievementId"))).singleElement()
+                .satisfies(row -> {
+                    assertThat(row.get("name")).as(expected.get(0)).isEqualTo(expected.get(1));
+                    assertThat(row.get("description")).as(expected.get(0)).isEqualTo("喝过十种茶");
+                });
+        }
+    }
+
     private Object text(String sql, Object... args) {
         return query("SELECT " + sql + " AS t", args).getFirst().get("t");
     }
@@ -204,5 +285,14 @@ class ViewerLanguageIT extends PayoutItSupport {
         assertThat(text("qb_text(CAST(? AS jsonb), ?, CAST(NULL AS text))", "{\"zh\":\"只有中文\"}", "en"))
             .isEqualTo("只有中文");
         assertThat(text("qb_text(CAST(? AS jsonb), ?, ?)", "\"plain\"", "en", "zh")).isNull();
+
+        // V178 (package 3): translations kept without their original ({language: text}, field null).
+        String flat = "{\"en\":\"Yunling Teahouse\",\"ja\":\" \"}";
+        assertThat(text("qb_text(CAST(? AS jsonb), CAST(NULL AS text), ?, ?)", flat, "en", "云岭茶舍"))
+            .isEqualTo("Yunling Teahouse");
+        assertThat(text("qb_text(CAST(? AS jsonb), CAST(NULL AS text), ?, ?)", flat, "ja", "云岭茶舍"))
+            .isEqualTo("云岭茶舍");
+        assertThat(text("qb_text(CAST(NULL AS jsonb), CAST(NULL AS text), ?, ?)", "en", "云岭茶舍"))
+            .isEqualTo("云岭茶舍");
     }
 }

@@ -32,13 +32,16 @@ list:
   key: [conversationId]
 permissions: [qb.conversation.use]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The view holds the caller's conversations as taker only. The sponsor shows as their company, never as a user
 -- (D-Q82-8), with its picture and its published page (㉒'s head, T4c); unread is ConversationRules.unread for the taker's side.
 SELECT
     c.{{QbConversation.conversationId}} AS conversationId,
     c.{{QbConversation.publicationId}}  AS publicationId,
-    p.{{QbPublicationCard.name}}        AS publicationName,
-    sp.{{QbSponsor.company}}            AS sponsorCompany,
+    qb_text(CAST(p.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(p.{{QbPublicationCard.name}} AS text)) AS publicationName,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}             AS sponsorAvatar,
     (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
      WHERE pg.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}) AS sponsorHandle,

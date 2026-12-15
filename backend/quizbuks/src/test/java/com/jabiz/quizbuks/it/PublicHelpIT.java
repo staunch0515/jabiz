@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Anonymous reading of the help centre and the legal texts (docs/quizbuks/plans/Q7-messages-legal.md, D-Q7-6;
@@ -53,12 +54,12 @@ class PublicHelpIT extends LegalItSupport {
         faq("SPONSOR", "BILLING", "How do I top up?", "From the wallet.", 5, true);
         faq("APP", "REWARDS", SECRET + " question", "Not yet " + SECRET, 1, false);
 
-        List<Map<String, Object>> app = publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=APP");
-        assertThat(app).extracting(row -> (Object) ((Map<?, ?>) row.get("question")).get("en"))
+        List<Map<String, Object>> app = publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=APP", "en");
+        assertThat(app).extracting(row -> row.get("question"))
             .containsExactly("Who runs QuizBuks?", "How do I sign up?");
         assertThat(app.getFirst()).containsOnlyKeys("faqId", "category", "question", "answer", "seq");
-        assertThat(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=SPONSOR"))
-            .extracting(row -> (Object) ((Map<?, ?>) row.get("question")).get("en"))
+        assertThat(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=SPONSOR", "en"))
+            .extracting(row -> row.get("question"))
             .containsExactly("How do I top up?", "Who runs QuizBuks?");
         // Searched in any language, literally.
         assertThat(publicSearch("APP", "（日"))
@@ -93,6 +94,36 @@ class PublicHelpIT extends LegalItSupport {
             .contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, tokenOf(u1(), QbRoles.TAKER))
             .bodyValue(Map.of("changes", List.of(Map.of("action", "INSERT", "attributes", Map.of("audience", "APP")))))
             .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void aQuestionIsInTheReadersInterfaceLanguageElseAsThePlatformWroteItNotInAFixedOrder() {
+        Map<String, Object> attributes = new LinkedHashMap<>();
+        attributes.put("audience", "APP");
+        attributes.put("category", "ACCOUNT");
+        attributes.put("question", Map.of("zh", "怎样提现？", "en", "How do I withdraw?"));
+        attributes.put("answer", Map.of("zh", "打开学分。", "en", "Open Kudos."));
+        attributes.put("seq", 1);
+        attributes.put("published", true);
+        client.post().uri("/api/datasets/" + QbLegal.defaultDataset(QbLegal.FAQ) + "/commit")
+            .contentType(MediaType.APPLICATION_JSON).header(HttpHeaders.AUTHORIZATION, legalAdmin())
+            .bodyValue(Map.of("changes", List.of(Map.of("action", "INSERT", "attributes", attributes))))
+            .exchange().expectStatus().isOk();
+
+        assertThat(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=APP", "en"))
+            .extracting(row -> row.get("question"), row -> row.get("answer"))
+            .contains(tuple("How do I withdraw?", "Open Kudos."));
+        // No Japanese: as the platform wrote it (Chinese), not the first language by code (English).
+        assertThat(publicItems(QbLegal.PUBLIC_FAQ_TEMPLATE, "p.audience=APP", "ja"))
+            .extracting(row -> row.get("question"), row -> row.get("answer"))
+            .contains(tuple("怎样提现？", "打开学分。"));
+
+        // Taken off again (a tombstone), so that the other test's lists stay as they are.
+        String id = String.valueOf(query("SELECT faq_id FROM qb_faq_entry_version WHERE question->>'zh' = ?",
+            "怎样提现？").getFirst().get("faq_id"));
+        long version = ((Number) query("SELECT max(version_no) AS v FROM qb_faq_entry_version WHERE faq_id = ?::uuid",
+            id).getFirst().get("v")).longValue();
+        commit(QbLegal.defaultDataset(QbLegal.FAQ), "DELETE", id, version, null, null);
     }
 
     @Test

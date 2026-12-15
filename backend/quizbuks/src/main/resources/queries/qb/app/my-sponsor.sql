@@ -15,9 +15,12 @@ results:
   joined:       { kind: { type: bool } }
 permissions: [qb.sponsor.app]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The sponsor's dataset is the caller's own onboarding only (its scope: the operator's id), so nobody reads another's.
 SELECT
-    s.{{QbSponsor.company}}      AS company,
+    CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+         ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             s.{{QbSponsor.company}}) END AS company,
     s.{{QbSponsor.contactName}}  AS contactName,
     s.{{QbSponsor.avatar}}       AS avatar,
     s.{{QbSponsor.reviewStatus}} AS reviewStatus,
