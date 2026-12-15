@@ -1021,7 +1021,8 @@ class QbFirstLaunchChecksTest {
         QbParams.ALL.stream().map(QbParams.Param::key).filter(QbParams.CONTROLLED::contains)
             .forEach(key -> assertThat(inEffect).as(key).contains(key));
         assertThat(QbFirstLaunchChecks.proposalsLeft(Set.of())).isEmpty();
-        assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(QbParams.AI_ENABLED, false)
+        // The AI help waits for its decision; the AI is on from the launch (the requester, 2026-12-16).
+        assertThat(QbFirstLaunch.switchesAtLaunch()).containsEntry(QbParams.AI_ENABLED, true)
             .containsEntry(QbParams.HELP_ENABLED, false);
         // H4 stands: the configuration still cannot set an amount.
         assertThat(FirstLaunchParams.verdict(QbParams.TOPUP_MIN)).isEqualTo(FirstLaunchParams.Verdict.AMOUNT);
