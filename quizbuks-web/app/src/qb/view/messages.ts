@@ -64,6 +64,7 @@ const en = {
     moreMaterials_one: '{{count}} more material', moreMaterials_other: '{{count}} more materials',
     moreProducts_one: '{{count}} more product', moreProducts_other: '{{count}} more products',
     rewardSection: 'Reward',
+    notes: { redeem: 'Where to collect and details', digital: 'How to use', expand: 'Show all', collapse: 'Show less' },
     outcome: {
       title: 'Pass and you get',
       titleSurvey: 'Answer it all and you get',
@@ -217,6 +218,7 @@ const zh: typeof en = {
     moreMaterials_one: '还有 {{count}} 个资料', moreMaterials_other: '还有 {{count}} 个资料',
     moreProducts_one: '还有 {{count}} 件商品', moreProducts_other: '还有 {{count}} 件商品',
     rewardSection: '奖励',
+    notes: { redeem: '领取地点与说明', digital: '使用说明', expand: '展开全文', collapse: '收起' },
     outcome: {
       title: '合格后你会得到',
       titleSurvey: '答完后你会得到',
@@ -362,6 +364,7 @@ const ja: typeof en = {
     moreMaterials_one: 'ほかに {{count}} 件の資料', moreMaterials_other: 'ほかに {{count}} 件の資料',
     moreProducts_one: 'ほかに {{count}} 件の商品', moreProducts_other: 'ほかに {{count}} 件の商品',
     rewardSection: '報酬',
+    notes: { redeem: '受け取り場所と説明', digital: '使い方', expand: '全文を表示', collapse: '閉じる' },
     outcome: {
       title: '合格するともらえるもの',
       titleSurvey: '全部答えるともらえるもの',

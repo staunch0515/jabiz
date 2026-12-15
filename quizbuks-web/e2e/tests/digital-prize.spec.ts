@@ -100,6 +100,12 @@ test('a shared link is handed to the winner, shown on request, copied and confir
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await signIn(page, '/taker/', taker.email)
   await expect(page.getByTestId('home')).toBeVisible()
+  // Board ②d (v283): the start page shows the how-to-use text under the prize, before the challenge.
+  await page.goto(`/taker/p/${draft.publicationId}`)
+  const notes = page.getByTestId('detail-outcome-prize').getByTestId('detail-prize-notes')
+  await expect(notes).toHaveAttribute('data-kind', 'digital')
+  await expect(notes.getByTestId('detail-prize-notes-text')).toHaveText('A month of Premium')
+  await expectAccessible(page, 'app start page with the prize notes')
   await page.goto(`/taker/result/${attemptId}`)
   const reward = page.getByTestId('result-reward')
   await expect(reward).toHaveAttribute('data-status', 'DIGITAL')

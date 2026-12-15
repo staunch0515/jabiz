@@ -146,8 +146,75 @@ describe('the start page (Q121b, board ②)', () => {
       expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent(/^在 App 里打开 · 已有 9 人获得 · 还剩 41 份$/)
       // The card has the name and the way, never an empty block for the description.
       expect(screen.getByTestId('detail-outcome').querySelectorAll(':scope span:empty, :scope p:empty')).toHaveLength(0)
+      // Board ②d: a written how-to-use is shown under the prize, a blank one leaves no block.
+      if (digitalDescription) {
+        expect(screen.getByTestId('detail-prize-notes')).toHaveTextContent(/^使用说明登录后在「兑换」中输入。30 天内有效$/)
+      } else {
+        expect(screen.queryByTestId('detail-prize-notes')).toBeNull()
+      }
       cleanup()
     }
+  })
+
+  describe('the prize notes (board ②d PrizeNotes, taker canvas v283)', () => {
+    const LONG = '在春季茶博会 B 馆 12 号展位出示领奖码领取，每人限 1 份。\n展会期间每天 10:00–18:00 可领；领奖码 30 天内有效。'
+    const tall = (height: number) => {
+      const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight')
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true,
+        get(this: HTMLElement) { return this.dataset.testid === 'detail-prize-notes-text' ? height : 0 } })
+      return () => descriptor ? Object.defineProperty(HTMLElement.prototype, 'scrollHeight', descriptor)
+        : delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight
+    }
+
+    it('shows where to collect a prize under it, titled, the Sponsor’s text with its line breaks, all of it when short', async () => {
+      page({ ...VIEW, redeemDescription: '出示领奖码领取。\n每人限 1 份。' } as PublicationView)
+      const prize = screen.getByTestId('detail-outcome-prize')
+      const notes = within(prize).getByTestId('detail-prize-notes')
+      expect(notes.tagName).toBe('DIV')
+      expect(notes).toHaveAttribute('data-kind', 'redeem')
+      expect(notes).toHaveTextContent(/^领取地点与说明出示领奖码领取。\s*每人限 1 份。$/)
+      expect(within(notes).getByTestId('detail-prize-notes-text').textContent).toBe('出示领奖码领取。\n每人限 1 份。')
+      expect(within(notes).getByTestId('detail-prize-notes-text')).toHaveClass('whitespace-pre-line', 'line-clamp-3')
+      expect(notes.querySelector('a')).toBeNull()
+      expect(within(notes).queryByTestId('detail-prize-notes-toggle')).toBeNull()
+      await expectAccessible()
+    })
+
+    it('shows three lines of a long text, the whole block opening it in place and closing it again', async () => {
+      const restore = tall(200)
+      try {
+        page({ ...VIEW, redeemDescription: LONG } as PublicationView)
+        const notes = screen.getByTestId('detail-prize-notes')
+        expect(notes.tagName).toBe('BUTTON')
+        expect(notes).toHaveAttribute('aria-expanded', 'false')
+        expect(within(notes).getByTestId('detail-prize-notes-toggle')).toHaveTextContent(/^展开全文$/)
+        expect(within(notes).getByTestId('detail-prize-notes-text')).toHaveClass('line-clamp-3')
+        await expectAccessible()
+        const before = window.location.href
+        await userEvent.click(notes)
+        expect(notes).toHaveAttribute('aria-expanded', 'true')
+        expect(within(notes).getByTestId('detail-prize-notes-text')).not.toHaveClass('line-clamp-3')
+        expect(within(notes).getByTestId('detail-prize-notes-toggle')).toHaveTextContent(/^收起$/)
+        expect(window.location.href).toBe(before)
+        expect(screen.queryByRole('dialog')).toBeNull()
+        await expectAccessible()
+        await userEvent.click(notes)
+        expect(notes).toHaveAttribute('aria-expanded', 'false')
+        expect(within(notes).getByTestId('detail-prize-notes-text')).toHaveClass('line-clamp-3')
+      } finally {
+        restore()
+      }
+    })
+
+    it('titles a digital prize’s notes “使用说明” and shows none for a platform reward', () => {
+      page({ ...VIEW, rewardMethod: 'DIGITAL_PRIZE', redeemDescription: null, digitalDelivery: 'POOL',
+        digitalDescription: '合格后兑换码会出现在「奖品」里。' } as unknown as PublicationView)
+      expect(screen.getByTestId('detail-prize-notes')).toHaveAttribute('data-kind', 'digital')
+      expect(screen.getByTestId('detail-prize-notes')).toHaveTextContent(/^使用说明合格后兑换码会出现在「奖品」里。$/)
+      cleanup()
+      page({ ...VIEW, rewardMethod: 'PLATFORM', redeemDescription: '店内', digitalDescription: '码' } as unknown as PublicationView)
+      expect(screen.queryByTestId('detail-prize-notes')).toBeNull()
+    })
   })
 
   it('hides the skill point and the achievement once the node is lit, and both without a node', () => {

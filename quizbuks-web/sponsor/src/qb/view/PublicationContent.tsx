@@ -18,6 +18,7 @@ import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
 import { scoreBands, timeLeft } from './startPage'
 import { prizeOf } from './prize'
+import { PrizeNotes } from './PrizeNotes'
 
 /** The time limit as people read it: minutes, with seconds when not whole. */
 export function useDuration() {
@@ -65,8 +66,10 @@ function Divider() {
  * A row of the reward card (board ②): a round 40 px icon, a bold first line and a smaller second one; a link to more
  * (the knowledge map) ends with ›.
  */
-function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = false }: { icon: ReactNode
+function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = false, notes }: { icon: ReactNode
   first: ReactNode; second: ReactNode; to?: string | null; testId: string
+  /** Board ②d: the prize's notes under its two lines, in the same column (the row then aligns to the top). */
+  notes?: ReactNode
   /** T2 (㊹b ㉕b): the platform's own box, its lines in the platform's tone. */
   plain?: boolean
   /** Board ②: the prize's second line in the box's brown; the others' are grey. */
@@ -78,12 +81,14 @@ function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = fa
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] leading-5 font-bold" data-testid={`${testId}-first`}>{first}</span>
         <span className={cn(quiet, 'text-[13px] leading-[18px]')} data-testid={`${testId}-second`}>{second}</span>
+        {notes}
       </span>
       {to && <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />}
     </>
   )
   // Boards ② ㊹b ㉕b: the rows split by a line in the box's own tone, 12 px above and below.
-  const row = plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 border-t border-qb-reward/30 py-3'
+  const row = cn(plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 border-t border-qb-reward/30 py-3',
+    notes && 'items-start')
   return to
     ? <Link to={to} className={cn(row, 'focus-visible:ring-ring -mx-2 rounded-xl px-2 outline-none hover:bg-foreground/5 focus-visible:ring-2')}
       data-testid={testId}>{inner}</Link>
@@ -240,6 +245,13 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const prizeSecond = [t(`start.how.${p.rewardMethod}`),
     ...(winners != null && !draft ? [t('start.outcome.winners', { count: winners })] : []),
     ...(placesLeft != null && !draft ? [t('start.outcome.placesLeft', { count: placesLeft })] : [])]
+  // Board ②d (v283): what the Sponsor wrote about the prize, under it, before the challenge. Collected in person, it is
+  // required and always shown; a digital prize's how-to-use is optional and leaves no block when blank. The text is
+  // the one the card holds (translated by `qb_text` in the template), the same the prize and collect pages read.
+  const notesText = (p.rewardMethod === 'OFFLINE_REDEEM' ? p.redeemDescription
+    : p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalDescription : null)?.trim()
+  const prizeNotes = notesText
+    ? <PrizeNotes kind={p.rewardMethod === 'OFFLINE_REDEEM' ? 'redeem' : 'digital'} text={notesText} /> : undefined
   const nodeName = p.nodeName ? pickText(p.nodeName, language).text : ''
   const treeName = p.treeName ? pickText(p.treeName, language).text : ''
   const lights = !!nodeName && !p.nodeLit
@@ -284,6 +296,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         {survey ? t('start.outcome.titleSurvey') : t('start.outcome.title')}</h2>
       {positive(p.maxReward) && (
         <OutcomeRow prize testId="detail-outcome-prize" first={prizeFirst} second={prizeSecond.join(' · ')}
+          notes={prizeNotes}
           icon={<span aria-hidden className="bg-qb-reward text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
             <Gift className="size-5" /></span>} />
       )}
