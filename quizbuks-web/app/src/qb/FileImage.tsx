@@ -122,5 +122,6 @@ export function FileImage({ fileId, variant, alt, className, fallback, publicFil
   if (!url && loaded?.key === key && fallback !== undefined) return <>{fallback}</>
   // Q114 M13: pulsing while it comes (`LazyImage`'s too), not a still grey box.
   if (!url) return <span aria-hidden data-slot="image-loading" className={cn('bg-muted inline-block motion-safe:animate-pulse', className)} />
-  return <img src={url} alt={alt} className={cn('object-cover', className)} {...rest} />
+  // `data-file-id`: which file it is (the URL is a fetched copy's), so tests can tell two pages draw one file.
+  return <img src={url} alt={alt} className={cn('object-cover', className)} data-file-id={fileId} {...rest} />
 }

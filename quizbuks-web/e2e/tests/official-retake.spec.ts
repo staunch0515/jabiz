@@ -111,20 +111,14 @@ async function studyQuiz(request: APIRequestContext, token: string, english = fa
 }
 
 /**
- * The pixels of the one picture in `scope` (its 16 × 16 drawing as a data URL), once loaded: two pages show the same
- * file exactly when these are equal (the pages fetch the file as a blob of their own, so its address differs).
+ * Which file the one picture in `scope` is, once loaded (`FileImage`'s `data-file-id`: each page fetches its own copy,
+ * so the address differs): two pages show the official Sponsor's one avatar exactly when these are equal.
  */
 async function pictureOf(scope: Locator) {
-  const image = scope.locator('img').first()
+  const image = scope.locator('img[data-file-id]').first()
   await expect(image).toBeVisible()
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
-  return image.evaluate((img: HTMLImageElement) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 16
-    canvas.height = 16
-    canvas.getContext('2d')!.drawImage(img, 0, 0, 16, 16)
-    return canvas.toDataURL()
-  })
+  return image.getAttribute('data-file-id')
 }
 
 /** Answers the five questions through the player, `right` of them right, and submits. */
@@ -270,7 +264,7 @@ test.describe('the official quiz\'s picture and its result in the language chose
     // mark drawn for a circle, the file used here). Only what the platform owns is the square mark.
     const avatar = await upload(request, official.token, 'qb.sponsor-avatar', 'avatar.jpg', 'image/jpeg', readFileSync(
       new URL('../../../docs/quizbuks/first-launch-sample/sponsors/official/images/avatar.jpg', import.meta.url)))
-    await savedBasics(request, official.token, { displayName: '好好学习吧', company: '好好学习吧',
+    await savedBasics(request, official.token, { displayName: '好好学习吧', company: '好好学习吧平台官方',
       intro: '用知识问答认识平台。', avatar })
     // A vertical video: the post is in the home's video mode too (the shorts page).
     const publicationId = await studyQuiz(request, official.token, true, true, true)
@@ -288,6 +282,7 @@ test.describe('the official quiz\'s picture and its result in the language chose
     await page.goto(`/taker/?q=${encodeURIComponent(NAME)}`)
     const post = page.getByTestId('feed-card').filter({ hasText: NAME }).first()
     const home = await pictureOf(post)
+    expect(home).toBe(avatar)
     await expect(post.getByTestId('brand-mark')).toHaveCount(0)
     await post.scrollIntoViewIfNeeded()
     await boardShot(page, '① 首页的官方卡片（官方发起方的头像）', 'OfficialHome-zh-393.png')
@@ -304,6 +299,8 @@ test.describe('the official quiz\'s picture and its result in the language chose
     const author = page.getByTestId('detail-author-row')
     expect(await pictureOf(author)).toBe(home)
     await expect(author.getByTestId('brand-mark')).toHaveCount(0)
+    // v277: named by its company, as any Sponsor (no 「官方 · 」 before it).
+    await expect(author.getByTestId('detail-sponsor')).toHaveText('好好学习吧平台官方')
     await boardShot(page, '㊹b 官方入门问答的详情（官方发起方的头像）', 'OfficialDetail-zh-393.png')
     await page.getByTestId('detail-start').click()
     await expect(page).toHaveURL(/\/play\/[^/]+$/)
