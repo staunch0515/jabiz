@@ -1790,6 +1790,12 @@ FROM per_attempt WHERE calls > 0;
 - **结转**：迁移 V174 把当时已有的发起方记入 `qb_sponsor_feature_carry`（`PENDING`）。任务 `qb.sponsor-feature-carry`（每分钟）逐个运行 `QB_SPONSOR_FEATURE_CARRY`，把此刻实际可用的（缺省与单独设定给的方式、点亮门槛开通的、门槛未设而对所有人开放的学分、现金与 AI、点亮的两种权益）写成 `GRANTED` / 来源 `CARRIED`，该行改为 `DONE` 并记下条数（`carried`）。部署后一分钟内完成；在那之前旧发起方的页面暂时少列。核对：`SELECT status, count(*), sum(carried) FROM qb_sponsor_feature_carry GROUP BY status` 应只剩 `DONE`；结转的条数为 `SELECT feature, count(*) FROM qb_sponsor_feature WHERE source = 'CARRIED' GROUP BY feature`。任务失败由平台的任务告警覆盖。
 - **挑战撤下**（Q125c，需求方 2026-12-13）：发起方页面没有「挑战与成就」了（旧地址 `/company/challenges`、`/company/certificates`、`/profile/challenges`、`/profile/certificates` 转到 `/company`）；发起方不再答题点亮节点，`qb.sponsor.challenge` 列入 `QbPermissions.RETIRED`（`QB_SETUP` 收回已有的授予）。发起方说找不到挑战或证书：照此答复，要用的功能在「发起方资料 › 奖励方式与功能」申请。已发的发起方证书照常可核实（核实页不变）。
 
+### 7.69 学者看到的文字只按界面语言（三种语言第 4 包）
+
+- **启动检查** `content.TakerTextCheck`（类别 `QUIZBUKS`，启动与 `platformCheck`）：学者能读的模板（`qb.app.*`、`qb.public.*`、`qb.me.*`）中，取自多语言来源（`I18nText` 字段、`translations` / `*Translations` 字段、有译文的原文字段如卡片的名称、发起方的公司名）的显示列只经 `qb_text(…, :__language, …)`；不读请求自带的语言参数（`:language`、`:lang`、`:languages` 等，只允许 `CAST(:x AS text) IS [NOT] NULL`）。一条问题一行：`QUIZBUKS | <模板> | <列> | <代码>: line N: …`，代码为 `PICK`（在显示列里自己打开多语言的值）、`ORIGINAL`（有译文的原文照原样显示）、`WHOLE`（整份多语言的值作显示列，三语都必填的除外）、`LANGUAGE_PARAM`。**正式模式下应用起不来**；只可能来自新代码（合并前 CI 的 `platformCheck` 就会失败）。处理：照报告把该列改为经 `qb_text`，不要加例外。
+- 例外只在 `content.TakerTextExceptions`：`ALLOWED`（法律文本整份交给 App，由 `LEGAL_ORIGINAL` 的规则显示）与 `PENDING_PACKAGE_3`（第 3 包尚未改的模板，只减不增，`TakerTextCheckIT` 检查条目仍对得上、个数不超过上限）。
+- 同一条规则的另两处检查不在启动时：Java 的 `TextPickingSourceTest`（业务代码不自己按语言代码取值、不按固定顺序回退，只经 `content.QbTexts`）与两个 SPA 的 `qb/text.rules.test.ts`（页面只经 `qb/text.ts`）。
+
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 
 S0（`shopify/S0-publisher.md`）给发布、档位、卡片、会话、分析、现金 / 兑换 / 电子奖品与码池、邀请加上 `publisher_kind`（已有的行全部为 `SPONSOR`），并把普通表的 `sponsor_id` 列改名为 `publisher_id`。
