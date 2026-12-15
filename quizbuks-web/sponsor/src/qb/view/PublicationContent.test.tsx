@@ -137,6 +137,19 @@ describe('the start page (Q121b, board ②)', () => {
     expect(screen.getByTestId('detail-outcome-skills')).toHaveAttribute('href', '/maps/tr1')
   })
 
+  it('names a digital prize by its name, with or without its optional how-to-use text (2026-12-16)', () => {
+    const digital = { ...VIEW, rewardMethod: 'DIGITAL_PRIZE', redeemDescription: null, digitalDelivery: 'POOL',
+      prizeName: '视频会员 1 个月' }
+    for (const digitalDescription of [null, '', '登录后在「兑换」中输入。30 天内有效']) {
+      page({ ...digital, digitalDescription } as unknown as PublicationView)
+      expect(screen.getByTestId('detail-outcome-prize-first')).toHaveTextContent(/^视频会员 1 个月 · 值 300 学分$/)
+      expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent(/^在 App 里打开 · 已有 9 人获得 · 还剩 41 份$/)
+      // The card has the name and the way, never an empty block for the description.
+      expect(screen.getByTestId('detail-outcome').querySelectorAll(':scope span:empty, :scope p:empty')).toHaveLength(0)
+      cleanup()
+    }
+  })
+
   it('hides the skill point and the achievement once the node is lit, and both without a node', () => {
     page({ ...VIEW, nodeLit: true } as PublicationView)
     expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()

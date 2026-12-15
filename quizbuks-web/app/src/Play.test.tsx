@@ -895,6 +895,18 @@ describe('a digital prize (Q33)', () => {
     await expectAccessible()
   })
 
+  it('names a prize without its optional how-to-use text by its name alone, with no empty block (2026-12-16)', async () => {
+    server({ result: result({ prizeName: 'Shop voucher', description: null }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const reward = await screen.findByTestId('result-reward')
+    expect(within(reward).getByTestId('reward-name')).toHaveTextContent(/^Shop voucher$/)
+    expect(within(reward).getByTestId('reward-line')).toHaveTextContent('Digital prize · worth 100 Kudos')
+    expect(within(reward).queryByTestId('digital-prize')).toBeNull()
+    expect(reward.querySelectorAll('span:empty, p:empty')).toHaveLength(0)
+    expect(within(reward).getByTestId('digital-show')).toBeVisible()
+  })
+
   it('shows no note line when the Sponsor wrote none', async () => {
     server({ result: result({}) })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
