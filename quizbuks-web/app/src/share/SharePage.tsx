@@ -84,7 +84,8 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         <h1 id="share-title" className="text-xl font-semibold">{p.name}</h1>
         {p.quizTitle !== p.name && <p className="text-muted-foreground text-sm">{p.quizTitle}</p>}
       </header>
-      {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null} />}
+      {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null}
+        avatar={p.sponsorAvatar ?? null} />}
       {/* ②c: one row a fact, the grey label at the left and the bold value at the right, thin lines between, no
           box; the values written as on ② (the deadline "1月31日 20:00"). */}
       <dl className={cn('-mx-4 flex flex-col', p.sponsorCompany && '-mt-4')} data-testid="share-facts">
@@ -123,12 +124,12 @@ export function SharePage({ publicationId }: { publicationId: string }) {
 }
 
 /** ②c: the sponsor as a row across the column (40 px initial, "Sponsor" over the name, ›), to their page (㉑h). */
-function SponsorRow({ company, handle }: { company: string; handle: string | null }) {
+function SponsorRow({ company, handle, avatar }: { company: string; handle: string | null; avatar: string | null }) {
   const { t } = useTranslation(APP)
   const body = (
     <>
-      {/* The initial only (②c draws no picture here), the official Sponsor's as any other's. */}
-      <SponsorPicture avatar={null} name={company} className="text-base" />
+      {/* The sponsor's own avatar, read without a session; their initial when they have none (2026-12-16). */}
+      <SponsorPicture avatar={avatar} name={company} className="text-base" publicFile />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="text-muted-foreground text-[13px]">{t('share.sponsor')}</span>
         <span className="truncate text-base font-bold" data-testid="share-sponsor-name">{company}</span>

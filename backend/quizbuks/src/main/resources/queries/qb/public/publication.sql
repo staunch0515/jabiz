@@ -40,6 +40,7 @@ results:
   videoDurationSec: { from: QbPublicationCard.videoDurationSec }
   sponsorCompany: { from: QbSponsor.company }
   sponsorHandle:  { from: QbSponsorPage.handle }
+  sponsorAvatar:  { from: QbSponsor.avatar }
   cover:          { from: QbPublicationCard.cover }
   regionBlocked:  { kind: { type: bool } }
 list:
@@ -86,6 +87,8 @@ SELECT
              sp.{{QbSponsor.company}}) END AS sponsorCompany,
     -- Q60a: the sponsor's published page, which the sponsor's name links to.
     pg.{{QbSponsorPage.handle}}           AS sponsorHandle,
+    -- The sponsor's own round picture (2026-12-16: 「这个发起方有自己的logo，但是这个页面没有用」), as their page shows it.
+    sp.{{QbSponsor.avatar}}               AS sponsorAvatar,
     -- F-S11: the visitor's page passes whether its address is in mainland China (GET /api/client/region): the result
     -- depends on the parameters only, never on the address, so the shared cache serves it like any other. A publication with
     -- a foreign video, or none recorded yet, is not for mainland China unless an exception of headquarters is in force on
