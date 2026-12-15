@@ -146,7 +146,7 @@ public final class AchievementRevocations {
         ParamValues params = ctx.contains(PARAMS) ? ctx.get(PARAMS, ParamValues.class) : null;
         Object value = params == null ? null : params.find(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, Object.class)
             .orElse(null);
-        return value == null || value.toString().isBlank() ? null : value.toString().strip();
+        return OfficialSponsor.id(value);
     }
 
     /**
@@ -154,7 +154,7 @@ public final class AchievementRevocations {
      * platform map's lighting).
      */
     static String operatorOf(EntityInstance award, EntityInstance assignment, String officialOwner) {
-        if (Objects.equals(String.valueOf((Object) award.get("ownerId")), officialOwner)) {
+        if (OfficialSponsor.is(officialOwner, award.get("ownerId"))) {
             return null;
         }
         return assignment == null ? null : String.valueOf((Object) assignment.get("operatorId"));

@@ -63,9 +63,8 @@ public final class Retakes {
         if (gate) {
             return true;
         }
-        return card != null && officialOwner != null && !officialOwner.isBlank()
-            && PublisherKind.SPONSOR.equals(card.publisherKind())
-            && officialOwner.strip().equalsIgnoreCase(card.publisherId())
+        return card != null && PublisherKind.SPONSOR.equals(card.publisherKind())
+            && com.jabiz.quizbuks.achievement.OfficialSponsor.is(officialOwner, card.publisherId())
             && card.maxReward() != null && card.maxReward().signum() == 0
             && (card.rewardMethod() == null || RewardMethod.PLATFORM.equals(card.rewardMethod()))
             && (card.entryFee() == null || card.entryFee().signum() == 0)

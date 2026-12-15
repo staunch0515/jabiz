@@ -19,6 +19,11 @@ public final class QbAchievements {
     public static final String DEFAULT_DATASET = "urn:jabiz:dataset:default:" + ACHIEVEMENT;
     /** The caller's own catalog (a Sponsor's), read only, for the templates. */
     public static final String SPONSOR_DATASET = "urn:jabiz:dataset:sponsor:" + ACHIEVEMENT;
+    /**
+     * Who the official Sponsor is (the parameter {@code qb.achievement.official-owner}), for anybody, signed in or not:
+     * a public certificate of the platform's map names the official Sponsor as its issuer (its logo and page).
+     */
+    public static final String PUBLIC_OFFICIAL_SPONSOR = "urn:jabiz:dataset:public:SysParam";
 
     /**
      * Q118d: an achievement got, written once whatever the way ({@value #NODE}: a node lit that grants it, the lit record

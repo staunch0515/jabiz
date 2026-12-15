@@ -9,8 +9,9 @@ description: >-
 access: public
 cacheSeconds: 60
 timeoutMs: 2000
-entities: [QbCertificate, QbAchievement, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbPublicationCard, QbSponsor, QbSponsorPage]
+entities: [SysParam, QbCertificate, QbAchievement, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbPublicationCard, QbSponsor, QbSponsorPage]
 datasets:
+  SysParam: urn:jabiz:dataset:public:SysParam
   QbCertificate: urn:jabiz:dataset:public:QbCertificate
   QbAchievement: urn:jabiz:dataset:public:QbAchievement
   QbTree: urn:jabiz:dataset:public:QbTree
@@ -37,7 +38,8 @@ list:
   key: [source]
 ---*/
 -- Shared node and record certificates only. The issuer is the Sponsor owning the achievement (a record's) or the map (a
--- node's); a platform map's has no logo and no page. The map and the node are named as in effect now; a node no longer
+-- node's); a platform map's is the official Sponsor's (qb.achievement.official-owner; none while it is unset): its
+-- logo and page, as on everything it issues (the requester, 2026-12-15). The map and the node are named as in effect now; a node no longer
 -- in effect names nothing. The publication is a live public one bound to the node that nobody needs anything lit to
 -- start (as the public pages list them), the one ending first.
 SELECT
@@ -61,8 +63,11 @@ LEFT JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.curr
 LEFT JOIN {{QbTreeNodeDef}} d
     ON d.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}} AND d.{{QbTreeNodeDef.nodeId}} = c.{{QbCertificate.nodeId}}
 LEFT JOIN {{QbSponsor}} sp
-    ON sp.{{QbSponsor.userId}} = CASE WHEN c.{{QbCertificate.source}} = 'RECORD' THEN a.{{QbAchievement.ownerId}}
-                                      WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN t.{{QbTree.ownerId}} END
+    ON lower(sp.{{QbSponsor.userId}}) = CASE WHEN c.{{QbCertificate.source}} = 'RECORD' THEN lower(a.{{QbAchievement.ownerId}})
+        WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN lower(t.{{QbTree.ownerId}})
+        WHEN t.{{QbTree.ownerKind}} = 'PLATFORM' THEN (
+            SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) FROM {{SysParam}} op
+            WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner') END
 LEFT JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN LATERAL (
     SELECT pc.{{QbPublicationCard.publicationId}} AS publicationId,

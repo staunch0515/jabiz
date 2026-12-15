@@ -2600,19 +2600,7 @@ describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
     expect(await screen.findByTestId('play-question', {}, { timeout: 4000 })).toBeInTheDocument()
   })
 
-  it('⑧ (Q126): the official Sponsor\'s quiz is headed with the platform\'s mark, as its page, not a letter', async () => {
-    server({ publicationPage: () => json(200, { items: [publication({ officialPublisher: true })], offset: 0, limit: 1 }) })
-    storeStart(started())
-    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
-    render(<App />)
-    await screen.findByTestId('play-question')
-    const head = screen.getByTestId('play-head')
-    await within(head).findByTestId('play-sponsor-name')
-    expect(within(head).getByTestId('brand-mark')).toBeInTheDocument()
-    expect(within(head).queryByTestId('sponsor-initial')).toBeNull()
-  })
-
-  it('⑧ (Q126): the platform\'s own quiz too is headed with the platform\'s mark', async () => {
+  it('⑧: a quiz of the platform\'s map is headed with its publishing Sponsor\'s round picture, never the mark (2026-12-15)', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ treeOwnerKind: 'PLATFORM' })], offset: 0, limit: 1 }) })
     storeStart(started())
     window.history.replaceState(null, '', `/play/${ATTEMPT}`)
@@ -2620,8 +2608,8 @@ describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
     await screen.findByTestId('play-question')
     const head = screen.getByTestId('play-head')
     await within(head).findByTestId('play-sponsor-name')
-    expect(within(head).getByTestId('brand-mark')).toBeInTheDocument()
-    expect(within(head).queryByTestId('sponsor-initial')).toBeNull()
+    expect(within(head).queryByTestId('brand-mark')).toBeNull()
+    expect(within(head).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
   })
 
   it('⑧: a Sponsor without an avatar is their initial', async () => {

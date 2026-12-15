@@ -45,9 +45,7 @@ export interface AnswerFlow {
  * while they are read (grey placeholders), null when they could not be (the row keeps the countdown alone). The
  * Sponsor app's challenges pass none: their page has its own head.
  */
-export type PlayHead = { sponsorName: string; sponsorAvatar: string | null; title: string
-  /** Q126: the platform's own quiz or the official Sponsor's: the platform's mark, as on the quiz's page. */
-  official?: boolean } | 'loading' | null
+export type PlayHead = { sponsorName: string; sponsorAvatar: string | null; title: string } | 'loading' | null
 
 /** Whether a call was refused with one of these codes. */
 export function refusedWith(error: unknown, ...codes: string[]): boolean {
@@ -102,8 +100,8 @@ function HeadRow({ head, children }: { head: PlayHead | undefined; children: Rea
         </div>
       ) : head ? (
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <SponsorPicture avatar={head.sponsorAvatar} name={head.sponsorName || head.title} className="ml-1"
-            official={head.official === true} />
+          <SponsorPicture avatar={head.sponsorAvatar}
+            name={head.sponsorName || head.title} className="ml-1" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-[15px] font-bold" data-testid="play-sponsor-name">{head.sponsorName}</span>
             <span className="text-muted-foreground truncate text-[13px]" data-testid="play-title">{head.title}</span>

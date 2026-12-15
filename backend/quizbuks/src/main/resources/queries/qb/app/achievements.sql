@@ -1,11 +1,12 @@
 /*---
 id: qb.app.achievements
 description: "Q123b (boards ⑲, ⑲c) and Q118d (plans/impl/Q118d.md §2.4): the caller's achievements, one row each. Held ones (held true, newest first): each award not revoked (tree.TreeLights#held, the one definition), how it was got (source NODE: the graph and node lit, and the quiz whose pass lit it; RECORD: the rule on the answers, basis what it counted then), who issues it (and the handle of their published page) and its certificate; a node from before Q118 that issues a certificate by its names only is a row of its own (source NODE, no achievement). Close ones (held false, 快得到的): a node in effect in one of the caller's graphs (qb.app.trees) grants an achievement the caller does not hold and some but not all of the outermost items of its condition hold (source NODE, progress [{done, need}]: all: every item of an \"all\"; n of an \"at least n\"; an \"any\" is not listed; an inner group counts as not holding); or an achievement with a rule on the answers the caller does not hold and has started on (source RECORD, progress [{item, done, need}] in the order of achievement.RecordRules#progress). ratio is how close, for the order. Q118d-2: an achievement revoked from the caller by hand (MANUAL) is never a close one."
-entities: [QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbAchievement, QbSponsor, QbSponsorPage, QbCertificate]
+entities: [SysParam, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementTally, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeLit, QbTreeLitRevocation, QbAttempt, QbPublicationCard, QbAchievement, QbSponsor, QbSponsorPage, QbCertificate]
 datasets:
   QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
   QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbAchievementTally: urn:jabiz:dataset:me:QbAchievementTally
+  SysParam: urn:jabiz:dataset:now:SysParam
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
@@ -30,6 +31,7 @@ results:
   issuerId:      { kind: { type: text, maxLength: 36 } }
   issuerName:    { kind: { type: text, maxLength: 200 } }
   issuerHandle:  { from: QbSponsorPage.handle }
+  issuerAvatar:  { from: QbSponsor.avatar }
   held:          { kind: { type: bool } }
   heldAt:        { from: QbAchievementAward.awardedAt }
   source:        { kind: { type: text, maxLength: 10 } }
@@ -189,14 +191,10 @@ SELECT h.key AS key, h.achievementId AS achievementId,
             ELSE qb_text(CAST(h.certificateNames AS jsonb), CAST(:__language AS text), tl.lang) END AS name,
        qb_text(CAST(a.{{QbAchievement.description}} AS jsonb), CAST(:__language AS text), al.lang) AS description,
        a.{{QbAchievement.ownerId}} AS issuerId,
-       CAST(coalesce(c.{{QbCertificate.issuerName}},
-                     (SELECT CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
-                                  ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
-                                      s.{{QbSponsor.company}}) END
-                      FROM {{QbSponsor}} s
-                      WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1)) AS varchar(200)) AS issuerName,
+       CAST(coalesce(c.{{QbCertificate.issuerName}}, iss.company) AS varchar(200)) AS issuerName,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
-        WHERE pg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerHandle,
+        WHERE pg.{{QbSponsorPage.userId}} = iss.user_id LIMIT 1) AS issuerHandle,
+       iss.avatar AS issuerAvatar,
        TRUE AS held, h.heldAt AS heldAt, h.source AS source, h.treeId AS litTreeId,
        (SELECT qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), tl.lang) FROM {{QbTree}} t
         JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
@@ -236,6 +234,23 @@ LEFT JOIN LATERAL (
     WHERE (h.awardId IS NOT NULL AND cc.{{QbCertificate.awardId}} = h.awardId)
        OR (h.litId IS NOT NULL AND cc.{{QbCertificate.litId}} = h.litId)
     LIMIT 1) c ON TRUE
+-- v277 (⑲c ㊸b ㊸c): who issued it, as a Sponsor: the achievement's owner, else (a node's certificate) the map's owner,
+-- the official Sponsor for the platform's map (qb.achievement.official-owner, read as OfficialSponsor reads it). Its
+-- name, picture and mini site all from this one row, the official Sponsor's as any Sponsor's.
+LEFT JOIN LATERAL (
+    SELECT s.{{QbSponsor.userId}} AS user_id,
+           CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+                ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                    s.{{QbSponsor.company}}) END AS company,
+           s.{{QbSponsor.avatar}} AS avatar
+    FROM {{QbSponsor}} s
+    WHERE lower(s.{{QbSponsor.userId}}) = lower(coalesce(a.{{QbAchievement.ownerId}},
+        (SELECT CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN t.{{QbTree.ownerId}}
+                     WHEN t.{{QbTree.ownerKind}} = 'PLATFORM' THEN (
+                         SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) FROM {{SysParam}} op
+                         WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner') END
+         FROM {{QbTree}} t WHERE CAST(t.{{QbTree.treeId}} AS text) = h.treeId)))
+    LIMIT 1) iss ON TRUE
 WHERE CAST(:held AS boolean) IS NOT FALSE
   AND (CAST(a.{{QbAchievement.recordRule}} AS jsonb) ->> 'conditionOnly') IS DISTINCT FROM 'true'
 UNION ALL
@@ -248,7 +263,10 @@ SELECT 'near:' || p.treeId || '/' || p.nodeId AS key, p.achievementId AS achieve
                         s.{{QbSponsor.company}}) END
         FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerName,
-       CAST(NULL AS text) AS issuerHandle, FALSE AS held, NULL AS heldAt, 'NODE' AS source, p.treeId AS litTreeId,
+       CAST(NULL AS text) AS issuerHandle,
+       (SELECT s.{{QbSponsor.avatar}} FROM {{QbSponsor}} s
+        WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerAvatar,
+       FALSE AS held, NULL AS heldAt, 'NODE' AS source, p.treeId AS litTreeId,
        (SELECT qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), tl.lang) FROM {{QbTreeVersion}} v
         WHERE v.{{QbTreeVersion.versionId}} = p.versionId) AS litTreeName,
        p.nodeId AS litNodeId, qb_text(CAST(p.nodeName AS jsonb), CAST(:__language AS text), tl.lang) AS litNodeName,
@@ -287,6 +305,8 @@ SELECT 'record:' || CAST(r.achievementId AS text) AS key, CAST(r.achievementId A
         WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerName,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerHandle,
+       (SELECT s.{{QbSponsor.avatar}} FROM {{QbSponsor}} s
+        WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerAvatar,
        FALSE AS held, NULL AS heldAt, 'RECORD' AS source, CAST(NULL AS text) AS litTreeId,
        CAST(NULL AS text) AS litTreeName, CAST(NULL AS text) AS litNodeId, CAST(NULL AS text) AS litNodeName,
        r.recordRule AS recordRule, CAST(NULL AS text) AS basis, CAST(r.items AS text) AS progress,

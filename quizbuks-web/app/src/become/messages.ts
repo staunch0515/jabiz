@@ -33,7 +33,7 @@ const en = {
     sponsor: {
       title: 'Become a Sponsor',
       titleRef: 'How to become a Sponsor',
-      brandMeta: 'Official · Joining as a Sponsor',
+      brandMeta: 'Joining as a Sponsor',
       lead: 'What Sponsors do, what to prepare, how the review goes and how the rewards are given.',
       refBy: 'Recommended by <b>{{operator}}</b>',
       becomeOf: 'Become a Sponsor with {{operator}}',
@@ -94,7 +94,7 @@ const en = {
       goHome: 'Go to the home and take a challenge',
     },
     official: {
-      author: 'Official · The platform\'s skill map',
+      author: 'The platform\'s skill map',
       openEnded: 'Always open · {{passed}}',
       noReward: 'This quiz has no reward.',
       onceEach: '1 per person',
@@ -128,7 +128,7 @@ const zh: typeof en = {
     sponsor: {
       title: '成为发起方',
       titleRef: '怎样成为发起方',
-      brandMeta: '官方 · 发起方入驻',
+      brandMeta: '发起方入驻',
       lead: '发起方能做什么、要准备什么、审核怎么走、奖励怎么发。',
       refBy: '由 <b>{{operator}}</b> 推荐',
       becomeOf: '成为 {{operator}} 的发起方',
@@ -189,7 +189,7 @@ const zh: typeof en = {
       goHome: '去首页挑战',
     },
     official: {
-      author: '官方 · 平台的技能图',
+      author: '平台的技能图',
       openEnded: '长期开放 · {{passed}}',
       noReward: '这个知识问答没有奖励。',
       onceEach: '每人 1 次',
@@ -223,7 +223,7 @@ const ja: typeof en = {
     sponsor: {
       title: '主催者になる',
       titleRef: '主催者になるには',
-      brandMeta: '公式 · 主催者の登録',
+      brandMeta: '主催者の登録',
       lead: '主催者にできること、準備するもの、審査の流れ、報酬の贈り方。',
       refBy: '<b>{{operator}}</b> の紹介',
       becomeOf: '{{operator}} の主催者になる',
@@ -284,7 +284,7 @@ const ja: typeof en = {
       goHome: 'ホームでチャレンジする',
     },
     official: {
-      author: '公式 · プラットフォームのスキルマップ',
+      author: 'プラットフォームのスキルマップ',
       openEnded: '常時公開 · {{passed}}',
       noReward: 'このクイズには報酬がありません。',
       onceEach: '1 人 1 回',

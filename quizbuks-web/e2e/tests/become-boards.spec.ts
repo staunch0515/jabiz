@@ -101,7 +101,7 @@ test('boards ㊹ ㊹b–㊹f at 390 px (Q123a)', async ({ page, request }) => {
 
   // ㊹b: the official quiz.
   await page.goto(`/taker/p/${quizzes.scholar}`)
-  await expect(page.getByTestId('detail-official')).toBeVisible()
+  await expect(page.getByTestId('detail-platform-map')).toBeVisible()
   await boardShot(page, '㊹b ScholarStart', 'ScholarStart-390.png', { fullPage: true })
 
   // ㊹c: passed, 成为学者 lit, the gate opened.

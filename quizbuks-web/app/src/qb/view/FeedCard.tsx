@@ -218,10 +218,10 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   )
   // Q64, Q66: the sponsor's page, when it is published (the app's own route; the preview leads nowhere).
   const sponsorPage = href && card.sponsorHandle ? sponsorPagePath(card.sponsorHandle) : null
-  // Q126: the official Sponsor's post is headed with the platform's mark, as its page; a blank name falls back to
-  // the quiz's for the letter (never an empty circle).
-  const avatar = <SponsorPicture avatar={card.sponsorAvatar} name={sponsor?.trim() ? sponsor : card.name}
-    official={card.officialPublisher === true} />
+  // The Sponsor's round picture (the official Sponsor's too, the requester 2026-12-15); a blank name
+  // falls back to the quiz's for the letter (never an empty circle).
+  const avatar = <SponsorPicture avatar={card.sponsorAvatar}
+    name={sponsor?.trim() ? sponsor : card.name} />
   // ①: the name whole on a line of its own, the progress tag after it; the introduction under it, two lines at most.
   const text = (
     <>

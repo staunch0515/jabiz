@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { useClaimHead, useHideNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { BrandMark } from '../qb/Illustrations'
+import { sponsorShown } from '../qb/sponsorShown'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { pickText, type I18nText } from '../qb/legal'
 import { Link, Redirect } from '../qb/router'
 import { videoLength } from '../qb/view/FeedCard'
@@ -26,14 +27,14 @@ export const publicationHref = (publicationId: string) => `/p/${encodeURICompone
 
 /**
  * Becoming a scholar (Q123a, board ㊹): right after the welcome step while the scholar gate is on and the caller has not
- * lit its node. The brand's row, the title, what it takes (the official quiz's video minutes and questions, from the
+ * lit its node. The quiz's Sponsor's row, the title, what it takes (the official quiz's video minutes and questions, from the
  * publication), the node with what lighting it does, the quiz as a row, a sentence on looking around first; at the foot
  * "开始挑战" (the quiz's page) and "先看看" (the home). Once a scholar, or while the gate is off, the home.
  */
 export function ScholarIntro({ country }: { country: string | null }) {
   const { t, i18n } = useTranslation(APP)
   const language = i18n.language
-  // T2 (㊹): the page stands alone, its own first row (the brand), no bar with ← (the frame's head stands back).
+  // T2 (㊹): the page stands alone, its own first row (the quiz's Sponsor, v277), no bar with ← (the frame's head stands back).
   useClaimHead()
   useHideNav()
   const gates = usePlatformGates()
@@ -51,10 +52,13 @@ export function ScholarIntro({ country }: { country: string | null }) {
   const count = quiz ? questionsAnswered(quiz) : 0
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
-      <div className="flex items-center gap-2.5 pt-1">
-        <BrandMark className="size-10 shrink-0" />
-        <span className="text-[18px] font-extrabold">{brand}</span>
-      </div>
+      {/* The scholar quiz's Sponsor, the official one as any other (v277 ㊹): its round picture and company. */}
+      {quiz && sponsorShown(quiz) ? (
+        <div className="flex items-center gap-2.5 pt-1" data-testid="scholar-intro-publisher">
+          <SponsorPicture avatar={quiz.sponsorAvatar} name={sponsorShown(quiz)!} />
+          <span className="text-[18px] font-extrabold">{sponsorShown(quiz)}</span>
+        </div>
+      ) : loading && <Loading className="pt-1"><Bone.Bar width={45} /></Loading>}
       <h1 id="scholar-intro-title" className="pt-[18px] text-[26px] leading-[1.35] font-extrabold">{t('become.scholar.title')}</h1>
       {loading ? (
         <Loading className="gap-3 pt-3" data-testid="scholar-intro-loading">
@@ -91,7 +95,9 @@ export function ScholarIntro({ country }: { country: string | null }) {
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="truncate text-[15px]">{quiz.name}</b>
-              <span className="text-muted-foreground text-[12.5px]">{t('become.scholar.quizMeta', { brand, count })}</span>
+              {/* The quiz's Sponsor, as every quiz row names it (the official one by its company, v277's rule). */}
+              <span className="text-muted-foreground text-[12.5px]">
+                {t('become.scholar.quizMeta', { brand: sponsorShown(quiz) ?? brand, count })}</span>
             </span>
             <ChevronRight aria-hidden data-testid="row-more" className="text-muted-foreground size-[18px] shrink-0" />
           </Link>

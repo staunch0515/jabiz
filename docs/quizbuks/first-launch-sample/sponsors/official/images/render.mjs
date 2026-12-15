@@ -2,7 +2,8 @@
 // from SVG and written into ../package.json's profile.files as JPEG: `node docs/quizbuks/first-launch-sample/sponsors/
 // official/images/render.mjs` after `pnpm install` in quizbuks-web/e2e, whose Playwright it uses (E2E_CHROMIUM picks an
 // installed Chromium). Writes avatar.jpg and cover.jpg beside it too, to look at.
-// - avatar (512×512): the brand set's round avatar `logo-circle.svg`, as it is, on white (a JPEG has no transparency;
+// - avatar (512×512): avatar.svg here, the set's check on a flat circle of the brand's green (`--primary`), as board ①e
+//   draws the official Sponsor's picture (v277: the same green, no gradient), on white (a JPEG has no transparency;
 //   pages show avatars in a circle).
 // - cover (1600×600, the size board S33 asks for): cover.svg here, the set's colours and check path, no text.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -13,9 +14,8 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../../../../../..')
 const { chromium } = createRequire(resolve(root, 'quizbuks-web/e2e/package.json'))('@playwright/test')
-const brandSet = resolve(root, 'quizbuks-web/brands/quizbuks/source/quizbuks-logo/svg')
 const IMAGES = [
-  ['avatar', readFileSync(resolve(brandSet, 'logo-circle.svg'), 'utf8'), 512, 512],
+  ['avatar', readFileSync(resolve(here, 'avatar.svg'), 'utf8'), 512, 512],
   ['cover', readFileSync(resolve(here, 'cover.svg'), 'utf8'), 1600, 600],
 ]
 

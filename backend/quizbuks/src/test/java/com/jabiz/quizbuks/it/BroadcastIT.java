@@ -36,6 +36,30 @@ class BroadcastIT extends InboxItSupport {
 
     // ---- who ------------------------------------------------------------------------------------------------------
 
+    /**
+     * v277 ⑪e (the requester, 2026-12-15: the official Sponsor is an ordinary Sponsor): the platform's announcement
+     * comes from the official Sponsor, named and drawn from its own row as a Sponsor's notice is; none while unset.
+     */
+    @Test
+    void thePlatformsAnnouncementComesFromTheOfficialSponsorAsAnySponsorsNotice() {
+        String taker = newTaker(unique("t-official"), "JP");
+        String before = announce(announcement("Before"));
+        assertThat(inbox(taker(taker))).filteredOn(item -> before.equals(item.get("itemId"))).singleElement()
+            .satisfies(item -> assertThat(item).containsEntry("sender", "PLATFORM").containsEntry("sponsorName", null)
+                .containsEntry("sponsorHandle", null));
+
+        String official = newSponsor(unique("s-official"));
+        String company = String.valueOf(query("SELECT company FROM qb_sponsor_version WHERE user_id = ? "
+            + "ORDER BY version_no DESC LIMIT 1", official).getFirst().get("company"));
+        // Written in another case, read as OfficialSponsor reads it (no other test of the class reads the sender).
+        setControlledParam(QbParams.ACHIEVEMENT_OFFICIAL_OWNER, official.toUpperCase(),
+            QbParams.ACHIEVEMENT_OFFICIAL_OWNER_KIND);
+        String id = announce(announcement("From the official Sponsor"));
+        assertThat(inbox(taker(taker))).filteredOn(item -> id.equals(item.get("itemId"))).singleElement()
+            .satisfies(item -> assertThat(item).containsEntry("sender", "PLATFORM")
+                .containsEntry("sponsorName", company).containsKey("sponsorAvatar"));
+    }
+
     @Test
     void onlySponsorsWriteNoticesAndOnlyContentAdministratorsAnnouncements() {
         Live live = live("s-who");

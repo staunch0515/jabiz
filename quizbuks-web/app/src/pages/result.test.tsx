@@ -384,10 +384,12 @@ describe('③b ResultFail: not passed', () => {
     expect(screen.queryByTestId('result-retake-video')).toBeNull()
   })
 
-  it('Q126 (㉕+f): the official Sponsor\'s quiz is headed with the platform\'s mark', () => {
+  it('㉕+f: a quiz of the platform\'s map is headed with its publishing Sponsor\'s round picture (2026-12-15)', () => {
     draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true,
-      retakeOpen: true }, { publication: { ...PUBLICATION, officialPublisher: true } as PublicationView })
-    expect(screen.getByTestId('brand-mark')).toBeInTheDocument()
+      retakeOpen: true }, { publication: { ...PUBLICATION, treeOwnerKind: 'PLATFORM' } as PublicationView })
+    expect(screen.queryByTestId('brand-mark')).toBeNull()
+    expect(screen.getByTestId('lead-avatar')).toHaveClass('rounded-full')
+    expect(within(screen.getByTestId('lead-avatar')).getByTestId('sponsor-initial')).toBeInTheDocument()
   })
 
   it('Q126: once the quiz has ended, a fail says so and offers only the video, no 再挑战', async () => {
@@ -462,8 +464,9 @@ describe('the Sponsor\'s other quizzes', () => {
 })
 
 describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
-  const official = (gate: string) => ({ ...PUBLICATION, sponsorCompany: '好好学习吧', referral: null,
-    treeOwnerKind: 'PLATFORM', nodeGates: [gate] }) as unknown as PublicationView
+  const official = (gate: string) => ({ ...PUBLICATION, sponsorCompany: '好好学习吧平台官方', referral: null,
+    treeOwnerKind: 'PLATFORM', nodeGates: [gate], achievementId: 'ach-1', achievementIssuer: '好好学习吧平台官方',
+    achievementIssuerAvatar: null }) as unknown as PublicationView
 
   it('㊹c: says what it opened, that it has no reward, and goes home to take a challenge', async () => {
     draw(attempt({ right: 4, score: 40, passed: true, redeem: null, lighting: DONE }),
@@ -484,9 +487,16 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     expect(box).toContainElement(action)
     expect(screen.getByTestId('result-lit-count')).toHaveTextContent(/^点亮了「古茶树」$/)
     expect(screen.queryByTestId('result-lit-note')).toBeNull()
-    // The head is the platform's brand, not the Sponsor account behind the quiz; no share, no contact.
-    expect(screen.getByTestId('page-lead')).toHaveTextContent('好好学习吧')
+    // v277 ㊹c: the head is the quiz's Sponsor, the official one as any other (round picture, company); no share.
+    const lead = screen.getByTestId('page-lead')
+    expect(lead).toHaveTextContent('好好学习吧平台官方')
+    expect(within(lead).queryByTestId('brand-mark')).toBeNull()
+    expect(screen.getByTestId('lead-avatar')).toHaveClass('rounded-full')
     expect(screen.queryByTestId('result-share')).toBeNull()
+    // The achievement got, and who issues it: its small round picture before "…颁发".
+    const issuer = screen.getByTestId('result-achievement-issuer')
+    expect(issuer).toHaveTextContent(/好好学习吧平台官方颁发$/)
+    expect(within(issuer).getByTestId('sponsor-initial')).toHaveClass('size-4', 'rounded-full')
     // The foot: 看答案解析 and 看技能图 (the platform's map), nothing else.
     const foot = screen.getByTestId('result-actions')
     expect(within(foot).getAllByRole('link').map((link) => link.textContent)).toEqual(['看答案解析', '看技能图'])

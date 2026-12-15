@@ -14,7 +14,6 @@ import { sponsorPagePath } from '../qb/page'
 import { problemText } from '../qb/problems'
 import { useLocation } from '../qb/router'
 import { playSound } from '../qb/sound'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
 import {
   CODE_QUERY,
   confirmClaim,
@@ -295,7 +294,7 @@ export function StaffDesk({ initialRead = null, onReadCleared }: {
   return (
     <section className="flex flex-col" aria-labelledby="staff-title" data-testid="staff-desk" data-tab={tab}>
       <EntityLead id="staff-title" name={name} note={t('staff.desk.note')}
-        avatar={<SponsorPicture avatar={place.data.sponsorAvatar} name={name} className="size-full text-lg" />}
+        sponsor={{ avatar: place.data.sponsorAvatar, name, textClass: 'text-lg' }}
         to={place.data.sponsorHandle ? sponsorPagePath(place.data.sponsorHandle) : undefined}
         tabs={tabs} />
       <div className="pt-2">

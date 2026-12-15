@@ -14,9 +14,11 @@ import { Bone, Loading } from '../frame/Placeholder'
 import { initialBackground } from '../avatar/colour'
 import { CertificateIcon } from '../frame/icons'
 import { FileImage } from '../qb/FileImage'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { CoverPlaceholder } from '../qb/Illustrations'
 import { sitePath } from '../share/site/paths'
 import '../share/site/messages'
+import { recordRuleText } from './recordRule'
 import {
   nameOf,
   readEarnedHow,
@@ -257,9 +259,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
   const map = TEXT(earned?.treeName ?? null, language)
   const quiz = earned?.publicationName ?? null
   const rule = earned?.recordRule ?? null
-  const ruleItems = rule ? (['finished', 'passed', 'perfect', 'averagePercent', 'kudos'] as const)
-    .filter((item) => rule[item] != null).map((item) => t(`site.system.rule.${item}`, { n: rule[item], count: Number(rule[item]) }))
-    .join(t('site.system.and')) : ''
+  const ruleLine = rule ? recordRuleText(rule, issuer, t) : ''
   return (
     <main className="bg-background mx-auto flex min-h-dvh w-full max-w-md flex-col pb-28" data-testid="badge-page"
       data-signed-in={signedIn}>
@@ -280,7 +280,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
         </div>
       </header>
       {issuer && <BadgeIssuer issuer={issuer} logo={earned?.issuerLogo ?? null} handle={earned?.issuerHandle ?? null} />}
-      {(node || ruleItems) && (
+      {(node || ruleLine) && (
         <section className="flex flex-col gap-1.5 px-4 pt-4" data-testid="badge-how">
           <h2 className="text-[15px] font-extrabold">{t('certificates.detail.how')}</h2>
           {node ? (
@@ -294,7 +294,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
             </>
           ) : (
             <span className="text-[15px] leading-[1.6]" data-testid="badge-how-rule">
-              {t('site.system.how.rule', { company: issuer, items: ruleItems })}</span>
+              {ruleLine}</span>
           )}
         </section>
       )}
@@ -318,12 +318,9 @@ function BadgeIssuer({ issuer, logo, handle }: { issuer: string; logo: string | 
   const { t } = useTranslation(APP)
   const body = (
     <>
-      <span aria-hidden className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center
-        overflow-hidden rounded-full text-[16px] font-semibold">
-        {logo ? <FileImage fileId={logo} variant="w256" alt="" publicFile className="size-full object-cover"
-          fallback={Array.from(issuer)[0]} />
-          : Array.from(issuer)[0]}
-      </span>
+      {/* The issuer's round picture (the official Sponsor's as any other's), a public file here. */}
+      <SponsorPicture avatar={logo} name={issuer} variant="w256" publicFile
+        className="text-[16px] font-semibold" initialClass="bg-primary text-primary-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-bold">{issuer}</span>
         <span className="text-muted-foreground text-[13px]">{t('certificates.detail.issuer')}</span>

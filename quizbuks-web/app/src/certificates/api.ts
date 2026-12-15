@@ -6,6 +6,7 @@ import { pickText, publicQuery, serverNow, type I18nText } from '../qb/legal'
 import { hrefOf } from '../qb/router'
 import { i18nTextOf } from '../qb/play'
 import { ACHIEVEMENT_TEMPLATE, CERTIFICATE_TEMPLATE } from './ids'
+import { recordRuleOf, type RecordRule } from './recordRule'
 
 /*
  * The public certificate pages' calls (Q77, F-S5b), typed by hand after the public templates; the end-to-end test
@@ -60,28 +61,12 @@ export interface EarnedHow {
   /** A node's certificate: its map and node as in effect now. */
   treeName: I18nText | null
   nodeName: I18nText | null
-  /** A record's certificate: its rule's items (`finished`, `passed`, `perfect`, `averagePercent`, `kudos`). */
-  recordRule: Record<string, number> | null
+  /** A record's certificate: its rule on the answers. */
+  recordRule: RecordRule | null
   /** A live public publication lighting the node, for "答「…」合格". */
   publicationId: string | null
   publicationName: string | null
   cover: string | null
-}
-
-function jsonOf(value: unknown): unknown {
-  if (typeof value !== 'string') return value ?? null
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
-  }
-}
-
-function ruleOf(value: unknown): Record<string, number> | null {
-  const rule = jsonOf(value)
-  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return null
-  const items = Object.entries(rule as Record<string, unknown>).filter(([, n]) => typeof n === 'number')
-  return items.length > 0 ? Object.fromEntries(items) as Record<string, number> : null
 }
 
 /** A name as the template gives it: picked for the reader already (package 3), or by language. */
@@ -94,7 +79,7 @@ export async function readEarnedHow(key: string): Promise<EarnedHow | null> {
   if (!row) return null
   const str = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null)
   return { source: String(row.source ?? ''), issuerLogo: str(row.issuerLogo), issuerHandle: str(row.issuerHandle),
-    treeName: textOf(row.treeName), nodeName: textOf(row.nodeName), recordRule: ruleOf(row.recordRule),
+    treeName: textOf(row.treeName), nodeName: textOf(row.nodeName), recordRule: recordRuleOf(row.recordRule),
     publicationId: str(row.publicationId), publicationName: str(row.publicationName), cover: str(row.cover) }
 }
 
@@ -204,6 +189,8 @@ export interface HeldAchievement {
   issuerName: string | null
   /** The issuer's published page (`/s/<handle>`); none while it is not published. */
   issuerHandle: string | null
+  /** The issuer's picture (its avatar file), from the row its name comes from: the official Sponsor's as any (v277 ⑲c). */
+  issuerAvatar: string | null
   heldAt: string
   treeId: string
   treeName: I18nText | null
@@ -211,6 +198,9 @@ export interface HeldAchievement {
   nodeName: I18nText | null
   publicationName: string | null
   certificateId: string | null
+  /** How it was got: `NODE` (the map and node above) or `RECORD` (the rule on the answers, `recordRule`). */
+  source: string
+  recordRule: RecordRule | null
 }
 
 const textOrNull = (value: unknown) => (value === null || value === undefined || value === '' ? null : String(value))
@@ -237,6 +227,7 @@ export async function readHeldAchievements(): Promise<HeldAchievement[]> {
     issuerId: textOrNull(row.issuerId),
     issuerName: textOrNull(row.issuerName),
     issuerHandle: textOrNull(row.issuerHandle),
+    issuerAvatar: textOrNull(row.issuerAvatar),
     heldAt: String(row.heldAt ?? ''),
     treeId: String(row.litTreeId ?? ''),
     treeName: i18nTextOf(row.litTreeName),
@@ -244,6 +235,8 @@ export async function readHeldAchievements(): Promise<HeldAchievement[]> {
     nodeName: i18nTextOf(row.litNodeName),
     publicationName: textOrNull(row.litPublicationName),
     certificateId: textOrNull(row.certificateId),
+    source: String(row.source ?? ''),
+    recordRule: recordRuleOf(row.recordRule),
   }))
 }
 

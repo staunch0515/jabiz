@@ -126,7 +126,8 @@ const en = {
       achievementsNote: 'Whether from lighting a skill on any map or from your answers, every achievement counts, and any map can ask for it.',
       held: 'You have it',
       holders: '{{count}} have it',
-      how: { node: 'Light “{{name}}”', rule: 'Your answers: {{items}} at {{company}}' },
+      how: { node: 'Light “{{name}}”', rule: 'Your answers: {{items}} at {{company}}',
+        ruleAny: 'Your answers: {{items}} at any Sponsor', sinceScholar: '{{rule}} (since becoming a Taker)' },
       rule: {
         finished_one: 'finish {{n}} time', finished_other: 'finish {{n}} times', passed_one: 'pass {{n}} time',
         passed_other: 'pass {{n}} times', perfect_one: 'get full marks {{n}} time', perfect_other: 'get full marks {{n}} times',
@@ -277,7 +278,8 @@ const zh: typeof en = {
       achievementsNote: '点亮哪张图的技能点得到的、按答题记录得到的都算，都可以是任何一张图的条件。',
       held: '你已得到',
       holders: '{{count}} 人得到',
-      how: { node: '点亮「{{name}}」', rule: '答题记录：在{{company}}{{items}}' },
+      how: { node: '点亮「{{name}}」', rule: '答题记录：在{{company}}{{items}}',
+        ruleAny: '答题记录：在任何发起方{{items}}', sinceScholar: '{{rule}}（成为学者之后）' },
       rule: {
         finished_one: '答完 {{n}} 次', finished_other: '答完 {{n}} 次', passed_one: '合格 {{n}} 次', passed_other: '合格 {{n}} 次',
         perfect_one: '满分 {{n}} 次', perfect_other: '满分 {{n}} 次',
@@ -428,7 +430,8 @@ const ja: typeof en = {
       achievementsNote: 'どのマップのスキル点灯で得たものも、回答記録で得たものも数え、どのマップの条件にもなります。',
       held: '取得済み',
       holders: '{{count}} 人が取得',
-      how: { node: '「{{name}}」を点灯', rule: '回答記録：{{company}}で{{items}}' },
+      how: { node: '「{{name}}」を点灯', rule: '回答記録：{{company}}で{{items}}',
+        ruleAny: '回答記録：どの主催者でも{{items}}', sinceScholar: '{{rule}}（テイカーになってから）' },
       rule: {
         finished_one: '{{n}} 回回答', finished_other: '{{n}} 回回答', passed_one: '{{n}} 回合格', passed_other: '{{n}} 回合格',
         perfect_one: '{{n}} 回満点', perfect_other: '{{n}} 回満点',

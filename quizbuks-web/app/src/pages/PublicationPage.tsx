@@ -51,7 +51,6 @@ import { useBlock } from '../blocks/BlockMenu'
 import { BlockedNotice } from '../blocks/BlockedNotice'
 import { mapPath } from '../maps/paths'
 import { gateOfParam } from '../become/api'
-import { brandName } from '../become/messages'
 import { BecomeScholarFirst, notScholar, useScholarNeeded } from '../become/scholar'
 import type { OfficialView } from '../qb/view/PublicationContent'
 
@@ -231,14 +230,16 @@ function Action({ publication, country, official }: { publication: PublicationVi
   )
 }
 
-/** The words of a quiz on the platform's own map (㊹b ㉕b), or none for a Sponsor's. */
-function useOfficial(publication: PublicationView | null): OfficialView | undefined {
-  const { t, i18n } = useTranslation(APP)
+/**
+ * The words of a quiz on the platform's own map (㊹b ㉕b; the data's PLATFORM, never who publishes it), or none for a
+ * quiz on a Sponsor's map. Its publisher is named and drawn as any Sponsor (v277).
+ */
+function usePlatformMapWords(publication: PublicationView | null): OfficialView | undefined {
+  const { t } = useTranslation(APP)
   const { t: tView } = useTranslation(QBVIEW)
   if (!publication || publication.treeOwnerKind !== 'PLATFORM') return undefined
   const gates = (publication.nodeGates ?? []).map(gateOfParam).filter((gate) => gate !== null)
   return {
-    name: brandName(i18n.language),
     tagline: t('become.official.author'),
     openEnded: t('become.official.openEnded', { passed: tView('passed', { count: publication.passes }) }),
     noReward: t('become.official.noReward'),
@@ -412,7 +413,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   }, [publicationId, emailVerified])
 
   // Q123a (boards ㊹b ㉕b): a quiz on the platform's own map reads as the platform's, with what passing opens.
-  const official = useOfficial(publication.data ?? null)
+  const official = usePlatformMapWords(publication.data ?? null)
   // T2 (㊹b ㉕b): the platform's own quiz stands alone, without the bottom menu, as the boards draw it.
   useHideNav(publication.data?.treeOwnerKind === 'PLATFORM')
   // T5 (② ②b draw no bottom menu): a phone shows the start page without it, the start in its bar at the screen's foot.

@@ -63,10 +63,13 @@ const CATEGORIES: (Category | 'all')[] = ['all', 'SYSTEM', 'PROMO', 'REWARD', 'R
 /** Q68: a sponsor also has their own messages' category. */
 const SPONSOR_CATEGORIES: (Category | 'all')[] = [...CATEGORIES, 'SPONSOR']
 
-/** Who an item is from: QuizBuks for messages and announcements, the sponsor's company for a notice. */
+/**
+ * Who an item is from: the Sponsor's company when the item has one (a Sponsor's notice, the platform's announcements
+ * coming from the official Sponsor as any Sponsor, v277 ⑪e), else QuizBuks for the system's own messages.
+ */
 export function senderOf(item: InboxItem, t: (key: string, options?: Record<string, unknown>) => string): string {
-  if (item.sender !== 'SPONSOR') return t('inbox.fromQuizbuks')
-  return item.sponsorName ? t('inbox.fromSponsor', { name: item.sponsorName }) : t('inbox.fromSponsorUnknown')
+  if (item.sponsorName) return t('inbox.fromSponsor', { name: item.sponsorName })
+  return item.sender === 'SPONSOR' ? t('inbox.fromSponsorUnknown') : t('inbox.fromQuizbuks')
 }
 
 /** The name a row is from: a sponsor's company (their notice, their prize, their reply), else the product's. */

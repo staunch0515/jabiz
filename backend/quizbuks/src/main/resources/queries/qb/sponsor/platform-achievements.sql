@@ -17,7 +17,7 @@ permissions: [qb.publication.write, qb.sponsor.me]
 -- Sponsors only (qb.sponsor.me), as qb.sponsor.condition-achievements: the official Sponsor's achievements are read
 -- from the public view, whole. The name is the achievement's names by language (JSON), as there.
 WITH official AS (
-    SELECT nullif(trim(CAST(p.{{SysParam.value}} AS text)), '') AS ownerId
+    SELECT lower(nullif(trim(CAST(p.{{SysParam.value}} AS text)), '')) AS ownerId
     FROM {{SysParam}} p
     WHERE p.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
 )
@@ -25,4 +25,4 @@ SELECT CAST(a.{{QbAchievement.achievementId}} AS text) AS achievementId,
        CAST(a.{{QbAchievement.name}} AS text) AS name
 FROM {{QbAchievement}} a
 WHERE a.{{QbAchievement.status}} = 'ACTIVE'
-  AND a.{{QbAchievement.ownerId}} IN (SELECT ownerId FROM official WHERE ownerId IS NOT NULL)
+  AND lower(a.{{QbAchievement.ownerId}}) IN (SELECT ownerId FROM official WHERE ownerId IS NOT NULL)

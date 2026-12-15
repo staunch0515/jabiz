@@ -127,8 +127,6 @@ export interface FeedCard {
   sponsorName: string | null
   sponsorCompany: string | null
   sponsorAvatar: string | null
-  /** Q126: the official Sponsor publishes it: headed with the platform's mark, as its page (`qb.app.feed`). */
-  officialPublisher?: boolean
   sponsorCountry: string | null
   startAt: string
   endAt: string
@@ -244,7 +242,6 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),
     sponsorAvatar: textOrNull(row.sponsorAvatar),
-    officialPublisher: row.officialPublisher === true || row.officialPublisher === 'true',
     sponsorCountry: textOrNull(row.sponsorCountry),
     startAt: String(row.startAt ?? ''),
     endAt: String(row.endAt ?? ''),
@@ -485,8 +482,6 @@ export interface PublicationView {
   myRetakeable?: boolean
   /** Q126: a fail of this publication may be tried again, as often as wanted (the 机会 row says so). */
   retakes?: boolean
-  /** Q126: the official Sponsor (`qb.achievement.official-owner`) publishes it: headed with the platform's mark. */
-  officialPublisher?: boolean
   /** Q25: who may answer, and whether the caller's account holds an invitation (claimed by `QB_VIEW` or a start). */
   audience: 'PUBLIC' | 'INVITED'
   invited: boolean
@@ -520,6 +515,8 @@ export interface PublicationView {
   achievementId?: string | null
   achievementName?: I18nText | null
   achievementIssuer?: string | null
+  /** The issuer's picture (its avatar file), beside its name (v277). */
+  achievementIssuerAvatar?: string | null
   winners?: number | null
   maxWinners?: number | null
   pointsEach?: number | null
@@ -643,7 +640,6 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     myDeadline: textOrNull(row.myDeadline),
     myRetakeable: row.myRetakeable === true || row.myRetakeable === 'true',
     retakes: row.retakes === true || row.retakes === 'true',
-    officialPublisher: row.officialPublisher === true || row.officialPublisher === 'true',
     audience: row.audience === 'INVITED' ? 'INVITED' : 'PUBLIC',
     invited: row.invited === true || row.invited === 'true',
     languages: String(row.languages ?? '').split(',').map((l) => l.trim()).filter((l) => l !== ''),
@@ -661,6 +657,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     achievementId: textOrNull(row.achievementId),
     achievementName: i18nTextOf(row.achievementName),
     achievementIssuer: textOrNull(row.achievementIssuer),
+    achievementIssuerAvatar: textOrNull(row.achievementIssuerAvatar),
     winners: numberOrNull(row.winners),
     maxWinners: numberOrNull(row.maxWinners),
     pointsEach: numberOrNull(row.pointsEach),

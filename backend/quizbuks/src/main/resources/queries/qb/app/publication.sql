@@ -111,6 +111,7 @@ results:
   achievementId:  { from: QbTreeNodeDef.achievementId }
   achievementName: { kind: { type: text } }
   achievementIssuer: { from: QbSponsor.company }
+  achievementIssuerAvatar: { from: QbSponsor.avatar }
   winners:        { from: QbPublicationCounter.winners }
   maxWinners:     { from: QbPublicationCard.maxWinners }
   pointsEach:     { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -123,7 +124,6 @@ results:
   myDeadline:     { from: QbAttempt.deadline }
   myRetakeable:   { kind: { type: bool } }
   retakes:        { kind: { type: bool } }
-  officialPublisher: { kind: { type: bool } }
 list:
   key: [publicationId]
 permissions: [qb.play]
@@ -143,7 +143,7 @@ permissions: [qb.play]
 -- month - 1 in UTC), the publications they passed (their own attempts, at most 1000) and the official Sponsor's
 -- achievements they hold. Stored rows of those keys are never written; they are left out all the same.
 WITH official AS (
-    SELECT nullif(trim(CAST(op.{{SysParam.value}} AS text)), '') AS o_owner
+    SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) AS o_owner
     FROM {{SysParam}} op
     WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
 ), scholar_gate AS (
@@ -180,7 +180,7 @@ WITH official AS (
     UNION ALL
     SELECT 'platformAchievement', CAST(oa.{{QbAchievementAward.achievementId}} AS text), NULL
     FROM {{QbAchievementAward}} oa
-    JOIN official o ON o.o_owner = oa.{{QbAchievementAward.ownerId}}
+    JOIN official o ON o.o_owner = lower(oa.{{QbAchievementAward.ownerId}})
     WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
       AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
                       WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))
@@ -297,6 +297,7 @@ SELECT
     d.achievementId AS achievementId,
     d.achievementName AS achievementName,
     d.achievementIssuer AS achievementIssuer,
+    d.achievementIssuerAvatar AS achievementIssuerAvatar,
     d.winners AS winners,
     d.maxWinners AS maxWinners,
     d.pointsEach AS pointsEach,
@@ -308,8 +309,7 @@ SELECT
     d.myStatus AS myStatus,
     d.myDeadline AS myDeadline,
     d.myRetakeable AS myRetakeable,
-    d.retakes AS retakes,
-    d.officialPublisher AS officialPublisher
+    d.retakes AS retakes
 FROM (
 SELECT
     c.{{QbPublicationCard.publicationId}}  AS publicationId,
@@ -546,6 +546,10 @@ SELECT
                      ai.{{QbSponsor.company}}) END FROM {{QbSponsor}} ai
      WHERE ai.{{QbSponsor.userId}} = ach.owner_id
        AND ai.{{QbSponsor.reviewStatus}} = 'APPROVED') AS achievementIssuer,
+    -- v277 (㊹b ㊹c): the issuer's picture beside its name, from the same row as the name, the official Sponsor's as any.
+    (SELECT ai.{{QbSponsor.avatar}} FROM {{QbSponsor}} ai
+     WHERE ai.{{QbSponsor.userId}} = ach.owner_id
+       AND ai.{{QbSponsor.reviewStatus}} = 'APPROVED') AS achievementIssuerAvatar,
     -- Q121b: how many won a prize, and the most that may ("12 got it · 38 left"; none without a limit).
     n.{{QbPublicationCounter.winners}}     AS winners,
     c.{{QbPublicationCard.maxWinners}}     AS maxWinners,
@@ -574,17 +578,13 @@ SELECT
     (CAST(c.{{QbPublicationCard.publicationId}} AS text) = (SELECT lower(trim(CAST(bp.{{SysParam.value}} AS text)))
          FROM {{SysParam}} bp WHERE bp.{{SysParam.paramKey}} = 'qb.become-sponsor.publication')
      OR (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
-         AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(o.o_owner) FROM official o)
+         AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT o.o_owner FROM official o)
          AND c.{{QbPublicationCard.maxReward}} = 0
          AND coalesce(c.{{QbPublicationCard.rewardMethod}}, 'PLATFORM') = 'PLATFORM'
          AND coalesce(c.{{QbPublicationCard.entryFee}}, 0) = 0
          AND coalesce(trim(c.{{QbPublicationCard.referral}}), '') = ''
          AND c.{{QbPublicationCard.kind}} = 'QUIZ'
          AND c.{{QbPublicationCard.forSponsors}} IS NOT TRUE)) IS TRUE AS retakes,
-    -- Q126 (prototype check of ㉕+ ㉕+f): the official Sponsor publishes it, so the page heads it with the platform's mark.
-    (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
-     AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(o.o_owner) FROM official o)) IS TRUE
-        AS officialPublisher,
     -- F-S11: from mainland China (the page passes what the platform's clientRegion() said; the start checks the address
     -- itself), a publication whose card has a foreign video, or none recorded yet, is not for the caller unless an exception
     -- of headquarters is in force (the public dataset holds those not revoked; region.RegionRules is the one definition).

@@ -49,6 +49,24 @@ public class AchievementConfig {
             .scope(s -> s.fromContext("ownerId", "actorId", RequestContext::actorId)));
     }
 
+    /**
+     * The official Sponsor's user id, public (a public certificate of the platform's map is issued by the official
+     * Sponsor, the requester 2026-12-15: its logo and page): the row of that one parameter, its key and value only. An
+     * id of a Sponsor that publishes is no secret: the Sponsor's page and the search already name the Sponsor.
+     */
+    @Bean
+    DatasetDefinition qbPublicOfficialSponsorDataset() {
+        return DatasetDefinition.define(QbAchievements.PUBLIC_OFFICIAL_SPONSOR, d -> d
+            .targetEntityType(com.jabiz.runtime.param.ParamEntities.ENTITY)
+            .permissions(com.jabiz.runtime.param.ParamPermissions.READ, com.jabiz.runtime.param.ParamPermissions.WRITE)
+            .policy(p -> p.readOnly(true).allowTimeTravel(false))
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
+            .scope(s -> s.fixed(com.jabiz.runtime.param.ParamEntities.KEY,
+                com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER))
+            .publicRead(p -> p.fields(com.jabiz.runtime.param.ParamEntities.KEY,
+                com.jabiz.runtime.param.ParamEntities.VALUE)));
+    }
+
     @Bean
     EntityDefinition qbAchievementAwardEntity() {
         return QbAchievements.AWARD_ENTITY;

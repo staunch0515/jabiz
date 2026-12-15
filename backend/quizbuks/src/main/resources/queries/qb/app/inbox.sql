@@ -3,8 +3,9 @@ id: qb.app.inbox
 description: >-
   The taker's inbox (U-60 - U-63; Q7c D-Q7-9), newest first - their own messages and the announcements and sponsors'
   notices that match them now, with what they read; filtered by kind, unread, text and time, or one item
-entities: [QbRedemption, QbCashReward, QbDigitalPrize, QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbSponsor, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbInvitation]
+entities: [SysParam, QbSponsorPage, QbRedemption, QbCashReward, QbDigitalPrize, QbMessage, QbBroadcastFeed, QbBroadcastTarget, QbBroadcastReceipt, QbInboxState, QbProfile, QbCountry, QbSponsor, QbPublicationCard, QbPublicationOwner, QbBlock, QbAttempt, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbInvitation]
 datasets:
+  SysParam: urn:jabiz:dataset:now:SysParam
   QbMessage: urn:jabiz:dataset:me:QbMessage
   QbRedemption: urn:jabiz:dataset:taker:QbRedemption
   QbCashReward: urn:jabiz:dataset:taker:QbCashReward
@@ -16,6 +17,7 @@ datasets:
   QbProfile: urn:jabiz:dataset:me:QbProfile
   QbCountry: urn:jabiz:dataset:default:QbCountry
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
   QbInvitation: urn:jabiz:dataset:me:QbInvitation
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
@@ -46,6 +48,7 @@ results:
   sender:        { kind: { type: text, maxLength: 10 } }
   sponsorName:   { from: QbSponsor.company }
   sponsorAvatar: { from: QbSponsor.avatar }
+  sponsorHandle: { from: QbSponsorPage.handle }
   title:         { from: QbMessage.title }
   body:          { from: QbMessage.body }
   markdown:      { kind: { type: bool } }
@@ -103,6 +106,8 @@ items AS (
         CAST(NULL AS varchar(200))                AS sponsor_name,
         -- Q113d-1: the notification's picture (a sponsor's notice only).
         CAST(NULL AS uuid)                        AS sponsor_avatar,
+        -- v277 ⑪e: whose mini site the row leads into (the sender's, the official Sponsor's as any).
+        CAST(NULL AS varchar(128))                AS sponsor_user,
         m.{{QbMessage.title}}                     AS title,
         m.{{QbMessage.body}}                      AS body,
         false                                     AS markdown,
@@ -128,6 +133,7 @@ items AS (
              ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
                  sp.{{QbSponsor.company}}) END AS varchar(200)),
         sp.{{QbSponsor.avatar}},
+        CAST(sp.{{QbSponsor.userId}} AS varchar(128)),
         f.{{QbBroadcastFeed.title}},
         f.{{QbBroadcastFeed.body}},
         f.{{QbBroadcastFeed.senderKind}} = 'PLATFORM',
@@ -143,8 +149,14 @@ items AS (
     FROM {{QbBroadcastFeed}} f
     CROSS JOIN me
     LEFT JOIN {{QbBroadcastReceipt}} r ON r.{{QbBroadcastReceipt.broadcastId}} = f.{{QbBroadcastFeed.broadcastId}}
-    LEFT JOIN {{QbSponsor}} sp ON f.{{QbBroadcastFeed.senderKind}} = 'SPONSOR'
-        AND sp.{{QbSponsor.userId}} = f.{{QbBroadcastFeed.senderId}}
+    -- A Sponsor's notice comes from that Sponsor; the platform's announcements from the official Sponsor
+    -- (qb.achievement.official-owner, compared as everywhere: OfficialSponsor), named and drawn as any Sponsor (the
+    -- requester, 2026-12-15: 「官方就是一个普通的发起方」, board v277 ⑪e); none while it is unset.
+    LEFT JOIN {{QbSponsor}} sp ON (f.{{QbBroadcastFeed.senderKind}} = 'SPONSOR'
+            AND sp.{{QbSponsor.userId}} = f.{{QbBroadcastFeed.senderId}})
+        OR (f.{{QbBroadcastFeed.senderKind}} = 'PLATFORM' AND lower(sp.{{QbSponsor.userId}}) = (
+            SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) FROM {{SysParam}} op
+            WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner'))
     LEFT JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = f.{{QbBroadcastFeed.publicationId}}
     WHERE f.{{QbBroadcastFeed.live}} AND f.{{QbBroadcastFeed.audience}} = 'APP'
       AND (f.{{QbBroadcastFeed.targetMode}} = 'ALL'
@@ -229,6 +241,8 @@ SELECT
               AND (i.action = 'CONVERSATION' OR rd.{{QbRedemption.redemptionId}} IS NOT NULL
                    OR cr.{{QbCashReward.cashRewardId}} IS NOT NULL OR dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL)
          THEN msp.{{QbSponsor.avatar}} ELSE i.sponsor_avatar END AS sponsorAvatar,
+    -- v277 ⑪e: the same Sponsor's mini site, from the same row as the name (none for the system's own messages).
+    pg.{{QbSponsorPage.handle}} AS sponsorHandle,
     i.title          AS title,
     i.body           AS body,
     i.markdown       AS markdown,
@@ -259,6 +273,10 @@ LEFT JOIN {{QbDigitalPrize}} dg ON i.item_kind = 'MESSAGE' AND i.type = 'REWARD'
     AND i.action IN ('RESULT', 'REFERRALS') AND dg.{{QbDigitalPrize.attemptId}} = i.act_id
 LEFT JOIN {{QbPublicationCard}} mc ON i.item_kind = 'MESSAGE' AND mc.{{QbPublicationCard.publicationId}} = i.pub_id
 LEFT JOIN {{QbSponsor}} msp ON msp.{{QbSponsor.userId}} = mc.{{QbPublicationCard.publisherId}}
+LEFT JOIN {{QbSponsorPage}} pg ON pg.{{QbSponsorPage.userId}} = CASE WHEN i.item_kind = 'MESSAGE' AND msp.{{QbSponsor.userId}} IS NOT NULL
+              AND (i.action = 'CONVERSATION' OR rd.{{QbRedemption.redemptionId}} IS NOT NULL
+                   OR cr.{{QbCashReward.cashRewardId}} IS NOT NULL OR dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL)
+         THEN msp.{{QbSponsor.userId}} ELSE i.sponsor_user END
 WHERE coalesce(CAST(:enabled AS boolean), true)
   AND (CAST(:category AS text) IS NULL OR i.category = CAST(:category AS text))
   AND (CAST(:unread AS boolean) IS NULL OR NOT CAST(:unread AS boolean) OR i.unread)

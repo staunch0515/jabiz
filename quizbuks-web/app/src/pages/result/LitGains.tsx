@@ -9,6 +9,8 @@ import { pickText } from '../../qb/legal'
 import { i18nTextOf } from '../../qb/text'
 import type { LightingView } from '../../qb/play'
 import { Link } from '../../qb/router'
+import { QBVIEW } from '../../qb/view/messages'
+import { IssuerLine } from '../../qb/view/SponsorPicture'
 import { readMap } from '../../qb/tree/api'
 import { LitMiniMap } from './LitMiniMap'
 import { litCount, litOpenedBy } from './model'
@@ -27,8 +29,11 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
    * T2 (㊹c ㉕c): the platform's own quiz: the title names the node ("点亮了「成为学者」"), the count is the brand's, no
    * sentence under the map, and the way on (`action`) closes the box.
    */
-  official?: { brand: string; action?: ReactNode } }) {
+  official?: { brand: string; action?: ReactNode
+    /** v277 ㊹c: the achievement's issuer under it, its small round picture and "…颁发" (the publication's columns). */
+    issuer?: { name: string; avatar: string | null } | null } }) {
   const { t, i18n } = useTranslation(APP)
+  const { t: tView } = useTranslation(QBVIEW)
   const treeId = lighting.treeId
   const graph = useQuery({ queryKey: ['qb', 'tree', 'map', treeId, 'chain', lighting.chainCount ?? 1], queryFn: () => readMap(treeId!),
     enabled: lighting.state === 'DONE' && !!treeId, retry: false })
@@ -105,7 +110,15 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
       {achievement && (
         <Link to={mapPath(treeId)} className="text-foreground flex items-center justify-between gap-2 rounded-md no-underline"
           data-testid="result-achievement">
-          <b>{t('result.achievement', { name: achievement })}</b>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <b>{t('result.achievement', { name: achievement })}</b>
+            {official?.issuer && (
+              <span className="text-muted-foreground text-[12.5px]">
+                <IssuerLine issuer={official.issuer.name} avatar={official.issuer.avatar} testId="result-achievement-issuer"
+                  text={tView('start.outcome.issuer', { issuer: official.issuer.name })} />
+              </span>
+            )}
+          </span>
           <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
         </Link>
       )}

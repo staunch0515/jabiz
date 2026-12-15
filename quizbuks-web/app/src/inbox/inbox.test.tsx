@@ -399,6 +399,18 @@ describe('an item', () => {
     await waitFor(() => expect(row()).toHaveAttribute('data-unread', 'false'))
   })
 
+  it('⑪e (v277): the platform\'s announcement comes from the official Sponsor as any Sponsor: round, company, mini site', async () => {
+    const official = { ...ANNOUNCEMENT, sponsorName: '好好学习吧平台官方', sponsorAvatar: null, sponsorHandle: 'official' }
+    server({ items: [official] })
+    window.history.replaceState(null, '', '/inbox/broadcast/b2')
+    render(<App />)
+    const head = await screen.findByTestId('page-lead')
+    expect(head).toHaveTextContent('好好学习吧平台官方')
+    expect(within(head).queryByTestId('brand-mark')).toBeNull()
+    expect(within(head).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+    expect(within(head).getByRole('link')).toHaveAttribute('href', '/s/official')
+  })
+
   it('is read when opened and leads to its result', async () => {
     const { processCalls } = server()
     window.history.replaceState(null, '', '/inbox/message/m1')

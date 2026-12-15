@@ -28,7 +28,6 @@ import { reviewPath } from '../frame/areas'
 import { EntityLead } from '../frame/PageLead'
 import { useHideNav } from '../frame/Header'
 import { mapPath } from '../maps/paths'
-import { BrandMark } from '../qb/Illustrations'
 import { brandName } from '../become/messages'
 import { ResultInstallOffer } from '../install'
 import { APP } from '../messages'
@@ -47,7 +46,6 @@ import { problemText } from '../qb/problems'
 import { hrefOf, Link, Redirect } from '../qb/router'
 import { SoundOnce } from '../qb/SoundSettings'
 import { playSound, type SoundCue } from '../qb/sound'
-import { LazyImage } from '../qb/view/LazyImage'
 import { formatWhen } from '../qb/when'
 import { SCAN_PATH } from '../scan/path'
 import { LitGains } from './result/LitGains'
@@ -60,7 +58,6 @@ import { prizeNamed } from '../qb/view/prize'
 import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
-import { sponsorBackground } from '../qb/avatarColour'
 import { OUTLINE_PILL } from '../share/site/style'
 import { QB_OUTLINE_ON_NOTE } from '../qb/outline'
 
@@ -604,6 +601,15 @@ const CARD = 'border-qb-reward bg-qb-reward/10 flex flex-col gap-3 rounded-[16px
 /** The foot's outline buttons (看答案解析, 看技能图): `OUTLINE_PILL` at the foot's size, as links. */
 const FOOT_OUTLINE = 'flex h-12 flex-1 items-center justify-center border text-base no-underline'
 
+/**
+ * Who issued the achievement just got (v277 ㊹c): the publication's issuer (its owner's company and picture, the
+ * official Sponsor's as any Sponsor's) when it is that achievement; none otherwise.
+ */
+function issuerOf(publication: PublicationView | null | undefined, achievementId: string | null | undefined) {
+  if (!publication?.achievementIssuer || !achievementId || publication.achievementId !== achievementId) return null
+  return { name: publication.achievementIssuer, avatar: publication.achievementIssuerAvatar ?? null }
+}
+
 const OFFICIAL_CARD = 'bg-primary/5 flex flex-col gap-3 rounded-[16px] p-3.5'
 
 /**
@@ -782,16 +788,6 @@ function ShareButton({ publicationId, name }: { publicationId: string; name: str
       <Share aria-hidden className="size-[18px]" />
     </button>
   )
-}
-
-/** The Sponsor's picture filling the first row's circle (52 px), else the first letter of their name. */
-function LeadAvatar({ avatar, name }: { avatar: string | null; name: string }) {
-  return avatar
-    ? <LazyImage fileId={avatar} variant="w128" alt="" className="size-full object-cover" />
-    : <span aria-hidden data-testid="sponsor-initial"
-      className={cn(sponsorBackground(name), 'text-qb-avatar-foreground flex size-full items-center justify-center text-xl font-bold')}>
-      {name.trim().charAt(0).toUpperCase()}
-    </span>
 }
 
 /** Grey placeholders in the page's shape while it is read (⑦d): the first row, the name, the score and the card. */
@@ -1003,21 +999,22 @@ export function ResultView({ data, submitted, publication, country, slow, automa
     redeem: data.redeem ?? null,
     digital: data.digital ?? null,
   }
-  const sponsor = sponsorShown(publication, i18n.language)
+  const sponsor = sponsorShown(publication)
   const name = data.name ?? publication?.name ?? null
   // A survey (Q12) has no score to show: complete (every question answered) or not, and what was chosen.
   const survey = data.kind === 'SURVEY'
   const byNo = new Map(data.questions.map((q) => [q.no, q]))
   const lighting = data.lighting ?? NO_LIGHTING
-  // Q123a (㊹c ㉕c): what the platform's own quiz opened, and the way on from it.
-  const official = publication?.treeOwnerKind === 'PLATFORM'
-  const gates = official && lighting.state === 'DONE'
+  // Q123a (㊹c ㉕c): what a quiz of the platform's own map (the data's PLATFORM, not who publishes it) opened, and the
+  // way on from it.
+  const platformMap = publication?.treeOwnerKind === 'PLATFORM'
+  const gates = platformMap && lighting.state === 'DONE'
     ? (publication?.nodeGates ?? []).map(gateOfParam).filter((gate) => gate !== null) : []
   const gateRows = gates.map((gate) => ({ title: t('become.gates.opened', { what: t(`become.gates.${gate}`) }),
     hint: t(`become.gates.${gate}Hint`) }))
   // T2 (㊹c ㉕c): the platform's own quiz stands alone (no bottom menu) and reads as the platform's, the way on inside
   // its box; the foot is the explanations and the platform's map.
-  useHideNav(official)
+  useHideNav(platformMap)
   const brand = brandName(i18n.language)
   const gateAction = gates.includes('scholar') ? (
     <Link to="/" data-testid="result-gate-action"
@@ -1026,7 +1023,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
     </Link>
   ) : null
   const lit = lighting.state === 'NONE' ? null : <LitGains lighting={lighting} slow={slow} gates={gateRows}
-    official={official ? { brand, action: gateAction } : undefined} />
+    official={platformMap ? { brand, action: gateAction, issuer: issuerOf(publication, lighting.achievementId) } : undefined} />
   const failed = !survey && !outcome.passed
   // Q126 (board ㉕+f): a fail that does not count; the count only, and the way to try again.
   const retake = failed && data.retakeable === true
@@ -1039,20 +1036,16 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="result-title" data-testid="result">
       <SoundOnce cue={cue} />
-      {official ? (
-        <EntityLead id="result-title" square avatar={<BrandMark className="size-full" />} name={brand}
-          note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined} />
-      ) : (
-        // Q126 (㉕+f): the official Sponsor is headed with the platform's mark.
-        <EntityLead id="result-title" square={publication?.officialPublisher === true}
-          avatar={publication?.officialPublisher ? <BrandMark className="size-full" />
-            : <LeadAvatar avatar={publication?.sponsorAvatar ?? null} name={sponsor ?? name ?? '?'} />}
-          name={sponsor ?? name ?? t('result.title')}
-          note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined}
-          to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
-          actions={data.publicationId ? <ShareButton publicationId={data.publicationId} name={name} /> : undefined} />
-      )}
-      {(sponsor || official) && name && (
+      {/* The publishing Sponsor's round picture and company, the row into its mini site: the official Sponsor's as any
+          other's (the requester, 2026-12-15, board v277 ㉕+ ㊹c); a quiz of the platform's map shares from its box. */}
+      <EntityLead id="result-title"
+        sponsor={{ avatar: publication?.sponsorAvatar ?? null, name: sponsor ?? name ?? '?' }}
+        name={sponsor ?? name ?? t('result.title')}
+        note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined}
+        to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
+        actions={data.publicationId && !platformMap ? <ShareButton publicationId={data.publicationId} name={name} />
+          : undefined} />
+      {(sponsor || platformMap) && name && (
         <p className="mt-1.5 text-[17px] leading-snug font-bold" data-testid="result-name">{name}</p>
       )}
       <div className="border-border mt-3.5 border-t" aria-hidden />
@@ -1104,8 +1097,8 @@ export function ResultView({ data, submitted, publication, country, slow, automa
             ? <RedeemCard redeem={outcome.redeem} outcome={outcome} sponsor={sponsor} lit={lit} now={now} />
             : outcome.rewardStatus === 'DIGITAL'
               ? <DigitalCard digital={outcome.digital} outcome={outcome} attemptId={attemptId} lit={lit} />
-              : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} official={official} />}
-          {official && outcome.rewardStatus === 'NONE' && (
+              : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} official={platformMap} />}
+          {platformMap && outcome.rewardStatus === 'NONE' && (
             <p className="text-muted-foreground mt-3 text-[14px]" data-testid="result-no-reward">
               {t('become.official.noReward')}</p>
           )}
@@ -1122,8 +1115,8 @@ export function ResultView({ data, submitted, publication, country, slow, automa
           </ol>
         </section>
       )}
-      {publication && !failed && !official && <div className="pb-3"><ShareCard publication={publication} /></div>}
-      {publication && sponsor && data.publicationId && !official && !retake && (
+      {publication && !failed && !platformMap && <div className="pb-3"><ShareCard publication={publication} /></div>}
+      {publication && sponsor && data.publicationId && !platformMap && !retake && (
         <SponsorMore publicationId={data.publicationId} now={now} sponsor={sponsor} handle={publication.sponsorHandle ?? null}
           country={country} />
       )}
@@ -1144,7 +1137,7 @@ export function ResultView({ data, submitted, publication, country, slow, automa
             {t('result.review')}
           </Link>
         )}
-        {official ? (
+        {platformMap ? (
           // T2 (㊹c ㉕c): the way on is inside the box; the foot leads to the platform's map.
           <Link to={mapPath(lighting.treeId ?? publication?.treeId ?? '')} data-testid="result-map"
             className={cn(OUTLINE_PILL, FOOT_OUTLINE)}>

@@ -46,7 +46,7 @@ permissions: [qb.audience.system]
 -- month - 1 in UTC), the publications they passed (their own attempts, at most 1000) and the official Sponsor's
 -- achievements they hold. Stored rows of those keys are never written; they are left out all the same.
 WITH official AS (
-    SELECT nullif(trim(CAST(op.{{SysParam.value}} AS text)), '') AS o_owner
+    SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) AS o_owner
     FROM {{SysParam}} op
     WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
 ), scholar_gate AS (
@@ -86,7 +86,7 @@ WITH official AS (
     UNION ALL
     SELECT oa.{{QbAchievementAward.subjectId}}, 'platformAchievement', CAST(oa.{{QbAchievementAward.achievementId}} AS text), NULL
     FROM {{QbAchievementAward}} oa
-    JOIN official o ON o.o_owner = oa.{{QbAchievementAward.ownerId}}
+    JOIN official o ON o.o_owner = lower(oa.{{QbAchievementAward.ownerId}})
     WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
       AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
                       WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))

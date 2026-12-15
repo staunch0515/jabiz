@@ -197,12 +197,12 @@ describe('技能 ⑱d: the row of maps (P6)', () => {
     expect(within(items[1]).queryByTestId('brand-mark')).toBeNull()
   })
 
-  it('⑱ (Q126): the official Sponsor\'s map too is drawn by the platform\'s mark', async () => {
-    server({ maps: [{ ...MAPS[0], officialOwner: true }, ...MAPS.slice(1)] })
+  it('⑱: a Sponsor\'s map, the official Sponsor\'s too, is drawn by the Sponsor\'s round picture (2026-12-15)', async () => {
+    server({ maps: MAPS })
     window.history.replaceState(null, '', '/maps')
     render(<App />)
-    await waitFor(() => expect(within(screen.getByTestId('map-owner')).getByTestId('brand-mark')).toBeInTheDocument())
-    expect(within(screen.getByTestId('map-owner')).queryByTestId('sponsor-initial')).toBeNull()
+    await waitFor(() => expect(within(screen.getByTestId('map-owner')).getByTestId('sponsor-initial')).toBeInTheDocument())
+    expect(within(screen.getByTestId('map-owner')).queryByTestId('brand-mark')).toBeNull()
   })
 
   it('brings the chosen map\'s pill into sight when it is further along the row', async () => {

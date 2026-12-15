@@ -218,11 +218,11 @@ public final class PublicationAudience {
         String official = null;
         for (EntityInstance row : PublicationEditing.list(ctx, OFFICIAL)) {
             Object value = row.get("value");
-            official = value == null ? null : String.valueOf(value).trim();
+            official = com.jabiz.quizbuks.achievement.OfficialSponsor.id(value);
         }
         Set<String> found = new HashSet<>();
         for (EntityInstance row : PublicationEditing.list(ctx, ACHIEVEMENTS)) {
-            if (official != null && !official.isEmpty() && official.equals(row.get("ownerId"))
+            if (com.jabiz.quizbuks.achievement.OfficialSponsor.is(official, row.get("ownerId"))
                 && "ACTIVE".equals(row.get("status"))) {
                 found.add(String.valueOf(row.id()));
             }

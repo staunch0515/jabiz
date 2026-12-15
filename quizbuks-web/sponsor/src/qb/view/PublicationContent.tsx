@@ -3,7 +3,6 @@ import { ChevronRight, createLucideIcon, Gift, Key, KeyRound } from 'lucide-reac
 import { Fragment, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileImage } from '../FileImage'
-import { BrandMark } from '../Illustrations'
 import { seriesIssue } from '../issue'
 import { pickText } from '../legal'
 import { QB } from '../messages'
@@ -14,7 +13,7 @@ import { NodeGlyph } from '../tree/NodeGlyph'
 import type { PublicationView, Tier } from '../play'
 import { leadVideo, Materials } from './Materials'
 import { QBVIEW } from './messages'
-import { SponsorPicture } from './SponsorPicture'
+import { IssuerLine, SponsorPicture } from './SponsorPicture'
 import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
 import { scoreBands, timeLeft } from './startPage'
@@ -113,9 +112,10 @@ export interface OutcomeLinks {
  * always open, lists what passing opens among the gains and says it has no reward.
  */
 export interface OfficialView {
-  /** The brand in the author row (`BRAND.names`). */
-  name: string
-  /** Under it: "官方 · 平台的技能图". */
+  /**
+   * Under the publishing Sponsor's company in the author row, in the slogan's place: "平台的技能图" (v277: the official
+   * Sponsor is named and drawn as any Sponsor; only this line says the quiz is on the platform's map).
+   */
   tagline: string
   /** The time line: "长期开放 · N 人合格". */
   openEnded: string
@@ -174,24 +174,18 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   // 2026-12-03: the page's headline, else the name alone); the whole row leads to the Sponsor's page when published.
   // P25: an issue of a series says so in the slogan's place, 「一叶一山 · 第 3 期」 as the board draws it.
   const second = seriesIssue(p, t) || p.sponsorHeadline
-  const pagePath = p.sponsorHandle && linkSponsor && !draft && !official ? sponsorPagePath(p.sponsorHandle) : null
-  const who = official ? (
+  const pagePath = p.sponsorHandle && linkSponsor && !draft ? sponsorPagePath(p.sponsorHandle) : null
+  // One row for every Sponsor, the official one too (the requester, 2026-12-15: 「官方就是一个普通的发起方」, v277 ㊹b):
+  // its round picture, its company and the way into its mini site; a quiz of the platform's map says so under it.
+  const who = sponsor && (
     <>
-      <BrandMark className="size-10 shrink-0" />
-      <span className="flex min-w-0 flex-1 flex-col" data-testid="detail-official">
-        <span className="truncate text-[15px] leading-5 font-bold" data-testid="detail-sponsor">{official.name}</span>
-        <span className="text-muted-foreground truncate text-[13px] leading-[18px]">{official.tagline}</span>
-      </span>
-    </>
-  ) : sponsor && (
-    <>
-      {/* Q126 (㉕+): the official Sponsor is headed with the platform's mark, not a letter. */}
-      {p.officialPublisher ? <BrandMark className="size-10 shrink-0" />
-        : <SponsorPicture avatar={p.sponsorAvatar} name={sponsor} />}
+      <SponsorPicture avatar={p.sponsorAvatar} name={sponsor} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px] leading-5 font-bold" data-testid="detail-sponsor">{sponsor}</span>
-        {second && <span className="text-muted-foreground truncate text-[13px] leading-[18px]"
-          data-testid="detail-sponsor-slogan">{second}</span>}
+        {official ? <span className="text-muted-foreground truncate text-[13px] leading-[18px]"
+          data-testid="detail-platform-map">{official.tagline}</span>
+          : second && <span className="text-muted-foreground truncate text-[13px] leading-[18px]"
+            data-testid="detail-sponsor-slogan">{second}</span>}
       </span>
     </>
   )
@@ -276,7 +270,8 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       {achievement && (
         <OutcomeRow plain testId="detail-outcome-achievement" to={links?.achievement}
           first={t('start.outcome.achievement', { name: achievementName })}
-          second={p.achievementIssuer ? t('start.outcome.issuer', { issuer: p.achievementIssuer }) : ''}
+          second={p.achievementIssuer ? <IssuerLine issuer={p.achievementIssuer} avatar={p.achievementIssuerAvatar}
+            text={t('start.outcome.issuer', { issuer: p.achievementIssuer })} testId="detail-outcome-issuer" /> : ''}
           icon={<span aria-hidden className="bg-qb-reward/15 border-qb-reward text-qb-reward-foreground flex size-[22px] shrink-0 items-center justify-center rounded-full border">
             <MedalIcon className="size-[14px]" strokeWidth={1.6} /></span>} />
       )}

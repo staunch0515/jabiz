@@ -3,8 +3,7 @@ import { Button, PageState, Skeleton, cn } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { brandNameIn, sponsorShown } from '../qb/sponsorShown'
-import { BrandMark } from '../qb/Illustrations'
+import { sponsorShown } from '../qb/sponsorShown'
 import { useClaimHead } from '../frame/Header'
 import { reviewPath } from '../frame/areas'
 import { ReviewQuestion, reviewOutcome, reviewedWrong } from '../qb/answer/QuestionReview'
@@ -13,8 +12,7 @@ import { QB } from '../qb/messages'
 import { readAttemptResult, readPublication, type AttemptResult } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { canGoBack, hrefOf, navigate, Redirect, useLocation } from '../qb/router'
-import { LazyImage } from '../qb/view/LazyImage'
-import { sponsorBackground } from '../qb/avatarColour'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 
 /**
  * The attempts whose review was opened from their result page in this tab: there the way back is the browser's back
@@ -42,7 +40,7 @@ function backToResult(attemptId: string) {
  * the way back. It reads the result the result page reads (the same query, so coming from it costs nothing).
  */
 export function ReviewPage({ attemptId }: { attemptId: string }) {
-  const { t, i18n } = useTranslation(QB)
+  const { t } = useTranslation(QB)
   // The page's first row is its head (the prototype): no bar of the frame's above it.
   useClaimHead()
   const { search } = useLocation()
@@ -65,24 +63,19 @@ export function ReviewPage({ attemptId }: { attemptId: string }) {
   const data = result.data
   // A survey has nothing right or wrong, and an attempt not finished has nothing to explain: the result page says so.
   if (data.kind === 'SURVEY' || data.status === 'IN_PROGRESS') return <Redirect to={resultPath(attemptId)} />
-  // ㊹f ㉕f: the platform's own quiz reads as the platform's (its mark and name, as ㊹c), not as the account publishing it.
-  const official = publication.data?.treeOwnerKind === 'PLATFORM'
-  const sponsor = official ? brandNameIn(i18n.language) : sponsorShown(publication.data, i18n.language)
+  // ㊹f ㉕f (v277): the publishing Sponsor's picture and company, the official Sponsor's as any other's.
+  const sponsor = sponsorShown(publication.data)
   return (
-    // Q126: the official Sponsor's own quizzes have its mark too (their name stays the Sponsor's).
     <ReviewView attempt={data} sponsor={sponsor} avatar={publication.data?.sponsorAvatar ?? null}
-      official={official || publication.data?.officialPublisher === true}
       quizName={data.name ?? publication.data?.name ?? null} onlyWrong={onlyWrong} />
   )
 }
 
 /** The page once read (apart, so that a test can draw the boards' own data). */
-export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong, official = false }: {
+export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
   attempt: AttemptResult
   sponsor: string | null
   avatar: string | null
-  /** The platform's own quiz (㊹f ㉕f): the brand's square mark in place of the Sponsor's picture. */
-  official?: boolean
   quizName: string | null
   onlyWrong: boolean
 }) {
@@ -118,9 +111,9 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong, offi
           button at the end. */}
       <div className="flex flex-col gap-1.5 px-3.5 pt-2.5 pb-3" data-testid="review-head">
         <div className="flex items-center gap-1">
-          {official
-            ? <BrandMark className="mr-1 size-13 shrink-0 overflow-hidden rounded-(--x-lead-mark-radius)" />
-            : sponsor && <SponsorAvatar avatar={avatar} name={sponsor} />}
+          {sponsor && (
+            <SponsorPicture avatar={avatar} name={sponsor ?? ''} className="mr-1 size-13 text-xl" />
+          )}
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {sponsor && <span className="truncate text-[19px] leading-6 font-extrabold" data-testid="review-sponsor-name">{sponsor}</span>}
             {quizName && <span className="text-muted-foreground truncate text-sm" data-testid="review-quiz-name">{quizName}</span>}
@@ -172,16 +165,6 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong, offi
 }
 
 /** The Sponsor's picture at the head's size (52 px), else the first letter of their name. */
-function SponsorAvatar({ avatar, name }: { avatar: string | null; name: string }) {
-  const box = 'mr-1 size-13 shrink-0 rounded-full'
-  return avatar
-    ? <LazyImage fileId={avatar} variant="w128" alt="" className={box} />
-    : <span aria-hidden
-      data-testid="sponsor-initial" className={cn(box, sponsorBackground(name), 'text-qb-avatar-foreground flex items-center justify-center text-xl font-bold')}>
-      {name.trim().charAt(0).toUpperCase()}
-    </span>
-}
-
 /** Grey placeholders in the page's shape while it is read (the prototype's ⑦c). */
 function ReviewLoading() {
   const { t } = useTranslation(QB)

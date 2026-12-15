@@ -49,10 +49,10 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(second).getByTestId('feed-card-left')).toHaveClass('text-warning', 'font-semibold')
   })
 
-  it('heads the official Sponsor\'s post with the platform\'s mark, as its page (Q126); others by their initial', () => {
-    const official = card({ ...PLATFORM, sponsorCompany: '好好学习吧', officialPublisher: true } as FeedCard)
-    expect(within(official).getByTestId('brand-mark')).toBeInTheDocument()
-    expect(within(official).queryByTestId('sponsor-initial')).toBeNull()
+  it('heads every post with its Sponsor\'s round picture, the official Sponsor\'s too, never the mark (2026-12-15)', () => {
+    const official = card({ ...PLATFORM, sponsorCompany: '好好学习吧' } as FeedCard)
+    expect(within(official).getByTestId('sponsor-initial')).toHaveTextContent('好')
+    expect(within(official).queryByTestId('brand-mark')).toBeNull()
     const other = card(PRIZE)
     expect(within(other).getByTestId('sponsor-initial')).toHaveTextContent('云')
     expect(within(other).queryByTestId('brand-mark')).toBeNull()
