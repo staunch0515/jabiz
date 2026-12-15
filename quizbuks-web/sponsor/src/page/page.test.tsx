@@ -298,6 +298,23 @@ describe('the public page (Q119g, board S33)', () => {
     expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
   })
 
+  it('keeps what the Sponsor typed when the AI\'s names come in meanwhile, and shows them', async () => {
+    // The AI's names of the company come in without a new revision: the page reads them again and keeps the typing.
+    const options: Options = { page: PUBLISHED }
+    server(options)
+    const client = newQbQueryClient()
+    render(<QueryClientProvider client={client}><SponsorPagePage /></QueryClientProvider>)
+    await userEvent.type(await screen.findByTestId('s33-company'), ' Co')
+    options.sponsor = { ...APPROVED, companyLanguage: 'en', changeStatus: 'PENDING', changeCompany: 'Acme Bakery',
+      changeIntro: 'Since 1990.', changeAvatar: null, changeIntroTranslations: null, changeRequestId: 'r9',
+      changeCompanyLanguage: 'en', changeCompanyUntranslated: false,
+      changeCompanyTranslations: JSON.stringify({ ja: { company: { text: 'アクメ・ベーカリー', hash: 'h',
+        origin: 'AI', confirmed: false } } }) }
+    await client.invalidateQueries()
+    await waitFor(() => expect(screen.getByTestId('s33-company-ja')).toHaveValue('アクメ・ベーカリー'))
+    expect(screen.getByTestId('s33-company')).toHaveValue('Acme Bakery Co')
+  })
+
   it('discards the basics\' changes', async () => {
     server()
     renderPage()
