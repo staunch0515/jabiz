@@ -56,8 +56,8 @@ SELECT
 FROM {{QbSponsorPage}} p
 JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}
 LEFT JOIN {{QbSponsorVerification}} v ON v.{{QbSponsorVerification.sponsorId}} = p.{{QbSponsorPage.userId}}
--- The visitor's language (the three languages, package 3): the first asked (a shared link's ?lang=, else the
--- interface's), else the request's (:__language, 17zz61); a link's ?lang= is the interface language of such a request.
+-- The visitor's language is the request's (:__language, 17zz61: the interface's); a shared link's ?lang= picks nothing
+-- (the rule of 2026-12-14 replaced Q59b / Q73b).
 CROSS JOIN LATERAL (
     SELECT CAST(:__language AS text) AS lang) dl
 WHERE p.{{QbSponsorPage.handle}} = :handle

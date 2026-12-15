@@ -417,14 +417,10 @@ function GainSection({ publication }: { publication: Publication }) {
 /** The share link and its QR code (the dialog of the page's head shows the same). */
 function ShareTab({ publication }: { publication: Publication }) {
   const { t } = useTranslation(SPONSOR)
-  const language = usePublicationLanguage(publication.versionId)
   return (
     <section className="flex flex-col gap-4" aria-label={t('publishing.tabs.share')} data-testid="publication-share-panel">
       <p className="text-muted-foreground text-sm">{t('publishing.tabs.shareText')}</p>
-      <PublicationQrPanel publicationId={publication.publicationId} language={language}
-        languages={publication.languages}
-        names={Object.fromEntries(Object.entries(publication.translations).map(([l, texts]) => [l, texts?.name]))}
-        name={publication.name} />
+      <PublicationQrPanel publicationId={publication.publicationId} name={publication.name} />
     </section>
   )
 }

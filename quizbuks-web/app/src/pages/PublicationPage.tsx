@@ -28,7 +28,6 @@ import { ACCOUNT_DETAILS_PATH } from './AccountPage'
 import { QB } from '../qb/messages'
 import { shownLanguages } from '../qb/api'
 import { useSoundSetting } from '../qb/SoundSettings'
-import { linkLanguageOf } from '../linkLanguage'
 import { readAchievementHolders, readPublication, readTiers, recordView, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
@@ -364,12 +363,10 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     window.scrollTo(0, 0)
   }, [publicationId])
   const [at] = useState(() => new Date().toISOString())
-  // Q73b: the page in the first of the taker's quiz languages it offers; a link's ?lang= (a share link, a poster, an
-  // invitation) first. Q121b: nothing to choose on the page (the start answers in the language it reads in).
+  // The rule of 2026-12-14: the page reads in the Taker's interface language, else the author's original; a link
+  // carries no language (Q59b / Q73b replaced). Q121b: nothing to choose on the page.
   const settings = useSoundSetting()
-  const [chosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
-  const shown = shownLanguages(i18n.language)
-  const languages = chosen ? [chosen, ...shown.filter((l) => l !== chosen)] : shown
+  const languages = shownLanguages(i18n.language)
   // F-S11: from mainland China, a publication with a video that cannot be played there says it is not available.
   const region = useMainlandChina()
   const request = { publicationId, at, country, languages, mainlandChina: region.mainlandChina }

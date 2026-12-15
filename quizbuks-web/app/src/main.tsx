@@ -7,7 +7,7 @@ import './index.css'
 import './messages'
 import './qb/kudos'
 import { rememberInstalled } from './install'
-import { applyLinkLanguage } from './linkLanguage'
+import { dropLinkLanguage } from './linkLanguage'
 import { loadAds } from './qb/ads'
 import { nativeShell, rememberShell } from './shell'
 import { takeReferralFromAddress } from './referral/api'
@@ -21,9 +21,9 @@ import { followAppearanceInStatusBar } from './statusBar'
 configureClient({ entry: 'app', environment: siteEnvironment() })
 // Opened by a store app (Q49b): noted for the tab before the router reads the address, which loses the shell's mark.
 rememberShell()
-// Q59b / Q73b: a link's language (?lang=) is the opened page's content language only, never the interface's; the
-// parameter goes.
-applyLinkLanguage()
+// An old link's ?lang= (Q59b / Q73b) chooses nothing since the rule of 2026-12-14 (everything a Taker sees follows the
+// interface language); the parameter only leaves the address.
+dropLinkLanguage()
 // Q70: a friend's referral link: its key noted for the tab, the parameter gone, before the router reads the address.
 takeReferralFromAddress()
 // The remembered appearance before the first paint; the status bar follows it (Q113 P11).

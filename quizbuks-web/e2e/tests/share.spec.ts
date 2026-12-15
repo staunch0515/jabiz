@@ -92,7 +92,7 @@ test('a visitor starts from a share link: one button to signing in by e-mail, an
   await expect(page.getByTestId('profile-name')).toHaveValue('Mio')
 })
 
-test('a link\'s language is the page\'s content language only, never the interface\'s, and leaves the address (Q59b)', async ({
+test('an old link\'s ?lang= chooses nothing and leaves the address (Q59b, replaced by the rule of 2026-12-14)', async ({
   browser, request,
 }) => {
   test.setTimeout(180_000)
@@ -100,8 +100,9 @@ test('a link\'s language is the page\'s content language only, never the interfa
   await expect.poll(async () => (await request.get('/api/public/queries/qb.public.publication', {
     params: { 'p.publicationId': shared.publicationId } })).json()
     .then((page) => page.items?.length ?? 0), { timeout: 60_000 }).toBe(1)
-  // A browser in English, in the United States, that never opened the app: the link's Japanese (the quiz's) does not
-  // choose the interface's language (the requester, 2026-12-13: first by country, then only by the user's choice).
+  // A browser in English, in the United States, that never opened the app, with a poster printed before 2026-12-14: its
+  // ?lang=ja chooses nothing (the interface goes first by country, then only by the user's choice, and everything a
+  // Taker sees follows it).
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } })
   await context.route('**/api/client/region', (route) => route.fulfill({ contentType: 'application/json',
     body: JSON.stringify({ country: 'US', mainlandChina: false, known: true }) }))

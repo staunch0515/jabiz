@@ -7,15 +7,12 @@ import {
   DialogHeader,
   DialogTitle,
   notify,
-  SegmentedControl,
 } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Download, FileImage } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
-import { QB } from '../qb/messages'
-import type { ContentLanguage } from '../qb/api'
 import { download } from '../content/transfer'
 import { LANGUAGES } from '../qb/messageKeys'
 import { shareLink } from './paths'
@@ -25,24 +22,16 @@ import { posterPng, qrFileName, qrImageUrl, qrPng, qrSvg } from './qr'
  * The QR code of a publication's share link (Q21): shown with the link, saved as PNG or SVG for the sponsor's own
  * design, or as a ready poster (A4) to print and post at the stops nearby.
  */
-export function PublicationQrPanel({ publicationId, language, languages = [], names = {}, name, inDialog = false }: {
+export function PublicationQrPanel({ publicationId, name, inDialog = false }: {
   publicationId: string
-  /** The language the link carries (Q59b): the publication's main one (Q73b), else the quiz's. */
-  language: string | null
-  /** Q73b: the languages the publication offers, to choose the link's from, and its name in each but the base. */
-  languages?: ContentLanguage[]
-  names?: Partial<Record<string, string>>
+  /** The publication's name as written (the poster's title). The link carries no language (rule of 2026-12-14). */
   name: string
   /** In the dialog the buttons are its footer; on the share tab (F-F3c) they are a row of their own. */
   inDialog?: boolean
 }) {
   const { t } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
-  const [chosen, setChosen] = useState<string | null>(null)
-  const shown = chosen ?? language
-  const link = shareLink(publicationId, shown)
-  // The poster names it in the link's language when the publication has the name in it.
-  const shownName = (shown && names[shown]) || name
+  const link = shareLink(publicationId)
+  const shownName = name
   const image = useQuery({ queryKey: ['publication-qr', link], queryFn: () => qrImageUrl(link), staleTime: Infinity })
   const [saving, setSaving] = useState<string | null>(null)
 
@@ -63,14 +52,6 @@ export function PublicationQrPanel({ publicationId, language, languages = [], na
   const Buttons = inDialog ? DialogFooter : 'div'
   return (
     <>
-      {languages.length > 1 && (
-        <div className="flex flex-col items-center gap-1">
-          <SegmentedControl<string> value={shown ?? languages[0]} onChange={setChosen}
-            aria-label={t('publishing.qr.language')} data-testid="publication-qr-language"
-            options={languages.map((l) => ({ value: l, label: tQb(`languages.${l}`) }))} />
-          <p className="text-muted-foreground text-xs">{t('publishing.qr.languageHint')}</p>
-        </div>
-      )}
       <div className="flex flex-col items-center gap-3">
         {image.data ? (
           // The image carries its own light background: it stays scannable in the dark appearance.

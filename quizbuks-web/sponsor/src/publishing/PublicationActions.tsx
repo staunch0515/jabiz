@@ -28,10 +28,7 @@ import { previewOfPublication } from '../preview/paths'
 import { transactionsOf } from '../transactions/api'
 import { treePathOf } from '../tree/api'
 
-/**
- * The language of the publication's quiz (Q59b), which its links carry: its version's. Null while it is read, or
- * when the quiz was removed (the link then carries none).
- */
+/** The language of the publication's quiz: its version's. Null while it is read, or when the quiz was removed. */
 export function usePublicationLanguage(versionId: string | null): string | null {
   const version = useQuery({ queryKey: ['qb', 'quiz-version', versionId], queryFn: () => readVersion(versionId!),
     enabled: versionId !== null, staleTime: Infinity })
@@ -39,9 +36,9 @@ export function usePublicationLanguage(versionId: string | null): string | null 
 }
 
 /** Copies the share link, or says it when the browser does not let the page copy. */
-async function copyShareLink(publicationId: string, language: string | null,
+async function copyShareLink(publicationId: string,
   t: (key: string, options?: Record<string, unknown>) => string) {
-  const link = shareLink(publicationId, language)
+  const link = shareLink(publicationId)
   try {
     await navigator.clipboard.writeText(link)
     notify.success(t('publishing.actions.shareCopied', { link }))
@@ -70,9 +67,6 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
   const can = actionsOf(publication.status, publication.pausedBy, publication.endReason)
   const id = publication.publicationId
   const exporting = useExportSettings(id)
-  // Q73b: the links carry the publication's main language when it offers several of its version's.
-  const versionLanguage = usePublicationLanguage(publication.versionId)
-  const language = publication.languages[0] ?? versionLanguage
   const shareable = publication.status === 'LIVE' || publication.status === 'SCHEDULED'
 
   /** Runs a change; afterwards the lists and this page read again. A failure keeps the confirmation open. */
@@ -146,7 +140,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
             <Eye aria-hidden />{t('preview.open')}
           </DropdownMenuItem>
           {shareable && (
-            <DropdownMenuItem data-testid="publication-share" onSelect={() => void copyShareLink(id, language, t)}>
+            <DropdownMenuItem data-testid="publication-share" onSelect={() => void copyShareLink(id, t)}>
               <Link2 aria-hidden />{t('publishing.actions.share')}
             </DropdownMenuItem>
           )}
@@ -193,9 +187,7 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
           () => navigate(PUBLICATIONS_PATH))} />
       {copying && <CopyDialog publication={publication} open onOpenChange={setCopying} />}
       {showingQr && (
-        <PublicationQrDialog publicationId={id} language={language} languages={publication.languages}
-          names={Object.fromEntries(Object.entries(publication.translations).map(([l, texts]) => [l, texts?.name]))}
-          name={publication.name} open
+        <PublicationQrDialog publicationId={id} name={publication.name} open
           onOpenChange={setShowingQr} />
       )}
     </div>

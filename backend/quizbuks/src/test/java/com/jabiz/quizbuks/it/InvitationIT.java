@@ -103,8 +103,7 @@ class InvitationIT extends InboxItSupport {
     }
 
     static final Pattern LINK = Pattern.compile(
-        "https://quizbuks\\.example\\.com/taker/auth/email-link\\?entry=app&token=([A-Za-z0-9_-]+)&to=([^)\\s&]*)"
-            + "&lang=([a-z]{2})");
+        "https://quizbuks\\.example\\.com/taker/auth/email-link\\?entry=app&token=([A-Za-z0-9_-]+)&to=([^)\\s&]*)");
     static final Pattern UNSUBSCRIBE = Pattern.compile(
         "https://quizbuks\\.example\\.com/taker/mail/unsubscribe\\?token=([A-Za-z0-9_.-]+)");
 
@@ -306,8 +305,8 @@ class InvitationIT extends InboxItSupport {
         Matcher link = LINK.matcher(mail);
         assertThat(link.find()).isTrue();
         assertThat(link.group(2)).isEqualTo("%2Ftaker%2Fp%2F" + publicationId);
-        // Q59b: the quiz's language (made by a request in English), which the app takes for someone new to it.
-        assertThat(link.group(3)).isEqualTo("en");
+        // The link carries no language (the rule of 2026-12-14: the app follows the Taker's interface language).
+        assertThat(mail).doesNotContain("&lang=");
         // Nothing waits any more: the job has nothing to do.
         assertThat(runMailJob().items().selected()).isZero();
 
