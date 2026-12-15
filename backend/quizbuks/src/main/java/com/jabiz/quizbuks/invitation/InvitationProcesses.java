@@ -615,15 +615,13 @@ public final class InvitationProcesses {
             EntityInstance sponsor = Invitations.first(ctx, SPONSOR);
             return sponsor == null || sponsor.get("company") == null ? "" : sponsor.get("company");
         });
-        // Q73b: the invitation is in the publication's main language (its card's `language`, the link's ?lang=).
+        // Q73b: the invitation is in the publication's main language (its card's `language`).
         params.put("publicationName", ctx -> mainText(Invitations.first(ctx, CARD), PublicationLanguages.NAME));
         params.put("quizTitle", ctx -> mainText(Invitations.first(ctx, CARD), PublicationLanguages.QUIZ_TITLE));
         params.put("maxReward", ctx -> MailValues.amount(Invitations.first(ctx, CARD).get("maxReward")));
         params.put("endAt", ctx -> values.time(Invitations.first(ctx, CARD).get("endAt")));
         params.put("entry", ctx -> ENTRY);
         params.put("to", ctx -> returnPath(appPath, Invitations.first(ctx, LIST).get("publicationId")));
-        // Q59b: the quiz's language, which the app takes for someone new to it (the link's ?lang=).
-        params.put("lang", ctx -> Invitations.first(ctx, CARD).get("language"));
         return params;
     }
 

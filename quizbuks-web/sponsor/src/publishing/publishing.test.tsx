@@ -1809,7 +1809,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
   it('shows the share link and the QR code on its tab, as in the dialog', async () => {
     await open('/publications/p1/share')
     expect(await screen.findByTestId('publication-share-panel')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('publication-qr-link')).toHaveTextContent(shareLink('p1', 'zh')))
+    await waitFor(() => expect(screen.getByTestId('publication-qr-link')).toHaveTextContent(shareLink('p1')))
     expect(await screen.findByTestId('publication-qr-image')).toBeInTheDocument()
     expect(screen.getByTestId('publication-qr-poster')).toBeEnabled()
     expect(screen.queryByTestId('publication-qr-dialog')).toBeNull()
@@ -1860,9 +1860,9 @@ describe('a submitted publication', () => {
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-more'))
     await userEvent.click(await screen.findByTestId('publication-share'))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/taker/p/p1?lang=zh`))
-    expect(shareLink('a b', null, 'https://quizbuks.com')).toBe('https://quizbuks.com/taker/p/a%20b')
-    expect(shareLink('a b', 'zh', 'https://quizbuks.com')).toBe('https://quizbuks.com/taker/p/a%20b?lang=zh')
+    // The rule of 2026-12-14: the page is in the visitor's interface language, so the link carries none.
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/taker/p/p1`))
+    expect(shareLink('a b', 'https://quizbuks.com')).toBe('https://quizbuks.com/taker/p/a%20b')
   })
 
   it('shows the QR code of a live publication with its link, and saves the poster (Q21)', async () => {
@@ -1884,9 +1884,9 @@ describe('a submitted publication', () => {
     const dialog = await screen.findByTestId('publication-qr-dialog')
     const image = await within(dialog).findByTestId('publication-qr-image')
     expect(decodeURIComponent(image.getAttribute('src')!.split(',')[1]))
-      .toBe(`<svg>${window.location.origin}/taker/p/p1?lang=zh</svg>`)
+      .toBe(`<svg>${window.location.origin}/taker/p/p1</svg>`)
     expect(image).toHaveAccessibleName('QR code leading to Coffee week')
-    expect(within(dialog).getByTestId('publication-qr-link')).toHaveTextContent(`${window.location.origin}/taker/p/p1?lang=zh`)
+    expect(within(dialog).getByTestId('publication-qr-link')).toHaveTextContent(`${window.location.origin}/taker/p/p1`)
 
     await userEvent.click(within(dialog).getByTestId('publication-qr-poster'))
     await waitFor(() => expect(saved).toEqual(['Coffee week poster.png']))
@@ -1896,7 +1896,7 @@ describe('a submitted publication', () => {
     await waitFor(() => expect(saved).toEqual(['Coffee week poster.png', 'Coffee week QR.svg', 'Coffee week QR.png']))
   })
 
-  it('shares the link in each language the publication offers, its name in it (Q73b)', async () => {
+  it('shares one link with no language, whatever languages the publication offers (rule of 2026-12-14)', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => null)
     server({ publication: { ...DRAFT, status: 'LIVE', revision: 6, languages: 'zh,ja',
       translations: JSON.stringify({ ja: { name: { text: 'コーヒー週間', hash: 'h' } } }) } })
@@ -1904,11 +1904,8 @@ describe('a submitted publication', () => {
     render(<App />)
     await userEvent.click(await screen.findByTestId('publication-qr'))
     const dialog = await screen.findByTestId('publication-qr-dialog')
-    expect(within(dialog).getByTestId('publication-qr-link')).toHaveTextContent('/taker/p/p1?lang=zh')
-    await userEvent.click(within(within(dialog).getByTestId('publication-qr-language'))
-      .getByRole('radio', { name: '日本語' }))
-    expect(within(dialog).getByTestId('publication-qr-link')).toHaveTextContent('/taker/p/p1?lang=ja')
-    expect(await within(dialog).findByTestId('publication-qr-image')).toHaveAccessibleName('QR code leading to コーヒー週間')
+    expect(within(dialog).getByTestId('publication-qr-link').textContent).toMatch(/\/taker\/p\/p1$/)
+    expect(within(dialog).queryByTestId('publication-qr-language')).toBeNull()
   })
 
   it('offers no share link for a paused publication', async () => {

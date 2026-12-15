@@ -86,7 +86,7 @@ test.describe('in China', () => {
   test('shows Chinese only; a mailed link\'s language and the switch choose another', async ({ page }) => {
     await page.goto(`${base}/taker/`)
     expect(await shown(page)).toEqual(['zh'])
-    // A shared quiz's ?lang= is its content's language, not the page's (2026-12-13); a mail's ?ui= is.
+    // An old link's ?lang= chooses nothing (the rule of 2026-12-14); a mail's ?ui= is the page's language.
     await page.goto(`${base}/taker/p/x?lang=en`)
     expect(await shown(page)).toEqual(['zh'])
     await page.goto(`${base}/taker/p/x?ui=en`)

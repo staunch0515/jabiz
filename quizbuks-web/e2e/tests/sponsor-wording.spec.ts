@@ -200,6 +200,15 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
       await expect(page.getByTestId('editor-outline')).toBeVisible({ visible: width > 1024 })
     })
 
+    // The share tab (rule of 2026-12-14): one link with no language, and no choice of the link's language.
+    await page.goto(`/sponsor/publications/${shop.counter}/share`)
+    const shareLinkText = page.getByTestId('publication-share-panel').getByTestId('publication-qr-link')
+    await expect(shareLinkText).toHaveText(new RegExp(`/taker/p/${shop.counter}$`))
+    await expect(page.getByTestId('publication-qr-language')).toHaveCount(0)
+    await shots(page, 'S12-share', async () => {
+      await expect(page.getByTestId('publication-share-panel').getByTestId('publication-qr-image')).toBeVisible()
+    })
+
     // S12 (Kudos): counted against the budget, not in copies.
     await page.goto(`/sponsor/publications/${shop.kudos}`)
     await expect(page.getByTestId('live-prizes')).toContainText('学分已发出')
