@@ -102,6 +102,33 @@ class DigitalPrizeIT extends PlayItSupport {
             .stream().map(row -> (String) row.get("s")).toList();
     }
 
+    /**
+     * 2026-12-16: a live digital prize of a Sponsor with an empty Kudos wallet was listed as 「钱包余额不足」. Only
+     * Kudos the platform pays come from the wallet; a prize is never short of it, on the Sponsor's list and the
+     * administrators' alike (as the feed already starts it).
+     */
+    @Test
+    void aLiveDigitalPrizeIsNeverShortOfTheKudosWallet() {
+        String sponsor = newSponsor("s-q33-not-short");
+        String sponsorToken = sponsorToken(sponsor);
+        allowDigital(sponsor);
+        Map<String, Object> save = complete(version(sponsorToken, "Not short quiz"), "Not short week",
+            clock.instant(), clock.instant().plus(Duration.ofDays(7)));
+        save.putAll(digital(DigitalDelivery.SHARED, "A month of Premium"));
+        save.put("digitalContent", LINK);
+        String publicationId = (String) run("QB_PUBLICATION_SAVE", sponsorToken, save).get("publicationId");
+        assertThat(submit(sponsorToken, publicationId)).containsEntry("status", "LIVE");
+        assertThat(rows("qb.sponsor.publications", sponsorToken, Map.of()))
+            .filteredOn(row -> publicationId.equals(row.get("publicationId")))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("fundsShort", false));
+        String finance = TestTokens.bearer(tokens, "q33-finance",
+            com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.ADMIN_FINANCE).permissions()
+                .toArray(String[]::new));
+        assertThat(items("qb.admin.publication-funds", finance, body("filters", List.of(body("field",
+            "publicationId", "op", "eq", "value", publicationId)), "limit", 10)))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("fundsShort", false));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void aSharedPrizeIsSealedHandedToEveryWinnerAtOnceShownAndConfirmed() {
