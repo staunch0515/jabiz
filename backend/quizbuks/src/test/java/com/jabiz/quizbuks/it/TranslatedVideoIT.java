@@ -42,14 +42,20 @@ class TranslatedVideoIT extends PlayItSupport {
             "title", "中文", "url", ZH, "watchToAnswer", true, "durationSec", 189)).get("itemId");
         Map<String, Object> q1 = run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "法国的首都？",
             "points", 2, "options", List.of(body("text", "巴黎", "correct", true), body("text", "里昂"))));
+        Map<String, Object> q2 = run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "日本的首都？",
+            "points", 3, "options", List.of(body("text", "东京", "correct", true), body("text", "大阪"))));
         List<String> o1 = (List<String>) q1.get("partIds");
+        List<String> o2 = (List<String>) q2.get("partIds");
         run("QB_QUIZ_LANGUAGES_SET", token, body("quizId", quizId, "languages", List.of("ja")));
         run("QB_TRANSLATION_SAVE", token, body("quizId", quizId, "language", "ja", "entries", List.of(
             body("key", ContentLanguages.TITLE, "text", "ドライヤー"),
             body("key", ContentLanguages.INTRO, "text", "二問。"),
             body("key", ContentLanguages.stem(q1.get("itemId")), "text", "フランスの首都は？"),
             body("key", ContentLanguages.optionText(o1.get(0)), "text", "パリ"),
-            body("key", ContentLanguages.optionText(o1.get(1)), "text", "リヨン"))));
+            body("key", ContentLanguages.optionText(o1.get(1)), "text", "リヨン"),
+            body("key", ContentLanguages.stem(q2.get("itemId")), "text", "日本の首都は？"),
+            body("key", ContentLanguages.optionText(o2.get(0)), "text", "東京"),
+            body("key", ContentLanguages.optionText(o2.get(1)), "text", "大阪"))));
         run("QB_MATERIAL_SAVE", token, body("quizId", quizId, "kind", "VIDEO_LINK", "title", "日语", "url", JA,
             "variantOf", base, "language", "ja"));
         Map<String, Object> version = run("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quizId));
