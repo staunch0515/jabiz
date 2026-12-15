@@ -158,6 +158,25 @@ describe('the start page (Q121b, board ②)', () => {
     expect(rows[2]).toHaveAttribute('data-none', 'true')
   })
 
+  it('says 「1 point」 in English when the pass mark is 1, 「2 points」 at 2; zh and ja are unchanged', async () => {
+    const pass = async (lang: 'zh' | 'ja' | 'en', passScore: number) => {
+      await changeLanguage(lang)
+      cleanup()
+      page({ ...VIEW, passScore, fullScore: 2 })
+      return screen.getByTestId('detail-rule-pass').textContent
+    }
+    try {
+      expect(await pass('en', 1)).toContain('1 point (out of 2)')
+      expect(await pass('en', 2)).toContain('2 points (out of 2)')
+      expect(await pass('zh', 1)).toContain('1 分（满分 2）')
+      expect(await pass('zh', 2)).toContain('2 分（满分 2）')
+      expect(await pass('ja', 1)).toContain('1 点（満点 2）')
+      expect(await pass('ja', 2)).toContain('2 点（満点 2）')
+    } finally {
+      await changeLanguage('zh')
+    }
+  })
+
   it('has the rules: the questions, the pass mark, the time limit and one try', () => {
     page()
     expect(screen.getByTestId('detail-rule-questions')).toHaveTextContent('题目5 题，题目与选项都乱序，每题 20 分')

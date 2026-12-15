@@ -347,7 +347,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     [t('start.rules.questions'), questions.join(t('start.rules.join')), 'detail-rule-questions'],
     ...(survey ? [] : [[t('start.rules.pass'), t('start.rules.passOf', {
       // S-4 (A14): a quiz draft's preview shows the pass mark of its latest publication; '–' only when it has none.
-      pass: draft && !(Number(p.passScore) > 0) ? '–' : p.passScore, full: p.fullScore }),
+      pass: draft && !(Number(p.passScore) > 0) ? '–' : p.passScore, full: p.fullScore,
+      // English says 「1 point」: the count picks the form; '–' passes none and keeps the plain key.
+      ...(draft && !(Number(p.passScore) > 0) ? {} : { count: Number(p.passScore) }) }),
       'detail-rule-pass'] as [string, ReactNode, string]]),
     [t('start.rules.time'), t('start.rules.timeOf', { time: duration(p.timeLimitSec) }), 'detail-rule-time'],
     // Q126 (㉕+): a quiz that may be tried again after a fail says so in place of one per person.
