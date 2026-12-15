@@ -870,8 +870,7 @@ export const publishingEn = {
         issuedAt: 'Handed out',
         revokedAt: 'Taken back',
         none: 'No codes yet.',
-        noneText: 'Once you import codes, they show here.',
-        import: 'Import codes',
+        noneText: 'Once you load codes, one is handed out each time a Taker passes.',
       },
     },
     stale: {
@@ -1742,9 +1741,8 @@ export const publishingZh: typeof publishingEn = {
         loadedAt: '加载时间',
         issuedAt: '发出时间',
         revokedAt: '撤回时间',
-        none: '还没有兑换码。',
-        noneText: '导入兑换码后，它们会出现在这里。',
-        import: '导入兑换码',
+        none: '还没有码。',
+        noneText: '加载码后，学者合格时自动发出一个。',
       },
     },
     stale: {
@@ -2616,8 +2614,7 @@ export const publishingJa: typeof publishingEn = {
         issuedAt: '渡した日時',
         revokedAt: '取り消し日時',
         none: 'コードはまだありません。',
-        noneText: 'コードを取り込むと、ここに表示されます。',
-        import: 'コードを取り込む',
+        noneText: 'コードを読み込むと、テイカーが合格するたびに1つずつ自動で渡されます。',
       },
     },
     stale: {

@@ -1589,7 +1589,7 @@ describe('digital prizes (Q33)', () => {
     expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
   })
 
-  it('S8e: an empty code pool is the card alone, its button to the box the codes go in', async () => {
+  it('S8e: an empty code pool is the card alone, two sentences and no button (the 加载码 form above stays)', async () => {
     server({
       publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'POOL', digitalDescription: 'A coffee voucher',
         maxWinners: 2 },
@@ -1601,13 +1601,14 @@ describe('digital prizes (Q33)', () => {
     const pool = await screen.findByTestId('digital-pool')
     const empty = await within(pool).findByTestId('digital-pool-empty')
     expect(within(empty).getByTestId('empty-title')).toHaveTextContent('No codes yet.')
-    expect(within(empty).getByTestId('empty-text')).toHaveTextContent('Once you import codes, they show here.')
+    expect(within(empty).getByTestId('empty-text')).toHaveTextContent(
+      'Once you load codes, one is handed out each time a Taker passes.')
+    expect(within(empty).queryByRole('button')).toBeNull()
+    expect(within(pool).getByTestId('digital-pool-load')).toBeInTheDocument()
     // No header row, no table / cards switch, no count and no pages.
     expect(within(pool).queryByRole('table')).toBeNull()
     expect(within(pool).queryByRole('columnheader')).toBeNull()
     expect(within(pool).queryByRole('navigation')).toBeNull()
-    await userEvent.click(within(empty).getByTestId('digital-pool-empty-import'))
-    expect(within(pool).getByTestId('digital-pool-lines')).toHaveFocus()
   })
 
   it('shows the code pool of a pooled prize: loads codes, lists their hints and takes the unused back', async () => {

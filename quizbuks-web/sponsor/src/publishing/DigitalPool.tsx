@@ -180,11 +180,10 @@ export function DigitalPoolSection({ publicationId, status, mode = 'own' }: {
         <PageState kind="error" description={problemText(list.error)}
           action={<Button variant="outline" onClick={() => void list.refetch()}>{tQb('retry')}</Button>} />
       ) : list.data?.total === 0 ? (
-        // S8e: an empty pool is the card alone: no header row, no table / cards switch, no count and no pages.
+        // S8e: an empty pool is the card alone (no header row, no table / cards switch, no count and no pages) and has
+        // no button: the 加载码 form above is the way to fill it (the requester, 2026-12-16).
         <EmptyState testId="digital-pool-empty" title={t('publishing.digital.pool.none')}
-          description={mode === 'watch' ? undefined : t('publishing.digital.pool.noneText')}
-          action={mode === 'watch' ? undefined : { label: t('publishing.digital.pool.import'),
-            testId: 'digital-pool-empty-import', onClick: () => document.getElementById(`${id}-lines`)?.focus() }} />
+          description={mode === 'watch' ? undefined : t('publishing.digital.pool.noneText')} />
       ) : (
         <DataTable label={t('publishing.digital.pool.title')} columns={columns} data={list.data?.items ?? []}
           storageKey="qb.sponsor.digital-pool" getRowId={(row) => row.codeId} loading={list.isPending} stale={list.isPlaceholderData}
