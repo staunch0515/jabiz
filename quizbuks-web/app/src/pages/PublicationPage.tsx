@@ -116,6 +116,14 @@ export function EntryFeeStart({ fee, disabled, busy, describedBy, onStart, class
 }
 
 /**
+ * ⑦c ②: every place of the prize is taken (the reward card says 奖品已发完). The quiz can still be answered, only
+ * without this reward, which a line above the start says.
+ */
+export function prizesGone(p: Pick<PublicationView, 'winners' | 'maxWinners'>): boolean {
+  return typeof p.maxWinners === 'number' && typeof p.winners === 'number' && p.winners >= p.maxWinners
+}
+
+/**
  * What the caller can do, under the rules (board ②): start the challenge, continue the attempt in progress, see their
  * result, or why not now. Q121b (the requester, 2026-12): no language to choose (the start sends the page's language)
  * and no video to watch first; how much of a video was played is still sent with the start, recorded only (Q75).
@@ -190,14 +198,21 @@ function Action({ publication, country, official }: { publication: PublicationVi
       </>
     )
   } else if (publication.canStart) {
-    action = fee > 0
-      ? <EntryFeeStart fee={fee} disabled={start.isPending} busy={start.isPending} onStart={begin} className={start50} />
-      : (
-        <Button className={start50} disabled={start.isPending} aria-busy={start.isPending || undefined}
-          data-testid="detail-start" onClick={begin}>
-          {t('detail.start')}
-        </Button>
-      )
+    action = (
+      <>
+        {prizesGone(publication) && (
+          <p className="text-muted-foreground text-center text-[14px]" data-testid="detail-prizes-gone">{t('detail.prizesGone')}</p>
+        )}
+        {fee > 0
+          ? <EntryFeeStart fee={fee} disabled={start.isPending} busy={start.isPending} onStart={begin} className={start50} />
+          : (
+            <Button className={start50} disabled={start.isPending} aria-busy={start.isPending || undefined}
+              data-testid="detail-start" onClick={begin}>
+              {t('detail.start')}
+            </Button>
+          )}
+      </>
+    )
   } else if (!publication.matched) {
     // Q47: aimed at people the caller's profile does not (yet) say they are.
     bar = false
