@@ -6,7 +6,7 @@ import { APP } from '../../messages'
 import type { Country } from '../../qb/api'
 import { textIn } from '../../qb/text'
 import '../account/messages'
-import { byLetter, latinLetter, matches, pinyinLetter } from './letters'
+import { byLetter, kanaRow, latinLetter, matches, pinyinLetter, rowLabel } from './letters'
 import { PickRow, PickSection, PickSheet } from './PickSheet'
 
 /** The countries most takers live in, under "Common" (board ㉟c: Japan and the US after the guessed China). */
@@ -17,10 +17,32 @@ export function countryName(country: Country, language: string): string {
   return textIn(country.name, language, 'en') || country.code
 }
 
-/** A country's letter in the list: its pinyin's in Chinese, its English name's otherwise. */
+/**
+ * The readings of the countries whose Japanese name starts with kanji (`countries.txt`, which QB_SETUP loads; the test
+ * checks every such name has one here). A name in katakana is its own reading.
+ */
+export const JA_READINGS: Readonly<Record<string, string>> = {
+  AQ: 'なんきょく', CF: 'ちゅうおうあふりかきょうわこく', CN: 'ちゅうごく', EH: 'にしさはら', GQ: 'せきどうぎにあ',
+  HK: 'ちゅうごくほんこん', JP: 'にほん', KP: 'きたちょうせん', KR: 'かんこく', MK: 'きたまけどにあ',
+  MP: 'きたまりあなしょとう', SS: 'みなみすーだん', TL: 'ひがしてぃもーる', TW: 'ちゅうごくたいわん',
+  UM: 'がっしゅうこくりょうゆうしょうりとう', ZA: 'みなみあふりか',
+}
+
+/** How a country's name is read in Japanese: given for a name in kanji, the name itself otherwise. */
+export function japaneseReading(country: Country): string {
+  return JA_READINGS[country.code] ?? country.name.ja ?? country.name.en ?? country.code
+}
+
+/** A country's letter in the list: its pinyin's in Chinese, its kana row in Japanese, its English name's otherwise. */
 export function countryLetter(country: Country, language: string): string {
-  return language.startsWith('zh') && country.name.zh
-    ? pinyinLetter(country.name.zh) : latinLetter(country.name.en ?? country.code)
+  if (language.startsWith('zh') && country.name.zh) return pinyinLetter(country.name.zh)
+  if (language.startsWith('ja') && country.name.ja) return kanaRow(japaneseReading(country))
+  return latinLetter(country.name.en ?? country.code)
+}
+
+/** What the list is ordered by within a letter: the reading in Japanese, the shown name otherwise. */
+function countryOrder(country: Country, language: string): string {
+  return language.startsWith('ja') && country.name.ja ? japaneseReading(country) : countryName(country, language)
 }
 
 /**
@@ -42,7 +64,7 @@ export function CountrySheet({ open, onOpenChange, countries, value, onChoose }:
     const { languages, timeZone } = browserHints()
     return guessCountry(languages, timeZone, new Set(byCode.keys()))
   }, [byCode])
-  const groups = useMemo(() => byLetter(countries, (c) => countryLetter(c, language), (c) => countryName(c, language),
+  const groups = useMemo(() => byLetter(countries, (c) => countryLetter(c, language), (c) => countryOrder(c, language),
     language), [countries, language])
   const found = search.trim()
     ? countries.filter((country) => country.code.toLowerCase() === search.trim().toLowerCase()
@@ -81,7 +103,7 @@ export function CountrySheet({ open, onOpenChange, countries, value, onChoose }:
           </div>
           {groups.map((group) => (
             <div key={group.letter} data-testid={`country-letter-${group.letter}`}>
-              <PickSection letter={group.letter}>{group.letter}</PickSection>
+              <PickSection letter={group.letter}>{rowLabel(group.letter)}</PickSection>
               {group.items.map((country) => row(country, group.letter))}
             </div>
           ))}

@@ -517,7 +517,9 @@ function CityPicker({ label, chosen, disabled, onPick }: { label: string; chosen
 }
 
 /** Q119p (S11): 「现在满足条件的学者 约 640 人」, counted by itself after each save: "fewer than 20", or about N. */
-export function AudienceCountLine({ count, pending, failed, onRetry }: { count: AudienceCount | null; pending: boolean
+export function AudienceCountLine({ count, pending, failed, onRetry, label }: { count: AudienceCount | null; pending: boolean
+  /** 需求方 2026-12-15 (S11): 「现在满足条件、用中文或日文的学者」 when it offers fewer than all three languages. */
+  label?: string
   /** P30 (S11-3, ⑦d): the last count failed (and none is under way): say so, with 「重试」, never 「正在统计…」 forever. */
   failed?: boolean
   onRetry?: () => void }) {
@@ -525,7 +527,7 @@ export function AudienceCountLine({ count, pending, failed, onRetry }: { count: 
   if (failed && !pending) {
     return (
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="audience-count">
-        <span>{t('publishing.audience.countNow')}</span>
+        <span>{label ?? t('publishing.audience.countNow')}</span>
         <span role="alert" className="text-destructive font-semibold" data-testid="audience-count-failed">
           {t('publishing.audience.countFailed')}</span>
         {onRetry && (
@@ -537,7 +539,7 @@ export function AudienceCountLine({ count, pending, failed, onRetry }: { count: 
   }
   return (
     <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" data-testid="audience-count">
-      <span>{t('publishing.audience.countNow')}</span>
+      <span>{label ?? t('publishing.audience.countNow')}</span>
       <span role="status" className="text-primary text-2xl font-extrabold" data-testid="audience-count-result">
         {pending || count == null ? t('publishing.audience.counting') : count.count == null
           ? t('publishing.audience.fewer', { n: count.fewerThan ?? 20 })

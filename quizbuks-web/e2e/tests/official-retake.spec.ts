@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 import { boardShot } from './boards'
+import { query } from './content'
 import { reviewerFor } from './operators'
 import { fundedSponsor, taker, untilLive } from './play'
 import { publicationOf } from './publishing'
@@ -24,6 +25,8 @@ test.afterEach(async () => {
 
 const OFFICIAL_OWNER = 'qb.achievement.official-owner'
 const NAME = '平台规则入门'
+const EN_NAME = 'Platform rules: the basics'
+const EN_VIDEO = 'The platform in three minutes'
 
 /** A map of one node, 平台规则入门, which passing the study quiz lights (a quiz bound to a node may give nothing). */
 async function studyMap(request: APIRequestContext, token: string) {
@@ -45,20 +48,36 @@ async function studyMap(request: APIRequestContext, token: string) {
  * Five questions of ten points, 40 of 50 to pass, a video to watch again, and no reward of any kind: every tier 0,
  * bound to the map's node (what passing gives); a budget is required but never spent.
  */
-async function studyQuiz(request: APIRequestContext, token: string) {
+async function studyQuiz(request: APIRequestContext, token: string, english = false) {
   const map = await studyMap(request, token)
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: NAME, language: 'zh',
     intro: '用五道题认识平台的基本规则：知识问答、学分与奖品。', timeLimitSec: 300, shuffleQuestions: false })
   const quizId = quiz.quizId as string
-  await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '三分钟看懂平台',
+  const video = await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '三分钟看懂平台',
     url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 185 })
   for (let no = 1; no <= 5; no++) {
     await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 10,
       options: [{ text: '对', correct: true }, { text: '错' }] })
   }
+  if (english) {
+    // Translated in full into English: the questions "Question N", the options True and False.
+    await run(request, token, 'QB_QUIZ_LANGUAGES_SET', { quizId, languages: ['en'] })
+    const entries: { key: string; text: string }[] = [{ key: 'quiz.title', text: EN_NAME },
+      { key: 'quiz.intro', text: 'Five questions on the platform\'s rules.' }]
+    for (const row of await query(request, token, 'qb.sponsor.quiz-translations', { quizId, language: 'en' })) {
+      entries.push({ key: `question:${String(row.questionId)}.stem`, text: `Question ${String(row.stem).replace(/\D/g, '')}` })
+      const options = (typeof row.options === 'string' ? JSON.parse(row.options) : row.options) as { optionId: string }[]
+      options.forEach((option, i) => entries.push({ key: `option:${option.optionId}.text`, text: i === 0 ? 'True' : 'False' }))
+    }
+    await run(request, token, 'QB_TRANSLATION_SAVE', { quizId, language: 'en', entries })
+    // The video's English version (a material's language version, D-Q73-5).
+    await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: EN_VIDEO,
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', variantOf: video.itemId, language: 'en' })
+  }
   const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
   const now = Date.now()
   const saved = await run(request, token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId, name: NAME,
+    ...(english ? { languages: ['zh', 'en'], translations: { en: { name: EN_NAME } } } : {}),
     regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
     endAt: new Date(now + 30 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 40, budgetCap: 1_000,
     maxWinners: 100_000, treeId: map.treeId, treeNodeId: map.nodeId,
@@ -148,5 +167,52 @@ test.describe('the official study quiz tried again (Q126), at 390 px in Chinese'
     await page.goto(`/taker/p/${publicationId}`)
     await expect(page.getByTestId('detail-answered')).toBeVisible()
     await expect(page.getByTestId('detail-retake')).toHaveCount(0)
+  })
+})
+
+/*
+ * The requester's rule (main session 2026-12-15, found on staging): once the interface language is chosen, everything
+ * follows it. A fail in Chinese, the interface switched to English: the page and the next round are in English, not in
+ * the failed attempt's Chinese.
+ */
+test.describe('再挑战 in the language chosen since', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 393, height: 852 }, hasTouch: true })
+
+  test('a retake is shown and started in the interface language now, not the failed attempt\'s', async ({ page, request }) => {
+    test.setTimeout(300_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const official = await fundedSponsor(request, '好好学习吧')
+    const publicationId = await studyQuiz(request, official.token, true)
+    restore = await rememberParams(request, [{ key: OFFICIAL_OWNER, absent: crypto.randomUUID() }])
+    const owner = String((await publicationOf(request, official.token, publicationId)).publisherId)
+    await setControlledParam(request, OFFICIAL_OWNER, owner, { type: 'text', maxLength: 36 })
+    const me = await taker(request, 'Retake language')
+    await untilLive(request, me.token, publicationId)
+    await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
+      body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
+
+    await signIn(page, '/taker/', me.email)
+    await page.goto(`/taker/p/${publicationId}`)
+    await expect(page.getByText(NAME).first()).toBeVisible()
+    await page.getByTestId('detail-start').click()
+    await answer(page, 3)
+    await expect(page.getByTestId('result-retake-start')).toHaveText('再挑战')
+
+    // The interface in English from now on.
+    await page.goto('/taker/account/language')
+    await page.getByTestId('language-en').click()
+    await expect(page.getByTestId('language-en')).toHaveAttribute('data-state', 'checked')
+
+    await page.goto(`/taker/p/${publicationId}`)
+    await expect(page.getByTestId('detail-retake')).toHaveText('Challenge again')
+    await expect(page.getByText(EN_NAME).first()).toBeVisible()
+    await expect(page.getByText(NAME)).toHaveCount(0)
+    await expect(page.getByText(EN_VIDEO).first()).toBeVisible()
+    await expect(page.getByText('三分钟看懂平台')).toHaveCount(0)
+    await boardShot(page, 'Retake in the language chosen since (393)', 'RetakeLanguage-393.png')
+
+    await page.getByTestId('detail-retake').click()
+    await expect(page).toHaveURL(/\/play\/[^/]+$/)
+    await expect(page.getByTestId('play-question')).toContainText('Question 1')
   })
 })

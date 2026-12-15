@@ -237,6 +237,25 @@ describe('the check section as board S11c draws it (P29b)', () => {
     expect(within(audience()).queryByTestId('check-recap-row-figure-placeholder')).toBeNull()
   })
 
+  it('writes the grey line for the languages missing under who can answer, after its figure (需求方 2026-12-15, S11c)', async () => {
+    await i18next.changeLanguage('zh')
+    const audience = () => document.querySelector<HTMLElement>('[data-testid="check-recap-row"][data-section="audience"]')!
+    // S11c's 另一种: only Chinese offered.
+    show({ recap: { ...RECAP, audience: '按条件 4 条：居住在日本或中国 · 20–45 岁 · 兴趣有茶或旅行 · 每周喝茶至少 3 次 · 用中文的学者' },
+      figures: { audience: { pending: false, text: '现在约 640 人' } },
+      notes: { audience: '用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。' } })
+    expect(within(audience()).getByTestId('check-recap-row-text').parentElement).toHaveTextContent(
+      '按条件 4 条：居住在日本或中国 · 20–45 岁 · 兴趣有茶或旅行 · 每周喝茶至少 3 次 · 用中文的学者 · 现在约 640 人')
+    const note = within(audience()).getByTestId('check-recap-row-note')
+    expect(note).toHaveTextContent(/^用日文、英文的学者看不到：加上这两种语言的版本就能看到（在顶上切到日本語、English 写）。$/)
+    expect(note).toHaveClass('text-muted-foreground')
+    expect(note.querySelector('a, button')).toBeNull()
+    cleanup()
+    // All three offered: no grey line.
+    show({ notes: { audience: null } })
+    expect(within(audience()).queryByTestId('check-recap-row-note')).toBeNull()
+  })
+
   it('draws grey rows while the check has not answered, never 「还没设」', async () => {
     await i18next.changeLanguage('zh')
     show({ loading: true })
