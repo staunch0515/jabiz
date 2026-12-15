@@ -196,11 +196,6 @@ public final class TakerTextExceptions {
             "app/tree.sql:92"),
         Map.entry("qb.app.trees | QbSponsor.company | ORIGINAL | QbSponsor.company",
             "app/trees.sql:62"),
-        // Whole on the branch's base as well: the official-owner column (removed) hid these two from the check.
-        Map.entry("qb.app.trees | description | WHOLE | QbTreeVersion.description",
-            "app/trees.sql:66"),
-        Map.entry("qb.app.trees | name | WHOLE | QbTreeVersion.name",
-            "app/trees.sql:66"),
         Map.entry("qb.public.certificate-earned | :language | LANGUAGE_PARAM | :language",
             "public/certificate-earned.sql:67"),
         Map.entry("qb.public.certificate-earned | nodeName | WHOLE | QbTreeNodeDef.name",
