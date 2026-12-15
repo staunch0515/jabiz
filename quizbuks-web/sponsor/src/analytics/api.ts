@@ -210,6 +210,11 @@ export interface Overview {
   starts: number
   completions: number
   passes: number
+  /**
+   * The Takers who passed it, live from the counter every page reads (2026-12-15, one-source audit §2.1); the other
+   * counts and the rates are the job's snapshot.
+   */
+  passed: number
   winners: number
   spent: string
   inProgress: number
@@ -255,6 +260,7 @@ export function toOverview(row: Row): Overview {
     starts: num(row.starts),
     completions: num(row.completions),
     passes: num(row.passes),
+    passed: num(row.passed),
     winners: num(row.winners),
     spent: amount(row.spent),
     inProgress: num(row.inProgress),
@@ -307,7 +313,8 @@ export function funnelOf(o: Overview): FunnelStage[] {
     { key: 'starts', count: o.starts, rate: o.viewToStart, largestDrop: o.largestDrop === 'VIEW_START' },
     { key: 'completions', count: o.completions, rate: o.startToComplete,
       largestDrop: o.largestDrop === 'START_COMPLETE' },
-    { key: 'passes', count: o.passes, rate: o.completeToPass, largestDrop: o.largestDrop === 'COMPLETE_PASS' },
+    // The Takers who passed, live (as every page says it); the rate is the snapshot's.
+    { key: 'passes', count: o.passed, rate: o.completeToPass, largestDrop: o.largestDrop === 'COMPLETE_PASS' },
   ]
 }
 

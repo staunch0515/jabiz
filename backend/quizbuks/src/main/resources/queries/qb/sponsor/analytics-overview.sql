@@ -4,9 +4,10 @@ description: >-
   One of the sponsor's publications in figures (M-40, M-41, M-43) - first views, starts, completions, passes, winners,
   Kudos spent, the completion rate, the average time and the timeouts (only over the minimum group), the funnel with
   its largest drop, and the App's recent completion counts
-entities: [QbPublicationCard, QbAnalyticsCursor, QbPublicationStats, QbStatsRun, SysParam]
+entities: [QbPublicationCard, QbPublicationCounter, QbAnalyticsCursor, QbPublicationStats, QbStatsRun, SysParam]
 datasets:
   QbPublicationCard: urn:jabiz:dataset:sponsor:QbPublicationCard
+  QbPublicationCounter: urn:jabiz:dataset:default:QbPublicationCounter
   QbAnalyticsCursor: urn:jabiz:dataset:default:QbAnalyticsCursor
   QbPublicationStats: urn:jabiz:dataset:default:QbPublicationStats
   QbStatsRun: urn:jabiz:dataset:default:QbStatsRun
@@ -21,6 +22,7 @@ results:
   starts:           { kind: { type: numeric, precision: 12, scale: 0 } }
   completions:      { kind: { type: numeric, precision: 12, scale: 0 } }
   passes:           { kind: { type: numeric, precision: 12, scale: 0 } }
+  passed:           { kind: { type: numeric, precision: 12, scale: 0 } }
   winners:          { kind: { type: numeric, precision: 12, scale: 0 } }
   spent:            { kind: { type: monetary, currency: JPY, scale: 0 } }
   inProgress:       { kind: { type: numeric, precision: 12, scale: 0 } }
@@ -60,6 +62,9 @@ permissions: [qb.stats.read]
 -- never below 3, as in every analytics template. The App's four windows are its own counts (qb_publication_stats),
 -- shown beside the trend as they are. zone is the deployment's (recorded by the job; UTC before its first run): the
 -- page shows the times in it and says so.
+-- passed (2026-12-15, one-source audit §2.1) is the one exception: the Takers who passed it, read from the live
+-- counter as every other page reads it (the Sponsor's rows already show it live), so that the start page, the figures
+-- and the funnel's 「N 人合格」 are the App's number, not the snapshot's; the rates stay the snapshot's.
 WITH params AS (
     SELECT greatest(3, coalesce(max(CASE WHEN p.{{SysParam.value}} ~ '^[0-9]{1,9}$'
                                          THEN CAST(p.{{SysParam.value}} AS int) END), 5)) AS k
@@ -84,9 +89,11 @@ base AS (
         coalesce(c.{{QbAnalyticsCursor.shownExpired}}, 0) AS x_expired,
         coalesce(c.{{QbAnalyticsCursor.shownDurationSec}}, 0) AS x_duration,
         c.{{QbAnalyticsCursor.shownAt}} AS x_at,
+        coalesce(n.{{QbPublicationCounter.passes}}, 0) AS v_passed,
         m.k
     FROM {{QbPublicationCard}} p
     CROSS JOIN params m
+    LEFT JOIN {{QbPublicationCounter}} n ON n.{{QbPublicationCounter.publicationId}} = p.{{QbPublicationCard.publicationId}}
     LEFT JOIN {{QbAnalyticsCursor}} c ON c.{{QbAnalyticsCursor.publicationId}} = p.{{QbPublicationCard.publicationId}}
     WHERE p.{{QbPublicationCard.publicationId}} = :publicationId),
 funnel AS (
@@ -105,6 +112,7 @@ SELECT
     CAST(f.v_starts AS numeric(12, 0))                            AS starts,
     CAST(f.v_completions AS numeric(12, 0))                       AS completions,
     CAST(f.v_passes AS numeric(12, 0))                            AS passes,
+    CAST(f.v_passed AS numeric(12, 0))                            AS passed,
     CAST(f.v_winners AS numeric(12, 0))                           AS winners,
     f.v_spent                                                     AS spent,
     CAST(f.v_starts - f.v_completions AS numeric(12, 0))          AS inProgress,

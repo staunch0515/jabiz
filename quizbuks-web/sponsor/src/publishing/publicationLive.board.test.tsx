@@ -71,7 +71,7 @@ function server(over: { live?: Record<string, unknown>; hold?: string[]; fail?: 
           language: 'zh' }], offset: 0, limit: 100 })
       case '/api/queries/qb.sponsor.analytics.overview':
         return json(200, { items: [{ publicationId: 'p3', name: LIVE.name, status: 'LIVE', views: 380, starts: 45,
-          completions: 41, passes: 12, winners: 12, funnelViews: 380, basedOn: 41, minGroup: 5, suppressed: false }],
+          completions: 41, passes: 12, passed: 12, winners: 12, funnelViews: 380, basedOn: 41, minGroup: 5, suppressed: false }],
         offset: 0, limit: 1 })
       case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
         return rows([{ handle: 'yunling', language: 'zh', headline: '每天现泡的云南茶', status: 'PUBLISHED', revision: 3 }])
@@ -211,7 +211,7 @@ describe('board S12 进行中的发布', () => {
     expect(within(panel).getByTestId('start-page-panel-label')).toHaveTextContent(/^学者看到的开始答题页（中文）$/)
     await waitFor(() => expect(within(panel).getByTestId('start-page-panel-author')).toHaveTextContent(/^云岭茶舍 · 一叶一山$/))
     expect(within(panel).getByTestId('start-page-panel-name')).toHaveTextContent(/^一片叶子背后的山 · 第 3 期$/)
-    expect(within(panel).getByTestId('start-page-panel-time')).toHaveTextContent(/^还剩 6 小时 · 41 人已答$/)
+    expect(within(panel).getByTestId('start-page-panel-time')).toHaveTextContent(/^还剩 6 小时 · 12 人合格$/)
     const outcome = within(panel).getByTestId('start-page-panel-outcome')
     expect(outcome).toHaveTextContent(/^合格后你会得到/)
     expect(within(panel).getByTestId('start-page-panel-prize')).toHaveTextContent(/^试饮装 1 份 · 值 100 学分$/)
@@ -278,7 +278,7 @@ describe('board S12 进行中的发布', () => {
     expect(screen.queryByText(/开始答题页（/)).toBeNull()
   })
 
-  it('P28 (S12, ⑦d): when the figures fail, no numbers under them and 「— 人已答」 in the preview', async () => {
+  it('P28 (S12, ⑦d): when the figures fail, no numbers under them and 「— 人合格」 in the preview', async () => {
     server({ fail: ['/api/queries/qb.sponsor.analytics.overview'] })
     window.history.replaceState(null, '', '/publications/p3')
     await act(async () => { render(<App />) })
@@ -288,7 +288,7 @@ describe('board S12 进行中的发布', () => {
     expect(screen.queryByTestId('live-days-loading')).toBeNull()
     expect(screen.queryByText('答的人还不够多。')).toBeNull()
     const time = await screen.findByTestId('start-page-panel-time')
-    expect(time).toHaveTextContent(/^还剩 .+ · — 人已答$/)
+    expect(time).toHaveTextContent(/^还剩 .+ · — 人合格$/)
   })
 
   it('P28 (S12, ⑦d): a chart that could not be read says so with 「重试」, which reads it again', async () => {

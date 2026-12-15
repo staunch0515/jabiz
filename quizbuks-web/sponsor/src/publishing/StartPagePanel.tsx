@@ -63,7 +63,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   const page = useQuery({ queryKey: SPONSOR_PAGE_QUERY, queryFn: readMySponsorPage })
   const version = useQuery({ queryKey: ['qb', 'quiz-version', p.versionId], queryFn: () => readVersion(p.versionId!),
     enabled: !!p.versionId, staleTime: Infinity })
-  // The same read as 实况's figures (one request): how many answered.
+  // The same read as 实况's figures (one request): how many passed (the live counter every page reads).
   const overview = useQuery({ queryKey: [...ANALYTICS_QUERY, 'overview', p.publicationId],
     queryFn: () => readOverview(p.publicationId), enabled: !draft })
   const gain = useGain(p)
@@ -89,7 +89,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   // P25 (board S12): the series in place of the headline (「云岭茶舍 · 一叶一山」), its issue after the name.
   const author = [company, (hasIssue(p) ? p.series.trim() : '') || headline].filter(Boolean).join(' · ')
   const left = p.endAt ? timeLeft(p.endAt, openedAt) : null
-  const answered = draft ? 0 : overview.data?.completions
+  const passed = draft ? 0 : overview.data?.passed
 
   // 「古树普洱试饮装 1 份 · 值 100 学分」: the prize named one at a time (as S12's 奖励 line), the Kudos alone, or cash.
   const prize = prizeOf(p)
@@ -126,14 +126,14 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
             <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{withIssue(name, p, tv)}</p>
             {draft && !p.endAt ? (
               <p className="text-warning text-xs" data-testid="start-page-panel-time">{t('publishing.startPanel.noTime')}</p>
-            ) : answered === undefined && !overview.isError ? <Skeleton className="h-4 w-32" /> : (
+            ) : passed === undefined && !overview.isError ? <Skeleton className="h-4 w-32" /> : (
               // The time left in the warning colour under a day, as ② says it. P28 (⑦d): when the count could not be
-              // read, 「— 人已答」 rather than a grey bar for good.
+              // read, 「— 人合格」 rather than a grey bar for good.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
                 data-testid="start-page-panel-time">
                 {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
-                  answered === undefined ? t('publishing.startPanel.answeredUnknown')
-                    : tv('start.answered', { count: answered })].join(' · ')}
+                  passed === undefined ? t('publishing.startPanel.answeredUnknown')
+                    : tv('passed', { count: passed })].join(' · ')}
               </p>
             )}
             {(reward || gain !== null || draft) && (

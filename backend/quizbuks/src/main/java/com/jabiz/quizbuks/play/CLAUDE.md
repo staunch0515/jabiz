@@ -7,6 +7,7 @@
   开始在开始锁内再读本人会话。**两把锁**（Q10a4，`docs/quizbuks/plans/Q10-lock-split.md`）：开始只取开始锁 `qb.pub-start:<发布>`、只写计数的开始一侧（`starts`、`reservedTotal`）；
   完成（提交、超时与完成时的移动子流程）只取发布锁 `qb.pub:<发布>`、只写完成一侧（`completions`、`passes`、`winners`、`released`、`spent`），**不取开始锁、不读开始一侧**。
   进行中 = `starts − completions`、预占 = `reservedTotal − released`，凡是读这两个派生量的地方都**在一条语句中读两侧**（开始的锁内重读、四个模板），不要分两条语句读。
+  **「N 人合格」只有一个来源**（需求方 2026-12-15，`docs/quizbuks/reviews/one-source-audit.md` §2.1）：计数器的 `passes`（一人一个作答，重答替换不合格的一行，所以就是合格的人数）；凡显示一个发布有多少人的地方都读它（模板的 `passes`，分析概览的实时 `passed`），文字只用前端 `qbview` 的 `passed`。`completions` 是次数，只用于名额、预算与分析，不写成「人」。`PassCountIT` 核对各模板给出同一个数。
   完成移动不取开始锁依赖两点（设计 4.3）：限额的代数（读到较旧的完成一侧只会更严格）与"预算不足是软检查"；改变其中任何一点都要重新论证。
   **锁的顺序**：`qb.pub:<发布>` →（只有状态流程）`qb.pub-start:<发布>` →（只有 `ADVANCE` 撤回过期的审核时）平台审批的 `jabiz.approval:*` → `qb.wallet:<种类>:<所有者>`（如 `qb.wallet:SPONSOR:<用户>`）；
   开始只持开始锁，状态流程在开始锁之后只可能再取审批锁（`ADVANCE` 以 `WithdrawApproval.when` 只在审核过期时取；那时发布还没上架，没有开始在等）；持钱包锁的流程（补发、开发入账）从不再取发布锁或开始锁，

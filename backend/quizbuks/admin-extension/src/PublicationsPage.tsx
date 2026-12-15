@@ -131,6 +131,8 @@ export default function PublicationsPage() {
       cell: ({ row }) => String(row.original.starts) },
     { id: 'completions', header: t('publications.completed'), meta: right,
       cell: ({ row }) => String(row.original.completions) },
+    { id: 'passes', header: t('publications.passed'), meta: right,
+      cell: ({ row }) => String(row.original.passes) },
     { id: 'winners', header: t('publications.winners'), meta: right,
       cell: ({ row }) => String(row.original.winners) },
     {

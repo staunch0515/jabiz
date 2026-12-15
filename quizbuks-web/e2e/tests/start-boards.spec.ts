@@ -10,7 +10,7 @@ import { PDF, POLICY, png, upload } from './content'
  * Q121b (boards ② Main, ②b MainLoading and ㉓'s "···" menu and report sheet): the start page at 390 px in Chinese, for
  * the pull request's table. The sponsor, its page's slogan, the quiz, its materials and products and the publication
  * are made through the API; what takes an operator-approved map, an achievement, a referral offer and other Takers
- * (the map's and the achievement's rows, "已有 12 人获得", "41 人已答", the share card and its grey line) is added to the
+ * (the map's and the achievement's rows, "已有 12 人获得", "41 人合格", the share card and its grey line) is added to the
  * answers of the publication's templates, the rest of them as the server gave them.
  */
 test.beforeEach(async ({ request }) => {

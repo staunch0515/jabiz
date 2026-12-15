@@ -186,7 +186,7 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     const left = within(page).getByRole('navigation', { name: '只给受邀的人的发布' })
     expect(left).toHaveTextContent('发布的「谁能看、谁能答」选了「只给我邀请的人」，就在这里管它的名单。')
     const pubs = await within(left).findAllByTestId('invited-pub')
-    expect(pubs.map(text)).toEqual(['高级茶客品鉴进行中 · 名单 24 人 · 答了 6', '茶会招待：滇红品饮草稿 · 名单 12 人 · 开始后才能发'])
+    expect(pubs.map(text)).toEqual(['高级茶客品鉴进行中 · 名单 24 人 · 4 人合格', '茶会招待：滇红品饮草稿 · 名单 12 人 · 开始后才能发'])
     // Without a choice the first one shows (a wide screen).
     expect(pubs[0]).toHaveAttribute('aria-current', 'page')
     expect(pubs[1]).toHaveAttribute('href', '/scholars/invitations?publication=p2')

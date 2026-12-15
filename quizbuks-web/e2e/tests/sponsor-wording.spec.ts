@@ -114,18 +114,19 @@ test.describe('S-4: the Sponsor pages\' words and numbers as the boards write th
     await expect(lines).toHaveCount(2)
     await expect(page.getByTestId('today-live-row')).toHaveCount(2)
     for (const one of await page.getByTestId('today-live-row').all()) await expect(one).not.toContainText(/Kudos|线下兑付/)
-    await expect(lines.filter({ hasText: '平台支付学分，20–40 学分' })).toHaveCount(1)
-    await expect(lines.filter({ hasText: '到店兑换奖品，值 40 学分' })).toHaveCount(1)
+    // Board S7: what it is, then the reward method in S10's short words (「· 平台支付学分」, 「· 到店兑换」).
+    await expect(lines.filter({ hasText: / · 平台支付学分$/ })).toHaveCount(1)
+    await expect(lines.filter({ hasText: / · 到店兑换$/ })).toHaveCount(1)
     await expect(page.getByTestId('today-money')).toBeVisible()
     await expect(page.getByTestId('today-money-ai')).toHaveCount(0)
-    // A date before 「截止」 with a space, as 「今天 09:30 截止」; each row by its publication. The counter's ends 6½ hours
+    // Board S7: 「今天 09:30 截止」 or 「还剩 N 天」; each row by its publication. The counter's ends 6½ hours
     // from now: on the next day where the page is (Tokyo) when the run is after 17:30 there.
     const ends = (id: string) => page.locator(`[data-testid="today-live-row"][data-publication="${id}"]`)
       .getByTestId('today-live-ends')
-    await expect(ends(shop.kudos)).toHaveText(/^\d+月\d+日 截止 · 还有 20 天$/)
+    await expect(ends(shop.kudos)).toHaveText(/^还剩 20 天$/)
     const tokyoDay = (at: Date) => at.toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' })
     await expect(ends(shop.counter)).toHaveText(tokyoDay(shop.counterEnd) === tokyoDay(new Date())
-      ? /^今天 \d{2}:\d{2} 截止$/ : /^\d+月\d+日 截止 · 还有 1 天$/)
+      ? /^今天 \d{2}:\d{2} 截止$/ : /^还剩 1 天$/)
     await shots(page, 'S7-today', async () => {
       await expect(page.getByTestId('today-money')).toBeVisible()
       // 390: the whole name, no 「…」.

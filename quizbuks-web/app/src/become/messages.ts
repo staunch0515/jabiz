@@ -95,7 +95,7 @@ const en = {
     },
     official: {
       author: 'Official · The platform\'s skill map',
-      openEnded: 'Always open · {{count}} answered',
+      openEnded: 'Always open · {{passed}}',
       noReward: 'This quiz has no reward.',
       onceEach: '1 per person',
     },
@@ -190,7 +190,7 @@ const zh: typeof en = {
     },
     official: {
       author: '官方 · 平台的技能图',
-      openEnded: '长期开放 · {{count}} 人已答',
+      openEnded: '长期开放 · {{passed}}',
       noReward: '这个知识问答没有奖励。',
       onceEach: '每人 1 次',
     },
@@ -285,7 +285,7 @@ const ja: typeof en = {
     },
     official: {
       author: '公式 · プラットフォームのスキルマップ',
-      openEnded: '常時公開 · {{count}} 人が回答',
+      openEnded: '常時公開 · {{passed}}',
       noReward: 'このクイズには報酬がありません。',
       onceEach: '1 人 1 回',
     },

@@ -104,7 +104,7 @@ function draw(data: AttemptResult, { publication = PUBLICATION as PublicationVie
 
 const CARD = (over: Partial<FeedCard>): FeedCard => ({
   publicationId: 'p-2', name: '饮茶习惯与选茶指南', quizTitle: '', cover: null, video: null, kind: 'QUIZ', maxReward: 50,
-  rewardMethod: 'PLATFORM', digitalDelivery: null, digitalDescription: null, completions: 0, sponsorName: null,
+  rewardMethod: 'PLATFORM', digitalDelivery: null, digitalDescription: null, completions: 0, passes: 0, sponsorName: null,
   sponsorCompany: SPONSOR, sponsorAvatar: null, sponsorCountry: 'JP', startAt: local(11, 1, 0, 0),
   endAt: local(12, 8, 20, 0), timeLimitSec: 600, questionCount: 10, pickCount: null, fullScore: 50, ...over,
 }) as FeedCard

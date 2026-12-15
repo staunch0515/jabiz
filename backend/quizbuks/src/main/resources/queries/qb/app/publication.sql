@@ -89,6 +89,7 @@ results:
   sponsorHeadline: { from: QbSponsorPage.headline }
   sponsorCountry: { from: QbPublicationCard.sponsorCountry }
   completions:    { from: QbPublicationCounter.completions }
+  passes:         { from: QbPublicationCounter.passes }
   last1h:         { from: QbPublicationStats.last1h }
   last24h:        { from: QbPublicationStats.last24h }
   last7d:         { from: QbPublicationStats.last7d }
@@ -273,6 +274,7 @@ SELECT
     d.sponsorHeadline AS sponsorHeadline,
     d.sponsorCountry AS sponsorCountry,
     d.completions AS completions,
+    d.passes AS passes,
     d.last1h AS last1h,
     d.last24h AS last24h,
     d.last7d AS last7d,
@@ -416,6 +418,9 @@ SELECT
         sp_page.{{QbSponsorPage.headline}}) AS sponsorHeadline,
     c.{{QbPublicationCard.sponsorCountry}} AS sponsorCountry,
     n.{{QbPublicationCounter.completions}} AS completions,
+    -- 2026-12-15 (one-source audit §2.1): 「N 人合格」 is the Takers who passed it (one attempt each, a retake
+    -- replaces the fail), the one number every page shows; completions stay for the places and the budget.
+    n.{{QbPublicationCounter.passes}}      AS passes,
     coalesce(st.{{QbPublicationStats.last1h}}, 0)  AS last1h,
     coalesce(st.{{QbPublicationStats.last24h}}, 0) AS last24h,
     coalesce(st.{{QbPublicationStats.last7d}}, 0)  AS last7d,
