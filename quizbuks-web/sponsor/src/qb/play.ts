@@ -125,6 +125,8 @@ export interface FeedCard {
   sponsorName: string | null
   sponsorCompany: string | null
   sponsorAvatar: string | null
+  /** Q126: the official Sponsor publishes it: headed with the platform's mark, as its page (`qb.app.feed`). */
+  officialPublisher?: boolean
   sponsorCountry: string | null
   startAt: string
   endAt: string
@@ -239,6 +241,7 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),
     sponsorAvatar: textOrNull(row.sponsorAvatar),
+    officialPublisher: row.officialPublisher === true || row.officialPublisher === 'true',
     sponsorCountry: textOrNull(row.sponsorCountry),
     startAt: String(row.startAt ?? ''),
     endAt: String(row.endAt ?? ''),

@@ -83,6 +83,7 @@ results:
   sponsorCompany: { from: QbSponsor.company }
   sponsorAvatar:  { from: QbSponsor.avatar }
   sponsorHandle:  { from: QbSponsorPage.handle }
+  officialPublisher: { kind: { type: bool } }
   sponsorCountry: { from: QbPublicationCard.sponsorCountry }
   startAt:        { from: QbPublicationCard.startAt }
   endAt:          { from: QbPublicationCard.endAt }
@@ -302,6 +303,10 @@ SELECT
          ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
              sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
+    -- Q126 (as qb.app.publication): the official Sponsor publishes it, so the post is headed with the platform's mark.
+    (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+     AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(o.o_owner) FROM official o)) IS TRUE
+                                           AS officialPublisher,
     -- Q64: the sponsor's published page (the public view holds published ones only), which the card links to.
     sp_page.{{QbSponsorPage.handle}}       AS sponsorHandle,
     c.{{QbPublicationCard.sponsorCountry}} AS sponsorCountry,

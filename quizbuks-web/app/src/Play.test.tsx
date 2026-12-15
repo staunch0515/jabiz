@@ -2600,6 +2600,42 @@ describe('answering as the boards draw it (⑧ ⑧b ⑧c, Q120b)', () => {
     expect(await screen.findByTestId('play-question', {}, { timeout: 4000 })).toBeInTheDocument()
   })
 
+  it('⑧ (Q126): the official Sponsor\'s quiz is headed with the platform\'s mark, as its page, not a letter', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ officialPublisher: true })], offset: 0, limit: 1 }) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await screen.findByTestId('play-question')
+    const head = screen.getByTestId('play-head')
+    await within(head).findByTestId('play-sponsor-name')
+    expect(within(head).getByTestId('brand-mark')).toBeInTheDocument()
+    expect(within(head).queryByTestId('sponsor-initial')).toBeNull()
+  })
+
+  it('⑧ (Q126): the platform\'s own quiz too is headed with the platform\'s mark', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ treeOwnerKind: 'PLATFORM' })], offset: 0, limit: 1 }) })
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await screen.findByTestId('play-question')
+    const head = screen.getByTestId('play-head')
+    await within(head).findByTestId('play-sponsor-name')
+    expect(within(head).getByTestId('brand-mark')).toBeInTheDocument()
+    expect(within(head).queryByTestId('sponsor-initial')).toBeNull()
+  })
+
+  it('⑧: a Sponsor without an avatar is their initial', async () => {
+    server()
+    storeStart(started())
+    window.history.replaceState(null, '', `/play/${ATTEMPT}`)
+    render(<App />)
+    await screen.findByTestId('play-question')
+    const head = screen.getByTestId('play-head')
+    await within(head).findByTestId('play-sponsor-name')
+    expect(within(head).getByTestId('sponsor-initial')).toHaveTextContent('C')
+    expect(within(head).queryByTestId('brand-mark')).toBeNull()
+  })
+
   it('⑧: the first row keeps the countdown alone when the publication cannot be read', async () => {
     server({ publicationPage: () => json(404, { title: 'Not Found', status: 404 }) })
     storeStart(started())

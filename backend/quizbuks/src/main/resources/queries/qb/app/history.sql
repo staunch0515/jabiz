@@ -70,13 +70,14 @@ permissions: [qb.me]
 SELECT
     m.{{QbAttempt.attemptId}}              AS attemptId,
     m.{{QbAttempt.publicationId}}          AS publicationId,
-    -- Q73b: the names in the language the attempt is answered in, else the card's own.
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'name',
+    -- The names in the language shown (2026-12, one rule: the interface's when the card offers it, as the feed's;
+    -- not the one the attempt was answered in), else the card's own.
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'name',
         c.{{QbPublicationCard.name}})      AS name,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'quizTitle',
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'quizTitle',
         c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
     -- Q98b: the cover of the language shown, else the card's.
-    coalesce(CASE m.{{QbAttempt.language}} WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
+    coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
         WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
     c.{{QbPublicationCard.kind}}           AS kind,
     -- Q113d-1: the row shows who published it, as the home's posts do.
@@ -117,12 +118,12 @@ SELECT
     rd.{{QbRedemption.description}}        AS redeemDescription,
     dg.{{QbDigitalPrize.description}}      AS digitalDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'redeemDescription',
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
         c.{{QbPublicationCard.redeemDescription}}) AS offerRedeem,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'digitalDescription',
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
         c.{{QbPublicationCard.digitalDescription}}) AS offerDigital,
     -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}} ->> 'prizeName',
+    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
         c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- Q121d (⑥ "4/10 题"): how many questions have an answer saved (a count only, never the answers), of how many.
     CAST((SELECT count(*) FROM jsonb_array_elements(CAST(m.{{QbAttempt.answers}} AS jsonb)) AS a(chosen)
@@ -133,6 +134,12 @@ SELECT
     m.{{QbAttempt.deadline}}               AS deadline
 FROM {{QbAttempt}} m
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = m.{{QbAttempt.publicationId}}
+-- The language shown, as the feed's: the caller's interface language (:__language, 17zz61) when the card offers it,
+-- else its main language.
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN CAST(:__language AS text)
+                    = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ','))
+                THEN CAST(:__language AS text) ELSE c.{{QbPublicationCard.language}} END AS lang) dl
 LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.publisherId}}
 LEFT JOIN {{QbCashReward}} cr ON cr.{{QbCashReward.attemptId}} = m.{{QbAttempt.attemptId}}
 LEFT JOIN {{QbRedemption}} rd ON rd.{{QbRedemption.attemptId}} = m.{{QbAttempt.attemptId}}
@@ -145,4 +152,6 @@ WHERE m.{{QbAttempt.onBehalfOf}} IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> m.{{QbAttempt.language}}
+           ->> 'name', '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang
            ->> 'name', '')), lower(CAST(:q AS text))) > 0)

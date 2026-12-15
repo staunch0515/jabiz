@@ -49,6 +49,20 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(second).getByTestId('feed-card-left')).toHaveClass('text-warning', 'font-semibold')
   })
 
+  it('heads the official Sponsor\'s post with the platform\'s mark, as its page (Q126); others by their initial', () => {
+    const official = card({ ...PLATFORM, sponsorCompany: '好好学习吧', officialPublisher: true } as FeedCard)
+    expect(within(official).getByTestId('brand-mark')).toBeInTheDocument()
+    expect(within(official).queryByTestId('sponsor-initial')).toBeNull()
+    const other = card(PRIZE)
+    expect(within(other).getByTestId('sponsor-initial')).toHaveTextContent('云')
+    expect(within(other).queryByTestId('brand-mark')).toBeNull()
+  })
+
+  it('never draws an empty circle: a blank company is the quiz\'s initial', () => {
+    const blank = card({ ...PRIZE, sponsorCompany: ' ', sponsorName: null } as FeedCard)
+    expect(within(blank).getByTestId('sponsor-initial')).toHaveTextContent('一')
+  })
+
   it('has the name whole with the progress tag after it, then two lines of the introduction', () => {
     const view = card(PLATFORM, { badge: '答题中' })
     expect(within(view).getByTestId('feed-card-name')).toHaveTextContent('体验豪华大力吹风机 答题中')

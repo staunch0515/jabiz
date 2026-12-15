@@ -9,6 +9,7 @@ import { ExposureWatch, useExposureSettings } from '../exposure/ExposureWatch'
 import { queueReport } from '../exposure/reporter'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
+import { BrandMark } from '../qb/Illustrations'
 import { serverNow } from '../qb/legal'
 import { sponsorPagePath } from '../qb/page'
 import { cardProgress, type FeedCard } from '../qb/play'
@@ -19,6 +20,7 @@ import { formatKudos } from '../qb/kudos'
 import { GainMark, gainsOf, RewardText, rewardParts } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
+import { initialOf } from '../qb/view/SponsorPicture'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { VideoPoster } from '../qb/view/VideoPoster'
 import { ReportSheet } from '../report/ReportSheet'
@@ -72,13 +74,14 @@ function useServerClock(): number {
   return now
 }
 
-/** The Sponsor's picture (board ⑤: 40px): their own, else their initial. */
+/** The Sponsor's picture (board ⑤: 40px): their own, else their initial; the official Sponsor's is the platform's mark. */
 function SponsorAvatar({ card }: { card: FeedCard }) {
-  const initial = (card.sponsorCompany ?? card.sponsorName ?? card.name).trim().charAt(0).toUpperCase()
+  if (card.officialPublisher) return <BrandMark className="size-10 shrink-0" />
+  const name = [card.sponsorCompany, card.sponsorName, card.name].find((text) => !!text?.trim()) ?? card.name
   return card.sponsorAvatar
     ? <FileImage fileId={card.sponsorAvatar} variant="w128" alt="" className="size-10 shrink-0 rounded-full object-cover" />
-    : <span aria-hidden data-testid="sponsor-initial" className={cn(sponsorBackground(card.sponsorCompany ?? card.sponsorName ?? card.name),
-      'text-qb-avatar-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-base font-bold')}>{initial}</span>
+    : <span aria-hidden data-testid="sponsor-initial" className={cn(sponsorBackground(name),
+      'text-qb-avatar-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-base font-bold')}>{initialOf(name)}</span>
 }
 
 /** The Sponsor's page, when it has one; else the same content, not a link. */

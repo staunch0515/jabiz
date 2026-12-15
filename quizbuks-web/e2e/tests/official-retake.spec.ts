@@ -27,6 +27,7 @@ const OFFICIAL_OWNER = 'qb.achievement.official-owner'
 const NAME = '平台规则入门'
 const EN_NAME = 'Platform rules: the basics'
 const EN_VIDEO = 'The platform in three minutes'
+const JA_NAME = 'プラットフォームのルール入門'
 
 /** A map of one node, 平台规则入门, which passing the study quiz lights (a quiz bound to a node may give nothing). */
 async function studyMap(request: APIRequestContext, token: string) {
@@ -48,7 +49,7 @@ async function studyMap(request: APIRequestContext, token: string) {
  * Five questions of ten points, 40 of 50 to pass, a video to watch again, and no reward of any kind: every tier 0,
  * bound to the map's node (what passing gives); a budget is required but never spent.
  */
-async function studyQuiz(request: APIRequestContext, token: string, english = false) {
+async function studyQuiz(request: APIRequestContext, token: string, english = false, japanese = false) {
   const map = await studyMap(request, token)
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: NAME, language: 'zh',
     intro: '用五道题认识平台的基本规则：知识问答、学分与奖品。', timeLimitSec: 300, shuffleQuestions: false })
@@ -74,10 +75,23 @@ async function studyQuiz(request: APIRequestContext, token: string, english = fa
     await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: EN_VIDEO,
       url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', variantOf: video.itemId, language: 'en' })
   }
+  if (japanese) {
+    // Translated in full into Japanese too (the video falls back to the base's, D-Q73-5).
+    await run(request, token, 'QB_QUIZ_LANGUAGES_SET', { quizId, languages: english ? ['en', 'ja'] : ['ja'] })
+    const entries: { key: string; text: string }[] = [{ key: 'quiz.title', text: JA_NAME },
+      { key: 'quiz.intro', text: 'プラットフォームのルールを五問で。' }]
+    for (const row of await query(request, token, 'qb.sponsor.quiz-translations', { quizId, language: 'ja' })) {
+      entries.push({ key: `question:${String(row.questionId)}.stem`, text: `第${String(row.stem).replace(/\D/g, '')}問` })
+      const options = (typeof row.options === 'string' ? JSON.parse(row.options) : row.options) as { optionId: string }[]
+      options.forEach((option, i) => entries.push({ key: `option:${option.optionId}.text`, text: i === 0 ? '正' : '誤' }))
+    }
+    await run(request, token, 'QB_TRANSLATION_SAVE', { quizId, language: 'ja', entries })
+  }
   const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
   const now = Date.now()
   const saved = await run(request, token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId, name: NAME,
-    ...(english ? { languages: ['zh', 'en'], translations: { en: { name: EN_NAME } } } : {}),
+    ...(english && japanese ? { languages: ['zh', 'en', 'ja'], translations: { en: { name: EN_NAME }, ja: { name: JA_NAME } } }
+      : english ? { languages: ['zh', 'en'], translations: { en: { name: EN_NAME } } } : {}),
     regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
     endAt: new Date(now + 30 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 40, budgetCap: 1_000,
     maxWinners: 100_000, treeId: map.treeId, treeNodeId: map.nodeId,
@@ -214,5 +228,67 @@ test.describe('再挑战 in the language chosen since', () => {
     await page.getByTestId('detail-retake').click()
     await expect(page).toHaveURL(/\/play\/[^/]+$/)
     await expect(page.getByTestId('play-question')).toContainText('Question 1')
+  })
+})
+
+/*
+ * The main session's two findings on staging (2026-12-15): the official Sponsor's quiz is headed with the platform's
+ * mark on its answering page and its map as on its detail and result pages (one source, never a letter); and the
+ * result of an attempt answered in Chinese, the interface switched since, names the quiz in the interface language.
+ */
+test.describe('the official quiz\'s picture and its result in the language chosen since', () => {
+  test.use({ locale: 'zh-CN', viewport: { width: 393, height: 852 }, hasTouch: true })
+
+  test('the mark on every page, the result and 已答 in the interface language now', async ({ page, request }) => {
+    test.setTimeout(300_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const official = await fundedSponsor(request, '好好学习吧')
+    const publicationId = await studyQuiz(request, official.token, true, true)
+    restore = await rememberParams(request, [{ key: OFFICIAL_OWNER, absent: crypto.randomUUID() }])
+    const owner = String((await publicationOf(request, official.token, publicationId)).publisherId)
+    await setControlledParam(request, OFFICIAL_OWNER, owner, { type: 'text', maxLength: 36 })
+    const me = await taker(request, 'Official mark')
+    await untilLive(request, me.token, publicationId)
+    await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html',
+      body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
+
+    await signIn(page, '/taker/', me.email)
+    await page.goto(`/taker/p/${publicationId}`)
+    await expect(page.getByTestId('detail-author-row').getByTestId('brand-mark')).toBeVisible()
+    await page.getByTestId('detail-start').click()
+    await expect(page).toHaveURL(/\/play\/[^/]+$/)
+    // ⑧: the answering page is headed with the same mark, not a letter.
+    const head = page.getByTestId('play-head')
+    await expect(head.getByTestId('play-sponsor-name')).toBeVisible()
+    await expect(head.getByTestId('brand-mark')).toBeVisible()
+    await expect(head.getByTestId('sponsor-initial')).toHaveCount(0)
+    await boardShot(page, '⑧ 官方的答题页（官方标志）', 'OfficialPlay-zh-393.png')
+    await answer(page, 5)
+    await expect(page.getByTestId('result-name')).toHaveText(NAME)
+    await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
+    const result = page.url()
+    await boardShot(page, '合格页（中文）', 'OfficialResult-zh-393.png')
+
+    // ⑱: the official Sponsor's map, headed with the mark too.
+    await page.goto('/taker/maps')
+    await page.getByTestId('map-tab').filter({ hasText: '好好学习吧学习图' }).click()
+    await expect(page.getByTestId('map-owner').getByTestId('brand-mark')).toBeVisible()
+    await expect(page.getByTestId('map-owner').getByTestId('sponsor-initial')).toHaveCount(0)
+    await boardShot(page, '⑱ 官方的技能图（官方标志）', 'OfficialMap-zh-393.png')
+
+    // The interface in English, then Japanese: the result and 已答 name the quiz in it (answered in Chinese).
+    for (const [language, name, file] of [['en', EN_NAME, 'en'], ['ja', JA_NAME, 'ja']] as const) {
+      await page.goto('/taker/account/language')
+      await page.getByTestId(`language-${language}`).click()
+      await expect(page.getByTestId(`language-${language}`)).toHaveAttribute('data-state', 'checked')
+      await page.goto(result)
+      await expect(page.getByTestId('result-name')).toHaveText(name)
+      await expect(page.getByText(NAME)).toHaveCount(0)
+      await boardShot(page, `Result in ${language} (393)`, `OfficialResult-${file}-393.png`)
+      await page.goto('/taker/history')
+      await expect(page.getByTestId('history-name').filter({ hasText: name })).toBeVisible()
+      await expect(page.getByTestId('history-name').filter({ hasText: NAME })).toHaveCount(0)
+      await boardShot(page, `已答 in ${language} (393)`, `OfficialHistory-${file}-393.png`)
+    }
   })
 })

@@ -35,6 +35,8 @@ export interface MapSummary {
   /** Q122d: the Sponsor's avatar (a file) and their published page's handle; null for the platform's. */
   sponsorAvatar: string | null
   sponsorHandle: string | null
+  /** Q126: drawn by the official Sponsor (`qb.achievement.official-owner`): the platform's mark, as its quizzes. */
+  officialOwner?: boolean
   name: I18nText
   description: I18nText | null
   nodes: number
@@ -52,6 +54,7 @@ function summaryOf(row: Row): MapSummary {
     sponsorCompany: str(row.sponsorCompany),
     sponsorAvatar: str(row.sponsorAvatar),
     sponsorHandle: str(row.sponsorHandle),
+    officialOwner: row.officialOwner === true || row.officialOwner === 'true',
     name: json<I18nText>(row.name, {}),
     description: json<I18nText | null>(row.description, null),
     nodes: num(row.nodes),

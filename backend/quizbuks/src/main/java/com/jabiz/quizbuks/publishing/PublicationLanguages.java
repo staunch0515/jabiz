@@ -274,6 +274,23 @@ public final class PublicationLanguages {
     }
 
     /**
+     * The language a card is shown in to a reader of {@code reader} (2026-12-14, one rule; the templates' {@code dl.lang},
+     * as {@code qb.app.feed} and {@code qb.app.history} write it): the reader's when the card offers it, else the card's
+     * main language. Not the language an attempt was answered in: a past attempt's page follows the interface too.
+     */
+    public static String shownLanguage(com.jabiz.runtime.EntityInstance card, java.util.Locale reader) {
+        String language = reader == null ? null : reader.getLanguage();
+        Object main = card.get("language");
+        return language != null && offered(card.get("languages"), main).contains(language) ? language
+            : main == null ? null : main.toString();
+    }
+
+    /** A card's text in the language it is shown in to {@code reader} ({@link #shownLanguage}, {@link #cardText}). */
+    public static String shownText(com.jabiz.runtime.EntityInstance card, java.util.Locale reader, String field) {
+        return cardText(card, shownLanguage(card, reader), field);
+    }
+
+    /**
      * A publication's or a card's text for a reader of {@code language} (Q73b §3.5, the inbox's and the mail's
      * publication names): its translation into that language, else the base text (the field itself, in the author's
      * language; the main language is no longer tried first, 2026-12-14). Reads both the card's texts and the

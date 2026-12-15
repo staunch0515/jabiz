@@ -1,6 +1,6 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -180,6 +180,31 @@ describe('技能 ⑱: the maps and the list', () => {
 })
 
 describe('技能 ⑱d: the row of maps (P6)', () => {
+  it('⑱ (Q126): the platform\'s map is drawn by the platform\'s mark, a Sponsor\'s by their initial', async () => {
+    const platform = { treeId: 'platform', ownerKind: 'PLATFORM', ownerId: null, sponsorCompany: null,
+      sponsorAvatar: null, sponsorHandle: null, name: JSON.stringify({ zh: '好好学习吧技能图' }), description: null,
+      nodes: 12, litNodes: 1 }
+    server({ maps: [platform, ...MAPS] })
+    window.history.replaceState(null, '', '/maps/platform')
+    render(<App />)
+    const owner = await screen.findByTestId('map-owner')
+    await waitFor(() => expect(within(screen.getByTestId('map-owner')).getByTestId('brand-mark')).toBeInTheDocument())
+    expect(within(screen.getByTestId('map-owner')).queryByTestId('sponsor-initial')).toBeNull()
+    expect(owner).toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('map-all'))
+    const items = await screen.findAllByTestId('map-all-item')
+    expect(within(items[0]).getByTestId('brand-mark')).toBeInTheDocument()
+    expect(within(items[1]).queryByTestId('brand-mark')).toBeNull()
+  })
+
+  it('⑱ (Q126): the official Sponsor\'s map too is drawn by the platform\'s mark', async () => {
+    server({ maps: [{ ...MAPS[0], officialOwner: true }, ...MAPS.slice(1)] })
+    window.history.replaceState(null, '', '/maps')
+    render(<App />)
+    await waitFor(() => expect(within(screen.getByTestId('map-owner')).getByTestId('brand-mark')).toBeInTheDocument())
+    expect(within(screen.getByTestId('map-owner')).queryByTestId('sponsor-initial')).toBeNull()
+  })
+
   it('brings the chosen map\'s pill into sight when it is further along the row', async () => {
     const platform = { treeId: 'platform', ownerKind: 'PLATFORM', ownerId: null, sponsorCompany: null,
       sponsorAvatar: null, sponsorHandle: null, name: JSON.stringify({ zh: '好好学习吧技能图' }), description: null,

@@ -100,7 +100,22 @@ abstract class ContentItSupport extends QbItSupport {
     }
 
     Map<String, Object> run(String process, String token, Map<String, ?> body) {
-        var result = call(process, token, body).expectBody(MAP).returnResult();
+        return runIn(process, token, body, null);
+    }
+
+    /**
+     * As {@link #run}, for a reader of {@code language} (the interface's, sent as {@code Accept-Language}); null for
+     * the server's default.
+     */
+    Map<String, Object> runIn(String process, String token, Map<String, ?> body, String language) {
+        var result = client.post().uri("/api/processes/" + process + "/latest").contentType(MediaType.APPLICATION_JSON)
+            .header(HttpHeaders.AUTHORIZATION, token)
+            .headers(headers -> {
+                if (language != null) {
+                    headers.set(HttpHeaders.ACCEPT_LANGUAGE, language);
+                }
+            })
+            .bodyValue(body).exchange().expectBody(MAP).returnResult();
         assertThat(result.getStatus().value()).as(process + " answered " + result.getResponseBody()).isEqualTo(200);
         return (Map<String, Object>) result.getResponseBody().get("output");
     }
