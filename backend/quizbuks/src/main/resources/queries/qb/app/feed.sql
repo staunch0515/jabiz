@@ -355,11 +355,13 @@ LEFT JOIN {{QbSponsor}} vp ON vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.vi
 LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
 LEFT JOIN LATERAL (
     -- The node row's certificate is what lighting freezes: a Sponsor's map's names it after the achievement granted.
+    -- Package 3: in the interface language, else as the map's owner wrote it (a Sponsor's main language, else their
+    -- page's; the platform's own texts are Chinese, content.QbTexts.PLATFORM_ORIGINAL), no longer en, ja, zh in turn.
     SELECT 1 AS nodes,
-           coalesce(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> dl.lang,
-                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'en',
-                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'ja',
-                    CAST(g.{{QbTreeNode.certificateNames}} AS jsonb) ->> 'zh') AS achievement
+           qb_text(CAST(g.{{QbTreeNode.certificateNames}} AS jsonb), CAST(:__language AS text),
+               (SELECT CASE WHEN gt.{{QbTree.ownerKind}} = 'SPONSOR'
+                            THEN coalesce(sp.{{QbSponsor.language}}, sp_page.{{QbSponsorPage.language}}) ELSE 'zh' END
+                FROM {{QbTree}} gt WHERE CAST(gt.{{QbTree.treeId}} AS text) = g.{{QbTreeNode.treeId}})) AS achievement
     FROM {{QbTreeNode}} g
     WHERE g.{{QbTreeNode.treeId}} = c.{{QbPublicationCard.treeId}}
       AND g.{{QbTreeNode.nodeId}} = c.{{QbPublicationCard.treeNodeId}}

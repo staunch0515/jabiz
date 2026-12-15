@@ -35,11 +35,15 @@ permissions: [qb.play]
 -- public publications under the same region rule as the Sponsor's page; who may start one is decided on its page.
 -- T3 (walk 2026-12-07): the Sponsor is the row, its page optional: a Sponsor without a page is found by the company
 -- its cards show, when it has a live public publication (the App then searches its quizzes, having no page to open).
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3);
+-- the words also find the company and the headline as read.
 SELECT * FROM (
 SELECT
     sp.{{QbSponsor.userId}}    AS sponsorId,
     p.{{QbSponsorPage.handle}} AS handle,
-    sp.{{QbSponsor.company}}   AS company,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS company,
     sp.{{QbSponsor.avatar}}    AS avatar,
     (SELECT count(*)
      FROM {{QbPublicationCard}} c
@@ -56,7 +60,13 @@ SELECT
 FROM {{QbSponsor}} sp
 LEFT JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 WHERE (strpos(lower(coalesce(sp.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company',
+                                        CAST(:__language AS text), sp.{{QbSponsor.company}}), '')),
+                 lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(p.{{QbSponsorPage.headline}}, '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(CAST(p.{{QbSponsorPage.translations}} AS jsonb), 'headline',
+                                        CAST(:__language AS text), p.{{QbSponsorPage.headline}}), '')),
+                 lower(CAST(:q AS text))) > 0
        OR strpos(coalesce(p.{{QbSponsorPage.handle}}, ''), lower(CAST(:q AS text))) > 0)
   AND NOT EXISTS (SELECT 1 FROM {{QbBlock}} bl
                   WHERE bl.{{QbBlock.kind}} = 'SPONSOR' AND bl.{{QbBlock.objectId}} = sp.{{QbSponsor.userId}})

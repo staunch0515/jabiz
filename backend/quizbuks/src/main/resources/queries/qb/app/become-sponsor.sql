@@ -45,6 +45,8 @@ permissions: [qb.play]
 -- FALLBACK (the code's operator no longer takes Sponsors: the platform's; the application tells them), PLATFORM (no
 -- code). A code is active while not stopped and its operator runs; codeOperatorName is null for a stopped one and for a
 -- suspended operator's (㉕+c names nobody). The rule is SponsorProcesses.operatorOf's (BecomeSponsorIT compares).
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3):
+-- the operators' names; an operator's introduction has no translations and is as written.
 WITH param AS (
     SELECT lower(btrim(max(CAST(p.{{SysParam.value}} AS text)))) AS value
     FROM {{SysParam}} p
@@ -68,7 +70,8 @@ WITH param AS (
     SELECT c.{{QbOperatorPushCode.operatorId}} AS operator_id,
            c.{{QbOperatorPushCode.stoppedAt}} IS NULL AND o.{{QbOperator.status}} = 'ACTIVE' AS active,
            CASE WHEN c.{{QbOperatorPushCode.stoppedAt}} IS NULL AND o.{{QbOperator.status}} = 'ACTIVE'
-                THEN o.{{QbOperator.name}} END AS operator_name
+                THEN qb_text(CAST(o.{{QbOperator.nameTranslations}} AS jsonb), CAST(NULL AS text),
+                             CAST(:__language AS text), o.{{QbOperator.name}}) END AS operator_name
     FROM {{QbOperatorPushCode}} c
     JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = c.{{QbOperatorPushCode.operatorId}}
     WHERE CAST(:code AS text) IS NOT NULL AND c.{{QbOperatorPushCode.code}} = upper(btrim(CAST(:code AS text)))
@@ -111,7 +114,8 @@ SELECT
     CAST(:code AS text) IS NOT NULL AS codeGiven,
     coalesce((SELECT active FROM given), false) AS codeActive,
     (SELECT operator_name FROM given) AS codeOperatorName,
-    o.{{QbOperator.name}} AS operatorName,
+    qb_text(CAST(o.{{QbOperator.nameTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text),
+        o.{{QbOperator.name}}) AS operatorName,
     o.{{QbOperator.intro}} AS operatorIntro,
     coalesce(o.{{QbOperator.defaultForNew}}, false) AS operatorPlatform,
     CAST(chosen.reason AS varchar(20)) AS operatorReason,

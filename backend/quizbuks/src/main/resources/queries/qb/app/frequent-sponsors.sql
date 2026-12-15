@@ -30,8 +30,8 @@ permissions: [qb.play]
 -- The caller's attempts (not a Sponsor's challenge attempts, as qb.app.history) by the Sponsor that published them;
 -- only an approved onboarding names a Sponsor (as the feed). The tier: the Sponsor's graphs in effect whose version is
 -- a tier graph (TIERS), the caller's lit records there with no revocation (tree.TreeLights), the last lit node still in
--- effect, by its name in the version in effect ({language: text} as JSON; the page picks the language). Ties on the
--- count go to the Sponsor answered last.
+-- effect, by its name in the version in effect. Ties on the count go to the Sponsor answered last.
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3): the tier's name in the Sponsor's language.
 WITH mine AS (
     SELECT c.{{QbPublicationCard.publisherId}} AS sponsorId, count(*) AS attempts,
            max(m.{{QbAttempt.startedAt}}) AS lastAt
@@ -42,12 +42,19 @@ WITH mine AS (
       AND (m.{{QbAttempt.round}} IS NULL OR m.{{QbAttempt.status}} = 'IN_PROGRESS' OR m.{{QbAttempt.passed}} IS TRUE)
     GROUP BY c.{{QbPublicationCard.publisherId}}
 )
-SELECT s.{{QbSponsor.userId}} AS sponsorId, s.{{QbSponsor.company}} AS company, s.{{QbSponsor.avatar}} AS avatar,
+SELECT s.{{QbSponsor.userId}} AS sponsorId,
+       CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+            ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                s.{{QbSponsor.company}}) END AS company,
+       s.{{QbSponsor.avatar}} AS avatar,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = s.{{QbSponsor.userId}}) AS handle,
        CAST(mine.attempts AS numeric(9, 0)) AS attempts,
        mine.lastAt AS lastAt,
-       (SELECT CAST(d.{{QbTreeNodeDef.name}} AS text)
+       (SELECT qb_text(CAST(d.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text),
+                        coalesce(CAST(s.{{QbSponsor.language}} AS text),
+                                 (SELECT CAST(pg.{{QbSponsorPage.language}} AS text) FROM {{QbSponsorPage}} pg
+                                  WHERE pg.{{QbSponsorPage.userId}} = s.{{QbSponsor.userId}})))
         FROM {{QbTree}} t
         JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
         JOIN {{QbTreeLit}} l ON l.{{QbTreeLit.treeId}} = CAST(t.{{QbTree.treeId}} AS text)

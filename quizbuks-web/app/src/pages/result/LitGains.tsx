@@ -49,15 +49,15 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
     )
   }
   const nodeId = lighting.nodeId
-  const nodeName = pickText(i18nTextOf(lighting.nodeName), i18n.language).text
-  const achievement = pickText(i18nTextOf(lighting.achievementName), i18n.language).text
+  const nodeName = pickText(i18nTextOf(lighting.nodeName), i18n.language, lighting.original).text
+  const achievement = pickText(i18nTextOf(lighting.achievementName), i18n.language, lighting.original).text
   const map = graph.data ?? null
   const counts = map ? litCount(map, nodeId) : null
   const chain = chainInGraph(lighting, treeId, nodeId)
   const opened = map ? litOpenedBy(map, chain.map((node) => node.nodeId)).map((node) => ({ nodeId: node.nodeId,
     name: pickText(node.name, i18n.language).text })) : []
   const miniChain = chain.map((node) => ({ nodeId: node.nodeId,
-    name: node.nodeId === nodeId ? nodeName : pickText(i18nTextOf(node.nodeName), i18n.language).text }))
+    name: node.nodeId === nodeId ? nodeName : pickText(i18nTextOf(node.nodeName), i18n.language, lighting.original).text }))
   const count = Math.max(1, lighting.chainCount ?? 1)
   const depth = Math.max(1, lighting.chainDepth ?? 1)
   const after = count - 1

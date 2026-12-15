@@ -17,7 +17,7 @@ params:
   handle: { like: QbSponsorPage.handle, required: true, description: The page's handle (lowercase) }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the visitor's address is in mainland China, as GET /api/client/region said" }
   at: { kind: { type: temporal, role: EVENT_TIME }, description: "F-S11: the visitor's now (rounded to the minute), for the exceptions' last day" }
-  language: { kind: { type: text, maxLength: 2 }, description: "Q115: the visitor's interface language (ja, zh, en): the cover of that language when the card has one, else its own" }
+  language: { kind: { type: text, maxLength: 2 }, description: "Q115: the visitor's language (ja, zh, en): the names and the cover in it when the card has them, else its own" }
 results:
   publicationId: { from: QbPublicationCard.publicationId }
   name:          { from: QbPublicationCard.name }
@@ -38,10 +38,14 @@ list:
 ---*/
 -- Live public cards only (their dataset's fixed scope): who may start one is decided after signing in, as on the
 -- share page. The page shows only while its sponsor is approved, as qb.public.sponsor-page does.
+-- The three languages, package 3: the names in the visitor's language (:language, else the request's :__language), else
+-- as written (qb_text, V176).
 SELECT
     c.{{QbPublicationCard.publicationId}} AS publicationId,
-    c.{{QbPublicationCard.name}}          AS name,
-    c.{{QbPublicationCard.quizTitle}}     AS quizTitle,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+        CAST(c.{{QbPublicationCard.name}} AS text)) AS name,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+        CAST(c.{{QbPublicationCard.quizTitle}} AS text)) AS quizTitle,
     c.{{QbPublicationCard.kind}}          AS kind,
     c.{{QbPublicationCard.startAt}}       AS startAt,
     c.{{QbPublicationCard.endAt}}         AS endAt,

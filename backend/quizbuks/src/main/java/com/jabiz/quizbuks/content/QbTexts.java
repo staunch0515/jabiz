@@ -14,6 +14,13 @@ import java.util.TreeMap;
  */
 public final class QbTexts {
 
+    /**
+     * The language the platform writes its own texts in (its templates' maps, written by the requester in Chinese, the
+     * first-launch configuration's): their original when a map of the platform is not translated into the reader's
+     * language (the three languages, package 3). Templates write it as {@code 'zh'} beside a reference to this.
+     */
+    public static final String PLATFORM_ORIGINAL = "zh";
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final TypeReference<Map<String, Object>> OBJECT = new TypeReference<>() {};
 
@@ -22,10 +29,15 @@ public final class QbTexts {
     /**
      * A field of a publication, a card or a Sponsor's texts in {@code reader}'s language: its translation
      * ({@code translations}: {language: {field: text}} or {language: {field: {text, hash}}}, as JSON or parsed), else
-     * {@code original} (the field itself, written in the author's language).
+     * {@code original} (the field itself, written in the author's language). With no {@code field} the translations
+     * are kept without their original, {language: text} (package 2's names, {@link NameTranslations}; V178).
      */
     public static String in(Object translations, String field, String reader, Object original) {
         Map<String, Object> all = object(translations);
+        if (field == null) {
+            String text = reader == null ? null : written(all.get(reader));
+            return text != null ? text : original == null ? null : original.toString();
+        }
         if (reader != null && all.get(reader) instanceof Map<?, ?> texts) {
             Object text = texts.get(field);
             if (text instanceof Map<?, ?> withHash) {

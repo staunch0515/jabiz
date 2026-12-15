@@ -43,7 +43,10 @@ permissions: [qb.play]
 -- with no revocation, by graph and node (tree.TreeLights); only the nodes in effect count. The Sponsor's name is an
 -- approved onboarding's only, as the feed's; so are its avatar and its published page's handle (Q122d: the maps' page
 -- shows who drew the map and leads to their page). T1 (⑮): the node in effect the caller lit last, by its name in
--- the version in effect ({language: text} as JSON), and when.
+-- the version in effect, and when.
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178;
+-- the three languages, package 3): a map's texts as its owner wrote them (au: a Sponsor's main language, else their
+-- page's; the platform's own texts are Chinese, content.QbTexts.PLATFORM_ORIGINAL), the company as feed's.
 WITH mine AS (
     SELECT l.{{QbTreeLit.treeId}} AS treeId FROM {{QbTreeLit}} l
     UNION
@@ -59,7 +62,10 @@ lit AS (
     GROUP BY l.{{QbTreeLit.treeId}}, l.{{QbTreeLit.nodeId}}
 )
 SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ownerKind, t.{{QbTree.ownerId}} AS ownerId,
-       (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+       (SELECT CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+                    ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                        s.{{QbSponsor.company}}) END
+        FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}} AND s.{{QbSponsor.reviewStatus}} = 'APPROVED') AS sponsorCompany,
        (SELECT s.{{QbSponsor.avatar}} FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}} AND s.{{QbSponsor.reviewStatus}} = 'APPROVED') AS sponsorAvatar,
@@ -69,7 +75,8 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
        (t.{{QbTree.ownerKind}} = 'SPONSOR' AND lower(t.{{QbTree.ownerId}}) = (
             SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) FROM {{SysParam}} op
             WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner')) IS TRUE AS officialOwner,
-       CAST(v.{{QbTreeVersion.name}} AS text) AS name, CAST(v.{{QbTreeVersion.description}} AS text) AS description,
+       qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), au.lang) AS name,
+       qb_text(CAST(v.{{QbTreeVersion.description}} AS jsonb), CAST(:__language AS text), au.lang) AS description,
        v.{{QbTreeVersion.kind}} AS kind,
        (SELECT count(*) FROM {{QbTreeNode}} n
         WHERE n.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text) AND n.{{QbTreeNode.active}}) AS nodes,
@@ -79,8 +86,18 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
        ll.name AS lastLitName, ll.litAt AS lastLitAt
 FROM {{QbTree}} t
 JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
+CROSS JOIN LATERAL (
+    -- Only the platform's and the Sponsors' maps are listed: the platform's own texts are Chinese
+    -- (content.QbTexts.PLATFORM_ORIGINAL).
+    SELECT CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR'
+                THEN coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                               WHERE s.{{QbSponsor.userId}} = t.{{QbTree.ownerId}}
+                               ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                              (SELECT pg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} pg
+                               WHERE pg.{{QbSponsorPage.userId}} = t.{{QbTree.ownerId}}))
+                ELSE 'zh' END AS lang) au
 LEFT JOIN LATERAL (
-    SELECT CAST(d.{{QbTreeNodeDef.name}} AS text) AS name, lit.litAt
+    SELECT qb_text(CAST(d.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text), au.lang) AS name, lit.litAt
     FROM lit
     JOIN {{QbTreeNode}} n ON n.{{QbTreeNode.treeId}} = lit.treeId AND n.{{QbTreeNode.nodeId}} = lit.nodeId
                          AND n.{{QbTreeNode.active}}

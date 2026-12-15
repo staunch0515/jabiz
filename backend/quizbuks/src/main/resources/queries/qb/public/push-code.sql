@@ -21,7 +21,10 @@ list:
 -- stopped code, or one of a suspended operator, names nobody: the page says the link no longer works (㉕+c), the
 -- same as for a code that was never made. The code is random (50 bits), so none is found by guessing.
 SELECT c.{{QbOperatorPushCode.code}} AS code,
-       CASE WHEN c.{{QbOperatorPushCode.stoppedAt}} IS NULL THEN o.{{QbOperator.name}} END AS operatorName,
+       -- The three languages, package 3: in the visitor's language (:__language, 17zz61), else as written (qb_text, V178).
+       CASE WHEN c.{{QbOperatorPushCode.stoppedAt}} IS NULL
+            THEN qb_text(CAST(o.{{QbOperator.nameTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text),
+                o.{{QbOperator.name}}) END AS operatorName,
        (c.{{QbOperatorPushCode.stoppedAt}} IS NULL AND o.{{QbOperator.operatorId}} IS NOT NULL) AS active
 FROM {{QbOperatorPushCode}} c
 LEFT JOIN {{QbOperator}} o ON CAST(o.{{QbOperator.operatorId}} AS text) = c.{{QbOperatorPushCode.operatorId}}

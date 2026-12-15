@@ -30,6 +30,7 @@ list:
   key: [entryId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- A reward is COMPLETED once paid (what the taker received: the reward less the commission) and PROCESSING while it
 -- waits for its sponsor (the reward before the commission). A transfer (Q6b) is PROCESSING until Stripe made it
 -- (review, sending, in doubt), COMPLETED once sent, FAILED when it failed or was rejected (the money is back on the
@@ -45,9 +46,11 @@ SELECT
          ELSE m.{{QbAttempt.reward}} END          AS amount,
     coalesce(m.{{QbAttempt.rewardPaidAt}}, m.{{QbAttempt.submittedAt}}) AS occurredAt,
     m.{{QbAttempt.publicationId}}                 AS publicationId,
-    c.{{QbPublicationCard.name}}                  AS name,
-    c.{{QbPublicationCard.quizTitle}}             AS quizTitle,
-    sp.{{QbSponsor.company}}                      AS sponsorCompany,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text)) AS name,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text), CAST(c.{{QbPublicationCard.quizTitle}} AS text)) AS quizTitle,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                       AS sponsorAvatar,
     CAST(NULL AS varchar(20))                     AS method,
     CAST(NULL AS varchar(100))                    AS bankName,
@@ -59,7 +62,9 @@ WHERE m.{{QbAttempt.rewardStatus}} IN ('PAID', 'PENDING')
   AND m.{{QbAttempt.reward}} > 0
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0)
+       OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text))), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text), CAST(c.{{QbPublicationCard.quizTitle}} AS text))), lower(CAST(:q AS text))) > 0)
 UNION ALL
 SELECT
     CAST(t.{{QbTransfer.transferId}} AS varchar(64)) AS entryId,
@@ -90,9 +95,11 @@ SELECT
     m.{{QbAttempt.entryFee}}                      AS amount,
     m.{{QbAttempt.startedAt}}                     AS occurredAt,
     m.{{QbAttempt.publicationId}}                 AS publicationId,
-    c.{{QbPublicationCard.name}}                  AS name,
-    c.{{QbPublicationCard.quizTitle}}             AS quizTitle,
-    sp.{{QbSponsor.company}}                      AS sponsorCompany,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text)) AS name,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text), CAST(c.{{QbPublicationCard.quizTitle}} AS text)) AS quizTitle,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                       AS sponsorAvatar,
     CAST(NULL AS varchar(20))                     AS method,
     CAST(NULL AS varchar(100))                    AS bankName,
@@ -103,4 +110,6 @@ LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.pu
 WHERE m.{{QbAttempt.entryFee}} > 0
   AND (CAST(:q AS text) IS NULL
        OR strpos(lower(c.{{QbPublicationCard.name}}), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0)
+       OR strpos(lower(c.{{QbPublicationCard.quizTitle}}), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text))), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text), CAST(c.{{QbPublicationCard.quizTitle}} AS text))), lower(CAST(:q AS text))) > 0)

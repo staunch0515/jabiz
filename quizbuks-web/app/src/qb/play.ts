@@ -914,6 +914,11 @@ export interface LightingView {
   /** The achievement's name, an I18n JSON text. */
   achievementName: unknown
   /**
+   * The three languages, package 3: the language the map's owner writes its names in; a name with no text in the
+   * interface language is shown in this one (qb/text.ts).
+   */
+  original?: string | null
+  /**
    * Q123e (③): the lighting the pass started, the bound node with the nodes lit after it in every graph and through
    * achievements (`chainCount`), over how many levels (`chainDepth`, the bound node's the first); each node with its
    * level (0 for the bound node). Read once the node is lit (DONE).

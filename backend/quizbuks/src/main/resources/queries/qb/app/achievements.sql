@@ -50,7 +50,7 @@ list:
   key: [key]
 permissions: [qb.play]
 ---*/
--- The me views hold the caller's own records only (as a Taker). Names are by language (JSON text).
+-- The me views hold the caller's own records only (as a Taker).
 -- Held ones: one row an achievement held (key the achievement id), from its earliest award not revoked,
 -- and the lit records of nodes that issue a certificate by their names only (no achievement). The names of the graph
 -- and the node are those of the version in effect, else of the latest version that still had the node. The issuer is the
@@ -62,6 +62,11 @@ permissions: [qb.play]
 -- Close ones by the answers: the counts are those of the rule's scope (RecordRule#scopeKey: '' for all, 'tree:<map>' and
 -- 'since:<time>', 'all' and 'scholar' joined by '|') as QB_ACHIEVEMENT_EVALUATE last wrote them (at most a minute behind
 -- the answers). An achievement only conditions read (conditionOnly) is never a row, held or close.
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178;
+-- the three languages, package 3): an achievement's as its Sponsor wrote it (al: their main language, else their
+-- page's), a map's texts and a node's certificate names as the map's owner did (tl: the same for a Sponsor's; the
+-- platform's own texts are Chinese, content.QbTexts.PLATFORM_ORIGINAL; an operator's copy is never a Takers' map and
+-- reads as the platform's), the issuer's company as feed's (a certificate's frozen issuer as it was frozen).
 WITH awards AS (
     SELECT DISTINCT ON (w.{{QbAchievementAward.achievementId}})
            CAST(w.{{QbAchievementAward.awardId}} AS text) AS awardId, w.{{QbAchievementAward.achievementId}} AS achievementId,
@@ -101,6 +106,7 @@ mine AS (
 nodes AS (
     SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, n.{{QbTreeNode.nodeId}} AS nodeId,
            n.{{QbTreeNode.achievementId}} AS achievementId, t.{{QbTree.currentVersionId}} AS versionId,
+           t.{{QbTree.ownerKind}} AS ownerKind, t.{{QbTree.ownerId}} AS ownerId,
            CAST(d.{{QbTreeNodeDef.condition}} AS jsonb) AS condition, d.{{QbTreeNodeDef.name}} AS nodeName
     FROM {{QbTree}} t
     JOIN {{QbTreeNode}} n ON n.{{QbTreeNode.treeId}} = CAST(t.{{QbTree.treeId}} AS text) AND n.{{QbTreeNode.active}}
@@ -178,20 +184,25 @@ ruled AS (
                         AND b.{{QbAchievementAwardRevocation.achievementId}} = CAST(a.{{QbAchievement.achievementId}} AS text))
 )
 SELECT h.key AS key, h.achievementId AS achievementId,
-       CAST(coalesce(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(h.certificateNames AS jsonb)) AS text) AS name,
-       CAST(a.{{QbAchievement.description}} AS text) AS description,
+       CASE WHEN a.{{QbAchievement.name}} IS NOT NULL
+            THEN qb_text(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(:__language AS text), al.lang)
+            ELSE qb_text(CAST(h.certificateNames AS jsonb), CAST(:__language AS text), tl.lang) END AS name,
+       qb_text(CAST(a.{{QbAchievement.description}} AS jsonb), CAST(:__language AS text), al.lang) AS description,
        a.{{QbAchievement.ownerId}} AS issuerId,
        CAST(coalesce(c.{{QbCertificate.issuerName}},
-                     (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+                     (SELECT CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+                                  ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                                      s.{{QbSponsor.company}}) END
+                      FROM {{QbSponsor}} s
                       WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1)) AS varchar(200)) AS issuerName,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerHandle,
        TRUE AS held, h.heldAt AS heldAt, h.source AS source, h.treeId AS litTreeId,
-       (SELECT CAST(v.{{QbTreeVersion.name}} AS text) FROM {{QbTree}} t
+       (SELECT qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), tl.lang) FROM {{QbTree}} t
         JOIN {{QbTreeVersion}} v ON v.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
         WHERE CAST(t.{{QbTree.treeId}} AS text) = h.treeId) AS litTreeName,
        h.nodeId AS litNodeId,
-       (SELECT CAST(d.{{QbTreeNodeDef.name}} AS text) FROM {{QbTreeNodeDef}} d
+       (SELECT qb_text(CAST(d.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text), tl.lang) FROM {{QbTreeNodeDef}} d
         JOIN {{QbTreeVersion}} dv ON dv.{{QbTreeVersion.versionId}} = d.{{QbTreeNodeDef.versionId}}
         WHERE CAST(dv.{{QbTreeVersion.treeId}} AS text) = h.treeId AND d.{{QbTreeNodeDef.nodeId}} = h.nodeId
         ORDER BY (dv.{{QbTreeVersion.status}} = 'ACTIVE') DESC, dv.{{QbTreeVersion.versionNo}} DESC LIMIT 1)
@@ -199,13 +210,27 @@ SELECT h.key AS key, h.achievementId AS achievementId,
        CASE WHEN h.source = 'RECORD' THEN a.{{QbAchievement.recordRule}} END AS recordRule,
        h.awardBasis AS basis,
        CAST(NULL AS text) AS progress,
-       (SELECT pc.{{QbPublicationCard.name}} FROM {{QbAttempt}} at
+       (SELECT qb_text(CAST(pc.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text),
+                       CAST(pc.{{QbPublicationCard.name}} AS text)) FROM {{QbAttempt}} at
         JOIN {{QbPublicationCard}} pc ON pc.{{QbPublicationCard.publicationId}} = at.{{QbAttempt.publicationId}}
         WHERE CAST(at.{{QbAttempt.attemptId}} AS text) = CAST(h.litBasis AS jsonb) ->> 'attemptId') AS litPublicationName,
        CAST(NULL AS numeric) AS ratio,
        CAST(c.{{QbCertificate.certificateId}} AS text) AS certificateId, c.{{QbCertificate.verifyKey}} AS verifyKey
 FROM held h
 LEFT JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = h.achievementId
+CROSS JOIN LATERAL (SELECT coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                     WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}}
+                                     ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                    (SELECT sg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} sg
+                                     WHERE sg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}})) AS lang) al
+CROSS JOIN LATERAL (SELECT (SELECT CASE WHEN ht.{{QbTree.ownerKind}} = 'SPONSOR'
+                                        THEN coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                                       WHERE s.{{QbSponsor.userId}} = ht.{{QbTree.ownerId}}
+                                                       ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                                      (SELECT sg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} sg
+                                                       WHERE sg.{{QbSponsorPage.userId}} = ht.{{QbTree.ownerId}}))
+                                        ELSE 'zh' END
+                            FROM {{QbTree}} ht WHERE CAST(ht.{{QbTree.treeId}} AS text) = h.treeId) AS lang) tl
 LEFT JOIN LATERAL (
     SELECT cc.* FROM {{QbCertificate}} cc
     WHERE (h.awardId IS NOT NULL AND cc.{{QbCertificate.awardId}} = h.awardId)
@@ -215,15 +240,18 @@ WHERE CAST(:held AS boolean) IS NOT FALSE
   AND (CAST(a.{{QbAchievement.recordRule}} AS jsonb) ->> 'conditionOnly') IS DISTINCT FROM 'true'
 UNION ALL
 SELECT 'near:' || p.treeId || '/' || p.nodeId AS key, p.achievementId AS achievementId,
-       CAST(a.{{QbAchievement.name}} AS text) AS name,
-       CAST(a.{{QbAchievement.description}} AS text) AS description,
+       qb_text(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(:__language AS text), al.lang) AS name,
+       qb_text(CAST(a.{{QbAchievement.description}} AS jsonb), CAST(:__language AS text), al.lang) AS description,
        a.{{QbAchievement.ownerId}} AS issuerId,
-       (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+       (SELECT CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+                    ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                        s.{{QbSponsor.company}}) END
+        FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerName,
        CAST(NULL AS text) AS issuerHandle, FALSE AS held, NULL AS heldAt, 'NODE' AS source, p.treeId AS litTreeId,
-       (SELECT CAST(v.{{QbTreeVersion.name}} AS text) FROM {{QbTreeVersion}} v
+       (SELECT qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), tl.lang) FROM {{QbTreeVersion}} v
         WHERE v.{{QbTreeVersion.versionId}} = p.versionId) AS litTreeName,
-       p.nodeId AS litNodeId, CAST(p.nodeName AS text) AS litNodeName,
+       p.nodeId AS litNodeId, qb_text(CAST(p.nodeName AS jsonb), CAST(:__language AS text), tl.lang) AS litNodeName,
        CAST(NULL AS text) AS recordRule, CAST(NULL AS text) AS basis,
        CAST(jsonb_build_array(jsonb_build_object('done', least(p.done, p.needed), 'need', p.needed)) AS text)
            AS progress,
@@ -232,15 +260,30 @@ SELECT 'near:' || p.treeId || '/' || p.nodeId AS key, p.achievementId AS achieve
        CAST(NULL AS text) AS certificateId, CAST(NULL AS text) AS verifyKey
 FROM progress p
 JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = p.achievementId
+CROSS JOIN LATERAL (SELECT coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                     WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}}
+                                     ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                    (SELECT sg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} sg
+                                     WHERE sg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}})) AS lang) al
+CROSS JOIN LATERAL (SELECT CASE WHEN p.ownerKind = 'SPONSOR'
+                                THEN coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                               WHERE s.{{QbSponsor.userId}} = p.ownerId
+                                               ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                              (SELECT sg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} sg
+                                               WHERE sg.{{QbSponsorPage.userId}} = p.ownerId))
+                                ELSE 'zh' END AS lang) tl
 WHERE p.needed > 0 AND p.done > 0 AND least(p.done, p.needed) < p.needed
   AND CAST(:held AS boolean) IS NOT TRUE
 UNION ALL
 -- ratio: the mean of each item's done / need (at most 1), as near as the rule is.
 SELECT 'record:' || CAST(r.achievementId AS text) AS key, CAST(r.achievementId AS text) AS achievementId,
-       CAST(a.{{QbAchievement.name}} AS text) AS name,
-       CAST(a.{{QbAchievement.description}} AS text) AS description,
+       qb_text(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(:__language AS text), al.lang) AS name,
+       qb_text(CAST(a.{{QbAchievement.description}} AS jsonb), CAST(:__language AS text), al.lang) AS description,
        a.{{QbAchievement.ownerId}} AS issuerId,
-       (SELECT s.{{QbSponsor.company}} FROM {{QbSponsor}} s
+       (SELECT CASE WHEN s.{{QbSponsor.companyUntranslated}} IS TRUE THEN s.{{QbSponsor.company}}
+                    ELSE qb_text(CAST(s.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                        s.{{QbSponsor.company}}) END
+        FROM {{QbSponsor}} s
         WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerName,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}} LIMIT 1) AS issuerHandle,
@@ -254,4 +297,9 @@ SELECT 'record:' || CAST(r.achievementId AS text) AS key, CAST(r.achievementId A
        CAST(NULL AS text) AS certificateId, CAST(NULL AS text) AS verifyKey
 FROM ruled r
 JOIN {{QbAchievement}} a ON a.{{QbAchievement.achievementId}} = r.achievementId
+CROSS JOIN LATERAL (SELECT coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
+                                     WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}}
+                                     ORDER BY (s.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                    (SELECT sg.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} sg
+                                     WHERE sg.{{QbSponsorPage.userId}} = a.{{QbAchievement.ownerId}})) AS lang) al
 WHERE CAST(:held AS boolean) IS NOT TRUE

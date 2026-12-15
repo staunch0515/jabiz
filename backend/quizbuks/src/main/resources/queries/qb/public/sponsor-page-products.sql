@@ -32,12 +32,11 @@ list:
 -- page only (a product may show with the quizzes alone).
 SELECT
     pr.{{QbSponsorProduct.productId}}   AS productId,
-    -- Q73c: in the page's language shown when the product is translated into it, else as written (textLanguage says
+    -- Q73c: in the visitor's language when the product is translated into it, else as written (textLanguage says
     -- which, so that the page can say so); a product need not be translated.
-    coalesce(CAST(pr.{{QbSponsorProduct.translations}} AS jsonb) -> dl.lang -> 'name' ->> 'text',
-        pr.{{QbSponsorProduct.name}})   AS name,
+    qb_text(CAST(pr.{{QbSponsorProduct.translations}} AS jsonb), 'name', dl.lang, pr.{{QbSponsorProduct.name}}) AS name,
     CASE WHEN CAST(pr.{{QbSponsorProduct.translations}} AS jsonb) -> dl.lang -> 'name' ->> 'text' IS NOT NULL
-        THEN coalesce(CAST(pr.{{QbSponsorProduct.translations}} AS jsonb) -> dl.lang -> 'description' ->> 'text',
+        THEN qb_text(CAST(pr.{{QbSponsorProduct.translations}} AS jsonb), 'description', dl.lang,
             pr.{{QbSponsorProduct.description}})
         ELSE pr.{{QbSponsorProduct.description}} END AS description,
     pr.{{QbSponsorProduct.image}}       AS image,
@@ -49,11 +48,9 @@ SELECT
         THEN dl.lang ELSE p.{{QbSponsorPage.language}} END AS textLanguage
 FROM {{QbSponsorProduct}} pr
 JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = pr.{{QbSponsorProduct.userId}}
+-- The visitor's language (the three languages, package 3): the first asked (a shared link's ?lang=, else the
+-- interface's), else the request's (:__language, 17zz61); a link's ?lang= is the interface language of such a request.
 CROSS JOIN LATERAL (
-    SELECT coalesce((SELECT u.l FROM unnest(string_to_array(CAST(:languages AS text), ',')) WITH ORDINALITY AS u(l, i)
-                     WHERE u.l = ANY(string_to_array(coalesce(p.{{QbSponsorPage.languages}},
-                         p.{{QbSponsorPage.language}}), ','))
-                     ORDER BY u.i LIMIT 1),
-        split_part(coalesce(p.{{QbSponsorPage.languages}}, p.{{QbSponsorPage.language}}), ',', 1)) AS lang) dl
+    SELECT coalesce(nullif(split_part(CAST(:languages AS text), ',', 1), ''), CAST(:__language AS text)) AS lang) dl
 WHERE p.{{QbSponsorPage.handle}} = :handle
   AND pr.{{QbSponsorProduct.onPage}}

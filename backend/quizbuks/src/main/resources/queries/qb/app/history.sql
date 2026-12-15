@@ -63,6 +63,7 @@ list:
   key: [attemptId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The categories of the history (D-Q5-11): PASSED and FAILED once finished, IN_PROGRESS while it can still be
 -- continued, TIMED_OUT once its deadline passed and it waits to be finished with its saved answers. The text is found
 -- as written: strpos takes it literally, so % _ and \ match themselves. A cash reward or a prize (Q22) is the
@@ -82,7 +83,9 @@ SELECT
     c.{{QbPublicationCard.kind}}           AS kind,
     -- Q113d-1: the row shows who published it, as the home's posts do.
     sp.{{QbSponsor.contactName}}           AS sponsorName,
-    sp.{{QbSponsor.company}}               AS sponsorCompany,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
     -- T3: the platform's own quizzes go by the brand's name, as on their start and result pages.
     (SELECT t.{{QbTree.ownerKind}} FROM {{QbTree}} t
@@ -115,8 +118,8 @@ SELECT
     dg.{{QbDigitalPrize.sendBy}}           AS digitalSendBy,
     dg.{{QbDigitalPrize.sendNote}}         AS digitalNote,
     -- Q121d (⑥): the prize won, by its name; while it is still being answered, the publication's top reward or prize.
-    rd.{{QbRedemption.description}}        AS redeemDescription,
-    dg.{{QbDigitalPrize.description}}      AS digitalDescription,
+    qb_text(CAST(rd.{{QbRedemption.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(rd.{{QbRedemption.description}} AS text)) AS redeemDescription,
+    qb_text(CAST(dg.{{QbDigitalPrize.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(dg.{{QbDigitalPrize.description}} AS text)) AS digitalDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
     coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
         c.{{QbPublicationCard.redeemDescription}}) AS offerRedeem,

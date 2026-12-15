@@ -22,7 +22,7 @@ datasets:
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
   key: { like: QbCertificate.verifyKey, required: true, description: "The certificate's key (32 hex digits, lowercase)" }
-  language: { kind: { type: text, maxLength: 2 }, description: "The visitor's interface language (ja, zh, en): the publication's cover of that language when its card has one, else its own" }
+  language: { kind: { type: text, maxLength: 2 }, description: "The visitor's language (ja, zh, en): the names in it (else as written) and the publication's cover of that language when its card has one, else its own" }
 results:
   source:          { from: QbCertificate.source }
   issuerLogo:      { from: QbSponsor.avatar }
@@ -44,8 +44,10 @@ SELECT
     c.{{QbCertificate.source}} AS source,
     sp.{{QbSponsor.avatar}}    AS issuerLogo,
     p.{{QbSponsorPage.handle}} AS issuerHandle,
-    CAST(v.{{QbTreeVersion.name}} AS text) AS treeName,
-    CAST(d.{{QbTreeNodeDef.name}} AS text) AS nodeName,
+    -- Package 3: in the visitor's language (:language, else the request's), else as the map's owner wrote them (a
+    -- Sponsor's main language, else their page's; the platform's own are Chinese, content.QbTexts.PLATFORM_ORIGINAL).
+    qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), coalesce(CAST(:language AS text), CAST(:__language AS text)), CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN coalesce(sp.{{QbSponsor.language}}, p.{{QbSponsorPage.language}}) ELSE 'zh' END) AS treeName,
+    qb_text(CAST(d.{{QbTreeNodeDef.name}} AS jsonb), coalesce(CAST(:language AS text), CAST(:__language AS text)), CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN coalesce(sp.{{QbSponsor.language}}, p.{{QbSponsorPage.language}}) ELSE 'zh' END) AS nodeName,
     CAST(a.{{QbAchievement.recordRule}} AS text) AS recordRule,
     pub.publicationId AS publicationId,
     pub.name AS publicationName,
@@ -63,7 +65,9 @@ LEFT JOIN {{QbSponsor}} sp
                                       WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN t.{{QbTree.ownerId}} END
 LEFT JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN LATERAL (
-    SELECT pc.{{QbPublicationCard.publicationId}} AS publicationId, pc.{{QbPublicationCard.name}} AS name,
+    SELECT pc.{{QbPublicationCard.publicationId}} AS publicationId,
+           qb_text(CAST(pc.{{QbPublicationCard.translations}} AS jsonb), 'name', coalesce(CAST(:language AS text), CAST(:__language AS text)),
+               CAST(pc.{{QbPublicationCard.name}} AS text)) AS name,
            coalesce(CASE CAST(:language AS text) WHEN 'ja' THEN pc.{{QbPublicationCard.coverJa}}
                         WHEN 'zh' THEN pc.{{QbPublicationCard.coverZh}} WHEN 'en' THEN pc.{{QbPublicationCard.coverEn}} END,
                     pc.{{QbPublicationCard.cover}}) AS cover

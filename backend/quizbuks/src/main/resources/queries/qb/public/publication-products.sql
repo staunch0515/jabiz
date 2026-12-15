@@ -36,8 +36,11 @@ SELECT
     l.{{QbQuizProduct.questionNo}}      AS questionNo,
     l.{{QbQuizProduct.seq}}             AS seq,
     pr.{{QbSponsorProduct.productId}}   AS productId,
-    pr.{{QbSponsorProduct.name}}        AS name,
-    pr.{{QbSponsorProduct.description}} AS description,
+    -- The three languages, package 3: in the reader's language (:__language, 17zz61), else as written (qb_text, V176).
+    qb_text(CAST(pr.{{QbSponsorProduct.translations}} AS jsonb), 'name', CAST(:__language AS text),
+        pr.{{QbSponsorProduct.name}})        AS name,
+    qb_text(CAST(pr.{{QbSponsorProduct.translations}} AS jsonb), 'description', CAST(:__language AS text),
+        pr.{{QbSponsorProduct.description}}) AS description,
     pr.{{QbSponsorProduct.image}}       AS image,
     pr.{{QbSponsorProduct.price}}       AS price,
     pr.{{QbSponsorProduct.currency}}    AS currency,

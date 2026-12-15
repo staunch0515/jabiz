@@ -25,6 +25,7 @@ list:
   key: [messageId]
 permissions: [qb.conversation.use]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The data stays one conversation a quiz (Q82); only the taker's page shows them as one thread a Sponsor. The view
 -- holds the caller's conversations as taker only, so the anchor and the thread are both the caller's; the sender's
 -- user is never returned (D-Q82-8). Paged by time (before, beforeId) rather than by offset, so new messages do not
@@ -38,7 +39,7 @@ SELECT
     m.{{QbConversationMessage.messageId}} AS messageId,
     c.{{QbConversation.conversationId}}   AS conversationId,
     c.{{QbConversation.publicationId}}    AS publicationId,
-    p.{{QbPublicationCard.name}}          AS publicationName,
+    qb_text(CAST(p.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(p.{{QbPublicationCard.name}} AS text)) AS publicationName,
     p.{{QbPublicationCard.cover}}         AS cover,
     m.{{QbConversationMessage.sender}}    AS sender,
     m.{{QbConversationMessage.body}}      AS body,

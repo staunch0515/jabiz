@@ -28,6 +28,7 @@ list:
   key: [redemptionId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- Q89b-1: a sponsor's counter hands over its own prizes and the other sponsors' benefits it provides (fulfillerId).
 -- The staff dataset is the caller's own place (none: no rows, and s.userId is the caller); the sponsor's prizes are read
 -- through it. A staff member sees what the counter needs (D-Q39-3): the claims waiting for an answer, and the prizes they
@@ -36,12 +37,12 @@ SELECT
     r.{{QbRedemption.sourceKind}}     AS sourceKind,
     r.{{QbRedemption.redemptionId}}  AS redemptionId,
     r.{{QbRedemption.code}}          AS code,
-    c.{{QbPublicationCard.name}}     AS publicationName,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text)) AS publicationName,
     -- Q121e (the requester 2026-12-03): a staff member sees the taker's name as its first character and "**".
     left(p.{{QbProfile.displayName}}, 1) || '**' AS takerName,
-    r.{{QbRedemption.description}}   AS description,
+    qb_text(CAST(r.{{QbRedemption.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(r.{{QbRedemption.description}} AS text)) AS description,
     -- Q123e: the prize's name (a referral's prize is described by the referral).
-    CASE WHEN r.{{QbRedemption.sourceKind}} IS DISTINCT FROM 'REFERRAL' THEN c.{{QbPublicationCard.prizeName}} END AS prizeName,
+    CASE WHEN r.{{QbRedemption.sourceKind}} IS DISTINCT FROM 'REFERRAL' THEN qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', CAST(:__language AS text), CAST(c.{{QbPublicationCard.prizeName}} AS text)) END AS prizeName,
     r.{{QbRedemption.status}}        AS status,
     r.{{QbRedemption.claimedAt}}     AS claimedAt,
     r.{{QbRedemption.confirmBy}}     AS confirmBy,

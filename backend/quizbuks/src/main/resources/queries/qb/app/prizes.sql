@@ -39,6 +39,7 @@ list:
   key: [kind, prizeId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The App's "to collect" (F-F4): one list for the "Answered" area's tab, its two badges, the numbers of "Me" and the
 -- pass shown at the counter, so that they all say the same. A prize is open by the same conditions as the lists it
 -- joins: to collect (qb.app.redemptions: due or claimed), cash (qb.app.cash-rewards: due, marked paid, overdue or
@@ -49,7 +50,7 @@ WITH prizes AS (
            r.{{QbRedemption.sourceKind}} AS sourceKind, r.{{QbRedemption.code}} AS code,
            r.{{QbRedemption.publicationId}} AS publicationId,
            r.{{QbRedemption.publisherId}} AS publisherId, r.{{QbRedemption.amount}} AS amount,
-           r.{{QbRedemption.description}} AS description, CAST(r.{{QbRedemption.status}} AS text) AS status,
+           qb_text(CAST(r.{{QbRedemption.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(r.{{QbRedemption.description}} AS text)) AS description, CAST(r.{{QbRedemption.status}} AS text) AS status,
            r.{{QbRedemption.dueAt}} AS dueAt, r.{{QbRedemption.expiresAt}} AS expiresAt,
            r.{{QbRedemption.confirmBy}} AS confirmBy, r.{{QbRedemption.redeemedAt}} AS redeemedAt,
            CAST(NULL AS timestamptz) AS sendBy,
@@ -65,13 +66,15 @@ WITH prizes AS (
     UNION ALL
     SELECT 'DIGITAL', d.{{QbDigitalPrize.digitalPrizeId}}, d.{{QbDigitalPrize.attemptId}}, d.{{QbDigitalPrize.sourceKind}},
            CAST(NULL AS text), d.{{QbDigitalPrize.publicationId}}, d.{{QbDigitalPrize.publisherId}}, d.{{QbDigitalPrize.amount}},
-           d.{{QbDigitalPrize.description}}, CAST(d.{{QbDigitalPrize.status}} AS text), d.{{QbDigitalPrize.dueAt}},
+           qb_text(CAST(d.{{QbDigitalPrize.descriptionTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(d.{{QbDigitalPrize.description}} AS text)), CAST(d.{{QbDigitalPrize.status}} AS text), d.{{QbDigitalPrize.dueAt}},
            CAST(NULL AS timestamptz), d.{{QbDigitalPrize.confirmBy}}, CAST(NULL AS timestamptz), d.{{QbDigitalPrize.sendBy}},
            d.{{QbDigitalPrize.status}} IN ('DUE', 'DELIVERED', 'OVERDUE', 'DISPUTED')
     FROM {{QbDigitalPrize}} d)
 SELECT p.kind AS kind, p.prizeId AS prizeId, p.attemptId AS attemptId, p.sourceKind AS sourceKind, p.code AS code,
-       p.publicationId AS publicationId, c.{{QbPublicationCard.name}} AS publicationName,
-       sp.{{QbSponsor.company}} AS sponsorCompany, sp.{{QbSponsor.avatar}} AS sponsorAvatar,
+       p.publicationId AS publicationId, qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text)) AS publicationName,
+       CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+        ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+            sp.{{QbSponsor.company}}) END AS sponsorCompany, sp.{{QbSponsor.avatar}} AS sponsorAvatar,
        sp_page.{{QbSponsorPage.handle}} AS sponsorHandle, p.amount AS amount, p.description AS description,
        p.status AS status, p.dueAt AS dueAt, p.expiresAt AS expiresAt, p.confirmBy AS confirmBy, p.redeemedAt AS redeemedAt,
        p.sendBy AS sendBy,
@@ -79,7 +82,7 @@ SELECT p.kind AS kind, p.prizeId AS prizeId, p.attemptId AS attemptId, p.sourceK
        CASE p.kind WHEN 'CASH' THEN 1 WHEN 'REDEEM' THEN 2 ELSE 3 END AS kindOrder,
        -- Q123e: the prize's name (a referral's prize is the referral's own, described by its description).
        CASE WHEN p.kind <> 'CASH' AND p.sourceKind IS DISTINCT FROM 'REFERRAL'
-            THEN c.{{QbPublicationCard.prizeName}} END AS prizeName
+            THEN qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', CAST(:__language AS text), CAST(c.{{QbPublicationCard.prizeName}} AS text)) END AS prizeName
 FROM prizes p
 JOIN {{QbPublicationCard}} c ON c.{{QbPublicationCard.publicationId}} = p.publicationId
 LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.publisherId

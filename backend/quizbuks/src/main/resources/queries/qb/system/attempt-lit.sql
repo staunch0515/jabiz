@@ -1,7 +1,7 @@
 /*---
 id: qb.system.attempt-lit
 description: "Q121c: what a taker's pass of a publication bound to a node lit, for the result page (③): the node's lit record of the caller that is not revoked (its basis names the attempt that lit it, tree.TreeLighting), its name in the version in effect and the achievement the lighting earned; with the node's condition and which nodes it names are lit, so that the result can tell a lighting still to come from none. Only the node itself (the requester, 2026-12-03: the lighting that follows comes later with the ⑱ boards). Run by QB_ATTEMPT_RESULT only."
-entities: [QbTree, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeAchievementRef, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbAchievement]
+entities: [QbTree, QbTreeNode, QbTreeNodeDef, QbTreeNodeRef, QbTreeAchievementRef, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbAchievement, QbSponsor, QbSponsorPage]
 datasets:
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
@@ -13,6 +13,8 @@ datasets:
   QbAchievementAward: urn:jabiz:dataset:me:QbAchievementAward
   QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbAchievement: urn:jabiz:dataset:default:QbAchievement
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
   treeId:    { like: QbTreeNode.treeId, required: true, description: The graph of the node the card is bound to }
   nodeId:    { like: QbTreeNode.nodeId, required: true, description: The node the card is bound to }
@@ -27,6 +29,7 @@ results:
   litAttemptId:     { kind: { type: text, maxLength: 36 } }
   achievementId:    { from: QbTreeLit.achievementId }
   achievementName:  { kind: { type: text } }
+  original:         { kind: { type: text, maxLength: 10 } }
 list:
   key: [nodeId]
 permissions: [qb.play.system]
@@ -75,7 +78,16 @@ SELECT n.{{QbTreeNode.nodeId}} AS nodeId,
        me.achievementId AS achievementId,
        (SELECT CAST(a.{{QbAchievement.name}} AS text)
         FROM {{QbAchievement}} a
-        WHERE CAST(a.{{QbAchievement.achievementId}} AS text) = me.achievementId) AS achievementName
+        WHERE CAST(a.{{QbAchievement.achievementId}} AS text) = me.achievementId) AS achievementName,
+       -- The three languages, package 3: the language the map's owner writes its names in (a Sponsor's main language,
+       -- else their page's; the platform's own Chinese, content.QbTexts.PLATFORM_ORIGINAL), the original a page shows
+       -- a name in when it has none in the interface language.
+       (SELECT CASE WHEN ot.{{QbTree.ownerKind}} = 'SPONSOR'
+                    THEN (SELECT coalesce(os.{{QbSponsor.language}}, (SELECT op.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} op
+                                                                       WHERE op.{{QbSponsorPage.userId}} = os.{{QbSponsor.userId}}))
+                          FROM {{QbSponsor}} os WHERE os.{{QbSponsor.userId}} = ot.{{QbTree.ownerId}})
+                    ELSE 'zh' END
+        FROM {{QbTree}} ot WHERE CAST(ot.{{QbTree.treeId}} AS text) = n.{{QbTreeNode.treeId}}) AS original
 FROM {{QbTreeNode}} n
 LEFT JOIN LATERAL (
     SELECT lit.litAt, lit.basis, lit.achievementId
