@@ -84,10 +84,8 @@ function ruleOf(value: unknown): Record<string, number> | null {
   return items.length > 0 ? Object.fromEntries(items) as Record<string, number> : null
 }
 
-const textOf = (value: unknown) => {
-  const text = jsonOf(value)
-  return text && typeof text === 'object' && !Array.isArray(text) ? text as I18nText : null
-}
+/** A name as the template gives it: picked for the reader already (package 3), or by language. */
+const textOf = (value: unknown) => i18nTextOf(value)
 
 /** In the interface language, which publicQuery sends as the request's (the one rule): no language parameter. */
 export async function readEarnedHow(key: string): Promise<EarnedHow | null> {

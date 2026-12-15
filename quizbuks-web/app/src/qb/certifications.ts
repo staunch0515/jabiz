@@ -14,14 +14,20 @@ export const SPONSOR_CERTIFICATION_PREFIX = 'sp:'
 export const isSponsorCertification = (key: string | null | undefined): boolean =>
   typeof key === 'string' && key.startsWith(SPONSOR_CERTIFICATION_PREFIX)
 
-/** A certification's names as a template gives them: a JSON object text, an object, or nothing. */
+/**
+ * A certification's names as a template gives them: a JSON object text, an object, a text already in the reader's
+ * language (package 3), or nothing.
+ */
 export function certificationNamesOf(value: unknown): I18nText | null {
   let raw: unknown = value
   if (typeof raw === 'string') {
+    if (raw.trim() === '') return null
     try {
       raw = JSON.parse(raw)
     } catch {
-      return null
+      // Already picked for the reader by the template (the three languages, package 3): one text, as every language.
+      const text = String(raw)
+      return { en: text, zh: text, ja: text }
     }
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
