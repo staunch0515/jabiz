@@ -31,8 +31,20 @@ test('a Sponsor and a publication are reviewed in the administration', async ({ 
   await expect(page.getByTestId('sponsor-application')).toContainText('Vera')
   await expect(page.getByTestId('sponsor-email')).toContainText(`${made.email} (verified)`)
   await expect(page.getByTestId('sponsor-intro').locator('strong')).toHaveText('capitals')
-  await page.getByTestId('approval-approve').click()
-  await expect(application).toHaveAttribute('data-status', 'APPROVED', { timeout: 30_000 })
+  // Once another test has switched the AI on, the AI's name of the company in another language asks for the review
+  // again moments after applying (QB_SPONSOR_COMPANY_NAME_FILL; see supersedingRequest in support.ts), and the page
+  // may still hold the superseded request: the decision is refused, and the administrator reloads and decides the
+  // request now pending.
+  await expect(async () => {
+    if (await application.getAttribute('data-status') !== 'APPROVED') {
+      await page.reload()
+      await expect(application).toHaveAttribute('data-status', /PENDING|APPROVED/)
+      if (await application.getAttribute('data-status') === 'PENDING') {
+        await page.getByTestId('approval-approve').click()
+      }
+    }
+    await expect(application).toHaveAttribute('data-status', 'APPROVED', { timeout: 10_000 })
+  }).toPass({ timeout: 60_000 })
 
   // The approved sponsor submits a publication of a complete quiz.
   const quiz = await completeQuiz(request, made.token)
