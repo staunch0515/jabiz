@@ -29,7 +29,10 @@ SELECT
     p.{{QbPublication.publisherId}}     AS publisherId,
     p.{{QbPublication.status}}        AS status,
     (p.{{QbPublication.status}} = 'FUNDS_SHORT'
-     OR (p.{{QbPublication.status}} = 'LIVE' AND (coalesce(w.{{QbWallet.pendingCount}}, 0) > 0
+     OR (p.{{QbPublication.status}} = 'LIVE' AND p.{{QbPublication.rewardMethod}} = 'PLATFORM'
+         -- Only Kudos the platform pays come from the wallet (as the feed's startable): a prize, cash or
+         -- an offline redemption is never short of the wallet (2026-12-16, a digital prize was marked short).
+         AND (coalesce(w.{{QbWallet.pendingCount}}, 0) > 0
          OR coalesce(w.{{QbWallet.balance}} - w.{{QbWallet.held}}, 0) < p.{{QbPublication.maxReward}}))) AS fundsShort,
     coalesce(w.{{QbWallet.pendingCount}}, 0)  AS pendingCount,
     coalesce(w.{{QbWallet.pendingAmount}}, 0) AS pendingAmount
