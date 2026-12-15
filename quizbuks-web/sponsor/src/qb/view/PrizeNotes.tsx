@@ -16,17 +16,21 @@ export function PrizeNotes({ kind, text }: { kind: 'redeem' | 'digital'; text: s
   const body = useRef<HTMLSpanElement>(null)
   const [long, setLong] = useState(false)
   const [open, setOpen] = useState(false)
-  // Whether the text runs past three lines is only known once laid out; measured while clamped, again on resize.
+  // Whether the text runs past three lines is only known once laid out; measured while clamped, again on resize. The
+  // block becomes a button when long, which renders a new text element: the effect runs again for it (`long`), and a
+  // measure of an element no longer in the page (its size 0) is ignored, or it would flip the block back.
   useLayoutEffect(() => {
     const element = body.current
     if (!element || open) return
-    const measure = () => setLong(element.scrollHeight > element.clientHeight + 1)
+    const measure = () => {
+      if (element.isConnected) setLong(element.scrollHeight > element.clientHeight + 1)
+    }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [text, open])
+  }, [text, open, long])
   const title = <span className="text-qb-reward-foreground text-[13px] leading-[18px] font-bold">{t(`start.notes.${kind}`)}</span>
   const words = (
     <span ref={body} className={cn('text-foreground/85 text-[14px] leading-[1.6] whitespace-pre-line', !open && 'line-clamp-3')}
