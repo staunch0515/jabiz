@@ -56,6 +56,8 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_PUBLICATION_ERASED_END", ProcessAccess.SUB_PROCESS_ONLY),
         // F-M15 b: the wind-up of an erased sponsor's money.
         Map.entry("QB_SPONSOR_CLOSURE_REGISTER", ProcessAccess.INTERNAL),
+        // Three languages package 2: consumes qb.sponsor.company-name.ready (the AI's name of the company).
+        Map.entry("QB_SPONSOR_COMPANY_NAME_FILL", ProcessAccess.INTERNAL),
         // F-LAUNCH Q3: the first launch's own steps (run by FIRST_LAUNCH_STEP or the account-ready hook only).
         Map.entry("QB_FIRST_LAUNCH_PARAM", ProcessAccess.INTERNAL),
         Map.entry("QB_FIRST_LAUNCH_APPROVE", ProcessAccess.INTERNAL),

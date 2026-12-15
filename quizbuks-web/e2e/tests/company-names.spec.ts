@@ -52,12 +52,14 @@ test('boards S5bi and S33i at 390 and 1280 px (three languages, package 2)', asy
   for (const width of [390, 1280]) await at(page, width, 'S5bi', 'S5bi-OnboardFormI18n')
   await page.unroute(/\/api\/queries\/qb\.sponsor\.apply-gate(\?|$)/)
 
-  // Approved, with English written by the Sponsor, and a logo as the board has (its pill then says 换一张).
+  // Approved, with English and Japanese written by the Sponsor (no language left for the AI: an earlier test may have
+  // switched it on, and its name arriving later would change the onboarding under the page), and a logo as the board
+  // has (its pill then says 换一张).
   const token = await tokenOf(request, email, PASSWORD, 'sponsor')
   const logo = await upload(request, token, 'qb.sponsor-avatar', 'logo.jpg', 'image/jpeg', readFileSync(new URL(
     '../../../docs/quizbuks/first-launch-sample/sponsors/official/images/avatar.jpg', import.meta.url)))
   const applied = await run(request, token, 'QB_SPONSOR_APPLY', { displayName: '陈静', company: '云岭茶舍',
-    language: 'zh', acceptTerms: true, avatar: logo, companyNames: { en: { text: 'Yunling Teahouse' } } })
+    language: 'zh', acceptTerms: true, avatar: logo, companyNames: { en: { text: 'Yunling Teahouse' }, ja: { text: '雲嶺茶舎' } } })
   if (applied.approval === 'PENDING') {
     await run(request, await reviewerFor(request, token), 'APPROVAL_DECIDE', { requestId: applied.approvalRequestId,
       decision: 'APPROVE' })
@@ -65,7 +67,7 @@ test('boards S5bi and S33i at 390 and 1280 px (three languages, package 2)', asy
   await expect.poll(async () => (await rows(request, token, SPONSOR, []))[0]?.attributes.reviewStatus,
     { timeout: 30_000 }).toBe('APPROVED')
 
-  // S33i: the three rows; Japanese as the AI would have filled it (the AI is off in e2e).
+  // S33i: the three rows; Japanese shown as the AI would have filled it.
   await page.route(/\/api\/datasets\/urn(:|%3A)jabiz(:|%3A)dataset(:|%3A)sponsor(:|%3A)QbSponsor\/query/,
     async (route) => {
       const response = await route.fetch()

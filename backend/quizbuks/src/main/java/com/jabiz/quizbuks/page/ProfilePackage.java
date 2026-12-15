@@ -275,7 +275,15 @@ public record ProfilePackage(List<String> languages, Basics basics, Page page, L
                 problem("basics", FIELD_INVALID, "The basics");
                 return null;
             }
-            Map<String, String> company = texts(map.get("company"), "basics.company", true);
+            // Written as one text the company is checked as before (its problem at basics.company); by language
+            // like the headline, each language at its own path.
+            Map<String, String> company;
+            if (map.get("company") instanceof Map<?, ?>) {
+                company = texts(map.get("company"), "basics.company", true);
+            } else {
+                String one = text(map.get("company"), "basics.company", true);
+                company = one == null ? Map.of() : Map.of(languages.getFirst(), one);
+            }
             Map<String, String> others = new LinkedHashMap<>(company);
             others.remove(languages.getFirst());
             return new Basics(text(map.get("contactName"), "basics.contactName", true),

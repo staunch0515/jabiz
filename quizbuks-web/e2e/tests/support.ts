@@ -151,13 +151,43 @@ async function withAcceptance(request: APIRequestContext, token: string, name: s
 /** Runs a process; returns its output. */
 export async function run(request: APIRequestContext, token: string, name: string, input: Record<string, unknown>) {
   if (GATED[name]) await acceptDue(request, token, GATED[name])
-  const response = await request.post(`/api/processes/${name}/latest`, {
-    headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': crypto.randomUUID() },
-    data: await withAcceptance(request, token, name, input),
-  })
-  expect(response.status(), `${name}: ${await response.text()}`).toBe(200)
-  return (await response.json()).output as Record<string, unknown>
+  for (let superseded = 0; ; superseded++) {
+    const response = await request.post(`/api/processes/${name}/latest`, {
+      headers: { Authorization: `Bearer ${token}`, 'Idempotency-Key': crypto.randomUUID() },
+      data: await withAcceptance(request, token, name, input),
+    })
+    const text = await response.text()
+    const next = name === 'APPROVAL_DECIDE' && response.status() === 422 && text.includes('is SUPERSEDED')
+      && superseded < 3 ? await supersedingRequest(request, input.requestId) : null
+    if (next) {
+      input = { ...input, requestId: next }
+      continue
+    }
+    expect(response.status(), `${name}: ${text}`).toBe(200)
+    return (JSON.parse(text) as { output: Record<string, unknown> }).output
+  }
 }
+
+/**
+ * The pending request that took the place of a superseded one, or null. Once a test has switched the AI on, the
+ * AI's name of a Sponsor's company in another language arrives moments after applying and asks for the review again
+ * with it (three languages, package 2: QB_SPONSOR_COMPANY_NAME_FILL), so the request a test was given may be
+ * superseded by the time it decides it; the reviewer decides the one now pending, as the review page would show.
+ */
+async function supersedingRequest(request: APIRequestContext, requestId: unknown): Promise<string | null> {
+  const admin = await adminToken(request)
+  const found = await request.get(`/api/datasets/${encodeURIComponent(APPROVAL_REQUESTS)}/entities/${
+    encodeURIComponent(String(requestId))}`, { headers: { Authorization: `Bearer ${admin}` } })
+  if (found.status() !== 200) return null
+  const old = await found.json() as { attributes: Record<string, unknown> }
+  const pending = await rows(request, admin, APPROVAL_REQUESTS, [
+    { field: 'subject', op: 'eq', value: old.attributes.subject },
+    { field: 'entityId', op: 'eq', value: old.attributes.entityId },
+    { field: 'status', op: 'eq', value: 'PENDING' }], 1)
+  return pending[0]?.id ?? null
+}
+
+const APPROVAL_REQUESTS = 'urn:jabiz:dataset:platform:SysApprovalRequest'
 
 /** The rows of a dataset matching the filters. */
 export async function rows(request: APIRequestContext, token: string, dataset: string,
