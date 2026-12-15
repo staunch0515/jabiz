@@ -115,7 +115,7 @@ const zh: typeof en = {
       videoKind: '视频',
       textUsage: '{{kind}} · 用途：{{usage}}',
       prizeMethod: '{{kind}} · {{method}}',
-      empty: '素材库还是空的。',
+      empty: '素材库是空的。',
       emptyText: '上传素材，或从知识问答与发布中收进来后，它们会出现在这里。',
       upload: '上传素材',
       none: '没有符合的素材。',
