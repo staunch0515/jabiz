@@ -642,7 +642,8 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     invited: row.invited === true || row.invited === 'true',
     languages: String(row.languages ?? '').split(',').map((l) => l.trim()).filter((l) => l !== ''),
     displayLanguage: textOrNull(row.displayLanguage),
-    nodeName: row.nodeName && typeof row.nodeName === 'object' ? (row.nodeName as I18nText) : null,
+    // The template gives it picked for the reader (package 3) as a plain string; an older one gave every language.
+    nodeName: i18nTextOf(row.nodeName),
     nodeLit: row.nodeLit === true || row.nodeLit === 'true',
     treeId: textOrNull(row.treeId),
     treeName: i18nTextOf(row.treeName),
