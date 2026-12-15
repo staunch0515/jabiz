@@ -164,14 +164,14 @@ export function PublicationsTab({ handle, country, at, filter }: { handle: strin
               onClick={() => navigate(sitePath(handle, 'publications', key), { replace: true })}
               className={cn('h-[34px] shrink-0 rounded-full border px-3.5 text-sm',
                 on ? 'bg-foreground text-background border-foreground' : 'border-input text-foreground bg-background')}>
-              {t(`site.publications.filter.${key}`, { count: counts[key] })}
+              {counts[key] > 0 ? t(`site.publications.filter.${key}`, { count: counts[key] })
+                : t(`site.publications.filterName.${key}`)}
             </button>
           )
         })}
       </div>
       {rows.length === 0 ? (
-        <EmptyState title={counts.all === 0 ? t('site.publications.none') : t('site.publications.noneOfFilter')}
-          data-testid="site-publications-empty" />
+        <EmptyState title={emptyTitle(filter, counts, t)} data-testid="site-publications-empty" />
       ) : <SiteRowList rows={rows} at={at} />}
       {loadsEnded && (
         <LoadMore hasMore={!!past.hasNextPage} loading={past.isFetchingNextPage} error={past.isFetchNextPageError}
@@ -179,6 +179,18 @@ export function PublicationsTab({ handle, country, at, filter }: { handle: strin
       )}
     </div>
   )
+}
+
+/**
+ * ⑦c, ㉑b: what an empty list says, by its filter: nothing at all is "none here yet"; 进行中 with none going "none going
+ * now"; 没答过 with some going, all answered, "you have answered all the going ones" (with none going, as 进行中).
+ */
+export function emptyTitle(filter: PublicationFilter, counts: Record<PublicationFilter, number>,
+  t: (key: string) => string): string {
+  if (counts.all === 0) return t('site.publications.none')
+  if (filter === 'ended') return t('site.publications.noneEnded')
+  if (filter === 'new' && counts.live > 0) return t('site.publications.noneNew')
+  return t('site.publications.noneLive')
 }
 
 /** ㉑b's rows under their months. */

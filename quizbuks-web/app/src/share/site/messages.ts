@@ -48,6 +48,8 @@ const en = {
     publications: {
       filters: 'Filter',
       filter: { all: 'All {{count}}', live: 'Going {{count}}', new: 'Not answered {{count}}', ended: 'Ended {{count}}' },
+      // ⑦c rule 3, ㉑b: a chip whose number is 0 shows its name alone.
+      filterName: { all: 'All', live: 'Going', new: 'Not answered', ended: 'Ended' },
       month: '{{month}}',
       upTo: 'Up to {{amount}}',
       prizeWorth: '{{prize}} · worth {{amount}}',
@@ -58,7 +60,9 @@ const en = {
       ended: 'Ended {{date}}',
       passed: ' · you passed',
       none: 'No quiz here yet',
-      noneOfFilter: 'None in this filter',
+      noneLive: 'No quiz is going right now',
+      noneNew: 'You have answered every quiz that is going',
+      noneEnded: 'No quiz has ended yet',
       more: 'Scroll down for earlier quizzes',
     },
     contrib: {
@@ -200,6 +204,7 @@ const zh: typeof en = {
     publications: {
       filters: '筛选',
       filter: { all: '全部 {{count}}', live: '进行中 {{count}}', new: '没答过 {{count}}', ended: '已结束 {{count}}' },
+      filterName: { all: '全部', live: '进行中', new: '没答过', ended: '已结束' },
       month: '{{month}}',
       upTo: '最高 {{amount}}',
       prizeWorth: '{{prize}} · 值 {{amount}}',
@@ -210,7 +215,9 @@ const zh: typeof en = {
       ended: '{{date}}结束',
       passed: ' · 你合格',
       none: '这里还没有发布',
-      noneOfFilter: '这一类还没有',
+      noneLive: '现在没有进行中的发布',
+      noneNew: '进行中的你都答过了',
+      noneEnded: '还没有已结束的发布',
       more: '往下划，接着加载更早的发布',
     },
     contrib: {
@@ -352,6 +359,7 @@ const ja: typeof en = {
     publications: {
       filters: '絞り込み',
       filter: { all: 'すべて {{count}}', live: '開催中 {{count}}', new: '未回答 {{count}}', ended: '終了 {{count}}' },
+      filterName: { all: 'すべて', live: '開催中', new: '未回答', ended: '終了' },
       month: '{{month}}',
       upTo: '最大 {{amount}}',
       prizeWorth: '{{prize}} · {{amount}}相当',
@@ -362,7 +370,9 @@ const ja: typeof en = {
       ended: '{{date}}終了',
       passed: ' · 合格',
       none: 'まだ公開がありません',
-      noneOfFilter: 'この絞り込みにはまだありません',
+      noneLive: 'いま開催中の公開はありません',
+      noneNew: '開催中のものはすべて回答済みです',
+      noneEnded: '終了した公開はまだありません',
       more: '下にスクロールすると、さらに前の公開を読み込みます',
     },
     contrib: {
