@@ -89,6 +89,7 @@ results:
   sponsorHeadline: { from: QbSponsorPage.headline }
   sponsorCountry: { from: QbPublicationCard.sponsorCountry }
   completions:    { from: QbPublicationCounter.completions }
+  passes:         { from: QbPublicationCounter.passes }
   last1h:         { from: QbPublicationStats.last1h }
   last24h:        { from: QbPublicationStats.last24h }
   last7d:         { from: QbPublicationStats.last7d }
@@ -100,7 +101,7 @@ results:
   treeId:         { from: QbPublicationCard.treeId }
   treeNodeId:     { from: QbPublicationCard.treeNodeId }
   nodeUnlocked:   { kind: { type: bool } }
-  nodeName:       { from: QbTreeNodeDef.name }
+  nodeName:       { kind: { type: text } }
   nodeLit:        { kind: { type: bool } }
   treeName:       { kind: { type: text } }
   nodesInTree:    { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -273,6 +274,7 @@ SELECT
     d.sponsorHeadline AS sponsorHeadline,
     d.sponsorCountry AS sponsorCountry,
     d.completions AS completions,
+    d.passes AS passes,
     d.last1h AS last1h,
     d.last24h AS last24h,
     d.last7d AS last7d,
@@ -314,9 +316,9 @@ SELECT
     -- Q73b: the texts in the language shown (the card's translations; the version's for its introduction and
     -- materials, a language without a material of its own showing the base's, which says it is the base's), else
     -- the card's own and the version's base.
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'name',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', dl.lang,
              c.{{QbPublicationCard.name}}) AS name,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'quizTitle',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', dl.lang,
              c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
     -- Q98b: the cover of the language shown, else the card's.
     coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
@@ -333,7 +335,9 @@ SELECT
     -- unblock each, and the start is not offered. The condition of qb.app.feed (block.BlockRules.blocks; BlockIT).
     c.{{QbPublicationCard.quizId}}         AS quizId,
     c.{{QbPublicationCard.videoProviderId}} AS videoProviderId,
-    (SELECT vp.{{QbSponsor.company}} FROM {{QbSponsor}} vp
+    (SELECT CASE WHEN vp.{{QbSponsor.companyUntranslated}} IS TRUE THEN vp.{{QbSponsor.company}}
+             ELSE qb_text(CAST(vp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                 vp.{{QbSponsor.company}}) END FROM {{QbSponsor}} vp
      WHERE vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}) AS videoProviderName,
     -- F-S13: whether its video is another's shared video: a horizontal one's exposure counts on this page
     -- (exposure.ExposureRules.othersVideo; qb.app.feed the same).
@@ -354,7 +358,7 @@ SELECT
     c.{{QbPublicationCard.language}}       AS language,
     coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}) AS languages,
     dl.lang                                AS displayLanguage,
-    CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'referralDescription' AS referralDescription,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'referralDescription', dl.lang, NULL) AS referralDescription,
     coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'translations' -> dl.lang -> 'texts' ->> 'intro',
              CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'intro') AS intro,
     (SELECT CAST(coalesce(jsonb_agg(coalesce(
@@ -378,16 +382,16 @@ SELECT
     c.{{QbPublicationCard.passScore}}      AS passScore,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}   AS rewardMethod,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'redeemDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'redeemDescription', dl.lang,
              c.{{QbPublicationCard.redeemDescription}}) AS redeemDescription,
     -- Q123e: the prize's name, in the language shown (none on cards from before it: the page takes the description's).
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'prizeName',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', dl.lang,
              c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- P25 (board ②): the series and issue under the sponsor's name, "一叶一山 · 第 3 期" (none: the slogan).
     c.{{QbPublicationCard.series}}         AS series,
     c.{{QbPublicationCard.issueNo}}        AS issueNo,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
-    coalesce(CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ->> 'digitalDescription',
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', dl.lang,
              c.{{QbPublicationCard.digitalDescription}}) AS digitalDescription,
     c.{{QbPublicationCard.audience}}       AS audience,
     (inv.{{QbInvitation.invitationId}} IS NOT NULL) AS invited,
@@ -397,20 +401,26 @@ SELECT
          ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
              sp.{{QbSponsor.company}}) END AS sponsorCompany,
     -- Q89b-1: another sponsor's benefit is collected at its provider's place.
-    (SELECT fs.{{QbSponsor.company}} FROM {{QbSponsor}} fs
+    (SELECT CASE WHEN fs.{{QbSponsor.companyUntranslated}} IS TRUE THEN fs.{{QbSponsor.company}}
+                 ELSE qb_text(CAST(fs.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                     fs.{{QbSponsor.company}}) END FROM {{QbSponsor}} fs
      WHERE fs.{{QbSponsor.userId}} = c.{{QbPublicationCard.fulfillerId}}) AS fulfillerCompany,
-    -- Q73c: the sponsor's introduction in the page's language when translated.
-    coalesce(CAST(sp.{{QbSponsor.introTranslations}} AS jsonb) -> dl.lang -> 'intro' ->> 'text',
-             sp.{{QbSponsor.intro}})       AS sponsorIntro,
+    -- Q73c: the sponsor's introduction in the interface language when translated, else as written (package 3: the
+    -- Sponsor's own text, not the card's, so not the card's language shown).
+    qb_text(CAST(sp.{{QbSponsor.introTranslations}} AS jsonb), 'intro', CAST(:__language AS text),
+        sp.{{QbSponsor.intro}})            AS sponsorIntro,
     sp.{{QbSponsor.avatar}}                AS sponsorAvatar,
     -- Q60a: the sponsor's published page, which the sponsor's name links to; none while it is not published.
     sp_page.{{QbSponsorPage.handle}}       AS sponsorHandle,
-    -- 2026-11-28: the page's headline (the sponsor's slogan) under the sponsor's name, in the page's language when
-    -- the sponsor offers it (as the page itself shows it); none while the page is not published.
-    coalesce(CAST(sp_page.{{QbSponsorPage.translations}} AS jsonb) -> dl.lang -> 'headline' ->> 'text',
-             sp_page.{{QbSponsorPage.headline}}) AS sponsorHeadline,
+    -- 2026-11-28: the page's headline (the sponsor's slogan) under the sponsor's name, in the interface language when
+    -- translated, else as written (package 3); none while the page is not published.
+    qb_text(CAST(sp_page.{{QbSponsorPage.translations}} AS jsonb), 'headline', CAST(:__language AS text),
+        sp_page.{{QbSponsorPage.headline}}) AS sponsorHeadline,
     c.{{QbPublicationCard.sponsorCountry}} AS sponsorCountry,
     n.{{QbPublicationCounter.completions}} AS completions,
+    -- 2026-12-15 (one-source audit §2.1): 「N 人合格」 is the Takers who passed it (one attempt each, a retake
+    -- replaces the fail), the one number every page shows; completions stay for the places and the budget.
+    n.{{QbPublicationCounter.passes}}      AS passes,
     coalesce(st.{{QbPublicationStats.last1h}}, 0)  AS last1h,
     coalesce(st.{{QbPublicationStats.last24h}}, 0) AS last24h,
     coalesce(st.{{QbPublicationStats.last7d}}, 0)  AS last7d,
@@ -495,7 +505,8 @@ SELECT
                                      WHERE ar.{{QbAchievementAwardRevocation.awardId}} = CAST(aw.{{QbAchievementAward.awardId}} AS text)))))) AS visible,
     -- F-S2d: the node's name in the version in effect, and whether the caller has lit it (one of the three states the
     -- page shows: a publication they see has its prerequisites lit, so the node is lit or open to be lit).
-    (SELECT nd.{{QbTreeNodeDef.name}} FROM {{QbTree}} t
+    -- Package 3: names in the interface language, else as the graph's owner wrote them (ta.lang).
+    (SELECT qb_text(CAST(nd.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text), ta.lang) FROM {{QbTree}} t
      JOIN {{QbTreeNodeDef}} nd ON nd.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
      WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}
        AND nd.{{QbTreeNodeDef.nodeId}} = c.{{QbPublicationCard.treeNodeId}}) AS nodeName,
@@ -506,7 +517,7 @@ SELECT
                            WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))) AS nodeLit,
     -- Q121b (board ②): the graph of the bound node in effect, by language, its nodes in effect and how many of them
     -- the caller has lit (a lit record with no revocation, by graph and node: tree.TreeLights).
-    (SELECT CAST(tv.{{QbTreeVersion.name}} AS text) FROM {{QbTree}} t
+    (SELECT qb_text(CAST(tv.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), ta.lang) FROM {{QbTree}} t
      JOIN {{QbTreeVersion}} tv ON tv.{{QbTreeVersion.versionId}} = t.{{QbTree.currentVersionId}}
      WHERE CAST(t.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}) AS treeName,
     (SELECT count(*) FROM {{QbTreeNode}} tn
@@ -529,8 +540,10 @@ SELECT
     -- Q121b: the achievement lighting the bound node grants (Q118a2), its name by language and who issues it (the
     -- owner's company, an approved onboarding's); the page asks qb.app.achievement-holders how many hold it.
     ach.achievement_id                     AS achievementId,
-    CAST(ach.name AS text)                 AS achievementName,
-    (SELECT ai.{{QbSponsor.company}} FROM {{QbSponsor}} ai
+    qb_text(CAST(ach.name AS jsonb), CAST(:__language AS text), ach.owner_language) AS achievementName,
+    (SELECT CASE WHEN ai.{{QbSponsor.companyUntranslated}} IS TRUE THEN ai.{{QbSponsor.company}}
+                 ELSE qb_text(CAST(ai.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                     ai.{{QbSponsor.company}}) END FROM {{QbSponsor}} ai
      WHERE ai.{{QbSponsor.userId}} = ach.owner_id
        AND ai.{{QbSponsor.reviewStatus}} = 'APPROVED') AS achievementIssuer,
     -- v277 (㊹b ㊹c): the issuer's picture beside its name, from the same row as the name, the official Sponsor's as any.
@@ -612,10 +625,23 @@ LEFT JOIN {{QbReferral}} mr ON mr.{{QbReferral.publicationId}} = CAST(c.{{QbPubl
 LEFT JOIN {{QbPublicationOwner}} own
     ON own.{{QbPublicationOwner.publicationId}} = c.{{QbPublicationCard.publicationId}}
 LEFT JOIN {{QbInvitation}} inv ON inv.{{QbInvitation.publicationId}} = c.{{QbPublicationCard.publicationId}}
+-- Package 3: the language the bound node's graph is written in: a Sponsor's (their main language, else their page's);
+-- the platform's own texts are Chinese (content.QbTexts.PLATFORM_ORIGINAL), as are an operator's copies of them.
+LEFT JOIN LATERAL (
+    SELECT CASE WHEN tt.{{QbTree.ownerKind}} = 'SPONSOR'
+                THEN (SELECT coalesce(ts.{{QbSponsor.language}}, (SELECT tp.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} tp
+                                                                   WHERE tp.{{QbSponsorPage.userId}} = ts.{{QbSponsor.userId}}))
+                      FROM {{QbSponsor}} ts WHERE ts.{{QbSponsor.userId}} = tt.{{QbTree.ownerId}})
+                ELSE 'zh' END AS lang
+    FROM {{QbTree}} tt WHERE CAST(tt.{{QbTree.treeId}} AS text) = c.{{QbPublicationCard.treeId}}) ta ON true
 -- Q121b: the achievement of the bound node in the version in effect.
 LEFT JOIN LATERAL (
     SELECT ad.{{QbTreeNodeDef.achievementId}} AS achievement_id, a.{{QbAchievement.name}} AS name,
-           a.{{QbAchievement.ownerId}} AS owner_id
+           a.{{QbAchievement.ownerId}} AS owner_id,
+           -- The language its owner (a Sponsor) writes in: their main one, else their page's (package 3).
+           (SELECT coalesce(ao.{{QbSponsor.language}}, (SELECT ap.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} ap
+                                                         WHERE ap.{{QbSponsorPage.userId}} = ao.{{QbSponsor.userId}}))
+            FROM {{QbSponsor}} ao WHERE ao.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}}) AS owner_language
     FROM {{QbTree}} at
     JOIN {{QbTreeNodeDef}} ad ON ad.{{QbTreeNodeDef.versionId}} = at.{{QbTree.currentVersionId}}
     JOIN {{QbAchievement}} a ON CAST(a.{{QbAchievement.achievementId}} AS text) = ad.{{QbTreeNodeDef.achievementId}}

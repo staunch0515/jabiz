@@ -42,17 +42,24 @@ list:
 -- names as the version in effect resolved them, each {node, tree, name, lit}, never lit: nobody is signed in (the
 -- signed-in page reads qb.app.tree instead). Q118a2-2: achievements are those the condition names, each {achievement,
 -- name, issuerId, held}, never held (decision E: the names, nothing of anybody's).
+-- The three languages, package 3: every name in the visitor's language (:__language, 17zz61), else as its owner wrote
+-- it (qb_text, V176): a Sponsor's main language, else their page's; the platform's maps' in Chinese
+-- (content.QbTexts.PLATFORM_ORIGINAL).
 SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ownerKind,
-       CAST(v.{{QbTreeVersion.name}} AS text) AS treeName,
-       CAST(v.{{QbTreeVersion.description}} AS text) AS treeDescription,
+       qb_text(CAST(v.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), coalesce(sp.{{QbSponsor.language}}, p.{{QbSponsorPage.language}})) AS treeName,
+       qb_text(CAST(v.{{QbTreeVersion.description}} AS jsonb), CAST(:__language AS text), coalesce(sp.{{QbSponsor.language}}, p.{{QbSponsorPage.language}})) AS treeDescription,
        d.{{QbTreeNodeDef.nodeId}} AS nodeId,
-       CAST(d.{{QbTreeNodeDef.name}} AS text) AS name,
-       CAST(d.{{QbTreeNodeDef.description}} AS text) AS description,
+       qb_text(CAST(d.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text), coalesce(sp.{{QbSponsor.language}}, p.{{QbSponsorPage.language}})) AS name,
+       qb_text(CAST(d.{{QbTreeNodeDef.description}} AS jsonb), CAST(:__language AS text), coalesce(sp.{{QbSponsor.language}}, p.{{QbSponsorPage.language}})) AS description,
        d.{{QbTreeNodeDef.condition}} AS condition,
        d.{{QbTreeNodeDef.seq}} AS seq,
        CAST((SELECT coalesce(jsonb_agg(jsonb_build_object(
                      'node', r.{{QbTreeNodeRef.refNodeId}}, 'tree', r.{{QbTreeNodeRef.refTreeId}},
-                     'name', (SELECT CAST(rd.{{QbTreeNodeDef.name}} AS jsonb)
+                     'name', (SELECT qb_text(CAST(rd.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text),
+                                     CASE WHEN rt.{{QbTree.ownerKind}} = 'SPONSOR' THEN (SELECT coalesce(os.{{QbSponsor.language}}, (SELECT op.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} op
+                                  WHERE op.{{QbSponsorPage.userId}} = os.{{QbSponsor.userId}}))
+                         FROM {{QbSponsor}} os WHERE os.{{QbSponsor.userId}} = rt.{{QbTree.ownerId}})
+                                          ELSE 'zh' END)
                               FROM {{QbTree}} rt
                               JOIN {{QbTreeNodeDef}} rd ON rd.{{QbTreeNodeDef.versionId}} = rt.{{QbTree.currentVersionId}}
                               WHERE CAST(rt.{{QbTree.treeId}} AS text) = r.{{QbTreeNodeRef.refTreeId}}
@@ -64,7 +71,9 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.ownerKind}} AS ow
                AND r.{{QbTreeNodeRef.nodeId}} = d.{{QbTreeNodeDef.nodeId}}) AS text) AS refs,
        CAST((SELECT coalesce(jsonb_agg(jsonb_build_object(
                      'achievement', ar.{{QbTreeAchievementRef.achievementId}},
-                     'name', CAST(a.{{QbAchievement.name}} AS jsonb),
+                     'name', qb_text(CAST(a.{{QbAchievement.name}} AS jsonb), CAST(:__language AS text), (SELECT coalesce(os.{{QbSponsor.language}}, (SELECT op.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} op
+                                  WHERE op.{{QbSponsorPage.userId}} = os.{{QbSponsor.userId}}))
+                         FROM {{QbSponsor}} os WHERE os.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}})),
                      'issuerId', a.{{QbAchievement.ownerId}},
                      'held', false)
                      ORDER BY ar.{{QbTreeAchievementRef.achievementId}}), '[]'::jsonb)

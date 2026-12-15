@@ -5,6 +5,8 @@ import com.jabiz.quizbuks.page.QbSponsorPages;
 import com.jabiz.quizbuks.page.SponsorPageProcesses;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.HttpHeaders;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,8 +24,10 @@ class SiteLanguagesIT extends PlayItSupport {
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> publicItems(String template, String handle, String languages) {
         Map<String, Object> page = client.get().uri(b -> b.path("/api/public/queries/" + template)
-                .queryParam("p.handle", "{handle}").queryParam("p.languages", "{languages}").build(handle, languages))
-            .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+                .queryParam("p.handle", "{handle}").build(handle))
+            // The reader's interface language (the one rule): the template reads :__language only.
+            .header(HttpHeaders.ACCEPT_LANGUAGE, languages).exchange()
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         return (List<Map<String, Object>>) page.get("items");
     }
 

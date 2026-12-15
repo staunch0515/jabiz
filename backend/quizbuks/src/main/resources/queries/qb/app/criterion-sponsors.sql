@@ -21,6 +21,7 @@ list:
   key: [sponsorCompany, sponsorHandle, publicationId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The caller's answers (the view holds their own rows only) by the item's owner, a disabled item's too (they still
 -- decide the publications that froze it, and can be cleared). A Sponsor without a published page is reached through
 -- their latest publication's card; with neither, no way (the row still says what was answered).
@@ -31,7 +32,9 @@ WITH mine AS (
     FROM {{QbProfileAttribute}} pa
     JOIN {{QbSponsorCriterion}} i ON i.{{QbSponsorCriterion.criterionKey}} = pa.{{QbProfileAttribute.criterionKey}}
     GROUP BY i.{{QbSponsorCriterion.ownerId}})
-SELECT sp.{{QbSponsor.company}} AS sponsorCompany,
+SELECT CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+            ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                sp.{{QbSponsor.company}}) END AS sponsorCompany,
        sp.{{QbSponsor.avatar}} AS sponsorAvatar,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg WHERE pg.{{QbSponsorPage.userId}} = m.owner_id)
            AS sponsorHandle,

@@ -15,7 +15,10 @@ describe('certification names', () => {
   it('read the names a template gives, as JSON text or an object, dropping blanks', () => {
     expect(certificationNamesOf('{"en":"Keyboard expert","ja":" "}')).toEqual({ en: 'Keyboard expert' })
     expect(certificationNamesOf({ zh: '键盘达人' })).toEqual({ zh: '键盘达人' })
-    expect(certificationNamesOf('not json')).toBeNull()
+    // Package 3: a text the template already picked for the reader (the badge page showed no name without it).
+    expect(certificationNamesOf('Fair dealing certificate')).toEqual({ en: 'Fair dealing certificate',
+      zh: 'Fair dealing certificate', ja: 'Fair dealing certificate' })
+    expect(certificationNamesOf(' ')).toBeNull()
     expect(certificationNamesOf(null)).toBeNull()
     expect(certificationNamesOf('{}')).toBeNull()
   })

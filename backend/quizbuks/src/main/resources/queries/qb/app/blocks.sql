@@ -22,6 +22,7 @@ list:
   key: [blockId]
 permissions: [qb.play]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The caller's own rows only (the view). The name: a publication's from its card, a quiz's title from its latest card
 -- (the cards froze it), a Sponsor's or a video provider's company. A publication's object is its id as text: cast back
 -- for that kind only (a CASE: the other kinds' objects are not publications' ids).
@@ -30,11 +31,15 @@ SELECT
     b.{{QbBlock.kind}}      AS kind,
     b.{{QbBlock.objectId}}  AS objectId,
     CAST(CASE b.{{QbBlock.kind}}
-        WHEN 'PUBLICATION' THEN pc.{{QbPublicationCard.name}}
-        WHEN 'QUIZ' THEN (SELECT qc.{{QbPublicationCard.quizTitle}} FROM {{QbPublicationCard}} qc
+        WHEN 'PUBLICATION' THEN qb_text(CAST(pc.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(pc.{{QbPublicationCard.name}} AS text))
+        WHEN 'QUIZ' THEN (SELECT qb_text(CAST(qc.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', CAST(:__language AS text), CAST(qc.{{QbPublicationCard.quizTitle}} AS text))
+                          FROM {{QbPublicationCard}} qc
                           WHERE qc.{{QbPublicationCard.quizId}} = b.{{QbBlock.objectId}}
                           ORDER BY qc.{{QbPublicationCard.wentOnAt}} DESC LIMIT 1)
-        ELSE (SELECT sp.{{QbSponsor.company}} FROM {{QbSponsor}} sp
+        ELSE (SELECT CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+                   ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                       sp.{{QbSponsor.company}}) END
+              FROM {{QbSponsor}} sp
               WHERE sp.{{QbSponsor.userId}} = b.{{QbBlock.objectId}})
     END AS varchar(200))    AS name,
     pc.{{QbPublicationCard.publicationId}} AS publicationId,

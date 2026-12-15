@@ -30,7 +30,9 @@ list:
 -- whether it is the operator of new sponsors (the platform's own, which the page names by the brand).
 SELECT p.{{QbProspect.trialKey}} AS trialKey, p.{{QbProspect.company}} AS company,
        p.{{QbProspect.language}} AS language, p.{{QbProspect.trial}} AS trial, p.{{QbProspect.domain}} AS domain,
-       o.{{QbOperator.name}} AS operatorName, coalesce(o.{{QbOperator.defaultForNew}}, false) AS operatorDefault,
+       -- The three languages, package 3: the operator's name in the visitor's language, else as written (V178).
+       qb_text(CAST(o.{{QbOperator.nameTranslations}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text),
+           o.{{QbOperator.name}}) AS operatorName, coalesce(o.{{QbOperator.defaultForNew}}, false) AS operatorDefault,
        (SELECT c.{{QbOperatorPushCode.code}} FROM {{QbOperatorPushCode}} c
         WHERE o.{{QbOperator.operatorId}} IS NOT NULL
           AND c.{{QbOperatorPushCode.operatorId}} = p.{{QbProspect.owner}}

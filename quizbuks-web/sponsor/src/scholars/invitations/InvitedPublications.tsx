@@ -2,6 +2,7 @@ import { Button, cn, Skeleton } from '@jabiz/ui'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
+import { QBVIEW } from '../../qb/view/messages'
 import { NEW_PUBLICATION, PUBLICATIONS_PATH } from '../../publishing/paths'
 import { spaLink } from '../../shell/links'
 import { invitationsPath } from '../../shell/paths'
@@ -19,6 +20,7 @@ export function InvitedPublications({ publications, currentId, loading }: {
   loading: boolean
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tView } = useTranslation(QBVIEW)
   const n = (value: number) => value.toLocaleString(i18n.language)
   return (
     <nav aria-label={t('invitationsPage.publications')} className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
@@ -46,7 +48,7 @@ export function InvitedPublications({ publications, currentId, loading }: {
               <span className="text-muted-foreground text-[13px]">
                 {p.status === 'DRAFT'
                   ? t('invitationsPage.pubLineDraft', { status, listed: n(p.listed) })
-                  : t('invitationsPage.pubLine', { status, listed: n(p.listed), answered: n(p.answered) })}
+                  : t('invitationsPage.pubLine', { status, listed: n(p.listed), passed: tView('passed', { count: p.passed }) })}
               </span>
             </>,
           })}</Fragment>

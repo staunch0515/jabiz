@@ -39,9 +39,9 @@ export function SharePage({ publicationId }: { publicationId: string }) {
   // Q115: the cover in the interface's language, where the card has one.
   const language = i18n.language.slice(0, 2)
   const shared = useQuery({ queryKey: ['qb', 'share', publicationId, region.mainlandChina, language],
-    queryFn: () => readSharedPublication(publicationId, region.mainlandChina, language), enabled: !region.pending })
+    queryFn: () => readSharedPublication(publicationId, region.mainlandChina), enabled: !region.pending })
   // Q60b: the products the sponsor shows with the quiz; quietly none when they cannot be read.
-  const products = useQuery({ queryKey: ['qb', 'publication-products', publicationId],
+  const products = useQuery({ queryKey: ['qb', 'publication-products', publicationId, language],
     queryFn: () => readPublicationProducts(publicationId), enabled: !!shared.data, retry: false })
   const { t: tView } = useTranslation(QBVIEW)
   // Signing in by a mailed link is the entry's (QB_APP_EMAIL_LINK): off, the password only.

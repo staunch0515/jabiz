@@ -219,6 +219,8 @@ export interface PublicationListRow extends PublicationRow {
   quizId: string | null
   starts: number
   completions: number
+  /** The Takers who passed it (one attempt each): the counter every page of the App shows (「N 人合格」). */
+  passes: number
   winners: number
   editedAt: string | null
 }
@@ -253,6 +255,7 @@ export async function readPublications(filter: PublicationFilter, offset: number
       quizId: str(row.quizId),
       starts: num(row.starts) ?? 0,
       completions: num(row.completions) ?? 0,
+      passes: num(row.passes) ?? 0,
       winners: num(row.winners) ?? 0,
       editedAt: str(row.editedAt),
     })),

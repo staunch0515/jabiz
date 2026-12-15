@@ -237,11 +237,12 @@ function Action({ publication, country, official }: { publication: PublicationVi
  */
 function usePlatformMapWords(publication: PublicationView | null): OfficialView | undefined {
   const { t } = useTranslation(APP)
+  const { t: tView } = useTranslation(QBVIEW)
   if (!publication || publication.treeOwnerKind !== 'PLATFORM') return undefined
   const gates = (publication.nodeGates ?? []).map(gateOfParam).filter((gate) => gate !== null)
   return {
     tagline: t('become.official.author'),
-    openEnded: t('become.official.openEnded', { count: publication.completions }),
+    openEnded: t('become.official.openEnded', { passed: tView('passed', { count: publication.passes }) }),
     noReward: t('become.official.noReward'),
     // ㊹b ㉕b: "开放：…" (the result says "开放了"), what it means before passing, and the row on to it.
     gates: gates.map((gate) => ({ title: t('become.gates.opens', { what: t(`become.gates.${gate}`) }),

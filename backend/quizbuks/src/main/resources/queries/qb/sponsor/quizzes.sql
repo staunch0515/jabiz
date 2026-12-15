@@ -35,6 +35,7 @@ results:
   published:           { kind: { type: bool } }
   livePublications:    { kind: { type: numeric, precision: 9, scale: 0 } }
   answered:            { kind: { type: numeric, precision: 12, scale: 0 } }
+  passed:              { kind: { type: numeric, precision: 12, scale: 0 } }
   publications:        { kind: { type: text } }
 list:
   filters: [status, aiGenerated, editedAt, published, changedSinceVersion, latestVersionNo]
@@ -48,7 +49,8 @@ personal: none
 -- the quiz's topics (a word list's word, by its code in the comma-separated column; any of its languages) and in its
 -- custom words (a JSON array). A quiz is published once a
 -- publication of it was submitted (any state but a draft; Q4, M-20). Q119a: its running publications and the completions
--- of all its publications (the counters the publications' list shows, summed; a draft has none).
+-- of all its publications (the counters the publications' list shows, summed; a draft has none). passed (2026-12-15,
+-- one-source audit §2.1): the Takers who passed them, the same counter summed over its publications (「N 人合格」).
 SELECT
     z.{{QbQuiz.quizId}}              AS quizId,
     z.{{QbQuiz.title}}               AS title,
@@ -67,6 +69,7 @@ SELECT
     coalesce(n.submitted, 0) > 0     AS published,
     CAST(coalesce(n.live, 0) AS numeric(9, 0)) AS livePublications,
     CAST(coalesce(n.answered, 0) AS numeric(12, 0)) AS answered,
+    CAST(coalesce(n.passed, 0) AS numeric(12, 0))   AS passed,
     -- Q119o (S8): every publication of the quiz, drafts too, in the order they were made (their keys are UUIDv7, so
     -- "第 N 期" is the Nth made from it): its state, when it starts and ends, and the name (in each language) of the node
     -- passing it lights. The board's 「专享」 tag waits for the tier condition (deferred; Q119o PR).
@@ -86,7 +89,8 @@ FROM {{QbQuiz}} z
 LEFT JOIN (SELECT p.{{QbPublication.quizId}} AS of_quiz,
                   count(*) AS submitted,
                   count(*) FILTER (WHERE p.{{QbPublication.status}} = 'LIVE') AS live,
-                  sum(coalesce(c.{{QbPublicationCounter.completions}}, 0)) AS answered
+                  sum(coalesce(c.{{QbPublicationCounter.completions}}, 0)) AS answered,
+                  sum(coalesce(c.{{QbPublicationCounter.passes}}, 0)) AS passed
            FROM {{QbPublication}} p
            LEFT JOIN {{QbPublicationCounter}} c
                   ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}

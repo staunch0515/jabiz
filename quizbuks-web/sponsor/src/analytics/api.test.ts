@@ -79,7 +79,7 @@ describe('the analytics calls', () => {
 
   it('build the funnel from the template, marking its largest drop', () => {
     const o = toOverview({ publicationId: P1, name: 'N', status: 'LIVE', funnelViews: 10, starts: 8, completions: 4,
-      passes: 3, viewToStart: '0.8', startToComplete: '0.5', completeToPass: '0.75', largestDrop: 'START_COMPLETE',
+      passes: 3, passed: 3, viewToStart: '0.8', startToComplete: '0.5', completeToPass: '0.75', largestDrop: 'START_COMPLETE',
       suppressed: true, avgDurationSec: null, timeouts: null })
     const stages = funnelOf(o)
     expect(stages.map((s) => [s.key, s.count, s.rate, s.largestDrop])).toEqual([

@@ -74,7 +74,7 @@ export function ConversationPage({ conversationId }: { conversationId: string })
   const handle = anchor?.sponsorHandle ?? null
   const language = i18n.language.slice(0, 2)
   const page = useQuery({ queryKey: ['qb', 'sponsor-page', handle, [language]],
-    queryFn: () => readPublicSponsorPage(handle!, [language]), enabled: !!handle, retry: false })
+    queryFn: () => readPublicSponsorPage(handle!), enabled: !!handle, retry: false })
 
   // Oldest first on the screen; the newest message names the conversation written to next.
   const messages = (thread.data?.pages.flat() ?? []).slice().reverse()

@@ -513,13 +513,13 @@ steps:
       query: qb.app.feed
       params: { at: 2026-10-01T02:15:00Z, country: JP }
       rows: 1
-      values: [{ name: Capitals week, quizTitle: World capitals, maxReward: 100, completions: 2,
+      values: [{ name: Capitals week, quizTitle: World capitals, maxReward: 100, completions: 2, passes: 2,
         sponsorCompany: Capitals Inc, questionCount: 2 }]
   - expect:
       query: qb.app.publication
       params: { publicationId: "${pub}", at: 2026-10-01T02:15:00Z, country: JP }
       rows: 1
-      values: [{ name: Capitals week, completions: 2, last1h: 0, last24h: 2, canStart: true }]
+      values: [{ name: Capitals week, completions: 2, passes: 2, last1h: 0, last24h: 2, canStart: true }]
   - expect:
       query: qb.app.publication-tiers
       params: { publicationId: "${pub}", at: 2026-10-01T02:15:00Z, country: JP }

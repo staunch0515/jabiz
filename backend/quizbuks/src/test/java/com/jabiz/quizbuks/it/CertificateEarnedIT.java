@@ -25,7 +25,7 @@ class CertificateEarnedIT extends NodeCertificateItSupport {
         "recordRule", "publicationId", "publicationName", "cover");
 
     private List<Map<String, Object>> earned(Object key) {
-        return publicItems("qb.public.certificate-earned", "p.key=" + key + "&p.language=zh");
+        return publicItems("qb.public.certificate-earned", "p.key=" + key, "zh");
     }
 
     private String achievement(String token, String name, Map<String, Object> rule) {

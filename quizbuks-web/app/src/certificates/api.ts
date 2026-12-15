@@ -69,23 +69,12 @@ export interface EarnedHow {
   cover: string | null
 }
 
-function jsonOf(value: unknown): unknown {
-  if (typeof value !== 'string') return value ?? null
-  try {
-    return JSON.parse(value)
-  } catch {
-    return null
-  }
-}
+/** A name as the template gives it: picked for the reader already (package 3), or by language. */
+const textOf = (value: unknown) => i18nTextOf(value)
 
-const textOf = (value: unknown) => {
-  const text = jsonOf(value)
-  return text && typeof text === 'object' && !Array.isArray(text) ? text as I18nText : null
-}
-
-export async function readEarnedHow(key: string, language: string): Promise<EarnedHow | null> {
-  const rows = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.earned,
-    { key: key.toLowerCase(), language: language.slice(0, 2) }, 1)
+/** In the interface language, which publicQuery sends as the request's (the one rule): no language parameter. */
+export async function readEarnedHow(key: string): Promise<EarnedHow | null> {
+  const rows = await publicQuery<Record<string, unknown>>(CERTIFICATE_TEMPLATE.earned, { key: key.toLowerCase() }, 1)
   const row = rows[0]
   if (!row) return null
   const str = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null)

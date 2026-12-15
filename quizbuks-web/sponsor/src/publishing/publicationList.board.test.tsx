@@ -143,7 +143,7 @@ describe('board S10 发布列表', () => {
     const live = await screen.findByTestId('publication-group-live')
     const [leaf, terrace] = within(live).getAllByTestId('publication-row')
     expect(within(leaf).getByTestId('publication-sub')).toHaveTextContent('知识问答「一片叶子背后的山」第 3 版 · 到店兑换')
-    expect(within(leaf).getByTestId('publication-answered')).toHaveTextContent('41 人答12 人合格')
+    expect(within(leaf).getByTestId('publication-answered')).toHaveTextContent(/^12 人合格$/)
     // P30 (S10): 「高级茶客专享」 on the row whose 「是我的哪一层」 names that level; none on the others.
     expect(within(leaf).getByTestId('publication-tiers')).toHaveTextContent(/^高级茶客专享$/)
     expect(within(terrace).queryByTestId('publication-tiers')).toBeNull()

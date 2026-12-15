@@ -6,6 +6,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.push.PushTemplate;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
+import com.jabiz.quizbuks.content.QbTexts;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.play.QbPlay;
 import com.jabiz.quizbuks.play.RewardStatus;
@@ -175,6 +176,7 @@ public final class MessageProcesses {
     /** F-S5a: the certificate of the lit record a revocation ended, when it had one. */
     static final String REVOKED_CERTIFICATE = "revokedCertificate";
     static final String SHARED_VIDEO = "sharedVideo";
+    static final String AUTHOR = "author";
     static final String VERIFICATION = "verification";
     static final String HELP_REPLY = "helpReply";
 
@@ -289,6 +291,11 @@ public final class MessageProcesses {
                             ? first(ctx, ACHIEVEMENT_REQUEST) : first(ctx, REAWARD);
                         return byId("achievementId", named == null ? null : named.get("achievementId"));
                     }, ACHIEVEMENT))
+                // The three languages, package 3: the Sponsor who wrote the achievement's name or the shared video's
+                // title, whose language is the original a message shows it in when it has none in the reader's.
+                .step("Load the author", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.identity.QbAccounts.defaultDataset(com.jabiz.quizbuks.identity.QbAccounts.SPONSOR),
+                    ctx -> byId("userId", authorId(ctx)), AUTHOR))
                 .compute("Make the message", (metadata, ctx) -> fromEvent(ctx, texts))
                 .step("Push a prize won", SendPush.<ProcessContext>when(ctx -> ctx.contains(PUSH)
                         && ctx.get(PUSH, Push.class).template() == PRIZE_WON, PRIZE_WON,
@@ -796,17 +803,28 @@ public final class MessageProcesses {
         EntityInstance achievement = first(ctx, ACHIEVEMENT);
         Map<String, Object> names = achievement != null && achievement.get("name") instanceof Map<?, ?> map
             ? (Map<String, Object>) map : Map.of();
+        String original = authorLanguage(ctx);
         return locale -> {
-            Object name = names.get(locale.getLanguage());
-            if (name == null || name.toString().isBlank()) {
-                name = names.get("en");
-            }
-            if (name == null || name.toString().isBlank()) {
-                name = names.values().stream().filter(v -> v != null && !v.toString().isBlank()).findFirst()
-                    .orElse("");
-            }
-            return name.toString();
+            String name = QbTexts.in(names, locale.getLanguage(), original);
+            return name == null ? "" : name;
         };
+    }
+
+    /** The Sponsor who wrote the texts a message names: the achievement's owner, or the shared video's provider. */
+    static Object authorId(ProcessContext ctx) {
+        EntityInstance achievement = first(ctx, ACHIEVEMENT);
+        if (achievement != null) {
+            return achievement.get("ownerId");
+        }
+        EntityInstance video = first(ctx, SHARED_VIDEO);
+        return video == null ? null : video.get("providerId");
+    }
+
+    /** The language the author writes in (their main language), else the platform's. */
+    static String authorLanguage(ProcessContext ctx) {
+        EntityInstance author = first(ctx, AUTHOR);
+        Object language = author == null ? null : author.get("language");
+        return language == null || language.toString().isBlank() ? QbTexts.PLATFORM_ORIGINAL : language.toString();
     }
 
     /**
@@ -826,12 +844,10 @@ public final class MessageProcesses {
         }
         Map<String, Object> titles = video.get("title") instanceof Map<?, ?> map ? (Map<String, Object>) map
             : Map.of();
+        String original = authorLanguage(ctx);
         params.put("title", locale -> {
-            Object title = titles.get(locale.getLanguage());
-            if (title == null) {
-                title = titles.get("en");
-            }
-            return title == null ? "" : title.toString();
+            String title = QbTexts.in(titles, locale.getLanguage(), original);
+            return title == null ? "" : title;
         });
         Object reason = video.get(rejected ? "rejectReason" : "takedownReason");
         params.put("reason", MessageTexts.Value.of(reason == null || reason.toString().isBlank() ? "—"

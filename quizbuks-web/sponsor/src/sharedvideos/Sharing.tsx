@@ -1,3 +1,4 @@
+import { textIn } from '../qb/text'
 import { formatDateTime } from '@jabiz/client'
 import {
   Badge,
@@ -32,7 +33,6 @@ import {
   readMySharedVideos,
   shareVideo,
   standing,
-  titleIn,
   withdrawSharedVideo,
   type MySharedVideo,
   type SharedVideoStatus,
@@ -198,7 +198,7 @@ export function MySharedVideos() {
       {mine.data && mine.data.length > 0 && (
         <ul className="flex flex-col gap-2">
           {mine.data.map((video) => {
-            const title = titleIn(video.titles, i18n.language)
+            const title = textIn(video.titles, i18n.language)
             return (
               <li key={video.sharedVideoId} className="flex flex-col gap-1 rounded-lg border p-3"
                 data-testid="my-shared-video" data-id={video.sharedVideoId}>

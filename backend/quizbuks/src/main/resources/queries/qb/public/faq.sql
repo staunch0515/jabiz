@@ -16,8 +16,8 @@ params:
 results:
   faqId:    { from: QbFaqEntry.faqId }
   category: { from: QbFaqEntry.category }
-  question: { from: QbFaqEntry.question }
-  answer:   { from: QbFaqEntry.answer }
+  question: { kind: { type: text } }
+  answer:   { kind: { type: text } }
   seq:      { from: QbFaqEntry.seq }
 list:
   filters: [category]
@@ -31,8 +31,10 @@ list:
 SELECT
     f.{{QbFaqEntry.faqId}}    AS faqId,
     f.{{QbFaqEntry.category}} AS category,
-    f.{{QbFaqEntry.question}} AS question,
-    f.{{QbFaqEntry.answer}}   AS answer,
+    -- In the reader's interface language, else as the platform wrote it (content.QbTexts.PLATFORM_ORIGINAL; the
+    -- one rule, package 3).
+    qb_text(CAST(f.{{QbFaqEntry.question}} AS jsonb), CAST(:__language AS text), 'zh') AS question,
+    qb_text(CAST(f.{{QbFaqEntry.answer}} AS jsonb), CAST(:__language AS text), 'zh')   AS answer,
     f.{{QbFaqEntry.seq}}      AS seq
 FROM {{QbFaqEntry}} f
 -- The operators' help (audience OPERATOR) is for signed-in operators (qb.operator.faq): never public, whatever is asked.

@@ -66,6 +66,15 @@ abstract class NodeCertificateItSupport extends TreeItSupport {
         return (List<Map<String, Object>>) page.get("items");
     }
 
+    /** Anonymous, in an interface language (the templates read :__language, the request's). */
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> publicItems(String id, String query, String language) {
+        Map<String, Object> page = client.get().uri("/api/public/queries/" + id + "?" + query)
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language).exchange()
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        return (List<Map<String, Object>>) page.get("items");
+    }
+
     /** The verify page's row of a key (none for an unknown key). */
     Map<String, Object> verify(Object key) {
         List<Map<String, Object>> items = publicItems("qb.public.certificate", "p.key=" + key);

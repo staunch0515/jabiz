@@ -70,6 +70,7 @@ list:
   key: [itemKind, itemId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The matching of D-Q7-9 (Q7-9), written here, in qb.app.inbox-unread and in qb.system.broadcast-audience (the same
 -- conditions; the case table of the test InboxMatchIT checks all three): an announcement sent to the app and live (not
 -- withdrawn, not expired: the minute's job qb.broadcast-expire switches those off, so the partial index of the live
@@ -128,7 +129,9 @@ items AS (
         CAST(CASE WHEN f.{{QbBroadcastFeed.type}} = 'PROMO' THEN 'PROMO' ELSE 'SYSTEM' END AS varchar(10)),
         CAST(NULL AS varchar(30)),
         CAST(f.{{QbBroadcastFeed.senderKind}} AS varchar(10)),
-        CAST(sp.{{QbSponsor.company}} AS varchar(200)),
+        CAST(CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+             ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                 sp.{{QbSponsor.company}}) END AS varchar(200)),
         sp.{{QbSponsor.avatar}},
         CAST(sp.{{QbSponsor.userId}} AS varchar(128)),
         f.{{QbBroadcastFeed.title}},
@@ -230,7 +233,10 @@ SELECT
     CASE WHEN i.item_kind = 'MESSAGE' AND msp.{{QbSponsor.userId}} IS NOT NULL
               AND (i.action = 'CONVERSATION' OR rd.{{QbRedemption.redemptionId}} IS NOT NULL
                    OR cr.{{QbCashReward.cashRewardId}} IS NOT NULL OR dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL)
-         THEN msp.{{QbSponsor.company}} ELSE i.sponsor_name END AS sponsorName,
+         THEN CASE WHEN msp.{{QbSponsor.companyUntranslated}} IS TRUE THEN msp.{{QbSponsor.company}}
+              ELSE qb_text(CAST(msp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+                  msp.{{QbSponsor.company}}) END
+         ELSE i.sponsor_name END AS sponsorName,
     CASE WHEN i.item_kind = 'MESSAGE' AND msp.{{QbSponsor.userId}} IS NOT NULL
               AND (i.action = 'CONVERSATION' OR rd.{{QbRedemption.redemptionId}} IS NOT NULL
                    OR cr.{{QbCashReward.cashRewardId}} IS NOT NULL OR dg.{{QbDigitalPrize.digitalPrizeId}} IS NOT NULL)

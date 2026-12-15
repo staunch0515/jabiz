@@ -117,7 +117,7 @@ export interface OfficialView {
    * Sponsor is named and drawn as any Sponsor; only this line says the quiz is on the platform's map).
    */
   tagline: string
-  /** The time line: "长期开放 · N 人已答". */
+  /** The time line: "长期开放 · N 人合格". */
   openEnded: string
   /** "这个知识问答没有奖励。" (shown when it pays nothing). */
   noReward: string
@@ -200,7 +200,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     </div>
   )
 
-  // The time line: "还剩 6小时 · 12月2日 20:00 截止 · 41 人已答" (the time left in the warning colour under a day).
+  // The time line: "还剩 6小时 · 12月2日 20:00 截止 · 41 人合格" (the time left in the warning colour under a day).
   // The time is read once when the page opens (a render must not read the clock).
   const [openedAt] = useState(() => Date.now())
   const left = draft ? null : timeLeft(p.endAt, now ?? openedAt)
@@ -221,7 +221,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       )}
       {!draft && <><span data-testid="detail-ends">{t('start.ends', { time: endTime(p.endAt, language) })}</span>
         <span aria-hidden> · </span></>}
-      <span data-testid="detail-completions">{t('start.answered', { count: p.completions })}</span>
+      <span data-testid="detail-passed">{t('passed', { count: p.passes })}</span>
       {p.audience === 'INVITED' && <><span aria-hidden> · </span>
         <span data-testid="detail-invited">{t('start.invitedOnly')}</span></>}
     </p>
@@ -342,7 +342,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
     [t('start.rules.questions'), questions.join(t('start.rules.join')), 'detail-rule-questions'],
     ...(survey ? [] : [[t('start.rules.pass'), t('start.rules.passOf', {
       // S-4 (A14): a quiz draft's preview shows the pass mark of its latest publication; '–' only when it has none.
-      pass: draft && !(Number(p.passScore) > 0) ? '–' : p.passScore, full: p.fullScore }),
+      pass: draft && !(Number(p.passScore) > 0) ? '–' : p.passScore, full: p.fullScore,
+      // English says 「1 point」: the count picks the form; '–' passes none and keeps the plain key.
+      ...(draft && !(Number(p.passScore) > 0) ? {} : { count: Number(p.passScore) }) }),
       'detail-rule-pass'] as [string, ReactNode, string]]),
     [t('start.rules.time'), t('start.rules.timeOf', { time: duration(p.timeLimitSec) }), 'detail-rule-time'],
     // Q126 (㉕+): a quiz that may be tried again after a fail says so in place of one per person.

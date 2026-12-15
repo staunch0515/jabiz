@@ -1,3 +1,4 @@
+import { textIn } from '../qb/text'
 import {
   Alert,
   AlertDescription,
@@ -20,7 +21,6 @@ import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
-import { titleIn } from '../sharedvideos/api'
 import {
   NOTE_LENGTH,
   PRICINGS,
@@ -74,7 +74,7 @@ export function VideoUseSection({ publicationId }: { publicationId: string }) {
         {use && <VideoUseBadge status={use.status} />}
       </div>
       <p className="text-muted-foreground text-sm">
-        {t('videoUses.hint', { company, video: titleIn(data.videoTitles, i18n.language) })}</p>
+        {t('videoUses.hint', { company, video: textIn(data.videoTitles, i18n.language) })}</p>
       <FiguresGrid figures={data.figures} testId="video-use-figures" />
       {!use && <p className="text-sm" data-testid="video-use-none">{t('videoUses.none')}</p>}
       {use && (

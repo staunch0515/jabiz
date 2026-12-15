@@ -19,7 +19,6 @@ import { SIGN_IN_PILL } from '../frame/FooterRows'
 import { StickyHead } from '../frame/Header'
 import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
-import { linkLanguageOf } from '../linkLanguage'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
 import { CoverPlaceholder } from '../qb/Illustrations'
@@ -71,15 +70,14 @@ export function offeredTabs(signedIn: boolean): SiteTab[] {
 export function SponsorPage({ handle, signedIn = false, country = null }: { handle: string; signedIn?: boolean
   country?: string | null }) {
   const { t } = useTranslation(APP)
-  // The requester 2026-12-01 (content in the interface's language, Takers choose none; the page's language menu removed
-  // 2026-12-15): a shared link's ?lang= first (as a quiz's page, Q73b), else the interface's; the server falls back
-  // to the page's original where it has no translation.
-  const [chosen] = useState<string | null>(() => linkLanguageOf(window.location.pathname))
-  const languages = [chosen, i18n.language.slice(0, 2)].filter((l, i, all): l is string => !!l && all.indexOf(l) === i)
+  // The one rule (the requester 2026-12-14; the page's language menu removed 2026-12-15): the interface's language
+  // only, which the server reads from the request (a shared link's ?lang= no longer picks it); it falls back to the
+  // page's original where it has no translation. In the keys so that a switch reads the page again.
+  const languages = [i18n.language.slice(0, 2)]
   const page = useQuery({ queryKey: ['qb', 'sponsor-page', handle, languages],
-    queryFn: () => readPublicSponsorPage(handle, languages), placeholderData: keepPreviousData })
+    queryFn: () => readPublicSponsorPage(handle), placeholderData: keepPreviousData })
   const products = useQuery({ queryKey: ['qb', 'sponsor-page-products', handle, languages],
-    queryFn: () => readPageProducts(handle, languages), enabled: !!page.data, retry: false,
+    queryFn: () => readPageProducts(handle), enabled: !!page.data, retry: false,
     placeholderData: keepPreviousData })
   const { path, search } = useLocation()
   // The page's now, fixed while it is open: the lists and their counts agree.

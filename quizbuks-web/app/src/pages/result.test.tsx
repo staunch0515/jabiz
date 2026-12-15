@@ -104,7 +104,7 @@ function draw(data: AttemptResult, { publication = PUBLICATION as PublicationVie
 
 const CARD = (over: Partial<FeedCard>): FeedCard => ({
   publicationId: 'p-2', name: '饮茶习惯与选茶指南', quizTitle: '', cover: null, video: null, kind: 'QUIZ', maxReward: 50,
-  rewardMethod: 'PLATFORM', digitalDelivery: null, digitalDescription: null, completions: 0, sponsorName: null,
+  rewardMethod: 'PLATFORM', digitalDelivery: null, digitalDescription: null, completions: 0, passes: 0, sponsorName: null,
   sponsorCompany: SPONSOR, sponsorAvatar: null, sponsorCountry: 'JP', startAt: local(11, 1, 0, 0),
   endAt: local(12, 8, 20, 0), timeLimitSec: 600, questionCount: 10, pickCount: null, fullScore: 50, ...over,
 }) as FeedCard
@@ -184,6 +184,13 @@ describe('③ Result: the lighting that followed (Q123e)', () => {
     expect(map).toHaveAccessibleName(expect.stringContaining('1 古茶树 · 2 海拔与气候 · 3 采摘季节，依次亮起'))
     expect(map).toHaveAccessibleName(expect.stringContaining('山头小径'))
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」，后 3 个跟着自动点亮；点图看技能图')
+  })
+
+  it('names the node in the interface language, else as its map\'s owner wrote it, not in the first language by code (package 3)', async () => {
+    await i18next.changeLanguage('ja')
+    draw(attempt({ right: 9, score: 45, passed: true, lighting: { ...DONE, original: 'zh' } }))
+    expect(screen.getByTestId('result-lit-note')).toHaveTextContent('古茶树')
+    expect(screen.getByTestId('result-lit-note')).not.toHaveTextContent('Old tea trees')
   })
 
   it('says only how many when the lighting stayed on one level', () => {

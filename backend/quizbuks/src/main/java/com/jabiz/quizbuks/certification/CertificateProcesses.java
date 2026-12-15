@@ -1,7 +1,6 @@
 package com.jabiz.quizbuks.certification;
 
 import com.jabiz.entity.Violation;
-import com.jabiz.i18n.PlatformLanguages;
 import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.process.ProcessDefinitionBuilder;
@@ -9,6 +8,7 @@ import com.jabiz.process.ProcessStart;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.content.QbTexts;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.identity.QbAccounts;
 import com.jabiz.quizbuks.tree.QbTrees;
@@ -19,6 +19,7 @@ import com.jabiz.runtime.process.steps.CallProcess;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadEntity;
 import com.jabiz.runtime.process.steps.QueryEntities;
+import com.jabiz.runtime.process.steps.RunTemplate;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
@@ -101,6 +102,8 @@ public final class CertificateProcesses {
     static final String INPUT = "input";
     static final String OUTPUT = "output";
     static final String CERT_ID = "certificateId";
+    static final String AUTHOR = "author";
+    static final String AUTHOR_TEMPLATE = "qb.system.certificate-author";
     static final String CERTIFICATE = "certificate";
     static final String CERTIFICATES = "certificates";
     static final String REVOCATIONS = "certRevocations";
@@ -315,6 +318,10 @@ public final class CertificateProcesses {
                         lit == null ? List.of() : List.of(String.valueOf(lit)))).limit(1).build();
                 }, REVOCATIONS))
             .compute("Check the certificate", (metadata, ctx) -> check(ctx))
+            // The three languages, package 3: the language its names were written in, for a name with none in the
+            // document's (only for a PDF not issued yet).
+            .step("Read the names' original language", RunTemplate.<ProcessContext>when(ctx -> !issuedBefore(ctx),
+                AUTHOR_TEMPLATE, ctx -> Map.of("certificateId", String.valueOf(ctx.get(CERT_ID))), AUTHOR))
             // The document shows the certificate as lit: its name in the language, the issuer and holder as frozen.
             .step("Issue the document", CallProcess.<ProcessContext>when(ctx -> !issuedBefore(ctx),
                 DocumentProcesses.ISSUE, 1, ctx -> new DocumentProcesses.IssueInput(layoutId,
@@ -343,26 +350,30 @@ public final class CertificateProcesses {
         EntityInstance certificate = ctx.get(CERTIFICATE, EntityInstance.class);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("certificateId", String.valueOf(certificate.id()));
-        params.put("certificateName", nameIn(SponsorCertifications.texts(certificate.get("certificateNames")),
-            ctx.get(INPUT, IssueInput.class).language()));
+        params.put("certificateName", certificateName(SponsorCertifications.texts(certificate.get("certificateNames")),
+            ctx.get(INPUT, IssueInput.class).language(), original(ctx)));
         params.put("verifyAddress", verifyAddress(siteUrl, certificate.get("verifyKey")));
         return params;
     }
 
-    /** The name in {@code language}, else in English, else in any language (the names are the node's, by language). */
-    static String nameIn(Map<String, String> names, String language) {
-        if (names == null || names.isEmpty()) {
-            return "";
+    /**
+     * The name in {@code language}, else as its author wrote it ({@code original}; the three languages, package 3:
+     * never English by a fixed order), through the one exit {@link QbTexts}; empty when none is written.
+     */
+    static String certificateName(Map<String, String> names, String language, String original) {
+        String text = names == null ? null : QbTexts.in(names, language, original);
+        return text == null ? "" : text;
+    }
+
+    /** The language the names were written in ({@code qb.system.certificate-author}), else the platform's. */
+    @SuppressWarnings("unchecked")
+    private static String original(ProcessContext ctx) {
+        Object rows = ctx.contains(AUTHOR) ? ctx.get(AUTHOR, Object.class) : null;
+        if (rows instanceof List<?> list && !list.isEmpty() && list.get(0) instanceof Map<?, ?> row
+            && row.get("original") != null) {
+            return String.valueOf(row.get("original"));
         }
-        String found = names.get(language);
-        if (found == null || found.isBlank()) {
-            found = names.get("en");
-        }
-        if (found == null || found.isBlank()) {
-            found = PlatformLanguages.CODES.stream().map(names::get).filter(t -> t != null && !t.isBlank()).findFirst()
-                .orElse(names.values().stream().filter(t -> t != null && !t.isBlank()).findFirst().orElse(""));
-        }
-        return found;
+        return QbTexts.PLATFORM_ORIGINAL;
     }
 
     /** Where the certificate is verified: the App's verify page of its key. */

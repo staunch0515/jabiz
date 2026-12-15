@@ -122,6 +122,8 @@ export interface FeedCard {
   gainNodes?: number | null
   gainAchievement?: string | null
   completions: number
+  /** 2026-12-15 (one-source audit §2.1): the Takers who passed it, the one number shown (「N 人合格」). */
+  passes: number
   sponsorName: string | null
   sponsorCompany: string | null
   sponsorAvatar: string | null
@@ -158,8 +160,8 @@ export const FEED_SORTS = {
   oldest: { field: 'startAt', asc: true },
   rewardHigh: { field: 'maxReward', asc: false },
   rewardLow: { field: 'maxReward', asc: true },
-  popular: { field: 'completions', asc: false },
-  quiet: { field: 'completions', asc: true },
+  popular: { field: 'passes', asc: false },
+  quiet: { field: 'passes', asc: true },
 } as const satisfies Record<string, Sort>
 
 export type FeedSort = keyof typeof FEED_SORTS
@@ -236,6 +238,7 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     gainNodes: row.gainNodes == null ? null : numberOf(row.gainNodes),
     gainAchievement: textOrNull(row.gainAchievement),
     completions: numberOf(row.completions),
+    passes: numberOf(row.passes),
     sponsorName: textOrNull(row.sponsorName),
     sponsorCompany: textOrNull(row.sponsorCompany),
     sponsorAvatar: textOrNull(row.sponsorAvatar),
@@ -448,6 +451,8 @@ export interface PublicationView {
   issueNo?: number | null
   sponsorCountry: string | null
   completions: number
+  /** The Takers who passed it, as the home's card shows it. */
+  passes: number
   last1h: number
   last24h: number
   last7d: number
@@ -618,6 +623,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     issueNo: row.issueNo == null ? null : Number(row.issueNo),
     sponsorCountry: textOrNull(row.sponsorCountry),
     completions: numberOf(row.completions),
+    passes: numberOf(row.passes),
     last1h: numberOf(row.last1h),
     last24h: numberOf(row.last24h),
     last7d: numberOf(row.last7d),
@@ -638,7 +644,8 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     invited: row.invited === true || row.invited === 'true',
     languages: String(row.languages ?? '').split(',').map((l) => l.trim()).filter((l) => l !== ''),
     displayLanguage: textOrNull(row.displayLanguage),
-    nodeName: row.nodeName && typeof row.nodeName === 'object' ? (row.nodeName as I18nText) : null,
+    // The template gives it picked for the reader (package 3) as a plain string; an older one gave every language.
+    nodeName: i18nTextOf(row.nodeName),
     nodeLit: row.nodeLit === true || row.nodeLit === 'true',
     treeId: textOrNull(row.treeId),
     treeName: i18nTextOf(row.treeName),
@@ -910,6 +917,11 @@ export interface LightingView {
   achievementId: string | null
   /** The achievement's name, an I18n JSON text. */
   achievementName: unknown
+  /**
+   * The three languages, package 3: the language the map's owner writes its names in; a name with no text in the
+   * interface language is shown in this one (qb/text.ts).
+   */
+  original?: string | null
   /**
    * Q123e (③): the lighting the pass started, the bound node with the nodes lit after it in every graph and through
    * achievements (`chainCount`), over how many levels (`chainDepth`, the bound node's the first); each node with its

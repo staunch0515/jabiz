@@ -15,9 +15,12 @@ list:
   key: [blockId]
 permissions: [qb.conversation.use]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 SELECT
     b.{{QbConversationBlock.blockId}}   AS blockId,
-    sp.{{QbSponsor.company}}            AS sponsorCompany,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany,
     b.{{QbConversationBlock.createdAt}} AS createdAt
 FROM {{QbConversationBlock}} b
 LEFT JOIN {{QbSponsor}} sp ON b.{{QbConversationBlock.publisherKind}} = 'SPONSOR'

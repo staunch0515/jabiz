@@ -250,7 +250,7 @@ function BadgePage({ verifyKey, certificate: c }: { verifyKey: string; certifica
   const { t: tQb } = useTranslation(QB)
   const signedIn = !!useOptionalAuth()?.signedIn
   const how = useQuery({ queryKey: ['qb', 'verify-earned', verifyKey, language],
-    queryFn: () => readEarnedHow(verifyKey, language) })
+    queryFn: () => readEarnedHow(verifyKey) })
   const earned: EarnedHow | null = how.data ?? null
   const name = nameOf(c, tQb)
   const holder = c.holderName ?? ''

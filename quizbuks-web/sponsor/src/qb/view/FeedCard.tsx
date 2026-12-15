@@ -307,16 +307,16 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
             )}
           </span>}
           {/* ①e: no reward and nothing lit says so, in grey, in the reward's place; with something lit the row begins
-              with who answered. */}
+              with who passed. */}
           {!draftNote && !reward && gains.length === 0 && (
             <span className="text-muted-foreground shrink-0" data-testid="feed-card-no-reward">{t('feed.noReward')}</span>
           )}
           {!draftNote && (
             <span className={cn('text-muted-foreground flex shrink-0 items-center gap-0.5', reward && 'ml-1.5')}
-              data-testid="feed-card-completions"
-              role="img" aria-label={t('feed.answeredBy', { count: card.completions })}>
+              data-testid="feed-card-passed"
+              role="img" aria-label={t('passed', { count: card.passes })}>
               <Users aria-hidden className="size-3.5" />
-              <span className="tabular-nums">{card.completions.toLocaleString()}</span>
+              <span className="tabular-nums">{card.passes.toLocaleString()}</span>
             </span>
           )}
           <span className="text-muted-foreground ml-1 flex shrink-0 items-center gap-0.5" data-testid="feed-card-time-limit"

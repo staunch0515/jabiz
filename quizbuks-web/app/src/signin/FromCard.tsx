@@ -29,7 +29,7 @@ function QuizAbove({ next }: { next: string | null }) {
   const language = i18n.language.slice(0, 2)
   const shared = useQuery({
     queryKey: ['qb', 'share', publicationId, region.mainlandChina, language],
-    queryFn: () => readSharedPublication(publicationId!, region.mainlandChina, language),
+    queryFn: () => readSharedPublication(publicationId!, region.mainlandChina),
     enabled: !!publicationId && !region.pending,
     retry: false,
   })

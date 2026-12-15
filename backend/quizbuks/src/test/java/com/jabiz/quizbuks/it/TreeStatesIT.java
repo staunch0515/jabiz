@@ -372,6 +372,38 @@ class TreeStatesIT extends TreeItSupport {
         return items("qb.app.trees", token, Map.of("params", Map.of("handle", handle), "limit", 500));
     }
 
+    /**
+     * The three languages, package 3: the "my maps" list gives a map's name and description in the Taker's interface
+     * language, else as written; one text each, never every language for the page to choose from (#1111 found the
+     * template giving the whole of them on the base branch).
+     */
+    @Test
+    void aMapIsNamedInTheTakersInterfaceLanguageElseAsWritten() {
+        String sponsor = newSponsor(unique("s-trees-lang"));
+        String token = sponsorToken(sponsor);
+        Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
+            Map.of("zh", "咖啡", "ja", "コーヒー", "en", "Coffee")));
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("treeId", tree.get("treeId"));
+        input.put("baseRevision", tree.get("revision"));
+        input.put("name", Map.of("zh", "咖啡", "ja", "コーヒー", "en", "Coffee"));
+        input.put("description", Map.of("zh", "从豆子到杯子"));
+        input.put("nodes", List.of(node(null, "basics", "Basics", all(passed()))));
+        Map<String, Object> saved = run(TreeProcesses.SAVE, token, input);
+        assertThat((List<?>) saved.get("problems")).isEmpty();
+        decide(platformOperatorMember(), submit(token, saved).get("approvalRequestId"), "APPROVE", null);
+        String taker = taker(newTaker(unique("t-trees-lang"), "JP"));
+
+        for (var expected : List.of(List.of("en", "Coffee"), List.of("ja", "コーヒー"), List.of("zh", "咖啡"))) {
+            assertThat(itemsIn("qb.app.trees", taker, Map.of("params", Map.of("treeId", tree.get("treeId")),
+                "limit", 10), expected.get(0))).singleElement().satisfies(row -> {
+                    assertThat(row.get("name")).as(expected.get(0)).isEqualTo(expected.get(1));
+                    // Written in Chinese only: in Chinese to every reader.
+                    assertThat(row.get("description")).as(expected.get(0)).isEqualTo("从豆子到杯子");
+                });
+        }
+    }
+
     private List<Object> myTrees(String token) {
         return items("qb.app.trees", token, Map.of("limit", 500)).stream().map(row -> row.get("treeId")).toList();
     }

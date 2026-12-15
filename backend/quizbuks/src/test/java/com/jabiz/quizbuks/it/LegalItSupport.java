@@ -153,6 +153,16 @@ abstract class LegalItSupport extends PlayItSupport {
             .exchange();
     }
 
+    /** Anonymous, in an interface language: a public template's items (the reader's language is Accept-Language). */
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> publicItems(String id, String query, String language) {
+        Map<String, Object> page = client.get()
+            .uri("/api/public/queries/" + id + (query == null || query.isEmpty() ? "" : "?" + query))
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language).exchange().expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody();
+        return (List<Map<String, Object>>) page.get("items");
+    }
+
     /** Anonymous: the help centre's questions for an audience containing {@code q}, which is encoded here. */
     @SuppressWarnings("unchecked")
     List<Map<String, Object>> publicSearch(String audience, String q) {

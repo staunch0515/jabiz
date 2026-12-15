@@ -19,7 +19,7 @@ const ENTRY = { name: 'app', selfRegistration: true, requireVerifiedEmail: false
 const CARD = {
   publicationId: 'p-1', name: 'Cats of Tokyo', quizTitle: 'Cats', cover: null, video: null, kind: 'QUIZ',
   language: 'en', languages: 'en', maxReward: 100, rewardMethod: 'PLATFORM', digitalDelivery: null,
-  digitalDescription: null, completions: 3, sponsorName: 'Ann', sponsorCompany: 'Neko Co', sponsorAvatar: null,
+  digitalDescription: null, completions: 3, passes: 3, sponsorName: 'Ann', sponsorCompany: 'Neko Co', sponsorAvatar: null,
   sponsorCountry: 'JP', startAt: '2026-11-01T00:00:00Z', endAt: '2026-12-31T00:00:00Z', timeLimitSec: 300,
   questionCount: 2, pickCount: null, entryFee: 0, fullScore: 5, quizId: 'q-1', videoProviderId: 'v-1',
   videoProviderName: 'Pet Films',

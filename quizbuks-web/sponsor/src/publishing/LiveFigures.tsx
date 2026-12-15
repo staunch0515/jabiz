@@ -144,7 +144,7 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Figure testId="live-answered" value={o ? n(o.completions) : missing} label={t('publishing.live.answered')}
           sub={o ? t('publishing.live.viewed', { count: o.funnelViews, formatted: n(o.funnelViews) }) : undefined} />
-        <Figure testId="live-passed" value={o ? n(o.passes) : missing} label={t('publishing.live.passed')}
+        <Figure testId="live-passed" value={o ? n(o.passed) : missing} label={t('publishing.live.passed')}
           sub={o && o.completions > 0 ? t('publishing.live.passRate', { rate: rate(o.passes / o.completions) })
             : undefined} />
         {kudos

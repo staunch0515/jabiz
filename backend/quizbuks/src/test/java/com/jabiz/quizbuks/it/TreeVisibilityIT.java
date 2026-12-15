@@ -104,14 +104,14 @@ class TreeVisibilityIT extends TreeItSupport {
         assertThat(shared(basics)).extracting(row -> row.get("publicationId")).containsExactly(basics);
         // The node without prerequisites is open to be lit.
         assertThat(detail(mine, basics)).containsEntry("nodeLit", false)
-            .containsEntry("nodeName", Map.of("en", "Basics"));
+            .containsEntry("nodeName", "Basics");
 
         // 2. The prerequisite lit: the publication appears everywhere, its node open (not lit).
         assertThat(play(userId, basics, true, true)).containsEntry("passed", true);
         deliverEvents();
         assertThat(feedIds(mine)).contains(advanced);
         assertThat(detail(mine, advanced)).containsEntry("nodeLit", false).containsEntry("canStart", true)
-            .containsEntry("nodeName", Map.of("en", "Advanced"));
+            .containsEntry("nodeName", "Advanced");
         assertThat(tiers(mine, advanced)).isNotEmpty();
         assertThat(inboxItems(mine)).contains(noticeId);
         // A sponsor's notice is the inbox's promotion about a publication (category PROMO): the case the condition

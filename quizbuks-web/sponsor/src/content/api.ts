@@ -65,6 +65,8 @@ export interface QuizRow {
   /** Q119a: its publications running now, and the completions of all its publications. */
   livePublications: number
   answered: number
+  /** The Takers who passed its publications (「N 人合格」). */
+  passed: number
   /** Q119o (S8): every publication of it, drafts too, in the order they were made. */
   publications: QuizPublication[]
 }
@@ -683,6 +685,7 @@ export async function searchQuizzes({ q, changed, published, sorts, offset, limi
       published: bool(row.published),
       livePublications: num(row.livePublications),
       answered: num(row.answered),
+      passed: num(row.passed),
       publications: publicationsOf(row.publications),
     })),
   }

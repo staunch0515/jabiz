@@ -28,7 +28,7 @@ const PUB = 'pub-1'
 const ATTEMPT = 'att-1'
 
 const CARD = { publicationId: PUB, name: 'Capitals week', quizTitle: 'World capitals', cover: null, maxReward: 100,
-  completions: 2, sponsorName: 'Alice', sponsorCompany: 'Capitals Inc', sponsorAvatar: null, sponsorCountry: 'JP',
+  completions: 5, passes: 2, sponsorName: 'Alice', sponsorCompany: 'Capitals Inc', sponsorAvatar: null, sponsorCountry: 'JP',
   startAt: '2026-10-01T01:00:00Z', endAt: '2026-10-30T00:00:00Z', timeLimitSec: 300, questionCount: 2,
   fullScore: 5 }
 
@@ -337,11 +337,11 @@ describe('the feed', () => {
     // The name in bold, the introduction after it; one without an introduction has the name only.
     expect(within(cards[0]).getByTestId('feed-card-intro')).toHaveTextContent('Two capitals of the world.')
     expect(within(cards[1]).queryByTestId('feed-card-intro')).toBeNull()
-    // One row: the reward in its colour with how it is paid, how many answered, the time limit, sharing.
+    // One row: the reward in its colour with how it is paid, how many passed, the time limit, sharing.
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveTextContent('Up to 100 Kudos')
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveClass('text-qb-reward-foreground')
     expect(within(cards[0]).getByTestId('feed-card-method')).toHaveAttribute('data-method', 'PLATFORM')
-    expect(within(cards[0]).getByTestId('feed-card-completions')).toHaveAccessibleName('2 answered')
+    expect(within(cards[0]).getByTestId('feed-card-passed')).toHaveAccessibleName('2 passed')
     expect(within(cards[0]).getByTestId('feed-card-time-limit')).toHaveAccessibleName('Time limit 5 min')
     expect(within(cards[0]).getByTestId('feed-card-share-button')).toHaveAccessibleName('Share')
     // A prize by its name and what it is worth; what passing lights under the row.
@@ -517,7 +517,7 @@ describe('the feed', () => {
       { field: 'sponsorCompany', op: 'like', value: '%50\\%\\_off%' },
       { field: 'sponsorCountry', op: 'eq', value: 'FR' },
       { field: 'maxReward', op: 'gte', value: 10 },
-      { field: 'completions', op: 'gte', value: 3 },
+      { field: 'passes', op: 'gte', value: 3 },
     ])
     expect(containsPattern('a\\b')).toBe('%a\\\\b%')
   })
@@ -1672,8 +1672,8 @@ describe('a publication\'s page', () => {
     expect(screen.getByTestId('detail-intro')).toHaveAccessibleName('About this quiz')
     // 2026-11-30 (the requester): no video and no cover, no picture (no illustration in its place).
     expect(screen.queryByTestId('detail-hero')).toBeNull()
-    // The time line: how many answered and when it ends (the counts by the hour are gone, P8).
-    expect(screen.getByTestId('detail-time')).toHaveTextContent('2 answered')
+    // The time line: how many passed and when it ends (the counts by the hour are gone, P8).
+    expect(screen.getByTestId('detail-time')).toHaveTextContent('2 passed')
     expect(screen.queryByTestId('detail-stats')).toBeNull()
     // Q121b (board ②): no row of facts; the reward card, the bands and how to collect, then the rules.
     expect(screen.queryByTestId('detail-facts')).toBeNull()

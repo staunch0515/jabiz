@@ -34,8 +34,9 @@ import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { videoHost, videoSiteName } from '../qb/video'
+import { textIn } from '../qb/text'
 import { FilterChips, shortDate } from '../rows/RowList'
-import { CATALOG_QUERY, latestShares, MY_SHARED_QUERY, readCatalog, readMySharedVideos, standing, titleIn,
+import { CATALOG_QUERY, latestShares, MY_SHARED_QUERY, readCatalog, readMySharedVideos, standing,
   withdrawSharedVideo, type MySharedVideo } from '../sharedvideos/api'
 import { ShareVideoDialog } from '../sharedvideos/Sharing'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
@@ -614,7 +615,7 @@ function SharedCatalog({ q }: { q: string }) {
                 <span className="bg-muted text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-md"
                   aria-hidden><Play className="size-4" /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{titleIn(video.titles, i18n.language)}</span>
+                  <span className="truncate font-medium">{textIn(video.titles, i18n.language)}</span>
                   <span className="text-muted-foreground truncate text-xs">
                     {[clock(video.durationSec), videoHost(video.url),
                       video.providerCompany ? t('assets.library.shared.by', { company: video.providerCompany }) : null]

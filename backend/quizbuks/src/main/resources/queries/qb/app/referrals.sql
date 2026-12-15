@@ -23,11 +23,12 @@ list:
   key: [referralId]
 permissions: [qb.me]
 ---*/
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178; the three languages, package 3).
 -- The view holds the caller's referrals as referrer only (D-Q70-15: the referee is not named, nor why one ended).
 SELECT
     r.{{QbReferral.referralId}}    AS referralId,
     r.{{QbReferral.publicationId}} AS publicationId,
-    c.{{QbPublicationCard.name}}   AS publicationName,
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text), CAST(c.{{QbPublicationCard.name}} AS text)) AS publicationName,
     r.{{QbReferral.status}}        AS status,
     r.{{QbReferral.referredAt}}    AS referredAt,
     r.{{QbReferral.expiresAt}}     AS expiresAt,

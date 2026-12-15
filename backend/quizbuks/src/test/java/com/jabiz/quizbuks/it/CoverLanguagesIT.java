@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import org.springframework.http.HttpHeaders;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -98,12 +100,15 @@ class CoverLanguagesIT extends PlayItSupport {
             .get("cover");
     }
 
-    /** The cover the share page's public template returns, anonymously, in the language given (or none). */
+    /**
+     * The cover the share page's public template returns, anonymously, to a visitor whose interface is the language
+     * given (null: one the card has no cover for); the template reads :__language only (the one rule).
+     */
     private Object shared(String publicationId, String language) {
-        String query = "p.publicationId=" + publicationId + (language == null ? "" : "&p.language=" + language);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items = (List<Map<String, Object>>) client.get()
-            .uri("/api/public/queries/qb.public.publication?" + query).exchange().expectStatus().isOk()
+            .uri("/api/public/queries/qb.public.publication?p.publicationId=" + publicationId)
+            .header(HttpHeaders.ACCEPT_LANGUAGE, language == null ? "fr" : language).exchange().expectStatus().isOk()
             .expectBody(MAP).returnResult().getResponseBody().get("items");
         return items.getFirst().get("cover");
     }

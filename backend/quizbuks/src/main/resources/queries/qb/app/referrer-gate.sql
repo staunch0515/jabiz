@@ -19,7 +19,7 @@ params:
 results:
   gateOpen:  { kind: { type: bool } }
   treeName:  { kind: { type: text } }
-  nodeName:  { from: QbTreeNodeDef.name }
+  nodeName:  { kind: { type: text } }
   answered:  { kind: { type: bool } }
   passed:    { kind: { type: bool } }
 permissions: [qb.play]
@@ -28,6 +28,9 @@ permissions: [qb.play]
 -- <treeId>/<nodeId> of a node in effect of a platform map Takers light, and the caller has a lit record of it without a
 -- revocation; a malformed parameter names nothing); answered and passed are referral.ReferralRules's (a submitted
 -- attempt, and its pass). The link's process decides with the same rules; this only tells the page what to show.
+-- Every text in the caller's interface language (:__language, 17zz61), else its author's original (qb_text, V176/V178;
+-- the three languages, package 3): the map is the platform's, whose own texts are Chinese
+-- (content.QbTexts.PLATFORM_ORIGINAL).
 WITH named AS (
     SELECT split_part(p.{{SysParam.value}}, '/', 1) AS tree_id, split_part(p.{{SysParam.value}}, '/', 2) AS node_id
     FROM (SELECT 1) one
@@ -42,8 +45,9 @@ SELECT
           AND tl.{{QbTreeLit.treeId}} = n.tree_id AND tl.{{QbTreeLit.nodeId}} = n.node_id
           AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} tr
                           WHERE tr.{{QbTreeLitRevocation.litId}} = CAST(tl.{{QbTreeLit.litId}} AS text)))) AS gateOpen,
-    CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL THEN CAST(tv.{{QbTreeVersion.name}} AS text) END AS treeName,
-    nd.{{QbTreeNodeDef.name}} AS nodeName,
+    CASE WHEN tn.{{QbTreeNode.nodeId}} IS NOT NULL
+         THEN qb_text(CAST(tv.{{QbTreeVersion.name}} AS jsonb), CAST(:__language AS text), 'zh') END AS treeName,
+    qb_text(CAST(nd.{{QbTreeNodeDef.name}} AS jsonb), CAST(:__language AS text), 'zh') AS nodeName,
     EXISTS (SELECT 1 FROM {{QbAttempt}} a
             WHERE a.{{QbAttempt.publicationId}} = :publicationId
               AND a.{{QbAttempt.submittedAt}} IS NOT NULL) AS answered,

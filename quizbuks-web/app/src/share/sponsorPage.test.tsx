@@ -26,14 +26,16 @@ const LIVE = { publicationId: 'pub1', name: 'Bread quiz', quizTitle: 'Bread', ki
 function server(options: { page?: Record<string, unknown> | null; live?: Record<string, unknown>[];
   shared?: Record<string, unknown>; products?: Record<string, unknown>[];
   publicationProducts?: Record<string, unknown>[];
-  /** Q73c: the page as asked in the languages given (`p.languages`). */
-  pageIn?: (languages: string) => Record<string, unknown> } = {}) {
+  /** The page as asked in the reader's interface language (the request's Accept-Language; the one rule). */
+  pageIn?: (language: string) => Record<string, unknown> } = {}) {
   const asked: string[] = []
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
-    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
+  const languages: string[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin), init)
     const url = new URL(request.url, window.location.origin)
     const path = decodeURIComponent(url.pathname)
     asked.push(path + url.search)
+    if (path.startsWith('/api/public/queries/')) languages.push(request.headers.get('Accept-Language') ?? '')
     switch (path) {
       case '/api/auth/entries/app':
         return json(200, ENTRY)
@@ -41,7 +43,7 @@ function server(options: { page?: Record<string, unknown> | null; live?: Record<
         return json(200, [])
       case '/api/public/queries/qb.public.sponsor-page':
         if (options.pageIn) {
-          return json(200, { items: [options.pageIn(url.searchParams.get('p.languages') ?? '')], offset: 0, limit: 1 })
+          return json(200, { items: [options.pageIn(request.headers.get('Accept-Language') ?? '')], offset: 0, limit: 1 })
         }
         return json(200, { items: options.page === null ? [] : [options.page ?? PAGE], offset: 0, limit: 1 })
       case '/api/public/queries/qb.public.sponsor-page-publications':
@@ -62,7 +64,7 @@ function server(options: { page?: Record<string, unknown> | null; live?: Record<
         return json(404, {})
     }
   })
-  return { asked }
+  return { asked, languages }
 }
 
 beforeAll(() => configureClient({ entry: 'app' }))
@@ -80,7 +82,7 @@ afterEach(() => {
 
 describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
   it('shows the page in the interface language, else its original; Takers choose no language (2026-12-01)', async () => {
-    const { asked } = server({ pageIn: (languages) => languages.startsWith('zh')
+    const { asked, languages } = server({ pageIn: (language) => language.startsWith('zh')
       ? { ...PAGE, headline: '新鲜面包', languages: 'en,zh', displayLanguage: 'zh' }
       : { ...PAGE, languages: 'en,zh', displayLanguage: 'en' } })
     await i18n.changeLanguage('zh')
@@ -89,7 +91,9 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
       render(<App />)
       await waitFor(() => expect(screen.getByTestId('sponsor-page-headline')).toHaveTextContent('新鲜面包'))
       expect(screen.getByTestId('sponsor-page-headline')).toHaveAttribute('lang', 'zh')
-      expect(asked.some((a) => a.includes('p.languages=zh'))).toBe(true)
+      // The interface language as the request's language, never a parameter of its own (the one rule).
+      expect(languages.length > 0 && languages.every((l) => l.startsWith('zh'))).toBe(true)
+      expect(asked.some((a) => a.includes('p.languages'))).toBe(false)
       // No menu of the page's languages over the banner (removed 2026-12-15).
       expect(screen.queryByTestId('sponsor-page-languages')).toBeNull()
       expect(screen.queryByRole('combobox')).toBeNull()
@@ -219,14 +223,16 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     const shared = { publicationId: 'pub1', name: 'Bread quiz', quizTitle: 'Bread', kind: 'QUIZ',
       startAt: '2026-01-01T00:00:00Z', endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5,
       fullScore: 5, passScore: 3, maxReward: '500', sponsorCompany: 'Acme', sponsorHandle: 'acme-bakery' }
-    const { asked } = server({ shared: { ...shared, cover: 'cover-1' } })
+    const { asked, languages } = server({ shared: { ...shared, cover: 'cover-1' } })
     window.history.replaceState(null, '', '/p/pub1')
     render(<App />)
     const cover = await screen.findByTestId('share-cover')
     await waitFor(() => expect(cover.querySelector('img')).not.toBeNull())
     expect(asked).toContain('/api/public/files/cover-1/w640')
-    expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.publication?') && a.includes('p.language=en')))
+    // The cover of the interface language: the request's language, not a parameter (the one rule).
+    expect(asked.some((a) => a.startsWith('/api/public/queries/qb.public.publication?') && !a.includes('p.language')))
       .toBe(true)
+    expect(languages).toContain('en')
     await expectAccessible()
     cleanup()
     vi.restoreAllMocks()

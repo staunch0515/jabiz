@@ -35,7 +35,7 @@ const PRIZES: Record<string, Record<string, unknown>> = {
 function card(node: string, name: string) {
   return { publicationId: `p-${node}`, name, quizTitle: name, kind: 'QUIZ', startAt: '2026-11-01T00:00:00Z',
     endAt: new Date(Date.now() + 20.5 * DAY).toISOString(), timeLimitSec: 300, questionCount: 10, maxReward: '60',
-    rewardMethod: 'PLATFORM', treeId: TEA, treeNodeId: node, cover: null, completions: 3, ...PRIZES[node] }
+    rewardMethod: 'PLATFORM', treeId: TEA, treeNodeId: node, cover: null, completions: 3, passes: 3, ...PRIZES[node] }
 }
 
 const feedParams: Record<string, unknown>[] = []

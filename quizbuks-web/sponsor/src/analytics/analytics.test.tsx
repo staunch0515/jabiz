@@ -38,7 +38,7 @@ const TOP = [{ publicationId: P1, name: 'Big prize', status: 'LIVE', completions
 
 /** A publication with fewer completions than the minimum group: counts shown, the rest held back. */
 const OVERVIEW_SMALL = { publicationId: P1, name: 'Big prize', status: 'LIVE', views: 10, starts: 8, completions: 4,
-  passes: 3, winners: 3, spent: '300', inProgress: 4, completionRate: '0.5', funnelViews: 10,
+  passes: 3, passed: 3, winners: 3, spent: '300', inProgress: 4, completionRate: '0.5', funnelViews: 10,
   viewsBelowStarts: false, viewToStart: '0.8', startToComplete: '0.5', completeToPass: '0.75',
   largestDrop: 'START_COMPLETE', basedOn: 4, avgDurationSec: null, timeouts: null, suppressed: true, minGroup: 5,
   last1h: 1, last24h: 4, last7d: 4, last30d: 4, appCountedAt: '2026-10-18T01:10:00Z', shownAt: null,

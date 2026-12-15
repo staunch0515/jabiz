@@ -30,6 +30,17 @@ class QbTextsTest {
         assertThat(QbTexts.in(null, "name", "en", null)).isNull();
     }
 
+    /** Package 3 (V178): translations kept without their original, {language: text}: the reader's, else the original. */
+    @Test
+    void flatTranslationsAreTheReadersElseTheOriginal() {
+        String flat = "{\"en\":\"Yunling Teahouse\",\"ja\":\" \"}";
+        assertThat(QbTexts.in(flat, null, "en", "云岭茶舍")).isEqualTo("Yunling Teahouse");
+        assertThat(QbTexts.in(flat, null, "ja", "云岭茶舍")).isEqualTo("云岭茶舍");
+        assertThat(QbTexts.in(flat, null, "zh", "云岭茶舍")).isEqualTo("云岭茶舍");
+        assertThat(QbTexts.in(null, null, "en", "云岭茶舍")).isEqualTo("云岭茶舍");
+        assertThat(QbTexts.in(flat, null, null, "云岭茶舍")).isEqualTo("云岭茶舍");
+    }
+
     @Test
     void aTextInSeveralLanguagesIsTheReadersElseTheAuthorsElseTheFirstWritten() {
         String texts = "{\"zh\":\"茶的成就\",\"en\":\"Tea\",\"ja\":\"\"}";

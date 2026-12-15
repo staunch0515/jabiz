@@ -49,8 +49,9 @@ const ANSWERS: Record<string, string> = {
 async function livePublication(request: APIRequestContext, name: string): Promise<string> {
   let id = ''
   await expect.poll(async () => {
+    // Names come in the reader's interface language (the one rule): ask in Chinese, the sample's own language.
     const response = await request.get('/api/public/queries/qb.public.sponsor-page-publications',
-      { params: { 'p.handle': HANDLE } })
+      { params: { 'p.handle': HANDLE }, headers: { 'Accept-Language': 'zh' } })
     if (!response.ok()) return response.status()
     const items = ((await response.json()).items ?? []) as { publicationId: string; name: string }[]
     id = items.find((item) => item.name === name)?.publicationId ?? ''

@@ -1,5 +1,6 @@
 import { runProcess, runQuery } from '@jabiz/client'
 import { publicQuery, type I18nText } from '../legal'
+import { i18nTextOf } from '../text'
 import { PLAY, TREE } from '../ids'
 import { feedCard, type FeedCard } from '../play'
 import { graphOf, type Graph } from './states'
@@ -52,12 +53,13 @@ function summaryOf(row: Row): MapSummary {
     sponsorCompany: str(row.sponsorCompany),
     sponsorAvatar: str(row.sponsorAvatar),
     sponsorHandle: str(row.sponsorHandle),
-    name: json<I18nText>(row.name, {}),
-    description: json<I18nText | null>(row.description, null),
+    // The three languages, package 3: the reader's text (one for every language), as qb.app.trees gives it.
+    name: i18nTextOf(row.name) ?? {},
+    description: i18nTextOf(row.description),
     nodes: num(row.nodes),
     litNodes: num(row.litNodes),
     kind: str(row.kind),
-    lastLitName: json<I18nText | null>(row.lastLitName, null),
+    lastLitName: i18nTextOf(row.lastLitName),
     lastLitAt: str(row.lastLitAt),
   }
 }

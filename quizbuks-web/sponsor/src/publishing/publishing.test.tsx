@@ -356,7 +356,7 @@ describe('the publication list', () => {
     const row = await within(group).findByTestId('publication-row')
     expect(within(row).getByRole('link', { name: 'Coffee week' })).toHaveAttribute('href', '/publications/p1')
     expect(row).toHaveTextContent('Quiz “Coffee basics” version 1')
-    expect(within(row).getByTestId('publication-answered')).toHaveTextContent('10 answered6 passed')
+    expect(within(row).getByTestId('publication-answered')).toHaveTextContent(/^6 passed$/)
     expect(within(row).getByTestId('publication-left')).toHaveTextContent('500 / 1,000 Kudos budget left')
     expect(within(row).getByTestId('publication-funds-short')).toBeInTheDocument()
     expect(row).not.toHaveTextContent('JPY')
