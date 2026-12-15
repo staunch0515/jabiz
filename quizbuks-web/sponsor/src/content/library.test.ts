@@ -57,7 +57,15 @@ describe('the quiz library\'s words (board S8)', () => {
     expect(passedLine(t, quiz({ publications: [pub(1, 'ENDED')], passed: 1234 }))).toBe('1,234 人合格')
     expect(passedLine(t, quiz({ publications: live, passed: 0 }))).toBe('还没有人合格')
     expect(passedLine(t, quiz({ publications: [pub(1, 'SCHEDULED'), pub(2, 'DRAFT')], passed: 0 }))).toBe('还没开始')
-    expect(passedLine(t, quiz({ publicationCount: 0, passed: 0 }))).toBe('还没开始')
+  })
+
+  it('say 「—」 with no publication, 「还没开始」 before one goes on, then how many passed (S8)', () => {
+    const t = zh()
+    expect(passedLine(t, quiz({ publicationCount: 0, publications: [], passed: 0 }))).toBe('—')
+    expect(passedLine(t, quiz({ publicationCount: 1, publications: [pub(1, 'SCHEDULED')], passed: 0 }))).toBe('还没开始')
+    expect(passedLine(t, quiz({ publicationCount: 1, publications: [pub(1, 'LIVE')], passed: 0 }))).toBe('还没有人合格')
+    expect(passedLine(t, quiz({ publicationCount: 2, publications: [pub(1, 'ENDED'), pub(2, 'LIVE')], passed: 12 })))
+      .toBe('12 人合格')
   })
 
   it('publish a quiz with a version and go on writing one without', () => {

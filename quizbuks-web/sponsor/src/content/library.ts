@@ -111,10 +111,11 @@ export function usedLine(t: TFunction, publications: readonly QuizPublication[],
 const STARTED = new Set(['LIVE', 'PAUSED', 'FUNDS_SHORT', 'ENDED'])
 
 /**
- * Board S8 (2026-12-15): "312 人合格" (the Takers who passed its publications, the counter every page shows, summed),
- * "还没有人合格", or "还没开始" while none of its publications has gone on.
+ * Board S8 (2026-12-15): "—" for a quiz never published, "还没开始" while none of its publications has gone on, else
+ * "312 人合格" (the Takers who passed its publications, the counter every page shows, summed) or "还没有人合格".
  */
-export function passedLine(t: TFunction, quiz: Pick<QuizRow, 'passed' | 'publications'>): string {
+export function passedLine(t: TFunction, quiz: Pick<QuizRow, 'passed' | 'publications' | 'publicationCount'>): string {
+  if (quiz.publicationCount === 0) return '—'
   if (!quiz.publications.some((p) => STARTED.has(p.status))) return t('rows.publication.notStarted')
   return t('passed', { ns: QBVIEW, count: quiz.passed })
 }

@@ -40,11 +40,11 @@ const D1_LIVE = [
   { publicationId: 'p1', name: '初冬品茶挑战', quizTitle: '认识普洱', versionLabel: 'v1', status: 'LIVE',
     rewardMethod: 'OFFLINE_REDEEM', regions: 'JP', starts: 128, completions: 120, passes: 61, winners: 40, maxWinners: 100,
     rewardValue: '3000', spent: '0', fundsShort: false, budgetCap: null, maxSpend: null, startAt: at(1, 9),
-    endAt: at(7, 20), editedAt: at(1, 9) },
+    endAt: at(7, 20), editedAt: at(1, 9), series: '一叶一山', issueNo: 3, prizeName: '试饮装' },
   { publicationId: 'p2', name: '茶山知识周', quizTitle: '茶山与产区', versionLabel: 'v2', status: 'LIVE',
     rewardMethod: 'PLATFORM', regions: 'JP', starts: 42, completions: 40, passes: 30, winners: 30, maxWinners: null,
     rewardValue: '1000', spent: '30000', fundsShort: false, budgetCap: '120000', maxSpend: null, startAt: at(1, 9),
-    endAt: at(14, 20), editedAt: at(1, 9) },
+    endAt: at(14, 20), editedAt: at(1, 9), treeName: { zh: '茶山' }, nodeName: { zh: '山头与产区' } },
 ]
 
 const D1_CONVERSATION = { conversationId: 'c1', publicationId: 'p1', publicationName: '初冬品茶挑战', takerName: '林小满',
@@ -208,8 +208,9 @@ describe('Today, board D1 (S1)', () => {
     expect(within(live).getByRole('heading', { level: 2 })).toHaveTextContent('进行中的发布')
     await waitFor(() => expect(within(live).getAllByTestId('today-live-row')).toHaveLength(2))
     await waitFor(() => expect(texts(within(live).getAllByTestId('today-live-row'))).toEqual([
-      '初冬品茶挑战12月7日 截止 · 还有 5 天认识普洱 · 到店兑换奖品，值 3,000 学分挑战 12861 人合格奖品送出 40 / 100',
-      '茶山知识周12月14日 截止 · 还有 12 天茶山与产区 · 平台支付学分，每人 1,000 学分挑战 4230 人合格已付 30,000 学分',
+      // Board S7: name and what it is · method | N 人合格 | what is left | when it ends. No 「挑战 N」.
+      '初冬品茶挑战一叶一山 · 第 3 期 · 到店兑换61人合格试饮装还剩 60 / 100 份还剩 5 天',
+      '茶山知识周茶山 · 山头与产区 · 平台支付学分30人合格预算还剩 90,000 / 120,000 学分还剩 12 天',
     ]))
     expect(within(live).getAllByTestId('today-live-row')[0]).toHaveAttribute('href', '/publications/p1')
     expect(within(live).getByTestId('today-rest')).toHaveTextContent('审核中 1 · 排期中 1 · 草稿 2 · 已结束 9')
@@ -448,7 +449,6 @@ describe('one figure on two pages (S-5)', () => {
 })
 
 describe('P29: the money line\'s AI credit and a running row\'s reward (S7-2, S7-3, board D1)', () => {
-  const tiered = [{ ...D1_LIVE[1], rewardValue: '40', minReward: '20' }]
   const AI_OUT = [{ movementId: 'm2', kind: 'CHARGE', amount: 10000, credit: 0, cash: 0, balance: 0, movedAt: at(1, 0) },
     { movementId: 'm1', kind: 'BUY', amount: 10000, credit: 0, cash: 10000, balance: 10000, movedAt: at(1, 0) }]
 
@@ -476,21 +476,27 @@ describe('P29: the money line\'s AI credit and a running row\'s reward (S7-2, S7
   })
 
   it.each([
-    ['zh', '茶山与产区 · 平台支付学分，20–40 学分'] as const,
-    ['ja', '茶山与产区 · プラットフォームのクドス、20–40 クドス'] as const,
-    ['en', '茶山与产区 · Kudos paid by the platform, 20–40 Kudos'] as const,
-  ])('writes tiers paying different amounts as a range, never one figure (%s)', async (lng, line) => {
-    server({ live: tiered })
-    await changeLanguage(lng)
-    const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
-    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[\u00a0\u202f]/g, ' '))
-      .toBe(line))
-  })
+    ['zh', '茶山 · 山头与产区 · 平台支付学分', '人合格', '预算还剩 90,000 / 120,000 学分', '还剩 12 天'] as const,
+    ['ja', '茶山 · 山头与产区 · プラットフォームのクドス', '人が合格', '予算の残り 90,000 / 120,000 クドス', '残り 12 日'] as const,
+    ['en', '茶山 · 山头与产区 · Kudos', 'passed', '90,000 / 120,000 Kudos budget left', '12 days left'] as const,
+  ])('draws S7\'s row: the number of Takers who passed large, its word under it, no 「挑战」 (%s)',
+    async (lng, sub, passed, left, ends) => {
+      server({ live: [D1_LIVE[1]] })
+      await changeLanguage(lng)
+      const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
+      const plain = (id: string) => within(live).getByTestId(id).textContent?.replace(/[\u00a0\u202f]/g, ' ')
+      await waitFor(() => expect(plain('today-live-method')).toBe(sub))
+      const passes = within(live).getByTestId('today-live-passes')
+      expect([...passes.children].map((child) => child.textContent)).toEqual(['30', passed])
+      expect(passes.firstElementChild).toHaveClass('text-xl', 'font-extrabold')
+      expect(plain('today-live-left')).toBe(left)
+      expect(plain('today-live-ends')).toBe(ends)
+      expect(within(live).getByTestId('today-live-row')).not.toHaveTextContent(/挑战|Challenges|挑戦/)
+    })
 
-  it('keeps 「每人」 when every tier pays the same', async () => {
-    server({ live: [{ ...D1_LIVE[1], rewardValue: '40', minReward: '40' }] })
+  it('says what a publication is for when it is neither in a series nor bound (S7 「高级茶客专享 · 到店兑换」)', async () => {
+    server({ live: [{ ...D1_LIVE[0], series: null, issueNo: null, tiers: [{ zh: '高级茶客' }] }] })
     const live = await within(await openToday()).findByTestId('today-live', {}, { timeout: 5000 })
-    await waitFor(() => expect(within(live).getByTestId('today-live-method').textContent?.replace(/[\u00a0\u202f]/g, ' '))
-      .toBe('茶山与产区 · 平台支付学分，每人 40 学分'))
+    await waitFor(() => expect(within(live).getByTestId('today-live-method')).toHaveTextContent(/^高级茶客专享 · 到店兑换$/))
   })
 })

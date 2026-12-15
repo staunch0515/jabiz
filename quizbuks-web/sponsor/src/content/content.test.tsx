@@ -284,7 +284,7 @@ describe('the quiz list', () => {
     // Q119o (S8): a draft never versioned says so and goes on being written; never published, nobody counted.
     expect(within(row).getByTestId('quiz-state')).toHaveTextContent(/^Not saved as a version yet: draft of \d+ question/)
     expect(within(row).getByTestId('quiz-used')).toHaveTextContent('Never published')
-    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent('Not started yet')
+    expect(within(row).getByTestId('quiz-answered')).toHaveTextContent(/^—$/)
     expect(within(row).getByTestId('quiz-continue')).toHaveAttribute('href', '/quizzes/q1')
     // The chips carry their counts ("全部" none), the search its board text.
     expect(await screen.findByTestId('quiz-filter-changed')).toHaveTextContent('Draft changed 3')
