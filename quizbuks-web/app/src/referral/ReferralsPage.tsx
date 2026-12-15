@@ -155,7 +155,9 @@ export function ReferralsContent() {
               <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <span className="truncate text-[15px] font-bold" data-testid="referral-link-title">{link.publicationName}</span>
                 <span className="text-muted-foreground text-[13px]" data-testid="referral-link-stats">
-                  {t('referral.page.stats', { came: link.broughtByMe, passed: link.passedByMe })}</span>
+                  {/* ⑦c rule 2: nobody yet is said in words; with no friend come, nothing about passing. */}
+                  {link.broughtByMe === 0 ? t('referral.page.statsCame', { count: 0 })
+                    : `${t('referral.page.statsCame', { count: link.broughtByMe })} · ${t('referral.page.statsPassed', { count: link.passedByMe })}`}</span>
                 {gold && <span className="text-qb-reward-foreground text-[13px] font-semibold" data-testid="referral-link-bonus">
                   {gold}</span>}
               </div>

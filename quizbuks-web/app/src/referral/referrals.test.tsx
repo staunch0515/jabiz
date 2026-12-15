@@ -111,6 +111,9 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     expect(within(leaf).getByTestId('referral-link-stats')).toHaveTextContent('3 位朋友来过 · 2 位合格')
     expect(within(leaf).getByTestId('referral-link-bonus')).toHaveTextContent('你得到试饮装 1 份 × 2 · 值 200 学分')
     expect(within(snow).getByTestId('referral-link-bonus')).toHaveTextContent('你得到 20 学分')
+    // ⑦c rule 2: no 0 in a sentence; nobody come yet says so, and nothing about passing.
+    expect(within(snow).getByTestId('referral-link-stats')).toHaveTextContent('2 位朋友来过 · 1 位合格')
+    expect(within(none).getByTestId('referral-link-stats')).toHaveTextContent(/^还没有朋友来过$/)
     // Nothing earned yet: no gold line.
     expect(within(none).queryByTestId('referral-link-bonus')).toBeNull()
     expect(within(leaf).getByTestId('referral-share')).toHaveAccessibleName('分享 一片叶子背后的山 的链接')
