@@ -470,13 +470,13 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
         achievementHolders={holders.data ?? null}
         official={official}
         links={{ skills: map, achievement: map }}
-        video={prefersStillVideo() ? undefined : (player, title) => (
+        video={prefersStillVideo() ? undefined : (player, title, { card }) => (
           // F-S13: a horizontal video of another's counts its exposure here, once on the screen long enough.
           <StartPageExposure publicationId={p.publicationId} video={player} durationSec={p.videoDurationSec}
             active={emailVerified && p.exposed === true && p.videoVertical !== true && player === p.video}>
             {trackable(player)
               ? <VideoSlot id={`page:${p.publicationId}`} player={player} title={title} mode="page"
-                publicationId={p.publicationId} fit={p.videoVertical && player === p.video ? 'cover' : undefined}
+                publicationId={p.publicationId} fit={p.videoVertical && card ? 'cover' : undefined}
                 // P11b (㊹b ㊹e): the card's length for the page's controls (the player's own for another video).
                 durationSec={player === p.video ? p.videoDurationSec : null}
                 className="bg-muted relative size-full" />

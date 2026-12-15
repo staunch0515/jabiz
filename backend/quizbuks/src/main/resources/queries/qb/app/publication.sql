@@ -47,6 +47,7 @@ results:
   watchRequired:  { from: QbPublicationCard.watchRequired }
   videoDurationSec: { from: QbPublicationCard.videoDurationSec }
   video:          { from: QbPublicationCard.video }
+  videoShared:    { kind: { type: bool } }
   quizId:         { from: QbPublicationCard.quizId }
   videoProviderId: { from: QbPublicationCard.videoProviderId }
   videoProviderName: { from: QbSponsor.company }
@@ -232,6 +233,7 @@ SELECT
     d.watchRequired AS watchRequired,
     d.videoDurationSec AS videoDurationSec,
     d.video AS video,
+    d.videoShared AS videoShared,
     d.quizId AS quizId,
     d.videoProviderId AS videoProviderId,
     d.videoProviderName AS videoProviderName,
@@ -330,6 +332,11 @@ SELECT
     -- F-S12: the card's video, which leads the start page when it is the shared video the publication picked (no
     -- material of the version): the page plays what the home's card played.
     c.{{QbPublicationCard.video}}          AS video,
+    -- Whether that video is the shared one (PublicationEditing.cardVideo: a video to watch keeps the card's). Only then
+    -- is it no material: else it is the author's language's material, and in another language shown the page leads
+    -- with that language's own video of the same material (qb/view/Materials.tsx leadVideo), not with it twice.
+    (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.watchRequired}} IS NOT TRUE)
+                                           AS videoShared,
     -- F-S8: what of the card a taker can block, and the caller's blocks covering it (the view holds their own only), as
     -- a JSON array of {blockId, kind}, none when not blocked: the page then says "you blocked this" with a way to
     -- unblock each, and the start is not offered. The condition of qb.app.feed (block.BlockRules.blocks; BlockIT).
