@@ -1574,7 +1574,7 @@ describe('digital prizes (Q33)', () => {
       ['賞品名', '使い方（任意）', '受け取り場所と説明'], ['Prize name', 'How to use (optional)', 'Where to collect and details']])
     expect(publishingZh.publishing.field.digitalDescriptionHint).toBe('怎么使用、有效期、使用限制（最多 {{max}} 个字符）。学者在答题前看到；'
       + '获奖者与码一起看到。不填则只显示奖品名称。')
-    expect(publishingZh.publishing.field.redeemDescriptionHint).toBe('在哪里、何时领取，以及使用限制（最多 {{max}} 个字符）。学者在答题前会看到。')
+    expect(publishingZh.publishing.field.redeemDescriptionHint).toBe('在哪里、何时领取，以及使用限制')
     expect(publishingZh.publishing.field.digitalContent).toBe('每位获奖者得到的码或链接')
 
     // A digital prize saved with its name and no how-to-use text: nothing is asked of it, it is sent as none.
@@ -1594,6 +1594,7 @@ describe('digital prizes (Q33)', () => {
     expect(prizeName).toHaveAccessibleName('Prize name')
     expect(document.querySelectorAll('[data-testid$="-prize-name-required"]')).toHaveLength(1)
     expect(document.querySelectorAll('[data-testid$="-digital-description-required"]')).toHaveLength(0)
+    expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
     await changeAndRevert()
     await saveNow()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
@@ -1612,6 +1613,9 @@ describe('digital prizes (Q33)', () => {
     expect(redeem).toHaveAccessibleName('Where to collect and details')
     expect(redeem).toHaveAccessibleDescription(/Where and when to collect it, and any limits on its use .*It is collected in person, so where must be written: this field is required\./)
     expect(document.querySelectorAll('[data-testid$="-redeem-required"]')).toHaveLength(1)
+    // The prototype review of #1129: no length in the hint (the box itself limits it) and no "takers see it here" line.
+    expect(redeem).not.toHaveAccessibleDescription(/characters|Takers read/)
+    expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
     expect(publishingZh.publishing.field.redeemDescriptionNote).toBe('现场领取必须写地点，所以这一栏必填。')
   })
 

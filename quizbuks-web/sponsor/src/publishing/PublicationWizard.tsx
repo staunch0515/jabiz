@@ -924,8 +924,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
-          shown="prizeDescription" required note={t('publishing.field.redeemDescriptionNote')}
-          hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
+          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint')}>
           {(aria) => (
             <Textarea {...aria} value={form.redeemDescription} rows={3} maxLength={REDEEM_DESCRIPTION_LENGTH}
               disabled={locked} required data-testid="publication-redeem"
@@ -973,7 +972,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             )}
           </fieldset>
           <Field id={`${id}-digital-description`} label={t('publishing.field.digitalDescription')}
-            problem={problemOf('digitalDescription')} shown="prizeDescription"
+            problem={problemOf('digitalDescription')}
             hint={t('publishing.field.digitalDescriptionHint', { max: DIGITAL_DESCRIPTION_LENGTH })}>
             {(aria) => (
               <Textarea {...aria} value={form.digitalDescription} rows={3} maxLength={DIGITAL_DESCRIPTION_LENGTH}
