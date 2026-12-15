@@ -143,7 +143,7 @@ test('signed out, the site shows its logo, cover and products\' pictures (D17: t
     png(256, [40, 120, 80]))
   await savedBasics(request, sponsor.token, { displayName: 'Ann', company: unique('Bakery '),
     intro: 'Baking since 1990.', avatar: logo })
-  const handle = await publishedPage(request, sponsor.token, 'Fresh bread daily')
+  const handle = `row-${unique('').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-20)}`
   const cover = await upload(request, sponsor.token, 'qb.sponsor-page-image', 'cover.png', 'image/png',
     png(640, [200, 150, 90]))
   await run(request, sponsor.token, 'QB_SPONSOR_PAGE_SAVE', { handle, language: 'en', headline: 'Fresh bread daily',
