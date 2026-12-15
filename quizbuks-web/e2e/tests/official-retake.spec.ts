@@ -49,13 +49,15 @@ async function studyMap(request: APIRequestContext, token: string) {
  * Five questions of ten points, 40 of 50 to pass, a video to watch again, and no reward of any kind: every tier 0,
  * bound to the map's node (what passing gives); a budget is required but never spent.
  */
-async function studyQuiz(request: APIRequestContext, token: string, english = false, japanese = false) {
+async function studyQuiz(request: APIRequestContext, token: string, english = false, japanese = false,
+  vertical = false) {
   const map = await studyMap(request, token)
   const quiz = await run(request, token, 'QB_QUIZ_SAVE', { title: NAME, language: 'zh',
     intro: '用五道题认识平台的基本规则：知识问答、学分与奖品。', timeLimitSec: 300, shuffleQuestions: false })
   const quizId = quiz.quizId as string
   const video = await run(request, token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: '三分钟看懂平台',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 185 })
+    url: vertical ? 'https://www.youtube.com/shorts/dQw4w9WgXcQ' : 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    durationSec: 185 })
   for (let no = 1; no <= 5; no++) {
     await run(request, token, 'QB_QUESTION_SAVE', { quizId, stem: `第 ${no} 题`, points: 10,
       options: [{ text: '对', correct: true }, { text: '错' }] })
@@ -243,7 +245,8 @@ test.describe('the official quiz\'s picture and its result in the language chose
     test.setTimeout(300_000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const official = await fundedSponsor(request, '好好学习吧')
-    const publicationId = await studyQuiz(request, official.token, true, true)
+    // A vertical video: the post is in the home's video mode too (the shorts page).
+    const publicationId = await studyQuiz(request, official.token, true, true, true)
     restore = await rememberParams(request, [{ key: OFFICIAL_OWNER, absent: crypto.randomUUID() }])
     const owner = String((await publicationOf(request, official.token, publicationId)).publisherId)
     await setControlledParam(request, OFFICIAL_OWNER, owner, { type: 'text', maxLength: 36 })
@@ -253,6 +256,21 @@ test.describe('the official quiz\'s picture and its result in the language chose
       body: '<!doctype html><html lang="en"><title>Player</title></html>' }))
 
     await signIn(page, '/taker/', me.email)
+    // ①: the home's post of the official Sponsor, headed with the mark.
+    await page.goto(`/taker/?q=${encodeURIComponent(NAME)}`)
+    const post = page.getByTestId('feed-card').filter({ hasText: NAME }).first()
+    await expect(post.getByTestId('brand-mark')).toBeVisible()
+    await expect(post.getByTestId('sponsor-initial')).toHaveCount(0)
+    await post.scrollIntoViewIfNeeded()
+    await boardShot(page, '① 首页的官方卡片（官方标志）', 'OfficialHome-zh-393.png')
+    // ⑤: the video mode on it, headed with the mark.
+    await page.goto(`/taker/?q=${encodeURIComponent(NAME)}&video=${publicationId}`)
+    const short = page.getByTestId('shorts-viewer').locator('[data-testid="shorts-screen"][data-current]')
+    await expect(short).toHaveAttribute('data-publication', publicationId)
+    await expect(short.getByTestId('brand-mark')).toBeVisible()
+    await expect(short.getByTestId('sponsor-initial')).toHaveCount(0)
+    await boardShot(page, '⑤ 短视频页的官方（官方标志）', 'OfficialShorts-zh-393.png')
+
     await page.goto(`/taker/p/${publicationId}`)
     await expect(page.getByTestId('detail-author-row').getByTestId('brand-mark')).toBeVisible()
     await page.getByTestId('detail-start').click()
