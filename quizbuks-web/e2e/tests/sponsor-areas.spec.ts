@@ -112,7 +112,10 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   await expectAccessible(page, 'sponsor drawer')
   await page.getByTestId('shell-drawer').getByTestId('drawer-company-profile').click()
   await expect(page).toHaveURL(/\/sponsor\/company$/)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+  // Measured once the drawer has closed and the page settled (CI caught it mid-way, 9 px over, the drawer still open);
+  // a page that stays too wide still fails.
+  await expect(page.getByTestId('shell-drawer')).toBeHidden()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(0)
 
   // The name's menu: the account, then signing out.
