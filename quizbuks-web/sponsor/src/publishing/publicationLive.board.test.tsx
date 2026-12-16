@@ -152,7 +152,9 @@ describe('board S12 进行中的发布', () => {
     expect(tipText('publication-frozen-note')).toMatch(/^提交后内容不再改。要改，在「···」里复制成新发布。$/)
     // 4277: the three dots are spaced like the button's, not read as 「…」.
     act(() => screen.getByTestId('publication-frozen-note').focus())
-    expect((await screen.findAllByTestId('publication-frozen-dots'))[0]).toHaveClass('tracking-[0.2em]')
+    const dots = (await screen.findAllByTestId('publication-frozen-dots'))[0]
+    expect(dots.querySelector('svg.lucide-ellipsis')).not.toBeNull()
+    expect(dots).toHaveTextContent('···')
     act(() => screen.getByTestId('publication-frozen-note').blur())
     // S-4: the header as drawn: 语言 · 分享与二维码 · 暂停 · ···; the rest of the ways in 「···」, the aside is the start page.
     const head = screen.getByTestId('publication-head-actions')
