@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { APP_BASE } from '../publishing/paths'
-import { BrandMark } from '../qb/Illustrations'
+import { BrandMark } from '../qb/BrandMark'
 import { EntryLegalLinks } from '../qb/LegalLinks'
 import './words'
 

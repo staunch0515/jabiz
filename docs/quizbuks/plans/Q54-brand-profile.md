@@ -11,7 +11,7 @@
 | 类别 | 位置 |
 |---|---|
 | 名称 | 各前端的消息（App 约 50 处、商家后台约 45 处、Shopify 28 处、官网与 Shopify 介绍站每种语言 22 / 11 处、店面组件 1 处、管理后台扩展约 16 处）；App 的 `install.tsx`；三个 `index.html` 的 `<title>`；PWA 清单（`app/vite.config.ts`）；后端消息 `messages_*.properties` 约 13 个键（`app.name` 之外仍写死）；维护页 `deploy/quizbuks/server/maintenance.html` |
-| 图标 | 同一套图 `icon-192/512/maskable-512.png` 复制在五个前端的 `public/` 中；标志是 `src/qb/Illustrations.tsx` 的内联 SVG（`Wordmark`、`CoinMark`），官网另有一份 |
+| 图标 | 同一套图 `icon-192/512/maskable-512.png` 复制在五个前端的 `public/` 中；标志是 `src/qb/BrandMark.tsx`（原 `Illustrations.tsx`，2026-12-16 改名、去掉插画）的内联 SVG（`Wordmark`、`BrandMark`），官网另有一份 |
 | 配色 | `src/qb/brand.css`（App 与商家后台共用，CI 比较）；官网与 Shopify 介绍站的 `site.css` 各有一份；PWA 的 `themeColor` |
 | 联系方式与域名 | 客服邮箱 `quizbuks@gmail.com`（`QbParams` 缺省、`application.yml`、两个静态站）；`quizbuks.com`（静态站与店面组件的 `SITE_URL` 缺省、部署工作流） |
 | 发出方 | 收据与结算单的发出方已是受控参数 `qb.issuer.*`；发信人只来自环境变量 `JABIZ_MAIL_FROM`；法律文本是数据库中的记录。三者已经不在代码中，不动 |

@@ -1589,6 +1589,28 @@ describe('digital prizes (Q33)', () => {
     expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
   })
 
+  it('S8e: an empty code pool is the card alone, two sentences and no button (the 加载码 form above stays)', async () => {
+    server({
+      publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'POOL', digitalDescription: 'A coffee voucher',
+        maxWinners: 2 },
+      digitalPool: { available: 0, issued: 0, revoked: 0 },
+      digitalCodes: [],
+    })
+    window.history.replaceState(null, '', '/publications/p1/rewards')
+    render(<App />)
+    const pool = await screen.findByTestId('digital-pool')
+    const empty = await within(pool).findByTestId('digital-pool-empty')
+    expect(within(empty).getByTestId('empty-title')).toHaveTextContent('No codes yet.')
+    expect(within(empty).getByTestId('empty-text')).toHaveTextContent(
+      'Once you load codes, one is handed out each time a Taker passes.')
+    expect(within(empty).queryByRole('button')).toBeNull()
+    expect(within(pool).getByTestId('digital-pool-load')).toBeInTheDocument()
+    // No header row, no table / cards switch, no count and no pages.
+    expect(within(pool).queryByRole('table')).toBeNull()
+    expect(within(pool).queryByRole('columnheader')).toBeNull()
+    expect(within(pool).queryByRole('navigation')).toBeNull()
+  })
+
   it('shows the code pool of a pooled prize: loads codes, lists their hints and takes the unused back', async () => {
     const codes = [
       { codeId: 'k1', seq: 1, hint: '…AAAA', status: 'ISSUED', loadedAt: '2026-10-20T01:00:00Z', issuedAt: '2026-10-21T01:00:00Z', revokedAt: null },
