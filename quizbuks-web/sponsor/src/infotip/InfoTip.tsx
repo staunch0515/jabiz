@@ -20,13 +20,15 @@ const closers = new Set<(except: string) => void>()
  * Put it outside a field's `<label>`, so that clicking the name still focuses the field. The ⓘ draws its `i` with CSS,
  * so a heading that holds it keeps its own text.
  */
-export function InfoTip({ label, children, testId, className }: {
+export function InfoTip({ label, children, testId, className, tone }: {
   /** What it explains (the title, the field's name or the button's text): read as 「说明：<label>」. */
   label?: string
   /** The explanation, word for word as it stood under the title or the field. */
   children: ReactNode
   testId?: string
   className?: string
+  /** On a dark bar (the preview's head): S0i's dark ⓘ and bubble in either appearance. */
+  tone?: 'dark'
 }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
@@ -49,6 +51,7 @@ export function InfoTip({ label, children, testId, className }: {
     <Tooltip open={open} onOpenChange={change}>
       <TooltipTrigger asChild>
         <button ref={trigger} type="button" data-slot="info-tip" data-testid={testId} data-state-open={open ? '' : undefined}
+          data-tip-tone={tone}
           aria-label={label ? t('infoTip.label', { label }) : t('infoTip.fallback')}
           onPointerDown={(event) => {
             lastPointer.current = event.pointerType
@@ -76,7 +79,7 @@ export function InfoTip({ label, children, testId, className }: {
           )} />
       </TooltipTrigger>
       <TooltipContent side="bottom" align="start" sideOffset={8} alignOffset={-12} collisionPadding={12}
-        data-testid={testId ? `${testId}-bubble` : undefined}
+        data-testid={testId ? `${testId}-bubble` : undefined} data-tip-tone={tone}
         // A press on the ⓘ itself is its own toggle, not a press elsewhere.
         onPointerDownOutside={(event) => { if (trigger.current?.contains(event.target as Node)) event.preventDefault() }}
         // The S0i pair; S0i draws no point, so the Tooltip's arrow (the span around an svg) is hidden.

@@ -145,7 +145,9 @@ describe('the public page (Q119g, board S33)', () => {
     // The line: where the page stands, then the link and its QR code.
     const status = await screen.findByTestId('sponsor-page-status')
     expect(status).toHaveAttribute('data-status', 'PUBLISHED')
-    expect(status).toHaveTextContent('已发布，改了立即生效；名字、标志、简介要先经运营商审核。')
+    // 8199: a 「已发布」 tag; what changes do is in the title's ⓘ (company.test).
+    expect(status).toHaveTextContent(/^已发布$/)
+    expect(within(status).getByTestId('sponsor-page-state')).toHaveTextContent('已发布')
     expect(screen.getByTestId('sponsor-page-copy')).toHaveTextContent('复制主页链接')
     expect(screen.getByTestId('sponsor-page-qr')).toHaveTextContent('二维码')
     expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
@@ -332,7 +334,7 @@ describe('the public page (Q119g, board S33)', () => {
     expect(screen.getByTestId('s33-basics-open-apply')).toHaveAttribute('href', '/company/basics')
     expect(screen.queryByTestId('s33-company')).toBeNull()
     expect(screen.queryByTestId('s33-basics-footer')).toBeNull()
-    expect(screen.getByTestId('sponsor-page-status')).toHaveTextContent('reviewed by your operator first')
+    expect(screen.getByTestId('sponsor-page-status')).not.toHaveTextContent('reviewed by your operator first')
     await expectAccessible()
   })
 

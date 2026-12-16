@@ -3,6 +3,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Badge,
   Button,
   Checkbox,
   cn,
@@ -769,12 +770,13 @@ function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCo
   const link = page ? sponsorPageLink(page.handle) : ''
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center" data-testid="s33-line">
-      <p className="text-muted-foreground min-w-0 flex-1 text-[0.9375rem] leading-6" data-testid="sponsor-page-status"
-        data-status={status}>
-        {/* Decision 1 (12-16): the tab's introduction is behind the title's ⓘ (CompanyHeader); the state stays. */}
-        <strong className="text-foreground font-bold">{t(`s33.state.${status}`)}</strong>
-        {t(`s33.tail.${status}`)}
-        {t('s33.endReview')}
+      {/* Board S33 (8199): the state is a tag under the tabs; what changes do is in the title's ⓘ (CompanyHeader).
+          A state other than 已发布 keeps its next step beside the tag: it says why Takers don't see the page. */}
+      <p className="text-muted-foreground flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] leading-6"
+        data-testid="sponsor-page-status" data-status={status}>
+        <Badge variant="secondary" className="h-[26px] rounded-full px-2.5 text-[13px] font-bold"
+          data-testid="sponsor-page-state">{t(`s33.state.${status}`)}</Badge>
+        {status !== 'PUBLISHED' && <span>{t(`s33.tail.${status}`).replace(/^[，,。：:]\s*/, '')}</span>}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {/* Board S33: the switch is always at the top, its one language alone too (as S9's). */}

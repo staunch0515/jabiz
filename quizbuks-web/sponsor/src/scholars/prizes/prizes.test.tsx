@@ -394,9 +394,9 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       await userEvent.click(paid)
       expect(paid).toHaveAttribute('aria-expanded', 'true')
       const paidPanel = within(cashRow).getByTestId('prize-paid-panel')
-      // Decisions 3 and 6 (aced): the bracket and the hint behind the ⓘ after 「附注」, 「标了以后」 after the button.
+      // Board S15 (8199): 「可不写」 and the hint behind the ⓘ after 「附注」, 「标了以后」 after the button.
       expect(paidPanel).not.toHaveTextContent('可不写')
-      expect(tipText('prize-paid-note-hint', cashRow)).toBe('（可不写，学者看得到）至多 200 字。不要写银行账号等密码类信息。')
+      expect(tipText('prize-paid-note-hint', cashRow)).toBe('可不写，学者看得到。至多 200 字。不要写银行账号等密码类信息。')
       expect(tipText('prize-panel-line', cashRow)).toMatch(
         /^标了以后，王一在 \d+月\d+日前确认收到；没收到可以告诉你，你们说好后你再标一次。现金的争议平台不经手。/)
       // Decision 2 (aced): the right column's 「标了以后」 steps for cash, after the line, then what is late.
@@ -405,7 +405,9 @@ describe('the prize claims (Q119e, board S15–17)', () => {
         '学者确认收到，这一份就完成；学者也可以不等你标，收到就先确认。',
         '学者说没收到：出现在「有争议」里。你们说好后你再标一次，确认期限重新算。'])
       expect(tipText('prize-panel-line', cashRow))
-        .toContain('过了期限还没付、没发的，标「已过期」，也列在「今天」的要你处理的里；仍然可以付、可以发。')
+        .toMatch(/过了期限还没付、没发的，标「已过期」，也列在「今天」的要你处理的里；仍然可以付、可以发。$/)
+      // 8199: one bubble without a heading.
+      expect(tipText('prize-panel-line', cashRow)).not.toContain('不经手。标了以后')
       expect(within(paidPanel).getByRole('button', { name: '取消' })).toBeInTheDocument()
       expect(within(paidPanel).getByTestId('prize-paid-confirm')).toHaveTextContent('标为已付')
 
@@ -415,12 +417,15 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       expect(sendPanel).toHaveTextContent('奖品内容')
       expect(tipText('prize-send-content-hint', sendRow)).toBe('兑换码、链接，或者怎么领，至多 500 字。学者在 App 里点「显示奖品」才看到；发出后这里只留最后 4 位，你也看不到全文。')
       expect(within(sendPanel).getByTestId('prize-send-note')).toHaveAttribute('placeholder', '比如：链接 12月14日之后失效')
+      expect(sendPanel).not.toHaveTextContent('可不写')
+      expect(tipText('prize-send-note-hint', sendRow)).toBe('可不写。')
       expect(tipText('prize-panel-line', sendRow)).toMatch(
         /^发出后 Aki T\. 收到通知，在 \d+月\d+日前确认；说没收到时由平台查看，确认没送到的你可以再发一次。/)
       expect(tipItems('prize-panel-line', sendRow)).toEqual([
         '把兑换码或链接写进来，点「发送」；平台密封保存，交给学者。',
         '学者打开、确认，这一份就完成。',
         '学者说没收到：平台查看。确认没送到的，回到这里，你再发一次。'])
+      expect(tipText('prize-panel-line', sendRow)).toContain('过了期限还没付、没发的，标「已过期」')
       const sendButton = within(sendPanel).getByTestId('prize-send-confirm')
       expect(sendButton).toHaveTextContent('发送给 Aki T.')
       await expectAccessible()

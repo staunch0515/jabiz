@@ -426,7 +426,8 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             <h1 className="flex items-center text-base font-extrabold">
               {t('previewPage.title', { name: result.title })}
               {/* Decision 1 (aced): the outline's sentence on the order, behind an ⓘ after the page title. */}
-              {preview.shuffled && <InfoTip label={t('previewPage.title', { name: result.title })}
+              {/* 8199: on the dark head, S0i's dark ⓘ. */}
+              {preview.shuffled && <InfoTip label={t('previewPage.title', { name: result.title })} tone="dark"
                 testId="preview-shuffled">{t('previewPage.shuffled')}</InfoTip>}
             </h1>
             <span className="text-[13px] opacity-80" data-testid="preview-line">

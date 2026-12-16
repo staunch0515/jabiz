@@ -195,9 +195,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
       expect(within(within(panel).getByTestId('product-image-row')).getByTestId('product-name')).toBeInTheDocument()
       const pair = within(panel).getByTestId('product-price-code')
       expect(pair).toHaveClass('grid-cols-2')
-      // Board S29b: the pair sits under 名称, beside the image; the hint points at the switch above (R4).
+      // Board S29b: the pair sits under 名称, beside the image. Products (8199): 简介's ⓘ only says plain text and the limit.
       expect(within(panel).getByTestId('product-image-row')).toContainElement(pair)
-      expect(tipText('product-description-hint', panel)).toContain('with the language switch above')
+      expect(tipText('product-description-hint', panel)).toBe('Plain text, up to 500 characters.')
       expect(within(pair).getByTestId('product-price')).toBeInTheDocument()
       expect(within(pair).getByTestId('product-code')).toBeInTheDocument()
     } finally {

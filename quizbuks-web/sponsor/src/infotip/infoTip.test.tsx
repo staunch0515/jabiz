@@ -123,3 +123,14 @@ describe('the bubble (board S0i)', () => {
     act(() => screen.getByTestId('tip-title').blur())
   })
 })
+
+describe('on a dark bar (8199: the preview head)', () => {
+  it('takes the dark set on the ring and the bubble', async () => {
+    render(<header><h1>预览<InfoTip label="预览" tone="dark" testId="tip-dark">按知识问答里的顺序。</InfoTip></h1></header>)
+    const ring = screen.getByTestId('tip-dark')
+    expect(ring).toHaveAttribute('data-tip-tone', 'dark')
+    act(() => ring.focus())
+    expect(await screen.findByTestId('tip-dark-bubble')).toHaveAttribute('data-tip-tone', 'dark')
+    act(() => ring.blur())
+  })
+})

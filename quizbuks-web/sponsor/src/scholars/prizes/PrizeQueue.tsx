@@ -333,8 +333,8 @@ function PanelForm({ label, onSubmit, children, testId }: { label: string; onSub
 function PanelFooter({ line, kind, submit, pending, onCancel, submitTestId }: { line: string; kind: 'cash' | 'digital'
   submit: string; pending: boolean; onCancel: () => void; submitTestId: string }) {
   const { t } = useTranslation(SPONSOR)
-  // Decisions 2 and 3 (12-16): what follows the button behind an ⓘ after it, with the steps of the right column's
-  // card 「标了以后」 (gone) for this kind.
+  // Board S15 (8199): what follows the button behind an ⓘ after it: the line, this kind's three steps of the right
+  // column's card 「标了以后」 (gone) and the overdue sentence, as one bubble with no heading.
   return (
     <div className="flex flex-wrap items-center justify-end gap-2.5">
       <Button type="button" variant="outline" className="h-[38px] rounded-full font-bold" disabled={pending}
@@ -347,8 +347,7 @@ function PanelFooter({ line, kind, submit, pending, onCancel, submitTestId }: { 
       </Button>
       <InfoTip label={submit} testId="prize-panel-line">
         {line}
-        <span className="mt-1.5 block font-bold">{t('prizes.howTo.title')}</span>
-        <ol className="list-decimal ps-4">
+        <ol className="mt-1.5 list-decimal ps-4">
           {[1, 2, 3].map((n) => <li key={n}>{t(`prizes.howTo.${kind}${n}`)}</li>)}
         </ol>
         <span className="mt-1 block">{t('prizes.howTo.late')}</span>
@@ -384,7 +383,7 @@ function MarkPaidPanel({ row, now, onClose }: { row: QueueRow; now: number; onCl
       <div className="flex flex-col gap-1.5">
         {/* Decision 6 (12-16): the bracket 「（可不写，学者看得到）」 and the hint behind one ⓘ after 「附注」. */}
         <WithTip label={t('prizes.note')} testId="prize-paid-note-hint"
-          tip={<>{t('prizes.noteSeen')}<br />{t('prizes.noteHint')}</>}>
+          tip={<>{t('prizes.noteSeen')}{t('prizes.noteHint')}</>}>
           <Label htmlFor={`${id}-note`} className="text-sm font-bold">{t('prizes.note')}</Label>
         </WithTip>
         <Input id={`${id}-note`} value={note} maxLength={200} autoComplete="off" data-testid="prize-paid-note"

@@ -42,9 +42,19 @@ export function CompanyHeader() {
           <InfoTip label={name ?? t('company.head.fallback')} testId="company-description">
             {t('company.head.description', { name: name ?? t('company.head.fallback') })}
             {/* Decision 1 (12-16): on the public page, its introduction too (the line under the tabs before). */}
-            {current === 'page' && <><br />{name ? t('s33.lead', { name }) : t('s33.leadNoName')}</>}
+            {current === 'page' && (
+              <span className="mt-2 block" data-testid="company-description-tab">
+                <strong>{t('shell.tabs.company.page')}</strong>{t('company.head.tabColon')}
+                {name ? t('s33.lead', { name }) : t('s33.leadNoName')}{t('s33.rule')}
+              </span>
+            )}
             {/* Decision 1: the benefits' white box at the top, likewise (its roles stay in the box). */}
-            {current === 'benefits' && <><br /><Trans t={t} i18nKey="s20.intro" components={[<strong key="b" />]} /></>}
+            {current === 'benefits' && (
+              <span className="mt-2 block" data-testid="company-description-tab">
+                <strong>{t('shell.tabs.company.benefits')}</strong>{t('company.head.tabColon')}
+                <Trans t={t} i18nKey="s20.intro" components={[<span key="b" />]} />
+              </span>
+            )}
           </InfoTip>
         </span>
         {verified && (

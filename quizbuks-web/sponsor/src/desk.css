@@ -161,6 +161,16 @@
   --qb-desk-tip-foreground: #14201c;
 }
 
+/* S0i (8199): an ⓘ on a dark bar (the preview's head) takes the dark set in both appearances. */
+[data-tip-tone='dark'] {
+  --qb-desk-tip-ring: #7d8a85;
+  --qb-desk-tip-icon: #a9b5b0;
+  --qb-desk-tip-active: #5fc7b2;
+  --qb-desk-tip-active-bg: #1d3a33;
+  --qb-desk-tip: #eef3f1;
+  --qb-desk-tip-foreground: #14201c;
+}
+
 /*
  * The boards' corners, for the Sponsor only (the brand's Q34 sets every step to 0 for the Takers): inputs, selects
  * and the current area 10 px, small tiles 12 px, cards, list boxes and side panels 16 px. Buttons, chips and badges

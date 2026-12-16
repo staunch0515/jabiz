@@ -150,10 +150,10 @@ function AccountCard({ id, amount, lines, actions }: {
       <p className="text-[30px] leading-tight font-extrabold" data-testid={`money-card-${id}-amount`}>{amount}</p>
       <dl className="flex flex-col gap-1.5 text-sm">
         {lines.map((line) => (
-          <div key={line.key} className="flex items-start gap-2" data-testid={`money-card-${id}-${line.key}`}>
-            {/* The label keeps its line: a long value (「其中赠送额度」's note) wraps on its own side instead. */}
-            <dt className="flex-1 shrink-0 whitespace-nowrap">{line.label}</dt>
-            <dd className="min-w-0 text-end font-bold">{line.value}</dd>
+          <div key={line.key} className="flex items-baseline gap-3" data-testid={`money-card-${id}-${line.key}`}>
+            {/* Money (8199): the label keeps its line; the value takes the rest, on the right, and wraps there. */}
+            <dt className="shrink-0 whitespace-nowrap">{line.label}</dt>
+            <dd className="min-w-0 flex-1 text-end font-bold">{line.value}</dd>
           </div>
         ))}
       </dl>

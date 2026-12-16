@@ -195,6 +195,10 @@ describe('the accounts (boards S25–28)', () => {
     expect(within(fee).getByTestId('money-card-fee-amount')).toHaveTextContent('¥ 96,000')
     expect(within(fee).getByTestId('money-card-fee-reserved')).toHaveTextContent('为发布预留¥ 3,000')
     expect(within(fee).getByTestId('money-card-fee-unpaid')).toHaveTextContent('未付账单无')
+    // Money (8199): a line's name never wraps; its value takes the rest of the line, on the right, and wraps there.
+    const reserved = within(fee).getByTestId('money-card-fee-reserved')
+    expect(reserved.querySelector('dt')).toHaveClass('shrink-0', 'whitespace-nowrap')
+    expect(reserved.querySelector('dd')).toHaveClass('min-w-0', 'flex-1', 'text-end')
     // Only the board's three lines, whatever else the account holds.
     expect(within(fee).getAllByRole('term').map((term) => term.textContent)).toEqual(['其中赠送额度', '为发布预留', '未付账单'])
     expect(within(fee).queryByTestId('money-card-fee-from-operator')).toBeNull()

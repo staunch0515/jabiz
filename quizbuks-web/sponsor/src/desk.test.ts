@@ -115,3 +115,11 @@ describe('the phones drawn on the Sponsor pages (S9, S11/S12, S14, S33)', () => 
       expect(source).not.toMatch(/bg-primary text-primary-foreground block rounded-full/)
     })
 })
+
+describe('the ⓘ on a dark bar (S0i, 8199)', () => {
+  it('is the dark set, in both appearances', () => {
+    const tip = (set: Record<string, string>) => Object.fromEntries(Object.entries(set).filter(([k]) => k.startsWith('qb-desk-tip')))
+    expect(tip(tokens("\\[data-tip-tone='dark'\\]"))).toEqual(tip(tokens('.dark')))
+    expect(tip(tokens('.dark'))).toMatchObject({ 'qb-desk-tip-ring': '#7d8a85', 'qb-desk-tip': '#eef3f1' })
+  })
+})

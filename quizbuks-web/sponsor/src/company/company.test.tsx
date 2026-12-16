@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
-import { tipText } from '../test/infoTips'
+import { eventually, tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -148,6 +148,18 @@ afterEach(async () => {
   await changeLanguage('en')
 })
 
+describe('the title\'s ⓘ on the public page and the benefits (8199)', () => {
+  it('holds the tab\'s introduction as its second paragraph, after the tab\'s name', async () => {
+    await changeLanguage('zh')
+    server({ products: [PRODUCT], staff: [STAFF], mailServer: MAIL, methods: 'PLATFORM', benefits: true })
+    window.history.replaceState(null, '', '/company/page')
+    render(<App />)
+    expect(await screen.findByTestId('company-name')).toHaveTextContent('Acme Bakery')
+    await eventually(() => expect(tipText('company-description')).toMatch(
+      /替你做事的人。公开主页：学者在 App 里看到的Acme Bakery：每个知识问答上的名字、标志、简介，和你的主页。改了立即生效；名字、标志、简介要先经运营商审核。$/))
+  })
+})
+
 describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
   it('shows the head, the five tabs, the four cards, the reward methods and the package as drawn', async () => {
     await changeLanguage('zh')
@@ -161,6 +173,8 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(await screen.findByTestId('company-verified')).toHaveTextContent('已实名认证 · acme.example')
     expect(tipText('company-description')).toContain('Acme Bakery在')
     expect(tipText('company-description')).toContain('的一切：学者看到的、平台审核的、替你做事的人。')
+    // 8199: only the public page and the benefits add their tab's paragraph.
+    expect(tipText('company-description')).not.toContain('公开主页：')
     const row = screen.getByRole('navigation', { name: '发起方的页面' })
     await waitFor(() => expect(within(row).getAllByRole('link').map((link) => link.textContent)).toEqual(['公开主页',
       '发起方资料', '店员', '合作权益', '邮件服务器']))

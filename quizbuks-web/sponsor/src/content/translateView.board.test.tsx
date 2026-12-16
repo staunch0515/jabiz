@@ -198,7 +198,7 @@ describe('board S9t: the quiz editor in English', () => {
     expect(within(outline).getByTestId('outline-questions')).toHaveAttribute('aria-current', 'step')
     // Decision 1 (aced): the sentence under the outline is behind the page title's ⓘ.
     expect(within(outline.parentElement!).queryByText(/商品的英文/)).toBeNull()
-    expect(tipText('translate-elsewhere')).toBe('商品的英文在「云岭茶舍 › 商品」里写；主题词和版本不用译。')
+    expect(tipText('translate-elsewhere')).toBe('商品的英文在「云岭茶舍 › 商品」里写（打开商品，用上面的语言切换）；主题词和版本不用译。')
     expect(screen.getByTestId('translate-left-out')).toHaveTextContent(
       'English 还差 2 处。现在存成第 4 版，English 不进这一版，发布里就选不到 English；中文、日本語照常。')
 
