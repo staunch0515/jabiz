@@ -534,4 +534,22 @@ class InboxIT extends InboxItSupport {
             "REGIONS", "regions", List.of("JP")));
         assertThat(problemCodes(saved)).contains("QB_BROADCAST_TARGET_MODE");
     }
+
+    /** Each row says which language its texts were written in, for the app to fall back to (2026-12-16). */
+    @Test
+    void eachItemSaysTheLanguageItsTextsWereWrittenIn() {
+        String sponsor = newSponsor(unique("s-inbox-original"));
+        credit(sponsor, 10_000);
+        String publicationId = livePublication(sponsor, "Original notices", Map.of("regions", List.of("JP")));
+        String taker = newTaker(unique("t-inbox-original"), "JP");
+        String noticeId = notice(sponsor, publicationId, List.of("JP"));
+        String announcementId = announce(announcement("Written in Chinese"));
+        Object language = query("SELECT language FROM qb_sponsor_version WHERE user_id = ? ORDER BY version_no DESC "
+            + "LIMIT 1", sponsor).getFirst().get("language");
+        List<Map<String, Object>> items = inboxIn("ja", taker(taker));
+        assertThat(items).filteredOn(item -> noticeId.equals(item.get("itemId"))).singleElement()
+            .satisfies(item -> assertThat(item).containsEntry("original", language == null ? "zh" : language));
+        assertThat(items).filteredOn(item -> announcementId.equals(item.get("itemId"))).singleElement()
+            .satisfies(item -> assertThat(item).containsEntry("original", "zh"));
+    }
 }

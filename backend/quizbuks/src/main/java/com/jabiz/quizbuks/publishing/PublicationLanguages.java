@@ -29,8 +29,10 @@ public final class PublicationLanguages {
     public static final String REFERRAL_DESCRIPTION = "referralDescription";
     /** Q123e: the prize's name (a prize at the Sponsor's place or a digital one). */
     public static final String PRIZE_NAME = "prizeName";
+    /** The series the publication is an issue of (P25, "一叶一山"; 2026-12-16: translated as the name is). */
+    public static final String SERIES = "series";
     public static final List<String> FIELDS = List.of(NAME, REDEEM_DESCRIPTION, DIGITAL_DESCRIPTION,
-        REFERRAL_DESCRIPTION, PRIZE_NAME);
+        REFERRAL_DESCRIPTION, PRIZE_NAME, SERIES);
 
     /** The length of the stored JSON of the translations. */
     public static final int JSON_LENGTH = 20_000;
@@ -181,6 +183,14 @@ public final class PublicationLanguages {
         return sources;
     }
 
+    /** As {@link #sources(String, String, String, ReferralPolicy, String)}, with the series' name (2026-12-16). */
+    public static Map<String, String> sources(String name, String redeemDescription, String digitalDescription,
+        ReferralPolicy referral, String prizeName, String series) {
+        Map<String, String> sources = sources(name, redeemDescription, digitalDescription, referral, prizeName);
+        sources.put(SERIES, blank(series));
+        return sources;
+    }
+
     /**
      * The translations to store after a save: the given texts of the offered languages other than the base, each
      * keeping the hash it was made from while its text is as stored (so a changed base leaves it out of date), else
@@ -240,8 +250,7 @@ public final class PublicationLanguages {
         }
         if (given != null) {
             given.forEach((language, texts) -> texts.forEach((field, text) -> {
-                int max = NAME.equals(field) ? PublishingLimits.NAME_LENGTH
-                    : PRIZE_NAME.equals(field) ? PrizeNames.LENGTH : PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
+                int max = maxLength(field);
                 if (text != null && text.length() > max) {
                     problems.add(new Violation("translations." + language + "." + field,
                         PublishingCodes.TEXT_TOO_LONG, "The translation is " + text.length() + " characters, more "
@@ -322,6 +331,12 @@ public final class PublicationLanguages {
      */
     public static String textIn(com.jabiz.runtime.EntityInstance publication, String language, String field) {
         return QbTexts.in(publication.get("translations"), field, language, publication.get(field));
+    }
+
+    /** The longest text of a field, translated or not. */
+    public static int maxLength(String field) {
+        return NAME.equals(field) ? PublishingLimits.NAME_LENGTH : PRIZE_NAME.equals(field) ? PrizeNames.LENGTH
+            : SERIES.equals(field) ? PublishingLimits.SERIES_LENGTH : PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
     }
 
     /** A blank text is none. */

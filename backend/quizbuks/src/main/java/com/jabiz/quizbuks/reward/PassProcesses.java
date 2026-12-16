@@ -286,13 +286,16 @@ public final class PassProcesses {
                     EntityInstance card = RedemptionProcesses.first(ctx, CARDS);
                     EntityInstance profile = RedemptionProcesses.first(ctx, PROFILE);
                     ctx.put(OUTPUT, new CheckOutput(RedemptionProcesses.uuid(pass.id()),
-                        RedemptionProcesses.uuid(redemption.id()), card == null ? null : card.get("name"),
-                        redemption.get("description"),
+                        RedemptionProcesses.uuid(redemption.id()),
+                        // In the reader's interface language, else as the Sponsor wrote it (2026-12-16).
+                        card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card, ctx.request().locale(),
+                            com.jabiz.quizbuks.publishing.PublicationLanguages.NAME),
+                        com.jabiz.quizbuks.play.AttemptResults.description(redemption, com.jabiz.quizbuks.play.AttemptResults.reader(ctx)),
                         new BigDecimal(String.valueOf((Object) redemption.get("amount"))),
                         takerName(profile == null ? null : profile.get("displayName"), staff), status,
                         RedemptionProcesses.instant(pass.get("expiresAt")), score(ctx, redemption),
                         card == null || RewardSources.referral(redemption.get("sourceKind")) ? null
-                            : card.get("prizeName")));
+                            : com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card, ctx.request().locale(), com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME)));
                 });
         });
     }

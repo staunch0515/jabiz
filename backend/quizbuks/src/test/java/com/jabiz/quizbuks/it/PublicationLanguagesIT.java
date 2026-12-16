@@ -170,6 +170,46 @@ class PublicationLanguagesIT extends PlayItSupport {
         assertThat(counter(publicationId)).containsKey("completions");
     }
 
+    /**
+     * The owner 2026-12-16: a copy asked for its prize and every language's name again. It keeps the prize's name, and
+     * its other languages' names get the copy's mark too, up to date with the copy's name (not stale).
+     */
+    @Test
+    void aCopyKeepsThePrizeNameAndItsTranslatedNamesUpToDate() {
+        String sponsor = newSponsor(unique("s-copy-lang"));
+        credit(sponsor, 100_000);
+        String token = sponsorToken(sponsor);
+        String versionId = bilingualVersion(token);
+        Instant now = clock.instant();
+        Map<String, Object> save = complete(versionId, "Capital cities", now.plus(Duration.ofDays(1)),
+            now.plus(Duration.ofDays(8)));
+        save.put("languages", List.of("en", "zh"));
+        save.put("translations", Map.of("zh", Map.of("name", "世界的首都")));
+        run(com.jabiz.quizbuks.publishing.RewardMethodProcesses.SET, com.jabiz.runtime.test.TestTokens.bearer(
+            tokens, "copy-admin", com.jabiz.quizbuks.QbPermissions.ADMIN_REWARD_METHODS,
+            com.jabiz.quizbuks.QbPermissions.ADMIN_USERS_READ), body("userId", sponsor, "methods", List.of(
+                com.jabiz.quizbuks.publishing.RewardMethod.PLATFORM, com.jabiz.quizbuks.publishing.RewardMethod.DIGITAL_PRIZE),
+            "note", "copy test"));
+        save.put("rewardMethod", com.jabiz.quizbuks.publishing.RewardMethod.DIGITAL_PRIZE);
+        save.put("digitalDelivery", com.jabiz.quizbuks.publishing.DigitalDelivery.SPONSOR_SENT);
+        save.put("digitalDescription", "An online tea class");
+        save.put("prizeName", "Tea set");
+        String source = (String) run("QB_PUBLICATION_SAVE", token, save).get("publicationId");
+        assertThat(row(source)).containsEntry("prize_name", "Tea set");
+
+        Map<String, Object> copy = run("QB_PUBLICATION_COPY", token, body("publicationId", source));
+        assertThat(problemCodes(copy)).doesNotContain("QB_PUBLICATION_TEXT_STALE");
+        Map<String, Object> copied = row((String) copy.get("publicationId"));
+        assertThat(copied).containsEntry("name", "Capital cities (copy)").containsEntry("prize_name", "Tea set");
+        assertThat(String.valueOf(copied.get("translations"))).contains("世界的首都（副本）")
+            .contains(ContentLanguages.sourceHash("Capital cities (copy)"));
+
+        // A name the copier gives is a new text: its translation translates an older one until translated again.
+        Map<String, Object> named = run("QB_PUBLICATION_COPY", token, body("publicationId", source,
+            "name", "Capitals again"));
+        assertThat(problemCodes(named)).contains("QB_PUBLICATION_TEXT_STALE");
+    }
+
     @Test
     void aPublicationOfItsVersionsBaseOnlyIsAsBefore() {
         String sponsor = newSponsor(unique("s-q73b-base"));

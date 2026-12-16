@@ -173,7 +173,7 @@ public final class AiTranslations {
         Map<String, String> sources = com.jabiz.quizbuks.publishing.PublicationLanguages.sources(
             publication.get("name"), publication.get("redeemDescription"), publication.get("digitalDescription"),
             com.jabiz.quizbuks.publishing.ReferralPolicy.fromJson(publication.get("referral")),
-            publication.get("prizeName"));
+            publication.get("prizeName"), publication.get("series"));
         sources.forEach((field, source) -> {
             var text = stored.get(field);
             if (source != null && text != null && text.text() != null && !text.text().isBlank()) {

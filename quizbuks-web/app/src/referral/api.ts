@@ -111,6 +111,14 @@ export interface MyLink {
   sponsorName: string | null
 }
 
+/**
+ * The reward's description as the template gives it: in the interface language, else as the Sponsor wrote it
+ * (2026-12-16); the stored one when the server is older.
+ */
+function withDescription(policy: ReferralPolicy | null, description: string | null): ReferralPolicy | null {
+  return policy && description ? { ...policy, description } : policy
+}
+
 /** The caller's links; `languages` (the taker's, in their order) picks the cover as the home's does. */
 export async function readMyLinks(languages: readonly string[] = []): Promise<MyLink[]> {
   const page = await runQuery<Record<string, unknown>>(REFERRAL_TEMPLATE.links, { limit: 100,
@@ -119,7 +127,7 @@ export async function readMyLinks(languages: readonly string[] = []): Promise<My
     linkKey: String(row.linkKey),
     publicationId: String(row.publicationId),
     publicationName: String(row.publicationName ?? ''),
-    referral: referralPolicy(row.referral),
+    referral: withDescription(referralPolicy(row.referral), text(row.referralDescription)),
     status: text(row.status),
     endAt: text(row.endAt),
     placesLeft: Number(row.placesLeft ?? 0),

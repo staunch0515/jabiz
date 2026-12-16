@@ -14,7 +14,7 @@ import { sourceHash } from '../content/languages'
 import { SPONSOR } from '../messages'
 import type { ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
-import { PRIZE_NAME_LENGTH, type PublicationForm, type PublicationTextField, type RewardMethod } from './api'
+import { PRIZE_NAME_LENGTH, PUBLISHING_LIMITS, type PublicationForm, type PublicationTextField, type RewardMethod } from './api'
 
 const NAME_LENGTH = 100
 const DESCRIPTION_LENGTH = 500
@@ -26,7 +26,8 @@ function useBaseHashes(form: PublicationForm, method: RewardMethod): Partial<Rec
     ['prizeName', method === 'OFFLINE_REDEEM' || method === 'DIGITAL_PRIZE' ? form.prizeName : ''],
     ['redeemDescription', method === 'OFFLINE_REDEEM' ? form.redeemDescription : ''],
     ['digitalDescription', method === 'DIGITAL_PRIZE' ? form.digitalDescription : ''],
-    ['referralDescription', form.referralEnabled ? form.referralDescription : '']]
+    ['referralDescription', form.referralEnabled ? form.referralDescription : ''],
+    ['series', form.series]]
   const joined = texts.map(([, text]) => text).join('\u0000')
   useEffect(() => {
     let live = true
@@ -49,6 +50,8 @@ function sourcesOf(form: PublicationForm, method: RewardMethod): [PublicationTex
     ['redeemDescription', method === 'OFFLINE_REDEEM' ? form.redeemDescription : ''],
     ['digitalDescription', method === 'DIGITAL_PRIZE' ? form.digitalDescription : ''],
     ['referralDescription', form.referralEnabled ? form.referralDescription : ''],
+    // 2026-12-16: the series (「一叶一山」) is translated as the name is.
+    ['series', form.series],
   ] as [PublicationTextField, string][]).filter(([, text]) => text.trim() !== '')
 }
 
@@ -207,7 +210,7 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
             const fieldId = `${id}-text-${language}-${field}`
             const problem = problemOf(`translations.${language}.${field}`)
             const value = form.translations[language]?.[field] ?? ''
-            const long = field !== 'name' && field !== 'prizeName'
+            const long = field !== 'name' && field !== 'prizeName' && field !== 'series'
             const key = `${language}.${field}`
             const stale = isStale(form, baseHashes, language, field)
             const confirmed = form.confirmed ?? []
@@ -226,7 +229,7 @@ export function LanguagesFields({ id, form, set, version, method, locked, proble
                     data-testid={`publication-text-${language}-${field}`}
                     onChange={(event) => typed(language, field, event.target.value)} />
                 ) : (
-                  <Input id={fieldId} value={value} maxLength={field === 'prizeName' ? PRIZE_NAME_LENGTH : NAME_LENGTH} autoComplete="off" disabled={locked}
+                  <Input id={fieldId} value={value} maxLength={field === 'prizeName' ? PRIZE_NAME_LENGTH : field === 'series' ? PUBLISHING_LIMITS.series : NAME_LENGTH} autoComplete="off" disabled={locked}
                     aria-describedby={`${fieldId}-source`} aria-invalid={problem ? true : undefined}
                     data-testid={`publication-text-${language}-${field}`}
                     onChange={(event) => typed(language, field, event.target.value)} />
