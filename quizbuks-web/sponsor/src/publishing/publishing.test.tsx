@@ -573,6 +573,16 @@ describe('switching the version of a publication that runs (Q51)', () => {
     expect(screen.queryByTestId('publication-switch')).toBeNull()
   })
 
+  // The owner 2026-12-16: drawing 1 of the bank's questions, it scores 2 whatever the bank; a newer version whose bank
+  // scores 4 can serve it, so the switch is offered (the server checks the draw itself).
+  it('offers the switch to a drawing publication when the newer bank scores at least its full score', async () => {
+    server({ publication: { ...DRAFT, status: 'LIVE', pickCount: 1 }, versions: [{ ...TWO[0], fullScore: 4 }, TWO[1]] })
+    window.history.replaceState(null, '', '/publications/p1/questions')
+    render(<App />)
+    expect(await screen.findByTestId('publication-switch')).toBeInTheDocument()
+    expect(screen.queryByText(/its full score is 4/)).toBeNull()
+  })
+
   it('says why the last switch was rejected or not made', async () => {
     server({ publication: { ...DRAFT, status: 'LIVE', switchRejectReason: 'The cover is misleading.' }, versions: TWO })
     window.history.replaceState(null, '', '/publications/p1/questions')
