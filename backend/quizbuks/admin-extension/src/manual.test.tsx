@@ -114,6 +114,7 @@ describe('ManualCreditsPage', () => {
     // Nothing is sent before the sponsor, the amount, the reason and the entry are given.
     expect(within(dialog).getByTestId('manual-record-submit')).toBeDisabled()
     await user.click(within(dialog).getByTestId('manual-record-sponsor'))
+    await user.type(screen.getByPlaceholderText('Company, contact, address or user ID'), 'acm')
     await user.click(await screen.findByRole('option', { name: /Acme/ }))
     await user.type(within(dialog).getByTestId('manual-record-amount'), '30,000')
     await user.type(within(dialog).getByTestId('manual-record-reason'), 'Paid by cash at the office')
@@ -137,6 +138,7 @@ describe('ManualCreditsPage', () => {
     await user.click(within(dialog).getByTestId('manual-record-kind-GRANT'))
     expect(within(dialog).queryByTestId('manual-record-reference')).not.toBeInTheDocument()
     await user.click(within(dialog).getByTestId('manual-record-sponsor'))
+    await user.type(screen.getByPlaceholderText('Company, contact, address or user ID'), 'acm')
     await user.click(await screen.findByRole('option', { name: /Acme/ }))
     await user.type(within(dialog).getByTestId('manual-record-amount'), '5000')
     await user.type(within(dialog).getByTestId('manual-record-reason'), 'Launch campaign')
@@ -154,26 +156,20 @@ describe('ManualCreditsPage', () => {
     expect(screen.queryByTestId('manual-new')).not.toBeInTheDocument()
   })
 
-  it('takes a Sponsor\'s id when the list is capped, and says when no Sponsor can be credited', async () => {
-    server.sponsors = Array.from({ length: 200 }, (_, i) => ({ userId: `0192f0a0-0000-7000-8000-${String(i)
-      .padStart(12, '0')}`, company: `Company ${i}`, contactName: null, reviewStatus: 'APPROVED' }))
+  // The owner 2026-12-16: there may be millions of Sponsors, so the form lists none until something is typed, then
+  // asks the server for the first approved matches.
+  it('finds the Sponsor by what is typed rather than listing them all', async () => {
     renderAt('/qb/finance/manual-credits', '/qb/finance/manual-credits', <ManualCreditsPage />)
     const user = userEvent.setup()
     await user.click(await screen.findByTestId('manual-new'))
     const dialog = await screen.findByTestId('manual-record-dialog')
-    expect(await within(dialog).findByTestId('manual-sponsor-capped')).toHaveTextContent('first 200')
-    await user.type(within(dialog).getByTestId('manual-record-sponsor-id'), SPONSOR)
-    await user.click(within(dialog).getByTestId('manual-record-kind-GRANT'))
-    await user.type(within(dialog).getByTestId('manual-record-amount'), '100')
-    await user.type(within(dialog).getByTestId('manual-record-reason'), 'Welcome')
-    await user.click(within(dialog).getByTestId('manual-record-submit'))
-    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(PROCESS.manualRecord, {
-      sponsorId: SPONSOR, kind: 'GRANT', amount: 100, reason: 'Welcome' }))
-
-    server.sponsors = []
-    renderAt('/qb/finance/manual-credits', '/qb/finance/manual-credits', <ManualCreditsPage />)
-    await user.click((await screen.findAllByTestId('manual-new')).at(-1)!)
-    expect(await screen.findByTestId('manual-no-sponsors')).toBeInTheDocument()
+    await user.click(within(dialog).getByTestId('manual-record-sponsor'))
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    expect(server.runQuery.mock.calls.filter(([template]) => template === TEMPLATE.sponsors)).toEqual([])
+    await user.type(screen.getByPlaceholderText('Company, contact, address or user ID'), ' alice@example.com ')
+    expect(await screen.findByRole('option', { name: /Acme/ })).toBeInTheDocument()
+    const asked = server.runQuery.mock.calls.filter(([template]) => template === TEMPLATE.sponsors).at(-1)!
+    expect(asked[1]).toMatchObject({ params: { q: 'alice@example.com', reviewStatus: 'APPROVED' }, limit: 20 })
   })
 })
 
