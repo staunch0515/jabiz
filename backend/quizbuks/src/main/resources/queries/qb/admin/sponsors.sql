@@ -10,6 +10,7 @@ datasets:
 params:
   userId: { like: QbSponsor.userId, description: "Only this sponsor (the described review page, Q116)" }
   reviewStatus: { like: QbSponsor.reviewStatus, description: "Only sponsors of this review status (the described review queue, Q116)" }
+  q:       { kind: { type: text, maxLength: 100 }, description: "Only sponsors whose company or contact contains this text, or whose address or user id is this (the sponsor picker: there may be millions)" }
   waiting: { kind: { type: bool }, description: "Q119k: true: only sponsors waiting for review, their application or a change of their profile (the review queue)" }
 results:
   onboardingId:      { from: QbSponsor.onboardingId }
@@ -67,5 +68,9 @@ LEFT JOIN {{QbSponsorOperator}} a ON a.{{QbSponsorOperator.userId}} = s.{{QbSpon
 LEFT JOIN {{QbOperator}} o ON o.{{QbOperator.operatorId}} = a.{{QbSponsorOperator.operatorId}}
 WHERE (CAST(:userId AS text) IS NULL OR s.{{QbSponsor.userId}} = CAST(:userId AS text))
   AND (CAST(:reviewStatus AS text) IS NULL OR s.{{QbSponsor.reviewStatus}} = CAST(:reviewStatus AS text))
+  AND (CAST(:q AS text) IS NULL OR s.{{QbSponsor.userId}} = CAST(:q AS text)
+       OR lower(coalesce(u.{{SecUser.email}}, '')) = lower(CAST(:q AS text))
+       OR strpos(lower(coalesce(s.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(s.{{QbSponsor.contactName}}, '')), lower(CAST(:q AS text))) > 0)
   AND (CAST(:waiting AS boolean) IS NOT TRUE OR s.{{QbSponsor.reviewStatus}} = 'PENDING'
        OR s.{{QbSponsor.changeStatus}} = 'PENDING')

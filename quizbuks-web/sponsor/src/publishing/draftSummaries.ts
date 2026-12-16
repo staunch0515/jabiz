@@ -24,8 +24,11 @@ export interface SummaryFacts {
   fullScore: number | null
   /** What the check found missing, by item. */
   missing: readonly MissingItem[]
-  /** The bound node's names, as the page has read them. */
-  node: { tree: I18nText; name: I18nText } | null
+  /**
+   * The bound node's names, as the page has read them, and the language they were written in (the Sponsor's for their
+   * own map, the platform's for its maps): what a name is shown in when it has none in the interface language.
+   */
+  node: { tree: I18nText; name: I18nText; original: string | null } | null
   /** The Takers waiting on the bound node (under the minimum group: null). */
   waiting: number | null
   conditions: readonly Condition[]
@@ -225,7 +228,8 @@ export function useDraftSummaries() {
 
     const gain = facts.node
       ? t(facts.waiting != null ? 'publishing.sectionLine.lightsWaiting' : 'publishing.sectionLine.lights', {
-        tree: pickText(facts.node.tree, lang).text, node: pickText(facts.node.name, lang).text,
+        tree: pickText(facts.node.tree, lang, facts.node.original).text,
+        node: pickText(facts.node.name, lang, facts.node.original).text,
         waiting: facts.waiting?.toLocaleString(lang) })
       : t('publishing.sectionLine.noNode')
 

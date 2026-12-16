@@ -80,6 +80,8 @@ export interface QuizPublication {
   endAt: string | null
   /** The name, in each language, of the node passing it lights; null when it lights none. */
   node: I18nText | null
+  /** The language the node's map was written in (the three languages), what its name falls back to; null: unknown. */
+  original?: string | null
 }
 
 /** What a draft changed since its latest version (Q119o, `qb.sponsor.quiz-changes`). */
@@ -711,6 +713,7 @@ export function publicationsOf(value: unknown): QuizPublication[] {
     startAt: str(item.startAt),
     endAt: str(item.endAt),
     node: textsOf(item.node),
+    original: str(item.original),
   }))
 }
 

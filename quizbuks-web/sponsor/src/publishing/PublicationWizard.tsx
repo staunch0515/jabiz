@@ -108,7 +108,7 @@ import { PublicationTopicsField } from '../topics/PublicationTopicsField'
 import { setPublicationSharedVideo } from '../sharedvideos/api'
 import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
-import { readBindableNodes } from '../qb/tree/api'
+import { bindableOriginal, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
@@ -197,21 +197,30 @@ function DifficultyDraw({ form, counts, questionCount, total, disabled, problemO
   )
 }
 
-function Field({ id, label, hint, problem, shown, children }: {
+function Field({ id, label, hint, note, required = false, problem, shown, children }: {
   id: string
   label: ReactNode
   hint?: ReactNode
+  /** A second line under the hint (S11r: why the field is required). */
+  note?: ReactNode
+  /** S11r: the field must be filled before submitting, marked * after the label (the control says it to readers). */
+  required?: boolean
   problem?: string
   /** Where takers see the field (Q34b). */
   shown?: ShownField
   children: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode
 }) {
-  const describedBy = [hint ? `${id}-hint` : undefined, problem ? `${id}-error` : undefined].filter(Boolean).join(' ')
+  const describedBy = [hint ? `${id}-hint` : undefined, note ? `${id}-note` : undefined,
+    problem ? `${id}-error` : undefined].filter(Boolean).join(' ')
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {required && <span aria-hidden className="text-destructive" data-testid={`${id}-required`}>*</span>}
+      </Label>
       {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy || undefined })}
       {hint && <p id={`${id}-hint`} className="text-muted-foreground text-sm">{hint}</p>}
+      {note && <p id={`${id}-note`} className="text-muted-foreground text-sm">{note}</p>}
       {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
       {shown && <ShownAt field={shown} />}
     </div>
@@ -904,7 +913,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {namedPrizeMethod(rewardMethod) && (
         // Q123e: the name the takers see wherever the prize shows ("奖品名 · 值 N 学分"); required on submitting.
-        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')}
+        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')} required
           hint={t('publishing.field.prizeNameHint', { max: PRIZE_NAME_LENGTH })}>
           {(aria) => (
             <Input {...aria} value={form.prizeName} maxLength={PRIZE_NAME_LENGTH} autoComplete="off" required
@@ -915,11 +924,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
-          shown="prizeDescription"
-          hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
+          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint')}>
           {(aria) => (
             <Textarea {...aria} value={form.redeemDescription} rows={3} maxLength={REDEEM_DESCRIPTION_LENGTH}
-              disabled={locked} data-testid="publication-redeem"
+              disabled={locked} required data-testid="publication-redeem"
               onChange={(event) => set('redeemDescription', event.target.value)} />
           )}
         </Field>
@@ -964,7 +972,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             )}
           </fieldset>
           <Field id={`${id}-digital-description`} label={t('publishing.field.digitalDescription')}
-            problem={problemOf('digitalDescription')} shown="prizeDescription"
+            problem={problemOf('digitalDescription')}
             hint={t('publishing.field.digitalDescriptionHint', { max: DIGITAL_DESCRIPTION_LENGTH })}>
             {(aria) => (
               <Textarea {...aria} value={form.digitalDescription} rows={3} maxLength={DIGITAL_DESCRIPTION_LENGTH}
@@ -1176,7 +1184,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     points,
     fullScore,
     missing,
-    node: node ? { tree: node.treeName, name: node.name } : null,
+    // A map's names as its owner wrote them: the platform's and an operator's copy in its language, the Sponsor's own in
+    // theirs (bindableOriginal, as NodeField).
+    node: node ? { tree: node.treeName, name: node.name,
+      original: bindableOriginal(node, sponsor.data?.language) } : null,
     waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
     conditions: form.audience === 'PUBLIC' ? conditions : [],
     conditionLine,

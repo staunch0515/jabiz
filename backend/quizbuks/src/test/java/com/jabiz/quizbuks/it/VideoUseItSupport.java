@@ -93,7 +93,8 @@ abstract class VideoUseItSupport extends PlayItSupport {
     record World(String provider, String user, String sharedVideoId, String publicationId) {}
 
     World world(String mark) {
-        String provider = newSponsor(unique("s-fs14-" + mark + "-provider"));
+        // The provider writes in Japanese (the three languages: the user's page falls back to it for the title).
+        String provider = newSponsorIn(unique("s-fs14-" + mark + "-provider"), "ja");
         String user = newSponsor(unique("s-fs14-" + mark + "-user"));
         credit(user, 100_000);
         String shared = approvedVideo(provider);

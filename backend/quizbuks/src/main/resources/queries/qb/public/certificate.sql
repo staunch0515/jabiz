@@ -51,7 +51,7 @@ SELECT
     -- names are the App's texts and their issuer the platform.
     CASE WHEN c.{{QbCertificate.shared}} THEN qb_text(CAST(sc.{{QbSponsorCertification.name}} AS jsonb), CAST(:__language AS text), coalesce(sp.{{QbSponsor.language}}, (SELECT sl.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} sl WHERE sl.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}))) END AS certificationNames,
     CASE WHEN c.{{QbCertificate.shared}} THEN qb_text(CAST(c.{{QbCertificate.certificateNames}} AS jsonb), CAST(:__language AS text), au.lang) END AS certificateNames,
-    CASE WHEN c.{{QbCertificate.shared}} THEN CAST(coalesce(c.{{QbCertificate.issuerName}}, CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}} ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text), sp.{{QbSponsor.company}}) END) AS varchar(200)) END AS issuerName,
+    CASE WHEN c.{{QbCertificate.shared}} THEN CAST(coalesce(qb_text(CAST(c.{{QbCertificate.issuerNames}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text), CAST(c.{{QbCertificate.issuerName}} AS text)), CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}} ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text), sp.{{QbSponsor.company}}) END) AS varchar(200)) END AS issuerName,
     CASE WHEN c.{{QbCertificate.shared}} THEN c.{{QbCertificate.holderName}} END AS holderName,
     CASE WHEN c.{{QbCertificate.shared}} THEN c.{{QbCertificate.heldFrom}} END AS heldFrom,
     CASE WHEN c.{{QbCertificate.shared}} THEN c.{{QbCertificate.validUntil}} END AS validUntil,
