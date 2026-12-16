@@ -60,7 +60,7 @@ public final class FirstLaunchSwitches {
          * prerequisite. The requester, 2026-12-15: a reset publishes everything itself, nothing is left a proposal for
          * people; a switch whose decision is still to come is in effect as off, and turning it on later is that
          * decision's controlled change ({@code QB_SETUP} proposes {@code true} for these on staging and production, so
-         * publishing the proposal would turn the AI on before its notice is published).
+         * publishing the proposal would turn the AI help on before it is decided).
          */
         public Object valueAtLaunch() {
             if (takesEffectAtLaunch()) {
@@ -79,12 +79,17 @@ public final class FirstLaunchSwitches {
         keep(QbParams.FEE_CREDIT_VALID_DAYS, "grant"),
         awaiting(active(QbParams.HELP_ENABLED, "help", true,
             "the AI help is open to Takers and Sponsors at the launch (declared off until the AI notice is published)"),
-            "the AI notice is published"),
+            // 2026-12-16: the first launch publishes the AI notice; what is left are the user guides the help answers
+            // from (operations.md section 4).
+            "the two AI user guides (manual-sponsor, manual-app) are updated for the launch and published"),
         keep(QbParams.HELP_USER_DAILY, "help"),
         keep(QbParams.HELP_GLOBAL_MONTHLY_TOKENS, "help"),
-        awaiting(active(QbParams.AI_ENABLED, "ai", true,
-            "AI quiz generation and translation are open at the launch; the proposal is published after the AI notice"),
-            "the AI notice is published"),
+        // The requester, 2026-12-16 ("AI 为什么不能用？…包括重置时也要打开"): on at the launch, its notice
+        // (AI_NOTICE) published by the same run (QbFirstLaunch.aiNoticeSteps). Each Sponsor still applies for the AI
+        // and an operator approves (QbSponsorFeatures.AI, Q125).
+        active(QbParams.AI_ENABLED, "ai", true,
+            "AI quiz generation and translation are open at the launch, the AI notice published by the same run "
+                + "(the requester, 2026-12-16)"),
         active(QbParams.FEE_MONTHLY, "fees", "0", null),
         active(QbParams.CREATOR_FEE_RATE, "fees", "0", null),
         active(QbParams.TRANSFER_FEE_RATE, "fees", "0", null),
@@ -165,6 +170,10 @@ public final class FirstLaunchSwitches {
         QbParams.AUDIENCE_BILLING_ENABLED, without(QbParams.AUDIENCE_BILLING_PARAMS,
             QbParams.AUDIENCE_BILLING_ENABLED),
         QbParams.EXPOSURE_BILLING_ENABLED, without(QbParams.EXPOSURE_CONTROLLED, QbParams.EXPOSURE_BILLING_ENABLED),
+        // The AI reads its model, effort and limits (AiSettings.problems), and the prices of its usage.
+        QbParams.AI_ENABLED, List.of(QbParams.AI_MODEL, QbParams.AI_EFFORT, QbParams.AI_SPONSOR_DAILY_JOBS,
+            QbParams.AI_SPONSOR_MONTHLY_TOKENS, QbParams.AI_GLOBAL_MONTHLY_TOKENS, QbParams.AI_EXPIRE_DAYS,
+            QbParams.AI_PRICE_INPUT, QbParams.AI_PRICE_OUTPUT),
         // Winding up an erased sponsor's account reads nothing more of its own.
         QbParams.ERASURE_CLOSE_ENABLED, List.of());
 

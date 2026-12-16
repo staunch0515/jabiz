@@ -223,6 +223,27 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     expect(await screen.findByTestId('share-sponsor')).toHaveAttribute('href', '/s/acme-bakery')
   })
 
+  it("shows the Sponsor's own avatar on a share link's page as a public file, else their initial (2026-12-16)",
+    async () => {
+      const shared = { publicationId: 'pub1', name: 'Bread quiz', quizTitle: 'Bread', kind: 'QUIZ',
+        startAt: '2026-01-01T00:00:00Z', endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5,
+        fullScore: 5, passScore: 3, maxReward: '500', sponsorCompany: 'Acme', sponsorHandle: 'acme-bakery' }
+      const { asked } = server({ shared: { ...shared, sponsorAvatar: 'page-share-avatar' } })
+      window.history.replaceState(null, '', '/p/pub1')
+      render(<App />)
+      const row = await screen.findByTestId('share-sponsor')
+      await waitFor(() => expect(row.querySelector('img')).not.toBeNull())
+      expect(asked).toContain('/api/public/files/page-share-avatar/w128')
+      expect(within(row).queryByTestId('sponsor-initial')).toBeNull()
+      cleanup()
+      vi.restoreAllMocks()
+      server({ shared })
+      render(<App />)
+      const plain = await screen.findByTestId('share-sponsor')
+      expect(within(plain).getByTestId('sponsor-initial')).toBeInTheDocument()
+      expect(plain.querySelector('img')).toBeNull()
+    })
+
   it("shows a share link's cover as a public file, and no picture without one (Q115)", async () => {
     const shared = { publicationId: 'pub1', name: 'Bread quiz', quizTitle: 'Bread', kind: 'QUIZ',
       startAt: '2026-01-01T00:00:00Z', endAt: '2099-01-01T00:00:00Z', timeLimitSec: 300, questionCount: 5,

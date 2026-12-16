@@ -194,13 +194,14 @@ class TakerTextLanguagesIT extends TreeItSupport {
         assertThat(runIn(DigitalPrizeProcesses.OPEN, token, body("digitalPrizeId", prizeId), "ja"))
             .containsEntry("description", "一个月的会员");
 
-        // The message is written once in every language: each in its own, else the Sponsor's.
+        // The message is written once in every language: each in its own, else the Sponsor's. It names the prize by
+        // its name (2026-12-16: the how-to-use text is optional, so the name is the only sure one).
         deliverEvents();
         Map<String, Object> message = InboxItSupport.messagesOf(takerId).stream()
             .filter(row -> "DIGITAL_DELIVERED".equals(row.get("kind"))).findFirst().orElseThrow();
         Map<String, Object> bodies = parse(message.get("body"));
-        assertThat(String.valueOf(bodies.get("en"))).contains("A month of membership");
-        assertThat(String.valueOf(bodies.get("ja"))).contains("一个月的会员").doesNotContain("A month of membership");
+        assertThat(String.valueOf(bodies.get("en"))).contains("You won Membership (worth").doesNotContain("会员");
+        assertThat(String.valueOf(bodies.get("ja"))).contains("会员").doesNotContain("Membership");
         appendOnly("qb_digital_prize_version");
     }
 

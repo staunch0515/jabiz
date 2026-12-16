@@ -65,7 +65,7 @@ import { AiQuestionsPanel } from '../ai/AiQuestionsPanel'
 import { optionLetter, questionsLine, rateLine } from './editorSummary'
 import { DotParts } from '../rows/DotParts'
 import './editorMessages'
-import { InfoTip, WithTip } from '../infotip/InfoTip'
+import { InfoTip, tipFreeAutoFocus, WithTip } from '../infotip/InfoTip'
 
 interface OptionDraft {
   key: string
@@ -399,7 +399,7 @@ function MoveDialog({ number, max, onMove, onClose }: { number: number; max: num
   const [problem, setProblem] = useState<string | null>(null)
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="question-move-dialog">
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} data-testid="question-move-dialog">
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => {
           event.preventDefault()
           const to = wholeOrNull(value)

@@ -36,7 +36,7 @@ import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api
 import { BillsSection } from './BillsSection'
 import { MONEY_QUERY } from './ids'
 import './messages'
-import { InfoTip } from '../infotip/InfoTip'
+import { InfoTip, tipFreeAutoFocus } from '../infotip/InfoTip'
 
 /** How many publications the shortfall note names before "and N more" (board S25: two named). */
 const NAMED = 3
@@ -273,7 +273,7 @@ function ExchangeDialog({ open, onOpenChange, toKudos, max }: {
   const { t } = useTranslation(SPONSOR)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid={`money-exchange-${toKudos ? 'buy' : 'sell'}`}>
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} data-testid={`money-exchange-${toKudos ? 'buy' : 'sell'}`}>
         <DialogHeader>
           <DialogTitle>{toKudos ? t('money.exchange.buyTitle') : t('money.exchange.sellTitle')}</DialogTitle>
         </DialogHeader>

@@ -198,25 +198,37 @@ function DifficultyDraw({ form, counts, questionCount, total, disabled, problemO
   )
 }
 
-function Field({ id, label, hint, problem, shown, children }: {
+function Field({ id, label, hint, note, required = false, problem, shown, children }: {
   id: string
   label: ReactNode
   hint?: ReactNode
+  /** A second line under the hint (S11r: why the field is required). */
+  note?: ReactNode
+  /** S11r: the field must be filled before submitting, marked * after the label (the control says it to readers). */
+  required?: boolean
   problem?: string
   /** Where takers see the field (Q34b). */
   shown?: ShownField
   children: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode
 }) {
   const describedBy = problem ? `${id}-error` : undefined
+  const name = (
+    <Label htmlFor={id}>
+      {label}
+      {required && <span aria-hidden className="text-destructive" data-testid={`${id}-required`}>*</span>}
+    </Label>
+  )
   return (
     <div className="flex flex-col gap-2">
-      {/* S0i: the field's hint is behind an ⓘ after its name, outside the label; S11 (4277): where Takers see it too. */}
-      {hint || shown ? (
+      {/* S0i: the field's hint (and S11r's why-required note) behind an ⓘ after its name, outside the label;
+          S11 (4277): where Takers see it too. */}
+      {hint || note || shown ? (
         <WithTip label={typeof label === 'string' ? label : undefined} testId={`${id}-hint`}
-          tip={<>{hint}{shown && <ShownAtTip field={shown} />}</>}>
-          <Label htmlFor={id}>{label}</Label>
+          tip={<>{hint}{note && <span className="block" data-testid={`${id}-note`}>{note}</span>}
+            {shown && <ShownAtTip field={shown} />}</>}>
+          {name}
         </WithTip>
-      ) : <Label htmlFor={id}>{label}</Label>}
+      ) : name}
       {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy })}
       {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
     </div>
@@ -911,7 +923,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {namedPrizeMethod(rewardMethod) && (
         // Q123e: the name the takers see wherever the prize shows ("奖品名 · 值 N 学分"); required on submitting.
-        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')}
+        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')} required
           hint={t('publishing.field.prizeNameHint', { max: PRIZE_NAME_LENGTH })}>
           {(aria) => (
             <Input {...aria} value={form.prizeName} maxLength={PRIZE_NAME_LENGTH} autoComplete="off" required
@@ -922,11 +934,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
-          shown="prizeDescription"
-          hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
+          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint')}>
           {(aria) => (
             <Textarea {...aria} value={form.redeemDescription} rows={3} maxLength={REDEEM_DESCRIPTION_LENGTH}
-              disabled={locked} data-testid="publication-redeem"
+              disabled={locked} required data-testid="publication-redeem"
               onChange={(event) => set('redeemDescription', event.target.value)} />
           )}
         </Field>
@@ -971,7 +982,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             )}
           </fieldset>
           <Field id={`${id}-digital-description`} label={t('publishing.field.digitalDescription')}
-            problem={problemOf('digitalDescription')} shown="prizeDescription"
+            problem={problemOf('digitalDescription')}
             hint={t('publishing.field.digitalDescriptionHint', { max: DIGITAL_DESCRIPTION_LENGTH })}>
             {(aria) => (
               <Textarea {...aria} value={form.digitalDescription} rows={3} maxLength={DIGITAL_DESCRIPTION_LENGTH}

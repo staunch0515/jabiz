@@ -25,7 +25,7 @@ import { spaLink } from '../../shell/links'
 import { PRIZE_STOCK_QUERY, readPrizeStock } from './api'
 import { PRIZES_IDS } from './ids'
 import './messages'
-import { InfoTip } from '../../infotip/InfoTip'
+import { InfoTip, tipFreeAutoFocus } from '../../infotip/InfoTip'
 
 const ROTATING_QUERY = ['qb', 'redeem-code', 'rotating'] as const
 const PRINTED_QUERY = ['qb', 'redeem-code', 'printed'] as const
@@ -143,7 +143,7 @@ function PrintedCode() {
         {t('prizes.counter.printed')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-w-md flex-col items-center gap-4" data-testid={PRIZES_IDS.printedDialog}>
+        <DialogContent onOpenAutoFocus={tipFreeAutoFocus} className="flex max-w-md flex-col items-center gap-4" data-testid={PRIZES_IDS.printedDialog}>
           <DialogTitle className="flex items-center self-start text-xl font-bold">{t('prizes.counter.printedTitle')}
             <InfoTip label={t('prizes.counter.printedTitle')} testId="prizes-printed-tip">{t('prizes.counter.printedText')}</InfoTip>
           </DialogTitle>

@@ -251,15 +251,13 @@ public final class PublicationReadiness {
             && (draft.prizeName() == null || draft.prizeName().isBlank())) {
             problems.add(required("prizeName"));
         }
-        // Q33: a digital prize says how it is delivered and what it is; a shared one has its content; a pool names
-        // how many may win (the codes must cover them: checked at submission with the pool, pool()).
+        // Q33: a digital prize says how it is delivered; a shared one has its content; a pool names how many may win
+        // (the codes must cover them: checked at submission with the pool, pool()). Its description, how to use it,
+        // is optional (decision of 2026-12-16): the prize name says what it is.
         if (RewardMethod.DIGITAL_PRIZE.equals(draft.rewardMethod())) {
             if (draft.digitalDelivery() == null) {
                 problems.add(new Violation("digitalDelivery", PublishingCodes.DIGITAL_DELIVERY_INVALID, "A digital "
                     + "prize is delivered from a pool, shared, or sent by the sponsor", Map.of()));
-            }
-            if (draft.digitalDescription() == null || draft.digitalDescription().isBlank()) {
-                problems.add(required("digitalDescription"));
             }
             if (DigitalDelivery.SHARED.equals(draft.digitalDelivery()) && !draft.hasDigitalContent()) {
                 problems.add(required("digitalContent"));

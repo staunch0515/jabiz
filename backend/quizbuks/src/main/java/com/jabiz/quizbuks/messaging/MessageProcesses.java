@@ -521,15 +521,7 @@ public final class MessageProcesses {
         params.put("code", MessageTexts.Value.of(redemption.get("code")));
         params.put("amount", texts.kudos(redemption.get("amount")));
         params.put("name", MessageTexts.publicationName(card));
-        // Q123e (⑪c): the prize by its name in each language; a referral's prize and a card from before the name
-        // keep the description.
-        boolean named = card.get("prizeName") != null
-            && !com.jabiz.quizbuks.reward.RewardSources.REFERRAL.equals(redemption.get("sourceKind"));
-        params.put("description", named ? locale -> {
-            String name = com.jabiz.quizbuks.publishing.PublicationLanguages.textIn(card, locale.getLanguage(),
-                com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
-            return name == null ? String.valueOf((Object) card.get("prizeName")) : name;
-        } : described(redemption));
+        params.put("description", prizeNamed(card, redemption));
         // The day as the boards write it ("12月31日"), in UTC: the message is written once, in every language.
         params.put("expiresAt", MessageTexts.day(redemption.get("expiresAt"), ctx.opTime()));
         if (QbInbox.REDEEM_CLAIMED.equals(input.kind())) {
@@ -538,6 +530,20 @@ public final class MessageProcesses {
         }
         return new Draft(redemption.get("userId"), QbInbox.TYPE_REWARD, input.kind(), card.id(),
             takerAction(redemption), redemption.get("attemptId"));
+    }
+
+    /**
+     * Q123e (⑪c): the prize by its name in each language; a referral's prize and a card from before the name keep
+     * the description. A digital prize's description is optional (2026-12-16), so its name is the only sure one.
+     */
+    private static MessageTexts.Value prizeNamed(EntityInstance card, EntityInstance prize) {
+        boolean named = card.get("prizeName") != null
+            && !com.jabiz.quizbuks.reward.RewardSources.REFERRAL.equals(prize.get("sourceKind"));
+        return named ? locale -> {
+            String name = com.jabiz.quizbuks.publishing.PublicationLanguages.textIn(card, locale.getLanguage(),
+                com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
+            return name == null ? String.valueOf((Object) card.get("prizeName")) : name;
+        } : described(prize);
     }
 
     /**
@@ -583,7 +589,7 @@ public final class MessageProcesses {
         }
         params.put("amount", texts.kudos(prize.get("amount")));
         params.put("name", MessageTexts.publicationName(card));
-        params.put("description", described(prize));
+        params.put("description", prizeNamed(card, prize));
         params.put("sendBy", MessageTexts.day(prize.get("sendBy"), ctx.opTime()));
         params.put("status", texts.message(QbDigitalPrizes.STATUS_MESSAGE_PREFIX + prize.get("status")));
         boolean sponsors = QbInbox.DIGITAL_CONFIRMED.equals(input.kind())

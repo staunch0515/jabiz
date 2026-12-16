@@ -67,6 +67,9 @@ class SponsorErasureIT extends PlayItSupport {
                 + " 3, '" + owner + "')");
         }
 
+        // The administrators' search row of each (identity.SponsorSearch).
+        assertThat(query("SELECT 1 FROM qb_sponsor_search WHERE user_id IN (?, ?)", ann, bob)).hasSize(2);
+
         runAsSystem("ACCOUNT_ERASE", Map.of("userId", ann, "requestedBy", "it-support"));
         deliverEvents();
 
@@ -77,6 +80,8 @@ class SponsorErasureIT extends PlayItSupport {
         assertThat(query("SELECT 1 FROM qb_asset WHERE sponsor_id = ?", bob)).hasSize(1);
         assertThat(query("SELECT 1 FROM qb_asset_use WHERE sponsor_id = ?", bob)).hasSize(1);
         assertThat(query("SELECT 1 FROM qb_usage_day WHERE sponsor_id = ?", ann)).isEmpty();
+        assertThat(query("SELECT user_id FROM qb_sponsor_search WHERE user_id IN (?, ?)", ann, bob))
+            .extracting(row -> row.get("user_id")).containsExactly(bob);
         assertThat(query("SELECT 1 FROM qb_usage_day WHERE sponsor_id = ?", bob)).hasSize(1);
         // The publication is kept as a record, ended because the account was deleted; another sponsor's runs on.
         assertThat(latest(publication)).containsEntry("status", "ENDED")

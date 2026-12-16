@@ -13,6 +13,7 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { changedNodes, draftOf, gapOf, itemChanged, type SkillNode } from './skills'
 import { skillMessages } from './skillMessages'
 import { tipText } from '../test/infoTips'
+import { sourceHash } from '../content/languages'
 
 /*
  * The skill maps and the achievement catalog (Q119j, boards S13 and S13b of the Sponsor canvas). The server is faked
@@ -34,7 +35,7 @@ const MOUNTAIN = { ...MAP, treeId: 't2', currentVersionId: 'w1', currentVersionN
 const ACH_FIELD = 'a-field'
 const ACH_OLD = 'a-old'
 const node = (nodeId: string, name: string, condition: unknown, extra: Record<string, unknown> = {}) => ({
-  nodeId, name: T({ en: name }), description: null, condition: T(condition), certificateNames: null,
+  nodeId, name: T({ en: name }), description: null, condition: T(condition), certificateNames: null, certificateOwn: false,
   achievementId: null, litCount: 0, runningBound: 0, bound: '[]', ...extra })
 const EFFECT = [
   node('n1', 'Newcomer', { op: 'ALL', items: [{ passed: true }] }, { litCount: 412, runningBound: 1,
@@ -56,6 +57,10 @@ const ACHIEVEMENTS = [
 const output = (extra: Record<string, unknown> = {}) => json(200, { output: { treeId: 't1', versionId: 'v3',
   versionNo: 3, status: 'DRAFT', revision: 4, nodeIds: {}, problems: [], approval: null, approvalRequestId: null,
   ...extra } })
+
+/** S13t: the Sponsor's language (the originals'), and other templates' rows a test gives. */
+let sponsorLanguage = 'en'
+let extraQueries: Record<string, unknown[]> = {}
 
 function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string[], achievements = ACHIEVEMENTS }: {
   maps?: unknown[]
@@ -89,7 +94,9 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
         return json(200, { userId: 's1', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
           permissions: ['qb.publication.write'], emailVerified: true, idleTimeoutSeconds: 1800 })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
-        return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED' } }] })
+        // S13t: the originals are in the Sponsor's language (English here, the tests' interface language).
+        return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED', language: sponsorLanguage,
+          company: 'Yunling Tea House' } }] })
       case '/api/queries/qb.sponsor.trees':
         return json(200, { items: maps, offset: 0, limit: 50 })
       case '/api/queries/qb.sponsor.tree': {
@@ -97,7 +104,11 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
         return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v8' ? [{ ...node('l1', '', { op: 'ALL', items: [] }, { litCount: null }), name: T({}) }]
           : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
           { litCount: null })] : id === 'w1' ? [node('m1', 'Field', {
-          op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })] : [], offset: 0, limit: 500 })
+          op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })]
+          // S13t 588d: a node granting an achievement with a certificate name of its own, and one granting none.
+          : id === 'v7' ? [node('c1', 'Plain', { op: 'ALL', items: [{ passed: true }] }, { litCount: null }),
+            node('c2', 'Granting', { op: 'ALL', items: [{ node: 'c1' }] }, { litCount: null, achievementId: ACH_FIELD,
+              certificateOwn: true, certificateNames: T({ en: 'Field certificate' }) })] : [], offset: 0, limit: 500 })
       }
       case '/api/queries/qb.sponsor.tree-node-gap':
         return json(200, { items: [{ missing: 59 }], offset: 0, limit: 1 })
@@ -115,7 +126,7 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
       case '/api/queries/qb.sponsor.conversations-unread':
         return json(200, { items: [{ unread: 0 }], offset: 0, limit: 1 })
       default:
-        return json(200, { items: [], offset: 0, limit: 50 })
+        return json(200, { items: extraQueries[path.slice('/api/queries/'.length)] ?? [], offset: 0, limit: 50 })
     }
   })
   return { sent, params }
@@ -127,14 +138,16 @@ beforeEach(() => {
   session.store('access', 'refresh')
 })
 afterEach(() => {
+  sponsorLanguage = 'en'
+  extraQueries = {}
   vi.restoreAllMocks()
   cleanup()
   window.history.replaceState(null, '', '/')
 })
 
 const nodes = (rows: ReturnType<typeof node>[]): SkillNode[] => rows.map((row) => ({ nodeId: row.nodeId,
-  name: JSON.parse(row.name), description: null, condition: JSON.parse(row.condition), certificateNames: null,
-  achievementId: row.achievementId as string | null, litCount: row.litCount as number | null, runningBound: 0, bound: [] }))
+  name: JSON.parse(row.name), description: null, condition: JSON.parse(row.condition), certificateNames: null, certificateOwn: false,
+  achievementId: row.achievementId as string | null, litCount: row.litCount as number | null, runningBound: 0, bound: [], translations: {} }))
 
 describe('the skill page\'s rules (Q119j)', () => {
   it('has every text in every language', () => {
@@ -540,5 +553,189 @@ describe('another map: its kind (S13c)', () => {
     await userEvent.click(screen.getByTestId('new-map-kind-TIERS'))
     await expectAccessible(container)
     document.documentElement.classList.remove('dark')
+  })
+})
+
+describe('the texts in other languages (S13t, S13bt)', () => {
+  it('writes the originals in the Sponsor\'s language, whatever the interface\'s', async () => {
+    sponsorLanguage = 'zh'
+    const { sent } = server({ maps: [{ ...MAP, name: T({ zh: '茶客', en: 'Tea guests' }) }],
+      processes: { QB_TREE_DRAFT_SAVE: () => output() } })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    // The interface is English; the map's name shown to edit is its Chinese original.
+    const tab = (await screen.findAllByTestId('skill-map-tab'))[0]
+    await userEvent.click(tab)
+    expect(await screen.findByTestId('skill-map-name')).toHaveValue('茶客')
+    await userEvent.type(screen.getByTestId('skill-map-name'), '们')
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 6000 })
+    // Only the original's cell goes: the English one is a translation, kept by the server.
+    expect(sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input.name).toEqual({ zh: '茶客们' })
+    // The switch: 中文 · main first, the others with what they lack; its ⓘ says the originals do not follow the UI.
+    expect(screen.getByTestId('editor-language-zh')).toHaveTextContent('中文 · main')
+    expect(screen.getByTestId('editor-language-ja')).toBeInTheDocument()
+    expect(screen.getByTestId('skill-language-tip')).toHaveAccessibleName('About: Language of the texts')
+  })
+
+  it('shows a language\'s texts beside the originals and saves one with the draft when its box is left', async () => {
+    const { sent } = server({ processes: { QB_TREE_DRAFT_SAVE: () => output() } })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-ja'))
+    const board = await screen.findByTestId('skill-translate')
+    expect(board).toHaveAttribute('data-language', 'ja')
+    // Nothing is in Japanese yet: the map's name and the three nodes' names are to do.
+    await waitFor(() => expect(screen.getByTestId('skill-translate-line')).toHaveTextContent('4 texts'))
+    expect(screen.getByTestId('skill-translate-filter-pending')).toHaveTextContent('4')
+    // At 390 (S13t): the short 「差 N」, 「要处理的」 first, the switch one full row.
+    expect(screen.getByTestId('skill-translate-line-short')).toHaveTextContent('4 to do')
+    expect(screen.getByTestId('skill-translate-line-short')).toHaveClass('lg:hidden')
+    expect(screen.getByTestId('skill-translate-filter-pending')).toHaveClass('max-lg:order-first')
+    expect(screen.getByTestId('editor-language')).toHaveClass('max-md:w-full', 'max-md:flex-nowrap')
+    const outline = screen.getByTestId('skill-translate-outline')
+    expect(within(outline).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '!Map name and description1 to do', '!Newcomer1 to do', '!Middle guest1 to do', '!Senior guest1 to do'])
+    const part = screen.getAllByTestId('skill-translate-part').find((p) => p.dataset.part === 'node.n2')!
+    const row = within(part).getByTestId('translation-text')
+    expect(row).toHaveAttribute('data-state', 'missing')
+    expect(within(row).getByTestId('translation-source')).toHaveTextContent('Middle guest')
+    const box = within(row).getByTestId('translation-input')
+    expect(box).toHaveAttribute('placeholder', 'Not translated yet')
+    await userEvent.type(box, '中級の客')
+    await userEvent.tab()
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 6000 })
+    expect(sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input.translations).toEqual([
+      { node: 'n2', language: 'ja', field: 'name', text: '中級の客' }])
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'done'))
+    // The Taker's phone follows the box in use (the next one now: still the original, dashed) or the outline's choice.
+    expect(screen.getByTestId('skill-preview-name')).toHaveTextContent('Senior guest')
+    expect(screen.getByTestId('skill-preview-name')).toHaveAttribute('data-done', 'false')
+    await userEvent.click(within(outline).getByRole('button', { name: /Middle guest/ }))
+    expect(screen.getByTestId('skill-preview-name')).toHaveTextContent('中級の客')
+    expect(screen.getByTestId('skill-preview-name')).toHaveAttribute('data-done', 'true')
+  })
+
+  it('marks a translation whose original changed 「改过」 and keeps it with 「…不用改」', async () => {
+    const fresh = await sourceHash('Tea guests')
+    expect(fresh).toMatch(/^[0-9a-f]{16}$/)
+    const { sent } = server({ maps: [{ ...MAP, translations: T({ ja: {
+      name: { text: 'お茶の客', hash: '0000000000000000' } } }) }],
+    processes: { QB_TREE_DRAFT_SAVE: () => output() } })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-ja'))
+    const part = (await screen.findAllByTestId('skill-translate-part')).find((p) => p.dataset.part === 'map')!
+    const row = within(part).getAllByTestId('translation-text').find((r) => r.dataset.field === 'name')!
+    await waitFor(() => expect(row).toHaveAttribute('data-state', 'stale'))
+    expect(row).toHaveTextContent('changed')
+    await userEvent.click(within(row).getByTestId('translation-keep'))
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 6000 })
+    expect(sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input.translations).toEqual([
+      { node: null, language: 'ja', field: 'name', text: 'お茶の客' }])
+    // Done now, and it stays in the list it was in (the list is not taken again until 「要处理的」 is pressed).
+    await waitFor(() => expect(screen.getAllByTestId('skill-translate-part').find((p) => p.dataset.part === 'map')!
+      .querySelector('[data-field="name"]')).toHaveAttribute('data-state', 'done'))
+  })
+
+  it('puts the AI\'s suggestion in the box with 「Use」 and saves the checked ones together', async () => {
+    extraQueries = {
+      'qb.sponsor.ai-usage': [{ enabled: true, remainingTokens: 1000 }],
+      'qb.sponsor.ai-skill-jobs': [{ aiJobId: 'j1', kind: 'SKILL_TEXTS', status: 'READY',
+        params: T({ language: 'ja', subject: 'tree:t1' }),
+        candidates: T({ translations: [{ no: 1, key: 'node.n1.name', text: '新しい客' }] }) }],
+    }
+    const { sent } = server({ processes: { QB_TREE_DRAFT_SAVE: () => output(),
+      QB_AI_SKILL_TRANSLATE_ACCEPT: () => json(200, { output: { status: 'ACCEPTED' } }) } })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-ja'))
+    expect(await screen.findByTestId('skill-translate-ready')).toBeInTheDocument()
+    const part = (await screen.findAllByTestId('skill-translate-part')).find((p) => p.dataset.part === 'node.n1')!
+    expect(within(part).getByTestId('ai-suggestion')).toHaveTextContent('新しい客')
+    await userEvent.click(within(part).getByTestId('ai-suggestion-use'))
+    expect(within(part).getByTestId('translation-input')).toHaveValue('新しい客')
+    // Not saved on leaving the box: only once checked.
+    const save = screen.getByTestId('skill-translate-save-checked')
+    expect(save).toBeDisabled()
+    await userEvent.click(within(part).getByTestId('ai-suggestion-reviewed'))
+    expect(save).toHaveTextContent('Save the 1 checked')
+    await userEvent.click(save)
+    await waitFor(() => expect(sent.some((s) => s.name === 'QB_AI_SKILL_TRANSLATE_ACCEPT')).toBe(true), { timeout: 6000 })
+    expect(sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input.translations).toEqual([
+      { node: 'n1', language: 'ja', field: 'name', text: '新しい客' }])
+    expect(sent.find((s) => s.name === 'QB_AI_SKILL_TRANSLATE_ACCEPT')!.input).toEqual({ aiJobId: 'j1', used: 1 })
+  })
+
+  it('saves an achievement\'s translation when its box is left (S13bt)', async () => {
+    const { sent } = server({ processes: { QB_ACHIEVEMENT_SAVE: () => json(200, { output: {
+      achievementId: ACH_OLD, status: 'ACTIVE', revision: 3 } }) } })
+    window.history.replaceState(null, '', '/skills/achievements')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-zh'))
+    const part = (await screen.findAllByTestId('skill-translate-part'))
+      .find((p) => p.dataset.part === `achievement.${ACH_OLD}`)!
+    // Retired ones are not earned any more: not listed.
+    expect(screen.queryAllByTestId('skill-translate-part').map((p) => p.dataset.part)).not.toContain('achievement.a-gone')
+    const row = within(part).getAllByTestId('translation-text').find((r) => r.dataset.field === 'description')!
+    await userEvent.type(within(row).getByTestId('translation-input'), '二十杯')
+    await userEvent.tab()
+    await waitFor(() => expect(sent.some((s) => s.name === 'QB_ACHIEVEMENT_SAVE')).toBe(true))
+    expect(sent.find((s) => s.name === 'QB_ACHIEVEMENT_SAVE')!.input).toEqual({ achievementId: ACH_OLD,
+      baseRevision: 2, name: { en: 'Old tea guest' }, description: { en: 'Twenty cups' },
+      recordRule: { finished: 20 }, translations: [{ node: null, language: 'zh', field: 'description', text: '二十杯' }] })
+  })
+
+  it('names the certificate only on a node granting an achievement; empty, its name (S13t 588d)', async () => {
+    const CERT = { ...MAP, openVersionId: 'v7', openVersionNo: 3 }
+    const { sent } = server({ maps: [CERT], processes: { QB_TREE_DRAFT_SAVE: () => output() } })
+    window.history.replaceState(null, '', '/skills?map=t1&node=c1')
+    render(<App />)
+    // A node granting none issues no certificate: no field.
+    expect(await screen.findByTestId('skill-node-name')).toHaveValue('Plain')
+    expect(screen.queryByTestId('skill-node-certificate')).toBeNull()
+    cleanup()
+    window.history.replaceState(null, '', '/skills?map=t1&node=c2')
+    render(<App />)
+    const field = await screen.findByTestId('skill-node-certificate')
+    expect(field).toHaveValue('Field certificate')
+    expect(screen.getByText('Empty: the achievement name, “Tea field friend”')).toBeInTheDocument()
+    // Emptied: none of its own; only the original's cell goes, the plain node's certificate as read.
+    await userEvent.clear(field)
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 6000 })
+    const nodesSent = sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input.nodes as
+      { certificateNames: unknown; achievementId: unknown }[]
+    expect(nodesSent.map((n) => [n.achievementId, n.certificateNames])).toEqual([[null, null], [ACH_FIELD, null]])
+  })
+
+  it('lists a certificate name to translate only on a node granting an achievement (S13t 588d)', async () => {
+    server({ maps: [{ ...MAP, openVersionId: 'v7', openVersionNo: 3 }] })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-ja'))
+    const parts = await screen.findAllByTestId('skill-translate-part')
+    const plain = parts.find((p) => p.dataset.part === 'node.c1')!
+    const granting = parts.find((p) => p.dataset.part === 'node.c2')!
+    expect(plain).toHaveTextContent('Plain · grants no achievement, no certificate name')
+    expect(granting).toHaveTextContent('Granting · grants “Tea field friend”')
+    expect(within(plain).queryAllByTestId('translation-text').map((r) => r.dataset.field)).not.toContain('certificate')
+    expect(within(granting).getAllByTestId('translation-text').map((r) => r.dataset.field)).toContain('certificate')
+  })
+
+  it('has every text of the translate view in every language', () => {
+    const english = keyPaths(bundle(SPONSOR, 'en')).filter((k) => k.startsWith('skillTexts.'))
+    expect(english.length).toBeGreaterThan(20)
+    for (const lng of LANGUAGES) {
+      expect(keyPaths(bundle(SPONSOR, lng)).filter((k) => k.startsWith('skillTexts.'))).toEqual(english)
+      expect(emptyTexts(SPONSOR, lng)).toEqual([])
+    }
+    // The board's words (S13t): 证书上的名称 with its hint, the AI's 「保存已确认的 N 段」.
+    const zh = i18n.getFixedT('zh', SPONSOR)
+    expect(zh('skillTexts.certificate')).toBe('证书上的名称')
+    // S13t 588d: only a node granting an achievement has it; the parts say whether a node grants one.
+    expect(zh('skillTexts.certificateHint', { name: '高级茶客' })).toBe('空着就用成就名称「高级茶客」')
+    expect(zh('skillTexts.grants', { title: '第 3 层 · 高级茶客', achievement: '高级茶客' }))
+      .toBe('第 3 层 · 高级茶客 · 颁成就「高级茶客」')
+    expect(zh('skillTexts.grantsNone', { title: '第 2 层 · 中级茶客' })).toBe('第 2 层 · 中级茶客 · 不颁成就，没有证书名')
+    expect(zh('skillTexts.saveConfirmed', { count: 1 })).toBe('保存已确认的 1 段')
   })
 })

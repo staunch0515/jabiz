@@ -82,17 +82,25 @@ class AchievementIT extends NodeCertificateItSupport {
         Map<String, Object> saved = save(token, tree, List.of(node));
         assertThat(problemCodes(saved)).containsExactly(TreeRules.ACHIEVEMENT_UNKNOWN);
 
-        // One's own: the certificate takes its name, whatever names were given.
+        // One's own, with a certificate name of its own (S13t canvas 1797411966-588d 「证书上的名称」): that name.
         String nodeId = ((Map<String, String>) saved.get("nodeIds")).get("explore");
+        Map<String, Object> named = node(nodeId, null, "Explore", all(passed()));
+        named.put("achievementId", achievement);
+        named.put("certificateNames", Map.of("en", "Explorer's certificate"));
+        saved = save(token, saved, List.of(named));
+        assertThat(problemCodes(saved)).isEmpty();
+        assertThat(String.valueOf(query("SELECT certificate_names FROM qb_tree_node_def WHERE node_id = ?", nodeId)
+            .getFirst().get("certificate_names"))).contains("Explorer's certificate").doesNotContain("Old-tree explorer");
+        // Left empty: the certificate takes the achievement's name, as it always did.
         Map<String, Object> own = node(nodeId, null, "Explore", all(passed()));
         own.put("achievementId", achievement);
-        own.put("certificateNames", names("Ignored"));
         saved = save(token, saved, List.of(own));
         assertThat(problemCodes(saved)).isEmpty();
         Map<String, Object> def = query("SELECT achievement_id, certificate_names FROM qb_tree_node_def WHERE node_id = ?",
             nodeId).getFirst();
         assertThat(def).containsEntry("achievement_id", achievement);
-        assertThat(String.valueOf(def.get("certificate_names"))).contains("Old-tree explorer").doesNotContain("Ignored");
+        assertThat(String.valueOf(def.get("certificate_names"))).contains("Old-tree explorer")
+            .doesNotContain("Explorer's certificate");
         // The editor's read gives it back.
         assertThat(items("qb.sponsor.tree", token, Map.of("params", Map.of("versionId", saved.get("versionId")),
             "limit", 500))).singleElement().satisfies(row -> assertThat(row).containsEntry("achievementId",

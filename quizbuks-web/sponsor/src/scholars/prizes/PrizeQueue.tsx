@@ -47,7 +47,7 @@ import { shortDate } from '../../rows/RowList'
 import { prizeText, whenText } from './format'
 import { PRIZES_IDS } from './ids'
 import './messages'
-import { InfoTip, WithTip } from '../../infotip/InfoTip'
+import { InfoTip, tipFreeAutoFocus, WithTip } from '../../infotip/InfoTip'
 
 /** How often the queue is read while the page is open: a claim at the counter shows within seconds. */
 export const POLL_EVERY = 5_000
@@ -472,7 +472,7 @@ function CodesAction({ row }: { row: QueueRow }) {
         setOpen(next)
         if (!next) void refreshPrizes(queryClient)
       }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl" data-testid="prize-codes-dialog">
+        <DialogContent onOpenAutoFocus={tipFreeAutoFocus} className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl" data-testid="prize-codes-dialog">
           <DialogHeader>
             <DialogTitle>{t('prizes.codesTitle', { publication: row.publicationName })}</DialogTitle>
             <DialogDescription>{t('prizes.codesText')}</DialogDescription>

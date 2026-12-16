@@ -22,6 +22,8 @@ export interface SharedPublication {
   sponsorCompany: string | null
   /** Q60a: the sponsor's published page, which the company links to. */
   sponsorHandle?: string | null
+  /** The sponsor's avatar (a public file), else their initial. */
+  sponsorAvatar?: string | null
   /** F-S11: asked from mainland China, it has a video that cannot be played there (and no exception). */
   regionBlocked?: boolean
   /** Q115: the cover's public file, in the visitor's language where the card has one; null: no picture. */

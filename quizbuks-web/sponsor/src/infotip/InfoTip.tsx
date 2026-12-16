@@ -131,3 +131,20 @@ export function titleWithTip(title: ReactNode, intro: ReactNode, testId = 'page-
     </>
   )
 }
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), '
+  + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * A dialog's `onOpenAutoFocus` for a dialog with an ⓘ: when the first thing it would focus is an ⓘ (its title's, or a
+ * field's name before the field), the dialog itself takes the focus instead. Otherwise the bubble opens with the
+ * dialog, and Esc closes the bubble rather than the dialog (e2e, the printed code's dialog).
+ */
+export function tipFreeAutoFocus(event: Event): void {
+  const content = event.currentTarget
+  if (!(content instanceof HTMLElement)) return
+  const first = content.querySelector(FOCUSABLE)
+  if (!first?.matches('[data-slot="info-tip"]')) return
+  event.preventDefault()
+  content.focus()
+}

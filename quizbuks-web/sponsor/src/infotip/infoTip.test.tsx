@@ -1,11 +1,11 @@
 import { i18n } from '@jabiz/client'
-import { Input, Label } from '@jabiz/ui'
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Input, Label } from '@jabiz/ui'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it } from 'vitest'
 import '../messages'
-import { InfoTip, WithTip } from './InfoTip'
+import { InfoTip, tipFreeAutoFocus, WithTip } from './InfoTip'
 
 /*
  * Board S0i (the requester, 2026-12-16): an explanation waits behind an ⓘ that follows its title, field or button, and
@@ -162,5 +162,39 @@ describe('a line with an icon in the bubble (prototype check, 4277: 「👁 学�
     expect(line.parentElement).toHaveAttribute('data-slot', 'info-tip-text')
     expect(line.parentElement!.parentElement).toBe(bubble)
     act(() => screen.getByTestId('tip-icon').blur())
+  })
+})
+
+describe('a dialog whose first control is an ⓘ (e2e, the printed code\'s dialog)', () => {
+  function dialog() {
+    return render(
+      <Dialog>
+        <DialogTrigger asChild><Button>打开</Button></DialogTrigger>
+        <DialogContent onOpenAutoFocus={tipFreeAutoFocus} data-testid="dialog">
+          <DialogTitle>打印固定码<InfoTip label="打印固定码" testId="dialog-tip">印出来贴在店里。</InfoTip></DialogTitle>
+          <DialogDescription>印出来贴在店里。</DialogDescription>
+          <Button>下载</Button>
+        </DialogContent>
+      </Dialog>,
+    )
+  }
+
+  it('opens with the focus on the dialog, not on the ⓘ: no bubble, and Esc closes the dialog', async () => {
+    dialog()
+    await userEvent.click(screen.getByRole('button', { name: '打开' }))
+    const content = await screen.findByTestId('dialog')
+    await waitFor(() => expect(document.activeElement).toBe(content))
+    expect(bubble('印出来贴在店里')).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByTestId('dialog')).toBeNull())
+  })
+
+  it('still opens the bubble on Tab', async () => {
+    dialog()
+    await userEvent.click(screen.getByRole('button', { name: '打开' }))
+    await screen.findByTestId('dialog')
+    await userEvent.tab()
+    expect(document.activeElement).toBe(screen.getByTestId('dialog-tip'))
+    await waitFor(() => expect(bubble('印出来贴在店里')).not.toBeNull())
   })
 })

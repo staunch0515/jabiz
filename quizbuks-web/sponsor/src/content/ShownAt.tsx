@@ -4,7 +4,7 @@ import { SPONSOR } from '../messages'
 
 /** The fields whose place on the taker's screens the console names (Q34b, docs/quizbuks/plans/Q34-ui-polish.md). */
 export type ShownField = 'quizTitle' | 'intro' | 'cover' | 'materialTitle' | 'materialDescription' | 'materialBody'
-  | 'publicationName' | 'prizeDescription' | 'sponsorIntro'
+  | 'publicationName' | 'sponsorIntro'
 
 /**
  * Where a field appears for takers (Q34b): a small line under it, so a sponsor knows what each text is for before

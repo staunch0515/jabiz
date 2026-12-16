@@ -59,7 +59,7 @@ final class AiFees {
 
     /** The kinds charged to the sponsor (plan §3): questions, translations and the website's draft. */
     static final Set<String> CHARGED_KINDS = Set.of(QbAi.KIND_QUESTIONS, QbAi.KIND_TRANSLATION,
-        QbAi.KIND_PUBLICATION_TEXTS, QbAi.KIND_SITE_PROFILE);
+        QbAi.KIND_PUBLICATION_TEXTS, QbAi.KIND_SITE_PROFILE, QbAi.KIND_SKILL_TEXTS);
 
     /** The searches one attempt of a website's draft may make: none (it reads the pages it is given, plan §3). */
     static final long SITE_SEARCHES = 0;

@@ -69,7 +69,7 @@ export function useAiPublicationTextsJob(quizId: string | null, publicationId: s
  * "Translate with AI": which texts, what is sent and, on first use, the AI notice. `send` asks (a quiz's texts by
  * default; Q73d-2: a publication's).
  */
-export function TranslateDialog({ language, onOpenChange, send, sent, quote: quoteOf }: {
+export function TranslateDialog({ language, onOpenChange, send, sent, quote: quoteOf, scopeNotes }: {
   language: ContentLanguage
   onOpenChange: (open: boolean) => void
   send?: (all: boolean, aiNoticeVersionNo: number | null) => Promise<unknown>
@@ -78,8 +78,10 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
    * notice's version. A quiz's texts by default.
    */
   quote?: (all: boolean) => { process: string; input: Record<string, unknown> }
-  /** What is sent, when it is not the quiz's texts. */
+  /** What is sent, when it is not the quiz's texts; '' says nothing (S13t: the board draws no line). */
   sent?: string
+  /** After each choice, how many texts it is (S13t 「（茶客层级 3 处）」「（11 处）」). */
+  scopeNotes?: Record<'pending' | 'all', string>
 }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -143,12 +145,15 @@ export function TranslateDialog({ language, onOpenChange, send, sent, quote: quo
               {(['pending', 'all'] as const).map((value) => (
                 <div key={value} className="flex items-center gap-2">
                   <RadioGroupItem id={`${id}-${value}`} value={value} data-testid={`ai-translate-scope-${value}`} />
-                  <Label htmlFor={`${id}-${value}`} className="font-normal">{t(`ai.translate.${value}`)}</Label>
+                  <Label htmlFor={`${id}-${value}`} className="font-normal">
+                    {t(`ai.translate.${value}`)}{scopeNotes?.[value]}</Label>
                 </div>
               ))}
             </RadioGroup>
           </fieldset>
-          <p className="text-muted-foreground text-sm" data-testid="ai-translate-sent">{sent ?? t('ai.translate.sent')}</p>
+          {sent !== '' && (
+            <p className="text-muted-foreground text-sm" data-testid="ai-translate-sent">{sent ?? t('ai.translate.sent')}</p>
+          )}
           <AiNoticeSection notice={notice} agreed={agreed} onAgreed={setAgreed} />
           {local && <p role="alert" className="text-destructive text-sm">{local}</p>}
           <AiQuoteNote quote={quote} />

@@ -365,9 +365,14 @@ describe('the map editor (F-S3e)', () => {
     await userEvent.click(await screen.findByTestId('tree-edit'))
     const editor = await screen.findByTestId('tree-editor')
     const fields = within(editor).getAllByTestId('tree-editor-node-certificate')
+    // The editor opens on the original (Chinese, the platform's language), whatever the interface's; English is a
+    // translation, written on its own tab.
+    expect(within(editor).getByTestId('tree-editor-lang-zh')).toHaveAttribute('aria-pressed', 'true')
+    expect(fields[0]).toHaveValue('')
+    await userEvent.click(within(editor).getByTestId('tree-editor-lang-en'))
     expect(fields[0]).toHaveValue('Fair dealing')
     expect(fields[1]).toHaveValue('')
-    // Typing writes the interface language's text and keeps the others.
+    // Typing writes the chosen language's text and keeps the others.
     await userEvent.clear(fields[0])
     await userEvent.type(fields[0], 'Fair trader')
     await userEvent.type(fields[1], 'Beans expert')
@@ -398,6 +403,34 @@ describe('the map editor (F-S3e)', () => {
     expect(sent.nodes.map((n) => n.certificateNames)).toEqual([{ en: 'Fair dealing', ja: '公正な取引' }, null])
   })
 
+  it('writes a map\'s original in Chinese and its translations per language, whatever the interface\'s', async () => {
+    const named = OPEN_NODES.map((node, i) => (i === 0 ? { ...node, name: JSON.stringify({ zh: '公平交易' }) } : node))
+    const read = server.runQuery.getMockImplementation()!
+    server.runQuery.mockImplementation(async (id: string, options: { params?: Row } = {}) =>
+      id === TEMPLATE.treeVersion ? { items: named, offset: 0, limit: 100 } : read(id, options))
+    server.templates.set(TEMPLATE.trees, [template()])
+    server.runProcess.mockResolvedValue(saved())
+    const { container } = renderReview()
+    await userEvent.click(await screen.findByTestId('tree-edit'))
+    const editor = await screen.findByTestId('tree-editor')
+    const name = () => within(editor).getAllByTestId('tree-editor-node-name')[0]
+    // The interface is English; the field edited is the Chinese original.
+    expect(name()).toHaveValue('公平交易')
+    await userEvent.type(name(), '者')
+    // 日本語: its translation, beside the original (the placeholder), keeping the Chinese.
+    await userEvent.click(within(editor).getByTestId('tree-editor-lang-ja'))
+    expect(name()).toHaveValue('')
+    expect(name()).toHaveAttribute('placeholder', '公平交易者')
+    expect(name()).toHaveAttribute('lang', 'ja')
+    await userEvent.type(name(), '公正な取引者')
+    await userEvent.click(within(editor).getByTestId('tree-editor-save'))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(PROCESS.treeSave, expect.anything()))
+    const input = server.runProcess.mock.calls.find((call) => call[0] === PROCESS.treeSave)![1] as
+      { nodes: { name: unknown }[] }
+    expect(input.nodes[0].name).toEqual({ zh: '公平交易者', ja: '公正な取引者' })
+    await expectAccessible(container)
+  })
+
   it('creates a platform template from the list', async () => {
     server.runProcess.mockResolvedValue(saved({ treeId: 'new-tree' }))
     renderAt('/qb/trees', '/qb/trees', <TreesPage />)
@@ -409,7 +442,7 @@ describe('the map editor (F-S3e)', () => {
     await userEvent.type(screen.getByTestId('tree-create-name'), 'Learning')
     await userEvent.click(screen.getByTestId('tree-create-submit'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(PROCESS.treeCreate, { ownerKind: 'PLATFORM',
-      subjectKind: 'TAKER', name: { en: 'Learning' } }))
+      subjectKind: 'TAKER', name: { zh: 'Learning' } }))
   })
 
   it('places each node one level above the highest it needs, cutting cycles', () => {

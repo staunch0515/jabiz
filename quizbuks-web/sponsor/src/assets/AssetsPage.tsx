@@ -73,7 +73,7 @@ import './libraryMessages'
 import './messages'
 import { ASSET_STATS_QUERY, formatBytes, readAssetStats, readUsage, USAGE_QUERY, type AssetStats } from './usage'
 import { Bar, Loading, RowsPlaceholder } from '../shell/Placeholder'
-import { InfoTip } from '../infotip/InfoTip'
+import { InfoTip, tipFreeAutoFocus } from '../infotip/InfoTip'
 
 const ALL = '*'
 
@@ -581,7 +581,7 @@ function LedgerDialog({ asset, share, sharedVideoIds, onClose }: { asset: Asset;
   })
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-3xl" data-testid="asset-ledger-dialog">
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} className="sm:max-w-3xl" data-testid="asset-ledger-dialog">
         <DialogHeader>
           <DialogTitle>{t('assets.library.panel.ledgerTitle', { name: asset.name })}</DialogTitle>
           <DialogDescription>
@@ -672,7 +672,7 @@ export function CollectDialog({ onClose, onCollected }: { onClose: () => void; o
   const all = list.length > 0 && chosen.size === list.length
   return (
     <Dialog open onOpenChange={(open) => !open && !collect.isPending && onClose()}>
-      <DialogContent className="sm:max-w-2xl" data-testid="asset-collect-dialog">
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} className="sm:max-w-2xl" data-testid="asset-collect-dialog">
         <DialogHeader>
           <DialogTitle>{t('assets.collectDialog.title')}</DialogTitle>
           <DialogDescription>{t('assets.collectDialog.intro')}</DialogDescription>

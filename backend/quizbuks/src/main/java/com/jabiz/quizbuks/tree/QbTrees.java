@@ -182,6 +182,10 @@ public final class QbTrees {
         // Q118a2-2: how the Takers' page lays the graph out (TreeRules.KINDS; a tier graph is a Sponsor's own only).
         eb.field("kind", f -> f.physicalColumn("kind").required(true).processOnly()
             .asCode(KIND_DICTIONARY, TreeRules.KINDS.toArray(String[]::new)));
+        // S13t: a Sponsor's graph's translations of its name and description with their originals' hashes (SkillTexts;
+        // name and description hold what Takers read); none for a graph of another owner.
+        eb.field("translations", f -> f.physicalColumn("translations").processOnly()
+            .asText(com.jabiz.quizbuks.publishing.PublicationLanguages.JSON_LENGTH));
         eb.field("editedAt", f -> f.physicalColumn("edited_at").required(true).processOnly()
             .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
@@ -276,6 +280,13 @@ public final class QbTrees {
         // Q118a2: the achievement lighting the node grants, from the Sponsor's catalog (a Sponsor's own graph only); its
         // name is then the certificate's (certificateNames, written from it); none for none.
         eb.field("achievementId", f -> f.physicalColumn("achievement_id").asText(ID_LENGTH));
+        // S13t: the certificate of a node granting an achievement has a name of its own (certificateNames, translated
+        // with the node's texts), not the achievement's.
+        eb.field("certificateOwn", f -> f.physicalColumn("certificate_own").required(true).asBool());
+        // S13t: a Sponsor's graph's node's translations (name, description, certificate) with their originals' hashes
+        // (SkillTexts); none for a graph of another owner.
+        eb.field("translations", f -> f.physicalColumn("translations")
+            .asText(com.jabiz.quizbuks.publishing.PublicationLanguages.JSON_LENGTH));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_tree_node_def", "versionId", "nodeId");
         eb.listView("default", lv -> lv

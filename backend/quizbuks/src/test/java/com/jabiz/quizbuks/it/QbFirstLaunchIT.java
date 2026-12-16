@@ -81,6 +81,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
     @DynamicPropertySource
     static void firstLaunch(DynamicPropertyRegistry registry) {
         registry.add("jabiz.first-launch.config", () -> example("kansai-direct"));
+        // The AI is on after the launch: its jobs go to the AI tests' local stub, never the provider.
+        registry.add("jabiz.external-services.anthropic.base-url", () -> AiItSupport.CLAUDE.url(""));
+        registry.add("jabiz.external-services.anthropic.allowed-hosts", () -> "127.0.0.1");
     }
 
     /** The example written out, its packages made from the template with a real image. */
@@ -138,6 +141,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
 
     @Autowired
     FirstLaunchGate gate;
+
+    @Autowired
+    com.jabiz.runtime.external.ExternalJobExecutor jobExecutor;
 
     @Autowired
     FirstLaunchRuns runs;
@@ -290,7 +296,17 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         assertThat(String.valueOf(param("qb.ai.sponsor.daily-jobs"))).contains("5");
         assertThat(String.valueOf(param("qb.kudos.buy.enabled"))).contains("false");
         // The requester, 2026-12-15: a switch that waits for a decision is in effect as off, not left a proposal.
-        assertThat(String.valueOf(param("qb.ai.enabled"))).contains("false");
+        assertThat(String.valueOf(param("qb.help.enabled"))).contains("false");
+        // The requester, 2026-12-16: the AI is on after a reset, its notice published by the same run (this
+        // configuration writes no aiNotice: off production the setup's draft is published as it is).
+        assertThat(String.valueOf(param("qb.ai.enabled"))).contains("true");
+        assertThat(query("SELECT legal_version_no, requires_consent, published_by FROM qb_legal_version_version"
+            + " WHERE kind = 'AI_NOTICE'")).singleElement().satisfies(row -> {
+                assertThat(String.valueOf(row.get("legal_version_no"))).isEqualTo("1");
+                assertThat(row.get("requires_consent")).isEqualTo(true);
+                assertThat(row.get("published_by")).isEqualTo(com.jabiz.context.RequestContext.SYSTEM_ACTOR);
+            });
+        assertThat(query("SELECT 1 FROM qb_legal_version_version WHERE kind <> 'AI_NOTICE'")).isEmpty();
         // Staging reset, 2026-12-14: a switch turned on has what its feature reads in effect, not left as proposals.
         com.jabiz.quizbuks.setup.FirstLaunchSwitches.ALL.stream()
             .filter(com.jabiz.quizbuks.setup.FirstLaunchSwitches.Row::takesEffectAtLaunch)
@@ -419,8 +435,10 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         if (token != null) {
             request = request.header(org.springframework.http.HttpHeaders.AUTHORIZATION, token);
         }
-        return request.bodyValue(body).exchange().expectStatus().isEqualTo(status).expectBody(Map.class)
-            .returnResult().getResponseBody();
+        var result = request.bodyValue(body).exchange().expectBody(Map.class).returnResult();
+        // The answer's body in the message: a refusal says which rule refused.
+        assertThat(result.getStatus().value()).as("%s answered %s", path, result.getResponseBody()).isEqualTo(status);
+        return result.getResponseBody();
     }
 
     /** One run of the job at a scheduled time of its own, then a moment for the mail it queued to go out. */
@@ -610,16 +628,7 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
                 "acceptTerms", true), 200).get("output");
         assertThat(query("SELECT 1 FROM qb_fee_credit_grant WHERE sponsor_id = ?", taker)).isEmpty();
         if (!"APPROVED".equals(application.get("reviewStatus"))) {
-            String operator = String.valueOf(query("SELECT operator_id FROM qb_sponsor_operator WHERE user_id = ?",
-                taker).getFirst().get("operator_id"));
-            String lead = String.valueOf(query("SELECT direct_sponsor_id FROM qb_operator WHERE operator_id = ?",
-                operator).getFirst().get("direct_sponsor_id"));
-            com.jabiz.runtime.context.Actor reviewer = new com.jabiz.runtime.context.Actor(lead, null,
-                java.util.Set.of(com.jabiz.quizbuks.setup.QbRoles.OPERATOR), java.util.Set.copyOf(
-                    com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.OPERATOR).permissions()),
-                clock.instant(), null, com.jabiz.quizbuks.operator.QbOperators.ENTRY, true)
-                .inScope(new com.jabiz.context.EntryScope(com.jabiz.quizbuks.operator.QbOperators.SCOPE, operator));
-            post("/api/processes/APPROVAL_DECIDE/latest", "Bearer " + tokens.issue(reviewer).token(),
+            post("/api/processes/APPROVAL_DECIDE/latest", reviewerOf(taker),
                 Map.of("requestId", application.get("approvalRequestId"), "decision", "APPROVE"), 200);
         }
         while (deliverer.deliverPending().block() > 0) {
@@ -634,8 +643,78 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
                 assertThat(((java.math.BigDecimal) grant.get("amount")).compareTo(basic)).isZero();
             });
 
+        theAiWorksOnceGranted(sponsorToken, taker);
+
         // Started again with the configuration still there: nothing is done again (a warning only).
         startedAgain();
+    }
+
+    /**
+     * The requester, 2026-12-16 ("AI 为什么不能用？…包括重置时也要打开"): after the first launch the AI is on and its
+     * notice in effect, so a Sponsor's AI translation is refused only for the grant (Q125: they apply, their operator
+     * approves); once granted, the request is queued. The job is not run: the executor is off in tests, so no provider
+     * is ever called.
+     */
+    @SuppressWarnings("unchecked")
+    private void theAiWorksOnceGranted(String sponsorToken, String sponsor) {
+        String quizId = String.valueOf(((Map<String, Object>) post("/api/processes/QB_QUIZ_SAVE/latest", sponsorToken,
+            Map.of("title", "Coffee beans", "language", "en", "intro", "Where coffee grows.", "timeLimitSec", 300),
+            200).get("output")).get("quizId"));
+        post("/api/processes/QB_QUESTION_SAVE/latest", sponsorToken, Map.of("quizId", quizId,
+            "stem", "Where does arabica come from?", "points", 1, "options", List.of(
+                Map.of("text", "Ethiopia", "correct", true), Map.of("text", "Iceland", "correct", false))), 200);
+        post("/api/processes/QB_QUIZ_LANGUAGES_SET/latest", sponsorToken,
+            Map.of("quizId", quizId, "languages", List.of("ja")), 200);
+        Map<String, Object> translate = Map.of("quizId", quizId, "language", "ja", "aiNoticeVersionNo", 1);
+        // Not QB_AI_UNAVAILABLE (the switch is on) nor QB_AI_NOTICE_MISSING (the notice is published): the grant only.
+        String refused = String.valueOf(post("/api/processes/" + com.jabiz.quizbuks.content.ai.AiProcesses
+            .TRANSLATE_REQUEST + "/latest", sponsorToken, translate, 422));
+        assertThat(refused).contains(com.jabiz.quizbuks.content.ai.AiCodes.NOT_GRANTED)
+            .doesNotContain(com.jabiz.quizbuks.content.ai.AiCodes.UNAVAILABLE)
+            .doesNotContain(com.jabiz.quizbuks.content.ai.AiCodes.NOTICE_MISSING);
+        Map<String, Object> applied = (Map<String, Object>) post("/api/processes/"
+            + com.jabiz.quizbuks.reward.SponsorFeatureProcesses.APPLY + "/latest", sponsorToken,
+            Map.of("feature", "AI", "note", "Quizzes about our coffee.", "rulesRead", true), 200).get("output");
+        post("/api/processes/APPROVAL_DECIDE/latest", reviewerOf(sponsor),
+            Map.of("requestId", applied.get("approvalRequestId"), "decision", "APPROVE"), 200);
+        while (deliverer.deliverPending().block() > 0) {
+            // until the grant is written
+        }
+        // Joining queued the platform-paid translations of the company's name in the Sponsor's name (two, its open
+        // jobs' limit): they finish as the provider answers, here the stub.
+        assertThat(query("SELECT kind FROM qb_ai_job WHERE sponsor_id = ? AND status = ?", sponsor,
+            com.jabiz.quizbuks.content.ai.QbAi.QUEUED)).extracting(job -> job.get("kind"))
+            .containsOnly(com.jabiz.quizbuks.content.ai.QbAi.KIND_COMPANY_NAME);
+        for (int round = 0; round < 10 && jobExecutor.runPending().block() > 0; round++) {
+            while (deliverer.deliverPending().block() > 0) {
+                // the jobs' outcomes
+            }
+        }
+        Map<String, Object> requested = (Map<String, Object>) post("/api/processes/"
+            + com.jabiz.quizbuks.content.ai.AiProcesses.TRANSLATE_REQUEST + "/latest", sponsorToken, translate, 200)
+            .get("output");
+        assertThat(query("SELECT kind, status FROM qb_ai_job WHERE ai_job_id::text = ?",
+            String.valueOf(requested.get("aiJobId")))).singleElement().satisfies(job -> {
+                assertThat(job).containsEntry("kind", com.jabiz.quizbuks.content.ai.QbAi.KIND_TRANSLATION)
+                    .containsEntry("status", com.jabiz.quizbuks.content.ai.QbAi.QUEUED);
+            });
+        // The Sponsor accepted the notice the run published, with the request (source AI_REQUEST).
+        assertThat(query("SELECT 1 FROM qb_consent_version WHERE user_id = ? AND kind = 'AI_NOTICE'", sponsor))
+            .hasSize(1);
+    }
+
+    /** A token of the lead of the sponsor's operator, as the operator's reviewer (its entry and scope). */
+    private String reviewerOf(String sponsor) {
+        String operator = String.valueOf(query("SELECT operator_id FROM qb_sponsor_operator WHERE user_id = ?",
+            sponsor).getFirst().get("operator_id"));
+        String lead = String.valueOf(query("SELECT direct_sponsor_id FROM qb_operator WHERE operator_id = ?",
+            operator).getFirst().get("direct_sponsor_id"));
+        com.jabiz.runtime.context.Actor reviewer = new com.jabiz.runtime.context.Actor(lead, null,
+            java.util.Set.of(com.jabiz.quizbuks.setup.QbRoles.OPERATOR), java.util.Set.copyOf(
+                com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.OPERATOR).permissions()),
+            clock.instant(), null, com.jabiz.quizbuks.operator.QbOperators.ENTRY, true)
+            .inScope(new com.jabiz.context.EntryScope(com.jabiz.quizbuks.operator.QbOperators.SCOPE, operator));
+        return "Bearer " + tokens.issue(reviewer).token();
     }
 
     /** Answers a publication as the App does: by the options as this attempt shows them (their order is its own). */
