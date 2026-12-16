@@ -118,6 +118,7 @@ import './frame/messages'
 import { SETTINGS_PATH } from './pages/accountPaths'
 import { SettingsPage } from './frame/SettingsPage'
 import { mapOf, MAPS_PATH } from './maps/paths'
+import { NoPasswordHint, usePasswordRefusal } from './qb/passwordRefusal'
 
 /** Where a signed-in taker starts. */
 const HOME = '/'
@@ -631,34 +632,7 @@ function Routes() {
   }
   if (path === '/login') {
     if (signedIn) return <Redirect to={afterSignIn} />
-    const pending = pendingStep
-    return frame(<SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? afterSignIn}
-      initialStep={pending?.step} resumeStep
-      onSignedIn={(to) => {
-        pendingStep = undefined
-        navigate(to, { replace: true })
-      }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
-      // Q50 and gap 1: in Chinese the mailed link first (Google, Facebook and LINE do not open in mainland China); in
-      // Japanese and English the providers first and the mailed link behind a button. The providers as full-width
-      // pills at every width, as on x.com (Q113 §9.4). Q113f-2: one "continue" where the entry has it, the mailed
-      // link being its button, the texts under it; the tabs, the link's own button and the password form give way.
-      // 2026-11-29 (platform 17zz33): the title shows, "Sign in or sign up" and the line under it, so that the page says
-      // it is both (the requester could not tell which it was).
-      // Q122b (boards ㉞ ㉞b ㉞c, v144 and v197): no visible title, the slogan or the quiz the person came from above
-      // the form, what "continue" does between the address and the button, and on the password step how to get an
-      // account; the texts are accepted on the welcome step, linked in the footer (the sentence above them is gone).
-      flow="continue" above={<SignInAbove next={next} />} fieldHint={unified ? tApp('entry.fieldHint') : undefined}
-      below={unified ? (step) => (step === 'password'
-        // ㉞c only: once the password is refused (㉞d) the sentence goes (index.css, Q122b2).
-        ? <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>
-        : null) : undefined}
-      order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
-      // P12 (board ㉞, platform 17zz51): the passkey a pill among the providers' with the board's person-and-key sign,
-      // and 或 between them and the address — after the address in Chinese (Q50), before it in Japanese and English.
-      passkey passkeyIcon="person" orDivider="form"
-      // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
-      // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
-      sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} />)
+    return frame(<SignInPage brand={brand} afterSignIn={afterSignIn} next={next} unified={!!unified} />)
   }
   if (!signedIn) return <Redirect to="/login" />
   return (
@@ -666,6 +640,47 @@ function Routes() {
       <SignedIn path={path} />
     </StepUpProvider>
   )
+}
+
+/**
+ * The sign-in page (board ㉞). A refused password (2026-12-16) says, the same for everybody, that an account signed up
+ * by a mailed link has no password: in place of ㉞c's sentence, between the refusal and the buttons "forgot password"
+ * and "sign in with a mailed link" (index.css).
+ */
+function SignInPage({ brand, afterSignIn, next, unified }: { brand: string; afterSignIn: string; next: string | null;
+  unified: boolean }) {
+  const { t: tApp } = useTranslation(APP)
+  const { refused, auth } = usePasswordRefusal()
+  const pending = pendingStep
+  return <SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? afterSignIn} auth={auth}
+    initialStep={pending?.step} resumeStep
+    onSignedIn={(to) => {
+      pendingStep = undefined
+      navigate(to, { replace: true })
+    }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
+    // Q50 and gap 1: in Chinese the mailed link first (Google, Facebook and LINE do not open in mainland China); in
+    // Japanese and English the providers first and the mailed link behind a button. The providers as full-width
+    // pills at every width, as on x.com (Q113 §9.4). Q113f-2: one "continue" where the entry has it, the mailed
+    // link being its button, the texts under it; the tabs, the link's own button and the password form give way.
+    // 2026-11-29 (platform 17zz33): the title shows, "Sign in or sign up" and the line under it, so that the page says
+    // it is both (the requester could not tell which it was).
+    // Q122b (boards ㉞ ㉞b ㉞c, v144 and v197): no visible title, the slogan or the quiz the person came from above
+    // the form, what "continue" does between the address and the button, and on the password step how to get an
+    // account; the texts are accepted on the welcome step, linked in the footer (the sentence above them is gone).
+    flow="continue" above={<SignInAbove next={next} />} fieldHint={unified ? tApp('entry.fieldHint') : undefined}
+    below={unified ? (step) => (step !== 'password' ? null : refused
+      ? <NoPasswordHint forgotKey="continue.forgotPassword" />
+      // ㉞c only: once the password is refused (㉞d) the sentence goes (index.css, Q122b2).
+      : <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>)
+      // Without one "continue", the mailed link's form or button is on the page already.
+      : (step) => (step === 'start' && refused ? <NoPasswordHint forgotKey="login.forgotPassword" /> : null)}
+    order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
+    // P12 (board ㉞, platform 17zz51): the passkey a pill among the providers' with the board's person-and-key sign,
+    // and 或 between them and the address — after the address in Chinese (Q50), before it in Japanese and English.
+    passkey passkeyIcon="person" orDivider="form"
+    // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
+    // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
+    sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} />
 }
 
 /** The takers' app (docs/quizbuks/plans/QP-pages.md): an application's own SPA and PWA on the platform's packages. */

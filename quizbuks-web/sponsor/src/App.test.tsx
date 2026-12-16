@@ -11,7 +11,7 @@ function json(status: number, body: unknown) {
 }
 
 const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: false, appPath: '/',
-  sessionPersistence: 'tab' }
+  sessionPersistence: 'tab', emailLink: true }
 
 interface Me {
   /** The methods of `qb.sponsor.reward-methods` (Q28); the platform's Kudos when not given. */
@@ -86,7 +86,10 @@ function server(me?: Me, providers: unknown[] = []) {
       // Signing in right after signing up (S-1, signInAfter): a sponsor is let in unverified (Q40).
       case '/api/auth/login':
         return me ? json(200, { status: 'SIGNED_IN', accessToken: 'a1', refreshToken: 'r1' })
-          : json(401, { status: 401, code: 'LOGIN_FAILED' })
+          : json(401, { status: 401, detail: 'Wrong e-mail address or password.',
+            violations: [{ field: null, ruleCode: 'LOGIN_FAILED', message: 'Wrong e-mail address or password.' }] })
+      case '/api/auth/email-link':
+        return new Response(null, { status: 202, headers: { 'Content-Length': '0' } })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return json(200, { items: sponsor ? [{ id: 's1', version: 1, attributes: sponsor }] : [],
           offset: 0, limit: 1 })
@@ -320,6 +323,64 @@ describe('a visitor', () => {
 
 describe('the entry pages (platform 17zk; P4)', () => {
   const PROVIDERS = [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'line', kind: 'line', label: 'LINE' }]
+
+  it('after a refused password offers the mailed link as a button and says why, the same for any address (2026-12-16)',
+    async () => {
+      const { posted } = server(undefined, PROVIDERS)
+      window.history.replaceState(null, '', '/login')
+      await changeLanguage('zh')
+      configureClient({ entry: 'sponsor' })
+      render(<App />)
+      // Board S1a as it was: no mailed link and no word of a missing password before a refusal.
+      await userEvent.type(await screen.findByTestId('login-user-name'), 'sara@example.com')
+      expect(screen.queryByTestId('login-email-link-open')).toBeNull()
+      expect(screen.queryByTestId('signin-no-password-hint')).toBeNull()
+      await userEvent.type(screen.getByLabelText('密码', { exact: true }), 'not-the-password{Enter}')
+      const hint = await screen.findByTestId('signin-no-password-hint')
+      expect(screen.getByTestId('login-error')).toBeInTheDocument()
+      expect(hint).toHaveTextContent('用邮件链接注册、还没设过密码？请用邮件链接登录，或点「忘了密码」设一个。')
+      expect(screen.getByTestId('forgot-password')).toHaveTextContent('忘了密码')
+      // Above the form, with the refusal (index.css draws it right under the refusal); the grey note as before.
+      expect(screen.getByTestId('sign-in-above')).toContainElement(hint)
+      expect(screen.getByTestId('login-error').parentElement).toBe(screen.getByTestId('sign-in-above').parentElement)
+      expect(document.querySelector('[data-slot="entry-below"]')).toHaveTextContent(
+        screen.getByTestId('signin-taker-account').textContent!)
+      // The mailed link's button after the form.
+      const button = screen.getByTestId('login-email-link-open')
+      expect(button.tagName).toBe('BUTTON')
+      expect(screen.getByRole('button', { name: '登录' }).compareDocumentPosition(button)
+        & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      await expectAccessible()
+      expect(posted.map((p) => p.path)).toEqual(['/api/auth/login'])
+      // The button opens the mailed link's form: the address, and the link sent.
+      await userEvent.click(button)
+      const group = await screen.findByTestId('login-email-link')
+      await userEvent.type(within(group).getByRole('textbox'), 'sara@example.com{Enter}')
+      await waitFor(() => expect(posted.filter((p) => p.path === '/api/auth/email-link')).toHaveLength(1))
+      expect(posted.find((p) => p.path === '/api/auth/email-link')?.body).toMatchObject({ email: 'sara@example.com',
+        entry: 'sponsor' })
+    })
+
+  it('words the refused password\'s sentence in Japanese and English with the page\'s own "forgot" text', async () => {
+    server()
+    for (const [language, text] of [
+      ['ja', /メールのリンクで登録して、まだパスワードを設定していない場合は、メールのリンクでログインするか、「(.+)」から設定してください。/],
+      ['en', /Signed up with a link by e-mail and never set a password\? Sign in with a link by e-mail, or use “(.+)” to set one\./],
+    ] as const) {
+      window.history.replaceState(null, '', '/login')
+      await changeLanguage(language)
+      configureClient({ entry: 'sponsor' })
+      const { unmount } = render(<App />)
+      await userEvent.type(await screen.findByTestId('login-user-name'), 'sara@example.com')
+      await userEvent.type(document.querySelector('input[type=password]') as HTMLElement, 'not-the-password{Enter}')
+      const hint = await screen.findByTestId('signin-no-password-hint')
+      expect(hint.textContent).toMatch(text)
+      expect(screen.getByTestId('forgot-password').textContent?.replace(/[?？]$/, ''))
+        .toBe(hint.textContent!.match(text)![1])
+      expect(screen.getByTestId('login-email-link-open')).toBeInTheDocument()
+      unmount()
+    }
+  })
 
   it('lay out the sign-in: the brand, the column, the taker hint under the form, the links and the way to the app',
     async () => {
