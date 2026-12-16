@@ -4,10 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { pickText } from '../qb/legal'
-import { PLATFORM_ORIGINAL } from '../qb/text'
 import { useMySponsor } from '../profile/api'
 import { Link } from '../qb/router'
-import { readBindableNodes, type BindableNode } from '../qb/tree/api'
+import { bindableOriginal, readBindableNodes, type BindableNode } from '../qb/tree/api'
 import { TREE_PATH } from '../tree/api'
 import '../tree/messages'
 
@@ -31,10 +30,10 @@ export function NodeField({ id, value, onChange, disabled, problem }: {
   const nodes = useQuery({ queryKey: ['qb', 'tree-bindable-nodes'], queryFn: readBindableNodes })
   const choices = nodes.data ?? []
   const own = useMySponsor().data?.language ?? null
-  // A map's names in the interface language, else as its owner wrote them: the platform's in Chinese, the Sponsor's own
-  // in their language.
+  // A map's names in the interface language, else as its owner wrote them: the platform's and an operator's copy in
+  // Chinese, the Sponsor's own in their language (bindableOriginal).
   const label = (node: BindableNode) => {
-    const original = node.ownerKind === 'PLATFORM' ? PLATFORM_ORIGINAL : own
+    const original = bindableOriginal(node, own)
     return `${pickText(node.name, i18n.language, original).text} · ${
       pickText(node.treeName, i18n.language, original).text}${node.ownerKind === 'PLATFORM' ? ` (${t('tree.bind.platform')})` : ''}`
   }

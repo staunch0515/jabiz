@@ -12,18 +12,20 @@ const STEP = 'size-11 rounded-full border-(--qb-outline) bg-transparent text-[22
  * One of a Sponsor's custom items as a taker answers it (Q119d ㉑+): the question, then its options as rows across
  * the column with a thin line between them, a radio button or a check box at the start and the chosen rows tinted
  * (the quiz's options are drawn so); or a number with − and ＋ beside its field, within the item's bounds. `note` goes
- * under the question (what answering it opens).
+ * under the question (what answering it opens); `original` is the language the Sponsor wrote it in (the editor's
+ * preview: the Takers' templates give it already picked).
  */
-export function CustomItemQuestion({ item, value, onChange, language, note }: {
+export function CustomItemQuestion({ item, value, onChange, language, original, note }: {
   item: AskedItem
   value: CustomAnswer
   onChange: (answer: CustomAnswer) => void
   language: string
+  original?: string | null
   note?: ReactNode
 }) {
   const { t } = useTranslation(QB)
   const id = useId()
-  const question = textIn(item.question, language)
+  const question = textIn(item.question, language, original)
   const head = (
     <div className="flex flex-col gap-1 px-4 pb-2">
       <h2 id={`${id}-q`} className="text-[15px] leading-5 font-semibold" data-testid="custom-question-text">{question}</h2>
@@ -33,7 +35,7 @@ export function CustomItemQuestion({ item, value, onChange, language, note }: {
   )
 
   if (item.kind === 'NUMBER') {
-    const unit = textIn(item.unit, language)
+    const unit = textIn(item.unit, language, original)
     const number = value.number
     const set = (next: number | null) => onChange({ key: item.key, options: null,
       number: next == null ? null : Math.min(item.max, Math.max(item.min, next)) })
@@ -85,7 +87,7 @@ export function CustomItemQuestion({ item, value, onChange, language, note }: {
             : <Checkbox id={optionId} checked={checked} className="size-5 rounded-[5px] border-2" onCheckedChange={(next) => onChange({ key: item.key, number: null,
                 options: next === true ? item.options.map((o) => o.code).filter((c) => c === option.code || chosen.includes(c))
                   : chosen.filter((c) => c !== option.code) })} />}
-          <span className="min-w-0 flex-1">{textIn(option.name, language) || option.code}</span>
+          <span className="min-w-0 flex-1">{textIn(option.name, language, original) || option.code}</span>
         </label>
       </li>
     )

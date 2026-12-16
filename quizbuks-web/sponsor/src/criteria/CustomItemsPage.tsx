@@ -459,5 +459,7 @@ function PreviewQuestion({ draft, language }: { draft: Draft; language: string }
     active: true, myOptions: [], myNumber: null,
   }
   const [answer, setAnswer] = useState<CustomAnswer>({ key: 'preview', options: [], number: null })
-  return <CustomItemQuestion item={item} value={answer} onChange={setAnswer} language={language} />
+  // What a Taker of this language sees: a text they have none of in the Sponsor's own language.
+  const original = useMySponsor().data?.language ?? null
+  return <CustomItemQuestion item={item} value={answer} onChange={setAnswer} language={language} original={original} />
 }

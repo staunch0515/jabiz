@@ -40,7 +40,7 @@ import { WALLET_PATH } from '../wallet/api'
 import type { Condition } from '../qb/audience'
 import { AudienceConditions, AudienceCountLine, AudienceFeePanel, conditionOrder, PillRadios, ruleKeyOf,
   useConditionLine } from './AudienceConditions'
-import { PLATFORM_ORIGINAL, useMySponsor } from '../profile/api'
+import { useMySponsor } from '../profile/api'
 import { missingItems, useMissingText } from './missing'
 import { seenInLanguages, useAudienceLanguages, useDraftSummaries, type SummaryFacts } from './draftSummaries'
 import { CheckSection } from './CheckSection'
@@ -108,7 +108,7 @@ import { PublicationTopicsField } from '../topics/PublicationTopicsField'
 import { setPublicationSharedVideo } from '../sharedvideos/api'
 import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
-import { readBindableNodes } from '../qb/tree/api'
+import { bindableOriginal, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
@@ -1176,9 +1176,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     points,
     fullScore,
     missing,
-    // A map's names as its owner wrote them: the platform's in its language, the Sponsor's own in theirs (as NodeField).
+    // A map's names as its owner wrote them: the platform's and an operator's copy in its language, the Sponsor's own in
+    // theirs (bindableOriginal, as NodeField).
     node: node ? { tree: node.treeName, name: node.name,
-      original: node.ownerKind === 'PLATFORM' ? PLATFORM_ORIGINAL : sponsor.data?.language ?? null } : null,
+      original: bindableOriginal(node, sponsor.data?.language) } : null,
     waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
     conditions: form.audience === 'PUBLIC' ? conditions : [],
     conditionLine,
