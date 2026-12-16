@@ -14,6 +14,9 @@ export const AI_PROCESS = {
   /** Q73d-2: a publication's own texts, and their use recorded. */
   publicationTranslateRequest: 'QB_AI_PUBLICATION_TRANSLATE_REQUEST',
   publicationTextsAccept: 'QB_AI_PUBLICATION_TEXTS_ACCEPT',
+  /** S13t / S13bt: candidate translations of a skill map's or the achievements' texts, and their use recorded. */
+  skillTranslateRequest: 'QB_AI_SKILL_TRANSLATE_REQUEST',
+  skillTranslateAccept: 'QB_AI_SKILL_TRANSLATE_ACCEPT',
   discard: 'QB_AI_DISCARD',
   cancel: 'QB_AI_CANCEL',
 } as const
@@ -22,6 +25,8 @@ export const AI_PROCESS = {
 export const AI_TEMPLATE = {
   jobs: 'qb.sponsor.ai-jobs',
   usage: 'qb.sponsor.ai-usage',
+  /** S13t / S13bt: the jobs of one subject (`tree:<map>` or `achievements`). */
+  skillJobs: 'qb.sponsor.ai-skill-jobs',
 } as const
 
 /** Error codes the pages react to (the server words them itself). */
@@ -48,7 +53,7 @@ export const AI_LIMITS = {
 
 /** The kinds of AI jobs (`QbAi.KIND_*`): the template is read for one at a time. */
 export const AI_KINDS = { questions: 'QUESTIONS', translation: 'TRANSLATION',
-  publicationTexts: 'PUBLICATION_TEXTS' } as const
+  publicationTexts: 'PUBLICATION_TEXTS', skillTexts: 'SKILL_TEXTS' } as const
 
 export const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const
 export const AI_LANGUAGES = ['en', 'zh', 'ja'] as const

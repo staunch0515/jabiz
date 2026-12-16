@@ -11,7 +11,9 @@ import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.identity.AccountEditing;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.setup.QbParams;
+import com.jabiz.quizbuks.identity.QbAccounts;
 import com.jabiz.quizbuks.tree.QbTrees;
+import com.jabiz.quizbuks.tree.SkillTexts;
 import com.jabiz.quizbuks.tree.TreeProcesses;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.EntityNotFoundException;
@@ -48,13 +50,22 @@ public final class AchievementProcesses {
      * @param name          by language, at least one not blank
      * @param recordRule    Q118d: the rule on the answers ({@link RecordRule}); none: unchanged (a new one has none),
      *                      empty: removed. A rule changed counts again from its new revision
+     * @param name          S13bt: the original is the one in the Sponsor's language; other languages given are
+     *                      translations of it (SkillTexts)
+     * @param translations  S13bt: translations given alone (no node), each made from the present original
      */
     public record SaveInput(@Size(max = QbAchievements.ID_LENGTH) String achievementId, Long baseRevision,
-        @NotNull Map<String, String> name, Map<String, String> description, Map<String, Object> recordRule) {
+        @NotNull Map<String, String> name, Map<String, String> description, Map<String, Object> recordRule,
+        @Size(max = 20) List<SkillTexts.@jakarta.validation.Valid Translation> translations) {
 
         public SaveInput(String achievementId, Long baseRevision, Map<String, String> name,
             Map<String, String> description) {
-            this(achievementId, baseRevision, name, description, null);
+            this(achievementId, baseRevision, name, description, null, null);
+        }
+
+        public SaveInput(String achievementId, Long baseRevision, Map<String, String> name,
+            Map<String, String> description, Map<String, Object> recordRule) {
+            this(achievementId, baseRevision, name, description, recordRule, null);
         }
     }
 
@@ -70,6 +81,8 @@ public final class AchievementProcesses {
     static final String OFFICIAL_PARAMS = "achievement.official";
     /** Q118d: the owner's maps (a rule limited to a map names one of them). */
     static final String TREES = "achievement.trees";
+    /** S13bt: the caller's Sponsor row (their language is the originals'). */
+    static final String SPONSOR = "achievement.sponsor";
 
     private AchievementProcesses() {
     }
@@ -87,6 +100,9 @@ public final class AchievementProcesses {
                             new QueryPredicate.Eq("ownerId", ruleTree(ctx) == null ? "" : ctx.request().actorId()),
                             new QueryPredicate.Eq("treeId", ruleTree(ctx) == null ? "" : ruleTree(ctx)))))
                         .limit(1).build(), TREES))
+                .step("Load the Sponsor's language", QueryEntities.<ProcessContext>of(
+                    QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.Eq("userId", ctx.request().actorId())).limit(1).build(), SPONSOR))
                 .compute("Save the achievement", (metadata, ctx) -> saved(ctx));
         });
     }
@@ -124,14 +140,37 @@ public final class AchievementProcesses {
 
     static void saved(ProcessContext ctx) {
         SaveInput input = ctx.get(INPUT, SaveInput.class);
-        Map<String, String> name = AchievementRules.texts(input.name());
-        if (name == null) {
+        if (AchievementRules.texts(input.name()) == null) {
             ctx.reject(new Violation("name", AchievementCodes.NAME_REQUIRED, "An achievement has a name", Map.of()));
             return;
         }
+        // S13bt: the originals in the Sponsor's language, the translations with their originals' hashes, and what
+        // Takers read.
+        List<EntityInstance> sponsor = ctx.contains(SPONSOR) ? listOf(ctx, SPONSOR) : List.of();
+        String base = SkillTexts.base(sponsor.isEmpty() ? null : sponsor.get(0).get("language"));
+        EntityInstance existing = input.achievementId() == null || input.achievementId().isBlank() ? null
+            : own(ctx, input.achievementId());
+        Map<String, Map<String, String>> given = new LinkedHashMap<>();
+        given.put(SkillTexts.NAME, AchievementRules.texts(input.name()));
+        given.put(SkillTexts.DESCRIPTION, AchievementRules.texts(input.description()));
+        Map<String, Map<String, String>> before = new LinkedHashMap<>();
+        if (existing != null) {
+            before.put(SkillTexts.NAME, AchievementRules.texts(TreeProcesses.i18n(existing.get("name"))));
+            before.put(SkillTexts.DESCRIPTION, existing.get("description") == null ? null
+                : AchievementRules.texts(TreeProcesses.i18n(existing.get("description"))));
+        }
+        SkillTexts.Row texts = SkillTexts.row(base, given, before,
+            existing == null ? null : existing.get("translations"),
+            input.translations() == null ? List.of() : input.translations().stream()
+                .filter(t -> t.node() == null || t.node().isBlank()).toList(), "translations");
+        if (!texts.problems().isEmpty()) {
+            texts.problems().forEach(ctx::reject);
+            return;
+        }
         Map<String, Object> values = new LinkedHashMap<>();
-        values.put("name", name);
-        values.put("description", AchievementRules.texts(input.description()));
+        values.put("name", texts.shown().get(SkillTexts.NAME));
+        values.put("description", texts.shown().get(SkillTexts.DESCRIPTION));
+        values.put("translations", texts.translations());
         values.put("changedAt", ctx.opTime());
         String rule = rule(ctx, input);
         if (rule == INVALID) {
@@ -261,6 +300,11 @@ public final class AchievementProcesses {
         return owned(ctx).stream().filter(row -> String.valueOf(row.id()).equals(achievementId)).findFirst()
             .orElseThrow(() -> new EntityNotFoundException(QbAchievements.ACHIEVEMENT + " " + achievementId
                 + " not found"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<EntityInstance> listOf(ProcessContext ctx, String key) {
+        return (List<EntityInstance>) ctx.get(key);
     }
 
     @SuppressWarnings("unchecked")

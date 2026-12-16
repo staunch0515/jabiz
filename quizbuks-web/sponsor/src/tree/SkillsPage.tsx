@@ -18,7 +18,9 @@ import {
   afterSave, referrers, UNSET_CONDITION, saveInputOf, withNewNode, withoutNode, type Draft, type DraftNode,
 } from './draft'
 import { MAP_KINDS, NewMapCard } from './NewMapCard'
-import { NodePanel, shown, withText } from './NodePanel'
+import { tidy } from '../content/TranslateView'
+import { languageName } from '../content/editorSummary'
+import { NodePanel, shown } from './NodePanel'
 import { levelLabel, SkillCanvas } from './SkillCanvas'
 import {
   ACHIEVEMENTS_QUERY, changedNodes, draftOf, MAX_MAPS_QUERY, readAchievements, readMaxMaps, readSkillVersion,
@@ -28,6 +30,18 @@ import { howOf } from '../achievements/how'
 import { useMapVersions } from '../achievements/mapVersions'
 import './messages'
 import './skillMessages'
+import './translateMessages'
+import '../qb/tree/messages'
+import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
+import { useMySponsor } from '../profile/api'
+import type { ContentLanguage } from '../qb/api'
+import {
+  afterOriginalChange, baseOf, LANGUAGES, originalOf, parseTranslations, sourceOf, stateOf, useHashes, withOriginal,
+  withTranslation, type TextField,
+} from './texts'
+import { Shown, TranslateBoard, type Part, type SavedTranslation } from './TranslateBoard'
+import { Tip } from './Tip'
+import { withNode } from './draft'
 
 export const MAPS_QUERY = ['qb', 'sponsor-maps'] as const
 /** How long the page waits after the last change before saving the draft (the requester, 2026-12-05). */
@@ -67,6 +81,8 @@ export function SkillsPage() {
   const params = new URLSearchParams(search)
   const queryClient = useQueryClient()
   const maps = useQuery({ queryKey: MAPS_QUERY, queryFn: readSponsorMaps })
+  const sponsor = useMySponsor()
+  const base = baseOf(sponsor.data?.language)
   const counts = useSkillTabCounts(maps.data)
   const max = useQuery({ queryKey: MAX_MAPS_QUERY, queryFn: readMaxMaps, staleTime: 300_000 }).data
   const [mapPanel, setMapPanel] = useState(false)
@@ -76,7 +92,8 @@ export function SkillsPage() {
   const [open, setAdding] = useState(() => params.get(NEW_PARAM) === '1')
   const create = useMutation({
     mutationFn: async ({ kind, name }: { kind: MapKind; name: string }) => {
-      const language = i18n.language.slice(0, 2)
+      // S13t: the map's name is an original, in the Sponsor's language whatever the interface's.
+      const language = base
       const out = await createSponsorMap({ [language]: name }, kind)
       // S13c: a 层级树 starts with 「第 1 层」 (its number is its place; its name and condition the Sponsor's to write),
       // saved as the editor saves every draft.
@@ -163,7 +180,7 @@ export function SkillsPage() {
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-0" data-testid="skills-page">
       <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts} />
-      {maps.isPending ? <SkillsLoading />
+      {maps.isPending || sponsor.isPending ? <SkillsLoading />
         : maps.isError ? (
           <div className="flex flex-col items-start gap-2" role="alert">
             <p className="text-destructive text-sm">{tQb('failed')}</p>
@@ -189,7 +206,8 @@ export function SkillsPage() {
               data-testid="skills-empty">{t('skills.empty')}</p>
           </>
         )
-        : <MapEditor key={chosen.treeId} map={chosen} tabs={tabs} mapPanel={mapPanel}
+        : <MapEditor key={chosen.treeId} map={chosen} tabs={tabs} mapPanel={mapPanel} base={base}
+          company={sponsor.data?.company ?? ''}
           selectedNode={params.get('node')} onSelectNode={(key) => {
             setMapPanel(false)
             const next = new URLSearchParams(search)
@@ -217,8 +235,10 @@ function SkillsLoading() {
 /** The version the editor starts from: the open one (a draft, in review, or sent back), else the one in effect. */
 const startingVersion = (map: SponsorMap) => map.openVersionId ?? map.currentVersionId
 
-function MapEditor({ map, tabs, mapPanel, selectedNode, onSelectNode }: {
+function MapEditor({ map, tabs, mapPanel, selectedNode, onSelectNode, base, company }: {
   map: SponsorMap
+  base: ContentLanguage
+  company: string
   tabs: ReactNode
   mapPanel: boolean
   selectedNode: string | null
@@ -233,13 +253,16 @@ function MapEditor({ map, tabs, mapPanel, selectedNode, onSelectNode }: {
   const failed = effect.isError || open.isError
   if (failed) return <p className="text-destructive text-sm" role="alert">{problemText(effect.error ?? open.error)}</p>
   if (startNodes === undefined || (map.currentVersionId && effect.data === undefined)) return <SkillsLoading />
-  return <MapForm map={map} tabs={tabs} mapPanel={mapPanel} effect={effect.data ?? []}
-    initial={draftOf(map.treeId, map.revision, map.name, map.description, startNodes, map.kind)}
+  return <MapForm map={map} tabs={tabs} mapPanel={mapPanel} effect={effect.data ?? []} base={base} company={company}
+    initial={draftOf(map.treeId, map.revision, map.name, map.description, startNodes, map.kind, base,
+      parseTranslations(map.translations))}
     selectedNode={selectedNode} onSelectNode={onSelectNode} />
 }
 
-function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectNode }: {
+function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectNode, base, company }: {
   map: SponsorMap
+  base: ContentLanguage
+  company: string
   tabs: ReactNode
   mapPanel: boolean
   effect: readonly SkillNode[]
@@ -248,6 +271,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   onSelectNode: (key: string) => void
 }) {
   const { t } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
   const queryClient = useQueryClient()
   const unnamed = t('tree.edit.unnamed')
   const [draft, setDraft] = useState(initial)
@@ -282,11 +306,19 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
     if (changed(error)) setStale(true)
   }
 
+  // S13t: translations wait for the next save of the draft; each saving waits until the save that sent it is done.
+  const queued = useRef({ queued: 0, saved: 0, waiting: [] as { target: number; resolve: () => void
+    reject: (error: unknown) => void }[] })
   const save = useMutation({
     mutationFn: (sent: Draft) => saveMapDraft(saveInputOf(sent) as unknown as Record<string, unknown>),
     onSuccess: (out, sent) => {
       // Changes made while it was saving stay; the new nodes take their ids, the revision the saved one.
-      setDraft((now) => afterSave(now, out.nodeIds ?? {}, out.revision))
+      const sentPending = sent.pending?.length ?? 0
+      setDraft((now) => afterSave(now, out.nodeIds ?? {}, out.revision, sentPending))
+      const q = queued.current
+      q.saved += sentPending
+      q.waiting.filter((w) => w.target <= q.saved).forEach((w) => w.resolve())
+      q.waiting = q.waiting.filter((w) => w.target > q.saved)
       setDirty(draftRef.current !== sent)
       setProblems(out.problems ?? [])
       queryClient.setQueryData(savedProblemsKey(map.treeId), out.problems ?? [])
@@ -297,7 +329,13 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
       void queryClient.invalidateQueries({ queryKey: [...SKILLS_QUERY, 'version', out.versionId] })
       void refresh()
     },
-    onError,
+    onError: (error, sent) => {
+      // The translations sent are not saved: those waiting hear so (they are sent again with the next save).
+      queued.current.waiting.forEach((w) => w.reject(error))
+      queued.current.waiting = []
+      void sent
+      onError(error)
+    },
   })
   // A second after the last change, the draft is saved; one save at a time, and changes made meanwhile are next.
   useEffect(() => {
@@ -353,7 +391,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   const addNode = () => {
     // S13c: on a 层级树 「＋ 加一层」 adds the next level on top, its name and condition not set yet.
     const next = tiers ? withNewNode(draft, {}, UNSET_CONDITION)
-      : withNewNode(draft, { [i18n.language.slice(0, 2)]: t('skills.newNodeName') })
+      : withNewNode(draft, { [base]: t('skills.newNodeName') })
     edit(next)
     onSelectNode(next.nodes[next.nodes.length - 1].key)
   }
@@ -389,11 +427,47 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   const byNode = (node: DraftNode) => problems.filter((p) => p.nodeId !== null && p.nodeId === node.nodeId)
   const ofGraph = problems.filter((p) => !p.nodeId || !draft.nodes.some((n) => n.nodeId === p.nodeId))
 
+  // S13t: the texts in each other language, what each lacks, and the saving of a translation.
+  const awarded = (id: string) => (achievements.data ?? []).find((a) => a.achievementId === id)?.name
+  const partsIn = (language: ContentLanguage) => mapParts(draft, base, language, t, tiers, unnamed,
+    (id) => originalOf(base, awarded(id)) || achievementName(id))
+  const hashes = useHashes(partsIn(LANGUAGES.find((l) => l !== base)!).flatMap((p) => p.places.map((x) => x.original)))
+  const others = LANGUAGES.filter((language) => language !== base)
+  const left = hashes ? Object.fromEntries(others.map((language) => [language, partsIn(language)
+    .flatMap((part) => part.places).filter((place) => {
+      const state = stateOf(place.original, place.stored, hashes)
+      return state === 'missing' || state === 'stale'
+    }).length])) : {}
+  const saveTranslations = (language: ContentLanguage) => (items: SavedTranslation[]) => new Promise<void>(
+    (resolve, reject) => {
+      setDraft((now) => {
+        let next = now
+        for (const { part, field, text } of items) {
+          next = part.node === null
+            ? { ...next, translations: withTranslation(next.translations ?? {}, language, field, text) }
+            : withNode(next, part.node, (n) => ({ ...n, translations: withTranslation(n.translations ?? {}, language,
+              field, text) }))
+          next = { ...next, pending: [...(next.pending ?? []), { node: part.node, language, field, text }] }
+        }
+        return next
+      })
+      const q = queued.current
+      q.queued += items.length
+      q.waiting.push({ target: q.queued, resolve, reject })
+      setDirty(true)
+    })
+
   return (
-    <>
+    <EditorLanguageProvider base={base} others={others} left={left}>
       <div className="flex flex-wrap items-center gap-2">
         {tabs}
         <span className="flex-1" />
+        {/* S13t at 390: the switch is a full row; its ⓘ goes to the row below. */}
+        <span className="flex flex-wrap items-center gap-y-1 max-md:w-full" data-testid="skill-language">
+          <LanguageSwitch fill className="max-md:basis-full" />
+          <Tip label={t('editorLanguage.label')} testId="skill-language-tip">
+            {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, company)))}</Tip>
+        </span>
         <span className="text-muted-foreground text-sm" data-testid="skill-status">
           {parts.join(' · ')}{save.isPending && <> · {t('skills.status.saving')}</>}
         </span>
@@ -424,11 +498,18 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
           </ul>
         </div>
       )}
+      <ByLanguage base={base} board={(language) => (
+        <TranslateBoard mode="map" base={base} language={language} company={shown(draft.name, unnamed)}
+          parts={partsIn(language)} subject={`tree:${map.treeId}`} treeId={map.treeId} draftNo={draftNo}
+          locked={locked || status === 'REVIEW'} onSave={saveTranslations(language)}
+          preview={(part, text) => <MapPreview language={language} base={base} draft={draft} part={part} text={text}
+            effect={effect} tiers={tiers} awarded={awarded} />} />
+      )}>
       <KindHead kind={draft.kind ?? 'KNOWLEDGE'} disabled={locked || status === 'REVIEW'}
         onChange={(kind) => edit(kind === 'TIERS' ? { ...draft, kind } : {
           // A knowledge tree's node is not named by its place: a layer still without a name keeps the one it showed.
           ...draft, kind, nodes: draft.nodes.map((node, index) => Object.values(node.name).some((v) => v?.trim())
-            ? node : { ...node, name: { [i18n.language.slice(0, 2)]: t('skills.layer', { n: index + 1 }) } }) })} />
+            ? node : { ...node, name: { [base]: t('skills.layer', { n: index + 1 }) } }) })} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[999_1_640px]">
           <SkillCanvas nodes={draft.nodes} effect={effect} selected={mapPanel ? null : selected?.key ?? null}
@@ -445,34 +526,41 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
         </div>
         <div className="flex-[1_1_380px]">
           {mapPanel || !selected ? (
-            <MapPanel draft={draft} locked={locked} onChange={edit} />
+            <MapPanel draft={draft} locked={locked} onChange={edit} base={base} />
           ) : (
             <NodePanel key={selected.key} draft={draft} node={selected} onChange={edit} effect={effect}
               catalog={achievements.data} conditionAchievements={conditionAchievements.data ?? []}
               problems={byNode(selected)} problemLine={problemLine} locked={locked} draftNo={draftNo}
               onRemove={removeNode} grantText={grantText}
               level={tiers ? t('skills.layer', { n: draft.nodes.indexOf(selected) + 1 }) : undefined}
-              nodeLabel={tiers ? nameOf : undefined} />
+              nodeLabel={tiers ? nameOf : undefined} base={base} />
           )}
         </div>
       </div>
-    </>
+      </ByLanguage>
+    </EditorLanguageProvider>
   )
 }
 
 /** The map's own name and description (not drawn: the existing editor had them), shown on choosing its pill again. */
-function MapPanel({ draft, locked, onChange }: { draft: Draft; locked: boolean; onChange: (next: Draft) => void }) {
+function MapPanel({ draft, locked, onChange, base }: { draft: Draft; locked: boolean; onChange: (next: Draft) => void
+  base: ContentLanguage }) {
   const { t } = useTranslation(SPONSOR)
-  const language = i18n.language.slice(0, 2)
+  // S13t: the originals, in the Sponsor's language whatever the interface's.
+  const set = (field: 'name' | 'description', value: string) => onChange({ ...draft,
+    ...(field === 'name' ? { name: withOriginal(base, draft.name, value) ?? {} }
+      : { description: withOriginal(base, draft.description, value) }),
+    translations: afterOriginalChange(draft.translations ?? {}, field) })
   return (
     <aside aria-label={t('skills.panel.mapLabel')} data-testid="skill-map-panel"
       className="bg-card border-primary flex flex-col gap-3.5 rounded-[18px] border-2 p-5">
-      <Input aria-label={t('skills.panel.mapName')} value={draft.name[language] ?? ''} disabled={locked}
-        data-testid="skill-map-name" className="h-11 rounded-[10px] text-xl font-extrabold"
-        onChange={(event) => onChange({ ...draft, name: withText(draft.name, event.target.value) ?? {} })} />
+      <Input aria-label={t('skills.panel.mapName')} value={originalOf(base, draft.name)} disabled={locked}
+        lang={sourceOf(base, draft.name)} data-testid="skill-map-name" className="h-11 rounded-[10px] text-xl font-extrabold"
+        onChange={(event) => set('name', event.target.value)} />
       <Textarea aria-label={t('skills.panel.mapDescription')} placeholder={t('skills.panel.mapDescription')}
-        value={draft.description?.[language] ?? ''} disabled={locked} rows={3} className="rounded-[10px]"
-        onChange={(event) => onChange({ ...draft, description: withText(draft.description, event.target.value) })} />
+        value={originalOf(base, draft.description)} disabled={locked} rows={3} className="rounded-[10px]"
+        lang={sourceOf(base, draft.description)} data-testid="skill-map-description"
+        onChange={(event) => set('description', event.target.value)} />
       <span className="text-muted-foreground text-xs leading-relaxed">{t('skills.panel.mapHint')}</span>
     </aside>
   )
@@ -495,5 +583,117 @@ function KindHead({ kind, disabled, onChange }: { kind: MapKind; disabled: boole
       </div>
       <span className="text-muted-foreground text-[13px] leading-relaxed">{t('skills.kindHead.hint')}</span>
     </div>
+  )
+}
+
+/** The page's content in the base language, or the translate view of the language chosen (S13t). */
+function ByLanguage({ base, board, children }: { base: ContentLanguage; board: (language: ContentLanguage) => ReactNode
+  children: ReactNode }) {
+  const current = useEditorLanguage()?.current ?? base
+  return current === base ? <>{children}</> : <>{board(current)}</>
+}
+
+/** The values of the switch's ⓘ (「原文用云岭茶舍的语言（中文）……」). */
+export function switchTipValues(t: (key: string, options?: Record<string, unknown>) => string,
+  tQb: (key: string) => string, base: ContentLanguage, company: string) {
+  const others = LANGUAGES.filter((language) => language !== base)
+  return {
+    company,
+    base: languageName(t as never, base),
+    baseName: tQb(`languages.${base}`),
+    others: others.map((language) => tQb(`languages.${language}`)).join(t('skillTexts.or')),
+    otherLanguages: others.map((language) => languageName(t as never, language)).join(t('translate.and')),
+  }
+}
+
+/**
+ * A map's texts as the translate view lists them: the map's own, then each node's; a node granting an achievement says
+ * so and has its certificate's name when it has one of its own (S13t 588d), any other says it has none.
+ */
+function mapParts(draft: Draft, base: ContentLanguage, language: ContentLanguage,
+  t: (key: string, options?: Record<string, unknown>) => string, tiers: boolean, unnamed: string,
+  achievement: (id: string) => string): Part[] {
+  const place = (field: TextField, texts: I18nTextOrNull, stored: Draft['translations']) => ({
+    field, original: sourceOf(base, texts) === language ? '' : originalOf(base, texts), stored: stored?.[language]?.[field] })
+  return [
+    { id: 'map', node: null, title: t('skillTexts.mapBlock'),
+      places: [place('name', draft.name, draft.translations), place('description', draft.description, draft.translations)] },
+    ...draft.nodes.map((node, index): Part => {
+      const name = originalOf(base, node.name) || unnamed
+      const title = tiers ? t('skills.levelNamed', { number: t('skills.layer', { n: index + 1 }), name }) : name
+      return {
+        id: `node.${node.nodeId ?? node.key}`, node: node.nodeId ?? node.key,
+        title: node.achievementId ? t('skillTexts.grants', { title, achievement: achievement(node.achievementId) })
+          : t('skillTexts.grantsNone', { title }),
+        short: name,
+        places: [place('name', node.name, node.translations), place('description', node.description, node.translations),
+          ...(node.achievementId && node.certificateNames
+            ? [place('certificate', node.certificateNames, node.translations)] : [])],
+      }
+    }),
+  ]
+}
+
+type I18nTextOrNull = Draft['description']
+
+/** What a Taker choosing the language sees on opening the node chosen (S13t, right). */
+function MapPreview({ language, base, draft, part, text, effect, tiers, awarded }: {
+  language: ContentLanguage
+  base: ContentLanguage
+  draft: Draft
+  part: Part
+  text: (part: Part, field: TextField) => { text: string; done: boolean }
+  effect: readonly SkillNode[]
+  tiers: boolean
+  /** The achievement's names Takers read (the original and the translations made from it). */
+  awarded: (id: string) => I18nTextOrNull | undefined
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const fixed = i18n.getFixedT(language, SPONSOR)
+  // The Taker app's words (S13t 「Level 3 · 18 lit」).
+  const fixedQb = i18n.getFixedT(language, QB)
+  const mapPart: Part = { id: 'map', node: null, title: '', places: [{ field: 'name', original: originalOf(base, draft.name),
+    stored: draft.translations?.[language]?.name }] }
+  const index = draft.nodes.findIndex((n) => `node.${n.nodeId ?? n.key}` === part.id)
+  const node = index >= 0 ? draft.nodes[index] : null
+  const lit = node?.nodeId ? effect.find((n) => n.nodeId === node.nodeId)?.litCount : null
+  const name = node ? originalOf(base, node.name) : ''
+  // S13t (588d): only a node granting an achievement issues a certificate: its own name, or the achievement's.
+  const own = node?.achievementId ? text(part, 'certificate') : null
+  const achievementNames = node?.achievementId ? awarded(node.achievementId) : null
+  const certificate = !node?.achievementId ? null : own && own.text ? own
+    : achievementNames?.[language]?.trim() ? { text: achievementNames[language]!, done: true }
+    : { text: originalOf(base, achievementNames), done: false }
+  return (
+    <>
+      <p className="text-muted-foreground text-center text-[13px]">
+        {tidy(node ? t('skillTexts.previewMap', { name: tQb(`languages.${language}`), node: name })
+          : t('translate.phone', { language: tQb(`languages.${language}`) }))}</p>
+      <div className="border-foreground bg-card flex flex-col gap-3 rounded-[28px] border-[6px] p-4" lang={language}
+        data-testid="skill-translate-phone">
+        <Shown className="text-muted-foreground border-b pb-2 text-xs" {...text(mapPart, 'name')} />
+        {node ? (
+          <>
+            <Shown className="text-lg font-bold" {...text(part, 'name')} testId="skill-preview-name" />
+            <Shown className="text-sm leading-relaxed" {...text(part, 'description')} testId="skill-preview-description" />
+            <span className="text-muted-foreground text-xs">
+              {[tiers ? fixedQb('tree.layer', { n: index + 1 }) : null,
+                lit == null ? null : fixedQb('tree.skill.row.litGroup', { count: lit })].filter(Boolean).join(' · ')}</span>
+            {certificate && (
+              <span className="bg-qb-desk-medal flex flex-col gap-1 rounded-[10px] p-2.5">
+                <span className="text-qb-desk-medal-foreground text-xs font-bold">
+                  {fixed('skillTexts.previewCertificate')}</span>
+                <Shown className="text-sm font-bold" {...certificate} testId="skill-preview-certificate" />
+              </span>
+            )}
+          </>
+        ) : (
+          <Shown className="text-sm leading-relaxed" {...text(part, 'description')} />
+        )}
+      </div>
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {tidy(t('skillTexts.previewMapNote', { base: languageName(t as never, base) }))}</p>
+    </>
   )
 }

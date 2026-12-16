@@ -12,6 +12,15 @@ const num = (value: unknown): number => {
 
 export const TREES_KEY = ['qb-ext', 'trees'] as const
 
+/**
+ * The language a platform or operator map is written in (`content.QbTexts.PLATFORM_ORIGINAL`): Takers whose language
+ * has no translation read it; the editor writes the other languages as its translations, per field.
+ */
+export const PLATFORM_ORIGINAL = 'zh'
+/** The languages a map's texts are edited in: the original first. */
+export const EDIT_LANGUAGES = [PLATFORM_ORIGINAL, 'ja', 'en'] as const
+export type EditLanguage = (typeof EDIT_LANGUAGES)[number]
+
 /** A multilingual text (`{"en": …}` as JSON) in the reader's language, else the first one there is. */
 export function i18nText(json: string | null, language: string): string {
   if (!json) return ''

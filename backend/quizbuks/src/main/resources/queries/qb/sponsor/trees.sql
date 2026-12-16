@@ -1,6 +1,6 @@
 /*---
 id: qb.sponsor.trees
-description: "F-S3: the caller's own knowledge graphs (a Sponsor's), each with its version in effect and its open version (a draft, one under review or one sent back, with the reason), for the graph page and the editor"
+description: "F-S3: the caller's own knowledge graphs (a Sponsor's), each with its version in effect and its open version (a draft, one under review or one sent back, with the reason), for the graph page and the editor. S13t: translations, the name's and description's with the hashes of their originals ({language: {field: {text, hash}}}; name and description hold what Takers read)"
 entities: [QbTree, QbTreeVersion, QbTreeNode, QbPublicationCard]
 datasets:
   QbTree: urn:jabiz:dataset:sponsor:QbTree
@@ -16,6 +16,7 @@ results:
   currentVersionNo: { kind: { type: numeric, precision: 6, scale: 0 } }
   name:             { kind: { type: text } }
   description:      { kind: { type: text } }
+  translations:     { kind: { type: text } }
   openVersionId:    { kind: { type: text, maxLength: 36 } }
   openVersionNo:    { kind: { type: numeric, precision: 6, scale: 0 } }
   openStatus:       { kind: { type: text, maxLength: 20 } }
@@ -41,6 +42,8 @@ SELECT CAST(t.{{QbTree.treeId}} AS text) AS treeId, t.{{QbTree.status}} AS statu
        cv.{{QbTreeVersion.versionNo}} AS currentVersionNo,
        CAST(coalesce(ov.{{QbTreeVersion.name}}, cv.{{QbTreeVersion.name}}) AS text) AS name,
        CAST(coalesce(ov.{{QbTreeVersion.description}}, cv.{{QbTreeVersion.description}}) AS text) AS description,
+       CASE WHEN ov.{{QbTreeVersion.versionId}} IS NOT NULL THEN ov.{{QbTreeVersion.translations}}
+            ELSE cv.{{QbTreeVersion.translations}} END AS translations,
        CAST(ov.{{QbTreeVersion.versionId}} AS text) AS openVersionId, ov.{{QbTreeVersion.versionNo}} AS openVersionNo,
        ov.{{QbTreeVersion.status}} AS openStatus,
        coalesce(ov.{{QbTreeVersion.kind}}, cv.{{QbTreeVersion.kind}}, 'KNOWLEDGE') AS kind, ov.{{QbTreeVersion.rejectReason}} AS rejectReason,
