@@ -194,6 +194,11 @@ describe('the asset library (F-C1)', () => {
     await userEvent.type(screen.getByTestId('assets-search'), 'nothing like it')
     expect(await screen.findByTestId('assets-none')).toHaveTextContent('No asset matches.')
     await expectAccessible()
+    // S8e: empty only by the filters, one quiet button clears them (never "not yet").
+    expect(screen.getByTestId('assets-none')).not.toHaveTextContent('empty')
+    await userEvent.click(screen.getByTestId('assets-clear-filters'))
+    await waitFor(() => expect(shownNames().length).toBeGreaterThan(1))
+    expect(screen.getByTestId('assets-search')).toHaveValue('')
   })
 
   it('shows grey rows while it reads, and opens on the view of its address when the library is empty', async () => {
@@ -203,7 +208,14 @@ describe('the asset library (F-C1)', () => {
     // While loading the chips say no count rather than 0.
     expect(screen.getByTestId('assets-view-all')).toHaveTextContent(/^All$/)
     expect(await screen.findByTestId('assets-empty')).toHaveTextContent('The library is empty.')
-    expect(screen.getByTestId('assets-view-prize')).toHaveAttribute('aria-pressed', 'true')
+    // S8e: no chips, no search and no 全部标签 while empty; the head's 收进来 and 新建 stay, the card's one button.
+    expect(screen.getByTestId('assets-tab-content-prize')).toBeInTheDocument()
+    expect(screen.queryByTestId('assets-chip-row')).toBeNull()
+    expect(screen.queryByTestId('assets-search')).toBeNull()
+    expect(screen.queryByTestId('assets-tag')).toBeNull()
+    expect(screen.getByTestId('asset-collect')).toBeVisible()
+    expect(screen.getByTestId('asset-add')).toBeVisible()
+    expect(screen.getByTestId('assets-empty-new')).toHaveTextContent('Upload assets')
     expect(screen.queryByTestId('asset-panel')).toBeNull()
     await expectAccessible()
   })

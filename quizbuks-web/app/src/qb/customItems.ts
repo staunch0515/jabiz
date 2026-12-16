@@ -190,8 +190,12 @@ export async function readAnsweredSponsors(): Promise<AnsweredSponsor[]> {
   })
 }
 
-/** A text in the language shown (else the item's first); a plain text is the same in every language. */
-export const textIn = (texts: ItemText | null | undefined, language: string) => pickText(texts ?? null, language).text
+/**
+ * A text in the language shown, else its author's (`original`: the Sponsor's language), else the first written; a plain
+ * text (as the Takers' templates give it, already picked) is the same in every language.
+ */
+export const textIn = (texts: ItemText | null | undefined, language: string, original?: string | null) =>
+  pickText(texts ?? null, language, original).text
 
 /** The query keys, so that a save refreshes what depends on the answers. */
 export const CUSTOM_QUERIES = {

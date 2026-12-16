@@ -18,6 +18,7 @@ import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
 import { scoreBands, timeLeft } from './startPage'
 import { prizeOf } from './prize'
+import { PrizeNotes } from './PrizeNotes'
 
 /** The time limit as people read it: minutes, with seconds when not whole. */
 export function useDuration() {
@@ -65,8 +66,10 @@ function Divider() {
  * A row of the reward card (board ②): a round 40 px icon, a bold first line and a smaller second one; a link to more
  * (the knowledge map) ends with ›.
  */
-function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = false }: { icon: ReactNode
+function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = false, notes }: { icon: ReactNode
   first: ReactNode; second: ReactNode; to?: string | null; testId: string
+  /** Board ②d: the prize's notes under its two lines, in the same column (the row then aligns to the top). */
+  notes?: ReactNode
   /** T2 (㊹b ㉕b): the platform's own box, its lines in the platform's tone. */
   plain?: boolean
   /** Board ②: the prize's second line in the box's brown; the others' are grey. */
@@ -78,12 +81,14 @@ function OutcomeRow({ icon, first, second, to, testId, plain = false, prize = fa
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] leading-5 font-bold" data-testid={`${testId}-first`}>{first}</span>
         <span className={cn(quiet, 'text-[13px] leading-[18px]')} data-testid={`${testId}-second`}>{second}</span>
+        {notes}
       </span>
       {to && <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />}
     </>
   )
   // Boards ② ㊹b ㉕b: the rows split by a line in the box's own tone, 12 px above and below.
-  const row = plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 border-t border-qb-reward/30 py-3'
+  const row = cn(plain ? 'flex items-center gap-2.5 border-t border-primary/15 py-3' : 'flex items-center gap-3 border-t border-qb-reward/30 py-3',
+    notes && 'items-start')
   return to
     ? <Link to={to} className={cn(row, 'focus-visible:ring-ring -mx-2 rounded-xl px-2 outline-none hover:bg-foreground/5 focus-visible:ring-2')}
       data-testid={testId}>{inner}</Link>
@@ -139,8 +144,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   linkSponsor?: boolean
   /** Q63: whether the video leading the page starts by itself (the app's start page; not the console's preview). */
   autoplay?: boolean
-  /** Q65: the app's own place for the leading video (its one player, carried over from the home's card). */
-  video?: (player: string, title: string) => ReactNode
+  /**
+   * Q65: the app's own place for the leading video (its one player, carried over from the home's card). `card`: it is
+   * the card's video, perhaps the language shown's own version of it (`leadVideo`).
+   */
+  video?: (player: string, title: string, lead: { card: boolean }) => ReactNode
   /** The time the line counts from (the page's; by default the device's). */
   now?: number
   /** The "···" button at the end of the author row (the App's menu). */
@@ -159,12 +167,13 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const language = i18n.language
   const sponsor = p.sponsorCompany ?? p.sponsorName
   const survey = p.kind === 'SURVEY'
-  const found = leadVideo(p.materials, p.video ?? null)
+  const found = leadVideo(p.materials, p.video ?? null, p.videoShared)
   // F-S15: a video file that failed to play does not lead the page: the cover does, the file stays in the materials.
   const leadFailed = useVideoFailed(found?.player)
   const lead = leadFailed ? null : found
-  // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page.
-  const vertical = !!lead && p.videoVertical === true && lead.player === p.video
+  // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page (in the
+  // language shown, its own version of the same material: the author marks the material, not each language's link).
+  const vertical = !!lead && p.videoVertical === true && lead.card
   const leadTitle = lead?.material?.title ?? t('feed.videoTitle', { name: p.name })
   // T5: without a video, a cover or any other material the block and its divider are left out (no empty band, ②).
   const leadNo = lead?.material?.no
@@ -240,6 +249,13 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const prizeSecond = [t(`start.how.${p.rewardMethod}`),
     ...(winners != null && !draft ? [t('start.outcome.winners', { count: winners })] : []),
     ...(placesLeft != null && !draft ? [t('start.outcome.placesLeft', { count: placesLeft })] : [])]
+  // Board ②d (v283): what the Sponsor wrote about the prize, under it, before the challenge. Collected in person, it is
+  // required and always shown; a digital prize's how-to-use is optional and leaves no block when blank. The text is
+  // the one the card holds (translated by `qb_text` in the template), the same the prize and collect pages read.
+  const notesText = (p.rewardMethod === 'OFFLINE_REDEEM' ? p.redeemDescription
+    : p.rewardMethod === 'DIGITAL_PRIZE' ? p.digitalDescription : null)?.trim()
+  const prizeNotes = notesText
+    ? <PrizeNotes kind={p.rewardMethod === 'OFFLINE_REDEEM' ? 'redeem' : 'digital'} text={notesText} /> : undefined
   const nodeName = p.nodeName ? pickText(p.nodeName, language).text : ''
   const treeName = p.treeName ? pickText(p.treeName, language).text : ''
   const lights = !!nodeName && !p.nodeLit
@@ -284,6 +300,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         {survey ? t('start.outcome.titleSurvey') : t('start.outcome.title')}</h2>
       {positive(p.maxReward) && (
         <OutcomeRow prize testId="detail-outcome-prize" first={prizeFirst} second={prizeSecond.join(' · ')}
+          notes={prizeNotes}
           icon={<span aria-hidden className="bg-qb-reward text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
             <Gift className="size-5" /></span>} />
       )}
@@ -388,7 +405,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
               vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
               data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
               {lead
-                ? video ? video(lead.player, leadTitle)
+                ? video ? video(lead.player, leadTitle, { card: lead.card })
                   : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
                 : <FileImage fileId={p.cover!} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />}
             </div>

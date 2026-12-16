@@ -302,9 +302,6 @@ public final class PublicationVersions {
                 values.put("language", version.get("language"));
                 values.put("languages", version.get("language"));
             }
-            values.put("translations", PublicationLanguages.cardJson(publication.get("translations"), snapshot,
-                PublicationLanguages.offered(publication.get("languages"), version.get("language")),
-                String.valueOf((Object) version.get("language"))));
             values.put("questionCount", version.get("questionCount"));
             // Q64: a publication's own cover stays; only one taken from the version follows the switch.
             values.put("cover", PublicationEditing.cardCover(publication, snapshot));
@@ -313,7 +310,13 @@ public final class PublicationVersions {
             // Q19, Q63, Q75: the new version's video, whether it must be watched and how long it is, as going on.
             // F-S12: the shared video the publication froze stays (its provider too, on the card already).
             PublicationSharedVideos.Frozen shared = PublicationSharedVideos.frozen(ctx, publication);
-            PublicationEditing.cardVideo(snapshot.materials(), shared).writeTo(values);
+            PublicationEditing.CardVideo video = PublicationEditing.cardVideo(snapshot.materials(), shared);
+            video.writeTo(values);
+            // And each offered language's own (the card's texts), as going on.
+            List<String> offered = PublicationLanguages.offered(publication.get("languages"), version.get("language"));
+            String base = String.valueOf((Object) version.get("language"));
+            values.put("translations", PublicationLanguages.cardJson(publication.get("translations"), snapshot,
+                offered, base, PublicationEditing.languageVideos(snapshot, offered, base, shared, video)));
             // F-S11: and whether the new version's videos (and the shared one) play in mainland China.
             values.put("foreignVideo", PublicationEditing.foreignVideo(ctx, snapshot, shared));
             // F-S9: the new version's topics with the publication's own changes.

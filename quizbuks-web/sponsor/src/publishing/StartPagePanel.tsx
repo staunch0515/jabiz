@@ -11,7 +11,7 @@ import { SPONSOR_QUERY } from '../profile/api'
 import { hasIssue, withIssue } from '../qb/issue'
 import { readMySponsor } from '../qb/api'
 import { FileImage } from '../qb/FileImage'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
 import { QBVIEW } from '../qb/view/messages'
@@ -99,11 +99,12 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   const reward = !positive(p.maxReward) ? null
     : what ? tv('start.outcome.prize', { prize: what, amount: formatKudos(p.maxReward) }) : formatKudos(p.maxReward)
   // 「点亮 3 个技能点 · 成就「古树茶寻访者」」: the skills a pass lights at once (S12's 合格后得到) and their achievements.
-  const gains = gain && draft ? t('publishing.startPanel.lights', { tree: pickText(gain.tree, lang).text,
-    node: gain.nodes[0] ? pickText(gain.nodes[0], lang).text : '' })
+  // In the interface language, else as the map's owner wrote it (gain.original).
+  const gains = gain && draft ? t('publishing.startPanel.lights', { tree: pickText(gain.tree, lang, gain.original).text,
+    node: gain.nodes[0] ? pickText(gain.nodes[0], lang, gain.original).text : '' })
     : gain ? [
     ...(gain.nodes.length > 0 ? [tv('start.outcome.skills', { count: gain.nodes.length })] : []),
-    ...gain.achievements.map((name) => tv('start.outcome.achievement', { name: pickText(name, lang).text })),
+    ...gain.achievements.map((name) => tv('start.outcome.achievement', { name: pickText(name, lang, gain.original).text })),
   ].join(' · ') : ''
 
   return (
@@ -118,7 +119,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
         <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>
           <div className="bg-muted relative h-[150px]">
             {cover ? <FileImage fileId={cover} variant="w640" alt="" className="size-full object-cover" />
-              : !version.isPending && <CoverPlaceholder seed={p.publicationId} className="size-full" />}
+              : !version.isPending && <CoverBlank className="size-full" />}
           </div>
           <div className="flex flex-col gap-2 p-3.5">
             {sponsor.isPending || page.isPending ? <Skeleton className="h-4 w-40" />

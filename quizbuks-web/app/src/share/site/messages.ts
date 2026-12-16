@@ -48,6 +48,8 @@ const en = {
     publications: {
       filters: 'Filter',
       filter: { all: 'All {{count}}', live: 'Going {{count}}', new: 'Not answered {{count}}', ended: 'Ended {{count}}' },
+      // ⑦c rule 3, ㉑b: a chip whose number is 0 shows its name alone.
+      filterName: { all: 'All', live: 'Going', new: 'Not answered', ended: 'Ended' },
       month: '{{month}}',
       upTo: 'Up to {{amount}}',
       prizeWorth: '{{prize}} · worth {{amount}}',
@@ -58,7 +60,9 @@ const en = {
       ended: 'Ended {{date}}',
       passed: ' · you passed',
       none: 'No quiz here yet',
-      noneOfFilter: 'None in this filter',
+      noneLive: 'No quiz is going right now',
+      noneNew: 'You have answered every quiz that is going',
+      noneEnded: 'No quiz has ended yet',
       more: 'Scroll down for earlier quizzes',
     },
     contrib: {
@@ -125,7 +129,7 @@ const en = {
       achievementsLine: '{{count}} awarded here, you have {{held}}',
       achievementsNote: 'Whether from lighting a skill on any map or from your answers, every achievement counts, and any map can ask for it.',
       held: 'You have it',
-      holders: '{{count}} have it',
+      holders: '{{count}} have it', holders_zero: 'Nobody has it yet',
       how: { node: 'Light “{{name}}”', rule: 'Your answers: {{items}} at {{company}}',
         ruleAny: 'Your answers: {{items}} at any Sponsor', sinceScholar: '{{rule}} (since becoming a Taker)' },
       rule: {
@@ -200,6 +204,7 @@ const zh: typeof en = {
     publications: {
       filters: '筛选',
       filter: { all: '全部 {{count}}', live: '进行中 {{count}}', new: '没答过 {{count}}', ended: '已结束 {{count}}' },
+      filterName: { all: '全部', live: '进行中', new: '没答过', ended: '已结束' },
       month: '{{month}}',
       upTo: '最高 {{amount}}',
       prizeWorth: '{{prize}} · 值 {{amount}}',
@@ -210,7 +215,9 @@ const zh: typeof en = {
       ended: '{{date}}结束',
       passed: ' · 你合格',
       none: '这里还没有发布',
-      noneOfFilter: '这一类还没有',
+      noneLive: '现在没有进行中的发布',
+      noneNew: '进行中的你都答过了',
+      noneEnded: '还没有已结束的发布',
       more: '往下划，接着加载更早的发布',
     },
     contrib: {
@@ -277,7 +284,7 @@ const zh: typeof en = {
       achievementsLine: '颁发 {{count}} 种，你得到 {{held}} 种',
       achievementsNote: '点亮哪张图的技能点得到的、按答题记录得到的都算，都可以是任何一张图的条件。',
       held: '你已得到',
-      holders: '{{count}} 人得到',
+      holders: '{{count}} 人得到', holders_zero: '还没有人得到',
       how: { node: '点亮「{{name}}」', rule: '答题记录：在{{company}}{{items}}',
         ruleAny: '答题记录：在任何发起方{{items}}', sinceScholar: '{{rule}}（成为学者之后）' },
       rule: {
@@ -352,6 +359,7 @@ const ja: typeof en = {
     publications: {
       filters: '絞り込み',
       filter: { all: 'すべて {{count}}', live: '開催中 {{count}}', new: '未回答 {{count}}', ended: '終了 {{count}}' },
+      filterName: { all: 'すべて', live: '開催中', new: '未回答', ended: '終了' },
       month: '{{month}}',
       upTo: '最大 {{amount}}',
       prizeWorth: '{{prize}} · {{amount}}相当',
@@ -362,7 +370,9 @@ const ja: typeof en = {
       ended: '{{date}}終了',
       passed: ' · 合格',
       none: 'まだ公開がありません',
-      noneOfFilter: 'この絞り込みにはまだありません',
+      noneLive: 'いま開催中の公開はありません',
+      noneNew: '開催中のものはすべて回答済みです',
+      noneEnded: '終了した公開はまだありません',
       more: '下にスクロールすると、さらに前の公開を読み込みます',
     },
     contrib: {
@@ -429,7 +439,7 @@ const ja: typeof en = {
       achievementsLine: '{{count}} 種を授与、あなたは {{held}} 種',
       achievementsNote: 'どのマップのスキル点灯で得たものも、回答記録で得たものも数え、どのマップの条件にもなります。',
       held: '取得済み',
-      holders: '{{count}} 人が取得',
+      holders: '{{count}} 人が取得', holders_zero: 'まだ取得した人はいません',
       how: { node: '「{{name}}」を点灯', rule: '回答記録：{{company}}で{{items}}',
         ruleAny: '回答記録：どの主催者でも{{items}}', sinceScholar: '{{rule}}（テイカーになってから）' },
       rule: {

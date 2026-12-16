@@ -252,8 +252,10 @@ public final class AttemptResults {
             attempt.get("reward") == null ? null : PlaySteps.money(attempt.get("reward")),
             attempt.get("rewardStatus"), questions, result,
             card == null || card.get("rewardMethod") == null ? RewardMethod.PLATFORM : card.get("rewardMethod"),
-            cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, ctx.request().locale())),
-            digital(first(ctx, DIGITAL), company(ctx), prizeName(card, ctx.request().locale())), PlaySteps.instant(attempt.get("startedAt")),
+            cash(first(ctx, CASH), company(ctx)), redeem(first(ctx, REDEEM), company(ctx), prizeName(card, ctx.request().locale()),
+                reader(ctx)),
+            digital(first(ctx, DIGITAL), company(ctx), prizeName(card, ctx.request().locale()), reader(ctx)),
+            PlaySteps.instant(attempt.get("startedAt")),
             PlaySteps.instant(attempt.get("submittedAt")), lighting(ctx),
             finished ? number(attempt.get("rightCount")) : null, provisional,
             provisional && Retakes.open(card, ctx.opTime())));
@@ -357,9 +359,30 @@ public final class AttemptResults {
             .get("rewardStatus")));
     }
 
+    /** The company in the reader's interface language (2026-12-16: every text a Taker sees, one rule). */
     private static String company(ProcessContext ctx) {
-        EntityInstance sponsor = first(ctx, SPONSOR);
-        return sponsor == null ? null : sponsor.get("company");
+        return company(first(ctx, SPONSOR), reader(ctx));
+    }
+
+    /** The reader's interface language: the request's (its {@code Accept-Language}). */
+    public static String reader(ProcessContext ctx) {
+        java.util.Locale locale = ctx.request() == null ? null : ctx.request().locale();
+        return locale == null || locale.getLanguage().isEmpty() ? null : locale.getLanguage();
+    }
+
+    /** A Sponsor's company as a reader of {@code reader} sees it ({@code CompanyNames.shown}). */
+    public static String company(EntityInstance sponsor, String reader) {
+        return sponsor == null ? null : com.jabiz.quizbuks.identity.CompanyNames.shown(sponsor.get("company"),
+            sponsor.get("companyTranslations"), sponsor.get("companyUntranslated"), reader);
+    }
+
+    /**
+     * A prize's description (a redemption's or a digital prize's, frozen with the card's translations, {language:
+     * text}) in the reader's language, else as the Sponsor wrote it.
+     */
+    public static String description(EntityInstance prize, String reader) {
+        return com.jabiz.quizbuks.content.QbTexts.in(prize.get("descriptionTranslations"), null, reader,
+            prize.get("description"));
     }
 
     public static CashView cash(EntityInstance cash, String company) {
@@ -368,27 +391,22 @@ public final class AttemptResults {
             PlaySteps.instant(cash.get("confirmBy")), company, cash.get("markedPaidNote"));
     }
 
-    public static RedeemView redeem(EntityInstance redemption, String company) {
-        return redeem(redemption, company, null);
-    }
-
-    /** Q123e: with the prize's name (none for a referral's prize, described by the referral). */
-    public static RedeemView redeem(EntityInstance redemption, String company, String prizeName) {
+    /**
+     * Q123e: with the prize's name (none for a referral's prize, described by the referral); the description in the
+     * reader's language.
+     */
+    public static RedeemView redeem(EntityInstance redemption, String company, String prizeName, String reader) {
         return redemption == null ? null : new RedeemView(String.valueOf(redemption.id()),
             redemption.get("status"), redemption.get("code"), PlaySteps.money(redemption.get("amount")),
-            redemption.get("description"), PlaySteps.instant(redemption.get("expiresAt")), company,
+            description(redemption, reader), PlaySteps.instant(redemption.get("expiresAt")), company,
             PlaySteps.instant(redemption.get("confirmBy")), PlaySteps.instant(redemption.get("redeemedAt")),
             prizeName);
     }
 
-    public static DigitalView digital(EntityInstance prize, String company) {
-        return digital(prize, company, null);
-    }
-
-    /** Q123e: with the prize's name (none for a referral's prize). */
-    public static DigitalView digital(EntityInstance prize, String company, String prizeName) {
+    /** Q123e: with the prize's name (none for a referral's prize); the description in the reader's language. */
+    public static DigitalView digital(EntityInstance prize, String company, String prizeName, String reader) {
         return prize == null ? null : new DigitalView(String.valueOf(prize.id()), prize.get("status"),
-            prize.get("delivery"), PlaySteps.money(prize.get("amount")), prize.get("description"), prize.get("hint"),
+            prize.get("delivery"), PlaySteps.money(prize.get("amount")), description(prize, reader), prize.get("hint"),
             PlaySteps.instant(prize.get("deliveredAt")), PlaySteps.instant(prize.get("sendBy")),
             PlaySteps.instant(prize.get("confirmBy")), PlaySteps.instant(prize.get("openedAt")),
             PlaySteps.instant(prize.get("confirmedAt")), company, prizeName, prize.get("sendNote"));

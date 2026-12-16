@@ -26,7 +26,7 @@ import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_
 import { useWaitingChime } from '../scholars/waitingChime'
 import { countText, SponsorMenu } from './SponsorMenu'
 import { useScholarsWaiting } from '../scholars/badges'
-import { BrandMark } from '../qb/Illustrations'
+import { BrandMark } from '../qb/BrandMark'
 import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
 import { spaLink } from './links'

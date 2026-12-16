@@ -21,7 +21,7 @@ import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { CARD } from './site/style'
 import { readFeed } from '../qb/play'
 import { useMainlandChina } from '../qb/region'
@@ -112,7 +112,7 @@ export function SponsorPage({ handle, signedIn = false, country = null }: { hand
         {p.cover ? (
           <FileImage fileId={p.cover} variant="w640" alt="" publicFile className="absolute inset-0 size-full object-cover"
             data-testid="sponsor-page-cover" />
-        ) : <CoverPlaceholder seed={handle} aria-hidden className="absolute inset-0 size-full" />}
+        ) : <CoverBlank className="absolute inset-0 size-full" />}
       </div>
       <div className="-mx-4 mt-3">
         <StickyHead testId="sponsor-page-tabs" tabs={

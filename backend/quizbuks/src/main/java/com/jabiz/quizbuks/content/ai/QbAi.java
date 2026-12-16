@@ -65,6 +65,16 @@ public final class QbAi {
     public static final String KIND_COMPANY_NAME = "COMPANY_NAME";
 
     /**
+     * Whether a job of {@code kind} is one the platform starts and pays for in a Sponsor's name (the company name's,
+     * 需求方 2026-12-16): it runs and its tokens are reserved and counted as every job's, but it is not the Sponsor's
+     * request, so it takes none of their {@value AiQuestionsJob#MAX_OPEN} at a time ({@code QB_AI_TOO_MANY_OPEN}) nor
+     * of the day's number ({@code AiProcesses} leaves {@value #KIND_COMPANY_NAME} out of both).
+     */
+    public static boolean platformPaid(Object kind) {
+        return KIND_COMPANY_NAME.equals(kind);
+    }
+
+    /**
      * The fields holding a cover job's candidate pictures while they wait for the sponsor's choice: files of
      * {@code qb.content.image}, so that the platform's sweep keeps them until the job is closed (then they are referred
      * to by nothing, and the ones not chosen go).

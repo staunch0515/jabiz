@@ -635,4 +635,29 @@ class InvitationIT extends InboxItSupport {
         assertThat(codes(refused("QB_PUBLICATION_SAVE", sponsorToken(sponsor), body("name", "Odd", "audience",
             "FRIENDS"), 422))).containsExactly("QB_PUBLICATION_AUDIENCE_INVALID");
     }
+
+    /** The invitation names the company in the language it names the publication in, else as the Sponsor wrote it. */
+    @Test
+    void theInvitationNamesTheCompanyInThePublicationsLanguage() {
+        String sponsor = newSponsor(unique("s-inv-company"));
+        credit(sponsor, 100_000);
+        String token = sponsorToken(sponsor);
+        saveSponsorProfile(token, body("displayName", "Ann", "company", "Tea House", "intro", "Hello"));
+        run(com.jabiz.quizbuks.page.SponsorPageProcesses.SAVE, token, body("handle", "inv-"
+            + java.util.UUID.randomUUID().toString().substring(0, 8), "language", "zh", "headline", "茶叶"));
+        Map<String, Object> submitted = run(com.jabiz.quizbuks.page.SponsorPageProcesses.SUBMIT, token, body());
+        run("APPROVAL_DECIDE", sponsorReviewer(), body("requestId", submitted.get("approvalRequestId"),
+            "decision", "APPROVE"));
+        deliverEvents();
+        saveSponsorProfile(token, body("displayName", "Ann", "company", "云岭茶舍", "intro", "Hello",
+            "companyNames", Map.of("en", Map.of("text", "Yunling Teahouse"))));
+        shopServer(sponsor);
+        String publicationId = invitedPublication(sponsor, "Invited tea");
+        assertThat(card(publicationId)).containsEntry("language", "en");
+        String alice = email("alice-tea");
+        add(sponsor, publicationId, List.of(alice));
+        send(sponsor, publicationId);
+        runMailJob();
+        assertThat(textTo(alice)).contains("Yunling Teahouse").doesNotContain("云岭茶舍");
+    }
 }

@@ -400,6 +400,12 @@ export interface PublicationView {
    * material: the start page leads with it as the card plays it (`leadVideo`).
    */
   video?: string | null
+  /**
+   * Whether `video` is the shared video (no material). Otherwise it is the author's language's material, and in another
+   * language shown the page leads with that language's own video of it (`leadVideo`). Unknown (an older server): as
+   * before, a card video that is no material leads.
+   */
+  videoShared?: boolean
   /** F-S8: as the feed's card: its quiz, and its shared video's provider and the provider's company. */
   quizId?: string | null
   videoProviderId?: string | null
@@ -588,6 +594,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     watchRequired: row.watchRequired === true || row.watchRequired === 'true',
     videoDurationSec: row.videoDurationSec == null ? null : numberOf(row.videoDurationSec),
     video: trustedPlayer(textOrNull(row.video)),
+    videoShared: row.videoShared == null ? undefined : row.videoShared === true || row.videoShared === 'true',
     quizId: textOrNull(row.quizId),
     videoProviderId: textOrNull(row.videoProviderId),
     videoProviderName: textOrNull(row.videoProviderName),

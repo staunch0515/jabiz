@@ -62,9 +62,11 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
   // S1, board D0: the library is under the name.
   // Q119i (board S29): the library's kinds are chips on its page, each an address of its own.
   await openArea(page, 'company', 'library')
-  await page.getByTestId('assets-view-text').click()
-  await expect(page).toHaveURL(/\/sponsor\/company\/library\/text$/)
-  await expect(page.getByTestId('assets-view-text')).toHaveAttribute('aria-pressed', 'true')
+  // S8e: this Sponsor's library is empty, so the page has no chips; a kind is still an address of its own.
+  await expect(page.getByTestId('assets-empty')).toBeVisible()
+  await expect(page.getByTestId('assets-chip-row')).toHaveCount(0)
+  await page.goto('/sponsor/company/library/text')
+  await expect(page.getByTestId('assets-tab-content-text')).toBeVisible()
 
   // The name's menu: the Sponsor's own pages (no benefits without a role), then "Me".
   await page.getByTestId('avatar-menu-open').click()

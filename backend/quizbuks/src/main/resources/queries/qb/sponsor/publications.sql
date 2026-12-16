@@ -1,7 +1,7 @@
 /*---
 id: qb.sponsor.publications
 description: "The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name or the quiz's title. Q119p (S10): the prize's name, the knowledge-graph node it is bound to (graph and node names), P30 the tier levels its audience names (S10 「高级茶客专享」) and, for a node of the caller's own graph, how many have answered and not lit it (the daily count, none under the minimum group)"
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbPublicationCriterion, QbRewardTier]
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbPublicationCriterion, QbRewardTier, QbSponsor, QbSponsorPage]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -18,6 +18,8 @@ datasets:
   QbTreeNodeCount: urn:jabiz:dataset:default:QbTreeNodeCount
   QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
   QbRewardTier: urn:jabiz:dataset:sponsor:QbRewardTier
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only publications whose name or quiz title contains this text" }
   exposureLow: { kind: { type: bool }, description: "When true, only the running publications that bought exposures and have few left (the home's to-do item exposureLow counts the same)" }
@@ -43,6 +45,7 @@ results:
   prizeName:     { from: QbPublication.prizeName }
   treeName:      { kind: { type: text } }
   nodeName:      { kind: { type: text } }
+  treeOriginal:  { kind: { type: text, maxLength: 10 } }
   waiting:       { kind: { type: numeric, precision: 9, scale: 0 } }
   tiers:         { kind: { type: text } }
   spent:         { from: QbPublicationCounter.spent }
@@ -97,6 +100,10 @@ SELECT
     p.{{QbPublication.prizeName}}           AS prizeName,
     node.treeName                           AS treeName,
     node.nodeName                           AS nodeName,
+    -- The three languages: the language the bound map's names were written in, what a name is shown in when it has
+    -- none in the interface language (a Sponsor's map: their main language, else their page's; the platform's and an
+    -- operator's copy: the platform's, content.QbTexts.PLATFORM_ORIGINAL).
+    node.treeOriginal                       AS treeOriginal,
     node.waiting                            AS waiting,
     -- P30 (S10 「高级茶客专享」): the levels its 「是我的哪一层」 condition names, as JSON names by language in their
     -- graph's order (as the graph's current version names them); none without such a condition.
@@ -111,7 +118,10 @@ SELECT
     coalesce(c.{{QbPublicationCounter.spent}}, 0)   AS spent,
     coalesce(ef.ef_total, 0)                        AS entryFees,
     (p.{{QbPublication.status}} = 'FUNDS_SHORT'
-     OR (p.{{QbPublication.status}} = 'LIVE' AND (coalesce(w.{{QbWallet.pendingCount}}, 0) > 0
+     OR (p.{{QbPublication.status}} = 'LIVE' AND p.{{QbPublication.rewardMethod}} = 'PLATFORM'
+         -- Only Kudos the platform pays come from the wallet (as the feed's startable): a prize, cash or
+         -- an offline redemption is never short of the wallet (2026-12-16, a digital prize was marked short).
+         AND (coalesce(w.{{QbWallet.pendingCount}}, 0) > 0
          OR coalesce(w.{{QbWallet.balance}} - w.{{QbWallet.held}}, 0) < p.{{QbPublication.maxReward}}))) AS fundsShort,
     coalesce(w.{{QbWallet.pendingCount}}, 0)  AS pendingCount,
     coalesce(w.{{QbWallet.pendingAmount}}, 0) AS pendingAmount,
@@ -143,6 +153,13 @@ LEFT JOIN LATERAL (
 -- minimum group or more (stats.MinGroup), so that it never tells one person's progress.
 LEFT JOIN LATERAL (
     SELECT CAST(tv.{{QbTreeVersion.name}} AS text) AS treeName, CAST(d.{{QbTreeNodeDef.name}} AS text) AS nodeName,
+           CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN
+                    coalesce((SELECT os.{{QbSponsor.language}} FROM {{QbSponsor}} os
+                              WHERE os.{{QbSponsor.userId}} = t.{{QbTree.ownerId}}
+                              ORDER BY (os.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                             (SELECT op.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} op
+                              WHERE op.{{QbSponsorPage.userId}} = t.{{QbTree.ownerId}}))
+                ELSE 'zh' END AS treeOriginal,
            CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR'
                      AND CAST(t.{{QbTree.ownerId}} AS text) = CAST(p.{{QbPublication.publisherId}} AS text)
                      AND nc.{{QbTreeNodeCount.answeredUnlit}} >= (

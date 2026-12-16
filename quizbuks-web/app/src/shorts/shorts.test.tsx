@@ -40,7 +40,7 @@ const SHORTS = [
 
 interface Call { path: string; method: string; body: unknown }
 
-function server(options: { feed?: Record<string, unknown>[] } = {}) {
+function server(options: { feed?: Record<string, unknown>[]; feedIn?: (language: string) => Record<string, unknown>[] } = {}) {
   const calls: Call[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input
@@ -61,7 +61,8 @@ function server(options: { feed?: Record<string, unknown>[] } = {}) {
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Mei', countryCode: 'JP',
           city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.feed': {
-        return json(200, { items: options.feed ?? [...FEED, ...SHORTS], offset: 0, limit: 10 })
+        return json(200, { items: options.feedIn?.(request.headers.get('Accept-Language') ?? '')
+          ?? options.feed ?? [...FEED, ...SHORTS], offset: 0, limit: 10 })
       }
       case '/api/client/region':
         return json(404, {})
@@ -125,6 +126,32 @@ describe('the home without a shelf of short videos (2026-11-28, x.com\'s way)', 
     const viewer = await screen.findByTestId('shorts-viewer')
     await waitFor(() => expect(window.location.search).toBe('?video=s1'))
     expect(viewer.querySelector('[data-current]')).toHaveAttribute('data-publication', 's1')
+  })
+})
+
+/**
+ * 2026-12-16 (the requester: in Japanese the home and the shorts played the Chinese video): the video mode plays the
+ * card's video as qb.app.feed gives it in the interface language (the Japanese translation's own, else the main
+ * language's; TranslatedVideoIT), the same row the home's card and the start page show.
+ */
+describe('the video mode in the interface language (2026-12-16)', () => {
+  const ZH_VIDEO = YOUTUBE
+  const JA_VIDEO = YOUTUBE.replace('dQw4w9WgXcQ', 'jajajajajaj')
+  afterEach(() => changeLanguage('en'))
+
+  it('plays the Japanese video the feed gives in Japanese, never the Chinese one', async () => {
+    await changeLanguage('ja')
+    const api = server({ feedIn: (language) => [
+      card('k1', { video: language === 'ja' ? JA_VIDEO : ZH_VIDEO, videoVertical: true, displayLanguage: language }),
+      ...SHORTS.slice(1)] })
+    window.history.replaceState(null, '', '/?video=k1')
+    render(<App />)
+    const viewer = await screen.findByTestId('shorts-viewer')
+    await waitFor(() => expect(viewer.querySelector('[data-current]')).toHaveAttribute('data-publication', 'k1'))
+    await waitFor(() => expect(document.querySelectorAll('iframe')).toHaveLength(1))
+    expect(document.querySelector('iframe')!.getAttribute('src')).toContain('jajajajajaj')
+    expect(document.querySelector('iframe')!.getAttribute('src')).not.toContain('dQw4w9WgXcQ')
+    expect(api.feedReads().length).toBeGreaterThan(0)
   })
 })
 

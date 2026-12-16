@@ -104,6 +104,8 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await expect(page.getByText('邮箱或密码不对。')).toBeVisible()
     // ㉞d draws no "还没有账号的…" (Q122b2, the requester: as the board).
     await expect(page.getByTestId('signin-password-hint')).toBeHidden()
+    // 2026-12-16: in its place, the same sentence for every refusal on an account signed up by a mailed link.
+    await expect(page.getByTestId('signin-no-password-hint')).toBeVisible()
     await shot(page, '㉞d PasswordWrong', 'PasswordWrong-390.png')
 
     // ㉞e from ㉞c's "忘记密码": the address comes along (Q122b2).

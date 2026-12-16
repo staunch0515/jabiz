@@ -33,7 +33,6 @@ const en = {
     materialDescription: 'one line under the title in that row, and in full when they open the material.',
     materialBody: 'when they open the material, over the whole screen.',
     publicationName: "as the name on their home's card and the big title of the quiz's page.",
-    prizeDescription: 'on the quiz\'s page, in the card "Your reward", in full.',
     sponsorIntro: 'at the foot of each of your quizzes\' pages, under "About the Sponsor" (folded), and as "About us" on your public page.',
   },
   preview: {
@@ -307,7 +306,6 @@ const zh: typeof en = {
     materialDescription: '该行标题下的一行；学者打开材料后显示全文。',
     materialBody: '学者打开材料后，全屏显示。',
     publicationName: '首页卡片上的名称，以及开始答题页的大标题。',
-    prizeDescription: '开始答题页的"你的奖励"卡片，完整显示。',
     sponsorIntro: '你每个知识问答的开始答题页底部"关于发布人"（默认收起），以及店铺主页的"介绍"。',
   },
   preview: {
@@ -579,7 +577,6 @@ const ja: typeof en = {
     materialDescription: 'その行のタイトルの下に 1 行。資料を開くと全文。',
     materialBody: '資料を開いたとき、画面全体に表示。',
     publicationName: 'ホームのカードの名前と、クイズのページの大見出し。',
-    prizeDescription: 'クイズのページの「あなたの報酬」カードに全文。',
     sponsorIntro: 'あなたの各クイズのページの下部「主催者について」（折りたたみ）と、公開ページの「紹介」。',
   },
   preview: {

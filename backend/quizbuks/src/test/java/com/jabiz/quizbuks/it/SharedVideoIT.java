@@ -139,7 +139,8 @@ class SharedVideoIT extends PlayItSupport {
 
     @Test
     void aProviderSharesAVideoItsOperatorReviewsItOnceAndOthersPickIt() {
-        String provider = newSponsor(unique("s-fs12-provider"));
+        // The provider writes in Japanese (the three languages: the catalog's titles fall back to it).
+        String provider = newSponsorIn(unique("s-fs12-provider"), "ja");
         String user = newSponsor(unique("s-fs12-user"));
         credit(user, 10_000);
         String token = sponsorToken(provider);
@@ -188,7 +189,8 @@ class SharedVideoIT extends PlayItSupport {
         assertThat(items("qb.sponsor.shared-videos", token, body("params", body())))
             .extracting(row -> row.get("sharedVideoId")).doesNotContain(sharedVideoId);
         assertThat(items("qb.sponsor.shared-videos", token, body("params", body("sharedVideoId", sharedVideoId))))
-            .extracting(row -> row.get("sharedVideoId")).containsExactly(sharedVideoId);
+            .extracting(row -> row.get("sharedVideoId"), row -> row.get("original"))
+            .containsExactly(org.assertj.core.groups.Tuple.tuple(sharedVideoId, "ja"));
         assertThat(items("qb.sponsor.my-shared-videos", token, body("params", body())))
             .filteredOn(row -> sharedVideoId.equals(row.get("sharedVideoId"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("status", "APPROVED"));
@@ -213,7 +215,8 @@ class SharedVideoIT extends PlayItSupport {
         // The start page gets the card's video, with which it leads (the shared video is no material of the version).
         String reader = taker(newTaker(unique("t-fs12-page"), "JP"));
         assertThat(items("qb.app.publication", reader, body("params", body("publicationId", draft,
-            "at", clock.instant().toString()))).getFirst()).containsEntry("video", VideoEmbeds.player(YOUTUBE).get());
+            "at", clock.instant().toString()))).getFirst()).containsEntry("video", VideoEmbeds.player(YOUTUBE).get())
+            .containsEntry("videoShared", true);
         // Submitted, frozen: the draft-only process refuses it.
         refused(PublicationSharedVideos.SET, userToken, body("publicationId", draft, "sharedVideoId", null), 422);
         // A copy keeps the pick.
@@ -486,6 +489,10 @@ class SharedVideoIT extends PlayItSupport {
             .containsEntry("video", VideoEmbeds.player("https://vimeo.com/76979871").get())
             .containsEntry("shared_video_id", sharedVideoId).containsEntry("video_provider_id", provider)
             .containsEntry("foreign_video", true);
+        // The card's video is then the version's material, not the shared one: the page leads with the material's.
+        String reader = taker(newTaker(unique("t-fs12-watch"), "JP"));
+        assertThat(items("qb.app.publication", reader, body("params", body("publicationId", publicationId,
+            "at", clock.instant().toString()))).getFirst()).containsEntry("videoShared", false);
     }
 
     /** 总控 2026-11-08: a provider's account deleted withdraws their shares; submitted publications keep them. */

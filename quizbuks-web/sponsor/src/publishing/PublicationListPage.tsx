@@ -151,6 +151,9 @@ export function PublicationListPage() {
   const endedCount = countOf('ended') ?? 0
   const allCount = countOf('all')
 
+  // S8e: no publication at all: the card's button starts one, so the head has no 新建发布 and there are no chips and
+  // no search (as on the quizzes' page).
+  const none = allCount === 0 && search === '' && !exposureLow && !exact
   const choose = (next: Chip) => {
     setChip(next)
     setExact(null)
@@ -172,13 +175,15 @@ export function PublicationListPage() {
           // Q119p (S10): 新建发布 at the head's right; on a phone too (not a floating button). P28: no 「提交全部草稿」
           // (removed, the owner on 12-11): each draft is submitted from its own page.
           <div className="flex flex-wrap gap-2">
-            <Button className="h-11 px-5" data-testid="new-publication"
-              onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
-              <Plus aria-hidden />{t('publishing.list.new')}
-            </Button>
+            {!none && (
+              <Button className="h-11 px-5" data-testid="new-publication"
+                onClick={() => navigate(publicationPath(NEW_PUBLICATION))}>
+                <Plus aria-hidden />{t('publishing.list.new')}
+              </Button>
+            )}
           </div>
         } />
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {!none && <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={chip} onChange={choose} testId="publication-filter" />
         <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
@@ -188,7 +193,7 @@ export function PublicationListPage() {
               setPageIndex(0)
             }} />
         </form>
-      </div>
+      </div>}
       {countFailed.length > 0 && (
         <GroupError message={t('rows.publications.countsFailed')} testId="publication-counts-error"
           onRetry={() => countFailed.forEach((count) => void count.refetch())} />
@@ -205,7 +210,9 @@ export function PublicationListPage() {
       <div className="flex flex-col gap-4" aria-busy={busy} data-testid="publication-results">
         {showGroups ? (
           allCount === 0
-            ? <div className="py-6 text-center"><EmptyState testId="publications-empty">{t('publishing.list.none')}</EmptyState></div>
+            ? <EmptyState testId="publications-empty" title={t('publishing.list.emptyTitle')}
+              description={t('publishing.list.emptyText')} action={{ label: t('publishing.list.new'),
+                onClick: () => navigate(publicationPath(NEW_PUBLICATION)), testId: 'publications-empty-new' }} />
             : (
               <div className="flex flex-col gap-6" data-testid="publication-groups">
                 <Group group="live" now={now} onAll={() => choose('live')} />
@@ -223,7 +230,13 @@ export function PublicationListPage() {
           ? <PageState kind="error" description={tQb('failed')}
             action={<Button variant="outline" onClick={() => void flat.refetch()}>{tQb('retry')}</Button>} />
           : flat.isPending ? <RowsLoading label={label} />
-            : rows.length === 0 ? <p className="text-muted-foreground py-6 text-center">{t('publishing.list.noMatch')}</p>
+            : rows.length === 0 ? <EmptyState testId="publications-no-match" title={t('publishing.list.noMatch')}
+              action={{ label: t('publishing.list.clearFilters'), testId: 'publications-clear-filters', quiet: true,
+                onClick: () => {
+                  setSearch('')
+                  setExposureLow(false)
+                  choose('all')
+                } }} />
               : (
                 <>
                   <RowList label={label} testId="publication-rows" className={flat.isPlaceholderData ? 'opacity-60' : undefined}>

@@ -10,6 +10,7 @@ import '../help/messages'
 import { SPONSOR } from '../messages'
 import { pickText } from '../qb/legal'
 import { QB } from '../qb/messages'
+import { PLATFORM_ORIGINAL } from '../qb/text'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { CASH_REWARDS_PATH, REDEEM_PATH } from '../shell/paths'
@@ -26,8 +27,9 @@ function AnnouncementItem({ item }: { item: Announcement }) {
     mutationFn: () => markAnnouncementRead(item.itemId, item.itemKind),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ANNOUNCEMENTS_QUERY }),
   })
-  const title = pickText(item.title, i18n.language)
-  const body = pickText(item.body, i18n.language)
+  // The platform's announcements and messages: in the interface language, else as the platform wrote them.
+  const title = pickText(item.title, i18n.language, PLATFORM_ORIGINAL)
+  const body = pickText(item.body, i18n.language, PLATFORM_ORIGINAL)
   const panel = `announcement-${item.itemId}`
   return (
     <li className="bg-card rounded-xl border p-3" data-testid="announcement" data-unread={item.unread} data-kind={item.itemKind}>

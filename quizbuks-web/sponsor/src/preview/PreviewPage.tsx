@@ -190,7 +190,8 @@ function RewardScreen({ preview, outcome, language }: { preview: Preview; outcom
       amount: formatKudos(amount) }))
       : formatKudos(amount)
   // Package 3: the Sponsor's own names in the language previewed, else as they wrote them (their language).
-  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language, author).text
+  // A platform's node the publication is bound to: as the platform wrote it (gain.original).
+  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language, gain ? gain.original : author).text
   const nodes = gain ? gain.nodes.map(text).filter(Boolean)
     : p.nodeName ? [text(p.nodeName)] : []
   const achievements = gain?.achievements.map(text).filter(Boolean) ?? []

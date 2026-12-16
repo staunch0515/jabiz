@@ -38,6 +38,7 @@ import { LegalLinks } from './qb/LegalLinks'
 import { LegalPage } from './qb/LegalPage'
 import { QB } from './qb/messages'
 import { navigate, navigation, Redirect, useLocation } from './qb/router'
+import { NoPasswordHint, usePasswordRefusal } from './qb/passwordRefusal'
 import { useSessionLock } from './qb/session'
 import { useSoundSetting } from './qb/SoundSettings'
 import { GatePlaceholder } from './shell/GatePlaceholder'
@@ -292,34 +293,44 @@ function Routes() {
   if (path === '/signup') return frame(<SignUpPage />)
   if (path === '/login') {
     if (signedIn) return <Redirect to="/" />
-    const notice = lockedIdle ? 'idle' : undefined
-    const pending = pendingStep
-    // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it until
-    // the account joins by signing up with its address (Q37). Said on every step of signing in, as before 17zk: the
-    // template's footer of this page (a form's `below` is the password step's only).
-    return frame(
-      <SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? '/'} initialStep={pending?.step}
-        notice={notice} resumeStep
-        onSignedIn={(to) => {
-          pendingStep = undefined
-          lockedIdle = false
-          navigate(to, { replace: true })
-        }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
-        // Suggestion ③ and S1a: passkeys first, then the providers, the address and password last.
-        order={['passkey', 'providers', 'password']} oidcLayout="buttons" userNameLabel="email" passkey
-        // S1a (17zz42): the passkey is the filled main button, "forgot your password" in the password's label row.
-        primary="passkey" forgotPassword="field"
-        passkeyHint={t('public.passkeyHint')}
-        // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
-        // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
-        below={<TakerAccountNote />} />,
-    )
+    return frame(<SignInPage brand={brand} />)
   }
   if (!signedIn) return <Redirect to="/login" />
   return (
     <StepUpProvider {...navigation} securityPath={ACCOUNT_PATH}>
       <SignedIn path={path} />
     </StepUpProvider>
+  )
+}
+
+/**
+ * The sign-in page (board S1a). A refused password (2026-12-16; the same for everybody, never by the account) says
+ * right under the refusal that an account signed up by a mailed link has no password (index.css puts the form's
+ * `above` there), and offers the mailed link the entry has as the platform's button after the form.
+ */
+function SignInPage({ brand }: { brand: ReactNode }) {
+  const { t } = useTranslation(SPONSOR)
+  const { refused, auth } = usePasswordRefusal()
+  const notice = lockedIdle ? 'idle' : undefined
+  const pending = pendingStep
+  return (
+    <SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? '/'} initialStep={pending?.step}
+      notice={notice} resumeStep auth={auth}
+      onSignedIn={(to) => {
+        pendingStep = undefined
+        lockedIdle = false
+        navigate(to, { replace: true })
+      }} passwordResetPath="/password-reset" signInPath="/login" signUpPath="/signup" tabs
+      // Suggestion ③ and S1a: passkeys first, then the providers, the address and password last.
+      order={refused ? ['passkey', 'providers', 'password', 'emailLinkButton'] : ['passkey', 'providers', 'password']}
+      emailLink={refused} oidcLayout="buttons" userNameLabel="email" passkey
+      // S1a (17zz42): the passkey is the filled main button, "forgot your password" in the password's label row.
+      primary="passkey" forgotPassword="field"
+      passkeyHint={t('public.passkeyHint')}
+      // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
+      // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
+      above={refused ? <NoPasswordHint forgotKey="login.forgotPassword" /> : undefined}
+      below={<TakerAccountNote />} />
   )
 }
 

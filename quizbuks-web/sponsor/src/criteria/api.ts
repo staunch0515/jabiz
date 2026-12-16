@@ -161,28 +161,33 @@ export function criterionOfItem(item: CustomItem): Criterion {
         multiple: item.answerKind === 'MULTI' }
 }
 
-export const textIn = (texts: Texts | null | undefined, language: string) => pickText(texts ?? null, language).text
+/**
+ * A text of the Sponsor's own (an item's name, question, unit or option): in `language`, else in the Sponsor's own
+ * language as they wrote it (`original`, `QbSponsor.language`), never a fixed order of languages.
+ */
+export const textIn = (texts: Texts | null | undefined, language: string, original?: string | null) =>
+  pickText(texts ?? null, language, original).text
 
 /**
  * What a custom item is called on the Sponsor's pages (Q119q, board S11's 「每周喝几次茶」 / 「常买的茶」): its short name, or
  * its question while it has none in the language.
  */
-export function itemName(item: Pick<CustomItem, 'name' | 'question'>, language: string): string {
-  return textIn(item.name, language) || textIn(item.question, language)
+export function itemName(item: Pick<CustomItem, 'name' | 'question'>, language: string, original?: string | null): string {
+  return textIn(item.name, language, original) || textIn(item.question, language, original)
 }
 
-export function optionName(item: CustomItem, code: string, language: string): string {
+export function optionName(item: CustomItem, code: string, language: string, original?: string | null): string {
   const option = item.options.find((o) => o.code === code)
-  return option ? textIn(option.name, language) || code : code
+  return option ? textIn(option.name, language, original) || code : code
 }
 
 /**
  * The figures' buckets: the options, or the ranges of the breaks (`start`–`end`; the last has no end: "7 or more").
  */
-export function bucketsOf(item: CustomItem, language: string): { key: string; label: string; start?: number
-  end?: number | null }[] {
+export function bucketsOf(item: CustomItem, language: string, original?: string | null): { key: string; label: string
+  start?: number; end?: number | null }[] {
   if (item.answerKind !== 'NUMBER') {
-    return item.options.map((option) => ({ key: option.code, label: textIn(option.name, language) || option.code }))
+    return item.options.map((option) => ({ key: option.code, label: textIn(option.name, language, original) || option.code }))
   }
   const starts = [item.min ?? 0, ...item.breaks]
   return starts.map((start, i) => ({ key: `b${i}`, label: '', start,

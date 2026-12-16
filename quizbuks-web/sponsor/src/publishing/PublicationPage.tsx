@@ -395,7 +395,8 @@ function TimeSection({ publication, values }: { publication: Publication; values
 function GainSection({ publication }: { publication: Publication }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const gain = useGain(publication)
-  const text = (value: I18nText) => pickText(value, i18n.language).text
+  // In the interface language, else as the map's owner wrote it.
+  const text = (value: I18nText) => pickText(value, i18n.language, gain?.original).text
   if (gain === undefined) return <Skeleton className="h-5 w-64" />
   if (gain === null) return <p className="text-muted-foreground text-sm">{t('publishing.sectionLine.gainNone')}</p>
   return (
