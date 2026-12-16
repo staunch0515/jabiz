@@ -148,6 +148,7 @@ describe('the public page (Q119g, board S33)', () => {
     // 8199: a 「已发布」 tag; what changes do is in the title's ⓘ (company.test).
     expect(status).toHaveTextContent(/^已发布$/)
     expect(within(status).getByTestId('sponsor-page-state')).toHaveTextContent('已发布')
+    expect(within(status).getByTestId('sponsor-page-state')).toHaveClass('bg-qb-desk-ok', 'text-qb-desk-ok-foreground')
     expect(screen.getByTestId('sponsor-page-copy')).toHaveTextContent('复制主页链接')
     expect(screen.getByTestId('sponsor-page-qr')).toHaveTextContent('二维码')
     expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()

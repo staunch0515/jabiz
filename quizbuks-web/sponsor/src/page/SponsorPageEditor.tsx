@@ -774,8 +774,9 @@ function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCo
           A state other than 已发布 keeps its next step beside the tag: it says why Takers don't see the page. */}
       <p className="text-muted-foreground flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] leading-6"
         data-testid="sponsor-page-status" data-status={status}>
-        <Badge variant="secondary" className="h-[26px] rounded-full px-2.5 text-[13px] font-bold"
-          data-testid="sponsor-page-state">{t(`s33.state.${status}`)}</Badge>
+        <Badge variant="secondary" data-testid="sponsor-page-state"
+          className={cn('h-[26px] rounded-full px-2.5 text-[13px] font-bold',
+            status === 'PUBLISHED' && 'bg-qb-desk-ok text-qb-desk-ok-foreground border-transparent')}>{t(`s33.state.${status}`)}</Badge>
         {status !== 'PUBLISHED' && <span>{t(`s33.tail.${status}`).replace(/^[，,。：:]\s*/, '')}</span>}
       </p>
       <div className="flex flex-wrap items-center gap-2">
