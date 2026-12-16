@@ -217,6 +217,15 @@ describe('the start page (Q121b, board ②)', () => {
     })
   })
 
+  it('⑦c rule 2: says nobody yet in words, not 「已有 0 人获得」; none left once all are won', () => {
+    page({ ...VIEW, winners: 0 }, { achievementHolders: 0 })
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('到店兑换 · 还没有人获得 · 还剩 50 份')
+    expect(screen.getByTestId('detail-outcome-achievement-second')).toHaveTextContent('云岭茶舍（样板）颁发 · 还没有人得到')
+    cleanup()
+    page({ ...VIEW, winners: 50 })
+    expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('到店兑换 · 已有 50 人获得 · 奖品已发完')
+  })
+
   it('hides the skill point and the achievement once the node is lit, and both without a node', () => {
     page({ ...VIEW, nodeLit: true } as PublicationView)
     expect(screen.queryByTestId('detail-outcome-skills')).toBeNull()

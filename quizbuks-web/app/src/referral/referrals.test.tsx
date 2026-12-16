@@ -111,6 +111,9 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     expect(within(leaf).getByTestId('referral-link-stats')).toHaveTextContent('3 位朋友来过 · 2 位合格')
     expect(within(leaf).getByTestId('referral-link-bonus')).toHaveTextContent('你得到试饮装 1 份 × 2 · 值 200 学分')
     expect(within(snow).getByTestId('referral-link-bonus')).toHaveTextContent('你得到 20 学分')
+    // ⑦c rule 2: no 0 in a sentence; nobody come yet says so, and nothing about passing.
+    expect(within(snow).getByTestId('referral-link-stats')).toHaveTextContent('2 位朋友来过 · 1 位合格')
+    expect(within(none).getByTestId('referral-link-stats')).toHaveTextContent(/^还没有朋友来过$/)
     // Nothing earned yet: no gold line.
     expect(within(none).queryByTestId('referral-link-bonus')).toBeNull()
     expect(within(leaf).getByTestId('referral-share')).toHaveAccessibleName('分享 一片叶子背后的山 的链接')
@@ -134,6 +137,20 @@ describe('share (Q123b, ⑳ ⑳b ⑳c)', () => {
     await userEvent.click(within(snow).getByTestId('referral-share'))
     expect(share).toHaveBeenLastCalledWith({ title: '雪乡的一天怎么玩', url: `${window.location.origin}/p/${SNOW}` })
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+  })
+
+  it('⑦c ⑳: links shared but nobody came yet: 还没有朋友经你的链接来, no 0, and the links still to share', async () => {
+    server({ links: [LINKS[2]] })
+    window.history.replaceState(null, '', '/referrals')
+    render(<App />)
+    const total = await screen.findByTestId('referrals-total')
+    expect(total).toHaveTextContent(/^还没有朋友经你的链接来$/)
+    expect(total).not.toHaveTextContent(/0/)
+    const [row] = screen.getAllByTestId('referral-link-row')
+    expect(within(row).getByTestId('referral-link-stats')).toHaveTextContent(/^还没有朋友来过$/)
+    expect(within(row).getByTestId('referral-share')).toBeEnabled()
+    expect(screen.queryByTestId('referrals-empty')).toBeNull()
+    await expectAccessible()
   })
 
   it('⑳ with no link yet: 还没有分享过 and 去首页找知识问答', async () => {

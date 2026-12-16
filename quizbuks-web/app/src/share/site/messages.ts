@@ -125,7 +125,7 @@ const en = {
       achievementsLine: '{{count}} awarded here, you have {{held}}',
       achievementsNote: 'Whether from lighting a skill on any map or from your answers, every achievement counts, and any map can ask for it.',
       held: 'You have it',
-      holders: '{{count}} have it',
+      holders: '{{count}} have it', holders_zero: 'Nobody has it yet',
       how: { node: 'Light “{{name}}”', rule: 'Your answers: {{items}} at {{company}}',
         ruleAny: 'Your answers: {{items}} at any Sponsor', sinceScholar: '{{rule}} (since becoming a Taker)' },
       rule: {
@@ -277,7 +277,7 @@ const zh: typeof en = {
       achievementsLine: '颁发 {{count}} 种，你得到 {{held}} 种',
       achievementsNote: '点亮哪张图的技能点得到的、按答题记录得到的都算，都可以是任何一张图的条件。',
       held: '你已得到',
-      holders: '{{count}} 人得到',
+      holders: '{{count}} 人得到', holders_zero: '还没有人得到',
       how: { node: '点亮「{{name}}」', rule: '答题记录：在{{company}}{{items}}',
         ruleAny: '答题记录：在任何发起方{{items}}', sinceScholar: '{{rule}}（成为学者之后）' },
       rule: {
@@ -429,7 +429,7 @@ const ja: typeof en = {
       achievementsLine: '{{count}} 種を授与、あなたは {{held}} 種',
       achievementsNote: 'どのマップのスキル点灯で得たものも、回答記録で得たものも数え、どのマップの条件にもなります。',
       held: '取得済み',
-      holders: '{{count}} 人が取得',
+      holders: '{{count}} 人が取得', holders_zero: 'まだ取得した人はいません',
       how: { node: '「{{name}}」を点灯', rule: '回答記録：{{company}}で{{items}}',
         ruleAny: '回答記録：どの主催者でも{{items}}', sinceScholar: '{{rule}}（テイカーになってから）' },
       rule: {

@@ -144,8 +144,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   linkSponsor?: boolean
   /** Q63: whether the video leading the page starts by itself (the app's start page; not the console's preview). */
   autoplay?: boolean
-  /** Q65: the app's own place for the leading video (its one player, carried over from the home's card). */
-  video?: (player: string, title: string) => ReactNode
+  /**
+   * Q65: the app's own place for the leading video (its one player, carried over from the home's card). `card`: it is
+   * the card's video, perhaps the language shown's own version of it (`leadVideo`).
+   */
+  video?: (player: string, title: string, lead: { card: boolean }) => ReactNode
   /** The time the line counts from (the page's; by default the device's). */
   now?: number
   /** The "···" button at the end of the author row (the App's menu). */
@@ -164,12 +167,13 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const language = i18n.language
   const sponsor = p.sponsorCompany ?? p.sponsorName
   const survey = p.kind === 'SURVEY'
-  const found = leadVideo(p.materials, p.video ?? null)
+  const found = leadVideo(p.materials, p.video ?? null, p.videoShared)
   // F-S15: a video file that failed to play does not lead the page: the cover does, the file stays in the materials.
   const leadFailed = useVideoFailed(found?.player)
   const lead = leadFailed ? null : found
-  // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page.
-  const vertical = !!lead && p.videoVertical === true && lead.player === p.video
+  // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page (in the
+  // language shown, its own version of the same material: the author marks the material, not each language's link).
+  const vertical = !!lead && p.videoVertical === true && lead.card
   const leadTitle = lead?.material?.title ?? t('feed.videoTitle', { name: p.name })
   // T5: without a video, a cover or any other material the block and its divider are left out (no empty band, ②).
   const leadNo = lead?.material?.no
@@ -401,7 +405,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
               vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
               data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
               {lead
-                ? video ? video(lead.player, leadTitle)
+                ? video ? video(lead.player, leadTitle, { card: lead.card })
                   : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
                 : <FileImage fileId={p.cover!} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />}
             </div>
