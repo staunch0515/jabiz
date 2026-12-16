@@ -71,18 +71,20 @@ export interface SponsorChoice {
   contactName: string | null
 }
 
-/** How many approved sponsors the form offers at most, by company name. */
-export const SPONSOR_CHOICES = 200
+const toSponsorChoice = (row: Row): SponsorChoice => ({ userId: String(row.userId ?? ''), company: str(row.company),
+  contactName: str(row.contactName) })
 
-/** The approved sponsors, by company name (`qb.admin.sponsors`, which finance reads). */
-export async function readApprovedSponsors(): Promise<SponsorChoice[]> {
+/**
+ * The first sponsors (approved ones, unless `approvedOnly` is false) matching what was typed: a company or contact containing it, or the address or user id
+ * itself (`qb.admin.sponsors`, which finance reads). There may be millions, so the form never lists them all.
+ */
+export async function searchSponsors(q: string, limit: number, approvedOnly = true): Promise<SponsorChoice[]> {
   const page = await runQuery<Row>(TEMPLATE.sponsors, {
-    filters: [{ field: 'reviewStatus', op: 'eq', value: 'APPROVED' }],
+    params: { q: q.trim() || null, reviewStatus: approvedOnly ? 'APPROVED' : null },
     sorts: [{ field: 'company', asc: true }],
-    limit: SPONSOR_CHOICES,
+    limit,
   })
-  return page.items.map((row) => ({ userId: String(row.userId ?? ''), company: str(row.company),
-    contactName: str(row.contactName) }))
+  return page.items.map(toSponsorChoice)
 }
 
 /**

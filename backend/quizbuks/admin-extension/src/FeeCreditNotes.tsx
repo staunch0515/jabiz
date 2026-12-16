@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { DataTable, EXTENSION_NAMESPACE, UserName, type ColumnDef } from '@jabiz/admin'
+import { useSponsorFilter } from './sponsor-filter'
 import { EmptyState, LoadFailed } from './components'
 import { CREDIT_NOTE_REASONS, FEES_KEY, readFeeCreditNotes, type FeeCreditNote } from './fee-api'
 import { money, usePaged, usePoints, when } from './hooks'
@@ -26,8 +27,9 @@ export function FeeCreditNotes({ operator = false }: { operator?: boolean }) {
   // F-M14b: the reconciliation page links one note by its number (headquarters' list only).
   const [search] = useSearchParams()
   const linkedNo = operator ? null : search.get('creditNoteNo')
+  const sponsor = useSponsorFilter('fee-credit-note-sponsor')
   const more = useMoreFilters([
-    { kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') },
+    ...(sponsor.fallback ? [{ kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') } as const] : []),
     ...(operator ? [] : [{ kind: 'eq', name: 'operatorId', label: t('fee.creditNotes.operator') } as const,
       { kind: 'eq', name: 'creditNoteNo', label: t('fee.creditNotes.number'), upper: true } as const]),
     { kind: 'eq', name: 'chargeId', label: t('fee.creditNotes.charge') },
@@ -36,8 +38,8 @@ export function FeeCreditNotes({ operator = false }: { operator?: boolean }) {
       options: CREDIT_NOTE_REASONS.map((value) => ({ value, label: t(`fee.creditNotes.reasons.${value}`) })) },
     { kind: 'time', name: 'issuedAt', label: t('fee.issuedAt') },
   ], 'fee-credit-note-filters', linkedNo ? { creditNoteNo: linkedNo } : {})
-  const { query, table, sortable } = usePaged([...FEES_KEY, 'credit-notes', operator, more.filters],
-    (offset, limit, sorts) => readFeeCreditNotes(operator, offset, limit, sorts, more.filters), true, SORTS)
+  const { query, table, sortable } = usePaged([...FEES_KEY, 'credit-notes', operator, [...sponsor.filters, ...more.filters]],
+    (offset, limit, sorts) => readFeeCreditNotes(operator, offset, limit, sorts, [...sponsor.filters, ...more.filters]), true, SORTS)
   const columns = useMemo<ColumnDef<FeeCreditNote, unknown>[]>(() => [
     { id: 'issuedAt', header: t('fee.issuedAt'), cell: ({ row }) => when(row.original.issuedAt) },
     { id: 'creditNoteNo', header: t('fee.creditNotes.number'),
@@ -86,6 +88,7 @@ export function FeeCreditNotes({ operator = false }: { operator?: boolean }) {
   return (
     <div className="flex flex-col gap-4" data-testid="fee-credit-notes">
       <p className="text-muted-foreground text-sm">{t(operator ? 'fee.creditNotes.operatorHint' : 'fee.creditNotes.hint')}</p>
+      {sponsor.bar}
       {more.bar}
       {query.isError
         ? <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
