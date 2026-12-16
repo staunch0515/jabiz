@@ -543,13 +543,22 @@ public final class MessageProcesses {
             String name = com.jabiz.quizbuks.publishing.PublicationLanguages.textIn(card, locale.getLanguage(),
                 com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME);
             return name == null ? String.valueOf((Object) card.get("prizeName")) : name;
-        } : MessageTexts.Value.of(prizeOf(prize.get("description")));
+        } : described(prize);
     }
 
     /**
      * A prize named by what the Sponsor wrote of it: its first sentence ("古树普洱试饮装 1 份", walk 12-08: the rest of
      * the description is not the prize's name), the whole of it when it has no first sentence, empty when nothing.
      */
+    /**
+     * A prize by what the Sponsor wrote of it, in each recipient's language: its frozen translation, else as written
+     * (2026-12-16, every text a Taker sees).
+     */
+    static MessageTexts.Value described(EntityInstance prize) {
+        return locale -> prizeOf(com.jabiz.quizbuks.content.QbTexts.in(prize.get("descriptionTranslations"), null,
+            locale.getLanguage(), prize.get("description")));
+    }
+
     static String prizeOf(Object description) {
         String name = MessageTexts.prizeName(description);
         return name != null ? name : description == null ? "" : String.valueOf(description).strip();
@@ -651,10 +660,15 @@ public final class MessageProcesses {
         MessageTexts.Value yen = MessageTexts.yen(amount);
         com.jabiz.quizbuks.publishing.ReferralPolicy policy = card == null ? null
             : com.jabiz.quizbuks.publishing.ReferralPolicy.fromJson(card.get("referral"));
-        String prize = MessageTexts.prizeName(policy == null ? null : policy.description());
-        MessageTexts.Value named = prize != null ? MessageTexts.Value.of(prize) : texts.message("qb.referral.prize");
-        return locale -> template.apply(locale).replace("{amount}", kudos.apply(locale))
-            .replace("{yen}", yen.apply(locale)).replace("{prize}", named.apply(locale));
+        MessageTexts.Value unnamed = texts.message("qb.referral.prize");
+        return locale -> {
+            // The referral's description in the recipient's language, else as the Sponsor wrote it (2026-12-16).
+            String prize = MessageTexts.prizeName(policy == null ? null : com.jabiz.quizbuks.content.QbTexts.in(
+                card.get("translations"), com.jabiz.quizbuks.publishing.PublicationLanguages.REFERRAL_DESCRIPTION,
+                locale.getLanguage(), policy.description()));
+            return template.apply(locale).replace("{amount}", kudos.apply(locale))
+                .replace("{yen}", yen.apply(locale)).replace("{prize}", prize != null ? prize : unnamed.apply(locale));
+        };
     }
 
     /**

@@ -2,14 +2,33 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { textIn } from '../criteria/api'
 import { runQuery } from '@jabiz/client'
-import { criterionOf, readPlatformAchievements, type Condition } from '../qb/audience'
+import { criterionOf, type Condition } from '../qb/audience'
 import { AUDIENCE } from '../qb/ids'
 import { cityName, cityOfKey } from '../qb/cities'
 import { QB } from '../qb/messages'
 import { SPONSOR } from '../messages'
+import { useMySponsor } from '../profile/api'
 
 /** The query of the platform's achievements (`qb.sponsor.platform-achievements`), shared by the editor and the lines. */
 export const PLATFORM_ACHIEVEMENTS_QUERY = ['audience', 'platform-achievements'] as const
+
+/**
+ * Q119r: an achievement of the platform a condition 「有平台的某个成就」 may name: its names by language and the language
+ * the official Sponsor wrote them in (`original`, the three languages), what a name is shown in when it has none in the
+ * interface language.
+ */
+export interface PlatformAchievement {
+  achievementId: string
+  name: Record<string, string>
+  original: string | null
+}
+
+/** The platform's achievements in use (the official Sponsor's); none while headquarters name no official Sponsor. */
+export async function readPlatformAchievements(): Promise<PlatformAchievement[]> {
+  return (await runQuery<Record<string, unknown>>(AUDIENCE.platformAchievements, { params: {}, limit: 1000 })).items
+    .map((row) => ({ achievementId: String(row.achievementId), name: json(row.name) ?? {},
+      original: row.original == null ? null : String(row.original) }))
+}
 
 /** Q119r: the platform's achievements, read once while `enabled` (a condition names them, or a line may). */
 export function usePlatformAchievements(enabled: boolean) {
@@ -75,9 +94,12 @@ export function inHereOrder(key: string, options: readonly string[], values: rea
   return [...options].sort((a, b) => (place.get(a) ?? Infinity) - (place.get(b) ?? Infinity))
 }
 
-/** A value's name in the page's language. */
-export const hereName = (value: HereValue, lang: string) =>
-  typeof value.name === 'string' ? value.name : textIn(value.name, lang)
+/**
+ * A value's name in the page's language, else as the Sponsor wrote it: the values are all their own, `original` their
+ * language (`QbSponsor.language`).
+ */
+export const hereName = (value: HereValue, lang: string, original?: string | null) =>
+  typeof value.name === 'string' ? value.name : textIn(value.name, lang, original)
 
 /**
  * Q119r: how a built-in condition's values read, the same in the builder's chips, the closed section's line and the
@@ -90,6 +112,7 @@ export function useBuiltInValues(enabled = true, hereEnabled = enabled) {
   const lang = i18n.language
   const achievements = usePlatformAchievements(enabled)
   const here = useHereValues(hereEnabled)
+  const own = useMySponsor().data?.language ?? null
   const option = (key: string, code: string) => {
     if (key === 'city') {
       const city = cityOfKey(code)
@@ -97,11 +120,11 @@ export function useBuiltInValues(enabled = true, hereEnabled = enabled) {
     }
     if (key === 'platformAchievement') {
       const found = achievements.data?.find((a) => a.achievementId === code)
-      return (found && textIn(found.name, lang)) || '…'
+      return (found && textIn(found.name, lang, found.original)) || '…'
     }
     if (HERE_KIND[key]) {
       const found = here.data?.find((value) => value.kind === HERE_KIND[key] && value.id === code)
-      return (found && hereName(found, lang)) || '…'
+      return (found && hereName(found, lang, own)) || '…'
     }
     return tQb(`audience.${key}Options.${code}`)
   }

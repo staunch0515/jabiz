@@ -21,7 +21,7 @@ import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { LazyImage } from '../qb/view/LazyImage'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { Link } from '../qb/router'
 import { formatWhen } from '../qb/when'
 import { useClaimHead, useHideNav } from '../frame/Header'
@@ -264,7 +264,7 @@ function AboutCard({ message }: { message: ThreadMessage }) {
         <span className="relative h-8 w-14 shrink-0 overflow-hidden rounded-[6px]">
           {message.cover
             ? <LazyImage fileId={message.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
-            : <CoverPlaceholder seed={message.publicationId} className="absolute inset-0 size-full" />}
+            : <CoverBlank className="absolute inset-0 size-full" />}
         </span>
         <span className="text-muted-foreground min-w-0 truncate text-[13px]">
           {t('conversation.list.about', { name: message.publicationName })}</span>

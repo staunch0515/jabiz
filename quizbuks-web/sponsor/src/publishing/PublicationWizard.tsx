@@ -108,7 +108,7 @@ import { PublicationTopicsField } from '../topics/PublicationTopicsField'
 import { setPublicationSharedVideo } from '../sharedvideos/api'
 import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
-import { readBindableNodes } from '../qb/tree/api'
+import { bindableOriginal, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
@@ -1184,7 +1184,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     points,
     fullScore,
     missing,
-    node: node ? { tree: node.treeName, name: node.name } : null,
+    // A map's names as its owner wrote them: the platform's and an operator's copy in its language, the Sponsor's own in
+    // theirs (bindableOriginal, as NodeField).
+    node: node ? { tree: node.treeName, name: node.name,
+      original: bindableOriginal(node, sponsor.data?.language) } : null,
     waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
     conditions: form.audience === 'PUBLIC' ? conditions : [],
     conditionLine,

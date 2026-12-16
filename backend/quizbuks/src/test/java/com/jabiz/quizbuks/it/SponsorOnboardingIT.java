@@ -323,6 +323,28 @@ class SponsorOnboardingIT extends AccountItSupport {
             .containsExactly(AccountCodes.SPONSOR_ALREADY_APPROVED);
     }
 
+    /**
+     * The owner 2026-12-16: the fee and credit dialogs find a sponsor by what is typed (there may be millions): an
+     * approved sponsor whose company or contact contains it, or whose address or user id it is; never one still waiting.
+     */
+    @Test
+    void theSponsorPickerFindsApprovedSponsorsByWhatIsTyped() {
+        String company = unique("Kumo Tea");
+        String approved = approvedSponsor("kumo", company);
+        String waiting = newSponsor("kumo-wait");
+        run("QB_SPONSOR_APPLY", tokenOf(waiting, QbRoles.SPONSOR), application("Sara", company));
+        String email = (String) query("SELECT email FROM sec_user_version WHERE user_id = ?::uuid ORDER BY version_no DESC",
+            approved).getFirst().get("email");
+        String reader = tokenOf("reader", QbRoles.ADMIN_CONTENT);
+        for (String q : List.of(company.substring(2, 10).toLowerCase(), email.toUpperCase(), approved)) {
+            assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", q, "reviewStatus", "APPROVED"))))
+                .as(q).extracting(row -> row.get("userId")).containsExactly(approved);
+        }
+        // Part of an address is not enough: an address is matched whole.
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", email.substring(0, 6),
+            "reviewStatus", "APPROVED")))).extracting(row -> row.get("userId")).doesNotContain(approved);
+    }
+
     /** An approved sponsor, as their own session sees them. */
     private String approvedSponsor(String name, String company) {
         String userId = newSponsor(name);

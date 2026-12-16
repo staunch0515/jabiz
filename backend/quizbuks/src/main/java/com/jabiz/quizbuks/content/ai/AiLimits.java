@@ -16,7 +16,8 @@ import java.util.Map;
  * both pass a limit only one fits in. Days and months are the deployment's zone's ({@code jabiz.fiscal-year-zone}).
  * <ul>
  *   <li>at most {@value AiQuestionsJob#MAX_OPEN} unfinished jobs per sponsor (cancelled ones count until the provider
- *       is done with them), one per quiz;</li>
+ *       is done with them), one per quiz; the jobs the platform starts and pays for in the sponsor's name
+ *       ({@link QbAi#platformPaid}) are not the sponsor's and count neither here nor in the day's requests;</li>
  *   <li>at most {@code qb.ai.sponsor.daily-jobs} requests a day;</li>
  *   <li>the month's tokens, plus what the unfinished jobs and this one may use ({@link #estimate}), within
  *       {@code qb.ai.sponsor.monthly-tokens};</li>

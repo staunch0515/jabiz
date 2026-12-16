@@ -6,7 +6,7 @@ import { EmptyState } from '../../frame/EmptyState'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { brandNameIn } from '../../qb/sponsorShown'
-import { CoverPlaceholder } from '../../qb/Illustrations'
+import { CoverBlank } from '../../qb/view/CoverBlank'
 import { Link } from '../../qb/router'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { readSponsorContrib, type SponsorContrib } from './api'
@@ -170,7 +170,7 @@ function Top({ handle, contrib }: { handle: string; contrib: SponsorContrib }) {
               <span className="bg-muted relative h-[40px] w-[72px] shrink-0 overflow-hidden rounded-[10px]">
                 {p.cover
                   ? <LazyImage fileId={p.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
-                  : <CoverPlaceholder seed={p.publicationId} className="absolute inset-0 size-full" />}
+                  : <CoverBlank className="absolute inset-0 size-full" />}
               </span>
               <span className="border-border flex min-w-0 flex-1 flex-col gap-0.5 border-b pb-2.5">
                 <span className="truncate text-[15px] font-bold">{p.name}</span>

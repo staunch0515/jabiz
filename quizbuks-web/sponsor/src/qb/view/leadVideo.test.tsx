@@ -47,6 +47,12 @@ describe('leadVideo', () => {
     expect(leadVideo(materials, videoPlayer(SHARED))).toEqual({ material: null, player: videoPlayer(SHARED), card: true })
   })
 
+  it('with the card\'s video already the language shown\'s (the queries choose it, later 2026-12-16), leads with it as the card\'s', () => {
+    const lead = leadVideo(shownIn(JA, '日语'), videoPlayer(JA), false)
+    expect(lead).toMatchObject({ player: videoPlayer(JA), card: true })
+    expect(lead?.material?.no).toBe(2)
+  })
+
   it('without a card video leads with the materials\' first, not as the card\'s', () => {
     expect(leadVideo(shownIn(JA, '日语'), null, false)).toMatchObject({ player: videoPlayer(JA), card: false })
   })
@@ -72,6 +78,12 @@ const players = () => [
 ]
 
 describe('the start page\'s video (2026-12-16)', () => {
+  it('with the Japanese video from the query, plays it once as the card\'s (the home played the same)', () => {
+    page({ video: videoPlayer(JA), videoShared: false, materials: shownIn(JA, '日语') })
+    expect(within(screen.getByTestId('detail-hero')).getByTestId('video')).toHaveAttribute('data-card', 'true')
+    expect(players()).toEqual([videoPlayer(JA)])
+  })
+
   it('shown in Japanese, leads with the Japanese video once and does not list it again', () => {
     page({ video: videoPlayer(ZH), videoShared: false, materials: shownIn(JA, '日语') })
     const hero = screen.getByTestId('detail-hero')

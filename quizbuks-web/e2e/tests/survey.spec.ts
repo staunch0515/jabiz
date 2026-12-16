@@ -64,7 +64,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page).toHaveURL(/\/sponsor\/home$/)
     await openArea(page, 'quizzes')
-    await page.getByTestId('new-quiz').click()
+    // S8e: with no quiz yet the head has no 新建; the empty card's button starts one.
+    await page.getByTestId('new-quiz').or(page.getByTestId('quizzes-empty-new')).click()
     await page.getByTestId('new-quiz-title').fill(title)
     await page.getByTestId('new-quiz-kind-SURVEY').click()
     await expectAccessible(page, at('sponsor new survey'))

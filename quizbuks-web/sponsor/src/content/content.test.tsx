@@ -368,13 +368,22 @@ describe('the quiz list', () => {
       await waitFor(() => expect(processCalls('QB_QUIZ_DELETE')).toEqual([{ quizId: 'q1', baseRevision: 7 }]))
     })
 
-  it('shows an illustrated empty state when the Sponsor has no quiz yet (Q32)', async () => {
+  it('says there is no quiz yet in words, with one button that starts one and no picture (⑦c, 2026-12-16)', async () => {
     server({ noQuizzes: true })
     window.history.replaceState(null, '', '/quizzes')
     render(<App />)
     const empty = await screen.findByTestId('quizzes-empty')
-    expect(empty).toHaveTextContent('No quizzes yet')
-    expect(empty.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(empty).getByTestId('empty-title')).toHaveTextContent(/^No quizzes yet\.$/)
+    expect(within(empty).getByTestId('empty-text')).toHaveTextContent(
+      'Once you write its questions and save it as a version, it shows here and you can publish with it.')
+    expect(empty.querySelector('svg, img')).toBeNull()
+    // S8e: the head keeps only 导入; no chips and no search while there is nothing to filter.
+    expect(screen.getByTestId('quiz-import')).toBeVisible()
+    expect(screen.queryByTestId('new-quiz')).toBeNull()
+    expect(screen.queryByTestId('quiz-search')).toBeNull()
+    expect(screen.queryByTestId('quiz-filter')).toBeNull()
+    await userEvent.click(within(empty).getByTestId('quizzes-empty-new'))
+    expect(await screen.findByTestId('new-quiz-dialog')).toBeVisible()
   })
 
   it('writes a new quiz in the language the Sponsor picks (Q59a)', async () => {
