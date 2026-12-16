@@ -82,13 +82,14 @@ export function InfoTip({ label, children, testId, className, tone }: {
         data-testid={testId ? `${testId}-bubble` : undefined} data-tip-tone={tone}
         // A press on the ⓘ itself is its own toggle, not a press elsewhere.
         onPointerDownOutside={(event) => { if (trigger.current?.contains(event.target as Node)) event.preventDefault() }}
-        // The S0i pair; S0i draws no point, so the Tooltip's arrow (the span around an svg) is hidden.
+        // The S0i pair; S0i draws no point, so the Tooltip's arrow (the span around an svg) is hidden. The words sit in
+        // their own block, so that a line of them with an icon (「👁 学者在这里看到…」) is not taken for the arrow.
         className={cn('bg-qb-desk-tip text-qb-desk-tip-foreground [&>span:has(>svg)]:hidden',
           // `text-wrap` (not an arbitrary property) so that tailwind-merge drops the Tooltip's `text-balance`: a
           // balanced bubble broke its lines early and left the right side empty (prototype check, 4277).
           'max-w-[320px] rounded-[10px] px-3 py-2.5 text-[13px] leading-[1.6] font-normal text-wrap',
           'shadow-[0_6px_20px_rgb(0_0_0/0.18)] dark:shadow-[0_6px_20px_rgb(0_0_0/0.4)]')}>
-        {children}
+        <span className="block" data-slot="info-tip-text">{children}</span>
       </TooltipContent>
     </Tooltip>
   )

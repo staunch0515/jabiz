@@ -152,3 +152,15 @@ describe('beside a field\'s name (prototype check, 4277)', () => {
     expect(screen.getByTestId('tip-name')).toHaveClass('-my-0.5', 'size-[18px]')
   })
 })
+
+describe('a line with an icon in the bubble (prototype check, 4277: 「👁 学者在这里看到…」)', () => {
+  it('is shown: only the Tooltip\'s arrow is hidden', async () => {
+    render(<p>封面<InfoTip label="封面" testId="tip-icon">JPEG 或 PNG。<span data-testid="eye-line"><svg aria-hidden />学者在这里看到</span></InfoTip></p>)
+    act(() => screen.getByTestId('tip-icon').focus())
+    const bubble = await screen.findByTestId('tip-icon-bubble')
+    const line = bubble.querySelector('[data-testid="eye-line"]')!
+    expect(line.parentElement).toHaveAttribute('data-slot', 'info-tip-text')
+    expect(line.parentElement!.parentElement).toBe(bubble)
+    act(() => screen.getByTestId('tip-icon').blur())
+  })
+})
