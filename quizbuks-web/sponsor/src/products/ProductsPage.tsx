@@ -147,6 +147,7 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   const max = limit.data ?? null
   const list = products.data ?? []
   const full = max != null && list.length >= max
+  const fullId = useId()
   const [chosenId, setChosenId] = useState<string | 'new' | null>(adding ? 'new' : null)
   const [dragging, setDragging] = useState<number | null>(null)
   // An id rather than a ref: `choose` is handed to the header while rendering.
@@ -199,9 +200,15 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
       <AreaPageHeader title={t('products.board.title')} description={t('products.board.intro')}
         // Board S29b: 添加商品 at the head's right, at every width (no floating button at 390).
         actions={(
-          <Button className="rounded-full" data-testid="product-add" disabled={full} onClick={() => choose('new')}>
-            <Plus aria-hidden />{t('products.board.add')}
-          </Button>
+          <div className="flex items-center gap-3">
+            {/* The limit reached: said beside the disabled button, not in an ⓘ (it blocks the action). */}
+            {full && <span id={fullId} className="text-muted-foreground text-sm" data-testid="products-full">
+              {t('products.full', { max })}</span>}
+            <Button className="rounded-full" data-testid="product-add" disabled={full}
+              aria-describedby={full ? fullId : undefined} onClick={() => choose('new')}>
+              <Plus aria-hidden />{t('products.board.add')}
+            </Button>
+          </div>
         )} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">

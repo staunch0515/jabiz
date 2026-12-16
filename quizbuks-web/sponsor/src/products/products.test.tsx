@@ -282,6 +282,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     render(<App />)
     await waitFor(() => expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 2'))
     expect(screen.getByTestId('product-add')).toBeDisabled()
+    // Said beside the disabled button, directly (a blocking hint, not an ⓘ).
+    expect(screen.getByTestId('products-full')).toHaveTextContent('Up to 2 · full')
+    expect(screen.getByTestId('product-add')).toHaveAccessibleDescription('Up to 2 · full')
     await expectAccessible()
     expect(calls('QB_PRODUCT_PLACEMENT_SET')).toEqual([])
   })
@@ -293,6 +296,7 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     expect(await screen.findAllByTestId('product')).toHaveLength(2)
     await waitFor(() => expect(screen.getByTestId('products-count')).toHaveTextContent('2 products'))
     expect(screen.getByTestId('product-add')).toBeEnabled()
+    expect(screen.queryByTestId('products-full')).not.toBeInTheDocument()
   })
 
   it('are read a page at a time, all of them', async () => {
