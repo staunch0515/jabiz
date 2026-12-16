@@ -397,7 +397,9 @@ SELECT
     qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', dl.lang,
              c.{{QbPublicationCard.prizeName}}) AS prizeName,
     -- P25 (board ②): the series and issue under the sponsor's name, "一叶一山 · 第 3 期" (none: the slogan).
-    c.{{QbPublicationCard.series}}         AS series,
+    -- In the language shown, else as the Sponsor wrote it (2026-12-16).
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'series', dl.lang,
+             c.{{QbPublicationCard.series}}) AS series,
     c.{{QbPublicationCard.issueNo}}        AS issueNo,
     c.{{QbPublicationCard.digitalDelivery}} AS digitalDelivery,
     qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'digitalDescription', dl.lang,

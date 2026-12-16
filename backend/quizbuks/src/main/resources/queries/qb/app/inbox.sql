@@ -46,6 +46,7 @@ results:
   category:      { kind: { type: text, maxLength: 10 } }
   kind:          { kind: { type: text, maxLength: 30 } }
   sender:        { kind: { type: text, maxLength: 10 } }
+  original:      { kind: { type: text, maxLength: 5 } }
   sponsorName:   { from: QbSponsor.company }
   sponsorAvatar: { from: QbSponsor.avatar }
   sponsorHandle: { from: QbSponsorPage.handle }
@@ -103,6 +104,9 @@ items AS (
                   ELSE m.{{QbMessage.type}} END AS varchar(10)) AS category,
         CAST(m.{{QbMessage.kind}} AS varchar(30)) AS kind,
         CAST(NULL AS varchar(10))                 AS sender,
+        -- original: the language the title and text were written in (2026-12-16), for the app's pickText: the system's
+        -- messages and the platform's announcements in zh (QbTexts.PLATFORM_ORIGINAL), a Sponsor's notice in the Sponsor's.
+        CAST('zh' AS varchar(5))                  AS original,
         CAST(NULL AS varchar(200))                AS sponsor_name,
         -- Q113d-1: the notification's picture (a sponsor's notice only).
         CAST(NULL AS uuid)                        AS sponsor_avatar,
@@ -129,6 +133,8 @@ items AS (
         CAST(CASE WHEN f.{{QbBroadcastFeed.type}} = 'PROMO' THEN 'PROMO' ELSE 'SYSTEM' END AS varchar(10)),
         CAST(NULL AS varchar(30)),
         CAST(f.{{QbBroadcastFeed.senderKind}} AS varchar(10)),
+        CAST(CASE WHEN f.{{QbBroadcastFeed.senderKind}} = 'SPONSOR' THEN coalesce(sp.{{QbSponsor.language}}, 'zh')
+             ELSE 'zh' END AS varchar(5)),
         CAST(CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
              ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
                  sp.{{QbSponsor.company}}) END AS varchar(200)),
@@ -228,6 +234,7 @@ SELECT
     i.category       AS category,
     i.kind           AS kind,
     i.sender         AS sender,
+    i.original       AS original,
     -- Q121d (⑪): a message about a Sponsor's prize or a Sponsor's reply comes from that Sponsor, as the board draws it
     -- (the publication's Sponsor, whom the quiz already shows: nobody else's data).
     CASE WHEN i.item_kind = 'MESSAGE' AND msp.{{QbSponsor.userId}} IS NOT NULL
@@ -285,11 +292,11 @@ WHERE coalesce(CAST(:enabled AS boolean), true)
   AND (CAST(:itemKind AS text) IS NULL OR i.item_kind = CAST(:itemKind AS text))
   AND (CAST(:itemId AS text) IS NULL OR i.item_id = CAST(:itemId AS text))
   -- 2026-12-14: the search is in the texts as the caller reads them (qb_text, as the app's pickText: their interface
-  -- language, :__language of 17zz61, else the first written) and, as before, in English. :lang is accepted from
+  -- language, :__language of 17zz61, else the author's original) and, as before, in English. :lang is accepted from
   -- clients still sending it, and not read.
   AND (CAST(:lang AS text) IS NULL OR CAST(:lang AS text) IS NOT NULL)
   AND (CAST(:q AS text) IS NULL
-       OR strpos(lower(coalesce(qb_text(i.title, :__language, CAST(NULL AS text)), '')), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(qb_text(i.body, :__language, CAST(NULL AS text)), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(i.title, :__language, i.original), '')), lower(CAST(:q AS text))) > 0
+       OR strpos(lower(coalesce(qb_text(i.body, :__language, i.original), '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(i.title ->> 'en', '')), lower(CAST(:q AS text))) > 0
        OR strpos(lower(coalesce(i.body ->> 'en', '')), lower(CAST(:q AS text))) > 0)

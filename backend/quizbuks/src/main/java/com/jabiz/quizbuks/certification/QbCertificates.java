@@ -90,6 +90,9 @@ public final class QbCertificates {
         eb.field("certificateNames", f -> f.physicalColumn("certificate_names").immutable(true)
             .apply(I18nText.of(QbTrees.NAME_LENGTH)));
         eb.field("issuerName", f -> f.physicalColumn("issuer_name").immutable(true).asText(200));
+        // The issuer in the other languages when issued ({language: text}; 2026-12-16): shown in the reader's
+        // language through qb_text, else issuerName. None on certificates issued before.
+        eb.field("issuerNames", f -> f.physicalColumn("issuer_names").immutable(true).asText(2000));
         // The one thing the holder changes: whether the verify page shows the certificate (the key is not listed anywhere).
         eb.field("shared", f -> f.physicalColumn("shared").required(true).asBool());
         // The PDF's document run, set when the holder issues it by their first download.

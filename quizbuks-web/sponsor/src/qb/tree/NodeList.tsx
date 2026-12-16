@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { appPublicationPath } from '../page'
 import type { FeedCard } from '../play'
+import { joinList } from '../lists'
 import { Link } from '../router'
 import { StateIcon } from './NodeGlyph'
 import { useSay } from './say'
@@ -85,12 +86,12 @@ function NodeRow({ skill, map, card, upcoming, onOpen }: {
   upcoming: UpcomingIssue | null
   onOpen: (nodeId: string) => void
 }) {
-  const { say, text } = useSay()
+  const { say, text, language } = useSay()
   const name = text(skill.node.name)
   const line = summary(skill, map.nodes, card?.name ?? null, upcoming)
   const [lead, ...rest] = line
   const said = skill.state === 'MISSING' && lead
-    ? say(lead) + rest.map(say).join('、')
+    ? say(lead) + joinList(rest.map(say), language)
     : line.map(say).join(' · ')
   return (
     <div className="flex min-h-14 items-center gap-3 px-3.5" data-testid="node-row" data-node={skill.node.nodeId}

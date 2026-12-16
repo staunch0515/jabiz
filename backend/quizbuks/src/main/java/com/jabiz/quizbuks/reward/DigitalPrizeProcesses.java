@@ -166,7 +166,9 @@ public final class DigitalPrizeProcesses {
                         write(ctx, prize, Map.of("openedAt", ctx.opTime()));
                         openedAt = ctx.opTime();
                     }
-                    ctx.put(OUTPUT, new OpenOutput(uuid(prize.id()), prize.get("status"), prize.get("description"),
+                    ctx.put(OUTPUT, new OpenOutput(uuid(prize.id()), prize.get("status"),
+                        // In the Taker's interface language, else as the Sponsor wrote it (2026-12-16).
+                        com.jabiz.quizbuks.play.AttemptResults.description(prize, com.jabiz.quizbuks.play.AttemptResults.reader(ctx)),
                         ctx.get(CONTENT, String.class), openedAt));
                 });
         });
