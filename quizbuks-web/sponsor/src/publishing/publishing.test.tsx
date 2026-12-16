@@ -1583,7 +1583,7 @@ describe('digital prizes (Q33)', () => {
       ['賞品名', '使い方（任意）', '受け取り場所と説明'], ['Prize name', 'How to use (optional)', 'Where to collect and details']])
     expect(publishingZh.publishing.field.digitalDescriptionHint).toBe('怎么使用、有效期、使用限制（最多 {{max}} 个字符）。学者在答题前看到；'
       + '获奖者与码一起看到。不填则只显示奖品名称。')
-    expect(publishingZh.publishing.field.redeemDescriptionHint).toBe('在哪里、何时领取，以及使用限制')
+    expect(publishingZh.publishing.field.redeemDescriptionHint).toBe('在哪里、何时领取，以及使用限制（最多 {{max}} 个字符）。学者在答题前看到。')
     expect(publishingZh.publishing.field.digitalContent).toBe('每位获奖者得到的码或链接')
 
     // A digital prize saved with its name and no how-to-use text: nothing is asked of it, it is sent as none.
@@ -1623,10 +1623,10 @@ describe('digital prizes (Q33)', () => {
     expect(redeem).toHaveAccessibleName('Where to collect and details')
     // S0i: the hint and why it is required are behind the ⓘ after its name.
     const tip = fieldTipText(redeem)
-    expect(tip).toMatch(/Where and when to collect it, and any limits on its use.*It is collected in person, so where must be written: this field is required\./)
+    // Board 4277 (S11): one paragraph, the length and where Takers read it, then why it is required.
+    expect(tip).toBe('Where and when to collect it, and any limits on its use (up to 500 characters). Takers read this '
+      + 'before answering. It is collected in person, so where must be written: this field is required.')
     expect(document.querySelectorAll('[data-testid$="-redeem-required"]')).toHaveLength(1)
-    // The prototype review of #1129: no length in the hint (the box itself limits it) and no "takers see it here" line.
-    expect(tip).not.toMatch(/characters|Takers read/)
     expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
     expect(publishingZh.publishing.field.redeemDescriptionNote).toBe('现场领取必须写地点，所以这一栏必填。')
   })

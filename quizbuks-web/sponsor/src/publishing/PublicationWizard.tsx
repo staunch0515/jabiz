@@ -224,7 +224,8 @@ function Field({ id, label, hint, note, required = false, problem, shown, childr
           S11 (4277): where Takers see it too. */}
       {hint || note || shown ? (
         <WithTip label={typeof label === 'string' ? label : undefined} testId={`${id}-hint`}
-          tip={<>{hint}{note && <span className="block" data-testid={`${id}-note`}>{note}</span>}
+          tip={<>{hint}{note && <>{typeof hint === 'string' && /[.!?]$/.test(hint) && ' '}
+            <span data-testid={`${id}-note`}>{note}</span></>}
             {shown && <ShownAtTip field={shown} />}</>}>
           {name}
         </WithTip>
@@ -934,7 +935,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
-          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint')}>
+          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
           {(aria) => (
             <Textarea {...aria} value={form.redeemDescription} rows={3} maxLength={REDEEM_DESCRIPTION_LENGTH}
               disabled={locked} required data-testid="publication-redeem"
