@@ -204,8 +204,10 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
             {/* The limit reached: said beside the disabled button, not in an ⓘ (it blocks the action). */}
             {full && <span id={fullId} className="text-muted-foreground text-sm" data-testid="products-full">
               {t('products.full', { max })}</span>}
-            <Button className="rounded-full" data-testid="product-add" disabled={full}
-              aria-describedby={full ? fullId : undefined} onClick={() => choose('new')}>
+            {/* Board S29b-full: aria-disabled, so the button stays focusable and its reason is read. */}
+            <Button className="rounded-full aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              data-testid="product-add" aria-disabled={full || undefined}
+              aria-describedby={full ? fullId : undefined} onClick={() => { if (!full) choose('new') }}>
               <Plus aria-hidden />{t('products.board.add')}
             </Button>
           </div>
