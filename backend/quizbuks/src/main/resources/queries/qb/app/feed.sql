@@ -219,17 +219,19 @@ SELECT
     -- Q98b: the cover of the language shown, else the card's.
     coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
         WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
-    c.{{QbPublicationCard.video}}          AS video,
+    coalesce(cv.t ->> 'video', c.{{QbPublicationCard.video}}) AS video,
     -- Q75: whether that video must be watched before starting, and how long it is.
     c.{{QbPublicationCard.watchRequired}}  AS watchRequired,
-    c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec,
+    CASE WHEN cv.t IS NULL THEN c.{{QbPublicationCard.videoDurationSec}}
+         ELSE CAST(cv.t ->> 'videoDurationSec' AS numeric) END AS videoDurationSec,
     -- F-S3: the knowledge graph's node the publication is bound to (the graph page links "can answer" to it).
     c.{{QbPublicationCard.treeId}}         AS treeId,
     c.{{QbPublicationCard.treeNodeId}}     AS treeNodeId,
     -- F-S10: whether that video is vertical, and where the home puts its shelves of shorts and how many each shows
     -- (the uncontrolled parameters qb.feed.shorts.positions and .per-shelf; none before the setup made them: the App
     -- then takes the setup's values).
-    c.{{QbPublicationCard.videoVertical}}  AS videoVertical,
+    CASE WHEN cv.t IS NULL THEN c.{{QbPublicationCard.videoVertical}}
+         ELSE CAST(cv.t ->> 'videoVertical' AS boolean) END AS videoVertical,
     -- F-S8: what of the card a taker can block besides the publication and its sponsor: its quiz and its shared video's
     -- provider (none without a shared video), with the provider's company to name it.
     c.{{QbPublicationCard.quizId}}         AS quizId,
@@ -338,6 +340,12 @@ CROSS JOIN LATERAL (
     SELECT CASE WHEN CAST(:__language AS text)
                     = ANY(string_to_array(coalesce(c.{{QbPublicationCard.languages}}, c.{{QbPublicationCard.language}}), ','))
                 THEN CAST(:__language AS text) ELSE c.{{QbPublicationCard.language}} END AS lang) dl
+-- 2026-12-16: the card's video in the language shown when its translated materials give another
+-- (publishing.PublicationLanguages.CARD_VIDEO, frozen with the card), else the card's own: the home's card, the shorts and
+-- the start page play the same video in the same language.
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ? 'video'
+                THEN CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang END AS t) cv
 CROSS JOIN (
     SELECT max(CASE WHEN p.{{SysParam.paramKey}} = 'qb.feed.shorts.positions' THEN CAST(p.{{SysParam.value}} AS text) END)
                AS positions,
@@ -399,7 +407,9 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
        OR (coalesce(w.{{QbWallet.pendingCount}}, 0) = 0
            AND coalesce(w.{{QbWallet.balance}} - w.{{QbWallet.held}}, 0) >= c.{{QbPublicationCard.maxReward}}))
   -- F-S10: the shelf of shorts asks for the vertical ones only, under every other condition of the feed.
-  AND (CAST(:shorts AS boolean) IS NOT TRUE OR c.{{QbPublicationCard.videoVertical}})
+  AND (CAST(:shorts AS boolean) IS NOT TRUE
+       OR CASE WHEN cv.t IS NULL THEN c.{{QbPublicationCard.videoVertical}}
+               ELSE CAST(cv.t ->> 'videoVertical' AS boolean) END)
   -- F-S13: the vertical mode's pushes: another's vertical shared video, never opened by the caller (the view holds their
   -- own rows only), under every other condition of the feed (exposure.ExposureRules.pushable is the one definition;
   -- BlockIT and ExposureIT compare).

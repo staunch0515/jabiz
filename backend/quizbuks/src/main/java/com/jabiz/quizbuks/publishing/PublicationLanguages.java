@@ -113,6 +113,22 @@ public final class PublicationLanguages {
      */
     public static String cardJson(Object stored, com.jabiz.quizbuks.content.QuizSnapshot snapshot,
         List<String> offered, String base) {
+        return cardJson(stored, snapshot, offered, base, Map.of());
+    }
+
+    /**
+     * The card's own fields of its video in a language whose translated materials give another card video than the
+     * base's (2026-12-16: a Taker reading Japanese sees the Japanese video on the home's card, the shorts and the start
+     * page alike): its player ({@link #CARD_VIDEO}), whether it is vertical and how long it is (none when not given).
+     * The queries read them in the language shown, else the card's own (qb.app.feed, qb.app.publication).
+     */
+    public static final String CARD_VIDEO = "video";
+    public static final String CARD_VIDEO_VERTICAL = "videoVertical";
+    public static final String CARD_VIDEO_DURATION = "videoDurationSec";
+
+    /** As {@link #cardJson(Object, com.jabiz.quizbuks.content.QuizSnapshot, List, String)}, with each language's video. */
+    public static String cardJson(Object stored, com.jabiz.quizbuks.content.QuizSnapshot snapshot,
+        List<String> offered, String base, Map<String, PublicationEditing.CardVideo> videos) {
         Map<String, Map<String, Text>> translations = parse(stored);
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (String language : offered) {
@@ -130,6 +146,14 @@ public final class PublicationLanguages {
                 : IntroLeads.of(t.texts().get(com.jabiz.quizbuks.content.QuizSnapshot.INTRO_KEY));
             if (lead != null) {
                 fields.put(INTRO_LEAD, lead);
+            }
+            PublicationEditing.CardVideo video = videos.get(language);
+            if (video != null) {
+                fields.put(CARD_VIDEO, video.player());
+                fields.put(CARD_VIDEO_VERTICAL, String.valueOf(video.vertical()));
+                if (video.durationSec() != null) {
+                    fields.put(CARD_VIDEO_DURATION, String.valueOf(video.durationSec()));
+                }
             }
             if (!fields.isEmpty()) {
                 out.put(language, fields);

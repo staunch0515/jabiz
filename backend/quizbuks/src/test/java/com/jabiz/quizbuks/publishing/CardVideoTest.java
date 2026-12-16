@@ -76,4 +76,23 @@ class CardVideoTest {
         assertThat(PublicationEditing.cardVideo(List.of(video(FILE, false, 20)), shared(YOUTUBE, false)).durationSec())
             .isEqualTo(30);
     }
+
+    /** 2026-12-16: the card's video in each offered language whose translated materials give another one. */
+    @Test
+    void eachLanguageHasItsOwnVideoWhenItsMaterialsGiveAnother() {
+        QuizSnapshot snapshot = new QuizSnapshot("T", null, null, 300, false, List.of(video(BILIBILI, false, 90)),
+            List.of(), false, java.util.Map.of(
+                "ja", new QuizSnapshot.Language(java.util.Map.of(), java.util.Map.of(), List.of(video(FILE, false, null))),
+                "en", new QuizSnapshot.Language(java.util.Map.of(), java.util.Map.of(), List.of(video(BILIBILI, false)))));
+        PublicationEditing.CardVideo main = PublicationEditing.cardVideo(snapshot.materials());
+        var videos = PublicationEditing.languageVideos(snapshot, List.of("zh", "ja", "en"), "zh", null, main);
+        // ja: its own file, the base's length where it gives none; en: the same video as the base's, so none of its own.
+        assertThat(videos).containsOnlyKeys("ja");
+        assertThat(videos.get("ja")).isEqualTo(new PublicationEditing.CardVideo(player(FILE), false, 90, false));
+        // A language not offered has none; a shared video is every language's.
+        assertThat(PublicationEditing.languageVideos(snapshot, List.of("zh"), "zh", null, main)).isEmpty();
+        PublicationEditing.CardVideo sharedMain = PublicationEditing.cardVideo(snapshot.materials(), shared(YOUTUBE, false));
+        assertThat(PublicationEditing.languageVideos(snapshot, List.of("zh", "ja"), "zh", shared(YOUTUBE, false),
+            sharedMain)).isEmpty();
+    }
 }
