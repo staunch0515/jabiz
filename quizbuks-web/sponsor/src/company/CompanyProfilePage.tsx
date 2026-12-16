@@ -62,8 +62,10 @@ function InfoCard({ title, chip, what, status, testId, children, actions }: {
   return (
     <section aria-labelledby={`${testId}-title`} data-testid={testId}
       className="bg-card flex min-w-0 flex-col gap-3 rounded-xl border px-5 py-5">
-      <div className="flex items-start justify-between gap-3">
-        <h2 id={`${testId}-title`} className="flex items-center text-lg leading-7 font-bold">{title}
+      {/* The chip drops under the title when the two do not fit (a phone: 「Operator ⓘ」 and 「Looks after your
+          account」 were 9 px wider than 360 px), rather than pushing the page sideways. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <h2 id={`${testId}-title`} className="flex min-w-0 items-center text-lg leading-7 font-bold">{title}
           {what && <InfoTip label={title} testId={`${testId}-what`}>{what}</InfoTip>}
         </h2>
         {chip}
