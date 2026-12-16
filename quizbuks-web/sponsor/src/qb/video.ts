@@ -117,6 +117,23 @@ export function videoKind(player: string | null | undefined): VideoKind | null {
 }
 
 /**
+ * F-S15 (2026-12-16, an Android phone maker's own browser): attributes that keep a `<video>` file in the page in
+ * browsers that otherwise take it over with their own player. Standard browsers ignore them. None can be tested in CI
+ * (Playwright's Chromium is none of these browsers).
+ * - `webkit-playsinline`: `playsInline` for iOS before 10 and old WebKit-based in-app browsers.
+ * - `x5-playsinline`: Tencent's X5 kernel (WeChat, QQ and browsers built on it): play in the page, not full screen.
+ * - `x5-video-player-type="h5-page"`: X5's same-layer player, so the page's own elements (the stage's taps and
+ *   controls) stay over the video instead of under a native one.
+ * - `x-webkit-airplay="allow"`: lets Safari offer AirPlay for the file (nothing else changes).
+ */
+export const INLINE_VIDEO_ATTRIBUTES = {
+  'webkit-playsinline': 'true',
+  'x5-playsinline': 'true',
+  'x5-video-player-type': 'h5-page',
+  'x-webkit-airplay': 'allow',
+} as const
+
+/**
  * F-S15: the frame of a page of another site: its scripts in its own origin (its player keeps its storage), no
  * navigation of the app, no pop-ups, no forms; no referrer.
  */

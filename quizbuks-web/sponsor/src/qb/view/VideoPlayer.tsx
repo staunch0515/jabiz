@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { autoplaying, PAGE_ALLOW, PAGE_SANDBOX, trackable, videoKind } from '../video'
+import { autoplaying, INLINE_VIDEO_ATTRIBUTES, PAGE_ALLOW, PAGE_SANDBOX, trackable, videoKind } from '../video'
 import { videoError } from '../videoFailures'
 import { FullscreenButton } from './FullscreenButton'
 
@@ -31,7 +31,7 @@ export function VideoPlayer({ player, title, autoplay = false, className, fullsc
     return (
       <div className={box} data-testid="video-player" data-kind="file" data-autoplay={autoplay || undefined}>
         <div ref={inner} className={frame}>
-          <video ref={media} src={player} title={title} aria-label={title}
+          <video ref={media} {...INLINE_VIDEO_ATTRIBUTES} src={player} title={title} aria-label={title}
             className="size-full bg-black object-contain" controls controlsList="nofullscreen" playsInline
             preload="metadata" autoPlay={autoplay} muted={autoplay} onError={(event) => videoError(event.currentTarget, player)} />
           {/* Above the browser's own control bar, whose full-screen key `controlsList` takes away where it can. */}

@@ -160,3 +160,20 @@ describe('VideoPlayer errors of a video file (F-S15)', () => {
     }
   })
 })
+
+describe("VideoPlayer's video file stays in the page in phone makers' browsers (F-S15)", () => {
+  it('carries the inline attributes of X5, old WebKit and AirPlay', () => {
+    render(<VideoPlayer player={FILE} title="Clip" />)
+    const video = document.querySelector('video')!
+    expect(video).toHaveAttribute('playsinline')
+    expect(video).toHaveAttribute('webkit-playsinline', 'true')
+    expect(video).toHaveAttribute('x5-playsinline', 'true')
+    expect(video).toHaveAttribute('x5-video-player-type', 'h5-page')
+    expect(video).toHaveAttribute('x-webkit-airplay', 'allow')
+  })
+
+  it('puts none of them on another site\'s player', () => {
+    render(<VideoPlayer player={YOUTUBE} title="Clip" />)
+    expect(document.querySelector('[x5-playsinline]')).toBeNull()
+  })
+})

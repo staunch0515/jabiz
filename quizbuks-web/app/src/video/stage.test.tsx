@@ -495,3 +495,15 @@ describe("the stage's <video> errors (F-S15: only the file's own failure falls b
     }
   })
 })
+
+describe("the stage's <video> stays in the page in phone makers' browsers (F-S15)", () => {
+  it('carries the inline attributes of X5, old WebKit and AirPlay', async () => {
+    render(<Card player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file')
+    expect(video).toHaveAttribute('playsinline')
+    expect(video).toHaveAttribute('webkit-playsinline', 'true')
+    expect(video).toHaveAttribute('x5-playsinline', 'true')
+    expect(video).toHaveAttribute('x5-video-player-type', 'h5-page')
+    expect(video).toHaveAttribute('x-webkit-airplay', 'allow')
+  })
+})

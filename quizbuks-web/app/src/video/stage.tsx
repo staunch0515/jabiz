@@ -5,7 +5,7 @@ import { Play, Volume2, VolumeX } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
-import { prefersStillVideo, VIMEO_PLAYER, videoKind } from '../qb/video'
+import { INLINE_VIDEO_ATTRIBUTES, prefersStillVideo, VIMEO_PLAYER, videoKind } from '../qb/video'
 import { videoError } from '../qb/videoFailures'
 import { videoLength } from '../qb/view/FeedCard'
 import { FullscreenButton, useFullscreen } from '../qb/view/FullscreenButton'
@@ -981,6 +981,7 @@ export function VideoStage() {
         // (`mediaPlayerNow`): the sound the viewer's tap turned on stays its own.
         <video
           ref={attach}
+          {...INLINE_VIDEO_ATTRIBUTES}
           src={stage.player}
           title={slot?.title ?? ''}
           aria-label={slot?.title ?? ''}
