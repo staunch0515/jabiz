@@ -406,7 +406,7 @@ steps:
     process: QB_QUIZ_PUBLISH_VERSION@latest
     input: { quizId: "${quiz}" }
     save: { version: $.versionId }
-  - note: Without the delivery and the description the save says so; with them it is complete.
+  - note: Without the delivery the save says so (the description is optional, 2026-12-16); with it it is complete.
     actor: { id: "${a}", permissions: [qb.publication.write] }
     process: QB_PUBLICATION_SAVE@latest
     input:
@@ -422,8 +422,7 @@ steps:
         - { fromScore: 0, toScore: 2, reward: 0 }
         - { fromScore: 3, toScore: 5, reward: 500 }
     expectOutput: { problems: [{ field: prizeName, code: QB_PUBLICATION_FIELD_REQUIRED },
-      { field: digitalDelivery, code: QB_DIGITAL_DELIVERY_INVALID },
-      { field: digitalDescription, code: QB_PUBLICATION_FIELD_REQUIRED }] }
+      { field: digitalDelivery, code: QB_DIGITAL_DELIVERY_INVALID }] }
     save: { shared: $.publicationId }
   - actor: { id: "${a}", permissions: [qb.publication.write] }
     process: QB_PUBLICATION_SAVE@latest

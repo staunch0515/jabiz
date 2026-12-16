@@ -456,9 +456,15 @@ class QbFirstLaunchChecksTest {
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
             "SPONSOR_SENT", "digitalDescription", "x", "sampleDigital", true)))), template(), false)))
             .containsExactly("digitalCodes");
-        // The package's offline publication has no delivery or description of its own.
+        // The package's offline publication has no delivery of its own; the description is optional (2026-12-16),
+        // only too long a one is refused.
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of()))), template(), false)))
-            .contains("digitalDelivery", "digitalDescription");
+            .contains("digitalDelivery").doesNotContain("digitalDescription");
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
+            "SPONSOR_SENT")))), template(), false))).isEmpty();
+        assertThat(codes(check(withSponsors(sponsor("tokyo", "D", both, digital(Map.of("digitalDelivery",
+            "SPONSOR_SENT", "digitalDescription", "x".repeat(PublishingLimits.REDEEM_DESCRIPTION_LENGTH + 1))))),
+            template(), false))).containsExactly("digitalDescription");
         // Not among the sponsor's methods; a digital field on an offline prize; a flag that is not a boolean.
         assertThat(codes(check(withSponsors(sponsor("tokyo", "D", List.of("OFFLINE_REDEEM"), digital(pool))),
             template(), false))).containsExactly("rewardMethod");
