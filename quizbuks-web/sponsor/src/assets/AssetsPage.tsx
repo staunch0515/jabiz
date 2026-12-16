@@ -117,6 +117,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
     .map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(() => undefined)
 
   const all = assets.data ?? []
+  const libraryEmpty = tab !== 'shared' && assets.data !== undefined && all.length === 0
   const count = (view: AssetTab) => all.filter((asset) => TAB_KINDS[view].includes(asset.kind)).length
   const inView = all.filter((asset) => TAB_KINDS[tab].includes(asset.kind))
   const tags = [...new Set(inView.flatMap((asset) => asset.tags))].sort((a, b) => a.localeCompare(b))
@@ -163,7 +164,8 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
       )}
       {/* Board S29: the search pill and 全部标签 at the right end of the chip row; the shared videos' view keeps the
           same pill (they carry no tags, so no 全部标签 there). */}
-      <div className="flex flex-wrap items-center gap-2" data-testid="assets-chip-row">
+      {/* S8e: an empty library has no chips, no search and no 全部标签; the head's two buttons stay. */}
+      {!libraryEmpty && <div className="flex flex-wrap items-center gap-2" data-testid="assets-chip-row">
         <nav aria-label={t('assets.library.views.label')} className="min-w-0">
           <FilterChips chips={views} value={tab} testId="assets-view"
             onChange={(view) => navigate(assetTabPath(view))} />
@@ -187,7 +189,7 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             </>
           )}
         </div>
-      </div>
+      </div>}
       {tab === 'shared' ? <SharedCatalog q={sharedSearch} /> : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]" data-testid={`assets-tab-content-${tab}`}>
           <div className="flex min-w-0 flex-col gap-3">
@@ -195,9 +197,15 @@ export function AssetsPage({ tab, adding = false }: { tab: AssetTab; adding?: bo
             {assets.isError && <PageState kind="error" description={t('assets.library.failed')}
               action={<Button variant="outline" onClick={() => void assets.refetch()}>{tQb('retry')}</Button>} />}
             {assets.data && (rows.length === 0
-              ? <EmptyState testId={all.length === 0 ? 'assets-empty' : 'assets-none'}>
-                {all.length === 0 ? t('assets.library.empty') : t('assets.library.none')}
-              </EmptyState>
+              ? (all.length === 0
+                ? <EmptyState testId="assets-empty" title={t('assets.library.empty')}
+                  description={t('assets.library.emptyText')}
+                  action={{ label: t('assets.library.upload'), onClick: () => setEditing('new'), testId: 'assets-empty-new' }} />
+                : <EmptyState testId="assets-none" title={t('assets.library.none')} action={{ quiet: true,
+                  label: t('assets.library.clearFilters'), testId: 'assets-clear-filters', onClick: () => {
+                    setSearch('')
+                    setTag(ALL)
+                  } }} />)
               : (
                 <>
                   <ul aria-label={t('assets.library.list')} data-testid="assets-list"
@@ -609,7 +617,8 @@ function SharedCatalog({ q }: { q: string }) {
       {catalog.isPending && <ListLoading label={t('assets.library.views.shared')} />}
       {catalog.isError && <p className="text-destructive text-sm" role="alert">{problemText(catalog.error)}</p>}
       {catalog.data && (catalog.data.length === 0
-        ? <EmptyState testId="shared-empty">{t('assets.library.shared.empty')}</EmptyState>
+        ? <EmptyState testId="shared-empty" title={t('assets.library.shared.empty')}
+          description={t('assets.library.shared.emptyText')} />
         : (
           <ul className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border"
             data-testid="shared-list">

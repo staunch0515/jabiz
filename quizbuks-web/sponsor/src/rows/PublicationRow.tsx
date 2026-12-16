@@ -11,7 +11,7 @@ import { checkPublication, type PublicationRow as Publication } from '../publish
 import { missingItems, useMissingText } from '../publishing/missing'
 import { publicationPath, PUBLICATIONS_QUERY } from '../publishing/paths'
 import { useRewardMethodShort, useVersionName } from '../publishing/naming'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
 import { Link } from '../qb/router'
@@ -105,10 +105,10 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   const left = leftOf(p)
   return (
     <Row testId="publication-row" data={{ publication: p.publicationId, status: p.status }}>
-      <span className="h-10 w-14 shrink-0 overflow-hidden rounded-md">
+      <span className="h-[54px] w-24 shrink-0 overflow-hidden rounded-[10px]" data-testid="row-cover">
         {p.cover
-          ? <Thumbnail fileId={p.cover} width={112} className="size-full" />
-          : <CoverPlaceholder seed={p.publicationId} className="size-full" />}
+          ? <Thumbnail fileId={p.cover} width={192} className="size-full" />
+          : <CoverBlank className="size-full" />}
       </span>
       <RowMain
         title={(

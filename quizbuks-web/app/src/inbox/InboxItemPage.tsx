@@ -10,7 +10,8 @@ import { EntityLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { brandNameIn } from '../qb/sponsorShown'
-import { BrandMark, CoverPlaceholder } from '../qb/Illustrations'
+import { BrandMark } from '../qb/BrandMark'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { formatKudos } from '../qb/kudos'
 import { paysSomething } from '../qb/view/FeedCard'
 import { pickText } from '../qb/legal'
@@ -53,7 +54,7 @@ function PublicationCard({ publicationId, at }: { publicationId: string; at: str
       <span className="bg-muted relative h-[54px] w-24 shrink-0 overflow-hidden rounded-[8px]">
         {found.cover
           ? <LazyImage fileId={found.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-          : <CoverPlaceholder seed={publicationId} className="absolute inset-0 size-full" />}
+          : <CoverBlank className="absolute inset-0 size-full" />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="truncate text-[15px] font-bold">{found.name}</span>

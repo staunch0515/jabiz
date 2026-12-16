@@ -74,6 +74,10 @@ function server(me?: Me, providers: unknown[] = []) {
         return json(200, { ...ENTRY, passkeys: entryPasskeys, unifiedSignIn: entryUnified })
       case '/api/auth/email-link':
         return new Response(null, { status: 202, headers: { 'Content-Length': '0' } })
+      // Every refused password alike (wrong, no account, no password): the server's one answer.
+      case '/api/auth/login':
+        return json(401, { status: 401, detail: '邮箱或密码不对。',
+          violations: [{ field: null, ruleCode: 'LOGIN_FAILED', message: '邮箱或密码不对。' }] })
       case '/api/auth/email-link/check':
         return json(200, { signUp: linkSignUp, ...linkCheck })
       case '/api/auth/oidc/providers':
@@ -731,6 +735,58 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     await userEvent.click(screen.getByTestId('continue-use-password'))
     expect(await screen.findByTestId('continue-password-step')).toHaveTextContent('还没有账号的，用邮件链接登录，点了链接就建好。')
     expect(screen.getByTestId('continue-use-link')).toHaveTextContent('改用邮件链接登录')
+  })
+
+  it('after a refused password says that an account signed up by link has no password, the same for any address, '
+    + 'with the buttons to the link and to setting one right under it (2026-12-16)', async () => {
+    entryUnified = true
+    const { posted } = server()
+    window.history.replaceState(null, '', '/login')
+    await changeLanguage('zh')
+    configureClient({ entry: 'app' })
+    render(<App />)
+    await userEvent.type(await screen.findByTestId('continue-email'), 'mei@example.com{Enter}')
+    await userEvent.click(await screen.findByTestId('continue-use-password'))
+    const step = await screen.findByTestId('continue-password-step')
+    // ㉞c: before any refusal, the sentence for whoever has no account, and no word of the missing password.
+    expect(screen.getByTestId('signin-password-hint')).toBeInTheDocument()
+    expect(screen.queryByTestId('signin-no-password-hint')).toBeNull()
+    await userEvent.type(screen.getByTestId('continue-password'), 'not-the-password{Enter}')
+    const hint = await screen.findByTestId('signin-no-password-hint')
+    expect(hint).toHaveTextContent('用邮件链接注册、还没设过密码？请用邮件链接登录，或点「忘记密码」设一个。')
+    // It names the buttons as they are, and they are formal buttons, not loose links.
+    expect(screen.getByTestId('forgot-password')).toHaveTextContent('忘记密码')
+    expect(screen.getByTestId('continue-use-link')).toHaveTextContent('改用邮件链接登录')
+    expect(screen.getByTestId('continue-use-link').tagName).toBe('BUTTON')
+    expect(screen.queryByTestId('signin-password-hint')).toBeNull()
+    expect(step).toContainElement(hint)
+    await expectAccessible()
+    // The page asked nothing more of the server than the sign-in itself: the hint is the page's own.
+    expect(posted.map((p) => p.path).filter((p) => p !== '/api/auth/email-link')).toEqual(['/api/auth/login'])
+    // The button signs in by the link at once.
+    await userEvent.click(screen.getByTestId('continue-use-link'))
+    expect(await screen.findByTestId('continue-link-sent')).toHaveTextContent('mei@example.com')
+    expect(posted.filter((p) => p.path === '/api/auth/email-link')).toHaveLength(2)
+  })
+
+  it('says the same after a refused password in Japanese and English, quoting the page\'s own button', async () => {
+    entryUnified = true
+    server()
+    for (const [language, text] of [
+      ['ja', 'メールのリンクで登録して、まだパスワードを設定していない場合は、メールのリンクでログインするか、「パスワードを忘れた」から設定してください。'],
+      ['en', 'Signed up with a link by e-mail and never set a password? Sign in with a link by e-mail, or use “Forgot password” to set one.'],
+    ] as const) {
+      window.history.replaceState(null, '', '/login')
+      await changeLanguage(language)
+      configureClient({ entry: 'app' })
+      const { unmount } = render(<App />)
+      await userEvent.type(await screen.findByTestId('continue-email'), 'mei@example.com{Enter}')
+      await userEvent.click(await screen.findByTestId('continue-use-password'))
+      await userEvent.type(await screen.findByTestId('continue-password'), 'not-the-password{Enter}')
+      expect(await screen.findByTestId('signin-no-password-hint')).toHaveTextContent(text)
+      expect(screen.getByTestId('forgot-password')).toHaveTextContent(text.match(/[「“](.+?)[」”]/)![1])
+      unmount()
+    }
   })
 
   it('puts the passkey among the providers with 或 between them and the address; ㉟ with the title alone (P12)', async () => {

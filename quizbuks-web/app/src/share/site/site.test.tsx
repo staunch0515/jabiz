@@ -10,7 +10,7 @@ import { APP } from '../../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
 import { siteMessages } from './messages'
 import { publicationFilterOf, sitePath, siteTabOf, SITE_TABS } from './paths'
-import { keepRow, PublicationsTab, stateText, type SiteRow } from './PublicationsTab'
+import { emptyTitle, keepRow, PublicationsTab, stateText, type SiteRow } from './PublicationsTab'
 import { eventWhen, RecordTab } from './RecordTab'
 import { AboutTab } from './AboutTab'
 import { ShopTab } from './ShopTab'
@@ -302,13 +302,39 @@ describe('board ㉑b 发布', () => {
       .toEqual(['/p/p2', '/p/p3']))
     unmount()
     render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="ended" />))
-    expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent('这一类还没有')
+    expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^还没有已结束的发布$/)
+    // ⑦c rule 3, ㉑b: a chip at 0 shows no number.
+    expect((await screen.findAllByRole('tab')).map((chip) => chip.textContent)).toEqual(['全部 3', '进行中 3', '没答过 2', '已结束'])
+  })
+
+  it('says by its filter why a list is empty, and draws no 0 on the chips (⑦c rule 3, ㉑b)', async () => {
+    const answered = LIVE.map((card, i) => ({ ...card, myAttemptId: `a${i}` }))
+    server({ feed: () => ({ items: answered, total: answered.length }), past: PAST })
+    const { unmount } = render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="new" />))
+    expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^进行中的你都答过了$/)
+    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部 4', '进行中 3', '没答过', '已结束 1'])
+    unmount()
+    server({ feed: () => ({ items: [], total: 0 }), past: PAST })
+    render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="live" />))
+    expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^现在没有进行中的发布$/)
+    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部 1', '进行中', '没答过', '已结束 1'])
+  })
+
+  it('words the empty list by its filter in every language', () => {
+    const counts = { all: 2, live: 1, new: 0, ended: 1 }
+    const say = (key: string) => key
+    expect(emptyTitle('all', { all: 0, live: 0, new: 0, ended: 0 }, say)).toBe('site.publications.none')
+    expect(emptyTitle('new', counts, say)).toBe('site.publications.noneNew')
+    expect(emptyTitle('new', { ...counts, live: 0 }, say)).toBe('site.publications.noneLive')
+    expect(emptyTitle('live', { ...counts, live: 0 }, say)).toBe('site.publications.noneLive')
+    expect(emptyTitle('ended', { ...counts, ended: 0 }, say)).toBe('site.publications.noneEnded')
   })
 
   it('asks the feed for this Sponsor only, answered ones included', async () => {
     const asked = server({ feed: () => ({ items: [], total: 0 }), past: [] })
     render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="all" />))
     expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent('这里还没有发布')
+    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部', '进行中', '没答过', '已结束'])
     const feed = asked.find((q) => q.path === '/api/queries/qb.app.feed')
     expect(feed?.body?.params).toMatchObject({ sponsor: HANDLE, includeAnswered: true, at: AT, country: 'JP' })
     const past = asked.find((q) => q.path === '/api/queries/qb.app.sponsor-past-publications')

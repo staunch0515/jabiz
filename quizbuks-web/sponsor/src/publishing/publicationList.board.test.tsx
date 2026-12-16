@@ -55,7 +55,9 @@ const CHECKS: Record<string, unknown[]> = {
 /** P28: the drafts' checks fail while this is set (`failOnce`), as a server that comes back. */
 const checkBroken = { now: true }
 
-interface Over { counts?: 'hold' | 'fail' | 'failOnce'; group?: { state: string; mode: 'fail' }; check?: 'hold' | 'fail' | 'failOnce' }
+interface Over { counts?: 'hold' | 'fail' | 'failOnce'; group?: { state: string; mode: 'fail' }; check?: 'hold' | 'fail' | 'failOnce'
+  /** S8e: the Sponsor has no publication at all. */
+  none?: boolean }
 
 function server(over: Over = {}) {
   let countFailures = 0
@@ -95,7 +97,7 @@ function server(over: Over = {}) {
     if (path === '/api/queries/qb.sponsor.publications') {
       const states = ((body as { filters?: { op: string; values?: string[] }[] } | null)?.filters ?? [])
         .find((filter) => filter.op === 'in')?.values
-      const items = ROWS.filter((row) => !states || states.includes(row.status))
+      const items = (over.none ? [] : ROWS).filter((row) => !states || states.includes(row.status))
       const limit = Number((body as { limit?: number } | null)?.limit ?? 20)
       if (limit === 1 && over.counts === 'hold') return new Promise<Response>(() => {})
       if (limit === 1 && (over.counts === 'fail' || (over.counts === 'failOnce' && countFailures < CHIP_COUNT))) {
@@ -120,6 +122,23 @@ beforeEach(() => {
   session.store('access', 'refresh')
 })
 afterEach(() => vi.restoreAllMocks())
+
+describe('board S8e: no publication yet', () => {
+  it('has the card with its one green button, and no 新建发布 in the head, no chips and no search', async () => {
+    server({ none: true })
+    window.history.replaceState(null, '', '/publications')
+    await act(async () => { render(<App />) })
+    const empty = await screen.findByTestId('publications-empty')
+    expect(within(empty).getByTestId('empty-title')).toHaveTextContent(/^还没有发布。$/)
+    expect(within(empty).getByTestId('empty-text')).toHaveTextContent(/^用存好版本的知识问答新建发布，提交并通过后学者就能看到。$/)
+    expect(within(empty).getByTestId('publications-empty-new')).toHaveTextContent('新建发布')
+    expect(screen.queryByTestId('new-publication')).toBeNull()
+    expect(screen.queryByTestId('publication-search')).toBeNull()
+    expect(screen.queryByTestId('publication-filter-all')).toBeNull()
+    await userEvent.click(within(empty).getByTestId('publications-empty-new'))
+    await waitFor(() => expect(window.location.pathname).toMatch(/^\/publications\/new/))
+  })
+})
 
 describe('board S10 发布列表', () => {
   it('says the drafts lack, the named prize, the budget once, with the chips counted and a 「···」 on every row', async () => {

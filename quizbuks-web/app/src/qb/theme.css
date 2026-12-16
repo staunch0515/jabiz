@@ -11,6 +11,8 @@
   --color-qb-coin: var(--qb-coin);
   --color-qb-sky: var(--qb-sky);
   --color-qb-ink: var(--qb-ink);
+  /* A missing cover: one still colour (2026-12-16, no illustrations). */
+  --color-qb-cover-blank: var(--qb-cover-blank);
   --color-qb-avatar-1: var(--qb-avatar-1);
   --color-qb-avatar-2: var(--qb-avatar-2);
   --color-qb-avatar-3: var(--qb-avatar-3);

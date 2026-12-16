@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
-import { BrandMark } from '../qb/Illustrations'
+import { BrandMark } from '../qb/BrandMark'
 import { QB } from '../qb/messages'
 import { ACCOUNT_PATH } from '../pages/accountPaths'
 import { Avatar } from '../avatar/Avatar'

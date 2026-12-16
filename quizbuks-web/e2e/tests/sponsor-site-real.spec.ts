@@ -149,7 +149,7 @@ test('boards ㉑ ㉑b ㉑e ㉑f: a taker comes from the result to the Sponsor\'s
   // Every tab on the screen at 390 px, none scrolled off.
   const last = (await site.getByTestId('site-tab-about').boundingBox())!
   expect(last.x + last.width).toBeLessThanOrEqual(390)
-  await expect(site.getByRole('tab')).toHaveText(['全部 2', '进行中 2', '没答过 1', '已结束 0'])
+  await expect(site.getByRole('tab')).toHaveText(['全部 2', '进行中 2', '没答过 1', '已结束'])  // ⑦c rule 3: no 0
   const passed = site.getByTestId('site-publication').filter({ hasText: '一片叶子背后的山' })
   await expect(passed.getByTestId('site-publication-state')).toContainText('· 你合格')
   await expect(site.getByTestId('site-publication').filter({ hasText: '饮茶习惯与选茶指南' })).toBeVisible()

@@ -43,7 +43,7 @@ import { QuizLanguageField } from './QuizLanguageField'
 import { ImportQuizButton, useQuizExport } from './QuizTransfer'
 import { FilterChips, Row, RowList, RowMain, RowPager, RowsLoading } from '../rows/RowList'
 import '../rows/messages'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 
 /** Waits until typing paused before searching. */
@@ -168,10 +168,10 @@ function QuizRowItem({ quiz, changes }: { quiz: QuizRow; changes: QuizChanges | 
   }
   return (
     <Row testId="quiz-row" data={{ quiz: quiz.quizId }}>
-      <span className="h-10 w-14 shrink-0 overflow-hidden rounded-md">
+      <span className="h-[54px] w-24 shrink-0 overflow-hidden rounded-[10px]" data-testid="row-cover">
         {quiz.cover
-          ? <Thumbnail fileId={quiz.cover} width={112} className="size-full" />
-          : <CoverPlaceholder seed={quiz.quizId} className="size-full" />}
+          ? <Thumbnail fileId={quiz.cover} width={192} className="size-full" />
+          : <CoverBlank className="size-full" />}
       </span>
       <RowMain
         title={(
@@ -290,6 +290,15 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
       : t('rows.quizzes.count', { label: t(`rows.quizzes.${key}`), count }) }
   })
 
+  // S8e: no quiz at all (not merely none matching): the card's one green button starts one, so the head keeps only
+  // 导入, and the chips and the search are not shown.
+  const none = quizzes.data !== undefined && rows.length === 0 && search === '' && q === '' && filter === 'all'
+  const clear = () => {
+    setSearch('')
+    setFilter('all')
+    setPageIndex(0)
+  }
+
   // S8: 导入, then 新建知识问答, both at the right of the head, on a phone too (no floating button).
   return (
     <section className="flex flex-col gap-4" data-testid="quiz-list">
@@ -297,13 +306,15 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
         actions={(
           <>
             <ImportQuizButton />
-            <Button className="h-11 px-5" data-testid="new-quiz" onClick={() => setCreating(true)}>
-              <Plus aria-hidden />
-              {t('quizzes.new')}
-            </Button>
+            {!none && (
+              <Button className="h-11 px-5" data-testid="new-quiz" onClick={() => setCreating(true)}>
+                <Plus aria-hidden />
+                {t('quizzes.new')}
+              </Button>
+            )}
           </>
         )} />
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {!none && <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={filter} testId="quiz-filter" onChange={(next) => {
           setFilter(next)
           setPageIndex(0)
@@ -317,15 +328,17 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
               setPageIndex(0)
             }} />
         </form>
-      </div>
+      </div>}
       {quizzes.isError
         ? <PageState kind="error" description={tQb('failed')}
           action={<Button variant="outline" onClick={() => void quizzes.refetch()}>{tQb('retry')}</Button>} />
         : quizzes.isPending ? <RowsLoading label={label} />
           : rows.length === 0
-            ? <div className="py-6 text-center">
-              {q || filter !== 'all' ? t('quizzes.noMatch') : <EmptyState testId="quizzes-empty">{t('quizzes.none')}</EmptyState>}
-            </div>
+            ? none
+              ? <EmptyState testId="quizzes-empty" title={t('quizzes.emptyTitle')} description={t('quizzes.emptyText')}
+                action={{ label: t('quizzes.new'), onClick: () => setCreating(true), testId: 'quizzes-empty-new' }} />
+              : <EmptyState testId="quizzes-no-match" title={t('quizzes.noMatch')}
+                action={{ label: t('quizzes.clearFilters'), onClick: clear, testId: 'quizzes-clear-filters', quiet: true }} />
             : (
               <>
                 <RowList label={label} testId="quiz-rows" className={quizzes.isPlaceholderData ? 'opacity-60' : undefined}>

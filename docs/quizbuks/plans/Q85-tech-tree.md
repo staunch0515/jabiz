@@ -18,7 +18,7 @@
   满足的唯一定义在 `play.PrerequisiteCheck`（已完成的会话；`PASSED` 另要求 `passed`），模板 `qb.app.publication` 与 `qb.system.audience-count` 各写了一遍同一段 SQL。
 - **商户看答题者**：只有资料显示名与 `userKey`（`md5(商户:用户)`，Q9b），不给邮箱与用户编号；交易页可按 `userKey` 筛选一个人的奖励。分析页按发布给合格人数、漏斗与每题正确率（不足 `qb.stats.min-group` 人不显示）。
 - **答题者看商户**：公开的商户主页（`/s/<handle>`，`qb.public.sponsor-page-publications`，公开模板不知道读者）按层分组列出进行中的发布；发布页按本人给出 `prerequisites[].met`；历史页列自己的会话。
-- **画图**：两个 SPA 只有 Recharts 的统计图与内联 SVG 插画（`qb/Illustrations.tsx`）；没有图布局库，扩展与 SPA 不自带依赖（CLAUDE.md 第 4 节"前端"）。
+- **画图**：两个 SPA 只有 Recharts 的统计图与内联 SVG 的平台标志（`qb/BrandMark.tsx`；2026-12-16 起不用插画）；没有图布局库，扩展与 SPA 不自带依赖（CLAUDE.md 第 4 节"前端"）。
 
 ## 2. 决定（需求方 2026-11-02 确认）
 
