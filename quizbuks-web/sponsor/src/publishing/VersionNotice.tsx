@@ -81,7 +81,7 @@ export function VersionNotice({ publication, disabled, onStale }: {
           } />
       </span>
     )
-  } else if (newer && canSwitch && (pickCount != null ? newer.fullScore >= fullScore : newer.fullScore === fullScore)) {
+  } else if (newer && canSwitch && (pickCount != null && fullScore != null ? newer.fullScore >= fullScore : newer.fullScore === fullScore)) {
     // The owner 2026-12-16: a publication drawing some of the questions scores by what it draws, so a version whose
     // bank scores at least that much can serve it (the switch itself checks the draw: QB_PUBLICATION_SWITCH_PICK).
     offer = (
