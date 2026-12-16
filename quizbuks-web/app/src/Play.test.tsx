@@ -3297,6 +3297,8 @@ describe('a video file on any https address (F-S15)', () => {
     const card = await screen.findByTestId('feed-card')
     io.fire(card, true, MIDDLE)
     const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    // The browser cannot play the file (`MEDIA_ERR_SRC_NOT_SUPPORTED`).
+    Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true })
     media(video, 'error')
     await waitFor(() => expect(card).not.toHaveAttribute('data-video'))
     expect(screen.queryByTestId('video-stage-file')).toBeNull()

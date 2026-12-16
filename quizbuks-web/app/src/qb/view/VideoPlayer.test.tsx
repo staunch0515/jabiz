@@ -3,6 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './messages'
+import { resetVideoFailures, videoFailed } from '../videoFailures'
 import { VideoPlayer } from './VideoPlayer'
 
 const FILE = 'https://cdn.example.com/clip.mp4'
@@ -121,5 +122,41 @@ describe('VideoPlayer full-screen key (F-S16)', () => {
     render(<VideoPlayer player={PAGE} title="Page" />)
     await userEvent.click(screen.getByTestId('video-fullscreen'))
     expect(screen.getByTestId('video-fullscreen')).toHaveAccessibleName('Full screen')
+  })
+})
+
+describe('VideoPlayer errors of a video file (F-S15)', () => {
+  const fail = (code: number) => {
+    const video = document.querySelector('video')!
+    Object.defineProperty(video, 'error', { value: { code }, configurable: true })
+    Object.defineProperty(video, 'currentSrc', { value: FILE, configurable: true })
+    act(() => {
+      video.dispatchEvent(new Event('error'))
+    })
+  }
+  afterEach(() => resetVideoFailures())
+
+  it('marks a file the browser cannot play at once', () => {
+    render(<VideoPlayer player={FILE} title="Clip" />)
+    fail(4)
+    expect(videoFailed(FILE)).toBe(true)
+  })
+
+  it('ignores an aborted load', () => {
+    render(<VideoPlayer player={FILE} title="Clip" />)
+    fail(1)
+    expect(videoFailed(FILE)).toBe(false)
+  })
+
+  it('does not mark a file at its first network error', () => {
+    vi.useFakeTimers()
+    try {
+      render(<VideoPlayer player={FILE} title="Clip" />)
+      fail(2)
+      expect(videoFailed(FILE)).toBe(false)
+    } finally {
+      vi.runOnlyPendingTimers()
+      vi.useRealTimers()
+    }
   })
 })
