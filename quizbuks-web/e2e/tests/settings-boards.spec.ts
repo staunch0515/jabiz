@@ -210,7 +210,8 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await expect(page.getByTestId('welcome')).toBeVisible()
     await page.getByTestId('profile-name').fill('林小满')
     await expect(page.getByTestId('profile-country')).toBeVisible()
-    if (await page.getByTestId('profile-terms').count()) await page.getByTestId('profile-terms').click()
+    // The terms box shows once the texts in effect have loaded: wait for it rather than look once.
+    await page.getByTestId('profile-terms').click()
     await page.getByTestId('profile-save').click()
     await expect(page.getByTestId('home')).toBeVisible()
 
