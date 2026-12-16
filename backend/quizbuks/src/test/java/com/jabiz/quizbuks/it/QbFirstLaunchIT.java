@@ -81,6 +81,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
     @DynamicPropertySource
     static void firstLaunch(DynamicPropertyRegistry registry) {
         registry.add("jabiz.first-launch.config", () -> example("kansai-direct"));
+        // The AI is on after the launch: its jobs go to the AI tests' local stub, never the provider.
+        registry.add("jabiz.external-services.anthropic.base-url", () -> AiItSupport.CLAUDE.url(""));
+        registry.add("jabiz.external-services.anthropic.allowed-hosts", () -> "127.0.0.1");
     }
 
     /** The example written out, its packages made from the template with a real image. */
@@ -138,6 +141,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
 
     @Autowired
     FirstLaunchGate gate;
+
+    @Autowired
+    com.jabiz.runtime.external.ExternalJobExecutor jobExecutor;
 
     @Autowired
     FirstLaunchRuns runs;
@@ -429,8 +435,10 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         if (token != null) {
             request = request.header(org.springframework.http.HttpHeaders.AUTHORIZATION, token);
         }
-        return request.bodyValue(body).exchange().expectStatus().isEqualTo(status).expectBody(Map.class)
-            .returnResult().getResponseBody();
+        var result = request.bodyValue(body).exchange().expectBody(Map.class).returnResult();
+        // The answer's body in the message: a refusal says which rule refused.
+        assertThat(result.getStatus().value()).as("%s answered %s", path, result.getResponseBody()).isEqualTo(status);
+        return result.getResponseBody();
     }
 
     /** One run of the job at a scheduled time of its own, then a moment for the mail it queued to go out. */
@@ -671,6 +679,16 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
             Map.of("requestId", applied.get("approvalRequestId"), "decision", "APPROVE"), 200);
         while (deliverer.deliverPending().block() > 0) {
             // until the grant is written
+        }
+        // Joining queued the platform-paid translations of the company's name in the Sponsor's name (two, its open
+        // jobs' limit): they finish as the provider answers, here the stub.
+        assertThat(query("SELECT kind FROM qb_ai_job WHERE sponsor_id = ? AND status = ?", sponsor,
+            com.jabiz.quizbuks.content.ai.QbAi.QUEUED)).extracting(job -> job.get("kind"))
+            .containsOnly(com.jabiz.quizbuks.content.ai.QbAi.KIND_COMPANY_NAME);
+        for (int round = 0; round < 10 && jobExecutor.runPending().block() > 0; round++) {
+            while (deliverer.deliverPending().block() > 0) {
+                // the jobs' outcomes
+            }
         }
         Map<String, Object> requested = (Map<String, Object>) post("/api/processes/"
             + com.jabiz.quizbuks.content.ai.AiProcesses.TRANSLATE_REQUEST + "/latest", sponsorToken, translate, 200)
