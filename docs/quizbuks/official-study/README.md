@@ -13,7 +13,7 @@
 
 | quiz key | 题目名 | zh 视频链接 | ja 视频链接 | en 视频链接 |
 |---|---|---|---|---|
-| become-scholar | 怎样成为学者 | | | |
+| become-scholar | 怎样成为学者 | https://videos.quizbuks.com/quizbuks/8537e50d025846e1.mp4 | https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4 | https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4 |
 | referrer | 怎样推荐朋友 | | | |
 | how-to-answer | 怎么答题 | | | |
 | kudos-rewards | 学分与奖励 | | | |

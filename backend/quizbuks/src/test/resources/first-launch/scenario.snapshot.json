@@ -8,7 +8,7 @@
       "kind" : "CONTENT_DONE",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "ba930170f732afcbe12beb7d79a75834a26a773dcee80b90d235176187f4cca0",
+      "configHash" : "3372eb6a66799a3e4d44466c70b95e3699327947c56ee8bd59b764534b76084a",
       "eventTime" : "2026-01-31T09:00:00Z",
       "processSeqId" : "#op:3"
     }, {
@@ -17,7 +17,7 @@
       "kind" : "EXPIRED",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "ba930170f732afcbe12beb7d79a75834a26a773dcee80b90d235176187f4cca0",
+      "configHash" : "3372eb6a66799a3e4d44466c70b95e3699327947c56ee8bd59b764534b76084a",
       "eventTime" : "2026-02-14T09:01:00Z",
       "processSeqId" : "#op:17"
     } ],
@@ -324,7 +324,7 @@
       "coverJa" : null,
       "coverZh" : null,
       "coverEn" : null,
-      "video" : "https://videos.quizbuks.com/quizbuks/dc14dc8a4d854e0c.mp4",
+      "video" : "https://videos.quizbuks.com/quizbuks/8537e50d025846e1.mp4",
       "watchRequired" : false,
       "videoDurationSec" : null,
       "foreignVideo" : false,
@@ -365,7 +365,7 @@
       "digitalSendDays" : null,
       "referral" : null,
       "languages" : "zh,ja,en",
-      "translations" : "{\"en\":{\"introLead\":\"Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.\",\"name\":\"How to become a Taker\",\"quizTitle\":\"How to become a Taker\"},\"ja\":{\"introLead\":\"プラットフォームの紹介動画を見て、この問題に答えるとテイカーになれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。\",\"name\":\"テイカーになるには\",\"quizTitle\":\"テイカーになるには\"}}",
+      "translations" : "{\"en\":{\"introLead\":\"Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.\",\"name\":\"How to become a Taker\",\"quizTitle\":\"How to become a Taker\",\"video\":\"https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4\",\"videoVertical\":\"false\"},\"ja\":{\"introLead\":\"プラットフォームの紹介動画を見て、この問題に答えるとテイカーになれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。\",\"name\":\"テイカーになるには\",\"quizTitle\":\"テイカーになるには\",\"video\":\"https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4\",\"videoVertical\":\"false\"}}",
       "wentOnAt" : "2026-01-31T09:00:00Z",
       "operatorId" : "#uuid:20",
       "endedAt" : null,
