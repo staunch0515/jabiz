@@ -65,6 +65,16 @@
 - 改过的画板：Account、Achievements、Apply、Benefits、CashLimit、Company、Conversations、CustomItems、Empty（S8 示例的页面介绍）、Invites、Library、MailServer、Money、Notices、OnboardForm、OnboardFormI18n、OnboardTerms、OnboardWaiting、Prizes、PrizesPaySend、Products、PubEdit、PubEditCheck、PubEditReward（S11r）、PubLive、PublicPage、Publications、QuizEdit、QuizEditTranslate、Quizzes、S33i、SignIn、SignInRefused、SignUp、Skills、SkillsNewMap、SponsorGate、Staff、Transactions。没有说明可收的：Help、Home、Nav、Preview、Trial。运营商页面（OperatorLimit / Recruit / Review）、S0 清单、Sitemap、Mail 不在此列。
 - 这一版取代上面各段里这些画板的旧版本；其他内容不变。
 
+**需求方 2026-12-16 定稿 S0i（「按你的建议定稿，开包」）**：版本 `1797382592-8199`，在上面 `1797375466-aced` 之上定下拿不准的几处；S0i 对照表补了下面各条：
+- 收进 ⓘ（与页面介绍合在页面标题旁的同一个 ⓘ）：公开主页（及 S33i）标签下那句、合作权益顶部白框里那句（白框只留「可以买」「可以提供」）；翻译页、预览页左侧目录下那句跟页面标题（预览在深色页头，用 S0i 的暗色 ⓘ）。「已发布」改成标签下的状态标签，照旧显示。
+- 整卡说明去掉卡：店员页「店员能做的」进「N 位店员」的 ⓘ，添加店员的三步进「添加店员」的 ⓘ；付奖页右栏「标了以后」卡去掉，现金三步进「标为已付」旁的 ⓘ、电子奖品三步进「发送给…」旁的 ⓘ（「已过期」那句两处都有）。
+- 按钮旁「标了以后，王一在…确认」「发出后 Aki T. 收到通知…」收进按钮旁的 ⓘ。
+- 紧贴控件的短括号收进 ⓘ：附注「可不写，学者看得到」「可不写」、选项「点圆圈标出正确的」、预览「标出正确答案」的「学者看不到」。
+- 照旧直接显示：登录页米色框「已经在好好学习吧 App 里答题？…」、注册页「这里注册的是账号…」与带条款和隐私政策链接的那句、检查并提交的「提交以后」、条款页「…不勾选不能继续」、成为发起方门槛页与等审核页标题下那句、技能图的图例。
+- 「设置进度」卡的「都做完了…」保持在 ⓘ 里。
+- 另：商品页简介的 ⓘ 去掉「名称和简介跟着上面的语言切换写译文」（画板上没有语言切换），只留「纯文字，500 字以内。」；资金页平台费账户卡「其中赠送额度」一行不再竖排。
+- 改过的画板：Benefits、Money、Preview、PrizesPaySend、Products、PublicPage、QuizEdit、QuizEditTranslate、S33i、Staff、InfoTips（S0i）。其他画板照 `1797375466-aced`。
+
 需求方确认过的发起方页面原型（Design 类 artifact 的画板）是约定，规则同 `docs/quizbuks/prototypes.md` 与 `backend/quizbuks/CLAUDE.md` §5 第一条：开发以登记的版本为准；登记的画板冻结，改动须需求方同意、重新确认，并在这里更新版本与日期（旧行不删，划掉后加新行）。
 
 artifact：发起方页面原型 `41HV3zq4YMVVomUoP9r9zM`（https://claude.ai/artifact/41HV3zq4YMVVomUoP9r9zM，负责会话：发起方页面原型）。画布页「发起方页面（方向 A 案头）」；页「未选的方向 B、C」只作参照，不登记。
