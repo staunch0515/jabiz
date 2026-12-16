@@ -453,7 +453,9 @@ public final class AiProcesses {
                     .where(and(new QueryPredicate.Eq("sponsorId", ctx.request().actorId()),
                             new QueryPredicate.Gte("requestedAt", AiLimits.dayStart(ctx.opTime(), zone)),
                             // questions kept next to a quiz made from a website draft are not requests of the day
-                            new QueryPredicate.IsNull("fromSiteDraftId")))
+                            new QueryPredicate.IsNull("fromSiteDraftId"),
+                            // nor are the jobs the platform starts and pays for in the Sponsor's name
+                            new QueryPredicate.Ne("kind", QbAi.KIND_COMPANY_NAME)))
                     .limit(ctx.get(SETTINGS, AiSettings.class).dailyJobs() + 1).build(), TODAY),
                     QueryEntities.query(QbAi.defaultDataset(QbAi.USAGE), ctx -> usageOf(ctx.request().actorId(),
                         AiLimits.month(ctx.opTime(), zone)), USAGE)));
@@ -915,7 +917,10 @@ public final class AiProcesses {
         String sponsorId = ctx.request().actorId();
         EntityInstance mine = usageRow(ctx, sponsorId);
         EntityInstance everybody = usageRow(ctx, QbAi.EVERYBODY);
-        AiLimits.Standing standing = new AiLimits.Standing(open.size(), quizBusy, rows(ctx, TODAY).size(),
+        // The platform's own jobs in the Sponsor's name (the company name's translations) are not theirs to wait for:
+        // they hold none of the Sponsor's jobs at a time, though their tokens are reserved as every job's.
+        int sponsorsOwn = (int) open.stream().filter(job -> !QbAi.platformPaid(job.get("kind"))).count();
+        AiLimits.Standing standing = new AiLimits.Standing(sponsorsOwn, quizBusy, rows(ctx, TODAY).size(),
             tokens(mine), openEstimate, tokens(everybody), globalOpenEstimate(ctx));
         long estimate = (long) ctx.get(ESTIMATE);
         List<Violation> problems = AiLimits.problems(ctx.get(SETTINGS, AiSettings.class).limits(), standing,
