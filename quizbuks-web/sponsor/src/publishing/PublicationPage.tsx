@@ -2,7 +2,7 @@ import { formatDateTime } from '@jabiz/client'
 import { Alert, AlertDescription, AlertTitle, Button, DescriptionList, PageContent, PageHeader, PageState, Skeleton } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { withIssue } from '../qb/issue'
 import { QB } from '../qb/messages'
@@ -197,7 +197,9 @@ function PublicationView({ detail, stale, onStale, tab }: {
               <span data-testid="publication-title">{withIssue(publication.name, publication, t)}</span>
               {/* S0i (PubLive): that a submitted publication no longer changes, behind the title's ⓘ. */}
               <InfoTip label={withIssue(publication.name, publication, t)} testId="publication-frozen-note">
-                {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
+                {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview')
+                  : <Trans t={t} i18nKey="publishing.detail.frozen"
+                    components={[<span key="dots" className="tracking-[0.2em]" data-testid="publication-frozen-dots" />]} />}
               </InfoTip>
             </span>
             <span className="font-sans text-sm font-normal tracking-normal">

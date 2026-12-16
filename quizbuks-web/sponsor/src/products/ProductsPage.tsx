@@ -148,6 +148,8 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   const max = limit.data ?? null
   const list = products.data ?? []
   const full = max != null && list.length >= max
+  const countText = products.data ? (max != null ? t('products.board.count', { count: list.length, max })
+    : t('products.board.countAny', { count: list.length })) : null
   const [chosenId, setChosenId] = useState<string | 'new' | null>(adding ? 'new' : null)
   const [dragging, setDragging] = useState<number | null>(null)
   // An id rather than a ref: `choose` is handed to the header while rendering.
@@ -208,11 +210,10 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
             <span className="font-medium" data-testid="products-count">
-              {products.data ? (max != null ? t('products.board.count', { count: list.length, max })
-                : t('products.board.countAny', { count: list.length })) : <Skeleton className="h-4 w-24" />}
+              {countText ?? <Skeleton className="h-4 w-24" />}
             </span>
-            {/* S0i: how the order works, behind an ⓘ after the list's count. */}
-            <InfoTip label={t('products.board.list')} testId="products-drag-note">{t('products.board.dragNote')}</InfoTip>
+            {/* S0i: how the order works, behind an ⓘ after the list's count, named by it (「说明：3 件 · 至多 12 件」). */}
+            <InfoTip label={countText ?? t('products.board.list')} testId="products-drag-note">{t('products.board.dragNote')}</InfoTip>
           </div>
           {products.isPending && <ProductsLoading label={t('products.board.list')} />}
           {products.isError && <PageState kind="error" description={t('products.board.failed')} />}

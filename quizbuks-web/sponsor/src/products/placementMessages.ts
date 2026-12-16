@@ -33,8 +33,8 @@ const en = {
       currency: 'Currency',
       code: 'Product code',
       description: 'Description',
-      // Board Products (8199): the ⓘ after 「简介」 says only this; the switch at the form's top speaks for itself.
-      descriptionHint: 'Plain text, up to 500 characters.',
+      // Board Products (4277): the switch is drawn above the form, and 简介's ⓘ points at it.
+      descriptionHint: 'Plain text, up to 500 characters. Write the name and description in other languages with the language switch above.',
       shopUrl: 'Shop link',
       shownIn: 'Shown on',
       onPage: 'Public page',
@@ -80,7 +80,7 @@ const zh: typeof en = {
       currency: '币种',
       code: '商品编号',
       description: '简介',
-      descriptionHint: '纯文字，500 字以内。',
+      descriptionHint: '纯文字，500 字以内。名称和简介跟着上面的语言切换写译文。',
       shopUrl: '商店链接',
       shownIn: '显示在',
       onPage: '公开主页',
@@ -126,7 +126,7 @@ const ja: typeof en = {
       currency: '通貨',
       code: '商品コード',
       description: '説明',
-      descriptionHint: 'テキストのみ、500 文字以内。',
+      descriptionHint: 'テキストのみ、500 文字以内。名前と説明の翻訳は、上の言語切り替えで書きます。',
       shopUrl: 'お店のリンク',
       shownIn: '表示する場所',
       onPage: '公開ページ',

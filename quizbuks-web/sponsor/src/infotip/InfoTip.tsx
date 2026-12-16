@@ -84,7 +84,9 @@ export function InfoTip({ label, children, testId, className, tone }: {
         onPointerDownOutside={(event) => { if (trigger.current?.contains(event.target as Node)) event.preventDefault() }}
         // The S0i pair; S0i draws no point, so the Tooltip's arrow (the span around an svg) is hidden.
         className={cn('bg-qb-desk-tip text-qb-desk-tip-foreground [&>span:has(>svg)]:hidden',
-          'max-w-[320px] rounded-[10px] px-3 py-2.5 text-[13px] leading-[1.6] font-normal [text-wrap:wrap]',
+          // `text-wrap` (not an arbitrary property) so that tailwind-merge drops the Tooltip's `text-balance`: a
+          // balanced bubble broke its lines early and left the right side empty (prototype check, 4277).
+          'max-w-[320px] rounded-[10px] px-3 py-2.5 text-[13px] leading-[1.6] font-normal text-wrap',
           'shadow-[0_6px_20px_rgb(0_0_0/0.18)] dark:shadow-[0_6px_20px_rgb(0_0_0/0.4)]')}>
         {children}
       </TooltipContent>
@@ -108,7 +110,9 @@ export function WithTip({ children, label, tip, testId, className }: {
   return (
     <div className={cn('flex min-w-0 items-center', className)} data-slot="with-tip">
       {children}
-      <InfoTip label={label} testId={testId}>{tip}</InfoTip>
+      {/* The 18 px ring overhangs a 14 px name by 2 px above and below instead of making its row taller: a field with
+          an ⓘ stays level with the one beside it (prototype check, 4277: 发件地址 and 发件人名字). */}
+      <InfoTip label={label} testId={testId} className="-my-0.5">{tip}</InfoTip>
     </div>
   )
 }

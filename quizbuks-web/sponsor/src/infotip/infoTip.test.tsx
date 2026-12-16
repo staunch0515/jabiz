@@ -134,3 +134,21 @@ describe('on a dark bar (8199: the preview head)', () => {
     act(() => ring.blur())
   })
 })
+
+describe('the bubble\'s lines (prototype check, 4277)', () => {
+  it('fills the width: the Tooltip\'s text-balance is replaced by text-wrap', async () => {
+    page()
+    act(() => screen.getByTestId('tip-title').focus())
+    const bubble = await screen.findByTestId('tip-title-bubble')
+    expect(bubble).toHaveClass('text-wrap')
+    expect(bubble).not.toHaveClass('text-balance')
+    act(() => screen.getByTestId('tip-title').blur())
+  })
+})
+
+describe('beside a field\'s name (prototype check, 4277)', () => {
+  it('does not make the name\'s row taller than the name', () => {
+    page()
+    expect(screen.getByTestId('tip-name')).toHaveClass('-my-0.5', 'size-[18px]')
+  })
+})

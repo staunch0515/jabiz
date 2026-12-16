@@ -410,6 +410,9 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       expect(tipText('prize-panel-line', cashRow)).not.toContain('不经手。标了以后')
       expect(within(paidPanel).getByRole('button', { name: '取消' })).toBeInTheDocument()
       expect(within(paidPanel).getByTestId('prize-paid-confirm')).toHaveTextContent('标为已付')
+      // 4277: 取消 · 标为已付 ⓘ: the ⓘ follows the main button.
+      expect(within(paidPanel).getByTestId('prize-paid-confirm').nextElementSibling)
+        .toBe(within(cashRow).getByTestId('prize-panel-line'))
 
       // 「发送…」: the content, the note, the line and 「发送给 Aki T.」; nothing written is not sent.
       await userEvent.click(within(sendRow).getByTestId('prize-send'))

@@ -8,7 +8,7 @@ import App from '../App'
 import { DRAFT_SECTIONS, type DraftSection } from './sections'
 import { PUBLICATIONS_QUERY, shareLink } from './paths'
 import '../messages'
-import { eventually, fieldTipText } from '../test/infoTips'
+import { eventually, fieldTipText, tipText } from '../test/infoTips'
 
 // The QR code (Q21) is drawn by `qrcode`; jsdom has no canvas, so the drawing is mocked and the files are checked.
 vi.mock('qrcode', () => ({ default: {
@@ -900,8 +900,15 @@ describe('the publication wizard', () => {
     window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const field = await screen.findByTestId('publication-cover')
-    expect(screen.getByTestId('publication-cover-hint'))
-      .toHaveTextContent("shown on the home card and the start page. When empty, the quiz's cover is used.")
+    // S11 (4277): the file's limits, what the cover is for and where Takers see it, behind the ⓘ after 「封面」.
+    expect(field).not.toHaveTextContent('JPEG')
+    const coverTip = tipText('publication-cover-hint')
+    expect(coverTip).toMatch(/^JPEG/)
+    expect(coverTip).toContain("shown on the home card and the start page. When empty, the quiz's cover is used.")
+    expect(coverTip).toContain('Takers see this:')
+    // 名称: its limit and where Takers see it in one ⓘ; nothing under the field.
+    expect(screen.queryByTestId('shown-at-publicationName')).toBeNull()
+    expect(fieldTipText(screen.getByTestId('publication-name'))).toContain('Takers see this:')
     expect(within(field).queryByTestId('publication-cover-current')).toBeNull()
     await userEvent.upload(within(field).getByTestId('publication-cover-upload'),
       new File(['x'], 'My photo.png', { type: 'image/png' }))

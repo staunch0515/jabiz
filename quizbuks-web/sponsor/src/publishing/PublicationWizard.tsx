@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
 import { QUIZZES_QUERY, quizPath, versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ShownAt, type ShownField } from '../content/ShownAt'
+import { ShownAtTip, type ShownField } from '../content/ShownAt'
 import { FileField } from '../content/editing'
 import { formatKudos, kudosName } from '../qb/kudos'
 import { noticeConsentProblem } from '../qb/ConsentGate'
@@ -210,15 +210,15 @@ function Field({ id, label, hint, problem, shown, children }: {
   const describedBy = problem ? `${id}-error` : undefined
   return (
     <div className="flex flex-col gap-2">
-      {/* S0i: the field's hint is behind an ⓘ after its name, outside the label. */}
-      {hint ? (
-        <WithTip label={typeof label === 'string' ? label : undefined} tip={hint} testId={`${id}-hint`}>
+      {/* S0i: the field's hint is behind an ⓘ after its name, outside the label; S11 (4277): where Takers see it too. */}
+      {hint || shown ? (
+        <WithTip label={typeof label === 'string' ? label : undefined} testId={`${id}-hint`}
+          tip={<>{hint}{shown && <ShownAtTip field={shown} />}</>}>
           <Label htmlFor={id}>{label}</Label>
         </WithTip>
       ) : <Label htmlFor={id}>{label}</Label>}
       {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy })}
       {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
-      {shown && <ShownAt field={shown} />}
     </div>
   )
 }
@@ -808,7 +808,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         <FileField kind="image" label={t('publishing.field.cover')}
           uploadLabel={form.cover ? t('publishing.field.replaceCover') : t('publishing.field.uploadCover')}
           value={form.cover} onChange={(cover) => set('cover', cover)} error={problemOf('cover')} disabled={locked}
-          testId="publication-cover" />
+          testId="publication-cover"
+          tip={<>
+            <span className="mt-1.5 block">{t('publishing.field.coverHint')}</span>
+            <ShownAtTip field="cover" />
+          </>} />
         <LibraryActions target="PUBLICATION_COVER" disabled={locked} testId="publication-cover-library"
           onPick={(asset) => {
             set('cover', asset.image)
@@ -817,8 +821,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           store={form.cover ? { kind: 'IMAGE', name: form.name.trim() || t('publishing.field.cover'),
             language: baseLanguage, content: { image: form.cover } } : null}
           onStored={(assetId) => coverCopy.chose(assetId, form.cover)} />
-        <p className="text-muted-foreground text-sm" data-testid="publication-cover-hint">{t('publishing.field.coverHint')}</p>
-        <ShownAt field="cover" />
       </div>
       {/* F-S9: the version's topics, some left out and others added. */}
       {form.versionId ? (

@@ -281,6 +281,9 @@ describe('the public page (Q119g, board S33)', () => {
     await userEvent.type(await screen.findByTestId('s33-headline'), '!')
     // The tagline is saved at once, beside fields that are reviewed: it says so, like the other sections.
     expect(tipText('s33-basics-footer')).toContain('保存后立即生效。')
+    // 4277: 放弃改动 · 保存 ⓘ: the ⓘ follows the main button.
+    expect(screen.getByTestId('s33-discard').nextElementSibling).toBe(screen.getByTestId('s33-save'))
+    expect(screen.getByTestId('s33-save').nextElementSibling).toBe(screen.getByTestId('s33-basics-footer'))
     expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
     expect(screen.getByTestId('s33-save')).toHaveTextContent('保存')
     expect(screen.getByTestId('s33-save')).not.toHaveTextContent('提交审核')
