@@ -5,6 +5,10 @@ import type { MapKind } from '../qb/tree/api'
 import type { Condition } from '../qb/tree/states'
 import { achievementsOf, isGroup, outer, references, type Draft, type DraftNode } from './draft'
 import { SKILLS } from './ids'
+import type { ContentLanguage } from '../qb/api'
+import {
+  FALLBACK_LANGUAGE, originalOf, parseTranslations, translationsOf, type Translations,
+} from './texts'
 
 /*
  * The skill page's reads and the facts it derives (Q119j, board S13 of the Sponsor canvas, docs/quizbuks/plans/impl/
@@ -47,6 +51,8 @@ export interface SkillNode {
   litCount: number | null
   runningBound: number
   bound: BoundPublication[]
+  /** S13t: the node's texts in the other languages, with their originals' hashes (`tree/texts.ts`). */
+  translations: Translations
 }
 
 export async function readSkillVersion(versionId: string): Promise<SkillNode[]> {
@@ -62,6 +68,7 @@ export async function readSkillVersion(versionId: string): Promise<SkillNode[]> 
     runningBound: num(row.runningBound),
     bound: json<BoundPublication[]>(row.bound, []).map((p) => ({ publicationId: String(p.publicationId),
       name: String(p.name ?? ''), status: String(p.status) })),
+    translations: parseTranslations(row.translations),
   }))
 }
 
@@ -93,6 +100,8 @@ export interface Achievement {
   recordRule: Record<string, unknown> | null
   ruleRevision: number
   reaward: Record<string, unknown> | null
+  /** S13bt: the name and description in the other languages, with their originals' hashes (`tree/texts.ts`). */
+  translations: Translations
 }
 
 export async function readAchievements(): Promise<Achievement[]> {
@@ -108,6 +117,7 @@ export async function readAchievements(): Promise<Achievement[]> {
     recordRule: json<Record<string, unknown> | null>(row.recordRule, null),
     ruleRevision: num(row.ruleRevision),
     reaward: json<Record<string, unknown> | null>(row.reaward, null),
+    translations: parseTranslations(row.translations),
   }))
 }
 
@@ -123,10 +133,27 @@ export const MAX_MAPS_QUERY = [...SKILLS_QUERY, 'max-maps'] as const
 
 /** The editor's draft from the version read (the open one, else the one in effect). */
 export function draftOf(treeId: string, revision: number, name: I18nText, description: I18nText | null,
-  nodes: readonly SkillNode[], kind?: MapKind): Draft {
-  return { treeId, revision, name, description, ...(kind ? { kind } : {}), nodes: nodes.map((node): DraftNode => ({ nodeId: node.nodeId,
-    key: node.nodeId, name: node.name, description: node.description, condition: node.condition,
-    runningBound: node.runningBound, certificateNames: node.certificateNames, achievementId: node.achievementId })) }
+  nodes: readonly SkillNode[], kind?: MapKind, base?: ContentLanguage, translations?: Translations): Draft {
+  const of = base ?? FALLBACK_LANGUAGE
+  return { treeId, revision, name, description, ...(kind ? { kind } : {}), ...(base ? { base } : {}),
+    translations: translationsOf(of, translations ?? {}, { name, description }), pending: [],
+    nodes: nodes.map((node): DraftNode => {
+      // S13t: a certificate with a name of its own (not the node's own name, which it has otherwise); none: the name.
+      const own = ownCertificate(of, node)
+      return { nodeId: node.nodeId, key: node.nodeId, name: node.name, description: node.description,
+        condition: node.condition, runningBound: node.runningBound, certificateNames: own,
+        achievementId: node.achievementId,
+        translations: translationsOf(of, node.translations, { name: node.name, description: node.description,
+          ...(own ? { certificate: own } : {}) }) }
+    }) }
+}
+
+/** A node's certificate name of its own (S13t 「证书上的名称」): one whose original is not the node's name; else null. */
+export function ownCertificate(base: ContentLanguage, node: Pick<SkillNode, 'name' | 'certificateNames' | 'achievementId'>):
+  I18nText | null {
+  if (node.achievementId || !node.certificateNames) return null
+  const own = originalOf(base, node.certificateNames)
+  return own === '' || own === originalOf(base, node.name) ? null : node.certificateNames
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)

@@ -97,6 +97,10 @@ public final class QbAchievements {
         eb.field("ownerId", f -> f.physicalColumn("owner_id").immutable(true).required(true).asText(OWNER_LENGTH));
         eb.field("name", f -> f.physicalColumn("name").required(true).apply(I18nText.of(NAME_LENGTH)));
         eb.field("description", f -> f.physicalColumn("description").apply(I18nText.of(DESCRIPTION_LENGTH)));
+        // S13bt: the translations of the name and description with their originals' hashes (tree.SkillTexts; name and
+        // description hold what Takers read).
+        eb.field("translations", f -> f.physicalColumn("translations").processOnly()
+            .asText(com.jabiz.quizbuks.publishing.PublicationLanguages.JSON_LENGTH));
         eb.field("status", f -> f.physicalColumn("status").required(true).processOnly()
             .asCode(STATUS_DICTIONARY, STATUSES.toArray(String[]::new)));
         eb.field("createdAt", f -> f.physicalColumn("created_at").immutable(true).required(true)

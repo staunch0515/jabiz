@@ -1,6 +1,6 @@
 /*---
 id: qb.sponsor.tree
-description: "F-S3: one version of one of the caller's own knowledge graphs node by node: the definition (name, description, condition, order and, F-S5b, the certificate names) the editor shows and saves back, whether the node is in effect, how many Takers have lit it (in effect only; under the minimum group, none) and how many publications bound to it are not ended (a node with any cannot be removed). Q119j (S13): bound, those publications as a JSON array of {publicationId, name, status}, the skill page's green cards"
+description: "F-S3: one version of one of the caller's own knowledge graphs node by node: the definition (name, description, condition, order and, F-S5b, the certificate names) the editor shows and saves back, whether the node is in effect, how many Takers have lit it (in effect only; under the minimum group, none) and how many publications bound to it are not ended (a node with any cannot be removed). Q119j (S13): bound, those publications as a JSON array of {publicationId, name, status}, the skill page's green cards. S13t: translations, the node's translations with the hashes of their originals"
 entities: [SysParam, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeLit, QbTreeLitRevocation, QbPublicationCard, QbTreeNodeCount]
 datasets:
   SysParam: urn:jabiz:dataset:now:SysParam
@@ -21,6 +21,7 @@ results:
   condition:    { kind: { type: text } }
   certificateNames: { kind: { type: text } }
   achievementId:    { from: QbTreeNodeDef.achievementId }
+  translations:     { from: QbTreeNodeDef.translations }
   seq:          { from: QbTreeNodeDef.seq }
   inEffect:     { kind: { type: bool } }
   litCount:     { kind: { type: numeric, precision: 9, scale: 0 } }
@@ -81,7 +82,7 @@ SELECT d.{{QbTreeNodeDef.nodeId}} AS nodeId,
        CAST(d.{{QbTreeNodeDef.name}} AS text) AS name, CAST(d.{{QbTreeNodeDef.description}} AS text) AS description,
        d.{{QbTreeNodeDef.condition}} AS condition, d.{{QbTreeNodeDef.seq}} AS seq,
        CAST(d.{{QbTreeNodeDef.certificateNames}} AS text) AS certificateNames,
-       d.{{QbTreeNodeDef.achievementId}} AS achievementId,
+       d.{{QbTreeNodeDef.achievementId}} AS achievementId, d.{{QbTreeNodeDef.translations}} AS translations,
        coalesce(n.{{QbTreeNode.active}}, FALSE) AS inEffect,
        CASE WHEN coalesce(n.{{QbTreeNode.active}}, FALSE) AND coalesce(lit.n, 0) >= k.k THEN lit.n END AS litCount,
        coalesce(running.n, 0) AS runningBound,

@@ -1,6 +1,8 @@
 import type { I18nText } from '../qb/legal'
 import type { MapKind } from '../qb/tree/api'
 import type { Condition } from '../qb/tree/states'
+import type { ContentLanguage } from '../qb/api'
+import { originalCell, type TranslationInput, type Translations } from './texts'
 
 /*
  * The knowledge map editor's draft (F-S3d, docs/quizbuks/plans/impl/F-S3.md §5): what the page edits and sends with
@@ -28,6 +30,8 @@ export interface DraftNode {
   certificateNames?: I18nText | null
   /** Q118a2: the achievement lighting it grants (null: none), as read; a save sends it back as it is. */
   achievementId?: string | null
+  /** S13t: the node's texts in the other languages (`tree/texts.ts`); none for a node made on this page. */
+  translations?: Translations
 }
 
 export interface Draft {
@@ -39,6 +43,15 @@ export interface Draft {
   nodes: DraftNode[]
   /** S13c: the draft's kind (「这张图是 知识树 | 层级树」); reviewed with the draft. None: the server keeps the draft's. */
   kind?: MapKind
+  /**
+   * S13t: the Sponsor's language, the originals'. Given, a save sends each text's original only (the server keeps the
+   * translations), and the translations changed on the page alone (`pending`).
+   */
+  base?: ContentLanguage
+  /** S13t: the map's own texts in the other languages. */
+  translations?: Translations
+  /** S13t: the translations changed since the last save, in order; sent with the next one. */
+  pending?: TranslationInput[]
 }
 
 /** A new node's condition: lit by one pass of a publication bound to it. */
@@ -204,18 +217,24 @@ export interface SaveInput {
   nodes: { nodeId: string | null; key: string | null; name: I18nText; description: I18nText | null;
     condition: Condition; certificateNames: I18nText | null; achievementId: string | null }[]
   kind?: MapKind
+  /** S13t: translations given alone (`SkillTexts.Translation`). */
+  translations?: TranslationInput[]
 }
 
 export function saveInputOf(draft: Draft): SaveInput {
+  const base = draft.base
+  // S13t: with the Sponsor's language known, only the originals; the server keeps the translations.
+  const own = (text: I18nText | null | undefined) => (base ? originalCell(base, text) : text ?? null)
   return {
     treeId: draft.treeId,
     baseRevision: draft.revision,
-    name: draft.name,
-    description: draft.description,
-    nodes: draft.nodes.map((node) => ({ nodeId: node.nodeId, key: node.nodeId ? null : node.key, name: node.name,
-      description: node.description, condition: node.condition, certificateNames: node.certificateNames ?? null,
-      achievementId: node.achievementId ?? null })),
+    name: own(draft.name) ?? {},
+    description: own(draft.description),
+    nodes: draft.nodes.map((node) => ({ nodeId: node.nodeId, key: node.nodeId ? null : node.key,
+      name: own(node.name) ?? {}, description: own(node.description), condition: node.condition,
+      certificateNames: own(node.certificateNames), achievementId: node.achievementId ?? null })),
     ...(draft.kind ? { kind: draft.kind } : {}),
+    ...(draft.pending && draft.pending.length > 0 ? { translations: draft.pending } : {}),
   }
 }
 
@@ -223,11 +242,15 @@ export function saveInputOf(draft: Draft): SaveInput {
  * The draft after a save: the server named the new nodes (`nodeIds` by key), so their keys and the conditions naming
  * them become the ids.
  */
-export function afterSave(draft: Draft, nodeIds: Readonly<Record<string, string>>, revision: number): Draft {
+export function afterSave(draft: Draft, nodeIds: Readonly<Record<string, string>>, revision: number,
+  sentPending = 0): Draft {
   const rename = (condition: Condition): Condition => isGroup(condition)
     ? { ...condition, items: condition.items.map(rename) }
     : 'node' in condition && nodeIds[condition.node] ? { ...condition, node: nodeIds[condition.node] } : condition
-  return { ...draft, revision, nodes: draft.nodes.map((node) => {
+  // The translations sent are saved; those given since name the new nodes by their ids now.
+  const pending = (draft.pending ?? []).slice(sentPending).map((p) => (p.node && nodeIds[p.node]
+    ? { ...p, node: nodeIds[p.node] } : p))
+  return { ...draft, revision, ...(draft.pending ? { pending } : {}), nodes: draft.nodes.map((node) => {
     const id = node.nodeId ?? nodeIds[node.key] ?? null
     return { ...node, nodeId: id, key: id ?? node.key, condition: rename(node.condition) }
   }) }

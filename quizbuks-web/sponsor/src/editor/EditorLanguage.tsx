@@ -45,10 +45,11 @@ export function EditorLanguageProvider({ base, others, left, revealPending, chil
   revealPending?: () => void
   children: ReactNode
 }) {
-  const [chosen, setCurrent] = useState<ContentLanguage>(base)
+  // Nothing chosen is the base, whatever it turns out to be (S13t: the Sponsor's language may arrive after the page).
+  const [chosen, setCurrent] = useState<ContentLanguage | null>(null)
   const languages = useMemo(() => [base, ...others.filter((l) => l !== base)], [base, others])
   // A language taken away (or a base changed) falls back to the base.
-  const current = languages.includes(chosen) ? chosen : base
+  const current = chosen !== null && languages.includes(chosen) ? chosen : base
   const value = useMemo(() => ({ base, languages, current, setCurrent, left, revealPending }),
     [base, languages, current, left, revealPending])
   return <EditorLanguageContext.Provider value={value}>{children}</EditorLanguageContext.Provider>

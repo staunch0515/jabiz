@@ -257,7 +257,8 @@ class NodeCertificateIT extends NodeCertificateItSupport {
             Map.of("versionId", String.valueOf(saved.get("versionId")))));
         assertThat(rows).hasSize(2);
         assertThat(String.valueOf(rows.get(0).get("certificateNames"))).contains("Tea expert").contains("お茶の達人");
-        assertThat(rows.get(1).get("certificateNames")).isNull();
+        // S13t: 「证书上的名称」 left empty is the node's name (the certificate is named after the layer).
+        assertThat(String.valueOf(rows.get(1).get("certificateNames"))).isEqualTo("{\"en\": \"Two\"}");
     }
 
     private Map<String, Object> current(Map<String, Object> tree) {
