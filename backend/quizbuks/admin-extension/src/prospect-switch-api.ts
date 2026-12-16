@@ -1,5 +1,6 @@
 import { api, runProcess, runQuery, unwrap } from '@jabiz/admin'
 import { CONTROL, PAGE_LIMIT, TEMPLATE } from './ids'
+import { switchParamValues } from './switch-param'
 
 /*
  * AI prospecting's platform switch (F-F8, troubleshooting T9): the three controlled parameters every prospecting job
@@ -88,7 +89,7 @@ export async function proposeSwitch(current: Record<SwitchKey, SwitchSetting>,
   for (const key of changed) {
     await runProcess<{ changeId: string; status: string }>(CONTROL.propose, {
       targetEntity: 'SysParam',
-      values: { paramKey: key, value: wanted[key] },
+      values: switchParamValues(key, wanted[key], current[key].exists),
       reason: reason.trim(),
     })
   }

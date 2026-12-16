@@ -38,7 +38,7 @@ function Switch({ on, exists }: { on: boolean; exists: boolean }) {
   const id = useId()
   const [reason, setReason] = useState('')
   const [local, setLocal] = useState<string | null>(null)
-  const propose = useMutation({ mutationFn: () => proposeSwitch(!on, reason.trim()) })
+  const propose = useMutation({ mutationFn: () => proposeSwitch(!on, reason.trim(), exists) })
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!reason.trim()) {

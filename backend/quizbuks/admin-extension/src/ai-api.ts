@@ -1,6 +1,7 @@
 import { runProcess, runQuery } from '@jabiz/admin'
 import { exportTemplate, type ExportFormat } from './finance-api'
 import { CONTROL, PAGE_LIMIT, TEMPLATE } from './ids'
+import { switchParamValues } from './switch-param'
 
 /*
  * What the AI page reads and runs (Q8a; docs/quizbuks/plans/Q8-ai.md), typed by hand after the templates
@@ -119,11 +120,14 @@ export async function readAiJobs(failedOnly: boolean): Promise<AiJobRow[]> {
   }))
 }
 
-/** Proposes the switch's new value as a controlled change; another administrator publishes it. */
-export function proposeSwitch(on: boolean, reason: string) {
+/**
+ * Proposes the switch's new value as a controlled change; another administrator publishes it. Before the setup's
+ * first value is published the change creates the parameter, with its kind (`switchParamValues`).
+ */
+export function proposeSwitch(on: boolean, reason: string, exists: boolean) {
   return runProcess<{ changeId: string; status: string }>(CONTROL.propose, {
     targetEntity: 'SysParam',
-    values: { paramKey: 'qb.ai.enabled', value: String(on) },
+    values: switchParamValues('qb.ai.enabled', String(on), exists),
     reason,
   })
 }

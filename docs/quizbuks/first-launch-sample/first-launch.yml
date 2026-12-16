@@ -179,6 +179,17 @@ platformMap:
       name: {zh: 成为学者之后合格 100 次, ja: テイカーになってから 100 回合格, en: 100 passes as a Taker}
       recordRule: {passed: 100, allPublishers: true, sinceScholar: true, conditionOnly: true}
 
+# AI 使用说明（法律文本 AI_NOTICE）：首发发布它，AI 出题与翻译首发即开（需求方 2026-12-16：重置后 AI 直接可用）。
+# 各发起方仍要在发起方资料中申请 AI、由运营商批准后才能用。title 写各语言的标题，body 写各语言正文的 Markdown 文件
+#（相对本目录）；至少日文与英文，日文为准。正式环境不写本段即校验失败（不能发布测试占位），其他环境发布占位并警告。
+# legal/ 中的文本按现在的实现写成，上正式环境之前由需求方或律师确认（launch-checklist.md）。
+aiNotice:
+  title: {zh: AI 使用说明, ja: AI 利用に関する説明, en: AI notice}
+  body:
+    zh: legal/ai-notice.zh.md
+    ja: legal/ai-notice.ja.md
+    en: legal/ai-notice.en.md
+
 # 参数：只能写首发可设的键（启动日志列出清单；金额与资金开关不能写）。没有要改的可以整段删去。
 params:
   qb.ai.sponsor.daily-jobs: 5
