@@ -613,7 +613,13 @@ public final class InvitationProcesses {
         Map<String, java.util.function.Function<ProcessContext, ?>> params = new LinkedHashMap<>();
         params.put("company", ctx -> {
             EntityInstance sponsor = Invitations.first(ctx, SPONSOR);
-            return sponsor == null || sponsor.get("company") == null ? "" : sponsor.get("company");
+            // In the language the invitation names the publication in (the card's main language), else as the
+            // Sponsor wrote it (2026-12-16).
+            Object main = Invitations.first(ctx, CARD).get("language");
+            String company = sponsor == null ? null : com.jabiz.quizbuks.identity.CompanyNames.shown(
+                sponsor.get("company"), sponsor.get("companyTranslations"), sponsor.get("companyUntranslated"),
+                main == null ? null : main.toString());
+            return company == null ? "" : company;
         });
         // Q73b: the invitation is in the publication's main language (its card's `language`).
         params.put("publicationName", ctx -> mainText(Invitations.first(ctx, CARD), PublicationLanguages.NAME));

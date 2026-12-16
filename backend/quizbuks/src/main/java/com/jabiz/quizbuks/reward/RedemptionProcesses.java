@@ -321,9 +321,13 @@ public final class RedemptionProcesses {
                     EntityInstance sponsor = first(ctx, SPONSOR);
                     Map<String, String> names = new LinkedHashMap<>();
                     Map<String, String> prizeNames = new LinkedHashMap<>();
+                    // Every text in the Taker's interface language, else as the Sponsor wrote it (2026-12-16).
+                    String reader = com.jabiz.quizbuks.play.AttemptResults.reader(ctx);
                     for (EntityInstance card : list(ctx, CARDS)) {
-                        names.put(String.valueOf(card.id()), card.get("name"));
-                        prizeNames.put(String.valueOf(card.id()), card.get("prizeName"));
+                        names.put(String.valueOf(card.id()), com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card,
+                            ctx.request().locale(), com.jabiz.quizbuks.publishing.PublicationLanguages.NAME));
+                        prizeNames.put(String.valueOf(card.id()), com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card,
+                            ctx.request().locale(), com.jabiz.quizbuks.publishing.PublicationLanguages.PRIZE_NAME));
                     }
                     List<Prize> prizes = new ArrayList<>();
                     for (EntityInstance redemption : list(ctx, PRIZES)) {
@@ -335,7 +339,7 @@ public final class RedemptionProcesses {
                         }
                         prizes.add(new Prize(uuid(redemption.id()), redemption.get("attemptId"), redemption.get("code"),
                             new BigDecimal(String.valueOf((Object) redemption.get("amount"))),
-                            redemption.get("description"),
+                            com.jabiz.quizbuks.play.AttemptResults.description(redemption, reader),
                             names.get(String.valueOf((Object) redemption.get("publicationId"))), status,
                             instant(redemption.get("expiresAt")),
                             RewardSources.referral(redemption.get("sourceKind")) ? RewardSources.REFERRAL
@@ -345,7 +349,7 @@ public final class RedemptionProcesses {
                     }
                     EntityInstance page = first(ctx, SPONSOR_PAGE);
                     Object avatar = sponsor == null ? null : sponsor.get("avatar");
-                    ctx.put(OUTPUT, new CheckOutput(sponsor == null ? null : sponsor.get("company"),
+                    ctx.put(OUTPUT, new CheckOutput(com.jabiz.quizbuks.play.AttemptResults.company(sponsor, reader),
                         token.get("kind"), List.copyOf(prizes), avatar == null ? null : uuid(avatar),
                         page == null ? null : page.get("handle")));
                 });

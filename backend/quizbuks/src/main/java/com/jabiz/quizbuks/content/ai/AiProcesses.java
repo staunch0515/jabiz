@@ -741,8 +741,7 @@ public final class AiProcesses {
 
     /** The longest translation of a publication's text: its field's limit. */
     static int publicationMaxLength(String field) {
-        return PublicationLanguages.NAME.equals(field) ? com.jabiz.quizbuks.publishing.PublishingLimits.NAME_LENGTH
-            : com.jabiz.quizbuks.publishing.PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
+        return PublicationLanguages.maxLength(field);
     }
 
     /**
@@ -766,7 +765,8 @@ public final class AiProcesses {
         }
         Map<String, String> sources = PublicationLanguages.sources(publication.get("name"),
             publication.get("redeemDescription"), publication.get("digitalDescription"),
-            ReferralPolicy.fromJson(publication.get("referral")), publication.get("prizeName"));
+            ReferralPolicy.fromJson(publication.get("referral")), publication.get("prizeName"),
+            publication.get("series"));
         Map<String, PublicationLanguages.Text> stored = PublicationLanguages.parse(publication.get("translations"))
             .getOrDefault(input.language(), Map.of());
         List<AiTranslateJob.Segment> segments = new ArrayList<>();

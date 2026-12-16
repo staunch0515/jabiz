@@ -21,7 +21,7 @@ import { readPublication, type PublicationView } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
-import { INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type InboxItem, type ItemKind } from './api'
+import { inboxOriginal, INBOX_PATH, INBOX_QUERY, markItem, readInboxItem, targetOf, type InboxItem, type ItemKind } from './api'
 import './messages'
 import { prizeOf } from '../qb/view/prize'
 
@@ -156,8 +156,8 @@ export function InboxItemPage({ kind, id }: { kind: ItemKind; id: string }) {
       </section>
     )
   }
-  const title = pickText(found.title, i18n.language)
-  const body = pickText(found.body, i18n.language)
+  const title = pickText(found.title, i18n.language, inboxOriginal(found))
+  const body = pickText(found.body, i18n.language, inboxOriginal(found))
   const target = targetOf(found)
   const notice = found.itemKind === 'BROADCAST' && found.sender === 'SPONSOR'
   const label = notice ? t('inbox.challenge')

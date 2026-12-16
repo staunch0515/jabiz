@@ -320,9 +320,9 @@ export interface PublicationAssets {
 
 /** Q73b: the publication's own texts that are translated (`PublicationLanguages.FIELDS`). */
 export type PublicationTextField = 'name' | 'redeemDescription' | 'digitalDescription' | 'referralDescription'
-  | 'prizeName'
+  | 'prizeName' | 'series'
 export const PUBLICATION_TEXT_FIELDS: readonly PublicationTextField[] = ['name', 'redeemDescription',
-  'digitalDescription', 'referralDescription', 'prizeName']
+  'digitalDescription', 'referralDescription', 'prizeName', 'series']
 
 /** The languages of a column (`zh,en`), the platform's only, in its order. */
 export function languagesOf(value: unknown): ContentLanguage[] {
