@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { TEMPLATE } from '../qb/ids'
 import { byCode, normalizedWord, offered, readTopics, TOPIC_LIMITS, type Topic } from '../qb/topics'
-import { textIn } from '../qb/text'
+import { PLATFORM_ORIGINAL, textIn } from '../qb/text'
 import './messages'
 import { WithTip } from '../infotip/InfoTip'
 
@@ -74,7 +74,7 @@ export function AddTopics({ id, choices, words, language, full, disabled, onWord
     onCustom(word)
     setCustom('')
   }
-  const name = (topic: Topic) => textIn(topic.names, language) || topic.topicId
+  const name = (topic: Topic) => textIn(topic.names, language, PLATFORM_ORIGINAL) || topic.topicId
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
       {full && <p className="text-muted-foreground text-sm" data-testid={`${testId}-full`}>{t('topics.full')}</p>}

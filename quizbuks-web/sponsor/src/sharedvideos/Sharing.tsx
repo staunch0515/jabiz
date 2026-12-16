@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import type { Asset } from '../assets/api'
 import { formatDuration } from '../content/duration'
 import { SPONSOR } from '../messages'
+import { useMySponsor } from '../profile/api'
 import { problemText } from '../qb/problems'
 import { TOPIC_LIMITS, topicName } from '../qb/topics'
 import { isShorts } from '../qb/video'
@@ -179,6 +180,8 @@ export function MySharedVideos() {
   const queryClient = useQueryClient()
   const { words } = useTopicList()
   const mine = useQuery({ queryKey: MY_SHARED_QUERY, queryFn: readMySharedVideos })
+  // The Sponsor's own shares: in the interface language, else as they wrote them (their language).
+  const own = useMySponsor().data?.language ?? null
   const withdraw = useMutation({
     mutationFn: (video: MySharedVideo) => withdrawSharedVideo(video.sharedVideoId),
     onSuccess: async () => {
@@ -198,7 +201,7 @@ export function MySharedVideos() {
       {mine.data && mine.data.length > 0 && (
         <ul className="flex flex-col gap-2">
           {mine.data.map((video) => {
-            const title = textIn(video.titles, i18n.language)
+            const title = textIn(video.titles, i18n.language, own)
             return (
               <li key={video.sharedVideoId} className="flex flex-col gap-1 rounded-lg border p-3"
                 data-testid="my-shared-video" data-id={video.sharedVideoId}>

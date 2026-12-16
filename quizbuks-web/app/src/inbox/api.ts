@@ -1,5 +1,6 @@
 import { api, runProcess, runQuery, unwrap, type QueryPage } from '@jabiz/client'
 import type { I18nText } from '../qb/legal'
+import { PLATFORM_ORIGINAL } from '../qb/text'
 import { helpThreadPath } from '../help/pages'
 import { MY_SPONSOR_PATH } from '../mysponsor/api'
 import { INBOX_DATASET, INBOX_PROCESS, INBOX_TEMPLATE } from './ids'
@@ -36,6 +37,11 @@ export interface InboxItem {
   sponsorHandle?: string | null
   title: I18nText
   body: I18nText
+  /**
+   * The language the title and body were written in (the author's original, shown when the interface language has no
+   * translation): a Sponsor's notice's in the Sponsor's language, the platform's in Chinese. None from an older server.
+   */
+  original?: string | null
   /** Markdown (QuizBuks's texts) or plain text (a sponsor's notice, never rendered). */
   markdown: boolean
   publicationId: string | null
@@ -144,7 +150,8 @@ const num = (value: unknown): number => {
 }
 const text = (value: unknown): I18nText => (value && typeof value === 'object' ? value as I18nText : {})
 
-function item(row: Row): InboxItem {
+/** A row of `qb.app.inbox` as the page reads it. */
+export function inboxRow(row: Row): InboxItem {
   return {
     itemKind: row.itemKind === 'BROADCAST' ? 'BROADCAST' : 'MESSAGE',
     itemId: String(row.itemId),
@@ -157,6 +164,7 @@ function item(row: Row): InboxItem {
     sponsorHandle: str(row.sponsorHandle),
     title: text(row.title),
     body: text(row.body),
+    original: str(row.original),
     markdown: row.markdown === true,
     publicationId: str(row.publicationId),
     action: str(row.action) as Action | null,
@@ -193,7 +201,7 @@ export async function readInbox(language: string, filter: InboxFilter, offset: n
     offset,
     limit,
   })
-  return { ...page, items: page.items.map(item) }
+  return { ...page, items: page.items.map(inboxRow) }
 }
 
 /** One item of the taker's inbox now; null when it is not (or no longer) in it. */
@@ -202,7 +210,7 @@ export async function readInboxItem(kind: ItemKind, id: string): Promise<InboxIt
     params: { itemKind: kind, itemId: id },
     limit: 1,
   })
-  return page.items[0] ? item(page.items[0]) : null
+  return page.items[0] ? inboxRow(page.items[0]) : null
 }
 
 export async function readUnread(languages?: readonly string[]): Promise<Unread> {
@@ -230,4 +238,14 @@ export async function readInboxState(): Promise<InboxState> {
   }))
   const row = ((page.items ?? [])[0]?.attributes ?? {}) as Row
   return { promoOff: row.promoOff === true, readAllBefore: str(row.readAllBefore) }
+}
+
+/**
+ * The language an item's title and body fall back to when the interface language has none (the three languages: the
+ * author's original, never the first by code): the row's `original`; without it (an older server) the platform's own
+ * for the system's messages and announcements, and unknown for a Sponsor's notice.
+ */
+export function inboxOriginal(item: Pick<InboxItem, 'original' | 'itemKind' | 'sender'>): string | null {
+  if (item.original) return item.original
+  return item.itemKind === 'BROADCAST' && item.sender === 'SPONSOR' ? null : PLATFORM_ORIGINAL
 }

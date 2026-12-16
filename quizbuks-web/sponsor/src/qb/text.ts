@@ -5,6 +5,12 @@
  * database's `qb_text` (migration V176) and the server's `content.QbTexts`: change the three together.
  */
 
+/**
+ * The language the platform (and an operator) writes its own texts in: the original of the help, the platform's maps,
+ * the topic words and the system's messages and announcements (`QbTexts.PLATFORM_ORIGINAL` on the server).
+ */
+export const PLATFORM_ORIGINAL = 'zh'
+
 /** A text in several languages, by language code (`en`, `zh`, `ja`). */
 export type I18nText = Record<string, string>
 

@@ -21,12 +21,15 @@ export function when(iso: string, now: Date, language: string, t: TFunction, wit
   return shortDate(date, language, withTime)
 }
 
-/** The taker's tier as the template gives it: the graph's `{lang: text}` as JSON, or plain text. */
-export function tierText(raw: string | null, language: string): string {
+/**
+ * The taker's tier as the template gives it: the graph's `{lang: text}` as JSON, or plain text. A level of the
+ * Sponsor's own tier graph: in `language`, else as they wrote it (`original`, their language).
+ */
+export function tierText(raw: string | null, language: string, original?: string | null): string {
   if (!raw?.trim()) return ''
   try {
     const parsed: unknown = JSON.parse(raw)
-    if (parsed && typeof parsed === 'object') return pickText(parsed as Record<string, string>, language).text
+    if (parsed && typeof parsed === 'object') return pickText(parsed as Record<string, string>, language, original).text
     if (typeof parsed === 'string') return parsed
   } catch {
     // plain text
@@ -43,7 +46,7 @@ export function publicationLine(row: ConversationRow, t: TFunction): string {
  * The thread's line under the name: "答「发布」第 3 期时问的 · 合格 45 分 · 中级茶客" (board S18), leaving out what is
  * unknown (the issue in no series, P25).
  */
-export function aboutLine(row: ConversationRow, language: string, t: TFunction): string {
+export function aboutLine(row: ConversationRow, language: string, t: TFunction, original?: string | null): string {
   const parts: string[] = []
   const issue = issueNumber(row, t)
   if (row.publicationName) {
@@ -55,7 +58,7 @@ export function aboutLine(row: ConversationRow, language: string, t: TFunction):
     parts.push(row.passed === true ? t('conversations.passedScore', { score })
       : row.passed === false ? t('conversations.failedScore', { score }) : t('conversations.score', { score }))
   }
-  const tier = tierText(row.tierName, language)
+  const tier = tierText(row.tierName, language, original)
   if (tier) parts.push(tier)
   return parts.join(' · ')
 }

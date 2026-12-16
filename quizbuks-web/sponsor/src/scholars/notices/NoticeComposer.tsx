@@ -36,6 +36,7 @@ import {
 import { withIssue } from '../../qb/issue'
 import { pickText } from '../../qb/legal'
 import { problemText } from '../../qb/problems'
+import { useMySponsor } from '../../profile/api'
 import { dayTime, noticeFate, noticeState } from './format'
 import { NOTICE_ID } from './ids'
 import { NoticePreview } from './NoticePreview'
@@ -47,8 +48,11 @@ import { WithTip } from '../../infotip/InfoTip'
 const LANGUAGES = [['zh', '中文'], ['ja', '日本語'], ['en', 'English']] as const
 type Language = (typeof LANGUAGES)[number][0]
 
-/** The language Takers of an unwritten one see (the board's note), and the preview shows for it. */
-const FALLBACK: Language = 'zh'
+/**
+ * The language of the editor's first tab when nothing is written and the interface's is none of the three. Takers of
+ * an unwritten language see the Sponsor's own (the author's original, 2026-12-16), never a fixed one.
+ */
+const FIRST: Language = LANGUAGES[0][0]
 
 /** How long typing must stop before the draft is saved (plan Q119e §4.7). */
 export const AUTOSAVE_MS = 1_500
@@ -81,11 +85,20 @@ const written = (map: Partial<Record<Language, string>>) =>
 
 const hasText = (draft: Draft) => Object.keys(written(draft.title)).length + Object.keys(written(draft.body)).length > 0
 
-function firstLanguage(row: NoticeRow | null): Language {
-  const own = LANGUAGES.find(([lang]) => row?.title[lang]?.trim() || row?.body[lang]?.trim())
+function firstLanguage(row: NoticeRow | null, original: string | null): Language {
+  const writes = (lang: string) => !!row?.title[lang]?.trim() || !!row?.body[lang]?.trim()
+  if (original && isLanguage(original) && writes(original)) return original
+  const own = LANGUAGES.find(([lang]) => writes(lang))
   if (own) return own[0]
+  if (original && isLanguage(original)) return original
   const base = i18n.language.split('-')[0]
-  return isLanguage(base) ? base : FALLBACK
+  return isLanguage(base) ? base : FIRST
+}
+
+/** The notice's author's language: the Sponsor's own (`QbSponsor.language`, as `qb.app.inbox` gives Takers). */
+function useOriginal(): string | null {
+  const language = useMySponsor().data?.language
+  return language ? language.split('-')[0] : null
 }
 
 const changedElsewhere = (error: unknown) => JSON.stringify(error ?? null).includes('QB_BROADCAST_CHANGED')
@@ -149,7 +162,8 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
   const queryClient = useQueryClient()
   const publicationLabel = usePublicationLabel()
   const [draft, setDraft] = useState<Draft>(() => draftOf(row))
-  const [language, setLanguage] = useState<Language>(() => firstLanguage(row))
+  const original = useOriginal()
+  const [language, setLanguage] = useState<Language>(() => firstLanguage(row, original))
   const [saveState, setSaveState] = useState<SaveState>(row ? 'saved' : 'idle')
   const [failure, setFailure] = useState<unknown>(null)
   const [problems, setProblems] = useState<Problem[]>([])
@@ -279,9 +293,12 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
 
   const titleText = draft.title[language] ?? ''
   const bodyText = draft.body[language] ?? ''
-  const shown = (field: 'title' | 'body') => draft[field][language]?.trim() ? draft[field][language]!
-    : draft[field][FALLBACK] ?? ''
-  const shownLang = draft.title[language]?.trim() || draft.body[language]?.trim() ? language : FALLBACK
+  // What Takers of this language see: theirs, else the Sponsor's original (as qb.app.inbox and the app's pickText).
+  const shownTitle = pickText(written(draft.title), language, original)
+  const shownBody = pickText(written(draft.body), language, original)
+  const shown = (field: 'title' | 'body') => (field === 'title' ? shownTitle : shownBody).text
+  const shownLang = draft.title[language]?.trim() || draft.body[language]?.trim() ? language
+    : shownTitle.lang ?? shownBody.lang ?? language
   const at = draft.later ? instantOf(draft.at) : null
   const stateText = saveState === 'saving' ? t('scholarNotices.composer.saving')
     : saveState === 'saved' ? t('scholarNotices.composer.saved')
@@ -402,10 +419,11 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
 export function NoticeView({ row, now, invited }: { row: NoticeRow; now: Date; invited: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const queryClient = useQueryClient()
-  const [language, setLanguage] = useState<Language>(() => firstLanguage(row))
+  const original = useOriginal()
+  const [language, setLanguage] = useState<Language>(() => firstLanguage(row, original))
   const own = row.title[language]?.trim() || row.body[language]?.trim()
-  const title = own ? { text: row.title[language] ?? '', lang: language } : pickText(row.title, FALLBACK)
-  const body = own ? { text: row.body[language] ?? '' } : pickText(row.body, FALLBACK)
+  const title = own ? { text: row.title[language] ?? '', lang: language } : pickText(row.title, language, original)
+  const body = own ? { text: row.body[language] ?? '' } : pickText(row.body, language, original)
   const fate = noticeFate(row, t)
   const act = (run: () => Promise<unknown>, done: string) => run().then(() => {
     notify.success(done)
@@ -425,7 +443,7 @@ export function NoticeView({ row, now, invited }: { row: NoticeRow; now: Date; i
       )}
       <LanguageTabs language={language} onChange={setLanguage}
         isWritten={(lang) => !!row.title[lang]?.trim() || !!row.body[lang]?.trim()} />
-      <NoticePreview title={title.text} body={body.text} lang={title.lang ?? FALLBACK}
+      <NoticePreview title={title.text} body={body.text} lang={title.lang ?? language}
         note={row.status === 'SCHEDULED' && row.scheduledAt
           ? t('scholarNotices.composer.previewAt', { time: dayTime(row.scheduledAt, i18n.language) })
           : t('scholarNotices.composer.previewSent')} />

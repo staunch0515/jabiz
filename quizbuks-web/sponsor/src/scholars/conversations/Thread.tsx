@@ -12,6 +12,7 @@ import {
 } from '../../conversations/api'
 import { MESSAGE_LENGTH } from '../../conversations/ids'
 import { SPONSOR } from '../../messages'
+import { useMySponsor } from '../../profile/api'
 import { problemText } from '../../qb/problems'
 import { aboutLine, when } from './format'
 import { CONV_IDS } from './ids'
@@ -34,6 +35,8 @@ export function Thread({ conversationId, now }: { conversationId: string; now: D
   const messages = useQuery({ queryKey: [...threadKey(conversationId), 'messages'],
     queryFn: () => readMessages(conversationId) })
   const refresh = () => queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY })
+  // The taker's tier is a level of the Sponsor's own tier graph: else as they wrote it (their language).
+  const own = useMySponsor().data?.language ?? null
   const unread = conversation.data?.unread === true
   useEffect(() => {
     if (!unread) return
@@ -78,7 +81,7 @@ export function Thread({ conversationId, now }: { conversationId: string; now: D
   }
   const data = conversation.data
   const name = data.takerName ?? t('conversations.taker')
-  const about = aboutLine(data, i18n.language, t)
+  const about = aboutLine(data, i18n.language, t, own)
   const open = data.status === 'OPEN'
   return (
     <section aria-label={t('conversations.threadLabel', { name })} className={frame} data-testid={CONV_IDS.thread}

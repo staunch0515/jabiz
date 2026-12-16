@@ -10,12 +10,18 @@ import { readAchievements } from '../tree/skills'
 import type { Publication } from './api'
 import type { DraftSection } from './sections'
 import { useSeriesLine } from './draftSummaries'
+import { PLATFORM_ORIGINAL, useMySponsor } from '../profile/api'
 
 /** What passing a publication lights (S12 合格后得到): its map, the skills in the order they light, their achievements. */
 export interface Gain {
   tree: I18nText
   nodes: I18nText[]
   achievements: I18nText[]
+  /**
+   * The language its names were written in (the three languages): the Sponsor's own for their map and achievements,
+   * the platform's for another map's node; what a name is shown in when it has none in the interface language.
+   */
+  original: string | null
 }
 
 /**
@@ -33,6 +39,7 @@ export function useGain(publication: Pick<Publication, 'treeId' | 'treeNodeId'>)
     queryFn: () => readSponsorVersion(map!, map!.currentVersionId!), enabled: !!map })
   const achievements = useQuery({ queryKey: ['qb', 'sponsor-achievements'], queryFn: readAchievements,
     enabled: !!map })
+  const own = useMySponsor().data?.language ?? null
   if (!nodeId) return null
   if (maps.isPending || (map && (version.isPending || achievements.isPending))) return undefined
   const graph = version.data?.graph
@@ -41,7 +48,9 @@ export function useGain(publication: Pick<Publication, 'treeId' | 'treeNodeId'>)
     // Another map's node (or one no longer in the map's current version): its name as the binding gives it.
     if (bindable.isPending) return undefined
     const node = bindable.data?.find((n) => n.treeId === treeId && n.nodeId === nodeId)
-    return node ? { tree: node.treeName, nodes: [node.name], achievements: [] } : null
+    // Not one of the Sponsor's maps: the platform's or an operator's copy of it, written as the platform writes.
+    const original = maps.data?.some((m) => m.treeId === treeId) ? own : PLATFORM_ORIGINAL
+    return node ? { tree: node.treeName, nodes: [node.name], achievements: [], original } : null
   }
   // As a Taker who has lit nothing: the skills the pass lights at once.
   const chain = chainFrom(nodeId, skillMap({ ...graph, nodes: graph.nodes.map((node) => ({ ...node, lit: false })) },
@@ -51,7 +60,7 @@ export function useGain(publication: Pick<Publication, 'treeId' | 'treeNodeId'>)
   const granted = lit.map((node) => version.data!.achievementIds.get(node.nodeId))
     .filter((id): id is string => !!id && names.has(id))
   return { tree: map.name, nodes: lit.map((node) => node.name),
-    achievements: [...new Set(granted)].map((id) => names.get(id)!) }
+    achievements: [...new Set(granted)].map((id) => names.get(id)!), original: own }
 }
 
 /** The facts S12's lines take besides the draft's. */
@@ -86,15 +95,16 @@ export function useViewSummaries() {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
   const join = (parts: readonly string[]) => parts.join(t('rows.publication.itemsJoin'))
-  const text = (value: I18nText) => pickText(value, lang).text
   const when = (iso: string) => new Intl.DateTimeFormat(lang, { month: lang.startsWith('en') ? 'short' : 'long',
     day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))
   const language = (code: string) => t(`publishing.missing.languages.${code}`, { defaultValue: code })
-  const quoted = (value: I18nText) => t('publishing.sectionLine.quoted', { name: text(value) })
   const seriesLine = useSeriesLine()
 
   return (facts: ViewFacts, draft: Record<DraftSection, string | null>): Partial<Record<DraftSection, string | null>> => {
     const p = facts.publication
+    // What a pass lights: in the interface language, else as its map's owner wrote it.
+    const text = (value: I18nText) => pickText(value, lang, facts.gain?.original).text
+    const quoted = (value: I18nText) => t('publishing.sectionLine.quoted', { name: text(value) })
     // P28 (S12-4): the languages written, never the name; after the series where there is one.
     const languages: readonly string[] = p.languages.length > 0 ? p.languages : facts.baseLanguage ? [facts.baseLanguage] : []
     const languagesLine = languages.length === 0 ? draft.name

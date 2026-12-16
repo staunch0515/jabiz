@@ -29,8 +29,10 @@ public final class PublicationLanguages {
     public static final String REFERRAL_DESCRIPTION = "referralDescription";
     /** Q123e: the prize's name (a prize at the Sponsor's place or a digital one). */
     public static final String PRIZE_NAME = "prizeName";
+    /** The series the publication is an issue of (P25, "一叶一山"; 2026-12-16: translated as the name is). */
+    public static final String SERIES = "series";
     public static final List<String> FIELDS = List.of(NAME, REDEEM_DESCRIPTION, DIGITAL_DESCRIPTION,
-        REFERRAL_DESCRIPTION, PRIZE_NAME);
+        REFERRAL_DESCRIPTION, PRIZE_NAME, SERIES);
 
     /** The length of the stored JSON of the translations. */
     public static final int JSON_LENGTH = 20_000;
@@ -113,6 +115,22 @@ public final class PublicationLanguages {
      */
     public static String cardJson(Object stored, com.jabiz.quizbuks.content.QuizSnapshot snapshot,
         List<String> offered, String base) {
+        return cardJson(stored, snapshot, offered, base, Map.of());
+    }
+
+    /**
+     * The card's own fields of its video in a language whose translated materials give another card video than the
+     * base's (2026-12-16: a Taker reading Japanese sees the Japanese video on the home's card, the shorts and the start
+     * page alike): its player ({@link #CARD_VIDEO}), whether it is vertical and how long it is (none when not given).
+     * The queries read them in the language shown, else the card's own (qb.app.feed, qb.app.publication).
+     */
+    public static final String CARD_VIDEO = "video";
+    public static final String CARD_VIDEO_VERTICAL = "videoVertical";
+    public static final String CARD_VIDEO_DURATION = "videoDurationSec";
+
+    /** As {@link #cardJson(Object, com.jabiz.quizbuks.content.QuizSnapshot, List, String)}, with each language's video. */
+    public static String cardJson(Object stored, com.jabiz.quizbuks.content.QuizSnapshot snapshot,
+        List<String> offered, String base, Map<String, PublicationEditing.CardVideo> videos) {
         Map<String, Map<String, Text>> translations = parse(stored);
         Map<String, Map<String, String>> out = new LinkedHashMap<>();
         for (String language : offered) {
@@ -130,6 +148,14 @@ public final class PublicationLanguages {
                 : IntroLeads.of(t.texts().get(com.jabiz.quizbuks.content.QuizSnapshot.INTRO_KEY));
             if (lead != null) {
                 fields.put(INTRO_LEAD, lead);
+            }
+            PublicationEditing.CardVideo video = videos.get(language);
+            if (video != null) {
+                fields.put(CARD_VIDEO, video.player());
+                fields.put(CARD_VIDEO_VERTICAL, String.valueOf(video.vertical()));
+                if (video.durationSec() != null) {
+                    fields.put(CARD_VIDEO_DURATION, String.valueOf(video.durationSec()));
+                }
             }
             if (!fields.isEmpty()) {
                 out.put(language, fields);
@@ -154,6 +180,14 @@ public final class PublicationLanguages {
         ReferralPolicy referral, String prizeName) {
         Map<String, String> sources = sources(name, redeemDescription, digitalDescription, referral);
         sources.put(PRIZE_NAME, blank(prizeName));
+        return sources;
+    }
+
+    /** As {@link #sources(String, String, String, ReferralPolicy, String)}, with the series' name (2026-12-16). */
+    public static Map<String, String> sources(String name, String redeemDescription, String digitalDescription,
+        ReferralPolicy referral, String prizeName, String series) {
+        Map<String, String> sources = sources(name, redeemDescription, digitalDescription, referral, prizeName);
+        sources.put(SERIES, blank(series));
         return sources;
     }
 
@@ -216,8 +250,7 @@ public final class PublicationLanguages {
         }
         if (given != null) {
             given.forEach((language, texts) -> texts.forEach((field, text) -> {
-                int max = NAME.equals(field) ? PublishingLimits.NAME_LENGTH
-                    : PRIZE_NAME.equals(field) ? PrizeNames.LENGTH : PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
+                int max = maxLength(field);
                 if (text != null && text.length() > max) {
                     problems.add(new Violation("translations." + language + "." + field,
                         PublishingCodes.TEXT_TOO_LONG, "The translation is " + text.length() + " characters, more "
@@ -298,6 +331,12 @@ public final class PublicationLanguages {
      */
     public static String textIn(com.jabiz.runtime.EntityInstance publication, String language, String field) {
         return QbTexts.in(publication.get("translations"), field, language, publication.get(field));
+    }
+
+    /** The longest text of a field, translated or not. */
+    public static int maxLength(String field) {
+        return NAME.equals(field) ? PublishingLimits.NAME_LENGTH : PRIZE_NAME.equals(field) ? PrizeNames.LENGTH
+            : SERIES.equals(field) ? PublishingLimits.SERIES_LENGTH : PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
     }
 
     /** A blank text is none. */

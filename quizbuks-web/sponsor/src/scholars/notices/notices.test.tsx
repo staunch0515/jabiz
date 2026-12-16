@@ -55,6 +55,8 @@ interface Server {
   notices?: Record<string, unknown>[]
   /** The problems the saves answer with, in turn (the last repeats); 'changed' refuses as changed elsewhere. */
   saves?: (Record<string, unknown>[] | 'changed')[]
+  /** The language the Sponsor writes in (`QbSponsor.language`): the notices' original. */
+  language?: string
 }
 
 /** The server as the notices page sees it, for an approved Sponsor. Records what the page sent. */
@@ -79,7 +81,8 @@ function server(options: Server = {}) {
           permissions: ['qb.broadcast.write', 'qb.sponsor.me', 'qb.help.use'], emailVerified: true,
           idleTimeoutSeconds: 1800 })
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
-        return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED', company: '云岭茶舍' } }] })
+        return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED', company: '云岭茶舍',
+          language: options.language ?? null } }] })
       case '/api/queries/qb.sponsor.broadcasts':
         return page(options.notices ?? [DRAFT, TODAY, COUNTED, INVITED])
       case '/api/queries/qb.sponsor.broadcast-publications':
@@ -234,7 +237,7 @@ describe('the notices, board S19', () => {
     expect(within(screen.getByTestId('notice-language')).getAllByRole('radio').map(text))
       .toEqual(['中文', '日本語', 'English · 没写'])
     expect(screen.getByTestId('notice-title')).toHaveValue('滇红这一期，周四上午开始')
-    expect(tipText('notice-body-hint', composer)).toBe('纯文字，至多 1000 字；不能写网址和邮箱。学者点通知下面的「看知识问答」进到这个发布。没写的语言，那些学者看到中文。')
+    expect(tipText('notice-body-hint', composer)).toBe('纯文字，至多 1000 字；不能写网址和邮箱。学者点通知下面的「看知识问答」进到这个发布。没写的语言，那些学者看到你自己的语言写的。')
     expect(within(screen.getByTestId('notice-when')).getAllByRole('radio').map(text)).toEqual(['现在发', '定时'])
     expect(within(screen.getByTestId('notice-when')).getByRole('radio', { name: '定时' }))
       .toHaveAttribute('aria-checked', 'true')
@@ -311,6 +314,18 @@ describe('the notices, board S19', () => {
     await user.click(screen.getByTestId('notice-withdraw'))
     await user.click(await screen.findByRole('button', { name: '确认' }))
     await waitFor(() => expect(calls('QB_BROADCAST_WITHDRAW')).toEqual([{ broadcastId: 'b3', baseRevision: 3 }]))
+  })
+
+  it('previews an unwritten language in the Sponsor\'s own, as Takers see it (2026-12-16)', async () => {
+    const written = { ...COUNTED, broadcastId: 'b5', title: { en: 'Answers added', ja: '解説を追加しました' },
+      body: { en: 'Done.', ja: '追加しました。' } }
+    server({ notices: [written], language: 'ja' })
+    const user = userEvent.setup()
+    await open('/scholars/notices?notice=b5')
+    await screen.findByTestId('notice-composer')
+    await user.click(within(screen.getByTestId('notice-language')).getByText(/^中文/))
+    // Not the first written by code (English): the author's original.
+    await waitFor(() => expect(screen.getByTestId('notice-preview')).toHaveTextContent('解説を追加しました追加しました。'))
   })
 
   it('opens the row clicked', async () => {
