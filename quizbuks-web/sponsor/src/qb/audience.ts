@@ -1,4 +1,4 @@
-import { api, runProcess, runQuery, unwrap } from '@jabiz/client'
+import { api, runProcess, unwrap } from '@jabiz/client'
 import { AUDIENCE } from './ids'
 
 /*
@@ -164,25 +164,3 @@ export async function readMyAnswers(): Promise<Answer[]> {
 /** Saves the whole of what the caller tells: a criterion left out is cleared. */
 export const saveMyAnswers = (answers: Answer[]) =>
   runProcess<AttributesOutput>(AUDIENCE.attributesSave, { profileAnswers: answers })
-
-/** Q119r: an achievement of the platform a condition 「有平台的某个成就」 may name (`qb.sponsor.platform-achievements`). */
-export interface PlatformAchievement {
-  achievementId: string
-  name: Record<string, string>
-}
-
-function names(value: unknown): Record<string, string> {
-  if (value && typeof value === 'object') return value as Record<string, string>
-  try {
-    const parsed: unknown = JSON.parse(String(value ?? '{}'))
-    return parsed && typeof parsed === 'object' ? parsed as Record<string, string> : {}
-  } catch {
-    return {}
-  }
-}
-
-/** The platform's achievements in use (the official Sponsor's); none while headquarters name no official Sponsor. */
-export async function readPlatformAchievements(): Promise<PlatformAchievement[]> {
-  return (await runQuery<Row>(AUDIENCE.platformAchievements, { params: {}, limit: 1000 })).items
-    .map((row) => ({ achievementId: String(row.achievementId), name: names(row.name) }))
-}

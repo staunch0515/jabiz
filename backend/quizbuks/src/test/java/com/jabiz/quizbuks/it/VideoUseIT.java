@@ -52,7 +52,8 @@ class VideoUseIT extends VideoUseItSupport {
 
         // Before any entry the user's page lists the publication, with no use; the provider sees nothing yet.
         assertThat(userRow(w.user(), w.publicationId())).containsEntry("videoUseId", null)
-            .containsEntry("sharedVideoId", w.sharedVideoId()).containsKey("providerCompany");
+            .containsEntry("sharedVideoId", w.sharedVideoId()).containsKey("providerCompany")
+            .containsEntry("videoOriginal", "ja");
         assertThat(providerRow(w.provider(), w.publicationId())).isNull();
 
         // Only the publication's sponsor writes it; a period backwards, an unknown price are refused.
