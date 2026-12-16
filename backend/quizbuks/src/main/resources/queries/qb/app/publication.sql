@@ -328,13 +328,14 @@ SELECT
     -- Q75: whether the card's video must be watched before starting (the App disables the start until then), and
     -- how long it is as the sponsor gave it.
     c.{{QbPublicationCard.watchRequired}}  AS watchRequired,
-    c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec,
+    CASE WHEN cv.t IS NULL THEN c.{{QbPublicationCard.videoDurationSec}}
+         ELSE CAST(cv.t ->> 'videoDurationSec' AS numeric) END AS videoDurationSec,
     -- F-S12: the card's video, which leads the start page when it is the shared video the publication picked (no
     -- material of the version): the page plays what the home's card played.
-    c.{{QbPublicationCard.video}}          AS video,
+    coalesce(cv.t ->> 'video', c.{{QbPublicationCard.video}}) AS video,
     -- Whether that video is the shared one (PublicationEditing.cardVideo: a video to watch keeps the card's). Only then
-    -- is it no material: else it is the author's language's material, and in another language shown the page leads
-    -- with that language's own video of the same material (qb/view/Materials.tsx leadVideo), not with it twice.
+    -- is it no material: else it is a material's, the language shown's own when it has one (cv below, as the home's
+    -- card), and the page leads with it once (qb/view/Materials.tsx leadVideo).
     (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.watchRequired}} IS NOT TRUE)
                                            AS videoShared,
     -- F-S8: what of the card a taker can block, and the caller's blocks covering it (the view holds their own only), as
@@ -350,7 +351,8 @@ SELECT
     -- (exposure.ExposureRules.othersVideo; qb.app.feed the same).
     (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
      AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}) AS exposed,
-    c.{{QbPublicationCard.videoVertical}}  AS videoVertical,
+    CASE WHEN cv.t IS NULL THEN c.{{QbPublicationCard.videoVertical}}
+         ELSE CAST(cv.t ->> 'videoVertical' AS boolean) END AS videoVertical,
     (SELECT CAST(jsonb_agg(jsonb_build_object('blockId', bl.{{QbBlock.blockId}}, 'kind', bl.{{QbBlock.kind}})
                            ORDER BY array_position(ARRAY['PUBLICATION', 'QUIZ', 'SPONSOR', 'PROVIDER'],
                                                    CAST(bl.{{QbBlock.kind}} AS text))) AS text)
@@ -628,6 +630,12 @@ CROSS JOIN LATERAL (
              THEN CAST(:__language AS text) END,
         c.{{QbPublicationCard.language}},
         CASE WHEN CAST(:languages AS text) IS NULL THEN NULL END) AS lang) dl
+-- 2026-12-16: the card's video in the language shown when its translated materials give another
+-- (publishing.PublicationLanguages.CARD_VIDEO, frozen with the card), else the card's own: the home's card, the shorts and
+-- the start page play the same video in the same language.
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang ? 'video'
+                THEN CAST(c.{{QbPublicationCard.translations}} AS jsonb) -> dl.lang END AS t) cv
 LEFT JOIN {{QbReferral}} mr ON mr.{{QbReferral.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
 LEFT JOIN {{QbPublicationOwner}} own
     ON own.{{QbPublicationOwner.publicationId}} = c.{{QbPublicationCard.publicationId}}

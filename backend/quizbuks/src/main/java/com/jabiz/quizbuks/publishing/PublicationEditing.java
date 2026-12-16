@@ -759,12 +759,14 @@ final class PublicationEditing {
         List<String> offered = PublicationLanguages.offered(publication.get("languages"), version.get("language"));
         card.put("language", offered.getFirst());
         card.put("languages", String.join(",", offered));
-        card.put("translations", PublicationLanguages.cardJson(publication.get("translations"), snapshot, offered,
-            String.valueOf((Object) version.get("language"))));
         // F-S12: the shared video it picked, frozen with it (the card's video unless one must be watched) and its
         // provider.
         PublicationSharedVideos.Frozen shared = PublicationSharedVideos.frozen(ctx, publication);
-        cardVideo(snapshot.materials(), shared).writeTo(card);
+        CardVideo video = cardVideo(snapshot.materials(), shared);
+        video.writeTo(card);
+        String base = String.valueOf((Object) version.get("language"));
+        card.put("translations", PublicationLanguages.cardJson(publication.get("translations"), snapshot, offered,
+            base, languageVideos(snapshot, offered, base, shared, video)));
         PublicationSharedVideos.writeTo(card, shared);
         // F-S11: whether mainland China may answer it (its version's videos, every language, and the shared one),
         // frozen with it.
@@ -820,6 +822,43 @@ final class PublicationEditing {
         // F-S15: a page framed from another site comes last: it may refuse to be framed, which the App cannot tell.
         return watched.or(() -> firstVideo(materials, false)).or(() -> firstVideo(materials, true))
             .orElse(CardVideo.NONE);
+    }
+
+    /**
+     * The card's video in each offered language other than the base where it is another (2026-12-16): the same rule
+     * as the base's ({@link #cardVideo(List, PublicationSharedVideos.Frozen)}) over the materials as that language
+     * shows them, which is what the start page leads with there (qb.app.publication's materials,
+     * qb/view/Materials.tsx leadVideo): a material of the language's own in place of the base's of the same number,
+     * keeping the base's video to watch and its length when the translation gives none. A shared video is the same in
+     * every language, so a card leading with it has none.
+     */
+    static Map<String, CardVideo> languageVideos(QuizSnapshot snapshot, List<String> offered, String base,
+        PublicationSharedVideos.Frozen shared, CardVideo main) {
+        Map<String, CardVideo> videos = new java.util.LinkedHashMap<>();
+        if (snapshot == null) {
+            return videos;
+        }
+        for (String language : offered) {
+            QuizSnapshot.Language translation = language.equals(base) ? null : snapshot.translations().get(language);
+            if (translation == null || translation.materials().isEmpty()) {
+                continue;
+            }
+            CardVideo video = cardVideo(materialsIn(snapshot.materials(), translation.materials()), shared);
+            if (video.player() != null && !video.player().equals(main.player())) {
+                videos.put(language, video);
+            }
+        }
+        return videos;
+    }
+
+    /** The base's materials with a language's own in place of those of the same number (as qb.app.publication). */
+    static List<QuizSnapshot.Material> materialsIn(List<QuizSnapshot.Material> base, List<QuizSnapshot.Material> own) {
+        return base.stream().map(material -> own.stream().filter(o -> o.no() == material.no()).findFirst()
+            .map(o -> new QuizSnapshot.Material(o.no(), o.kind(), o.title(), o.description(), o.body(), o.url(),
+                o.pdf(), o.audio(), o.images(), material.watchToAnswer(), o.language(),
+                o.durationSec() != null ? o.durationSec() : material.durationSec(),
+                o.vertical() || material.vertical()))
+            .orElse(material)).toList();
     }
 
     private static Optional<CardVideo> firstVideo(List<QuizSnapshot.Material> materials, boolean pages) {
