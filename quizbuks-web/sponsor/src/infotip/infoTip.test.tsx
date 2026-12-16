@@ -113,3 +113,13 @@ describe('InfoTip (board S0i)', () => {
     document.documentElement.classList.remove('dark')
   })
 })
+
+describe('the bubble (board S0i)', () => {
+  it('has no point: S0i draws a plain rounded box', async () => {
+    page()
+    act(() => screen.getByTestId('tip-title').focus())
+    const bubble = await screen.findByTestId('tip-title-bubble')
+    expect(bubble).toHaveClass('[&>span:has(>svg)]:hidden', 'rounded-[10px]', 'max-w-[320px]', 'text-[13px]')
+    act(() => screen.getByTestId('tip-title').blur())
+  })
+})

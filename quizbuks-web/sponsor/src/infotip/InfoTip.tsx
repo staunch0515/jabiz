@@ -79,8 +79,8 @@ export function InfoTip({ label, children, testId, className }: {
         data-testid={testId ? `${testId}-bubble` : undefined}
         // A press on the ⓘ itself is its own toggle, not a press elsewhere.
         onPointerDownOutside={(event) => { if (trigger.current?.contains(event.target as Node)) event.preventDefault() }}
-        // The bubble and its point take the S0i pair: the point is drawn in --foreground, so the bubble names it.
-        className={cn('[--foreground:var(--qb-desk-tip)] bg-qb-desk-tip text-qb-desk-tip-foreground',
+        // The S0i pair; S0i draws no point, so the Tooltip's arrow (the span around an svg) is hidden.
+        className={cn('bg-qb-desk-tip text-qb-desk-tip-foreground [&>span:has(>svg)]:hidden',
           'max-w-[320px] rounded-[10px] px-3 py-2.5 text-[13px] leading-[1.6] font-normal [text-wrap:wrap]',
           'shadow-[0_6px_20px_rgb(0_0_0/0.18)] dark:shadow-[0_6px_20px_rgb(0_0_0/0.4)]')}>
         {children}
