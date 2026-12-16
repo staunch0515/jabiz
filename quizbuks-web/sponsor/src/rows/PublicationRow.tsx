@@ -14,6 +14,7 @@ import { useRewardMethodShort, useVersionName } from '../publishing/naming'
 import { CoverBlank } from '../qb/view/CoverBlank'
 import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
+import { useMySponsor } from '../profile/api'
 import { Link } from '../qb/router'
 import { Row, RowFigure, RowMain, RowMeter, RowWhen, shortDate, shortTime } from './RowList'
 import { whenOf, type WhenText } from './when'
@@ -100,8 +101,10 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
   const missing = check.data ? missingItems(check.data.problems) : null
   const quiz = p.versionLabel ? t('rows.publication.quiz', { title: p.quizTitle, version: versionName(p.versionLabel) })
     : t('rows.publication.noQuiz')
-  const node = p.nodeName ? pickText(p.nodeName, lang).text : ''
-  const bound = node ? t('rows.publication.bound', { tree: pickText(p.treeName, lang).text, node }) : null
+  // In the interface language, else as the map's owner wrote it; the levels are the Sponsor's own (their language).
+  const node = p.nodeName ? pickText(p.nodeName, lang, p.treeOriginal).text : ''
+  const bound = node ? t('rows.publication.bound', { tree: pickText(p.treeName, lang, p.treeOriginal).text, node }) : null
+  const own = useMySponsor().data?.language ?? null
   const left = leftOf(p)
   return (
     <Row testId="publication-row" data={{ publication: p.publicationId, status: p.status }}>
@@ -125,7 +128,7 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
             // P30 (board S10): 「高级茶客专享」, the levels its 「是我的哪一层」 condition names.
             <Badge variant="outline" className="bg-qb-reward/25 text-qb-reward-foreground border-transparent dark:text-foreground"
               data-testid="publication-tiers">
-              {t('rows.publication.tiersOnly', { tiers: p.tiers.map((name) => pickText(name, lang).text)
+              {t('rows.publication.tiersOnly', { tiers: p.tiers.map((name) => pickText(name, lang, own).text)
                 .join(t('rows.publication.itemsJoin')) })}
             </Badge>
           )}

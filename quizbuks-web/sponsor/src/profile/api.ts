@@ -6,6 +6,13 @@ import { PROFILE_TEMPLATE } from './ids'
 /** The query of the sponsor's onboarding, which the routes, the dashboard, the preview and the hub read. */
 export const SPONSOR_QUERY = ['qb', 'sponsor'] as const
 
+/**
+ * The language the platform (and an operator, for its copies of the platform's maps) writes its own texts in: what they
+ * are shown in when they have none in the interface language (`QbTexts.PLATFORM_ORIGINAL`; the Sponsor's own texts
+ * fall back to their language, `useMySponsor().data?.language`). `qb/text.ts` will export the same.
+ */
+export const PLATFORM_ORIGINAL = 'zh'
+
 /** The sponsor's onboarding, or null before applying. */
 export function useMySponsor() {
   return useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor })

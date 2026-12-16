@@ -5,7 +5,7 @@ description: >-
   how many Takers completed them (Q119a); searched by title, by the names (in any language) of their topics of the word
   list, by their custom words and, Q119o (S8), by their questions' stems, ignoring case (F-S6); Q119o: each of their
   publications, drafts too, as the list's "used" column says them
-entities: [QbQuiz, QbPublication, QbPublicationCounter, QbTopic, QbQuestion, QbTree, QbTreeNode, QbTreeNodeDef]
+entities: [QbQuiz, QbPublication, QbPublicationCounter, QbTopic, QbQuestion, QbTree, QbTreeNode, QbTreeNodeDef, QbSponsor, QbSponsorPage]
 datasets:
   QbQuiz: urn:jabiz:dataset:sponsor:QbQuiz
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -15,6 +15,8 @@ datasets:
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeNodeDef: urn:jabiz:dataset:default:QbTreeNodeDef
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only quizzes whose title, a topic name, a custom word or a question's stem contains this text" }
 results:
@@ -72,12 +74,23 @@ SELECT
     CAST(coalesce(n.passed, 0) AS numeric(12, 0))   AS passed,
     -- Q119o (S8): every publication of the quiz, drafts too, in the order they were made (their keys are UUIDv7, so
     -- "第 N 期" is the Nth made from it): its state, when it starts and ends, and the name (in each language) of the node
-    -- passing it lights. The board's 「专享」 tag waits for the tier condition (deferred; Q119o PR).
+    -- passing it lights. The board's 「专享」 tag waits for the tier condition (deferred; Q119o PR). The three languages:
+    -- original is the language the node's map was written in, what its name is shown in when it has none in the
+    -- interface language (a Sponsor's map: their main language, else their page's; the platform's and an operator's
+    -- copy: the platform's, content.QbTexts.PLATFORM_ORIGINAL).
     CAST((SELECT jsonb_agg(jsonb_build_object(
                      'no', pp.no, 'status', pp.status, 'startAt', pp.startAt, 'endAt', pp.endAt,
                      'node', (SELECT CAST(nd.{{QbTreeNodeDef.name}} AS jsonb) FROM {{QbTree}} t
                               JOIN {{QbTreeNodeDef}} nd ON nd.{{QbTreeNodeDef.versionId}} = t.{{QbTree.currentVersionId}}
-                              WHERE CAST(t.{{QbTree.treeId}} AS text) = pp.treeId AND nd.{{QbTreeNodeDef.nodeId}} = pp.nodeId))
+                              WHERE CAST(t.{{QbTree.treeId}} AS text) = pp.treeId AND nd.{{QbTreeNodeDef.nodeId}} = pp.nodeId),
+                     'original', (SELECT CASE WHEN t.{{QbTree.ownerKind}} = 'SPONSOR' THEN
+                                      coalesce((SELECT os.{{QbSponsor.language}} FROM {{QbSponsor}} os
+                                                WHERE os.{{QbSponsor.userId}} = t.{{QbTree.ownerId}}
+                                                ORDER BY (os.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+                                               (SELECT op.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} op
+                                                WHERE op.{{QbSponsorPage.userId}} = t.{{QbTree.ownerId}}))
+                                      ELSE 'zh' END
+                                  FROM {{QbTree}} t WHERE CAST(t.{{QbTree.treeId}} AS text) = pp.treeId))
                  ORDER BY pp.no)
           FROM (SELECT row_number() OVER (ORDER BY CAST(p.{{QbPublication.publicationId}} AS text)) AS no,
                        p.{{QbPublication.status}} AS status, p.{{QbPublication.startAt}} AS startAt,

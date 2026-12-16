@@ -8,6 +8,7 @@ import { CRITERIA, defaultRuleOrder, type Condition, type Criterion } from '../q
 import { CITIES, cityKey, cityName, cityOfKey } from '../qb/cities'
 import { HERE_KIND, hereName, inHereOrder, useBuiltInValues } from './conditionValues'
 import { MAP_PATH } from '../shell/paths'
+import { useMySponsor } from '../profile/api'
 // The values' join (rows.publication.itemsJoin).
 import '../rows/messages'
 import { QB } from '../qb/messages'
@@ -92,6 +93,8 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   const { t: tQb } = useTranslation(QB)
   const id = useId()
   const lang = i18n.language
+  // The items, their options and the tier graphs are the Sponsor's own: else as they wrote them (their language).
+  const author = useMySponsor().data?.language ?? null
   const all = builderCriteria(rules, items, value)
   const itemOf = (key: string) => items?.find((item) => item.criterionKey === key)
   const find = (key: string) => value.find((condition) => condition.key === key)
@@ -118,10 +121,10 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   const achievements = builtIn.achievements
   const hereValues = builtIn.here
   const tierTrees = [...new Map((hereValues.data ?? []).filter((v) => v.kind === 'TIER' && v.treeName)
-    .map((v) => [v.treeId, textIn(v.treeName!, lang)])).values()].filter(Boolean)
+    .map((v) => [v.treeId, textIn(v.treeName!, lang, author)])).values()].filter(Boolean)
   const labelOf = (key: string) => {
     const item = itemOf(key)
-    if (item) return itemName(item, lang)
+    if (item) return itemName(item, lang, author)
     // Board S11: 「是我的哪一层（茶客层级）」, the Sponsor's tier graphs named.
     return key === 'hereTier' && tierTrees.length > 0
       ? t('publishing.audience.hereTierOf', { item: tQb('audience.hereTier'), trees: tierTrees.join(t('rows.publication.itemsJoin')) })
@@ -129,7 +132,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   }
   const optionLabel = (key: string, option: string) => {
     const item = itemOf(key)
-    return item ? optionName(item, option, lang) : builtIn.option(key, option)
+    return item ? optionName(item, option, lang, author) : builtIn.option(key, option)
   }
   const ruleOf = (key: string) => rules?.find((rule) => rule.ruleKey === ruleKeyOf(key))
   const priceOf = (criterion: Criterion) => {
@@ -160,7 +163,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       return inHereOrder(criterion.key, condition.options ?? [], hereValues.data).map((option) => optionLabel(criterion.key, option))
     }
     const item = itemOf(criterion.key)
-    const unit = item ? textIn(item.unit, lang)
+    const unit = item ? textIn(item.unit, lang, author)
       : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : t('publishing.audience.years')
     if (comparison === 'atLeast') return condition.min == null ? [] : [t('publishing.audience.oneValue', { n: condition.min, unit })]
     if (comparison === 'atMost') return condition.max == null ? [] : [t('publishing.audience.oneValue', { n: condition.max, unit })]
@@ -254,7 +257,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       : custom ? comparisonOf(condition, criterion) : criterion.atLeast ? 'atLeast' : 'between'
     const comparisons: Comparison[] = criterion.kind === 'SET' || (!custom && criterion.atLeast) ? [comparison]
       : custom ? ['atLeast', 'atMost', 'between'] : ['between']
-    const unit = item ? textIn(item.unit, lang) : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : ''
+    const unit = item ? textIn(item.unit, lang, author) : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : ''
     const pickOptions = (options: string[]) => put(criterion.key, { key: criterion.key, options })
     // Q119r: the values of the new items are not drawn (S11 draws the chips only): built like the others' popovers.
     const editor = criterion.key === 'city'
@@ -287,7 +290,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
             }
             const nameOf = (id: string) => {
               const found = own.find((v) => v.id === id)
-              return found ? hereName(found, lang) : '…'
+              return found ? hereName(found, lang, author) : '…'
             }
             return checkboxes(criterion.key, label, [...new Set([...own.map((v) => v.id), ...chosen])], chosen,
               nameOf, pickOptions)
@@ -558,11 +561,12 @@ export function AudienceFeePanel({ quote, pending, items }: { quote: FeeQuote | 
   items?: readonly CustomItem[] }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
+  const author = useMySponsor().data?.language ?? null
   const lineName = (item: FeeQuote['items'][number]) => {
     const key = item.criterionKey ?? item.ruleKey
     if (!isCustomKey(key)) return tQb(`audience.${key}`)
     const custom = items?.find((i) => i.criterionKey === key)
-    const question = custom ? itemName(custom, i18n.language) : ''
+    const question = custom ? itemName(custom, i18n.language, author) : ''
     return question ? `${tQb('audience.custom')} · ${question}` : tQb('audience.custom')
   }
   if (!pending && !quote?.enabled) return null
@@ -606,13 +610,14 @@ export function useConditionLine(items: readonly CustomItem[] | undefined) {
   const { t: tQb } = useTranslation(QB)
   const lang = i18n.language
   const builtIn = useBuiltInValues()
+  const author = useMySponsor().data?.language ?? null
   return (condition: Condition) => {
     const item = items?.find((i) => i.criterionKey === condition.key)
-    const label = item ? itemName(item, lang) : tQb(`audience.${condition.key}`)
-    const unit = item ? textIn(item.unit, lang) : ''
+    const label = item ? itemName(item, lang, author) : tQb(`audience.${condition.key}`)
+    const unit = item ? textIn(item.unit, lang, author) : ''
     const values = !item ? builtIn.values(condition).join(t('rows.publication.itemsJoin'))
       : condition.options
-        ? condition.options.map((option) => optionName(item, option, lang)).join(t('rows.publication.itemsJoin'))
+        ? condition.options.map((option) => optionName(item, option, lang, author)).join(t('rows.publication.itemsJoin'))
         : condition.min != null && condition.max != null
           ? t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit }) : ''
     return values ? t('publishing.sectionLine.condition', { item: label, values }) : label

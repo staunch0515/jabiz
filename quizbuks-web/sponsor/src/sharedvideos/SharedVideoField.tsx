@@ -54,7 +54,7 @@ function VideoSummary({ video }: { video: SharedVideo }) {
   const { words } = useTopicList()
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="font-medium" data-testid="shared-video-title">{textIn(video.titles, i18n.language)}</span>
+      <span className="font-medium" data-testid="shared-video-title">{textIn(video.titles, i18n.language, video.original)}</span>
       <span className="text-muted-foreground text-sm">
         {t('sharedVideos.field.by', { provider: video.providerCompany ?? '—' })}
         {' · '}{t(`sharedVideos.orientation.${video.vertical ? 'vertical' : 'horizontal'}`)}
@@ -131,7 +131,8 @@ function Picker({ onPick, onClose }: { onPick: (video: SharedVideo) => void; onC
         {catalog.data && catalog.data.length > 0 && (
           <ul className="flex flex-col gap-2" aria-label={t('sharedVideos.picker.results')}>
             {catalog.data.map((video) => {
-              const title = textIn(video.titles, i18n.language)
+              // In the interface language, else as its provider wrote it.
+              const title = textIn(video.titles, i18n.language, video.original)
               return (
                 <li key={video.sharedVideoId} className="flex items-center justify-between gap-3 rounded-lg border p-3"
                   data-testid="shared-video-option" data-id={video.sharedVideoId}>

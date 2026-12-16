@@ -624,7 +624,7 @@ function SharedCatalog({ q }: { q: string }) {
                 <span className="bg-muted text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-md"
                   aria-hidden><Play className="size-4" /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">{textIn(video.titles, i18n.language)}</span>
+                  <span className="truncate font-medium">{textIn(video.titles, i18n.language, video.original)}</span>
                   <span className="text-muted-foreground truncate text-xs">
                     {[clock(video.durationSec), videoHost(video.url),
                       video.providerCompany ? t('assets.library.shared.by', { company: video.providerCompany }) : null]
