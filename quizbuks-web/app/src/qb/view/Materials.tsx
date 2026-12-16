@@ -114,17 +114,25 @@ function hasContent(m: Material): boolean {
 /**
  * The video leading the start page (Q63), as the card's (`PublicationEditing.cardVideo`): the one watching which is
  * enough to answer, else the first video the App plays; with its player. F-S12: `cardVideo` is the card's player; when
- * it is none of the materials' it is the shared video the publication picked (no material: `material` is null), which
- * leads the page as it played on the card (Q65: the home's player carries on here).
+ * it is the shared video the publication picked (`cardShared`; no material: `material` is null), it leads the page as
+ * it played on the card (Q65: the home's player carries on here). Otherwise the card's video is the author's language's
+ * material: in another language shown the materials carry that language's own video of it, which leads instead (the
+ * same rule picks it), so the page never plays the author's version above and the translation's below (2026-12-16).
+ * `card`: the lead is the card's video, perhaps in the language shown (its vertical flag holds for it).
+ * `cardShared` unknown (an older server): as before, a card video that is none of the materials' is the shared one.
  */
-export function leadVideo(materials: Material[], cardVideo: string | null = null):
-  { material: Material | null; player: string } | null {
+export function leadVideo(materials: Material[], cardVideo: string | null = null, cardShared?: boolean):
+  { material: Material | null; player: string; card: boolean } | null {
   const playerOf = (m: Material) => (m.kind === 'VIDEO_LINK' ? videoPlayer(m.url) : null)
-  if (cardVideo && !materials.some((m) => playerOf(m) === cardVideo)) return { material: null, player: cardVideo }
+  if (cardVideo && cardShared !== false && !materials.some((m) => playerOf(m) === cardVideo)) {
+    return { material: null, player: cardVideo, card: true }
+  }
   // F-S15: a page of another site (which may refuse to be framed) only when there is nothing else, as on the card.
   const material = materials.find((m) => m.watchToAnswer && trackable(playerOf(m)))
     ?? materials.find((m) => playerOf(m) && videoKind(playerOf(m)) !== 'page') ?? materials.find((m) => playerOf(m))
-  return material ? { material, player: playerOf(material)! } : null
+  if (!material) return null
+  const player = playerOf(material)!
+  return { material, player, card: player === cardVideo || (cardShared === false && !!cardVideo) }
 }
 
 /** How many of the materials that are not videos show before "N more" (board ②: one). */

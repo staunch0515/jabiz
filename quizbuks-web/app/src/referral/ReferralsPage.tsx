@@ -138,11 +138,16 @@ export function ReferralsContent() {
   return (
     <div className="flex flex-col" data-testid="referrals">
       <section className="flex flex-col gap-1 pt-1 pb-4" data-testid="referrals-total">
-        <span className="text-[28px] leading-tight font-extrabold">
-          {came}{' '}
-          <span className="text-muted-foreground text-base font-semibold">{t('referral.page.totalUnit', { count: came })}</span>
-        </span>
-        <span className="text-muted-foreground text-sm">{t('referral.page.totalPassed', { count: passed })}</span>
+        {came === 0
+          // ⑦c ⑳ (rule 2): nobody has come yet is said in words, not "0"; the links below are shown as usual.
+          ? <span className="text-muted-foreground text-[15px] font-semibold" data-testid="referrals-none-came">{t('referral.page.noneCame')}</span>
+          : <>
+            <span className="text-[28px] leading-tight font-extrabold">
+              {came}{' '}
+              <span className="text-muted-foreground text-base font-semibold">{t('referral.page.totalUnit', { count: came })}</span>
+            </span>
+            <span className="text-muted-foreground text-sm">{t('referral.page.totalPassed', { count: passed })}</span>
+          </>}
       </section>
       <div aria-hidden className="bg-border h-px" />
       <ul className="-mx-4 flex flex-col">
@@ -155,7 +160,9 @@ export function ReferralsContent() {
               <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                 <span className="truncate text-[15px] font-bold" data-testid="referral-link-title">{link.publicationName}</span>
                 <span className="text-muted-foreground text-[13px]" data-testid="referral-link-stats">
-                  {t('referral.page.stats', { came: link.broughtByMe, passed: link.passedByMe })}</span>
+                  {/* ⑦c rule 2: nobody yet is said in words; with no friend come, nothing about passing. */}
+                  {link.broughtByMe === 0 ? t('referral.page.statsCame', { count: 0 })
+                    : `${t('referral.page.statsCame', { count: link.broughtByMe })} · ${t('referral.page.statsPassed', { count: link.passedByMe })}`}</span>
                 {gold && <span className="text-qb-reward-foreground text-[13px] font-semibold" data-testid="referral-link-bonus">
                   {gold}</span>}
               </div>

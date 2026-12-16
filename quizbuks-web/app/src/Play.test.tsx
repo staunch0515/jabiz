@@ -1703,6 +1703,33 @@ describe('a publication\'s page', () => {
     expect(screen.getByRole('main')).toHaveClass('flex-1', 'pb-0')
   })
 
+  it('⑦c ②: every prize won says 奖品已发完 above the start, which still starts the challenge', async () => {
+    await changeLanguage('zh')
+    try {
+      const { posted } = server({ publicationPage: () => json(200, { items: [publication({ winners: 50, maxWinners: 50 })],
+        offset: 0, limit: 1 }) })
+      window.history.replaceState(null, '', `/p/${PUB}`)
+      render(<App />)
+      const start = await screen.findByTestId('detail-start')
+      const note = screen.getByTestId('detail-prizes-gone')
+      expect(note).toHaveTextContent(/^奖品已发完，仍可挑战，只是没有这份奖励。$/)
+      expect(note.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.getByTestId('detail-outcome-prize-second')).toHaveTextContent('奖品已发完')
+      await userEvent.click(start)
+      await waitFor(() => expect(posted('QB_ATTEMPT_START')).toHaveLength(1))
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it('⑦c ②: places still left: no note above the start', async () => {
+    server({ publicationPage: () => json(200, { items: [publication({ winners: 49, maxWinners: 50 })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    await screen.findByTestId('detail-start')
+    expect(screen.queryByTestId('detail-prizes-gone')).toBeNull()
+  })
+
   it('Q126: a fail of a quiz that may be retaken offers 再挑战 in place of the result, and starts the next round', async () => {
     const { posted } = server({ publicationPage: () => json(200, { items: [publication({ myAttemptId: ATTEMPT,
       myStatus: 'COMPLETED', myRetakeable: true, retakes: true, canStart: true })], offset: 0, limit: 1 }) })
