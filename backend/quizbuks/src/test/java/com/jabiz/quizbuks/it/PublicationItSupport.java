@@ -77,7 +77,17 @@ abstract class PublicationItSupport extends ContentItSupport {
 
     /** Onboards a sponsor: applies, a content administrator approves, the result is applied. */
     void onboard(String actorId) {
-        Map<String, Object> applied = apply(sponsor(actorId), "Company of " + actorId);
+        onboard(actorId, apply(sponsor(actorId), "Company of " + actorId));
+    }
+
+    /** As {@link #onboard(String)}, the sponsor writing in {@code language} (their main language, the three languages). */
+    void onboardIn(String actorId, String language) {
+        String company = "Company of " + actorId;
+        onboard(actorId, run("QB_SPONSOR_APPLY", sponsor(actorId), body("displayName", "Owner of " + company,
+            "company", company, "acceptTerms", true, "language", language)));
+    }
+
+    private void onboard(String actorId, Map<String, Object> applied) {
         if (!"APPROVED".equals(applied.get("reviewStatus"))) {
             run("APPROVAL_DECIDE", sponsorReviewer(), body("requestId", applied.get("approvalRequestId"),
                 "decision", "APPROVE"));

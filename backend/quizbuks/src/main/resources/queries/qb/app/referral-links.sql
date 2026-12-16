@@ -15,6 +15,7 @@ results:
   publicationId:   { from: QbReferralLink.publicationId }
   publicationName: { from: QbPublicationCard.name }
   referral:        { from: QbPublicationCard.referral }
+  referralDescription: { kind: { type: text, maxLength: 500 } }
   status:          { from: QbPublicationCard.status }
   endAt:           { from: QbPublicationCard.endAt }
   createdAt:       { from: QbReferralLink.createdAt }
@@ -40,6 +41,9 @@ SELECT
     qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'name', CAST(:__language AS text),
         c.{{QbPublicationCard.name}}) AS publicationName,
     c.{{QbPublicationCard.referral}}   AS referral,
+    -- The reward's description in the interface language, else as the Sponsor wrote it (2026-12-16).
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'referralDescription', CAST(:__language AS text),
+        CAST(c.{{QbPublicationCard.referral}} AS jsonb) ->> 'description') AS referralDescription,
     c.{{QbPublicationCard.status}}     AS status,
     c.{{QbPublicationCard.endAt}}      AS endAt,
     l.{{QbReferralLink.createdAt}}     AS createdAt,

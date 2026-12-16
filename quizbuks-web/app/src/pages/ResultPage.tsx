@@ -538,6 +538,9 @@ function DigitalCard({ digital, outcome, attemptId, lit }: { digital: DigitalVie
   const came = status === 'DELIVERED' || status === 'CONFIRMED' || status === 'DISPUTED'
   const canDispute = status === 'DUE' || status === 'DELIVERED' || status === 'OVERDUE'
   const name = prizeNamed(digital?.prizeName, digital?.description)
+  // The optional how-to-use text (2026-12-16; prototype review of #1129): shown where the winner opens the code when
+  // the Sponsor wrote one, nothing at all when not; not repeated when it is all the name is made of.
+  const howToUse = digital?.description?.trim() || null
   const time = formatWhen(status === 'CONFIRMED' ? digital?.confirmedAt ?? '' : digital?.sendBy ?? '')
   return (
     <div className={CARD} data-testid="result-reward" data-status="DIGITAL" data-digital-status={digital ? status : ''}>
@@ -555,6 +558,9 @@ function DigitalCard({ digital, outcome, attemptId, lit }: { digital: DigitalVie
         )}
       </div>
       <div className="flex flex-col gap-1 text-sm leading-normal">
+        {howToUse && howToUse !== name && (
+          <span className="text-foreground whitespace-pre-line" data-testid="digital-prize">{howToUse}</span>
+        )}
         {digital && came && (content !== null ? <DigitalContent content={content} /> : (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button variant="outline" className={cn(ON_CARD, 'h-9 px-4 text-sm')} disabled={open.isPending}

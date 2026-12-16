@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
@@ -21,11 +21,6 @@ import {
   PageHeader,
   RadioGroup,
   RadioGroupItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Textarea,
   UserName,
   useAuth,
@@ -38,7 +33,8 @@ import { EmptyState, LoadFailed, StatusBadge } from './components'
 import { money, useLabels, usePaged, when } from './hooks'
 import { useMoreFilters } from './moreFilters'
 import { BANK_REVIEW, DICTIONARY, PATH, PERMISSION } from './ids'
-import { MANUAL_KINDS, readApprovedSponsors, readManualCredits, recordManualCredit, SPONSOR_CHOICES,
+import { SponsorPicker } from './pickers'
+import { MANUAL_KINDS, readManualCredits, recordManualCredit,
   type ManualCredit, type ManualKind } from './manual-api'
 
 /** The columns sorted on the server, by the template's `list.sorts` field (Q53a). */
@@ -60,11 +56,7 @@ function RecordDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const id = useId()
   const queryClient = useQueryClient()
-  const sponsors = useQuery({ queryKey: [...KEY, 'sponsors'], queryFn: readApprovedSponsors })
   const [sponsorId, setSponsorId] = useState('')
-  const [typedId, setTypedId] = useState('')
-  // The list holds the first SPONSOR_CHOICES by company; beyond it, the sponsor's id from the users page does.
-  const capped = (sponsors.data?.length ?? 0) >= SPONSOR_CHOICES
   const [kind, setKind] = useState<ManualKind>('PAID_OUTSIDE')
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
@@ -74,7 +66,7 @@ function RecordDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const outside = kind === 'PAID_OUTSIDE'
-  const chosen = sponsorId || typedId.trim()
+  const chosen = sponsorId
   const complete = !!chosen && !!reason.trim() && (!outside || (!!reference.trim() && !!receivedOn))
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -105,40 +97,9 @@ function RecordDialog({ onClose }: { onClose: () => void }) {
           </DialogHeader>
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-sponsor`}>{t('manual.dialog.sponsor')}</Label>
-            {sponsors.isError
-              ? <LoadFailed error={sponsors.error} onRetry={() => void sponsors.refetch()} />
-              : sponsors.data && sponsors.data.length === 0
-                ? <p className="text-muted-foreground text-sm" data-testid="manual-no-sponsors">{t('manual.dialog.noSponsors')}</p>
-                : (
-                  <Select value={sponsorId} onValueChange={setSponsorId} disabled={!sponsors.data}>
-                    <SelectTrigger id={`${id}-sponsor`} aria-describedby={`${id}-sponsor-hint`}
-                      data-testid="manual-record-sponsor">
-                      <SelectValue placeholder={t('manual.dialog.sponsorPlaceholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(sponsors.data ?? []).map((sponsor) => (
-                        <SelectItem key={sponsor.userId} value={sponsor.userId}>
-                          {sponsor.company ?? sponsor.userId}{sponsor.contactName ? ` · ${sponsor.contactName}` : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+            <SponsorPicker id={`${id}-sponsor`} value={sponsorId || null} onChange={(next) => setSponsorId(next ?? '')}
+              required aria-describedby={`${id}-sponsor-hint`} data-testid="manual-record-sponsor" />
             <p id={`${id}-sponsor-hint`} className="text-muted-foreground text-sm">{t('manual.dialog.sponsorHint')}</p>
-            {capped && (
-              <>
-                <Label htmlFor={`${id}-sponsor-id`}>{t('manual.dialog.sponsorId')}</Label>
-                <Input id={`${id}-sponsor-id`} value={typedId} autoComplete="off" maxLength={128}
-                  aria-describedby={`${id}-sponsor-id-hint`} data-testid="manual-record-sponsor-id"
-                  onChange={(event) => {
-                    setTypedId(event.target.value)
-                    if (event.target.value.trim()) setSponsorId('')
-                  }} />
-                <p id={`${id}-sponsor-id-hint`} className="text-muted-foreground text-sm" data-testid="manual-sponsor-capped">
-                  {t('manual.dialog.sponsorIdHint', { count: SPONSOR_CHOICES })}
-                </p>
-              </>
-            )}
           </div>
           <fieldset className="flex flex-col gap-2">
             <legend className="text-sm font-medium">{t('manual.dialog.kind')}</legend>

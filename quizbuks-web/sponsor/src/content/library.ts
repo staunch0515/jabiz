@@ -95,7 +95,9 @@ export function usedLine(t: TFunction, publications: readonly QuizPublication[],
   let what: string
   if (open.length === 0) {
     what = t('rows.quizzes.allEnded')
-    const nodes = [...new Set(publications.map((publication) => pickText(publication.node, language).text)
+    // In the interface language, else as the node's map was written (the Sponsor's language, or the platform's).
+    const nodes = [...new Set(publications.map((publication) => pickText(publication.node, language,
+      publication.original).text)
       .filter((name) => name !== ''))]
     if (nodes.length === 1) what = t('rows.quizzes.lights', { what, name: nodes[0] })
   } else if (publications.length === 1) {

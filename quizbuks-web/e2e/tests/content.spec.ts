@@ -41,7 +41,10 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   await openArea(page, 'quizzes')
   await expect(page.getByTestId('quiz-list')).toBeVisible()
 
-  await page.getByTestId('new-quiz').click()
+  // S8e: no quiz yet, the empty card's own button (the head keeps only 导入).
+  await expect(page.getByTestId('quizzes-empty')).toBeVisible()
+  await expect(page.getByTestId('new-quiz')).toHaveCount(0)
+  await page.getByTestId('quizzes-empty-new').click()
   await page.getByTestId('new-quiz-title').fill(title)
   await page.getByTestId('new-quiz-create').click()
   await expect(page).toHaveURL(/\/sponsor\/quizzes\/[0-9a-f-]{36}$/)

@@ -10,6 +10,7 @@ import { TitleLead } from '../../frame/PageLead'
 import { Loading, RowPlaceholder } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { readMySignIns, type SignInRow } from '../../qb/api'
+import { joinList } from '../../qb/lists'
 import { QB } from '../../qb/messages'
 import { Link } from '../../qb/router'
 import { securityPath } from '../accountPaths'
@@ -50,7 +51,7 @@ export function SignInLine({ row }: { row: SignInRow }) {
  * leads straight to the page that mails the link to set one (board ㉙b, ㉞e), the address already filled in.
  */
 export function SecurityPart() {
-  const { t } = useTranslation(APP)
+  const { t, i18n: { language } } = useTranslation(APP)
   const { email, passwordSet } = useAuth()
   const passkeysOffered = useEntryPasskeys()
   const providers = useOidcProviders()
@@ -69,9 +70,10 @@ export function SecurityPart() {
   const linked = identities.data ?? []
   const identityHint = !identities.data ? loading
     // P12 (board ㉙): the brands — Google、Facebook、LINE — not the sign-in buttons' words the labels are.
-    : linked.length > 0 ? linked.map((each) => oidcProviderName(each) ?? each.provider).join('、')
+    : linked.length > 0 ? joinList(linked.map((each) => oidcProviderName(each) ?? each.provider ?? ''), language)
       : providers.length > 0
-        ? t('set.security.identitiesNone', { names: providers.map((each) => oidcProviderName(each) ?? each.id).join('、') })
+        ? t('set.security.identitiesNone',
+          { names: joinList(providers.map((each) => oidcProviderName(each) ?? each.id ?? ''), language) })
         : t('set.security.identitiesNoneNoProvider')
   const current = sessions.data?.sessions?.find((each) => each.current)
   const sessionHint = !sessions.data ? loading

@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import { DRAFT_SECTIONS, type DraftSection } from './sections'
 import { PUBLICATIONS_QUERY, shareLink } from './paths'
+import { publishingEn, publishingJa, publishingZh } from './messages'
 import '../messages'
 
 // The QR code (Q21) is drawn by `qrcode`; jsdom has no canvas, so the drawing is mocked and the files are checked.
@@ -1566,6 +1567,58 @@ describe('digital prizes (Q33)', () => {
     expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
   })
 
+  it('names the reward fields as decided 2026-12-16: the prize name, an optional how-to-use, where to collect', async () => {
+    const field = (m: typeof publishingEn) => m.publishing.field
+    expect([publishingZh, publishingJa, publishingEn].map((m) => [field(m).prizeName, field(m).digitalDescription,
+      field(m).redeemDescription])).toEqual([['奖品名称', '使用说明（选填）', '领取地点与说明'],
+      ['賞品名', '使い方（任意）', '受け取り場所と説明'], ['Prize name', 'How to use (optional)', 'Where to collect and details']])
+    expect(publishingZh.publishing.field.digitalDescriptionHint).toBe('怎么使用、有效期、使用限制（最多 {{max}} 个字符）。学者在答题前看到；'
+      + '获奖者与码一起看到。不填则只显示奖品名称。')
+    expect(publishingZh.publishing.field.redeemDescriptionHint).toBe('在哪里、何时领取，以及使用限制')
+    expect(publishingZh.publishing.field.digitalContent).toBe('每位获奖者得到的码或链接')
+
+    // A digital prize saved with its name and no how-to-use text: nothing is asked of it, it is sent as none.
+    const { processCalls } = server({ methods: 'DIGITAL_PRIZE', processes: { QB_PUBLICATION_SAVE: [saved(4)] },
+      publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'SPONSOR_SENT', digitalDescription: null,
+        prizeName: 'Streaming month' } })
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
+    render(<App />)
+    const description = await screen.findByTestId('publication-digital-description')
+    expect(description).toHaveValue('')
+    expect(description).not.toBeRequired()
+    expect(screen.getByLabelText('How to use (optional)')).toBe(description)
+    expect(description).toHaveAccessibleDescription(/Left blank, only the prize name is shown/)
+    // S11r: the prize name is marked required (* after the label, hidden from readers: the control is required).
+    const prizeName = screen.getByTestId('publication-prize-name')
+    expect(prizeName).toBeRequired()
+    expect(prizeName).toHaveAccessibleName('Prize name')
+    expect(document.querySelectorAll('[data-testid$="-prize-name-required"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-testid$="-digital-description-required"]')).toHaveLength(0)
+    expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
+    await changeAndRevert()
+    await saveNow()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'DIGITAL_PRIZE',
+      prizeName: 'Streaming month', digitalDescription: null })
+    expect(screen.queryByText(/required/i)).toBeNull()
+  })
+
+  it('marks where to collect a prize required and says why (S11r)', async () => {
+    server({ methods: 'OFFLINE_REDEEM', publication: { ...DRAFT, rewardMethod: 'OFFLINE_REDEEM', prizeName: 'Tea pack',
+      redeemDescription: '' } })
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
+    render(<App />)
+    const redeem = await screen.findByTestId('publication-redeem')
+    expect(redeem).toBeRequired()
+    expect(redeem).toHaveAccessibleName('Where to collect and details')
+    expect(redeem).toHaveAccessibleDescription(/Where and when to collect it, and any limits on its use .*It is collected in person, so where must be written: this field is required\./)
+    expect(document.querySelectorAll('[data-testid$="-redeem-required"]')).toHaveLength(1)
+    // The prototype review of #1129: no length in the hint (the box itself limits it) and no "takers see it here" line.
+    expect(redeem).not.toHaveAccessibleDescription(/characters|Takers read/)
+    expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
+    expect(publishingZh.publishing.field.redeemDescriptionNote).toBe('现场领取必须写地点，所以这一栏必填。')
+  })
+
   it('leaves the sealed content alone when nothing is typed, and asks the days of a prize the Sponsor sends', async () => {
     const { processCalls } = server({ methods: 'DIGITAL_PRIZE', processes: { QB_PUBLICATION_SAVE: [saved(4), saved(5)] },
       publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'SHARED', digitalDescription: 'A month' } })
@@ -1587,6 +1640,28 @@ describe('digital prizes (Q33)', () => {
     expect(processCalls('QB_PUBLICATION_SAVE')[1]).toMatchObject({ digitalDelivery: 'SPONSOR_SENT', digitalSendDays: 7 })
     await openSection('check')
     expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
+  })
+
+  it('S8e: an empty code pool is the card alone, two sentences and no button (the 加载码 form above stays)', async () => {
+    server({
+      publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'POOL', digitalDescription: 'A coffee voucher',
+        maxWinners: 2 },
+      digitalPool: { available: 0, issued: 0, revoked: 0 },
+      digitalCodes: [],
+    })
+    window.history.replaceState(null, '', '/publications/p1/rewards')
+    render(<App />)
+    const pool = await screen.findByTestId('digital-pool')
+    const empty = await within(pool).findByTestId('digital-pool-empty')
+    expect(within(empty).getByTestId('empty-title')).toHaveTextContent('No codes yet.')
+    expect(within(empty).getByTestId('empty-text')).toHaveTextContent(
+      'Once you load codes, one is handed out each time a Taker passes.')
+    expect(within(empty).queryByRole('button')).toBeNull()
+    expect(within(pool).getByTestId('digital-pool-load')).toBeInTheDocument()
+    // No header row, no table / cards switch, no count and no pages.
+    expect(within(pool).queryByRole('table')).toBeNull()
+    expect(within(pool).queryByRole('columnheader')).toBeNull()
+    expect(within(pool).queryByRole('navigation')).toBeNull()
   })
 
   it('shows the code pool of a pooled prize: loads codes, lists their hints and takes the unused back', async () => {

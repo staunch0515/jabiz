@@ -115,6 +115,26 @@ ul.divide-y.rounded-md.border {
 }
 
 /*
+ * 2026-12-16: a refused password says "signed up by a mailed link and never set a password? …" (the same for everybody)
+ * right under the refusal, above the buttons "forgot password" and "sign in with a mailed link" it names; it goes with
+ * the refusal (the field no longer marked invalid) and stays put where ㉞c's sentence was otherwise.
+ */
+[data-slot='entry-form']:has([data-testid='continue-password'][aria-invalid='true']):has([data-qb='no-password-hint']) {
+  & > [data-slot='entry-below'] {
+    order: 1;
+  }
+
+  & > :has(> [data-testid='continue-use-link']),
+  & > :has(> [data-testid='continue-use-link']) ~ :not([data-slot='entry-below']) {
+    order: 2;
+  }
+}
+
+[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below']:has(> [data-qb='no-password-hint']) {
+  display: none;
+}
+
+/*
  * ㉞c: "还没有账号的…" sits at the foot of the page on a phone, as the board has it (the column fills the page, as the
  * platform does for its own foot line, 17zz51).
  */

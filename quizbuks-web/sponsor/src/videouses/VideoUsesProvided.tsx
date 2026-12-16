@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
+import { useMySponsor } from '../profile/api'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import {
   confirmVideoUse,
@@ -67,6 +68,8 @@ function ProvidedUse({ row }: { row: VideoUseRow }) {
   const queryClient = useQueryClient()
   const [rejecting, setRejecting] = useState<VideoUse | null>(null)
   const use = row.use
+  // The caller's own video: in the interface language, else as they wrote its title (their language).
+  const own = useMySponsor().data?.language ?? null
   const refresh = () => queryClient.invalidateQueries({ queryKey: PROVIDED_QUERY })
   const confirm = (answered: VideoUse) => confirmVideoUse(answered.videoUseId, answered.revision).then(async () => {
     notify.success(t('videoUses.confirmed'))
@@ -84,7 +87,7 @@ function ProvidedUse({ row }: { row: VideoUseRow }) {
           : <span className="text-muted-foreground text-sm" data-testid="video-use-not-sent">{t('videoUses.notSent')}</span>}
       </div>
       <p className="text-muted-foreground text-sm">
-        {textIn(row.videoTitles, i18n.language)}
+        {textIn(row.videoTitles, i18n.language, own)}
         {' · '}{t('videoUses.otherSide', { company: row.otherCompany ?? t('videoUses.noCompany') })}
       </p>
       <FiguresGrid figures={row.figures} testId="video-use-provided-figures" />

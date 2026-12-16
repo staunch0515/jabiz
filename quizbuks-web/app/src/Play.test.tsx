@@ -7,7 +7,6 @@ import App from './App'
 import { rawKeysIn } from './test/rawKeys'
 import { takeReferralFromAddress } from './referral/api'
 import { forgetRedeem, pendingRedeem, rememberRedeem, RESUME_FOR_MS } from './redeemReturn'
-import { placeholderIndex } from './qb/Illustrations'
 import './messages'
 import { stagedPlayer } from './video/stage'
 import { activeFilterCount, containsPattern, feedFilters, NO_FILTERS } from './pages/FeedPage'
@@ -357,8 +356,6 @@ describe('the feed', () => {
     expect(within(cards[0]).getByTestId('feed-card-name')).toHaveTextContent('Capitals week')
     // A cover: the image (loaded lazily), no placeholder.
     expect(within(cards[1]).queryByTestId('feed-card-placeholder')).toBeNull()
-    expect(placeholderIndex('pub-1')).toBe(placeholderIndex('pub-1'))
-    expect(new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(placeholderIndex)).size).toBeGreaterThan(1)
   })
 
   it("greets nobody: the cards come first, the page's heading only for assistive technology (Q66)", async () => {
@@ -892,6 +889,29 @@ describe('a digital prize (Q33)', () => {
     expect(within(reward).getByTestId('reward-sponsor-note'))
       .toHaveTextContent('Note from the Sponsor: 在云岭茶舍网店结账时输入兑换码，12月31日前有效。')
     expect(within(reward).getByTestId('digital-confirm')).toBeVisible()
+    await expectAccessible()
+  })
+
+  it('names a prize without its optional how-to-use text by its name alone, with no empty block (2026-12-16)', async () => {
+    server({ result: result({ prizeName: 'Shop voucher', description: null }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const reward = await screen.findByTestId('result-reward')
+    expect(within(reward).getByTestId('reward-name')).toHaveTextContent(/^Shop voucher$/)
+    expect(within(reward).getByTestId('reward-line')).toHaveTextContent('Digital prize · worth 100 Kudos')
+    expect(within(reward).queryByTestId('digital-prize')).toBeNull()
+    expect(reward.querySelectorAll('span:empty, p:empty')).toHaveLength(0)
+    expect(within(reward).getByTestId('digital-show')).toBeVisible()
+  })
+
+  it('shows the how-to-use text where the winner opens the code (prototype review of #1129)', async () => {
+    server({ result: result({ prizeName: 'Shop voucher', description: 'Enter the code at checkout.\nValid until 31 December.' }) })
+    window.history.replaceState(null, '', `/result/${ATTEMPT}`)
+    render(<App />)
+    const reward = await screen.findByTestId('result-reward')
+    expect(within(reward).getByTestId('reward-name')).toHaveTextContent(/^Shop voucher$/)
+    expect(within(reward).getByTestId('digital-prize')).toHaveTextContent('Enter the code at checkout. Valid until 31 December.')
+    expect(within(reward).getByTestId('digital-show')).toBeVisible()
     await expectAccessible()
   })
 
@@ -2886,13 +2906,18 @@ describe('the history', () => {
     await expectAccessible()
   })
 
-  it('shows the cover on the left, and a drawn one where the publication has none (⑥)', async () => {
+  it('shows the cover on the left, and a still colour block with no drawing where the publication has none (⑥, ⑦c 7)', async () => {
     server({ history: [row({ cover: 'cover-1' }), row({ attemptId: 'other', cover: null })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const [first, second] = await screen.findAllByTestId('history-row')
-    expect(within(first).getByTestId('history-cover').querySelector('svg')).toBeNull()
-    expect(within(second).getByTestId('history-cover').querySelector('svg')).not.toBeNull()
+    const withCover = within(first).getByTestId('history-cover')
+    expect(within(withCover).queryByTestId('cover-blank')).toBeNull()
+    // No illustrations (2026-12-16): a missing cover is the plain cover-blank block, never a drawn picture.
+    const without = within(second).getByTestId('history-cover')
+    expect(within(without).getByTestId('cover-blank')).toHaveClass('bg-qb-cover-blank')
+    expect(without.querySelector('svg')).toBeNull()
+    expect(without.querySelector('img')).toBeNull()
     // The cover comes first in the row, before the name.
     const open = within(first).getByTestId('history-open')
     expect(open.firstElementChild).toBe(within(first).getByTestId('history-cover'))

@@ -3,6 +3,7 @@ package com.jabiz.quizbuks.identity;
 import com.jabiz.entity.Violation;
 import com.jabiz.quizbuks.content.ContentLanguages;
 import com.jabiz.quizbuks.content.QbContent;
+import com.jabiz.quizbuks.content.QbTexts;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -233,6 +234,21 @@ public final class CompanyNames {
             }
         });
         return toJson(rows);
+    }
+
+    /**
+     * The company as a reader of {@code reader} sees it, the same as the templates' {@code CASE WHEN
+     * companyUntranslated ... ELSE qb_text(companyTranslations, 'company', ...)}: the original when "名字不翻译", else its
+     * row in the reader's language, else the original (through {@link QbTexts}, the one outlet).
+     */
+    public static String shown(Object company, Object translations, Object untranslated, String reader) {
+        if (company == null) {
+            return null;
+        }
+        if (Boolean.TRUE.equals(untranslated) || "true".equals(String.valueOf(untranslated))) {
+            return company.toString();
+        }
+        return QbTexts.in(translations, FIELD, reader, company);
     }
 
     private CompanyNames() {}

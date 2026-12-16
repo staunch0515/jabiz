@@ -76,7 +76,8 @@ class AudienceDerivedIT extends TreeItSupport {
         // The scholar gate and the official Sponsor's achievement, granted by passing their quiz.
         Gate gate = gate();
         nameGate(QbParams.TREE_GATE_SCHOLAR, gate);
-        String officialOwner = newSponsor(unique("s-q119r-official"));
+        // The official Sponsor writes in Japanese (the three languages: the editor's fallback for their names).
+        String officialOwner = newSponsorIn(unique("s-q119r-official"), "ja");
         String officialToken = sponsorToken(officialOwner);
         String platformFriend = achievement(officialToken, "Platform friend");
         String notPlatform = achievement(token, "Not the platform's");
@@ -151,7 +152,8 @@ class AudienceDerivedIT extends TreeItSupport {
             List.of(condition("platformAchievement", List.of(notPlatform), null, null))), 422)))
             .containsExactly(AudienceCodes.OPTION);
         assertThat(items("qb.sponsor.platform-achievements", token, Map.of("limit", 100)))
-            .extracting(row -> row.get("achievementId")).containsExactly(platformFriend);
+            .extracting(row -> row.get("achievementId"), row -> row.get("original"))
+            .containsExactly(org.assertj.core.groups.Tuple.tuple(platformFriend, "ja"));
     }
 
     /** The Java match over every complete, unbanned profile, its derived rows from the stored sources. */

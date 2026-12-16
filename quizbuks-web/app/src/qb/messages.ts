@@ -11,6 +11,8 @@ export const QB = 'qb'
 const en = {
   // The product's name, from the brand profile (Q54); the server's app.name is the same profile's.
   brand: BRAND.names.en,
+  // Under a refused password on both sign-in pages (2026-12-16): the same for every refusal, never by the account.
+  noPasswordHint: 'Signed up with a link by e-mail and never set a password? Sign in with a link by e-mail, or use “{{forgot}}” to set one.',
   signOut: 'Sign out',
   notFound: 'This page does not exist.',
   failed: 'Something went wrong. Please try again.',
@@ -181,6 +183,7 @@ const en = {
 
 const zh: typeof en = {
   brand: BRAND.names.zh,
+  noPasswordHint: '用邮件链接注册、还没设过密码？请用邮件链接登录，或点「{{forgot}}」设一个。',
   signOut: '退出登录',
   notFound: '页面不存在。',
   failed: '出错了，请重试。',
@@ -343,6 +346,7 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   brand: BRAND.names.ja,
+  noPasswordHint: 'メールのリンクで登録して、まだパスワードを設定していない場合は、メールのリンクでログインするか、「{{forgot}}」から設定してください。',
   signOut: 'ログアウト',
   notFound: 'このページは存在しません。',
   failed: 'エラーが発生しました。もう一度お試しください。',

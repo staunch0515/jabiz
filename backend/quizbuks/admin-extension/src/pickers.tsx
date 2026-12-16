@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Combobox, EXTENSION_NAMESPACE, useAuth } from '@jabiz/admin'
 import { searchUsers } from './api'
+import { searchSponsors } from './manual-api'
 import { PATH, PERMISSION } from './ids'
 import { OPERATORS_KEY, readOperator, readOperators } from './operator-api'
 
@@ -97,6 +98,38 @@ export function UserPicker({ id, value, onChange, placeholder, clearable, invali
       selectedLabel={value ? labels[value] : undefined} clearable={clearable} invalid={invalid} required={required}
       placeholder={placeholder ?? t('pickers.user')} searchPlaceholder={t('pickers.userSearch')}
       emptyText={q ? t('pickers.userNone') : t('pickers.userType')} data-testid={testId ?? 'user-picker'} />
+  )
+}
+
+/**
+ * An approved sponsor chosen by company, contact, address or user id (`qb.admin.sponsors`, `qb.admin.users.read`): the
+ * server's first matches of what is typed, however many sponsors there are (the owner 2026-12-16: millions). Name it
+ * with a `<Label htmlFor={id}>`.
+ */
+export function SponsorPicker({ id, value, onChange, placeholder, clearable, invalid, required, approvedOnly = true,
+  'data-testid': testId, ...aria }: PickerProps & { /** Only approved sponsors (a dialog); false: any (a filter). */ approvedOnly?: boolean }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const [typed, setTyped] = useState('')
+  const q = useDebounced(typed)
+  const found = useQuery({
+    queryKey: ['qb-ext', 'sponsors', 'picker', approvedOnly, q],
+    queryFn: () => searchSponsors(q, PICKER_LIMIT, approvedOnly),
+    enabled: q.length > 0,
+    placeholderData: keepPreviousData,
+  })
+  const [labels, setLabels] = useState<Record<string, string>>({})
+  const options = (q ? found.data ?? [] : []).map((sponsor) => ({ value: sponsor.userId,
+    label: sponsor.company ?? sponsor.userId, description: sponsor.contactName ?? undefined }))
+  return (
+    <Combobox {...aria} id={id} value={value} options={options} onSearch={setTyped} loading={found.isFetching}
+      onChange={(next) => {
+        const option = options.find((o) => o.value === next)
+        if (next && option) setLabels((known) => ({ ...known, [next]: option.label }))
+        onChange(next)
+      }}
+      selectedLabel={value ? labels[value] : undefined} clearable={clearable} invalid={invalid} required={required}
+      placeholder={placeholder ?? t('pickers.sponsor')} searchPlaceholder={t('pickers.sponsorSearch')}
+      emptyText={q ? t(approvedOnly ? 'pickers.sponsorNone' : 'pickers.sponsorNoneAny') : t('pickers.sponsorType')} data-testid={testId ?? 'sponsor-picker'} />
   )
 }
 

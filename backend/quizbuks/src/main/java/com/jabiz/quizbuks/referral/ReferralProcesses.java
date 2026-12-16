@@ -695,14 +695,19 @@ public final class ReferralProcesses {
                 EntityInstance r = first(ctx, REFERRAL_ROW);
                 EntityInstance card = first(ctx, CARD);
                 EntityInstance sponsor = first(ctx, SPONSOR);
-                String company = sponsor == null ? null : (String) sponsor.get("company");
+                // Every text in the reader's interface language (2026-12-16), else as the Sponsor wrote it.
+                String reader = com.jabiz.quizbuks.play.AttemptResults.reader(ctx);
+                String company = com.jabiz.quizbuks.play.AttemptResults.company(sponsor, reader);
                 ctx.put(OUTPUT, new ReferralView(String.valueOf(r.id()), String.valueOf((Object) r.get("publicationId")),
-                    card == null ? null : (String) card.get("name"), (String) r.get("status"),
+                    card == null ? null : com.jabiz.quizbuks.publishing.PublicationLanguages.shownText(card,
+                        ctx.request().locale(), com.jabiz.quizbuks.publishing.PublicationLanguages.NAME),
+                    (String) r.get("status"),
                     instant(r.get("referredAt")), instant(r.get("expiresAt")), (String) r.get("rewardMethod"),
                     money(r.get("amount")), instant(r.get("rewardedAt")), instant(r.get("endedAt")),
                     com.jabiz.quizbuks.play.AttemptResults.cash(first(ctx, CASH), company),
-                    com.jabiz.quizbuks.play.AttemptResults.redeem(first(ctx, REDEEM), company),
-                    com.jabiz.quizbuks.play.AttemptResults.digital(first(ctx, DIGITAL), company), company,
+                    com.jabiz.quizbuks.play.AttemptResults.redeem(first(ctx, REDEEM), company, null, reader),
+                    com.jabiz.quizbuks.play.AttemptResults.digital(first(ctx, DIGITAL), company, null, reader),
+                    company,
                     card == null || card.get("cover") == null ? null : String.valueOf((Object) card.get("cover"))));
             }));
     }

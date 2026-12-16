@@ -52,3 +52,22 @@ html:lang(ja) body { word-break: auto-phrase; }
 /* English keeps the font it always had (the pixel baselines of the e2e tests are taken in it). */
 html:lang(en) body { font-family: system-ui, sans-serif; }
 html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
+
+/*
+ * 2026-12-16: after a refused password the sentence "signed up by a mailed link and never set a password? …" (the
+ * sign-in form's `above`, the same for everybody) stands right under the refusal: the platform draws `above` first.
+ */
+:has(> [data-testid='sign-in-above'] > [data-qb='no-password-hint']):has(> [data-testid='login-error']) {
+  & > [data-testid='sign-in-above'] {
+    order: 1;
+  }
+
+  & > [data-testid='login-error'] ~ :not([data-testid='sign-in-above']) {
+    order: 2;
+  }
+}
+
+[data-qb='no-password-hint'] {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}

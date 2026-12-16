@@ -1,6 +1,8 @@
 package com.jabiz.quizbuks.it;
 
 import com.jabiz.quizbuks.content.ContentLanguages;
+import com.jabiz.quizbuks.content.ai.AiCodes;
+import com.jabiz.quizbuks.content.ai.AiProcesses;
 import com.jabiz.quizbuks.content.ai.QbAi;
 import com.jabiz.quizbuks.identity.SponsorStatus;
 import com.jabiz.quizbuks.setup.QbParams;
@@ -44,6 +46,10 @@ class CompanyNamesIT extends AiItSupport {
     private static List<Map<String, Object>> nameJobs(String userId) {
         return query("SELECT * FROM qb_ai_job WHERE sponsor_id = ? AND kind = ? ORDER BY requested_at", userId,
             QbAi.KIND_COMPANY_NAME);
+    }
+
+    private static String title() {
+        return "Name quota " + java.util.UUID.randomUUID();
     }
 
     private static JsonNode names(Object json) {
@@ -157,6 +163,43 @@ class CompanyNamesIT extends AiItSupport {
             .satisfies(row -> assertThat(names(row.get("company_translations")).get("ja").get("company").get("text")
                 .asString()).isEqualTo("译:云岭茶舍 东京"));
         assertThat(applied).isNotNull();
+    }
+
+    /**
+     * 需求方 2026-12-16: the platform's name jobs, started in the new Sponsor's name and paid by the platform, take
+     * none of the Sponsor's two AI jobs at a time (nor of the day's requests); they still run as every job.
+     */
+    @Test
+    void thePlatformsNameJobsTakeNoneOfTheSponsorsOpenJobs() {
+        aiOn();
+        param(QbParams.AI_SPONSOR_DAILY_JOBS, "2");
+        try {
+            String sara = applicant("quota");
+            String token = tokenOf(sara, QbRoles.SPONSOR);
+            run("QB_SPONSOR_APPLY", token, body("displayName", "陈静", "company", "云岭茶舍", "language", "zh",
+                "acceptTerms", true));
+            decide(sponsorRow(sara).get("approval_request_id"));
+            openFeatures(sara, "AI");
+            // The two name jobs are still open (the AI has not answered them yet).
+            assertThat(nameJobs(sara)).hasSize(2)
+                .allSatisfy(job -> assertThat(job).containsEntry("status", QbAi.QUEUED));
+
+            List<String> a = quizWithArticle(token, title(), "A.");
+            List<String> b = quizWithArticle(token, title(), "B.");
+            List<String> c = quizWithArticle(token, title(), "C.");
+            request(token, a.get(0), List.of(a.get(1)), 1);
+            request(token, b.get(0), List.of(b.get(1)), 1);
+            assertThat(codes(refused(AiProcesses.REQUEST, token, requestInput(c.get(0), List.of(c.get(1)), 1), 422)))
+                .contains(AiCodes.TOO_MANY_OPEN).contains(AiCodes.DAILY_LIMIT);
+
+            runJobs();
+            assertThat(nameJobs(sara)).hasSize(2)
+                .allSatisfy(job -> assertThat(job).containsEntry("status", QbAi.ACCEPTED));
+            assertThat(query("SELECT status FROM qb_ai_job WHERE sponsor_id = ? AND kind = ?", sara,
+                QbAi.KIND_QUESTIONS)).hasSize(2).allSatisfy(job -> assertThat(job).containsEntry("status", QbAi.READY));
+        } finally {
+            param(QbParams.AI_SPONSOR_DAILY_JOBS, "20");
+        }
     }
 
     @Test

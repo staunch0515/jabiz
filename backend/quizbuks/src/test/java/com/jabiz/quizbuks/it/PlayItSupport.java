@@ -77,6 +77,15 @@ abstract class PlayItSupport extends AccountItSupport {
         return userId;
     }
 
+    /** As {@link #newSponsor}, the sponsor writing in {@code language} (their main language, the three languages). */
+    String newSponsorIn(String name, String language) {
+        String userId = user(name);
+        if (latest("qb_sponsor_version", "onboarding_id", "user_id = '" + userId + "'").isEmpty()) {
+            onboardIn(userId, language);
+        }
+        return userId;
+    }
+
     /** A taker of the test's own, with a profile in {@code country} (none when null: they see GLOBAL only). */
     String newTaker(String name, String country) {
         String userId = user(name);

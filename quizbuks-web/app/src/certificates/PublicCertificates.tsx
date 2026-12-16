@@ -8,14 +8,14 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
-import { BrandMark } from '../qb/Illustrations'
+import { BrandMark } from '../qb/BrandMark'
 import { formatDay, pickText, type I18nText } from '../qb/legal'
 import { Bone, Loading } from '../frame/Placeholder'
 import { initialBackground } from '../avatar/colour'
 import { CertificateIcon } from '../frame/icons'
 import { FileImage } from '../qb/FileImage'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { CoverPlaceholder } from '../qb/Illustrations'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { sitePath } from '../share/site/paths'
 import '../share/site/messages'
 import { recordRuleText } from './recordRule'
@@ -385,7 +385,7 @@ function ChallengeBar({ earned }: { earned: EarnedHow }) {
       <span className="bg-muted relative h-10 w-14 shrink-0 overflow-hidden rounded-[8px]" aria-hidden>
         {earned.cover ? <FileImage fileId={earned.cover} variant="w256" alt="" publicFile
           className="absolute inset-0 size-full object-cover" />
-          : <CoverPlaceholder seed={id} className="absolute inset-0 size-full" />}
+          : <CoverBlank className="absolute inset-0 size-full" />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[15px] font-bold" data-testid="badge-challenge-quiz">{earned.publicationName}</span>

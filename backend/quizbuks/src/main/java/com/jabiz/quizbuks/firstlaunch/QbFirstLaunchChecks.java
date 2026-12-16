@@ -805,8 +805,8 @@ public final class QbFirstLaunchChecks {
         if (delivery == null || !DELIVERIES.contains(delivery)) {
             problems.add(new Problem(place + ".digitalDelivery", "digitalDelivery", null));
         }
-        if (description == null || description.isEmpty()
-            || description.length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
+        // Optional, as on the wizard (decision of 2026-12-16); only too long a one is refused.
+        if (description != null && description.length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
             problems.add(new Problem(place + ".digitalDescription", "digitalDescription",
                 Map.of("max", PublishingLimits.REDEEM_DESCRIPTION_LENGTH)));
         }

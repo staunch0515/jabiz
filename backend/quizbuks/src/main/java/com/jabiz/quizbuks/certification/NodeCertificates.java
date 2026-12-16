@@ -292,6 +292,7 @@ public final class NodeCertificates {
             values.put("holderName", holderName(ctx, sponsor));
             values.put("certificateNames", lit.get("certificateNames"));
             values.put("issuerName", issuerName(ctx, tree, messages));
+            values.put("issuerNames", issuerNames(ctx, tree, messages));
             values.put("verifyKey", verifyKey(seed, litId));
             values.put("shared", true);
             values.put("issuedAt", ctx.opTime());
@@ -319,6 +320,7 @@ public final class NodeCertificates {
             values.put("holderName", holderName(ctx, false));
             values.put("certificateNames", achievement.get("name"));
             values.put("issuerName", achievementIssuer(ctx, String.valueOf((Object) award.get("ownerId")), messages));
+            values.put("issuerNames", companyNames(ctx, String.valueOf((Object) award.get("ownerId")), messages));
             values.put("verifyKey", verifyKey(seed, awardId));
             values.put("shared", true);
             values.put("issuedAt", ctx.opTime());
@@ -383,6 +385,65 @@ public final class NodeCertificates {
             name = messages.find(PLATFORM_ISSUER_KEY, Locale.ENGLISH).orElse("QuizBuks");
         }
         return name.strip();
+    }
+
+    /**
+     * The issuer's name in the other languages, frozen with it ({language: text}, the original being {@code
+     * issuerName}; 2026-12-16, every text a Taker sees): a Sponsor's company's translations (none when "名字不翻译"),
+     * an operator's name's, and the platform's name in every language while there is no issuer of its own. Null when
+     * there is none; certificates issued before have none and show {@code issuerName} as it is.
+     */
+    static String issuerNames(ProcessContext ctx, EntityInstance tree, MessageCatalog messages) {
+        String owner = tree == null ? null : String.valueOf((Object) tree.get("ownerId"));
+        if (tree != null && QbTrees.OPERATOR.equals(tree.get("ownerKind"))) {
+            EntityInstance operator = list(ctx, OPERATORS).stream()
+                .filter(row -> String.valueOf(row.id()).equals(owner)).findFirst().orElse(null);
+            if (operator != null && operator.get("name") != null && !String.valueOf((Object) operator.get("name")).isBlank()) {
+                return flat(com.jabiz.quizbuks.content.NameTranslations.parse(operator.get("nameTranslations")));
+            }
+            return platformNames(messages);
+        }
+        String sponsor = tree != null && QbTrees.SPONSOR.equals(tree.get("ownerKind")) ? owner
+            : tree != null && QbTrees.PLATFORM.equals(tree.get("ownerKind")) ? officialOwner(ctx) : null;
+        return companyNames(ctx, sponsor, messages);
+    }
+
+    /** As {@link #issuerNames}, for an issuer that is a Sponsor's company (or the platform while it has none). */
+    static String companyNames(ProcessContext ctx, String userId, MessageCatalog messages) {
+        EntityInstance sponsor = userId == null ? null : list(ctx, OWNERS).stream()
+            .filter(row -> OfficialSponsor.is(row.get("userId"), userId)).findFirst().orElse(null);
+        Object company = sponsor == null ? null : sponsor.get("company");
+        if (company == null || String.valueOf(company).isBlank()) {
+            return platformNames(messages);
+        }
+        Object untranslated = sponsor.get("companyUntranslated");
+        if (Boolean.TRUE.equals(untranslated) || "true".equals(String.valueOf(untranslated))) {
+            return null;
+        }
+        Map<String, String> names = new LinkedHashMap<>();
+        com.jabiz.quizbuks.identity.CompanyNames.parse(sponsor.get("companyTranslations"))
+            .forEach((language, row) -> names.put(language, row.text()));
+        return flat(names);
+    }
+
+    /** The platform's name in each language (it is the issuer while the issuer has no name of its own). */
+    private static String platformNames(MessageCatalog messages) {
+        Map<String, String> names = new LinkedHashMap<>();
+        for (String language : com.jabiz.quizbuks.content.QbContent.LANGUAGES) {
+            messages.find(PLATFORM_ISSUER_KEY, Locale.forLanguageTag(language))
+                .ifPresent(name -> names.put(language, name));
+        }
+        return flat(names);
+    }
+
+    private static String flat(Map<String, String> names) {
+        Map<String, String> out = new LinkedHashMap<>();
+        names.forEach((language, name) -> {
+            if (name != null && !name.isBlank()) {
+                out.put(language, name.strip());
+            }
+        });
+        return out.isEmpty() ? null : tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(out);
     }
 
     /** A Sponsor's company, by user id (compared as {@link OfficialSponsor} does); none when not read. */

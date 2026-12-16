@@ -42,7 +42,8 @@ test('a Sponsor publishes a quiz version through review and runs the publication
   await expect(page.getByTestId('today-status')).toBeVisible()
   await openArea(page, 'publications')
   await expect(page.getByTestId('publication-list')).toBeVisible()
-  await page.getByTestId('new-publication').click()
+  // S8e: no publication yet: the empty card's button (the head has no 新建发布 then).
+  await page.getByTestId('new-publication').or(page.getByTestId('publications-empty-new')).click()
 
   // 1. The quiz version: the newest is chosen with the quiz; a pass mark of 2.
   await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'quiz')

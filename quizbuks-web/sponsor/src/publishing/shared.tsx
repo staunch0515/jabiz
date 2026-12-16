@@ -23,6 +23,7 @@ import { DIFFICULTIES, readVersions, type Difficulty } from '../content/api'
 import { Thumbnail } from '../content/ContentImage'
 import { versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
+import { useMySponsor } from '../profile/api'
 import { criterionOf, type Condition } from '../qb/audience'
 import { useBuiltInValues } from './conditionValues'
 import { useRewardMethodName, useVersionName } from './naming'
@@ -332,13 +333,15 @@ export function useConditionsText(): (conditions: readonly Condition[]) => strin
   // Q119d: a custom item's condition reads by its question and options' names (read once, shared).
   const items = useCustomItems(true).data
   const builtIn = useBuiltInValues()
+  // The items are the Sponsor's own: else as they wrote them (their language).
+  const own = useMySponsor().data?.language ?? null
   return (conditions) => conditions.length === 0 ? t('publishing.audience.everybody') : conditions.map((condition) => {
     const item = items?.find((i) => i.criterionKey === condition.key)
     if (isCustomKey(condition.key)) {
-      const question = item ? itemName(item, i18n.language) : tQb('audience.custom')
+      const question = item ? itemName(item, i18n.language, own) : tQb('audience.custom')
       const shown = item?.answerKind === 'NUMBER' || condition.options == null
-        ? `${condition.min ?? ''}–${condition.max ?? ''}${item ? ` ${textIn(item.unit, i18n.language)}`.trimEnd() : ''}`
-        : (condition.options ?? []).map((option) => (item ? optionName(item, option, i18n.language) : option))
+        ? `${condition.min ?? ''}–${condition.max ?? ''}${item ? ` ${textIn(item.unit, i18n.language, own)}`.trimEnd() : ''}`
+        : (condition.options ?? []).map((option) => (item ? optionName(item, option, i18n.language, own) : option))
           .join(', ')
       return `${question}: ${shown}`
     }
