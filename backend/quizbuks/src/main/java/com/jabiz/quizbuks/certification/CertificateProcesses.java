@@ -244,7 +244,10 @@ public final class CertificateProcesses {
         List<Certificate> all = new ArrayList<>();
         list(ctx, CERTIFICATES).stream().filter(c -> QbCertificates.issued(c.get("source"))).forEach(c ->
             all.add(new Certificate(String.valueOf((Object) c.get("source")), String.valueOf(c.id()), c.get("verifyKey"),
-                SponsorCertifications.texts(c.get("certificateNames")), c.get("issuerName"),
+                SponsorCertifications.texts(c.get("certificateNames")),
+                // The issuer in the reader's language, else as frozen (2026-12-16).
+                QbTexts.in(c.get("issuerNames"), null, com.jabiz.quizbuks.play.AttemptResults.reader(ctx),
+                    c.get("issuerName")),
                 instant(c.get("heldFrom")), revokedAt.get(String.valueOf((Object) c.get("litId"))),
                 !Boolean.FALSE.equals(c.get("shared")), c.get("runId"), null, null, null)));
         for (EntityInstance certificate : valid(ctx)) {
@@ -353,6 +356,9 @@ public final class CertificateProcesses {
         params.put("certificateName", certificateName(SponsorCertifications.texts(certificate.get("certificateNames")),
             ctx.get(INPUT, IssueInput.class).language(), original(ctx)));
         params.put("verifyAddress", verifyAddress(siteUrl, certificate.get("verifyKey")));
+        // The issuer in the document's language when it was frozen in it, else as frozen (2026-12-16).
+        params.put("issuerName", QbTexts.in(certificate.get("issuerNames"), null,
+            ctx.get(INPUT, IssueInput.class).language(), certificate.get("issuerName")));
         return params;
     }
 

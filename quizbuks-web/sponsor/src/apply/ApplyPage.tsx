@@ -46,6 +46,7 @@ import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { FileImage } from '../qb/FileImage'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
 import { acceptConsents, formatDay, LEGAL_ORIGINAL, pickText, readLegalVersion, type ConsentState } from '../qb/legal'
+import { PLATFORM_ORIGINAL } from '../qb/text'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
@@ -395,7 +396,8 @@ export function OperatorCard({ gate }: { gate: ApplyGate }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   if (!gate.operatorName) return null
-  const intro = pickText(gate.operatorIntro, i18n.language)
+  // An operator's words, as the platform's: in the interface language, else in Chinese (QbTexts.PLATFORM_ORIGINAL).
+  const intro = pickText(gate.operatorIntro, i18n.language, PLATFORM_ORIGINAL)
   const contact = gate.operatorContactEmail
     ? gate.operatorContactName
       ? t('apply.operator.contact', { name: gate.operatorContactName, email: gate.operatorContactEmail })

@@ -9,7 +9,7 @@ params:
   treeId: { like: QbTree.treeId, required: true, description: The graph }
 results:
   nodeId:  { from: QbPublicationCard.treeNodeId }
-  series:  { from: QbPublicationCard.series }
+  series:  { kind: { type: text, maxLength: 40 } }
   issueNo: { from: QbPublicationCard.issueNo }
   startAt: { from: QbPublicationCard.startAt }
 list:
@@ -22,7 +22,9 @@ permissions: [qb.play]
 -- card exists only once a publication is approved (PublicationEditing.goingOn), so nothing in review shows here.
 SELECT DISTINCT ON (c.{{QbPublicationCard.treeNodeId}})
     c.{{QbPublicationCard.treeNodeId}} AS nodeId,
-    c.{{QbPublicationCard.series}}     AS series,
+    -- The series in the reader's interface language, else as the Sponsor wrote it (2026-12-16).
+    CAST(qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'series', CAST(:__language AS text),
+        c.{{QbPublicationCard.series}}) AS varchar(40)) AS series,
     c.{{QbPublicationCard.issueNo}}    AS issueNo,
     c.{{QbPublicationCard.startAt}}    AS startAt
 FROM {{QbPublicationCard}} c

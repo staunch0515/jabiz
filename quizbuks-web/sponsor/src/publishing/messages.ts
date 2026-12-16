@@ -395,7 +395,7 @@ export const publishingEn = {
       cover: 'Cover in {{language}}',
       coverHint: 'Optional: shown to Takers who read this language. When empty, the publication\'s cover, else the quiz\'s cover in this language, else the quiz\'s cover.',
       source: '{{language}}: {{text}}',
-      fields: { name: 'Name', prizeName: 'Prize', redeemDescription: 'The prize and where to collect it', digitalDescription: 'What the digital prize is', referralDescription: 'The referral reward' },
+      fields: { name: 'Name', prizeName: 'Prize', redeemDescription: 'The prize and where to collect it', digitalDescription: 'What the digital prize is', referralDescription: 'The referral reward', series: 'Series' },
     },
     referral: {
       title: 'Referrals welcome',
@@ -1267,7 +1267,7 @@ export const publishingZh: typeof publishingEn = {
       cover: '{{language}}封面',
       coverHint: '可选：显示给使用这种语言的学者。不设置时依次使用发布的封面、知识问答这种语言的封面、知识问答的封面。',
       source: '{{language}}：{{text}}',
-      fields: { name: '名称', prizeName: '奖品', redeemDescription: '奖品与领取地点', digitalDescription: '电子奖品是什么', referralDescription: '推荐奖励' },
+      fields: { name: '名称', prizeName: '奖品', redeemDescription: '奖品与领取地点', digitalDescription: '电子奖品是什么', referralDescription: '推荐奖励', series: '系列' },
     },
     referral: {
       title: '欢迎推荐',
@@ -2139,7 +2139,7 @@ export const publishingJa: typeof publishingEn = {
       cover: '{{language}}のカバー',
       coverHint: '任意：この言語で読むテイカーに表示します。未設定のときは、公開のカバー、クイズのこの言語のカバー、クイズのカバーの順に使います。',
       source: '{{language}}：{{text}}',
-      fields: { name: '名前', prizeName: '賞品', redeemDescription: '賞品と受け取り場所', digitalDescription: 'デジタル賞品の内容', referralDescription: '紹介の報酬' },
+      fields: { name: '名前', prizeName: '賞品', redeemDescription: '賞品と受け取り場所', digitalDescription: 'デジタル賞品の内容', referralDescription: '紹介の報酬', series: 'シリーズ' },
     },
     referral: {
       title: '紹介歓迎',

@@ -607,7 +607,8 @@ public final class PublicationProcesses {
         values.put("translations", PublicationLanguages.toJson(PublicationLanguages.merge(givenTexts,
             PublicationLanguages.parse(publication == null ? null : publication.get("translations")),
             PublicationLanguages.sources((String) values.get("name"), (String) values.get("redeemDescription"),
-                (String) values.get("digitalDescription"), referral, (String) values.get("prizeName")),
+                (String) values.get("digitalDescription"), referral, (String) values.get("prizeName"),
+                (String) values.get("series")),
             offered.isEmpty() && base != null ? List.of(base) : offered, base, input.confirmed())));
         values.put("startAt", input.startAt());
         values.put("endAt", input.endAt());
