@@ -2856,13 +2856,18 @@ describe('the history', () => {
     await expectAccessible()
   })
 
-  it('shows the cover on the left, and a drawn one where the publication has none (⑥)', async () => {
+  it('shows the cover on the left, and a still colour block with no drawing where the publication has none (⑥, ⑦c 7)', async () => {
     server({ history: [row({ cover: 'cover-1' }), row({ attemptId: 'other', cover: null })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const [first, second] = await screen.findAllByTestId('history-row')
-    expect(within(first).getByTestId('history-cover').querySelector('svg')).toBeNull()
-    expect(within(second).getByTestId('history-cover').querySelector('svg')).not.toBeNull()
+    const withCover = within(first).getByTestId('history-cover')
+    expect(within(withCover).queryByTestId('cover-blank')).toBeNull()
+    // No illustrations (2026-12-16): a missing cover is the plain cover-blank block, never a drawn picture.
+    const without = within(second).getByTestId('history-cover')
+    expect(within(without).getByTestId('cover-blank')).toHaveClass('bg-qb-cover-blank')
+    expect(without.querySelector('svg')).toBeNull()
+    expect(without.querySelector('img')).toBeNull()
     // The cover comes first in the row, before the name.
     const open = within(first).getByTestId('history-open')
     expect(open.firstElementChild).toBe(within(first).getByTestId('history-cover'))
