@@ -225,6 +225,8 @@ export interface PublicationRow {
   /** Q119p: the graph and node it is bound to, in each language (「绑定茶山「遮阴树与生物多样性」」). */
   treeName?: I18nText | null
   nodeName?: I18nText | null
+  /** The language the bound map was written in (the three languages): what its names fall back to; null: unknown. */
+  treeOriginal?: string | null
   /** Q119p: how many answered and have not lit its node (the daily count, the caller's own graph, from the minimum group). */
   waiting?: number | null
   /** P30 (S10 「高级茶客专享」): the tier levels its 「是我的哪一层」 condition names, in each language; none without one. */
@@ -639,6 +641,7 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       issueNo: numOrNull(row.issueNo),
       treeName: i18nTextOf(row.treeName),
       nodeName: i18nTextOf(row.nodeName),
+      treeOriginal: str(row.treeOriginal),
       waiting: numOrNull(row.waiting),
       tiers: tiersOf(row.tiers),
       spent: String(row.spent ?? '0'),

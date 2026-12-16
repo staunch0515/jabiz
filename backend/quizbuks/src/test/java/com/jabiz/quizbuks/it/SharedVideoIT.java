@@ -139,7 +139,8 @@ class SharedVideoIT extends PlayItSupport {
 
     @Test
     void aProviderSharesAVideoItsOperatorReviewsItOnceAndOthersPickIt() {
-        String provider = newSponsor(unique("s-fs12-provider"));
+        // The provider writes in Japanese (the three languages: the catalog's titles fall back to it).
+        String provider = newSponsorIn(unique("s-fs12-provider"), "ja");
         String user = newSponsor(unique("s-fs12-user"));
         credit(user, 10_000);
         String token = sponsorToken(provider);
@@ -188,7 +189,8 @@ class SharedVideoIT extends PlayItSupport {
         assertThat(items("qb.sponsor.shared-videos", token, body("params", body())))
             .extracting(row -> row.get("sharedVideoId")).doesNotContain(sharedVideoId);
         assertThat(items("qb.sponsor.shared-videos", token, body("params", body("sharedVideoId", sharedVideoId))))
-            .extracting(row -> row.get("sharedVideoId")).containsExactly(sharedVideoId);
+            .extracting(row -> row.get("sharedVideoId"), row -> row.get("original"))
+            .containsExactly(org.assertj.core.groups.Tuple.tuple(sharedVideoId, "ja"));
         assertThat(items("qb.sponsor.my-shared-videos", token, body("params", body())))
             .filteredOn(row -> sharedVideoId.equals(row.get("sharedVideoId"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("status", "APPROVED"));

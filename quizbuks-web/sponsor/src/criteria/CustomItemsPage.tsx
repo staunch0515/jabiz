@@ -36,6 +36,7 @@ import {
   enableItem,
   ITEM_KINDS,
   ITEM_LIMITS,
+  itemName,
   kindChange,
   optionName,
   saveItem,
@@ -159,7 +160,7 @@ export function CustomItemsPage() {
                     className={cn('hover:bg-accent/40 flex w-full flex-col gap-2.5 px-5 py-4 text-start outline-none',
                       'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset',
                       openId === item.itemId && 'bg-secondary')}>
-                    <ItemRow item={item} language={lang} />
+                    <ItemRow item={item} language={lang} original={sponsor.data?.language ?? null} />
                   </button>
                 </li>
               ))}
@@ -187,17 +188,18 @@ function useBucketLabel() {
       : t('customItems.range', { from: bucket.start, to: bucket.end, unit: spaced(unit) })
 }
 
-function ItemRow({ item, language }: { item: CustomItem; language: string }) {
+// The Sponsor's own texts: in the interface language, else as they wrote them (their language, `original`).
+function ItemRow({ item, language, original }: { item: CustomItem; language: string; original: string | null }) {
   const { t } = useTranslation(SPONSOR)
   const label = useBucketLabel()
   const answered = answeredOf(item)
-  const unit = textIn(item.unit, language)
-  const buckets = shownBuckets(item, bucketsOf(item, language))
+  const unit = textIn(item.unit, language, original)
+  const buckets = shownBuckets(item, bucketsOf(item, language, original))
   return (
     <>
       <span className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5">
         <span className="min-w-0 flex-[1_1_15rem] text-base font-extrabold" data-testid="custom-item-name">
-          {textIn(item.name, language) || textIn(item.question, language)}</span>
+          {itemName(item, language, original)}</span>
         <span className="text-muted-foreground text-[13px]" data-testid="custom-item-kind-line">
           {item.answerKind === 'NUMBER'
             ? unit ? t('customItems.kindLine.NUMBER_UNIT', { unit }) : t('customItems.kindLine.NUMBER')
@@ -233,7 +235,7 @@ function ItemRow({ item, language }: { item: CustomItem; language: string }) {
         {item.usedBy.length > 0
           ? t('customItems.usedBy', { count: item.usedBy.length, uses: item.usedBy.map((use) => t('customItems.use', {
             name: use.name, status: t(`customItems.status.${use.status}`, { defaultValue: use.status }),
-            condition: conditionText(item, use, language, t) })).join(t('customItems.useSeparator')) })
+            condition: conditionText(item, use, language, original, t) })).join(t('customItems.useSeparator')) })
           : t('customItems.unused')}
       </span>
     </>
@@ -241,17 +243,17 @@ function ItemRow({ item, language }: { item: CustomItem; language: string }) {
 }
 
 /** What a use's condition chose: 「至少 3 次」「0–2 次」 for a number, the options' names for options. */
-function conditionText(item: CustomItem, use: ItemUse, language: string,
+function conditionText(item: CustomItem, use: ItemUse, language: string, original: string | null,
   t: (key: string, options?: Record<string, unknown>) => string): string {
   if (item.answerKind === 'NUMBER') {
-    const unit = spaced(textIn(item.unit, language))
+    const unit = spaced(textIn(item.unit, language, original))
     const lo = use.min ?? item.min ?? 0
     const hi = use.max ?? item.max ?? ITEM_LIMITS.maxNumber
     if (hi === (item.max ?? ITEM_LIMITS.maxNumber)) return t('customItems.atLeast', { n: lo, unit })
     if (lo === (item.min ?? 0)) return t('customItems.atMost', { n: hi, unit })
     return t('customItems.range', { from: lo, to: hi, unit })
   }
-  return use.codes.map((code) => optionName(item, code, language)).join(t('customItems.optionSeparator'))
+  return use.codes.map((code) => optionName(item, code, language, original)).join(t('customItems.optionSeparator'))
 }
 
 /** One item's editor: the texts in the language chosen at its top (the base language's under each other one). */

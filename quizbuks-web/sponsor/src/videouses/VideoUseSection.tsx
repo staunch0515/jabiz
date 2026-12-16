@@ -74,7 +74,7 @@ export function VideoUseSection({ publicationId }: { publicationId: string }) {
         {use && <VideoUseBadge status={use.status} />}
       </div>
       <p className="text-muted-foreground text-sm">
-        {t('videoUses.hint', { company, video: textIn(data.videoTitles, i18n.language) })}</p>
+        {t('videoUses.hint', { company, video: textIn(data.videoTitles, i18n.language, data.videoOriginal) })}</p>
       <FiguresGrid figures={data.figures} testId="video-use-figures" />
       {!use && <p className="text-sm" data-testid="video-use-none">{t('videoUses.none')}</p>}
       {use && (
