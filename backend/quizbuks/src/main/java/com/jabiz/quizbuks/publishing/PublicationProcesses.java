@@ -11,6 +11,7 @@ import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.asset.AssetUses;
 import com.jabiz.quizbuks.asset.QbAssets;
 import com.jabiz.quizbuks.content.QuizEditing;
+import com.jabiz.quizbuks.content.ContentLanguages;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.country.Regions;
 import com.jabiz.runtime.EntityInstance;
@@ -1004,12 +1005,14 @@ public final class PublicationProcesses {
             return;
         }
         Map<String, Object> values = new LinkedHashMap<>();
-        values.put("name", input.name() == null || input.name().isBlank() ? copyName(messages, ctx,
-            source.get("name")) : input.name());
+        boolean defaultName = input.name() == null || input.name().isBlank();
+        values.put("name", defaultName ? copyName(messages, ctx, source.get("name")) : input.name());
         // Q64: the cover too, the copier's own file as the source's was (both are the caller's publications).
         for (String field : List.of("cover", "coverJa", "coverZh", "coverEn", "regions", "startAt", "endAt",
             "timeLimitSec", "passScore", "budgetCap",
             "maxWinners", "redeemDescription", "digitalDelivery", "digitalDescription", "digitalSendDays",
+            // Q123e: the prize's name, as the source has it (the owner 2026-12-16: a copy asked for it again).
+            "prizeName",
             "sealedDigitalContent", "referral", "languages", "translations", "pickCount", "pickByDifficulty",
             // F-M8: the exposures asked for.
             "exposureRequested",
@@ -1026,6 +1029,8 @@ public final class PublicationProcesses {
             "treeId", "treeNodeId", "forSponsors")) {
             values.put(field, source.get(field));
         }
+        values.put("translations", copiedTranslations(messages, source.get("translations"),
+            (String) source.get("name"), (String) values.get("name"), defaultName));
         values.put("rewardMethod", PublicationEditing.methodOf(source.attributes()));
         // P25: the copy is the next issue of the source's series (S12 "copy into a new publication", S7 "新建第 4 期").
         String series = PublicationSeries.name((String) source.get("series"));
@@ -1063,6 +1068,32 @@ public final class PublicationProcesses {
             ctx.changes().insert(com.jabiz.quizbuks.audience.QbAudience.CRITERION, condition);
         });
         ctx.put(OUTPUT, output(ctx, messages, publicationId, 1, ctx.opTime(), values, tiers, version, tierIds));
+    }
+
+    /**
+     * The source's translations for the copy. Its name changed (the default "(copy)" name), so each up-to-date name
+     * translation gets the same mark in its own language and the hash of the copy's name: otherwise every language's
+     * name would read as translating an older text and the copy could not be submitted until translated again (the
+     * owner 2026-12-16). A name given by the caller is a new text, so its translations stay as they are (stale).
+     */
+    static String copiedTranslations(MessageCatalog messages, Object stored, String sourceName, String copyName,
+            boolean defaultName) {
+        if (!defaultName || stored == null) {
+            return stored == null ? null : stored.toString();
+        }
+        String sourceHash = ContentLanguages.sourceHash(sourceName);
+        String copyHash = ContentLanguages.sourceHash(copyName);
+        Map<String, Map<String, PublicationLanguages.Text>> translations = PublicationLanguages.parse(stored);
+        translations.forEach((language, texts) -> {
+            PublicationLanguages.Text name = texts.get(PublicationLanguages.NAME);
+            if (name != null && name.text() != null && sourceHash != null && sourceHash.equals(name.hash())) {
+                String template = messages.find(COPY_NAME, java.util.Locale.forLanguageTag(language))
+                    .orElse("{name} (copy)");
+                texts.put(PublicationLanguages.NAME, new PublicationLanguages.Text(copyName(template, name.text()),
+                    copyHash));
+            }
+        });
+        return PublicationLanguages.toJson(translations);
     }
 
     /** "Name (copy)" in the caller's language, the source's name shortened to fit the name's length. */
