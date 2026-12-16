@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import './messages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /**
  * The editor page's sections (Q119b, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.2, S9): a list of them on
@@ -21,6 +22,8 @@ export interface EditorSection {
   summary?: ReactNode
   /** S9t: a short note at the right of its line in the outline ("差 2", "2 份用中文"). */
   note?: string
+  /** S0i: what the section is about, behind an ⓘ after its title while it is open. */
+  tip?: ReactNode
 }
 
 /**
@@ -120,11 +123,15 @@ export function SectionCard({ section, open, onToggle, readOnly, outlineMarks, f
   const id = `section-${section.key}`
   if (fixed || (open && outlineMarks)) {
     return (
-      <section id={id} aria-labelledby={`${id}-title`} data-testid={`editor-section-${section.key}`} data-open="true"
+      // The section is named by the title alone (`-name`), not by the ⓘ's 「说明：…」 inside the heading.
+      <section id={id} aria-labelledby={`${id}-name`} data-testid={`editor-section-${section.key}`} data-open="true"
         className="bg-card border-primary scroll-mt-24 rounded-2xl border-2">
         <div className="flex items-baseline justify-between gap-3 px-5 pt-5">
-          <h2 id={`${id}-title`} tabIndex={-1} className="text-lg font-extrabold outline-none"
-            data-testid={`tab-${section.key}`}>{section.title}</h2>
+          <h2 id={`${id}-title`} tabIndex={-1} className="flex items-center text-lg font-extrabold outline-none"
+            data-testid={`tab-${section.key}`}>
+            <span id={`${id}-name`}>{section.title}</span>
+            {section.tip && <InfoTip label={section.title} testId={`section-${section.key}-tip`}>{section.tip}</InfoTip>}
+          </h2>
           {fixed && aside}
         </div>
         <div id={`${id}-body`} className="flex flex-col gap-6 px-5 pt-4 pb-5">{children}</div>

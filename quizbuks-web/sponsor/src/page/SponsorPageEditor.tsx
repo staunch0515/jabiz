@@ -73,6 +73,7 @@ import { namesToSave, originalLanguage, parseStoredNames, rowsOf, type NameRow }
 import { PagePreview } from './PagePreview'
 import { PageQrDialog } from './PageQrDialog'
 import './s33Messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 /** The page's address under the Sponsor's name (Q79, Q119a). */
 export const SPONSOR_PAGE_PATH = profilePath('page')
@@ -504,12 +505,8 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
   const footerText = review ? t('s33.basics.footerReview') : t('s33.basics.footerNow')
   const footer = basicsOpen && !dirty ? null : (
     <div className="bg-background mt-5 flex flex-wrap items-center gap-3 rounded-lg px-3.5 py-3" data-testid="s33-footer">
-      {approved && footerText && (
-        <p className="text-muted-foreground min-w-0 flex-[1_1_16rem] text-sm" data-testid="s33-basics-footer">
-          {footerText}
-        </p>
-      )}
-      <div className="ms-auto flex flex-wrap gap-2">
+      {/* S0i: what saving or submitting does, behind an ⓘ after the button; the buttons keep to the right. */}
+      <div className="ms-auto flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" className="rounded-full" disabled={busy || !dirty}
           data-testid="s33-discard" onClick={discard}>{t('s33.section.discard')}</Button>
         <Button type="button" className="rounded-full" disabled={busy || !dirty}
@@ -517,6 +514,10 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
             resetAll()
             save.mutate()
           }}>{review ? t('s33.basics.submit') : t('s33.section.save')}</Button>
+        {approved && footerText && (
+          <InfoTip label={review ? t('s33.basics.submit') : t('s33.section.save')} testId="s33-basics-footer">
+            {footerText}</InfoTip>
+        )}
       </div>
     </div>
   )
@@ -573,27 +574,29 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
                 original={namesOf(sponsor ?? null).original} rows={draft.companyNames}
                 stored={namesOf(sponsor ?? null).stored} untranslated={draft.companyUntranslated}
                 maxLength={COMPANY_LENGTH} invalid={invalid('company')}
-                describedBy={describedBy('company', `${id}-company-hint`)} problemOf={problem}
+                describedBy={describedBy('company')} problemOf={problem}
                 onCompany={(value) => set('company', value)} onRows={(value) => set('companyNames', value)}
                 onUntranslated={(value) => set('companyUntranslated', value)} />
               {errorOf('company')}
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-headline`}>{t('s33.basics.headline')}</Label>
+              <WithTip label={t('s33.basics.headline')} tip={t('s33.basics.headlineHint')} testId="s33-headline-hint">
+                <Label htmlFor={`${id}-headline`}>{t('s33.basics.headline')}</Label>
+              </WithTip>
               <Input id={`${id}-headline`} value={draft.headline} maxLength={HEADLINE_LENGTH}
-                aria-invalid={invalid('headline')} aria-describedby={describedBy('headline', `${id}-headline-hint`)}
+                aria-invalid={invalid('headline')} aria-describedby={describedBy('headline')}
                 data-testid="s33-headline" onChange={(event) => set('headline', event.target.value)} />
-              <p id={`${id}-headline-hint`} className="text-muted-foreground text-sm">{t('s33.basics.headlineHint')}</p>
               {errorOf('headline')}
             </div>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-intro`}>{t('s33.basics.intro')}</Label>
+          <WithTip label={t('s33.basics.intro')} tip={t('s33.basics.introHint')} testId="s33-intro-hint">
+            <Label htmlFor={`${id}-intro`}>{t('s33.basics.intro')}</Label>
+          </WithTip>
           <Textarea id={`${id}-intro`} value={draft.intro} rows={6} maxLength={INTRO_LENGTH}
-            aria-invalid={invalid('intro')} aria-describedby={describedBy('intro', `${id}-intro-hint`)}
+            aria-invalid={invalid('intro')} aria-describedby={describedBy('intro')}
             data-testid="s33-intro" onChange={(event) => set('intro', event.target.value)} />
-          <p id={`${id}-intro-hint`} className="text-muted-foreground text-sm">{t('s33.basics.introHint')}</p>
           {errorOf('intro')}
         </div>
       </div>
@@ -768,7 +771,7 @@ function TopLine({ page, status, name, canSubmit, submitDisabled, onSubmit, onCo
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center" data-testid="s33-line">
       <p className="text-muted-foreground min-w-0 flex-1 text-[0.9375rem] leading-6" data-testid="sponsor-page-status"
         data-status={status}>
-        {name ? t('s33.lead', { name }) : t('s33.leadNoName')}
+        {/* Decision 1 (12-16): the tab's introduction is behind the title's ⓘ (CompanyHeader); the state stays. */}
         <strong className="text-foreground font-bold">{t(`s33.state.${status}`)}</strong>
         {t(`s33.tail.${status}`)}
         {t('s33.endReview')}

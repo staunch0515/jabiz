@@ -57,6 +57,7 @@ import { APPLY_QUERY, readApplied, readApplyGate, readDraft, readGrant, readTerm
 import { SponsorGatePage } from './GatePage'
 import './messages'
 import '../page/companyNamesMessages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 export { APPLY_PATH } from './paths'
 const HELP_PATH = '/help'
@@ -199,12 +200,12 @@ export function ApplyPage({ onSignOut }: { onSignOut: () => void }) {
       <ApplyHeader onSignOut={onSignOut} />
       <main className="mx-auto flex w-full max-w-[1100px] flex-col gap-5 px-4 py-6 md:px-7 md:py-7">
         <div className="flex flex-col gap-1.5">
-          <h1 data-slot="page-title" className="text-2xl font-bold md:text-[2rem]">{t('apply.title')}</h1>
-          {!loading && stage === 'terms' && (
-            <p className="text-muted-foreground text-[0.9375rem] leading-relaxed" data-testid="apply-lead">
-              {t(gated ? 'apply.lead' : 'apply.leadNoGate')}
-            </p>
-          )}
+          {/* S0i (OnboardTerms): the page's introduction behind an ⓘ after the title. */}
+          <h1 data-slot="page-title" className="text-2xl font-bold md:text-[2rem]">{t('apply.title')}
+            {!loading && stage === 'terms' && (
+              <InfoTip label={t('apply.title')} testId="apply-lead">{t(gated ? 'apply.lead' : 'apply.leadNoGate')}</InfoTip>
+            )}
+          </h1>
         </div>
         {loading ? <ApplyLoading /> : sponsor.isError || gate.isError || consents.isError ? (
           <Alert variant="destructive" data-testid="apply-failed"><AlertDescription>{tQb('failed')}</AlertDescription></Alert>
@@ -411,7 +412,13 @@ export function OperatorCard({ gate }: { gate: ApplyGate }) {
         {gate.operatorPlatform ? <Check className="size-6" strokeWidth={3} /> : initialOf(gate.operatorName)}
       </span>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
-        <span className="text-muted-foreground text-[13px] font-bold">{t('apply.operator.label')}</span>
+        {/* S0i: why this operator (the beige box on the right before) behind an ⓘ after 「你的运营商」. */}
+        {gate.operatorReason ? (
+          <WithTip label={t('apply.operator.label')} tip={t(`apply.operator.why.${gate.operatorReason}`)}
+            testId="apply-operator-why">
+            <span className="text-muted-foreground text-[13px] font-bold">{t('apply.operator.label')}</span>
+          </WithTip>
+        ) : <span className="text-muted-foreground text-[13px] font-bold">{t('apply.operator.label')}</span>}
         <h2 id={`${id}-name`} className="text-lg font-extrabold" data-testid="apply-operator-name">{gate.operatorName}</h2>
         {intro.text && (
           <p className="text-[0.9375rem] leading-[1.7] whitespace-pre-wrap" lang={intro.lang}
@@ -419,12 +426,6 @@ export function OperatorCard({ gate }: { gate: ApplyGate }) {
         )}
         {contact && <p className="text-muted-foreground text-sm" data-testid="apply-operator-contact">{contact}</p>}
       </div>
-      {gate.operatorReason && (
-        <p className="bg-background text-muted-foreground flex-[0_1_300px] rounded-xl px-3.5 py-3 text-[13px] leading-relaxed"
-          data-testid="apply-operator-why">
-          {t(`apply.operator.why.${gate.operatorReason}`)}
-        </p>
-      )}
     </section>
   )
 }
@@ -487,16 +488,18 @@ function Waiting({ gate, sponsor, applied, accepted, onChange }: {
           {grant.data != null && grant.data > 0 && (
             <div className="bg-background flex flex-col gap-1 rounded-xl p-4" data-testid="apply-waiting-grant">
               <span className="text-muted-foreground text-[13px] font-bold">{t('apply.waiting.grantLabel')}</span>
-              <span className="text-xl font-extrabold">
+              <span className="flex items-center text-xl font-extrabold">
                 {t('apply.waiting.grantTitle', { amount: formatYen(grant.data, i18n.language) })}
+                <InfoTip label={t('apply.waiting.grantTitle', { amount: formatYen(grant.data, i18n.language) })}
+                  testId="apply-waiting-grant-tip">{t('apply.waiting.grantNote')}</InfoTip>
               </span>
-              <span className="text-muted-foreground text-[13px] leading-relaxed">{t('apply.waiting.grantNote')}</span>
             </div>
           )}
           <div className="bg-background flex flex-col gap-1 rounded-xl p-4" data-testid="apply-waiting-now">
             <span className="text-muted-foreground text-[13px] font-bold">{t('apply.waiting.nowLabel')}</span>
-            <span className="text-xl font-extrabold">{t('apply.waiting.nowTitle')}</span>
-            <span className="text-muted-foreground text-[13px] leading-relaxed">{t('apply.waiting.nowNote')}</span>
+            <span className="flex items-center text-xl font-extrabold">{t('apply.waiting.nowTitle')}
+              <InfoTip label={t('apply.waiting.nowTitle')} testId="apply-waiting-now-tip">{t('apply.waiting.nowNote')}</InfoTip>
+            </span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -621,10 +624,11 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
     <form noValidate onSubmit={onSubmit} data-testid="apply-form"
       className="bg-card flex flex-col gap-5 rounded-xl border p-5 md:p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold">{t(gated ? 'apply.form.title' : 'apply.form.titleNoGate')}</h2>
-        <p className="text-muted-foreground text-sm" data-testid="apply-form-hint">
-          {company.trim() ? t('apply.form.hint', { company: company.trim() }) : t('apply.form.hintNoName')}
-        </p>
+        <h2 className="flex items-center text-lg font-bold">{t(gated ? 'apply.form.title' : 'apply.form.titleNoGate')}
+          <InfoTip label={t(gated ? 'apply.form.title' : 'apply.form.titleNoGate')} testId="apply-form-hint">
+            {company.trim() ? t('apply.form.hint', { company: company.trim() }) : t('apply.form.hintNoName')}
+          </InfoTip>
+        </h2>
       </div>
       {sponsor?.reviewStatus === 'REJECTED' && sponsor.rejectReason && (
         <Alert variant="destructive" data-testid="apply-reject-reason">
@@ -662,9 +666,12 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
       </div>
       <div className="grid min-w-0 flex-1 gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-company`}>{t('apply.form.company')}</Label>
+          <WithTip label={t('apply.form.company')} testId="apply-company-hint"
+            tip={company.trim() ? t('apply.form.companyHint', { company: company.trim() }) : t('apply.form.companyHintNoName')}>
+            <Label htmlFor={`${id}-company`}>{t('apply.form.company')}</Label>
+          </WithTip>
           <Input id={`${id}-company`} value={company} maxLength={100} autoComplete="organization"
-            aria-invalid={invalid('company')} aria-describedby={describedBy('company', `${id}-company-hint`)}
+            aria-invalid={invalid('company')} aria-describedby={describedBy('company')}
             data-testid="apply-company" onChange={(event) => setCompany(event.target.value)} />
           {errorOf('company')}
           <div className="flex items-center gap-2">
@@ -672,9 +679,6 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
               onCheckedChange={(checked) => setUntranslated(checked === true)} />
             <Label htmlFor={`${id}-company-untranslated`} className="font-normal">{t('apply.form.untranslated')}</Label>
           </div>
-          <p id={`${id}-company-hint`} className="text-muted-foreground text-sm" data-testid="apply-company-hint">
-            {company.trim() ? t('apply.form.companyHint', { company: company.trim() }) : t('apply.form.companyHintNoName')}
-          </p>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-contact`}>{t('apply.form.contact')}</Label>
@@ -711,11 +715,12 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
       </div>
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-intro`}>{t('apply.form.intro')}</Label>
+        <WithTip label={t('apply.form.intro')} tip={t('apply.form.introHint')} testId="apply-intro-hint">
+          <Label htmlFor={`${id}-intro`}>{t('apply.form.intro')}</Label>
+        </WithTip>
         <Textarea id={`${id}-intro`} value={intro} rows={5} maxLength={INTRO_LENGTH}
-          aria-invalid={invalid('intro')} aria-describedby={describedBy('intro', `${id}-intro-hint`)}
+          aria-invalid={invalid('intro')} aria-describedby={describedBy('intro')}
           data-testid="apply-intro" onChange={(event) => setIntro(event.target.value)} />
-        <p id={`${id}-intro-hint`} className="text-muted-foreground text-sm">{t('apply.form.introHint')}</p>
         {errorOf('intro')}
       </div>
       {/* Board S5b: the terms accepted at step ②, one grey row with a filled ✓. */}
@@ -740,13 +745,9 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
           {submitted ? t('apply.form.submitted') : t('apply.form.saved', { time: shortDate(new Date(savedAt!), i18n.language, true) })}
         </p>
       )}
-      {/* S5: the note on the left of the buttons, one row on a wide screen. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="apply-foot">
-      <p className="text-muted-foreground text-sm" data-testid="apply-note">
-        {gate.operatorName ? t('apply.form.noteOperator', { operator: operatorShort(gate, t('apply.operator.platform')) })
-          : t('apply.form.note')}
-      </p>
-      <div className="flex shrink-0 flex-wrap justify-end gap-3">
+      {/* S5, S0i: the buttons on the right; what happens after 「提交申请」 behind an ⓘ after it. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end" data-testid="apply-foot">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
         {!pending && (
           <Button type="button" variant="outline" className="rounded-full" disabled={busy} aria-busy={keep.isPending || undefined}
             data-testid="apply-save" onClick={() => { setSubmitted(false); keep.mutate() }}>
@@ -757,6 +758,10 @@ function CompanyForm({ sponsor, draft, applied, gate, gated, accepted, onSubmitt
           aria-busy={submit.isPending || undefined} data-testid="apply-submit">
           {t('apply.form.submit')}
         </Button>
+        <InfoTip label={t('apply.form.submit')} testId="apply-note">
+          {gate.operatorName ? t('apply.form.noteOperator', { operator: operatorShort(gate, t('apply.operator.platform')) })
+            : t('apply.form.note')}
+        </InfoTip>
       </div>
       </div>
     </form>

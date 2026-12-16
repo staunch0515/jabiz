@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
+import { tipText } from '../test/infoTips'
 
 /**
  * Q119p: the draft's page as board S11 draws it (canvas MoDRs v30), in Chinese: 「草稿 · 已自动保存」 and 「提交审核」 in the
@@ -296,7 +297,9 @@ describe('board S11 编辑发布（草稿）', () => {
     await act(async () => { render(<App />) })
     const section = await screen.findByTestId('editor-section-audience')
     // 需求方 2026-12-15 (S11 of 1797262083-2dc2): the hint names the publication's languages.
-    expect(section).toHaveTextContent('满足下面全部条件、并且用这个发布所提供的语言的学者，首页上才看得到这个发布，也才能答。没有条件就是用这些语言的所有学者。')
+    // S0i (PubEdit): the hint is behind the ⓘ after 「谁能看、谁能答」.
+    expect(section).not.toHaveTextContent('满足下面全部条件')
+    expect(tipText('section-audience-tip', section)).toBe('满足下面全部条件、并且用这个发布所提供的语言的学者，首页上才看得到这个发布，也才能答。没有条件就是用这些语言的所有学者。')
     expect(within(section).getByTestId('publication-audience-PUBLIC')).toHaveTextContent('按条件')
     expect(within(section).getByTestId('publication-audience-INVITED')).toHaveTextContent('只给我邀请的人')
     const list = await within(section).findByRole('list', { name: '满足以下全部' })

@@ -8,6 +8,7 @@ import App from '../App'
 import { DRAFT_SECTIONS, type DraftSection } from './sections'
 import { PUBLICATIONS_QUERY, shareLink } from './paths'
 import '../messages'
+import { eventually, fieldTipText } from '../test/infoTips'
 
 // The QR code (Q21) is drawn by `qrcode`; jsdom has no canvas, so the drawing is mocked and the files are checked.
 vi.mock('qrcode', () => ({ default: {
@@ -679,7 +680,7 @@ describe('the preview (Q34b)', () => {
       expect(screen.queryByTestId('preview-prev')).toBeNull()
       const options = () => within(screen.getByTestId('preview-frame')).getAllByTestId('preview-option')
       expect(options()[0]).not.toHaveAttribute('data-correct')
-      await userEvent.click(screen.getByRole('checkbox', { name: 'Mark the right answers (Takers do not see this)' }))
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Mark the right answers' }))
       expect(options().map((o) => o.dataset.correct)).toEqual(['true', 'false'])
       expect(options()[0]).toHaveTextContent('Right')
       const texts = within(screen.getByTestId('preview-sources')).getAllByTestId('preview-source')
@@ -1037,10 +1038,11 @@ describe('the publication wizard', () => {
     window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
     const pick = await screen.findByTestId('publication-pick-count')
-    await waitFor(() => expect(pick).toHaveAccessibleDescription(/4 questions/))
+    // S0i: the hint is behind the ⓘ after the field's name.
+    await eventually(() => expect(fieldTipText(pick)).toMatch(/4 questions/))
     await userEvent.type(pick, '3')
     // Three one-point questions of four: the pass mark is asked up to 3, not the version's 4.
-    await waitFor(() => expect(screen.getByTestId('publication-pass-score')).toHaveAccessibleDescription(/\(3\)/))
+    await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: 3, passScore: 2 })
@@ -1060,11 +1062,11 @@ describe('the publication wizard', () => {
     // One of the six has no difficulty: said before submitting.
     expect(await screen.findByTestId('publication-difficulty-unset')).toHaveTextContent('1 questions')
     const easy = screen.getByRole('textbox', { name: 'Easy questions' })
-    await waitFor(() => expect(easy).toHaveAccessibleDescription('The version has 2.'))
+    await eventually(() => expect(fieldTipText(easy)).toBe('The version has 2.'))
     await userEvent.type(easy, '2')
     await userEvent.type(screen.getByRole('textbox', { name: 'Hard questions' }), '1')
     expect(screen.getByTestId('publication-quota-total')).toHaveTextContent('3 questions per Taker')
-    await waitFor(() => expect(screen.getByTestId('publication-pass-score')).toHaveAccessibleDescription(/\(3\)/))
+    await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: null,
@@ -1087,7 +1089,7 @@ describe('the publication wizard', () => {
     window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const fee = await screen.findByTestId('publication-entry-fee')
-    expect(fee).toHaveAccessibleDescription(/not refunded/)
+    expect(fieldTipText(fee)).toMatch(/not refunded/)
     await userEvent.type(fee, '30')
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
@@ -1382,7 +1384,7 @@ describe('the reward method (Q22)', () => {
     const prizeName = await screen.findByTestId('publication-prize-name')
     expect(prizeName).toHaveAttribute('maxlength', '40')
     expect(prizeName).toBeRequired()
-    expect(screen.getByText('The name takers see on the home page, e.g. A tasting pack of old-tree pu-erh')).toBeInTheDocument()
+    expect(fieldTipText(prizeName)).toBe('The name takers see on the home page, e.g. A tasting pack of old-tree pu-erh')
     await userEvent.type(prizeName, ' A coffee ')
     await userEvent.type(await screen.findByTestId('publication-redeem'), 'A coffee at our counter')
     await next()
@@ -1554,7 +1556,7 @@ describe('digital prizes (Q33)', () => {
     await userEvent.type(screen.getByTestId('publication-digital-description'), 'A month of streaming')
     const content = screen.getByTestId('publication-digital-content')
     expect(content).toHaveAttribute('autocomplete', 'off')
-    expect(content).toHaveAccessibleDescription(/never shown again/)
+    expect(fieldTipText(content)).toMatch(/never shown again/)
     await userEvent.type(content, 'STREAM-2026')
     await expectAccessible()
     await next()

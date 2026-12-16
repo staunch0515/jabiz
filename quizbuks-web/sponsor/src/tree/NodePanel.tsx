@@ -19,6 +19,7 @@ import {
 import { gapOf, readNodeGap, SKILLS_QUERY, type Achievement, type SkillNode } from './skills'
 import './skillMessages'
 import './messages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** The interface language's code (the panel writes the texts of this language; the others are kept). */
 const language = () => i18n.language.slice(0, 2)
@@ -141,7 +142,11 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex-1 text-[15px] font-extrabold" id={`${id}-condition`}>{t('skills.panel.condition')}</span>
+          <span className="flex flex-1 items-center text-[15px] font-extrabold">
+            <span id={`${id}-condition`}>{t('skills.panel.condition')}</span>
+            {/* S0i: what the condition does, behind an ⓘ (it was the grey line under the buttons). */}
+            <InfoTip label={t('skills.panel.condition')} testId="skill-condition-tip">{t('skills.panel.help')}</InfoTip>
+          </span>
           {group.op === 'AT_LEAST' && (
             <Input type="number" min={1} max={Math.max(1, group.items.length)} value={group.n} disabled={locked}
               aria-label={t('skills.panel.n')} className="h-8.5 w-16 rounded-lg" data-testid="skill-condition-n"
@@ -217,7 +222,6 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
             {t('skills.panel.addPass')}
           </Button>
         </div>
-        <span className="text-muted-foreground text-xs leading-relaxed">{t('skills.panel.help')}</span>
       </div>
 
       <div className="flex flex-col gap-1.5">

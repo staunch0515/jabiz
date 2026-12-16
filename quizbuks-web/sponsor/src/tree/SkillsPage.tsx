@@ -28,6 +28,7 @@ import { howOf } from '../achievements/how'
 import { useMapVersions } from '../achievements/mapVersions'
 import './messages'
 import './skillMessages'
+import { WithTip } from '../infotip/InfoTip'
 
 export const MAPS_QUERY = ['qb', 'sponsor-maps'] as const
 /** How long the page waits after the last change before saving the draft (the requester, 2026-12-05). */
@@ -487,13 +488,14 @@ function KindHead({ kind, disabled, onChange }: { kind: MapKind; disabled: boole
   return (
     <div className="flex flex-col gap-1.5" data-testid="skill-kind-head">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold" id="skill-kind-label">{t('skills.kindHead.label')}</span>
+        <WithTip label={t('skills.kindHead.label')} tip={t('skills.kindHead.hint')} testId="skill-kind-tip">
+          <span className="text-sm font-bold" id="skill-kind-label">{t('skills.kindHead.label')}</span>
+        </WithTip>
         <SegmentedControl<MapKind> aria-labelledby="skill-kind-label" value={kind} data-testid="skill-kind"
           className="[--segmented-item-radius:9999px] [--segmented-radius:9999px]"
           options={MAP_KINDS.map((value) => ({ value, label: t(`skills.kinds.${value}`), disabled }))}
           onChange={onChange} />
       </div>
-      <span className="text-muted-foreground text-[13px] leading-relaxed">{t('skills.kindHead.hint')}</span>
     </div>
   )
 }

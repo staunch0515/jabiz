@@ -14,6 +14,7 @@ import { LibraryActions } from './LibraryActions'
 import { libraryMessages } from './libraryMessages'
 import { assetsMessages } from './messages'
 import { formatBytes, sizeOf, usedPercent } from './usage'
+import { tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -282,7 +283,7 @@ describe('the asset library (F-C1)', () => {
       'Quiz “Tea quiz”Older · replace'])
     expect(within(uses[2]).getByTestId('asset-use-stale')).toHaveAttribute('href', '/quizzes/q2')
     expect(within(uses[1]).getByRole('link', { name: 'Up to date' })).toHaveAttribute('href', '/publications/p1')
-    expect(within(panel).getByTestId('asset-uses-footnote')).toHaveTextContent('Using an asset copies it')
+    expect(tipText('asset-uses-footnote')).toContain('Using an asset copies it')
     expect(posted.find((p) => p.path === '/api/queries/qb.sponsor.asset-uses')?.body.filters)
       .toEqual([{ field: 'assetId', op: 'eq', value: 'a1' }])
     // No sharing for what is not a video link.

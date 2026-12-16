@@ -8,6 +8,7 @@ import { emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { ledgerFiltersOf, ledgerParams, monthsUpTo, periodOf, previousMonth, searchOf } from './api'
 import { formatSigned, formatYen } from './format'
 import { MONEY_MESSAGES } from './messages'
+import { eventually, tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -480,7 +481,8 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     server({ months, autoPay: true })
     open('/money/accounts')
     const bills = await screen.findByTestId('money-bills')
-    await waitFor(() => expect(bills).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付'))
+    // S0i (Money): when bills come is behind the ⓘ after 「账单」.
+    await eventually(() => expect(tipText('money-bills-hint', bills)).toBe('上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付'))
     const on = await within(bills).findAllByTestId('money-bill')
     expect(within(on[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付 · 自动$/)
     cleanup()
@@ -491,9 +493,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     expect(within(off[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(off[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(off[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
-    const hint = screen.getByTestId('money-bills')
-    expect(hint).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）')
-    expect(hint).not.toHaveTextContent('自动付')
+    expect(tipText('money-bills-hint')).toBe('上个月的费用结算完后开出（每月 2 日起）')
   })
 
   it("download the month's statement as kept, issued by the server", async () => {

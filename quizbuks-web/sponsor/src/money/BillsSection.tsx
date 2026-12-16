@@ -8,6 +8,7 @@ import { readWallet, WALLET_QUERY } from '../wallet/api'
 import { BILLS_QUERY, downloadStatement, monthOf, PAID_QUERIES, payMonth, readBillMonths, type BillMonth } from './bills'
 import { formatYen } from './format'
 import './messages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /**
  * "2026-11" as the board writes it: "11 月", with the year when it is not this year's ("2026 年 12 月"); English names
@@ -71,10 +72,13 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
   return (
     <section ref={ref} id="bills" aria-labelledby="money-bills-title" data-testid="money-bills"
       className="bg-card scroll-mt-4 overflow-hidden rounded-2xl border">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-5 py-4">
-        <h2 id="money-bills-title" className="flex-1 text-lg font-extrabold">
-          {t('money.bills.title')}</h2>
-        <span className="text-muted-foreground text-sm">{t(autoPay ? 'money.bills.hintAutoPay' : 'money.bills.hint')}</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-5 py-4">
+        <h2 className="flex flex-1 items-center text-lg font-extrabold">
+          <span id="money-bills-title">{t('money.bills.title')}</span>
+          {/* S0i: when the bills come and how they are paid, behind an ⓘ after the title. */}
+          <InfoTip label={t('money.bills.title')} testId="money-bills-hint">
+            {t(autoPay ? 'money.bills.hintAutoPay' : 'money.bills.hint')}</InfoTip>
+        </h2>
       </div>
       {months.isPending ? (
         <div className="flex flex-col gap-3 px-5 py-4" aria-hidden data-testid="money-bills-loading">

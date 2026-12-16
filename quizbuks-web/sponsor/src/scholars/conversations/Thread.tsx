@@ -16,6 +16,7 @@ import { problemText } from '../../qb/problems'
 import { aboutLine, when } from './format'
 import { CONV_IDS } from './ids'
 import './messages'
+import { WithTip } from '../../infotip/InfoTip'
 
 /** The thread's own keys, under the conversations' (so that a change there refreshes the list and the tab's count). */
 const threadKey = (conversationId: string) => [...CONVERSATIONS_QUERY, 'thread', conversationId] as const
@@ -135,16 +136,18 @@ function Reply({ conversationId, name, onSent }: { conversationId: string; name:
   }
   return (
     <form className="flex flex-col gap-2 border-t px-5 pt-3.5 pb-[18px]" onSubmit={submit}>
-      <Label htmlFor={`${id}-body`} className="text-sm font-bold">{t('conversations.reply', { name })}</Label>
+      <WithTip label={t('conversations.reply', { name })} tip={t('conversations.note')} testId="conversation-note">
+        <Label htmlFor={`${id}-body`} className="text-sm font-bold">{t('conversations.reply', { name })}</Label>
+      </WithTip>
       <Textarea id={`${id}-body`} value={body} maxLength={MESSAGE_LENGTH} rows={3}
-        placeholder={t('conversations.hint')} aria-describedby={`${id}-note`}
+        placeholder={t('conversations.hint')}
         onChange={(event) => setBody(event.target.value)} data-testid={CONV_IDS.body}
         className="rounded-xl text-[15px]" />
       {send.isError && (
         <p className="text-destructive text-sm" role="alert" data-testid={CONV_IDS.error}>{problemText(send.error)}</p>
       )}
-      <div className="flex items-center gap-2.5">
-        <span id={`${id}-note`} className="text-muted-foreground flex-1 text-[13px]">{t('conversations.note')}</span>
+      {/* S0i: the note is behind the ⓘ after the field's name; the send button stays on the right. */}
+      <div className="flex items-center justify-end gap-2.5">
         <Button type="submit" className="h-[42px] px-5 text-[15px]"
           disabled={!body.trim() || send.isPending} data-testid={CONV_IDS.send}>{t('conversations.send')}</Button>
       </div>

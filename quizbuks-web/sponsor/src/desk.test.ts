@@ -41,6 +41,8 @@ const PAIRS: [string, string][] = [
   ['qb-desk-alert-foreground', 'qb-desk-alert'], ['qb-desk-alert-text', 'background'], ['qb-desk-alert-text', 'card'],
   ['qb-desk-chip-foreground', 'secondary'], ['qb-desk-medal-foreground', 'qb-desk-medal'],
   ['entry-panel-foreground', 'entry-panel'], ['entry-warn-foreground', 'entry-warn'],
+  ['qb-desk-tip-foreground', 'qb-desk-tip'], ['qb-desk-tip-icon', 'background'], ['qb-desk-tip-icon', 'card'],
+  ['qb-desk-tip-active', 'qb-desk-tip-active-bg'],
 ]
 
 describe('the Sponsor theme (boards S0–S38)', () => {

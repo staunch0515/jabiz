@@ -15,18 +15,17 @@ import { download } from '../../content/transfer'
 import { SPONSOR } from '../../messages'
 import { useMySponsor } from '../../profile/api'
 import { profilePath } from '../../profile/paths'
-import { issueRedeemCode, readStaff, type RewardMethod } from '../../publishing/api'
+import { issueRedeemCode, readStaff } from '../../publishing/api'
 import { redeemLink } from '../../publishing/paths'
 import { posterPng, qrFileName, qrImageUrl, qrPng, qrSvg } from '../../publishing/qr'
-import { useRewardSettings } from '../../publishing/useRewardSettings'
 import { LANGUAGES } from '../../qb/messageKeys'
 import { problemText } from '../../qb/problems'
 import { prizeNamed } from '../../qb/view/prize'
 import { spaLink } from '../../shell/links'
-import type { PrizesFilter } from '../../shell/paths'
-import { PRIZE_QUEUE_QUERY, PRIZE_STOCK_QUERY, readPrizeQueue, readPrizeStock, type PrizeKind } from './api'
+import { PRIZE_STOCK_QUERY, readPrizeStock } from './api'
 import { PRIZES_IDS } from './ids'
 import './messages'
+import { InfoTip } from '../../infotip/InfoTip'
 
 const ROTATING_QUERY = ['qb', 'redeem-code', 'rotating'] as const
 const PRINTED_QUERY = ['qb', 'redeem-code', 'printed'] as const
@@ -35,11 +34,14 @@ const STAFF_QUERY = ['qb', 'staff'] as const
 const ROTATE_EVERY = 60_000
 
 /** A card of the right column (the board's white card with its title). */
-function AsideCard({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
+function AsideCard({ title, tip, testId, children }: { title: string; tip?: ReactNode; testId: string; children: ReactNode }) {
   return (
     <section aria-labelledby={`${testId}-title`} data-testid={testId}
       className="bg-card flex flex-col items-start gap-2.5 rounded-xl border p-[18px]">
-      <h2 id={`${testId}-title`} className="text-[17px] font-bold">{title}</h2>
+      <h2 className="flex items-center text-[17px] font-bold"><span id={`${testId}-title`}>{title}</span>
+        {/* S0i: what the card is for, behind an ⓘ after its title. */}
+        {tip && <InfoTip label={title} testId={`${testId}-tip`}>{tip}</InfoTip>}
+      </h2>
       {children}
     </section>
   )
@@ -49,59 +51,14 @@ function AsideCard({ title, testId, children }: { title: string; testId: string;
  * The right column (board S15–17, "柜台"): the counter's rotating code with its full screen, the staff who confirm on
  * their phones, and the prizes left of the running publications.
  */
-export function CounterAside({ filter }: { filter: PrizesFilter }) {
+export function CounterAside() {
   const { t } = useTranslation(SPONSOR)
   return (
     <aside aria-label={t('prizes.counter.label')} className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
-      <HowTo filter={filter} />
       <CounterCode />
       <Staff />
       <Stock />
     </aside>
-  )
-}
-
-/** The two kinds 「标了以后」 explains, each with the reward method that makes it. */
-const HOW_TO_KINDS: { kind: 'cash' | 'digital'; method: RewardMethod; rows: PrizeKind; filter: PrizesFilter }[] = [
-  { kind: 'cash', method: 'SPONSOR_CASH', rows: 'CASH', filter: 'cash' },
-  { kind: 'digital', method: 'DIGITAL_PRIZE', rows: 'DIGITAL', filter: 'digital' },
-]
-
-/**
- * Which parts of 「标了以后」 the page shows (S-24, walk B S15-2): a kind's only when the Sponsor may pay with it, and
- * only where it is about the list: its own filter, the disputes (cash or digital), or a waiting list that has its rows.
- * Board S15 (waiting with store rows only) has none; S15–17b (waiting with cash and digital rows) has both.
- */
-export function howToKinds(filter: PrizesFilter, allowed: readonly string[], waitingKinds: readonly PrizeKind[]):
-  ('cash' | 'digital')[] {
-  return HOW_TO_KINDS.filter((k) => allowed.includes(k.method) && (filter === k.filter || filter === 'disputes'
-    || (filter === 'waiting' && waitingKinds.includes(k.rows)))).map((k) => k.kind)
-}
-
-/** 「标了以后」 (board S15–17b): what follows marking cash paid and sending a digital prize, three steps each. */
-function HowTo({ filter }: { filter: PrizesFilter }) {
-  const { t } = useTranslation(SPONSOR)
-  const settings = useRewardSettings()
-  // The queue's own query (same key): read from its cache, not asked twice.
-  const queue = useQuery({ queryKey: [...PRIZE_QUEUE_QUERY, filter], queryFn: () => readPrizeQueue(filter),
-    enabled: filter === 'waiting' })
-  const kinds = howToKinds(filter, settings.data?.methods ?? [], (queue.data ?? []).map((row) => row.kind))
-  if (kinds.length === 0) return null
-  const steps = (kind: 'cash' | 'digital') => (
-    <div key={kind} className="flex flex-col gap-2.5 [&+&]:mt-1">
-      <h3 className="text-[15px] font-bold">{t(`prizes.howTo.${kind}`)}</h3>
-      <ol className="text-foreground/85 m-0 list-decimal pl-5 text-sm leading-[1.7]">
-        {[1, 2, 3].map((n) => <li key={n}>{t(`prizes.howTo.${kind}${n}`)}</li>)}
-      </ol>
-    </div>
-  )
-  return (
-    <AsideCard title={t('prizes.howTo.title')} testId={PRIZES_IDS.howTo}>
-      <div className="flex flex-col" data-kinds={kinds.join(' ')} data-testid={PRIZES_IDS.howToKinds}>
-        {kinds.map(steps)}
-      </div>
-      <p className="text-muted-foreground text-[13px] leading-relaxed">{t('prizes.howTo.late')}</p>
-    </AsideCard>
   )
 }
 
@@ -120,8 +77,7 @@ function CounterCode() {
   const { code, link, image } = useRotatingCode()
   const [full, setFull] = useState(false)
   return (
-    <AsideCard title={t('prizes.counter.title')} testId={PRIZES_IDS.counterCode}>
-      <p className="text-sm leading-relaxed">{t('prizes.counter.text')}</p>
+    <AsideCard title={t('prizes.counter.title')} tip={t('prizes.counter.text')} testId={PRIZES_IDS.counterCode}>
       {code.isError ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <span className="text-destructive text-sm">{problemText(code.error)}</span>
@@ -188,8 +144,10 @@ function PrintedCode() {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-w-md flex-col items-center gap-4" data-testid={PRIZES_IDS.printedDialog}>
-          <DialogTitle className="self-start text-xl font-bold">{t('prizes.counter.printedTitle')}</DialogTitle>
-          <DialogDescription className="self-start text-sm leading-relaxed">{t('prizes.counter.printedText')}</DialogDescription>
+          <DialogTitle className="flex items-center self-start text-xl font-bold">{t('prizes.counter.printedTitle')}
+            <InfoTip label={t('prizes.counter.printedTitle')} testId="prizes-printed-tip">{t('prizes.counter.printedText')}</InfoTip>
+          </DialogTitle>
+          <DialogDescription className="sr-only">{t('prizes.counter.printedText')}</DialogDescription>
           {code.isError ? (
             <p role="alert" className="text-destructive text-sm">{problemText(code.error)}</p>
           ) : image.data && link ? (

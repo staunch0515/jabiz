@@ -2,7 +2,7 @@ import { Badge, PageHeader, PageTabs, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { useMySponsor } from '../profile/api'
 import { useLocation } from '../qb/router'
@@ -12,6 +12,9 @@ import { spaLink } from '../shell/links'
 import { WRAPPING_TABS } from '../shell/tabRow'
 import { readVerification, VERIFICATION_QUERY } from '../verification/api'
 import './messages'
+import { InfoTip } from '../infotip/InfoTip'
+import '../page/s33Messages'
+import '../benefits/s20Messages'
 
 /**
  * The head of the Sponsor's own pages (Q119g, boards S30–S37): the Sponsor's name as the title with "✓ Verified
@@ -33,7 +36,17 @@ export function CompanyHeader() {
     ? <Skeleton className="h-9 w-48" data-testid="company-name-loading" />
     : (
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span data-testid="company-name">{name ?? t('company.head.fallback')}</span>
+        <span className="inline-flex items-center">
+          <span data-testid="company-name">{name ?? t('company.head.fallback')}</span>
+          {/* S0i: the row's introduction behind an ⓘ after the name; 「已实名认证」 follows. */}
+          <InfoTip label={name ?? t('company.head.fallback')} testId="company-description">
+            {t('company.head.description', { name: name ?? t('company.head.fallback') })}
+            {/* Decision 1 (12-16): on the public page, its introduction too (the line under the tabs before). */}
+            {current === 'page' && <><br />{name ? t('s33.lead', { name }) : t('s33.leadNoName')}</>}
+            {/* Decision 1: the benefits' white box at the top, likewise (its roles stay in the box). */}
+            {current === 'benefits' && <><br /><Trans t={t} i18nKey="s20.intro" components={[<strong key="b" />]} /></>}
+          </InfoTip>
+        </span>
         {verified && (
           <Badge variant="secondary" className="font-sans text-xs font-bold" data-testid="company-verified">
             <Check aria-hidden className="size-3" />
@@ -44,8 +57,6 @@ export function CompanyHeader() {
     )
   return (
     <PageHeader title={title}
-      description={<span data-testid="company-description">
-        {t('company.head.description', { name: name ?? t('company.head.fallback') })}</span>}
       tabs={(
         <PageTabs label={t('company.head.tabs')} current={current} className={WRAPPING_TABS}
           tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.company.${tab.key}`),

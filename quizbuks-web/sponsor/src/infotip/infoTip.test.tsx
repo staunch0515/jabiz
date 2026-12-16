@@ -1,0 +1,115 @@
+import { i18n } from '@jabiz/client'
+import { Input, Label } from '@jabiz/ui'
+import { expectAccessible } from '@jabiz/ui/testing'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeAll, describe, expect, it } from 'vitest'
+import '../messages'
+import { InfoTip, WithTip } from './InfoTip'
+
+/*
+ * Board S0i (the requester, 2026-12-16): an explanation waits behind an ⓘ that follows its title, field or button, and
+ * shows on hover, on Tab and on a tap; Esc or a tap elsewhere closes it, one at a time; the ⓘ is not in the <label>.
+ */
+beforeAll(async () => { await i18n.changeLanguage('zh') })
+
+function page() {
+  return render(
+    <main>
+      <h1 data-testid="title">知识问答<InfoTip label="知识问答" testId="tip-title">学者答的是保存好的版本。</InfoTip></h1>
+      <WithTip label="奖品名称" tip="学者在首页看到的名字" testId="tip-name">
+        <Label htmlFor="name">奖品名称</Label>
+      </WithTip>
+      <Input id="name" />
+      <button type="button">别处</button>
+    </main>,
+  )
+}
+
+const bubble = (text: string) => screen.queryAllByRole('tooltip').find((el) => el.textContent?.includes(text)) ?? null
+
+describe('InfoTip (board S0i)', () => {
+  it('is an 18 px ring named 「说明：…」, and the heading keeps its own text', () => {
+    page()
+    const tip = screen.getByTestId('tip-title')
+    expect(tip.tagName).toBe('BUTTON')
+    expect(tip).toHaveAttribute('type', 'button')
+    expect(tip).toHaveAccessibleName('说明：知识问答')
+    expect(tip).toHaveClass('size-[18px]', 'rounded-full')
+    expect(screen.getByTestId('title')).toHaveTextContent(/^知识问答$/)
+    expect(bubble('学者答的是保存好的版本。')).toBeNull()
+  })
+
+  it('opens on Tab and closes on Esc and when the focus moves on', async () => {
+    const user = userEvent.setup()
+    page()
+    await user.tab()
+    expect(screen.getByTestId('tip-title')).toHaveFocus()
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).not.toBeNull())
+    expect(screen.getByTestId('tip-title')).toHaveAttribute('aria-describedby')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).toBeNull())
+    await user.tab()
+    expect(screen.getByTestId('tip-name')).toHaveFocus()
+    await waitFor(() => expect(bubble('学者在首页看到的名字')).not.toBeNull())
+    await user.tab()
+    await waitFor(() => expect(bubble('学者在首页看到的名字')).toBeNull())
+  })
+
+  it('a tap opens it, a second tap or a tap elsewhere closes it, and only one is open at a time', async () => {
+    page()
+    const first = screen.getByTestId('tip-title')
+    const second = screen.getByTestId('tip-name')
+    const tap = (el: Element) => act(() => {
+      fireEvent.pointerDown(el, { pointerType: 'touch' })
+      fireEvent.pointerUp(el, { pointerType: 'touch' })
+      fireEvent.click(el)
+    })
+    tap(first)
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).not.toBeNull())
+    tap(first)
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).toBeNull())
+    tap(first)
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).not.toBeNull())
+    tap(second)
+    await waitFor(() => expect(bubble('学者在首页看到的名字')).not.toBeNull())
+    expect(bubble('学者答的是保存好的版本。')).toBeNull()
+    act(() => { fireEvent.pointerDown(document.body, { pointerType: 'touch' }) })
+    await waitFor(() => expect(bubble('学者在首页看到的名字')).toBeNull())
+  })
+
+  it('a mouse click on an open ⓘ keeps it open', async () => {
+    page()
+    const tip = screen.getByTestId('tip-title')
+    act(() => {
+      fireEvent.pointerDown(tip, { pointerType: 'mouse' })
+      fireEvent.click(tip)
+    })
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).not.toBeNull())
+    act(() => {
+      fireEvent.pointerDown(tip, { pointerType: 'mouse' })
+      fireEvent.click(tip)
+    })
+    expect(bubble('学者答的是保存好的版本。')).not.toBeNull()
+  })
+
+  it('the ⓘ is beside the <label>, not in it: clicking the name focuses the field', async () => {
+    const user = userEvent.setup()
+    page()
+    expect(screen.getByTestId('tip-name').closest('label')).toBeNull()
+    await user.click(screen.getByText('奖品名称'))
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+
+  it('passes axe open and closed, light and dark', async () => {
+    const user = userEvent.setup()
+    const { container } = page()
+    await expectAccessible(container)
+    await user.tab()
+    await waitFor(() => expect(bubble('学者答的是保存好的版本。')).not.toBeNull())
+    await expectAccessible(document.body)
+    document.documentElement.classList.add('dark')
+    await expectAccessible(document.body)
+    document.documentElement.classList.remove('dark')
+  })
+})

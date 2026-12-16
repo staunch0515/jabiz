@@ -49,6 +49,7 @@ import {
   type Texts,
 } from './api'
 import './messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 const LANGUAGES: readonly ContentLanguage[] = ['zh', 'ja', 'en']
 /** The default count of a Sponsor's items (`qb.criterion.custom.max`); the server says when it is reached. */
@@ -123,21 +124,21 @@ export function CustomItemsPage() {
   const draft = openId === NEW ? blankDraft() : openItem ? draftOf(openItem) : null
   return (
     <section className="flex flex-col gap-4" data-testid="custom-items">
-      <AreaPageHeader title={t('shell.areas.scholars')} description={t('customItems.scholarsIntro')} />
+      {/* S0i (CustomItems): the tab's introduction behind an ⓘ after the tab 「自定义项目」; the box keeps the button. */}
+      <AreaPageHeader title={t('shell.areas.scholars')} description={t('customItems.scholarsIntro')}
+        tabTip={<Trans t={t} i18nKey="customItems.intro" values={{ company }} components={{ strong: <b /> }} />} />
       <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl border px-[18px] py-3.5"
         data-testid="custom-items-intro">
-        <p className="min-w-0 flex-[1_1_35rem] text-[15px] leading-relaxed">
-          <Trans t={t} i18nKey="customItems.intro" values={{ company }} components={{ strong: <b /> }} />
-        </p>
         <Button data-testid="custom-item-new" onClick={() => setChosen(NEW)}>{t('customItems.add')}</Button>
       </div>
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_27.5rem] lg:items-start">
         <section aria-labelledby="custom-items-list" className="bg-card flex flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 px-5 py-4">
-            <h2 id="custom-items-list" className="flex-1 text-lg font-extrabold whitespace-nowrap">
+            <h2 id="custom-items-list" className="flex flex-1 items-center text-lg font-extrabold whitespace-nowrap">
               {t('customItems.count', { count: list.length, max: DEFAULT_MAX })}
+              <InfoTip label={t('customItems.count', { count: list.length, max: DEFAULT_MAX })}
+                testId="custom-items-counted">{t('customItems.countedNote')}</InfoTip>
             </h2>
-            <span className="text-muted-foreground text-[13px]">{t('customItems.countedNote')}</span>
           </div>
           {items.isPending ? (
             <div className="flex flex-col gap-3 border-t px-5 py-4" data-testid="custom-items-loading"
@@ -372,17 +373,20 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
           {!fresh && <p className="text-muted-foreground text-xs">{t('customItems.boundsFixed')}</p>}
           {problem('min') && <p className="text-destructive text-sm">{problem('min')}</p>}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-breaks`}>{t('customItems.breaks')}</Label>
+            <WithTip label={t('customItems.breaks')} tip={t('customItems.breaksHint')} testId="custom-item-breaks-hint">
+              <Label htmlFor={`${id}-breaks`}>{t('customItems.breaks')}</Label>
+            </WithTip>
             <Input id={`${id}-breaks`} value={draft.breaks} data-testid="custom-item-breaks"
-              aria-describedby={`${id}-breaks-hint`}
               onChange={(e) => setDraft({ ...draft, breaks: e.target.value })} />
-            <p id={`${id}-breaks-hint`} className="text-muted-foreground text-xs">{t('customItems.breaksHint')}</p>
             {problem('breaks') && <p className="text-destructive text-sm">{problem('breaks')}</p>}
           </div>
         </div>
       ) : (
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-bold">{t('customItems.options')}</legend>
+          <legend className="mb-1.5 text-sm font-bold">{t('customItems.options')}
+            {answered && <InfoTip label={t('customItems.options')} testId="custom-item-answered-rule">
+              {t('customItems.answeredRule')}</InfoTip>}
+          </legend>
           {draft.options.map((option, i) => (
             <div key={i} className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
@@ -407,7 +411,6 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
             onClick={() => setDraft({ ...draft, options: [...draft.options, { code: null, name: {} }] })}>
             {t('customItems.addOption')}
           </Button>
-          {answered && <p className="text-muted-foreground text-[13px] leading-relaxed">{t('customItems.answeredRule')}</p>}
           {problem('options') && <p className="text-destructive text-sm">{problem('options')}</p>}
         </fieldset>
       )}

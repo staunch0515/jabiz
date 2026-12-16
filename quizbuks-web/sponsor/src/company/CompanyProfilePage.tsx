@@ -13,6 +13,7 @@ import { FeaturesSection } from './FeaturesSection'
 import './messages'
 import { setupSeenKey, type SetupItem } from './setup'
 import { useSetup } from './useSetup'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** A day as the boards write it ("9月3日", "9月3日", "September 3"). */
 export const monthDay = (iso: string, language: string) =>
@@ -47,10 +48,13 @@ function ProfileContent() {
 }
 
 /** A card of the two by two: title, chip at the right, the line of what it is, rows and buttons. */
-function InfoCard({ title, chip, what, testId, children, actions }: {
+function InfoCard({ title, chip, what, status, testId, children, actions }: {
   title: string
   chip?: ReactNode
-  what: string
+  /** What the card is for: behind an ⓘ after its title (board S0i). */
+  what?: string
+  /** How things stand, shown under the title (the setup card's 「还差 N 项。」). */
+  status?: string
   testId: string
   children?: ReactNode
   actions?: ReactNode
@@ -59,10 +63,12 @@ function InfoCard({ title, chip, what, testId, children, actions }: {
     <section aria-labelledby={`${testId}-title`} data-testid={testId}
       className="bg-card flex min-w-0 flex-col gap-3 rounded-xl border px-5 py-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 id={`${testId}-title`} className="text-lg leading-7 font-bold">{title}</h2>
+        <h2 id={`${testId}-title`} className="flex items-center text-lg leading-7 font-bold">{title}
+          {what && <InfoTip label={title} testId={`${testId}-what`}>{what}</InfoTip>}
+        </h2>
         {chip}
       </div>
-      <p className="text-muted-foreground text-sm">{what}</p>
+      {status && <p className="text-muted-foreground text-sm" data-testid={`${testId}-status`}>{status}</p>}
       {children}
       {actions && <div className="mt-auto flex flex-wrap gap-2 pt-2">{actions}</div>}
     </section>
@@ -237,8 +243,9 @@ function SetupCard() {
   }
   return (
     <InfoCard title={t('company.profile.setup.title')} testId="company-setup"
-      what={ready ? (allDone ? t('company.profile.setup.allDone')
-        : t('company.profile.setup.some', { left: setup.left })) : ''}
+      // Decision 8 (12-16): 「都做完了…」 behind the ⓘ; 「还差 N 项。」 is how things stand and stays.
+      what={ready && allDone ? t('company.profile.setup.allDone') : undefined}
+      status={ready && !allDone ? t('company.profile.setup.some', { left: setup.left }) : undefined}
       chip={ready && <Chip testId="company-setup-count">{`${done} / ${items.length}`}</Chip>}>
       {!ready ? (setup.failed
         ? <Failed testId="company-setup" onRetry={setup.retry} />
@@ -267,8 +274,9 @@ function PackLine() {
     <section aria-labelledby="company-pack-title" data-testid="company-pack"
       className="bg-card flex flex-col gap-3 rounded-xl border px-5 py-5 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id="company-pack-title" className="text-lg font-bold">{t('company.profile.pack.title')}</h2>
-        <p className="text-muted-foreground text-sm">{t('company.profile.pack.what')}</p>
+        <h2 id="company-pack-title" className="flex items-center text-lg font-bold">{t('company.profile.pack.title')}
+          <InfoTip label={t('company.profile.pack.title')} testId="company-pack-what">{t('company.profile.pack.what')}</InfoTip>
+        </h2>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" className="rounded-full" data-testid="profile-export"

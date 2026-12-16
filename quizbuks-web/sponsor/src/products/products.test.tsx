@@ -14,6 +14,7 @@ import { placementMessages } from './placementMessages'
 import { currencySign, groupedPrice, moved, quizzesOf, shownParts } from './ProductsPage'
 import { QuizProductsPanel } from './QuizProductsPanel'
 import { readMyProducts } from './api'
+import { tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -196,7 +197,7 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
       expect(pair).toHaveClass('grid-cols-2')
       // Board S29b: the pair sits under 名称, beside the image; the hint points at the switch above (R4).
       expect(within(panel).getByTestId('product-image-row')).toContainElement(pair)
-      expect(panel).toHaveTextContent('with the language switch above')
+      expect(tipText('product-description-hint', panel)).toContain('with the language switch above')
       expect(within(pair).getByTestId('product-price')).toBeInTheDocument()
       expect(within(pair).getByTestId('product-code')).toBeInTheDocument()
     } finally {

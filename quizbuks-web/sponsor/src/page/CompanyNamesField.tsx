@@ -7,6 +7,7 @@ import type { ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
 import { nameLanguages, nameState, type NameRow, type StoredName } from './companyNames'
 import './companyNamesMessages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /**
  * Board S33i: 「公司或品牌」 in three rows (中文 · 日本語 · English, the written one first, marked 「你填的」; the others
@@ -51,7 +52,16 @@ export function CompanyNamesField({ id, company, storedCompany, original, rows, 
 
   return (
     <fieldset className="flex flex-col gap-2" data-testid="s33-company-names">
-      <legend className="mb-2 text-sm font-semibold">{t('s33.basics.company')}</legend>
+      {/* S0i (S33i): the two grey lines under the names, one ⓘ after 「公司或品牌」, two paragraphs. */}
+      <legend className="mb-2 text-sm font-semibold">{t('s33.basics.company')}
+        <InfoTip label={t('s33.basics.company')} testId="s33-company-hint">
+          {untranslated ? (
+            <>{t('s33i.untranslatedHint', { name: name || '…' })}<br />{t('s33i.untranslatedReview')}</>
+          ) : (
+            <>{t('s33i.hint')}<br />{t('s33i.review')}</>
+          )}
+        </InfoTip>
+      </legend>
       <div className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-3 gap-y-2">
         <Label htmlFor={`${id}-company`} className="text-muted-foreground font-normal">{label(original)}</Label>
         <Input id={`${id}-company`} value={company} maxLength={maxLength} autoComplete="organization" lang={original}
@@ -107,20 +117,6 @@ export function CompanyNamesField({ id, company, storedCompany, original, rows, 
         <Checkbox id={`${id}-company-untranslated`} checked={untranslated} data-testid="s33-company-untranslated"
           onCheckedChange={(checked) => onUntranslated(checked === true)} />
         <Label htmlFor={`${id}-company-untranslated`} className="font-normal">{t('s33i.untranslated')}</Label>
-      </div>
-      <div id={`${id}-company-hint`} className="text-muted-foreground flex flex-col gap-1 text-sm"
-        data-testid="s33-company-hint">
-        {untranslated ? (
-          <>
-            <p>{t('s33i.untranslatedHint', { name: name || '…' })}</p>
-            <p>{t('s33i.untranslatedReview')}</p>
-          </>
-        ) : (
-          <>
-            <p>{t('s33i.hint')}</p>
-            <p>{t('s33i.review')}</p>
-          </>
-        )}
       </div>
     </fieldset>
   )

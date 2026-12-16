@@ -43,6 +43,7 @@ import { EditorLanguageProvider, LanguageSwitch } from '../editor/EditorLanguage
 import type { ContentLanguage } from '../qb/api'
 import { VersionNotice } from './VersionNotice'
 import { EditorPlaceholder, HeadPlaceholder, Loading } from '../shell/Placeholder'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** The way back to the list, above a publication's title. */
 function Breadcrumb() {
@@ -192,7 +193,13 @@ function PublicationView({ detail, stale, onStale, tab }: {
         <PageHeader breadcrumb={<Breadcrumb />}
           // Q119v (S12, A12): the state and its time on the title's line (「… · 第 3 期 · 进行中 · 今天 20:00 截止」).
           title={<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="publication-title-line">
-            <span data-testid="publication-title">{withIssue(publication.name, publication, t)}</span>
+            <span className="inline-flex items-center">
+              <span data-testid="publication-title">{withIssue(publication.name, publication, t)}</span>
+              {/* S0i (PubLive): that a submitted publication no longer changes, behind the title's ⓘ. */}
+              <InfoTip label={withIssue(publication.name, publication, t)} testId="publication-frozen-note">
+                {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
+              </InfoTip>
+            </span>
             <span className="font-sans text-sm font-normal tracking-normal">
               <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
                 when={whenLabel(whenOf(publication, now))} />
@@ -215,9 +222,6 @@ function PublicationView({ detail, stale, onStale, tab }: {
             <div className="max-lg:hidden">
               <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain />
             </div>
-            <p className="text-muted-foreground text-sm" data-testid="publication-frozen-note">
-              {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
-            </p>
           </div>
           <div className="flex min-w-0 flex-col gap-4" data-testid="publication-sections">
             {/* What needs saying whichever section is open: an administrator's pause or end, a wallet too low. */}

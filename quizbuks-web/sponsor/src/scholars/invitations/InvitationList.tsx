@@ -11,6 +11,7 @@ import { filterCounts, GROUP_OF, INVITATIONS_PAGE_QUERY } from './api'
 import { FILTER_KEYS, INVITE_ID, type FilterKey } from './ids'
 import { dayWord } from './time'
 import './messages'
+import { InfoTip } from '../../infotip/InfoTip'
 
 /** The reasons `jabiz.mail.refused` gives (platform decision D87), as `bounceReason` keeps them. */
 const BOUNCE_REASONS = ['MAILBOX_UNKNOWN', 'MAILBOX_UNAVAILABLE', 'DOMAIN_UNKNOWN', 'POLICY', 'OTHER']
@@ -82,6 +83,8 @@ export function InvitationList({ publicationId, prize, summary, now }: {
             </Button>
           )
         })}
+        {/* S0i: the list's note behind an ⓘ after the filters (the list's label is 「名单」). */}
+        <InfoTip label={t('invitationsPage.list.label')} testId="invite-list-note">{t('invitationsPage.list.note')}</InfoTip>
         <span className="flex-1" />
         <Input type="search" value={text} maxLength={100} aria-label={t('invitationsPage.list.search')}
           placeholder={t('invitationsPage.list.search')} data-testid={INVITE_ID.search}
@@ -124,7 +127,6 @@ export function InvitationList({ publicationId, prize, summary, now }: {
           </Button>
         </div>
       )}
-      <p className="text-muted-foreground px-5 py-3 text-[13px] leading-relaxed">{t('invitationsPage.list.note')}</p>
     </section>
   )
 }

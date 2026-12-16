@@ -110,6 +110,7 @@ import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
 import { readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
+import { WithTip } from '../infotip/InfoTip'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
 
@@ -206,12 +207,16 @@ function Field({ id, label, hint, problem, shown, children }: {
   shown?: ShownField
   children: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode
 }) {
-  const describedBy = [hint ? `${id}-hint` : undefined, problem ? `${id}-error` : undefined].filter(Boolean).join(' ')
+  const describedBy = problem ? `${id}-error` : undefined
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy || undefined })}
-      {hint && <p id={`${id}-hint`} className="text-muted-foreground text-sm">{hint}</p>}
+      {/* S0i: the field's hint is behind an ⓘ after its name, outside the label. */}
+      {hint ? (
+        <WithTip label={typeof label === 'string' ? label : undefined} tip={hint} testId={`${id}-hint`}>
+          <Label htmlFor={id}>{label}</Label>
+        </WithTip>
+      ) : <Label htmlFor={id}>{label}</Label>}
+      {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy })}
       {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
       {shown && <ShownAt field={shown} />}
     </div>
@@ -1067,8 +1072,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     audience: (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
-          <p id={`${id}-audience-hint`} className="text-muted-foreground text-sm">{t('publishing.audience.scopeHint')}</p>
-          <PillRadios label={t('publishing.field.audience')} describedBy={`${id}-audience-hint`} value={form.audience}
+          <PillRadios label={t('publishing.field.audience')} value={form.audience}
             disabled={locked} testId="publication-audience"
             options={AUDIENCES.map((audience) => ({ value: audience, label: t(`publishing.audience.scopes.${audience}`) }))}
             onChange={(value) => set('audience', value as Audience)} />
@@ -1208,7 +1212,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     .map((key) => {
       const mark = markOf(key)
       const line = summaries[key]
-      return { key, title: titleOf(key), mark, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
+      // S0i (PubEdit, PubEditCheck): what 「谁能看、谁能答」 and 「检查并提交」 are about, behind the title's ⓘ.
+      const tip = key === 'audience' ? t('publishing.audience.scopeHint') : key === 'check' ? t('pubCheck.intro') : undefined
+      return { key, title: titleOf(key), mark, tip, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
         <span className={mark === 'todo' ? 'text-warning' : undefined} data-testid={`publication-summary-${key}`}>{line}</span>
       ) }
     })

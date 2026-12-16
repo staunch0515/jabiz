@@ -47,6 +47,7 @@ import { shortDate } from '../../rows/RowList'
 import { prizeText, whenText } from './format'
 import { PRIZES_IDS } from './ids'
 import './messages'
+import { InfoTip, WithTip } from '../../infotip/InfoTip'
 
 /** How often the queue is read while the page is open: a claim at the counter shows within seconds. */
 export const POLL_EVERY = 5_000
@@ -329,14 +330,13 @@ function PanelForm({ label, onSubmit, children, testId }: { label: string; onSub
   )
 }
 
-function PanelFooter({ line, submit, pending, onCancel, submitTestId }: { line: string; submit: string;
-  pending: boolean; onCancel: () => void; submitTestId: string }) {
+function PanelFooter({ line, kind, submit, pending, onCancel, submitTestId }: { line: string; kind: 'cash' | 'digital'
+  submit: string; pending: boolean; onCancel: () => void; submitTestId: string }) {
   const { t } = useTranslation(SPONSOR)
+  // Decisions 2 and 3 (12-16): what follows the button behind an ⓘ after it, with the steps of the right column's
+  // card 「标了以后」 (gone) for this kind.
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <span className="text-muted-foreground flex-[1_1_320px] text-[13px] leading-relaxed" data-testid="prize-panel-line">
-        {line}
-      </span>
+    <div className="flex flex-wrap items-center justify-end gap-2.5">
       <Button type="button" variant="outline" className="h-[38px] rounded-full font-bold" disabled={pending}
         onClick={onCancel}>
         {t('common.cancel')}
@@ -345,6 +345,14 @@ function PanelFooter({ line, submit, pending, onCancel, submitTestId }: { line: 
         aria-busy={pending || undefined} data-testid={submitTestId}>
         {submit}
       </Button>
+      <InfoTip label={submit} testId="prize-panel-line">
+        {line}
+        <span className="mt-1.5 block font-bold">{t('prizes.howTo.title')}</span>
+        <ol className="list-decimal ps-4">
+          {[1, 2, 3].map((n) => <li key={n}>{t(`prizes.howTo.${kind}${n}`)}</li>)}
+        </ol>
+        <span className="mt-1 block">{t('prizes.howTo.late')}</span>
+      </InfoTip>
     </div>
   )
 }
@@ -374,15 +382,16 @@ function MarkPaidPanel({ row, now, onClose }: { row: QueueRow; now: number; onCl
       if (!mark.isPending) mark.mutate()
     }}>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-note`} className="text-sm font-bold">
-          {t('prizes.note')} <span className="text-muted-foreground font-medium">{t('prizes.noteSeen')}</span>
-        </Label>
+        {/* Decision 6 (12-16): the bracket 「（可不写，学者看得到）」 and the hint behind one ⓘ after 「附注」. */}
+        <WithTip label={t('prizes.note')} testId="prize-paid-note-hint"
+          tip={<>{t('prizes.noteSeen')}<br />{t('prizes.noteHint')}</>}>
+          <Label htmlFor={`${id}-note`} className="text-sm font-bold">{t('prizes.note')}</Label>
+        </WithTip>
         <Input id={`${id}-note`} value={note} maxLength={200} autoComplete="off" data-testid="prize-paid-note"
-          className="h-10" aria-describedby={`${id}-note-hint`} onChange={(event) => setNote(event.target.value)} />
-        <p id={`${id}-note-hint`} className="text-muted-foreground text-[13px] leading-relaxed">{t('prizes.noteHint')}</p>
+          className="h-10" onChange={(event) => setNote(event.target.value)} />
       </div>
       {mark.isError && <p className="text-destructive text-sm" role="alert">{problemText(mark.error)}</p>}
-      <PanelFooter line={date ? t('prizes.paidLine', { taker, date }) : t('prizes.paidLineNoDate', { taker })}
+      <PanelFooter kind="cash" line={date ? t('prizes.paidLine', { taker, date }) : t('prizes.paidLineNoDate', { taker })}
         submit={t('prizes.paidConfirm')} pending={mark.isPending} onCancel={onClose} submitTestId="prize-paid-confirm" />
     </PanelForm>
   )
@@ -420,10 +429,12 @@ function SendPanel({ row, now, onClose }: { row: QueueRow; now: number; onClose:
       send.mutate()
     }}>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-content`} className="text-sm font-bold">{t('prizes.content')}</Label>
+        <WithTip label={t('prizes.content')} tip={t('prizes.contentHint')} testId="prize-send-content-hint">
+          <Label htmlFor={`${id}-content`} className="text-sm font-bold">{t('prizes.content')}</Label>
+        </WithTip>
         <Textarea id={`${id}-content`} value={content} rows={3} maxLength={500} autoComplete="off" spellCheck={false}
           data-testid="prize-send-content" aria-invalid={missing || undefined}
-          aria-describedby={missing ? `${id}-content-missing ${id}-content-hint` : `${id}-content-hint`}
+          aria-describedby={missing ? `${id}-content-missing` : undefined}
           className="text-[15px] leading-relaxed"
           onChange={(event) => {
             setContent(event.target.value)
@@ -432,17 +443,16 @@ function SendPanel({ row, now, onClose }: { row: QueueRow; now: number; onClose:
         {missing && (
           <p id={`${id}-content-missing`} className="text-destructive text-sm" role="alert">{t('prizes.contentMissing')}</p>
         )}
-        <p id={`${id}-content-hint`} className="text-muted-foreground text-[13px] leading-relaxed">{t('prizes.contentHint')}</p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-note`} className="text-sm font-bold">
-          {t('prizes.note')} <span className="text-muted-foreground font-medium">{t('prizes.noteOptional')}</span>
-        </Label>
+        <WithTip label={t('prizes.note')} tip={t('prizes.noteOptional')} testId="prize-send-note-hint">
+          <Label htmlFor={`${id}-note`} className="text-sm font-bold">{t('prizes.note')}</Label>
+        </WithTip>
         <Input id={`${id}-note`} value={note} maxLength={200} autoComplete="off" data-testid="prize-send-note"
           className="h-10" placeholder={t('prizes.sendNotePlaceholder')} onChange={(event) => setNote(event.target.value)} />
       </div>
       {send.isError && <p className="text-destructive text-sm" role="alert">{problemText(send.error)}</p>}
-      <PanelFooter line={date ? t('prizes.sendLine', { taker, date }) : t('prizes.sendLineNoDate', { taker })}
+      <PanelFooter kind="digital" line={date ? t('prizes.sendLine', { taker, date }) : t('prizes.sendLineNoDate', { taker })}
         submit={t('prizes.sendTo', { taker })} pending={send.isPending} onCancel={onClose}
         submitTestId="prize-send-confirm" />
     </PanelForm>

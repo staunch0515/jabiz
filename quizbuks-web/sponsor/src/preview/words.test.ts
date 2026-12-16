@@ -70,8 +70,9 @@ describe('the preview\'s words (board S14)', () => {
     expect(t('previewPage.points', { kind: t('previewPage.kind.SINGLE'), count: 5 })).toBe('单选 · 5 分')
     expect([t('previewPage.next'), t('previewPage.previous', { no: 6 }), t('previewPage.following', { no: 8 })])
       .toEqual(['下一题', '‹ 第 6 题', '第 8 题 ›'])
-    expect([t('previewPage.viewAs'), t('previewPage.markCorrect'), t('previewPage.outcome')])
-      .toEqual(['当作哪种学者看', '标出正确答案（学者看不到）', '结果页按'])
+    // Decision 6 (aced): 「（学者看不到）」 is behind an ⓘ after the box's name.
+    expect([t('previewPage.viewAs'), t('previewPage.markCorrect'), t('previewPage.markCorrectHint'), t('previewPage.outcome')])
+      .toEqual(['当作哪种学者看', '标出正确答案', '学者看不到', '结果页按'])
     expect([t('previewPage.outcomes.pass', { score: 45 }), t('previewPage.outcomes.fail', { score: 30 }),
       t('previewPage.outcomes.full', { score: 50 })]).toEqual(['合格 · 45 分', '不合格 · 30 分', '满分 · 50 分'])
     expect(t('previewPage.sources')).toBe('这一屏的文字从哪里来')
