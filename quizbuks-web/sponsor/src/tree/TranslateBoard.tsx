@@ -296,8 +296,13 @@ export function TranslateBoard({ mode, base, language, company, parts, subject, 
           <p className="min-w-0 basis-full text-sm lg:flex-1 lg:basis-auto" data-testid="skill-translate-line">
             {tidy(t('translate.lineHead', { name }))}
             {placeCount(all.length)}{t('translate.lineDone', { count: all.length - missing - stale })}
-            {missing > 0 && <> · {t('translate.lineMissing', { count: missing })}</>}
-            {stale > 0 && <> · {t('translate.lineStale', { count: stale })}</>}
+            <span className="max-lg:hidden">
+              {missing > 0 && <> · {t('translate.lineMissing', { count: missing })}</>}
+              {stale > 0 && <> · {t('translate.lineStale', { count: stale })}</>}
+            </span>
+            {/* S13t, S13bt at 390: the short 「差 N」. */}
+            {missing + stale > 0 && <span className="lg:hidden" data-testid="skill-translate-line-short">
+              {' · '}{t('skillTexts.lineLeft', { count: missing + stale })}</span>}
             <Tip label={tidy(t('translate.lineHead', { name }))}>
               {tidy(t('skillTexts.lineTip', { name, base: baseName }))}</Tip>
           </p>
@@ -305,8 +310,9 @@ export function TranslateBoard({ mode, base, language, company, parts, subject, 
             {(['all', 'pending'] as const).map((value) => (
               <Button key={value} type="button" size="sm" aria-pressed={filter === value}
                 variant={filter === value ? 'default' : 'outline'} data-testid={`skill-translate-filter-${value}`}
-                className={cn('h-8.5 rounded-full px-3 font-bold', filter === value
-                  && 'bg-foreground text-background hover:bg-foreground/90')}
+                // S13t, S13bt at 390: 「要处理的」 before 「全部」.
+                className={cn('h-8.5 rounded-full px-3 font-bold', value === 'pending' && 'max-lg:order-first',
+                  filter === value && 'bg-foreground text-background hover:bg-foreground/90')}
                 onClick={() => {
                   if (value === 'pending') setShown(snapshot())
                   setFilter(value)

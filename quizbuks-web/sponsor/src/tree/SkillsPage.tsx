@@ -462,8 +462,9 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
       <div className="flex flex-wrap items-center gap-2">
         {tabs}
         <span className="flex-1" />
-        <span className="flex items-center max-md:w-full" data-testid="skill-language">
-          <LanguageSwitch />
+        {/* S13t at 390: the switch is a full row; its ⓘ goes to the row below. */}
+        <span className="flex flex-wrap items-center gap-y-1 max-md:w-full" data-testid="skill-language">
+          <LanguageSwitch fill className="max-md:basis-full" />
           <Tip label={t('editorLanguage.label')} testId="skill-language-tip">
             {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, company)))}</Tip>
         </span>

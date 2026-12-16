@@ -586,6 +586,11 @@ describe('the texts in other languages (S13t, S13bt)', () => {
     // Nothing is in Japanese yet: the map's name and the three nodes' names are to do.
     await waitFor(() => expect(screen.getByTestId('skill-translate-line')).toHaveTextContent('4 texts'))
     expect(screen.getByTestId('skill-translate-filter-pending')).toHaveTextContent('4')
+    // At 390 (S13t): the short 「差 N」, 「要处理的」 first, the switch one full row.
+    expect(screen.getByTestId('skill-translate-line-short')).toHaveTextContent('4 to do')
+    expect(screen.getByTestId('skill-translate-line-short')).toHaveClass('lg:hidden')
+    expect(screen.getByTestId('skill-translate-filter-pending')).toHaveClass('max-lg:order-first')
+    expect(screen.getByTestId('editor-language')).toHaveClass('max-md:w-full', 'max-md:flex-nowrap')
     const outline = screen.getByTestId('skill-translate-outline')
     expect(within(outline).getAllByRole('button').map((b) => b.textContent)).toEqual([
       '!Map name and description1 to do', '!Newcomer1 to do', '!Middle guest1 to do', '!Senior guest1 to do'])

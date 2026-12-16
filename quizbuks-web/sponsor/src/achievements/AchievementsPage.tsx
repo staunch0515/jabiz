@@ -90,8 +90,9 @@ export function AchievementsPage() {
       <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts}
         actions={(
           <span className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center" data-testid="achievement-language">
-              <LanguageSwitch />
+            {/* S13bt at 390: the switch is a full row; its ⓘ goes to the row below. */}
+            <span className="flex flex-wrap items-center gap-y-1 max-md:w-full" data-testid="achievement-language">
+              <LanguageSwitch fill className="max-md:basis-full" />
               <Tip label={t('editorLanguage.label')} testId="achievement-language-tip">
                 {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, sponsor.data?.company ?? '')))}</Tip>
             </span>

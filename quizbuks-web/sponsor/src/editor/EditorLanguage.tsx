@@ -84,7 +84,11 @@ function findPending(reveal: (() => void) | undefined) {
  * Nothing for an editor of one language, unless it asks for its one language shown (`single`; S-2, board S9: the quiz
  * editor's switch is always at the top).
  */
-export function LanguageSwitch({ className, single = false }: { className?: string; single?: boolean }) {
+/**
+ * `fill`: on a phone the switch is one full-width row that never wraps (S13t, S13bt at 390), its buttons sharing it.
+ */
+export function LanguageSwitch({ className, single = false, fill = false }: { className?: string; single?: boolean;
+  fill?: boolean }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const value = useEditorLanguage()
@@ -92,7 +96,8 @@ export function LanguageSwitch({ className, single = false }: { className?: stri
   const { base, languages, current, setCurrent, left, revealPending } = value
   return (
     <div role="group" aria-label={t('editorLanguage.label')} data-testid="editor-language"
-      className={cn('bg-muted flex flex-wrap items-center gap-1 rounded-full p-1', className)}>
+      className={cn('bg-muted flex flex-wrap items-center gap-1 rounded-full p-1',
+        fill && 'max-md:w-full max-md:flex-nowrap max-md:gap-0.5', className)}>
       {languages.map((language) => {
         const name = tQb(`languages.${language}`)
         const count = language === base ? 0 : left[language]
@@ -100,7 +105,8 @@ export function LanguageSwitch({ className, single = false }: { className?: stri
         return (
           <Button key={language} type="button" size="sm" variant="ghost" aria-pressed={pressed}
             data-testid={`editor-language-${language}`} data-left={count ?? ''}
-            className={cn('h-8 rounded-full px-3', pressed ? 'bg-card hover:bg-card font-bold' : 'font-normal',
+            className={cn('h-8 rounded-full px-3', fill && 'max-md:min-w-0 max-md:flex-1 max-md:px-1.5 max-md:text-[13px]',
+              pressed ? 'bg-card hover:bg-card font-bold' : 'font-normal',
               count ? 'text-warning' : undefined)}
             onClick={() => {
               if (pressed && count) findPending(revealPending)
