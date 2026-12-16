@@ -280,6 +280,9 @@ public final class QbTrees {
         // Q118a2: the achievement lighting the node grants, from the Sponsor's catalog (a Sponsor's own graph only); its
         // name is then the certificate's (certificateNames, written from it); none for none.
         eb.field("achievementId", f -> f.physicalColumn("achievement_id").asText(ID_LENGTH));
+        // S13t: the certificate of a node granting an achievement has a name of its own (certificateNames, translated
+        // with the node's texts), not the achievement's.
+        eb.field("certificateOwn", f -> f.physicalColumn("certificate_own").required(true).asBool());
         // S13t: a Sponsor's graph's node's translations (name, description, certificate) with their originals' hashes
         // (SkillTexts); none for a graph of another owner.
         eb.field("translations", f -> f.physicalColumn("translations")

@@ -17,29 +17,29 @@ import {
   Input,
   Label,
   notify,
-  useLanguage,
 } from '@jabiz/admin'
 import { PATH } from './ids'
-import { createTemplate, TREES_KEY } from './trees-api'
+import { createTemplate, PLATFORM_ORIGINAL, TREES_KEY } from './trees-api'
 
 const failureText = (error: unknown) => (error instanceof ApiError ? error.display : String(error))
 
 /**
- * A new platform template (F-S3e, `qb.tree.platform.write`): its name in the interface language; the map then opens
+ * A new platform template (F-S3e, `qb.tree.platform.write`): its name in the platform's original language (Chinese,
+ * whatever the interface's; the editor writes the translations); the map then opens
  * for its nodes. Another administrator reviews it. Q125c (the requester, 2026-12-13): Takers light every new template
  * (the choice of Sponsors as its lighters is gone with the Sponsors' challenges).
  */
 export function CreateTemplateButton() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const id = useId()
-  const language = useLanguage().slice(0, 2)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [missing, setMissing] = useState(false)
   const create = useMutation({
-    mutationFn: () => createTemplate({ [language]: name.trim() }),
+    // The platform's original language (QbTexts.PLATFORM_ORIGINAL), whatever the interface's.
+    mutationFn: () => createTemplate({ [PLATFORM_ORIGINAL]: name.trim() }),
     onSuccess: (out) => {
       notify.success(t('trees.create.done'))
       void queryClient.invalidateQueries({ queryKey: TREES_KEY })
@@ -59,7 +59,7 @@ export function CreateTemplateButton() {
           <form noValidate onSubmit={submit} className="flex flex-col gap-4">
             <DialogHeader>
               <DialogTitle>{t('trees.create.title')}</DialogTitle>
-              <DialogDescription>{t('trees.editor.languageHint')}</DialogDescription>
+              <DialogDescription>{t('trees.create.hint')}</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
               <Label htmlFor={`${id}-name`}>{t('trees.create.name')}</Label>

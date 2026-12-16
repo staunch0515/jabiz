@@ -34,7 +34,7 @@ const MOUNTAIN = { ...MAP, treeId: 't2', currentVersionId: 'w1', currentVersionN
 const ACH_FIELD = 'a-field'
 const ACH_OLD = 'a-old'
 const node = (nodeId: string, name: string, condition: unknown, extra: Record<string, unknown> = {}) => ({
-  nodeId, name: T({ en: name }), description: null, condition: T(condition), certificateNames: null,
+  nodeId, name: T({ en: name }), description: null, condition: T(condition), certificateNames: null, certificateOwn: false,
   achievementId: null, litCount: 0, runningBound: 0, bound: '[]', ...extra })
 const EFFECT = [
   node('n1', 'Newcomer', { op: 'ALL', items: [{ passed: true }] }, { litCount: 412, runningBound: 1,
@@ -103,7 +103,11 @@ function server({ maps = [MAP, MOUNTAIN], processes = {}, pending = [] as string
         return json(200, { items: id === 'v2' ? EFFECT : id === 'v3' ? OPEN : id === 'v8' ? [{ ...node('l1', '', { op: 'ALL', items: [] }, { litCount: null }), name: T({}) }]
           : id === 'v9' ? [node('x1', 'Fresh', { op: 'ALL', items: [{ passed: true }] },
           { litCount: null })] : id === 'w1' ? [node('m1', 'Field', {
-          op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })] : [], offset: 0, limit: 500 })
+          op: 'ALL', items: [{ passed: true }] }, { achievementId: ACH_FIELD })]
+          // S13t 588d: a node granting an achievement with a certificate name of its own, and one granting none.
+          : id === 'v7' ? [node('c1', 'Plain', { op: 'ALL', items: [{ passed: true }] }, { litCount: null }),
+            node('c2', 'Granting', { op: 'ALL', items: [{ node: 'c1' }] }, { litCount: null, achievementId: ACH_FIELD,
+              certificateOwn: true, certificateNames: T({ en: 'Field certificate' }) })] : [], offset: 0, limit: 500 })
       }
       case '/api/queries/qb.sponsor.tree-node-gap':
         return json(200, { items: [{ missing: 59 }], offset: 0, limit: 1 })
@@ -141,7 +145,7 @@ afterEach(() => {
 })
 
 const nodes = (rows: ReturnType<typeof node>[]): SkillNode[] => rows.map((row) => ({ nodeId: row.nodeId,
-  name: JSON.parse(row.name), description: null, condition: JSON.parse(row.condition), certificateNames: null,
+  name: JSON.parse(row.name), description: null, condition: JSON.parse(row.condition), certificateNames: null, certificateOwn: false,
   achievementId: row.achievementId as string | null, litCount: row.litCount as number | null, runningBound: 0, bound: [], translations: {} }))
 
 describe('the skill page\'s rules (Q119j)', () => {
@@ -675,6 +679,42 @@ describe('the texts in other languages (S13t, S13bt)', () => {
       recordRule: { finished: 20 }, translations: [{ node: null, language: 'zh', field: 'description', text: '二十杯' }] })
   })
 
+  it('names the certificate only on a node granting an achievement; empty, its name (S13t 588d)', async () => {
+    const CERT = { ...MAP, openVersionId: 'v7', openVersionNo: 3 }
+    const { sent } = server({ maps: [CERT], processes: { QB_TREE_DRAFT_SAVE: () => output() } })
+    window.history.replaceState(null, '', '/skills?map=t1&node=c1')
+    render(<App />)
+    // A node granting none issues no certificate: no field.
+    expect(await screen.findByTestId('skill-node-name')).toHaveValue('Plain')
+    expect(screen.queryByTestId('skill-node-certificate')).toBeNull()
+    cleanup()
+    window.history.replaceState(null, '', '/skills?map=t1&node=c2')
+    render(<App />)
+    const field = await screen.findByTestId('skill-node-certificate')
+    expect(field).toHaveValue('Field certificate')
+    expect(screen.getByText('Empty: the achievement name, “Tea field friend”')).toBeInTheDocument()
+    // Emptied: none of its own; only the original's cell goes, the plain node's certificate as read.
+    await userEvent.clear(field)
+    await waitFor(() => expect(sent.filter((s) => s.name === 'QB_TREE_DRAFT_SAVE')).toHaveLength(1), { timeout: 6000 })
+    const nodesSent = sent.find((s) => s.name === 'QB_TREE_DRAFT_SAVE')!.input.nodes as
+      { certificateNames: unknown; achievementId: unknown }[]
+    expect(nodesSent.map((n) => [n.achievementId, n.certificateNames])).toEqual([[null, null], [ACH_FIELD, null]])
+  })
+
+  it('lists a certificate name to translate only on a node granting an achievement (S13t 588d)', async () => {
+    server({ maps: [{ ...MAP, openVersionId: 'v7', openVersionNo: 3 }] })
+    window.history.replaceState(null, '', '/skills?map=t1')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('editor-language-ja'))
+    const parts = await screen.findAllByTestId('skill-translate-part')
+    const plain = parts.find((p) => p.dataset.part === 'node.c1')!
+    const granting = parts.find((p) => p.dataset.part === 'node.c2')!
+    expect(plain).toHaveTextContent('Plain · grants no achievement, no certificate name')
+    expect(granting).toHaveTextContent('Granting · grants “Tea field friend”')
+    expect(within(plain).queryAllByTestId('translation-text').map((r) => r.dataset.field)).not.toContain('certificate')
+    expect(within(granting).getAllByTestId('translation-text').map((r) => r.dataset.field)).toContain('certificate')
+  })
+
   it('has every text of the translate view in every language', () => {
     const english = keyPaths(bundle(SPONSOR, 'en')).filter((k) => k.startsWith('skillTexts.'))
     expect(english.length).toBeGreaterThan(20)
@@ -685,7 +725,11 @@ describe('the texts in other languages (S13t, S13bt)', () => {
     // The board's words (S13t): 证书上的名称 with its hint, the AI's 「保存已确认的 N 段」.
     const zh = i18n.getFixedT('zh', SPONSOR)
     expect(zh('skillTexts.certificate')).toBe('证书上的名称')
-    expect(zh('skillTexts.certificateHintLayer')).toBe('空着就用这一层的名称')
+    // S13t 588d: only a node granting an achievement has it; the parts say whether a node grants one.
+    expect(zh('skillTexts.certificateHint', { name: '高级茶客' })).toBe('空着就用成就名称「高级茶客」')
+    expect(zh('skillTexts.grants', { title: '第 3 层 · 高级茶客', achievement: '高级茶客' }))
+      .toBe('第 3 层 · 高级茶客 · 颁成就「高级茶客」')
+    expect(zh('skillTexts.grantsNone', { title: '第 2 层 · 中级茶客' })).toBe('第 2 层 · 中级茶客 · 不颁成就，没有证书名')
     expect(zh('skillTexts.saveConfirmed', { count: 1 })).toBe('保存已确认的 1 段')
   })
 })

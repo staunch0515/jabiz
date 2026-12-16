@@ -337,8 +337,9 @@ public final class TreeProcesses {
 
     private static void insertDef(ProcessContext ctx, Object versionId, Object nodeId, Map<String, String> name,
         Map<String, String> description, String condition, long seq, BigDecimal grantAmount,
-        Map<String, String> certificateNames, String achievementId, String translations) {
+        Map<String, String> certificateNames, String achievementId, String translations, boolean certificateOwn) {
         Map<String, Object> def = new LinkedHashMap<>();
+        def.put("certificateOwn", certificateOwn);
         def.put("translations", translations);
         def.put("versionId", String.valueOf(versionId));
         def.put("nodeId", String.valueOf(nodeId));
@@ -750,16 +751,12 @@ public final class TreeProcesses {
     }
 
     /**
-     * S13t: a node's own name on its certificate: the names given when their original says something other than the
-     * node's name (a save sends back the names it read, which are the node's own name when it has none of its own).
+     * S13t: the certificate name of its own a node granting an achievement is given (「证书上的名称」); none when its
+     * original is blank (the certificate then has the achievement's name). Nodes granting none keep today's rule.
      */
-    private static Map<String, String> ownCertificate(String base, Map<String, String> certificate,
-        Map<String, String> name) {
+    private static Map<String, String> ownCertificate(String base, Map<String, String> certificate) {
         String own = SkillTexts.original(base, certificate);
-        if (own == null || own.equals(SkillTexts.original(base, name))) {
-            return null;
-        }
-        return certificate;
+        return own == null || own.isBlank() ? null : certificate;
     }
 
     static void saved(ProcessContext ctx) {
@@ -916,14 +913,13 @@ public final class TreeProcesses {
                 String id = order.get(i);
                 EntityInstance before = hadDefs.get(id);
                 Map<String, Map<String, String>> given = fields(node.name(), node.description());
-                given.put(SkillTexts.CERTIFICATE, catalog.containsKey(achievementIds.get(id)) ? null
-                    : ownCertificate(base, node.certificateNames(), node.name()));
+                given.put(SkillTexts.CERTIFICATE, catalog.containsKey(achievementIds.get(id))
+                    ? ownCertificate(base, node.certificateNames()) : null);
                 Map<String, Map<String, String>> earlier = new LinkedHashMap<>();
                 if (before != null) {
                     earlier.putAll(fields(before.get("name"), before.get("description")));
-                    earlier.put(SkillTexts.CERTIFICATE, before.get("certificateNames") == null ? null
-                        : ownCertificate(base, i18n(before.get("certificateNames")),
-                            before.get("name") == null ? null : i18n(before.get("name"))));
+                    earlier.put(SkillTexts.CERTIFICATE, Boolean.TRUE.equals(before.get("certificateOwn"))
+                        && before.get("certificateNames") != null ? i18n(before.get("certificateNames")) : null);
                 }
                 SkillTexts.Row texts = SkillTexts.row(base, given, earlier,
                     before == null ? null : before.get("translations"), byNode.getOrDefault(id, List.of()),
@@ -976,19 +972,22 @@ public final class TreeProcesses {
             String id = order.get(i);
             boolean grantsAchievement = catalog.containsKey(achievementIds.get(id));
             SkillTexts.Row texts = nodeTexts.get(id);
+            // S13t: a node granting an achievement may name its certificate itself (translated with its texts);
+            // otherwise the certificate has the achievement's name, as before. Nodes granting none: as before.
+            Map<String, String> ownCertificate = !copy && grantsAchievement && texts != null
+                ? texts.shown().get(SkillTexts.CERTIFICATE) : null;
             Map<String, String> certificate = copy ? keptCertificates.get(id)
+                : ownCertificate != null ? ownCertificate
                 : grantsAchievement ? TreeRules.certificateNames(catalog.get(achievementIds.get(id)))
-                : texts == null ? storable(node.certificateNames())
-                // S13t: a Sponsor's node without a name of its own on its certificate has the node's name there.
-                : texts.shown().get(SkillTexts.CERTIFICATE) != null ? texts.shown().get(SkillTexts.CERTIFICATE)
-                : texts.shown().get(SkillTexts.NAME);
+                : storable(node.certificateNames());
             Map<String, String> name = texts == null ? node.name()
                 : texts.shown().get(SkillTexts.NAME) == null ? Map.of() : texts.shown().get(SkillTexts.NAME);
             Map<String, String> description = texts == null ? node.description()
                 : texts.shown().get(SkillTexts.DESCRIPTION);
             insertDef(ctx, versionId, id, name, description, json(conditions.get(id).toMap()), i,
                 copy ? kept.get(id) : node.grantAmount(), certificate,
-                grantsAchievement ? achievementIds.get(id) : null, texts == null ? null : texts.translations());
+                grantsAchievement ? achievementIds.get(id) : null, texts == null ? null : texts.translations(),
+                ownCertificate != null);
         }
         long revision = touch(ctx, Map.of());
         ctx.put(OUTPUT, new TreeOutput(String.valueOf(tree.id()), String.valueOf(versionId), versionNo,

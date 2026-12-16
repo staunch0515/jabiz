@@ -428,7 +428,9 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
   const ofGraph = problems.filter((p) => !p.nodeId || !draft.nodes.some((n) => n.nodeId === p.nodeId))
 
   // S13t: the texts in each other language, what each lacks, and the saving of a translation.
-  const partsIn = (language: ContentLanguage) => mapParts(draft, base, language, t, tiers, unnamed)
+  const awarded = (id: string) => (achievements.data ?? []).find((a) => a.achievementId === id)?.name
+  const partsIn = (language: ContentLanguage) => mapParts(draft, base, language, t, tiers, unnamed,
+    (id) => originalOf(base, awarded(id)) || achievementName(id))
   const hashes = useHashes(partsIn(LANGUAGES.find((l) => l !== base)!).flatMap((p) => p.places.map((x) => x.original)))
   const others = LANGUAGES.filter((language) => language !== base)
   const left = hashes ? Object.fromEntries(others.map((language) => [language, partsIn(language)
@@ -500,7 +502,7 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
           parts={partsIn(language)} subject={`tree:${map.treeId}`} treeId={map.treeId} draftNo={draftNo}
           locked={locked || status === 'REVIEW'} onSave={saveTranslations(language)}
           preview={(part, text) => <MapPreview language={language} base={base} draft={draft} part={part} text={text}
-            effect={effect} tiers={tiers} />} />
+            effect={effect} tiers={tiers} awarded={awarded} />} />
       )}>
       <KindHead kind={draft.kind ?? 'KNOWLEDGE'} disabled={locked || status === 'REVIEW'}
         onChange={(kind) => edit(kind === 'TIERS' ? { ...draft, kind } : {
@@ -603,9 +605,13 @@ export function switchTipValues(t: (key: string, options?: Record<string, unknow
   }
 }
 
-/** A map's texts as the translate view lists them: the map's own, then each node's (its certificate when its own). */
+/**
+ * A map's texts as the translate view lists them: the map's own, then each node's; a node granting an achievement says
+ * so and has its certificate's name when it has one of its own (S13t 588d), any other says it has none.
+ */
 function mapParts(draft: Draft, base: ContentLanguage, language: ContentLanguage,
-  t: (key: string, options?: Record<string, unknown>) => string, tiers: boolean, unnamed: string): Part[] {
+  t: (key: string, options?: Record<string, unknown>) => string, tiers: boolean, unnamed: string,
+  achievement: (id: string) => string): Part[] {
   const place = (field: TextField, texts: I18nTextOrNull, stored: Draft['translations']) => ({
     field, original: sourceOf(base, texts) === language ? '' : originalOf(base, texts), stored: stored?.[language]?.[field] })
   return [
@@ -613,12 +619,14 @@ function mapParts(draft: Draft, base: ContentLanguage, language: ContentLanguage
       places: [place('name', draft.name, draft.translations), place('description', draft.description, draft.translations)] },
     ...draft.nodes.map((node, index): Part => {
       const name = originalOf(base, node.name) || unnamed
+      const title = tiers ? t('skills.levelNamed', { number: t('skills.layer', { n: index + 1 }), name }) : name
       return {
         id: `node.${node.nodeId ?? node.key}`, node: node.nodeId ?? node.key,
-        title: tiers ? t('skills.levelNamed', { number: t('skills.layer', { n: index + 1 }), name }) : name,
+        title: node.achievementId ? t('skillTexts.grants', { title, achievement: achievement(node.achievementId) })
+          : t('skillTexts.grantsNone', { title }),
         short: name,
         places: [place('name', node.name, node.translations), place('description', node.description, node.translations),
-          ...(node.certificateNames && !node.achievementId
+          ...(node.achievementId && node.certificateNames
             ? [place('certificate', node.certificateNames, node.translations)] : [])],
       }
     }),
@@ -628,7 +636,7 @@ function mapParts(draft: Draft, base: ContentLanguage, language: ContentLanguage
 type I18nTextOrNull = Draft['description']
 
 /** What a Taker choosing the language sees on opening the node chosen (S13t, right). */
-function MapPreview({ language, base, draft, part, text, effect, tiers }: {
+function MapPreview({ language, base, draft, part, text, effect, tiers, awarded }: {
   language: ContentLanguage
   base: ContentLanguage
   draft: Draft
@@ -636,6 +644,8 @@ function MapPreview({ language, base, draft, part, text, effect, tiers }: {
   text: (part: Part, field: TextField) => { text: string; done: boolean }
   effect: readonly SkillNode[]
   tiers: boolean
+  /** The achievement's names Takers read (the original and the translations made from it). */
+  awarded: (id: string) => I18nTextOrNull | undefined
 }) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -648,7 +658,12 @@ function MapPreview({ language, base, draft, part, text, effect, tiers }: {
   const node = index >= 0 ? draft.nodes[index] : null
   const lit = node?.nodeId ? effect.find((n) => n.nodeId === node.nodeId)?.litCount : null
   const name = node ? originalOf(base, node.name) : ''
-  const certificate = node && !node.achievementId ? text(part, 'certificate') : null
+  // S13t (588d): only a node granting an achievement issues a certificate: its own name, or the achievement's.
+  const own = node?.achievementId ? text(part, 'certificate') : null
+  const achievementNames = node?.achievementId ? awarded(node.achievementId) : null
+  const certificate = !node?.achievementId ? null : own && own.text ? own
+    : achievementNames?.[language]?.trim() ? { text: achievementNames[language]!, done: true }
+    : { text: originalOf(base, achievementNames), done: false }
   return (
     <>
       <p className="text-muted-foreground text-center text-[13px]">
@@ -664,12 +679,13 @@ function MapPreview({ language, base, draft, part, text, effect, tiers }: {
             <span className="text-muted-foreground text-xs">
               {[tiers ? fixedQb('tree.layer', { n: index + 1 }) : null,
                 lit == null ? null : fixedQb('tree.skill.row.litGroup', { count: lit })].filter(Boolean).join(' · ')}</span>
-            <span className="bg-qb-desk-medal flex flex-col gap-1 rounded-[10px] p-2.5">
-              <span className="text-qb-desk-medal-foreground text-xs font-bold">{fixed('skillTexts.previewCertificate')}</span>
-              {certificate && certificate.text
-                ? <Shown className="text-sm font-bold" {...certificate} testId="skill-preview-certificate" />
-                : <Shown className="text-sm font-bold" {...text(part, 'name')} />}
-            </span>
+            {certificate && (
+              <span className="bg-qb-desk-medal flex flex-col gap-1 rounded-[10px] p-2.5">
+                <span className="text-qb-desk-medal-foreground text-xs font-bold">
+                  {fixed('skillTexts.previewCertificate')}</span>
+                <Shown className="text-sm font-bold" {...certificate} testId="skill-preview-certificate" />
+              </span>
+            )}
           </>
         ) : (
           <Shown className="text-sm leading-relaxed" {...text(part, 'description')} />

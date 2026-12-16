@@ -232,7 +232,8 @@ export function saveInputOf(draft: Draft): SaveInput {
     description: own(draft.description),
     nodes: draft.nodes.map((node) => ({ nodeId: node.nodeId, key: node.nodeId ? null : node.key,
       name: own(node.name) ?? {}, description: own(node.description), condition: node.condition,
-      certificateNames: own(node.certificateNames), achievementId: node.achievementId ?? null })),
+      // S13t: a node granting an achievement sends its own certificate name's original; any other what it read.
+      certificateNames: node.achievementId ? own(node.certificateNames) : node.certificateNames ?? null, achievementId: node.achievementId ?? null })),
     ...(draft.kind ? { kind: draft.kind } : {}),
     ...(draft.pending && draft.pending.length > 0 ? { translations: draft.pending } : {}),
   }

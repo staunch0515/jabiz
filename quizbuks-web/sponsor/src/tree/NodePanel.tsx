@@ -21,7 +21,7 @@ import './skillMessages'
 import './messages'
 import './translateMessages'
 import type { ContentLanguage } from '../qb/api'
-import { afterOriginalChange, originalCell, originalOf, sourceOf, withOriginal } from './texts'
+import { afterOriginalChange, originalOf, sourceOf, withOriginal } from './texts'
 
 
 /** A text with every quoted name (「…」, “…”) kept on one line: a line may break between words, never inside a name. */
@@ -138,18 +138,19 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
           onChange={(event) => change((n) => ({ ...n, description: withOriginal(base, n.description, event.target.value),
             translations: afterOriginalChange(n.translations ?? {}, 'description') }))} />
       </div>
-      {/* S13t: the certificate's own name (the original); empty, the node's name. Not with an achievement: its name. */}
-      {!node.achievementId && (
+      {/* S13t (588d): only a node granting an achievement issues a certificate; its name of its own (the original),
+          empty: the achievement's. A node granting none has no such field. */}
+      {node.achievementId && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-certificate`} className="text-sm font-bold">
             {t('skillTexts.certificate')}
             <span className="text-muted-foreground ms-1.5 text-xs font-normal">
-              {level ? t('skillTexts.certificateHintLayer') : t('skillTexts.certificateHintNode')}</span>
+              {t('skillTexts.certificateHint', { name: achievementName(node.achievementId) })}</span>
           </Label>
           <Input id={`${id}-certificate`} value={originalOf(base, node.certificateNames)} disabled={locked}
             maxLength={120} className="h-11 rounded-[10px]" data-testid="skill-node-certificate"
             onChange={(event) => change((n) => ({ ...n,
-              certificateNames: withOriginal(base, n.certificateNames ?? originalCell(base, n.name), event.target.value),
+              certificateNames: withOriginal(base, n.certificateNames, event.target.value),
               translations: afterOriginalChange(n.translations ?? {}, 'certificate') }))} />
         </div>
       )}
@@ -238,7 +239,10 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
       <div className="flex flex-col gap-1.5">
         <span className="text-[15px] font-extrabold" id={`${id}-awards`}>{t('skills.panel.awards')}</span>
         <Select value={node.achievementId ?? '-'} disabled={locked || catalog === undefined}
-          onValueChange={(value) => change((n) => ({ ...n, achievementId: value === '-' ? null : value }))}>
+          onValueChange={(value) => change((n) => value === '-'
+            // A node granting none issues no certificate: its name of its own goes with the achievement.
+            ? { ...n, achievementId: null, certificateNames: null }
+            : { ...n, achievementId: value, certificateNames: n.achievementId ? n.certificateNames : null })}>
           <SelectTrigger aria-label={t('skills.panel.awardLabel')} data-testid="skill-award"
             className="bg-qb-desk-medal text-qb-desk-medal-foreground border-qb-desk-medal-border h-9 w-auto self-start
               rounded-full border-[1.5px] px-3 text-sm font-bold">

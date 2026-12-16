@@ -47,6 +47,8 @@ export interface SkillNode {
   condition: Condition
   certificateNames: I18nText | null
   achievementId: string | null
+  /** S13t: a node granting an achievement names its certificate itself (otherwise: the achievement's name). */
+  certificateOwn: boolean
   /** People who lit it (the version in effect only; under the minimum group, null). */
   litCount: number | null
   runningBound: number
@@ -64,6 +66,7 @@ export async function readSkillVersion(versionId: string): Promise<SkillNode[]> 
     condition: json<Condition>(row.condition, { op: 'ALL', items: [] }),
     certificateNames: json<I18nText | null>(row.certificateNames, null),
     achievementId: str(row.achievementId),
+    certificateOwn: row.certificateOwn === true || row.certificateOwn === 'true',
     litCount: row.litCount == null ? null : num(row.litCount),
     runningBound: num(row.runningBound),
     bound: json<BoundPublication[]>(row.bound, []).map((p) => ({ publicationId: String(p.publicationId),
@@ -138,22 +141,26 @@ export function draftOf(treeId: string, revision: number, name: I18nText, descri
   return { treeId, revision, name, description, ...(kind ? { kind } : {}), ...(base ? { base } : {}),
     translations: translationsOf(of, translations ?? {}, { name, description }), pending: [],
     nodes: nodes.map((node): DraftNode => {
-      // S13t: a certificate with a name of its own (not the node's own name, which it has otherwise); none: the name.
+      // S13t: a node granting an achievement edits the certificate's name of its own (none: the achievement's); any
+      // other node sends back what it read, its certificate unchanged (who gets one does not change).
       const own = ownCertificate(of, node)
       return { nodeId: node.nodeId, key: node.nodeId, name: node.name, description: node.description,
-        condition: node.condition, runningBound: node.runningBound, certificateNames: own,
+        condition: node.condition, runningBound: node.runningBound,
+        certificateNames: node.achievementId ? own : node.certificateNames,
         achievementId: node.achievementId,
         translations: translationsOf(of, node.translations, { name: node.name, description: node.description,
           ...(own ? { certificate: own } : {}) }) }
     }) }
 }
 
-/** A node's certificate name of its own (S13t 「证书上的名称」): one whose original is not the node's name; else null. */
-export function ownCertificate(base: ContentLanguage, node: Pick<SkillNode, 'name' | 'certificateNames' | 'achievementId'>):
-  I18nText | null {
-  if (node.achievementId || !node.certificateNames) return null
-  const own = originalOf(base, node.certificateNames)
-  return own === '' || own === originalOf(base, node.name) ? null : node.certificateNames
+/**
+ * A node's certificate name of its own (S13t 「证书上的名称」): only a node granting an achievement has one, and only when
+ * the Sponsor wrote it (otherwise its certificate has the achievement's name); else null.
+ */
+export function ownCertificate(base: ContentLanguage,
+  node: Pick<SkillNode, 'certificateNames' | 'achievementId' | 'certificateOwn'>): I18nText | null {
+  if (!node.achievementId || !node.certificateOwn || !node.certificateNames) return null
+  return originalOf(base, node.certificateNames) === '' ? null : node.certificateNames
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)

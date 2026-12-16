@@ -17,7 +17,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Boards S13t, S13bt (canvas 1797405637-bf39): a Sponsor's map, its nodes and their achievements are written in the
  * Sponsor's language and translated in the others. Each translation records the hash of the original it was made
  * from: the editor reads it to mark 「改过」, and Takers of the language read it only while the original is unchanged
- * (otherwise, as where there is none, the original). A node with no name of its own on its certificate has its name.
+ * (otherwise, as where there is none, the original). Who gets a certificate does not change: only a node granting an
+ * achievement issues one, under the achievement's name unless the Sponsor names it itself (「证书上的名称」, S13t
+ * canvas 1797411966-588d), which is then translated like the node's other texts.
  */
 class SkillTranslationsIT extends TreeItSupport {
 
@@ -90,8 +92,13 @@ class SkillTranslationsIT extends TreeItSupport {
         String token = sponsorToken(sponsor);
         Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name",
             zh("茶客层级")));
+        String achievement = String.valueOf(run(AchievementProcesses.SAVE, token, body("name", zh("茶园之友"),
+            "translations", List.of(translation(null, "en", SkillTexts.NAME, "Tea field friend"))))
+            .get("achievementId"));
+        Map<String, Object> grants = zhNode(null, "expert", "高级茶客", all(passed()));
+        grants.put("achievementId", achievement);
         Map<String, Object> saved = saveDraft(token, tree, zh("茶客层级"), List.of(
-            zhNode(null, "basic", "初级茶客", all(passed())), zhNode(null, "expert", "高级茶客", all(passed()))),
+            zhNode(null, "basic", "初级茶客", all(passed())), grants),
             List.of(translation(null, "en", SkillTexts.NAME, "Tea Lover Tiers"),
                 translation("basic", "en", SkillTexts.NAME, "Tea Beginner"),
                 translation("basic", "ja", SkillTexts.NAME, "お茶の入門"),
@@ -107,8 +114,13 @@ class SkillTranslationsIT extends TreeItSupport {
         Map<String, Object> basic = editorNode(token, versionId, ids.get("basic"));
         assertThat(json(basic.get("name"))).containsEntry("zh", "初级茶客").containsEntry("en", "Tea Beginner")
             .containsEntry("ja", "お茶の入門");
-        // No name of its own on the certificate: the node's name, in the languages it is translated into.
-        assertThat(json(basic.get("certificateNames"))).containsEntry("zh", "初级茶客").containsEntry("en", "Tea Beginner");
+        // A node granting no achievement issues no certificate, as before.
+        assertThat(basic.get("certificateNames")).isNull();
+        // One granting an achievement, with no name of its own on the certificate: the achievement's name.
+        Map<String, Object> granting = editorNode(token, versionId, ids.get("expert"));
+        assertThat(json(granting.get("certificateNames"))).containsEntry("zh", "茶园之友")
+            .containsEntry("en", "Tea field friend");
+        assertThat(granting.get("certificateOwn")).isEqualTo(false);
 
         // The Sponsor renames the expert tier and writes its own certificate name, sending back what the editor read
         // (as the page does): the English name is kept but out of date (改过), and Takers no longer read it.
@@ -118,6 +130,7 @@ class SkillTranslationsIT extends TreeItSupport {
         Map<String, Object> expert = zhNode(ids.get("expert"), null, "资深茶客", all(passed()));
         expert.put("name", expertName);
         expert.put("certificateNames", zh("云岭茶舍 · 资深茶客证书"));
+        expert.put("achievementId", achievement);
         Map<String, Object> again = saveDraft(token, Map.of("treeId", tree.get("treeId"), "revision",
             saved.get("revision")), json(map.get("name")), List.of(
                 Map.of("nodeId", ids.get("basic"), "name", json(basic.get("name")), "condition", all(passed())),
@@ -128,6 +141,7 @@ class SkillTranslationsIT extends TreeItSupport {
             .containsEntry("text", "Tea Expert").containsEntry("hash", ContentLanguages.sourceHash("高级茶客"));
         assertThat(json(renamed.get("certificateNames"))).containsEntry("zh", "云岭茶舍 · 资深茶客证书")
             .containsEntry("en", "Senior Taster");
+        assertThat(renamed.get("certificateOwn")).isEqualTo(true);
         // The untouched tier keeps its translations.
         assertThat(json(editorNode(token, versionId, ids.get("basic")).get("name"))).containsEntry("en",
             "Tea Beginner");
@@ -158,10 +172,49 @@ class SkillTranslationsIT extends TreeItSupport {
             Map.of("treeId", tree.get("treeId")), "limit", 500), "ja");
         assertThat(japanese).extracting(row -> row.get("name")).containsExactlyInAnyOrder("お茶の入門", "资深茶客");
         assertThat(japanese).extracting(row -> row.get("treeName")).containsOnly("茶客层级");
-        // The certificate the version in effect issues: the node's own name and its translation.
+        // The certificate the version in effect issues: its own name and the translation.
         assertThat(String.valueOf(query("SELECT certificate_names FROM qb_tree_node WHERE tree_id = ? AND node_id = ?",
             String.valueOf(tree.get("treeId")), ids.get("expert")).getFirst().get("certificate_names")))
             .contains("云岭茶舍 · 资深茶客证书", "Senior Taster");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anEmptiedCertificateNameIsTheAchievementsAgainAndANodeGrantingNoneGetsNoOwnName() {
+        String token = sponsorToken(newSponsor(unique("s-s13t-cert")));
+        Map<String, Object> tree = run(TreeProcesses.CREATE, token, body("ownerKind", "SPONSOR", "name", zh("茶山")));
+        String achievement = String.valueOf(run(AchievementProcesses.SAVE, token, body("name", zh("普洱茶入门")))
+            .get("achievementId"));
+        Map<String, Object> grants = zhNode(null, "a", "普洱", all(passed()));
+        grants.put("achievementId", achievement);
+        grants.put("certificateNames", zh("云岭茶舍 · 普洱证书"));
+        Map<String, Object> plain = zhNode(null, "b", "滇红", all(passed()));
+        // A node granting no achievement has no certificate name to translate: refused, nothing saved.
+        Map<String, Object> refusedInput = new LinkedHashMap<>();
+        refusedInput.put("treeId", tree.get("treeId"));
+        refusedInput.put("baseRevision", tree.get("revision"));
+        refusedInput.put("name", zh("茶山"));
+        refusedInput.put("nodes", List.of(grants, plain));
+        refusedInput.put("translations", List.of(translation("b", "en", SkillTexts.CERTIFICATE, "No")));
+        assertThat(refused(TreeProcesses.SAVE, token, refusedInput, 422)).isNotNull();
+        Map<String, Object> saved = saveDraft(token, tree, zh("茶山"), List.of(grants, plain), List.of());
+        Map<String, String> ids = (Map<String, String>) saved.get("nodeIds");
+        String versionId = String.valueOf(saved.get("versionId"));
+        assertThat(json(editorNode(token, versionId, ids.get("a")).get("certificateNames")))
+            .containsExactly(Map.entry("zh", "云岭茶舍 · 普洱证书"));
+        // The node granting none keeps what the editor sends back, as before, and it is not its own name.
+        assertThat(editorNode(token, versionId, ids.get("b")).get("certificateOwn")).isEqualTo(false);
+
+        // Emptied: the achievement's name again.
+        Map<String, Object> emptied = zhNode(ids.get("a"), null, "普洱", all(passed()));
+        emptied.put("achievementId", achievement);
+        emptied.put("certificateNames", zh(""));
+        saveDraft(token, Map.of("treeId", tree.get("treeId"), "revision", saved.get("revision")), zh("茶山"),
+            List.of(emptied, Map.of("nodeId", ids.get("b"), "name", zh("滇红"), "condition", all(passed()))),
+            List.of());
+        Map<String, Object> read = editorNode(token, versionId, ids.get("a"));
+        assertThat(json(read.get("certificateNames"))).containsExactly(Map.entry("zh", "普洱茶入门"));
+        assertThat(read.get("certificateOwn")).isEqualTo(false);
     }
 
     @Test

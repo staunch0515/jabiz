@@ -2,7 +2,7 @@ import { addMessages } from '@jabiz/client'
 import { SPONSOR } from '../messages'
 
 /**
- * The texts of the skill maps and achievements in another language (boards S13t, S13bt; canvas 1797405637-bf39) and
+ * The texts of the skill maps and achievements in another language (boards S13t, S13bt; canvas 1797405637-bf39, S13t 1797411966-588d) and
  * the editors' notes on the originals; part of the Sponsor app's namespace `sponsor`. The words the quiz's translation
  * view has too (「还没译」「改过」「English不用改」, the line of how far the language is) are its `translate.*`.
  * `{{name}}` is a language's own name ("English"), `{{language}}` / `{{base}}` the names in the page's language.
@@ -37,8 +37,9 @@ const en = {
     scopePending: ' ({{subject}}: {{count}})',
     scopeAll: ' ({{count}})',
     certificate: 'Name on the certificate',
-    certificateHintLayer: 'Leave empty to use the layer’s name',
-    certificateHintNode: 'Leave empty to use the node’s name',
+    certificateHint: 'Empty: the achievement name, “{{name}}”',
+    grants: '{{title}} · grants “{{achievement}}”',
+    grantsNone: '{{title}} · grants no achievement, no certificate name',
     saveFailed: 'Not saved: {{reason}}',
     or: ' or ',
     previewCertificate: 'Certificate',
@@ -75,8 +76,9 @@ const zh: typeof en = {
     scopePending: '（{{subject}} {{count}} 处）',
     scopeAll: '（{{count}} 处）',
     certificate: '证书上的名称',
-    certificateHintLayer: '空着就用这一层的名称',
-    certificateHintNode: '空着就用这个点的名称',
+    certificateHint: '空着就用成就名称「{{name}}」',
+    grants: '{{title}} · 颁成就「{{achievement}}」',
+    grantsNone: '{{title}} · 不颁成就，没有证书名',
     saveFailed: '没存上：{{reason}}',
     or: '或',
     previewCertificate: '证书',
@@ -113,8 +115,9 @@ const ja: typeof en = {
     scopePending: '（{{subject}} {{count}} 件）',
     scopeAll: '（{{count}} 件）',
     certificate: '証明書に載せる名前',
-    certificateHintLayer: '空のままなら、この層の名前を使います',
-    certificateHintNode: '空のままなら、この点の名前を使います',
+    certificateHint: '空のままなら実績の名前「{{name}}」',
+    grants: '{{title}} · 実績「{{achievement}}」を授与',
+    grantsNone: '{{title}} · 実績を授与しないので証明書の名前はありません',
     saveFailed: '保存されませんでした：{{reason}}',
     or: 'や',
     previewCertificate: '証明書',
