@@ -76,6 +76,8 @@ public final class DirectSponsors {
         approved.put("approvedAt", ctx.opTime());
         approved.put("revision", BigDecimal.valueOf(2));
         ctx.changes().update(QbAccounts.SPONSOR, id, 1, approved);
+        // The administrators' search follows the onboarding (SponsorSearch); the caller checked there is none yet.
+        SponsorSearch.put(ctx, true, userId, id, company, (String) pending.get("contactName"), SponsorStatus.APPROVED);
 
         Map<String, Object> assignment = new LinkedHashMap<>();
         assignment.put("userId", userId);

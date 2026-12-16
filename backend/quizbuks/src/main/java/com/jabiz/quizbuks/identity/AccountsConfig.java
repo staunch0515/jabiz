@@ -265,6 +265,24 @@ public class AccountsConfig {
         return ProfileProcesses.save();
     }
 
+    /** The administrators' search for a Sponsor (SponsorSearch): written by the onboarding's processes only. */
+    @Bean
+    EntityDefinition qbSponsorSearchEntity() {
+        return SponsorSearch.ENTITY;
+    }
+
+    @Bean
+    DatasetDefinition qbSponsorSearchDataset() {
+        return DatasetDefinition.define(SponsorSearch.DEFAULT_DATASET, d -> d
+            .targetEntityType(SponsorSearch.SEARCH)
+            .asDefault()
+            .permissions(QbPermissions.ADMIN_USERS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
+            .policy(p -> p.processOnlyWrites())
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef))
+            // An operator's session finds its own Sponsors only, as it reads their onboardings (D64).
+            .scope(OperatorScopes.of(SponsorSearch.SEARCH)));
+    }
+
     /** Q119h: the application's draft (board S5), its two datasets and its save. */
     @Bean
     EntityDefinition qbSponsorApplicationDraftEntity() {
