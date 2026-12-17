@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
+import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, searchHome, taker, untilLive } from './play'
 import { SECOND_VIDEO_FILE, VIDEO_FILE, videoServer } from './video-server'
@@ -690,7 +691,10 @@ test.describe('the video mode under a finger (boards ⑤b, ⑤c)', () => {
     await expect(current.getByTestId('shorts-keys')).toHaveAttribute('data-hidden', 'true')
     await finger.drag(4, { from: 200, steps: 2 })
     await expect(current.getByTestId('shorts-keys')).not.toHaveAttribute('data-hidden')
-    // A drag that starts on a key turns the page and does not press it.
+    // A drag that starts on a key turns the page and does not press it. Measured once the page has slid in (300 ms) and
+    // the keys have faded in: read while it is still sliding, the key's place is below where it comes to rest, and the
+    // finger lands on the progress bar beneath it, which seeks instead of turning (`data-no-swipe`, as it should).
+    await animationsSettled(page)
     const start = (await current.getByTestId('shorts-start').boundingBox())!
     await finger.drag(300, { from: Math.round(start.y + start.height / 2) })
     await expect(current).toHaveAttribute('data-publication', first)
