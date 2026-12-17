@@ -46,7 +46,9 @@ test('boards S5bi and S33i at 390 and 1280 px (three languages, package 2)', asy
   await page.getByTestId('apply-company').fill('云岭茶舍')
   await page.getByTestId('apply-website').fill('https://yunling-tea.example')
   await expect(page.getByTestId('apply-company-untranslated')).not.toBeChecked()
-  await expect(page.getByTestId('apply-company-hint')).toHaveText('用哪种语言填都行。提交时 AI 补上另外两种语言，标「AI」，'
+  // The hint is behind the ⓘ after the field's name (S0i): it shows on focus.
+  await page.getByTestId('apply-company-hint').focus()
+  await expect(page.getByTestId('apply-company-hint-bubble')).toHaveText('用哪种语言填都行。提交时 AI 补上另外两种语言，标「AI」，'
     + '和这个一起给运营商审核；通过后在「云岭茶舍 › 公开主页」里看和改。')
   await expectAccessible(page, 'S5bi')
   for (const width of [390, 1280]) await at(page, width, 'S5bi', 'S5bi-OnboardFormI18n')

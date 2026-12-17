@@ -14,6 +14,7 @@ import { placementMessages } from './placementMessages'
 import { currencySign, groupedPrice, moved, quizzesOf, shownParts } from './ProductsPage'
 import { QuizProductsPanel } from './QuizProductsPanel'
 import { readMyProducts } from './api'
+import { tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -156,6 +157,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     // S29b-4: the handle is the board's "⋮⋮" (two columns of dots) at its size, not a faint 16 px mark.
     expect(within(rows[0]).getByTestId('product-drag').querySelector('svg')).toHaveClass('size-5')
     expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 50')
+    // 4277: the count's ⓘ is named by the count, not by the page.
+    expect(screen.getByTestId('products-drag-note')).toHaveAccessibleName(
+      `About: ${screen.getByTestId('products-count').textContent}`)
     // Q119v (S29b): no row of the Sponsor's own pages above the products (approved Q119v plan, A25).
     expect(screen.queryByRole('navigation', { name: 'Your Sponsor pages' })).toBeNull()
     expect(screen.queryByTestId('page-tab-page')).toBeNull()
@@ -194,9 +198,9 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
       expect(within(within(panel).getByTestId('product-image-row')).getByTestId('product-name')).toBeInTheDocument()
       const pair = within(panel).getByTestId('product-price-code')
       expect(pair).toHaveClass('grid-cols-2')
-      // Board S29b: the pair sits under 名称, beside the image; the hint points at the switch above (R4).
+      // Board S29b: the pair sits under 名称, beside the image; 简介's ⓘ points at the switch above (4277).
       expect(within(panel).getByTestId('product-image-row')).toContainElement(pair)
-      expect(panel).toHaveTextContent('with the language switch above')
+      expect(tipText('product-description-hint', panel)).toContain('with the language switch above')
       expect(within(pair).getByTestId('product-price')).toBeInTheDocument()
       expect(within(pair).getByTestId('product-code')).toBeInTheDocument()
     } finally {
@@ -281,7 +285,10 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     window.history.replaceState(null, '', '/company/products')
     render(<App />)
     await waitFor(() => expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 2'))
-    expect(screen.getByTestId('product-add')).toBeDisabled()
+    expect(screen.getByTestId('product-add')).toHaveAttribute('aria-disabled', 'true')
+    // Said beside the disabled button, directly (a blocking hint, not an ⓘ).
+    expect(screen.getByTestId('products-full')).toHaveTextContent('Up to 2 · full')
+    expect(screen.getByTestId('product-add')).toHaveAccessibleDescription('Up to 2 · full')
     await expectAccessible()
     expect(calls('QB_PRODUCT_PLACEMENT_SET')).toEqual([])
   })
@@ -292,7 +299,8 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     render(<App />)
     expect(await screen.findAllByTestId('product')).toHaveLength(2)
     await waitFor(() => expect(screen.getByTestId('products-count')).toHaveTextContent('2 products'))
-    expect(screen.getByTestId('product-add')).toBeEnabled()
+    expect(screen.getByTestId('product-add')).not.toHaveAttribute('aria-disabled')
+    expect(screen.queryByTestId('products-full')).not.toBeInTheDocument()
   })
 
   it('are read a page at a time, all of them', async () => {

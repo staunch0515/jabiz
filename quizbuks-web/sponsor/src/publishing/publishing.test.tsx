@@ -7,7 +7,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import { DRAFT_SECTIONS, type DraftSection } from './sections'
 import { PUBLICATIONS_QUERY, shareLink } from './paths'
+import { publishingEn, publishingJa, publishingZh } from './messages'
 import '../messages'
+import { eventually, fieldTipText, tipText } from '../test/infoTips'
 
 // The QR code (Q21) is drawn by `qrcode`; jsdom has no canvas, so the drawing is mocked and the files are checked.
 vi.mock('qrcode', () => ({ default: {
@@ -679,7 +681,7 @@ describe('the preview (Q34b)', () => {
       expect(screen.queryByTestId('preview-prev')).toBeNull()
       const options = () => within(screen.getByTestId('preview-frame')).getAllByTestId('preview-option')
       expect(options()[0]).not.toHaveAttribute('data-correct')
-      await userEvent.click(screen.getByRole('checkbox', { name: 'Mark the right answers (Takers do not see this)' }))
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Mark the right answers' }))
       expect(options().map((o) => o.dataset.correct)).toEqual(['true', 'false'])
       expect(options()[0]).toHaveTextContent('Right')
       const texts = within(screen.getByTestId('preview-sources')).getAllByTestId('preview-source')
@@ -899,8 +901,15 @@ describe('the publication wizard', () => {
     window.history.replaceState(null, '', '/publications/p1?section=name')
     render(<App />)
     const field = await screen.findByTestId('publication-cover')
-    expect(screen.getByTestId('publication-cover-hint'))
-      .toHaveTextContent("shown on the home card and the start page. When empty, the quiz's cover is used.")
+    // S11 (4277): the file's limits, what the cover is for and where Takers see it, behind the ⓘ after 「封面」.
+    expect(field).not.toHaveTextContent('JPEG')
+    const coverTip = tipText('publication-cover-hint')
+    expect(coverTip).toMatch(/^JPEG/)
+    expect(coverTip).toContain("shown on the home card and the start page. When empty, the quiz's cover is used.")
+    expect(coverTip).toContain('Takers see this:')
+    // 名称: its limit and where Takers see it in one ⓘ; nothing under the field.
+    expect(screen.queryByTestId('shown-at-publicationName')).toBeNull()
+    expect(fieldTipText(screen.getByTestId('publication-name'))).toContain('Takers see this:')
     expect(within(field).queryByTestId('publication-cover-current')).toBeNull()
     await userEvent.upload(within(field).getByTestId('publication-cover-upload'),
       new File(['x'], 'My photo.png', { type: 'image/png' }))
@@ -1037,10 +1046,11 @@ describe('the publication wizard', () => {
     window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
     const pick = await screen.findByTestId('publication-pick-count')
-    await waitFor(() => expect(pick).toHaveAccessibleDescription(/4 questions/))
+    // S0i: the hint is behind the ⓘ after the field's name.
+    await eventually(() => expect(fieldTipText(pick)).toMatch(/4 questions/))
     await userEvent.type(pick, '3')
     // Three one-point questions of four: the pass mark is asked up to 3, not the version's 4.
-    await waitFor(() => expect(screen.getByTestId('publication-pass-score')).toHaveAccessibleDescription(/\(3\)/))
+    await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: 3, passScore: 2 })
@@ -1060,11 +1070,11 @@ describe('the publication wizard', () => {
     // One of the six has no difficulty: said before submitting.
     expect(await screen.findByTestId('publication-difficulty-unset')).toHaveTextContent('1 questions')
     const easy = screen.getByRole('textbox', { name: 'Easy questions' })
-    await waitFor(() => expect(easy).toHaveAccessibleDescription('The version has 2.'))
+    await eventually(() => expect(fieldTipText(easy)).toBe('The version has 2.'))
     await userEvent.type(easy, '2')
     await userEvent.type(screen.getByRole('textbox', { name: 'Hard questions' }), '1')
     expect(screen.getByTestId('publication-quota-total')).toHaveTextContent('3 questions per Taker')
-    await waitFor(() => expect(screen.getByTestId('publication-pass-score')).toHaveAccessibleDescription(/\(3\)/))
+    await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
     expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ pickCount: null,
@@ -1087,7 +1097,7 @@ describe('the publication wizard', () => {
     window.history.replaceState(null, '', '/publications/p1?section=reward')
     render(<App />)
     const fee = await screen.findByTestId('publication-entry-fee')
-    expect(fee).toHaveAccessibleDescription(/not refunded/)
+    expect(fieldTipText(fee)).toMatch(/not refunded/)
     await userEvent.type(fee, '30')
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
@@ -1382,7 +1392,7 @@ describe('the reward method (Q22)', () => {
     const prizeName = await screen.findByTestId('publication-prize-name')
     expect(prizeName).toHaveAttribute('maxlength', '40')
     expect(prizeName).toBeRequired()
-    expect(screen.getByText('The name takers see on the home page, e.g. A tasting pack of old-tree pu-erh')).toBeInTheDocument()
+    expect(fieldTipText(prizeName)).toBe('The name takers see on the home page, e.g. A tasting pack of old-tree pu-erh')
     await userEvent.type(prizeName, ' A coffee ')
     await userEvent.type(await screen.findByTestId('publication-redeem'), 'A coffee at our counter')
     await next()
@@ -1554,7 +1564,7 @@ describe('digital prizes (Q33)', () => {
     await userEvent.type(screen.getByTestId('publication-digital-description'), 'A month of streaming')
     const content = screen.getByTestId('publication-digital-content')
     expect(content).toHaveAttribute('autocomplete', 'off')
-    expect(content).toHaveAccessibleDescription(/never shown again/)
+    expect(fieldTipText(content)).toMatch(/never shown again/)
     await userEvent.type(content, 'STREAM-2026')
     await expectAccessible()
     await next()
@@ -1564,6 +1574,61 @@ describe('digital prizes (Q33)', () => {
     await openSection('check')
     expect(await recapRow('reward')).toHaveTextContent('Digital prize')
     expect(await reserveRow('yours')).toHaveTextContent('You send the prize yourself')
+  })
+
+  it('names the reward fields as decided 2026-12-16: the prize name, an optional how-to-use, where to collect', async () => {
+    const field = (m: typeof publishingEn) => m.publishing.field
+    expect([publishingZh, publishingJa, publishingEn].map((m) => [field(m).prizeName, field(m).digitalDescription,
+      field(m).redeemDescription])).toEqual([['奖品名称', '使用说明（选填）', '领取地点与说明'],
+      ['賞品名', '使い方（任意）', '受け取り場所と説明'], ['Prize name', 'How to use (optional)', 'Where to collect and details']])
+    expect(publishingZh.publishing.field.digitalDescriptionHint).toBe('怎么使用、有效期、使用限制（最多 {{max}} 个字符）。学者在答题前看到；'
+      + '获奖者与码一起看到。不填则只显示奖品名称。')
+    expect(publishingZh.publishing.field.redeemDescriptionHint).toBe('在哪里、何时领取，以及使用限制（最多 {{max}} 个字符）。学者在答题前看到。')
+    expect(publishingZh.publishing.field.digitalContent).toBe('每位获奖者得到的码或链接')
+
+    // A digital prize saved with its name and no how-to-use text: nothing is asked of it, it is sent as none.
+    const { processCalls } = server({ methods: 'DIGITAL_PRIZE', processes: { QB_PUBLICATION_SAVE: [saved(4)] },
+      publication: { ...DRAFT, rewardMethod: 'DIGITAL_PRIZE', digitalDelivery: 'SPONSOR_SENT', digitalDescription: null,
+        prizeName: 'Streaming month' } })
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
+    render(<App />)
+    const description = await screen.findByTestId('publication-digital-description')
+    expect(description).toHaveValue('')
+    expect(description).not.toBeRequired()
+    expect(screen.getByLabelText('How to use (optional)')).toBe(description)
+    // S0i: its hint is behind the ⓘ after its name.
+    expect(fieldTipText(description)).toMatch(/Left blank, only the prize name is shown/)
+    // S11r: the prize name is marked required (* after the label, hidden from readers: the control is required).
+    const prizeName = screen.getByTestId('publication-prize-name')
+    expect(prizeName).toBeRequired()
+    expect(prizeName).toHaveAccessibleName('Prize name')
+    expect(document.querySelectorAll('[data-testid$="-prize-name-required"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-testid$="-digital-description-required"]')).toHaveLength(0)
+    expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
+    await changeAndRevert()
+    await saveNow()
+    await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_PUBLICATION_SAVE')[0]).toMatchObject({ rewardMethod: 'DIGITAL_PRIZE',
+      prizeName: 'Streaming month', digitalDescription: null })
+    expect(screen.queryByText(/required/i)).toBeNull()
+  })
+
+  it('marks where to collect a prize required and says why (S11r)', async () => {
+    server({ methods: 'OFFLINE_REDEEM', publication: { ...DRAFT, rewardMethod: 'OFFLINE_REDEEM', prizeName: 'Tea pack',
+      redeemDescription: '' } })
+    window.history.replaceState(null, '', '/publications/p1?section=reward')
+    render(<App />)
+    const redeem = await screen.findByTestId('publication-redeem')
+    expect(redeem).toBeRequired()
+    expect(redeem).toHaveAccessibleName('Where to collect and details')
+    // S0i: the hint and why it is required are behind the ⓘ after its name.
+    const tip = fieldTipText(redeem)
+    // Board 4277 (S11): one paragraph, the length and where Takers read it, then why it is required.
+    expect(tip).toBe('Where and when to collect it, and any limits on its use (up to 500 characters). Takers read this '
+      + 'before answering. It is collected in person, so where must be written: this field is required.')
+    expect(document.querySelectorAll('[data-testid$="-redeem-required"]')).toHaveLength(1)
+    expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
+    expect(publishingZh.publishing.field.redeemDescriptionNote).toBe('现场领取必须写地点，所以这一栏必填。')
   })
 
   it('leaves the sealed content alone when nothing is typed, and asks the days of a prize the Sponsor sends', async () => {

@@ -63,6 +63,8 @@ public final class QbAi {
      * (CompanyNameJobs); it names no quiz and the platform pays for it.
      */
     public static final String KIND_COMPANY_NAME = "COMPANY_NAME";
+    /** S13t, S13bt: a Sponsor's map's or achievements' texts in another language; it names no quiz. */
+    public static final String KIND_SKILL_TEXTS = "SKILL_TEXTS";
 
     /**
      * Whether a job of {@code kind} is one the platform starts and pays for in a Sponsor's name (the company name's,
@@ -125,7 +127,8 @@ public final class QbAi {
         eb.field("fromSiteDraftId", f -> f.physicalColumn("from_site_draft_id").immutable(true).processOnly().asText(36));
         eb.field("kind", f -> f.physicalColumn("kind").immutable(true).required(true).processOnly()
             .asCode(KIND_DICTIONARY, KIND_QUESTIONS, KIND_COVER, KIND_TRANSLATION,
-                KIND_PUBLICATION_TEXTS, KIND_TRANSLATION_CHECK, KIND_SITE_PROFILE, KIND_COMPANY_NAME));
+                KIND_PUBLICATION_TEXTS, KIND_TRANSLATION_CHECK, KIND_SITE_PROFILE, KIND_COMPANY_NAME,
+                KIND_SKILL_TEXTS));
         // What was asked, as canonical JSON: the count, difficulty, language and materials (not their text).
         eb.field("params", f -> f.physicalColumn("params").immutable(true).required(true).processOnly()
             .asText(2_000));

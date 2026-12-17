@@ -41,6 +41,7 @@ import { ImagesList, MaterialsInLanguage, useHashes, useReadyJob, useTranslation
   type ImageRow } from './TranslationsPanel'
 import './editorMessages'
 import './translateMessages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /**
  * The quiz editor while another language is shown (board S9t, QuizEditTranslate, canvas MoDRs 1796781074-7c80): only
@@ -272,6 +273,25 @@ function PairRow({ pair, questionNo }: { pair: Pair; questionNo: number | null }
 }
 
 /** The names a sentence uses: the base's and the language's in the page's language, and the language's own. */
+/**
+ * Decision 1 (aced): where the products' translations are written, behind an ⓘ after the editor's title while another
+ * language is open (the sentence was under the outline on S9t).
+ */
+export function TranslateTitleTip({ title }: { title: string }) {
+  const { t } = useTranslation(SPONSOR)
+  const editing = useEditorLanguage()
+  const sponsor = useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor })
+  const language = editing?.current ?? editing?.base
+  const names = useNames(language ?? 'zh')
+  if (!editing || !language || language === editing.base) return null
+  const company = sponsor.data?.company?.trim() || t('shell.areas.company')
+  return (
+    <InfoTip label={title} testId="translate-elsewhere">
+      {tidy(t('translate.elsewhere', { language: names.language, company }))}
+    </InfoTip>
+  )
+}
+
 function useNames(language: ContentLanguage) {
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
@@ -402,15 +422,19 @@ function FoldedRow({ sectionKey, name, summary, action, onOpen, testId }: { sect
 }
 
 /** A part open: its name in the language, a line, and its body. */
-function OpenSection({ sectionKey, title, line, children }: { sectionKey: string; title: string; line?: ReactNode
+function OpenSection({ sectionKey, title, line, tip, children }: { sectionKey: string; title: string; line?: ReactNode
+  /** S0i: what the section is about, behind an ⓘ after its title. */
+  tip?: ReactNode
   children: ReactNode }) {
   return (
     <section id={`section-${sectionKey}`} data-testid={`editor-section-${sectionKey}`} data-open="true"
       aria-labelledby={`section-${sectionKey}-title`}
       className="bg-card border-primary flex scroll-mt-24 flex-col gap-3.5 rounded-2xl border-2 p-5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-        <h2 id={`section-${sectionKey}-title`} data-testid={`tab-${sectionKey}`}
-          className="flex-1 text-xl font-extrabold">{title}</h2>
+        <h2 className="flex flex-1 items-center text-xl font-extrabold" data-testid={`tab-${sectionKey}`}>
+          <span id={`section-${sectionKey}-title`}>{title}</span>
+          {tip && <InfoTip label={title} testId={`translate-${sectionKey}-tip`}>{tip}</InfoTip>}
+        </h2>
         {line && <span className="text-muted-foreground text-sm" data-testid={`line-${sectionKey}`}>{line}</span>}
       </div>
       {children}
@@ -446,7 +470,6 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
   const kindLabel = useKindLabel()
   const { quiz, materials } = draft
   const progress = useTranslationProgress(draft).data?.find((p) => p.language === language)
-  const sponsor = useQuery({ queryKey: SPONSOR_QUERY, queryFn: readMySponsor })
   const job = useAiTranslationJob(quiz.quizId).data ?? null
   const sentence = (key: string, values: Record<string, unknown>) => tidy(t(key, values))
 
@@ -541,7 +564,6 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
   const others = [switcher?.base ?? quiz.language, ...(switcher?.languages ?? [])
     .filter((l) => l !== language && l !== (switcher?.base ?? quiz.language) && (switcher?.left[l] ?? 0) === 0)]
     .map((l) => tQb(`languages.${l}`))
-  const company = sponsor.data?.company?.trim() || t('shell.areas.company')
 
   const shownNo = store.focused !== null && rows.some((row) => row.no === store.focused) ? store.focused
     : (rows.find((row) => pendingNos.includes(row.no)) ?? rows[0])?.no ?? null
@@ -586,11 +608,6 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
               </p>
             )}
             {rows.map((row) => <QuestionTable key={row.questionId} row={row} />)}
-            <p className="text-muted-foreground text-sm leading-relaxed" data-testid="translate-limits">
-              {t('translate.limits', { stem: LIMITS.stem.toLocaleString(i18n.language),
-                option: LIMITS.option.toLocaleString(i18n.language),
-                explanation: LIMITS.explanation.toLocaleString(i18n.language) })}
-            </p>
             {pages > 1 && (
               <nav aria-label={t('bank.pages')} className="flex flex-wrap items-center gap-2" data-testid="translations-pages">
                 <Button variant="outline" size="sm" disabled={page === 0} data-testid="translations-previous"
@@ -631,9 +648,6 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
       <aside className="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--qb-sticky-top,4rem)+1rem)]">
         <SectionOutline sections={sections} open={open} onOpen={(key) => onOpen(key as TranslateSection)}
           label={t('translate.outline', { name: names.name })} />
-        <p className="text-muted-foreground px-3 text-sm leading-relaxed" data-testid="translate-elsewhere">
-          {sentence('translate.elsewhere', { language: names.language, company })}
-        </p>
         {left > 0 && (
           <p className="text-warning px-3 text-sm leading-relaxed" data-testid="translate-left-out">
             {sentence('translate.leftOut', { name: names.name, count: left, no: quiz.latestVersionNo + 1,
@@ -670,7 +684,11 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
         {sections.map((section) => open === section.key ? (
           <OpenSection key={section.key} sectionKey={section.key}
             title={t('translate.section', { section: section.title, name: names.name })}
-            line={section.key === 'questions' ? questionsLine : undefined}>
+            line={section.key === 'questions' ? questionsLine : undefined}
+            // S0i (S9t): the length limits and when a text is saved, behind the 「题目 · English」 ⓘ.
+            tip={section.key === 'questions' ? t('translate.limits', { stem: LIMITS.stem.toLocaleString(i18n.language),
+              option: LIMITS.option.toLocaleString(i18n.language),
+              explanation: LIMITS.explanation.toLocaleString(i18n.language) }) : undefined}>
             {body(section.key)}
           </OpenSection>
         ) : (

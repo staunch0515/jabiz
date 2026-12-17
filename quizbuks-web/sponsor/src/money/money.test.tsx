@@ -8,6 +8,7 @@ import { emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { ledgerFiltersOf, ledgerParams, monthsUpTo, periodOf, previousMonth, searchOf } from './api'
 import { formatSigned, formatYen } from './format'
 import { MONEY_MESSAGES } from './messages'
+import { eventually, tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -194,6 +195,10 @@ describe('the accounts (boards S25–28)', () => {
     expect(within(fee).getByTestId('money-card-fee-amount')).toHaveTextContent('¥ 96,000')
     expect(within(fee).getByTestId('money-card-fee-reserved')).toHaveTextContent('为发布预留¥ 3,000')
     expect(within(fee).getByTestId('money-card-fee-unpaid')).toHaveTextContent('未付账单无')
+    // Money (8199): a line's name never wraps; its value takes the rest of the line, on the right, and wraps there.
+    const reserved = within(fee).getByTestId('money-card-fee-reserved')
+    expect(reserved.querySelector('dt')).toHaveClass('shrink-0', 'whitespace-nowrap')
+    expect(reserved.querySelector('dd')).toHaveClass('min-w-0', 'flex-1', 'text-end')
     // Only the board's three lines, whatever else the account holds.
     expect(within(fee).getAllByRole('term').map((term) => term.textContent)).toEqual(['其中赠送额度', '为发布预留', '未付账单'])
     expect(within(fee).queryByTestId('money-card-fee-from-operator')).toBeNull()
@@ -480,7 +485,8 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     server({ months, autoPay: true })
     open('/money/accounts')
     const bills = await screen.findByTestId('money-bills')
-    await waitFor(() => expect(bills).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付'))
+    // S0i (Money): when bills come is behind the ⓘ after 「账单」.
+    await eventually(() => expect(tipText('money-bills-hint', bills)).toBe('上个月的费用结算完后开出（每月 2 日起）；平台费账户里有钱时自动付'))
     const on = await within(bills).findAllByTestId('money-bill')
     expect(within(on[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付 · 自动$/)
     cleanup()
@@ -491,9 +497,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     expect(within(off[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(off[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(off[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
-    const hint = screen.getByTestId('money-bills')
-    expect(hint).toHaveTextContent('上个月的费用结算完后开出（每月 2 日起）')
-    expect(hint).not.toHaveTextContent('自动付')
+    expect(tipText('money-bills-hint')).toBe('上个月的费用结算完后开出（每月 2 日起）')
   })
 
   it("download the month's statement as kept, issued by the server", async () => {

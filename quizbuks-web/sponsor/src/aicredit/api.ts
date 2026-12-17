@@ -21,6 +21,7 @@ export const AI_CREDIT_PROCESS = {
   questionsQuote: 'QB_AI_QUESTIONS_QUOTE',
   translateQuote: 'QB_AI_TRANSLATE_QUOTE',
   publicationTranslateQuote: 'QB_AI_PUBLICATION_TRANSLATE_QUOTE',
+  skillTranslateQuote: 'QB_AI_SKILL_TRANSLATE_QUOTE',
 } as const
 
 export const AI_CREDIT_TEMPLATE = {

@@ -216,6 +216,8 @@ public class SponsorErasure {
                         // Q119k: a change waiting for review, or sent back, and the reviewer's reason.
                         "changeCompany", "changeIntro", "changeIntroTranslations", "changeAvatar",
                         "changeRejectReason"),
+                    // The administrators' search row of the onboarding (an ordinary table, one row per Sponsor): deleted.
+                    ErasedEntity.delete(SponsorSearch.SEARCH, "userId", "company", "contactName"),
                     // Q119h: the application's draft (an ordinary table, one row per person): deleted.
                     ErasedEntity.delete(SponsorDrafts.DRAFT, "userId", "contactName", "company", "website", "intro",
                         "avatar"),

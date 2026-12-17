@@ -21,9 +21,26 @@ import java.util.Objects;
  * @param params    the parameters to set, by key, as written (YAML scalars)
  * @param platformMap the official platform map Takers light (㊸), with the nodes the two gates name; null when not
  *                  written
+ * @param aiNotice  the text of the AI notice the run publishes (the requester, 2026-12-16: the AI is on after a
+ *                  reset); null when not written: the run publishes {@code QB_SETUP}'s draft as it is (refused on
+ *                  production, where it is a test placeholder)
  */
 public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponsors, Map<String, Object> params,
-    PlatformMap platformMap) {
+    PlatformMap platformMap, LegalText aiNotice) {
+
+    public QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponsors, Map<String, Object> params,
+        PlatformMap platformMap) {
+        this(operators, sponsors, params, platformMap, null);
+    }
+
+    /**
+     * A legal text the run publishes, as written: its title by language, and its text by language as a Markdown file
+     * relative to the configuration's directory.
+     *
+     * @param title the title by language
+     * @param body  the path of the text's file by language
+     */
+    public record LegalText(Map<String, Object> title, Map<String, Object> body) {}
 
     /** The gate a node of the platform map is: becoming a scholar ({@code qb.tree.gate.scholar-node}). */
     public static final String GATE_SCHOLAR = "scholar";
@@ -228,8 +245,10 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
             sponsors.add(new Sponsor(i, text(s.get("operator")), text(s.get("account")), text(s.get("package")),
                 texts(s.get("rewardMethods")), publications));
         }
+        Object notice = document.get("aiNotice");
         return new QbFirstLaunchConfig(operators, sponsors, map(document.get("params")),
-            platformMap(document.get("platformMap")));
+            platformMap(document.get("platformMap")), notice instanceof Map<?, ?>
+                ? new LegalText(map(map(notice).get("title")), map(map(notice).get("body"))) : null);
     }
 
     private static PlatformMap platformMap(Object value) {

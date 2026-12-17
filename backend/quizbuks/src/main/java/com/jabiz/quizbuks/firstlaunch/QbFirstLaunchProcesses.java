@@ -41,6 +41,9 @@ import java.util.UUID;
  *       {@value #PARAM} is (these parameters {@code QB_SETUP} does not make, so there is no proposal to withdraw); a
  *       gate's node must be of a platform map Takers light that the run made, the gate quiz an operator's own Sponsor's
  *       publication, the official Sponsor a user id;</li>
+ *   <li>{@value #LEGAL}: the AI notice's draft {@code QB_SETUP} made, given the configured text (the requester,
+ *       2026-12-16: the AI is on after a reset); the next step publishes it with {@code QB_LEGAL_PUBLISH}, as an
+ *       administrator would;</li>
  *   <li>{@value #APPROVE}: every pending approval request, approved by the platform's
  *       {@code APPROVAL_FIRST_LAUNCH_DECIDE} (which refuses a request the run did not make);</li>
  *   <li>{@value #READY}: whether the graphs, pages and publications made are in effect (the run waits on it);</li>
@@ -51,7 +54,8 @@ import java.util.UUID;
  *   <li>{@value #MEMBER}: in the waiting phase, once a configured member's own roles are applied, they join the
  *       operator their lead leads (plan section 5.2; the platform's account-ready hook, run as the system).</li>
  * </ul>
- * None is open to a request: the first three, {@value #GATE} and {@value #SPONSOR} are {@code internal()}, the other two
+ * None is open to a request: the first three, {@value #GATE}, {@value #LEGAL} and {@value #SPONSOR} are
+ * {@code internal()}, the other two
  * {@code subProcessOnly()}.
  */
 public final class QbFirstLaunchProcesses {
@@ -63,6 +67,23 @@ public final class QbFirstLaunchProcesses {
     public static final String MEMBER = "QB_LAUNCH_MEMBER_ADD";
     public static final String SPONSOR = "QB_FIRST_LAUNCH_SPONSOR";
     public static final String GATE = "QB_FIRST_LAUNCH_GATE";
+    public static final String LEGAL = "QB_FIRST_LAUNCH_LEGAL";
+
+    /** The legal texts the first launch publishes: only the AI notice (the others are the operator's counsel's). */
+    static final Set<String> LEGAL_KINDS = Set.of(com.jabiz.quizbuks.messaging.QbLegal.AI_NOTICE);
+
+    /**
+     * @param kind  the legal text, one of {@link #LEGAL_KINDS}
+     * @param title its title by language; null keeps the draft's
+     * @param body  its text (Markdown) by language; null keeps the draft's
+     */
+    public record LegalInput(@NotBlank String kind, Map<String, String> title, Map<String, String> body) {}
+
+    /**
+     * @param docId    the draft
+     * @param revision its version now: the {@code baseRevision} the publication names
+     */
+    public record LegalOutput(String docId, long revision) {}
 
     /**
      * @param withdraw    the proposal {@code QB_SETUP} made of the parameter
@@ -209,6 +230,46 @@ public final class QbFirstLaunchProcesses {
                 .step("Publish it", CallProcess.<ProcessContext>of(ControlChanges.FIRST_LAUNCH_PUBLISH, 1,
                     ctx -> new ControlChanges.ChangeInput(UUID.fromString(
                         ctx.get(PROPOSED, ControlChanges.ChangeOutput.class).changeId())), PUBLISHED)));
+    }
+
+    static final String LEGAL_DRAFT = "legalDraft";
+    static final String LEGAL_WRITTEN = "legalWritten";
+
+    public static ProcessDefinition<LegalInput, LegalOutput, ProcessContext> legal() {
+        return ProcessDefinition.define(LEGAL, 1, LegalInput.class, LegalOutput.class, ProcessContext.class, pb -> pb
+            .description("First launch: the AI notice's draft given the configured text, to be published next.")
+            .permissions(QbPermissions.SETUP)
+            .internal()
+            .contextFactory(QbFirstLaunchProcesses::start)
+            .outputMapper(ctx -> ctx.get(LEGAL_WRITTEN, LegalOutput.class))
+            .step("Load the draft", QueryEntities.<ProcessContext>of(
+                com.jabiz.quizbuks.messaging.QbLegal.defaultDataset(com.jabiz.quizbuks.messaging.QbLegal.DOC),
+                ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("kind",
+                    ctx.get(INPUT, LegalInput.class).kind())).limit(1).build(), LEGAL_DRAFT))
+            .compute("Write the configured text", (metadata, ctx) -> {
+                LegalInput input = ctx.get(INPUT, LegalInput.class);
+                List<EntityInstance> drafts = list(ctx, LEGAL_DRAFT);
+                if (!LEGAL_KINDS.contains(input.kind()) || drafts.isEmpty()) {
+                    throw new com.jabiz.runtime.BusinessRuleViolationException(List.of(new com.jabiz.entity.Violation(
+                        "kind", PARAM_REFUSED, "The first launch publishes no legal text " + input.kind(),
+                        Map.of("key", input.kind()))));
+                }
+                EntityInstance draft = drafts.getFirst();
+                Map<String, Object> values = new java.util.LinkedHashMap<>();
+                if (input.title() != null) {
+                    values.put("title", input.title());
+                }
+                if (input.body() != null) {
+                    values.put("body", input.body());
+                }
+                long revision = draft.version();
+                if (!values.isEmpty()) {
+                    ctx.changes().update(com.jabiz.quizbuks.messaging.QbLegal.DOC, draft.id(), draft.version(),
+                        values);
+                    revision++;
+                }
+                ctx.put(LEGAL_WRITTEN, new LegalOutput(String.valueOf(draft.id()), revision));
+            }));
     }
 
     public static ProcessDefinition<GateInput, ControlChanges.ChangeOutput, ProcessContext> gate() {

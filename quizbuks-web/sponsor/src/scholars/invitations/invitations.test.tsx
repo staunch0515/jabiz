@@ -8,6 +8,7 @@ import { SPONSOR } from '../../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
 import { dayIn, quotaZone, sendsPerDay } from './quota'
 import { invitationsMessages } from './messages'
+import { eventually, tipText } from '../../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -181,10 +182,12 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     const page = await open()
     // The head of the area, its tabs from the frame.
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('学者')
-    expect(page).toHaveTextContent('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
+    expect(tipText('page-intro-tip')).toBe('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
 
     const left = within(page).getByRole('navigation', { name: '只给受邀的人的发布' })
-    expect(left).toHaveTextContent('发布的「谁能看、谁能答」选了「只给我邀请的人」，就在这里管它的名单。')
+    // S0i (Invites): the page's sentence is behind the ⓘ after the current tab, not above the list.
+    expect(left).not.toHaveTextContent('就在这里管它的名单')
+    expect(tipText('page-tab-tip')).toBe('发布的「谁能看、谁能答」选了「只给我邀请的人」，就在这里管它的名单。')
     const pubs = await within(left).findAllByTestId('invited-pub')
     expect(pubs.map(text)).toEqual(['高级茶客品鉴进行中 · 名单 24 人 · 4 人合格', '茶会招待：滇红品饮草稿 · 名单 12 人 · 开始后才能发'])
     // Without a choice the first one shows (a wide screen).
@@ -204,8 +207,10 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     expect(within(add).getByRole('heading', { level: 3 })).toHaveTextContent('加人')
     expect(within(add).getByRole('textbox', { name: '邮箱，一行一个' }))
       .toHaveAttribute('placeholder', '邮箱，一行一个；也可以从 Excel 整列粘贴')
-    await waitFor(() => expect(within(add).getByTestId('invite-add-note')).toHaveTextContent(
-      '加进来的先不发。点「发送邀请」时，从 info@yunling-tea.jp 给还没发过的每个人寄一封带自己链接的邮件；今天还能发 180 封。'))
+    // aced: 「今天还能发 N 封」 stays on the right of the heading's row; only the explanation is behind the ⓘ.
+    await waitFor(() => expect(within(add).getByTestId('invite-add-left')).toHaveTextContent(/^今天还能发 180 封$/))
+    expect(tipText('invite-add-note', add)).toBe(
+      '加进来的先不发。点「发送邀请」时，从 info@yunling-tea.jp 给还没发过的每个人寄一封带自己链接的邮件。')
     expect(queries('qb.sponsor.invitation-quota')).toEqual([{ day: '2026-12-02' }])
     await userEvent.type(within(add).getByTestId('invite-add-addresses'), 'kimura@example.jp\nhana.t@example.com')
     expect(within(add).getByTestId('invite-add-submit')).toHaveTextContent('加入名单 · 2')
@@ -227,7 +232,9 @@ describe('the invitation lists (Q119e, board S19b)', () => {
       ['SENT', 't.ono@example.jp发了，还没开始11月20日发出再发'],
       ['BOUNCED', 'old.addr@example.jp邮件退回11月20日 · 地址不存在删掉'],
     ])
-    expect(list).toHaveTextContent('还没开始挑战的可以删掉；开始了的留着，好对上答题记录。邮件退回的写在这里，换个地址再加。')
+    // S0i (Invites): the list's note is behind the ⓘ after the filters.
+    expect(list).not.toHaveTextContent('还没开始挑战的可以删掉')
+    expect(tipText('invite-list-note', list)).toBe('还没开始挑战的可以删掉；开始了的留着，好对上答题记录。邮件退回的写在这里，换个地址再加。')
     await expectAccessible()
     document.documentElement.classList.add('dark')
     try {
@@ -374,7 +381,7 @@ describe('the invitation lists (Q119e, board S19b)', () => {
   it('leave the quota out without the index values, and hold sending without a verified mail server', async () => {
     const { queries } = server({ mailServer: null })
     const page = await open('/scholars/invitations?publication=p1')
-    await waitFor(() => expect(within(page).getByTestId('invite-add-note')).toHaveTextContent(
+    await eventually(() => expect(tipText('invite-add-note')).toContain(
       'Once your mail server is set up, "Send invitations" mails everyone not written to before'))
     expect(within(page).getByTestId('invite-send')).toBeDisabled()
     expect(queries('qb.sponsor.invitation-quota')).toEqual([])
@@ -382,9 +389,9 @@ describe('the invitation lists (Q119e, board S19b)', () => {
     vi.restoreAllMocks()
     server()
     const again = await open('/scholars/invitations?publication=p1')
-    await waitFor(() => expect(within(again).getByTestId('invite-add-note')).toHaveTextContent(
+    await eventually(() => expect(tipText('invite-add-note', again)).toContain(
       '"Send invitations" mails everyone not written to before, from info@yunling-tea.jp, each with their own link.'))
-    expect(within(again).getByTestId('invite-add-note')).not.toHaveTextContent('today')
+    expect(tipText('invite-add-note', again)).not.toContain('today')
   })
 
   it('cannot send a draft\'s list', async () => {

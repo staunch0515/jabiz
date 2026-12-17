@@ -64,8 +64,9 @@ test.describe('the audience names the languages offered (zh)', () => {
 
     // S11: the hint, the green panel's count and the grey line under it.
     await page.goto(`/sponsor/publications/${draft.publicationId as string}?section=audience`)
-    const section = page.getByTestId('editor-section-audience')
-    await expect(section).toContainText(
+    // S0i: the hint is behind the section title's ⓘ.
+    await page.getByTestId('section-audience-tip').hover()
+    await expect(page.getByTestId('section-audience-tip-bubble')).toContainText(
       '满足下面全部条件、并且用这个发布所提供的语言的学者，首页上才看得到这个发布，也才能答。没有条件就是用这些语言的所有学者。')
     await expect(page.getByTestId('audience-count')).toContainText('现在满足条件、用中文的学者', { timeout: 30_000 })
     await expect(page.getByTestId('audience-languages-unseen'))

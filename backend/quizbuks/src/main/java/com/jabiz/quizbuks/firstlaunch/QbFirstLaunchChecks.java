@@ -73,6 +73,7 @@ public final class QbFirstLaunchChecks {
         sponsors(sections, accounts, packages, launch, production, problems);
         platformMap(sections, production, problems);
         sponsorGate(sections, production, problems);
+        aiNotice(config, sections, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         problems.addAll(switchParams(sections.params().keySet()));
         problems.addAll(proposalsLeft(sections.params().keySet()));
@@ -456,6 +457,10 @@ public final class QbFirstLaunchChecks {
         Function<String, QbPackages.Package> packages) {
         List<Problem> warnings = new ArrayList<>(warnings(config, sections));
         warnings.addAll(videos(sections, packages).warnings());
+        // Off production (where it is an error): the run publishes QB_SETUP's placeholder as the AI notice.
+        if (config.document().get("aiNotice") == null) {
+            warnings.add(new Problem("aiNotice", "aiNoticePlaceholder", null));
+        }
         return warnings;
     }
 
@@ -614,6 +619,67 @@ public final class QbFirstLaunchChecks {
      * Q124: the gate quiz of becoming a Sponsor ({@code sponsorGate: true}): at most one in the configuration, and on a
      * production system exactly one (without it the Sponsor pages would take any new address).
      */
+    /** The languages an AI notice's title and text may be written in; Japanese and English are required. */
+    static final Set<String> NOTICE_LANGUAGES = Set.of("zh", "ja", "en");
+
+    /**
+     * The AI notice the run publishes (the requester, 2026-12-16: the AI is on after a reset): its title and the files
+     * of its text in Japanese and English at least (what {@code QB_LEGAL_PUBLISH} requires), no other language, each
+     * file there, within the lengths, and not a test placeholder. Without {@code aiNotice} the run publishes
+     * {@code QB_SETUP}'s draft, a marked test placeholder: refused on production.
+     */
+    static void aiNotice(FirstLaunchConfig config, QbFirstLaunchConfig sections, boolean production,
+        List<Problem> problems) {
+        Object written = config.document().get("aiNotice");
+        if (written == null) {
+            if (production) {
+                problems.add(new Problem("aiNotice", "aiNoticeMissing", null));
+            }
+            return;
+        }
+        if (!(written instanceof Map<?, ?> fields)) {
+            problems.add(new Problem("aiNotice", "shape", Map.of("shape", "map")));
+            return;
+        }
+        fields.keySet().stream().map(String::valueOf).filter(key -> !Set.of("title", "body").contains(key))
+            .forEach(key -> problems.add(new Problem("aiNotice." + key, "unknownKey", Map.of("key", key))));
+        QbFirstLaunchConfig.LegalText notice = sections.aiNotice();
+        noticeLanguages("aiNotice.title", notice.title(), problems);
+        noticeLanguages("aiNotice.body", notice.body(), problems);
+        notice.title().forEach((language, title) -> {
+            String text = title == null ? "" : String.valueOf(title).strip();
+            if (text.length() > com.jabiz.quizbuks.messaging.QbLegal.TITLE_LENGTH
+                || text.contains(com.jabiz.quizbuks.messaging.LegalDrafts.MARKER)) {
+                problems.add(new Problem("aiNotice.title." + language, "aiNoticeText", Map.of("lang", language)));
+            }
+        });
+        notice.body().forEach((language, path) -> {
+            String file = path == null ? null : String.valueOf(path).strip();
+            if (file == null || file.isEmpty() || !config.files().exists(file)) {
+                problems.add(new Problem("aiNotice.body." + language, "aiNoticeFile", Map.of("path",
+                    String.valueOf(path))));
+                return;
+            }
+            String text = new String(config.files().read(file), java.nio.charset.StandardCharsets.UTF_8).strip();
+            if (text.isEmpty() || text.length() > com.jabiz.quizbuks.messaging.QbLegal.BODY_LENGTH
+                || text.contains(com.jabiz.quizbuks.messaging.LegalDrafts.MARKER)) {
+                problems.add(new Problem("aiNotice.body." + language, "aiNoticeText", Map.of("lang", language)));
+            }
+        });
+    }
+
+    private static void noticeLanguages(String place, Map<String, Object> written, List<Problem> problems) {
+        written.keySet().stream().filter(language -> !NOTICE_LANGUAGES.contains(language))
+            .forEach(language -> problems.add(new Problem(place + "." + language, "unknownKey",
+                Map.of("key", language))));
+        List<String> missing = com.jabiz.quizbuks.messaging.QbLegal.REQUIRED_LANGUAGES.stream()
+            .filter(language -> written.get(language) == null || String.valueOf(written.get(language)).isBlank())
+            .toList();
+        if (!missing.isEmpty()) {
+            problems.add(new Problem(place, "aiNoticeLanguages", Map.of("languages", String.join(", ", missing))));
+        }
+    }
+
     private static void sponsorGate(QbFirstLaunchConfig sections, boolean production, List<Problem> problems) {
         long gates = sections.sponsors().stream().flatMap(sponsor -> sponsor.publications().values().stream())
             .filter(QbFirstLaunchConfig.PublicationExtra::sponsorGate).count();
@@ -805,8 +871,8 @@ public final class QbFirstLaunchChecks {
         if (delivery == null || !DELIVERIES.contains(delivery)) {
             problems.add(new Problem(place + ".digitalDelivery", "digitalDelivery", null));
         }
-        if (description == null || description.isEmpty()
-            || description.length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
+        // Optional, as on the wizard (decision of 2026-12-16); only too long a one is refused.
+        if (description != null && description.length() > PublishingLimits.REDEEM_DESCRIPTION_LENGTH) {
             problems.add(new Problem(place + ".digitalDescription", "digitalDescription",
                 Map.of("max", PublishingLimits.REDEEM_DESCRIPTION_LENGTH)));
         }
