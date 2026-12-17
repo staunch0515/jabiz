@@ -250,10 +250,9 @@ describe('benefit partners (S20–S23)', () => {
     const { container } = wrap(<BenefitsListPage filter="catalog" search="" />)
     const offer = await screen.findByTestId('benefit-offer')
     const strip = screen.getByTestId('benefit-access')
-    expect(strip).toHaveTextContent('发起方之间互相提供商品、服务、数字产品，买来当作给学者的奖品。价格你们直接谈、直接付款，平台只记录采购。')
-    expect(within(strip).getByText('价格你们直接谈、直接付款').tagName).toBe('STRONG')
-    // At 390 the text takes the whole line; the roles go under it.
-    expect(within(strip).getByTestId('benefit-access-intro')).toHaveClass('max-sm:basis-full')
+    // Decision 1 (aced): the white box's sentence is behind the ⓘ after the head's name (CompanyLayout); the roles stay.
+    expect(strip).not.toHaveTextContent('发起方之间互相提供商品')
+    expect(within(strip).queryByTestId('benefit-access-intro')).toBeNull()
     const roles = await within(strip).findAllByTestId('benefit-access-row')
     // Buying first, as drawn; the closed role names the node to light.
     expect(roles.map((r) => r.getAttribute('data-certification'))).toEqual(['BENEFIT_SPONSOR', 'BENEFIT_PROVIDER'])

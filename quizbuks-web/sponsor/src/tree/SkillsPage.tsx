@@ -30,6 +30,7 @@ import { howOf } from '../achievements/how'
 import { useMapVersions } from '../achievements/mapVersions'
 import './messages'
 import './skillMessages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 import './translateMessages'
 import '../qb/tree/messages'
 import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
@@ -40,7 +41,6 @@ import {
   withTranslation, type TextField,
 } from './texts'
 import { Shown, TranslateBoard, type Part, type SavedTranslation } from './TranslateBoard'
-import { Tip } from './Tip'
 import { withNode } from './draft'
 
 export const MAPS_QUERY = ['qb', 'sponsor-maps'] as const
@@ -465,8 +465,8 @@ function MapForm({ map, tabs, mapPanel, effect, initial, selectedNode, onSelectN
         {/* S13t at 390: the switch is a full row; its ⓘ goes to the row below. */}
         <span className="flex flex-wrap items-center gap-y-1 max-md:w-full" data-testid="skill-language">
           <LanguageSwitch fill className="max-md:basis-full" />
-          <Tip label={t('editorLanguage.label')} testId="skill-language-tip">
-            {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, company)))}</Tip>
+          <InfoTip label={t('editorLanguage.label')} testId="skill-language-tip">
+            {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, company)))}</InfoTip>
         </span>
         <span className="text-muted-foreground text-sm" data-testid="skill-status">
           {parts.join(' · ')}{save.isPending && <> · {t('skills.status.saving')}</>}
@@ -575,13 +575,14 @@ function KindHead({ kind, disabled, onChange }: { kind: MapKind; disabled: boole
   return (
     <div className="flex flex-col gap-1.5" data-testid="skill-kind-head">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold" id="skill-kind-label">{t('skills.kindHead.label')}</span>
+        <WithTip label={t('skills.kindHead.label')} tip={t('skills.kindHead.hint')} testId="skill-kind-tip">
+          <span className="text-sm font-bold" id="skill-kind-label">{t('skills.kindHead.label')}</span>
+        </WithTip>
         <SegmentedControl<MapKind> aria-labelledby="skill-kind-label" value={kind} data-testid="skill-kind"
           className="[--segmented-item-radius:9999px] [--segmented-radius:9999px]"
           options={MAP_KINDS.map((value) => ({ value, label: t(`skills.kinds.${value}`), disabled }))}
           onChange={onChange} />
       </div>
-      <span className="text-muted-foreground text-[13px] leading-relaxed">{t('skills.kindHead.hint')}</span>
     </div>
   )
 }

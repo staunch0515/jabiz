@@ -8,6 +8,7 @@ import App from '../App'
 import '../messages'
 import { contentEn, contentJa, contentZh } from './messages'
 import { shellMessages } from '../shell/messages'
+import { tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -1329,8 +1330,10 @@ describe('the quiz\'s other languages (Q73a)', () => {
       expect(within(outline).getByTestId('preview-screen-q2')).toHaveTextContent('Changed · no explanation')
       expect(within(outline).getByTestId('preview-screen-q2')).not.toHaveTextContent('1 without an explanation')
       expect(within(outline).getByTestId('preview-screen-materials')).toHaveTextContent('Materials: 1 link')
-      expect(within(outline).getByTestId('preview-shuffled'))
-        .toHaveTextContent("Each Taker gets the questions in an order of their own; here they are in the quiz's order.")
+      // Decision 1 (aced): the sentence on the order is behind the page title's ⓘ, not under the outline.
+      expect(within(outline).queryByTestId('preview-shuffled')).toBeNull()
+      expect(tipText('preview-shuffled'))
+        .toBe("Each Taker gets the questions in an order of their own; here they are in the quiz's order.")
       // A draft has no publication: no reward to show.
       const gaps = screen.getByTestId('preview-gaps')
       expect(gaps).toHaveAttribute('data-count', '6')
@@ -1735,8 +1738,10 @@ describe('the question bank (F-S6b)', () => {
     expect(screen.getByTestId('questions-count')).toHaveTextContent('1 question without an explanation yet')
     await userEvent.click(screen.getByTestId('question-add'))
     const dialog = await screen.findByTestId('question-editor')
-    expect(within(dialog).getByTestId('question-explanation')).toHaveAccessibleName(
-      'Explanation Takers see it under "Answers explained" after answering')
+    // S0i (QuizEdit): the field is named 「解析」 alone; its hint is behind the ⓘ after the name.
+    expect(within(dialog).getByTestId('question-explanation')).toHaveAccessibleName('Explanation')
+    expect(tipText('question-explanation-hint', dialog)).toBe('Takers see it under "Answers explained" after answering')
+    expect(within(dialog).getByTestId('question-options-hint')).toHaveAccessibleName('About: Options')
     await userEvent.type(within(dialog).getByTestId('question-stem'), 'Which is a bean?')
     const texts = within(dialog).getAllByTestId('option-text')
     await userEvent.type(texts[0], 'Rock')

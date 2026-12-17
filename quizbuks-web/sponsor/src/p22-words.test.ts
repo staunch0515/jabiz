@@ -39,7 +39,7 @@ describe('points per question (S9, S11, S12, S14)', () => {
 describe('English', () => {
   it('has no Chinese brackets or full-width signs (S12 「···」, the library\'s ＋ Tag)', () => {
     expect(t('en')('publishing.detail.frozen')).toBe(
-      'Once submitted, the content no longer changes. To change it, copy it into a new publication from the "···" menu.')
+      'Once submitted, the content no longer changes. To change it, copy it into a new publication from the "<0>···</0>" menu.')
     expect(t('en')('assets.library.panel.addTag')).toBe('+ Tag')
   })
 

@@ -5,6 +5,7 @@ import { SPONSOR } from '../messages'
 import { sameWord, selectable, topicName, TOPIC_LIMITS } from '../qb/topics'
 import type { TopicChanges } from '../publishing/api'
 import { AddTopics, TopicChip, useTopicList } from './TopicParts'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** A publication's topics as its changes make them of its version's (backend `TopicRules.effective`). */
 export function effectiveTopics(version: Pick<VersionRow, 'topics' | 'customTopics'> | null | undefined,
@@ -39,9 +40,13 @@ export function PublicationTopicsField({ version, changes, onChange, disabled }:
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((each) => each !== value) : [...list, value]
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border p-4" data-testid="publication-topics">
-      <legend className="px-1 text-sm font-medium">{t('topics.title')}</legend>
-      <p className="text-muted-foreground text-sm">{t('topics.publicationHint', { max })}</p>
+    // S11 (4277): the box's introduction is behind an ⓘ after its name; the group is named by the name alone.
+    <fieldset aria-labelledby={`${id}-legend`} className="flex flex-col gap-3 rounded-lg border p-4"
+      data-testid="publication-topics">
+      <legend className="flex items-center px-1 text-sm font-medium">
+        <span id={`${id}-legend`}>{t('topics.title')}</span>
+        <InfoTip label={t('topics.title')} testId="publication-topics-hint">{t('topics.publicationHint', { max })}</InfoTip>
+      </legend>
       <p className="text-muted-foreground text-xs" data-testid="publication-topics-count">
         {t('topics.count', { count: effective.codes.length + effective.custom.length, max })}</p>
       <ul className="flex flex-wrap gap-2" aria-label={t('topics.title')}>

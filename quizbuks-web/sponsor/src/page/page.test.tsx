@@ -11,6 +11,7 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { pageEn, pageJa, pageZh } from './messages'
 import { s33En, s33Ja, s33Q119k, s33Zh } from './s33Messages'
 import { SPONSOR_PAGE_PATH, SponsorPagePage } from './SponsorPageEditor'
+import { tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -144,7 +145,10 @@ describe('the public page (Q119g, board S33)', () => {
     // The line: where the page stands, then the link and its QR code.
     const status = await screen.findByTestId('sponsor-page-status')
     expect(status).toHaveAttribute('data-status', 'PUBLISHED')
-    expect(status).toHaveTextContent('已发布，改了立即生效；名字、标志、简介要先经运营商审核。')
+    // 8199: a 「已发布」 tag; what changes do is in the title's ⓘ (company.test).
+    expect(status).toHaveTextContent(/^已发布$/)
+    expect(within(status).getByTestId('sponsor-page-state')).toHaveTextContent('已发布')
+    expect(within(status).getByTestId('sponsor-page-state')).toHaveClass('bg-qb-desk-ok', 'text-qb-desk-ok-foreground')
     expect(screen.getByTestId('sponsor-page-copy')).toHaveTextContent('复制主页链接')
     expect(screen.getByTestId('sponsor-page-qr')).toHaveTextContent('二维码')
     expect(screen.queryByTestId('sponsor-page-submit')).toBeNull()
@@ -276,7 +280,10 @@ describe('the public page (Q119g, board S33)', () => {
     renderPage()
     await userEvent.type(await screen.findByTestId('s33-headline'), '!')
     // The tagline is saved at once, beside fields that are reviewed: it says so, like the other sections.
-    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(tipText('s33-basics-footer')).toContain('保存后立即生效。')
+    // 4277: 放弃改动 · 保存 ⓘ: the ⓘ follows the main button.
+    expect(screen.getByTestId('s33-discard').nextElementSibling).toBe(screen.getByTestId('s33-save'))
+    expect(screen.getByTestId('s33-save').nextElementSibling).toBe(screen.getByTestId('s33-basics-footer'))
     expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
     expect(screen.getByTestId('s33-save')).toHaveTextContent('保存')
     expect(screen.getByTestId('s33-save')).not.toHaveTextContent('提交审核')
@@ -291,9 +298,9 @@ describe('the public page (Q119g, board S33)', () => {
     renderPage()
     await userEvent.type(await screen.findByTestId('s33-headline'), '!')
     await userEvent.type(screen.getByTestId('s33-company'), ' Co')
-    expect(screen.getByTestId('s33-basics-footer'))
-      .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
-    expect(screen.getByTestId('s33-basics-footer')).not.toHaveTextContent('保存后立即生效')
+    expect(tipText('s33-basics-footer'))
+      .toContain('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+    expect(tipText('s33-basics-footer')).not.toContain('保存后立即生效')
     expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
     expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
   })
@@ -331,7 +338,7 @@ describe('the public page (Q119g, board S33)', () => {
     expect(screen.getByTestId('s33-basics-open-apply')).toHaveAttribute('href', '/company/basics')
     expect(screen.queryByTestId('s33-company')).toBeNull()
     expect(screen.queryByTestId('s33-basics-footer')).toBeNull()
-    expect(screen.getByTestId('sponsor-page-status')).toHaveTextContent('reviewed by your operator first')
+    expect(screen.getByTestId('sponsor-page-status')).not.toHaveTextContent('reviewed by your operator first')
     await expectAccessible()
   })
 
@@ -428,8 +435,8 @@ describe('the public page (Q119g, board S33)', () => {
       expect(screen.queryByTestId('s33-footer')).toBeNull()
       await userEvent.type(screen.getByTestId('s33-company'), ' Co')
       expect(screen.getByTestId('s33-discard')).toHaveTextContent('放弃改动')
-      expect(screen.getByTestId('s33-basics-footer'))
-        .toHaveTextContent('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
+      expect(tipText('s33-basics-footer'))
+      .toContain('提交后，学者照旧看到现在的版本，审核通过才换上新的（一般一个工作日）。')
       expect(screen.getByTestId('s33-save')).toHaveTextContent('提交审核')
       // Takers keep the approved name meanwhile, and so does the preview.
       expect(within(screen.getByTestId('s33-preview')).getByTestId('s33-preview-company')).toHaveTextContent('Acme Bakery')
@@ -469,7 +476,7 @@ describe('the public page (Q119g, board S33)', () => {
       .toHaveTextContent('茶山的照片 · 1600×600，学者在主页顶上看到'))
     await userEvent.click(screen.getByTestId('tab-website'))
     // The other sections take effect at once, and say so.
-    expect(screen.getByTestId('s33-basics-footer')).toHaveTextContent('保存后立即生效。')
+    expect(tipText('s33-basics-footer')).toContain('保存后立即生效。')
     expect(screen.getByTestId('s33-social-add')).toHaveTextContent('＋ 加一个账号')
     await userEvent.click(screen.getByTestId('s33-social-add'))
     await userEvent.type(screen.getByTestId('s33-social-handle'), '@acme_bakery')

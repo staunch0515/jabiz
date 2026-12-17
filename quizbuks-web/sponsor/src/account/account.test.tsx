@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { deviceKey, deviceWhen } from './devices'
+import { eventually, tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -117,8 +118,8 @@ describe('the account and its security (S38)', () => {
   it('has the board\'s head, outline and groups in order', async () => {
     const { page } = await openAccount()
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('账户与安全')
-    await waitFor(() => expect(screen.getByTestId('account-description'))
-      .toHaveTextContent('你本人（林小满）的登录账户。和云岭茶舍的资料分开'))
+    await eventually(() => expect(tipText('account-description'))
+      .toContain('你本人（林小满）的登录账户。和云岭茶舍的资料分开'))
     await screen.findByTestId('account-deletion-section')
     // The Sponsor entry's waiting period, from the server (platform D88).
     expect(screen.getByTestId('account-deletion-hint')).toHaveTextContent(

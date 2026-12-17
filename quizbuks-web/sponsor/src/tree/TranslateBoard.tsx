@@ -18,7 +18,7 @@ import type { ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
 import { problemText } from '../qb/problems'
 import { MAX_LENGTH, stateOf, useHashes, type PlaceState, type StoredText, type TextField } from './texts'
-import { Tip } from './Tip'
+import { InfoTip } from '../infotip/InfoTip'
 import '../content/editorMessages'
 import '../content/translateMessages'
 import '../ai/messages'
@@ -244,7 +244,7 @@ export function TranslateBoard({ mode, base, language, company, parts, subject, 
         {isSelected && (
           <h3 className="hidden items-center text-xl font-extrabold lg:flex">
             {tidy(t('translate.section', { section: part.short ?? part.title, name }))}
-            <Tip label={tidy(t('translate.section', { section: part.short ?? part.title, name }))}>{limitsTip}</Tip>
+            <InfoTip label={tidy(t('translate.section', { section: part.short ?? part.title, name }))}>{limitsTip}</InfoTip>
           </h3>
         )}
         {body}
@@ -303,8 +303,8 @@ export function TranslateBoard({ mode, base, language, company, parts, subject, 
             {/* S13t, S13bt at 390: the short 「差 N」. */}
             {missing + stale > 0 && <span className="lg:hidden" data-testid="skill-translate-line-short">
               {' · '}{t('skillTexts.lineLeft', { count: missing + stale })}</span>}
-            <Tip label={tidy(t('translate.lineHead', { name }))}>
-              {tidy(t('skillTexts.lineTip', { name, base: baseName }))}</Tip>
+            <InfoTip label={tidy(t('translate.lineHead', { name }))}>
+              {tidy(t('skillTexts.lineTip', { name, base: baseName }))}</InfoTip>
           </p>
           <div role="group" aria-label={t('translate.filter')} className="flex gap-1.5">
             {(['all', 'pending'] as const).map((value) => (
@@ -357,7 +357,7 @@ export function TranslateBoard({ mode, base, language, company, parts, subject, 
         {mode === 'achievements' && (
           <h3 className="flex items-center text-xl font-extrabold">
             {tidy(t('translate.section', { section: t('skillTexts.achievements'), name }))}
-            <Tip label={t('skillTexts.achievements')}>{limitsTip}</Tip>
+            <InfoTip label={t('skillTexts.achievements')}>{limitsTip}</InfoTip>
           </h3>
         )}
         {foldedMap && (

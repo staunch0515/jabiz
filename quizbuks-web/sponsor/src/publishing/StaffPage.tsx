@@ -27,6 +27,7 @@ import { Link } from '../qb/router'
 import { prizesDonePath } from '../shell/paths'
 import { addStaff, findStaff, readStaff, removeStaff, type StaffCandidate, type StaffMember } from './api'
 import './s34s35Messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 export const STAFF_PATH = profilePath('staff')
 export const STAFF_QUERY = ['qb', 'staff'] as const
@@ -101,11 +102,16 @@ function StaffList() {
       aria-busy={staff.isPending || undefined} data-testid="staff-list">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b px-5 py-4">
         {staff.isSuccess ? (
-          <h2 id="staff-list-title" className="text-lg font-extrabold" data-testid="staff-count">
-            {t(count === 1 ? 's34.count.one' : 's34.count.many', { count })}
+          <h2 id="staff-list-title" className="flex items-center text-lg font-extrabold">
+            <span data-testid="staff-count">{t(count === 1 ? 's34.count.one' : 's34.count.many', { count })}</span>
+            {/* S0i and decision 2 (12-16): what staff do, and the card 「店员能做的」, behind one ⓘ after the count. */}
+            <InfoTip label={t(count === 1 ? 's34.count.one' : 's34.count.many', { count })} testId="staff-can">
+              {t('s34.countLine')}
+              <span className="mt-1.5 block font-bold">{t('s34.can.title')}</span>
+              {t('s34.can.do')}{t('s34.can.not')}
+            </InfoTip>
           </h2>
         ) : <Skeleton className="h-5 w-24" />}
-        <p className="text-muted-foreground text-[13px]">{t('s34.countLine')}</p>
       </div>
       {staff.isPending && (
         <div className="flex flex-col divide-y" data-testid="staff-loading">
@@ -134,11 +140,6 @@ function StaffList() {
           {staff.data.map((member) => <StaffRow key={member.userId} member={member} language={i18n.language} />)}
         </ul>
       )}
-      <div className="bg-muted/50 flex flex-col gap-1 border-t px-5 py-4 text-sm" data-testid="staff-can">
-        <h3 className="font-bold">{t('s34.can.title')}</h3>
-        <p>{t('s34.can.do')}</p>
-        <p>{t('s34.can.not')}</p>
-      </div>
     </section>
   )
 }
@@ -238,17 +239,23 @@ function AddStaff() {
   return (
     <section className="bg-card border-primary flex flex-col gap-4 rounded-xl border-2 p-5"
       aria-labelledby="staff-add-title" data-testid="staff-add">
-      <h2 id="staff-add-title" className="text-lg font-extrabold">{t('s34.add.title')}</h2>
-      <ol className="flex list-decimal flex-col gap-2 ps-5 text-sm" data-testid="staff-steps">
-        <li>{t('s34.add.steps.install')}</li>
-        <li>{t('s34.add.steps.account')}</li>
-        <li>{t('s34.add.steps.paste')}</li>
-      </ol>
+      {/* Decision 2 (12-16): the three steps behind an ⓘ after the title, still numbered. */}
+      <h2 id="staff-add-title" className="flex items-center text-lg font-extrabold">{t('s34.add.title')}
+        <InfoTip label={t('s34.add.title')} testId="staff-steps">
+          <ol className="flex list-decimal flex-col gap-1 ps-4">
+            <li>{t('s34.add.steps.install')}</li>
+            <li>{t('s34.add.steps.account')}</li>
+            <li>{t('s34.add.steps.paste')}</li>
+          </ol>
+        </InfoTip>
+      </h2>
       <form onSubmit={submit} className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-user`}>{t('s34.add.label')}</Label>
+        <WithTip label={t('s34.add.label')} tip={t('s34.add.note')} testId="staff-note">
+          <Label htmlFor={`${id}-user`}>{t('s34.add.label')}</Label>
+        </WithTip>
         <div className="flex gap-2">
           <Input id={`${id}-user`} value={text} maxLength={ID_LENGTH} autoComplete="off" spellCheck={false}
-            aria-describedby={`${id}-note`} className="min-w-0 flex-1 font-mono" data-testid="staff-id"
+            className="min-w-0 flex-1 font-mono" data-testid="staff-id"
             placeholder={STAFF_CODE_EXAMPLE}
             onChange={(event) => {
               setText(event.target.value)
@@ -285,7 +292,6 @@ function AddStaff() {
           )}
         </div>
       )}
-      <p id={`${id}-note`} className="text-muted-foreground text-[13px]" data-testid="staff-note">{t('s34.add.note')}</p>
     </section>
   )
 }

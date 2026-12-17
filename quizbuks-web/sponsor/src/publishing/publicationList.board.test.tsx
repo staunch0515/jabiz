@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import App from '../App'
 import { missingItems } from './missing'
 import '../messages'
+import { tipText } from '../test/infoTips'
 
 /**
  * Q119p: the publication list as board S10 draws it (canvas MoDRs v30), in Chinese: the rows of each state, the
@@ -144,7 +145,9 @@ describe('board S10 发布列表', () => {
     const posted = server()
     window.history.replaceState(null, '', '/publications')
     await act(async () => { render(<App />) })
-    expect(await screen.findByText('把知识问答的一个版本放给学者答，定好时间、奖励和谁能答。')).toBeInTheDocument()
+    // S0i (Publications): the page's intro is behind the ⓘ after 「发布」.
+    expect(tipText(await screen.findByTestId('page-intro-tip').then(() => 'page-intro-tip')))
+      .toBe('把知识问答的一个版本放给学者答，定好时间、奖励和谁能答。')
     expect(screen.getByTestId('publication-search')).toHaveAttribute('placeholder', '搜索发布或知识问答')
     // 新建发布 is in the head, at the right of the head's buttons (on a phone too: not a floating button).
     const newButton = screen.getByTestId('new-publication')

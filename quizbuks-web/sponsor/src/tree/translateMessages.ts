@@ -9,7 +9,6 @@ import { SPONSOR } from '../messages'
  */
 const en = {
   skillTexts: {
-    tipLabel: 'About: {{label}}',
     switchTip: 'The originals are in the language of {{company}} ({{base}}) and do not follow the interface: with the interface in {{others}}, what you write under “{{baseName}} · main” is still {{base}}. {{otherLanguages}} are written only in their own language.',
     lineTip: 'Where a text is not done (not translated yet, or its original changed and it was not looked at again), Takers choosing {{name}} see the {{base}} original. Each text is used once translated, without waiting for the rest; achievements and certificates too.',
     mapLimits: 'Each text is at most as long as the original may be (name {{name}}, description {{description}} characters). Changes are saved to draft v{{n}} and take effect with it once reviewed; a text counts as translated only once it is filled in and the original has not changed since.',
@@ -49,7 +48,6 @@ const en = {
 
 const zh: typeof en = {
   skillTexts: {
-    tipLabel: '说明：{{label}}',
     switchTip: '原文用{{company}}的语言（{{base}}），不随界面语言变：界面换成 {{others}}，在「{{baseName}} · 主」里写的仍是{{base}}。{{otherLanguages}}只在各自的语言里写。',
     lineTip: '没译好的地方（还没译，或原文改过还没看），选 {{name}} 的学者看到{{base}}原文。译好一处用一处，不用等全部译完；成就和证书也一样。',
     mapLimits: '每处至多同原文的字数上限（名称 {{name}} 字、说明 {{description}} 字）。改了自动存进第 {{n}} 版草稿，提交审核后随这一版生效；只有填了、而且原文没再改过的，才算译好。',
@@ -89,7 +87,6 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   skillTexts: {
-    tipLabel: '説明：{{label}}',
     switchTip: '原文は{{company}}の言語（{{base}}）で、画面の言語に合わせて変わりません。画面を {{others}} に切り替えても、「{{baseName}} · メイン」に書くのは{{base}}のままです。{{otherLanguages}}はそれぞれの言語で書きます。',
     lineTip: '訳し終えていない所（まだ訳していない、または原文が変わってまだ見ていない）は、{{name}} を選んだテイカーに{{base}}の原文が表示されます。訳した所から使われ、全部を訳し終えるのを待ちません。実績と証明書も同じです。',
     mapLimits: '各所の長さは原文と同じ上限までです（名前 {{name}} 字、説明 {{description}} 字）。変更は第 {{n}} 版の下書きに自動で保存され、審査を経てこの版とともに反映されます。入力済みで、その後原文が変わっていないものだけが訳し終えたものになります。',

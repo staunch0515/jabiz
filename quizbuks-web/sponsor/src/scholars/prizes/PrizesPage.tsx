@@ -28,7 +28,7 @@ export function PrizesPage({ filter, handledBy }: {
           <PrizeQueue filter={filter} />
           <DoneToday handledBy={handledBy} />
         </section>
-        <CounterAside filter={filter} />
+        <CounterAside />
       </div>
     </section>
   )

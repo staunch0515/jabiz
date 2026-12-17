@@ -26,7 +26,7 @@ import { MaterialsPanel } from './MaterialsPanel'
 import { draftQuery, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
 import { QuestionsPanel, type ShownQuestion, useQuestionSummary } from './QuestionsPanel'
 import { LanguagesForm, useLanguagesLeft } from './TranslationsPanel'
-import { TranslateEditor, tidy, type TranslateSection } from './TranslateView'
+import { TranslateEditor, TranslateTitleTip, tidy, type TranslateSection } from './TranslateView'
 import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
 import { SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
 import type { Draft } from './api'
@@ -181,7 +181,10 @@ export function QuizEditorPage({ quizId }: { quizId: string }) {
           }
           title={
             <span className="flex flex-wrap items-center gap-2">
-              <span data-testid="editor-title">{quiz.title}</span>
+              <span className="inline-flex items-center">
+                <span data-testid="editor-title">{quiz.title}</span>
+                <TranslateTitleTip title={quiz.title} />
+              </span>
               {quiz.kind === 'SURVEY' && <Badge variant="secondary" data-testid="editor-survey">{t('quizzes.kinds.SURVEY')}</Badge>}
               {/* S-2 (board S9): the state is a tag beside the title. */}
               <Badge variant="secondary" className="rounded-full font-sans text-sm" data-testid="editor-state"

@@ -24,7 +24,7 @@ export function InvitedPublications({ publications, currentId, loading }: {
   const n = (value: number) => value.toLocaleString(i18n.language)
   return (
     <nav aria-label={t('invitationsPage.publications')} className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
-      <p className="text-muted-foreground text-[13px] leading-relaxed">{t('invitationsPage.intro')}</p>
+      {/* S0i: the introduction is behind the ⓘ after the tab 「邀请名单」 (AreaPageHeader's tabTip). */}
       {loading ? (
         [0, 1].map((i) => (
           <div key={i} className="flex flex-col gap-2 rounded-xl border px-3.5 py-3">

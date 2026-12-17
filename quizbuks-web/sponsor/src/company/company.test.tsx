@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
+import { eventually, tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -147,6 +148,18 @@ afterEach(async () => {
   await changeLanguage('en')
 })
 
+describe('the title\'s ⓘ on the public page and the benefits (8199)', () => {
+  it('holds the tab\'s introduction as its second paragraph, after the tab\'s name', async () => {
+    await changeLanguage('zh')
+    server({ products: [PRODUCT], staff: [STAFF], mailServer: MAIL, methods: 'PLATFORM', benefits: true })
+    window.history.replaceState(null, '', '/company/page')
+    render(<App />)
+    expect(await screen.findByTestId('company-name')).toHaveTextContent('Acme Bakery')
+    await eventually(() => expect(tipText('company-description')).toMatch(
+      /替你做事的人。公开主页：学者在 App 里看到的Acme Bakery：每个知识问答上的名字、标志、简介，和你的主页。改了立即生效；名字、标志、简介要先经运营商审核。$/))
+  })
+})
+
 describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
   it('shows the head, the five tabs, the four cards, the reward methods and the package as drawn', async () => {
     await changeLanguage('zh')
@@ -158,8 +171,10 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     // (Q125c took 挑战与成就 away).
     expect(await screen.findByTestId('company-name')).toHaveTextContent('Acme Bakery')
     expect(await screen.findByTestId('company-verified')).toHaveTextContent('已实名认证 · acme.example')
-    expect(screen.getByTestId('company-description')).toHaveTextContent('Acme Bakery在')
-    expect(screen.getByTestId('company-description')).toHaveTextContent('的一切：学者看到的、平台审核的、替你做事的人。')
+    expect(tipText('company-description')).toContain('Acme Bakery在')
+    expect(tipText('company-description')).toContain('的一切：学者看到的、平台审核的、替你做事的人。')
+    // 8199: only the public page and the benefits add their tab's paragraph.
+    expect(tipText('company-description')).not.toContain('公开主页：')
     const row = screen.getByRole('navigation', { name: '发起方的页面' })
     await waitFor(() => expect(within(row).getAllByRole('link').map((link) => link.textContent)).toEqual(['公开主页',
       '发起方资料', '店员', '合作权益', '邮件服务器']))
@@ -169,7 +184,9 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     const review = screen.getByTestId('company-review')
     expect(within(review).getByRole('heading')).toHaveTextContent('发起方审核')
     expect(within(review).getByTestId('company-review-status')).toHaveTextContent('已通过')
-    expect(review).toHaveTextContent('每一位发起方都经平台审核，通过后才能发布知识问答。')
+    // S0i (Company): what each card is for is behind the ⓘ after its title.
+    expect(review).not.toHaveTextContent('每一位发起方都经平台审核')
+    expect(tipText('company-review-what', review)).toBe('每一位发起方都经平台审核，通过后才能发布知识问答。')
     expect(within(review).getByTestId('company-review-rows-at')).toHaveTextContent('通过于10月14日')
     expect(within(review).getByTestId('company-review-rows-what')).toHaveTextContent('审核的内容公司名、简介、标志（在「公开主页」里改）')
     // 企业实名认证
@@ -190,18 +207,20 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     // 设置进度: all six in the board's order.
     const setup = screen.getByTestId('company-setup')
     await waitFor(() => expect(within(setup).getByTestId('company-setup-count')).toHaveTextContent('6 / 6'))
-    expect(setup).toHaveTextContent('都做完了。下次打开这张卡就不再显示。')
+    // Decision 8 (aced): 「都做完了…」 is behind the ⓘ after 「设置进度」.
+    expect(setup).not.toHaveTextContent('都做完了')
+    expect(tipText('company-setup-what', setup)).toBe('都做完了。下次打开这张卡就不再显示。')
     expect(within(setup).getAllByRole('term').map((term) => term.textContent?.replace(/已完成|未完成/, '')))
       .toEqual(['发起方审核', '公开主页', '商品', '店员', '企业实名认证', '邮件服务器'])
     expect(within(setup).getByTestId('company-setup-rows-products')).toHaveTextContent('1 件')
     expect(within(setup).getByTestId('company-setup-rows-staff')).toHaveTextContent('1 位')
     expect(within(setup).getByTestId('company-setup-rows-mailServer')).toHaveTextContent('已验证（发邀请要用）')
-    expect(operator).toHaveTextContent('运营商审核你的发布和主页，开通奖励方式和功能，回答你的问题。由你答「成为发起方」时扫的码决定，不能改。')
+    expect(tipText('company-operator-what', operator)).toBe('运营商审核你的发布和主页，开通奖励方式和功能，回答你的问题。由你答「成为发起方」时扫的码决定，不能改。')
     // 奖励方式与功能 (Q125): the seven items in the board's order, each with its state.
     const methods = screen.getByTestId('company-methods')
     expect(within(methods).getByRole('heading')).toHaveTextContent('奖励方式与功能')
-    expect(within(methods).getByTestId('company-methods-how'))
-      .toHaveTextContent('在这里申请开通，由Kanto Partners审核；一般一个工作日，结果也寄邮件给你')
+    expect(tipText('company-methods-how', methods))
+      .toContain('在这里申请开通，由Kanto Partners审核；一般一个工作日，结果也寄邮件给你')
     expect(await within(methods).findAllByRole('listitem').then((items) => items.map((item) =>
       item.getAttribute('data-testid')))).toEqual(['company-method-PLATFORM', 'company-method-OFFLINE_REDEEM',
       'company-method-DIGITAL_PRIZE', 'company-method-SPONSOR_CASH', 'company-method-BENEFIT_SPONSOR',
@@ -233,8 +252,9 @@ describe('the Sponsor\'s own pages (Q119g, boards S30–S32)', () => {
     expect(methods).not.toHaveTextContent('挑战')
     // 发起方资料包
     const pack = screen.getByTestId('company-pack')
-    expect(pack).toHaveTextContent('把公开主页、商品、邮件服务器的设置存成一个文件（不含密码）；换账号或让 AI 照你的官网写好后再导入。')
-    expect(within(pack).getAllByRole('button').map((button) => button.textContent)).toEqual(['导出', '导入', '给 AI 的提示词'])
+    expect(tipText('company-pack-what', pack)).toBe('把公开主页、商品、邮件服务器的设置存成一个文件（不含密码）；换账号或让 AI 照你的官网写好后再导入。')
+    expect(within(pack).getAllByRole('button').filter((button) => button.dataset.slot !== 'info-tip')
+      .map((button) => button.textContent)).toEqual(['导出', '导入', '给 AI 的提示词'])
     await expectAccessible()
     document.documentElement.classList.add('dark')
     await expectAccessible()
@@ -358,7 +378,9 @@ describe('奖励方式与功能 (Q125, boards S30–32)', () => {
     expect(within(form).getByTestId('company-apply-now')).toHaveTextContent(
       '现在每次最多 3,000 学分（1 学分 = ¥1），12月11日由运营商定的。新的上限也由运营商定；审核期间照旧按 3,000 付。')
     expect(within(form).getByText('想改成每次最多（学分，可不填）')).toBeInTheDocument()
-    expect(within(form).getByText('给运营商参考；可以比现在多，也可以比现在少。')).toBeInTheDocument()
+    // S0i (CashLimit): the hint is behind the ⓘ after the field's name.
+    expect(within(form).queryByText('给运营商参考；可以比现在多，也可以比现在少。')).toBeNull()
+    expect(tipText('company-apply-wanted-hint', form)).toBe('给运营商参考；可以比现在多，也可以比现在少。')
     // No box of the rules read: they were read when cash was applied for.
     expect(within(form).queryByTestId('company-apply-read')).toBeNull()
     expect(within(form).queryByTestId('company-apply-rules')).toBeNull()

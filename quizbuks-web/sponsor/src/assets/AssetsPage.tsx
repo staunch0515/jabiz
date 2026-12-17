@@ -73,6 +73,7 @@ import './libraryMessages'
 import './messages'
 import { ASSET_STATS_QUERY, formatBytes, readAssetStats, readUsage, USAGE_QUERY, type AssetStats } from './usage'
 import { Bar, Loading, RowsPlaceholder } from '../shell/Placeholder'
+import { InfoTip, tipFreeAutoFocus } from '../infotip/InfoTip'
 
 const ALL = '*'
 
@@ -481,9 +482,14 @@ function PlacesList({ asset }: { asset: Asset }) {
   }
   return (
     <section className="flex flex-col gap-2" aria-labelledby={`uses-${asset.assetId}`} data-testid="asset-uses">
-      <h3 id={`uses-${asset.assetId}`} className="text-sm font-bold">
-        {uses.data && uses.data.length === 0 ? t('assets.library.panel.unused')
-          : t('assets.library.panel.usedIn', { count: uses.data?.length ?? 0 })}
+      <h3 className="flex items-center text-sm font-bold">
+        <span id={`uses-${asset.assetId}`}>{uses.data && uses.data.length === 0 ? t('assets.library.panel.unused')
+          : t('assets.library.panel.usedIn', { count: uses.data?.length ?? 0 })}</span>
+        {/* S0i: how a use is a copy, behind an ⓘ after 「用在 N 处」. */}
+        {uses.data && uses.data.length > 0 && (
+          <InfoTip label={t('assets.library.panel.usedIn', { count: uses.data.length })} testId="asset-uses-footnote">
+            {t('assets.library.panel.footnote')}</InfoTip>
+        )}
       </h3>
       {uses.isPending && <div aria-busy="true" className="flex flex-col gap-2">
         <Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-3/5" /></div>}
@@ -507,9 +513,6 @@ function PlacesList({ asset }: { asset: Asset }) {
             )
           })}
         </ul>
-      )}
-      {uses.data && uses.data.length > 0 && (
-        <p className="text-muted-foreground text-xs" data-testid="asset-uses-footnote">{t('assets.library.panel.footnote')}</p>
       )}
     </section>
   )
@@ -578,7 +581,7 @@ function LedgerDialog({ asset, share, sharedVideoIds, onClose }: { asset: Asset;
   })
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-3xl" data-testid="asset-ledger-dialog">
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} className="sm:max-w-3xl" data-testid="asset-ledger-dialog">
         <DialogHeader>
           <DialogTitle>{t('assets.library.panel.ledgerTitle', { name: asset.name })}</DialogTitle>
           <DialogDescription>
@@ -669,7 +672,7 @@ export function CollectDialog({ onClose, onCollected }: { onClose: () => void; o
   const all = list.length > 0 && chosen.size === list.length
   return (
     <Dialog open onOpenChange={(open) => !open && !collect.isPending && onClose()}>
-      <DialogContent className="sm:max-w-2xl" data-testid="asset-collect-dialog">
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} className="sm:max-w-2xl" data-testid="asset-collect-dialog">
         <DialogHeader>
           <DialogTitle>{t('assets.collectDialog.title')}</DialogTitle>
           <DialogDescription>{t('assets.collectDialog.intro')}</DialogDescription>
