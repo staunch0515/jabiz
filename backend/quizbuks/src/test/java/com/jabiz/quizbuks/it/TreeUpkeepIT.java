@@ -290,6 +290,33 @@ class TreeUpkeepIT extends TreeItSupport {
             TreeUpkeep.reminderSource(submitted.get("versionId")).equals(task.get("source_key")))).isEmpty();
     }
 
+    /**
+     * The three languages: the lists give the language a bound map was written in, what its names fall back to - the
+     * Sponsor's own (qb.sponsor.publications's treeOriginal, qb.sponsor.quizzes's publications' original), the
+     * platform's Chinese for a platform map (content.QbTexts.PLATFORM_ORIGINAL).
+     */
+    @Test
+    void theListsGiveTheLanguageTheBoundMapWasWrittenIn() {
+        String sponsor = newSponsorIn(unique("s-lang-map"), "ja");
+        credit(sponsor, 10_000);
+        String token = sponsorToken(sponsor);
+        Map3 map = map(sponsor);
+        String title = unique("Written basics");
+        String bound = liveBound(sponsor, title, map.treeId(), map.basics());
+        assertThat(listRow(token, bound)).containsEntry("treeOriginal", "ja");
+        Map<String, Object> quiz = items("qb.sponsor.quizzes", token, Map.of("params", Map.of("q", title + " quiz")))
+            .getFirst();
+        tools.jackson.databind.JsonNode publications = tools.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(String.valueOf(quiz.get("publications")));
+        assertThat(publications).hasSize(1);
+        assertThat(publications.get(0).get("original").asString()).isEqualTo("ja");
+
+        Gate gate = gate();
+        String lead = String.valueOf(query("SELECT publisher_id FROM qb_publication_card WHERE publication_id = "
+            + "CAST(? AS uuid)", gate.publicationId()).getFirst().get("publisher_id"));
+        assertThat(listRow(sponsorToken(lead), gate.publicationId())).containsEntry("treeOriginal", "zh");
+    }
+
     /** The publication's row of the Sponsor's list (qb.sponsor.publications). */
     private Map<String, Object> listRow(String token, String publicationId) {
         return items("qb.sponsor.publications", token, Map.of("limit", 100)).stream()

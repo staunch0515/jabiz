@@ -41,6 +41,7 @@ import { useSharedVideo } from '../sharedvideos/SharedVideoField'
 import { useGain } from '../publishing/viewSummaries'
 import { clockOf, headerLine, keepBracketsWhole, materialsScreen, runName, warnings, type LanguageGaps } from './words'
 import { Bar, Block, Loading } from '../shell/Placeholder'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** Where the preview is: a screen, and on the questions' one which question. */
 interface Place { screen: Screen; no: number }
@@ -190,7 +191,8 @@ function RewardScreen({ preview, outcome, language }: { preview: Preview; outcom
       amount: formatKudos(amount) }))
       : formatKudos(amount)
   // Package 3: the Sponsor's own names in the language previewed, else as they wrote them (their language).
-  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language, author).text
+  // A platform's node the publication is bound to: as the platform wrote it (gain.original).
+  const text = (value: Parameters<typeof pickText>[0]) => pickText(value, language, gain ? gain.original : author).text
   const nodes = gain ? gain.nodes.map(text).filter(Boolean)
     : p.nodeName ? [text(p.nodeName)] : []
   const achievements = gain?.achievements.map(text).filter(Boolean) ?? []
@@ -422,7 +424,13 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
             {t('previewPage.close')}
           </Link>
           <span className="flex flex-[1_1_360px] flex-col gap-0.5">
-            <h1 className="text-base font-extrabold">{t('previewPage.title', { name: result.title })}</h1>
+            <h1 className="flex items-center text-base font-extrabold">
+              {t('previewPage.title', { name: result.title })}
+              {/* Decision 1 (aced): the outline's sentence on the order, behind an ⓘ after the page title. */}
+              {/* 8199: on the dark head, S0i's dark ⓘ. */}
+              {preview.shuffled && <InfoTip label={t('previewPage.title', { name: result.title })} tone="dark"
+                testId="preview-shuffled">{t('previewPage.shuffled')}</InfoTip>}
+            </h1>
             <span className="text-[13px] opacity-80" data-testid="preview-line">
               {headerLine(t, result.draftState, result.changes)}
             </span>
@@ -478,11 +486,6 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
           {!survey && item('why', t('previewPage.screen.why'), place.screen === 'why', () => go('why'),
             unexplained.length > 0 ? t('previewPage.unexplained', { count: unexplained.length }) : undefined, true)}
           {item('reward', t('previewPage.screen.reward'), place.screen === 'reward', () => go('reward'))}
-          {preview.shuffled && (
-            <span className="text-muted-foreground p-2.5 text-[13px] leading-relaxed" data-testid="preview-shuffled">
-              {t('previewPage.shuffled')}
-            </span>
-          )}
         </nav>
 
         <main aria-label={place.screen === 'questions' && question ? t('previewPage.screen.question', { no: question.no })
@@ -541,6 +544,9 @@ export function PreviewPage({ target }: { target: PreviewTarget }) {
                 <Checkbox id={`${id}-correct`} checked={markCorrect} onCheckedChange={(on) => setMarkCorrect(on === true)}
                   data-testid="preview-mark-correct" />
                 <Label htmlFor={`${id}-correct`} className="font-normal">{t('previewPage.markCorrect')}</Label>
+                {/* Decision 6 (aced): 「学者看不到」 behind an ⓘ, outside the label. */}
+                <InfoTip label={t('previewPage.markCorrect')} className="-ms-1"
+                  testId="preview-mark-correct-hint">{t('previewPage.markCorrectHint')}</InfoTip>
               </div>
               {outcomes.length > 0 && (
                 <div className="flex flex-col gap-1.5">

@@ -7,6 +7,7 @@ import App from '../../App'
 import { SPONSOR } from '../../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
 import { prizesMessages } from './messages'
+import { tipItems, tipText } from '../../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -182,7 +183,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     server()
     open('/scholars/prizes')
     const rows = await screen.findAllByTestId('prize-row')
-    expect(screen.getByTestId('prizes-page')).toHaveTextContent('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
+    expect(tipText('page-intro-tip')).toBe('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
     expect(['waiting', 'cash', 'digital', 'disputes'].map((key) => screen.getByTestId(`prizes-filter-${key}`)
       .textContent)).toEqual(['等你处理 3', '现金待付 0', '电子待发 0', '有争议 0'])
     expect(screen.getByTestId('prizes-filter-waiting')).toHaveAttribute('aria-current', 'page')
@@ -207,7 +208,10 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(within(done).getByTestId('prizes-done-all')).toHaveTextContent('看全部已完成的')
 
     const counter = screen.getByTestId('counter-code')
-    expect(counter).toHaveTextContent('柜台码学者到店用 App 扫这个码领奖，扫了就算交付，不用你再确认。码每分钟换一次。')
+    // S0i (Prizes): the counter code's explanation is behind the ⓘ after 「柜台码」.
+    expect(counter).toHaveTextContent('柜台码')
+    expect(counter).not.toHaveTextContent('学者到店用 App 扫这个码领奖')
+    expect(tipText('counter-code-tip', counter)).toBe('学者到店用 App 扫这个码领奖，扫了就算交付，不用你再确认。码每分钟换一次。')
     expect(await within(counter).findByTestId('counter-code-image')).toHaveAttribute('data-link',
       `${window.location.origin}/taker/redeem/rot-key-1`)
     expect(within(counter).getByTestId('counter-fullscreen')).toHaveTextContent('全屏显示到柜台的屏幕上')
@@ -390,21 +394,41 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       await userEvent.click(paid)
       expect(paid).toHaveAttribute('aria-expanded', 'true')
       const paidPanel = within(cashRow).getByTestId('prize-paid-panel')
-      expect(paidPanel).toHaveTextContent('附注 （可不写，学者看得到）')
-      expect(paidPanel).toHaveTextContent('至多 200 字。不要写银行账号等密码类信息。')
-      expect(within(paidPanel).getByTestId('prize-panel-line').textContent).toMatch(
-        /^标了以后，王一在 \d+月\d+日前确认收到；没收到可以告诉你，你们说好后你再标一次。现金的争议平台不经手。$/)
+      // Board S15 (8199): 「可不写」 and the hint behind the ⓘ after 「附注」, 「标了以后」 after the button.
+      expect(paidPanel).not.toHaveTextContent('可不写')
+      expect(tipText('prize-paid-note-hint', cashRow)).toBe('可不写，学者看得到。至多 200 字。不要写银行账号等密码类信息。')
+      expect(tipText('prize-panel-line', cashRow)).toMatch(
+        /^标了以后，王一在 \d+月\d+日前确认收到；没收到可以告诉你，你们说好后你再标一次。现金的争议平台不经手。/)
+      // Decision 2 (aced): the right column's 「标了以后」 steps for cash, after the line, then what is late.
+      expect(tipItems('prize-panel-line', cashRow)).toEqual([
+        '你付了，点「标为已付」（附注可写转账附言）。',
+        '学者确认收到，这一份就完成；学者也可以不等你标，收到就先确认。',
+        '学者说没收到：出现在「有争议」里。你们说好后你再标一次，确认期限重新算。'])
+      expect(tipText('prize-panel-line', cashRow))
+        .toMatch(/过了期限还没付、没发的，标「已过期」，也列在「今天」的要你处理的里；仍然可以付、可以发。$/)
+      // 8199: one bubble without a heading.
+      expect(tipText('prize-panel-line', cashRow)).not.toContain('不经手。标了以后')
       expect(within(paidPanel).getByRole('button', { name: '取消' })).toBeInTheDocument()
       expect(within(paidPanel).getByTestId('prize-paid-confirm')).toHaveTextContent('标为已付')
+      // 4277: 取消 · 标为已付 ⓘ: the ⓘ follows the main button.
+      expect(within(paidPanel).getByTestId('prize-paid-confirm').nextElementSibling)
+        .toBe(within(cashRow).getByTestId('prize-panel-line'))
 
       // 「发送…」: the content, the note, the line and 「发送给 Aki T.」; nothing written is not sent.
       await userEvent.click(within(sendRow).getByTestId('prize-send'))
       const sendPanel = within(sendRow).getByTestId('prize-send-panel')
       expect(sendPanel).toHaveTextContent('奖品内容')
-      expect(sendPanel).toHaveTextContent('兑换码、链接，或者怎么领，至多 500 字。学者在 App 里点「显示奖品」才看到；发出后这里只留最后 4 位，你也看不到全文。')
+      expect(tipText('prize-send-content-hint', sendRow)).toBe('兑换码、链接，或者怎么领，至多 500 字。学者在 App 里点「显示奖品」才看到；发出后这里只留最后 4 位，你也看不到全文。')
       expect(within(sendPanel).getByTestId('prize-send-note')).toHaveAttribute('placeholder', '比如：链接 12月14日之后失效')
-      expect(within(sendPanel).getByTestId('prize-panel-line').textContent).toMatch(
-        /^发出后 Aki T\. 收到通知，在 \d+月\d+日前确认；说没收到时由平台查看，确认没送到的你可以再发一次。$/)
+      expect(sendPanel).not.toHaveTextContent('可不写')
+      expect(tipText('prize-send-note-hint', sendRow)).toBe('可不写。')
+      expect(tipText('prize-panel-line', sendRow)).toMatch(
+        /^发出后 Aki T\. 收到通知，在 \d+月\d+日前确认；说没收到时由平台查看，确认没送到的你可以再发一次。/)
+      expect(tipItems('prize-panel-line', sendRow)).toEqual([
+        '把兑换码或链接写进来，点「发送」；平台密封保存，交给学者。',
+        '学者打开、确认，这一份就完成。',
+        '学者说没收到：平台查看。确认没送到的，回到这里，你再发一次。'])
+      expect(tipText('prize-panel-line', sendRow)).toContain('过了期限还没付、没发的，标「已过期」')
       const sendButton = within(sendPanel).getByTestId('prize-send-confirm')
       expect(sendButton).toHaveTextContent('发送给 Aki T.')
       await expectAccessible()
@@ -424,17 +448,9 @@ describe('the prize claims (Q119e, board S15–17)', () => {
         .toEqual(['已付 · 学者已确认', '已发送 …7Q2M · 等学者确认（12月9日前）']))
       expect(within(doneCard).getAllByTestId('prize-done-row')[1]).toHaveTextContent('Mei · 茶会线上课 1 节')
 
-      // 「标了以后」: three steps of each.
-      const howTo = screen.getByTestId('prizes-how-to')
-      expect(howTo).toHaveTextContent('标了以后')
-      expect(within(howTo).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-        '你付了，点「标为已付」（附注可写转账附言）。',
-        '学者确认收到，这一份就完成；学者也可以不等你标，收到就先确认。',
-        '学者说没收到：出现在「有争议」里。你们说好后你再标一次，确认期限重新算。',
-        '把兑换码或链接写进来，点「发送」；平台密封保存，交给学者。',
-        '学者打开、确认，这一份就完成。',
-        '学者说没收到：平台查看。确认没送到的，回到这里，你再发一次。'])
-      expect(howTo).toHaveTextContent('过了期限还没付、没发的，标「已过期」，也列在「今天」的要你处理的里；仍然可以付、可以发。')
+      // Decision 2 (aced): no 「标了以后」 card in the right column; its steps are in the panels' ⓘ (above).
+      expect(screen.queryByTestId('prizes-how-to')).toBeNull()
+      expect(screen.queryByText('标了以后')).toBeNull()
       document.documentElement.classList.add('dark')
       try {
         await expectAccessible()
@@ -541,13 +557,15 @@ describe('the prize claims (Q119e, board S15–17)', () => {
         `${window.location.origin}/taker/redeem/printed-key-2`))
     })
 
-  it('say 「标了以后」 only for the kinds the Sponsor may pay with, where the list has them (walk B S15-2)', async () => {
-    // Cash allowed, digital not: the cash filter explains cash only.
+  it('say 「标了以后」 only in the panel of the kind it is about (walk B S15-2; decision 2 of aced)', async () => {
+    // Cash allowed, digital not: no card in the right column; the cash panel's ⓘ explains cash only.
     server({ queue: [CASH], counts: { waiting: 1, store: 0, cash: 1, digital: 0, disputes: 0 },
       methods: 'PLATFORM,SPONSOR_CASH' })
     open('/scholars/prizes?filter=cash')
-    expect(await screen.findByTestId('prizes-how-to-kinds')).toHaveAttribute('data-kinds', 'cash')
-    expect(screen.getByTestId('prizes-how-to')).not.toHaveTextContent('你来发的电子奖品')
+    const [row] = await screen.findAllByTestId('prize-row')
+    expect(screen.queryByTestId('prizes-how-to')).toBeNull()
+    await userEvent.click(within(row).getByTestId('prize-paid'))
+    expect(tipText('prize-panel-line', row)).not.toContain('平台密封保存')
   })
 
   it('fit a phone without sideways scrolling: one column', async () => {

@@ -19,6 +19,15 @@ describe('topics (F-S9)', () => {
     expect(resolvedCode('hiking', words)).toBe('travel')
   })
 
+  it('shows a word without the reader\'s language in the platform\'s original, not the first by code', () => {
+    const half = byCode([{ topicId: 'tea', names: { en: 'Tea', zh: '茶' }, active: true, mergedInto: null },
+      { topicId: 'kabuki', names: { en: 'Kabuki', ja: '歌舞伎' }, active: true, mergedInto: null }])
+    expect(topicName('tea', half, 'ja')).toBe('茶')
+    expect(topicName('tea', half, 'en')).toBe('Tea')
+    // No Chinese either: the first written by code.
+    expect(topicName('kabuki', half, 'zh')).toBe('Kabuki')
+  })
+
   it('offers only active words not merged, sorted by name', () => {
     expect(offered(topics, 'en').map((topic) => topic.topicId)).toEqual(['art', 'travel'])
     expect(selectable(words.get('retired'))).toBe(false)

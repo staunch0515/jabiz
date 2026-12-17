@@ -4,13 +4,14 @@ description: >-
   F-S14: the user's side of shared videos' uses: the Sponsor's publications that use another Sponsor's shared video,
   each with the ledger's use (none yet: not written), the figures counted every day (final once it ended; each below
   the minimum group not shown) and the reference amount by them
-entities: [QbPublicationCard, QbVideoUse, QbVideoUseFigures, QbSharedVideo, QbSponsor, SysParam]
+entities: [QbPublicationCard, QbVideoUse, QbVideoUseFigures, QbSharedVideo, QbSponsor, QbSponsorPage, SysParam]
 datasets:
   QbPublicationCard: urn:jabiz:dataset:sponsor:QbPublicationCard
   QbVideoUse: urn:jabiz:dataset:sponsor:QbVideoUse
   QbVideoUseFigures: urn:jabiz:dataset:default:QbVideoUseFigures
   QbSharedVideo: urn:jabiz:dataset:default:QbSharedVideo
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
   SysParam: urn:jabiz:dataset:now:SysParam
 params:
   publicationId: { kind: { type: text, maxLength: 36 }, description: "Only this publication (its page); all of the Sponsor's when not given" }
@@ -23,6 +24,7 @@ results:
   endedAt:           { from: QbPublicationCard.endedAt }
   sharedVideoId:     { from: QbPublicationCard.sharedVideoId }
   videoTitle:        { kind: { type: text } }
+  videoOriginal:     { kind: { type: text, maxLength: 10 } }
   providerCompany:   { from: QbSponsor.company }
   videoUseId:        { from: QbVideoUse.videoUseId }
   status:            { from: QbVideoUse.status }
@@ -58,7 +60,9 @@ permissions: [qb.stats.read]
 -- (videouse.VideoUseRules.othersVideo), the use of each (the caller's side), and its figures. Each figure below k is
 -- not shown (Q9e: k is qb.stats.min-group if a whole number, else 5, never below 3, as in every analytics template);
 -- the reference amount is VideoUseRules.amount: the fixed price, the price per thousand successes rounded down, the
--- price per taker who went on to answer, none when the figure it is by is not shown.
+-- price per taker who went on to answer, none when the figure it is by is not shown. The three languages: videoOriginal
+-- is the language the provider writes in (their main language, else their page's), what the video's title is shown in
+-- when it has none in the interface language.
 WITH params AS (
     SELECT greatest(3, coalesce(max(CASE WHEN p.{{SysParam.value}} ~ '^[0-9]{1,9}$'
                                          THEN CAST(p.{{SysParam.value}} AS int) END), 5)) AS k
@@ -73,6 +77,11 @@ SELECT
     c.{{QbPublicationCard.endedAt}} AS endedAt,
     c.{{QbPublicationCard.sharedVideoId}} AS sharedVideoId,
     CAST(v.{{QbSharedVideo.title}} AS text) AS videoTitle,
+    coalesce((SELECT ol.{{QbSponsor.language}} FROM {{QbSponsor}} ol
+              WHERE ol.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}
+              ORDER BY (ol.{{QbSponsor.reviewStatus}} = 'APPROVED') DESC LIMIT 1),
+             (SELECT pl.{{QbSponsorPage.language}} FROM {{QbSponsorPage}} pl
+              WHERE pl.{{QbSponsorPage.userId}} = c.{{QbPublicationCard.videoProviderId}})) AS videoOriginal,
     sp.{{QbSponsor.company}} AS providerCompany,
     u.{{QbVideoUse.videoUseId}} AS videoUseId,
     u.{{QbVideoUse.status}} AS status,

@@ -65,6 +65,7 @@ import { AiQuestionsPanel } from '../ai/AiQuestionsPanel'
 import { optionLetter, questionsLine, rateLine } from './editorSummary'
 import { DotParts } from '../rows/DotParts'
 import './editorMessages'
+import { InfoTip, tipFreeAutoFocus, WithTip } from '../infotip/InfoTip'
 
 interface OptionDraft {
   key: string
@@ -251,6 +252,9 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">
           {survey ? t('quizEditor.question.surveyOptions') : t('quizEditor.question.options')}
+          {/* Decision 6 (aced): the short bracket beside the control is behind an ⓘ. */}
+          {!survey && <InfoTip label={t('quizEditor.question.options')} testId="question-options-hint">
+            {t('quizEditor.question.optionsHint')}</InfoTip>}
         </legend>
         <div ref={optionsRef} className="flex flex-col gap-2">
           {options.map((option, index) => {
@@ -339,10 +343,10 @@ function QuestionEditor({ question, number, survey, language = 'ja', rate, onClo
       </fieldset>
       {!survey && (
         <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-explanation`}>
-            {t('quizEditor.question.explanation')}{' '}
-            <span className="text-muted-foreground font-normal">{t('quizEditor.question.explanationHint')}</span>
-          </Label>
+          <WithTip label={t('quizEditor.question.explanation')} tip={t('quizEditor.question.explanationHint')}
+            testId="question-explanation-hint">
+            <Label htmlFor={`${id}-explanation`}>{t('quizEditor.question.explanation')}</Label>
+          </WithTip>
           <Textarea id={`${id}-explanation`} value={explanation} rows={3} maxLength={LIMITS.explanation}
             aria-invalid={problem('explanation') ? true : undefined}
             aria-describedby={problem('explanation') ? `${id}-explanation-error` : undefined}
@@ -395,7 +399,7 @@ function MoveDialog({ number, max, onMove, onClose }: { number: number; max: num
   const [problem, setProblem] = useState<string | null>(null)
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="question-move-dialog">
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} data-testid="question-move-dialog">
         <form noValidate className="flex flex-col gap-4" onSubmit={(event) => {
           event.preventDefault()
           const to = wholeOrNull(value)

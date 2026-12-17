@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
 import type { NoticeRow } from '../../notices/api'
 import { withIssue } from '../../qb/issue'
+import { useMySponsor } from '../../profile/api'
 import { pickText } from '../../qb/legal'
 import { noticeFate, noticeNumbers, noticeState } from './format'
 import { NOTICE_ID } from './ids'
 import './messages'
+import { InfoTip } from '../../infotip/InfoTip'
 
 /** The narrow columns of the numbers (board: 90 px each, narrower on a phone). */
 const NUMBER = 'w-16 shrink-0 text-right whitespace-nowrap sm:w-[90px]'
@@ -33,12 +35,18 @@ export function NoticeTable({ rows, loading, failed, onRetry, selected, invited,
 }) {
   const { t } = useTranslation(SPONSOR)
   const language = i18n.language
+  // The Sponsor's own notices: in the interface language, else as they wrote them (their language).
+  const author = useMySponsor().data?.language ?? null
   return (
     <section aria-label={t('scholarNotices.label')} data-testid={NOTICE_ID.table}
       className="bg-card min-w-0 flex-[999_1_640px] overflow-hidden rounded-2xl border">
-      <div className="text-muted-foreground flex gap-4 border-b px-5 py-3 text-[13px] font-bold" aria-hidden>
-        <span className="min-w-0 flex-[1_1_280px]">{t('scholarNotices.columns.notice')}</span>
-        <span className={NUMBERS}>
+      <div className="text-muted-foreground flex gap-4 border-b px-5 py-3 text-[13px] font-bold">
+        {/* S0i: how the numbers are counted, behind an ⓘ after the head 「通知」 (it was the table's foot). */}
+        <span className="flex min-w-0 flex-[1_1_280px] items-center">
+          <span aria-hidden>{t('scholarNotices.columns.notice')}</span>
+          <InfoTip label={t('scholarNotices.columns.notice')} testId={NOTICE_ID.hint}>{t('scholarNotices.statsHint')}</InfoTip>
+        </span>
+        <span className={NUMBERS} aria-hidden>
           <span className={NUMBER}>{t('scholarNotices.columns.reach')}</span>
           <span className={READS}>{t('scholarNotices.columns.reads')}</span>
           <span className={NUMBER}>{t('scholarNotices.columns.starts')}</span>
@@ -63,7 +71,7 @@ export function NoticeTable({ rows, loading, failed, onRetry, selected, invited,
       ) : (
         <ul>
           {rows.map((row) => {
-            const title = pickText(row.title, language)
+            const title = pickText(row.title, language, author)
             const numbers = noticeNumbers(row, t, language)
             const fate = noticeFate(row, t)
             const current = row.broadcastId === selected
@@ -102,9 +110,6 @@ export function NoticeTable({ rows, loading, failed, onRetry, selected, invited,
           })}
         </ul>
       )}
-      <p className="text-muted-foreground px-5 py-3 text-[13px] leading-relaxed" data-testid={NOTICE_ID.hint}>
-        {t('scholarNotices.statsHint')}
-      </p>
     </section>
   )
 }

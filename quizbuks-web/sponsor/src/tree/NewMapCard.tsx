@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import type { MapKind } from '../qb/tree/api'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 export const MAP_KINDS: readonly MapKind[] = ['KNOWLEDGE', 'TIERS']
 
@@ -69,26 +70,29 @@ export function NewMapCard({ example, busy, problem, onCancel, onCreate }: {
         })}
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={nameId} className="text-sm font-bold">{t('skills.newMapCard.name')}</label>
+        <WithTip label={t('skills.newMapCard.name')} tip={t('skills.newMapCard.nameHint')} testId="new-map-name-tip">
+          <label htmlFor={nameId} className="text-sm font-bold">{t('skills.newMapCard.name')}</label>
+        </WithTip>
         <Input id={nameId} value={name} maxLength={120} data-testid="new-map-name"
-          aria-describedby={`${nameId}-hint`} className="h-10 rounded-[10px]"
+          className="h-10 rounded-[10px]"
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && ready) onCreate(kind, name.trim())
           }} />
-        <span id={`${nameId}-hint`} className="text-muted-foreground text-[13px]">{t('skills.newMapCard.nameHint')}</span>
       </div>
       {problem && <p className="text-destructive text-sm" role="alert" data-testid="new-map-problem">{problem}</p>}
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="text-muted-foreground flex-[1_1_300px] text-[13px] leading-relaxed" data-testid="new-map-after">
-          {t(kind === 'TIERS' ? 'skills.newMapCard.afterTiers' : 'skills.newMapCard.afterKnowledge')}
-        </span>
+        {/* S0i: what 建 does, behind an ⓘ after the button; the place keeps the buttons on the right. */}
+        <span aria-hidden className="flex-[1_1_300px]" />
         <Button type="button" variant="outline" className="h-9.5 rounded-full px-3.5 font-bold"
           data-testid="new-map-cancel" onClick={onCancel}>{t('skills.newMapCard.cancel')}</Button>
         <Button type="button" disabled={!ready} className="h-10 rounded-full px-5 font-bold"
           data-testid="new-map-create" onClick={() => onCreate(kind, name.trim())}>
           {t('skills.newMapCard.create', { kind: kindName })}
         </Button>
+        <InfoTip label={t('skills.newMapCard.create', { kind: kindName })} testId="new-map-after">
+          {t(kind === 'TIERS' ? 'skills.newMapCard.afterTiers' : 'skills.newMapCard.afterKnowledge')}
+        </InfoTip>
       </div>
     </section>
   )

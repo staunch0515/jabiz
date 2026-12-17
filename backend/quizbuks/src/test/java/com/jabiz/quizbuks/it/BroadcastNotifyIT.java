@@ -101,6 +101,50 @@ class BroadcastNotifyIT extends InboxItSupport {
         assertThat(newsMailTo(answered)).hasSize(1);
     }
 
+    /** The push of a Sponsor's notice for a taker of {@code userId}: its parameters as queued. */
+    private static String newsPushParams(String userId) {
+        return query("""
+            SELECT payload::text AS p FROM sys_outbox_event
+            WHERE event_type = 'jabiz.push.queued' AND payload->>'userId' = ?
+              AND payload->>'template' = 'qb.sponsor-news' ORDER BY event_seq""", userId)
+            .stream().map(row -> String.valueOf(row.get("p"))).findFirst().orElse("");
+    }
+
+    private void language(String userId, String locale) {
+        client.post().uri("/api/auth/account/locale").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokens.issue(new Actor(userId, null, Set.of(), Set.of(),
+                clock.instant(), null, "app", true)).token())
+            .bodyValue(Map.of("locale", locale)).exchange().expectStatus().is2xxSuccessful();
+    }
+
+    /**
+     * Every text a Taker sees in their language (the requester, 2026-12-16): the push and the mail name the Sponsor's
+     * company in the taker's language, else as the Sponsor wrote it.
+     */
+    @Test
+    void theNoticeNamesTheCompanyInEachTakersLanguage() {
+        String sponsor = newSponsor(unique("s-news-lang"));
+        credit(sponsor, 20_000);
+        saveSponsorProfile(sponsorToken(sponsor), body("displayName", "Ann", "company", "云岭茶舍", "intro", "Hello",
+            "companyNames", Map.of("en", Map.of("text", "Yunling Teahouse"))));
+        String publicationId = livePublication(sponsor, "News");
+        String english = newTaker(unique("t-news-en"), "JP");
+        String japanese = newTaker(unique("t-news-ja"), "JP");
+        language(english, "en");
+        language(japanese, "ja");
+        play(english, publicationId, true, true);
+        play(japanese, publicationId, true, true);
+        clock.advance(Duration.ofMinutes(1));
+
+        notice(sponsor, publicationId, List.of("JP"));
+        runNotify();
+
+        assertThat(newsPushParams(english)).contains("Yunling Teahouse");
+        assertThat(newsPushParams(japanese)).contains("云岭茶舍").doesNotContain("Yunling Teahouse");
+        assertThat(String.valueOf(newsMailTo(english).getFirst().get("params"))).contains("Yunling Teahouse");
+        assertThat(String.valueOf(newsMailTo(japanese).getFirst().get("params"))).contains("云岭茶舍");
+    }
+
     @Test
     void thePlatformsNewsGoesToItsAudienceButNeverASystemMessageNorAPromotionTurnedOff() {
         String reader = newTaker(unique("t-pnews-reader"), "JP");

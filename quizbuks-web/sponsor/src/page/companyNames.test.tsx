@@ -12,6 +12,7 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { nameState, namesToSave, parseStoredNames, rowsOf } from './companyNames'
 import { companyNamesEn, companyNamesJa, companyNamesZh } from './companyNamesMessages'
 import { SponsorPagePage } from './SponsorPageEditor'
+import { tipText } from '../test/infoTips'
 
 /*
  * Three languages, package 2: board S33i (canvas 1797259492-2904), 「名字、标志与简介」's 「公司或品牌」 in three rows.
@@ -131,9 +132,9 @@ describe('the company in three languages (board S33i)', () => {
     expect(screen.getByTestId('s33-company-edited-en')).toHaveTextContent('你改过')
     expect(screen.getByTestId('s33-company-untranslated')).not.toBeChecked()
     expect(screen.getByText('名字不翻译，各语言都用这个（品牌名常是这样）')).toBeInTheDocument()
-    expect(screen.getByTestId('s33-company-hint')).toHaveTextContent('你用哪种语言填都行，另外两种由 AI 补上。你改了或勾了'
+    expect(tipText('s33-company-hint')).toContain('你用哪种语言填都行，另外两种由 AI 补上。你改了或勾了'
       + '「已确认」，「AI」就去掉。以后改了你填的那个，AI 重新补还标着「AI」的；你改过、确认过的标「原文改过」，不替你动。')
-    expect(screen.getByTestId('s33-company-hint')).toHaveTextContent('显示在每个知识问答上。标着「AI」的也和其他名字一起提交'
+    expect(tipText('s33-company-hint')).toContain('显示在每个知识问答上。标着「AI」的也和其他名字一起提交'
       + '审核，通过后学者才看到。改了你填的那个，要重新做企业实名认证。')
     await expectAccessible(container)
 
@@ -152,8 +153,8 @@ describe('the company in three languages (board S33i)', () => {
     expect(screen.queryByTestId('s33-company-en')).toBeNull()
     expect(screen.getByTestId('s33-company-untranslated')).toBeChecked()
     expect(screen.getByTestId('s33-company-also')).toHaveTextContent('日本語、English 也显示「云岭茶舍」。')
-    expect(screen.getByTestId('s33-company-hint')).toHaveTextContent('学者用哪种语言看，都是「云岭茶舍」。取消勾选，AI 就补上另外两种。')
-    expect(screen.getByTestId('s33-company-hint')).toHaveTextContent('显示在每个知识问答上。改名要经运营商审核，也要重新做企业实名认证。')
+    expect(tipText('s33-company-hint')).toContain('学者用哪种语言看，都是「云岭茶舍」。取消勾选，AI 就补上另外两种。')
+    expect(tipText('s33-company-hint')).toContain('显示在每个知识问答上。改名要经运营商审核，也要重新做企业实名认证。')
   })
 
   it('sends the rows and the box with the change', async () => {

@@ -7,6 +7,7 @@ import App from '../App'
 import '../messages'
 import { sourceHash } from './languages'
 import { ranges, tidy } from './TranslateView'
+import { tipText } from '../test/infoTips'
 
 /**
  * Board S9t (QuizEditTranslate, canvas MoDRs 1796781074-7c80), in Chinese: the quiz editor with English shown. Only
@@ -195,8 +196,9 @@ describe('board S9t: the quiz editor in English', () => {
     expect(outline).toHaveAccessibleName('这个知识问答的各节（English）')
     expect(within(outline).getAllByRole('link').map(text)).toEqual(['名称、简介与封面', '资料 2 份用中文', '题目 差 2'])
     expect(within(outline).getByTestId('outline-questions')).toHaveAttribute('aria-current', 'step')
-    expect(screen.getByTestId('translate-elsewhere'))
-      .toHaveTextContent('商品的英文在「云岭茶舍 › 商品」里写；主题词和版本不用译。')
+    // Decision 1 (aced): the sentence under the outline is behind the page title's ⓘ.
+    expect(within(outline.parentElement!).queryByText(/商品的英文/)).toBeNull()
+    expect(tipText('translate-elsewhere')).toBe('商品的英文在「云岭茶舍 › 商品」里写（打开商品，用上面的语言切换）；主题词和版本不用译。')
     expect(screen.getByTestId('translate-left-out')).toHaveTextContent(
       'English 还差 2 处。现在存成第 4 版，English 不进这一版，发布里就选不到 English；中文、日本語照常。')
 
@@ -239,7 +241,9 @@ describe('board S9t: the quiz editor in English', () => {
     expect(within(rowsOf[5]).getByTestId('translation-input')).toHaveAttribute('maxlength', '2000')
     expect(within(rowsOf[1]).getByTestId('translation-input')).toHaveAttribute('maxlength', '300')
     expect(within(rowsOf[1]).queryByTestId('translation-keep')).toBeNull()
-    expect(screen.getByTestId('translate-limits')).toHaveTextContent('每处至多同原文的字数上限（题干 1,000 字、选项 300 字、'
+    // S0i (QuizEditTranslate): the limits are behind the ⓘ after 「题目 · English」.
+    expect(screen.queryByTestId('translate-limits')).toBeNull()
+    expect(tipText('translate-questions-tip')).toBe('每处至多同原文的字数上限（题干 1,000 字、选项 300 字、'
       + '解析 2,000 字）。改了自动存进草稿；只有填了、而且原文没再改过的，才算译好。')
     expect(screen.getByTestId('translate-show-all')).toHaveTextContent('看全部 10 题的英文')
 

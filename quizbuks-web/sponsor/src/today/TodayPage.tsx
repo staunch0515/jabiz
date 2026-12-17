@@ -7,7 +7,7 @@ import { AI_CREDIT_QUERY, readAiCreditMovements } from '../aicredit/api'
 import { useTrend } from '../analytics/hooks'
 import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { useMySponsor } from '../profile/api'
+import { PLATFORM_ORIGINAL, useMySponsor } from '../profile/api'
 import { profilePath } from '../profile/paths'
 import { searchPublications, type PublicationRow } from '../publishing/api'
 import { PUBLICATIONS_PATH, PUBLICATIONS_QUERY, publicationPath } from '../publishing/paths'
@@ -237,7 +237,8 @@ function TodoRow({ item, todo, now }: { item: TodoItem; todo: TodoState; now: Da
     }
   } else if (item.key === 'platformMessages') {
     const first = actionMessages(todo.inbox)[0]
-    if (one && first) sentence = t(`${key}.one`, { title: pickText(first.title, lang).text })
+    // The platform's messages: else as the platform wrote them.
+    if (one && first) sentence = t(`${key}.one`, { title: pickText(first.title, lang, PLATFORM_ORIGINAL).text })
     if (first) detail = timeOf(first.at, now, lang)
   } else if (item.key === 'walletRunway' && today) {
     sentence = today.walletRunwayDays !== null
@@ -315,12 +316,14 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
   const whenLabel = useWhenLabel()
   const when = whenOf(row, now)
   const left = leftOf(row)
-  const node = row.nodeName ? pickText(row.nodeName, lang).text : ''
+  // In the interface language, else as the map's owner wrote it; the levels are the Sponsor's own (their language).
+  const own = useMySponsor().data?.language ?? null
+  const node = row.nodeName ? pickText(row.nodeName, lang, row.treeOriginal).text : ''
   // S7: 「一叶一山 · 第 3 期」, 「茶山 · 山头与产区」 or 「高级茶客专享」, else the quiz; then the reward method.
   const what = seriesIssue(row, t)
-    || (node ? `${pickText(row.treeName, lang).text} · ${node}` : '')
+    || (node ? `${pickText(row.treeName, lang, row.treeOriginal).text} · ${node}` : '')
     || (row.tiers && row.tiers.length > 0
-      ? t('rows.publication.tiersOnly', { tiers: row.tiers.map((name) => pickText(name, lang).text)
+      ? t('rows.publication.tiersOnly', { tiers: row.tiers.map((name) => pickText(name, lang, own).text)
         .join(t('rows.publication.itemsJoin')) })
       : row.quizTitle ?? '')
   const sub = [what, methodLabel(row.rewardMethod)].filter(Boolean).join(' · ')

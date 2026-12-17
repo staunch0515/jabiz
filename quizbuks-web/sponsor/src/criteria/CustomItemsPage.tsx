@@ -36,6 +36,7 @@ import {
   enableItem,
   ITEM_KINDS,
   ITEM_LIMITS,
+  itemName,
   kindChange,
   optionName,
   saveItem,
@@ -49,6 +50,7 @@ import {
   type Texts,
 } from './api'
 import './messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 const LANGUAGES: readonly ContentLanguage[] = ['zh', 'ja', 'en']
 /** The default count of a Sponsor's items (`qb.criterion.custom.max`); the server says when it is reached. */
@@ -123,21 +125,21 @@ export function CustomItemsPage() {
   const draft = openId === NEW ? blankDraft() : openItem ? draftOf(openItem) : null
   return (
     <section className="flex flex-col gap-4" data-testid="custom-items">
-      <AreaPageHeader title={t('shell.areas.scholars')} description={t('customItems.scholarsIntro')} />
+      {/* S0i (CustomItems): the tab's introduction behind an ⓘ after the tab 「自定义项目」; the box keeps the button. */}
+      <AreaPageHeader title={t('shell.areas.scholars')} description={t('customItems.scholarsIntro')}
+        tabTip={<Trans t={t} i18nKey="customItems.intro" values={{ company }} components={{ strong: <b /> }} />} />
       <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl border px-[18px] py-3.5"
         data-testid="custom-items-intro">
-        <p className="min-w-0 flex-[1_1_35rem] text-[15px] leading-relaxed">
-          <Trans t={t} i18nKey="customItems.intro" values={{ company }} components={{ strong: <b /> }} />
-        </p>
         <Button data-testid="custom-item-new" onClick={() => setChosen(NEW)}>{t('customItems.add')}</Button>
       </div>
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_27.5rem] lg:items-start">
         <section aria-labelledby="custom-items-list" className="bg-card flex flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 px-5 py-4">
-            <h2 id="custom-items-list" className="flex-1 text-lg font-extrabold whitespace-nowrap">
+            <h2 id="custom-items-list" className="flex flex-1 items-center text-lg font-extrabold whitespace-nowrap">
               {t('customItems.count', { count: list.length, max: DEFAULT_MAX })}
+              <InfoTip label={t('customItems.count', { count: list.length, max: DEFAULT_MAX })}
+                testId="custom-items-counted">{t('customItems.countedNote')}</InfoTip>
             </h2>
-            <span className="text-muted-foreground text-[13px]">{t('customItems.countedNote')}</span>
           </div>
           {items.isPending ? (
             <div className="flex flex-col gap-3 border-t px-5 py-4" data-testid="custom-items-loading"
@@ -159,7 +161,7 @@ export function CustomItemsPage() {
                     className={cn('hover:bg-accent/40 flex w-full flex-col gap-2.5 px-5 py-4 text-start outline-none',
                       'focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset',
                       openId === item.itemId && 'bg-secondary')}>
-                    <ItemRow item={item} language={lang} />
+                    <ItemRow item={item} language={lang} original={sponsor.data?.language ?? null} />
                   </button>
                 </li>
               ))}
@@ -187,17 +189,18 @@ function useBucketLabel() {
       : t('customItems.range', { from: bucket.start, to: bucket.end, unit: spaced(unit) })
 }
 
-function ItemRow({ item, language }: { item: CustomItem; language: string }) {
+// The Sponsor's own texts: in the interface language, else as they wrote them (their language, `original`).
+function ItemRow({ item, language, original }: { item: CustomItem; language: string; original: string | null }) {
   const { t } = useTranslation(SPONSOR)
   const label = useBucketLabel()
   const answered = answeredOf(item)
-  const unit = textIn(item.unit, language)
-  const buckets = shownBuckets(item, bucketsOf(item, language))
+  const unit = textIn(item.unit, language, original)
+  const buckets = shownBuckets(item, bucketsOf(item, language, original))
   return (
     <>
       <span className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5">
         <span className="min-w-0 flex-[1_1_15rem] text-base font-extrabold" data-testid="custom-item-name">
-          {textIn(item.name, language) || textIn(item.question, language)}</span>
+          {itemName(item, language, original)}</span>
         <span className="text-muted-foreground text-[13px]" data-testid="custom-item-kind-line">
           {item.answerKind === 'NUMBER'
             ? unit ? t('customItems.kindLine.NUMBER_UNIT', { unit }) : t('customItems.kindLine.NUMBER')
@@ -233,7 +236,7 @@ function ItemRow({ item, language }: { item: CustomItem; language: string }) {
         {item.usedBy.length > 0
           ? t('customItems.usedBy', { count: item.usedBy.length, uses: item.usedBy.map((use) => t('customItems.use', {
             name: use.name, status: t(`customItems.status.${use.status}`, { defaultValue: use.status }),
-            condition: conditionText(item, use, language, t) })).join(t('customItems.useSeparator')) })
+            condition: conditionText(item, use, language, original, t) })).join(t('customItems.useSeparator')) })
           : t('customItems.unused')}
       </span>
     </>
@@ -241,17 +244,17 @@ function ItemRow({ item, language }: { item: CustomItem; language: string }) {
 }
 
 /** What a use's condition chose: 「至少 3 次」「0–2 次」 for a number, the options' names for options. */
-function conditionText(item: CustomItem, use: ItemUse, language: string,
+function conditionText(item: CustomItem, use: ItemUse, language: string, original: string | null,
   t: (key: string, options?: Record<string, unknown>) => string): string {
   if (item.answerKind === 'NUMBER') {
-    const unit = spaced(textIn(item.unit, language))
+    const unit = spaced(textIn(item.unit, language, original))
     const lo = use.min ?? item.min ?? 0
     const hi = use.max ?? item.max ?? ITEM_LIMITS.maxNumber
     if (hi === (item.max ?? ITEM_LIMITS.maxNumber)) return t('customItems.atLeast', { n: lo, unit })
     if (lo === (item.min ?? 0)) return t('customItems.atMost', { n: hi, unit })
     return t('customItems.range', { from: lo, to: hi, unit })
   }
-  return use.codes.map((code) => optionName(item, code, language)).join(t('customItems.optionSeparator'))
+  return use.codes.map((code) => optionName(item, code, language, original)).join(t('customItems.optionSeparator'))
 }
 
 /** One item's editor: the texts in the language chosen at its top (the base language's under each other one). */
@@ -372,17 +375,20 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
           {!fresh && <p className="text-muted-foreground text-xs">{t('customItems.boundsFixed')}</p>}
           {problem('min') && <p className="text-destructive text-sm">{problem('min')}</p>}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-breaks`}>{t('customItems.breaks')}</Label>
+            <WithTip label={t('customItems.breaks')} tip={t('customItems.breaksHint')} testId="custom-item-breaks-hint">
+              <Label htmlFor={`${id}-breaks`}>{t('customItems.breaks')}</Label>
+            </WithTip>
             <Input id={`${id}-breaks`} value={draft.breaks} data-testid="custom-item-breaks"
-              aria-describedby={`${id}-breaks-hint`}
               onChange={(e) => setDraft({ ...draft, breaks: e.target.value })} />
-            <p id={`${id}-breaks-hint`} className="text-muted-foreground text-xs">{t('customItems.breaksHint')}</p>
             {problem('breaks') && <p className="text-destructive text-sm">{problem('breaks')}</p>}
           </div>
         </div>
       ) : (
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-bold">{t('customItems.options')}</legend>
+          <legend className="mb-1.5 text-sm font-bold">{t('customItems.options')}
+            {answered && <InfoTip label={t('customItems.options')} testId="custom-item-answered-rule">
+              {t('customItems.answeredRule')}</InfoTip>}
+          </legend>
           {draft.options.map((option, i) => (
             <div key={i} className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
@@ -407,7 +413,6 @@ function ItemForm({ draft, setDraft, item, company, onSaved }: { draft: Draft; s
             onClick={() => setDraft({ ...draft, options: [...draft.options, { code: null, name: {} }] })}>
             {t('customItems.addOption')}
           </Button>
-          {answered && <p className="text-muted-foreground text-[13px] leading-relaxed">{t('customItems.answeredRule')}</p>}
           {problem('options') && <p className="text-destructive text-sm">{problem('options')}</p>}
         </fieldset>
       )}
@@ -457,5 +462,7 @@ function PreviewQuestion({ draft, language }: { draft: Draft; language: string }
     active: true, myOptions: [], myNumber: null,
   }
   const [answer, setAnswer] = useState<CustomAnswer>({ key: 'preview', options: [], number: null })
-  return <CustomItemQuestion item={item} value={answer} onChange={setAnswer} language={language} />
+  // What a Taker of this language sees: a text they have none of in the Sponsor's own language.
+  const original = useMySponsor().data?.language ?? null
+  return <CustomItemQuestion item={item} value={answer} onChange={setAnswer} language={language} original={original} />
 }

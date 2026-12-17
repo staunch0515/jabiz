@@ -1,6 +1,6 @@
 import { runProcess, runQuery } from '@jabiz/client'
 import { publicQuery, type I18nText } from '../legal'
-import { i18nTextOf } from '../text'
+import { i18nTextOf, PLATFORM_ORIGINAL } from '../text'
 import { PLAY, TREE } from '../ids'
 import { feedCard, type FeedCard } from '../play'
 import { graphOf, type Graph } from './states'
@@ -189,6 +189,11 @@ export interface SponsorMap {
   runningBound: number
   /** The graph's revision (`baseRevision` of the editor's saves). */
   revision: number
+  /**
+   * S13t: the map's name and description in the other languages, with the hashes of the originals they were made from
+   * (`{language: {field: {text, hash}}}`, the open version's, else the one in effect's); null when there are none.
+   */
+  translations: string | null
 }
 
 export async function readSponsorMaps(): Promise<SponsorMap[]> {
@@ -209,6 +214,7 @@ export async function readSponsorMaps(): Promise<SponsorMap[]> {
     nodes: num(row.nodes),
     runningBound: num(row.runningBound),
     revision: num(row.revision),
+    translations: str(row.translations),
   }))
 }
 
@@ -245,7 +251,8 @@ export async function readSponsorVersion(map: Pick<SponsorMap, 'treeId' | 'name'
 /** A node the publication wizard may bind a publication to (`qb.sponsor.tree-bindable-nodes`). */
 export interface BindableNode {
   treeId: string
-  ownerKind: 'PLATFORM' | 'SPONSOR'
+  /** Whose graph: the platform's, the caller's own, or an operator's copy (written as the platform's, in zh). */
+  ownerKind: 'PLATFORM' | 'SPONSOR' | 'OPERATOR'
   /** Who lights it (F-S4c): a node of an operator's copy Sponsors light makes the publication a challenge. */
   subjectKind: 'TAKER' | 'SPONSOR'
   treeName: I18nText
@@ -254,13 +261,20 @@ export interface BindableNode {
 }
 
 /**
+ * The language a bindable node's names were written in (the three languages, 2026-12-16): the caller's own graph in
+ * their language (`own`), the platform's and an operator's copy in the platform's (`PLATFORM_ORIGINAL`).
+ */
+export const bindableOriginal = (node: Pick<BindableNode, 'ownerKind'>, own: string | null | undefined) =>
+  node.ownerKind === 'SPONSOR' ? own ?? null : PLATFORM_ORIGINAL
+
+/**
  * The nodes the caller may bind a publication to, as `publishing.PublicationNodes` allows: their own graph's in effect
  * asking for a pass, and, for an operator's direct Sponsor, the platform's graphs Takers light.
  */
 export async function readBindableNodes(): Promise<BindableNode[]> {
   return (await runQuery<Row>(TREE.sponsorBindable, { params: {}, limit: 500 })).items.map((row) => ({
     treeId: String(row.treeId),
-    ownerKind: row.ownerKind === 'PLATFORM' ? 'PLATFORM' : 'SPONSOR',
+    ownerKind: row.ownerKind === 'PLATFORM' || row.ownerKind === 'OPERATOR' ? row.ownerKind : 'SPONSOR',
     subjectKind: row.subjectKind === 'SPONSOR' ? 'SPONSOR' : 'TAKER',
     treeName: json<I18nText>(row.treeName, {}),
     nodeId: String(row.nodeId),

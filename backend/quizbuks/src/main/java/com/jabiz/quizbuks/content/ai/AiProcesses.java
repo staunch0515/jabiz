@@ -741,8 +741,7 @@ public final class AiProcesses {
 
     /** The longest translation of a publication's text: its field's limit. */
     static int publicationMaxLength(String field) {
-        return PublicationLanguages.NAME.equals(field) ? com.jabiz.quizbuks.publishing.PublishingLimits.NAME_LENGTH
-            : com.jabiz.quizbuks.publishing.PublishingLimits.REDEEM_DESCRIPTION_LENGTH;
+        return PublicationLanguages.maxLength(field);
     }
 
     /**
@@ -766,7 +765,8 @@ public final class AiProcesses {
         }
         Map<String, String> sources = PublicationLanguages.sources(publication.get("name"),
             publication.get("redeemDescription"), publication.get("digitalDescription"),
-            ReferralPolicy.fromJson(publication.get("referral")), publication.get("prizeName"));
+            ReferralPolicy.fromJson(publication.get("referral")), publication.get("prizeName"),
+            publication.get("series"));
         Map<String, PublicationLanguages.Text> stored = PublicationLanguages.parse(publication.get("translations"))
             .getOrDefault(input.language(), Map.of());
         List<AiTranslateJob.Segment> segments = new ArrayList<>();
@@ -1103,7 +1103,7 @@ public final class AiProcesses {
             return;
         }
         if (QbAi.KIND_TRANSLATION.equals(job.get("kind")) || QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
-            || QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))) {
+            || QbAi.KIND_COMPANY_NAME.equals(job.get("kind")) || QbAi.KIND_SKILL_TEXTS.equals(job.get("kind"))) {
             completeTranslation(ctx, completion, job, usage, month);
             if (QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
                 && QbAi.READY.equals(ctx.get(OUTPUT, JobOutput.class).status())) {
@@ -1189,6 +1189,8 @@ public final class AiProcesses {
             AiTranslations.Checked checked = QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
                 ? AiTranslations.check(result.translations(), key -> CompanyNameJobs.KEY.equals(key)
                     ? CompanyNameJobs.MAX_LENGTH : null)
+                : QbAi.KIND_SKILL_TEXTS.equals(job.get("kind"))
+                ? AiTranslations.check(result.translations(), SkillTranslateProcesses::maxLength)
                 : QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
                 ? AiTranslations.check(result.translations(), key -> {
                     String field = publicationField(key);
@@ -1347,7 +1349,8 @@ public final class AiProcesses {
             return ClaudeCalls.priced(job.get("model"), ClaudeApi.unrecorded(input, output));
         }
         if (QbAi.KIND_TRANSLATION.equals(job.get("kind")) || QbAi.KIND_PUBLICATION_TEXTS.equals(job.get("kind"))
-            || QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind")) || QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))) {
+            || QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind")) || QbAi.KIND_COMPANY_NAME.equals(job.get("kind"))
+            || QbAi.KIND_SKILL_TEXTS.equals(job.get("kind"))) {
             // Every batch's call (Q73d): its reserved input and all the output it asks for.
             int batches = Math.max(1, ((Number) params.getOrDefault("batches", 1)).intValue());
             int perCall = QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind")) ? AiCheckJob.BATCH_MAX_TOKENS
@@ -1680,7 +1683,8 @@ public final class AiProcesses {
             },
             pb -> pb
                 .step("Cancel the platform's job", CancelExternalJob.<ProcessContext>of(
-                    List.of(AiQuestionsJob.TYPE, AiCoverJob.TYPE, SiteProfileJob.TYPE), AiProcesses::platformJobId).ifOpen()));
+                    List.of(AiQuestionsJob.TYPE, AiCoverJob.TYPE, SiteProfileJob.TYPE,
+                        AiTranslateJob.TYPE), AiProcesses::platformJobId).ifOpen()));
     }
 
     /**
@@ -1921,7 +1925,7 @@ public final class AiProcesses {
         return job;
     }
 
-    private static void requireReady(ProcessContext ctx, EntityInstance job) {
+    static void requireReady(ProcessContext ctx, EntityInstance job) {
         if (!QbAi.READY.equals(job.get("status"))) {
             throw new BusinessRuleViolationException(List.of(new Violation("aiJobId", AiCodes.JOB_NOT_READY,
                 "The AI job is " + job.get("status"), Map.of("status", String.valueOf((Object) job.get("status"))))));

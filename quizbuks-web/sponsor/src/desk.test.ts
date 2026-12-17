@@ -41,6 +41,8 @@ const PAIRS: [string, string][] = [
   ['qb-desk-alert-foreground', 'qb-desk-alert'], ['qb-desk-alert-text', 'background'], ['qb-desk-alert-text', 'card'],
   ['qb-desk-chip-foreground', 'secondary'], ['qb-desk-medal-foreground', 'qb-desk-medal'],
   ['entry-panel-foreground', 'entry-panel'], ['entry-warn-foreground', 'entry-warn'],
+  ['qb-desk-tip-foreground', 'qb-desk-tip'], ['qb-desk-tip-icon', 'background'], ['qb-desk-tip-icon', 'card'],
+  ['qb-desk-tip-active', 'qb-desk-tip-active-bg'],
 ]
 
 describe('the Sponsor theme (boards S0–S38)', () => {
@@ -112,4 +114,12 @@ describe('the phones drawn on the Sponsor pages (S9, S11/S12, S14, S33)', () => 
       expect(source).toMatch(/bg-foreground text-background/)
       expect(source).not.toMatch(/bg-primary text-primary-foreground block rounded-full/)
     })
+})
+
+describe('the ⓘ on a dark bar (S0i, 8199)', () => {
+  it('is the dark set, in both appearances', () => {
+    const tip = (set: Record<string, string>) => Object.fromEntries(Object.entries(set).filter(([k]) => k.startsWith('qb-desk-tip')))
+    expect(tip(tokens("\\[data-tip-tone='dark'\\]"))).toEqual(tip(tokens('.dark')))
+    expect(tip(tokens('.dark'))).toMatchObject({ 'qb-desk-tip-ring': '#7d8a85', 'qb-desk-tip': '#eef3f1' })
+  })
 })

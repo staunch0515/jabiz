@@ -932,7 +932,7 @@ final class PublicationEditing {
             PublicationLanguages.parse(values.get("translations")),
             PublicationLanguages.sources((String) values.get("name"), (String) values.get("redeemDescription"),
                 (String) values.get("digitalDescription"), ReferralPolicy.fromJson(values.get("referral")),
-                (String) values.get("prizeName")),
+                (String) values.get("prizeName"), (String) values.get("series")),
             String.valueOf(base), PublicationLanguages.ofVersion(version.get("languages"), base));
     }
 

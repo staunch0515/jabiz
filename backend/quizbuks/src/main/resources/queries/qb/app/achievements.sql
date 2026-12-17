@@ -191,7 +191,9 @@ SELECT h.key AS key, h.achievementId AS achievementId,
             ELSE qb_text(CAST(h.certificateNames AS jsonb), CAST(:__language AS text), tl.lang) END AS name,
        qb_text(CAST(a.{{QbAchievement.description}} AS jsonb), CAST(:__language AS text), al.lang) AS description,
        a.{{QbAchievement.ownerId}} AS issuerId,
-       CAST(coalesce(c.{{QbCertificate.issuerName}}, iss.company) AS varchar(200)) AS issuerName,
+       -- The issuer frozen with the certificate, in the reader's language when frozen in it (2026-12-16).
+       CAST(coalesce(qb_text(CAST(c.{{QbCertificate.issuerNames}} AS jsonb), CAST(NULL AS text), CAST(:__language AS text),
+           CAST(c.{{QbCertificate.issuerName}} AS text)), iss.company) AS varchar(200)) AS issuerName,
        (SELECT pg.{{QbSponsorPage.handle}} FROM {{QbSponsorPage}} pg
         WHERE pg.{{QbSponsorPage.userId}} = iss.user_id LIMIT 1) AS issuerHandle,
        iss.avatar AS issuerAvatar,

@@ -160,6 +160,29 @@ function renderAt(path: string, route: string, element: ReactNode) {
 }
 
 describe('FeesPage', () => {
+  // The owner 2026-12-16: there may be millions of Sponsors, so a list is filtered by a Sponsor found by what is typed
+  // (any review status), not by a user ID typed into a box.
+  it('filters the charges by a Sponsor found by what is typed', async () => {
+    server.permissions = new Set(['qb.admin.finance.read', 'qb.admin.users.read'])
+    const { container } = renderAt('/qb/finance/fees', '/qb/finance/fees', <FeesPage />)
+    await screen.findByTestId('fee-charge-row')
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('fee-charge-sponsor'))
+    await user.type(screen.getByPlaceholderText('Company, contact, address or user ID'), 'acm')
+    await user.click(await screen.findByRole('option', { name: /Acme/ }))
+    const searched = server.runQuery.mock.calls.filter(([template]) => template === TEMPLATE.sponsors).at(-1)!
+    expect(searched[1]).toMatchObject({ params: { q: 'acm', reviewStatus: null } })
+    await waitFor(() => expect(server.runQuery.mock.calls.filter(([template]) => template === TEMPLATE.feeCharges)
+      .at(-1)![1].filters).toContainEqual({ field: 'sponsorId', op: 'eq', value: SPONSOR }))
+    await expectAccessible(container)
+  })
+
+  it('keeps the box for the Sponsor\'s ID where the Sponsors cannot be read', async () => {
+    renderAt('/qb/finance/fees', '/qb/finance/fees', <FeesPage />)
+    await screen.findByTestId('fee-charge-row')
+    expect(screen.queryByTestId('fee-charge-sponsor')).not.toBeInTheDocument()
+  })
+
   it('lists the charges with their invoice, and the invoices by state', async () => {
     const { container } = renderAt('/qb/finance/fees', '/qb/finance/fees', <FeesPage />)
     const row = await screen.findByTestId('fee-charge-row')
@@ -198,6 +221,7 @@ describe('FeesPage', () => {
     expect(dialog).toHaveAttribute('data-kind', 'MANUAL')
     expect(within(dialog).getByTestId('fee-request-submit')).toBeDisabled()
     await user.click(within(dialog).getByTestId('fee-request-sponsor'))
+    await user.type(screen.getByPlaceholderText('Company, contact, address or user ID'), 'acm')
     await user.click(await screen.findByRole('option', { name: /Acme/ }))
     await user.type(within(dialog).getByTestId('fee-request-amount'), '5,000')
     await user.type(within(dialog).getByTestId('fee-request-reason'), 'Extra support')
@@ -214,6 +238,7 @@ describe('FeesPage', () => {
     const dialog = await screen.findByTestId('fee-request-dialog')
     expect(dialog).toHaveAttribute('data-kind', 'CREDIT')
     await user.click(within(dialog).getByTestId('fee-request-sponsor'))
+    await user.type(screen.getByPlaceholderText('Company, contact, address or user ID'), 'acm')
     await user.click(await screen.findByRole('option', { name: /Acme/ }))
     await user.type(within(dialog).getByTestId('fee-request-amount'), '3000')
     await user.type(within(dialog).getByTestId('fee-request-valid-days'), '0')

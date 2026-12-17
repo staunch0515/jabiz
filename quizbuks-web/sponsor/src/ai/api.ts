@@ -105,6 +105,10 @@ export function parseTranslations(text: unknown): AiTranslation[] {
 
 const KINDS: readonly string[] = Object.values(AI_KINDS)
 
+/** The kinds whose candidates are translations of one language. */
+const translating = (kind: AiJobKind) => kind === AI_KINDS.translation || kind === AI_KINDS.publicationTexts
+  || kind === AI_KINDS.skillTexts
+
 export function toAiJob(row: Row): AiJob {
   let params: Row
   try {
@@ -120,10 +124,9 @@ export function toAiJob(row: Row): AiJob {
     status: (row.status as AiJobStatus) ?? 'QUEUED',
     count: num(params.count) || null,
     candidates: kind === AI_KINDS.questions ? parseCandidates(row.candidates) : [],
-    language: kind === AI_KINDS.translation || kind === AI_KINDS.publicationTexts ? str(params.language) : null,
+    language: translating(kind) ? str(params.language) : null,
     publicationId: str(params.publicationId),
-    translations: kind === AI_KINDS.translation || kind === AI_KINDS.publicationTexts
-      ? parseTranslations(row.candidates) : [],
+    translations: translating(kind) ? parseTranslations(row.candidates) : [],
     candidateCount: num(row.candidateCount),
     invalidCount: num(row.invalidCount),
     acceptedCount: num(row.acceptedCount),
@@ -264,6 +267,20 @@ export const requestAiPublicationTexts = (input: { quizId: string; publicationId
 /** Q73d-2: records that the sponsor used `used` of the job's texts (kept in the publication's form). */
 export const acceptAiPublicationTexts = (aiJobId: string, publicationId: string, used: number) =>
   runProcess<{ status: AiJobStatus }>(AI_PROCESS.publicationTextsAccept, { aiJobId, publicationId, used })
+
+/** S13t / S13bt: the latest AI job of a skill map's texts (`tree:<map>`) or of the achievements' (`achievements`). */
+export async function readLatestSkillJob(subject: string): Promise<AiJob | null> {
+  const page = await runQuery<Row>(AI_TEMPLATE.skillJobs, { params: { subject }, limit: 1 })
+  return page.items[0] ? toAiJob(page.items[0]) : null
+}
+
+/** S13t / S13bt: candidate translations of a map's texts (`treeId`) or of the achievements' (none) into a language. */
+export const requestAiSkillTexts = (input: { treeId: string | null; language: string; all: boolean
+  aiNoticeVersionNo?: number | null }) => runProcess<AiRequestOutput>(AI_PROCESS.skillTranslateRequest, { ...input })
+
+/** S13t / S13bt: records that the Sponsor saved `used` of the job's texts. */
+export const acceptAiSkillTexts = (aiJobId: string, used: number) =>
+  runProcess<{ status: AiJobStatus }>(AI_PROCESS.skillTranslateAccept, { aiJobId, used })
 
 export const discardAiJob = (aiJobId: string) => runProcess<{ status: AiJobStatus }>(AI_PROCESS.discard, { aiJobId })
 export const cancelAiJob = (aiJobId: string) => runProcess<{ status: AiJobStatus }>(AI_PROCESS.cancel, { aiJobId })

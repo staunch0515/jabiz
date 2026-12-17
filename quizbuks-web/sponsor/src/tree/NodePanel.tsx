@@ -19,16 +19,11 @@ import {
 import { gapOf, readNodeGap, SKILLS_QUERY, type Achievement, type SkillNode } from './skills'
 import './skillMessages'
 import './messages'
+import { InfoTip } from '../infotip/InfoTip'
+import './translateMessages'
+import type { ContentLanguage } from '../qb/api'
+import { afterOriginalChange, originalOf, sourceOf, withOriginal } from './texts'
 
-/** The interface language's code (the panel writes the texts of this language; the others are kept). */
-const language = () => i18n.language.slice(0, 2)
-
-/** One text of an `I18nText` set in the interface's language; the others kept. */
-export function withText(text: I18nText | null, value: string): I18nText | null {
-  const next = { ...(text ?? {}), [language()]: value }
-  if (!value) delete next[language()]
-  return Object.keys(next).length > 0 ? next : null
-}
 
 /** A text with every quoted name (「…」, “…”) kept on one line: a line may break between words, never inside a name. */
 export function keepNames(text: string): ReactNode {
@@ -51,8 +46,10 @@ type Group = Extract<Condition, { op: string }>
  * (not drawn). Every change is the draft's; the page saves it after a second of quiet.
  */
 export function NodePanel({ draft, node, onChange, effect, catalog, conditionAchievements, problems,
-  problemLine, locked, draftNo, onRemove, grantText, heading, nodeLabel, level }: {
+  problemLine, locked, draftNo, onRemove, grantText, heading, nodeLabel, level, base }: {
   draft: Draft
+  /** S13t: the Sponsor's language: the panel writes the originals, whatever the interface's language. */
+  base: ContentLanguage
   node: DraftNode
   onChange: (next: Draft) => void
   effect: readonly SkillNode[]
@@ -128,20 +125,44 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-name`} className="text-sm font-bold">
           {level ? t('skills.panel.levelName') : t('skills.panel.nodeName')}</Label>
-        <Input id={`${id}-name`} value={node.name[language()] ?? ''} disabled={locked}
+        <Input id={`${id}-name`} value={originalOf(base, node.name)} disabled={locked} lang={sourceOf(base, node.name)}
           placeholder={level ? t('skills.panel.levelNamePlaceholder') : undefined}
           data-testid="skill-node-name" className="h-11 rounded-[10px] text-xl font-extrabold"
-          onChange={(event) => change((n) => ({ ...n, name: withText(n.name, event.target.value) ?? {} }))} />
+          onChange={(event) => change((n) => ({ ...n, name: withOriginal(base, n.name, event.target.value) ?? {},
+            translations: afterOriginalChange(n.translations ?? {}, 'name') }))} />
       </div>
-      {/* Not drawn on S13; kept because the Taker's map shows a point's description. */}
-      <Textarea aria-label={t('skills.panel.nodeDescription')} placeholder={t('skills.panel.nodeDescription')}
-        value={node.description?.[language()] ?? ''} disabled={locked} rows={2} className="rounded-[10px]"
-        data-testid="skill-node-description"
-        onChange={(event) => change((n) => ({ ...n, description: withText(n.description, event.target.value) }))} />
+      {/* S13t draws it with its name (「点的说明」); Takers read it on the node. */}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-description`} className="text-sm font-bold">{t('skills.panel.nodeDescription')}</Label>
+        <Textarea id={`${id}-description`} value={originalOf(base, node.description)} disabled={locked} rows={2}
+          lang={sourceOf(base, node.description)} className="rounded-[10px]" data-testid="skill-node-description"
+          onChange={(event) => change((n) => ({ ...n, description: withOriginal(base, n.description, event.target.value),
+            translations: afterOriginalChange(n.translations ?? {}, 'description') }))} />
+      </div>
+      {/* S13t (588d): only a node granting an achievement issues a certificate; its name of its own (the original),
+          empty: the achievement's. A node granting none has no such field. */}
+      {node.achievementId && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-certificate`} className="text-sm font-bold">
+            {t('skillTexts.certificate')}
+            <span className="text-muted-foreground ms-1.5 text-xs font-normal">
+              {t('skillTexts.certificateHint', { name: achievementName(node.achievementId) })}</span>
+          </Label>
+          <Input id={`${id}-certificate`} value={originalOf(base, node.certificateNames)} disabled={locked}
+            maxLength={120} className="h-11 rounded-[10px]" data-testid="skill-node-certificate"
+            onChange={(event) => change((n) => ({ ...n,
+              certificateNames: withOriginal(base, n.certificateNames, event.target.value),
+              translations: afterOriginalChange(n.translations ?? {}, 'certificate') }))} />
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex-1 text-[15px] font-extrabold" id={`${id}-condition`}>{t('skills.panel.condition')}</span>
+          <span className="flex flex-1 items-center text-[15px] font-extrabold">
+            <span id={`${id}-condition`}>{t('skills.panel.condition')}</span>
+            {/* S0i: what the condition does, behind an ⓘ (it was the grey line under the buttons). */}
+            <InfoTip label={t('skills.panel.condition')} testId="skill-condition-tip">{t('skills.panel.help')}</InfoTip>
+          </span>
           {group.op === 'AT_LEAST' && (
             <Input type="number" min={1} max={Math.max(1, group.items.length)} value={group.n} disabled={locked}
               aria-label={t('skills.panel.n')} className="h-8.5 w-16 rounded-lg" data-testid="skill-condition-n"
@@ -217,13 +238,15 @@ export function NodePanel({ draft, node, onChange, effect, catalog, conditionAch
             {t('skills.panel.addPass')}
           </Button>
         </div>
-        <span className="text-muted-foreground text-xs leading-relaxed">{t('skills.panel.help')}</span>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <span className="text-[15px] font-extrabold" id={`${id}-awards`}>{t('skills.panel.awards')}</span>
         <Select value={node.achievementId ?? '-'} disabled={locked || catalog === undefined}
-          onValueChange={(value) => change((n) => ({ ...n, achievementId: value === '-' ? null : value }))}>
+          onValueChange={(value) => change((n) => value === '-'
+            // A node granting none issues no certificate: its name of its own goes with the achievement.
+            ? { ...n, achievementId: null, certificateNames: null }
+            : { ...n, achievementId: value, certificateNames: n.achievementId ? n.certificateNames : null })}>
           <SelectTrigger aria-label={t('skills.panel.awardLabel')} data-testid="skill-award"
             className="bg-qb-desk-medal text-qb-desk-medal-foreground border-qb-desk-medal-border h-9 w-auto self-start
               rounded-full border-[1.5px] px-3 text-sm font-bold">

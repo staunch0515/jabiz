@@ -23,8 +23,8 @@ import {
 } from '@jabiz/admin'
 import { LoadFailed, Section } from './components'
 import { money } from './hooks'
-import { i18nText, readTreeVersion, saveTreeDraft, submitTree, TREES_KEY, withdrawTree, type TreeProblem,
-  type TreeRow } from './trees-api'
+import { EDIT_LANGUAGES, i18nText, PLATFORM_ORIGINAL, readTreeVersion, saveTreeDraft, submitTree, TREES_KEY, withdrawTree,
+  type EditLanguage, type TreeProblem, type TreeRow } from './trees-api'
 import {
   afterSave, beforeAnswerAllowed, isGroup, levelsOf, outer, passAllowed, referrers, saveInputOf, withBeforeAnswer,
   withItem, withItemAt, withMoved, withN, withNewNode, withNode, withOp, withoutItem, withoutNode, type Condition,
@@ -86,7 +86,10 @@ export default function TreeEditor({ tree, operator, onClose }: { tree: TreeRow;
 function EditorForm({ initial, tree, onClose, t }: { initial: Draft; tree: TreeRow; onClose: () => void;
   t: (key: string, options?: Record<string, unknown>) => string }) {
   const id = useId()
-  const language = useLanguage().slice(0, 2)
+  // The interface language shows the names of the other nodes; the texts are edited in the language chosen: the
+  // original (Chinese, QbTexts.PLATFORM_ORIGINAL) first, whatever the interface's, its translations per field.
+  const shownIn = useLanguage().slice(0, 2)
+  const [language, setLanguage] = useState<EditLanguage>(PLATFORM_ORIGINAL)
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(initial)
   const [problems, setProblems] = useState<TreeProblem[] | null>(null)
@@ -98,7 +101,10 @@ function EditorForm({ initial, tree, onClose, t }: { initial: Draft; tree: TreeR
   const ordered = useMemo(() => draft.nodes.map((node, index) => ({ node, index }))
     .sort((a, b) => (levels.get(a.node.key) ?? 0) - (levels.get(b.node.key) ?? 0) || a.index - b.index),
   [draft.nodes, levels])
-  const text = (value: I18nText | null) => (value ? i18nText(JSON.stringify(value), language) : '')
+  const text = (value: I18nText | null) => (value ? i18nText(JSON.stringify(value), shownIn) : '')
+  // Beside a translation, its original.
+  const originalHint = (value: I18nText | null | undefined) =>
+    language === PLATFORM_ORIGINAL ? undefined : value?.[PLATFORM_ORIGINAL] || undefined
   const nameOf = (key: string) => {
     const found = draft.nodes.find((node) => node.key === key || node.nodeId === key)
     return found ? text(found.name) || t('trees.editor.unnamed') : t('trees.editor.otherMap')
@@ -189,19 +195,33 @@ function EditorForm({ initial, tree, onClose, t }: { initial: Draft; tree: TreeR
         </Alert>
       )}
       {inReview && <Alert data-testid="tree-editor-in-review"><AlertDescription>{t('trees.editor.inReview')}</AlertDescription></Alert>}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium" id={`${id}-language`}>{t('trees.editor.languageLabel')}</span>
+        {/* The fields below change language: buttons pressed, not tabs (there is one set of fields). */}
+        <div role="group" aria-labelledby={`${id}-language`} className="flex flex-wrap gap-2">
+          {EDIT_LANGUAGES.map((lang) => (
+            <Button key={lang} type="button" size="sm" variant={language === lang ? 'default' : 'outline'}
+              aria-pressed={language === lang} data-testid={`tree-editor-lang-${lang}`} onClick={() => setLanguage(lang)}>
+              {t(`trees.editor.languages.${lang}`)}
+            </Button>
+          ))}
+        </div>
+        <p className="text-muted-foreground text-sm">{t('trees.editor.languageHint')}</p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2" lang={language}>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-name`}>{t('trees.editor.mapName')}</Label>
           <Input id={`${id}-name`} value={draft.name[language] ?? ''} disabled={locked} data-testid="tree-editor-name"
+            placeholder={originalHint(draft.name)}
             onChange={(event) => edit({ ...draft, name: withText(draft.name, event.target.value) ?? {} })} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-description`}>{t('trees.editor.mapDescription')}</Label>
           <Textarea id={`${id}-description`} value={draft.description?.[language] ?? ''} disabled={locked}
+            placeholder={originalHint(draft.description)} data-testid="tree-editor-description"
             onChange={(event) => edit({ ...draft, description: withText(draft.description, event.target.value) })} />
         </div>
       </div>
-      <p className="text-muted-foreground text-sm">{t('trees.editor.languageHint')}</p>
       {ofGraph.length > 0 && (
         <Alert variant="destructive" data-testid="tree-editor-problems">
           <AlertDescription><ul className="list-disc ps-4">{ofGraph.map((p, i) => <li key={i}>{problemLine(p)}</li>)}</ul></AlertDescription>
@@ -223,6 +243,7 @@ function EditorForm({ initial, tree, onClose, t }: { initial: Draft; tree: TreeR
                   <div className="flex min-w-48 flex-1 flex-col gap-1">
                     <Label htmlFor={`${id}-node-${index}`}>{t('trees.editor.nodeName')}</Label>
                     <Input id={`${id}-node-${index}`} value={node.name[language] ?? ''} disabled={locked}
+                      lang={language} placeholder={originalHint(node.name)}
                       data-testid="tree-editor-node-name"
                       onChange={(event) => edit(withNode(draft, node.key,
                         (n) => ({ ...n, name: withText(n.name, event.target.value) ?? {} })))} />
@@ -248,6 +269,7 @@ function EditorForm({ initial, tree, onClose, t }: { initial: Draft; tree: TreeR
                 )}
                 <Label htmlFor={`${id}-node-description-${index}`}>{t('trees.editor.nodeDescription')}</Label>
                 <Textarea id={`${id}-node-description-${index}`} value={node.description?.[language] ?? ''}
+                  lang={language} placeholder={originalHint(node.description)} data-testid="tree-editor-node-description"
                   disabled={locked} onChange={(event) => edit(withNode(draft, node.key,
                     (n) => ({ ...n, description: withText(n.description, event.target.value) })))} />
                 {grants === 'show' && node.grantAmount != null && (
@@ -259,6 +281,7 @@ function EditorForm({ initial, tree, onClose, t }: { initial: Draft; tree: TreeR
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor={`${id}-node-certificate-${index}`}>{t('trees.editor.certificate')}</Label>
                     <Input id={`${id}-node-certificate-${index}`} value={node.certificateNames?.[language] ?? ''}
+                      lang={language} placeholder={originalHint(node.certificateNames)}
                       disabled={locked} aria-describedby={`${id}-node-certificate-hint-${index}`}
                       data-testid="tree-editor-node-certificate"
                       onChange={(event) => edit(withNode(draft, node.key, (n) => ({ ...n,

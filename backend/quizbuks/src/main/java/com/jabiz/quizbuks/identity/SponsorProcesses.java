@@ -247,7 +247,7 @@ public final class SponsorProcesses {
             pb.step("Lock the sponsor's assignment", HoldLock.<ProcessContext>exclusive(
                 ctx -> QbOperators.assignmentLockName(AccountEditing.userId(ctx))));
             CallerChecks.refuseBanned(pb);
-            AccountEditing.loadOfUser(pb, "Load the onboarding", QbAccounts.SPONSOR, SPONSORS);
+            SponsorSearch.loadWithOnboarding(pb);
             AccountEditing.loadOfUser(pb, "Load the profile", QbAccounts.PROFILE, PROFILES);
             pb.step("Load the assignment and the operator of new sponsors", QueryEntities.<ProcessContext>all(
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
@@ -587,6 +587,11 @@ public final class SponsorProcesses {
         ctx.put(APPROVED_NOW, true);
     }
 
+    /** A value as the onboarding holds it after the write: written now, else as it was. */
+    private static Object current(Map<String, Object> next, EntityInstance sponsor, String field) {
+        return next.containsKey(field) || sponsor == null ? next.get(field) : sponsor.get(field);
+    }
+
     /** Writes the onboarding's next version (a new one with the key allocated beforehand); puts the output. */
     private static void write(ProcessContext ctx, EntityInstance sponsor, Map<String, Object> values, String approval) {
         write(ctx, sponsor, values, approval, true);
@@ -633,6 +638,9 @@ public final class SponsorProcesses {
         }
         String status = next.containsKey("reviewStatus") ? (String) next.get("reviewStatus")
             : sponsor.get("reviewStatus");
+        // The administrators' search follows the onboarding in this transaction (SponsorSearch).
+        SponsorSearch.put(ctx, sponsor == null, userId, id, (String) current(next, sponsor, "company"),
+            (String) current(next, sponsor, "contactName"), status);
         // Q119k: a change asked for is reviewed by its own request, which the caller decides or waits on.
         String requestId = next.get("changeRequestId") != null ? (String) next.get("changeRequestId")
             : next.containsKey("approvalRequestId") ? (String) next.get("approvalRequestId")
@@ -677,7 +685,7 @@ public final class SponsorProcesses {
                     .outputMapper(ctx -> ctx.get(OUTPUT, SponsorOutput.class));
                 AccountEditing.lock(pb);
                 CallerChecks.refuseBanned(pb);
-                AccountEditing.loadOfUser(pb, "Load the onboarding", QbAccounts.SPONSOR, SPONSORS);
+                SponsorSearch.loadWithOnboarding(pb);
                 AccountEditing.loadOfUser(pb, "Load the profile", QbAccounts.PROFILE, PROFILES);
                 pb.step("Load the assignment", QueryEntities.<ProcessContext>of(
                     QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
@@ -922,7 +930,7 @@ public final class SponsorProcesses {
                     EntityInstance job = first(ctx, AI_JOB);
                     ctx.put(AccountEditing.USER_ID, job == null ? "" : job.get("sponsorId"));
                 });
-                AccountEditing.loadOfUser(pb, "Load the onboarding", QbAccounts.SPONSOR, SPONSORS);
+                SponsorSearch.loadWithOnboarding(pb);
                 pb.step("Load the assignment", QueryEntities.<ProcessContext>of(
                     QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("userId", List.of(AccountEditing.userId(ctx)))).limit(1).build(),
@@ -1126,6 +1134,10 @@ public final class SponsorProcesses {
                 }));
                 pb.step("Load the onboarding", QueryEntities.<ProcessContext>of(
                     QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> byKey(ctx.get(KEY)), FOUND));
+                SponsorSearch.load(pb, ctx -> {
+                    EntityInstance found = first(ctx, FOUND);
+                    return found == null ? null : (String) found.get("userId");
+                });
                 pb.step("Load the request", QueryEntities.<ProcessContext>of(ApprovalEntities.REQUEST_DATASET,
                     ctx -> EntityQuery.builder().where(new QueryPredicate.In("requestId",
                         ownRequest(ctx) || ownChange(ctx) ? AccountEditing.uuids(input(ctx).requestId())

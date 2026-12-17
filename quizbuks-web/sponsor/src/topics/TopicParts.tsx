@@ -6,8 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { TEMPLATE } from '../qb/ids'
 import { byCode, normalizedWord, offered, readTopics, TOPIC_LIMITS, type Topic } from '../qb/topics'
-import { textIn } from '../qb/text'
+import { PLATFORM_ORIGINAL, textIn } from '../qb/text'
 import './messages'
+import { WithTip } from '../infotip/InfoTip'
 
 /** The query of the word list as the sponsor console reads it. */
 export const TOPICS_QUERY = ['qb', 'topics', 'sponsor'] as const
@@ -73,7 +74,7 @@ export function AddTopics({ id, choices, words, language, full, disabled, onWord
     onCustom(word)
     setCustom('')
   }
-  const name = (topic: Topic) => textIn(topic.names, language) || topic.topicId
+  const name = (topic: Topic) => textIn(topic.names, language, PLATFORM_ORIGINAL) || topic.topicId
   return (
     <div className="flex flex-col gap-3" data-testid={testId}>
       {full && <p className="text-muted-foreground text-sm" data-testid={`${testId}-full`}>{t('topics.full')}</p>}
@@ -86,10 +87,13 @@ export function AddTopics({ id, choices, words, language, full, disabled, onWord
           emptyText={t('topics.noMatch')} className="w-full max-w-md" data-testid={`${testId}-word`} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-custom`}>{t('topics.custom')}</Label>
+        {/* S0i (S11, canvas 4277): the limit is behind an ⓘ after the name. */}
+        <WithTip label={t('topics.custom')} tip={t('topics.customHint', { max })} testId={`${testId}-custom-hint`}>
+          <Label htmlFor={`${id}-custom`}>{t('topics.custom')}</Label>
+        </WithTip>
         <div className="flex max-w-md gap-2">
           <Input id={`${id}-custom`} value={custom} maxLength={max} autoComplete="off" disabled={disabled || full}
-            aria-describedby={`${id}-custom-hint`} data-testid={`${testId}-custom`}
+            data-testid={`${testId}-custom`}
             onChange={(event) => setCustom(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -100,7 +104,6 @@ export function AddTopics({ id, choices, words, language, full, disabled, onWord
           <Button type="button" variant="outline" disabled={disabled || full || word === ''} onClick={addCustom}
             data-testid={`${testId}-custom-add`}>{t('topics.customAdd')}</Button>
         </div>
-        <p id={`${id}-custom-hint`} className="text-muted-foreground text-sm">{t('topics.customHint', { max })}</p>
       </div>
     </div>
   )

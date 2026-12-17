@@ -19,11 +19,6 @@ import {
   Label,
   notify,
   PageHeader,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Tabs,
   TabsContent,
   TabsList,
@@ -43,7 +38,8 @@ import { parseAmount } from './finance'
 import { StatusFilter } from './finance-components'
 import { money, useLabels, usePaged, when } from './hooks'
 import { DICTIONARY, PATH, PERMISSION } from './ids'
-import { readApprovedSponsors, SPONSOR_CHOICES } from './manual-api'
+import { SponsorPicker } from './pickers'
+import { useSponsorFilter } from './sponsor-filter'
 import { useMoreFilters } from './moreFilters'
 
 const linkClass = 'text-primary font-medium underline-offset-4 hover:underline'
@@ -70,10 +66,7 @@ function RequestDialog({ kind, invoiceId, onClose }: { kind: DialogKind; invoice
   // A fee by hand and a grant by hand (F-M2) both name a sponsor and an amount.
   const manual = kind !== 'VOID'
   const credit = kind === 'CREDIT'
-  const sponsors = useQuery({ queryKey: [...FEES_KEY, 'sponsors'], queryFn: readApprovedSponsors, enabled: manual })
-  const capped = (sponsors.data?.length ?? 0) >= SPONSOR_CHOICES
   const [sponsorId, setSponsorId] = useState('')
-  const [typedId, setTypedId] = useState('')
   const [invoice, setInvoice] = useState(invoiceId ?? '')
   const [amount, setAmount] = useState('')
   const [validDays, setValidDays] = useState('')
@@ -81,7 +74,7 @@ function RequestDialog({ kind, invoiceId, onClose }: { kind: DialogKind; invoice
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const chosen = sponsorId || typedId.trim()
+  const chosen = sponsorId
   const complete = !!reason.trim() && (manual ? !!chosen : !!invoice.trim())
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -123,40 +116,9 @@ function RequestDialog({ kind, invoiceId, onClose }: { kind: DialogKind; invoice
             <>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`${id}-sponsor`}>{t('fee.dialog.sponsor')}</Label>
-                {sponsors.isError
-                  ? <LoadFailed error={sponsors.error} onRetry={() => void sponsors.refetch()} />
-                  : sponsors.data && sponsors.data.length === 0
-                    ? <p className="text-muted-foreground text-sm" data-testid="fee-no-sponsors">{t('fee.dialog.noSponsors')}</p>
-                    : (
-                      <Select value={sponsorId} onValueChange={setSponsorId} disabled={!sponsors.data}>
-                        <SelectTrigger id={`${id}-sponsor`} aria-describedby={`${id}-sponsor-hint`}
-                          data-testid="fee-request-sponsor">
-                          <SelectValue placeholder={t('fee.dialog.sponsorPlaceholder')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(sponsors.data ?? []).map((sponsor) => (
-                            <SelectItem key={sponsor.userId} value={sponsor.userId}>
-                              {sponsor.company ?? sponsor.userId}{sponsor.contactName ? ` · ${sponsor.contactName}` : ''}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
+                <SponsorPicker id={`${id}-sponsor`} value={sponsorId || null} onChange={(next) => setSponsorId(next ?? '')}
+                  required aria-describedby={`${id}-sponsor-hint`} data-testid="fee-request-sponsor" />
                 <p id={`${id}-sponsor-hint`} className="text-muted-foreground text-sm">{t('fee.dialog.sponsorHint')}</p>
-                {capped && (
-                  <>
-                    <Label htmlFor={`${id}-sponsor-id`}>{t('fee.dialog.sponsorId')}</Label>
-                    <Input id={`${id}-sponsor-id`} value={typedId} autoComplete="off" maxLength={128}
-                      aria-describedby={`${id}-sponsor-id-hint`} data-testid="fee-request-sponsor-id"
-                      onChange={(event) => {
-                        setTypedId(event.target.value)
-                        if (event.target.value.trim()) setSponsorId('')
-                      }} />
-                    <p id={`${id}-sponsor-id-hint`} className="text-muted-foreground text-sm">
-                      {t('fee.dialog.sponsorIdHint', { count: SPONSOR_CHOICES })}
-                    </p>
-                  </>
-                )}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`${id}-amount`}>{t('fee.dialog.amount')}</Label>
@@ -230,14 +192,15 @@ function Charges({ onCreditNote }: { onCreditNote: ((chargeId: string) => void) 
   const kind = useLabels(DICTIONARY.feeKind)
   const mode = useLabels(DICTIONARY.billingMode)
   const invoiceStatus = useLabels(DICTIONARY.feeInvoiceStatus)
+  const sponsor = useSponsorFilter('fee-charge-sponsor')
   const more = useMoreFilters([
-    { kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') },
+    ...(sponsor.fallback ? [{ kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') } as const] : []),
     { kind: 'eq', name: 'period', label: t('fee.period') },
     { kind: 'dictionary', name: 'kind', label: t('fee.kind'), dictionary: DICTIONARY.feeKind },
     { kind: 'time', name: 'chargedAt', label: t('fee.chargedAt') },
   ], 'fee-charge-filters')
-  const { query, table, sortable } = usePaged([...FEES_KEY, 'charges', more.filters],
-    (offset, limit, sorts) => readFeeCharges(offset, limit, sorts, more.filters), true, CHARGE_SORTS)
+  const { query, table, sortable } = usePaged([...FEES_KEY, 'charges', [...sponsor.filters, ...more.filters]],
+    (offset, limit, sorts) => readFeeCharges(offset, limit, sorts, [...sponsor.filters, ...more.filters]), true, CHARGE_SORTS)
   const columns = useMemo<ColumnDef<FeeCharge, unknown>[]>(() => [
     { id: 'chargedAt', header: t('fee.chargedAt'), cell: ({ row }) => when(row.original.chargedAt) },
     { id: 'sponsor', header: t('fee.sponsor'),
@@ -276,6 +239,7 @@ function Charges({ onCreditNote }: { onCreditNote: ((chargeId: string) => void) 
   ], [t, kind, mode, invoiceStatus, onCreditNote])
   return (
     <div className="flex flex-col gap-4">
+      {sponsor.bar}
       {more.bar}
       {query.isError
         ? <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
@@ -334,15 +298,16 @@ function Invoices({ onVoid }: { onVoid: ((invoiceId: string) => void) | null }) 
   }
   // F-M14b: the reconciliation page links one invoice by its number.
   const linkedNo = search.get('invoiceNo')
+  const sponsor = useSponsorFilter('fee-invoice-sponsor')
   const more = useMoreFilters([
-    { kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') },
+    ...(sponsor.fallback ? [{ kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') } as const] : []),
     { kind: 'eq', name: 'period', label: t('fee.period') },
     { kind: 'eq', name: 'invoiceNo', label: t('fee.invoiceNo'), upper: true },
     { kind: 'date', name: 'dueOn', label: t('fee.dueOn') },
     { kind: 'time', name: 'issuedAt', label: t('fee.issuedAt') },
   ], 'fee-invoice-filters', linkedNo ? { invoiceNo: linkedNo } : {})
-  const { query, table, sortable } = usePaged([...FEES_KEY, 'invoices', filterStatus, more.filters],
-    (offset, limit, sorts) => readFeeInvoices(filterStatus, offset, limit, sorts, more.filters), true, INVOICE_SORTS)
+  const { query, table, sortable } = usePaged([...FEES_KEY, 'invoices', filterStatus, [...sponsor.filters, ...more.filters]],
+    (offset, limit, sorts) => readFeeInvoices(filterStatus, offset, limit, sorts, [...sponsor.filters, ...more.filters]), true, INVOICE_SORTS)
   const columns = useMemo<ColumnDef<FeeInvoice, unknown>[]>(() => [
     { id: 'issuedAt', header: t('fee.issuedAt'), cell: ({ row }) => when(row.original.issuedAt) },
     { id: 'invoiceNo', header: t('fee.invoiceNo'),
@@ -402,6 +367,7 @@ function Invoices({ onVoid }: { onVoid: ((invoiceId: string) => void) | null }) 
           <Button variant="ghost" size="sm" onClick={() => set({ status: null })}>{t('fee.all')}</Button>
         )}
       </div>
+      {sponsor.bar}
       {more.bar}
       {query.isError
         ? <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
@@ -430,13 +396,14 @@ function Requests() {
     }
     setSearch(next, { replace: true })
   }
+  const sponsor = useSponsorFilter('fee-request-sponsor-filter')
   const more = useMoreFilters([
     { kind: 'dictionary', name: 'kind', label: t('fee.kind'), dictionary: DICTIONARY.feeRequestKind },
-    { kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') },
+    ...(sponsor.fallback ? [{ kind: 'eq', name: 'sponsorId', label: t('fee.sponsor') } as const] : []),
     { kind: 'time', name: 'requestedAt', label: t('fee.requestedAt') },
   ], 'fee-request-filters')
-  const { query, table, sortable } = usePaged([...FEES_KEY, 'requests', filterStatus, more.filters],
-    (offset, limit, sorts) => readFeeRequests(filterStatus, offset, limit, sorts, more.filters), true, REQUEST_SORTS)
+  const { query, table, sortable } = usePaged([...FEES_KEY, 'requests', filterStatus, [...sponsor.filters, ...more.filters]],
+    (offset, limit, sorts) => readFeeRequests(filterStatus, offset, limit, sorts, [...sponsor.filters, ...more.filters]), true, REQUEST_SORTS)
   const columns = useMemo<ColumnDef<FeeRequest, unknown>[]>(() => [
     { id: 'requestedAt', header: t('fee.requestedAt'), cell: ({ row }) => when(row.original.requestedAt) },
     { id: 'kind', header: t('fee.kind'),
@@ -473,6 +440,7 @@ function Requests() {
           <Button variant="ghost" size="sm" onClick={() => set({ status: null })}>{t('fee.all')}</Button>
         )}
       </div>
+      {sponsor.bar}
       {more.bar}
       {query.isError
         ? <LoadFailed error={query.error} onRetry={() => void query.refetch()} />

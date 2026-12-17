@@ -637,6 +637,11 @@
         "dictUrn" : "urn:jabiz:dict:quizbuks:reward-method",
         "type" : "code"
       },
+      "sponsorAvatar" : {
+        "kindId" : "jabiz.file",
+        "policy" : "qb.sponsor-avatar",
+        "type" : "custom"
+      },
       "sponsorCompany" : {
         "maxLength" : 100,
         "multiline" : false,

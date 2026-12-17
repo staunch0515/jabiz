@@ -1,6 +1,6 @@
 /*---
 id: qb.sponsor.achievements
-description: "Q118a2: the caller's catalog of achievements (a Sponsor's own, through the sponsor: view), the retired ones too; what the map editor offers and the catalog's page shows. Q118d-2 (the rule editor, S9): the rule on the answers and its revision, how many hold it, the nodes in effect that grant it and those whose condition names it, and the latest \"judge now\""
+description: "Q118a2: the caller's catalog of achievements (a Sponsor's own, through the sponsor: view), the retired ones too; what the map editor offers and the catalog's page shows. Q118d-2 (the rule editor, S9): the rule on the answers and its revision, how many hold it, the nodes in effect that grant it and those whose condition names it, and the latest \"judge now\". S13bt: translations, the name's and description's with the hashes of their originals"
 entities: [QbAchievement, QbAchievementAward, QbAchievementAwardRevocation, QbAchievementReaward, QbAchievementReawardItem, QbAttempt, Erasure, QbTree, QbTreeVersion, QbTreeNode, QbTreeNodeDef, QbTreeAchievementRef]
 datasets:
   QbAchievement: urn:jabiz:dataset:sponsor:QbAchievement
@@ -19,6 +19,7 @@ results:
   achievementId: { from: QbAchievement.achievementId }
   name:          { kind: { type: text } }
   description:   { kind: { type: text } }
+  translations:  { from: QbAchievement.translations }
   status:        { from: QbAchievement.status }
   revision:      { from: QbAchievement.revision }
   createdAt:     { from: QbAchievement.createdAt }
@@ -54,6 +55,7 @@ WITH nodes AS (
 SELECT a.{{QbAchievement.achievementId}} AS achievementId,
        CAST(a.{{QbAchievement.name}} AS text) AS name,
        CAST(a.{{QbAchievement.description}} AS text) AS description,
+       a.{{QbAchievement.translations}} AS translations,
        a.{{QbAchievement.status}} AS status,
        a.{{QbAchievement.revision}} AS revision,
        a.{{QbAchievement.createdAt}} AS createdAt,

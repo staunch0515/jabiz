@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
 import { QUIZZES_QUERY, quizPath, versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ShownAt, type ShownField } from '../content/ShownAt'
+import { ShownAtTip, type ShownField } from '../content/ShownAt'
 import { FileField } from '../content/editing'
 import { formatKudos, kudosName } from '../qb/kudos'
 import { noticeConsentProblem } from '../qb/ConsentGate'
@@ -108,8 +108,9 @@ import { PublicationTopicsField } from '../topics/PublicationTopicsField'
 import { setPublicationSharedVideo } from '../sharedvideos/api'
 import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
-import { readBindableNodes } from '../qb/tree/api'
+import { bindableOriginal, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
+import { WithTip } from '../infotip/InfoTip'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
 
@@ -197,23 +198,40 @@ function DifficultyDraw({ form, counts, questionCount, total, disabled, problemO
   )
 }
 
-function Field({ id, label, hint, problem, shown, children }: {
+function Field({ id, label, hint, note, required = false, problem, shown, children }: {
   id: string
   label: ReactNode
   hint?: ReactNode
+  /** A second line under the hint (S11r: why the field is required). */
+  note?: ReactNode
+  /** S11r: the field must be filled before submitting, marked * after the label (the control says it to readers). */
+  required?: boolean
   problem?: string
   /** Where takers see the field (Q34b). */
   shown?: ShownField
   children: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode
 }) {
-  const describedBy = [hint ? `${id}-hint` : undefined, problem ? `${id}-error` : undefined].filter(Boolean).join(' ')
+  const describedBy = problem ? `${id}-error` : undefined
+  const name = (
+    <Label htmlFor={id}>
+      {label}
+      {required && <span aria-hidden className="text-destructive" data-testid={`${id}-required`}>*</span>}
+    </Label>
+  )
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy || undefined })}
-      {hint && <p id={`${id}-hint`} className="text-muted-foreground text-sm">{hint}</p>}
+      {/* S0i: the field's hint (and S11r's why-required note) behind an ⓘ after its name, outside the label;
+          S11 (4277): where Takers see it too. */}
+      {hint || note || shown ? (
+        <WithTip label={typeof label === 'string' ? label : undefined} testId={`${id}-hint`}
+          tip={<>{hint}{note && <>{typeof hint === 'string' && /[.!?]$/.test(hint) && ' '}
+            <span data-testid={`${id}-note`}>{note}</span></>}
+            {shown && <ShownAtTip field={shown} />}</>}>
+          {name}
+        </WithTip>
+      ) : name}
+      {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy })}
       {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
-      {shown && <ShownAt field={shown} />}
     </div>
   )
 }
@@ -803,7 +821,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         <FileField kind="image" label={t('publishing.field.cover')}
           uploadLabel={form.cover ? t('publishing.field.replaceCover') : t('publishing.field.uploadCover')}
           value={form.cover} onChange={(cover) => set('cover', cover)} error={problemOf('cover')} disabled={locked}
-          testId="publication-cover" />
+          testId="publication-cover"
+          tip={<>
+            <span className="mt-1.5 block">{t('publishing.field.coverHint')}</span>
+            <ShownAtTip field="cover" />
+          </>} />
         <LibraryActions target="PUBLICATION_COVER" disabled={locked} testId="publication-cover-library"
           onPick={(asset) => {
             set('cover', asset.image)
@@ -812,8 +834,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           store={form.cover ? { kind: 'IMAGE', name: form.name.trim() || t('publishing.field.cover'),
             language: baseLanguage, content: { image: form.cover } } : null}
           onStored={(assetId) => coverCopy.chose(assetId, form.cover)} />
-        <p className="text-muted-foreground text-sm" data-testid="publication-cover-hint">{t('publishing.field.coverHint')}</p>
-        <ShownAt field="cover" />
       </div>
       {/* F-S9: the version's topics, some left out and others added. */}
       {form.versionId ? (
@@ -904,7 +924,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {namedPrizeMethod(rewardMethod) && (
         // Q123e: the name the takers see wherever the prize shows ("奖品名 · 值 N 学分"); required on submitting.
-        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')}
+        <Field id={`${id}-prize-name`} label={t('publishing.field.prizeName')} problem={problemOf('prizeName')} required
           hint={t('publishing.field.prizeNameHint', { max: PRIZE_NAME_LENGTH })}>
           {(aria) => (
             <Input {...aria} value={form.prizeName} maxLength={PRIZE_NAME_LENGTH} autoComplete="off" required
@@ -915,11 +935,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
-          shown="prizeDescription"
-          hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
+          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
           {(aria) => (
             <Textarea {...aria} value={form.redeemDescription} rows={3} maxLength={REDEEM_DESCRIPTION_LENGTH}
-              disabled={locked} data-testid="publication-redeem"
+              disabled={locked} required data-testid="publication-redeem"
               onChange={(event) => set('redeemDescription', event.target.value)} />
           )}
         </Field>
@@ -964,7 +983,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             )}
           </fieldset>
           <Field id={`${id}-digital-description`} label={t('publishing.field.digitalDescription')}
-            problem={problemOf('digitalDescription')} shown="prizeDescription"
+            problem={problemOf('digitalDescription')}
             hint={t('publishing.field.digitalDescriptionHint', { max: DIGITAL_DESCRIPTION_LENGTH })}>
             {(aria) => (
               <Textarea {...aria} value={form.digitalDescription} rows={3} maxLength={DIGITAL_DESCRIPTION_LENGTH}
@@ -1067,8 +1086,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     audience: (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
-          <p id={`${id}-audience-hint`} className="text-muted-foreground text-sm">{t('publishing.audience.scopeHint')}</p>
-          <PillRadios label={t('publishing.field.audience')} describedBy={`${id}-audience-hint`} value={form.audience}
+          <PillRadios label={t('publishing.field.audience')} value={form.audience}
             disabled={locked} testId="publication-audience"
             options={AUDIENCES.map((audience) => ({ value: audience, label: t(`publishing.audience.scopes.${audience}`) }))}
             onChange={(value) => set('audience', value as Audience)} />
@@ -1176,7 +1194,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     points,
     fullScore,
     missing,
-    node: node ? { tree: node.treeName, name: node.name } : null,
+    // A map's names as its owner wrote them: the platform's and an operator's copy in its language, the Sponsor's own in
+    // theirs (bindableOriginal, as NodeField).
+    node: node ? { tree: node.treeName, name: node.name,
+      original: bindableOriginal(node, sponsor.data?.language) } : null,
     waiting: listedRow && listedRow.treeName ? listedRow.waiting ?? null : null,
     conditions: form.audience === 'PUBLIC' ? conditions : [],
     conditionLine,
@@ -1208,7 +1229,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     .map((key) => {
       const mark = markOf(key)
       const line = summaries[key]
-      return { key, title: titleOf(key), mark, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
+      // S0i (PubEdit, PubEditCheck): what 「谁能看、谁能答」 and 「检查并提交」 are about, behind the title's ⓘ.
+      const tip = key === 'audience' ? t('publishing.audience.scopeHint') : key === 'check' ? t('pubCheck.intro') : undefined
+      return { key, title: titleOf(key), mark, tip, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
         <span className={mark === 'todo' ? 'text-warning' : undefined} data-testid={`publication-summary-${key}`}>{line}</span>
       ) }
     })

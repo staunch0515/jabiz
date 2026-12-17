@@ -268,8 +268,15 @@ describe('the platform switch (F-F8, T9)', () => {
     await user.click(screen.getByTestId('switch-propose'))
     await screen.findByTestId('switch-proposed')
     expect(server.runProcess.mock.calls.map((call) => (call[1] as { values: Row }).values)).toEqual([
-      { paramKey: 'qb.prospect.enabled', value: 'false' }, { paramKey: 'qb.prospect.model', value: 'claude-opus-5-5' },
-      { paramKey: 'qb.prospect.effort', value: 'medium' }])
+      // A change that creates a parameter gives its kind and description, the same as QB_SETUP proposes.
+      { paramKey: 'qb.prospect.enabled', valueKind: { type: 'bool' }, value: 'false',
+        description: 'Whether AI prospecting runs (finding and researching businesses)' },
+      { paramKey: 'qb.prospect.model', valueKind: { type: 'code', dictUrn: 'urn:jabiz:dict:quizbuks:ai-model',
+        allowedValues: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] }, value: 'claude-opus-5-5',
+        description: 'Claude model that finds and researches businesses' },
+      { paramKey: 'qb.prospect.effort', valueKind: { type: 'code', dictUrn: 'urn:jabiz:dict:quizbuks:ai-effort',
+        allowedValues: ['low', 'medium', 'high'] }, value: 'medium',
+        description: 'Claude\'s effort (thinking depth and cost) when prospecting' }])
   })
 
   it('shows the values without a form to whoever cannot propose, and no proposals without approval.read', async () => {

@@ -8,6 +8,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { barShare, bucketsOf, itemOf, kindChange, shownBuckets } from './api'
 import { criteriaMessages } from './messages'
+import { eventually, tipText } from '../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -74,12 +75,14 @@ describe('the custom items (Q119d; Q119q, board S19c)', () => {
     render(<App />)
     const page = await screen.findByTestId('custom-items')
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('Takers')
-    expect(page).toHaveTextContent('People who took your quizzes: the prizes they claim')
+    expect(tipText('page-intro-tip')).toContain('People who took your quizzes: the prizes they claim')
     expect(within(page).getByRole('link', { name: /Custom items/ })).toHaveAttribute('aria-current', 'page')
     const intro = screen.getByTestId('custom-items-intro')
-    expect(within(intro).getByText(/only decide who can see and answer your publications/).tagName).toBe('B')
-    await waitFor(() => expect(intro).toHaveTextContent('once for Acme in their profile'))
+    // S0i (CustomItems): the box holds 新建项目 alone; the intro is behind the ⓘ after the current tab.
+    expect(intro).toHaveTextContent(/^New item$/)
     expect(within(intro).getByTestId('custom-item-new')).toHaveTextContent('New item')
+    await eventually(() => expect(tipText('page-tab-tip')).toContain('once for Acme in their profile'))
+    expect(tipText('page-tab-tip')).toContain('only decide who can see and answer your publications')
   })
 
   it('lists each item by its short name, options by count with bars as shares, and the uses named', async () => {
@@ -170,7 +173,7 @@ describe('the custom items (Q119d; Q119q, board S19c)', () => {
     const editor = screen.getByTestId('custom-item-editor')
     expect(within(editor).getByTestId('custom-item-name-input')).toHaveValue('Teas bought')
     expect(within(editor).queryByRole('button', { name: /Remove option/ })).toBeNull()
-    expect(editor).toHaveTextContent('Takers have answered')
+    expect(tipText('custom-item-answered-rule', editor)).toContain('Takers have answered')
     await userEvent.click(within(editor).getByTestId('custom-item-status'))
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ path: '/api/processes/QB_SPONSOR_CRITERION_DISABLE/latest',
       body: { itemId: 'i1', baseRevision: 3 } }))

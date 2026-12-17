@@ -50,6 +50,7 @@ import { SoundSwitch, useSoundToggle } from '../qb/SoundSettings'
 import { formatWhen } from '../qb/when'
 import { DotParts } from '../rows/DotParts'
 import '../shell/messages'
+import { InfoTip } from '../infotip/InfoTip'
 
 export const ACCOUNT_PATH = '/account'
 
@@ -129,12 +130,13 @@ export function AccountPage() {
   return (
     <section className="flex flex-col gap-6 pb-10" aria-labelledby="account-title" data-testid="account">
       <header className="flex flex-col gap-1.5">
-        <h1 id="account-title" data-slot="page-title" className="text-[30px] leading-9 font-bold">
-          {t('s38.title')}
+        <h1 data-slot="page-title" className="flex items-center text-[30px] leading-9 font-bold">
+          <span id="account-title">{t('s38.title')}</span>
+          {/* S0i (Account): whose account this is, behind the title's ⓘ; the deletion's consequences stay shown. */}
+          <InfoTip label={t('s38.title')} testId="account-description">
+            {company ? t('s38.description', { name, company }) : t('s38.descriptionNoCompany', { name })}
+          </InfoTip>
         </h1>
-        <p className="text-muted-foreground text-sm" data-testid="account-description">
-          {company ? t('s38.description', { name, company }) : t('s38.descriptionNoCompany', { name })}
-        </p>
       </header>
       <div className="flex flex-col gap-4 md:grid md:grid-cols-[12.5rem_minmax(0,1fr)] md:items-start md:gap-6">
         <Outline groups={groups} />

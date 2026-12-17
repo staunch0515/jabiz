@@ -41,6 +41,7 @@ import {
   INBOX_QUERY,
   STATE_QUERY,
   UNREAD_QUERY,
+  inboxOriginal,
   itemPath,
   readAll,
   readInbox,
@@ -124,8 +125,8 @@ const NOTE_TONE = { reward: 'text-qb-reward-foreground', warning: 'text-warning'
  */
 function Row({ item, at }: { item: InboxItem; at: string }) {
   const { t, i18n: { language } } = useTranslation(APP)
-  const body = pickText(item.body, i18n.language)
-  const title = pickText(item.title, i18n.language)
+  const body = pickText(item.body, i18n.language, inboxOriginal(item))
+  const title = pickText(item.title, i18n.language, inboxOriginal(item))
   const from = senderName(item, t)
   const note = inboxNote(item, at, language, t)
   const sponsor = !!item.sponsorName || item.sender === 'SPONSOR'

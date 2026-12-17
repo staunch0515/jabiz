@@ -323,6 +323,94 @@ class SponsorOnboardingIT extends AccountItSupport {
             .containsExactly(AccountCodes.SPONSOR_ALREADY_APPROVED);
     }
 
+    /**
+     * The owner 2026-12-16: the fee and credit dialogs find a sponsor by what is typed (there may be millions): an
+     * approved sponsor whose company or contact contains it, or whose address or user id it is; never one still waiting.
+     */
+    @Test
+    void theSponsorPickerFindsApprovedSponsorsByWhatIsTyped() {
+        String company = unique("Kumo Tea");
+        String approved = approvedSponsor("kumo", company);
+        String waiting = newSponsor("kumo-wait");
+        run("QB_SPONSOR_APPLY", tokenOf(waiting, QbRoles.SPONSOR), application("Sara", company));
+        String email = (String) query("SELECT email FROM sec_user_version WHERE user_id = ?::uuid ORDER BY version_no DESC",
+            approved).getFirst().get("email");
+        String reader = tokenOf("reader", QbRoles.ADMIN_CONTENT);
+        for (String q : List.of(company.substring(2, 10).toLowerCase(), email.toUpperCase(), approved)) {
+            assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", q, "reviewStatus", "APPROVED"))))
+                .as(q).extracting(row -> row.get("userId")).containsExactly(approved);
+        }
+        // Part of an address is not enough: an address is matched whole.
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", email.substring(0, 6),
+            "reviewStatus", "APPROVED")))).extracting(row -> row.get("userId")).doesNotContain(approved);
+    }
+
+    /**
+     * The administrators' search row (identity.SponsorSearch) holds the onboarding's company, contact name and review
+     * status at every step: the application, its approval, a change of name (at once) and of company (once approved),
+     * a rejection; and the picker finds the Sponsor by what the row holds now, not by what it held.
+     */
+    @Test
+    void theSearchRowFollowsTheOnboarding() {
+        String sara = newSponsor("sara");
+        String token = tokenOf(sara, QbRoles.SPONSOR);
+        String company = unique("Kumo Search");
+        Object requestId = run("QB_SPONSOR_APPLY", token, application("Sara", company)).get("approvalRequestId");
+        assertSearchRowIsTheOnboarding(sara, SponsorStatus.PENDING);
+        decideSponsor(requestId, "APPROVE", null);
+        assertSearchRowIsTheOnboarding(sara, SponsorStatus.APPROVED);
+
+        // The name changes at once; the company waits for its review.
+        String renamed = unique("Hoshi Search");
+        run("QB_SPONSOR_PROFILE_SAVE", token, body("displayName", "Sara Lee", "company", renamed));
+        assertThat(assertSearchRowIsTheOnboarding(sara, SponsorStatus.APPROVED)).containsEntry("company", company)
+            .containsEntry("contact_name", "Sara Lee");
+        decideSponsor(changeRequestOf(sara), "APPROVE", null);
+        assertThat(assertSearchRowIsTheOnboarding(sara, SponsorStatus.APPROVED)).containsEntry("company", renamed);
+
+        String reader = tokenOf("reader", QbRoles.ADMIN_CONTENT);
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", renamed.substring(1, 12)))))
+            .extracting(row -> row.get("userId")).containsExactly(sara);
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", company))))
+            .extracting(row -> row.get("userId")).doesNotContain(sara);
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", "sara lee"))))
+            .extracting(row -> row.get("userId")).contains(sara);
+
+        // A rejected application: the row says so.
+        String ken = newSponsor("ken");
+        decideSponsor(run("QB_SPONSOR_APPLY", tokenOf(ken, QbRoles.SPONSOR), application("Ken", unique("Ame")))
+            .get("approvalRequestId"), "REJECT", "Not a company.");
+        assertSearchRowIsTheOnboarding(ken, SponsorStatus.REJECTED);
+    }
+
+    /** What is typed is text, never a pattern: % and _ match themselves only. */
+    @Test
+    void theSearchTakesWildcardsLiterally() {
+        String tag = unique("lit");
+        String percent = approvedSponsor("pct", tag + " 100% Tea");
+        String plain = approvedSponsor("plain", tag + " 1000 Tea");
+        String reader = tokenOf("reader", QbRoles.ADMIN_CONTENT);
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", tag + " 100%"))))
+            .extracting(row -> row.get("userId")).containsExactly(percent);
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", tag + " 1_0"))))
+            .isEmpty();
+        assertThat(items("qb.admin.sponsors", reader, Map.of("params", Map.of("q", tag))))
+            .extracting(row -> row.get("userId")).containsExactlyInAnyOrder(percent, plain);
+    }
+
+    /** The search row equals the current onboarding's searched values; returns the row. */
+    private static Map<String, Object> assertSearchRowIsTheOnboarding(String userId, String reviewStatus) {
+        Map<String, Object> onboarding = onboardingOf(userId);
+        Map<String, Object> row = query("SELECT onboarding_id, company, contact_name, review_status FROM "
+            + "qb_sponsor_search WHERE user_id = ?", userId).getFirst();
+        assertThat(row).containsEntry("onboarding_id", onboarding.get("onboarding_id"))
+            .containsEntry("company", onboarding.get("company"))
+            .containsEntry("contact_name", onboarding.get("contact_name"))
+            .containsEntry("review_status", reviewStatus);
+        assertThat(onboarding).containsEntry("review_status", reviewStatus);
+        return row;
+    }
+
     /** An approved sponsor, as their own session sees them. */
     private String approvedSponsor(String name, String company) {
         String userId = newSponsor(name);

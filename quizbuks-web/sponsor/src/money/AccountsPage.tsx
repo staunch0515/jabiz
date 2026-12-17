@@ -36,6 +36,7 @@ import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api
 import { BillsSection } from './BillsSection'
 import { MONEY_QUERY } from './ids'
 import './messages'
+import { InfoTip, tipFreeAutoFocus } from '../infotip/InfoTip'
 
 /** How many publications the shortfall note names before "and N more" (board S25: two named). */
 const NAMED = 3
@@ -141,16 +142,18 @@ function AccountCard({ id, amount, lines, actions }: {
   return (
     <section aria-labelledby={`money-card-${id}-name`} data-testid={`money-card-${id}`}
       className="bg-card flex flex-col gap-2.5 rounded-2xl border p-5">
-      <h2 id={`money-card-${id}-name`} className="text-[17px] font-extrabold">
-        {name}
+      <h2 className="flex items-center text-[17px] font-extrabold">
+        <span id={`money-card-${id}-name`}>{name}</span>
+        {/* S0i: what the account is for, behind an ⓘ after its name. */}
+        <InfoTip label={name} testId={`money-card-${id}-what`}>{t(`money.card.${id}.what`)}</InfoTip>
       </h2>
-      <p className="text-muted-foreground text-sm leading-relaxed">{t(`money.card.${id}.what`)}</p>
       <p className="text-[30px] leading-tight font-extrabold" data-testid={`money-card-${id}-amount`}>{amount}</p>
       <dl className="flex flex-col gap-1.5 text-sm">
         {lines.map((line) => (
-          <div key={line.key} className="flex gap-2" data-testid={`money-card-${id}-${line.key}`}>
-            <dt className="flex-1">{line.label}</dt>
-            <dd className="font-bold">{line.value}</dd>
+          <div key={line.key} className="flex items-baseline gap-3" data-testid={`money-card-${id}-${line.key}`}>
+            {/* Money (8199): the label keeps its line; the value takes the rest, on the right, and wraps there. */}
+            <dt className="shrink-0 whitespace-nowrap">{line.label}</dt>
+            <dd className="min-w-0 flex-1 text-end font-bold">{line.value}</dd>
           </div>
         ))}
       </dl>
@@ -270,7 +273,7 @@ function ExchangeDialog({ open, onOpenChange, toKudos, max }: {
   const { t } = useTranslation(SPONSOR)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid={`money-exchange-${toKudos ? 'buy' : 'sell'}`}>
+      <DialogContent onOpenAutoFocus={tipFreeAutoFocus} data-testid={`money-exchange-${toKudos ? 'buy' : 'sell'}`}>
         <DialogHeader>
           <DialogTitle>{toKudos ? t('money.exchange.buyTitle') : t('money.exchange.sellTitle')}</DialogTitle>
         </DialogHeader>

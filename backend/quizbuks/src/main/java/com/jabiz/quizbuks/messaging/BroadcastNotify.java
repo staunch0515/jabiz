@@ -105,6 +105,7 @@ public final class BroadcastNotify {
     private static final String STATE = "notify.state";
     private static final String SPONSOR = "notify.sponsor";
     private static final String SEND = "notify.send";
+    private static final String USER = "notify.user";
 
     /** What to send, once decided. */
     private record Send(String kind, String userId, String sponsor) {}
@@ -131,13 +132,16 @@ public final class BroadcastNotify {
                         .limit(1).build(), DONE),
                     QueryEntities.query(QbInbox.defaultDataset(QbInbox.STATE),
                         ctx -> MessageProcesses.byId("userId", input(ctx).userId()), STATE)))
-                .step("Load the Sponsor's name", QueryEntities.<ProcessContext>of(
-                    QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> {
+                // With the taker's language, which the push and the mail are written in (one statement).
+                .step("Load the Sponsor's name", QueryEntities.<ProcessContext>all(
+                    QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.SPONSOR), ctx -> {
                         EntityInstance feed = MessageProcesses.first(ctx, FEED);
                         Object sender = feed != null && QbInbox.SENDER_SPONSOR.equals(feed.get("senderKind"))
                             ? feed.get("senderId") : null;
                         return MessageProcesses.byId("userId", sender);
-                    }, SPONSOR))
+                    }, SPONSOR),
+                    QueryEntities.query(com.jabiz.runtime.security.SecurityEntities.USER_DATASET,
+                        ctx -> MessageProcesses.byId("userId", UUID.fromString(input(ctx).userId())), USER)))
                 .compute("Decide and record", (metadata, ctx) -> decide(ctx))
                 .step("Push a Sponsor's notice", SendPush.<ProcessContext>when(ctx -> sending(ctx, KIND_SPONSOR),
                     SPONSOR_NEWS_PUSH, ctx -> send(ctx).userId(), Map.of("sponsor", ctx -> send(ctx).sponsor()),
@@ -178,8 +182,14 @@ public final class BroadcastNotify {
         row.put("notifiedAt", ctx.opTime());
         ctx.changes().insert(NOTIFIED, row);
         EntityInstance sponsor = MessageProcesses.first(ctx, SPONSOR);
-        ctx.put(SEND, new Send(kind, input.userId(),
-            sponsor == null ? "" : Objects.toString((Object) sponsor.get("company"), "")));
+        // The company in the taker's language, else as the Sponsor wrote it (2026-12-16, every text a Taker sees).
+        EntityInstance user = MessageProcesses.first(ctx, USER);
+        Object locale = user == null ? null : user.get("locale");
+        String reader = locale == null || locale.toString().isBlank() ? null
+            : java.util.Locale.forLanguageTag(locale.toString()).getLanguage();
+        ctx.put(SEND, new Send(kind, input.userId(), sponsor == null ? ""
+            : Objects.toString(com.jabiz.quizbuks.identity.CompanyNames.shown(sponsor.get("company"),
+                sponsor.get("companyTranslations"), sponsor.get("companyUntranslated"), reader), "")));
     }
 
     /**

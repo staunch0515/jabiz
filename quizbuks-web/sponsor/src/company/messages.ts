@@ -11,6 +11,8 @@ const en = {
   company: {
     head: {
       fallback: 'Your Sponsor',
+      // S33 / Benefits (8199): the tab's name before its introduction in the title's ⓘ.
+      tabColon: ': ',
       verified: 'Verified company · {{domain}}',
       description: `Everything {{name}} has on ${BRAND.names.en}: what Takers see, what the platform reviews, and the people who work for you.`,
       tabs: 'Your Sponsor pages',
@@ -141,6 +143,7 @@ const zh: typeof en = {
   company: {
     head: {
       fallback: '你的发起方',
+      tabColon: '：',
       verified: '已实名认证 · {{domain}}',
       description: `{{name}}在${BRAND.names.zh}的一切：学者看到的、平台审核的、替你做事的人。`,
       tabs: '发起方的页面',
@@ -271,6 +274,7 @@ const ja: typeof en = {
   company: {
     head: {
       fallback: 'あなたの主催者',
+      tabColon: '：',
       verified: '企業認証済み · {{domain}}',
       description: `${BRAND.names.ja}での{{name}}のすべて：テイカーが見るもの、プラットフォームが審査するもの、代わりに働く人。`,
       tabs: '主催者のページ',

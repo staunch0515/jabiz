@@ -13,6 +13,10 @@
 
 4. 第10条的"删除账号"写明了 App 与发起方页面的入口：发布含这一节的版本之前，先在生产开启 `QB_APP_ACCOUNT_DELETION` 与 `QB_SPONSOR_ACCOUNT_DELETION`（`deploy/quizbuks/DEPLOY.md` §1a，需要维护连接）。
 
+## AI 使用说明（2026-12-16）
+
+`first-launch-sample/legal/ai-notice.{ja,zh,en}.md` 是 AI 使用说明（法律文本种类 `AI_NOTICE`，页面 `/legal/ai`）的草稿，日文为准据文本，按现在的实现写成（发送的内容、不发送的内容、校对与责任、保存期）。需求方 2026-12-16 定重置时打开 AI：首发以配置的 `aiNotice` 发布它（`first-launch-guide.md` §4），不必再在平台管理系统中粘贴。上正式环境之前须由需求方或律师确认（Anthropic 商业条款中的训练与保留、处理地域，`launch-checklist.md` 1.2）；改了文本以 `QB_LEGAL_PUBLISH` 发布新版本。
+
 ## 有奖活动规则（Q49a）
 
 `contest-rules.{ja,zh,en}.md` 是有奖活动规则（法律文本种类 `CONTEST_RULES`，页面 `/taker/legal/contest-rules`）的草稿，日文为准据文本：Apple 规则 5.3 与 Google Play 的竞赛政策要求写明 Apple / Google 不是主办方。须由需求方或律师确认（景品表示法上的上限等），填写【】后在平台管理系统的"法律文本（草稿）"中打开 `CONTEST_RULES` 粘贴、发布；标题：`懸賞キャンペーンの規約` / `有奖活动规则` / `Official rules of reward campaigns`。发布前 App 中的链接打开"尚未发布"。

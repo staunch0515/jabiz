@@ -35,6 +35,11 @@ export interface SharedVideo {
   providerCompany: string | null
   /** The title in each language of the platform. */
   titles: Record<string, string>
+  /**
+   * The language its provider writes in (the three languages): what the title is shown in when it has none in the
+   * interface language. Null for one's own shares (their own language, `useMySponsor`) or when unknown.
+   */
+  original: string | null
   url: string
   durationSec: number
   vertical: boolean
@@ -87,8 +92,8 @@ export function titlesOf(value: unknown): Record<string, string> {
   }
 }
 
-// A title is read through qb/text.ts (`textIn`): a share has it in every language of the platform (all required),
-// so the reader's is always there.
+// A title is read through qb/text.ts (`textIn`) with its provider's language as the original: a share has it in every
+// language of the platform (all required), so the reader's is there but for an older share.
 const topicsOf = (value: unknown): string[] =>
   typeof value === 'string' && value !== '' ? value.split(',').filter((code) => code !== '') : []
 
@@ -98,6 +103,7 @@ function videoOf(row: Row): SharedVideo {
     providerId: String(row.providerId ?? ''),
     providerCompany: text(row.providerCompany),
     titles: titlesOf(row.title),
+    original: text(row.original),
     url: String(row.url ?? ''),
     durationSec: Number(row.durationSec ?? 0),
     vertical: bool(row.vertical),
