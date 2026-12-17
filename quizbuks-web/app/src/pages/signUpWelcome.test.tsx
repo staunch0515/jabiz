@@ -26,7 +26,7 @@ const COUNTRIES = [{ code: 'JP', name: { zh: '日本', en: 'Japan', ja: '日本'
   { code: 'US', name: { zh: '美国', en: 'United States', ja: 'アメリカ' } }]
 
 /** The anonymous reads of the step, and the profile's save once signed in; returns what was posted. */
-function server({ terms = true }: { terms?: boolean } = {}) {
+function server({ terms = true, effectiveAt = '2026-01-01T00:00:00Z' }: { terms?: boolean; effectiveAt?: string } = {}) {
   const posted: { path: string; body: Record<string, unknown> | null }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -39,8 +39,10 @@ function server({ terms = true }: { terms?: boolean } = {}) {
         return json(200, { items: url.searchParams.get('offset') ? [] : COUNTRIES, offset: 0, limit: 100 })
       case '/api/public/queries/qb.public.legal': {
         const kind = url.searchParams.get('p.kind')
-        return json(200, { items: terms ? [{ kind, versionNo: kind === 'PRIVACY' ? 4 : 7, title: kind,
-          body: '', effectiveFrom: '2026-01-01T00:00:00Z' }] : [], offset: 0, limit: 100 })
+        // In effect at the time asked about (`:at`), as the template answers.
+        const inEffect = terms && Date.parse(url.searchParams.get('p.at') ?? '') >= Date.parse(effectiveAt)
+        return json(200, { items: inEffect ? [{ kind, versionNo: kind === 'PRIVACY' ? 4 : 7, title: kind,
+          body: '', effectiveAt }] : [], offset: 0, limit: 100 })
       }
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:currency':
         return json(200, [{ code: 'JPY', label: 'JPY' }, { code: 'USD', label: 'USD' }])
@@ -113,6 +115,24 @@ describe('㉟b at the sign-up link (T3, D91)', () => {
     // The welcome step's own next page, once, for a link to the app's root; the link's own path otherwise.
     await waitFor(() => expect(afterSignUp('/')).toBe('/'))
     expect(afterSignUp('/p/abc')).toBe('/p/abc')
+  })
+
+  it('asks for texts that took effect seconds ago, as the save is checked at the server\'s time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-17T05:30:44Z'))
+      const posted = server({ effectiveAt: '2026-12-17T05:30:12Z' })
+      const { step } = stepOf()
+      renderStep(step)
+      const user = userEvent.setup()
+      await user.type(await screen.findByTestId('profile-name', {}, { timeout: 10_000 }), '林小满')
+      await user.click(screen.getByTestId('profile-terms'))
+      await user.click(screen.getByTestId('profile-save'))
+      await waitFor(() => expect(posted.find((p) => p.path === '/api/processes/QB_PROFILE_SAVE/latest')?.body)
+        .toMatchObject({ acceptTerms: true, termsVersionNo: 7, privacyVersionNo: 4 }))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('has no checkbox when no texts are in effect, and shows the step\'s refusal', async () => {

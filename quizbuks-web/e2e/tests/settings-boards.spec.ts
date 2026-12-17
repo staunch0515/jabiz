@@ -210,7 +210,8 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await expect(page.getByTestId('welcome')).toBeVisible()
     await page.getByTestId('profile-name').fill('林小满')
     await expect(page.getByTestId('profile-country')).toBeVisible()
-    if (await page.getByTestId('profile-terms').count()) await page.getByTestId('profile-terms').click()
+    // The texts are in effect (`prepareQuizbuks`), perhaps only seconds ago: the step asks for them all the same.
+    await page.getByTestId('profile-terms').click()
     await page.getByTestId('profile-save').click()
     await expect(page.getByTestId('home')).toBeVisible()
 
