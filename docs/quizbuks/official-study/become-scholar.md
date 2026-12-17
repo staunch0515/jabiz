@@ -4,7 +4,7 @@
 - 发布名：与题目名相同
 - 所在：平台技能图的节点「学者」（门槛：点亮之前不能挑战发起方的知识问答）
 - 题数 6，合格线 4；没有奖励（官方学习问答，没合格可以再挑战）
-- 现有视频（资料）：https://videos.quizbuks.com/quizbuks/dc14dc8a4d854e0c.mp4（不要求看完）
+- 视频（资料，不要求看完）：中文 https://videos.quizbuks.com/quizbuks/8537e50d025846e1.mp4 · 日本語 https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4 · English https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4（2026-12-17 需求方提供，已放进首发包）
 
 ## 中文
 
