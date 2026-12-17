@@ -30,7 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
 import { QUIZZES_QUERY, quizPath, versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { ShownAt, type ShownField } from '../content/ShownAt'
+import { ShownAtTip, type ShownField } from '../content/ShownAt'
 import { FileField } from '../content/editing'
 import { formatKudos, kudosName } from '../qb/kudos'
 import { noticeConsentProblem } from '../qb/ConsentGate'
@@ -110,6 +110,7 @@ import { NodeField } from './NodeField'
 import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
 import { bindableOriginal, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
+import { WithTip } from '../infotip/InfoTip'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
 
@@ -210,19 +211,27 @@ function Field({ id, label, hint, note, required = false, problem, shown, childr
   shown?: ShownField
   children: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode
 }) {
-  const describedBy = [hint ? `${id}-hint` : undefined, note ? `${id}-note` : undefined,
-    problem ? `${id}-error` : undefined].filter(Boolean).join(' ')
+  const describedBy = problem ? `${id}-error` : undefined
+  const name = (
+    <Label htmlFor={id}>
+      {label}
+      {required && <span aria-hidden className="text-destructive" data-testid={`${id}-required`}>*</span>}
+    </Label>
+  )
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>
-        {label}
-        {required && <span aria-hidden className="text-destructive" data-testid={`${id}-required`}>*</span>}
-      </Label>
-      {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy || undefined })}
-      {hint && <p id={`${id}-hint`} className="text-muted-foreground text-sm">{hint}</p>}
-      {note && <p id={`${id}-note`} className="text-muted-foreground text-sm">{note}</p>}
+      {/* S0i: the field's hint (and S11r's why-required note) behind an ⓘ after its name, outside the label;
+          S11 (4277): where Takers see it too. */}
+      {hint || note || shown ? (
+        <WithTip label={typeof label === 'string' ? label : undefined} testId={`${id}-hint`}
+          tip={<>{hint}{note && <>{typeof hint === 'string' && /[.!?]$/.test(hint) && ' '}
+            <span data-testid={`${id}-note`}>{note}</span></>}
+            {shown && <ShownAtTip field={shown} />}</>}>
+          {name}
+        </WithTip>
+      ) : name}
+      {children({ id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy })}
       {problem && <p id={`${id}-error`} className="text-destructive text-sm">{problem}</p>}
-      {shown && <ShownAt field={shown} />}
     </div>
   )
 }
@@ -812,7 +821,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         <FileField kind="image" label={t('publishing.field.cover')}
           uploadLabel={form.cover ? t('publishing.field.replaceCover') : t('publishing.field.uploadCover')}
           value={form.cover} onChange={(cover) => set('cover', cover)} error={problemOf('cover')} disabled={locked}
-          testId="publication-cover" />
+          testId="publication-cover"
+          tip={<>
+            <span className="mt-1.5 block">{t('publishing.field.coverHint')}</span>
+            <ShownAtTip field="cover" />
+          </>} />
         <LibraryActions target="PUBLICATION_COVER" disabled={locked} testId="publication-cover-library"
           onPick={(asset) => {
             set('cover', asset.image)
@@ -821,8 +834,6 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           store={form.cover ? { kind: 'IMAGE', name: form.name.trim() || t('publishing.field.cover'),
             language: baseLanguage, content: { image: form.cover } } : null}
           onStored={(assetId) => coverCopy.chose(assetId, form.cover)} />
-        <p className="text-muted-foreground text-sm" data-testid="publication-cover-hint">{t('publishing.field.coverHint')}</p>
-        <ShownAt field="cover" />
       </div>
       {/* F-S9: the version's topics, some left out and others added. */}
       {form.versionId ? (
@@ -924,7 +935,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       )}
       {rewardMethod === 'OFFLINE_REDEEM' && (
         <Field id={`${id}-redeem`} label={t('publishing.field.redeemDescription')} problem={problemOf('redeemDescription')}
-          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint')}>
+          required note={t('publishing.field.redeemDescriptionNote')} hint={t('publishing.field.redeemDescriptionHint', { max: REDEEM_DESCRIPTION_LENGTH })}>
           {(aria) => (
             <Textarea {...aria} value={form.redeemDescription} rows={3} maxLength={REDEEM_DESCRIPTION_LENGTH}
               disabled={locked} required data-testid="publication-redeem"
@@ -1075,8 +1086,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     audience: (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
-          <p id={`${id}-audience-hint`} className="text-muted-foreground text-sm">{t('publishing.audience.scopeHint')}</p>
-          <PillRadios label={t('publishing.field.audience')} describedBy={`${id}-audience-hint`} value={form.audience}
+          <PillRadios label={t('publishing.field.audience')} value={form.audience}
             disabled={locked} testId="publication-audience"
             options={AUDIENCES.map((audience) => ({ value: audience, label: t(`publishing.audience.scopes.${audience}`) }))}
             onChange={(value) => set('audience', value as Audience)} />
@@ -1219,7 +1229,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     .map((key) => {
       const mark = markOf(key)
       const line = summaries[key]
-      return { key, title: titleOf(key), mark, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
+      // S0i (PubEdit, PubEditCheck): what 「谁能看、谁能答」 and 「检查并提交」 are about, behind the title's ⓘ.
+      const tip = key === 'audience' ? t('publishing.audience.scopeHint') : key === 'check' ? t('pubCheck.intro') : undefined
+      return { key, title: titleOf(key), mark, tip, summary: pendingOf[key] ? <SummaryPlaceholder section={key} /> : line && (
         <span className={mark === 'todo' ? 'text-warning' : undefined} data-testid={`publication-summary-${key}`}>{line}</span>
       ) }
     })

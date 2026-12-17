@@ -8,6 +8,7 @@ import { APP_BASE } from '../publishing/paths'
 import { qrImageUrl } from '../publishing/qr'
 import { brandNameIn } from '../qb/sponsorShown'
 import './messages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** The public address of board S5g, for a link to the way of becoming a Sponsor before signing in. */
 export const BECOME_SPONSOR_PATH = '/become-sponsor'
@@ -84,7 +85,11 @@ export function SponsorGatePage({ signedIn, questions, onSignIn }: {
   return (
     <EntryPages>
       <EntryLayoutProvider intro={{ sentence: lines(t('apply.gatePage.sentence')), aside: <GateSteps questions={questions} /> }}>
-        <EntryLayout title={t('apply.gatePage.title')} testId="sponsor-gate">
+        <EntryLayout title={t('apply.gatePage.title')} testId="sponsor-gate" ownHeading>
+          {/* S0i: the card's own title, so that the note on other operators' codes waits behind an ⓘ after it. */}
+          <h2 data-slot="entry-title" className="flex items-center text-xl font-extrabold">{t('apply.gatePage.title')}
+            <InfoTip label={t('apply.gatePage.title')} testId="sponsor-gate-code-note">{t('apply.gatePage.codeNote')}</InfoTip>
+          </h2>
           <div className="flex flex-col items-center gap-4 text-center" data-signed-in={signedIn || undefined}>
             <p className="text-[0.9375rem] leading-[1.7]" data-testid="sponsor-gate-body">
               {questions ? t('apply.gatePage.bodyCount', { app, count: questions }) : t('apply.gatePage.body', { app })}
@@ -93,17 +98,17 @@ export function SponsorGatePage({ signedIn, questions, onSignIn }: {
             <p className="text-muted-foreground text-[13px] leading-relaxed" data-testid="sponsor-gate-caption">
               {t('apply.gatePage.caption')}
             </p>
-            <p className="bg-background text-muted-foreground self-stretch rounded-xl px-4 py-3.5 text-start text-[13px] leading-relaxed"
-              data-testid="sponsor-gate-code-note">
-              {t('apply.gatePage.codeNote')}
-            </p>
             <div aria-hidden className="bg-border h-px self-stretch" />
             <p className="text-[0.9375rem] font-bold">{t('apply.gatePage.passed')}</p>
-            <Button variant="outline" className="h-11 self-stretch rounded-full text-[0.9375rem]"
-              data-testid="sponsor-gate-sign-in" onClick={onSignIn}>
-              {t('apply.gatePage.signIn')}
-            </Button>
-            <p className="text-muted-foreground text-[13px] leading-relaxed">{t('apply.gatePage.mail')}</p>
+            {/* S0i: the mail's other way in, behind an ⓘ after the button. */}
+            <div className="flex items-center self-stretch">
+              <Button variant="outline" className="h-11 flex-1 rounded-full text-[0.9375rem]"
+                data-testid="sponsor-gate-sign-in" onClick={onSignIn}>
+                {t('apply.gatePage.signIn')}
+              </Button>
+              <InfoTip label={t('apply.gatePage.signIn')} testId="sponsor-gate-mail" className="ms-2.5">
+                {t('apply.gatePage.mail')}</InfoTip>
+            </div>
           </div>
         </EntryLayout>
       </EntryLayoutProvider>

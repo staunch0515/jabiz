@@ -1,0 +1,20 @@
+{
+  "qb.ai.enabled": {
+    "valueKind": { "type": "bool" },
+    "description": "Whether sponsors may ask the AI for questions (Claude)"
+  },
+  "qb.prospect.enabled": {
+    "valueKind": { "type": "bool" },
+    "description": "Whether AI prospecting runs (finding and researching businesses)"
+  },
+  "qb.prospect.model": {
+    "valueKind": { "type": "code", "dictUrn": "urn:jabiz:dict:quizbuks:ai-model",
+      "allowedValues": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
+    "description": "Claude model that finds and researches businesses"
+  },
+  "qb.prospect.effort": {
+    "valueKind": { "type": "code", "dictUrn": "urn:jabiz:dict:quizbuks:ai-effort",
+      "allowedValues": ["low", "medium", "high"] },
+    "description": "Claude's effort (thinking depth and cost) when prospecting"
+  }
+}

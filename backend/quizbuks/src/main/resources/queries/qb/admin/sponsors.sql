@@ -1,9 +1,10 @@
 /*---
 id: qb.admin.sponsors
 description: Sponsor onboarding (P-09) with the sponsor's name and address, newest application first
-entities: [QbSponsor, SecUser, QbSponsorRewardMethods, QbSponsorOperator, QbOperator]
+entities: [QbSponsor, SecUser, QbSponsorRewardMethods, QbSponsorOperator, QbOperator, QbSponsorSearch]
 datasets:
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
+  QbSponsorSearch: urn:jabiz:dataset:default:QbSponsorSearch
   QbSponsorRewardMethods: urn:jabiz:dataset:default:QbSponsorRewardMethods
   QbSponsorOperator: urn:jabiz:dataset:default:QbSponsorOperator
   QbOperator: urn:jabiz:dataset:default:QbOperator
@@ -46,7 +47,7 @@ SELECT
     s.{{QbSponsor.userId}}            AS userId,
     s.{{QbSponsor.company}}           AS company,
     s.{{QbSponsor.contactName}}       AS contactName,
-    u.{{SecUser.email}}               AS email,
+    u.address                         AS email,
     s.{{QbSponsor.reviewStatus}}      AS reviewStatus,
     s.{{QbSponsor.submittedAt}}       AS submittedAt,
     s.{{QbSponsor.approvedAt}}        AS approvedAt,
@@ -60,7 +61,13 @@ SELECT
     a.{{QbSponsorOperator.operatorId}} AS operatorId,
     o.{{QbOperator.name}}             AS operatorName
 FROM {{QbSponsor}} s
-LEFT JOIN {{SecUser}} u ON CAST(u.{{SecUser.userId}} AS text) = s.{{QbSponsor.userId}}
+-- The address of each row's user, read by the user's key (LATERAL ... LIMIT 1 keeps the key a condition Postgres puts
+-- into the DISTINCT ON of the users' versions, instead of reading every user). Only a canonical UUID names a user.
+LEFT JOIN LATERAL (
+    SELECT x.{{SecUser.email}} AS address FROM {{SecUser}} x
+    WHERE x.{{SecUser.userId}} = CAST(CASE WHEN s.{{QbSponsor.userId}}
+        ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN s.{{QbSponsor.userId}} END AS uuid)
+    LIMIT 1) u ON true
 -- Q22: the reward methods an administrator allowed; PLATFORM alone without a setting.
 LEFT JOIN {{QbSponsorRewardMethods}} rm ON rm.{{QbSponsorRewardMethods.userId}} = s.{{QbSponsor.userId}}
 -- Q48a, F-S1: the sponsor's operator (every sponsor has one).
@@ -68,9 +75,20 @@ LEFT JOIN {{QbSponsorOperator}} a ON a.{{QbSponsorOperator.userId}} = s.{{QbSpon
 LEFT JOIN {{QbOperator}} o ON o.{{QbOperator.operatorId}} = a.{{QbSponsorOperator.operatorId}}
 WHERE (CAST(:userId AS text) IS NULL OR s.{{QbSponsor.userId}} = CAST(:userId AS text))
   AND (CAST(:reviewStatus AS text) IS NULL OR s.{{QbSponsor.reviewStatus}} = CAST(:reviewStatus AS text))
-  AND (CAST(:q AS text) IS NULL OR s.{{QbSponsor.userId}} = CAST(:q AS text)
-       OR lower(coalesce(u.{{SecUser.email}}, '')) = lower(CAST(:q AS text))
-       OR strpos(lower(coalesce(s.{{QbSponsor.company}}, '')), lower(CAST(:q AS text))) > 0
-       OR strpos(lower(coalesce(s.{{QbSponsor.contactName}}, '')), lower(CAST(:q AS text))) > 0)
+  -- The picker (there may be millions of Sponsors): the onboardings come from the search table (identity.SponsorSearch,
+  -- trigram indexes of V181), by their key, which Postgres puts into the DISTINCT ON of the versions. Company or contact
+  -- containing the text (%, _ and \ in it taken literally), or the user id, or the user's address whole. An address
+  -- always has an @: without one, the users are not read at all.
+  AND (CAST(:q AS text) IS NULL OR s.{{QbSponsor.onboardingId}} = ANY(ARRAY(
+       SELECT c.{{QbSponsorSearch.onboardingId}} FROM {{QbSponsorSearch}} c
+       WHERE lower(c.{{QbSponsorSearch.company}}) LIKE '%' || replace(replace(replace(lower(CAST(:q AS text)),
+                 '\', '\\'), '%', '\%'), '_', '\_') || '%' ESCAPE '\'
+          OR lower(c.{{QbSponsorSearch.contactName}}) LIKE '%' || replace(replace(replace(lower(CAST(:q AS text)),
+                 '\', '\\'), '%', '\%'), '_', '\_') || '%' ESCAPE '\'
+          OR c.{{QbSponsorSearch.userId}} = CAST(:q AS text)
+          OR c.{{QbSponsorSearch.userId}} = ANY(ARRAY(
+               SELECT CAST(x.{{SecUser.userId}} AS text) FROM {{SecUser}} x
+               WHERE strpos(CAST(:q AS text), '@') > 0
+                 AND lower(x.{{SecUser.email}}) = lower(CAST(:q AS text)))))))
   AND (CAST(:waiting AS boolean) IS NOT TRUE OR s.{{QbSponsor.reviewStatus}} = 'PENDING'
        OR s.{{QbSponsor.changeStatus}} = 'PENDING')

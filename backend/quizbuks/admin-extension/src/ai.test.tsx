@@ -152,6 +152,20 @@ describe('AiPage', () => {
     expect(await screen.findByTestId('ai-switch-proposed')).toBeInTheDocument()
   })
 
+  it('creates the switch with its kind when the setup\'s first value was never published', async () => {
+    // Staging, 2026-12-16: "parameter qb.ai.enabled does not exist; a change that creates it gives its valueKind".
+    server.settings = [{ paramKey: 'qb.ai.enabled', paramId: null, value: null, paramExists: false, seq: 1 }]
+    renderPage()
+    const user = userEvent.setup()
+    await user.type(await screen.findByTestId('ai-switch-reason'), 'Open the AI')
+    await user.click(screen.getByTestId('ai-switch-propose'))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith('CONTROL_CHANGE_PROPOSE', {
+      targetEntity: 'SysParam',
+      values: { paramKey: 'qb.ai.enabled', valueKind: { type: 'bool' }, value: 'true',
+        description: 'Whether sponsors may ask the AI for questions (Claude)' },
+      reason: 'Open the AI' }))
+  })
+
   it('offers no proposal without the permission, and filters the failed requests and the month', async () => {
     server.permissions = new Set(['qb.admin.ai.read'])
     renderPage()

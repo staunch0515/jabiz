@@ -10,6 +10,7 @@ import { SPONSOR } from '../../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
 import { CONV_IDS } from './ids'
 import { conversationsMessages } from './messages'
+import { tipText } from '../../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -132,7 +133,7 @@ describe('the Takers\' conversations (board S18)', () => {
     const { calls } = server()
     open('/scholars/conversations')
     expect(await screen.findByRole('heading', { level: 1, name: '学者' })).toBeInTheDocument()
-    expect(screen.getByText('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')).toBeInTheDocument()
+    expect(tipText('page-intro-tip')).toBe('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
     await waitFor(() => expect(screen.getByTestId(CONV_IDS.filterOpen)).toHaveTextContent('进行中 4'))
     expect(screen.getByTestId(CONV_IDS.filterOpen)).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId(CONV_IDS.filterClosed)).toHaveTextContent(/^已关闭$/)
@@ -165,7 +166,9 @@ describe('the Takers\' conversations (board S18)', () => {
     expect(messages[0].firstElementChild).toHaveClass('bg-accent', 'rounded-[14px]')
     expect(within(thread).getByTestId(CONV_IDS.send)).not.toHaveClass('bg-foreground')
     expect(within(thread).getByLabelText('回复林小满')).toHaveAttribute('placeholder', '纯文字，不能写网址或联系方式')
-    expect(within(thread).getByText('学者会在 App 的通知里看到你的回复。90 天没有新消息会自动关闭。')).toBeInTheDocument()
+    // S0i (Conversations): the note is behind the ⓘ after the reply box's name.
+    expect(within(thread).queryByText('学者会在 App 的通知里看到你的回复。90 天没有新消息会自动关闭。')).toBeNull()
+    expect(tipText('conversation-note', thread)).toBe('学者会在 App 的通知里看到你的回复。90 天没有新消息会自动关闭。')
     expect(within(thread).getByTestId(CONV_IDS.send)).toHaveTextContent('发送')
     await waitFor(() => expect(calls('QB_CONVERSATION_READ')).toEqual([{ conversationId: 'lin' }]))
     await waitFor(() => expect(screen.getAllByTestId(CONV_IDS.row)[0]).toHaveAttribute('data-unread', 'false'))

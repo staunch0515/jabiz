@@ -42,6 +42,7 @@ import { NOTICE_ID } from './ids'
 import { NoticePreview } from './NoticePreview'
 import { ScheduleField } from './ScheduleField'
 import './messages'
+import { WithTip } from '../../infotip/InfoTip'
 
 /** The languages of a notice, in the board's order, by their own names. */
 const LANGUAGES = [['zh', '中文'], ['ja', '日本語'], ['en', 'English']] as const
@@ -308,12 +309,20 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
   return (
     <ComposerCard heading={t('scholarNotices.composer.title')} state={stateText}>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-publication`} className="text-sm font-bold">{t('scholarNotices.composer.publication')}</Label>
+        {publications?.length === 0 ? (
+          <Label htmlFor={`${id}-publication`} className="text-sm font-bold">{t('scholarNotices.composer.publication')}</Label>
+        ) : (
+          <WithTip label={t('scholarNotices.composer.publication')} tip={t('scholarNotices.composer.publicationHint')}
+            testId="notice-publication-hint">
+            <Label htmlFor={`${id}-publication`} className="text-sm font-bold">{t('scholarNotices.composer.publication')}</Label>
+          </WithTip>
+        )}
         <Select value={draft.publicationId ?? undefined} onValueChange={(next) => {
           // Radix's select reports an empty value when its value is set from outside before its items exist.
           if (next) change({ publicationId: next })
         }}>
-          <SelectTrigger id={`${id}-publication`} className="w-full" aria-describedby={`${id}-publication-hint`}
+          <SelectTrigger id={`${id}-publication`} className="w-full"
+            aria-describedby={publications?.length === 0 ? `${id}-publication-hint` : undefined}
             data-testid={NOTICE_ID.publication}>
             <SelectValue placeholder={t('scholarNotices.composer.choose')} />
           </SelectTrigger>
@@ -323,10 +332,12 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
             ))}
           </SelectContent>
         </Select>
-        <span id={`${id}-publication-hint`} className="text-muted-foreground text-[13px] leading-relaxed">
-          {publications?.length === 0 ? t('scholarNotices.composer.noPublication')
-            : t('scholarNotices.composer.publicationHint')}
-        </span>
+        {/* 「没有可选的发布」 says why nothing can be chosen, so it stays in sight. */}
+        {publications?.length === 0 && (
+          <span id={`${id}-publication-hint`} className="text-muted-foreground text-[13px] leading-relaxed">
+            {t('scholarNotices.composer.noPublication')}
+          </span>
+        )}
         {publication?.audience === 'INVITED' && (
           <span className="text-[13px] font-bold" data-testid={NOTICE_ID.invited}>
             {t('scholarNotices.composer.invitedHint')}
@@ -341,13 +352,13 @@ export function NoticeComposer({ row, publications, onSaved, onDone }: {
           data-testid={NOTICE_ID.title} onChange={(event) => setText('title', event.target.value)} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-body`} className="text-sm font-bold">{t('scholarNotices.composer.body')}</Label>
+        <WithTip label={t('scholarNotices.composer.body')} tip={t('scholarNotices.composer.bodyHint')}
+          testId="notice-body-hint">
+          <Label htmlFor={`${id}-body`} className="text-sm font-bold">{t('scholarNotices.composer.body')}</Label>
+        </WithTip>
         <Textarea id={`${id}-body`} value={bodyText} rows={3} maxLength={NOTICE_LIMITS.body} lang={language}
-          aria-describedby={`${id}-body-hint`} data-testid={NOTICE_ID.body}
+          data-testid={NOTICE_ID.body}
           onChange={(event) => setText('body', event.target.value)} />
-        <span id={`${id}-body-hint`} className="text-muted-foreground text-[13px] leading-relaxed">
-          {t('scholarNotices.composer.bodyHint')}
-        </span>
       </div>
       <ScheduleField later={draft.later} at={draft.at} onChange={change} />
       <NoticePreview title={shown('title')} body={shown('body')} lang={shownLang}

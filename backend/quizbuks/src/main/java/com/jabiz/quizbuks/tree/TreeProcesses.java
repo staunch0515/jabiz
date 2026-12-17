@@ -141,13 +141,22 @@ public final class TreeProcesses {
      * @param kind (Q118a2-2) {@code KNOWLEDGE} or {@code TIERS} ({@link TreeRules#KINDS}; only a Sponsor's own graph may
      *             be a tier graph); none keeps the draft's
      */
+    /**
+     * @param translations S13t: translations given alone (a Sponsor's own graph's): of the graph (no node) or a node
+     *                     (its id, or a new node's key), each made from the present original; none for none
+     */
     public record SaveInput(@NotBlank String treeId, Long baseRevision, @NotNull Map<String, String> name,
         Map<String, String> description, @NotNull @Size(max = 1000) List<NodeInput> nodes,
-        @Size(max = 16) String kind) {
+        @Size(max = 16) String kind, @Size(max = 400) List<SkillTexts.@jakarta.validation.Valid Translation> translations) {
 
         public SaveInput(String treeId, Long baseRevision, Map<String, String> name, Map<String, String> description,
             List<NodeInput> nodes) {
-            this(treeId, baseRevision, name, description, nodes, null);
+            this(treeId, baseRevision, name, description, nodes, null, null);
+        }
+
+        public SaveInput(String treeId, Long baseRevision, Map<String, String> name, Map<String, String> description,
+            List<NodeInput> nodes, String kind) {
+            this(treeId, baseRevision, name, description, nodes, kind, null);
         }
     }
 
@@ -203,6 +212,8 @@ public final class TreeProcesses {
     static final String REQUEST = "request";
     static final String DECISIONS = "decisions";
     static final String FIRST = "first";
+    /** S13t: the Sponsor owning the graph saved (their language is the originals'). */
+    static final String OWNER_SPONSOR = "ownerSponsor";
 
     private TreeProcesses() {}
 
@@ -295,7 +306,13 @@ public final class TreeProcesses {
 
     private static Object insertVersion(ProcessContext ctx, Object treeId, long versionNo, Map<String, String> name,
         Map<String, String> description, String kind) {
+        return insertVersion(ctx, treeId, versionNo, name, description, kind, null);
+    }
+
+    private static Object insertVersion(ProcessContext ctx, Object treeId, long versionNo, Map<String, String> name,
+        Map<String, String> description, String kind, String translations) {
         Map<String, Object> version = new LinkedHashMap<>();
+        version.put("translations", translations);
         version.put("kind", kind);
         version.put("treeId", String.valueOf(treeId));
         version.put("versionNo", BigDecimal.valueOf(versionNo));
@@ -320,8 +337,10 @@ public final class TreeProcesses {
 
     private static void insertDef(ProcessContext ctx, Object versionId, Object nodeId, Map<String, String> name,
         Map<String, String> description, String condition, long seq, BigDecimal grantAmount,
-        Map<String, String> certificateNames, String achievementId) {
+        Map<String, String> certificateNames, String achievementId, String translations, boolean certificateOwn) {
         Map<String, Object> def = new LinkedHashMap<>();
+        def.put("certificateOwn", certificateOwn);
+        def.put("translations", translations);
         def.put("versionId", String.valueOf(versionId));
         def.put("nodeId", String.valueOf(nodeId));
         def.put("name", name);
@@ -474,7 +493,11 @@ public final class TreeProcesses {
             pb.step("Draw the new nodes' ids", RandomBytesStep.class, new RandomBytesStep.Metadata(RANDOM, 32));
             loadGraph(pb);
             loadRules(pb);
-            pb.compute("Write the draft", (metadata, ctx) -> saved(ctx))
+            pb.step("Load the Sponsor's language", QueryEntities.<ProcessContext>of(
+                    com.jabiz.quizbuks.identity.QbAccounts.defaultDataset(com.jabiz.quizbuks.identity.QbAccounts.SPONSOR),
+                    ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId", sponsorOwner(ctx))).limit(1)
+                        .build(), OWNER_SPONSOR))
+                .compute("Write the draft", (metadata, ctx) -> saved(ctx))
                 .step("Withdraw the review", WithdrawApproval.<ProcessContext>when(
                     ctx -> ctx.contains(WITHDRAW_REVIEW), TreeApprovals.SUBJECT,
                     TreeProcesses::reviewedVersionId))
@@ -704,6 +727,38 @@ public final class TreeProcesses {
         };
     }
 
+    /** The owner of a Sponsor's own graph (none: a value no Sponsor has). */
+    private static String sponsorOwner(ProcessContext ctx) {
+        EntityInstance tree = first(ctx, TREE);
+        return tree != null && QbTrees.SPONSOR.equals(tree.get("ownerKind"))
+            ? String.valueOf((Object) tree.get("ownerId")) : "";
+    }
+
+    /** S13t: the language a Sponsor's own graph's originals are in; none for a graph of another owner. */
+    private static String baseLanguage(ProcessContext ctx, EntityInstance tree) {
+        if (!QbTrees.SPONSOR.equals(tree.get("ownerKind"))) {
+            return null;
+        }
+        List<EntityInstance> rows = ctx.contains(OWNER_SPONSOR) ? list(ctx, OWNER_SPONSOR) : List.of();
+        return SkillTexts.base(rows.isEmpty() ? null : rows.get(0).get("language"));
+    }
+
+    private static Map<String, Map<String, String>> fields(Object name, Object description) {
+        Map<String, Map<String, String>> out = new LinkedHashMap<>();
+        out.put(SkillTexts.NAME, name == null ? null : i18n(name));
+        out.put(SkillTexts.DESCRIPTION, description == null ? null : i18n(description));
+        return out;
+    }
+
+    /**
+     * S13t: the certificate name of its own a node granting an achievement is given (「证书上的名称」); none when its
+     * original is blank (the certificate then has the achievement's name). Nodes granting none keep today's rule.
+     */
+    private static Map<String, String> ownCertificate(String base, Map<String, String> certificate) {
+        String own = SkillTexts.original(base, certificate);
+        return own == null || own.isBlank() ? null : certificate;
+    }
+
     static void saved(ProcessContext ctx) {
         SaveInput input = ctx.get(INPUT, SaveInput.class);
         current(ctx, input.baseRevision());
@@ -820,6 +875,63 @@ public final class TreeProcesses {
         problems.addAll(TreeRules.achievementProblems(QbTrees.SPONSOR.equals(tree.get("ownerKind")), achievementIds,
             catalog.keySet()));
 
+        // S13t: a Sponsor's own graph's texts: the originals in the Sponsor's language, the translations with the hashes
+        // of the originals they were made from, and what Takers read (SkillTexts).
+        String base = baseLanguage(ctx, tree);
+        Map<String, String> versionName = input.name();
+        Map<String, String> versionDescription = input.description();
+        String versionTranslations = null;
+        Map<String, SkillTexts.Row> nodeTexts = new HashMap<>();
+        if (base != null) {
+            List<SkillTexts.Translation> alone = input.translations() == null ? List.of() : input.translations();
+            Map<String, List<SkillTexts.Translation>> byNode = new HashMap<>();
+            List<Violation> refused = new ArrayList<>();
+            for (int i = 0; i < alone.size(); i++) {
+                SkillTexts.Translation translation = alone.get(i);
+                String node = translation.node() == null || translation.node().isBlank() ? ""
+                    : newIds.getOrDefault(translation.node(), translation.node());
+                if (!node.isEmpty() && !order.contains(node)) {
+                    refused.add(new Violation("translations[" + i + "].node", TreeCodes.CONDITION_INVALID,
+                        "Node " + node + " is not in the draft", Map.of("node", node)));
+                    continue;
+                }
+                byNode.computeIfAbsent(node, n -> new ArrayList<>()).add(translation);
+            }
+            SkillTexts.Row graphTexts = SkillTexts.row(base, fields(input.name(), input.description()),
+                had == null ? Map.of() : fields(had.get("name"), had.get("description")),
+                had == null ? null : had.get("translations"), byNode.getOrDefault("", List.of()), "translations");
+            refused.addAll(graphTexts.problems());
+            versionName = graphTexts.shown().get(SkillTexts.NAME);
+            versionDescription = graphTexts.shown().get(SkillTexts.DESCRIPTION);
+            versionTranslations = graphTexts.translations();
+            Map<String, EntityInstance> hadDefs = new HashMap<>();
+            if (had != null) {
+                defsOf(ctx, had).forEach(def -> hadDefs.put(String.valueOf((Object) def.get("nodeId")), def));
+            }
+            for (int i = 0; i < input.nodes().size(); i++) {
+                NodeInput node = input.nodes().get(i);
+                String id = order.get(i);
+                EntityInstance before = hadDefs.get(id);
+                Map<String, Map<String, String>> given = fields(node.name(), node.description());
+                given.put(SkillTexts.CERTIFICATE, catalog.containsKey(achievementIds.get(id))
+                    ? ownCertificate(base, node.certificateNames()) : null);
+                Map<String, Map<String, String>> earlier = new LinkedHashMap<>();
+                if (before != null) {
+                    earlier.putAll(fields(before.get("name"), before.get("description")));
+                    earlier.put(SkillTexts.CERTIFICATE, Boolean.TRUE.equals(before.get("certificateOwn"))
+                        && before.get("certificateNames") != null ? i18n(before.get("certificateNames")) : null);
+                }
+                SkillTexts.Row texts = SkillTexts.row(base, given, earlier,
+                    before == null ? null : before.get("translations"), byNode.getOrDefault(id, List.of()),
+                    "translations");
+                refused.addAll(texts.problems());
+                nodeTexts.put(id, texts);
+            }
+            if (!refused.isEmpty()) {
+                throw new BusinessRuleViolationException(refused);
+            }
+        }
+
         // The draft: the open one (a version in review goes back to its draft), or a new one after the version in
         // effect.
         EntityInstance open = open(ctx);
@@ -828,14 +940,18 @@ public final class TreeProcesses {
         if (open == null) {
             EntityInstance active = version(ctx, QbTrees.IN_EFFECT);
             versionNo = active == null ? 1 : AccountEditing.number(active.get("versionNo")) + 1;
-            versionId = insertVersion(ctx, tree.id(), versionNo, input.name(), input.description(), kind);
+            versionId = insertVersion(ctx, tree.id(), versionNo, versionName, versionDescription, kind,
+                versionTranslations);
         } else {
             versionId = open.id();
             versionNo = AccountEditing.number(open.get("versionNo"));
             Map<String, Object> values = new LinkedHashMap<>();
-            values.put("name", input.name());
-            values.put("description", input.description() == null || input.description().isEmpty() ? null
-                : input.description());
+            values.put("name", versionName);
+            values.put("description", versionDescription == null || versionDescription.isEmpty() ? null
+                : versionDescription);
+            if (base != null) {
+                values.put("translations", versionTranslations);
+            }
             values.put("editedAt", ctx.opTime());
             values.put("kind", kind);
             if (QbTrees.REJECTED.equals(open.get("status"))) {
@@ -853,14 +969,25 @@ public final class TreeProcesses {
         }
         for (int i = 0; i < input.nodes().size(); i++) {
             NodeInput node = input.nodes().get(i);
-            insertDef(ctx, versionId, order.get(i), node.name(), node.description(),
-                json(conditions.get(order.get(i)).toMap()), i,
-                copy ? kept.get(order.get(i)) : node.grantAmount(),
-                copy ? keptCertificates.get(order.get(i))
-                    : catalog.containsKey(achievementIds.get(order.get(i)))
-                    ? TreeRules.certificateNames(catalog.get(achievementIds.get(order.get(i))))
-                    : storable(node.certificateNames()),
-                catalog.containsKey(achievementIds.get(order.get(i))) ? achievementIds.get(order.get(i)) : null);
+            String id = order.get(i);
+            boolean grantsAchievement = catalog.containsKey(achievementIds.get(id));
+            SkillTexts.Row texts = nodeTexts.get(id);
+            // S13t: a node granting an achievement may name its certificate itself (translated with its texts);
+            // otherwise the certificate has the achievement's name, as before. Nodes granting none: as before.
+            Map<String, String> ownCertificate = !copy && grantsAchievement && texts != null
+                ? texts.shown().get(SkillTexts.CERTIFICATE) : null;
+            Map<String, String> certificate = copy ? keptCertificates.get(id)
+                : ownCertificate != null ? ownCertificate
+                : grantsAchievement ? TreeRules.certificateNames(catalog.get(achievementIds.get(id)))
+                : storable(node.certificateNames());
+            Map<String, String> name = texts == null ? node.name()
+                : texts.shown().get(SkillTexts.NAME) == null ? Map.of() : texts.shown().get(SkillTexts.NAME);
+            Map<String, String> description = texts == null ? node.description()
+                : texts.shown().get(SkillTexts.DESCRIPTION);
+            insertDef(ctx, versionId, id, name, description, json(conditions.get(id).toMap()), i,
+                copy ? kept.get(id) : node.grantAmount(), certificate,
+                grantsAchievement ? achievementIds.get(id) : null, texts == null ? null : texts.translations(),
+                ownCertificate != null);
         }
         long revision = touch(ctx, Map.of());
         ctx.put(OUTPUT, new TreeOutput(String.valueOf(tree.id()), String.valueOf(versionId), versionNo,
@@ -1541,7 +1668,7 @@ public final class TreeProcesses {
     }
 
     @SuppressWarnings("unchecked")
-    static Map<String, String> i18n(Object value) {
+    public static Map<String, String> i18n(Object value) {
         if (value == null) {
             return null;
         }

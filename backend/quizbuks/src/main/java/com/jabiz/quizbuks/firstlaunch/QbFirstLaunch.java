@@ -8,6 +8,8 @@ import com.jabiz.firstlaunch.FirstLaunchResults;
 import com.jabiz.firstlaunch.FirstLaunchStep;
 import com.jabiz.i18n.MessageCatalog;
 import com.jabiz.quizbuks.achievement.AchievementProcesses;
+import com.jabiz.quizbuks.messaging.LegalProcesses;
+import com.jabiz.quizbuks.messaging.QbLegal;
 import com.jabiz.quizbuks.operator.OperatorProcesses;
 import com.jabiz.quizbuks.page.ProfilePackage;
 import com.jabiz.quizbuks.page.SponsorPageProcesses;
@@ -202,6 +204,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 results -> new ControlChanges.ChangeInput(proposal(results, rule.code(), true)))
                 .describedAs("Approval rule " + rule.code()));
         }
+        aiNoticeSteps(config, sections, steps);
         for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
             FirstLaunchAccount lead = config.account(operator.lead()).orElseThrow();
             steps.add(FirstLaunchStep.run(operatorStep(operator), OperatorProcesses.SAVE,
@@ -414,6 +417,8 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             .forEach(sponsor -> remaining.add(say(locale, "remaining.joinSponsor",
                 Map.of("account", sponsor.account()))));
         remaining.add(say(locale, "remaining.sod", Map.of()));
+        // The requester, 2026-12-16: the AI is on after a reset; each Sponsor is still granted it (Q125).
+        remaining.add(say(locale, "remaining.aiGrant", Map.of()));
         FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null)
             .forEach(row -> remaining.add(say(locale, "remaining.prerequisite",
                 Map.of("key", row.key(), "prerequisite", row.prerequisite()))));
@@ -524,6 +529,40 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     static List<String> switchesOn() {
         return switchesAtLaunch().entrySet().stream().filter(entry -> Boolean.TRUE.equals(entry.getValue()))
             .map(Map.Entry::getKey).toList();
+    }
+
+    static final String AI_NOTICE_TEXT = "qb:legal:ai-notice:text";
+    static final String AI_NOTICE = "qb:legal:ai-notice";
+
+    /**
+     * The AI notice, published as an administrator would ({@code QB_LEGAL_PUBLISH}, as the system): the requester,
+     * 2026-12-16 ("AI 为什么不能用？…包括重置时也要打开"): the AI is on after a reset ({@code qb.ai.enabled}), and
+     * nothing of it works while no notice is in effect ({@code QB_AI_NOTICE_MISSING}). Its text is the
+     * configuration's {@code aiNotice}; without one, {@code QB_SETUP}'s draft as it is (its checks refuse that on
+     * production). Each Sponsor accepts it at their first request, and still applies for the AI (Q125).
+     */
+    private static void aiNoticeSteps(FirstLaunchConfig config, QbFirstLaunchConfig sections,
+        List<FirstLaunchStep> steps) {
+        QbFirstLaunchConfig.LegalText text = sections.aiNotice();
+        Map<String, String> title = text == null ? null : texts(text.title());
+        Map<String, String> body = null;
+        if (text != null) {
+            body = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> file : text.body().entrySet()) {
+                body.put(file.getKey(), new String(config.files().read(String.valueOf(file.getValue()).strip()),
+                    java.nio.charset.StandardCharsets.UTF_8).strip());
+            }
+        }
+        Map<String, String> configuredTitle = title;
+        Map<String, String> configuredBody = body;
+        steps.add(FirstLaunchStep.run(AI_NOTICE_TEXT, QbFirstLaunchProcesses.LEGAL,
+            results -> new QbFirstLaunchProcesses.LegalInput(QbLegal.AI_NOTICE, configuredTitle, configuredBody))
+            .describedAs(text == null ? "AI notice: the setup's draft" : "AI notice: the configured text"));
+        steps.add(FirstLaunchStep.run(AI_NOTICE, LegalProcesses.PUBLISH, results -> {
+            QbFirstLaunchProcesses.LegalOutput draft = results.output(AI_NOTICE_TEXT,
+                QbFirstLaunchProcesses.LegalOutput.class);
+            return new LegalProcesses.PublishInput(draft.docId(), null, true, draft.revision(), false);
+        }).describedAs("Publish the AI notice"));
     }
 
     /** The change {@code QB_SETUP} proposed of a parameter or an approval rule. */

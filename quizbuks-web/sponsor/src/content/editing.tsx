@@ -1,7 +1,7 @@
 import { ApiError, uploadFile } from '@jabiz/client'
 import { Button, FilePreview, FileUpload, Label, MarkdownView, notify, Textarea } from '@jabiz/ui'
 import { X } from 'lucide-react'
-import { createContext, useContext, useId, useState } from 'react'
+import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { problemText, violationText } from '../qb/problems'
@@ -9,6 +9,7 @@ import { isStale, neutralName, type EditOutput } from './api'
 import { CONTENT_FILE_POLICY } from './ids'
 import { ContentImage } from './ContentImage'
 import { DOCUMENT_FIELD, UPLOADS } from './limits'
+import { InfoTip } from '../infotip/InfoTip'
 
 /**
  * What every part of the quiz editor needs: which quiz, the revision it last saw (sent as `baseRevision`, so the
@@ -75,7 +76,7 @@ const POLICY = { image: CONTENT_FILE_POLICY.image, pdf: CONTENT_FILE_POLICY.pdf,
  * by uploading another under its policy, or removed. The server checks the type by the content and re-encodes
  * images (removing location data); the page checks type and size first only to spare the round trip.
  */
-export function FileField({ kind, label, uploadLabel, value, onChange, error, testId, disabled }: {
+export function FileField({ kind, label, uploadLabel, value, onChange, error, testId, disabled, tip }: {
   kind: 'image' | 'pdf' | 'audio'
   /** What the file is ("Cover image"). */
   label: string
@@ -87,6 +88,8 @@ export function FileField({ kind, label, uploadLabel, value, onChange, error, te
   error?: string
   testId: string
   disabled?: boolean
+  /** S0i: put the file's hint behind an ⓘ after the name, followed by this (S11's cover, canvas 4277). */
+  tip?: ReactNode
 }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
@@ -94,7 +97,14 @@ export function FileField({ kind, label, uploadLabel, value, onChange, error, te
   const hint = t(`editor.fileHint.${kind}`, { size: upload.maxSizeText })
   return (
     <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-2" data-testid={testId}>
-      <span id={`${id}-label`} className="text-sm font-medium">{label}</span>
+      {tip === undefined
+        ? <span id={`${id}-label`} className="text-sm font-medium">{label}</span>
+        : (
+          <span className="inline-flex items-center">
+            <span id={`${id}-label`} className="text-sm font-medium">{label}</span>
+            <InfoTip label={label} testId={`${testId}-hint`}>{hint}{tip}</InfoTip>
+          </span>
+        )}
       {value && (
         <div className="flex items-center gap-2" data-testid={`${testId}-current`}>
           {kind === 'image' ? <ContentImage fileId={value} width={160} />
@@ -107,7 +117,7 @@ export function FileField({ kind, label, uploadLabel, value, onChange, error, te
         </div>
       )}
       <FileUpload accept={upload.accept} maxSize={upload.maxSize} maxSizeText={upload.maxSizeText}
-        label={uploadLabel} hint={hint} disabled={disabled} aria-invalid={error ? true : undefined}
+        label={uploadLabel} hint={tip === undefined ? hint : undefined} disabled={disabled} aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined} data-testid={`${testId}-upload`}
         onUpload={async (file) => {
           const uploaded = await uploadFile(POLICY[kind], file, neutralName(kind, file.name))

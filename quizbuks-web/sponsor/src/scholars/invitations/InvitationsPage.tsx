@@ -19,6 +19,7 @@ import { InvitationList } from './InvitationList'
 import { InvitedPublications } from './InvitedPublications'
 import { dayIn, quotaZone, sendsPerDay } from './quota'
 import './messages'
+import { InfoTip } from '../../infotip/InfoTip'
 
 /**
  * The invitation lists (Q119e, board S19b; docs/quizbuks/plans/impl/Q119e.md §2.4): on the left the publications for
@@ -35,7 +36,8 @@ export function InvitationsPage({ publicationId }: { publicationId?: string }) {
   const showList = !mobile || !chosen
   return (
     <div className="flex flex-col gap-[18px]" data-testid={INVITE_ID.page} data-publication={chosen?.publicationId}>
-      <AreaPageHeader title={t('invitationsPage.title')} description={t('invitationsPage.description')} />
+      <AreaPageHeader title={t('invitationsPage.title')} description={t('invitationsPage.description')}
+        tabTip={t('invitationsPage.intro')} />
       {publications.isError ? (
         <div role="status" className="bg-card flex items-center gap-3.5 rounded-xl border px-[18px] py-3.5">
           <span className="text-muted-foreground flex-1">{problemText(publications.error)}</span>
@@ -168,13 +170,20 @@ function AddPeople({ publication, summary, now }: {
     onError: (error) => notify.error(problemText(error)),
   })
   const unsent = summary?.added ?? 0
-  const note = !from ? t('invitationsPage.add.noteNoServer')
-    : left !== null ? t('invitationsPage.add.note', { from, left: n(left) })
-      : t('invitationsPage.add.noteNoQuota', { from })
+  // S0i (reviewed by the main session): the note behind an ⓘ after 「加人」; the day's allowance stays in sight.
+  const note = !from ? t('invitationsPage.add.noteNoServer') : t('invitationsPage.add.noteNoQuota', { from })
   return (
     <section aria-labelledby={`${id}-title`} data-testid={INVITE_ID.add}
       className="bg-card border-primary flex flex-col gap-2.5 rounded-2xl border-2 px-5 py-[18px]">
-      <h3 id={`${id}-title`} className="text-[17px] font-bold">{t('invitationsPage.add.title')}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h3 id={`${id}-title`} className="flex items-center text-[17px] font-bold">{t('invitationsPage.add.title')}
+          <InfoTip label={t('invitationsPage.add.title')} testId={INVITE_ID.addNote}>{note}</InfoTip>
+        </h3>
+        {from && left !== null && (
+          <span className="text-muted-foreground text-[13px]" data-testid="invite-add-left">
+            {t('invitationsPage.add.left', { left: n(left) })}</span>
+        )}
+      </div>
       <form noValidate className="flex flex-col gap-2.5" onSubmit={(event) => {
         event.preventDefault()
         if (emails.length > 0 && !add.isPending) add.mutate()
@@ -183,9 +192,7 @@ function AddPeople({ publication, summary, now }: {
           placeholder={t('invitationsPage.add.placeholder')} data-testid={INVITE_ID.addAddresses}
           className="rounded-xl text-sm leading-relaxed" onChange={(event) => setAddresses(event.target.value)} />
         {add.isError && <p className="text-destructive text-sm" role="alert">{problemText(add.error)}</p>}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-muted-foreground flex-[1_1_360px] text-[13px] leading-relaxed"
-            data-testid={INVITE_ID.addNote}>{note}</span>
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
           <Button type="submit" variant="outline" className="h-[38px] rounded-full px-3.5 font-bold"
             disabled={emails.length === 0 || emails.length > INVITATIONS_PER_CALL || add.isPending}
             aria-busy={add.isPending || undefined} data-testid={INVITE_ID.addSubmit}>

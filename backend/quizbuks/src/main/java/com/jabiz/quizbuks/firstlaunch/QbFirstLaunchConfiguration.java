@@ -23,6 +23,12 @@ class QbFirstLaunchConfiguration {
     }
 
     @Bean
+    ProcessDefinition<QbFirstLaunchProcesses.LegalInput, QbFirstLaunchProcesses.LegalOutput, ProcessContext>
+        qbFirstLaunchLegalProcess() {
+        return QbFirstLaunchProcesses.legal();
+    }
+
+    @Bean
     ProcessDefinition<QbFirstLaunchProcesses.ApproveInput, QbFirstLaunchProcesses.ApproveOutput, ProcessContext>
         qbFirstLaunchApproveProcess() {
         return QbFirstLaunchProcesses.approve();

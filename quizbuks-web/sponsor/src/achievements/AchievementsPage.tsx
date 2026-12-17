@@ -8,6 +8,7 @@ import { Award, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 import { kudosName } from '../qb/kudos'
 import type { I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
@@ -16,7 +17,20 @@ import { navigate, useLocation } from '../qb/router'
 import { readSponsorMaps } from '../qb/tree/api'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
 import { ACHIEVEMENTS_PATH } from '../shell/paths'
-import { shown, withText } from '../tree/NodePanel'
+import { shown } from '../tree/NodePanel'
+import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
+import { useMySponsor } from '../profile/api'
+import type { ContentLanguage } from '../qb/api'
+import { tidy } from '../content/TranslateView'
+import { switchTipValues } from '../tree/SkillsPage'
+import {
+  baseOf, LANGUAGES, originalCell, originalOf, sourceOf, stateOf, translationsOf, useHashes, withOriginal,
+  type TextField,
+} from '../tree/texts'
+import { Shown, TranslateBoard, type Part, type SavedTranslation } from '../tree/TranslateBoard'
+import '../tree/translateMessages'
+import { parseStoredNames } from '../page/companyNames'
+import { serverNow } from '../qb/legal'
 import { MAPS_QUERY, useSkillTabCounts } from '../tree/SkillsPage'
 import { ACHIEVEMENTS_QUERY, readAchievements, type Achievement } from '../tree/skills'
 import {
@@ -51,6 +65,8 @@ export function AchievementsPage() {
   const counts = useSkillTabCounts(maps.data)
   const achievements = useQuery({ queryKey: ACHIEVEMENTS_QUERY, queryFn: readAchievements })
   const versions = useMapVersions(maps.data)
+  const sponsor = useMySponsor()
+  const base = baseOf(sponsor.data?.language)
   const choose = (id: string) => navigate(`${ACHIEVEMENTS_PATH}?achievement=${encodeURIComponent(id)}`,
     { replace: true })
 
@@ -60,16 +76,33 @@ export function AchievementsPage() {
   const chosen = chosenId === NEW ? null : list?.find((a) => a.achievementId === chosenId) ?? list?.[0] ?? null
   const creating = chosenId === NEW || (list !== undefined && list.length === 0)
 
+  // S13bt: what each other language lacks (the switch's 「差 N 处」).
+  const parts = (language: ContentLanguage) => achievementParts(list ?? [], base, language, t('tree.edit.unnamed'))
+  const others = LANGUAGES.filter((language) => language !== base)
+  const hashes = useHashes(parts(others[0]).flatMap((part) => part.places.map((place) => place.original)))
+  const left = hashes ? Object.fromEntries(others.map((language) => [language, parts(language)
+    .flatMap((part) => part.places).filter((place) => ['missing', 'stale']
+      .includes(stateOf(place.original, place.stored, hashes))).length])) : {}
+
   return (
+    <EditorLanguageProvider base={base} others={others} left={left}>
     <div className="flex flex-col gap-4 pb-24 md:pb-0" data-testid="achievements-page">
       <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts}
         actions={(
-          <Button type="button" data-testid="achievement-create" onClick={() => choose(NEW)}
-            className="h-10 rounded-full px-4.5 font-bold">
-            {t('achievements.create')}
-          </Button>
+          <span className="flex flex-wrap items-center gap-2">
+            {/* S13bt at 390: the switch is a full row; its ⓘ goes to the row below. */}
+            <span className="flex flex-wrap items-center gap-y-1 max-md:w-full" data-testid="achievement-language">
+              <LanguageSwitch fill className="max-md:basis-full" />
+              <InfoTip label={t('editorLanguage.label')} testId="achievement-language-tip">
+                {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, sponsor.data?.company ?? '')))}</InfoTip>
+            </span>
+            <Button type="button" data-testid="achievement-create" onClick={() => choose(NEW)}
+              className="h-10 rounded-full px-4.5 font-bold">
+              {t('achievements.create')}
+            </Button>
+          </span>
         )} />
-      {achievements.isPending || (maps.isPending && !maps.isError) ? <AchievementsLoading />
+      {achievements.isPending || sponsor.isPending || (maps.isPending && !maps.isError) ? <AchievementsLoading />
         : achievements.isError ? (
           <div className="flex flex-col items-start gap-2" role="alert">
             <p className="text-destructive text-sm">{tQb('failed')}</p>
@@ -77,19 +110,104 @@ export function AchievementsPage() {
               {tQb('retry')}</Button>
           </div>
         ) : (
+          <ByLanguage base={base} board={(language) => (
+            <AchievementsBoard base={base} language={language} list={list ?? []} parts={parts(language)}
+              company={sponsor.data?.company ?? ''} companyIn={parseStoredNames(sponsor.data?.companyTranslations)[language]?.text
+                ?? sponsor.data?.company ?? ''} />
+          )}>
           <div className="flex flex-wrap items-start gap-5">
             <div className="min-w-0 flex-[999_1_640px]">
               <AchievementList list={list ?? []} versions={versions}
                 chosen={creating ? null : chosen?.achievementId ?? null} onChoose={choose} />
             </div>
             <div className="flex-[1_1_380px]">
-              <AchievementPanel key={creating ? NEW : chosen?.achievementId ?? NEW}
+              <AchievementPanel key={creating ? NEW : chosen?.achievementId ?? NEW} base={base}
                 achievement={creating ? null : chosen} how={chosen && versions ? howOf(chosen, versions) : null}
                 onSaved={choose} />
             </div>
           </div>
+          </ByLanguage>
         )}
     </div>
+    </EditorLanguageProvider>
+  )
+}
+
+/** The page in the base language, or the translate view of the language chosen (S13bt). */
+function ByLanguage({ base, board, children }: { base: ContentLanguage
+  board: (language: ContentLanguage) => React.ReactNode; children: React.ReactNode }) {
+  const current = useEditorLanguage()?.current ?? base
+  return current === base ? <>{children}</> : <>{board(current)}</>
+}
+
+/** The achievements' texts as the translate view lists them (retired ones are no longer earned: left out). */
+function achievementParts(list: readonly Achievement[], base: ContentLanguage, language: ContentLanguage,
+  unnamed: string): Part[] {
+  return list.filter((a) => a.status !== 'RETIRED').map((a) => {
+    const translations = translationsOf(base, a.translations, { name: a.name, description: a.description })
+    const place = (field: TextField, texts: I18nText | null) => ({ field,
+      original: sourceOf(base, texts) === language ? '' : originalOf(base, texts),
+      stored: translations[language]?.[field] })
+    const name = originalOf(base, a.name) || unnamed
+    return { id: `achievement.${a.achievementId}`, node: null, title: name,
+      places: [place('name', a.name), place('description', a.description)] }
+  })
+}
+
+/** S13bt: each achievement's name and description in the language chosen, saved when a box is left. */
+function AchievementsBoard({ base, language, list, parts, company, companyIn }: {
+  base: ContentLanguage
+  language: ContentLanguage
+  list: readonly Achievement[]
+  parts: Part[]
+  company: string
+  /** The Sponsor's name as Takers choosing the language read it (the card's last line). */
+  companyIn: string
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const queryClient = useQueryClient()
+  const save = async (items: SavedTranslation[]) => {
+    const byId = new Map<string, SavedTranslation[]>()
+    for (const item of items) {
+      const id = item.part.id.slice('achievement.'.length)
+      byId.set(id, [...(byId.get(id) ?? []), item])
+    }
+    // One save per achievement; read again after, so the next save carries the new revision.
+    for (const [id, saved] of byId) {
+      const fresh = (queryClient.getQueryData<Achievement[]>(ACHIEVEMENTS_QUERY) ?? list).find((a) => a.achievementId === id)
+      if (!fresh) continue
+      await saveAchievement({ achievementId: id, baseRevision: fresh.revision,
+        name: originalCell(base, fresh.name) ?? {}, description: originalCell(base, fresh.description),
+        recordRule: fresh.recordRule ? ruleOf(rowsOf(fresh.recordRule), fresh.recordRule) : null,
+        translations: saved.map((s) => ({ node: null, language, field: s.field, text: s.text })) })
+      await queryClient.refetchQueries({ queryKey: ACHIEVEMENTS_QUERY })
+    }
+  }
+  return (
+    <TranslateBoard mode="achievements" base={base} language={language} company={company} parts={parts}
+      subject="achievements" treeId={null} onSave={save}
+      preview={(part, text) => (
+        <>
+          <p className="text-muted-foreground text-center text-[13px]">
+            {tidy(t('skillTexts.previewAchievement', { name: tQb(`languages.${language}`),
+              achievement: part.title }))}</p>
+          <div className="border-foreground bg-card flex flex-col gap-3 rounded-[28px] border-[6px] p-4" lang={language}
+            data-testid="skill-translate-phone">
+            <span className="text-muted-foreground border-b pb-2 text-xs font-semibold">
+              {i18n.getFixedT(language, SPONSOR)('skillTexts.achievements')}</span>
+            <span className="flex flex-col items-center gap-2 py-3 text-center">
+              <Medal large />
+              <Shown className="text-lg font-bold" {...text(part, 'name')} testId="skill-preview-name" />
+              <Shown className="text-sm leading-relaxed" {...text(part, 'description')} testId="skill-preview-description" />
+              <span className="text-muted-foreground text-xs">
+                {companyIn} · {new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(serverNow())}</span>
+            </span>
+          </div>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {tidy(t('skillTexts.previewAchievementNote', { base: tQb(`languages.${base}`) }))}</p>
+        </>
+      )} />
   )
 }
 
@@ -103,11 +221,12 @@ function AchievementsLoading() {
 }
 
 /** The gold round medal before an achievement's name. */
-function Medal({ retired }: { retired?: boolean }) {
+function Medal({ retired, large }: { retired?: boolean; large?: boolean }) {
   return (
     <span aria-hidden className={cn('bg-qb-desk-medal border-qb-desk-medal-border text-qb-desk-medal-foreground',
-      'inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2', retired && 'opacity-50')}>
-      <Award className="size-4" />
+      'inline-flex shrink-0 items-center justify-center rounded-full border-2', large ? 'size-14' : 'size-8',
+      retired && 'opacity-50')}>
+      <Award className={large ? 'size-7' : 'size-4'} />
     </span>
   )
 }
@@ -212,18 +331,19 @@ function ruleOf(rows: readonly Row[], read: Record<string, unknown> | null): Rec
   return rule
 }
 
-function AchievementPanel({ achievement, how, onSaved }: {
+function AchievementPanel({ achievement, how, onSaved, base }: {
   achievement: Achievement | null
+  /** S13bt: the Sponsor's language: the panel writes the originals, whatever the interface's. */
+  base: ContentLanguage
   how: How | null
   onSaved: (id: string) => void
 }) {
   const { t } = useTranslation(SPONSOR)
   const queryClient = useQueryClient()
   const id = useId()
-  const language = i18n.language.slice(0, 2)
   const retired = achievement?.status === 'RETIRED'
   const [name, setName] = useState<I18nText | null>(achievement?.name
-    ?? { [language]: t('achievements.newName') })
+    ?? { [base]: t('achievements.newName') })
   const [description, setDescription] = useState<I18nText | null>(achievement?.description ?? null)
   const byNodeNow = how !== null && (how.kind === 'node' || how.kind === 'wholeMap')
   const [mode, setMode] = useState<'node' | 'record'>(achievement && (byNodeNow || !achievement.recordRule)
@@ -239,7 +359,8 @@ function AchievementPanel({ achievement, how, onSaved }: {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_QUERY })
   const save = useMutation({
     mutationFn: () => saveAchievement({ achievementId: achievement?.achievementId ?? null,
-      baseRevision: achievement?.revision ?? null, name: name ?? {}, description, recordRule: rule }),
+      baseRevision: achievement?.revision ?? null, name: originalCell(base, name) ?? {},
+      description: originalCell(base, description), recordRule: rule }),
     onSuccess: async (out) => {
       notify.success(t('achievements.panel.saved'))
       await refresh()
@@ -274,24 +395,28 @@ function AchievementPanel({ achievement, how, onSaved }: {
         {achievement ? t('achievements.panel.editing') : t('achievements.create')}</span>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-name`} className="text-sm font-bold">{t('achievements.panel.name')}</Label>
-        <Input id={`${id}-name`} value={name?.[language] ?? ''} disabled={locked}
+        <Input id={`${id}-name`} value={originalOf(base, name)} disabled={locked} lang={sourceOf(base, name)}
           data-testid="achievement-name" className="h-11 rounded-[10px] text-xl font-extrabold"
-          onChange={(event) => setName(withText(name, event.target.value))} />
+          onChange={(event) => setName(withOriginal(base, name, event.target.value))} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-description`} className="text-sm font-bold">
-          {t('achievements.panel.description')}
-          <span className="text-muted-foreground ms-1.5 text-xs font-normal">{t('achievements.panel.descriptionHint')}</span>
-        </Label>
-        <Textarea id={`${id}-description`} value={description?.[language] ?? ''} disabled={locked} rows={3}
+        {/* S0i: the field's hint behind an ⓘ beside its name, not in the label. */}
+        <WithTip label={t('achievements.panel.description')} tip={t('achievements.panel.descriptionHint')}
+          testId="achievement-description-tip">
+          <Label htmlFor={`${id}-description`} className="text-sm font-bold">{t('achievements.panel.description')}</Label>
+        </WithTip>
+        <Textarea id={`${id}-description`} value={originalOf(base, description)} disabled={locked} rows={3}
+          lang={sourceOf(base, description)}
           data-testid="achievement-description" className="rounded-[10px]"
-          onChange={(event) => setDescription(withText(description, event.target.value))} />
+          onChange={(event) => setDescription(withOriginal(base, description, event.target.value))} />
       </div>
       {retired && <p className="text-muted-foreground text-sm" data-testid="achievement-retired">
         {t('achievements.panel.retiredNote')}</p>}
 
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2 text-[15px] font-extrabold">{t('achievements.panel.how')}</legend>
+        <legend className="mb-2 text-[15px] font-extrabold">{t('achievements.panel.how')}
+          <InfoTip label={t('achievements.panel.how')} testId="achievement-kept-tip">{t('achievements.panel.kept')}</InfoTip>
+        </legend>
         <RadioGroup value={mode} disabled={locked} onValueChange={(value) => setMode(value as 'node' | 'record')}
           data-testid="achievement-how">
           {(['node', 'record'] as const).map((value) => (
@@ -307,7 +432,9 @@ function AchievementPanel({ achievement, how, onSaved }: {
         {mode === 'record' && (
           <div className="bg-background flex flex-col gap-2.5 rounded-xl p-3"
             data-testid="achievement-rule">
-            <span className="text-sm font-bold">{t('achievements.panel.allOf')}</span>
+            <WithTip label={t('achievements.panel.allOf')} tip={t('achievements.panel.scope')} testId="achievement-scope-tip">
+              <span className="text-sm font-bold">{t('achievements.panel.allOf')}</span>
+            </WithTip>
             {rows.map((row, index) => (
               <div key={index} className="flex flex-wrap items-center gap-2" data-testid="achievement-rule-item">
                 <Select value={row.item} disabled={locked} onValueChange={(item) => setRows(rows.map((r, i) =>
@@ -341,10 +468,8 @@ function AchievementPanel({ achievement, how, onSaved }: {
                 {t('achievements.panel.addItem')}
               </Button>
             )}
-            <span className="text-muted-foreground text-xs leading-relaxed">{t('achievements.panel.scope')}</span>
           </div>
         )}
-        <span className="text-muted-foreground text-xs leading-relaxed">{t('achievements.panel.kept')}</span>
       </fieldset>
 
       {achievement && (

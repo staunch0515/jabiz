@@ -189,6 +189,11 @@ export interface SponsorMap {
   runningBound: number
   /** The graph's revision (`baseRevision` of the editor's saves). */
   revision: number
+  /**
+   * S13t: the map's name and description in the other languages, with the hashes of the originals they were made from
+   * (`{language: {field: {text, hash}}}`, the open version's, else the one in effect's); null when there are none.
+   */
+  translations: string | null
 }
 
 export async function readSponsorMaps(): Promise<SponsorMap[]> {
@@ -209,6 +214,7 @@ export async function readSponsorMaps(): Promise<SponsorMap[]> {
     nodes: num(row.nodes),
     runningBound: num(row.runningBound),
     revision: num(row.revision),
+    translations: str(row.translations),
   }))
 }
 

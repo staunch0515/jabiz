@@ -11,6 +11,7 @@ import { sectionOfField, type DraftSection } from './sections'
 import { missingItems, type MissingItem } from './missing'
 import { useProblemWords } from './shared'
 import './checkMessages'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** A problem the last save or check found, as the save gives it. */
 export interface CheckProblem {
@@ -87,9 +88,8 @@ export function CheckSection(props: CheckSectionProps) {
         <div className="flex flex-wrap items-center gap-3">
           {props.submit}
           {/* P29 (S11-5): the draft saves itself; nothing asks to save it again. */}
-          <span className="text-muted-foreground text-sm" data-testid="publication-autosaved">
-            {t('publishing.wizard.alwaysSaved')}
-          </span>
+          <InfoTip label={t('publishing.wizard.submit')} testId="publication-autosaved">
+            {t('publishing.wizard.alwaysSaved')}</InfoTip>
         </div>
       )}
     </div>
@@ -126,8 +126,8 @@ function Ready({ sections, recap, pending, figures, notes, onOpen, mainland, qui
   const { t } = useTranslation(SPONSOR)
   const rows = sections.filter((section) => recap[section.key] || pending?.[section.key])
   return (
-    <>
-      <p className="text-muted-foreground text-sm leading-relaxed" data-testid="publication-ready">{t('pubCheck.intro')}</p>
+    // The ready state (its intro is now the 「检查并提交」 ⓘ): the rows, the notes and the reserve.
+    <div className="flex flex-col gap-5" data-testid="publication-ready">
       <ul className="divide-border flex flex-col divide-y" aria-label={t('publishing.sections.check')}
         data-testid="check-recap">
         {rows.map((section) => (
@@ -158,7 +158,7 @@ function Ready({ sections, recap, pending, figures, notes, onOpen, mainland, qui
       )}
       <Reserve {...reserve} />
       <After startAt={startAt} />
-    </>
+    </div>
   )
 }
 

@@ -12,6 +12,7 @@ import { noticesMessages } from '../../notices/messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../../qb/messageKeys'
 import { noticeNumbers, noticeState } from './format'
 import { scholarNoticesMessages } from './messages'
+import { tipText } from '../../test/infoTips'
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -199,7 +200,7 @@ describe('the notices, board S19', () => {
     server()
     const page = await open('/scholars/notices?notice=b1')
     expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('学者')
-    expect(page).toHaveTextContent('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
+    expect(tipText('page-intro-tip')).toBe('答过你的知识问答的人：他们领的奖、问的问题、你发给他们的通知。')
     expect(screen.getByTestId('messages-tab-mine')).toHaveAttribute('aria-selected', 'true')
     expect(text(screen.getByTestId('messages-tab-mine'))).toBe('我发的通知')
     await waitFor(() => expect(text(screen.getByTestId('messages-tab-inbox'))).toBe('平台公告 4 条新'))
@@ -222,7 +223,8 @@ describe('the notices, board S19', () => {
     expect(rows[0]).toHaveTextContent('滇红这一期，周四上午开始')
     expect(rows[0]).toHaveTextContent('滇红的颜色从哪里来')
     expect(rows[0]).toHaveAttribute('aria-current', 'true')
-    expect(screen.getByTestId('notices-stats-hint')).toHaveTextContent(
+    // S0i (Notices): how the figures are counted is behind the ⓘ after the 「通知」 column's head.
+    expect(tipText('notices-stats-hint')).toBe(
       '数字每天算一次（今天发的明天才有）。为了认不出是哪一位学者：收到的人数往下取整，少于 5 不显示，收到满 50 人才显示开始挑战。')
 
     const composer = screen.getByTestId('notice-composer')
@@ -230,11 +232,12 @@ describe('the notices, board S19', () => {
     expect(screen.getByTestId('notice-save-state')).toHaveTextContent('草稿 · 已自动保存')
     await waitFor(() => expect(screen.getByTestId('notice-publication'))
       .toHaveTextContent('滇红的颜色从哪里来（12月5日 10:00 开始）'))
-    expect(composer).toHaveTextContent('发给能看到这个发布的学者。只能选排期中和进行中的；发布结束，通知也从学者那里消失。')
+    // S0i (Notices): the fields' hints are behind the ⓘ after their names.
+    expect(tipText('notice-publication-hint', composer)).toBe('发给能看到这个发布的学者。只能选排期中和进行中的；发布结束，通知也从学者那里消失。')
     expect(within(screen.getByTestId('notice-language')).getAllByRole('radio').map(text))
       .toEqual(['中文', '日本語', 'English · 没写'])
     expect(screen.getByTestId('notice-title')).toHaveValue('滇红这一期，周四上午开始')
-    expect(composer).toHaveTextContent('纯文字，至多 1000 字；不能写网址和邮箱。学者点通知下面的「看知识问答」进到这个发布。没写的语言，那些学者看到你自己的语言写的。')
+    expect(tipText('notice-body-hint', composer)).toBe('纯文字，至多 1000 字；不能写网址和邮箱。学者点通知下面的「看知识问答」进到这个发布。没写的语言，那些学者看到你自己的语言写的。')
     expect(within(screen.getByTestId('notice-when')).getAllByRole('radio').map(text)).toEqual(['现在发', '定时'])
     expect(within(screen.getByTestId('notice-when')).getByRole('radio', { name: '定时' }))
       .toHaveAttribute('aria-checked', 'true')

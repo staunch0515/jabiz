@@ -83,6 +83,14 @@
   /* S2-6 (17zz43): the ! of a link that is no good, the board's warm pair (#8a3b00 on #fbe9d6, 6.6:1). */
   --entry-warn: #fbe9d6;
   --entry-warn-foreground: #8a3b00;
+  /* S0i: the ⓘ behind which an explanation waits — the ring and its i at rest, the brand's green under the pointer or the
+     focus, and the bubble dark on the light page (white on #14201c 17:1; #5f6b66 on #faf8f4 5.2:1). */
+  --qb-desk-tip-ring: #8b9691;
+  --qb-desk-tip-icon: #5f6b66;
+  --qb-desk-tip-active: #0f6b5c;
+  --qb-desk-tip-active-bg: #eaf3f1;
+  --qb-desk-tip: #14201c;
+  --qb-desk-tip-foreground: #ffffff;
 }
 
 .dark {
@@ -144,6 +152,23 @@
   /* The warm pair of the caution panel in the dark (#f8d3ad on #3a2412, 10.3:1). */
   --entry-warn: #3a2412;
   --entry-warn-foreground: #f8d3ad;
+  /* S0i in the dark: the bubble the other way round (#14201c on #eef3f1 15.6:1). */
+  --qb-desk-tip-ring: #7d8a85;
+  --qb-desk-tip-icon: #a9b5b0;
+  --qb-desk-tip-active: #5fc7b2;
+  --qb-desk-tip-active-bg: #1d3a33;
+  --qb-desk-tip: #eef3f1;
+  --qb-desk-tip-foreground: #14201c;
+}
+
+/* S0i (8199): an ⓘ on a dark bar (the preview's head) takes the dark set in both appearances. */
+[data-tip-tone='dark'] {
+  --qb-desk-tip-ring: #7d8a85;
+  --qb-desk-tip-icon: #a9b5b0;
+  --qb-desk-tip-active: #5fc7b2;
+  --qb-desk-tip-active-bg: #1d3a33;
+  --qb-desk-tip: #eef3f1;
+  --qb-desk-tip-foreground: #14201c;
 }
 
 /*
@@ -180,6 +205,12 @@
   --color-qb-desk-alert-text: var(--qb-desk-alert-text);
   --color-qb-desk-chip-foreground: var(--qb-desk-chip-foreground);
   --color-qb-desk-divider: var(--qb-desk-divider);
+  --color-qb-desk-tip-ring: var(--qb-desk-tip-ring);
+  --color-qb-desk-tip-icon: var(--qb-desk-tip-icon);
+  --color-qb-desk-tip-active: var(--qb-desk-tip-active);
+  --color-qb-desk-tip-active-bg: var(--qb-desk-tip-active-bg);
+  --color-qb-desk-tip: var(--qb-desk-tip);
+  --color-qb-desk-tip-foreground: var(--qb-desk-tip-foreground);
 }
 
 /*

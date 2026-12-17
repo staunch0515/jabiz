@@ -1,3 +1,4 @@
+import type { TranslationInput } from '../tree/texts'
 import { runProcess, runQuery } from '@jabiz/client'
 import type { I18nText } from '../qb/legal'
 
@@ -42,7 +43,9 @@ export interface AchievementOutput {
 }
 
 export function saveAchievement(input: { achievementId: string | null; baseRevision: number | null; name: I18nText;
-  description: I18nText | null; recordRule: RecordRule | null }): Promise<AchievementOutput> {
+  description: I18nText | null; recordRule: RecordRule | null
+  /** S13bt: translations changed on the translate view (`node` null), each made from the present original. */
+  translations?: TranslationInput[] }): Promise<AchievementOutput> {
   return runProcess<AchievementOutput>(ACHIEVEMENT.save, input)
 }
 

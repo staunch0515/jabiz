@@ -272,7 +272,8 @@ public class AiConfig {
             .item(QbAi.KIND_PUBLICATION_TEXTS, "en", "Publication texts", "zh", "发布文字", "ja", "公開の文言")
             .item(QbAi.KIND_TRANSLATION_CHECK, "en", "Translation check", "zh", "译文对照检查", "ja", "訳文の照合")
             .item(QbAi.KIND_SITE_PROFILE, "en", "Draft from a website", "zh", "官网草稿", "ja", "公式サイトの下書き")
-            .item(QbAi.KIND_COMPANY_NAME, "en", "Company name", "zh", "公司名", "ja", "会社名"));
+            .item(QbAi.KIND_COMPANY_NAME, "en", "Company name", "zh", "公司名", "ja", "会社名")
+            .item(QbAi.KIND_SKILL_TEXTS, "en", "Skills and achievements", "zh", "技能与成就", "ja", "スキルと実績"));
     }
 
     /** The values the model parameter may take (its kind lists them; the dictionary labels them). */
@@ -354,6 +355,25 @@ public class AiConfig {
     ProcessDefinition<AiProcesses.PublicationTextsAcceptInput, AiProcesses.JobOutput, ProcessContext>
         qbAiPublicationTextsAccept() {
         return AiProcesses.publicationTextsAccept();
+    }
+
+    /** S13t, S13bt: a Sponsor's map or achievements translated, and their use recorded. */
+    @Bean
+    ProcessDefinition<SkillTranslateProcesses.RequestInput, AiProcesses.RequestOutput, ProcessContext>
+        qbAiSkillTranslateRequest(AiUserKeys userKeys) {
+        return SkillTranslateProcesses.request(zone, userKeys);
+    }
+
+    @Bean
+    ProcessDefinition<SkillTranslateProcesses.RequestInput, AiProcesses.QuoteOutput, ProcessContext>
+        qbAiSkillTranslateQuote(AiUserKeys userKeys) {
+        return SkillTranslateProcesses.quote(zone, userKeys);
+    }
+
+    @Bean
+    ProcessDefinition<SkillTranslateProcesses.AcceptInput, AiProcesses.JobOutput, ProcessContext>
+        qbAiSkillTranslateAccept() {
+        return SkillTranslateProcesses.accept();
     }
 
     /** Q73d-2: a reviewer's comparison of a publication's translations, charged to the platform. */
