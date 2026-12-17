@@ -17,6 +17,12 @@ export const SOURCE_KEY = 'jabiz.language.source'
 const OLD_STORAGE_KEY = 'qb-biz-lang'
 /** How long the first visit of an English page waits for the country before it shows the page as it is. */
 export const REGION_TIMEOUT_MS = 1500
+/**
+ * How long the country is still waited for after the page is shown (2026-12-17: a first visitor in Xi'an got English;
+ * from mainland China the answer can take longer than the wait above, and was aborted with it, so it never arrived and
+ * was never remembered). A late answer is remembered, and still turns the page while the visitor has not touched it.
+ */
+export const REGION_GIVE_UP_MS = 10000
 
 /**
  * The first language for the country of the visitor's address (`GET /api/client/region`, platform D74): China zh,
@@ -82,7 +88,7 @@ export function needsGuess(pathname, base) {
 }
 
 /** Asks the server for the visitor's country, giving up after `timeoutMs`; null when unknown or not answered. */
-export async function fetchRegion(win, timeoutMs = REGION_TIMEOUT_MS) {
+export async function fetchRegion(win, timeoutMs = REGION_GIVE_UP_MS) {
   const controller = typeof win.AbortController === 'function' ? new win.AbortController() : null
   const timer = controller ? win.setTimeout(() => controller.abort(), timeoutMs) : null
   try {
@@ -251,26 +257,55 @@ function install(win) {
   // at most REGION_TIMEOUT_MS, so that a visitor sent elsewhere never sees the English page flash.
   const root = doc.documentElement
   root.style.visibility = 'hidden'
-  let settled = false
-  const show = () => {
-    if (settled) return
-    settled = true
-    root.style.visibility = ''
-    proceed()
+  guessByCountry(win, {
+    store,
+    go,
+    show: () => {
+      root.style.visibility = ''
+      proceed()
+    },
+  })
+}
+
+/** Whether the visitor has done something on the page (pressed, typed, scrolled): a late answer then leaves it. */
+const TOUCHES = ['pointerdown', 'keydown', 'wheel', 'touchstart']
+
+/**
+ * The first visit's guess: waits up to REGION_TIMEOUT_MS for the country, then shows the page; an answer that comes
+ * later (up to REGION_GIVE_UP_MS) is remembered for the next visit and still sends the visitor to their language unless
+ * they have touched the page meanwhile. `go` redirects and says whether it did; `show` shows the page (called once).
+ */
+export function guessByCountry(win, { store, go, show }) {
+  let shown = false
+  let done = false
+  let touched = false
+  const touch = () => { touched = true }
+  for (const type of TOUCHES) win.addEventListener?.(type, touch, { capture: true, passive: true })
+  const stopListening = () => {
+    for (const type of TOUCHES) win.removeEventListener?.(type, touch, { capture: true })
+  }
+  const showOnce = () => {
+    if (shown || done) return
+    shown = true
+    show()
   }
   // Shown at the latest after the wait, even where the request cannot be aborted.
-  win.setTimeout(show, REGION_TIMEOUT_MS + 100)
-  void fetchRegion(win).then((region) => {
+  win.setTimeout(showOnce, REGION_TIMEOUT_MS + 100)
+  return fetchRegion(win).then((region) => {
+    stopListening()
     const wanted = languageOfRegion(region)
     // Remembered only when the country is known, as the platform does: an unknown one asks again next time.
     if (region?.known) rememberGuess(store, wanted)
-    if (settled) return
+    if (done || (shown && touched)) return
     if (go(wanted)) {
-      settled = true
+      done = true
       return
     }
-    show()
-  }, show)
+    showOnce()
+  }, () => {
+    stopListening()
+    showOnce()
+  })
 }
 
 function wire(win, doc, store, language) {

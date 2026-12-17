@@ -87,6 +87,27 @@ test('a visitor whose country is not known stays on the English pages, whatever 
   await context.close()
 })
 
+test('a visitor from China whose country answers late still gets the Chinese page (2026-12-17, Xi\'an)', async ({
+  browser,
+}) => {
+  // From mainland China the answer can take longer than the page stays hidden: the English page shows first, and the
+  // late answer still turns it to Chinese (the visitor has not touched it) and is remembered for the next visit.
+  const context = await browser.newContext({ locale: 'en-US' })
+  await context.route('**/api/client/region', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_500))
+    await route.fulfill({ contentType: 'application/json',
+      body: JSON.stringify({ country: 'CN', mainlandChina: true, known: true }) })
+  })
+  const page = await context.newPage()
+  await page.goto('/biz/pricing/')
+  await expect(page.locator('html')).toHaveAttribute('lang', /^en/)
+  await expect(page).toHaveURL(/\/biz\/zh\/pricing\/$/, { timeout: 10_000 })
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans')
+  expect(await page.evaluate(() => localStorage.getItem('jabiz.language'))).toBe('zh')
+  expect(await page.evaluate(() => localStorage.getItem('jabiz.language.source'))).toBe('guess')
+  await context.close()
+})
+
 test('a first visit goes by country, and the choice made here is the apps\' choice too', async ({ browser }) => {
   // The requester, 2026-12-13: first by country (Japan here, answered by the test as the server would), whatever the
   // browser says; after that strictly the visitor's choice, kept in the platform's key the apps read.

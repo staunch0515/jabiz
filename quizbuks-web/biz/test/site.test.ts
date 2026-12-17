@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ADSENSE_SRC, APP_INSTALLED, cameFromThisSite, loadAds, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, redirectTarget,
   languageOfRegion, readStored, needsGuess, fetchRegion, rememberChoice, rememberGuess, rememberSignUpLanguage, STORAGE_KEY,
-  SOURCE_KEY,
+  SOURCE_KEY, guessByCountry, REGION_TIMEOUT_MS, REGION_GIVE_UP_MS,
   phoneWindow, PHONE_HEIGHT, PHONE_WIDTH } from '../src/assets/site.js'
 import { readTryQuizzes } from '../scripts/build.mjs'
 
@@ -121,6 +121,103 @@ describe('the country', () => {
       init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
     }), AbortController, setTimeout, clearTimeout }
     expect(await fetchRegion(slow, 10)).toBeNull()
+  })
+})
+
+describe('a first visit from where the country answers slowly (2026-12-17, Xi\'an)', () => {
+  function area(): Storage {
+    const items = new Map<string, string>()
+    return { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => { items.set(k, v) },
+      removeItem: (k: string) => { items.delete(k) }, clear: () => items.clear(), key: () => null, get length() { return items.size } }
+  }
+  function slowWin(afterMs: number, answer: object | null) {
+    const listeners = new Map<string, () => void>()
+    return {
+      fetch: (_url: string, init: RequestInit) => new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(new Response(JSON.stringify(answer))), afterMs)
+        init.signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('aborted')) })
+      }),
+      AbortController, setTimeout, clearTimeout,
+      addEventListener: (type: string, fn: () => void) => { listeners.set(type, fn) },
+      removeEventListener: (type: string) => { listeners.delete(type) },
+      fire: (type: string) => listeners.get(type)?.(),
+    }
+  }
+  const china = { country: 'CN', known: true, mainlandChina: true }
+
+  it('waits longer for the country than it keeps the page hidden', () => {
+    expect(REGION_GIVE_UP_MS).toBeGreaterThan(REGION_TIMEOUT_MS * 4)
+  })
+
+  it('shows the page after the wait, then still turns it to Chinese and remembers it when the answer comes late', async () => {
+    vi.useFakeTimers()
+    try {
+      const store = area()
+      const w = slowWin(4000, china)
+      const show = vi.fn()
+      const go = vi.fn((wanted: string) => wanted !== 'en')
+      const done = guessByCountry(w, { store, go, show })
+      await vi.advanceTimersByTimeAsync(REGION_TIMEOUT_MS + 100)
+      expect(show).toHaveBeenCalledTimes(1)
+      expect(go).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(4000)
+      await done
+      expect(go).toHaveBeenCalledWith('zh')
+      expect(readStored(store)).toEqual({ language: 'zh', source: 'guess' })
+      expect(show).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves the page to a visitor who already touched it, but remembers the country for next time', async () => {
+    vi.useFakeTimers()
+    try {
+      const store = area()
+      const w = slowWin(4000, china)
+      const go = vi.fn(() => true)
+      const done = guessByCountry(w, { store, go, show: vi.fn() })
+      await vi.advanceTimersByTimeAsync(REGION_TIMEOUT_MS + 500)
+      w.fire('pointerdown')
+      await vi.advanceTimersByTimeAsync(4000)
+      await done
+      expect(go).not.toHaveBeenCalled()
+      expect(readStored(store)).toEqual({ language: 'zh', source: 'guess' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('turns at once, with the page never shown, when the country answers within the wait', async () => {
+    vi.useFakeTimers()
+    try {
+      const show = vi.fn()
+      const go = vi.fn(() => true)
+      const done = guessByCountry(slowWin(300, china), { store: area(), go, show })
+      await vi.advanceTimersByTimeAsync(REGION_GIVE_UP_MS)
+      await done
+      expect(go).toHaveBeenCalledWith('zh')
+      expect(show).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stays in English, unremembered, when no answer comes at all', async () => {
+    vi.useFakeTimers()
+    try {
+      const store = area()
+      const show = vi.fn()
+      const go = vi.fn(() => false)
+      const done = guessByCountry(slowWin(REGION_GIVE_UP_MS * 2, china), { store, go, show })
+      await vi.advanceTimersByTimeAsync(REGION_GIVE_UP_MS + 10)
+      await done
+      expect(show).toHaveBeenCalledTimes(1)
+      expect(go).not.toHaveBeenCalledWith('zh')
+      expect(readStored(store)).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
