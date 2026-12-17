@@ -8,7 +8,7 @@ import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { readCurrencies, saveProfile } from '../qb/api'
 import { CONSENTS_QUERY, LegalLink } from '../qb/ConsentGate'
-import { minuteNow, readLegal, readPublicCountries } from '../qb/legal'
+import { readLegal, readPublicCountries, serverNow } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { BASE } from '../qb/router'
 import { forgetShareNext, shareNext } from '../share/share'
@@ -31,9 +31,14 @@ export function afterSignUp(to: string): string {
   return target && (to === root || to === root.slice(0, -1) || to === '/') ? target : to
 }
 
-/** The texts one agrees to on the welcome step (as `TermsAgreement` reads them, but anonymously: no account yet). */
+/**
+ * The texts one agrees to on the welcome step (as `TermsAgreement` reads them, but anonymously: no account yet). At the
+ * server's time, this very second, not to the minute as the legal pages read them: the save accepts only the versions
+ * in effect when the server checks it, and a version that took effect seconds ago would otherwise be missing here
+ * (no checkbox, then `QB_TERMS_REQUIRED`) or older (`QB_TERMS_OUTDATED`) for the rest of that minute.
+ */
 async function readTermsInEffect(): Promise<{ termsVersionNo: number | null; privacyVersionNo: number | null }> {
-  const at = minuteNow()
+  const at = new Date(serverNow()).toISOString()
   const [terms, privacy] = await Promise.all([readLegal('TERMS_APP', at), readLegal('PRIVACY', at)])
   return { termsVersionNo: terms?.versionNo ?? null, privacyVersionNo: privacy?.versionNo ?? null }
 }

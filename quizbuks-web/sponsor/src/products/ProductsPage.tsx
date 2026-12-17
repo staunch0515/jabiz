@@ -148,6 +148,7 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   const max = limit.data ?? null
   const list = products.data ?? []
   const full = max != null && list.length >= max
+  const fullId = useId()
   const countText = products.data ? (max != null ? t('products.board.count', { count: list.length, max })
     : t('products.board.countAny', { count: list.length })) : null
   const [chosenId, setChosenId] = useState<string | 'new' | null>(adding ? 'new' : null)
@@ -202,9 +203,19 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
       <AreaPageHeader title={t('products.board.title')} description={t('products.board.intro')}
         // Board S29b: 添加商品 at the head's right, at every width (no floating button at 390).
         actions={(
-          <Button className="rounded-full" data-testid="product-add" disabled={full} onClick={() => choose('new')}>
-            <Plus aria-hidden />{t('products.board.add')}
-          </Button>
+          <div className="flex items-center gap-3">
+            {/* The limit reached: said beside the disabled button, not in an ⓘ (it blocks the action). */}
+            {full && <span id={fullId} className="text-muted-foreground text-sm" data-testid="products-full">
+              {t('products.full', { max })}</span>}
+            {/* Board S29b-full: aria-disabled, so the button stays focusable and its reason is read; full, a grey
+                button (the theme's muted colours), not a faded green one. */}
+            <Button className={full ? 'bg-muted text-muted-foreground pointer-events-none rounded-full shadow-none'
+              : 'rounded-full'} variant={full ? 'secondary' : 'default'}
+              data-testid="product-add" aria-disabled={full || undefined}
+              aria-describedby={full ? fullId : undefined} onClick={() => { if (!full) choose('new') }}>
+              <Plus aria-hidden />{t('products.board.add')}
+            </Button>
+          </div>
         )} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
