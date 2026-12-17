@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../qb/view/messages'
+import { resetVideoFailures, VIDEO_RETRY_DELAYS_MS, videoFailed } from '../qb/videoFailures'
 import { askCaptions, chosenCaptions, chosenRate, cornerOf, coverBox, forgetChoices, openWithSound, seek, setCaptions, setRate, soundOff, soundOn,
   UNASKED_SOUND_MS, useStage, useStageTime, VERTICAL_ASPECT, VideoSlot, VideoStage } from './stage'
 
@@ -443,5 +444,66 @@ describe('the start page\'s controls over a video file (P11b, boards ㊹b ㊹e)'
     Object.defineProperty(video, 'duration', { configurable: true, value: 48 })
     fireEvent(video, new Event('durationchange'))
     expect(screen.getByTestId('video-page-time')).toHaveTextContent('0:00 / 0:48')
+  })
+})
+
+describe("the stage's <video> errors (F-S15: only the file's own failure falls back to the cover)", () => {
+  const NEXT = 'https://cdn.example.com/next.mp4'
+  /** The stage's `<video>` fires `error` with `code`, while it is on `address`. */
+  const fail = (video: HTMLElement, code: number, address: string) => {
+    Object.defineProperty(video, 'error', { value: { code }, configurable: true })
+    Object.defineProperty(video, 'currentSrc', { value: address, configurable: true })
+    fireEvent(video, new Event('error'))
+  }
+
+  afterEach(() => resetVideoFailures())
+
+  it('marks a file the browser cannot play', async () => {
+    render(<Card player={FILE} />)
+    fail(await screen.findByTestId('video-stage-file'), 4, FILE)
+    expect(videoFailed(FILE)).toBe(true)
+  })
+
+  it('ignores an aborted load', async () => {
+    render(<Card player={FILE} />)
+    fail(await screen.findByTestId('video-stage-file'), 1, FILE)
+    expect(videoFailed(FILE)).toBe(false)
+  })
+
+  it('ignores an error of the file the reused element had before', async () => {
+    const { rerender } = render(<Card player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file')
+    rerender(<Card player={NEXT} />)
+    expect(screen.getByTestId('video-stage-file')).toBe(video)
+    // The error belongs to the first file, arriving after the stage moved on to the next.
+    fail(video, 4, FILE)
+    expect(videoFailed(NEXT)).toBe(false)
+  })
+
+  it('tries a network error again before marking the file', async () => {
+    render(<Card player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    const load = vi.spyOn(video, 'load').mockImplementation(() => undefined)
+    vi.useFakeTimers()
+    try {
+      fail(video, 2, FILE)
+      expect(videoFailed(FILE)).toBe(false)
+      vi.advanceTimersByTime(VIDEO_RETRY_DELAYS_MS[0])
+      expect(load).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe("the stage's <video> stays in the page in phone makers' browsers (F-S15)", () => {
+  it('carries the inline attributes of X5, old WebKit and AirPlay', async () => {
+    render(<Card player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file')
+    expect(video).toHaveAttribute('playsinline')
+    expect(video).toHaveAttribute('webkit-playsinline', 'true')
+    expect(video).toHaveAttribute('x5-playsinline', 'true')
+    expect(video).toHaveAttribute('x5-video-player-type', 'h5-page')
+    expect(video).toHaveAttribute('x-webkit-airplay', 'allow')
   })
 })

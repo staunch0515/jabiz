@@ -5,8 +5,8 @@ import { Play, Volume2, VolumeX } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
-import { prefersStillVideo, VIMEO_PLAYER, videoKind } from '../qb/video'
-import { markVideoFailed } from '../qb/videoFailures'
+import { INLINE_VIDEO_ATTRIBUTES, prefersStillVideo, VIMEO_PLAYER, videoKind } from '../qb/video'
+import { videoError } from '../qb/videoFailures'
 import { videoLength } from '../qb/view/FeedCard'
 import { FullscreenButton, useFullscreen } from '../qb/view/FullscreenButton'
 import { recordPlayback, UNKNOWN_AFTER_MS, type PlaybackEvent } from './playback'
@@ -981,6 +981,7 @@ export function VideoStage() {
         // (`mediaPlayerNow`): the sound the viewer's tap turned on stays its own.
         <video
           ref={attach}
+          {...INLINE_VIDEO_ATTRIBUTES}
           src={stage.player}
           title={slot?.title ?? ''}
           aria-label={slot?.title ?? ''}
@@ -995,7 +996,8 @@ export function VideoStage() {
           // 2026-11-29 (the requester): no control bar on the start page either; a tap pauses or plays on (below).
           // Q120d: across in full screen (the video mode's key) nothing of the app lies over it: the browser's own.
           controls={fullscreen}
-          onError={() => markVideoFailed(stage.player!)}
+          // The error's own address is checked: one from the file before this one says nothing about this one.
+          onError={(event) => videoError(event.currentTarget, stage.player!)}
         />
       ) : (
       <iframe
