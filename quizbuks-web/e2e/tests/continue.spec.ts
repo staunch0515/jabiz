@@ -55,10 +55,9 @@ test('a new Taker continues with the address and finishes signing up at the link
   // A name and the texts are needed; nothing is opened without them (the link stays good).
   await expect(page.getByTestId('profile-save')).toBeDisabled()
   await page.getByTestId('profile-name').fill('Nao')
-  if (await page.getByTestId('profile-terms').count()) {
-    await expect(page.getByTestId('profile-save')).toBeDisabled()
-    await page.getByTestId('profile-terms').click()
-  }
+  // The texts are in effect (`prepareQuizbuks`), perhaps only seconds ago: the step asks for them all the same.
+  await expect(page.getByTestId('profile-save')).toBeDisabled()
+  await page.getByTestId('profile-terms').click()
   await page.getByTestId('profile-save').click()
   // Signed in and the profile saved: the link's own page, not the welcome step again.
   await expect(page).toHaveURL(/\/history$/)
