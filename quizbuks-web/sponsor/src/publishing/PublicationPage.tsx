@@ -1,8 +1,9 @@
 import { formatDateTime } from '@jabiz/client'
 import { Alert, AlertDescription, AlertTitle, Button, DescriptionList, PageContent, PageHeader, PageState, Skeleton } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Ellipsis } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { withIssue } from '../qb/issue'
 import { QB } from '../qb/messages'
@@ -43,6 +44,7 @@ import { EditorLanguageProvider, LanguageSwitch } from '../editor/EditorLanguage
 import type { ContentLanguage } from '../qb/api'
 import { VersionNotice } from './VersionNotice'
 import { EditorPlaceholder, HeadPlaceholder, Loading } from '../shell/Placeholder'
+import { InfoTip } from '../infotip/InfoTip'
 
 /** The way back to the list, above a publication's title. */
 function Breadcrumb() {
@@ -192,7 +194,17 @@ function PublicationView({ detail, stale, onStale, tab }: {
         <PageHeader breadcrumb={<Breadcrumb />}
           // Q119v (S12, A12): the state and its time on the title's line (「… · 第 3 期 · 进行中 · 今天 20:00 截止」).
           title={<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="publication-title-line">
-            <span data-testid="publication-title">{withIssue(publication.name, publication, t)}</span>
+            <span className="inline-flex items-center">
+              <span data-testid="publication-title">{withIssue(publication.name, publication, t)}</span>
+              {/* S0i (PubLive): that a submitted publication no longer changes, behind the title's ⓘ. */}
+              <InfoTip label={withIssue(publication.name, publication, t)} testId="publication-frozen-note">
+                {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview')
+                  : <Trans t={t} i18nKey="publishing.detail.frozen"
+                    // The ··· menu's own icon (PubLive, 4277): typed dots read as 「…」 at this size; the words stay
+                    // for a screen reader.
+                    components={[<MenuDots key="dots" />]} />}
+              </InfoTip>
+            </span>
             <span className="font-sans text-sm font-normal tracking-normal">
               <StatusBadge status={publication.status} startAt={publication.startAt} endAt={publication.endAt}
                 when={whenLabel(whenOf(publication, now))} />
@@ -215,9 +227,6 @@ function PublicationView({ detail, stale, onStale, tab }: {
             <div className="max-lg:hidden">
               <SectionOutline sections={sections} open={open} onOpen={(key) => setOpen(key as ViewSection)} plain />
             </div>
-            <p className="text-muted-foreground text-sm" data-testid="publication-frozen-note">
-              {publication.status === 'PENDING_REVIEW' ? t('publishing.detail.inReview') : t('publishing.detail.frozen')}
-            </p>
           </div>
           <div className="flex min-w-0 flex-col gap-4" data-testid="publication-sections">
             {/* What needs saying whichever section is open: an administrator's pause or end, a wallet too low. */}
@@ -543,5 +552,14 @@ function EntryFeesCollected({ publicationId, fee }: { publicationId: string; fee
       {t('publishing.detail.entryFeesCollected', { fee: formatKudos(fee),
         collected: collected.data === undefined ? '…' : formatKudos(collected.data) })}
     </p>
+  )
+}
+
+/** The ··· menu's icon inside a sentence; the message's own dots (Trans gives them as children) stay for a screen reader. */
+function MenuDots({ children }: { children?: ReactNode }) {
+  return (
+    <span className="inline-flex align-middle" data-testid="publication-frozen-dots">
+      <Ellipsis aria-hidden className="size-4" /><span className="sr-only">{children}</span>
+    </span>
   )
 }

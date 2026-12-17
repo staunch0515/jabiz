@@ -11,8 +11,6 @@ export const PRIZES_IDS = {
   paid: 'prize-paid',
   send: 'prize-send',
   awaitTaker: 'prize-await-taker',
-  howTo: 'prizes-how-to',
-  howToKinds: 'prizes-how-to-kinds',
   codes: 'prize-codes',
   platform: 'prize-platform',
   disputeNote: 'prize-dispute-note',

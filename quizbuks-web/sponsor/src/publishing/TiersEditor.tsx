@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { kudosName } from '../qb/kudos'
 import { nextTier, PUBLISHING_LIMITS, type TierDraft } from './api'
+import { InfoTip } from '../infotip/InfoTip'
 
 /**
  * The reward tiers of a draft (M-33): from and to scores (both included) and the reward of each, in their order. The
@@ -26,9 +27,12 @@ export function TiersEditor({ tiers, onChange, fullScore, problemOf, disabled }:
     ? t('publishing.tiers.hintNone', { max: PUBLISHING_LIMITS.tiers })
     : t('publishing.tiers.hint', { fullScore, max: PUBLISHING_LIMITS.tiers })
   return (
-    <fieldset className="flex flex-col gap-3" aria-describedby={`${id}-hint`} data-testid="tiers">
-      <legend className="text-sm font-medium">{t('publishing.field.tiers')}</legend>
-      <p id={`${id}-hint`} className="text-muted-foreground text-sm">{hint}</p>
+    // S11 (4277): the rule is behind an ⓘ after 「奖励档位」; the group is named by the name alone.
+    <fieldset className="flex flex-col gap-3" aria-labelledby={`${id}-legend`} data-testid="tiers">
+      <legend className="flex items-center text-sm font-medium">
+        <span id={`${id}-legend`}>{t('publishing.field.tiers')}</span>
+        <InfoTip label={t('publishing.field.tiers')} testId="tiers-hint">{hint}</InfoTip>
+      </legend>
       {tiers.length === 0 && <p className="text-muted-foreground text-sm">{t('publishing.tiers.none')}</p>}
       <ol className="flex flex-col gap-3">
         {tiers.map((tier, i) => {

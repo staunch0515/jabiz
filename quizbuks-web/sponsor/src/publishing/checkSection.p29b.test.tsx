@@ -8,6 +8,7 @@ import '../messages'
 import { CheckSection, type CheckReserve, type CheckSectionProps } from './CheckSection'
 import { checkMessages } from './checkMessages'
 import type { DraftSection } from './sections'
+import { tipText } from '../test/infoTips'
 
 // P29b (board S11c, PubEditCheck, owner-confirmed 12-11): the draft's 「检查并提交」 expanded. Ready: every section in
 // words with 「改」, a reminder that does not stop submitting, 「提交时从你的账户留出」, 「提交以后」, 「提交审核」 with the
@@ -74,7 +75,8 @@ describe('the check section as board S11c draws it (P29b)', () => {
   it('recaps every section in words with 「改」, in the page\'s order, and opens the one pressed (zh)', async () => {
     await i18next.changeLanguage('zh')
     const onOpen = show()
-    expect(screen.getByTestId('publication-ready')).toHaveTextContent('提交前最后看一遍：学者会看到的就是下面这些。要改哪一项，点它右边的「改」。')
+    // S0i (PubEditCheck): the intro is the ⓘ after 「检查并提交」 (the wizard's section), not a line here.
+    expect(screen.getByTestId('publication-ready')).not.toHaveTextContent('提交前最后看一遍')
     expect(texts('check-recap-row-name')).toEqual(SECTIONS.map((section) => section.title))
     expect(texts('check-recap-row-text')).toEqual(SECTIONS.map((section) => RECAP[section.key]))
     const changes = screen.getAllByTestId('check-change')
@@ -160,7 +162,7 @@ describe('the check section as board S11c draws it (P29b)', () => {
     expect(within(screen.getByTestId('check-after')).getByRole('heading')).toHaveTextContent(title)
     expect(texts('check-after-line')).toEqual(lines)
     expect(screen.getByTestId('publication-check-submit')).toBeInTheDocument()
-    expect(screen.getByTestId('publication-autosaved')).toHaveTextContent(autosaved)
+    expect(tipText('publication-autosaved')).toContain(autosaved)
   })
 
   it.each([

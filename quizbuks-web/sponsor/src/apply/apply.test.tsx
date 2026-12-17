@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { applyStage } from './ApplyPage'
+import { tipText } from '../test/infoTips'
 
 /*
  * Q124, boards S5g S5a S5b S5c (Q119h's S5 before): the way to the gate quiz on the phone, then the application — the
@@ -133,7 +134,7 @@ describe('not passed yet (board S5g)', () => {
     expect(qr).toHaveAttribute('alt', '二维码：平台运营的推荐页')
     expect(qr).toHaveAttribute('data-link', `${window.location.origin}/taker/become-sponsor`)
     expect(screen.getByTestId('sponsor-gate-caption')).toHaveTextContent('平台运营的推荐页 · 答合格后由平台运营负责你的账号')
-    expect(screen.getByTestId('sponsor-gate-code-note')).toHaveTextContent('运营商在这里不能选，也不能以后再改。')
+    expect(tipText('sponsor-gate-code-note')).toContain('运营商在这里不能选，也不能以后再改。')
     expect(screen.getByTestId('sponsor-gate-sign-in')).toHaveTextContent('用答题的账号登录')
     expect(screen.queryByTestId('apply-form')).toBeNull()
     expect(container.textContent).not.toMatch(/顾客|您/)
@@ -158,7 +159,7 @@ describe('the terms (board S5a)', () => {
     expect(await screen.findByTestId('apply-terms-step')).toBeInTheDocument()
     expect(within(screen.getByTestId('apply-header')).getByTestId('apply-chip')).toHaveTextContent('还在申请')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('申请成为发起方')
-    expect(screen.getByTestId('apply-lead')).toHaveTextContent(
+    expect(tipText('apply-lead')).toContain(
       '你在手机上答合格了「成为发起方」。先读一遍发起方条款，同意后填公司资料。')
     const steps = within(screen.getByTestId('apply-steps')).getAllByRole('listitem')
     expect(steps.map((step) => step.textContent)).toEqual([
@@ -196,10 +197,10 @@ describe('the details (board S5b)', () => {
     expect(screen.getByTestId('apply-operator-mark')).toHaveTextContent('东')
     expect(screen.getByTestId('apply-operator-intro')).toHaveTextContent('在东京帮茶店和咖啡店做知识问答。')
     expect(screen.getByTestId('apply-operator-contact')).toHaveTextContent('联系人 佐藤 · support@tokyo-tea.example')
-    expect(screen.getByTestId('apply-operator-why')).toHaveTextContent(
+    expect(tipText('apply-operator-why')).toContain(
       '你是扫它的推荐码来答题的，所以由它负责你的账号。这里不能改。')
     expect(screen.getByTestId('apply-agreed')).toHaveTextContent(/^你已同意发起方条款（第 3 版）· 12月2日 \d{2}:12$/)
-    expect(screen.getByTestId('apply-note')).toHaveTextContent(
+    expect(tipText('apply-note')).toContain(
       '提交后由东京茶文化运营中心审核，一般一个工作日内有结果，会寄邮件给你。在这之前可以先写知识问答，只是不能发布。')
     expect(screen.getByTestId('apply-company')).toHaveValue('云岭茶舍')
     expect(screen.getByTestId('apply-save')).toHaveTextContent('先保存')
@@ -216,9 +217,9 @@ describe('the details (board S5b)', () => {
     expect(await screen.findByTestId('apply-operator-name')).toHaveTextContent('好好学习吧 平台运营')
     expect(screen.getByTestId('apply-operator-mark').querySelector('svg')).not.toBeNull()
     expect(screen.getByTestId('apply-operator-contact')).toHaveTextContent('联系：support@quizbuks.example')
-    expect(screen.getByTestId('apply-operator-why')).toHaveTextContent(
+    expect(tipText('apply-operator-why')).toContain(
       '你答题时没有经过某个运营商的推荐码，所以由平台运营负责。这里不能改。')
-    expect(screen.getByTestId('apply-note')).toHaveTextContent('提交后由好好学习吧 平台运营审核')
+    expect(tipText('apply-note')).toContain('提交后由好好学习吧 平台运营审核')
   })
 
   it('submits the details with the terms\' versions and no trial key of the browser', async () => {
@@ -254,7 +255,7 @@ describe('the details (board S5b)', () => {
     expect(screen.getByText('名字不翻译，各语言都用这个')).toBeInTheDocument()
     expect(screen.getByTestId('apply-company-untranslated')).not.toBeChecked()
     await userEvent.type(company, '云岭茶舍')
-    expect(screen.getByTestId('apply-company-hint')).toHaveTextContent('用哪种语言填都行。提交时 AI 补上另外两种语言，'
+    expect(tipText('apply-company-hint')).toContain('用哪种语言填都行。提交时 AI 补上另外两种语言，'
       + '标「AI」，和这个一起给运营商审核；通过后在「云岭茶舍 › 公开主页」里看和改。')
     await userEvent.click(screen.getByTestId('apply-company-untranslated'))
     await userEvent.click(screen.getByTestId('apply-save'))
@@ -272,7 +273,7 @@ describe('the details (board S5b)', () => {
       '之后② 公司资料填好就提交',
       '之后③ 运营商审核一般一个工作日',
     ])
-    expect(screen.getByTestId('apply-lead')).toHaveTextContent(/^先读一遍发起方条款，同意后填公司资料。$/)
+    expect(tipText('apply-lead')).toMatch(/^先读一遍发起方条款，同意后填公司资料。$/)
   })
 
   it('unverified, shows the mail card and no form', async () => {
@@ -309,8 +310,10 @@ describe('the review (board S5c)', () => {
     const grant = await screen.findByTestId('apply-waiting-grant')
     expect(grant).toHaveTextContent('通过后到账')
     expect(grant).toHaveTextContent('平台费赠送额度 ¥ 3,000')
-    expect(grant).toHaveTextContent('入驻通过后到账；用来付平台费，不计学分。')
-    expect(screen.getByTestId('apply-waiting-now')).toHaveTextContent('先写知识问答可以写、可以预览；审核通过之后才能发布。')
+    // S0i (OnboardWaiting): the grant's note is behind the ⓘ after its title.
+    expect(tipText('apply-waiting-grant-tip', grant)).toContain('入驻通过后到账；用来付平台费，不计学分。')
+    expect(screen.getByTestId('apply-waiting-now')).toHaveTextContent('先写知识问答')
+    expect(tipText('apply-waiting-now-tip')).toContain('可以写、可以预览；审核通过之后才能发布。')
     expect(screen.getByTestId('apply-waiting-write')).toHaveAttribute('href', '/quizzes')
     expect(screen.getByTestId('apply-change')).toHaveTextContent('改申请')
     expect(screen.getByTestId('apply-operator-name')).toHaveTextContent('东京茶文化运营中心')

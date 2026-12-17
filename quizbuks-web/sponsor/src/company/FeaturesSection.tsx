@@ -11,6 +11,7 @@ import { formatKudos, kudosName } from '../qb/kudos'
 import { problemText } from '../qb/problems'
 import { applyForFeature, FEATURES_QUERY, NOTE_LENGTH, readFeatures, type Feature, type FeatureRow } from './features'
 import './messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 /** A day as the boards write it ("12月10日", "December 10"). */
 const day = (iso: string, language: string) =>
@@ -95,9 +96,10 @@ export function FeaturesSection() {
       <section aria-labelledby="company-methods-title" data-testid="company-methods"
         className="bg-card flex flex-col rounded-xl border">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b px-5 py-4">
-          <h2 id="company-methods-title" className="text-lg font-bold">{t('company.profile.features.title')}</h2>
-          <p className="text-muted-foreground text-xs leading-relaxed" data-testid="company-methods-how">
-            {t('company.profile.features.how', { operator: operatorName })}</p>
+          <h2 id="company-methods-title" className="flex items-center text-lg font-bold">{t('company.profile.features.title')}
+            <InfoTip label={t('company.profile.features.title')} testId="company-methods-how">
+              {t('company.profile.features.how', { operator: operatorName })}</InfoTip>
+          </h2>
         </div>
         {features.isPending || rewards.isPending ? (
           <div className="flex flex-col gap-2 px-5 py-4" data-testid="company-methods-loading" aria-busy="true">
@@ -219,17 +221,17 @@ function ApplyForm({ feature, operator, onClose, change }: { feature: Feature; o
       )}
       {change && (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-wanted`} className="font-bold">
-            {t('company.profile.features.wanted', { unit: kudosName(i18n.language) })}</Label>
+          <WithTip label={t('company.profile.features.wanted', { unit: kudosName(i18n.language) })}
+            tip={t('company.profile.features.wantedHint')} testId="company-apply-wanted-hint">
+            <Label htmlFor={`${id}-wanted`} className="font-bold">
+              {t('company.profile.features.wanted', { unit: kudosName(i18n.language) })}</Label>
+          </WithTip>
           <Input id={`${id}-wanted`} value={wanted} inputMode="numeric" maxLength={18} autoComplete="off"
             className="w-50" data-testid="company-apply-wanted" aria-invalid={badWanted || undefined}
-            aria-describedby={badWanted ? `${id}-wanted-bad` : `${id}-wanted-hint`}
+            aria-describedby={badWanted ? `${id}-wanted-bad` : undefined}
             onChange={(event) => { setWanted(event.target.value); setBadWanted(false) }} />
-          {badWanted
-            ? <span id={`${id}-wanted-bad`} role="alert" className="text-destructive text-sm"
-              data-testid="company-apply-wanted-invalid">{t('company.profile.features.wantedInvalid')}</span>
-            : <span id={`${id}-wanted-hint`} className="text-muted-foreground text-[13px] leading-relaxed">
-              {t('company.profile.features.wantedHint')}</span>}
+          {badWanted && <span id={`${id}-wanted-bad`} role="alert" className="text-destructive text-sm"
+            data-testid="company-apply-wanted-invalid">{t('company.profile.features.wantedInvalid')}</span>}
         </div>
       )}
       <div className="flex flex-col gap-1.5">

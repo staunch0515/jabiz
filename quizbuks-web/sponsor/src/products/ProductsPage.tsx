@@ -50,6 +50,7 @@ import {
   type QuizLink,
 } from './api'
 import './placementMessages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 /** F-C1c: the products' page (S1: under the Sponsor's name). */
 export const PRODUCTS_PATH = PRODUCTS_TAB_PATH
@@ -147,6 +148,8 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
   const max = limit.data ?? null
   const list = products.data ?? []
   const full = max != null && list.length >= max
+  const countText = products.data ? (max != null ? t('products.board.count', { count: list.length, max })
+    : t('products.board.countAny', { count: list.length })) : null
   const [chosenId, setChosenId] = useState<string | 'new' | null>(adding ? 'new' : null)
   const [dragging, setDragging] = useState<number | null>(null)
   // An id rather than a ref: `choose` is handed to the header while rendering.
@@ -205,12 +208,12 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
         )} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
             <span className="font-medium" data-testid="products-count">
-              {products.data ? (max != null ? t('products.board.count', { count: list.length, max })
-                : t('products.board.countAny', { count: list.length })) : <Skeleton className="h-4 w-24" />}
+              {countText ?? <Skeleton className="h-4 w-24" />}
             </span>
-            <span className="text-muted-foreground text-sm">{t('products.board.dragNote')}</span>
+            {/* S0i: how the order works, behind an ⓘ after the list's count, named by it (「说明：3 件 · 至多 12 件」). */}
+            <InfoTip label={countText ?? t('products.board.list')} testId="products-drag-note">{t('products.board.dragNote')}</InfoTip>
           </div>
           {products.isPending && <ProductsLoading label={t('products.board.list')} />}
           {products.isError && <PageState kind="error" description={t('products.board.failed')} />}
@@ -510,11 +513,13 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
           </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-description`}>{t('products.board.description')}</Label>
+            <WithTip label={t('products.board.description')} tip={t('products.board.descriptionHint')}
+              testId="product-description-hint">
+              <Label htmlFor={`${id}-description`}>{t('products.board.description')}</Label>
+            </WithTip>
             <Textarea id={`${id}-description`} value={form.description ?? ''} rows={3}
-              maxLength={PRODUCT_DESCRIPTION_LENGTH} aria-describedby={describedBy('description', `${id}-description-hint`)}
+              maxLength={PRODUCT_DESCRIPTION_LENGTH} aria-describedby={describedBy('description')}
               data-testid="product-description" onChange={(event) => set('description', event.target.value)} />
-            <p id={`${id}-description-hint`} className="text-muted-foreground text-xs">{t('products.board.descriptionHint')}</p>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-shop`}>{t('products.board.shopUrl')}</Label>
@@ -536,7 +541,9 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
       )}
       <fieldset className="flex flex-col gap-2" data-testid="product-placement"
         disabled={product?.status === 'TAKEN_DOWN'}>
-        <legend className="mb-1 text-sm font-medium">{t('products.board.shownIn')}</legend>
+        <legend className="mb-1 text-sm font-medium">{t('products.board.shownIn')}
+          <InfoTip label={t('products.board.shownIn')} testId="product-shown-in-hint">{t('products.board.footnote')}</InfoTip>
+        </legend>
         <div className="flex items-center gap-2">
           <Checkbox id={`${id}-page`} checked={onPage} data-testid="product-on-page"
             onCheckedChange={(value) => setOnPage(value === true)} />
@@ -563,7 +570,6 @@ function ProductForm({ product, links, seq, currency, onCancel, onSaved, others 
             </div>
           )
         })}
-        <p className="text-muted-foreground text-xs">{t('products.board.footnote')}</p>
       </fieldset>
       {general && (
         <Alert variant="destructive" data-testid="product-error"><AlertDescription>{general}</AlertDescription></Alert>

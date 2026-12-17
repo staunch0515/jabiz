@@ -1,8 +1,10 @@
 import { Button, PageHeader, PageTabs, type PageHeaderProps } from '@jabiz/ui'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { useLocation } from '../qb/router'
 import { useTabBadges } from '../scholars/badges'
+import { InfoTip, titleWithTip } from '../infotip/InfoTip'
 import { companyRow, placeOf, shownTabs, shownViews, tabRoot, type Place } from './areas'
 import { useShellState } from './context'
 import { spaLink } from './links'
@@ -15,15 +17,22 @@ const UNROWED: ReadonlySet<string> = new Set(['library', 'products', 'inbox'])
 
 /**
  * The head of a page that is a tab of an area (F-F3; Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.2):
- * the page's title with the main action beside it, the description, the area's tabs (links with addresses of their
+ * the page's title with the main action beside it, the description behind an ⓘ after the title (board S0i), the area's tabs (links with addresses of their
  * own, the current one `aria-current="page"`; one tab only, no row) and, for a tab of several views, the row of its
  * views under the tabs. A page outside the areas gets the plain head.
  */
-export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'icon' | 'tabs'> & {
+export function AreaPageHeader({ tabCounts, tabTip, title, description, ...rest }: Omit<PageHeaderProps, 'icon' | 'tabs'> & {
+  /**
+   * The current tab's introduction, behind an ⓘ right after the tab (board S0i: CustomItems, Invites, where the
+   * tab's page has no heading of its own to carry it); outside the tab's link.
+   */
+  tabTip?: ReactNode
   /** A quiet count after a tab's name, by tab key (Q119j, board S13: 「技能图 2 / 10」「成就 10」); none while unknown. */
   tabCounts?: Readonly<Record<string, string | undefined>>
 }) {
   const { t } = useTranslation(SPONSOR)
+  // Board S0i: the page's introduction waits behind an ⓘ after the title, no longer a line under it.
+  const props = { ...rest, title: titleWithTip(title, description, 'page-intro-tip') }
   const { path } = useLocation()
   const state = useShellState()
   const place = placeOf(path)
@@ -43,7 +52,8 @@ export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'i
             <PageTabs label={t(`shell.areas.${area}`)} current={place.tab.key} className={WRAPPING_TABS}
               tabs={tabs.map((tab) => ({ key: tab.key, label: t(`shell.tabs.${area}.${tab.key}`),
                 path: tabRoot(tab, state) }))}
-              renderLink={(tab, linkProps) => spaLink(tab.path, { ...linkProps, children: (
+              renderLink={(tab, linkProps) => withTabTip(tab.key === place.tab.key ? tabTip : undefined,
+                t(`shell.tabs.${area}.${tab.key}`), spaLink(tab.path, { ...linkProps, children: (
                 <>
                   {linkProps.children}
                   {/* Board S15: what waits (领奖 3 · 对话 2) in the alert colour as text, not a bubble. */}
@@ -55,11 +65,24 @@ export function AreaPageHeader({ tabCounts, ...props }: Omit<PageHeaderProps, 'i
                   {tabCounts?.[tab.key] !== undefined && <span className="text-muted-foreground font-medium"
                     data-testid={`page-tab-count-${tab.key}`}>{tabCounts[tab.key]}</span>}
                 </>
-              ) })} />
+              ) }))} />
           )}
           {withViews && <ViewRow place={place} />}
         </div>
       )} />
+  )
+}
+
+/** A tab's link, and after it (outside the link) the ⓘ of its introduction. */
+function withTabTip(tip: ReactNode, label: string, link: ReactNode): ReactNode {
+  if (!tip) return link
+  return (
+    <>
+      {link}
+      <span className="flex items-center self-center pe-2">
+        <InfoTip label={label} testId="page-tab-tip">{tip}</InfoTip>
+      </span>
+    </>
   )
 }
 

@@ -12,6 +12,7 @@ import { SPONSOR } from '../messages'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { changedNodes, draftOf, gapOf, itemChanged, type SkillNode } from './skills'
 import { skillMessages } from './skillMessages'
+import { tipText } from '../test/infoTips'
 import { sourceHash } from '../content/languages'
 
 /*
@@ -446,7 +447,7 @@ describe('another map: its kind (S13c)', () => {
     expect(screen.getByTestId('new-map-create')).toBeDisabled()
     await userEvent.click(screen.getByTestId('new-map-kind-TIERS'))
     expect(kinds[1]).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByTestId('new-map-after')).toHaveTextContent('It starts as a draft with “Layer 1”')
+    expect(tipText('new-map-after')).toContain('It starts as a draft with “Layer 1”')
     await userEvent.type(screen.getByTestId('new-map-name'), 'Tea levels')
     expect(screen.getByTestId('new-map-create')).toHaveTextContent('Create this Level tree')
     await userEvent.click(screen.getByTestId('new-map-create'))

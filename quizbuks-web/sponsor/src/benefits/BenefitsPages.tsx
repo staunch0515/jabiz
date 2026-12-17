@@ -33,7 +33,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { useDeferredValue, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { dateTime } from '../rows/RowList'
 import { neutralName } from '../content/api'
 import { SPONSOR } from '../messages'
@@ -192,10 +192,7 @@ function AccessStrip() {
   return (
     <div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border px-[18px] py-3.5"
       data-testid="benefit-access">
-      {/* At 390 the text takes the whole line and the two roles go under it. */}
-      <p className="min-w-0 flex-1 text-[15px] leading-6 max-sm:basis-full" data-testid="benefit-access-intro">
-        <Trans t={t} i18nKey="s20.intro" components={[<strong key="b" />]} />
-      </p>
+      {/* Decision 1 (12-16): the introduction is behind the title's ⓘ (CompanyHeader); the roles stay here. */}
       <ul className="flex flex-wrap gap-2">
         {rows.map((row) => {
           const node = pickText(row.nodeName, i18n.language)

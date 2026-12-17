@@ -40,7 +40,10 @@ test('S30–32 a Sponsor applies, reads the operator\'s decisions and applies ag
   await page.setViewportSize({ width: 1280, height: 1000 })
   await signIn(page, '/sponsor/', made.email)
   await page.goto('/sponsor/company')
-  await expect(page.getByTestId('company-methods-how')).toContainText('一般一个工作日，结果也寄邮件给你')
+  // S0i: how applying works is behind the heading's ⓘ.
+  await page.getByTestId('company-methods-how').hover()
+  await expect(page.getByTestId('company-methods-how-bubble')).toContainText('一般一个工作日，结果也寄邮件给你')
+  await page.mouse.move(0, 0)
   // The decisions arrive with the events: read again until both are there.
   await expect(async () => {
     await page.reload()

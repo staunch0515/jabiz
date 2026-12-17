@@ -33,6 +33,7 @@ const en = {
       currency: 'Currency',
       code: 'Product code',
       description: 'Description',
+      // Board Products (4277): the switch is drawn above the form, and 简介's ⓘ points at it.
       descriptionHint: 'Plain text, up to 500 characters. Write the name and description in other languages with the language switch above.',
       shopUrl: 'Shop link',
       shownIn: 'Shown on',

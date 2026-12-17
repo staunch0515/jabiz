@@ -33,6 +33,7 @@ import {
 import { readPublication, searchPublications } from './api'
 import { MAIL_SERVER_QUERY } from './paths'
 import './s34s35Messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 const FIELDS = ['host', 'port', 'tls', 'username', 'password', 'fromAddress', 'fromName'] as const
 /** The board's order of the encryption choices (S35): STARTTLS first. */
@@ -162,11 +163,15 @@ function MailServerForm({ server, result, onResult, title }: {
       data-testid={`mail-server-${field}-error`}>{problem(field)}</p>
   const general = generalProblem(save.error, FIELDS) ?? (remove.isError ? problemText(remove.error) : undefined)
   const portValid = /^[0-9]{1,5}$/.test(port) && Number(port) >= 1 && Number(port) <= 65535
+  // S0i: a field's hint is behind an ⓘ after its name.
   const field = (name: string, label: string, control: ReactNode, hint?: ReactNode, ownError = true) => (
     <div className="flex min-w-0 flex-col gap-2">
-      <Label htmlFor={`${id}-${name}`}>{label}</Label>
+      {hint ? (
+        <WithTip label={label} tip={hint} testId={`mail-server-${name}-hint`}>
+          <Label htmlFor={`${id}-${name}`}>{label}</Label>
+        </WithTip>
+      ) : <Label htmlFor={`${id}-${name}`}>{label}</Label>}
       {control}
-      {hint}
       {ownError && errorOf(name)}
     </div>
   )
@@ -176,7 +181,11 @@ function MailServerForm({ server, result, onResult, title }: {
       <form noValidate onSubmit={submit} className="bg-card flex min-w-0 flex-col gap-5 rounded-xl border p-5 sm:p-6"
         aria-labelledby={`${id}-title`} data-testid="mail-server-form">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={`${id}-title`} className="text-xl font-bold">{title}</h2>
+          <h2 id={`${id}-title`} className="flex items-center text-xl font-bold">{title}
+            <InfoTip label={title} testId="mail-server-intro">
+              {t('s35.intro.before')}<strong className="font-bold">{t('s35.intro.bold')}</strong>{t('s35.intro.after')}
+            </InfoTip>
+          </h2>
           <StatusChip server={server} />
         </div>
         {server && !server.verifiedAt && (
@@ -184,10 +193,6 @@ function MailServerForm({ server, result, onResult, title }: {
             {t('s35.lastError', { error: server.lastError ?? t('s35.unknownError') })}
           </p>
         )}
-        <p className="text-muted-foreground text-sm leading-6" data-testid="mail-server-intro">
-          {t('s35.intro.before')}<strong className="text-foreground font-bold">{t('s35.intro.bold')}</strong>
-          {t('s35.intro.after')}
-        </p>
         <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
           {field('fromName', t('s35.fromName'),
             <Input id={`${id}-fromName`} value={fromName} maxLength={100} autoComplete="organization"
@@ -195,9 +200,9 @@ function MailServerForm({ server, result, onResult, title }: {
               data-testid="mail-server-from-name" onChange={(event) => setFromName(event.target.value)} />)}
           {field('fromAddress', t('s35.fromAddress'),
             <Input id={`${id}-fromAddress`} type="email" value={fromAddress} required maxLength={320} autoComplete="off"
-              aria-invalid={invalid('fromAddress')} aria-describedby={describedBy('fromAddress', `${id}-from-hint`)}
+              aria-invalid={invalid('fromAddress')} aria-describedby={describedBy('fromAddress')}
               data-testid="mail-server-from" onChange={(event) => setFromAddress(event.target.value)} />,
-            <p id={`${id}-from-hint`} className="text-muted-foreground text-[13px]">{t('s35.fromHint')}</p>)}
+            t('s35.fromHint'))}
           {field('host', t('s35.host'),
             <Input id={`${id}-host`} value={host} required maxLength={253} autoComplete="off" inputMode="url"
               placeholder="smtp.example.com" aria-invalid={invalid('host')} aria-describedby={describedBy('host')}
@@ -231,9 +236,9 @@ function MailServerForm({ server, result, onResult, title }: {
           {field('password', t('s35.password'),
             <Input id={`${id}-password`} type="password" value={password} maxLength={200} autoComplete="new-password"
               required={!server} placeholder={server ? t('s35.passwordKept') : undefined}
-              aria-invalid={invalid('password')} aria-describedby={describedBy('password', `${id}-password-hint`)}
+              aria-invalid={invalid('password')} aria-describedby={describedBy('password')}
               data-testid="mail-server-password" onChange={(event) => setPassword(event.target.value)} />,
-            <p id={`${id}-password-hint`} className="text-muted-foreground text-[13px]">{t('s35.passwordHint')}</p>)}
+            t('s35.passwordHint'))}
         </div>
         {general && (
           <Alert variant="destructive" data-testid="mail-server-error">
@@ -253,7 +258,6 @@ function MailServerForm({ server, result, onResult, title }: {
           </Alert>
         ))}
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-          <p className="text-muted-foreground min-w-0 flex-1 basis-56 text-[13px]">{t('s35.foot')}</p>
           {/* S35: 移除 and 保存并发测试邮件 stay on one row, also at 390. */}
           <div className="ms-auto flex flex-nowrap items-center gap-3" data-testid="mail-server-actions">
             {server && (
@@ -267,6 +271,7 @@ function MailServerForm({ server, result, onResult, title }: {
               aria-busy={save.isPending || undefined} data-testid="mail-server-save">
               {save.isPending ? t('s35.saving') : t('s35.save')}
             </Button>
+            <InfoTip label={t('s35.save')} testId="mail-server-foot">{t('s35.foot')}</InfoTip>
           </div>
         </div>
         <ConfirmDialog open={confirmRemove} title={t('s35.removeTitle')} description={t('s35.removeText')}

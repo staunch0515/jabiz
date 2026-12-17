@@ -1,6 +1,6 @@
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import type { ReactNode } from 'react'
@@ -10,6 +10,7 @@ import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { MailServerPage } from './MailServerPage'
 import { s34s35Messages } from './s34s35Messages'
 import { initialOf, StaffPage } from './StaffPage'
+import { tipItems, tipText } from '../test/infoTips'
 
 // Boards S34 (店员) and S35 (邮件服务器), Q119g: the texts, their order and states as drawn.
 
@@ -100,7 +101,7 @@ describe('the staff page (S34)', () => {
     const { queried } = serve({ staff: [TANAKA, SATO] })
     const { container } = wrap(<StaffPage />)
     expect(await screen.findByTestId('staff-count')).toHaveTextContent('2 位店员')
-    expect(screen.getByText('在柜台用自己的手机替你交付奖品')).toBeInTheDocument()
+    expect(tipText('staff-can')).toContain('在柜台用自己的手机替你交付奖品')
     const rows = screen.getAllByTestId('staff-row')
     expect(rows.map((row) => within(row).getByTestId('staff-name').textContent)).toEqual(['田中', '佐藤'])
     expect(within(rows[0]).getByTestId('staff-added')).toHaveTextContent('11月14日添加')
@@ -111,22 +112,25 @@ describe('the staff page (S34)', () => {
     expect(within(rows[1]).getByTestId('staff-last')).toHaveTextContent('最近：还没交付过')
     expect(within(rows[0]).getByTestId('staff-history')).toHaveTextContent('看交付记录')
     expect(within(rows[0]).getByTestId('staff-history').getAttribute('href')).toBe('/scholars/prizes/done?handledBy=u-tanaka')
-    const can = screen.getByTestId('staff-can')
-    expect(can).toHaveTextContent('店员能做的')
-    expect(can).toHaveTextContent('在 App 里扫学者的领奖码、确认交付。')
+    // Decision 2 (aced): the 「店员能做的」 card is gone; its words are behind the ⓘ after the count.
+    expect(screen.queryByText('店员能做的')).toBeNull()
+    expect(tipText('staff-can')).toContain('店员能做的')
+    expect(tipText('staff-can')).toContain('在 App 里扫学者的领奖码、确认交付。')
     // The month is the server's now.
     expect(queried.find((q) => q.path === '/api/queries/qb.sponsor.staff')?.body)
       .toMatchObject({ params: { at: '2026-12-02T05:00:00.000Z' } })
     // The right column: the three steps, the ID, the note.
     const add = screen.getByTestId('staff-add')
     expect(within(add).getByRole('heading', { level: 2 })).toHaveTextContent('添加店员')
-    const steps = within(screen.getByTestId('staff-steps')).getAllByRole('listitem').map((li) => li.textContent)
+    // Decision 2 (aced): the three steps are behind the ⓘ after 「添加店员」.
+    expect(within(add).queryAllByRole('listitem')).toHaveLength(0)
+    const steps = tipItems('staff-steps')
     expect(steps).toHaveLength(3)
     expect(steps[1]).toBe('对方打开 App 的「账户」，把那里的 ID 发给你。')
     expect(steps[2]).toBe('把 ID 贴到下面，确认名字后添加。')
     expect(within(add).getByLabelText('对方的 ID')).toBeInTheDocument()
     expect(screen.getByTestId('staff-find')).toHaveTextContent('查找')
-    expect(screen.getByTestId('staff-note')).toHaveTextContent('ID 不是邮箱：你不会看到对方的邮箱和手机号。')
+    expect(tipText('staff-note')).toContain('ID 不是邮箱：你不会看到对方的邮箱和手机号。')
     await expectAccessible(container)
     document.documentElement.classList.add('dark')
     await expectAccessible(container)
@@ -243,14 +247,16 @@ describe('the mail server page (S35)', () => {
     const status = screen.getByTestId('mail-server-status')
     expect(status).toHaveAttribute('data-status', 'VERIFIED')
     expect(status).toHaveTextContent('✓ 已验证 · 测试邮件 11月14日发出')
-    expect(screen.getByTestId('mail-server-intro')).toHaveTextContent('不用邀请就不必设置')
-    expect(screen.getByTestId('mail-server-intro').querySelector('strong')).toHaveTextContent('不用邀请就不必设置')
+    expect(tipText('mail-server-intro')).toContain('不用邀请就不必设置')
+    act(() => screen.getByTestId('mail-server-intro').focus())
+    expect(screen.getByTestId('mail-server-intro-bubble').querySelector('strong')).toHaveTextContent('不用邀请就不必设置')
+    act(() => screen.getByTestId('mail-server-intro').blur())
     // The fields in the board's order.
     const labels = Array.from(form.querySelectorAll('label')).map((label) => label.textContent)
     expect(labels).toEqual(['发件人名字', '发件地址', '服务器（SMTP 主机）', '端口', '加密方式', '用户名', '密码'])
     expect(screen.getByTestId('mail-server-from-name')).toHaveValue('The Shop')
     expect(screen.getByTestId('mail-server-from')).toHaveValue('shop@example.com')
-    expect(screen.getByText('测试邮件也寄到这个地址。')).toBeInTheDocument()
+    expect(tipText('mail-server-fromAddress-hint')).toBe('测试邮件也寄到这个地址。')
     expect(screen.getByTestId('mail-server-host')).toHaveValue('smtp.example.com')
     expect(screen.getByTestId('mail-server-port')).toHaveValue('587')
     expect(screen.getByTestId('mail-server-tls')).toHaveTextContent('STARTTLS（通常是 587）')
@@ -266,8 +272,8 @@ describe('the mail server page (S35)', () => {
     expect(password).toHaveValue('')
     expect(password).not.toBeRequired()
     expect(password).toHaveAttribute('placeholder', '已保存 · 不改就留空')
-    expect(screen.getByText('加密保存，之后不再显示；资料包也不含它。')).toBeInTheDocument()
-    expect(screen.getByText('发不出去时什么也不改，会写明服务器回了什么。')).toBeInTheDocument()
+    expect(tipText('mail-server-password-hint')).toBe('加密保存，之后不再显示；资料包也不含它。')
+    expect(tipText('mail-server-foot')).toContain('发不出去时什么也不改，会写明服务器回了什么。')
     expect(screen.getByTestId('mail-server-remove')).toHaveTextContent('移除')
     expect(screen.getByTestId('mail-server-save')).toHaveTextContent('保存并发测试邮件')
     // The right column.

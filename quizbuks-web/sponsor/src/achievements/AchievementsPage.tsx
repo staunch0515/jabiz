@@ -8,6 +8,7 @@ import { Award, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
+import { InfoTip, WithTip } from '../infotip/InfoTip'
 import { kudosName } from '../qb/kudos'
 import type { I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
@@ -26,7 +27,6 @@ import {
   baseOf, LANGUAGES, originalCell, originalOf, sourceOf, stateOf, translationsOf, useHashes, withOriginal,
   type TextField,
 } from '../tree/texts'
-import { Tip } from '../tree/Tip'
 import { Shown, TranslateBoard, type Part, type SavedTranslation } from '../tree/TranslateBoard'
 import '../tree/translateMessages'
 import { parseStoredNames } from '../page/companyNames'
@@ -93,8 +93,8 @@ export function AchievementsPage() {
             {/* S13bt at 390: the switch is a full row; its ⓘ goes to the row below. */}
             <span className="flex flex-wrap items-center gap-y-1 max-md:w-full" data-testid="achievement-language">
               <LanguageSwitch fill className="max-md:basis-full" />
-              <Tip label={t('editorLanguage.label')} testId="achievement-language-tip">
-                {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, sponsor.data?.company ?? '')))}</Tip>
+              <InfoTip label={t('editorLanguage.label')} testId="achievement-language-tip">
+                {tidy(t('skillTexts.switchTip', switchTipValues(t, tQb, base, sponsor.data?.company ?? '')))}</InfoTip>
             </span>
             <Button type="button" data-testid="achievement-create" onClick={() => choose(NEW)}
               className="h-10 rounded-full px-4.5 font-bold">
@@ -400,10 +400,11 @@ function AchievementPanel({ achievement, how, onSaved, base }: {
           onChange={(event) => setName(withOriginal(base, name, event.target.value))} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-description`} className="text-sm font-bold">
-          {t('achievements.panel.description')}
-          <span className="text-muted-foreground ms-1.5 text-xs font-normal">{t('achievements.panel.descriptionHint')}</span>
-        </Label>
+        {/* S0i: the field's hint behind an ⓘ beside its name, not in the label. */}
+        <WithTip label={t('achievements.panel.description')} tip={t('achievements.panel.descriptionHint')}
+          testId="achievement-description-tip">
+          <Label htmlFor={`${id}-description`} className="text-sm font-bold">{t('achievements.panel.description')}</Label>
+        </WithTip>
         <Textarea id={`${id}-description`} value={originalOf(base, description)} disabled={locked} rows={3}
           lang={sourceOf(base, description)}
           data-testid="achievement-description" className="rounded-[10px]"
@@ -413,7 +414,9 @@ function AchievementPanel({ achievement, how, onSaved, base }: {
         {t('achievements.panel.retiredNote')}</p>}
 
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-2 text-[15px] font-extrabold">{t('achievements.panel.how')}</legend>
+        <legend className="mb-2 text-[15px] font-extrabold">{t('achievements.panel.how')}
+          <InfoTip label={t('achievements.panel.how')} testId="achievement-kept-tip">{t('achievements.panel.kept')}</InfoTip>
+        </legend>
         <RadioGroup value={mode} disabled={locked} onValueChange={(value) => setMode(value as 'node' | 'record')}
           data-testid="achievement-how">
           {(['node', 'record'] as const).map((value) => (
@@ -429,7 +432,9 @@ function AchievementPanel({ achievement, how, onSaved, base }: {
         {mode === 'record' && (
           <div className="bg-background flex flex-col gap-2.5 rounded-xl p-3"
             data-testid="achievement-rule">
-            <span className="text-sm font-bold">{t('achievements.panel.allOf')}</span>
+            <WithTip label={t('achievements.panel.allOf')} tip={t('achievements.panel.scope')} testId="achievement-scope-tip">
+              <span className="text-sm font-bold">{t('achievements.panel.allOf')}</span>
+            </WithTip>
             {rows.map((row, index) => (
               <div key={index} className="flex flex-wrap items-center gap-2" data-testid="achievement-rule-item">
                 <Select value={row.item} disabled={locked} onValueChange={(item) => setRows(rows.map((r, i) =>
@@ -463,10 +468,8 @@ function AchievementPanel({ achievement, how, onSaved, base }: {
                 {t('achievements.panel.addItem')}
               </Button>
             )}
-            <span className="text-muted-foreground text-xs leading-relaxed">{t('achievements.panel.scope')}</span>
           </div>
         )}
-        <span className="text-muted-foreground text-xs leading-relaxed">{t('achievements.panel.kept')}</span>
       </fieldset>
 
       {achievement && (
