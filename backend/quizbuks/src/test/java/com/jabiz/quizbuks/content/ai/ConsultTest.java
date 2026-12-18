@@ -25,6 +25,17 @@ class ConsultTest {
     }
 
     @Test
+    void theSystemPromptHasTheCasesPageInEachLanguage() {
+        // Written by the business site (quizbuks-web/biz scripts/consult-cases.mjs; its test keeps them the page's).
+        assertThat(ConsultPrompt.cases("zh")).contains("\"相机与镜头\"").contains("\"餐厅等上菜\"");
+        assertThat(ConsultPrompt.cases("ja")).startsWith("[");
+        assertThat(ConsultPrompt.cases("en")).startsWith("[");
+        assertThat(ConsultPrompt.cases("fr")).isEqualTo(ConsultPrompt.cases("en"));
+        assertThat(ConsultPrompt.system("materials", ConsultPrompt.cases("zh")))
+            .contains(ConsultPrompt.CASES_OPEN + "[").contains("相机与镜头");
+    }
+
+    @Test
     void aQuestionNeedsOptionsAndAPlanNeedsSteps() {
         assertThat(ConsultReply.check(question(List.of()), false)).isNull();
         ConsultReply checked = ConsultReply.check(question(List.of("a", "a", "b", "c", "d", "e", "f", "g")), false);

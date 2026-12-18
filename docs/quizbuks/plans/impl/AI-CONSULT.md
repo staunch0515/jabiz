@@ -37,7 +37,7 @@ B 部分（招商网站访客）等平台决策 D100「匿名访客流程」确�
 - 包 `com.jabiz.quizbuks.consult`：`QbAiConsult` / `QbAiConsultMessage`（V182，普通表），数据视图（发起方的只看本人的、管理员的只供模板）、模板、保存任务、`QB_AI_CONSULT_OPEN`、`PersonalDataEraser`。
 - `content.ai`：外部作业 `qb.ai.consult`（`ConsultJob`、`ConsultHandler`、`ConsultPrompt`、`ConsultReply`），请求 `QB_AI_CONSULT_ASK`（`ConsultProcesses`），结局（`ConsultOutcomes`，接在 AI 作业现有的完成、失败、取消流程上）。
   计费种类 `CONSULT` 加入 `AiFees.CHARGED_KINDS`，限额、额度与开通与出题相同。
-- 发给 AI 的：系统提示（规则、AI 帮助的说明书快照、案例清单 `quizbuks/consult/cases.<语言>.json`（招商网站的 56 个案例在 biz-site-rebuild 合并后导出到这里；之前为空，AI 不点名案例））、本轮对话、发起方自己的汇总（每类至多 20 行），不发学者的个人数据与公司名。
+- 发给 AI 的：系统提示（规则、AI 帮助的说明书快照、案例清单 `quizbuks/consult/cases.<语言>.json`（招商网站案例页的 10 类 56 个案例，由 `quizbuks-web/biz/scripts/consult-cases.mjs` 从同一份文字导出，`test/consult-cases.test.ts` 保证与页面一致））、本轮对话、发起方自己的汇总（每类至多 20 行），不发学者的个人数据与公司名。
 - 回答以 `@Sensitive` 遮蔽在操作记录中（对话只经保存一年的表与记录在案的打开读取）。
 - 本地桩 `tools/quizbuks/claude-stub` 回答 `<consult_answer>`：问题带三个选项，`must_plan: true` 时给方案。
 

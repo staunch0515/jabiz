@@ -25,7 +25,7 @@ public final class ConsultPrompt {
     static final Map<String, String> LANGUAGES = Map.of("zh", "Simplified Chinese", "ja", "Japanese",
         "en", "English");
 
-    /** The cases page's catalog, by language: written by the business site's build; empty until it is there. */
+    /** The cases page's catalog, by language: written by the business site (quizbuks-web/biz scripts/consult-cases.mjs). */
     static final String CASES_RESOURCE = "quizbuks/consult/cases.%s.json";
 
     public static final String SYSTEM = """
@@ -76,14 +76,29 @@ public final class ConsultPrompt {
             + "\n" + CASES_OPEN + (cases == null ? "" : cases.strip()) + CASES_CLOSE;
     }
 
-    /** The cases page's catalog in {@code language}; empty when the business site has not given it. */
+    /** The cases page's catalog in {@code language} (English for another); empty if the resource is missing. */
     public static String cases(String language) {
-        String path = CASES_RESOURCE.formatted(LANGUAGES.containsKey(language) ? language : "en");
-        try (InputStream in = ConsultPrompt.class.getClassLoader().getResourceAsStream(path)) {
-            return in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        return CASES.getOrDefault(language, CASES.getOrDefault("en", ""));
+    }
+
+    /** Read once when the class loads, never on the request path: {@link ConsultProcesses} loads it at start-up. */
+    private static final Map<String, String> CASES = readCases();
+
+    /** Loads the class (and so the cases); returns how many languages have them. */
+    static int load() {
+        return (int) CASES.values().stream().filter(text -> !text.isEmpty()).count();
+    }
+
+    private static Map<String, String> readCases() {
+        Map<String, String> cases = new java.util.HashMap<>();
+        for (String language : LANGUAGES.keySet()) {
+            try (InputStream in = ConsultPrompt.class.getClassLoader().getResourceAsStream(CASES_RESOURCE.formatted(language))) {
+                cases.put(language, in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
+        return Map.copyOf(cases);
     }
 
     /** The user message: the language, who it is, what is left, the conversation, the answer, the figures. */

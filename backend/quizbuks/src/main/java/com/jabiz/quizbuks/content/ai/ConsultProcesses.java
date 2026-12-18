@@ -57,6 +57,8 @@ import java.util.UUID;
 public final class ConsultProcesses {
 
     public static final String ASK = "QB_AI_CONSULT_ASK";
+    /** The prompt's cases are files: read with the processes at start-up, not on the first request (BlockHound). */
+    static final int CASE_LANGUAGES = ConsultPrompt.load();
 
     static final String CONSULT = "consult";
     static final String MESSAGES = "consultMessages";
