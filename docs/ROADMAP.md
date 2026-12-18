@@ -6277,6 +6277,24 @@ QuizBuks 的学者在英文界面下看到中文的发布名（发起方主页�
 
 **17zz61 状态**：开发中（`1.3/phase-17zz61-template-language`）。
 
+### 17zz62 匿名访客流程
+
+QuizBuks 的公开页（B11）要让未登录的访客向 AI 顾问问几个问题。公开访问只读（D17），匿名写入只有公开计数器，应用不能自写匿名接口。决策 D100。
+
+| # | 内容 |
+|---|---|
+| 17zz62-1 | core：用途 `ProcessAccess.PUBLIC_VISITOR` 与 `pb.publicVisitor()`（权限 `public-process.<流程>` 由声明加上）、`PublicVisitorCaller`（操作人 `public-visitor`）、错误码 `IDEMPOTENCY_KEY_NOT_ACCEPTED`、`PUBLIC_BODY_TOO_LARGE`（三语） |
+| 17zz62-2 | runtime：`POST /api/public/processes/{流程}`（`PublicVisitorProcessController`：只找最新的 `publicVisitor()` 流程否则 404、拒收幂等键、按流程限流、正文上限 413、`no-store`、观测 `jabiz.public_visitor.process`）；`PublicAccessWebFilter` 放行 POST（另需 `jabiz.public.visitor-processes.enabled`，缺省关，其他方法 405）；执行器、`ProcessChecks`、`JobChecks`、`ImportChecks` 与 `appProxy()` 并列拒绝 |
+| 17zz62-3 | 启动检查：限流须有 `per-address` 与 `per-instance`、不能有 `per-user` / `per-tenant` / `per-visitor`（`ProcessAdmissionChecks`）；权限恰是自己的、不声明替代权限 / 二次验证 / 已验证邮箱 / `actsOn`，启动外部作业给出警告（`PublicVisitorProcesses`，类别 `PUBLIC_VISITOR`） |
+| 17zz62-4 | `@jabiz/client` 的 `runPublicProcess`（不带凭据、带界面语言）；示范 `DEMO_PUBLIC_SHIPPING_QUOTE`（只计算，`application.yml` 中两种限流并开启） |
+| 17zz62-5 | 测试：`PublicVisitorProcessIT`（运行与操作人、令牌不改变调用者、无 Cookie 与 CORS、校验、幂等键、413、405 与 404、流程接口 403、按地址 429）、`PublicVisitorProcessOffIT`、`PublicVisitorProcessesTest`、`ProcessAdmissionChecksTest`、`ProcessAccessRulesTest`、`publicProcess.test.ts` |
+| 17zz62-6 | 文档：09 D100、06 §8–§9、10 §15.10 与 §15.21、15 §5 与 §11、根 CLAUDE.md |
+
+**验收**：只开公开读取的应用没有新入口；声明了 `publicVisitor()` 而缺少两种限流的应用启动失败；访客经 `runPublicProcess` 运行流程、操作记录的操作人为 `public-visitor`；流程接口与子流程都不能运行它。
+`/api/public/**` 不在 springdoc 的文档中（与公开计数器相同），OpenAPI 快照不变。
+
+**17zz62 状态**：开发中（`1.3/phase-17zz62-public-visitor-process`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

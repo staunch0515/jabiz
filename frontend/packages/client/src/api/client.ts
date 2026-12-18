@@ -15,6 +15,11 @@ export function setApiLanguage(lang: string) {
   language = lang
 }
 
+/** The UI language the requests carry; also for calls made without the session (public visitor processes). */
+export function apiLanguage(): string {
+  return language
+}
+
 const SESSION_PATHS = ['/api/auth/login', '/api/auth/refresh', '/api/auth/logout']
 /** The step-up itself never asks for a step-up (but is refreshed on 401 like any other call). */
 const STEP_UP_PATH = '/api/auth/step-up'
