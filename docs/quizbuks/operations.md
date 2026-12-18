@@ -614,9 +614,9 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 
 ### 7.11 招商网站（Q31）
 
-`/biz/` 是静态站点（`quizbuks-web/biz`），随 jar 一起构建与发布，不读服务器的数据。要改文案改 `src/content/{en,zh,ja}.mjs`（三种语言结构必须一致，`pnpm test` 检查）；
-首页的"试答"区在 `src/content/try-quizzes.json` 里填每种语言的分享链接（`https://quizbuks.com/taker/p/<发布>`）与二维码图片（放到 `public/`，填相对路径），为空即显示"即将推出"。
-费用页（`pricing`）写首次上线的收费：学者免费；发起方没有月费，付配送费、受众规则费、曝光费三种平台费，先用赠送额度（2026-12-13 定）。页面不写单价（单价是各运营商的价目表），页脚链接到特定商取引法的表示 `/taker/legal/commerce`；`test/content.test.ts` 检查三种费用都在、不再写"全部免费"。链接只接受 `https://`、二维码只接受 `public/` 下的 PNG/SVG，否则构建失败。页面的 `canonical`、`hreflang` 与 `sitemap.xml` 用完整地址，源自构建时的 `SITE_URL`（缺省 `https://quizbuks.com`，换域名时在构建环境设置）。裸域名 302 到 `/biz/`；中文与日文在 `/biz/zh/…`、`/biz/ja/…`，从站外首次访问按浏览器语言转向（`localStorage` 记住切换；站内点击的语言从不被改）。
+`/biz/` 是静态站点（`quizbuks-web/biz`），随 jar 一起构建与发布；照 /biz/ 原型（画板 B0–B10，2026-12-19 重做）。要改文案改 `src/content/{en,zh,ja}.mjs`（中文逐字照画板，三种语言结构必须一致，`pnpm test` 检查）。
+唯一读服务器的是法律页（`/biz/legal/<terms|sponsor-terms|privacy|commerce|contest-rules|ai>/`，B9）：正文、版本、生效日与历史版本取自公开模板 `qb.public.legal` / `-history` / `-version`，没有已生效的版本即显示「尚未发布」；页面不写条款原文。旧地址 `/biz/surveys/`、`/biz/use-cases/` 是转到新位置的静态页。首页的「1 分钟看懂」与学者页的「怎么注册和登录」现在只有封面（视频待拍摄）。
+费用页（`pricing`）写首次上线的收费：学者免费；发起方没有月费，付配送费、受众规则费、曝光费三种平台费，先用赠送额度（2026-12-13 定）。页面不写单价（单价是各运营商的价目表），页脚链接到特定商取引法的表示 `/biz/legal/commerce/`（App 的 `/taker/legal/*` 不变，Meta 与 LINE 的控制台填的是它）；`test/content.test.ts` 检查三种费用都在、不再写"全部免费"。页面的 `canonical`、`hreflang` 与 `sitemap.xml` 用完整地址，源自构建时的 `SITE_URL`（缺省 `https://quizbuks.com`，换域名时在构建环境设置）。裸域名 302 到 `/biz/`；中文与日文在 `/biz/zh/…`、`/biz/ja/…`，首次访问按国家转向（`localStorage` 记住切换；站内点击的语言从不被改）；语言切换全站只在页脚一处（B7）。
 
 ### 7.12 发起方的邮件服务器（Q29）
 
