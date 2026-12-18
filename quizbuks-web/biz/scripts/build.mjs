@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pagePath, renderPage } from '../src/templates/page.mjs'
+import { pagePath, renderPage, renderRedirect } from '../src/templates/page.mjs'
+import { PAGE_PATH, REDIRECTS } from '../src/templates/paths.mjs'
 import { LANGUAGES, PAGES, contentOf } from '../src/content/index.mjs'
 import { BRAND, BRAND_CSS, BRAND_PUBLIC } from '../src/brand.mjs'
 
@@ -19,19 +20,6 @@ if (!/^\/[a-z0-9-]+\/$/.test(base)) throw new Error(`VITE_BASE must be like "/bi
 // brand profile's unless SITE_URL says otherwise.
 const siteUrl = (process.env.SITE_URL ?? BRAND.siteUrl).replace(/\/$/, '')
 if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(siteUrl)) throw new Error(`SITE_URL must be an https origin, was "${siteUrl}"`)
-
-/** The try-it quizzes of the home page; a wrong value fails the build rather than rendering a bad link. */
-export function readTryQuizzes(json) {
-  const entries = JSON.parse(json)
-  for (const language of LANGUAGES) {
-    const entry = entries[language] ?? {}
-    if (entry.url && !/^https:\/\/[^\s"'<>]+$/.test(entry.url)) throw new Error(`try-quizzes.json: ${language}.url must be an https URL`)
-    if (entry.qr && !/^[a-z0-9][a-z0-9/_.-]*\.(png|svg)$/i.test(entry.qr) || /(^|\/)\.\.(\/|$)/.test(entry.qr ?? '')) {
-      throw new Error(`try-quizzes.json: ${language}.qr must be a PNG or SVG under public/`)
-    }
-  }
-  return entries
-}
 
 function hashed(file, extension, appended = '') {
   const bytes = Buffer.concat([readFileSync(join(root, 'src/assets', file)), Buffer.from(appended)])
@@ -52,19 +40,24 @@ export function build() {
   // The brand profile's icons, then the site's own public files (none at present).
   cpSync(BRAND_PUBLIC, outDir, { recursive: true })
   if (existsSync(join(root, 'public'))) cpSync(join(root, 'public'), outDir, { recursive: true })
-  const tryQuizzes = readTryQuizzes(readFileSync(join(root, 'src/content/try-quizzes.json'), 'utf8'))
   let count = 0
   const urls = []
   for (const language of LANGUAGES) {
     const content = contentOf(language)
     for (const page of PAGES) {
-      const html = renderPage({ language, page, content, base, tryQuizzes, siteUrl,
+      const html = renderPage({ language, page, content, base, siteUrl,
         assets: { css: `${base}assets/${css.name}`, js: `${base}assets/${js.name}` } })
       urls.push(`${siteUrl}${pagePath(language, page, base)}`)
-      const dir = join(outDir, language === 'en' ? '' : language, page === 'home' ? '' : page)
+      const dir = join(outDir, language === 'en' ? '' : language, PAGE_PATH[page])
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, 'index.html'), html)
       count++
+    }
+    // Old addresses keep working (B-page list): a page that sends the visitor on, left out of the sitemap.
+    for (const [from, [page, hash]] of Object.entries(REDIRECTS)) {
+      const dir = join(outDir, language === 'en' ? '' : language, from)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'index.html'), renderRedirect({ language, content, siteUrl, to: `${pagePath(language, page, base)}${hash}` }))
     }
   }
   writeFileSync(join(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`)

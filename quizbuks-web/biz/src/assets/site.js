@@ -328,28 +328,304 @@ function wire(win, doc, store, language) {
       openSignUp(button.dataset.signup, button.getAttribute('href'), win)
     })
   }
-  // The language drop-down closes on a click outside it and on Escape (it opens and closes by itself without this).
-  const languages = doc.querySelector('[data-lang-menu]')
-  if (languages) {
+  // The sign-in drop-down closes on a click outside it and on Escape (it opens and closes by itself without this).
+  const signIn = doc.querySelector('[data-signin-menu]')
+  if (signIn) {
     doc.addEventListener('click', (event) => {
-      if (languages.open && !languages.contains(event.target)) languages.open = false
+      if (signIn.open && !signIn.contains(event.target)) signIn.open = false
     })
-    languages.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || !languages.open) return
-      languages.open = false
-      languages.querySelector('summary')?.focus()
+    signIn.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !signIn.open) return
+      signIn.open = false
+      signIn.querySelector('summary')?.focus()
     })
   }
   const menu = doc.querySelector('[data-menu]')
   const toggle = doc.querySelector('[data-menu-toggle]')
   if (menu && toggle) {
     toggle.addEventListener('click', () => {
-      const open = menu.classList.toggle('open')
-      toggle.setAttribute('aria-expanded', String(open))
+      menu.hidden = !menu.hidden
+      toggle.setAttribute('aria-expanded', String(!menu.hidden))
     })
   }
+  const legal = doc.querySelector('[data-legal]')
+  if (legal) loadLegal(win, doc, legal)
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement.dataset.base) {
   install(window)
+}
+
+// ---------------------------------------------------------------- the legal pages (B9)
+/*
+ * The legal texts are not written into the site: each page reads the platform's public templates (no token):
+ * `qb.public.legal` (the version in effect, and the one announced for later), `qb.public.legal-history` and
+ * `qb.public.legal-version` (an older version, read only). The body is Markdown, rendered here with a small renderer
+ * that builds the page with DOM nodes and text only (never innerHTML): raw HTML in the text is dropped, and a link is
+ * kept only when it is https or an address on this site; any other becomes its text.
+ */
+
+/** The link a text may carry: https, or an address on this site (a path or a fragment); null for any other. */
+export function safeHref(href) {
+  const value = String(href ?? '').trim()
+  if (/^https:\/\/[^\s"'<>\\]+$/i.test(value)) return value
+  if (/^\/(?![/\\])[^\s"'<>\\]*$/.test(value)) return value
+  if (/^#[\w-]*$/.test(value)) return value
+  return null
+}
+
+/** Inline Markdown → nodes: `{ t: 'text', v }`, `{ t: 'strong' | 'em', c }`, `{ t: 'code', v }`, `{ t: 'link', href, c }`. */
+export function parseInline(source) {
+  // Autolinks first (`<https://…>`), then any other raw HTML tag is dropped (as MarkdownView's skipHtml).
+  const text = String(source)
+    .replace(/<(https:\/\/[^\s<>]+)>/gi, '[$1]($1)')
+    .replace(/<\/?[a-zA-Z!][^>]*>/g, '')
+  const out = []
+  let plain = ''
+  const flush = () => { if (plain) out.push({ t: 'text', v: plain }); plain = '' }
+  let i = 0
+  while (i < text.length) {
+    const rest = text.slice(i)
+    let m
+    if (rest[0] === '\\' && rest.length > 1 && /[\\`*_[\]()#+\-.!|<>]/.test(rest[1])) { plain += rest[1]; i += 2; continue }
+    if ((m = /^`([^`]+)`/.exec(rest))) { flush(); out.push({ t: 'code', v: m[1] }); i += m[0].length; continue }
+    if ((m = /^\*\*([\s\S]+?)\*\*/.exec(rest)) || (m = /^__([\s\S]+?)__/.exec(rest))) { flush(); out.push({ t: 'strong', c: parseInline(m[1]) }); i += m[0].length; continue }
+    if ((m = /^\*([^*\s][\s\S]*?)\*/.exec(rest)) || (m = /^_([^_\s][\s\S]*?)_(?![\w])/.exec(rest))) { flush(); out.push({ t: 'em', c: parseInline(m[1]) }); i += m[0].length; continue }
+    if ((m = /^\[([^\]]*)\]\(\s*<?((?:[^()\s<>]|\([^()\s<>]*\))*)>?(?:\s+"[^"]*")?\s*\)/.exec(rest))) {
+      flush()
+      const href = safeHref(m[2])
+      const children = parseInline(m[1])
+      out.push(href ? { t: 'link', href, c: children } : { t: 'span', c: children })
+      i += m[0].length
+      continue
+    }
+    plain += rest[0]
+    i += 1
+  }
+  flush()
+  return out
+}
+
+const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((cell) => parseInline(cell.trim()))
+
+/**
+ * Block Markdown → `{ t: 'h', level, c, id? }`, `{ t: 'p', c }`, `{ t: 'list', ordered, items }`, `{ t: 'table', head,
+ * rows }`, `{ t: 'hr' }`. A leading `# ` heading is dropped (the page shows the title); the articles (`##`) get ids
+ * for the table of contents.
+ */
+export function parseMarkdown(source) {
+  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n')
+  const blocks = []
+  let para = []
+  let list = null
+  let article = 0
+  const endPara = () => { if (para.length) blocks.push({ t: 'p', c: parseInline(para.join('\n')) }); para = [] }
+  const endList = () => { if (list) blocks.push(list); list = null }
+  for (let k = 0; k < lines.length; k++) {
+    const line = lines[k]
+    let m
+    if (!line.trim()) { endPara(); endList(); continue }
+    if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
+      endPara(); endList()
+      const level = m[1].length
+      if (level === 1 && blocks.length === 0) continue
+      if (level <= 2) blocks.push({ t: 'h', level: 2, c: parseInline(m[2]), id: `article-${++article}` })
+      else blocks.push({ t: 'h', level: Math.min(level, 4), c: parseInline(m[2]) })
+      continue
+    }
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { endPara(); endList(); blocks.push({ t: 'hr' }); continue }
+    if (/^\s*\|/.test(line) && k + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[k + 1])) {
+      endPara(); endList()
+      const head = cells(line)
+      const rows = []
+      k += 2
+      while (k < lines.length && /^\s*\|/.test(lines[k])) rows.push(cells(lines[k++]))
+      k -= 1
+      blocks.push({ t: 'table', head, rows })
+      continue
+    }
+    if ((m = /^\s*([-*+]|\d{1,3}[.)])\s+(.*)$/.exec(line))) {
+      endPara()
+      const ordered = /\d/.test(m[1])
+      if (!list || list.ordered !== ordered) { endList(); list = { t: 'list', ordered, items: [] } }
+      list.items.push(m[2])
+      continue
+    }
+    if (list && /^\s{2,}\S/.test(line)) { list.items[list.items.length - 1] += `\n${line.trim()}`; continue }
+    endList()
+    para.push(line.replace(/^\s*>\s?/, '').trim())
+  }
+  endPara(); endList()
+  return blocks.map((block) => block.t === 'list' ? { ...block, items: block.items.map(parseInline) } : block)
+}
+
+/** Builds the nodes of parsed Markdown in a document: elements and text nodes only. */
+export function renderBlocks(doc, blocks) {
+  const el = (tag, children = [], attrs = {}) => {
+    const node = doc.createElement(tag)
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
+    for (const child of children) node.appendChild(child)
+    return node
+  }
+  const inline = (nodes) => nodes.map((n) => {
+    if (n.t === 'text') return doc.createTextNode(n.v)
+    if (n.t === 'code') return el('code', [doc.createTextNode(n.v)])
+    if (n.t === 'strong') return el('strong', inline(n.c))
+    if (n.t === 'em') return el('em', inline(n.c))
+    if (n.t === 'link') {
+      const external = /^https:/i.test(n.href)
+      return el('a', inline(n.c), external ? { href: n.href, rel: 'noopener noreferrer', target: '_blank' } : { href: n.href })
+    }
+    return el('span', inline(n.c))
+  })
+  return blocks.map((b) => {
+    if (b.t === 'h') return el(`h${b.level}`, inline(b.c), b.id ? { id: b.id } : {})
+    if (b.t === 'p') return el('p', inline(b.c))
+    if (b.t === 'hr') return el('hr')
+    if (b.t === 'list') return el(b.ordered ? 'ol' : 'ul', b.items.map((item) => el('li', inline(item))))
+    const row = (cs, tag) => el('tr', cs.map((c) => el(tag, inline(c), tag === 'th' ? { scope: 'col' } : {})))
+    return el('div', [el('table', [el('thead', [row(b.head, 'th')]), el('tbody', b.rows.map((r) => row(r, 'td')))])], { class: 'tbl' })
+  })
+}
+
+/** The plain text of inline nodes (the table of contents). */
+export function textOf(nodes) {
+  return nodes.map((n) => n.v ?? textOf(n.c ?? [])).join('')
+}
+
+/** The governing language of the legal texts, and the one a missing language falls back to (as the apps: board ㊺). */
+export const LEGAL_GOVERNING = 'ja'
+export const LEGAL_FALLBACK = 'en'
+
+/** A text of the template in the page's language: `{ text, language, fallback }` (fallback: not in this language). */
+export function pickLegalText(value, language) {
+  if (value == null) return { text: '', language, fallback: false }
+  if (typeof value === 'string') return { text: value, language, fallback: false }
+  if (value[language]) return { text: value[language], language, fallback: false }
+  for (const other of [LEGAL_FALLBACK, LEGAL_GOVERNING, ...Object.keys(value)]) {
+    if (value[other]) return { text: value[other], language: other, fallback: true }
+  }
+  return { text: '', language, fallback: false }
+}
+
+/** Now to the minute, as the apps ask (the public templates are cached per minute). */
+export function minuteNow(now = Date.now()) {
+  return new Date(Math.floor(now / 60_000) * 60_000).toISOString()
+}
+
+async function publicRows(win, id, params, language) {
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(params)) query.append(`p.${name}`, String(value))
+  query.set('limit', '100')
+  query.set('count', 'false')
+  const response = await win.fetch(`/api/public/queries/${encodeURIComponent(id)}?${query}`, {
+    headers: { Accept: 'application/json', 'Accept-Language': language },
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return (await response.json()).items ?? []
+}
+
+const LOCALE = { zh: 'zh-Hans', ja: 'ja', en: 'en' }
+
+/** A day as the reader reads it, in Japan's time (the governing texts take effect by it). */
+export function legalDate(iso, language) {
+  if (!iso) return ''
+  return new Intl.DateTimeFormat(LOCALE[language] ?? 'en', { dateStyle: 'long', timeZone: 'Asia/Tokyo' }).format(new Date(iso))
+}
+
+async function loadLegal(win, doc, root) {
+  const kind = root.dataset.legal
+  const language = root.dataset.language ?? 'en'
+  const labels = JSON.parse(root.querySelector('[data-legal-labels]')?.textContent ?? '{}')
+  const body = root.querySelector('[data-legal-body]')
+  const meta = root.querySelector('[data-legal-meta]')
+  const old = root.querySelector('[data-legal-old]')
+  const slot = root.querySelector('[data-legal-history-slot]')
+  const governing = root.querySelector('[data-legal-governing]')
+  const toc = root.querySelector('[data-legal-toc]')
+  const titleEl = root.querySelector('[data-legal-title]')
+  const el = (tag, attrs = {}, ...children) => {
+    const node = doc.createElement(tag)
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
+    for (const child of children) node.append(child)
+    return node
+  }
+  const wanted = Number(new URLSearchParams(win.location.search).get('version'))
+  const here = win.location.pathname
+  const done = () => body.removeAttribute('aria-busy')
+  let current
+  let history = []
+  try {
+    ;[current, history] = await Promise.all([
+      publicRows(win, 'qb.public.legal', { kind, at: minuteNow() }, language).then((rows) => rows[0] ?? null),
+      publicRows(win, 'qb.public.legal-history', { kind }, language).catch(() => []),
+    ])
+  } catch {
+    body.replaceChildren(el('div', { class: 'empty' }, el('p', {}, labels.failed), el('button', { type: 'button', class: 'btn btn-s', 'data-legal-retry': '' }, labels.retry)))
+    body.querySelector('[data-legal-retry]').addEventListener('click', () => { body.setAttribute('aria-busy', 'true'); loadLegal(win, doc, root) })
+    return done()
+  }
+  let shown = current?.versionNo != null ? current : null
+  if (wanted && wanted !== current?.versionNo) {
+    const version = await publicRows(win, 'qb.public.legal-version', { kind, versionNo: wanted }, language).then((rows) => rows[0] ?? null).catch(() => null)
+    if (version) {
+      shown = version
+      old.replaceChildren(el('span', {}, `${labels.old} · ${labels.version} ${version.versionNo}`), el('a', { class: 'btn btn-s', href: here }, labels.backToCurrent))
+      old.hidden = false
+    }
+  }
+  if (!shown) {
+    body.replaceChildren(el('div', { class: 'empty' }, labels.unpublished))
+    return done()
+  }
+  const title = pickLegalText(shown.title, language).text
+  if (title) titleEl.textContent = title
+  // The version line: number, effective, last update (the newest published version's day), the next one if announced.
+  const now = minuteNow()
+  const live = history.filter((row) => !row.withdrawn && row.effectiveAt && new Date(row.effectiveAt) <= new Date(now))
+  const latest = live.reduce((a, row) => (!a || row.effectiveAt > a ? row.effectiveAt : a), null) ?? shown.effectiveAt
+  const item = (label, value) => el('span', {}, el('b', {}, label), value)
+  const items = [item(labels.version, String(shown.versionNo)), item(labels.effective, legalDate(shown.effectiveAt, language))]
+  if (shown === current) items.push(item(labels.updated, legalDate(latest, language)))
+  meta.replaceChildren(...items)
+  if (shown === current && current.upcomingVersionNo != null) {
+    meta.append(el('span', { class: 'next' }, el('b', {}, `${labels.version} ${current.upcomingVersionNo}`),
+      labels.from.replace('{date}', legalDate(current.upcomingEffectiveAt, language)), ' ',
+      el('a', { href: `${here}?version=${current.upcomingVersionNo}` }, labels.view)))
+  }
+  if (history.length) {
+    const rows = history.map((row) => el('li', {},
+      el('span', {}, `${labels.version} ${row.versionNo} · ${labels.effective} ${legalDate(row.effectiveAt, language)}`),
+      row.withdrawn ? el('span', { class: 'n' }, labels.withdrawn)
+        : row.versionNo === current?.versionNo ? el('b', {}, labels.current)
+          : el('a', { href: `${here}?version=${row.versionNo}` }, labels.view)))
+    slot.replaceChildren(el('details', { class: 'history' }, el('summary', { class: 'btn btn-s' }, labels.history), el('ol', {}, ...rows)))
+  }
+  const text = pickLegalText(shown.body, language)
+  const notes = []
+  if (text.fallback) notes.push(labels.fallback)
+  if (language !== LEGAL_GOVERNING) notes.push(labels.governing)
+  if (notes.length) { governing.textContent = notes.join(' '); governing.hidden = false }
+  const blocks = parseMarkdown(text.text)
+  body.replaceChildren(...renderBlocks(doc, blocks))
+  if (text.language !== language) body.setAttribute('lang', LOCALE[text.language] ?? text.language)
+  // The table of contents: the articles; the current one marked while reading.
+  const articles = blocks.filter((b) => b.t === 'h' && b.id)
+  if (articles.length) {
+    const links = articles.map((b) => el('a', { href: `#${b.id}` }, textOf(b.c)))
+    const narrowLinks = articles.map((b) => el('a', { href: `#${b.id}` }, textOf(b.c)))
+    toc.replaceChildren(el('b', {}, labels.toc), el('div', { class: 'toc-wide' }, ...links),
+      el('details', { class: 'toc-narrow' }, el('summary', {}, `${labels.toc} · ${labels.items.replace('{n}', String(articles.length))}`), el('div', {}, ...narrowLinks)))
+    toc.hidden = false
+    if (typeof win.IntersectionObserver === 'function') {
+      const mark = (id) => { for (const a of links) { if (a.getAttribute('href') === `#${id}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') } }
+      const observer = new win.IntersectionObserver((entries) => {
+        const seen = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+        if (seen) mark(seen.target.id)
+      }, { rootMargin: '-90px 0px -70% 0px' })
+      for (const b of articles) observer.observe(doc.getElementById(b.id))
+      mark(articles[0].id)
+    }
+  }
+  done()
 }
