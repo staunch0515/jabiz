@@ -25,7 +25,7 @@ export function device(inner, { w = 300, h = 620, label, dark = false } = {}) {
   const fg = dark ? '#ffffff' : FG
   const bars = [0, 1, 2, 3].map((k) => `<i style="width:3px;height:${4 + k * 2}px;border-radius:1px;background:${fg}"></i>`).join('')
   const status = `<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:34px;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:0 22px;color:${fg};font-size:12px;font-weight:700"><span>14:00</span><span style="position:absolute;left:50%;top:8px;width:80px;height:22px;margin-left:-40px;border-radius:999px;background:#0b1411"></span><span style="display:flex;align-items:flex-end;gap:2px">${bars}<i style="margin-left:6px;width:20px;height:10px;border-radius:3px;border:1.5px solid ${fg};box-sizing:border-box;padding:1px;display:flex"><i style="flex:1;border-radius:1px;background:${fg}"></i></i></span></div>`
-  return `<figure role="img" aria-label="${esc(label)}" class="dev" style="margin:0;width:${w}px;height:${h}px;flex:none;border-radius:46px;border:9px solid #0e1a16;background:${dark ? '#0e1a16' : CARD};overflow:hidden;box-shadow:${SH_DEVICE};box-sizing:border-box;position:relative">${status}<div aria-hidden="true" style="position:absolute;left:0;right:0;top:${dark ? 0 : 34}px;bottom:0;overflow:hidden">${inner}</div></figure>`
+  return `<figure role="img" aria-label="${esc(label)}" class="dev mk" style="color:${fg};margin:0;width:${w}px;height:${h}px;flex:none;border-radius:46px;border:9px solid #0e1a16;background:${dark ? '#0e1a16' : CARD};overflow:hidden;box-shadow:${SH_DEVICE};box-sizing:border-box;position:relative">${status}<div aria-hidden="true" style="position:absolute;left:0;right:0;top:${dark ? 0 : 34}px;bottom:0;overflow:hidden">${inner}</div></figure>`
 }
 
 /** A phone frame scaled to `s`, in a box of the scaled size. */
@@ -36,7 +36,7 @@ export function sdev(inner, s, opts = {}) {
 
 /** A browser window (the sponsor app, the operator system). */
 export function browser(inner, { w = 640, label, addr }) {
-  return `<figure role="img" aria-label="${esc(label)}" class="brw" style="margin:0;width:${w}px;flex:none;border-radius:16px;border:1px solid ${BD2};background:${CARD};overflow:hidden;box-shadow:${SH_DEVICE};text-align:left">
+  return `<figure role="img" aria-label="${esc(label)}" class="brw mk" style="margin:0;width:${w}px;flex:none;border-radius:16px;border:1px solid ${BD2};background:${CARD};overflow:hidden;box-shadow:${SH_DEVICE};text-align:left">
 <div aria-hidden="true" style="height:34px;display:flex;align-items:center;gap:6px;padding:0 14px;background:#f1ede5;border-bottom:1px solid ${BD}"><i style="width:10px;height:10px;border-radius:10px;background:#d9d2c4"></i><i style="width:10px;height:10px;border-radius:10px;background:#d9d2c4"></i><i style="width:10px;height:10px;border-radius:10px;background:#d9d2c4"></i><span style="margin-left:12px;height:20px;flex:1;max-width:320px;border-radius:6px;background:#ffffff;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:11px;color:${MUT}">${ic('lock', 11, 2, MUT)}${esc(addr)}</span></div>
 <div aria-hidden="true">${inner}</div></figure>`
 }
@@ -119,7 +119,7 @@ export function feedScreen(m, brandName) {
 /** The floating figure card (this week's pass rate). */
 export function statCard(m) {
   const s = m.stat
-  return `<div aria-hidden="true" style="width:190px;padding:14px 16px;border-radius:16px;background:${CARD};border:1px solid ${BD};box-shadow:0 16px 32px rgba(20,32,28,.14);display:flex;flex-direction:column;gap:6px;text-align:left;color:${FG}">
+  return `<div aria-hidden="true" class="mk" style="width:190px;padding:14px 16px;border-radius:16px;background:${CARD};border:1px solid ${BD};box-shadow:0 16px 32px rgba(20,32,28,.14);display:flex;flex-direction:column;gap:6px;text-align:left;color:${FG}">
 <span style="font-size:12px;color:${MUT}">${esc(s.title)}</span>
 <span style="display:flex;align-items:baseline;gap:6px"><b style="font-size:28px;color:${PRI}">78%</b><span style="font-size:13px;color:${SUB}">${esc(s.passed)}</span></span>
 <span style="height:6px;border-radius:6px;background:${LINE};overflow:hidden"><i style="display:block;width:78%;height:6px;background:${PRI}"></i></span>
@@ -246,7 +246,7 @@ export function opsScreen(m) {
 /** The verification page of a certificate. */
 export function verifyCard(m) {
   const v = m.verify
-  return `<div role="img" aria-label="${esc(v.label)}" style="width:300px;padding:20px;border-radius:16px;border:1.5px solid #d7b765;background:#fdf6e3;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;box-sizing:border-box">
+  return `<div role="img" class="mk" aria-label="${esc(v.label)}" style="width:300px;padding:20px;border-radius:16px;border:1.5px solid #d7b765;background:#fdf6e3;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;box-sizing:border-box">
 <span style="width:56px;height:56px;border-radius:999px;background:#fff7df;border:2px solid #d7b765;display:flex;align-items:center;justify-content:center">${ic('medal', 26, 2, GOLD)}</span>
 <b style="font-size:18px;color:${GOLD}">${esc(v.title)}</b>
 <span style="font-size:13px;color:${SUB}">${esc(v.who)}</span>
@@ -334,7 +334,7 @@ export function bigTree(m) {
   const badges = tbadge(196, 160, b[0]) + tbadge(196, 370, b[1]) + tbadge(410, 120, b[1]) + tbadge(410, 300, b[2]) + tbadge(1100, 330, b[3], true)
   const dots = [['background:#7fb8a8', t.legend[0]], [`background:${PRI}`, t.legend[1]], ['background:#f1f3f2;border:2px solid #ccd3d0;box-sizing:border-box', t.legend[2]], [`background:${GOLD_C}`, t.legend[3]]]
   const legend = `<div style="position:absolute;left:0;right:0;bottom:-56px;display:flex;gap:24px;font-size:14px;color:${NOTE}">${dots.map(([c, x]) => `<span style="display:inline-flex;align-items:center;gap:8px"><i style="width:14px;height:14px;border-radius:999px;${c}"></i>${esc(x)}</span>`).join('')}<span style="display:inline-flex;align-items:center;gap:8px">${tbadge(0, 0, t.legend[4], false, true)}${esc(t.legend[5])}</span></div>`
-  return `<figure role="img" aria-label="${esc(t.label)}" style="margin:0 0 56px;position:relative;width:${W}px;height:${H}px;background:${CARD};border-radius:32px;box-shadow:${SH_FLOAT}">${zones}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" style="position:absolute;left:0;top:0">${paths}</svg><div aria-hidden="true">${badges}${nodes}${legend}</div></figure>`
+  return `<figure role="img" class="mk" aria-label="${esc(t.label)}" style="margin:0 0 56px;position:relative;width:${W}px;height:${H}px;background:${CARD};border-radius:32px;box-shadow:${SH_FLOAT}">${zones}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" style="position:absolute;left:0;top:0">${paths}</svg><div aria-hidden="true">${badges}${nodes}${legend}</div></figure>`
 }
 
 export { SH_FLOAT, BLOCK, PRI }

@@ -275,6 +275,22 @@ describe('the rules of B0', () => {
   })
 })
 
+describe('the product mocks', () => {
+  it('set their own text colours, whatever section they sit on (review of #1158: white on white in deep sections)', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
+    expect(css).toContain('.mk { color: #14201c; }')
+    // Four classes outweigh every section rule (the deep sections' `.t-deep .card :is(.h3, b)` is three).
+    expect(css).toMatch(/\.mk\.mk\.mk\.mk :is\(b, strong[^)]*\) \{ color: inherit; \}/)
+    for (const language of LANGUAGES) {
+      for (const page of PAGES) {
+        const html = render(language, page)
+        // Every drawn screen, browser, card and tree is a mock.
+        for (const root of html.matchAll(/<(figure|div) role="img"[^>]*>/g)) expect(root[0], `${language} ${page}`).toMatch(/class="[^"]*\bmk\b/)
+      }
+    }
+  })
+})
+
 describe('the old addresses (B-page list)', () => {
   it('send the visitor on, in every language, with no script', () => {
     expect(REDIRECTS['surveys/']).toEqual(['sponsors', '#surveys'])

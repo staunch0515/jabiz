@@ -152,7 +152,7 @@ function maps(ctx) {
   const s1 = hero({ title: s.title, text: s.lead, visual })
   const conds = grid(s.conditions.cards.map(([icon, title, text]) => card({ title, text, icon })), 5)
   const s2 = section(stack([h2(s.conditions.title), conds, note(s.conditions.note)]), 'white')
-  const tree = `<div class="only-wide">${bigTree(m)}</div><div class="only-narrow st st-16"><div class="tree-scroll">${fit(bigTree(m), 1200, 600)}</div>${note(s.trees.swipe)}</div>`
+  const tree = `<div class="tree-wide">${bigTree(m)}</div><div class="tree-narrow st st-16"><div class="tree-scroll" tabindex="0" role="region" aria-label="${esc(s.trees.title)}">${fit(bigTree(m), 1200, 600)}</div>${note(s.trees.swipe)}</div>`
   const s3 = section(titled(s.trees.title, stack([tree, grid(s.trees.cards.map(([icon, title, text], k) => card({ title, text, icon, gold: k === 1 })), 3)])), 'mint')
   const vc = `<div class="verify"><div class="verify-glow" aria-hidden="true"></div><div class="verify-card">${verifyCard(m)}</div></div>`
   const s4 = section(split(stack([h2(s.verify.title), bullets(s.verify.points, true)]), vc), 'deep')
@@ -182,7 +182,9 @@ function takers(ctx) {
   const cover = `<div class="signin-cover"${src ? ` data-video="${esc(src)}"` : ''}>${videoCover({ title: si.coverTitle, duration: '1:45', captions: c.home.intro.captions,
     brandName: name(ctx), w: 320, h: 568, big: false, pending: src ? null : si.pending, playLabel: si.play, playable: Boolean(src) })}</div>`
   const steps = `<ol class="numlist">${si.steps.map(([a, b], k) => `<li>${tile({ num: k + 1 })}<div><b class="h3">${esc(a)}</b><span class="b">${esc(b)}</span></div></li>`).join('')}</ol>`
-  const s2 = section(split(cover, stack([headBlock(si.title, si.text), steps, buttons(start(s.start))]), { cls: 'signin-split' }), 'white', { id: 'sign-in' })
+  // B4: on a phone the title and text come first, then the video, the seven steps and the button; from 1,024 the video
+  // is the left column beside the other three.
+  const s2 = section(`<div class="signin-grid"><div class="sg-head">${headBlock(si.title, si.text)}</div><div class="sg-cover">${cover}</div><div class="sg-steps">${steps}</div><div class="sg-btn">${buttons(start(s.start))}</div></div>`, 'white', { id: 'sign-in' })
   const fl = s.how
   const shots = [[feedScreen(m, name(ctx)), false, m.labels.feed], [shortsScreen(m), true, m.labels.shorts], [quizScreen(m), false, m.labels.quiz], [resultScreen(m), false, m.labels.result]]
   const pics = shots.map(([html, dark, label]) => `<div class="only-wide">${sdev(html, 0.6, { dark, label })}</div>`)
@@ -234,7 +236,7 @@ function partners(ctx) {
   const s1 = hero({ title: s.title, text: s.lead,
     btns: buttons(button(s.contact, contact)), visual })
   const icons = ['scan', 'check', 'chart', 'hands']
-  const s2 = section(titled(s.does.title, flow(s.does.steps.map(([title, text], k) => ({ icon: icons[k], title, text })), { dark: true })), 'deep')
+  const s2 = section(titled(s.does.title, flow(s.does.steps.map(([title, text], k) => ({ icon: icons[k], title, text })), { dark: true, white: true })), 'deep')
   const s3 = section(stack([headBlock(s.gets.title, s.gets.text), buttons(button(s.contact, contact))]), 'mint')
   const b = s.band
   return { main: s1 + s2 + s3, band: { title: b.title, text: b.text, primary: { label: s.contact, href: contact } } }
@@ -279,7 +281,7 @@ function cases(ctx) {
   const groups = s.groups.map((g, k) => {
     const tone = k < 2 ? CASE_TONES[k] : (k % 2 === 0 ? 'white' : 'warm')
     const items = g.items.map(([title, learn, get]) => `<div class="card case"><b class="h3">${esc(title)}</b><dl><div><dt>${esc(s.learn)}</dt><dd>${esc(learn)}</dd></div><div><dt>${esc(s.get)}</dt><dd class="get">${esc(get)}</dd></div></dl></div>`)
-    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep', small: true })}<h2 class="h">${esc(g.title)}</h2></div>${note(g.text)}</div>`, grid(items, 3)], '24'), tone, { id: g.id, cls: 'cases' })
+    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep' })}<h2 class="h">${esc(g.title)}</h2></div>${p(g.text)}</div>`, grid(items, 3)], '32'), tone, { id: g.id, cls: 'cases' })
   }).join('')
   const b = s.band
   return { main: s1 + s2 + groups, band: band(ctx, { title: b.title, text: b.text }) }

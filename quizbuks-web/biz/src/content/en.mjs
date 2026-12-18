@@ -235,8 +235,8 @@ export default {
     conditions: {
       title: 'Skill point conditions',
       cards: [
-        ['tree', 'All', 'Everything on the left must be lit.'], ['spark', 'Any', 'Lighting one of them is enough.'], ['check', 'At least N', 'For example, "at least 2".'],
-        ['lock', 'Must be lit before answering', 'Until it is lit, the linked quiz stays hidden (that\'s how exclusives work).'], ['play', 'Lights up automatically', 'Skill points without questions light up once their conditions are met.'],
+        ['tree', 'All', 'Everything on the left must be lit.'], ['any', 'Any', 'Lighting one of them is enough.'], ['atLeast', 'At least N', 'For example, "at least 2".'],
+        ['lock', 'Must be lit before answering', 'Until it is lit, the linked quiz stays hidden (that\'s how exclusives work).'], ['auto', 'Lights up automatically', 'Skill points without questions light up once their conditions are met.'],
       ],
       note: 'Shown in the app\'s tech tree style (requirements on the left, what it leads to on the right), not as a layered dot diagram.',
     },

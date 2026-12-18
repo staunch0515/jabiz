@@ -143,8 +143,8 @@ test('the Taker button opens a phone-sized window on a desktop, the Sponsor butt
     page.getByTestId('action-band').locator('[data-signup="taker"]').click(),
   ])
   await phone.waitForLoadState()
-  // Signing up is the sign-in page's one "continue" (Q113f-2).
-  expect(new URL(phone.url()).pathname).toBe('/taker/login')
+  // B4's band: 开始挑战 opens the app, which shows its sign-in to a visitor who is not signed in.
+  expect(new URL(phone.url()).pathname).toMatch(/^\/taker\//)
   // Playwright gives a popup the context's viewport, so the window features are not observable here: the named
   // window is the one `window.open` was asked for, and it is the only one (no blocked-popup fallback fired too).
   expect(await phone.evaluate(() => window.name)).toBe('quizbuks-taker')
@@ -216,7 +216,7 @@ test('on a phone the Taker button navigates in place', async ({ browser }) => {
   const page = await context.newPage()
   await page.goto('/biz/takers/')
   await page.getByTestId('action-band').locator('[data-signup="taker"]').click()
-  await expect(page).toHaveURL(/\/taker\/login(\?|$)/)
+  await expect(page).toHaveURL(/\/taker\//)
   await context.close()
 })
 
@@ -226,9 +226,9 @@ test('a legal page shows the published text from the public template, or says it
   await page.goto('/biz/zh/legal/privacy/')
   const body = page.locator('[data-legal-body]')
   await expect(body).not.toHaveAttribute('aria-busy', 'true')
-  // The first launch publishes the privacy policy (Q7b): its articles, in Chinese with the Japanese text governing.
+  // The e2e setup publishes the texts (Q7b): the text shows, in Chinese with the Japanese text governing.
   if (await body.getByText('尚未发布').count() === 0) {
-    await expect(body.locator('h2').first()).toBeVisible()
+    await expect(body.locator('p, li, h2').first()).toBeVisible()
     await expect(page.locator('[data-legal-governing]')).toBeVisible()
     await expect(page.locator('[data-legal-meta]')).toContainText('版本')
     expect(await body.locator('script, iframe, img').count()).toBe(0)

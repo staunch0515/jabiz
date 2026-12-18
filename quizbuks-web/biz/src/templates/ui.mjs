@@ -41,6 +41,10 @@ export const I = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   cc: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>',
   question: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18h.01"/><circle cx="12" cy="12" r="9"/>',
+  // B3's conditions (canvas Maps): any of them (one prerequisite dashed), at least N, lit by itself.
+  any: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5" stroke-dasharray="2 2"/><circle cx="18" cy="12" r="3"/><path d="M8.5 7.5L15 11"/>',
+  atLeast: '<path d="M4 7h7M4 12h7M4 17h7"/><path d="M15 9.5a2.5 2.5 0 1 1 4.2 1.8L15 16h5"/>',
+  auto: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
   tree: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8.5 6.5C13 7 13 11 15.5 12M8.5 17.5C13 17 13 13 15.5 12"/>',
   badge: '<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>',
@@ -144,9 +148,9 @@ export function hero({ title, titleCls, text, leadHtml, btns = '', extra = '', v
  * The flow diagram (B0 §10.6): nodes on one line with the title and text under them; vertical on phones. Each step is
  * `{ icon | num, gold?, title, text, extra? }`; `pics` go above the nodes on wide screens.
  */
-export function flow(steps, { dark = false, pics } = {}) {
-  return `<ol class="flow${dark ? ' dark' : ''}">${steps.map((s, k) => `<li>${pics?.[k] ? `<div class="fp">${pics[k]}</div>` : ''}
-  <div class="fn">${tile({ icon: s.icon, num: s.num, gold: s.gold, dark: dark && !s.gold })}${k < steps.length - 1 ? '<span class="fl" aria-hidden="true"></span>' : ''}</div>
+export function flow(steps, { dark = false, pics, white = false } = {}) {
+  return `<ol class="flow${dark ? ' dark' : ''}${white ? ' white' : ''}">${steps.map((s, k) => `<li>${pics?.[k] ? `<div class="fp">${pics[k]}</div>` : ''}
+  <div class="fn">${tile({ icon: s.icon, num: s.num, gold: s.gold, dark: dark && !s.gold && !white })}${k < steps.length - 1 ? '<span class="fl" aria-hidden="true"></span>' : ''}</div>
   <div class="ftx"><b class="h3">${esc(s.title)}</b><span class="b">${esc(s.text)}</span>${s.extra ?? ''}</div></li>`).join('')}</ol>`
 }
 
