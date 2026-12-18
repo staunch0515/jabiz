@@ -10,7 +10,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import '../messages'
 import { resetServerClock } from '../qb/legal'
 import { parseTurn, waiting } from './api'
-import { ConsultEntry, OPENING_OPTIONS } from './ConsultDrawer'
+import { ConsultEntry, OPENING_OPTIONS, shortFigures } from './ConsultDrawer'
+import { formatKudos } from '../qb/kudos'
 import { consultMessages } from './messages'
 
 const auth = vi.hoisted(() => ({ permissions: new Set<string>(['qb.ai-consult.use', 'qb.ai.use']) }))
@@ -214,7 +215,21 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     expect(short).toHaveTextContent('AI 额度不够了：')
     expect(short).toHaveTextContent('最多可能花费 40 学分，目前可用 6 学分')
     expect(short).toHaveTextContent('买了额度就能接着问；之前的对话都留着。')
+    // 「买额度」 is the button: the server's 「请先购买 AI 额度」 is not said again (only its figures are).
+    expect(short).not.toHaveTextContent('请先购买')
+    expect(short).toHaveTextContent('AI 额度不够了：最多可能花费 40 学分，目前可用 6 学分。买了额度就能接着问；之前的对话都留着。')
     expect(within(short).getByRole('link', { name: '买额度' })).toBeInTheDocument()
+  })
+
+  it('④ takes the two figures from the server\'s text in each language, without its "buy first"', () => {
+    const t = (key: string, values?: Record<string, unknown>) => `${key}|${values?.needed}|${values?.available}`
+    expect(shortFigures('AI 额度不足以发起这次请求：最多可能花费 1,163 学分，目前可用 0 学分。请先购买 AI 额度。', t))
+      .toBe(`consult.short.figures|${formatKudos(1163)}|${formatKudos(0)}`)
+    expect(shortFigures('AI クレジットが不足しているため、このリクエストはできません。最大 40 クドスかかる可能性があり、利用できるのは 6 クドスです。先に AI クレジットを購入してください。', t))
+      .toBe(`consult.short.figures|${formatKudos(40)}|${formatKudos(6)}`)
+    expect(shortFigures('Your AI credit is not enough for this request: it may cost up to 40 Kudos and 6 Kudos is available. Buy AI credit first.', t))
+      .toBe(`consult.short.figures|${formatKudos(40)}|${formatKudos(6)}`)
+    expect(shortFigures('Something else.', t)).toBe('Something else. ')
   })
 
   it('⑤ an answer that failed is not charged and is tried again', async () => {

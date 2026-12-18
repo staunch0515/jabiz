@@ -229,7 +229,7 @@ function ConsultBody({ sponsorName, onClose }: { sponsorName?: string | null; on
             {short && (
               <AiSays>
                 <WarmCard testId="consult-short" title={t('consult.short.title')}
-                  text={`${refusal.detail} ${t('consult.short.after')}`}>
+                  text={`${shortFigures(refusal.detail, t)}${t('consult.short.after')}`}>
                   <Button asChild size="sm" className="h-9"><Link to={AI_CREDIT_PATH} onNavigate={onClose}>{t('consult.buy')}</Link></Button>
                 </WarmCard>
               </AiSays>
@@ -441,4 +441,18 @@ function PlanCard({ turn, onGo }: { turn: ConsultTurn; onGo: (path: string) => v
       </div>
     </div>
   )
+}
+
+/**
+ * Board SAI-s ④: the card says the server's figures (what this request may cost, what is left) and then the page's
+ * own words; 「买额度」 is the button, so the server's 「请先购买 AI 额度」 is not repeated. The platform's problem gives a
+ * violation's field, code and message only, so the figures are the two numbers of the server's message (needed, then
+ * available, in each language's text of QB_AI_CREDIT_SHORT); without exactly two the server's text is all there is.
+ */
+export function shortFigures(detail: string,
+  t: (key: string, values?: Record<string, unknown>) => string): string {
+  const numbers = detail.match(/\d[\d,]*/g)
+  if (numbers?.length !== 2) return `${detail} `
+  const [needed, available] = numbers.map((n) => Number(n.replaceAll(',', '')))
+  return t('consult.short.figures', { needed: formatKudos(needed!), available: formatKudos(available!) })
 }

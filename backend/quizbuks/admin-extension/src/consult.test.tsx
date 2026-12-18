@@ -91,7 +91,11 @@ describe('board B12: the AI consultations', () => {
     // 「发起方」 green, 「招商网站访客」 beige; the summary keeps the conversation's language with a tag saying which.
     expect(within(rows[0]!).getByTestId('consult-channel')).not.toHaveClass('text-success')
     expect(within(rows[1]!).getByTestId('consult-channel')).toHaveClass('bg-success/15', 'text-success')
-    expect(within(rows[0]!).getByTestId('consult-summary-language')).toHaveTextContent('ZH')
+    // One tag for the row: the industry and the summary are both what the AI wrote, in the conversation's language.
+    expect(within(rows[0]!).getAllByTestId('consult-row-language')).toHaveLength(1)
+    expect(within(rows[0]!).getByTestId('consult-row-language')).toHaveTextContent('ZH')
+    expect(within(rows[0]!).getByTestId('consult-industry')).toHaveAttribute('lang', 'zh')
+    expect(within(rows[2]!).queryByTestId('consult-row-language')).toBeNull()
     expect(within(rows[0]!).getByTestId('consult-summary')).toHaveAttribute('lang', 'zh')
     expect(within(rows[2]!).getByTestId('user-name')).toHaveTextContent('u2')
     expect(screen.getByTestId('consult-rules')).toHaveTextContent('every conversation opened is recorded')

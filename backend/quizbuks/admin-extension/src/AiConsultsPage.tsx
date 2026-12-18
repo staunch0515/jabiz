@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   Badge,
   Button,
@@ -150,19 +150,27 @@ function ConsultLine({ row, now, current, onOpen }: { row: ConsultRow; now: Date
               : <span className="text-muted-foreground text-[13px]" data-testid="consult-became">{t('consult.notYet')}</span>
           )}
         </span>
-        <span className="text-muted-foreground text-sm">
-          {t('consult.line', { industry: row.industry ?? t('consult.unknownIndustry'), n: row.answers })}
-          {visitor && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
-        </span>
-        {/* The summary is a record in the conversation's language, never translated; its tag says which. */}
-        {row.summary && (
-          <span className="flex items-start gap-2">
+        {/* What the AI wrote (the industry and the summary) is a record in the conversation's language, never
+            translated: one tag for the row says which (board B12). */}
+        <span className="flex items-start gap-2">
+          {(row.industry || row.summary) && (
             <span className="text-muted-foreground mt-0.5 shrink-0 rounded border px-1.5 text-[11px] leading-[18px] font-semibold"
-              data-testid="consult-summary-language" title={LANGUAGE_CODES.includes(row.language) ? t(`consult.languages.${row.language}`) : row.language}>
+              data-testid="consult-row-language" title={LANGUAGE_CODES.includes(row.language) ? t(`consult.languages.${row.language}`) : row.language}>
               {t(`consult.languageTags.${LANGUAGE_CODES.includes(row.language) ? row.language : 'en'}`)}</span>
-            <span className="text-[15px] leading-relaxed" lang={row.language} data-testid="consult-summary">{row.summary}</span>
+          )}
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-muted-foreground text-sm">
+              {row.industry
+                ? <Trans t={t} i18nKey="consult.line" values={{ industry: row.industry, n: row.answers }}
+                  components={{ industry: <span lang={row.language} data-testid="consult-industry" /> }} />
+                : t('consult.line', { industry: t('consult.unknownIndustry'), n: row.answers })}
+              {visitor && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
+            </span>
+            {row.summary && (
+              <span className="text-[15px] leading-relaxed" lang={row.language} data-testid="consult-summary">{row.summary}</span>
+            )}
           </span>
-        )}
+        </span>
       </button>
     </li>
   )

@@ -37,6 +37,7 @@ const zh = {
     used: '本次用了 {{amount}} AI 额度',
     short: {
       title: 'AI 额度不够了：',
+      figures: '最多可能花费 {{needed}}，目前可用 {{available}}。',
       after: '买了额度就能接着问；之前的对话都留着。',
     },
     failed: {
@@ -85,6 +86,7 @@ const ja: typeof zh = {
     used: '今回の AI クレジット使用量：{{amount}}',
     short: {
       title: 'AI クレジットが足りません：',
+      figures: '最大 {{needed}} かかる可能性があり、利用できるのは {{available}} です。',
       after: 'クレジットを購入すれば続けられます。これまでの会話は残っています。',
     },
     failed: {
@@ -133,6 +135,7 @@ const en: typeof zh = {
     used: 'This answer used {{amount}} of AI credit',
     short: {
       title: 'Not enough AI credit:',
+      figures: 'this may cost up to {{needed}} and {{available}} is left. ',
       after: 'Buy credit to go on; the conversation so far stays.',
     },
     failed: {
