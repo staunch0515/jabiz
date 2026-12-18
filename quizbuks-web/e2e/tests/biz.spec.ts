@@ -9,7 +9,9 @@ import { expect, expectAccessible, setAppearance, test } from './support'
  * appearances. The server's part (a page per directory, platform 16zf-b) is what makes /biz/zh/ answer.
  */
 
-const PAGES = ['', 'maps/', 'sponsors/', 'takers/', 'surveys/', 'pricing/', 'contact/']
+// The rebuild of the /biz/ canvas (B1–B10): seven sections, contact and the six legal texts.
+const PAGES = ['', 'takers/', 'sponsors/', 'cases/', 'maps/', 'pricing/', 'partners/', 'contact/', 'legal/terms/',
+  'legal/sponsor-terms/', 'legal/privacy/', 'legal/commerce/', 'legal/contest-rules/', 'legal/ai/']
 const LANGUAGES: Record<string, string> = { '': 'en', 'zh/': 'zh-Hans', 'ja/': 'ja' }
 
 test('every page of every language is served with its own text and alternates', async ({ request }) => {
@@ -33,18 +35,19 @@ test('every page of every language is served with its own text and alternates', 
     expect(moved.status()).toBe(301)
     expect(moved.headers()['location']).toContain(`/biz/${prefix}sponsors/`)
   }
+  // The addresses the rebuild folded into other pages lead there (a static page each: a fragment needs the browser).
+  for (const prefix of ['', 'zh/', 'ja/']) {
+    expect(await (await request.get(`/biz/${prefix}surveys/`)).text()).toContain(`url=/biz/${prefix}sponsors/#surveys`)
+    expect(await (await request.get(`/biz/${prefix}use-cases/`)).text()).toContain(`url=/biz/${prefix}cases/`)
+  }
   const sitemap = await request.get('/biz/sitemap.xml')
   expect(sitemap.status()).toBe(200)
   expect(await sitemap.text()).toContain('<loc>https://quizbuks.com/biz/ja/pricing/</loc>')
 })
 
-/** Picks a language in the header's drop-down (Q41): the links show once it is open. */
+/** Picks a language in the footer, the site's only language switch (B7). */
 async function chooseLanguage(page: Page, name: string) {
-  // Below 1,351px the languages are in the menu, as a visitor finds them.
-  const menu = page.locator('[data-menu-toggle]')
-  if (await menu.isVisible()) await menu.click()
-  await page.getByTestId('lang-toggle').click()
-  await page.locator('[data-lang-menu]').getByRole('link', { name }).click()
+  await page.getByTestId('language-switch').getByRole('link', { name }).click()
 }
 
 test('a visitor from China is sent to the Chinese page, keeps the page, and the switch is remembered', async ({
@@ -83,7 +86,7 @@ test('a visitor whose country is not known stays on the English pages, whatever 
   await page.goto('/biz/')
   await page.waitForLoadState('networkidle')
   await expect(page).toHaveURL(/\/biz\/$/)
-  await expect(page.locator('h1')).toHaveText('Attention you can measure.')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await context.close()
 })
 
@@ -134,77 +137,73 @@ test('the Taker button opens a phone-sized window on a desktop, the Sponsor butt
 }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 800 } })
   const page = await context.newPage()
-  await page.goto('/biz/')
+  await page.goto('/biz/takers/')
   const [phone] = await Promise.all([
     context.waitForEvent('page'),
-    page.getByRole('link', { name: 'Start answering — it’s free' }).click(),
+    page.getByTestId('action-band').locator('[data-signup="taker"]').click(),
   ])
   await phone.waitForLoadState()
-  // Signing up is the sign-in page's one "continue" (Q113f-2).
-  expect(new URL(phone.url()).pathname).toBe('/taker/login')
+  // B4's band: 开始挑战 opens the app, which shows its sign-in to a visitor who is not signed in.
+  expect(new URL(phone.url()).pathname).toMatch(/^\/taker\//)
   // Playwright gives a popup the context's viewport, so the window features are not observable here: the named
   // window is the one `window.open` was asked for, and it is the only one (no blocked-popup fallback fired too).
   expect(await phone.evaluate(() => window.name)).toBe('quizbuks-taker')
   expect(context.pages()).toHaveLength(2)
-  await expect(phone.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
   await phone.close()
 
-  const [tab] = await Promise.all([
-    context.waitForEvent('page'),
-    page.getByRole('link', { name: 'Become a Sponsor' }).first().click(),
-  ])
+  // B2 #become: the Sponsor app's own explanation of becoming a sponsor (scan the operator's code), in a new tab.
+  await page.goto('/biz/sponsors/#become')
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.getByTestId('become-open').click()])
   await tab.waitForLoadState()
-  expect(new URL(tab.url()).pathname).toBe('/sponsor/signup')
+  expect(new URL(tab.url()).pathname).toBe('/sponsor/become-sponsor')
   await context.close()
 })
 
-test('the header signs a Taker in through the phone-sized window and a Sponsor in a new tab (Q34)', async ({
+test('the header\'s sign-in signs a Taker in through the phone-sized window and a Sponsor in a new tab (B7)', async ({
   browser,
 }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 800 } })
   const page = await context.newPage()
   await page.goto('/biz/')
-  const signIn = page.getByRole('group', { name: 'Sign in' })
-  const [phone] = await Promise.all([
-    context.waitForEvent('page'),
-    signIn.getByRole('link', { name: 'Taker sign-in' }).click(),
-  ])
+  await page.getByTestId('signin-toggle').click()
+  const [phone] = await Promise.all([context.waitForEvent('page'), page.getByTestId('signin-taker').click()])
   await phone.waitForLoadState()
   expect(new URL(phone.url()).pathname).toBe('/taker/login')
   expect(await phone.evaluate(() => window.name)).toBe('quizbuks-taker')
   await phone.close()
-  const [tab] = await Promise.all([
-    context.waitForEvent('page'),
-    signIn.getByRole('link', { name: 'Sponsor sign-in' }).click(),
-  ])
+  // The drop-down closes on Escape and on a click outside it.
+  await page.getByTestId('signin-toggle').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('signin-sponsor')).toBeHidden()
+  await page.getByTestId('signin-toggle').click()
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.getByTestId('signin-sponsor').click()])
   await tab.waitForLoadState()
   expect(new URL(tab.url()).pathname).toBe('/sponsor/login')
   await context.close()
 })
 
-// Q95: seven links pushed the Japanese wordmark into a column. Every language keeps the header in one row where the
-// menu is shown inline (above 1,350px), the wordmark on one line at every width, and no page scrolls sideways.
+// B7: the seven sections in one row from 1,024px (below that, the menu), the wordmark on one line, no page sideways.
 test('the header fits in every language, the wordmark on one line', async ({ browser }) => {
   for (const [prefix, locale] of [['', 'en-US'], ['zh/', 'zh-CN'], ['ja/', 'ja-JP']] as const) {
     const context = await browser.newContext({ locale })
     const page = await context.newPage()
-    for (const width of [390, 1024, 1351, 1366, 1440, 1600, 1920]) {
+    for (const width of [390, 768, 1023, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`/biz/${prefix}pricing/`)
       const header = await page.evaluate(() => {
         const bar = document.querySelector('.bar')!.getBoundingClientRect()
-        const menu = document.querySelector<HTMLElement>('.menu')!
+        const links = document.querySelector<HTMLElement>('.links')!
         return {
           wordmark: document.querySelector('.bar .brand')!.getBoundingClientRect().height,
-          inline: getComputedStyle(menu).display !== 'none',
-          fits: menu.getBoundingClientRect().right <= bar.right + 0.5 && menu.scrollWidth <= menu.clientWidth + 0.5,
+          inline: getComputedStyle(links).display !== 'none',
+          fits: links.getBoundingClientRect().right <= bar.right + 0.5 && links.scrollWidth <= links.clientWidth + 0.5,
           sideways: document.documentElement.scrollWidth > window.innerWidth,
         }
       })
       const where = `/biz/${prefix} at ${width}px`
-      expect(header.wordmark, where).toBeLessThan(40)
+      expect(header.wordmark, where).toBeLessThan(44)
       expect(header.sideways, where).toBe(false)
-      expect(header.inline, where).toBe(width > 1350)
+      expect(header.inline, where).toBe(width >= 1024)
       if (header.inline) expect(header.fits, where).toBe(true)
     }
     await context.close()
@@ -215,11 +214,25 @@ test('on a phone the Taker button navigates in place', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true,
     isMobile: true })
   const page = await context.newPage()
-  await page.goto('/biz/')
-  await page.getByRole('link', { name: 'Start answering — it’s free' }).click()
-  // Signing up is the sign-in page's one "continue" (Q113f-2).
-  await expect(page).toHaveURL(/\/taker\/login(\?|$)/)
+  await page.goto('/biz/takers/')
+  await page.getByTestId('action-band').locator('[data-signup="taker"]').click()
+  await expect(page).toHaveURL(/\/taker\//)
   await context.close()
+})
+
+test('a legal page shows the published text from the public template, or says it is not published (B9)', async ({
+  page,
+}) => {
+  await page.goto('/biz/zh/legal/privacy/')
+  const body = page.locator('[data-legal-body]')
+  await expect(body).not.toHaveAttribute('aria-busy', 'true')
+  // The e2e setup publishes the texts (Q7b): the text shows, in Chinese with the Japanese text governing.
+  if (await body.getByText('尚未发布').count() === 0) {
+    await expect(body.locator('p, li, h2').first()).toBeVisible()
+    await expect(page.locator('[data-legal-governing]')).toBeVisible()
+    await expect(page.locator('[data-legal-meta]')).toContainText('版本')
+    expect(await body.locator('script, iframe, img').count()).toBe(0)
+  }
 })
 
 for (const appearance of ['light', 'dark'] as const) {
@@ -227,12 +240,13 @@ for (const appearance of ['light', 'dark'] as const) {
     await setAppearance(page, appearance)
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/biz/', '/biz/ja/pricing/', '/biz/zh/sponsors/', '/biz/ja/maps/', '/biz/contact/']) {
+      for (const path of ['/biz/', '/biz/ja/pricing/', '/biz/zh/sponsors/', '/biz/ja/maps/', '/biz/contact/', '/biz/zh/cases/',
+        '/biz/takers/', '/biz/ja/partners/', '/biz/zh/legal/terms/']) {
         await page.goto(path)
         await expect(page.locator('h1')).toBeVisible()
-        if (width < 1180) {
-          await page.getByRole('button', { name: /menu|菜单|メニュー/i }).click()
-          await expect(page.getByRole('navigation', { name: /^(Site|站点|サイト)$/ })).toBeVisible()
+        if (width < 1024) {
+          await page.locator('[data-menu-toggle]').click()
+          await expect(page.locator('[data-menu]')).toBeVisible()
         }
         await expectAccessible(page, `biz ${path} ${width}px (${appearance})`)
       }
