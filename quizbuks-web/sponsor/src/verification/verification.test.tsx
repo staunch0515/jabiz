@@ -17,7 +17,7 @@ function json(status: number, body: unknown) {
 const ENTRY = { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
   sessionPersistence: 'tab' }
 
-const NONE = { verificationId: null, status: null, verified: false, onboardingAmount: 1000, certifiedAmount: 10000,
+const NONE = { verificationId: null, status: null, verified: false, onboardingAmount: 1000, certifiedAmount: 6000,
   toppedUp: false }
 
 /** The server as the verification sees it; `row` is what `qb.sponsor.verification` gives. */
@@ -87,9 +87,9 @@ describe('the company verification (F-M3)', () => {
   })
 
   it('reads the row, the top-up and a website\'s domain', () => {
-    expect(verificationOf({ ...NONE, onboardingAmount: '1000', certifiedAmount: '10000' })).toMatchObject({
-      verificationId: null, verified: false, onboardingAmount: 1000, certifiedAmount: 10000 })
-    expect(topUpOf(verificationOf(NONE))).toBe(9000)
+    expect(verificationOf({ ...NONE, onboardingAmount: '1000', certifiedAmount: '6000' })).toMatchObject({
+      verificationId: null, verified: false, onboardingAmount: 1000, certifiedAmount: 6000 })
+    expect(topUpOf(verificationOf(NONE))).toBe(5000)
     expect(topUpOf(verificationOf({ ...NONE, verified: true }))).toBeNull()
     expect(topUpOf(verificationOf({ ...NONE, toppedUp: true }))).toBeNull()
     expect(topUpOf(verificationOf({ ...NONE, onboardingAmount: null }))).toBeNull()
@@ -102,7 +102,7 @@ describe('the company verification (F-M3)', () => {
     const { sent } = server()
     window.history.replaceState(null, '', VERIFICATION_PATH)
     render(<App />)
-    expect(await screen.findByTestId('verification-top-up')).toHaveTextContent('9,000')
+    expect(await screen.findByTestId('verification-top-up')).toHaveTextContent('5,000')
     await userEvent.type(screen.getByTestId('verification-company'), 'Acme K.K.')
     await userEvent.type(screen.getByTestId('verification-domain'), 'acme.co.jp')
     await userEvent.type(screen.getByTestId('verification-address'), 'info@acme.co.jp')

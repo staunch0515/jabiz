@@ -536,7 +536,7 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.FEE_CREDIT_EXPIRY_NOTICE_DAYS, "14");
         expected.put(QbParams.FEE_CREDIT_GRANT_ENABLED, "false");
         expected.put(QbParams.FEE_CREDIT_GRANT_BASIC, "1000");
-        expected.put(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "10000");
+        expected.put(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "6000");
         expected.put(QbParams.FEE_CREDIT_VALID_DAYS, "90");
         // F-F3: the Sponsor app's bottom menu on a phone (ordinary; Q119a: home, publications, Takers, money).
         expected.put(QbParams.SPONSOR_BOTTOM_BAR, "home,publications,scholars,money");

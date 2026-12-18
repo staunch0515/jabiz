@@ -3,7 +3,7 @@
 给发起方与学者看的帮助文案（三语）。帮助中心的内容存在数据库里（FAQ 为 `QbFaqEntry`），**由内容管理员在平台管理系统的"FAQ"中发布**，改了不用重新部署；这里是文案的底稿，功能改了先改这里再请内容管理员照改。
 用词照 `docs/quizbuks/glossary.md`；`tools/quizbuks/terms/terms.test.mjs` 扫描本目录。规则与运维见 `docs/quizbuks/plans/impl/F-F10.md` §1.6、`docs/quizbuks/plans/impl/F-M.md`、`operations.md` §4 与 §7.38、§7.39。
 
-- 文案不写具体金额：金额由运营商的价目表与平台的参数决定，写"见价目表"或点名参数；写进文案的缺省数字只有赠送额度的两档与有效期（`qb.fee-credit.grant.basic` 1,000、`.certified` 10,000、`.valid-days` 90，改了参数时同步改这里）。
+- 文案不写具体金额：金额由运营商的价目表与平台的参数决定，写"见价目表"或点名参数；写进文案的缺省数字只有赠送额度的两档与有效期（`qb.fee-credit.grant.basic` 1,000、`.certified` 6,000（认证后再送 5,000）、`.valid-days` 90，改了参数时同步改这里）。
 - 首次上线的状态（写进文案，`FirstLaunchSwitches` 的值）：平台支付学分不使用（发起方的说法是"学分暂不使用"；不能用现金换学分、不能换回现金、不转账、不提现；发布不能选平台支付学分。学者那边学分照常作为四种奖励的统计显示，只是转出暂未开放）；赠送额度开；`qb.fee.monthly` 与抽成为 0。学分开放的日期不承诺；开放那天删去首次上线的句子，按开放后的功能改写本文案与 AI 使用手册（`manual-*.md`）。文案不承诺平台届时会单独通知（没有这样的通知功能），只请读者留意公告。
 - 页面：发起方页面"资金 → 平台费账户"（`/sponsor/money/account`）、"资金 → 账单"；学者 App 的"学分"页（`/taker/wallet`）。学分是四种奖励方式的统计（每份奖励"值 N 学分"），只有平台支付的学分能转出（需求方 12 月的决定）；页面已不标"即将开放"，只在转出未开放时写"转到银行账户暂未开放"。
 
@@ -29,15 +29,15 @@ When a fee is taken is set by the rule of its kind, and the price list says so o
 
 ### 中文 · 平台费账户由什么组成？先用哪一部分？
 
-平台费账户有两部分：**赠送额度**（平台或运营商赠送给你的平台费额度，有到期日）和**现金**（你充值或由运营商转入的钱，只能用来付平台费）。付费时先用赠送额度（最早到期的先用），再按进账先后用现金。赠送额度只能付平台费，不能换成现金或学分，到期没用完的部分作废。开户的赠送额度：运营商确认资料完整后发放，未认证的发起方 1,000，企业认证通过后补到 10,000，自发放起 90 天有效（金额与天数是现在的缺省值，由平台参数决定）。
+平台费账户有两部分：**赠送额度**（平台或运营商赠送给你的平台费额度，有到期日）和**现金**（你充值或由运营商转入的钱，只能用来付平台费）。付费时先用赠送额度（最早到期的先用），再按进账先后用现金。赠送额度只能付平台费，不能换成现金或学分，到期没用完的部分作废。开户的赠送额度：运营商确认资料完整后发放，未认证的发起方 1,000，企业认证通过后再赠送 5,000（共 6,000），自发放起 90 天有效（金额与天数是现在的缺省值，由平台参数决定）。
 
 ### 日本語 · プラットフォーム利用料アカウントは何でできている？ どこから先に使われる？
 
-プラットフォーム利用料アカウントは 2 つの部分でできています。**付与クレジット**（プラットフォームや運営パートナーが付与する利用料のクレジット。有効期限があります）と、**現金**（チャージした金額や運営パートナーから移された金額。利用料の支払いにだけ使えます）です。支払いでは、まず付与クレジット（期限が早いものから）、次に現金（入金の早い順）が使われます。付与クレジットは利用料の支払いにだけ使え、現金やクドスには換えられません。期限までに使わなかった分は失効します。開設時の付与クレジットは、運営パートナーが情報の確認を終えたときに付与されます。未認証の主催者は 1,000、企業認証が済むと 10,000 まで追加され、付与から 90 日間有効です（金額と日数は現在の既定値で、プラットフォームのパラメータで決まります）。
+プラットフォーム利用料アカウントは 2 つの部分でできています。**付与クレジット**（プラットフォームや運営パートナーが付与する利用料のクレジット。有効期限があります）と、**現金**（チャージした金額や運営パートナーから移された金額。利用料の支払いにだけ使えます）です。支払いでは、まず付与クレジット（期限が早いものから）、次に現金（入金の早い順）が使われます。付与クレジットは利用料の支払いにだけ使え、現金やクドスには換えられません。期限までに使わなかった分は失効します。開設時の付与クレジットは、運営パートナーが情報の確認を終えたときに付与されます。未認証の主催者は 1,000、企業認証が済むとさらに 5,000（合計 6,000）が付与され、付与から 90 日間有効です（金額と日数は現在の既定値で、プラットフォームのパラメータで決まります）。
 
 ### English · What is the Platform fee account made of, and what is used first?
 
-The Platform fee account has two parts: **Granted credit** (platform fee credit the platform or your Operator gives you, with an expiry date) and **cash** (money you topped up or your Operator moved to you, which can pay platform fees only). A fee is paid from the Granted credit first (the one that expires first), then from the cash in the order it arrived. Granted credit pays platform fees only: it cannot be turned into cash or Kudos, and what is unused at its expiry is voided. The onboarding Granted credit is given once your Operator confirms your details are complete: 1,000 for an unverified Sponsor, topped up to 10,000 when your company is verified, valid for 90 days from the grant (these are the current defaults of the platform's parameters).
+The Platform fee account has two parts: **Granted credit** (platform fee credit the platform or your Operator gives you, with an expiry date) and **cash** (money you topped up or your Operator moved to you, which can pay platform fees only). A fee is paid from the Granted credit first (the one that expires first), then from the cash in the order it arrived. Granted credit pays platform fees only: it cannot be turned into cash or Kudos, and what is unused at its expiry is voided. The onboarding Granted credit is given once your Operator confirms your details are complete: 1,000 for an unverified Sponsor, and another 5,000 (6,000 in all) when your company is verified, valid for 90 days from the grant (these are the current defaults of the platform's parameters).
 
 ### 中文 · 账户里的钱不够付怎么办？在哪里看？
 

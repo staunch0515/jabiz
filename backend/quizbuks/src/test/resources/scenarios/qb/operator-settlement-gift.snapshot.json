@@ -56,7 +56,7 @@
       "voidedAmount" : "0",
       "voidedAt" : null,
       "remindedAt" : null,
-      "certifiedAmount" : "10000",
+      "certifiedAmount" : "6000",
       "version" : 3
     }, {
       "grantId" : "#uuid:8",

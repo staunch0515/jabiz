@@ -4454,7 +4454,7 @@
         "scale" : 0,
         "type" : "monetary"
       },
-      "value" : "10000",
+      "value" : "6000",
       "description" : "The onboarding platform fee Kudos of a certified sponsor, in yen (a sponsor certified later is topped up to it)",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
@@ -5956,7 +5956,7 @@
       "targetEntity" : "SysParam",
       "targetId" : null,
       "changeAction" : "UPSERT",
-      "changeValues" : "{\"paramKey\":\"qb.fee-credit.grant.certified\",\"valueKind\":{\"currency\":\"JPY\",\"scale\":0,\"type\":\"monetary\"},\"value\":\"10000\",\"description\":\"The onboarding platform fee Kudos of a certified sponsor, in yen (a sponsor certified later is topped up to it)\"}",
+      "changeValues" : "{\"paramKey\":\"qb.fee-credit.grant.certified\",\"valueKind\":{\"currency\":\"JPY\",\"scale\":0,\"type\":\"monetary\"},\"value\":\"6000\",\"description\":\"The onboarding platform fee Kudos of a certified sponsor, in yen (a sponsor certified later is topped up to it)\"}",
       "targetKey" : "qb.fee-credit.grant.certified",
       "effectiveTime" : null,
       "reason" : "First value of the QuizBuks parameter, proposed by QB_SETUP",
