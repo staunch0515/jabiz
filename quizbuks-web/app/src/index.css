@@ -130,8 +130,21 @@ ul.divide-y.rounded-md.border {
   }
 }
 
-[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below']:has(> [data-qb='no-password-hint']) {
+[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below']:has(> [data-qb='no-password-hint']):not(:has(> [data-qb='signin-video-entry'])) {
   display: none;
+}
+
+/* The same, beside the video's row (v285): the sentence goes, the row stays. */
+[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below'] > [data-qb='no-password-hint'] {
+  display: none;
+}
+
+/*
+ * v285 (board ㉟): the video's row "看视频：怎么注册和登录" right under 换一个邮箱; "没收到？…" stays at the foot of
+ * the page, after it.
+ */
+[data-slot='entry-form']:has(> [data-slot='entry-below'] > [data-qb='signin-video-entry']) > [data-testid='continue-check-spam'] {
+  order: 1;
 }
 
 /*
