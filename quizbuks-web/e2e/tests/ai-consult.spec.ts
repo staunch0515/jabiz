@@ -59,7 +59,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page).toHaveURL(/\/sponsor\/quizzes\?new=1/)
 
     await signInAdmin(page)
-    await page.goto('/admin/qb/ai-consults?channel=SPONSOR')
+    await page.goto('/admin/qb/ai-consults')
     await expect(page.getByTestId('consult-week')).toBeVisible()
     const row = page.getByTestId('consult-row').first()
     await expect(row).toContainText('5 answers')

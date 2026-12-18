@@ -1,19 +1,21 @@
 /*---
 id: qb.admin.ai-consults
 description: >-
-  Board B12: the AI consultations, the latest first: who (a Sponsor, or a visitor by the first characters of its key),
+  Board B12: the AI consultations, the latest first: who (a Sponsor by their company name, or a visitor by the first characters of its key),
   when, the language, how many answers, whether a plan was given, what the AI noted and, for a visitor, whether they
   became a Sponsor and how many other rounds the same visitor had. No message: a conversation is read only by opening it
   (QB_AI_CONSULT_OPEN, recorded).
-entities: [QbAiConsult]
+entities: [QbAiConsult, QbSponsor]
 datasets:
   QbAiConsult: urn:jabiz:dataset:admin:QbAiConsult
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
 params:
   channel: { like: QbAiConsult.channel, description: Only this channel }
 results:
   consultId:      { from: QbAiConsult.consultId }
   channel:        { from: QbAiConsult.channel }
   sponsorId:      { from: QbAiConsult.sponsorId }
+  company:        { from: QbSponsor.company }
   visitorTag:     { kind: { type: text, maxLength: 4 } }
   language:       { from: QbAiConsult.language }
   answers:        { from: QbAiConsult.answers }
@@ -34,6 +36,7 @@ permissions: [qb.ai-consult.read]
 SELECT c.{{QbAiConsult.consultId}} AS consultId,
        c.{{QbAiConsult.channel}} AS channel,
        c.{{QbAiConsult.sponsorId}} AS sponsorId,
+       s.{{QbSponsor.company}} AS company,
        left(c.{{QbAiConsult.visitorKey}}, 4) AS visitorTag,
        c.{{QbAiConsult.language}} AS language,
        c.{{QbAiConsult.answers}} AS answers,
@@ -49,4 +52,5 @@ SELECT c.{{QbAiConsult.consultId}} AS consultId,
        c.{{QbAiConsult.createdAt}} AS createdAt,
        c.{{QbAiConsult.lastActivityAt}} AS lastActivityAt
 FROM {{QbAiConsult}} c
+LEFT JOIN {{QbSponsor}} s ON s.{{QbSponsor.userId}} = c.{{QbAiConsult.sponsorId}}
 WHERE (CAST(:channel AS text) IS NULL OR c.{{QbAiConsult.channel}} = CAST(:channel AS text))

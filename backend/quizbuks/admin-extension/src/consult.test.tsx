@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { initReactI18next } from 'react-i18next'
@@ -8,7 +8,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXTENSION_NAMESPACE } from '@jabiz/admin'
 import { expectAccessible } from '@jabiz/admin/testing'
 import AiConsultsPage from './AiConsultsPage'
-import { weekInJapan } from './consult-api'
+import { weekInJapan, whenInJapan } from './consult-api'
 import { consultMessages } from './consult-messages'
 import { AI_CONSULT } from './ids'
 import { messages } from './messages'
@@ -42,7 +42,10 @@ beforeEach(() => {
       becameSponsor: true, otherRounds: 1, createdAt: '2026-12-02T05:05:00Z', lastActivityAt: '2026-12-02T05:05:00Z' },
     { consultId: 'c2', channel: 'SPONSOR', sponsorId: 'u1', visitorTag: null, language: 'zh', answers: 3,
       status: 'OPEN', industry: 'Tea', pain: null, summary: 'Wants more visitors.', becameSponsor: false,
-      otherRounds: 0, createdAt: '2026-12-02T04:40:00Z', lastActivityAt: '2026-12-02T04:40:00Z' },
+      otherRounds: 0, createdAt: '2026-12-02T04:40:00Z', lastActivityAt: '2026-12-02T04:40:00Z', company: 'Yunling Tea' },
+    { consultId: 'c3', channel: 'SPONSOR', sponsorId: 'u2', visitorTag: null, language: 'en', answers: 1,
+      status: 'OPEN', industry: null, pain: null, summary: null, becameSponsor: false,
+      otherRounds: 0, createdAt: '2026-12-02T04:00:00Z', lastActivityAt: '2026-12-02T04:00:00Z', company: null },
   ]
   server.runQuery.mockReset().mockImplementation(async (id: string) => {
     if (id === AI_CONSULT.week) {
@@ -83,7 +86,9 @@ describe('board B12: the AI consultations', () => {
     expect(rows[0]).toHaveTextContent('Industry: Retail (tea) · 5 answers · 1 more rounds by the same visitor')
     // A visitor's mark names no Sponsor and links to none.
     expect(within(rows[0]!).queryByRole('link')).toBeNull()
-    expect(within(rows[1]!).getByTestId('user-name')).toHaveTextContent('u1')
+    // A Sponsor by their company name (board B12), their user name while they have none.
+    expect(rows[1]).toHaveTextContent('Yunling Tea')
+    expect(within(rows[2]!).getByTestId('user-name')).toHaveTextContent('u2')
     expect(screen.getByTestId('consult-rules')).toHaveTextContent('every conversation opened is recorded')
     // Reading the list opens nothing.
     expect(server.runProcess).not.toHaveBeenCalled()
@@ -97,19 +102,19 @@ describe('board B12: the AI consultations', () => {
     await user.click(within(rows[0]!).getByTestId('consult-open'))
     const conversation = await screen.findByTestId('consult-conversation')
     expect(server.runProcess).toHaveBeenCalledWith(AI_CONSULT.open, { consultId: 'c1' })
-    expect(conversation).toHaveTextContent('Business site visitor · zh · 5 answers · Plan given · Later became a Sponsor ✓')
+    expect(conversation).toHaveTextContent('Visitor 7f3a · 2026-12-02 14:00–14:05')
+    expect(conversation).toHaveTextContent('Business site · Chinese · 5 answers · Plan given · Later became a Sponsor ✓ · 1 more rounds by the same visitor')
     expect(within(conversation).getByTestId('consult-person')).toHaveTextContent('Retail: tea from Yunnan')
     expect(conversation).toHaveTextContent('Tea and produce')
-    expect(conversation).toHaveTextContent('QUIZ：A two-minute video and 3 questions.')
+    expect(conversation).toHaveTextContent('Quiz A two-minute video and 3 questions.')
   })
 
-  it('filters by channel in the address', async () => {
-    const user = userEvent.setup()
-    show()
-    await screen.findAllByTestId('consult-row')
-    await user.click(screen.getByRole('radio', { name: 'Sponsors' }))
-    await waitFor(() => expect(server.runQuery).toHaveBeenCalledWith(AI_CONSULT.recent,
-      expect.objectContaining({ params: { channel: 'SPONSOR' } })))
+  it('says when as the board does: today by the time, yesterday with the word, earlier by the date', () => {
+    const now = new Date('2026-12-02T05:00:00Z')
+    expect(whenInJapan('2026-12-02T04:40:00Z', now)).toMatchObject({ recent: true, yesterday: false, time: '13:40' })
+    expect(whenInJapan('2026-12-01T09:20:00Z', now)).toMatchObject({ recent: true, yesterday: true, time: '18:20' })
+    // 23:30 on 30 November in Tokyo is two days back.
+    expect(whenInJapan('2026-11-30T14:30:00Z', now)).toMatchObject({ recent: false, date: '2026-11-30', time: '23:30' })
   })
 
   it('counts the week from Monday in Japan', () => {

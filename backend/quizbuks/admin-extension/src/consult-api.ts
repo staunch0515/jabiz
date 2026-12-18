@@ -42,6 +42,8 @@ export interface ConsultRow {
   consultId: string
   channel: ConsultChannel
   sponsorId: string | null
+  /** The Sponsor's company name (board B12 names the Sponsor by it). */
+  company: string | null
   visitorTag: string | null
   language: string
   answers: number
@@ -65,6 +67,7 @@ export async function readConsults(offset: number, channel: ConsultChannel | nul
       consultId: String(row.consultId),
       channel: row.channel === 'VISITOR' ? 'VISITOR' : 'SPONSOR',
       sponsorId: str(row.sponsorId),
+      company: str(row.company),
       visitorTag: str(row.visitorTag),
       language: String(row.language ?? ''),
       answers: num(row.answers),
@@ -166,4 +169,20 @@ export function weekInJapan(now: Date = new Date()): { from: string; to: string 
   const monday = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - ((day.getUTCDay() + 6) % 7))
   const from = new Date(monday - 9 * 3600_000)
   return { from: from.toISOString(), to: new Date(from.getTime() + 7 * 86_400_000).toISOString() }
+}
+
+const JAPAN = 'Asia/Tokyo'
+const dayOf = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: JAPAN }).format(at)
+
+/**
+ * When a consultation was, as board B12 says it (in Japan, as the week): today's and yesterday's are the recent ones,
+ * by their time (yesterday's with "yesterday"); the earlier ones by their date and time.
+ */
+export function whenInJapan(iso: string, now: Date = new Date()): { recent: boolean; yesterday: boolean; time: string; date: string } {
+  const at = new Date(iso)
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: JAPAN, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+  const day = dayOf(at)
+  const today = dayOf(now)
+  const yesterday = dayOf(new Date(now.getTime() - 86_400_000))
+  return { recent: day === today || day === yesterday, yesterday: day === yesterday, time, date: day }
 }

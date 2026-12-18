@@ -1,29 +1,26 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
 import {
   Badge,
   Button,
   EXTENSION_NAMESPACE,
   PageHeader,
   PageState,
-  SegmentedControl,
+  UserName,
 } from '@jabiz/admin'
-import { EmptyState, LoadFailed, Metric, PublisherLink, Section } from './components'
+import { EmptyState, LoadFailed, Metric, Section } from './components'
 import {
   openConsult,
   weekInJapan,
+  whenInJapan,
   readConsults,
   readConsultWeek,
-  type ConsultChannel,
   type ConsultRow,
   type OpenedConsult,
 } from './consult-api'
 import { when } from './hooks'
 import { PAGE_LIMIT } from './ids'
-
-const CHANNELS = ['all', 'VISITOR', 'SPONSOR'] as const
 
 /**
  * Board B12: the AI consultations (`qb.ai-consult.read`): this week's figures, the consultations a row each (what the
@@ -32,32 +29,53 @@ const CHANNELS = ['all', 'VISITOR', 'SPONSOR'] as const
  */
 export default function AiConsultsPage() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
-  const [search, setSearch] = useSearchParams()
-  const asked = search.get('channel')
-  const channel: ConsultChannel | null = asked === 'VISITOR' || asked === 'SPONSOR' ? asked : null
   const [opened, setOpened] = useState<string | null>(null)
   const range = weekInJapan()
   const week = useQuery({ queryKey: ['qb-ext', 'consult', 'week', range.from],
     queryFn: () => readConsultWeek(range.from, range.to) })
   const list = useInfiniteQuery({
-    queryKey: ['qb-ext', 'consult', 'list', channel],
-    queryFn: ({ pageParam }) => readConsults(pageParam, channel),
+    queryKey: ['qb-ext', 'consult', 'list'],
+    queryFn: ({ pageParam }) => readConsults(pageParam, null),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => last.items.length === PAGE_LIMIT
       ? pages.reduce((n, page) => n + page.items.length, 0) : undefined,
   })
   const rows = list.data?.pages.flatMap((page) => page.items) ?? []
 
+  const now = new Date()
+  const recent = rows.filter((row) => whenInJapan(row.createdAt, now).recent)
+  const earlier = rows.filter((row) => !whenInJapan(row.createdAt, now).recent)
+  const today = recent.filter((row) => !whenInJapan(row.createdAt, now).yesterday).length
+  const openedRow = rows.find((row) => row.consultId === opened) ?? null
+  const lines = (items: ConsultRow[]) => (
+    <ul className="m-0 flex list-none flex-col p-0">
+      {items.map((row) => <ConsultLine key={row.consultId} row={row} now={now} current={row.consultId === opened}
+        onOpen={() => setOpened(row.consultId)} />)}
+    </ul>
+  )
+
   let body
   if (list.isPending) body = <PageState kind="loading" />
   else if (list.isError) body = <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
   else if (rows.length === 0) body = <EmptyState title={t('consult.none')} testId="consults-none" />
   else {
+    // Board B12: the recent ones (today's counted in the heading), then the earlier ones.
     body = (
-      <ul className="m-0 flex list-none flex-col p-0" data-testid="consults">
-        {rows.map((row) => <ConsultLine key={row.consultId} row={row} current={row.consultId === opened}
-          onOpen={() => setOpened(row.consultId)} />)}
-      </ul>
+      <div className="flex flex-col gap-6" data-testid="consults">
+        <Section title={<>{t('consult.recent')} <span className="text-muted-foreground text-sm font-normal">
+          {t('consult.today', { n: today })}</span></>} testId="consults-recent">
+          {recent.length > 0 ? lines(recent) : <p className="text-muted-foreground m-0 text-sm">{t('consult.noneRecent')}</p>}
+        </Section>
+        {(earlier.length > 0 || list.hasNextPage) && (
+          <Section title={t('consult.earlier')} testId="consults-earlier">
+            {lines(earlier)}
+            {list.hasNextPage && (
+              <Button type="button" variant="outline" className="mt-3 self-start" disabled={list.isFetchingNextPage}
+                data-testid="consults-more" onClick={() => void list.fetchNextPage()}>{t('consult.more')}</Button>
+            )}
+          </Section>
+        )}
+      </div>
     )
   }
 
@@ -66,23 +84,8 @@ export default function AiConsultsPage() {
       <PageHeader title={t('consult.title')} description={t('consult.description')} />
       <WeekFigures week={week} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Section title={t('consult.recent')} testId="consults-recent" actions={
-          <SegmentedControl aria-label={t('consult.filter')} value={channel ?? 'all'}
-            onChange={(value: string) => {
-              const next = new URLSearchParams(search)
-              if (value === 'all') next.delete('channel')
-              else next.set('channel', value)
-              setSearch(next, { replace: true })
-            }}
-            options={CHANNELS.map((value) => ({ value, label: t(`consult.filters.${value}`) }))} />
-        }>
-          {body}
-          {list.hasNextPage && (
-            <Button type="button" variant="outline" className="mt-3 self-start" disabled={list.isFetchingNextPage}
-              data-testid="consults-more" onClick={() => void list.fetchNextPage()}>{t('consult.more')}</Button>
-          )}
-        </Section>
-        {opened && <Opened consultId={opened} onClose={() => setOpened(null)} />}
+        {body}
+        {opened && <Opened consultId={opened} row={openedRow} onClose={() => setOpened(null)} />}
       </div>
       <Rules />
     </div>
@@ -113,35 +116,46 @@ function WeekFigures({ week }: { week: ReturnType<typeof useQuery<Awaited<Return
   )
 }
 
-function ConsultLine({ row, current, onOpen }: { row: ConsultRow; current: boolean; onOpen: () => void }) {
+/** Who it was: a visitor by the tag of their key, a Sponsor by their company (their name while they have none). */
+function Who({ row }: { row: ConsultRow }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  if (row.channel === 'VISITOR') return <>{t('consult.visitor', { tag: row.visitorTag ?? '' })}</>
+  if (row.company) return <>{row.company}</>
+  return row.sponsorId ? <UserName id={row.sponsorId} /> : null
+}
+
+function ConsultLine({ row, now, current, onOpen }: { row: ConsultRow; now: Date; current: boolean; onOpen: () => void }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const visitor = row.channel === 'VISITOR'
+  const at = whenInJapan(row.createdAt, now)
   return (
-    <li className={`flex flex-col gap-1 border-t border-l-4 px-4 py-3 ${current ? 'border-l-primary bg-muted' : 'border-l-transparent'}`}
-      data-testid="consult-row" data-id={row.consultId}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <Badge variant="secondary">{t(`consult.channels.${row.channel}`)}</Badge>
-        {visitor
-          ? <strong>{t('consult.visitor', { tag: row.visitorTag ?? '' })}</strong>
-          : row.sponsorId && <PublisherLink kind="SPONSOR" id={row.sponsorId} />}
-        <span className="text-muted-foreground">{when(row.createdAt)}</span>
-        {visitor && (
-          <span data-testid="consult-became" className={row.becameSponsor ? 'font-medium' : 'text-muted-foreground'}>
-            {row.becameSponsor ? t('consult.became') : t('consult.notYet')}</span>
-        )}
-      </div>
-      <p className="text-muted-foreground m-0 text-[13px]">
-        {t('consult.line', { industry: row.industry ?? t('consult.unknownIndustry'), n: row.answers })}
-        {visitor && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
-      </p>
-      {row.summary && <p className="m-0 text-sm" data-testid="consult-summary">{row.summary}</p>}
-      <Button type="button" size="sm" variant="outline" className="mt-1 self-start" data-testid="consult-open"
-        onClick={onOpen}>{t('consult.open')}</Button>
+    <li className="border-t" data-testid="consult-row" data-id={row.consultId}>
+      {/* The whole row opens the conversation (board B12). */}
+      <button type="button" onClick={onOpen} aria-pressed={current} data-testid="consult-open"
+        className={`flex w-full flex-col gap-1.5 border-l-4 px-4 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${current ? 'border-l-primary bg-muted' : 'border-l-transparent hover:bg-muted/60'}`}>
+        <span className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge variant={visitor ? 'outline' : 'secondary'}>{t(`consult.channels.${row.channel}`)}</Badge>
+          <strong className="text-[15px]"><Who row={row} /></strong>
+          <span className="text-muted-foreground text-[13px]">
+            {at.recent ? (at.yesterday ? t('consult.yesterday', { time: at.time }) : at.time) : `${at.date} ${at.time}`}</span>
+          <span className="flex-1" />
+          {visitor && (
+            row.becameSponsor
+              ? <Badge variant="secondary" data-testid="consult-became">{t('consult.became')}</Badge>
+              : <span className="text-muted-foreground text-[13px]" data-testid="consult-became">{t('consult.notYet')}</span>
+          )}
+        </span>
+        <span className="text-muted-foreground text-sm">
+          {t('consult.line', { industry: row.industry ?? t('consult.unknownIndustry'), n: row.answers })}
+          {visitor && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
+        </span>
+        {row.summary && <span className="text-[15px] leading-relaxed" data-testid="consult-summary">{row.summary}</span>}
+      </button>
     </li>
   )
 }
 
-function Opened({ consultId, onClose }: { consultId: string; onClose: () => void }) {
+function Opened({ consultId, row, onClose }: { consultId: string; row: ConsultRow | null; onClose: () => void }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   // Each opening is a recorded process run: no retry, not cached across openings.
   const opened = useQuery({ queryKey: ['qb-ext', 'consult', 'open', consultId], queryFn: () => openConsult(consultId),
@@ -149,7 +163,7 @@ function Opened({ consultId, onClose }: { consultId: string; onClose: () => void
   let body
   if (opened.isPending) body = <PageState kind="loading" />
   else if (opened.isError) body = <LoadFailed error={opened.error} />
-  else body = <Conversation consult={opened.data} />
+  else body = <Conversation consult={opened.data} row={row} />
   return (
     <Section title={t('consult.opened.title')} testId="consult-opened" actions={
       <Button type="button" size="sm" variant="ghost" onClick={onClose}>{t('consult.opened.close')}</Button>}>
@@ -159,15 +173,24 @@ function Opened({ consultId, onClose }: { consultId: string; onClose: () => void
   )
 }
 
-function Conversation({ consult }: { consult: OpenedConsult }) {
+function Conversation({ consult, row }: { consult: OpenedConsult; row: ConsultRow | null }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const first = whenInJapan(consult.createdAt)
+  const lastAt = consult.messages.at(-1)?.createdAt
+  const last = lastAt ? whenInJapan(lastAt) : first
+  const language = (['zh', 'ja', 'en'] as const).find((code) => code === consult.language)
   return (
     <div className="flex flex-col gap-3" data-testid="consult-conversation">
-      <p className="m-0 text-sm font-medium">
-        {t('consult.opened.head', { channel: t(`consult.channels.${consult.channel}`), language: consult.language,
-          n: consult.answers })}
+      {/* Board B12: who and when (start–last), then where, the language and how it went. */}
+      <p className="m-0 text-[15px] font-bold">
+        {row && <Who row={row} />}{row && ' · '}{first.date} {first.time}–{last.date === first.date ? last.time : `${last.date} ${last.time}`}
+      </p>
+      <p className="text-muted-foreground m-0 text-[13px]">
+        {t('consult.opened.head', { channel: t(`consult.opened.channels.${consult.channel}`),
+          language: language ? t(`consult.languages.${language}`) : consult.language, n: consult.answers })}
         {consult.status === 'PLANNED' && ` · ${t('consult.opened.planned')}`}
         {consult.channel === 'VISITOR' && consult.becameSponsor && ` · ${t('consult.became')}`}
+        {consult.channel === 'VISITOR' && row && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
       </p>
       {consult.messages.map((message) => message.role === 'PERSON' ? (
         <div key={message.seq} className="bg-muted ml-auto max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
@@ -191,7 +214,9 @@ function Conversation({ consult }: { consult: OpenedConsult }) {
               {message.turn.cases.length > 0 && <p className="m-0">{t('consult.opened.cases')}：{message.turn.cases.join(' · ')}</p>}
               <p className="m-0 font-medium">{t('consult.opened.steps')}</p>
               <ul className="m-0 pl-4">
-                {message.turn.steps.map((step, index) => <li key={index}>{step.area}：{step.text}</li>)}
+                {message.turn.steps.map((step, index) => (
+                  <li key={index}><strong>{AREAS.includes(step.area) ? t(`consult.areas.${step.area}`) : step.area}</strong>{' '}{step.text}</li>
+                ))}
               </ul>
             </div>
           )}
@@ -200,6 +225,8 @@ function Conversation({ consult }: { consult: OpenedConsult }) {
     </div>
   )
 }
+
+const AREAS = ['QUIZ', 'PUBLICATION', 'SKILLS', 'REWARD', 'AUDIENCE']
 
 function Rules() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
