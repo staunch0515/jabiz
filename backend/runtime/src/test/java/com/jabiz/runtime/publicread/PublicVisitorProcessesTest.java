@@ -88,6 +88,20 @@ class PublicVisitorProcessesTest {
     }
 
     @Test
+    void startingOrCancellingExternalJobsIsWarnedAbout() {
+        // Every visitor is the one requester: per-requester limits and "own jobs" are shared by all (decision D100).
+        List<String> problems = messages(visitors(process("CONSULT", pb -> pb.publicVisitor()
+            .step("Start", com.jabiz.runtime.process.steps.StartExternalJob.<ProcessContext>of("it.consult",
+                ctx -> java.util.Map.of()))
+            .step("Cancel", com.jabiz.runtime.process.steps.CancelExternalJob.<ProcessContext>of("it.consult",
+                ctx -> "job"))))
+            .check());
+        assertThat(problems).hasSize(2)
+            .anyMatch(p -> p.startsWith("WARNING process CONSULT v1: starts external job it.consult:"))
+            .anyMatch(p -> p.startsWith("WARNING process CONSULT v1: cancels external job it.consult:"));
+    }
+
+    @Test
     void theCallerIsKnownByItsActorAndItsOnePermission() {
         var request = new com.jabiz.context.RequestContext(PublicVisitorCaller.ACTOR, null, java.util.Locale.ENGLISH,
             "r", java.util.Set.of(), java.util.Set.of("public-process.QUOTE"));

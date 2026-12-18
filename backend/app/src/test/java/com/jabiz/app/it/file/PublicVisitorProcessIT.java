@@ -34,6 +34,9 @@ class PublicVisitorProcessIT extends FileItSupport {
     private static final String CONNECTION = "X-It-Connection";
     private static final String PATH = "/api/public/processes/" + PublicShippingQuote.NAME;
 
+    /** Hands out a different last octet to each test: no two tests share a per-address bucket. */
+    private static final java.util.concurrent.atomic.AtomicInteger ADDRESSES = new java.util.concurrent.atomic.AtomicInteger();
+
     /** Each test from its own client address, so that the per-address limit counts it alone. */
     private String address;
 
@@ -46,8 +49,7 @@ class PublicVisitorProcessIT extends FileItSupport {
                 .remoteAddress(new InetSocketAddress(from, 40000))).build());
         };
         client = WebTestClient.bindToApplicationContext(context).webFilter(connection).build();
-        int n = Math.floorMod(UUID.randomUUID().hashCode(), 250) + 1;
-        address = "198.51.100." + n;
+        address = "198.51.100." + ADDRESSES.incrementAndGet();
     }
 
     private WebTestClient.RequestBodySpec post(String path) {

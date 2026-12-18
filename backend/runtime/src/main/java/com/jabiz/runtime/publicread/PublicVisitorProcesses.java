@@ -5,6 +5,7 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.runtime.check.CheckProblem;
 import com.jabiz.runtime.check.PlatformCheck;
 import com.jabiz.runtime.process.ProcessRegistry;
+import com.jabiz.runtime.process.steps.CancelExternalJob;
 import com.jabiz.runtime.process.steps.StartExternalJob;
 import com.jabiz.security.MfaRequirement;
 import com.jabiz.security.PublicVisitorCaller;
@@ -85,6 +86,15 @@ public class PublicVisitorProcesses implements PlatformCheck {
                 .forEach(type -> problems.add(CheckProblem.warning(CATEGORY, location, "starts external job " + type
                     + ": every visitor is the one requester public-visitor, so the type's maxOpenPerRequester is one"
                     + " share for all visitors; limit the jobs by what the input carries (decision D100)")));
+            // Cancelling "the operator's own" jobs means any visitor's: one who knows another's job id cancels it.
+            definition.steps().stream()
+                .filter(step -> step.metadata() instanceof CancelExternalJob.Metadata<?> cancel
+                    && cancel.requestedBy() == null)
+                .flatMap(step -> ((CancelExternalJob.Metadata<?>) step.metadata()).jobTypes().stream())
+                .distinct()
+                .forEach(type -> problems.add(CheckProblem.warning(CATEGORY, location, "cancels external job " + type
+                    + ": every visitor is the one requester public-visitor, so any visitor may cancel any visitor's"
+                    + " job of the type; check a secret the input carries before cancelling (decision D100)")));
             if (definition.actsOn() != null) {
                 problems.add(CheckProblem.error(CATEGORY, location, "a publicVisitor() process acts on no row"
                     + " (actsOn): nobody signed in sees the console's row actions (decision D100)"));

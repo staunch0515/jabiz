@@ -95,7 +95,8 @@ class PublicVisitorProcessController {
                     Map.of())));
             }
             PublicVisitorCaller caller = new PublicVisitorCaller(definition.name());
-            RequestContext context = new RequestContext(caller.actorId(), base.tenantId(), base.locale(),
+            // No tenant, whatever the request carried: the visitor is nobody's (decision D100 item 2).
+            RequestContext context = new RequestContext(caller.actorId(), null, base.locale(),
                 base.requestId(), Set.of(), Set.of(caller.permission()));
             rateLimits.check(definition, context, http);
             long declared = http.getHeaders().getContentLength();
