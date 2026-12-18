@@ -60,8 +60,8 @@ describe.each(Object.keys(SHEETS) as (keyof typeof SHEETS)[])('the font stacks o
 })
 
 describe('the weights of the headings of the business site', () => {
-  it('are 600 in Chinese and Japanese, which every CJK font above has', () => {
+  it('are 800 in Chinese and Japanese, as B0 sets the headings (the fonts above fall back to their boldest)', () => {
     const css = readFileSync(SHEETS.biz.file, 'utf8')
-    expect(css).toMatch(/html:lang\(zh\) :is\(h1, h2, h3[^)]*\), html:lang\(ja\) :is\(h1, h2, h3[^)]*\) \{ font-weight: 600; \}/)
+    expect(css).toMatch(/html:lang\(zh\) :is\(h1, h2, h3[^)]*\), html:lang\(ja\) :is\(h1, h2, h3[^)]*\) \{ font-weight: 800; \}/)
   })
 })

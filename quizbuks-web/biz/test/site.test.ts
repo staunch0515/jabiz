@@ -3,7 +3,6 @@ import { ADSENSE_SRC, APP_INSTALLED, cameFromThisSite, loadAds, isModifiedClick,
   languageOfRegion, readStored, needsGuess, fetchRegion, rememberChoice, rememberGuess, rememberSignUpLanguage, STORAGE_KEY,
   SOURCE_KEY, guessByCountry, REGION_TIMEOUT_MS, REGION_GIVE_UP_MS,
   phoneWindow, PHONE_HEIGHT, PHONE_WIDTH } from '../src/assets/site.js'
-import { readTryQuizzes } from '../scripts/build.mjs'
 
 describe('paths under the base', () => {
   it('parses the language and the page', () => {
@@ -318,17 +317,6 @@ describe('following the site’s own links', () => {
     expect(cameFromThisSite('https://www.google.com/', 'https://quizbuks.com')).toBe(false)
     expect(cameFromThisSite('', 'https://quizbuks.com')).toBe(false)
     expect(cameFromThisSite('not a url', 'https://quizbuks.com')).toBe(false)
-  })
-})
-
-describe('the try-it quizzes file', () => {
-  it('accepts https links and images under public/, rejects anything else', () => {
-    expect(readTryQuizzes('{"en":{"url":"","qr":""},"zh":{"url":"https://quizbuks.com/taker/p/abc","qr":"qr-zh.png"},"ja":{}}').zh.qr)
-      .toBe('qr-zh.png')
-    expect(() => readTryQuizzes('{"en":{"url":"javascript:alert(1)","qr":""}}')).toThrow(/en.url/)
-    expect(() => readTryQuizzes('{"en":{"url":"http://quizbuks.com/x","qr":""}}')).toThrow(/en.url/)
-    expect(() => readTryQuizzes('{"en":{"url":"","qr":"../secret.png"}}')).toThrow(/en.qr/)
-    expect(() => readTryQuizzes('{"en":{"url":"","qr":"qr.txt"}}')).toThrow(/en.qr/)
   })
 })
 

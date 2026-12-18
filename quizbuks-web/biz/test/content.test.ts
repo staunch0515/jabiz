@@ -1,16 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { BRAND } from '../src/brand.mjs'
 import { LANGUAGES, PAGES, contentOf } from '../src/content/index.mjs'
-import { renderPage, pagePath } from '../src/templates/page.mjs'
+import { NAV, pagePath, renderPage, renderRedirect } from '../src/templates/page.mjs'
+import { LEGAL_KINDS, REDIRECTS } from '../src/templates/paths.mjs'
 
-/** Every key path of an object, arrays by length. */
+/*
+ * The business site against the /biz/ prototype (canvas 34afa87b, version 1797605129-c752): the boards' texts, order
+ * and rules (B0) are the contract (quizbuks-web/CLAUDE.md, "已确认的原型是约定"). Chinese follows the boards word for
+ * word; Japanese and English have the same structure.
+ */
+const assets = { css: '/biz/assets/site-x.css', js: '/biz/assets/site-x.js' }
+const siteUrl = 'https://quizbuks.com'
+const base = '/biz/'
+const render = (language: string, page: string) => renderPage({ language, page, content: contentOf(language), base, siteUrl, assets })
+const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+
+/** Every key path of an object, arrays by length, functions as leaves. */
 function shape(value: unknown, prefix = ''): string[] {
-  if (Array.isArray(value)) {
-    return [`${prefix}[${value.length}]`, ...value.flatMap((item, i) => shape(item, `${prefix}[${i}]`))]
-  }
-  if (value && typeof value === 'object') {
-    return Object.entries(value).flatMap(([key, child]) => shape(child, prefix ? `${prefix}.${key}` : key))
-  }
-  return [prefix]
+  if (Array.isArray(value)) return [`${prefix}[${value.length}]`, ...value.flatMap((item, i) => shape(item, `${prefix}[${i}]`))]
+  if (typeof value === 'function') return [`${prefix}()`]
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([key, child]) => shape(child, prefix ? `${prefix}.${key}` : key))
+  return [`${prefix}:${typeof value}`]
 }
 
 describe('the three languages', () => {
@@ -20,161 +33,259 @@ describe('the three languages', () => {
     expect(ja).toEqual(en)
   })
 
-  it('name the contact address once per language and the same one', () => {
+  it('name the product by the brand profile, never by a written name (Q61)', () => {
     for (const language of LANGUAGES) {
-      expect(contentOf(language).contact.email.address).toBe('quizbuks@gmail.com')
+      const html = render(language, 'home')
+      expect(html).toContain(`<span>${BRAND.names[language as 'en']}</span>`)
+      expect(JSON.stringify(contentOf(language))).not.toContain('{brand}')
     }
   })
 })
 
-describe('the rendered pages', () => {
-  const assets = { css: '/biz/assets/site-x.css', js: '/biz/assets/site-x.js' }
-  const siteUrl = 'https://quizbuks.com'
-  const tryQuizzes = { en: { url: '', qr: '' }, zh: { url: 'https://quizbuks.com/taker/p/abc', qr: 'qr-zh.png' },
-    ja: { url: '', qr: '' } }
-
-  it('render every page of every language with its language, alternates and no inline script', () => {
+describe('every page', () => {
+  it('has its language, absolute alternates, the head script, the AdSense tag and no inline script', () => {
     for (const language of LANGUAGES) {
       for (const page of PAGES) {
-        const html = renderPage({ language, page, content: contentOf(language), base: '/biz/', tryQuizzes, assets, siteUrl })
+        const html = render(language, page)
         expect(html).toContain(`<html lang="${{ en: 'en', zh: 'zh-Hans', ja: 'ja' }[language]}" data-base="/biz/" data-page="${page}" data-language="${language}"`)
-        // Search engines want absolute canonical and alternate links.
-        expect(html).toContain(`hreflang="x-default" href="${siteUrl}${pagePath('en', page, '/biz/')}"`)
-        expect(html).toContain(`<link rel="canonical" href="${siteUrl}${pagePath(language, page, '/biz/')}" />`)
-        // A classic script in the head: the language redirect runs before the page is painted.
+        expect(html).toContain(`hreflang="x-default" href="${siteUrl}${pagePath('en', page, base)}"`)
+        expect(html).toContain(`<link rel="canonical" href="${siteUrl}${pagePath(language, page, base)}" />`)
         expect(html).toContain(`<script src="${assets.js}"></script>`)
-        // Google AdSense: the account's tag (the loader comes from site.js).
         expect(html).toContain('<meta name="google-adsense-account" content="ca-pub-8399814237019515" />')
-        expect(html).not.toMatch(/<script>[^<]/)
-        expect(html.replace(/ style="--w:\d+%"/g, '')).not.toMatch(/ style="/)
+        // Scripts only from this origin (the CSP): the one inline block is JSON data, never run.
+        expect(html.match(/<script(?![^>]*(src=|type="application\/json"))/g)).toBeNull()
         expect(html).not.toMatch(/ on[a-z]+="/)
-        expect(html).toContain('data-signup="taker"')
-        expect(html).toContain('data-signup="sponsor"')
+        expect(html).not.toMatch(/javascript:/i)
         expect(html.match(/<h1[ >]/g)).toHaveLength(1)
+        // Both sign-ins in the header: the taker's opens the phone-sized window, the sponsor's a new tab.
+        expect(html).toContain('href="/taker/login" data-signup="taker"')
+        expect(html).toContain('href="/sponsor/login" data-signup="sponsor" target="_blank" rel="noopener"')
+        // The AI consultation (B11) is its own package: only its hidden mount point here.
+        expect(html).toContain('<div class="ai-slot" data-ai-slot hidden></div>')
       }
     }
   })
 
-  it('link into the app with no language: it follows the visitor\'s interface language (rule of 2026-12-14)', () => {
-    const ja = renderPage({ language: 'ja', page: 'home', content: contentOf('ja'), base: '/biz/', tryQuizzes, assets, siteUrl })
-    expect(ja).toContain('href="/taker/login"')
-    // Signing up is the app's sign-in page's one "continue" (Q113f-2): "start answering" leads there too.
-    expect(ja).toMatch(/href="\/taker\/login" data-signup="taker"/)
-    expect(ja).not.toContain('/taker/signup')
-    expect(ja).toContain('href="https://quizbuks.com/taker/p/abc"')
-    expect(ja).not.toMatch(/[?&]lang=/)
-  })
-
-  it('carry the wordmark, and the drawings only as decoration (Q32)', () => {
-    const home = renderPage({ language: 'en', page: 'home', content: contentOf('en'), base: '/biz/', tryQuizzes, assets, siteUrl })
-    // The header and the footer: the coin beside the name, no image file.
-    expect(home.match(/<a class="brand" href="\/biz\/"><svg class="coin"/g)).toHaveLength(2)
-    expect(home).not.toContain('icon-192.png" alt=""')
-    // The four steps and the hero carry a drawing each; every drawing is hidden from assistive technology.
-    expect(home.match(/<svg class="art"/g)).toHaveLength(5)
-    // The knowledge map beside its band (Q95).
-    expect(home.match(/<svg class="band-art"/g)).toHaveLength(1)
-    expect(home).not.toMatch(/<svg class="(art|band-art|hero-art|coin)"(?![^>]*aria-hidden="true")/)
-    for (const page of ['maps', 'sponsors', 'takers', 'surveys'] as const) {
-      const html = renderPage({ language: 'ja', page, content: contentOf('ja'), base: '/biz/', tryQuizzes, assets, siteUrl })
-      expect(html.match(/<svg class="hero-art"/g)).toHaveLength(1)
-    }
-    const pricing = renderPage({ language: 'zh', page: 'pricing', content: contentOf('zh'), base: '/biz/', tryQuizzes, assets, siteUrl })
-    expect(pricing).not.toContain('class="hero-art"')
-  })
-
-  it('offer both sign-ins in the header and the footer of every language (Q34)', () => {
-    for (const language of LANGUAGES) {
-      const content = contentOf(language)
-      const html = renderPage({ language, page: 'home', content, base: '/biz/', tryQuizzes, assets, siteUrl })
-      // The taker's opens the phone-sized window, the merchant's a new tab, as the sign-ups do.
-      // Two sign-ins and, since Q113f-2 (signing up is the sign-in page's "continue"), the two "start answering".
-      expect(html.match(/href="\/taker\/login" data-signup="taker"/g)).toHaveLength(4)
-      expect(html.match(/href="\/sponsor\/login" data-signup="sponsor" target="_blank" rel="noopener"/g)).toHaveLength(2)
-      expect(html).toContain(content.signIn.taker)
-      expect(html).toContain(content.signIn.sponsor)
-    }
-  })
-
-  it('escape the content and link the languages to the same page', () => {
-    const content = structuredClone(contentOf('en'))
-    content.home.title = 'Fish & <chips>'
-    const html = renderPage({ language: 'en', page: 'home', content, base: '/biz/', tryQuizzes, assets, siteUrl })
-    expect(html).toContain('Fish &amp; &lt;chips&gt;')
-    const pricing = renderPage({ language: 'zh', page: 'pricing', content: contentOf('zh'), base: '/biz/', tryQuizzes,
-      assets, siteUrl })
-    expect(pricing).toContain('href="/biz/pricing/" lang="en" hreflang="en" data-lang="en"')
-    expect(pricing).toContain('href="/biz/ja/pricing/" lang="ja" hreflang="ja" data-lang="ja"')
-    // The fees page's "talk to us" goes to the contact page of the same language under the base, not a hard-coded path.
-    expect(pricing).toContain('href="/biz/zh/contact/">联系我们</a>')
-    expect(pricing).not.toContain('href="/biz/contact/"')
-  })
-
-  it('offer the languages as a drop-down named by the current one (Q41)', () => {
-    const html = renderPage({ language: 'ja', page: 'pricing', content: contentOf('ja'), base: '/biz/', tryQuizzes,
-      assets, siteUrl })
-    const menu = html.slice(html.indexOf('<details class="lang"'), html.indexOf('</details>'))
-    expect(menu).toContain(`aria-label="${contentOf('ja').languageLabel}: 日本語"`)
-    // All three as links in the list; the current one marked, the others the alternates the switch remembers.
-    expect(menu.match(/<li>/g)).toHaveLength(3)
-    expect(menu).toContain('href="/biz/ja/pricing/" lang="ja" aria-current="true">日本語</a>')
-    expect(menu).toContain('href="/biz/pricing/" lang="en" hreflang="en" data-lang="en">English</a>')
-    expect(menu).toContain('href="/biz/zh/pricing/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh">中文</a>')
-  })
-
-  it('name sponsors, not merchants, and offer neither plans, commissions nor what the first launch does not have (Q95)', () => {
+  it('has the header of B7: seven sections in order, then only the sign-in', () => {
+    const zh = contentOf('zh')
+    expect(NAV.map((key) => zh.nav[key as keyof typeof zh.nav])).toEqual(['首页', '学者', '发起方', '案例', '体系', '费用', '合作'])
     for (const language of LANGUAGES) {
       for (const page of PAGES) {
-        const html = renderPage({ language, page, content: contentOf(language), base: '/biz/', tryQuizzes, assets, siteUrl })
-        // F-F5: the side that publishes is 发起方 / 主催者 / Sponsor; F-F5b: none of its parts is a 后台 / 管理画面.
-        expect(html).not.toMatch(/商户|商家|スポンサー|加盟店|[Mm]erchant|后台|管理画面|[Ss]ponsor console/)
-        expect(html).not.toContain('/merchants/')
-        expect(html).not.toMatch(/20%|5%|¥9,800|¥49,800/)
-        // Only what the first launch has (Q94): no Kudos, no features announced for later.
-        expect(html).not.toMatch(/学分|Kudos|クドス|按天数|for a number of days|下一场|next challenge/)
+        const html = render(language, page)
+        const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'))
+        const nav = [...header.matchAll(/<a class="nv" href="([^"]+)"/g)].map((m) => m[1])
+        expect(nav).toEqual(NAV.map((key) => pagePath(language, key, base)))
+        // No language switch and no "become a sponsor" in the header or its menu (B7).
+        expect(header).not.toContain('data-lang')
+        expect(header).not.toContain('#become')
+        expect(header.match(/aria-current="page"/g)?.length ?? 0).toBe(NAV.includes(page) ? 2 : 0)
       }
     }
   })
 
-  it('show the try-it quiz as a button and a QR code when given, a placeholder otherwise', () => {
-    const html = renderPage({ language: 'en', page: 'home', content: contentOf('en'), base: '/biz/', tryQuizzes, assets, siteUrl })
-    expect(html).toContain('href="https://quizbuks.com/taker/p/abc"')
-    expect(html).toContain('src="/biz/qr-zh.png"')
-    expect(html.match(/QR code coming soon/g)!.length).toBeGreaterThanOrEqual(2)
-    expect(html).toContain('Coming soon')
+  it('has the site\'s only language switch in the footer, the current language marked', () => {
+    for (const language of LANGUAGES) {
+      const html = render(language, 'pricing')
+      expect(html.match(/data-testid="language-switch"/g)).toHaveLength(1)
+      const footer = html.slice(html.indexOf('<footer'))
+      expect(footer).toContain('data-testid="language-switch"')
+      for (const other of LANGUAGES.filter((l) => l !== language)) {
+        expect(footer).toContain(`href="${pagePath(other, 'pricing', base)}" lang="${{ en: 'en', zh: 'zh-Hans', ja: 'ja' }[other]}" hreflang=`)
+      }
+      expect(footer).toMatch(new RegExp(`href="${pagePath(language, 'pricing', base)}" lang="[^"]+" aria-current="true"`))
+    }
+  })
+
+  it('has the footer of B7: product, partners, sign-in and the six legal texts under /biz/legal/', () => {
+    const html = render('zh', 'home')
+    const footer = text(html.slice(html.indexOf('<footer')))
+    expect(footer).toContain('把广告做成值得学的知识，支持中文、日文与英文。')
+    expect(footer).toMatch(/产品 学者 发起方 案例 体系 费用 调查问卷 合作 运营商 联系我们 登录 学者 发起方 法律 学者条款 发起方条款 隐私政策 特定商取引法标示 有奖活动规则 AI 使用说明/)
+    expect(footer).toContain(`© 2026 ${BRAND.names.zh}`)
+    const legal = [...html.matchAll(/href="(\/biz\/zh\/legal\/[a-z-]+\/)"/g)].map((m) => m[1])
+    expect(legal).toEqual(Object.keys(LEGAL_KINDS).map((slug) => `/biz/zh/legal/${slug}/`))
+    expect(html).toContain('href="/biz/zh/sponsors/#surveys"')
+    // The app's own legal pages are where the consoles point: the site never links them.
+    expect(html).not.toContain('/taker/legal/')
   })
 })
 
-/**
- * Free is for Takers only; Sponsors pay the distribution, audience rule and exposure fees from the first launch
- * (2026-12-13, launch audit A-01). No language may say everything is free again.
- */
-describe('the fees', () => {
-  const assets = { css: '/biz/assets/site-x.css', js: '/biz/assets/site-x.js' }
-  const siteUrl = 'https://quizbuks.com'
-  const tryQuizzes = { en: { url: '', qr: '' }, zh: { url: '', qr: '' }, ja: { url: '', qr: '' } }
-  const FEES = {
-    en: ['Distribution fee', 'Audience rule fee', 'Exposure fee'],
-    zh: ['配送费', '受众规则费', '曝光费'],
-    ja: ['配信料', '対象者ルール料', '露出料'],
-  } as const
+describe('the action band (B7)', () => {
+  const band = (html: string) => {
+    const at = html.indexOf('data-testid="action-band"')
+    return at < 0 ? null : text(html.slice(at, html.indexOf('</section>', at)))
+  }
 
-  it('are the three Sponsor fees on the fees page, and Takers are free', () => {
+  it('says the same everywhere, with its page variants', () => {
+    const zh = (page: string) => band(render('zh', page))
+    const common = '从一份知识问答开始 先在手机上答「怎样成为发起方」，合格即送 1000 学分（用于平台费），再到电脑上做你的第一份知识问答。没有月费。'
+    for (const page of ['home', 'maps', 'pricing']) expect(zh(page)).toContain(`${common} 成为发起方 联系我们`)
+    // The sponsors page has the "become" section itself: only "contact us".
+    expect(zh('sponsors')).toContain(`${common} 联系我们`)
+    expect(zh('sponsors')).not.toContain('成为发起方 联系我们')
+    expect(zh('contact')).toContain(`${common} 成为发起方`)
+    expect(zh('takers')).toContain('看一段视频，开始挑战 在手机上打开，或在电脑上以手机大小的窗口打开。答题免费。 开始挑战')
+    expect(zh('partners')).toContain('想代理一个地区 告诉我们你的公司和地区，我们会联系你。 联系我们')
+    expect(zh('cases')).toContain('你的产品，也有值得学的地方 先在手机上答「怎样成为发起方」，合格即送 1000 学分（用于平台费），再到电脑上做你的第一份知识问答。 成为发起方 联系我们')
+    for (const slug of Object.keys(LEGAL_KINDS)) expect(zh(`legal-${slug}`)).toBeNull()
+    expect(render('zh', 'home')).toContain('href="/biz/zh/sponsors/#become"')
+  })
+})
+
+describe('the boards', () => {
+  it('B1: the home page in its order', () => {
+    const page = text(render('zh', 'home'))
+    const order = ['广告 就是知识', '广告费不浪费', '学懂了更想买', '成为发起方', '看案例', '学者答题免费，在浏览器里就能用。',
+      `1 分钟看懂${BRAND.names.zh}`, '学者能做什么', '发起方能做什么', '同样的广告费，花在看懂的人身上', '卖什么', '看的人得到', '买过之后',
+      '你看到的数据', '怎么做', '做一份知识问答', '学者学懂、答对', '到店或电子领奖', '用在哪里', '看全部 56 个案例', '奖励只给你想找的人',
+      '自定义项目', '地区、语言、层级、邀请名单', '只看人数，不看个人', '先送你学分，试一试', '赠送 1000 学分', '再赠送 5000 学分',
+      '对学者：看一段视频，答几道题，得到奖励', '了解学者', '从一份知识问答开始']
+    let at = 0
+    for (const words of order) {
+      const next = page.indexOf(words, at)
+      expect(next, words).toBeGreaterThanOrEqual(0)
+      at = next
+    }
+    // The headline is one line (88 / 52), its second half in the primary colour.
+    expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>就是知识</em></h1>')
+    // The section of the AI consultation is a hidden mount point until B11 ships.
+    expect(render('zh', 'home')).toContain('data-ai-home hidden')
+  })
+
+  it('B1c: the introduction is a cover only until the videos are filmed (no play button)', () => {
     for (const language of LANGUAGES) {
-      const html = renderPage({ language, page: 'pricing', content: contentOf(language), base: '/biz/', tryQuizzes,
-        assets, siteUrl })
-      for (const fee of FEES[language as keyof typeof FEES]) {
-        expect(html).toContain(`<h3>${fee}</h3>`)
-      }
-      expect(contentOf(language).pricing.fees.cards).toHaveLength(3)
-      expect(html).toContain('href="/taker/legal/commerce"')
+      const html = render(language, 'home')
+      expect(html).toContain('id="intro"')
+      expect(html).not.toContain('data-video-play')
     }
   })
 
-  it('are never said to be nothing for Sponsors', () => {
-    const everythingFree = /全部免费|不向发起方收取任何|现在免费|現在はすべて無料|現在は無料|for now|no card|カード登録/i
+  it('B2: the sponsors page has #surveys and #become with five steps and the gift', () => {
+    const html = render('zh', 'sponsors')
+    expect(html).toContain('id="surveys"')
+    expect(html).toContain('id="become"')
+    const become = text(html.slice(html.indexOf('id="become"')))
+    for (const step of ['扫运营商的码', '看官方视频、答题合格', '注册发起方账号', '提交资料，运营商审核', '出题、发布']) expect(become).toContain(step)
+    expect(become).toContain('成为发起方 赠送 1000 学分 企业认证后 再赠送 5000 学分')
+    // The step's button opens the Sponsor app (whose own entry explains becoming a sponsor).
+    expect(html).toMatch(/href="\/sponsor\/become-sponsor" data-signup="sponsor"/)
+  })
+
+  it('B4: the takers page has the sign-in video section, its cover marked as not yet filmed', () => {
+    const html = render('zh', 'takers')
+    expect(html).toContain('id="sign-in"')
+    const section = text(html.slice(html.indexOf('id="sign-in"'), html.indexOf('</section>', html.indexOf('id="sign-in"'))))
+    expect(section).toContain('视频待拍摄')
+    expect(section).toContain('一分钟学会 注册和登录')
+    expect(section.match(/用邮箱继续|也可以用 Google、Facebook、LINE|地址已注册过，会直接登录|在别的设备上打开链接|密码可设可不设|放到手机桌面|登录后会保持登录/g)).toHaveLength(7)
+  })
+
+  it('B5: the three platform fees in every language, takers free, the notice under /biz/legal/', () => {
+    const FEES = { en: ['Distribution fee', 'Audience rule fee', 'Exposure fee'], zh: ['配送费', '受众规则费', '曝光费'], ja: ['配信料', '対象者ルール料', '露出料'] } as const
     for (const language of LANGUAGES) {
-      expect(JSON.stringify(contentOf(language))).not.toMatch(everythingFree)
+      const html = render(language, 'pricing')
+      for (const fee of FEES[language as keyof typeof FEES]) expect(html).toContain(`<h3 class="h3">${fee}</h3>`)
+      expect(html).toContain(`href="${pagePath(language, 'legal-commerce', base)}"`)
+    }
+    const everythingFree = /全部免费|不向发起方收取任何|现在免费|現在はすべて無料|現在は無料|for now|no card|カード登録/i
+    for (const language of LANGUAGES) expect(JSON.stringify(contentOf(language))).not.toMatch(everythingFree)
+  })
+
+  it('B8: the contact address comes from the brand profile', () => {
+    for (const language of LANGUAGES) {
+      const html = render(language, 'contact')
+      expect(html).toContain(`href="mailto:${BRAND.supportEmail}"`)
+      expect(html).toContain('href="/taker/help"')
+    }
+  })
+
+  it('B10: 56 cases in 10 groups, the same counts on the home page and in every language', () => {
+    const counts = [13, 11, 5, 4, 4, 5, 3, 4, 3, 4]
+    const zh = contentOf('zh').cases.groups
+    expect(zh.map((g: { title: string }) => g.title)).toEqual(['难懂的好产品', '等待的时间', '买过之后', '体验树与路径', '认证与证书', '团队培训与检查', '招聘时出示证书', '调查问卷', '让懂的人带朋友来', '本地与活动'])
+    for (const language of LANGUAGES) {
+      const groups = contentOf(language).cases.groups as { id: string, items: unknown[] }[]
+      expect(groups.map((g) => g.items.length)).toEqual(counts)
+      const html = render(language, 'cases')
+      for (const g of groups) expect(html).toContain(`id="${g.id}"`)
+      expect(html.match(/class="card case"/g)).toHaveLength(56)
+      expect(render(language, 'home')).toContain(`href="${pagePath(language, 'cases', base)}#hard"`)
+    }
+    expect(text(render('zh', 'cases'))).toContain('难懂的好产品 · 13 等待的时间 · 11 买过之后 · 5 体验树与路径 · 4 认证与证书 · 4 团队培训与检查 · 5 招聘时出示证书 · 3 调查问卷 · 4 让懂的人带朋友来 · 3 本地与活动 · 4')
+    expect(text(render('zh', 'home'))).toMatch(/难懂的好产品 相机与镜头、客制化键盘与外设、家电与智能家居…… 13 种用法/)
+  })
+
+  it('B9: the legal pages read the published text, with nothing of it written in the site', () => {
+    for (const language of LANGUAGES) {
+      for (const [slug, kind] of Object.entries(LEGAL_KINDS)) {
+        const html = render(language, `legal-${slug}`)
+        expect(html).toContain(`data-legal="${kind}" data-language="${language}"`)
+        expect(html).toContain('data-legal-body')
+      }
+    }
+    const labels = render('zh', 'legal-terms').match(/data-legal-labels="">(.*?)<\/script>|data-legal-labels>(.*?)<\/script>/)!
+    const parsed = JSON.parse(labels[1] ?? labels[2])
+    expect(parsed.unpublished).toBe('尚未发布')
+    expect(parsed.governing).toBe('本文以日文版为准，仅供参考')
+  })
+})
+
+describe('the rules of B0', () => {
+  /** The visible texts of the headings and buttons of a page. */
+  function labels(html: string): string[] {
+    const found: string[] = []
+    for (const m of html.matchAll(/<(h[1-3])[^>]*>([\s\S]*?)<\/\1>/g)) found.push(text(m[2]).trim())
+    for (const m of html.matchAll(/<a class="btn[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) found.push(text(m[1]).trim())
+    for (const m of html.matchAll(/<b class="h3">([\s\S]*?)<\/b>/g)) found.push(text(m[1]).trim())
+    return found.filter(Boolean)
+  }
+
+  it('titles and buttons end without punctuation (FAQ questions excepted)', () => {
+    for (const language of LANGUAGES) {
+      for (const page of PAGES) {
+        for (const label of labels(render(language, page))) expect(label, `${language} ${page}`).not.toMatch(/[。．.!！]$/)
+      }
+    }
+  })
+
+  it('never says 1 Kudos is ¥1, customers or stores', () => {
+    for (const language of LANGUAGES) {
+      for (const page of PAGES) {
+        const html = text(render(language, page))
+        expect(html).not.toMatch(/1\s*(学分|クドス|Kudos)\s*[=＝]\s*[¥￥]\s*1/)
+        expect(html).not.toMatch(/顾客|门店|顧客|お客様|\bcustomers?\b/i)
+        // F-F5 / F-F5b: sponsors, not merchants; no part of the product is a "back office".
+        expect(html).not.toMatch(/商户|商家|スポンサー|加盟店|[Mm]erchant|后台|管理画面|[Ss]ponsor console/)
+      }
+    }
+  })
+
+  it('has no eyebrows and no big-number bands', () => {
+    for (const page of PAGES) {
+      const html = render('zh', page)
+      expect(html).not.toMatch(/class="[^"]*(eyebrow|stat-value|stats-band)/)
+    }
+  })
+
+  it('changes only colours on hover: no movement, scaling or deeper shadow', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
+    const hovers = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)]
+    expect(hovers.length).toBeGreaterThan(10)
+    for (const [, selector, body] of hovers) expect(body, selector).not.toMatch(/transform|translate|scale|box-shadow|margin|top:|left:/)
+  })
+})
+
+describe('the old addresses (B-page list)', () => {
+  it('send the visitor on, in every language, with no script', () => {
+    expect(REDIRECTS['surveys/']).toEqual(['sponsors', '#surveys'])
+    expect(REDIRECTS['use-cases/']).toEqual(['cases', ''])
+    for (const language of LANGUAGES) {
+      const to = `${pagePath(language, 'sponsors', base)}#surveys`
+      const html = renderRedirect({ language, to, content: contentOf(language), siteUrl })
+      expect(html).toContain(`<meta http-equiv="refresh" content="0; url=${to}" />`)
+      expect(html).toContain('<meta name="robots" content="noindex" />')
+      expect(html).toContain(`<a href="${to}">`)
+      expect(html).not.toContain('<script')
     }
   })
 })
