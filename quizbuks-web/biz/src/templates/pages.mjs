@@ -1,0 +1,323 @@
+// The body of each page, board by board (B1–B6, B8–B10 of the prototype), over the language's content. Each
+// returns `{ main, band }`: the page's sections and its action band (B7; none on the legal pages).
+
+import { BRAND } from '../brand.mjs'
+import { LEGAL_KINDS, pagePath } from './paths.mjs'
+import {
+  BLOCK, SH_FLOAT, bigTree, browser, device, feedScreen, fit, floatAt, heroVisual, mark, officialScreen, onBlock, opsScreen,
+  quizScreen, resultScreen, scanScreen, sdev, shortsScreen, spEditor, spPublish, spReview, spSignUp, spStats, spToday,
+  statCard, treeScreen, verifyCard, videoCover,
+} from './mocks.mjs'
+import {
+  bullets, button, buttons, card, chip, esc, faq, flow, giftCard, grid, h2, headBlock, hero, ic, note, p, section,
+  split, stack, tile, titled,
+} from './ui.mjs'
+
+
+/** The groups of cases and their counts, for the home page's cards and the cases page (one source). */
+export function caseCounts(cases) {
+  return Object.fromEntries(cases.groups.map((g) => [g.id, g.items.length]))
+}
+
+const path = (ctx, page, hash = '') => `${pagePath(ctx.language, page, ctx.base)}${hash}`
+
+const name = (ctx) => BRAND.names[ctx.language]
+const fill = (text, ctx) => String(text).replaceAll('{brand}', name(ctx))
+
+/** The default action band (home, maps, pricing, contact, cases): become a sponsor, or write to us. */
+function band(ctx, overrides = {}) {
+  const b = ctx.content.band
+  return {
+    title: b.title, text: b.text,
+    primary: { label: b.become, href: path(ctx, 'sponsors', '#become') },
+    secondary: { label: b.contact, href: path(ctx, 'contact') },
+    ...overrides,
+  }
+}
+
+// ------------------------------------------------------------------ B1 home
+
+function home(ctx) {
+  const { content: c } = ctx
+  const h = c.home
+  const m = c.mock
+  const screens = [
+    { html: quizScreen(m), label: m.labels.quiz },
+    { html: shortsScreen(m), dark: true, label: m.labels.shorts },
+    { html: resultScreen(m), label: m.labels.result },
+  ]
+  const visual = heroVisual(screens, { label: m.labels.hero,
+    chips: [floatAt.chip(chip(m.shorts.reward, true)), floatAt.stat(statCard(m))] })
+  const leadHtml = `<p class="lead">${h.points.map(([a, b]) => `<b>${esc(a)}</b>${esc(b)}`).join('<br>')}</p>`
+  const s1 = hero({ title: h.title, titleCls: 'one', leadHtml,
+    btns: buttons(button(h.become, path(ctx, 'sponsors', '#become')), button(h.cases, path(ctx, 'cases'), { kind: 's' })),
+    extra: note(h.heroNote), visual })
+  const ai = '<section class="sec t-white ai-home" data-ai-home hidden></section>'
+  const s2 = intro(ctx)
+  const t = h.compare
+  const table = `<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">${esc(t.corner)}</span></th><th scope="col">${esc(t.cols[0])}</th><th scope="col" class="us">${esc(fill(t.cols[1], ctx))}</th></tr></thead><tbody>${t.rows.map(([a, b, d]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td class="us">${esc(d)}</td></tr>`).join('')}</tbody></table></div>`
+  const brandCol = fill(t.cols[1], ctx)
+  const cards = `<div class="cmp-cards">${t.rows.map(([a, b, d]) => `<div class="card"><b class="h3">${esc(a)}</b><dl><div><dt>${esc(t.cols[0])}</dt><dd>${esc(b)}</dd></div><div class="us"><dt>${esc(brandCol)}</dt><dd>${esc(d)}</dd></div></dl></div>`).join('')}</div>`
+  const s3 = section(titled(t.title, `<div class="only-wide">${table}</div><div class="only-narrow">${cards}</div>`, t.text), 'white')
+  const how = h.how
+  const pics = [
+    `<div class="fpic"><div class="fshot"><div>${browser(spEditor(m, name(ctx)), { w: 620, label: m.labels.editor, addr: m.addrSponsor(name(ctx)) })}</div></div></div>`,
+    `<div class="fpic top">${sdev(quizScreen(m), 0.5, { label: m.labels.quiz })}</div>`,
+    `<div class="fpic top">${sdev(resultScreen(m), 0.5, { label: m.labels.result })}</div>`,
+  ]
+  const s4 = section(titled(how.title, flow(how.steps.map(([title, text], k) => ({ num: k + 1, title, text })), { pics })), 'warm')
+  const counts = caseCounts(c.cases)
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const use = h.use
+  const useCards = use.groups.map((id) => {
+    const g = c.cases.groups.find((x) => x.id === id)
+    return `<a class="card link" href="${path(ctx, 'cases', `#${g.id}`)}"><span class="ct">${tile({ icon: g.icon })}<span class="h3">${esc(g.title)}</span></span><span class="b">${esc(use.list(g.items.slice(0, 3).map(([t]) => t)))}</span><span class="n">${esc(use.count(counts[g.id]))}</span></a>`
+  })
+  const s5 = section(stack([headBlock(use.title, use.text), grid(useCards, 4),
+    buttons(button(use.all(total), path(ctx, 'cases'), { kind: 's', right: 'arrow' }))]), 'mint')
+  const mt = h.match
+  const s6 = section(titled(mt.title, grid(mt.cards.map(([icon, title, text]) => card({ title, text, icon })), 3), mt.text), 'white')
+  const gf = h.gift
+  const s7 = section(split(headBlock(gf.title, gf.text), giftCard(c.gift), { cls: 'gift-split' }), 'warm')
+  const tk = h.takers
+  const s8 = section(`<div class="strip">${headBlock(tk.title, tk.text)}${buttons(button(tk.more, path(ctx, 'takers'), { kind: 's', right: 'arrow' }))}</div>`, 'mint')
+  return { main: s1 + ai + s2 + s3 + s4 + s5 + s6 + s7 + s8, band: band(ctx) }
+}
+
+/** B1c: the 1-minute introduction (deep section); played in the page when the language's video exists. */
+function intro(ctx) {
+  const { content: c } = ctx
+  const i = c.home.intro
+  const src = ctx.videos?.intro?.[ctx.language] ?? null
+  const cover = (w, h, big) => videoCover({ title: fill(i.coverTitle, ctx), duration: '1:00', captions: i.captions,
+    brandName: name(ctx), w, h, big, playLabel: fill(i.play, ctx), playable: Boolean(src) })
+  const coverBox = `<div class="intro-cover"${src ? ` data-video="${esc(src)}"` : ''}><div class="only-wide">${cover(720, 405, true)}</div><div class="only-narrow">${cover(342, 192, false)}</div></div>`
+  const cards = i.cards.map(([icon, title, text]) => card({ title, text, icon })).join('')
+  return section(stack([h2(fill(i.title, ctx)), `<div class="intro">${coverBox}<div class="st st-24 intro-cards">${cards}</div></div>`,
+    note(src ? `${i.note} ${i.notePlay}` : i.note)]), 'deep', { id: 'intro' })
+}
+
+// ------------------------------------------------------------------ B2 sponsors
+
+function sponsors(ctx) {
+  const { content: c } = ctx
+  const s = c.sponsors
+  const m = c.mock
+  const N = name(ctx)
+  const addr = m.addrSponsor(N)
+  const today = browser(spToday(m, N), { w: 540, label: m.labels.today, addr })
+  const visual = `<div class="only-wide" style="position:relative;width:600px;height:520px;flex:none">
+<div style="position:absolute;left:40px;top:40px;width:560px;height:440px;border-radius:48px;background:${BLOCK}"></div>
+<div style="position:absolute;left:0;top:80px">${today}</div>
+<div style="position:absolute;left:432px;top:150px;z-index:3">${sdev(resultScreen(m), 0.56, { label: m.labels.result })}</div></div>
+<div class="only-narrow">${onBlock(fit(today, 540, 318))}</div>`
+  const s1 = hero({ title: s.title, text: s.lead,
+    btns: buttons(button(s.become, '#become'), button(s.fees, path(ctx, 'pricing'), { kind: 's' })), visual })
+  const feat = (f, pic, flip, tone) => section(split(stack([headBlock(f.title, f.text), bullets(f.points)]), pic, { flip }), tone)
+  const s2 = feat(s.editor, fit(browser(spEditor(m, N), { w: 620, label: m.labels.editor, addr }), 620), false, 'white')
+  const s3 = feat(s.publish, fit(browser(spPublish(m, N), { w: 560, label: m.labels.publish, addr }), 560), true, 'mint')
+  const [maps, prizes, data] = s.more3
+  const s4 = section(split(stack([
+    card({ title: maps[0], text: maps[1], icon: 'spark', extra: buttons(button(maps[2], path(ctx, 'maps'), { kind: 's' })) }),
+    card({ title: prizes[0], text: prizes[1], icon: 'store' }),
+    card({ title: data[0], text: data[1], icon: 'chart' })], '24'),
+  fit(browser(spStats(m, N), { w: 640, label: m.labels.stats, addr }), 640)), 'deep')
+  const s5 = section(titled(s.also.title, grid(s.also.cards.map(([icon, title, text]) => card({ title, text, icon })), 2)), 'warm')
+  const v = s.surveys
+  const svCards = grid(v.cards.map(([icon, title, text], k) => card({ title, text, icon, gold: k === 2 })), 3)
+  const svTwo = grid(v.two.map(([icon, title, text, points]) => card({ title, text, icon, extra: bullets(points) })), 2)
+  const s6 = section(stack([headBlock(v.title, v.text, { id: 'surveys-title' }), svCards, svTwo, buttons(button(s.become, '#become'))]), 'mint', { id: 'surveys' })
+  const b = s.become2
+  const box = (inner, top = false) => `<div class="bpic${top ? ' top' : ''}">${inner}</div>`
+  const web = (inner, label) => `<div class="bweb"><div class="bweb-in">${browser(inner, { w: 520, label, addr })}</div></div>`
+  const pics = [box(sdev(scanScreen(m), 0.4, { dark: true, label: m.labels.scan }), true),
+    box(sdev(officialScreen(m), 0.4, { dark: true, label: m.labels.official }), true),
+    box(web(spSignUp(m, N), m.labels.signup)), box(web(spReview(m, N), m.labels.review)), box(web(spPublish(m, N), m.labels.publish))]
+  const steps = b.steps.map(([title, text, gift], k) => ({ num: k + 1, title, text, extra: gift ? `<span class="fchip">${chip(gift)}</span>` : '' }))
+  const end = `<div class="become-end">${buttons(button(s.become, '/sponsor/become-sponsor', { attrs: 'data-signup="sponsor" target="_blank" rel="noopener" data-testid="become-open"' }))}${note(b.end)}</div>`
+  const s7 = section(stack([headBlock(b.title, b.text), giftCard(c.gift, 'gift-half'), flow(steps, { pics }), end]), 'white', { id: 'become' })
+  return { main: s1 + s2 + s3 + s4 + s5 + s6 + s7, band: band(ctx, { primary: null }) }
+}
+
+// ------------------------------------------------------------------ B3 maps (体系)
+
+function maps(ctx) {
+  const { content: c } = ctx
+  const s = c.maps
+  const m = c.mock
+  const visual = heroVisual([
+    { html: resultScreen(m), label: m.labels.result },
+    { html: treeScreen(m, 282), label: m.labels.tree },
+    { html: feedScreen(m, name(ctx)), label: m.labels.feed }], { label: m.labels.hero })
+  const s1 = hero({ title: s.title, text: s.lead, visual })
+  const conds = grid(s.conditions.cards.map(([icon, title, text]) => card({ title, text, icon })), 5)
+  const s2 = section(stack([h2(s.conditions.title), conds, note(s.conditions.note)]), 'white')
+  const tree = `<div class="only-wide">${bigTree(m)}</div><div class="only-narrow st st-16"><div class="tree-scroll">${fit(bigTree(m), 1200, 600)}</div>${note(s.trees.swipe)}</div>`
+  const s3 = section(titled(s.trees.title, stack([tree, grid(s.trees.cards.map(([icon, title, text], k) => card({ title, text, icon, gold: k === 1 })), 3)])), 'mint')
+  const vc = `<div class="verify"><div class="verify-glow" aria-hidden="true"></div><div class="verify-card">${verifyCard(m)}</div></div>`
+  const s4 = section(split(stack([h2(s.verify.title), bullets(s.verify.points, true)]), vc), 'deep')
+  const lv = s.ladder
+  const cells = lv.steps.map(([a, b], k) => `<li class="${k < 2 ? 'lit' : ''}"><span class="lnode">${k < 2 ? ic('check', 24, 3) : `<b>${k}</b>`}</span><b class="lt">${esc(a)}</b><span class="n">${esc(b)}</span>${k < 2 ? `<span class="gate">${esc(lv.gate)}</span>` : ''}</li>`).join('')
+  const s5 = section(titled(lv.title, `<ol class="ladder">${cells}</ol>`, lv.text), 'mint')
+  return { main: s1 + s2 + s3 + s4 + s5, band: band(ctx) }
+}
+
+// ------------------------------------------------------------------ B4 takers
+
+const TAKER = '/taker/'
+
+function takers(ctx) {
+  const { content: c } = ctx
+  const s = c.takers
+  const m = c.mock
+  const start = (label) => button(label, TAKER, { icon: 'play', attrs: 'data-signup="taker"' })
+  const visual = heroVisual([
+    { html: feedScreen(m, name(ctx)), label: m.labels.feed },
+    { html: shortsScreen(m), dark: true, label: m.labels.shorts },
+    { html: quizScreen(m), label: m.labels.quiz }], { label: m.labels.hero })
+  const s1 = hero({ title: s.title, text: s.lead, btns: buttons(start(s.start)), visual })
+  // How to sign up and sign in: a portrait video (not filmed yet: its cover only, no play button).
+  const si = s.signIn
+  const src = ctx.videos?.signIn?.[ctx.language] ?? null
+  const cover = `<div class="signin-cover"${src ? ` data-video="${esc(src)}"` : ''}>${videoCover({ title: si.coverTitle, duration: '1:45', captions: c.home.intro.captions,
+    brandName: name(ctx), w: 320, h: 568, big: false, pending: src ? null : si.pending, playLabel: si.play, playable: Boolean(src) })}</div>`
+  const steps = `<ol class="numlist">${si.steps.map(([a, b], k) => `<li>${tile({ num: k + 1 })}<div><b class="h3">${esc(a)}</b><span class="b">${esc(b)}</span></div></li>`).join('')}</ol>`
+  const s2 = section(split(cover, stack([headBlock(si.title, si.text), steps, buttons(start(s.start))]), { cls: 'signin-split' }), 'white', { id: 'sign-in' })
+  const fl = s.how
+  const shots = [[feedScreen(m, name(ctx)), false, m.labels.feed], [shortsScreen(m), true, m.labels.shorts], [quizScreen(m), false, m.labels.quiz], [resultScreen(m), false, m.labels.result]]
+  const pics = shots.map(([html, dark, label]) => `<div class="only-wide">${sdev(html, 0.6, { dark, label })}</div>`)
+  const s3 = section(titled(fl.title, flow(fl.steps.map(([title, text], k) => ({ num: k + 1, title, text })), { dark: true, pics })), 'deep')
+  const icons = ['coin', 'cash', 'store', 'code']
+  const s4 = section(titled(s.claim.title, grid(s.claim.cards.map(([title, text], k) => card({ title, text, icon: icons[k], gold: true })), 4)), 'warm')
+  const f = s.first
+  const first = card({ title: f.card, sub: fill(f.by, ctx), text: f.gets, icon: 'play', cls: 'float', extra: buttons(start(s.start)) })
+  const s5 = section(split(headBlock(f.title, f.text), `<div class="first-card">${first}</div>`), 'mint')
+  const icons2 = ['users', 'lock', 'bell']
+  const s6 = section(titled(s.data.title, grid(s.data.cards.map(([title, text], k) => card({ title, text, icon: icons2[k] })), 3)), 'white')
+  const b = s.band
+  return { main: s1 + s2 + s3 + s4 + s5 + s6,
+    band: { title: b.title, text: b.text, primary: { label: s.start, href: TAKER, signup: 'taker' } } }
+}
+
+// ------------------------------------------------------------------ B5 pricing
+
+function pricing(ctx) {
+  const { content: c } = ctx
+  const s = c.pricing
+  const s1 = hero({ title: s.title, text: s.lead })
+  const fees = grid(s.fees.cards.map(([icon, title, text]) => card({ title, text, icon, extra: note(s.fees.price) })), 3)
+  const s2 = section(titled(s.fees.title, stack([fees, giftCard(c.gift, 'gift-half')], '24')), 'white')
+  const w = s.flow
+  const node = ([icon, title, text], gold) => `<div class="mnode">${tile({ icon, gold, small: true })}<b class="h3">${esc(title)}</b>${note(text)}</div>`
+  const arrow = `<span class="marrow" aria-hidden="true">${ic('arrow', 16)}</span>`
+  const money = `<div class="card float money">${node(w.nodes[0])}${arrow}${node(w.nodes[1], true)}${arrow}${node(w.nodes[2])}</div>`
+  const s3 = section(split(stack([h2(w.title), bullets(w.points, true)]), money), 'deep')
+  const [g, ai, pr] = s.more
+  const s4 = section(grid([card({ title: g[0], text: g[1], icon: 'gift' }), card({ title: ai[0], text: ai[1], icon: 'ai' }),
+    card({ title: pr.title, icon: 'check', extra: bullets(pr.points) })], 3), 'warm')
+  const s5 = section(titled(s.faq.title, stack([faq(s.faq.items),
+    buttons(button(c.legalNames.commerce, path(ctx, 'legal-commerce'), { kind: 's', right: 'arrow' }))])), 'white')
+  return { main: s1 + s2 + s3 + s4 + s5, band: band(ctx) }
+}
+
+// ------------------------------------------------------------------ B6 partners
+
+function partners(ctx) {
+  const { content: c } = ctx
+  const s = c.partners
+  const m = c.mock
+  const ops = browser(opsScreen(m), { w: 560, label: m.labels.ops, addr: m.addrOps(name(ctx)) })
+  const visual = `<div class="only-wide" style="position:relative;width:600px;height:440px;flex:none">
+<div style="position:absolute;left:40px;top:32px;width:560px;height:376px;border-radius:48px;background:${BLOCK}"></div>
+<div style="position:absolute;left:0;top:72px">${ops}</div></div><div class="only-narrow">${onBlock(fit(ops, 560, 318))}</div>`
+  const contact = path(ctx, 'contact')
+  const s1 = hero({ title: s.title, text: s.lead,
+    btns: buttons(button(s.contact, contact)), visual })
+  const icons = ['scan', 'check', 'chart', 'hands']
+  const s2 = section(titled(s.does.title, flow(s.does.steps.map(([title, text], k) => ({ icon: icons[k], title, text })), { dark: true })), 'deep')
+  const s3 = section(stack([headBlock(s.gets.title, s.gets.text), buttons(button(s.contact, contact))]), 'mint')
+  const b = s.band
+  return { main: s1 + s2 + s3, band: { title: b.title, text: b.text, primary: { label: s.contact, href: contact } } }
+}
+
+// ------------------------------------------------------------------ B8 contact
+
+function contact(ctx) {
+  const { content: c } = ctx
+  const s = c.contact
+  const s1 = hero({ title: s.title, text: s.lead })
+  const email = BRAND.supportEmail
+  const cards = grid([
+    card({ title: s.email.title, text: s.email.text, icon: 'mail',
+      extra: `<b class="mail">${esc(email)}</b>${buttons(button(s.email.write, `mailto:${email}`, { kind: 's' }))}` }),
+    card({ title: s.become.title, text: s.become.text, icon: 'ai', extra: buttons(button(s.become.more, path(ctx, 'sponsors', '#become'))) }),
+    card({ title: s.help.title, text: s.help.text, icon: 'play', extra: buttons(button(s.help.open, '/taker/help', { kind: 's' })) })], 3)
+  const s2 = section(titled(s.ways, cards), 'white')
+  const s3 = section(titled(s.legal.title, legalLinks(ctx, null), s.legal.text), 'mint')
+  return { main: s1 + s2 + s3, band: band(ctx, { secondary: null }) }
+}
+
+/** The legal texts as whole-row links (all six, or all but `except`). */
+function legalLinks(ctx, except) {
+  return `<div class="grid g3 rows">${Object.keys(LEGAL_KINDS).filter((k) => k !== except).map((slug) =>
+    `<a class="card rowlink" href="${path(ctx, `legal-${slug}`)}"><b>${esc(ctx.content.legalNames[slug])}</b>${ic('arrow', 18)}</a>`).join('')}</div>`
+}
+
+// ------------------------------------------------------------------ B10 cases
+
+const CASE_TONES = ['warm', 'deep']
+
+function cases(ctx) {
+  const { content: c } = ctx
+  const s = c.cases
+  const counts = caseCounts(s)
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const s1 = hero({ title: s.title, text: s.lead(s.groups.length, total) })
+  const ask = `<div class="ask" data-ai-cases hidden>${tile({ icon: 'chat', small: true })}<span><b>${esc(s.ask.title)}</b>${note(s.ask.text)}</span><span class="ask-b">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(s.ask.button)}</button>`)}</span></div>`
+  const chips = `<nav class="jumps" aria-label="${esc(s.jumpLabel)}">${s.groups.map((g) => `<a class="jump" href="#${g.id}">${esc(g.title)} · ${counts[g.id]}</a>`).join('')}</nav>`
+  const s2 = section(stack([ask, chips], '24'), 'white', { cls: 'tight' })
+  const groups = s.groups.map((g, k) => {
+    const tone = k < 2 ? CASE_TONES[k] : (k % 2 === 0 ? 'white' : 'warm')
+    const items = g.items.map(([title, learn, get]) => `<div class="card case"><b class="h3">${esc(title)}</b><dl><div><dt>${esc(s.learn)}</dt><dd>${esc(learn)}</dd></div><div><dt>${esc(s.get)}</dt><dd class="get">${esc(get)}</dd></div></dl></div>`)
+    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep', small: true })}<h2 class="h">${esc(g.title)}</h2></div>${note(g.text)}</div>`, grid(items, 3)], '24'), tone, { id: g.id, cls: 'cases' })
+  }).join('')
+  const b = s.band
+  return { main: s1 + s2 + groups, band: band(ctx, { title: b.title, text: b.text }) }
+}
+
+// ------------------------------------------------------------------ B9 legal
+
+function legal(slug) {
+  return (ctx) => {
+    const { content: c } = ctx
+    const l = c.legal
+    const kind = LEGAL_KINDS[slug]
+    const labels = { version: l.version, effective: l.effective, updated: l.updated, from: l.from, history: l.history,
+      current: l.current, view: l.view, old: l.old, backToCurrent: l.backToCurrent, governing: l.governing, fallback: l.fallback,
+      original: l.original, unpublished: l.unpublished, failed: l.failed, retry: l.retry, toc: l.toc, items: l.items,
+      withdrawn: l.withdrawn, close: l.close }
+    const top = `<section class="hero legal-hero"><div class="in st st-24">
+  <h1 class="h" data-legal-title>${esc(c.legalNames[slug])}</h1>
+  <div class="legal-meta n" data-legal-meta></div>
+  <div class="legal-old" data-legal-old hidden></div>
+  <div data-legal-history-slot></div>
+  <p class="legal-gov" data-legal-governing hidden></p>
+</div></section>`
+    const body = `<section class="sec t-white legal-sec"><div class="in legal">
+  <nav class="toc" data-legal-toc aria-label="${esc(l.toc)}" hidden></nav>
+  <article class="legal-body" data-legal-body aria-busy="true">
+    <div class="ph" aria-hidden="true"><i></i><i></i><i></i><i class="short"></i></div>
+  </article>
+</div></section>`
+    const end = section(stack([h2(l.others), legalLinks(ctx, slug), `<div class="strip small">${p(l.question)}${buttons(button(l.contact, path(ctx, 'contact'), { kind: 's' }))}</div>`]), 'mint')
+    const data = `<script type="application/json" data-legal-labels>${JSON.stringify(labels).replace(/</g, '\\u003c')}</script>`
+    return { main: `<div data-legal="${kind}" data-language="${ctx.language}">${top}${body}${data}</div>${end}`, band: null }
+  }
+}
+
+export const BODIES = {
+  home, takers, sponsors, cases, maps, pricing, partners, contact,
+  ...Object.fromEntries(Object.keys(LEGAL_KINDS).map((slug) => [`legal-${slug}`, legal(slug)])),
+}
+
+export { LEGAL_KINDS }
