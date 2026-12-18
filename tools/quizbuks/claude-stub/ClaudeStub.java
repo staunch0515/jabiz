@@ -34,6 +34,8 @@ import java.util.regex.Pattern;
  *   <li>an AI help question (F-C10, {@code <help_question>}) is answered from the help's materials sent with it
  *       ({@code <help_materials>}): when a FAQ heading ({@code ### ...}) is the question itself, its answer with the
  *       site's paths in it as the links (else the FAQ's page); otherwise "not sure", without links;</li>
+ *   <li>an AI consultation's answer ({@code <consult_answer>}) gets a question with three options, or the plan once
+ *       the request says {@code must_plan: true};</li>
  *   <li>a quiz whose title contains {@code [refuse]} is declined ({@code stop_reason: refusal}), one with
  *       {@code [busy]} is answered 529 (overloaded), so that the console's failure texts can be seen.</li>
  * </ul>
@@ -92,6 +94,10 @@ public final class ClaudeStub {
                 send(exchange, 200, message(model, "end_turn", siteDraft(unescaped(body)), in, 3000));
                 return;
             }
+            if (body.contains("<consult_answer>")) {
+                send(exchange, 200, message(model, "end_turn", consultReply(body), in, 200));
+                return;
+            }
             if (body.contains("<help_question>")) {
                 send(exchange, 200, message(model, "end_turn", helpAnswer(unescaped(body)), in, 120));
                 return;
@@ -137,6 +143,35 @@ public final class ClaudeStub {
             String text = "{\"questions\":[" + String.join(",", questions) + "]}";
             send(exchange, 200, message(model, "end_turn", text, in, 200L * count));
         }
+    }
+
+    /**
+     * The AI consultation's turn (boards SAI, B11): a question with three options, or the plan once the request says
+     * the round's last answer has come ({@code must_plan: true}); in Chinese when asked for Chinese, else English.
+     */
+    static String consultReply(String body) {
+        boolean chinese = body.contains("Answer in: Simplified Chinese");
+        if (body.contains("must_plan: true")) {
+            return chinese
+                ? "{\"kind\":\"PLAN\",\"text\":\"看了你现在的数据，方案在这里：\",\"not_available\":\"\",\"options\":[],"
+                    + "\"cases\":[\"等待的时间\",\"难懂的好产品\",\"体验树与路径\"],\"steps\":["
+                    + "{\"area\":\"PUBLICATION\",\"text\":\"开下一期，下个月 1 日开始；奖励照旧到店兑换。\"},"
+                    + "{\"area\":\"QUIZ\",\"text\":\"把新品做成一份：一段视频加 3 题。\"},"
+                    + "{\"area\":\"SKILLS\",\"text\":\"挂到已有的图上，只对点亮第一层的人开放。\"},"
+                    + "{\"area\":\"AUDIENCE\",\"text\":\"店附近的地区。\"}],"
+                    + "\"industry\":\"茶叶\",\"pain\":\"来店的人少\",\"summary\":\"想让更多人来店里；给了到店的方案。\"}"
+                : "{\"kind\":\"PLAN\",\"text\":\"Here is the plan:\",\"not_available\":\"\",\"options\":[],"
+                    + "\"cases\":[\"Waiting time\"],\"steps\":[{\"area\":\"PUBLICATION\",\"text\":\"Run the next round.\"},"
+                    + "{\"area\":\"QUIZ\",\"text\":\"A video and 3 questions.\"}],"
+                    + "\"industry\":\"Tea\",\"pain\":\"Few visitors\",\"summary\":\"Wants more visitors.\"}";
+        }
+        return chinese
+            ? "{\"kind\":\"QUESTION\",\"text\":\"想在什么时候之前看到效果？\",\"not_available\":\"\","
+                + "\"options\":[\"这个月\",\"下个月\",\"不急，慢慢来\"],\"cases\":[],\"steps\":[],"
+                + "\"industry\":\"茶叶\",\"pain\":\"\",\"summary\":\"\"}"
+            : "{\"kind\":\"QUESTION\",\"text\":\"By when?\",\"not_available\":\"\","
+                + "\"options\":[\"This month\",\"Next month\",\"No hurry\"],\"cases\":[],\"steps\":[],"
+                + "\"industry\":\"Tea\",\"pain\":\"\",\"summary\":\"\"}";
     }
 
     /** A site path in a help answer: the Takers' or the Sponsors' pages. */

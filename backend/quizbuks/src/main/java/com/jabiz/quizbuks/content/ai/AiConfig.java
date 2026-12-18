@@ -260,7 +260,8 @@ public class AiConfig {
             .item(QbAi.CANCELLED, "en", "Cancelled", "zh", "已取消", "ja", "取り消し")
             .item(QbAi.ACCEPTED, "en", "Added", "zh", "已加入题库", "ja", "追加済み")
             .item(QbAi.DISCARDED, "en", "Discarded", "zh", "已丢弃", "ja", "破棄")
-            .item(QbAi.EXPIRED, "en", "Expired", "zh", "已过期", "ja", "期限切れ"));
+            .item(QbAi.EXPIRED, "en", "Expired", "zh", "已过期", "ja", "期限切れ")
+            .item(QbAi.ANSWERED, "en", "Answered", "zh", "已回答", "ja", "回答済み"));
     }
 
     @Bean
@@ -273,7 +274,8 @@ public class AiConfig {
             .item(QbAi.KIND_TRANSLATION_CHECK, "en", "Translation check", "zh", "译文对照检查", "ja", "訳文の照合")
             .item(QbAi.KIND_SITE_PROFILE, "en", "Draft from a website", "zh", "官网草稿", "ja", "公式サイトの下書き")
             .item(QbAi.KIND_COMPANY_NAME, "en", "Company name", "zh", "公司名", "ja", "会社名")
-            .item(QbAi.KIND_SKILL_TEXTS, "en", "Skills and achievements", "zh", "技能与成就", "ja", "スキルと実績"));
+            .item(QbAi.KIND_SKILL_TEXTS, "en", "Skills and achievements", "zh", "技能与成就", "ja", "スキルと実績")
+            .item(QbAi.KIND_CONSULT, "en", "AI consultation", "zh", "AI 咨询", "ja", "AI 相談"));
     }
 
     /** The values the model parameter may take (its kind lists them; the dictionary labels them). */
@@ -355,6 +357,19 @@ public class AiConfig {
     ProcessDefinition<AiProcesses.PublicationTextsAcceptInput, AiProcesses.JobOutput, ProcessContext>
         qbAiPublicationTextsAccept() {
         return AiProcesses.publicationTextsAccept();
+    }
+
+    /** The AI consultation (board SAI): the same concurrency setting, counted for this type of its own. */
+    @Bean
+    ExternalJobType<ConsultJob.Input, ConsultJob.Result> qbAiConsultJob(
+        @Value("${quizbuks.ai.max-concurrency:" + AiQuestionsJob.DEFAULT_CONCURRENCY + "}") int maxConcurrency) {
+        return ConsultJob.type(maxConcurrency);
+    }
+
+    @Bean
+    ProcessDefinition<ConsultProcesses.AskInput, ConsultProcesses.AskOutput, ProcessContext> qbAiConsultAsk(
+        AiUserKeys userKeys) {
+        return ConsultProcesses.ask(zone, userKeys);
     }
 
     /** S13t, S13bt: a Sponsor's map or achievements translated, and their use recorded. */

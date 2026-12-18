@@ -358,6 +358,16 @@ public final class QbPermissions {
      */
     public static final String ADMIN_HELP = "qb.admin.help";
     /**
+     * The AI consultation (board SAI): a Sponsor asking the AI how to use QuizBuks for their own goal, each answer
+     * charged to their AI credit (their own consultations only). Sponsors, not their clerks.
+     */
+    public static final String AI_CONSULT_USE = "qb.ai-consult.use";
+    /**
+     * The AI consultations of every Sponsor and visitor, read only (board B12: the week's figures, the list and a
+     * conversation, each opening recorded). Content administrators.
+     */
+    public static final String AI_CONSULT_READ = "qb.ai-consult.read";
+    /**
      * F-C10c: the report of what the AI help did not solve (the questions' words, never who asked). Headquarters'
      * content administrators only, not the operators (controller, 2026-11-09).
      */

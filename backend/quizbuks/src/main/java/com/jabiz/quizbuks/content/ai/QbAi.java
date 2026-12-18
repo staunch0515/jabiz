@@ -40,8 +40,10 @@ public final class QbAi {
     public static final String DISCARDED = "DISCARDED";
     /** Not reviewed in time ({@code qb.ai.candidates.expire-days}). */
     public static final String EXPIRED = "EXPIRED";
+    /** An AI consultation's answer, shown to the Sponsor as it came: nothing waits for their review. */
+    public static final String ANSWERED = "ANSWERED";
     public static final List<String> STATUSES = List.of(QUEUED, READY, FAILED, CANCELLED, ACCEPTED, DISCARDED,
-        EXPIRED);
+        EXPIRED, ANSWERED);
 
     /** F-M9: whether a job is charged to the sponsor's AI credit, frozen at its request. */
     public static final String FEE_MODE_DICTIONARY = "urn:jabiz:dict:quizbuks:ai-job-fee-mode";
@@ -65,6 +67,11 @@ public final class QbAi {
     public static final String KIND_COMPANY_NAME = "COMPANY_NAME";
     /** S13t, S13bt: a Sponsor's map's or achievements' texts in another language; it names no quiz. */
     public static final String KIND_SKILL_TEXTS = "SKILL_TEXTS";
+    /**
+     * The AI consultation (需求方 2026-12-18, board SAI): one answer of the AI to a Sponsor's consultation, charged to
+     * their AI credit; it names no quiz and ends {@value #ANSWERED}.
+     */
+    public static final String KIND_CONSULT = "CONSULT";
 
     /**
      * Whether a job of {@code kind} is one the platform starts and pays for in a Sponsor's name (the company name's,
@@ -128,7 +135,7 @@ public final class QbAi {
         eb.field("kind", f -> f.physicalColumn("kind").immutable(true).required(true).processOnly()
             .asCode(KIND_DICTIONARY, KIND_QUESTIONS, KIND_COVER, KIND_TRANSLATION,
                 KIND_PUBLICATION_TEXTS, KIND_TRANSLATION_CHECK, KIND_SITE_PROFILE, KIND_COMPANY_NAME,
-                KIND_SKILL_TEXTS));
+                KIND_SKILL_TEXTS, KIND_CONSULT));
         // What was asked, as canonical JSON: the count, difficulty, language and materials (not their text).
         eb.field("params", f -> f.physicalColumn("params").immutable(true).required(true).processOnly()
             .asText(2_000));
@@ -201,7 +208,7 @@ public final class QbAi {
             // READY too: the questions of a website draft are kept, already drafted, for a new quiz's review (F-C7b-2,
             // SiteQuizProcesses is the only process that starts a job there).
             .initial(QUEUED, READY)
-            .from(QUEUED).to(READY, FAILED, CANCELLED)
+            .from(QUEUED).to(READY, FAILED, CANCELLED, ANSWERED)
             .from(READY).to(ACCEPTED, DISCARDED, EXPIRED));
         eb.listView("default", lv -> lv
             .columns("sponsorId", "quizId", "kind", "model", "servedModel", "status", "candidateCount",

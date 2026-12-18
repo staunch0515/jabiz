@@ -1,0 +1,48 @@
+# AI 咨询 · 实施计划（发起方与管理员；访客等 D100）
+
+需求方 2026-12-18 提出，主会话 2026-12-18 批准 A 部分（发起方抽屉、权限、计费、B12、表与保存、法律草稿、作业与系统提示），
+B 部分（招商网站访客）等平台决策 D100「匿名访客流程」确认并在 `1.3/platform` 上实现后另开 PR。
+
+依据的原型（冻结的版本）：
+
+- 发起方画布 `a86aa56a-3cbb-4cf3-8ce3-e617c6f00537` 版本 1797605132-d119：SAI（`SponsorAi`）、SAI-s（`SponsorAiStates`）、SAI-m（`SponsorAiPhone`）。
+- /biz/ 画布 `34afa87b-022e-432c-8981-8a0db716170b` 版本 1797605129-c752：B12（`AiAdmin`）；B11 一族（访客）等 D100。
+
+## 1. 已定的规则（主会话 2026-12-18）
+
+- 一轮 5 次回答后给方案（`qb.ai.consult.answers`，普通参数，缺省 5）；访客另按地址每小时 20 次、平台每日总数兜底（访客那一路做）。
+- 对话保存 1 年（`qb.ai.consult.retention-days`，缺省 365，任务 `qb.ai-consult-retention` 每日删除到期的），删除账号时一并删除（`PersonalDataEraser`）。
+- 开关 `qb.ai.consult.enabled`（受控，缺省关，首发登记为开，`FirstLaunchSwitches`），作业类型以它 `enabledBy`。
+- 访客编号只用于区分同一人的几轮与「后来成为了发起方」的 ✓，不进 `input_summary` 与观测标签（访客那一路做）。
+- 方案之后可以接着问（SAI-s ③ 的「接着问」），每次照常计费；一轮太长（`ConsultJob.MAX_TURNS`）时页面给「开始新的对话」。
+- 发起方失败与取消的回答不收费（SAI-s ⑤），用量记为平台的。
+
+## 2. 画板 → 实现
+
+| 画板 | 组件 / 文件 | testid |
+|---|---|---|
+| SAI 页头入口 | `sponsor/src/consult/ConsultDrawer.tsx` 的 `ConsultEntry`（`App.tsx` 的 `tools`，「＋ 新建」与「？」之间；店员没有 `qb.ai-consult.use`，不显示） | `consult-open` |
+| SAI 抽屉 | `ConsultBody`（右侧 420px 的 `Sheet`；额度一行与「买额度」到 `/money/ai`） | `consult-drawer`、`consult-credit` |
+| SAI-s ① 开场 | 平台自己的问题与六个选项（`OPENING_OPTIONS`，与 `ConsultMessages.SPONSOR_OPENING` 由测试核对） | `consult-opening` |
+| SAI-s ② 等待 | 回答气泡与灰色占位（不用转圈），每 2.5 秒问一次 | `consult-loading` |
+| SAI-s ③ 方案 | `PlanCard`：推荐的案例、具体做法与「去做」（发布 / 知识问答 / 技能与成就）、费用怎么算（页面的文字，AI 不报金额）、本次用量 | `consult-plan`、`consult-cases`、`consult-step-<区>`、`consult-go-<区>`、`consult-fees`、`consult-used` |
+| SAI-s ④ 额度不够 | 服务端 `QB_AI_CREDIT_SHORT` 的文字与「买额度」，对话保留 | `consult-short` |
+| SAI-s ⑤ 失败 | 「AI 忙」与「再试一次」（`retry`，不收费） | `consult-failed`、`consult-retry` |
+| SAI-m | 同一组件，手机全屏 | — |
+| 同意 | 首次使用先同意 AI 使用说明（`AiNoticeSection`，与出题同一份） | `ai-notice`、`ai-notice-agree` |
+| B12 | 管理系统扩展 `AiConsultsPage.tsx`（`/qb/ai-consults`，菜单「AI 咨询」，`qb.ai-consult.read`）：本周四个数字、按渠道筛选、列表（不含对话文字）、打开一段（`QB_AI_CONSULT_OPEN`，每次打开都有操作记录）、规则说明 | `consult-week`、`consult-row`、`consult-open`、`consult-conversation` |
+
+## 3. 后端
+
+- 包 `com.jabiz.quizbuks.consult`：`QbAiConsult` / `QbAiConsultMessage`（V182，普通表），数据视图（发起方的只看本人的、管理员的只供模板）、模板、保存任务、`QB_AI_CONSULT_OPEN`、`PersonalDataEraser`。
+- `content.ai`：外部作业 `qb.ai.consult`（`ConsultJob`、`ConsultHandler`、`ConsultPrompt`、`ConsultReply`），请求 `QB_AI_CONSULT_ASK`（`ConsultProcesses`），结局（`ConsultOutcomes`，接在 AI 作业现有的完成、失败、取消流程上）。
+  计费种类 `CONSULT` 加入 `AiFees.CHARGED_KINDS`，限额、额度与开通与出题相同。
+- 发给 AI 的：系统提示（规则、AI 帮助的说明书快照、案例清单 `quizbuks/consult/cases.<语言>.json`（招商网站的 56 个案例在 biz-site-rebuild 合并后导出到这里；之前为空，AI 不点名案例））、本轮对话、发起方自己的汇总（每类至多 20 行），不发学者的个人数据与公司名。
+- 回答以 `@Sensitive` 遮蔽在操作记录中（对话只经保存一年的表与记录在案的打开读取）。
+- 本地桩 `tools/quizbuks/claude-stub` 回答 `<consult_answer>`：问题带三个选项，`must_plan: true` 时给方案。
+
+## 4. 测试
+
+- `AiConsultIT`（全流程、忙、5 次给方案、本人与他人、店员与学者 403、管理员打开留记录、失败不计不收费并可重试、开关、保存 1 年、操作记录中没有回答）、`ConsultTest`（校验、提示、schema、解析）、`SetupIT`、场景快照。
+- 发起方页面 `consult/consult.test.tsx`（店员不显示、①–⑤、同意、三语、开场选项与服务端一致、axe）；管理系统扩展 `consult.test.tsx`。
+- e2e `ai-consult.spec.ts`（亮暗：同意、五次回答到方案、「去做」、管理员列表与打开）。

@@ -1,0 +1,129 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import i18next from 'i18next'
+import { initReactI18next } from 'react-i18next'
+import { MemoryRouter } from 'react-router'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { EXTENSION_NAMESPACE } from '@jabiz/admin'
+import { expectAccessible } from '@jabiz/admin/testing'
+import AiConsultsPage from './AiConsultsPage'
+import { weekInJapan } from './consult-api'
+import { consultMessages } from './consult-messages'
+import { AI_CONSULT } from './ids'
+import { messages } from './messages'
+
+type Row = Record<string, unknown>
+
+const server = vi.hoisted(() => ({ rows: [] as Row[], runQuery: vi.fn(), runProcess: vi.fn() }))
+
+vi.mock('@jabiz/admin', async (original) => {
+  const actual = await original<typeof import('@jabiz/admin')>()
+  return {
+    ...actual,
+    runQuery: server.runQuery,
+    runProcess: server.runProcess,
+    useAuth: () => ({ can: () => true }),
+    UserName: ({ id }: { id: string | null }) => <span data-testid="user-name">{id}</span>,
+  }
+})
+
+const PLAN = JSON.stringify({ kind: 'PLAN', text: 'Here is the plan:', options: [], cases: ['Tea and produce'],
+  steps: [{ area: 'QUIZ', text: 'A two-minute video and 3 questions.' }] })
+
+beforeAll(async () => {
+  await i18next.use(initReactI18next).init({ lng: 'en', resources: { en: { [EXTENSION_NAMESPACE]: messages.en } } })
+})
+
+beforeEach(() => {
+  server.rows = [
+    { consultId: 'c1', channel: 'VISITOR', sponsorId: null, visitorTag: '7f3a', language: 'zh', answers: 5,
+      status: 'PLANNED', industry: 'Retail (tea)', pain: 'Only compare prices', summary: 'Gave the tea plan.',
+      becameSponsor: true, otherRounds: 1, createdAt: '2026-12-02T05:05:00Z', lastActivityAt: '2026-12-02T05:05:00Z' },
+    { consultId: 'c2', channel: 'SPONSOR', sponsorId: 'u1', visitorTag: null, language: 'zh', answers: 3,
+      status: 'OPEN', industry: 'Tea', pain: null, summary: 'Wants more visitors.', becameSponsor: false,
+      otherRounds: 0, createdAt: '2026-12-02T04:40:00Z', lastActivityAt: '2026-12-02T04:40:00Z' },
+  ]
+  server.runQuery.mockReset().mockImplementation(async (id: string) => {
+    if (id === AI_CONSULT.week) {
+      return { items: [{ total: 128, visitors: 97, sponsors: 31, industry: 'Restaurants', industryCount: 31,
+        pain: 'Know us, but do not buy', painCount: 42, becameSponsor: 9 }], offset: 0, limit: 1 }
+    }
+    return { items: server.rows, offset: 0, limit: 100 }
+  })
+  server.runProcess.mockReset().mockResolvedValue({
+    consultId: 'c1', channel: 'VISITOR', sponsorId: null, language: 'zh', answers: 5, status: 'PLANNED',
+    industry: 'Retail (tea)', becameSponsor: true, createdAt: '2026-12-02T05:00:00Z',
+    messages: [
+      { seq: 1, role: 'AI', body: JSON.stringify({ kind: 'QUESTION', text: 'What is your industry?',
+        options: ['Restaurants', 'Retail'] }), jobStatus: null, createdAt: '2026-12-02T05:00:12Z' },
+      { seq: 2, role: 'PERSON', body: 'Retail: tea from Yunnan', jobStatus: 'ANSWERED', createdAt: '2026-12-02T05:00:40Z' },
+      { seq: 3, role: 'AI', body: PLAN, jobStatus: null, createdAt: '2026-12-02T05:05:03Z' },
+    ],
+  })
+})
+
+function show() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/qb/ai-consults']}>
+    <AiConsultsPage /></MemoryRouter></QueryClientProvider>)
+}
+
+describe('board B12: the AI consultations', () => {
+  it('shows the week\'s figures, a row per consultation without its words, and the rules', async () => {
+    const { container } = show()
+    expect(await screen.findByTestId('consult-week-total')).toHaveTextContent('128')
+    expect(screen.getByTestId('consult-week-total')).toHaveTextContent('Visitors 97 · Sponsors 31')
+    expect(screen.getByTestId('consult-week-industry')).toHaveTextContent('Restaurants 31 times')
+    expect(screen.getByTestId('consult-week-pain')).toHaveTextContent('Know us, but do not buy 42 times')
+    expect(screen.getByTestId('consult-week-became')).toHaveTextContent('9')
+    const rows = await screen.findAllByTestId('consult-row')
+    expect(rows[0]).toHaveTextContent('Visitor 7f3a')
+    expect(rows[0]).toHaveTextContent('Later became a Sponsor ✓')
+    expect(rows[0]).toHaveTextContent('Industry: Retail (tea) · 5 answers · 1 more rounds by the same visitor')
+    // A visitor's mark names no Sponsor and links to none.
+    expect(within(rows[0]!).queryByRole('link')).toBeNull()
+    expect(within(rows[1]!).getByTestId('user-name')).toHaveTextContent('u1')
+    expect(screen.getByTestId('consult-rules')).toHaveTextContent('every conversation opened is recorded')
+    // Reading the list opens nothing.
+    expect(server.runProcess).not.toHaveBeenCalled()
+    await expectAccessible(container)
+  })
+
+  it('opens one conversation through the recorded process', async () => {
+    const user = userEvent.setup()
+    show()
+    const rows = await screen.findAllByTestId('consult-row')
+    await user.click(within(rows[0]!).getByTestId('consult-open'))
+    const conversation = await screen.findByTestId('consult-conversation')
+    expect(server.runProcess).toHaveBeenCalledWith(AI_CONSULT.open, { consultId: 'c1' })
+    expect(conversation).toHaveTextContent('Business site visitor · zh · 5 answers · Plan given · Later became a Sponsor ✓')
+    expect(within(conversation).getByTestId('consult-person')).toHaveTextContent('Retail: tea from Yunnan')
+    expect(conversation).toHaveTextContent('Tea and produce')
+    expect(conversation).toHaveTextContent('QUIZ：A two-minute video and 3 questions.')
+  })
+
+  it('filters by channel in the address', async () => {
+    const user = userEvent.setup()
+    show()
+    await screen.findAllByTestId('consult-row')
+    await user.click(screen.getByRole('radio', { name: 'Sponsors' }))
+    await waitFor(() => expect(server.runQuery).toHaveBeenCalledWith(AI_CONSULT.recent,
+      expect.objectContaining({ params: { channel: 'SPONSOR' } })))
+  })
+
+  it('counts the week from Monday in Japan', () => {
+    // Wednesday 2 December 2026, 14:00 in Tokyo.
+    expect(weekInJapan(new Date('2026-12-02T05:00:00Z'))).toEqual(
+      { from: '2026-11-29T15:00:00.000Z', to: '2026-12-06T15:00:00.000Z' })
+    // Monday 00:30 in Tokyo is still that Monday's week.
+    expect(weekInJapan(new Date('2026-11-29T15:30:00Z')).from).toBe('2026-11-29T15:00:00.000Z')
+  })
+
+  it('has its texts in the three languages', () => {
+    const keys = (value: unknown, prefix = ''): string[] => typeof value === 'object' && value
+      ? Object.entries(value).flatMap(([k, v]) => keys(v, `${prefix}${k}.`)) : [prefix]
+    expect(keys(consultMessages.ja)).toEqual(keys(consultMessages.en))
+    expect(keys(consultMessages.zh)).toEqual(keys(consultMessages.en))
+  })
+})

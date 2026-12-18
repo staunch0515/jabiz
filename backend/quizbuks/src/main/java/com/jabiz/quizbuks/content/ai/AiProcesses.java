@@ -421,7 +421,7 @@ public final class AiProcesses {
      * Under the caller's AI lock and everybody's, what the caller and everybody may still use, and the limits checked
      * against the request's estimate (every request of the AI: a sponsor's, and a reviewer's check, Q73d-2).
      */
-    static <I> void limited(com.jabiz.process.ProcessDefinitionBuilder<I, RequestOutput, ProcessContext> pb,
+    static <I, O> void limited(com.jabiz.process.ProcessDefinitionBuilder<I, O, ProcessContext> pb,
         ZoneId zone) {
         pb.step("Lock the sponsor's AI requests", HoldLock.<ProcessContext>exclusive(
                     ctx -> QbAi.lockName(ctx.request().actorId())))
@@ -941,7 +941,8 @@ public final class AiProcesses {
         AiSettings settings = ctx.get(SETTINGS, AiSettings.class);
         boolean site = QbAi.KIND_SITE_PROFILE.equals(kind);
         return AiFees.quote(ctx, settings, kind, () -> mostOfAttempt(toCome(ctx), settings.fee()),
-            site ? SiteProfileJob.ATTEMPTS : AiQuestionsJob.ATTEMPTS, site ? AiFees.SITE_SEARCHES : 0,
+            site ? SiteProfileJob.ATTEMPTS : QbAi.KIND_CONSULT.equals(kind) ? ConsultJob.ATTEMPTS
+                : AiQuestionsJob.ATTEMPTS, site ? AiFees.SITE_SEARCHES : 0,
             !ctx.contains(PDF_FILES) || ((List<?>) ctx.get(PDF_FILES)).isEmpty());
     }
 
@@ -1066,6 +1067,9 @@ public final class AiProcesses {
             settingsQuery()));
         // F-M9: the sponsor's AI credit and charged jobs, in the same statement (a charged job's fee is settled here).
         queries.addAll(AiFees.queries(sponsorId, false));
+        // The AI consultation (board SAI): its answer waiting for this job and the consultation, in the same statement
+        // (none for any other job: its reference names no consultation).
+        queries.addAll(ConsultOutcomes.queries(jobId));
         if (withHandles) {
             // In the same statement as the rest (F-C7): who holds the link name a site draft proposes; no names for
             // any other job.
@@ -1113,6 +1117,10 @@ public final class AiProcesses {
         }
         if (QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind"))) {
             completeCheck(ctx, completion, job, usage, month);
+            return;
+        }
+        if (QbAi.KIND_CONSULT.equals(job.get("kind"))) {
+            ConsultOutcomes.complete(ctx, completion, job, usage, month);
             return;
         }
         AiQuestionsJob.Result result = completion.result(AiQuestionsJob.Result.class);
@@ -1277,7 +1285,10 @@ public final class AiProcesses {
         ClaudeApi.Usage usage = charged(failure.usage(), failure.unrecordedAttempts(), job);
         BigDecimal cost = AiCost.of(job.get("model"), null, usage, settings(ctx).price());
         Map<String, Object> values = finished(usage, cost, failure.attempts(), failure.finishedTime());
-        AiFees.settle(ctx, job, values, usage(failure.usage()), null, cost, BigDecimal.ZERO, failure.finishedTime());
+        // A consultation's answer that failed is not charged to the Sponsor (board SAI-s ⑤: 「这次没有扣额度」): what its
+        // attempts used is the platform's, counted in the usage as every failure's.
+        AiFees.settle(ctx, job, values, QbAi.KIND_CONSULT.equals(job.get("kind")) ? new ClaudeApi.Usage(0, 0)
+            : usage(failure.usage()), null, cost, BigDecimal.ZERO, failure.finishedTime());
         if (QbAi.QUEUED.equals(job.get("status"))) {
             values.put("status", QbAi.FAILED);
             values.put("failureCode", clip(failure.errorCode(), 100));
@@ -1285,6 +1296,8 @@ public final class AiProcesses {
         }
         ctx.changes().update(QbAi.JOB, job.id(), job.version(), values);
         addUsage(ctx, failure.requestedBy(), AiLimits.month(failure.finishedTime(), zone), usage, cost, true);
+        // A consultation's answer the AI did not answer: not counted, the person tries again (board SAI ⑤).
+        ConsultOutcomes.notAnswered(ctx, job, failure.finishedTime());
         if (QbAi.KIND_TRANSLATION_CHECK.equals(job.get("kind"))) {
             ctx.put(CHECK_COST, cost);
         }
@@ -1342,6 +1355,10 @@ public final class AiProcesses {
         Map<String, Object> params = params(job);
         long input = params.get("reservedInputTokens") instanceof Number reserved ? reserved.longValue()
             : AiLimits.reservedInput(QuizEditing.number(job.get("inputBytes")), 0);
+        if (QbAi.KIND_CONSULT.equals(job.get("kind"))) {
+            // One call of the consultation: its reserved input and all the output a turn may use.
+            return ClaudeCalls.priced(job.get("model"), ClaudeApi.unrecorded(input, ConsultJob.MAX_TOKENS));
+        }
         if (QbAi.KIND_SITE_PROFILE.equals(job.get("kind"))) {
             // F-C7: one call of the web reader, with the pages it may fetch and all the output it asks for.
             int output = params.get("maxOutputTokens") instanceof Number asked ? asked.intValue()
@@ -1478,8 +1495,9 @@ public final class AiProcesses {
             ? charged(cancellation.usage(), cancellation.unrecordedAttempts(), job) : new ClaudeApi.Usage(0, 0);
         BigDecimal cost = AiCost.of(job.get("model"), null, usage, settings(ctx).price());
         Map<String, Object> values = finished(usage, cost, cancellation.attempts(), cancellation.finishedTime());
-        AiFees.settle(ctx, job, values, cancellation.attemptRan() ? usage(cancellation.usage())
-            : new ClaudeApi.Usage(0, 0), null, cost, BigDecimal.ZERO, cancellation.finishedTime());
+        AiFees.settle(ctx, job, values, cancellation.attemptRan() && !QbAi.KIND_CONSULT.equals(job.get("kind"))
+            ? usage(cancellation.usage()) : new ClaudeApi.Usage(0, 0), null, cost, BigDecimal.ZERO,
+            cancellation.finishedTime());
         if (QbAi.QUEUED.equals(job.get("status"))) {
             // Not the sponsor's own cancellation (that closed the job already): an operator's.
             values.put("status", QbAi.CANCELLED);
@@ -1488,6 +1506,7 @@ public final class AiProcesses {
             values.put("closedAt", cancellation.cancelledTime());
         }
         ctx.changes().update(QbAi.JOB, job.id(), job.version(), values);
+        ConsultOutcomes.notAnswered(ctx, job, cancellation.finishedTime());
         if (cancellation.attemptRan()) {
             // A cancellation is no failure: counted among the jobs, not the failed ones (the admin's failure rate).
             addUsage(ctx, cancellation.requestedBy(), AiLimits.month(cancellation.finishedTime(), zone), usage, cost,

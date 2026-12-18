@@ -1796,6 +1796,15 @@ FROM per_attempt WHERE calls > 0;
 - 例外只在 `content.TakerTextExceptions`：`ALLOWED`（法律文本整份交给 App，由 `LEGAL_ORIGINAL` 的规则显示）与 `PENDING_PACKAGE_3`（第 3 包尚未改的模板，只减不增，`TakerTextCheckIT` 检查条目仍对得上、个数不超过上限）。
 - 同一条规则的另两处检查不在启动时：Java 的 `TextPickingSourceTest`（业务代码不自己按语言代码取值、不按固定顺序回退，只经 `content.QbTexts`）与两个 SPA 的 `qb/text.rules.test.ts`（页面只经 `qb/text.ts`）。
 
+### 7.70 AI 咨询（画板 SAI、B12；需求方 2026-12-18）
+
+- **是什么**：发起方页面页头的「AI 咨询」（权限 `qb.ai-consult.use`，只给发起方角色，店员没有）。AI 一次问一个问题，问够 `qb.ai.consult.answers`（缺省 5）次后给方案。每次回答是一个 AI 作业（种类 `CONSULT`，作业类型 `qb.ai.consult`，引用 `consult:<咨询>`），**计入发起方现有的 AI 额度与 AI 限额**（与 AI 出题、翻译同一套，`QbAiUsage`、`qb.ai:<发起方>` → `qb.ai:*` 锁）；AI 没能回答（失败、被取消）**不向发起方收费**，用掉的部分记为平台的用量。AI 读帮助资料快照（发起方入口，`QbHelpMaterials`，作业的文件）、对话与发起方自己的汇总（知识问答、发布、技能树、成就，经发起方自己的模板）；不发学者的任何数据，`metadata.user_id` 是 `AiUserKeys`。
+- **部署**：迁移 `V182` 建两张普通表 `qb_ai_consult`、`qb_ai_consult_message`，并放宽 `qb_ai_job` 的种类与状态检查（`CONSULT`、`ANSWERED`）。部署后运行一次 `QB_SETUP`：提出受控参数 `qb.ai.consult.enabled`（另一位管理员发布；首发配置按 `FirstLaunchSwitches` 直接生效为开），建普通参数 `qb.ai.consult.answers`（5）与 `qb.ai.consult.retention-days`（365）；给发起方补上 `qb.ai-consult.use`，给内容管理员补上 `qb.ai-consult.read`。
+- **开关**：`qb.ai.consult.enabled` 不是 `true` 时请求被拒（`QB_AI_CONSULT_OFF`），平台也不领取排队的作业（`enabledBy`）；`qb.ai.enabled` 关闭时同样不可用（AI 的共同设置）。事故时同 §7.8：吊销密钥 → 四眼关闭开关 → `EXTERNAL_JOB_CANCEL`。
+- **保存与删除**：对话保存 `qb.ai.consult.retention-days` 天（自开始起），由任务 `qb.ai-consult-retention`（UTC 19:33，逐项，`QB_AI_CONSULT_RETENTION`）删除；发起方删除账号时随 `PersonalDataEraser` 一并删除。
+- **查看**：平台管理系统的「AI 咨询记录」（`qb.ai-consult.read`）：本周的次数与归纳、按时间的列表（模板 `qb.admin.ai-consult-week`、`qb.admin.ai-consults`，不含对话文字）；打开一段对话经 `QB_AI_CONSULT_OPEN`，操作记录即「谁、何时、哪一段」（`op_process`）。
+- **招商网站访客**的咨询（B11）要等平台的匿名访客流程，届时再补本节。
+
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 
 S0（`shopify/S0-publisher.md`）给发布、档位、卡片、会话、分析、现金 / 兑换 / 电子奖品与码池、邀请加上 `publisher_kind`（已有的行全部为 `SPONSOR`），并把普通表的 `sponsor_id` 列改名为 `publisher_id`。
