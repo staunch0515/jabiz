@@ -7,7 +7,7 @@
 
 ## 中文
 
-每份奖励上都写着“值 N 学分”。这是把奖励的价值折合成学分，方便比较和统计，不是要你先付 N 学分才能领。你主页上的“学分”，就是这样一份份累计起来的。学分和日元按一比一计算：1 学分就是 1 日元。
+每份奖励上都写着“值 N 学分”。这是把奖励的价值折合成学分，方便比较和统计，不是要你先付 N 学分才能领。你主页上的“学分”，就是这样一份份累计起来的。
 
 奖励有四种方式。其中现金、到店兑换和电子奖品，由发起方直接交给你，它们的学分只用于统计。只有平台支付的学分会进入你的钱包，可以转出。
 
@@ -19,7 +19,7 @@
 
 ## 日本語
 
-報酬には必ず「N クドス相当」と書かれています。これは報酬の価値をクドスに換算したもので、比べたり集計したりするためのものです。先に N クドスを払う必要があるという意味ではありません。マイページの「クドス」は、こうして報酬ごとに積み上がった数字です。クドスと円は1対1、つまり1クドスは1円です。
+報酬には必ず「N クドス相当」と書かれています。これは報酬の価値をクドスに換算したもので、比べたり集計したりするためのものです。先に N クドスを払う必要があるという意味ではありません。マイページの「クドス」は、こうして報酬ごとに積み上がった数字です。
 
 報酬の受け取り方は4種類。そのうち現金、店頭での引き換え、デジタル景品は主催者から直接受け取るもので、そのクドスは集計のためだけのものです。プラットフォームが支払うクドスだけが財布に入り、引き出すことができます。
 
@@ -31,7 +31,7 @@
 
 ## English
 
-Every reward says "worth N Kudos". That's the reward's value expressed in Kudos so you can compare and add things up. It doesn't mean you pay N Kudos to get it. The Kudos on your page are simply these values added up, reward by reward. Kudos and yen count one to one: 1 Kudos is 1 yen.
+Every reward says "worth N Kudos". That's the reward's value expressed in Kudos so you can compare and add things up. It doesn't mean you pay N Kudos to get it. The Kudos on your page are simply these values added up, reward by reward.
 
 Rewards come in four ways. Cash, prizes you collect in person and digital prizes all come straight from the Sponsor, and their Kudos are just a count. Only Kudos paid by the platform go into your wallet and can be paid out.
 
@@ -46,7 +46,7 @@ Finally, each person gets one account. Using several accounts, sharing answers o
 | 题目（中文） | 正确答案 | 覆盖的段落 |
 |---|---|---|
 | 每份奖励上写的「值 N 学分」是什么意思？ | 奖励的价值折合成学分，方便比较和统计 | 第 1 段 |
-| 1 学分相当于多少日元？ | 1 日元 | 第 1 段 |
+| 现金、到店兑换和电子奖品由谁交给你？ | 发起方直接交给你 | 第 2 段 |
 | 哪种方式得到的学分可以转出？ | 只有平台支付的学分 | 第 2 段 |
 | 奖励按什么决定？ | 按得分对应的档位，在时限内提交时确定 | 第 3 段 |
 | 达到中奖人数上限或发起方的预算后再答，会怎样？ | 不再有奖励，按服务器受理提交的先后判断 | 第 4 段 |

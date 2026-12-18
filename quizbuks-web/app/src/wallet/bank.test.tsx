@@ -289,7 +289,7 @@ describe('⑰ 转到银行账户 and ⑰e', () => {
       screen.getByTestId('transfer-fee'), screen.getByTestId('transfer-time')])).toEqual([
       '转到 | 三井住友银行 新宿', '到账 | ¥60', '手续费 | 10 学分（每笔）', '时间 | 人工审核后打款，1–3 个工作日到账'])
     expect(screen.getByTestId('transfer-to')).toHaveAttribute('href', '/wallet/bank')
-    expect(screen.getByTestId('transfer-note')).toHaveTextContent('1 学分 = ¥1 · 只有平台支付的学分能转出 · 转出后不能撤回')
+    expect(screen.getByTestId('transfer-note')).toHaveTextContent('只有平台支付的学分能转出 · 转出后不能撤回')
     expect(screen.getByTestId('transfer-submit')).toHaveTextContent(/^转出 70 学分$/)
     expect(screen.getByTestId('transfer-submit')).toBeEnabled()
     expect(screen.queryByTestId('header-back')).toBeNull()
