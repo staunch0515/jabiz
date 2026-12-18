@@ -130,6 +130,10 @@ describe('the video (㉞h ㉞i)', () => {
     expect(await screen.findByTestId('video-stage-file')).toHaveAttribute('src', ZH)
     expect(screen.getByTestId('video-stage')).toHaveAttribute('data-mode', 'short')
     expect(within(video).getByTestId('shorts-progress')).toBeInTheDocument()
+    // ㉞h: the bar 4px with no dot (the requester 12-19; ⑤'s own bar keeps its dot).
+    const progress = within(video).getByTestId('shorts-progress')
+    expect(progress.querySelector('[data-qb="progress-dot"]')).toBeNull()
+    expect(progress.firstElementChild).toHaveClass('h-1')
     expect(within(video).getByTestId('signin-video-close')).toHaveTextContent('返回登录')
     expect(within(video).getByTestId('signin-video-time')).toHaveTextContent('0:00 / 1:45')
     expect(within(video).queryByRole('link')).toBeNull()

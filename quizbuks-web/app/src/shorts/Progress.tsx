@@ -69,7 +69,7 @@ export function Progress({ player, plain = false }: { player: string; plain?: bo
         plain ? 'h-1 group-focus-visible:ring-2 group-focus-visible:ring-white/70' : 'h-[3px]')}>
         <span className="absolute inset-y-0 left-0 rounded-full bg-white" style={{ width: `${share * 100}%` }} />
         {!plain && (
-          <span className="absolute top-1/2 size-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow group-focus-visible:ring-2 group-focus-visible:ring-white/70"
+          <span data-qb="progress-dot" className="absolute top-1/2 size-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow group-focus-visible:ring-2 group-focus-visible:ring-white/70"
             style={{ left: `${share * 100}%` }} />
         )}
       </span>
