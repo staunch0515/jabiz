@@ -8,7 +8,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXTENSION_NAMESPACE } from '@jabiz/admin'
 import { expectAccessible } from '@jabiz/admin/testing'
 import AiConsultsPage from './AiConsultsPage'
-import { weekInJapan, whenInJapan } from './consult-api'
+import { dayInJapan, pickedOption, weekInJapan, whenInJapan } from './consult-api'
 import { consultMessages } from './consult-messages'
 import { AI_CONSULT } from './ids'
 import { messages } from './messages'
@@ -88,6 +88,11 @@ describe('board B12: the AI consultations', () => {
     expect(within(rows[0]!).queryByRole('link')).toBeNull()
     // A Sponsor by their company name (board B12), their user name while they have none.
     expect(rows[1]).toHaveTextContent('Yunling Tea')
+    // 「发起方」 green, 「招商网站访客」 beige; the summary keeps the conversation's language with a tag saying which.
+    expect(within(rows[0]!).getByTestId('consult-channel')).not.toHaveClass('text-success')
+    expect(within(rows[1]!).getByTestId('consult-channel')).toHaveClass('bg-success/15', 'text-success')
+    expect(within(rows[0]!).getByTestId('consult-summary-language')).toHaveTextContent('ZH')
+    expect(within(rows[0]!).getByTestId('consult-summary')).toHaveAttribute('lang', 'zh')
     expect(within(rows[2]!).getByTestId('user-name')).toHaveTextContent('u2')
     expect(screen.getByTestId('consult-rules')).toHaveTextContent('every conversation opened is recorded')
     // Reading the list opens nothing.
@@ -102,11 +107,27 @@ describe('board B12: the AI consultations', () => {
     await user.click(within(rows[0]!).getByTestId('consult-open'))
     const conversation = await screen.findByTestId('consult-conversation')
     expect(server.runProcess).toHaveBeenCalledWith(AI_CONSULT.open, { consultId: 'c1' })
-    expect(conversation).toHaveTextContent('Visitor 7f3a · 2026-12-02 14:00–14:05')
+    expect(within(conversation).getByTestId('consult-opened-head')).toHaveTextContent('Visitor 7f3a · December 2 14:00–14:05')
+    // Board B12: the sparkle on each AI turn, the options as radio rows with the one answered marked, the answer as a
+    // bubble on the right, the times as small separators.
+    expect(within(conversation).getAllByTestId('consult-ai-mark')).toHaveLength(2)
+    expect(within(conversation).getByRole('radio', { name: 'Retail' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(conversation).getByRole('radio', { name: 'Restaurants' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(conversation).getAllByTestId('consult-time').map((e) => e.textContent)).toEqual(['14:00:12', '14:00:40'])
     expect(conversation).toHaveTextContent('Business site · Chinese · 5 answers · Plan given · Later became a Sponsor ✓ · 1 more rounds by the same visitor')
     expect(within(conversation).getByTestId('consult-person')).toHaveTextContent('Retail: tea from Yunnan')
     expect(conversation).toHaveTextContent('Tea and produce')
     expect(conversation).toHaveTextContent('Quiz A two-minute video and 3 questions.')
+  })
+
+  it('marks the option an answer picked, also with the person\'s own words after it', () => {
+    expect(pickedOption('零售与自有品牌', '零售与自有品牌：云南的茶叶')).toBe(true)
+    expect(pickedOption('Retail', 'Retail: tea from Yunnan')).toBe(true)
+    expect(pickedOption('Retail', 'Retail')).toBe(true)
+    expect(pickedOption('Retail', 'Retailer of tea')).toBe(false)
+    expect(pickedOption('Retail', null)).toBe(false)
+    expect(dayInJapan('2026-12-02T05:00:00Z', 'zh')).toBe('12月2日')
+    expect(dayInJapan('2026-12-02T05:00:00Z', 'ja')).toBe('12月2日')
   })
 
   it('says when as the board does: today by the time, yesterday with the word, earlier by the date', () => {

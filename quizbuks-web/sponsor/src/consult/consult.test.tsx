@@ -126,20 +126,27 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     wrap()
     expect(await screen.findByTestId('consult-open')).toHaveTextContent('AI 咨询')
     const { user, drawer } = await openDrawer()
+    // Board SAI: while open the header's button shows as chosen; the drawer has its own round ×.
+    expect(screen.getByTestId('consult-open')).toHaveAttribute('aria-expanded', 'true')
+    expect(drawer).toHaveAttribute('data-consult', 'under-header')
+    expect(within(drawer).getByTestId('consult-close')).toHaveAccessibleName('关闭')
     expect(within(drawer).getByRole('heading', { name: 'AI 咨询' })).toBeInTheDocument()
     expect(await within(drawer).findByTestId('consult-credit')).toHaveTextContent('AI 额度剩余 1,968 学分')
+    expect(within(drawer).getByTestId('consult-credit-chip')).toHaveClass('bg-qb-desk-ok')
     expect(within(drawer).getByRole('link', { name: '买额度' })).toHaveAttribute('href', expect.stringMatching(/\/money\/ai$/))
     const opening = await within(drawer).findByTestId('consult-opening')
     expect(opening).toHaveTextContent('我能看到云岭茶舍的知识问答、发布、技能与成就和奖励。我先问几个问题，再给你一份方案。')
     expect(opening).toHaveTextContent('这次最想解决什么？')
-    expect(within(opening).getAllByRole('button').map((b) => b.textContent)).toEqual(
+    // Everything the AI says has its sparkle on the left; the options are radio rows.
+    expect(within(opening).getAllByTestId('consult-ai-mark')).toHaveLength(2)
+    expect(within(opening).getAllByRole('radio').map((b) => b.textContent)).toEqual(
       ['让更多人来店里', '推新品', '老客多回来几次', '合格的人少', '员工培训', '其他（在下面写）'])
     expect(within(drawer).getByTestId('consult-input')).toHaveAttribute('placeholder', '也可以自己写')
     expect(within(drawer).getByTestId('consult-notice')).toHaveTextContent(
       '对话内容会发给 AI 服务处理，并由平台保存，供改进服务；请勿输入个人信息。 AI 使用说明 · 隐私政策')
     await expectAccessible(drawer)
 
-    await user.click(within(opening).getByRole('button', { name: '让更多人来店里' }))
+    await user.click(within(opening).getByRole('radio', { name: '让更多人来店里' }))
     await waitFor(() => expect(calls.of('/api/processes/QB_AI_CONSULT_ASK/latest')).toEqual([
       { consultId: null, answer: '让更多人来店里', language: 'zh', aiNoticeVersionNo: null }]))
   })
@@ -157,10 +164,14 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     const question = within(drawer).getByTestId('consult-question')
     expect(question).toHaveTextContent('想在什么时候之前看到效果？')
     // Answered: its options no longer answer; the one picked stays marked.
-    expect(within(question).getByRole('button', { name: '下个月' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(question).getByRole('button', { name: '这个月' })).toBeDisabled()
+    expect(within(question).getByTestId('consult-ai-mark')).toBeInTheDocument()
+    const picked = within(question).getByRole('radio', { name: '下个月' })
+    expect(picked).toHaveAttribute('aria-checked', 'true')
+    expect(picked).toHaveClass('bg-qb-desk-choice')
+    expect(within(question).getByRole('radio', { name: '这个月' })).toBeDisabled()
     expect(within(question).getByTestId('consult-used')).toHaveTextContent('本次用了 30 学分 AI 额度')
-    expect(within(drawer).getByTestId('consult-input')).toHaveAttribute('placeholder', '接着问，比如「第 4 期的奖励给多少合适？」')
+    // No plan yet: the box offers writing one's own answer (SAI-s); 「接着问…」 only under the plan (③).
+    expect(within(drawer).getByTestId('consult-input')).toHaveAttribute('placeholder', '也可以自己写')
     expect(within(drawer).getByTestId('consult-send')).toBeDisabled()
   })
 
@@ -178,7 +189,7 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     expect(within(plan).getByTestId('consult-go-PUBLICATION')).toHaveTextContent('新建发布')
     expect(within(plan).getByTestId('consult-go-QUIZ')).toHaveTextContent('新建知识问答')
     expect(within(plan).getByTestId('consult-go-SKILLS')).toHaveTextContent('打开技能与成就')
-    expect(within(plan).getByTestId('consult-step-AUDIENCE')).toHaveTextContent('受众店附近的地区。')
+    expect(within(plan).getByTestId('consult-step-AUDIENCE')).toHaveTextContent('受众 店附近的地区。')
     expect(within(plan).queryByTestId('consult-go-AUDIENCE')).toBeNull()
     expect(within(plan).getByTestId('consult-fees')).toHaveTextContent('配送费按开始答题的人数，受众规则费按自定义项目按天，'
       + '曝光费只在用别人共享的视频时付；从平台费账户付，先用赠送额度。单价见价目表。')
@@ -194,8 +205,12 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     wrap()
     const { user, drawer } = await openDrawer()
     expect(await within(drawer).findByTestId('consult-credit')).toHaveTextContent('AI 额度剩余 6 学分')
-    await user.click(await within(drawer).findByRole('button', { name: '推新品' }))
+    await user.click(await within(drawer).findByRole('radio', { name: '推新品' }))
     const short = await within(drawer).findByTestId('consult-short')
+    // SAI-s ④: the chip turns orange and the AI says it in its warm card.
+    expect(within(drawer).getByTestId('consult-credit-chip')).toHaveClass('bg-qb-desk-caution')
+    expect(short).toHaveClass('bg-qb-desk-caution')
+    expect(short.parentElement?.parentElement?.querySelector('[data-testid="consult-ai-mark"]')).not.toBeNull()
     expect(short).toHaveTextContent('AI 额度不够了：')
     expect(short).toHaveTextContent('最多可能花费 40 学分，目前可用 6 学分')
     expect(short).toHaveTextContent('买了额度就能接着问；之前的对话都留着。')
@@ -212,6 +227,7 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     const failed = await within(drawer).findByTestId('consult-failed')
     expect(failed).toHaveTextContent('AI 现在有点忙，没能回答。')
     expect(failed).toHaveTextContent('这次没有扣额度，请稍后再试。')
+    expect(failed).toHaveClass('bg-qb-desk-caution')
     await user.click(within(failed).getByRole('button', { name: '再试一次' }))
     await waitFor(() => expect(calls.of('/api/processes/QB_AI_CONSULT_ASK/latest')).toEqual([
       { consultId: 'c1', retry: true, language: 'zh', aiNoticeVersionNo: null }]))
@@ -221,7 +237,7 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     const calls = server({ mustAccept: true })
     wrap()
     const { user, drawer } = await openDrawer()
-    const option = await within(drawer).findByRole('button', { name: '推新品' })
+    const option = await within(drawer).findByRole('radio', { name: '推新品' })
     await within(drawer).findByTestId('ai-notice')
     await user.click(option)
     expect(calls.of('/api/processes/QB_AI_CONSULT_ASK/latest')).toEqual([])

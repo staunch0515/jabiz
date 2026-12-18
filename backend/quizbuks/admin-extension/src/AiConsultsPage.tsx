@@ -14,12 +14,14 @@ import {
   openConsult,
   weekInJapan,
   whenInJapan,
+  dayInJapan,
+  secondInJapan,
+  pickedOption,
   readConsults,
   readConsultWeek,
   type ConsultRow,
   type OpenedConsult,
 } from './consult-api'
-import { when } from './hooks'
 import { PAGE_LIMIT } from './ids'
 
 /**
@@ -134,7 +136,10 @@ function ConsultLine({ row, now, current, onOpen }: { row: ConsultRow; now: Date
       <button type="button" onClick={onOpen} aria-pressed={current} data-testid="consult-open"
         className={`flex w-full flex-col gap-1.5 border-l-4 px-4 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${current ? 'border-l-primary bg-muted' : 'border-l-transparent hover:bg-muted/60'}`}>
         <span className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge variant={visitor ? 'outline' : 'secondary'}>{t(`consult.channels.${row.channel}`)}</Badge>
+          {/* Board B12: 「发起方」 green, 「招商网站访客」 beige. */}
+          <Badge variant="secondary" data-testid="consult-channel" data-channel={row.channel}
+            className={visitor ? undefined : 'bg-success/15 text-success border-transparent'}>
+            {t(`consult.channels.${row.channel}`)}</Badge>
           <strong className="text-[15px]"><Who row={row} /></strong>
           <span className="text-muted-foreground text-[13px]">
             {at.recent ? (at.yesterday ? t('consult.yesterday', { time: at.time }) : at.time) : `${at.date} ${at.time}`}</span>
@@ -149,7 +154,15 @@ function ConsultLine({ row, now, current, onOpen }: { row: ConsultRow; now: Date
           {t('consult.line', { industry: row.industry ?? t('consult.unknownIndustry'), n: row.answers })}
           {visitor && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
         </span>
-        {row.summary && <span className="text-[15px] leading-relaxed" data-testid="consult-summary">{row.summary}</span>}
+        {/* The summary is a record in the conversation's language, never translated; its tag says which. */}
+        {row.summary && (
+          <span className="flex items-start gap-2">
+            <span className="text-muted-foreground mt-0.5 shrink-0 rounded border px-1.5 text-[11px] leading-[18px] font-semibold"
+              data-testid="consult-summary-language" title={LANGUAGE_CODES.includes(row.language) ? t(`consult.languages.${row.language}`) : row.language}>
+              {t(`consult.languageTags.${LANGUAGE_CODES.includes(row.language) ? row.language : 'en'}`)}</span>
+            <span className="text-[15px] leading-relaxed" lang={row.language} data-testid="consult-summary">{row.summary}</span>
+          </span>
+        )}
       </button>
     </li>
   )
@@ -173,59 +186,115 @@ function Opened({ consultId, row, onClose }: { consultId: string; row: ConsultRo
   )
 }
 
+/** The AI's sparkle (board B12, as in the Sponsor's drawer), in its rounded square left of what the AI said. */
+function AiMark() {
+  return (
+    <span aria-hidden data-testid="consult-ai-mark"
+      className="bg-success/15 text-success flex size-8 shrink-0 items-center justify-center rounded-[10px]">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
+        strokeLinejoin="round" className="size-[18px]">
+        <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
+        <path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z" />
+      </svg>
+    </span>
+  )
+}
+
+/** A time between the turns (board B12): small and grey, to the second, in Japan. */
+function TimeMark({ at }: { at: string }) {
+  return <span className="text-muted-foreground text-xs" data-testid="consult-time">{secondInJapan(at)}</span>
+}
+
 function Conversation({ consult, row }: { consult: OpenedConsult; row: ConsultRow | null }) {
-  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { t, i18n } = useTranslation(EXTENSION_NAMESPACE)
   const first = whenInJapan(consult.createdAt)
   const lastAt = consult.messages.at(-1)?.createdAt
   const last = lastAt ? whenInJapan(lastAt) : first
   const language = (['zh', 'ja', 'en'] as const).find((code) => code === consult.language)
+  const day = dayInJapan(consult.createdAt, i18n.language)
+  const lastDay = lastAt ? dayInJapan(lastAt, i18n.language) : day
+  const messages = consult.messages
   return (
-    <div className="flex flex-col gap-3" data-testid="consult-conversation">
-      {/* Board B12: who and when (start–last), then where, the language and how it went. */}
-      <p className="m-0 text-[15px] font-bold">
-        {row && <Who row={row} />}{row && ' · '}{first.date} {first.time}–{last.date === first.date ? last.time : `${last.date} ${last.time}`}
-      </p>
-      <p className="text-muted-foreground m-0 text-[13px]">
+    <div className="flex flex-col gap-3.5" data-testid="consult-conversation">
+      {/* Board B12: who, the day in the reader's language and the times (start–last), then where, the language and
+          how it went. */}
+      <h3 className="m-0 text-lg font-extrabold" data-testid="consult-opened-head">
+        {row && <Who row={row} />}{row && ' · '}{day} {first.time}–{lastDay === day ? last.time : `${lastDay} ${last.time}`}
+      </h3>
+      <p className="text-muted-foreground m-0 text-sm">
         {t('consult.opened.head', { channel: t(`consult.opened.channels.${consult.channel}`),
           language: language ? t(`consult.languages.${language}`) : consult.language, n: consult.answers })}
         {consult.status === 'PLANNED' && ` · ${t('consult.opened.planned')}`}
         {consult.channel === 'VISITOR' && consult.becameSponsor && ` · ${t('consult.became')}`}
         {consult.channel === 'VISITOR' && row && row.otherRounds > 0 && ` · ${t('consult.otherRounds', { n: row.otherRounds })}`}
       </p>
-      {consult.messages.map((message) => message.role === 'PERSON' ? (
-        <div key={message.seq} className="bg-muted ml-auto max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
-          data-testid="consult-person">
-          {message.text}
-          {message.jobStatus === 'FAILED' && <span className="text-muted-foreground block text-xs">{t('consult.opened.failed')}</span>}
-          {message.jobStatus === 'QUEUED' && <span className="text-muted-foreground block text-xs">{t('consult.opened.queued')}</span>}
-          <span className="text-muted-foreground block text-xs">{when(message.createdAt)}</span>
-        </div>
-      ) : message.turn && (
-        <div key={message.seq} className="flex flex-col gap-1.5 text-sm" data-testid="consult-ai">
-          {message.turn.notAvailable && <p className="text-muted-foreground m-0">{message.turn.notAvailable}</p>}
-          <p className={`m-0 whitespace-pre-wrap ${message.turn.kind === 'QUESTION' ? 'font-semibold' : ''}`}>
-            {message.turn.text}</p>
-          {message.turn.options.length > 0 && (
-            <p className="text-muted-foreground m-0 text-[13px]">{message.turn.options.join(' · ')}</p>
-          )}
-          {message.turn.kind === 'PLAN' && (
-            <div className="flex flex-col gap-1 rounded-md border p-3">
-              <strong>{t('consult.opened.plan')}</strong>
-              {message.turn.cases.length > 0 && <p className="m-0">{t('consult.opened.cases')}：{message.turn.cases.join(' · ')}</p>}
-              <p className="m-0 font-medium">{t('consult.opened.steps')}</p>
-              <ul className="m-0 pl-4">
-                {message.turn.steps.map((step, index) => (
-                  <li key={index}><strong>{AREAS.includes(step.area) ? t(`consult.areas.${step.area}`) : step.area}</strong>{' '}{step.text}</li>
-                ))}
-              </ul>
+      {messages.map((message, index) => {
+        const time = index === 0 || message.role === 'PERSON' ? <TimeMark at={message.createdAt} /> : null
+        if (message.role === 'PERSON') {
+          return (
+            <div key={message.seq} className="flex flex-col gap-3.5">
+              {time}
+              <div className="bg-success text-success-foreground ml-auto max-w-[82%] rounded-2xl rounded-br-[4px] px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap"
+                data-testid="consult-person">
+                {message.text}
+              </div>
+              {message.jobStatus === 'FAILED' && <span className="text-muted-foreground ml-auto text-xs">{t('consult.opened.failed')}</span>}
+              {message.jobStatus === 'QUEUED' && <span className="text-muted-foreground ml-auto text-xs">{t('consult.opened.queued')}</span>}
             </div>
-          )}
-        </div>
-      ))}
+          )
+        }
+        const turn = message.turn
+        if (!turn) return null
+        const answer = messages[index + 1]?.role === 'PERSON' ? messages[index + 1]!.text : null
+        return (
+          <div key={message.seq} className="flex flex-col gap-3.5">
+            {time}
+            <div className="flex items-start gap-2.5" data-testid="consult-ai">
+              <AiMark />
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5 text-[15px] leading-relaxed">
+                {turn.notAvailable && <p className="text-muted-foreground m-0">{turn.notAvailable}</p>}
+                <p className={`m-0 whitespace-pre-wrap ${turn.kind === 'QUESTION' ? 'font-bold' : ''}`}>{turn.text}</p>
+                {turn.options.length > 0 && (
+                  <div role="radiogroup" aria-label={turn.text} className="flex flex-col border-b">
+                    {turn.options.map((option) => {
+                      const chosen = pickedOption(option, answer)
+                      return (
+                        <div key={option} role="radio" aria-checked={chosen} aria-disabled data-testid="consult-option"
+                          className={`flex min-h-11 items-center gap-3 border-t py-2 pr-1 pl-2 ${chosen ? 'bg-success/10 font-bold' : 'font-medium'}`}>
+                          <span aria-hidden className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 ${chosen ? 'border-success' : 'border-input'}`}>
+                            {chosen && <span className="bg-success size-2 rounded-full" />}
+                          </span>
+                          {option}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+                {turn.kind === 'PLAN' && (
+                  <div className="bg-card flex flex-col gap-2 rounded-xl border p-4 text-sm">
+                    <strong className="text-base">{t('consult.opened.plan')}</strong>
+                    {turn.cases.length > 0 && (
+                      <p className="m-0"><span className="text-muted-foreground">{t('consult.opened.cases')}</span>{' '}{turn.cases.join(' · ')}</p>
+                    )}
+                    <p className="text-muted-foreground m-0 font-medium">{t('consult.opened.steps')}</p>
+                    <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                      {turn.steps.map((step, i) => (
+                        <li key={i}><span className="text-muted-foreground">
+                          {AREAS.includes(step.area) ? t(`consult.areas.${step.area}`) : step.area}</span>{' '}{step.text}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
 
+const LANGUAGE_CODES = ['zh', 'ja', 'en']
 const AREAS = ['QUIZ', 'PUBLICATION', 'SKILLS', 'REWARD', 'AUDIENCE']
 
 function Rules() {

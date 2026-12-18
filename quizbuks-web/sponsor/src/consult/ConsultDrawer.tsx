@@ -2,11 +2,11 @@ import { ApiError, useAuth } from '@jabiz/client'
 import {
   Alert,
   AlertDescription,
-  AlertTitle,
   Button,
   cn,
   Input,
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -15,8 +15,8 @@ import {
   useIsMobile,
 } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUp, MessageCircleQuestion } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ArrowUp, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AiNoticeSection, consoleLanguage, useAiNotice } from '../ai/AiQuestionsPanel'
 import { AI_CREDIT_PATH, AI_CREDIT_STANDING_QUERY, readAiCreditStanding } from '../aicredit/api'
@@ -73,14 +73,19 @@ export function ConsultEntry({ sponsorName }: { sponsorName?: string | null }) {
   if (!permissions.has(CONSULT_PERMISSION)) return null
   return (
     <>
-      <Button type="button" variant="outline" className={cn('text-[0.9375rem]', mobile ? 'size-[38px]' : 'h-10 px-4')}
+      {/* Board SAI: the sparkle and 「AI 咨询」; while the drawer is open the button shows as chosen (green). */}
+      <Button type="button" variant="outline" aria-expanded={open}
+        className={cn('text-[0.9375rem]', mobile ? 'size-[38px]' : 'h-10 gap-1.5 px-3.5',
+          open && 'border-primary bg-qb-desk-choice text-primary hover:bg-qb-desk-choice hover:text-primary')}
         size={mobile ? 'icon' : 'default'} aria-label={mobile ? t('consult.open') : undefined}
         data-testid="consult-open" onClick={() => setOpen(true)}>
-        {mobile ? <MessageCircleQuestion aria-hidden /> : t('consult.open')}
+        <AiSparkle className="size-4" />
+        {!mobile && t('consult.open')}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[420px]"
-          data-testid="consult-drawer">
+        {/* Wide: under the page's header, which stays in view (board SAI, desk.css); a phone: the whole screen (SAI-m). */}
+        <SheetContent side="right" showCloseButton={false} data-consult={mobile ? 'full' : 'under-header'}
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-[420px]" data-testid="consult-drawer">
           {open && <ConsultBody sponsorName={sponsorName} onClose={() => setOpen(false)} />}
         </SheetContent>
       </Sheet>
@@ -160,19 +165,33 @@ function ConsultBody({ sponsorName, onClose }: { sponsorName?: string | null; on
   const options = (seq: number, turn: ConsultTurn | null) => (lastAi ? lastAi.seq === seq : seq === 1)
     && !busy && !failed && !ask.isPending && turn?.kind !== 'PLAN'
   const opening = OPENING_OPTIONS[language]
+  // SAI-s: 「也可以自己写」 while a question waits, 「接着问…」 once the plan is given.
+  const planned = list.some((m) => m.turn?.kind === 'PLAN')
+  const placeholder = planned ? t('consult.follow') : t('consult.own')
 
   return (
     <>
-      <SheetHeader className="flex-row items-center gap-3 border-b px-4 py-3 pr-12">
-        <SheetTitle className="text-[0.9375rem] font-bold">{t('consult.title')}</SheetTitle>
-        <SheetDescription className="sr-only">{t('consult.notice')}</SheetDescription>
-        {standing.data?.feeOn && (
-          <span className="text-muted-foreground ml-auto flex items-center gap-2 text-[13px]" data-testid="consult-credit">
-            {t('consult.credit', { amount: formatKudos(standing.data.remaining) })}
-            <Link to={AI_CREDIT_PATH} onNavigate={onClose}
-              className="text-primary font-medium underline-offset-4 hover:underline">{t('consult.buy')}</Link>
-          </span>
-        )}
+      {/* Board SAI: the title, under it the credit's chip (orange when it is short, ④) and 「买额度」; a round ×. */}
+      <SheetHeader className="flex-row items-center gap-2.5 border-b px-4 py-3.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <SheetTitle className="text-[17px] font-extrabold">{t('consult.title')}</SheetTitle>
+          <SheetDescription className="sr-only">{t('consult.notice')}</SheetDescription>
+          {standing.data?.feeOn && (
+            <span className="flex flex-wrap items-center gap-2 text-[13px]" data-testid="consult-credit"
+              data-short={short || undefined}>
+              <span className={cn('inline-flex h-[26px] items-center rounded-full px-2.5 font-bold',
+                short ? 'bg-qb-desk-caution text-qb-desk-caution-foreground' : 'bg-qb-desk-ok text-qb-desk-ok-foreground')}
+                data-testid="consult-credit-chip">
+                {t('consult.credit', { amount: formatKudos(standing.data.remaining) })}</span>
+              <Link to={AI_CREDIT_PATH} onNavigate={onClose}
+                className="text-primary font-bold underline-offset-4 hover:underline">{t('consult.buy')}</Link>
+            </span>
+          )}
+        </div>
+        <SheetClose asChild>
+          <Button type="button" variant="outline" size="icon" className="size-[38px] shrink-0 rounded-full"
+            aria-label={t('consult.close')} data-testid="consult-close"><X aria-hidden /></Button>
+        </SheetClose>
       </SheetHeader>
 
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4" data-testid="consult-thread" aria-live="polite">
@@ -180,38 +199,40 @@ function ConsultBody({ sponsorName, onClose }: { sponsorName?: string | null; on
         {!fresh && latest.isPending ? <ThreadLoading /> : (
           <>
             {/* The platform's opening (stored as seq 1), in the page's words with the Sponsor's name (board SAI-s ①). */}
-            <section className="flex flex-col gap-3" data-testid="consult-opening">
-              <p className="text-sm leading-relaxed">
-                {sponsorName ? t('consult.intro', { name: sponsorName }) : t('consult.introNoName')}
-              </p>
-              <p className="text-[0.9375rem] font-bold">{t('consult.firstQuestion')}</p>
-              <OptionRows options={opening} active={options(1, null)} onPick={answer}
-                picked={list.find((m) => m.seq === 2)?.text ?? null} />
-            </section>
+            <div className="flex flex-col gap-4" data-testid="consult-opening">
+              <AiSays>
+                <p className="text-[15px] leading-relaxed">
+                  {sponsorName ? t('consult.intro', { name: sponsorName }) : t('consult.introNoName')}
+                </p>
+              </AiSays>
+              <AiSays>
+                <p className="text-[15px] font-bold">{t('consult.firstQuestion')}</p>
+                <OptionRows options={opening} active={options(1, null)} onPick={answer}
+                  picked={list.find((m) => m.seq === 2)?.text ?? null} label={t('consult.firstQuestion')} />
+              </AiSays>
+            </div>
             {list.filter((m) => m.seq > 1).map((message, index, rest) => message.role === 'PERSON'
               ? <PersonBubble key={message.messageId} text={message.text ?? ''} />
               : <AiTurn key={message.messageId} turn={message.turn} active={options(message.seq, message.turn)}
                   onPick={answer} picked={rest[index + 1]?.role === 'PERSON' ? rest[index + 1]!.text : null}
                   used={usedBefore(list, message)} onGo={go} />)}
-            {busy && <ThreadLoading label={t('consult.thinking')} />}
+            {busy && <AiSays><ThreadLoading label={t('consult.thinking')} /></AiSays>}
+            {/* SAI-s ⑤ and ④: the AI's warm card, its words in bold first. */}
             {failed && (
-              <Alert data-testid="consult-failed">
-                <AlertTitle>{t('consult.failed.title')}</AlertTitle>
-                <AlertDescription className="flex flex-col items-start gap-2">
-                  <span>{t('consult.failed.text')}</span>
-                  <Button type="button" size="sm" disabled={ask.isPending} data-testid="consult-retry"
-                    onClick={() => ask.mutate({ retry: true })}>{t('consult.failed.retry')}</Button>
-                </AlertDescription>
-              </Alert>
+              <AiSays>
+                <WarmCard testId="consult-failed" title={t('consult.failed.title')} text={t('consult.failed.text')}>
+                  <Button type="button" variant="outline" size="sm" className="h-9 bg-card" disabled={ask.isPending}
+                    data-testid="consult-retry" onClick={() => ask.mutate({ retry: true })}>{t('consult.failed.retry')}</Button>
+                </WarmCard>
+              </AiSays>
             )}
             {short && (
-              <Alert data-testid="consult-short">
-                <AlertTitle>{t('consult.short.title')}</AlertTitle>
-                <AlertDescription className="flex flex-col items-start gap-2">
-                  <span>{refusal.detail} {t('consult.short.after')}</span>
-                  <Button asChild size="sm"><Link to={AI_CREDIT_PATH} onNavigate={onClose}>{t('consult.buy')}</Link></Button>
-                </AlertDescription>
-              </Alert>
+              <AiSays>
+                <WarmCard testId="consult-short" title={t('consult.short.title')}
+                  text={`${refusal.detail} ${t('consult.short.after')}`}>
+                  <Button asChild size="sm" className="h-9"><Link to={AI_CREDIT_PATH} onNavigate={onClose}>{t('consult.buy')}</Link></Button>
+                </WarmCard>
+              </AiSays>
             )}
             {tooLong && (
               <Alert data-testid="consult-too-long">
@@ -238,9 +259,9 @@ function ConsultBody({ sponsorName, onClose }: { sponsorName?: string | null; on
           </>
         )}
         <form className="flex items-center gap-2" onSubmit={submit}>
-          <label htmlFor={`${id}-answer`} className="sr-only">{list.length > 1 ? t('consult.follow') : t('consult.own')}</label>
+          <label htmlFor={`${id}-answer`} className="sr-only">{placeholder}</label>
           <Input id={`${id}-answer`} value={text} onChange={(event) => setText(event.target.value)}
-            placeholder={list.length > 1 ? t('consult.follow') : t('consult.own')} maxLength={ANSWER_LENGTH}
+            placeholder={placeholder} maxLength={ANSWER_LENGTH}
             className="h-10 flex-1" data-testid="consult-input" />
           <Button type="submit" size="icon" className="shrink-0 rounded-full" aria-label={t('consult.send')}
             disabled={blocked || !text.trim()} data-testid="consult-send">
@@ -277,34 +298,79 @@ function ThreadLoading({ label }: { label?: string }) {
   )
 }
 
-/** The options as full-width rows with thin lines (the quiz options' look); the one picked stays marked. */
-function OptionRows({ options, active, onPick, picked }: {
+/** The AI's sparkle (boards SAI, B11): the header's button, and the mark left of everything the AI says. */
+export function AiSparkle({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden className={className}>
+      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
+      <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+    </svg>
+  )
+}
+
+/** What the AI says: the sparkle in its rounded square on the left, the words beside it (board SAI-s). */
+function AiSays({ children, testId }: { children: ReactNode; testId?: string }) {
+  return (
+    <div className="flex items-start gap-2.5" data-testid={testId}>
+      <span aria-hidden data-testid="consult-ai-mark"
+        className="bg-qb-desk-ai text-qb-desk-ai-foreground flex size-[30px] shrink-0 items-center justify-center rounded-[9px]">
+        <AiSparkle className="size-4" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">{children}</div>
+    </div>
+  )
+}
+
+/** SAI-s ④ ⑤: the warm card, its first words bold, then what to do. */
+function WarmCard({ testId, title, text, children }: { testId: string; title: string; text: string; children: ReactNode }) {
+  return (
+    <div role="alert" data-testid={testId}
+      className="bg-qb-desk-caution text-qb-desk-caution-foreground flex flex-col items-start gap-2.5 rounded-xl px-3.5 py-3">
+      <span className="text-[15px] leading-relaxed"><b>{title}</b>{text}</span>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * The options as full-width rows with thin lines and radio circles (the quiz options' look, SAI-s); the one picked is
+ * light green with a filled circle.
+ */
+function OptionRows({ options, active, onPick, picked, label }: {
   options: readonly string[]
   active: boolean
   onPick: (option: string) => void
   picked: string | null
+  label: string
 }) {
   if (options.length === 0) return null
   return (
-    <ul className="flex flex-col divide-y border-y" data-testid="consult-options">
-      {options.map((option) => (
-        <li key={option}>
-          <button type="button" disabled={!active} onClick={() => onPick(option)}
-            className={cn('w-full px-1 py-2.5 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              active && 'hover:bg-accent', picked === option && 'bg-accent font-medium',
-              !active && picked !== option && 'text-muted-foreground')}
-            aria-pressed={picked === option}>
+    <div role="radiogroup" aria-label={label} className="flex flex-col border-b" data-testid="consult-options">
+      {options.map((option) => {
+        const chosen = picked === option
+        return (
+          <button key={option} type="button" role="radio" aria-checked={chosen} disabled={!active}
+            onClick={() => onPick(option)} data-testid="consult-option"
+            className={cn('flex min-h-11 w-full items-center gap-3 border-t py-2 pr-1 pl-2 text-left text-[15px] outline-none',
+              'focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default',
+              chosen ? 'bg-qb-desk-choice font-bold' : 'font-medium', active && !chosen && 'hover:bg-qb-desk-choice/60',
+              !active && !chosen && 'text-muted-foreground')}>
+            <span aria-hidden className={cn('flex size-[18px] shrink-0 items-center justify-center rounded-full border-2',
+              chosen ? 'border-primary' : 'border-input')}>
+              {chosen && <span className="bg-primary size-2 rounded-full" />}
+            </span>
             {option}
           </button>
-        </li>
-      ))}
-    </ul>
+        )
+      })}
+    </div>
   )
 }
 
 function PersonBubble({ text }: { text: string }) {
   return (
-    <p className="bg-primary text-primary-foreground ml-auto max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap"
+    <p className="bg-primary text-primary-foreground ml-auto max-w-[82%] rounded-[14px] rounded-br-[4px] px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap"
       data-testid="consult-person">{text}</p>
   )
 }
@@ -320,18 +386,18 @@ function AiTurn({ turn, active, onPick, picked, used, onGo }: {
   const { t } = useTranslation(SPONSOR)
   if (!turn) return null
   return (
-    <section className="flex flex-col gap-3" data-testid={turn.kind === 'PLAN' ? 'consult-plan' : 'consult-question'}>
-      {turn.notAvailable && <p className="text-muted-foreground text-sm">{turn.notAvailable}</p>}
-      <p className={cn('whitespace-pre-wrap', turn.kind === 'QUESTION' ? 'text-[0.9375rem] font-bold' : 'text-sm leading-relaxed')}>
+    <AiSays testId={turn.kind === 'PLAN' ? 'consult-plan' : 'consult-question'}>
+      {turn.notAvailable && <p className="text-muted-foreground text-[15px] leading-relaxed">{turn.notAvailable}</p>}
+      <p className={cn('whitespace-pre-wrap', turn.kind === 'QUESTION' ? 'text-[15px] font-bold' : 'text-[15px] leading-relaxed')}>
         {turn.text}</p>
       {turn.kind === 'QUESTION'
-        ? <OptionRows options={turn.options} active={active} onPick={onPick} picked={picked} />
+        ? <OptionRows options={turn.options} active={active} onPick={onPick} picked={picked} label={turn.text} />
         : <PlanCard turn={turn} onGo={onGo} />}
       {used != null && (
         <p className="text-muted-foreground text-xs" data-testid="consult-used">
           {t('consult.used', { amount: formatKudos(used) })}</p>
       )}
-    </section>
+    </AiSays>
   )
 }
 
@@ -356,8 +422,9 @@ function PlanCard({ turn, onGo }: { turn: ConsultTurn; onGo: (path: string) => v
             const path = GO[step.area]
             return (
               <li key={index} className="flex flex-col gap-1.5 py-2.5" data-testid={`consult-step-${step.area}`}>
-                <span className="text-xs font-bold">{t(`consult.areas.${step.area}`)}</span>
-                <span className="text-sm">{step.text}</span>
+                {/* SAI-s ③: the area in grey, inline before what to do. */}
+                <span className="text-sm leading-relaxed">
+                  <span className="text-muted-foreground">{t(`consult.areas.${step.area}`)}</span>{' '}{step.text}</span>
                 {path && (
                   <Button type="button" size="sm" variant="outline" className="self-start"
                     data-testid={`consult-go-${step.area}`} onClick={() => onGo(path)}>

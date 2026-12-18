@@ -40,6 +40,7 @@ const zh = {
   yesterday: '昨天 {{time}}',
   noneRecent: '今天和昨天没有咨询。',
   languages: { zh: '中文', ja: '日语', en: '英语' },
+  languageTags: { zh: '中', ja: '日', en: 'EN' },
   areas: { QUIZ: '知识问答', PUBLICATION: '发布', SKILLS: '技能与成就', REWARD: '奖励', AUDIENCE: '面向谁' },
   open: '打开对话',
   opened: {
@@ -104,6 +105,7 @@ const en: typeof zh = {
   yesterday: 'Yesterday {{time}}',
   noneRecent: 'No consultations today or yesterday.',
   languages: { zh: 'Chinese', ja: 'Japanese', en: 'English' },
+  languageTags: { zh: 'ZH', ja: 'JA', en: 'EN' },
   areas: { QUIZ: 'Quiz', PUBLICATION: 'Publication', SKILLS: 'Skills and achievements', REWARD: 'Reward', AUDIENCE: 'Who it is for' },
   open: 'Open the conversation',
   opened: {
@@ -168,6 +170,7 @@ const ja: typeof zh = {
   yesterday: '昨日 {{time}}',
   noneRecent: '今日と昨日の相談はありません。',
   languages: { zh: '中国語', ja: '日本語', en: '英語' },
+  languageTags: { zh: '中', ja: '日', en: 'EN' },
   areas: { QUIZ: 'クイズ', PUBLICATION: '公開', SKILLS: 'スキルと実績', REWARD: '報酬', AUDIENCE: '対象' },
   open: '会話を開く',
   opened: {

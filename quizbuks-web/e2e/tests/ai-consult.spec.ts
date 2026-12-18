@@ -38,15 +38,16 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(drawer.getByTestId('ai-notice')).toBeVisible()
     await expectAccessible(page, at('sponsor AI consultation'))
     await drawer.getByTestId('ai-notice-agree').click()
-    await drawer.getByTestId('consult-opening').getByRole('button', { name: 'More people visiting the shop' }).click()
+    await drawer.getByTestId('consult-opening').getByRole('radio', { name: 'More people visiting the shop' }).click()
 
-    // Each answer is a job at the stub: a question until the round's last answer, then the plan.
+    // Each answer is a job at the stub: a new question until the round's last answer, then the plan.
     for (let answer = 1; answer < 5; answer++) {
       // The AI's next question (one more each answer), once it has come.
       await expect(drawer.getByTestId('consult-question')).toHaveCount(answer, { timeout: 60_000 })
       const question = drawer.getByTestId('consult-question').last()
-      await expect(question.getByRole('button', { name: 'Next month' })).toBeEnabled()
-      await question.getByRole('button', { name: 'Next month' }).click()
+      // The stub asks something else each time; its first option is the answer.
+      await expect(question.getByRole('radio').first()).toBeEnabled()
+      await question.getByRole('radio').first().click()
     }
     const plan = drawer.getByTestId('consult-plan')
     await expect(plan).toBeVisible({ timeout: 60_000 })

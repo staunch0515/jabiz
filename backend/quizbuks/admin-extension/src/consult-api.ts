@@ -186,3 +186,20 @@ export function whenInJapan(iso: string, now: Date = new Date()): { recent: bool
   const yesterday = dayOf(new Date(now.getTime() - 86_400_000))
   return { recent: day === today || day === yesterday, yesterday: day === yesterday, time, date: day }
 }
+
+/** The day of `iso` in Japan in the reader's language (board B12's 「12月2日」, "December 2" in English). */
+export function dayInJapan(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language, { timeZone: JAPAN, month: 'long', day: 'numeric' }).format(new Date(iso))
+}
+
+/** The time of `iso` in Japan to the second (the separators between the turns). */
+export function secondInJapan(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: JAPAN, hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23' }).format(new Date(iso))
+}
+
+/** Whether `answer` picked `option`: the same words, or the option with the person's own words after a colon. */
+export function pickedOption(option: string, answer: string | null): boolean {
+  if (!answer) return false
+  return answer === option || answer.startsWith(`${option}：`) || answer.startsWith(`${option}:`)
+}
