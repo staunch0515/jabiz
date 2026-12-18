@@ -150,14 +150,14 @@ describe('the wallet helpers', () => {
     expect(onboardingReturn('?onboarding=x')).toBeNull()
   })
 
-  it('has every text in every language, naming no currency but Kudos', () => {
+  it('has every text in every language, naming no currency but Kudos and no Kudos-to-yen rate (2026-12-18)', () => {
     for (const messages of [walletMessages, kudosPageMessages]) {
       const english = keyPaths(messages.en)
       for (const lng of LANGUAGES) {
         expect(keyPaths(messages[lng]), lng).toEqual(english)
         expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
         expect(emptyTexts(APP, lng), lng).toEqual([])
-        expect(JSON.stringify(messages[lng]), lng).not.toMatch(/JPY|yen|円|日元|USD|\$/i)
+        expect(JSON.stringify(messages[lng]), lng).not.toMatch(/JPY|yen|円|日元|¥|USD|\$/i)
       }
     }
   })

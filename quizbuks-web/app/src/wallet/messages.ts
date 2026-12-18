@@ -69,7 +69,7 @@ const en = {
     feeValue: '{{fee}} (each time)',
     time: 'When',
     timeValue: 'Paid after a person checks it, in 1–3 business days',
-    note: '1 {{unit}} = ¥1 · Only Kudos the platform paid can be paid out · A payout cannot be undone',
+    note: 'Only Kudos the platform paid can be paid out · A payout cannot be undone',
     submit: 'Pay out {{amount}}',
     done: {
       title: 'Payout of {{amount}} asked for',
@@ -209,7 +209,7 @@ const zh: typeof en = {
     feeValue: '{{fee}}（每笔）',
     time: '时间',
     timeValue: '人工审核后打款，1–3 个工作日到账',
-    note: '1 {{unit}} = ¥1 · 只有平台支付的学分能转出 · 转出后不能撤回',
+    note: '只有平台支付的学分能转出 · 转出后不能撤回',
     submit: '转出 {{amount}}',
     done: {
       title: '已申请转出 {{amount}}',
@@ -349,7 +349,7 @@ const ja: typeof en = {
     feeValue: '{{fee}}（1 回ごと）',
     time: '時期',
     timeValue: '担当者の確認後に送金、1〜3 営業日で着金',
-    note: '1 {{unit}} = ¥1 · プラットフォームが支払ったクドスだけ送金できます · 送金後は取り消せません',
+    note: 'プラットフォームが支払ったクドスだけ送金できます · 送金後は取り消せません',
     submit: '{{amount}}を送金する',
     done: {
       title: '{{amount}}の送金を申請しました',

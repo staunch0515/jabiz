@@ -347,7 +347,7 @@ describe('the texts', () => {
       expect(keyPaths(kudosMethodMessages[lng]), lng).toEqual(english)
       expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(APP, lng), lng).toEqual([])
-      expect(JSON.stringify(kudosMethodMessages[lng]), lng).not.toMatch(/JPY|yen|円|日元|USD|\$/i)
+      expect(JSON.stringify(kudosMethodMessages[lng]), lng).not.toMatch(/JPY|yen|円|日元|¥|USD|\$/i)
     }
   })
 })
