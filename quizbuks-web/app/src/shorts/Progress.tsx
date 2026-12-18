@@ -1,3 +1,4 @@
+import { cn } from '@jabiz/ui'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -10,9 +11,10 @@ const KEY_STEP_SEC = 5
 /**
  * Q120d (board ⑤): the video mode's progress bar, 3px white on a pale track, with a dot that is dragged (or the bar
  * tapped, or the arrow keys) to move the video. Only for the stage's players, which say their time (§2 of the plan).
- * Marked `data-no-swipe`: a drag here moves the video, not the screens.
+ * Marked `data-no-swipe`: a drag here moves the video, not the screens. `plain` (board ㉞h, the sign-in video): 4px, no
+ * dot; dragged, tapped and keyed the same.
  */
-export function Progress({ player }: { player: string }) {
+export function Progress({ player, plain = false }: { player: string; plain?: boolean }) {
   const { t } = useTranslation(APP)
   const time = useStageTime()
   const bar = useRef<HTMLDivElement>(null)
@@ -63,10 +65,13 @@ export function Progress({ player }: { player: string }) {
       aria-disabled={!duration || undefined} data-no-swipe="" data-testid="shorts-progress"
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDragged(null)} onKeyDown={keys}
       className="group relative flex h-5 w-full cursor-pointer touch-none items-center outline-none">
-      <span aria-hidden className="relative h-[3px] w-full rounded-full bg-white/30">
+      <span aria-hidden className={cn('relative w-full rounded-full bg-white/30',
+        plain ? 'h-1 group-focus-visible:ring-2 group-focus-visible:ring-white/70' : 'h-[3px]')}>
         <span className="absolute inset-y-0 left-0 rounded-full bg-white" style={{ width: `${share * 100}%` }} />
-        <span className="absolute top-1/2 size-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow group-focus-visible:ring-2 group-focus-visible:ring-white/70"
-          style={{ left: `${share * 100}%` }} />
+        {!plain && (
+          <span className="absolute top-1/2 size-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow group-focus-visible:ring-2 group-focus-visible:ring-white/70"
+            style={{ left: `${share * 100}%` }} />
+        )}
       </span>
     </div>
   )

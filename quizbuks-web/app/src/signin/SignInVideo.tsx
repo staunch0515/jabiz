@@ -194,7 +194,7 @@ function SignInVideoPlayer({ player, onClose }: { player: string; onClose: () =>
         </div>
         <div className={cn('flex flex-col gap-2.5 px-3 pt-2.5 pb-[calc(18px+env(safe-area-inset-bottom))]',
           'bg-linear-to-b from-transparent to-black/70')} data-testid="signin-video-foot">
-          <Progress player={player} />
+          <Progress player={player} plain />
           <div className="flex items-center gap-3">
             <button ref={back} type="button" onClick={onClose} data-testid="signin-video-close"
               className="flex h-11 items-center gap-1.5 rounded-full bg-white/15 pr-4 pl-3 text-[15px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white/70">

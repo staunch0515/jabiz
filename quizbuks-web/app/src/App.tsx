@@ -69,6 +69,7 @@ import { pendingRedeem, redeemPath, rememberRedeem } from './redeemReturn'
 import { signInOrder, useUnifiedSignIn } from './signin'
 import { SignInAbove } from './signin/FromCard'
 import { useSignInVideo } from './signin/SignInVideo'
+import { PasskeySubLine } from './signin/wide'
 import { InAppBrowserNotice, useInAppNotice } from './install'
 import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
@@ -689,6 +690,8 @@ function SignInPage({ brand, afterSignIn, next, unified }: { brand: string; afte
     // P12 (board ㉞, platform 17zz51): the passkey a pill among the providers' with the board's person-and-key sign,
     // and 或 between them and the address — after the address in Chinese (Q50), before it in Japanese and English.
     passkey passkeyIcon="person" orDivider="form"
+    // ㉞w (v286): on a wide screen 「已设置过的账号」 under the passkey button's name (index.css; not on a phone).
+    passkeyHint={<PasskeySubLine />}
     // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
     // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
     sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} /></>

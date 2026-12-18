@@ -40,3 +40,13 @@
 | ㉟ | 同上（`below('sent')`；`index.css` 把「没收到？」排在其后） | 同上 |
 | ㉞h | `SignInVideoPlayer`（`VideoStage` + `VideoSlot mode="short"` + ⑤ 的 `Progress`） | `signin-video`、`signin-video-close`、`signin-video-time`、`shorts-progress` |
 | ㉞i | 同上，播完 | `signin-video-end`、`signin-video-return`、`signin-video-again` |
+
+## 追加（主会话 2026-12-19）：电脑宽度 ㉞w（v286，方案甲）与 ㉞h 进度条
+
+| 画板 | 实现 | testid |
+|---|---|---|
+| ㉞w（1280） | 平台入口页模板 open 外观在 ≥64rem 时由 `quizbuks-web/app/src/index.css` 重新排列：64px 顶栏（32px 标志 + 「好好学习吧」17/800，右侧语言选择，下方细线）；400px 居中单栏、上距 48px；不显示右半的大标志；口号 34px（`FromCard.tsx` 的 `useWideEntry`） | `signin-slogan`、`brand-mark` |
+| ㉞w 通行密钥第二行 | `signin/wide.tsx` 的 `PasskeySubLine` 经 `SignInForm` 的 `passkeyHint` 给出「已设置过的账号」；宽屏时放进按钮（56px 两行），手机上只给读屏 | `login-passkey`、`login-passkey-hint` |
+| ㉞h 进度条 | ⑤ 的 `Progress` 加 `plain`：4px、无圆点，拖动、点按与按键照旧 | `shorts-progress` |
+
+画板 ㉞w 上没有语言选择与页脚；两者是现有功能，保留（语言选择在顶栏右侧，页脚在页底）。

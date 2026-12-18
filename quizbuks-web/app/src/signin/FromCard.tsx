@@ -7,6 +7,7 @@ import { useMainlandChina } from '../qb/region'
 import { itemPage } from '../routes'
 import { readSharedPublication } from '../share/share'
 import { FitLine } from './FitLine'
+import { useWideEntry } from './wide'
 import { BecomeSponsorAbove, leadsToBecomeSponsor } from '../become/SignedOut'
 
 /**
@@ -26,6 +27,8 @@ function QuizAbove({ next }: { next: string | null }) {
   const item = next ? itemPage(next.split('?')[0]) : null
   const publicationId = item?.page === 'p' ? item.id : null
   const region = useMainlandChina()
+  // ㉞w (v286): 34 px on a wide screen.
+  const wide = useWideEntry()
   const language = i18n.language.slice(0, 2)
   const shared = useQuery({
     queryKey: ['qb', 'share', publicationId, region.mainlandChina, language],
@@ -39,7 +42,7 @@ function QuizAbove({ next }: { next: string | null }) {
     // ㉞: one line of 30 px / 800. "Learn | Answer | Achieve" is wider than the entry column of a phone, so the line
     // is made only as much smaller as it needs (Chinese and Japanese stay at 30 px).
     return (
-      <FitLine max={30} min={18} className="pt-2 leading-tight font-extrabold" data-testid="signin-slogan">
+      <FitLine max={wide ? 34 : 30} min={18} className="pt-2 leading-tight font-extrabold" data-testid="signin-slogan">
         {t('entry.slogan')}
       </FitLine>
     )
