@@ -1166,7 +1166,7 @@ public final class QbParams {
             "Whether an operator's lead may give an approved sponsor the onboarding platform fee Kudos (F-M2)"),
         new Param(FEE_CREDIT_GRANT_BASIC, KUDOS, "1000",
             "The onboarding platform fee Kudos of a sponsor not certified, in yen"),
-        new Param(FEE_CREDIT_GRANT_CERTIFIED, KUDOS, "10000",
+        new Param(FEE_CREDIT_GRANT_CERTIFIED, KUDOS, "6000",
             "The onboarding platform fee Kudos of a certified sponsor, in yen (a sponsor certified later is topped up "
                 + "to it)"),
         new Param(FEE_CREDIT_VALID_DAYS, DAYS, "90",

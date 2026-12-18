@@ -375,7 +375,7 @@ class SponsorVerificationIT extends TreeItSupport {
         assertThat(lots(s.sponsor())).hasSize(2);
         assertThat(topUp(s.sponsor())).satisfies(lot -> {
             assertThat(lot).containsEntry("source", "CERTIFIED_TOP_UP");
-            assertThat((BigDecimal) lot.get("amount")).isEqualByComparingTo("9000");
+            assertThat((BigDecimal) lot.get("amount")).isEqualByComparingTo("5000");
         });
         assertThat(mine(s.sponsor())).containsEntry("toppedUp", true);
         // Withdrawn and verified again: nothing more.
@@ -392,7 +392,7 @@ class SponsorVerificationIT extends TreeItSupport {
         assertThat(lots(early.sponsor())).isEmpty();
         run(FeeCredits.ONBOARDING, early.lead(), body("sponsorId", early.sponsor()));
         assertThat(lots(early.sponsor())).singleElement().satisfies(lot ->
-            assertThat((BigDecimal) lot.get("amount")).isEqualByComparingTo("10000"));
+            assertThat((BigDecimal) lot.get("amount")).isEqualByComparingTo("6000"));
     }
 
     @Test
@@ -415,43 +415,43 @@ class SponsorVerificationIT extends TreeItSupport {
         execute("UPDATE jabiz_shedlock SET lock_until = locked_at");
         jobRunner.run(dueJob, clock.instant());
         assertThat(lots(s.sponsor())).hasSize(2);
-        assertThat((BigDecimal) topUp(s.sponsor()).get("amount")).isEqualByComparingTo("9000");
+        assertThat((BigDecimal) topUp(s.sponsor()).get("amount")).isEqualByComparingTo("5000");
     }
 
     @Test
     @Order(9)
     void raisingTheCertifiedAmountTopsUpNothingGrantedBefore() {
         grantsSwitch(true);
-        // Granted certified at 10000: the lot records it.
+        // Granted certified at 6000: the lot records it.
         Setting early = setting("raise-early");
         verify(early, "acme-raise-early.example");
         run(FeeCredits.ONBOARDING, early.lead(), body("sponsorId", early.sponsor()));
         assertThat(lots(early.sponsor())).singleElement().satisfies(lot -> {
-            assertThat((BigDecimal) lot.get("amount")).isEqualByComparingTo("10000");
-            assertThat((BigDecimal) lot.get("certified_amount")).isEqualByComparingTo("10000");
+            assertThat((BigDecimal) lot.get("amount")).isEqualByComparingTo("6000");
+            assertThat((BigDecimal) lot.get("certified_amount")).isEqualByComparingTo("6000");
         });
-        // Granted basic while the certified amount was 10000: the lot records 10000.
+        // Granted basic while the certified amount was 6000: the lot records 6000.
         Setting late = setting("raise-late");
         run(FeeCredits.ONBOARDING, late.lead(), body("sponsorId", late.sponsor()));
-        assertThat((BigDecimal) lots(late.sponsor()).getFirst().get("certified_amount")).isEqualByComparingTo("10000");
+        assertThat((BigDecimal) lots(late.sponsor()).getFirst().get("certified_amount")).isEqualByComparingTo("6000");
 
         param(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "15000");
         try {
             runDueJob();
             assertThat(lots(early.sponsor())).hasSize(1);
-            // Verified after the raise: topped up to the 10000 recorded, not to 15000.
+            // Verified after the raise: topped up to the 6000 recorded, not to 15000.
             verify(late, "acme-raise-late.example");
-            assertThat((BigDecimal) topUp(late.sponsor()).get("amount")).isEqualByComparingTo("9000");
-            assertThat((BigDecimal) topUp(late.sponsor()).get("certified_amount")).isEqualByComparingTo("10000");
-            assertThat(granted(late.sponsor())).isEqualByComparingTo("10000");
+            assertThat((BigDecimal) topUp(late.sponsor()).get("amount")).isEqualByComparingTo("5000");
+            assertThat((BigDecimal) topUp(late.sponsor()).get("certified_amount")).isEqualByComparingTo("6000");
+            assertThat(granted(late.sponsor())).isEqualByComparingTo("6000");
             assertThat(mine(late.sponsor())).satisfies(row ->
-                assertThat(new BigDecimal(String.valueOf(row.get("certifiedAmount")))).isEqualByComparingTo("10000"));
+                assertThat(new BigDecimal(String.valueOf(row.get("certifiedAmount")))).isEqualByComparingTo("6000"));
             runDueJob();
             assertThat(lots(early.sponsor())).hasSize(1);
             assertThat(lots(late.sponsor())).hasSize(2);
             assertThat(differences()).isEmpty();
         } finally {
-            param(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "10000");
+            param(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "6000");
         }
     }
 
@@ -477,8 +477,8 @@ class SponsorVerificationIT extends TreeItSupport {
         deliverEvents();
         advance(Duration.ofDays(1));
         runDueJob();
-        assertThat((BigDecimal) topUp(s.sponsor()).get("amount")).isEqualByComparingTo("9000");
-        assertThat(granted(s.sponsor())).isEqualByComparingTo("10000");
+        assertThat((BigDecimal) topUp(s.sponsor()).get("amount")).isEqualByComparingTo("5000");
+        assertThat(granted(s.sponsor())).isEqualByComparingTo("6000");
     }
 
     @Test
@@ -503,7 +503,7 @@ class SponsorVerificationIT extends TreeItSupport {
         advance(Duration.ofDays(1));
         runDueJob();
         assertThat(lots(s.sponsor())).hasSize(2);
-        assertThat(granted(s.sponsor())).isEqualByComparingTo("10000");
+        assertThat(granted(s.sponsor())).isEqualByComparingTo("6000");
     }
 
     @Test
@@ -537,11 +537,11 @@ class SponsorVerificationIT extends TreeItSupport {
         BigDecimal before = grantedInReport(from);
         verify(s, "acme-ledger.example");
         Map<String, Object> lot = topUp(s.sponsor());
-        assertThat(ledgerLines(lot.get("grant_id"))).containsExactly("5140 DEBIT 9000", "2190 CREDIT 9000");
-        assertThat(feeCreditWallet(s.sponsor())).isEqualByComparingTo("10000");
-        assertThat(ledger("2190", s.sponsor())).isEqualByComparingTo("10000");
+        assertThat(ledgerLines(lot.get("grant_id"))).containsExactly("5140 DEBIT 5000", "2190 CREDIT 5000");
+        assertThat(feeCreditWallet(s.sponsor())).isEqualByComparingTo("6000");
+        assertThat(ledger("2190", s.sponsor())).isEqualByComparingTo("6000");
         assertThat(differences()).isEmpty();
-        assertThat(grantedInReport(from).subtract(before)).isEqualByComparingTo("9000");
+        assertThat(grantedInReport(from).subtract(before)).isEqualByComparingTo("5000");
     }
 
     @Test
@@ -562,7 +562,7 @@ class SponsorVerificationIT extends TreeItSupport {
             deliverEvents();
             runDueJob();
             assertThat(lots(s.sponsor())).hasSizeBetween(1, 2);
-            assertThat(granted(s.sponsor())).isEqualByComparingTo("10000");
+            assertThat(granted(s.sponsor())).isEqualByComparingTo("6000");
         }
         assertThat(differences()).isEmpty();
     }
@@ -587,7 +587,7 @@ class SponsorVerificationIT extends TreeItSupport {
         }
         advance(Duration.ofDays(1));
         runDueJob();
-        assertThat((BigDecimal) topUp(s.sponsor()).get("amount")).isEqualByComparingTo("9000");
+        assertThat((BigDecimal) topUp(s.sponsor()).get("amount")).isEqualByComparingTo("5000");
         // The event retried later finds it done.
         advance(Duration.ofHours(2));
         deliverEvents();
@@ -606,11 +606,11 @@ class SponsorVerificationIT extends TreeItSupport {
         // Lots the processes would never write: inserted by hand, removed again afterwards.
         String copy = "INSERT INTO qb_fee_credit_grant (grant_id, sponsor_id, source, source_key, operator_id, amount, "
             + "remaining, voided_amount, granted_at, expires_at, certified_amount, version) SELECT ?, sponsor_id, "
-            + "'CERTIFIED_TOP_UP', 'certified', operator_id, ?, ?, 0, granted_at, expires_at, 10000, 1 "
+            + "'CERTIFIED_TOP_UP', 'certified', operator_id, ?, ?, 0, granted_at, expires_at, 6000, 1 "
             + "FROM qb_fee_credit_grant WHERE sponsor_id = ? AND source_key = 'onboarding'";
         String a = java.util.UUID.randomUUID().toString();
         String b = java.util.UUID.randomUUID().toString();
-        execute(copy, a, new BigDecimal("9000"), new BigDecimal("9000"), never.sponsor());
+        execute(copy, a, new BigDecimal("5000"), new BigDecimal("5000"), never.sponsor());
         execute(copy, b, new BigDecimal("9500"), new BigDecimal("9500"), over.sponsor());
         verifiedAddress(over.sponsor(), "owner@acme-over.example");
         decide(over.member(), submit(over.sponsor(), "Acme Over", "acme-over.example", null).get("approvalRequestId"),
@@ -622,7 +622,7 @@ class SponsorVerificationIT extends TreeItSupport {
                 .containsExactlyInAnyOrder(never.sponsor(), over.sponsor());
             assertThat(found).filteredOn(row -> over.sponsor().equals(row.get("sponsorId"))).singleElement()
                 .satisfies(row -> {
-                    assertThat(new BigDecimal(String.valueOf(row.get("expected")))).isEqualByComparingTo("10000");
+                    assertThat(new BigDecimal(String.valueOf(row.get("expected")))).isEqualByComparingTo("6000");
                     assertThat(new BigDecimal(String.valueOf(row.get("actual")))).isEqualByComparingTo("10500");
                 });
         } finally {
