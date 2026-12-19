@@ -55,6 +55,8 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         brand: page.locator('[data-slot=entry-panel] [data-slot=entry-brand]'),
         // The left column's heading keeps its place when sign-up adds its block under the points (S1a ⇄ S1b).
         heading: page.locator('[data-slot=entry-intro-sentence]'),
+        // So does the way to the Taker's app at the column's foot (wide screens only; on a phone it is under the card).
+        ...(wide ? { other: page.locator('[data-slot=entry-panel] [data-testid=entry-other]') } : {}),
         footer,
       })
       const withoutFooter = () => {
