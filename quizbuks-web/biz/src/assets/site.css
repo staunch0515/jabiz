@@ -48,6 +48,9 @@ html:lang(zh) .d.one, html:lang(ja) .d.one { white-space: nowrap; }
 /* The Japanese line is a character longer (広告も知識になる): it shrinks to its column instead of being cut. */
 html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 8.6)); }
 @media (max-width: 1023px) { html:lang(ja) .d.one { font-size: min(88px, calc((100vw - 48px) / 8.3)); } }
+/* A Japanese display title in a half column: its longest phrase (「クイズdeおトクの」, about 8.2 em) fits with room to
+   spare whatever the fonts (on Linux it was cut inside the phrase), so it shrinks with the column. */
+@media (min-width: 1024px) { html:lang(ja) .split .d:not(.one) { font-size: min(64px, calc((min(100vw, 1280px) - 144px) / 2 / 9.5)); } }
 /* English breaks after "Ads are"; "knowledge too" stays together and shrinks to its column, so "too" is never alone. */
 html:lang(en) .d.one em { white-space: nowrap; }
 html:lang(en) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 7.3)); }
@@ -56,7 +59,9 @@ html:lang(en) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 
   .d { font-size: 40px; }
   .d.one { font-size: 52px; }
   html:lang(ja) .d.one { font-size: min(52px, calc((100vw - 48px) / 8.3)); }
-  html:lang(en) .d.one { font-size: min(52px, calc((100vw - 48px) / 7.3)); }
+  /* On a phone the unbroken "knowledge too" is sized for wider fonts than the Mac's too (Linux's are about 12 % wider):
+     it never runs past the window. */
+  html:lang(en) .d.one { font-size: min(52px, calc((100vw - 48px) / 8.2)); }
   .h { font-size: 28px; }
   .h3 { font-size: 18px; }
   .lead { font-size: 17px; }
@@ -128,6 +133,9 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .card.use .h3 { text-wrap: balance; overflow-wrap: anywhere; }
 .card.use .n { margin-top: auto; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--b-gold-bg); color: var(--b-gold-text); border: 1px solid #ecd08a; font-size: 14px; font-weight: 700; white-space: nowrap; }
+/* A chip longer than its column (English on a 360 px phone with wider fonts) wraps rather than widening the page; one
+   that fits is drawn as before. */
+@media (max-width: 479px) { .chip { max-width: 100%; height: auto; min-height: 32px; padding-block: 4px; white-space: normal; border-radius: 16px; } }
 .chip svg { width: 16px; height: 16px; }
 .chip.solid { background: var(--b-gold); color: #3d2a00; border-color: var(--b-gold); }
 .bul { display: flex; flex-direction: column; gap: 12px; }
@@ -197,6 +205,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .fit-in { width: var(--fw); }
 @media (min-width: 768px) { .sp-p .fit { width: calc(var(--fw) * var(--fd)); } .sp-p .fit-in { zoom: var(--fd); } }
 @media (max-width: 767px) { .fit { width: calc(var(--fw) * var(--fz)); } .fit-in { zoom: var(--fz); } }
+/* The mocks are sized for a 390 px phone (342 px wide); under it they shrink with the page (6 px wider than 360 before). */
+@media (max-width: 389px) { .fit { width: calc(var(--fw) * var(--fz) * .9); } .fit-in { zoom: calc(var(--fz) * .9); } }
 /* From 1,024 to 1,279 the two columns are narrower than at 1,280 (440 instead of 568). */
 @media (min-width: 1024px) and (max-width: 1279px) { .sp-p .fit { width: calc(var(--fw) * var(--fd) * .76); } .sp-p .fit-in { zoom: calc(var(--fd) * .76); } }
 @media (min-width: 1024px) and (max-width: 1279px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -220,9 +230,10 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .cmp thead .us { color: var(--b-pri); }
 .cmp-cards { display: flex; flex-direction: column; gap: 16px; }
 .cmp-cards .card { gap: 12px; }
-.cmp-cards dl { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.6; }
-.cmp-cards dl > div { display: flex; gap: 12px; }
-.cmp-cards dt { width: 6.5em; flex: none; color: var(--b-note); }
+/* The labels' column as wide as its widest label (at least 6.5em): 「クイズdeおトク」 in bold is wider than 6.5em. */
+.cmp-cards dl { display: grid; grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr); gap: 8px 12px; font-size: 14px; line-height: 1.6; }
+.cmp-cards dl > div { display: contents; }
+.cmp-cards dt { color: var(--b-note); }
 .cmp-cards dd { color: var(--b-note); }
 .cmp-cards .us dt { color: var(--b-pri); font-weight: 700; }
 .cmp-cards .us dd { color: var(--b-ink); font-weight: 700; }
@@ -312,7 +323,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 
 /* ---------------------------------------------------------------- pricing */
 .money { flex-direction: row; align-items: flex-start; gap: 16px; padding: 24px; width: 100%; max-width: 520px; }
-.mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: min-content; }
 .mnode .h3 { font-size: 17px; margin-top: 6px; }
 .mnode .n { font-size: 13px; }
 .marrow { flex: none; margin-top: 12px; color: #b9c7c2; }
@@ -583,6 +594,11 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 .fpay { margin-top: 4px; border-radius: 14px; background: var(--b-mint); border: 1px solid #cfe3dc; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .fpay .fr { font-size: 14px; line-height: 1.6; }
 .fpay .fr .flab { font-size: 14px; }
+/* The two rows' labels share a column of 84 px, wider only for a phrase that is: the product's name 「クイズdeおトク」
+   is wider than 84 px in Japanese and is never cut inside (需求方 2026-12-19). */
+.fpay { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; }
+.fpay .fr { display: contents; }
+.fpay .fr .flab { width: 84px; min-width: min-content; }
 .fpay .us .flab, .fpay .us b { color: var(--b-pri); }
 .mx-wrap { border-radius: 20px; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); overflow-x: auto; background: #fff; }
 .mx { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1040px; font-size: 14px; line-height: 1.6; }
@@ -618,3 +634,18 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
   .cost-cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .mx th:first-child { width: 120px; }
 }
+/* Chinese and Japanese short lines (需求方 2026-12-19): headings, card titles, buttons and labels break only at the
+   <wbr> the build puts between phrases (src/phrases.mjs, BudouX), never inside a word, and no line holds one character;
+   a phrase wider than its line still breaks (overflow-wrap: break-word; not `anywhere`, which lets a balanced heading
+   cut a phrase that fits) rather than overflow. Paragraphs break as usual,
+   strictly (no small kana or prolonged-sound mark at a line's start). Headings balance their lines; paragraphs avoid
+   a lone last word. */
+html:lang(zh) :is(h1, h2, h3, .d, .h, .h3, .btn, .chip, .bul b, .lt, .jump, .fcol b, dt, .lead b, .rowlink b, .ask b, .h4, .flab, .est, .certain b, .mx th),
+html:lang(ja) :is(h1, h2, h3, .d, .h, .h3, .btn, .chip, .bul b, .lt, .jump, .fcol b, dt, .lead b, .rowlink b, .ask b, .h4, .flab, .est, .certain b, .mx th) {
+  word-break: keep-all; overflow-wrap: break-word;
+}
+html:lang(zh), html:lang(ja) { line-break: strict; }
+:is(h1, h2, h3, .d, .h, .h3) { text-wrap: balance; }
+:is(p, dd, li, .b) { text-wrap: pretty; }
+/* Under 390 px a Japanese title of 40 px cannot hold 「クイズdeおトクの」 (8 characters) on one line. */
+@media (max-width: 389px) { html:lang(ja) .d:not(.one) { font-size: 36px; } }

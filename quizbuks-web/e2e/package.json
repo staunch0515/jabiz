@@ -16,6 +16,7 @@
     "@jabiz/ui": "link:../../frontend/packages/ui",
     "@playwright/test": "1.56.1",
     "@types/node": "26.6.3",
+    "budoux": "0.11.0",
     "typescript": "6.0.3"
   }
 }

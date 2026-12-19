@@ -2,11 +2,20 @@
 // 34afa87b…, docs/quizbuks/prototypes.md): one heading scale, one card, two buttons, the section tones and the flow
 // diagram. The numbers live in site.css; these functions only choose the classes. Everything given as text is
 // escaped here; `raw` parts (already-built markup) are marked by the caller passing markup, never content strings.
+import { phrasesOf } from '../phrases.mjs'
 
 /** Escapes text for HTML. */
 export function esc(text) {
   return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
     "'": '&#39;' })[c])
+}
+
+/**
+ * Escapes a short text (a heading, a title, a button, a label) with <wbr> between its Chinese or Japanese phrases:
+ * site.css breaks such lines only there (需求方 2026-12-19: 「わかりにく／い」「愿／意」).
+ */
+export function phr(text) {
+  return phrasesOf(text).map(esc).join('<wbr>')
 }
 
 /** Line icons, 24 × 24, stroked in currentColor (the prototype's icon set). */
@@ -65,7 +74,7 @@ export function ic(name, size = 24, stroke = 2, color = 'currentColor') {
  * `[plain, emphasised]` (a line break between them is the plain part's trailing `\n`); line breaks are `\n`.
  */
 export function heading(text) {
-  const lines = (s) => esc(s).split('\n').join('<br class="br">')
+  const lines = (s) => String(s ?? '').split('\n').map(phr).join('<br class="br">')
   if (Array.isArray(text)) return `${lines(text[0])}<em>${lines(text[1])}</em>`
   return lines(text)
 }
@@ -87,7 +96,7 @@ export function stack(parts, gap = 'block', extra = '') {
  */
 export function button(label, href, { kind = 'p', dark = false, icon, right, attrs = '' } = {}) {
   const cls = `btn btn-${kind}${dark ? 'd' : ''}`
-  return `<a class="${cls}" href="${esc(href)}"${attrs ? ` ${attrs}` : ''}>${icon ? ic(icon, 18) : ''}<span>${esc(label)}</span>${right ? ic(right, 18) : ''}</a>`
+  return `<a class="${cls}" href="${esc(href)}"${attrs ? ` ${attrs}` : ''}>${icon ? ic(icon, 18) : ''}<span>${phr(label)}</span>${right ? ic(right, 18) : ''}</a>`
 }
 export const buttons = (...list) => `<div class="btns">${list.filter(Boolean).join('')}</div>`
 
@@ -101,7 +110,7 @@ export function tile({ icon, num, gold = false, dark = false, small = false } = 
 export function card({ title, text, icon, num, gold = false, sub, extra = '', id, cls = '', tag = 'h3' }) {
   const lead = icon || num != null ? tile({ icon, num, gold }) : ''
   return `<div class="card${gold ? ' gold' : ''}${cls ? ` ${cls}` : ''}"${id ? ` id="${id}"` : ''}>
-  <div class="ct">${lead}<${tag} class="h3">${esc(title)}</${tag}></div>${sub ? note(sub) : ''}${text ? `<p class="b">${esc(text)}</p>` : ''}${extra}
+  <div class="ct">${lead}<${tag} class="h3">${phr(title)}</${tag}></div>${sub ? note(sub) : ''}${text ? `<p class="b">${esc(text)}</p>` : ''}${extra}
 </div>`
 }
 
@@ -109,13 +118,13 @@ export const grid = (items, n) => `<div class="grid g${n}">${items.join('')}</di
 
 /** A gold reward label (B0 §7): `solid` on photos and dark grounds. */
 export function chip(text, solid = false) {
-  return `<span class="chip${solid ? ' solid' : ''}">${ic('gift', 16)}${esc(text)}</span>`
+  return `<span class="chip${solid ? ' solid' : ''}">${ic('gift', 16)}${phr(text)}</span>`
 }
 
 /** Points with a check: `[strong, rest]` pairs. */
 export function bullets(items, dark = false) {
   return `<ul class="bul${dark ? ' dark' : ''}">${items.map(([a, b]) =>
-    `<li><span class="dot" aria-hidden="true">${ic('check', 14, 3)}</span><span><b>${esc(a)}</b>${b ? `——${esc(b)}` : ''}</span></li>`).join('')}</ul>`
+    `<li><span class="dot" aria-hidden="true">${ic('check', 14, 3)}</span><span><b>${phr(a)}</b>${b ? `——${esc(b)}` : ''}</span></li>`).join('')}</ul>`
 }
 
 /** A full-width section in one of the tones of B0 §10.1: warm, white, mint, deep. */
@@ -155,7 +164,7 @@ export function hero({ title, titleCls, text, leadHtml, btns = '', extra = '', v
 export function flow(steps, { dark = false, pics, white = false } = {}) {
   return `<ol class="flow${dark ? ' dark' : ''}${white ? ' white' : ''}">${steps.map((s, k) => `<li>${pics?.[k] ? `<div class="fp">${pics[k]}</div>` : ''}
   <div class="fn">${tile({ icon: s.icon, num: s.num, gold: s.gold, dark: dark && !s.gold && !white })}${k < steps.length - 1 ? '<span class="fl" aria-hidden="true"></span>' : ''}</div>
-  <div class="ftx"><b class="h3">${esc(s.title)}</b><span class="b">${esc(s.text)}</span>${s.extra ?? ''}</div></li>`).join('')}</ol>`
+  <div class="ftx"><b class="h3">${phr(s.title)}</b><span class="b">${esc(s.text)}</span>${s.extra ?? ''}</div></li>`).join('')}</ol>`
 }
 
 /** The gift of credits (a reward card): 1000 on becoming a sponsor, 5000 more once certified. */
@@ -167,5 +176,5 @@ export function giftCard(g, cls = '') {
 
 /** Questions and answers (B5): cards that open; the first one open. */
 export function faq(items) {
-  return `<div class="faq">${items.map(([q, a], k) => `<details class="card"${k === 0 ? ' open' : ''}><summary class="h3"><span>${esc(q)}</span><span class="tile sm" aria-hidden="true">${ic('down', 18, 2.4)}</span></summary><p class="b">${esc(a)}</p></details>`).join('')}</div>`
+  return `<div class="faq">${items.map(([q, a], k) => `<details class="card"${k === 0 ? ' open' : ''}><summary class="h3"><span>${phr(q)}</span><span class="tile sm" aria-hidden="true">${ic('down', 18, 2.4)}</span></summary><p class="b">${esc(a)}</p></details>`).join('')}</div>`
 }

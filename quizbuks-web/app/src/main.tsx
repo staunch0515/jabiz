@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { phrasesReady } from './qb/phrases/Phrases'
 import './messages'
 import './qb/kudos'
 import { rememberInstalled } from './install'
@@ -35,7 +36,9 @@ rememberInstalled()
 
 // Platform D99: on a first visit the country picks the language (at most 1.5 s); the first paint is already in it, and
 // a later answer only counts from the next visit, so the page never changes language by itself.
-void languageReady().then(() => {
+// The interface language's phrase model (qb/phrases) is loaded before the first paint too, so Chinese and Japanese
+// headings never rewrap once shown.
+void languageReady().then(() => phrasesReady()).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

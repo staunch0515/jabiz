@@ -1,8 +1,7 @@
 import { Button, EntryLayout, EntryLayoutProvider, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EntryPages } from '../entry/EntryFrame'
+import { EntryPages, lines } from '../entry/EntryFrame'
 import { SPONSOR } from '../messages'
 import { APP_BASE } from '../publishing/paths'
 import { qrImageUrl } from '../publishing/qr'
@@ -26,11 +25,6 @@ export function platformPageUrl(origin: string = window.location.origin, search 
 /** The Sponsor pages' address in words (S5g step 3 「回到 quizbuks.com/sponsor」). */
 function sponsorSite(): string {
   return `${window.location.host}${import.meta.env.BASE_URL.replace(/\/$/, '')}`
-}
-
-/** A sentence of the messages broken where it has a newline. */
-function lines(text: string): ReactNode {
-  return text.split('\n').map((part, index) => <Fragment key={index}>{index > 0 && <br />}{part}</Fragment>)
 }
 
 /** S5g's column: the three steps, numbered in white circles. */
