@@ -1,0 +1,223 @@
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import type { Page } from '@playwright/test'
+import { maintenancePage } from '../../maintenance/build.mjs'
+import { expectNoLayoutShift, LAYOUT_WIDTHS } from './layout'
+import { address, expect, PASSWORD, prepareQuizbuks, takerWithPassword, test } from './support'
+import { sponsor } from './content'
+
+/*
+ * No element jumps or changes size when a page changes state (需求方 2026-12-19; backend/quizbuks/CLAUDE.md §6
+ * "布局稳定"): the sign-in pages of both apps, their steps and notices, the busy buttons, the languages, and the
+ * maintenance page with and without the time it expects to be back. Each at a phone's width and a desktop's.
+ */
+
+const LANGUAGE_NAMES = { zh: '中文', ja: '日本語', en: 'English' } as const
+
+/** Switches the entry page's language with its own control (three links, or a select). */
+async function chooseLanguage(page: Page, language: keyof typeof LANGUAGE_NAMES) {
+  const link = page.getByTestId(`entry-language-${language}`)
+  if (await link.count()) {
+    await link.click()
+  } else {
+    await page.getByTestId('entry-language').click()
+    await page.getByRole('option', { name: LANGUAGE_NAMES[language] }).click()
+  }
+  await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+}
+
+/** The card (panel look) or the column (open look) the entry page's form is in. */
+const formBox = (page: Page) => page.locator('[data-slot=entry-main] [data-slot=card], [data-slot=entry-form]').first()
+
+test.beforeEach(async ({ request }) => {
+  await prepareQuizbuks(request)
+})
+
+for (const { name: width, viewport } of LAYOUT_WIDTHS) {
+  test.describe(`at ${viewport.width}px`, () => {
+    test.use({ viewport, locale: 'zh-CN' })
+
+    test(`${width}: the Sponsor's sign-in and sign-up tabs, errors, the reset page and languages`, async ({ page, request }) => {
+      const { email } = await sponsor(request, 'Lay')
+      await page.goto('/sponsor/login')
+      const tabs = page.locator('[data-slot=entry-tabs]')
+      await expect(tabs).toBeVisible()
+      const watched = () => ({
+        card: formBox(page),
+        tabs,
+        top: page.locator('[data-slot=entry-top]'),
+        brand: page.locator('[data-slot=entry-panel] [data-slot=entry-brand]'),
+      })
+      // The tabs: 登录 → 注册 → 登录.
+      await expectNoLayoutShift(page, 'sponsor sign-in → sign-up', watched(), async () => {
+        await tabs.getByRole('link').nth(1).click()
+        await expect(page).toHaveURL(/\/sponsor\/signup/)
+      })
+      // Sign-up sent empty: each field's hint appears in the line kept for it.
+      const signUp = page.locator('form').filter({ has: page.locator('input[type="password"]') }).first()
+      await expectNoLayoutShift(page, 'sponsor sign-up empty', {
+        ...watched(), submit: signUp.locator('button[type="submit"]'),
+        fields: { locator: signUp.locator('input').first(), compare: 'box' },
+      }, async () => {
+        await signUp.locator('button[type="submit"]').click()
+        await expect(signUp.locator('[aria-invalid=true]').first()).toBeVisible()
+      })
+      await expectNoLayoutShift(page, 'sponsor sign-up → sign-in', watched(), async () => {
+        await tabs.getByRole('link').nth(0).click()
+        await expect(page).toHaveURL(/\/sponsor\/login/)
+      })
+      // A refused password: the line appears in its own place, nothing under it moves.
+      const name = page.getByTestId('login-user-name')
+      const form = page.locator('form').filter({ has: name })
+      await name.fill(email)
+      await form.locator('input[type="password"]').fill('not-the-password-1')
+      await expectNoLayoutShift(page, 'sponsor refused password', {
+        ...watched(), name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
+      }, async () => {
+        await form.locator('button[type="submit"]').click()
+        await expect(page.locator('[role=alert]').first()).toBeVisible()
+      })
+      // The busy button keeps its width.
+      await form.locator('input[type="password"]').fill(PASSWORD)
+      let release!: () => void
+      const held = new Promise<void>((resolve) => { release = resolve })
+      await page.route('**/api/auth/login', async (route) => {
+        await held
+        await route.continue()
+      })
+      await expectNoLayoutShift(page, 'sponsor sign-in busy', { submit: form.locator('button[type="submit"]') }, async () => {
+        await form.locator('button[type="submit"]').click()
+        await expect(form.locator('button[type="submit"]')).toBeDisabled()
+      })
+      release()
+      await page.unroute('**/api/auth/login')
+      await page.evaluate(() => {
+        for (const key of Object.keys(window.localStorage)) if (key.startsWith('jabiz.session.')) window.localStorage.removeItem(key)
+      })
+      await page.goto('/sponsor/login')
+      // Languages: the card stays where it is.
+      for (const language of ['ja', 'en', 'zh'] as const) {
+        await expectNoLayoutShift(page, `sponsor sign-in in ${language}`, {
+          card: { locator: formBox(page), compare: 'top' },
+          tabs: { locator: tabs, compare: 'top' },
+        }, () => chooseLanguage(page, language))
+      }
+      // Sign-in → forgot the password → the mail sent.
+      await expectNoLayoutShift(page, 'sponsor sign-in → password reset', { card: { locator: formBox(page), compare: 'top' } },
+        async () => {
+          await page.goto('/sponsor/password-reset')
+          await expect(page.locator('input[type=email], input[name=email]').first()).toBeVisible()
+        })
+      await page.locator('input[type=email], input[name=email]').first().fill(address('lay-reset'))
+      await expectNoLayoutShift(page, 'sponsor password reset sent', { card: { locator: formBox(page), compare: 'top' } },
+        async () => {
+          await page.locator('form button[type=submit]').click()
+          await expect(page.locator('form button[type=submit]')).toHaveCount(0)
+        })
+    })
+
+    test(`${width}: the Taker's continue, the link sent, the password step, errors and languages`, async ({ page, request }) => {
+      const email = await takerWithPassword(request, 'Lay')
+      await page.goto('/taker/login')
+      const field = page.getByTestId('continue-email')
+      await expect(field).toBeVisible()
+      // The brand row: on a phone the mark and the name above the column, on a desktop the name large in it.
+      const watched = () => ({
+        column: { locator: page.locator('[data-slot=entry-form]'), compare: 'top' as const },
+        brand: page.locator(viewport.width < 1024 ? '[data-slot=entry-brand-row]' : '[data-slot=entry-brand]'),
+        top: page.locator('[data-slot=entry-top]'),
+      })
+      // ㉞ → ㉟: the link sent.
+      await field.fill(email)
+      await expectNoLayoutShift(page, 'taker continue → link sent', watched(), async () => {
+        await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+        await expect(page.getByTestId('continue-link-sent')).toBeVisible()
+      })
+      // ㉟ → the password step.
+      await expectNoLayoutShift(page, 'taker link sent → password', watched(), async () => {
+        await page.getByTestId('continue-use-password').click()
+        await expect(page.getByTestId('continue-password')).toBeVisible()
+      })
+      // A refused password.
+      const step = page.getByTestId('continue-password-step')
+      await page.getByTestId('continue-password').fill('not-the-password-1')
+      await expectNoLayoutShift(page, 'taker refused password', {
+        ...watched(), password: page.getByTestId('continue-password'), submit: step.locator('form button[type="submit"]'),
+      }, async () => {
+        await step.locator('form button[type="submit"]').click()
+        await expect(page.getByTestId('continue-password')).toHaveAttribute('aria-invalid', 'true')
+      })
+      // Languages on the first step.
+      await page.goto('/taker/login')
+      for (const language of ['ja', 'en', 'zh'] as const) {
+        await expectNoLayoutShift(page, `taker sign-in in ${language}`, watched(), () => chooseLanguage(page, language))
+      }
+      // The busy button keeps its width.
+      await page.getByTestId('continue-email').fill(address('lay-busy'))
+      let release!: () => void
+      const held = new Promise<void>((resolve) => { release = resolve })
+      await page.route('**/api/auth/**', async (route) => {
+        await held
+        await route.continue()
+      })
+      const submit = page.getByTestId('continue-form').locator('button[type="submit"]')
+      await expectNoLayoutShift(page, 'taker continue busy', { submit }, async () => {
+        await submit.click()
+        await expect(submit).toBeDisabled()
+      })
+      release()
+    })
+  })
+}
+
+test.describe('the maintenance page', () => {
+  let server: Server
+  let base = ''
+  let until: string | null = null
+
+  test.beforeAll(async () => {
+    const html = maintenancePage()
+    server = createServer((request, response) => {
+      if (request.url === '/.maintenance/until' && until !== null) {
+        response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+        response.end(`${until}\n`)
+        return
+      }
+      response.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+      response.end(html)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  })
+  test.afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())))
+  for (const { name: width, viewport } of LAYOUT_WIDTHS) {
+    test(`${width}: with and without the time it expects to be back, and in each language`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      until = null
+      await page.goto(`${base}/taker/`)
+      const panel = page.locator('main [data-l]:visible')
+      // The lines are centred: another language's text is as wide as it is, but no line moves up or down.
+      const line = (selector: string) => ({ locator: page.locator(`main [data-l]:visible ${selector}`), compare: 'vertical' as const })
+      const watched = () => ({
+        mark: page.locator('main [data-l]:visible .mark'),
+        heading: line('h1'),
+        eta: line('.eta'),
+        lead: line('.lead'),
+        button: line('button'),
+        panel,
+      })
+      await expectNoLayoutShift(page, 'maintenance without → with the time', watched(), async () => {
+        until = new Date(Date.now() + 3 * 3600_000).toISOString()
+        await page.reload()
+        await expect(page.locator('html')).toHaveAttribute('data-until', /.+/)
+      })
+      for (const language of ['ja', 'en', 'zh'] as const) {
+        await expectNoLayoutShift(page, `maintenance in ${language}`, watched(), async () => {
+          await page.locator('header details.langs summary').click()
+          await page.locator(`[data-set-lang="${language}"]`).click()
+          await expect(page.locator('html')).toHaveAttribute('data-lang', language)
+        })
+      }
+    })
+  }
+})
