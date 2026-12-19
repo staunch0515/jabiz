@@ -37,7 +37,7 @@ describe('the place of the form', () => {
     expect(panel).not.toHaveClass('lg:min-h-screen')
   })
 
-  it('keeps the panel look\'s sentence at a fixed place, the footer at the foot of a right column of one screen', () => {
+  it('keeps the panel look\'s sentence at a fixed place, the footer after the card at the foot of the right column', () => {
     render(<EntryLayoutProvider look="panel" brand="Shop" intro={{ sentence: 'Hello', aside: <p>Four steps</p> }}
       links={<a href="/help">Help</a>} otherEntry={{ text: 'A taker?', href: '/taker/' }}>
       <EntryLayout title="Sign in" showOtherEntry><p>form</p></EntryLayout>
@@ -46,11 +46,14 @@ describe('the place of the form', () => {
     expect(intro).not.toHaveClass('lg:justify-center')
     expect(intro).toHaveClass('lg:pt-[max(0px,calc(50vh-13.5rem))]')
     expect(document.querySelector('[data-slot="entry-panel-other"]')).toHaveClass('lg:mt-auto')
-    expect(document.querySelector('[data-slot="entry-side"]')).toHaveClass('lg:sticky', 'lg:h-screen')
-    expect(main()).toHaveClass('lg:min-h-0', 'lg:overflow-y-auto')
-    // The footer is outside the scrolling card's area.
+    // The right column at least a screen high, the footer after the card at its foot: under a taller card, never over it.
+    const side = document.querySelector('[data-slot="entry-side"]')!
+    expect(side).toHaveClass('lg:min-h-screen')
+    expect(side).not.toHaveClass('lg:h-screen', 'lg:sticky')
+    expect(main()).toHaveClass('flex-1')
+    expect(main()).not.toHaveClass('lg:overflow-y-auto')
     expect(main().querySelector('[data-slot="entry-footer"]')).toBeNull()
-    expect(document.querySelector('[data-slot="entry-side"] > [data-slot="entry-footer"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="entry-side"] > [data-slot="entry-footer"]')).toHaveClass('mt-auto')
   })
 
   it('puts the panel look\'s language beside the name in the strip on a phone, at the top right on a wide screen', () => {
@@ -67,6 +70,11 @@ describe('the place of the form', () => {
     render(page())
     expect(screen.getAllByTestId('entry-language')).toHaveLength(1)
     expect(document.querySelector('[data-slot="entry-strip-top"] [data-testid="entry-language"]')).not.toBeNull()
+    // A size smaller and closer than at the top right, so the name beside it keeps one line.
+    expect(document.querySelector('[data-slot="entry-strip-language"]')).toHaveClass(
+      '[&_[data-slot=entry-language-links]]:text-xs', '[&_button]:px-0.5')
+    // 16 px between the strip and the card.
+    expect(main()).toHaveClass('pt-4')
     expect(document.querySelector('[data-slot="entry-top"]')).toBeNull()
   })
 
