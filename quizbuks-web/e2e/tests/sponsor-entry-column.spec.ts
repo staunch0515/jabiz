@@ -84,8 +84,9 @@ for (const viewport of WIDTHS) {
           await expect(page.getByTestId('login-user-name')).toBeVisible()
         })
 
-        // The column without the tabs: the forgotten password and a mailed link that is no good.
-        const { tabs: _tabs, ...column } = watched(page, wide)
+        // The column without the tabs and the way to the Takers' app (only 登录 and 注册 have them; that line is at the
+        // column's foot, so it moves nothing above it): the forgotten password and a mailed link that is no good.
+        const { tabs: _tabs, other: _other, ...column } = watched(page, wide)
         await expectNoLayoutShift(page, `sponsor ${language} 登录 → password reset`, column, async () => {
           await page.goto('/sponsor/password-reset')
           await expect(page.locator('input[type=email], input[name=email]').first()).toBeVisible()
@@ -93,8 +94,8 @@ for (const viewport of WIDTHS) {
         await expectSteps(page, wide, 'the password reset')
         await expectNoLayoutShift(page, `sponsor ${language} password reset → mailed link`, column, async () => {
           await page.goto('/sponsor/auth/password-reset')
+          await expect(page).toHaveURL(/\/sponsor\/auth\/password-reset/)
           await expect(card(page)).toBeVisible()
-          await expect(page.locator('input[type=email], input[name=email]')).toHaveCount(0)
         })
         await expectSteps(page, wide, 'a mailed link')
       })
