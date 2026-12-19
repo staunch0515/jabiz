@@ -17,9 +17,6 @@ export const NAV = ['home', 'takers', 'sponsors', 'cases', 'maps', 'pricing', 'p
 const LANGUAGE_NAMES = { en: 'English', zh: '中文', ja: '日本語' }
 const LOCALES = { en: 'en', zh: 'zh-Hans', ja: 'ja' }
 
-/** Google AdSense's publisher (the account's verification tag here; the loader from site.js, `loadAds`). */
-export const ADSENSE_CLIENT = 'ca-pub-8399814237019515'
-
 /** The section of the header a page belongs to (the legal pages and contact belong to none). */
 function sectionOf(page) {
   return NAV.includes(page) ? page : null
@@ -131,7 +128,6 @@ export function renderPage(ctx) {
     <link rel="alternate" hreflang="x-default" href="${siteUrl}${pagePath('en', page, base)}" />
     <link rel="stylesheet" href="${assets.css}" />
     <script src="${assets.js}"></script>
-    <meta name="google-adsense-account" content="${ADSENSE_CLIENT}" />
     <title>${esc(meta.title)}</title>
   </head>
   <body>

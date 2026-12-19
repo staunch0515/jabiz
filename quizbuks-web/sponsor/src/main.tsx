@@ -7,7 +7,6 @@ import './index.css'
 import { phrasesReady } from './qb/phrases/Phrases'
 import './messages'
 import './qb/kudos'
-import { loadAds } from './qb/ads'
 import { siteEnvironment } from './qb/environment'
 
 // The sponsor console's sign-in entry (jabizApp passes it as VITE_JABIZ_ENTRY; named here as well for `pnpm dev`):
@@ -18,8 +17,6 @@ configureClient({ entry: 'sponsor', environment: siteEnvironment() })
 // The remembered appearance before the first paint.
 applyAppearance()
 // Not a PWA (jabizApp's pwa = OFF): no Service Worker. The app's worker at / leaves /sponsor/ alone.
-// Google AdSense (qb/ads.ts).
-loadAds()
 
 // Platform D99: on a first visit the country picks the language (at most 1.5 s); the first paint is already in it, and
 // a later answer only counts from the next visit, so the page never changes language by itself.

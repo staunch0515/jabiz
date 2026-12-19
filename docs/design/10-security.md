@@ -824,7 +824,7 @@ jabiz:
 - 先查请求涉及的全部桶，都有令牌才各取一个：一个桶拒绝时不消耗其他桶。查与取在该流程（或限流键）的一把锁下一起完成，并发的请求不会在两者之间取走令牌（17zt）。幂等键的重放同样计数：区分重放要读数据库，而被限流的请求不访问数据库。
 - 顺序：认证 → 权限 → **限流**（`ProcessRateLimits`）→ 二次验证 → 已验证邮箱 → 职责分离 → 幂等重放 → 准入（06 §4.2）→ 事务。没有权限的请求本来就 403，不消耗他人的桶；
   被限流的请求不读数据库、不借连接（`ProcessAdmissionIT` 在连接全被占用时确认）。
-- 只作用于流程接口：子流程、定时任务、事件消费者与平台自己的入口（登录、实体接口、上传等）不经它。启动检查（`PROCESS`）：配置的流程须已注册且进目录（不是 `internal()` / `entryOnly()` / `subProcessOnly()`），
+- 只作用于流程接口（与应用代理、匿名访客流程的入口，§15.13、§15.21）：子流程、定时任务、事件消费者与平台自己的入口（登录、实体接口、上传等）不经它。启动检查（`PROCESS`）：配置的流程须已注册且进目录（不是 `internal()` / `entryOnly()` / `subProcessOnly()`），
   数值为正，至少声明一种桶。每次拒绝记一次观测 `jabiz.process.rate_limited`（瞬时的观测，作计数用；标签只有 `process`、`scope`，13）。
 - 唯一的例外是限流键 `FILE_FETCH`（服务器下载链接中的图片：`POST /api/files/fetch` 与外部作业的 `remoteImages()`，14 §12、决策 D75；不是流程）：`per-user`（作业按其请求人）、`per-instance`
   与只用于它的 `per-host`（按链接的主机，每一跳都计入）；平台缺省每人每分钟 30、每主机 60、每实例 300（配置整体替换缺省）。启动检查拒绝它的 `per-address` 等，也拒绝其他流程上的 `per-host`。
@@ -1230,6 +1230,12 @@ jabiz:
 
 - `SecUser.passwordChangedAt`：每次写入新的密码哈希时由该流程写入操作时刻（自助注册、本人改密码、邮件重设、邀请、管理员设定与经审批生效的设定、引导管理员）；接管可预占的账号与删除账号时清除。只由流程写入（`processOnly`）。
 - `GET /api/auth/me` 返回 `passwordChangedAt`（本人；没有密码或在 17zz54 之前设的为 `null`），账户页据此写"某日改过"，没有时只说已设置。
+
+### 15.21 匿名访客流程（阶段 17zz62，决策 D100）
+
+应用自己的公开页面上未登录的访客运行 `publicVisitor()` 流程：`POST /api/public/processes/{流程}`，调用者是 `PublicVisitorCaller`（操作人 `public-visitor`，唯一权限 `public-process.<流程>`），
+不认证、不看 `Authorization` 头；`jabiz.public.enabled` 与 `jabiz.public.visitor-processes.enabled`（缺省关）都开时才有。限流（§15.10）必须同时有 `per-address` 与 `per-instance`，不能有按人的项；
+不收 `Idempotency-Key`；正文至多 `max-body-size`（缺省 16 KiB）；不用 Cookie、不开 CORS、`no-store`。细节见 15 §11。
 
 ## 16. 受保护的授权：四眼【决策 D48 第 1 条，阶段 16r】
 

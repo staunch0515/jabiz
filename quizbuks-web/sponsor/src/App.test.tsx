@@ -523,7 +523,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     window.history.replaceState(null, '', '/login')
     // The wordmark as the frame's (S1): the product's name, a space, then 发起方 in a lighter weight.
     for (const [language, name, other] of [['zh', '好好学习吧 发起方', '我是学者，来答题的'],
-      ['ja', 'クイズdeおトク 主催者', 'クイズに答えるテイカーの方'], ['en', 'QuizBuks for Sponsors', 'Answering quizzes as a Taker?']]) {
+      ['ja', 'クイズdeおトク 主催者', 'クイズに答える学者の方'], ['en', 'QuizBuks for Sponsors', 'Answering quizzes as a Taker?']]) {
       await changeLanguage(language as 'zh' | 'ja' | 'en')
       const { unmount } = render(<App />)
       await screen.findByRole('heading', { level: 1 })

@@ -160,7 +160,7 @@ public class HelpConfig {
     @Bean
     StaticDictionary qbHelpEntryDictionary() {
         return StaticDictionary.define(QbHelp.ENTRY_DICTIONARY, d -> d
-            .item(QbHelp.APP, "en", "Taker", "zh", "学者", "ja", "テイカー")
+            .item(QbHelp.APP, "en", "Taker", "zh", "学者", "ja", "学者")
             .item(QbHelp.SPONSOR, "en", "Sponsor", "zh", "发起方", "ja", "主催者"));
     }
 

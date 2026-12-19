@@ -23,13 +23,15 @@ export function lines(text: string): ReactNode {
   return parts.map((part, index) => <Fragment key={index}>{index > 0 && <br />}<Phrases>{part}</Phrases></Fragment>)
 }
 
-/** S1 S2: the brand's mark, the product's name 800 and 「发起方」 lighter, as the frame's wordmark on the dark column. */
+/** S1 S2: the brand's mark, the product's name 800 and 「发起方」 lighter, as the frame's wordmark on the dark column; one line. */
 export function EntryWordmark() {
   const { t } = useTranslation(SPONSOR)
   return (
-    <span className="inline-flex items-center gap-2" data-testid="wordmark">
-      <BrandMark className="size-7" />
-      <span className="text-[0.9375rem] tracking-tight">
+    // One line always (the phone's dark strip, beside the language links); under 380 px a step smaller, so that wider
+    // fonts than the boards' (Linux) still leave room for the links.
+    <span className="inline-flex items-center gap-2 whitespace-nowrap max-[23.75rem]:gap-1.5" data-testid="wordmark">
+      <BrandMark className="size-7 shrink-0 max-[23.75rem]:size-6" />
+      <span className="text-[0.9375rem] tracking-tight max-[23.75rem]:text-[0.8125rem]">
         <span className="font-extrabold">{t('shell.wordmark.product')}</span>{' '}
         <span className="font-medium opacity-75">{t('shell.wordmark.role')}</span>
       </span>
@@ -77,6 +79,8 @@ export function EntryPages({ children }: { children: ReactNode }) {
       languageChoice="links"
       // S1a S1b: the fields' labels above their boxes (17zz42).
       fieldLabels="above"
+      // 需求方 2026-12-19: a field's error comes into a line kept for it, so nothing under the field moves (17zz63).
+      fieldMessages="reserved"
       appearance={false}
       // S2: the ✓ ✉ ! above each card's title.
       titleIcons

@@ -77,16 +77,16 @@ for (const width of [390, 1440]) {
         await sponsorRefused(page, `no-password-sponsor-${width}`)
         await expect(page.getByTestId('signin-no-password-hint')).toHaveText(SENTENCE.zh.replace('忘记密码', '忘了密码'))
         await expect(page.getByTestId('login-error')).toBeVisible()
-        // Right under the refusal, before the passkey (index.css); the mailed link's button after the form.
+        // All under 「登录」 (需求方 2026-12-19, no jumping; S1a changed, index.css): the refusal, the sentence right under
+        // it, then the mailed link's button. Nothing above the button moved.
+        const submit = (await page.locator('form button[type="submit"]').boundingBox())!
         const error = (await page.getByTestId('login-error').boundingBox())!
         const sentence = (await page.getByTestId('signin-no-password-hint').boundingBox())!
-        const passkey = (await page.getByTestId('login-passkey').boundingBox())!
+        expect(error.y).toBeGreaterThan(submit.y + submit.height)
         expect(sentence.y).toBeGreaterThan(error.y + error.height)
-        expect(passkey.y).toBeGreaterThan(sentence.y + sentence.height)
         const button = page.getByTestId('login-email-link-open')
         await expect(button).toBeVisible()
-        const submit = (await page.locator('form button[type="submit"]').boundingBox())!
-        expect((await button.boundingBox())!.y).toBeGreaterThan(submit.y)
+        expect((await button.boundingBox())!.y).toBeGreaterThan(sentence.y + sentence.height)
         await shot(page, `Sponsor refused zh ${width}`, `Sponsor-NoPassword-zh-${width}.png`)
         // The button opens the mailed link's form in place.
         await button.click()

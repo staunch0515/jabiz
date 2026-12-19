@@ -73,7 +73,7 @@ platformMap:
   name: {en: The platform's map, ja: プラットフォームのマップ, zh: 平台的技能图}
   nodes:
     - key: scholar
-      name: {en: Become a scholar, ja: テイカーになる, zh: 成为学者}
+      name: {en: Become a scholar, ja: 学者になる, zh: 成为学者}
       gate: scholar
     - key: referrer
       name: {en: Can refer friends, ja: 紹介できる, zh: 可以推荐}
@@ -87,7 +87,7 @@ platformMap:
       name: {en: First pass, ja: はじめての合格, zh: 初次合格}
       recordRule: {passed: 1, allPublishers: true, sinceScholar: true}
     - key: lv2
-      name: {en: 2 passes as a Taker, ja: テイカーになってから 2 回合格, zh: 成为学者之后合格 2 次}
+      name: {en: 2 passes as a Taker, ja: 学者になってから 2 回合格, zh: 成为学者之后合格 2 次}
       recordRule: {passed: 2, allPublishers: true, sinceScholar: true, conditionOnly: true}
 
 params:
