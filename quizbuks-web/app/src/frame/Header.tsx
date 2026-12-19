@@ -233,11 +233,11 @@ export function TopHead({ title, id, note, actions, tabs, bleed, field }: {
 }
 
 /**
- * The head of the home, and of every first-level page (Q120a; boards ⑥ ⑨ ⑪ and ⑦ TextRules "'已答'等页面的顶部与首页
- * 相同"): the avatar that opens the drawer, the mark and the product's name in the middle, the page's own icon buttons
- * at the right, the page's tabs under them. A first-level page gives its `title`: the page's heading, where the focus
- * goes on a change of page, for assistive technology on a phone and in place of the mark on a wide screen (whose left
- * column has the brand). The home is drawn by the frame (`claim` false) and stays pixel for pixel as it was.
+ * The one top bar (board ⑦e, v289: the home, answered, notifications, Kudos, skills, achievements, settings, the
+ * profile and the result pages): the avatar that opens the drawer at the left, the page's name in the middle (18 px
+ * bold, the menu's words; the home alone has the mark and the product's name), at most two buttons at the right, the
+ * page's tabs under them. The `title` is the page's heading, where the focus goes on a change of page; on a wide screen
+ * it stands at the left (the left column has the brand). The home is drawn by the frame (`claim` false).
  */
 export function HomeHead({ avatar = true, markOnWide = false, title, id, actions, tabs, bleed, claim = true }: {
   /** The avatar at the left (not on the welcome step, which has no drawer). */
@@ -254,6 +254,19 @@ export function HomeHead({ avatar = true, markOnWide = false, title, id, actions
 }) {
   const props = { avatar, markOnWide, title, id, actions, tabs, bleed }
   return claim ? <ClaimedHomeHead {...props} /> : <HomeHeadBand {...props} testId="header" />
+}
+
+/**
+ * Board ⑦e (v289): the top bar of a page that is not an area's but has the same bar (Kudos, skills, achievements,
+ * settings, the profile, the result): the avatar, the page's name in the middle, at most two buttons at the right.
+ */
+export function TopBar({ title, id = 'page-title', actions, tabs }: {
+  title: string
+  id?: string
+  actions?: ReactNode
+  tabs?: ReactNode
+}) {
+  return <ClaimedHomeHead avatar markOnWide={false} title={title} id={id} actions={actions} tabs={tabs} bleed />
 }
 
 function ClaimedHomeHead(props: Omit<Parameters<typeof HomeHeadBand>[0], 'testId'>) {
@@ -277,18 +290,21 @@ function HomeHeadBand({ avatar, markOnWide, title, id, actions, tabs, bleed, tes
       <div className="relative flex w-full items-center gap-1 pr-(--x-back-inset) pl-(--x-side)"
         data-head={title ? 'top-home' : 'home'}>
         {avatar && <TakerAvatar />}
-        {/* 2026-11-29 (the requester): the product's name beside the mark, in the page's language (BRAND.names). */}
-        <span className={cn('pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2', !markOnWide && 'md:hidden')}
-          data-testid="head-mark">
-          <BrandMark className="size-(--x-head-mark) shrink-0" />
-          <span className="truncate text-[17px] leading-5 font-bold" data-testid="head-brand">{t('brand')}</span>
-        </span>
+        {/* Board ⑦e (v289): one top bar for every first-level page. The middle has the page's name, 18 px bold, the
+            same words as the menu's; only the home has the mark and the product's name (2026-11-29, BRAND.names). */}
         {title ? (
-          <h1 id={id} data-slot="page-title" tabIndex={-1}
-            className="sr-only outline-none md:not-sr-only md:mr-auto md:truncate md:text-(length:--x-title) md:leading-6 md:font-bold">
+          <h1 id={id} data-slot="page-title" tabIndex={-1} data-testid="head-title"
+            className={cn('pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[calc(100%-7rem)] text-center text-(length:--x-top-title) leading-6 font-bold whitespace-nowrap outline-none max-[22rem]:text-(length:--x-top-title-small)',
+              'md:pointer-events-auto md:static md:mx-0 md:mr-auto md:max-w-none md:truncate md:text-left md:text-(length:--x-title)')}>
             {title}
           </h1>
-        ) : null}
+        ) : (
+          <span className={cn('pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2', !markOnWide && 'md:hidden')}
+            data-testid="head-mark">
+            <BrandMark className="size-(--x-head-mark) shrink-0" />
+            <span className="truncate text-[17px] leading-5 font-bold" data-testid="head-brand">{t('brand')}</span>
+          </span>
+        )}
         <span className={cn('mr-auto', title && 'md:hidden')} />
         {actions}
       </div>

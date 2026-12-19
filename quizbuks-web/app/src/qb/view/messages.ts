@@ -13,6 +13,9 @@ const en = {
   // (the home's card, the start page, the Sponsor's rows, preview and figures, the Sponsor in the App). Board ⑦c:
   // none yet reads 「还没有人合格」 (i18next takes `_zero` for 0).
   passed_zero: 'Nobody has passed yet', passed_one: '{{count, number}} passed', passed_other: '{{count, number}} passed',
+  // Board ⑦e (v289): the open time's three forms, the same sentence on every page (`openTime.ts`).
+  open: { always: 'Always open', daysHours: '{{days}}d {{hours}}h left', days: '{{count}}d left',
+    hours: '{{count}}h left', minutes: '{{count}} min left', until: 'Ends {{date}}' },
   products: {
     title: 'From the Sponsor',
     related: 'Related products',
@@ -165,6 +168,7 @@ const en = {
     cashReward: 'Cash reward',
     // ①e: a quiz that pays nothing and lights nothing.
     noReward: 'No reward',
+    newTag: 'New', newQuiz: 'New quiz, nobody has passed yet',
     timeLimitShort: '{{count}} min',
     timeLimitMinutes: 'Time limit {{count}} min',
     gains: { nodes_one: 'Lights {{count}} node', nodes_other: 'Lights {{count}} nodes',
@@ -174,6 +178,8 @@ const en = {
 
 const zh: typeof en = {
   passed_zero: '还没有人合格', passed_one: '{{count, number}} 人合格', passed_other: '{{count, number}} 人合格',
+  open: { always: '长期开放', daysHours: '还剩 {{days}} 天 {{hours}} 小时', days: '还剩 {{count}} 天',
+    hours: '还剩 {{count}} 小时', minutes: '还剩 {{count}} 分钟', until: '截止 {{date}}' },
   products: {
     title: '发起方的商品',
     related: '相关商品',
@@ -209,7 +215,7 @@ const zh: typeof en = {
     endAt: '截止时间',
     seconds: '{{count}} 秒',
     minutes: '{{count}} 分钟',
-    minutesSeconds: '{{minutes}} 分 {{seconds}} 秒',
+    minutesSeconds: '{{minutes}} 分钟 {{seconds}} 秒',
     tiers: '奖励档位',
   },
   start: {
@@ -312,6 +318,7 @@ const zh: typeof en = {
     prizeValue: '值 {{amount}}',
     cashReward: '现金奖励',
     noReward: '没有奖励',
+    newTag: '新', newQuiz: '新的知识问答，还没有人合格',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '答题时限 {{count}} 分钟',
     gains: { nodes_one: '点亮 {{count}} 个技能点', nodes_other: '点亮 {{count}} 个技能点', achievement: '成就「{{name}}」' },
@@ -320,6 +327,8 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   passed_zero: 'まだ合格者はいません', passed_one: '{{count, number}}人が合格', passed_other: '{{count, number}}人が合格',
+  open: { always: '期限なし', daysHours: '残り {{days}}日 {{hours}}時間', days: '残り {{count}}日',
+    hours: '残り {{count}}時間', minutes: '残り {{count}}分', until: '{{date}}まで' },
   products: {
     title: '主催者の商品',
     related: '関連商品',
@@ -458,6 +467,7 @@ const ja: typeof en = {
     prizeValue: '{{amount}}相当',
     cashReward: '現金の特典',
     noReward: '報酬なし',
+    newTag: '新着', newQuiz: '新しいクイズ、まだ合格者はいません',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '制限時間 {{count}} 分',
     gains: { nodes_one: '{{count}} 個のノードを点灯', nodes_other: '{{count}} 個のノードを点灯', achievement: '実績「{{name}}」' },

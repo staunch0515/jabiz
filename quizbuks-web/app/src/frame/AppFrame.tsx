@@ -222,7 +222,10 @@ function SideRail({ badges }: { badges: Badges }) {
       <ul className="mt-2 flex flex-col" aria-label={t('frame.drawer.title')} data-testid="side-rail-rows">
         {DRAWER_ROWS.map((row) => (
           <RailEntry key={row.key} area={row} label={row.ns === 'qb' ? tQb(row.title) : t(row.title)}
-            active={drawerRow === row.key} testId={`side-rail-row-${row.key}`} />
+            active={drawerRow === row.key} testId={`side-rail-row-${row.key}`}
+            // Board ⑭ (v289): the prizes to collect are on their row, as in the drawer.
+            {...(row.key === 'prizes' && facts.prizes ? { count: facts.prizes,
+              name: `${t(row.title)}, ${t('frame.drawer.toClaim', { count: facts.prizes })}` } : {})} />
         ))}
       </ul>
       <div className="hidden min-h-max flex-1 flex-col pb-3 xl:flex" data-testid="side-rail-more">

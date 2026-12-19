@@ -11,7 +11,7 @@ import { ACHIEVEMENTS_QUERY } from '../certificates/CertificatesPart'
 import { FINISHED_PATH, SEARCH_PATH } from '../frame/areas'
 import { Bone, Loading } from '../frame/Placeholder'
 import { dayText } from '../frame/days'
-import { useClaimHead } from '../frame/Header'
+import { TopBar } from '../frame/Header'
 import '../frame/messages'
 import { MAPS_PATH, mapPath } from '../maps/paths'
 import { APP } from '../messages'
@@ -35,10 +35,10 @@ import { heatWeeks, readActivity, readFrequentSponsors, type Activity, type Heat
 import './messages'
 
 /*
- * The taker's profile (T1, boards ⑮ and ⑮e, canvas v1796613468-6445; docs/quizbuks/plans/impl/T1.md): no header row,
- * the banner first, the avatar over its edge with "share" and "edit profile" beside it; the name, the place, since
- * when and the streak; the four numbers; the last 12 weeks; skills, achievements, the Sponsors visited most and the
- * latest attempts. ⑮e: nothing answered yet, one block for skills and achievements with the way to the home page.
+ * The taker's profile (T1, boards ⑮ and ⑮e, canvas v1796613468-6445; docs/quizbuks/plans/impl/T1.md; v289: the one
+ * top bar 「主页」 first, then the banner), the avatar over its edge with "share" and "edit profile" beside it; the
+ * name, the place, since when and the streak; the four numbers; the last 12 weeks; skills, achievements, the Sponsors
+ * visited most and the latest attempts. ⑮e: nothing answered yet, one block for skills and achievements with the way to the home page.
  */
 
 /** How many rows each list shows here; the rest are a page away. */
@@ -166,24 +166,26 @@ function Heatmap({ activity }: { activity: Activity }) {
     <section aria-labelledby="profile-heat-title" className="flex flex-col gap-2 px-4 pt-5" data-testid="profile-heatmap">
       <SectionHead id="profile-heat-title" title={t('profile.heat.title')} testId="profile-active-days"
         note={activity.activeDays > 0 ? t('profile.heat.days', { count: activity.activeDays }) : t('profile.heat.empty')} />
-      <div className="flex items-end gap-4">
-        <div aria-hidden className="grid grid-cols-[repeat(12,16px)] gap-1" data-testid="profile-heat-grid">
-          {weeks.map((week, w) => (
-            <div key={w} className="grid grid-rows-7 gap-1">
-              {week.map((level, d) => (
-                <span key={d} className={cn('block size-4 rounded-[4px]', level === null ? 'bg-transparent' : LEVEL_CLASS[level])}
-                  data-level={level ?? 'future'} data-testid="profile-heat-day" />
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="text-muted-foreground flex flex-col gap-1.5 text-xs">
-          <span>{t('profile.heat.legend1')}</span>
-          <span>{t('profile.heat.legend2')}</span>
-          <span aria-hidden className="mt-0.5 flex gap-[3px]">
-            {([0, 1, 2, 3] as const).map((level) => <span key={level} className={cn('size-3 rounded-[3px]', LEVEL_CLASS[level])} />)}
-          </span>
-        </div>
+      {/* v289 (⑮): the twelve weeks across the whole width, a column each, every column from Monday at the top; the
+          current week's days after today stay empty, so its column lines up with the others. */}
+      <div aria-hidden className="grid w-full grid-cols-12 items-start gap-1" data-testid="profile-heat-grid">
+        {weeks.map((week, w) => (
+          <div key={w} className="grid grid-rows-7 gap-1" data-testid="profile-heat-week">
+            {week.map((level, d) => (
+              <span key={d} className={cn('block aspect-square w-full rounded-[4px]',
+                level === null ? 'bg-transparent' : LEVEL_CLASS[level])}
+                data-level={level ?? 'future'} data-testid="profile-heat-day" />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs" data-testid="profile-heat-legend">
+        <span>{t('profile.heat.legend')}</span>
+        <span className="flex shrink-0 items-center gap-[3px]">
+          {t('profile.heat.less')}
+          {([0, 1, 2, 3] as const).map((level) => <span key={level} aria-hidden className={cn('size-3 rounded-[3px]', LEVEL_CLASS[level])} />)}
+          {t('profile.heat.more')}
+        </span>
       </div>
     </section>
   )
@@ -404,7 +406,7 @@ function Recent() {
 /** The page's shape in grey while the first reads come (⑦d): banner, name, numbers, the 12 weeks, rows. */
 function ProfileLoading() {
   return (
-    <Loading data-testid="profile-loading" className="-mx-4 -mt-4">
+    <Loading data-testid="profile-loading" className="-mx-4">
       <Bone.Media className="aspect-auto h-[120px] rounded-none" />
       {/* The picture over the banner's edge, as the page draws it. */}
       <div className="-mt-11 px-4"><Bone.Circle className="border-background size-[88px] border-4" /></div>
@@ -427,8 +429,6 @@ function ProfileLoading() {
 
 /** `/account`. The old addresses of My page's tabs (`?tab=`) lead to their pages (`LEGACY_APP_PATHS`). */
 export function ProfilePage() {
-  // ⑮ has no head row and no way back: the banner is the top of the page.
-  useClaimHead()
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { displayName } = useAuth()
@@ -437,12 +437,17 @@ export function ProfilePage() {
   const activity = useQuery({ queryKey: [...ACTIVITY_QUERY, at], queryFn: () => readActivity(at) })
   const maps = useQuery({ queryKey: MY_MAPS_QUERY, queryFn: readMyMaps })
   const held = useQuery({ queryKey: HELD_ACHIEVEMENTS_QUERY, queryFn: readHeldAchievements })
-  if (profile.isPending || activity.isPending || maps.isPending || held.isPending) return <ProfileLoading />
+  // The top bar stands from the first frame on: loading or failing, the page does not jump when the rest comes.
+  const bar = <TopBar title={t('frame.drawer.items.home')} />
+  if (profile.isPending || activity.isPending || maps.isPending || held.isPending) return <>{bar}<ProfileLoading /></>
   if (activity.isError || profile.isError) {
     const failed = activity.isError ? activity : profile
     return (
-      <PageState kind="error" description={problemText(failed.error)} data-testid="profile-error"
-        action={<Button variant="outline" onClick={() => void failed.refetch()}>{tQb('retry')}</Button>} />
+      <>
+        {bar}
+        <PageState kind="error" description={problemText(failed.error)} data-testid="profile-error"
+          action={<Button variant="outline" onClick={() => void failed.refetch()}>{tQb('retry')}</Button>} />
+      </>
     )
   }
   const data = activity.data
@@ -456,8 +461,10 @@ export function ProfilePage() {
   const noSkills = maps.isSuccess && litMaps.length === 0
   const noAchievements = held.isSuccess && achievements.length === 0
   return (
-    <section className="flex flex-col" aria-labelledby="profile-name" data-testid="profile">
-      <div aria-hidden className="from-primary/20 to-accent -mx-4 -mt-4 h-[120px] bg-gradient-to-br" data-testid="profile-banner" />
+    <section className="flex flex-col" aria-labelledby="page-title" data-testid="profile">
+      {/* Board ⑦e (v289): the one top bar, 「主页」 in the middle; the banner and the picture under it. */}
+      {bar}
+      <div aria-hidden className="from-primary/20 to-accent -mx-4 h-[120px] bg-gradient-to-br" data-testid="profile-banner" />
       <div className="-mt-11 flex items-end gap-2">
         <Avatar data-testid="profile-avatar" className="border-background size-[88px] border-4 text-[34px]" />
         <span className="flex-1" />
@@ -468,8 +475,7 @@ export function ProfilePage() {
         </Link>
       </div>
       <div className="flex flex-col gap-1 pt-2.5">
-        <h1 id="profile-name" data-slot="page-title" tabIndex={-1} className="text-2xl font-extrabold outline-none"
-          data-testid="profile-name">{name}</h1>
+        <h2 id="profile-name" className="text-2xl font-extrabold" data-testid="profile-name">{name}</h2>
         {meta && <span className="text-muted-foreground text-sm" data-testid="profile-meta">{meta}</span>}
       </div>
       <nav aria-label={t('profile.numbersLabel')} className="border-border mt-3.5 grid grid-cols-4 rounded-[16px] border"

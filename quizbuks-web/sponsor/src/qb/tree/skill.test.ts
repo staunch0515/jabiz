@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { afterLighting, chainFrom, conditionItems, defaultCenter, groupLabel, leadsNote, rewardPiece, skillMap, summary }
-  from './skill'
+import { afterLighting, chainFrom, conditionHead, conditionItems, defaultCenter, groupLabel, layerGroups, leadsNote, parentName,
+  rewardPiece, rowLine, skillMap, summary } from './skill'
 import { graphOf, holds, statesOf } from './states'
 import { TEA_ROWS, TEA_ROWS_NEW, TEA_STARTABLE, TEA_STARTABLE_NEW } from './teaMountain.fixture'
 
@@ -28,6 +28,21 @@ describe('the skill map (Q122d)', () => {
     // A medal is a condition: not a start.
     expect(map.nodes.get('yb')).toMatchObject({ start: false, missing: 1 })
     expect(map.nodes.get('bz')!.missing).toBe(2)
+  })
+
+  it('groups the list by layer and says one sentence a row (⑱, v290)', () => {
+    const map = tea()
+    expect(layerGroups(map).map(({ layer, skills }) => [layer, skills.map((skill) => skill.node.nodeId)])).toEqual([
+      [1, ['yb', 'gw']], [2, ['zy']], [3, ['td', 'sc']], [4, ['bz', 'gn']]])
+    const line = (id: string) => rowLine(map.nodes.get(id)!, map.nodes)
+    expect(line('sc')).toEqual({ key: 'line.ready' })
+    expect(line('bz')).toEqual({ key: 'line.missing', params: { count: 2 } })
+    expect(line('gn')).toEqual({ key: 'line.locked', params: { names: [map.nodes.get('sc')!.node.name] } })
+    expect(line('gw')).toEqual({ key: 'row.waiting' })
+    expect(parentName(map.nodes.get('sc')!, map.nodes)).toEqual(map.nodes.get('cz')!.node.name)
+    expect(parentName(map.nodes.get('gt')!, map.nodes)).toBeNull()
+    const sc = map.nodes.get('sc')!
+    expect(conditionHead(sc, conditionItems(sc, map.nodes))).toEqual({ key: 'cond.all', params: { count: 3 } })
   })
 
   it('says a row as ⑱ does, by state', () => {

@@ -159,10 +159,15 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     const topAvatar = (await head.getByTestId('head-avatar').boundingBox())!
     expect(topAvatar.width).toBeCloseTo(avatar.width, 0)
     expect(topAvatar.x, 'the avatar where the home has it').toBeCloseTo(avatar.x, 0)
-    const topMark = (await head.getByTestId('head-mark').locator('svg').boundingBox())!
-    expect(topMark.x, 'the mark where the home has it').toBeCloseTo(mark.x, 0)
-    expect(topMark.y).toBeCloseTo(mark.y, 0)
-    await expect(head.locator('[data-slot="page-title"]')).toHaveClass(/sr-only/)
+    // ⑦e (v289): the page's name in the middle, 18 px bold, one line; only the home has the mark.
+    await expect(head.getByTestId('head-mark')).toHaveCount(0)
+    const topTitle = head.locator('[data-slot="page-title"]')
+    await expect(topTitle).toHaveText(/^(已答|回答済み|Answered)$/)
+    await expect(topTitle).toHaveCSS('font-size', '18px')
+    await expect(topTitle).toHaveCSS('white-space', 'nowrap')
+    const titleBox = (await topTitle.boundingBox())!
+    expect(titleBox.x + titleBox.width / 2, 'in the middle, where the home has its mark and name')
+      .toBeCloseTo(390 / 2, 0)
     const tab = page.locator('[data-slot="page-tab"][aria-current="page"]').first()
     expect((await tab.boundingBox())!.height).toBeCloseTo(53, 0)
     const bar = (await page.locator('[data-slot="page-tab-indicator"]').boundingBox())!
@@ -465,6 +470,7 @@ async ({ page, request }) => {
   expect(icon.width, 'the picture is 40 px').toBeCloseTo(40, 0)
   const from = (await message.getByTestId('inbox-sender').boundingBox())!
   expect(from.x - (icon.x + icon.width), '10 px after the picture').toBeCloseTo(10, 0)
+  await page.getByTestId('inbox-more').click()
   await page.getByTestId('inbox-filter-open').click()
   await expect(page.getByTestId('inbox-filters')).toBeVisible()
   await expectAccessible(page, 'app notifications filters (Q113d-1)')

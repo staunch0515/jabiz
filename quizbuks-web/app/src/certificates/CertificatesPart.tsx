@@ -36,13 +36,13 @@ export const CERTIFICATIONS_QUERY = ['qb', 'my-certifications']
 export const ACHIEVEMENTS_QUERY = ['qb', 'achievements'] as const
 
 /**
- * The taker's achievements (Q123b, board ⑲; empty ⑲b), under the page's title row: whether they are public and at
+ * The taker's achievements (Q123b, board ⑲; empty ⑲b), under the page's top bar (⑦e, v289): whether they are public and at
  * which address, the ones they are close to (at most three, each to its map), and the ones they hold, newest first,
  * each to its own page (⑲c) once its certificate is written.
  */
 export function CertificatesPart() {
   return (
-    <div className="-mx-4 -mt-4 flex flex-col" data-testid="certificates">
+    <div className="-mx-4 flex flex-col" data-testid="certificates">
       <PublicAchievements />
       <div aria-hidden className="bg-border mx-3.5 h-px" />
       <NearAchievements />

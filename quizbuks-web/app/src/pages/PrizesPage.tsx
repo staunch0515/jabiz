@@ -129,7 +129,8 @@ export function PrizesPage() {
   const rows = prizes.data?.pages.flatMap((page) => page.items) ?? []
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
-      <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.areas.history')}
+      {/* Board ⑨ (v289): the bar's name is the menu's, 奖品. */}
+      <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.drawer.items.prizes')}
         actions={<AnsweredTools />} />
       <p className="text-muted-foreground -mt-1 text-sm leading-relaxed" data-testid="prizes-intro">{t('prizes.intro')}</p>
       {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}

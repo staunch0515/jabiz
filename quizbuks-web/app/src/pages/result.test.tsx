@@ -1,3 +1,4 @@
+import { AuthProvider } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
@@ -12,7 +13,7 @@ function NavProbe() {
 }
 import type { AttemptResult, FeedCard, LightingView, PublicationView, RedeemView } from '../qb/play'
 import type { Graph, GraphNode } from '../qb/tree/states'
-import { ResultView } from './ResultPage'
+import { ResultLoading, ResultView } from './ResultPage'
 import { correctCount, daysLeft, durationSec, litCount, litOpened, monthDay, pointsShort, shownCorrectCount } from './result/model'
 import { prizeNamed } from '../qb/view/prize'
 import { SponsorMoreView } from './result/SponsorMore'
@@ -94,10 +95,10 @@ function draw(data: AttemptResult, { publication = PUBLICATION as PublicationVie
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <HeadsProvider>
+      <AuthProvider><HeadsProvider>
         <ResultView data={data} submitted={null} publication={publication} country="JP" slow={slow} automatic={automatic}
           now={NOW} />
-      </HeadsProvider>
+      </HeadsProvider></AuthProvider>
     </QueryClientProvider>,
   )
 }
@@ -172,14 +173,20 @@ describe('③ Result: the lighting that followed (Q123e)', () => {
     expect(within(card).getByTestId('result-lit-count')).toHaveTextContent(/^点亮了 4 个技能点 · 往深处走了 3 层$/)
     const map = await within(card).findByTestId('result-lit-map')
     expect(map).toHaveAttribute('data-chain', '3')
-    // Board ③: 2 and 3 lit by themselves carry ⚡, the last (where the Taker has got to) is one size up.
+    // Board ③ (v289): the lit nodes in a row at the top, 100 apart, numbered 1 2 3, each named with 「刚点亮」 under it.
     const lit = within(map).getAllByTestId('result-lit-map-lit')
-    expect(lit.map((g) => within(g).queryByTestId('result-lit-map-auto') != null)).toEqual([false, true, true])
-    expect(lit.map((g) => g.getAttribute('data-last'))).toEqual([null, null, 'true'])
-    // The map is tall enough for the last 挑战 pill (named under the node, it reaches past its row).
+    expect(lit.map((g) => g.querySelector('circle')!.getAttribute('cx'))).toEqual(['70', '170', '270'])
+    expect(lit.map((g) => within(g).getByTestId('result-lit-map-node').textContent)).toEqual(['古茶树', '海拔与气候', '采摘季节'])
+    expect(lit.map((g) => g.textContent)).toEqual(['1古茶树刚点亮', '2海拔与气候刚点亮', '3采摘季节刚点亮'])
+    // The opened node under them with 「可挑战」, its line from the node whose lighting opened it (采摘季节, at 270).
+    const opened = within(map).getAllByTestId('result-lit-opened')
+    expect(opened.map((g) => g.textContent)).toContain('山头小径可挑战')
+    const lines = within(map).getAllByTestId('result-lit-map-line').map((line) => line.getAttribute('d'))
+    expect(lines[opened.findIndex((g) => g.textContent === '山头小径可挑战')]).toMatch(/^M270 96C/)
+    // The map is tall enough for the last 「可挑战」 tag.
     const mapHeight = Number(map.getAttribute('viewBox')!.split(' ')[3])
-    const pills = within(map).getAllByTestId('result-lit-map-pill')
-    const last = pills[pills.length - 1]!
+    const tags = within(map).getAllByTestId('result-lit-map-ready')
+    const last = tags[tags.length - 1]!
     expect(Number(last.getAttribute('y')) + Number(last.getAttribute('height'))).toBeLessThanOrEqual(mapHeight - 6)
     expect(map).toHaveAccessibleName(expect.stringContaining('1 古茶树 · 2 海拔与气候 · 3 采摘季节，依次亮起'))
     expect(map).toHaveAccessibleName(expect.stringContaining('山头小径'))
@@ -203,12 +210,24 @@ describe('③ Result: the lighting that followed (Q123e)', () => {
 })
 
 describe('③ Result: passed, a prize to collect, a node lit', () => {
-  it('has the first row, the name and the score in the board\'s words', async () => {
+  it('has the top bar, the Sponsor\'s row, the name and the score in the board\'s words (v289)', async () => {
     const { container } = draw(attempt({ right: 9, score: 45, passed: true, lighting: DONE }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(SPONSOR)
-    expect(screen.getByTestId('lead-note')).toHaveTextContent('12月2日 14:05 答完')
-    expect(screen.getByTestId('result-share')).toHaveAccessibleName('分享')
-    expect(screen.getByTestId('result-name')).toHaveTextContent(NAME)
+    // ⑦e: the one top bar, 「答题结果」 in the middle, 18 bold; 「分享成绩」 at its right.
+    const bar = screen.getByTestId('area-header')
+    expect(within(bar).getByRole('heading', { level: 1 })).toHaveTextContent(/^答题结果$/)
+    expect(within(bar).getByRole('heading', { level: 1 })).toHaveClass('text-(length:--x-top-title)', 'font-bold')
+    expect(within(bar).getByTestId('result-share')).toHaveAccessibleName('分享成绩')
+    // Under it: the Sponsor made small (32 round, 15 bold · when finished), then the name, 21, the largest words.
+    const row = screen.getByTestId('result-sponsor-row')
+    expect(row).toHaveTextContent(`${SPONSOR}· 12月2日 14:05 答完`)
+    expect(within(row).getByTestId('sponsor-initial')).toHaveClass('size-8', 'rounded-full')
+    expect(screen.getByTestId('result-sponsor')).toHaveClass('text-[15px]', 'font-bold')
+    expect(row).toHaveAttribute('href', '/s/yunling')
+    const name = screen.getByTestId('result-name')
+    expect(name).toHaveTextContent(NAME)
+    expect(name.tagName).toBe('H2')
+    expect(name).toHaveClass('text-[21px]', 'font-extrabold')
+    expect(row.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('result-score')).toHaveTextContent('45 / 50 分 · 合格')
     expect(screen.getByTestId('result-score')).toHaveAttribute('data-passed', 'true')
     expect(screen.getByTestId('result-score-line')).toHaveTextContent(/^答对 9 题 · 40 分合格 · 用时 3分12秒$/)
@@ -231,10 +250,13 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     expect(await within(card).findByTestId('result-lit-tree')).toHaveTextContent('茶山 18/32 ›')
     const map = await within(card).findByTestId('result-lit-map')
     expect(map).toHaveAccessibleName('刚点亮：古茶树；因此打开了山头与产区 · 台地茶，都可挑战')
-    expect(within(map).getAllByTestId('result-lit-opened').map((g) => g.textContent)).toEqual(['山头与产区挑战', '台地茶挑战'])
-    // Each line to an opened node carries a lock; one node lit, so nothing is marked as lit by itself.
-    expect(within(map).getAllByTestId('result-lit-map-lock')).toHaveLength(2)
-    expect(within(map).queryByTestId('result-lit-map-auto')).toBeNull()
+    // v289: 「刚点亮」 and 「可挑战」 hang under their own nodes; one node lit, unnumbered, both lines from it.
+    expect(within(map).getByTestId('result-lit-map-lit')).toHaveTextContent(/^古茶树刚点亮$/)
+    expect(within(map).getAllByTestId('result-lit-opened').map((g) => g.textContent)).toEqual(['山头与产区可挑战', '台地茶可挑战'])
+    expect(within(map).getAllByTestId('result-lit-opened').map((g) => g.querySelector('circle')!.getAttribute('cx')))
+      .toEqual(['115', '225'])
+    expect(within(map).getAllByTestId('result-lit-map-line').map((line) => line.getAttribute('d')))
+      .toEqual(['M170 96C170 110 115 106 115 120', 'M170 96C170 110 225 106 225 120'])
     expect(within(card).getByTestId('result-lit-note')).toHaveTextContent('合格点亮「古茶树」；点图看技能图')
     expect(within(card).getByTestId('result-lit-link')).toHaveAttribute('href', expect.stringContaining('/maps/t-1'))
     expect(within(card).getByTestId('result-achievement')).toHaveTextContent('得到成就「古树茶寻访者」')
@@ -259,8 +281,13 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     expect(within(more).getByRole('heading')).toHaveTextContent(`${SPONSOR}还有 8 个进行中`)
     const rows = within(more).getAllByTestId('result-more-row')
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toHaveTextContent('饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天点亮 1 个技能点')
-    expect(rows[1]).toHaveTextContent('一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 还剩 12 天点亮 1 个技能点 · 成就「冲泡有心得」')
+    // ⑦e: the home card's open-time sentence (within 7 days the days and hours, later the day it ends).
+    expect(rows[0]).toHaveTextContent('饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天 5 小时点亮 1 个技能点')
+    expect(rows[1]).toHaveTextContent('一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 截止 12月14日点亮 1 个技能点 · 成就「冲泡有心得」')
+    // ⑦c rule 7 (v289): no cover, the Sponsor's round picture in the thumbnail's place.
+    expect(within(within(rows[0]).getByTestId('result-more-thumb')).getByTestId('thumb-blank'))
+      .toContainElement(within(rows[0]).getByTestId('sponsor-initial'))
+    expect(within(rows[0]).getByTestId('result-more-thumb')).not.toHaveClass('border')
     expect(within(more).getByTestId('result-more-all')).toHaveTextContent('看全部 8 个')
     expect(within(more).getByTestId('result-more-all')).toHaveAttribute('href', '/s/yunling?tab=publications')
     // P14 (③b): the soonest to end first.
@@ -271,7 +298,7 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
     // T3: board ③ has no "联系发起方"; the share stays in the first row, as the board draws it.
     expect(screen.queryByTestId('result-contact-sponsor')).toBeNull()
     expect(document.body.textContent).not.toContain('联系发起方')
-    expect(screen.getByTestId('result-share')).toHaveAccessibleName('分享')
+    expect(screen.getByTestId('result-share')).toHaveAccessibleName('分享成绩')
     expect(screen.getByTestId('result-review')).toHaveAttribute('href', expect.stringContaining('/result/a-1/review'))
     // The prototype check of #949: an outline pill in both appearances (a line, no fill), as the other pages' (#946).
     expect(screen.getByTestId('result-review')).toHaveClass('bg-transparent', 'dark:bg-transparent', 'border-(--qb-outline)')
@@ -317,6 +344,33 @@ describe('③ Result: passed, a prize to collect, a node lit', () => {
   })
 })
 
+describe('⑦e: the top bar of the result', () => {
+  it('says 「答题结果」 / 「結果」 / 「Result」 and 「分享成绩」 in the three languages', async () => {
+    for (const [language, title, share] of [['zh', '答题结果', '分享成绩'], ['ja', '結果', '成績をシェア'],
+      ['en', 'Result', 'Share score']] as const) {
+      await i18next.changeLanguage(language)
+      const { unmount } = draw(attempt({ right: 9, score: 45, passed: true, lighting: NONE }))
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(new RegExp(`^${title}$`))
+      expect(screen.getByTestId('result-share')).toHaveAccessibleName(share)
+      unmount()
+    }
+  })
+
+  it('is already there while the result is read, so nothing moves when it arrives (no layout jump)', () => {
+    const client = new QueryClient()
+    const { unmount } = render(<QueryClientProvider client={client}><AuthProvider><HeadsProvider>
+      <ResultLoading /></HeadsProvider></AuthProvider></QueryClientProvider>)
+    const loading = screen.getByTestId('area-header')
+    const before = { title: loading.textContent, classes: loading.className }
+    unmount()
+    draw(attempt({ right: 9, score: 45, passed: true, lighting: NONE }))
+    const read = screen.getByTestId('area-header')
+    expect(read.className).toBe(before.classes)
+    expect(within(read).getByRole('heading', { level: 1 }).textContent).toBe('答题结果')
+    expect(before.title).toContain('答题结果')
+  })
+})
+
 describe('③b ResultFail: not passed', () => {
   it('has the score, the line and the two sentences, and no card', async () => {
     const { container } = draw(attempt({ right: 6, score: 30, passed: false, started: local(12, 2, 14, 1) }))
@@ -332,17 +386,18 @@ describe('③b ResultFail: not passed', () => {
       .toEqual(['看答案解析', '更多知识问答'])
     // T3: board ③b has no "联系发起方" either.
     expect(screen.queryByTestId('result-contact-sponsor')).toBeNull()
-    // The first row is the Sponsor's (their initial, not the quiz's), then the quiz's name.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(SPONSOR)
-    expect(screen.getByTestId('sponsor-initial')).toHaveTextContent('云')
+    // ③b (v289): the same top bar and head as ③: the Sponsor's row (their initial, not the quiz's), then the name.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^答题结果$/)
+    expect(within(screen.getByTestId('result-sponsor-row')).getByTestId('sponsor-initial')).toHaveTextContent('云')
     expect(screen.getByTestId('result-name')).toHaveTextContent(NAME)
     // 接着答 (v174): two rows, each with what it pays and what it lights, and "看全部 8 个".
     const more = await screen.findByTestId('result-more')
     expect(within(more).getByRole('heading')).toHaveTextContent(`${SPONSOR}还有 8 个进行中`)
     const rows = within(more).getAllByTestId('result-more-row')
     expect(rows.map((row) => row.textContent?.replace(/\s/g, ' '))).toEqual([
-      '饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天点亮 1 个技能点',
-      '一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 还剩 12 天点亮 1 个技能点 · 成就「冲泡有心得」'])
+      // The Sponsor's initial in place of a cover (⑦c rule 7), then the row's words.
+      '云饮茶习惯与选茶指南最高 50 学分 · 还剩 6 天 5 小时点亮 1 个技能点',
+      '云一杯好茶的水温与时间品鉴杯 1 只 · 值 200 学分 · 截止 12月14日点亮 1 个技能点 · 成就「冲泡有心得」'])
     expect(within(rows[0]).getByTestId('result-more-gains')).toHaveClass('text-primary')
     expect(within(more).getByTestId('result-more-all')).toHaveTextContent('看全部 8 个')
     // In the board's order: the two sentences, the block, the foot.
@@ -388,8 +443,7 @@ describe('③b ResultFail: not passed', () => {
     draw({ ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true,
       retakeOpen: true }, { publication: { ...PUBLICATION, treeOwnerKind: 'PLATFORM' } as PublicationView })
     expect(screen.queryByTestId('brand-mark')).toBeNull()
-    expect(screen.getByTestId('lead-avatar')).toHaveClass('rounded-full')
-    expect(within(screen.getByTestId('lead-avatar')).getByTestId('sponsor-initial')).toBeInTheDocument()
+    expect(within(screen.getByTestId('result-sponsor-row')).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
   })
 
   it('Q126: once the quiz has ended, a fail says so and offers only the video, no 再挑战', async () => {
@@ -477,7 +531,9 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     // The board's thin line above it is the primary colour at 10%, not the grey border (faint on the tinted card).
     expect(opened).toHaveClass('border-t', 'border-primary/10')
     expect(opened.querySelector('svg.lucide-key')).not.toBeNull()
-    expect(screen.getByTestId('result-no-reward')).toHaveTextContent('这个知识问答没有奖励。')
+    // v290 ㊹c: no 「这个知识问答没有奖励。」 under the box any more.
+    expect(screen.queryByTestId('result-no-reward')).toBeNull()
+    expect(document.body).not.toHaveTextContent('这个知识问答没有奖励')
     expect(screen.queryByText('这次没有奖励')).toBeNull()
     const action = screen.getByTestId('result-gate-action')
     expect(action).toHaveTextContent('去首页挑战')
@@ -487,12 +543,15 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     expect(box).toContainElement(action)
     expect(screen.getByTestId('result-lit-count')).toHaveTextContent(/^点亮了「古茶树」$/)
     expect(screen.queryByTestId('result-lit-note')).toBeNull()
-    // v277 ㊹c: the head is the quiz's Sponsor, the official one as any other (round picture, company); no share.
-    const lead = screen.getByTestId('page-lead')
+    // v289 ㊹c: the top bar 「答题结果」 with 「分享成绩」, then the quiz's Sponsor, the official one as any other (round
+    // picture, company), then the quiz's name, 21 bold.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^答题结果$/)
+    expect(screen.getByTestId('result-share')).toHaveAccessibleName('分享成绩')
+    const lead = screen.getByTestId('result-sponsor-row')
     expect(lead).toHaveTextContent('好好学习吧平台官方')
     expect(within(lead).queryByTestId('brand-mark')).toBeNull()
-    expect(screen.getByTestId('lead-avatar')).toHaveClass('rounded-full')
-    expect(screen.queryByTestId('result-share')).toBeNull()
+    expect(within(lead).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
+    expect(screen.getByTestId('result-name')).toHaveTextContent(NAME)
     // The achievement got, and who issues it: its small round picture before "…颁发".
     const issuer = screen.getByTestId('result-achievement-issuer')
     expect(issuer).toHaveTextContent(/好好学习吧平台官方颁发$/)
@@ -503,38 +562,43 @@ describe('Q123a ㊹c ㉕c: the platform\'s own quiz passed', () => {
     expect(within(foot).getByTestId('result-map')).toHaveAttribute('href', '/maps/t-1')
   })
 
-  it('㊹c\'s small map: "刚点亮" and "打开了 N 个" in the board\'s grey (the muted token), not the reward\'s (#924)', () => {
-    render(<LitMiniMap official lit={{ nodeId: 'n-1', name: '成为学者' }}
-      opened={[{ nodeId: 'n-2', name: '学者基本功' }, { nodeId: 'n-3', name: '答题入门' }]} />)
-    for (const label of [screen.getByText('刚点亮'), screen.getByTestId('result-lit-map-opened-count')]) {
-      expect(label).toHaveClass('fill-muted-foreground')
-      expect(label).not.toHaveClass('fill-qb-reward-foreground')
-    }
-    expect(screen.getByTestId('result-lit-map-opened-count')).toHaveTextContent('打开了 2 个')
+  it('㊹c\'s small map is drawn as ③\'s (v289): the lit node at the top with 「刚点亮」, four opened under it with 「可挑战」', () => {
+    const opened = ['怎么答题', '学分与奖励', '安全领奖', '账号与隐私'].map((name, i) => ({ nodeId: `n-${i + 2}`, name }))
+    render(<LitMiniMap lit={{ nodeId: 'n-1', name: '成为学者' }} opened={opened} />)
+    const map = screen.getByTestId('result-lit-map')
+    expect(map.getAttribute('viewBox')).toBe('0 0 340 206')
+    const lit = within(map).getByTestId('result-lit-map-lit')
+    expect(lit).toHaveTextContent(/^成为学者刚点亮$/)
+    expect(lit.querySelectorAll('circle')[1]).toHaveAttribute('cx', '170')
+    // The tag in the reward's colours; the opened ones' in the primary's.
+    expect(within(lit).getByText('刚点亮')).toHaveClass('fill-qb-reward-foreground')
+    const rows = within(map).getAllByTestId('result-lit-opened')
+    expect(rows.map((row) => row.querySelector('circle')!.getAttribute('cx'))).toEqual(['50', '130', '210', '290'])
+    expect(rows.map((row) => row.textContent)).toEqual(['怎么答题可挑战', '学分与奖励可挑战', '安全领奖可挑战', '账号与隐私可挑战'])
+    expect(within(rows[0]!).getByText('可挑战')).toHaveClass('fill-primary')
+    expect(within(map).getAllByTestId('result-lit-map-line').map((line) => line.getAttribute('d')))
+      .toEqual([50, 130, 210, 290].map((x) => `M170 96C170 110 ${x} 106 ${x} 120`))
+    expect(within(map).queryByTestId('result-lit-map-lock')).toBeNull()
   })
 
-  it('㊹c\'s small map at the board\'s places: the lit node at 76 (r 28), four opened at 248 in rows of 46, locks at 196', () => {
-    const opened = ['怎么答题', '学分与奖励', '安全领奖', '账号与隐私'].map((name, i) => ({ nodeId: `n-${i + 2}`, name }))
-    render(<LitMiniMap official lit={{ nodeId: 'n-1', name: '成为学者' }} opened={opened} />)
-    const map = screen.getByTestId('result-lit-map')
-    const lit = within(map).getByTestId('result-lit-map-lit').querySelectorAll('circle')
-    expect([...lit].map((c) => [c.getAttribute('cx'), c.getAttribute('r')])).toEqual([['76', '37'], ['76', '31.5'], ['76', '28']])
-    expect(within(map).getByTestId('result-lit-map-node')).toHaveAttribute('y', String(Number(lit[2]!.getAttribute('cy')) + 45))
-    const rows = within(map).getAllByTestId('result-lit-opened')
-    expect(rows.map((row) => row.querySelectorAll('circle')[2]!.getAttribute('cy'))).toEqual(['40', '86', '132', '178'])
-    expect(rows.every((row) => row.querySelectorAll('circle')[2]!.getAttribute('cx') === '248')).toBe(true)
-    expect(rows.map((row) => row.querySelector('text')!.getAttribute('x'))).toEqual(['268', '268', '268', '268'])
-    const locks = within(map).getAllByTestId('result-lit-map-lock').map((lock) => lock.querySelector('circle')!)
-    expect(locks.map((c) => [c.getAttribute('cx'), c.getAttribute('cy')]))
-      .toEqual([['196', '46'], ['196', '92'], ['196', '126'], ['196', '172']])
+  it('the small map\'s tags in Japanese and English (⑦b: 解放する, Ready)', async () => {
+    for (const [language, just, ready] of [['ja', '解放したばかり', '挑戦できる'], ['en', 'Just unlocked', 'Ready']] as const) {
+      await i18next.changeLanguage(language)
+      const { unmount } = render(<LitMiniMap lit={{ nodeId: 'n-1', name: 'A' }} opened={[{ nodeId: 'n-2', name: 'B' }]} />)
+      expect(screen.getByText(just)).toBeInTheDocument()
+      expect(screen.getByText(ready)).toBeInTheDocument()
+      // The tag is as wide as its words.
+      expect(Number(screen.getByTestId('result-lit-map-just').getAttribute('width'))).toBeGreaterThanOrEqual(47)
+      unmount()
+    }
   })
 
   it('㊹c stands alone: no bottom menu', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={client}><HeadsProvider><NavProbe />
+    render(<QueryClientProvider client={client}><AuthProvider><HeadsProvider><NavProbe />
       <ResultView data={attempt({ right: 4, score: 40, passed: true, redeem: null, lighting: DONE })}
         publication={official('qb.tree.gate.scholar-node')} submitted={null} slow={false} automatic={false} country="JP" />
-    </HeadsProvider></QueryClientProvider>)
+    </HeadsProvider></AuthProvider></QueryClientProvider>)
     expect(await screen.findByTestId('result-gate-opened')).toBeInTheDocument()
     expect(screen.queryByTestId('frame-nav')).toBeNull()
   })

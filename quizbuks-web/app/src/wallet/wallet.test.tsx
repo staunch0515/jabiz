@@ -240,12 +240,18 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(page).toHaveTextContent('全部奖励折合')
       expect(within(page).getByTestId('wallet-settled-line')).toHaveTextContent('已兑现 1,200 · 待兑现 650')
       const rows = within(page).getAllByTestId('wallet-method-row')
-      expect(rows.map((row) => within(row).getAllByRole('link')[0].textContent)).toEqual([
+      expect(rows.map((row) => within(row).getByTestId(/^kudos-[A-Z_]+$/).textContent)).toEqual([
         '平台支付学分获得 1,350 · 已转出 1,000 · 在这里 350',
         '发起方直接付现金获得 500 · 已收到 200 · 待收 300',
         '到店兑换奖品获得 100 · 已领取 0 · 待领取 0',
         '电子奖品暂无',
       ])
+      // Board ⑯ (v290): a way with something behind it opens its page; 「暂无」 is not a row to tap (no ›).
+      expect(within(rows[1]).getByTestId('kudos-SPONSOR_CASH')).toHaveAttribute('href', '/wallet/kudos/SPONSOR_CASH')
+      expect(within(rows[3]).getByTestId('kudos-DIGITAL_PRIZE').tagName).toBe('DIV')
+      expect(within(rows[3]).queryByRole('link')).toBeNull()
+      expect(rows[3].querySelector('svg.lucide-chevron-right')).toBeNull()
+      expect(rows[1].querySelector('svg.lucide-chevron-right')).not.toBeNull()
       // Owed: bold and dark when there is any.
       expect(within(page).getByTestId('kudos-PLATFORM-owed')).toHaveClass('text-foreground')
       expect(within(page).getByTestId('kudos-OFFLINE_REDEEM-owed')).toHaveClass('text-muted-foreground')
@@ -254,8 +260,9 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
         .toHaveTextContent('可转出 70 · 保留中 50（新到的奖励先保留几天，12月3日起可转）')
       expect(within(rows[0]).getByTestId('wallet-payout')).toHaveTextContent('转出 70 学分到银行')
       expect(within(rows[0]).getByTestId('wallet-payout')).toHaveAttribute('href', '/wallet/transfer')
-      expect(within(page).getByTestId('wallet-hint')).toHaveTextContent(
-        '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。')
+      // Board ⑯ (v290): the short sentence, at the body's size.
+      expect(within(page).getByTestId('wallet-hint')).toHaveTextContent(/^只有平台支付的学分能转到银行；其他三种在发起方那里兑现。$/)
+      expect(within(page).getByTestId('wallet-hint')).toHaveClass('text-[15px]')
       await waitFor(() => expect(within(page).getByTestId('wallet-method')).toHaveAttribute('href', '/wallet/bank'))
       expect(await within(page).findByTestId('wallet-method-sub')).toHaveTextContent('转到招商银行 尾号 567')
       expect(page).toHaveTextContent('平台支付学分的记录')
@@ -300,7 +307,10 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       expect(within(page).getByTestId('wallet-settled-line')).toHaveTextContent('答题合格，奖励会折合成学分记在这里')
       for (const method of ['PLATFORM', 'SPONSOR_CASH', 'OFFLINE_REDEEM', 'DIGITAL_PRIZE']) {
         expect(within(page).getByTestId(`kudos-${method}-none`)).toHaveTextContent('暂无')
+        // Board ⑯b (v290): nothing behind it, so nothing to open.
+        expect(within(page).getByTestId(`kudos-${method}`)).not.toHaveAttribute('href')
       }
+      expect(within(page).getByTestId('wallet-methods').querySelector('svg.lucide-chevron-right')).toBeNull()
       // Nothing to pay out: neither the line nor the button.
       expect(within(page).queryByTestId('wallet-payout-line')).toBeNull()
       expect(within(page).queryByTestId('wallet-payout')).toBeNull()
@@ -339,7 +349,7 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
       const page = await screen.findByTestId('wallet')
       // ⑯ as drawn, only folded at the first launch: the hint says so, and how you are paid is not offered.
       expect(await within(page).findByTestId('wallet-hint')).toHaveTextContent(
-        '每份奖励都折合成学分。只有平台支付学分能转出，转出暂未开放；现金、到店兑换和电子奖品在发起方那里兑现。')
+        '只有平台支付的学分能转出，转出暂未开放；其他三种在发起方那里兑现。')
       expect(within(page).getByTestId('wallet-hint')).toHaveAttribute('data-open', 'false')
       expect(within(page).getByTestId('wallet-hint')).not.toHaveTextContent('银行')
       expect(await within(page).findAllByTestId('ledger-row')).not.toHaveLength(0)

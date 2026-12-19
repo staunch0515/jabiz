@@ -65,7 +65,7 @@ export function joinedMonth(createdAt: string | null | undefined, language: stri
   return new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long' }).format(at)
 }
 
-function DrawerRow({ row }: { row: MeRow }) {
+function DrawerRow({ row, prizes }: { row: MeRow; prizes?: number }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const Icon = row.icon
@@ -76,6 +76,13 @@ function DrawerRow({ row }: { row: MeRow }) {
         <Icon className="size-(--x-drawer-icon)" strokeWidth={2} />
       </span>
       <span className="truncate">{row.ns === 'qb' ? tQb(row.title) : t(row.title)}</span>
+      {/* Board ⑭ (v289): the prizes to collect are a tag on the row, not a number at the top. */}
+      {row.key === 'prizes' && !!prizes && (
+        <span className="bg-qb-reward/15 text-qb-reward-foreground ml-auto flex h-(--x-drawer-tag) shrink-0 items-center rounded-full px-2.5 text-(length:--x-drawer-tag-text) font-bold"
+          data-testid="drawer-prizes-tag">
+          {t('frame.drawer.toClaim', { count: prizes })}
+        </span>
+      )}
     </FrameLink>
   )
 }
@@ -135,7 +142,7 @@ export type DrawerFacts = ReturnType<typeof useDrawerFacts>
  */
 export function DrawerHead({ facts, testPrefix }: { facts: DrawerFacts; testPrefix: 'drawer' | 'side-rail' }) {
   const { t } = useTranslation(APP)
-  const [home, kudosRow, prizesRow, , achievementsRow] = DRAWER_ROWS
+  const [home, kudosRow, , , achievementsRow] = DRAWER_ROWS
   return (
     <>
       <FrameLink to={home.path} aria-label={t(home.title)} data-testid={`${testPrefix}-avatar`}
@@ -153,9 +160,6 @@ export function DrawerHead({ facts, testPrefix }: { facts: DrawerFacts; testPref
       <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-sm leading-5" data-testid={`${testPrefix}-counts`}>
         {facts.kudos !== undefined && (
           <Count to={kudosRow.path} value={facts.kudos} name={t('frame.drawer.numbers.kudos')} testId={`${testPrefix}-count-kudos`} />
-        )}
-        {facts.prizes !== undefined && (
-          <Count to={prizesRow.path} value={facts.prizes} name={t('frame.drawer.numbers.prizes')} testId={`${testPrefix}-count-prizes`} />
         )}
         {facts.achievements !== undefined && (
           <Count to={achievementsRow.path} value={facts.achievements}
@@ -218,7 +222,7 @@ function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange: (open: bo
           <DrawerHead facts={facts} testPrefix="drawer" />
         </SheetHeader>
         <nav aria-label={t('frame.drawer.title')} className="mt-4.5 flex flex-1 flex-col">
-          {DRAWER_ROWS.map((row) => <DrawerRow key={row.key} row={row} />)}
+          {DRAWER_ROWS.map((row) => <DrawerRow key={row.key} row={row} prizes={facts.prizes} />)}
           <div aria-hidden className="mx-(--x-drawer-side) my-2.5 border-t" />
           <DrawerMore facts={facts} testPrefix="drawer" inset="px-(--x-drawer-side)" onSignOut={() => onOpenChange(false)} />
         </nav>

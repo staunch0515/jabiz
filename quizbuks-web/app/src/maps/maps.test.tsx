@@ -114,35 +114,52 @@ describe('技能 ⑱: the maps and the list', () => {
     for (const params of feedParams) expect(params.languages).toBe('zh')
   })
 
-  it('shows the maps, who drew the chosen one and its skills grouped by state', async () => {
+  it('shows the maps, who drew the chosen one and its skills grouped by layer (v290)', async () => {
     server()
     window.history.replaceState(null, '', '/maps')
     render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: '技能' })).toBeInTheDocument()
     expect(texts(await screen.findAllByTestId('map-tab'))).toEqual(['茶山 5/12', '茶客层级 2/3'])
     expect(screen.getAllByTestId('map-tab')[0]).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('map-all')).toHaveTextContent('全部 2')
+    expect(screen.getByTestId('map-all')).toHaveTextContent('技能图：全部（2）')
     const owner = screen.getByTestId('map-owner')
     expect(owner).toHaveTextContent('云岭茶舍（样板）')
     expect(within(owner).getByTestId('map-progress')).toHaveTextContent('点亮 5 个，还差 7 个')
     expect(within(owner).getByTestId('map-owner-link')).toHaveAttribute('href', expect.stringContaining('/s/yunling'))
     // The list is the default.
     expect(screen.getByTestId('map-view-list')).toHaveAttribute('aria-checked', 'true')
+    // Board ⑱ (v290): by layer from the shallowest, in a layer those nearest to lighting first; 已点亮 folded last.
     const groups = await screen.findAllByTestId('node-group')
     expect(groups.map((group) => group.querySelector('h2')?.textContent ?? group.textContent))
-      .toEqual(['可挑战 · 2', '差条件 · 2', '锁定 · 1', '等下一场 · 2', '已点亮 5 个'])
+      .toEqual(['第 1 层 · 2 个', '第 2 层 · 1 个', '第 3 层 · 2 个', '第 4 层 · 2 个', '已点亮 5 个'])
     const rows = screen.getAllByTestId('node-row')
     expect(rows.map((row) => within(row).getByTestId('node-row-name').textContent)).toEqual([
-      '台地茶 · 第 3 层', '山头与产区 · 第 3 层', '压饼 · 第 1 层', '茶园半熟人 · 第 4 层', '古树茶的年份 · 第 4 层',
-      '盖碗 · 第 1 层', '遮阴树与生物多样性 · 第 2 层'])
+      '压饼', '盖碗', '遮阴树与生物多样性 · 土壤', '台地茶 · 海拔与气候', '山头与产区 · 采摘季节',
+      '茶园半熟人 · 古茶树', '古树茶的年份 · 山头与产区'])
+    // One sentence a row.
     expect(rows.map((row) => within(row).queryByTestId('node-row-summary')?.textContent)).toEqual([
-      '答之前先点亮「海拔与气候」✓ · 答「饮茶习惯与选茶指南」合格',
-      '答之前先点亮「采摘季节」✓ · 至少点亮 2 个 ✓ · 答「台地茶和古树茶，喝得出来吗」合格',
-      '还差 1 条：有成就「茶叶加工安全」（茶研社颁发）',
-      '还差 2 条：点亮「山头与产区」、点亮「台地茶」',
-      '答之前要先点亮「山头与产区」，现在看不到它的知识问答',
-      '还没有开放的知识问答',
-      '条件都满足了，还没有开放的知识问答'])
+      '还差 1 个条件', '还没有开放的知识问答', '条件都满足了，还没有开放的知识问答', '只差答题合格', '只差答题合格',
+      '还差 2 个条件', '先点亮「山头与产区」才能看到'])
+    expect(within(rows[3]).getByTestId('node-row-summary')).toHaveClass('text-primary')
+    expect(within(rows[0]).getByTestId('node-row-summary')).toHaveClass('text-warning')
+    // Tapping a row opens all its conditions in place, each ticked when met, and 「在图上看」.
+    expect(screen.queryByTestId('node-conditions')).toBeNull()
+    await userEvent.click(within(rows[4]).getByTestId('node-row-toggle'))
+    expect(within(rows[4]).getByTestId('node-row-toggle')).toHaveAttribute('aria-expanded', 'true')
+    const opened = within(rows[4]).getByTestId('node-conditions')
+    expect(within(opened).getByTestId('node-conditions-head')).toHaveTextContent('全部满足就点亮（3 个条件）')
+    expect(within(opened).getAllByTestId('node-condition').map((item) => [item.dataset.met,
+      item.textContent?.replace(/^(已满足|还没满足)：/, '')])).toEqual([
+      ['true', '先点亮「采摘季节」（答之前必须点亮）'],
+      ['true', '「古茶树」「土壤」「茶农的一天」里至少点亮 2 个（你已点亮 3 个）'],
+      ['false', '答「台地茶和古树茶，喝得出来吗」合格'],
+    ])
+    await userEvent.click(within(rows[0]).getByTestId('node-row-toggle'))
+    const yb = within(rows[0]).getByTestId('node-conditions')
+    expect(within(yb).getAllByTestId('node-condition').map((item) => item.textContent?.replace(/^(已满足|还没满足)：/, '')))
+      .toContain('有成就「茶叶加工安全」（茶研社颁发）')
+    // Both stay open: each row opens on its own.
+    expect(within(rows[4]).getByTestId('node-conditions')).toBeInTheDocument()
     const challenges = screen.getAllByTestId('node-challenge')
     expect(texts(challenges)).toEqual(['挑战', '挑战'])
     expect(challenges[1]).toHaveAttribute('href', expect.stringContaining('/p/p-sc'))
@@ -153,15 +170,25 @@ describe('技能 ⑱: the maps and the list', () => {
     await expectAccessible()
   })
 
-  it('shows three of 等下一场 and "还有 N 个等下一场" for the rest', async () => {
+  it('lists every skill not lit, with nothing folded but 已点亮 (v290: no "还有 N 个等下一场")', async () => {
     server({ startable: {} })
     window.history.replaceState(null, '', '/maps')
     render(<App />)
-    const waiting = (await screen.findAllByTestId('node-group')).find((group) => group.dataset.state === 'WAITING')!
-    expect(within(waiting).getByRole('heading')).toHaveTextContent('等下一场 · 4')
-    expect(within(waiting).getAllByTestId('node-row')).toHaveLength(3)
-    await userEvent.click(within(waiting).getByTestId('node-more-waiting'))
-    expect(within(waiting).getAllByTestId('node-row')).toHaveLength(4)
+    const groups = await screen.findAllByTestId('node-group')
+    expect(groups.filter((group) => group.dataset.layer).flatMap((group) => within(group).getAllByTestId('node-row')))
+      .toHaveLength(7)
+    expect(screen.queryByTestId('node-more-waiting')).toBeNull()
+  })
+
+  it('says 技能图：全部（N） in Japanese and English too', async () => {
+    for (const [language, text] of [['ja', 'スキルマップ：すべて（2）'], ['en', 'Skill maps: all (2)']] as const) {
+      await changeLanguage(language)
+      server()
+      window.history.replaceState(null, '', '/maps')
+      render(<App />)
+      expect(await screen.findByTestId('map-all')).toHaveTextContent(text)
+      cleanup()
+    }
   })
 
   it('chooses another map from all of them', async () => {
@@ -242,8 +269,8 @@ describe('技能 ⑱d: the row of maps (P6)', () => {
     expect(screen.getByTestId('map-view')).toHaveClass('rounded-(--segmented-radius)')
     expect(screen.getByRole('radiogroup', { name: '看法' })).toHaveClass('rounded-(--segmented-radius)')
     expect(screen.getByTestId('map-mode-global').querySelector('svg')).toHaveClass('lucide-x-whole-map')
-    expect(screen.getByTestId('maps').querySelector('svg'))
-      .toHaveClass('lucide-x-map')
+    // Board ⑦e (v289): the page's name stands alone in the top bar, no icon before it.
+    expect(screen.getByTestId('maps').querySelector('svg.lucide-x-map')).toBeNull()
   })
 })
 
@@ -265,8 +292,10 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
     server()
     window.history.replaceState(null, '', '/maps')
     render(<App />)
+    // v290: a row opens its conditions in place; 「在图上看」 puts it in the middle.
     const rows = await screen.findAllByTestId('node-row')
-    await userEvent.click(within(rows[1]).getByRole('button', { name: '看山头与产区' }))
+    await userEvent.click(within(rows[4]).getByTestId('node-row-toggle'))
+    await userEvent.click(within(rows[4]).getByRole('button', { name: '在图上看' }))
     expect(window.location.search).toBe('?node=sc')
     expect(screen.getByTestId('map-view-tree')).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByTestId('center-title')).toHaveTextContent('以山头与产区为中心')
@@ -290,7 +319,7 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
     expect(texts(within(detail).getAllByTestId('condition-item'))).toEqual([
       '答之前先点亮：采摘季节已点亮，所以这里的知识问答对你开放',
       '至少点亮 2 个（你已点亮 3 个）古茶树土壤茶农的一天',
-      expect.stringMatching(/^答这里的一个知识问答并合格现在开放 1 个台地茶和古树茶，喝得出来吗进行中 · 还剩 20 天 · 最高 60/),
+      expect.stringMatching(/^答这里的一个知识问答并合格现在开放 1 个台地茶和古树茶，喝得出来吗进行中 · 截止 \d+月\d+日 · 最高 60/),
     ])
     expect(within(detail).getByTestId('node-start')).toHaveTextContent('开始挑战')
     expect(within(detail).getByTestId('node-publication')).toHaveAttribute('href', expect.stringContaining('/p/p-sc'))
@@ -335,7 +364,7 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
     const detail = screen.getByTestId('node-detail')
     expect(within(detail).getByTestId('node-detail-meta')).toHaveTextContent('第 4 层 · 锁定')
     const items = within(detail).getAllByTestId('condition-item')
-    expect(items[0]).toHaveTextContent(/^答之前先点亮：山头与产区它现在可挑战，合格以后这里就解锁台地茶和古树茶，喝得出来吗点亮「山头与产区」 · 还剩 20 天开始挑战，先点亮山头与产区$/)
+    expect(items[0]).toHaveTextContent(/^答之前先点亮：山头与产区它现在可挑战，合格以后这里就解锁台地茶和古树茶，喝得出来吗点亮「山头与产区」 · 截止 \d+月\d+日开始挑战，先点亮山头与产区$/)
     expect(within(items[0]).getByTestId('node-publication')).toHaveAttribute('href', expect.stringContaining('/p/p-sc'))
     expect(items[1]).toHaveTextContent('答这里的一个知识问答并合格解锁以后才看得到这里的知识问答')
     expect(within(detail).queryAllByTestId('node-after-item')).toEqual([])

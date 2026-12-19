@@ -1,5 +1,5 @@
 import { i18n } from '@jabiz/client'
-import { Skeleton } from '@jabiz/ui'
+import { cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
@@ -11,9 +11,10 @@ import { paysSomething } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
-import { CoverBlank } from '../../qb/view/CoverBlank'
 import { LazyImage } from '../../qb/view/LazyImage'
-import { daysLeft } from './model'
+import { openTime } from '../../qb/view/openTime'
+import { OpenTimeText } from '../../qb/view/OpenTimeText'
+import { ThumbBlank } from '../../qb/view/ThumbBlank'
 import { prizeOf } from '../../qb/view/prize'
 import { sitePath } from '../../share/site/paths'
 import { QBVIEW } from '../../qb/view/messages'
@@ -73,7 +74,8 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
       </h2>
       <ul className="flex flex-col">
         {cards.slice(0, MORE_ROWS).map((card) => {
-          const left = daysLeft(card.endAt, now)
+          // Board ⑦e: the same open-time sentence as the home's card ("还剩 6 天 8 小时", "截止 12月14日").
+          const open = openTime(card.endAt, now)
           // ③b: a prize by its name, to collect or digital ("品鉴杯 1 只 · 值 200 学分").
           const prize = prizeOf(card) ?? ''
           // ③b, as the home's post (①): the node it lights while not yet lit, and the achievement it grants.
@@ -85,10 +87,13 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
             <li key={card.publicationId}>
               <Link to={`/p/${encodeURIComponent(card.publicationId)}`} data-testid="result-more-row"
                 className="text-foreground flex items-center gap-3 py-2.5 no-underline">
-                <span className="border-qb-outline h-[45px] w-20 shrink-0 overflow-hidden rounded-[8px] border">
+                {/* ⑦c rule 7 (v289): a small thumbnail without a cover is the Sponsor's round picture in its place. */}
+                <span className={cn('relative h-[45px] w-20 shrink-0 overflow-hidden rounded-[8px]',
+                  card.cover && 'border-qb-outline border')} data-testid="result-more-thumb">
                   {card.cover
                     ? <LazyImage fileId={card.cover} variant="w256" alt="" className="size-full object-cover" />
-                    : <CoverBlank className="size-full" />}
+                    : <ThumbBlank avatar={card.sponsorAvatar} name={card.sponsorCompany ?? card.sponsorName ?? sponsor}
+                      className="size-8 text-xs" />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-[15px] font-bold">{card.name}</span>
@@ -97,9 +102,10 @@ export function SponsorMoreView({ sponsor, handle, total, cards, now = new Date(
                       ? `${prize}${t('result.worth', { amount: formatKudos(card.maxReward) })}`
                       // ⑦c: a quiz that pays nothing says no amount, never "最高 0 学分".
                       : paysSomething(card.maxReward) ? t('result.moreReward', { amount: formatKudos(card.maxReward) }) : null}
-                    {left !== null && (
+                    {open && (
                       <span className="text-muted-foreground">
-                        {(prize || paysSomething(card.maxReward)) && t('result.separator')}{t('result.moreLeft', { count: left })}
+                        {(prize || paysSomething(card.maxReward)) && t('result.separator')}
+                        <OpenTimeText endAt={card.endAt} now={now} testId="result-more-left" />
                       </span>
                     )}
                   </span>

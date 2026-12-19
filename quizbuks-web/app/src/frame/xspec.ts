@@ -44,6 +44,12 @@ export const XSPEC = {
   drawerIcon: 22,
   drawerText: 19,
   drawerGap: 18,
+  /** Board ⑭ (v289): the row's tag 「N 份待领取」, 26 px high, 13 px bold. */
+  drawerTag: 26,
+  drawerTagText: 13,
+  /** Board ⑦e (v289): the top bar's page name, 18 px bold; 16 px where it does not fit (never wrapped or cut). */
+  topTitle: 18,
+  topTitleSmall: 16,
   /** §9.1 "宽屏": the left column, the middle column, the right one and the gap between the two. */
   rail: 275,
   column: 600,
@@ -133,6 +139,10 @@ export function xspecVariables(): CSSProperties {
     '--x-drawer-name': `${XSPEC.drawerName}px`,
     '--x-drawer-row': `${XSPEC.drawerRow}px`,
     '--x-drawer-icon': `${XSPEC.drawerIcon}px`,
+    '--x-drawer-tag': `${XSPEC.drawerTag}px`,
+    '--x-drawer-tag-text': `${XSPEC.drawerTagText}px`,
+    '--x-top-title': `${XSPEC.topTitle}px`,
+    '--x-top-title-small': `${XSPEC.topTitleSmall}px`,
     '--x-drawer-gap': `${XSPEC.drawerGap}px`,
     '--x-rail': `${XSPEC.rail}px`,
     '--x-rail-compact': `${XSPEC.railCompact}px`,

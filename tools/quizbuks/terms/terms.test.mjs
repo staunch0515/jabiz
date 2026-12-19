@@ -17,7 +17,7 @@ export const STOP_WORDS = [
   { word: /答题者/g, use: '学者' },
   // 「答题人次」 is 答题 + the count unit 人次 (person-times, board ㉑c), not the replaced name 答题人.
   { word: /答题人(?!次)/g, use: '学者' },
-  { word: /回答者/g, use: 'テイカー（日文）/ 学者（中文）' },
+  { word: /回答者/g, use: '学者（中文、日文；日文 12-19 起不用テイカー）' },
   { word: /スポンサー/g, use: '主催者' },
   { word: /加盟店/g, use: '主催者' },
   { word: /\bmerchants?\b/gi, use: 'Sponsor' },

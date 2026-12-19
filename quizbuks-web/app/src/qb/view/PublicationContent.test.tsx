@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { PublicationView } from '../play'
 import type { Tier } from '../play'
 import { PublicationContent } from './PublicationContent'
-import { scoreBands, timeLeft } from './startPage'
+import { scoreBands } from './startPage'
 import { prizeNamed } from './prize'
 import './messages'
 
@@ -74,9 +74,12 @@ describe('the start page (Q121b, board ②)', () => {
     // The whole introduction: no "show more".
     expect(screen.getByTestId('detail-intro')).toHaveTextContent('看完两分钟的视频，答 5 道题。')
     expect(screen.queryByRole('button', { name: /展开|更多内容/ })).toBeNull()
-    // "还剩 6小时 · …截止 · 41 人合格" (the Takers who passed, not the submissions), what is left in the warning colour under a day.
+    // ⑦e (v289): one name only; a publication of one quiz never repeats its quiz's title under its own (TextRules).
+    expect(document.body).not.toHaveTextContent('普洱茶入门')
+    // "还剩 6 小时 · …截止 · 41 人合格" (⑦e: a space between number and unit; the Takers who passed, not the
+    // submissions), what is left in the warning colour under a day.
     const left = screen.getByTestId('detail-left')
-    expect(left).toHaveTextContent('还剩 6小时')
+    expect(left).toHaveTextContent(/^还剩 6 小时$/)
     expect(left).toHaveClass('text-warning')
     expect(screen.getByTestId('detail-ends')).toHaveTextContent('截止')
     expect(screen.getByTestId('detail-passed')).toHaveTextContent('41 人合格')
@@ -352,7 +355,8 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     achievementName: { zh: '好好学习吧学者' }, achievementIssuer: '好好学习吧平台官方', passScore: 40, fullScore: 50,
     pointsEach: 10, winners: null, maxWinners: null, sponsorCompany: '好好学习吧平台官方' } as unknown as PublicationView
   const WORDS = { tagline: '平台的技能图', openEnded: '长期开放 · 38,520 人合格',
-    noReward: '这个知识问答没有奖励。', gates: [{ title: '开放：正式身份', hint: '可以答发起方的知识问答、领奖、记学分' }] }
+    noReward: '没有奖品和学分', noRewardHint: '平台官方的知识问答只点亮技能点、颁发成就',
+    gates: [{ title: '开放：正式身份', hint: '可以答发起方的知识问答、领奖、记学分' }] }
 
   it('㊹b has no title under its video; ㉕b (no such flag) keeps it, as a Sponsor\'s quiz (㊹e) does (P11b)', () => {
     page(OFFICIAL, { official: { ...WORDS, noVideoCaption: true }, achievementHolders: null })
@@ -377,7 +381,7 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(screen.queryByTestId('detail-ends')).toBeNull()
     // "合格后你会得到": the skill point, what it opens, the achievement, in the board's order.
     const outcome = screen.getByTestId('detail-outcome')
-    const rows = ['detail-outcome-skills', 'detail-gains-gate', 'detail-outcome-achievement']
+    const rows = ['detail-outcome-skills', 'detail-gains-gate', 'detail-outcome-achievement', 'detail-no-reward']
       .map((id) => within(outcome).getByTestId(id))
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i - 1].compareDocumentPosition(rows[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -390,7 +394,11 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(issuer).toHaveTextContent(/好好学习吧平台官方颁发$/)
     expect(within(issuer).getByTestId('sponsor-initial')).toHaveClass('size-4', 'rounded-full')
     expect(screen.queryByTestId('detail-outcome-prize')).toBeNull()
-    expect(screen.getByTestId('detail-no-reward')).toHaveTextContent('这个知识问答没有奖励。')
+    // v290 ㊹b: no sentence under the box; its last row 「没有奖品和学分」 with the grey line under it, no way on.
+    expect(within(outcome).getByTestId('detail-no-reward-first')).toHaveTextContent(/^没有奖品和学分$/)
+    expect(within(outcome).getByTestId('detail-no-reward-second')).toHaveTextContent(/^平台官方的知识问答只点亮技能点、颁发成就$/)
+    expect(within(outcome).getByTestId('detail-no-reward').tagName).toBe('DIV')
+    expect(document.body).not.toHaveTextContent('这个知识问答没有奖励')
     expect(screen.queryByTestId('detail-tiers')).toBeNull()
     // The rules as the board's four rows; one try each (Q2: retakes are their own package).
     expect(screen.getByTestId('detail-rule-pass')).toHaveTextContent('40')
@@ -419,18 +427,24 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
     expect(screen.getByTestId('detail-outcome-skills-second')).toHaveTextContent(/^好好学习吧的技能图 · 你已点亮 9\/12$/)
   })
 
-  it('is drawn as ㊹b: no lines between the blocks, the intro 15 px, the open line and "没有奖励" 13, rules 14.5 (T5)', () => {
+  it('is drawn as ㊹b: no lines between the blocks, the intro 15 px, the open line 13, the rows 15 / 13, rules 14.5 (T5)', () => {
     page(OFFICIAL, { official: WORDS, achievementHolders: null })
     expect(screen.queryByTestId('detail-divider')).toBeNull()
     expect(screen.getByTestId('detail-intro')).toHaveClass('[&_.markdown-view]:text-[15px]')
     expect(screen.getByTestId('detail-time')).toHaveClass('text-[13px]')
-    expect(screen.getByTestId('detail-no-reward')).toHaveClass('text-[13px]')
+    expect(screen.getByTestId('detail-no-reward-first')).toHaveClass('text-[15px]', 'font-bold')
+    expect(screen.getByTestId('detail-no-reward-second')).toHaveClass('text-[13px]', 'text-muted-foreground')
     for (const value of within(screen.getByTestId('detail-rules')).getAllByRole('definition')) {
       expect(value).toHaveClass('text-right')
       expect(value.parentElement).toHaveClass('text-[14.5px]', 'justify-between')
     }
     // The achievement's pale-gold circle holds the medal.
     expect(screen.getByTestId('detail-outcome-achievement').querySelector('.lucide-qb-medal')).not.toBeNull()
+  })
+
+  it('v290: a Sponsor\'s quiz that pays nothing has no 「没有奖品和学分」 row (only the platform\'s own, ㊹b)', () => {
+    page({ ...VIEW, maxReward: '0', nodeName: { zh: '古茶树' } } as unknown as PublicationView)
+    expect(screen.queryByTestId('detail-no-reward')).toBeNull()
   })
 
   it('leaves the gate out once the node is lit', () => {
@@ -445,15 +459,6 @@ describe('the platform\'s own quiz (Q123a, boards ㊹b ㉕b)', () => {
 })
 
 describe('the start page\'s rules (startPage.ts)', () => {
-  it('says what is left in days, hours or minutes, in the warning colour under a day', () => {
-    const now = Date.parse('2026-12-02T00:00:00Z')
-    expect(timeLeft('2026-12-05T01:00:00Z', now)).toEqual({ unit: 'days', count: 3, soon: false })
-    expect(timeLeft('2026-12-02T06:30:00Z', now)).toEqual({ unit: 'hours', count: 6, soon: true })
-    expect(timeLeft('2026-12-02T00:00:30Z', now)).toEqual({ unit: 'minutes', count: 1, soon: true })
-    expect(timeLeft('2026-12-01T00:00:00Z', now)).toBeNull()
-    expect(timeLeft(null, now)).toBeNull()
-  })
-
   it('names the prize by the first sentence of its description when it has no name of its own (Q123e)', () => {
     expect(prizeNamed(null, '店内任选一杯茶饮。限本店使用')).toBe('店内任选一杯茶饮')
     expect(prizeNamed(undefined, 'A free espresso. Any day.')).toBe('A free espresso')
