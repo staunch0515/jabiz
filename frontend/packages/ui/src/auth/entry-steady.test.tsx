@@ -37,6 +37,38 @@ describe('the place of the form', () => {
     expect(panel).not.toHaveClass('lg:min-h-screen')
   })
 
+  it('keeps the panel look\'s sentence at a fixed place, the footer at the foot of a right column of one screen', () => {
+    render(<EntryLayoutProvider look="panel" brand="Shop" intro={{ sentence: 'Hello', aside: <p>Four steps</p> }}
+      links={<a href="/help">Help</a>}>
+      <EntryLayout title="Sign in"><p>form</p></EntryLayout>
+    </EntryLayoutProvider>)
+    const intro = screen.getByRole('heading', { name: 'Hello' }).parentElement!
+    expect(intro).not.toHaveClass('lg:justify-center')
+    expect(intro).toHaveClass('lg:pt-[max(0px,calc(50vh-12rem))]')
+    expect(document.querySelector('[data-slot="entry-side"]')).toHaveClass('lg:sticky', 'lg:h-screen')
+    expect(main()).toHaveClass('lg:min-h-0', 'lg:overflow-y-auto')
+    // The footer is outside the scrolling card's area.
+    expect(main().querySelector('[data-slot="entry-footer"]')).toBeNull()
+    expect(document.querySelector('[data-slot="entry-side"] > [data-slot="entry-footer"]')).not.toBeNull()
+  })
+
+  it('puts the panel look\'s language beside the name in the strip on a phone, at the top right on a wide screen', () => {
+    const page = () => (
+      <EntryLayoutProvider look="panel" brand="Shop" intro={{ sentence: 'Hello' }} languageChoice="links">
+        <EntryLayout title="Sign in"><p>form</p></EntryLayout>
+      </EntryLayoutProvider>
+    )
+    const { unmount } = render(page())
+    expect(document.querySelector('[data-slot="entry-top"] [data-testid="entry-language"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="entry-panel"] [data-testid="entry-language"]')).toBeNull()
+    unmount()
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    render(page())
+    expect(screen.getAllByTestId('entry-language')).toHaveLength(1)
+    expect(document.querySelector('[data-slot="entry-strip-top"] [data-testid="entry-language"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="entry-top"]')).toBeNull()
+  })
+
   it('starts the open look\'s column from a fixed place; the mark stays centred on the page', () => {
     render(<EntryLayoutProvider look="open" brand="Shop" mark={<svg />}>
       <EntryLayout title="Sign in"><p>form</p></EntryLayout>
@@ -65,8 +97,10 @@ describe('the fields\' error line (`fieldMessages`)', () => {
   it('keeps one empty line under the field with `reserved`, which the error fills', async () => {
     const { rerender, container } = render(page())
     const empty = document.querySelector('[data-slot="entry-field-message"]')!
-    expect(empty).toHaveClass('min-h-5')
+    expect(empty.parentElement).toHaveClass('min-h-5')
     expect(empty).toBeEmptyDOMElement()
+    // Without a hint the empty line is part of the gap to the next field, not added to it.
+    expect(document.querySelector('[data-slot="entry-field"]')).toHaveClass('-mb-3')
     // The field is not described by the empty line.
     expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-describedby')
     rerender(page('Enter your email'))
@@ -81,6 +115,29 @@ describe('the fields\' error line (`fieldMessages`)', () => {
     render(<EntryLayoutProvider look="open" fieldLabels="above" brand="Shop">
       <EntryLayout title="Sign in" fieldMessages="reserved">{field()}</EntryLayout>
     </EntryLayoutProvider>)
-    expect(document.querySelector('[data-slot="entry-field-message"]')).toHaveClass('min-h-5')
+    expect(document.querySelector('[data-slot="entry-field-slot"]')).toHaveClass('min-h-5')
+  })
+
+  it('puts the error in the hint\'s place, not under it', () => {
+    const hinted = (error?: string) => (
+      <EntryLayoutProvider look="panel" fieldLabels="above" brand="Shop" fieldMessages="reserved">
+        <EntryLayout title="Sign up">
+          <AuthField icon={Mail} type="password" placeholder="Password" hint="At least 10 characters" error={error} />
+        </EntryLayout>
+      </EntryLayoutProvider>
+    )
+    const { rerender } = render(hinted())
+    const slot = document.querySelector('[data-slot="entry-field-slot"]')!
+    const hint = slot.querySelector('[data-slot="entry-field-hint"]')!
+    const message = slot.querySelector('[data-slot="entry-field-message"]')!
+    expect(hint).toHaveClass('[grid-area:1/1]')
+    expect(message).toHaveClass('[grid-area:1/1]')
+    expect(hint).not.toHaveClass('invisible')
+    expect(document.querySelector('[data-slot="entry-field"]')).not.toHaveClass('-mb-3')
+    expect(screen.getByLabelText('Password').getAttribute('aria-describedby')).toBe(hint.id)
+    rerender(hinted('Too short'))
+    expect(hint).toHaveClass('invisible')
+    expect(message).toHaveTextContent('Too short')
+    expect(screen.getByLabelText('Password').getAttribute('aria-describedby')).toBe(message.id)
   })
 })

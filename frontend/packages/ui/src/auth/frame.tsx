@@ -100,6 +100,30 @@ export function AuthField({
         : 'h-12 rounded-[6px] px-3.5 text-base md:text-base shadow-none',
     }
     const label = <label htmlFor={field.id} className="text-sm font-bold">{placeholder}</label>
+    if (reserved) {
+      // Reserved (17zz63): one slot under the box holds the hint or, in its place, the error — as high as the higher
+      // of the two and never less than a line — so an error coming or going moves nothing. Without a hint the empty
+      // line is part of the gap to the next field (the field's negative margin), not space added to it.
+      field['aria-describedby'] = error ? errorId : hint ? hintId : undefined
+      return (
+        <div className={cn('flex flex-col gap-1.5', !hint && '-mb-3')} data-slot="entry-field" data-labels="above">
+          {labelEnd ? (
+            <div className="flex items-baseline gap-2" data-slot="entry-field-label-row">
+              <span className="flex-1">{label}</span>
+              {labelEnd}
+            </div>
+          ) : label}
+          {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
+          <div className="-mt-1 grid min-h-5" data-slot="entry-field-slot">
+            {hint && (
+              <p id={hintId} className={cn('text-muted-foreground text-sm [grid-area:1/1]', error && 'invisible')}
+                aria-hidden={error ? true : undefined} data-slot="entry-field-hint">{hint}</p>
+            )}
+            <p id={errorId} className="text-destructive text-sm [grid-area:1/1]" data-slot="entry-field-message">{error}</p>
+          </div>
+        </div>
+      )
+    }
     return (
       <div className="flex flex-col gap-1.5" data-slot="entry-field" data-labels="above">
         {labelEnd ? (
@@ -110,12 +134,7 @@ export function AuthField({
         ) : label}
         {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
         {hintLine}
-        {/* Reserved (17zz63): the line is there while empty, so that an error coming or going moves nothing. */}
-        {(error || reserved) && (
-          <p id={errorId} className={cn('text-destructive text-sm', reserved && 'min-h-5')} data-slot="entry-field-message">
-            {error}
-          </p>
-        )}
+        {error && <p id={errorId} className="text-destructive text-sm" data-slot="entry-field-message">{error}</p>}
       </div>
     )
   }
