@@ -86,20 +86,28 @@ test('the entry pages on a phone: the name and the mark at the top left, a colum
     .toBeLessThanOrEqual(0)
 })
 
-test('the entry pages on a wide screen: a column 384 px wide 36 px in, the name at 64 px, the mark large (Q113 §9.4)', async ({ page }) => {
+// Board ㉞w (v286, 方案甲; the requester 2026-12-19) replaces Q113 §9.4's wide entry page (a column 384 px wide 36 px in,
+// the name at 64 px, the mark large beside it): a bar with the small mark and the name, one column in the middle.
+test('the entry pages on a wide screen: a bar with the small mark and the name, one column 400 px wide in the middle (board ㉞w)', async ({ page }) => {
   await signInPage(page, 1280, 900)
   const column = (await page.locator('[data-slot="entry-form"]').boundingBox())!
-  expect(column.x, 'the column is 36 px in').toBeCloseTo(36, 0)
-  expect(column.width, 'the column is 384 px wide').toBeCloseTo(384, 0)
-  expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('64px')
-  expect(await style(page, '[data-slot="entry-brand"]', 'font-weight')).toBe('600')
-  // The large mark beside the column, the small one gone.
-  await expect(page.locator('[data-slot="entry-mark"]')).toBeVisible()
-  await expect(page.locator('[data-slot="entry-form"] [data-testid="brand-mark"]')).toBeHidden()
-  const mark = (await page.locator('[data-slot="entry-mark"]').boundingBox())!
-  expect(mark.x, 'the mark is to the right of the column').toBeGreaterThan(column.x + column.width)
+  expect(column.width, 'the column is 400 px wide').toBeCloseTo(400, 0)
+  expect(column.x + column.width / 2, 'the column is in the middle').toBeCloseTo(640, 0)
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('17px')
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-weight')).toBe('800')
+  // No large mark beside the column; the small one (32 px) in the bar, 40 px in.
+  await expect(page.locator('[data-slot="entry-mark"]')).toBeHidden()
+  const mark = page.locator('[data-slot="entry-brand-row"] [data-testid="brand-mark"]')
+  await expect(mark).toBeVisible()
+  const box = (await mark.boundingBox())!
+  expect(box.width).toBeCloseTo(32, 0)
+  expect(box.x).toBeCloseTo(40, 0)
   for (const pill of await page.locator('[data-slot="entry-form"] [data-slot="button"].w-full').all()) {
-    if (await pill.isVisible()) expect((await pill.boundingBox())!.height).toBeCloseTo(46, 0)
+    if (!await pill.isVisible()) continue
+    // The passkey button has two lines on a wide screen (㉞w): 56 px.
+    const expected = await pill.getAttribute('data-testid') === 'login-passkey'
+      && await page.locator('[data-qb="passkey-sub"]').count() ? 56 : 46
+    expect((await pill.boundingBox())!.height).toBeCloseTo(expected, 0)
   }
   // The footer's links in small grey type.
   expect(await style(page, '[data-slot="entry-footer"]', 'font-size')).toBe('11px')
