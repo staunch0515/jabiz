@@ -113,5 +113,9 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
    balance their lines; paragraphs avoid a lone last word. */
 .qb-phrases:lang(zh), .qb-phrases:lang(ja) { word-break: keep-all; overflow-wrap: break-word; }
 :lang(zh), :lang(ja) { line-break: strict; }
-:is(h1, h2, h3, h4) { text-wrap: balance; }
-p { text-wrap: pretty; }
+/* In the base layer: a page's own `whitespace-nowrap` or `truncate` (a one-line title, ⑦e) still wins, since
+   `text-wrap` also sets `text-wrap-mode`, and an unlayered rule would beat every utility. */
+@layer base {
+  :is(h1, h2, h3, h4) { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}

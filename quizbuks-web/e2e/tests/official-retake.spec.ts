@@ -314,10 +314,10 @@ test.describe('the official quiz\'s picture and its result in the language chose
     await expect(page.getByTestId('result-name')).toHaveText(NAME)
     await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
     const result = page.url()
-    // ㉕b: the result's lead, the same avatar in a circle.
-    const lead = page.getByTestId('lead-avatar')
+    // ㉕b (v289 ㊹c): the result's sponsor row under the top bar, the same avatar in a circle.
+    const lead = page.getByTestId('result-sponsor-row')
     expect(await pictureOf(lead)).toBe(home)
-    await expect(lead).toHaveClass(/rounded-full/)
+    await expect(lead.locator('img[data-file-id]').first()).toHaveClass(/rounded-full/)
     await boardShot(page, '合格页（中文，官方发起方的头像）', 'OfficialResult-zh-393.png')
 
     // ㉑ the official Sponsor's own page (its mini site): the very same picture as on its post.

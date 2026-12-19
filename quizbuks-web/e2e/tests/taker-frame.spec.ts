@@ -100,7 +100,8 @@ test('a wide screen has the three columns: the left one, the page and the right 
   // and signing out (no board draws the wide screen; ⑭ is what it carries).
   await page.goto('/taker/history')
   await expect(page.getByTestId('side-rail-head')).toBeVisible()
-  await expect(page.getByTestId('side-rail-counts')).toHaveText(/^0 Kudos\s*0 to collect\s*0 achievements$/)
+  // Board ⑭ (v289): two numbers at the top; the prizes to collect are a tag on their row, none here.
+  await expect(page.getByTestId('side-rail-counts')).toHaveText(/^0 Kudos\s*0 achievements$/)
   await expect(page.getByTestId('side-rail-rows').getByRole('link'))
     .toHaveText(['Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
   await expect(page.getByTestId('side-rail-more').getByRole('link')).toHaveText(['Become a Sponsor', 'Help'])
