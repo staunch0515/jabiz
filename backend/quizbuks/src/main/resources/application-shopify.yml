@@ -80,11 +80,11 @@ jabiz:
           signin-video-ja: ${QB_SIGNIN_VIDEO_JA:none}
           signin-video-en: ${QB_SIGNIN_VIDEO_EN:none}
           signin-video-seconds: ${QB_SIGNIN_VIDEO_SECONDS:105}
-        # Google AdSense (qb/ads.ts; not in the store apps' shells): its loader, the frames it draws ads in, their images
-        # (from many hosts) and its requests. F-S15 (docs/quizbuks/plans/impl/F-S15.md): a video link may be on any https
-        # address: frames from any https page (the seven sites' players, other pages in a sandbox without navigation,
-        # pop-ups or forms, and the ads') and video files from any https host (<video>).
-        content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
+        # F-S15 (docs/quizbuks/plans/impl/F-S15.md): a video link may be on any https address: frames from any https
+        # page (the seven sites' players, other pages in a sandbox without navigation, pop-ups or forms) and video files
+        # from any https host (<video>); images from any https host (a YouTube video's own picture, i.ytimg.com).
+        # Scripts and requests only from the origin (Google AdSense removed at the requester's word, 2026-12-19).
+        content-security-policy: "default-src 'self'; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
       - path: /sponsor
         entry: sponsor
         pwa: "off"
@@ -93,9 +93,9 @@ jabiz:
         index-values:
           invitation-sends-per-day: ${quizbuks.invitations.sends-per-day}
           fiscal-zone: ${jabiz.fiscal-year-zone}
-        # Q75: the material dialog previews the video to watch to read its duration from the player. Google AdSense as
-        # in the app. F-S15: frames and video files from any https address, as in the app (the dialog previews them).
-        content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
+        # Q75: the material dialog previews the video to watch to read its duration from the player. F-S15: frames,
+        # video files and images from any https address, as in the app (the dialog previews them).
+        content-security-policy: "default-src 'self'; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
       - path: /admin
         entry: admin
         pwa: "off"
@@ -117,7 +117,6 @@ jabiz:
           support-email: ${QB_SHOPIFY_SUPPORT_EMAIL:@QB_BRAND_SUPPORT_EMAIL@}
         content-security-policy: "default-src 'self'; script-src 'self' https://cdn.shopify.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'"
       - path: /biz
-        # The platform's policy and Google AdSense (its loader in every page's head).
-        content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://*.doubleclick.net https://*.googlesyndication.com https://*.google.com https://*.adtrafficquality.google"
+        # The platform's default policy (Google AdSense removed, 2026-12-19).
       # S4a: QuizBuks for Shopify's public pages (landing, privacy policy, support): static, no sign-in.
       - path: /shopify-app

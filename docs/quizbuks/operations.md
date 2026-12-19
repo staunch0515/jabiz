@@ -1804,7 +1804,11 @@ FROM per_attempt WHERE calls > 0;
 - **开关**：`qb.ai.consult.enabled` 不是 `true` 时请求被拒（`QB_AI_CONSULT_OFF`），平台也不领取排队的作业（`enabledBy`）；`qb.ai.enabled` 关闭时同样不可用（AI 的共同设置）。事故时同 §7.8：吊销密钥 → 四眼关闭开关 → `EXTERNAL_JOB_CANCEL`。
 - **保存与删除**：对话保存 `qb.ai.consult.retention-days` 天（自开始起），由任务 `qb.ai-consult-retention`（UTC 19:33，逐项，`QB_AI_CONSULT_RETENTION`）删除；发起方删除账号时随 `PersonalDataEraser` 一并删除。
 - **查看**：平台管理系统的「AI 咨询记录」（`qb.ai-consult.read`）：本周的次数与归纳、按时间的列表（模板 `qb.admin.ai-consult-week`、`qb.admin.ai-consults`，不含对话文字）；打开一段对话经 `QB_AI_CONSULT_OPEN`，操作记录即「谁、何时、哪一段」（`op_process`）。
-- **招商网站访客**的咨询（B11）要等平台的匿名访客流程，届时再补本节。
+- **招商网站访客**（画板 B11 / Ai，平台 D100 的匿名访客流程）：招商网站每页右下的「AI 咨询」与首页的一节，不登录，一轮 `qb.ai.consult.answers` 次免费回答（AI 的费用由平台负担）。流程 `QB_AI_CONSULT_VISITOR_ASK` / `_READ` 只经 `POST /api/public/processes/{流程}`，须开着 `jabiz.public.enabled` 与 `jabiz.public.visitor-processes.enabled`（QuizBuks 的 `application.yml` 缺省开，可以环境变量 `JABIZ_PUBLIC_VISITOR_PROCESSES_ENABLED=false` 关掉整条访客的路）。
+  - **上限**：每个地址每小时 20 次回答、整个实例每小时 2000 次（`application.yml` 的 `jabiz.process.rate-limits`，超过 429 `RATE_LIMITED`）；全体访客一天的回答数是受控参数 `qb.ai.consult.visitor-daily`（缺省 200，按部署时区的一天；满了 422 `QB_AI_CONSULT_VISITORS_BUSY`，页面说「AI 现在有点忙」，不算在 5 次里）。参数缺少或不合格即当作 0（访客全部被拒）。同时提交的几个回答可能让当天的数略超过上限（每个回答都在自己那一轮的锁里数）。访客的作业仍计入全体每月 Token（`qb.ai.monthly-tokens`），到了即标为失败。
+  - **运作**：访客的回答记下后发出事件 `qb.ai-consult.visitor-answered`，消费者 `qb.ai-consult-visitor-run` 以系统身份运行 `QB_AI_CONSULT_VISITOR_RUN` 开始作业 `qb.ai.consult-visitor`（与发起方的作业同一个处理器、同一个开关 `qb.ai.consult.enabled`，每类同时至多 20 个未结束）。作业在 `QbAiJob` 中记在 `system` 名下、不计费；平台管理系统「AI 作业」与「AI 咨询记录」照常看得到（访客的一轮没有发起方，标「访客」）。事件投递卡住时访客的回答停在「AI 正在回答」：查 `sys_outbox` 与平台的事件告警；5 分钟后页面允许「再试一次」。
+  - **后来成为发起方**：同一浏览器在发起方页面登录后，页面以 `QB_AI_CONSULT_VISITOR_BECAME_SPONSOR` 把该浏览器的几轮标为 ✓（B12）。这只是统计的线索：拿到那个浏览器的随机键的任何发起方都能标。
+  - **部署**：没有新迁移；运行一次 `QB_SETUP` 提出 `qb.ai.consult.visitor-daily`（重置时由首发直接发布）。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 

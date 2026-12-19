@@ -8,7 +8,15 @@ export const CONSULT_PERMISSION = 'qb.ai-consult.use'
 
 export const CONSULT_PROCESS = {
   ask: 'QB_AI_CONSULT_ASK',
+  becameSponsor: 'QB_AI_CONSULT_VISITOR_BECAME_SPONSOR',
 } as const
+
+/**
+ * Board B12's "later became a Sponsor ✓": the key the business site's consultation (B11, `site.js`) keeps for this
+ * browser on the same origin, and the note that it was sent once.
+ */
+export const VISITOR_KEY = 'qb.consult.visitor'
+export const VISITOR_MARKED = 'qb.consult.visitor.marked'
 
 export const CONSULT_TEMPLATE = {
   consults: 'qb.sponsor.ai-consults',

@@ -1,5 +1,5 @@
 import { runProcess, runQuery } from '@jabiz/client'
-import { CONSULT_PROCESS, CONSULT_TEMPLATE } from './ids'
+import { CONSULT_PROCESS, CONSULT_TEMPLATE, VISITOR_KEY, VISITOR_MARKED } from './ids'
 
 /*
  * The AI consultation's calls (boards SAI, SAI-s, SAI-m), typed by hand after `content.ai.ConsultProcesses` and the
@@ -128,4 +128,23 @@ export function askConsult(input: AskInput): Promise<AskOutput> {
 export function waiting(messages: readonly ConsultMessage[] | undefined): boolean {
   const last = messages?.at(-1)
   return !!last && last.role === 'PERSON' && last.state === 'QUEUED'
+}
+
+/**
+ * Marks the rounds this browser had on the business site, before signing in, as "later became a Sponsor" (board
+ * B12). Once per key: the note is kept after the server has it; no key, or storage refused, does nothing.
+ */
+export async function markVisitorSponsor(store: Storage | null = safeStorage()): Promise<boolean> {
+  if (!store) return false
+  let key: string | null
+  try { key = store.getItem(VISITOR_KEY) } catch { return false }
+  if (!key || !/^[0-9a-f-]{36}$/i.test(key)) return false
+  try { if (store.getItem(VISITOR_MARKED) === key) return false } catch { return false }
+  await runProcess<{ marked: number }>(CONSULT_PROCESS.becameSponsor, { visitorKey: key })
+  try { store.setItem(VISITOR_MARKED, key) } catch { /* ignore */ }
+  return true
+}
+
+function safeStorage(): Storage | null {
+  try { return window.localStorage } catch { return null }
 }

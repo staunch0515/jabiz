@@ -4,13 +4,13 @@
 import { BRAND } from '../brand.mjs'
 import { LEGAL_KINDS, pagePath } from './paths.mjs'
 import {
-  BLOCK, SH_FLOAT, bigTree, browser, device, feedScreen, fit, floatAt, heroVisual, mark, officialScreen, onBlock, opsScreen,
+  BLOCK, SH_FLOAT, bigTree, aiCard, browser, device, feedScreen, fit, heroVisual, mark, officialScreen, onBlock, opsScreen,
   quizScreen, resultScreen, scanScreen, sdev, shortsScreen, spEditor, spPublish, spReview, spSignUp, spStats, spToday,
-  statCard, treeScreen, verifyCard, videoCover,
+  treeScreen, twoPhones, verifyCard, videoCover,
 } from './mocks.mjs'
 import {
-  bullets, button, buttons, card, chip, esc, faq, flow, giftCard, grid, h2, headBlock, hero, ic, note, p, section,
-  split, stack, tile, titled,
+  bullets, button, buttons, card, chip, esc, faq, flow, giftCard, grid, h2, headBlock, hero, ic, note, p, phr, section,
+  split, stack, TERMS_SLOT, tile, titled,
 } from './ui.mjs'
 
 
@@ -41,29 +41,29 @@ function home(ctx) {
   const { content: c } = ctx
   const h = c.home
   const m = c.mock
-  const screens = [
-    { html: quizScreen(m), label: m.labels.quiz },
+  const visual = twoPhones([
     { html: shortsScreen(m), dark: true, label: m.labels.shorts },
     { html: resultScreen(m), label: m.labels.result },
-  ]
-  const visual = heroVisual(screens, { label: m.labels.hero,
-    chips: [floatAt.chip(chip(m.shorts.reward, true)), floatAt.stat(statCard(m))] })
-  const leadHtml = `<p class="lead">${h.points.map(([a, b]) => `<b>${esc(a)}</b>${esc(b)}`).join('<br>')}</p>`
+  ], { label: m.labels.hero })
+  const leadHtml = `<p class="lead">${h.points.map(([a, b]) => `<b>${phr(a)}</b>${esc(b)}`).join('<br>')}</p>`
   const s1 = hero({ title: h.title, titleCls: 'one', leadHtml,
     btns: buttons(button(h.become, path(ctx, 'sponsors', '#become')), button(h.cases, path(ctx, 'cases'), { kind: 's' })),
-    extra: note(h.heroNote), visual })
-  const ai = '<section class="sec t-white ai-home" data-ai-home hidden></section>'
+    visual })
+  // B11 (board Ai): the consultation's own section; site.js fills its card and shows it when the platform has it open.
+  const a = c.ai.home
+  const ai = `<section class="sec t-white ai-home" data-ai-home hidden><div class="in">${split(headBlock(a.title, fill(a.text, ctx)), '<div class="card ai-card" data-ai-card></div>')}</div></section>`
   const s2 = intro(ctx)
   const t = h.compare
   const table = `<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">${esc(t.corner)}</span></th><th scope="col">${esc(t.cols[0])}</th><th scope="col" class="us">${esc(fill(t.cols[1], ctx))}</th></tr></thead><tbody>${t.rows.map(([a, b, d]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td class="us">${esc(d)}</td></tr>`).join('')}</tbody></table></div>`
   const brandCol = fill(t.cols[1], ctx)
-  const cards = `<div class="cmp-cards">${t.rows.map(([a, b, d]) => `<div class="card"><b class="h3">${esc(a)}</b><dl><div><dt>${esc(t.cols[0])}</dt><dd>${esc(b)}</dd></div><div class="us"><dt>${esc(brandCol)}</dt><dd>${esc(d)}</dd></div></dl></div>`).join('')}</div>`
-  const s3 = section(titled(t.title, `<div class="only-wide">${table}</div><div class="only-narrow">${cards}</div>`, t.text), 'white')
+  const cards = `<div class="cmp-cards">${t.rows.map(([a, b, d]) => `<div class="card"><b class="h3">${phr(a)}</b><dl><div><dt>${phr(t.cols[0])}</dt><dd>${esc(b)}</dd></div><div class="us"><dt>${phr(brandCol)}</dt><dd>${esc(d)}</dd></div></dl></div>`).join('')}</div>`
+  const s3 = section(titled(t.title, stack([`<div class="only-wide">${table}</div><div class="only-narrow">${cards}</div>`,
+    buttons(button(t.more, path(ctx, 'compare'), { kind: 's', right: 'arrow', attrs: 'data-testid="home-compare"' }))]), t.text), 'white')
   const how = h.how
   const pics = [
-    `<div class="fpic"><div class="fshot"><div>${browser(spEditor(m, name(ctx)), { w: 620, label: m.labels.editor, addr: m.addrSponsor(name(ctx)) })}</div></div></div>`,
-    `<div class="fpic top">${sdev(quizScreen(m), 0.5, { label: m.labels.quiz })}</div>`,
-    `<div class="fpic top">${sdev(resultScreen(m), 0.5, { label: m.labels.result })}</div>`,
+    `<div class="fpic">${aiCard(m)}</div>`,
+    `<div class="fpic">${sdev(quizScreen(m), 0.5, { label: m.labels.quiz })}</div>`,
+    `<div class="fpic">${sdev(resultScreen(m), 0.5, { label: m.labels.result })}</div>`,
   ]
   const s4 = section(titled(how.title, flow(how.steps.map(([title, text], k) => ({ num: k + 1, title, text })), { pics })), 'warm')
   const counts = caseCounts(c.cases)
@@ -71,7 +71,7 @@ function home(ctx) {
   const use = h.use
   const useCards = use.groups.map((id) => {
     const g = c.cases.groups.find((x) => x.id === id)
-    return `<a class="card link" href="${path(ctx, 'cases', `#${g.id}`)}"><span class="ct">${tile({ icon: g.icon })}<span class="h3">${esc(g.title)}</span></span><span class="b">${esc(use.list(g.items.slice(0, 3).map(([t]) => t)))}</span><span class="n">${esc(use.count(counts[g.id]))}</span></a>`
+    return `<a class="card link use" href="${path(ctx, 'cases', `#${g.id}`)}">${tile({ icon: g.icon })}<span class="h3">${phr(g.title)}</span><span class="b">${esc(use.list(g.items.slice(0, 3).map(([t]) => t)))}</span><span class="n">${esc(use.count(counts[g.id]))}</span></a>`
   })
   const s5 = section(stack([headBlock(use.title, use.text), grid(useCards, 4),
     buttons(button(use.all(total), path(ctx, 'cases'), { kind: 's', right: 'arrow' }))]), 'mint')
@@ -79,9 +79,7 @@ function home(ctx) {
   const s6 = section(titled(mt.title, grid(mt.cards.map(([icon, title, text]) => card({ title, text, icon })), 3), mt.text), 'white')
   const gf = h.gift
   const s7 = section(split(headBlock(gf.title, gf.text), giftCard(c.gift), { cls: 'gift-split' }), 'warm')
-  const tk = h.takers
-  const s8 = section(`<div class="strip">${headBlock(tk.title, tk.text)}${buttons(button(tk.more, path(ctx, 'takers'), { kind: 's', right: 'arrow' }))}</div>`, 'mint')
-  return { main: s1 + ai + s2 + s3 + s4 + s5 + s6 + s7 + s8, band: band(ctx) }
+  return { main: s1 + ai + s2 + s3 + s4 + s5 + s6 + s7, band: band(ctx) }
 }
 
 /** B1c: the 1-minute introduction (deep section); played in the page when the language's video exists. */
@@ -92,9 +90,11 @@ function intro(ctx) {
   const cover = (w, h, big) => videoCover({ title: fill(i.coverTitle, ctx), duration: '1:00', captions: i.captions,
     brandName: name(ctx), w, h, big, playLabel: fill(i.play, ctx), playable: Boolean(src) })
   const coverBox = `<div class="intro-cover"${src ? ` data-video="${esc(src)}"` : ''}><div class="only-wide">${cover(720, 405, true)}</div><div class="only-narrow">${cover(342, 192, false)}</div></div>`
-  const cards = i.cards.map(([icon, title, text]) => card({ title, text, icon })).join('')
-  return section(stack([h2(fill(i.title, ctx)), `<div class="intro">${coverBox}<div class="st st-24 intro-cards">${cards}</div></div>`,
-    note(src ? `${i.note} ${i.notePlay}` : i.note)]), 'deep', { id: 'intro' })
+  // The takers' strip is merged here (B1, 12-19): each card has its way on.
+  const to = [[c.home.takers.more, 'takers', 'intro-takers'], [i.more, 'sponsors', 'intro-sponsors']]
+  const cards = i.cards.map(([icon, title, text], k) => card({ title, text, icon,
+    extra: buttons(button(to[k][0], path(ctx, to[k][1]), { kind: 's', right: 'arrow', attrs: `data-testid="${to[k][2]}"` })) })).join('')
+  return section(stack([headBlock(fill(i.title, ctx), i.note), `<div class="intro">${coverBox}<div class="st st-24 intro-cards">${cards}</div></div>`]), 'deep', { id: 'intro' })
 }
 
 // ------------------------------------------------------------------ B2 sponsors
@@ -113,6 +113,8 @@ function sponsors(ctx) {
 <div class="only-narrow">${onBlock(fit(today, 540, 318))}</div>`
   const s1 = hero({ title: s.title, text: s.lead,
     btns: buttons(button(s.become, '#become'), button(s.fees, path(ctx, 'pricing'), { kind: 's' })), visual })
+  // B13's way in from the sponsors page (12-19): one whole-row link under the hero.
+  const toCompare = section(`<a class="card link row-link" href="${path(ctx, 'compare')}" data-testid="sponsors-compare">${tile({ icon: 'chart' })}<span class="st st-8"><b class="h3">${phr(s.compare.title)}</b><span class="b">${esc(fill(s.compare.text, ctx))}</span></span>${ic('arrow', 22)}</a>`, 'white', { cls: 'tight' })
   const feat = (f, pic, flip, tone) => section(split(stack([headBlock(f.title, f.text), bullets(f.points)]), pic, { flip }), tone)
   const s2 = feat(s.editor, fit(browser(spEditor(m, N), { w: 620, label: m.labels.editor, addr }), 620), false, 'white')
   const s3 = feat(s.publish, fit(browser(spPublish(m, N), { w: 560, label: m.labels.publish, addr }), 560), true, 'mint')
@@ -136,7 +138,7 @@ function sponsors(ctx) {
   const steps = b.steps.map(([title, text, gift], k) => ({ num: k + 1, title, text, extra: gift ? `<span class="fchip">${chip(gift)}</span>` : '' }))
   const end = `<div class="become-end">${buttons(button(s.become, '/sponsor/become-sponsor', { attrs: 'data-signup="sponsor" target="_blank" rel="noopener" data-testid="become-open"' }))}${note(b.end)}</div>`
   const s7 = section(stack([headBlock(b.title, b.text), giftCard(c.gift, 'gift-half'), flow(steps, { pics }), end]), 'white', { id: 'become' })
-  return { main: s1 + s2 + s3 + s4 + s5 + s6 + s7, band: band(ctx, { primary: null }) }
+  return { main: s1 + toCompare + s2 + s3 + s4 + s5 + s6 + s7, band: band(ctx, { primary: null }) }
 }
 
 // ------------------------------------------------------------------ B3 maps (体系)
@@ -157,7 +159,7 @@ function maps(ctx) {
   const vc = `<div class="verify"><div class="verify-glow" aria-hidden="true"></div><div class="verify-card">${verifyCard(m)}</div></div>`
   const s4 = section(split(stack([h2(s.verify.title), bullets(s.verify.points, true)]), vc), 'deep')
   const lv = s.ladder
-  const cells = lv.steps.map(([a, b], k) => `<li class="${k < 2 ? 'lit' : ''}"><span class="lnode">${k < 2 ? ic('check', 24, 3) : `<b>${k}</b>`}</span><b class="lt">${esc(a)}</b><span class="n">${esc(b)}</span>${k < 2 ? `<span class="gate">${esc(lv.gate)}</span>` : ''}</li>`).join('')
+  const cells = lv.steps.map(([a, b], k) => `<li class="${k < 2 ? 'lit' : ''}"><span class="lnode">${k < 2 ? ic('check', 24, 3) : `<b>${k}</b>`}</span><b class="lt">${phr(a)}</b><span class="n">${esc(b)}</span>${k < 2 ? `<span class="gate">${esc(lv.gate)}</span>` : ''}</li>`).join('')
   const s5 = section(titled(lv.title, `<ol class="ladder">${cells}</ol>`, lv.text), 'mint')
   return { main: s1 + s2 + s3 + s4 + s5, band: band(ctx) }
 }
@@ -181,7 +183,7 @@ function takers(ctx) {
   const src = ctx.videos?.signIn?.[ctx.language] ?? null
   const cover = `<div class="signin-cover"${src ? ` data-video="${esc(src)}"` : ''}>${videoCover({ title: si.coverTitle, duration: '1:45', captions: c.home.intro.captions,
     brandName: name(ctx), w: 320, h: 568, big: false, pending: src ? null : si.pending, playLabel: si.play, playable: Boolean(src) })}</div>`
-  const steps = `<ol class="numlist">${si.steps.map(([a, b], k) => `<li>${tile({ num: k + 1 })}<div><b class="h3">${esc(a)}</b><span class="b">${esc(b)}</span></div></li>`).join('')}</ol>`
+  const steps = `<ol class="numlist">${si.steps.map(([a, b], k) => `<li>${tile({ num: k + 1 })}<div><b class="h3">${phr(a)}</b><span class="b">${esc(b)}</span></div></li>`).join('')}</ol>`
   // B4: on a phone the title and text come first, then the video, the seven steps and the button; from 1,024 the video
   // is the left column beside the other three.
   const s2 = section(`<div class="signin-grid"><div class="sg-head">${headBlock(si.title, si.text)}</div><div class="sg-cover">${cover}</div><div class="sg-steps">${steps}</div><div class="sg-btn">${buttons(start(s.start))}</div></div>`, 'white', { id: 'sign-in' })
@@ -210,7 +212,7 @@ function pricing(ctx) {
   const fees = grid(s.fees.cards.map(([icon, title, text]) => card({ title, text, icon, extra: note(s.fees.price) })), 3)
   const s2 = section(titled(s.fees.title, stack([fees, giftCard(c.gift, 'gift-half')], '24')), 'white')
   const w = s.flow
-  const node = ([icon, title, text], gold) => `<div class="mnode">${tile({ icon, gold, small: true })}<b class="h3">${esc(title)}</b>${note(text)}</div>`
+  const node = ([icon, title, text], gold) => `<div class="mnode">${tile({ icon, gold, small: true })}<b class="h3">${phr(title)}</b>${note(text)}</div>`
   const arrow = `<span class="marrow" aria-hidden="true">${ic('arrow', 16)}</span>`
   const money = `<div class="card float money">${node(w.nodes[0])}${arrow}${node(w.nodes[1], true)}${arrow}${node(w.nodes[2])}</div>`
   const s3 = section(split(stack([h2(w.title), bullets(w.points, true)]), money), 'deep')
@@ -262,12 +264,18 @@ function contact(ctx) {
 /** The legal texts as whole-row links (all six, or all but `except`). */
 function legalLinks(ctx, except) {
   return `<div class="grid g3 rows">${Object.keys(LEGAL_KINDS).filter((k) => k !== except).map((slug) =>
-    `<a class="card rowlink" href="${path(ctx, `legal-${slug}`)}"><b>${esc(ctx.content.legalNames[slug])}</b>${ic('arrow', 18)}</a>`).join('')}</div>`
+    `<a class="card rowlink" href="${path(ctx, `legal-${slug}`)}"><b>${phr(ctx.content.legalNames[slug])}</b>${ic('arrow', 18)}</a>`).join('')}</div>`
 }
 
 // ------------------------------------------------------------------ B10 cases
 
 const CASE_TONES = ['warm', 'deep']
+
+/** The row that opens the AI consultation (B11; shown once its package mounts): the cases page and /compare/. */
+function askRow(ctx) {
+  const a = ctx.content.cases.ask
+  return `<div class="ask" data-ai-cases hidden>${tile({ icon: 'chat', small: true })}<span><b>${phr(a.title)}</b>${note(a.text)}</span><span class="ask-b">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(a.button)}</button>`)}</span></div>`
+}
 
 function cases(ctx) {
   const { content: c } = ctx
@@ -275,16 +283,57 @@ function cases(ctx) {
   const counts = caseCounts(s)
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const s1 = hero({ title: s.title, text: s.lead(s.groups.length, total) })
-  const ask = `<div class="ask" data-ai-cases hidden>${tile({ icon: 'chat', small: true })}<span><b>${esc(s.ask.title)}</b>${note(s.ask.text)}</span><span class="ask-b">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(s.ask.button)}</button>`)}</span></div>`
-  const chips = `<nav class="jumps" aria-label="${esc(s.jumpLabel)}">${s.groups.map((g) => `<a class="jump" href="#${g.id}">${esc(g.title)} · ${counts[g.id]}</a>`).join('')}</nav>`
+  const ask = askRow(ctx)
+  const chips = `<nav class="jumps" aria-label="${esc(s.jumpLabel)}">${s.groups.map((g) => `<a class="jump" href="#${g.id}">${phr(g.title)} · ${counts[g.id]}</a>`).join('')}</nav>`
   const s2 = section(stack([ask, chips], '24'), 'white', { cls: 'tight' })
   const groups = s.groups.map((g, k) => {
     const tone = k < 2 ? CASE_TONES[k] : (k % 2 === 0 ? 'white' : 'warm')
-    const items = g.items.map(([title, learn, get]) => `<div class="card case"><b class="h3">${esc(title)}</b><dl><div><dt>${esc(s.learn)}</dt><dd>${esc(learn)}</dd></div><div><dt>${esc(s.get)}</dt><dd class="get">${esc(get)}</dd></div></dl></div>`)
-    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep' })}<h2 class="h">${esc(g.title)}</h2></div>${p(g.text)}</div>`, grid(items, 3)], '32'), tone, { id: g.id, cls: 'cases' })
+    const items = g.items.map(([title, learn, get]) => `<div class="card case"><b class="h3">${phr(title)}</b><dl><div><dt>${phr(s.learn)}</dt><dd>${esc(learn)}</dd></div><div><dt>${phr(s.get)}</dt><dd class="get">${esc(get)}</dd></div></dl></div>`)
+    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep' })}<h2 class="h">${phr(g.title)}</h2></div>${p(g.text)}</div>`, grid(items, 3)], '32'), tone, { id: g.id, cls: 'cases' })
   }).join('')
   const b = s.band
   return { main: s1 + s2 + groups, band: band(ctx, { title: b.title, text: b.text }) }
+}
+
+// ------------------------------------------------------------------ B13 compare
+
+/**
+ * B13 (12-19): the ad formats compared. Not in the header: reached from the home page's comparison, a row under the
+ * sponsors page's hero and the footer. General statements only; the brand's column says only what exists today.
+ */
+function compare(ctx) {
+  const { content: c } = ctx
+  const k = c.comparePage
+  const N = name(ctx)
+  const s1 = hero({ title: [`${k.title1}\n`, fill(k.title2, ctx)], text: fill(k.lead, ctx),
+    btns: buttons(button(c.sponsors.become, path(ctx, 'sponsors', '#become')), button(k.toMatrix, '#matrix', { kind: 's' })),
+    extra: note(k.neutral) })
+  const side = ({ icon, items }, j) => `<div class="card side"><div class="ct">${tile({ icon })}<h3 class="h3">${phr(k.views[j])}</h3></div><ul class="dots">${items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`
+  const certain = `<div class="certain">${tile({ icon: 'check', small: true })}<span class="st st-8"><b>${phr(k.certainTitle)}</b><span class="b">${esc(fill(k.certainText, ctx))}</span></span></div>`
+  const s2 = section(titled(k.sidesTitle, stack([grid(k.sides.map(side), 3), certain], '24'), k.sidesText), 'white')
+  const row = (label, text) => `<div class="fr"><span class="flab">${phr(label)}</span><span>${esc(text)}</span></div>`
+  const fcard = (f) => `<div class="card fmt" id="format-${f.id}"><div class="ct">${tile({ icon: f.icon })}<h3 class="h3">${phr(f.name)}</h3></div>
+<div class="frows">${row(k.views[0], f.brand)}${row(k.views[1], f.media)}${row(k.views[2], f.viewer)}</div>
+<div class="fpay"><div class="fr"><span class="flab">${phr(k.payee)}</span><span>${esc(f.payee + k.payeeAnyway)}</span></div><div class="fr us"><span class="flab">${phr(N)}</span><b>${esc(k.qbPayee)}</b></div></div></div>`
+  const s3 = section(titled(k.formatsTitle, grid(k.formats.map(fcard), 2), k.formatsText), 'warm')
+  const th = (t, cls = '') => `<th scope="col"${cls ? ` class="${cls}"` : ''}>${phr(t)}</th>`
+  const matrix = `<p class="n only-narrow swipe">${esc(k.swipe)}</p><div class="mx-wrap" tabindex="0" role="region" aria-label="${esc(k.matrixTitle)}"><table class="mx"><thead><tr>${th(k.format)}${k.dims.map((d) => th(d)).join('')}</tr></thead><tbody>
+<tr class="us"><th scope="row"><span class="mx-qb">${mark(20)}${esc(N)}</span></th>${k.qbRow.map((t) => `<td>${esc(t)}</td>`).join('')}</tr>
+${k.formats.map((f) => `<tr><th scope="row">${phr(f.name)}</th>${f.matrix.map((t) => `<td>${esc(t)}</td>`).join('')}</tr>`).join('\n')}</tbody></table></div>`
+  const size = `<div class="certain white">${tile({ icon: 'store', small: true })}<span class="st st-8"><b>${phr(k.sizeTitle)}</b><span class="b">${esc(k.sizeText)}</span></span></div>`
+  const s4 = section(titled(k.matrixTitle, stack([matrix, size], '24'), fill(k.matrixText, ctx)), 'mint', { id: 'matrix' })
+  const ct = k.cost
+  const costTable = `<div class="mx-wrap" tabindex="0" role="region" aria-label="${esc(k.costTitle)}"><table class="mx cost"><thead><tr>${ct.head.map((h, j) => th(h, j === 4 ? 'pri' : '')).join('')}</tr></thead><tbody>
+${ct.rows.map((r) => `<tr><th scope="row">${phr(r[0])}</th>${r.slice(1).map((t, j) => `<td${j === 3 ? ' class="pri"' : ''}>${esc(t)}</td>`).join('')}</tr>`).join('\n')}
+<tr class="us"><th scope="row">${phr(fill(ct.qb[0], ctx))}</th>${ct.qb.slice(1).map((t, j) => `<td${j >= 3 ? ' class="pri"' : ''}>${esc(t)}</td>`).join('')}</tr></tbody></table></div>`
+  const notes = `<div class="card cost-notes">${p(ct.notEstimated)}<div class="cost-cols"><div class="st st-16"><b class="h4">${phr(fill(k.formulaTitle, ctx))}</b>${ct.formula.map((t) => `<code class="formula">${esc(t)}</code>`).join('')}<b class="h4">${esc(k.assumeTitle)}</b><ul class="dots">${ct.assume.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
+<div class="st st-16"><b class="h4">${phr(k.sourcesTitle)}</b><ol class="sources">${ct.sources.map(([n, title, url]) => `<li><b>${esc(n)}</b> ${esc(title)}<br><a href="${esc(url)}" rel="noopener nofollow" target="_blank">${esc(url)}</a></li>`).join('')}</ol></div></div>
+<p class="disclaim">${esc(ct.disclaimer)}</p></div>`
+  const s5 = section(titled(k.costTitle, stack([`<span class="est">${phr(k.estimate)}</span>`, costTable, notes,
+    buttons(button(k.fees, path(ctx, 'pricing'), { kind: 's', right: 'arrow' }))], '24'), k.costText), 'white', { id: 'cost' })
+  // Like the cases page's row, shown once the AI consultation (B11) mounts; until then the section is hidden too.
+  const s6 = `<section class="sec t-warm tight" data-ai-compare hidden><div class="in">${askRow(ctx).replace(' data-ai-cases hidden', '')}</div></section>`
+  return { main: s1 + s2 + s3 + s4 + s5 + s6, band: band(ctx, { title: k.ctaTitle, text: k.ctaText }) }
 }
 
 // ------------------------------------------------------------------ B9 legal
@@ -299,7 +348,7 @@ function legal(slug) {
       original: l.original, unpublished: l.unpublished, failed: l.failed, retry: l.retry, toc: l.toc, items: l.items,
       withdrawn: l.withdrawn, close: l.close }
     const top = `<section class="hero legal-hero"><div class="in st st-24">
-  <h1 class="h" data-legal-title>${esc(c.legalNames[slug])}</h1>
+  <h1 class="h" data-legal-title>${phr(c.legalNames[slug])}</h1>${TERMS_SLOT}
   <div class="legal-meta n" data-legal-meta></div>
   <div class="legal-old" data-legal-old hidden></div>
   <div data-legal-history-slot></div>
@@ -318,7 +367,7 @@ function legal(slug) {
 }
 
 export const BODIES = {
-  home, takers, sponsors, cases, maps, pricing, partners, contact,
+  home, takers, sponsors, cases, compare, maps, pricing, partners, contact,
   ...Object.fromEntries(Object.keys(LEGAL_KINDS).map((slug) => [`legal-${slug}`, legal(slug)])),
 }
 

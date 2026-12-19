@@ -392,7 +392,7 @@ Cloudflare 的浏览器检查（Browser Integrity Check）与 Bot Fight Mode 把
 
 ### 4. 第一次部署
 
-**production 的第一次部署之前，先把 quizbuks.com 从 staging 移交出来**：上线前 quizbuks.com 暂时与 staging 共用（见"Google AdSense"中的"上线前 quizbuks.com 与 staging 共用"），
+**production 的第一次部署之前，先把 quizbuks.com 从 staging 移交出来**：上线前 quizbuks.com 暂时与 staging 共用（见"Google AdSense（已撤下）"中的"上线前 quizbuks.com 与 staging 共用"；原因已不存在，已撤销的就不必再移交），
 不先移交，部署写入的 production 站点与临时站点都定义 quizbuks.com，Caddy 拒绝整个配置，服务器上所有网站都无法重新加载。
 
 production：推送 `1.3/quizbuks-release`（见上文"一次性设置"第 3 步）；staging：推送 `1.3/quizbuks`。或 GitHub → Actions → **QuizBuks deploy** →
@@ -691,21 +691,22 @@ Settings → Environments → 新建 `appstore`（建议 Required reviewers 与 
 
 密钥泄露或丢失时在 App Store Connect 吊销并新建，更新上面的 secrets；已上架的 App 不受影响。
 
-## Google AdSense（广告）
+## Google AdSense（已撤下）
 
-需求方 2026-11-02 要求在所有能加的页面加上 Google AdSense（发布商 `ca-pub-8399814237019515`）：
+**2026-12-19 起没有广告**：需求方原话"Google Adsense 广告全部删除了。不要了。"（理由之一：招商页面卖的是"没有浪费的广告费"，页面上出现传统展示广告正面矛盾）。
+2026-11-02 加上的全部撤下：答题 App、发起方页面与招商网站 `/biz/` 的加载脚本（`qb/ads.ts`、`site.js` 的 `loadAds`）与头部的 `google-adsense-account` 标记、
+三个前端 CSP 中 Google 的广告域名（`application.yml`，`QuizbuksAppIT` 检查不再有广告主机；`/biz/` 回到平台的缺省 CSP）、Caddy 站点的 `/ads.txt`（`server/site.caddy.tpl`）、
+隐私政策草稿中关于 AdSense 与第三方 Cookie 的段落。e2e `no-ads.spec.ts` 检查三处页面不向 Google 的广告主机发请求。
 
-- **加了的**：答题 App（浏览器与安装的 PWA）、商家后台、招商网站 `/biz/`。各页面头部有验证标记 `<meta name="google-adsense-account">`，
-  加载脚本由 `quizbuks-web/{app,sponsor}/src/qb/ads.ts` 与 `quizbuks-web/biz/src/assets/site.js` 加入；三个前端的 CSP（`application.yml`）放开 Google 的广告域名。
-  广告放在哪里由 AdSense 的"自动广告"决定。
-- **没加的**：商店 App 的外壳中（AdSense 不允许直接投放到 App 的网页视图，且要改商店的数据声明）、自动化浏览器中（e2e 与商店截图，Google 视为无效流量）、
-  管理后台与运营商后台（平台的页面、只给内部人员）、嵌在 Shopify 后台中的页面与商户的店面、Shopify 应用的公开页 `/shopify-app/`（刻意不带任何脚本，供 Shopify 审核；两者都只在"Shopify 的开关"打开时提供）、维护页（AdSense 不允许在错误页上投放）。
-- **`ads.txt`**：Caddy 站点在域名根下提供（`server/site.caddy.tpl`，维护模式中也能取到）：`google.com, pub-8399814237019515, DIRECT, f08c47fec0942fa0`。
+- **隐私政策**：草稿（三语）已改回"不用 Cookie、没有广告"，须在管理后台以 `QB_LEGAL_PUBLISH` 发布新版本才对外生效（staging 与 production 各一次）。
+- **AdSense 账户**（需求方操作，可选）：在"网站"中移除 quizbuks.com、关闭自动广告；不再需要审核。
 
-### 上线前 quizbuks.com 与 staging 共用（2026-11-02 起，临时）
+### 上线前 quizbuks.com 与 staging 共用（2026-11-02 起，临时；**原因已不存在，可以撤销**）
 
-AdSense 只接受 production 的域名 quizbuks.com，而 production 尚未部署（Caddy 没有 quizbuks.com 的站点，经 Cloudflare 访问是 525）。
-为了先通过网站验证，quizbuks.com 暂时由 staging 的应用回答：服务器上另有一个站点文件 `/opt/infra/sites/quizbuks-com-temp.caddy`（不由 workflow 管理，部署不会改它），
+这个安排是为了让 AdSense 先验证网站（AdSense 只接受 production 的域名 quizbuks.com，而 production 尚未部署）。2026-12-19 撤下广告之后**原因已不存在，可以撤销**；
+是否、何时撤销由负责服务器的人决定（本仓库的改动不动服务器）。撤销之前，下面的说明照旧有效。
+
+quizbuks.com 暂时由 staging 的应用回答：服务器上另有一个站点文件 `/opt/infra/sites/quizbuks-com-temp.caddy`（不由 workflow 管理，部署不会改它），
 内容是 quizbuks.com（与 www）的 `ads.txt` 与反向代理到 `quizbuks-staging-app:8080`。证书用 Caddy 自己的（`tls internal`），
 所以 Cloudflare 的 SSL/TLS 模式须为 **Full**（不是 Full (strict)；staging 用的是真证书，Full 下同样可用）：
 
@@ -726,9 +727,9 @@ quizbuks.com, www.quizbuks.com {
 }
 ```
 
-- 共用期间，quizbuks.com 上的页面就是 staging：顶部有 "STAGING · 测试环境" 的横条、标题带 `[STAGING]`，邮件中的链接是 `staging.quizbuks.com`。
-  这足够 AdSense 的**网站验证**（选 ads.txt 方式），但**不要在共用期间申请审核**：审核看到的是测试站点，可能以内容未完成为由拒绝。
-- 没有这个文件时，Caddy 没有 quizbuks.com 的站点，经 Cloudflare 访问是 **525**（握手失败），ads.txt 与页面都取不到。
+- 共用期间，quizbuks.com 上的页面就是 staging 的应用；品牌自己的地址上页面不显示测试系统的横条（`qb/environment.ts` 的 `siteEnvironment()`），邮件中的链接是 `staging.quizbuks.com`。
+- **撤销**（随时可做，或最迟在 production 第一次部署之前）：删除临时文件并重新加载 Caddy（命令见下一条）。之后到 production 部署之前，Caddy 没有 quizbuks.com 的站点，
+  经 Cloudflare 访问是 **525**（握手失败）；裸域名的访问者看不到页面，staging.quizbuks.com 不受影响。撤销时可顺便删掉文件中的 `ads.txt`，或整个文件一起删。
 - production 的站点用 Caddy 自动申请的证书；移交之后 Cloudflare 可以改回 Full (strict)。
 - **移交（production 第一次部署之前，见上文"首次部署前"第 4 步）**：production 的部署会把 `site.caddy.tpl` 渲染成 quizbuks.com 的站点并指向 `quizbuks-app`。
   临时文件仍在时，Caddy 看到两个 quizbuks.com 的站点，拒绝整个配置（同一台服务器上的其他网站也无法重新加载）。所以在推送 `1.3/quizbuks-release` 之前：
@@ -739,16 +740,7 @@ quizbuks.com, www.quizbuks.com {
     && docker exec caddy caddy reload --adapter caddyfile --config /etc/caddy/Caddyfile
   ```
 
-  从这一刻到 production 启动完成，quizbuks.com 无法访问（几分钟）；staging.quizbuks.com 不受影响。production 起来之后检查
-  `curl -s https://quizbuks.com/ads.txt`，再在 AdSense 中申请审核。
-
-在 AdSense 账户中（需求方操作）：
-
-1. "网站"中添加 production 的域名并等待审核；**不要添加 staging 的域名**，未核准的网站不投放广告。
-2. "广告 → 自动广告"中开启，并在"已排除的网页"中排除登录、注册、找回密码与邮件链接的页面（`/taker/login`、`/taker/signup`、`/taker/password-reset`、`/taker/mail/`、
-   `/sponsor/login` 等）：AdSense 不允许在没有内容的页面（登录、错误页）上投放。
-3. "隐私权和消息"中为欧洲经济区、英国与瑞士的访问者开启 Google 的同意管理（CMP）：Google 要求向这些地区投放时取得同意。
-4. 隐私政策草稿（三语）已写上 Google AdSense 与 Cookie：**在管理后台发布新版本后再上线广告**。
+  从这一刻到 production 启动完成，quizbuks.com 无法访问（几分钟）；staging.quizbuks.com 不受影响。
 
 ## 备份
 

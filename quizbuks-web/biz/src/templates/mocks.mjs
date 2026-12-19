@@ -116,16 +116,6 @@ export function feedScreen(m, brandName) {
   return top + m.feed.map((p) => post(m, p)).join('') + nav
 }
 
-/** The floating figure card (this week's pass rate). */
-export function statCard(m) {
-  const s = m.stat
-  return `<div aria-hidden="true" class="mk" style="width:190px;padding:14px 16px;border-radius:16px;background:${CARD};border:1px solid ${BD};box-shadow:0 16px 32px rgba(20,32,28,.14);display:flex;flex-direction:column;gap:6px;text-align:left;color:${FG}">
-<span style="font-size:12px;color:${MUT}">${esc(s.title)}</span>
-<span style="display:flex;align-items:baseline;gap:6px"><b style="font-size:28px;color:${PRI}">78%</b><span style="font-size:13px;color:${SUB}">${esc(s.passed)}</span></span>
-<span style="height:6px;border-radius:6px;background:${LINE};overflow:hidden"><i style="display:block;width:78%;height:6px;background:${PRI}"></i></span>
-<span style="font-size:12px;color:${MUT}">${esc(s.line)}</span></div>`
-}
-
 function node(label, kind, x, y, s = 40) {
   let circ; let inner
   if (kind === 'lit') { circ = 'background:#7fb8a8;border:3px solid #ffffff;box-shadow:0 0 0 1px #cfe3dc'; inner = ic('check', s * 0.5, 3, '#ffffff') }
@@ -254,6 +244,21 @@ export function verifyCard(m) {
 <span style="margin-top:4px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:${CARD};border:1px solid ${BD2};font-size:12px;font-weight:700;color:${PRI}">${ic('check', 14, 3, PRI)}${esc(v.ok)}</span></div>`
 }
 
+/**
+ * The home page's hero picture (B1, 12-19): two phones side by side on the block, the challenge and the pass, not
+ * overlapping and without floating cards, both whole.
+ */
+export function twoPhones([L, R], { label }) {
+  const pic = (s, gap, pad, radius, ring) => {
+    const h = Math.round(620 * s)
+    const drop = Math.round(h * 0.08)
+    return `<div style="position:relative;flex:none;border-radius:${radius}px;background:${BLOCK};padding:${pad}px ${pad}px ${pad + drop}px;box-sizing:border-box">
+<div aria-hidden="true" style="position:absolute;right:-${ring / 6}px;top:-${ring / 6}px;width:${ring}px;height:${ring}px;border-radius:999px;border:1px solid rgba(15,107,92,.22)"></div>
+<div style="position:relative;display:flex;gap:${gap}px;align-items:flex-start">${sdev(L.html, s, { dark: L.dark, label: L.label })}<div style="margin-top:${drop}px">${sdev(R.html, s, { dark: R.dark, label: R.label })}</div></div></div>`
+  }
+  return `<div class="hv hv2" role="group" aria-label="${esc(label)}"><div class="hv-wide">${pic(0.8, 32, 40, 48, 220)}</div><div class="hv-narrow">${pic(0.5, 14, 16, 32, 140)}</div></div>`
+}
+
 /** The home page's hero picture: the block, three phones and the floating cards. */
 export function heroVisual(screens, { chips = [], label }) {
   const [L, M, R] = screens
@@ -275,10 +280,18 @@ ${floats}</div>`
   return `<div class="hv" role="group" aria-label="${esc(label)}">${wide}${narrow}</div>`
 }
 
-/** Positions of the hero's floating cards on the wide picture. */
-export const floatAt = {
-  chip: (html) => `<div aria-hidden="true" style="position:absolute;right:-8px;top:96px;z-index:5;filter:drop-shadow(0 12px 20px rgba(20,32,28,.25))">${html}</div>`,
-  stat: (html) => `<div style="position:absolute;left:-32px;bottom:56px;z-index:5">${html}</div>`,
+/** The part of the sponsor's quiz editor where AI writes a question (B1's step 1, at its own size). */
+export function aiCard(m) {
+  const a = m.aiCard
+  const langs = m.sp.editor.languages.map((t) => t.split(' · ')[0])
+  const chip = (t, on) => `<span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;${on ? `background:${PRISOFT};color:${PRI};border:1px solid #cfe3dc` : `color:${MUT};border:1px solid ${BD}`}">${esc(t)}</span>`
+  const opt = (t, ok) => `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid ${BD};font-size:13px;color:${FG}"><span style="width:14px;height:14px;flex:none;border-radius:99px;box-sizing:border-box;border:1.5px solid ${ok ? PRI : '#9aa39f'};background:${ok ? PRI : 'transparent'}"></span>${esc(t)}</div>`
+  return `<figure role="img" aria-label="${esc(m.labels.editor)}" class="mk" style="margin:0;width:300px;border-radius:16px;border:1px solid ${BD};background:${CARD};box-shadow:${SH_FLOAT};padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;text-align:left;color:${FG}">
+<div aria-hidden="true" style="display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:8px;background:${PRISOFT};display:flex;align-items:center;justify-content:center">${ic('spark', 15, 2, PRI)}</span><b style="font-size:14px">${esc(a.title)}</b></div>
+<div aria-hidden="true" style="display:flex;flex-wrap:wrap;gap:6px">${langs.map((t, k) => chip(t, k === 0)).join('')}</div>
+<b aria-hidden="true" style="font-size:15px;line-height:1.5">${esc(a.question)}</b>
+<div aria-hidden="true">${a.options.map((t, k) => opt(t, k === 0)).join('')}</div>
+<div aria-hidden="true" style="display:flex;gap:8px"><span style="height:30px;padding:0 12px;border-radius:999px;background:${PRI};color:#ffffff;font-size:13px;font-weight:700;display:flex;align-items:center">${esc(a.adopt)}</span><span style="height:30px;padding:0 12px;border-radius:999px;border:1px solid ${BD2};font-size:13px;font-weight:700;display:flex;align-items:center">${esc(a.another)}</span></div></figure>`
 }
 
 /** A picture on the block (a browser or phone on the gradient block, as on the narrow hero). */

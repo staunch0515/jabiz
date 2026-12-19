@@ -106,3 +106,12 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
   font-size: 0.875rem;
   line-height: 1.6;
 }
+
+/* Chinese and Japanese short lines (需求方 2026-12-19, qb/phrases): a heading, title, button or label in <Phrases> breaks
+   only at the <wbr> between its phrases, never inside a word; a phrase wider than its line still breaks rather than
+   overflow (break-word: `anywhere` would let a balanced heading cut a phrase that fits). Paragraphs break as usual, strictly (no small kana or prolonged-sound mark at a line's start). Headings
+   balance their lines; paragraphs avoid a lone last word. */
+.qb-phrases:lang(zh), .qb-phrases:lang(ja) { word-break: keep-all; overflow-wrap: break-word; }
+:lang(zh), :lang(ja) { line-break: strict; }
+:is(h1, h2, h3, h4) { text-wrap: balance; }
+p { text-wrap: pretty; }

@@ -42,16 +42,26 @@ b, strong { font-weight: 700; color: var(--b-ink); }
 .b { font-size: 16px; line-height: 1.7; color: var(--b-body); max-width: 36em; }
 .n { font-size: 14px; line-height: 1.6; color: var(--b-note); }
 .d em, .h em { font-style: normal; color: var(--b-pri); }
-/* B1's one-line headline (「广告就是知识」): 88 / 52, kept on one line in Chinese and Japanese. */
+/* B1's one-line headline (「广告也是知识」): 88 / 52, kept on one line in Chinese and Japanese. */
 .d.one { font-size: 88px; line-height: 1.1; }
 html:lang(zh) .d.one, html:lang(ja) .d.one { white-space: nowrap; }
-/* The Japanese line is a character longer (広告は知識になる): it shrinks to its column instead of being cut. */
+/* The Japanese line is a character longer (広告も知識になる): it shrinks to its column instead of being cut. */
 html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 8.6)); }
 @media (max-width: 1023px) { html:lang(ja) .d.one { font-size: min(88px, calc((100vw - 48px) / 8.3)); } }
+/* A Japanese display title in a half column: its longest phrase (「クイズdeおトクの」, about 8.2 em) fits with room to
+   spare whatever the fonts (on Linux it was cut inside the phrase), so it shrinks with the column. */
+@media (min-width: 1024px) { html:lang(ja) .split .d:not(.one) { font-size: min(64px, calc((min(100vw, 1280px) - 144px) / 2 / 9.5)); } }
+/* English breaks after "Ads are"; "knowledge too" stays together and shrinks to its column, so "too" is never alone. */
+html:lang(en) .d.one em { white-space: nowrap; }
+html:lang(en) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 7.3)); }
+@media (max-width: 1023px) { html:lang(en) .d.one { font-size: min(88px, calc((100vw - 48px) / 7.3)); } }
 @media (max-width: 767px) {
   .d { font-size: 40px; }
   .d.one { font-size: 52px; }
   html:lang(ja) .d.one { font-size: min(52px, calc((100vw - 48px) / 8.3)); }
+  /* On a phone the unbroken "knowledge too" is sized for wider fonts than the Mac's too (Linux's are about 12 % wider):
+     it never runs past the window. */
+  html:lang(en) .d.one { font-size: min(52px, calc((100vw - 48px) / 8.2)); }
   .h { font-size: 28px; }
   .h3 { font-size: 18px; }
   .lead { font-size: 17px; }
@@ -118,7 +128,14 @@ html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 
 a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri); }
 .card.gold:hover { border-top-color: var(--b-gold); }
 .ct { display: flex; align-items: center; gap: 16px; }
+/* B1's use cards: the icon above the title (12-19); the title at most two balanced lines. */
+.card.use { gap: 12px; }
+.card.use .h3 { text-wrap: balance; overflow-wrap: anywhere; }
+.card.use .n { margin-top: auto; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--b-gold-bg); color: var(--b-gold-text); border: 1px solid #ecd08a; font-size: 14px; font-weight: 700; white-space: nowrap; }
+/* A chip longer than its column (English on a 360 px phone with wider fonts) wraps rather than widening the page; one
+   that fits is drawn as before. */
+@media (max-width: 479px) { .chip { max-width: 100%; height: auto; min-height: 32px; padding-block: 4px; white-space: normal; border-radius: 16px; } }
 .chip svg { width: 16px; height: 16px; }
 .chip.solid { background: var(--b-gold); color: #3d2a00; border-color: var(--b-gold); }
 .bul { display: flex; flex-direction: column; gap: 12px; }
@@ -158,6 +175,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .drawer-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 0; margin-top: 8px; border-top: 1px solid var(--b-line); }
 .drawer-signin .btns { flex-wrap: nowrap; }
 @media (max-width: 1349px) { .bar { padding: 0 24px; gap: 20px; } .links { gap: 20px; } .brand { margin-right: 12px; } }
+/* 1024–1279: seven sections and the sign-in in one row in every language, also with wider fallback fonts (en "Skills & achievements"). */
+@media (max-width: 1279px) { .bar { gap: 12px; } .links { gap: 12px; } .brand { margin-right: 4px; } .nv { font-size: 15px; } }
 @media (max-width: 1023px) {
   .bar { height: 64px; justify-content: space-between; }
   .links, .signin { display: none; }
@@ -186,6 +205,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .fit-in { width: var(--fw); }
 @media (min-width: 768px) { .sp-p .fit { width: calc(var(--fw) * var(--fd)); } .sp-p .fit-in { zoom: var(--fd); } }
 @media (max-width: 767px) { .fit { width: calc(var(--fw) * var(--fz)); } .fit-in { zoom: var(--fz); } }
+/* The mocks are sized for a 390 px phone (342 px wide); under it they shrink with the page (6 px wider than 360 before). */
+@media (max-width: 389px) { .fit { width: calc(var(--fw) * var(--fz) * .9); } .fit-in { zoom: calc(var(--fz) * .9); } }
 /* From 1,024 to 1,279 the two columns are narrower than at 1,280 (440 instead of 568). */
 @media (min-width: 1024px) and (max-width: 1279px) { .sp-p .fit { width: calc(var(--fw) * var(--fd) * .76); } .sp-p .fit-in { zoom: calc(var(--fd) * .76); } }
 @media (min-width: 1024px) and (max-width: 1279px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -209,17 +230,16 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .cmp thead .us { color: var(--b-pri); }
 .cmp-cards { display: flex; flex-direction: column; gap: 16px; }
 .cmp-cards .card { gap: 12px; }
-.cmp-cards dl { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.6; }
-.cmp-cards dl > div { display: flex; gap: 12px; }
-.cmp-cards dt { width: 6.5em; flex: none; color: var(--b-note); }
+/* The labels' column as wide as its widest label (at least 6.5em): 「クイズdeおトク」 in bold is wider than 6.5em. */
+.cmp-cards dl { display: grid; grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr); gap: 8px 12px; font-size: 14px; line-height: 1.6; }
+.cmp-cards dl > div { display: contents; }
+.cmp-cards dt { color: var(--b-note); }
 .cmp-cards dd { color: var(--b-note); }
 .cmp-cards .us dt { color: var(--b-pri); font-weight: 700; }
 .cmp-cards .us dd { color: var(--b-ink); font-weight: 700; }
 @media (max-width: 767px) { .flow .fp { display: none; } .gift .gift-row b { font-size: 18px; } .gift .gift-row .b { width: 88px; } }
-.fpic { height: 220px; border-radius: 20px; background: var(--b-mint); overflow: hidden; display: flex; justify-content: center; align-items: flex-end; padding-top: 24px; }
-.fpic.top { align-items: flex-start; }
-.fshot { width: 340px; height: 196px; overflow: hidden; border-radius: 12px 12px 0 0; box-shadow: var(--b-sh-float); flex: none; }
-.fshot > div { width: 620px; transform: scale(.55); transform-origin: 0 0; }
+/* B1's "how": three pictures of one height, each whole (the phones not cropped; step 1 is the AI card at its size). */
+.fpic { height: 360px; border-radius: 16px; background: var(--b-mint); overflow: hidden; display: flex; justify-content: center; align-items: center; }
 .t-warm .fpic { background: #edf4f0; }
 .card.link .b { flex: 1; }
 .strip { display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
@@ -303,7 +323,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 
 /* ---------------------------------------------------------------- pricing */
 .money { flex-direction: row; align-items: flex-start; gap: 16px; padding: 24px; width: 100%; max-width: 520px; }
-.mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: min-content; }
 .mnode .h3 { font-size: 17px; margin-top: 6px; }
 .mnode .n { font-size: 13px; }
 .marrow { flex: none; margin-top: 12px; color: #b9c7c2; }
@@ -362,7 +382,6 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .band-b { margin-top: 16px; }
 .band-deco { position: relative; flex: none; }
 .band-deco .mk { filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .4)); }
-.band-chip { position: absolute; left: -80px; bottom: -8px; }
 @media (max-width: 767px) { .band { padding: 64px 0; } .band-deco { display: none; } }
 
 /* ---------------------------------------------------------------- the footer (B7) */
@@ -449,8 +468,92 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
   .legal-hero { padding: 40px 0 32px; }
 }
 
-/* The AI consultation's mount point (B11, its own package): nothing until then. */
-.ai-slot[hidden], .ai-home[hidden] { display: none; }
+/* ---------------------------------------------------------------- the AI consultation (B11, Ai, AiStates, AiPhone)
+   Nothing shows until the platform says it is open (site.js). The button at the bottom right of every page; the drawer
+   420 wide from the right on a computer over a dimmed page, the whole screen on a phone. */
+.ai-slot[hidden], .ai-home[hidden], .ai-drawer[hidden], .ai-backdrop[hidden] { display: none; }
+.ai-launch { position: fixed; right: 24px; bottom: 24px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--b-pri); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--b-sh-btn); transition: background-color .2s; }
+.ai-launch:hover { background: var(--b-pri-hover); }
+html.ai-open .ai-launch { visibility: hidden; }
+html.ai-open body { overflow: hidden; }
+.ai-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(20, 32, 28, .45); }
+.ai-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: 420px; max-width: 100%; display: flex; flex-direction: column; background: var(--b-warm); border-left: 1px solid var(--b-line); box-shadow: -24px 0 48px -24px rgba(20, 32, 28, .35); }
+.ai-head { display: flex; align-items: center; gap: 10px; padding: 16px; border-bottom: 1px solid var(--b-line); }
+.ai-head-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ai-head-t b { font-size: 17px; font-weight: 800; line-height: 1.4; }
+.ai-x { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--b-btn-line); background: #fff; color: var(--b-ink); cursor: pointer; }
+.ai-x:hover { border-color: var(--b-pri); color: var(--b-pri); }
+.ai-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--b-mint); color: var(--b-pri); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.ai-chip.last { background: #fbe9d6; color: #5a2a00; }
+.ai-chip.used { background: #f1ede5; color: var(--b-note); }
+.ai-list { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
+.ai-list > :first-child { margin-top: auto; }
+.ai-row { display: flex; gap: 10px; align-items: flex-start; }
+.ai-av { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--b-tile); color: var(--b-pri); }
+.ai-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.7; color: var(--b-body); overflow-wrap: anywhere; }
+.ai-q { color: var(--b-ink); }
+.ai-me { display: flex; justify-content: flex-end; }
+.ai-me > div { max-width: 82%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--b-pri); color: #fff; font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-opts { display: flex; flex-direction: column; border-bottom: 1px solid var(--b-line); margin-top: 2px; }
+.ai-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 4px 8px 8px; border: 0; border-top: 1px solid var(--b-line); background: transparent; color: var(--b-ink); font: inherit; font-size: 15px; font-weight: 500; line-height: 1.45; text-align: left; }
+button.ai-opt { cursor: pointer; }
+button.ai-opt:hover { background: var(--b-mint); }
+.ai-opt i { width: 18px; height: 18px; flex: none; border-radius: 999px; border: 2px solid #b9b2a5; display: flex; align-items: center; justify-content: center; }
+.ai-opt.on { background: var(--b-mint); font-weight: 700; }
+.ai-opt.on i { border-color: var(--b-pri); }
+.ai-opt.on i::after { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--b-pri); }
+.ai-na b { margin-right: 2px; }
+.ai-wait { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.ai-wait span { display: block; height: 12px; border-radius: 6px; background: #e6e1d7; }
+.ai-wait span:nth-child(1) { width: 92%; } .ai-wait span:nth-child(2) { width: 100%; } .ai-wait span:nth-child(3) { width: 74%; }
+.ai-fail { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fbe9d6; color: #5a2a00; }
+.ai-fail b { color: inherit; }
+.ai-btn { height: 40px; padding: 0 18px; font-size: 15px; }
+.ai-foot { padding: 12px 16px 16px; border-top: 1px solid var(--b-line); background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.ai-last { font-size: 14px; line-height: 1.6; color: #5a2a00; font-weight: 600; }
+.ai-compose { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 16px; border: 1px solid var(--b-btn-line); background: #fff; }
+.ai-compose:focus-within { border-color: var(--b-pri); }
+.ai-compose.busy { opacity: .55; }
+.ai-input { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; padding: 9px 0 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--b-ink); font: inherit; font-size: 15px; line-height: 1.5; field-sizing: content; }
+.ai-input::placeholder { color: #6f7a75; }
+.ai-send { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--b-pri); color: #fff; cursor: pointer; }
+.ai-send:hover { background: var(--b-pri-hover); }
+.ai-send:disabled { background: #c9c3b7; cursor: default; }
+.ai-notice { font-size: 12px; line-height: 1.6; color: var(--b-note); }
+.ai-notice a { color: var(--b-pri); font-weight: 600; text-decoration: none; }
+.ai-notice a:hover { text-decoration: underline; }
+.ai-done { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
+.ai-done > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ai-done span { font-size: 13px; color: var(--b-note); }
+/* ⑤ the plan card: four fixed parts. */
+.ai-plan { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); }
+.ai-plan-h { display: flex; flex-direction: column; gap: 2px; }
+.ai-plan-h b { font-size: 17px; font-weight: 800; }
+.ai-plan-h span { font-size: 13px; color: var(--b-note); }
+.ai-plan-s { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--b-line); }
+.ai-plan-s > b { font-size: 14px; color: var(--b-note); }
+.ai-plan-s p { font-size: 14px; line-height: 1.6; }
+.ai-plan-s p a { color: var(--b-pri); font-weight: 600; }
+.ai-case { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--b-line); text-decoration: none; color: var(--b-ink); }
+.ai-case:hover { border-color: var(--b-pri); }
+.ai-case-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+.ai-case-h span { flex: none; font-size: 13px; font-weight: 700; color: var(--b-pri); }
+.ai-case-l { font-size: 13px; line-height: 1.55; color: var(--b-body); }
+.ai-case-l > span { color: var(--b-note); margin-right: 6px; }
+.ai-step { display: flex; gap: 10px; font-size: 14px; line-height: 1.6; }
+.ai-step > span:first-child { flex: none; width: 5.5em; color: var(--b-note); }
+/* The home page's section (board Ai): the card beside the heading. */
+.ai-card { width: min(100%, 460px); display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: #fff; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); }
+.ai-card .ai-body { gap: 6px; }
+.ai-card .ai-q { font-size: 16px; }
+.ai-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ai-meta > span:last-child { font-size: 13px; color: var(--b-note); }
+@media (max-width: 767px) {
+  .ai-launch { right: 16px; bottom: 16px; }
+  .ai-drawer { width: 100%; border-left: 0; box-shadow: none; }
+  .ai-head { padding: 12px 16px; }
+  .ai-card { padding: 20px; }
+}
 
 /* Fonts (F-F12): the Latin letters first, the language's own CJK fonts after them, system fonts only. */
 html:lang(zh) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif; }
@@ -468,3 +571,81 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 .mk.mk.mk.mk :is(b, strong, h1, h2, h3, h4, p, span, i) { color: inherit; }
 /* B6's steps on the deep section: white tiles (canvas Partners). */
 .flow.white .tile { background: #fff; color: var(--b-pri); }
+
+/* ---------------------------------------------------------------- B13 /compare/ (12-19) */
+.st-8 { gap: 8px; }
+.card.row-link { flex-direction: row; align-items: center; gap: 16px; padding: 20px 24px; }
+.card.row-link > .st { flex: 1; min-width: 0; }
+.card.row-link > svg { flex: none; color: var(--b-pri); }
+.dots { display: flex; flex-direction: column; gap: 8px; }
+.dots li { position: relative; padding-left: 16px; font-size: 15px; line-height: 1.65; color: var(--b-body); }
+.dots li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 999px; background: var(--b-note); }
+.certain { display: flex; align-items: center; gap: 16px; padding: 24px 28px; border-radius: 20px; background: var(--b-mint); border: 1px solid #cfe3dc; }
+.certain.white { background: #fff; border-color: var(--b-line); }
+.certain > span { min-width: 0; }
+.certain .b, .cost-notes .b, .card.row-link .b { max-width: none; }
+.certain b { font-size: 17px; line-height: 1.5; color: var(--b-ink); }
+.card.fmt { gap: 0; }
+.card.fmt .ct { margin-bottom: 12px; }
+.fr { display: flex; gap: 12px; font-size: 15px; line-height: 1.65; }
+.fr .flab { flex: none; width: 84px; font-size: 13px; line-height: 1.7; font-weight: 700; color: var(--b-note); }
+.frows .fr { padding: 12px 0; border-top: 1px solid var(--b-line); }
+.frows .fr:last-child > span:last-child { color: var(--b-ink); }
+.fpay { margin-top: 4px; border-radius: 14px; background: var(--b-mint); border: 1px solid #cfe3dc; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.fpay .fr { font-size: 14px; line-height: 1.6; }
+.fpay .fr .flab { font-size: 14px; }
+/* The two rows' labels share a column of 84 px, wider only for a phrase that is: the product's name 「クイズdeおトク」
+   is wider than 84 px in Japanese and is never cut inside (需求方 2026-12-19). */
+.fpay { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; }
+.fpay .fr { display: contents; }
+.fpay .fr .flab { width: 84px; min-width: min-content; }
+.fpay .us .flab, .fpay .us b { color: var(--b-pri); }
+.mx-wrap { border-radius: 20px; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); overflow-x: auto; background: #fff; }
+.mx { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1040px; font-size: 14px; line-height: 1.6; }
+.mx th, .mx td { text-align: left; vertical-align: top; padding: 14px 16px; border-top: 1px solid var(--b-line); color: var(--b-body); }
+.mx thead th { border-top: 0; font-weight: 700; color: var(--b-ink); }
+.mx tbody th { font-weight: 700; color: var(--b-ink); }
+.mx th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; width: 170px; }
+.mx .us th, .mx .us td { background: var(--b-mint); color: var(--b-ink); font-weight: 700; }
+.mx .us th { color: var(--b-pri); }
+.mx-qb { display: inline-flex; align-items: center; gap: 8px; }
+.mx.cost { min-width: 960px; }
+.mx.cost .us td { font-weight: 400; }
+.mx.cost .pri, .mx.cost .us td.pri { color: var(--b-pri); font-weight: 700; }
+.mx.cost td:nth-child(5) { font-weight: 700; color: var(--b-ink); }
+.mx.cost .us td.pri, .mx.cost thead .pri { color: var(--b-pri); }
+.est { align-self: flex-start; display: inline-flex; height: 28px; padding: 0 12px; align-items: center; border-radius: 999px; background: var(--b-gold-bg); color: var(--b-gold-text); border: 1px solid #ecd08a; font-size: 13px; font-weight: 700; }
+.cost-notes { gap: 20px; font-size: 14px; }
+.cost-notes .b { font-size: 14px; }
+.cost-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+.h4 { font-size: 16px; font-weight: 700; color: var(--b-ink); }
+.formula { display: block; padding: 10px 14px; border-radius: 10px; background: var(--b-mint); border: 1px solid #cfe3dc; color: var(--b-pri); font-size: 14px; white-space: normal; }
+.cost-notes .dots li { font-size: 14px; }
+.sources { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.6; color: var(--b-body); }
+.sources a { color: var(--b-note); overflow-wrap: anywhere; }
+.disclaim { padding-top: 16px; border-top: 1px solid var(--b-line); font-size: 14px; line-height: 1.7; font-weight: 700; color: var(--b-ink); }
+.swipe { margin-bottom: -8px; }
+.terms { margin-top: -8px; }
+@media (max-width: 767px) {
+  .card.row-link { padding: 16px; }
+  .certain { padding: 20px; }
+  .frows .fr { flex-direction: column; gap: 2px; }
+  .frows .fr .flab { width: auto; }
+  .cost-cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .mx th:first-child { width: 120px; }
+}
+/* Chinese and Japanese short lines (需求方 2026-12-19): headings, card titles, buttons and labels break only at the
+   <wbr> the build puts between phrases (src/phrases.mjs, BudouX), never inside a word, and no line holds one character;
+   a phrase wider than its line still breaks (overflow-wrap: break-word; not `anywhere`, which lets a balanced heading
+   cut a phrase that fits) rather than overflow. Paragraphs break as usual,
+   strictly (no small kana or prolonged-sound mark at a line's start). Headings balance their lines; paragraphs avoid
+   a lone last word. */
+html:lang(zh) :is(h1, h2, h3, .d, .h, .h3, .btn, .chip, .bul b, .lt, .jump, .fcol b, dt, .lead b, .rowlink b, .ask b, .h4, .flab, .est, .certain b, .mx th),
+html:lang(ja) :is(h1, h2, h3, .d, .h, .h3, .btn, .chip, .bul b, .lt, .jump, .fcol b, dt, .lead b, .rowlink b, .ask b, .h4, .flab, .est, .certain b, .mx th) {
+  word-break: keep-all; overflow-wrap: break-word;
+}
+html:lang(zh), html:lang(ja) { line-break: strict; }
+:is(h1, h2, h3, .d, .h, .h3) { text-wrap: balance; }
+:is(p, dd, li, .b) { text-wrap: pretty; }
+/* Under 390 px a Japanese title of 40 px cannot hold 「クイズdeおトクの」 (8 characters) on one line. */
+@media (max-width: 389px) { html:lang(ja) .d:not(.one) { font-size: 36px; } }

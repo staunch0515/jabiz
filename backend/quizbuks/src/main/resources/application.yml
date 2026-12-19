@@ -98,6 +98,12 @@ jabiz:
       "[QB_AI_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       "[QB_AI_PUBLICATION_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       "[QB_SITE_PROFILE_QUOTE]": { per-user: 300, period: 1h }
+      # B11: the business site's visitors (decision D100: per address and per instance, required). Answers cost the
+      # platform money: twenty an hour from an address is four rounds of five; the day's total of all visitors is the
+      # controlled qb.ai.consult.visitor-daily. Reading is the drawer's while the AI answers (every 2.5 s, a few
+      # minutes), and on opening it.
+      "[QB_AI_CONSULT_VISITOR_ASK]": { per-address: 20, per-instance: 2000, period: 1h }
+      "[QB_AI_CONSULT_VISITOR_READ]": { per-address: 1800, per-instance: 60000, period: 1h }
       "[QB_AI_SKILL_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       # #707 review M1: the AI credit's standing, read once on entering the home (only with the fee on and low-amount set)
       # and by the AI credit page.
@@ -372,6 +378,10 @@ jabiz:
   # the App's and the sponsor console's help and legal pages then show their error.
   public:
     enabled: ${JABIZ_PUBLIC_ENABLED:true}
+    # B11: the business site's AI consultation is the one process visitors run (decision D100; the processes declare
+    # publicVisitor(), each limited in rate-limits above). Its answers wait for qb.ai.consult.enabled too.
+    visitor-processes:
+      enabled: ${JABIZ_PUBLIC_VISITOR_PROCESSES_ENABLED:true}
   i18n:
     # Error messages in English when Accept-Language names none of the application's languages.
     default-locale: en
@@ -422,11 +432,11 @@ jabiz:
           signin-video-ja: ${QB_SIGNIN_VIDEO_JA:none}
           signin-video-en: ${QB_SIGNIN_VIDEO_EN:none}
           signin-video-seconds: ${QB_SIGNIN_VIDEO_SECONDS:105}
-        # Google AdSense (qb/ads.ts; not in the store apps' shells): its loader, the frames it draws ads in, their images
-        # (from many hosts) and its requests. F-S15 (docs/quizbuks/plans/impl/F-S15.md): a video link may be on any https
-        # address: frames from any https page (the seven sites' players, other pages in a sandbox without navigation,
-        # pop-ups or forms, and the ads') and video files from any https host (<video>).
-        content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
+        # F-S15 (docs/quizbuks/plans/impl/F-S15.md): a video link may be on any https address: frames from any https
+        # page (the seven sites' players, other pages in a sandbox without navigation, pop-ups or forms) and video files
+        # from any https host (<video>); images from any https host (a YouTube video's own picture, i.ytimg.com).
+        # Scripts and requests only from the origin (Google AdSense removed at the requester's word, 2026-12-19).
+        content-security-policy: "default-src 'self'; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
       - path: /sponsor
         entry: sponsor
         pwa: "off"
@@ -435,9 +445,9 @@ jabiz:
         index-values:
           invitation-sends-per-day: ${quizbuks.invitations.sends-per-day}
           fiscal-zone: ${jabiz.fiscal-year-zone}
-        # Q75: the material dialog previews the video to watch to read its duration from the player. Google AdSense as
-        # in the app. F-S15: frames and video files from any https address, as in the app (the dialog previews them).
-        content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
+        # Q75: the material dialog previews the video to watch to read its duration from the player. F-S15: frames,
+        # video files and images from any https address, as in the app (the dialog previews them).
+        content-security-policy: "default-src 'self'; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https:; media-src 'self' https:"
       - path: /admin
         entry: admin
         pwa: "off"
@@ -446,8 +456,7 @@ jabiz:
         entry: operator
         pwa: "off"
       - path: /biz
-        # The platform's policy and Google AdSense (its loader in every page's head).
-        content-security-policy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://*.doubleclick.net https://*.googlesyndication.com https://*.google.com https://*.adtrafficquality.google"
+        # The platform's default policy (Google AdSense removed, 2026-12-19).
 
 logging:
   pattern:

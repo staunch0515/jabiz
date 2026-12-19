@@ -8,7 +8,7 @@ export const LEGAL_KINDS = {
 
 /** The pages and their paths under a language's root. */
 export const PAGE_PATH = {
-  home: '', takers: 'takers/', sponsors: 'sponsors/', cases: 'cases/', maps: 'maps/', pricing: 'pricing/',
+  home: '', takers: 'takers/', sponsors: 'sponsors/', cases: 'cases/', compare: 'compare/', maps: 'maps/', pricing: 'pricing/',
   partners: 'partners/', contact: 'contact/',
   ...Object.fromEntries(Object.keys(LEGAL_KINDS).map((slug) => [`legal-${slug}`, `legal/${slug}/`])),
 }

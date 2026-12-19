@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ADSENSE_SRC, APP_INSTALLED, cameFromThisSite, loadAds, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, redirectTarget,
+import { APP_INSTALLED, cameFromThisSite, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, redirectTarget,
   languageOfRegion, readStored, needsGuess, fetchRegion, rememberChoice, rememberGuess, rememberSignUpLanguage, STORAGE_KEY,
   SOURCE_KEY, guessByCountry, REGION_TIMEOUT_MS, REGION_GIVE_UP_MS,
   phoneWindow, PHONE_HEIGHT, PHONE_WIDTH } from '../src/assets/site.js'
@@ -317,32 +317,5 @@ describe('following the site’s own links', () => {
     expect(cameFromThisSite('https://www.google.com/', 'https://quizbuks.com')).toBe(false)
     expect(cameFromThisSite('', 'https://quizbuks.com')).toBe(false)
     expect(cameFromThisSite('not a url', 'https://quizbuks.com')).toBe(false)
-  })
-})
-
-describe('Google AdSense', () => {
-  /** A page's document as far as the loader uses it: its head's scripts, found by src. */
-  function page() {
-    const scripts: Record<string, unknown>[] = []
-    const doc = {
-      head: { appendChild: (script: Record<string, unknown>) => scripts.push(script) },
-      createElement: () => ({}),
-      querySelector: (selector: string) => scripts.find((script) => selector === `script[src="${script.src}"]`) ?? null,
-    }
-    return { doc, scripts }
-  }
-
-  it('adds the loader to the head once, as AdSense gives it; not in an automated browser', () => {
-    const { doc, scripts } = page()
-    const win = { document: doc, navigator: { webdriver: false } } as unknown as Window
-    expect(loadAds(win)).toBe(true)
-    expect(scripts).toEqual([{ async: true, crossOrigin: 'anonymous',
-      src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8399814237019515' }])
-    expect(scripts[0].src).toBe(ADSENSE_SRC)
-    expect(loadAds(win)).toBe(false)
-    expect(scripts).toHaveLength(1)
-    const robot = page()
-    expect(loadAds({ document: robot.doc, navigator: { webdriver: true } } as unknown as Window)).toBe(false)
-    expect(robot.scripts).toHaveLength(0)
   })
 })

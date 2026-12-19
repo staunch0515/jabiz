@@ -1959,18 +1959,18 @@ public final class AiProcesses {
         return new QueryPredicate.And(List.of(predicates));
     }
 
-    private static EntityQuery usageOf(String sponsorId, String month) {
+    static EntityQuery usageOf(String sponsorId, String month) {
         return EntityQuery.builder().where(and(new QueryPredicate.Eq("month", month),
             new QueryPredicate.In("sponsorId", new ArrayList<>(List.of(sponsorId, QbAi.EVERYBODY))))).limit(2)
             .build();
     }
 
-    private static EntityInstance usageRow(ProcessContext ctx, String sponsorId) {
+    static EntityInstance usageRow(ProcessContext ctx, String sponsorId) {
         return rows(ctx, USAGE).stream().filter(row -> sponsorId.equals(row.get("sponsorId"))).findFirst()
             .orElse(null);
     }
 
-    private static long tokens(EntityInstance usage) {
+    static long tokens(EntityInstance usage) {
         return usage == null ? 0 : QuizEditing.number(usage.get("inputTokens"))
             + QuizEditing.number(usage.get("outputTokens"));
     }
