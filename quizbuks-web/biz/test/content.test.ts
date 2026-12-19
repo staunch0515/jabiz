@@ -100,7 +100,7 @@ describe('every page', () => {
     const html = render('zh', 'home')
     const footer = text(html.slice(html.indexOf('<footer')))
     expect(footer).toContain('把广告做成值得学的知识，支持中文、日文与英文。')
-    expect(footer).toMatch(/产品 学者 发起方 案例 体系 费用 调查问卷 合作 运营商 联系我们 登录 学者 发起方 法律 学者条款 发起方条款 隐私政策 特定商取引法标示 有奖活动规则 AI 使用说明/)
+    expect(footer).toMatch(/产品 学者 发起方 广告形式对比 案例 体系 费用 调查问卷 合作 运营商 联系我们 登录 学者 发起方 法律 学者条款 发起方条款 隐私政策 特定商取引法标示 有奖活动规则 AI 使用说明/)
     expect(footer).toContain(`© 2026 ${BRAND.names.zh}`)
     const legal = [...html.matchAll(/href="(\/biz\/zh\/legal\/[a-z-]+\/)"/g)].map((m) => m[1])
     expect(legal).toEqual(Object.keys(LEGAL_KINDS).map((slug) => `/biz/zh/legal/${slug}/`))
@@ -118,7 +118,7 @@ describe('the action band (B7)', () => {
 
   it('says the same everywhere, with its page variants', () => {
     const zh = (page: string) => band(render('zh', page))
-    const common = '从一份知识问答开始 先在手机上答「怎样成为发起方」，合格即送 1000 学分（用于平台费），再到电脑上做你的第一份知识问答。没有月费。'
+    const common = '从一份知识问答开始 先在手机上答「怎样成为发起方」，合格即成为发起方；再到电脑上做你的第一份知识问答。没有月费。'
     for (const page of ['home', 'maps', 'pricing']) expect(zh(page)).toContain(`${common} 成为发起方 联系我们`)
     // The sponsors page has the "become" section itself: only "contact us".
     expect(zh('sponsors')).toContain(`${common} 联系我们`)
@@ -126,7 +126,7 @@ describe('the action band (B7)', () => {
     expect(zh('contact')).toContain(`${common} 成为发起方`)
     expect(zh('takers')).toContain('看一段视频，开始挑战 在手机上打开，或在电脑上以手机大小的窗口打开。答题免费。 开始挑战')
     expect(zh('partners')).toContain('想代理一个地区 告诉我们你的公司和地区，我们会联系你。 联系我们')
-    expect(zh('cases')).toContain('你的产品，也有值得学的地方 先在手机上答「怎样成为发起方」，合格即送 1000 学分（用于平台费），再到电脑上做你的第一份知识问答。 成为发起方 联系我们')
+    expect(zh('cases')).toContain('你的产品，也有值得学的地方 先在手机上答「怎样成为发起方」，合格即成为发起方；再到电脑上做你的第一份知识问答。 成为发起方 联系我们')
     for (const slug of Object.keys(LEGAL_KINDS)) expect(zh(`legal-${slug}`)).toBeNull()
     expect(render('zh', 'home')).toContain('href="/biz/zh/sponsors/#become"')
   })
@@ -135,11 +135,14 @@ describe('the action band (B7)', () => {
 describe('the boards', () => {
   it('B1: the home page in its order', () => {
     const page = text(render('zh', 'home'))
-    const order = ['广告 就是知识', '广告费不浪费', '学懂了更想买', '成为发起方', '看案例', '学者答题免费，在浏览器里就能用。',
-      `1 分钟看懂${BRAND.names.zh}`, '学者能做什么', '发起方能做什么', '同样的广告费，花在看懂的人身上', '卖什么', '看的人得到', '买过之后',
-      '你看到的数据', '怎么做', '做一份知识问答', '学者学懂、答对', '到店或电子领奖', '用在哪里', '看全部 56 个案例', '奖励只给你想找的人',
-      '自定义项目', '地区、语言、层级、邀请名单', '只看人数，不看个人', '先送你学分，试一试', '赠送 1000 学分', '再赠送 5000 学分',
-      '对学者：看一段视频，答几道题，得到奖励', '了解学者', '从一份知识问答开始']
+    // B1 as reviewed on 12-19 (canvas 1797658911-d639): no hero note, the takers' strip merged into the introduction,
+    // step 1 is the AI card, the use cards end with "查看全部", the gift has its total.
+    const order = ['广告 也是知识', '奖励只给了解你的人', '每一份奖励都有着落', '成为发起方', '查看案例',
+      `1 分钟看懂${BRAND.names.zh}`, '有中文、日语、英语三个版本，都带字幕', '学者能做什么', '学者介绍', '发起方能做什么', '发起方介绍',
+      '同样的广告费，花在看懂的人身上', '你买到什么', '看的人得到', '买过之后', '你看到的数据', '广告形式对比', '怎么做',
+      'AI 出题 · 从视频与资料', '古树茶通常长在哪里？', '采用', '换一题', '做一份知识问答', '学者学懂、答对', '到店或电子领奖', '用在哪里',
+      '查看全部 56 个案例', '奖励只给你想找的人', '自定义项目', '地区、语言、层级、邀请名单', '只看人数，看不到谁答了什么',
+      '先送你学分，试一试', '赠送 1,000 学分', '再赠送 5,000 学分', '合计 6,000 学分', '从一份知识问答开始']
     let at = 0
     for (const words of order) {
       const next = page.indexOf(words, at)
@@ -147,9 +150,36 @@ describe('the boards', () => {
       at = next
     }
     // The headline is one line (88 / 52), its second half in the primary colour.
-    expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>就是知识</em></h1>')
+    expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>也是知识</em></h1>')
+    expect(render('ja', 'home')).toContain('<h1 class="d one">広告も<em>知識になる</em></h1>')
+    expect(render('en', 'home')).toContain('<h1 class="d one">Ads are <em>knowledge too</em></h1>')
     // The section of the AI consultation is a hidden mount point until B11 ships.
     expect(render('zh', 'home')).toContain('data-ai-home hidden')
+  })
+
+  it('B1 (12-19): what the review took out of the home page stays out', () => {
+    for (const language of LANGUAGES) {
+      const html = render(language, 'home')
+      // Two phones in the hero (the challenge and the pass), no quiz phone, no reward chip, no pass-rate card.
+      const hero = html.slice(html.indexOf('class="hero"'), html.indexOf('</section>', html.indexOf('class="hero"')))
+      expect(hero.match(/class="dev mk"/g)).toHaveLength(4) // wide and narrow, two each
+      expect(hero).not.toContain('class="chip')
+      expect(hero).not.toContain('78%')
+      // No "worth 300" on the band; the takers' strip is gone (its button is on the introduction's card).
+      expect(html).not.toContain('band-chip')
+      expect(html).not.toContain('class="strip"')
+      expect(html).toContain(`href="${pagePath(language, 'takers', base)}" data-testid="intro-takers"`)
+      expect(html).toContain(`href="${pagePath(language, 'sponsors', base)}" data-testid="intro-sponsors"`)
+      expect(html).toContain(`href="${pagePath(language, 'compare', base)}" data-testid="home-compare"`)
+      // Step 1 is the AI card, not a crop of the editor; the use cards have the icon above the title.
+      expect(html).not.toContain('class="fshot"')
+      expect(html).toMatch(/class="card link use"[^>]*><span class="tile"/)
+    }
+    // Kudos are told once on the home page: in the gift section only.
+    const page = text(render('zh', 'home'))
+    const main = page.slice(0, page.indexOf('从一份知识问答开始'))
+    expect(main.split('1,000 学分').length - 1).toBe(2) // the gift's text and its card
+    expect(text(render('zh', 'home'))).not.toContain('值 300 学分')
   })
 
   it('B1c: the introduction is a cover only until the videos are filmed (no play button)', () => {
@@ -166,7 +196,7 @@ describe('the boards', () => {
     expect(html).toContain('id="become"')
     const become = text(html.slice(html.indexOf('id="become"')))
     for (const step of ['扫运营商的码', '看官方视频、答题合格', '注册发起方账号', '提交资料，运营商审核', '出题、发布']) expect(become).toContain(step)
-    expect(become).toContain('成为发起方 赠送 1000 学分 企业认证后 再赠送 5000 学分')
+    expect(become).toContain('成为发起方 赠送 1,000 学分 企业认证后 再赠送 5,000 学分 合计 6,000 学分')
     // The step's button opens the Sponsor app (whose own entry explains becoming a sponsor).
     expect(html).toMatch(/href="\/sponsor\/become-sponsor" data-signup="sponsor"/)
   })
@@ -303,5 +333,87 @@ describe('the old addresses (B-page list)', () => {
       expect(html).toContain(`<a href="${to}">`)
       expect(html).not.toContain('<script')
     }
+  })
+})
+
+describe('B13: the ad formats compared (/compare/, 12-19)', () => {
+  it('is a page of its own, reached from the home page, the sponsors page and the footer, not from the header', () => {
+    for (const language of LANGUAGES) {
+      const to = pagePath(language, 'compare', base)
+      const c = contentOf(language)
+      expect(PAGES).toContain('compare')
+      expect(NAV).not.toContain('compare')
+      const sponsors = render(language, 'sponsors')
+      expect(sponsors).toContain(`href="${to}" data-testid="sponsors-compare"`)
+      // The row sits right under the hero, a whole clickable row.
+      const afterHero = sponsors.slice(sponsors.indexOf('</section>') + 10)
+      expect(afterHero.indexOf('sponsors-compare')).toBeLessThan(afterHero.indexOf('<section', 20))
+      const home = render(language, 'home')
+      const footer = home.slice(home.indexOf('<footer'))
+      expect(footer).toContain(`href="${to}">${c.footer.compare}</a>`)
+      const header = home.slice(home.indexOf('<header'), home.indexOf('</header>'))
+      expect(header).not.toContain(to)
+      expect(render(language, 'compare')).toContain(`<title>${c.meta.compare.title}</title>`)
+    }
+  })
+
+  it('has the board\'s sections in their order, all eleven formats, the matrix and the estimate', () => {
+    const html = render('zh', 'compare')
+    const page = text(html)
+    const N = BRAND.names.zh
+    const order = ['广告费', '交给真正了解你的人', '成为发起方', '查看对比表', '本页是一般性的说明，不针对任何公司或平台',
+      '吃亏的不只是出钱的一方', '品牌方', '媒体方', '看广告的人', '能确定的是「了解」，而不是「购买」', '每种广告形式的问题',
+      '电视、广播与报刊', '户外与交通广告', '传单与宣传单', '搜索广告', '社交信息流与展示广告', '短视频与贴片广告', '网红与 KOL 推广',
+      '优惠券与折扣平台', '积分与会员计划', '邮件与短信', '店内试吃与试用', '对比表', `${N}一栏只写现在已有的功能`, '广告形式',
+      `${N} 只在确认了解之后付出`, '电视、广播与报刊 播出时段、版面', '从全国性的饮料品牌到街角的小店', '每让一个人真正了解你的费用', '估算',
+      '视频广告 · 按展示计价', '¥400–1,000', '¥8–100', `${N} · 按开始答题的人数与合格的人`, '¥106–340', '¥100–300（奖励）',
+      `${N}的计算方法`, '假设', '出处', '[5]', '以上都是估算', '费用说明', '把下一笔广告费，交给了解你的人']
+    let at = 0
+    for (const words of order) {
+      const next = page.indexOf(words, at)
+      expect(next, words).toBeGreaterThanOrEqual(0)
+      at = next
+    }
+    expect(html).toContain('id="matrix"')
+    expect(html).toContain('href="#matrix"')
+    expect(html).toContain('id="cost"')
+    expect(html.match(/class="card fmt"/g)).toHaveLength(11)
+    expect(html).toContain(`href="${pagePath('zh', 'pricing', base)}"`)
+    for (const language of LANGUAGES) {
+      const k = contentOf(language).comparePage
+      expect(k.formats.every((f: { matrix: string[] }) => f.matrix.length === k.dims.length)).toBe(true)
+      expect(k.cost.rows.every((r: string[]) => r.length === k.cost.head.length)).toBe(true)
+    }
+  })
+})
+
+describe('the zh/ja review (12-19)', () => {
+  it('ja names takers 学者, never テイカー', () => {
+    expect(JSON.stringify(contentOf('ja'))).not.toContain('テイカー')
+    for (const page of PAGES) expect(render('ja', page)).not.toContain('テイカー')
+  })
+
+  it('ja shows what 主催者 and クドス mean under the first screen on every page; zh and en do not', () => {
+    for (const page of PAGES) {
+      const html = render('ja', page)
+      expect(html.match(/data-testid="terms-line"/g), page).toHaveLength(1)
+      const at = html.indexOf('data-testid="terms-line"')
+      expect(at).toBeLessThan(html.indexOf('</section>'))
+      expect(html).toContain(`主催者：クイズを出して報酬を用意する事業者\u3000クドス：${BRAND.names.ja}内のポイント</p>`)
+      for (const language of ['zh', 'en']) expect(render(language, page)).not.toContain('terms-line')
+    }
+  })
+
+  it('writes thousands with separators', () => {
+    for (const language of LANGUAGES) {
+      const all = JSON.stringify(contentOf(language)).replace(/https?:[^"\s]+/g, '').replace(/20\d\d/g, '')
+      expect(all, language).not.toMatch(/(?<![\d.,:/-])\d{4,}(?![\d年])/)
+    }
+  })
+
+  it('names the maps section 体系 / スキルと実績 / Skills & achievements', () => {
+    expect(contentOf('zh').nav.maps).toBe('体系')
+    expect(contentOf('ja').nav.maps).toBe('スキルと実績')
+    expect(contentOf('en').nav.maps).toBe('Skills & achievements')
   })
 })
