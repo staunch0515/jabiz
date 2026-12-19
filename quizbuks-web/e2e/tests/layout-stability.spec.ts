@@ -16,6 +16,24 @@ import { sponsor } from './content'
 
 const LANGUAGE_NAMES = { zh: '中文', ja: '日本語', en: 'English' } as const
 
+/** The Sponsor's name in the dark strip on a phone is one line beside the language links. */
+async function expectSponsorBrandOneLine(page: Page, language: string) {
+  const brand = page.locator('[data-slot=entry-panel] [data-slot=entry-brand]')
+  const lines = await brand.evaluate((element) => {
+    // The lines of its text (the mark beside it is not text).
+    const tops = new Set<number>()
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.bottom / 4))
+    }
+    return tops.size
+  })
+  expect.soft(lines, `the Sponsor's name is one line in ${language} at ${page.viewportSize()?.width}px`).toBe(1)
+}
+
 /** Switches the entry page's language with its own control (three links, or a select). */
 async function chooseLanguage(page: Page, language: keyof typeof LANGUAGE_NAMES) {
   const link = page.getByTestId(`entry-language-${language}`)
@@ -97,13 +115,19 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       const idleSubmit = await form.locator('button[type="submit"]').evaluate((b) => getComputedStyle(b).backgroundColor)
       // The refusal and its hint come under 「登录」 (S1a changed, 需求方 2026-12-19): the card only grows downwards.
       await expectNoLayoutShift(page, 'sponsor refused password', {
-        // On a phone the footer under the card follows it down (it is not on the first screen); on a wide screen it
-        // stays at the column's foot.
-        ...(wide ? watched() : withoutFooter()), card: { locator: formBox(page), compare: 'top' }, name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
+        // The footer comes after the card: a refusal that makes the card taller than the screen takes it down (never
+        // over the card, checked below); nothing above it moves.
+        ...withoutFooter(), card: { locator: formBox(page), compare: 'top' }, name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
       }, async () => {
         await form.locator('button[type="submit"]').click()
         await expect(page.locator('[role=alert]').first()).toBeVisible()
       })
+      // The footer does not cover the card (S1a-r at 1280: the hint box at the card's foot stays visible).
+      {
+        const card = (await formBox(page).boundingBox())!
+        const foot = (await footer.boundingBox())!
+        expect.soft(foot.y, 'the footer under the refused card, not over it').toBeGreaterThanOrEqual(card.y + card.height - 1)
+      }
       // Once settled, 「登录」 looks as it did before the refusal (S1a-r: black, not the busy grey).
       const submitColour = () => form.locator('button[type="submit"]').evaluate((b) => getComputedStyle(b).backgroundColor)
       await expect(form.locator('button[type="submit"]')).toBeEnabled()
@@ -135,6 +159,7 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
           language: page.getByTestId('entry-language'),
           ...(wide ? { card: { locator: formBox(page), compare: 'top' as const }, tabs: { locator: tabs, compare: 'top' as const } } : {}),
         }, () => chooseLanguage(page, language))
+        if (!wide) await expectSponsorBrandOneLine(page, language)
       }
       // Sign-in → forgot the password → the mail sent.
       await expectNoLayoutShift(page, 'sponsor sign-in → password reset', { card: { locator: formBox(page), compare: 'top' } },
@@ -292,6 +317,19 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
     })
   })
 }
+
+test.describe('the Sponsor\'s name on a narrow phone', () => {
+  test.use({ viewport: { width: 360, height: 780 }, locale: 'zh-CN' })
+
+  test('360: one line beside the language links in each language', async ({ page }) => {
+    await page.goto('/sponsor/login')
+    await expect(page.locator('[data-slot=entry-tabs]')).toBeVisible()
+    for (const language of ['zh', 'ja', 'en'] as const) {
+      await chooseLanguage(page, language)
+      await expectSponsorBrandOneLine(page, language)
+    }
+  })
+})
 
 test.describe('the maintenance page', () => {
   let server: Server
