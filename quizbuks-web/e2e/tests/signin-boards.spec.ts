@@ -71,7 +71,9 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await expect(page.getByTestId('continue-open-mailbox')).toHaveText('打开邮箱')
     await expect(page.getByTestId('continue-open-mailbox')).toHaveAttribute('href', 'https://mail.google.com/mail/')
     // P12 (board ㉟): no row of the mark and the name, ✉ in the title's line, 打开邮箱 in words only.
-    await expect(page.locator('[data-slot="entry-brand-row"]')).toHaveCSS('position', 'absolute')
+    // Hidden, keeping its place (platform 17zz63: the page does not jump when the row goes; the name stays the heading
+    // for screen readers).
+    await expect(page.locator('[data-slot="entry-brand-row"]')).toHaveCSS('visibility', 'hidden')
     await expect(page.getByRole('heading', { name: '去邮箱点链接' }).locator('[data-icon="mail"]')).toBeVisible()
     await expect(page.getByTestId('continue-open-mailbox').locator('svg')).toHaveCount(0)
     // ㉟'s foot (board check of P12): 没收到？ at the bottom of the page, well below the last button.
