@@ -53,6 +53,14 @@ class ProcessAccessRulesTest {
             .isInstanceOf(ProcessInternalException.class);
         assertThatCode(() -> ProcessExecutor.requireStartable(proxied, USER, none.atEntryOf(proxied)))
             .doesNotThrowAnyException();
+        // A visitor's process: from the public visitor entry only (decision D100).
+        ProcessDefinition<In, In, ProcessContext> visited = process(ProcessAccess.PUBLIC_VISITOR);
+        assertThatThrownBy(() -> ProcessExecutor.requireStartable(visited, USER, none))
+            .isInstanceOf(ProcessInternalException.class).hasMessageContaining("public visitor entry");
+        assertThatThrownBy(() -> ProcessExecutor.requireStartable(visited, SYSTEM, none))
+            .isInstanceOf(ProcessInternalException.class);
+        assertThatCode(() -> ProcessExecutor.requireStartable(visited, USER, none.atEntryOf(visited)))
+            .doesNotThrowAnyException();
     }
 
     @Test
@@ -64,6 +72,8 @@ class ProcessAccessRulesTest {
         assertThatThrownBy(() -> ProcessExecutor.requireCallable(process(ProcessAccess.ENTRY_ONLY), SYSTEM))
             .isInstanceOf(ProcessInternalException.class);
         assertThatThrownBy(() -> ProcessExecutor.requireCallable(process(ProcessAccess.APP_PROXY), SYSTEM))
+            .isInstanceOf(ProcessInternalException.class);
+        assertThatThrownBy(() -> ProcessExecutor.requireCallable(process(ProcessAccess.PUBLIC_VISITOR), SYSTEM))
             .isInstanceOf(ProcessInternalException.class);
         assertThatCode(() -> ProcessExecutor.requireCallable(process(ProcessAccess.SUB_PROCESS_ONLY), USER))
             .doesNotThrowAnyException();
