@@ -319,13 +319,14 @@ export function EntryLayout(props: EntryLayoutProps) {
             // stretch the column, so its sentence stays where it is whatever the card holds.
             className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:overflow-y-auto lg:px-14 lg:pt-10 lg:pb-8',
               'bg-[var(--entry-panel,var(--primary))] text-[var(--entry-panel-foreground,var(--primary-foreground))]')}>
-            <div data-slot="entry-strip-top" className="flex min-w-0 items-start gap-2">
+            <div data-slot="entry-strip-top" className="flex min-w-0 items-start gap-1.5">
               {intro
                 ? <p data-slot="entry-brand" className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</p>
                 : <h1 data-slot="entry-brand" className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</h1>}
               {languageInStrip && <div data-slot="entry-strip-language"
-                // The strip's own colour, not the page's muted one (the links and the select sit on the dark strip).
-                className="-my-1 shrink-0 [&_[data-slot=select-trigger]]:text-inherit! [&_button]:text-inherit!">{languageInStrip}</div>}
+                // The strip's own colour, not the page's muted one (the links and the select sit on the dark strip); the
+                // links a size smaller and closer, so the name beside them stays on one line.
+                className="-my-0.5 shrink-0 [&_[data-slot=entry-language-links]]:gap-0 [&_[data-slot=entry-language-links]]:text-xs [&_[data-slot=select-trigger]]:text-inherit! [&_button]:px-0.5 [&_button]:text-inherit!">{languageInStrip}</div>}
             </div>
             {intro && (
               // From a fixed place near the top, not centred (17zz63): the sign-up's own block under the points does not
@@ -358,9 +359,10 @@ export function EntryLayout(props: EntryLayoutProps) {
             {other && <div data-slot="entry-panel-other" className="hidden opacity-90 lg:mt-auto lg:block">{other}</div>}
           </section>
           <div data-slot="entry-side"
-            // One screen high on a wide screen (17zz63): the card's area scrolls and the footer stays at the column's foot,
-            // so nothing in the flow sits under the card and a card growing pushes nothing.
-            className="flex min-w-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_560px] lg:self-start">
+            // At least one screen high on a wide screen (17zz63): the footer comes after the card, at the foot of the
+            // screen while the card is shorter (so a card growing within the screen pushes nothing) and under the card when
+            // it is taller, never over it.
+            className="flex min-w-0 flex-1 flex-col lg:min-h-screen lg:flex-[1_1_560px]">
             <header data-slot="entry-header" className="flex flex-col">
               {noticesStrip}
               {wide && (
@@ -372,7 +374,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             <main data-slot="entry-main"
               // Phase 17zz63: the card from a fixed place near the top (where a sign-in card stood centred), not centred:
               // a card that grows or shrinks (the tabs, an error, the next step) grows downwards and moves nothing.
-              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pb-6 lg:min-h-0 lg:overflow-y-auto lg:px-14 lg:pt-[max(0px,calc(50vh-24rem))]', className)}>
+              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pt-4 pb-6 lg:px-14 lg:pt-[max(0px,calc(50vh-24rem))]', className)}>
               <Card data-testid={testId}
                 className={cn('w-full max-w-[420px] gap-0 rounded-2xl py-0',
                   '[&_[data-slot=button].w-full]:min-h-11 [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:font-bold')}>
@@ -396,7 +398,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             </main>
             {(links || offerAppearance || footer) && (
               <footer data-slot="entry-footer"
-                className="text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-[18px] gap-y-1 px-4 pt-2 pb-8 text-[0.8125rem]">
+                className="text-muted-foreground mt-auto flex w-full flex-wrap items-center justify-center gap-x-[18px] gap-y-1 px-4 pt-2 pb-8 text-[0.8125rem]">
                 {links && <nav aria-label={t('entry.links')} data-testid="entry-links" className="flex flex-wrap justify-center gap-x-[18px] gap-y-1">{links}</nav>}
                 {offerAppearance && <ThemeToggle />}
                 {footer && <p className="text-xs" data-testid="auth-footer">{footer}</p>}
