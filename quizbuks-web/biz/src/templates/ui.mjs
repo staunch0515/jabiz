@@ -35,6 +35,7 @@ export const I = {
   store: '<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/>',
   cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   code: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h5"/>',
+  frame: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>',
   scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
   ai: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
@@ -146,9 +147,12 @@ export function split(left, right, { flip = false, cls = '' } = {}) {
   return `<div class="split${flip ? ' flip' : ''}${cls ? ` ${cls}` : ''}">${txt}${pic}</div>`
 }
 
+/** Where the page's terms line goes (ja only; page.mjs fills it in, once per page). */
+export const TERMS_SLOT = '<!--terms-->'
+
 /** The first section of a page (B0 §10.2): the gradient, the title, the lead, the buttons and the picture. */
 export function hero({ title, titleCls, text, leadHtml, btns = '', extra = '', visual = '', after = '' }) {
-  const left = stack([stack([h1(title, titleCls), leadHtml ?? lead(text)], '24'), btns, extra], 'cta')
+  const left = stack([stack([h1(title, titleCls), (leadHtml ?? lead(text)) + TERMS_SLOT], '24'), btns, extra], 'cta')
   const body = visual ? split(left, visual, { cls: 'hero-split' }) : left
   return `<section class="hero"><div class="in st st-hero">${body}${after}</div></section>`
 }
