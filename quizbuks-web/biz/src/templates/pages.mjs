@@ -62,8 +62,8 @@ function home(ctx) {
   const how = h.how
   const pics = [
     `<div class="fpic"><div class="fshot"><div>${browser(spEditor(m, name(ctx)), { w: 620, label: m.labels.editor, addr: m.addrSponsor(name(ctx)) })}</div></div></div>`,
-    `<div class="fpic top">${sdev(quizScreen(m), 0.5, { label: m.labels.quiz })}</div>`,
-    `<div class="fpic top">${sdev(resultScreen(m), 0.5, { label: m.labels.result })}</div>`,
+    `<div class="fpic align-top">${sdev(quizScreen(m), 0.5, { label: m.labels.quiz })}</div>`,
+    `<div class="fpic align-top">${sdev(resultScreen(m), 0.5, { label: m.labels.result })}</div>`,
   ]
   const s4 = section(titled(how.title, flow(how.steps.map(([title, text], k) => ({ num: k + 1, title, text })), { pics })), 'warm')
   const counts = caseCounts(c.cases)
@@ -128,7 +128,7 @@ function sponsors(ctx) {
   const svTwo = grid(v.two.map(([icon, title, text, points]) => card({ title, text, icon, extra: bullets(points) })), 2)
   const s6 = section(stack([headBlock(v.title, v.text, { id: 'surveys-title' }), svCards, svTwo, buttons(button(s.become, '#become'))]), 'mint', { id: 'surveys' })
   const b = s.become2
-  const box = (inner, top = false) => `<div class="bpic${top ? ' top' : ''}">${inner}</div>`
+  const box = (inner, top = false) => `<div class="bpic${top ? ' align-top' : ''}">${inner}</div>`
   const web = (inner, label) => `<div class="bweb"><div class="bweb-in">${browser(inner, { w: 520, label, addr })}</div></div>`
   const pics = [box(sdev(scanScreen(m), 0.4, { dark: true, label: m.labels.scan }), true),
     box(sdev(officialScreen(m), 0.4, { dark: true, label: m.labels.official }), true),
