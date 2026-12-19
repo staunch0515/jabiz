@@ -90,6 +90,10 @@ public final class AiCodes {
     public static final String CONSULT_NOTHING_TO_RETRY = "QB_AI_CONSULT_NOTHING_TO_RETRY";
     /** The consultation is as long as one may be: a new round starts a new one. */
     public static final String CONSULT_TOO_LONG = "QB_AI_CONSULT_TOO_LONG";
+    /** B11: a visitor's round has had its free answers (or its plan): a new round, or become a Sponsor. */
+    public static final String CONSULT_USED_UP = "QB_AI_CONSULT_USED_UP";
+    /** B11: the visitors' answers of the day are used up (the platform's daily total), or too many are being answered. */
+    public static final String CONSULT_VISITORS_BUSY = "QB_AI_CONSULT_VISITORS_BUSY";
     /** An answer (not a retry) with no text. */
     public static final String CONSULT_ANSWER_REQUIRED = "QB_AI_CONSULT_ANSWER_REQUIRED";
     /** Q73d-2: the publication has no translation into the language to compare. */

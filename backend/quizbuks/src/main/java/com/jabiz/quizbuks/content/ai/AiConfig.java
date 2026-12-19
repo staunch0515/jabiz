@@ -372,6 +372,47 @@ public class AiConfig {
         return ConsultProcesses.ask(zone, userKeys);
     }
 
+    /** B11: a business-site visitor's consultation, paid by the platform (its own job type: its own open number). */
+    @Bean
+    ExternalJobType<ConsultJob.Input, ConsultJob.Result> qbAiConsultVisitorJob(
+        @Value("${quizbuks.ai.max-concurrency:" + AiQuestionsJob.DEFAULT_CONCURRENCY + "}") int maxConcurrency) {
+        return ConsultJob.visitorType(maxConcurrency);
+    }
+
+    @Bean
+    ProcessDefinition<ConsultVisitorProcesses.AskInput, ConsultVisitorProcesses.AskOutput, ProcessContext>
+        qbAiConsultVisitorAsk() {
+        return ConsultVisitorProcesses.ask(zone);
+    }
+
+    @Bean
+    ProcessDefinition<ConsultVisitorProcesses.ReadInput, ConsultVisitorProcesses.ReadOutput, ProcessContext>
+        qbAiConsultVisitorRead() {
+        return ConsultVisitorProcesses.read();
+    }
+
+    @Bean
+    ProcessDefinition<ConsultVisitorProcesses.RunInput, ConsultVisitorProcesses.RunOutput, ProcessContext>
+        qbAiConsultVisitorRun(AiUserKeys userKeys) {
+        return ConsultVisitorProcesses.run(zone, userKeys);
+    }
+
+    @Bean
+    com.jabiz.event.EventSubscription<ConsultVisitorProcesses.RunInput> qbAiConsultVisitorRunSubscription(
+        ProcessDefinition<ConsultVisitorProcesses.RunInput, ConsultVisitorProcesses.RunOutput, ProcessContext>
+            qbAiConsultVisitorRun) {
+        return com.jabiz.event.EventSubscription.of(ConsultVisitorProcesses.ANSWERED_CONSUMER,
+            ConsultVisitorProcesses.ANSWERED_EVENT, qbAiConsultVisitorRun,
+            event -> new ConsultVisitorProcesses.RunInput(String.valueOf(event.payload().get("consultId")),
+                Long.parseLong(String.valueOf(event.payload().get("seq")))));
+    }
+
+    @Bean
+    ProcessDefinition<ConsultVisitorProcesses.BecameInput, ConsultVisitorProcesses.BecameOutput, ProcessContext>
+        qbAiConsultVisitorBecameSponsor() {
+        return ConsultVisitorProcesses.becameSponsor();
+    }
+
     /** S13t, S13bt: a Sponsor's map or achievements translated, and their use recorded. */
     @Bean
     ProcessDefinition<SkillTranslateProcesses.RequestInput, AiProcesses.RequestOutput, ProcessContext>

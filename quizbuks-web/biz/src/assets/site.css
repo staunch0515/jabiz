@@ -449,8 +449,92 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
   .legal-hero { padding: 40px 0 32px; }
 }
 
-/* The AI consultation's mount point (B11, its own package): nothing until then. */
-.ai-slot[hidden], .ai-home[hidden] { display: none; }
+/* ---------------------------------------------------------------- the AI consultation (B11, Ai, AiStates, AiPhone)
+   Nothing shows until the platform says it is open (site.js). The button at the bottom right of every page; the drawer
+   420 wide from the right on a computer over a dimmed page, the whole screen on a phone. */
+.ai-slot[hidden], .ai-home[hidden], .ai-drawer[hidden], .ai-backdrop[hidden] { display: none; }
+.ai-launch { position: fixed; right: 24px; bottom: 24px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--b-pri); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--b-sh-btn); transition: background-color .2s; }
+.ai-launch:hover { background: var(--b-pri-hover); }
+html.ai-open .ai-launch { visibility: hidden; }
+html.ai-open body { overflow: hidden; }
+.ai-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(20, 32, 28, .45); }
+.ai-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: 420px; max-width: 100%; display: flex; flex-direction: column; background: var(--b-warm); border-left: 1px solid var(--b-line); box-shadow: -24px 0 48px -24px rgba(20, 32, 28, .35); }
+.ai-head { display: flex; align-items: center; gap: 10px; padding: 16px; border-bottom: 1px solid var(--b-line); }
+.ai-head-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ai-head-t b { font-size: 17px; font-weight: 800; line-height: 1.4; }
+.ai-x { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--b-btn-line); background: #fff; color: var(--b-ink); cursor: pointer; }
+.ai-x:hover { border-color: var(--b-pri); color: var(--b-pri); }
+.ai-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--b-mint); color: var(--b-pri); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.ai-chip.last { background: #fbe9d6; color: #5a2a00; }
+.ai-chip.used { background: #f1ede5; color: var(--b-note); }
+.ai-list { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
+.ai-list > :first-child { margin-top: auto; }
+.ai-row { display: flex; gap: 10px; align-items: flex-start; }
+.ai-av { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--b-tile); color: var(--b-pri); }
+.ai-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.7; color: var(--b-body); overflow-wrap: anywhere; }
+.ai-q { color: var(--b-ink); }
+.ai-me { display: flex; justify-content: flex-end; }
+.ai-me > div { max-width: 82%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--b-pri); color: #fff; font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-opts { display: flex; flex-direction: column; border-bottom: 1px solid var(--b-line); margin-top: 2px; }
+.ai-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 4px 8px 8px; border: 0; border-top: 1px solid var(--b-line); background: transparent; color: var(--b-ink); font: inherit; font-size: 15px; font-weight: 500; line-height: 1.45; text-align: left; }
+button.ai-opt { cursor: pointer; }
+button.ai-opt:hover { background: var(--b-mint); }
+.ai-opt i { width: 18px; height: 18px; flex: none; border-radius: 999px; border: 2px solid #b9b2a5; display: flex; align-items: center; justify-content: center; }
+.ai-opt.on { background: var(--b-mint); font-weight: 700; }
+.ai-opt.on i { border-color: var(--b-pri); }
+.ai-opt.on i::after { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--b-pri); }
+.ai-na b { margin-right: 2px; }
+.ai-wait { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.ai-wait span { display: block; height: 12px; border-radius: 6px; background: #e6e1d7; }
+.ai-wait span:nth-child(1) { width: 92%; } .ai-wait span:nth-child(2) { width: 100%; } .ai-wait span:nth-child(3) { width: 74%; }
+.ai-fail { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fbe9d6; color: #5a2a00; }
+.ai-fail b { color: inherit; }
+.ai-btn { height: 40px; padding: 0 18px; font-size: 15px; }
+.ai-foot { padding: 12px 16px 16px; border-top: 1px solid var(--b-line); background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.ai-last { font-size: 14px; line-height: 1.6; color: #5a2a00; font-weight: 600; }
+.ai-compose { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 16px; border: 1px solid var(--b-btn-line); background: #fff; }
+.ai-compose:focus-within { border-color: var(--b-pri); }
+.ai-compose.busy { opacity: .55; }
+.ai-input { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; padding: 9px 0 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--b-ink); font: inherit; font-size: 15px; line-height: 1.5; field-sizing: content; }
+.ai-input::placeholder { color: #6f7a75; }
+.ai-send { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--b-pri); color: #fff; cursor: pointer; }
+.ai-send:hover { background: var(--b-pri-hover); }
+.ai-send:disabled { background: #c9c3b7; cursor: default; }
+.ai-notice { font-size: 12px; line-height: 1.6; color: var(--b-note); }
+.ai-notice a { color: var(--b-pri); font-weight: 600; text-decoration: none; }
+.ai-notice a:hover { text-decoration: underline; }
+.ai-done { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
+.ai-done > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ai-done span { font-size: 13px; color: var(--b-note); }
+/* ⑤ the plan card: four fixed parts. */
+.ai-plan { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); }
+.ai-plan-h { display: flex; flex-direction: column; gap: 2px; }
+.ai-plan-h b { font-size: 17px; font-weight: 800; }
+.ai-plan-h span { font-size: 13px; color: var(--b-note); }
+.ai-plan-s { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--b-line); }
+.ai-plan-s > b { font-size: 14px; color: var(--b-note); }
+.ai-plan-s p { font-size: 14px; line-height: 1.6; }
+.ai-plan-s p a { color: var(--b-pri); font-weight: 600; }
+.ai-case { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--b-line); text-decoration: none; color: var(--b-ink); }
+.ai-case:hover { border-color: var(--b-pri); }
+.ai-case-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+.ai-case-h span { flex: none; font-size: 13px; font-weight: 700; color: var(--b-pri); }
+.ai-case-l { font-size: 13px; line-height: 1.55; color: var(--b-body); }
+.ai-case-l > span { color: var(--b-note); margin-right: 6px; }
+.ai-step { display: flex; gap: 10px; font-size: 14px; line-height: 1.6; }
+.ai-step > span:first-child { flex: none; width: 5.5em; color: var(--b-note); }
+/* The home page's section (board Ai): the card beside the heading. */
+.ai-card { width: min(100%, 460px); display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: #fff; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); }
+.ai-card .ai-body { gap: 6px; }
+.ai-card .ai-q { font-size: 16px; }
+.ai-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ai-meta > span:last-child { font-size: 13px; color: var(--b-note); }
+@media (max-width: 767px) {
+  .ai-launch { right: 16px; bottom: 16px; }
+  .ai-drawer { width: 100%; border-left: 0; box-shadow: none; }
+  .ai-head { padding: 12px 16px; }
+  .ai-card { padding: 20px; }
+}
 
 /* Fonts (F-F12): the Latin letters first, the language's own CJK fonts after them, system fonts only. */
 html:lang(zh) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif; }
