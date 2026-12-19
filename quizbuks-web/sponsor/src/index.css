@@ -100,6 +100,11 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
   }
 }
 
+/* English wraps one line more at 1024px on Linux fonts (CI measured 640px against 632). */
+html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
+  --qb-tabs-card: 41rem;
+}
+
 html:lang(ja) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']):has([data-testid='oidc-buttons'], [data-testid='oidc-icons']) {
   --qb-tabs-card: 55rem;
 }
