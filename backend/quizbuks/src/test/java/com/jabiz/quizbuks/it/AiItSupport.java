@@ -63,6 +63,7 @@ abstract class AiItSupport extends LegalItSupport {
         registry.add("jabiz.process.rate-limits[QB_AI_PUBLICATION_TRANSLATE_REQUEST].per-user", () -> "10000");
         registry.add("jabiz.process.rate-limits[QB_AI_TRANSLATION_CHECK_REQUEST].per-user", () -> "10000");
         registry.add("jabiz.process.rate-limits[QB_SITE_PROFILE_REQUEST].per-user", () -> "10000");
+        registry.add("jabiz.process.rate-limits[QB_AI_CONSULT_ASK].per-user", () -> "10000");
         // F-M9b: the quotes too.
         for (String quote : List.of("QB_AI_QUESTIONS_QUOTE", "QB_AI_TRANSLATE_QUOTE", "QB_AI_PUBLICATION_TRANSLATE_QUOTE",
             "QB_SITE_PROFILE_QUOTE", "QB_AI_CREDIT_STANDING")) {
@@ -114,6 +115,9 @@ abstract class AiItSupport extends LegalItSupport {
         if (user.contains("Number of pairs:")) {
             return answer(body.get("model").asString(), "end_turn", verdicts(user), 400, 300);
         }
+        if (user.contains("<consult_answer>")) {
+            return answer(body.get("model").asString(), "end_turn", consultReply(user), 900, 200);
+        }
         if (user.contains("Target language:")) {
             return answer(body.get("model").asString(), "end_turn", translations(user), 400, 300);
         }
@@ -122,6 +126,19 @@ abstract class AiItSupport extends LegalItSupport {
         // A request with documents is billed what it was counted (Q8b re-review L-f), as the provider's would be.
         long in = documents(body).isEmpty() ? 1200 : countOf(body);
         return answer(body.get("model").asString(), "end_turn", questions(count), in, 800);
+    }
+
+    /** The stub's consultation turn: a question, or the plan once the request says it must plan. */
+    static String consultReply(String user) {
+        if (user.contains("must_plan: true")) {
+            return "{\"kind\":\"PLAN\",\"text\":\"Here is the plan.\",\"not_available\":\"\",\"options\":[],"
+                + "\"cases\":[\"Waiting time\"],\"steps\":[{\"area\":\"PUBLICATION\",\"text\":\"Open issue 4.\"},"
+                + "{\"area\":\"QUIZ\",\"text\":\"A video and 3 questions.\"}],\"industry\":\"Tea\","
+                + "\"pain\":\"Only compare prices\",\"summary\":\"Wants people to pay for good tea.\"}";
+        }
+        return "{\"kind\":\"QUESTION\",\"text\":\"By when?\",\"not_available\":\"\","
+            + "\"options\":[\"This month\",\"Next month\",\"No hurry\"],\"cases\":[],\"steps\":[],"
+            + "\"industry\":\"Tea\",\"pain\":\"\",\"summary\":\"\"}";
     }
 
     /** The text block of a request's user message (after its documents, when it has any). */

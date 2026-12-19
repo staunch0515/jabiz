@@ -41,6 +41,7 @@ import { videoUseMenu, videoUseMessages } from './video-use-messages'
 import { sharedVideoMenu, sharedVideoMessages } from './shared-video-messages'
 import { verificationMenu, verificationMessages } from './verification-messages'
 import { helpMenu, helpMessages } from './help-messages'
+import { consultMenu, consultMessages } from './consult-messages'
 import { fundSwitchMessages } from './fund-switch-messages'
 import { BRAND_NAMES } from './brand'
 
@@ -50,8 +51,9 @@ export const messages = {
     menu: { group: BRAND_NAMES.en, reviews: 'Reviews', users: 'Users', ...legalMenu.en, ...aiMenu.en,
       ...financeMenu.en, ...broadcastsMenu.en, ...attemptsMenu.en, ...bankMenu.en, ...manualMenu.en, ...rewardMenu.en, ...settingsMenu.en, ...withdrawalMenu.en,
       ...overviewMenu.en, ...operatorMenu.en, ...recruitMenu.en, ...prospectMenu.en, ...settlementMenu.en, ...accountMenu.en, ...pageMenu.en, ...productMenu.en, ...abuseReportMenu.en,
-      ...referralMenu.en, ...audiencePricingMenu.en, ...distributionMenu.en, ...exposureFeeMenu.en, ...feeMenu.en, ...usageMenu.en, ...regionMenu.en, ...homeMenu.en, ...treesMenu.en, ...certificateLookupMenu.en, ...topicMenu.en, ...blockMenu.en, ...sharedVideoMenu.en, ...verificationMenu.en, ...exposureMenu.en, ...videoUseMenu.en, ...helpMenu.en, ...closureMenu.en, ...operatorHelpMenu.en },
+      ...referralMenu.en, ...audiencePricingMenu.en, ...distributionMenu.en, ...exposureFeeMenu.en, ...feeMenu.en, ...usageMenu.en, ...regionMenu.en, ...homeMenu.en, ...treesMenu.en, ...certificateLookupMenu.en, ...topicMenu.en, ...blockMenu.en, ...sharedVideoMenu.en, ...verificationMenu.en, ...exposureMenu.en, ...videoUseMenu.en, ...helpMenu.en, ...consultMenu.en, ...closureMenu.en, ...operatorHelpMenu.en },
     help: helpMessages.en,
+    consult: consultMessages.en,
     region: regionMessages.en,
     home: homeMessages.en,
     trees: treesMessages.en,
@@ -394,8 +396,9 @@ export const messages = {
     menu: { group: BRAND_NAMES.zh, reviews: '审核', users: '用户', ...legalMenu.zh, ...aiMenu.zh,
       ...financeMenu.zh, ...broadcastsMenu.zh, ...attemptsMenu.zh, ...bankMenu.zh, ...manualMenu.zh, ...rewardMenu.zh, ...settingsMenu.zh, ...withdrawalMenu.zh,
       ...overviewMenu.zh, ...operatorMenu.zh, ...recruitMenu.zh, ...prospectMenu.zh, ...settlementMenu.zh, ...accountMenu.zh, ...pageMenu.zh, ...productMenu.zh, ...abuseReportMenu.zh,
-      ...referralMenu.zh, ...audiencePricingMenu.zh, ...distributionMenu.zh, ...exposureFeeMenu.zh, ...feeMenu.zh, ...usageMenu.zh, ...regionMenu.zh, ...homeMenu.zh, ...treesMenu.zh, ...certificateLookupMenu.zh, ...topicMenu.zh, ...blockMenu.zh, ...sharedVideoMenu.zh, ...verificationMenu.zh, ...exposureMenu.zh, ...videoUseMenu.zh, ...helpMenu.zh, ...closureMenu.zh, ...operatorHelpMenu.zh },
+      ...referralMenu.zh, ...audiencePricingMenu.zh, ...distributionMenu.zh, ...exposureFeeMenu.zh, ...feeMenu.zh, ...usageMenu.zh, ...regionMenu.zh, ...homeMenu.zh, ...treesMenu.zh, ...certificateLookupMenu.zh, ...topicMenu.zh, ...blockMenu.zh, ...sharedVideoMenu.zh, ...verificationMenu.zh, ...exposureMenu.zh, ...videoUseMenu.zh, ...helpMenu.zh, ...consultMenu.zh, ...closureMenu.zh, ...operatorHelpMenu.zh },
     help: helpMessages.zh,
+    consult: consultMessages.zh,
     region: regionMessages.zh,
     home: homeMessages.zh,
     trees: treesMessages.zh,
@@ -738,8 +741,9 @@ export const messages = {
     menu: { group: BRAND_NAMES.ja, reviews: '審査', users: 'ユーザー', ...legalMenu.ja, ...aiMenu.ja,
       ...financeMenu.ja, ...broadcastsMenu.ja, ...attemptsMenu.ja, ...bankMenu.ja, ...manualMenu.ja, ...rewardMenu.ja, ...settingsMenu.ja, ...withdrawalMenu.ja,
       ...overviewMenu.ja, ...operatorMenu.ja, ...recruitMenu.ja, ...prospectMenu.ja, ...settlementMenu.ja, ...accountMenu.ja, ...pageMenu.ja, ...productMenu.ja, ...abuseReportMenu.ja,
-      ...referralMenu.ja, ...audiencePricingMenu.ja, ...distributionMenu.ja, ...exposureFeeMenu.ja, ...feeMenu.ja, ...usageMenu.ja, ...regionMenu.ja, ...homeMenu.ja, ...treesMenu.ja, ...certificateLookupMenu.ja, ...topicMenu.ja, ...blockMenu.ja, ...sharedVideoMenu.ja, ...verificationMenu.ja, ...exposureMenu.ja, ...videoUseMenu.ja, ...helpMenu.ja, ...closureMenu.ja, ...operatorHelpMenu.ja },
+      ...referralMenu.ja, ...audiencePricingMenu.ja, ...distributionMenu.ja, ...exposureFeeMenu.ja, ...feeMenu.ja, ...usageMenu.ja, ...regionMenu.ja, ...homeMenu.ja, ...treesMenu.ja, ...certificateLookupMenu.ja, ...topicMenu.ja, ...blockMenu.ja, ...sharedVideoMenu.ja, ...verificationMenu.ja, ...exposureMenu.ja, ...videoUseMenu.ja, ...helpMenu.ja, ...consultMenu.ja, ...closureMenu.ja, ...operatorHelpMenu.ja },
     help: helpMessages.ja,
+    consult: consultMessages.ja,
     region: regionMessages.ja,
     home: homeMessages.ja,
     trees: treesMessages.ja,

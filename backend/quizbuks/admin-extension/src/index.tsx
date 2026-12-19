@@ -28,7 +28,7 @@ import {
   Receipt,
   Globe,
   ShoppingBag, UserRoundPlus, Flag, SlidersHorizontal, Tags, HardDrive, Network, Tag, Clapperboard, BadgeCheck, Ban, Eye, NotebookTabs, LifeBuoy,
-  MessageCircleQuestion, BookOpen, Award, QrCode as QrCodeIcon } from 'lucide-react'
+  MessageCircleQuestion, MessagesSquare, BookOpen, Award, QrCode as QrCodeIcon } from 'lucide-react'
 import TopicsPage from './TopicsPage'
 import BlocksPage from './BlocksPage'
 import ExposurePage from './ExposurePage'
@@ -58,6 +58,7 @@ import SponsorVerificationsPage from './SponsorVerificationsPage'
 import MoneyClosuresPage from './MoneyClosuresPage'
 import SponsorVerificationPage from './SponsorVerificationPage'
 import AiPage from './AiPage'
+import AiConsultsPage from './AiConsultsPage'
 import { HelpThreadPage, HelpThreadsPage } from './HelpDeskPages'
 import { HelpGapsPage, HelpManualsPage } from './HelpContentPages'
 import AttemptsPage from './AttemptsPage'
@@ -194,6 +195,7 @@ export default defineExtension({
     { path: PATH.legal, element: <LegalPage /> },
     { path: PATH.broadcasts, element: <BroadcastsPage /> },
     { path: PATH.ai, element: <AiPage /> },
+    { path: PATH.aiConsults, element: <AiConsultsPage /> },
     // F-C10c: the AI help's conversations handed to a person (headquarters and the operators, scoped), its gaps by
     // month and its usage manuals (content administrators).
     { path: PATH.help, element: <HelpThreadsPage /> },
@@ -367,6 +369,9 @@ export default defineExtension({
         { key: 'qb-broadcasts', label: 'menu.broadcasts', path: PATH.broadcasts, icon: Megaphone,
           permission: PERMISSION.contentWrite },
         { key: 'qb-ai', label: 'menu.ai', path: PATH.ai, icon: Sparkles, permission: PERMISSION.aiRead },
+        // Board B12: the AI consultations (each opening recorded).
+        { key: 'qb-ai-consults', label: 'menu.aiConsults', path: PATH.aiConsults, icon: MessagesSquare,
+          permission: PERMISSION.aiConsultRead },
         // F-C10c: what the AI help did not solve (to add to the FAQ and the manuals), and the manuals.
         { key: 'qb-help-gaps', label: 'menu.helpGaps', path: PATH.helpGaps, icon: MessageCircleQuestion,
           permission: PERMISSION.adminHelpGaps },

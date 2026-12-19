@@ -599,6 +599,8 @@ export const PERMISSION = {
   videoUseRead: 'qb.admin.video-use.read',
   /** The AI page (Q8a). */
   aiRead: 'qb.admin.ai.read',
+  /** Board B12: the AI consultations, each opening recorded. */
+  aiConsultRead: 'qb.ai-consult.read',
   /** A taker's transfer at once (Q14). */
   transferNow: 'qb.transfer.now',
   /** Bank top-ups (Q13a): finance records the money, another administrator approves it. */
@@ -849,6 +851,8 @@ export const PATH = {
   broadcasts: '/qb/broadcasts',
   /** AI generation (Q8a): usage, failures, the switch and the limits. */
   ai: '/qb/ai',
+  /** Board B12: the AI consultations of the business site's visitors and of Sponsors. */
+  aiConsults: '/qb/ai-consults',
   /** Q48a, headquarters: the operators, one operator, and the spot checks of their reviews. */
   operators: '/qb/operators',
   /** F-S1b: where a session lands: the platform's home, or the operator's in the Operator Management System. */
@@ -967,4 +971,11 @@ export const HELP = {
   material: 'urn:jabiz:dataset:default:QbHelpMaterial',
   /** 422: the draft was edited since the repository's text was last loaded (keep it, or replace it). */
   manualEdited: 'QB_HELP_MANUAL_EDITED',
+} as const
+
+/** Board B12: the AI consultations' templates and the recorded opening (`consult.ConsultUpkeep`). */
+export const AI_CONSULT = {
+  week: 'qb.admin.ai-consult-week',
+  recent: 'qb.admin.ai-consults',
+  open: 'QB_AI_CONSULT_OPEN',
 } as const

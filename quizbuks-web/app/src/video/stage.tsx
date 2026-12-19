@@ -712,6 +712,19 @@ export function seek(seconds: number) {
   setTime({ currentTime: to })
 }
 
+/**
+ * Board ㉞i ("watch again"): the stage's player from the start, playing, also after it ended (a player that ended is
+ * paused at its end: seeking alone would leave it there).
+ */
+export function playFromStart() {
+  if (!state.player) return
+  seek(0)
+  if (media && videoKind(state.player) === 'file') void media.play()?.catch(() => undefined)
+  else if (state.player.startsWith(VIMEO_PLAYER)) post({ method: 'play' })
+  else post({ event: 'command', func: 'playVideo', args: [] })
+  set({ pausedByViewer: false })
+}
+
 /** The speeds the video mode offers (board ⑤'s menu). */
 export const SPEEDS = [0.5, 1, 1.25, 1.5, 2] as const
 

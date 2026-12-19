@@ -82,6 +82,16 @@ public final class AiCodes {
     public static final String INPUT_ERASED = "QB_AI_INPUT_ERASED";
     /** Q73d-1: every text of the language is translated and up to date (or the quiz has no text). */
     public static final String NOTHING_TO_TRANSLATE = "QB_AI_NOTHING_TO_TRANSLATE";
+    /** The AI consultation (board SAI) is not open: its switch is off. */
+    public static final String CONSULT_OFF = "QB_AI_CONSULT_OFF";
+    /** The AI is still answering the consultation's last answer. */
+    public static final String CONSULT_BUSY = "QB_AI_CONSULT_BUSY";
+    /** A retry asked for while the consultation's last answer is not one the AI failed to answer. */
+    public static final String CONSULT_NOTHING_TO_RETRY = "QB_AI_CONSULT_NOTHING_TO_RETRY";
+    /** The consultation is as long as one may be: a new round starts a new one. */
+    public static final String CONSULT_TOO_LONG = "QB_AI_CONSULT_TOO_LONG";
+    /** An answer (not a retry) with no text. */
+    public static final String CONSULT_ANSWER_REQUIRED = "QB_AI_CONSULT_ANSWER_REQUIRED";
     /** Q73d-2: the publication has no translation into the language to compare. */
     public static final String NOTHING_TO_CHECK = "QB_AI_NOTHING_TO_CHECK";
     /** Questions asked for a survey: they would need correct options (Q12, D-Q12-9). */

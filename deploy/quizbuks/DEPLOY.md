@@ -211,6 +211,14 @@ JABIZ_GEOIP_DATABASE=/var/lib/jabiz/geoip/dbip-country-lite.csv.gz
 填占位不能让检查通过：还没有 Apple 的凭据时开 `social`（Google、Facebook、LINE）或 `google`，不开 `apple`。以 Windows 换行保存的 `.env`（值的末尾带回车）同样停止。
 镜像自己包含的 profile 由 workflow 作为第三个参数交给检查：镜像带 Shopify 时（下一节）是 `shopify`，`shopify:SHOPIFY_API_KEY` 等行因此只在开着时才要。
 
+### 登录说明视频（v285，可选）
+
+学者登录页（㉞ ㉞b ㉞g ㉟）的「看视频：怎么注册和登录」只在当前界面语言有视频时显示。视频拍好后：
+
+1. 把中、日、英三个文件传到视频主机（如 `https://videos.quizbuks.com/signin-zh.mp4`；字幕烧进画面，竖屏，含把网页放到手机桌面的一段）。也可以用 YouTube 或 Vimeo 的地址（播放器打开字幕）。
+2. 在该环境的 `.env` 中写 `QB_SIGNIN_VIDEO_ZH=…`、`QB_SIGNIN_VIDEO_JA=…`、`QB_SIGNIN_VIDEO_EN=…`；长度不是 1 分 45 秒时另写 `QB_SIGNIN_VIDEO_SECONDS=<秒>`。
+3. 重新部署或重启应用：入口行随即出现（已安装的 PWA 在下一次更新外壳后）。只设了一种语言时，只有该语言的登录页有入口行。
+
 ### Shopify 的开关
 
 QuizBuks for Shopify 不在首次上线中（需求方 2026-12-13），**缺省关闭**：镜像里没有 `/shopify/` 与 `/shopify-app/` 两个前端（404），

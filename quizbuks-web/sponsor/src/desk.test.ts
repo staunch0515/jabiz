@@ -43,6 +43,8 @@ const PAIRS: [string, string][] = [
   ['entry-panel-foreground', 'entry-panel'], ['entry-warn-foreground', 'entry-warn'],
   ['qb-desk-tip-foreground', 'qb-desk-tip'], ['qb-desk-tip-icon', 'background'], ['qb-desk-tip-icon', 'card'],
   ['qb-desk-tip-active', 'qb-desk-tip-active-bg'],
+  ['foreground', 'qb-desk-choice'], ['primary', 'qb-desk-choice'], ['qb-desk-ai-foreground', 'qb-desk-ai'],
+  ['qb-desk-caution-foreground', 'qb-desk-caution'],
 ]
 
 describe('the Sponsor theme (boards S0–S38)', () => {
@@ -76,7 +78,9 @@ describe('the Sponsor theme (boards S0–S38)', () => {
       primary: '#0f6b5c', 'qb-desk-primary-hover': '#0a4f44', 'qb-desk-alert': '#c2410c', 'qb-desk-ok': '#e8f1ee',
       'qb-desk-ok-foreground': '#0f4f43', 'qb-desk-warn': '#fbe9d6', 'qb-desk-warn-foreground': '#8a3b00',
       'qb-desk-bad': '#fdecea', 'qb-desk-bad-foreground': '#9b1c1c',
-      'qb-desk-avatar': '#2f4f43', 'qb-desk-avatar-foreground': '#ffffff' })
+      'qb-desk-avatar': '#2f4f43', 'qb-desk-avatar-foreground': '#ffffff',
+      'qb-desk-choice': '#eaf3f1', 'qb-desk-ai': '#e0efe9', 'qb-desk-ai-foreground': '#0f6b5c',
+      'qb-desk-caution': '#fbe9d6', 'qb-desk-caution-foreground': '#5a2a00' })
     // The dark look (the boards have none; the main session's set).
     expect(tokens('.dark')).toMatchObject({ background: '#151816', card: '#1c201e', secondary: '#2b2a25',
       primary: '#4fbfa3', 'primary-foreground': '#06231d' })

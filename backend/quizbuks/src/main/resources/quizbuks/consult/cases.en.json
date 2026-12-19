@@ -1,0 +1,342 @@
+[
+  {
+    "group": "Great products that need explaining",
+    "about": "Things people buy once they see what makes them good: explaining beats discounting",
+    "cases": [
+      {
+        "name": "Cameras and lenses",
+        "learn": "Sensors, focal lengths and choosing lenses",
+        "get": "Digital prize · accessory coupon"
+      },
+      {
+        "name": "Custom keyboards and peripherals",
+        "learn": "Switch types, hot-swapping and PCBs",
+        "get": "Digital prize · kit discount code"
+      },
+      {
+        "name": "Home appliances and smart home",
+        "learn": "What to look for and how to save energy",
+        "get": "Platform Kudos"
+      },
+      {
+        "name": "Outdoor and sports gear",
+        "learn": "Fabrics, construction and correct use",
+        "get": "Digital prize · coupon"
+      },
+      {
+        "name": "Direct-to-consumer brands",
+        "learn": "Brand story, craft and materials",
+        "get": "Digital prize · first-order discount code"
+      },
+      {
+        "name": "B2B and SaaS tools",
+        "learn": "Core features and which teams they suit",
+        "get": "Digital prize · extended trial"
+      },
+      {
+        "name": "Health and functional foods",
+        "learn": "What's in it and who it suits (general knowledge)",
+        "get": "In-store pickup · trial size"
+      },
+      {
+        "name": "Skincare and makeup",
+        "learn": "Ingredients, skin types and how to use them",
+        "get": "In-store pickup · samples"
+      },
+      {
+        "name": "Specialty coffee",
+        "learn": "Origins, processing and roast levels",
+        "get": "In-store pickup · one pour-over"
+      },
+      {
+        "name": "Tea and farm produce",
+        "learn": "Origins, harvesting and brewing",
+        "get": "In-store pickup · tasting pack"
+      },
+      {
+        "name": "Local crafts and handmade goods",
+        "learn": "How one thing gets made",
+        "get": "In-store pickup · workshop discount"
+      },
+      {
+        "name": "Bookshops and publishing",
+        "learn": "How a book is made and how to read it",
+        "get": "In-store pickup · bookmark and discount"
+      },
+      {
+        "name": "Education and training",
+        "learn": "How a course is structured and who it suits",
+        "get": "In-store pickup · one trial class"
+      }
+    ]
+  },
+  {
+    "group": "Waiting time",
+    "about": "Waiting for food, servicing, your number or a queue: turn idle minutes into getting to know you",
+    "cases": [
+      {
+        "name": "Waiting for food at restaurants",
+        "learn": "Ingredients, technique and the story of signature dishes",
+        "get": "In-store pickup · one drink"
+      },
+      {
+        "name": "Queues at cafés and bakeries",
+        "learn": "New items and where ingredients come from",
+        "get": "In-store pickup · a small treat"
+      },
+      {
+        "name": "Car dealership servicing",
+        "learn": "Maintenance basics and new car features",
+        "get": "In-store pickup · labor credit"
+      },
+      {
+        "name": "Car washes",
+        "learn": "Paint care and paint protection film",
+        "get": "In-store pickup · washer fluid"
+      },
+      {
+        "name": "Hair salons",
+        "learn": "Hair care and new styles",
+        "get": "In-store pickup · trial size"
+      },
+      {
+        "name": "Nail and beauty salons",
+        "learn": "Care tips and new treatments",
+        "get": "In-store pickup · discount next time"
+      },
+      {
+        "name": "Waiting rooms at hospitals and clinics",
+        "learn": "General health knowledge (no medical advice)",
+        "get": "In-store pickup · health gift set"
+      },
+      {
+        "name": "Hotel front desks",
+        "learn": "Hidden hotel services and the neighborhood",
+        "get": "In-store pickup · late checkout"
+      },
+      {
+        "name": "Queues at sights and museums",
+        "learn": "Stories behind the sights and tips to avoid pitfalls",
+        "get": "In-store pickup · souvenir discount"
+      },
+      {
+        "name": "Phone shops and carrier counters",
+        "learn": "Differences between models and protection tips",
+        "get": "In-store pickup · accessory discount"
+      },
+      {
+        "name": "Gym front desks",
+        "learn": "How to use equipment and proper form",
+        "get": "In-store pickup · one trial class"
+      }
+    ]
+  },
+  {
+    "group": "After the purchase",
+    "about": "Buyers stop seeing the same ad and learn to get more out of what they bought",
+    "cases": [
+      {
+        "name": "After buying a camera",
+        "learn": "Choosing lenses and advanced photography",
+        "get": "Digital prize · lens coupon"
+      },
+      {
+        "name": "After buying an appliance",
+        "learn": "Care, cleaning and consumables",
+        "get": "Digital prize · consumables discount"
+      },
+      {
+        "name": "After buying coffee beans",
+        "learn": "Grinding and brewing parameters",
+        "get": "In-store pickup · discount on your next beans"
+      },
+      {
+        "name": "After subscribing to software",
+        "learn": "Advanced features and time-saving tricks",
+        "get": "Platform Kudos"
+      },
+      {
+        "name": "After taking delivery of a car",
+        "learn": "New car features, one by one",
+        "get": "In-store pickup · first service discount"
+      }
+    ]
+  },
+  {
+    "group": "Experience trees and paths",
+    "about": "Basics before advanced: pass one quiz to unlock the next, and save the best rewards for people who really know",
+    "cases": [
+      {
+        "name": "Mechanical keyboard experience tree",
+        "learn": "Switch basics, then a geek track and an office track",
+        "get": "Digital prize · half-price kit coupon or office gift set"
+      },
+      {
+        "name": "The barista path",
+        "learn": "Coffee basics, then judging roast levels",
+        "get": "In-store pickup · 20% off code, plus the achievement \"Barista\""
+      },
+      {
+        "name": "Tea Drinker Levels",
+        "learn": "Beginner, intermediate, advanced, lit one level at a time",
+        "get": "Quizzes and rewards exclusive to advanced takers"
+      },
+      {
+        "name": "For returning takers",
+        "learn": "Advanced content visible only to those who passed the previous quiz",
+        "get": "Platform Kudos (more than the intro)"
+      }
+    ]
+  },
+  {
+    "group": "Verification and certificates",
+    "about": "Passing lights up an achievement; certificates carry the name, achievement and issuer, and anyone can verify them online",
+    "cases": [
+      {
+        "name": "Official brand certification",
+        "learn": "Systematic knowledge of products and equipment",
+        "get": "Achievement and certificate"
+      },
+      {
+        "name": "Questions co-written with experts or associations",
+        "learn": "What everyone in the industry is expected to know",
+        "get": "Co-branded achievement and certificate"
+      },
+      {
+        "name": "Certificate holders only",
+        "learn": "Advanced quizzes open only to holders of an achievement",
+        "get": "Bigger rewards"
+      },
+      {
+        "name": "A Taker's record",
+        "learn": "Achievements lit across many Sponsors",
+        "get": "Certificates verifiable online"
+      }
+    ]
+  },
+  {
+    "group": "Team training and checks",
+    "about": "Sent only to staff emails: new processes and products, everyone answers once, results visible",
+    "cases": [
+      {
+        "name": "New hire onboarding",
+        "learn": "Company basics and safety rules",
+        "get": "Achievement \"Onboarded\" and staff perks (in-store pickup)"
+      },
+      {
+        "name": "Service process updates",
+        "learn": "New services and procedures",
+        "get": "In-store pickup · staff perks"
+      },
+      {
+        "name": "Pre-opening checks for chains",
+        "learn": "A short quiz each time: what to watch for today",
+        "get": "Achievement and daily statistics"
+      },
+      {
+        "name": "Information security training",
+        "learn": "One a quarter: passwords, phishing and data",
+        "get": "Achievement"
+      },
+      {
+        "name": "New product training for dealers and agents",
+        "learn": "Selling points and common questions",
+        "get": "Platform Kudos"
+      }
+    ]
+  },
+  {
+    "group": "Certificates for hiring",
+    "about": "Candidates show interviewers the certificate's verification page and skip a round of basic interviews",
+    "cases": [
+      {
+        "name": "Industry knowledge certificate",
+        "learn": "The basics everyone in the industry should know",
+        "get": "Certificate (verified online by interviewers)"
+      },
+      {
+        "name": "Hiring part-time staff",
+        "learn": "Job essentials and service standards",
+        "get": "Achievement (as an entry requirement)"
+      },
+      {
+        "name": "Association skill certification",
+        "learn": "Assessment content set by the association",
+        "get": "Certificate"
+      }
+    ]
+  },
+  {
+    "group": "Surveys",
+    "about": "No right or wrong, rewarded only when complete; send only to an invitation list or a chosen region",
+    "cases": [
+      {
+        "name": "New flavor research",
+        "learn": "Answer a few questions after tasting",
+        "get": "In-store pickup · one tasting"
+      },
+      {
+        "name": "Regulars' satisfaction",
+        "learn": "Sent only to regulars on your invitation list",
+        "get": "Digital prize · coupon"
+      },
+      {
+        "name": "Post-event follow-up",
+        "learn": "Sent only to the region of the event",
+        "get": "Platform Kudos"
+      },
+      {
+        "name": "B2B needs research",
+        "learn": "Sent only to specified business emails",
+        "get": "Digital prize · extended trial"
+      }
+    ]
+  },
+  {
+    "group": "Let people who know bring friends",
+    "about": "Takers who have lit \"Can refer\" send a link to friends; when a friend passes, the referrer is rewarded",
+    "cases": [
+      {
+        "name": "Café referrals",
+        "learn": "A friend passes \"Autumn menu\"",
+        "get": "Referrer gets platform Kudos"
+      },
+      {
+        "name": "Beauty salon referrals for a treatment",
+        "learn": "A first-time friend passes the quiz",
+        "get": "Referrer gets in-store pickup · one treatment"
+      },
+      {
+        "name": "Tutoring school referrals",
+        "learn": "A parent passes \"Course introduction\"",
+        "get": "Referrer gets a cash reward"
+      }
+    ]
+  },
+  {
+    "group": "Local and events",
+    "about": "Content meant for people nearby, delivered to people nearby",
+    "cases": [
+      {
+        "name": "Grand openings",
+        "learn": "Your story and signature items",
+        "get": "In-store pickup · opening gift"
+      },
+      {
+        "name": "Trade shows and pop-ups",
+        "learn": "Scan on site to get to know the brand",
+        "get": "In-store pickup · on-site gift"
+      },
+      {
+        "name": "Local specialties and tourism",
+        "learn": "Origin, season and how to enjoy them",
+        "get": "Digital prize · specialty discount code"
+      },
+      {
+        "name": "Shared explainer videos",
+        "learn": "Explain the same thing with another Sponsor's shared video (exposure fee)",
+        "get": "Your reward as usual"
+      }
+    ]
+  }
+]

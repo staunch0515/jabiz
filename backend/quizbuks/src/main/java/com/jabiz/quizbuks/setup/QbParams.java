@@ -770,6 +770,18 @@ public final class QbParams {
     public static final List<String> SITE_PROFILE_CONTROLLED = List.of(SITE_PROFILE_ENABLED, SITE_PROFILE_MONTHLY);
 
     /**
+     * The AI consultation (boards SAI, B11, B12; the requester, 2026-12-18). Its switch spends money (each answer is
+     * charged to the Sponsor's AI credit, as every AI request), so it is controlled; how many answers a round takes
+     * before the AI must give its plan is ordinary.
+     */
+    public static final String AI_CONSULT_ENABLED = "qb.ai.consult.enabled";
+    public static final String AI_CONSULT_ANSWERS = "qb.ai.consult.answers";
+    /** Days a consultation is kept after it started (a year, the requester, 2026-12-18), then deleted. */
+    public static final String AI_CONSULT_RETENTION_DAYS = "qb.ai.consult.retention-days";
+    /** The controlled ones, in the order of {@link #CONTROLLED} (after {@link #SITE_PROFILE_CONTROLLED}). */
+    public static final List<String> AI_CONSULT_CONTROLLED = List.of(AI_CONSULT_ENABLED);
+
+    /**
      * F-F10a: whether a publication may be published with the reward method {@code PLATFORM} (Kudos paid by QuizBuks).
      * The declared value is today's behaviour (true); the first launch's value ({@code FirstLaunchSwitches}) is false,
      * so no publication can offer a Kudos reward however a sponsor is set up. Not there at all (before setup):
@@ -813,7 +825,7 @@ public final class QbParams {
         OPERATOR_PLANS, OPERATOR_WITHDRAWAL, List.of(TOPUP_BANK_MIN, TOPUP_BANK_MAX), BANK_RECEIVING, WITHDRAWAL_BANK, AUDIENCE_BILLING_PARAMS,
         CASH_ACCOUNT_PARAMS, FEE_PARAMS,
         List.of(ENTRY_FEE_ENABLED), List.of(USAGE_FREE_BYTES), List.of(VIDEO_MAINLAND_SITES), HELP_CONTROLLED, FEE_CREDIT_PARAMS,
-        SITE_PROFILE_CONTROLLED, DISTRIBUTION_CONTROLLED, EXPOSURE_CONTROLLED, ERASURE_CLOSE_CONTROLLED, REWARD_KUDOS,
+        SITE_PROFILE_CONTROLLED, AI_CONSULT_CONTROLLED, DISTRIBUTION_CONTROLLED, EXPOSURE_CONTROLLED, ERASURE_CLOSE_CONTROLLED, REWARD_KUDOS,
         RECON_THRESHOLDS,
         HELP_USER_LIMITS,
         OPERATOR_SHARE, OPERATOR_SETTLEMENT, OPERATOR_SETTLEMENT_CHECK, AI_FEE_CONTROLLED,
@@ -1194,6 +1206,12 @@ public final class QbParams {
             "Whether sponsors may ask the AI to draft a profile package and a quiz from their website"),
         new Param(SITE_PROFILE_MONTHLY, Map.of("type", "numeric", "precision", 3, "scale", 0), "10",
             "How many times a sponsor may ask the AI to draft from their website a month"),
+        new Param(AI_CONSULT_ENABLED, BOOL, false,
+            "Whether Sponsors may ask the AI consultation (each answer charged to their AI credit)"),
+        new Param(AI_CONSULT_ANSWERS, Map.of("type", "numeric", "precision", 2, "scale", 0), "5",
+            "How many answers a round of the AI consultation takes before the AI gives its plan"),
+        new Param(AI_CONSULT_RETENTION_DAYS, DAYS, "365",
+            "Days after it started an AI consultation is deleted, with its messages"),
         // F-M6: the distribution fee (controlled, before the Kudos reward switch: that one stays the last proposal).
         new Param(DISTRIBUTION_BILLING_ENABLED, BOOL, false,
             "Whether a publication's submission freezes its price per start and sets its distribution fee's deposit "

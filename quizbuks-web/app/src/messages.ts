@@ -23,6 +23,21 @@ const en = {
     fieldHint: 'We mail a sign-in link to this address. No account yet? The link creates it.',
     passwordHint: 'No account yet? Sign in with a mailed link: the link creates it.',
     inAppSummary: 'Open this page in your browser',
+    // ㉞w (v286): under the passkey button's name on a wide screen.
+    passkeySub: 'For accounts that set one up',
+    // v285 (boards ㉞ ㉞b ㉞g ㉟ ㉞h ㉞i): the video "how to sign up and sign in".
+    video: {
+      title: 'Watch: how to sign up and sign in',
+      sub: `{{length}} · Also how to put ${BRAND.name} on your phone’s home screen`,
+      minutesSeconds: '{{m}} min {{s}} s',
+      minutes: '{{m}} min',
+      seconds: '{{s}} s',
+      back: 'Back to sign in',
+      done: 'That’s it',
+      doneHint: 'Back on the sign-in page, the email you entered is still there.',
+      returnToSignIn: 'Back to sign in',
+      again: 'Watch again',
+    },
   },
   about: {
     title: 'About the app',
@@ -987,6 +1002,21 @@ const zh: typeof en = {
     fieldHint: '我们会给这个邮箱发一个登录链接。还没有账号的，点了链接就建好。',
     passwordHint: '还没有账号的，用邮件链接登录，点了链接就建好。',
     inAppSummary: '请在浏览器中打开本页',
+    // ㉞w（v286）：电脑宽度时通行密钥按钮名称下的一行。
+    passkeySub: '已设置过的账号',
+    // v285（画板 ㉞ ㉞b ㉞g ㉟ ㉞h ㉞i）：注册与登录的说明视频。
+    video: {
+      title: '看视频：怎么注册和登录',
+      sub: `{{length}} · 也教你把 ${BRAND.name} 放到手机桌面`,
+      minutesSeconds: '{{m}} 分 {{s}} 秒',
+      minutes: '{{m}} 分钟',
+      seconds: '{{s}} 秒',
+      back: '返回登录',
+      done: '看完了',
+      doneHint: '回到登录，你填的邮箱还在。',
+      returnToSignIn: '回到登录',
+      again: '再看一遍',
+    },
   },
   about: {
     title: '关于本 App',
@@ -1944,6 +1974,21 @@ const ja: typeof en = {
     fieldHint: 'このアドレスにログイン用のリンクを送ります。アカウントがなければ、リンクを開くと作られます。',
     passwordHint: 'アカウントがない場合は、メールのリンクでログインしてください。リンクを開くとアカウントが作られます。',
     inAppSummary: 'このページをブラウザで開いてください',
+    // ㉞w（v286）：広い画面でパスキーのボタン名の下に出す一行。
+    passkeySub: '設定済みのアカウント',
+    // v285（画板 ㉞ ㉞b ㉞g ㉟ ㉞h ㉞i）：登録とログインの説明動画。
+    video: {
+      title: '動画で見る：登録とログインのしかた',
+      sub: `{{length}} · ${BRAND.name} をスマホのホーム画面に置く方法も`,
+      minutesSeconds: '{{m}}分{{s}}秒',
+      minutes: '{{m}}分',
+      seconds: '{{s}}秒',
+      back: 'ログインに戻る',
+      done: '見終わりました',
+      doneHint: 'ログインに戻っても、入力したメールアドレスはそのままです。',
+      returnToSignIn: 'ログインに戻る',
+      again: 'もう一度見る',
+    },
   },
   about: {
     title: 'このアプリについて',

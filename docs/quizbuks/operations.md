@@ -33,6 +33,7 @@
 | `QB_APP_SELF_REGISTRATION` / `QB_SPONSOR_SELF_REGISTRATION` | 否 | 缺省 `true` | — | — |
 | `QB_APP_EMAIL_LINK` | 否 | 缺省 `true` | — | App 以邮件中的链接登录（Q15 的分享链接，平台 D54）；关掉后分享页仍显示，但只能用密码登录 |
 | `QB_APP_UNIFIED_SIGN_IN` | 否 | 缺省 `true` | — | App 的登录与注册是同一个"继续"（Q113f-2，平台 D84）：寄链接、同一步可改用密码，新地址在链接处填名字开户，App 不接受口令注册。须同时开启 `QB_APP_EMAIL_LINK`（否则启动失败）；设为 `false` 即回到登录与注册两个标签 |
+| `QB_SIGNIN_VIDEO_ZH` / `QB_SIGNIN_VIDEO_JA` / `QB_SIGNIN_VIDEO_EN`、`QB_SIGNIN_VIDEO_SECONDS` | 否 | 学者登录页的说明视频「看视频：怎么注册和登录」（v285 画板 ㉞ ㉞b ㉞g ㉟ ㉞h ㉞i），每种界面语言一个 https 地址：视频文件（`.mp4` / `.webm` / `.mov`，字幕烧进画面）、YouTube 或 Vimeo；时长（秒）缺省 `105`，即入口行的「1 分 45 秒」。写进 `/taker` 入口页的 `<meta>`（平台 17g 的 `index-values`） | 换视频时改地址并重新部署（或重启） | 缺省 `none`：该语言的登录页没有入口行（不放点开是空的播放器）。地址不是 https 或不是上述三种：同样不显示 |
 | `JABIZ_PUBLIC_ENABLED` | 否 | 缺省 `true`（Q7b） | — | 设 `false` 时 `/api/public/**` 一律 404：帮助中心与条款、隐私政策页（App 与发起方页面，也给未登录的人看）都打不开。只有四个公开模板 `qb.public.*`（已发布的法律文本版本与已发布的 FAQ），没有公开的文件；按客户端地址限流（平台缺省每分钟 300 次），结果缓存 5 分钟 |
 
 - `JABIZ_WEB_ENVIRONMENT`（平台 16zd）：页面上的系统标志。只有正式环境设 `production`；其他值（`staging`、`local`，不设即 `test`）让 App、发起方页面与平台管理系统的
@@ -1795,6 +1796,15 @@ FROM per_attempt WHERE calls > 0;
 - **启动检查** `content.TakerTextCheck`（类别 `QUIZBUKS`，启动与 `platformCheck`）：学者能读的模板（`qb.app.*`、`qb.public.*`、`qb.me.*`）中，取自多语言来源（`I18nText` 字段、`translations` / `*Translations` 字段、有译文的原文字段如卡片的名称、发起方的公司名）的显示列只经 `qb_text(…, :__language, …)`；不读请求自带的语言参数（`:language`、`:lang`、`:languages` 等，只允许 `CAST(:x AS text) IS [NOT] NULL`）。一条问题一行：`QUIZBUKS | <模板> | <列> | <代码>: line N: …`，代码为 `PICK`（在显示列里自己打开多语言的值）、`ORIGINAL`（有译文的原文照原样显示）、`WHOLE`（整份多语言的值作显示列，三语都必填的除外）、`LANGUAGE_PARAM`。**正式模式下应用起不来**；只可能来自新代码（合并前 CI 的 `platformCheck` 就会失败）。处理：照报告把该列改为经 `qb_text`，不要加例外。
 - 例外只在 `content.TakerTextExceptions`：`ALLOWED`（法律文本整份交给 App，由 `LEGAL_ORIGINAL` 的规则显示）与 `PENDING_PACKAGE_3`（第 3 包尚未改的模板，只减不增，`TakerTextCheckIT` 检查条目仍对得上、个数不超过上限）。
 - 同一条规则的另两处检查不在启动时：Java 的 `TextPickingSourceTest`（业务代码不自己按语言代码取值、不按固定顺序回退，只经 `content.QbTexts`）与两个 SPA 的 `qb/text.rules.test.ts`（页面只经 `qb/text.ts`）。
+
+### 7.70 AI 咨询（画板 SAI、B12；需求方 2026-12-18）
+
+- **是什么**：发起方页面页头的「AI 咨询」（权限 `qb.ai-consult.use`，只给发起方角色，店员没有）。AI 一次问一个问题，问够 `qb.ai.consult.answers`（缺省 5）次后给方案。每次回答是一个 AI 作业（种类 `CONSULT`，作业类型 `qb.ai.consult`，引用 `consult:<咨询>`），**计入发起方现有的 AI 额度与 AI 限额**（与 AI 出题、翻译同一套，`QbAiUsage`、`qb.ai:<发起方>` → `qb.ai:*` 锁）；AI 没能回答（失败、被取消）**不向发起方收费**，用掉的部分记为平台的用量。AI 读帮助资料快照（发起方入口，`QbHelpMaterials`，作业的文件）、对话与发起方自己的汇总（知识问答、发布、技能树、成就，经发起方自己的模板）；不发学者的任何数据，`metadata.user_id` 是 `AiUserKeys`。
+- **部署**：迁移 `V182` 建两张普通表 `qb_ai_consult`、`qb_ai_consult_message`，并放宽 `qb_ai_job` 的种类与状态检查（`CONSULT`、`ANSWERED`）。部署后运行一次 `QB_SETUP`：提出受控参数 `qb.ai.consult.enabled`（另一位管理员发布；首发配置按 `FirstLaunchSwitches` 直接生效为开），建普通参数 `qb.ai.consult.answers`（5）与 `qb.ai.consult.retention-days`（365）；给发起方补上 `qb.ai-consult.use`，给内容管理员补上 `qb.ai-consult.read`。
+- **开关**：`qb.ai.consult.enabled` 不是 `true` 时请求被拒（`QB_AI_CONSULT_OFF`），平台也不领取排队的作业（`enabledBy`）；`qb.ai.enabled` 关闭时同样不可用（AI 的共同设置）。事故时同 §7.8：吊销密钥 → 四眼关闭开关 → `EXTERNAL_JOB_CANCEL`。
+- **保存与删除**：对话保存 `qb.ai.consult.retention-days` 天（自开始起），由任务 `qb.ai-consult-retention`（UTC 19:33，逐项，`QB_AI_CONSULT_RETENTION`）删除；发起方删除账号时随 `PersonalDataEraser` 一并删除。
+- **查看**：平台管理系统的「AI 咨询记录」（`qb.ai-consult.read`）：本周的次数与归纳、按时间的列表（模板 `qb.admin.ai-consult-week`、`qb.admin.ai-consults`，不含对话文字）；打开一段对话经 `QB_AI_CONSULT_OPEN`，操作记录即「谁、何时、哪一段」（`op_process`）。
+- **招商网站访客**的咨询（B11）要等平台的匿名访客流程，届时再补本节。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 
