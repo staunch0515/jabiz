@@ -151,6 +151,21 @@ public final class ProcessDefinitionBuilder<I, O, C extends ProcessContext> {
     }
 
     /**
+     * Marks the process as run only through {@code POST /api/public/processes/<process>}, for an anonymous visitor of
+     * the application's own pages (decision D100; {@link ProcessAccess#PUBLIC_VISITOR}), as
+     * {@link com.jabiz.security.PublicVisitorCaller}. Its permission is the process's own
+     * ({@link com.jabiz.security.PublicVisitorCaller#permission}), which only its callers hold; declare no other. Every
+     * visitor is the same actor: limit it per address and per instance ({@code jabiz.process.rate-limits}, required),
+     * and rely on nothing the platform keeps per actor (idempotency keys, open external jobs per requester). The
+     * process API and sub-process calls get 403 {@code PROCESS_INTERNAL}. Left out of the process catalog.
+     */
+    public ProcessDefinitionBuilder<I, O, C> publicVisitor() {
+        this.access = ProcessAccess.PUBLIC_VISITOR;
+        this.permissions.add(com.jabiz.security.PublicVisitorCaller.PERMISSION_PREFIX + name);
+        return this;
+    }
+
+    /**
      * Top-level runs queue in the process before their transaction, at most a few of one key at a time per instance
      * (docs/design/06-process.md section 4.1; decision D45). Declare it for the process's outermost hot
      * {@code HoldLock}, with the same name: {@code family + ":" + key(input)}, built by the same helper as the lock's

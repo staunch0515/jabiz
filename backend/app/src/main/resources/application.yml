@@ -141,6 +141,10 @@ jabiz:
     # Anonymous read access to public templates and files (docs/design/15-public-access.md). Off unless switched on;
     # the checks of public datasets and templates run either way. Limits, caching and rate limit have defaults.
     enabled: ${JABIZ_PUBLIC_ENABLED:false}
+    # Processes anonymous visitors run (DEMO_PUBLIC_SHIPPING_QUOTE; section 11, decision D100): their own switch,
+    # effective only with public access on.
+    visitor-processes:
+      enabled: ${JABIZ_PUBLIC_VISITOR_PROCESSES_ENABLED:true}
   # External services blocking steps call (decision D38), declared in code (ModerateText.DEMO_AI); each environment
   # may point them elsewhere. The demo AI service's address is an example: set yours, and its key in JABIZ_DEMO_AI_KEY
   # (startup fails without it, except in the dev profile). Requests go to the allowed hosts only.
@@ -161,6 +165,8 @@ jabiz:
     # Rate limits of the process API, per process (decision D45): a customer places at most 20 orders a minute.
     rate-limits:
       "[PORTAL_ORDER_PLACE]": { per-user: 20, period: 1m }
+      # A process anonymous visitors run must be limited per address and per instance (decision D100).
+      "[DEMO_PUBLIC_SHIPPING_QUOTE]": { per-address: 30, per-instance: 600, period: 1m }
   i18n:
     # Language of error messages when Accept-Language names none of zh, ja, en.
     default-locale: en
