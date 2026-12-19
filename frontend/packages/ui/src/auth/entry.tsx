@@ -254,6 +254,7 @@ export function EntryLayout(props: EntryLayoutProps) {
       )}
     </div>
   )
+  const wide = useIsWide()
   const languageLinks = (props.languageChoice ?? shared.languageChoice) === 'links'
   const languageChoice = languages.length > 1 && (languageLinks ? (
     <div role="group" aria-label={t('common.language')} data-testid="entry-language" data-slot="entry-language-links"
@@ -265,7 +266,11 @@ export function EntryLayout(props: EntryLayoutProps) {
             onClick={() => void changeLanguage(lang as Language)}
             className={cn('focus-visible:ring-ring/50 rounded-md px-2 py-1 outline-none focus-visible:ring-[3px]',
               current ? 'font-extrabold' : 'text-muted-foreground hover:text-foreground')}>
-            {LANGUAGE_NAMES[lang]}
+            {/* As wide as in bold whichever is current (17zz63): choosing a language moves none of them. */}
+            <span className="grid justify-items-center">
+              <span className="[grid-area:1/1]">{LANGUAGE_NAMES[lang]}</span>
+              <span aria-hidden className="invisible font-extrabold [grid-area:1/1]">{LANGUAGE_NAMES[lang]}</span>
+            </span>
           </button>
         )
       })}
@@ -291,6 +296,9 @@ export function EntryLayout(props: EntryLayoutProps) {
     // it the language, the form's card and the footer's links. On a phone the column is a strip with the name and the
     // sentence above the card (the form stays on the first screen); the points and the block are wide screens' only,
     // unless the frontend asks for the points there too (`phonePoints`, 17zz43).
+    // On a phone the language sits at the right of the strip's top row, beside the name (17zz63): the control does not
+    // move whatever the strip under it holds in the language it shows; on a wide screen it stays at the top right.
+    const languageInStrip = !wide && languageChoice
     const other = showOtherEntry && otherEntry && (
       <p data-testid="entry-other" className="text-sm">
         {otherEntry.text}{' · '}
@@ -311,11 +319,18 @@ export function EntryLayout(props: EntryLayoutProps) {
             // stretch the column, so its sentence stays where it is whatever the card holds.
             className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:overflow-y-auto lg:px-14 lg:py-10',
               'bg-[var(--entry-panel,var(--primary))] text-[var(--entry-panel-foreground,var(--primary-foreground))]')}>
-            {intro
-              ? <p data-slot="entry-brand" className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</p>
-              : <h1 data-slot="entry-brand" className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</h1>}
+            <div data-slot="entry-strip-top" className="flex min-w-0 items-start gap-2">
+              {intro
+                ? <p data-slot="entry-brand" className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</p>
+                : <h1 data-slot="entry-brand" className="flex min-w-0 flex-1 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</h1>}
+              {languageInStrip && <div data-slot="entry-strip-language"
+                // The strip's own colour, not the page's muted one (the links and the select sit on the dark strip).
+                className="-my-1 shrink-0 [&_[data-slot=select-trigger]]:text-inherit! [&_button]:text-inherit!">{languageInStrip}</div>}
+            </div>
             {intro && (
-              <div className="flex flex-col gap-5 lg:max-w-[520px] lg:flex-1 lg:justify-center">
+              // From a fixed place near the top, not centred (17zz63): the sign-up's own block under the points does not
+              // move the sentence.
+              <div className="flex flex-col gap-5 lg:max-w-[520px] lg:pt-[max(0px,calc(50vh-12rem))]">
                 <h1 data-slot="entry-intro-sentence"
                   className="text-lg leading-snug font-extrabold lg:text-[2.5rem] lg:leading-tight">
                   {intro.sentence}
@@ -341,17 +356,22 @@ export function EntryLayout(props: EntryLayoutProps) {
             )}
             {other && <div className="hidden opacity-90 lg:block">{other}</div>}
           </section>
-          <div data-slot="entry-side" className="flex min-w-0 flex-1 flex-col lg:flex-[1_1_560px]">
+          <div data-slot="entry-side"
+            // One screen high on a wide screen (17zz63): the card's area scrolls and the footer stays at the column's foot,
+            // so nothing in the flow sits under the card and a card growing pushes nothing.
+            className="flex min-w-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_560px] lg:self-start">
             <header data-slot="entry-header" className="flex flex-col">
               {noticesStrip}
-              <div data-slot="entry-top" className="flex min-h-12 items-center justify-end px-3 pt-2 lg:px-14 lg:pt-8">
-                {languageChoice}
-              </div>
+              {wide && (
+                <div data-slot="entry-top" className="flex min-h-12 items-center justify-end px-3 pt-2 lg:px-14 lg:pt-8">
+                  {languageChoice}
+                </div>
+              )}
             </header>
             <main data-slot="entry-main"
               // Phase 17zz63: the card from a fixed place near the top (where a sign-in card stood centred), not centred:
               // a card that grows or shrinks (the tabs, an error, the next step) grows downwards and moves nothing.
-              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pb-6 lg:px-14 lg:pt-[max(0px,calc(50vh-24rem))]', className)}>
+              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pb-6 lg:min-h-0 lg:overflow-y-auto lg:px-14 lg:pt-[max(0px,calc(50vh-24rem))]', className)}>
               <Card data-testid={testId}
                 className={cn('w-full max-w-[420px] gap-0 rounded-2xl py-0',
                   '[&_[data-slot=button].w-full]:min-h-11 [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:font-bold')}>
