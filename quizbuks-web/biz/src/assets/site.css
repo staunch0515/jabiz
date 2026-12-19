@@ -42,16 +42,21 @@ b, strong { font-weight: 700; color: var(--b-ink); }
 .b { font-size: 16px; line-height: 1.7; color: var(--b-body); max-width: 36em; }
 .n { font-size: 14px; line-height: 1.6; color: var(--b-note); }
 .d em, .h em { font-style: normal; color: var(--b-pri); }
-/* B1's one-line headline (「广告就是知识」): 88 / 52, kept on one line in Chinese and Japanese. */
+/* B1's one-line headline (「广告也是知识」): 88 / 52, kept on one line in Chinese and Japanese. */
 .d.one { font-size: 88px; line-height: 1.1; }
 html:lang(zh) .d.one, html:lang(ja) .d.one { white-space: nowrap; }
-/* The Japanese line is a character longer (広告は知識になる): it shrinks to its column instead of being cut. */
+/* The Japanese line is a character longer (広告も知識になる): it shrinks to its column instead of being cut. */
 html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 8.6)); }
 @media (max-width: 1023px) { html:lang(ja) .d.one { font-size: min(88px, calc((100vw - 48px) / 8.3)); } }
+/* English breaks after "Ads are"; "knowledge too" stays together and shrinks to its column, so "too" is never alone. */
+html:lang(en) .d.one em { white-space: nowrap; }
+html:lang(en) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 7.3)); }
+@media (max-width: 1023px) { html:lang(en) .d.one { font-size: min(88px, calc((100vw - 48px) / 7.3)); } }
 @media (max-width: 767px) {
   .d { font-size: 40px; }
   .d.one { font-size: 52px; }
   html:lang(ja) .d.one { font-size: min(52px, calc((100vw - 48px) / 8.3)); }
+  html:lang(en) .d.one { font-size: min(52px, calc((100vw - 48px) / 7.3)); }
   .h { font-size: 28px; }
   .h3 { font-size: 18px; }
   .lead { font-size: 17px; }

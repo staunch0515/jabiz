@@ -38,7 +38,7 @@ export default {
 
   meta: {
     compare: { title: "Compare ad formats · {brand}", description: "Most ads cost the same whether or not anyone understood; {brand} rewards only people verified to understand you. A point-by-point comparison with cost estimates" },
-    home: { title: '{brand} · Ads are knowledge', description: 'Turn your products and stories into quizzes, and reward only the people who understood and answered correctly. Free for takers, right in the browser.' },
+    home: { title: '{brand} · Ads are knowledge too', description: 'Turn your products and stories into quizzes, and reward only the people who understood and answered correctly. Free for takers, right in the browser.' },
     takers: { title: 'Takers · {brand}', description: 'Watch a short video, answer a few questions, get a reward. No app to install, works in the browser; taking quizzes is free.' },
     sponsors: { title: 'Sponsors · {brand}', description: 'A quiz is an ad that people actually watch to the end. A video and a few questions; reward, audience and fees all on one publication form.' },
     cases: { title: 'Cases · {brand}', description: 'One approach, dozens of uses: 56 uses in 10 groups, each one ready to use today.' },
@@ -128,7 +128,7 @@ export default {
   },
 
   home: {
-    title: ['Ads are ', 'knowledge'],
+    title: ['Ads are ', 'knowledge too'],
     points: [['Rewards go only to people who understand you', ': they watch the video and answer correctly to earn it. You never pay for scrolled-past impressions.'], ['Every reward lands with someone who understood', ': everyone who receives one has answered correctly and understood what you wanted them to know.']],
     become: 'Become a Sponsor', cases: 'See cases',
     intro: {

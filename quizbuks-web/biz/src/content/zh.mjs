@@ -37,7 +37,7 @@ export default {
 
   meta: {
     compare: { title: "广告形式对比 · {brand}", description: "常见广告不论有没有人看懂都要付费；{brand}只奖励答对题目、确认了解你的人。逐项比较与费用估算" },
-    home: { title: '{brand} · 广告就是知识', description: '把产品和故事做成知识问答：只为看懂了、答对了的人付奖励。学者答题免费，在浏览器里就能用。' },
+    home: { title: '{brand} · 广告也是知识', description: '把产品和故事做成知识问答：只为看懂了、答对了的人付奖励。学者答题免费，在浏览器里就能用。' },
     takers: { title: '学者 · {brand}', description: '看一段视频，答几道题，得到奖励。不用装 App，浏览器就能用；答题免费。' },
     sponsors: { title: '发起方 · {brand}', description: '一份知识问答，就是一次被认真看完的广告。视频加几道题，奖励、谁能答、费用都在一张发布单上。' },
     cases: { title: '案例 · {brand}', description: '一种做法，用在几十个地方：10 类 56 种用法，每一种现在就能做。' },
@@ -127,7 +127,7 @@ export default {
   },
 
   home: {
-    title: ['广告', '就是知识'],
+    title: ['广告', '也是知识'],
     points: [['奖励只给了解你的人', '：看完视频、答对题目才拿得到，不为划过的曝光付钱。'], ['每一份奖励都有着落', '：拿到奖励的人，都已经答对题目、了解了你想让人了解的内容。']],
     become: '成为发起方', cases: '查看案例',
     intro: {
