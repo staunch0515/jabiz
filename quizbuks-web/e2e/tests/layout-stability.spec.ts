@@ -150,6 +150,41 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         })
     })
 
+    test(`${width}: ㉞b, from a shared quiz with its card: the link sent, the password step, a refused password`, async ({ page, request }) => {
+      const email = await takerWithPassword(request, 'LayFrom')
+      await withSignInVideo(page)
+      // ㉞b: a quiz's card above the form (the share page's public template, answered here as signin-boards does).
+      await page.route('**/api/public/queries/qb.public.publication**', (route) => route.fulfill({ json: {
+        items: [{ publicationId: 'board', name: '一片叶子背后的山', quizTitle: '一片叶子背后的山',
+          sponsorCompany: '云岭茶舍（样板）', cover: null }], offset: 0, limit: 1 } }))
+      await page.goto('/taker/login?next=%2Fp%2Fboard')
+      await expect(page.getByTestId('signin-from-title')).toHaveText('一片叶子背后的山')
+      await expect(page.getByTestId('signin-video-entry')).toBeVisible()
+      const watched = () => ({
+        column: { locator: page.locator('[data-slot=entry-form]'), compare: 'top' as const },
+        brand: viewport.width < 1024 ? page.locator('[data-slot=entry-brand-row]')
+          : { locator: page.locator('[data-slot=entry-brand]'), compare: 'vertical' as const },
+        top: page.locator('[data-slot=entry-top]'),
+      })
+      await page.getByTestId('continue-email').fill(email)
+      await expectNoLayoutShift(page, '㉞b → link sent', watched(), async () => {
+        await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+        await expect(page.getByTestId('continue-link-sent')).toBeVisible()
+      })
+      await expectNoLayoutShift(page, '㉞b link sent → password', watched(), async () => {
+        await page.getByTestId('continue-use-password').click()
+        await expect(page.getByTestId('continue-password')).toBeVisible()
+      })
+      const step = page.getByTestId('continue-password-step')
+      await page.getByTestId('continue-password').fill('not-the-password-1')
+      await expectNoLayoutShift(page, '㉞b refused password', {
+        ...watched(), password: page.getByTestId('continue-password'), submit: step.locator('form button[type="submit"]'),
+      }, async () => {
+        await step.locator('form button[type="submit"]').click()
+        await expect(page.getByTestId('continue-password')).toHaveAttribute('aria-invalid', 'true')
+      })
+    })
+
     test(`${width}: the Taker's continue, the link sent, the password step, errors and languages`, async ({ page, request }) => {
       const email = await takerWithPassword(request, 'Lay')
       // With the row "看视频：怎么注册和登录" as a deployment with a video has it (㉞, ㉞w at 1280, ㉟).
