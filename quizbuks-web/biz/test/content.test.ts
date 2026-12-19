@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { BRAND } from '../src/brand.mjs'
 import { LANGUAGES, PAGES, contentOf } from '../src/content/index.mjs'
-import { NAV, pagePath, renderPage, renderRedirect } from '../src/templates/page.mjs'
+import { NAV, aiTexts, pagePath, renderPage, renderRedirect } from '../src/templates/page.mjs'
 import { LEGAL_KINDS, REDIRECTS } from '../src/templates/paths.mjs'
 
 /*
@@ -60,8 +60,8 @@ describe('every page', () => {
         // Both sign-ins in the header: the taker's opens the phone-sized window, the sponsor's a new tab.
         expect(html).toContain('href="/taker/login" data-signup="taker"')
         expect(html).toContain('href="/sponsor/login" data-signup="sponsor" target="_blank" rel="noopener"')
-        // The AI consultation (B11) is its own package: only its hidden mount point here.
-        expect(html).toContain('<div class="ai-slot" data-ai-slot hidden></div>')
+        // The AI consultation (B11): hidden, with its words as JSON data; site.js shows it when the platform has it open.
+        expect(html).toContain('<div class="ai-slot" data-ai-slot hidden><script type="application/json" data-ai-texts>')
       }
     }
   })
@@ -153,8 +153,10 @@ describe('the boards', () => {
     expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>也是知识</em></h1>')
     expect(render('ja', 'home')).toContain('<h1 class="d one">広告も<em>知識になる</em></h1>')
     expect(render('en', 'home')).toContain('<h1 class="d one">Ads are <em>knowledge too</em></h1>')
-    // The section of the AI consultation is a hidden mount point until B11 ships.
+    // Board Ai: the consultation's section, hidden until the platform says it is open; site.js fills its card.
     expect(render('zh', 'home')).toContain('data-ai-home hidden')
+    expect(render('zh', 'home')).toContain('说说你的生意，AI 告诉你怎么用')
+    expect(render('zh', 'home')).toContain('<div class="card ai-card" data-ai-card></div>')
   })
 
   it('B1 (12-19): what the review took out of the home page stays out', () => {
@@ -332,6 +334,86 @@ describe('the old addresses (B-page list)', () => {
       expect(html).toContain('<meta name="robots" content="noindex" />')
       expect(html).toContain(`<a href="${to}">`)
       expect(html).not.toContain('<script')
+    }
+  })
+})
+
+describe('the AI consultation (B11, AiStates)', () => {
+  const texts = (language: string) => aiTexts({ language, content: contentOf(language), base }) as Record<string, any>
+  const keys = (value: unknown, prefix = ''): string[] => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.entries(value).flatMap(([k, v]) => (prefix === 'cases' ? [] : keys(v, prefix ? `${prefix}.${k}` : k)))
+    : [prefix]
+
+  it('has the same words in the three languages, the brand filled in', () => {
+    const en = keys(texts('en')).sort()
+    for (const language of LANGUAGES) {
+      expect(keys(texts(language)).sort()).toEqual(en)
+      const json = JSON.stringify(texts(language))
+      expect(json).not.toContain('{brand}')
+      expect(json).toContain(BRAND.names[language as 'en' | 'zh' | 'ja'])
+    }
+  })
+
+  it('says what the board says (zh)', () => {
+    const t = texts('zh')
+    expect(t.greeting.replaceAll('{n}', '5')).toBe(`你好，我是${BRAND.names.zh}的 AI 顾问。我会问你 5 个问题，然后给你一份用${BRAND.names.zh}的方案。`)
+    expect(t.left.replace('{n}', '5')).toBe('还可以回答 5 次 · 免费')
+    expect(t.usedUp.replace('{n}', '5')).toBe('免费的 5 次回答已用完')
+    expect(t.lastOne).toBe('这是最后一次免费回答；回答后 AI 给出方案。')
+    expect(t.write).toBe('也可以自己写')
+    expect(t.writeFirst).toBe('也可以自己写，比如「在云南开茶叶店」')
+    expect(t.waitingHint).toBe('说说你的生意，比如行业、想做成什么、遇到的困难')
+    expect(t.notAvailable).toBe('目前没有这个功能：')
+    expect(t.backTo).toBe('回到刚才的问题：')
+    expect(`${t.failedTitle}${t.failedText.replace('{n}', '5')}`).toBe('AI 现在有点忙，没能回答。请稍后再试；这次不算在 5 次回答里。')
+    expect(t.retry).toBe('再试一次')
+    expect([t.plan.title, t.plan.scope, t.plan.cases, t.plan.steps, t.plan.fees, t.plan.next])
+      .toEqual(['你的方案', `只用${BRAND.names.zh}现有的功能`, '推荐的案例', '具体做法', '费用怎么算', '下一步'])
+    expect([t.plan.learn, t.plan.get, t.plan.feesLink, t.plan.become]).toEqual(['学什么', '答对得到', '费用说明', '成为发起方'])
+    expect(t.plan.feesText).toBe('没有月费。平台费有三种：配送费（按开始答题的人数）、受众规则费（每个自定义项目按天）、曝光费（用别的发起方共享的视频时）；单价见你的运营商的价目表。成为发起方送 1,000 学分，企业认证后再送 5,000 学分，付平台费时先用它。')
+    expect(t.done.replace('{n}', '5')).toBe('方案给好了，免费的 5 次回答也用完了。成为发起方后，可以在发起方页面继续咨询（按 AI 额度计费）。')
+    expect(t.gift).toBe('成为发起方赠送 1,000 学分，企业认证后再赠送 5,000 学分')
+    expect(t.notice).toBe('对话内容会发给 AI 服务处理，并由平台保存，供改进服务；请勿输入个人信息。')
+    expect([t.noticeLink, t.privacyLink]).toEqual(['AI 使用说明', '隐私政策'])
+    expect(t.home.intro.replace('{n}', '5')).toBe('我会问你 5 个问题，然后给你一份方案。')
+    expect(t.home.noSignUp).toBe('不用注册。')
+    expect(t.areas).toEqual({ QUIZ: '知识问答', PUBLICATION: '发布', REWARD: '奖励', SKILLS: '技能树与成就', AUDIENCE: '受众' })
+  })
+
+  it('writes the Japanese as the site does (12-19): no space between a number and kana or kanji, 対象者 not オーディエンス', () => {
+    const t = texts('ja')
+    const strings: string[] = []
+    const walk = (v: unknown) => {
+      if (typeof v === 'string') strings.push(v)
+      else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+    }
+    walk({ ...t, paths: undefined, cases: undefined })
+    const kana = '[\\u3040-\\u30ff\\u4e00-\\u9fff]'
+    const spaced = new RegExp(`([0-9}]) (?=${kana})|(${kana}) (?=[0-9{])`)
+    expect(strings.filter((text) => spaced.test(text))).toEqual([])
+    expect(strings.filter((text) => text.includes('オーディエンス'))).toEqual([])
+    expect(t.plan.feesLink).toBe('料金について')
+    expect(t.gift).toBe('主催者になると1,000クドス、法人認証のあとさらに5,000クドスを付与')
+    expect(t.areas.AUDIENCE).toBe('対象者')
+    expect(texts('en').plan.feesLink).toBe('About fees')
+    expect(texts('en').gift).toContain('5,000')
+  })
+
+  it('links the plan to this site\'s pages and names only the cases page\'s cases (the AI\'s list)', () => {
+    for (const language of LANGUAGES) {
+      const t = texts(language)
+      expect(t.paths).toEqual({
+        cases: pagePath(language, 'cases', base), pricing: pagePath(language, 'pricing', base),
+        become: `${pagePath(language, 'sponsors', base)}#become`, aiNotice: pagePath(language, 'legal-ai', base),
+        privacy: pagePath(language, 'legal-privacy', base),
+      })
+      const here = dirname(fileURLToPath(import.meta.url))
+      const sent = JSON.parse(readFileSync(resolve(here, `../../../backend/quizbuks/src/main/resources/quizbuks/consult/cases.${language}.json`), 'utf8')) as { cases: { name: string; learn: string; get: string }[] }[]
+      const all = sent.flatMap((g) => g.cases)
+      expect(all.length).toBe(Object.keys(t.cases).length)
+      for (const c of all) expect(t.cases[c.name], c.name).toEqual([expect.any(String), c.learn, c.get])
+      const cases = render(language, 'cases')
+      for (const [group] of Object.values(t.cases) as string[][]) expect(cases).toContain(`id="${group}"`)
     }
   })
 })

@@ -49,7 +49,9 @@ function home(ctx) {
   const s1 = hero({ title: h.title, titleCls: 'one', leadHtml,
     btns: buttons(button(h.become, path(ctx, 'sponsors', '#become')), button(h.cases, path(ctx, 'cases'), { kind: 's' })),
     visual })
-  const ai = '<section class="sec t-white ai-home" data-ai-home hidden></section>'
+  // B11 (board Ai): the consultation's own section; site.js fills its card and shows it when the platform has it open.
+  const a = c.ai.home
+  const ai = `<section class="sec t-white ai-home" data-ai-home hidden><div class="in">${split(headBlock(a.title, fill(a.text, ctx)), '<div class="card ai-card" data-ai-card></div>')}</div></section>`
   const s2 = intro(ctx)
   const t = h.compare
   const table = `<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">${esc(t.corner)}</span></th><th scope="col">${esc(t.cols[0])}</th><th scope="col" class="us">${esc(fill(t.cols[1], ctx))}</th></tr></thead><tbody>${t.rows.map(([a, b, d]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td class="us">${esc(d)}</td></tr>`).join('')}</tbody></table></div>`

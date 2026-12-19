@@ -62,6 +62,7 @@ class BanCoverageTest extends PlayItSupport {
         Map.entry("QB_MY_CERTIFICATIONS", READ_ONLY),
         Map.entry("QB_REFERRAL_VIEW", READ_ONLY),
         Map.entry("QB_ATTEMPT_RESULT", READ_ONLY),
+        Map.entry("QB_AI_CONSULT_VISITOR_BECAME_SPONSOR", "只把同一浏览器匿名咨询的几轮标为「后来成为发起方」（B12 的 ✓），不影响他人；被封禁的发起方也确实成为过发起方"),
         Map.entry("QB_BLOCK_ADD", "本人的屏蔽清单，不影响他人"),
         Map.entry("QB_BLOCK_REMOVE", "本人的屏蔽清单，不影响他人"),
         Map.entry("QB_MESSAGE_MARK", "本人收件箱的已读，不影响他人"),

@@ -1,6 +1,6 @@
 // The one layout of the business site (board B7 of the prototype): the header, the footer with the site's only
-// language switch, the closing action band and the slot of the AI consultation (B11, mounted by its own package;
-// hidden until then). The bodies of the pages are in pages.mjs. No inline scripts: the platform's content security
+// language switch, the closing action band and the AI consultation (B11: its texts as JSON data for site.js, which
+// shows its button and drawer only when the platform says the consultation is open). The bodies of the pages are in pages.mjs. No inline scripts: the platform's content security
 // policy allows scripts from this origin only (inline style attributes are allowed and used by the product pictures).
 
 import { BRAND, BRAND_SOCIAL_IMAGE, brandIcons } from '../brand.mjs'
@@ -98,6 +98,36 @@ export function actionBand(band) {
 </section>`
 }
 
+/**
+ * B11: the AI consultation's words in the page's language (the brand filled in), the addresses its plan links to and
+ * the cases its plan names (the cases page's own: title → group, what one learns, what one gets), as JSON data that
+ * site.js reads; never run (the content security policy allows no inline script).
+ */
+export function aiTexts(ctx) {
+  const { language, content, base } = ctx
+  const brand = BRAND.names[language]
+  const filled = (value) => typeof value === 'string' ? value.replaceAll('{brand}', brand)
+    : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, filled(v)]))
+  const cases = {}
+  for (const group of content.cases.groups) {
+    for (const [title, learn, get] of group.items) cases[title] = [group.id, learn, get]
+  }
+  return {
+    ...filled(content.ai),
+    paths: {
+      cases: pagePath(language, 'cases', base), pricing: pagePath(language, 'pricing', base),
+      become: `${pagePath(language, 'sponsors', base)}#become`, aiNotice: pagePath(language, 'legal-ai', base),
+      privacy: pagePath(language, 'legal-privacy', base),
+    },
+    cases,
+  }
+}
+
+function aiSlot(ctx) {
+  const json = JSON.stringify(aiTexts(ctx)).replace(/</g, '\\u003c')
+  return `<div class="ai-slot" data-ai-slot hidden><script type="application/json" data-ai-texts>${json}</script></div>`
+}
+
 export function renderPage(ctx) {
   const { language, page, content, base, assets } = ctx
   const siteUrl = (ctx.siteUrl ?? '').replace(/\/$/, '')
@@ -139,7 +169,7 @@ ${body.main}
     </main>
     ${actionBand(body.band)}
     ${footer(ctx)}
-    <div class="ai-slot" data-ai-slot hidden></div>
+    ${aiSlot(ctx)}
   </body>
 </html>
 `

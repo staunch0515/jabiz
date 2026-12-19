@@ -171,14 +171,14 @@ public final class ClaudeStub {
         if (body.contains("must_plan: true")) {
             return chinese
                 ? "{\"kind\":\"PLAN\",\"text\":\"看了你现在的数据，方案在这里：\",\"not_available\":\"\",\"options\":[],"
-                    + "\"cases\":[\"等待的时间\",\"难懂的好产品\",\"体验树与路径\"],\"steps\":["
+                    + "\"cases\":[\"茶与农产品\",\"茶客层级\"],\"steps\":["
                     + "{\"area\":\"PUBLICATION\",\"text\":\"开下一期，下个月 1 日开始；奖励照旧到店兑换。\"},"
                     + "{\"area\":\"QUIZ\",\"text\":\"把新品做成一份：一段视频加 3 题。\"},"
                     + "{\"area\":\"SKILLS\",\"text\":\"挂到已有的图上，只对点亮第一层的人开放。\"},"
                     + "{\"area\":\"AUDIENCE\",\"text\":\"店附近的地区。\"}],"
                     + "\"industry\":\"茶叶\",\"pain\":\"来店的人少\",\"summary\":\"想让更多人来店里；给了到店的方案。\"}"
                 : "{\"kind\":\"PLAN\",\"text\":\"Here is the plan:\",\"not_available\":\"\",\"options\":[],"
-                    + "\"cases\":[\"Waiting time\"],\"steps\":[{\"area\":\"PUBLICATION\",\"text\":\"Run the next round.\"},"
+                    + "\"cases\":[\"Tea and farm produce\"],\"steps\":[{\"area\":\"PUBLICATION\",\"text\":\"Run the next round.\"},"
                     + "{\"area\":\"QUIZ\",\"text\":\"A video and 3 questions.\"}],"
                     + "\"industry\":\"Tea\",\"pain\":\"Few visitors\",\"summary\":\"Wants more visitors.\"}";
         }

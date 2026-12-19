@@ -98,6 +98,12 @@ jabiz:
       "[QB_AI_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       "[QB_AI_PUBLICATION_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       "[QB_SITE_PROFILE_QUOTE]": { per-user: 300, period: 1h }
+      # B11: the business site's visitors (decision D100: per address and per instance, required). Answers cost the
+      # platform money: twenty an hour from an address is four rounds of five; the day's total of all visitors is the
+      # controlled qb.ai.consult.visitor-daily. Reading is the drawer's while the AI answers (every 2.5 s, a few
+      # minutes), and on opening it.
+      "[QB_AI_CONSULT_VISITOR_ASK]": { per-address: 20, per-instance: 2000, period: 1h }
+      "[QB_AI_CONSULT_VISITOR_READ]": { per-address: 1800, per-instance: 60000, period: 1h }
       "[QB_AI_SKILL_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       # #707 review M1: the AI credit's standing, read once on entering the home (only with the fee on and low-amount set)
       # and by the AI credit page.
@@ -372,6 +378,10 @@ jabiz:
   # the App's and the sponsor console's help and legal pages then show their error.
   public:
     enabled: ${JABIZ_PUBLIC_ENABLED:true}
+    # B11: the business site's AI consultation is the one process visitors run (decision D100; the processes declare
+    # publicVisitor(), each limited in rate-limits above). Its answers wait for qb.ai.consult.enabled too.
+    visitor-processes:
+      enabled: ${JABIZ_PUBLIC_VISITOR_PROCESSES_ENABLED:true}
   i18n:
     # Error messages in English when Accept-Language names none of the application's languages.
     default-locale: en
