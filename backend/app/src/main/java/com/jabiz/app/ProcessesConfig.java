@@ -18,4 +18,9 @@ class ProcessesConfig {
     ProcessDefinition<TodoCompletion.Input, TodoCompletion.Output, ProcessContext> todoCompleteProcess() {
         return TodoCompletion.DEFINITION;
     }
+
+    @Bean
+    ProcessDefinition<PublicShippingQuote.Input, PublicShippingQuote.Output, ProcessContext> publicShippingQuoteProcess() {
+        return PublicShippingQuote.DEFINITION;
+    }
 }

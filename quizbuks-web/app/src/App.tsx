@@ -500,6 +500,8 @@ function EntryPages({ children }: { children: ReactNode }) {
       compactPhone
       // Q122b (boards ㉞ ㉞c ㉞e): the fields' names above them, as on every entry page.
       fieldLabels="above"
+      // 需求方 2026-12-19: a field's error comes into a line kept for it, so nothing under the field moves (17zz63).
+      fieldMessages="reserved"
       mark={<BrandMark className="size-full" />}
       brand={t('brand')}
       notices={notices}

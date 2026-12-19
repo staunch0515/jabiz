@@ -39,7 +39,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
    热门的命名锁在流程上以 `admission(族, 输入 -> 键)` 声明取锁前的排队（族名与键同该流程最外层 `HoldLock` 的名称，由同一辅助方法生成；06 §4.2、决策 D45），正确性仍由 `HoldLock` 保证；
    子流程从不排队；过载即 503 `PROCESS_BUSY`。流程入口的限流只在 `jabiz.process.rate-limits` 配置，不在业务代码中自己计数。
    不经流程接口的流程按用途声明（06 §8、决策 D41）：事件消费、定时任务、回调用 `internal()`（只由系统身份运行），平台入口自己运行的用 `entryOnly()`，只作子流程的用 `subProcessOnly()`，
-   另一个平台转发并签名的访客请求（商店的店面经 `/apps/...`）用 `appProxy(代理)`（只经 `/api/proxy/{代理}/{流程}`，调用者是 `AppProxyCaller`，按 `per-tenant` / `per-visitor` 限流，正文不签名、当作不可信输入，10 §15.13、决策 D60）；依赖声明，由平台检查（步骤中对系统身份的检查只是已有处的多余的第二道防线，不再新加）。
+   另一个平台转发并签名的访客请求（商店的店面经 `/apps/...`）用 `appProxy(代理)`（只经 `/api/proxy/{代理}/{流程}`，调用者是 `AppProxyCaller`，按 `per-tenant` / `per-visitor` 限流，正文不签名、当作不可信输入，10 §15.13、决策 D60）；应用自己的公开页面上未登录的访客做的事用 `publicVisitor()`（只经 `POST /api/public/processes/{流程}`，调用者是 `PublicVisitorCaller`、操作人 `public-visitor`，须在 `jabiz.process.rate-limits` 同时声明 `per-address` 与 `per-instance`、不按人，另需开关 `jabiz.public.visitor-processes.enabled`，不收幂等键，前端 `runPublicProcess`，15 §11、决策 D100）；依赖声明，由平台检查（步骤中对系统身份的检查只是已有处的多余的第二道防线，不再新加）。
 4. 业务模块（`app` 及以后的业务模块）**禁止引用 `reactor.*`**。以上规则由 ArchUnit 测试强制执行。
 5. 请求路径上禁止阻塞调用；测试环境启用 BlockHound 检测。
 
@@ -84,7 +84,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
 - **敏感信息**：密码、令牌等字段在 `toString()`、日志、`op_process.input_summary` 中必须遮蔽。实体字段用 `f.sensitive()`
   （读接口不返回、数据视图 API 不接受写入，只有专用流程能写）；流程输入输出 record 的秘密组件标 `@Sensitive` 并在 `toString()` 中遮蔽（见 10 §6）。
 - **安全**（见 10 与决策 D12）：`/api/**` 默认要求认证（Bearer 访问令牌）；新的入口必须按元数据声明的权限码检查（`Permissions`），
-  未声明即拒绝。例外只有公开只读接口 `/api/public/**`（见下条）、入站 Webhook `/api/inbound/**`（必须验签，D37）与登录、注册等认证接口。密码只用 BCrypt，且在 `BlockingStep` 中计算。访问令牌签名密钥只来自环境变量 `JABIZ_JWT_SECRET`。
+  未声明即拒绝。例外只有公开接口 `/api/public/**`（只读，另有公开计数器与匿名访客流程，见下条）、入站 Webhook `/api/inbound/**`（必须验签，D37）与登录、注册等认证接口。密码只用 BCrypt，且在 `BlockingStep` 中计算。访问令牌签名密钥只来自环境变量 `JABIZ_JWT_SECRET`。
   登录类接口限流（地址 + 名字、地址、IPv6 站点、实例）、口令哈希有并发上限（`jabiz.security.sign-in.rate-limit.*`、`jabiz.security.password-hashing.*`，10 §4.1–§4.2、决策 D47），由平台在入口处做，不另写；客户端地址只经 `jabiz.security.trusted-proxies`，不用 `server.forward-headers-strategy`。
   按客户端地址的国家只经 `ClientCountry`（本地地址库 `jabiz.geoip.database`，流程中用步骤 `LoadClientCountry.into(键)`，页面用 `GET /api/client/region` / `clientRegion()`；
   结果不保存、不进 `input_summary` 与观测标签，10 §18、决策 D74），不自己读转发头或调用外部的地理位置服务。
@@ -142,7 +142,7 @@ jabiz 是一个**元数据驱动的业务应用平台**：开发者声明实体�
   模板渲染时投影到白名单；公开模板头部写 `access: public`（代替 `permissions`），`datasets` 必须指向公开视图。文件是否公开由公开行的白名单文件字段推导，
   不设标记；需要立即撤下时在流程的提交后步骤 `FileAccess.invalidate(...)`。公开读取不写操作记录。
   匿名访客的浏览与点击只经公开计数器（`PublicCounter` Bean，键来自公开视图的白名单字段，`owner(字段)` 记下键的所有人供应用按读者限定，所有人是用户账号时加 `ownerIsUser()`，删除账号时计数随之删除；前端 `countPublic`；`POST /api/public/counters/{计数器}/{键}`，
-  每访客每天一次、只在内存中去重、按日聚合到 `sys_public_counter_day`，15 §10、决策 D65），不自写匿名写入的接口或逐次记录访问。
+  每访客每天一次、只在内存中去重、按日聚合到 `sys_public_counter_day`，15 §10、决策 D65），不自写匿名写入的接口或逐次记录访问。匿名访客要做的其他写操作只经 `publicVisitor()` 流程（`POST /api/public/processes/{流程}`，见第 3 节、15 §11、决策 D100）。
 - **首发配置**（见 23 与 17zz23）：全新系统（从未有过用户）的初始化只经 `JABIZ_FIRST_LAUNCH_CONFIG` 与应用的 `FirstLaunchHandler`（core，同步：校验与步骤计划；步骤是现有流程，由平台以 `FIRST_LAUNCH_STEP` 逐个运行，请求编号 `first-launch-<运行>-<步骤>`），
   不另写启动时初始化数据的代码；首发配置不含秘密，与引导管理员（`JABIZ_BOOTSTRAP_ADMIN_USER`）、`protected-grants.always` 互斥；内容阶段完成之前对外 503 `FIRST_LAUNCH_IN_PROGRESS`；
   内容阶段出错即记录并退出，不续做：修改后清空数据库与文件目录重来。

@@ -1,6 +1,6 @@
 import { isProblem, useAuth } from '@jabiz/client'
 import { AUTH_NAMESPACE } from '@jabiz/ui'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QB } from './messages'
 
@@ -38,5 +38,12 @@ export function NoPasswordHint({ forgotKey }: { forgotKey: 'continue.forgotPassw
   const { t } = useTranslation(QB)
   const { t: tAuth } = useTranslation(AUTH_NAMESPACE)
   const forgot = tAuth(forgotKey).replace(/[?？]$/, '')
-  return <span data-qb="no-password-hint" data-testid="signin-no-password-hint">{t('noPasswordHint', { forgot })}</span>
+  const ref = useRef<HTMLSpanElement>(null)
+  // Shown under 「登录」 after a refusal (no jumping, 需求方 2026-12-19): on a phone that is at the screen's foot, so the
+  // refusal and this sentence are brought into view — the least scrolling that shows them (a scroll, not a jump).
+  useEffect(() => {
+    const block = ref.current?.closest('[data-testid="sign-in-above"]') ?? ref.current
+    block?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
+  return <span ref={ref} data-qb="no-password-hint" data-testid="signin-no-password-hint">{t('noPasswordHint', { forgot })}</span>
 }
