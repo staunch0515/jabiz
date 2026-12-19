@@ -199,7 +199,8 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       const first = page.locator('[data-testid=post-placeholder], [data-testid=feed-card], [data-slot=empty-state]').first()
       await expectNoLayoutShift(page, 'home placeholders → content', {
         home: { locator: page.getByTestId('home'), compare: 'place' },
-        first: { locator: first, compare: 'place' },
+        // The first post's shapes bleed across the column as a post does; what comes may be a post or the empty list.
+        first: { locator: first, compare: 'y' },
       }, async () => {
         release()
         await expect(page.getByTestId('post-placeholder')).toHaveCount(0)

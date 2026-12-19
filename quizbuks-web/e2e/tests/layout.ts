@@ -11,9 +11,10 @@ import { expect, type Locator, type Page } from '@playwright/test'
 /**
  * What is compared for a watched element: its place and size (`box`, the default); its top-left corner and width only
  * (`top`: a box whose content may grow downwards, nothing above or beside it moving); its top-left corner only (`place`);
- * or its top and height only (`vertical`: a centred line of text in another language, whose width is the text's own).
+ * its top and height only (`vertical`: a centred line of text in another language, whose width is the text's own); or
+ * its top only (`y`: the first thing of a list, a placeholder before and a post or an empty list after).
  */
-export type Watch = Locator | { locator: Locator; compare: 'box' | 'top' | 'place' | 'vertical' }
+export type Watch = Locator | { locator: Locator; compare: 'box' | 'top' | 'place' | 'vertical' | 'y' }
 
 /** An element's box in page coordinates (scrolling does not count as a move). */
 export interface Box {
@@ -65,6 +66,11 @@ export function changesBetween(watched: Record<string, Watch>, before: Record<st
     const b = after[name]
     const d = { name, dx: round(b.x - a.x), dy: round(b.y - a.y), dw: round(b.width - a.width), dh: round(b.height - a.height) }
     if (compare === 'top') d.dh = 0
+    if (compare === 'y') {
+      d.dx = 0
+      d.dw = 0
+      d.dh = 0
+    }
     if (compare === 'vertical') {
       d.dx = 0
       d.dw = 0

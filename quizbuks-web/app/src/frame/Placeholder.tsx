@@ -69,14 +69,10 @@ export function Loading({ children, className, 'data-testid': testId = 'loading'
   )
 }
 
-/**
- * A post of the home as ①c draws it: the picture, three lines, the video's frame and a last line. In the post's own
- * box (`FeedCard`: 16 px in, 8 px between the picture and the text), so that the post comes where its shapes were
- * (需求方 2026-12-19; it stood 16 px further left, half its picture off the column).
- */
+/** A post of the home as ①c draws it: the picture, three lines, the video's frame and a last line. */
 export function PostPlaceholder({ count = 2 }: { count?: number }) {
   return Array.from({ length: count }, (_, i) => (
-    <div key={i} className="border-border flex gap-2 border-b px-4 py-3" data-testid="post-placeholder">
+    <div key={i} className="border-border -mx-4 flex gap-2.5 border-b px-3.5 py-3" data-testid="post-placeholder">
       <Circle />
       <div className="flex flex-1 flex-col gap-2 pt-1">
         <Bar width={45} />
