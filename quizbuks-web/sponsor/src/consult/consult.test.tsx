@@ -126,6 +126,8 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     const calls = server()
     wrap()
     expect(await screen.findByTestId('consult-open')).toHaveTextContent('AI 咨询')
+    // Below 1440 px only the sparkle shows; the name stays for screen readers (CI's fonts wrapped the header).
+    expect(screen.getByRole('button', { name: 'AI 咨询' })).toHaveAttribute('title', 'AI 咨询')
     const { user, drawer } = await openDrawer()
     // Board SAI: while open the header's button shows as chosen; the drawer has its own round ×.
     expect(screen.getByTestId('consult-open')).toHaveAttribute('aria-expanded', 'true')

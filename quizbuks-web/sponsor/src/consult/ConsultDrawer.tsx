@@ -74,13 +74,15 @@ export function ConsultEntry({ sponsorName }: { sponsorName?: string | null }) {
   return (
     <>
       {/* Board SAI: the sparkle and 「AI 咨询」; while the drawer is open the button shows as chosen (green). */}
+      {/* Below 1440 px only the sparkle (its name for screen readers and as a title): with the words, the header's
+          areas wrapped to a second line at 1280 px in wider fonts (CI's), and the taller header covered the page. */}
       <Button type="button" variant="outline" aria-expanded={open}
-        className={cn('text-[0.9375rem]', mobile ? 'size-[38px]' : 'h-10 gap-1.5 px-3.5',
+        className={cn('text-[0.9375rem]', mobile ? 'size-[38px]' : 'h-10 gap-1.5 px-2.5 min-[1440px]:px-3.5',
           open && 'border-primary bg-qb-desk-choice text-primary hover:bg-qb-desk-choice hover:text-primary')}
-        size={mobile ? 'icon' : 'default'} aria-label={mobile ? t('consult.open') : undefined}
+        size={mobile ? 'icon' : 'default'} aria-label={t('consult.open')} title={t('consult.open')}
         data-testid="consult-open" onClick={() => setOpen(true)}>
         <AiSparkle className="size-4" />
-        {!mobile && t('consult.open')}
+        {!mobile && <span aria-hidden className="hidden min-[1440px]:inline">{t('consult.open')}</span>}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         {/* Wide: under the page's header, which stays in view (board SAI, desk.css); a phone: the whole screen (SAI-m). */}
