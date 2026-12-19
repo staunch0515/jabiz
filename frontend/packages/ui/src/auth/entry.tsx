@@ -317,7 +317,7 @@ export function EntryLayout(props: EntryLayoutProps) {
           <section data-slot="entry-panel" aria-label={t('entry.about')}
             // One screen high and kept in view on a wide screen (phase 17zz63): a card taller than the screen does not
             // stretch the column, so its sentence stays where it is whatever the card holds.
-            className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:overflow-y-auto lg:px-14 lg:py-10',
+            className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:overflow-y-auto lg:px-14 lg:pt-10 lg:pb-8',
               'bg-[var(--entry-panel,var(--primary))] text-[var(--entry-panel-foreground,var(--primary-foreground))]')}>
             <div data-slot="entry-strip-top" className="flex min-w-0 items-start gap-2">
               {intro
@@ -330,7 +330,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             {intro && (
               // From a fixed place near the top, not centred (17zz63): the sign-up's own block under the points does not
               // move the sentence.
-              <div className="flex flex-col gap-5 lg:max-w-[520px] lg:pt-[max(0px,calc(50vh-12rem))]">
+              <div className="flex flex-col gap-5 lg:max-w-[520px] lg:pt-[max(0px,calc(50vh-13.5rem))]">
                 <h1 data-slot="entry-intro-sentence"
                   className="text-lg leading-snug font-extrabold lg:text-[2.5rem] lg:leading-tight">
                   {intro.sentence}
