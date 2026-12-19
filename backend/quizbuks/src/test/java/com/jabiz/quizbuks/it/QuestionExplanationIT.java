@@ -32,16 +32,16 @@ class QuestionExplanationIT extends PlayItSupport {
         run("QB_QUIZ_SAVE", token, body("quizId", quizId, "title", "Explained", "timeLimitSec", 300,
             "shuffleQuestions", false));
         String first = String.valueOf(run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem",
-            "Capital of France?", "points", 2, "explanation", "Paris has been the **capital** since 987.",
+            "Capital of France?", "points", 2, "explanation", "Paris has been the **capital** since Hugues Capet.",
             "options", List.of(body("text", "Paris", "correct", true), body("text", "Lyon")))).get("itemId"));
         run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of Japan?", "points", 3,
             "options", List.of(body("text", "Tokyo", "correct", true), body("text", "Osaka"))));
-        assertThat(explanationOf(first)).isEqualTo("Paris has been the **capital** since 987.");
+        assertThat(explanationOf(first)).isEqualTo("Paris has been the **capital** since Hugues Capet.");
 
         // Saved again without it: left as it was. Too long: refused at its field.
         run("QB_QUESTION_SAVE", token, body("quizId", quizId, "questionId", first, "stem", "Capital of France?",
             "points", 2));
-        assertThat(explanationOf(first)).isEqualTo("Paris has been the **capital** since 987.");
+        assertThat(explanationOf(first)).isEqualTo("Paris has been the **capital** since Hugues Capet.");
         assertThat(json.writeValueAsString(refused("QB_QUESTION_SAVE", token, body("quizId", quizId, "questionId",
             first, "stem", "Capital of France?", "points", 2, "explanation", "x".repeat(2_001)), 400)))
             .contains("explanation");
@@ -51,7 +51,7 @@ class QuestionExplanationIT extends PlayItSupport {
             "SELECT content FROM qb_quiz_version_version WHERE version_id = ?::uuid", versionId).getFirst()
             .get("content"));
         assertThat(snapshot.questions()).extracting(QuizSnapshot.Question::explanation)
-            .containsExactly("Paris has been the **capital** since 987.", null);
+            .containsExactly("Paris has been the **capital** since Hugues Capet.", null);
 
         Instant now = clock.instant();
         Map<String, Object> save = complete(versionId, "Explained", now, now.plus(Duration.ofDays(7)));
@@ -63,23 +63,23 @@ class QuestionExplanationIT extends PlayItSupport {
         Map<String, Object> started = start(taker, publicationId);
         String attemptId = (String) started.get("attemptId");
         // While answering: not in the questions, not in the result read early.
-        assertThat(json.writeValueAsString(started)).doesNotContain("explanation").doesNotContain("987");
+        assertThat(json.writeValueAsString(started)).doesNotContain("explanation").doesNotContain("Capet");
         Map<String, Object> early = run(AttemptResults.RESULT, taker, body("attemptId", attemptId));
-        assertThat(json.writeValueAsString(early)).doesNotContain("987");
+        assertThat(json.writeValueAsString(early)).doesNotContain("Capet");
 
         Map<String, Object> submitted = submit(taker, attemptId, answers(false, true));
-        assertThat(json.writeValueAsString(submitted)).doesNotContain("987");
+        assertThat(json.writeValueAsString(submitted)).doesNotContain("Capet");
         Map<String, Object> result = run(AttemptResults.RESULT, taker, body("attemptId", attemptId));
         List<Map<String, Object>> rows = (List<Map<String, Object>>) result.get("result");
         assertThat(rows).extracting(row -> row.get("explanation"))
-            .containsExactly("Paris has been the **capital** since 987.", null);
+            .containsExactly("Paris has been the **capital** since Hugues Capet.", null);
 
         // Cleared with an empty one; the version keeps what it froze.
         run("QB_QUESTION_SAVE", token, body("quizId", quizId, "questionId", first, "stem", "Capital of France?",
             "points", 2, "explanation", ""));
         assertThat(explanationOf(first)).isNull();
         assertThat(rows(run(AttemptResults.RESULT, taker, body("attemptId", attemptId)))).first()
-            .satisfies(row -> assertThat(row.get("explanation")).isEqualTo("Paris has been the **capital** since 987."));
+            .satisfies(row -> assertThat(row.get("explanation")).isEqualTo("Paris has been the **capital** since Hugues Capet."));
     }
 
     @SuppressWarnings("unchecked")

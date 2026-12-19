@@ -42,16 +42,21 @@ b, strong { font-weight: 700; color: var(--b-ink); }
 .b { font-size: 16px; line-height: 1.7; color: var(--b-body); max-width: 36em; }
 .n { font-size: 14px; line-height: 1.6; color: var(--b-note); }
 .d em, .h em { font-style: normal; color: var(--b-pri); }
-/* B1's one-line headline (「广告就是知识」): 88 / 52, kept on one line in Chinese and Japanese. */
+/* B1's one-line headline (「广告也是知识」): 88 / 52, kept on one line in Chinese and Japanese. */
 .d.one { font-size: 88px; line-height: 1.1; }
 html:lang(zh) .d.one, html:lang(ja) .d.one { white-space: nowrap; }
-/* The Japanese line is a character longer (広告は知識になる): it shrinks to its column instead of being cut. */
+/* The Japanese line is a character longer (広告も知識になる): it shrinks to its column instead of being cut. */
 html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 8.6)); }
 @media (max-width: 1023px) { html:lang(ja) .d.one { font-size: min(88px, calc((100vw - 48px) / 8.3)); } }
+/* English breaks after "Ads are"; "knowledge too" stays together and shrinks to its column, so "too" is never alone. */
+html:lang(en) .d.one em { white-space: nowrap; }
+html:lang(en) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 7.3)); }
+@media (max-width: 1023px) { html:lang(en) .d.one { font-size: min(88px, calc((100vw - 48px) / 7.3)); } }
 @media (max-width: 767px) {
   .d { font-size: 40px; }
   .d.one { font-size: 52px; }
   html:lang(ja) .d.one { font-size: min(52px, calc((100vw - 48px) / 8.3)); }
+  html:lang(en) .d.one { font-size: min(52px, calc((100vw - 48px) / 7.3)); }
   .h { font-size: 28px; }
   .h3 { font-size: 18px; }
   .lead { font-size: 17px; }
@@ -118,6 +123,10 @@ html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 
 a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri); }
 .card.gold:hover { border-top-color: var(--b-gold); }
 .ct { display: flex; align-items: center; gap: 16px; }
+/* B1's use cards: the icon above the title (12-19); the title at most two balanced lines. */
+.card.use { gap: 12px; }
+.card.use .h3 { text-wrap: balance; overflow-wrap: anywhere; }
+.card.use .n { margin-top: auto; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--b-gold-bg); color: var(--b-gold-text); border: 1px solid #ecd08a; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .chip svg { width: 16px; height: 16px; }
 .chip.solid { background: var(--b-gold); color: #3d2a00; border-color: var(--b-gold); }
@@ -158,6 +167,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .drawer-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 0; margin-top: 8px; border-top: 1px solid var(--b-line); }
 .drawer-signin .btns { flex-wrap: nowrap; }
 @media (max-width: 1349px) { .bar { padding: 0 24px; gap: 20px; } .links { gap: 20px; } .brand { margin-right: 12px; } }
+/* 1024–1279: seven sections and the sign-in in one row in every language, also with wider fallback fonts (en "Skills & achievements"). */
+@media (max-width: 1279px) { .bar { gap: 12px; } .links { gap: 12px; } .brand { margin-right: 4px; } .nv { font-size: 15px; } }
 @media (max-width: 1023px) {
   .bar { height: 64px; justify-content: space-between; }
   .links, .signin { display: none; }
@@ -216,10 +227,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .cmp-cards .us dt { color: var(--b-pri); font-weight: 700; }
 .cmp-cards .us dd { color: var(--b-ink); font-weight: 700; }
 @media (max-width: 767px) { .flow .fp { display: none; } .gift .gift-row b { font-size: 18px; } .gift .gift-row .b { width: 88px; } }
-.fpic { height: 220px; border-radius: 20px; background: var(--b-mint); overflow: hidden; display: flex; justify-content: center; align-items: flex-end; padding-top: 24px; }
-.fpic.top { align-items: flex-start; }
-.fshot { width: 340px; height: 196px; overflow: hidden; border-radius: 12px 12px 0 0; box-shadow: var(--b-sh-float); flex: none; }
-.fshot > div { width: 620px; transform: scale(.55); transform-origin: 0 0; }
+/* B1's "how": three pictures of one height, each whole (the phones not cropped; step 1 is the AI card at its size). */
+.fpic { height: 360px; border-radius: 16px; background: var(--b-mint); overflow: hidden; display: flex; justify-content: center; align-items: center; }
 .t-warm .fpic { background: #edf4f0; }
 .card.link .b { flex: 1; }
 .strip { display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
@@ -362,7 +371,6 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .band-b { margin-top: 16px; }
 .band-deco { position: relative; flex: none; }
 .band-deco .mk { filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .4)); }
-.band-chip { position: absolute; left: -80px; bottom: -8px; }
 @media (max-width: 767px) { .band { padding: 64px 0; } .band-deco { display: none; } }
 
 /* ---------------------------------------------------------------- the footer (B7) */
@@ -552,3 +560,61 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 .mk.mk.mk.mk :is(b, strong, h1, h2, h3, h4, p, span, i) { color: inherit; }
 /* B6's steps on the deep section: white tiles (canvas Partners). */
 .flow.white .tile { background: #fff; color: var(--b-pri); }
+
+/* ---------------------------------------------------------------- B13 /compare/ (12-19) */
+.st-8 { gap: 8px; }
+.card.row-link { flex-direction: row; align-items: center; gap: 16px; padding: 20px 24px; }
+.card.row-link > .st { flex: 1; min-width: 0; }
+.card.row-link > svg { flex: none; color: var(--b-pri); }
+.dots { display: flex; flex-direction: column; gap: 8px; }
+.dots li { position: relative; padding-left: 16px; font-size: 15px; line-height: 1.65; color: var(--b-body); }
+.dots li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 999px; background: var(--b-note); }
+.certain { display: flex; align-items: center; gap: 16px; padding: 24px 28px; border-radius: 20px; background: var(--b-mint); border: 1px solid #cfe3dc; }
+.certain.white { background: #fff; border-color: var(--b-line); }
+.certain > span { min-width: 0; }
+.certain .b, .cost-notes .b, .card.row-link .b { max-width: none; }
+.certain b { font-size: 17px; line-height: 1.5; color: var(--b-ink); }
+.card.fmt { gap: 0; }
+.card.fmt .ct { margin-bottom: 12px; }
+.fr { display: flex; gap: 12px; font-size: 15px; line-height: 1.65; }
+.fr .flab { flex: none; width: 84px; font-size: 13px; line-height: 1.7; font-weight: 700; color: var(--b-note); }
+.frows .fr { padding: 12px 0; border-top: 1px solid var(--b-line); }
+.frows .fr:last-child > span:last-child { color: var(--b-ink); }
+.fpay { margin-top: 4px; border-radius: 14px; background: var(--b-mint); border: 1px solid #cfe3dc; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.fpay .fr { font-size: 14px; line-height: 1.6; }
+.fpay .fr .flab { font-size: 14px; }
+.fpay .us .flab, .fpay .us b { color: var(--b-pri); }
+.mx-wrap { border-radius: 20px; border: 1px solid var(--b-line); box-shadow: var(--b-sh-card); overflow-x: auto; background: #fff; }
+.mx { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1040px; font-size: 14px; line-height: 1.6; }
+.mx th, .mx td { text-align: left; vertical-align: top; padding: 14px 16px; border-top: 1px solid var(--b-line); color: var(--b-body); }
+.mx thead th { border-top: 0; font-weight: 700; color: var(--b-ink); }
+.mx tbody th { font-weight: 700; color: var(--b-ink); }
+.mx th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; width: 170px; }
+.mx .us th, .mx .us td { background: var(--b-mint); color: var(--b-ink); font-weight: 700; }
+.mx .us th { color: var(--b-pri); }
+.mx-qb { display: inline-flex; align-items: center; gap: 8px; }
+.mx.cost { min-width: 960px; }
+.mx.cost .us td { font-weight: 400; }
+.mx.cost .pri, .mx.cost .us td.pri { color: var(--b-pri); font-weight: 700; }
+.mx.cost td:nth-child(5) { font-weight: 700; color: var(--b-ink); }
+.mx.cost .us td.pri, .mx.cost thead .pri { color: var(--b-pri); }
+.est { align-self: flex-start; display: inline-flex; height: 28px; padding: 0 12px; align-items: center; border-radius: 999px; background: var(--b-gold-bg); color: var(--b-gold-text); border: 1px solid #ecd08a; font-size: 13px; font-weight: 700; }
+.cost-notes { gap: 20px; font-size: 14px; }
+.cost-notes .b { font-size: 14px; }
+.cost-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+.h4 { font-size: 16px; font-weight: 700; color: var(--b-ink); }
+.formula { display: block; padding: 10px 14px; border-radius: 10px; background: var(--b-mint); border: 1px solid #cfe3dc; color: var(--b-pri); font-size: 14px; white-space: normal; }
+.cost-notes .dots li { font-size: 14px; }
+.sources { display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.6; color: var(--b-body); }
+.sources a { color: var(--b-note); overflow-wrap: anywhere; }
+.disclaim { padding-top: 16px; border-top: 1px solid var(--b-line); font-size: 14px; line-height: 1.7; font-weight: 700; color: var(--b-ink); }
+.swipe { margin-bottom: -8px; }
+.terms { margin-top: -8px; }
+@media (max-width: 767px) {
+  .card.row-link { padding: 16px; }
+  .certain { padding: 20px; }
+  .frows .fr { flex-direction: column; gap: 2px; }
+  .frows .fr .flab { width: auto; }
+  .cost-cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .mx th:first-child { width: 120px; }
+}
