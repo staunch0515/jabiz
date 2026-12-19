@@ -48,6 +48,9 @@ html:lang(zh) .d.one, html:lang(ja) .d.one { white-space: nowrap; }
 /* The Japanese line is a character longer (広告は知識になる): it shrinks to its column instead of being cut. */
 html:lang(ja) .d.one { font-size: min(88px, calc((min(100vw, 1280px) - 144px) / 2 / 8.6)); }
 @media (max-width: 1023px) { html:lang(ja) .d.one { font-size: min(88px, calc((100vw - 48px) / 8.3)); } }
+/* A Japanese display title in a half column: its longest phrase (「クイズdeおトクの」, about 8.2 em) fits with room to
+   spare whatever the fonts (on Linux it was cut inside the phrase), so it shrinks with the column. */
+@media (min-width: 1024px) { html:lang(ja) .split .d:not(.one) { font-size: min(64px, calc((min(100vw, 1280px) - 144px) / 2 / 9.5)); } }
 @media (max-width: 767px) {
   .d { font-size: 40px; }
   .d.one { font-size: 52px; }
@@ -119,6 +122,9 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .card.gold:hover { border-top-color: var(--b-gold); }
 .ct { display: flex; align-items: center; gap: 16px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--b-gold-bg); color: var(--b-gold-text); border: 1px solid #ecd08a; font-size: 14px; font-weight: 700; white-space: nowrap; }
+/* A chip longer than its column (English on a 360 px phone with wider fonts) wraps rather than widening the page; one
+   that fits is drawn as before. */
+@media (max-width: 479px) { .chip { max-width: 100%; height: auto; min-height: 32px; padding-block: 4px; white-space: normal; border-radius: 16px; } }
 .chip svg { width: 16px; height: 16px; }
 .chip.solid { background: var(--b-gold); color: #3d2a00; border-color: var(--b-gold); }
 .bul { display: flex; flex-direction: column; gap: 12px; }
