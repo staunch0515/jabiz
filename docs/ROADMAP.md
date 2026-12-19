@@ -6295,6 +6295,21 @@ QuizBuks 的公开页（B11）要让未登录的访客向 AI 顾问问几个问�
 
 **17zz62 状态**：开发中（`1.3/phase-17zz62-public-visitor-process`）。
 
+### 17zz64 "账号已存在"页的登录链接带入口前缀
+
+来源：需求方 2026-12-19（QuizBuks 学者端 `/taker/`，日文）：用 Google 登录而邮箱已是以前用邮件登录的账号（`OIDC_ACCOUNT_EXISTS`，㉟k），点"给 地址 发登录链接"后显示"项目「to」的值不正确"，链接没有寄出。
+`OidcCallback` 把路由的返回路径（`/p/7`）原样作为 `to`，服务器（D54）只收入口 `app-path` 之内的路径（`/taker/p/7`）；示范的 `admin` 入口在 `/`，所以没有测出来。兼容的修复。
+
+| # | 内容 |
+|---|---|
+| 17zz64-1 | `@jabiz/ui` 的 `OidcCallback` 新增 `hrefOf`（同 `SignInForm`）：寄出登录链接的 `to`（及替换的 `requestLink` 收到的地址）为 `hrefOf(返回路径)`；记下的返回路径只取一次，重寄与"再试一次"沿用它（原先第二次落到 `fallbackPath`）；`start` 照旧收路由的路径 |
+| 17zz64-2 | 通用后台 `OidcCallbackPage`（`VITE_BASE=/admin/` 时）与示范门户（`/portal/`）传 `hrefOf` |
+| 17zz64-3 | 测试：`blocks.test.tsx`（`/portal/` 下寄出的 `to` 带前缀、被拒后重寄仍是同一路径）、`OidcCallbackPage.test.tsx`（`/admin` 基路径）；服务器一侧 `EmailLinkIT` 已断言门户入口拒收 `/p/1`、接受 `/portal/p/123`，不另加 |
+| 17zz64-4 | 查过的其他调用：`SignInForm`（邮件链接与 `EmailLinkForm` 已用 `hrefOf`）、`EmailLinkPanel`（`to` 取自链接、已在 `app-path` 之内）、`OidcButtons` / `LinkedIdentities` 的 `start`（返回路径只记在本标签页，不发给服务器）、`MailLinkPage` 与加入入口（不发送路径）；`to` 是接口中唯一由前端给出的返回路径（`EmailLinkRequest`） |
+| 17zz64-5 | 文档：12 §14、`docs/guide/app-spa.md` |
+
+**17zz64 状态**：开发中（`1.3/phase-17zz64-oidc-link-to`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
