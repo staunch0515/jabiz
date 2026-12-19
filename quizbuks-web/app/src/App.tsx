@@ -559,6 +559,8 @@ function Routes() {
   }
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath={HOME}
+      // The mailed link of ㉟k leads back under the entry's app-path (platform 17zz64).
+      hrefOf={navigation.hrefOf}
       onSignedIn={(to) => navigate(to, { replace: true })}
       onLinked={(to, linked) => {
         rememberLinked(linked)
