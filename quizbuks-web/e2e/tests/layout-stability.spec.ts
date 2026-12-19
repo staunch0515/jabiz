@@ -43,17 +43,36 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       await page.goto('/sponsor/login')
       const tabs = page.locator('[data-slot=entry-tabs]')
       await expect(tabs).toBeVisible()
+      const wide = viewport.width >= 1024
+      const footer = page.locator('[data-slot=entry-footer]')
       const watched = () => ({
-        card: formBox(page),
+        // On a wide screen the card is as high as its content (nothing in the flow under it, the footer at the foot of
+        // the column); on a phone it keeps the taller tab's height, so what is under it stays.
+        card: wide ? { locator: formBox(page), compare: 'top' as const } : formBox(page),
         tabs,
-        top: page.locator('[data-slot=entry-top]'),
+        language: page.getByTestId('entry-language'),
         brand: page.locator('[data-slot=entry-panel] [data-slot=entry-brand]'),
+        // The left column's heading keeps its place when sign-up adds its block under the points (S1a ⇄ S1b).
+        heading: page.locator('[data-slot=entry-intro-sentence]'),
+        footer,
       })
+      const withoutFooter = () => {
+        const { footer: _footer, ...rest } = watched()
+        return rest
+      }
+      // On a wide screen the footer is on the first screen with either tab (board S1a).
+      const footerOnFirstScreen = async (label: string) => {
+        if (!wide) return
+        const box = await footer.boundingBox()
+        expect.soft(box && box.y + box.height, `the footer on the first screen: ${label}`).toBeLessThanOrEqual(viewport.height)
+      }
+      await footerOnFirstScreen('sign-in')
       // The tabs: 登录 → 注册 → 登录.
       await expectNoLayoutShift(page, 'sponsor sign-in → sign-up', watched(), async () => {
         await tabs.getByRole('link').nth(1).click()
         await expect(page).toHaveURL(/\/sponsor\/signup/)
       })
+      await footerOnFirstScreen('sign-up')
       // Sign-up sent empty: each field's hint appears in the line kept for it.
       const signUp = page.locator('form').filter({ has: page.locator('input[type="password"]') }).first()
       await expectNoLayoutShift(page, 'sponsor sign-up empty', {
@@ -72,13 +91,21 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       const form = page.locator('form').filter({ has: name })
       await name.fill(email)
       await form.locator('input[type="password"]').fill('not-the-password-1')
+      const idleSubmit = await form.locator('button[type="submit"]').evaluate((b) => getComputedStyle(b).backgroundColor)
       // The refusal and its hint come under 「登录」 (S1a changed, 需求方 2026-12-19): the card only grows downwards.
       await expectNoLayoutShift(page, 'sponsor refused password', {
-        ...watched(), card: { locator: formBox(page), compare: 'top' }, name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
+        // On a phone the footer under the card follows it down (it is not on the first screen); on a wide screen it
+        // stays at the column's foot.
+        ...(wide ? watched() : withoutFooter()), card: { locator: formBox(page), compare: 'top' }, name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
       }, async () => {
         await form.locator('button[type="submit"]').click()
         await expect(page.locator('[role=alert]').first()).toBeVisible()
       })
+      // Once settled, 「登录」 looks as it did before the refusal (S1a-r: black, not the busy grey).
+      const submitColour = () => form.locator('button[type="submit"]').evaluate((b) => getComputedStyle(b).backgroundColor)
+      await expect(form.locator('button[type="submit"]')).toBeEnabled()
+      await page.mouse.move(1, 1)
+      await expect.poll(submitColour, { message: 'the idle 「登录」 after a refusal' }).toBe(idleSubmit)
       // The busy button keeps its width.
       await form.locator('input[type="password"]').fill(PASSWORD)
       let release!: () => void
@@ -97,11 +124,13 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         for (const key of Object.keys(window.localStorage)) if (key.startsWith('jabiz.session.')) window.localStorage.removeItem(key)
       })
       await page.goto('/sponsor/login')
-      // Languages: the card stays where it is.
+      // Languages: the control that was pressed stays where it is. On a phone it is in the dark strip's top row and the
+      // strip under it reflows in the new language (the result of the change, 2026-12-19); on a wide screen the card
+      // stays where it is too.
       for (const language of ['ja', 'en', 'zh'] as const) {
         await expectNoLayoutShift(page, `sponsor sign-in in ${language}`, {
-          card: { locator: formBox(page), compare: 'top' },
-          tabs: { locator: tabs, compare: 'top' },
+          language: page.getByTestId('entry-language'),
+          ...(wide ? { card: { locator: formBox(page), compare: 'top' as const }, tabs: { locator: tabs, compare: 'top' as const } } : {}),
         }, () => chooseLanguage(page, language))
       }
       // Sign-in → forgot the password → the mail sent.

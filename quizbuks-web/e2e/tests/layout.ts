@@ -50,7 +50,15 @@ export async function boxesOf(page: Page, watched: Record<string, Watch>): Promi
     await expect(locator, `${name} is on the page`).toBeAttached()
     boxes[name] = await locator.evaluate((element) => {
       const rect = element.getBoundingClientRect()
-      return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height }
+      // Places in the page's content, not on the screen: a scroll (the window's, or a column's that scrolls on its own)
+      // moves no element in it.
+      let x = rect.x + window.scrollX
+      let y = rect.y + window.scrollY
+      for (let parent = element.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement) {
+        x += parent.scrollLeft
+        y += parent.scrollTop
+      }
+      return { x, y, width: rect.width, height: rect.height }
     })
   }
   return boxes

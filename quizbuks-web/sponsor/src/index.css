@@ -74,36 +74,25 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 }
 
 /*
- * 需求方 2026-12-19: switching between 登录 and 注册 (S1a, S1b) changes neither the card's size nor anything around it.
- * The card of the tabs is as high as the taller of the two in each language (measured at 360–430 px and at 1280 px; the
- * sign-up form is the taller); the shorter one keeps the rest empty at its foot. A refusal (under 「登录」) may make it
- * taller still: it grows downwards. Checked by e2e layout-stability.spec.ts.
+ * 需求方 2026-12-19: switching between 登录 and 注册 moves nothing around the card (S1a, S1b).
+ * On a phone the card of the tabs is as high as the taller of the two in each language, measured at 360–430 px:
+ * what is under it stays, and the shorter one keeps the rest empty at its foot.
+ * On a wide screen the card is as high as its content: nothing in the flow is under it, since the platform keeps the
+ * footer at the foot of the right column (12 §14.6). A refusal under 「登录」 makes it grow downwards only.
+ * The dark strip above the card on a phone takes its own height: the language is in its top row, so the control does
+ * not move, and the rest reflowing is what changing the language does. Checked by e2e layout-stability.spec.ts.
  */
-[data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-  min-height: 42.25rem;
-}
-
 @media (width < 64rem) {
+  [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
+    min-height: 37.5rem;
+  }
+
   html:lang(ja) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-    min-height: 47.375rem;
+    min-height: 40.25rem;
   }
 
   html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-    min-height: 46.25rem;
-  }
-
-  /*
-   * On a phone the dark strip (the name, the sentence and the ✓ points, S1a ③) stands above the card: as high as the
-   * tallest of the three languages (English at 360–390 px), so that the card does not move when the language does.
-   */
-  [data-slot='entry-panel'] {
-    min-height: 19.625rem;
-  }
-}
-
-@media (width >= 64rem) {
-  [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-    min-height: 43.25rem;
+    min-height: 41.5rem;
   }
 }
 
