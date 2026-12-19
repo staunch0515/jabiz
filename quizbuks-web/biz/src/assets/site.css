@@ -167,6 +167,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .drawer-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 0; margin-top: 8px; border-top: 1px solid var(--b-line); }
 .drawer-signin .btns { flex-wrap: nowrap; }
 @media (max-width: 1349px) { .bar { padding: 0 24px; gap: 20px; } .links { gap: 20px; } .brand { margin-right: 12px; } }
+/* 1024–1279: seven sections and the sign-in in one row in every language, also with wider fallback fonts (en "Skills & achievements"). */
+@media (max-width: 1279px) { .bar { gap: 12px; } .links { gap: 12px; } .brand { margin-right: 4px; } .nv { font-size: 15px; } }
 @media (max-width: 1023px) {
   .bar { height: 64px; justify-content: space-between; }
   .links, .signin { display: none; }
