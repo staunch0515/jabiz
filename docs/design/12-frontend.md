@@ -507,6 +507,8 @@ jabizApp {
   - `OidcCallback`：等待时标题"正在登录…"与灰色占位，不转圈；`OIDC_ACCOUNT_EXISTS` 是单独一页（"这个邮箱已经有账号"、地址、"给 地址 发登录链接"、"回到登录"）；
     其他失败与在提供方那边的取消是"没能用 {提供方} 登录"（固定原因、"再试一次"、"用邮箱登录"），提供方名由 `pendingProvider()` 与入口的提供方列表得出；关联账号的失败照旧。
     新属性 `pendingProvider`、`providers`、`start`、`requestLink`、`mailbox`（测试与应用替换用）。
+    寄出的登录链接的 `to` 是 `hrefOf(记下的返回路径)`（入口的 `app-path` 之内，服务器只收这样的路径；17zz64），记下的返回路径只取一次、重寄与"再试一次"沿用它；
+    `start` 照旧收路由的路径（只记在本标签页，`onSignedIn` 按它导航）。
   - `SignInForm` 的 `above`（第一步表单上方、标题之下的应用内容：口号、从别处带来的卡片）与 `fieldHint`（`continue` 中地址框与"继续"之间的说明句）；缺省都没有（QuizBuks ㉞ ㉞b）。
   - `ChangePasswordForm`：会话的 `passwordSet` 为假时（`useAuth().passwordSet`，或属性 `passwordSet`）不问当前密码，改为一行"还没设过 · 设一个密码"：有 `setPasswordPath` 时带上本人地址去那一页，否则就地寄链接。
     `layout="row"` 时是账户列表中普通的一行（左"密码"、右"还没设过 · 设一个密码"与 ›，无框、无说明，QuizBuks ㉙b）；应用也可以只读 `useAuth().passwordSet` 自己画行，链接到自己的找回页前以 `keepResetAddress(本人地址)` 交出地址。

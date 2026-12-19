@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { BrandTitle } from '../extension/BrandTitle'
 import { extension } from '../extension'
 import { homePath } from '../extension/registry'
+import { useRouterNavigation } from '../auth/routerNavigation'
 
 /**
  * Where an identity provider sends the user back (docs/design/10-security.md section 12): @jabiz/ui's OidcCallback
@@ -14,6 +15,8 @@ export default function OidcCallbackPage() {
   const { signInWithProvider } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  // The mailed link's way back lies under the admin's base path, as the sign-in page's (phase 17zz64).
+  const { hrefOf } = useRouterNavigation()
   return (
     <OidcCallback
       brand={<BrandTitle brand={extension.brand} />}
@@ -23,6 +26,7 @@ export default function OidcCallbackPage() {
       auth={{ signInWithProvider }}
       takeBinder={takeBinder}
       takeReturnPath={takeReturnPath}
+      hrefOf={hrefOf}
       onSignedIn={(path) => void navigate(path, { replace: true })}
       onLinked={(path, linked) => void navigate(path, { replace: true, state: { linked } })}
       onSecondStep={(step, path) => void navigate('/login', { replace: true, state: { from: path, step } })}
