@@ -210,6 +210,78 @@ test('the header fits in every language, the wordmark on one line', async ({ bro
   }
 })
 
+test('the header stays put while a long page scrolls, and nothing else sticks to the top (2026-12-19)', async ({
+  browser,
+}) => {
+  for (const width of [1280, 390]) {
+    const context = await browser.newContext({ locale: 'en-US', viewport: { width, height: 800 } })
+    const page = await context.newPage()
+    for (const path of ['/biz/', '/biz/sponsors/']) {
+      await page.goto(path)
+      await expect(page.locator('h1')).toBeVisible()
+      const where = `${path} at ${width}px`
+      // Only the header sticks at the top: a picture box with `position: sticky; top: 0` slid over it (the `top`
+      // modifier of `.fpic` / `.bpic` took the header's rule).
+      const stuck = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('body *')]
+        .filter((e) => !e.closest('[data-testid="site-header"]'))
+        .filter((e) => getComputedStyle(e).position === 'sticky' && getComputedStyle(e).top === '0px')
+        .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`))
+      expect.soft(stuck, where).toEqual([])
+      // Every frame of the scroll (smooth scrolling included), the header's box and what is drawn on its lower edge:
+      // the topmost element there, every element hit-tested (the pictures' mocks take no pointer events).
+      await page.addStyleTag({ content: '* { pointer-events: auto !important; }' })
+      await page.evaluate(() => {
+        const header = document.querySelector<HTMLElement>('[data-testid="site-header"]')!
+        const frames: string[] = []
+        const covered: string[] = []
+        ;(window as unknown as { headerFrames: string[]; headerCovered: string[] }).headerFrames = frames
+        ;(window as unknown as { headerFrames: string[]; headerCovered: string[] }).headerCovered = covered
+        const look = () => {
+          const box = header.getBoundingClientRect()
+          frames.push(`${box.top},${box.left},${box.width},${box.height}`)
+          for (const x of [0.15, 0.5, 0.85]) {
+            for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
+              const at = document.elementFromPoint(window.innerWidth * x, y)
+              if (at && !header.contains(at)) covered.push(`${at.tagName.toLowerCase()}.${String(at.className)}`)
+            }
+          }
+          requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      })
+      const height = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+      expect(height, `${where} is long`).toBeGreaterThan(2000)
+      for (let step = 0; step < 30; step++) {
+        await page.mouse.move(width / 2, 400)
+        await page.mouse.wheel(0, step < 24 ? 240 : -600)
+        await page.waitForTimeout(120)
+      }
+      // And a scroll the page animates (`scroll-behavior: smooth`, as an in-page link does; the wheel scrolls on its own).
+      const smooth = await page.evaluate(async () => {
+        const from = window.scrollY
+        const seen = new Set<number>()
+        window.scrollTo({ top: 300 })
+        await new Promise<void>((done) => {
+          const at = performance.now()
+          const look = () => { seen.add(window.scrollY); if (performance.now() - at < 1500) requestAnimationFrame(look); else done() }
+          requestAnimationFrame(look)
+        })
+        return { from, to: window.scrollY, positions: seen.size }
+      })
+      expect(smooth.from, `${where}: scrolled down by the wheel`).toBeGreaterThan(1000)
+      expect(smooth.to, `${where}: the smooth scroll ends at 300`).toBe(300)
+      await page.waitForTimeout(400)
+      const seen = await page.evaluate(() => {
+        const w = window as unknown as { headerFrames: string[]; headerCovered: string[] }
+        return { frames: [...new Set(w.headerFrames)], covered: [...new Set(w.headerCovered)].slice(0, 5) }
+      })
+      expect.soft(seen.frames, `${where}: the header's box in every frame`).toHaveLength(1)
+      expect.soft(seen.covered, `${where}: drawn over the header`).toEqual([])
+    }
+    await context.close()
+  }
+})
+
 test('on a phone the Taker button navigates in place', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true,
     isMobile: true })
