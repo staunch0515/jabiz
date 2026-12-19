@@ -49,3 +49,9 @@ test('a long phrase is cut into words when a word parser is given', () => {
   assert.deepEqual(linePhrases(['ゲームの', 'テックツリーのように、'], 'ja', [], fine), ['ゲームの', 'テックツリーの', 'ように、'])
   assert.deepEqual(linePhrases(['ゲームの', 'テックツリーのように、'], 'ja'), ['ゲームの', 'テックツリーのように、'])
 })
+
+test('punctuation that may not begin a line goes with the phrase before', () => {
+  const fine = { parse: () => ['テレビ・ラジオ', '・新聞・雑誌'] }
+  assert.deepEqual(linePhrases(['テレビ・ラジオ・新聞・雑誌'], 'ja', [], fine), ['テレビ・ラジオ・', '新聞・雑誌'])
+  assert.deepEqual(linePhrases(['你好', '，世界'], 'zh'), ['你好，', '世界'])
+})

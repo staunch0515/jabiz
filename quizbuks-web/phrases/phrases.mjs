@@ -109,10 +109,28 @@ export function linePhrases(phrases, language, words = [], fine = undefined) {
   const lang = phraseLanguage(language)
   const keep = [...(KEEP_WORDS[lang] ?? []), ...words]
   const kept = mergePhrases(keepTogether(phrases, keep), language)
-  if (!fine) return kept
-  return kept.flatMap((phrase) => cjkCount(phrase) >= LONG_PHRASE
+  if (!fine) return noLeadingPunctuation(kept)
+  return noLeadingPunctuation(kept.flatMap((phrase) => cjkCount(phrase) >= LONG_PHRASE
     ? mergePhrases(keepTogether(fine.parse(phrase), keep), language)
-    : [phrase])
+    : [phrase]))
+}
+
+/** Punctuation that may not begin a line (the middle dot, commas, stops, closing brackets). */
+const NO_START = /^[・、。，．,.!?！？：；:;」』）)\]】〉》〕]+/u
+
+/** Moves the punctuation a phrase begins with to the end of the phrase before (「テレビ・ラジオ｜・新聞」 → 「テレビ・ラジオ・｜新聞」). */
+function noLeadingPunctuation(phrases) {
+  const out = []
+  for (const phrase of phrases) {
+    const lead = out.length > 0 ? phrase.match(NO_START)?.[0] : undefined
+    if (lead) {
+      out[out.length - 1] += lead
+      if (phrase.length > lead.length) out.push(phrase.slice(lead.length))
+    } else {
+      out.push(phrase)
+    }
+  }
+  return out
 }
 
 /** The offsets in `text` where a line may break between phrases (after each phrase but the last). */
