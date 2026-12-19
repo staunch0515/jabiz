@@ -73,6 +73,8 @@ export function EntryPages({ children }: { children: ReactNode }) {
       languageChoice="links"
       // S1a S1b: the fields' labels above their boxes (17zz42).
       fieldLabels="above"
+      // 需求方 2026-12-19: a field's error comes into a line kept for it, so nothing under the field moves (17zz63).
+      fieldMessages="reserved"
       appearance={false}
       // S2: the ✓ ✉ ! above each card's title.
       titleIcons

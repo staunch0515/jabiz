@@ -3,7 +3,8 @@ import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
 import { maintenancePage } from '../../maintenance/build.mjs'
 import { expectNoLayoutShift, LAYOUT_WIDTHS } from './layout'
-import { address, expect, PASSWORD, prepareQuizbuks, takerWithPassword, test } from './support'
+import { address, expect, openTakerArea, PASSWORD, prepareQuizbuks, signIn, takerWithPassword, test } from './support'
+import { taker } from './play'
 import { sponsor } from './content'
 
 /*
@@ -71,8 +72,9 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       const form = page.locator('form').filter({ has: name })
       await name.fill(email)
       await form.locator('input[type="password"]').fill('not-the-password-1')
+      // The refusal and its hint come under 「登录」 (S1a changed, 需求方 2026-12-19): the card only grows downwards.
       await expectNoLayoutShift(page, 'sponsor refused password', {
-        ...watched(), name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
+        ...watched(), card: { locator: formBox(page), compare: 'top' }, name, password: form.locator('input[type="password"]'), submit: form.locator('button[type="submit"]'),
       }, async () => {
         await form.locator('button[type="submit"]').click()
         await expect(page.locator('[role=alert]').first()).toBeVisible()
@@ -124,7 +126,9 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       // The brand row: on a phone the mark and the name above the column, on a desktop the name large in it.
       const watched = () => ({
         column: { locator: page.locator('[data-slot=entry-form]'), compare: 'top' as const },
-        brand: page.locator(viewport.width < 1024 ? '[data-slot=entry-brand-row]' : '[data-slot=entry-brand]'),
+        // The name's width is its own in each language; its line stays where it is.
+        brand: viewport.width < 1024 ? page.locator('[data-slot=entry-brand-row]')
+          : { locator: page.locator('[data-slot=entry-brand]'), compare: 'vertical' as const },
         top: page.locator('[data-slot=entry-top]'),
       })
       // ㉞ → ㉟: the link sent.
@@ -147,10 +151,15 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         await step.locator('form button[type="submit"]').click()
         await expect(page.getByTestId('continue-password')).toHaveAttribute('aria-invalid', 'true')
       })
-      // Languages on the first step.
+      // Languages on the first step; on a wide screen the name in large type is one line in each (decision B).
       await page.goto('/taker/login')
       for (const language of ['ja', 'en', 'zh'] as const) {
         await expectNoLayoutShift(page, `taker sign-in in ${language}`, watched(), () => chooseLanguage(page, language))
+        if (viewport.width >= 1024) {
+          const lines = await page.locator('[data-slot=entry-brand]').evaluate((element) =>
+            Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)))
+          expect.soft(lines, `the name is one line in ${language}`).toBe(1)
+        }
       }
       // The busy button keeps its width.
       await page.getByTestId('continue-email').fill(address('lay-busy'))
@@ -166,6 +175,47 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         await expect(submit).toBeDisabled()
       })
       release()
+    })
+  })
+}
+
+for (const { name: width, viewport } of LAYOUT_WIDTHS) {
+  test.describe(`signed in at ${viewport.width}px`, () => {
+    test.use({ viewport, locale: 'zh-CN' })
+
+    test(`${width}: the home's placeholders turn into content in their place, and the tabs keep theirs`, async ({ page, request }) => {
+      const { email } = await taker(request, 'Lay')
+      await signIn(page, '/taker/', email)
+      await expect(page.getByTestId('home')).toBeVisible()
+      // The feed held back, so that the placeholders show (after 0.3 s, ⑦d).
+      let release!: () => void
+      const held = new Promise<void>((resolve) => { release = resolve })
+      await page.route('**/api/queries/qb.app.feed', async (route) => {
+        await held
+        await route.continue()
+      })
+      await page.reload()
+      await expect(page.getByTestId('post-placeholder').first()).toBeVisible()
+      const first = page.locator('[data-testid=post-placeholder], [data-testid=feed-card], [data-slot=empty-state]').first()
+      await expectNoLayoutShift(page, 'home placeholders → content', {
+        home: { locator: page.getByTestId('home'), compare: 'place' },
+        first: { locator: first, compare: 'place' },
+      }, async () => {
+        release()
+        await expect(page.getByTestId('post-placeholder')).toHaveCount(0)
+      })
+      await page.unroute('**/api/queries/qb.app.feed')
+      // An area's tabs (已答): the row of tabs stays where it is whichever is chosen.
+      await openTakerArea(page, 'history')
+      const tabs = page.locator('[data-slot=page-tabs]:visible').first()
+      await expect(tabs).toBeVisible()
+      const count = await tabs.getByRole('link').count()
+      for (let index = 1; index < count; index++) {
+        await expectNoLayoutShift(page, `history tab ${index}`, { tabs }, async () => {
+          await tabs.getByRole('link').nth(index).click()
+          await expect(tabs.getByRole('link').nth(index)).toHaveAttribute('aria-current', 'page')
+        })
+      }
     })
   })
 }

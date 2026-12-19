@@ -45,7 +45,8 @@ export async function boxesOf(page: Page, watched: Record<string, Watch>): Promi
   const boxes: Record<string, Box> = {}
   for (const [name, watch] of Object.entries(watched)) {
     const { locator } = normalise(watch)
-    await expect(locator, `${name} is on the page`).toBeVisible()
+    // Attached, not necessarily visible: a line kept empty (visibility: hidden) keeps its box.
+    await expect(locator, `${name} is on the page`).toBeAttached()
     boxes[name] = await locator.evaluate((element) => {
       const rect = element.getBoundingClientRect()
       return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height }
