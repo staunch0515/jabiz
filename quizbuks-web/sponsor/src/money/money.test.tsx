@@ -353,7 +353,10 @@ describe('the transactions (board S24)', () => {
     expect(within(rows[0]).queryByTestId('ledger-receipt')).toBeNull()
     expect(screen.queryByRole('button', { name: '···' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: /分页|page/i })).toBeNull()
-    expect(screen.getByRole('columnheader', { name: '金额' })).toBeInTheDocument()
+    // 需求方 2026-12-20: 时间 · 账户 · 明细 (not 「是什么」), then the figures, right-aligned in tabular digits.
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['时间', '账户', '明细', '金额', '之后余额'])
+    for (const name of ['金额', '之后余额']) expect(screen.getByRole('columnheader', { name })).toHaveClass('text-right', 'tabular-nums')
+    expect(within(rows[0]).getByTestId('ledger-amount').closest('td')).toHaveClass('text-right', 'tabular-nums')
     expect(within(sums).getByTestId('ledger-sum-rewards')).toHaveTextContent('12 月付出的奖励')
     // Every text is a message, never its key.
     expect(screen.getByTestId('money-transactions')).not.toHaveTextContent(/money\./)
@@ -402,10 +405,14 @@ describe('the transactions (board S24)', () => {
       const rows = await screen.findAllByTestId('ledger-row')
       expect(rows[0].tagName).toBe('LI')
       expect(screen.queryByRole('columnheader')).toBeNull()
-      expect(rows[0]).toHaveTextContent('账户学分钱包')
+      // The table's order (需求方 2026-12-20): the time, the account, the details, the amount, the balance after.
+      const parts = Array.from(rows[0].children).map((child) => child.getAttribute('data-testid') ?? child.tagName)
+      expect(parts.slice(0, 2)).toEqual(['TIME', 'ledger-account'])
+      expect(within(rows[0]).getByTestId('ledger-account')).toHaveTextContent('学分钱包')
+      expect(rows[0].children[2]).toHaveTextContent('学分奖励')
+      expect(rows[0]).toHaveTextContent('金额−15,000')
       expect(rows[0]).toHaveTextContent('之后余额128,400')
-      // The amount is top right, beside what the row is.
-      expect(within(rows[0]).getByTestId('ledger-amount').previousElementSibling).toHaveTextContent('学分奖励')
+      expect(within(rows[0]).getByTestId('ledger-amount')).toHaveClass('text-end', 'tabular-nums')
       cleanup()
 
       server()

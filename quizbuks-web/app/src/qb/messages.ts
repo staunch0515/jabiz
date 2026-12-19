@@ -92,7 +92,7 @@ const en = {
   consent: {
     title: 'The terms have been updated',
     intro: 'New versions in effect from {{date}}. See what changed, then agree to keep going.',
-    changes: 'What changed',
+    changes: 'Changes',
     change: '{{name}}: {{summary}}',
     row: '{{name}} · version {{n}}',
     accept: 'Agree and continue',
@@ -261,7 +261,7 @@ const zh: typeof en = {
   consent: {
     title: '条款更新了',
     intro: '{{date}}起施行新版。看一下改了什么，同意后继续使用。',
-    changes: '改了什么',
+    changes: '修改内容',
     change: '{{name}}：{{summary}}',
     row: '{{name}} · 第 {{n}} 版',
     accept: '同意并继续',

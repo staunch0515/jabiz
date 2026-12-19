@@ -82,7 +82,7 @@ const zh = {
         aiUsage: '{{month}} AI 用量',
       },
       table: '交易明细',
-      head: { when: '时间', what: '是什么', account: '账户', amount: '金额', balance: '之后余额' },
+      head: { when: '时间', what: '明细', account: '账户', amount: '金额', balance: '之后余额' },
       accounts: { WALLET: '学分钱包', FEE: '平台费账户', RESERVED: '为发布预留', AI: 'AI 额度' },
       kinds: {
         REWARD: '学分奖励', REFERRAL: '推荐奖励', REWARD_BACK: '退回的奖励', TOP_UP: '充值', TOP_UP_BACK: '充值退款',
@@ -198,7 +198,7 @@ const en: Messages = {
         aiUsage: 'AI used, {{month}}',
       },
       table: 'Transactions',
-      head: { when: 'When', what: 'What', account: 'Account', amount: 'Amount', balance: 'Balance after' },
+      head: { when: 'Time', what: 'Details', account: 'Account', amount: 'Amount', balance: 'Balance after' },
       accounts: { WALLET: 'Kudos wallet', FEE: 'Platform fee account', RESERVED: 'Set aside', AI: 'AI credit' },
       kinds: {
         REWARD: 'Kudos reward', REFERRAL: 'Referral reward', REWARD_BACK: 'Reward returned', TOP_UP: 'Top-up',
@@ -314,7 +314,7 @@ const ja: Messages = {
         aiUsage: '{{month}}の AI 使用',
       },
       table: '取引明細',
-      head: { when: '日時', what: '内容', account: '口座', amount: '金額', balance: '取引後の残高' },
+      head: { when: '日時', what: '明細', account: '口座', amount: '金額', balance: '取引後の残高' },
       accounts: { WALLET: 'クドスウォレット', FEE: 'プラットフォーム利用料アカウント', RESERVED: '公開のための確保',
         AI: 'AI クレジット' },
       kinds: {

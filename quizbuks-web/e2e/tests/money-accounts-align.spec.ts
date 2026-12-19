@@ -1,14 +1,16 @@
 import type { Locator, Page } from '@playwright/test'
 import { feeByHand } from './bills'
 import { expect, prepareQuizbuks, signIn, test } from './support'
-import { approvedSponsor, fund } from './wallet'
+import { approvedSponsor, fund, fundedSponsor } from './wallet'
 
 /*
  * 资金 › 账户 (boards S25–28; 需求方 2026-12-20): the figures of the cards' lines end on one right edge, in tabular
  * digits, with nothing after them (a granted credit's expiry is under its name, not after the amount); the bills under
  * the cards are as wide as the cards' grid; and the AI card offers no button that cannot be pressed: with the AI free
  * (`qb.ai.fee.enabled` off, as at first launch) it says so in one line where 买额度 would be, 退回 only when something
- * can be given back, the card as high either way. In Chinese, at 1440 (and the bills at 1024 and 1280 too).
+ * can be given back, the card as high either way. 交易: 时间 · 账户 · 明细, then the amount and the balance after it,
+ * right-aligned in tabular digits, and the phone's cards in the same order. In Chinese, at 1440 (and the bills at 1024
+ * and 1280 too).
  * E2E_SHOTS_DIR, when set, receives the page at 1440.
  */
 
@@ -110,4 +112,44 @@ test('the cards\' figures end on one edge, the bills are as wide as the cards, t
     expect.soft(Math.abs(bills.x - grid.x), `the bills' left edge at ${width}`).toBeLessThanOrEqual(1)
     expect.soft(Math.abs(bills.x + bills.width - (grid.x + grid.width)), `the bills' right edge at ${width}`).toBeLessThanOrEqual(1)
   }
+})
+
+test('交易: 时间 · 账户 · 明细 then the figures, right-aligned; the phone\'s cards in the same order', async ({ page, request }) => {
+  test.setTimeout(180_000)
+  const sponsor = await fundedSponsor(request, 1000)
+  await fund(request, sponsor.token, 2000)
+  await feeByHand(request, sponsor.token, 1000)
+  await signIn(page, '/sponsor/', sponsor.email)
+  await expect(page).toHaveURL(/\/sponsor\/home$/)
+  await page.goto('/sponsor/money/transactions')
+  const rows = page.getByTestId('ledger-row')
+  await expect(rows.first()).toBeVisible()
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/money-transactions-1440-zh.png`, fullPage: true })
+
+  await expect(page.getByRole('columnheader')).toHaveText(['时间', '账户', '明细', '金额', '之后余额'])
+  for (const name of ['金额', '之后余额']) {
+    expect.soft(await page.getByRole('columnheader', { name }).evaluate((cell) => getComputedStyle(cell).textAlign)).toMatch(/^(right|end)$/)
+  }
+  // Every row's amount ends on the column's right edge, in tabular digits.
+  const amounts = await page.locator('[data-testid=ledger-row] td:has([data-testid=ledger-amount])').evaluateAll((cells) => cells.map((cell) => {
+    const text = cell.querySelector('[data-testid=ledger-amount]')!.getBoundingClientRect()
+    const style = getComputedStyle(cell)
+    return { right: Math.round(text.right), cell: Math.round(cell.getBoundingClientRect().right - parseFloat(style.paddingRight)),
+      digits: style.fontVariantNumeric }
+  }))
+  expect(amounts.length).toBeGreaterThan(1)
+  for (const amount of amounts) {
+    expect.soft(Math.abs(amount.right - amount.cell)).toBeLessThanOrEqual(1)
+    expect.soft(amount.digits).toContain('tabular-nums')
+  }
+
+  // A phone: each row a card, in the same order.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  const card = page.getByTestId('ledger-row').first()
+  await expect(card).toBeVisible()
+  const order = await card.evaluate((row) => Array.from(row.children).map((child) => child.getAttribute('data-testid') ?? child.tagName))
+  expect(order.slice(0, 2)).toEqual(['TIME', 'ledger-account'])
+  await expect(card.locator('dl dt').first()).toHaveText('金额')
 })
