@@ -12,7 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { useIsMobile } from '../hooks/use-mobile'
 import { cn } from '../lib/utils'
-import { EntryFieldLabelsContext, EntryLookContext, useEntryLook, type EntryFieldLabels, type EntryLook } from './look'
+import {
+  EntryFieldLabelsContext, EntryFieldMessagesContext, EntryLookContext, useEntryLook, type EntryFieldLabels,
+  type EntryFieldMessages, type EntryLook,
+} from './look'
 import { AUTH_NAMESPACE } from './messages'
 
 /**
@@ -119,6 +122,11 @@ export interface EntryLayoutSettings {
    * (17zz59, board ㉞g). Off by default: 38 px in, the row centred and the footer one line, as before.
    */
   compactPhone?: boolean
+  /**
+   * With the `above` labels, `reserved` keeps one line under each field for its error (phase 17zz63): an error that
+   * appears or goes moves nothing under the field. `shown` (the default) adds the line with the error, as before.
+   */
+  fieldMessages?: EntryFieldMessages
 }
 
 /** The colour of the `alert` title icon: red (`destructive`, the default) or the warning colours. */
@@ -173,9 +181,10 @@ export interface EntryLayoutProps extends EntryLayoutSettings {
    */
   titleIconInline?: boolean
   /**
-   * With the `open` look, `false` leaves out the row of the mark and the name below the wide layout (`lg`: phones and
+   * With the `open` look, `false` hides the row of the mark and the name below the wide layout (`lg`: phones and
    * tablets; phase 17zz51, QuizBuks board ㉟: the title alone at the top); the name stays the page's heading for screen
-   * readers, and on a wide screen as before.
+   * readers, and on a wide screen as before. Since phase 17zz63 the hidden row keeps its place, so that the column does
+   * not jump when a step without it follows a step with it.
    */
   brandOnPhone?: boolean
 }
@@ -218,6 +227,7 @@ export function EntryLayout(props: EntryLayoutProps) {
   const anyActive = notices.some((n) => n.active !== false)
   const look = props.look ?? shared.look ?? 'card'
   const fieldLabels = props.fieldLabels ?? shared.fieldLabels ?? 'inside'
+  const fieldMessages = props.fieldMessages ?? shared.fieldMessages ?? 'shown'
   const mark = props.mark ?? shared.mark
   const titleIcon = (props.titleIcons ?? shared.titleIcons) && props.titleIcon && !tabs && !props.quietTitle
     ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
@@ -292,11 +302,14 @@ export function EntryLayout(props: EntryLayoutProps) {
     return (
       <EntryLookContext.Provider value="panel">
         <EntryFieldLabelsContext.Provider value={fieldLabels}>
+        <EntryFieldMessagesContext.Provider value={fieldMessages}>
         <div data-slot="entry-layout" data-look="panel" data-layout={intro ? 'columns' : 'single'}
           className="bg-background text-foreground flex min-h-screen flex-col lg:flex-row">
           <EnvironmentBadge />
           <section data-slot="entry-panel" aria-label={t('entry.about')}
-            className={cn('flex flex-col gap-2 px-5 py-4 lg:min-h-screen lg:flex-[1_1_520px] lg:gap-7 lg:px-14 lg:py-10',
+            // One screen high and kept in view on a wide screen (phase 17zz63): a card taller than the screen does not
+            // stretch the column, so its sentence stays where it is whatever the card holds.
+            className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:overflow-y-auto lg:px-14 lg:py-10',
               'bg-[var(--entry-panel,var(--primary))] text-[var(--entry-panel-foreground,var(--primary-foreground))]')}>
             {intro
               ? <p data-slot="entry-brand" className="flex min-w-0 items-center gap-2 text-[0.9375rem] font-extrabold break-words">{brand}</p>
@@ -336,7 +349,9 @@ export function EntryLayout(props: EntryLayoutProps) {
               </div>
             </header>
             <main data-slot="entry-main"
-              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pb-6 lg:justify-center lg:px-14', className)}>
+              // Phase 17zz63: the card from a fixed place near the top (where a sign-in card stood centred), not centred:
+              // a card that grows or shrinks (the tabs, an error, the next step) grows downwards and moves nothing.
+              className={cn('flex flex-1 flex-col items-center gap-4 px-4 pb-6 lg:px-14 lg:pt-[max(0px,calc(50vh-24rem))]', className)}>
               <Card data-testid={testId}
                 className={cn('w-full max-w-[420px] gap-0 rounded-2xl py-0',
                   '[&_[data-slot=button].w-full]:min-h-11 [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:font-bold')}>
@@ -368,6 +383,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             )}
           </div>
         </div>
+        </EntryFieldMessagesContext.Provider>
         </EntryFieldLabelsContext.Provider>
       </EntryLookContext.Provider>
     )
@@ -378,6 +394,7 @@ export function EntryLayout(props: EntryLayoutProps) {
     return (
       <EntryLookContext.Provider value="open">
         <EntryFieldLabelsContext.Provider value={fieldLabels}>
+        <EntryFieldMessagesContext.Provider value={fieldMessages}>
         <div data-slot="entry-layout" data-look="open" data-layout={intro ? 'columns' : 'single'}
           className="bg-background text-foreground flex min-h-screen flex-col">
           <EnvironmentBadge />
@@ -386,7 +403,9 @@ export function EntryLayout(props: EntryLayoutProps) {
             <div data-slot="entry-top" className="flex min-h-12 items-center justify-end px-2 pt-2">{languageChoice}</div>
           </header>
           <main data-slot="entry-main"
-            className={cn('flex flex-1 flex-col lg:flex-row lg:items-center lg:gap-8 lg:px-9 lg:py-8', className)}>
+            // Phase 17zz63: the column from a fixed place (where the first step stood centred), not centred, so that
+            // the steps of a form do not move it; the mark stays centred on the page.
+            className={cn('flex flex-1 flex-col lg:flex-row lg:items-start lg:gap-8 lg:px-9 lg:pt-[max(2rem,calc(50vh-18.75rem))] lg:pb-8', className)}>
             <div data-slot="entry-form" data-testid={testId} data-compact={compactPhone ? '' : undefined}
               className={cn('mx-auto flex w-full flex-col gap-5 pb-8 lg:mx-0 lg:w-[24rem] lg:shrink-0 lg:px-0',
                 // The compact one 24 px in (board ㉞), its content up to 24rem wide; else 38 px in a 24rem column.
@@ -394,9 +413,11 @@ export function EntryLayout(props: EntryLayoutProps) {
                 '[&_[data-slot=button].w-full]:h-[2.875rem] [&_[data-slot=button].w-full]:rounded-full [&_[data-slot=button].w-full]:text-[0.9375rem] [&_[data-slot=button].w-full]:font-bold',
                 // A line at the foot of the page on a phone (`MailSent`'s `spamAtFoot`, 17zz51): the column fills the page.
                 'max-lg:has-[[data-slot=entry-foot]]:flex-1', OPEN_OUTLINE_CLASS)}>
+              {/* Hidden on a phone, the row keeps its place (17zz63) and a copy of the name is the heading there. */}
+              {props.brandOnPhone === false && <h1 className="sr-only lg:hidden">{brand}</h1>}
               <div data-slot="entry-brand-row" data-on-phone={props.brandOnPhone === false ? 'no' : undefined}
                 className={cn('flex items-center gap-2.5 lg:mb-5 lg:justify-start', compactPhone ? 'justify-start' : 'justify-center',
-                  props.brandOnPhone === false && 'max-lg:sr-only')}>
+                  props.brandOnPhone === false && 'max-lg:invisible')}>
                 {mark && <span aria-hidden className="flex size-[30px] shrink-0 lg:hidden [&>*]:size-full">{mark}</span>}
                 <h1 data-slot="entry-brand"
                   className="min-w-0 text-xl leading-6 font-bold break-words lg:text-[4rem] lg:leading-[1.15] lg:font-semibold lg:tracking-tight">
@@ -434,7 +455,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             </div>
             {mark && (
               <div data-slot="entry-mark" aria-hidden
-                className="hidden flex-1 items-center justify-center lg:flex [&>*]:size-auto [&>*]:max-h-[440px] [&>*]:w-full [&>*]:max-w-[440px]">
+                className="hidden flex-1 items-center justify-center lg:flex lg:self-stretch [&>*]:size-auto [&>*]:max-h-[440px] [&>*]:w-full [&>*]:max-w-[440px]">
                 {mark}
               </div>
             )}
@@ -457,6 +478,7 @@ export function EntryLayout(props: EntryLayoutProps) {
             </footer>
           )}
         </div>
+        </EntryFieldMessagesContext.Provider>
         </EntryFieldLabelsContext.Provider>
       </EntryLookContext.Provider>
     )
