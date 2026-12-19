@@ -34,20 +34,6 @@ body {
   overscroll-behavior-y: none;
 }
 
-/*
- * The entry pages' name in large type on a wide screen (board ㉞, 64 px): one line in every language (需求方 2026-12-19,
- * the main session's decision B), so that changing the language moves nothing under it. 「クイズdeおトク」 does not fit
- * the 384 px column at 64 px; Japanese only is smaller (zh and en unchanged).
- */
-@media (width >= 64rem) {
-  html:lang(ja) [data-slot='entry-brand'] {
-    font-size: 3.5rem;
-    /* The line as high as the others' (64 px × 1.15), so that what is under the name does not move either. */
-    line-height: 4.6rem;
-    white-space: nowrap;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);

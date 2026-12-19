@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
 import { maintenancePage } from '../../maintenance/build.mjs'
+import { withSignInVideo } from './signinVideo'
 import { expectNoLayoutShift, LAYOUT_WIDTHS } from './layout'
 import { address, expect, openTakerArea, PASSWORD, prepareQuizbuks, signIn, takerWithPassword, test } from './support'
 import { taker } from './play'
@@ -149,10 +150,14 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
 
     test(`${width}: the Taker's continue, the link sent, the password step, errors and languages`, async ({ page, request }) => {
       const email = await takerWithPassword(request, 'Lay')
+      // With the row "看视频：怎么注册和登录" as a deployment with a video has it (㉞, ㉞w at 1280, ㉟).
+      await withSignInVideo(page)
       await page.goto('/taker/login')
       const field = page.getByTestId('continue-email')
       await expect(field).toBeVisible()
-      // The brand row: on a phone the mark and the name above the column, on a desktop the name large in it.
+      await expect(page.getByTestId('signin-video-entry')).toBeVisible()
+      // The brand row: on a phone the mark and the name above the column, on a desktop (㉞w) the small mark and the
+      // name in the bar across the page.
       const watched = () => ({
         column: { locator: page.locator('[data-slot=entry-form]'), compare: 'top' as const },
         // The name's width is its own in each language; its line stays where it is.
@@ -166,6 +171,7 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         await page.getByTestId('continue-form').locator('button[type="submit"]').click()
         await expect(page.getByTestId('continue-link-sent')).toBeVisible()
       })
+      await expect(page.getByTestId('continue-sent-step').getByTestId('signin-video-entry')).toBeVisible()
       // ㉟ → the password step.
       await expectNoLayoutShift(page, 'taker link sent → password', watched(), async () => {
         await page.getByTestId('continue-use-password').click()
@@ -180,7 +186,7 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         await step.locator('form button[type="submit"]').click()
         await expect(page.getByTestId('continue-password')).toHaveAttribute('aria-invalid', 'true')
       })
-      // Languages on the first step; on a wide screen the name in large type is one line in each (decision B).
+      // Languages on the first step; on a wide screen the name is one line in each (decision B).
       await page.goto('/taker/login')
       for (const language of ['ja', 'en', 'zh'] as const) {
         await expectNoLayoutShift(page, `taker sign-in in ${language}`, watched(), () => chooseLanguage(page, language))

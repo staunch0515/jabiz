@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import type { Page } from '@playwright/test'
+import { SIGNIN_VIDEO, withSignInVideo } from './signinVideo'
 import { accessibleInBoth, address, expect, prepareQuizbuks, test } from './support'
 
 /*
@@ -10,21 +9,10 @@ import { accessibleInBoth, address, expect, prepareQuizbuks, test } from './supp
  * the page as served gets one written in, and the video's address is answered with a sample file.
  */
 
-const VIDEO = 'https://videos.e2e.test/signin-zh.webm'
-const SAMPLE = readFileSync(path.join(import.meta.dirname, 'media', 'quizbuks-demo-10s.webm'))
-
 test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
 
-/** The index page with the video set for every language, as a deployment with QB_SIGNIN_VIDEO_* serves it. */
-async function withVideo(page: Page) {
-  await page.route('**/taker/**', async (route) => {
-    if (route.request().resourceType() !== 'document') return route.fallback()
-    const response = await route.fetch()
-    const body = (await response.text()).replace(/(<meta name="signin-video-(?:zh|ja|en)" content=")[^"]*"/g, `$1${VIDEO}"`)
-    await route.fulfill({ response, body })
-  })
-  await page.route('https://videos.e2e.test/**', (route) => route.fulfill({ contentType: 'video/webm', body: SAMPLE }))
-}
+const VIDEO = SIGNIN_VIDEO
+const withVideo = withSignInVideo
 
 /**
  * Boards ㉞ and ㉞w show Google, Facebook and LINE: dummy entries of the list of providers (no provider is configured
