@@ -1,5 +1,5 @@
 import { ApiError } from '@jabiz/client'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n'
@@ -19,9 +19,9 @@ function LoginProbe() {
   return <div data-testid="login">{JSON.stringify(location.state)}</div>
 }
 
-function page(search: string) {
+function page(search: string, basename?: string) {
   render(
-      <MemoryRouter initialEntries={[`/login/oidc${search}`]}>
+      <MemoryRouter basename={basename} initialEntries={[`${basename ?? ''}/login/oidc${search}`]}>
         <Routes>
           <Route path="/login/oidc" element={<OidcCallbackPage />} />
           <Route path="/login" element={<LoginProbe />} />
@@ -67,6 +67,29 @@ describe('OidcCallbackPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('jabiz')
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Could not sign in with the identity provider')
     await expectAccessible()
+  })
+
+  it("mails the link back under the admin's base path when the address has an account (phase 17zz64)", async () => {
+    signInWithProvider.mockRejectedValue(new ApiError(403, { status: 403, email: 'ann@example.com',
+      violations: [{ field: null, ruleCode: 'OIDC_ACCOUNT_EXISTS', message: 'x' }] }))
+    const bodies: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init)
+      const path = new URL(request.url).pathname
+      if (path === '/api/auth/email-link') {
+        bodies.push(await request.json())
+        return new Response(null, { status: 202 })
+      }
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }))
+    try {
+      page('?state=s1&code=c1', '/admin')
+      fireEvent.click(await screen.findByTestId('oidc-send-link'))
+      await screen.findByTestId('oidc-link-sent')
+      expect(bodies).toEqual([expect.objectContaining({ email: 'ann@example.com', to: '/admin/tasks' })])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('says it is busy while the server checks the sign-in', async () => {

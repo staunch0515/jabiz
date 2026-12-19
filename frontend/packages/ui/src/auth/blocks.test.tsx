@@ -745,6 +745,32 @@ describe('OidcCallback', () => {
     expect(onBack).toHaveBeenCalled()
   })
 
+  it("mails the link back to the page under the entry's app-path, not the router's own path (phase 17zz64)", async () => {
+    // The front end lives at /portal/: its router keeps /p/7, the server only takes paths under the app-path.
+    window.history.replaceState(null, '', '/portal/login/oidc?state=s4&code=c4')
+    window.sessionStorage.setItem('jabiz.session.portal.oidcPurpose', 'SIGN_IN')
+    window.sessionStorage.setItem('jabiz.session.portal.oidcReturnTo', '/p/7')
+    const posts = server({ '/api/auth/email-link': [{ status: 429, body: { status: 429 } }, { status: 202 }] })
+    const signInWithProvider = vi.fn(async () => {
+      throw new ApiError(403, { status: 403, email: 'ann@example.com',
+        violations: [{ field: null, ruleCode: 'OIDC_ACCOUNT_EXISTS', message: 'x' }] })
+    })
+    render(<OidcCallback fallbackPath="/" hrefOf={(path) => `/portal${path}`} auth={{ signInWithProvider }}
+      onSignedIn={vi.fn()} onSecondStep={vi.fn()} onBack={vi.fn()} providers={[]} />)
+    const send = await screen.findByTestId('oidc-send-link')
+    await user().click(send)
+    await screen.findByTestId('oidc-send-error')
+    // Asked again after a refusal: the same page, not the fallback (the kept path is taken only once).
+    await waitFor(() => expect(screen.getByTestId('oidc-send-link')).toBeEnabled())
+    await user().click(screen.getByTestId('oidc-send-link'))
+    await screen.findByTestId('oidc-link-sent')
+    const asked = posts.filter((post) => post.path === '/api/auth/email-link').map((post) => post.body)
+    expect(asked).toEqual([
+      { email: 'ann@example.com', entry: 'portal', to: '/portal/p/7', locale: 'en' },
+      { email: 'ann@example.com', entry: 'portal', to: '/portal/p/7', locale: 'en' },
+    ])
+  })
+
   it('says only that the address has an account when the server did not tell it', async () => {
     window.history.replaceState(null, '', '/portal/login/oidc?state=s3&code=c3')
     const signInWithProvider = vi.fn(async () => {
