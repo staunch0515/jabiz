@@ -7,7 +7,7 @@ import { BRAND, BRAND_SOCIAL_IMAGE, brandIcons } from '../brand.mjs'
 import { BODIES } from './pages.mjs'
 import { LEGAL_KINDS, PAGE_PATH, pagePath } from './paths.mjs'
 import { mark } from './mocks.mjs'
-import { buttons, button, chip, esc, ic, tile } from './ui.mjs'
+import { TERMS_SLOT, buttons, button, esc, ic, tile } from './ui.mjs'
 
 export { esc, PAGE_PATH, pagePath }
 
@@ -70,7 +70,7 @@ function footer({ language, page, content: c, base }) {
   <div class="in">
     <div class="frow">
       <div class="fbrand">${wordmark(pagePath(language, 'home', base), language, 40)}<p class="n">${esc(f.tagline)}</p></div>
-      ${col(f.product, [...['takers', 'sponsors', 'cases', 'maps', 'pricing'].map((k) => link(pagePath(language, k, base), c.nav[k])),
+      ${col(f.product, [...['takers', 'sponsors', 'compare', 'cases', 'maps', 'pricing'].map((k) => link(pagePath(language, k, base), k === 'compare' ? f.compare : c.nav[k])),
         link(`${pagePath(language, 'sponsors', base)}#surveys`, f.surveys)])}
       ${col(f.together, [link(pagePath(language, 'partners', base), f.operators), link(pagePath(language, 'contact', base), f.contact)])}
       ${col(c.signIn.label, [link('/taker/login', c.signIn.taker.name, ' data-signup="taker"'),
@@ -89,14 +89,14 @@ function footer({ language, page, content: c, base }) {
  * The action band at the bottom of every page but the legal ones (B7): `band` is the page's own
  * `{ title, text, primary?, secondary? }`, each button `{ label, href, signup? }`.
  */
-export function actionBand(band, c) {
+export function actionBand(band) {
   if (!band) return ''
   const b = (x, kind) => x && button(x.label, x.href, { kind, dark: true,
     attrs: x.signup ? `data-signup="${x.signup}"${x.signup === 'sponsor' ? ' target="_blank" rel="noopener"' : ''}` : '' })
   return `<section class="band" aria-label="${esc(band.title)}" data-testid="action-band">
   <div class="in">
     <div class="band-t st st-16"><h2 class="h">${esc(band.title)}</h2><p class="b">${esc(band.text)}</p><div class="band-b">${buttons(b(band.primary, 'p'), b(band.secondary, 's'))}</div></div>
-    <div class="band-deco" aria-hidden="true">${mark(160)}<span class="band-chip">${chip(c.bandChip, true)}</span></div>
+    <div class="band-deco" aria-hidden="true">${mark(160)}</div>
   </div>
 </section>`
 }
@@ -106,6 +106,9 @@ export function renderPage(ctx) {
   const siteUrl = (ctx.siteUrl ?? '').replace(/\/$/, '')
   const meta = content.meta[page] ?? content.meta.legal
   const body = BODIES[page](ctx)
+  // ja: what 主催者 and クドス mean, under the first screen's lead on every page (B1 zh/ja review, 12-19).
+  const terms = content.terms ? `<p class="n terms" data-testid="terms-line">${esc(content.terms)}</p>` : ''
+  body.main = body.main.replace(TERMS_SLOT, terms)
   const alternates = ['en', 'zh', 'ja'].map((lang) =>
     `<link rel="alternate" hreflang="${LOCALES[lang]}" href="${siteUrl}${pagePath(lang, page, base)}" />`).join('\n    ')
   // Links into the app carry no language: the app follows the visitor's interface language (the rule of 2026-12-14,
@@ -138,7 +141,7 @@ export function renderPage(ctx) {
     <main id="main">
 ${body.main}
     </main>
-    ${actionBand(body.band, content)}
+    ${actionBand(body.band)}
     ${footer(ctx)}
     <div class="ai-slot" data-ai-slot hidden></div>
   </body>

@@ -9,8 +9,8 @@ import { expect, expectAccessible, setAppearance, test } from './support'
  * appearances. The server's part (a page per directory, platform 16zf-b) is what makes /biz/zh/ answer.
  */
 
-// The rebuild of the /biz/ canvas (B1–B10): seven sections, contact and the six legal texts.
-const PAGES = ['', 'takers/', 'sponsors/', 'cases/', 'maps/', 'pricing/', 'partners/', 'contact/', 'legal/terms/',
+// The rebuild of the /biz/ canvas (B1–B10, B13): seven sections, the ad formats compared, contact and the six legal texts.
+const PAGES = ['', 'takers/', 'sponsors/', 'cases/', 'compare/', 'maps/', 'pricing/', 'partners/', 'contact/', 'legal/terms/',
   'legal/sponsor-terms/', 'legal/privacy/', 'legal/commerce/', 'legal/contest-rules/', 'legal/ai/']
 const LANGUAGES: Record<string, string> = { '': 'en', 'zh/': 'zh-Hans', 'ja/': 'ja' }
 
