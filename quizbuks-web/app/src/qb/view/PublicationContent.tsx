@@ -16,7 +16,9 @@ import { QBVIEW } from './messages'
 import { IssuerLine, SponsorPicture } from './SponsorPicture'
 import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
-import { scoreBands, timeLeft } from './startPage'
+import { scoreBands } from './startPage'
+import { openTime } from './openTime'
+import { OpenTimeText } from './OpenTimeText'
 import { prizeOf } from './prize'
 import { PrizeNotes } from './PrizeNotes'
 
@@ -124,8 +126,12 @@ export interface OfficialView {
   tagline: string
   /** The time line: "长期开放 · N 人合格". */
   openEnded: string
-  /** "这个知识问答没有奖励。" (shown when it pays nothing). */
+  /**
+   * v290 ㊹b: the box's last row when it pays nothing, "没有奖品和学分", and the grey line under it ("平台官方的知识问答只
+   * 点亮技能点、颁发成就").
+   */
   noReward: string
+  noRewardHint?: string
   /** "开放：…" with what it means, one per gate the node opens, and where its row leads. */
   gates: { title: string; hint: string; to?: string | null }[]
   /** P11b: board ㊹b draws no title under the video (㉕b and the Sponsors' pages, as ㊹e, do). */
@@ -212,23 +218,22 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   // The time line: "还剩 6小时 · 12月2日 20:00 截止 · 41 人合格" (the time left in the warning colour under a day).
   // The time is read once when the page opens (a render must not read the clock).
   const [openedAt] = useState(() => Date.now())
-  const left = draft ? null : timeLeft(p.endAt, now ?? openedAt)
+  // Board ⑦e: the same sentence as the home's card; a countdown is followed by the moment it ends.
+  const open = draft ? null : openTime(p.endAt, now ?? openedAt)
   const line = official ? (
     <p className="text-muted-foreground text-[13px] leading-5" data-testid="detail-time">
       <span data-testid="detail-open-ended">{official.openEnded}</span>
     </p>
   ) : (
     <p className="text-muted-foreground text-[14px] leading-5" data-testid="detail-time">
-      {left && (
+      {open && (
         <>
-          <span className={cn('font-semibold', left.soon ? 'text-warning' : 'text-foreground')}
-            data-soon={left.soon || undefined} data-testid="detail-left">
-            {t(`start.left.${left.unit}`, { count: left.count })}
-          </span>
+          <OpenTimeText endAt={p.endAt} now={now ?? openedAt} testId="detail-left" className="text-foreground font-semibold"
+            soonClassName="text-warning" />
           <span aria-hidden> · </span>
         </>
       )}
-      {!draft && <><span data-testid="detail-ends">{t('start.ends', { time: endTime(p.endAt, language) })}</span>
+      {open?.form === 'left' && <><span data-testid="detail-ends">{t('start.ends', { time: endTime(p.endAt, language) })}</span>
         <span aria-hidden> · </span></>}
       <span data-testid="detail-passed">{t('passed', { count: p.passes })}</span>
       {p.audience === 'INVITED' && <><span aria-hidden> · </span>
@@ -262,9 +267,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const achievementName = p.achievementName ? pickText(p.achievementName, language).text : ''
   const achievement = !!achievementName && !p.nodeLit
   const gates = official && !p.nodeLit ? official.gates : []
+  // v290 ㊹b: the platform's own quiz that pays nothing says so as the box's last row (no sentence under the box).
+  const noReward = !!official && !survey && !positive(p.maxReward)
   // T2 (㊹b ㉕b): the platform's own quiz pays nothing; its box names the node, what it opens and who awards the
   // achievement, each a row that leads on, on the platform's quiet ground (the Sponsor's beige is for prizes).
-  const officialOutcome = official && (lights || gates.length > 0 || achievement) && (
+  const officialOutcome = official && (lights || gates.length > 0 || achievement || noReward) && (
     <section className="bg-primary/5 flex flex-col rounded-[16px] px-3.5 pt-3 pb-0.5" aria-labelledby="detail-outcome-title"
       data-testid="detail-outcome" data-official="true">
       <h2 id="detail-outcome-title" className="pb-2 text-[15px] leading-5 font-extrabold">{t('start.outcome.title')}</h2>
@@ -290,6 +297,10 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
             text={t('start.outcome.issuer', { issuer: p.achievementIssuer })} testId="detail-outcome-issuer" /> : ''}
           icon={<span aria-hidden className="bg-qb-reward/15 border-qb-reward text-qb-reward-foreground flex size-[22px] shrink-0 items-center justify-center rounded-full border">
             <MedalIcon className="size-[14px]" strokeWidth={1.6} /></span>} />
+      )}
+      {noReward && (
+        <OutcomeRow plain testId="detail-no-reward" first={official.noReward} second={official.noRewardHint ?? ''}
+          icon={<Gift aria-hidden className="text-muted-foreground size-[22px] shrink-0" strokeWidth={2} />} />
       )}
     </section>
   )
@@ -371,7 +382,6 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   // Boards ② ㊹b ㉕b: the label at the left, the value at the right (right-aligned when it wraps), 10 px above and below;
   // the platform's own quiz in 14.5 px.
   const rowClass = cn('flex justify-between gap-4 border-b py-2.5 leading-5 last:border-b-0', official ? 'text-[14.5px]' : 'text-[15px]')
-  const noReward = !!official && !survey && !positive(p.maxReward)
   // Q126 (prototype check of ②): a quiz that pays nothing but gives something for passing (a skill point, an
   // achievement) lists that only: no "0 – 50 分 没有奖励" row under it.
   const bandsHidden = !survey && !positive(p.maxReward) && !!outcome
@@ -422,7 +432,6 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
           <section className={cn('flex flex-col', official ? 'gap-2' : 'gap-3')} aria-label={t('start.rewardSection')}
             data-testid="detail-reward">
             {outcome}
-            {noReward && <p className="text-muted-foreground text-[13px]" data-testid="detail-no-reward">{official!.noReward}</p>}
             {!noReward && !bandsHidden && rewardRows.length > 0 && (
               <dl className="flex flex-col" data-testid="detail-tiers" aria-label={t('detail.tiers')}>
                 {rewardRows.map(([label, value, testId, none], index) => (

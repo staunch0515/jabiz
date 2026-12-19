@@ -103,8 +103,10 @@ for (const appearance of ['light', 'dark'] as const) {
     // ③b: the Sponsor's row (their initial), the quiz, the two sentences, 接着答 and the foot.
     await page.goto(`/taker/result/${failed}`)
     await expect(page.getByTestId('result-none')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('云岭茶舍（样板）')
-    await expect(page.getByTestId('sponsor-initial')).toHaveText('云')
+    // ⑦e (v289): the bar says 答题结果; under it the Sponsor's row.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('答题结果')
+    await expect(page.getByTestId('result-sponsor')).toHaveText('云岭茶舍（样板）')
+    await expect(page.getByTestId('result-sponsor-row').getByTestId('sponsor-initial')).toHaveText('云')
     await expect(page.getByTestId('result-name')).toHaveText('一碗茶的讲究')
     const more = page.getByTestId('result-more')
     // The two still open to this taker (the one passed and this one are not).
