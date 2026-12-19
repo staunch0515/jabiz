@@ -45,7 +45,7 @@ import {
   type LedgerSummary,
 } from './api'
 import { chargeParts, useMonthLabel } from './AccountsPage'
-import { formatSigned, formatYen } from './format'
+import { formatSigned, formatYen, NUMERIC } from './format'
 import { MONEY_QUERY } from './ids'
 import './messages'
 
@@ -329,7 +329,7 @@ function useLedgerColumns(): ColumnDef<LedgerRow, unknown>[] {
         cell: ({ row }) => <span className="text-sm">{t(`money.ledger.accounts.${row.original.account}`)}</span>,
       },
       {
-        id: 'amount', header: t('money.ledger.head.amount'), meta: { className: 'text-end' },
+        id: 'amount', header: t('money.ledger.head.amount'), meta: { className: NUMERIC },
         cell: ({ row }) => (
           <span data-testid="ledger-amount"
             className={row.original.amount > 0 ? 'text-primary font-bold whitespace-nowrap'
@@ -339,7 +339,7 @@ function useLedgerColumns(): ColumnDef<LedgerRow, unknown>[] {
         ),
       },
       {
-        id: 'balance', header: t('money.ledger.head.balance'), meta: { className: 'text-end' },
+        id: 'balance', header: t('money.ledger.head.balance'), meta: { className: NUMERIC },
         cell: ({ row }) => (
           <span className="text-muted-foreground whitespace-nowrap" data-testid="ledger-balance">
             {balanceText(row.original, lang)}

@@ -158,7 +158,9 @@ describe('the AI credit page (F-M9 b1)', () => {
     expect(screen.getByTestId('ai-credit-off')).toBeInTheDocument()
     expect(screen.queryByTestId('ai-credit-buy')).toBeNull()
     expect(screen.getByTestId('ai-credit-available')).toHaveTextContent('—')
-    expect(screen.getByTestId('ai-credit-return')).toBeDisabled()
+    // No button that cannot be pressed (需求方 2026-12-20): nothing to give back, so no 退回 at all.
+    expect(screen.queryByTestId('ai-credit-return')).toBeNull()
+    expect(screen.queryByRole('button', { name: /give|退回|返却/i })).toBeNull()
   })
 
   it('buys: the minimum and the account\'s funds are told, the server\'s split is shown and the tables follow', async () => {
@@ -226,15 +228,18 @@ describe('the AI credit page (F-M9 b1)', () => {
     expect(returns[0].body).toEqual({ amount: 4480, requestKey: expect.any(String) })
     expect(returns[0].key).toBe(returns[0].body.requestKey)
     await user.click(within(dialog).getByTestId('ai-credit-return-close'))
-    await waitFor(() => expect(screen.getByTestId('ai-credit-return')).toBeDisabled())
+    // All given back: nothing left to give back, so the button goes (no button that cannot be pressed).
+    await waitFor(() => expect(screen.queryByTestId('ai-credit-return')).toBeNull())
     await waitFor(() => expect(screen.getAllByTestId('ai-credit-movement').map((row) => row.getAttribute('data-kind')))
       .toContain('RETURN'))
   })
 
-  it('cannot give back what is not known or nothing', async () => {
+  it('offers no giving back when what can be given back is not known or nothing', async () => {
+    // Not known (the fee's tax rate is not set; the page says why) and nothing: no button that cannot be pressed.
     server({ standing: { returnable: null, available: null } })
     await open()
-    expect(screen.getByTestId('ai-credit-return')).toBeDisabled()
+    expect(screen.queryByTestId('ai-credit-return')).toBeNull()
+    expect(screen.getByTestId('ai-credit-tax-unset')).toBeInTheDocument()
   })
 
   it('says why the amounts are missing while the fee\'s tax rate is not set', async () => {

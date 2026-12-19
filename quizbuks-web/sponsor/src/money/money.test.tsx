@@ -47,6 +47,10 @@ interface Options {
   months?: Record<string, unknown>[]
   /** The wallet's automatic payment (`qb.fee.auto-pay.enabled`); off unless given. */
   autoPay?: boolean
+  /** Over the AI credit's standing (the fee on and 6,900 to give back unless given). */
+  standing?: Record<string, unknown>
+  /** Over the wallet's row. */
+  wallet?: Record<string, unknown>
 }
 
 const hang = () => new Promise<Response>(() => {})
@@ -70,7 +74,7 @@ function server(options: Options = {}) {
         return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED', company: '云岭茶舍' } }] })
       case '/api/queries/qb.sponsor.reward-methods':
         return page([{ methods: options.rewardMethods ?? 'PLATFORM,OFFLINE_REDEEM', maxRewardPerAttempt: null }])
-      case '/api/queries/qb.sponsor.wallet': return page([{ ...WALLET, autoPay: options.autoPay ?? false }])
+      case '/api/queries/qb.sponsor.wallet': return page([{ ...WALLET, autoPay: options.autoPay ?? false, ...options.wallet }])
       case '/api/queries/qb.sponsor.cash-settings':
         return page([{ targets: 'KUDOS,CASH', defaultTarget: 'KUDOS', buyEnabled: true, sellEnabled: false }])
       case '/api/queries/qb.sponsor.fee-account-lots':
@@ -93,7 +97,7 @@ function server(options: Options = {}) {
           { chargeId: 'c2', invoiceId: 'i1', kind: 'AUDIENCE', total: '100' }])
       case '/api/processes/QB_AI_CREDIT_STANDING/latest':
         return json(200, { output: { feeOn: true, remaining: 7200, reserved: 300, unbilledWithTax: 0, available: 6900,
-          returnable: 6900, minPurchase: 1000, lowAmount: 500, low: false } })
+          returnable: 6900, minPurchase: 1000, lowAmount: 500, low: false, ...options.standing } })
       case '/api/queries/qb.sponsor.today':
         return page([{ walletAvailable: 128400, walletMaxOutstanding: 0, walletDailySpend: 0, walletRunwayDays: null,
           walletRunway: 0, ...options.today }])
@@ -195,12 +199,18 @@ describe('the accounts (boards S25–28)', () => {
     expect(within(fee).getByTestId('money-card-fee-amount')).toHaveTextContent('¥ 96,000')
     expect(within(fee).getByTestId('money-card-fee-reserved')).toHaveTextContent('为发布预留¥ 3,000')
     expect(within(fee).getByTestId('money-card-fee-unpaid')).toHaveTextContent('未付账单无')
-    // Money (8199): a line's name never wraps; its value takes the rest of the line, on the right, and wraps there.
+    // Money (8199): a line's name never wraps; its value takes the rest of the line, on the right. 需求方 2026-12-20:
+    // the value is the figure alone, in tabular digits, so the figures end on one edge.
     const reserved = within(fee).getByTestId('money-card-fee-reserved')
     expect(reserved.querySelector('dt')).toHaveClass('shrink-0', 'whitespace-nowrap')
-    expect(reserved.querySelector('dd')).toHaveClass('min-w-0', 'flex-1', 'text-end')
+    expect(reserved.querySelector('dd')).toHaveClass('min-w-0', 'flex-1', 'text-end', 'tabular-nums')
+    // The granted credit's expiry under its name, not after the amount.
+    await waitFor(() => expect(within(fee).getByTestId('money-card-fee-credit-note')).toHaveTextContent('3月31日到期'))
+    expect(within(fee).getByTestId('money-card-fee-credit').querySelector('dd')).toHaveTextContent(/^¥ 4,000$/)
+    expect(within(fee).getAllByRole('definition').map((value) => value.textContent)).toEqual(['¥ 4,000', '¥ 3,000', '无'])
     // Only the board's three lines, whatever else the account holds.
-    expect(within(fee).getAllByRole('term').map((term) => term.textContent)).toEqual(['其中赠送额度', '为发布预留', '未付账单'])
+    expect(within(fee).getAllByRole('term').map((term) => term.firstChild?.textContent))
+      .toEqual(['其中赠送额度', '为发布预留', '未付账单'])
     expect(within(fee).queryByTestId('money-card-fee-from-operator')).toBeNull()
     expect(within(fee).queryByTestId('money-card-fee-entry-fees')).toBeNull()
     await waitFor(() => expect(within(fee).getByTestId('money-card-fee-buy')).toBeInTheDocument())
@@ -208,6 +218,10 @@ describe('the accounts (boards S25–28)', () => {
     const ai = screen.getByTestId('money-card-ai')
     expect(within(ai).getByTestId('money-card-ai-amount')).toHaveTextContent('7,200 学分')
     await waitFor(() => expect(within(ai).getByTestId('money-card-ai-used')).toHaveTextContent('2,800'))
+    // The AI is charged: 买额度 and 退回 can both be pressed, and there is no "free" line.
+    await waitFor(() => expect(within(ai).getByTestId('money-card-ai-buy')).toBeEnabled())
+    expect(within(ai).getByTestId('money-card-ai-give-back')).toBeEnabled()
+    expect(within(ai).queryByTestId('money-card-ai-free')).toBeNull()
 
     const bills = screen.getByTestId('money-bills')
     const rows = await within(bills).findAllByTestId('money-bill')
@@ -246,6 +260,38 @@ describe('the accounts (boards S25–28)', () => {
     open('/money/accounts')
     await screen.findByTestId('money-card-wallet')
     expect(screen.queryByTestId('money-short-note')).toBeNull()
+  })
+
+  it('say an unpaid bill\'s count under its name, the amount alone on the right', async () => {
+    server({ wallet: { unpaidTotal: '1100', unpaidCount: '2' } })
+    open('/money/accounts')
+    const unpaid = await screen.findByTestId('money-card-fee-unpaid')
+    expect(unpaid.querySelector('dd')).toHaveTextContent(/^¥ 1,100$/)
+    expect(within(unpaid).getByTestId('money-card-fee-unpaid-note')).toHaveTextContent('2 张')
+  })
+
+  it('have no dead buttons on the AI card while the AI is free: one line in their place, the row as high', async () => {
+    // `qb.ai.fee.enabled` off (as at first launch) and nothing to give back.
+    server({ standing: { feeOn: false, available: null, returnable: 0 } })
+    open('/money/accounts')
+    const ai = await screen.findByTestId('money-card-ai')
+    await waitFor(() => expect(within(ai).getByTestId('money-card-ai-free'))
+      .toHaveTextContent('目前 AI 免费：不扣费，也不需要额度。'))
+    expect(within(ai).queryByTestId('money-card-ai-buy')).toBeNull()
+    expect(within(ai).queryByTestId('money-card-ai-give-back')).toBeNull()
+    expect(within(ai).queryAllByRole('button').filter((button) => (button as HTMLButtonElement).disabled)).toEqual([])
+    // The row keeps a button's height whether it holds buttons or the line (no layout jump).
+    expect(within(ai).getByTestId('money-card-ai-actions')).toHaveClass('min-h-[calc(38px+0.375rem)]')
+    await expectAccessible()
+  })
+
+  it('offer 退回 while the AI is free when there is credit to give back', async () => {
+    server({ standing: { feeOn: false, available: null, returnable: 1200 } })
+    open('/money/accounts')
+    const ai = await screen.findByTestId('money-card-ai')
+    await waitFor(() => expect(within(ai).getByTestId('money-card-ai-give-back')).toBeEnabled())
+    expect(within(ai).getByTestId('money-card-ai-free')).toBeInTheDocument()
+    expect(within(ai).queryByTestId('money-card-ai-buy')).toBeNull()
   })
 
   it('have no Kudos wallet for a Sponsor who may not pay in Kudos, and no warning', async () => {
