@@ -7,7 +7,8 @@
 // that would know the country being down) the time zone's (Japan → ja; mainland China, Hong Kong, Macao, Taiwan → zh), else the browser's, else English.
 // Every 10 seconds it asks for the address that was opened again and, once that is no longer 503, loads it; quietly
 // (board ㊴ Maintenance, v59, Q122b: no countdown on the page). When the lock file holds a time (ISO 8601, DEPLOY.md),
-// Caddy gives it at /.maintenance/until and the page says when the app is expected back; otherwise it says nothing of it.
+// Caddy gives it at /.maintenance/until and the page says when the app is expected back; otherwise it says nothing of it,
+// the line's place kept empty so that nothing moves when the time comes (需求方 2026-12-19).
 import { LANGUAGE_NAMES, LANGUAGES, MESSAGES } from './messages.mjs'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -73,7 +74,9 @@ main { flex: 1; display: flex; align-items: center; justify-content: center; pad
 .mark svg { width: 100%; height: 100%; display: block; }
 h1 { font-size: 1.5rem; line-height: 1.3; font-weight: 800; margin: 0 0 .5rem; }
 .eta { font-size: .9375rem; margin: 0 0 .25rem; }
-html:not([data-until]) .eta { display: none; }
+/* Its line is kept while no time is known (需求方 2026-12-19): the page does not move when the time comes. */
+.eta { min-height: 1.65em; }
+html:not([data-until]) .eta { visibility: hidden; }
 .lead { color: var(--muted); font-size: .9375rem; margin: 0 0 1.75rem; }
 .copy button {
   font: inherit; font-size: .9375rem; font-weight: 700; color: var(--fg); background: transparent;
