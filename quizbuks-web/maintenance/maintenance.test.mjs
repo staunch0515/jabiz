@@ -49,6 +49,8 @@ test('the page is board ㊴ in each language, in this order', () => {
   assert.doesNotMatch(html, /计时会|class="art"|class="eyebrow"|<footer|秒后/)
   for (const language of LANGUAGES) assert.doesNotMatch(Object.values(MESSAGES[language]).join(' '), /您/)
   // The time to come back is shown only when the lock file holds one: hidden until the script has read it.
-  assert.match(html, /html:not\(\[data-until\]\) \.eta \{ display: none; \}/)
+  // Without a time the line keeps its place, hidden (需求方 2026-12-19): nothing moves when the time comes.
+  assert.match(html, /html:not\(\[data-until\]\) \.eta \{ visibility: hidden; \}/)
+  assert.match(html, /\.eta \{ min-height: 1\.65em; \}/)
   assert.match(html, /fetch\('\/\.maintenance\/until'/)
 })
