@@ -182,11 +182,11 @@ const ja: typeof en = {
     waiting: '対応待ち {{count}} 件',
     help: 'ヘルプ',
     areas: {
-      home: 'ホーム', quizzes: 'クイズ', publications: '公開', skills: 'スキルと実績', scholars: 'テイカー', money: '資金',
+      home: 'ホーム', quizzes: 'クイズ', publications: '公開', skills: 'スキルと実績', scholars: '学者', money: '資金',
       company: '主催者のページ',
     },
     bottom: {
-      home: 'ホーム', quizzes: 'クイズ', publications: '公開', skills: 'スキル', scholars: 'テイカー', money: '資金',
+      home: 'ホーム', quizzes: 'クイズ', publications: '公開', skills: 'スキル', scholars: '学者', money: '資金',
       company: 'わたし',
     },
     tabs: {
@@ -213,9 +213,9 @@ const ja: typeof en = {
       hints: {
         quiz: '問題をひとそろい書く',
         publication: 'クイズを選び、期間と報酬を決める',
-        notice: '答えたテイカー、挑戦できるテイカーに送る',
-        skill: 'もう一枚スキルマップを作り、テイカーの成長の道を描く',
-        achievement: 'テイカーが道の途中で受け取る表彰',
+        notice: '答えた学者、挑戦できる学者に送る',
+        skill: 'もう一枚スキルマップを作り、学者の成長の道を描く',
+        achievement: '学者が道の途中で受け取る表彰',
       },
     },
     avatar: {
@@ -226,7 +226,7 @@ const ja: typeof en = {
       signOut: 'ログアウト',
       me: 'わたし',
       hints: {
-        page: 'テイカーから見たあなた：編集、プレビュー、統計',
+        page: '学者から見たあなた：編集、プレビュー、統計',
         products: '公開ページとクイズの横に出す商品',
         library: '動画、記事、画像、賞品カード、よく使う文章',
         profile: '基本情報、企業認証、賞品の種類と機能の開通',

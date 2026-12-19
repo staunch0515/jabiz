@@ -111,7 +111,7 @@ export const videoUseMessages = {
     pricings: {
       FIXED: '固定 {{price}} 円',
       PER_MILLE: '表示 1,000 回あたり {{price}} 円',
-      PER_TAKER: 'テイカー 1 人あたり {{price}} 円',
+      PER_TAKER: '学者 1 人あたり {{price}} 円',
     },
     yen: '{{amount}} 円',
     confirmedRevision: '第 {{revision}} 版を確認済み',

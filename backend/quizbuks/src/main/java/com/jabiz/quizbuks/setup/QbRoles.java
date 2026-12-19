@@ -231,7 +231,7 @@ public final class QbRoles {
     private static final Map<String, Role> ROLES = new LinkedHashMap<>();
 
     static {
-        add(TAKER, labels("Taker", "学者", "テイカー"), false, List.of(QbPermissions.COUNTRY_READ,
+        add(TAKER, labels("Taker", "学者", "学者"), false, List.of(QbPermissions.COUNTRY_READ,
             QbPermissions.PLAY, QbPermissions.ME, QbPermissions.PAYOUT_ONBOARD, QbPermissions.ACCOUNT_READ,
             QbPermissions.SPONSOR_AVATAR_READ, QbPermissions.CONTENT_FILE_READ,
             // Q68: a sponsor's own figures and publications in the app, and pausing or resuming them.

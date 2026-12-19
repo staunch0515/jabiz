@@ -3,7 +3,7 @@ import { APP } from '../../messages'
 
 /**
  * T4: a Sponsor's site on the taker's side (boards ㉑ ㉑b ㉑e ㉑f ㉑g), part of the app's namespace `app`. The Chinese is
- * the boards' own words; the people are 学者 / テイカー / Taker and 发起方 / 主催者 / Sponsor (docs/quizbuks/glossary.md).
+ * the boards' own words; the people are 学者 / 学者 / Taker and 发起方 / 主催者 / Sponsor (docs/quizbuks/glossary.md).
  */
 const en = {
   site: {
@@ -391,7 +391,7 @@ const ja: typeof en = {
       top: '回答の多い公開',
       topLine: 'のべ {{attempts}} 人 · 合格 {{passes}}',
       all: '公開 {{count}} 回をすべて見る',
-      none: 'まだ回答したテイカーはいません',
+      none: 'まだ回答した学者はいません',
     },
     system: {
       tiersLine: 'スキルツリー · {{count}} 段階。見られる・答えられるクイズが決まります',
@@ -441,7 +441,7 @@ const ja: typeof en = {
       held: '取得済み',
       holders: '{{count}} 人が取得', holders_zero: 'まだ取得した人はいません',
       how: { node: '「{{name}}」を点灯', rule: '回答記録：{{company}}で{{items}}',
-        ruleAny: '回答記録：どの主催者でも{{items}}', sinceScholar: '{{rule}}（テイカーになってから）' },
+        ruleAny: '回答記録：どの主催者でも{{items}}', sinceScholar: '{{rule}}（学者になってから）' },
       rule: {
         finished_one: '{{n}} 回回答', finished_other: '{{n}} 回回答', passed_one: '{{n}} 回合格', passed_other: '{{n}} 回合格',
         perfect_one: '{{n}} 回満点', perfect_other: '{{n}} 回満点',

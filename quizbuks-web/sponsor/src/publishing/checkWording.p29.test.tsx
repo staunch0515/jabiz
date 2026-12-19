@@ -41,7 +41,7 @@ describe('the check section\'s words (P29, S11-5)', () => {
     ['zh', '还没填开始时间。', '按条件', '谁可以回答', '时限', '5 分钟', '奖励支付方式', '未设置', '分享奖励', '不开分享奖励',
       '所有学者'],
     ['ja', '開始がまだ入力されていません。', '条件で選ぶ', null, '制限時間', '5 分', null, '未設定', 'シェア報酬',
-      'シェア報酬なし', 'すべてのテイカー'],
+      'シェア報酬なし', 'すべての学者'],
     ['en', 'Starts is not filled in yet.', 'By conditions', null, 'Time limit', '5 minutes', null, 'Not set', 'Share rewards',
       'No share rewards', 'All Takers'],
   ])('says it in words (%s)', async (language, required, audience, audienceLabel, timeLabel, time, methodLabel, notSet,
