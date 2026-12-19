@@ -80,25 +80,54 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 }
 
 /*
- * 需求方 2026-12-19: switching between 登录 and 注册 moves nothing around the card (S1a, S1b).
- * On a phone the card of the tabs is as high as the taller of the two in each language, measured at 360–430 px:
- * what is under it stays, and the shorter one keeps the rest empty at its foot.
- * On a wide screen the card is as high as its content: nothing in the flow is under it, since the platform keeps the
- * footer at the foot of the right column (12 §14.6). A refusal under 「登录」 makes it grow downwards only.
- * The dark strip above the card on a phone takes its own height: the language is in its top row, so the control does
- * not move, and the rest reflowing is what changing the language does. Checked by e2e layout-stability.spec.ts.
+ * 需求方 2026-12-19 / 12-20: 登录 and 注册 are one page, only the form in the card different (S1a, S1b). The card of the
+ * tabs has the same height on both, at every width: the taller tab's height in each language, the shorter form at the
+ * top with the rest empty at its foot; so the footer and everything under or beside the card stay where they are.
+ * Measured with the card's natural height (Chromium, the Sponsor fonts) at 1024–1440 px (the card 416–420 px wide) and
+ * 360–430 px, rounded up; ja/en 登录 (the passkey and its line, the hint) are taller than 注册 in some of them. With the
+ * Google, Facebook and LINE buttons offered (staging, production) both tabs are about 200 px taller, so those cards have
+ * their own heights. A refusal under 「登录」 makes the card grow downwards only. The dark strip above the card on a phone
+ * takes its own height (the language is in its top row). Checked by e2e layout-stability.spec.ts and
+ * sponsor-entry-column.spec.ts.
  */
+[data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
+  --qb-tabs-card: 39.5rem;
+
+  min-height: var(--qb-tabs-card);
+
+  &:has([data-testid='oidc-buttons'], [data-testid='oidc-icons']) {
+    --qb-tabs-card: 52rem;
+  }
+}
+
+html:lang(ja) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']):has([data-testid='oidc-buttons'], [data-testid='oidc-icons']) {
+  --qb-tabs-card: 55rem;
+}
+
+html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']):has([data-testid='oidc-buttons'], [data-testid='oidc-icons']) {
+  --qb-tabs-card: 53.5rem;
+}
+
 @media (width < 64rem) {
   [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-    min-height: 37.5rem;
+    --qb-tabs-card: 37.5rem;
+
+    &:has([data-testid='oidc-buttons'], [data-testid='oidc-icons']) {
+      --qb-tabs-card: 51rem;
+    }
   }
 
   html:lang(ja) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-    min-height: 40.25rem;
+    --qb-tabs-card: 40.25rem;
   }
 
   html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
-    min-height: 41.5rem;
+    --qb-tabs-card: 41.5rem;
+  }
+
+  html:lang(ja) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']):has([data-testid='oidc-buttons'], [data-testid='oidc-icons']),
+  html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']):has([data-testid='oidc-buttons'], [data-testid='oidc-icons']) {
+    --qb-tabs-card: 56.5rem;
   }
 }
 
