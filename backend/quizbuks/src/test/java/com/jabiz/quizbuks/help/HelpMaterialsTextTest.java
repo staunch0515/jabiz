@@ -24,7 +24,7 @@ class HelpMaterialsTextTest {
 
     private static final List<HelpMaterialsText.Legal> LEGAL = List.of(
         new HelpMaterialsText.Legal(QbLegal.TERMS_APP, 3, Instant.parse("2026-10-01T00:00:00Z"),
-            Map.of("en", "Terms of use", "ja", "利用規約"), Map.of("en", "Takers' terms", "ja", "テイカーの規約")),
+            Map.of("en", "Terms of use", "ja", "利用規約"), Map.of("en", "Takers' terms", "ja", "学者の規約")),
         new HelpMaterialsText.Legal(QbLegal.TERMS_SPONSOR, 1, Instant.parse("2026-10-01T00:00:00Z"),
             Map.of("en", "Sponsor terms"), Map.of("en", "Sponsors' terms")),
         new HelpMaterialsText.Legal(QbLegal.PRIVACY, 2, Instant.parse("2026-09-01T00:00:00Z"),
@@ -59,7 +59,7 @@ class HelpMaterialsTextTest {
         String ja = HelpMaterialsText.build(QbHelp.APP, "ja", Map.of("zh", "学者手册", "en", "Taker manual"), FAQS,
             LEGAL);
         assertThat(ja).contains("学者手册", "怎样提现？", "打开我的学分。", "(not available in this language; given in Simplified Chinese)",
-            "テイカーの規約", "What we keep").doesNotContain("Taker manual", "How do I withdraw?");
+            "学者の規約", "What we keep").doesNotContain("Taker manual", "How do I withdraw?");
     }
 
     @Test

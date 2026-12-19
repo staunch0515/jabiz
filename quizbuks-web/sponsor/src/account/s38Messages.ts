@@ -74,7 +74,7 @@ const ja: typeof zh = {
     save: '保存',
     cancel: 'キャンセル',
     failed: '読み込めませんでした。しばらくしてからもう一度お試しください。',
-    name: { label: '名前', dialog: '名前を変更', hint: 'テイカーと運営パートナーに表示される名前です。', saved: '保存しました' },
+    name: { label: '名前', dialog: '名前を変更', hint: '学者と運営パートナーに表示される名前です。', saved: '保存しました' },
     email: { label: 'メール', verified: '確認済み', unverified: '未確認' },
     password: { label: 'パスワード', set: '設定済み', changed: '{{date}}に変更', unset: '未設定', change: 'パスワードを変更' },
     identities: { label: '連携したアカウント', linked: '{{provider}} 連携済み', notLinked: '{{provider}} なし', none: 'なし' },
@@ -100,7 +100,7 @@ const ja: typeof zh = {
     look: {
       language: { label: '言語', value: '{{language}}（画面とメールの両方）' },
       appearance: { label: '表示' },
-      sound: { label: '効果音', on: 'テイカーが確認を待っているときに鳴らす · オン', off: 'テイカーが確認を待っているときに鳴らす · オフ' },
+      sound: { label: '効果音', on: '学者が確認を待っているときに鳴らす · オン', off: '学者が確認を待っているときに鳴らす · オフ' },
     },
     appearances: { system: 'システムに合わせる', light: 'ライト', dark: 'ダーク' },
     deletion: {

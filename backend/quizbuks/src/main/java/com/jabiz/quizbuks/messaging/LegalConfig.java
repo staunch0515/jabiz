@@ -176,7 +176,7 @@ public class LegalConfig {
             .item("QUIZZES", "en", "Quizzes", "zh", "知识问答", "ja", "クイズ")
             .item("PUBLISH", "en", "Publishing", "zh", "发布", "ja", "公開")
             .item("SKILLS", "en", "Skills and achievements", "zh", "技能与成就", "ja", "スキルと実績")
-            .item("TAKERS", "en", "Takers and prizes", "zh", "学者与领奖", "ja", "テイカーと賞品")
+            .item("TAKERS", "en", "Takers and prizes", "zh", "学者与领奖", "ja", "学者と賞品")
             .item("MONEY", "en", "Money", "zh", "资金", "ja", "資金")
             .item("COMPANY", "en", "Sponsor profile", "zh", "发起方资料", "ja", "主催者情報"));
     }

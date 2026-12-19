@@ -88,7 +88,7 @@ const zh: typeof en = {
 const ja: typeof en = {
   skillTexts: {
     switchTip: '原文は{{company}}の言語（{{base}}）で、画面の言語に合わせて変わりません。画面を {{others}} に切り替えても、「{{baseName}} · メイン」に書くのは{{base}}のままです。{{otherLanguages}}はそれぞれの言語で書きます。',
-    lineTip: '訳し終えていない所（まだ訳していない、または原文が変わってまだ見ていない）は、{{name}} を選んだテイカーに{{base}}の原文が表示されます。訳した所から使われ、全部を訳し終えるのを待ちません。実績と証明書も同じです。',
+    lineTip: '訳し終えていない所（まだ訳していない、または原文が変わってまだ見ていない）は、{{name}} を選んだ学者に{{base}}の原文が表示されます。訳した所から使われ、全部を訳し終えるのを待ちません。実績と証明書も同じです。',
     mapLimits: '各所の長さは原文と同じ上限までです（名前 {{name}} 字、説明 {{description}} 字）。変更は第 {{n}} 版の下書きに自動で保存され、審査を経てこの版とともに反映されます。入力済みで、その後原文が変わっていないものだけが訳し終えたものになります。',
     achievementLimits: '各所の長さは原文と同じ上限までです（名前 {{name}} 字、説明 {{description}} 字）。入力欄を離れると保存されます。入力済みで、その後原文が変わっていないものだけが訳し終えたものになります。',
     achievements: '実績',
@@ -104,10 +104,10 @@ const ja: typeof en = {
     },
     rest: 'ほか {{count}} 件',
     doneMany: '{{names}}など {{count}} 件の実績',
-    previewMap: '{{name}} を選んだテイカーが「{{node}}」を開いたとき',
-    previewAchievement: '{{name}} を選んだテイカーが「{{achievement}}」を得たとき',
-    previewMapNote: '破線：訳し終えていない所。テイカーには{{base}}の原文が表示されます（破線はここだけの目印で、テイカーには表示されません）。',
-    previewAchievementNote: '破線：訳し終えていない所。テイカーには{{base}}の原文が表示されます。証明書に印刷される説明も同じです。',
+    previewMap: '{{name}} を選んだ学者が「{{node}}」を開いたとき',
+    previewAchievement: '{{name}} を選んだ学者が「{{achievement}}」を得たとき',
+    previewMapNote: '破線：訳し終えていない所。学者には{{base}}の原文が表示されます（破線はここだけの目印で、学者には表示されません）。',
+    previewAchievementNote: '破線：訳し終えていない所。学者には{{base}}の原文が表示されます。証明書に印刷される説明も同じです。',
     running: 'AI が翻訳しています。その間も編集を続けられます。',
     saveConfirmed_one: '確認済みの {{count}} 件を保存',
     saveConfirmed_other: '確認済みの {{count}} 件を保存',

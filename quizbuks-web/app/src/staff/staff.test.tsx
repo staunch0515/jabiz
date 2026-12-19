@@ -48,7 +48,7 @@ describe('the staff texts', () => {
       expect(keyPaths(bundle(APP, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(APP, lng), lng).toEqual([])
     }
-    // The requester (no-customer-word): a Taker is 学者 / テイカー / Taker, on the staff's pages too.
+    // The requester (no-customer-word): a Taker is 学者 / 学者 / Taker, on the staff's pages too.
     expect(allTexts().filter((text) => /顾客|お客様|customer/i.test(text))).toEqual([])
     expect(redeemLink('a b', 'https://quizbuks.com')).toBe('https://quizbuks.com/redeem/a%20b')
   })
