@@ -96,6 +96,9 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
     await expect(drawer.locator('.ai-foot').getByRole('link', { name: '成为发起方' })).toHaveAttribute('href', '/biz/zh/sponsors/#become')
     await plan.evaluate((node) => node.scrollIntoView({ block: 'start' }))
     await shot(page, `AiStates-5-${width}`)
+    // ⑤'s foot: the fees with 费用说明 (board check of B11).
+    await plan.getByRole('link', { name: '费用说明' }).scrollIntoViewIfNeeded()
+    await shot(page, `AiStates-5-fees-${width}`)
     for (const appearance of ['light', 'dark'] as const) {
       await setAppearance(page, appearance)
       await expectAccessible(page, `biz AI plan ${width}px (${appearance})`)
