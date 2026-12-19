@@ -44,7 +44,7 @@ describe('the place of the form', () => {
     </EntryLayoutProvider>)
     const intro = screen.getByRole('heading', { name: 'Hello' }).parentElement!
     expect(intro).not.toHaveClass('lg:justify-center')
-    expect(intro).toHaveClass('lg:pt-[max(0px,calc(50vh-12rem))]')
+    expect(intro).toHaveClass('lg:pt-[max(0px,calc(50vh-13.5rem))]')
     expect(document.querySelector('[data-slot="entry-panel-other"]')).toHaveClass('lg:mt-auto')
     expect(document.querySelector('[data-slot="entry-side"]')).toHaveClass('lg:sticky', 'lg:h-screen')
     expect(main()).toHaveClass('lg:min-h-0', 'lg:overflow-y-auto')
