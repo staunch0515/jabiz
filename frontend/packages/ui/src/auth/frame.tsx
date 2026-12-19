@@ -3,13 +3,14 @@ import { CircleCheck, TriangleAlert } from 'lucide-react'
 import { useId, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Spinner } from '../components/spinner'
+import { cn } from '../lib/utils'
 import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { FloatingInput, type FloatingInputFieldProps } from '../components/floating-input'
 import { CardActions, useCardTextClass } from './card'
 import { EntryLayout, useEntryLayout, type EntryLayoutProps } from './entry'
-import { useEntryFieldLabels, useEntryLook } from './look'
+import { useEntryFieldLabels, useEntryFieldMessages, useEntryLook } from './look'
 import { AUTH_NAMESPACE } from './messages'
 import { PasswordInput } from './PasswordInput'
 
@@ -84,6 +85,7 @@ export function AuthField({
     : null
   const look = useEntryLook()
   const labels = useEntryFieldLabels()
+  const reserved = useEntryFieldMessages() === 'reserved'
   const endLine = labelEnd ? <div className="flex justify-end" data-slot="entry-field-end">{labelEnd}</div> : null
   if ((look === 'open' || look === 'panel') && labels === 'above') {
     // Phase 17zz35: the label above the box, 48 px high, no icon and no placeholder; the panel look's box (17zz42) is
@@ -108,8 +110,9 @@ export function AuthField({
         ) : label}
         {type === 'password' ? <PasswordInput {...field} /> : <Input {...field} type={type} />}
         {hintLine}
-        {error && (
-          <p id={errorId} className="text-destructive text-sm">
+        {/* Reserved (17zz63): the line is there while empty, so that an error coming or going moves nothing. */}
+        {(error || reserved) && (
+          <p id={errorId} className={cn('text-destructive text-sm', reserved && 'min-h-5')} data-slot="entry-field-message">
             {error}
           </p>
         )}

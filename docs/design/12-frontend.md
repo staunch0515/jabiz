@@ -600,6 +600,17 @@ jabizApp {
 
 测试：Vitest `entry-compact-phone.test.tsx`（开启与缺省；亮暗两种外观的 axe）。
 
+### 14.6 内容变化时不跳动（17zz63）
+
+入口页的内容随状态变化（登录与注册的标签、出错、下一步、换语言）时，已在屏上的元素不移位、不变大小：
+
+- 宽屏上表单的卡片（`panel`）与表单栏（`open`）**从固定的位置开始，不垂直居中**：`panel` 为 `max(0px, 50vh − 24rem)`，`open` 为 `max(2rem, 50vh − 18.75rem)`（约为原先居中时登录第一步所在的位置）。内容变高只向下长。`open` 的放大 `mark` 仍在页面中垂直居中（与表单栏无关）。
+- `panel` 的品牌栏在宽屏上是一屏高、随页面停在视野中（`sticky`）：卡片高过一屏时不再把它撑高，那句话不随卡片移动。
+- `brandOnPhone={false}` 的标志与名称行在窄屏上**仍占位置**（不可见，`invisible`），名称另以只给读屏的 `h1` 给出：从有这一行的一步到没有的一步，表单栏不跳。
+- 字段的错误行可以**预留**：`EntryLayoutProvider`（或页面）的 `fieldMessages="reserved"`（缺省 `shown` 照旧）。只对字段名在上方（`fieldLabels="above"`）的 `AuthField`：每个字段下始终有一行（`min-h-5`，`data-slot="entry-field-message"`），没有错误时为空、字段不以它为说明；错误出现或消失都不移动下面的东西。
+
+测试：Vitest `entry-steady.test.tsx`（位置、品牌栏、错误行的缺省与预留、axe）；`entry-leftovers.test.tsx`（隐藏的品牌行占位、读屏的标题）。
+
 ## 15. 后台描述：供外部客户端生成后台（17zz34b，D85 第 6 条）
 
 > 格式经 OneDesk 一方审阅（OneDesk 仓库 `docs/handoff/jabiz-console-api.md` §5，2026-11-30，需求方同意）后定稿。
