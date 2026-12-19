@@ -130,7 +130,7 @@ function sponsors(ctx) {
   const svTwo = grid(v.two.map(([icon, title, text, points]) => card({ title, text, icon, extra: bullets(points) })), 2)
   const s6 = section(stack([headBlock(v.title, v.text, { id: 'surveys-title' }), svCards, svTwo, buttons(button(s.become, '#become'))]), 'mint', { id: 'surveys' })
   const b = s.become2
-  const box = (inner, top = false) => `<div class="bpic${top ? ' top' : ''}">${inner}</div>`
+  const box = (inner, top = false) => `<div class="bpic${top ? ' align-top' : ''}">${inner}</div>`
   const web = (inner, label) => `<div class="bweb"><div class="bweb-in">${browser(inner, { w: 520, label, addr })}</div></div>`
   const pics = [box(sdev(scanScreen(m), 0.4, { dark: true, label: m.labels.scan }), true),
     box(sdev(officialScreen(m), 0.4, { dark: true, label: m.labels.official }), true),
