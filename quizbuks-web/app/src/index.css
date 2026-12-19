@@ -130,8 +130,21 @@ ul.divide-y.rounded-md.border {
   }
 }
 
-[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below']:has(> [data-qb='no-password-hint']) {
+[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below']:has(> [data-qb='no-password-hint']):not(:has(> [data-qb='signin-video-entry'])) {
   display: none;
+}
+
+/* The same, beside the video's row (v285): the sentence goes, the row stays. */
+[data-slot='entry-form']:not(:has([data-testid='continue-password'][aria-invalid='true'])) > [data-slot='entry-below'] > [data-qb='no-password-hint'] {
+  display: none;
+}
+
+/*
+ * v285 (board ㉟): the video's row "看视频：怎么注册和登录" right under 换一个邮箱; "没收到？…" stays at the foot of
+ * the page, after it.
+ */
+[data-slot='entry-form']:has(> [data-slot='entry-below'] > [data-qb='signin-video-entry']) > [data-testid='continue-check-spam'] {
+  order: 1;
 }
 
 /*
@@ -177,5 +190,106 @@ ul.divide-y.rounded-md.border {
 
   [data-slot='entry-below']:has(> [data-testid='email-link-other-device'], > [data-testid='verify-not-you']) {
     margin-top: auto;
+  }
+}
+
+/*
+ * Board ㉞w (v286, 方案甲; the requester chose it 2026-12-19), from the platform's wide layout (`lg`, 64rem): a bar 64 px
+ * high across the page with the small mark (32 px) and the name at the left and the language at the right, a line under
+ * it; below it one column of 400 px in the middle, 48 px down; no large mark beside it. The phone boards are as before.
+ * The platform's open look is only re-laid here: its brand row leaves the column for the bar (anchored to the bar's
+ * row where the browser can, under any notice above it; else at the top of the page).
+ */
+@media (width >= 64rem) {
+  [data-slot='entry-layout'][data-look='open'] {
+    position: relative;
+
+    & [data-slot='entry-top'] {
+      min-height: 64px;
+      padding: 0 40px;
+      border-bottom: 1px solid var(--border);
+      anchor-name: --qb-entry-bar;
+    }
+
+    & [data-slot='entry-main'] {
+      justify-content: center;
+      align-items: flex-start;
+      padding: 48px 40px 32px;
+    }
+
+    & [data-slot='entry-form'] {
+      width: 400px;
+      max-width: 400px;
+    }
+
+    & [data-slot='entry-brand-row'] {
+      position: absolute;
+      top: 0;
+      left: 40px;
+      height: 64px;
+      margin: 0;
+      gap: 10px;
+    }
+
+    & [data-slot='entry-brand-row'] > span[aria-hidden] {
+      display: flex;
+      width: 32px;
+      height: 32px;
+    }
+
+    & [data-slot='entry-brand'] {
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 800;
+      letter-spacing: normal;
+    }
+
+    & [data-slot='entry-mark'] {
+      display: none;
+    }
+  }
+
+  @supports (anchor-name: --a) {
+    [data-slot='entry-layout'][data-look='open'] [data-slot='entry-brand-row'] {
+      position-anchor: --qb-entry-bar;
+      top: anchor(top);
+    }
+  }
+
+  /* ㉞w: the passkey button 56 px with two lines, its name and 「已设置过的账号」 under it, started where the name starts. */
+  [data-slot='entry-form'] div:has(> [data-testid='login-passkey']):has([data-qb='passkey-sub']) {
+    position: relative;
+
+    & > [data-testid='login-passkey'] {
+      height: 56px !important;
+      padding-bottom: 15px;
+    }
+
+    & > [data-testid='login-passkey'] > svg {
+      translate: 0 7.5px;
+    }
+
+    & > [data-testid='login-passkey-hint'] {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 10px;
+      padding-inline-start: var(--qb-passkey-name-start, 50%);
+      text-align: start;
+      font-size: 12px;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+  }
+}
+
+/* The phone boards have no second line under the passkey button (it stays for screen readers). */
+@media (width < 64rem) {
+  [data-testid='login-passkey-hint']:has([data-qb='passkey-sub']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

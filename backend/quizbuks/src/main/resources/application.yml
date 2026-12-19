@@ -413,6 +413,15 @@ jabiz:
       - path: /taker
         entry: app
         pwa: "on"
+        # v285 (boards ㉞ ㉞b ㉞g ㉟ ㉞h ㉞i): the video "how to sign up and sign in", one per language (an https address of
+        # a video file, YouTube or Vimeo; quizbuks-web/app/src/signin/videoConfig.ts). A language without one has no row
+        # on the sign-in page (`none`: not set; the platform takes no empty value). Its length for the row's "1 分 45 秒", in seconds. Public values, no secret
+        # (deploy/quizbuks/DEPLOY.md "登录说明视频").
+        index-values:
+          signin-video-zh: ${QB_SIGNIN_VIDEO_ZH:none}
+          signin-video-ja: ${QB_SIGNIN_VIDEO_JA:none}
+          signin-video-en: ${QB_SIGNIN_VIDEO_EN:none}
+          signin-video-seconds: ${QB_SIGNIN_VIDEO_SECONDS:105}
         # Google AdSense (qb/ads.ts; not in the store apps' shells): its loader, the frames it draws ads in, their images
         # (from many hosts) and its requests. F-S15 (docs/quizbuks/plans/impl/F-S15.md): a video link may be on any https
         # address: frames from any https page (the seven sites' players, other pages in a sandbox without navigation,

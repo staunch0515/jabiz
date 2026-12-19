@@ -33,6 +33,7 @@
 | `QB_APP_SELF_REGISTRATION` / `QB_SPONSOR_SELF_REGISTRATION` | 否 | 缺省 `true` | — | — |
 | `QB_APP_EMAIL_LINK` | 否 | 缺省 `true` | — | App 以邮件中的链接登录（Q15 的分享链接，平台 D54）；关掉后分享页仍显示，但只能用密码登录 |
 | `QB_APP_UNIFIED_SIGN_IN` | 否 | 缺省 `true` | — | App 的登录与注册是同一个"继续"（Q113f-2，平台 D84）：寄链接、同一步可改用密码，新地址在链接处填名字开户，App 不接受口令注册。须同时开启 `QB_APP_EMAIL_LINK`（否则启动失败）；设为 `false` 即回到登录与注册两个标签 |
+| `QB_SIGNIN_VIDEO_ZH` / `QB_SIGNIN_VIDEO_JA` / `QB_SIGNIN_VIDEO_EN`、`QB_SIGNIN_VIDEO_SECONDS` | 否 | 学者登录页的说明视频「看视频：怎么注册和登录」（v285 画板 ㉞ ㉞b ㉞g ㉟ ㉞h ㉞i），每种界面语言一个 https 地址：视频文件（`.mp4` / `.webm` / `.mov`，字幕烧进画面）、YouTube 或 Vimeo；时长（秒）缺省 `105`，即入口行的「1 分 45 秒」。写进 `/taker` 入口页的 `<meta>`（平台 17g 的 `index-values`） | 换视频时改地址并重新部署（或重启） | 缺省 `none`：该语言的登录页没有入口行（不放点开是空的播放器）。地址不是 https 或不是上述三种：同样不显示 |
 | `JABIZ_PUBLIC_ENABLED` | 否 | 缺省 `true`（Q7b） | — | 设 `false` 时 `/api/public/**` 一律 404：帮助中心与条款、隐私政策页（App 与发起方页面，也给未登录的人看）都打不开。只有四个公开模板 `qb.public.*`（已发布的法律文本版本与已发布的 FAQ），没有公开的文件；按客户端地址限流（平台缺省每分钟 300 次），结果缓存 5 分钟 |
 
 - `JABIZ_WEB_ENVIRONMENT`（平台 16zd）：页面上的系统标志。只有正式环境设 `production`；其他值（`staging`、`local`，不设即 `test`）让 App、发起方页面与平台管理系统的

@@ -18,6 +18,7 @@ import {
   VerifyEmailBanner,
   cn,
   mailboxOrMailApp,
+  type SignInFormStep,
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -67,6 +68,8 @@ import { MyPassesPage } from './pass/MyPassesPage'
 import { pendingRedeem, redeemPath, rememberRedeem } from './redeemReturn'
 import { signInOrder, useUnifiedSignIn } from './signin'
 import { SignInAbove } from './signin/FromCard'
+import { useSignInVideo } from './signin/SignInVideo'
+import { PasskeySubLine } from './signin/wide'
 import { InAppBrowserNotice, useInAppNotice } from './install'
 import { readMyProfile } from './qb/api'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
@@ -652,7 +655,21 @@ function SignInPage({ brand, afterSignIn, next, unified }: { brand: string; afte
   const { t: tApp } = useTranslation(APP)
   const { refused, auth } = usePasswordRefusal()
   const pending = pendingStep
-  return <SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? afterSignIn} auth={auth}
+  // v285 (boards ㉞ ㉞b ㉞g ㉟): the row of the video "how to sign up and sign in" under the form, on the first step and
+  // on "look in your mailbox"; the video plays over the page, which keeps its step and the address (signin/SignInVideo).
+  const video = useSignInVideo()
+  const hint = (step: SignInFormStep): ReactNode => (unified ? (step !== 'password' ? null : refused
+    ? <NoPasswordHint forgotKey="continue.forgotPassword" />
+    // ㉞c only: once the password is refused (㉞d) the sentence goes (index.css, Q122b2).
+    : <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>)
+    // Without one "continue", the mailed link's form or button is on the page already.
+    : (step === 'start' && refused ? <NoPasswordHint forgotKey="login.forgotPassword" /> : null))
+  const below = (step: SignInFormStep): ReactNode => {
+    const own = hint(step)
+    const row = step === 'password' ? null : video.row
+    return own && row ? <>{own}{row}</> : own ?? row
+  }
+  return <>{video.player}<SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? afterSignIn} auth={auth}
     initialStep={pending?.step} resumeStep
     onSignedIn={(to) => {
       pendingStep = undefined
@@ -668,19 +685,16 @@ function SignInPage({ brand, afterSignIn, next, unified }: { brand: string; afte
     // the form, what "continue" does between the address and the button, and on the password step how to get an
     // account; the texts are accepted on the welcome step, linked in the footer (the sentence above them is gone).
     flow="continue" above={<SignInAbove next={next} />} fieldHint={unified ? tApp('entry.fieldHint') : undefined}
-    below={unified ? (step) => (step !== 'password' ? null : refused
-      ? <NoPasswordHint forgotKey="continue.forgotPassword" />
-      // ㉞c only: once the password is refused (㉞d) the sentence goes (index.css, Q122b2).
-      : <span data-qb="password-hint" data-testid="signin-password-hint">{tApp('entry.passwordHint')}</span>)
-      // Without one "continue", the mailed link's form or button is on the page already.
-      : (step) => (step === 'start' && refused ? <NoPasswordHint forgotKey="login.forgotPassword" /> : null)}
+    below={below}
     order={(language) => signInOrder(language, !!unified)} oidcLayout="buttons" emailLink userNameLabel="email"
     // P12 (board ㉞, platform 17zz51): the passkey a pill among the providers' with the board's person-and-key sign,
     // and 或 between them and the address — after the address in Chinese (Q50), before it in Japanese and English.
     passkey passkeyIcon="person" orDivider="form"
+    // ㉞w (v286): on a wide screen 「已设置过的账号」 under the passkey button's name (index.css; not on a phone).
+    passkeyHint={<PasskeySubLine />}
     // P12 (board ㉟): the title alone at the top with ✉ in its line, and 打开邮箱 in words for any address — a
     // known web mail's inbox, else the phone's mail app (none on a computer, where there is no one mailbox).
-    sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} />
+    sentStep={{ brand: false, sign: true, mailboxIcon: false, spamAtFoot: true }} mailbox={mailboxOrMailApp} /></>
 }
 
 /** The takers' app (docs/quizbuks/plans/QP-pages.md): an application's own SPA and PWA on the platform's packages. */
