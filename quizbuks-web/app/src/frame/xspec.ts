@@ -11,7 +11,13 @@ export const XSPEC = {
   headerHeight: 53,
   tabsHeight: 53,
   /** §9.1 "一级页头部": the avatar that opens the drawer, its distance from the side, the title's size. */
-  avatar: 32,
+  /** Board ⑦e (v290): the top bar's avatar is 36 px on every page; the bar keeps its height. */
+  avatar: 36,
+  /** The wide screen's left column: the platform's mark itself, in its 52 px row (unchanged by ⑦e). */
+  railMarkIcon: 32,
+  /** Board ⑦e (v291): the red dot on the avatar when a Sponsor's publication is short of funds, with its white ring. */
+  fundsDot: 11,
+  fundsDotRing: 2,
   sideInset: 16,
   titleSize: 20,
   /** §9.1 "子页头部": the back button, its distance from the side, the line under the title. */
@@ -119,6 +125,9 @@ export function xspecVariables(): CSSProperties {
     '--x-header': `${XSPEC.headerHeight}px`,
     '--x-tabs': `${XSPEC.tabsHeight}px`,
     '--x-avatar': `${XSPEC.avatar}px`,
+    '--x-rail-mark-icon': `${XSPEC.railMarkIcon}px`,
+    '--x-funds-dot': `${XSPEC.fundsDot}px`,
+    '--x-funds-dot-ring': `${XSPEC.fundsDotRing}px`,
     '--x-side': `${XSPEC.sideInset}px`,
     '--x-title': `${XSPEC.titleSize}px`,
     '--x-back': `${XSPEC.backButton}px`,

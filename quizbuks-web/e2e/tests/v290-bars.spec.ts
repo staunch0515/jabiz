@@ -79,7 +79,9 @@ test('⑦e the one top bar at 390 px, the drawer\'s tag, the notifications\' ·�
   await boardShot(page, '⑥ Answered', 'AnsweredB-390.png')
 
   await page.goto('/taker/history/prizes')
-  await bar(page, '奖品')
+  const prizes = await bar(page, '奖品')
+  // ⑨: no search at the right until the prizes have one of their own (⑦e allows an empty right side).
+  await expect(prizes.getByTestId('history-tools')).toHaveCount(0)
   await clearOfFab(page)
   await boardShot(page, '⑨ Prizes', 'Prizes-390.png')
 

@@ -138,11 +138,11 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
 
-    // The home: a head of 53 px, the avatar of 32 px 16 px in, the mark and the product's name in the middle.
+    // The home: a head of 53 px, the avatar of 36 px (⑦e, v290) 16 px in, the mark and the product's name in the middle.
     const home = (await page.getByTestId('header').boundingBox())!
     expect(home.height, 'the head is 53 px and its border').toBeCloseTo(54, 0)
     const avatar = (await page.getByTestId('head-avatar').boundingBox())!
-    expect(avatar.width).toBeCloseTo(32, 0)
+    expect(avatar.width).toBeCloseTo(36, 0)
     expect(avatar.x, 'the avatar is 16 px in').toBeCloseTo(16, 0)
     const mark = (await page.getByTestId('head-mark').locator('svg').boundingBox())!
     const name = (await page.getByTestId('head-brand').boundingBox())!

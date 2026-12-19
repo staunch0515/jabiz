@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterLighting, chainFrom, conditionHead, conditionItems, defaultCenter, groupLabel, layerGroups, leadsNote, parentName,
+import { afterLighting, chainFrom, conditionHead, conditionItems, defaultCenter, groupLabel, layerGroups, leadsNote,
   rewardPiece, rowLine, skillMap, summary } from './skill'
 import { graphOf, holds, statesOf } from './states'
 import { TEA_ROWS, TEA_ROWS_NEW, TEA_STARTABLE, TEA_STARTABLE_NEW } from './teaMountain.fixture'
@@ -39,8 +39,6 @@ describe('the skill map (Q122d)', () => {
     expect(line('bz')).toEqual({ key: 'line.missing', params: { count: 2 } })
     expect(line('gn')).toEqual({ key: 'line.locked', params: { names: [map.nodes.get('sc')!.node.name] } })
     expect(line('gw')).toEqual({ key: 'row.waiting' })
-    expect(parentName(map.nodes.get('sc')!, map.nodes)).toEqual(map.nodes.get('cz')!.node.name)
-    expect(parentName(map.nodes.get('gt')!, map.nodes)).toBeNull()
     const sc = map.nodes.get('sc')!
     expect(conditionHead(sc, conditionItems(sc, map.nodes))).toEqual({ key: 'cond.all', params: { count: 3 } })
   })

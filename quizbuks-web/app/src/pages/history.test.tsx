@@ -155,13 +155,12 @@ describe('已答 ⑥ (Q121d)', () => {
     expect(screen.queryByTestId('history-sponsor')).toBeNull()
     unmount()
 
-    // The prizes: the bar's name is 奖品; the search leads to the answered list with its search open.
+    // The prizes (⑨): the bar's name is 奖品 and nothing at its right until the prizes have a search of their own.
     window.history.replaceState(null, '', '/history/prizes')
     const prizes = render(<App />)
-    const prizeTools = await screen.findByTestId('history-tools', {}, { timeout: 10_000 })
-    expect(screen.getByTestId('head-title')).toHaveTextContent('奖品')
-    expect(within(prizeTools).getByRole('link', { name: '搜索已答' })).toHaveAttribute('href', '/history?search=1')
-    expect(within(prizeTools).queryByRole('link', { name: '发起方账号' })).toBeNull()
+    await waitFor(() => expect(screen.getByTestId('head-title')).toHaveTextContent('奖品'), { timeout: 10_000 })
+    expect(screen.queryByTestId('history-tools')).toBeNull()
+    expect(screen.queryByRole('link', { name: '搜索已答' })).toBeNull()
     prizes.unmount()
 
     window.history.replaceState(null, '', '/history?search=1')

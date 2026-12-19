@@ -228,12 +228,6 @@ export function rowLine(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>,
   }
 }
 
-/** v290 (⑱): the skill a row hangs from, said after its name ("水温与时间 · 冲泡"); none for a start. */
-export function parentName(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>): GraphNode['name'] | null {
-  const parent = skill.before[0]
-  return parent ? nodes.get(parent)?.node.name ?? null : null
-}
-
 /** One layer of the list (⑱, v290): its skills not lit yet, those nearest to lighting first. */
 export interface LayerGroup {
   layer: number

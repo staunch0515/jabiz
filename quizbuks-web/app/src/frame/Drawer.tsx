@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { Avatar } from '../avatar/Avatar'
 import { CERTIFICATIONS_QUERY } from '../certificates/CertificatesPart'
-import { MY_SPONSOR_QUERY, readFigures, useMySponsor } from '../mysponsor/api'
+import { useMySponsor, useSponsorFigures } from '../mysponsor/api'
 import { PROFILE_QUERY } from '../pages/ProfileForm'
 import { readMyProfile } from '../qb/api'
 import { readCertificates, TAKER_CERTIFICATES } from '../qb/certificates'
@@ -107,10 +107,8 @@ export function useDrawerFacts(enabled: boolean) {
   const profile = useQuery({ queryKey: PROFILE_QUERY, queryFn: readMyProfile })
   const sponsorQuery = useMySponsor()
   const sponsor = sponsorQuery.data
-  const approved = sponsor?.reviewStatus === 'APPROVED'
-  // The header's Sponsor entry reads the same figures (shared, five minutes): "进行中 N" is the live publications.
-  const figures = useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'attention'], enabled: enabled && approved,
-    staleTime: 5 * 60_000, queryFn: () => readFigures(new Date().toISOString()) })
+  // The top bar's avatar reads the same figures (shared, five minutes): "进行中 N" and the funds that are short.
+  const figures = useSponsorFigures(enabled)
   const staff = useQuery({ queryKey: STAFF_QUERY, queryFn: readStaffOf, enabled, retry: false })
   const certificates = useQuery({ queryKey: CERTIFICATIONS_QUERY, queryFn: () => readCertificates(TAKER_CERTIFICATES),
     enabled })
@@ -130,6 +128,7 @@ export function useDrawerFacts(enabled: boolean) {
     prizes,
     achievements: certificates.data?.filter((certificate) => !certificate.revokedAt).length,
     live: figures.data?.live ?? 0,
+    fundsShort: (figures.data?.fundsShort ?? 0) > 0,
     more: DRAWER_MORE.filter((row) => shown(row.only)),
   }
 }
@@ -189,6 +188,14 @@ export function DrawerMore({ facts, testPrefix, inset, onSignOut }: { facts: Dra
           {more.key === 'my-sponsor' && facts.live > 0 && (
             <span className="bg-primary/10 text-primary rounded-full px-2 text-xs leading-5 font-bold" data-testid={`${testPrefix}-sponsor-live`}>
               {t('frame.drawer.more.live', { count: facts.live })}
+            </span>
+          )}
+          {/* Board ⑭b (v291): a publication short of funds, a red pill after 「进行中 N」; gone once funds suffice. */}
+          {more.key === 'my-sponsor' && facts.fundsShort && (
+            <span className="bg-destructive/10 text-destructive inline-flex items-center gap-1 rounded-full px-2 text-xs leading-5 font-bold"
+              data-testid={`${testPrefix}-sponsor-funds-short`}>
+              <span aria-hidden className="bg-destructive size-1.5 rounded-full" />
+              {t('frame.drawer.more.fundsShort')}
             </span>
           )}
         </FrameLink>

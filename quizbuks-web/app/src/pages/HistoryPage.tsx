@@ -262,7 +262,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
   const [at] = useState(() => new Date().toISOString())
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
-  // ⑨'s search button opens the answered list with its search open (`?search=1`).
+  // An address with `?search=1` opens the answered list with its search open (kept for links made before ⑨'s change).
   const [searching, setSearching] = useState(() => new URLSearchParams(window.location.search).has('search'))
   const show: Show = tab === 'answered' ? 'all' : tab
   const start = useStartAttempt()

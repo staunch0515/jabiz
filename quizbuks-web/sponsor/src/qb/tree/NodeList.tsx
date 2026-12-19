@@ -10,7 +10,6 @@ import {
   conditionHead,
   conditionItems,
   layerGroups,
-  parentName,
   rowLine,
   type ConditionItem,
   type Piece,
@@ -21,7 +20,8 @@ import {
 
 /**
  * Q122d ⑱, v290: the map as a list grouped by layer, from the shallowest ("第 3 层 · 1 个"), then 已点亮 folded. A row
- * says the skill, the skill it hangs from and one sentence of what is left (「只差答题合格」, 「还差 1 个条件」,
+ * says the skill (only its name: the board's 「· 冲泡」 is an area, which skills do not have; the list is always of the
+ * one map chosen, so no map name follows it) and one sentence of what is left (「只差答题合格」, 「还差 1 个条件」,
  * 「先点亮「防潮」才能看到」); one that can be challenged has "挑战" to its quiz. Tapping a row opens all its conditions
  * in place (all / any / at least N, each ticked when met) with 「在图上看」 to the centre view.
  */
@@ -94,7 +94,6 @@ function NodeRow({ skill, map, card, upcoming, open, onToggle, onOpen }: {
 }) {
   const { say, text } = useSay()
   const name = text(skill.node.name)
-  const parent = parentName(skill, map.nodes)
   const line = rowLine(skill, map.nodes, upcoming)
   const panel = `node-conditions-${skill.node.nodeId}`
   return (
@@ -107,8 +106,7 @@ function NodeRow({ skill, map, card, upcoming, open, onToggle, onOpen }: {
           className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left">
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-[15px] font-semibold" data-testid="node-row-name">
-              {name}{parent && <> <span className="text-muted-foreground text-[13px] font-normal" data-testid="node-row-meta">
-                {say({ key: 'row.parent', params: { name: parent } })}</span></>}
+              {name}
             </span>
             {line && <span className={cn('text-muted-foreground text-[13px] leading-normal', LINE_TONE[skill.state])}
               data-testid="node-row-summary">{say(line)}</span>}

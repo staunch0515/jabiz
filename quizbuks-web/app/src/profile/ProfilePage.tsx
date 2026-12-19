@@ -20,7 +20,7 @@ import { PROFILE_QUERY } from '../pages/ProfileForm'
 import { accountPath } from '../pages/accountPaths'
 import { readMyProfile } from '../qb/api'
 import { brandNameIn } from '../qb/sponsorShown'
-import { CoverBlank } from '../qb/view/CoverBlank'
+import { ThumbBlank } from '../qb/view/ThumbBlank'
 import { pickText, type I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { sponsorPagePath } from '../qb/page'
@@ -383,7 +383,8 @@ function Recent() {
             <span className="bg-muted relative h-[45px] w-20 shrink-0 overflow-hidden rounded-lg">
               {row.cover
                 ? <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-                : <CoverBlank className="absolute inset-0 size-full" />}
+                // ⑦c 7: a quiz without a cover shows the Sponsor's round picture, as on 已答.
+                : <ThumbBlank avatar={row.sponsorAvatar} name={sponsor || row.name} className="size-8 text-sm" />}
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-[15px] font-bold">{row.name}</span>

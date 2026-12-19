@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { configureClient, i18n, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -282,6 +282,40 @@ describe('the navigation (Q113 §9.2)', () => {
     const staff = await screen.findByTestId('drawer-staff')
     expect(account.nextElementSibling).toBe(staff)
     expect(staff.nextElementSibling).toBe(screen.getByTestId('drawer-help'))
+  })
+
+  it('marks the avatar and the Sponsor row while a publication is short of funds (⑦e, ⑭b, v291)', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      frameServer({ sponsor: true, sponsorLive: 2, sponsorFundsShort: 1 })
+      window.history.replaceState(null, '', '/history')
+      render(<App />)
+      const avatar = await screen.findByTestId('head-avatar')
+      await waitFor(() => expect(avatar).toHaveAccessibleName('我的（打开菜单），发起方资金不足'))
+      expect(within(avatar).getByTestId('head-avatar-funds-short')).toHaveClass('bg-destructive', 'ring-background',
+        'size-(--x-funds-dot)')
+      await userEvent.click(avatar)
+      const account = await screen.findByTestId('drawer-my-sponsor')
+      await waitFor(() => expect(within(account).getByTestId('drawer-sponsor-funds-short')).toHaveTextContent('资金不足'))
+      // After 「进行中 2」, in the same pill shape.
+      expect(within(account).getByTestId('drawer-sponsor-live').nextElementSibling)
+        .toBe(within(account).getByTestId('drawer-sponsor-funds-short'))
+      expect(within(account).getByTestId('drawer-sponsor-funds-short')).toHaveClass('rounded-full', 'text-xs', 'font-bold',
+        'text-destructive', 'bg-destructive/10')
+      await expectAccessible()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  })
+
+  it('has no funds mark once funds suffice, and none for a taker who is no Sponsor', async () => {
+    frameServer({ sponsor: true, sponsorLive: 2, sponsorFundsShort: 0 })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    await waitFor(() => expect(screen.getByTestId('drawer-sponsor-live')).toBeInTheDocument())
+    expect(screen.queryByTestId('drawer-sponsor-funds-short')).toBeNull()
+    expect(screen.queryByTestId('head-avatar-funds-short')).toBeNull()
   })
 
   it('shows no "live" pill when none of the Sponsor\'s publications is live', async () => {

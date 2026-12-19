@@ -134,8 +134,9 @@ describe('技能 ⑱: the maps and the list', () => {
       .toEqual(['第 1 层 · 2 个', '第 2 层 · 1 个', '第 3 层 · 2 个', '第 4 层 · 2 个', '已点亮 5 个'])
     const rows = screen.getAllByTestId('node-row')
     expect(rows.map((row) => within(row).getByTestId('node-row-name').textContent)).toEqual([
-      '压饼', '盖碗', '遮阴树与生物多样性 · 土壤', '台地茶 · 海拔与气候', '山头与产区 · 采摘季节',
-      '茶园半熟人 · 古茶树', '古树茶的年份 · 山头与产区'])
+      '压饼', '盖碗', '遮阴树与生物多样性', '台地茶', '山头与产区', '茶园半熟人', '古树茶的年份'])
+    // No parent after the name (skills have no area); the list is of one map, so no map name either.
+    expect(screen.queryAllByTestId('node-row-meta')).toHaveLength(0)
     // One sentence a row.
     expect(rows.map((row) => within(row).queryByTestId('node-row-summary')?.textContent)).toEqual([
       '还差 1 个条件', '还没有开放的知识问答', '条件都满足了，还没有开放的知识问答', '只差答题合格', '只差答题合格',
@@ -312,7 +313,7 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
     expect(texts(within(graph).getAllByTestId('center-edge-label'))).toEqual(['至少2'])
     expect(texts(within(graph).getAllByTestId('center-note'))).toEqual(['要先点亮中间'])
     expect(within(graph).getAllByTestId('center-lock')).toHaveLength(2)
-    expect(screen.getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1差条件锁定')
+    expect(screen.getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1还差条件锁定')
 
     const detail = screen.getByTestId('node-detail')
     expect(within(detail).getByTestId('node-detail-meta')).toHaveTextContent('第 3 层 · 可挑战')
@@ -421,7 +422,7 @@ describe('技能 ⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g: centred or whole, and the marks
       '已点亮：浅绿实心，打勾',
       '可挑战：深绿，外面一圈光，点它开始挑战',
       '等下一场：条件够了，知识问答还没开',
-      '差条件：角上的数字是还差几条',
+      '还差条件：角上的数字是还差几条',
       '锁定：答之前要先点亮前面的，现在看不到它的知识问答',
       '自动点亮：角上的闪电，前面的点亮了它就亮',
       expect.stringMatching(/^奖章：成就条件，先有这个成就才算（成就可以在任何一张图或答题中得到，比如.+颁发的）$/),
@@ -478,10 +479,10 @@ describe('技能 ⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g: centred or whole, and the marks
     const links = within(graph).getAllByRole('link').map((link) => link.getAttribute('aria-label'))
     expect(links).toHaveLength(13)
     expect(links).toEqual(expect.arrayContaining(['古茶树：已点亮', '台地茶：可挑战', '山头与产区：可挑战',
-      '盖碗：等下一场', '压饼：差条件', '古树茶的年份：锁定', '成就「茶叶加工安全」：还没得到']))
+      '盖碗：等下一场', '压饼：还差条件', '古树茶的年份：锁定', '成就「茶叶加工安全」：还没得到']))
     expect(texts(within(graph).getAllByTestId('global-badge'))).toEqual(['至少2'])
     expect(within(graph).getAllByTestId('global-lock')).toHaveLength(3)
-    expect(within(view).getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1差条件锁定')
+    expect(within(view).getByTestId('state-legend')).toHaveTextContent('已点亮可挑战等下一场1还差条件锁定')
     expect(within(view).getByTestId('global-hint')).toHaveTextContent('拖动、双指缩放；点一个技能点，以它为中心')
     const direction = within(view).getByRole('radiogroup', { name: '方向' })
     expect(direction).toHaveClass('rounded-[var(--segmented-radius,12px)]')

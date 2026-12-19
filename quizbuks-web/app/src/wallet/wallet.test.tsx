@@ -311,6 +311,9 @@ describe('the Kudos page (T1, boards ⑯ ⑯b)', () => {
         expect(within(page).getByTestId(`kudos-${method}`)).not.toHaveAttribute('href')
       }
       expect(within(page).getByTestId('wallet-methods').querySelector('svg.lucide-chevron-right')).toBeNull()
+      // Board ⑯b: payouts open, the board's sentence; 「转出暂未开放」 only while they are closed (the E-2 test).
+      expect(within(page).getByTestId('wallet-hint')).toHaveTextContent('只有平台支付的学分能转到银行；其他三种在发起方那里兑现。')
+      expect(within(page).getByTestId('wallet-hint')).not.toHaveTextContent('暂未开放')
       // Nothing to pay out: neither the line nor the button.
       expect(within(page).queryByTestId('wallet-payout-line')).toBeNull()
       expect(within(page).queryByTestId('wallet-payout')).toBeNull()

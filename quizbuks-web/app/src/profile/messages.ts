@@ -142,12 +142,12 @@ const ja: typeof en = {
     },
     skills: {
       title: 'スキル',
-      note: '{{maps}} 分野で {{lit}} 個点灯',
-      lastLit: '最近点灯「{{name}}」',
+      note: '{{maps}} 分野で {{lit}} 個解放',
+      lastLit: '最近解放「{{name}}」',
       tier: 'あなたは{{name}}',
       all_one: 'スキルマップを全部見る（{{count}}）',
       all_other: 'スキルマップを全部見る（{{count}}）',
-      empty: '点灯したスキルはまだありません。',
+      empty: '解放したスキルはまだありません。',
     },
     achievements: {
       title: '実績',

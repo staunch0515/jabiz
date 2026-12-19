@@ -268,6 +268,8 @@ describe('the profile (⑮)', () => {
     expect(rows[0]).toHaveTextContent('一片叶子背后的山云岭茶舍（样板） · 今天')
     expect(rows.map((row) => within(row).getByTestId('profile-recent-state').textContent)).toEqual(['合格', '合格', '未合格'])
     expect(rows[0]).toHaveAttribute('href', '/result/a1')
+    // ⑦c 7: no cover, so the thumbnail is the Sponsor's round picture (their initial), as on 已答.
+    expect(within(rows[0]).getByTestId('thumb-blank')).toHaveTextContent('云')
     expect(within(recent).getByTestId('profile-recent-all')).toHaveTextContent('看全部 4 次')
     expect(within(recent).getByTestId('profile-recent-all')).toHaveAttribute('href', '/history')
   })

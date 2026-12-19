@@ -381,10 +381,10 @@ const ja: typeof en = {
       prize: '{{prize}} · {{amount}}相当',
       winners_zero: 'まだ獲得した人はいません', winners_one: '{{count}} 人が獲得', winners_other: '{{count}} 人が獲得',
       placesLeft_zero: '賞品の配布は終了しました', placesLeft_one: '残り {{count}} 個', placesLeft_other: '残り {{count}} 個',
-      skills_one: 'スキルポイントを {{count}} 個点灯', skills_other: 'スキルポイントを {{count}} 個点灯',
+      skills_one: 'スキルポイントを {{count}} 個解放', skills_other: 'スキルポイントを {{count}} 個解放',
       inTree: '{{tree}}：{{node}}',
-      litSoFar: '点灯済み {{lit}}/{{total}}',
-      lightNode: '「{{node}}」を点灯',
+      litSoFar: '解放済み {{lit}}/{{total}}',
+      lightNode: '「{{node}}」を解放',
       firstPoint: '最初のスキルポイント',
       achievement: '実績「{{name}}」',
       issuer: '{{issuer}}が授与',
@@ -470,7 +470,7 @@ const ja: typeof en = {
     newTag: '新着', newQuiz: '新しいクイズ、まだ合格者はいません',
     timeLimitShort: '{{count}} 分',
     timeLimitMinutes: '制限時間 {{count}} 分',
-    gains: { nodes_one: '{{count}} 個のノードを点灯', nodes_other: '{{count}} 個のノードを点灯', achievement: '実績「{{name}}」' },
+    gains: { nodes_one: '{{count}} 個のノードを解放', nodes_other: '{{count}} 個のノードを解放', achievement: '実績「{{name}}」' },
   },
 }
 

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { BrandMark } from '../qb/BrandMark'
 import { QB } from '../qb/messages'
+import { useSponsorFigures } from '../mysponsor/api'
 import { ACCOUNT_PATH } from '../pages/accountPaths'
 import { Avatar } from '../avatar/Avatar'
 import { useDrawer } from './Drawer'
@@ -188,13 +189,21 @@ export function TakerAvatar() {
   const drawer = useDrawer()
   // A wide screen has the account in the left column: no avatar in the heads (x.com's, and the prototype's Desktop).
   const classes = 'focus-visible:ring-ring shrink-0 rounded-full outline-none focus-visible:ring-2 md:hidden'
-  const initial = <Avatar className="size-(--x-avatar) text-sm" />
+  // Board ⑦e (v291): a red dot at the avatar's top right while a Sponsor's publication is short of funds.
+  const fundsShort = (useSponsorFigures().data?.fundsShort ?? 0) > 0
+  const initial = (
+    <span className="relative block">
+      <Avatar className="size-(--x-avatar) text-sm" />
+      {fundsShort && <span aria-hidden data-testid="head-avatar-funds-short"
+        className="bg-destructive ring-background absolute top-0 right-0 size-(--x-funds-dot) rounded-full ring-(length:--x-funds-dot-ring)" />}
+    </span>
+  )
   if (!drawer) {
     return <FrameLink to={ACCOUNT_PATH} aria-label={t('frame.drawer.items.home')} data-testid="head-avatar" className={classes}>{initial}</FrameLink>
   }
   return (
-    <button type="button" aria-label={t('frame.heads.avatar')} aria-haspopup="dialog" aria-expanded={drawer.open}
-      data-testid="head-avatar" className={classes} onClick={() => drawer.setOpen(true)}>
+    <button type="button" aria-label={t(fundsShort ? 'frame.heads.avatarFundsShort' : 'frame.heads.avatar')} aria-haspopup="dialog"
+      aria-expanded={drawer.open} data-testid="head-avatar" className={classes} onClick={() => drawer.setOpen(true)}>
       {initial}
     </button>
   )
