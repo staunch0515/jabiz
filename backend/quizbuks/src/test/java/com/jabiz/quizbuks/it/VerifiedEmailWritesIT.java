@@ -35,7 +35,10 @@ class VerifiedEmailWritesIT extends PostgresIntegrationTest {
         "process QB_MY_CERTIFICATIONS", "lists the certifications the caller holds and writes nothing (Q77; issuing "
             + "one, QB_CERTIFICATE_ISSUE, needs the verified address)",
         "process QB_SETTINGS_SAVE", "the caller's own sound switch (Q57): one row of their own, which reaches nobody "
-            + "else, so an unverified taker browsing the app can mute it too");
+            + "else, so an unverified taker browsing the app can mute it too",
+        "process QB_AI_CONSULT_VISITOR_BECAME_SPONSOR", "marks this browser's own anonymous consultation rounds "
+            + "\"became a Sponsor\" for the admin's tick (B12): a fact about the caller that reaches no one, true "
+            + "whether or not the address is verified yet");
 
     @Autowired
     ProcessRegistry processes;
