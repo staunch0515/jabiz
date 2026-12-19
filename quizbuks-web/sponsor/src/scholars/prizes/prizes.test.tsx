@@ -225,7 +225,9 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(within(counter).getByTestId('counter-printed')).toHaveTextContent('打印固定码…')
     const stock = screen.getByTestId('counter-stock')
     await waitFor(() => expect(within(stock).getAllByTestId('counter-stock-row').map((row) => row.textContent))
-      .toEqual(['古树普洱试饮装 38 / 50 份', '品鉴礼盒 16 / 20 份']))
+      .toEqual(['古树普洱试饮装38 / 50 份', '品鉴礼盒16 / 20 份']))
+    // 需求方 2026-12-20: what is left at the right, in tabular digits.
+    for (const left of within(stock).getAllByTestId('counter-stock-left')) expect(left).toHaveClass('text-end', 'tabular-nums')
     // Walk B S15-2: board S15 (in-store claims only, no cash or digital allowed) has no 「标了以后」.
     expect(screen.queryByTestId('prizes-how-to')).toBeNull()
     // The board's order: the queue, then today's, on the left; the counter's three cards on the right.

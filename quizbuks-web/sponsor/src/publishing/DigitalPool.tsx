@@ -31,6 +31,7 @@ import {
   type PublicationStatus,
 } from './api'
 import { useDigitalCodeStatusLabel } from './shared'
+import { NUMERIC } from '../money/format'
 
 const PAGE_SIZE = 20
 const STATUS_BADGES: Record<DigitalCodeStatus, 'success' | 'secondary' | 'outline'> = {
@@ -100,7 +101,7 @@ export function DigitalPoolSection({ publicationId, status, mode = 'own' }: {
 
   const columns = useMemo<ColumnDef<DigitalCodeRow, unknown>[]>(() => [
     // Q80: as a card, the hint is the title, the status a badge; the sequence number is the table's.
-    { id: 'seq', header: t('publishing.digital.pool.seq'), enableSorting: false, meta: { className: 'tabular-nums', card: 'hidden' },
+    { id: 'seq', header: t('publishing.digital.pool.seq'), enableSorting: false, meta: { className: NUMERIC, card: 'hidden' },
       cell: ({ row }) => row.original.seq },
     { id: 'hint', header: t('publishing.digital.pool.hint'), enableSorting: false, meta: { card: 'title' },
       cell: ({ row }) => row.original.hint

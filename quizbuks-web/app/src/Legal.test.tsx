@@ -684,7 +684,7 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     expect(screen.getByTestId('consent-intro')).toHaveTextContent('12月15日起施行新版。看一下改了什么，同意后继续使用。')
     expect(within(screen.getByTestId('consent-changes')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '用户条款：加了有奖活动中奖品退换的说明。', '隐私政策：写明转出学分时银行信息交给谁。'])
-    expect(screen.getByTestId('consent-changes')).toHaveTextContent(/^改了什么/)
+    expect(screen.getByTestId('consent-changes')).toHaveTextContent(/^修改内容/)
     expect(screen.getByTestId('consent-item-TERMS_APP')).toHaveTextContent('用户条款 · 第 4 版12月15日起施行')
     expect(screen.getByTestId('consent-item-PRIVACY')).toHaveTextContent('隐私政策 · 第 3 版12月15日起施行')
     expect(screen.queryByRole('checkbox')).toBeNull()

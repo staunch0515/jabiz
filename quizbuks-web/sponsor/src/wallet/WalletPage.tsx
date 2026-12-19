@@ -67,6 +67,7 @@ import { mainAction } from '../shell/mainAction'
 import { useShellState } from '../shell/context'
 import { VerificationTopUpLink } from '../verification/VerificationPage'
 import { FigurePlaceholder, Loading } from '../shell/Placeholder'
+import { NUMERIC } from '../money/format'
 
 /** The labels of the top-up states, from the server's dictionary (the code until it answered). */
 export function useTopUpStatusLabel() {
@@ -494,7 +495,7 @@ function TopUpsSection() {
     {
       id: 'amount',
       header: t('wallet.amount'),
-      meta: { className: 'text-right', card: 'title' },
+      meta: { className: NUMERIC, card: 'title' },
       cell: ({ row }) => <span data-testid="topup-row-amount">{formatKudos(row.original.amount)}</span>,
     },
     {

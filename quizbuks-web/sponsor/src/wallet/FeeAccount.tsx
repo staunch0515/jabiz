@@ -18,6 +18,7 @@ import {
   type SponsorWallet,
 } from './api'
 import './messages'
+import { NUMERIC } from '../money/format'
 
 const PAGE_SIZE = 10
 
@@ -54,7 +55,7 @@ export function FeeAccount({ wallet }: { wallet: SponsorWallet }) {
   const sourceOf = useMemo(() => (sub: 'FEE_CREDIT' | 'CASH', source: string | null) =>
     (sub === 'FEE_CREDIT' ? creditSource(source) : cashSource(source)), [creditSource, cashSource])
   const lotColumns = useMemo<ColumnDef<FeeAccountLot, unknown>[]>(() => [
-    { id: 'seq', header: t('wallet.feeAccount.order'), enableSorting: false, meta: { className: 'text-right' },
+    { id: 'seq', header: t('wallet.feeAccount.order'), enableSorting: false, meta: { className: NUMERIC },
       cell: ({ row }) => row.original.seq },
     { id: 'subAccount', header: t('wallet.feeAccount.subAccount'), enableSorting: false, meta: { card: 'title' },
       cell: ({ row }) => subAccount(row.original.subAccount) },
@@ -65,9 +66,9 @@ export function FeeAccount({ wallet }: { wallet: SponsorWallet }) {
     { id: 'expiresAt', header: t('wallet.feeAccount.expires'), enableSorting: false,
       cell: ({ row }) => (row.original.expiresAt ? formatDateTime(row.original.expiresAt) : '—') },
     // F-M2: what of each lot was spent (the amount less what is left).
-    { id: 'used', header: t('wallet.feeAccount.used'), enableSorting: false, meta: { className: 'text-right' },
+    { id: 'used', header: t('wallet.feeAccount.used'), enableSorting: false, meta: { className: NUMERIC },
       cell: ({ row }) => <span data-testid="fee-lot-used">{formatKudos(row.original.amount - row.original.remaining)}</span> },
-    { id: 'remaining', header: t('wallet.feeAccount.remaining'), enableSorting: false, meta: { card: 'badge', className: 'text-right' },
+    { id: 'remaining', header: t('wallet.feeAccount.remaining'), enableSorting: false, meta: { card: 'badge', className: NUMERIC },
       cell: ({ row }) => <span data-testid="fee-lot-remaining">{formatKudos(row.original.remaining)}</span> },
   ], [t, subAccount, sourceOf])
   const paymentColumns = useMemo<ColumnDef<FeePaymentPart, unknown>[]>(() => [
@@ -79,7 +80,7 @@ export function FeeAccount({ wallet }: { wallet: SponsorWallet }) {
       cell: ({ row }) => subAccount(row.original.subAccount) },
     { id: 'source', header: t('wallet.feeAccount.source'), enableSorting: false,
       cell: ({ row }) => sourceOf(row.original.subAccount, row.original.source) },
-    { id: 'amount', header: t('wallet.feeAccount.amount'), enableSorting: false, meta: { card: 'badge', className: 'text-right' },
+    { id: 'amount', header: t('wallet.feeAccount.amount'), enableSorting: false, meta: { card: 'badge', className: NUMERIC },
       cell: ({ row }) => formatKudos(row.original.amount) },
   ], [t, subAccount, sourceOf])
   const cash = wallet.cashBalance
