@@ -84,7 +84,7 @@ class PublicCountersTest {
             return Flux.just(Map.of("hits", 1L));
         });
         PublicProperties properties = new PublicProperties(true, null, null, null, null, null, null, null,
-            new PublicProperties.Counters(Duration.ZERO, 100, maxPending));
+            new PublicProperties.Counters(Duration.ZERO, 100, maxPending), null);
         return new PublicCounters(declared, datasets, entities, storages, new QueryCompiler(),
             definition -> UUID.randomUUID().toString(), Clock.fixed(Instant.parse("2026-03-01T10:00:00Z"),
             ZoneOffset.UTC), properties, PlatformObservations.NOOP, "default");

@@ -57,6 +57,7 @@ export {
 export type { UploadedFile } from './api/files'
 export { runQuery, runProcess } from './lib/calls'
 export { countPublic } from './lib/counters'
+export { runPublicProcess } from './lib/publicProcess'
 export { clientRegion } from './lib/region'
 export type { ClientRegion } from './lib/region'
 export type { QueryPage, QueryOptions, ProcessOptions, Filter, Sort } from './lib/calls'

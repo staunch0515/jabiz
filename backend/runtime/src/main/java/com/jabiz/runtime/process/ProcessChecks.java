@@ -190,6 +190,10 @@ public class ProcessChecks implements PlatformCheck {
                     problems.add(CheckProblem.error(CATEGORY, location, "calls " + key(target)
                         + ", which only its app proxy runs (appProxy, decision D60)"));
                 }
+                if (target.access() == ProcessAccess.PUBLIC_VISITOR) {
+                    problems.add(CheckProblem.error(CATEGORY, location, "calls " + key(target)
+                        + ", which only the public visitor entry runs (publicVisitor, decision D100)"));
+                }
                 // Only a process the system runs may call a hand-off point. Whether an open process's root runs as the
                 // system is not known here; only internal() callers are taken to.
                 if (target.access() == ProcessAccess.INTERNAL && definition.access() != ProcessAccess.INTERNAL) {

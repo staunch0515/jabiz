@@ -81,6 +81,7 @@ public class ProcessAdmissionChecks implements PlatformCheck {
         }
         checkSettings(declared, problems);
         checkRateLimits(problems);
+        checkVisitorLimits(problems);
         return problems;
     }
 
@@ -147,9 +148,11 @@ public class ProcessAdmissionChecks implements PlatformCheck {
             } else if (limit.perHost() != null) {
                 problems.add(error(location, "per-host counts the downloads of " + ProcessRateLimits.FILE_FETCH
                     + " only (decision D75)"));
-            } else if (!found.get().listed() && found.get().access() != ProcessAccess.APP_PROXY) {
+            } else if (!found.get().listed() && found.get().access() != ProcessAccess.APP_PROXY
+                && found.get().access() != ProcessAccess.PUBLIC_VISITOR) {
                 problems.add(error(location, entry.getKey() + " is " + found.get().access() + " (decision D41): "
-                    + "it never comes through the process API or an app proxy, which is all a rate limit counts"));
+                    + "it never comes through the process API, an app proxy or the public visitor entry, which is all"
+                    + " a rate limit counts"));
             } else if (found.get().access() != ProcessAccess.APP_PROXY
                 && (limit.perTenant() != null || limit.perVisitor() != null)) {
                 problems.add(error(location, "per-tenant and per-visitor count the callers of an app proxy only"
@@ -158,6 +161,10 @@ public class ProcessAdmissionChecks implements PlatformCheck {
                 // Every anonymous visitor of every tenant is one actor: count per tenant and visitor instead.
                 problems.add(error(location, "per-user does not tell an app proxy's callers apart: use per-tenant"
                     + " and per-visitor (decision D60)"));
+            } else if (found.get().access() == ProcessAccess.PUBLIC_VISITOR && limit.perUser() != null) {
+                // Every anonymous visitor is one actor: a per-user limit would be one bucket shared by all.
+                problems.add(error(location, "per-user does not tell anonymous visitors apart: every one is the"
+                    + " same actor; use per-address and per-instance (decision D100)"));
             }
             if (limit.perUser() == null && limit.perAddress() == null && limit.perInstance() == null
                 && limit.perTenant() == null && limit.perVisitor() == null && limit.perHost() == null) {
@@ -172,6 +179,25 @@ public class ProcessAdmissionChecks implements PlatformCheck {
             positive(location + ".per-host", limit.perHost(), problems);
             if (limit.period().isNegative() || limit.period().isZero()) {
                 problems.add(error(location + ".period", "must be positive, not " + limit.period()));
+            }
+        }
+    }
+
+    /**
+     * A {@code publicVisitor()} process is open to anyone without signing in (decision D100): it does not start
+     * unless it is limited per client address and per instance, the only things that tell visitors apart and bound
+     * them all together.
+     */
+    private void checkVisitorLimits(List<CheckProblem> problems) {
+        for (ProcessDefinition<?, ?, ?> definition : registry.all()) {
+            if (definition.access() != ProcessAccess.PUBLIC_VISITOR
+                || registry.findLatest(definition.name()).filter(latest -> latest == definition).isEmpty()) {
+                continue;
+            }
+            ProcessRateLimitProperties.Limit limit = rateLimits.rateLimits().get(definition.name());
+            if (limit == null || limit.perAddress() == null || limit.perInstance() == null) {
+                problems.add(error("jabiz.process.rate-limits." + definition.name(), definition.name()
+                    + " is publicVisitor(): declare both per-address and per-instance (decision D100)"));
             }
         }
     }

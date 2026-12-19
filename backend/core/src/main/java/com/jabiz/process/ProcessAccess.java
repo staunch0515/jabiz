@@ -31,7 +31,15 @@ public enum ProcessAccess {
      * forwarded and signed for an anonymous visitor of one of its tenants, run as that proxy's caller
      * ({@link com.jabiz.security.AppProxyCaller}). Never through the process API or as a sub-process.
      */
-    APP_PROXY;
+    APP_PROXY,
+
+    /**
+     * Run only through {@code POST /api/public/processes/<process>} for an anonymous visitor of the application's own
+     * pages (decision D100), as {@link com.jabiz.security.PublicVisitorCaller}: nobody signed in and nobody vouching
+     * for the visitor, so the process must be limited per address and per instance. Never through the process API or
+     * as a sub-process.
+     */
+    PUBLIC_VISITOR;
 
     /** Whether the process is listed in the catalog and may be offered as an action. */
     public boolean listed() {

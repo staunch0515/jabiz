@@ -112,6 +112,33 @@ class ProcessAdmissionChecksTest {
     }
 
     @Test
+    void aVisitorProcessMustBeLimitedPerAddressAndPerInstanceAndNotPerUser() {
+        // Open to anyone without signing in (decision D100): it does not start without both limits.
+        assertThat(check(AdmissionSettings.DEFAULT, Map.of("VISITED",
+                new ProcessRateLimitProperties.Limit(null, 30, 600, Duration.ofMinutes(1))),
+            process("VISITED", ProcessDefinitionBuilder::publicVisitor))).isEmpty();
+        assertThat(messages(check(AdmissionSettings.DEFAULT, Map.of(),
+            process("VISITED", ProcessDefinitionBuilder::publicVisitor)))).containsExactly(
+            "ERROR jabiz.process.rate-limits.VISITED: VISITED is publicVisitor(): declare both per-address and"
+                + " per-instance (decision D100)");
+        assertThat(messages(check(AdmissionSettings.DEFAULT, Map.of("VISITED",
+                new ProcessRateLimitProperties.Limit(null, 30, null, null)),
+            process("VISITED", ProcessDefinitionBuilder::publicVisitor)))).containsExactly(
+            "ERROR jabiz.process.rate-limits.VISITED: VISITED is publicVisitor(): declare both per-address and"
+                + " per-instance (decision D100)");
+        assertThat(messages(check(AdmissionSettings.DEFAULT, Map.of("VISITED",
+                new ProcessRateLimitProperties.Limit(5, 30, 600, null)),
+            process("VISITED", ProcessDefinitionBuilder::publicVisitor)))).containsExactly(
+            "ERROR jabiz.process.rate-limits.VISITED: per-user does not tell anonymous visitors apart: every one is"
+                + " the same actor; use per-address and per-instance (decision D100)");
+        assertThat(messages(check(AdmissionSettings.DEFAULT, Map.of("VISITED",
+                new ProcessRateLimitProperties.Limit(null, 30, 600, null, 10, null)),
+            process("VISITED", ProcessDefinitionBuilder::publicVisitor)))).containsExactly(
+            "ERROR jabiz.process.rate-limits.VISITED: per-tenant and per-visitor count the callers of an app proxy"
+                + " only (decision D60)");
+    }
+
+    @Test
     void downloadsFromLinksAreLimitedPerUserHostAndInstanceAndPerHostIsForThemOnly() {
         // FILE_FETCH is subProcessOnly and counts its own calls (decision D75).
         assertThat(check(AdmissionSettings.DEFAULT, Map.of("FILE_FETCH",
