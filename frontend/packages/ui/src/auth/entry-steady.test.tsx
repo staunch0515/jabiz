@@ -39,12 +39,13 @@ describe('the place of the form', () => {
 
   it('keeps the panel look\'s sentence at a fixed place, the footer at the foot of a right column of one screen', () => {
     render(<EntryLayoutProvider look="panel" brand="Shop" intro={{ sentence: 'Hello', aside: <p>Four steps</p> }}
-      links={<a href="/help">Help</a>}>
-      <EntryLayout title="Sign in"><p>form</p></EntryLayout>
+      links={<a href="/help">Help</a>} otherEntry={{ text: 'A taker?', href: '/taker/' }}>
+      <EntryLayout title="Sign in" showOtherEntry><p>form</p></EntryLayout>
     </EntryLayoutProvider>)
     const intro = screen.getByRole('heading', { name: 'Hello' }).parentElement!
     expect(intro).not.toHaveClass('lg:justify-center')
     expect(intro).toHaveClass('lg:pt-[max(0px,calc(50vh-12rem))]')
+    expect(document.querySelector('[data-slot="entry-panel-other"]')).toHaveClass('lg:mt-auto')
     expect(document.querySelector('[data-slot="entry-side"]')).toHaveClass('lg:sticky', 'lg:h-screen')
     expect(main()).toHaveClass('lg:min-h-0', 'lg:overflow-y-auto')
     // The footer is outside the scrolling card's area.
