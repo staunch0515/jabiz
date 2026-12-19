@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { FileImage } from '../qb/FileImage'
+import { CoverBlank } from '../qb/view/CoverBlank'
 import { useMainlandChina } from '../qb/region'
 import { itemPage } from '../routes'
 import { readSharedPublication } from '../share/share'
@@ -52,7 +53,9 @@ function QuizAbove({ next }: { next: string | null }) {
       <p className="text-[15px] font-bold">{t('entry.fromLead')}</p>
       <div className="border-border flex items-center gap-3 rounded-[14px] border p-2.5">
         <span className="bg-muted relative block h-[45px] w-20 shrink-0 overflow-hidden rounded-lg" aria-hidden>
-          {p.cover && <FileImage fileId={p.cover} variant="w640" alt="" publicFile className="absolute inset-0 size-full" />}
+          {/* ⑦c rule 7: a quiz without a cover shows the still block, not the grey of something loading. */}
+          {p.cover ? <FileImage fileId={p.cover} variant="w640" alt="" publicFile className="absolute inset-0 size-full" />
+            : <CoverBlank className="absolute inset-0 size-full" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-bold" data-testid="signin-from-title">{p.name}</span>

@@ -71,8 +71,7 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await expect(page.getByTestId('continue-open-mailbox')).toHaveText('打开邮箱')
     await expect(page.getByTestId('continue-open-mailbox')).toHaveAttribute('href', 'https://mail.google.com/mail/')
     // P12 (board ㉟): no row of the mark and the name, ✉ in the title's line, 打开邮箱 in words only.
-    // Hidden, keeping its place (platform 17zz63: the page does not jump when the row goes; the name stays the heading
-    // for screen readers).
+    // Hidden, the row keeps its place (需求方 2026-12-19: the column does not jump from ㉞ to ㉟; platform 17zz63).
     await expect(page.locator('[data-slot="entry-brand-row"]')).toHaveCSS('visibility', 'hidden')
     await expect(page.getByRole('heading', { name: '去邮箱点链接' }).locator('[data-icon="mail"]')).toBeVisible()
     await expect(page.getByTestId('continue-open-mailbox').locator('svg')).toHaveCount(0)
@@ -81,7 +80,8 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     const formBox = (await page.locator('[data-slot="entry-form"]').boundingBox())!
     const lastButton = (await page.getByRole('button', { name: '换一个邮箱' }).boundingBox())!
     expect(formBox.y + formBox.height - (spamBox.y + spamBox.height)).toBeLessThan(40)
-    expect(spamBox.y - (lastButton.y + lastButton.height)).toBeGreaterThan(80)
+    // Well below it: 77 px at 844 px high since the hidden brand row keeps its 29 px (需求方 2026-12-19, decision A).
+    expect(spamBox.y - (lastButton.y + lastButton.height)).toBeGreaterThan(60)
     await shot(page, '㉟ MailSent', 'MailSent-390.png')
 
     await page.getByTestId('continue-use-password').click()
