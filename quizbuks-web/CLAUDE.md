@@ -101,6 +101,6 @@
   `support.ts` 的 `run` 像页面一样替 `QB_PROFILE_SAVE` / `QB_SPONSOR_APPLY` 带上当前版本，并在充值、提交发布、开通收款之前先接受到期的新版本（不测同意的测试因此不受其他测试发布的新版影响）；经页面完成欢迎页的测试勾选 `profile-terms`。
   **站内信与公告**（Q7c）：管理系统扩展的写入要已验证的邮箱（首个管理员没有），测试以 `contentAdmin`（`tests/legal.ts`，角色 `QB_E2E_CONTENT`、不绑定二次验证）登录平台管理系统；每次要求二次验证的撤回经 API 以 `legalAdmin` 运行。e2e 的公告用推广（只到发送前注册的人），不让以后测试新建的答题人收到。
   启动方式与环境变量照 `.github/workflows/quizbuks.yml` 的 `e2e` 作业；然后 `E2E_BASE_URL=… E2E_ADMIN_USER=… E2E_ADMIN_PASSWORD=… pnpm e2e`。测试只增数据，可重复运行。
-- **Google AdSense**（需求方 2026-11-02，`deploy/quizbuks/DEPLOY.md`"Google AdSense"）：只经 `qb/ads.ts` 的 `loadAds`（App 中 `skip: nativeShell() !== null`，商店外壳与自动化浏览器中不加载）与招商网站 `site.js` 的 `loadAds`；
-  页面头部的 `google-adsense-account` 标记、三个前端 CSP 中的广告域名（`QuizbuksAppIT` 检查）、Caddy 的 `/ads.txt` 一起改。不在 Shopify 嵌入页、店面、`/shopify-app/` 与维护页加广告。
-  品牌自己的站点（品牌档案 `siteUrl` 的主机及 `www.`）不显示测试系统的横条：两个 SPA 以 `qb/environment.ts` 的 `siteEnvironment()` 经 `configureClient({ environment })`（平台 17ze）改写，登录页与发起方页面的外框随之；上线前 quizbuks.com 由 staging 回答（`deploy/quizbuks/DEPLOY.md`），staging 自己的地址照旧显示横条。
+- **没有广告**（需求方 2026-12-19："Google Adsense 广告全部删除了。不要了。"，取代 2026-11-02 的投放；`deploy/quizbuks/DEPLOY.md`"Google AdSense（已撤下）"）：任何页面不加载广告脚本、不加 `google-adsense-account` 标记，CSP 不放开广告主机（`QuizbuksAppIT`），Caddy 不提供 `ads.txt`；
+  e2e `no-ads.spec.ts` 检查学者首页、发起方页面与 `/biz/` 不向 Google 的广告主机发请求。
+  品牌自己的站点（品牌档案 `siteUrl` 的主机及 `www.`）不显示测试系统的横条：两个 SPA 以 `qb/environment.ts` 的 `siteEnvironment()` 经 `configureClient({ environment })`（平台 17ze）改写，登录页与发起方页面的外框随之；上线前 quizbuks.com 由 staging 回答（`deploy/quizbuks/DEPLOY.md`；为 AdSense 而设，原因已不存在、可以撤销），staging 自己的地址照旧显示横条。
