@@ -52,18 +52,53 @@ html:lang(ja) body { word-break: auto-phrase; }
 /* English keeps the font it always had (the pixel baselines of the e2e tests are taken in it). */
 html:lang(en) body { font-family: system-ui, sans-serif; }
 html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
+/* The entry pages' language links: each name in its own language's fonts, whatever the page's language, so the links
+   are as wide in every language and choosing one moves nothing (17zz63; on Linux 「中文」 in the English page's
+   system-ui was 6 px wider than in the Chinese stack). */
+[data-slot=entry-language-links] button:lang(zh) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif; }
+[data-slot=entry-language-links] button:lang(ja) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; }
+[data-slot=entry-language-links] button:lang(en) { font-family: system-ui, sans-serif; }
 
 /*
- * 2026-12-16: after a refused password the sentence "signed up by a mailed link and never set a password? …" (the
- * sign-in form's `above`, the same for everybody) stands right under the refusal: the platform draws `above` first.
+ * After a refused password (2026-12-16) the refusal, then the sentence "signed up by a mailed link and never set a
+ * password? …" (the sign-in form's `above`, the same for everybody), then the mailed link's button, all under 「登录」
+ * (需求方 2026-12-19, no jumping; accepted as a change to S1a): the platform draws `above` and the refusal before the
+ * form, which would push the fields and the button down. Nothing above the button moves when they come or go.
  */
-:has(> [data-testid='sign-in-above'] > [data-qb='no-password-hint']):has(> [data-testid='login-error']) {
-  & > [data-testid='sign-in-above'] {
+:has(> [data-testid='login-error']) {
+  & > [data-testid='login-error'] {
     order: 1;
   }
 
-  & > [data-testid='login-error'] ~ :not([data-testid='sign-in-above']) {
+  & > [data-testid='sign-in-above']:has(> [data-qb='no-password-hint']) {
     order: 2;
+  }
+
+  & > :has([data-testid='login-user-name']) ~ :not([data-testid='login-error'], [data-testid='sign-in-above']) {
+    order: 3;
+  }
+}
+
+/*
+ * 需求方 2026-12-19: switching between 登录 and 注册 moves nothing around the card (S1a, S1b).
+ * On a phone the card of the tabs is as high as the taller of the two in each language, measured at 360–430 px:
+ * what is under it stays, and the shorter one keeps the rest empty at its foot.
+ * On a wide screen the card is as high as its content: nothing in the flow is under it, since the platform keeps the
+ * footer at the foot of the right column (12 §14.6). A refusal under 「登录」 makes it grow downwards only.
+ * The dark strip above the card on a phone takes its own height: the language is in its top row, so the control does
+ * not move, and the rest reflowing is what changing the language does. Checked by e2e layout-stability.spec.ts.
+ */
+@media (width < 64rem) {
+  [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
+    min-height: 37.5rem;
+  }
+
+  html:lang(ja) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
+    min-height: 40.25rem;
+  }
+
+  html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-tabs']) {
+    min-height: 41.5rem;
   }
 }
 

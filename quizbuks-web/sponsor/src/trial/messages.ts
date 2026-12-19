@@ -55,7 +55,7 @@ export const trialZh = {
 export const trialJa = {
   trial: {
     title: 'あなたのお店にクイズがあったら、こうなります',
-    intro: `テイカーは${BRAND.names.ja}アプリで、お店や商品についての数問に答えます。よくできた人はあなたの特典を受け取り、お店に来てくれます。まずはご自身でどうぞ。{{count}} 問、{{minutes}} 分です。`,
+    intro: `学者は${BRAND.names.ja}アプリで、お店や商品についての数問に答えます。よくできた人はあなたの特典を受け取り、お店に来てくれます。まずはご自身でどうぞ。{{count}} 問、{{minutes}} 分です。`,
     madeFor: '{{company}} のためのお試し',
     madeForSite: '{{company}} のためのお試し · {{domain}} の内容から出題',
     question: '第 {{n}} 問（全 {{total}} 問）',

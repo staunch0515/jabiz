@@ -252,7 +252,7 @@ const ja: Messages = {
     card: {
       wallet: {
         name: 'クドスウォレット',
-        what: 'テイカーへのクドス報酬はここから支払われます。店頭引換・現金・電子賞品はここから支払われません。',
+        what: '学者へのクドス報酬はここから支払われます。店頭引換・現金・電子賞品はここから支払われません。',
         pending: '支払い待ちの報酬',
         paid: '今月支払った報酬',
         topUp: 'チャージ',
@@ -328,7 +328,7 @@ const ja: Messages = {
       grouped: '{{kind}} · {{count}} 件',
       paidBill: '{{month}}分の請求書を支払い',
       sub: {
-        takers: 'テイカー {{count}} 人',
+        takers: '学者 {{count}} 人',
         tier: '{{from}} 点の段階',
         buy: '利用料アカウントからクドスウォレットへ',
         sell: 'クドスウォレットから利用料アカウントへ',
@@ -340,7 +340,7 @@ const ja: Messages = {
         methods: { STRIPE: 'クレジットカード', BANK: '銀行振込', MANUAL: 'プラットフォームによる付与' },
         receipt: '領収書を発行できます',
       },
-      someone: 'テイカー',
+      someone: '学者',
       publication: 'この公開',
       clear: '{{name}} だけの表示をやめる',
       more: '{{month}}を見る',

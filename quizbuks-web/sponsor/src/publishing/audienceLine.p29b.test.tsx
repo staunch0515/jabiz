@@ -51,7 +51,7 @@ describe('the audience line (P29b, one rule for S11, S11c and S12)', () => {
   })
 
   it.each([
-    ['ja', '条件 2 件：日本または中国在住 · 20–45 岁', 'すべてのテイカー'],
+    ['ja', '条件 2 件：日本または中国在住 · 20–45 岁', 'すべての学者'],
     ['en', 'By 2 conditions: Living in 日本 or 中国 · 20–45 岁', 'All Takers'],
   ])('says the same in %s', (language, counted, everyone) => {
     expect(audienceOf(['JP', 'CN'], ['日本', '中国'], [AGE], language)).toBe(counted)

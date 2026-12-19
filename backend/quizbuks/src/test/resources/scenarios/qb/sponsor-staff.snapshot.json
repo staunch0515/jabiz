@@ -134,7 +134,7 @@
       "kind" : "REDEEM_CLAIMED",
       "title" : {
         "en" : "A Taker scanned your printed code",
-        "ja" : "テイカーが印刷したコードをスキャンしました",
+        "ja" : "学者が印刷したコードをスキャンしました",
         "zh" : "有学者扫了你的固定码"
       },
       "body" : {

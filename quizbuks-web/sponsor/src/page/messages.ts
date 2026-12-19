@@ -177,7 +177,7 @@ export const pageJa: typeof pageEn = {
     handleSuggestMove: '「{{handle}}」を使い、URL を「ウェブサイト」欄に移す',
     handleMove: 'URL を「ウェブサイト」欄に移す',
     language: 'ページの言語',
-    languageHint: 'ページは一つの言語で書いてください。その言語でクイズを読むテイカーに最も役立ちます。',
+    languageHint: 'ページは一つの言語で書いてください。その言語でクイズを読む学者に最も役立ちます。',
     headline: '見出し',
     cover: 'カバー画像',
     coverAlt: 'ページのカバー画像',
