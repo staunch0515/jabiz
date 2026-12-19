@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import './messages'
+import { Phrases } from '../qb/phrases/Phrases'
 
 /**
  * The lists of the Sponsor app drawn one row per item (Q119a, docs/quizbuks/plans/Q119-sponsor-pages.md section 2.2):
@@ -48,7 +49,7 @@ export function RowMain({ title, sub, badges }: { title: ReactNode; sub?: ReactN
   return (
     <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
       <span className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="min-w-0 text-base font-bold">{title}</span>
+        <span className="min-w-0 text-base font-bold">{typeof title === 'string' ? <Phrases>{title}</Phrases> : title}</span>
         {badges}
       </span>
       {sub && <span className="text-muted-foreground text-sm">{sub}</span>}

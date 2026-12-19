@@ -186,6 +186,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .fit-in { width: var(--fw); }
 @media (min-width: 768px) { .sp-p .fit { width: calc(var(--fw) * var(--fd)); } .sp-p .fit-in { zoom: var(--fd); } }
 @media (max-width: 767px) { .fit { width: calc(var(--fw) * var(--fz)); } .fit-in { zoom: var(--fz); } }
+/* The mocks are sized for a 390 px phone (342 px wide); under it they shrink with the page (6 px wider than 360 before). */
+@media (max-width: 389px) { .fit { width: calc(var(--fw) * var(--fz) * .9); } .fit-in { zoom: calc(var(--fz) * .9); } }
 /* From 1,024 to 1,279 the two columns are narrower than at 1,280 (440 instead of 568). */
 @media (min-width: 1024px) and (max-width: 1279px) { .sp-p .fit { width: calc(var(--fw) * var(--fd) * .76); } .sp-p .fit-in { zoom: calc(var(--fd) * .76); } }
 @media (min-width: 1024px) and (max-width: 1279px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -209,9 +211,10 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .cmp thead .us { color: var(--b-pri); }
 .cmp-cards { display: flex; flex-direction: column; gap: 16px; }
 .cmp-cards .card { gap: 12px; }
-.cmp-cards dl { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.6; }
-.cmp-cards dl > div { display: flex; gap: 12px; }
-.cmp-cards dt { width: 6.5em; flex: none; color: var(--b-note); }
+/* The labels' column as wide as its widest label (at least 6.5em): 「クイズdeおトク」 in bold is wider than 6.5em. */
+.cmp-cards dl { display: grid; grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr); gap: 8px 12px; font-size: 14px; line-height: 1.6; }
+.cmp-cards dl > div { display: contents; }
+.cmp-cards dt { color: var(--b-note); }
 .cmp-cards dd { color: var(--b-note); }
 .cmp-cards .us dt { color: var(--b-pri); font-weight: 700; }
 .cmp-cards .us dd { color: var(--b-ink); font-weight: 700; }
@@ -303,7 +306,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 
 /* ---------------------------------------------------------------- pricing */
 .money { flex-direction: row; align-items: flex-start; gap: 16px; padding: 24px; width: 100%; max-width: 520px; }
-.mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: min-content; }
 .mnode .h3 { font-size: 17px; margin-top: 6px; }
 .mnode .n { font-size: 13px; }
 .marrow { flex: none; margin-top: 12px; color: #b9c7c2; }
@@ -468,3 +471,19 @@ html:lang(zh) *, html:lang(ja) * { letter-spacing: 0 !important; }
 .mk.mk.mk.mk :is(b, strong, h1, h2, h3, h4, p, span, i) { color: inherit; }
 /* B6's steps on the deep section: white tiles (canvas Partners). */
 .flow.white .tile { background: #fff; color: var(--b-pri); }
+
+/* Chinese and Japanese short lines (需求方 2026-12-19): headings, card titles, buttons and labels break only at the
+   <wbr> the build puts between phrases (src/phrases.mjs, BudouX), never inside a word, and no line holds one character;
+   a phrase wider than its line still breaks (overflow-wrap: break-word; not `anywhere`, which lets a balanced heading
+   cut a phrase that fits) rather than overflow. Paragraphs break as usual,
+   strictly (no small kana or prolonged-sound mark at a line's start). Headings balance their lines; paragraphs avoid
+   a lone last word. */
+html:lang(zh) :is(h1, h2, h3, .d, .h, .h3, .btn, .chip, .bul b, .lt, .jump, .fcol b, dt, .lead b, .rowlink b, .ask b),
+html:lang(ja) :is(h1, h2, h3, .d, .h, .h3, .btn, .chip, .bul b, .lt, .jump, .fcol b, dt, .lead b, .rowlink b, .ask b) {
+  word-break: keep-all; overflow-wrap: break-word;
+}
+html:lang(zh), html:lang(ja) { line-break: strict; }
+:is(h1, h2, h3, .d, .h, .h3) { text-wrap: balance; }
+:is(p, dd, li, .b) { text-wrap: pretty; }
+/* Under 390 px a Japanese title of 40 px cannot hold 「クイズdeおトクの」 (8 characters) on one line. */
+@media (max-width: 389px) { html:lang(ja) .d:not(.one) { font-size: 36px; } }

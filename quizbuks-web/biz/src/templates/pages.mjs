@@ -9,7 +9,7 @@ import {
   statCard, treeScreen, verifyCard, videoCover,
 } from './mocks.mjs'
 import {
-  bullets, button, buttons, card, chip, esc, faq, flow, giftCard, grid, h2, headBlock, hero, ic, note, p, section,
+  bullets, button, buttons, card, chip, esc, faq, flow, giftCard, grid, h2, headBlock, hero, ic, note, p, phr, section,
   split, stack, tile, titled,
 } from './ui.mjs'
 
@@ -48,7 +48,7 @@ function home(ctx) {
   ]
   const visual = heroVisual(screens, { label: m.labels.hero,
     chips: [floatAt.chip(chip(m.shorts.reward, true)), floatAt.stat(statCard(m))] })
-  const leadHtml = `<p class="lead">${h.points.map(([a, b]) => `<b>${esc(a)}</b>${esc(b)}`).join('<br>')}</p>`
+  const leadHtml = `<p class="lead">${h.points.map(([a, b]) => `<b>${phr(a)}</b>${esc(b)}`).join('<br>')}</p>`
   const s1 = hero({ title: h.title, titleCls: 'one', leadHtml,
     btns: buttons(button(h.become, path(ctx, 'sponsors', '#become')), button(h.cases, path(ctx, 'cases'), { kind: 's' })),
     extra: note(h.heroNote), visual })
@@ -57,7 +57,7 @@ function home(ctx) {
   const t = h.compare
   const table = `<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">${esc(t.corner)}</span></th><th scope="col">${esc(t.cols[0])}</th><th scope="col" class="us">${esc(fill(t.cols[1], ctx))}</th></tr></thead><tbody>${t.rows.map(([a, b, d]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td class="us">${esc(d)}</td></tr>`).join('')}</tbody></table></div>`
   const brandCol = fill(t.cols[1], ctx)
-  const cards = `<div class="cmp-cards">${t.rows.map(([a, b, d]) => `<div class="card"><b class="h3">${esc(a)}</b><dl><div><dt>${esc(t.cols[0])}</dt><dd>${esc(b)}</dd></div><div class="us"><dt>${esc(brandCol)}</dt><dd>${esc(d)}</dd></div></dl></div>`).join('')}</div>`
+  const cards = `<div class="cmp-cards">${t.rows.map(([a, b, d]) => `<div class="card"><b class="h3">${phr(a)}</b><dl><div><dt>${phr(t.cols[0])}</dt><dd>${esc(b)}</dd></div><div class="us"><dt>${phr(brandCol)}</dt><dd>${esc(d)}</dd></div></dl></div>`).join('')}</div>`
   const s3 = section(titled(t.title, `<div class="only-wide">${table}</div><div class="only-narrow">${cards}</div>`, t.text), 'white')
   const how = h.how
   const pics = [
@@ -71,7 +71,7 @@ function home(ctx) {
   const use = h.use
   const useCards = use.groups.map((id) => {
     const g = c.cases.groups.find((x) => x.id === id)
-    return `<a class="card link" href="${path(ctx, 'cases', `#${g.id}`)}"><span class="ct">${tile({ icon: g.icon })}<span class="h3">${esc(g.title)}</span></span><span class="b">${esc(use.list(g.items.slice(0, 3).map(([t]) => t)))}</span><span class="n">${esc(use.count(counts[g.id]))}</span></a>`
+    return `<a class="card link" href="${path(ctx, 'cases', `#${g.id}`)}"><span class="ct">${tile({ icon: g.icon })}<span class="h3">${phr(g.title)}</span></span><span class="b">${esc(use.list(g.items.slice(0, 3).map(([t]) => t)))}</span><span class="n">${esc(use.count(counts[g.id]))}</span></a>`
   })
   const s5 = section(stack([headBlock(use.title, use.text), grid(useCards, 4),
     buttons(button(use.all(total), path(ctx, 'cases'), { kind: 's', right: 'arrow' }))]), 'mint')
@@ -157,7 +157,7 @@ function maps(ctx) {
   const vc = `<div class="verify"><div class="verify-glow" aria-hidden="true"></div><div class="verify-card">${verifyCard(m)}</div></div>`
   const s4 = section(split(stack([h2(s.verify.title), bullets(s.verify.points, true)]), vc), 'deep')
   const lv = s.ladder
-  const cells = lv.steps.map(([a, b], k) => `<li class="${k < 2 ? 'lit' : ''}"><span class="lnode">${k < 2 ? ic('check', 24, 3) : `<b>${k}</b>`}</span><b class="lt">${esc(a)}</b><span class="n">${esc(b)}</span>${k < 2 ? `<span class="gate">${esc(lv.gate)}</span>` : ''}</li>`).join('')
+  const cells = lv.steps.map(([a, b], k) => `<li class="${k < 2 ? 'lit' : ''}"><span class="lnode">${k < 2 ? ic('check', 24, 3) : `<b>${k}</b>`}</span><b class="lt">${phr(a)}</b><span class="n">${esc(b)}</span>${k < 2 ? `<span class="gate">${esc(lv.gate)}</span>` : ''}</li>`).join('')
   const s5 = section(titled(lv.title, `<ol class="ladder">${cells}</ol>`, lv.text), 'mint')
   return { main: s1 + s2 + s3 + s4 + s5, band: band(ctx) }
 }
@@ -181,7 +181,7 @@ function takers(ctx) {
   const src = ctx.videos?.signIn?.[ctx.language] ?? null
   const cover = `<div class="signin-cover"${src ? ` data-video="${esc(src)}"` : ''}>${videoCover({ title: si.coverTitle, duration: '1:45', captions: c.home.intro.captions,
     brandName: name(ctx), w: 320, h: 568, big: false, pending: src ? null : si.pending, playLabel: si.play, playable: Boolean(src) })}</div>`
-  const steps = `<ol class="numlist">${si.steps.map(([a, b], k) => `<li>${tile({ num: k + 1 })}<div><b class="h3">${esc(a)}</b><span class="b">${esc(b)}</span></div></li>`).join('')}</ol>`
+  const steps = `<ol class="numlist">${si.steps.map(([a, b], k) => `<li>${tile({ num: k + 1 })}<div><b class="h3">${phr(a)}</b><span class="b">${esc(b)}</span></div></li>`).join('')}</ol>`
   // B4: on a phone the title and text come first, then the video, the seven steps and the button; from 1,024 the video
   // is the left column beside the other three.
   const s2 = section(`<div class="signin-grid"><div class="sg-head">${headBlock(si.title, si.text)}</div><div class="sg-cover">${cover}</div><div class="sg-steps">${steps}</div><div class="sg-btn">${buttons(start(s.start))}</div></div>`, 'white', { id: 'sign-in' })
@@ -210,7 +210,7 @@ function pricing(ctx) {
   const fees = grid(s.fees.cards.map(([icon, title, text]) => card({ title, text, icon, extra: note(s.fees.price) })), 3)
   const s2 = section(titled(s.fees.title, stack([fees, giftCard(c.gift, 'gift-half')], '24')), 'white')
   const w = s.flow
-  const node = ([icon, title, text], gold) => `<div class="mnode">${tile({ icon, gold, small: true })}<b class="h3">${esc(title)}</b>${note(text)}</div>`
+  const node = ([icon, title, text], gold) => `<div class="mnode">${tile({ icon, gold, small: true })}<b class="h3">${phr(title)}</b>${note(text)}</div>`
   const arrow = `<span class="marrow" aria-hidden="true">${ic('arrow', 16)}</span>`
   const money = `<div class="card float money">${node(w.nodes[0])}${arrow}${node(w.nodes[1], true)}${arrow}${node(w.nodes[2])}</div>`
   const s3 = section(split(stack([h2(w.title), bullets(w.points, true)]), money), 'deep')
@@ -262,7 +262,7 @@ function contact(ctx) {
 /** The legal texts as whole-row links (all six, or all but `except`). */
 function legalLinks(ctx, except) {
   return `<div class="grid g3 rows">${Object.keys(LEGAL_KINDS).filter((k) => k !== except).map((slug) =>
-    `<a class="card rowlink" href="${path(ctx, `legal-${slug}`)}"><b>${esc(ctx.content.legalNames[slug])}</b>${ic('arrow', 18)}</a>`).join('')}</div>`
+    `<a class="card rowlink" href="${path(ctx, `legal-${slug}`)}"><b>${phr(ctx.content.legalNames[slug])}</b>${ic('arrow', 18)}</a>`).join('')}</div>`
 }
 
 // ------------------------------------------------------------------ B10 cases
@@ -275,13 +275,13 @@ function cases(ctx) {
   const counts = caseCounts(s)
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
   const s1 = hero({ title: s.title, text: s.lead(s.groups.length, total) })
-  const ask = `<div class="ask" data-ai-cases hidden>${tile({ icon: 'chat', small: true })}<span><b>${esc(s.ask.title)}</b>${note(s.ask.text)}</span><span class="ask-b">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(s.ask.button)}</button>`)}</span></div>`
-  const chips = `<nav class="jumps" aria-label="${esc(s.jumpLabel)}">${s.groups.map((g) => `<a class="jump" href="#${g.id}">${esc(g.title)} · ${counts[g.id]}</a>`).join('')}</nav>`
+  const ask = `<div class="ask" data-ai-cases hidden>${tile({ icon: 'chat', small: true })}<span><b>${phr(s.ask.title)}</b>${note(s.ask.text)}</span><span class="ask-b">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(s.ask.button)}</button>`)}</span></div>`
+  const chips = `<nav class="jumps" aria-label="${esc(s.jumpLabel)}">${s.groups.map((g) => `<a class="jump" href="#${g.id}">${phr(g.title)} · ${counts[g.id]}</a>`).join('')}</nav>`
   const s2 = section(stack([ask, chips], '24'), 'white', { cls: 'tight' })
   const groups = s.groups.map((g, k) => {
     const tone = k < 2 ? CASE_TONES[k] : (k % 2 === 0 ? 'white' : 'warm')
-    const items = g.items.map(([title, learn, get]) => `<div class="card case"><b class="h3">${esc(title)}</b><dl><div><dt>${esc(s.learn)}</dt><dd>${esc(learn)}</dd></div><div><dt>${esc(s.get)}</dt><dd class="get">${esc(get)}</dd></div></dl></div>`)
-    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep' })}<h2 class="h">${esc(g.title)}</h2></div>${p(g.text)}</div>`, grid(items, 3)], '32'), tone, { id: g.id, cls: 'cases' })
+    const items = g.items.map(([title, learn, get]) => `<div class="card case"><b class="h3">${phr(title)}</b><dl><div><dt>${phr(s.learn)}</dt><dd>${esc(learn)}</dd></div><div><dt>${phr(s.get)}</dt><dd class="get">${esc(get)}</dd></div></dl></div>`)
+    return section(stack([`<div class="st gh-wrap"><div class="ct gh">${tile({ icon: g.icon, dark: tone === 'deep' })}<h2 class="h">${phr(g.title)}</h2></div>${p(g.text)}</div>`, grid(items, 3)], '32'), tone, { id: g.id, cls: 'cases' })
   }).join('')
   const b = s.band
   return { main: s1 + s2 + groups, band: band(ctx, { title: b.title, text: b.text }) }
@@ -299,7 +299,7 @@ function legal(slug) {
       original: l.original, unpublished: l.unpublished, failed: l.failed, retry: l.retry, toc: l.toc, items: l.items,
       withdrawn: l.withdrawn, close: l.close }
     const top = `<section class="hero legal-hero"><div class="in st st-24">
-  <h1 class="h" data-legal-title>${esc(c.legalNames[slug])}</h1>
+  <h1 class="h" data-legal-title>${phr(c.legalNames[slug])}</h1>
   <div class="legal-meta n" data-legal-meta></div>
   <div class="legal-old" data-legal-old hidden></div>
   <div data-legal-history-slot></div>

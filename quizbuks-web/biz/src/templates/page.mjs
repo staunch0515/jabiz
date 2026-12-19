@@ -7,7 +7,8 @@ import { BRAND, BRAND_SOCIAL_IMAGE, brandIcons } from '../brand.mjs'
 import { BODIES } from './pages.mjs'
 import { LEGAL_KINDS, PAGE_PATH, pagePath } from './paths.mjs'
 import { mark } from './mocks.mjs'
-import { buttons, button, chip, esc, ic, tile } from './ui.mjs'
+import { buttons, button, chip, esc, ic, phr, tile } from './ui.mjs'
+import { setPhraseLanguage } from '../phrases.mjs'
 
 export { esc, PAGE_PATH, pagePath }
 
@@ -61,7 +62,7 @@ function header({ language, page, content: c, base }) {
 function footer({ language, page, content: c, base }) {
   const f = c.footer
   const link = (href, label, attrs = '') => `<li><a class="fa" href="${href}"${attrs}>${esc(label)}</a></li>`
-  const col = (title, items) => `<div class="fcol"><b>${esc(title)}</b><ul>${items.join('')}</ul></div>`
+  const col = (title, items) => `<div class="fcol"><b>${phr(title)}</b><ul>${items.join('')}</ul></div>`
   const legal = Object.keys(LEGAL_KINDS).map((slug) => link(pagePath(language, `legal-${slug}`, base), c.legalNames[slug]))
   const languages = ['zh', 'ja', 'en'].map((lang) => lang === language
     ? `<a class="lg" href="${pagePath(lang, page, base)}" lang="${LOCALES[lang]}" aria-current="true">${LANGUAGE_NAMES[lang]}</a>`
@@ -95,7 +96,7 @@ export function actionBand(band, c) {
     attrs: x.signup ? `data-signup="${x.signup}"${x.signup === 'sponsor' ? ' target="_blank" rel="noopener"' : ''}` : '' })
   return `<section class="band" aria-label="${esc(band.title)}" data-testid="action-band">
   <div class="in">
-    <div class="band-t st st-16"><h2 class="h">${esc(band.title)}</h2><p class="b">${esc(band.text)}</p><div class="band-b">${buttons(b(band.primary, 'p'), b(band.secondary, 's'))}</div></div>
+    <div class="band-t st st-16"><h2 class="h">${phr(band.title)}</h2><p class="b">${esc(band.text)}</p><div class="band-b">${buttons(b(band.primary, 'p'), b(band.secondary, 's'))}</div></div>
     <div class="band-deco" aria-hidden="true">${mark(160)}<span class="band-chip">${chip(c.bandChip, true)}</span></div>
   </div>
 </section>`
@@ -103,6 +104,7 @@ export function actionBand(band, c) {
 
 export function renderPage(ctx) {
   const { language, page, content, base, assets } = ctx
+  setPhraseLanguage(language)
   const siteUrl = (ctx.siteUrl ?? '').replace(/\/$/, '')
   const meta = content.meta[page] ?? content.meta.legal
   const body = BODIES[page](ctx)

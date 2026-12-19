@@ -2,6 +2,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { jabizSpa } from '@jabiz/client/vite'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import { qbBrand } from '../brands/vite.mjs'
 
@@ -9,7 +10,7 @@ import { qbBrand } from '../brands/vite.mjs'
 // entry = "sponsor") } builds it with VITE_BASE=/sponsor/ and VITE_JABIZ_ENTRY=sponsor; not a PWA. The brand profile chosen by
 // QB_BRAND (Q54) gives its icons, colours, mark and name.
 export default defineConfig({
-  plugins: [qbBrand({ allow: [searchForWorkspaceRoot(process.cwd())] }), jabizSpa(), tailwindcss(), react()],
+  plugins: [qbBrand({ allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../phrases', import.meta.url))] }), jabizSpa(), tailwindcss(), react()],
   server: { port: 5176, proxy: { '/api': 'http://localhost:8080' } },
   test: {
     environment: 'jsdom',

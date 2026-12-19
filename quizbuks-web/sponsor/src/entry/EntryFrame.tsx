@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { APP_BASE } from '../publishing/paths'
 import { BrandMark } from '../qb/BrandMark'
+import { Phrases } from '../qb/phrases/Phrases'
 import { EntryLegalLinks } from '../qb/LegalLinks'
 import './words'
 
@@ -13,10 +14,13 @@ import './words'
  */
 const ENTRY_LINKS = ['TERMS_SPONSOR', 'PRIVACY', 'COMMERCE_NOTICE'] as const
 
-/** A sentence of the messages broken where it has a newline (S1's heading is two lines). */
-function lines(text: string): ReactNode {
+/**
+ * A sentence of the messages broken where it has a newline (S1's heading is two lines), each line breaking only
+ * between phrases (qb/phrases).
+ */
+export function lines(text: string): ReactNode {
   const parts = text.split('\n')
-  return parts.map((part, index) => <Fragment key={index}>{index > 0 && <br />}{part}</Fragment>)
+  return parts.map((part, index) => <Fragment key={index}>{index > 0 && <br />}<Phrases>{part}</Phrases></Fragment>)
 }
 
 /** S1 S2: the brand's mark, the product's name 800 and 「发起方」 lighter, as the frame's wordmark on the dark column. */
@@ -38,7 +42,7 @@ export function useEntryIntro(): EntryIntro {
   const { t } = useTranslation(SPONSOR)
   return {
     sentence: lines(t('entry.sentence')),
-    points: [t('entry.point1'), t('entry.point2'), t('entry.point3')],
+    points: [t('entry.point1'), t('entry.point2'), t('entry.point3')].map((point) => <Phrases key={point}>{point}</Phrases>),
   }
 }
 

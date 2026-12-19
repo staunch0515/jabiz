@@ -16,7 +16,7 @@ const assets = { css: '/biz/assets/site-x.css', js: '/biz/assets/site-x.js' }
 const siteUrl = 'https://quizbuks.com'
 const base = '/biz/'
 const render = (language: string, page: string) => renderPage({ language, page, content: contentOf(language), base, siteUrl, assets })
-const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+const text = (html: string) => html.replace(/<wbr>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
 
 /** Every key path of an object, arrays by length, functions as leaves. */
 function shape(value: unknown, prefix = ''): string[] {
@@ -147,7 +147,7 @@ describe('the boards', () => {
       at = next
     }
     // The headline is one line (88 / 52), its second half in the primary colour.
-    expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>就是知识</em></h1>')
+    expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>就是<wbr>知识</em></h1>')
     // The section of the AI consultation is a hidden mount point until B11 ships.
     expect(render('zh', 'home')).toContain('data-ai-home hidden')
   })
@@ -302,6 +302,31 @@ describe('the old addresses (B-page list)', () => {
       expect(html).toContain('<meta name="robots" content="noindex" />')
       expect(html).toContain(`<a href="${to}">`)
       expect(html).not.toContain('<script')
+    }
+  })
+})
+
+// Chinese and Japanese titles break only between phrases (需求方 2026-12-19): the build puts <wbr> there, never
+// inside a word, and no phrase between two <wbr> is a single character.
+describe('line breaks in Chinese and Japanese titles', () => {
+  const titles = (html: string) => [...html.matchAll(/<(h1|h2|h3|b class="h3")[^>]*>(.*?)<\/(?:h1|h2|h3|b)>/g)]
+    .map((m) => m[2].replace(/<(?!wbr>)[^>]+>/g, ''))
+  it('keeps the reported words whole', () => {
+    const zh = titles(render('zh', 'cases')).join('\n')
+    const ja = titles(render('ja', 'cases')).join('\n')
+    for (const whole of ['难懂的<wbr>好产品', '体验树<wbr>与路径']) expect(zh).toContain(whole)
+    for (const whole of ['わかりにくい<wbr>良い<wbr>製品']) expect(ja).toContain(whole)
+    expect(zh).not.toMatch(/愿<wbr>意|路<wbr>径|产<wbr>品/)
+  })
+  it('leaves no phrase of one Chinese or Japanese character', () => {
+    for (const language of ['zh', 'ja'] as const) {
+      for (const page of PAGES) {
+        for (const title of titles(render(language, page))) {
+          for (const phrase of title.split('<wbr>')) {
+            if (title.includes('<wbr>')) expect([...phrase].filter((c) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c)).length, `${language} ${page}: ${title}`).not.toBe(1)
+          }
+        }
+      }
     }
   })
 })
