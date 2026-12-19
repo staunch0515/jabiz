@@ -4,12 +4,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { phrasesReady } from './qb/phrases/Phrases'
 import './messages'
 import './qb/kudos'
 import { rememberInstalled } from './install'
 import { dropLinkLanguage } from './linkLanguage'
-import { loadAds } from './qb/ads'
-import { nativeShell, rememberShell } from './shell'
+import { rememberShell } from './shell'
 import { takeReferralFromAddress } from './referral/api'
 import { siteEnvironment } from './qb/environment'
 import { followAppearanceInStatusBar } from './statusBar'
@@ -33,12 +33,12 @@ followAppearanceInStatusBar()
 void registerServiceWorker()
 // Installed (now or while open): the business site's "start answering" then opens the app's window (Q41).
 rememberInstalled()
-// Google AdSense in the browser and the installed PWA; not in the store apps' shells (qb/ads.ts).
-loadAds({ skip: nativeShell() !== null })
 
 // Platform D99: on a first visit the country picks the language (at most 1.5 s); the first paint is already in it, and
 // a later answer only counts from the next visit, so the page never changes language by itself.
-void languageReady().then(() => {
+// The interface language's phrase model (qb/phrases) is loaded before the first paint too, so Chinese and Japanese
+// headings never rewrap once shown.
+void languageReady().then(() => phrasesReady()).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

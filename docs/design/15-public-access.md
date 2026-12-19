@@ -113,7 +113,7 @@ WHERE s.{{Story.slug}} = :slug
 - 总开关 `jabiz.public.enabled`（默认 **false**；`app` 以环境变量 `JABIZ_PUBLIC_ENABLED` 打开）：关闭时 `/api/public/**` 一律 404（任何方法），
   但公开视图与模板的启动检查照常执行。
 - 开关、方法（405，带 `Allow: GET, HEAD`）与限流（429）由 `PublicAccessWebFilter` 在安全过滤链之前处理，从不进入控制器或写入路径。
-  唯一放行的写方法是公开计数器的 `POST /api/public/counters/{计数器}/{键}`（§10）。
+  放行的写方法只有公开计数器的 `POST /api/public/counters/{计数器}/{键}`（§10）与匿名访客流程的 `POST /api/public/processes/{流程}`（§11，另需其开关，其他方法 405 带 `Allow: POST`）。
 
 ## 6. 安全配置
 
@@ -186,3 +186,39 @@ countPublic('commerce.product-view', product.productId)   // sendBeacon；失败
 - 部署在反向代理之后时必须把代理列入 `jabiz.security.trusted-proxies`（10 §15.5）：否则所有访客的地址都是代理的地址，同一款浏览器每天只计一次。
 - 观测：每次计数 `jabiz.public.counter`（§8），每次写入 `jabiz.public.counter.flush`（没有待写的计数时不产生）。
 
+## 11. 匿名访客流程
+
+应用自己的公开页面上，未登录的访客做一件有副作用的小事（提问、报价、留言）时，由声明为 `publicVisitor()` 的流程处理（决策 D100）：
+
+```java
+ProcessDefinition.define("DEMO_PUBLIC_SHIPPING_QUOTE", 1, Input.class, Output.class, ProcessContext.class, pb -> pb
+    .publicVisitor()                       // 权限 public-process.DEMO_PUBLIC_SHIPPING_QUOTE，由声明加上
+    ...);
+```
+
+```yaml
+jabiz:
+  public:
+    enabled: true
+    visitor-processes:
+      enabled: true          # 缺省 false：只开公开读取不会多出写入口
+      max-body-size: 16384   # 缺省 16 KiB，超出 413 PUBLIC_BODY_TOO_LARGE
+  process:
+    rate-limits:
+      "[DEMO_PUBLIC_SHIPPING_QUOTE]": { per-address: 30, per-instance: 600, period: 1m }   # 两项都必须写
+```
+
+```ts
+import { runPublicProcess } from '@jabiz/client'
+const quote = await runPublicProcess('DEMO_PUBLIC_SHIPPING_QUOTE', { weightKg: 2, zone: 'domestic' })
+```
+
+- 接口 `POST /api/public/processes/{流程}`，正文为输入 JSON。检查顺序：开关与方法 → 公开的按地址公共桶（§5）→ 流程须是最新版本的 `publicVisitor()` 流程（否则 404，不透露有哪些流程）→
+  带 `Idempotency-Key` 即 400 `IDEMPOTENCY_KEY_NOT_ACCEPTED` → 流程的限流（`per-address`、`per-instance`，429 带 `Retry-After`）→ 正文大小（413）→ 输入校验（400）→ 执行（422 等照常）。
+- 调用者 `PublicVisitorCaller`：操作人 `public-visitor`，唯一权限 `public-process.<流程>`，没有角色与租户；`Authorization` 头一律不看。照常写操作记录（操作人 `public-visitor`），不记地址。
+- 答复为流程的输出（敏感值照常遮蔽），`Cache-Control: no-store`；不读不设 Cookie，不开 CORS。
+- 全体访客是同一个操作人：流程以输入中自己的随机编号（与秘密）区分各次访问；外部作业的 `maxOpenPerRequester` 与 `CancelExternalJob` 的"本人开始"对这种流程是全体共用的（启动检查警告）。
+- 启动检查：缺 `per-address` 或 `per-instance`、写了 `per-user` / `per-tenant` / `per-visitor`（`ProcessAdmissionChecks`），权限不是恰好自己的、声明替代权限 / `requiresMfa` / `requiresVerifiedEmail` / `actsOn`（`PublicVisitorProcesses`，类别 `PUBLIC_VISITOR`）即报错；
+  作子流程、事件消费者、定时任务、导入的目标同 `appProxy()` 报错（06 §8–§9）。
+- 观测 `jabiz.public_visitor.process`，标签只有流程名。
+- 测试：`PublicVisitorProcessIT`、`PublicVisitorProcessOffIT`（app），`PublicVisitorProcessesTest`、`ProcessAdmissionChecksTest`、`ProcessAccessRulesTest`（runtime），`publicProcess.test.ts`（`@jabiz/client`）。

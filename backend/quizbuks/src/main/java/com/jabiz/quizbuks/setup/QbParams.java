@@ -778,8 +778,14 @@ public final class QbParams {
     public static final String AI_CONSULT_ANSWERS = "qb.ai.consult.answers";
     /** Days a consultation is kept after it started (a year, the requester, 2026-12-18), then deleted. */
     public static final String AI_CONSULT_RETENTION_DAYS = "qb.ai.consult.retention-days";
+    /**
+     * B11: how many answers the business site's visitors may give the AI consultation a day, all of them together (the
+     * platform pays for them; each visitor answers {@link #AI_CONSULT_ANSWERS} a round, at most 20 an hour from an
+     * address, {@code jabiz.process.rate-limits}). Money the platform spends, so controlled.
+     */
+    public static final String AI_CONSULT_VISITOR_DAILY = "qb.ai.consult.visitor-daily";
     /** The controlled ones, in the order of {@link #CONTROLLED} (after {@link #SITE_PROFILE_CONTROLLED}). */
-    public static final List<String> AI_CONSULT_CONTROLLED = List.of(AI_CONSULT_ENABLED);
+    public static final List<String> AI_CONSULT_CONTROLLED = List.of(AI_CONSULT_ENABLED, AI_CONSULT_VISITOR_DAILY);
 
     /**
      * F-F10a: whether a publication may be published with the reward method {@code PLATFORM} (Kudos paid by QuizBuks).
@@ -1212,6 +1218,8 @@ public final class QbParams {
             "How many answers a round of the AI consultation takes before the AI gives its plan"),
         new Param(AI_CONSULT_RETENTION_DAYS, DAYS, "365",
             "Days after it started an AI consultation is deleted, with its messages"),
+        new Param(AI_CONSULT_VISITOR_DAILY, Map.of("type", "numeric", "precision", 6, "scale", 0), "200",
+            "How many answers the business site's visitors may give the AI consultation a day, all together"),
         // F-M6: the distribution fee (controlled, before the Kudos reward switch: that one stays the last proposal).
         new Param(DISTRIBUTION_BILLING_ENABLED, BOOL, false,
             "Whether a publication's submission freezes its price per start and sets its distribution fee's deposit "

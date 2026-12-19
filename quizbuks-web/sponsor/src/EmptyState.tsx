@@ -1,4 +1,5 @@
 import { Button } from '@jabiz/ui'
+import { Phrases } from './qb/phrases/Phrases'
 
 /** The one way on of an empty list: a full-width button to where its things are made, or "clear the filters". */
 export interface EmptyAction {
@@ -25,7 +26,7 @@ export function EmptyState({ title, description, action, testId }: {
   return (
     <span className="bg-card text-card-foreground flex w-full flex-col items-stretch gap-2 rounded-2xl border px-6 py-6
       text-left" data-slot="empty-state" data-testid={testId}>
-      <span className="text-foreground text-[17px] leading-7 font-bold" data-testid="empty-title">{title}</span>
+      <span className="text-foreground text-[17px] leading-7 font-bold" data-testid="empty-title"><Phrases>{title}</Phrases></span>
       {description && (
         <span className="text-muted-foreground text-sm leading-relaxed" data-testid="empty-text">{description}</span>
       )}

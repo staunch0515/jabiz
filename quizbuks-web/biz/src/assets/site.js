@@ -209,24 +209,6 @@ export function isModifiedClick(event) {
   return Boolean(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (event.button ?? 0) !== 0)
 }
 
-/** Google AdSense's loader (Auto ads), as AdSense gives it. */
-export const ADSENSE_SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8399814237019515'
-
-/**
- * Adds Google AdSense's loader to the head once; not in automated browsers (`navigator.webdriver`: the e2e tests),
- * whose views Google counts as invalid traffic. Whether it was added.
- */
-export function loadAds(win) {
-  const doc = win.document
-  if (win.navigator.webdriver || doc.querySelector(`script[src="${ADSENSE_SRC}"]`)) return false
-  const script = doc.createElement('script')
-  script.async = true
-  script.src = ADSENSE_SRC
-  script.crossOrigin = 'anonymous'
-  doc.head.appendChild(script)
-  return true
-}
-
 function install(win) {
   const doc = win.document
   const base = doc.documentElement.dataset.base ?? '/biz/'
@@ -236,7 +218,6 @@ function install(win) {
   try { store?.removeItem(OLD_STORAGE_KEY) } catch { /* ignore */ }
   const stored = readStored(store)?.language ?? null
   const proceed = () => {
-    loadAds(win)
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => wire(win, doc, store, language))
     else wire(win, doc, store, language)
   }
@@ -350,6 +331,7 @@ function wire(win, doc, store, language) {
   }
   const legal = doc.querySelector('[data-legal]')
   if (legal) loadLegal(win, doc, legal)
+  initConsult(win, doc, store, language)
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement.dataset.base) {
@@ -628,4 +610,489 @@ async function loadLegal(win, doc, root) {
     }
   }
   done()
+}
+
+// ---------------------------------------------------------------- the AI consultation (B11)
+/*
+ * Boards B11, Ai, AiStates, AiPhone: a visitor answers the AI five times, free (the platform pays), and gets a plan
+ * that uses only what the platform has. Open on every page from the button at the bottom right (and the home page's
+ * section, the cases page's "问 AI"): a drawer 420 wide on a computer, the whole screen on a phone. The visitor does not
+ * sign in: the platform's visitor processes (decision D100) `QB_AI_CONSULT_VISITOR_READ` / `_ASK`, with a random key
+ * this browser keeps (the visitor's rounds, and the "became a Sponsor" mark the Sponsor app gives once they sign in)
+ * and each round's secret, given once. Nothing is shown until the platform says the consultation is open.
+ * The AI's words are text only (never Markdown or links); the fees' words and the buttons are the page's own.
+ */
+
+export const CONSULT_VISITOR_KEY = 'qb.consult.visitor'
+export const CONSULT_ROUND_KEY = 'qb.consult.round'
+export const CONSULT_POLL_MS = 2500
+/** How long the drawer reads again for an answer before it shows it as not answered (the platform's own is 5 min). */
+export const CONSULT_POLL_LIMIT_MS = 4 * 60 * 1000
+const CONSULT_PROCESS = { read: 'QB_AI_CONSULT_VISITOR_READ', ask: 'QB_AI_CONSULT_VISITOR_ASK' }
+const CONSULT_AREAS = ['QUIZ', 'PUBLICATION', 'REWARD', 'SKILLS', 'AUDIENCE']
+/** The options that ask the person to write (the last of the opening's): tapping one focuses the text box. */
+const WRITE_BELOW = /[（(](在下面写|下に書く|write below)[）)]\s*$/i
+
+/** The AI's turn as stored (`ConsultMessages.toJson`); null when it cannot be read. */
+export function parseTurn(body) {
+  if (typeof body !== 'string' || !body) return null
+  try {
+    const d = JSON.parse(body)
+    if (d.kind !== 'QUESTION' && d.kind !== 'PLAN') return null
+    const strings = (v) => (Array.isArray(v) ? v.filter((s) => typeof s === 'string' && s !== '') : [])
+    return {
+      kind: d.kind,
+      text: typeof d.text === 'string' ? d.text : '',
+      notAvailable: typeof d.notAvailable === 'string' && d.notAvailable ? d.notAvailable : null,
+      options: strings(d.options),
+      cases: strings(d.cases),
+      steps: Array.isArray(d.steps) ? d.steps.filter((s) => s && CONSULT_AREAS.includes(s.area) && typeof s.text === 'string')
+        .map((s) => ({ area: s.area, text: s.text })) : [],
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Whether an option asks the person to write their own answer. */
+export function writesBelow(option) {
+  return WRITE_BELOW.test(option)
+}
+
+/** `{n}` in a text. */
+export function withCount(text, n) {
+  return String(text).replaceAll('{n}', String(n))
+}
+
+/** The visitor's key for this page when the browser keeps nothing (storage blocked): the round still works. */
+let pageVisitorKey = null
+
+/**
+ * The key this browser keeps for the visitor (made on first use). Without storage, a key for this page only: the
+ * visitor can still consult, only the "became a Sponsor" mark cannot follow them.
+ * @param {Pick<Storage, 'getItem' | 'setItem'> | null} store
+ * @param {() => string} [random]
+ */
+export function visitorKeyOf(store, random = () => globalThis.crypto.randomUUID()) {
+  try {
+    if (!store) throw new Error('no storage')
+    let key = store.getItem(CONSULT_VISITOR_KEY)
+    if (!key || !/^[0-9a-f-]{36}$/i.test(key)) {
+      key = random()
+      store.setItem(CONSULT_VISITOR_KEY, key)
+    }
+    return key
+  } catch {
+    pageVisitorKey ??= random()
+    return pageVisitorKey
+  }
+}
+
+export function readRound(store) {
+  try {
+    const round = JSON.parse(store?.getItem(CONSULT_ROUND_KEY) ?? 'null')
+    return round && typeof round.consultId === 'string' && typeof round.roundKey === 'string' ? round : null
+  } catch {
+    return null
+  }
+}
+
+function writeRound(store, round) {
+  try {
+    if (round) store?.setItem(CONSULT_ROUND_KEY, JSON.stringify(round))
+    else store?.removeItem(CONSULT_ROUND_KEY)
+  } catch { /* ignore */ }
+}
+
+/**
+ * What the drawer shows of a round as read (`ReadOutput`), with an answer the page is sending (`sending`) or could
+ * not send (`unsent`): the messages in order, the chip (answers left, orange at the last, used up after the plan),
+ * whether the AI is answering, whether the last answer failed, and the question to answer now.
+ * @param {any} read
+ * @param {{ sending?: string | null, unsent?: string | null }} [pending]
+ */
+export function consultView(read, { sending = null, unsent = null } = {}) {
+  const max = read?.maxAnswers ?? 5
+  const messages = (read?.messages ?? []).map((m) => (m.role === 'AI'
+    ? { role: 'AI', turn: parseTurn(m.body) } : { role: 'PERSON', text: m.body ?? '', state: m.state ?? null }))
+  if (!messages.length && read?.opening) messages.push({ role: 'AI', turn: parseTurn(read.opening) })
+  if (sending) messages.push({ role: 'PERSON', text: sending, state: 'QUEUED' })
+  const last = messages.at(-1)
+  const waiting = last?.role === 'PERSON' && last.state === 'QUEUED'
+  const failed = last?.role === 'PERSON' && (last.state === 'FAILED' || (unsent !== null && last.text === unsent))
+  if (unsent !== null && !sending && !(last?.role === 'PERSON' && last.text === unsent)) {
+    messages.push({ role: 'PERSON', text: unsent, state: 'FAILED' })
+  }
+  const planned = read?.status === 'PLANNED' || messages.some((m) => m.role === 'AI' && m.turn?.kind === 'PLAN')
+  const answers = read?.answers ?? 0
+  const left = Math.max(0, max - answers - (waiting ? 1 : 0))
+  const lastAi = [...messages].reverse().find((m) => m.role === 'AI')
+  const question = !planned && !waiting && !failed && lastAi?.turn?.kind === 'QUESTION' ? lastAi : null
+  return {
+    messages, waiting, failed: failed || (unsent !== null && messages.at(-1)?.state === 'FAILED'), planned, max, left,
+    chip: planned || left === 0 && !waiting ? 'usedUp' : 'left',
+    lastOne: !planned && left === 1,
+    question,
+  }
+}
+
+async function consultCall(win, process, input, language) {
+  const response = await win.fetch(`/api/public/processes/${process}`, {
+    method: 'POST', credentials: 'omit', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Language': language },
+    body: JSON.stringify(input),
+  })
+  if (!response.ok) {
+    let codes = []
+    try {
+      const problem = await response.json()
+      codes = (problem.violations ?? []).map((v) => v.ruleCode ?? v.code).filter(Boolean)
+      if (problem.code) codes.push(problem.code)
+    } catch { /* ignore */ }
+    const error = new Error(`consultation ${response.status}`)
+    error.status = response.status
+    error.codes = codes
+    throw error
+  }
+  return response.json()
+}
+
+const SVG = 'http://www.w3.org/2000/svg'
+function sparkle(doc, size = 16) {
+  const svg = doc.createElementNS(SVG, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('width', String(size))
+  svg.setAttribute('height', String(size))
+  svg.setAttribute('aria-hidden', 'true')
+  const path = doc.createElementNS(SVG, 'path')
+  path.setAttribute('d', 'M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z')
+  path.setAttribute('fill', 'currentColor')
+  svg.append(path)
+  return svg
+}
+
+function cross(doc) {
+  return icon(doc, 'M6 6l12 12M18 6L6 18', true)
+}
+function arrow(doc) {
+  return icon(doc, 'M12 19V5M5 12l7-7 7 7', true)
+}
+function icon(doc, d, stroke) {
+  const svg = doc.createElementNS(SVG, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('width', '18')
+  svg.setAttribute('height', '18')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = doc.createElementNS(SVG, 'path')
+  path.setAttribute('d', d)
+  if (stroke) {
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('stroke-width', '2.2')
+    path.setAttribute('stroke-linecap', 'round')
+    path.setAttribute('stroke-linejoin', 'round')
+  }
+  svg.append(path)
+  return svg
+}
+
+function initConsult(win, doc, store, language) {
+  const slot = doc.querySelector('[data-ai-slot]')
+  const data = slot?.querySelector('[data-ai-texts]')
+  if (!slot || !data || typeof win.fetch !== 'function') return
+  let t
+  try { t = JSON.parse(data.textContent) } catch { return }
+  const el = (tag, attrs = {}, ...children) => {
+    const node = doc.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === false || v == null) continue
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
+      else node.setAttribute(k, v === true ? '' : v)
+    }
+    for (const child of children.flat()) if (child != null && child !== false) node.append(child)
+    return node
+  }
+  const state = { read: null, round: readRound(store), sending: null, unsent: null, open: false, opener: null, since: 0, timer: 0 }
+
+  // The button at the bottom right, and the drawer with its backdrop.
+  const launch = el('button', { type: 'button', class: 'ai-launch', 'aria-haspopup': 'dialog', 'data-ai-launch': true,
+    onclick: () => openDrawer(launch) }, sparkle(doc, 18), el('span', {}, t.open))
+  const backdrop = el('div', { class: 'ai-backdrop', hidden: true, onclick: () => closeDrawer() })
+  const titleId = 'ai-drawer-title'
+  const chip = el('span', { class: 'ai-chip', 'data-ai-chip': true })
+  const closeButton = el('button', { type: 'button', class: 'ai-x', 'aria-label': t.close, onclick: () => closeDrawer() }, cross(doc))
+  const list = el('div', { class: 'ai-list', 'data-ai-list': true, 'aria-live': 'polite', tabindex: '-1' })
+  const foot = el('div', { class: 'ai-foot', 'data-ai-foot': true })
+  const drawer = el('div', { class: 'ai-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, hidden: true,
+    'data-ai-drawer': true },
+  el('div', { class: 'ai-head' }, el('div', { class: 'ai-head-t' }, el('b', { id: titleId }, t.title), chip), closeButton), list, foot)
+  drawer.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); closeDrawer() }
+    if (event.key === 'Tab') {
+      const focusable = [...drawer.querySelectorAll('button:not([disabled]), a[href], textarea, input')]
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable.at(-1)
+      if (event.shiftKey && doc.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+  })
+  slot.append(launch, backdrop, drawer)
+
+  const disclosure = () => el('p', { class: 'ai-notice' }, t.notice,
+    el('a', { href: t.paths.aiNotice }, t.noticeLink), ' · ', el('a', { href: t.paths.privacy }, t.privacyLink))
+
+  function openDrawer(opener) {
+    state.open = true
+    state.opener = opener ?? null
+    drawer.hidden = false
+    backdrop.hidden = false
+    launch.setAttribute('aria-expanded', 'true')
+    doc.documentElement.classList.add('ai-open')
+    render()
+    closeButton.focus()
+  }
+
+  function closeDrawer() {
+    if (!state.open) return
+    state.open = false
+    drawer.hidden = true
+    backdrop.hidden = true
+    launch.setAttribute('aria-expanded', 'false')
+    doc.documentElement.classList.remove('ai-open')
+    ;(state.opener ?? launch).focus()
+  }
+
+  async function read() {
+    const round = state.round
+    try {
+      state.read = await consultCall(win, CONSULT_PROCESS.read, round ? { ...round, language } : { language }, language)
+    } catch (error) {
+      if (error.status === 404 && round) {
+        // The round is gone (kept a year, or another browser's): a new one starts with the next answer.
+        state.round = null
+        writeRound(store, null)
+        return read()
+      }
+      throw error
+    }
+    return state.read
+  }
+
+  function poll() {
+    win.clearTimeout(state.timer)
+    const view = consultView(state.read)
+    if (!view.waiting) return
+    if (Date.now() - state.since > CONSULT_POLL_LIMIT_MS) {
+      // Long enough: shown as not answered (the platform lets it be tried again after its own wait).
+      const last = state.read.messages.at(-1)
+      if (last) last.state = 'FAILED'
+      return render()
+    }
+    state.timer = win.setTimeout(async () => {
+      try { await read() } catch { /* read again next time */ }
+      render()
+      poll()
+    }, CONSULT_POLL_MS)
+  }
+
+  async function ask(input, words) {
+    state.sending = words ?? null
+    state.unsent = null
+    render()
+    try {
+      const round = state.round
+      const output = await consultCall(win, CONSULT_PROCESS.ask, {
+        ...(round ?? { visitorKey: visitorKeyOf(store) }), ...input, language,
+      }, language)
+      if (output.newRoundKey) {
+        state.round = { consultId: output.consultId, roundKey: output.newRoundKey }
+        writeRound(store, state.round)
+      }
+      state.sending = null
+      await read()
+      state.since = Date.now()
+    } catch (error) {
+      state.sending = null
+      if (error.status === 404) {
+        state.round = null
+        writeRound(store, null)
+      }
+      // Not sent (busy, the day's answers used up, the address's hour): shown as not answered, tried again as typed.
+      if (!input.retry) state.unsent = words
+      try { await read() } catch { /* keep what is shown */ }
+      if (input.retry && state.read) {
+        const last = state.read.messages.at(-1)
+        if (last && last.role === 'PERSON' && last.state === 'QUEUED') last.state = 'FAILED'
+      }
+    }
+    render()
+    poll()
+  }
+
+  function answer(words) {
+    const text = String(words ?? '').trim()
+    if (!text) return
+    ask({ answer: text }, text)
+  }
+
+  function retry() {
+    if (state.unsent !== null) return answer(state.unsent)
+    ask({ retry: true }, null)
+  }
+
+  function optionRows(turn, { chosen = null, live = false, input = null } = {}) {
+    return el('div', { class: 'ai-opts', role: live ? 'group' : null, 'aria-label': live ? turn.text : null },
+      turn.options.map((option) => {
+        const picked = option === chosen
+        if (!live) return el('div', { class: `ai-opt${picked ? ' on' : ''}` }, el('i', { 'aria-hidden': 'true' }), option)
+        return el('button', { type: 'button', class: 'ai-opt', onclick: () => {
+          if (writesBelow(option)) { input?.focus(); return }
+          answer(option)
+        } }, el('i', { 'aria-hidden': 'true' }), option)
+      }))
+  }
+
+  /** An AI row (board AiStates): the sparkle tile, then the words. */
+  const aiRow = (...children) => el('div', { class: 'ai-row' }, el('span', { class: 'ai-av', 'aria-hidden': 'true' }, sparkle(doc)),
+    el('div', { class: 'ai-body' }, ...children))
+
+  function aiBubble(turn, { live, chosen, input }) {
+    if (!turn) return aiRow(el('span', {}, t.loadFailed))
+    if (turn.kind === 'PLAN') return planCard(turn)
+    const parts = []
+    if (turn.notAvailable) {
+      parts.push(el('span', { class: 'ai-na' }, el('b', {}, t.notAvailable), turn.notAvailable))
+      parts.push(el('span', {}, t.backTo))
+    }
+    parts.push(el('b', { class: 'ai-q' }, turn.text))
+    if (turn.options.length) parts.push(optionRows(turn, { chosen, live, input }))
+    return aiRow(...parts)
+  }
+
+  function planCard(turn) {
+    // The cases are the cases page's own, linked to their group there; the fees' words are the page's.
+    const cases = turn.cases.map((name) => {
+      // A name the cases page does not have (the AI is told to use its names only) is shown as it is, unlinked.
+      if (!t.cases[name]) return el('div', { class: 'ai-case' }, el('span', { class: 'ai-case-h' }, el('b', {}, name)))
+      const [group, learn, get] = t.cases[name]
+      return el('a', { class: 'ai-case', href: `${t.paths.cases}#${group}` },
+        el('span', { class: 'ai-case-h' }, el('b', {}, name), el('span', {}, `${t.plan.caseLink} ›`)),
+        el('span', { class: 'ai-case-l' }, el('span', {}, t.plan.learn), learn),
+        el('span', { class: 'ai-case-l' }, el('span', {}, t.plan.get), el('b', {}, get)))
+    })
+    const steps = turn.steps.map((step) => el('div', { class: 'ai-step' }, el('span', {}, t.areas[step.area] ?? step.area), el('span', {}, step.text)))
+    return aiRow(
+      turn.text ? el('span', {}, turn.text) : null,
+      el('div', { class: 'ai-plan', 'data-ai-plan': true },
+        el('div', { class: 'ai-plan-h' }, el('b', {}, t.plan.title), el('span', {}, t.plan.scope)),
+        cases.length ? el('div', { class: 'ai-plan-s' }, el('b', {}, t.plan.cases), cases) : null,
+        steps.length ? el('div', { class: 'ai-plan-s' }, el('b', {}, t.plan.steps), steps) : null,
+        el('div', { class: 'ai-plan-s' }, el('b', {}, t.plan.fees), el('p', {}, t.plan.feesText, ' ', el('a', { href: t.paths.pricing }, t.plan.feesLink))),
+        el('div', { class: 'ai-plan-s' }, el('b', {}, t.plan.next), el('div', {}, el('a', { class: 'btn btn-p ai-btn', href: t.paths.become }, t.plan.become)))))
+  }
+
+  function composer(view, { first = false, onSend = answer } = {}) {
+    const busy = view.waiting || state.sending !== null
+    const hint = first ? t.writeFirst : busy ? t.waitingHint : t.write
+    const box = el('textarea', { rows: '1', class: 'ai-input', maxlength: '500', 'aria-label': hint, placeholder: hint, disabled: busy })
+    const send = () => {
+      const text = box.value.trim()
+      if (!text) return
+      box.value = ''
+      onSend(text)
+    }
+    box.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); send() }
+    })
+    const row = el('div', { class: `ai-compose${busy ? ' busy' : ''}` }, box,
+      el('button', { type: 'button', class: 'ai-send', 'aria-label': t.send, disabled: busy, onclick: send }, arrow(doc)))
+    return { row, box }
+  }
+
+  function chipOf(view) {
+    const used = view.chip === 'usedUp'
+    chip.textContent = used ? withCount(t.usedUp, view.max) : withCount(t.left, view.left)
+    chip.classList.toggle('last', view.lastOne && !view.waiting)
+    chip.classList.toggle('used', used)
+  }
+
+  function render() {
+    if (!state.read) return
+    const view = consultView(state.read, { sending: state.sending, unsent: state.unsent })
+    chipOf(view)
+    renderHome(view)
+    if (!state.open) return
+    // What had the focus is replaced: it goes to the box, or the list while the AI answers (never back to the page).
+    const hadFocus = drawer.contains(doc.activeElement) && doc.activeElement !== closeButton
+    const { row, box } = composer(view)
+    const nodes = [aiRow(el('span', {}, withCount(t.greeting, view.max)))]
+    view.messages.forEach((m, k) => {
+      if (m.role === 'AI') {
+        const next = view.messages[k + 1]
+        nodes.push(aiBubble(m.turn, { live: m === view.question, chosen: next?.role === 'PERSON' ? next.text : null, input: box }))
+      } else {
+        nodes.push(el('div', { class: 'ai-me' }, el('div', {}, m.text)))
+      }
+    })
+    if (view.waiting) {
+      // Board ③: gray placeholders, no spinner.
+      nodes.push(aiRow(el('div', { class: 'ai-wait', role: 'status', 'aria-label': t.thinking }, el('span', {}), el('span', {}), el('span', {}))))
+    }
+    if (view.failed) {
+      nodes.push(aiRow(el('div', { class: 'ai-fail', role: 'alert' },
+        el('span', {}, el('b', {}, t.failedTitle), withCount(t.failedText, view.max)),
+        el('span', {}, el('button', { type: 'button', class: 'btn btn-s ai-btn', onclick: retry }, t.retry)))))
+    }
+    list.replaceChildren(...nodes)
+    if (view.planned) {
+      foot.replaceChildren(el('div', { class: 'ai-done' }, el('p', {}, withCount(t.done, view.max)),
+        el('div', {}, el('a', { class: 'btn btn-p ai-btn', href: t.paths.become }, t.plan.become), el('span', {}, t.gift))), disclosure())
+    } else {
+      foot.replaceChildren(...(view.lastOne && !view.waiting && !view.failed ? [el('p', { class: 'ai-last' }, t.lastOne)] : []), row, disclosure())
+    }
+    list.scrollTop = list.scrollHeight
+    if (hadFocus && !drawer.contains(doc.activeElement)) {
+      const next = view.question ? list.querySelector('.ai-opts[role="group"] button') ?? box : list
+      ;(next.disabled ? list : next).focus({ preventScroll: true })
+    }
+  }
+
+  // The home page's section (board Ai): the first question in place; an answer starts the round in the drawer.
+  const home = doc.querySelector('[data-ai-home]')
+  const card = home?.querySelector('[data-ai-card]')
+  // Drawn once (what the visitor types stays while the drawer reads again); only its count follows the round.
+  let homeChip = null
+  function renderHome(view) {
+    if (!card) return
+    if (homeChip) {
+      homeChip.textContent = state.round ? chip.textContent : withCount(t.left, view.max)
+      return
+    }
+    const opening = parseTurn(state.read?.opening)
+    homeChip = el('span', { class: 'ai-chip' }, state.round ? chip.textContent : withCount(t.left, view.max))
+    // The first answer starts the round in the drawer; with a round already, the drawer shows it as it is.
+    const go = (text) => {
+      openDrawer(null)
+      if (!state.round && state.sending === null) answer(text)
+    }
+    const { row, box } = composer({ waiting: false }, { first: true, onSend: go })
+    const options = opening ? el('div', { class: 'ai-opts', role: 'group' }, opening.options.map((option) =>
+      el('button', { type: 'button', class: 'ai-opt', onclick: () => (writesBelow(option) ? box.focus() : go(option)) },
+        el('i', { 'aria-hidden': 'true' }), option))) : null
+    card.replaceChildren(
+      aiRow(el('span', {}, withCount(t.home.intro, view.max)), opening ? el('b', { class: 'ai-q' }, opening.text) : null, options),
+      row, el('div', { class: 'ai-meta' }, homeChip, el('span', {}, t.home.noSignUp)), disclosure())
+  }
+
+  read().then((result) => {
+    if (!result?.open) return
+    slot.hidden = false
+    if (home) home.hidden = false
+    for (const node of doc.querySelectorAll('[data-ai-cases]')) node.hidden = false
+    for (const button of doc.querySelectorAll('[data-ai-open]')) button.addEventListener('click', () => openDrawer(button))
+    render()
+    state.since = Date.now()
+    poll()
+  }).catch(() => { /* the consultation stays hidden */ })
 }

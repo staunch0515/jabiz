@@ -16,6 +16,7 @@ import { useVideoFailed } from '../videoFailures'
 import { postAge } from './postAge'
 import { timeLeft } from './timeLeft'
 import { prizeOf } from './prize'
+import { Phrases } from '../phrases/Phrases'
 
 /** The icon of each way a reward is paid (Q34): on the cards, the quiz's page and the home's reward menu. */
 export const REWARD_METHOD_ICONS: Record<RewardMethod, LucideIcon> = {
@@ -226,7 +227,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   const text = (
     <>
       <span className="block font-bold" data-testid="feed-card-name">
-        {card.name}
+        <Phrases>{card.name}</Phrases>
         {badge && <>{' '}<span className="bg-warning/10 text-warning ml-0.5 inline-block rounded-full px-2 align-[2px] text-[12px] leading-[18px] font-bold"
           data-testid="feed-card-badge">{badge}</span></>}
       </span>

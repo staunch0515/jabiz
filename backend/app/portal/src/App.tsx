@@ -205,7 +205,7 @@ function Routes() {
   if (path === '/login/oidc') {
     return (
       <EntryPages>
-        <OidcCallback brand={brand} fallbackPath={HOME}
+        <OidcCallback brand={brand} fallbackPath={HOME} hrefOf={navigation.hrefOf}
           onSignedIn={(to) => navigate(to, { replace: true })}
           onLinked={(to, linked) => {
             rememberLinked(linked)

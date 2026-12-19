@@ -93,7 +93,7 @@
 - 中文 · 问：为什么哔哩哔哩等网站的视频不能设为"看完才能答题"？
   答：这个要求已经取消（2026 年 12 月起）：学者开始答题不再需要看完视频，任何网站的视频都不用这样设。哔哩哔哩、niconico、Dailymotion、优酷、腾讯视频的视频照样能在 App 中播放。编辑器里原来的勾选现在是"把这个视频显示在首页"，这几个网站的视频不能选作首页显示的视频。
 - 日本語 · 問：ニコニコ動画などの動画を「見終わってから回答」にできないのはなぜですか。
-  答：この条件は廃止されました（2026 年 12 月から）。テイカーは動画を見終わらなくても回答を始められるので、どのサイトの動画にも設定は不要です。ニコニコ動画、bilibili、Dailymotion、Youku、Tencent Video の動画もこれまでどおり App で再生できます。エディターの以前のチェックは「この動画をホームに表示」になり、これらのサイトの動画はホームに表示する動画には選べません。
+  答：この条件は廃止されました（2026 年 12 月から）。学者は動画を見終わらなくても回答を始められるので、どのサイトの動画にも設定は不要です。ニコニコ動画、bilibili、Dailymotion、Youku、Tencent Video の動画もこれまでどおり App で再生できます。エディターの以前のチェックは「この動画をホームに表示」になり、これらのサイトの動画はホームに表示する動画には選べません。
 - English · Q: Why can't a Bilibili or Niconico video be one takers must watch before answering?
   A: This requirement has been dropped (since December 2026): Takers can start answering without watching the video, so no video needs to be set that way. Videos of Bilibili, Niconico, Dailymotion, Youku and Tencent Video still play in the App. The editor's old checkbox is now "Show this video on the home page", and a video of these sites cannot be the one shown on the home page.
 

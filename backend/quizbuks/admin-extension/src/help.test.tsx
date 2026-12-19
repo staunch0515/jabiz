@@ -80,8 +80,8 @@ beforeEach(() => {
     monthlyTokens: 20000000, percentUsed: 1.4, checkJobs: 2, checksUsd: '6.00', totalUsd: '7.23', alertUsd: '8.00',
     percentOfAlert: 90.4, reachedAlert: false }]
   server.manuals = [
-    { id: 'man-app', version: 3, attributes: { entry: 'app', body: { zh: '学者', ja: 'テイカー', en: 'Takers' },
-      publishedBody: { zh: '学者', ja: 'テイカー', en: 'Takers' }, publishedAt: '2026-11-08T00:00:00Z',
+    { id: 'man-app', version: 3, attributes: { entry: 'app', body: { zh: '学者', ja: '学者', en: 'Takers' },
+      publishedBody: { zh: '学者', ja: '学者', en: 'Takers' }, publishedAt: '2026-11-08T00:00:00Z',
       sourceHash: 'h' } },
     { id: 'man-sp', version: 5, attributes: { entry: 'sponsor', body: { zh: '发起方', ja: '主催者', en: 'Sponsors 2' },
       publishedBody: { zh: '发起方', ja: '主催者', en: 'Sponsors' }, publishedAt: null, sourceHash: 'h' } },

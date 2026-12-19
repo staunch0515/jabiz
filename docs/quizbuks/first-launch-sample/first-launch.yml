@@ -109,7 +109,7 @@ platformMap:
   name: {zh: 平台的技能图, ja: プラットフォームのスキルマップ, en: Platform skill map}
   nodes:
     - key: scholar
-      name: {zh: 学者, ja: テイカー, en: Taker}
+      name: {zh: 学者, ja: 学者, en: Taker}
       gate: scholar
     - key: referrer
       name: {zh: 可以推荐, ja: 紹介できる, en: Can refer friends}
@@ -160,23 +160,23 @@ platformMap:
   achievements:
     - key: first-pass
       name: {zh: 初次合格, ja: はじめての合格, en: First pass}
-      description: {zh: 成为学者之后第一次合格, ja: テイカーになってから初めて合格した, en: Your first pass as a Taker}
+      description: {zh: 成为学者之后第一次合格, ja: 学者になってから初めて合格した, en: Your first pass as a Taker}
       recordRule: {passed: 1, allPublishers: true, sinceScholar: true}
     - key: keen-learner
       name: {zh: 勤学不倦, ja: 学び続ける人, en: Keen learner}
-      description: {zh: 成为学者之后合格 5 次, ja: テイカーになってから 5 回合格した, en: Five passes as a Taker}
+      description: {zh: 成为学者之后合格 5 次, ja: 学者になってから 5 回合格した, en: Five passes as a Taker}
       recordRule: {passed: 5, allPublishers: true, sinceScholar: true}
     - key: lv2
-      name: {zh: 成为学者之后合格 3 次, ja: テイカーになってから 3 回合格, en: 3 passes as a Taker}
+      name: {zh: 成为学者之后合格 3 次, ja: 学者になってから 3 回合格, en: 3 passes as a Taker}
       recordRule: {passed: 3, allPublishers: true, sinceScholar: true, conditionOnly: true}
     - key: lv3
-      name: {zh: 成为学者之后合格 10 次, ja: テイカーになってから 10 回合格, en: 10 passes as a Taker}
+      name: {zh: 成为学者之后合格 10 次, ja: 学者になってから 10 回合格, en: 10 passes as a Taker}
       recordRule: {passed: 10, allPublishers: true, sinceScholar: true, conditionOnly: true}
     - key: lv4
-      name: {zh: 成为学者之后合格 30 次, ja: テイカーになってから 30 回合格, en: 30 passes as a Taker}
+      name: {zh: 成为学者之后合格 30 次, ja: 学者になってから 30 回合格, en: 30 passes as a Taker}
       recordRule: {passed: 30, allPublishers: true, sinceScholar: true, conditionOnly: true}
     - key: lv5
-      name: {zh: 成为学者之后合格 100 次, ja: テイカーになってから 100 回合格, en: 100 passes as a Taker}
+      name: {zh: 成为学者之后合格 100 次, ja: 学者になってから 100 回合格, en: 100 passes as a Taker}
       recordRule: {passed: 100, allPublishers: true, sinceScholar: true, conditionOnly: true}
 
 # AI 使用说明（法律文本 AI_NOTICE）：首发发布它，AI 出题与翻译首发即开（需求方 2026-12-16：重置后 AI 直接可用）。

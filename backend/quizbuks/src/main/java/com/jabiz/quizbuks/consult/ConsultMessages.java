@@ -33,6 +33,20 @@ public final class ConsultMessages {
             List.of("More people visiting the shop", "Launching a new product", "Regulars coming back more",
                 "Few people pass", "Staff training", "Something else (write below)")));
 
+    /**
+     * The opening of a business-site visitor's consultation (boards B11 ①, Ai): the industry, the first of the five
+     * questions in their fixed order. The greeting above it is the page's own (it names the brand, from the brand
+     * profile); this is the question and its options, stored as the consultation's first message.
+     */
+    static final Map<String, ConsultReply> VISITOR_OPENING = Map.of(
+        "zh", opening("你做什么行业？", List.of("餐饮", "零售与自有品牌", "美容美发与健身", "教育培训", "B2B 软件与服务",
+            "其他行业（在下面写）")),
+        "ja", opening("どんな業種ですか？", List.of("飲食", "小売・自社ブランド", "美容・理容・フィットネス", "教育・スクール",
+            "B2B ソフトウェア・サービス", "その他の業種（下に書く）")),
+        "en", opening("What industry are you in?", List.of("Food and drink", "Retail and own brands",
+            "Beauty, hair and fitness", "Education and training", "B2B software and services",
+            "Another industry (write below)")));
+
     private ConsultMessages() {}
 
     private static ConsultReply opening(String text, List<String> options) {
@@ -48,6 +62,11 @@ public final class ConsultMessages {
      */
     public static ConsultReply sponsorOpening(String language) {
         return SPONSOR_OPENING.get(QbTexts.in(OPENING_LANGUAGES, language, "en"));
+    }
+
+    /** The opening question of a visitor's consultation in {@code language}, by the same rule as the Sponsor's. */
+    public static ConsultReply visitorOpening(String language) {
+        return VISITOR_OPENING.get(QbTexts.in(OPENING_LANGUAGES, language, "en"));
     }
 
     public static String toJson(ConsultReply reply) {

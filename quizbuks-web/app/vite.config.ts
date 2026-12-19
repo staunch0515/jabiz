@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { jabizSpa } from '@jabiz/client/vite'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import { loadBrand } from '../brands/brand.mjs'
 import { qbBrand } from '../brands/vite.mjs'
@@ -26,7 +27,7 @@ export default defineConfig({
     __QB_APP_BUILT_AT__: JSON.stringify(buildTime()),
   },
   plugins: [
-    qbBrand({ brand, allow: [searchForWorkspaceRoot(process.cwd())] }),
+    qbBrand({ brand, allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../phrases', import.meta.url))] }),
     jabizSpa({
       pwa: {
         name: brand.name,

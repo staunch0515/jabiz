@@ -77,6 +77,8 @@ function server(options: Server = {}) {
         return page([{ kind: 'AI_NOTICE', versionNo: 2, title: { zh: 'AI 使用说明' }, body: { zh: '会发给 AI。' },
           changeSummary: null, requiresConsent: true, effectiveAt: '2026-10-01T00:00:00Z', upcomingVersionNo: null,
           upcomingEffectiveAt: null }])
+      case '/api/processes/QB_AI_CONSULT_VISITOR_BECAME_SPONSOR/latest':
+        return json(200, { output: { marked: 1 } })
       case '/api/processes/QB_AI_CONSULT_ASK/latest':
         if (options.refusal) {
           return json(422, { title: 'Refused', violations: [{ ruleCode: options.refusal.code,
@@ -112,6 +114,7 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.restoreAllMocks()
+  localStorage.clear()
 })
 
 describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
@@ -262,6 +265,38 @@ describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
     await user.click(option)
     await waitFor(() => expect(calls.of('/api/processes/QB_AI_CONSULT_ASK/latest')).toEqual([
       { consultId: null, answer: '推新品', language: 'zh', aiNoticeVersionNo: 2 }]))
+  })
+})
+
+describe('the business site\'s visitor who became a Sponsor (board B12 ✓)', () => {
+  const KEY = '0190f1c2-7a3b-4c5d-8e9f-0a1b2c3d4e5f'
+  const MARKED = '/api/processes/QB_AI_CONSULT_VISITOR_BECAME_SPONSOR/latest'
+
+  it('sends the key this browser kept on the business site once, and never without one', async () => {
+    let calls = server()
+    wrap().unmount()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(calls.of(MARKED)).toEqual([])
+
+    localStorage.setItem('qb.consult.visitor', KEY)
+    calls = server()
+    wrap().unmount()
+    await waitFor(() => expect(localStorage.getItem('qb.consult.visitor.marked')).toBe(KEY))
+    expect(calls.of(MARKED)).toEqual([{ visitorKey: KEY }])
+
+    calls = server()
+    wrap().unmount()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(calls.of(MARKED)).toEqual([])
+  })
+
+  it('is not sent for a clerk', async () => {
+    auth.permissions = new Set(['qb.ai.use'])
+    localStorage.setItem('qb.consult.visitor', KEY)
+    const calls = server()
+    wrap()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(calls.of(MARKED)).toEqual([])
   })
 })
 

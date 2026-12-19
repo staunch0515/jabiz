@@ -87,6 +87,10 @@
   `LinkedIdentities`、横幅），QuizBuks 不写认证代码。邮件链接页在各自的 `auth/verify-email|join|password-reset`。路由是 `qb/router.tsx` 的小路由。
   **入口页**（平台 17zk，P4）：两个 SPA 的登录、注册、第二步、找回密码、第三方回调、全部邮件链接页（`MAIL_LINK_PAGES`）与退订都包在各自 `App.tsx` 的 `EntryPages`（`EntryLayoutProvider`：品牌、三语左栏 `entry.*`、提示、页脚 `EntryLegalLinks`、学者 ↔ 发起方）中；登录方式的顺序只在 `SignInForm` 的 `order`（学者 `signin.ts` 的 `signInOrder` 按语言），新提示加进 `notices`，不在模板外另放；发起方的名称只取消息 `brand`，用户看得到的文字不写“后台”“管理画面”“console”。
 - **金额只经 `qb/kudos.ts` 的 `formatKudos`**（`1,234 Kudos` / `1,234 学分` / `1,234 クドス`，随界面语言；单位单独出现时用 `kudosName()`），不写 JPY 或其他币种名。例外（需求方 2026-12-05，"平台费写 ¥"）：发起方的平台费账户、赠送额度与账单是真的日元，写 `¥ 1,234`（发起方 SPA 的 `formatYen`，现在 `today/TodayPage.tsx`；学分钱包与 AI 额度照旧只经 `formatKudos`）。服务端的 `QB_*` 文案已按请求的语言翻译，页面直接显示（`qb/problems.ts`）。
+- **中文与日文的短行只在词组之间换行**（需求方 2026-12-19：「わかりにく／い良い製品」「愿／意来店」）：标题、卡片标题、按钮、标签这类短行由 BudouX（Apache-2.0）切成词组，
+  再经共用的规则 `quizbuks-web/phrases/phrases.mjs`（本产品的词与品牌名不拆开、不留一个字的词组、标点随前）在词组之间放 `<wbr>`，元素本身 `word-break: keep-all`（放不下的一个词组才以 `overflow-wrap: break-word` 断开）；
+  招商网站在构建时做（`biz/src/phrases.mjs` 的 `phr`，日文的长词组另按词切开），两个 SPA 只经 `qb/phrases/Phrases.tsx` 的 `<Phrases>`（界面语言的模型是单独的 chunk，`main.tsx` 在首次绘制前载入），
+  不在 React 之外改文字节点，不自己插 `<wbr>` 或零宽空格。正文段落照常换行（`line-break: strict`、`text-wrap: pretty`），标题 `text-wrap: balance`。新的标题与卡片标题用 `<Phrases>`；e2e `cjk-line-break.spec.ts` 逐行量出换行处核对。
 - **文案**：SPA 自己的在 `src/messages.ts`（命名空间 `app` / `sponsor`），共用的在 `qb/messages.ts`（`qb`），三语齐全，测试检查键一致且非空。
 - **界面**只用 `@jabiz/ui` 的组件与主题 token（不写颜色值）；亮、暗两种外观都过 axe（e2e `a11y.spec.ts`）。检查只用平台导出的辅助函数（Vitest `@jabiz/ui/testing` 的 `expectAccessible()`，e2e `@jabiz/ui/testing/playwright`，经 `e2e/tests/support.ts`），不另写；
   管理系统扩展的测试用 `@jabiz/admin/testing` 的 `expectAccessible()`（平台 16w-1；只在测试中，扩展的 lint 拒绝页面中引用它与 `@jabiz/ui*`）。App 按 ≤ 430 px 设计，也检查 1280 px。
@@ -101,6 +105,6 @@
   `support.ts` 的 `run` 像页面一样替 `QB_PROFILE_SAVE` / `QB_SPONSOR_APPLY` 带上当前版本，并在充值、提交发布、开通收款之前先接受到期的新版本（不测同意的测试因此不受其他测试发布的新版影响）；经页面完成欢迎页的测试勾选 `profile-terms`。
   **站内信与公告**（Q7c）：管理系统扩展的写入要已验证的邮箱（首个管理员没有），测试以 `contentAdmin`（`tests/legal.ts`，角色 `QB_E2E_CONTENT`、不绑定二次验证）登录平台管理系统；每次要求二次验证的撤回经 API 以 `legalAdmin` 运行。e2e 的公告用推广（只到发送前注册的人），不让以后测试新建的答题人收到。
   启动方式与环境变量照 `.github/workflows/quizbuks.yml` 的 `e2e` 作业；然后 `E2E_BASE_URL=… E2E_ADMIN_USER=… E2E_ADMIN_PASSWORD=… pnpm e2e`。测试只增数据，可重复运行。
-- **Google AdSense**（需求方 2026-11-02，`deploy/quizbuks/DEPLOY.md`"Google AdSense"）：只经 `qb/ads.ts` 的 `loadAds`（App 中 `skip: nativeShell() !== null`，商店外壳与自动化浏览器中不加载）与招商网站 `site.js` 的 `loadAds`；
-  页面头部的 `google-adsense-account` 标记、三个前端 CSP 中的广告域名（`QuizbuksAppIT` 检查）、Caddy 的 `/ads.txt` 一起改。不在 Shopify 嵌入页、店面、`/shopify-app/` 与维护页加广告。
-  品牌自己的站点（品牌档案 `siteUrl` 的主机及 `www.`）不显示测试系统的横条：两个 SPA 以 `qb/environment.ts` 的 `siteEnvironment()` 经 `configureClient({ environment })`（平台 17ze）改写，登录页与发起方页面的外框随之；上线前 quizbuks.com 由 staging 回答（`deploy/quizbuks/DEPLOY.md`），staging 自己的地址照旧显示横条。
+- **没有广告**（需求方 2026-12-19："Google Adsense 广告全部删除了。不要了。"，取代 2026-11-02 的投放；`deploy/quizbuks/DEPLOY.md`"Google AdSense（已撤下）"）：任何页面不加载广告脚本、不加 `google-adsense-account` 标记，CSP 不放开广告主机（`QuizbuksAppIT`），Caddy 不提供 `ads.txt`；
+  e2e `no-ads.spec.ts` 检查学者首页、发起方页面与 `/biz/` 不向 Google 的广告主机发请求。
+  品牌自己的站点（品牌档案 `siteUrl` 的主机及 `www.`）不显示测试系统的横条：两个 SPA 以 `qb/environment.ts` 的 `siteEnvironment()` 经 `configureClient({ environment })`（平台 17ze）改写，登录页与发起方页面的外框随之；上线前 quizbuks.com 由 staging 回答（`deploy/quizbuks/DEPLOY.md`；为 AdSense 而设，原因已不存在、可以撤销），staging 自己的地址照旧显示横条。

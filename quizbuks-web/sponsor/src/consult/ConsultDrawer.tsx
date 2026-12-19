@@ -29,6 +29,7 @@ import { Link, navigate } from '../qb/router'
 import { MAP_PATH, NEW_PARAM } from '../shell/paths'
 import {
   askConsult,
+  markVisitorSponsor,
   readConsultMessages,
   readLatestConsult,
   waiting,
@@ -70,7 +71,12 @@ export function ConsultEntry({ sponsorName }: { sponsorName?: string | null }) {
   const { permissions } = useAuth()
   const mobile = useIsMobile()
   const [open, setOpen] = useState(false)
-  if (!permissions.has(CONSULT_PERMISSION)) return null
+  const canConsult = permissions.has(CONSULT_PERMISSION)
+  // Board B12's ✓: the rounds this browser had on the business site before signing in, sent once (no answer shown).
+  useEffect(() => {
+    if (canConsult) markVisitorSponsor().catch(() => { /* tried again next time */ })
+  }, [canConsult])
+  if (!canConsult) return null
   return (
     <>
       {/* Board SAI: the sparkle and 「AI 咨询」; while the drawer is open the button shows as chosen (green). */}

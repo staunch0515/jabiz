@@ -664,6 +664,8 @@ class SetupIT extends QbItSupport {
         // days a conversation is kept (ordinary).
         expected.putAll(Map.of(QbParams.AI_CONSULT_ENABLED, "false", QbParams.AI_CONSULT_ANSWERS, "5",
             QbParams.AI_CONSULT_RETENTION_DAYS, "365"));
+        // B11: the business site's visitors' answers a day, all of them (controlled: the platform pays for them).
+        expected.put(QbParams.AI_CONSULT_VISITOR_DAILY, "200");
         assertThat(values).containsExactlyInAnyOrderEntriesOf(expected);
     }
 

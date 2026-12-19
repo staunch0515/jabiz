@@ -3481,3 +3481,38 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 - 由应用在模板中写 `{mailLanguage}`：几十个链接要逐个改、改过的文字会漏；渲染时加对所有链接一样。
 
 **实施**：阶段 17zz57（`@jabiz/client` 的 `i18n/choice.ts`、`i18n/index.ts`（`languageReady`、`syncAccountLanguage`、`languageSource`）、`AuthContext`、`auth/mail.ts`；`@jabiz/ui` 的 `MailPreferences`、`offerMailLanguage`；通用后台的顶栏与 `main.tsx`、示范门户的 `main.tsx`；`MailRenderer`、`MailTexts`、`DeliverMail`、`MailMessageParams`、`EmailLinkProcesses`；测试 `choice.test.ts`、`account.test.ts`、`AuthContext.test.tsx`、`MailPreferences.test.tsx`、`MailRendererTest`、`EmailLinkIT`、`UnifiedSignInIT`、e2e `mail-preferences.spec.ts`）。
+
+## D100 匿名访客流程：应用自己的公开页面上的写操作
+
+**日期**：2026-12-19。**补充**：D17（公开访问只读）、D41（流程按用途声明）、D60（应用代理）。不取代任何一条。
+**确认**：需求方 2026-12-19「确认改平台」（QuizBuks 的 B11：公开页上未登录的访客向 AI 顾问问几个问题），主会话转达并批准实施计划（平台阶段 17zz62）。
+
+**背景**：公开访问（D17）只读，匿名写入只有公开计数器（D65）。应用自己的公开页面要让未登录的访客做一件有副作用的小事（提问、报价、留下一条记录）时，只能先开账号，或另写不经平台的接口（违反"新的入口必须按元数据声明的权限检查"）。应用代理（D60）有另一个平台为访客签名担保，这里没有任何人担保。
+
+**决定**：
+1. **新用途 `publicVisitor()`**（`ProcessAccess.PUBLIC_VISITOR`，06 §8 的用途表）：流程只经 `POST /api/public/processes/{流程}` 运行；不进目录、不经流程接口（403 `PROCESS_INTERNAL`）、不作子流程、不作事件消费者 / 定时任务 / 导入的目标（启动检查报错），与 `appProxy()` 并列。
+2. **调用者**：`PublicVisitorCaller`，操作人 `public-visitor`，唯一权限 `public-process.<流程>`（由声明自动加上，不再声明别的），没有角色、没有租户；请求中的令牌一律不看（`/api/public/**` 本来不认证）。操作记录照常写，操作人即 `public-visitor`。
+   流程以输入中自己的随机编号区分各次访问，不以操作人区分。
+3. **两道开关**：`jabiz.public.enabled` 与另设的 `jabiz.public.visitor-processes.enabled`（缺省 false）都开时才有这个入口；否则 404，与不存在一样。只开公开读取的应用不会因此多出匿名写入的入口。
+4. **限流必须声明**：每个 `publicVisitor()` 流程在 `jabiz.process.rate-limits.<流程>` 中须同时有 `per-address` 与 `per-instance`，缺少即启动失败；写了 `per-user`、`per-tenant`、`per-visitor` 即启动失败（全体访客是同一个操作人，按人计等于共用一个桶）。另受公开接口按地址的公共桶（15 §5）。
+5. **入口的检查**（顺序）：开关与方法（只收 `POST`，其他 405 带 `Allow: POST`）→ 公开的按地址公共桶 → 流程必须是最新版本的 `publicVisitor()` 流程且权限恰是它自己的（否则 404，不透露有哪些流程）→ 带 `Idempotency-Key` 即 400 `IDEMPOTENCY_KEY_NOT_ACCEPTED`（幂等结果按操作人存，一个访客会拿到另一个访客的结果）→ 流程的限流（429 `RATE_LIMITED` 带 `Retry-After`）→ 正文至多 `jabiz.public.visitor-processes.max-body-size`（缺省 16 KiB，超出 413 `PUBLIC_BODY_TOO_LARGE`，先看 `Content-Length`、读时再限）→ 输入转换与校验（400）→ 执行。
+   答复是流程的输出（敏感值照常遮蔽），`Cache-Control: no-store`；不读也不设 Cookie，不开 CORS：应用的页面从自己的来源调用。
+6. **启动检查**（类别 `PUBLIC_VISITOR`）：权限不是恰好 `public-process.<流程>`、声明了替代权限 / `requiresMfa` / `requiresVerifiedEmail` / `actsOn` 即报错；在其中 `StartExternalJob` 给出警告：外部作业的 `maxOpenPerRequester` 与 `CancelExternalJob` 的"由操作人开始"对这种流程是全体访客共用的，应用以输入中的编号自己限定。
+7. **客户端**：`@jabiz/client` 的 `runPublicProcess(流程, 输入)`，`credentials: 'omit'`，带界面语言，不带令牌与幂等键。
+8. **观测**：`jabiz.public_visitor.process`，标签只有流程名（与结果），不带地址。
+
+**理由**：
+- 与 D41 / D60 同一套：入口、调用者与权限都由声明给出，执行器与启动检查统一把关，应用不自写匿名接口。
+- 没有担保人，能约束滥用的只有地址与全体的上限，所以两者都必须写；按人计的项没有意义，写了反而让人以为有按人的保护。
+- 另设开关保持"默认拒绝"：公开读取已开着的应用升级后不会多出写入口。
+
+**剩余风险**：
+- 同一地址后的许多人（公司、移动网络的出口）共用按地址的额度；按实例的上限是全体访客的总量，被一个地址段耗尽时其他访客也被拒。应用把额度定在业务能承受的花费内。
+- 流程对访客的输入一概不可信：要保护的东西（对话、秘密）由应用放在输入中自己的随机编号与秘密之后，平台不提供访客会话。
+
+**未采用**：
+- 匿名访客的 Cookie 或签名的访客令牌：要另建会话与吊销，且违反"不用 Cookie"；应用在输入里带随机编号已够用。
+- 把访客当作一个自动开出的账号：会在用户表中留下大量无人的账号，也牵动删除与保留。
+- 沿用应用代理（D60）：没有转发并签名的另一个平台。
+
+**实施**：阶段 17zz62（core `ProcessAccess`、`ProcessDefinitionBuilder.publicVisitor()`、`PublicVisitorCaller`、错误码；runtime `PublicVisitorProcessController`、`PublicVisitorProcesses`、`PublicAccessWebFilter`、`PublicProperties.VisitorProcesses`、`ProcessAdmissionChecks`、`ProcessExecutor`、`ProcessChecks`、`JobChecks`、`ImportChecks`；`@jabiz/client` 的 `runPublicProcess`；示范 `DEMO_PUBLIC_SHIPPING_QUOTE`；测试 `PublicVisitorProcessIT`、`PublicVisitorProcessOffIT`、`PublicVisitorProcessesTest`、`ProcessAdmissionChecksTest`、`ProcessAccessRulesTest`、`publicProcess.test.ts`）。

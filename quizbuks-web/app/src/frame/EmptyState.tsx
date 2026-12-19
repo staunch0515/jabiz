@@ -2,6 +2,7 @@ import { Button, cn } from '@jabiz/ui'
 import { OUTLINE_PILL } from '../share/site/style'
 import { isValidElement, type ReactNode } from 'react'
 import { FrameLink } from './FrameLink'
+import { Phrases } from '../qb/phrases/Phrases'
 
 /** The one way on of an empty page: a full-width pill to where the missing things come from (⑦c rule 1). */
 export interface EmptyAction {
@@ -34,7 +35,7 @@ export function EmptyState({ title, description, action, titleAs = 'h2', classNa
   return (
     <section className={cn('flex flex-col items-center gap-2 px-2 pt-(--x-empty-top) text-center', className)}
       data-slot="empty-state" data-testid={testId}>
-      {title && <Title className="text-xl leading-7 font-extrabold">{title}</Title>}
+      {title && <Title className="text-xl leading-7 font-extrabold">{typeof title === 'string' ? <Phrases>{title}</Phrases> : title}</Title>}
       {description && <p className="text-muted-foreground text-[15px] leading-relaxed">{description}</p>}
       {action != null && action !== false && (
         <div className={cn('mt-2.5 flex self-stretch [&>*]:w-full', !isAction(action) && LEGACY)} data-testid="empty-action-row">

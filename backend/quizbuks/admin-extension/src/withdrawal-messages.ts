@@ -87,11 +87,11 @@ export const withdrawalMessages = {
   },
   ja: {
     title: '銀行出金',
-    description: 'テイカーの銀行口座への出金です。それぞれ先に審査します。承認後、ネットバンキングで振り込んでここで明細を記録するか、組戻しを記録してください。',
+    description: '学者の銀行口座への出金です。それぞれ先に審査します。承認後、ネットバンキングで振り込んでここで明細を記録するか、組戻しを記録してください。',
     table: '銀行出金',
     none: '該当する銀行出金はありません。',
     createdAt: '申請日時',
-    taker: 'テイカー',
+    taker: '学者',
     amount: '金額',
     net: '振込額',
     account: '口座',
@@ -116,7 +116,7 @@ export const withdrawalMessages = {
     },
     returnedDialog: {
       title: '{{amount}} の組戻しを記録',
-      hint: 'クドスはテイカーの残高に戻ります。テイカーと記録のために理由を入力してください。',
+      hint: 'クドスは学者の残高に戻ります。学者と記録のために理由を入力してください。',
       reason: '組戻しの理由',
       submit: '組戻しにする',
       done: '組戻しにしました。',

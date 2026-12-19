@@ -155,9 +155,13 @@ describe('the page saying the link was sent (`sentStep`, board ㉟)', () => {
     await sendTo('ann@gmail.com')
     const row = document.querySelector('[data-slot="entry-brand-row"]')!
     expect(row).toHaveAttribute('data-on-phone', 'no')
-    expect(row).toHaveClass('max-lg:sr-only')
-    // Still the page's heading for screen readers.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Shop')
+    // Hidden, the row keeps its place (17zz63): the column does not jump from the first step to this one.
+    expect(row).toHaveClass('max-lg:invisible')
+    expect(row).not.toHaveClass('max-lg:sr-only')
+    // Still the page's heading for screen readers: a copy of the name, there below the wide layout only.
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings[0]).toHaveTextContent('Shop')
+    expect(headings[0]).toHaveClass('sr-only', 'lg:hidden')
     const title = screen.getByRole('heading', { level: 2 })
     expect(title).toHaveTextContent('Check your mail')
     expect(title.querySelector('[data-icon="mail"]')).not.toBeNull()

@@ -123,7 +123,7 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   invitationsPage: {
-    title: 'テイカー',
+    title: '学者',
     description: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     intro: '公開の「見られる人・答えられる人」で「招待した人だけ」を選ぶと、そのリストをここで管理します。',
     publications: '招待した人だけの公開',

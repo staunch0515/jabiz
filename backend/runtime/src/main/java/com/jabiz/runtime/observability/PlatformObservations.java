@@ -61,6 +61,8 @@ public class PlatformObservations {
     public static final String PUBLIC_COUNTER = "jabiz.public.counter";
     /** Writing the counts the public counters held in memory (decision D65). */
     public static final String PUBLIC_COUNTER_FLUSH = "jabiz.public.counter.flush";
+    /** A process run for an anonymous visitor (decision D100): tag {@code process} only, never the address. */
+    public static final String PUBLIC_VISITOR_PROCESS = "jabiz.public_visitor.process";
     /** A sign-in guard refused a session at a refresh, which ended it (decision D36 item 6). */
     public static final String AUTH_REFRESH_REFUSED = "jabiz.auth.refresh.refused";
     /**
