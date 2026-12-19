@@ -96,7 +96,7 @@ export const s20Messages = {
   },
   ja: {
     s20: {
-      intro: '主催者どうしで商品・サービス・デジタル製品を提供し合い、テイカーへの賞品として購入します。<0>価格は直接相談し、直接支払います</0>。プラットフォームは購入を記録するだけです。',
+      intro: '主催者どうしで商品・サービス・デジタル製品を提供し合い、学者への賞品として購入します。<0>価格は直接相談し、直接支払います</0>。プラットフォームは購入を記録するだけです。',
       can: { BENEFIT_SPONSOR: '✓ 購入できる', BENEFIT_PROVIDER: '✓ 提供できる' },
       cannot: { BENEFIT_SPONSOR: 'まだ購入できません', BENEFIT_PROVIDER: 'まだ提供できません' },
       light: '{{what}} · 「{{node}}」を点灯',
@@ -113,10 +113,10 @@ export const s20Messages = {
       kindLabel: '種類',
       kinds: { GOODS: '商品', SERVICE: 'サービス', DIGITAL: 'デジタル製品' },
       how: {
-        DIGITAL: '引き換えコード。合格するとテイカーに自動で届きます',
-        SERVICE: 'テイカーが店頭で賞品コードを提示 · {{place}}',
-        GOODS: 'テイカーが店頭で受け取り · {{place}}',
-        shipped: 'あなたの店に届き、あなたからテイカーに渡します',
+        DIGITAL: '引き換えコード。合格すると学者に自動で届きます',
+        SERVICE: '学者が店頭で賞品コードを提示 · {{place}}',
+        GOODS: '学者が店頭で受け取り · {{place}}',
+        shipped: 'あなたの店に届き、あなたから学者に渡します',
       },
       each: '1 つあたり',
       openConversation: '商談を開く',

@@ -1,5 +1,6 @@
 // The product's terms (F-F5, docs/quizbuks/first-launch-spec.md; backend/quizbuks/CLAUDE.md "称呼"): the side that
-// answers is 学者 / テイカー / Taker, the side that publishes is 发起方 / 主催者 / Sponsor. Every text a person reads
+// answers is 学者 / 学者 / Taker (in Japanese too since 2026-12-19, replacing テイカー), the side that publishes is
+// 发起方 / 主催者 / Sponsor. Every text a person reads
 // is scanned for the words they replace; an exception names its file, its word and why. F-F5b: the parts of the
 // product have names of their own, never "后台" / "管理画面" / "console" (glossary.md). Run with `node --test`.
 import assert from 'node:assert/strict'
@@ -17,7 +18,9 @@ export const STOP_WORDS = [
   { word: /答题者/g, use: '学者' },
   // 「答题人次」 is 答题 + the count unit 人次 (person-times, board ㉑c), not the replaced name 答题人.
   { word: /答题人(?!次)/g, use: '学者' },
-  { word: /回答者/g, use: 'テイカー（日文）/ 学者（中文）' },
+  { word: /回答者/g, use: '学者' },
+  // 2026-12-19 (the requester): the Japanese texts call the one who answers 学者 too, no longer テイカー (F-F5).
+  { word: /テイカー/g, use: '学者（日文也是学者，需求方 2026-12-19）' },
   { word: /スポンサー/g, use: '主催者' },
   { word: /加盟店/g, use: '主催者' },
   { word: /\bmerchants?\b/gi, use: 'Sponsor' },
@@ -33,7 +36,7 @@ export const STOP_WORDS = [
   // customer, the counter's code is 领奖码, buttons say 挑战 (never 去答), the granted credit is 赠送额度, the library is
   // 素材库, the platform is not 总部, and watching a video is no longer needed before answering (Q121b).
   { word: /顾客/g, use: '学者', launchAudit: true },
-  { word: /お客様/g, use: 'テイカー / 主催者', launchAudit: true },
+  { word: /お客様/g, use: '学者 / 主催者', launchAudit: true },
   { word: /\bcustomers?\b/gi, use: 'Taker', textsOnly: true, launchAudit: true },
   { word: /通行码/g, use: '领奖码', launchAudit: true },
   { word: /去答/g, use: '挑战 / 去挑战', zhOnly: true, launchAudit: true },
@@ -42,7 +45,7 @@ export const STOP_WORDS = [
   { word: /プラットフォーム料金の ?Kudos|利用料 ?(?:クドス|Kudos)/g, use: '付与クレジット', launchAudit: true },
   { word: /资源库/g, use: '素材库', launchAudit: true },
   { word: /リソースライブラリ/g, use: '素材ライブラリ', launchAudit: true },
-  { word: /参加者|受験者|解答者/g, use: 'テイカー', launchAudit: true },
+  { word: /参加者|受験者|解答者/g, use: '学者', launchAudit: true },
   { word: /客户匹配/g, use: '受众', launchAudit: true },
   { word: /顧客マッチング/g, use: '対象', launchAudit: true },
   { word: /总部/g, use: '平台', launchAudit: true },
@@ -133,7 +136,7 @@ export const EXCEPTIONS = [
     why: 'A comment names the plan file docs/quizbuks/plans/Q29-merchant-mail-server.md, kept as it was written.',
   },
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /资源库|リソースライブラリ/, line: '素材', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
-  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /お客様/, line: 'テイカー', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
+  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /お客様/, line: '学者', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /[Cc]ustomers?/, line: 'Takers', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
   { file: 'docs/quizbuks/legal/contest-rules.ja.md', word: /参加者/, why: '法律文本用语：比赛规约按法律文本的惯用说法写参加者。' },
   { file: 'docs/quizbuks/legal/contest-rules.zh.md', word: /参加者/, why: '法律文本用语：比赛规约按法律文本的惯用说法写参加者。' },
@@ -161,23 +164,23 @@ export const EXCEPTIONS = [
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Invitation-only surveys for your customer list",
     why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "本当に理解したお客様を育てます",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様リストへのワンタップ招待",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様だけに開く招待制",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "自分のお客様だけに聞けますか",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "一歩ずつお客様を育て",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "自分のお客様リストだけに公開",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様のいる場所で共有",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様の考えを聞いて",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様リスト向けの招待制アンケート",
-    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（テイカー）ではない。" },
+    why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
 ]
 
 /** Whether EXCEPTIONS let this file keep this word on this line. */
@@ -275,6 +278,10 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.equal([...'联系商家'.matchAll(word)].length, 1)
   assert.equal([...'Contact the merchant'.matchAll(STOP_WORDS.find((w) => w.use === 'Sponsor').word)].length, 1)
   assert.equal([...'a quiz taker'.matchAll(STOP_WORDS.find((w) => w.use === 'Taker').word)].length, 1)
+  // 2026-12-19: テイカー is replaced by 学者 in Japanese; 学者 itself is the word to use.
+  const katakana = STOP_WORDS.find((w) => w.word.source === 'テイカー').word
+  assert.equal([...'テイカーに表示されます'.matchAll(katakana)].length, 1)
+  assert.equal([...'学者に表示されます'.matchAll(katakana)].length, 0)
   // 答题人 is refused, 答题人次 (the count unit 人次, board ㉑c) is not.
   const taker = STOP_WORDS.find((w) => w.use === '学者' && w.word.source.startsWith('答题人')).word
   assert.equal([...'联系答题人'.matchAll(taker)].length, 1)

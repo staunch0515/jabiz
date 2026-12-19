@@ -72,8 +72,8 @@ describe('the audience line carries the languages offered (需求方 2026-12-15)
   })
 
   it.each([
-    ['ja', '中国語を使うすべてのテイカー', '中国語または日本語を使うすべてのテイカー', 'すべてのテイカー',
-      '条件 1 件：20–45 岁 · 中国語を使うテイカー'],
+    ['ja', '中国語を使うすべての学者', '中国語または日本語を使うすべての学者', 'すべての学者',
+      '条件 1 件：20–45 岁 · 中国語を使う学者'],
     ['en', 'All Takers who use Chinese', 'All Takers who use Chinese or Japanese', 'All Takers',
       'By 1 condition: 20–45 岁 · Takers who use Chinese'],
   ])('says the same in %s', (ui, one, two, three, conditioned) => {
@@ -105,9 +105,9 @@ describe('the grey line for the languages missing (需求方 2026-12-15)', () =>
   })
 
   it('says it in Japanese', () => {
-    expect(words('ja').unseen(['zh'], 'draft')).toBe('日本語、英語を使うテイカーには表示されません。この 2 つの言語の版を加えると表示されます（上で日本語・English に切り替えて書きます）。')
-    expect(words('ja').unseen(['zh', 'ja'], 'draft')).toBe('英語を使うテイカーには表示されません。英語の版を加えると表示されます（上で English に切り替えて書きます）。')
-    expect(words('ja').unseen(['zh'], 'live')).toBe('日本語、英語を使うテイカーには表示されません。「···」から新しい公開に複製し、この 2 つの言語の版を加えると表示されます。')
+    expect(words('ja').unseen(['zh'], 'draft')).toBe('日本語、英語を使う学者には表示されません。この 2 つの言語の版を加えると表示されます（上で日本語・English に切り替えて書きます）。')
+    expect(words('ja').unseen(['zh', 'ja'], 'draft')).toBe('英語を使う学者には表示されません。英語の版を加えると表示されます（上で English に切り替えて書きます）。')
+    expect(words('ja').unseen(['zh'], 'live')).toBe('日本語、英語を使う学者には表示されません。「···」から新しい公開に複製し、この 2 つの言語の版を加えると表示されます。')
   })
 
   it('says it in English', () => {
@@ -128,8 +128,8 @@ describe('the grey line says where to add each missing language while editing', 
   it('(a) the quiz version has neither: add them to the quiz, then choose the new version', () => {
     expect(words().unseen(['zh'], 'draft', { quiz: ['zh'], listed: ['zh'] })).toBe('用日文、英文的学者看不到：所用的知识问答还没有这两种语言。先在知识问答里加上（知识问答编辑器顶上切到日本語、English），再在「知识问答」一节换成新的版本，就能看到。')
     expect(words().unseen(['zh', 'ja'], 'draft', { quiz: ['zh', 'ja'], listed: ['zh', 'ja'] })).toBe('用英文的学者看不到：所用的知识问答还没有英文。先在知识问答里加上（知识问答编辑器顶上切到 English），再在「知识问答」一节换成新的版本，就能看到。')
-    expect(words('ja').unseen(['zh'], 'draft', { quiz: ['zh'], listed: ['zh'] })).toBe('日本語、英語を使うテイカーには表示されません。使っているクイズにこの 2 つの言語がまだありません。クイズに加えてから（クイズ編集の上で日本語・English に切り替え）、「クイズ」の節で新しい版に替えると表示されます。')
-    expect(words('ja').unseen(['zh', 'ja'], 'draft', { quiz: ['zh', 'ja'], listed: ['zh', 'ja'] })).toBe('英語を使うテイカーには表示されません。使っているクイズに英語がまだありません。クイズに加えてから（クイズ編集の上で English に切り替え）、「クイズ」の節で新しい版に替えると表示されます。')
+    expect(words('ja').unseen(['zh'], 'draft', { quiz: ['zh'], listed: ['zh'] })).toBe('日本語、英語を使う学者には表示されません。使っているクイズにこの 2 つの言語がまだありません。クイズに加えてから（クイズ編集の上で日本語・English に切り替え）、「クイズ」の節で新しい版に替えると表示されます。')
+    expect(words('ja').unseen(['zh', 'ja'], 'draft', { quiz: ['zh', 'ja'], listed: ['zh', 'ja'] })).toBe('英語を使う学者には表示されません。使っているクイズに英語がまだありません。クイズに加えてから（クイズ編集の上で English に切り替え）、「クイズ」の節で新しい版に替えると表示されます。')
     expect(words('en').unseen(['zh'], 'draft', { quiz: ['zh'], listed: ['zh'] })).toBe('Takers who use Japanese or English don\'t see it: the quiz it uses has no Japanese or English yet. Add them to the quiz (switch to 日本語 or English at the top of the quiz editor), then choose the new version in 「Quiz」, and they will.')
     expect(words('en').unseen(['zh', 'ja'], 'draft', { quiz: ['zh', 'ja'], listed: ['zh', 'ja'] })).toBe('Takers who use English don\'t see it: the quiz it uses has no English yet. Add it to the quiz (switch to English at the top of the quiz editor), then choose the new version in 「Quiz」, and they will.')
   })
@@ -138,7 +138,7 @@ describe('the grey line says where to add each missing language while editing', 
     const quiz = ['zh', 'ja', 'en']
     expect(words().unseen(['zh', 'ja'], 'draft', { quiz, listed: ['zh', 'ja'] })).toBe('用英文的学者看不到：在「名称与封面」里勾上英文就能看到。')
     expect(words().unseen(['zh'], 'draft', { quiz, listed: ['zh'] })).toBe('用日文、英文的学者看不到：在「名称与封面」里勾上日文、英文就能看到。')
-    expect(words('ja').unseen(['zh', 'ja'], 'draft', { quiz, listed: ['zh', 'ja'] })).toBe('英語を使うテイカーには表示されません。「名前とカバー」で英語にチェックを入れると表示されます。')
+    expect(words('ja').unseen(['zh', 'ja'], 'draft', { quiz, listed: ['zh', 'ja'] })).toBe('英語を使う学者には表示されません。「名前とカバー」で英語にチェックを入れると表示されます。')
     expect(words('en').unseen(['zh', 'ja'], 'draft', { quiz, listed: ['zh', 'ja'] })).toBe('Takers who use English don\'t see it. Tick English in 「Name and cover」 and they will.')
     expect(words('en').unseen(['zh'], 'draft', { quiz, listed: ['zh'] })).toBe('Takers who use Japanese or English don\'t see it. Tick Japanese and English in 「Name and cover」 and they will.')
   })
@@ -154,7 +154,7 @@ describe('the grey line says where to add each missing language while editing', 
     // Japanese ticked but not written (c), English not in the quiz (a).
     expect(words().unseen(['zh'], 'draft', { quiz: ['zh', 'ja'], listed: ['zh', 'ja'] })).toBe('用英文的学者看不到：所用的知识问答还没有英文。先在知识问答里加上（知识问答编辑器顶上切到 English），再在「知识问答」一节换成新的版本，就能看到。用日文的学者看不到：加上日文的版本就能看到（在顶上切到日本語写）。')
     expect(words('en').unseen(['zh'], 'draft', { quiz: ['zh', 'en'], listed: ['zh'] })).toBe('Takers who use Japanese don\'t see it: the quiz it uses has no Japanese yet. Add it to the quiz (switch to 日本語 at the top of the quiz editor), then choose the new version in 「Quiz」, and they will. Takers who use English don\'t see it. Tick English in 「Name and cover」 and they will.')
-    expect(words('ja').unseen(['zh'], 'draft', { quiz: ['zh', 'en'], listed: ['zh'] })).toBe('日本語を使うテイカーには表示されません。使っているクイズに日本語がまだありません。クイズに加えてから（クイズ編集の上で日本語に切り替え）、「クイズ」の節で新しい版に替えると表示されます。英語を使うテイカーには表示されません。「名前とカバー」で英語にチェックを入れると表示されます。')
+    expect(words('ja').unseen(['zh'], 'draft', { quiz: ['zh', 'en'], listed: ['zh'] })).toBe('日本語を使う学者には表示されません。使っているクイズに日本語がまだありません。クイズに加えてから（クイズ編集の上で日本語に切り替え）、「クイズ」の節で新しい版に替えると表示されます。英語を使う学者には表示されません。「名前とカバー」で英語にチェックを入れると表示されます。')
   })
 
   it('once submitted, still sends to copying it from 「···」 whatever the cause (S12)', () => {
@@ -169,7 +169,7 @@ describe('the green panel\'s count names the languages (S11)', () => {
   it('「现在满足条件、用中文或日文的学者」, plain with all three', () => {
     expect(words().countNow(['zh', 'ja'])).toBe('现在满足条件、用中文或日文的学者')
     expect(words().countNow(['zh', 'ja', 'en'])).toBe('现在满足条件的学者')
-    expect(words('ja').countNow(['zh'])).toBe('いま条件を満たし、中国語を使うテイカー')
+    expect(words('ja').countNow(['zh'])).toBe('いま条件を満たし、中国語を使う学者')
     expect(words('en').countNow(['zh', 'ja'])).toBe('Takers meeting the conditions now who use Chinese or Japanese')
   })
 })

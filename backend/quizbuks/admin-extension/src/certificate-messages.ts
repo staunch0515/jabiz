@@ -72,7 +72,7 @@ export const certificateLookupMessages = {
     none: '証明書が見つかりません。',
     columns: { name: '証明書', holder: '証明書上の名前', kind: '保有者', issuer: '発行者', lit: '点灯日',
       number: '番号', state: '状態', links: 'リンク' },
-    kinds: { USER: 'テイカー', SPONSOR: '主催者' },
+    kinds: { USER: '学者', SPONSOR: '主催者' },
     states: { VALID: '有効', REVOKED: '取り消し', EXPIRED: '期限切れ', SHARING_OFF: 'リンクは無効' },
     sources: { NODE: '点灯したノード', CERTIFICATION: '以前の認定' },
     litRecord: 'マップ上の点灯記録',

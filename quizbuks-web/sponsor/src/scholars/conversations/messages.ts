@@ -79,16 +79,16 @@ const zh: Texts = {
 
 const ja: Texts = {
   conversations: {
-    title: 'テイカー',
+    title: '学者',
     intro: 'あなたのクイズに答えた人：受け取る賞品、寄せられた質問、あなたが送るお知らせ。',
     listLabel: 'やり取り',
     filtersLabel: '表示するやり取り',
     open: '進行中',
     openCount: '進行中 {{count}}',
     closed: '終了',
-    empty: 'まだテイカーからのメッセージはありません',
+    empty: 'まだ学者からのメッセージはありません',
     emptyClosed: '終了したやり取りはありません',
-    taker: 'テイカー',
+    taker: '学者',
     you: 'あなた',
     youPrefix: 'あなた：',
     yesterday: '昨日',
@@ -105,7 +105,7 @@ const ja: Texts = {
     erased: 'このメッセージは送信者のアカウントとともに削除されました。',
     reply: '{{name}}さんに返信',
     hint: 'テキストのみ。URLや連絡先は書けません',
-    note: 'テイカーにはアプリの通知で返信が届きます。新しいメッセージが 90 日ないと自動で終了します。',
+    note: '学者にはアプリの通知で返信が届きます。新しいメッセージが 90 日ないと自動で終了します。',
     send: '送信',
     failed: 'やり取りを読み込めませんでした。',
     retry: '再試行',

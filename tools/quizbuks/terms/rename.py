@@ -34,7 +34,7 @@ def cjk(line):
     line = re.sub(r'商户|商家', '发起方', line)
     line = re.sub(r'答题者|答题人', '学者', line)
     if '回答者' in line:
-        line = line.replace('回答者', 'テイカー' if KANA.search(line) else '学者')
+        line = line.replace('回答者', '学者')
     return line
 
 # English: the old words, then the role nouns as terms ("the Sponsor", "a Taker").

@@ -344,7 +344,7 @@ For a person (launch-checklist.md part 2; not something a script can confirm):
   2.3  no shared accounts; the bootstrap administrator's variables are gone (env-check above); only internal ports
   2.4  Stripe live mode and the small real top-up and refund; the next day's reconciliation is OK
   2.5  the legal texts are the lawyer's; the help pages read well in three languages; a test mail arrives
-  2.6  the devices (install, Facebook and LINE, AdSense), mainland China's network, the launch content
+  2.6  the devices (install, Facebook and LINE, no ads), mainland China's network, the launch content
 EOF
 echo
 echo "$fails error(s), $warns warning(s)"

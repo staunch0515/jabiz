@@ -270,6 +270,8 @@ function Routes() {
   // No identity provider is offered to sponsors by default (Q-6); a deployment that configures one gets its return.
   if (path === '/login/oidc') {
     return frame(<OidcCallback brand={brand} fallbackPath="/"
+      // The mailed link of ㉟k leads back under the entry's app-path (platform 17zz64).
+      hrefOf={navigation.hrefOf}
       onSignedIn={(to) => navigate(to, { replace: true })}
       onLinked={(to) => navigate(to || ACCOUNT_PATH, { replace: true })}
       // Handed over in memory with the page to go to; kept in this tab's storage too, for a reload (gap 2).
