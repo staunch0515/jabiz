@@ -335,19 +335,38 @@ describe('the AI consultation (B11, AiStates)', () => {
     expect(t.waitingHint).toBe('说说你的生意，比如行业、想做成什么、遇到的困难')
     expect(t.notAvailable).toBe('目前没有这个功能：')
     expect(t.backTo).toBe('回到刚才的问题：')
-    expect(`${t.failedTitle}${t.failedText.replace('{n}', '5')}`).toBe('AI 现在有点忙，没能回答。请稍后再试；这次不算在 5 个问题里。')
+    expect(`${t.failedTitle}${t.failedText.replace('{n}', '5')}`).toBe('AI 现在有点忙，没能回答。请稍后再试；这次不算在 5 次回答里。')
     expect(t.retry).toBe('再试一次')
     expect([t.plan.title, t.plan.scope, t.plan.cases, t.plan.steps, t.plan.fees, t.plan.next])
       .toEqual(['你的方案', `只用${BRAND.names.zh}现有的功能`, '推荐的案例', '具体做法', '费用怎么算', '下一步'])
-    expect([t.plan.learn, t.plan.get, t.plan.feesLink, t.plan.become]).toEqual(['学什么', '答对得到', '看费用', '成为发起方'])
-    expect(t.plan.feesText).toBe('没有月费。平台费有三种：配送费（按开始答题的人数）、受众规则费（每个自定义项目按天）、曝光费（用别的发起方共享的视频时）；单价见你的运营商的价目表。成为发起方送 1000 学分，企业认证后再送 5000 学分，付平台费时先用它。')
+    expect([t.plan.learn, t.plan.get, t.plan.feesLink, t.plan.become]).toEqual(['学什么', '答对得到', '费用说明', '成为发起方'])
+    expect(t.plan.feesText).toBe('没有月费。平台费有三种：配送费（按开始答题的人数）、受众规则费（每个自定义项目按天）、曝光费（用别的发起方共享的视频时）；单价见你的运营商的价目表。成为发起方送 1,000 学分，企业认证后再送 5,000 学分，付平台费时先用它。')
     expect(t.done.replace('{n}', '5')).toBe('方案给好了，免费的 5 次回答也用完了。成为发起方后，可以在发起方页面继续咨询（按 AI 额度计费）。')
-    expect(t.gift).toBe('成为发起方即送 1000 学分')
+    expect(t.gift).toBe('成为发起方赠送 1,000 学分，企业认证后再赠送 5,000 学分')
     expect(t.notice).toBe('对话内容会发给 AI 服务处理，并由平台保存，供改进服务；请勿输入个人信息。')
     expect([t.noticeLink, t.privacyLink]).toEqual(['AI 使用说明', '隐私政策'])
     expect(t.home.intro.replace('{n}', '5')).toBe('我会问你 5 个问题，然后给你一份方案。')
     expect(t.home.noSignUp).toBe('不用注册。')
     expect(t.areas).toEqual({ QUIZ: '知识问答', PUBLICATION: '发布', REWARD: '奖励', SKILLS: '技能树与成就', AUDIENCE: '受众' })
+  })
+
+  it('writes the Japanese as the site does (12-19): no space between a number and kana or kanji, 対象者 not オーディエンス', () => {
+    const t = texts('ja')
+    const strings: string[] = []
+    const walk = (v: unknown) => {
+      if (typeof v === 'string') strings.push(v)
+      else if (v && typeof v === 'object') Object.values(v).forEach(walk)
+    }
+    walk({ ...t, paths: undefined, cases: undefined })
+    const kana = '[\\u3040-\\u30ff\\u4e00-\\u9fff]'
+    const spaced = new RegExp(`([0-9}]) (?=${kana})|(${kana}) (?=[0-9{])`)
+    expect(strings.filter((text) => spaced.test(text))).toEqual([])
+    expect(strings.filter((text) => text.includes('オーディエンス'))).toEqual([])
+    expect(t.plan.feesLink).toBe('料金について')
+    expect(t.gift).toBe('主催者になると1,000クドス、法人認証のあとさらに5,000クドスを付与')
+    expect(t.areas.AUDIENCE).toBe('対象者')
+    expect(texts('en').plan.feesLink).toBe('About fees')
+    expect(texts('en').gift).toContain('5,000')
   })
 
   it('links the plan to this site\'s pages and names only the cases page\'s cases (the AI\'s list)', () => {

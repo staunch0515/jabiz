@@ -89,7 +89,7 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
     await expect(plan).toContainText('产区、采摘与冲泡')
     await expect(plan).toContainText('具体做法')
     await expect(plan).toContainText('没有月费。')
-    await expect(plan.getByRole('link', { name: '看费用' })).toHaveAttribute('href', '/biz/zh/pricing/')
+    await expect(plan.getByRole('link', { name: '费用说明' })).toHaveAttribute('href', '/biz/zh/pricing/')
     await expect(drawer.locator('[data-ai-chip]')).toHaveText('免费的 5 次回答已用完')
     await expect(drawer.locator('textarea')).toHaveCount(0)
     await expect(drawer).toContainText('方案给好了，免费的 5 次回答也用完了。')
