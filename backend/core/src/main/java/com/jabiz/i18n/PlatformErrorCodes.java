@@ -24,6 +24,13 @@ public final class PlatformErrorCodes {
     public static final String NOT_TEMPORAL = "NOT_TEMPORAL";
     public static final String TIME_TRAVEL_NOT_ALLOWED = "TIME_TRAVEL_NOT_ALLOWED";
     public static final String INVALID_IDEMPOTENCY_KEY = "INVALID_IDEMPOTENCY_KEY";
+    /**
+     * 400: an {@code Idempotency-Key} on a request for an anonymous visitor (decision D100): results are kept per actor
+     * and every visitor is the same one, so a key would hand one visitor another's result.
+     */
+    public static final String IDEMPOTENCY_KEY_NOT_ACCEPTED = "IDEMPOTENCY_KEY_NOT_ACCEPTED";
+    /** 413: a visitor's request body larger than {@code jabiz.public.visitor-processes.max-body-size}; param {@code max}. */
+    public static final String PUBLIC_BODY_TOO_LARGE = "PUBLIC_BODY_TOO_LARGE";
     public static final String SENSITIVE_FIELD = "SENSITIVE_FIELD";
     public static final String PASSWORD_TOO_SHORT = "PASSWORD_TOO_SHORT";
     public static final String PASSWORD_TOO_LONG = "PASSWORD_TOO_LONG";
@@ -480,6 +487,7 @@ public final class PlatformErrorCodes {
         UNKNOWN_FIELD, INVALID_VALUE, REQUIRED, RULE_EVALUATION_FAILED, REFERENCE_NOT_FOUND, ID_MISMATCH,
         TOO_LONG, NUMERIC_PRECISION, MONETARY_SCALE, NOT_IN_DICTIONARY, UNIQUE_VIOLATION, OPERATOR_NOT_ALLOWED, FILTER_NOT_ALLOWED,
         SORT_NOT_ALLOWED, REASON_REQUIRED, NOT_TEMPORAL, TIME_TRAVEL_NOT_ALLOWED, INVALID_IDEMPOTENCY_KEY,
+        IDEMPOTENCY_KEY_NOT_ACCEPTED, PUBLIC_BODY_TOO_LARGE,
         SENSITIVE_FIELD, PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, TRANSLATION_REQUIRED, PROCESS_ONLY_FIELD,
         DISPLAY_NOT_DECLARED, MASKED_VALUE, DATA_PERIOD_ORDER, ACCESS_REVIEW_PERIOD, ACCESS_REVIEW_REPORT,
         IMMUTABLE_FIELD, ILLEGAL_TRANSITION, INVALID_INITIAL_STATE, STATE_REQUIRED, STATE_CLEARED, OUT_OF_SCOPE,

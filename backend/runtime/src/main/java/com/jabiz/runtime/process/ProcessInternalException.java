@@ -39,6 +39,7 @@ public class ProcessInternalException extends PermissionDeniedException {
             case ENTRY_ONLY -> "it runs through its own endpoint, as the caller";
             case SUB_PROCESS_ONLY -> "it runs only as part of another process";
             case APP_PROXY -> "it runs through its app proxy, for another platform's visitors";
+            case PUBLIC_VISITOR -> "it runs through the public visitor entry, for anonymous visitors";
         };
     }
 }

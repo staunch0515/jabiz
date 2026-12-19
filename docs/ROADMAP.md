@@ -6277,6 +6277,39 @@ QuizBuks 的学者在英文界面下看到中文的发布名（发起方主页�
 
 **17zz61 状态**：开发中（`1.3/phase-17zz61-template-language`）。
 
+### 17zz62 匿名访客流程
+
+QuizBuks 的公开页（B11）要让未登录的访客向 AI 顾问问几个问题。公开访问只读（D17），匿名写入只有公开计数器，应用不能自写匿名接口。决策 D100。
+
+| # | 内容 |
+|---|---|
+| 17zz62-1 | core：用途 `ProcessAccess.PUBLIC_VISITOR` 与 `pb.publicVisitor()`（权限 `public-process.<流程>` 由声明加上）、`PublicVisitorCaller`（操作人 `public-visitor`）、错误码 `IDEMPOTENCY_KEY_NOT_ACCEPTED`、`PUBLIC_BODY_TOO_LARGE`（三语） |
+| 17zz62-2 | runtime：`POST /api/public/processes/{流程}`（`PublicVisitorProcessController`：只找最新的 `publicVisitor()` 流程否则 404、拒收幂等键、按流程限流、正文上限 413、`no-store`、观测 `jabiz.public_visitor.process`）；`PublicAccessWebFilter` 放行 POST（另需 `jabiz.public.visitor-processes.enabled`，缺省关，其他方法 405）；执行器、`ProcessChecks`、`JobChecks`、`ImportChecks` 与 `appProxy()` 并列拒绝 |
+| 17zz62-3 | 启动检查：限流须有 `per-address` 与 `per-instance`、不能有 `per-user` / `per-tenant` / `per-visitor`（`ProcessAdmissionChecks`）；权限恰是自己的、不声明替代权限 / 二次验证 / 已验证邮箱 / `actsOn`，启动外部作业给出警告（`PublicVisitorProcesses`，类别 `PUBLIC_VISITOR`） |
+| 17zz62-4 | `@jabiz/client` 的 `runPublicProcess`（不带凭据、带界面语言）；示范 `DEMO_PUBLIC_SHIPPING_QUOTE`（只计算，`application.yml` 中两种限流并开启） |
+| 17zz62-5 | 测试：`PublicVisitorProcessIT`（运行与操作人、令牌不改变调用者、无 Cookie 与 CORS、校验、幂等键、413、405 与 404、流程接口 403、按地址 429）、`PublicVisitorProcessOffIT`、`PublicVisitorProcessesTest`、`ProcessAdmissionChecksTest`、`ProcessAccessRulesTest`、`publicProcess.test.ts` |
+| 17zz62-6 | 文档：09 D100、06 §8–§9、10 §15.10 与 §15.21、15 §5 与 §11、根 CLAUDE.md |
+
+**验收**：只开公开读取的应用没有新入口；声明了 `publicVisitor()` 而缺少两种限流的应用启动失败；访客经 `runPublicProcess` 运行流程、操作记录的操作人为 `public-visitor`；流程接口与子流程都不能运行它。
+`/api/public/**` 不在 springdoc 的文档中（与公开计数器相同），OpenAPI 快照不变。
+
+**17zz62 状态**：开发中（`1.3/phase-17zz62-public-visitor-process`）。
+
+### 17zz64 "账号已存在"页的登录链接带入口前缀
+
+来源：需求方 2026-12-19（QuizBuks 学者端 `/taker/`，日文）：用 Google 登录而邮箱已是以前用邮件登录的账号（`OIDC_ACCOUNT_EXISTS`，㉟k），点"给 地址 发登录链接"后显示"项目「to」的值不正确"，链接没有寄出。
+`OidcCallback` 把路由的返回路径（`/p/7`）原样作为 `to`，服务器（D54）只收入口 `app-path` 之内的路径（`/taker/p/7`）；示范的 `admin` 入口在 `/`，所以没有测出来。兼容的修复。
+
+| # | 内容 |
+|---|---|
+| 17zz64-1 | `@jabiz/ui` 的 `OidcCallback` 新增 `hrefOf`（同 `SignInForm`）：寄出登录链接的 `to`（及替换的 `requestLink` 收到的地址）为 `hrefOf(返回路径)`；记下的返回路径只取一次，重寄与"再试一次"沿用它（原先第二次落到 `fallbackPath`）；`start` 照旧收路由的路径 |
+| 17zz64-2 | 通用后台 `OidcCallbackPage`（`VITE_BASE=/admin/` 时）与示范门户（`/portal/`）传 `hrefOf` |
+| 17zz64-3 | 测试：`blocks.test.tsx`（`/portal/` 下寄出的 `to` 带前缀、被拒后重寄仍是同一路径）、`OidcCallbackPage.test.tsx`（`/admin` 基路径）；服务器一侧 `EmailLinkIT` 已断言门户入口拒收 `/p/1`、接受 `/portal/p/123`，不另加 |
+| 17zz64-4 | 查过的其他调用：`SignInForm`（邮件链接与 `EmailLinkForm` 已用 `hrefOf`）、`EmailLinkPanel`（`to` 取自链接、已在 `app-path` 之内）、`OidcButtons` / `LinkedIdentities` 的 `start`（返回路径只记在本标签页，不发给服务器）、`MailLinkPage` 与加入入口（不发送路径）；`to` 是接口中唯一由前端给出的返回路径（`EmailLinkRequest`） |
+| 17zz64-5 | 文档：12 §14、`docs/guide/app-spa.md` |
+
+**17zz64 状态**：开发中（`1.3/phase-17zz64-oidc-link-to`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |
