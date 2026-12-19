@@ -422,13 +422,13 @@ const ja: typeof en = {
       notLit: '未点灯',
       unknownNode: 'ノード',
     },
-    litCount: '{{count}} 人のテイカーが点灯',
+    litCount: '{{count}} 人の学者が点灯',
     litCountHidden: '統計の下限より少ない人数です',
-    unlitCount: '回答したが未点灯のテイカー {{count}} 人（{{day}} 時点）',
+    unlitCount: '回答したが未点灯の学者 {{count}} 人（{{day}} 時点）',
     unlitCountHidden: '回答したが未点灯の人数は統計の下限より少ない人数です（{{day}} 時点）',
     unmet: '先に点灯：',
     empty: 'このマップにはまだノードがありません。',
-    /** Q122d：テイカーのスキルマップ（⑱ ⑱c ⑱c2 ⑱c3）。 */
+    /** Q122d：学者のスキルマップ（⑱ ⑱c ⑱c2 ⑱c3）。 */
     skill: {
       group: '{{state}} · {{count}}',
       quote: '「{{name}}」',

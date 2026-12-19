@@ -35,7 +35,9 @@ import java.util.Set;
  * Gate of {@code /api/public/**} (docs/design/15-public-access.md sections 5 and 6), before any security or
  * controller code: with {@code jabiz.public.enabled=false} every request is answered 404; methods other than
  * {@code GET} and {@code HEAD} are answered 405 and never reach a write path, except {@code POST} of a public counter
- * ({@code /api/public/counters/{counter}/{key}}, section 10; decision D65); each client address may make
+ * ({@code /api/public/counters/{counter}/{key}}, section 10; decision D65) and of a visitor process
+ * ({@code /api/public/processes/{process}}, section 11; decision D100), which is answered 404 unless
+ * {@code jabiz.public.visitor-processes.enabled} is on as well and takes {@code POST} only; each client address may make
  * {@code jabiz.public.rate-limit.per-minute} requests (429 {@code RATE_LIMITED} with {@code Retry-After}).
  *
  * <p>The client address comes from {@link ClientAddresses}: forwarded headers count only from trusted proxies
@@ -54,6 +56,10 @@ public class PublicAccessWebFilter implements WebFilter {
     /** The one path anonymous visitors may post to: a public counter (decision D65). */
     private static final PathPattern COUNTER = PathPatternParser.defaultInstance.parse(
         "/api/public/counters/{counter}/{key}");
+
+    /** Processes anonymous visitors run (decision D100): their own switch, POST only. */
+    private static final PathPattern VISITOR_PROCESSES = PathPatternParser.defaultInstance.parse(
+        "/api/public/processes/**");
 
     private static final Set<HttpMethod> READ = Set.of(HttpMethod.GET, HttpMethod.HEAD);
 
@@ -88,7 +94,15 @@ public class PublicAccessWebFilter implements WebFilter {
         if (!properties.on()) {
             return problem(exchange, HttpStatus.NOT_FOUND, "Not found", null);
         }
-        if (!READ.contains(exchange.getRequest().getMethod()) && !counting(exchange)) {
+        if (VISITOR_PROCESSES.matches(exchange.getRequest().getPath().pathWithinApplication())) {
+            if (!properties.visitorProcessesOn()) {
+                return problem(exchange, HttpStatus.NOT_FOUND, "Not found", null);
+            }
+            if (!HttpMethod.POST.equals(exchange.getRequest().getMethod())) {
+                exchange.getResponse().getHeaders().setAllow(Set.of(HttpMethod.POST));
+                return problem(exchange, HttpStatus.METHOD_NOT_ALLOWED, "Visitor processes are run with POST", null);
+            }
+        } else if (!READ.contains(exchange.getRequest().getMethod()) && !counting(exchange)) {
             exchange.getResponse().getHeaders().setAllow(READ);
             return problem(exchange, HttpStatus.METHOD_NOT_ALLOWED, "Public resources are read-only", null);
         }

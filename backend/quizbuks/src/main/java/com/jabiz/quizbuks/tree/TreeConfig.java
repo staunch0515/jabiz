@@ -282,7 +282,7 @@ public class TreeConfig {
     @Bean
     StaticDictionary qbTreeLitSubjectDictionary() {
         return StaticDictionary.define(QbTrees.LIT_SUBJECT_DICTIONARY, d -> d
-            .item(QbTrees.USER, "en", "A Taker", "zh", "学者", "ja", "テイカー")
+            .item(QbTrees.USER, "en", "A Taker", "zh", "学者", "ja", "学者")
             .item(QbTrees.SPONSOR, "en", "A Sponsor", "zh", "发起方", "ja", "主催者"));
     }
 
@@ -297,7 +297,7 @@ public class TreeConfig {
     @Bean
     StaticDictionary qbTreeSubjectDictionary() {
         return StaticDictionary.define(QbTrees.SUBJECT_DICTIONARY, d -> d
-            .item(QbTrees.TAKER, "en", "Takers", "zh", "学者", "ja", "テイカー")
+            .item(QbTrees.TAKER, "en", "Takers", "zh", "学者", "ja", "学者")
             .item(QbTrees.SPONSOR, "en", "Sponsors", "zh", "发起方", "ja", "主催者"));
     }
 

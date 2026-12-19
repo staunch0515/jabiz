@@ -28,3 +28,18 @@ export const EntryFieldLabelsContext = createContext<EntryFieldLabels>('inside')
 export function useEntryFieldLabels(): EntryFieldLabels {
   return useContext(EntryFieldLabelsContext)
 }
+
+/**
+ * Whether a field's error line keeps its place while there is no error (phase 17zz63): `shown` (the default) adds the
+ * line when an error appears, pushing what is under the field down; `reserved` keeps one line under each field of the
+ * `above` labels, so that an error appearing or going moves nothing.
+ */
+export type EntryFieldMessages = 'shown' | 'reserved'
+
+/** Whether this entry page's fields keep their error line, set by `EntryLayout`. */
+export const EntryFieldMessagesContext = createContext<EntryFieldMessages>('shown')
+
+/** Whether the fields of the entry page this form is on keep their error line. */
+export function useEntryFieldMessages(): EntryFieldMessages {
+  return useContext(EntryFieldMessagesContext)
+}

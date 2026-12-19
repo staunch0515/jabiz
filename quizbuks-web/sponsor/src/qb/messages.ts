@@ -479,7 +479,7 @@ const ja: typeof en = {
     custom: 'カスタム項目',
     city: '都市',
     language: '使用言語',
-    tenure: 'テイカーになってからの期間',
+    tenure: '学者になってからの期間',
     passes: '合格した回数',
     platformAchievement: 'プラットフォームの実績',
     hereAnswered: 'いずれかのクイズに回答した',

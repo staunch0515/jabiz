@@ -72,8 +72,16 @@ export interface OidcCallbackProps {
   providers?: readonly OidcProvider[]
   /** "Try again": starts the same provider anew; `startProviderSignIn` of `@jabiz/client` by default. */
   start?: (providerId: string, returnTo: string) => Promise<void>
-  /** Mails a sign-in link to the address in use (㉟k); `requestEmailLink` of `@jabiz/client` by default. */
+  /**
+   * Mails a sign-in link to the address in use (㉟k); `requestEmailLink` of `@jabiz/client` by default. `returnTo` is
+   * the address from the site's root (`hrefOf` applied), as the server takes it.
+   */
   requestLink?: (email: string, returnTo: string) => Promise<void>
+  /**
+   * The address of a path of the front end, when its router keeps paths of its own under the entry's `app-path`
+   * (`/p/7` at `/portal/p/7`), as `SignInForm`'s: the mailed link's `to` must lie within the app-path (phase 17zz64).
+   */
+  hrefOf?: (path: string) => string
   /** Where "open your mailbox" leads once that link is sent; `mailboxUrl` by default, `false` for no such button. */
   mailbox?: false | ((email: string) => string | null)
 }
@@ -118,6 +126,7 @@ export function OidcCallback({
   start = startProviderSignIn,
   requestLink,
   mailbox,
+  hrefOf,
 }: OidcCallbackProps) {
   const { t, i18n } = useTranslation(AUTH_NAMESPACE)
   const session = useOptionalAuth()
@@ -133,6 +142,9 @@ export function OidcCallback({
   const { seconds: wait, hold, message: waitMessage } = useRetryWait(t('account.failed'))
   const [sendError, setSendError] = useState<string | null>(null)
   const started = useRef(false)
+  // The kept return path is taken once: a second send or try (after a refusal) goes to the same page, not home.
+  const kept = useRef<string | null>(null)
+  const returnPath = () => (kept.current ??= takeReturnPath(fallbackPath))
   const [params] = useState(() => new URLSearchParams(search ?? window.location.search))
   const state = params.get('state')
   const code = params.get('code')
@@ -242,12 +254,14 @@ export function OidcCallback({
       if (!email) return
       setSending(true)
       setSendError(null)
-      const returnTo = takeReturnPath(fallbackPath)
+      // The router's path stays the router's; the server takes only a path under the entry's app-path.
+      const path = returnPath()
+      const to = hrefOf ? hrefOf(path) : path
       try {
-        if (requestLink) await requestLink(email, returnTo)
+        if (requestLink) await requestLink(email, to)
         else {
           const locale = (languages as readonly string[]).includes(i18n.language) ? i18n.language : undefined
-          await requestEmailLink(email, { to: returnTo, locale })
+          await requestEmailLink(email, { to, locale })
         }
         setSent(email)
       } catch (e) {
@@ -295,7 +309,8 @@ export function OidcCallback({
     if (!providerId) return
     setRetrying(true)
     try {
-      await start(providerId, takeReturnPath(fallbackPath))
+      // Kept for this page again, as the first start kept it: the router's path (`onSignedIn` follows it).
+      await start(providerId, returnPath())
     } catch (e) {
       setFailed({ kind: 'refused', message: refusal(e, t('common.error')) })
       setRetrying(false)

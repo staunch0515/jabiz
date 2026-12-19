@@ -4,7 +4,7 @@ import { APP } from '../messages'
 /**
  * The staff texts (Q39; boards ㊱ ㊼ ㉝ of Q121e), part of the app's namespace `app`: the taker's staff code on the
  * account page and the shop they help at, the counter where they hand out the Sponsor's prizes, and what they handed
- * over. The one who answers is a Taker (学者 / テイカー), never a customer.
+ * over. The one who answers is a Taker (学者 / 学者), never a customer.
  */
 const en = {
   staff: {
@@ -161,20 +161,20 @@ const ja: typeof en = {
       tabsLabel: 'カウンター',
       tabs: { code: 'カウンターコード', look: '引き換えパス', pending: '確認待ち', today: '今日' },
       codeAlt: 'このカウンターで賞品を受け取る QR コード',
-      codeAsk: 'テイカーに「スキャン」でこのコードを読み取ってもらってください',
+      codeAsk: '学者に「スキャン」でこのコードを読み取ってもらってください',
       codeDirect: '読み取るとすぐに受け取りになります。あなたの確認は要りません。',
       codeRotates: 'コードは毎分自動で変わります。スクリーンショットは使えません。',
       qrFailed: 'コードを表示できませんでした。',
-      pendingIntro: '店内に印刷したコードを読み取ったテイカーが、あなたの確認を待っています',
-      pendingTaker: 'テイカー {{name}} · {{time}} に読み取り',
+      pendingIntro: '店内に印刷したコードを読み取った学者が、あなたの確認を待っています',
+      pendingTaker: '学者 {{name}} · {{time}} に読み取り',
       pendingLeft_one: 'あと {{count}} 分以内',
       pendingLeft_other: 'あと {{count}} 分以内',
       decline: '渡さない',
-      confirm: 'テイカーに渡した',
+      confirm: '学者に渡した',
       confirmed: '賞品を引き換えました。',
       declined: '受け取りを断りました。賞品はまだ受け取れます。',
       pendingNone: '確認する受け取りはありません',
-      pendingNoneText: 'テイカーが店内に印刷したコードを読み取ると、ここに表示されます。',
+      pendingNoneText: '学者が店内に印刷したコードを読み取ると、ここに表示されます。',
       todayTitle_one: '今日渡した賞品 {{count}} 件',
       todayTitle_other: '今日渡した賞品 {{count}} 件',
       todayNone: 'この期間に渡した賞品はありません',
@@ -182,7 +182,7 @@ const ja: typeof en = {
     },
     handled: {
       title: '渡した記録',
-      intro: '{{sponsor}} · カウンターでテイカーに渡した賞品',
+      intro: '{{sponsor}} · カウンターで学者に渡した賞品',
       count_one: '{{count}} 件',
       count_other: '{{count}} 件',
       value: '{{amount}}相当',
@@ -190,19 +190,19 @@ const ja: typeof en = {
       period: '期間',
       zone: '{{zone}}で計算',
       zoneNames: { Asia_Tokyo: '日本時間' },
-      taker: 'テイカー {{name}}',
+      taker: '学者 {{name}}',
       none: {
-        TODAY: '今日はまだテイカーに賞品を渡していません',
-        WEEK: 'この 7 日間はまだテイカーに賞品を渡していません',
-        MONTH: '今月はまだテイカーに賞品を渡していません',
-        ALL: 'まだテイカーに賞品を渡していません',
+        TODAY: '今日はまだ学者に賞品を渡していません',
+        WEEK: 'この 7 日間はまだ学者に賞品を渡していません',
+        MONTH: '今月はまだ学者に賞品を渡していません',
+        ALL: 'まだ学者に賞品を渡していません',
       },
       listLabel: '渡した賞品',
     },
     shops: {
       none: 'まだどのお店のスタッフでもありません',
       title: '手伝っているお店',
-      text: 'これらのお店では、テイカーの引き換えパスを読み取り、賞品を渡せます',
+      text: 'これらのお店では、学者の引き換えパスを読み取り、賞品を渡せます',
       today_one: '今日 {{count}} 件渡した',
       today_other: '今日 {{count}} 件渡した',
       openDesk: 'カウンターを開く',
