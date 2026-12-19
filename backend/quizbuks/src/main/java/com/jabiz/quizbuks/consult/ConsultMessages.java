@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.consult;
 
+import com.jabiz.quizbuks.content.QbTexts;
 import com.jabiz.quizbuks.content.ai.ConsultReply;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -38,9 +39,15 @@ public final class ConsultMessages {
         return new ConsultReply(ConsultReply.QUESTION, text, null, options, List.of(), List.of(), null, null, null);
     }
 
-    /** The opening question of a Sponsor's consultation in {@code language} (English for any other). */
+    /** The languages the opening is written in, each by itself: what {@link QbTexts} picks among. */
+    private static final Map<String, String> OPENING_LANGUAGES = Map.of("zh", "zh", "ja", "ja", "en", "en");
+
+    /**
+     * The opening question of a Sponsor's consultation in {@code language}: picked by the one rule ({@link QbTexts}),
+     * the platform's own text written in English first for any other language.
+     */
     public static ConsultReply sponsorOpening(String language) {
-        return SPONSOR_OPENING.getOrDefault(language, SPONSOR_OPENING.get("en"));
+        return SPONSOR_OPENING.get(QbTexts.in(OPENING_LANGUAGES, language, "en"));
     }
 
     public static String toJson(ConsultReply reply) {

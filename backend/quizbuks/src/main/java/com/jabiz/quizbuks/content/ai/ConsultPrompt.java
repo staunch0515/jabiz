@@ -78,7 +78,8 @@ public final class ConsultPrompt {
 
     /** The cases page's catalog in {@code language} (English for another); empty if the resource is missing. */
     public static String cases(String language) {
-        return CASES.getOrDefault(language, CASES.getOrDefault("en", ""));
+        // The one rule (QbTexts): the reader's language, else the cases' own English.
+        return java.util.Objects.requireNonNullElse(com.jabiz.quizbuks.content.QbTexts.in(CASES, language, "en"), "");
     }
 
     /** Read once when the class loads, never on the request path: {@link ConsultProcesses} loads it at start-up. */
