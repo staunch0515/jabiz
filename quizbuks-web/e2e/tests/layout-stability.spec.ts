@@ -16,22 +16,36 @@ import { sponsor } from './content'
 
 const LANGUAGE_NAMES = { zh: '中文', ja: '日本語', en: 'English' } as const
 
-/** The Sponsor's name in the dark strip on a phone is one line beside the language links. */
+/**
+ * The Sponsor's name in the dark strip on a phone is one line beside the language links: its text on one line, ending
+ * before the links begin, and the page no wider than the window (whatever the fonts: CI's Linux ones are wider).
+ */
 async function expectSponsorBrandOneLine(page: Page, language: string) {
+  const width = page.viewportSize()?.width
   const brand = page.locator('[data-slot=entry-panel] [data-slot=entry-brand]')
-  const lines = await brand.evaluate((element) => {
-    // The lines of its text (the mark beside it is not text).
-    const tops = new Set<number>()
+  const text = await brand.evaluate((element) => {
+    // The boxes of its text (the mark beside it is not text): their lines and right end.
+    const boxes: DOMRect[] = []
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.textContent?.trim()) continue
       const range = document.createRange()
       range.selectNodeContents(node)
-      for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.bottom / 4))
+      for (const rect of range.getClientRects()) if (rect.width > 0) boxes.push(rect)
     }
-    return tops.size
+    // Two boxes are on one line when their vertical middles are less than half a box's height apart.
+    const middles: number[] = []
+    for (const box of boxes) {
+      const middle = box.top + box.height / 2
+      if (!middles.some((m) => Math.abs(m - middle) < box.height / 2)) middles.push(middle)
+    }
+    return { lines: middles.length, right: Math.max(...boxes.map((box) => box.right)) }
   })
-  expect.soft(lines, `the Sponsor's name is one line in ${language} at ${page.viewportSize()?.width}px`).toBe(1)
+  expect.soft(text.lines, `the Sponsor's name is one line in ${language} at ${width}px`).toBe(1)
+  const links = await page.locator('[data-slot=entry-panel] [data-testid=entry-language]').boundingBox()
+  if (links) expect.soft(text.right, `the Sponsor's name ends before the language links in ${language} at ${width}px`).toBeLessThanOrEqual(links.x)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect.soft(overflow, `the page is no wider than the window in ${language} at ${width}px`).toBeLessThanOrEqual(0)
 }
 
 /** Switches the entry page's language with its own control (three links, or a select). */

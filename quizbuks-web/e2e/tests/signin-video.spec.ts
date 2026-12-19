@@ -66,7 +66,11 @@ test('㉞ ㉞g ㉞h ㉞i: the row, the video full screen, × and 回到登录 ba
 
   // Again, to its end (㉞i); 回到登录 back with the address.
   await row.click()
-  await page.getByTestId('video-stage-file').evaluate((element: HTMLVideoElement) => {
+  // The video opened anew: its length is known only once its metadata has loaded (NaN until then).
+  const file = page.getByTestId('video-stage-file')
+  await expect.poll(() => file.evaluate((element: HTMLVideoElement) => element.duration), { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  await file.evaluate((element: HTMLVideoElement) => {
     element.currentTime = Math.max(0, element.duration - 0.3)
   })
   const end = page.getByTestId('signin-video-end')
