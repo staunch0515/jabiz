@@ -21,7 +21,17 @@ export interface DrawnLines {
 
 /** The drawn lines of every element `locator` matches (visible ones only). */
 export async function drawnLines(locator: Locator): Promise<DrawnLines[]> {
-  return locator.evaluateAll((elements) => elements.filter((e) => (e as HTMLElement).offsetParent !== null || e.getClientRects().length > 0).map((element) => {
+  // Visible ones only: not hidden, and not the screen readers' (a box of 1 px, clipped), whose characters stand one a
+  // line without anybody seeing them.
+  return locator.evaluateAll((elements) => elements.filter((e) => {
+    const box = e.getBoundingClientRect()
+    if (box.width < 8 || box.height < 8) return false
+    for (let n: Element | null = e; n; n = n.parentElement) {
+      const style = getComputedStyle(n)
+      if (style.visibility === 'hidden' || style.display === 'none' || style.clipPath.startsWith('inset(50%') || style.clip.startsWith('rect(0')) return false
+    }
+    return true
+  }).map((element) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
     let text = ''
     const structure: number[] = []
