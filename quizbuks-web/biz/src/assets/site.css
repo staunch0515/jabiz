@@ -129,7 +129,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .t-deep .bul li > span:last-child { color: var(--b-deep-text); }
 
 /* ---------------------------------------------------------------- the header (B7) */
-.top { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(20, 32, 28, .06); }
+/* Its own class: a bare `.top` also took the pictures' `top` modifier, which made them sticky above the header. */
+.site-top { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(20, 32, 28, .06); }
 .bar { max-width: calc(var(--b-max) + 80px); margin: 0 auto; padding: 0 40px; height: 76px; display: flex; align-items: center; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--b-ink); font-size: 20px; font-weight: 800; white-space: nowrap; margin-right: 28px; }
 .mk { display: inline-block; flex: none; }
@@ -217,7 +218,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .cmp-cards .us dd { color: var(--b-ink); font-weight: 700; }
 @media (max-width: 767px) { .flow .fp { display: none; } .gift .gift-row b { font-size: 18px; } .gift .gift-row .b { width: 88px; } }
 .fpic { height: 220px; border-radius: 20px; background: var(--b-mint); overflow: hidden; display: flex; justify-content: center; align-items: flex-end; padding-top: 24px; }
-.fpic.top { align-items: flex-start; }
+.fpic.align-top { align-items: flex-start; }
 .fshot { width: 340px; height: 196px; overflow: hidden; border-radius: 12px 12px 0 0; box-shadow: var(--b-sh-float); flex: none; }
 .fshot > div { width: 620px; transform: scale(.55); transform-origin: 0 0; }
 .t-warm .fpic { background: #edf4f0; }
@@ -248,7 +249,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 
 /* ---------------------------------------------------------------- sponsors */
 .bpic { height: 260px; border-radius: 20px; background: var(--b-mint); overflow: hidden; display: flex; justify-content: center; align-items: flex-end; padding-top: 20px; }
-.bpic.top { align-items: flex-start; }
+.bpic.align-top { align-items: flex-start; }
 .bweb { width: 100%; height: 100%; position: relative; overflow: hidden; }
 .bweb-in { position: absolute; left: 16px; top: 0; zoom: .42; }
 .gift-half { max-width: 560px; }

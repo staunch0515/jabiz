@@ -37,7 +37,7 @@ function signInItems(c) {
 function header({ language, page, content: c, base }) {
   const current = sectionOf(page)
   const nav = NAV.map((key) => `<a class="nv" href="${pagePath(language, key, base)}"${key === current ? ' aria-current="page"' : ''}>${esc(c.nav[key])}</a>`).join('')
-  return `<header class="top" data-testid="site-header">
+  return `<header class="site-top" data-testid="site-header">
   <div class="bar">
     ${wordmark(pagePath(language, 'home', base), language)}
     <nav class="links" aria-label="${esc(c.navLabel)}">${nav}</nav>
