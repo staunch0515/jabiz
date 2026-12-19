@@ -43,7 +43,7 @@ describe('the three languages', () => {
 })
 
 describe('every page', () => {
-  it('has its language, absolute alternates, the head script, the AdSense tag and no inline script', () => {
+  it('has its language, absolute alternates, the head script, no AdSense tag and no inline script', () => {
     for (const language of LANGUAGES) {
       for (const page of PAGES) {
         const html = render(language, page)
@@ -51,7 +51,7 @@ describe('every page', () => {
         expect(html).toContain(`hreflang="x-default" href="${siteUrl}${pagePath('en', page, base)}"`)
         expect(html).toContain(`<link rel="canonical" href="${siteUrl}${pagePath(language, page, base)}" />`)
         expect(html).toContain(`<script src="${assets.js}"></script>`)
-        expect(html).toContain('<meta name="google-adsense-account" content="ca-pub-8399814237019515" />')
+        expect(html).not.toContain('google-adsense-account')
         // Scripts only from this origin (the CSP): the one inline block is JSON data, never run.
         expect(html.match(/<script(?![^>]*(src=|type="application\/json"))/g)).toBeNull()
         expect(html).not.toMatch(/ on[a-z]+="/)

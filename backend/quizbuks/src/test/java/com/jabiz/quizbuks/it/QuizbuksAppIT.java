@@ -112,36 +112,29 @@ class QuizbuksAppIT extends PostgresIntegrationTest {
 
     /**
      * Q19: the App frames the two video players it shows (YouTube without cookies, Vimeo); Q75: the sponsor console
-     * frames the same two (the material dialog's preview reads the video's duration from the player). Google AdSense in
-     * the App, the console and the business site: its loader and requests from Google's ad hosts, its frames, ad images
-     * from any https host. The administration keeps the platform's default. F-S15: the App and the console frame and
-     * play video links on any https address.
+     * frames the same two (the material dialog's preview reads the video's duration from the player). F-S15: the App
+     * and the console frame and play video links on any https address and show images from any https host (a YouTube
+     * video's own picture). Scripts and requests only from the origin: Google AdSense is gone (the requester,
+     * 2026-12-19), from the App, the console and the business site, which keeps the platform's default as the
+     * administration does.
      */
     @Test
-    void theAppFramesOnlyTheVideoPlayersAndGooglesAds() {
+    void theAppFramesOnlyTheVideoPlayersAndLoadsNoAds() {
         // The policy each SPA's responses carry (SpaFallbackFilter); the test has no built pages to fetch.
         java.util.Map<String, String> policies = web.spa().stream().collect(java.util.stream.Collectors.toMap(
             JabizWebProperties.Spa::path, JabizWebProperties.Spa::contentSecurityPolicy));
-        String adScripts = "https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net "
-            + "https://*.google.com https://*.google.co.jp https://*.gstatic.com https://*.adtrafficquality.google";
-        String adFrames = "https://*.doubleclick.net https://*.googlesyndication.com https://*.google.com "
-            + "https://*.adtrafficquality.google";
-        String adRequests = "https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com "
-            + "https://*.adtrafficquality.google";
-        String withAds = "default-src 'self'; script-src 'self' " + adScripts + "; img-src 'self' blob: data: https:; "
-            + "style-src 'self' 'unsafe-inline'; connect-src 'self' " + adRequests + "; frame-ancestors 'none'; "
-            + "base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'; frame-src ";
-        // F-S15: a video link may be on any https address: frames (the sites' players, other pages in a sandbox, the
-        // ads) and video files from any https address.
-        String anyVideo = "https:; media-src 'self' https:";
-        assertThat(policies.get("/taker")).isEqualTo(withAds + anyVideo);
-        assertThat(policies.get("/sponsor")).isEqualTo(withAds + anyVideo);
-        assertThat(policies.get("/biz")).isEqualTo(withAds + adFrames);
+        String anyVideo = "default-src 'self'; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; "
+            + "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; "
+            + "manifest-src 'self'; frame-src https:; media-src 'self' https:";
+        assertThat(policies.get("/taker")).isEqualTo(anyVideo);
+        assertThat(policies.get("/sponsor")).isEqualTo(anyVideo);
+        assertThat(policies.get("/biz")).isEqualTo(JabizWebProperties.DEFAULT_CONTENT_SECURITY_POLICY);
         assertThat(policies.get("/admin")).isEqualTo(JabizWebProperties.DEFAULT_CONTENT_SECURITY_POLICY);
-        // Never scripts other than the origin's and Google's ad hosts, never framed.
+        // Never scripts or requests other than the origin's, never framed, no ad host anywhere.
         for (String path : java.util.List.of("/taker", "/sponsor", "/biz")) {
-            assertThat(policies.get(path)).doesNotContain("'unsafe-eval'").contains("frame-ancestors 'none'")
-                .doesNotContain("script-src 'self' 'unsafe-inline'");
+            assertThat(policies.get(path)).doesNotContain("script-src").doesNotContain("connect-src")
+                .contains("frame-ancestors 'none'").doesNotContain("googlesyndication").doesNotContain("doubleclick")
+                .doesNotContain("adtrafficquality").doesNotContain("google.com");
         }
     }
 
@@ -154,7 +147,7 @@ class QuizbuksAppIT extends PostgresIntegrationTest {
         for (String path : java.util.List.of("/taker/", "/taker/p/1", "/sponsor/")) {
             client.get().uri(path).exchange().expectHeader().value("Content-Security-Policy",
                 policy -> assertThat(policy).contains("frame-src https:; media-src 'self' https:")
-                    .contains("script-src 'self' https://pagead2").contains("frame-ancestors 'none'"));
+                    .doesNotContain("script-src").contains("frame-ancestors 'none'"));
         }
         for (String path : java.util.List.of("/biz/", "/admin/")) {
             client.get().uri(path).exchange().expectHeader().value("Content-Security-Policy",
