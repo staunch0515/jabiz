@@ -95,6 +95,8 @@ public final class QbRoles {
         QbPermissions.ADMIN_HELP,
         // F-C10c: what the help did not solve (the controller, 2026-11-09: content administrators only).
         QbPermissions.ADMIN_HELP_GAPS,
+        // The AI consultations (board B12; the requester, 2026-12-18), read only.
+        QbPermissions.AI_CONSULT_READ,
         // F-M3: every Sponsor's company verification, and withdrawing one.
         QbPermissions.ADMIN_VERIFICATION_READ, QbPermissions.VERIFICATION_REVOKE);
 
@@ -259,6 +261,8 @@ public final class QbRoles {
             QbPermissions.TREE_EDIT,
             // F-C10: the AI help.
             QbPermissions.HELP_USE,
+            // The AI consultation (board SAI; the requester, 2026-12-18).
+            QbPermissions.AI_CONSULT_USE,
             // F-M3: their own company verification.
             QbPermissions.SPONSOR_VERIFICATION));
         add(SHOPIFY_SHOP, labels("Shopify shop staff", "Shopify 店铺员工", "Shopify ストアのスタッフ"), false,

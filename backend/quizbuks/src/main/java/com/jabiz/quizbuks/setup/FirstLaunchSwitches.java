@@ -90,6 +90,10 @@ public final class FirstLaunchSwitches {
         active(QbParams.AI_ENABLED, "ai", true,
             "AI quiz generation and translation are open at the launch, the AI notice published by the same run "
                 + "(the requester, 2026-12-16)"),
+        // The AI consultation (the requester, 2026-12-18): on at the launch with the AI itself; each answer is charged
+        // to the Sponsor's AI credit and needs the AI granted (Q125), so it moves no money the AI fee does not.
+        active(QbParams.AI_CONSULT_ENABLED, "ai", true,
+            "the AI consultation is open at the launch with AI quiz generation (the requester, 2026-12-18)"),
         active(QbParams.FEE_MONTHLY, "fees", "0", null),
         active(QbParams.CREATOR_FEE_RATE, "fees", "0", null),
         active(QbParams.TRANSFER_FEE_RATE, "fees", "0", null),
@@ -174,6 +178,8 @@ public final class FirstLaunchSwitches {
         QbParams.AI_ENABLED, List.of(QbParams.AI_MODEL, QbParams.AI_EFFORT, QbParams.AI_SPONSOR_DAILY_JOBS,
             QbParams.AI_SPONSOR_MONTHLY_TOKENS, QbParams.AI_GLOBAL_MONTHLY_TOKENS, QbParams.AI_EXPIRE_DAYS,
             QbParams.AI_PRICE_INPUT, QbParams.AI_PRICE_OUTPUT),
+        // The consultation reads the AI's own settings (listed under the AI's switch) and its ordinary answer count.
+        QbParams.AI_CONSULT_ENABLED, List.of(),
         // Winding up an erased sponsor's account reads nothing more of its own.
         QbParams.ERASURE_CLOSE_ENABLED, List.of());
 

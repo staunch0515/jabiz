@@ -152,6 +152,8 @@ jabiz:
       "[QB_AI_PUBLICATION_TRANSLATE_REQUEST]": { per-user: 5, period: 1m }
       "[QB_AI_PUBLICATION_TEXTS_ACCEPT]": { per-user: 30, period: 1m }
       "[QB_AI_SKILL_TRANSLATE_REQUEST]": { per-user: 5, period: 1m }
+      # The AI consultation (board SAI): one answer at a time per consultation; a few rounds a minute at most.
+      "[QB_AI_CONSULT_ASK]": { per-user: 6, period: 1m }
       "[QB_AI_SKILL_TRANSLATE_ACCEPT]": { per-user: 30, period: 1m }
       "[QB_AI_TRANSLATION_CHECK_REQUEST]": { per-user: 5, period: 1m }
       # F-C7: drafting from a website reads up to ten pages (the daily and monthly counts are parameters, under the lock).

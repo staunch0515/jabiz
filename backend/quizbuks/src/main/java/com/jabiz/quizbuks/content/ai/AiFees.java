@@ -57,9 +57,12 @@ final class AiFees {
      */
     static final int MAX_OPEN = 2_000;
 
-    /** The kinds charged to the sponsor (plan §3): questions, translations and the website's draft. */
+    /**
+     * The kinds charged to the sponsor (plan §3): questions, translations, the website's draft and the answers of an AI
+     * consultation (board SAI: "按 AI 额度扣").
+     */
     static final Set<String> CHARGED_KINDS = Set.of(QbAi.KIND_QUESTIONS, QbAi.KIND_TRANSLATION,
-        QbAi.KIND_PUBLICATION_TEXTS, QbAi.KIND_SITE_PROFILE, QbAi.KIND_SKILL_TEXTS);
+        QbAi.KIND_PUBLICATION_TEXTS, QbAi.KIND_SITE_PROFILE, QbAi.KIND_SKILL_TEXTS, QbAi.KIND_CONSULT);
 
     /** The searches one attempt of a website's draft may make: none (it reads the pages it is given, plan §3). */
     static final long SITE_SEARCHES = 0;

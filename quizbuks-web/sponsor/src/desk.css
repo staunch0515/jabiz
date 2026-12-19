@@ -91,6 +91,13 @@
   --qb-desk-tip-active-bg: #eaf3f1;
   --qb-desk-tip: #14201c;
   --qb-desk-tip-foreground: #ffffff;
+  /* SAI (AI 咨询): the chosen option row (#14201c on #eaf3f1), the AI's sparkle (#0f6b5c on #e0efe9) and the warm card
+     and chip of "credit low" and "AI busy" (#5a2a00 on #fbe9d6, 9.9:1). */
+  --qb-desk-choice: #eaf3f1;
+  --qb-desk-ai: #e0efe9;
+  --qb-desk-ai-foreground: #0f6b5c;
+  --qb-desk-caution: #fbe9d6;
+  --qb-desk-caution-foreground: #5a2a00;
 }
 
 .dark {
@@ -159,6 +166,11 @@
   --qb-desk-tip-active-bg: #1d3a33;
   --qb-desk-tip: #eef3f1;
   --qb-desk-tip-foreground: #14201c;
+  --qb-desk-choice: #1d3a33;
+  --qb-desk-ai: #1d3a33;
+  --qb-desk-ai-foreground: #5fc7b2;
+  --qb-desk-caution: #3a2412;
+  --qb-desk-caution-foreground: #f8d3ad;
 }
 
 /* S0i (8199): an ⓘ on a dark bar (the preview's head) takes the dark set in both appearances. */
@@ -211,6 +223,11 @@
   --color-qb-desk-tip-active-bg: var(--qb-desk-tip-active-bg);
   --color-qb-desk-tip: var(--qb-desk-tip);
   --color-qb-desk-tip-foreground: var(--qb-desk-tip-foreground);
+  --color-qb-desk-choice: var(--qb-desk-choice);
+  --color-qb-desk-ai: var(--qb-desk-ai);
+  --color-qb-desk-ai-foreground: var(--qb-desk-ai-foreground);
+  --color-qb-desk-caution: var(--qb-desk-caution);
+  --color-qb-desk-caution-foreground: var(--qb-desk-caution-foreground);
 }
 
 /*
@@ -372,4 +389,17 @@ body [data-slot='description-list'] > [data-slot='description-item'] > dt {
 :is([data-slot='dropdown-menu-content'], [data-slot='popover-content'], [data-slot='select-content']) {
   border-radius: 0.875rem;
   box-shadow: 0 16px 40px var(--qb-desk-menu-shadow);
+}
+
+/*
+ * Board SAI: on a wide screen the AI consultation's drawer and the dimming behind it start under the page's header,
+ * which stays in view (its 「AI 咨询」 shown as chosen); on a phone the drawer is the whole screen (SAI-m). The Sheet draws
+ * its own overlay just before the content, so the overlay is found as the content's previous sibling.
+ */
+[data-slot='sheet-content'][data-consult='under-header'] {
+  top: var(--qb-sticky-top, 0px);
+  height: auto;
+}
+[data-slot='sheet-overlay']:has(+ [data-slot='sheet-content'][data-consult='under-header']) {
+  top: var(--qb-sticky-top, 0px);
 }

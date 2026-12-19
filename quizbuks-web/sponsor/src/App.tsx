@@ -31,6 +31,7 @@ import { BECOME_SPONSOR_PATH, SponsorGatePage } from './apply/GatePage'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
 import { BecomingSteps, EntryPages, EntryWordmark, useEntryIntro } from './entry/EntryFrame'
 import { HelpCentre, PublicHeader } from './help/HelpCentre'
+import { ConsultEntry } from './consult/ConsultDrawer'
 import { HelpPanel } from './help/HelpPanel'
 import { LEGAL } from './qb/ids'
 import { legalKindOf, type LegalKind } from './qb/legal'
@@ -161,7 +162,11 @@ function SignedIn({ path }: { path: string }) {
     <SponsorShell path={path} state={state}
       sponsorName={sponsor.data?.company} displayName={displayName}
       onSignOut={() => void signOut().then(toSignIn)}
-      tools={<HelpPanel path={path} search={search} helpPath={HELP} legal={LINKED} />}>
+      tools={<>
+        {/* Board SAI: "AI 咨询" between "＋ 新建" and "?". */}
+        <ConsultEntry sponsorName={sponsor.data?.company} />
+        <HelpPanel path={path} search={search} helpPath={HELP} legal={LINKED} />
+      </>}>
       <div className="flex flex-col gap-4">
         <OfflineBanner />
         {/* Signed in unverified (Q40): every write waits for the address, so say so and offer the mail again. */}

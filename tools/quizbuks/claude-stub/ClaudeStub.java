@@ -34,6 +34,8 @@ import java.util.regex.Pattern;
  *   <li>an AI help question (F-C10, {@code <help_question>}) is answered from the help's materials sent with it
  *       ({@code <help_materials>}): when a FAQ heading ({@code ### ...}) is the question itself, its answer with the
  *       site's paths in it as the links (else the FAQ's page); otherwise "not sure", without links;</li>
+ *   <li>an AI consultation's answer ({@code <consult_answer>}) gets a question with its options (another each answer), or the plan once
+ *       the request says {@code must_plan: true};</li>
  *   <li>a quiz whose title contains {@code [refuse]} is declined ({@code stop_reason: refusal}), one with
  *       {@code [busy]} is answered 529 (overloaded), so that the console's failure texts can be seen.</li>
  * </ul>
@@ -92,6 +94,10 @@ public final class ClaudeStub {
                 send(exchange, 200, message(model, "end_turn", siteDraft(unescaped(body)), in, 3000));
                 return;
             }
+            if (body.contains("<consult_answer>")) {
+                send(exchange, 200, message(model, "end_turn", consultReply(body), in, 200));
+                return;
+            }
             if (body.contains("<help_question>")) {
                 send(exchange, 200, message(model, "end_turn", helpAnswer(unescaped(body)), in, 120));
                 return;
@@ -137,6 +143,57 @@ public final class ClaudeStub {
             String text = "{\"questions\":[" + String.join(",", questions) + "]}";
             send(exchange, 200, message(model, "end_turn", text, in, 200L * count));
         }
+    }
+
+    /**
+     * The AI consultation's turn (boards SAI, B11): a question with three options, or the plan once the request says
+     * the round's last answer has come ({@code must_plan: true}); in Chinese when asked for Chinese, else English.
+     */
+    private static final Pattern CONSULT_LEFT = Pattern.compile("Answers left after this one: (\\d+)");
+    /** The consultation's questions by the answers left after this one (the question first, then its options). */
+    private static final String[][] CONSULT_QUESTIONS_ZH = {
+        {"还有什么想补充的吗？", "没有了", "还有一点"},
+        {"想在什么时候之前看到效果？", "下个月", "这个月", "不急，慢慢来"},
+        {"奖励想用哪一种？", "到店兑换", "电子奖品", "还没想好"},
+        {"想让哪些人来答？", "店附近的人", "老客", "所有人"},
+        {"卖的是什么？", "茶叶", "茶具", "茶饮"},
+    };
+    private static final String[][] CONSULT_QUESTIONS_EN = {
+        {"Anything else to add?", "Nothing else", "One more thing"},
+        {"By when?", "Next month", "This month", "No hurry"},
+        {"Which reward would you use?", "Redeem in the shop", "A digital prize", "Not sure yet"},
+        {"Who should answer?", "People near the shop", "Regulars", "Everyone"},
+        {"What do you sell?", "Tea", "Teaware", "Tea drinks"},
+    };
+
+    static String consultReply(String body) {
+        boolean chinese = body.contains("Answer in: Simplified Chinese");
+        if (body.contains("must_plan: true")) {
+            return chinese
+                ? "{\"kind\":\"PLAN\",\"text\":\"看了你现在的数据，方案在这里：\",\"not_available\":\"\",\"options\":[],"
+                    + "\"cases\":[\"等待的时间\",\"难懂的好产品\",\"体验树与路径\"],\"steps\":["
+                    + "{\"area\":\"PUBLICATION\",\"text\":\"开下一期，下个月 1 日开始；奖励照旧到店兑换。\"},"
+                    + "{\"area\":\"QUIZ\",\"text\":\"把新品做成一份：一段视频加 3 题。\"},"
+                    + "{\"area\":\"SKILLS\",\"text\":\"挂到已有的图上，只对点亮第一层的人开放。\"},"
+                    + "{\"area\":\"AUDIENCE\",\"text\":\"店附近的地区。\"}],"
+                    + "\"industry\":\"茶叶\",\"pain\":\"来店的人少\",\"summary\":\"想让更多人来店里；给了到店的方案。\"}"
+                : "{\"kind\":\"PLAN\",\"text\":\"Here is the plan:\",\"not_available\":\"\",\"options\":[],"
+                    + "\"cases\":[\"Waiting time\"],\"steps\":[{\"area\":\"PUBLICATION\",\"text\":\"Run the next round.\"},"
+                    + "{\"area\":\"QUIZ\",\"text\":\"A video and 3 questions.\"}],"
+                    + "\"industry\":\"Tea\",\"pain\":\"Few visitors\",\"summary\":\"Wants more visitors.\"}";
+        }
+        // A different question for each answer still to come (as the AI would, from the conversation): the first of
+        // each question's options is what the e2e answers.
+        Matcher left = CONSULT_LEFT.matcher(body);
+        int index = left.find() ? Math.floorMod(Integer.parseInt(left.group(1)), CONSULT_QUESTIONS_ZH.length) : 0;
+        String[] question = (chinese ? CONSULT_QUESTIONS_ZH : CONSULT_QUESTIONS_EN)[index];
+        StringBuilder options = new StringBuilder();
+        for (int i = 1; i < question.length; i++) {
+            options.append(i > 1 ? "," : "").append('"').append(question[i]).append('"');
+        }
+        return "{\"kind\":\"QUESTION\",\"text\":\"" + question[0] + "\",\"not_available\":\"\",\"options\":["
+            + options + "],\"cases\":[],\"steps\":[],\"industry\":\"" + (chinese ? "茶叶" : "Tea")
+            + "\",\"pain\":\"\",\"summary\":\"\"}";
     }
 
     /** A site path in a help answer: the Takers' or the Sponsors' pages. */
