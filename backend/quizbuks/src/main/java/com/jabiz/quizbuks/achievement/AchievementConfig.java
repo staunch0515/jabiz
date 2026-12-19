@@ -152,7 +152,7 @@ public class AchievementConfig {
     @Bean
     StaticDictionary qbAchievementSourceDictionary() {
         return StaticDictionary.define(QbAchievements.SOURCE_DICTIONARY, d -> d
-            .item(QbAchievements.NODE, "en", "A node lit", "zh", "点亮技能点", "ja", "スキルポイントの点灯")
+            .item(QbAchievements.NODE, "en", "A node lit", "zh", "点亮技能点", "ja", "スキルポイントの解放")
             .item(QbAchievements.RECORD, "en", "The answers", "zh", "答题记录", "ja", "回答の記録"));
     }
 
@@ -260,7 +260,7 @@ public class AchievementConfig {
     @Bean
     StaticDictionary qbAchievementRevocationKindDictionary() {
         return StaticDictionary.define(QbAchievements.REVOCATION_KIND_DICTIONARY, d -> d
-            .item(QbAchievements.LIT, "en", "With its lit node", "zh", "随点亮撤销", "ja", "点灯の取り消しに伴う")
+            .item(QbAchievements.LIT, "en", "With its lit node", "zh", "随点亮撤销", "ja", "解放の取り消しに伴う")
             .item(QbAchievements.MANUAL, "en", "By hand", "zh", "人工撤销", "ja", "手動の取り消し"));
     }
 

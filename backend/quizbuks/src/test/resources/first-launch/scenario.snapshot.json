@@ -427,7 +427,7 @@
       "digitalSendDays" : null,
       "referral" : null,
       "languages" : "zh,ja,en",
-      "translations" : "{\"en\":{\"introLead\":\"Watch the video and answer these questions to light \\\"Can refer friends\\\": the links you share then carry your name, and you may earn a referral reward when a fr…\",\"name\":\"How to refer friends\",\"quizTitle\":\"How to refer friends\"},\"ja\":{\"introLead\":\"動画を見てこの問題に答えると「紹介できる」が点灯します。共有する紹介リンクにあなたが記録され、友だちが合格すると紹介報酬を受け取れることがあります。\",\"name\":\"友だちを紹介するには\",\"quizTitle\":\"友だちを紹介するには\"}}",
+      "translations" : "{\"en\":{\"introLead\":\"Watch the video and answer these questions to light \\\"Can refer friends\\\": the links you share then carry your name, and you may earn a referral reward when a fr…\",\"name\":\"How to refer friends\",\"quizTitle\":\"How to refer friends\"},\"ja\":{\"introLead\":\"動画を見てこの問題に答えると「紹介できる」が解放されます。共有する紹介リンクにあなたが記録され、友だちが合格すると紹介報酬を受け取れることがあります。\",\"name\":\"友だちを紹介するには\",\"quizTitle\":\"友だちを紹介するには\"}}",
       "wentOnAt" : "2026-01-31T09:00:00Z",
       "operatorId" : "#uuid:20",
       "endedAt" : null,

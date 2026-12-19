@@ -266,7 +266,7 @@ public class InboxConfig {
             .item(QbInbox.OPERATOR_CHANGED, "en", "Your operator changed", "zh", "你的运营商已变更", "ja",
                 "運営パートナーの変更")
             .item(QbInbox.TREE_LIT_REVOKED, "en", "A lit node was revoked", "zh", "点亮的节点被撤销", "ja",
-                "点灯の取り消し")
+                "解放の取り消し")
             .item(QbInbox.ACHIEVEMENT_REVOKED, "en", "An achievement was revoked", "zh", "成就被撤销", "ja",
                 "実績の取り消し")
             .item(QbInbox.ACHIEVEMENT_REAWARD_DONE, "en", "Judged by the new rule", "zh", "已按新规则判断", "ja",
