@@ -100,7 +100,9 @@ main { flex: 1; display: flex; align-items: center; justify-content: center; pad
 .mark svg { width: 100%; height: 100%; display: block; }
 h1 { font-size: 1.5rem; line-height: 1.3; font-weight: 800; margin: 0 0 .5rem; }
 .eta { font-size: .9375rem; margin: 0 0 .25rem; }
-html:not([data-until]) .eta { display: none; }
+/* Its line is kept while no time is known (需求方 2026-12-19): the page does not move when the time comes. */
+.eta { min-height: 1.65em; }
+html:not([data-until]) .eta { visibility: hidden; }
 .lead { color: var(--muted); font-size: .9375rem; margin: 0 0 1.75rem; }
 .copy button {
   font: inherit; font-size: .9375rem; font-weight: 700; color: var(--fg); background: transparent;

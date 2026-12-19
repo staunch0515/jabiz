@@ -351,7 +351,7 @@ const ja: typeof en = {
       text: 'テキスト',
       usage: '用途',
       usageHint: 'どこで選べるか、何文字まで書けるかが決まります。',
-      prizeMethod: 'テイカーが賞品を受け取る方法',
+      prizeMethod: '学者が賞品を受け取る方法',
       prizeDescription: '賞品の内容と受け取り方',
       digitalDelivery: 'デジタル賞品の渡し方',
       digitalSendDays: '送付期限（日）',

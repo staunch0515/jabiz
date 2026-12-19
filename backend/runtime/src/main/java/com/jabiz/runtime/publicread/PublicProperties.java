@@ -18,11 +18,12 @@ import java.time.Duration;
  * @param fileDecisionEntries most decisions remembered (least recently used dropped first)
  * @param rateLimit           per-client throttling
  * @param counters            public counters (section 10; decision D65)
+ * @param visitorProcesses    processes anonymous visitors run (section 11; decision D100)
  */
 @ConfigurationProperties("jabiz.public")
 public record PublicProperties(Boolean enabled, Duration maxTimeout, Integer maxLimit, Integer defaultCacheSeconds,
     Integer fileCacheSeconds, Duration fileDecisionTtl, Integer fileDecisionEntries, RateLimit rateLimit,
-    Counters counters) {
+    Counters counters, VisitorProcesses visitorProcesses) {
 
     public PublicProperties {
         enabled = enabled != null && enabled;
@@ -34,6 +35,12 @@ public record PublicProperties(Boolean enabled, Duration maxTimeout, Integer max
         fileDecisionEntries = fileDecisionEntries == null ? 10_000 : fileDecisionEntries;
         rateLimit = rateLimit == null ? new RateLimit(null, null) : rateLimit;
         counters = counters == null ? new Counters(null, null, null) : counters;
+        visitorProcesses = visitorProcesses == null ? new VisitorProcesses(null, null) : visitorProcesses;
+    }
+
+    /** Whether anonymous visitors may run {@code publicVisitor()} processes: both switches on (decision D100). */
+    public boolean visitorProcessesOn() {
+        return enabled && visitorProcesses.enabled();
     }
 
     /** Whether public reads are served at all. */
@@ -67,6 +74,17 @@ public record PublicProperties(Boolean enabled, Duration maxTimeout, Integer max
             flushInterval = flushInterval == null ? Duration.ofSeconds(10) : flushInterval;
             maxVisitors = maxVisitors == null ? 200_000 : maxVisitors;
             maxPending = maxPending == null ? 50_000 : maxPending;
+        }
+    }
+
+    /**
+     * @param enabled     its own switch, off by default: public reads alone open no anonymous writes (decision D100)
+     * @param maxBodySize the largest request body a visitor may send, in bytes (default 16 KiB; 413 beyond)
+     */
+    public record VisitorProcesses(Boolean enabled, Integer maxBodySize) {
+        public VisitorProcesses {
+            enabled = enabled != null && enabled;
+            maxBodySize = maxBodySize == null ? 16 * 1024 : maxBodySize;
         }
     }
 }

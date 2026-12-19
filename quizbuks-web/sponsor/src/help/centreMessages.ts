@@ -59,7 +59,7 @@ const ja: Texts = {
     placeholder: '質問を探す（例：クドス不足）',
     groups: {
       START: 'はじめる前に', QUIZZES: 'クイズ', PUBLISH: '公開', SKILLS: 'スキルと実績',
-      TAKERS: 'テイカーと賞品', MONEY: '資金', COMPANY: '主催者情報', TERMS: '規約とポリシー',
+      TAKERS: '学者と賞品', MONEY: '資金', COMPANY: '主催者情報', TERMS: '規約とポリシー',
     },
     version: '第 {{n}} 版 · {{date}}から',
     upcoming: '第 {{n}} 版 {{date}}から',

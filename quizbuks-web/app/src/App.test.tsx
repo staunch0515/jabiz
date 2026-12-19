@@ -712,6 +712,8 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     expect(from).toHaveTextContent('登录后就能参加')
     expect(screen.getByTestId('signin-from-title')).toHaveTextContent('一片叶子背后的山')
     expect(screen.getByTestId('signin-from-sponsor')).toHaveTextContent('云岭茶舍（样板）')
+    // A quiz without a cover: the still block (⑦c rule 7), not the grey of something loading.
+    expect(from.querySelector('[data-testid="cover-blank"]')).not.toBeNull()
     expect(from).toHaveTextContent('登录完回到这个知识问答。')
     expect(screen.queryByTestId('signin-slogan')).toBeNull()
     expect(screen.queryByTestId('continue-hint')).toBeNull()
