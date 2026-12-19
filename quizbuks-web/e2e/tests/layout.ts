@@ -119,3 +119,28 @@ export const LAYOUT_WIDTHS = [
   { name: 'phone', viewport: { width: 390, height: 844 } },
   { name: 'desktop', viewport: { width: 1280, height: 800 } },
 ] as const
+
+/**
+ * The blocks the entry page's dark column shows, top to bottom (its visible children, by their slot or testid and
+ * text): two tabs of one page show the same column, not merely blocks in the same places (需求方 2026-12-20).
+ */
+export async function visiblePanelBlocks(page: Page): Promise<string[]> {
+  return page.locator('[data-slot=entry-panel]').evaluate((panel) => {
+    const blocks: string[] = []
+    const visit = (element: Element) => {
+      for (const child of Array.from(element.children)) {
+        const style = getComputedStyle(child)
+        if (style.display === 'none' || style.visibility === 'hidden') continue
+        const name = child.getAttribute('data-slot') ?? child.getAttribute('data-testid')
+        // The column's own wrappers have no name: their children are its blocks.
+        if (!name) {
+          visit(child)
+          continue
+        }
+        blocks.push(`${name}: ${(child.textContent ?? '').replace(/\s+/g, ' ').trim()}`)
+      }
+    }
+    visit(panel)
+    return blocks
+  })
+}

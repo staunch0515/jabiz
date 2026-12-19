@@ -1,7 +1,6 @@
 import { AuthProvider, useAuth, type SignInStep } from '@jabiz/client'
 import {
   AppearanceProvider,
-  EntryLayoutProvider,
   EnvironmentBadge,
   MAIL_LINK_PAGES,
   MailLinkPage,
@@ -29,7 +28,7 @@ import { useMySponsor } from './profile/api'
 import { APPLY_PATH, ApplyPage } from './apply/ApplyPage'
 import { BECOME_SPONSOR_PATH, SponsorGatePage } from './apply/GatePage'
 import { ConsentGate, LegalLink, newQbQueryClient } from './qb/ConsentGate'
-import { BecomingSteps, EntryPages, EntryWordmark, useEntryIntro } from './entry/EntryFrame'
+import { EntryPages, EntryWordmark } from './entry/EntryFrame'
 import { HelpCentre, PublicHeader } from './help/HelpCentre'
 import { ConsultEntry } from './consult/ConsultDrawer'
 import { HelpPanel } from './help/HelpPanel'
@@ -208,38 +207,35 @@ function PublicPage({ page, path }: { page: ReactNode; path: string }) {
 }
 
 /**
- * S1b: signing up, with the four steps of becoming a Sponsor in the column (this page's own intro) and the line on the
- * terms at the card's foot. The form, then "look in your mailbox"; the console signs unverified sponsors in (Q40), but
+ * S1b: signing up, with the line on the terms at the card's foot (the four steps of becoming a Sponsor are in the
+ * column of every entry page, EntryPages). The form, then "look in your mailbox"; the console signs unverified sponsors in (Q40), but
  * applying waits for the verification. Google, Facebook and LINE open an account at their first sign-in, so they are
  * offered here too. The sponsors' terms are accepted with the application (Q7b).
  */
 function SignUpPage() {
   const { t } = useTranslation(SPONSOR)
-  const intro = useEntryIntro()
   useEffect(() => () => {
     justSignedUp = false
   }, [])
   return (
-    <EntryLayoutProvider intro={{ ...intro, aside: <BecomingSteps /> }}>
-      <SignUpForm {...navigation} brand={<EntryWordmark />} signInPath="/login" signUpPath="/signup" tabs
-        oidc={{ returnTo: '/', layout: 'buttons' }}
-        // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
-        // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
-        // S-1 (platform D89): signed in right after the 202, so this tab has the session that the mailed link, opened
-        // in a new tab, takes over: ② verified and signed in, without a password. The card stays (justSignedUp).
-        signInAfter onSubmitted={() => {
-          justSignedUp = true
-        }}
-        lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
-        emailHint={t('public.signUpEmailHint')} passwordRule passwordLabel="password" sentActions="buttons"
-        // S1b ③ (platform 17zz54): the name is needed, and an empty password asks for "密码", not a new one.
-        nameRequired
-        // S1b: the line under the button left-aligned at 13 px (the platform centres its note).
-        note={<span className="block text-left text-[0.8125rem]" data-testid="signup-terms">
-          {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}
-          <LegalLink kind="PRIVACY" />{t('public.signUpTermsAfter')}
-        </span>} />
-    </EntryLayoutProvider>
+    <SignUpForm {...navigation} brand={<EntryWordmark />} signInPath="/login" signUpPath="/signup" tabs
+      oidc={{ returnTo: '/', layout: 'buttons' }}
+      // S1b: the providers first, then the name, the address and one password with the entry's rule; the mails
+      // are in the page's language, asked of nobody. S2 ①: the mailed card with its two buttons.
+      // S-1 (platform D89): signed in right after the 202, so this tab has the session that the mailed link, opened
+      // in a new tab, takes over: ② verified and signed in, without a password. The card stays (justSignedUp).
+      signInAfter onSubmitted={() => {
+        justSignedUp = true
+      }}
+      lead={t('public.signUpLead')} providersFirst nameFirst confirmPassword={false} mailLanguage={false}
+      emailHint={t('public.signUpEmailHint')} passwordRule passwordLabel="password" sentActions="buttons"
+      // S1b ③ (platform 17zz54): the name is needed, and an empty password asks for "密码", not a new one.
+      nameRequired
+      // S1b: the line under the button left-aligned at 13 px (the platform centres its note).
+      note={<span className="block text-left text-[0.8125rem]" data-testid="signup-terms">
+        {t('public.signUpTermsBefore')}<LegalLink kind="TERMS_SPONSOR" />{t('public.signUpTermsAnd')}
+        <LegalLink kind="PRIVACY" />{t('public.signUpTermsAfter')}
+      </span>} />
   )
 }
 
