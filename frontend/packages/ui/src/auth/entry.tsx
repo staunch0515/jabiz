@@ -354,7 +354,8 @@ export function EntryLayout(props: EntryLayoutProps) {
                 )}
               </div>
             )}
-            {other && <div className="hidden opacity-90 lg:block">{other}</div>}
+            {/* At the column's foot (17zz63): what sign-up adds under the points does not move it. */}
+            {other && <div data-slot="entry-panel-other" className="hidden opacity-90 lg:mt-auto lg:block">{other}</div>}
           </section>
           <div data-slot="entry-side"
             // One screen high on a wide screen (17zz63): the card's area scrolls and the footer stays at the column's foot,
