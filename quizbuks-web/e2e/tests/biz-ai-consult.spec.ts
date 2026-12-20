@@ -50,7 +50,8 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
     await expect(card).toContainText('还可以回答 5 次 · 免费')
     await expect(card).toContainText('不用注册。')
     await expect(card.getByRole('link', { name: 'AI 使用说明' })).toHaveAttribute('href', '/biz/zh/legal/ai/')
-    await expect(page.locator('[data-ai-launch]')).toBeVisible()
+    // The launcher steps aside while a link or button is in its corner (the hero's CTA may be there at the top).
+    await expect(page.locator('[data-ai-launch]')).toBeAttached()
     await card.scrollIntoViewIfNeeded()
     await shot(page, `Ai-home-${width}`)
     await expectAccessible(page, `biz AI home ${width}px`)
@@ -106,6 +107,8 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
 
     // The round is kept: another page reads it again; × closes and gives the focus back.
     await page.goto('/biz/zh/cases/')
+    // At the bottom of a page the footer keeps the corner clear, so the launcher is there.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
     await page.locator('[data-ai-launch]').click()
     await expect(page.locator('[data-ai-plan]')).toBeVisible()
     await page.getByRole('button', { name: '关闭' }).click()
@@ -115,16 +118,17 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
   })
 }
 
-// Nothing sits under the launcher (#1176 × #1177: it covered a button of the home page): on every page of the site
-// (the sitemap: three languages), at every width the site is drawn for, scrolled to the bottom, no link or button
-// meets the launcher's box. The footer keeps the launcher's height free below its last row while it shows (site.css).
-test('no link or button is under the AI launcher at the bottom of any /biz/ page', async ({ browser, request }) => {
-  test.setTimeout(600_000)
+// Nothing is ever under the launcher (#1176 × #1177, #1180: a taller hero in CI's fonts put a CTA under it). On every
+// page of the site (the sitemap: three languages), at the widths the site is drawn for, scrolled from the top to the
+// bottom half a screen at a time: wherever the launcher shows, no link, button or field meets its box; at the bottom
+// it shows (the footer keeps the corner clear). Elsewhere it steps aside while something is in its corner (site.js).
+test('no link or button is ever under the AI launcher on any /biz/ page', async ({ browser, request }) => {
+  test.setTimeout(900_000)
   const sitemap = await (await request.get('/biz/sitemap.xml')).text()
   const paths = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+(\/biz\/[^<]*)<\/loc>/g)].map(([, path]) => path)
   expect(paths.length).toBeGreaterThan(40)
   const under: string[] = []
-  for (const [width, height] of [[390, 844], [1024, 768], [1280, 900], [1440, 900]] as const) {
+  for (const [width, height] of [[375, 812], [390, 844], [1024, 768], [1280, 900], [1440, 900]] as const) {
     for (const language of ['en', 'zh', 'ja'] as const) {
       const context = await browser.newContext({ viewport: { width, height },
         locale: { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' }[language] })
@@ -132,25 +136,37 @@ test('no link or button is under the AI launcher at the bottom of any /biz/ page
       const own = paths.filter((path) => (language === 'en' ? !/^\/biz\/(zh|ja)\//.test(path) : path.startsWith(`/biz/${language}/`)))
       for (const path of own) {
         await page.goto(path)
-        const launch = page.locator('[data-ai-launch]')
-        await expect(launch, path).toBeVisible()
+        await expect(page.locator('[data-ai-launch]'), path).toBeAttached()
         await expect(page.locator('html')).toHaveClass(/\bai-on\b/)
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
         const found = await page.evaluate(async () => {
           await document.fonts.ready
-          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
-          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+          const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           const launcher = document.querySelector('[data-ai-launch]')!
-          const box = launcher.getBoundingClientRect()
-          return [...document.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [tabindex]')]
-            .filter((node) => node !== launcher && !launcher.contains(node) && node.checkVisibility({ visibilityProperty: true }))
-            .filter((node) => {
-              const r = node.getBoundingClientRect()
-              return r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top
-            })
-            .map((node) => `${node.tagName.toLowerCase()}.${[...node.classList].join('.')} ${node.getAttribute('href') ?? node.textContent?.trim().slice(0, 30)}`)
+          const problems: string[] = []
+          const end = () => document.documentElement.scrollHeight - innerHeight
+          for (let top = 0; ; top = Math.min(end(), top + Math.floor(innerHeight / 2))) {
+            window.scrollTo({ top, behavior: 'instant' })
+            await frames()
+            await frames()
+            const atBottom = top >= end()
+            const shows = launcher.checkVisibility({ visibilityProperty: true, opacityProperty: false })
+            if (atBottom && !shows) problems.push('the launcher is not there at the bottom')
+            if (shows) {
+              const box = launcher.getBoundingClientRect()
+              for (const node of document.querySelectorAll('a[href], button, input, select, textarea, summary, [role="button"], [tabindex]')) {
+                if (node === launcher || launcher.contains(node) || !node.checkVisibility({ visibilityProperty: true })) continue
+                const r = node.getBoundingClientRect()
+                if (r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top) {
+                  problems.push(`at ${top}: ${node.tagName.toLowerCase()}.${[...node.classList].join('.')} ${node.getAttribute('href') ?? node.textContent?.trim().slice(0, 30)}`)
+                }
+              }
+            }
+            if (atBottom) break
+          }
+          return problems
         })
-        under.push(...found.map((node) => `${width}px ${path}: ${node}`))
+        under.push(...found.map((problem) => `${width}px ${path}: ${problem}`))
       }
       await context.close()
     }

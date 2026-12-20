@@ -476,6 +476,9 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .ai-launch { position: fixed; right: 24px; bottom: 24px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--b-pri); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--b-sh-btn); transition: background-color .2s; }
 .ai-launch:hover { background: var(--b-pri-hover); }
 html.ai-open .ai-launch { visibility: hidden; }
+/* A link, button or field in the launcher's corner: the launcher steps aside at once (site.js keepCornerClear) and fades back in. */
+.ai-launch { opacity: 1; transition: background-color .2s, opacity .2s; }
+html.ai-yield .ai-launch { visibility: hidden; opacity: 0; transition: none; }
 /* Nothing sits under the launcher (#1176 × #1177: it covered the home CTA's cases button): while it is shown the page
    ends with its height and twice its margin, so scrolled to the bottom every link and button is above it; a focused or
    scrolled-to element stops above it too (scroll-padding). The values are the launcher's own (48px tall, 24 / 16px from
