@@ -12,6 +12,10 @@ import { expect, test } from './support'
  * page is compared, not a few chosen ones (`expectSamePage`).
  */
 
+// Each test opens its own page, so the shards may split this file test by test: as one file its 100-odd tests
+// (the hovers alone about 35 minutes) ran in one shard and passed its time limit (line branch, 2026-12-20).
+test.describe.configure({ mode: 'parallel' })
+
 test.beforeEach(async ({ page }) => {
   await serveLocalBuilds(page)
 })
@@ -93,8 +97,10 @@ for (const viewport of WIDTHS) {
     }
 
     if (viewport.width >= 1024) {
-      // One test per page and language: every link and button of the page is hovered.
-      for (const language of LANGUAGES) for (const key of PAGES) test(`a hover changes colours only (${language} ${key})`, async ({ page }) => {
+      // One test per page and language: every link and button of the page is hovered. A hover's style does not depend
+      // on the language, so at 1024 only zh is hovered (all three cost about 35 minutes of one shard, 2026-12-20).
+      const hovered = viewport.width >= 1440 ? LANGUAGES : (['zh'] as const)
+      for (const language of hovered) for (const key of PAGES) test(`a hover changes colours only (${language} ${key})`, async ({ page }) => {
         test.setTimeout(180_000)
         await chosen(page, language)
         await page.goto(pagePath(language, key, '/biz/'))
