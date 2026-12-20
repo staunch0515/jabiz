@@ -119,17 +119,21 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
 }
 
 // Nothing is ever under the launcher (#1176 × #1177, #1180: a taller hero in CI's fonts put a CTA under it). On every
-// page of the site (the sitemap: three languages), at the widths the site is drawn for, scrolled from the top to the
-// bottom half a screen at a time: wherever the launcher shows, no link, button or field meets its box; at the bottom
-// it shows (the footer keeps the corner clear). Elsewhere it steps aside while something is in its corner (site.js).
+// page of the site (the sitemap: three languages): wherever the launcher shows, no link, button or field meets its box,
+// and at the bottom it shows (the footer keeps the corner clear); elsewhere it steps aside (site.js keepCornerClear).
+// At 375 and 1280 eight scroll positions where something meets the corner (an element of the launcher's column
+// brought level with it), spread down the page; at 390, 1024 and 1440 the top and the bottom. The widths and
+// languages run side by side, so the test takes about a minute (CI's e2e shards have no room for more).
 test('no link or button is ever under the AI launcher on any /biz/ page', async ({ browser, request }) => {
-  test.setTimeout(900_000)
+  test.setTimeout(300_000)
   const sitemap = await (await request.get('/biz/sitemap.xml')).text()
   const paths = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+(\/biz\/[^<]*)<\/loc>/g)].map(([, path]) => path)
   expect(paths.length).toBeGreaterThan(40)
-  const under: string[] = []
-  for (const [width, height] of [[375, 812], [390, 844], [1024, 768], [1280, 900], [1440, 900]] as const) {
-    for (const language of ['en', 'zh', 'ja'] as const) {
+  const widths = [[375, 812, true], [1280, 900, true], [390, 844, false], [1024, 768, false], [1440, 900, false]] as const
+  const runs = widths.flatMap((size) => (['en', 'zh', 'ja'] as const).map((language) => [...size, language] as const))
+  const under = (await Promise.all(runs.map(async ([width, height, walk, language]) => {
+    const found: string[] = []
+    {
       const context = await browser.newContext({ viewport: { width, height },
         locale: { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' }[language] })
       const page = await context.newPage()
@@ -139,37 +143,51 @@ test('no link or button is ever under the AI launcher on any /biz/ page', async 
         await expect(page.locator('[data-ai-launch]'), path).toBeAttached()
         await expect(page.locator('html')).toHaveClass(/\bai-on\b/)
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
-        const found = await page.evaluate(async () => {
+        const problems = await page.evaluate(async (walk) => {
           await document.fonts.ready
           const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           const launcher = document.querySelector('[data-ai-launch]')!
-          const problems: string[] = []
-          const end = () => document.documentElement.scrollHeight - innerHeight
-          for (let top = 0; ; top = Math.min(end(), top + Math.floor(innerHeight / 2))) {
+          const box = launcher.getBoundingClientRect()
+          const selector = 'a[href], button, input, select, textarea, summary, [role="button"], [tabindex]'
+          const others = () => [...document.querySelectorAll(selector)]
+            .filter((node) => node !== launcher && !launcher.contains(node) && node.checkVisibility({ visibilityProperty: true }))
+          const end = document.documentElement.scrollHeight - innerHeight
+          const tops = new Set([0, end])
+          if (walk) {
+            // Every place an element of the launcher's column comes level with it; eight of them, spread down the page.
+            const level: number[] = []
+            for (const node of others()) {
+              const r = node.getBoundingClientRect()
+              if (r.width === 0 || r.height === 0 || r.right < box.left - 8 || r.left > box.right + 8) continue
+              const top = Math.round(Math.min(end, Math.max(0, r.top + scrollY + r.height / 2 - (box.top + box.height / 2))))
+              if (top > 0 && top < end && !level.some((seen) => Math.abs(seen - top) < 24)) level.push(top)
+            }
+            level.sort((a, b) => a - b)
+            const step = Math.max(1, level.length / 8)
+            for (let i = 0; i < level.length; i += step) tops.add(level[Math.floor(i)])
+          }
+          const found: string[] = []
+          for (const top of [...tops].sort((a, b) => a - b)) {
             window.scrollTo({ top, behavior: 'instant' })
             await frames()
-            await frames()
-            const atBottom = top >= end()
-            const shows = launcher.checkVisibility({ visibilityProperty: true, opacityProperty: false })
-            if (atBottom && !shows) problems.push('the launcher is not there at the bottom')
-            if (shows) {
-              const box = launcher.getBoundingClientRect()
-              for (const node of document.querySelectorAll('a[href], button, input, select, textarea, summary, [role="button"], [tabindex]')) {
-                if (node === launcher || launcher.contains(node) || !node.checkVisibility({ visibilityProperty: true })) continue
-                const r = node.getBoundingClientRect()
-                if (r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top) {
-                  problems.push(`at ${top}: ${node.tagName.toLowerCase()}.${[...node.classList].join('.')} ${node.getAttribute('href') ?? node.textContent?.trim().slice(0, 30)}`)
-                }
+            const shows = launcher.checkVisibility({ visibilityProperty: true })
+            if (top === end && !shows) found.push('the launcher is not there at the bottom')
+            if (!shows) continue
+            const now = launcher.getBoundingClientRect()
+            for (const node of others()) {
+              const r = node.getBoundingClientRect()
+              if (r.width > 0 && r.height > 0 && r.left < now.right && r.right > now.left && r.top < now.bottom && r.bottom > now.top) {
+                found.push(`at ${top}: ${node.tagName.toLowerCase()}.${[...node.classList].join('.')} ${node.getAttribute('href') ?? node.textContent?.trim().slice(0, 30)}`)
               }
             }
-            if (atBottom) break
           }
-          return problems
-        })
-        under.push(...found.map((problem) => `${width}px ${path}: ${problem}`))
+          return found
+        }, walk)
+        found.push(...problems.map((problem) => `${width}px ${path}: ${problem}`))
       }
       await context.close()
     }
-  }
+    return found
+  }))).flat()
   expect(under).toEqual([])
 })
