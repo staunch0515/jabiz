@@ -163,7 +163,7 @@ export function ScanPage() {
     : started ? null : t('scan.starting')
 
   return (
-    <section className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-white" aria-label={t('frame.areas.scan')}
+    <section data-edge-to-edge className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-white" aria-label={t('frame.areas.scan')}
       data-testid="scan-page">
       <video ref={video} muted playsInline aria-hidden className="absolute inset-0 size-full object-cover"
         data-testid="scan-video" />

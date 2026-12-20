@@ -164,7 +164,7 @@ function SignInVideoPlayer({ player, onClose }: { player: string; onClose: () =>
       <div aria-hidden className="fixed inset-0 z-40 bg-black" data-testid="signin-video-backdrop" />
       <VideoStage />
       <div role="dialog" aria-modal="true" aria-label={t('entry.video.title')} data-testid="signin-video"
-        data-ended={ended || undefined} className="fixed inset-0 z-50 flex flex-col text-white">
+        data-ended={ended || undefined} data-edge-to-edge className="fixed inset-0 z-50 flex flex-col text-white">
         <div className="relative flex-1" data-video-area="">
           <VideoSlot id="signin-video" player={player} title={t('entry.video.title')} mode="short"
             className="absolute inset-0" />
