@@ -33,6 +33,25 @@ body {
   overscroll-behavior-y: none;
 }
 
+/*
+ * The page is as wide whether it scrolls or not (the requester, 2026-12-20: going from a short page to a long one moved
+ * the whole top bar sideways by the scrollbar's width). With classic scrollbars (Windows, a Mac with a mouse) the
+ * scrollbar's place is always kept.
+ * While a dialog or sheet locks the page (Radix's react-remove-scroll marks the body), the gutter goes and the
+ * library's margin of the same width takes its place: the page behind does not move, and the overlay covers the window
+ * to its right edge.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+html:has(> body[data-scroll-locked]) {
+  scrollbar-gutter: auto;
+}
+html:has(> body[data-scroll-locked]) > body[data-scroll-locked] {
+  /* The library measures no gap on a page that fits (see qb/scrollbarWidth.ts): the real width, measured once. */
+  margin-right: var(--qb-scrollbar-width, 0px) !important;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
