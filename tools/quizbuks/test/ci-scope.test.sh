@@ -102,6 +102,25 @@ expect_specs "$biz_specs" 'the biz site and a document' quizbuks-web/biz/src/pag
 maintenance_specs="$(cd "$root" && grep -lF maintenance quizbuks-web/e2e/tests/*.spec.ts | sed 's#^quizbuks-web/e2e/##' | sort | paste -sd, -)"
 expect_specs "$maintenance_specs" 'the maintenance page' quizbuks-web/maintenance/index.html
 
+# changed-specs: the spec files a pull request touches, whatever else it changes.
+expect_changed() {
+  local want="$1" name="$2" out
+  shift 2
+  out="$(cd "$root" && printf '%s\n' "$@" | "$script" changed-specs | paste -sd, -)"
+  if [[ "$out" != "$want" ]]; then
+    echo "FAIL changed-specs $name: printed '$out' (want '$want')"
+    failures=$((failures + 1))
+  else
+    echo "ok   changed-specs $name"
+  fi
+}
+expect_changed '' 'no spec' quizbuks-web/app/src/App.tsx
+expect_changed tests/x-spec.spec.ts 'the app and a spec' quizbuks-web/app/src/App.tsx quizbuks-web/e2e/tests/x-spec.spec.ts
+expect_changed tests/home-frame.spec.ts,tests/x-spec.spec.ts 'two specs, one by its snapshots' \
+  quizbuks-web/e2e/tests/x-spec.spec.ts quizbuks-web/e2e/tests/home-frame.spec.ts-snapshots/a.png
+expect_changed '' 'a deleted spec' quizbuks-web/e2e/tests/no-such.spec.ts
+expect_changed '' 'a helper' quizbuks-web/e2e/tests/support.ts
+
 if [[ "$failures" -gt 0 ]]; then
   echo "$failures failure(s)"
   exit 1

@@ -37,6 +37,21 @@ fi
 # Anything else (the apps, the backend, a helper the specs share, the workflow, this script) means "all": nearly every
 # spec walks both the Taker and the Sponsor app, so there is no safe smaller set for them. The full suite also runs on
 # every push to the line branch (quizbuks.yml), which catches what a narrowed pull request did not run.
+# With the argument `changed-specs` it prints only the spec files the pull request adds or changes (paths under
+# quizbuks-web/e2e/, one per line; nothing when none): a pull request that would need the whole suite runs no full
+# suite (2026-12-20) but still runs these, so a spec that fails as written never reaches the line branch.
+if [[ "${1:-}" == changed-specs ]]; then
+  while IFS= read -r path || [[ -n "$path" ]]; do
+    case "$path" in
+      quizbuks-web/e2e/tests/*.spec.ts) if [[ -f "$path" ]]; then echo "${path#quizbuks-web/e2e/}"; fi ;;
+      quizbuks-web/e2e/tests/*.spec.ts-snapshots/*)
+        spec="${path%%-snapshots/*}"
+        if [[ -f "$spec" ]]; then echo "${spec#quizbuks-web/e2e/}"; fi ;;
+    esac
+  done | sort -u
+  exit 0
+fi
+
 if [[ "${1:-}" == e2e-specs ]]; then
   specs=()
   add_matching() { # add_matching <fixed string>: the specs whose text contains it
