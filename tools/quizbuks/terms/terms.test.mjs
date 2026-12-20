@@ -52,6 +52,9 @@ export const STOP_WORDS = [
   { word: /赞助商/g, use: '发起方', launchAudit: true },
   { word: /看完(?:才能|即可)答|须先?看完|見終わってから回答|見れば回答/g, use: '（不再要求看完视频，Q121b）', launchAudit: true },
   { word: /\bmust (?:be )?watch(?:ed)?\b/gi, use: '(watching is no longer required, Q121b)', textsOnly: true, launchAudit: true },
+  // 2026-12-20 (the requester): a skill-tree node is unlocked, 解放する (解放済み, 解放の条件), and an achievement is
+  // 獲得 (実績を獲得); 点灯 is no longer the Japanese word (Chinese keeps 点亮).
+  { word: /点灯/g, use: '解放（スキル）/ 獲得（実績）', kaihou: true },
 ]
 
 /** A line of Chinese text: Han characters and no kana (a Japanese line has kana, and keeps クイズ / Quiz). */
@@ -124,6 +127,12 @@ const RETIRED_DOCS = [
  * the business site follow the glossary (the words they keep on purpose are in EXCEPTIONS, line by line).
  */
 export const LAUNCH_AUDIT_PENDING = []
+
+/**
+ * Folders where 点灯 (2026-12-20, `kaihou` above) is not yet looked for: the taker app and the sponsor side's copy of
+ * its shared parts are rewritten to 解放 by the open pull request #1174 (taker canvas v290). Empty once it is merged.
+ */
+export const KAIHOU_PENDING = ['quizbuks-web/app/src/', 'quizbuks-web/sponsor/src/qb/']
 
 /**
  * Files whose texts may keep a word, each with the reason; `line` (text the line contains) narrows it to the lines
@@ -223,8 +232,9 @@ function helpTexts() {
 export function findOldTerms() {
   const problems = []
   const check = (file, lineNo, text, cjkOnly) => {
-    for (const { word, use, zhOnly, textsOnly, launchAudit } of STOP_WORDS) {
+    for (const { word, use, zhOnly, textsOnly, launchAudit, kaihou } of STOP_WORDS) {
       if (launchAudit && LAUNCH_AUDIT_PENDING.some((path) => file.startsWith(path))) continue
+      if (kaihou && KAIHOU_PENDING.some((path) => file.startsWith(path))) continue
       if (cjkOnly && word.flags.includes('i')) continue
       if (zhOnly && !isChinese(text)) continue
       if (textsOnly && (cjkOnly || !isText(file) || isComment(file, text))) continue
@@ -314,6 +324,10 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.ok(!excepted(biz, 'customers', 'Customers answer on their phones'))
   assert.ok(!excepted('quizbuks-web/biz/src/content/ja.mjs', 'お客様', 'お客様はスマートフォンで回答'))
   assert.deepEqual(hits('Takers must watch it'), ['must watch'])
+  // 2026-12-20: 点灯 is refused in Japanese; 解放 (a node) and 獲得 (an achievement) are the words, 点亮 stays in Chinese.
+  const kaihou = STOP_WORDS.find((w) => w.kaihou).word
+  assert.equal([...'ノードを点灯すると点灯済みになります'.matchAll(kaihou)].length, 2)
+  assert.equal([...'ノードを解放すると実績を獲得します；点亮技能点'.matchAll(kaihou)].length, 0)
   // A scanned folder holds files: a moved folder would make the first test pass by finding nothing.
   for (const { dir, ext } of SCANNED.filter((s) => !s.dir.includes('maintenance'))) {
     assert.ok([...files(join(ROOT, dir), ext)].length > 0, `${dir} has no files to scan`)

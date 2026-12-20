@@ -348,9 +348,9 @@ class TopUpConfig {
                 "プラットフォームの範囲外の配信料の価格（旧名）")
             // Retired by Q125c: nothing grants for a lighting any more.
             .disabledItem(ReconChecks.LIGHT_GRANTS, "en", "Grants for lit nodes not earned", "zh", "无对应点亮的点亮赠送",
-                "ja", "対応する点灯のない点灯の付与")
+                "ja", "対応する解放のない解放の付与")
             .disabledItem(ReconChecks.LIGHT_VOIDS, "en", "Grants left after a revoked lighting", "zh",
-                "撤销点亮后赠送的剩余", "ja", "取り消された点灯の付与の残り"));
+                "撤销点亮后赠送的剩余", "ja", "取り消された解放の付与の残り"));
     }
 
     /**
