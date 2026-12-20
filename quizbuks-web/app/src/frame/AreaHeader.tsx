@@ -18,7 +18,8 @@ import './messages'
 export function AreaTabs({ area, current }: { area: AreaKey; current: string }) {
   const { t } = useTranslation(APP)
   const tabs = AREA_TABS[area]
-  // The badges come from the same queries as the bottom menu's and "Me": one request each.
+  // The badges come from the same queries as the bottom menu's and "Me": one request each. While the prizes are
+  // counted the tab says so (`null`): it keeps the count's place, so the labels do not move when it comes (17zz65).
   const prizes = useOpenPrizes(area === 'history')
   const conversations = useConversationsUnreadShown()
   if (!tabs) return null
@@ -32,7 +33,7 @@ export function AreaTabs({ area, current }: { area: AreaKey; current: string }) 
         key: tab.key,
         path: tab.path,
         label: t(`frame.tabs.${tab.key}`),
-        badge: tab.key === 'prizes' ? prizes : tab.key === 'conversations' ? conversations : undefined,
+        badge: tab.key === 'prizes' ? (prizes ?? null) : tab.key === 'conversations' ? conversations : undefined,
       }))}
       renderLink={(tab, props) => <FrameLink to={tab.path} {...props} />}
     />

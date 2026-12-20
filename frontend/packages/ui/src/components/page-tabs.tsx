@@ -8,8 +8,33 @@ export interface PageTab {
   label: string
   /** Where the tab leads: tabs are links, so that each can be opened directly and bookmarked. */
   path: string
-  /** A count after the label (things waiting there). */
-  badge?: number
+  /**
+   * A count after the label (things waiting there). A tab that has one keeps the count's place from the start, as wide
+   * as "99+", whether it shows a number, none (0) or is not read yet (`null`): the label never moves when the count
+   * comes or changes (phase 17zz65). Leave it out for a tab that never has a count.
+   */
+  badge?: number | null
+}
+
+/**
+ * The count's place after a label (phase 17zz65): as wide as the widest count ("99+"), the count in it when there is
+ * one. In the label's row, not over the next tab: hung outside the tab, "99+" would reach the next tab's words.
+ */
+function Badge({ badge, weight }: { badge: number | null; weight: string }) {
+  const shown = badge !== null && badge > 0
+  const pill = cn('col-start-1 row-start-1 rounded-full px-1.5 text-xs leading-5', weight)
+  return (
+    <span className="inline-grid" data-slot="page-tab-badge">
+      {/* The sizer is generated content, not text: the tab's text and name stay its label and count (a text "99+",
+          hidden, was still in the link's textContent; 17zz65b). */}
+      <span aria-hidden className={cn(pill, "invisible after:content-['99+']")} data-slot="page-tab-badge-sizer" />
+      {shown && (
+        <span className={cn(pill, 'bg-primary text-primary-foreground justify-self-start')}>
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
+    </span>
+  )
 }
 
 /** What a tab's link receives from {@link PageTabs}: pass it all on to the element rendered. */
@@ -74,15 +99,14 @@ export function PageTabs({ tabs, current, label, renderLink = defaultLink, class
         <ul className={cn('flex', fill ? 'w-full' : 'min-w-max')}>
           {tabs.map((tab) => {
             const active = tab.key === current
+            // The bar lies under the words only; the count's place follows them (phase 17zz65).
             const content = (
-              <span className="relative flex h-full min-w-14 items-center justify-center gap-1.5" data-slot="page-tab-label">
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && tab.badge > 0 && (
-                  <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-semibold">
-                    {tab.badge > 99 ? '99+' : tab.badge}
-                  </span>
-                )}
-                {active && <span aria-hidden data-slot="page-tab-indicator" className="bg-primary absolute inset-x-0 bottom-0 h-1 rounded-full" />}
+              <span className="flex h-full items-center justify-center gap-1.5">
+                <span className="relative flex h-full min-w-14 items-center justify-center" data-slot="page-tab-label">
+                  <span>{tab.label}</span>
+                  {active && <span aria-hidden data-slot="page-tab-indicator" className="bg-primary absolute inset-x-0 bottom-0 h-1 rounded-full" />}
+                </span>
+                {tab.badge !== undefined && <Badge badge={tab.badge} weight="font-semibold" />}
               </span>
             )
             return (
@@ -116,11 +140,7 @@ export function PageTabs({ tabs, current, label, renderLink = defaultLink, class
           const content = (
             <>
               <span>{tab.label}</span>
-              {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-medium">
-                  {tab.badge > 99 ? '99+' : tab.badge}
-                </span>
-              )}
+              {tab.badge !== undefined && <Badge badge={tab.badge} weight="font-medium" />}
             </>
           )
           return (

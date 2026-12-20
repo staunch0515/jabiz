@@ -54,6 +54,57 @@ describe('tabs marked under their words', () => {
     expect(screen.getByRole('link', { name: 'All' })).toHaveFocus()
   })
 
+  // Phase 17zz65: the label does not move when its count comes, changes or goes. The DOM before the count is the
+  // DOM after it except the number (the box sizes are the browser's; the apps' e2e measure them).
+  it.each(['label', 'border'] as const)('keeps the count\'s place, as wide as 99+, with indicator=%s', async (indicator) => {
+    const shape = (badge: number | null | undefined) => {
+      const { container, unmount } = render(<PageTabs label="Answered" indicator={indicator} current="all"
+        tabs={[{ key: 'all', label: 'All', path: '/all' }, { key: 'prizes', label: 'To collect', path: '/prizes', badge }]} />)
+      const link = screen.getByRole('link', { name: /To collect/ })
+      const slot = link.querySelector('[data-slot="page-tab-badge"]')
+      const result = {
+        // The link's text is its label and count only: the sizer adds no text (17zz65b).
+        text: link.textContent,
+        slot: slot !== null,
+        sizer: slot?.firstElementChild?.className.includes("after:content-['99+']"),
+        sizerText: slot?.firstElementChild?.textContent,
+        sizerHidden: slot?.firstElementChild?.classList.contains('invisible')
+          && slot?.firstElementChild?.getAttribute('aria-hidden') === 'true',
+        pill: slot?.children[1]?.textContent ?? null,
+        // Everything but the number, so the label and the place are laid out alike.
+        layout: link.innerHTML.replace(/<span class="[^"]*bg-primary text-primary-foreground[^"]*">[^<]*<\/span>/, ''),
+        container,
+      }
+      unmount()
+      return result
+    }
+    const reading = shape(null)
+    const none = shape(0)
+    const some = shape(5)
+    const many = shape(120)
+    expect(reading).toMatchObject({ slot: true, sizer: true, sizerText: '', sizerHidden: true, pill: null, text: 'To collect' })
+    expect(none).toMatchObject({ slot: true, pill: null, text: 'To collect' })
+    expect(some).toMatchObject({ slot: true, pill: '5', text: 'To collect5' })
+    expect(many).toMatchObject({ slot: true, pill: '99+', text: 'To collect99+' })
+    expect(none.layout).toBe(reading.layout)
+    expect(some.layout).toBe(reading.layout)
+    expect(many.layout).toBe(reading.layout)
+    // A tab with no count has no place for one.
+    expect(shape(undefined).slot).toBe(false)
+    const { container } = render(<PageTabs label="Answered" indicator={indicator} current="prizes"
+      tabs={[{ key: 'all', label: 'All', path: '/all' }, { key: 'prizes', label: 'To collect', path: '/prizes', badge: 3 }]} />)
+    await expectAccessible(container)
+  })
+
+  it('draws the bar under the words only, not under the count\'s place', () => {
+    render(<PageTabs label="Answered" tabs={tabs} current="prizes" indicator="label" />)
+    const current = screen.getByRole('link', { name: /To collect/ })
+    const words = current.querySelector('[data-slot="page-tab-label"]')!
+    expect(words.querySelector('[data-slot="page-tab-indicator"]')).not.toBeNull()
+    expect(words.querySelector('[data-slot="page-tab-badge"]')).toBeNull()
+    expect(current.querySelector('[data-slot="page-tab-badge"]')).not.toBeNull()
+  })
+
   it('keeps the underline the row always had without the option', () => {
     render(<PageTabs label="Answered" tabs={tabs} current="all" />)
     expect(screen.getByRole('navigation', { name: 'Answered' })).not.toHaveAttribute('data-indicator')
