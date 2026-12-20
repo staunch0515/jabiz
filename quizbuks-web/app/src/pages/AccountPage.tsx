@@ -1,8 +1,8 @@
 import { CertificateDetailPage } from '../certificates/CertificateDetailPage'
 import { CertificatesPart } from '../certificates/CertificatesPart'
 import { Store, type LucideIcon } from 'lucide-react'
-import { CertificateIcon } from '../frame/icons'
 import '../frame/messages'
+import { TopBar } from '../frame/Header'
 import { TitleLead } from '../frame/PageLead'
 import { Redirect } from '../qb/router'
 import { StaffAccount } from '../staff/StaffAccount'
@@ -76,13 +76,22 @@ export function AccountPage({ path }: { path: string }) {
     case 'preferences': return <PreferencesPart />
     case 'language': return <LanguagePart />
     case 'appearance': return <AppearancePart />
-    case 'certificates': return (
-      <LeadPart part={part} icon={CertificateIcon} title="frame.drawer.items.achievements"><CertificatesPart /></LeadPart>
-    )
+    case 'certificates': return <AchievementsPart />
     case 'id': return (
       <LeadPart part={part} icon={Store} title="set.rows.id"><div className="flex flex-col gap-4"><StaffAccount /></div></LeadPart>
     )
   }
+}
+
+/** 「成就」 (⑲): a page of the drawer, so the one top bar (board ⑦e, v289), its name in the middle, nothing at the right. */
+function AchievementsPart() {
+  const { t } = useTranslation(APP)
+  return (
+    <section className="flex flex-col" aria-labelledby="account-part-title" data-testid="account-certificates-page">
+      <TopBar id="account-part-title" title={t('frame.drawer.items.achievements')} />
+      <CertificatesPart />
+    </section>
+  )
 }
 
 /**

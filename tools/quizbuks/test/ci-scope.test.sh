@@ -66,6 +66,42 @@ if [[ "$read_count" == 0 ]]; then
   failures=$((failures + 1))
 fi
 
+# expect_specs <want> <name> <changed path>...: the same for the argument e2e-specs, run from the repository root as the
+# workflow does; <want> is "all" or the specs, comma-separated and sorted.
+expect_specs() {
+  local want="$1" name="$2" out
+  shift 2
+  out="$(cd "$root" && printf '%s\n' "$@" | "$script" e2e-specs | paste -sd, -)"
+  if [[ "$out" != "$want" ]]; then
+    echo "FAIL e2e-specs $name: printed '$out' (want '$want')"
+    failures=$((failures + 1))
+  else
+    echo "ok   e2e-specs $name"
+  fi
+}
+
+expect_specs all 'the Taker app' quizbuks-web/app/src/App.tsx
+expect_specs all 'the Sponsor app' quizbuks-web/sponsor/src/App.tsx
+expect_specs all 'the backend' backend/quizbuks/src/main/java/A.java
+expect_specs all 'a helper the specs share' quizbuks-web/e2e/tests/support.ts
+expect_specs all 'the Playwright config' quizbuks-web/e2e/playwright.config.ts
+expect_specs all 'the workflow' .github/workflows/quizbuks.yml
+expect_specs all 'the biz site and the Taker app' quizbuks-web/biz/site.css quizbuks-web/app/src/App.tsx
+expect_specs all 'documents only' docs/quizbuks/a.md
+expect_specs all 'nothing changed' ''
+expect_specs tests/x-spec.spec.ts 'one spec' quizbuks-web/e2e/tests/x-spec.spec.ts
+expect_specs tests/home-frame.spec.ts 'a spec and its snapshots' \
+  quizbuks-web/e2e/tests/home-frame.spec.ts quizbuks-web/e2e/tests/home-frame.spec.ts-snapshots/home-1280.png
+expect_specs all 'a deleted spec alone' quizbuks-web/e2e/tests/no-such.spec.ts
+biz_specs="$(cd "$root" && grep -lF /biz quizbuks-web/e2e/tests/*.spec.ts | sed 's#^quizbuks-web/e2e/##' | sort | paste -sd, -)"
+if [[ "$biz_specs" != *tests/biz.spec.ts* ]]; then
+  echo "FAIL no spec opens /biz: this check is out of date"
+  failures=$((failures + 1))
+fi
+expect_specs "$biz_specs" 'the biz site and a document' quizbuks-web/biz/src/pages.mjs docs/quizbuks/a.md
+maintenance_specs="$(cd "$root" && grep -lF maintenance quizbuks-web/e2e/tests/*.spec.ts | sed 's#^quizbuks-web/e2e/##' | sort | paste -sd, -)"
+expect_specs "$maintenance_specs" 'the maintenance page' quizbuks-web/maintenance/index.html
+
 if [[ "$failures" -gt 0 ]]; then
   echo "$failures failure(s)"
   exit 1

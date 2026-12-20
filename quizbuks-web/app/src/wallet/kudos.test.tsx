@@ -105,10 +105,11 @@ describe('the wallet\'s Kudos by method (Q58)', () => {
     expect(within(kudos).getByTestId('wallet-settled-line')).toHaveTextContent('Settled 1,200 · Still owed 650')
     expect(within(kudos).getByTestId('kudos-SPONSOR_CASH')).toHaveTextContent('Cash from the Sponsor')
     expect(within(kudos).getByTestId('kudos-SPONSOR_CASH-figures')).toHaveTextContent('Earned 500 · Received 200 · To receive 300')
-    // Q114 C7: a method with nothing at all is one line, "None yet", not a row of noughts; it still opens.
+    // Q114 C7: a method with nothing at all is one line, "None yet", not a row of noughts; board ⑯ (v290): it does
+    // not open (nothing behind it).
     expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE-none')).toHaveTextContent('None yet')
     expect(within(kudos).queryByTestId('kudos-DIGITAL_PRIZE-figures')).toBeNull()
-    expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE')).toHaveAttribute('href', '/wallet/kudos/DIGITAL_PRIZE')
+    expect(within(kudos).getByTestId('kudos-DIGITAL_PRIZE')).not.toHaveAttribute('href')
     // A method with something lapsed only keeps its figures.
     expect(within(kudos).getByTestId('kudos-OFFLINE_REDEEM-figures')).toHaveTextContent('Earned 100')
     expect(within(kudos).getByTestId('kudos-PLATFORM')).toHaveTextContent('Paid out')

@@ -6,7 +6,7 @@ import { EmptyState } from '../../frame/EmptyState'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { brandNameIn } from '../../qb/sponsorShown'
-import { CoverBlank } from '../../qb/view/CoverBlank'
+import { ThumbBlank } from '../../qb/view/ThumbBlank'
 import { Link } from '../../qb/router'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { readSponsorContrib, type SponsorContrib } from './api'
@@ -41,14 +41,16 @@ export function monthLabel(month: string, at: string, language: string,
  * joined and how often it published, six totals, the attempts of each of the last 12 months, and the three
  * publications answered most, with the way to all of them (㉑b).
  */
-export function ContribTab({ handle, at }: { handle: string; at: string }) {
+export function ContribTab({ handle, at, sponsor }: { handle: string; at: string
+  /** The site's Sponsor, whose picture stands in a thumbnail without a cover (⑦c rule 7). */
+  sponsor?: { avatar: string | null; name: string } }) {
   const { t } = useTranslation(APP)
   const zone = pageZone()
   const contrib = useQuery({ queryKey: ['qb', 'sponsor-site', handle, 'contrib', at.slice(0, 7), zone],
     queryFn: () => readSponsorContrib(handle, at, zone) })
   if (contrib.isPending) return <ContribPlaceholder />
   if (contrib.isError) return <EmptyState title={t('site.contrib.none')} data-testid="site-contrib-error" />
-  return <ContribView handle={handle} at={at} contrib={contrib.data} />
+  return <ContribView handle={handle} at={at} contrib={contrib.data} sponsor={sponsor} />
 }
 
 function ContribPlaceholder() {
@@ -73,7 +75,8 @@ export function joinedText(joinedAt: string, at: string, language: string, zone 
     .format(new Date(joinedAt))
 }
 
-export function ContribView({ handle, at, contrib }: { handle: string; at: string; contrib: SponsorContrib }) {
+export function ContribView({ handle, at, contrib, sponsor }: { handle: string; at: string; contrib: SponsorContrib
+  sponsor?: { avatar: string | null; name: string } }) {
   const { t } = useTranslation(APP)
   const language = i18n.language
   const brand = brandNameIn(language)
@@ -107,7 +110,7 @@ export function ContribView({ handle, at, contrib }: { handle: string; at: strin
         </ul>
       </section>
       {contrib.months.length > 0 && <Monthly months={contrib.months} at={at} />}
-      {contrib.top.length > 0 && <Top handle={handle} contrib={contrib} />}
+      {contrib.top.length > 0 && <Top handle={handle} contrib={contrib} sponsor={sponsor} />}
     </div>
   )
 }
@@ -155,7 +158,7 @@ function Monthly({ months, at }: { months: SponsorContrib['months']; at: string 
   )
 }
 
-function Top({ handle, contrib }: { handle: string; contrib: SponsorContrib }) {
+function Top({ handle, contrib, sponsor }: { handle: string; contrib: SponsorContrib; sponsor?: { avatar: string | null; name: string } }) {
   const { t } = useTranslation(APP)
   const language = i18n.language
   return (
@@ -170,7 +173,7 @@ function Top({ handle, contrib }: { handle: string; contrib: SponsorContrib }) {
               <span className="bg-muted relative h-[40px] w-[72px] shrink-0 overflow-hidden rounded-[10px]">
                 {p.cover
                   ? <LazyImage fileId={p.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
-                  : <CoverBlank className="absolute inset-0 size-full" />}
+                  : <ThumbBlank avatar={sponsor?.avatar} name={sponsor?.name || p.name} className="size-8 text-xs" publicFile />}
               </span>
               <span className="border-border flex min-w-0 flex-1 flex-col gap-0.5 border-b pb-2.5">
                 <span className="truncate text-[15px] font-bold">{p.name}</span>

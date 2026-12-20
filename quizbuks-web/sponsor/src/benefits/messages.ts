@@ -73,7 +73,7 @@ const en = {
       mine: 'I asked',
       received: 'Asked of me',
       empty: 'No conversations yet.',
-      columns: { offer: 'Benefit', company: 'With', last: 'Last message', when: 'When' },
+      columns: { offer: 'Benefit', company: 'Partner', last: 'Last message', when: 'Time' },
       new: 'New',
       back: 'All inquiries',
       messages: 'Messages',

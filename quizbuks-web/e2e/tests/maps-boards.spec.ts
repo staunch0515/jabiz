@@ -128,7 +128,9 @@ test.describe('the skills boards at 390 px, in Chinese (screenshots for the pull
     await shot(page, '⑱ 已点亮展开', 'Skills-lit-390.png')
 
     // ⑱c: 山头与产区 in the middle.
-    await rowOf('sc').getByRole('button').click()
+    // ⑱ (v290): a row opens its conditions in place; 「在图上看」 puts it in the middle.
+    await rowOf('sc').getByTestId('node-row-toggle').click()
+    await rowOf('sc').getByTestId('node-on-map').click()
     await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', ids.sc)
     await expect(page.getByTestId('center-path')).toHaveText('茶山 · 第 3 层，共 4 层')
     await shot(page, '⑱c SkillCenter', 'SkillCenter-390.png')

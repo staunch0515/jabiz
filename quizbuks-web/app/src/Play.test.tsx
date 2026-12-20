@@ -341,7 +341,7 @@ describe('the feed', () => {
     expect(within(cards[0]).getByTestId('feed-card-reward')).toHaveClass('text-qb-reward-foreground')
     expect(within(cards[0]).getByTestId('feed-card-method')).toHaveAttribute('data-method', 'PLATFORM')
     expect(within(cards[0]).getByTestId('feed-card-passed')).toHaveAccessibleName('2 passed')
-    expect(within(cards[0]).getByTestId('feed-card-time-limit')).toHaveAccessibleName('Time limit 5 min')
+    expect(within(cards[0]).queryByTestId('feed-card-time-limit')).toBeNull()
     expect(within(cards[0]).getByTestId('feed-card-share-button')).toHaveAccessibleName('Share')
     // A prize by its name and what it is worth; what passing lights under the row.
     expect(within(cards[1]).getByTestId('feed-card-reward')).toHaveTextContent('A tasting pack· worth 100 Kudos')
@@ -667,7 +667,7 @@ describe('the ways a reward is paid (Q22)', () => {
     render(<App />)
     expect(await screen.findByTestId('result-score')).toHaveAttribute('data-passed', 'false')
     // Board ③b: the frame's first row is the Sponsor (the whole row a link), the quiz's name under it.
-    const lead = await screen.findByTestId('lead-link')
+    const lead = await screen.findByTestId('result-sponsor-row')
     expect(lead).toHaveAttribute('href', '/s/capitals')
     expect(lead).toHaveTextContent('Capitals Inc')
     expect(screen.getByTestId('result-name')).toHaveTextContent('Capitals week')
@@ -685,7 +685,7 @@ describe('the ways a reward is paid (Q22)', () => {
       } })
     window.history.replaceState(null, '', `/result/${ATTEMPT}`)
     render(<App />)
-    expect(await screen.findByTestId('lead-link')).toHaveAttribute('href', '/s/capitals')
+    expect(await screen.findByTestId('result-sponsor-row')).toHaveAttribute('href', '/s/capitals')
     expect(screen.queryByTestId('result-next-step')).toBeNull()
     expect(asked).not.toContain('/api/queries/qb.app.sponsor-tree')
   })
@@ -1362,7 +1362,7 @@ describe('the pages of the bottom bar (Q67)', () => {
       // Q120a: answered and notifications take the home's head; the search's head is its box.
       expect(head.querySelector(area === 'search' ? '[data-head="top"]' : '[data-head="top-home"]')).not.toBeNull()
       // The avatar opens the drawer (Q113 §9.2), with the taker's initial.
-      expect(within(head as HTMLElement).getByRole('button', { name: 'Open the menu' })).toHaveTextContent('M')
+      expect(within(head as HTMLElement).getByRole('button', { name: 'Me (open the menu)' })).toHaveTextContent('M')
       expect(screen.queryByTestId('title-badge')).toBeNull()
     }
     // Scanning is reached from the floating button: full screen on the camera's black (Q121e ⑬), back by the gesture.
@@ -2906,18 +2906,19 @@ describe('the history', () => {
     await expectAccessible()
   })
 
-  it('shows the cover on the left, and a still colour block with no drawing where the publication has none (⑥, ⑦c 7)', async () => {
+  it('shows the cover on the left, and the Sponsor\'s round picture where the publication has none (⑥, ⑦c 7 as amended 12-19)', async () => {
     server({ history: [row({ cover: 'cover-1' }), row({ attemptId: 'other', cover: null })] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const [first, second] = await screen.findAllByTestId('history-row')
     const withCover = within(first).getByTestId('history-cover')
     expect(within(withCover).queryByTestId('cover-blank')).toBeNull()
-    // No illustrations (2026-12-16): a missing cover is the plain cover-blank block, never a drawn picture.
+    // ⑦c 7 (12-19): a list's small thumbnail without a cover is the Sponsor's round picture, no block, no drawing.
     const without = within(second).getByTestId('history-cover')
-    expect(within(without).getByTestId('cover-blank')).toHaveClass('bg-qb-cover-blank')
+    expect(within(without).queryByTestId('cover-blank')).toBeNull()
+    expect(within(without).getByTestId('thumb-blank')).toBeInTheDocument()
+    expect(within(without).getByTestId('sponsor-initial')).toHaveClass('rounded-full', 'size-14')
     expect(without.querySelector('svg')).toBeNull()
-    expect(without.querySelector('img')).toBeNull()
     // The cover comes first in the row, before the name.
     const open = within(first).getByTestId('history-open')
     expect(open.firstElementChild).toBe(within(first).getByTestId('history-cover'))

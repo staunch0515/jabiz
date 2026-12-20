@@ -1088,6 +1088,7 @@ function initConsult(win, doc, store, language) {
   read().then((result) => {
     if (!result?.open) return
     slot.hidden = false
+    doc.documentElement.classList.add('ai-on')
     if (home) home.hidden = false
     for (const node of doc.querySelectorAll('[data-ai-cases]')) node.hidden = false
     for (const button of doc.querySelectorAll('[data-ai-open]')) button.addEventListener('click', () => openDrawer(button))

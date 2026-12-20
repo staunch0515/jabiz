@@ -144,35 +144,28 @@ describe('已答 ⑥ (Q121d)', () => {
     expect(texts(screen.getAllByTestId('history-row'), 'history-action')).toEqual(['继续答题'])
   })
 
-  it('has the board\'s two buttons in the head: search the answered, and the Sponsor account for a Sponsor (⑥ ⑨)', async () => {
+  it('has one button in the top bar, search, and no Sponsor account even for a Sponsor (⑦e, v289)', async () => {
     frameServer({ history: BOARD, sponsor: true })
     window.history.replaceState(null, '', '/history')
     const { unmount } = render(<App />)
     const tools = await screen.findByTestId('history-tools', {}, { timeout: 10_000 })
     expect(within(tools).getByRole('button', { name: '搜索已答' })).toHaveAttribute('aria-expanded', 'false')
-    expect(await within(tools).findByRole('link', { name: '发起方账号' }, { timeout: 10_000 }))
-      .toHaveAttribute('href', '/my-sponsor')
+    expect(within(tools).getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByTestId('head-title')).toHaveTextContent('已答')
+    expect(screen.queryByTestId('history-sponsor')).toBeNull()
     unmount()
 
-    // ⑨: the same two; the search leads to the answered list with its search open.
+    // The prizes (⑨): the bar's name is 奖品 and nothing at its right until the prizes have a search of their own.
     window.history.replaceState(null, '', '/history/prizes')
     const prizes = render(<App />)
-    const prizeTools = await screen.findByTestId('history-tools', {}, { timeout: 10_000 })
-    expect(within(prizeTools).getByRole('link', { name: '搜索已答' })).toHaveAttribute('href', '/history?search=1')
-    expect(await within(prizeTools).findByRole('link', { name: '发起方账号' }, { timeout: 10_000 })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('head-title')).toHaveTextContent('奖品'), { timeout: 10_000 })
+    expect(screen.queryByTestId('history-tools')).toBeNull()
+    expect(screen.queryByRole('link', { name: '搜索已答' })).toBeNull()
     prizes.unmount()
 
     window.history.replaceState(null, '', '/history?search=1')
     render(<App />)
     expect(await screen.findByTestId('history-search', {}, { timeout: 10_000 })).toBeInTheDocument()
-  })
-
-  it('has no Sponsor account button for a taker who is no Sponsor', async () => {
-    frameServer({ history: BOARD })
-    window.history.replaceState(null, '', '/history')
-    render(<App />)
-    await screen.findAllByTestId('history-row', {}, { timeout: 10_000 })
-    expect(screen.queryByTestId('history-sponsor')).toBeNull()
   })
 
   it('says there is nothing yet, with the way to the home (⑥b)', async () => {

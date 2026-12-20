@@ -129,14 +129,14 @@ afterEach(() => {
 })
 
 describe('a Sponsor in the app (Q68)', () => {
-  it('offers the Sponsor page in the home\'s head to a Sponsor only, with a dot when funds are short', async () => {
+  it('offers the Sponsor page in the menu only, not in the home\'s bar (⑦e, v289)', async () => {
     server({ figures: { ...FIGURES, fundsShort: 1 } })
     window.history.replaceState(null, '', '/')
     render(<App />)
-    const entry = await screen.findByTestId('header-my-sponsor')
-    expect(entry).toHaveAttribute('href', '/my-sponsor')
-    expect(await screen.findByTestId('header-my-sponsor-dot')).toBeInTheDocument()
-    expect(entry).toHaveAccessibleName('My Sponsor account: Needs your attention')
+    expect(await screen.findByTestId('home')).toBeInTheDocument()
+    expect(screen.queryByTestId('header-my-sponsor')).toBeNull()
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    expect(await screen.findByTestId('drawer-my-sponsor')).toHaveAttribute('href', '/my-sponsor')
   })
 
   it('shows nothing of the kind to a Taker who is no Sponsor', async () => {
@@ -283,6 +283,7 @@ describe('a Sponsor in the app (Q68)', () => {
     window.history.replaceState(null, '', '/inbox')
     render(<App />)
     // Q113d-1: in the panel of the filters.
+    await userEvent.click(await screen.findByTestId('inbox-more'))
     await userEvent.click(await screen.findByTestId('inbox-filter-open'))
     await userEvent.click(await screen.findByTestId('inbox-category'))
     expect(await screen.findByRole('option', { name: 'Sponsor' })).toBeInTheDocument()

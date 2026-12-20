@@ -114,3 +114,46 @@ for (const [width, height] of [[1280, 900], [390, 844]] as const) {
     await context.close()
   })
 }
+
+// Nothing sits under the launcher (#1176 × #1177: it covered a button of the home page): on every page of the site
+// (the sitemap: three languages), at every width the site is drawn for, scrolled to the bottom, no link or button
+// meets the launcher's box. The footer keeps the launcher's height free below its last row while it shows (site.css).
+test('no link or button is under the AI launcher at the bottom of any /biz/ page', async ({ browser, request }) => {
+  test.setTimeout(600_000)
+  const sitemap = await (await request.get('/biz/sitemap.xml')).text()
+  const paths = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+(\/biz\/[^<]*)<\/loc>/g)].map(([, path]) => path)
+  expect(paths.length).toBeGreaterThan(40)
+  const under: string[] = []
+  for (const [width, height] of [[390, 844], [1024, 768], [1280, 900], [1440, 900]] as const) {
+    for (const language of ['en', 'zh', 'ja'] as const) {
+      const context = await browser.newContext({ viewport: { width, height },
+        locale: { en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' }[language] })
+      const page = await context.newPage()
+      const own = paths.filter((path) => (language === 'en' ? !/^\/biz\/(zh|ja)\//.test(path) : path.startsWith(`/biz/${language}/`)))
+      for (const path of own) {
+        await page.goto(path)
+        const launch = page.locator('[data-ai-launch]')
+        await expect(launch, path).toBeVisible()
+        await expect(page.locator('html')).toHaveClass(/\bai-on\b/)
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+        const found = await page.evaluate(async () => {
+          await document.fonts.ready
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+          const launcher = document.querySelector('[data-ai-launch]')!
+          const box = launcher.getBoundingClientRect()
+          return [...document.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [tabindex]')]
+            .filter((node) => node !== launcher && !launcher.contains(node) && node.checkVisibility({ visibilityProperty: true }))
+            .filter((node) => {
+              const r = node.getBoundingClientRect()
+              return r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top
+            })
+            .map((node) => `${node.tagName.toLowerCase()}.${[...node.classList].join('.')} ${node.getAttribute('href') ?? node.textContent?.trim().slice(0, 30)}`)
+        })
+        under.push(...found.map((node) => `${width}px ${path}: ${node}`))
+      }
+      await context.close()
+    }
+  }
+  expect(under).toEqual([])
+})

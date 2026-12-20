@@ -28,7 +28,7 @@ import { Controls } from './Controls'
 import { dragOffset, FADE_MS, isDrag, LEAVING, pullStyle, releaseOf, SETTLE_EASE, SETTLE_MS, wheelStep,
   WHEEL_MIN_DELTA } from './gesture'
 import { Progress } from './Progress'
-import { remaining } from './remaining'
+import { OpenTimeText } from '../qb/view/OpenTimeText'
 import { ShortsMenu } from './ShortsMenu'
 import { otherSite, siteOf } from './site'
 
@@ -455,7 +455,6 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
               const videoTitle = tView('feed.videoTitle', { name: card.name })
               const progress = cardProgress(card, new Date(now))
               const earned = progress === 'done' && card.myReward != null && card.rewardMethod === 'PLATFORM'
-              const left = remaining(card.endAt, now)
               const sponsor = card.sponsorCompany ?? card.sponsorName
               const gains = gainsOf(card, tView)
               const pausedHere = staged && stage.pausedByViewer && stage.slot?.key === slotKey
@@ -549,12 +548,9 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                             <SponsorLink card={card} hidden className="shrink-0"><SponsorAvatar card={card} /></SponsorLink>
                             <div className="flex min-w-0 flex-col">
                               <SponsorLink card={card} className="truncate text-[15px] leading-5 font-bold hover:underline">{sponsor}</SponsorLink>
-                              {left && (
-                                <span className={cn('text-[13px] leading-[18px] font-bold', left.soon ? 'text-qb-coin' : 'text-white/70')}
-                                  data-soon={left.soon || undefined} data-testid="shorts-left">
-                                  {t(`shorts.left.${left.unit}`, { count: left.count })}
-                                </span>
-                              )}
+                              {/* Board ⑦e: the home card's sentence. */}
+                              <OpenTimeText endAt={card.endAt} now={now} testId="shorts-left"
+                                className="text-[13px] leading-[18px] font-bold text-white/70" soonClassName="text-qb-coin" />
                             </div>
                           </div>
                         )}

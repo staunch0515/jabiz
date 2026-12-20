@@ -261,9 +261,14 @@ function Stock() {
       ) : (
         <ul className="flex flex-col gap-1.5 text-sm">
           {stock.data!.map((row) => (
-            <li key={row.publicationId} data-testid={PRIZES_IDS.stockRow} data-publication={row.publicationId}>
-              {t('prizes.stock.row', { prize: prizeNamed(row.prizeName, row.prize) ?? row.publicationName,
-                left: n(Math.max(0, row.maxWinners - row.winners)), max: n(row.maxWinners) })}
+            // The prize at the left, what is left of it at the right in tabular digits (需求方 2026-12-20: counts end
+            // on one edge).
+            <li key={row.publicationId} data-testid={PRIZES_IDS.stockRow} data-publication={row.publicationId}
+              className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0">{prizeNamed(row.prizeName, row.prize) ?? row.publicationName}</span>
+              <span className="shrink-0 text-end whitespace-nowrap tabular-nums" data-testid={PRIZES_IDS.stockLeft}>
+                {t('prizes.stock.left', { left: n(Math.max(0, row.maxWinners - row.winners)), max: n(row.maxWinners) })}
+              </span>
             </li>
           ))}
         </ul>

@@ -92,7 +92,7 @@ const en = {
   consent: {
     title: 'The terms have been updated',
     intro: 'New versions in effect from {{date}}. See what changed, then agree to keep going.',
-    changes: 'What changed',
+    changes: 'Changes',
     change: '{{name}}: {{summary}}',
     row: '{{name}} · version {{n}}',
     accept: 'Agree and continue',
@@ -261,7 +261,7 @@ const zh: typeof en = {
   consent: {
     title: '条款更新了',
     intro: '{{date}}起施行新版。看一下改了什么，同意后继续使用。',
-    changes: '改了什么',
+    changes: '修改内容',
     change: '{{name}}：{{summary}}',
     row: '{{name}} · 第 {{n}} 版',
     accept: '同意并继续',
@@ -456,12 +456,12 @@ const ja: typeof en = {
     sponsorNode: '{{sponsor}} の認定',
   },
   certificateList: {
-    none: '証明書はまだありません。証明書を発行する知識マップのノードは、点灯した時点であなたに発行されます。',
+    none: '証明書はまだありません。証明書を発行する知識マップのノードは、解放した時点であなたに発行されます。',
     hint: '証明書のリンクを知っている人は誰でも確認できます。',
-    litOn: '{{date}} に点灯',
+    litOn: '{{date}} に解放',
     period: '{{from}} – {{until}}',
     revoked: '取り消し',
-    revokedHint: 'この証明書のもとになった点灯が取り消されたため、有効ではなくなりました。',
+    revokedHint: 'この証明書のもとになった解放が取り消されたため、有効ではなくなりました。',
     download: 'PDF をダウンロード',
     copy: 'リンクをコピー',
     copied: 'リンクをコピーしました',

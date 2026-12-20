@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
 import { maintenancePage } from '../../maintenance/build.mjs'
 import { withSignInVideo } from './signinVideo'
-import { expectNoLayoutShift, LAYOUT_WIDTHS } from './layout'
+import { expectNoLayoutShift, LAYOUT_WIDTHS, visiblePanelBlocks } from './layout'
 import { address, expect, openTakerArea, PASSWORD, prepareQuizbuks, signIn, takerWithPassword, test } from './support'
 import { taker } from './play'
 import { sponsor } from './content'
@@ -79,14 +79,16 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       const wide = viewport.width >= 1024
       const footer = page.locator('[data-slot=entry-footer]')
       const watched = () => ({
-        // On a wide screen the card is as high as its content (nothing in the flow under it, the footer at the foot of
-        // the column); on a phone it keeps the taller tab's height, so what is under it stays.
-        card: wide ? { locator: formBox(page), compare: 'top' as const } : formBox(page),
+        // 登录 and 注册 are one page with only the form in the card different (需求方 2026-12-20): the card has the
+        // taller tab's height on both, at every width, so nothing under or beside it moves.
+        card: formBox(page),
         tabs,
         language: page.getByTestId('entry-language'),
         brand: page.locator('[data-slot=entry-panel] [data-slot=entry-brand]'),
-        // The left column's heading keeps its place when sign-up adds its block under the points (S1a ⇄ S1b).
+        // The left column is the same on both tabs: the same blocks (checked below) in the same places.
         heading: page.locator('[data-slot=entry-intro-sentence]'),
+        points: page.locator('[data-slot=entry-intro-points]'),
+        ...(wide ? { steps: page.locator('[data-slot=entry-panel] [data-testid=entry-steps]') } : {}),
         // So does the way to the Taker's app at the column's foot (wide screens only; on a phone it is under the card).
         ...(wide ? { other: page.locator('[data-slot=entry-panel] [data-testid=entry-other]') } : {}),
         footer,
@@ -102,11 +104,13 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         expect.soft(box && box.y + box.height, `the footer on the first screen: ${label}`).toBeLessThanOrEqual(viewport.height)
       }
       await footerOnFirstScreen('sign-in')
-      // The tabs: 登录 → 注册 → 登录.
+      // The tabs: 登录 → 注册 → 登录, the same column on both.
+      const column = await visiblePanelBlocks(page)
       await expectNoLayoutShift(page, 'sponsor sign-in → sign-up', watched(), async () => {
         await tabs.getByRole('link').nth(1).click()
         await expect(page).toHaveURL(/\/sponsor\/signup/)
       })
+      expect.soft(await visiblePanelBlocks(page), 'the dark column of 注册 is that of 登录').toEqual(column)
       await footerOnFirstScreen('sign-up')
       // Sign-up sent empty: each field's hint appears in the line kept for it.
       const signUp = page.locator('form').filter({ has: page.locator('input[type="password"]') }).first()
@@ -121,6 +125,7 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         await tabs.getByRole('link').nth(0).click()
         await expect(page).toHaveURL(/\/sponsor\/login/)
       })
+      expect.soft(await visiblePanelBlocks(page), 'the dark column of 登录 again').toEqual(column)
       // A refused password: the line appears in its own place, nothing under it moves.
       const name = page.getByTestId('login-user-name')
       const form = page.locator('form').filter({ has: name })

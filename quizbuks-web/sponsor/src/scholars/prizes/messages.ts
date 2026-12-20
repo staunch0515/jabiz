@@ -160,7 +160,7 @@ const en = {
     },
     stock: {
       title: 'Prizes left',
-      row: '{{prize}} {{left}} / {{max}}',
+      left: '{{left}} / {{max}}',
       none: 'No running publication has a limited prize.',
     },
   },
@@ -322,7 +322,7 @@ const zh: Texts = {
     },
     stock: {
       title: '奖品还剩',
-      row: '{{prize}} {{left}} / {{max}} 份',
+      left: '{{left}} / {{max}} 份',
       none: '进行中的发布没有限量的奖品。',
     },
   },
@@ -482,7 +482,7 @@ const ja: Texts = {
     },
     stock: {
       title: '賞品の残り',
-      row: '{{prize}} {{left}} / {{max}} 点',
+      left: '{{left}} / {{max}} 点',
       none: '実施中の公開に数量限定の賞品はありません。',
     },
   },

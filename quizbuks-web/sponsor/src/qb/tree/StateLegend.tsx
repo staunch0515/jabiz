@@ -3,7 +3,7 @@ import { QB } from '../messages'
 import { StateIcon } from './NodeGlyph'
 import type { NodeState } from './states'
 
-/** The legend's order on the boards (⑱c ⑱d): 已点亮 · 可挑战 · 等下一场 · 差条件 · 锁定. */
+/** The legend's order on the boards (⑱c ⑱d): 已点亮 · 可挑战 · 等下一场 · 还差条件 · 锁定. */
 export const LEGEND_ORDER: readonly NodeState[] = ['LIT', 'CAN_ANSWER', 'WAITING', 'MISSING', 'LOCKED']
 
 /**

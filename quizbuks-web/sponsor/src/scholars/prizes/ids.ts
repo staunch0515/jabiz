@@ -29,4 +29,5 @@ export const PRIZES_IDS = {
   staffManage: 'counter-staff-manage',
   stock: 'counter-stock',
   stockRow: 'counter-stock-row',
+  stockLeft: 'counter-stock-left',
 } as const

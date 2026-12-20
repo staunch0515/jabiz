@@ -10,7 +10,7 @@ export const contentEn = {
     intro: 'Takers answer a saved version. Changing the draft does not affect running publications; once saved as a new version, the next publication uses it.',
     new: 'New quiz',
     newHint: 'Start with a title. You can add everything else later: drafts may be incomplete.',
-    kind: 'What it is',
+    kind: 'Kind',
     kinds: { QUIZ: 'Quiz', SURVEY: 'Survey' },
     kindHints: {
       QUIZ: 'Questions with correct options; rewards by score.',
