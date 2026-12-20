@@ -101,7 +101,10 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
             if (ready) await expect(page.getByTestId(ready).first()).toBeVisible()
             // A section's mark is a disc of its own size, grey, ✓ or ! as the draft is checked.
             // The AI button's words (on, paused) change inside a button that keeps its size.
-          }, { growing: LISTS, alias: ALIAS, changing: ['[data-mark]', ...Object.keys(ALIAS)], left: LEFT })
+          }, { growing: LISTS, alias: ALIAS, left: LEFT, changing: ['[data-mark]', ...Object.keys(ALIAS),
+            // The AI credit's 「购买」 keeps its place while read and goes when the fee turns out to be off (on a new
+            // database it is): the same decision as the off note in LEFT. Nothing else moves when it goes.
+            ...(label === 'ai credit' ? ['[data-testid=ai-credit-buy]'] : [])] })
         }
       })
     }
