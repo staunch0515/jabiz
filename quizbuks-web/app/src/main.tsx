@@ -12,11 +12,7 @@ import { dropLinkLanguage } from './linkLanguage'
 import { rememberShell } from './shell'
 import { takeReferralFromAddress } from './referral/api'
 import { siteEnvironment } from './qb/environment'
-import { trackScrollbarWidth } from './qb/scrollbarWidth'
 import { followAppearanceInStatusBar } from './statusBar'
-
-// The page keeps the scrollbar's place; a locked page gets it back as a margin (qb/scrollbarWidth.ts).
-trackScrollbarWidth()
 
 // The app's sign-in entry (jabizApp passes it as VITE_JABIZ_ENTRY; named here as well for `pnpm dev`): its sessions,
 // kept on the device for 30 days, and its identity providers are the app's, apart from the sponsor console's and the
