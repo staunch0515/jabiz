@@ -22,7 +22,7 @@
 }
 
 * { box-sizing: border-box; }
-html { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; scroll-behavior: smooth; scroll-padding-top: 92px; }
+html { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; scroll-behavior: smooth; scroll-padding-top: 92px; scrollbar-gutter: stable; }
 body { margin: 0; background: var(--b-warm); color: var(--b-body); font-size: 16px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 img, svg { display: block; }
@@ -167,7 +167,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .mi > span:last-child { display: flex; flex-direction: column; }
 .menu-toggle { display: none; width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--b-btn-line); background: #fff; color: var(--b-ink); align-items: center; justify-content: center; cursor: pointer; transition: border-color .2s, color .2s; }
 .menu-toggle:hover { border-color: var(--b-pri); color: var(--b-pri); }
-.drawer { border-top: 1px solid var(--b-line); background: #fff; padding: 8px 24px 24px; }
+/* Over the page, under the bar (2026-12-20: opening the menu moves nothing on the page). */
+.drawer { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100vh - 64px); overflow: auto; border-top: 1px solid var(--b-line); background: #fff; padding: 8px 24px 24px; box-shadow: var(--b-sh-card); }
 .drawer[hidden] { display: none; }
 .drawer nav { display: flex; flex-direction: column; }
 .dl { height: 56px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; text-decoration: none; color: var(--b-ink); font-size: 17px; font-weight: 700; transition: background-color .2s; }
@@ -343,8 +344,12 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 
 /* ---------------------------------------------------------------- cases (B10) */
 .ask { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 20px; background: var(--b-mint); }
-.ask[hidden] { display: none; }
-.ask > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+/* The AI's way and the way to write to us share one cell: the row keeps its size whichever shows (2026-12-20). */
+.ask-t, .ask-b { display: grid; }
+.ask-t > *, .ask-b > * { grid-area: 1 / 1; }
+.ask-t > span { display: flex; flex-direction: column; }
+.ask[data-state="open"] .ask-closed, .ask[data-state="closed"] .ask-open { visibility: hidden; }
+.ask > span:nth-child(2) { flex: 1; }
 .jumps { display: flex; flex-wrap: wrap; gap: 10px; }
 .jump { height: 48px; padding: 0 24px; border-radius: 999px; border: 1px solid var(--b-btn-line); background: #fff; color: var(--b-ink); font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; transition: border-color .2s, color .2s; }
 .jumps { gap: 12px; }
@@ -407,10 +412,21 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .legal-hero { padding: 56px 0 48px; }
 .legal-hero .in { max-width: calc(var(--b-max) + 2 * var(--b-side)); }
 .legal-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.legal-meta:empty { display: none; }
+/* Its line is there from the first paint (a grey bar until the version is read), never added under the title. */
+.legal-meta { min-height: 1lh; align-items: center; }
+.ph-line { display: block; width: min(360px, 80%); height: 14px; border-radius: 7px; background: #efebe3; }
+.ph-line.narrow { display: none; }
+/* On a phone each item is a line of its own: three lines whatever the language and dates (the placeholder too). */
+@media (max-width: 767px) {
+  .legal-meta { flex-direction: column; align-items: flex-start; justify-content: center; min-height: calc(3lh + 8px); }
+  .ph-line.narrow { display: block; }
+  /* The Chinese note takes two lines when it also says the text is shown in English (no Chinese text yet): its
+     height is kept for both, so the page does not grow when that is known (2026-12-20). */
+  [data-language="zh"] .legal-gov { min-height: calc(2lh + 24px); }
+}
 .legal-meta b { color: var(--b-ink); font-weight: 700; margin-right: 6px; }
 .legal-old { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 20px; border-radius: 14px; background: var(--b-gold-bg); border: 1px solid #ecd08a; color: var(--b-gold-text); font-weight: 700; }
-.legal-old[hidden], .legal-gov[hidden], .toc[hidden] { display: none; }
+.legal-old[hidden] { display: none; }
 .legal-gov { padding: 12px 20px; border-radius: 12px; background: var(--b-tile); color: var(--b-ink); font-size: 15px; }
 .legal-gov button { margin-left: 12px; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--b-pri); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .history { display: flex; flex-direction: column; gap: 12px; }
@@ -472,7 +488,17 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 /* ---------------------------------------------------------------- the AI consultation (B11, Ai, AiStates, AiPhone)
    Nothing shows until the platform says it is open (site.js). The button at the bottom right of every page; the drawer
    420 wide from the right on a computer over a dimmed page, the whole screen on a phone. */
-.ai-slot[hidden], .ai-home[hidden], .ai-drawer[hidden], .ai-backdrop[hidden] { display: none; }
+.ai-slot[hidden], .ai-drawer[hidden], .ai-backdrop[hidden] { display: none; }
+/* The home page's card is there from the first paint: grey shapes until the platform answers, then the first question
+   or, when closed, a way to write to us. The three are laid in one cell, the ones not shown kept unseen, so the card is
+   as tall as the tallest of them in every state (2026-12-20: it shrank when the question came). */
+.ai-card[data-ai-card] { display: grid; align-items: start; }
+.ai-card[data-ai-card] > * { grid-area: 1 / 1; min-width: 0; }
+.ai-card .ai-live { display: flex; flex-direction: column; gap: 14px; }
+.ai-card .ai-ph i.tall { height: 48px; border-radius: 24px; }
+.ai-card .ai-closed { display: flex; flex-direction: column; gap: 16px; visibility: hidden; }
+.ai-card[data-ai-card]:not([data-state="loading"]) .ai-ph { visibility: hidden; }
+.ai-card[data-state="closed"] .ai-closed { visibility: visible; }
 .ai-launch { position: fixed; right: 24px; bottom: 24px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--b-pri); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--b-sh-btn); transition: background-color .2s; }
 .ai-launch:hover { background: var(--b-pri-hover); }
 html.ai-open .ai-launch { visibility: hidden; }

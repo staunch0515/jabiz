@@ -525,7 +525,6 @@ async function loadLegal(win, doc, root) {
   const slot = root.querySelector('[data-legal-history-slot]')
   const governing = root.querySelector('[data-legal-governing]')
   const toc = root.querySelector('[data-legal-toc]')
-  const titleEl = root.querySelector('[data-legal-title]')
   const el = (tag, attrs = {}, ...children) => {
     const node = doc.createElement(tag)
     for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value)
@@ -535,6 +534,13 @@ async function loadLegal(win, doc, root) {
   const wanted = Number(new URLSearchParams(win.location.search).get('version'))
   const here = win.location.pathname
   const done = () => body.removeAttribute('aria-busy')
+  // The places drawn for the version line, the history and the contents keep their size; with nothing to put in them
+  // they stay empty, not gone (需求方 2026-12-20).
+  const unfilled = () => {
+    meta.replaceChildren()
+    slot.style.visibility = 'hidden'
+    toc.style.visibility = 'hidden'
+  }
   let current
   let history = []
   try {
@@ -544,6 +550,7 @@ async function loadLegal(win, doc, root) {
     ])
   } catch {
     body.replaceChildren(el('div', { class: 'empty' }, el('p', {}, labels.failed), el('button', { type: 'button', class: 'btn btn-s', 'data-legal-retry': '' }, labels.retry)))
+    unfilled()
     body.querySelector('[data-legal-retry]').addEventListener('click', () => { body.setAttribute('aria-busy', 'true'); loadLegal(win, doc, root) })
     return done()
   }
@@ -558,10 +565,11 @@ async function loadLegal(win, doc, root) {
   }
   if (!shown) {
     body.replaceChildren(el('div', { class: 'empty' }, labels.unpublished))
+    unfilled()
     return done()
   }
-  const title = pickLegalText(shown.title, language).text
-  if (title) titleEl.textContent = title
+  // The heading stays the page's own name (2026-12-20: replaced by the text's title it wrapped differently and the page
+  // under it moved); the text's title is the document's, shown in its body.
   // The version line: number, effective, last update (the newest published version's day), the next one if announced.
   const now = minuteNow()
   const live = history.filter((row) => !row.withdrawn && row.effectiveAt && new Date(row.effectiveAt) <= new Date(now))
@@ -575,19 +583,20 @@ async function loadLegal(win, doc, root) {
       labels.from.replace('{date}', legalDate(current.upcomingEffectiveAt, language)), ' ',
       el('a', { href: `${here}?version=${current.upcomingVersionNo}` }, labels.view)))
   }
-  if (history.length) {
+  if (!history.length) slot.style.visibility = 'hidden'
+  else {
     const rows = history.map((row) => el('li', {},
       el('span', {}, `${labels.version} ${row.versionNo} · ${labels.effective} ${legalDate(row.effectiveAt, language)}`),
       row.withdrawn ? el('span', { class: 'n' }, labels.withdrawn)
         : row.versionNo === current?.versionNo ? el('b', {}, labels.current)
           : el('a', { href: `${here}?version=${row.versionNo}` }, labels.view)))
-    slot.replaceChildren(el('details', { class: 'history' }, el('summary', { class: 'btn btn-s' }, labels.history), el('ol', {}, ...rows)))
+    slot.querySelector('ol').replaceChildren(...rows)
   }
   const text = pickLegalText(shown.body, language)
   const notes = []
   if (text.fallback) notes.push(labels.fallback)
   if (language !== LEGAL_GOVERNING) notes.push(labels.governing)
-  if (notes.length) { governing.textContent = notes.join(' '); governing.hidden = false }
+  if (notes.length && governing) governing.textContent = notes.join(' ')
   const blocks = parseMarkdown(text.text)
   body.replaceChildren(...renderBlocks(doc, blocks))
   if (text.language !== language) body.setAttribute('lang', LOCALE[text.language] ?? text.language)
@@ -596,9 +605,9 @@ async function loadLegal(win, doc, root) {
   if (articles.length) {
     const links = articles.map((b) => el('a', { href: `#${b.id}` }, textOf(b.c)))
     const narrowLinks = articles.map((b) => el('a', { href: `#${b.id}` }, textOf(b.c)))
-    toc.replaceChildren(el('b', {}, labels.toc), el('div', { class: 'toc-wide' }, ...links),
-      el('details', { class: 'toc-narrow' }, el('summary', {}, `${labels.toc} · ${labels.items.replace('{n}', String(articles.length))}`), el('div', {}, ...narrowLinks)))
-    toc.hidden = false
+    toc.querySelector('.toc-wide').replaceChildren(...links)
+    toc.querySelector('.toc-narrow > summary').textContent = `${labels.toc} · ${labels.items.replace('{n}', String(articles.length))}`
+    toc.querySelector('.toc-narrow > div').replaceChildren(...narrowLinks)
     if (typeof win.IntersectionObserver === 'function') {
       const mark = (id) => { for (const a of links) { if (a.getAttribute('href') === `#${id}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') } }
       const observer = new win.IntersectionObserver((entries) => {
@@ -608,7 +617,7 @@ async function loadLegal(win, doc, root) {
       for (const b of articles) observer.observe(doc.getElementById(b.id))
       mark(articles[0].id)
     }
-  }
+  } else toc.style.visibility = 'hidden'
   done()
 }
 
@@ -796,12 +805,28 @@ function icon(doc, d, stroke) {
   return svg
 }
 
+/**
+ * The consultation is closed (or cannot be reached): the home page's card and the rows that open it turn, in the place
+ * they already take, into a way to write to us (需求方 2026-12-20: nothing appears or disappears once the page shows).
+ */
+function consultClosed(doc) {
+  const card = doc.querySelector('[data-ai-home] [data-ai-card]')
+  if (card?.dataset.state === 'loading') card.dataset.state = 'closed'
+  for (const row of doc.querySelectorAll('[data-ai-cases]')) {
+    row.dataset.state = 'closed'
+    for (const part of row.querySelectorAll('.ask-open')) part.setAttribute('aria-hidden', 'true')
+    for (const part of row.querySelectorAll('.ask-closed')) part.removeAttribute('aria-hidden')
+    for (const link of row.querySelectorAll('.ask-closed a')) link.removeAttribute('tabindex')
+    for (const button of row.querySelectorAll('.ask-open button')) button.setAttribute('tabindex', '-1')
+  }
+}
+
 function initConsult(win, doc, store, language) {
   const slot = doc.querySelector('[data-ai-slot]')
   const data = slot?.querySelector('[data-ai-texts]')
-  if (!slot || !data || typeof win.fetch !== 'function') return
+  if (!slot || !data || typeof win.fetch !== 'function') return consultClosed(doc)
   let t
-  try { t = JSON.parse(data.textContent) } catch { return }
+  try { t = JSON.parse(data.textContent) } catch { return consultClosed(doc) }
   const el = (tag, attrs = {}, ...children) => {
     const node = doc.createElement(tag)
     for (const [k, v] of Object.entries(attrs)) {
@@ -1080,19 +1105,20 @@ function initConsult(win, doc, store, language) {
     const options = opening ? el('div', { class: 'ai-opts', role: 'group' }, opening.options.map((option) =>
       el('button', { type: 'button', class: 'ai-opt', onclick: () => (writesBelow(option) ? box.focus() : go(option)) },
         el('i', { 'aria-hidden': 'true' }), option))) : null
-    card.replaceChildren(
+    delete card.dataset.state
+    // The grey shapes and the closed card stay, unseen, in the same cell: the card keeps its height (site.css).
+    const kept = [...card.children].filter((child) => child.matches('.ai-ph, .ai-closed'))
+    card.replaceChildren(...kept, el('div', { class: 'ai-live' },
       aiRow(el('span', {}, withCount(t.home.intro, view.max)), opening ? el('b', { class: 'ai-q' }, opening.text) : null, options),
-      row, el('div', { class: 'ai-meta' }, homeChip, el('span', {}, t.home.noSignUp)), disclosure())
+      row, el('div', { class: 'ai-meta' }, homeChip, el('span', {}, t.home.noSignUp)), disclosure()))
   }
 
   read().then((result) => {
-    if (!result?.open) return
+    if (!result?.open) return consultClosed(doc)
     slot.hidden = false
-    if (home) home.hidden = false
-    for (const node of doc.querySelectorAll('[data-ai-cases]')) node.hidden = false
     for (const button of doc.querySelectorAll('[data-ai-open]')) button.addEventListener('click', () => openDrawer(button))
     render()
     state.since = Date.now()
     poll()
-  }).catch(() => { /* the consultation stays hidden */ })
+  }).catch(() => consultClosed(doc))
 }

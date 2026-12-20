@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
 import { maintenancePage } from '../../maintenance/build.mjs'
 import { withSignInVideo } from './signinVideo'
-import { expectNoLayoutShift, LAYOUT_WIDTHS } from './layout'
+import { expectNoLayoutShift, expectSamePage, LAYOUT_WIDTHS } from './layout'
 import { address, expect, openTakerArea, PASSWORD, prepareQuizbuks, signIn, takerWithPassword, test } from './support'
 import { taker } from './play'
 import { sponsor } from './content'
@@ -381,17 +381,24 @@ test.describe('the maintenance page', () => {
         button: line('button'),
         panel,
       })
-      await expectNoLayoutShift(page, 'maintenance without → with the time', watched(), async () => {
-        until = new Date(Date.now() + 3 * 3600_000).toISOString()
-        await page.reload()
-        await expect(page.locator('html')).toHaveAttribute('data-until', /.+/)
-      })
-      for (const language of ['ja', 'en', 'zh'] as const) {
-        await expectNoLayoutShift(page, `maintenance in ${language}`, watched(), async () => {
-          await page.locator('header details.langs summary').click()
-          await page.locator(`[data-set-lang="${language}"]`).click()
-          await expect(page.locator('html')).toHaveAttribute('data-lang', language)
+      // The whole page as well (layout-jump audit 2026-12-20): nothing comes, goes or moves but the words.
+      // Each language is its own panel, one shown in place of another.
+      const whole = { root: 'body', changing: ['main [data-l]'] }
+      await expectSamePage(page, 'maintenance without → with the time', async () => {
+        await expectNoLayoutShift(page, 'maintenance without → with the time', watched(), async () => {
+          until = new Date(Date.now() + 3 * 3600_000).toISOString()
+          await page.reload()
+          await expect(page.locator('html')).toHaveAttribute('data-until', /.+/)
         })
+      }, whole)
+      for (const language of ['ja', 'en', 'zh'] as const) {
+        await expectSamePage(page, `maintenance in ${language}`, async () => {
+          await expectNoLayoutShift(page, `maintenance in ${language}`, watched(), async () => {
+            await page.locator('header details.langs summary').click()
+            await page.locator(`[data-set-lang="${language}"]`).click()
+            await expect(page.locator('html')).toHaveAttribute('data-lang', language)
+          })
+        }, whole)
       }
     })
   }
