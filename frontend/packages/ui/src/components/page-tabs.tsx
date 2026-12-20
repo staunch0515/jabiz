@@ -25,7 +25,9 @@ function Badge({ badge, weight }: { badge: number | null; weight: string }) {
   const pill = cn('col-start-1 row-start-1 rounded-full px-1.5 text-xs leading-5', weight)
   return (
     <span className="inline-grid" data-slot="page-tab-badge">
-      <span aria-hidden className={cn(pill, 'invisible')}>99+</span>
+      {/* The sizer is generated content, not text: the tab's text and name stay its label and count (a text "99+",
+          hidden, was still in the link's textContent; 17zz65b). */}
+      <span aria-hidden className={cn(pill, "invisible after:content-['99+']")} data-slot="page-tab-badge-sizer" />
       {shown && (
         <span className={cn(pill, 'bg-primary text-primary-foreground justify-self-start')}>
           {badge > 99 ? '99+' : badge}
