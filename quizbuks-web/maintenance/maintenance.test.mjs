@@ -54,3 +54,13 @@ test('the page is board ㊴ in each language, in this order', () => {
   assert.match(html, /\.eta \{ min-height: 1\.65em; \}/)
   assert.match(html, /fetch\('\/\.maintenance\/until'/)
 })
+
+// The language button is as wide as its longest language (#1185, nothing moves when the language changes), but its text
+// is the current language only: the sizers are generated content, not text nodes (e2e maintenance.spec reads the text).
+test('the language button holds no language name as text', () => {
+  const html = maintenancePage(loadBrand('quizbuks'))
+  const summary = html.slice(html.indexOf('<details class="langs"><summary'), html.indexOf('</summary>'))
+  assert.equal(summary.replace(/<[^>]*>/g, ''), '')
+  assert.match(summary, /<span class="sizer" aria-hidden="true" data-text="日本語"><\/span>/)
+  assert.match(html, /\.langs \.cur \.sizer::after \{ content: attr\(data-text\); \}/)
+})
