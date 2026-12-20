@@ -197,6 +197,8 @@ test('the header fits in every language, the wordmark on one line', async ({ bro
           wordmark: document.querySelector('.bar .brand')!.getBoundingClientRect().height,
           inline: getComputedStyle(links).display !== 'none',
           fits: links.getBoundingClientRect().right <= bar.right + 0.5 && links.scrollWidth <= links.clientWidth + 0.5,
+          // The sections in the middle of the bar (2026-12-21), where the name and the sign-in leave room for it.
+          offCentre: Math.abs((links.getBoundingClientRect().left + links.getBoundingClientRect().right) / 2 - (bar.left + bar.right) / 2),
           sideways: document.documentElement.scrollWidth > window.innerWidth,
         }
       })
@@ -205,6 +207,7 @@ test('the header fits in every language, the wordmark on one line', async ({ bro
       expect(header.sideways, where).toBe(false)
       expect(header.inline, where).toBe(width >= 1024)
       if (header.inline) expect(header.fits, where).toBe(true)
+      if (header.inline) expect(header.offCentre, where).toBeLessThan(1)
     }
     await context.close()
   }
