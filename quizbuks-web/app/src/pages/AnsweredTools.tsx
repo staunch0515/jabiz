@@ -24,3 +24,11 @@ export function AnsweredTools({ searchOpen, onSearch }: {
     </span>
   )
 }
+
+/**
+ * The place of the search button on the area's tabs that have no search (the prizes, ⑨), so the top bar's row stays
+ * where it is when the tab changes (2026-12-20: it moved 6 px).
+ */
+export function AnsweredToolsSlot() {
+  return <span aria-hidden className={`${ICON} shrink-0`} data-testid="history-tools-slot" />
+}

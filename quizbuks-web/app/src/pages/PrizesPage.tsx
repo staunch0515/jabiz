@@ -20,6 +20,7 @@ import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { prizeNamed } from '../qb/view/prize'
 import { formatPrice } from '../qb/products'
+import { AnsweredToolsSlot } from './AnsweredTools'
 
 /** Rows per page of the prizes. */
 export const PRIZES_PAGE = 20
@@ -130,7 +131,8 @@ export function PrizesPage() {
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
       {/* Board ⑨ (v289): the bar's name is the menu's, 奖品. No button at the right until the prizes have a search of
           their own (⑦e allows an empty right side; the answered list's search does not search prizes). */}
-      <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.drawer.items.prizes')} />
+      <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.drawer.items.prizes')}
+        actions={<AnsweredToolsSlot />} />
       <p className="text-muted-foreground -mt-1 text-sm leading-relaxed" data-testid="prizes-intro">{t('prizes.intro')}</p>
       {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}
       <div className="border-border -mx-4 -mt-1.5 flex items-center gap-2.5 border-b px-3.5 pb-3">
