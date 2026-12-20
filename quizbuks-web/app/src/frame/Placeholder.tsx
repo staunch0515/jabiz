@@ -8,8 +8,8 @@ import './messages'
 /*
  * Loading as the board ⑦d says (Q120a; the requester, 2026-12-01: grey placeholders, no spinner in the middle): the
  * frame is there at once; where the content will be, grey shapes of the content's own (a picture is a circle, a title
- * a bar, a video a 16:9 frame), replaced by the content in the same place. Nothing for the first 0.3 s, so content that
- * comes quickly shows with no flash; past 10 s, a line under the shapes. The shapes are the platform's `Skeleton`
+ * a bar, a video a 16:9 frame), replaced by the content in the same place. Unseen for the first 0.3 s (their room taken), so content
+ * that comes quickly shows with no flash; past 10 s, a line under the shapes. The shapes are the platform's `Skeleton`
  * (its colour a theme token), still for those who ask for less motion.
  */
 
@@ -34,8 +34,20 @@ function Media({ className }: { className?: string }) {
   return <Skeleton data-bone="media" className={cn(BONE, 'aspect-video w-full rounded-(--x-bone-media-radius)', className)} />
 }
 
+/**
+ * A line of text as tall as the text it stands for (2026-12-20: a placeholder is the content's height, so nothing under
+ * it moves): the bar in a box of one line of `className`'s font size and line height (`text-[15px]`, `text-sm` …).
+ */
+function Line({ width = 100, className }: { width?: number; className?: string }) {
+  return (
+    <span className={cn('flex h-[1lh] items-center', className)} data-bone="line">
+      <Skeleton style={{ width: `${width}%` }} className={cn(BONE, 'h-[0.75em] rounded-(--x-bone-bar-radius)')} />
+    </span>
+  )
+}
+
 /** The shapes a placeholder is drawn with. */
-export const Bone = { Circle, Bar, Media }
+export const Bone = { Circle, Bar, Media, Line }
 
 /**
  * What a page shows while its content is on the way: nothing for 0.3 s, then the shapes given, then after 10 s
@@ -57,11 +69,13 @@ export function Loading({ children, className, 'data-testid': testId = 'loading'
     }
   }, [])
   return (
+    // The shapes take their place from the start, unseen for the first 0.3 s (2026-12-20: what comes under a placeholder
+    // never moves when it shows); the slow line hangs under them without taking room.
     <div role="status" aria-busy="true" aria-label={t('frame.loading.label')} data-testid={testId} data-phase={phase}
-      className={cn('flex flex-col', className)}>
-      {phase !== 'wait' && children}
+      className={cn('relative flex flex-col', phase === 'wait' && 'invisible', className)}>
+      {children}
       {phase === 'slow' && (
-        <p className="text-muted-foreground px-(--x-side) py-3 text-center text-sm" data-testid="loading-slow">
+        <p className="text-muted-foreground absolute inset-x-0 top-full px-(--x-side) py-3 text-center text-sm" data-testid="loading-slow">
           {t('frame.loading.slow')}
         </p>
       )}
@@ -110,4 +124,12 @@ export function AnsweredPlaceholder({ count = 3 }: { count?: number }) {
       </div>
     </div>
   ))
+}
+
+/**
+ * The whole app while who is signed in is read (before the frame can be drawn): a quiet page, not a spinner (⑦d;
+ * 2026-12-20: a spinner in the middle, then the frame, was another page). It says so to screen readers.
+ */
+export function AppLoading() {
+  return <Loading data-testid="app-loading" className="min-h-dvh">{null}</Loading>
 }

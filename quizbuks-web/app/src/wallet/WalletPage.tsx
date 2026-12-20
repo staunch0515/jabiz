@@ -1,6 +1,6 @@
 import { i18n } from '@jabiz/client'
 import { Button, cn, PageState, SegmentedControl } from '@jabiz/ui'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Banknote, ChevronRight, Gift, Landmark, Ticket, type LucideIcon } from 'lucide-react'
 import { KudosIcon } from '../frame/icons'
 import { useState } from 'react'
@@ -313,7 +313,10 @@ export function WalletPage() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const [period, setPeriod] = usePeriod()
-  const kudos = useQuery({ queryKey: [...KUDOS_QUERY, period], queryFn: () => readKudos(period) })
+  // Another period keeps the last one's figures until its own are in (2026-12-20: the page went grey and changed shape
+  // at each switch).
+  const kudos = useQuery({ queryKey: [...KUDOS_QUERY, period], queryFn: () => readKudos(period),
+    placeholderData: keepPreviousData })
   const wallet = useQuery({ queryKey: WALLET_SUMMARY_QUERY, queryFn: readWallet })
   const totals = kudos.data ? totalOf(kudos.data) : null
   return (

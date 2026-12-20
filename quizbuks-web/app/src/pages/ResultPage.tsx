@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next'
 import { sponsorShown } from '../qb/sponsorShown'
 import { reviewPath } from '../frame/areas'
 import { EntityLead } from '../frame/PageLead'
-import { useHideNav } from '../frame/Header'
+import { useClaimHead, useHideNav } from '../frame/Header'
 import { mapPath } from '../maps/paths'
 import { brandName } from '../become/messages'
 import { ResultInstallOffer } from '../install'
@@ -914,6 +914,9 @@ export const LIT_POLL_MS = 2_000
 export function ResultPage({ attemptId, country = null }: { attemptId: string; country?: string | null }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
+  // Its own first row (boards ③ ③b) from the first paint: the frame's head never shows above the placeholders and
+  // goes when the result comes (2026-12-20, the page moved up 54 px).
+  useClaimHead()
   const [submitted] = useState(() => storedResult(attemptId))
   const [arrived] = useState(() => Date.now())
   const [slow, setSlow] = useState(false)

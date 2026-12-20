@@ -245,7 +245,9 @@ export function useInboxTools(extra?: ReactNode): { buttons: ReactNode; status: 
         aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
         <Settings aria-hidden className="size-5" />
       </Button>
-      {extra}
+      {/* The filter's place is kept on the tabs without one (the conversations), so the two buttons before it stay
+          where they are when the tab changes (2026-12-20: they moved 36 px). */}
+      {extra ?? <span aria-hidden className="size-9 shrink-0" data-testid="inbox-tools-slot" />}
       <Panel open={setting} onOpenChange={setSetting} title={t('inbox.settingsOpen')} testId="inbox-settings-panel">
         <Promotions />
         <Link to={accountPath('mail')} className="text-primary font-medium underline-offset-2 hover:underline"

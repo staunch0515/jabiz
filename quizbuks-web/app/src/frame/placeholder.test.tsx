@@ -11,20 +11,25 @@ afterEach(() => {
 })
 
 describe('loading as ⑦d says (Q120a)', () => {
-  it('shows nothing for 0.3 s, then grey shapes, and after 10 s says the network is slow', () => {
+  it('keeps the shapes unseen for 0.3 s (their room taken), then shows them, and after 10 s says the network is slow', () => {
     expect(LOADING_DELAY_MS).toBe(300)
     expect(LOADING_SLOW_MS).toBe(10_000)
     render(<Loading><RowPlaceholder /></Loading>)
     const status = screen.getByRole('status', { name: 'Loading' })
     expect(status).toHaveAttribute('aria-busy', 'true')
-    expect(screen.queryByTestId('row-placeholder')).toBeNull()
+    // 2026-12-20: the shapes are laid out from the start, so nothing under them moves when they show.
+    expect(screen.getAllByTestId('row-placeholder')).toHaveLength(3)
+    expect(status).toHaveClass('invisible')
     act(() => vi.advanceTimersByTime(LOADING_DELAY_MS - 1))
-    expect(screen.queryByTestId('row-placeholder')).toBeNull()
+    expect(status).toHaveClass('invisible')
     act(() => vi.advanceTimersByTime(1))
+    expect(status).not.toHaveClass('invisible')
     expect(screen.getAllByTestId('row-placeholder')).toHaveLength(3)
     expect(screen.queryByTestId('loading-slow')).toBeNull()
     act(() => vi.advanceTimersByTime(LOADING_SLOW_MS - LOADING_DELAY_MS))
     expect(screen.getByTestId('loading-slow')).toHaveTextContent('The network is slow; still loading.')
+    // It hangs under the shapes and takes no room of its own.
+    expect(screen.getByTestId('loading-slow')).toHaveClass('absolute', 'top-full')
     // The shapes stay under the line.
     expect(screen.getAllByTestId('row-placeholder')).toHaveLength(3)
   })

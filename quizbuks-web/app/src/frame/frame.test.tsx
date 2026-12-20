@@ -264,7 +264,8 @@ describe('the navigation (Q113 §9.2)', () => {
     render(<App />)
     await userEvent.click(await screen.findByTestId('head-avatar'))
     await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('0 Kudos0 to collect0 achievements'))
-    expect(screen.queryByTestId('drawer-joined')).toBeNull()
+    // Without a join date its line stays, empty (2026-12-20: nothing under it moves when it comes).
+    expect(screen.getByTestId('drawer-joined')).toBeEmptyDOMElement()
   })
 
   it('gives a Sponsor their account with how many publications are live, and a staff member the counter', async () => {

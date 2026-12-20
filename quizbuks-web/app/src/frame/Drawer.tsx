@@ -1,5 +1,5 @@
 import { i18n, useAuth } from '@jabiz/client'
-import { cn, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@jabiz/ui'
+import { cn, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -81,7 +81,16 @@ function DrawerRow({ row }: { row: MeRow }) {
 }
 
 /** One of the numbers at the top: the number bold, its name grey, leading to its page. */
-function Count({ to, value, name, testId }: { to: string; value: number | string; name: string; testId: string }) {
+function Count({ to, value, name, testId }: { to: string; value: number | string | undefined; name: string; testId: string }) {
+  // While the number is read: its name with a grey number, where the link will be (2026-12-20: the three appeared
+  // together and, wrapped in the narrow column, pushed the rows under them down 40 px).
+  if (value === undefined) {
+    return (
+      <span className="text-muted-foreground" data-testid={testId}>
+        <Skeleton aria-hidden className="inline-block h-3.5 w-[2ch] align-middle motion-reduce:animate-none" /> {name}
+      </span>
+    )
+  }
   return (
     <FrameLink to={to} data-testid={testId}
       className="text-muted-foreground outline-none hover:underline focus-visible:underline">
@@ -124,6 +133,8 @@ export function useDrawerFacts(enabled: boolean) {
     achievements: certificates.data?.filter((certificate) => !certificate.revokedAt).length,
     live: figures.data?.live ?? 0,
     more: DRAWER_MORE.filter((row) => shown(row.only)),
+    /** One of the Sponsor's two rows will come: its place is kept while the account is read (2026-12-20). */
+    sponsorPending: sponsorQuery.isPending,
   }
 }
 
@@ -143,24 +154,17 @@ export function DrawerHead({ facts, testPrefix }: { facts: DrawerFacts; testPref
         <Avatar className="size-(--x-drawer-avatar) text-(length:--x-drawer-name)" />
       </FrameLink>
       <div className="flex min-w-0 flex-col">
-        <p className="truncate text-(length:--x-drawer-name) leading-6 font-extrabold" data-testid={`${testPrefix}-name`}>{facts.name}</p>
-        {facts.joined && (
-          <p className="text-muted-foreground truncate text-sm leading-5" data-testid={`${testPrefix}-joined`}>
-            {t('frame.drawer.joined', { date: facts.joined })}
-          </p>
-        )}
+        {/* Each line keeps its height while the profile is read (2026-12-20: the rows under them moved). */}
+        <p className="min-h-6 truncate text-(length:--x-drawer-name) leading-6 font-extrabold" data-testid={`${testPrefix}-name`}>{facts.name}</p>
+        <p className="text-muted-foreground min-h-5 truncate text-sm leading-5" data-testid={`${testPrefix}-joined`}>
+          {facts.joined && t('frame.drawer.joined', { date: facts.joined })}
+        </p>
       </div>
-      <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-sm leading-5" data-testid={`${testPrefix}-counts`}>
-        {facts.kudos !== undefined && (
-          <Count to={kudosRow.path} value={facts.kudos} name={t('frame.drawer.numbers.kudos')} testId={`${testPrefix}-count-kudos`} />
-        )}
-        {facts.prizes !== undefined && (
-          <Count to={prizesRow.path} value={facts.prizes} name={t('frame.drawer.numbers.prizes')} testId={`${testPrefix}-count-prizes`} />
-        )}
-        {facts.achievements !== undefined && (
-          <Count to={achievementsRow.path} value={facts.achievements}
-            name={t('frame.drawer.numbers.achievements', { count: facts.achievements })} testId={`${testPrefix}-count-achievements`} />
-        )}
+      <div className="flex min-h-5 flex-wrap gap-x-3.5 gap-y-1 text-sm leading-5" data-testid={`${testPrefix}-counts`}>
+        <Count to={kudosRow.path} value={facts.kudos} name={t('frame.drawer.numbers.kudos')} testId={`${testPrefix}-count-kudos`} />
+        <Count to={prizesRow.path} value={facts.prizes} name={t('frame.drawer.numbers.prizes')} testId={`${testPrefix}-count-prizes`} />
+        <Count to={achievementsRow.path} value={facts.achievements}
+          name={t('frame.drawer.numbers.achievements', { count: facts.achievements ?? 0 })} testId={`${testPrefix}-count-achievements`} />
       </div>
     </>
   )
@@ -189,6 +193,11 @@ export function DrawerMore({ facts, testPrefix, inset, onSignOut }: { facts: Dra
           )}
         </FrameLink>
       ))}
+      {facts.sponsorPending && (
+        <div aria-hidden className={cn(row, 'hover:bg-transparent')} data-testid={`${testPrefix}-more-placeholder`}>
+          <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-24 motion-reduce:animate-none" /></span>
+        </div>
+      )}
       {/* ⑭: signing out at the foot, no divider before it. */}
       <button type="button" data-testid={`${testPrefix}-sign-out`} className={cn(row, 'mt-auto text-left')}
         onClick={() => { onSignOut?.(); signOut() }}>

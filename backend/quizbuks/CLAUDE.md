@@ -134,7 +134,9 @@
   应用在 e2e 中的环境变量只改 `app.env`（两边同源），不在 workflow 里另写。
 - **布局稳定**（需求方 2026-12-19："内容一变，元素就跳动、变大小"）：学者页面、发起方页面与维护页上，状态切换（标签、步骤、提示与错误的出现与消失、倒计时有无、加载占位换成内容、按钮"加载中"、切换语言）不让已在屏上的元素移位或变大小。
   预留空间（容器 `min-height` 取各状态里最大的、提示行始终占位：入口页以 `fieldMessages="reserved"`）、内容高度会变的卡片顶部对齐而不垂直居中、缺席的一行保留同样高度（`visibility: hidden`）、占位与内容同一个外框（⑦d）、数字用 `tabular-nums`。
-  **新的状态切换必须带检查**：e2e 用 `quizbuks-web/e2e/tests/layout.ts` 的 `expectNoLayoutShift`（切换前后比较关键元素的位置与大小，误差 1px），在 `LAYOUT_WIDTHS`（390 与 1280）两种宽度下各跑一次，加进 `layout-stability.spec.ts` 或该页自己的 spec；`LAYOUT_REPORT=1` 时打印每个状态的位移。
+  **标准**（需求方 2026-12-19、12-20 重申）：同一页的两个状态看起来是同一页；只有真正变化的那一部分不同，而且只在大小不变的框里变。整块出现或消失算跳动，卡片变高算跳动（入口页的「成为发起方要四步」只在注册时出现即属此类）。
+  加载占位画成内容的样子：行数、按钮、第二行、标签文字照真的画（文字不知道时以 `invisible` 的同样措辞占住宽高，上面盖灰条），数字的位置先留好；列表只往下长（`growing`），长度是内容本身的除外。
+  **新的状态切换必须带检查**：e2e 用 `quizbuks-web/e2e/tests/layout.ts` 的 `expectSamePage`（切换前后逐块比较整页：移位、变大小、出现、消失都算，误差 1px；`changing` 标出真正变化的部分，`growing` 标出往下长的列表，`alias` 标出两个状态里由不同元素画的同一处），加进 `layout-taker.spec.ts` / `layout-sponsor.spec.ts` / `layout-biz.spec.ts` 或该页自己的 spec，在 1440、1024、390 三种宽度下各跑一次；`LAYOUT_REPORT=1` 打印每次切换的差异，`LAYOUT_SHOTS=<目录>` 保存失败切换的前后截图。逐页的清单与结论在 `docs/quizbuks/reviews/layout-jump-audit-2026-12-20.md`；旧的 `expectNoLayoutShift` 只比较点名的元素，不再用于新的检查。
 - 性能（不在 `check` 中）：进程内基线 `./gradlew :quizbuks:perfTest`（`PlayThroughputIT`；分析任务 `--tests '*AnalyticsPerfIT'`，`docs/quizbuks/perf/Q9e-analytics.md`）；对运行中的 jar 压测单个热门发布 `./gradlew :quizbuks:loadTest`（参数 `LOAD_*`，含客户端时限 `LOAD_TIMEOUT` 与照 App 重试忙的 `LOAD_RETRY_BUSY`；方法与结果见 `docs/quizbuks/perf/Q10a-load-test.md`，准入之后的重测在其 §8、16p-1 之后 §9、锁拆分之后 §10、16p-2 之后 §11）。答题锁内的时间取决于语句条数（每条约 0.8 ms），改答题流程时不要在开始锁或发布锁内增加读取；语句数的确切值在 `AttemptStatementBudgetIT`。
   `LOAD_METRICS=yes` 时从只绑定回环地址的独立管理端口读取指标（jar 以 `-Dmanagement.server.address=127.0.0.1 -Dmanagement.server.port=8081 -Dmanagement.endpoints.web.exposure.include=health,info,metrics` 启动，工具读 `LOAD_METRICS_URL`，缺省 `http://127.0.0.1:8081`，不是回环地址即拒绝，`LOAD_ALLOW_REMOTE` 也不放行；指标绝不在应用端口上暴露：那里不要认证，根 CLAUDE.md 与设计 13 不允许匿名的指标端点；也不写进仓库的配置），报告每次完成的许可持有时间与每次运行的语句数（`jabiz.process.statements`），并报告压测期间本机的 CPU；16p-1 之后的重测在报告 §9。
 

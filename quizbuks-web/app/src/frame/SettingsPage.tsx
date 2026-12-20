@@ -1,5 +1,5 @@
 import { getAccountDeletion, LANGUAGE_NAMES, languages, useAuth, type Language } from '@jabiz/client'
-import { useAppearance } from '@jabiz/ui'
+import { Skeleton, useAppearance } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '../avatar/Avatar'
@@ -76,6 +76,12 @@ export function SettingsPage() {
           {sponsor && <ValueRow to={MY_SPONSOR_PATH} title={t('set.rows.mySponsor')} testId="account-menu-my-sponsor" />}
           {mySponsor.isSuccess && !sponsor && (
             <ValueRow to={BECOME_SPONSOR_PATH} title={t('become.sponsor.title')} testId="account-menu-become-sponsor" />
+          )}
+          {/* One of the two rows comes: its place is kept while it is read, so 「退出登录」 never moves (2026-12-20). */}
+          {mySponsor.isPending && (
+            <div className="flex min-h-13 items-center px-4" aria-hidden data-testid="account-menu-sponsor-placeholder">
+              <Skeleton className="h-4 w-32 motion-reduce:animate-none" />
+            </div>
           )}
           <button type="button" onClick={signOut} data-testid="sign-out"
             className="hover:bg-accent/60 flex min-h-13 items-center px-4 text-start text-base">

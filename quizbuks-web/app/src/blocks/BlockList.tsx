@@ -1,7 +1,7 @@
 import { Button, cn, notify } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Loading, RowPlaceholder } from '../frame/Placeholder'
+import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import '../pages/account/messages'
 import { QB } from '../qb/messages'
@@ -32,7 +32,10 @@ export function BlockList({ labelledBy }: { labelledBy?: string } = {}) {
   return (
     <div className="flex flex-col" data-testid="block-list">
       {blocks.isPending ? (
-        <Loading data-testid="block-list-loading"><RowPlaceholder count={2} /></Loading>
+        // One line, the empty list's own (most have blocked nothing); rows that come grow the list downwards (2026-12-20).
+        <Loading data-testid="block-list-loading">
+          <div className="py-2.5 text-[15px]"><Bone.Line width={30} /></div>
+        </Loading>
       ) : blocks.isError ? (
         <div className="flex flex-col items-start gap-2 py-2" role="alert">
           <p className="text-destructive text-sm">{problemText(blocks.error)}</p>
