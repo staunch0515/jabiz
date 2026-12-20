@@ -272,7 +272,8 @@ function PrintPoster({ paper, onDone, children }: { paper: Paper; onDone: () => 
   const scale = paper === 'A5' ? 148 / 210 : 1
   return createPortal(
     <div ref={box} className="qb-print-only" data-testid="link-poster-print" data-paper={paper}>
-      <div style={{ width: `${210 * scale}mm`, height: `${297 * scale}mm`, overflow: 'hidden' }}>
+      {/* A millimetre short of the paper: a box exactly the page's height spills a blank second page. */}
+      <div style={{ width: `${210 * scale}mm`, height: `${297 * scale - 1}mm`, overflow: 'hidden' }}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>{children}</div>
       </div>
     </div>,

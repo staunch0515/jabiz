@@ -133,6 +133,13 @@ describe('S10q 发布列表 · 仅扫码/链接', () => {
     expect(within(feed).getByTestId('publication-qr-column')).toHaveClass('flex-[0_0_96px]')
     expect(within(linkOnly).getByTestId('publication-qr-column')).toHaveClass('flex-[0_0_96px]')
   })
+
+  it('has no 「二维码」 before review: the link of a draft opens nothing yet', () => {
+    const draft = { ...ROW, status: 'DRAFT' } as PublicationRow
+    wrap(<PublicationRowItem publication={draft} now={new Date('2026-12-02T05:00:00Z')} qr={<PublicationQrButton row={draft} />} />)
+    expect(screen.getByTestId('publication-link-only')).toBeVisible()
+    expect(screen.getByTestId('publication-qr-column')).toBeEmptyDOMElement()
+  })
 })
 
 function detail(languages: ('zh' | 'ja' | 'en')[]): PublicationDetail {

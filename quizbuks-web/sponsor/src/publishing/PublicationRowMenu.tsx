@@ -24,7 +24,7 @@ export function PublicationRowMenu({ row }: { row: PublicationRow }) {
   const [copying, setCopying] = useState<Publication | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [qr, setQr] = useState(false)
-  const linkOnly = row.placement === 'LINK_ONLY'
+  const linkOnly = hasLinkQr(row)
   const can = actionsOf(row.status)
 
   const read = async () => {
@@ -89,7 +89,7 @@ export function PublicationRowMenu({ row }: { row: PublicationRow }) {
 export function PublicationQrButton({ row }: { row: PublicationRow }) {
   const { t } = useTranslation(SPONSOR)
   const [open, setOpen] = useState(false)
-  if (row.placement !== 'LINK_ONLY') return null
+  if (!hasLinkQr(row)) return null
   return (
     <>
       <Button type="button" variant="outline" className="relative z-10 h-10 rounded-full px-4 font-bold"
@@ -97,4 +97,12 @@ export function PublicationQrButton({ row }: { row: PublicationRow }) {
       <LinkQrDialog publicationId={row.publicationId} open={open} onOpenChange={setOpen} />
     </>
   )
+}
+
+/**
+ * Whether a row has S10qr: only by QR code or link, and past review (a draft's or one in review's link opens nothing
+ * yet; an ended one's shows it ended, as the board says).
+ */
+export function hasLinkQr(row: Pick<PublicationRow, 'placement' | 'status'>): boolean {
+  return row.placement === 'LINK_ONLY' && row.status !== 'DRAFT' && row.status !== 'PENDING_REVIEW'
 }
