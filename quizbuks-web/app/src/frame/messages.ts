@@ -10,7 +10,7 @@ import { BRAND } from '../qb/brand'
 const en = {
   frame: {
     areas: { home: 'Home', search: 'Search', history: 'Answered', scan: 'Scan', messages: 'Notifications', me: 'Me' },
-    heads: { result: 'Result', avatar: 'Open the menu' },
+    heads: { result: 'Result', avatar: 'Me (open the menu)', avatarFundsShort: 'Me (open the menu), Sponsor short of funds' },
     // Q120a (⑦d): loading, and a list that loads on as it is scrolled.
     loading: { label: 'Loading', slow: 'The network is slow; still loading.' },
     pull: { refreshing: 'Refreshing' },
@@ -30,11 +30,12 @@ const en = {
     tabsLabel: { history: 'Answered', scan: 'Scan', messages: 'Notifications' },
     drawer: { title: 'Menu', counts: 'Your numbers', account: 'Your account',
       rows: { referrals: 'Share', settings: 'Settings' },
-      more: { sponsor: 'Sponsor account', staff: 'Staff counter', becomeSponsor: 'Become a Sponsor', live: '{{count}} live' },
+      more: { sponsor: 'Sponsor account', staff: 'Staff counter', becomeSponsor: 'Become a Sponsor', live: '{{count}} live', fundsShort: 'Short of funds' },
       // Q122a (⑭, the glossary ⑦b's "我的" menu): the drawer's own rows and numbers; My page keeps `me.*`.
       items: { home: 'Profile', kudos: 'Kudos', prizes: 'Prizes', skills: 'Skills', achievements: 'Achievements', share: 'Share', settings: 'Settings' },
       joined: 'Joined {{date}}',
-      numbers: { kudos: 'Kudos', prizes: 'to collect', achievements_one: 'achievement', achievements_other: 'achievements' } },
+      toClaim: '{{count}} to claim',
+      numbers: { kudos: 'Kudos', achievements_one: 'achievement', achievements_other: 'achievements' } },
     aside: { label: 'More', prizesTitle: 'Prizes to collect', prizesNone: 'Nothing to collect', worth: 'Worth {{amount}}', by: 'by {{date}}',
       pass: 'Show pass', open: 'Open', more: 'See all' },
     search: { title: 'Search', hint: 'Search by name, Sponsor or topic.',
@@ -118,7 +119,7 @@ const en = {
 const zh = {
   frame: {
     areas: { home: '首页', search: '搜索', history: '已答', scan: '扫一扫', messages: '通知', me: '我的' },
-    heads: { result: '答题结果', avatar: '打开菜单' },
+    heads: { result: '答题结果', avatar: '我的（打开菜单）', avatarFundsShort: '我的（打开菜单），发起方资金不足' },
     loading: { label: '正在加载', slow: '网络有点慢，还在加载' },
     pull: { refreshing: '正在刷新' },
     list: { loading: '正在加载', more: '加载更多', retry: '重试', end: '没有更多了',
@@ -134,10 +135,11 @@ const zh = {
     tabsLabel: { history: '已答', scan: '扫一扫', messages: '通知' },
     drawer: { title: '菜单', counts: '你的数字', account: '你的账号',
       rows: { referrals: '分享', settings: '设置' },
-      more: { sponsor: '发起方账号', staff: '店员柜台', becomeSponsor: '成为发起方', live: '进行中 {{count}}' },
+      more: { sponsor: '发起方账号', staff: '店员柜台', becomeSponsor: '成为发起方', live: '进行中 {{count}}', fundsShort: '资金不足' },
       items: { home: '主页', kudos: '学分', prizes: '奖品', skills: '技能', achievements: '成就', share: '分享', settings: '设置' },
       joined: '{{date}}加入',
-      numbers: { kudos: '学分', prizes: '待领奖', achievements_one: '成就', achievements_other: '成就' } },
+      toClaim: '{{count}} 份待领取',
+      numbers: { kudos: '学分', achievements_one: '成就', achievements_other: '成就' } },
     aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '出示领奖码',
       open: '查看', more: '查看全部' },
     search: { title: '搜索', hint: '按名称、发起方或话题搜索',
@@ -221,7 +223,7 @@ const zh = {
 const ja = {
   frame: {
     areas: { home: 'ホーム', search: '検索', history: '回答済み', scan: 'スキャン', messages: 'お知らせ', me: 'マイページ' },
-    heads: { result: '結果', avatar: 'メニューを開く' },
+    heads: { result: '結果', avatar: 'マイページ（メニューを開く）', avatarFundsShort: 'マイページ（メニューを開く）、主催者の資金が不足しています' },
     loading: { label: '読み込み中', slow: 'ネットワークが遅いようです。読み込みを続けています' },
     pull: { refreshing: '更新中' },
     list: { loading: '読み込み中', more: 'さらに読み込む', retry: '再試行', end: 'これ以上ありません',
@@ -238,10 +240,11 @@ const ja = {
     tabsLabel: { history: '回答済み', scan: 'スキャン', messages: 'お知らせ' },
     drawer: { title: 'メニュー', counts: 'あなたの数字', account: 'あなたのアカウント',
       rows: { referrals: 'シェア', settings: '設定' },
-      more: { sponsor: '主催者アカウント', staff: 'スタッフカウンター', becomeSponsor: '主催者になる', live: '進行中 {{count}}' },
+      more: { sponsor: '主催者アカウント', staff: 'スタッフカウンター', becomeSponsor: '主催者になる', live: '進行中 {{count}}', fundsShort: '資金不足' },
       items: { home: 'プロフィール', kudos: 'クドス', prizes: '賞品', skills: 'スキル', achievements: '実績', share: 'シェア', settings: '設定' },
       joined: '{{date}}に参加',
-      numbers: { kudos: 'クドス', prizes: '受け取り待ち', achievements_one: '実績', achievements_other: '実績' } },
+      toClaim: '受け取り待ち {{count}}',
+      numbers: { kudos: 'クドス', achievements_one: '実績', achievements_other: '実績' } },
     aside: { label: 'サブメニュー', prizesTitle: '受け取り待ちの賞品', prizesNone: '受け取り待ちの賞品はありません',
       worth: '{{amount}}相当', by: '{{date}}まで', pass: 'パスを表示', open: '開く', more: 'すべて見る' },
     search: { title: '検索', hint: '名前、主催者、トピックで検索',

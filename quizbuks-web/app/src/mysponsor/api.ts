@@ -80,6 +80,17 @@ export function useMySponsor() {
   return useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'account'], queryFn: readMySponsor, staleTime: 5 * 60_000 })
 }
 
+/**
+ * A Sponsor's figures for the frame (shared, five minutes): "进行中 N" on the drawer's Sponsor row, and whether a
+ * publication is short of funds (board ⑦e / ⑭b, v291: a red dot on the top bar's avatar, 「资金不足」 on the row).
+ * `enabled` false reads nothing; a taker who is no approved Sponsor never reads it.
+ */
+export function useSponsorFigures(enabled = true) {
+  const approved = useMySponsor().data?.reviewStatus === 'APPROVED'
+  return useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'attention'], enabled: enabled && approved, staleTime: 5 * 60_000,
+    queryFn: () => readFigures(new Date().toISOString()) })
+}
+
 export async function readFigures(at: string): Promise<Figures> {
   const row = (await runQuery<Row>(MY_SPONSOR_TEMPLATE.dashboard, { params: { at }, limit: 1 })).items[0] ?? {}
   return {

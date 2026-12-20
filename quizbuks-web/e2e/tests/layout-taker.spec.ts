@@ -108,14 +108,12 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
             await tabs.getByRole('link').nth(target).click()
             await expect(tabs.getByRole('link').nth(target)).toHaveAttribute('aria-current', 'page')
             await settled(page)
-          }, { ...options, alias: { 'main > [data-testid]': 'tab-page',
-            // The messages' third button, the filter, keeps its place on the conversations' tab.
-            '[data-testid=inbox-filter-open], [data-testid=inbox-tools-slot]': 'inbox-third' },
+          }, { ...options, alias: { 'main > [data-testid]': 'tab-page' },
             // What is under the tabs is the tab's own content (its list and the list's foot, 「加载更多」); the head
-            // and the tabs stay.
+            // and the tabs stay. The messages' "···" is the same on every tab (its menu has the filter where there is one).
             changing: ['main > [data-testid] > [data-testid=area-header] ~ *',
-              // The filter's icon is drawn only on the tabs that have a filter, inside the kept slot.
-              '[data-testid=inbox-filter-open] *'],
+              // The dot on "···" says a filter is on, on the tabs that have one.
+              '[data-testid=inbox-more] > span'],
             ignore: [...IGNORE, 'main > [data-testid] > [data-testid=load-more]'] })
         }
       }

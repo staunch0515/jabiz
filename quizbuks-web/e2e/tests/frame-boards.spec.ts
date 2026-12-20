@@ -78,7 +78,8 @@ test.describe('signed in, the texts at 390 px in Chinese (screenshots for the pu
     for (const [path, title, file] of [['/taker/account/certificates', '成就', 'AccountCertificates-390.png'],
       ['/taker/account/id', '店员柜台', 'SetStaff-390.png']] as const) {
       await page.goto(path)
-      const lead = page.getByTestId('page-lead')
+      // ⑦e (v289): 成就 has the one top bar; 店员柜台, a page under the settings, keeps its title row.
+      const lead = path.endsWith('/id') ? page.getByTestId('page-lead') : page.getByTestId('area-header')
       await expect(lead.getByRole('heading', { level: 1 }), path).toHaveText(title)
       await expect(page.getByTestId('header-back'), path).toHaveCount(0)
       await expect(page.locator('[data-state="loading"]'), path).toHaveCount(0)

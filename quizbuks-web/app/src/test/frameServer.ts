@@ -27,6 +27,8 @@ export interface FrameServer {
   extra?: (path: string, body: Record<string, unknown> | null) => Response | undefined
   /** Q122a: the Sponsor's live publications (`qb.sponsor.dashboard`'s `live`). */
   sponsorLive?: number
+  /** Publications of the Sponsor short of funds (board ⑦e / ⑭b, v291). */
+  sponsorFundsShort?: number
   /** Q122a: when the profile was made. */
   createdAt?: string
   /** Q122a: the taker is a staff member of a Sponsor. */
@@ -79,7 +81,7 @@ export function frameServer(options: FrameServer = {}) {
         return json(200, { items: options.staff ? [{ sponsorId: 's2', sponsorCompany: 'Tea House', addedAt: '2026-01-01T00:00:00Z' }] : [],
           offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.dashboard':
-        return json(200, { items: [{ live: options.sponsorLive ?? 0 }], offset: 0, limit: 1 })
+        return json(200, { items: [{ live: options.sponsorLive ?? 0, fundsShort: options.sponsorFundsShort ?? 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.prizes': {
         if (options.prizesFail) return json(500, { status: 500, title: 'Failed' })
         const params = (body?.params ?? {}) as { open?: boolean }

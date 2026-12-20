@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { FileImage } from '../qb/FileImage'
-import { timeLeft } from '../qb/view/startPage'
 import { shortDate, shortTime } from '../rows/RowList'
 import { withIssue } from '../qb/issue'
 import './s33Messages'
@@ -60,9 +59,11 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
     if (at.toDateString() === today) {
       return { text: t('s33.preview.ends', { time: t('s33.preview.today', { time: shortTime(at, i18n.language) }) }), soon: true }
     }
-    const left = timeLeft(endAt, opened)
-    if (left?.unit === 'days') return { text: t('s33.preview.daysLeft', { count: left.count }), soon: false }
-    return { text: t('s33.preview.ends', { time: shortDate(at, i18n.language, true) }), soon: left !== null }
+    // S33: whole days from a day on; under a day (or ended) its date, in the warning colour while still open.
+    const ms = at.getTime() - opened
+    const days = Math.floor(ms / 86_400_000)
+    if (days >= 1) return { text: t('s33.preview.daysLeft', { count: days }), soon: false }
+    return { text: t('s33.preview.ends', { time: shortDate(at, i18n.language, true) }), soon: ms > 0 }
   }
   const line = (c: PreviewChallenge) => {
     const at = when(c.endAt)

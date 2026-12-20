@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import type { FeedCard } from '../play'
 import { FeedCardView, paysSomething, RewardText, rewardParts } from './FeedCard'
 import './messages'
-import { prizeName, timeLeft } from './timeLeft'
+import { prizeName } from './timeLeft'
 
 afterEach(cleanup)
 
@@ -40,11 +40,11 @@ describe('a card of the home (Q121a, board ①)', () => {
 
   it('says the sponsor and how long is left; under a day in the warning colour', () => {
     const first = card(PLATFORM)
-    expect(within(first).getByTestId('feed-card-head')).toHaveTextContent(/^cactify0515·\s?还剩 2天5小时$/)
+    expect(within(first).getByTestId('feed-card-head')).toHaveTextContent(/^cactify0515·\s?还剩 2 天 5 小时$/)
     expect(within(first).getByTestId('feed-card-left')).not.toHaveAttribute('data-soon')
     expect(within(first).queryByTestId('feed-card-age')).toBeNull()
     const second = card(PRIZE)
-    expect(within(second).getByTestId('feed-card-left')).toHaveTextContent('还剩 6小时')
+    expect(within(second).getByTestId('feed-card-left')).toHaveTextContent('还剩 6 小时')
     expect(within(second).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
     expect(within(second).getByTestId('feed-card-left')).toHaveClass('text-warning', 'font-semibold')
   })
@@ -73,18 +73,19 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(card(PRIZE)).queryByTestId('feed-card-badge')).toBeNull()
   })
 
-  it('puts the reward, who answered, the time limit and sharing in one row, in that order', () => {
+  it('puts the reward, who passed and sharing in one row, in that order; no time limit (⑦e, v289)', () => {
     const first = card(PLATFORM, { share: <button type="button">分享</button> })
     const row = within(first).getByTestId('feed-card-facts')
     expect(row).toHaveClass('h-11')
     expect([...row.children].map((e) => e.getAttribute('data-testid'))).toEqual(['feed-card-reward',
-      'feed-card-passed', 'feed-card-time-limit', 'feed-card-share'])
+      'feed-card-passed', 'feed-card-share'])
     expect(within(first).getByTestId('feed-card-reward')).toHaveTextContent('最高 300 学分')
     expect(within(first).queryByTestId('feed-card-prize-value')).toBeNull()
     expect(within(first).getByTestId('feed-card-passed')).toHaveTextContent('8')
     expect(within(first).getByTestId('feed-card-passed')).toHaveAccessibleName('8 人合格')
-    expect(within(first).getByTestId('feed-card-time-limit')).toHaveTextContent('10 分')
-    expect(within(first).getByTestId('feed-card-time-limit')).toHaveAccessibleName('答题时限 10 分钟')
+    // The time limit is on the start page only (12-19).
+    expect(within(first).queryByTestId('feed-card-time-limit')).toBeNull()
+    expect(first).not.toHaveTextContent('10 分')
   })
 
   it('names a prize by the first sentence of what the sponsor wrote, and what it is worth', () => {
@@ -93,7 +94,6 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(second).getByTestId('feed-card-reward-text')).toHaveTextContent(/^试饮装$/)
     expect(within(second).getByTestId('feed-card-prize-value')).toHaveTextContent('· 值 100 学分')
     expect(within(second).getByTestId('feed-card-passed')).toHaveAccessibleName('41 人合格')
-    expect(within(second).getByTestId('feed-card-time-limit')).toHaveTextContent('5 分')
     // A digital prize the same way; an entry fee after what it pays (Q88b).
     const digital = card({ ...PRIZE, publicationId: 'p3', rewardMethod: 'DIGITAL_PRIZE', redeemDescription: null,
       digitalDescription: 'Coffee voucher! Use it online.', entryFee: 20 } as FeedCard)
@@ -102,6 +102,23 @@ describe('a card of the home (Q121a, board ①)', () => {
     // A survey says what answering earns.
     const survey = card({ ...PLATFORM, publicationId: 'p4', kind: 'SURVEY', maxReward: 10 } as FeedCard)
     expect(within(survey).getByTestId('feed-card-reward-text')).toHaveTextContent('作答得 10 学分')
+  })
+
+  it('says 新 for a quiz nobody has passed yet, never 👥0 (①, v290)', () => {
+    const fresh = card({ ...PLATFORM, publicationId: 'pn', passes: 0, completions: 0 } as unknown as FeedCard)
+    expect(within(fresh).queryByTestId('feed-card-passed')).toBeNull()
+    const tag = within(fresh).getByTestId('feed-card-new')
+    expect(tag).toHaveTextContent(/^新$/)
+    expect(tag).toHaveAccessibleName('新的知识问答，还没有人合格')
+    expect(tag).toHaveClass('bg-primary/10', 'text-primary', 'h-5', 'text-[12px]', 'font-bold')
+    expect(within(card(PLATFORM)).queryByTestId('feed-card-new')).toBeNull()
+  })
+
+  it('says the open time in the three forms of ⑦e, as the start page does', () => {
+    expect(within(card({ ...PLATFORM, publicationId: 'pa', endAt: null } as unknown as FeedCard))
+      .getByTestId('feed-card-left')).toHaveTextContent(/^长期开放$/)
+    expect(within(card({ ...PLATFORM, publicationId: 'pu', endAt: '2026-12-14T03:00:00Z' } as unknown as FeedCard))
+      .getByTestId('feed-card-left')).toHaveTextContent(/^截止 12月14日$/)
   })
 
   it('says no amount for a quiz that pays nothing (⑦c: never "最高 0 学分")', () => {
@@ -119,7 +136,7 @@ describe('a card of the home (Q121a, board ①)', () => {
     expect(within(nothing).getByTestId('feed-card-no-reward')).toHaveClass('text-muted-foreground')
     expect(nothing).not.toHaveTextContent('最高 0')
     expect(within(view).getByTestId('feed-card-passed')).toBeInTheDocument()
-    expect(within(view).getByTestId('feed-card-time-limit')).toBeInTheDocument()
+    expect(within(view).queryByTestId('feed-card-time-limit')).toBeNull()
     const t = (key: string) => key
     expect(rewardParts(free, t)).toEqual({ reward: '', after: [] })
     expect(rewardParts({ ...free, kind: 'SURVEY' } as unknown as FeedCard, t).reward).toBe('')
@@ -160,20 +177,7 @@ describe('a card of the home (Q121a, board ①)', () => {
   })
 })
 
-describe('timeLeft and prizeName (Q121a)', () => {
-  it('counts down in days and hours, hours, then minutes; never rounds up', () => {
-    expect(timeLeft(after(2 * 24 * HOUR + 5 * HOUR + 59 * 60_000), AT)).toEqual({ unit: 'daysHours', days: 2, hours: 5, soon: false })
-    expect(timeLeft(after(3 * 24 * HOUR + 30 * 60_000), AT)).toEqual({ unit: 'days', count: 3, soon: false })
-    expect(timeLeft(after(24 * HOUR), AT)).toEqual({ unit: 'days', count: 1, soon: false })
-    expect(timeLeft(after(24 * HOUR - 1), AT)).toEqual({ unit: 'hours', count: 23, soon: true })
-    expect(timeLeft(after(59 * 60_000 + 59_000), AT)).toEqual({ unit: 'minutes', count: 59, soon: true })
-    expect(timeLeft(after(10_000), AT)).toEqual({ unit: 'minutes', count: 1, soon: true })
-    expect(timeLeft(after(0), AT)).toBeNull()
-    expect(timeLeft(null, AT)).toBeNull()
-    expect(timeLeft(after(HOUR), undefined)).toBeNull()
-    expect(timeLeft('soon', AT)).toBeNull()
-  })
-
+describe('prizeName (Q121a)', () => {
   it('takes the first line, up to its first full stop', () => {
     expect(prizeName('试饮装。到柜台出示领取。')).toBe('试饮装')
     expect(prizeName('一杯咖啡\n在柜台领取')).toBe('一杯咖啡')

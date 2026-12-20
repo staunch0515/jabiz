@@ -1,9 +1,12 @@
 import { Award, Check, LockOpen, Play, User, Zap } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { appPublicationPath } from '../page'
 import type { FeedCard } from '../play'
 import { Link } from '../router'
 import { LazyImage } from '../view/LazyImage'
+import { QBVIEW } from '../view/messages'
+import { openTime, openTimeText } from '../view/openTime'
 import { formatKudos } from '../kudos'
 import { useSay } from './say'
 import { afterLighting, conditionItems, lockedBy, rewardPiece, type ConditionItem, type SkillMap, type SkillNode } from './skill'
@@ -13,21 +16,6 @@ import { afterLighting, conditionItems, lockedBy, rewardPiece, type ConditionIte
  * when met, the quiz that can be started now as a card; "点亮以后" (what it unlocks, lights with it, grants or brings
  * nearer); how many have lit it.
  */
-
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
-
-/** What is left of a quiz until `endAt` ("还剩 20 天"); null once it ended or without an end. */
-export function timeLeft(endAt: string | null | undefined, now: number): { unit: 'days' | 'hours' | 'minutes'
-  count: number } | null {
-  const end = endAt ? Date.parse(endAt) : NaN
-  if (!Number.isFinite(end) || end <= now) return null
-  const left = end - now
-  if (left >= DAY) return { unit: 'days', count: Math.floor(left / DAY) }
-  if (left >= HOUR) return { unit: 'hours', count: Math.floor(left / HOUR) }
-  return { unit: 'minutes', count: Math.max(1, Math.floor(left / MINUTE)) }
-}
 
 export function NodeDetail({ map, skill, cards, litCount, now }: {
   map: SkillMap
@@ -39,6 +27,7 @@ export function NodeDetail({ map, skill, cards, litCount, now }: {
   now: number
 }) {
   const { say, text, t } = useSay()
+  const { t: tView, i18n } = useTranslation(QBVIEW)
   const name = text(skill.node.name)
   const items = conditionItems(skill, map.nodes)
   const own = cards.get(skill.node.nodeId) ?? []
@@ -57,7 +46,9 @@ export function NodeDetail({ map, skill, cards, litCount, now }: {
     return say(amount == null ? piece : { ...piece, params: { ...piece.params, amount: formatKudos(amount) } })
   }
   const card = (publication: FeedCard, lightFirst: SkillNode | null) => {
-    const left = timeLeft(publication.endAt, now)
+    // Board ⑦e: the home card's sentence.
+    const open = openTime(publication.endAt, now)
+    const openText = open ? openTimeText(open, i18n.language) : null
     const firstName = lightFirst ? text(lightFirst.node.name) : null
     return (
       <Link to={appPublicationPath(publication.publicationId)} data-testid="node-publication"
@@ -70,7 +61,7 @@ export function NodeDetail({ map, skill, cards, litCount, now }: {
             <span className="text-[14.5px] font-extrabold">{publication.name}</span>
             <span className="text-primary-foreground text-[12.5px]" data-testid="node-publication-meta">
               {[firstName ? say({ key: 'detail.lightFirst', params: { name: firstName } }) : say({ key: 'detail.running' }),
-                left ? say({ key: `detail.left.${left.unit}`, params: { count: left.count } }) : null]
+                openText ? tView(openText.key, openText.values) : null]
                 .filter(Boolean).join(' · ')}
               {!firstName && reward(publication) && <>{' · '}<span data-testid="node-publication-reward">
                 {reward(publication)}</span></>}

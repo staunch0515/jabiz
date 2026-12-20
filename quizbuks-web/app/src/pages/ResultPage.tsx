@@ -25,8 +25,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { useTranslation } from 'react-i18next'
 import { sponsorShown } from '../qb/sponsorShown'
 import { reviewPath } from '../frame/areas'
-import { EntityLead } from '../frame/PageLead'
-import { useClaimHead, useHideNav } from '../frame/Header'
+import { TopBar, useHideNav } from '../frame/Header'
 import { mapPath } from '../maps/paths'
 import { brandName } from '../become/messages'
 import { ResultInstallOffer } from '../install'
@@ -55,6 +54,7 @@ import '../become/messages'
 import { daysLeft, durationSec, monthDay, pointsShort, shownCorrectCount } from './result/model'
 import { useStartAttempt } from '../play/useStartAttempt'
 import { prizeNamed } from '../qb/view/prize'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { SponsorMore } from './result/SponsorMore'
 import { resultPublication } from './resultPublication'
 import { openReviewFromResult } from './ReviewPage'
@@ -767,7 +767,7 @@ function ShareCard({ publication }: { publication: PublicationView }) {
   )
 }
 
-/** The first row's share (decision 6): the publication's address, by the system's share, else copied. */
+/** The top bar's share (⑦e: 「分享成绩」; decision 6): the publication's address, by the system's share, else copied. */
 function ShareButton({ publicationId, name }: { publicationId: string; name: string | null }) {
   const { t } = useTranslation(APP)
   const share = async () => {
@@ -789,27 +789,49 @@ function ShareButton({ publicationId, name }: { publicationId: string; name: str
     }
   }
   return (
-    <button type="button" aria-label={t('result.share')} data-testid="result-share" onClick={() => void share()}
-      className="text-muted-foreground focus-visible:ring-ring flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2">
-      <Share aria-hidden className="size-[18px]" />
+    <button type="button" aria-label={t('result.shareScore')} data-testid="result-share" onClick={() => void share()}
+      className="text-foreground focus-visible:ring-ring -mr-1.5 flex size-10 items-center justify-center rounded-full outline-none focus-visible:ring-2">
+      <Share aria-hidden className="size-5" />
     </button>
   )
 }
 
+/**
+ * The publishing Sponsor under the top bar (③ ③b ㊹c, v289): the round picture of 32 px, the name 15 bold, then
+ * "· 12月2日 14:05 答完" in grey that never wraps away; the row leads to the Sponsor's page.
+ */
+function SponsorRow({ sponsor, avatar, to, when }: { sponsor: string; avatar: string | null; to?: string
+  when: string | null }) {
+  const body = (
+    <>
+      <SponsorPicture avatar={avatar} name={sponsor} size={32} />
+      <span className="truncate text-[15px] leading-5 font-bold" data-testid="result-sponsor">{sponsor}</span>
+      {when && <span className="text-muted-foreground shrink-0 text-[13px]" data-testid="result-when">
+        <span aria-hidden>· </span>{when}</span>}
+    </>
+  )
+  const row = 'flex min-w-0 items-center gap-2'
+  return to
+    ? <Link to={to} className={cn(row, 'text-foreground self-start rounded-md no-underline')} data-testid="result-sponsor-row">{body}</Link>
+    : <div className={row} data-testid="result-sponsor-row">{body}</div>
+}
+
 /** Grey placeholders in the page's shape while it is read (⑦d): the first row, the name, the score and the card. */
-function ResultLoading({ title, testId = 'result-loading' }: { title?: string; testId?: string }) {
+export function ResultLoading({ title, testId = 'result-loading' }: { title?: string; testId?: string }) {
   const { t } = useTranslation(APP)
   return (
+    <>
+    {/* The same top bar as the page read (⑦e), so nothing moves when it arrives. */}
+    <TopBar id="result-title" title={t('result.bar')} />
     <section className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={title ?? t('result.loading')}
       data-testid={testId}>
-      <div className="flex items-center gap-2">
-        <Skeleton className="size-13 rounded-full motion-reduce:animate-none" />
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-5 w-2/5 motion-reduce:animate-none" />
-          <Skeleton className="h-4 w-1/3 motion-reduce:animate-none" />
+      <div className="flex flex-col gap-2 pt-1">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-8 rounded-full motion-reduce:animate-none" />
+          <Skeleton className="h-4 w-2/5 motion-reduce:animate-none" />
         </div>
+        <Skeleton className="h-7 w-3/5 motion-reduce:animate-none" />
       </div>
-      <Skeleton className="h-5 w-3/5 motion-reduce:animate-none" />
       <div className="flex items-center gap-4 py-3">
         <Skeleton className="size-13 rounded-full motion-reduce:animate-none" />
         <div className="flex flex-1 flex-col gap-2">
@@ -820,6 +842,7 @@ function ResultLoading({ title, testId = 'result-loading' }: { title?: string; t
       <Skeleton className="h-36 w-full rounded-[16px] motion-reduce:animate-none" />
       {title && <p className="text-muted-foreground text-center text-sm">{title}</p>}
     </section>
+    </>
   )
 }
 
@@ -914,9 +937,6 @@ export const LIT_POLL_MS = 2_000
 export function ResultPage({ attemptId, country = null }: { attemptId: string; country?: string | null }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
-  // Its own first row (boards ③ ③b) from the first paint: the frame's head never shows above the placeholders and
-  // goes when the result comes (2026-12-20, the page moved up 54 px).
-  useClaimHead()
   const [submitted] = useState(() => storedResult(attemptId))
   const [arrived] = useState(() => Date.now())
   const [slow, setSlow] = useState(false)
@@ -1045,19 +1065,18 @@ export function ResultView({ data, submitted, publication, country, slow, automa
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="result-title" data-testid="result">
       <SoundOnce cue={cue} />
-      {/* The publishing Sponsor's round picture and company, the row into its mini site: the official Sponsor's as any
-          other's (the requester, 2026-12-15, board v277 ㉕+ ㊹c); a quiz of the platform's map shares from its box. */}
-      <EntityLead id="result-title"
-        sponsor={{ avatar: publication?.sponsorAvatar ?? null, name: sponsor ?? name ?? '?' }}
-        name={sponsor ?? name ?? t('result.title')}
-        note={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : undefined}
-        to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
-        actions={data.publicationId && !platformMap ? <ShareButton publicationId={data.publicationId} name={name} />
-          : undefined} />
-      {(sponsor || platformMap) && name && (
-        <p className="mt-1.5 text-[17px] leading-snug font-bold" data-testid="result-name">{name}</p>
-      )}
-      <div className="border-border mt-3.5 border-t" aria-hidden />
+      {/* Board ⑦e (v289): the one top bar, 「答题结果」 in the middle and the share at the right; under it the
+          publication (③ ③b ㊹c): the publishing Sponsor's row made small (32 px round picture, the name 15 bold · when
+          it was finished), then the publication's name, 21 bold, the largest words of the page. */}
+      <TopBar id="result-title" title={t('result.bar')}
+        actions={data.publicationId ? <ShareButton publicationId={data.publicationId} name={name} /> : undefined} />
+      <div className="flex flex-col gap-2 pt-1" data-testid="result-head">
+        {(sponsor || platformMap) && <SponsorRow sponsor={sponsor ?? brand} avatar={publication?.sponsorAvatar ?? null}
+          to={publication?.sponsorHandle ? sponsorPagePath(publication.sponsorHandle) : undefined}
+          when={data.submittedAt ? t('result.lead', { when: monthDay(data.submittedAt, i18n.language, true) }) : null} />}
+        {name && <h2 className="text-[21px] leading-[1.35] font-extrabold break-words" data-testid="result-name">{name}</h2>}
+      </div>
+      <div className="border-border mt-3.5 border-t" aria-hidden data-testid="result-head-line" />
       {survey ? (
         <div className="flex items-center gap-4 py-5" data-testid="result-survey" data-complete={outcome.passed ? 'true' : 'false'}>
           <span className={cn('flex size-13 shrink-0 items-center justify-center rounded-full',
@@ -1107,10 +1126,6 @@ export function ResultView({ data, submitted, publication, country, slow, automa
             : outcome.rewardStatus === 'DIGITAL'
               ? <DigitalCard digital={outcome.digital} outcome={outcome} attemptId={attemptId} lit={lit} />
               : <OtherReward outcome={outcome} survey={survey} attemptId={attemptId} lit={lit} official={platformMap} />}
-          {platformMap && outcome.rewardStatus === 'NONE' && (
-            <p className="text-muted-foreground mt-3 text-[14px]" data-testid="result-no-reward">
-              {t('become.official.noReward')}</p>
-          )}
         </section>
       )}
       {/* A survey has no review page (nothing right or wrong): its answers stay here (Q12). */}
@@ -1129,7 +1144,8 @@ export function ResultView({ data, submitted, publication, country, slow, automa
         <SponsorMore publicationId={data.publicationId} now={now} sponsor={sponsor} handle={publication.sponsorHandle ?? null}
           country={country} />
       )}
-      <div className="flex flex-col gap-3 pt-4 pb-4">
+      {/* Nothing to offer leaves no band (the blank under the last section, v289 check). */}
+      <div className="flex flex-col gap-3 pt-4 pb-4 empty:hidden">
         <ResultInstallOffer />
         {/* T3: boards ③ ③b have no "联系发起方" here; the conversation with a Sponsor is ㉒'s. */}
       </div>

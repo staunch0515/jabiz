@@ -88,9 +88,9 @@ describe('the search (⑫)', () => {
     await new Promise((settle) => setTimeout(settle, 50))
     expect(within(rows[1]).getByTestId('search-row-cover').querySelector('img')).toBeNull()
     expect(within(rows[1]).getByTestId('search-row-cover')).toHaveClass('bg-muted')
-    expect(within(rows[0]).getByTestId('search-row-sponsor')).toHaveTextContent(/^云岭茶舍·\s*还剩 6小时$/)
+    expect(within(rows[0]).getByTestId('search-row-sponsor')).toHaveTextContent(/^云岭茶舍·\s*还剩 6 小时$/)
     expect(within(rows[0]).getByTestId('feed-card-left')).toHaveAttribute('data-soon', 'true')
-    expect(within(rows[1]).getByTestId('search-row-sponsor')).toHaveTextContent(/^福鼎白茶坊·\s*还剩 3天5小时$/)
+    expect(within(rows[1]).getByTestId('search-row-sponsor')).toHaveTextContent(/^福鼎白茶坊·\s*还剩 3 天 5 小时$/)
     expect(within(rows[1]).getByTestId('feed-card-left')).not.toHaveAttribute('data-soon')
     // What passing earns: a prize by its name and what it is worth, the Kudos otherwise.
     expect(within(rows[0]).getByTestId('search-row-reward')).toHaveTextContent('古树普洱试饮装 · 值 100 学分')
