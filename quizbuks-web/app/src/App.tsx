@@ -22,7 +22,7 @@ import {
   useEntryNotices,
 } from '@jabiz/ui'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FileText, Store } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from './messages'
@@ -48,7 +48,7 @@ import { OSS_LICENSES_PATH, ossLicenseOf } from './pages/ossPaths'
 import { BrandMark, Wordmark } from './qb/BrandMark'
 import { HomeHead, SubHead, usePageHasOwnHead } from './frame/Header'
 import { inboxItemOf, INBOX_PATH } from './inbox/api'
-import { MY_SPONSOR_PATH, MY_SPONSOR_QUERY, readFigures, useMySponsor } from './mysponsor/api'
+import { MY_SPONSOR_PATH } from './mysponsor/api'
 import { MySponsorPage } from './mysponsor/MySponsorPage'
 import { afterSignUp, SignUpWelcome } from './pages/SignUpWelcome'
 import { ReferralPage, ReferralsPage } from './referral/ReferralsPage'
@@ -176,30 +176,6 @@ function backFallback(path: string): string {
 }
 
 /**
- * The header's way to the sponsor's own page (Q68): only for a taker who is a sponsor too. A dot says that a
- * publication is short of funds; the figures come from the page's own (shared, five minutes) query.
- */
-function SponsorEntry({ current }: { current: boolean }) {
-  const { t } = useTranslation(APP)
-  const sponsor = useMySponsor().data
-  const approved = sponsor?.reviewStatus === 'APPROVED'
-  const figures = useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'attention'], enabled: approved, staleTime: 5 * 60_000,
-    queryFn: () => readFigures(new Date().toISOString()) })
-  if (!sponsor) return null
-  const attention = (figures.data?.fundsShort ?? 0) > 0
-  return (
-    <Button asChild variant="ghost" size="icon-sm" className="relative">
-      <Link to={MY_SPONSOR_PATH} current={current} data-testid="header-my-sponsor"
-        aria-label={attention ? `${t('mySponsor.nav')}: ${t('mySponsor.attention')}` : t('mySponsor.nav')}>
-        <Store aria-hidden />
-        {attention && <span aria-hidden data-testid="header-my-sponsor-dot"
-          className="bg-destructive absolute top-1 right-1 size-2 rounded-full" />}
-      </Link>
-    </Button>
-  )
-}
-
-/**
  * The frame's head (Q62; Q113 §9.1, P4) for the pages that draw none of their own: the home's (the avatar, the mark in
  * the middle, the filters, a Sponsor's own page and the search at the right), a quiz's start page and a result (the
  * way back and the page's name), the welcome step (the mark alone, board ㉟b), and the other pages
@@ -216,8 +192,7 @@ function Header({ search = false, welcome = false }: { search?: boolean; welcome
       <HomeHead claim={false} avatar={search} markOnWide={!search} actions={<>
         {/* Q64: on the home, its filters (the way a reward is paid and the others) beside the search. */}
         {search && <FeedFiltersButton />}
-        {/* Q68: a sponsor's own account, for a sponsor only; a dot when something needs them. */}
-        {search && <SponsorEntry current={false} />}
+        {/* Board ⑦e (v289): a Sponsor's own account is in the menu only, not in the bar. */}
         {/* Board ㉟b (T3): the welcome step has no 退出登录; signing up is finished there, not left. */}
       </>} />
     )

@@ -29,8 +29,8 @@ const en = {
     heldWhy: 'new rewards are held for a few days',
     heldFrom: 'new rewards are held for a few days, can be paid out from {{date}}',
     payout: 'Pay out {{amount}} Kudos to the bank',
-    hint: `Every reward is counted in Kudos. Only Kudos paid by ${BRAND.names.en} stay here and can go to the bank; cash, in-store prizes and digital prizes are settled with the Sponsor.`,
-    hintClosed: `Every reward is counted in Kudos. Only Kudos paid by ${BRAND.names.en} can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are settled with the Sponsor.`,
+    hint: `Only Kudos paid by ${BRAND.names.en} can go to the bank; the other three are settled with the Sponsor.`,
+    hintClosed: `Only Kudos paid by ${BRAND.names.en} can be paid out, and paying out is not open yet; the other three are settled with the Sponsor.`,
     notOpen: {
       title: "Payouts aren't open yet",
       description: `Only Kudos paid by ${BRAND.names.en} can be paid out. We'll let you know when they open.`,
@@ -84,8 +84,8 @@ const zh: typeof en = {
     heldWhy: '新到的奖励先保留几天',
     heldFrom: '新到的奖励先保留几天，{{date}}起可转',
     payout: '转出 {{amount}} 学分到银行',
-    hint: '每份奖励都折合成学分。只有平台支付的学分留在这里、可以转到银行；现金、到店兑换和电子奖品在发起方那里兑现。',
-    hintClosed: '每份奖励都折合成学分。只有平台支付学分能转出，转出暂未开放；现金、到店兑换和电子奖品在发起方那里兑现。',
+    hint: '只有平台支付的学分能转到银行；其他三种在发起方那里兑现。',
+    hintClosed: '只有平台支付的学分能转出，转出暂未开放；其他三种在发起方那里兑现。',
     notOpen: {
       title: '转出暂未开放',
       description: '只有平台支付学分能转出。开放后会通知你。',
@@ -139,8 +139,8 @@ const ja: typeof en = {
     heldWhy: '新しい報酬は数日保留されます',
     heldFrom: '新しい報酬は数日保留されます。{{date}}から送金できます',
     payout: '{{amount}} クドスを銀行に送金',
-    hint: 'すべての報酬はクドスに換算されます。プラットフォームが支払うクドスだけがここに残り、銀行に送金できます。現金、店頭の賞品、デジタル賞品は主催者のところで受け取ります。',
-    hintClosed: 'すべての報酬はクドスに換算されます。送金できるのはプラットフォームが支払うクドスだけで、送金はまだ始まっていません。現金、店頭の賞品、デジタル賞品は主催者のところで受け取ります。',
+    hint: '銀行に送金できるのはプラットフォームが支払うクドスだけです。ほかの3つは主催者のところで受け取ります。',
+    hintClosed: '送金できるのはプラットフォームが支払うクドスだけで、送金はまだ始まっていません。ほかの3つは主催者のところで受け取ります。',
     notOpen: {
       title: '送金はまだ始まっていません',
       description: '送金できるのはプラットフォームが支払うクドスだけです。始まったらお知らせします。',

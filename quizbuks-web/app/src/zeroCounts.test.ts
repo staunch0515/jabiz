@@ -16,7 +16,7 @@ const AT_ZERO: [ns: string, key: string, zh: string, ja: string, en: string][] =
   [QBVIEW, 'start.outcome.holders', '还没有人得到', 'まだ獲得した人はいません', 'Nobody holds it yet'],
   // ⑦c ②: none left is 「奖品已发完」 (the quiz can still be answered; a line above the start says so).
   [QBVIEW, 'start.outcome.placesLeft', '奖品已发完', '賞品の配布は終了しました', 'All prizes are gone'],
-  [QB, 'tree.skill.detail.litCount', '还没有人点亮', 'まだ点灯した人はいません', 'Nobody has lit it yet'],
+  [QB, 'tree.skill.detail.litCount', '还没有人点亮', 'まだ解放した人はいません', 'Nobody has lit it yet'],
   [APP, 'site.system.holders', '还没有人得到', 'まだ取得した人はいません', 'Nobody has it yet'],
   [APP, 'referral.page.totalPassed', '还没有人合格。只显示人数，不显示名字。',
     'まだ合格者はいません。人数だけを表示し、名前は表示しません。',
@@ -41,8 +41,8 @@ describe('counts of people at zero (⑦c rule 2)', () => {
     expect(zh('tree.skill.detail.atLeast', { n: 2, count: 0 })).toBe('至少点亮 2 个（你还没有点亮）')
     expect(zh('tree.skill.detail.any', { count: 0 })).toBe('点亮其中一个（你还没有点亮）')
     expect(zh('tree.skill.detail.atLeast', { n: 2, count: 3 })).toBe('至少点亮 2 个（你已点亮 3 个）')
-    expect(i18n.getFixedT('ja', QB)('tree.skill.detail.atLeast', { n: 2, count: 0 })).toBe('2 個以上を点灯（まだ点灯していません）')
-    expect(i18n.getFixedT('ja', QB)('tree.skill.detail.any', { count: 0 })).toBe('いずれかを点灯（まだ点灯していません）')
+    expect(i18n.getFixedT('ja', QB)('tree.skill.detail.atLeast', { n: 2, count: 0 })).toBe('2 個以上を解放（まだ解放していません）')
+    expect(i18n.getFixedT('ja', QB)('tree.skill.detail.any', { count: 0 })).toBe('いずれかを解放（まだ解放していません）')
     expect(i18n.getFixedT('en', QB)('tree.skill.detail.atLeast', { n: 2, count: 0 })).toBe('Light at least 2 (none lit yet)')
     expect(i18n.getFixedT('en', QB)('tree.skill.detail.any', { count: 0 })).toBe('Light one of them (none lit yet)')
   })

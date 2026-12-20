@@ -1,4 +1,4 @@
-import { configureClient, session } from '@jabiz/client'
+import { configureClient, i18n, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -178,13 +178,15 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(screen.getByTestId('drawer-avatar')).toHaveAttribute('href', '/account')
     expect(screen.getByTestId('drawer-name')).toHaveTextContent('Kai')
     expect(screen.getByTestId('drawer-joined')).toHaveTextContent('Joined June 2026')
-    // Three numbers: Kudos, prizes to collect, achievements (a revoked certificate does not count).
+    // Board ⑭ (v289): two numbers, Kudos and achievements (a revoked certificate does not count); the prizes to collect
+    // are a tag on their row.
     await waitFor(() => expect(screen.getByTestId('drawer-count-achievements')).toHaveTextContent('2 achievements'))
-    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('1,440 Kudos3 to collect2 achievements'))
+    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('1,440 Kudos2 achievements'))
     // ⑭'s seven rows, in its order and words (the glossary ⑦b's "我的" menu).
     const rows = ['me', 'kudos', 'prizes', 'skills', 'achievements', 'share', 'settings']
     expect(rows.map((row) => screen.getByTestId(`drawer-${row}`).textContent))
-      .toEqual(['Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
+      .toEqual(['Profile', 'Kudos', 'Prizes3 to claim', 'Skills', 'Achievements', 'Share', 'Settings'])
+    expect(screen.getByTestId('drawer-prizes-tag')).toHaveTextContent('3 to claim')
     expect(screen.getByTestId('drawer-skills')).toHaveAttribute('href', '/maps')
     expect(screen.getByTestId('drawer-achievements')).toHaveAttribute('href', '/account/certificates')
     // Not a Sponsor: "Become a Sponsor" (to the settings' part); no staff counter; help.
@@ -223,14 +225,14 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(within(head).getByTestId('side-rail-name')).toHaveTextContent('Kai')
     expect(within(head).getByTestId('side-rail-joined')).toHaveTextContent('Joined June 2026')
     await waitFor(() => expect(within(head).getByTestId('side-rail-counts'))
-      .toHaveTextContent('1,440 Kudos3 to collect2 achievements'))
+      .toHaveTextContent('1,440 Kudos2 achievements'))
     expect(within(head).getByTestId('side-rail-count-kudos')).toHaveAttribute('href', '/wallet')
-    expect(within(head).getByTestId('side-rail-count-prizes')).toHaveAttribute('href', '/history/prizes')
+    expect(within(head).queryByTestId('side-rail-count-prizes')).toBeNull()
     expect(within(head).getByTestId('side-rail-count-achievements')).toHaveAttribute('href', '/account/certificates')
     // ⑭'s seven rows, in its order and words, after the four areas and scanning; the page's row marked.
     const rows = within(rail).getByTestId('side-rail-rows')
     expect(within(rows).getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Profile', 'Kudos', 'Prizes', 'Skills', 'Achievements', 'Share', 'Settings'])
+      'Profile', 'Kudos', 'Prizes, 3 to claim', 'Skills', 'Achievements', 'Share', 'Settings'])
     expect(within(rows).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/account', '/wallet', '/history/prizes', '/maps', '/account/certificates', '/referrals', '/settings'])
     expect(within(rows).getByTestId('side-rail-row-achievements')).toHaveAttribute('aria-current', 'page')
@@ -263,7 +265,7 @@ describe('the navigation (Q113 §9.2)', () => {
     window.history.replaceState(null, '', '/history')
     render(<App />)
     await userEvent.click(await screen.findByTestId('head-avatar'))
-    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('0 Kudos0 to collect0 achievements'))
+    await waitFor(() => expect(screen.getByTestId('drawer-counts')).toHaveTextContent('0 Kudos0 achievements'))
     expect(screen.queryByTestId('drawer-joined')).toBeNull()
   })
 
@@ -280,6 +282,40 @@ describe('the navigation (Q113 §9.2)', () => {
     const staff = await screen.findByTestId('drawer-staff')
     expect(account.nextElementSibling).toBe(staff)
     expect(staff.nextElementSibling).toBe(screen.getByTestId('drawer-help'))
+  })
+
+  it('marks the avatar and the Sponsor row while a publication is short of funds (⑦e, ⑭b, v291)', async () => {
+    await i18n.changeLanguage('zh')
+    try {
+      frameServer({ sponsor: true, sponsorLive: 2, sponsorFundsShort: 1 })
+      window.history.replaceState(null, '', '/history')
+      render(<App />)
+      const avatar = await screen.findByTestId('head-avatar')
+      await waitFor(() => expect(avatar).toHaveAccessibleName('我的（打开菜单），发起方资金不足'))
+      expect(within(avatar).getByTestId('head-avatar-funds-short')).toHaveClass('bg-destructive', 'ring-background',
+        'size-(--x-funds-dot)')
+      await userEvent.click(avatar)
+      const account = await screen.findByTestId('drawer-my-sponsor')
+      await waitFor(() => expect(within(account).getByTestId('drawer-sponsor-funds-short')).toHaveTextContent('资金不足'))
+      // After 「进行中 2」, in the same pill shape.
+      expect(within(account).getByTestId('drawer-sponsor-live').nextElementSibling)
+        .toBe(within(account).getByTestId('drawer-sponsor-funds-short'))
+      expect(within(account).getByTestId('drawer-sponsor-funds-short')).toHaveClass('rounded-full', 'text-xs', 'font-bold',
+        'text-destructive', 'bg-destructive/10')
+      await expectAccessible()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  })
+
+  it('has no funds mark once funds suffice, and none for a taker who is no Sponsor', async () => {
+    frameServer({ sponsor: true, sponsorLive: 2, sponsorFundsShort: 0 })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    await waitFor(() => expect(screen.getByTestId('drawer-sponsor-live')).toBeInTheDocument())
+    expect(screen.queryByTestId('drawer-sponsor-funds-short')).toBeNull()
+    expect(screen.queryByTestId('head-avatar-funds-short')).toBeNull()
   })
 
   it('shows no "live" pill when none of the Sponsor\'s publications is live', async () => {
@@ -308,7 +344,7 @@ describe('the navigation (Q113 §9.2)', () => {
 })
 
 describe('the heads of the pages (Q113 §9.1, P4)', () => {
-  it('heads a first-level page as the home: the avatar, the mark in the middle, its tabs in the same sticky band (Q120a, ⑥ ⑪)', async () => {
+  it('heads a first-level page with the one top bar: the avatar, the page\'s name in the middle, its tabs in the same sticky band (⑦e)', async () => {
     frameServer()
     window.history.replaceState(null, '', '/history')
     render(<App />)
@@ -317,11 +353,12 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     expect(head.tagName).toBe('HEADER')
     expect(head).toHaveAttribute('data-testid', 'area-header')
     expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
-    expect(within(head).getByTestId('head-avatar')).toHaveAccessibleName('Open the menu')
-    expect(within(head).getByTestId('head-mark')).toHaveClass('md:hidden')
-    expect(within(head).getByTestId('head-brand')).toHaveTextContent('QuizBuks')
-    // ⑦: the page's name is not on a phone's head (the board's), but stays the heading for assistive technology.
-    expect(title).toHaveClass('sr-only', 'md:not-sr-only')
+    expect(within(head).getByTestId('head-avatar')).toHaveAccessibleName('Me (open the menu)')
+    // ⑦e (v289): only the home has the mark and the product's name; here the page's name, 18 px bold, one line.
+    expect(within(head).queryByTestId('head-mark')).toBeNull()
+    expect(title).toHaveAttribute('data-testid', 'head-title')
+    expect(title).toHaveClass('text-(length:--x-top-title)', 'font-bold', 'whitespace-nowrap', 'max-[22rem]:text-(length:--x-top-title-small)')
+    expect(title).not.toHaveClass('sr-only')
     expect(title).toHaveAttribute('data-slot', 'page-title')
     expect(within(head).queryByTestId('header-back')).toBeNull()
     expect(head.querySelector('[data-slot="page-tabs"]')).toHaveAttribute('data-indicator', 'label')
@@ -331,17 +368,20 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     await expectAccessible()
   })
 
-  it('heads the notifications as the home too, its buttons at the right in ⑪\'s order', async () => {
+  it('heads the notifications with the one top bar, 全部已读 and ··· at the right (⑦e)', async () => {
     frameServer()
     window.history.replaceState(null, '', '/inbox')
     render(<App />)
     const title = await screen.findByRole('heading', { level: 1, name: 'Notifications' })
     const head = title.closest('[data-slot="x-head"]') as HTMLElement
     expect(head.querySelector('[data-head="top-home"]')).not.toBeNull()
-    expect(within(head).getByTestId('head-mark')).toBeInTheDocument()
-    // ⑪'s order: read all, the settings; the filter the requester kept comes after them.
+    // Board ⑦e (v289): the page's name in the middle, no mark; at the right the text button and "···".
+    expect(within(head).queryByTestId('head-mark')).toBeNull()
+    expect(within(head).getByTestId('head-title')).toHaveClass('text-(length:--x-top-title)', 'font-bold')
     const tools = [...within(head).getByTestId('inbox-tools').querySelectorAll('button')].map((b) => b.dataset.testid)
-    expect(tools).toEqual(['inbox-read-all', 'inbox-settings-open', 'inbox-filter-open'])
+    expect(tools).toEqual(['inbox-read-all', 'inbox-more'])
+    expect(within(head).getByTestId('inbox-read-all')).toHaveTextContent('Mark all read')
+    expect(within(head).getByTestId('inbox-more')).toHaveAccessibleName('More: notification settings, search notifications')
   })
 
   it('heads a page under another with the way back to the page above it', async () => {
@@ -356,9 +396,9 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     expect(document.querySelectorAll('[data-slot="x-head"]')).toHaveLength(1)
   })
 
-  it('starts the certificates and the staff counter with their own title row, no way back (Q122e2, as ㊼)', async () => {
+  it('starts the staff counter with its own title row, no way back (Q122e2, as ㊼; 成就 has the top bar since ⑦e)', async () => {
     frameServer()
-    for (const [path, title] of [['/account/certificates', 'Achievements'], ['/account/id', 'Staff counter']] as const) {
+    for (const [path, title] of [['/account/id', 'Staff counter']] as const) {
       window.history.replaceState(null, '', path)
       const { unmount } = render(<App />)
       const lead = await screen.findByTestId('page-lead')
@@ -379,7 +419,7 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     await screen.findByTestId('home')
     const head = screen.getByRole('banner')
     expect(head.querySelector('[data-head="home"]')).not.toBeNull()
-    expect(screen.getByTestId('head-avatar')).toHaveAccessibleName('Open the menu')
+    expect(screen.getByTestId('head-avatar')).toHaveAccessibleName('Me (open the menu)')
     // 2026-11-29: the product's name beside the mark, on the screen, in the page's language.
     expect(screen.getByTestId('head-brand')).toHaveTextContent('QuizBuks')
     expect(screen.getByTestId('head-brand')).not.toHaveClass('sr-only')

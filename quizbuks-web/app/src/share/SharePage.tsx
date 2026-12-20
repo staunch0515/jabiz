@@ -81,8 +81,8 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         </span>
       )}
       <header className="flex flex-col gap-1">
+        {/* ⑦ TextRules: a publication has one quiz; its title is the publication's alone, never the quiz's again. */}
         <h1 id="share-title" className="text-xl font-semibold">{p.name}</h1>
-        {p.quizTitle !== p.name && <p className="text-muted-foreground text-sm">{p.quizTitle}</p>}
       </header>
       {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null}
         avatar={p.sponsorAvatar ?? null} />}
