@@ -95,6 +95,9 @@ public final class QbPublications {
         // Q25: everybody in the regions, or the invitation list only (then the regions are not asked).
         eb.field("audience", f -> f.physicalColumn("audience").required(true)
             .asCode(Audience.DICTIONARY, Audience.ALL.toArray(String[]::new)));
+        // S11q: the feed and every list, or only its QR code and link (none: a row from before, the feed).
+        eb.field("placement", f -> f.physicalColumn("placement")
+            .asCode(Placement.DICTIONARY, Placement.ALL.toArray(String[]::new)));
         eb.field("startAt", f -> f.physicalColumn("start_at").asTemporal(TemporalRole.EVENT_TIME));
         eb.field("endAt", f -> f.physicalColumn("end_at").asTemporal(TemporalRole.EVENT_TIME));
         eb.field("timeLimitSec", f -> f.physicalColumn("time_limit_sec").asNumeric(5, 0)
@@ -411,6 +414,9 @@ public final class QbPublications {
         // Q25: an invited publication is left out of the feed and the public page; only invitees start it.
         eb.field("audience", f -> f.physicalColumn("audience").immutable(true).required(true)
             .asCode(Audience.DICTIONARY, Audience.ALL.toArray(String[]::new)));
+        // S11q: a link-only publication is in no list of the App or the public pages; its link opens it as ever.
+        eb.field("placement", f -> f.physicalColumn("placement").immutable(true).required(true)
+            .asCode(Placement.DICTIONARY, Placement.ALL.toArray(String[]::new)));
         eb.field("startAt", f -> f.physicalColumn("start_at").immutable(true).required(true)
             .asTemporal(TemporalRole.EVENT_TIME));
         eb.field("endAt", f -> f.physicalColumn("end_at").immutable(true).required(true)

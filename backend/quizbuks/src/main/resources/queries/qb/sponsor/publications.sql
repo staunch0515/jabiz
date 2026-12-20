@@ -34,6 +34,7 @@ results:
   status:        { from: QbPublication.status }
   rewardMethod:  { from: QbPublication.rewardMethod }
   audience:      { from: QbPublication.audience }
+  placement:     { kind: { type: text, maxLength: 10 } }
   regions:       { from: QbPublication.regions }
   starts:        { from: QbPublicationStartCounter.starts }
   completions:       { from: QbPublicationCounter.completions }
@@ -85,6 +86,8 @@ SELECT
     p.{{QbPublication.status}}              AS status,
     p.{{QbPublication.rewardMethod}}        AS rewardMethod,
     p.{{QbPublication.audience}}            AS audience,
+    -- S11q: 「仅扫码/链接」 and the row's QR code button; none (a row from before) is the feed.
+    coalesce(p.{{QbPublication.placement}}, 'FEED') AS placement,
     p.{{QbPublication.regions}}             AS regions,
     coalesce(s.{{QbPublicationStartCounter.starts}}, 0) AS starts,
     coalesce(c.{{QbPublicationCounter.completions}}, 0) AS completions,

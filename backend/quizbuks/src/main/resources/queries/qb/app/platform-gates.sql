@@ -69,6 +69,8 @@ SELECT
        AND c.{{QbPublicationCard.treeId}} = n.tree_id AND c.{{QbPublicationCard.treeNodeId}} = n.node_id
        AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR' AND NOT c.{{QbPublicationCard.forSponsors}}
        AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
+       -- S11q: a link-only publication is opened from its QR code or link only, never listed.
+       AND c.{{QbPublicationCard.placement}} = 'FEED'
        AND c.{{QbPublicationCard.status}} = 'LIVE'
        AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
      ORDER BY c.{{QbPublicationCard.startAt}}, c.{{QbPublicationCard.publicationId}}

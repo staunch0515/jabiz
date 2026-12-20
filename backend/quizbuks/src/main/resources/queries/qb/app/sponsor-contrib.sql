@@ -64,6 +64,8 @@ shown AS (
     WHERE c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
       AND c.{{QbPublicationCard.publisherId}} = (SELECT userId FROM sponsor)
       AND NOT c.{{QbPublicationCard.forSponsors}} AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
+      -- S11q: nor a link-only one (opened from its QR code or link only, never listed).
+      AND c.{{QbPublicationCard.placement}} = 'FEED'
       AND c.{{QbPublicationCard.wentOnAt}} IS NOT NULL
 ),
 ranked AS (

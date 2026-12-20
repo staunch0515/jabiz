@@ -40,6 +40,8 @@ SELECT CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponso
            AS sponsorHandle,
        (SELECT c.{{QbPublicationCard.publicationId}} FROM {{QbPublicationCard}} c
         WHERE c.{{QbPublicationCard.publisherId}} = m.owner_id AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
+          -- S11q: never a link-only one (it is reached from its QR code or link only).
+          AND c.{{QbPublicationCard.placement}} = 'FEED'
         ORDER BY c.{{QbPublicationCard.startAt}} DESC, c.{{QbPublicationCard.publicationId}} LIMIT 1) AS publicationId,
        m.answered AS answered,
        (SELECT count(*) FROM {{QbSponsorCriterion}} a

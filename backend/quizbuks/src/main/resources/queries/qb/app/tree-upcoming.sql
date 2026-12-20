@@ -33,6 +33,8 @@ WHERE CAST(t.{{QbTree.treeId}} AS text) = CAST(:treeId AS text)
   AND t.{{QbTree.status}} = 'ACTIVE' AND t.{{QbTree.subjectKind}} = 'TAKER'
   AND c.{{QbPublicationCard.status}} = 'SCHEDULED'
   AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
+  -- S11q: a link-only publication is opened from its QR code or link only, never listed.
+  AND c.{{QbPublicationCard.placement}} = 'FEED'
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
   AND c.{{QbPublicationCard.series}} IS NOT NULL
   AND c.{{QbPublicationCard.treeNodeId}} IS NOT NULL

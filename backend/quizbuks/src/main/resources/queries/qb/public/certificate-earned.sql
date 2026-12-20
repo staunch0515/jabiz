@@ -80,6 +80,8 @@ LEFT JOIN LATERAL (
     WHERE d.{{QbTreeNodeDef.nodeId}} IS NOT NULL
       AND pc.{{QbPublicationCard.treeId}} = c.{{QbCertificate.treeId}}
       AND pc.{{QbPublicationCard.treeNodeId}} = c.{{QbCertificate.nodeId}}
+      -- S11q: never a link-only one (it is reached from its QR code or link only).
+      AND pc.{{QbPublicationCard.placement}} = 'FEED'
       AND NOT EXISTS (
           SELECT 1 FROM {{QbTreeNode}} tn
           WHERE tn.{{QbTreeNode.treeId}} = pc.{{QbPublicationCard.treeId}}
