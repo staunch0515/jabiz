@@ -36,12 +36,13 @@ body {
 /*
  * The page is as wide whether it scrolls or not (the requester, 2026-12-20: going from a short page to a long one moved
  * the whole top bar sideways by the scrollbar's width). With classic scrollbars (Windows, a Mac with a mouse) the
- * scrollbar's place is always kept.
+ * scrollbar's place is always kept: only where one takes room (`data-scrollbars`, set by qb/scrollbarWidth.ts), since
+ * Chromium keeps the gutter even for a scrollbar that is not drawn (hidden, as in the e2e run on Linux).
  * While a dialog or sheet locks the page (Radix's react-remove-scroll marks the body), the gutter goes and the
  * library's margin of the same width takes its place: the page behind does not move, and the overlay covers the window
  * to its right edge.
  */
-html {
+html[data-scrollbars='classic'] {
   scrollbar-gutter: stable;
 }
 html:has(> body[data-scroll-locked]) {

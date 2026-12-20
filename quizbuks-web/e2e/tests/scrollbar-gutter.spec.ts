@@ -9,7 +9,9 @@ import { approvedSponsor, takerInJapan } from './wallet'
  * a dialog or menu opening does not move the page behind it; a full-screen view has no gutter at its right.
  *
  * Headless Chromium hides scrollbars (Playwright passes --hide-scrollbars), which hides this: here the browser draws
- * classic scrollbars, as Windows and a Mac with a mouse do.
+ * classic scrollbars, as Windows and a Mac with a mouse do. The place is kept only where a scrollbar takes room
+ * (`html[data-scrollbars="classic"]`): with hidden scrollbars Chromium would otherwise keep 15 px of nothing at the right
+ * of every page, as it did in the other specs' run on Linux (#1186, reverted by #1192); the last test checks that.
  */
 test.use({
   launchOptions: {
@@ -22,8 +24,13 @@ test.use({
 interface Place {
   head: { x: number; y: number; width: number; height: number }
   left: number
-  /** The scrollbar's width when the page scrolls (Chromium reports none for a kept gutter of a page that fits). */
+  /**
+   * The width kept at the right of the page, whether it scrolls or not (the window's width less the body's; Chromium's
+   * clientWidth counts no kept gutter of a page that fits).
+   */
   gutter: number
+  /** <html> is marked for classic scrollbars. */
+  classic: boolean
   scrolls: boolean
 }
 
@@ -38,7 +45,8 @@ async function placeOf(page: Page, head: string, content: string): Promise<Place
     return {
       head: { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) },
       left: round(main.left),
-      gutter: window.innerWidth - root.clientWidth,
+      gutter: round(window.innerWidth - document.body.getBoundingClientRect().width),
+      classic: root.dataset.scrollbars === 'classic',
       scrolls: root.scrollHeight > root.clientHeight,
     }
   }, [head, content] as const)
@@ -50,8 +58,11 @@ function expectAllSame(places: { name: string; place: Place }[]) {
   for (const { name, place } of places) {
     expect(place.head, `${name}: the head`).toEqual(first.place.head)
     expect(place.left, `${name}: the content's left edge`).toBe(first.place.left)
+    expect(place.classic, `${name}: classic scrollbars marked`).toBe(true)
+    // The same room kept at the right on every page, a scrollbar's.
+    expect(place.gutter, `${name}: the place kept at the right`).toBe(first.place.gutter)
   }
-  expect(Math.max(...places.map(({ place }) => place.gutter)), 'classic scrollbars are drawn').toBeGreaterThan(0)
+  expect(first.place.gutter, 'classic scrollbars take room').toBeGreaterThan(0)
 }
 
 test.beforeAll(async ({ request }) => {
@@ -144,4 +155,27 @@ test('/biz/: the head stays still from page to page', async ({ page }) => {
     places.push({ name: path, place: await placeOf(page, '[data-testid="site-header"]', 'main') })
   }
   expectAllSame(places)
+})
+
+test('with hidden scrollbars (Playwright\'s default, the other specs\' run) no place is kept', async ({ playwright, baseURL }) => {
+  // This file draws scrollbars; a browser of its own with Playwright's defaults hides them, as every other spec does
+  // (the file's launch options are merged into this launch too, so their ignoreDefaultArgs is undone here).
+  const browser = await playwright.chromium.launch({
+    ...(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {}),
+    ignoreDefaultArgs: [],
+  })
+  try {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 800 } })
+    for (const path of ['/biz/zh/', '/taker/', '/sponsor/']) {
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+      const kept = await page.evaluate(() => ({
+        classic: document.documentElement.dataset.scrollbars === 'classic',
+        gutter: Math.round(window.innerWidth - document.body.getBoundingClientRect().width),
+      }))
+      expect(kept, `${path} with hidden scrollbars: the page is as wide as the window`).toEqual({ classic: false, gutter: 0 })
+    }
+  } finally {
+    await browser.close()
+  }
 })

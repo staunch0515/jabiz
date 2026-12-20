@@ -334,7 +334,25 @@ function wire(win, doc, store, language) {
   initConsult(win, doc, store, language)
 }
 
+/**
+ * Marks <html> with `data-scrollbars="classic"` when this browser's scrollbar takes room: only then does site.css keep
+ * its place (`scrollbar-gutter: stable`), so a short page is as wide as a long one. Chromium keeps the gutter even for a
+ * scrollbar that is not drawn (hidden, as in the e2e run on Linux), 15 px of nothing at the right of every page
+ * (2026-12-20, #1186 reverted by #1192). Run in <head>, before the page is painted: the probe hangs from <html>.
+ */
+export function markClassicScrollbars(doc) {
+  const probe = doc.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;visibility:hidden'
+  doc.documentElement.appendChild(probe)
+  const width = probe.offsetWidth - probe.clientWidth
+  probe.remove()
+  if (width > 0) doc.documentElement.dataset.scrollbars = 'classic'
+  else delete doc.documentElement.dataset.scrollbars
+  return width
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement.dataset.base) {
+  markClassicScrollbars(document)
   install(window)
 }
 

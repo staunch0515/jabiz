@@ -39,8 +39,9 @@ const CSS = `
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
-/* As wide whether the page scrolls or not (classic scrollbars keep their place; 2026-12-20). */
-html { scrollbar-gutter: stable; }
+/* As wide whether the page scrolls or not (classic scrollbars keep their place; 2026-12-20). Only where a scrollbar
+   takes room (the head's script marks it): Chromium keeps the gutter even for a hidden one (#1192). */
+html[data-scrollbars='classic'] { scrollbar-gutter: stable; }
 body {
   min-height: 100vh; display: flex; flex-direction: column; color: var(--fg); line-height: 1.65;
   background: radial-gradient(1200px 600px at 85% -10%, var(--sky), transparent 70%),
@@ -95,6 +96,21 @@ ${LANGUAGES.map((language) => `html[data-lang="${language}"] [data-l]:not([data-
 `
 
 /** Chooses the language before the page is painted, and sets the document's lang and title. */
+/**
+ * Marks <html> with data-scrollbars="classic" when a scrollbar takes room, before the page is painted (the probe hangs
+ * from <html>): only then is its place kept (the CSS above). The same probe as the apps' qb/scrollbarWidth.ts and the
+ * business site's site.js.
+ */
+function scrollbars() {
+  return `(function () {
+  var p = document.createElement('div');
+  p.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;visibility:hidden';
+  document.documentElement.appendChild(p);
+  if (p.offsetWidth - p.clientWidth > 0) document.documentElement.setAttribute('data-scrollbars', 'classic');
+  p.remove();
+})();`
+}
+
 function chooser(names) {
   const titles = Object.fromEntries(LANGUAGES.map((language) =>
     [language, MESSAGES[language].title.replace('{name}', names[language])]))
@@ -237,6 +253,7 @@ export function renderPage({ brand, mark, css, icon }) {
 <link rel="icon" type="image/png" href="data:image/png;base64,${icon.toString('base64')}">
 <style>${css}
 ${CSS}</style>
+<script>${scrollbars()}</script>
 <script>${chooser(brand.names)}</script>
 </head>
 <body>

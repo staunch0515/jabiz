@@ -56,5 +56,9 @@ test('the page is board ㊴ in each language, in this order', () => {
 })
 
 test('the page keeps the scrollbar\'s place whether it scrolls or not (2026-12-20)', () => {
-  assert.match(maintenancePage(), /html \{ scrollbar-gutter: stable; \}/)
+  const html = maintenancePage()
+  // Only where a scrollbar takes room (#1192: Chromium keeps the gutter even for a hidden one).
+  assert.match(html, /html\[data-scrollbars='classic'\] \{ scrollbar-gutter: stable; \}/)
+  assert.doesNotMatch(html, /\nhtml \{ scrollbar-gutter/)
+  assert.match(html, /p\.offsetWidth - p\.clientWidth > 0\) document\.documentElement\.setAttribute\('data-scrollbars', 'classic'\)/)
 })
