@@ -209,6 +209,58 @@ export function summary(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>,
   }
 }
 
+/**
+ * v290 (⑱): the one sentence under a row's name in the list grouped by layer: what is left to light it. A skill that
+ * can be challenged needs only the pass; one missing conditions says how many; a locked one says whom to light first.
+ */
+export function rowLine(skill: SkillNode, nodes: ReadonlyMap<string, SkillNode>,
+  upcoming: UpcomingIssue | null = null): Piece | null {
+  switch (skill.state) {
+    case 'CAN_ANSWER':
+      return { key: 'line.ready' }
+    case 'MISSING':
+      return { key: 'line.missing', params: { count: Math.max(1, skill.missing) } }
+    case 'LOCKED':
+      return { key: 'line.locked', params: { names: skill.node.unmet.map((ref) => nameOfRef(ref, skill, nodes)) } }
+    case 'WAITING':
+    case 'LIT':
+      return summary(skill, nodes, null, upcoming)[0] ?? null
+  }
+}
+
+/** One layer of the list (⑱, v290): its skills not lit yet, those nearest to lighting first. */
+export interface LayerGroup {
+  layer: number
+  skills: SkillNode[]
+}
+
+/** The skills not lit yet by layer, from the shallowest; in a layer by state (`GROUP_ORDER`), then the map's order. */
+export function layerGroups(map: SkillMap): LayerGroup[] {
+  const groups = new Map<number, SkillNode[]>()
+  for (const id of map.order) {
+    const skill = map.nodes.get(id)!
+    if (skill.state === 'LIT') continue
+    const layer = groups.get(skill.layer) ?? []
+    layer.push(skill)
+    groups.set(skill.layer, layer)
+  }
+  const rank = (skill: SkillNode) => GROUP_ORDER.indexOf(skill.state)
+  return [...groups.entries()].sort(([a], [b]) => a - b)
+    .map(([layer, skills]) => ({ layer, skills: skills.map((skill, index) => ({ skill, index }))
+      .sort((a, b) => rank(a.skill) - rank(b.skill) || a.index - b.index).map(({ skill }) => skill) }))
+}
+
+/** How a row's opened conditions combine (⑱, v290): all of them, any one, or at least N; and how many there are. */
+export function conditionHead(skill: SkillNode, items: readonly ConditionItem[]): Piece {
+  const condition = skill.node.condition
+  if (items.length === 1 && items[0].kind === 'group' && 'op' in condition && condition.op !== 'ALL') {
+    const group = items[0]
+    return group.op === 'ANY' ? { key: 'cond.any', params: { count: group.nodes.length } }
+      : { key: 'cond.atLeast', params: { n: group.n, count: group.nodes.length } }
+  }
+  return { key: 'cond.all', params: { count: items.length } }
+}
+
 function metPiece(item: ConditionItem, publication: string | null): Piece {
   switch (item.kind) {
     case 'node':

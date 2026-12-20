@@ -51,7 +51,9 @@ test('a Sponsor reads their publication in the app and pauses and resumes it', a
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, '/taker/', sponsor.email)
   await expect(page.getByTestId('home')).toBeVisible()
-  await page.getByTestId('header-my-sponsor').click()
+  // ⑦e (v289): the Sponsor account is in the menu only.
+  await page.getByTestId('head-avatar').click()
+  await page.getByTestId('drawer-my-sponsor').click()
   await expect(page).toHaveURL(/\/my-sponsor$/)
   await expect(page.getByTestId('my-sponsor-status')).toHaveAttribute('data-status', 'APPROVED')
   await expect(page.getByTestId('my-sponsor-figures')).toBeVisible()
