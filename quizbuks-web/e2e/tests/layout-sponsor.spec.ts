@@ -25,10 +25,11 @@ const LISTS = ['[data-testid=quiz-rows]', '[data-testid=publication-rows]', '[da
   '[data-testid=s33-preview]']
 /**
  * Left for a decision (the audit's "Left"): notices that come above the figures once the server has answered, the
- * money area's 「学分钱包可能不够」 (S25) and the AI credit's off / low / tax-rate notes. Fixing them changes the boards.
+ * money area's 「学分钱包可能不够」 (S25) and the AI credit's low / tax-rate notes. Fixing them changes the boards.
+ * (That the AI is free is no longer one: it takes 购买's place in the glance's row, which keeps its height.)
  */
 const LEFT = ['[data-testid=money-short-note]',
-  '[data-testid=ai-credit-off], [data-testid=ai-credit-low], [data-testid=ai-credit-tax-unset]']
+  '[data-testid=ai-credit-low], [data-testid=ai-credit-tax-unset]']
 /** One place drawn by either of two elements: the AI button, on or paused. */
 const ALIAS = { '[data-testid=ai-generate], button[data-testid=ai-off]': 'ai-button' }
 
@@ -101,10 +102,7 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
             if (ready) await expect(page.getByTestId(ready).first()).toBeVisible()
             // A section's mark is a disc of its own size, grey, ✓ or ! as the draft is checked.
             // The AI button's words (on, paused) change inside a button that keeps its size.
-          }, { growing: LISTS, alias: ALIAS, left: LEFT, changing: ['[data-mark]', ...Object.keys(ALIAS),
-            // The AI credit's 「购买」 keeps its place while read and goes when the fee turns out to be off (on a new
-            // database it is): the same decision as the off note in LEFT. Nothing else moves when it goes.
-            ...(label === 'ai credit' ? ['[data-testid=ai-credit-buy]'] : [])] })
+          }, { growing: LISTS, alias: ALIAS, changing: ['[data-mark]', ...Object.keys(ALIAS)], left: LEFT })
         }
       })
     }
