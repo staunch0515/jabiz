@@ -95,6 +95,10 @@ public final class PublicationApprovals {
         if (draft.invited()) {
             content.put("audience", draft.audience());
         }
+        // S11q: likewise only a link-only publication names where it appears.
+        if (draft.linkOnly()) {
+            content.put("placement", draft.placement());
+        }
         if (!RewardMethod.platform(draft.rewardMethod())) {
             content.put("rewardMethod", draft.rewardMethod());
             content.put("redeemDescription", draft.redeemDescription());

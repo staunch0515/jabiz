@@ -43,6 +43,9 @@ const en = {
       missing_other: '{{count}} items to go',
       itemsJoin: ', ',
       tiersOnly: '{{tiers}} only',
+      // S10q (PUB-LINK-ONLY): only by QR code or link, and its button.
+      linkOnly: 'QR / link only',
+      qr: 'QR code',
     },
     publications: {
       all: 'All',
@@ -170,6 +173,9 @@ const zh: typeof en = {
       missing_other: '还差 {{count}} 项',
       itemsJoin: '、',
       tiersOnly: '{{tiers}}专享',
+      // S10q (PUB-LINK-ONLY): only by QR code or link, and its button.
+      linkOnly: '仅扫码/链接',
+      qr: '二维码',
     },
     publications: {
       all: '全部',
@@ -297,6 +303,9 @@ const ja: typeof en = {
       missing_other: 'あと {{count}} 項目',
       itemsJoin: '、',
       tiersOnly: '{{tiers}}限定',
+      // S10q (PUB-LINK-ONLY): only by QR code or link, and its button.
+      linkOnly: 'QR・リンクのみ',
+      qr: 'QR コード',
     },
     publications: {
       all: 'すべて',

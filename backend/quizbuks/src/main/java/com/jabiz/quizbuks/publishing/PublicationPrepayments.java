@@ -241,10 +241,13 @@ public final class PublicationPrepayments {
 
     /**
      * F-M8: whether the publication buys exposures at its submission (only then is the operator's price read): the switch
-     * is on, the sponsor has an operator, and the publication uses another's shared video.
+     * is on, the sponsor has an operator, the publication uses another's shared video and appears in the lists (S11q).
      */
     static boolean exposurePriced(ProcessContext ctx, EntityInstance publication) {
-        return publication != null && operatorOf(ctx) != null && Boolean.TRUE.equals(
+        // S11q (F-M8 as the requester read it, 2026-12-21): a link-only publication is shown to nobody else, so it
+        // buys no exposures, whoever's video it uses.
+        return publication != null && !Placement.linkOnly(publication.get("placement")) && operatorOf(ctx) != null
+            && Boolean.TRUE.equals(
             params(ctx).find(QbParams.EXPOSURE_BILLING_ENABLED, Boolean.class).orElse(false))
             && othersVideo(ctx, publication);
     }

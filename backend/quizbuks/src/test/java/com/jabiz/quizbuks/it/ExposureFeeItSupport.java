@@ -63,11 +63,18 @@ abstract class ExposureFeeItSupport extends PrepaymentItSupport {
     }
 
     String draft(String sponsor, String name, String sharedVideoId, Long requested, Instant start) {
+        return draft(sponsor, name, sharedVideoId, requested, start, Map.of());
+    }
+
+    /** As {@link #draft(String, String, String, Long, Instant)}, with {@code more} fields of the save (S11q: placement). */
+    String draft(String sponsor, String name, String sharedVideoId, Long requested, Instant start,
+        Map<String, Object> more) {
         String token = sponsorToken(sponsor);
         Map<String, Object> save = complete(version(token, name + " quiz"), name, start, start.plus(Duration.ofDays(7)));
         save.put("maxWinners", 1000);
         save.put("regions", List.of("GLOBAL"));
         save.put("exposureRequested", requested);
+        save.putAll(more);
         String publicationId = (String) run("QB_PUBLICATION_SAVE", token, save).get("publicationId");
         if (sharedVideoId != null) {
             run(PublicationSharedVideos.SET, token, body("publicationId", publicationId, "sharedVideoId",

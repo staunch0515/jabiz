@@ -175,7 +175,9 @@ public class PublishingConfig {
                 "treeId", "treeNodeId",
                 // Q115 (the requester, 2026-11-29): the covers, so that anybody sees a live public quiz's picture; a
                 // file is public exactly while a row of this scope names it through one of these.
-                "cover", "coverJa", "coverZh", "coverEn"))
+                "cover", "coverJa", "coverZh", "coverEn",
+                // S11q: a link-only publication keeps its share page but no public list shows it.
+                "placement"))
             // Read anonymously through the public template only, which projects the whitelist. The dataset API, which
             // does not, is closed to everybody (no role holds the permission): an operator's session would read every
             // live card with its budget and operator (Q59c-2); headquarters reads the cards' own dataset.
@@ -313,6 +315,15 @@ public class PublishingConfig {
             .item(Audience.PUBLIC, "en", "Everyone in the regions", "zh", "地区内的所有人", "ja", "地域内の全員")
             .item(Audience.INVITED, "en", "Invited e-mail addresses only", "zh", "只许指定的邮箱",
                 "ja", "招待したメールアドレスのみ"));
+    }
+
+    /** S11q: where a publication appears. */
+    @Bean
+    StaticDictionary qbPublicationPlacementDictionary() {
+        return StaticDictionary.define(Placement.DICTIONARY, d -> d
+            .item(Placement.FEED, "en", "Home, search and maps", "zh", "首页、搜索和地图", "ja", "ホーム・検索・マップ")
+            .item(Placement.LINK_ONLY, "en", "Only by QR code or link", "zh", "只凭扫码或链接",
+                "ja", "QR コードかリンクからのみ"));
     }
 
     @Bean

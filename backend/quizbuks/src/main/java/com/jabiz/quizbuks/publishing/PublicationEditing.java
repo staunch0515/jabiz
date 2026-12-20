@@ -741,6 +741,7 @@ final class PublicationEditing {
         }
         card.put("rewardMethod", methodOf(publication.attributes()));
         card.put("audience", Audience.of(publication.get("audience")));
+        card.put("placement", Placement.of(publication.get("placement")));
         card.put("quizTitle", version.get("title"));
         // Q113b-1: the lead of the version's introduction (its other languages' are in the card's texts).
         card.put("introLead", IntroLeads.of(snapshot.intro()));
@@ -903,7 +904,7 @@ final class PublicationEditing {
             ReferralPolicy.fromJson(values.get("referral")), integer(values.get("pickCount")),
             money(values.get("entryFee")),
             com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(values.get("pickByDifficulty")),
-            (String) values.get("prizeName"));
+            (String) values.get("prizeName"), Placement.of(values.get("placement")));
     }
 
     /**

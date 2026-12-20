@@ -47,6 +47,7 @@ import { seenInLanguages, useAudienceLanguages, useDraftSummaries, type SummaryF
 import { CheckSection } from './CheckSection'
 import { useCustomItems } from '../criteria/api'
 import { FundsPanel } from './FundsPanel'
+import { LinkOnlyFeeRows, PlacementCountLine, PlacementField } from './PlacementField'
 import { PUBLISHING_CODE } from './ids'
 import { LanguagesFields, offeredLanguages, useTranslationsLeft } from './LanguagesFields'
 import { EditorLanguageProvider, useEditorLanguage } from '../editor/EditorLanguage'
@@ -701,7 +702,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const counted = useQuery({
     queryKey: ['qb', 'audience-count', publicationId, revision],
     queryFn: () => countAudience(publicationId!, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
-    enabled: publicationId !== null && form.audience === 'PUBLIC' && !savedConditions.isPending
+    // S11q: only by QR code or link has no estimate, so nothing is counted then.
+    enabled: publicationId !== null && form.audience === 'PUBLIC' && form.placement === 'FEED' && !savedConditions.isPending
       && !feeQuote.isPending && customItems.data !== undefined,
   })
   const count: AudienceCount | null = counted.data ?? null
@@ -1087,7 +1089,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
     ),
     audience: (
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3">
+        {/* S11q (PUB-LINK-ONLY): where it appears first, then who can answer. */}
+        <PlacementField value={form.placement} disabled={locked} onChange={(placement) => set('placement', placement)} />
+        {problemOf('placement') && <p className="text-destructive text-sm">{problemOf('placement')}</p>}
+        <div className="flex flex-col gap-3 border-t pt-4">
+          <h3 className="text-base font-extrabold">{t('publishing.audience.whoAnswers')}</h3>
           <PillRadios label={t('publishing.field.audience')} value={form.audience}
             disabled={locked} testId="publication-audience"
             options={AUDIENCES.map((audience) => ({ value: audience, label: t(`publishing.audience.scopes.${audience}`) }))}
@@ -1106,13 +1112,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
               items={customItems.data} steps={count?.steps} reached={count?.reached}
               sponsorName={sponsor.data?.company}
               countLine={publicationId
-                ? <AudienceCountLine label={audienceLanguages.countNow(offered)} count={count} pending={counted.isFetching || dirty || save.isPending}
+                ? <PlacementCountLine placement={form.placement} count={<AudienceCountLine label={audienceLanguages.countNow(offered)} count={count} pending={counted.isFetching || dirty || save.isPending}
                   // P30 (S11-3): a failed count, or a failed read it waits for, says so with 「重试」.
                   failed={counted.isError || (customItems.isError && customItems.data === undefined)}
                   onRetry={() => {
                     if (customItems.isError) void customItems.refetch()
                     void counted.refetch()
-                  }} /> : undefined}
+                  }} />} /> : undefined}
               charged={feeQuote.data?.quote.enabled ?? false} onChange={(next) => {
               setEditedConditions(next)
               touch()
@@ -1136,7 +1142,12 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       <SharedVideoField value={sharedVideoId} disabled={locked}
         onChange={(video) => { setEditedShared(video); touch() }} />
       {/* F-M8: with another Sponsor's video the platform may charge for exposures: how many to buy (the server checks the least). */}
-      {sharedVideoId !== null && (
+      {sharedVideoId !== null && form.placement === 'LINK_ONLY' && (
+        // S11q: only by QR code or link buys no exposures (F-M8); the server ignores the number then.
+        <p className="text-muted-foreground text-sm" data-testid="publication-exposure-link-only">
+          {t('publishing.funds.linkOnly.exposure')}</p>
+      )}
+      {sharedVideoId !== null && form.placement === 'FEED' && (
         <Field id={`${id}-exposure`} label={t('publishing.field.exposureRequested')}
           problem={problemOf('exposureRequested')} hint={t('publishing.field.exposureRequestedHint')}>
           {(aria) => (
@@ -1165,6 +1176,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         <AudienceFeePanel quote={feeQuote.data?.quote ?? null} pending={feeQuote.isFetching && !feeQuote.data}
           items={customItems.data} />
       )}
+      {/* S11q: what only by QR code or link changes in the fees. */}
+      {form.placement === 'LINK_ONLY' && <LinkOnlyFeeRows sharedVideo={sharedVideoId !== null} />}
       {/* F-M5: what submitting sets aside from the fee account, read again after each save. */}
       {publicationId && <FundsPanel publicationId={publicationId} revision={revision} />}
         {!publicationId && <p className="text-muted-foreground text-sm" data-testid="publication-fees-after-save">{t('publishing.sections.feesAfterSave')}</p>}
@@ -1258,10 +1271,17 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   }
 
   const status = publicationId && (
-    <span className={cn('bg-muted inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold',
-      blocked ? 'text-warning' : 'text-muted-foreground')} role="status" data-testid="publication-saved-at">
-      {save.isPending ? t('publishing.wizard.autosaving') : blocked ? t('publishing.wizard.notSaved')
-        : dirty ? t('publishing.wizard.autosaving') : t('publishing.wizard.autosaved')}
+    // The wording shown and, hidden in the same grid cell, the others: the pill is as wide as its longest and never
+    // resizes as the draft saves (S11q's switch made it visible; the rule of 需求方 2026-12-19).
+    <span className={cn('bg-muted inline-grid h-6 items-center rounded-full px-2.5 text-xs font-semibold',
+      blocked ? 'text-warning' : 'text-muted-foreground')}>
+      <span className="[grid-area:1/1]" role="status" data-testid="publication-saved-at">
+        {save.isPending ? t('publishing.wizard.autosaving') : blocked ? t('publishing.wizard.notSaved')
+          : dirty ? t('publishing.wizard.autosaving') : t('publishing.wizard.autosaved')}
+      </span>
+      {(['autosaved', 'autosaving', 'notSaved'] as const).map((key) => (
+        <span key={key} aria-hidden className="invisible [grid-area:1/1]">{t(`publishing.wizard.${key}`)}</span>
+      ))}
     </span>
   )
   // 「提交审核」: with something still to do, it opens the check, which lists it; otherwise it asks, then submits.

@@ -25,10 +25,21 @@ public final class PublicationReadiness {
         Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
         String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
         boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
-        Map<String, Integer> pickByDifficulty, String prizeName) {
+        Map<String, Integer> pickByDifficulty, String prizeName, String placement) {
 
         public Draft {
             pickByDifficulty = pickByDifficulty == null ? Map.of() : Map.copyOf(pickByDifficulty);
+        }
+
+        /** As before S11q: in the feed and every list. */
+        public Draft(UUID versionId, String name, String regions, Instant startAt, Instant endAt,
+            Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
+            String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
+            boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
+            Map<String, Integer> pickByDifficulty, String prizeName) {
+            this(versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap, maxWinners,
+                rewardMethod, redeemDescription, audience, digitalDelivery, digitalDescription, hasDigitalContent,
+                referral, pickCount, entryFee, pickByDifficulty, prizeName, Placement.FEED);
         }
 
         /** As before Q123e: the prize's name taken from its description, as a save takes it. */
@@ -126,6 +137,11 @@ public final class PublicationReadiness {
             String redeemDescription) {
             this(versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap, maxWinners,
                 rewardMethod, redeemDescription, Audience.PUBLIC);
+        }
+
+        /** Whether only its QR code and link open it (S11q): then no list shows it. */
+        public boolean linkOnly() {
+            return Placement.linkOnly(placement);
         }
 
         /** Whether only the invited answer (Q25): then the regions are not asked. */

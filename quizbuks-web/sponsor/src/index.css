@@ -173,3 +173,14 @@ html:lang(en) [data-slot='entry-main'] [data-slot='card']:has([data-slot='entry-
   :is(h1, h2, h3, h4) { text-wrap: balance; }
   p { text-wrap: pretty; }
 }
+
+/* S10qp (PUB-LINK-ONLY): a poster printed from the QR dialog. On screen it is never shown; while it prints, nothing
+   else on the page is (LinkQrDialog's PrintPoster puts it straight under <body> and marks the body). */
+@media screen {
+  .qb-print-only { display: none; }
+}
+@media print {
+  body.qb-printing > :not(.qb-print-only) { display: none !important; }
+  html:has(body.qb-printing), body.qb-printing { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+  body.qb-printing .qb-print-only { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

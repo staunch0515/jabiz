@@ -13,7 +13,7 @@ import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type Publi
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { PublicationRowMenu } from './PublicationRowMenu'
+import { PublicationQrButton, PublicationRowMenu } from './PublicationRowMenu'
 
 const PAGE_SIZE = 20
 /** A group's rows when the list shows the groups: a Sponsor has few publications that are not ended. */
@@ -71,7 +71,7 @@ function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'
       </div>
       <RowList label={label}>
         {items.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now}
-          menu={<PublicationRowMenu row={row} />} />)}
+          menu={<PublicationRowMenu row={row} />} qr={<PublicationQrButton row={row} />} />)}
       </RowList>
       {total > items.length && (
         <Button variant="outline" className="self-start" data-testid={`publication-group-${group}-all`} onClick={onAll}>
@@ -241,7 +241,7 @@ export function PublicationListPage() {
                 <>
                   <RowList label={label} testId="publication-rows" className={flat.isPlaceholderData ? 'opacity-60' : undefined}>
                     {rows.map((row) => <PublicationRowItem key={row.publicationId} publication={row} now={now}
-                      menu={<PublicationRowMenu row={row} />} />)}
+                      menu={<PublicationRowMenu row={row} />} qr={<PublicationQrButton row={row} />} />)}
                   </RowList>
                   <RowPager pageIndex={pageIndex} pageSize={PAGE_SIZE} total={flat.data?.total} onPage={setPageIndex} />
                 </>

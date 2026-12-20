@@ -135,7 +135,25 @@ public final class PublicationProcesses {
         @Size(max = 3) Map<@NotNull @Size(max = 8) String, Integer> pickByDifficulty,
         @Min(1) @Max(PublicationExposure.MAX_PURCHASED) Long exposureRequested,
         @Size(max = PrizeNames.LENGTH) String prizeName,
-        @Size(max = PublishingLimits.SERIES_LENGTH) String series, Integer issueNo) {
+        @Size(max = PublishingLimits.SERIES_LENGTH) String series, Integer issueNo,
+        @Size(max = 10) String placement) {
+
+        /** As before S11q: in the feed and every list. */
+        public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
+            Instant endAt, Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners,
+            List<TierInput> tiers, Long baseRevision, String rewardMethod, String redeemDescription, String audience,
+            String digitalDelivery, String digitalDescription, Integer digitalSendDays, String digitalContent,
+            UUID cover, ReferralInput referral, List<String> languages,
+            Map<String, Map<String, String>> translations, List<String> confirmed, Integer pickCount,
+            String benefitPurchaseId, BigDecimal entryFee, Map<String, UUID> covers, PublicationAssets assets,
+            String treeId, String treeNodeId, Map<String, Integer> pickByDifficulty, Long exposureRequested,
+            String prizeName, String series, Integer issueNo) {
+            this(publicationId, versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap,
+                maxWinners, tiers, baseRevision, rewardMethod, redeemDescription, audience, digitalDelivery,
+                digitalDescription, digitalSendDays, digitalContent, cover, referral, languages, translations,
+                confirmed, pickCount, benefitPurchaseId, entryFee, covers, assets, treeId, treeNodeId,
+                pickByDifficulty, exposureRequested, prizeName, series, issueNo, null);
+        }
 
         /** As before P25: in no series. */
         public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
@@ -520,6 +538,12 @@ public final class PublicationProcesses {
             ctx.reject(new Violation("audience", PublishingCodes.AUDIENCE_INVALID, "Unknown audience " + audience,
                 Map.of("audience", audience)));
         }
+        // S11q: where it appears; the field's dictionary refuses anything else too, this names the field.
+        String placement = Placement.of(input.placement());
+        if (!Placement.ALL.contains(placement)) {
+            ctx.reject(new Violation("placement", PublishingCodes.PLACEMENT_INVALID, "Unknown placement " + placement,
+                Map.of("placement", placement)));
+        }
         // Q73b: languages of the platform's, once each; texts within their fields.
         PublicationLanguages.refusals(input.languages(), input.translations()).forEach(ctx::reject);
         // Q64: the cover is a file the sponsor uploaded (one kept from before stays, whoever reads it now).
@@ -548,6 +572,7 @@ public final class PublicationProcesses {
         PublicationCovers.FIELDS.forEach((language, field) -> values.put(field, covers.get(language)));
         values.put("regions", regions);
         values.put("audience", audience);
+        values.put("placement", placement);
         values.put("rewardMethod", method);
         // Only a prize at the sponsor's place has a description; blank is none.
         values.put("redeemDescription", !RewardMethod.OFFLINE_REDEEM.equals(method)
@@ -1040,6 +1065,8 @@ public final class PublicationProcesses {
         values.put("issueNo", decimal(issue));
         // Q25: the audience is copied, the invitation list is not (a copy invites its own people).
         values.put("audience", Audience.of(source.get("audience")));
+        // S11q: so is where it appears (a shop's next queue quiz is link-only too).
+        values.put("placement", Placement.of(source.get("placement")));
         if (input.startAt() != null) {
             values.put("startAt", input.startAt());
         }

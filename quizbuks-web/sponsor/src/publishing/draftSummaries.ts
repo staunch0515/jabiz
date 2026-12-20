@@ -249,6 +249,9 @@ export function useDraftSummaries() {
             regionNames.length === 1 ? regionNames[0] : `${regionNames.slice(0, -1).join(t('rows.publication.itemsJoin'))}${
               t('publishing.sectionLine.regionsOr')}${regionNames[regionNames.length - 1]}` })] : []),
           ...conditionItems, ...(spoken ? [t('publishing.sectionLine.takersUsing', { languages: spoken })] : [])]) })
+    // S11q (PUB-LINK-ONLY): only by QR code or link says so first.
+    const placed = form.placement === 'LINK_ONLY'
+      ? joinDots([t('publishing.audience.places.LINK_ONLY'), audience]) : audience
 
     const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
       facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])
@@ -258,6 +261,6 @@ export function useDraftSummaries() {
         : t(facts.charged ? 'publishing.sectionLine.billable' : 'publishing.sectionLine.billableNotYet',
           { count: facts.billable.length, items: join(facts.billable) })
 
-    return { quiz, name, time, reward, gain, audience, share, fees, check: null }
+    return { quiz, name, time, reward, gain, audience: placed, share, fees, check: null }
   }
 }

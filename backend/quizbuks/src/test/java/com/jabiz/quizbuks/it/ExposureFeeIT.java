@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.it;
 
 import com.jabiz.quizbuks.fee.FeeCodes;
 import com.jabiz.quizbuks.fee.Prepayments;
+import com.jabiz.quizbuks.publishing.Placement;
 import com.jabiz.quizbuks.publishing.PublicationExposureTopUp;
 import com.jabiz.quizbuks.publishing.PublicationPrepayments;
 import com.jabiz.quizbuks.setup.QbParams;
@@ -78,6 +79,34 @@ class ExposureFeeIT extends ExposureFeeItSupport {
         String none = draft(sponsor, "No video", null, 500L);
         submit(sponsorToken(sponsor), none);
         assertThat(prepayments(none)).isEmpty();
+    }
+
+    /**
+     * S11q (F-M8 as the requester read it, 2026-12-21): a link-only publication is shown to nobody else, so with another
+     * Sponsor's video it buys no exposures: none asked for is no refusal, none is frozen or charged, and the funds check
+     * names no exposure item; the same publication in the feed must buy them.
+     */
+    @Test
+    void aLinkOnlyPublicationBuysNoExposuresWhoeverVideoItUses() {
+        String sharedVideoId = approvedVideo(reviewedSponsor("fm8-provider-link"));
+        String sponsor = reviewedSponsor("fm8-link");
+        grant(sponsor, 5_000, clock.instant().plus(Duration.ofDays(90)));
+        String inFeed = draft(sponsor, "Feed queue", sharedVideoId, null);
+        assertThat(codes(refused("QB_PUBLICATION_SUBMIT", sponsorToken(sponsor), body("publicationId", inFeed),
+            422))).contains(FeeCodes.EXPOSURE_PURCHASE_REQUIRED);
+        for (Long requested : new Long[] {null, 500L}) {
+            String linkOnly = draft(sponsor, "Link queue " + requested, sharedVideoId, requested,
+                clock.instant().plus(Duration.ofDays(1)), Map.of("placement", Placement.LINK_ONLY));
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> items = (List<Map<String, Object>>) run("QB_PUBLICATION_FUNDS_CHECK",
+                sponsorToken(sponsor), body("publicationId", linkOnly)).get("items");
+            assertThat(items).noneMatch(item -> "EXPOSURE".equals(item.get("purpose")));
+            submit(sponsorToken(sponsor), linkOnly);
+            assertThat(query("SELECT 1 FROM qb_prepayment WHERE publication_id = ? AND purpose = 'EXPOSURE'",
+                linkOnly)).isEmpty();
+            assertThat(row(linkOnly).get("exposure_unit")).isNull();
+            assertThat(row(linkOnly).get("exposure_purchased")).isNull();
+        }
     }
 
     @Test

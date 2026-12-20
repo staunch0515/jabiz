@@ -41,6 +41,7 @@ const FORM: PublicationForm = {
   digitalSendDays: '',
   digitalContent: '',
   audience: 'PUBLIC',
+  placement: 'FEED',
   redeemDescription: '',
   prizeName: '',
   referralEnabled: false,
@@ -81,7 +82,7 @@ describe('the wizard\'s form', () => {
       pickCount: null, entryFee: 0, budgetCap: 1000, maxWinners: 10, exposureRequested: null, baseRevision: 4, tiers: [
         { tierId: 't1', fromScore: 0, toScore: 1, reward: 0 },
         { tierId: null, fromScore: 2, toScore: 2, reward: 100 },
-      ], rewardMethod: 'PLATFORM', redeemDescription: null, audience: 'PUBLIC', referral: null,
+      ], rewardMethod: 'PLATFORM', redeemDescription: null, audience: 'PUBLIC', placement: 'FEED', referral: null,
       treeId: null, treeNodeId: null, series: null, issueNo: null } })
   })
 

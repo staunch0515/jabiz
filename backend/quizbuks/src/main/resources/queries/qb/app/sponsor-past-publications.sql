@@ -79,5 +79,7 @@ WHERE c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
   -- 2026-12-14: :language is accepted from clients still sending it, and no longer read.
   AND (CAST(:language AS text) IS NULL OR CAST(:language AS text) IS NOT NULL)
   AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
+  -- S11q: a link-only publication is opened from its QR code or link only, never listed.
+  AND c.{{QbPublicationCard.placement}} = 'FEED'
   AND (c.{{QbPublicationCard.status}} = 'ENDED'
        OR (c.{{QbPublicationCard.status}} = 'LIVE' AND c.{{QbPublicationCard.endAt}} <= :at))
