@@ -104,7 +104,7 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
                 {monthLabel(month.period, today)}</span>
               <span className="col-span-2 row-start-2 min-w-0 text-sm md:flex-[1_1_17rem]" data-testid="money-bill-what">
                 {whatOf(month, t, lang)}</span>
-              <span className="col-start-2 row-start-1 text-end font-bold md:flex-[0_0_7.5rem]"
+              <span className="col-start-2 row-start-1 text-end font-bold tabular-nums md:flex-[0_0_7.5rem]"
                 data-testid="money-bill-amount">{formatYen(month.total, lang)}</span>
               <span className={cn('col-start-1 row-start-3 flex flex-wrap items-center gap-2 text-sm font-bold md:flex-[0_0_7.5rem]',
                 month.state === 'UNPAID' ? 'text-warning' : 'text-primary')} data-testid="money-bill-state">
