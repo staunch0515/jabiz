@@ -7,6 +7,7 @@ import App from '../App'
 import '../messages'
 import { frameServer, json } from '../test/frameServer'
 import { heatLevel, heatWeeks } from './api'
+import { profileMessages } from './messages'
 
 /*
  * T1, boards ⑮ (a taker who has answered) and ⑮e (one who has not), canvas v1796613468-6445: the words, their order
@@ -118,6 +119,16 @@ async function open(path = '/account') {
   return screen.findByTestId('profile', {}, { timeout: 3000 })
 }
 
+describe('the words of v289 in three languages (⑦e, ⑮)', () => {
+  it('says 点亮的技能点 and 看全部 N 张技能图 as the board\'s table', () => {
+    expect([profileMessages.zh, profileMessages.ja, profileMessages.en].map((m) => m.profile.numbers.lit))
+      .toEqual(['点亮的技能点', '解放したスキル項目', 'Skill items unlocked'])
+    expect(i18n.getFixedT('zh', 'app')('profile.skills.all', { count: 3 })).toBe('看全部 3 张技能图')
+    expect(i18n.getFixedT('ja', 'app')('profile.skills.all', { count: 3 })).toBe('スキルマップを全部見る（3）')
+    expect(i18n.getFixedT('en', 'app')('profile.skills.all', { count: 3 })).toBe('See all 3 skill maps')
+  })
+})
+
 describe('the heat map (⑮)', () => {
   it('has four steps: none, one, two, three or more', () => {
     expect([0, 1, 2, 3, 7].map(heatLevel)).toEqual([0, 1, 2, 3, 3])
@@ -147,9 +158,12 @@ describe('the profile (⑮)', () => {
     expect(within(page).getByTestId('profile-name')).toHaveTextContent('Kai')
     // No city: the country's name; joined in month and year; the streak.
     expect(within(page).getByTestId('profile-meta')).toHaveTextContent('日本 · 2026年6月加入 · 已连续学习 5 天')
-    // No back bar and no header row: the page starts with the banner.
+    // Board ⑦e (v289): no back bar; the one top bar with 「主页」 in the middle, the banner under it.
     expect(screen.queryByTestId('header-back')).toBeNull()
     expect(screen.queryByTestId('page-lead')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^主页$/)
+    expect(screen.getByTestId('area-header').compareDocumentPosition(within(page).getByTestId('profile-banner')))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('has the four numbers, each a link to the page that has them', async () => {
@@ -159,7 +173,7 @@ describe('the profile (⑮)', () => {
     // ⑮e: a 16 px corner, written out (the brand's theme steps are square).
     expect(numbers).toHaveClass('rounded-[16px]')
     await waitFor(() => expect(within(numbers).getAllByRole('link').map((link) => link.textContent)).toEqual(
-      ['32答过', '24合格', '27技能点亮', '5成就']))
+      ['32答过', '24合格', '27点亮的技能点', '5成就']))
     expect(within(numbers).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
       ['/history', '/history/finished', '/maps', '/account/certificates'])
     expect(within(numbers).getByTestId('profile-number-passed-value')).toHaveClass('text-primary')
@@ -172,9 +186,15 @@ describe('the profile (⑮)', () => {
     const heat = within(page).getByTestId('profile-heatmap')
     expect(heat).toHaveTextContent('最近 12 周')
     expect(within(heat).getByTestId('profile-active-days')).toHaveTextContent('答了 3 天')
-    expect(heat).toHaveTextContent('颜色越深，那天答得越多')
+    expect(within(heat).getByTestId('profile-heat-legend'))
+      .toHaveTextContent(/^颜色越深，那天答得越多 · 最右一列是本周（到今天）少多$/)
+    // v289: across the whole width, twelve equal columns of seven, each from the top (the current week lines up).
+    expect(within(heat).getByTestId('profile-heat-grid')).toHaveClass('grid-cols-12', 'w-full', 'items-start')
+    const weeks = within(heat).getAllByTestId('profile-heat-week')
+    expect(weeks.map((week) => within(week).getAllByTestId('profile-heat-day').length)).toEqual(Array(12).fill(7))
     const cells = within(heat).getAllByTestId('profile-heat-day')
     expect(cells).toHaveLength(84)
+    expect(cells[0]).toHaveClass('aspect-square', 'w-full')
     const levels = cells.map((cell) => cell.getAttribute('data-level'))
     expect(levels.filter((level) => level === '3')).toHaveLength(1)
     expect(levels.filter((level) => level === '2')).toHaveLength(1)
@@ -194,7 +214,7 @@ describe('the profile (⑮)', () => {
       '20%读书 2/10山野书屋（样板）',
     ])
     expect(rows[0]).toHaveAttribute('href', '/maps/t1')
-    expect(within(skills).getByTestId('profile-skills-all')).toHaveTextContent('看全部 5 个技能')
+    expect(within(skills).getByTestId('profile-skills-all')).toHaveTextContent('看全部 5 张技能图')
     expect(within(skills).getByTestId('profile-skills-all')).toHaveAttribute('href', '/maps')
   })
 
@@ -248,6 +268,8 @@ describe('the profile (⑮)', () => {
     expect(rows[0]).toHaveTextContent('一片叶子背后的山云岭茶舍（样板） · 今天')
     expect(rows.map((row) => within(row).getByTestId('profile-recent-state').textContent)).toEqual(['合格', '合格', '未合格'])
     expect(rows[0]).toHaveAttribute('href', '/result/a1')
+    // ⑦c 7: no cover, so the thumbnail is the Sponsor's round picture (their initial), as on 已答.
+    expect(within(rows[0]).getByTestId('thumb-blank')).toHaveTextContent('云')
     expect(within(recent).getByTestId('profile-recent-all')).toHaveTextContent('看全部 4 次')
     expect(within(recent).getByTestId('profile-recent-all')).toHaveAttribute('href', '/history')
   })
@@ -311,7 +333,7 @@ describe('the profile with nothing yet (⑮e)', () => {
     expect(within(page).getByTestId('profile-meta')).not.toHaveTextContent('连续')
     const numbers = within(page).getByTestId('profile-numbers')
     expect(within(numbers).getAllByRole('link').map((link) => link.textContent)).toEqual(
-      ['0答过', '0合格', '0技能点亮', '0成就'])
+      ['0答过', '0合格', '0点亮的技能点', '0成就'])
     expect(within(page).getByTestId('profile-active-days')).toHaveTextContent('答了题，这里会变绿')
     expect(within(page).getAllByTestId('profile-heat-day').every((cell) => ['0', 'future'].includes(
       cell.getAttribute('data-level') ?? ''))).toBe(true)

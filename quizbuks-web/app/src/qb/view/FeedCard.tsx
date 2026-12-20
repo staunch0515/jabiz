@@ -1,5 +1,5 @@
 import { cn } from '@jabiz/ui'
-import { Banknote, Gift, Share, Ticket, Timer, Users, type LucideIcon } from 'lucide-react'
+import { Banknote, Gift, Share, Ticket, Users, type LucideIcon } from 'lucide-react'
 import { KudosIcon } from './icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +14,7 @@ import { VideoPlayer } from './VideoPlayer'
 import { VideoPoster } from './VideoPoster'
 import { useVideoFailed } from '../videoFailures'
 import { postAge } from './postAge'
-import { timeLeft } from './timeLeft'
+import { OpenTimeText } from './OpenTimeText'
 import { prizeOf } from './prize'
 import { Phrases } from '../phrases/Phrases'
 
@@ -114,19 +114,14 @@ export function PostAgeText({ startAt, at, testId = 'feed-card-age', title }: { 
 }
 
 /**
- * Q121a (①): how long the quiz is still open, after the sponsor's name; under a day in the warning colour and bold
- * (`data-soon`). Nothing without its end or the home's now (a preview), or once it has ended.
+ * Q121a (①), board ⑦e: how long the quiz is open, after the sponsor's name, in the one sentence every page uses
+ * (`OpenTimeText`): "长期开放", "还剩 6 天 8 小时" (under a day in the warning colour) or "截止 12月14日".
  */
 export function TimeLeftText({ endAt, at }: { endAt: string | null | undefined; at: string | undefined }) {
-  const { t } = useTranslation(QBVIEW)
-  const left = timeLeft(endAt, at)
-  if (!left) return null
-  const text = left.unit === 'daysHours' ? t('feed.left.daysHours', { days: left.days, hours: left.hours })
-    : t(`feed.left.${left.unit}`, { count: left.count })
+  if (endAt && !at) return null
   return (
-    <span className={cn('shrink-0', left.soon && 'text-warning font-semibold')} data-testid="feed-card-left"
-      data-soon={left.soon || undefined}>
-      <span aria-hidden>· </span>{text}
+    <span className="shrink-0">
+      <span aria-hidden>· </span><OpenTimeText endAt={endAt} now={at} testId="feed-card-left" />
     </span>
   )
 }
@@ -148,7 +143,7 @@ export function GainMark() {
  * introduction in two lines at most; the picture 12 px under it at 16:9 with 16 px corners, its video's length in a
  * corner (a video's place has no cover nor play mark, and its player while `playing`: the home plays the post in the
  * middle of the screen, Q65); then one row 44 px high: the way the reward is paid, what passing earns (a prize by its
- * name and what it is worth), how many answered, the time limit and `share` at its end; last, in the brand's colour,
+ * name and what it is worth), how many passed (「新」 while nobody has) and `share` at its end (no time limit, board ⑦ v290); last, in the brand's colour,
  * what passing lights (a node not yet lit, and the achievement it grants). Three places to tap (§9.3): the sponsor's
  * picture and name to their page; the name, the introduction and the picture to the quiz (`href`; the picture goes to
  * the video mode once Q113c makes it). `onOpen` is told of a tap that opens it. A preview (`href` null) leads nowhere.
@@ -239,7 +234,6 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   // margin under it gives the 2 px back.
   const textClass = 'mt-0.5 -mb-0.5 block py-0.5 text-[15px] leading-[21px] break-words'
   const { reward, after } = rewardParts(card, t)
-  const minutes = Math.ceil(card.timeLimitSec / 60)
   const gains = gainsOf(card, t)
   return (
     <li className="border-border flex gap-2 border-b px-4 pt-3" data-testid="feed-card" data-publication={card.publicationId}
@@ -312,7 +306,14 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
           {!draftNote && !reward && gains.length === 0 && (
             <span className="text-muted-foreground shrink-0" data-testid="feed-card-no-reward">{t('feed.noReward')}</span>
           )}
-          {!draftNote && (
+          {/* Board ①, ⑦c (v290): nobody has passed yet is a small green tag 「新」, never 👥0. */}
+          {!draftNote && card.passes === 0 && (
+            <span className={cn('bg-primary/10 text-primary flex h-5 shrink-0 items-center rounded-full px-[7px] text-[12px] font-bold',
+              reward && 'ml-1.5')} data-testid="feed-card-new" role="img" aria-label={t('feed.newQuiz')}>
+              <span aria-hidden>{t('feed.newTag')}</span>
+            </span>
+          )}
+          {!draftNote && card.passes > 0 && (
             <span className={cn('text-muted-foreground flex shrink-0 items-center gap-0.5', reward && 'ml-1.5')}
               data-testid="feed-card-passed"
               role="img" aria-label={t('passed', { count: card.passes })}>
@@ -320,11 +321,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
               <span className="tabular-nums">{card.passes.toLocaleString()}</span>
             </span>
           )}
-          <span className="text-muted-foreground ml-1 flex shrink-0 items-center gap-0.5" data-testid="feed-card-time-limit"
-            role="img" aria-label={t('feed.timeLimitMinutes', { count: minutes })}>
-            <Timer aria-hidden className="size-3.5" />
-            <span>{t('feed.timeLimitShort', { count: minutes })}</span>
-          </span>
+          {/* Board ⑦ (v290): the card says no time limit; the start page alone says 「10 分钟」. */}
           {share ? <span className="text-muted-foreground -mr-2 ml-auto shrink-0" data-testid="feed-card-share">{share}</span>
             : <Share aria-hidden className="text-muted-foreground ml-auto size-[18px] shrink-0 opacity-60" />}
         </div>

@@ -23,7 +23,7 @@ import { readHistory, type HistoryCategory, type HistoryRow } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
-import { CoverBlank } from '../qb/view/CoverBlank'
+import { ThumbBlank } from '../qb/view/ThumbBlank'
 import { minutesUntil } from './PublicationPage'
 import { prizeNamed } from '../qb/view/prize'
 
@@ -175,7 +175,7 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
           data-testid="history-cover">
           {row.cover
             ? <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-            : <CoverBlank className="absolute inset-0 size-full" />}
+            : <ThumbBlank avatar={row.sponsorAvatar} name={sponsor || row.name} className="size-14 text-[22px]" />}
           <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-bold text-white"
             data-testid="history-badge">{view.badge}</span>
         </span>
@@ -262,7 +262,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
   const [at] = useState(() => new Date().toISOString())
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
-  // ⑨'s search button opens the answered list with its search open (`?search=1`).
+  // An address with `?search=1` opens the answered list with its search open (kept for links made before ⑨'s change).
   const [searching, setSearching] = useState(() => new URLSearchParams(window.location.search).has('search'))
   const show: Show = tab === 'answered' ? 'all' : tab
   const start = useStartAttempt()

@@ -10,7 +10,7 @@ import { LoadMore } from '../../frame/LoadMore'
 import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
-import { CoverBlank } from '../../qb/view/CoverBlank'
+import { ThumbBlank } from '../../qb/view/ThumbBlank'
 import { formatKudos } from '../../qb/kudos'
 import { paysSomething } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
@@ -19,7 +19,7 @@ import { Link, navigate } from '../../qb/router'
 import { LazyImage } from '../../qb/view/LazyImage'
 import { QBVIEW } from '../../qb/view/messages'
 import { prizeOf } from '../../qb/view/prize'
-import { timeLeft } from '../../qb/view/timeLeft'
+import { openTime, openTimeText } from '../../qb/view/openTime'
 import { readPagePublications } from '../api'
 import { readPastPublications, type PastPublication } from './api'
 import { PUBLICATION_FILTERS, sitePath, type PublicationFilter } from './paths'
@@ -84,9 +84,10 @@ export function stateText(row: Pick<SiteRow, 'live' | 'endAt' | 'passed'>, at: s
   tView: T): string {
   let text: string
   if (row.live) {
-    const left = timeLeft(row.endAt, at)
-    const leftText = !left ? '' : left.unit === 'daysHours' ? tView('start.left.days', { count: left.days })
-      : tView(`start.left.${left.unit}`, { count: left.count })
+    // Board ⑦e: the home card's sentence.
+    const open = openTime(row.endAt, at)
+    const said = open ? openTimeText(open, language) : null
+    const leftText = said ? tView(said.key, said.values) : ''
     text = t('site.publications.live', { left: leftText })
   } else {
     text = t('site.publications.ended', { date: dayText(row.endAt, at, language, t('site.record.today')) })
@@ -115,8 +116,10 @@ export function keepRow(row: SiteRow, filter: PublicationFilter): boolean {
  * caller can answer, by the same rules), then the ended ones (the last to end first, loaded as the list is scrolled),
  * under the month; the four chips filter them, each with its number.
  */
-export function PublicationsTab({ handle, country, at, filter }: { handle: string; country: string | null; at: string
-  filter: PublicationFilter }) {
+export function PublicationsTab({ handle, country, at, filter, sponsor }: { handle: string; country: string | null; at: string
+  filter: PublicationFilter
+  /** The site's Sponsor, whose picture stands in a thumbnail without a cover (⑦c rule 7). */
+  sponsor?: { avatar: string | null; name: string } }) {
   const { t } = useTranslation(APP)
   const language = i18n.language
   const languages = shownLanguages(language)
@@ -172,7 +175,7 @@ export function PublicationsTab({ handle, country, at, filter }: { handle: strin
       </div>
       {rows.length === 0 ? (
         <EmptyState title={emptyTitle(filter, counts, t)} data-testid="site-publications-empty" />
-      ) : <SiteRowList rows={rows} at={at} />}
+      ) : <SiteRowList rows={rows} at={at} sponsor={sponsor} />}
       {loadsEnded && (
         <LoadMore hasMore={!!past.hasNextPage} loading={past.isFetchingNextPage} error={past.isFetchNextPageError}
           cause={past.error} onMore={() => void past.fetchNextPage()} end="none" />
@@ -194,7 +197,7 @@ export function emptyTitle(filter: PublicationFilter, counts: Record<Publication
 }
 
 /** ㉑b's rows under their months. */
-export function SiteRowList({ rows, at }: { rows: readonly SiteRow[]; at: string }) {
+export function SiteRowList({ rows, at, sponsor }: { rows: readonly SiteRow[]; at: string; sponsor?: { avatar: string | null; name: string } }) {
   const { t } = useTranslation(APP)
   const { t: tView } = useTranslation(QBVIEW)
   const language = i18n.language
@@ -220,7 +223,7 @@ export function SiteRowList({ rows, at }: { rows: readonly SiteRow[]; at: string
                   data-testid="site-publication-cover">
                   {row.cover
                     ? <LazyImage fileId={row.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
-                    : <CoverBlank className="absolute inset-0 size-full" />}
+                    : <ThumbBlank avatar={sponsor?.avatar} name={sponsor?.name || row.name} className="size-10 text-sm" publicFile />}
                 </span>
                 <span className="border-border flex min-w-0 flex-1 flex-col gap-[3px] border-b pb-2.5">
                   <span className="truncate text-[15px] font-bold">{row.name}</span>

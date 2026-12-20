@@ -499,7 +499,7 @@ describe('the foot of a page and its controls (board ⑤)', () => {
       expect(found[i - 1].compareDocumentPosition(found[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
     expect(within(foot).getByTestId('shorts-sponsor')).toHaveTextContent('Capitals Inc')
-    expect(within(foot).getByTestId('shorts-left')).toHaveTextContent('6 hours left')
+    expect(within(foot).getByTestId('shorts-left')).toHaveTextContent('6h left')
     expect(within(foot).getByTestId('shorts-left')).toHaveAttribute('data-soon')
     expect(within(foot).getByTestId('shorts-left')).toHaveClass('text-qb-coin')
     expect(within(foot).getByTestId('shorts-name')).toHaveTextContent('Quiz v1')

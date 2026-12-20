@@ -124,9 +124,9 @@ test('while transfers and bank withdrawals are both off, nothing about being pai
   await expect(page.getByTestId('wallet-total')).toBeVisible()
   await expect(page.getByTestId('wallet-hint')).toHaveAttribute('data-open', 'false')
   // The glossary's "paid by QuizBuks" (the brand's English name).
-  await expect(page.getByTestId('wallet-hint')).toHaveText(new RegExp('^Every reward is counted in Kudos\\. Only Kudos '
-    + 'paid by \\S+ can be paid out, and paying out is not open yet; cash, in-store prizes and digital prizes are '
-    + 'settled with the Sponsor\\.$'))
+  // v290: one sentence under the four kinds of reward shown above it ("the other three").
+  await expect(page.getByTestId('wallet-hint')).toHaveText(new RegExp('^Only Kudos paid by \\S+ can be paid out, and '
+    + 'paying out is not open yet; the other three are settled with the Sponsor\\.$'))
   await expect(page.getByTestId('ledger')).toBeVisible()
   await expect(page.getByTestId('wallet-method')).toHaveCount(0)
   await expect(page.getByTestId('wallet-payout')).toHaveCount(0)

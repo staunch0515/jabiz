@@ -243,7 +243,9 @@ test.describe.serial('the first launch\'s loop', () => {
         await accessibleInBoth(page, 'app skills with a locked one')
 
         // From the basics skill (the centre view) to its publication, and through it from the page.
-        await rowOf(map!.basics).getByRole('button').click()
+        // v290 (⑱): a row opens its conditions in place; 「在图上看」 goes to the centre view.
+        await rowOf(map!.basics).getByTestId('node-row-toggle').click()
+        await rowOf(map!.basics).getByTestId('node-on-map').click()
         await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', map!.basics)
         await page.getByTestId('node-publication').filter({ hasText: basics!.name }).click()
         await expect(page.getByTestId('detail-name')).toHaveText(basics!.name)

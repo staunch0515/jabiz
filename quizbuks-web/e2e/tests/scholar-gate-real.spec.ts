@@ -106,9 +106,11 @@ test('㊹ → ㊹b → ㊹c on the platform\'s own map: the small map, the offic
       await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
       await expect(page.getByTestId('result-lit-count')).toHaveText('点亮了「成为学者」')
       await expect(page.getByTestId('result-gate-action')).toBeVisible()
-      // #924: the box's small map as drawn: no pills, "打开了 4 个".
-      await expect(page.getByTestId('result-lit-map-opened-count')).toHaveText('打开了 4 个')
-      await expect(page.getByTestId('result-share')).toHaveCount(0)
+      // ㊹c (v289): the box's small map draws the four nodes the lighting opened under it, each 「可挑战」.
+      await expect(page.getByTestId('result-lit-opened')).toHaveCount(4)
+      await expect(page.getByTestId('result-lit-map-ready')).toHaveCount(4)
+      // ㊹c (v289/v290): the top bar carries 「分享成绩」 like ③.
+      await expect(page.getByTestId('result-share')).toHaveAccessibleName('分享成绩')
       await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
       const seeMap = page.getByTestId('result-map')
       await expect(seeMap).toHaveText('看技能图')
