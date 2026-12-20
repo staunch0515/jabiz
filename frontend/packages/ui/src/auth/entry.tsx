@@ -315,9 +315,10 @@ export function EntryLayout(props: EntryLayoutProps) {
           className="bg-background text-foreground flex min-h-screen flex-col lg:flex-row">
           <EnvironmentBadge />
           <section data-slot="entry-panel" aria-label={t('entry.about')}
-            // One screen high and kept in view on a wide screen (phase 17zz63): a card taller than the screen does not
-            // stretch the column, so its sentence stays where it is whatever the card holds.
-            className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:overflow-y-auto lg:px-14 lg:pt-10 lg:pb-8',
+            // At least one screen high and kept in view on a wide screen (phase 17zz63): a card taller than the screen does not
+            // stretch the column (`self-start`), so its sentence stays where it is whatever the card holds. A window lower
+            // than the column's content makes the column taller, never a scroll bar of its own in the middle of the page (17zz64).
+            className={cn('flex flex-col gap-2 px-5 py-4 lg:sticky lg:top-0 lg:min-h-screen lg:flex-[1_1_520px] lg:gap-7 lg:self-start lg:px-14 lg:pt-10 lg:pb-8',
               'bg-[var(--entry-panel,var(--primary))] text-[var(--entry-panel-foreground,var(--primary-foreground))]')}>
             <div data-slot="entry-strip-top" className="flex min-w-0 items-start gap-1.5">
               {intro

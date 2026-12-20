@@ -33,8 +33,9 @@ describe('the place of the form', () => {
     expect(main()).not.toHaveClass('lg:justify-center')
     expect(main()).toHaveClass('lg:pt-[max(0px,calc(50vh-24rem))]')
     const panel = document.querySelector('[data-slot="entry-panel"]')!
-    expect(panel).toHaveClass('lg:sticky', 'lg:top-0', 'lg:h-screen', 'lg:self-start')
-    expect(panel).not.toHaveClass('lg:min-h-screen')
+    expect(panel).toHaveClass('lg:sticky', 'lg:top-0', 'lg:min-h-screen', 'lg:self-start')
+    // Never a scroll bar of its own between the two columns on a low window (17zz64): the column grows instead.
+    expect(panel).not.toHaveClass('lg:h-screen', 'lg:overflow-y-auto')
   })
 
   it('keeps the panel look\'s sentence at a fixed place, the footer after the card at the foot of the right column', () => {
