@@ -63,10 +63,13 @@ describe('tabs marked under their words', () => {
       const link = screen.getByRole('link', { name: /To collect/ })
       const slot = link.querySelector('[data-slot="page-tab-badge"]')
       const result = {
-        name: link.textContent?.replace('99+', '').trim(),
+        // The link's text is its label and count only: the sizer adds no text (17zz65b).
+        text: link.textContent,
         slot: slot !== null,
-        sizer: slot?.firstElementChild?.textContent,
-        sizerHidden: slot?.firstElementChild?.classList.contains('invisible'),
+        sizer: slot?.firstElementChild?.className.includes("after:content-['99+']"),
+        sizerText: slot?.firstElementChild?.textContent,
+        sizerHidden: slot?.firstElementChild?.classList.contains('invisible')
+          && slot?.firstElementChild?.getAttribute('aria-hidden') === 'true',
         pill: slot?.children[1]?.textContent ?? null,
         // Everything but the number, so the label and the place are laid out alike.
         layout: link.innerHTML.replace(/<span class="[^"]*bg-primary text-primary-foreground[^"]*">[^<]*<\/span>/, ''),
@@ -79,10 +82,10 @@ describe('tabs marked under their words', () => {
     const none = shape(0)
     const some = shape(5)
     const many = shape(120)
-    expect(reading).toMatchObject({ slot: true, sizer: '99+', sizerHidden: true, pill: null, name: 'To collect' })
-    expect(none).toMatchObject({ slot: true, pill: null })
-    expect(some).toMatchObject({ slot: true, pill: '5' })
-    expect(many).toMatchObject({ slot: true, pill: '99+' })
+    expect(reading).toMatchObject({ slot: true, sizer: true, sizerText: '', sizerHidden: true, pill: null, text: 'To collect' })
+    expect(none).toMatchObject({ slot: true, pill: null, text: 'To collect' })
+    expect(some).toMatchObject({ slot: true, pill: '5', text: 'To collect5' })
+    expect(many).toMatchObject({ slot: true, pill: '99+', text: 'To collect99+' })
     expect(none.layout).toBe(reading.layout)
     expect(some.layout).toBe(reading.layout)
     expect(many.layout).toBe(reading.layout)
