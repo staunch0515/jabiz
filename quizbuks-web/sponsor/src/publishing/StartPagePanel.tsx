@@ -131,7 +131,17 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
             <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{withIssue(name, p, tv)}</p>
             {draft && !p.endAt ? (
               <p className="text-warning text-xs" data-testid="start-page-panel-time">{t('publishing.startPanel.noTime')}</p>
-            ) : passed === undefined && !overview.isError ? <Skeleton className="h-4 w-32" /> : (
+            ) : passed === undefined && !overview.isError ? (
+              // While the count is read: the line as it reads with nobody passed yet, the count grey over it, so it
+              // wraps as it will with any font (2026-12-20: in CI's fonts it came on two lines and all under it moved).
+              <p className="relative text-xs font-bold" aria-hidden data-testid="start-page-panel-time-loading">
+                <span className="invisible">
+                  {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
+                    tv('passed', { count: 0 })].join(' · ')}
+                </span>
+                <span className="absolute inset-0 flex h-4 items-center"><Skeleton className="h-3 w-32 max-w-full" /></span>
+              </p>
+            ) : (
               // The time left in the warning colour under a day, as ② says it. P28 (⑦d): when the count could not be
               // read, 「— 人合格」 rather than a grey bar for good.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
