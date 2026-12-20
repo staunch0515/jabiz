@@ -22,8 +22,9 @@
 | 前端 | 量过的切换（页面或切换 × 宽度 × 语言） | 原来的代码就不动 | 修好的 | 只量了修改后 | 留下的 |
 |---|---|---|---|---|---|
 | 学者 App | 220 | 183 | 37 | 0 | 平台 PageTabs 的数字（见下） |
+| 发起方页面 | 203 | 127 | 76 | 0 | 2 处提示待画板决定（见下） |
 
-本审查的修改分三个 PR（学者 App、发起方页面、/biz/ 与维护页），依次合并；发起方页面、招商站 /biz/的逐项结果与截图随其后的 PR 加入本文。
+本审查的修改分三个 PR（学者 App、发起方页面、/biz/ 与维护页），依次合并；招商站 /biz/的逐项结果与截图随其后的 PR 加入本文。
 
 「只量了修改后」：原来的代码在那几项之前已有测试因跳动而失败、没有继续往下量（悬停的测试按语言分开之前一次跑不完），修改后的都通过。
 
@@ -324,3 +325,260 @@
 - [taker-zh-result-loading-loaded @390](layout-jump-audit-2026-12-20/taker/taker-zh-result-loading-loaded-390.jpg)
 - [taker-zh-settings-loading-loaded @390](layout-jump-audit-2026-12-20/taker/taker-zh-settings-loading-loaded-390.jpg)
 - [taker-zh-wallet-platform-loading-loaded @390](layout-jump-audit-2026-12-20/taker/taker-zh-wallet-platform-loading-loaded-390.jpg)
+
+## 发起方页面：逐项
+
+| Switch | Width | Verdict | Before | After |
+|---|---|---|---|---|
+| analytics range 1 | 1440 | pass | 0 | 0 |
+| analytics range 1 | 1024 | pass | 0 | 0 |
+| analytics range 1 | 390 | pass | 0 | 0 |
+| consult drawer open | 1440 | pass | 0 | 0 |
+| consult drawer open | 1024 | pass | 0 | 0 |
+| consult drawer open | 390 | pass | 0 | 0 |
+| editor open materials | 1440 | pass | 0 | 0 |
+| editor open materials | 1024 | pass | 0 | 0 |
+| editor open materials | 390 | pass | 0 | 0 |
+| editor open quiz | 1440 | pass | 0 | 0 |
+| editor open quiz | 1024 | pass | 0 | 0 |
+| editor open quiz | 390 | pass | 0 | 0 |
+| publications filter publication-filter-all | 1440 | pass | 0 | 0 |
+| publications filter publication-filter-all | 1024 | pass | 0 | 0 |
+| publications filter publication-filter-all | 390 | pass | 0 | 0 |
+| publications filter publication-filter-draft | 1440 | pass | 0 | 0 |
+| publications filter publication-filter-draft | 1024 | pass | 0 | 0 |
+| publications filter publication-filter-draft | 390 | pass | 0 | 0 |
+| publications filter publication-filter-ended | 1440 | pass | 0 | 0 |
+| publications filter publication-filter-ended | 1024 | pass | 0 | 0 |
+| publications filter publication-filter-ended | 390 | fixed | **1**: `div:0/[environment-badge]` moved 0,4 0×0 | 0 |
+| publications filter publication-filter-live | 1440 | pass | 0 | 0 |
+| publications filter publication-filter-live | 1024 | pass | 0 | 0 |
+| publications filter publication-filter-live | 390 | pass | 0 | 0 |
+| publications filter publication-filter-scheduled | 1440 | pass | 0 | 0 |
+| publications filter publication-filter-scheduled | 1024 | pass | 0 | 0 |
+| publications filter publication-filter-scheduled | 390 | pass | 0 | 0 |
+| quizzes filter all | 1440 | pass | 0 | 0 |
+| quizzes filter all | 1024 | pass | 0 | 0 |
+| quizzes filter all | 390 | pass | 0 | 0 |
+| quizzes filter changed | 1440 | pass | 0 | 0 |
+| quizzes filter changed | 1024 | pass | 0 | 0 |
+| quizzes filter changed | 390 | pass | 0 | 0 |
+| quizzes filter unpublished | 1440 | pass | 0 | 0 |
+| quizzes filter unpublished | 1024 | pass | 0 | 0 |
+| quizzes filter unpublished | 390 | pass | 0 | 0 |
+| sponsor en account loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en achievements loading → loaded | 1440 | fixed | **2**: `ul:0/li:1` moved 44.2,0 0×0; `li:1/[page-tab-achievements]` resized 44.2,0 15.5×0 | 0 |
+| sponsor en ai credit loading → loaded | 1440 | fixed | **2**: `[ai-credit]/div{page-state}` disappeared; `[ai-credit]/[ai-credit-glance]` appeared | 0 |
+| sponsor en analytics loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en company loading → loaded | 1440 | fixed | **14**: `div:0/[company-operator]` resized 0,0 0×234; `[company-operator]/[company-operator-loading]` disappeared; `div:0/[company-setup]` resized 0,0 0×234 | 0 |
+| sponsor en conversations loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en custom items loading → loaded | 1440 | fixed | **3**: `div:0/section:0` resized 0,0 0×-28; `section:0/[custom-items-loading]` disappeared; `section:0/[custom-items-empty]` appeared | 0 |
+| sponsor en draft publication loading → loaded | 1440 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -17.8,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor en fee account loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en help loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en home loading → loaded | 1440 | fixed | **8**: `[todo]/div:0` resized 0,0 0×7.5; `[today]/[today-live]` moved 0,7.5 0×0; `[today-live]/div:0` resized 0,7.5 0×-49.5 | 0 |
+| sponsor en inbox loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en invitations loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en library loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en live publication loading → loaded | 1440 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -17.8,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor en mail server loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en money accounts loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en notices loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en page stats loading → loaded | 1440 | fixed | **1**: `[stats-page]/section:0` moved 0,-460 0×0 | 0 |
+| sponsor en prizes done loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en prizes loading → loaded | 1440 | fixed | **16**: `nav:0/[prizes-filter-waiting]` resized 0,0 -3.8×0; `nav:0/[prizes-filter-cash]` resized -3.8,0 -3.8×0; `nav:0/[prizes-filter-digital]` resized -7.6,0 -3.8×0 | 0 |
+| sponsor en products loading → loaded | 1440 | fixed | **1**: `div:0/[products-drag-note]` moved 18.9,0 0×0 | 0 |
+| sponsor en public page loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en publications loading → loaded | 1440 | fixed | **5**: `[publication-filter]/[publication-filter-all]` resized 0,0 -7.7×0; `[publication-filter]/[publication-filter-live]` resized -7.7,0 -9.7×0; `[publication-filter]/[publication-filter-scheduled]` resized -17.3,0 -7.3×0 | 0 |
+| sponsor en quiz editor loading → loaded | 1440 | fixed | **6**: `[editor-sections]/[editor-section-questions]` resized 0,0 0×169; `[questions-toolbar]/[questions-actions]` moved -268.9,53 0×0; `[questions-actions]/[ai-button]` resized -268.9,53 167.3×0 | 0 |
+| sponsor en quiz preview loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en quizzes loading → loaded | 1440 | fixed | **2**: `[quiz-filter]/[quiz-filter-changed]` resized 0,0 12.9×0; `[quiz-filter]/[quiz-filter-unpublished]` resized 12.9,0 12.9×0 | 0 |
+| sponsor en skills loading → loaded | 1440 | fixed | **2**: `li:0/[page-tab-maps]` resized 0,0 44.2×0; `ul:0/li:1` moved 44.2,0 0×0 | 0 |
+| sponsor en staff loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor en transactions loading → loaded | 1440 | fixed | **4**: `[ledger-sums]/[ledger-sum-incoming]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-rewards]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-platformFees]` resized 0,0 0×9 | 0 |
+| sponsor en verification loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja account loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja achievements loading → loaded | 1440 | fixed | **2**: `ul:0/li:1` moved 44.2,0 0×0; `li:1/[page-tab-achievements]` resized 44.2,0 15.5×0 | 0 |
+| sponsor ja ai credit loading → loaded | 1440 | fixed | **2**: `[ai-credit]/div{page-state}` disappeared; `[ai-credit]/[ai-credit-glance]` appeared | 0 |
+| sponsor ja analytics loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja company loading → loaded | 1440 | fixed | **14**: `div:0/[company-operator]` resized 0,0 0×214; `[company-operator]/[company-operator-loading]` disappeared; `div:0/[company-setup]` resized 0,0 0×214 | 0 |
+| sponsor ja conversations loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja custom items loading → loaded | 1440 | fixed | **3**: `div:0/section:0` resized 0,0 0×-28; `section:0/[custom-items-loading]` disappeared; `section:0/[custom-items-empty]` appeared | 0 |
+| sponsor ja draft publication loading → loaded | 1440 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -8.6,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor ja fee account loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja help loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja home loading → loaded | 1440 | fixed | **8**: `[todo]/div:0` resized 0,0 0×7.5; `[today]/[today-live]` moved 0,7.5 0×0; `[today-live]/div:0` resized 0,7.5 0×-29.5 | 0 |
+| sponsor ja inbox loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja invitations loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja library loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja live publication loading → loaded | 1440 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -8.6,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor ja mail server loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja money accounts loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja notices loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja page stats loading → loaded | 1440 | fixed | **1**: `[stats-page]/section:0` moved 0,-460 0×0 | 0 |
+| sponsor ja prizes done loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja prizes loading → loaded | 1440 | fixed | **16**: `nav:0/[prizes-filter-waiting]` resized 0,0 -3.8×0; `nav:0/[prizes-filter-cash]` resized -3.8,0 -3.8×0; `nav:0/[prizes-filter-digital]` resized -7.5,0 -3.8×0 | 0 |
+| sponsor ja products loading → loaded | 1440 | fixed | **1**: `div:0/[products-drag-note]` moved 85.9,0 0×0 | 0 |
+| sponsor ja public page loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja publications loading → loaded | 1440 | fixed | **5**: `[publication-filter]/[publication-filter-all]` resized 0,0 -7.7×0; `[publication-filter]/[publication-filter-live]` resized -7.7,0 -9.7×0; `[publication-filter]/[publication-filter-scheduled]` resized -17.3,0 -7.3×0 | 0 |
+| sponsor ja quiz editor loading → loaded | 1440 | fixed | **6**: `[editor-sections]/[editor-section-questions]` resized 0,0 0×157; `[questions-toolbar]/[questions-actions]` moved -304.1,53 0×0; `[questions-actions]/[ai-button]` resized -304.1,53 179.6×0 | 0 |
+| sponsor ja quiz preview loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja quizzes loading → loaded | 1440 | fixed | **2**: `[quiz-filter]/[quiz-filter-changed]` resized 0,0 12.9×0; `[quiz-filter]/[quiz-filter-unpublished]` resized 12.9,0 12.9×0 | 0 |
+| sponsor ja skills loading → loaded | 1440 | fixed | **2**: `li:0/[page-tab-maps]` resized 0,0 44.2×0; `ul:0/li:1` moved 44.2,0 0×0 | 0 |
+| sponsor ja staff loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor ja transactions loading → loaded | 1440 | fixed | **4**: `[ledger-sums]/[ledger-sum-incoming]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-rewards]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-platformFees]` resized 0,0 0×9 | 0 |
+| sponsor ja verification loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh account loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh account loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh account loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh achievements loading → loaded | 1440 | fixed | **2**: `ul:0/li:1` moved 44.2,0 0×0; `li:1/[page-tab-achievements]` resized 44.2,0 15.5×0 | 0 |
+| sponsor zh achievements loading → loaded | 1024 | fixed | **2**: `ul:0/li:1` moved 44.2,0 0×0; `li:1/[page-tab-achievements]` resized 44.2,0 15.5×0 | 0 |
+| sponsor zh achievements loading → loaded | 390 | fixed | **2**: `ul:0/li:1` moved 44.2,0 0×0; `li:1/[page-tab-achievements]` resized 44.2,0 15.5×0 | 0 |
+| sponsor zh ai credit loading → loaded | 1440 | fixed | **2**: `[ai-credit]/div{page-state}` disappeared; `[ai-credit]/[ai-credit-glance]` appeared | 0 |
+| sponsor zh ai credit loading → loaded | 1024 | fixed | **2**: `[ai-credit]/div{page-state}` disappeared; `[ai-credit]/[ai-credit-glance]` appeared | 0 |
+| sponsor zh ai credit loading → loaded | 390 | fixed | **2**: `[ai-credit]/div{page-state}` disappeared; `[ai-credit]/[ai-credit-glance]` appeared | 0 |
+| sponsor zh analytics loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh analytics loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh analytics loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh company loading → loaded | 1440 | fixed | **14**: `div:0/[company-operator]` resized 0,0 0×214; `[company-operator]/[company-operator-loading]` disappeared; `div:0/[company-setup]` resized 0,0 0×214 | 0 |
+| sponsor zh company loading → loaded | 1024 | fixed | **14**: `div:0/[company-operator]` resized 0,0 0×214; `[company-operator]/[company-operator-loading]` disappeared; `div:0/[company-setup]` resized 0,0 0×214 | 0 |
+| sponsor zh company loading → loaded | 390 | fixed | **18**: `div:0/[company-verification]` resized 0,0 0×-22; `[company-verification]/[company-verification-loading]` disappeared; `div:0/[company-operator]` resized 0,-22 0×133 | 0 |
+| sponsor zh conversations loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh conversations loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh conversations loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh custom items loading → loaded | 1440 | fixed | **3**: `div:0/section:0` resized 0,0 0×-28; `section:0/[custom-items-loading]` disappeared; `section:0/[custom-items-empty]` appeared | 0 |
+| sponsor zh custom items loading → loaded | 1024 | fixed | **3**: `div:0/section:0` resized 0,0 0×-28; `section:0/[custom-items-loading]` disappeared; `section:0/[custom-items-empty]` appeared | 0 |
+| sponsor zh custom items loading → loaded | 390 | fixed | **3**: `div:0/section:0` resized 0,0 0×-8; `section:0/[custom-items-loading]` disappeared; `section:0/[custom-items-empty]` appeared | 0 |
+| sponsor zh draft publication loading → loaded | 1440 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -2,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor zh draft publication loading → loaded | 1024 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -2,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor zh draft publication loading → loaded | 390 | fixed | **8**: `div:0/form:0` moved 0,36 0×0; `[publication-version]/span{select-value}` appeared; `div:0/[publication-draft-aside]` moved 0,36 0×0 | 0 |
+| sponsor zh fee account loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh fee account loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh fee account loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh help loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh help loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh help loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh home loading → loaded | 1440 | fixed | **8**: `[todo]/div:0` resized 0,0 0×7.5; `[today]/[today-live]` moved 0,7.5 0×0; `[today-live]/div:0` resized 0,7.5 0×-29.5 | 0 |
+| sponsor zh home loading → loaded | 1024 | fixed | **8**: `[todo]/div:0` resized 0,0 0×7.5; `[today]/[today-live]` moved 0,7.5 0×0; `[today-live]/div:0` resized 0,7.5 0×-29.5 | 0 |
+| sponsor zh home loading → loaded | 390 | fixed | **12**: `[today-head]/span{avatar}` moved 0,10 0×0; `[today]/[todo]` moved 0,20 0×0; `[todo]/div:0` resized 0,20 0×27 | 0 |
+| sponsor zh inbox loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh inbox loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh inbox loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh invitations loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh invitations loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh invitations loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh library loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh library loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh library loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh live publication loading → loaded | 1440 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -2,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor zh live publication loading → loaded | 1024 | fixed | **4**: `[start-page-panel]/[start-page-panel-label]` moved -2,0 0×0; `[start-page-panel]/div:0` moved 0,4 0×0; `[start-page-panel]/[start-page-panel-note]` moved 0,4 0×0 | 0 |
+| sponsor zh live publication loading → loaded | 390 | fixed | **5**: `[publication-sections]/[editor-section-live]` resized 0,0 0×-34; `div:0/[live-prizes]` moved 0,18 0×0; `div:0/[live-when]` moved 0,18 0×0 | 0 |
+| sponsor zh mail server loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh mail server loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh mail server loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh money accounts loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh money accounts loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh money accounts loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh notices loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh notices loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh notices loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh page stats loading → loaded | 1440 | fixed | **1**: `[stats-page]/section:0` moved 0,-460 0×0 | 0 |
+| sponsor zh page stats loading → loaded | 1024 | fixed | **1**: `[stats-page]/section:0` moved 0,-460 0×0 | 0 |
+| sponsor zh page stats loading → loaded | 390 | fixed | **1**: `[stats-page]/section:0` moved 0,-460 0×0 | 0 |
+| sponsor zh prizes done loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh prizes done loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh prizes done loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh prizes loading → loaded | 1440 | fixed | **16**: `nav:0/[prizes-filter-waiting]` resized 0,0 -3.8×0; `nav:0/[prizes-filter-cash]` resized -3.8,0 -3.8×0; `nav:0/[prizes-filter-digital]` resized -7.5,0 -3.8×0 | 0 |
+| sponsor zh prizes loading → loaded | 1024 | fixed | **19**: `nav:0/[prizes-filter-waiting]` resized 0,0 -3.8×0; `nav:0/[prizes-filter-cash]` resized -3.8,0 -3.8×0; `nav:0/[prizes-filter-digital]` resized -7.5,0 -3.8×0 | 0 |
+| sponsor zh prizes loading → loaded | 390 | fixed | **19**: `nav:0/[prizes-filter-waiting]` resized 0,0 -3.8×0; `nav:0/[prizes-filter-cash]` resized -3.8,0 -3.8×0; `nav:0/[prizes-filter-digital]` resized -7.5,0 -3.8×0 | 0 |
+| sponsor zh products loading → loaded | 1440 | fixed | **1**: `div:0/[products-drag-note]` moved 85.9,0 0×0 | 0 |
+| sponsor zh products loading → loaded | 1024 | fixed | **1**: `div:0/[products-drag-note]` moved 85.9,0 0×0 | 0 |
+| sponsor zh products loading → loaded | 390 | fixed | **1**: `div:0/[products-drag-note]` moved 85.9,0 0×0 | 0 |
+| sponsor zh public page loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh public page loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh public page loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh publications loading → loaded | 1440 | fixed | **5**: `[publication-filter]/[publication-filter-all]` resized 0,0 -7.7×0; `[publication-filter]/[publication-filter-live]` resized -7.7,0 -9.7×0; `[publication-filter]/[publication-filter-scheduled]` resized -17.3,0 -7.3×0 | 0 |
+| sponsor zh publications loading → loaded | 1024 | fixed | **5**: `[publication-filter]/[publication-filter-all]` resized 0,0 -7.7×0; `[publication-filter]/[publication-filter-live]` resized -7.7,0 -9.7×0; `[publication-filter]/[publication-filter-scheduled]` resized -17.3,0 -7.3×0 | 0 |
+| sponsor zh publications loading → loaded | 390 | fixed | **5**: `[publication-filter]/[publication-filter-all]` resized 0,0 -7.7×0; `[publication-filter]/[publication-filter-live]` resized -7.7,0 -9.7×0; `[publication-filter]/[publication-filter-scheduled]` resized -17.3,0 -7.3×0 | 0 |
+| sponsor zh quiz editor loading → loaded | 1440 | fixed | **6**: `[editor-sections]/[editor-section-questions]` resized 0,0 0×129; `[questions-toolbar]/[questions-actions]` moved -81.6,10 0×0; `[questions-actions]/[ai-button]` resized -81.6,10 81.6×0 | 0 |
+| sponsor zh quiz editor loading → loaded | 1024 | fixed | **3**: `[questions-actions]/[ai-button]` resized 0,0 81.6×0; `[questions-actions]/[bank-import]` moved 81.6,0 0×0; `[questions-actions]/[question-add]` moved 81.6,0 0×0 | 0 |
+| sponsor zh quiz editor loading → loaded | 390 | fixed | **5**: `[questions-actions]/[ai-button]` resized 0,0 81.6×0; `[questions-actions]/[bank-import-file]` moved 0,24 0×0; `[questions-actions]/[bank-import]` moved 81.6,0 0×0 | 0 |
+| sponsor zh quiz preview loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh quiz preview loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh quiz preview loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh quizzes loading → loaded | 1440 | fixed | **2**: `[quiz-filter]/[quiz-filter-changed]` resized 0,0 12.9×0; `[quiz-filter]/[quiz-filter-unpublished]` resized 12.9,0 12.9×0 | 0 |
+| sponsor zh quizzes loading → loaded | 1024 | fixed | **2**: `[quiz-filter]/[quiz-filter-changed]` resized 0,0 12.9×0; `[quiz-filter]/[quiz-filter-unpublished]` resized 12.9,0 12.9×0 | 0 |
+| sponsor zh quizzes loading → loaded | 390 | fixed | **2**: `[quiz-filter]/[quiz-filter-changed]` resized 0,0 12.9×0; `[quiz-filter]/[quiz-filter-unpublished]` resized 12.9,0 12.9×0 | 0 |
+| sponsor zh skills loading → loaded | 1440 | fixed | **2**: `li:0/[page-tab-maps]` resized 0,0 44.2×0; `ul:0/li:1` moved 44.2,0 0×0 | 0 |
+| sponsor zh skills loading → loaded | 1024 | fixed | **2**: `li:0/[page-tab-maps]` resized 0,0 44.2×0; `ul:0/li:1` moved 44.2,0 0×0 | 0 |
+| sponsor zh skills loading → loaded | 390 | fixed | **2**: `li:0/[page-tab-maps]` resized 0,0 44.2×0; `ul:0/li:1` moved 44.2,0 0×0 | 0 |
+| sponsor zh staff loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh staff loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh staff loading → loaded | 390 | pass | 0 | 0 |
+| sponsor zh transactions loading → loaded | 1440 | fixed | **4**: `[ledger-sums]/[ledger-sum-incoming]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-rewards]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-platformFees]` resized 0,0 0×9 | 0 |
+| sponsor zh transactions loading → loaded | 1024 | fixed | **4**: `[ledger-sums]/[ledger-sum-incoming]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-rewards]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-platformFees]` resized 0,0 0×9 | 0 |
+| sponsor zh transactions loading → loaded | 390 | fixed | **4**: `[ledger-sums]/[ledger-sum-incoming]` resized 0,0 0×9; `[ledger-sums]/[ledger-sum-rewards]` resized 0,9 0×9; `[ledger-sums]/[ledger-sum-platformFees]` resized 0,18 0×9 | 0 |
+| sponsor zh verification loading → loaded | 1440 | pass | 0 | 0 |
+| sponsor zh verification loading → loaded | 1024 | pass | 0 | 0 |
+| sponsor zh verification loading → loaded | 390 | pass | 0 | 0 |
+| transactions account ledger-account-AI | 1440 | pass | 0 | 0 |
+| transactions account ledger-account-AI | 1024 | pass | 0 | 0 |
+| transactions account ledger-account-AI | 390 | pass | 0 | 0 |
+| transactions account ledger-account-ALL | 1440 | pass | 0 | 0 |
+| transactions account ledger-account-ALL | 1024 | pass | 0 | 0 |
+| transactions account ledger-account-ALL | 390 | pass | 0 | 0 |
+| transactions account ledger-account-FEE | 1440 | pass | 0 | 0 |
+| transactions account ledger-account-FEE | 1024 | pass | 0 | 0 |
+| transactions account ledger-account-FEE | 390 | pass | 0 | 0 |
+| transactions account ledger-account-WALLET | 1440 | pass | 0 | 0 |
+| transactions account ledger-account-WALLET | 1024 | pass | 0 | 0 |
+| transactions account ledger-account-WALLET | 390 | pass | 0 | 0 |
+
+截图（`docs/quizbuks/reviews/layout-jump-audit-2026-12-20/sponsor/`）：
+
+- [sponsor-en-achievements-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-achievements-loading-loaded-1440.jpg)
+- [sponsor-en-ai-credit-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-ai-credit-loading-loaded-1440.jpg)
+- [sponsor-en-company-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-company-loading-loaded-1440.jpg)
+- [sponsor-en-custom-items-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-custom-items-loading-loaded-1440.jpg)
+- [sponsor-en-draft-publication-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-draft-publication-loading-loaded-1440.jpg)
+- [sponsor-en-home-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-home-loading-loaded-1440.jpg)
+- [sponsor-en-live-publication-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-live-publication-loading-loaded-1440.jpg)
+- [sponsor-en-page-stats-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-page-stats-loading-loaded-1440.jpg)
+- [sponsor-en-prizes-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-prizes-loading-loaded-1440.jpg)
+- [sponsor-en-products-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-products-loading-loaded-1440.jpg)
+- [sponsor-en-publications-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-publications-loading-loaded-1440.jpg)
+- [sponsor-en-quiz-editor-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-quiz-editor-loading-loaded-1440.jpg)
+- [sponsor-en-quizzes-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-quizzes-loading-loaded-1440.jpg)
+- [sponsor-en-skills-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-skills-loading-loaded-1440.jpg)
+- [sponsor-en-transactions-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-en-transactions-loading-loaded-1440.jpg)
+- [sponsor-ja-achievements-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-achievements-loading-loaded-1440.jpg)
+- [sponsor-ja-ai-credit-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-ai-credit-loading-loaded-1440.jpg)
+- [sponsor-ja-company-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-company-loading-loaded-1440.jpg)
+- [sponsor-ja-custom-items-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-custom-items-loading-loaded-1440.jpg)
+- [sponsor-ja-draft-publication-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-draft-publication-loading-loaded-1440.jpg)
+- [sponsor-ja-home-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-home-loading-loaded-1440.jpg)
+- [sponsor-ja-live-publication-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-live-publication-loading-loaded-1440.jpg)
+- [sponsor-ja-page-stats-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-page-stats-loading-loaded-1440.jpg)
+- [sponsor-ja-prizes-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-prizes-loading-loaded-1440.jpg)
+- [sponsor-ja-products-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-products-loading-loaded-1440.jpg)
+- [sponsor-ja-publications-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-publications-loading-loaded-1440.jpg)
+- [sponsor-ja-quiz-editor-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-quiz-editor-loading-loaded-1440.jpg)
+- [sponsor-ja-quizzes-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-quizzes-loading-loaded-1440.jpg)
+- [sponsor-ja-skills-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-skills-loading-loaded-1440.jpg)
+- [sponsor-ja-transactions-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-ja-transactions-loading-loaded-1440.jpg)
+- [sponsor-zh-achievements-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-achievements-loading-loaded-1440.jpg)
+- [sponsor-zh-ai-credit-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-ai-credit-loading-loaded-1440.jpg)
+- [sponsor-zh-company-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-company-loading-loaded-1440.jpg)
+- [sponsor-zh-custom-items-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-custom-items-loading-loaded-1440.jpg)
+- [sponsor-zh-draft-publication-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-draft-publication-loading-loaded-1440.jpg)
+- [sponsor-zh-home-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-home-loading-loaded-1440.jpg)
+- [sponsor-zh-live-publication-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-live-publication-loading-loaded-1440.jpg)
+- [sponsor-zh-page-stats-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-page-stats-loading-loaded-1440.jpg)
+- [sponsor-zh-prizes-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-prizes-loading-loaded-1440.jpg)
+- [sponsor-zh-products-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-products-loading-loaded-1440.jpg)
+- [sponsor-zh-publications-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-publications-loading-loaded-1440.jpg)
+- [sponsor-zh-quiz-editor-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-quiz-editor-loading-loaded-1440.jpg)
+- [sponsor-zh-quizzes-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-quizzes-loading-loaded-1440.jpg)
+- [sponsor-zh-skills-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-skills-loading-loaded-1440.jpg)
+- [sponsor-zh-transactions-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-transactions-loading-loaded-1440.jpg)
+- [publications-filter-publication-filter-ended @390](layout-jump-audit-2026-12-20/sponsor/publications-filter-publication-filter-ended-390.jpg)
