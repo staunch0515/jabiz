@@ -40,6 +40,11 @@ const UNREAD_INTERVAL = 5 * 60_000
  * five minutes and when the console comes back to the front; a failure shows none.
  */
 export function useUnreadConversations(enabled = true): number {
+  return useUnreadConversationsRead(enabled) ?? 0
+}
+
+/** {@link useUnreadConversations}, `undefined` until it is read (a tab keeps the count's place meanwhile). */
+function useUnreadConversationsRead(enabled: boolean): number | undefined {
   const unread = useQuery({ queryKey: UNREAD_CONVERSATIONS_QUERY, queryFn: readUnreadConversations,
     enabled, refetchInterval: UNREAD_INTERVAL, refetchIntervalInBackground: false, refetchOnWindowFocus: false,
     staleTime: 30_000 })
@@ -52,14 +57,15 @@ export function useUnreadConversations(enabled = true): number {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [enabled, refetch])
-  return unread.data ?? 0
+  return unread.data
 }
 
 /**
  * The tabs' counts of an area (only the Takers' have any): prizes waiting on the Sponsor, unread conversations, and
- * the platform's unread announcements (S19's "平台公告 1 条新").
+ * the platform's unread announcements (S19's "平台公告 1 条新"). `null` while a count is read (and when it cannot be): the
+ * tab keeps the count's place all the same, so its name does not move when the count comes (2026-12-20).
  */
-export function useTabBadges(area: string): Record<string, number> {
+export function useTabBadges(area: string): Record<string, number | null> {
   const on = area === 'scholars'
   const prizes = useQuery({ queryKey: PRIZE_COUNTS_QUERY, queryFn: () => readPrizeCounts(), enabled: on, staleTime: 30_000 })
   const announcements = useQuery({ queryKey: UNREAD_ANNOUNCEMENTS_QUERY, queryFn: readUnreadAnnouncements, enabled: on,
@@ -68,12 +74,13 @@ export function useTabBadges(area: string): Record<string, number> {
   const benefits = useShellState().benefits
   const provided = useQuery({ queryKey: PROVIDED_CLAIMS_QUERY, queryFn: () => readProvidedClaimCount(), enabled: on && benefits,
     staleTime: 30_000 })
-  const conversations = useUnreadConversations(on)
+  const conversations = useUnreadConversationsRead(on)
   if (!on) return {}
+  const providedCount = benefits ? provided.data : 0
   return {
-    prizes: (prizes.data?.waiting ?? 0) + (benefits ? provided.data ?? 0 : 0),
-    conversations,
-    notices: announcements.data?.length ?? 0,
+    prizes: prizes.data === undefined || providedCount === undefined ? null : prizes.data.waiting + providedCount,
+    conversations: conversations ?? null,
+    notices: announcements.data === undefined ? null : announcements.data.length,
   }
 }
 

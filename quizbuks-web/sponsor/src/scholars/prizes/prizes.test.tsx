@@ -486,6 +486,22 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(screen.queryByRole('status', { name: /loading/i })).toBeNull()
   })
 
+  // 2026-12-20, the layout-stability rule: each tab of the area keeps a place as wide as 「99+」 for what waits, read or
+  // not, none or any, so the names do not move when a count comes (e2e sponsor-tab-counts.spec.ts measures it).
+  it('keep the place of what waits on every tab of the area, whether a count is read, none or many', async () => {
+    server({ counts: { waiting: 120, store: 120, cash: 0, digital: 0, disputes: 0 } })
+    open('/scholars/prizes')
+    expect(await screen.findByTestId('page-tab-badge-prizes')).toHaveTextContent('99+')
+    for (const key of ['prizes', 'conversations', 'notices']) {
+      const place = screen.getByTestId(`page-tab-${key}`).querySelector('[data-slot="tab-waiting"]')
+      expect(place, key).not.toBeNull()
+      expect(place!.firstElementChild).toHaveClass('invisible')
+      expect(place!.firstElementChild).toHaveTextContent('99+')
+    }
+    // Nothing unread in conversations (not answered here): the place, no number.
+    expect(screen.queryByTestId('page-tab-badge-conversations')).toBeNull()
+  })
+
   it('list everything done on its own page, searched by Taker or publication', async () => {
     const { queries } = server()
     open('/scholars/prizes/done')
