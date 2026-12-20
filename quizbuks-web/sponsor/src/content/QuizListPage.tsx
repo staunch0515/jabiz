@@ -284,10 +284,9 @@ export function QuizListPage({ adding = false }: { adding?: boolean } = {}) {
   })
   const label = t('quizzes.table')
   const chips = (['all', 'changed', 'unpublished'] as const).map((key) => {
-    const count = counts.data?.[key]
-    // "全部" carries no number on the board.
-    return { key, label: key === 'all' || count === undefined ? t(`rows.quizzes.${key}`)
-      : t('rows.quizzes.count', { label: t(`rows.quizzes.${key}`), count }) }
+    // "全部" carries no number on the board; the others keep the number's place while it is read (2026-12-20).
+    if (key === 'all') return { key, label: t(`rows.quizzes.${key}`) }
+    return { key, label: t(`rows.quizzes.${key}`), count: counts.data?.[key] ?? null, pending: counts.isPending }
   })
 
   // S8e: no quiz at all (not merely none matching): the card's one green button starts one, so the head keeps only

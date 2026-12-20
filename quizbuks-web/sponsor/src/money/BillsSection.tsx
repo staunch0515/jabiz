@@ -81,8 +81,9 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
         </h2>
       </div>
       {months.isPending ? (
-        <div className="flex flex-col gap-3 px-5 py-4" aria-hidden data-testid="money-bills-loading">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-4 w-full" />)}
+        // One line, as "no bills yet" (2026-12-20: three grey lines gave way to one); months that come grow it.
+        <div className="px-5 py-4 text-sm" aria-hidden data-testid="money-bills-loading">
+          <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-1/3" /></span>
         </div>
       ) : months.isError ? (
         <Alert variant="destructive" className="m-4 w-auto" data-testid="money-bills-failed">

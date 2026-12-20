@@ -31,7 +31,7 @@ import { Shown, TranslateBoard, type Part, type SavedTranslation } from '../tree
 import '../tree/translateMessages'
 import { parseStoredNames } from '../page/companyNames'
 import { serverNow } from '../qb/legal'
-import { MAPS_QUERY, useSkillTabCounts } from '../tree/SkillsPage'
+import { MAPS_QUERY, useSkillTabCounts, useSkillTabCountWidths } from '../tree/SkillsPage'
 import { ACHIEVEMENTS_QUERY, readAchievements, type Achievement } from '../tree/skills'
 import {
   ACHIEVEMENT, DEFAULT_AVERAGE_MIN, onRoadFrom, previewRule, reawardAchievement, retireAchievement, RULE_ITEMS,
@@ -63,6 +63,7 @@ export function AchievementsPage() {
   const chosenId = new URLSearchParams(search).get('achievement')
   const maps = useQuery({ queryKey: MAPS_QUERY, queryFn: readSponsorMaps })
   const counts = useSkillTabCounts(maps.data)
+  const widths = useSkillTabCountWidths()
   const achievements = useQuery({ queryKey: ACHIEVEMENTS_QUERY, queryFn: readAchievements })
   const versions = useMapVersions(maps.data)
   const sponsor = useMySponsor()
@@ -87,7 +88,7 @@ export function AchievementsPage() {
   return (
     <EditorLanguageProvider base={base} others={others} left={left}>
     <div className="flex flex-col gap-4 pb-24 md:pb-0" data-testid="achievements-page">
-      <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts}
+      <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts} tabCountWidths={widths}
         actions={(
           <span className="flex flex-wrap items-center gap-2">
             {/* S13bt at 390: the switch is a full row; its ⓘ goes to the row below. */}

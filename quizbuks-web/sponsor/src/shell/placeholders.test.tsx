@@ -98,9 +98,10 @@ describe('loading in the Sponsor app: grey placeholders in the page\'s shape, ne
   it.each(CASES)('$name', async ({ page, testId, parts = [], note }) => {
     const { container } = render(<QueryClientProvider client={client()}>{page()}</QueryClientProvider>)
     const placeholder = await screen.findByTestId(testId)
-    // Nothing for the first 0.3 s, then the shapes.
+    // The shapes in their places, unseen for the first 0.3 s, then shown.
     await waitFor(() => expect(placeholder.querySelector('[data-slot="skeleton"]')).not.toBeNull())
     const status = placeholder.closest('[role="status"]') ?? placeholder
+    if (status.hasAttribute('data-shown')) await waitFor(() => expect(status).toHaveAttribute('data-shown', 'true'))
     expect(status).toHaveAttribute('aria-busy', 'true')
     expect(status).toHaveAccessibleName(i18n.t('loading', { ns: QB }))
     for (const part of parts) expect(within(placeholder).getAllByTestId(part).length).toBeGreaterThan(0)
@@ -112,13 +113,14 @@ describe('loading in the Sponsor app: grey placeholders in the page\'s shape, ne
     await expectAccessible(container)
   })
 
-  it('draws nothing for the first 0.3 s', () => {
+  it('draws nothing for the first 0.3 s, its shapes already in their places', () => {
     vi.useFakeTimers()
     try {
       render(<QueryClientProvider client={client()}><Announcements /></QueryClientProvider>)
       const placeholder = screen.getByTestId('announcements-placeholder')
       expect(placeholder).toHaveAttribute('data-shown', 'false')
-      expect(placeholder.querySelector('[data-slot="skeleton"]')).toBeNull()
+      expect(placeholder).toHaveClass('invisible')
+      expect(placeholder.querySelector('[data-slot="skeleton"]')).not.toBeNull()
     } finally {
       vi.useRealTimers()
     }

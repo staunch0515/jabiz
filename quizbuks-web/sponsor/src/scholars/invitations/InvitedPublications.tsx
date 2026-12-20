@@ -23,11 +23,13 @@ export function InvitedPublications({ publications, currentId, loading }: {
   const { t: tView } = useTranslation(QBVIEW)
   const n = (value: number) => value.toLocaleString(i18n.language)
   return (
-    <nav aria-label={t('invitationsPage.publications')} className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
+    <nav aria-label={t('invitationsPage.publications')} className="flex min-w-0 flex-[1_1_280px] flex-col gap-2"
+      data-testid="invited-pubs">
       {/* S0i: the introduction is behind the ⓘ after the tab 「邀请名单」 (AreaPageHeader's tabTip). */}
       {loading ? (
-        [0, 1].map((i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-xl border px-3.5 py-3">
+        // One grey card where the first publication (or the 「还没有」 card) comes; the list grows downwards from it.
+        [0].map((i) => (
+          <div key={i} className="flex flex-col gap-2 rounded-xl border px-3.5 py-3" data-testid="invited-pubs-placeholder">
             <Skeleton className="h-[15px] w-[70%]" />
             <Skeleton className="h-3 w-[85%]" />
           </div>

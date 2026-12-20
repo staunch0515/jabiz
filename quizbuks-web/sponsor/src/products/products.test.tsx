@@ -158,8 +158,8 @@ describe("the Sponsor's products (Q60b, Q119i board S29b)", () => {
     expect(within(rows[0]).getByTestId('product-drag').querySelector('svg')).toHaveClass('size-5')
     expect(screen.getByTestId('products-count')).toHaveTextContent('2 · at most 50')
     // 4277: the count's ⓘ is named by the count, not by the page.
-    expect(screen.getByTestId('products-drag-note')).toHaveAccessibleName(
-      `About: ${screen.getByTestId('products-count').textContent}`)
+    // (The count's box also holds its widest form, unseen, so it keeps its width: the name is the shown count.)
+    expect(screen.getByTestId('products-drag-note')).toHaveAccessibleName('About: 2 · at most 50')
     // Q119v (S29b): no row of the Sponsor's own pages above the products (approved Q119v plan, A25).
     expect(screen.queryByRole('navigation', { name: 'Your Sponsor pages' })).toBeNull()
     expect(screen.queryByTestId('page-tab-page')).toBeNull()

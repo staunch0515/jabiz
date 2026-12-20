@@ -9,6 +9,7 @@ import { companyRow, placeOf, shownTabs, shownViews, tabRoot, type Place } from 
 import { useShellState } from './context'
 import { spaLink } from './links'
 import { countText } from './SponsorMenu'
+import { StableLabel } from '../StableLabel'
 import { WRAPPING_TABS } from './tabRow'
 import './messages'
 
@@ -21,7 +22,7 @@ const UNROWED: ReadonlySet<string> = new Set(['library', 'products', 'inbox'])
  * own, the current one `aria-current="page"`; one tab only, no row) and, for a tab of several views, the row of its
  * views under the tabs. A page outside the areas gets the plain head.
  */
-export function AreaPageHeader({ tabCounts, tabTip, title, description, ...rest }: Omit<PageHeaderProps, 'icon' | 'tabs'> & {
+export function AreaPageHeader({ tabCounts, tabCountWidths, tabTip, title, description, ...rest }: Omit<PageHeaderProps, 'icon' | 'tabs'> & {
   /**
    * The current tab's introduction, behind an ⓘ right after the tab (board S0i: CustomItems, Invites, where the
    * tab's page has no heading of its own to carry it); outside the tab's link.
@@ -29,6 +30,11 @@ export function AreaPageHeader({ tabCounts, tabTip, title, description, ...rest 
   tabTip?: ReactNode
   /** A quiet count after a tab's name, by tab key (Q119j, board S13: 「技能图 2 / 10」「成就 10」); none while unknown. */
   tabCounts?: Readonly<Record<string, string | undefined>>
+  /**
+   * The widest usual form of each count (「10 / 10」): its place is kept at that width from the start, grey while the
+   * count is read, so the tabs after it do not move when it comes (2026-12-20).
+   */
+  tabCountWidths?: Readonly<Record<string, string>>
 }) {
   const { t } = useTranslation(SPONSOR)
   // Board S0i: the page's introduction waits behind an ⓘ after the title, no longer a line under it.
@@ -57,12 +63,13 @@ export function AreaPageHeader({ tabCounts, tabTip, title, description, ...rest 
                 <>
                   {linkProps.children}
                   {/* Board S15: what waits (领奖 3 · 对话 2) in the alert colour as text, not a bubble. */}
-                  {(badges[tab.key] ?? 0) > 0 && ' '}
-                  {(badges[tab.key] ?? 0) > 0 && (
-                    <span className="text-qb-desk-alert-text font-bold" data-testid={`page-tab-badge-${tab.key}`}
-                      aria-label={t('shell.waiting', { count: badges[tab.key] })}>{countText(badges[tab.key]!)}</span>
-                  )}
-                  {tabCounts?.[tab.key] !== undefined && <span className="text-muted-foreground font-medium"
+                  {tab.key in badges && <WaitingCount count={badges[tab.key]} tabKey={tab.key} />}
+                  {tabCountWidths?.[tab.key] !== undefined ? (
+                    <span className="text-muted-foreground inline-flex font-medium"
+                      data-testid={tabCounts?.[tab.key] !== undefined ? `page-tab-count-${tab.key}` : undefined}>
+                      <StableLabel start shown={tabCounts?.[tab.key] ?? null} others={[tabCountWidths[tab.key]]} />
+                    </span>
+                  ) : tabCounts?.[tab.key] !== undefined && <span className="text-muted-foreground font-medium"
                     data-testid={`page-tab-count-${tab.key}`}>{tabCounts[tab.key]}</span>}
                 </>
               ) }))} />
@@ -70,6 +77,24 @@ export function AreaPageHeader({ tabCounts, tabTip, title, description, ...rest 
           {withViews && <ViewRow place={place} />}
         </div>
       )} />
+  )
+}
+
+/**
+ * What waits on a tab (board S15), in a place as wide as 「99+」 from the start, whether the count is read yet (`null`),
+ * none (0) or any: the tab's name and the tabs after it do not move when the count comes or changes (2026-12-20,
+ * the same rule as the platform's PageTabs, 17zz65).
+ */
+function WaitingCount({ count, tabKey }: { count: number | null | undefined; tabKey: string }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <span className="text-qb-desk-alert-text inline-grid font-bold" data-slot="tab-waiting">
+      <span aria-hidden className="invisible col-start-1 row-start-1">99+</span>
+      {count != null && count > 0 && (
+        <span className="col-start-1 row-start-1" data-testid={`page-tab-badge-${tabKey}`}
+          aria-label={t('shell.waiting', { count })}>{countText(count)}</span>
+      )}
+    </span>
   )
 }
 

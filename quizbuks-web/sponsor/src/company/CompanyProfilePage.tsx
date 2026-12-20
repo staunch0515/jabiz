@@ -95,15 +95,33 @@ function Rows({ rows, testId }: { rows: readonly { key: string; label: ReactNode
   )
 }
 
-function Loading({ testId }: { testId: string }) {
+/**
+ * The card's rows in grey: as many as it will have (their `labels`), each a row's own height under the same thin lines, so
+ * the cards come in their places (2026-12-20: three grey lines gave way to six rows and the cards under them moved);
+ * `status` keeps the line under the title too.
+ */
+function Loading({ testId, labels, status = false }: { testId: string; labels: readonly ReactNode[]; status?: boolean }) {
+  const line = <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-3/4" /></span>
   return (
-    <div className="flex flex-col gap-2" data-testid={`${testId}-loading`} aria-busy="true">
-      <Skeleton className="h-4 w-3/4" />
-      <Skeleton className="h-4 w-1/2" />
-      <Skeleton className="h-4 w-2/3" />
-    </div>
+    <>
+      {status && <p className="text-sm" aria-hidden data-testid={`${testId}-status`}>{line}</p>}
+      {labels.length > 0 ? (
+        // The rows' names are known before their values: drawn as they will be, so a name that wraps (English in the
+        // 7.5 rem column) makes the row as tall now as later.
+        <div className="flex flex-col divide-y border-t text-sm" data-testid={`${testId}-loading`} aria-busy="true">
+          {labels.map((label, i) => (
+            <div key={i} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 py-2.5">
+              <span className="text-muted-foreground">{label}</span>{line}
+            </div>
+          ))}
+        </div>
+      ) : <span className="sr-only" data-testid={`${testId}-loading`} aria-busy="true" />}
+    </>
   )
 }
+
+/** A card's button in grey while what it acts on is read (a small pill, 34 px as `Button size="sm"` in desk.css). */
+const PENDING_ACTION = <Skeleton aria-hidden className="h-[34px] w-24 rounded-full" />
 
 function Failed({ onRetry, testId }: { onRetry: () => void; testId: string }) {
   const { t } = useTranslation(SPONSOR)
@@ -135,7 +153,8 @@ function ReviewCard() {
   return (
     <InfoCard title={t('company.profile.review.title')} what={t('company.profile.review.what')} testId="company-review"
       chip={sponsor.isSuccess && <Chip testId="company-review-status">{t(`company.profile.review.status.${status}`)}</Chip>}>
-      {sponsor.isPending ? <Loading testId="company-review" />
+      {sponsor.isPending ? <Loading testId="company-review"
+        labels={[t('company.profile.review.submittedAt'), t('company.profile.review.reviewed')]} />
         : sponsor.isError ? <Failed testId="company-review" onRetry={() => void sponsor.refetch()} />
           : <Rows rows={rows} testId="company-review-rows" />}
     </InfoCard>
@@ -152,14 +171,15 @@ function VerificationCard() {
       testId="company-verification"
       chip={verification.isSuccess && (
         <Chip testId="company-verification-status">{t(`company.profile.verification.status.${state}`)}</Chip>)}
-      actions={verification.isSuccess && (
+      actions={verification.isPending ? PENDING_ACTION : verification.isSuccess && (
         <Button asChild variant="outline" size="sm" className="rounded-full">
           <Link to={VERIFICATION_PATH} data-testid="company-verification-change">
             {state === 'none' ? t('company.profile.verification.start') : t('company.profile.verification.change')}
           </Link>
         </Button>
       )}>
-      {verification.isPending ? <Loading testId="company-verification" />
+      {/* No rows until it is verified (the common start), the button under the title (2026-12-20). */}
+      {verification.isPending ? <Loading testId="company-verification" labels={[]} />
         : verification.isError ? <Failed testId="company-verification" onRetry={() => void verification.refetch()} />
           : state !== 'none' && (
             <Rows testId="company-verification-rows" rows={[
@@ -182,18 +202,21 @@ function OperatorCard() {
       testId="company-operator"
       chip={o && <Chip testId="company-operator-badge">{t('company.profile.operator.badge')}</Chip>}
       // 写信给运营商: a mail to the operator's contact address; no address, no button.
-      actions={o?.contactEmail && (
+      actions={operator.isPending ? PENDING_ACTION : o?.contactEmail && (
         <Button asChild variant="outline" size="sm" className="rounded-full">
           <a href={`mailto:${o.contactEmail}`} data-testid="company-operator-write">{t('company.profile.operator.write')}</a>
         </Button>
       )}>
-      {operator.isPending ? <Loading testId="company-operator" />
+      {operator.isPending ? <Loading testId="company-operator" labels={[t('company.profile.operator.name'),
+        t('company.profile.operator.contact'), t('company.profile.operator.since')]} />
         : operator.isError ? <Failed testId="company-operator" onRetry={() => void operator.refetch()} />
           : o ? (
             <Rows testId="company-operator-rows" rows={[
               { key: 'name', label: t('company.profile.operator.name'), value: o.name },
+              // One line whatever its length (2026-12-20: a long address wrapped at 390 when it came and the cards
+              // under it moved); the whole of it in the tooltip and behind 写信给运营商.
               ...(o.contactEmail ? [{ key: 'contact', label: t('company.profile.operator.contact'),
-                value: o.contactEmail }] : []),
+                value: <span className="block truncate" title={o.contactEmail}>{o.contactEmail}</span> }] : []),
               ...(o.assignedAt ? [{ key: 'since', label: t('company.profile.operator.since'),
                 value: monthDay(o.assignedAt, i18n.language) }] : []),
             ]} />
@@ -251,7 +274,10 @@ function SetupCard() {
       chip={ready && <Chip testId="company-setup-count">{`${done} / ${items.length}`}</Chip>}>
       {!ready ? (setup.failed
         ? <Failed testId="company-setup" onRetry={setup.retry} />
-        : <Loading testId="company-setup" />) : (
+        : <Loading testId="company-setup" status labels={items.map((item) => (
+          <span key={item.key} className="flex items-center gap-1.5">
+            <Circle aria-hidden className="size-3.5 shrink-0" />{t(`company.profile.setup.items.${item.key}`)}
+          </span>))} />) : (
         <Rows testId="company-setup-rows" rows={items.map((item) => ({
           key: item.key,
           label: (

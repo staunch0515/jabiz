@@ -19,6 +19,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Switch,
   Textarea,
 } from '@jabiz/ui'
@@ -722,7 +723,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       <div className="flex flex-col gap-4">
       <Field id={`${id}-quiz`} label={t('publishing.field.quiz')} hint={t('publishing.field.quizHint')}>
         {(aria) => (
-          <Combobox {...aria} value={form.quizId} selectedLabel={quizTitle ?? undefined}
+          // While the quizzes are read the box stays blank rather than showing the quiz's id (2026-12-20).
+          <Combobox {...aria} value={form.quizId} selectedLabel={quizTitle ?? (loadingOf(quizzes) ? '\u00a0' : undefined)}
             onChange={(quizId) => void chooseQuiz(quizId)} onSearch={setQuizSearch} loading={quizzes.isPending}
             options={(quizzes.data?.items ?? []).map((quiz) => ({
               value: quiz.quizId,
@@ -1344,6 +1346,13 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           {missing.length > 0 ? (
             <p className="text-warning text-sm" data-testid="publication-todo">
               {t('publishing.missing.todo', { count: missing.length, items: missingText(missing) })}
+            </p>
+          ) : !latest && publicationId !== null && loadingOf(check) ? (
+            // Grey lines where 「还差 N 项才能提交：…」 comes, while the draft is checked (2026-12-20: it appeared): one
+            // across the phone's width, two in the narrow outline column from lg.
+            <p className="text-sm" aria-hidden data-testid="publication-todo-placeholder">
+              <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-full" /></span>
+              <span className="hidden h-[1lh] items-center lg:flex"><Skeleton className="h-3.5 w-2/3" /></span>
             </p>
           ) : latest && (
             // S-4: a draft with nothing missing says so (the board draws 「还差 3 项才能提交：…」 only).

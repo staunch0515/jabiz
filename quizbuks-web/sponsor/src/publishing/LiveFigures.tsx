@@ -16,7 +16,12 @@ import './messages'
 /** How often the live figures are read again (the analytics job counts every few minutes). */
 const LIVE_REFRESH_MS = 60_000
 
-function Figure({ value, label, sub, testId }: { value: string | undefined; label: ReactNode; sub?: string
+function Figure({ value, label, sub, subComing, testId }: { value: string | undefined; label: ReactNode; sub?: string
+  /**
+   * It will have a second line once read, worded like this: held unseen with a grey bar over it meanwhile, so it wraps
+   * as the real one will (2026-12-20: the row grew when it came).
+   */
+  subComing?: string
   testId: string }) {
   return (
     <div className="flex flex-col gap-0.5" data-testid={testId}>
@@ -24,7 +29,13 @@ function Figure({ value, label, sub, testId }: { value: string | undefined; labe
         // Breaks only at spaces: 「今天 20:00 截止」 never leaves 「止」 alone on a line at 390 (S12).
         : <span className="text-2xl font-semibold break-keep tabular-nums" data-testid={`${testId}-value`}>{value}</span>}
       <span className="text-sm">{label}</span>
-      {sub && <span className="text-muted-foreground text-xs">{sub}</span>}
+      {sub ? <span className="text-muted-foreground text-xs">{sub}</span>
+        : subComing && value === undefined && (
+          <span className="relative text-xs" aria-hidden>
+            <span className="invisible">{subComing}</span>
+            <span className="absolute inset-x-0 top-0 flex h-4 items-center"><Skeleton className="h-3 w-20 max-w-full" /></span>
+          </span>
+        )}
     </div>
   )
 }
@@ -74,9 +85,18 @@ export function LiveUpdated({ publicationId: id }: { publicationId: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const overview = useQuery({ queryKey: [...ANALYTICS_QUERY, 'overview', id], queryFn: () => readOverview(id),
     refetchInterval: LIVE_REFRESH_MS })
-  if (overview.dataUpdatedAt <= 0) return null
+  // A grey bar of its size until the figures are first read (2026-12-20: it appeared beside the title).
+  if (overview.dataUpdatedAt <= 0) {
+    return (
+      <span className="relative text-xs font-normal tabular-nums" aria-hidden data-testid="live-updated">
+        <span className="invisible">{t('publishing.live.updated', { time: shortTime(new Date(2000, 0, 1, 12, 0), i18n.language) })}</span>
+        <span className="absolute inset-0 flex items-center"><Skeleton className="h-3 w-full" /></span>
+      </span>
+    )
+  }
   return (
-    <span className="text-muted-foreground text-xs font-normal" data-testid="live-updated">
+    // Figures of one width: the time read each minute never moves the words beside it.
+    <span className="text-muted-foreground text-xs font-normal tabular-nums" data-testid="live-updated">
       {t('publishing.live.updated', { time: shortTime(new Date(overview.dataUpdatedAt), i18n.language) })}
     </span>
   )
@@ -143,6 +163,7 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
       )}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Figure testId="live-answered" value={o ? n(o.completions) : missing} label={t('publishing.live.answered')}
+          subComing={t('publishing.live.viewed', { count: 0, formatted: n(0) })}
           sub={o ? t('publishing.live.viewed', { count: o.funnelViews, formatted: n(o.funnelViews) }) : undefined} />
         <Figure testId="live-passed" value={o ? n(o.passed) : missing} label={t('publishing.live.passed')}
           sub={o && o.completions > 0 ? t('publishing.live.passRate', { rate: rate(o.passes / o.completions) })
@@ -152,7 +173,9 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
           ? <Figure testId="live-prizes" label={t('publishing.live.kudosPaid', { unit: kudosName(lang) })}
             value={o ? (budget !== null ? `${n(Number(o.spent))} / ${n(budget)}` : n(Number(o.spent))) : missing}
             sub={o && budget !== null
-              ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined} />
+              ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined}
+            // The budget is known before the figures: the line as it reads with nothing spent, held while they are read.
+            subComing={budget !== null ? t('publishing.live.budgetLeft', { amount: formatKudos(budget) }) : undefined} />
           // S-4: 「已送出」 stays whole at 390 (the line breaks before it, never leaving 「出」 alone).
           : <Figure testId="live-prizes" label={<Trans t={t} i18nKey={publication.prizeName?.trim()
             ? 'publishing.live.prizesNamed' : 'publishing.live.prizes'} values={{ prize: publication.prizeName?.trim() }}
@@ -201,10 +224,12 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
           <h3 id="live-hard-title" className="text-sm font-semibold">{t('publishing.live.hardest')}</h3>
           {hardFailed ? <p className="text-muted-foreground text-sm" data-testid="live-hardest-missing">—</p>
             : questions.isPending ? (
-              <div role="status" aria-label={t('publishing.sectionLine.reading')} className="flex flex-col gap-2 py-1"
+              // One line, as 「答的人还不够多。」 (2026-12-20: three grey lines gave way to it and every section under the
+              // figures rose 52 px); the questions that come grow the list downwards.
+              <p role="status" aria-label={t('publishing.sectionLine.reading')} className="text-sm"
                 data-testid="live-hardest-loading">
-                <Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" />
-              </div>
+                <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-1/2" /></span>
+              </p>
             )
             : hardest.length === 0
             ? <p className="text-muted-foreground text-sm">{t('publishing.live.hardestNone')}</p>

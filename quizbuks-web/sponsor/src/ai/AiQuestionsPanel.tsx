@@ -65,6 +65,7 @@ import { AI_CODE, AI_KINDS, AI_LANGUAGES, AI_LIMITS, DIFFICULTIES } from './ids'
 import './messages'
 import '../content/editorMessages'
 import { playSound } from '../qb/sound'
+import { StableLabel } from '../StableLabel'
 
 export const AI_QUERY = ['qb', 'ai'] as const
 export const aiJobQuery = (quizId: string) => [...AI_QUERY, 'job', quizId] as const
@@ -488,12 +489,19 @@ export function AiQuestionsPanel({ quiz, materials, part = 'whole' }: { quiz: Qu
     || (latest?.status === 'CANCELLED' && !latest.finishedAt)
   const questionsLeft = usage.data?.questionsLeft
   if (part === 'button') {
+    // The button is as wide as its widest words from the start, so 导入 and ＋ 加一题 beside it stay (2026-12-20).
+    const off = t('quizEditor.questions.aiOff')
+    const plain = t('quizEditor.questions.aiPlain')
+    const counted = questionsLeft != null ? t('quizEditor.questions.ai', { count: questionsLeft }) : plain
+    // The count's widest usual form (three digits: a month's credit is often hundreds) is laid in too: the number
+    // comes with the rest.
+    const wide = t('quizEditor.questions.ai', { count: 999 })
     // S-2 (board S9): AI off keeps the button's place in the head, disabled and saying so, not a loose sentence.
     if (usage.isSuccess && !enabled) {
       return (
         <Button variant="outline" disabled data-testid="ai-off">
           <Sparkles aria-hidden />
-          {t('quizEditor.questions.aiOff')}
+          <StableLabel shown={off} others={[plain, wide]} />
         </Button>
       )
     }
@@ -502,8 +510,7 @@ export function AiQuestionsPanel({ quiz, materials, part = 'whole' }: { quiz: Qu
         <Button variant="outline" disabled={!usage.isSuccess || running || editing.stale || remaining === 0}
           data-testid="ai-generate" onClick={() => setAsking(true)}>
           <Sparkles aria-hidden />
-          {questionsLeft != null ? t('quizEditor.questions.ai', { count: questionsLeft })
-            : t('quizEditor.questions.aiPlain')}
+          <StableLabel shown={counted} others={[off, plain, wide]} />
         </Button>
         {asking && <RequestDialog quiz={quiz} materials={materials}
           maxCount={usage.data?.maxCount ?? AI_LIMITS.maxCount} open onOpenChange={setAsking} />}

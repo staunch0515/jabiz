@@ -14,12 +14,12 @@ import {
   Input,
   Label,
   PageState,
+  Skeleton,
   type ColumnDef,
   type PaginationState,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDashboard } from '../analytics/hooks'
 import { AiUsageMetric } from '../ai/AiUsageMetric'
@@ -28,7 +28,6 @@ import { formatKudos } from '../qb/kudos'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem } from '../qb/problems'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
-import { mainAction } from '../shell/mainAction'
 import { availableCash, parseKudos, readFeeSubAccounts, readWallet, WALLET_QUERY } from '../wallet/api'
 import {
   AI_CREDIT_QUERY,
@@ -268,14 +267,32 @@ export function ReturnDialog({ open, onOpenChange, standing }: {
 }
 
 /** The glance: what is available, left, held and used but not charged yet (all from the server). */
-function Glance({ standing, onGiveBack }: { standing: AiCreditStanding; onGiveBack: () => void }) {
+/**
+ * The credit at a glance; while it is read (no `standing`) the same section with grey figures, so the parts under it
+ * are where they will be (2026-12-20: a spinner gave way to the whole page).
+ */
+function Glance({ standing, onBuy, onGiveBack }: { standing?: AiCreditStanding; onBuy: () => void; onGiveBack: () => void }) {
   const { t } = useTranslation(SPONSOR)
+  if (!standing) {
+    const grey = <Skeleton className="h-5 w-20" />
+    return (
+      <section aria-labelledby="ai-credit-glance" className="flex flex-col gap-3" data-testid="ai-credit-glance"
+        aria-busy="true">
+        <h2 id="ai-credit-glance" className="text-lg font-semibold">{t('aiCredit.glance.title')}</h2>
+        <DescriptionList columns={4} items={[
+          { key: 'available', label: t('aiCredit.glance.available'), value: grey },
+          { key: 'remaining', label: t('aiCredit.glance.remaining'), value: grey },
+          { key: 'reserved', label: t('aiCredit.glance.reserved'), value: grey },
+          { key: 'unbilled', label: t('aiCredit.glance.unbilled'), value: grey },
+        ]} />
+        <p className="text-muted-foreground text-sm">{t('aiCredit.glance.unbilledHint')}</p>
+        <GlanceActions />
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="ai-credit-glance" className="flex flex-col gap-3" data-testid="ai-credit-glance">
       <h2 id="ai-credit-glance" className="text-lg font-semibold">{t('aiCredit.glance.title')}</h2>
-      {!standing.feeOn && (
-        <Alert data-testid="ai-credit-off"><AlertDescription>{t('aiCredit.glance.off')}</AlertDescription></Alert>
-      )}
       {standing.low && (
         <Alert variant="warning" data-testid="ai-credit-low">
           <AlertDescription>{t('aiCredit.glance.low')}</AlertDescription>
@@ -295,15 +312,35 @@ function Glance({ standing, onGiveBack }: { standing: AiCreditStanding; onGiveBa
           value: <span className="tabular-nums" data-testid="ai-credit-unbilled">{orDash(standing.unbilledWithTax)}</span> },
       ]} />
       <p className="text-muted-foreground text-sm">{t('aiCredit.glance.unbilledHint')}</p>
-      {/* No button that cannot be pressed (需求方 2026-12-20): giving back only when there is something to give back. */}
-      {(standing.returnable ?? 0) > 0 && (
-        <div>
+      <GlanceActions>
+        {/* No button that cannot be pressed (需求方 2026-12-20): 购买 only while the AI is charged; while it is free
+            (`qb.ai.fee.enabled` off, as at first launch) the sentence in its place, as on the money page (#1181). */}
+        {standing.feeOn ? (
+          <Button data-testid="ai-credit-buy" onClick={onBuy}>{t('aiCredit.buy.open')}</Button>
+        ) : (
+          <p className="text-muted-foreground text-sm" data-testid="ai-credit-off">{t('aiCredit.glance.off')}</p>
+        )}
+        {/* Giving back only when there is something to give back. */}
+        {(standing.returnable ?? 0) > 0 && (
           <Button variant="outline" data-testid="ai-credit-return" onClick={onGiveBack}>
             {t('aiCredit.giveBack.open')}
           </Button>
-        </div>
-      )}
+        )}
+      </GlanceActions>
     </section>
+  )
+}
+
+/**
+ * The glance's row of actions, one button high whatever it holds: while the credit is read a grey button in its
+ * place, then 购买 (fee on) or the sentence that the AI is free (fee off), so nothing appears or goes as it is read
+ * (2026-12-20: 购买 in the page's head went once the fee turned out to be off).
+ */
+function GlanceActions({ children }: { children?: ReactNode }) {
+  return (
+    <div className="flex min-h-10 flex-wrap items-center gap-2" data-testid="ai-credit-actions">
+      {children ?? <Skeleton aria-hidden className="h-10 w-24 rounded-full motion-reduce:animate-none" />}
+    </div>
   )
 }
 
@@ -428,20 +465,20 @@ export function AiCreditPage() {
   const data = standing.data
   return (
     <section className="flex flex-col gap-6" data-testid="ai-credit">
-      <AreaPageHeader title={t('shell.ai.title')} description={t('shell.ai.intro')}
-        primaryAction={data?.feeOn
-          ? mainAction({ label: t('aiCredit.buy.open'), icon: Plus, testId: 'ai-credit-buy',
-            onClick: () => setBuying(true) }) : undefined} />
-      {data ? <Glance standing={data} onGiveBack={() => setReturning(true)} />
-        : <PageState kind={standing.isError ? 'error' : 'loading'} description={standing.isError ? tQb('failed') : undefined}
-          action={standing.isError
-            ? <Button variant="outline" onClick={() => void standing.refetch()}>{tQb('retry')}</Button> : undefined} />}
-      {dashboard.data && <div className="grid gap-4 sm:grid-cols-2"><AiUsageMetric zone={dashboard.data.zone} /></div>}
+      <AreaPageHeader title={t('shell.ai.title')} description={t('shell.ai.intro')} />
+      {standing.isError ? (
+        <PageState kind="error" description={tQb('failed')}
+          action={<Button variant="outline" onClick={() => void standing.refetch()}>{tQb('retry')}</Button>} />
+      ) : <Glance standing={data} onBuy={() => setBuying(true)} onGiveBack={() => setReturning(true)} />}
+      {!dashboard.isError && (
+        <div className="grid gap-4 sm:grid-cols-2"><AiUsageMetric zone={dashboard.data?.zone ?? null} /></div>
+      )}
+      {/* The three lists read on their own and show their own grey rows (they used to wait for the glance). */}
+      <Lots />
+      <Jobs />
+      <Movements />
       {data && (
         <>
-          <Lots />
-          <Jobs />
-          <Movements />
           <BuyDialog open={buying} onOpenChange={setBuying} standing={data} />
           <ReturnDialog open={returning} onOpenChange={setReturning} standing={data} />
         </>

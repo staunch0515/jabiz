@@ -17,6 +17,7 @@ import {
   notify,
   RadioGroup,
   RadioGroupItem,
+  Skeleton,
   Textarea,
   cn,
 } from '@jabiz/ui'
@@ -41,6 +42,7 @@ import {
   type Material,
   type Question,
   type QuestionRow,
+  type QuestionSummary,
   type Quiz,
   type Selection,
 } from './api'
@@ -444,6 +446,12 @@ const questionQuery = (questionId: string) => [...QUIZZES_QUERY, 'question', que
  * Pressing a row opens it in place; the questions after the one open fold into one line ("第 8 – 10 题") until pressed.
  * A move is one question to another place (`QB_QUESTION_MOVE`). A survey's (Q12) say single or multiple choice.
  */
+/** The summary a quiz most often has while its own is read (only the length of its line matters). */
+function likelySummary(count: number): QuestionSummary {
+  return { questionCount: count, fullScore: count * 10, single: count, multiple: 0, unmarked: 0, firstUnmarked: null,
+    minPoints: 10, maxPoints: 10, unexplained: count }
+}
+
 export function QuestionsPanel({ survey = false, language, count: quizCount, quiz, materials, rates, onShown, foldSlot }: {
   survey?: boolean
   /** The quiz's language (an image saved to Media & texts is in it, F-C1). */
@@ -587,11 +595,30 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="questions-toolbar">
         <div className="flex min-w-0 flex-[1_1_12rem] flex-col gap-0.5">
           <h2 id="section-questions-title" className="text-lg font-bold">{t('quizEditor.sections.questions')}</h2>
-          <span className="text-muted-foreground text-sm" data-testid="questions-summary">
+          {/* Two lines' height whatever it says, read or not: how long it comes is known only once read (in CI's
+              fonts a likely line was a line longer than the read one on a phone, and one line short at 1440). */}
+          <span className="text-muted-foreground min-h-[2lh] text-sm" data-testid="questions-summary">
             {/* Each part on one line when it fits ("2 题还没写解析" not split), the parts wrapping between them. */}
-            <span data-testid="questions-count">
-              <DotParts line={questionsLine(t, count, summary.data, survey)} />
-            </span>
+            {!survey && count > 0 && summary.isPending ? (
+              // The rest of the line (points, kinds, explanations) grey while it is read: the line as it will most
+              // likely read (one point each, single choice, none explained yet) held unseen, so it wraps as it will
+              // with any font (2026-12-20: it came a line longer and the questions moved down; in CI's fonts a bar
+              // of a set width was still a line short).
+              <span className="relative block">
+                <span className="invisible" aria-hidden>
+                  <DotParts line={questionsLine(t, count, likelySummary(count), survey)} />
+                </span>
+                <span className="absolute inset-0">
+                  <span data-testid="questions-count">{questionsLine(t, count, undefined, survey)}</span>
+                  {' · '}
+                  <Skeleton aria-hidden className="inline-block h-3.5 w-64 max-w-[60%] align-middle" />
+                </span>
+              </span>
+            ) : (
+              <span data-testid="questions-count">
+                <DotParts line={questionsLine(t, count, summary.data, survey)} />
+              </span>
+            )}
           </span>
         </div>
         {/* AI 出题 · 导入 · ＋ 加一题 stay together in one row at the right of the count line (S9). */}
@@ -617,6 +644,36 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
           <>
             <ol className={cn('flex flex-col rounded-xl border', list.isPlaceholderData && 'opacity-60')}
               data-testid="questions-list">
+              {/* While the page of questions is read: a grey row for each (as many as the quiz counts, one page at
+                  most), a row's height, where the rows come (2026-12-20: an empty frame gave way to them). */}
+              {list.isPending && Array.from({ length: Math.min(count, QUESTION_PAGE) }, (_, index) => (
+                // The row's own parts in grey, wrapping as the row does: number, first line (260 px at least, its own
+                // line when narrower), kind and explanation, the ⋯ button.
+                <li key={`placeholder-${index}`} aria-hidden data-testid="question-placeholder"
+                  className={cn(index > 0 && 'border-t')}>
+                  <div className="flex items-center gap-3 px-3 py-2.5">
+                    <span className="invisible">⋮⋮</span>
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="relative shrink-0 text-sm font-semibold">
+                        <span className="invisible">{t('quizEditor.questions.no', { no: index + 1 })}</span>
+                        <Skeleton className="absolute inset-x-0 top-1/2 h-3.5 -translate-y-1/2" />
+                      </span>
+                      <span className="flex h-[1lh] min-w-0 flex-[1_1_260px] items-center"><Skeleton className="h-4 w-2/3" /></span>
+                      <span className="relative shrink-0 text-sm">
+                        <span className="invisible">{t('quizEditor.questions.single')}</span>
+                        <Skeleton className="absolute inset-x-0 top-1/2 h-3.5 -translate-y-1/2" />
+                      </span>
+                      {!survey && (
+                        <span className="relative w-20 shrink-0 text-sm">
+                          <span className="invisible">{t('quizEditor.questions.unexplained')}</span>
+                          <span className="absolute inset-x-0 top-0 flex h-[1lh] items-center"><Skeleton className="h-3.5 w-12" /></span>
+                        </span>
+                      )}
+                    </span>
+                    <Skeleton className="size-[34px] shrink-0 rounded-full" />
+                  </div>
+                </li>
+              ))}
               {shownRows.map((row, index) => {
                 const isOpen = opened?.questionId === row.questionId
                 return (

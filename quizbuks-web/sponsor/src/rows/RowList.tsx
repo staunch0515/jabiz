@@ -154,13 +154,18 @@ export function FilterChips<K extends string>({ chips, value, onChange, testId }
             && 'bg-foreground text-background border-foreground hover:bg-foreground/90 hover:text-background dark:bg-foreground dark:hover:bg-foreground/90')}
           data-testid={`${testId ?? 'filter'}-${chip.key}`} onClick={() => onChange(chip.key)}>
           {chip.label}
-          {chip.count == null && chip.pending && (
-            <Skeleton aria-label={t('rows.publications.countLoading')} role="status"
-              className="h-3 w-4" data-testid={`${testId ?? 'filter'}-${chip.key}-count-loading`} />
-          )}
-          {chip.count != null && (
-            <span className="font-normal opacity-80" data-testid={`${testId ?? 'filter'}-${chip.key}-count`}>
-              {chip.count.toLocaleString()}
+          {/* The number's place is kept from the start, as wide as two digits (2026-12-20: the chips and those after
+              them grew or shrank when the counts came); a chip without a number has none. */}
+          {(chip.count != null || chip.pending) && (
+            <span className="inline-flex h-5 min-w-[2ch] items-center font-normal tabular-nums">
+              {chip.count == null ? (
+                <Skeleton aria-label={t('rows.publications.countLoading')} role="status"
+                  className="h-3 w-[2ch]" data-testid={`${testId ?? 'filter'}-${chip.key}-count-loading`} />
+              ) : (
+                <span className="opacity-80" data-testid={`${testId ?? 'filter'}-${chip.key}-count`}>
+                  {chip.count.toLocaleString()}
+                </span>
+              )}
             </span>
           )}
         </Button>
