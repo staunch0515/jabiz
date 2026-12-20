@@ -112,7 +112,9 @@ test('a Sponsor builds a map, its operator approves it, and a Taker lights a nod
   await expect(page.getByText(advancedName)).toHaveCount(0)
   await accessibleInBoth(page, 'taker skills, a locked one')
   await picture(page, 'taker-locked')
-  await advancedRow.getByRole('button').click()
+  // v290 (⑱): a row opens its conditions in place; 「在图上看」 goes to the centre view.
+  await advancedRow.getByTestId('node-row-toggle').click()
+  await advancedRow.getByTestId('node-on-map').click()
   await expect(page.getByTestId('center-view')).toHaveAttribute('data-center', advancedId)
   // ⑱c3: the card is the quiz of the skill it waits for.
   await expect(page.getByTestId('node-publication')).toContainText(basicsName)

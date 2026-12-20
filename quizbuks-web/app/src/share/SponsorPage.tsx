@@ -138,10 +138,11 @@ function SiteTabContent({ tab, page, handle, signedIn, country, at, search, prod
       return <RecordTab handle={handle} company={page.company} country={country} at={at} />
     case 'publications':
       return signedIn
-        ? <PublicationsTab handle={handle} country={country} at={at} filter={publicationFilterOf(search)} />
+        ? <PublicationsTab handle={handle} country={country} at={at} filter={publicationFilterOf(search)}
+          sponsor={{ avatar: page.logo, name: page.company }} />
         : <PublicPublications handle={handle} at={at} />
     case 'contrib':
-      return <ContribTab handle={handle} at={at} />
+      return <ContribTab handle={handle} at={at} sponsor={{ avatar: page.logo, name: page.company }} />
     case 'system':
       return signedIn ? <SystemTab handle={handle} company={page.company} country={country} at={at} />
         : <div className="px-4 pt-4"><SponsorMap handle={page.handle} signedIn={false} /></div>
