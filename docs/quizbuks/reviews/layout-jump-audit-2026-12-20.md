@@ -22,11 +22,10 @@
 | 前端 | 量过的切换（页面或切换 × 宽度 × 语言） | 原来的代码就不动 | 修好的 | 只量了修改后 | 留下的 |
 |---|---|---|---|---|---|
 | 学者 App | 220 | 183 | 37 | 0 | 平台 PageTabs 的数字（见下） |
-| 发起方页面 | 203 | 127 | 76 | 0 | 2 处提示待画板决定（见下） |
+| 发起方页面 | 203 | 127 | 76 | 0 | 资金页与 AI 额度页的提示、「退回」按钮待画板决定（见下） |
+| 招商站 /biz/ 与维护页 | 2935 | 208 | 30 | 2697 | 0 |
 
-本审查的修改分三个 PR（学者 App、发起方页面、/biz/ 与维护页），依次合并；招商站 /biz/的逐项结果与截图随其后的 PR 加入本文。
-
-「只量了修改后」：原来的代码在那几项之前已有测试因跳动而失败、没有继续往下量（悬停的测试按语言分开之前一次跑不完），修改后的都通过。
+「只量了修改后」：原来的代码在那几项之前已有测试因跳动而失败、没有继续往下量（悬停的测试按语言分开之前一次跑不完；/biz/ 的悬停在原来的代码上只量了一部分），修改后的都通过。/biz/ 的数字把每一次悬停（每个链接与按钮）各算一项；下面的逐项表按页、语言与宽度合并了悬停。发起方页面另有 7 处只在 CI 的字体下跳动（本机的字体放得下一行），在第一次 CI 之后修好，见「修了什么」。
 
 ## 修了什么
 
@@ -52,18 +51,19 @@
 - 账户（`pages/AccountPage.tsx`）：登录设备的占位是一行加下面按钮的位置。
 - 资料问题（`criteria/CustomItemsPage.tsx`）、商品（`products/ProductsPage.tsx`）、成就（`achievements/AchievementsPage.tsx`）、技能（`tree/SkillsPage.tsx`）、公开主页编辑（`page/SponsorPageEditor.tsx`、`page/PagePreview.tsx`）、资金（`money/*`）、AI 额度（`aicredit/AiCreditPage.tsx`、`ai/AiUsageMetric.tsx`）、AI 出题（`ai/AiQuestionsPanel.tsx`）：占位与内容同高；用量卡在读到之前是同样大小的灰色卡片。
 - 页头（`shell/AreaPageHeader.tsx`）：标签上的数字悬在标签名右边，出现时不推开别的标签。
+- CI 的字体比 Mac 宽（第一次 CI 的结果）：在 Mac 上放得下一行、在 CI 上读到后成了两行的三处，改为：题目的摘要行总是两行高（读到之前与之后一样；长短要读到才知道），进行中的「预算还剩 …」（预算在数字之前就知道）、开始页预览的「还剩 … · 还没有人合格」在灰条下放最可能的那句真话（不可见）。封面缩略图（`content/ContentImage.tsx`）从首次绘制就是同一个框，图读到后画在框里。AI 出题按钮留出三位数的宽度（「本月还能出约 999 题」）。AI 额度页：「购买」从页头移到概览最后一行（与资金页 #1181 同样做法）：这一行总是一个按钮高，读到之前是灰色按钮，读到后费用开着是「购买」、关着是「AI 现在免费使用，不扣额度」（取代数字上方的「已关闭」提示），可退时「退回」在同一行；没有出现又消失的块。
 
 **招商站 `/biz/` 与维护页**
-- 首页的 AI 咨询卡（画板 B1）：从首次绘制就在（灰色），之后是第一个问题或（关闭时）写信给我们；三种状态画在同一格里，卡片始终是三者中最高的那个高度。
+- 首页的 AI 咨询卡（画板 B1）：从首次绘制就在（灰色），之后是第一个问题或（关闭时）写信给我们；三种状态画在同一格里，另有一份看不见的、开着时的卡片（同样的样式与文字：开场的一个问题与六个选项、输入框、说明）定下高度，所以卡片从首次绘制就是开着时的高度（原来的代码在咨询开着时，整节在读到之后才出现；本审查第一版的灰色卡片比开着时矮 330 px，以开着的咨询量出后改正）。本机的量法：咨询关着与开着（`qb.ai.consult.enabled`）各量一次。
 - 案例等页的「问 AI」一行（B10、B13）：开着与关着的两种说法画在同一格里，切换时不变高。
 - 条款与隐私政策的页头（B9）：版本行、历史版本按钮、「以日文版为准」一行与目录从首次绘制就在（灰条占位）；手机上版本行固定三行的高度；中文页的说明留两行（中文版缺失时多一句「显示英文版」）。
 - 手机菜单作为浮层打开，不推下页面。
-- 维护页：语言按钮的宽度取三种语言名字中最宽的，切换语言时不变宽窄。
+- 维护页：语言按钮的宽度取三种语言名字中最宽的，切换语言时不变宽窄（自动检查对原来的页面也通过：它在每种语言里分别量；三种语言之间按钮的宽窄不同是人眼看出来的）。
 
 ## 留下的（待决定）
 
 - **资金页的「学分钱包可能不够」**（画板 S25）：提示在读到余额与进行中的发布之后才知道要不要显示，它在卡片上方，出现时下面的卡片下移。要么把它挪到卡片下方或卡片里固定的一行，要么在画板上给它一个常在的位置——这是画板上的位置，须需求方定。测试中以 `left` 标出（出现的提示与它下面的都不比较），其余部分照常检查。
-- **AI 额度页的「已关闭 / 余额不多 / 未设置税率」提示**：同上，在数字上方，读到之后才出现。
+- **AI 额度页的「余额不多 / 未设置税率」提示**：同上，提示在数字上方、读到之后才出现。（「已关闭」与「退回」已不在此列：见上面概览最后一行。）
 - **平台的 `PageTabs`（`indicator="label"`）**：标签上的数字是文字流里的一个元素，出现时标签变宽、后面的标签右移（`frontend/packages/ui/src/components/page-tabs.tsx` 画标签与数字的两处，数字不是悬在标签外）。这是平台的组件，应用分支不改平台目录，已报告主会话；学者 App 的区域标签受影响，测试暂时不比较 `[data-slot=page-tabs] > ul > *`。
 - 两个没有用到的共用组件 `qb/AccountSections.tsx`、`qb/CertificateList.tsx` 里还有转圈的加载；页面不用它们，以后用到时改成灰色占位。
 
@@ -71,8 +71,8 @@
 
 除了"不再跳动"之外，看得出的变化：
 - 学者 App：收件箱「对话」标签上方留出一个空的筛选按钮位置（36 px）；筛选按钮的计数总是留两位宽；扫一扫的标签上的数字悬在标签名右边，标签名不再因数字而移开。
-- 发起方页面：忙与不忙的按钮（AI 出题、商品、页头的按钮）取较宽的说法的宽度（`StableLabel`）；发起方资料中运营商的联系方式只占一行（S31，放不下时以 … 省略）；占位的样子（灰条的形状）变了，内容的样子没变。
-- `/biz/`：首页 AI 卡（B1）读到之前是灰色的卡片，关闭时是写信给我们的卡片，大小同问题卡；「问 AI」一行（B10、B13）关闭时的说法；条款页头（B9）从一开始就有灰色的版本行与目录；中文条款页的说明总是两行高。
+- 发起方页面：忙与不忙的按钮（AI 出题、商品、页头的按钮）取较宽的说法的宽度（`StableLabel`；AI 出题按钮按三位数的计数）；知识问答编辑器的题目摘要行（S9）总是两行高（只有一行时下面空一行）；AI 额度页的「购买」不在页头，在概览最后一行（灰色按钮 → 「购买」或免费的说明）；发起方资料中运营商的联系方式只占一行（S31，放不下时以 … 省略）；占位的样子（灰条的形状）变了，内容的样子没变。
+- `/biz/`：首页 AI 卡（B1）读到之前是灰色的卡片（开着时的高度），关闭时是写信给我们的卡片，高度同开着的问题卡（下方留白）；「问 AI」一行（B10、B13）关闭时的说法；条款页头（B9）从一开始就有灰色的版本行与目录；中文条款页的说明总是两行高。
 - 维护页（㊴）：语言按钮略宽（取最宽的语言名）。
 
 ## 学者 App：逐项
@@ -582,3 +582,240 @@
 - [sponsor-zh-skills-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-skills-loading-loaded-1440.jpg)
 - [sponsor-zh-transactions-loading-loaded @1440](layout-jump-audit-2026-12-20/sponsor/sponsor-zh-transactions-loading-loaded-1440.jpg)
 - [publications-filter-publication-filter-ended @390](layout-jump-audit-2026-12-20/sponsor/publications-filter-publication-filter-ended-390.jpg)
+
+## 招商站 /biz/ 与维护页：逐项
+
+| Switch | Width | Verdict | Before | After |
+|---|---|---|---|---|
+| biz en cases hover（44 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en cases hover（44 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en cases painted → filled | 1440 | pass | 0 | 0 |
+| biz en cases painted → filled | 1024 | pass | 0 | 0 |
+| biz en cases painted → filled | 390 | pass | 0 | 0 |
+| biz en compare hover（42 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en compare hover（42 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en compare painted → filled | 1440 | pass | 0 | 0 |
+| biz en compare painted → filled | 1024 | pass | 0 | 0 |
+| biz en compare painted → filled | 390 | pass | 0 | 0 |
+| biz en contact painted → filled | 1440 | pass | 0 | 0 |
+| biz en contact painted → filled | 1024 | pass | 0 | 0 |
+| biz en contact painted → filled | 390 | pass | 0 | 0 |
+| biz en home hover（56 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en home hover（56 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en home painted → filled | 1440 | pass | 0 | 0 |
+| biz en home painted → filled | 1024 | pass | 0 | 0 |
+| biz en home painted → filled | 390 | pass | 0 | 0 |
+| biz en legal-ai hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en legal-ai hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en legal-ai painted → filled | 1440 | pass | 0 | 0 |
+| biz en legal-ai painted → filled | 1024 | pass | 0 | 0 |
+| biz en legal-ai painted → filled | 390 | pass | 0 | 0 |
+| biz en legal-commerce hover（37 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en legal-commerce hover（37 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en legal-commerce painted → filled | 1440 | pass | 0 | 0 |
+| biz en legal-commerce painted → filled | 1024 | pass | 0 | 0 |
+| biz en legal-commerce painted → filled | 390 | pass | 0 | 0 |
+| biz en legal-contest-rules hover（37 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en legal-contest-rules hover（37 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en legal-contest-rules painted → filled | 1440 | pass | 0 | 0 |
+| biz en legal-contest-rules painted → filled | 1024 | pass | 0 | 0 |
+| biz en legal-contest-rules painted → filled | 390 | pass | 0 | 0 |
+| biz en legal-privacy hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en legal-privacy hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en legal-privacy painted → filled | 1440 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz en legal-privacy painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz en legal-privacy painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×266.8; `div:0/div:2` appeared; `div:0/section:1` resized 0,266.8 0×-45.2 | 0 |
+| biz en legal-sponsor-terms hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en legal-sponsor-terms hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en legal-sponsor-terms painted → filled | 1440 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz en legal-sponsor-terms painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz en legal-sponsor-terms painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×266.8; `div:0/div:2` appeared; `div:0/section:1` resized 0,266.8 0×-45.2 | 0 |
+| biz en legal-terms hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en legal-terms hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en legal-terms painted → filled | 1440 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz en legal-terms painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz en legal-terms painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×266.8; `div:0/div:2` appeared; `div:0/section:1` resized 0,266.8 0×-45.2 | 0 |
+| biz en maps hover（27 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en maps hover（33 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en maps painted → filled | 1440 | pass | 0 | 0 |
+| biz en maps painted → filled | 1024 | pass | 0 | 0 |
+| biz en maps painted → filled | 390 | pass | 0 | 0 |
+| biz en menu open | 390 | fixed | **4**: `[site-header]` resized 0,0 0×498; `main:0` moved 0,498 0×0; `[action-band]` moved 0,498 0×0 | 0 |
+| biz en partners painted → filled | 1440 | pass | 0 | 0 |
+| biz en partners painted → filled | 1024 | pass | 0 | 0 |
+| biz en partners painted → filled | 390 | pass | 0 | 0 |
+| biz en pricing painted → filled | 1440 | pass | 0 | 0 |
+| biz en pricing painted → filled | 1024 | pass | 0 | 0 |
+| biz en pricing painted → filled | 390 | pass | 0 | 0 |
+| biz en sponsors hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en sponsors hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en sponsors painted → filled | 1440 | pass | 0 | 0 |
+| biz en sponsors painted → filled | 1024 | pass | 0 | 0 |
+| biz en sponsors painted → filled | 390 | pass | 0 | 0 |
+| biz en takers hover（35 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz en takers hover（35 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz en takers painted → filled | 1440 | pass | 0 | 0 |
+| biz en takers painted → filled | 1024 | pass | 0 | 0 |
+| biz en takers painted → filled | 390 | pass | 0 | 0 |
+| biz ja cases hover（44 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja cases hover（44 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja cases painted → filled | 1440 | pass | 0 | 0 |
+| biz ja cases painted → filled | 1024 | pass | 0 | 0 |
+| biz ja cases painted → filled | 390 | pass | 0 | 0 |
+| biz ja compare hover（42 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja compare hover（42 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja compare painted → filled | 1440 | pass | 0 | 0 |
+| biz ja compare painted → filled | 1024 | pass | 0 | 0 |
+| biz ja compare painted → filled | 390 | pass | 0 | 0 |
+| biz ja contact painted → filled | 1440 | pass | 0 | 0 |
+| biz ja contact painted → filled | 1024 | pass | 0 | 0 |
+| biz ja contact painted → filled | 390 | pass | 0 | 0 |
+| biz ja home hover（56 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja home hover（56 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja home painted → filled | 1440 | pass | 0 | 0 |
+| biz ja home painted → filled | 1024 | pass | 0 | 0 |
+| biz ja home painted → filled | 390 | pass | 0 | 0 |
+| biz ja legal-ai hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja legal-ai hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja legal-ai painted → filled | 1440 | pass | 0 | 0 |
+| biz ja legal-ai painted → filled | 1024 | pass | 0 | 0 |
+| biz ja legal-ai painted → filled | 390 | pass | 0 | 0 |
+| biz ja legal-commerce hover（37 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja legal-commerce hover（37 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja legal-commerce painted → filled | 1440 | pass | 0 | 0 |
+| biz ja legal-commerce painted → filled | 1024 | pass | 0 | 0 |
+| biz ja legal-commerce painted → filled | 390 | pass | 0 | 0 |
+| biz ja legal-contest-rules hover（37 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja legal-contest-rules hover（37 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja legal-contest-rules painted → filled | 1440 | pass | 0 | 0 |
+| biz ja legal-contest-rules painted → filled | 1024 | pass | 0 | 0 |
+| biz ja legal-contest-rules painted → filled | 390 | pass | 0 | 0 |
+| biz ja legal-privacy hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja legal-privacy hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja legal-privacy painted → filled | 1440 | fixed | **4**: `div:0/section:0` resized 0,0 0×106.4; `div:0/div:2` appeared; `div:0/section:1` resized 0,106.4 0×-73.7 | 0 |
+| biz ja legal-privacy painted → filled | 1024 | fixed | **4**: `div:0/section:0` resized 0,0 0×106.4; `div:0/div:2` appeared; `div:0/section:1` resized 0,106.4 0×-73.7 | 0 |
+| biz ja legal-privacy painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×167.8; `div:0/[terms-line]` moved 0,35 0×0; `div:0/div:2` appeared | 0 |
+| biz ja legal-sponsor-terms hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja legal-sponsor-terms hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja legal-sponsor-terms painted → filled | 1440 | fixed | **4**: `div:0/section:0` resized 0,0 0×106.4; `div:0/div:2` appeared; `div:0/section:1` resized 0,106.4 0×-73.7 | 0 |
+| biz ja legal-sponsor-terms painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×156.4; `div:0/[terms-line]` moved 0,50 0×0; `div:0/div:2` appeared | 0 |
+| biz ja legal-sponsor-terms painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×202.8; `div:0/[terms-line]` moved 0,70 0×0; `div:0/div:2` appeared | 0 |
+| biz ja legal-terms hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja legal-terms hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja legal-terms painted → filled | 1440 | fixed | **4**: `div:0/section:0` resized 0,0 0×106.4; `div:0/div:2` appeared; `div:0/section:1` resized 0,106.4 0×-73.7 | 0 |
+| biz ja legal-terms painted → filled | 1024 | fixed | **4**: `div:0/section:0` resized 0,0 0×106.4; `div:0/div:2` appeared; `div:0/section:1` resized 0,106.4 0×-73.7 | 0 |
+| biz ja legal-terms painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×167.8; `div:0/[terms-line]` moved 0,35 0×0; `div:0/div:2` appeared | 0 |
+| biz ja maps hover（33 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja maps painted → filled | 1440 | pass | 0 | 0 |
+| biz ja maps painted → filled | 1024 | pass | 0 | 0 |
+| biz ja maps painted → filled | 390 | pass | 0 | 0 |
+| biz ja menu open | 390 | fixed | **4**: `[site-header]` resized 0,0 0×498; `main:0` moved 0,498 0×0; `[action-band]` moved 0,498 0×0 | 0 |
+| biz ja partners painted → filled | 1440 | pass | 0 | 0 |
+| biz ja partners painted → filled | 1024 | pass | 0 | 0 |
+| biz ja partners painted → filled | 390 | pass | 0 | 0 |
+| biz ja pricing painted → filled | 1440 | pass | 0 | 0 |
+| biz ja pricing painted → filled | 1024 | pass | 0 | 0 |
+| biz ja pricing painted → filled | 390 | pass | 0 | 0 |
+| biz ja sponsors hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja sponsors hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja sponsors painted → filled | 1440 | pass | 0 | 0 |
+| biz ja sponsors painted → filled | 1024 | pass | 0 | 0 |
+| biz ja sponsors painted → filled | 390 | pass | 0 | 0 |
+| biz ja takers hover（35 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz ja takers hover（35 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz ja takers painted → filled | 1440 | pass | 0 | 0 |
+| biz ja takers painted → filled | 1024 | pass | 0 | 0 |
+| biz ja takers painted → filled | 390 | pass | 0 | 0 |
+| biz zh cases hover（44 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh cases hover（44 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh cases painted → filled | 1440 | pass | 0 | 0 |
+| biz zh cases painted → filled | 1024 | pass | 0 | 0 |
+| biz zh cases painted → filled | 390 | pass | 0 | 0 |
+| biz zh compare hover（42 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh compare hover（42 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh compare painted → filled | 1440 | pass | 0 | 0 |
+| biz zh compare painted → filled | 1024 | pass | 0 | 0 |
+| biz zh compare painted → filled | 390 | pass | 0 | 0 |
+| biz zh contact painted → filled | 1440 | pass | 0 | 0 |
+| biz zh contact painted → filled | 1024 | pass | 0 | 0 |
+| biz zh contact painted → filled | 390 | pass | 0 | 0 |
+| biz zh home hover（56 个链接与按钮） | 1440 | pass | 0 | 0 |
+| biz zh home hover（56 个链接与按钮） | 1024 | pass | 0 | 0 |
+| biz zh home painted → filled | 1440 | pass | 0 | 0 |
+| biz zh home painted → filled | 1024 | pass | 0 | 0 |
+| biz zh home painted → filled | 390 | pass | 0 | 0 |
+| biz zh legal-ai hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh legal-ai hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh legal-ai painted → filled | 1440 | pass | 0 | 0 |
+| biz zh legal-ai painted → filled | 1024 | pass | 0 | 0 |
+| biz zh legal-ai painted → filled | 390 | pass | 0 | 0 |
+| biz zh legal-commerce hover（37 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh legal-commerce hover（37 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh legal-commerce painted → filled | 1440 | pass | 0 | 0 |
+| biz zh legal-commerce painted → filled | 1024 | pass | 0 | 0 |
+| biz zh legal-commerce painted → filled | 390 | pass | 0 | 0 |
+| biz zh legal-contest-rules hover（37 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh legal-contest-rules hover（37 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh legal-contest-rules painted → filled | 1440 | pass | 0 | 0 |
+| biz zh legal-contest-rules painted → filled | 1024 | pass | 0 | 0 |
+| biz zh legal-contest-rules painted → filled | 390 | pass | 0 | 0 |
+| biz zh legal-privacy hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh legal-privacy hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh legal-privacy painted → filled | 1440 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz zh legal-privacy painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz zh legal-privacy painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×266.8; `div:0/div:2` appeared; `div:0/section:1` resized 0,266.8 0×-45.2 | 0 |
+| biz zh legal-sponsor-terms hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh legal-sponsor-terms hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh legal-sponsor-terms painted → filled | 1440 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz zh legal-sponsor-terms painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz zh legal-sponsor-terms painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×266.8; `div:0/div:2` appeared; `div:0/section:1` resized 0,266.8 0×-45.2 | 0 |
+| biz zh legal-terms hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh legal-terms hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh legal-terms painted → filled | 1440 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz zh legal-terms painted → filled | 1024 | fixed | **5**: `div:0/section:0` resized 0,0 0×179.9; `div:0/div:2` appeared; `div:0/section:1` resized 0,179.9 0×-73.7 | 0 |
+| biz zh legal-terms painted → filled | 390 | fixed | **5**: `div:0/section:0` resized 0,0 0×266.8; `div:0/div:2` appeared; `div:0/section:1` resized 0,266.8 0×-45.2 | 0 |
+| biz zh maps hover（17 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh maps hover（33 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh maps painted → filled | 1440 | pass | 0 | 0 |
+| biz zh maps painted → filled | 1024 | pass | 0 | 0 |
+| biz zh maps painted → filled | 390 | pass | 0 | 0 |
+| biz zh menu open | 390 | fixed | **4**: `[site-header]` resized 0,0 0×498; `main:0` moved 0,498 0×0; `[action-band]` moved 0,498 0×0 | 0 |
+| biz zh partners painted → filled | 1440 | pass | 0 | 0 |
+| biz zh partners painted → filled | 1024 | pass | 0 | 0 |
+| biz zh partners painted → filled | 390 | pass | 0 | 0 |
+| biz zh pricing painted → filled | 1440 | pass | 0 | 0 |
+| biz zh pricing painted → filled | 1024 | pass | 0 | 0 |
+| biz zh pricing painted → filled | 390 | pass | 0 | 0 |
+| biz zh sponsors hover（38 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh sponsors hover（38 个链接与按钮） | 1024 | pass | not measured | 0 |
+| biz zh sponsors painted → filled | 1440 | pass | 0 | 0 |
+| biz zh sponsors painted → filled | 1024 | pass | 0 | 0 |
+| biz zh sponsors painted → filled | 390 | pass | 0 | 0 |
+| biz zh takers hover（35 个链接与按钮） | 1440 | pass | not measured | 0 |
+| biz zh takers hover（35 个链接与按钮） | 1024 | pass | 0 | 0 |
+| biz zh takers painted → filled | 1440 | pass | 0 | 0 |
+| biz zh takers painted → filled | 1024 | pass | 0 | 0 |
+| biz zh takers painted → filled | 390 | pass | 0 | 0 |
+| maintenance in en | 1280 | pass | 0 | 0 |
+| maintenance in en | 390 | pass | 0 | 0 |
+| maintenance in ja | 1280 | pass | 0 | 0 |
+| maintenance in ja | 390 | pass | 0 | 0 |
+| maintenance in zh | 1280 | pass | 0 | 0 |
+| maintenance in zh | 390 | pass | 0 | 0 |
+| maintenance without → with the time | 1280 | pass | 0 | 0 |
+| maintenance without → with the time | 390 | pass | 0 | 0 |
+
+截图（`docs/quizbuks/reviews/layout-jump-audit-2026-12-20/biz/`）：
+
+- [biz-en-legal-privacy-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-en-legal-privacy-painted-filled-1440.jpg)
+- [biz-en-legal-sponsor-terms-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-en-legal-sponsor-terms-painted-filled-1440.jpg)
+- [biz-en-legal-terms-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-en-legal-terms-painted-filled-1440.jpg)
+- [biz-ja-legal-privacy-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-ja-legal-privacy-painted-filled-1440.jpg)
+- [biz-ja-legal-sponsor-terms-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-ja-legal-sponsor-terms-painted-filled-1440.jpg)
+- [biz-ja-legal-terms-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-ja-legal-terms-painted-filled-1440.jpg)
+- [biz-zh-legal-privacy-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-zh-legal-privacy-painted-filled-1440.jpg)
+- [biz-zh-legal-sponsor-terms-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-zh-legal-sponsor-terms-painted-filled-1440.jpg)
+- [biz-zh-legal-terms-painted-filled @1440](layout-jump-audit-2026-12-20/biz/biz-zh-legal-terms-painted-filled-1440.jpg)
+- [biz-en-menu-open @390](layout-jump-audit-2026-12-20/biz/biz-en-menu-open-390.jpg)
+- [biz-ja-menu-open @390](layout-jump-audit-2026-12-20/biz/biz-ja-menu-open-390.jpg)
+- [biz-zh-menu-open @390](layout-jump-audit-2026-12-20/biz/biz-zh-menu-open-390.jpg)

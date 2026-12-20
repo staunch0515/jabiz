@@ -153,10 +153,21 @@ describe('the boards', () => {
     expect(render('zh', 'home')).toContain('<h1 class="d one">广告<em>也是<wbr>知识</em></h1>')
     expect(render('ja', 'home')).toContain('<h1 class="d one">広告も<em>知識に<wbr>なる</em></h1>')
     expect(render('en', 'home')).toContain('<h1 class="d one">Ads are <em>knowledge too</em></h1>')
-    // Board Ai: the consultation's section, hidden until the platform says it is open; site.js fills its card.
-    expect(render('zh', 'home')).toContain('data-ai-home hidden')
+    // Board Ai: the consultation's section, there from the first paint (2026-12-20: nothing pops in): grey shapes in its
+    // card until the platform answers; site.js fills it, or shows the way to write to us when it is closed.
+    expect(render('zh', 'home')).toContain('<section class="sec t-white ai-home" data-ai-home>')
     expect(render('zh', 'home')).toContain('说说你的生意，AI 告诉你怎么用')
-    expect(render('zh', 'home')).toContain('<div class="card ai-card" data-ai-card></div>')
+    expect(render('zh', 'home')).toContain('<div class="card ai-card" data-ai-card data-state="loading"><div class="ai-live ai-size" aria-hidden="true" inert>')
+    // The unseen copy of the open card that sets its height: the opening's six options, the write box, the notice.
+    expect(render('zh', 'home').match(/<span class="ai-opt"><i><\/i>·<\/span>/g)).toHaveLength(6)
+    expect(render('zh', 'home')).toContain('<span class="ai-input">也可以自己写，比如「在云南开茶叶店」</span>')
+    expect(render('zh', 'home')).toContain('<div class="ph ai-ph" aria-hidden="true">')
+    expect(render('zh', 'home')).toContain('AI 咨询暂时关闭。写信给我们，我们帮你看看怎么用。')
+    // The cases page's and /compare/'s row: both ways in one cell, never hidden.
+    for (const page of ['cases', 'compare']) {
+      expect(render('zh', page)).toContain('<div class="ask" data-ai-cases data-state="open">')
+      expect(render('zh', page)).not.toMatch(/data-ai-(cases|compare) hidden/)
+    }
   })
 
   it('B1 (12-19): what the review took out of the home page stays out', () => {
@@ -303,7 +314,10 @@ describe('the rules of B0', () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
     const hovers = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)]
     expect(hovers.length).toBeGreaterThan(10)
-    for (const [, selector, body] of hovers) expect(body, selector).not.toMatch(/transform|translate|scale|box-shadow|margin|top:|left:/)
+    // 2026-12-20: nothing that changes a size either (padding, borders' widths, the weight or size of the text).
+    for (const [, selector, body] of hovers) {
+      expect(body, selector).not.toMatch(/transform|translate|scale|box-shadow|margin|top:|left:|right:|bottom:|padding|border-width|font-weight|font-size|letter-spacing|width:|height:|zoom|display|gap|(^|[;\s])border:/)
+    }
   })
 })
 

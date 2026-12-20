@@ -22,6 +22,7 @@ export function caseCounts(cases) {
 const path = (ctx, page, hash = '') => `${pagePath(ctx.language, page, ctx.base)}${hash}`
 
 const name = (ctx) => BRAND.names[ctx.language]
+const withCount = (text, n) => String(text).replaceAll('{n}', String(n))
 const fill = (text, ctx) => String(text).replaceAll('{brand}', name(ctx))
 
 /** The default action band (home, maps, pricing, contact, cases): become a sponsor, or write to us. */
@@ -51,7 +52,16 @@ function home(ctx) {
     visual })
   // B11 (board Ai): the consultation's own section; site.js fills its card and shows it when the platform has it open.
   const a = c.ai.home
-  const ai = `<section class="sec t-white ai-home" data-ai-home hidden><div class="in">${split(headBlock(a.title, fill(a.text, ctx)), '<div class="card ai-card" data-ai-card></div>')}</div></section>`
+  // Present from the first paint (需求方 2026-12-20: nothing pops in): a grey placeholder of the card's size until the
+  // platform answers, then the first question, or a way to write to us when the consultation is closed.
+  const closed = c.ai.closed
+  // An unseen copy of the open card, in the same classes and words, sets the card's height from the first paint: the
+  // opening is one question with six options in every language (ConsultMessages.VISITOR_OPENING) and the visitor's
+  // five answers (qb.ai.consult default); 2026-12-20, with the consultation open the card grew 330 px when it came.
+  const words = c.ai
+  const sizer = `<div class="ai-live ai-size" aria-hidden="true" inert><div class="ai-row"><span class="ai-av"></span><div class="ai-body"><span>${esc(withCount(a.intro, 5))}</span><b class="ai-q">${esc(withCount(a.intro, 5))}</b><div class="ai-opts">${'<span class="ai-opt"><i></i>·</span>'.repeat(6)}</div></div></div><div class="ai-compose"><span class="ai-input">${esc(words.writeFirst)}</span><span class="ai-send"></span></div><div class="ai-meta"><span class="ai-chip">${esc(withCount(words.left, 5))}</span><span>${esc(a.noSignUp)}</span></div><p class="ai-notice">${esc(words.notice)}<a>${esc(words.noticeLink)}</a> · <a>${esc(words.privacyLink)}</a></p></div>`
+  const aiCardHtml = `<div class="card ai-card" data-ai-card data-state="loading">${sizer}<div class="ph ai-ph" aria-hidden="true"><i></i><i></i><i class="short"></i><i class="tall"></i><i class="short"></i></div><div class="ai-closed">${p(closed.home)}${buttons(button(closed.button, path(ctx, 'contact'), { kind: 's' }))}</div></div>`
+  const ai = `<section class="sec t-white ai-home" data-ai-home><div class="in">${split(headBlock(a.title, fill(a.text, ctx)), aiCardHtml)}</div></section>`
   const s2 = intro(ctx)
   const t = h.compare
   const table = `<div class="cmp-wrap"><table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">${esc(t.corner)}</span></th><th scope="col">${esc(t.cols[0])}</th><th scope="col" class="us">${esc(fill(t.cols[1], ctx))}</th></tr></thead><tbody>${t.rows.map(([a, b, d]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td class="us">${esc(d)}</td></tr>`).join('')}</tbody></table></div>`
@@ -274,7 +284,10 @@ const CASE_TONES = ['warm', 'deep']
 /** The row that opens the AI consultation (B11; shown once its package mounts): the cases page and /compare/. */
 function askRow(ctx) {
   const a = ctx.content.cases.ask
-  return `<div class="ask" data-ai-cases hidden>${tile({ icon: 'chat', small: true })}<span><b>${phr(a.title)}</b>${note(a.text)}</span><span class="ask-b">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(a.button)}</button>`)}</span></div>`
+  const closed = ctx.content.ai.closed
+  // Both ways drawn in one cell (the taller sets the row's height): the AI's until the platform says it is closed, then
+  // a way to write to us in the same place (需求方 2026-12-20: nothing pops in or changes size).
+  return `<div class="ask" data-ai-cases data-state="open">${tile({ icon: 'chat', small: true })}<span class="ask-t"><span class="ask-open"><b>${phr(a.title)}</b>${note(a.text)}</span><span class="ask-closed" aria-hidden="true"><b>${phr(a.title)}</b>${note(closed.ask)}</span></span><span class="ask-b"><span class="ask-open">${buttons(`<button type="button" class="btn btn-p" data-ai-open>${esc(a.button)}</button>`)}</span><span class="ask-closed" aria-hidden="true">${buttons(button(closed.button, path(ctx, 'contact'), { kind: 's', attrs: 'tabindex="-1"' }))}</span></span></div>`
 }
 
 function cases(ctx) {
@@ -331,8 +344,8 @@ ${ct.rows.map((r) => `<tr><th scope="row">${phr(r[0])}</th>${r.slice(1).map((t, 
 <p class="disclaim">${esc(ct.disclaimer)}</p></div>`
   const s5 = section(titled(k.costTitle, stack([`<span class="est">${phr(k.estimate)}</span>`, costTable, notes,
     buttons(button(k.fees, path(ctx, 'pricing'), { kind: 's', right: 'arrow' }))], '24'), k.costText), 'white', { id: 'cost' })
-  // Like the cases page's row, shown once the AI consultation (B11) mounts; until then the section is hidden too.
-  const s6 = `<section class="sec t-warm tight" data-ai-compare hidden><div class="in">${askRow(ctx).replace(' data-ai-cases hidden', '')}</div></section>`
+  // Like the cases page's row (B11): there from the first paint, a way to write to us when the consultation is closed.
+  const s6 = `<section class="sec t-warm tight" data-ai-compare><div class="in">${askRow(ctx)}</div></section>`
   return { main: s1 + s2 + s3 + s4 + s5 + s6, band: band(ctx, { title: k.ctaTitle, text: k.ctaText }) }
 }
 
@@ -349,13 +362,13 @@ function legal(slug) {
       withdrawn: l.withdrawn, close: l.close }
     const top = `<section class="hero legal-hero"><div class="in st st-24">
   <h1 class="h" data-legal-title>${phr(c.legalNames[slug])}</h1>${TERMS_SLOT}
-  <div class="legal-meta n" data-legal-meta></div>
+  <div class="legal-meta n" data-legal-meta><i class="ph-line" aria-hidden="true"></i><i class="ph-line narrow" aria-hidden="true"></i><i class="ph-line narrow" aria-hidden="true"></i></div>
   <div class="legal-old" data-legal-old hidden></div>
-  <div data-legal-history-slot></div>
-  <p class="legal-gov" data-legal-governing hidden></p>
+  <div data-legal-history-slot><details class="history"><summary class="btn btn-s">${esc(l.history)}</summary><ol></ol></details></div>
+  ${ctx.language === 'ja' ? '' : `<p class="legal-gov" data-legal-governing>${esc(l.governing)}</p>`}
 </div></section>`
     const body = `<section class="sec t-white legal-sec"><div class="in legal">
-  <nav class="toc" data-legal-toc aria-label="${esc(l.toc)}" hidden></nav>
+  <nav class="toc" data-legal-toc aria-label="${esc(l.toc)}"><b>${esc(l.toc)}</b><div class="toc-wide"></div><details class="toc-narrow"><summary>${esc(l.toc)}</summary><div></div></details></nav>
   <article class="legal-body" data-legal-body aria-busy="true">
     <div class="ph" aria-hidden="true"><i></i><i></i><i></i><i class="short"></i></div>
   </article>

@@ -58,6 +58,10 @@ html:not([data-lang]) .langs { display: none; }
   padding: .3rem .75rem;
 }
 .langs summary::-webkit-details-marker { display: none; }
+/* As wide as the widest language name whichever is shown (2026-12-20: the button changed width at each switch). */
+.langs .cur { display: inline-grid; }
+.langs .cur > * { grid-area: 1 / 1; }
+.langs .cur .sizer { visibility: hidden; }
 .langs summary svg { width: 1rem; height: 1rem; flex: none; }
 .langs[open] summary .chevron { transform: rotate(180deg); }
 .langs .menu {
@@ -237,7 +241,7 @@ ${CSS}</style>
 </head>
 <body>
 <header>
-  <details class="langs"><summary aria-label="${labels}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span data-lang-current></span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="menu" aria-label="${labels}">${switcher}</nav></details>
+  <details class="langs"><summary aria-label="${labels}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span class="cur"><span data-lang-current></span>${LANGUAGES.map((language) => `<span class="sizer" aria-hidden="true">${esc(LANGUAGE_NAMES[language])}</span>`).join('')}</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><nav class="menu" aria-label="${labels}">${switcher}</nav></details>
 </header>
 <main>
 ${panels}

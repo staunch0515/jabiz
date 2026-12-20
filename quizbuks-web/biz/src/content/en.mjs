@@ -481,6 +481,11 @@ export default {
     areas: { QUIZ: 'Quiz', PUBLICATION: 'Publication', REWARD: 'Reward', SKILLS: 'Skill trees and achievements', AUDIENCE: 'Audience' },
     done: 'Your plan is ready, and the {n} free answers are used up. As a Sponsor you can go on asking in the Sponsor app (charged to your AI credit).',
     gift: 'Become a Sponsor and get 1,000 Kudos, and 5,000 more after business verification',
+    closed: {
+      home: 'The AI consultation is paused at the moment. Write to us and we will help you work out how to use it.',
+      ask: 'Write to us and we will help you find the one that fits.',
+      button: 'Contact us',
+    },
     home: {
       title: 'Tell us about your business; the AI shows you how to use it',
       text: 'The AI asks you a few questions: your industry, what you sell, whether you have a shop, your biggest worry and the result you want. Then it gives you a plan that uses only what {brand} has today.',
