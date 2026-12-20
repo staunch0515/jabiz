@@ -198,6 +198,10 @@ describe('certificates (Q77, F-S5b)', () => {
     render(<App />)
     const page = await screen.findByTestId('certificates')
     await screen.findByTestId('achievements-held-title')
+    // Board ⑦e (v289): the one top bar, 「成就」 in the middle with no icon, nothing at the right.
+    const bar = screen.getByTestId('area-header')
+    expect(within(bar).getByRole('heading', { level: 1 })).toHaveTextContent(/^成就$/)
+    expect(within(bar).getAllByRole('button')).toHaveLength(1)
     const parts = ['certificates-page', 'achievements-near', 'achievements-held-title']
       .map((id) => within(page).getByTestId(id))
     for (let i = 1; i < parts.length; i++) {

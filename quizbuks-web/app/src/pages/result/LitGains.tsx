@@ -59,8 +59,12 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
   const map = graph.data ?? null
   const counts = map ? litCount(map, nodeId) : null
   const chain = chainInGraph(lighting, treeId, nodeId)
-  const opened = map ? litOpenedBy(map, chain.map((node) => node.nodeId)).map((node) => ({ nodeId: node.nodeId,
-    name: pickText(node.name, i18n.language).text })) : []
+  const chainIds = chain.map((node) => node.nodeId)
+  // v289 ③: each opened node hangs from the lit node it names (the last of the chain it names), else the last lit.
+  const opened = map ? litOpenedBy(map, chainIds).map((node) => ({ nodeId: node.nodeId,
+    name: pickText(node.name, i18n.language).text,
+    from: [...chainIds].reverse().find((id) => node.refs.some((ref) => ref.node === id
+      && (ref.tree == null || ref.tree === map.treeId))) ?? null })) : []
   const miniChain = chain.map((node) => ({ nodeId: node.nodeId,
     name: node.nodeId === nodeId ? nodeName : pickText(i18nTextOf(node.nodeName), i18n.language, lighting.original).text }))
   const count = Math.max(1, lighting.chainCount ?? 1)
@@ -73,7 +77,7 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
       <Link to={mapPath(treeId)} className="text-foreground flex flex-col gap-1.5 rounded-md no-underline"
         data-testid="result-lit-link">
         <span className="flex items-baseline justify-between gap-2">
-          <b data-testid="result-lit-count">
+          <b className={official ? 'text-base' : undefined} data-testid="result-lit-count">
             {official && count === 1 ? t('result.litNode', { node: nodeName })
               : depth > 1 ? t('result.litChain', { count, depth }) : t('result.lit', { count })}
           </b>
@@ -85,7 +89,7 @@ export function LitGains({ lighting, slow, gates = [], official }: { lighting: L
         </span>
         {graph.isPending
           ? <Skeleton className="h-24 w-full rounded-lg motion-reduce:animate-none" />
-          : <LitMiniMap lit={miniChain} opened={opened} official={!!official && count === 1} />}
+          : <LitMiniMap lit={miniChain} opened={opened} />}
         {nodeName && !official && (
           <span className="text-qb-reward-foreground text-[12.5px]" data-testid="result-lit-note">
             {after > 0 ? t('result.litNoteChain', { node: nodeName, count: after }) : t('result.litNote', { node: nodeName })}

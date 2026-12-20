@@ -21,8 +21,7 @@ import { APP } from '../messages'
 import { readMyProfile } from '../qb/api'
 import { QB } from '../qb/messages'
 import { SETTINGS_SECTIONS, type MeRow } from './areas'
-import { SettingsIcon } from './icons'
-import { TitleLead } from './PageLead'
+import { TopBar } from './Header'
 import { useSignOut } from './signOut'
 
 /** The query of the account's deletion (the settings' last row, and its page). */
@@ -55,7 +54,8 @@ export function SettingsPage() {
   const quiet = SETTINGS_SECTIONS.filter((section) => section.quiet)
   return (
     <section className="flex flex-col" aria-labelledby="settings-title" data-testid="settings">
-      <TitleLead icon={SettingsIcon} id="settings-title" title={t('set.title')} />
+      {/* Board ⑦e (v289): the one top bar, the page's name without an icon. */}
+      <TopBar id="settings-title" title={t('set.title')} />
       <AccountBlock to={accountPath('profile')} name={profile.data?.displayName || email || ''} email={email ?? undefined}
         avatar={<Avatar className="size-13 text-[22px]" />} />
       <nav aria-label={t('set.title')} data-testid="me-settings" className="flex flex-col">

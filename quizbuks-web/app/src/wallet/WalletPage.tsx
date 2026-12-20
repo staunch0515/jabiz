@@ -3,11 +3,11 @@ import { Button, cn, PageState, SegmentedControl } from '@jabiz/ui'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Banknote, ChevronRight, Gift, Landmark, Ticket, type LucideIcon } from 'lucide-react'
 import { KudosIcon } from '../frame/icons'
-import { useState } from 'react'
+import { TopBar } from '../frame/Header'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadMore } from '../frame/LoadMore'
 import '../frame/messages'
-import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { formatKudos } from '../qb/kudos'
@@ -117,21 +117,31 @@ function PayoutLine({ wallet }: { wallet: TakerWallet }) {
 const empty = (row: KudosRow) =>
   row.rewards === 0 && row.earned === 0 && row.settled === 0 && row.balance === 0 && row.lapsed === 0
 
+/** A method's row: a link to its page, or the same row standing still when there is nothing behind it. */
+function Wrap({ to, testId, label, children }: { to: string | null; testId: string; label: string; children: ReactNode }) {
+  const className = 'text-foreground flex items-center gap-3'
+  return to
+    ? <Link to={to} data-testid={testId} aria-label={label} className={className}>{children}</Link>
+    : <div data-testid={testId} className={className}>{children}</div>
+}
+
 /** A way of being paid: its icon, its name, "获得 320 · 已转出 200 · 在这里 120" (⑯b: "暂无"), to its page. */
 function MethodRow({ row, wallet }: { row: KudosRow; wallet: TakerWallet | undefined }) {
   const { t } = useTranslation(APP)
   const Icon = ICONS[row.method]
   const name = t(`kudosPage.methods.${row.method}`)
+  const none = empty(row)
   return (
-    <li className="border-border flex flex-col gap-2.5 border-b px-4 py-3" data-testid="wallet-method-row">
-      <Link to={kudosPath(row.method)} data-testid={`kudos-${row.method}`} aria-label={t('kudosPage.open', { method: name })}
-        className="text-foreground flex items-center gap-3">
+    <li className="border-border flex flex-col gap-2.5 border-b px-4 py-3" data-testid="wallet-method-row"
+      data-none={none || undefined}>
+      {/* Board ⑯b (v290): a way that has had nothing is not a row to open: no page behind it, no ›. */}
+      <Wrap to={none ? null : kudosPath(row.method)} testId={`kudos-${row.method}`} label={t('kudosPage.open', { method: name })}>
         <span aria-hidden className="bg-qb-reward/15 text-qb-reward-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
           <Icon className="size-5" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-[15px] font-bold">{name}</span>
-          {empty(row)
+          {none
             ? <span className="text-muted-foreground text-[13px]" data-testid={`kudos-${row.method}-none`}>{t('kudosPage.none')}</span>
             : (
               <span className="text-muted-foreground text-[13px]" data-testid={`kudos-${row.method}-figures`}>
@@ -145,8 +155,8 @@ function MethodRow({ row, wallet }: { row: KudosRow; wallet: TakerWallet | undef
               </span>
             )}
         </span>
-        <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
-      </Link>
+        {!none && <ChevronRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />}
+      </Wrap>
       {row.method === 'PLATFORM' && wallet && <PayoutLine wallet={wallet} />}
     </li>
   )
@@ -321,7 +331,8 @@ export function WalletPage() {
   const totals = kudos.data ? totalOf(kudos.data) : null
   return (
     <section className="flex flex-col" aria-labelledby="wallet-title" data-testid="wallet">
-      <div data-testid="wallet-title"><TitleLead icon={KudosIcon} id="wallet-title" title={t('wallet.title')} /></div>
+      {/* Board ⑦e (v289): the one top bar, the drawer's name for the page, nothing at the right. */}
+      <div data-testid="wallet-title"><TopBar id="wallet-title" title={t('frame.drawer.items.kudos')} /></div>
       <div className="flex flex-col gap-2.5 pt-1">
         <PeriodSwitch period={period} onChange={setPeriod} />
       </div>
@@ -352,7 +363,8 @@ export function WalletPage() {
             {wallet.isPending ? (
               <div className="px-4 pt-3" data-testid="wallet-hint-loading"><Bone.Bar width={90} /></div>
             ) : (
-              <p className="text-muted-foreground px-4 pt-3 text-[13px] leading-relaxed" data-testid="wallet-hint"
+              // Board ⑯ (v290): one short sentence at the body's size.
+              <p className="text-foreground/85 px-4 pt-3.5 text-[15px] leading-relaxed" data-testid="wallet-hint"
                 data-open={String(wallet.data?.usable === true)}>
                 {t(wallet.data?.usable === true ? 'kudosPage.hint' : 'kudosPage.hintClosed')}
               </p>

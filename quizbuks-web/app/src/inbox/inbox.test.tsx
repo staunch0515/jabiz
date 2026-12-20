@@ -306,11 +306,11 @@ describe('the inbox', () => {
     // The device's clock is no parameter (review L1).
     expect(queryBodies('qb.app.inbox').at(-1)?.params).not.toHaveProperty('at')
 
-    // Q113d-1: the filters are in a panel the header's button opens.
+    // Board ⑦e (v289): the filters are in a panel that "···" → 搜索通知 opens.
     expect(screen.queryByTestId('inbox-search')).toBeNull()
-    // Q114 M24: the home's filter icon.
-    expect(screen.getByTestId('inbox-filter-icon')).toHaveClass('lucide-x-filter')
-    await user.click(screen.getByTestId('inbox-filter-open'))
+    expect(screen.getByTestId('inbox-more')).toHaveAccessibleName('More: notification settings, search notifications')
+    await user.click(screen.getByTestId('inbox-more'))
+    await user.click(await screen.findByTestId('inbox-filter-open'))
     await user.type(await screen.findByTestId('inbox-search'), 'Kudos{Enter}')
     await waitFor(() => expect(queryBodies('qb.app.inbox').at(-1)).toMatchObject({ params: { q: 'Kudos' } }))
     await user.click(screen.getByTestId('inbox-unread-only'))
@@ -326,8 +326,8 @@ describe('the inbox', () => {
     await waitFor(() => expect(queryBodies('qb.app.inbox').at(-1)?.params).not.toHaveProperty('from'))
     await user.click(screen.getByTestId('inbox-filters-done'))
     await waitFor(() => expect(screen.queryByTestId('inbox-filters')).toBeNull())
-    // A filter chosen: the button says so.
-    expect(screen.getByTestId('inbox-filter-open')).toHaveAttribute('data-active', 'true')
+    // A filter chosen: "···" says so.
+    expect(screen.getByTestId('inbox-more')).toHaveAttribute('data-active', 'true')
 
     await user.click(screen.getByTestId('inbox-read-all'))
     await waitFor(() => expect(processCalls('QB_INBOX_READ_ALL')).toHaveLength(1))
@@ -340,6 +340,7 @@ describe('the inbox', () => {
     const user = userEvent.setup()
     render(<App />)
     // Q113d-1: in the settings' panel, beside the way to the mail's settings.
+    await user.click(await screen.findByTestId('inbox-more'))
     await user.click(await screen.findByTestId('inbox-settings-open'))
     expect(await screen.findByTestId('inbox-mail-settings')).toHaveAttribute('href', expect.stringContaining('/account/mail'))
     const toggle = await screen.findByTestId('inbox-promotions')
@@ -361,8 +362,9 @@ describe('the inbox', () => {
     expect(screen.getByTestId('page-tab-rewards')).toHaveAttribute('aria-current', 'page')
     expect(queryBodies('qb.app.inbox').at(-1)).toMatchObject({ params: { category: 'REWARD' } })
     // No kind to choose there; the button is not "on" for the tab's own kind.
-    expect(screen.getByTestId('inbox-filter-open')).not.toHaveAttribute('data-active')
-    await user.click(screen.getByTestId('inbox-filter-open'))
+    expect(screen.getByTestId('inbox-more')).not.toHaveAttribute('data-active')
+    await user.click(screen.getByTestId('inbox-more'))
+    await user.click(await screen.findByTestId('inbox-filter-open'))
     await screen.findByTestId('inbox-search')
     expect(screen.queryByTestId('inbox-category')).toBeNull()
     await expectAccessible()

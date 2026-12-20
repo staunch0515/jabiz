@@ -63,11 +63,7 @@ export function AreaPageHeader({ tabCounts, tabCountWidths, tabTip, title, descr
                 <>
                   {linkProps.children}
                   {/* Board S15: what waits (领奖 3 · 对话 2) in the alert colour as text, not a bubble. */}
-                  {(badges[tab.key] ?? 0) > 0 && ' '}
-                  {(badges[tab.key] ?? 0) > 0 && (
-                    <span className="text-qb-desk-alert-text font-bold" data-testid={`page-tab-badge-${tab.key}`}
-                      aria-label={t('shell.waiting', { count: badges[tab.key] })}>{countText(badges[tab.key]!)}</span>
-                  )}
+                  {tab.key in badges && <WaitingCount count={badges[tab.key]} tabKey={tab.key} />}
                   {tabCountWidths?.[tab.key] !== undefined ? (
                     <span className="text-muted-foreground inline-flex font-medium"
                       data-testid={tabCounts?.[tab.key] !== undefined ? `page-tab-count-${tab.key}` : undefined}>
@@ -81,6 +77,24 @@ export function AreaPageHeader({ tabCounts, tabCountWidths, tabTip, title, descr
           {withViews && <ViewRow place={place} />}
         </div>
       )} />
+  )
+}
+
+/**
+ * What waits on a tab (board S15), in a place as wide as 「99+」 from the start, whether the count is read yet (`null`),
+ * none (0) or any: the tab's name and the tabs after it do not move when the count comes or changes (2026-12-20,
+ * the same rule as the platform's PageTabs, 17zz65).
+ */
+function WaitingCount({ count, tabKey }: { count: number | null | undefined; tabKey: string }) {
+  const { t } = useTranslation(SPONSOR)
+  return (
+    <span className="text-qb-desk-alert-text inline-grid font-bold" data-slot="tab-waiting">
+      <span aria-hidden className="invisible col-start-1 row-start-1">99+</span>
+      {count != null && count > 0 && (
+        <span className="col-start-1 row-start-1" data-testid={`page-tab-badge-${tabKey}`}
+          aria-label={t('shell.waiting', { count })}>{countText(count)}</span>
+      )}
+    </span>
   )
 }
 

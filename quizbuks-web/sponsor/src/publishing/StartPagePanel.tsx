@@ -16,7 +16,7 @@ import { formatKudos } from '../qb/kudos'
 import { pickText } from '../qb/legal'
 import { QBVIEW } from '../qb/view/messages'
 import { prizeOf } from '../qb/view/prize'
-import { timeLeft } from '../qb/view/startPage'
+import { openTime, openTimeText } from '../qb/view/openTime'
 import type { Publication } from './api'
 import { useEditorLanguage } from '../editor/EditorLanguage'
 import { useGain } from './viewSummaries'
@@ -88,7 +88,9 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   const headline = page.data?.status === 'PUBLISHED' ? page.data.headline.trim() : ''
   // P25 (board S12): the series in place of the headline (「云岭茶舍 · 一叶一山」), its issue after the name.
   const author = [company, (hasIssue(p) ? p.series.trim() : '') || headline].filter(Boolean).join(' · ')
-  const left = p.endAt ? timeLeft(p.endAt, openedAt) : null
+  // Board ⑦e: the taker's start page's sentence (长期开放 / 还剩 N 天 M 小时 / 截止 M月D日), from the same formatter.
+  const open = openTime(p.endAt, openedAt)
+  const left = open ? { soon: open.form === 'left' && open.soon, said: openTimeText(open, i18n.language) } : null
   const passed = draft ? 0 : overview.data?.passed
 
   // 「古树普洱试饮装 1 份 · 值 100 学分」: the prize named one at a time (as S12's 奖励 line), the Kudos alone, or cash.
@@ -136,7 +138,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
               // wraps as it will with any font (2026-12-20: in CI's fonts it came on two lines and all under it moved).
               <p className="relative text-xs font-bold" aria-hidden data-testid="start-page-panel-time-loading">
                 <span className="invisible">
-                  {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
+                  {[...(left ? [tv(left.said.key, left.said.values)] : []),
                     tv('passed', { count: 0 })].join(' · ')}
                 </span>
                 <span className="absolute inset-0 flex h-4 items-center"><Skeleton className="h-3 w-32 max-w-full" /></span>
@@ -146,7 +148,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
               // read, 「— 人合格」 rather than a grey bar for good.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}
                 data-testid="start-page-panel-time">
-                {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
+                {[...(left ? [tv(left.said.key, left.said.values)] : []),
                   passed === undefined ? t('publishing.startPanel.answeredUnknown')
                     : tv('passed', { count: passed })].join(' · ')}
               </p>
