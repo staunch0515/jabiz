@@ -27,9 +27,16 @@ export function PlacementField({ value, onChange, disabled }: {
               className={cn('flex cursor-pointer items-start gap-3 px-4 py-3.5',
                 i > 0 && 'border-t', chosen ? 'bg-primary/10' : 'hover:bg-accent',
                 disabled && 'cursor-not-allowed opacity-60')}>
+              {/* The radio itself is for the keyboard and screen readers; the dot is drawn (the board's), and the
+                  whole row is what one taps. */}
               <input type="radio" name={`${id}-placement`} value={placement} checked={chosen} disabled={disabled}
-                aria-describedby={`${id}-${placement}-hint`} className="accent-primary size-6 shrink-0"
+                aria-describedby={`${id}-${placement}-hint`} className="peer sr-only"
                 onChange={() => onChange(placement)} />
+              <span aria-hidden className={cn('peer-focus-visible:ring-ring mt-0.5 flex size-5 shrink-0 items-center',
+                'justify-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2',
+                chosen ? 'border-primary' : 'border-muted-foreground')}>
+                <span className={cn('size-2.5 rounded-full', chosen ? 'bg-primary' : 'bg-transparent')} />
+              </span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="font-bold">{t(`publishing.audience.places.${placement}`)}</span>
                 <span id={`${id}-${placement}-hint`} className="text-muted-foreground text-sm leading-relaxed">

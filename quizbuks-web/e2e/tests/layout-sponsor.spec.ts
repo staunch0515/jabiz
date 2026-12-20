@@ -191,7 +191,7 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
           await page.getByTestId(`publication-placement-${placement}`).click()
           await settled(page)
         }, { ...options, changing: ['[data-testid=placement-count]', '[data-testid^=publication-placement-]',
-          '[data-testid=publication-saved-at]'] })
+          '[data-testid=publication-saved-at]', '[data-testid=publication-saved-at] ~ span'] })
       }
     })
   })

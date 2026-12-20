@@ -1271,10 +1271,17 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   }
 
   const status = publicationId && (
-    <span className={cn('bg-muted inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold',
-      blocked ? 'text-warning' : 'text-muted-foreground')} role="status" data-testid="publication-saved-at">
-      {save.isPending ? t('publishing.wizard.autosaving') : blocked ? t('publishing.wizard.notSaved')
-        : dirty ? t('publishing.wizard.autosaving') : t('publishing.wizard.autosaved')}
+    // The wording shown and, hidden in the same grid cell, the others: the pill is as wide as its longest and never
+    // resizes as the draft saves (S11q's switch made it visible; the rule of 需求方 2026-12-19).
+    <span className={cn('bg-muted inline-grid h-6 items-center rounded-full px-2.5 text-xs font-semibold',
+      blocked ? 'text-warning' : 'text-muted-foreground')}>
+      <span className="[grid-area:1/1]" role="status" data-testid="publication-saved-at">
+        {save.isPending ? t('publishing.wizard.autosaving') : blocked ? t('publishing.wizard.notSaved')
+          : dirty ? t('publishing.wizard.autosaving') : t('publishing.wizard.autosaved')}
+      </span>
+      {(['autosaved', 'autosaving', 'notSaved'] as const).map((key) => (
+        <span key={key} aria-hidden className="invisible [grid-area:1/1]">{t(`publishing.wizard.${key}`)}</span>
+      ))}
     </span>
   )
   // 「提交审核」: with something still to do, it opens the check, which lists it; otherwise it asks, then submits.
