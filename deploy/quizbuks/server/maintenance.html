@@ -65,6 +65,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
+/* As wide whether the page scrolls or not (classic scrollbars keep their place; 2026-12-20). */
+html { scrollbar-gutter: stable; }
 body {
   min-height: 100vh; display: flex; flex-direction: column; color: var(--fg); line-height: 1.65;
   background: radial-gradient(1200px 600px at 85% -10%, var(--sky), transparent 70%),

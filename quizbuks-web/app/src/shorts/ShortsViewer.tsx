@@ -423,7 +423,7 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
           it shrinks with the pages to show the home. */}
       <div aria-hidden className="fixed inset-0 z-40 overflow-hidden bg-black" style={sheetStyle} data-testid="shorts-backdrop" />
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={title ?? t('shorts.title')} tabIndex={-1}
-        className="fixed inset-0 z-50 text-white outline-none" data-testid="shorts-viewer" onWheel={wheel}>
+        className="fixed inset-0 z-50 text-white outline-none" data-edge-to-edge data-testid="shorts-viewer" onWheel={wheel}>
         <h2 className="sr-only">{title ?? t('shorts.title')}</h2>
         <span className="sr-only" aria-live="polite" data-testid="shorts-position">
           {t('shorts.position', { n: index + 1, total: cards.length })}
