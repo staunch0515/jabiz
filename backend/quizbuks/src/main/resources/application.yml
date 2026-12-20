@@ -101,9 +101,11 @@ jabiz:
       # B11: the business site's visitors (decision D100: per address and per instance, required). Answers cost the
       # platform money: twenty an hour from an address is four rounds of five; the day's total of all visitors is the
       # controlled qb.ai.consult.visitor-daily. Reading is the drawer's while the AI answers (every 2.5 s, a few
-      # minutes), and on opening it.
+      # minutes), on opening it, and once on every page of the site (whether the launcher shows). The end-to-end run
+      # raises it (QB_AI_CONSULT_VISITOR_READ_PER_ADDRESS, quizbuks-web/e2e/app.env): its hundreds of tests load the
+      # site's pages from one address and went over 1,800 an hour (2026-12-21).
       "[QB_AI_CONSULT_VISITOR_ASK]": { per-address: 20, per-instance: 2000, period: 1h }
-      "[QB_AI_CONSULT_VISITOR_READ]": { per-address: 1800, per-instance: 60000, period: 1h }
+      "[QB_AI_CONSULT_VISITOR_READ]": { per-address: "${QB_AI_CONSULT_VISITOR_READ_PER_ADDRESS:1800}", per-instance: 60000, period: 1h }
       "[QB_AI_SKILL_TRANSLATE_QUOTE]": { per-user: 300, period: 1h }
       # #707 review M1: the AI credit's standing, read once on entering the home (only with the fee on and low-amount set)
       # and by the AI credit page.
