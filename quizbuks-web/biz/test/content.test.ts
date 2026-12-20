@@ -314,6 +314,12 @@ describe('the rules of B0', () => {
     }
   })
 
+  it('shows the AI launcher at once, never half-faded (axe read white on pale green mid-fade, 2026-12-20)', () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
+    expect(css).toContain('html.ai-yield .ai-launch { visibility: hidden; }')
+    expect(css).not.toMatch(/\.ai-launch[^{]*\{[^}]*transition:[^}]*opacity/)
+  })
+
   it('changes only colours on hover: no movement, scaling or deeper shadow', () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
     const hovers = [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)]

@@ -1136,10 +1136,33 @@ function initConsult(win, doc, store, language) {
    * footer leaves room for it at the bottom of a page; anywhere else, while a link, button or field is in the
    * launcher's corner, the launcher steps aside (`ai-yield`: hidden, no layout change, it is fixed) and comes back
    * once the corner is clear. An IntersectionObserver whose root is the launcher's box (the viewport less margins)
-   * watches every such element outside the consultation; it is rebuilt when the window changes size.
+   * watches every such element outside the consultation; it is rebuilt when the window changes size. Its callbacks come
+   * after the frame is drawn, so on a scroll the corner is also measured in the same frame (an animation frame, before
+   * the drawing): the launcher is never drawn over a link that has just scrolled into its corner (CI 2026-12-20, the
+   * cases CTA under it at 1280 right after a scroll).
    */
   const INTERACTIVE = 'a[href], button, input, select, textarea, summary, [role="button"], [tabindex]'
   let corner = null
+  let watched = []
+  /** Whether any watched link, button or field is in the launcher's corner now (a measurement, not the observer's). */
+  function cornerBusy() {
+    const box = launch.getBoundingClientRect()
+    const gap = 8
+    if (!box.width && !box.height) return false
+    return watched.some((node) => {
+      const r = node.getBoundingClientRect()
+      return r.width > 0 && r.height > 0 && r.right > box.left - gap && r.left < box.right + gap &&
+        r.bottom > box.top - gap && r.top < box.bottom + gap
+    })
+  }
+  let measuring = 0
+  win.addEventListener('scroll', () => {
+    if (!corner || measuring) return
+    measuring = win.requestAnimationFrame(() => {
+      measuring = 0
+      doc.documentElement.classList.toggle('ai-yield', cornerBusy())
+    })
+  }, { passive: true })
   function keepCornerClear() {
     const root = doc.documentElement
     if (typeof win.IntersectionObserver !== 'function') { root.classList.remove('ai-yield'); return }
@@ -1159,6 +1182,7 @@ function initConsult(win, doc, store, language) {
       root.classList.toggle('ai-yield', under.size > 0)
     }, { rootMargin: `${-top}px ${-right}px ${-bottom}px ${-left}px` })
     const targets = [...doc.querySelectorAll(INTERACTIVE)].filter((node) => !slot.contains(node))
+    watched = targets
     for (const node of targets) corner.observe(node)
     if (!targets.length) root.classList.remove('ai-yield')
   }
