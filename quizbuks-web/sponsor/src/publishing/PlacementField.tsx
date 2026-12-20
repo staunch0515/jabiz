@@ -28,7 +28,7 @@ export function PlacementField({ value, onChange, disabled }: {
                 i > 0 && 'border-t', chosen ? 'bg-primary/10' : 'hover:bg-accent',
                 disabled && 'cursor-not-allowed opacity-60')}>
               <input type="radio" name={`${id}-placement`} value={placement} checked={chosen} disabled={disabled}
-                aria-describedby={`${id}-${placement}-hint`} className="accent-primary mt-1 size-4 shrink-0"
+                aria-describedby={`${id}-${placement}-hint`} className="accent-primary size-6 shrink-0"
                 onChange={() => onChange(placement)} />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="font-bold">{t(`publishing.audience.places.${placement}`)}</span>

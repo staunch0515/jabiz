@@ -1,6 +1,6 @@
 import { completeQuiz, query } from './content'
-import { approvedSponsor, decideReview, livePublication, publicationOf, saveAndCheck } from './publishing'
-import { taker } from './play'
+import { decideReview, livePublication, publicationOf, saveAndCheck } from './publishing'
+import { fundedSponsor, searchHome, taker, untilLive } from './play'
 import { expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 
 /**
@@ -15,7 +15,7 @@ test.beforeEach(async ({ request }) => {
 
 test('a publication only by QR code or link is not on the home but starts from its link', async ({ page, request }) => {
   test.setTimeout(300_000)
-  const sponsor = await approvedSponsor(request, 'Lin')
+  const sponsor = await fundedSponsor(request)
   const quiz = await completeQuiz(request, sponsor.token, { questions: 2 })
   const base = unique('Leaf ')
   const listed = await livePublication(request, sponsor.token, quiz.quizId, `${base} home`)
@@ -71,8 +71,9 @@ test('a publication only by QR code or link is not on the home but starts from i
   const me = await taker(request, 'Lux')
   await signIn(page, '/taker/', me.email)
   await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/taker/?q=${encodeURIComponent(base)}`)
-  await expect(page.locator(`[data-testid="feed-card"][data-publication="${listed}"]`)).toBeVisible({ timeout: 30_000 })
+  for (const id of [listed, linkOnly]) await untilLive(request, me.token, id)
+  await searchHome(page, base)
+  await expect(page.locator(`[data-testid="feed-card"][data-publication="${listed}"]`)).toBeVisible()
   await expect(page.locator(`[data-testid="feed-card"][data-publication="${linkOnly}"]`)).toHaveCount(0)
   await page.goto(`/taker/p/${linkOnly}`)
   await page.getByTestId('detail-start').click()
