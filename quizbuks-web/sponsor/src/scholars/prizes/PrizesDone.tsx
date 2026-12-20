@@ -1,4 +1,4 @@
-import { Button, Input, Label } from '@jabiz/ui'
+import { Button, Input, Label, Skeleton } from '@jabiz/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
@@ -13,7 +13,7 @@ import { useShellState } from '../../shell/context'
 import { byTime, PRIZES_DONE_QUERY, readPrizesDone, readProvidedDone, startOfToday, type DoneRow } from './api'
 import { shortDate } from '../../rows/RowList'
 import { prizeText, whenText } from './format'
-import { POLL_EVERY, RowsPlaceholder } from './PrizeQueue'
+import { PlaceholderLine, POLL_EVERY, RowsPlaceholder } from './PrizeQueue'
 import { PRIZES_IDS } from './ids'
 import './messages'
 
@@ -92,9 +92,15 @@ export function DoneToday({ handledBy }: { handledBy?: string }) {
     <section aria-labelledby="prizes-done-title" className="mt-2 flex flex-col gap-3" data-testid={PRIZES_IDS.done}>
       <div className="flex items-baseline gap-2.5">
         <h2 id="prizes-done-title" className="text-lg font-bold">{t('prizes.done.title')}</h2>
-        {done.data && (
+        {/* Grey while the count is read, in its place beside the title (2026-12-20: it appeared). */}
+        {done.data ? (
           <span className="text-muted-foreground text-sm" data-testid="prizes-done-count">
             {t('prizes.done.count', { count: done.data.total.toLocaleString(i18n.language) })}
+          </span>
+        ) : done.isPending && (
+          <span className="relative text-sm" aria-hidden data-testid="prizes-done-count">
+            <span className="invisible">{t('prizes.done.count', { count: (0).toLocaleString(i18n.language) })}</span>
+            <span className="absolute inset-0 flex items-center"><Skeleton className="h-3.5 w-full" /></span>
           </span>
         )}
       </div>
@@ -103,9 +109,10 @@ export function DoneToday({ handledBy }: { handledBy?: string }) {
           <span className="text-muted-foreground flex-1">{problemText(done.error)}</span>
           <Button variant="outline" className="rounded-full" onClick={() => void done.refetch()}>{t('prizes.retry')}</Button>
         </div>
-      ) : done.isPending ? <RowsPlaceholder rows={2} /> : (
+      ) : (
+        // The card and its link are there from the start; a grey line where its rows come (2026-12-20).
         <div className={CARD}>
-          {done.data.items.length === 0 ? (
+          {done.isPending ? <PlaceholderLine /> : done.data.items.length === 0 ? (
             <p className="text-muted-foreground px-5 py-4" data-testid="prizes-done-none">{t('prizes.done.none')}</p>
           ) : (
             <ul className={'divide-border flex flex-col divide-y'}>

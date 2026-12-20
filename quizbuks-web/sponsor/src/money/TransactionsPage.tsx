@@ -263,7 +263,8 @@ function Sums({ month, summary, failed }: { month: string; summary: LedgerSummar
         <div key={item.key} className="bg-card flex flex-col gap-0.5 rounded-[14px] border px-4 py-3.5"
           data-testid={`ledger-sum-${item.key}`}>
           <dt className="text-muted-foreground text-sm">{t(`money.ledger.sums.${item.key}`, { month })}</dt>
-          <dd className="text-[22px] font-extrabold">
+          {/* One line of the figure's own size while it is read (2026-12-20: each card grew 9 px when it came). */}
+          <dd className="flex min-h-[1lh] items-center text-[22px] font-extrabold">
             {item.value ?? (failed ? '—' : <Skeleton className="h-6 w-24" aria-hidden />)}
           </dd>
         </div>

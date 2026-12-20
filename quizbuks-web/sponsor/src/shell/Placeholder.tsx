@@ -36,9 +36,11 @@ export function Loading({ children, note, className, 'data-testid': testId = 'pl
   const { t } = useTranslation(QB)
   const shown = useShownAfterDelay()
   return (
+    // The shapes take their place from the start, unseen for the first 0.3 s (2026-12-20: what comes under or instead
+    // of a placeholder never moves when it shows).
     <div role="status" aria-busy="true" aria-label={t('loading')} data-testid={testId}
-      data-shown={shown ? 'true' : 'false'} className={cn('flex flex-col gap-4', className)}>
-      {shown && children}
+      data-shown={shown ? 'true' : 'false'} className={cn('flex flex-col gap-4', !shown && 'invisible', className)}>
+      {children}
       {shown && note && <p className="text-muted-foreground text-sm" data-testid={`${testId}-note`}>{note}</p>}
     </div>
   )

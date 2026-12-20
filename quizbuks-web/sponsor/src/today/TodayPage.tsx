@@ -85,9 +85,11 @@ function Card({ children, testId }: { children: ReactNode; testId?: string }) {
 }
 
 /** The grey placeholder of rows: a longer line and a shorter one under it (board D1c). */
-function RowsPlaceholder({ widths }: { widths: readonly [string, string][] }) {
+function RowsPlaceholder({ widths, testId }: { widths: readonly [string, string][]
+  /** The test id of the card of rows it stands for: the same card, first in grey, then with its rows. */
+  testId: string }) {
   return (
-    <Card>
+    <Card testId={testId}>
       {widths.map(([first, second], i) => (
         <div key={i} className="flex flex-col gap-2 px-[18px] py-4">
           <Skeleton className="h-[15px]" style={{ width: first }} />
@@ -170,6 +172,8 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
   const name = sponsor.data?.company || sponsor.data?.contactName || ''
   const line = fresh ? t('today.head.welcome', { date })
     : totals ? t('today.head.week', { date, starts: n(totals.starts), passes: n(totals.passes) }) : date
+  const week = t('today.head.week', { date, starts: n(0), passes: n(0) })
+  const waiting = !fresh && (trend.isLoading || sponsor.isPending) && week.startsWith(date) ? week.slice(date.length) : null
   return (
     <div className="flex items-center gap-3.5" data-testid="today-head">
       <Avatar className="size-[52px]">
@@ -184,7 +188,10 @@ function TodayHead({ now, fresh }: { now: Date; fresh: boolean }) {
           {/* A Sponsor not yet named (onboarding) still has a heading: an empty one is hidden and says nothing. */}
           {name || t('shell.areas.home')}
         </h1>
-        <span className="text-muted-foreground text-sm" data-testid="today-head-line">{line}</span>
+        <span className="text-muted-foreground text-sm" data-testid="today-head-line">{line}{waiting && (
+          // The week's figures take their place unseen until read (2026-12-20: at 390 the line wrapped when they came
+          // and everything under it moved down).
+          <span className="invisible" aria-hidden>{waiting}</span>)}</span>
       </div>
     </div>
   )
@@ -198,13 +205,13 @@ function TodoBlock({ todo, now, loading }: { todo: TodoState; now: Date; loading
     <Block title={t('today.todo.title')} note={count > 0 && !loading ? countNote(t('today.todo.titleCount', { count }),
       t('today.todo.title')) : undefined} testId="todo"
       loading={loading} failed={todo.failed} onRetry={todo.retry} failedText={t('today.todo.failed')}
-      placeholder={<RowsPlaceholder widths={[['60%', '40%'], ['52%', '36%']]} />}>
+      placeholder={<RowsPlaceholder testId="todo-rows" widths={[['60%', '40%'], ['52%', '36%']]} />}>
       {count === 0 ? (
         <p className="bg-card text-muted-foreground rounded-2xl border px-[18px] py-4" data-testid="todo-empty">
           {t('today.todo.empty')}
         </p>
       ) : (
-        <Card>
+        <Card testId="todo-rows">
           {todo.items.map((item) => <TodoRow key={item.key} item={item} todo={todo} now={now} />)}
         </Card>
       )}
@@ -284,9 +291,9 @@ function LiveBlock({ now, rows, loading, failed, onRetry, today }: {
     .filter((key) => today[key] > 0).map((key) => t(`today.live.rest.${key}`, { count: n(today[key]) })) : []
   return (
     <Block title={t('today.live.title')} testId="today-live" loading={loading} failed={failed} onRetry={onRetry}
-      failedText={t('today.live.failed')} placeholder={<RowsPlaceholder widths={[['45%', '70%'], ['40%', '64%']]} />}>
+      failedText={t('today.live.failed')} placeholder={<RowsPlaceholder testId="today-live-rows" widths={[['45%', '70%'], ['40%', '64%']]} />}>
       {rows && rows.length > 0 ? (
-        <Card>
+        <Card testId="today-live-rows">
           {rows.map((row) => <LiveRow key={row.publicationId} row={row} now={now} />)}
         </Card>
       ) : (
@@ -364,7 +371,12 @@ function MoneyBlock({ wallet, loading, failed, onRetry }: {
   return (
     <Block title={t('today.money.title')} testId="today-money" loading={loading} failed={failed} onRetry={onRetry}
       failedText={t('today.money.failed')}
-      placeholder={<div className="bg-card rounded-2xl border px-[18px] py-4"><Skeleton className="h-3.5 w-[58%]" /></div>}>
+      // The line's own height: one line of 14 px text between the same paddings (2026-12-20: it grew 3 px).
+      placeholder={(
+        <div className="bg-card rounded-2xl border px-[18px] py-3.5 text-sm" data-testid="today-money-placeholder">
+          <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-[58%]" /></span>
+        </div>
+      )}>
       {wallet && (
         <RowLink to={MONEY_PATH} data-testid="today-money-line"
           className="bg-card hover:bg-accent/40 focus-visible:ring-ring flex flex-wrap items-center gap-x-7 gap-y-1 rounded-2xl border px-[18px] py-3.5 text-sm outline-none focus-visible:ring-2">

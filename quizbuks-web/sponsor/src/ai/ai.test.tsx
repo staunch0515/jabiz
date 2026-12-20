@@ -338,7 +338,9 @@ describe('the dashboard\'s AI usage', () => {
   it('shows the month\'s tokens, requests and what is left', async () => {
     server()
     wrap(<AiUsageMetric zone="Asia/Tokyo" />)
-    const metric = await screen.findByTestId('metric-ai')
+    // The card is there in grey while it is read (2026-12-20); its figures come in it.
+    await screen.findByTestId('metric-ai-detail')
+    const metric = screen.getByTestId('metric-ai')
     expect(metric).toHaveTextContent('15,400 tokens')
     expect(screen.getByTestId('metric-ai-detail')).toHaveTextContent('12,000 in, 3,400 out · 3 requests')
     expect(metric).toHaveTextContent('1,984,600 left until')
@@ -348,7 +350,7 @@ describe('the dashboard\'s AI usage', () => {
   it('says when AI is off', async () => {
     server({ usage: { ...USAGE, enabled: false } })
     wrap(<AiUsageMetric zone="Asia/Tokyo" />)
-    expect(await screen.findByTestId('metric-ai')).toHaveTextContent('AI questions are off')
+    await waitFor(() => expect(screen.getByTestId('metric-ai')).toHaveTextContent('AI questions are off'))
   })
 })
 

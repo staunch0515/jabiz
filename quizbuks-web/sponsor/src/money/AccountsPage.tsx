@@ -84,13 +84,24 @@ export function AccountsPage({ focusBills = false }: { focusBills?: boolean }) {
   )
 }
 
+/**
+ * An account card in grey: the same frame, lines and buttons' row as `AccountCard` with three lines (the most a card
+ * has, and the row's cards are as tall as the tallest), so the cards come in their places (2026-12-20: the grey ones
+ * were half as tall and everything under them moved down).
+ */
 function CardPlaceholder() {
+  const line = (width: string) => <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5" style={{ width }} /></span>
   return (
-    <div className="bg-card flex flex-col gap-3 rounded-2xl border p-5" aria-hidden>
-      <Skeleton className="h-4 w-1/3" />
-      <Skeleton className="h-3.5 w-5/6" />
-      <Skeleton className="h-8 w-1/2" />
-      <Skeleton className="h-3.5 w-2/3" />
+    <div className="bg-card flex flex-col gap-2.5 rounded-2xl border p-5" aria-hidden data-testid="money-card-placeholder">
+      <p className="text-[17px] font-extrabold">{line('35%')}</p>
+      <p className="text-[30px] leading-tight font-extrabold">
+        <span className="flex h-[1lh] items-center"><Skeleton className="h-8 w-1/2" /></span>
+      </p>
+      <div className="flex flex-col gap-1.5 text-sm">{line('85%')}{line('85%')}{line('85%')}</div>
+      <div className="mt-auto flex flex-wrap gap-2 pt-1.5">
+        <Skeleton className="h-[38px] w-16 rounded-full" />
+        <Skeleton className="h-[38px] w-24 rounded-full" />
+      </div>
     </div>
   )
 }

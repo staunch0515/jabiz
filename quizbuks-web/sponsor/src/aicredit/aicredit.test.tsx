@@ -114,7 +114,9 @@ afterEach(() => {
 async function open() {
   window.history.replaceState(null, '', '/money/ai')
   render(<App />)
-  return await screen.findByTestId('ai-credit-glance')
+  // The glance is there in grey from the start (2026-12-20); it is read once it is no longer busy.
+  await waitFor(() => expect(screen.getByTestId('ai-credit-glance')).not.toHaveAttribute('aria-busy'))
+  return screen.getByTestId('ai-credit-glance')
 }
 
 describe('the AI credit page (F-M9 b1)', () => {

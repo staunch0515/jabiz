@@ -50,6 +50,7 @@ import {
   type QuizLink,
 } from './api'
 import './placementMessages'
+import { StableLabel } from '../StableLabel'
 import { InfoTip, WithTip } from '../infotip/InfoTip'
 
 /** F-C1c: the products' page (S1: under the Sponsor's name). */
@@ -221,7 +222,8 @@ export function ProductsPage({ adding = false }: { adding?: boolean } = {}) {
         <div className="bg-card flex min-w-0 flex-col overflow-hidden rounded-2xl border">
           <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
             <span className="font-medium" data-testid="products-count">
-              {countText ?? <Skeleton className="h-4 w-24" />}
+              {/* As wide as a full list's count from the start, so the ⓘ after it stays (2026-12-20). */}
+              <StableLabel start shown={countText} others={[t('products.board.count', { count: 12, max: 12 })]} />
             </span>
             {/* S0i: how the order works, behind an ⓘ after the list's count, named by it (「说明：3 件 · 至多 12 件」). */}
             <InfoTip label={countText ?? t('products.board.list')} testId="products-drag-note">{t('products.board.dragNote')}</InfoTip>

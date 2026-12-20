@@ -110,10 +110,14 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   return (
     <figure className={['flex flex-col items-center gap-3', className].filter(Boolean).join(' ')}
       data-testid="start-page-panel">
-      <figcaption className="text-muted-foreground text-sm" data-testid="start-page-panel-label">
+      {/* The whole width and a line of its text, grey or not (2026-12-20: the grey bar was 4 px shorter and narrower,
+          and the phone under it moved when the language came). */}
+      <figcaption className="text-muted-foreground w-full text-center text-sm" data-testid="start-page-panel-label">
         {languageKnown ? t('publishing.startPanel.label', { language: languageName })
-          : <Skeleton role="status" aria-label={t('publishing.sectionLine.reading')} className="h-4 w-48"
-            data-testid="start-page-panel-label-loading" />}
+          : <span className="flex h-[1lh] items-center justify-center">
+            <Skeleton role="status" aria-label={t('publishing.sectionLine.reading')} className="h-3.5 w-48"
+              data-testid="start-page-panel-label-loading" />
+          </span>}
       </figcaption>
       <div className="bg-qb-device-frame w-full max-w-[280px] rounded-[1.875rem] p-2">
         <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>

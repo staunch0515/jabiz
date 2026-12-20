@@ -232,7 +232,15 @@ function Staff() {
   const names = members.map((m) => m.displayName ?? t('prizes.staff.unnamed')).join(t('prizes.staff.separator'))
   return (
     <AsideCard title={t('prizes.staff.title')} testId={PRIZES_IDS.staff}>
-      {staff.isPending ? <Skeleton className="h-3.5 w-[80%]" /> : (
+      {/* Two lines of the sentence's own size while it is read: it takes two in this column (2026-12-20: the link
+          under it moved down 31 px when it came). */}
+      {staff.isPending ? (
+        // The usual line (nobody yet) unseen, holding its height in every language, a grey bar over it.
+        <p className="relative text-sm leading-relaxed" aria-hidden data-testid="counter-staff-line">
+          <span className="invisible">{t('prizes.staff.none')}</span>
+          <span className="absolute inset-x-0 top-0 flex h-[1lh] items-center"><Skeleton className="h-3.5 w-[85%]" /></span>
+        </p>
+      ) : (
         <p className="text-sm leading-relaxed" data-testid="counter-staff-line">
           {members.length === 0 ? t('prizes.staff.none')
             : t(members.length === 1 ? 'prizes.staff.one' : 'prizes.staff.some',
@@ -256,8 +264,14 @@ function Stock() {
   const n = (value: number) => value.toLocaleString(i18n.language)
   return (
     <AsideCard title={t('prizes.stock.title')} testId={PRIZES_IDS.stock}>
-      {stock.isPending ? <Skeleton className="h-3.5 w-[70%]" /> : (stock.data ?? []).length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('prizes.stock.none')}</p>
+      {/* A line of the text's own height while it is read (2026-12-20: the card grew 6 px when it came). */}
+      {stock.isPending ? (
+        <p className="relative text-sm" aria-hidden data-testid="counter-stock-none">
+          <span className="invisible">{t('prizes.stock.none')}</span>
+          <span className="absolute inset-x-0 top-0 flex h-[1lh] items-center"><Skeleton className="h-3.5 w-[70%]" /></span>
+        </p>
+      ) : (stock.data ?? []).length === 0 ? (
+        <p className="text-muted-foreground text-sm" data-testid="counter-stock-none">{t('prizes.stock.none')}</p>
       ) : (
         <ul className="flex flex-col gap-1.5 text-sm">
           {stock.data!.map((row) => (

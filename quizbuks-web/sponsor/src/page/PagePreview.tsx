@@ -1,3 +1,4 @@
+import { Skeleton } from '@jabiz/ui'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +34,8 @@ export interface PagePreviewValues {
   domain: string | null
   headline: string
   intro: string
-  challenges: readonly PreviewChallenge[]
+  /** `null` while they are read: a grey line where 「还没有挑战」 would be, which the challenges grow from. */
+  challenges: readonly PreviewChallenge[] | null
   products: readonly PreviewProduct[]
 }
 
@@ -95,9 +97,13 @@ export function PagePreview({ values, language }: { values: PagePreviewValues; l
               <p className="text-muted-foreground text-sm" data-testid="s33-preview-headline">{values.headline}</p>
             )}
           </div>
-          <div className="flex flex-col gap-2 px-4 pt-4">
+          <div className="flex flex-col gap-2 px-4 pt-4" data-testid="s33-preview-challenges">
             <p className="text-xs font-bold">{t('s33.preview.challenges')}</p>
-            {values.challenges.length === 0
+            {values.challenges === null
+              ? <p className="text-xs" aria-hidden data-testid="s33-preview-challenges-placeholder">
+                <span className="flex h-[1lh] items-center"><Skeleton className="h-3 w-1/2" /></span>
+              </p>
+              : values.challenges.length === 0
               ? <p className="text-muted-foreground text-xs">{t('s33.preview.noChallenges')}</p>
               : values.challenges.slice(0, 3).map((c) => (
                 <div key={c.publicationId} className="bg-muted rounded-lg px-3 py-2" data-testid="s33-preview-challenge">

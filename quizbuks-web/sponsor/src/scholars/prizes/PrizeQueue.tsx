@@ -70,7 +70,7 @@ function Filters({ current }: { current: PrizesFilter }) {
     staleTime: 30_000, refetchInterval: POLL_EVERY, refetchIntervalInBackground: false })
   const count = (key: PrizesFilter) => {
     const data = counts.data
-    if (!data || (benefits && provided.isPending)) return '…'
+    if (!data || (benefits && provided.isPending)) return null
     return String(key === 'waiting' ? data.waiting + (benefits ? provided.data ?? 0 : 0) : key === 'cash' ? data.cash : key === 'digital' ? data.digital
       : data.disputes)
   }
@@ -85,26 +85,50 @@ function Filters({ current }: { current: PrizesFilter }) {
           className: cn('focus-visible:ring-ring flex h-9 items-center rounded-full border px-3.5 text-sm font-bold',
             'outline-none focus-visible:ring-2',
             on ? 'bg-foreground text-background border-foreground' : 'bg-card text-foreground hover:bg-accent/40'),
-          children: t(`prizes.filters.${key}`, { count: count(key) }),
+          children: <FilterLabel text={t(`prizes.filters.${key}`, { count: COUNT_MARK })} count={count(key)} />,
         })
       })}
     </nav>
   )
 }
 
-/** The grey placeholder of the rows (boards ⑦c, ⑦d). */
-export function RowsPlaceholder({ rows = 3 }: { rows?: number }) {
+/** Where the number goes in a filter's label (the messages put it by the language's order). */
+const COUNT_MARK = '\u2063#\u2063'
+
+/**
+ * A filter's label with its number in a slot of its own, two digits wide from the start: a grey bar while it is read
+ * (2026-12-20: 「…」 gave way to 「0」 and every filter after it moved).
+ */
+function FilterLabel({ text, count }: { text: string; count: string | null }) {
+  const [before, after = ''] = text.split(COUNT_MARK)
   return (
-    <div className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-xl border" aria-hidden>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 px-5 py-4">
-          <Skeleton className="size-10 shrink-0 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-[55%]" />
-            <Skeleton className="h-3 w-[40%]" />
-          </div>
-        </div>
-      ))}
+    <>
+      {before}
+      <span className="inline-flex h-5 min-w-[2ch] items-center justify-center tabular-nums">
+        {count ?? <Skeleton aria-hidden className="h-3 w-[2ch]" />}
+      </span>
+      {after}
+    </>
+  )
+}
+
+/** The grey placeholder of the rows (boards ⑦c, ⑦d). */
+export function RowsPlaceholder({ rows = 1 }: { rows?: number }) {
+  // A line each, as tall as the "none" line in the same card (2026-12-20: three grey rows gave way to one line and
+  // everything under them rose); rows that come grow the card downwards.
+  return (
+    <div className="bg-card divide-border flex flex-col divide-y overflow-hidden rounded-xl border" aria-hidden
+      data-testid="rows-placeholder">
+      {Array.from({ length: rows }, (_, i) => <PlaceholderLine key={i} />)}
+    </div>
+  )
+}
+
+/** One grey line between the rows' paddings, the height of a line of the card's text. */
+export function PlaceholderLine() {
+  return (
+    <div className="px-5 py-4" data-testid="row-placeholder">
+      <span className="flex h-6 items-center"><Skeleton className="h-4 w-[55%]" /></span>
     </div>
   )
 }

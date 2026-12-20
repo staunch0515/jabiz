@@ -14,6 +14,7 @@ import {
   Input,
   Label,
   PageState,
+  Skeleton,
   type ColumnDef,
   type PaginationState,
 } from '@jabiz/ui'
@@ -267,8 +268,31 @@ export function ReturnDialog({ open, onOpenChange, standing }: {
 }
 
 /** The glance: what is available, left, held and used but not charged yet (all from the server). */
-function Glance({ standing, onGiveBack }: { standing: AiCreditStanding; onGiveBack: () => void }) {
+/**
+ * The credit at a glance; while it is read (no `standing`) the same section with grey figures, so the parts under it
+ * are where they will be (2026-12-20: a spinner gave way to the whole page).
+ */
+function Glance({ standing, onGiveBack }: { standing?: AiCreditStanding; onGiveBack: () => void }) {
   const { t } = useTranslation(SPONSOR)
+  if (!standing) {
+    const grey = <Skeleton className="h-5 w-20" />
+    return (
+      <section aria-labelledby="ai-credit-glance" className="flex flex-col gap-3" data-testid="ai-credit-glance"
+        aria-busy="true">
+        <h2 id="ai-credit-glance" className="text-lg font-semibold">{t('aiCredit.glance.title')}</h2>
+        <DescriptionList columns={4} items={[
+          { key: 'available', label: t('aiCredit.glance.available'), value: grey },
+          { key: 'remaining', label: t('aiCredit.glance.remaining'), value: grey },
+          { key: 'reserved', label: t('aiCredit.glance.reserved'), value: grey },
+          { key: 'unbilled', label: t('aiCredit.glance.unbilled'), value: grey },
+        ]} />
+        <p className="text-muted-foreground text-sm">{t('aiCredit.glance.unbilledHint')}</p>
+        <div>
+          <Button variant="outline" disabled data-testid="ai-credit-return">{t('aiCredit.giveBack.open')}</Button>
+        </div>
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="ai-credit-glance" className="flex flex-col gap-3" data-testid="ai-credit-glance">
       <h2 id="ai-credit-glance" className="text-lg font-semibold">{t('aiCredit.glance.title')}</h2>
@@ -428,16 +452,19 @@ export function AiCreditPage() {
         primaryAction={data?.feeOn
           ? mainAction({ label: t('aiCredit.buy.open'), icon: Plus, testId: 'ai-credit-buy',
             onClick: () => setBuying(true) }) : undefined} />
-      {data ? <Glance standing={data} onGiveBack={() => setReturning(true)} />
-        : <PageState kind={standing.isError ? 'error' : 'loading'} description={standing.isError ? tQb('failed') : undefined}
-          action={standing.isError
-            ? <Button variant="outline" onClick={() => void standing.refetch()}>{tQb('retry')}</Button> : undefined} />}
-      {dashboard.data && <div className="grid gap-4 sm:grid-cols-2"><AiUsageMetric zone={dashboard.data.zone} /></div>}
+      {standing.isError ? (
+        <PageState kind="error" description={tQb('failed')}
+          action={<Button variant="outline" onClick={() => void standing.refetch()}>{tQb('retry')}</Button>} />
+      ) : <Glance standing={data} onGiveBack={() => setReturning(true)} />}
+      {!dashboard.isError && (
+        <div className="grid gap-4 sm:grid-cols-2"><AiUsageMetric zone={dashboard.data?.zone ?? null} /></div>
+      )}
+      {/* The three lists read on their own and show their own grey rows (they used to wait for the glance). */}
+      <Lots />
+      <Jobs />
+      <Movements />
       {data && (
         <>
-          <Lots />
-          <Jobs />
-          <Movements />
           <BuyDialog open={buying} onOpenChange={setBuying} standing={data} />
           <ReturnDialog open={returning} onOpenChange={setReturning} standing={data} />
         </>

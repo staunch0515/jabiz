@@ -358,7 +358,14 @@ function DevicesGroup() {
     .join(' · ')
   return (
     <AccountGroup id={idOf('devices')} title={t('s38.groups.devices')} testId="account-devices">
-      {sessions.isPending && <AccountRow name={<Skeleton className="h-3.5 w-20" />} loading />}
+      {/* While read: this device's row and the footer's button in grey, as they will be (2026-12-20: the group grew
+          125 px and the groups under it moved). Other devices add rows at the group's foot. */}
+      {sessions.isPending && <>
+        <AccountRow name={<Skeleton className="h-3.5 w-20" />} loading />
+        <div className="flex justify-end px-5 py-3" data-testid="account-devices-placeholder">
+          <Skeleton className="h-[38px] w-28 rounded-full" />
+        </div>
+      </>}
       {sessions.isError && <AccountRow name={t('s38.failed')} />}
       {all.map((session) => (
         <AccountRow key={session.id} testId={session.current ? 'account-device-current' : 'account-device'}

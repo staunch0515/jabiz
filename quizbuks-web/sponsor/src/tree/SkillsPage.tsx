@@ -51,6 +51,12 @@ const changed = (error: unknown) => error instanceof ApiError
   && error.violations.some((violation) => violation.ruleCode === TREE.changedCode)
 
 /** The counts of the two tabs (board S13: 「技能图 2 / 10」「成就 10」): both pages of the area read them. */
+/** The widest usual forms of the two tabs' counts (their places are kept at these widths while they are read). */
+export function useSkillTabCountWidths(): Record<string, string> {
+  const { t } = useTranslation(SPONSOR)
+  return { maps: t('skills.mapsCount', { count: 10, max: 10 }), achievements: '99' }
+}
+
 export function useSkillTabCounts(maps: readonly SponsorMap[] | undefined): Record<string, string | undefined> {
   const { t } = useTranslation(SPONSOR)
   const max = useQuery({ queryKey: MAX_MAPS_QUERY, queryFn: readMaxMaps, staleTime: 300_000 })
@@ -84,6 +90,7 @@ export function SkillsPage() {
   const sponsor = useMySponsor()
   const base = baseOf(sponsor.data?.language)
   const counts = useSkillTabCounts(maps.data)
+  const widths = useSkillTabCountWidths()
   const max = useQuery({ queryKey: MAX_MAPS_QUERY, queryFn: readMaxMaps, staleTime: 300_000 }).data
   const [mapPanel, setMapPanel] = useState(false)
   const own = (maps.data ?? []).filter((map) => map.status !== 'RETIRED')
@@ -179,7 +186,8 @@ export function SkillsPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-0" data-testid="skills-page">
-      <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts} />
+      <AreaPageHeader title={t('skills.title')} description={t('skills.intro')} tabCounts={counts}
+        tabCountWidths={widths} />
       {maps.isPending || sponsor.isPending ? <SkillsLoading />
         : maps.isError ? (
           <div className="flex flex-col items-start gap-2" role="alert">

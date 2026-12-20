@@ -745,7 +745,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           domain,
           headline: headlineIn,
           intro: approved ? approvedIntro : introIn,
-          challenges: challenges.data ?? [],
+          challenges: challenges.data ?? (challenges.isPending ? null : []),
           products: listed.map((p) => ({ productId: p.productId, name: p.name, image: p.image })),
         }} />
       </div>
