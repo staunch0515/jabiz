@@ -23,6 +23,10 @@
 
 * { box-sizing: border-box; }
 html { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; scroll-behavior: smooth; scroll-padding-top: 92px; }
+/* As wide whether a page scrolls or not: with classic scrollbars the bar's place is always kept, so going from a short
+   page to a long one does not move the head sideways (the requester, 2026-12-20). Only where a scrollbar takes room
+   (site.js markClassicScrollbars): Chromium keeps the gutter even for a hidden one. */
+html[data-scrollbars='classic'] { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--b-warm); color: var(--b-body); font-size: 16px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 img, svg { display: block; }

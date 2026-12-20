@@ -65,6 +65,9 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
+/* As wide whether the page scrolls or not (classic scrollbars keep their place; 2026-12-20). Only where a scrollbar
+   takes room (the head's script marks it): Chromium keeps the gutter even for a hidden one (#1192). */
+html[data-scrollbars='classic'] { scrollbar-gutter: stable; }
 body {
   min-height: 100vh; display: flex; flex-direction: column; color: var(--fg); line-height: 1.65;
   background: radial-gradient(1200px 600px at 85% -10%, var(--sky), transparent 70%),
@@ -122,6 +125,13 @@ html[data-lang="ja"] [data-l]:not([data-l="ja"]),
 html[data-lang="zh"] [data-l]:not([data-l="zh"]),
 html[data-lang="en"] [data-l]:not([data-l="en"]) { display: none; }
 </style>
+<script>(function () {
+  var p = document.createElement('div');
+  p.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;visibility:hidden';
+  document.documentElement.appendChild(p);
+  if (p.offsetWidth - p.clientWidth > 0) document.documentElement.setAttribute('data-scrollbars', 'classic');
+  p.remove();
+})();</script>
 <script>(function () {
   var LANGS = ["ja","zh","en"], NAMES = {"ja":"日本語","zh":"中文","en":"English"}, ZONES = {"ja":["Asia/Tokyo"],"zh":["Asia/Shanghai","Asia/Chongqing","Asia/Harbin","Asia/Urumqi","Asia/Kashgar","Asia/Hong_Kong","Asia/Macau","Asia/Taipei"]}, TITLES = {"ja":"クイズdeおトク — メンテナンス中","zh":"好好学习吧 — 正在维护","en":"QuizBuks — Maintenance"}, TAGS = {"ja":"ja","zh":"zh-CN","en":"en"};
   function known(l) { return l && LANGS.indexOf(l) >= 0 ? l : null; }

@@ -55,6 +55,14 @@ test('the page is board ㊴ in each language, in this order', () => {
   assert.match(html, /fetch\('\/\.maintenance\/until'/)
 })
 
+test('the page keeps the scrollbar\'s place whether it scrolls or not (2026-12-20)', () => {
+  const html = maintenancePage()
+  // Only where a scrollbar takes room (#1192: Chromium keeps the gutter even for a hidden one).
+  assert.match(html, /html\[data-scrollbars='classic'\] \{ scrollbar-gutter: stable; \}/)
+  assert.doesNotMatch(html, /\nhtml \{ scrollbar-gutter/)
+  assert.match(html, /p\.offsetWidth - p\.clientWidth > 0\) document\.documentElement\.setAttribute\('data-scrollbars', 'classic'\)/)
+})
+
 // The language button is as wide as its longest language (#1185, nothing moves when the language changes), but its text
 // is the current language only: the sizers are generated content, not text nodes (e2e maintenance.spec reads the text).
 test('the language button holds no language name as text', () => {

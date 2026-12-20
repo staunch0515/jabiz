@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { APP_INSTALLED, cameFromThisSite, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, redirectTarget,
   languageOfRegion, readStored, needsGuess, fetchRegion, rememberChoice, rememberGuess, rememberSignUpLanguage, STORAGE_KEY,
   SOURCE_KEY, guessByCountry, REGION_TIMEOUT_MS, REGION_GIVE_UP_MS,
-  phoneWindow, PHONE_HEIGHT, PHONE_WIDTH } from '../src/assets/site.js'
+  phoneWindow, PHONE_HEIGHT, PHONE_WIDTH, markClassicScrollbars } from '../src/assets/site.js'
 
 describe('paths under the base', () => {
   it('parses the language and the page', () => {
@@ -317,5 +317,30 @@ describe('following the site’s own links', () => {
     expect(cameFromThisSite('https://www.google.com/', 'https://quizbuks.com')).toBe(false)
     expect(cameFromThisSite('', 'https://quizbuks.com')).toBe(false)
     expect(cameFromThisSite('not a url', 'https://quizbuks.com')).toBe(false)
+  })
+})
+
+describe('the scrollbar\'s place (2026-12-20, #1192)', () => {
+  /** A document whose probe is as wide as given, inside a scrollbar of the given width. */
+  const docWith = (scrollbar: number) => {
+    const html = { dataset: {} as Record<string, string>, children: [] as unknown[], appendChild(node: unknown) { this.children.push(node) } }
+    const doc = {
+      documentElement: html,
+      createElement: () => ({ style: {} as Record<string, string>, offsetWidth: 100, clientWidth: 100 - scrollbar,
+        remove() { html.children.splice(html.children.indexOf(this), 1) } }),
+    }
+    return { doc, html }
+  }
+
+  it('keeps the place only where a scrollbar takes room', () => {
+    const classic = docWith(15)
+    expect(markClassicScrollbars(classic.doc)).toBe(15)
+    expect(classic.html.dataset.scrollbars).toBe('classic')
+    expect(classic.html.children).toHaveLength(0)
+    // Overlay scrollbars (phones, a Mac with a trackpad) and hidden ones (the e2e run): no mark, so no gutter.
+    const none = docWith(0)
+    none.html.dataset.scrollbars = 'classic'
+    expect(markClassicScrollbars(none.doc)).toBe(0)
+    expect(none.html.dataset.scrollbars).toBeUndefined()
   })
 })
