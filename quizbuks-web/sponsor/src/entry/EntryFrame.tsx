@@ -39,16 +39,22 @@ export function EntryWordmark() {
   )
 }
 
-/** The column's sentence and points (S1a S1b), in the page's language. */
+/**
+ * The column's sentence, points and the four steps (S1a S1b), in the page's language. The steps are on every entry
+ * page, not only signing up: the column must be the same on 登录 and 注册, so switching moves nothing (需求方
+ * 2026-12-19, over board S1a, which had no steps). On a phone the template leaves the steps out (the strip has the
+ * points only), on both tabs alike.
+ */
 export function useEntryIntro(): EntryIntro {
   const { t } = useTranslation(SPONSOR)
   return {
     sentence: lines(t('entry.sentence')),
     points: [t('entry.point1'), t('entry.point2'), t('entry.point3')].map((point) => <Phrases key={point}>{point}</Phrases>),
+    aside: <BecomingSteps />,
   }
 }
 
-/** S1b: the four steps of becoming a Sponsor, under the points of the sign-up page's column. */
+/** S1b: the four steps of becoming a Sponsor, under the points of the column. */
 export function BecomingSteps() {
   const { t } = useTranslation(SPONSOR)
   return (

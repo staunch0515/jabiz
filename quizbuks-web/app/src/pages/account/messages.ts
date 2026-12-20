@@ -54,7 +54,7 @@ const en = {
     },
     mail: {
       title: 'Notifications',
-      tableLabel: 'How you are notified', columns: { what: 'What you receive', push: 'Push', mail: 'Mail' },
+      tableLabel: 'How you are notified', columns: { what: 'Notification', push: 'Push', mail: 'Mail' },
       pushOf: '{{kind}}: push', mailOf: '{{kind}}: mail',
       failed: 'Could not save. Try again.', pushDenied: 'Notifications are blocked for this site. Allow them in the browser\'s settings, then try again.',
       kinds: {
@@ -143,7 +143,7 @@ const zh: typeof en = {
     },
     mail: {
       title: '通知',
-      tableLabel: '通知方式', columns: { what: '收到什么', push: '推送', mail: '邮件' },
+      tableLabel: '通知方式', columns: { what: '通知内容', push: '推送', mail: '邮件' },
       pushOf: '{{kind}}：推送', mailOf: '{{kind}}：邮件',
       failed: '没能保存，请再试一次。', pushDenied: '这个网站的通知被浏览器挡住了。请在浏览器设置里允许通知后再试。',
       kinds: {
@@ -230,7 +230,7 @@ const ja: typeof en = {
     },
     mail: {
       title: '通知',
-      tableLabel: '通知の方法', columns: { what: '受け取るもの', push: 'プッシュ', mail: 'メール' },
+      tableLabel: '通知の方法', columns: { what: '通知内容', push: 'プッシュ', mail: 'メール' },
       pushOf: '{{kind}}：プッシュ', mailOf: '{{kind}}：メール',
       failed: '保存できませんでした。もう一度お試しください。', pushDenied: 'このサイトの通知はブラウザーでブロックされています。ブラウザーの設定で許可してから、もう一度お試しください。',
       kinds: {

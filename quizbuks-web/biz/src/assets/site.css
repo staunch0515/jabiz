@@ -502,6 +502,12 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .ai-launch { position: fixed; right: 24px; bottom: 24px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--b-pri); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: var(--b-sh-btn); transition: background-color .2s; }
 .ai-launch:hover { background: var(--b-pri-hover); }
 html.ai-open .ai-launch { visibility: hidden; }
+/* Nothing sits under the launcher (#1176 × #1177: it covered the home CTA's cases button): while it is shown the page
+   ends with its height and twice its margin, so scrolled to the bottom every link and button is above it; a focused or
+   scrolled-to element stops above it too (scroll-padding). The values are the launcher's own (48px tall, 24 / 16px from
+   the edges). The space is the footer's own (white), below its last row. */
+html.ai-on { --ai-launch-space: 96px; scroll-padding-bottom: var(--ai-launch-space); }
+html.ai-on .foot { padding-bottom: calc(32px + var(--ai-launch-space)); }
 html.ai-open body { overflow: hidden; }
 .ai-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(20, 32, 28, .45); }
 .ai-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: 420px; max-width: 100%; display: flex; flex-direction: column; background: var(--b-warm); border-left: 1px solid var(--b-line); box-shadow: -24px 0 48px -24px rgba(20, 32, 28, .35); }
@@ -577,6 +583,7 @@ button.ai-opt:hover { background: var(--b-mint); }
 .ai-meta > span:last-child { font-size: 13px; color: var(--b-note); }
 @media (max-width: 767px) {
   .ai-launch { right: 16px; bottom: 16px; }
+  html.ai-on { --ai-launch-space: 80px; }
   .ai-drawer { width: 100%; border-left: 0; box-shadow: none; }
   .ai-head { padding: 12px 16px; }
   .ai-card { padding: 20px; }

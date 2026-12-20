@@ -1116,6 +1116,8 @@ function initConsult(win, doc, store, language) {
   read().then((result) => {
     if (!result?.open) return consultClosed(doc)
     slot.hidden = false
+    // Room under the launcher at the bottom of the page (the foot, under the first screen).
+    doc.documentElement.classList.add('ai-on')
     for (const button of doc.querySelectorAll('[data-ai-open]')) button.addEventListener('click', () => openDrawer(button))
     render()
     state.since = Date.now()

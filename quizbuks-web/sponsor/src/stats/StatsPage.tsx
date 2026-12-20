@@ -38,6 +38,7 @@ import {
   type StatsPeriod,
 } from './api'
 import { STATS_PATH } from '../shell/paths'
+import { NUMERIC } from '../money/format'
 
 export { STATS_PATH }
 
@@ -107,7 +108,7 @@ export function StatsPage() {
     { id: 'status', header: t('stats.productStatus'), enableSorting: false, meta: { card: 'badge' },
       cell: ({ row }) => row.original.status !== 'LISTED'
         ? <Badge variant="outline">{t(`stats.status.${row.original.status}`, row.original.status)}</Badge> : null },
-    { id: 'clicks', header: t('stats.clicks'), enableSorting: false, meta: { className: 'text-right tabular-nums' },
+    { id: 'clicks', header: t('stats.clicks'), enableSorting: false, meta: { className: NUMERIC },
       cell: ({ row }) => <span data-testid="stats-product-clicks">{row.original.clicks.toLocaleString(locale)}</span> },
   ], [t, locale])
 

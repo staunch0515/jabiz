@@ -58,7 +58,7 @@ export function AccountsPage({ focusBills = false }: { focusBills?: boolean }) {
     <section className="flex flex-col gap-6" data-testid="money-accounts">
       <AreaPageHeader title={t('money.title')} description={t('money.intro')} />
       {kudos && <ShortNote onTopUp={() => setTopUp('KUDOS')} />}
-      <section aria-label={t('money.accounts')} className="grid gap-4 lg:grid-cols-3">
+      <section aria-label={t('money.accounts')} className="grid gap-4 lg:grid-cols-3" data-testid="money-cards">
         {wallet.isPending ? (
           [0, 1, 2].map((i) => <CardPlaceholder key={i} />)
         ) : wallet.isError || !wallet.data ? (
@@ -141,11 +141,19 @@ function ShortNote({ onTopUp }: { onTopUp: () => void }) {
   )
 }
 
+/** A line of an account: its name (with a note under it, such as when a credit expires) and its figure. */
+interface AccountLine {
+  key: string
+  label: string
+  note?: string | null
+  value: ReactNode
+}
+
 /** One account (board S25–28): its name, what it is for, the amount, its lines and its buttons. */
 function AccountCard({ id, amount, lines, actions }: {
   id: 'wallet' | 'fee' | 'ai'
   amount: ReactNode
-  lines: { key: string; label: string; value: ReactNode }[]
+  lines: AccountLine[]
   actions: ReactNode
 }) {
   const { t } = useTranslation(SPONSOR)
@@ -162,13 +170,22 @@ function AccountCard({ id, amount, lines, actions }: {
       <dl className="flex flex-col gap-1.5 text-sm">
         {lines.map((line) => (
           <div key={line.key} className="flex items-baseline gap-3" data-testid={`money-card-${id}-${line.key}`}>
-            {/* Money (8199): the label keeps its line; the value takes the rest, on the right, and wraps there. */}
-            <dt className="shrink-0 whitespace-nowrap">{line.label}</dt>
-            <dd className="min-w-0 flex-1 text-end font-bold">{line.value}</dd>
+            {/* Money (8199): the label keeps its line; the value takes the rest, on the right. 需求方 2026-12-20: the
+                value is the figure alone, right-aligned in tabular digits, so the lines' figures end on one edge; what
+                qualifies it (when a credit expires, how many bills) is a small line under the label. */}
+            <dt className="flex shrink-0 flex-col whitespace-nowrap">
+              {line.label}
+              {line.note && <span className="text-muted-foreground text-xs" data-testid={`money-card-${id}-${line.key}-note`}>
+                {line.note}</span>}
+            </dt>
+            <dd className="min-w-0 flex-1 text-end font-bold tabular-nums">{line.value}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-auto flex flex-wrap gap-2 pt-1.5">
+      {/* At least one button's height (38 px) whatever it holds, so a card shows the same height with its buttons or
+          with the line said in their place (the AI card while the AI is free; no layout jump, 需求方 2026-12-19). */}
+      <div className="mt-auto flex min-h-[calc(38px+0.375rem)] flex-wrap items-center gap-2 pt-1.5"
+        data-testid={`money-card-${id}-actions`}>
         {actions}
       </div>
     </section>
@@ -217,17 +234,15 @@ function FeeCard({ wallet, onTopUp }: { wallet: SponsorWallet; onTopUp: () => vo
   const expiry = lots.data?.items.filter((lot) => lot.subAccount === 'FEE_CREDIT' && lot.expiresAt)
     .map((lot) => lot.expiresAt as string).sort()[0] ?? null
   const yen = (value: number) => formatYen(value, lang)
-  const credit = expiry
-    ? t('money.card.fee.creditValue', { amount: yen(wallet.feeCreditBalance),
-      date: new Date(expiry).toLocaleDateString(lang, { month: 'long', day: 'numeric' }) })
-    : yen(wallet.feeCreditBalance)
-  // The board's three lines, and no others (board S25).
-  const lines = [
-    { key: 'credit', label: t('money.card.fee.credit'), value: credit },
+  // The board's three lines, and no others (board S25); each value the figure alone.
+  const lines: AccountLine[] = [
+    { key: 'credit', label: t('money.card.fee.credit'), value: yen(wallet.feeCreditBalance),
+      note: expiry ? t('money.card.fee.creditUntil',
+        { date: new Date(expiry).toLocaleDateString(lang, { month: 'long', day: 'numeric' }) }) : null },
     { key: 'reserved', label: t('money.card.fee.reserved'), value: yen(wallet.prepaymentHeld) },
-    { key: 'unpaid', label: t('money.card.fee.unpaid'), value: wallet.unpaidTotal > 0
-      ? t('money.card.fee.unpaidValue', { amount: yen(wallet.unpaidTotal), count: wallet.unpaidCount })
-      : t('money.card.fee.unpaidNone') },
+    { key: 'unpaid', label: t('money.card.fee.unpaid'),
+      value: wallet.unpaidTotal > 0 ? yen(wallet.unpaidTotal) : t('money.card.fee.unpaidNone'),
+      note: wallet.unpaidTotal > 0 ? t('money.card.fee.unpaidCount', { count: wallet.unpaidCount }) : null },
   ]
   return (
     <>
@@ -256,11 +271,19 @@ function AiCard({ held, used }: { held: number; used: number | null }) {
           { key: 'reserved', label: t('money.card.ai.reserved'),
             value: standing.data ? standing.data.reserved.toLocaleString() : '…' },
         ]}
-        actions={<>
-          <CardButton testId="money-card-ai-buy" disabled={!standing.data?.feeOn} onClick={() => setOpen('buy')}>
-            {t('money.card.ai.buy')}</CardButton>
-          <CardButton testId="money-card-ai-give-back" disabled={!standing.data?.returnable}
-            onClick={() => setOpen('giveBack')}>{t('money.card.ai.giveBack')}</CardButton>
+        // No button that cannot be pressed (需求方 2026-12-20): 买额度 only while the AI is charged, and while it is free
+        // (`qb.ai.fee.enabled` off, as at first launch) the AI credit page's sentence in its place; 退回 only when
+        // something can be given back. Nothing until the standing is read (the row keeps its height).
+        actions={standing.data && <>
+          {standing.data.feeOn ? (
+            <CardButton testId="money-card-ai-buy" onClick={() => setOpen('buy')}>{t('money.card.ai.buy')}</CardButton>
+          ) : (
+            <p className="text-muted-foreground text-sm" data-testid="money-card-ai-free">{t('aiCredit.glance.off')}</p>
+          )}
+          {(standing.data.returnable ?? 0) > 0 && (
+            <CardButton testId="money-card-ai-give-back" onClick={() => setOpen('giveBack')}>
+              {t('money.card.ai.giveBack')}</CardButton>
+          )}
         </>} />
       {standing.data && (
         <>

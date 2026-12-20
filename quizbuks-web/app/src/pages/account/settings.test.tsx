@@ -272,7 +272,7 @@ describe('㉚ Notifications', () => {
     const { container } = render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: '通知' })).toBeInTheDocument()
     const table = await screen.findByRole('table', { name: '通知方式' })
-    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['收到什么', '推送', '邮件'])
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['通知内容', '推送', '邮件'])
     const rows = within(table).getAllByTestId('notify-row')
     expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
       '奖品与学分获奖、待领取、快到期、到账', '发起方的回复对话里有新消息', '答过的发起方有新的知识问答',

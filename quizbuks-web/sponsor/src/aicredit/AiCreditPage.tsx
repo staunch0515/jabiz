@@ -48,6 +48,7 @@ import {
   type AiCreditStanding,
 } from './api'
 import './messages'
+import { NUMERIC } from '../money/format'
 
 const PAGE_SIZE = 10
 
@@ -309,20 +310,23 @@ function Glance({ standing, onGiveBack }: { standing?: AiCreditStanding; onGiveB
       )}
       <DescriptionList columns={4} items={[
         { key: 'available', label: t('aiCredit.glance.available'),
-          value: <span data-testid="ai-credit-available">{orDash(standing.available)}</span> },
+          value: <span className="tabular-nums" data-testid="ai-credit-available">{orDash(standing.available)}</span> },
         { key: 'remaining', label: t('aiCredit.glance.remaining'),
-          value: <span data-testid="ai-credit-remaining">{formatKudos(standing.remaining)}</span> },
+          value: <span className="tabular-nums" data-testid="ai-credit-remaining">{formatKudos(standing.remaining)}</span> },
         { key: 'reserved', label: t('aiCredit.glance.reserved'),
-          value: <span data-testid="ai-credit-reserved">{formatKudos(standing.reserved)}</span> },
+          value: <span className="tabular-nums" data-testid="ai-credit-reserved">{formatKudos(standing.reserved)}</span> },
         { key: 'unbilled', label: t('aiCredit.glance.unbilled'),
-          value: <span data-testid="ai-credit-unbilled">{orDash(standing.unbilledWithTax)}</span> },
+          value: <span className="tabular-nums" data-testid="ai-credit-unbilled">{orDash(standing.unbilledWithTax)}</span> },
       ]} />
       <p className="text-muted-foreground text-sm">{t('aiCredit.glance.unbilledHint')}</p>
-      <div>
-        <Button variant="outline" disabled={!standing.returnable} data-testid="ai-credit-return" onClick={onGiveBack}>
-          {t('aiCredit.giveBack.open')}
-        </Button>
-      </div>
+      {/* No button that cannot be pressed (需求方 2026-12-20): giving back only when there is something to give back. */}
+      {(standing.returnable ?? 0) > 0 && (
+        <div>
+          <Button variant="outline" data-testid="ai-credit-return" onClick={onGiveBack}>
+            {t('aiCredit.giveBack.open')}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }
@@ -337,7 +341,7 @@ function Lots() {
   const columns = useMemo<ColumnDef<AiCreditLot, unknown>[]>(() => [
     { id: 'subAccount', header: t('aiCredit.lots.kind'), enableSorting: false, meta: { card: 'title' },
       cell: ({ row }) => subAccount(row.original.subAccount) },
-    { id: 'amount', header: t('aiCredit.lots.amount'), enableSorting: false, meta: { card: 'badge', className: 'text-right' },
+    { id: 'amount', header: t('aiCredit.lots.amount'), enableSorting: false, meta: { card: 'badge', className: NUMERIC },
       cell: ({ row }) => formatKudos(row.original.amount) },
     { id: 'expiresAt', header: t('aiCredit.lots.expires'), enableSorting: false,
       cell: ({ row }) => (row.original.expiresAt ? formatDateTime(row.original.expiresAt)
@@ -374,10 +378,10 @@ function Jobs() {
       cell: ({ row }) => kind(row.original.kind) },
     { id: 'status', header: t('aiCredit.jobs.status'), enableSorting: false,
       cell: ({ row }) => status(row.original.status) },
-    { id: 'reserved', header: t('aiCredit.jobs.reserved'), enableSorting: false, meta: { className: 'text-right' },
+    { id: 'reserved', header: t('aiCredit.jobs.reserved'), enableSorting: false, meta: { className: NUMERIC },
       // Still running: its reservation; the fee is not known yet.
       cell: ({ row }) => (row.original.finishedAt === null ? orDash(row.original.reservedYen) : '—') },
-    { id: 'fee', header: t('aiCredit.jobs.fee'), enableSorting: false, meta: { card: 'badge', className: 'text-right' },
+    { id: 'fee', header: t('aiCredit.jobs.fee'), enableSorting: false, meta: { card: 'badge', className: NUMERIC },
       // Finished: its fee; what was reserved is released.
       cell: ({ row }) => (row.original.finishedAt === null ? '—' : orDash(row.original.feeYen)) },
     { id: 'charge', header: t('aiCredit.jobs.charge'), enableSorting: false,
@@ -411,12 +415,12 @@ function Movements() {
     { id: 'kind', header: t('aiCredit.movements.kind'), enableSorting: false, meta: { card: 'title' },
       cell: ({ row }) => t(`aiCredit.movements.kinds.${row.original.kind}`) },
     { id: 'amount', header: t('aiCredit.movements.amount'), enableSorting: false,
-      meta: { card: 'badge', className: 'text-right' }, cell: ({ row }) => formatKudos(row.original.amount) },
-    { id: 'credit', header: t('aiCredit.movements.credit'), enableSorting: false, meta: { className: 'text-right' },
+      meta: { card: 'badge', className: NUMERIC }, cell: ({ row }) => formatKudos(row.original.amount) },
+    { id: 'credit', header: t('aiCredit.movements.credit'), enableSorting: false, meta: { className: NUMERIC },
       cell: ({ row }) => formatKudos(row.original.credit) },
-    { id: 'cash', header: t('aiCredit.movements.cash'), enableSorting: false, meta: { className: 'text-right' },
+    { id: 'cash', header: t('aiCredit.movements.cash'), enableSorting: false, meta: { className: NUMERIC },
       cell: ({ row }) => formatKudos(row.original.cash) },
-    { id: 'balance', header: t('aiCredit.movements.balance'), enableSorting: false, meta: { className: 'text-right' },
+    { id: 'balance', header: t('aiCredit.movements.balance'), enableSorting: false, meta: { className: NUMERIC },
       cell: ({ row }) => formatKudos(row.original.balance) },
   ], [t])
   return (
