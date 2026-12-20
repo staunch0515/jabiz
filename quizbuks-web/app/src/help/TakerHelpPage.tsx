@@ -1,5 +1,5 @@
 import { useOptionalAuth } from '@jabiz/client'
-import { Button, cn, Input, MarkdownView } from '@jabiz/ui'
+import { Button, cn, Input, MarkdownView, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, CircleHelp, MessageSquare, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -120,6 +120,10 @@ function MailButton() {
   const signedIn = !!auth?.signedIn
   const email = useQuery({ queryKey: ['qb', 'support'], queryFn: readSupportEmail, enabled: signedIn,
     staleTime: 5 * 60_000 })
+  // While the address is read, the button's place in grey (2026-12-20: it came in under the questions late).
+  if (signedIn && email.isPending) {
+    return <Skeleton aria-hidden className="h-11 w-full rounded-full motion-reduce:animate-none" data-testid="help-mail-loading" />
+  }
   if (signedIn && !email.data) return null
   const classes = cn(OUTLINE_PILL, 'w-full')
   return (

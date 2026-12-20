@@ -12,6 +12,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -20,7 +21,7 @@ import {
   TableRow,
   type ChartConfig,
 } from '@jabiz/ui'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
@@ -37,7 +38,6 @@ import {
   type StatsPeriod,
 } from './api'
 import { STATS_PATH } from '../shell/paths'
-import { ChartPlaceholder, Loading, RowsPlaceholder } from '../shell/Placeholder'
 import { NUMERIC } from '../money/format'
 
 export { STATS_PATH }
@@ -49,13 +49,23 @@ function dayLabel(day: string, locale: string): string {
 }
 
 /** One measure by day as a small bar chart, named and summed up in text (as the analytics' charts). */
-function DayChart({ days, measure, name, testId }: { days: StatsDay[]; measure: 'views' | 'clicks'; name: string;
+function DayChart({ days, measure, name, testId }: { days?: StatsDay[]; measure: 'views' | 'clicks'; name: string | null;
   testId: string }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const label = t(`stats.${measure}`)
   const color = measure === 'views' ? 'var(--chart-1)' : 'var(--chart-2)'
   const config = useMemo<ChartConfig>(() => ({ [measure]: { label, color } }), [measure, label, color])
-  const data = days.map((d) => ({ label: dayLabel(d.day, i18n.language), [measure]: d[measure] }))
+  const data = (days ?? []).map((d) => ({ label: dayLabel(d.day, i18n.language), [measure]: d[measure] }))
+  // While the days are read: the same figure, its caption and chart grey at their own sizes (2026-12-20: taller grey
+  // blocks gave way to the charts and everything under them rose).
+  if (!days || name === null) {
+    return (
+      <figure className="flex flex-col gap-1" aria-hidden data-testid="placeholder-chart">
+        <figcaption className="text-sm font-medium"><span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-48" /></span></figcaption>
+        <Skeleton className="h-32 w-full rounded-xl" />
+      </figure>
+    )
+  }
   return (
     <figure className="flex flex-col gap-1">
       <figcaption className="text-sm font-medium" data-testid={`${testId}-caption`}>{name}</figcaption>
@@ -85,9 +95,9 @@ export function StatsPage() {
   const [days, setDays] = useState<StatsPeriod>(30)
   const period = periodOf(days)
   const daily = useQuery({ queryKey: ['qb', 'page-stats', period.from, period.to],
-    queryFn: () => readStatsDays(period) })
+    queryFn: () => readStatsDays(period), placeholderData: keepPreviousData })
   const products = useQuery({ queryKey: ['qb', 'product-clicks', period.from, period.to],
-    queryFn: () => readProductClicks(period) })
+    queryFn: () => readProductClicks(period), placeholderData: keepPreviousData })
   const locale = i18n.language
   const sum = (measure: 'views' | 'clicks') => (daily.data ?? []).reduce((total, d) => total + d[measure], 0)
 
@@ -118,14 +128,15 @@ export function StatsPage() {
           </SelectContent>
         </Select>
       </div>
-      {daily.isPending ? <Loading data-testid="stats-placeholder"><ChartPlaceholder /><ChartPlaceholder /></Loading>
-        : daily.isError ? <PageState kind="error" description={tQb('failed')} />
+      {daily.isError ? <PageState kind="error" description={tQb('failed')} />
           : (
-            <section className="flex flex-col gap-3" aria-label={t('stats.title')}>
+            <section className="flex flex-col gap-3" {...(daily.isPending
+              ? { role: 'status', 'aria-busy': true, 'aria-label': tQb('loading'), 'data-testid': 'stats-placeholder' }
+              : { 'aria-label': t('stats.title') })}>
               <DayChart days={daily.data} measure="views" testId="stats-views"
-                name={t('stats.viewsChart', { total: sum('views').toLocaleString(locale) })} />
+                name={daily.data ? t('stats.viewsChart', { total: sum('views').toLocaleString(locale) }) : null} />
               <DayChart days={daily.data} measure="clicks" testId="stats-clicks"
-                name={t('stats.clicksChart', { total: sum('clicks').toLocaleString(locale) })} />
+                name={daily.data ? t('stats.clicksChart', { total: sum('clicks').toLocaleString(locale) }) : null} />
               <DataDisclosure label={t('stats.table')} testId="stats-table">
                 <Table>
                   <TableHeader>
@@ -136,7 +147,7 @@ export function StatsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {daily.data.map((d) => (
+                    {(daily.data ?? []).map((d) => (
                       <TableRow key={d.day} data-testid="stats-day">
                         <TableHead scope="row" className="font-normal">{dayLabel(d.day, locale)}</TableHead>
                         <TableCell className="text-right">{d.views.toLocaleString(locale)}</TableCell>
@@ -148,9 +159,14 @@ export function StatsPage() {
               </DataDisclosure>
             </section>
           )}
-      <section className="flex flex-col gap-2" aria-labelledby={`${periodId}-products`}>
+      <section className="flex flex-col gap-2" aria-labelledby={`${periodId}-products`} data-testid="stats-products">
         <h2 id={`${periodId}-products`} className="text-base font-semibold">{t('stats.products')}</h2>
-        {products.isPending ? <Loading data-testid="stats-products-placeholder"><RowsPlaceholder rows={3} end /></Loading>
+        {/* One grey line, as 「还没有商品。」 (2026-12-20); products that come grow the section downwards. */}
+        {products.isPending ? (
+          <p className="text-sm" aria-hidden data-testid="stats-products-placeholder">
+            <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-32" /></span>
+          </p>
+        )
           : products.isError ? <PageState kind="error" description={tQb('failed')} />
             : products.data.length === 0
               ? <p className="text-muted-foreground text-sm" data-testid="stats-no-products">{t('stats.noProducts')}</p>

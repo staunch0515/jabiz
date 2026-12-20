@@ -102,9 +102,14 @@ export function FeaturesSection() {
           </h2>
         </div>
         {features.isPending || rewards.isPending ? (
-          <div className="flex flex-col gap-2 px-5 py-4" data-testid="company-methods-loading" aria-busy="true">
-            <Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-1/2" /><Skeleton className="h-4 w-2/3" />
-          </div>
+          // The list itself with grey rows of a row's height (2026-12-20); the rows that come replace them.
+          <ul className="flex flex-col divide-y" data-testid="company-methods-rows" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="px-5 py-3" data-testid="company-methods-loading">
+                <span className="flex h-6 items-center"><Skeleton className="h-4 w-2/3" /></span>
+              </li>
+            ))}
+          </ul>
         ) : failed ? (
           <div role="status" className="flex items-center gap-3 px-5 py-4 text-sm" data-testid="company-methods-error">
             <span className="text-muted-foreground flex-1">{t('company.profile.failed')}</span>
@@ -112,7 +117,7 @@ export function FeaturesSection() {
               {t('company.profile.retry')}</Button>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y">
+          <ul className="flex flex-col divide-y" data-testid="company-methods-rows">
             {features.data.map((row) => {
               const s = stateOf(row)
               return (

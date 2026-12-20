@@ -142,9 +142,13 @@ export function CustomItemsPage() {
             </h2>
           </div>
           {items.isPending ? (
-            <div className="flex flex-col gap-3 border-t px-5 py-4" data-testid="custom-items-loading"
+            // One line, as the "none yet" line under the same rule (2026-12-20: it was 28 px taller); items that come
+            // grow the list downwards.
+            <div className="relative border-t px-5 py-4 text-sm" data-testid="custom-items-loading"
               aria-label={t('customItems.loading')}>
-              <Skeleton className="h-5 w-2/3" /><Skeleton className="h-4 w-1/2" />
+              {/* As tall as 「还没有…」 at every width (unseen), with a grey bar over it. */}
+              <span className="invisible" aria-hidden>{t('customItems.empty')}</span>
+              <span className="absolute inset-x-5 top-4 flex h-[1lh] items-center"><Skeleton className="h-3.5 w-2/3" /></span>
             </div>
           ) : items.isError ? (
             <p className="text-destructive border-t px-5 py-4 text-sm" role="alert">{t('customItems.failed')}</p>

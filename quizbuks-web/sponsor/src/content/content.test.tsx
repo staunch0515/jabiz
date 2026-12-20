@@ -288,8 +288,8 @@ describe('the quiz list', () => {
     expect(within(row).getByTestId('quiz-answered')).toHaveTextContent(/^—$/)
     expect(within(row).getByTestId('quiz-continue')).toHaveAttribute('href', '/quizzes/q1')
     // The chips carry their counts ("全部" none), the search its board text.
-    expect(await screen.findByTestId('quiz-filter-changed')).toHaveTextContent('Draft changed 3')
-    expect(screen.getByTestId('quiz-filter-unpublished')).toHaveTextContent('Never published 1')
+    expect(await screen.findByTestId('quiz-filter-changed')).toHaveTextContent(/Draft changed\s*3/)
+    expect(screen.getByTestId('quiz-filter-unpublished')).toHaveTextContent(/Never published\s*1/)
     expect(screen.getByTestId('quiz-filter-all')).toHaveTextContent(/^All$/)
     expect(screen.getByTestId('quiz-search')).toHaveAttribute('placeholder', 'Search titles or questions')
     expect(screen.getByRole('searchbox', { name: 'Search quizzes' })).toBeInTheDocument()

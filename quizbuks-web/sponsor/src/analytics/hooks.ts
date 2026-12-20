@@ -54,6 +54,9 @@ export function useTrend(range: TrendRange, publicationId: string | null, enable
       return { params, points, totals, zone: totals.zone }
     },
     enabled,
+    // Another period keeps the charts of the last until its own are in (2026-12-20: they were taken away, the page
+    // got 600 px shorter and everything moved), within one publication; another publication starts afresh.
+    placeholderData: (previous, previousQuery) => previousQuery?.queryKey[2] === publicationId ? previous : undefined,
     ...live,
   })
 }

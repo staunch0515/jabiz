@@ -1085,14 +1085,54 @@ function initConsult(win, doc, store, language) {
       row, el('div', { class: 'ai-meta' }, homeChip, el('span', {}, t.home.noSignUp)), disclosure())
   }
 
+  /*
+   * Nothing is ever under the launcher (#1180, CI 2026-12-20: a taller hero in another font put a CTA under it). The
+   * footer leaves room for it at the bottom of a page; anywhere else, while a link, button or field is in the
+   * launcher's corner, the launcher steps aside (`ai-yield`: hidden, no layout change, it is fixed) and comes back
+   * once the corner is clear. An IntersectionObserver whose root is the launcher's box (the viewport less margins)
+   * watches every such element outside the consultation; it is rebuilt when the window changes size.
+   */
+  const INTERACTIVE = 'a[href], button, input, select, textarea, summary, [role="button"], [tabindex]'
+  let corner = null
+  function keepCornerClear() {
+    const root = doc.documentElement
+    if (typeof win.IntersectionObserver !== 'function') { root.classList.remove('ai-yield'); return }
+    corner?.disconnect()
+    const box = launch.getBoundingClientRect()
+    const gap = 8
+    const top = Math.max(0, box.top - gap)
+    const left = Math.max(0, box.left - gap)
+    const right = Math.max(0, win.innerWidth - box.right - gap)
+    const bottom = Math.max(0, win.innerHeight - box.bottom - gap)
+    const under = new Set()
+    corner = new win.IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) under.add(entry.target)
+        else under.delete(entry.target)
+      }
+      root.classList.toggle('ai-yield', under.size > 0)
+    }, { rootMargin: `${-top}px ${-right}px ${-bottom}px ${-left}px` })
+    const targets = [...doc.querySelectorAll(INTERACTIVE)].filter((node) => !slot.contains(node))
+    for (const node of targets) corner.observe(node)
+    if (!targets.length) root.classList.remove('ai-yield')
+  }
+  let resizing = 0
+  win.addEventListener('resize', () => {
+    if (!corner) return
+    win.clearTimeout(resizing)
+    resizing = win.setTimeout(keepCornerClear, 100)
+  })
+
   read().then((result) => {
     if (!result?.open) return
+    // Hidden until the corner is known to be clear, so the launcher never shows over a link even for a frame.
+    doc.documentElement.classList.add('ai-on', 'ai-yield')
     slot.hidden = false
-    doc.documentElement.classList.add('ai-on')
     if (home) home.hidden = false
     for (const node of doc.querySelectorAll('[data-ai-cases]')) node.hidden = false
     for (const button of doc.querySelectorAll('[data-ai-open]')) button.addEventListener('click', () => openDrawer(button))
     render()
+    keepCornerClear()
     state.since = Date.now()
     poll()
   }).catch(() => { /* the consultation stays hidden */ })

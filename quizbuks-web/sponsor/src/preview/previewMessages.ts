@@ -250,7 +250,7 @@ const ja: typeof en = {
       result: '結果：{{outcome}}',
       resultSurvey: '結果',
       why: '解答と解説',
-      reward: '報酬と点灯するスキル',
+      reward: '報酬と解放するスキル',
     },
     kinds: {
       VIDEO_LINKOne: '動画', VIDEO_LINKMany: '動画 {{count}} 本',
@@ -321,11 +321,11 @@ const ja: typeof en = {
     },
     nos: '、',
     reward: {
-      fromPublication: '報酬と点灯するスキルは公開で決まります。',
+      fromPublication: '報酬と解放するスキルは公開で決まります。',
       cardNote: '報酬は公開で決まります',
-      none: '不合格：報酬はなく、スキルも点灯しません。',
+      none: '不合格：報酬はなく、スキルも解放されません。',
       prize: '報酬',
-      skill: '点灯するスキル',
+      skill: '解放するスキル',
       skillValue: '「{{tree}}」の{{nodes}}',
       achievement: '実績',
       noPrize: '報酬なし',

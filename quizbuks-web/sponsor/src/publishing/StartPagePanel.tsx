@@ -112,10 +112,14 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
   return (
     <figure className={['flex flex-col items-center gap-3', className].filter(Boolean).join(' ')}
       data-testid="start-page-panel">
-      <figcaption className="text-muted-foreground text-sm" data-testid="start-page-panel-label">
+      {/* The whole width and a line of its text, grey or not (2026-12-20: the grey bar was 4 px shorter and narrower,
+          and the phone under it moved when the language came). */}
+      <figcaption className="text-muted-foreground w-full text-center text-sm" data-testid="start-page-panel-label">
         {languageKnown ? t('publishing.startPanel.label', { language: languageName })
-          : <Skeleton role="status" aria-label={t('publishing.sectionLine.reading')} className="h-4 w-48"
-            data-testid="start-page-panel-label-loading" />}
+          : <span className="flex h-[1lh] items-center justify-center">
+            <Skeleton role="status" aria-label={t('publishing.sectionLine.reading')} className="h-3.5 w-48"
+              data-testid="start-page-panel-label-loading" />
+          </span>}
       </figcaption>
       <div className="bg-qb-device-frame w-full max-w-[280px] rounded-[1.875rem] p-2">
         <div className="bg-card text-card-foreground flex flex-col overflow-hidden rounded-[1.375rem]" lang={language ?? undefined}>
@@ -129,7 +133,17 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
             <p className="text-[17px] leading-[1.35] font-extrabold" data-testid="start-page-panel-name">{withIssue(name, p, tv)}</p>
             {draft && !p.endAt ? (
               <p className="text-warning text-xs" data-testid="start-page-panel-time">{t('publishing.startPanel.noTime')}</p>
-            ) : passed === undefined && !overview.isError ? <Skeleton className="h-4 w-32" /> : (
+            ) : passed === undefined && !overview.isError ? (
+              // While the count is read: the line as it reads with nobody passed yet, the count grey over it, so it
+              // wraps as it will with any font (2026-12-20: in CI's fonts it came on two lines and all under it moved).
+              <p className="relative text-xs font-bold" aria-hidden data-testid="start-page-panel-time-loading">
+                <span className="invisible">
+                  {[...(left ? [tv(left.said.key, left.said.values)] : []),
+                    tv('passed', { count: 0 })].join(' · ')}
+                </span>
+                <span className="absolute inset-0 flex h-4 items-center"><Skeleton className="h-3 w-32 max-w-full" /></span>
+              </p>
+            ) : (
               // The time left in the warning colour under a day, as ② says it. P28 (⑦d): when the count could not be
               // read, 「— 人合格」 rather than a grey bar for good.
               <p className={left?.soon ? 'text-warning text-xs font-bold' : 'text-xs font-bold'}

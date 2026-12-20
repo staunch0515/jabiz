@@ -1037,7 +1037,7 @@ export const messages = {
       certificatesTable: 'ユーザーが保有する証明書',
       certificateCertification: '証明書',
       certificateIssuer: '発行者',
-      certificateLit: '{{date}} に点灯',
+      certificateLit: '{{date}} に解放',
       certificateState: '状態',
       certificateHolder: '証明書の名前',
       certificateHeld: '保有期間',
