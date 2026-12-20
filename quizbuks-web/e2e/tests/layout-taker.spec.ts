@@ -108,12 +108,16 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
             await tabs.getByRole('link').nth(target).click()
             await expect(tabs.getByRole('link').nth(target)).toHaveAttribute('aria-current', 'page')
             await settled(page)
-          }, { ...options, alias: { 'main > [data-testid]': 'tab-page' },
+          }, { ...options, alias: { 'main > [data-testid]': 'tab-page',
+            // The answered list's search button keeps its place on the prizes' tab, which has no search.
+            '[data-testid=history-tools], [data-testid=history-tools-slot]': 'history-tools' },
             // What is under the tabs is the tab's own content (its list and the list's foot, 「加载更多」); the head
             // and the tabs stay. The messages' "···" is the same on every tab (its menu has the filter where there is one).
             changing: ['main > [data-testid] > [data-testid=area-header] ~ *',
               // The dot on "···" says a filter is on, on the tabs that have one.
-              '[data-testid=inbox-more] > span'],
+              '[data-testid=inbox-more] > span',
+              // The search button is drawn only where there is a search, inside the kept place.
+              '[data-testid=history-tools] *'],
             ignore: [...IGNORE, 'main > [data-testid] > [data-testid=load-more]'] })
         }
       }
