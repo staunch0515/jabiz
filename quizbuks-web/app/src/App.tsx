@@ -31,6 +31,7 @@ import { ACCOUNT_SECURITY_PATH, AccountPage, isAccountPath, rememberLinked } fro
 import './pages/account/authTexts'
 import { UnsubscribePage } from './pages/account/UnsubscribePage'
 import { VideoStage } from './video/stage'
+import { AppLoading } from './frame/Placeholder'
 import { UpdatePill } from './frame/TopPill'
 import { FeedControlsProvider, FeedFiltersButton, FeedPage } from './pages/FeedPage'
 import { SearchPage } from './pages/SearchPage'
@@ -229,7 +230,7 @@ function SignedIn({ path }: { path: string }) {
   const { userId, emailVerified, displayName } = useAuth()
   const profile = useQuery({ queryKey: PROFILE_QUERY, queryFn: readMyProfile })
   // The pages start from who is signed in (the sign-up name prefills the profile): wait until the server said so.
-  if (profile.isPending || !userId) return <PageState kind="loading" />
+  if (profile.isPending || !userId) return <AppLoading />
   if (profile.isError) {
     return <PageState kind="error" description={t('failed')}
       action={<Button variant="outline" onClick={() => void profile.refetch()}>{t('retry')}</Button>} />
@@ -550,7 +551,7 @@ function Routes() {
       }}
       onBack={() => navigate('/login', { replace: true })} />)
   }
-  if (!ready) return <PageState kind="loading" />
+  if (!ready) return <AppLoading />
   // Q124: an operator's QR code (`/r/<code>`) leads to becoming a Sponsor, the code in the address.
   const pushLink = pushLinkOf(path)
   if (pushLink) return <Redirect to={pushLinkTarget(pushLink, search)} />
@@ -605,7 +606,7 @@ function Routes() {
   // Signing up and signing in are two tabs of one page (suggestion ④); each keeps its address and the query.
   // Q113f-2: with one "continue" signing up is the sign-in page's; the old address leads there, query and all.
   if (path === '/signup') {
-    if (unified === null) return <PageState kind="loading" />
+    if (unified === null) return <AppLoading />
     if (unified) return <Redirect to={`/login${search}`} />
     return frame(<>
       <SignUpForm {...navigation} brand={brand} signInPath="/login" signUpPath="/signup" tabs

@@ -1,8 +1,8 @@
-import { Label, notify, Switch } from '@jabiz/ui'
+import { Label, notify, Skeleton, Switch } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loading, RowPlaceholder } from '../frame/Placeholder'
+import { Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { DEFAULT_SETTINGS, saveMySettings, type UserSettings } from '../qb/api'
 import { TEMPLATE } from '../qb/ids'
@@ -68,9 +68,15 @@ export function LikedTopics({ labelledBy }: { labelledBy?: string } = {}) {
   return (
     <div className="flex flex-col gap-2.5" data-testid="liked-topics">
       {topics.isPending ? (
-        <Loading data-testid="liked-topics-loading"><RowPlaceholder count={1} /></Loading>
+        // A row of chips' shapes, the chips' own height (2026-12-20: a list row's placeholder moved what is under it).
+        <Loading data-testid="liked-topics-loading" className="flex-row flex-wrap gap-2">
+          {[64, 88, 72, 56].map((width) => (
+            <Skeleton key={width} style={{ width }} className="h-[34px] rounded-full motion-reduce:animate-none" />
+          ))}
+        </Loading>
       ) : topics.isSuccess && choices.length === 0 && kept.length === 0 ? (
-        <p className="text-muted-foreground text-sm" data-testid="liked-topics-none">{t('topics.none')}</p>
+        // A chip row's height, as the chips' placeholder (2026-12-20).
+        <p className="text-muted-foreground flex min-h-[34px] items-center text-sm" data-testid="liked-topics-none">{t('topics.none')}</p>
       ) : (
         <div role="group" className="flex flex-wrap gap-2" aria-labelledby={labelledBy}>
           {kept.map((code) => chip(code, true, t('topics.noLonger')))}

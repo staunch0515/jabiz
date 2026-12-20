@@ -1,4 +1,4 @@
-import { BottomBar, cn, EnvironmentBadge, Fab, type BottomBarItem } from '@jabiz/ui'
+import { BottomBar, cn, EnvironmentBadge, Fab, Skeleton, type BottomBarItem } from '@jabiz/ui'
 import { QrCode } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -292,7 +292,12 @@ function Aside() {
       {path !== areaOf('search').path && <SearchForm testId="aside-search" />}
       <section aria-labelledby="aside-prizes" className="overflow-hidden rounded-2xl border" data-testid="aside-prizes">
         <h2 id="aside-prizes" className="px-(--x-side) py-3 text-xl leading-6 font-extrabold">{t('frame.aside.prizesTitle')}</h2>
-        {rows.length > 0 ? (
+        {/* The list (grey while it is read, one line as 「没有」) grows the card downwards (2026-12-20). */}
+        {prizes.isPending ? (
+          <p className="px-(--x-side) pb-3" aria-hidden data-testid="aside-prizes-placeholder">
+            <span className="flex h-[1lh] items-center"><Skeleton className="h-4 w-2/3 motion-reduce:animate-none" /></span>
+          </p>
+        ) : rows.length > 0 ? (
           <ul>{rows.map((prize) => <AsidePrize key={`${prize.kind}:${prize.prizeId}`} prize={prize} />)}</ul>
         ) : (
           <p className="text-muted-foreground px-(--x-side) pb-3">{t('frame.aside.prizesNone')}</p>

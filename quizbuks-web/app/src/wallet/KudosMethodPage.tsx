@@ -1,6 +1,6 @@
 import { i18n } from '@jabiz/client'
 import { Button, cn, notify, PageState, SegmentedControl } from '@jabiz/ui'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banknote, Gift, Ticket, type LucideIcon } from 'lucide-react'
 import { KudosIcon } from '../frame/icons'
 import { useState } from 'react'
@@ -88,23 +88,32 @@ const TONE: Record<Tone, string> = {
 }
 
 /** "获得 320 · 已转出 200 · 在这里 120", large, in a row of three (the boards' figures). */
-function Figures({ row }: { row: KudosRow }) {
+/**
+ * The three figures; while they are read (no `row`) the same frame with grey numbers: the words do not wait for the
+ * figures, and the frame is the same height either way (2026-12-20: the note under it moved).
+ */
+function Figures({ method, row }: { method: RewardMethod; row?: KudosRow }) {
   const { t } = useTranslation(APP)
-  const figure = (key: string, label: string, value: number, className?: string) => (
+  const figure = (key: string, label: string, value: number | undefined, className?: string) => (
     <div className="flex flex-col gap-0.5" key={key}>
       <dt className="text-muted-foreground text-[13px]">{label}</dt>
-      <dd className={cn('text-[22px] leading-7 font-extrabold tabular-nums', className)}
-        data-testid={`kudos-method-${key}`}>{number(value)}</dd>
+      {value === undefined
+        ? <dd className="text-[22px] leading-7" aria-hidden><Bone.Line width={60} /></dd>
+        : <dd className={cn('text-[22px] leading-7 font-extrabold tabular-nums', className)}
+          data-testid={`kudos-method-${key}`}>{number(value)}</dd>}
     </div>
   )
-  return (
-    <dl className="grid grid-cols-3 gap-2 pt-3.5" data-testid="kudos-method-figures">
-      {figure('earned', t('kudosMethod.earned'), row.earned)}
-      {figure('settled', t(`kudosPage.settledBy.${row.method}`), row.settled)}
-      {figure('balance', t(`kudosPage.owedBy.${row.method}`), row.balance,
-        row.method === 'PLATFORM' ? 'text-primary' : 'text-qb-reward-foreground')}
-    </dl>
+  const figures = (
+    <>
+      {figure('earned', t('kudosMethod.earned'), row?.earned)}
+      {figure('settled', t(`kudosPage.settledBy.${method}`), row?.settled)}
+      {figure('balance', t(`kudosPage.owedBy.${method}`), row?.balance,
+        method === 'PLATFORM' ? 'text-primary' : 'text-qb-reward-foreground')}
+    </>
   )
+  return row
+    ? <dl className="grid grid-cols-3 gap-2 pt-3.5" data-testid="kudos-method-figures">{figures}</dl>
+    : <Loading data-testid="kudos-method-loading"><dl className="grid grid-cols-3 gap-2 pt-3.5">{figures}</dl></Loading>
 }
 
 /** ⑯c: "转出 70 学分到银行", when payouts are open and something can go now (as under ⑯'s platform row). */
@@ -270,23 +279,15 @@ function RewardBones() {
   ))
 }
 
-function FigureBones() {
-  return (
-    <Loading data-testid="kudos-method-loading" className="grid grid-cols-3 gap-2 pt-3.5">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex flex-col gap-2"><Bone.Bar width={40} /><Bone.Bar width={60} title /></div>
-      ))}
-    </Loading>
-  )
-}
-
 /** `/wallet/kudos/<METHOD>`: one way of being paid (⑯c–⑯f). */
 export function KudosMethodPage({ method }: { method: RewardMethod }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const [period, setPeriod] = usePeriod()
   const [at] = useState(() => new Date().toISOString())
-  const kudos = useQuery({ queryKey: [...KUDOS_QUERY, period], queryFn: () => readKudos(period) })
+  // Another period keeps the last one's figures until its own are in (2026-12-20).
+  const kudos = useQuery({ queryKey: [...KUDOS_QUERY, period], queryFn: () => readKudos(period),
+    placeholderData: keepPreviousData })
   const wallet = useQuery({ queryKey: WALLET_SUMMARY_QUERY, queryFn: readWallet })
   const row = kudos.data?.find((item) => item.method === method)
   const rewards = useInfiniteQuery({
@@ -310,10 +311,10 @@ export function KudosMethodPage({ method }: { method: RewardMethod }) {
     <section className="flex flex-col" aria-labelledby="kudos-method-title" data-testid="kudos-method" data-method={method}>
       <TitleLead icon={ICONS[method]} id="kudos-method-title" title={t(`kudosPage.methods.${method}`)} />
       <div className="pt-1"><PeriodSwitch period={period} onChange={setPeriod} /></div>
-      {kudos.isPending ? <FigureBones /> : kudos.isError || !row ? (
+      {kudos.isPending ? <Figures method={method} /> : kudos.isError || !row ? (
         <PageState kind="error" description={problemText(kudos.error)} data-testid="kudos-method-error"
           action={<Button variant="outline" onClick={() => void kudos.refetch()}>{tQb('retry')}</Button>} />
-      ) : <Figures row={row} />}
+      ) : <Figures method={method} row={row} />}
       <p className="text-muted-foreground pt-3 text-[13px] leading-relaxed" data-testid="kudos-method-note">
         {t(`kudosMethod.note.${method}`)}
       </p>

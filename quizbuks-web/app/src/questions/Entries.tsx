@@ -10,6 +10,7 @@ import {
   readAnsweredSponsors,
   readAskingSponsor,
 } from '../qb/customItems'
+import { Bone, Loading } from '../frame/Placeholder'
 import { FileImage } from '../qb/FileImage'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
@@ -95,7 +96,18 @@ export function AnsweredSponsors({ compact = false }: {
       <p className={cn('text-muted-foreground', compact ? 'pb-2 text-sm leading-relaxed' : 'text-[15px] leading-5')}>
         {compact ? t('set.profile.answersHint') : t('questions.answeredHint')}
       </p>
-      {sponsors.isPending ? <PageState kind="loading" />
+      {/* Grey rows of the list's own height, not a spinner (⑦d; 2026-12-20: the spinner's box was another size). */}
+      {sponsors.isPending ? (
+        <Loading data-testid="answered-sponsors-loading" className="-mx-4 border-y">
+          <div className="flex min-h-14 items-center gap-3 px-4 py-3">
+            <Bone.Circle className="size-10" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <Bone.Line width={45} className="text-[15px] leading-5" />
+              <Bone.Line width={65} className="text-[13px] leading-4" />
+            </span>
+          </div>
+        </Loading>
+      )
         : sponsors.isError ? <PageState kind="error" description={tQb('failed')} />
         : sponsors.data.length === 0
           ? <p className="text-muted-foreground text-sm" data-testid="answered-sponsors-empty">{t('questions.answeredEmpty')}</p>

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { LoadMore } from '../../frame/LoadMore'
 import { OUTLINE_PILL } from '../../share/site/style'
 import { TitleLead } from '../../frame/PageLead'
-import { Loading, RowPlaceholder } from '../../frame/Placeholder'
+import { Bone, Loading } from '../../frame/Placeholder'
 import { APP } from '../../messages'
 import { readMySignIns, type SignInRow } from '../../qb/api'
 import { joinList } from '../../qb/lists'
@@ -130,7 +130,22 @@ function SignInList({ rows, pending, failed, count, labelledBy }: {
 }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
-  if (pending) return <Loading data-testid="sign-ins-loading"><RowPlaceholder count={count} /></Loading>
+  if (pending) {
+    // Each placeholder line is a sign-in line's own height (2026-12-20: the button under them moved 6 px).
+    return (
+      <Loading data-testid="sign-ins-loading">
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="-mx-4 flex items-center gap-3 px-4 py-2.5" data-testid="sign-in-placeholder">
+            <Bone.Circle className="size-2.5" />
+            <span className="flex min-w-0 flex-1 flex-col gap-px">
+              <Bone.Line width={40} className="text-[15px]" />
+              <Bone.Line width={60} className="text-[13px]" />
+            </span>
+          </div>
+        ))}
+      </Loading>
+    )
+  }
   if (failed || !rows) return <p className="text-destructive py-2 text-sm" role="alert">{tQb('failed')}</p>
   if (rows.length === 0) return <p className="text-muted-foreground py-2 text-sm" data-testid="sign-ins-none">{t('set.security.none')}</p>
   return (
