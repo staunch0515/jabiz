@@ -358,7 +358,7 @@ const ja: typeof en = {
         starts: '{{date}}開始',
       },
       allEnded: 'すべて終了',
-      lights: '{{what}} · 「{{name}}」を点灯',
+      lights: '{{what}} · 「{{name}}」を解放',
       publish: 'これで公開',
       continue: '続きを書く',
       more: '{{title}} のその他の操作：コピー、エクスポート、削除',
