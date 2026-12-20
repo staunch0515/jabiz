@@ -138,7 +138,7 @@ export function StartPagePanel({ publication: p, className, draft = false }: {
               // wraps as it will with any font (2026-12-20: in CI's fonts it came on two lines and all under it moved).
               <p className="relative text-xs font-bold" aria-hidden data-testid="start-page-panel-time-loading">
                 <span className="invisible">
-                  {[...(left ? [t(`publishing.startPanel.left.${left.unit}`, { count: left.count })] : []),
+                  {[...(left ? [tv(left.said.key, left.said.values)] : []),
                     tv('passed', { count: 0 })].join(' · ')}
                 </span>
                 <span className="absolute inset-0 flex h-4 items-center"><Skeleton className="h-3 w-32 max-w-full" /></span>
