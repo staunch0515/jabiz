@@ -9,6 +9,10 @@ import {
   Button,
   Checkbox,
   Input,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Label,
   PageState,
   Select,
@@ -25,8 +29,8 @@ import {
   cn,
 } from '@jabiz/ui'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCheck, Search, Settings } from 'lucide-react'
-import { FilterIcon } from '../frame/icons'
+import { Ellipsis, Search } from 'lucide-react'
+import { SettingsIcon } from '../frame/icons'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
@@ -217,11 +221,11 @@ function Promotions() {
 }
 
 /**
- * The head's buttons of the notifications area that ⑪ and ⑪d share (Q121d review): "mark all as read" and the
- * settings (in a panel), each doing the same on both; and the line that says it was done or why not, for under the
- * head. ⑪ adds its filter after them (⑪ only: the requester kept it, QP2-packages decision 10 of 2026-12-03).
+ * The head's buttons of the notifications area that ⑪ and ⑪d share (board ⑦e, v289): the text button "全部已读" and
+ * "···", whose menu has the notification settings (a gear, in a panel) and, where the page can search, "搜索通知"; and
+ * the line that says it was done or why not, for under the head. An icon whose meaning is not plain (✓✓) is not used.
  */
-export function useInboxTools(extra?: ReactNode): { buttons: ReactNode; status: ReactNode } {
+export function useInboxTools(search?: { open: () => void; active: boolean }): { buttons: ReactNode; status: ReactNode } {
   const { t } = useTranslation(APP)
   const queryClient = useQueryClient()
   const [done, setDone] = useState(false)
@@ -233,21 +237,32 @@ export function useInboxTools(extra?: ReactNode): { buttons: ReactNode; status: 
       void queryClient.invalidateQueries({ queryKey: INBOX_QUERY })
     },
   })
-  const iconButton = 'relative size-9 rounded-full'
+  const more = search ? t('inbox.moreLabel') : t('inbox.moreSettingsLabel')
   const buttons = (
-    <span className="flex" data-testid="inbox-tools">
-      <Button variant="ghost" size="icon" className={iconButton} disabled={all.isPending}
-        onClick={() => all.mutate()} aria-label={t('inbox.readAll')} title={t('inbox.readAll')}
-        data-testid="inbox-read-all">
-        <CheckCheck aria-hidden className="size-5" />
+    <span className="-mr-1.5 flex items-center" data-testid="inbox-tools">
+      <Button variant="ghost" className="text-primary h-10 rounded-full px-2.5 text-[15px] font-bold"
+        disabled={all.isPending} onClick={() => all.mutate()} data-testid="inbox-read-all">
+        {t('inbox.readAllShort')}
       </Button>
-      <Button variant="ghost" size="icon" className={iconButton} onClick={() => setSetting(true)}
-        aria-label={t('inbox.settingsOpen')} title={t('inbox.settingsOpen')} data-testid="inbox-settings-open">
-        <Settings aria-hidden className="size-5" />
-      </Button>
-      {/* The filter's place is kept on the tabs without one (the conversations), so the two buttons before it stay
-          where they are when the tab changes (2026-12-20: they moved 36 px). */}
-      {extra ?? <span aria-hidden className="size-9 shrink-0" data-testid="inbox-tools-slot" />}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="relative size-10 rounded-full" aria-label={more} title={more}
+            data-testid="inbox-more" data-active={search?.active || undefined}>
+            <Ellipsis aria-hidden className="size-5" />
+            {search?.active && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" data-testid="inbox-more-menu">
+          <DropdownMenuItem onSelect={() => setSetting(true)} data-testid="inbox-settings-open">
+            <SettingsIcon aria-hidden className="size-4" />{t('inbox.settingsOpen')}
+          </DropdownMenuItem>
+          {search && (
+            <DropdownMenuItem onSelect={search.open} data-testid="inbox-filter-open">
+              <Search aria-hidden className="size-4" />{search.active ? t('inbox.searchNoticesOn') : t('inbox.searchNotices')}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Panel open={setting} onOpenChange={setSetting} title={t('inbox.settingsOpen')} testId="inbox-settings-panel">
         <Promotions />
         <Link to={accountPath('mail')} className="text-primary font-medium underline-offset-2 hover:underline"
@@ -309,17 +324,8 @@ export function InboxPage({ tab }: { tab: 'inbox' | 'rewards' }) {
   const dated = !!(chosen.from || chosen.to)
   // What the taker chose (the rewards' tab's own kind is not a choice).
   const filtered = !!(chosen.q || (tab === 'inbox' && chosen.category) || chosen.unread || chosen.from || chosen.to)
-  const iconButton = 'relative size-9 rounded-full'
-  // Q120a (⑪): the board's two first, read all and the settings; the filter, kept by the requester, after them.
-  const tools = useInboxTools(
-    <Button variant="ghost" size="icon" className={iconButton} onClick={() => setFiltering(true)}
-      aria-label={filtered ? t('inbox.filterOn') : t('inbox.filter')} title={t('inbox.filter')}
-      data-testid="inbox-filter-open" data-active={filtered || undefined}>
-      {/* Q114 M24: the home's filter icon, one icon for filtering. */}
-      <FilterIcon aria-hidden className="size-5" data-testid="inbox-filter-icon" />
-      {filtered && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-2 rounded-full" />}
-    </Button>
-  )
+  // Board ⑦e: searching and filtering are "搜索通知" in the head's "···".
+  const tools = useInboxTools({ open: () => setFiltering(true), active: filtered })
   return (
     <section className="flex flex-col gap-4" aria-labelledby="inbox-title" data-testid="inbox">
       {/* Q82: the conversations with sponsors are the other tab (F-F4). */}

@@ -258,6 +258,7 @@ function usePlatformMapWords(publication: PublicationView | null): OfficialView 
     tagline: t('become.official.author'),
     openEnded: t('become.official.openEnded', { passed: tView('passed', { count: publication.passes }) }),
     noReward: t('become.official.noReward'),
+    noRewardHint: t('become.official.noRewardHint'),
     // ㊹b ㉕b: "开放：…" (the result says "开放了"), what it means before passing, and the row on to it.
     gates: gates.map((gate) => ({ title: t('become.gates.opens', { what: t(`become.gates.${gate}`) }),
       hint: t(`become.gates.${gate}Hint`), to: '/' })),

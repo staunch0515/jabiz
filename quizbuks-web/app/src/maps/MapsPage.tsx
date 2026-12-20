@@ -5,8 +5,8 @@ import { ChevronDown } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
-import { CentreIcon, MapIcon, WholeMapIcon } from '../frame/icons'
-import { TitleLead } from '../frame/PageLead'
+import { TopBar } from '../frame/Header'
+import { CentreIcon, WholeMapIcon } from '../frame/icons'
 import { Bone, Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { brandNameIn } from '../qb/sponsorShown'
@@ -30,11 +30,12 @@ import { statesOf } from '../qb/tree/states'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { mapPath } from './paths'
 import '../frame/messages'
+import './messages'
 
 /*
  * Q122d (boards ⑱ ⑱b ⑱c ⑱c2 ⑱c3, docs/quizbuks/plans/impl/Q122d.md): "技能", the Taker's skill maps. A row of the maps
- * (each with lit / all) and "全部 N" for all of them; who drew the chosen one and how far the Taker is; then the map as
- * a list grouped by state (the default) or as a tree centred on one skill. The map, the view and the centre are
+ * (each with lit / all) and "技能图：全部（N）" for all of them (v290); who drew the chosen one and how far the Taker is;
+ * then the map as a list grouped by layer (the default, v290) or as a tree centred on one skill. The map, the view and the centre are
  * remembered on the device; the centre is also the address's `?node=`, so the back gesture returns to the last one.
  * T2 (⑱c ⑱d ⑱d2 ⑱e ⑱f ⑱g): the tree is seen centred on one skill or whole ("看法"), whole across or down; "?" opens
  * the marks. The way of seeing and the direction are remembered too, the whole map is also the address's
@@ -89,7 +90,8 @@ export function MapsPage({ treeId = null, country }: { treeId?: string | null; c
   const unknown = !!treeId && !pending && !chosen
   return (
     <section className="flex flex-col" aria-labelledby="page-title" data-testid="maps">
-      <TitleLead icon={MapIcon} title={t('maps.title')} />
+      {/* Board ⑦e (v289): the one top bar, the drawer's name for the page, nothing at the right; the maps under it. */}
+      <TopBar title={t('frame.drawer.items.skills')} />
       {pending ? (
         <Loading>
           <div className="flex gap-2 py-3" data-testid="maps-placeholder">
@@ -161,8 +163,8 @@ function MapTabs({ maps, chosen }: { maps: MapSummary[]; chosen: string }) {
         ))}
       </div>
       <button type="button" onClick={() => setAll(true)} data-testid="map-all" aria-haspopup="dialog"
-        className="border-input bg-background me-3.5 flex h-[34px] shrink-0 items-center gap-0.5 rounded-full border ps-3 pe-2.5 text-sm font-bold">
-        {t('maps.all', { count: maps.length })}
+        className="border-input bg-background me-3.5 flex h-[34px] shrink-0 items-center gap-0.5 rounded-full border ps-3 pe-2.5 text-sm font-bold whitespace-nowrap">
+        {t('mapsPage.all', { count: maps.length })}
         <ChevronDown aria-hidden className="size-4" />
       </button>
       <Sheet open={all} onOpenChange={setAll}>

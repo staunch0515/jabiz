@@ -1,9 +1,15 @@
 name: QuizBuks
 on:
-  # Pull requests only, as the platform's ci.yml (17n): what is merged into the line branch ('1.3/quizbuks') was checked
-  # as a pull request, so a merge is not checked again; the deployment (quizbuks-deploy.yml) builds it at once.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # Every push to the line branch runs everything, the whole end-to-end suite included (2026-12-20): a pull request
+  # whose changes are narrow runs only the specs they touch (quizbuks-scope below), so the line branch is where the
+  # full suite catches what such a pull request did not run. Pushes queue (concurrency below): while one runs, only the
+  # latest waiting push runs next, so a burst of merges is checked once. The deployment (quizbuks-deploy.yml) does not
+  # wait for it. A failing run here means the last merges broke the line branch: the merge that broke it is reverted at
+  # once, before anything else merges (docs/quizbuks/ci.md).
+  push:
+    branches: ['1.3/quizbuks']
   workflow_dispatch:
     inputs:
       stripe-test-mode:
@@ -39,6 +45,13 @@ jobs:
     outputs:
       full: ${{ steps.scope.outputs.full }}
       docs_tests: ${{ steps.scope.outputs.docs_tests }}
+      # The end-to-end specs to run ("" for all) and the shards to run them in: six for the whole suite, one for a few specs.
+      e2e_specs: ${{ steps.scope.outputs.e2e_specs }}
+      e2e_shards: ${{ steps.scope.outputs.e2e_shards }}
+      e2e_total: ${{ steps.scope.outputs.e2e_total }}
+      # Whether the end-to-end shards run: a pull request that would need the whole suite runs none (the push after the
+      # merge does, 2026-12-20); a narrowed one runs its specs.
+      e2e_run: ${{ steps.scope.outputs.e2e_run }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -51,13 +64,31 @@ jobs:
             git diff --name-only HEAD^1 HEAD > changed.txt
             full="$(tools/quizbuks/ci/scope.sh < changed.txt)"
             docs_tests="$(tools/quizbuks/ci/scope.sh docs-tests < changed.txt)"
+            specs="$(tools/quizbuks/ci/scope.sh e2e-specs < changed.txt)"
           else
             full=true
             docs_tests=true
+            specs=all
           fi
+          e2e_run=true
+          if [ "$specs" = all ]; then
+            e2e_specs=""
+            e2e_shards='[1,2,3,4,5,6]'
+            e2e_total=6
+            [ "${{ github.event_name }}" = pull_request ] && e2e_run=false
+          else
+            e2e_specs="$(echo $specs)"
+            e2e_shards='[1]'
+            e2e_total=1
+          fi
+          echo "e2e_run=$e2e_run" >> "$GITHUB_OUTPUT"
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "docs_tests=$docs_tests" >> "$GITHUB_OUTPUT"
+          echo "e2e_specs=$e2e_specs" >> "$GITHUB_OUTPUT"
+          echo "e2e_shards=$e2e_shards" >> "$GITHUB_OUTPUT"
+          echo "e2e_total=$e2e_total" >> "$GITHUB_OUTPUT"
           echo "full check: $full; backend tests that read the changed documents: $docs_tests"
+          echo "end-to-end specs: ${e2e_specs:-all} in $e2e_total shard(s); run now: $e2e_run"
 
   # The checks that read documents (they also run when the pull request changes more than documents): the terms, the
   # numbered sections of operations.md, the store listing texts and the script that decides the scope. A few seconds, so
@@ -424,12 +455,15 @@ jobs:
   # End to end (docs/quizbuks/plans/QP-pages.md section 7): the packaged jar against PostgreSQL, its mail caught by
   # Mailpit, Stripe and Claude answered by the local stubs (tools/quizbuks/stripe-stub, claude-stub), driven by Playwright through the app,
   # the sponsor console and the mailed links; axe in both appearances.
-  # In three shards, each with its own jar, database and mail servers (every test makes data of its own); the job e2e
-  # below is their result. Three, not two: the slower of two shards took ~24m41s against the 25-minute limit kept under.
+  # Pull requests: only a narrowed run (a few specs, one shard); one that would need the whole suite runs none, and
+  # the push after the merge runs it (2026-12-20). The whole suite in six shards, each with its own jar, database and mail servers (every test makes data of its own);
+  # the job e2e below is their result. Six (2026-12-20, three before): a shard's tests took about 27 minutes on top of
+  # 8 to 14 minutes of installing, and a pull request waited on the slowest. A pull request that touches only a few specs
+  # (quizbuks-scope: e2e-specs) runs them in one shard.
   e2e-shard:
-    name: e2e (${{ matrix.shard }}/3)
+    name: e2e (${{ matrix.shard }}/${{ needs.quizbuks-scope.outputs.e2e_total }})
     needs: quizbuks-scope
-    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && needs.quizbuks-scope.outputs.e2e_run == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
     # Pinned: ubuntu-latest became 26.04, where Playwright 1.56 has no Chromium ("does not support chromium on
     # ubuntu26.04-x64"). Back to ubuntu-latest once Playwright is upgraded to a version that supports it.
     runs-on: ubuntu-24.04
@@ -439,7 +473,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.quizbuks-scope.outputs.e2e_shards) }}
     services:
       postgres:
         image: postgres:16
@@ -534,7 +568,9 @@ jobs:
         working-directory: quizbuks-web/e2e
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: quizbuks-web/e2e
-      - run: pnpm e2e --shard=${{ matrix.shard }}/3
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ needs.quizbuks-scope.outputs.e2e_total }} --pass-with-no-tests $E2E_SPECS
+        env:
+          E2E_SPECS: ${{ needs.quizbuks-scope.outputs.e2e_specs }}
         working-directory: quizbuks-web/e2e
       # The boards' 390 px screenshots the specs keep for the pull request's table (`*-390.png`), passing or not.
       - if: always()
@@ -563,7 +599,8 @@ jobs:
   e2e-first-launch:
     name: e2e (first launch)
     needs: quizbuks-scope
-    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    # Not on pull requests (2026-12-20): the push after the merge runs it.
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && github.event_name != 'pull_request' && !inputs.home-baselines }}
     # Pinned as e2e-shard is (Playwright 1.56 has no Chromium on ubuntu 26.04).
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -783,7 +820,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$SHARDS" = success && test "$FIRST_LAUNCH" = success
+      # Skipped is passing: a pull request runs no shard when it would need the whole suite, and never the first launch.
+      - run: |
+          case "$SHARDS" in success|skipped) ;; *) exit 1 ;; esac
+          case "$FIRST_LAUNCH" in success|skipped) ;; *) exit 1 ;; esac
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
           FIRST_LAUNCH: ${{ needs.e2e-first-launch.result }}
