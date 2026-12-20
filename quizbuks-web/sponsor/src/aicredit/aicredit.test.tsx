@@ -27,6 +27,8 @@ interface Options {
   giveBack?: { status: number; body: unknown }
   lots?: Record<string, unknown>[]
   jobs?: Record<string, unknown>[]
+  /** The standing is answered once this settles. */
+  hold?: Promise<void>
 }
 
 /** The server as the AI credit's page sees it; the standing moves on with a purchase or a return. */
@@ -57,6 +59,7 @@ function server(options: Options = {}) {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return json(200, { items: [{ id: 's', version: 1, attributes: { reviewStatus: 'APPROVED' } }] })
       case '/api/processes/QB_AI_CREDIT_STANDING/latest':
+        await options.hold
         return json(200, { output: standing })
       case '/api/processes/QB_AI_CREDIT_BUY/latest':
         if (options.buy) return json(options.buy.status, options.buy.body)
@@ -152,6 +155,28 @@ describe('the AI credit page (F-M9 b1)', () => {
     expect(screen.getByTestId('ai-credit-low')).toBeInTheDocument()
     expect(screen.getByTestId('ai-credit-buy')).toBeInTheDocument()
     await expectAccessible()
+  })
+
+  it.each([true, false])('keeps the glance\'s row of actions one button high while read and after (fee on: %s)', async (feeOn) => {
+    let answer = () => {}
+    server({ standing: { feeOn }, hold: new Promise<void>((resolve) => { answer = resolve }) })
+    window.history.replaceState(null, '', '/money/ai')
+    render(<App />)
+    // 2026-12-20: 购买 was in the head while read and went once the fee turned out to be off; now a grey button holds
+    // the row's place, and the row then has 购买 or the sentence that the AI is free, never both, never neither.
+    const row = await screen.findByTestId('ai-credit-actions', {}, { timeout: 10_000 })
+    expect(row).toHaveClass('min-h-10')
+    expect(row.querySelector('[data-slot=skeleton]')).not.toBeNull()
+    expect(screen.queryByTestId('ai-credit-buy')).toBeNull()
+    expect(screen.queryByTestId('ai-credit-off')).toBeNull()
+    expect(screen.queryByTestId('page-primary-action')).toBeNull()
+    answer()
+    await waitFor(() => expect(screen.getByTestId('ai-credit-glance')).not.toHaveAttribute('aria-busy'))
+    const read = screen.getByTestId('ai-credit-actions')
+    expect(read).toHaveClass('min-h-10')
+    expect(read.querySelector('[data-slot=skeleton]')).toBeNull()
+    expect(within(read).queryByTestId('ai-credit-buy') !== null).toBe(feeOn)
+    expect(within(read).queryByTestId('ai-credit-off') !== null).toBe(!feeOn)
   })
 
   it('has no buying while the fee is off, and says the AI is free', async () => {
