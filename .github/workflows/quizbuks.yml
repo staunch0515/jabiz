@@ -49,6 +49,9 @@ jobs:
       e2e_specs: ${{ steps.scope.outputs.e2e_specs }}
       e2e_shards: ${{ steps.scope.outputs.e2e_shards }}
       e2e_total: ${{ steps.scope.outputs.e2e_total }}
+      # Whether the end-to-end shards run: a pull request that would need the whole suite runs none (the push after the
+      # merge does, 2026-12-20); a narrowed one runs its specs.
+      e2e_run: ${{ steps.scope.outputs.e2e_run }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -67,22 +70,25 @@ jobs:
             docs_tests=true
             specs=all
           fi
+          e2e_run=true
           if [ "$specs" = all ]; then
             e2e_specs=""
             e2e_shards='[1,2,3,4,5,6]'
             e2e_total=6
+            [ "${{ github.event_name }}" = pull_request ] && e2e_run=false
           else
             e2e_specs="$(echo $specs)"
             e2e_shards='[1]'
             e2e_total=1
           fi
+          echo "e2e_run=$e2e_run" >> "$GITHUB_OUTPUT"
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "docs_tests=$docs_tests" >> "$GITHUB_OUTPUT"
           echo "e2e_specs=$e2e_specs" >> "$GITHUB_OUTPUT"
           echo "e2e_shards=$e2e_shards" >> "$GITHUB_OUTPUT"
           echo "e2e_total=$e2e_total" >> "$GITHUB_OUTPUT"
           echo "full check: $full; backend tests that read the changed documents: $docs_tests"
-          echo "end-to-end specs: ${e2e_specs:-all} in $e2e_total shard(s)"
+          echo "end-to-end specs: ${e2e_specs:-all} in $e2e_total shard(s); run now: $e2e_run"
 
   # The checks that read documents (they also run when the pull request changes more than documents): the terms, the
   # numbered sections of operations.md, the store listing texts and the script that decides the scope. A few seconds, so
@@ -449,14 +455,15 @@ jobs:
   # End to end (docs/quizbuks/plans/QP-pages.md section 7): the packaged jar against PostgreSQL, its mail caught by
   # Mailpit, Stripe and Claude answered by the local stubs (tools/quizbuks/stripe-stub, claude-stub), driven by Playwright through the app,
   # the sponsor console and the mailed links; axe in both appearances.
-  # The whole suite in six shards, each with its own jar, database and mail servers (every test makes data of its own);
+  # Pull requests: only a narrowed run (a few specs, one shard); one that would need the whole suite runs none, and
+  # the push after the merge runs it (2026-12-20). The whole suite in six shards, each with its own jar, database and mail servers (every test makes data of its own);
   # the job e2e below is their result. Six (2026-12-20, three before): a shard's tests took about 27 minutes on top of
   # 8 to 14 minutes of installing, and a pull request waited on the slowest. A pull request that touches only a few specs
   # (quizbuks-scope: e2e-specs) runs them in one shard.
   e2e-shard:
     name: e2e (${{ matrix.shard }}/${{ needs.quizbuks-scope.outputs.e2e_total }})
     needs: quizbuks-scope
-    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && needs.quizbuks-scope.outputs.e2e_run == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
     # Pinned: ubuntu-latest became 26.04, where Playwright 1.56 has no Chromium ("does not support chromium on
     # ubuntu26.04-x64"). Back to ubuntu-latest once Playwright is upgraded to a version that supports it.
     runs-on: ubuntu-24.04
@@ -592,7 +599,8 @@ jobs:
   e2e-first-launch:
     name: e2e (first launch)
     needs: quizbuks-scope
-    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && !github.event.pull_request.draft && !inputs.home-baselines }}
+    # Not on pull requests (2026-12-20): the push after the merge runs it.
+    if: ${{ needs.quizbuks-scope.outputs.full == 'true' && github.event_name != 'pull_request' && !inputs.home-baselines }}
     # Pinned as e2e-shard is (Playwright 1.56 has no Chromium on ubuntu 26.04).
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -812,7 +820,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$SHARDS" = success && test "$FIRST_LAUNCH" = success
+      # Skipped is passing: a pull request runs no shard when it would need the whole suite, and never the first launch.
+      - run: |
+          case "$SHARDS" in success|skipped) ;; *) exit 1 ;; esac
+          case "$FIRST_LAUNCH" in success|skipped) ;; *) exit 1 ;; esac
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
           FIRST_LAUNCH: ${{ needs.e2e-first-launch.result }}
