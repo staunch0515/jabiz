@@ -129,10 +129,10 @@ const RETIRED_DOCS = [
 export const LAUNCH_AUDIT_PENDING = []
 
 /**
- * Folders where 点灯 (2026-12-20, `kaihou` above) is not yet looked for: the taker app and the sponsor side's copy of
- * its shared parts are rewritten to 解放 by the open pull request #1174 (taker canvas v290). Empty once it is merged.
+ * Folders where 点灯 (2026-12-20, `kaihou` above) is not yet looked for. Empty: #1174 rewrote the taker app and the
+ * sponsor side's copy of its shared parts to 解放, so 点灯 is checked everywhere.
  */
-export const KAIHOU_PENDING = ['quizbuks-web/app/src/', 'quizbuks-web/sponsor/src/qb/']
+export const KAIHOU_PENDING = []
 
 /**
  * Files whose texts may keep a word, each with the reason; `line` (text the line contains) narrows it to the lines
