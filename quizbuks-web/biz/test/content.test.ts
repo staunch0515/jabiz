@@ -157,7 +157,11 @@ describe('the boards', () => {
     // card until the platform answers; site.js fills it, or shows the way to write to us when it is closed.
     expect(render('zh', 'home')).toContain('<section class="sec t-white ai-home" data-ai-home>')
     expect(render('zh', 'home')).toContain('说说你的生意，AI 告诉你怎么用')
-    expect(render('zh', 'home')).toContain('<div class="card ai-card" data-ai-card data-state="loading"><div class="ph ai-ph" aria-hidden="true">')
+    expect(render('zh', 'home')).toContain('<div class="card ai-card" data-ai-card data-state="loading"><div class="ai-live ai-size" aria-hidden="true" inert>')
+    // The unseen copy of the open card that sets its height: the opening's six options, the write box, the notice.
+    expect(render('zh', 'home').match(/<span class="ai-opt"><i><\/i>·<\/span>/g)).toHaveLength(6)
+    expect(render('zh', 'home')).toContain('<span class="ai-input">也可以自己写，比如「在云南开茶叶店」</span>')
+    expect(render('zh', 'home')).toContain('<div class="ph ai-ph" aria-hidden="true">')
     expect(render('zh', 'home')).toContain('AI 咨询暂时关闭。写信给我们，我们帮你看看怎么用。')
     // The cases page's and /compare/'s row: both ways in one cell, never hidden.
     for (const page of ['cases', 'compare']) {

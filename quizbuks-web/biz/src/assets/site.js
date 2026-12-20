@@ -1107,7 +1107,7 @@ function initConsult(win, doc, store, language) {
         el('i', { 'aria-hidden': 'true' }), option))) : null
     delete card.dataset.state
     // The grey shapes and the closed card stay, unseen, in the same cell: the card keeps its height (site.css).
-    const kept = [...card.children].filter((child) => child.matches('.ai-ph, .ai-closed'))
+    const kept = [...card.children].filter((child) => child.matches('.ai-size, .ai-ph, .ai-closed'))
     card.replaceChildren(...kept, el('div', { class: 'ai-live' },
       aiRow(el('span', {}, withCount(t.home.intro, view.max)), opening ? el('b', { class: 'ai-q' }, opening.text) : null, options),
       row, el('div', { class: 'ai-meta' }, homeChip, el('span', {}, t.home.noSignUp)), disclosure()))

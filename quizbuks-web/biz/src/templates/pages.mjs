@@ -22,6 +22,7 @@ export function caseCounts(cases) {
 const path = (ctx, page, hash = '') => `${pagePath(ctx.language, page, ctx.base)}${hash}`
 
 const name = (ctx) => BRAND.names[ctx.language]
+const withCount = (text, n) => String(text).replaceAll('{n}', String(n))
 const fill = (text, ctx) => String(text).replaceAll('{brand}', name(ctx))
 
 /** The default action band (home, maps, pricing, contact, cases): become a sponsor, or write to us. */
@@ -54,7 +55,12 @@ function home(ctx) {
   // Present from the first paint (需求方 2026-12-20: nothing pops in): a grey placeholder of the card's size until the
   // platform answers, then the first question, or a way to write to us when the consultation is closed.
   const closed = c.ai.closed
-  const aiCardHtml = `<div class="card ai-card" data-ai-card data-state="loading"><div class="ph ai-ph" aria-hidden="true"><i></i><i></i><i class="short"></i><i class="tall"></i><i class="short"></i></div><div class="ai-closed">${p(closed.home)}${buttons(button(closed.button, path(ctx, 'contact'), { kind: 's' }))}</div></div>`
+  // An unseen copy of the open card, in the same classes and words, sets the card's height from the first paint: the
+  // opening is one question with six options in every language (ConsultMessages.VISITOR_OPENING) and the visitor's
+  // five answers (qb.ai.consult default); 2026-12-20, with the consultation open the card grew 330 px when it came.
+  const words = c.ai
+  const sizer = `<div class="ai-live ai-size" aria-hidden="true" inert><div class="ai-row"><span class="ai-av"></span><div class="ai-body"><span>${esc(withCount(a.intro, 5))}</span><b class="ai-q">${esc(withCount(a.intro, 5))}</b><div class="ai-opts">${'<span class="ai-opt"><i></i>·</span>'.repeat(6)}</div></div></div><div class="ai-compose"><span class="ai-input">${esc(words.writeFirst)}</span><span class="ai-send"></span></div><div class="ai-meta"><span class="ai-chip">${esc(withCount(words.left, 5))}</span><span>${esc(a.noSignUp)}</span></div><p class="ai-notice">${esc(words.notice)}<a>${esc(words.noticeLink)}</a> · <a>${esc(words.privacyLink)}</a></p></div>`
+  const aiCardHtml = `<div class="card ai-card" data-ai-card data-state="loading">${sizer}<div class="ph ai-ph" aria-hidden="true"><i></i><i></i><i class="short"></i><i class="tall"></i><i class="short"></i></div><div class="ai-closed">${p(closed.home)}${buttons(button(closed.button, path(ctx, 'contact'), { kind: 's' }))}</div></div>`
   const ai = `<section class="sec t-white ai-home" data-ai-home><div class="in">${split(headBlock(a.title, fill(a.text, ctx)), aiCardHtml)}</div></section>`
   const s2 = intro(ctx)
   const t = h.compare
