@@ -8,10 +8,6 @@ import { phrasesReady } from './qb/phrases/Phrases'
 import './messages'
 import './qb/kudos'
 import { siteEnvironment } from './qb/environment'
-import { trackScrollbarWidth } from './qb/scrollbarWidth'
-
-// The page keeps the scrollbar's place; a locked page gets it back as a margin (qb/scrollbarWidth.ts).
-trackScrollbarWidth()
 
 // The sponsor console's sign-in entry (jabizApp passes it as VITE_JABIZ_ENTRY; named here as well for `pnpm dev`):
 // its sessions (this tab only, locked after 24 hours idle) are the console's, apart from the app's and the

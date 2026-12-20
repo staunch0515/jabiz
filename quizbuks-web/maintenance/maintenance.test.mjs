@@ -54,7 +54,3 @@ test('the page is board ㊴ in each language, in this order', () => {
   assert.match(html, /\.eta \{ min-height: 1\.65em; \}/)
   assert.match(html, /fetch\('\/\.maintenance\/until'/)
 })
-
-test('the page keeps the scrollbar\'s place whether it scrolls or not (2026-12-20)', () => {
-  assert.match(maintenancePage(), /html \{ scrollbar-gutter: stable; \}/)
-})
