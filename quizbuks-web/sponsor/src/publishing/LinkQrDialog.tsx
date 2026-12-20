@@ -8,6 +8,7 @@ import { download } from '../content/transfer'
 import { parseStoredNames } from '../page/companyNames'
 import { useMySponsor } from '../profile/api'
 import { contentLanguageOf, type ContentLanguage } from '../qb/api'
+import { textIn } from '../qb/text'
 import { BrandMark } from '../qb/BrandMark'
 import { BRAND } from '../qb/brand'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
@@ -29,9 +30,17 @@ export function posterLanguages(publication: Pick<Publication, 'languages'>, spo
     : [contentLanguageOf(sponsorLanguage ?? uiLanguage)]
 }
 
-/** The publication's name in a language it offers, else as written. */
-export function nameIn(publication: Pick<Publication, 'name' | 'translations'>, language: ContentLanguage): string {
-  return publication.translations[language]?.name?.trim() || publication.name
+/**
+ * The publication's names by language: the one it is written in (its first language, else the base given) and its
+ * translations, for `textIn` (the reader's, else as written).
+ */
+export function publicationNames(publication: Pick<Publication, 'name' | 'translations' | 'languages'>,
+  base: ContentLanguage): Record<string, string> {
+  const names: Record<string, string> = { [publication.languages[0] ?? base]: publication.name }
+  for (const [language, texts] of Object.entries(publication.translations)) {
+    if (texts?.name?.trim()) names[language] = texts.name
+  }
+  return names
 }
 
 /**
@@ -64,9 +73,12 @@ export function LinkQrDialog({ publicationId, open, onOpenChange }: {
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const name = publication ? nameIn(publication, ui) : ''
+  const base = languages[0] ?? ui
+  const names = publication ? publicationNames(publication, base) : {}
+  const posterName = (lng: ContentLanguage) => textIn(names, lng, publication?.languages[0] ?? base)
+  const name = publication ? posterName(ui) : ''
   const company = sponsor?.company ?? ''
-  const companyIn = (lng: ContentLanguage) => parseStoredNames(sponsor?.companyTranslations)[lng]?.text?.trim() || company
+  const companyFor = (lng: ContentLanguage) => parseStoredNames(sponsor?.companyTranslations)[lng]?.text?.trim() || company
 
   const copy = async () => {
     try {
@@ -157,7 +169,7 @@ export function LinkQrDialog({ publicationId, open, onOpenChange }: {
       </Dialog>
       {printing && publication && image.data && (
         <PrintPoster paper={paper} onDone={() => setPrinting(false)}>
-          <LinkPoster language={language} name={nameIn(publication, language)} sponsorName={companyIn(language)}
+          <LinkPoster language={language} name={posterName(language)} sponsorName={companyFor(language)}
             avatar={sponsor?.avatar ?? null} qr={image.data} />
         </PrintPoster>
       )}

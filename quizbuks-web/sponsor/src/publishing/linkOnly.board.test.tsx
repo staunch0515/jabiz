@@ -9,7 +9,8 @@ import '../messages'
 import { SPONSOR_QUERY } from '../profile/api'
 import { PublicationRowItem } from '../rows/PublicationRow'
 import { formOf, type Placement, type PublicationDetail, type PublicationRow } from './api'
-import { COPIED_MS, LinkPoster, LinkQrDialog, nameIn, posterLanguages } from './LinkQrDialog'
+import { COPIED_MS, LinkPoster, LinkQrDialog, posterLanguages, publicationNames } from './LinkQrDialog'
+import { textIn } from '../qb/text'
 import { publicationQuery, shareLink } from './paths'
 import { LinkOnlyFeeRows, PlacementCountLine, PlacementField } from './PlacementField'
 import { PublicationQrButton } from './PublicationRowMenu'
@@ -187,8 +188,9 @@ describe('S10qr 二维码', () => {
   it('offers the base language alone when it offers none besides', () => {
     expect(posterLanguages({ languages: [] }, 'ja', 'zh')).toEqual(['ja'])
     expect(posterLanguages({ languages: ['zh', 'en'] }, 'ja', 'zh')).toEqual(['zh', 'en'])
-    expect(nameIn({ name: NAME, translations: { ja: { name: '日本語の名前' } } }, 'ja')).toBe('日本語の名前')
-    expect(nameIn({ name: NAME, translations: {} }, 'en')).toBe(NAME)
+    const names = publicationNames({ name: NAME, languages: ['zh', 'ja'], translations: { ja: { name: '日本語の名前' } } }, 'zh')
+    expect(textIn(names, 'ja', 'zh')).toBe('日本語の名前')
+    expect(textIn(names, 'en', 'zh')).toBe(NAME)
   })
 })
 
@@ -212,7 +214,7 @@ describe('S10qp 打印海报', () => {
   it('is in the language chosen, whatever the page is in', () => {
     wrap(<LinkPoster language="ja" name="お茶を待つあいだに" sponsorName="雲嶺茶舎" avatar={null} qr="data:image/svg+xml,x" />)
     expect(screen.getByTestId('link-poster')).toHaveAttribute('lang', 'ja')
-    expect(screen.getByTestId('link-poster-line')).toHaveTextContent('QR コードを読み取ってチャレンジ。合格すると景品がもらえます')
+    expect(screen.getByTestId('link-poster-line')).toHaveTextContent('QR コードを読み取ってチャレンジ。合格すると賞品がもらえます')
     expect(screen.getByTestId('link-poster-hint')).toHaveTextContent(/^スマホのカメラか.+のアプリで読み取ってください$/)
   })
 })
