@@ -287,10 +287,8 @@ function Glance({ standing, onGiveBack }: { standing?: AiCreditStanding; onGiveB
           { key: 'reserved', label: t('aiCredit.glance.reserved'), value: grey },
           { key: 'unbilled', label: t('aiCredit.glance.unbilled'), value: grey },
         ]} />
+        {/* No button while it is read: it comes only when there is something to give back (需求方 2026-12-20). */}
         <p className="text-muted-foreground text-sm">{t('aiCredit.glance.unbilledHint')}</p>
-        <div>
-          <Button variant="outline" disabled data-testid="ai-credit-return">{t('aiCredit.giveBack.open')}</Button>
-        </div>
       </section>
     )
   }
@@ -453,8 +451,10 @@ export function AiCreditPage() {
   return (
     <section className="flex flex-col gap-6" data-testid="ai-credit">
       <AreaPageHeader title={t('shell.ai.title')} description={t('shell.ai.intro')}
-        primaryAction={data?.feeOn
-          ? mainAction({ label: t('aiCredit.buy.open'), icon: Plus, testId: 'ai-credit-buy',
+        // While the credit is read the button keeps its place, not yet pressable (2026-12-20: it came after and the
+        // head moved); it goes only when the fee turns out to be off.
+        primaryAction={!data || data.feeOn
+          ? mainAction({ label: t('aiCredit.buy.open'), icon: Plus, testId: 'ai-credit-buy', disabled: !data,
             onClick: () => setBuying(true) }) : undefined} />
       {standing.isError ? (
         <PageState kind="error" description={tQb('failed')}

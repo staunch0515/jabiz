@@ -173,7 +173,9 @@ export function LiveFigures({ publication, now: opened }: { publication: Publica
           ? <Figure testId="live-prizes" label={t('publishing.live.kudosPaid', { unit: kudosName(lang) })}
             value={o ? (budget !== null ? `${n(Number(o.spent))} / ${n(budget)}` : n(Number(o.spent))) : missing}
             sub={o && budget !== null
-              ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined} />
+              ? t('publishing.live.budgetLeft', { amount: formatKudos(Math.max(0, budget - Number(o.spent))) }) : undefined}
+            // The budget is known before the figures: the line as it reads with nothing spent, held while they are read.
+            subComing={budget !== null ? t('publishing.live.budgetLeft', { amount: formatKudos(budget) }) : undefined} />
           // S-4: 「已送出」 stays whole at 390 (the line breaks before it, never leaving 「出」 alone).
           : <Figure testId="live-prizes" label={<Trans t={t} i18nKey={publication.prizeName?.trim()
             ? 'publishing.live.prizesNamed' : 'publishing.live.prizes'} values={{ prize: publication.prizeName?.trim() }}

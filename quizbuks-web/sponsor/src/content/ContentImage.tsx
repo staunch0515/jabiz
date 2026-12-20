@@ -37,6 +37,11 @@ export function Thumbnail({ fileId, width, className, alt }: { fileId: string; w
   alt?: string }) {
   const { pending, variants } = useVariants(fileId)
   const { url } = useFileUrl(pending ? undefined : fileId, previewVariant(variants, width))
-  if (!url) return <span aria-hidden className={cn('bg-muted inline-block', className)} />
-  return <img src={url} alt={alt ?? ''} className={cn('object-cover', className)} />
+  // One box from the first paint, grey until the picture is drawn in it (2026-12-20: the grey box gave way to another
+  // element and the page's check saw it go).
+  return (
+    <span aria-hidden={url ? undefined : true} className={cn('bg-muted inline-block overflow-hidden', className)}>
+      {url && <img src={url} alt={alt ?? ''} className="block size-full object-cover" />}
+    </span>
+  )
 }
