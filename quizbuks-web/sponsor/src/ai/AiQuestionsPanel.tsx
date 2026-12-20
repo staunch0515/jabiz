@@ -493,8 +493,9 @@ export function AiQuestionsPanel({ quiz, materials, part = 'whole' }: { quiz: Qu
     const off = t('quizEditor.questions.aiOff')
     const plain = t('quizEditor.questions.aiPlain')
     const counted = questionsLeft != null ? t('quizEditor.questions.ai', { count: questionsLeft }) : plain
-    // The count's widest usual form (two digits) is laid in too: the number comes with the rest.
-    const wide = t('quizEditor.questions.ai', { count: 99 })
+    // The count's widest usual form (three digits: a month's credit is often hundreds) is laid in too: the number
+    // comes with the rest.
+    const wide = t('quizEditor.questions.ai', { count: 999 })
     // S-2 (board S9): AI off keeps the button's place in the head, disabled and saying so, not a loose sentence.
     if (usage.isSuccess && !enabled) {
       return (

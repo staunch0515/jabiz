@@ -595,7 +595,9 @@ export function QuestionsPanel({ survey = false, language, count: quizCount, qui
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="questions-toolbar">
         <div className="flex min-w-0 flex-[1_1_12rem] flex-col gap-0.5">
           <h2 id="section-questions-title" className="text-lg font-bold">{t('quizEditor.sections.questions')}</h2>
-          <span className="text-muted-foreground text-sm" data-testid="questions-summary">
+          {/* Two lines' height whatever it says, read or not: how long it comes is known only once read (in CI's
+              fonts a likely line was a line longer than the read one on a phone, and one line short at 1440). */}
+          <span className="text-muted-foreground min-h-[2lh] text-sm" data-testid="questions-summary">
             {/* Each part on one line when it fits ("2 题还没写解析" not split), the parts wrapping between them. */}
             {!survey && count > 0 && summary.isPending ? (
               // The rest of the line (points, kinds, explanations) grey while it is read: the line as it will most
