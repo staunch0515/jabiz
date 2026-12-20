@@ -168,6 +168,10 @@ describe('the boards', () => {
       expect(render('zh', page)).toContain('<div class="ask" data-ai-cases data-state="open">')
       expect(render('zh', page)).not.toMatch(/data-ai-(cases|compare) hidden/)
     }
+    // The cell is as wide as its wider way: on a phone the buttons go under the text, not past the window.
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
+    expect(css).toMatch(/\.ask \{ display: flex; flex-wrap: wrap;/)
+    expect(css).toContain('.ask > span:nth-child(2) { flex: 1 1 200px; }')
   })
 
   it('B1 (12-19): what the review took out of the home page stays out', () => {

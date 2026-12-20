@@ -343,13 +343,15 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .rowlink svg { width: 18px; height: 18px; color: var(--b-pri); flex: none; }
 
 /* ---------------------------------------------------------------- cases (B10) */
-.ask { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 20px; background: var(--b-mint); }
+/* On a phone the buttons go under the text: the cell is as wide as its wider way (お問い合わせ, 146 px), which beside the
+   text left no room (ja: 34 px wider than a 360 px window; cjk-line-break.spec, 2026-12-20). From a tablet up, one row. */
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 20px; background: var(--b-mint); }
 /* The AI's way and the way to write to us share one cell: the row keeps its size whichever shows (2026-12-20). */
 .ask-t, .ask-b { display: grid; }
 .ask-t > *, .ask-b > * { grid-area: 1 / 1; }
 .ask-t > span { display: flex; flex-direction: column; }
 .ask[data-state="open"] .ask-closed, .ask[data-state="closed"] .ask-open { visibility: hidden; }
-.ask > span:nth-child(2) { flex: 1; }
+.ask > span:nth-child(2) { flex: 1 1 200px; }
 .jumps { display: flex; flex-wrap: wrap; gap: 10px; }
 .jump { height: 48px; padding: 0 24px; border-radius: 999px; border: 1px solid var(--b-btn-line); background: #fff; color: var(--b-ink); font-size: 16px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; transition: border-color .2s, color .2s; }
 .jumps { gap: 12px; }
