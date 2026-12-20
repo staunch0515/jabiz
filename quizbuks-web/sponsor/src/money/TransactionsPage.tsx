@@ -45,7 +45,7 @@ import {
   type LedgerSummary,
 } from './api'
 import { chargeParts, useMonthLabel } from './AccountsPage'
-import { formatSigned, formatYen } from './format'
+import { formatSigned, formatYen, NUMERIC } from './format'
 import { MONEY_QUERY } from './ids'
 import './messages'
 
@@ -150,8 +150,7 @@ export function TransactionsPage() {
       ) : (
         <div className="flex flex-col gap-0">
           {mobile ? (
-            // A phone (board S24): each row a plain card, the amount top right, the account and the balance after as
-            // two lines like the account cards' (no table header).
+            // A phone (board S24): each row a plain card in the table's order (no table header).
             <LedgerCards rows={list.data.items} />
           ) : (
             <DataTable<LedgerRow> label={t('money.ledger.table')} columns={columns} data={list.data.items}
@@ -187,7 +186,10 @@ function LedgerEmpty() {
   )
 }
 
-/** The rows on a phone (board S24): what and the amount, the time, the line under it, then account and balance. */
+/**
+ * The rows on a phone (board S24), in the table's order (需求方 2026-12-20): the time, the account, the details, then
+ * the amount and the balance after it, each figure right-aligned in tabular digits.
+ */
 function LedgerCards({ rows }: { rows: LedgerRow[] }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const lang = i18n.language
@@ -197,21 +199,20 @@ function LedgerCards({ rows }: { rows: LedgerRow[] }) {
       {rows.map((row) => (
         <li key={row.rowKey} data-testid="ledger-row" data-kind={row.kind} data-account={row.account}
           className="bg-card flex flex-col gap-2 rounded-2xl border p-4">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1"><What row={row} /></div>
-            <span data-testid="ledger-amount" className={cn('font-bold whitespace-nowrap',
-              row.amount > 0 && 'text-primary')}>{amountText(row, lang)}</span>
-          </div>
           <time dateTime={row.occurredAt} className="text-muted-foreground text-sm">
             {boardTime(new Date(row.occurredAt))}</time>
+          <span className="text-sm" data-testid="ledger-account">{t(`money.ledger.accounts.${row.account}`)}</span>
+          <What row={row} />
           <dl className="flex flex-col gap-1.5 text-sm">
-            <div className="flex gap-2">
-              <dt className="flex-1">{t('money.ledger.head.account')}</dt>
-              <dd>{t(`money.ledger.accounts.${row.account}`)}</dd>
+            <div className="flex items-baseline gap-2">
+              <dt className="flex-1">{t('money.ledger.head.amount')}</dt>
+              <dd data-testid="ledger-amount" className={cn('text-end font-bold whitespace-nowrap tabular-nums',
+                row.amount > 0 && 'text-primary')}>{amountText(row, lang)}</dd>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-baseline gap-2">
               <dt className="flex-1">{t('money.ledger.head.balance')}</dt>
-              <dd className="text-muted-foreground" data-testid="ledger-balance">{balanceText(row, lang)}</dd>
+              <dd className="text-muted-foreground text-end tabular-nums" data-testid="ledger-balance">
+                {balanceText(row, lang)}</dd>
             </div>
           </dl>
         </li>
@@ -320,16 +321,17 @@ function useLedgerColumns(): ColumnDef<LedgerRow, unknown>[] {
           </time>
         ),
       },
-      {
-        id: 'what', header: t('money.ledger.head.what'),
-        cell: ({ row }) => <What row={row.original} />,
-      },
+      // 需求方 2026-12-20: 时间 · 账户 · 明细, then the figures (the amount, and the balance after it).
       {
         id: 'account', header: t('money.ledger.head.account'),
         cell: ({ row }) => <span className="text-sm">{t(`money.ledger.accounts.${row.original.account}`)}</span>,
       },
       {
-        id: 'amount', header: t('money.ledger.head.amount'), meta: { className: 'text-end' },
+        id: 'what', header: t('money.ledger.head.what'),
+        cell: ({ row }) => <What row={row.original} />,
+      },
+      {
+        id: 'amount', header: t('money.ledger.head.amount'), meta: { className: NUMERIC },
         cell: ({ row }) => (
           <span data-testid="ledger-amount"
             className={row.original.amount > 0 ? 'text-primary font-bold whitespace-nowrap'
@@ -339,7 +341,7 @@ function useLedgerColumns(): ColumnDef<LedgerRow, unknown>[] {
         ),
       },
       {
-        id: 'balance', header: t('money.ledger.head.balance'), meta: { className: 'text-end' },
+        id: 'balance', header: t('money.ledger.head.balance'), meta: { className: NUMERIC },
         cell: ({ row }) => (
           <span className="text-muted-foreground whitespace-nowrap" data-testid="ledger-balance">
             {balanceText(row.original, lang)}

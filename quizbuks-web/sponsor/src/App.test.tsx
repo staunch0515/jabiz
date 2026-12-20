@@ -396,7 +396,9 @@ describe('the entry pages (platform 17zk; P4)', () => {
       expect(panel).toHaveTextContent('QuizBuks for Sponsors')
       expect(within(panel).getByRole('heading', { level: 1 }))
         .toHaveTextContent('Make a quiz,meet the Takers who want to know you')
-      expect(within(panel).getAllByRole('listitem')).toHaveLength(3)
+      // Three points, then the four steps of becoming a Sponsor (on both tabs, so switching moves nothing).
+      expect(within(panel).getAllByRole('listitem')).toHaveLength(7)
+      expect(within(screen.getByTestId('entry-steps')).getAllByRole('listitem')).toHaveLength(4)
       // Q37: the hint for takers stays, under the form (board S1).
       expect(document.querySelector('[data-slot="entry-below"]')).toContainElement(screen.getByTestId('signin-taker-account'))
       // The panel look draws the way across twice: in the column, and under the card on a phone.

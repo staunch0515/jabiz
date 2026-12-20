@@ -77,7 +77,7 @@ const en = {
       table: 'Movements of the AI credit',
       empty: 'No movement yet.',
       date: 'Date',
-      kind: 'What',
+      kind: 'Details',
       amount: 'Amount',
       credit: 'Granted credit',
       cash: 'Cash',
