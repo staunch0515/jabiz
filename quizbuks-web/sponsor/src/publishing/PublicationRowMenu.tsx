@@ -1,4 +1,4 @@
-import { ConfirmDialog, DropdownMenuItem, notify } from '@jabiz/ui'
+import { Button, ConfirmDialog, DropdownMenuItem, notify } from '@jabiz/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import { RowMenu } from '../rows/RowList'
 import { actionsOf, deletePublication, isStale, readPublication, type Publication, type PublicationRow } from './api'
 import { PUBLICATIONS_QUERY } from './paths'
 import { CopyDialog, useExportSettings } from './PublicationTransfer'
+import { LinkQrDialog } from './LinkQrDialog'
 
 /**
  * Q119p (S10): a publication row's 「···」, with what the draft page's head no longer shows (S11 has 「提交审核」 alone):
@@ -22,6 +23,8 @@ export function PublicationRowMenu({ row }: { row: PublicationRow }) {
   const exporting = useExportSettings(row.publicationId)
   const [copying, setCopying] = useState<Publication | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [qr, setQr] = useState(false)
+  const linkOnly = row.placement === 'LINK_ONLY'
   const can = actionsOf(row.status)
 
   const read = async () => {
@@ -49,6 +52,12 @@ export function PublicationRowMenu({ row }: { row: PublicationRow }) {
           onSelect={() => navigate(previewOfPublication(row.publicationId))}>
           {t('preview.open')}
         </DropdownMenuItem>
+        {linkOnly && (
+          // S10q (PUB-LINK-ONLY): the row's 「二维码」 again.
+          <DropdownMenuItem data-testid="publication-menu-qr" onSelect={() => setQr(true)}>
+            {t('rows.publication.qr')}
+          </DropdownMenuItem>
+        )}
         {can.copy && (
           <DropdownMenuItem data-testid="publication-menu-copy" onSelect={() => void copy()}>
             {t('publishing.actions.copy')}
@@ -64,10 +73,28 @@ export function PublicationRowMenu({ row }: { row: PublicationRow }) {
           </DropdownMenuItem>
         )}
       </RowMenu>
+      {linkOnly && <LinkQrDialog publicationId={row.publicationId} open={qr} onOpenChange={setQr} />}
       {copying && <CopyDialog publication={copying} open onOpenChange={(open) => { if (!open) setCopying(null) }} />}
       <ConfirmDialog destructive open={deleting} onOpenChange={setDeleting}
         title={t('publishing.actions.deleteTitle')} description={t('publishing.actions.deleteText')}
         confirmLabel={t('publishing.actions.delete')} cancelLabel={t('common.cancel')} onConfirm={remove} />
+    </>
+  )
+}
+
+/**
+ * S10q (PUB-LINK-ONLY): a row's 「二维码」, only on a publication only by QR code or link; it opens S10qr. The list keeps
+ * its column on every row (`PublicationRowItem`'s `qr`), so nothing moves.
+ */
+export function PublicationQrButton({ row }: { row: PublicationRow }) {
+  const { t } = useTranslation(SPONSOR)
+  const [open, setOpen] = useState(false)
+  if (row.placement !== 'LINK_ONLY') return null
+  return (
+    <>
+      <Button type="button" variant="outline" className="relative z-10 h-10 rounded-full px-4 font-bold"
+        data-testid="publication-qr" onClick={() => setOpen(true)}>{t('rows.publication.qr')}</Button>
+      <LinkQrDialog publicationId={row.publicationId} open={open} onOpenChange={setOpen} />
     </>
   )
 }

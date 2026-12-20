@@ -76,9 +76,12 @@ export function usePublicationLeft() {
  * be submitted (「还差 2 项 · 时间、奖励」, from `QB_PUBLICATION_CHECK`), the node it is bound to and how many wait for it
  * (「23 人在等这一场」).
  */
-export function PublicationRowItem({ publication: p, now, menu }: { publication: Publication; now: Date
+export function PublicationRowItem({ publication: p, now, menu, qr }: { publication: Publication; now: Date
   /** The row's 「···」 (S10); none where the list does not draw it. */
-  menu?: ReactNode }) {
+  menu?: ReactNode
+  /** S10q (PUB-LINK-ONLY): the 「二维码」 column, kept on every row of the list (empty but for those only by QR code or
+   * link) so the columns line up; none where the list does not draw it. */
+  qr?: ReactNode }) {
   const { t, i18n } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const { t: tView } = useTranslation(QBVIEW)
@@ -131,6 +134,11 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
               {t('rows.publication.tiersOnly', { tiers: p.tiers.map((name) => pickText(name, lang, own).text)
                 .join(t('rows.publication.itemsJoin')) })}
             </Badge>
+          )}
+          {p.placement === 'LINK_ONLY' && (
+            // S10q (PUB-LINK-ONLY): 「仅扫码/链接」, drawn as 「高级茶客专享」 is; beside it when both.
+            <Badge variant="outline" className="bg-qb-reward/25 text-qb-reward-foreground border-transparent dark:text-foreground"
+              data-testid="publication-link-only">{t('rows.publication.linkOnly')}</Badge>
           )}
           {p.status === 'PAUSED' && <Badge variant="outline">{t('rows.publication.paused')}</Badge>}
           {p.fundsShort && (
@@ -187,6 +195,9 @@ export function PublicationRowItem({ publication: p, now, menu }: { publication:
             />}
       <RowMeter testId="publication-left" text={left.text} used={started ? left.used : null} />
       <RowWhen testId="publication-when" soon={when.soon}>{whenLabel(when)}</RowWhen>
+      {qr !== undefined && (
+        <div className="flex flex-[0_0_96px] justify-end" data-testid="publication-qr-column">{qr}</div>
+      )}
       {menu}
     </Row>
   )

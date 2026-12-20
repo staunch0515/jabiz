@@ -46,6 +46,15 @@ export type Audience = 'PUBLIC' | 'INVITED'
 export const AUDIENCES: readonly Audience[] = ['PUBLIC', 'INVITED']
 export const audienceOf = (value: unknown): Audience => (value === 'INVITED' ? 'INVITED' : 'PUBLIC')
 
+/**
+ * `publishing.Placement` (S11q 「在哪里出现」, dictionary `publication-placement`): the home feed, search and the maps,
+ * or only by its QR code or link (a queue at a shop). The conditions apply either way; none (a row from before) is the
+ * feed.
+ */
+export type Placement = 'FEED' | 'LINK_ONLY'
+export const PLACEMENTS: readonly Placement[] = ['FEED', 'LINK_ONLY']
+export const placementOf = (value: unknown): Placement => (value === 'LINK_ONLY' ? 'LINK_ONLY' : 'FEED')
+
 /** `publishing.PublicationStatus` (dictionary `publication-status`). */
 export type PublicationStatus = 'DRAFT' | 'PENDING_REVIEW' | 'SCHEDULED' | 'LIVE' | 'PAUSED' | 'FUNDS_SHORT' | 'ENDED'
 export const PUBLICATION_STATUSES: readonly PublicationStatus[] = ['DRAFT', 'PENDING_REVIEW', 'SCHEDULED', 'LIVE',
@@ -117,6 +126,8 @@ export interface Publication {
   digitalSendDays: number | null
   /** Who may answer (Q25). */
   audience: Audience
+  /** S11q: where it appears. */
+  placement: Placement
   /** Q70: "referrals welcome"; null when not. */
   referral: ReferralPolicy | null
   /** Q73b: the languages offered, the main one first (none: the version's base only), and the texts in them. */
@@ -203,6 +214,8 @@ export interface PublicationRow {
   status: PublicationStatus
   rewardMethod: RewardMethod
   audience: Audience
+  /** S11q: 「仅扫码/链接」 and the row's QR code button. */
+  placement: Placement
   regions: string[]
   starts: number
   completions: number
@@ -298,6 +311,8 @@ export interface SaveInput {
   digitalSendDays?: number | null
   digitalContent?: string
   audience: Audience
+  /** S11q: where it appears; left out is the feed. */
+  placement?: Placement
   /** Q70: "referrals welcome", whole; null for not welcome. */
   referral?: ReferralInput | null
   /** Q73b: the languages offered, the main one first (none: the version's base only). */
@@ -484,6 +499,7 @@ export function toPublication(row: Row): Publication {
     digitalDescription: str(row.digitalDescription),
     digitalSendDays: numOrNull(row.digitalSendDays),
     audience: audienceOf(row.audience),
+    placement: placementOf(row.placement),
     referral: referralPolicy(row.referral),
     languages: languagesOf(row.languages),
     translations: translationsOf(row.translations),
@@ -628,6 +644,7 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       status: (row.status as PublicationStatus) ?? 'DRAFT',
       rewardMethod: methodOf(row.rewardMethod),
       audience: audienceOf(row.audience),
+      placement: placementOf(row.placement),
       regions: regionsOf(row.regions),
       starts: num(row.starts),
       completions: num(row.completions),
@@ -1150,6 +1167,7 @@ export interface PublicationForm {
   /** Never filled from the server (it is sealed there); blank keeps the one saved. */
   digitalContent: string
   audience: Audience
+  placement: Placement
   /** Q70: "referrals welcome" as typed; its fields keep what was typed while switched off, but are not sent. */
   referralEnabled: boolean
   referralQuota: string
@@ -1212,6 +1230,7 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     digitalSendDays: text(p?.digitalSendDays),
     digitalContent: '',
     audience: p?.audience ?? 'PUBLIC',
+    placement: p?.placement ?? 'FEED',
     referralEnabled: !!p?.referral,
     referralQuota: text(p?.referral?.quota),
     referralMethod: (p?.referral?.method as RewardMethod | undefined) ?? 'PLATFORM',
@@ -1353,6 +1372,7 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
           ? { digitalContent: form.digitalContent.trim() } : {}),
       } : {}),
       audience: form.audience,
+      placement: form.placement,
       referral,
       // F-S3d: the node, or none; the server writes what is given (leaving it out unbinds).
       treeId: form.treeNode?.treeId ?? null,
@@ -1408,7 +1428,7 @@ export function nextTier(tiers: readonly TierDraft[], fullScore: number | null):
 /** The fields of the publication the pages name (`entity.QbPublication.<field>` on the server). */
 export const PUBLICATION_FIELDS = ['name', 'versionId', 'regions', 'startAt', 'endAt', 'timeLimitSec', 'passScore',
   'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'prizeName', 'digitalDelivery', 'digitalDescription',
-  'digitalSendDays', 'digitalContent', 'audience', 'referral', 'benefitPurchaseId', 'series', 'issueNo'] as const
+  'digitalSendDays', 'digitalContent', 'audience', 'placement', 'referral', 'benefitPurchaseId', 'series', 'issueNo'] as const
 export type PublicationField = (typeof PUBLICATION_FIELDS)[number]
 
 /**

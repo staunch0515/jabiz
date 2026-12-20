@@ -22,6 +22,7 @@ import {
 import { PUBLICATIONS_PATH, PUBLICATIONS_QUERY, shareLink } from './paths'
 import { readVersion } from '../content/api'
 import { PublicationQrDialog } from './PublicationQrDialog'
+import { LinkQrDialog } from './LinkQrDialog'
 import { CopyDialog, useExportSettings } from './PublicationTransfer'
 import { analyticsPath } from '../analytics/api'
 import { previewOfPublication } from '../preview/paths'
@@ -92,7 +93,8 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
       {shareable && (
         <Button variant="outline" className="h-11 px-5" data-testid="publication-qr" onClick={() => setShowingQr(true)}>
           <QrCode aria-hidden />
-          {t('publishing.actions.shareQr')}
+          {/* S10q (PUB-LINK-ONLY): only by QR code or link, the head says 「二维码」 and opens S10qr. */}
+          {publication.placement === 'LINK_ONLY' ? t('rows.publication.qr') : t('publishing.actions.shareQr')}
         </Button>
       )}
       {can.withdraw && (
@@ -186,7 +188,10 @@ export function PublicationActions({ publication, revision, disabled, onStale }:
         onConfirm={() => change(() => deletePublication(id, revision), t('publishing.actions.deleted'),
           () => navigate(PUBLICATIONS_PATH))} />
       {copying && <CopyDialog publication={publication} open onOpenChange={setCopying} />}
-      {showingQr && (
+      {showingQr && publication.placement === 'LINK_ONLY' && (
+        <LinkQrDialog publicationId={id} open onOpenChange={setShowingQr} />
+      )}
+      {showingQr && publication.placement !== 'LINK_ONLY' && (
         <PublicationQrDialog publicationId={id} name={publication.name} open
           onOpenChange={setShowingQr} />
       )}

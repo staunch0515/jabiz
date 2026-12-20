@@ -180,6 +180,19 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
           await settled(page)
         }, options)
       }
+      // S11q (PUB-LINK-ONLY): 「在哪里出现」 changes the dot and the rows' ground, and the green panel's first block says
+      // other words in the same height; nothing else moves (the draft's save line says it saves, in its own box).
+      await page.goto(`/sponsor/publications/${world.draft}?section=audience`)
+      await expect(page.getByTestId('publication-placement')).toBeVisible()
+      await settled(page)
+      for (const placement of ['LINK_ONLY', 'FEED']) {
+        await page.getByTestId(`publication-placement-${placement}`).scrollIntoViewIfNeeded()
+        await expectSamePage(page, `publication placement ${placement}`, async () => {
+          await page.getByTestId(`publication-placement-${placement}`).click()
+          await settled(page)
+        }, { ...options, changing: ['[data-testid=placement-count]', '[data-testid^=publication-placement-]',
+          '[data-testid=publication-saved-at]'] })
+      }
     })
   })
 }

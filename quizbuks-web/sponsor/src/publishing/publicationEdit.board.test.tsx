@@ -331,7 +331,10 @@ describe('board S11 编辑发布（草稿）', () => {
     for (const select of within(list).getAllByRole('combobox')) expect(select).toBeEnabled()
     // The count first, in the pale panel, the note beside it.
     const panel = within(section).getByTestId('audience-count-panel')
-    expect(panel.firstElementChild).toBe(within(panel).getByTestId('audience-count'))
+    // S11q: the count is the panel's first block, in a cell shared with the link-only words (same height in both).
+    expect(panel.firstElementChild).toBe(within(panel).getByTestId('placement-count'))
+    expect(within(panel).getByTestId('placement-count').firstElementChild)
+      .toContainElement(within(panel).getByTestId('audience-count'))
     expect(within(panel).getByTestId('audience-count-result')).toHaveTextContent('约 640 人')
     expect(panel).toContainElement(within(section).getByTestId('audience-prompt-note'))
     // 「＋ 加条件」, always open under the conditions: 「找条件项目」 beside it, then every item in its group's column,
