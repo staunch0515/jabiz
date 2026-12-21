@@ -190,8 +190,8 @@ def mailed_link(email, subject, path):
 def verified_user(entry, email, name):
     """Signs up at the entry as the person would, through the mailed link; nothing when the address exists.
 
-    The app's one "continue" (Q113f-2; platform D84) has no password registration: the taker signs up by the link,
-    then chooses the demo password through "forgot your password". Other entries register with the password.
+    The app's one "continue" (Q113f-2; platform D84) has no password registration: the taker signs up by the link
+    and sets the demo password on its last step (board ㉟b2; platform D101). Other entries register with the password.
     """
     token = login(email, DEMO_PASSWORD, entry)
     if token:
@@ -199,10 +199,8 @@ def verified_user(entry, email, name):
     if entry == "app":
         call("POST", "/api/auth/email-link", {"email": email, "entry": entry, "locale": "en"})
         call("POST", "/api/auth/email-link/confirm", {
-            "token": mailed_link(email, r"link", "/auth/email-link"), "displayName": name, "locale": "en"})
-        call("POST", "/api/auth/password-reset/request", {"email": email, "entry": entry})
-        call("POST", "/api/auth/password-reset/confirm", {
-            "token": mailed_link(email, r"password", "/auth/password-reset"), "password": DEMO_PASSWORD})
+            "token": mailed_link(email, r"link", "/auth/email-link"), "displayName": name, "locale": "en",
+            "password": DEMO_PASSWORD})
         return login(email, DEMO_PASSWORD, entry)
     call("POST", "/api/auth/register", {"email": email, "password": DEMO_PASSWORD, "displayName": name,
                                         "locale": "en", "entry": entry})

@@ -1,5 +1,5 @@
 import { ApiError, i18n, useAuth } from '@jabiz/client'
-import { Alert, AlertDescription, Button, Checkbox, cn, Input, Label } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, Input, Label } from '@jabiz/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, MailWarning } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
@@ -9,7 +9,7 @@ import { browserHints, currencyOf, guessCountry } from '../country'
 import { APP } from '../messages'
 import { readMyAnswers, saveMyAnswers } from '../qb/audience'
 import { readCountries, readCurrencies, saveProfile, type Country, type Profile, type ProfileOutput } from '../qb/api'
-import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
+import { CONSENTS_QUERY, useMyConsents } from '../qb/ConsentGate'
 import { CODE, LEGAL } from '../qb/ids'
 import { QB } from '../qb/messages'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
@@ -17,6 +17,7 @@ import { acceptedVersions } from '../qb/TermsAgreement'
 import './account/messages'
 import { LocationFields } from './location/LocationFields'
 import { ANSWERS_QUERY, detailsOf, DetailsFields, sameDetails, toAnswers, type DetailsValues } from './ProfileDetails'
+import { WelcomeAgree } from './WelcomeAgree'
 
 /** The query of the caller's profile, which the routes read too. */
 export const PROFILE_QUERY = ['qb', 'profile'] as const
@@ -27,7 +28,7 @@ const FIELDS = ['displayName', 'countryCode', 'city', 'preferredCurrency', 'acce
 /** ㉟b's 开始 and ㉗'s 保存: solid like every other primary button of the app (black; a light pill in the dark appearance). */
 export const START_BUTTON = 'bg-foreground text-background hover:bg-foreground/90'
 
-const BOTTOM_BAR = 'bg-background border-border sticky z-10 -mx-4 mt-6 flex flex-col gap-3 border-t px-4 pt-3 pb-6'
+export const BOTTOM_BAR = 'bg-background border-border sticky z-10 -mx-4 mt-6 flex flex-col gap-3 border-t px-4 pt-3 pb-6'
 
 /**
  * Says the address is not verified yet: QuizBuks writes need it (D-Q2-1), so the form cannot be saved. After following
@@ -227,15 +228,8 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
           </p>
         )}
         {asksTerms && (
-          <div className="flex items-start gap-2.5 text-sm leading-normal">
-            <Checkbox id={`${id}-terms`} checked={acceptTerms} className="mt-0.5 size-[22px] rounded-md"
-              aria-invalid={problem('acceptTerms') ? true : undefined} data-testid="profile-terms"
-              onCheckedChange={(value) => edit(setAcceptTerms)(value === true)} />
-            <span>
-              <Label htmlFor={`${id}-terms`} className="inline font-normal">{t('set.welcome.agree')}</Label>{' '}
-              <LegalLink kind="TERMS_APP" />{` ${t('set.welcome.and')} `}<LegalLink kind="PRIVACY" />
-            </span>
-          </div>
+          <WelcomeAgree id={`${id}-terms`} checked={acceptTerms} invalid={!!problem('acceptTerms')}
+            onChange={(value) => edit(setAcceptTerms)(value)} />
         )}
         {problem('acceptTerms') && <p className="text-destructive text-sm">{problem('acceptTerms')}</p>}
         <Button type="submit" className={cn('h-12 w-full rounded-full text-base font-bold', START_BUTTON)}

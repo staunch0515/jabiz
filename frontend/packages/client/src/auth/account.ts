@@ -198,6 +198,11 @@ export interface EmailLinkSignUp {
   displayName: string
   /** Its language (a platform language); the account has none when absent. */
   locale?: string
+  /**
+   * Its password, where the entry asks for one on signing up (`signUpPassword` of the entry, decision D101); ignored
+   * elsewhere. Missing or too short there: 400 with the field `password`, the link unused.
+   */
+  password?: string
 }
 
 /**

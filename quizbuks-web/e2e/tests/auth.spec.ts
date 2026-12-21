@@ -58,6 +58,8 @@ test('a Taker continues with the address, finishes signing up at the mailed link
   await expect(page.getByTestId('profile-save')).toBeDisabled()
   await expect(page.getByTestId('legal-link-TERMS_APP')).toHaveAttribute('href', '/taker/legal/terms')
   await page.getByTestId('profile-terms').click()
+  // Board ㉟b2 (platform D101): the password on the same step.
+  await page.getByTestId('welcome-password-input').fill(PASSWORD)
   await page.getByTestId('profile-save').click()
   await expect(page.getByTestId('home')).toContainText('Mei')
   await expect(page).toHaveURL(/\/$/)
@@ -106,7 +108,7 @@ test('a Taker who has not verified the address yet browses the app and is told t
 test('a Taker who forgot the password gets a link to the app\'s own page and signs in with a new one', async ({
   page,
 }) => {
-  // Signed up by link (Q113f-2): no password yet; "forgot your password" gives it one.
+  // Signed up by link with a password (Q113f-2, board ㉟b2); "forgot your password" gives it a new one.
   const email = await takerByLink(page.request, 'Ken', address('forgot'))
 
   // "Forgot your password?" is on the password step of "continue" (Q113f-2).

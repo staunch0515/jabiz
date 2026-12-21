@@ -231,11 +231,19 @@ public class SignInEntries implements PlatformCheck {
     public record Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
         Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink, String externalToken,
         Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn, Duration accountDeletionCoolingOff,
-        Duration emailLinkTtl) {
+        Duration emailLinkTtl, Boolean signUpPassword) {
 
         /** Binding takes this one (a second constructor would leave the binder without a choice). */
         @ConstructorBinding
         public Config {
+        }
+
+        public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
+            Boolean requireVerifiedEmail, String appPath, SessionConfig session, Boolean emailLink,
+            String externalToken, Boolean accountDeletion, Boolean passkeys, Boolean unifiedSignIn,
+            Duration accountDeletionCoolingOff, Duration emailLinkTtl) {
+            this(acceptedRoles, selfRegistration, registrationRoles, requireVerifiedEmail, appPath, session, emailLink,
+                externalToken, accountDeletion, passkeys, unifiedSignIn, accountDeletionCoolingOff, emailLinkTtl, null);
         }
 
         public Config(List<String> acceptedRoles, Boolean selfRegistration, List<String> registrationRoles,
@@ -471,6 +479,17 @@ public class SignInEntries implements PlatformCheck {
         return config.emailLinkTtl();
     }
 
+    /**
+     * Whether an account a link opens at the entry of that name gets its password at once (decision D101): its
+     * {@code sign-up-password}, on an entry with one "continue" (the only one whose link has a last step to ask in).
+     */
+    public boolean signUpPassword(String name) {
+        Entry entry = usable.get(key(name));
+        Config config = configured.get(key(name));
+        return entry != null && entry.unifiedSignIn() && config != null
+            && Boolean.TRUE.equals(config.signUpPassword());
+    }
+
     /** The global lifetime of a mailed sign-in link ({@value #EMAIL_LINK_TTL_PROPERTY}). */
     public Duration emailLinkTtl() {
         return emailLinkTtl;
@@ -638,6 +657,11 @@ public class SignInEntries implements PlatformCheck {
         // One "continue" sends a link (decision D84): nothing without signing in by link.
         if (entry.unifiedSignIn() && !entry.emailLink()) {
             errors.add("unified-sign-in needs email-link: its \"continue\" mails a link");
+        }
+        // The password is asked in the last step of signing up by link (decision D101), which only one "continue" has.
+        if (config != null && Boolean.TRUE.equals(config.signUpPassword()) && !entry.unifiedSignIn()) {
+            errors.add("sign-up-password needs unified-sign-in: only its links finish signing up in a step of their "
+                + "own");
         }
         // The administration's users leave through an administrator (SEC_USER_DELETION_SCHEDULE), never on their own
         // (decision D62 item 1): not at the administration, nor at an entry taking every role.

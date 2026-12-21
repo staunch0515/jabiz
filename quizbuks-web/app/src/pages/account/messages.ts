@@ -27,8 +27,14 @@ const en = {
     },
     welcome: {
       title: 'Welcome', intro: 'Check your name and where you live, and you can start the challenges.',
-      nameHint: 'Shows on your page; you can change it later in "Profile"',
-      agree: 'I agree to the', and: 'and', start: 'Start',
+      // Boards ㉟b2 (2026-12-22), the same on ㉟b: the hint and the agree line as the board writes them.
+      nameHint: 'Shown on your profile. You can change it later in Personal details',
+      agreeLine: 'I agree to the {{terms}} and {{privacy}}', start: 'Start',
+      // Board ㉟b2 (2026-12-22): the link sign-up's welcome step also sets the password.
+      introPassword: 'Check your name and where you live, set a password, and you can start taking on quizzes.',
+      password: 'Password',
+      passwordHint: 'At least {{count}} characters. Next time you can sign in with your email and this password.',
+      passwordShort: 'Use at least {{count}} characters (now {{length}})',
     },
     country: {
       title: 'Country or region of residence', search: 'Search, in Chinese or English', guess: 'Guessed from your language and time zone',
@@ -117,7 +123,12 @@ const zh: typeof en = {
     welcome: {
       title: '欢迎', intro: '确认一下名字和所在地，就可以开始挑战了。',
       nameHint: '会显示在你的主页上，以后可以在"资料"里改',
-      agree: '我同意', and: '和', start: '开始',
+      agreeLine: '我同意 {{terms}} 和 {{privacy}}', start: '开始',
+      // 画板 ㉟b2（2026-12-22）：邮件链接注册的欢迎一步同时设密码。
+      introPassword: '确认名字和所在地，再设一个密码，就可以开始挑战了。',
+      password: '密码',
+      passwordHint: '至少 {{count}} 个字。下次可以用邮箱和这个密码登录。',
+      passwordShort: '至少要 {{count}} 个字（现在 {{length}} 个）',
     },
     country: {
       title: '居住的国家或地区', search: '搜索，中文、英文都可以', guess: '按你的语言和时区猜的',
@@ -203,8 +214,14 @@ const ja: typeof en = {
     },
     welcome: {
       title: 'ようこそ', intro: '名前と住んでいる場所を確かめれば、チャレンジを始められます。',
-      nameHint: 'あなたのページに表示されます。あとで「プロフィール」で変えられます',
-      agree: '同意する：', and: 'と', start: '始める',
+      // 画板 ㉟b2（2026-12-22），㉟b 同样：名字的提示与同意行照画板。
+      nameHint: 'プロフィールに表示されます。あとで「基本情報」で変更できます',
+      agreeLine: '{{terms}}と{{privacy}}に同意します', start: '始める',
+      // 画板 ㉟b2（2026-12-22）：メールリンクの登録の最後でパスワードも決める。
+      introPassword: '名前とお住まいの地域を確認し、パスワードを決めれば、挑戦を始められます。',
+      password: 'パスワード',
+      passwordHint: '{{count}} 文字以上。次回からメールアドレスとこのパスワードでログインできます。',
+      passwordShort: '{{count}} 文字以上にしてください（いま {{length}} 文字）',
     },
     country: {
       title: '住んでいる国・地域', search: '検索（日本語・英語）', guess: '言語とタイムゾーンからの推測',

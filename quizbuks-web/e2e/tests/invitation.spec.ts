@@ -7,6 +7,7 @@ import {
   linkIn,
   mailTo,
   MERCHANT_MAIL,
+  PASSWORD,
   prepareQuizbuks,
   run,
   signIn,
@@ -133,6 +134,7 @@ test('an invited address answers through its mailed link; nobody else sees the p
   await expect(page.getByTestId('welcome')).toBeVisible()
   await page.getByTestId('profile-name').fill('Invitee')
   await page.getByTestId('profile-terms').click()
+  await page.getByTestId('welcome-password-input').fill(PASSWORD)
   await page.getByTestId('profile-save').click()
   await expect(page).toHaveURL(new RegExp(`/p/${publicationId}$`))
   await expect(page.getByRole('heading', { name })).toBeVisible()

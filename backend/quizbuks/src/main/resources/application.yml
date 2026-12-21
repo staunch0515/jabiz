@@ -239,6 +239,10 @@ jabiz:
         # other way on the same step, and nobody registers with a password here. QB_APP_UNIFIED_SIGN_IN=false brings
         # back the tabs and password registration (needs QB_APP_EMAIL_LINK).
         unified-sign-in: ${QB_APP_UNIFIED_SIGN_IN:true}
+        # Board ㉟b2 (requester 2026-12-22; platform decision D101): a new address sets its password on the welcome step
+        # of the link sign-up, so that next time the password way works. Follows unified-sign-in (it needs it); sign-ups
+        # through Google / Facebook / LINE are not asked.
+        sign-up-password: ${QB_APP_SIGN_UP_PASSWORD:${QB_APP_UNIFIED_SIGN_IN:true}}
         # Q71: takers may ask for the deletion of their account in the app or, without it, at /taker/delete-account
         # (Apple 5.1.1(v), Google Play's account deletion policy; platform D62). Off by default, as for sponsors: it
         # needs the maintenance connection that purges personal data (deploy/quizbuks/DEPLOY.md section 1a).

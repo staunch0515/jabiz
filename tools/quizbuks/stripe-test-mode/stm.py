@@ -629,13 +629,11 @@ class Run:
 
         if entry == "app":
             # The app signs up only through "continue" and the mailed link (Q113f-2; platform D84); the password is
-            # then chosen through "forgot your password".
+            # set on the link's last step (board ㉟b2; platform D101).
             self.app.call("POST", "/api/auth/email-link", {"email": email, "entry": entry, "locale": "en"})
             self.app.call("POST", "/api/auth/email-link/confirm", {
-                "token": mailed(r"link", "/auth/email-link"), "displayName": name, "locale": "en"})
-            self.app.call("POST", "/api/auth/password-reset/request", {"email": email, "entry": entry})
-            self.app.call("POST", "/api/auth/password-reset/confirm", {
-                "token": mailed(r"password", "/auth/password-reset"), "password": password})
+                "token": mailed(r"link", "/auth/email-link"), "displayName": name, "locale": "en",
+                "password": password})
         else:
             self.app.call("POST", "/api/auth/register", {"email": email, "password": password, "displayName": name,
                                                          "locale": "en", "entry": entry})

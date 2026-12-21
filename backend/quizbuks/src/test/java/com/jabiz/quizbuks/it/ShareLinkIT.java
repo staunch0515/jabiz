@@ -130,7 +130,9 @@ class ShareLinkIT extends PlayItSupport {
             .bodyValue(Map.of("token", link.group(1))).exchange().expectStatus().isEqualTo(422);
         Map<String, Object> session = client.post().uri("/api/auth/email-link/confirm")
             .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(Map.of("token", link.group(1), "displayName", "Sora", "locale", "ja")).exchange()
+            // The app sets the password on the welcome step (board ㉟b2, platform D101).
+            .bodyValue(Map.of("token", link.group(1), "displayName", "Sora", "locale", "ja", "password", "sora-pass-2026"))
+            .exchange()
             .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         assertThat(session).containsEntry("status", "SIGNED_IN");
         Map<String, Object> me = client.get().uri("/api/auth/me")
