@@ -142,6 +142,8 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await expect(menu.getByTestId('name-menu-page')).toHaveAccessibleName('公开主页')
     await expect(menu.getByTestId('sign-out')).toHaveText('退出')
     const library = menu.getByTestId('name-menu-library')
+    // Measure once the menu's open animation (zoom-in) has finished: mid-animation boxes are scaled.
+    await animationsSettled(page)
     const before = await library.boundingBox()
     const infoBefore = await menu.getByTestId('name-menu-library-info').boundingBox()
     await expect(menu.getByTestId('name-menu-library-tip')).toBeHidden()
@@ -149,6 +151,7 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     const tip = menu.getByTestId('name-menu-library-tip')
     await expect(tip).toBeVisible()
     await expect(tip).toHaveText('视频、文章、图片、奖品卡片和常用文字')
+    await animationsSettled(page)
     expect(await library.boundingBox()).toEqual(before)
     expect(await menu.getByTestId('name-menu-library-info').boundingBox()).toEqual(infoBefore)
     // The bubble stands outside the menu, on its left.
