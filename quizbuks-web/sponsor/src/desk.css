@@ -418,8 +418,8 @@ body [data-slot='description-list'] > [data-slot='description-item'] > dt {
 
 /*
  * Board SAI: on a wide screen the AI consultation's drawer and the dimming behind it start under the page's header,
- * which stays in view (its 「AI 咨询」 shown as chosen); on a phone the drawer is the whole screen (SAI-m). The Sheet draws
- * its own overlay just before the content, so the overlay is found as the content's previous sibling.
+ * which stays in view (its 「AI 咨询」 shown as chosen); there is none on a phone (SAI-m withdrawn 2026-12-21). The Sheet
+ * draws its own overlay just before the content, so the overlay is found as the content's previous sibling.
  */
 [data-slot='sheet-content'][data-consult='under-header'] {
   top: var(--qb-sticky-top, 0px);

@@ -17,6 +17,8 @@ test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
 
 /** The bar of the page: its height, the name in the middle, and nothing moved once the page has its data. */
 async function bar(page: Page, name: string) {
+  // ⑦e2 (v292): the avatar only on the four bottom pages; ← in its slot on the pages of the menu.
+  const back = !['已答', '通知'].includes(name)
   const head = page.locator('[data-slot="x-head"]').first()
   await expect(head).toBeVisible()
   const title = head.getByTestId('head-title')
@@ -24,7 +26,12 @@ async function bar(page: Page, name: string) {
   await expect(title).toHaveCSS('font-size', '18px')
   await expect(title).toHaveCSS('font-weight', '700')
   await expect(head.getByTestId('head-mark')).toHaveCount(0)
-  await expect(head.getByTestId('head-avatar')).toHaveAccessibleName('我的（打开菜单）')
+  if (back) {
+    await expect(head.getByTestId('head-back')).toHaveAccessibleName('返回')
+    await expect(head.getByTestId('head-avatar')).toHaveCount(0)
+  } else {
+    await expect(head.getByTestId('head-avatar')).toHaveAccessibleName('我的（打开菜单）')
+  }
   const box = (await head.locator(':scope > div').first().boundingBox())!
   expect(box.height, 'the bar is 53 px, 54 with its line').toBeCloseTo(53, 0)
   const at = (await title.boundingBox())!
@@ -103,19 +110,20 @@ test('⑦e the one top bar at 390 px, the drawer\'s tag, the notifications\' ·�
     ['/taker/maps', '技能', '⑱ Maps', 'Maps-390.png'],
     ['/taker/account/certificates', '成就', '⑲ Certificates', 'Certificates-390.png'],
     ['/taker/settings', '设置', '㉖+ SettingsNew', 'SettingsNew-390.png'],
-    ['/taker/account', '主页', '⑮e ProfileNew', 'ProfileNew-390.png'],
   ] as const) {
     await page.goto(path)
     const head = await bar(page, name)
     // 学分, 技能, 成就 have nothing at the right.
     if (name === '学分' || name === '技能' || name === '成就') {
-      await expect(head.locator('[data-head="top-home"] button:not([data-testid="head-avatar"]), [data-head="top-home"] a'))
+      await expect(head.locator('[data-head="top-home"] button:not([data-testid="head-back"]), [data-head="top-home"] a'))
         .toHaveCount(0)
     }
     await boardShot(page, board, file, { fullPage: true })
   }
 
+  // ⑮e: the profile's bar is ⑦e2a's since v292 (v292-back.spec.ts).
   // ⑭: the drawer has two numbers at the top; a gear for 设置.
+  await page.goto('/taker/history')
   await page.getByTestId('head-avatar').click()
   const drawer = page.getByTestId('drawer')
   await expect(drawer).toBeVisible()

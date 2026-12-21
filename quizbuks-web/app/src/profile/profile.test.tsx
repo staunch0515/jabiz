@@ -1,12 +1,13 @@
 import { configureClient, i18n, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
 import { frameServer, json } from '../test/frameServer'
 import { heatLevel, heatWeeks } from './api'
+import { coverScrolledAway } from './ProfilePage'
 import { profileMessages } from './messages'
 
 /*
@@ -158,12 +159,51 @@ describe('the profile (⑮)', () => {
     expect(within(page).getByTestId('profile-name')).toHaveTextContent('Kai')
     // No city: the country's name; joined in month and year; the streak.
     expect(within(page).getByTestId('profile-meta')).toHaveTextContent('日本 · 2026年6月加入 · 已连续学习 5 天')
-    // Board ⑦e (v289): no back bar; the one top bar with 「主页」 in the middle, the banner under it.
-    expect(screen.queryByTestId('header-back')).toBeNull()
+    // Board ⑦e2a (v292): no top bar, no second avatar; the cover at the top, ← floating over it in the avatar's slot.
+    expect(screen.queryByTestId('area-header')).toBeNull()
+    expect(screen.queryByTestId('head-avatar')).toBeNull()
     expect(screen.queryByTestId('page-lead')).toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^主页$/)
-    expect(screen.getByTestId('area-header').compareDocumentPosition(within(page).getByTestId('profile-banner')))
+    const back = within(page).getByTestId('head-back')
+    expect(back).toHaveAccessibleName('返回')
+    expect(back).toHaveAttribute('data-floating', 'true')
+    expect(within(page).getByTestId('profile-top').compareDocumentPosition(within(page).getByTestId('profile-banner')))
       .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(within(page).getByTestId('profile-scrolled-bar')).toHaveAttribute('data-shown', 'false')
+  })
+
+  it('fades a thin bar in over the page once the cover is scrolled away, moving nothing (⑦e2a)', async () => {
+    server()
+    const page = await open()
+    const top = within(page).getByTestId('profile-top')
+    const bar = within(page).getByTestId('profile-scrolled-bar')
+    const back = within(page).getByTestId('head-back')
+    // The bar and ← sit in a sticky box of no height: they lie over the page and push nothing under them.
+    expect(top).toHaveClass('sticky', 'top-0', 'h-0')
+    expect(bar).toHaveClass('absolute', 'top-0', 'h-(--x-header)', 'opacity-0')
+    const banner = within(page).getByTestId('profile-banner')
+    const before = [...page.querySelectorAll('[data-testid]')].map((node) => node.getAttribute('data-testid'))
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 150 - 53 })
+    act(() => { window.dispatchEvent(new Event('scroll')) })
+    expect(bar).toHaveAttribute('data-shown', 'true')
+    expect(bar).toHaveClass('opacity-100')
+    expect(within(bar).getByTestId('profile-bar-name')).toHaveTextContent('Kai')
+    expect(within(bar).getByTestId('profile-bar-answered')).toHaveTextContent(/^答过 \d+$/)
+    // ← is the same button in the same place; only its circle goes.
+    expect(within(page).getByTestId('head-back')).toBe(back)
+    expect(back).toHaveAttribute('data-floating', 'false')
+    expect(within(page).getByTestId('profile-banner')).toBe(banner)
+    expect([...page.querySelectorAll('[data-testid]')].map((node) => node.getAttribute('data-testid'))).toEqual(before)
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+    act(() => { window.dispatchEvent(new Event('scroll')) })
+    expect(bar).toHaveAttribute('data-shown', 'false')
+    expect(back).toHaveAttribute('data-floating', 'true')
+  })
+
+  it('shows the bar from the moment the cover is under the bar\'s place', () => {
+    expect(coverScrolledAway(0)).toBe(false)
+    expect(coverScrolledAway(96)).toBe(false)
+    expect(coverScrolledAway(97)).toBe(true)
   })
 
   it('has the four numbers, each a link to the page that has them', async () => {

@@ -117,12 +117,26 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('the AI consultation (boards SAI, SAI-s, SAI-m)', () => {
+describe('the AI consultation (boards SAI, SAI-s; SAI-m withdrawn 2026-12-21)', () => {
   it('is not there for a clerk', async () => {
     auth.permissions = new Set(['qb.ai.use'])
     server()
     wrap()
     expect(screen.queryByTestId('consult-open')).toBeNull()
+  })
+
+  it('is not there on a phone (SAI-m withdrawn 2026-12-21: sponsor pages have no phone version)', async () => {
+    const width = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    try {
+      server()
+      wrap()
+      await new Promise((r) => setTimeout(r, 0))
+      expect(screen.queryByTestId('consult-open')).toBeNull()
+      expect(screen.queryByTestId('consult-drawer')).toBeNull()
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+    }
   })
 
   it('① opens on the platform\'s question with full-width options, the credit and the notice', async () => {

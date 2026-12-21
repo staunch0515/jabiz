@@ -38,6 +38,7 @@ import { StartPageExposure } from '../exposure/ExposureWatch'
 import { queueReport } from '../exposure/reporter'
 import { toInput, usePlayback } from '../video/playback'
 import { PublicationContent } from '../qb/view/PublicationContent'
+import { BackButton } from '../frame/BackButton'
 import { useClaimHead, useHideNav, useHidePhoneNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { formatKudos } from '../qb/kudos'
@@ -483,6 +484,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
       <PublicationContent publication={p} tiers={tiers.data ?? []} linkSponsor autoplay={!prefersStillVideo()}
         // T2 (㊹b): the platform's own quiz has no ··· (nothing to block or report of the platform).
         more={official ? undefined : <PublicationMenu publication={p} />}
+        // Board ⑦e2 (decision 2): ← at the left of the Sponsor's row, the first row of the page.
+        back={<BackButton testId="detail-back" />}
         achievementHolders={holders.data ?? null}
         official={official}
         links={{ skills: map, achievement: map }}

@@ -139,7 +139,7 @@ export interface OfficialView {
 }
 
 export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1', draft = false,
-  linkSponsor = false, autoplay = false, video, now, more, achievementHolders, links, extra = {}, official }: {
+  linkSponsor = false, autoplay = false, video, now, back, more, achievementHolders, links, extra = {}, official }: {
   publication: PublicationView
   tiers: Tier[]
   /** The name's heading: the page's own on the taker's page, under the preview's heading in the console. */
@@ -157,6 +157,11 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   video?: (player: string, title: string, lead: { card: boolean }) => ReactNode
   /** The time the line counts from (the page's; by default the device's). */
   now?: number
+  /**
+   * Board ⑦e2 (v292, decision 2): the App's ← at the start of the author row, before the picture, in the slot of the
+   * top bar's avatar; the row keeps its height. None in the console's preview.
+   */
+  back?: ReactNode
   /** The "···" button at the end of the author row (the App's menu). */
   more?: ReactNode
   /** How many hold the node's achievement (read on its own); none: the count is left out. */
@@ -204,8 +209,9 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
       </span>
     </>
   )
-  const author = (who || more) && (
+  const author = (who || more || back) && (
     <div className="flex items-center gap-2" data-testid="detail-author-row">
+      {back}
       {who && (pagePath
         ? <Link to={pagePath} data-testid="detail-author"
           className="focus-visible:ring-ring -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-[16px] px-2 py-1 outline-none hover:bg-accent/60 focus-visible:ring-2">

@@ -24,6 +24,7 @@ import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { CoverBlank } from '../qb/view/CoverBlank'
 import { Link } from '../qb/router'
 import { formatWhen } from '../qb/when'
+import { BackButton } from '../frame/BackButton'
 import { useClaimHead, useHideNav } from '../frame/Header'
 import { Loading } from '../frame/Placeholder'
 import { readPublicSponsorPage } from '../share/api'
@@ -206,6 +207,8 @@ function ThreadHead({ company, avatar, handle, headline, pending, menu }: { comp
   )
   return (
     <div className="bg-background sticky top-0 z-10 -mx-4 flex items-center gap-2 pt-2.5 pr-2 pb-1 pl-3.5">
+      {/* Board ⑦e2 (v292): ← at the left of the Sponsor's row, in the avatar's slot. */}
+      <BackButton className="ml-0.5" />
       {handle
         ? <Link to={`/s/${encodeURIComponent(handle)}`} data-testid="conversation-head"
           className="flex min-w-0 flex-1 items-center gap-2">{who}</Link>
