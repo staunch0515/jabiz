@@ -16,6 +16,17 @@ export function questionsAnswered(publication: { questionCount: number; pickCoun
   return publication.pickCount ?? publication.questionCount
 }
 
+/**
+ * How many right answers pass (board ㊹2 「答对 M 题合格」): every question worth the same (the full score shared out
+ * evenly over the questions answered), the pass mark in questions, rounded up; null when the points are not even.
+ */
+export function rightToPass(publication: { questionCount: number; pickCount: number | null; fullScore: number
+  passScore: number }): number | null {
+  const count = questionsAnswered(publication)
+  if (count <= 0 || publication.fullScore <= 0 || publication.fullScore % count !== 0) return null
+  return Math.min(count, Math.ceil(publication.passScore / (publication.fullScore / count)))
+}
+
 /** The condition's top-level summary (㉕ "3 条满足 2 条"): how many items, and how many must hold. */
 export type ConditionSummary = { kind: 'all' | 'any' | 'atLeast'; total: number; n: number }
 

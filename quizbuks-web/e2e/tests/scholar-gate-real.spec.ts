@@ -64,7 +64,7 @@ async function scholarMap(request: APIRequestContext) {
   return { treeId: String(tree.treeId), scholar: (saved.nodeIds as Record<string, string>).scholar }
 }
 
-test('㊹ → ㊹b → ㊹c on the platform\'s own map: the small map, the official quiz, 看技能图 (T2)',
+test('㊹2 → ㊹b, ㊹2 → play → ㊹c on the platform\'s own map: the official quiz, 看技能图 (T2)',
   async ({ page, request }) => {
     test.setTimeout(400_000)
     const map = await scholarMap(request)
@@ -79,20 +79,21 @@ test('㊹ → ㊹b → ㊹c on the platform\'s own map: the small map, the offic
       // The home is gated: its first row leads to becoming a scholar.
       await expect(page.getByTestId('feed-scholar-notice')).toBeVisible()
 
-      // ㊹: stands alone (no ←, no tab bar); the small map: 成为学者 and the four after it, locked.
+      // ㊹2 (v294): stands alone (no ←, no tab bar); the title, one sentence, the quiz's block and the fixed 「开始挑战」.
       await page.goto('/taker/become-scholar')
-      await expect(page.getByTestId('scholar-intro-video')).toBeVisible()
+      await expect(page.getByTestId('scholar-intro-quiz')).toBeVisible()
       await expect(page.getByTestId('header-back')).toHaveCount(0)
       await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
-      const small = page.getByTestId('scholar-intro-map')
-      await expect(small).toBeVisible()
-      await expect(small.locator('[data-glyph="CAN_ANSWER"]')).toHaveCount(1)
-      await expect(small.locator('[data-glyph="LOCKED"]')).toHaveCount(4)
-      await expect(small).toHaveAttribute('aria-label', /成为学者/)
-      await shots(page, '㊹ ScholarIntro (real)', 'ScholarIntro-real')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('先成为学者')
+      await expect(page.getByTestId('scholar-intro-text')).toHaveText('答完 3 道题，合格就能开始挑战发起方的知识问答。')
+      await expect(page.getByTestId('scholar-intro-quiz-name')).toHaveText('认识好好学习吧')
+      await expect(page.getByTestId('scholar-intro-facts')).toContainText('3 题 · ')
+      await expect(page.getByTestId('scholar-intro-map')).toHaveCount(0)
+      await expect(page.getByTestId('scholar-intro-start')).toHaveText('开始挑战')
+      await shots(page, '㊹2 ScholarIntro2 (real)', 'ScholarIntro-real')
 
-      // ㊹b: the official quiz, its gains in the official box, no tab bar.
-      await page.getByTestId('scholar-intro-video').click()
+      // ㊹b: the quiz's block opens the official quiz's rules, its gains in the official box, no tab bar.
+      await page.getByTestId('scholar-intro-quiz').click()
       await expect(page).toHaveURL(new RegExp(`/p/${quiz.publicationId}$`))
       await expect(page.getByTestId('detail-platform-map')).toBeVisible()
       await expect(page.locator('[data-official="true"]')).toContainText('点亮「成为学者」')
@@ -100,9 +101,12 @@ test('㊹ → ㊹b → ㊹c on the platform\'s own map: the small map, the offic
       await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
       await shots(page, '㊹b ScholarStart (real)', 'ScholarStart-real')
 
-      // ㊹c: passed and lit; the way on is in the box; the foot is 看答案解析 + 看技能图.
-      await page.getByTestId('detail-start').click()
+      // ㊹2's 「开始挑战」 goes straight to the first question.
+      await page.goBack()
+      await page.getByTestId('scholar-intro-start').click()
+      await expect(page).toHaveURL(/\/play\//)
       await answerQuiz(page, 3)
+      // ㊹c: passed and lit; the way on is in the box; the foot is 看答案解析 + 看技能图.
       await expect(page.getByTestId('result-lit')).toHaveAttribute('data-state', 'DONE', { timeout: 60_000 })
       await expect(page.getByTestId('result-lit-count')).toHaveText('点亮了「成为学者」')
       await expect(page.getByTestId('result-gate-action')).toBeVisible()
