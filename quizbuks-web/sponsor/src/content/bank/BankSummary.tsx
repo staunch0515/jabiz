@@ -1,10 +1,10 @@
 import { Button, cn, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../../messages'
 import { Link } from '../../qb/router'
 import { readBankLimits, readQuestionGroups, type QuestionSummary } from '../api'
-import { questionsLine } from '../editorSummary'
 import { BANK_LIMITS_QUERY, bankPath, groupsQuery } from '../paths'
 import { useQuestionSummary } from '../questionSummary'
 import './messages'
@@ -27,8 +27,7 @@ export function BankSummary({ quizId, survey, count }: { quizId: string; survey:
   const unexplained = survey ? 0 : data?.unexplained ?? 0
   const groupCount = groups.data?.groups.length ?? data?.groupCount ?? 0
   const ungrouped = groups.data?.ungrouped ?? data?.ungrouped ?? 0
-  const line = questionsLine(t, total, data, survey)
-    + (groupCount > 0 ? ` · ${t('bankPage.summary.groups', { count: groupCount })}` : '')
+  const line = bankLine(t, total, data, survey, groupCount)
   const max = limits.data?.maxQuestions ?? 0
   const figures: { key: string; value: number; label: string; warn?: boolean }[] = [
     { key: 'count', value: total, label: max > 0 ? t('bankPage.summary.countOf', { max: max.toLocaleString() })
@@ -82,11 +81,34 @@ export function BankSummary({ quizId, survey, count }: { quizId: string; survey:
         <p className="text-qb-desk-warn-foreground text-[13px] leading-relaxed" data-testid="bank-summary-blocking">
           {t('bankPage.summary.blocking', { count: unmarked })}</p>
       )}
-      <Button asChild size="lg" className="h-12 w-full rounded-full text-base font-extrabold">
+      <Button asChild size="lg"
+        className="bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-extrabold">
         <Link to={bankPath(quizId)} data-testid="bank-manage">{t('bankPage.manage')}</Link>
       </Button>
     </div>
   )
+}
+
+/**
+ * QB1's line, in the board's order: "1,000 题 · 单选 640 / 多选 360 · 每题 5 分 · 3 题没标正确答案 · 12 题没有解析 · 5 组"
+ * (a count of none left out; points that differ give the full score instead of "每题 N 分").
+ */
+function bankLine(t: TFunction, count: number, summary: QuestionSummary | undefined, survey: boolean,
+  groups: number): string {
+  const parts = [t('quizEditor.questions.count', { count })]
+  if (!survey && summary && count > 0) {
+    if (summary.single > 0 && summary.multiple > 0) {
+      parts.push(t('bankPage.summary.line.choices', { single: summary.single, multiple: summary.multiple }))
+    } else if (summary.single > 0) parts.push(t('bankPage.summary.line.singleOnly', { single: summary.single }))
+    else if (summary.multiple > 0) parts.push(t('bankPage.summary.line.multipleOnly', { multiple: summary.multiple }))
+    parts.push(summary.minPoints === summary.maxPoints
+      ? t('bankPage.summary.line.each', { count: summary.minPoints })
+      : t('bankPage.summary.line.full', { score: summary.fullScore }))
+    if (summary.unmarked > 0) parts.push(t('bankPage.summary.line.unmarked', { count: summary.unmarked }))
+    if (summary.unexplained > 0) parts.push(t('bankPage.summary.line.unexplained', { count: summary.unexplained }))
+  }
+  if (groups > 0) parts.push(t('bankPage.summary.groups', { count: groups }))
+  return parts.join(' · ')
 }
 
 /** "题（上限 …）" while the limit is read: the words in place, the number grey (the label keeps its length). */

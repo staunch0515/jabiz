@@ -39,7 +39,8 @@ function question(no: number) {
     groupId: 'g3', groupName: '制茶工艺', aiUnconfirmed: no === 3 }
 }
 
-function server(over: { empty?: boolean } = {}) {
+function server(over: { empty?: boolean; languages?: string
+  processes?: Record<string, { status: number; body: unknown }> } = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -47,6 +48,11 @@ function server(over: { empty?: boolean } = {}) {
     const body = request.method === 'POST' ? await request.clone().json().catch(() => null) : null
     if (request.method === 'POST') posted.push({ path, body })
     const total = over.empty ? 0 : 1000
+    const process = /^\/api\/processes\/([A-Z_]+)\/latest$/.exec(path)
+    if (process) {
+      const answer = over.processes?.[process[1]] ?? { status: 404, body: {} }
+      return json(answer.status, answer.body)
+    }
     switch (path) {
       case '/api/auth/entries/sponsor':
         return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
@@ -59,7 +65,8 @@ function server(over: { empty?: boolean } = {}) {
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query':
         return rows([{ contactName: 'Sara', company: '云岭茶舍', reviewStatus: 'APPROVED', revision: 1 }])
       case '/api/datasets/urn:jabiz:dataset:sponsor:QbQuiz/entities/q1':
-        return json(200, { id: 'q1', version: 1, attributes: { ...QUIZ, questionCount: total } })
+        return json(200, { id: 'q1', version: 1, attributes: { ...QUIZ, questionCount: total,
+          translationLanguages: over.languages ?? '' } })
       case '/api/queries/qb.sponsor.quiz-question-summary':
         return json(200, { items: [{ quizId: 'q1', questionCount: total, fullScore: total * 5, singleCount: 640,
           multipleCount: 360, unmarkedCount: over.empty ? 0 : 3, minPoints: 5, maxPoints: 5,
@@ -77,6 +84,8 @@ function server(over: { empty?: boolean } = {}) {
         const items = over.empty ? [] : Array.from({ length: Math.min(limit, total - offset) }, (_, i) => question(offset + i + 1))
         return json(200, { items, offset, limit, total })
       }
+      case '/api/queries/qb.sponsor.quiz-translations':
+        return json(200, { items: [], offset: 0, limit: 1, total: 30 })
       case '/api/queries/qb.sponsor.quiz-versions':
       case '/api/queries/qb.sponsor.quiz-changes':
       case '/api/queries/qb.sponsor.ai-jobs':
@@ -117,6 +126,9 @@ describe('board QB1: the questions section is a summary', () => {
     const figure = (key: string) => [...within(summary).getByTestId(`bank-summary-figure-${key}`).children].map(text)
     await waitFor(() => expect(figure('count')).toEqual(['1,000', '题（上限 1,000）']))
     expect(figure('groups')).toEqual(['5', '组 · 未分组 20 题'])
+    // The line in the board's order and words.
+    expect(text(within(summary).getByTestId('questions-summary')))
+      .toBe('1,000 题 · 单选 640 / 多选 360 · 每题 5 分 · 3 题没标正确答案 · 12 题没有解析 · 5 组')
     expect(figure('unmarked')).toEqual(['3', '题没标正确答案'])
     expect(figure('unexplained')).toEqual(['12', '题没有解析'])
     await waitFor(() => expect(text(within(summary).getByTestId('bank-summary-groups')))
@@ -168,11 +180,86 @@ describe('board QB2: the question bank page', () => {
     await userEvent.click(screen.getByTestId('bank-check-2'))
     const batch = await screen.findByTestId('bank-batch')
     expect(within(batch).getByTestId('bank-batch-count')).toHaveTextContent('已选 2 题')
+    // A dark band; the chosen rows tinted; the head's box half-chosen (「—」).
+    expect(batch).toHaveClass('bg-qb-desk-bar', 'text-qb-desk-bar-foreground')
+    expect(screen.getByTestId('bank-row-1')).toHaveClass('bg-qb-desk-choice/50')
+    expect(screen.getByTestId('bank-check-page')).toHaveAttribute('data-state', 'indeterminate')
     for (const action of ['move', 'difficulty', 'points', 'delete', 'clear']) {
       expect(within(batch).getByTestId(`bank-batch-${action}`)).toBeInTheDocument()
     }
+    // QB4b: the confirmation has no ✕ (取消 and Esc close it) and asks before deleting.
+    await userEvent.click(within(batch).getByTestId('bank-batch-delete'))
+    const dialog = await screen.findByTestId('bank-delete-dialog')
+    expect(within(dialog).getByRole('heading')).toHaveTextContent('删除 2 题？')
+    expect(within(dialog).queryByRole('button', { name: /close|关闭/i })).toBeNull()
+    expect(within(dialog).getByTestId('bank-delete-confirm')).toHaveTextContent('删除 2 题')
+    await userEvent.click(within(dialog).getByRole('button', { name: '取消' }))
+    await waitFor(() => expect(screen.queryByTestId('bank-delete-dialog')).toBeNull())
     await userEvent.click(within(batch).getByTestId('bank-batch-clear'))
     expect(await screen.findByTestId('bank-count')).toBeInTheDocument()
+  })
+})
+
+describe('board QB2: the AI, the import and the translation go by group', () => {
+  const FILE = {
+    format: 'quizbuks.quiz', formatVersion: 3, exportedAt: '2026-11-08T00:00:00Z',
+    quiz: { kind: 'QUIZ', title: 'Beans', intro: null, timeLimitSec: null, cover: null, language: 'zh' },
+    materials: [],
+    questions: [1, 2].map((n) => ({ stem: `Q${n}`, image: null, points: 5, selection: null,
+      options: [{ text: 'A', image: null, correct: true }, { text: 'B', image: null, correct: false }] })),
+    files: {},
+    translations: {},
+  }
+  const IMPORT = {
+    QB_QUIZ_IMPORT_CHECK: { status: 200, body: { output: { formatVersion: 3, currentVersion: 3, readers: [3],
+      kind: 'QUIZ', title: 'Beans', questions: 2, materials: 0, files: [], language: 'zh', languages: [] } } },
+    QB_QUIZ_IMPORT_QUESTIONS: { status: 200, body: { output: { quizId: 'q1', importId: 'i1', questions: 2,
+      revision: 8, skippedLanguages: [] } } },
+  }
+  const importFile = async () => {
+    await waitFor(() => expect(screen.getByTestId('bank-import')).toBeEnabled())
+    await userEvent.upload(screen.getByTestId('bank-import-file'), new File([JSON.stringify(FILE)], 'beans.json',
+      { type: 'application/json' }))
+    return screen.findByTestId('bank-import-dialog')
+  }
+
+  it('imports into the group chosen on the left (「放进哪个组」)', async () => {
+    const { processCalls } = server({ processes: IMPORT })
+    window.history.replaceState(null, '', '/quizzes/q1/questions')
+    render(<App />)
+    await userEvent.click(within(await screen.findByTestId('bank-group-g3')).getAllByRole('button')[0])
+    const dialog = await importFile()
+    expect(within(dialog).getByText('放进哪个组')).toBeInTheDocument()
+    expect(within(dialog).getByTestId('bank-import-group')).toHaveTextContent('制茶工艺')
+    await userEvent.click(within(dialog).getByTestId('bank-import-confirm'))
+    await waitFor(() => expect(processCalls('QB_QUIZ_IMPORT_QUESTIONS')).toHaveLength(1))
+    expect(processCalls('QB_QUIZ_IMPORT_QUESTIONS')[0]).toMatchObject({ quizId: 'q1', groupId: 'g3' })
+  })
+
+  it('imports into no group (no groupId) when 「未分组」 is chosen', async () => {
+    const { processCalls } = server({ processes: IMPORT })
+    window.history.replaceState(null, '', '/quizzes/q1/questions')
+    render(<App />)
+    await screen.findByTestId('bank-group-g3')
+    const dialog = await importFile()
+    expect(within(dialog).getByTestId('bank-import-group')).toHaveTextContent('未分组')
+    await userEvent.click(within(dialog).getByTestId('bank-import-confirm'))
+    await waitFor(() => expect(processCalls('QB_QUIZ_IMPORT_QUESTIONS')).toHaveLength(1))
+    expect(processCalls('QB_QUIZ_IMPORT_QUESTIONS')[0]).not.toHaveProperty('groupId')
+  })
+
+  it('「翻译」 offers the group chosen on the left and opens S9t with it', async () => {
+    server({ languages: 'en' })
+    window.history.replaceState(null, '', '/quizzes/q1/questions')
+    render(<App />)
+    await userEvent.click(within(await screen.findByTestId('bank-group-g3')).getAllByRole('button')[0])
+    await userEvent.click(screen.getByTestId('bank-translate'))
+    const dialog = await screen.findByTestId('bank-translate-dialog')
+    expect(within(dialog).getByText('组')).toBeInTheDocument()
+    expect(within(dialog).getByTestId('bank-translate-group')).toHaveTextContent('制茶工艺')
+    await userEvent.click(within(dialog).getByTestId('bank-translate-go'))
+    await waitFor(() => expect(window.location.search).toContain('group=g3'))
+    expect(window.location.search).toContain('language=en')
   })
 })
 
@@ -182,6 +269,8 @@ describe('board QB6: an empty bank', () => {
     window.history.replaceState(null, '', '/quizzes/q1/questions')
     render(<App />)
     const empty = await screen.findByTestId('bank-empty')
+    expect(text(empty.querySelector('p'))).toBe(
+      '一题一题加，或者从文件导入，也可以让 AI 根据资料出题。一个知识问答至多 1,000 题。')
     expect(within(empty).getByTestId('bank-empty-add')).toBeInTheDocument()
     expect(within(empty).getByTestId('bank-empty-import')).toBeInTheDocument()
     expect(within(empty).getByTestId('bank-empty-ai')).toBeInTheDocument()

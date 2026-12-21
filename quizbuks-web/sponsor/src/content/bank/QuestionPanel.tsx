@@ -455,7 +455,7 @@ function PanelForm({ id, title, question, survey, language, total, full, known, 
                 <span aria-hidden className="text-muted-foreground w-3.5 flex-none text-sm">{letter}</span>
                 <Input aria-label={t('bankPage.panel.option', { letter })} value={option.text}
                   maxLength={LIMITS.option} autoComplete="off" data-testid="bank-panel-option-text"
-                  className={cn('min-h-10 flex-1 text-[15px]', option.correct && 'border-primary bg-qb-desk-choice')}
+                  data-chosen={option.correct || undefined} className="min-h-10 flex-1 text-[15px]"
                   onChange={(event) => setOption(option.key, { text: event.target.value })} onBlur={() => persist()} />
                 <Button type="button" variant="ghost" size="icon" className="size-8 flex-none rounded-full"
                   aria-label={t('quizEditor.question.optionMore', { letter })} aria-expanded={open}

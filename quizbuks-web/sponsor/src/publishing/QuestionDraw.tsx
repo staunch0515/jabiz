@@ -1,4 +1,4 @@
-import { Input, Label, RadioGroup, RadioGroupItem } from '@jabiz/ui'
+import { cn, Input, Label, RadioGroup, RadioGroupItem } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -56,17 +56,19 @@ export function QuestionDraw({ form, versionId, questionCount, maxPerAttempt, di
   return (
     <div className="flex flex-col gap-3 md:col-span-2" data-testid="publication-question-draw">
       <Label id={`${id}-title`}>{t('publishing.draw.title')}</Label>
-      <RadioGroup value={form.draw} disabled={disabled} aria-labelledby={`${id}-title`} className="gap-0"
+      <RadioGroup value={form.draw} disabled={disabled} aria-labelledby={`${id}-title`}
+        className="gap-0 overflow-hidden rounded-xl border"
         onValueChange={(value) => onMode(value as DrawMode)}>
         {DRAW_MODES.map((mode) => (
-          <div key={mode} className="border-border flex items-start gap-3 border-b py-3 last:border-b-0"
+          <div key={mode} className={cn('border-border flex items-start gap-3 border-b px-4 py-3.5 last:border-b-0',
+            form.draw === mode && 'bg-qb-desk-choice')}
             data-testid={`publication-draw-${mode}`}>
             <RadioGroupItem id={`${id}-${mode}`} value={mode} className="mt-1"
               disabled={disabled || (mode === 'all' && tooMany && form.draw !== 'all')}
               aria-describedby={`${id}-${mode}-hint`} />
             <div className="flex min-w-0 flex-col gap-1">
-              <Label htmlFor={`${id}-${mode}`} className="font-medium">{t(`publishing.draw.${mode}`)}</Label>
-              <p id={`${id}-${mode}-hint`} className="text-muted-foreground text-sm"
+              <Label htmlFor={`${id}-${mode}`} className="font-bold">{t(`publishing.draw.${mode}`)}</Label>
+              <p id={`${id}-${mode}-hint`} className="text-muted-foreground text-[13px]"
                 data-testid={`publication-draw-${mode}-hint`}>{hint[mode]}</p>
             </div>
           </div>
@@ -92,12 +94,13 @@ export function QuestionDraw({ form, versionId, questionCount, maxPerAttempt, di
           disabled={disabled} problemOf={problemOf} onGroupQuotas={onGroupQuotas} />
       )}
       {form.draw !== 'all' && (
-        <p className="text-sm tabular-nums" role="status" data-testid="publication-group-total">
-          <span className="font-medium">{total === null ? '' : fullScore === null
+        <p className="bg-qb-desk-choice flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl px-4 py-2.5 text-sm tabular-nums"
+          role="status" data-testid="publication-group-total">
+          <span className="text-[15px] font-bold">{total === null ? '' : fullScore === null
             ? t('publishing.draw.totalNoScore', { total })
             : t('publishing.draw.total', { total, fullScore })}</span>
           {total !== null && questionCount !== null && (
-            <span className="text-muted-foreground ms-3">
+            <span className="text-muted-foreground text-[13px]">
               {t('publishing.draw.takerSees', { n: questionCount.toLocaleString(), k: total })}
             </span>
           )}
@@ -169,14 +172,16 @@ function GroupQuotas({ form, groups, loading, disabled, problemOf, onGroupQuotas
   return (
     <div className="flex flex-col gap-2" data-testid="publication-group-draw">
       {stale && <p className="text-qb-desk-warn-foreground text-sm" data-testid="publication-group-refill">{t('publishing.draw.refill')}</p>}
-      <div className="text-muted-foreground grid grid-cols-[1fr_auto_auto] gap-x-6 text-sm" aria-hidden>
+      <div className="overflow-hidden rounded-xl border">
+      <div className="text-muted-foreground bg-muted/40 grid grid-cols-[1fr_auto_auto] gap-x-6 border-b px-4 py-2.5 text-[13px] font-bold"
+        aria-hidden>
         <span>{t('publishing.draw.groupName')}</span><span /><span>{t('publishing.draw.groupQuota')}</span>
       </div>
-      <ul className="flex flex-col">
+      <ul className="flex flex-col [&>li:last-child]:border-b-0">
         {(loading ? [null, null, null] : rows).map((g, index) => {
           if (!g) {
             return (
-              <li key={`placeholder-${index}`} className="border-border grid h-12 grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b"
+              <li key={`placeholder-${index}`} className="border-border grid h-14 grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b px-4"
                 data-testid="publication-group-placeholder">
                 <span className="bg-muted h-4 w-32 rounded" /><span className="bg-muted h-4 w-20 rounded" />
                 <span className="bg-muted h-8 w-28 rounded" />
@@ -186,16 +191,16 @@ function GroupQuotas({ form, groups, loading, disabled, problemOf, onGroupQuotas
           const name = g.groupId === UNGROUPED ? t('publishing.draw.ungrouped') : g.name
           const problem = problemOf(`pickByGroup.${g.groupId}`)
           return (
-            <li key={g.groupId} className="border-border grid min-h-12 grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b py-1"
+            <li key={g.groupId} className="border-border grid min-h-14 grid-cols-[1fr_auto_auto] items-center gap-x-6 border-b px-4 py-1.5"
               data-testid={`publication-group-quota-${g.groupId}`}>
-              <Label htmlFor={`${id}-${g.groupId}`} className="truncate">{name}</Label>
+              <Label htmlFor={`${id}-${g.groupId}`} className="truncate text-[15px] font-bold">{name}</Label>
               <span className="text-muted-foreground text-sm tabular-nums">
                 {t('publishing.draw.groupHas', { count: g.questionCount })}
               </span>
               <span className="flex items-center gap-2 text-sm">
                 {t('publishing.draw.groupEach')}
                 <Input id={`${id}-${g.groupId}`} inputMode="numeric" autoComplete="off" disabled={disabled}
-                  className="w-16 tabular-nums" value={form.groupQuotas[g.groupId] ?? ''}
+                  className="w-16 text-center tabular-nums" value={form.groupQuotas[g.groupId] ?? ''}
                   aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-${g.groupId}-error` : undefined}
                   data-testid={`publication-group-quota-${g.groupId}-input`}
                   onChange={(event) => change(g.groupId, event.target.value)} />
@@ -206,6 +211,7 @@ function GroupQuotas({ form, groups, loading, disabled, problemOf, onGroupQuotas
           )
         })}
       </ul>
+      </div>
     </div>
   )
 }

@@ -58,6 +58,24 @@ test('a Sponsor groups questions on the bank page and edits one in its panel', a
   await page.getByTestId(`bank-group-${group.groupId}`).click()
   await expect(page.getByTestId('bank-row-3')).toBeHidden()
   await expect(page.getByTestId('bank-row-1')).toBeVisible()
+
+  // QB2: with the group chosen, an imported file's questions go into it (「放进哪个组」, `groupId`).
+  const file = { format: 'quizbuks.quiz', formatVersion: 3, exportedAt: '2026-12-21T00:00:00Z',
+    quiz: { kind: 'QUIZ', title: 'Roast', intro: null, timeLimitSec: null, cover: null, language: 'en' },
+    materials: [], files: {}, translations: {},
+    questions: [1, 2].map((n) => ({ stem: `Roast ${n}?`, image: null, points: 1, selection: null,
+      options: [{ text: 'Yes', image: null, correct: true }, { text: 'No', image: null, correct: false }] })) }
+  await page.getByTestId('bank-import-file').setInputFiles({ name: 'roast.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(file)) })
+  const importing = page.getByTestId('bank-import-dialog')
+  await expect(importing.getByTestId('bank-import-group')).toContainText('Roasting')
+  await importing.getByTestId('bank-import-confirm').click()
+  await expect(importing.getByTestId('bank-import-done')).toBeVisible()
+  await expect.poll(async () => (await query(request, token, 'qb.sponsor.quiz-questions', { quizId: quiz.quizId }))
+    .filter((row) => String(row.stem).startsWith('Roast ')).map((row) => row.groupId))
+    .toEqual([group.groupId, group.groupId])
+  await page.keyboard.press('Escape')
+  await expect(importing).toBeHidden()
   await page.getByTestId('bank-group-all').click()
 
   // QB3: a question opened at the right, its explanation saved when the box is left.

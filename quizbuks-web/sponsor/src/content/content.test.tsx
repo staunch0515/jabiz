@@ -427,7 +427,7 @@ describe('the quiz editor', () => {
     server({ bank: marked.map((row, i) => ({ ...row, explained: i > 0 })) })
     const first = render(<App />)
     await waitFor(() => expect(screen.getByTestId('questions-summary'))
-      .toHaveTextContent('1 question without an explanation yet'))
+      .toHaveTextContent('1 without an explanation'))
     expect(questionsMark()).toHaveAccessibleName('Needs you')
     first.unmount()
     vi.restoreAllMocks()
@@ -1606,7 +1606,7 @@ describe('the question bank (F-S6b)', () => {
         const view = render(<App />)
         await screen.findByTestId('editor-section-questions')
         // QB1: the section is a summary; the questions themselves are on the bank page.
-        await waitFor(() => expect(screen.getByTestId('questions-summary')).toHaveTextContent('full score'))
+        await waitFor(() => expect(screen.getByTestId('questions-summary')).toHaveTextContent(/full score|points each/))
         await waitFor(() => expect(screen.getByTestId('bank-summary-figure-count')).toHaveTextContent(/\d/))
         const paths = (vi.mocked(globalThis.fetch).mock.calls).map(([input]) => decodeURIComponent(new URL(
           input instanceof Request ? input.url : String(input), window.location.origin).pathname))
@@ -1627,7 +1627,8 @@ describe('the question bank (F-S6b)', () => {
       expect(big.paths.length).toBe(small.paths.length)
       expect(big.posted.find((p) => p.path === '/api/queries/qb.sponsor.quiz-question-summary')?.body)
         .toMatchObject({ params: { quizId: 'q1' } })
-      expect(big.summary).toContain('120 questions · 2 points each, full score 240 · single choice 59, multiple choice 60')
+      // QB1's order: the kinds, then the points.
+      expect(big.summary).toContain('120 questions · single choice 59 / multiple choice 60 · 2 points each · 1 without a right answer')
     })
 
   it('names the first question without a right answer in the line before the next version (S9)', async () => {

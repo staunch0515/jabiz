@@ -53,6 +53,7 @@ import {
   setQuestionPoints,
   UNGROUPED,
   type Difficulty,
+  type QuestionGroup,
   type QuestionRow,
   type QuestionSortField,
   type Selection,
@@ -368,20 +369,22 @@ function Bank({ draft, stale, onReload }: { draft: NonNullable<Awaited<ReturnTyp
         <Filters filters={filters} setFilters={setFilters} survey={survey} languages={quiz.translationLanguages}
           minPoints={summary.data?.minPoints ?? 0} maxPoints={summary.data?.maxPoints ?? 0} />
         {/* QB4: one line, one height: the count, or with questions chosen the batch bar in its place. */}
-        <div role="status" className="flex h-[52px] items-center gap-3 px-1" data-testid={chosen.size > 0 ? 'bank-batch' : 'bank-count'}>
+        <div role="status" data-testid={chosen.size > 0 ? 'bank-batch' : 'bank-count'}
+          className={cn('flex h-[52px] items-center gap-3',
+            chosen.size > 0 ? 'bg-qb-desk-bar text-qb-desk-bar-foreground rounded-2xl px-4' : 'px-1')}>
           {chosen.size > 0 ? (
             <>
               <span className="text-[15px] font-bold" data-testid="bank-batch-count">
                 {t('bankPage.batch.chosen', { count: chosen.size, n: chosen.size.toLocaleString() })}</span>
               {filtered || matched > rows.length ? (
                 allMatched
-                  ? <Button variant="ghost" size="sm" className="rounded-full" data-testid="bank-batch-all"
+                  ? <Button variant="ghost" size="sm" className={BAR_OUTLINE} data-testid="bank-batch-all"
                     onClick={() => {
                       setChosen(new Map(rows.filter((row) => chosen.has(row.questionId)).slice(0, QUESTION_PAGE)
                         .map((row) => [row.questionId, row])))
                       setAllMatched(false)
                     }}>{t('bankPage.batch.page')}</Button>
-                  : <Button variant="ghost" size="sm" className="rounded-full" data-testid="bank-batch-all"
+                  : <Button variant="ghost" size="sm" className={BAR_OUTLINE} data-testid="bank-batch-all"
                     disabled={chooseAll.isPending} onClick={() => chooseAll.mutate()}>
                     {t('bankPage.batch.all', { count: matched, n: matched.toLocaleString() })}</Button>
               ) : null}
@@ -394,13 +397,14 @@ function Bank({ draft, stale, onReload }: { draft: NonNullable<Awaited<ReturnTyp
                 items={[...DIFFICULTIES.map((d) => ({ key: d, label: t(`bankPage.difficulty.${d}`) })),
                   { key: '', label: t('bankPage.batch.noDifficulty') }]}
                 onPick={(d) => setDifficulty(d as Difficulty | '')} />}
-              {!survey && <Button variant="outline" className="rounded-full" data-testid="bank-batch-points"
+              {!survey && <Button variant="ghost" className={BAR_BUTTON} data-testid="bank-batch-points"
                 disabled={batch.isPending || stale} onClick={() => setPointsOpen(true)}>{t('bankPage.batch.points')}</Button>}
-              <Button variant="outline" className="text-destructive rounded-full" data-testid="bank-batch-delete"
+              <Button variant="ghost" data-testid="bank-batch-delete"
+                className="bg-qb-desk-warn text-qb-desk-warn-foreground hover:bg-qb-desk-warn/90 hover:text-qb-desk-warn-foreground rounded-full"
                 disabled={batch.isPending || stale}
                 onClick={() => setDeleting({ rows: chosenRows.map((row) => ({ questionId: row.questionId, groupId: row.groupId })),
                   where: deleteWhere(t, filters, groupList, allMatched) })}>{t('bankPage.batch.delete')}</Button>
-              <Button variant="ghost" className="rounded-full" data-testid="bank-batch-clear" onClick={clearChosen}>
+              <Button variant="ghost" className={BAR_OUTLINE} data-testid="bank-batch-clear" onClick={clearChosen}>
                 {t('bankPage.batch.clear')}</Button>
             </>
           ) : (
@@ -516,7 +520,7 @@ function Bank({ draft, stale, onReload }: { draft: NonNullable<Awaited<ReturnTyp
         )}
         {translating && (
           <TranslateDialog quizId={quizId} languages={quiz.translationLanguages} counts={translations.counts}
-            onClose={() => setTranslating(false)} />
+            groups={groupList} group={filters.group} onClose={() => setTranslating(false)} />
         )}
       </section>
     </BankTargetProvider>
@@ -574,7 +578,8 @@ function QuestionLine({ row, first, survey, chosen, open, onChoose, onOpen }: { 
     <div role="row" aria-selected={open} data-testid={`bank-row-${row.no}`} data-question={row.questionId}
       onClick={onOpen}
       className={cn(ROW, 'cursor-pointer text-sm', !first && 'border-t',
-        open ? 'bg-qb-desk-choice shadow-[inset_3px_0_0_var(--primary)]' : 'hover:bg-muted/30')}>
+        open ? 'bg-qb-desk-choice shadow-[inset_3px_0_0_var(--primary)]' : chosen ? 'bg-qb-desk-choice/50'
+          : 'hover:bg-muted/30')}>
       <span role="cell" className={cn(COLUMNS.check, 'flex')} onClick={(event) => event.stopPropagation()}>
         <Checkbox aria-label={t('bankPage.list.select', { no: row.no })} checked={chosen}
           data-testid={`bank-check-${row.no}`} onCheckedChange={(checked) => onChoose(checked === true)} />
@@ -652,7 +657,7 @@ function BatchMenu({ label, testId, items, onPick, disabled }: { label: string; 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="rounded-full" data-testid={testId} disabled={disabled}>
+        <Button variant="ghost" className={BAR_BUTTON} data-testid={testId} disabled={disabled}>
           {label}<span aria-hidden className="text-[10px]">▾</span></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -664,6 +669,15 @@ function BatchMenu({ label, testId, items, onPick, disabled }: { label: string; 
     </DropdownMenu>
   )
 }
+
+/** "全部" in the group choices (not a group's id; the translation view reads no `group` then). */
+const ALL_GROUPS = 'all'
+
+/** QB4: the batch bar is a dark band; its buttons are light on it, "删除" warm, "选中全部…" and "取消选择" outlined. */
+const BAR_BUTTON = 'bg-qb-desk-bar-foreground/10 text-qb-desk-bar-foreground hover:bg-qb-desk-bar-foreground/20 '
+  + 'hover:text-qb-desk-bar-foreground rounded-full'
+const BAR_OUTLINE = 'border-qb-desk-bar-foreground/40 text-qb-desk-bar-foreground hover:bg-qb-desk-bar-foreground/15 '
+  + 'hover:text-qb-desk-bar-foreground rounded-full border'
 
 /** QB2's filters: the search, then 题型 · 难度 · 分值 · 没有解析 · 没标正确答案 · 还没翻译 · AI 出的未确认. */
 function Filters({ filters, setFilters, survey, languages, minPoints, maxPoints }: { filters: BankFilters
@@ -797,19 +811,22 @@ function PointsDialog({ count, busy, onClose, onSave }: { count: number; busy: b
 }
 
 /**
- * The head's "翻译 ▾": into which language, only the questions not translated yet; "去翻译" opens the editor's
- * translation view (S9t) in that language.
+ * The head's "翻译 ▾": into which language, only the questions not translated yet, which group (the one chosen on
+ * the left, at first); "去翻译" opens the editor's translation view (S9t) in that language and group.
  */
-function TranslateDialog({ quizId, languages, counts, onClose }: { quizId: string; languages: readonly ContentLanguage[]
-  counts: Map<ContentLanguage, number>; onClose: () => void }) {
+function TranslateDialog({ quizId, languages, counts, groups, group, onClose }: { quizId: string
+  languages: readonly ContentLanguage[]; counts: Map<ContentLanguage, number>; groups: QuestionGroup[]
+  group: string | null; onClose: () => void }) {
   const { t } = useTranslation(SPONSOR)
   const id = useId()
   const [language, setLanguage] = useState<ContentLanguage | undefined>(() =>
     [...languages].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))[0])
   const [only, setOnly] = useState(true)
+  const [inGroup, setInGroup] = useState<string>(group ?? ALL_GROUPS)
   const go = () => {
     if (!language) return
-    navigate(`${quizPath(quizId)}?section=questions&language=${language}${only ? '' : '&filter=all'}`)
+    const groupPart = inGroup === ALL_GROUPS ? '' : `&group=${encodeURIComponent(inGroup)}`
+    navigate(`${quizPath(quizId)}?section=questions&language=${language}${only ? '' : '&filter=all'}${groupPart}`)
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -836,6 +853,20 @@ function TranslateDialog({ quizId, languages, counts, onClose }: { quizId: strin
               <Label htmlFor={`${id}-only`}>{t('bankPage.translateDialog.only',
                 { count: language ? counts.get(language) ?? 0 : 0 })}</Label>
             </div>
+            {groups.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <Label id={`${id}-group`}>{t('bankPage.translateDialog.group')}</Label>
+                <Select value={inGroup} onValueChange={setInGroup}>
+                  <SelectTrigger aria-labelledby={`${id}-group`} className="w-48" data-testid="bank-translate-group">
+                    <SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_GROUPS}>{t('bankPage.groups.all')}</SelectItem>
+                    {groups.map((g) => <SelectItem key={g.groupId} value={g.groupId}>{g.name}</SelectItem>)}
+                    <SelectItem value={UNGROUPED}>{t('bankPage.groups.ungrouped')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
         )}
         <DialogFooter>

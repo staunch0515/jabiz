@@ -1133,17 +1133,21 @@ function translatedOptions(value: unknown): TranslatedOption[] {
  * F-S6c: one page of a quiz's questions in one of its other languages, in their order, counted: searched by the text
  * of a question or an option, or only those with a text missing or out of date.
  */
-export async function searchTranslations({ quizId, language, search = '', untranslated = false, offset, limit }: {
+export async function searchTranslations({ quizId, language, search = '', untranslated = false, groupId = null, offset,
+  limit }: {
   quizId: string
   language: ContentLanguage
   search?: string
   untranslated?: boolean
+  /** QB2: only one group's questions (a group's id, or `UNGROUPED`); null for all. */
+  groupId?: string | null
   offset: number
   limit: number
 }): Promise<{ items: TranslationRow[]; total: number }> {
   const q = search.trim().slice(0, 100)
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizTranslations, {
-    params: { quizId, language, ...(q ? { q } : {}), ...(untranslated ? { untranslated: true } : {}) },
+    params: { quizId, language, ...(q ? { q } : {}), ...(untranslated ? { untranslated: true } : {}),
+      ...(groupId ? { groupId } : {}) },
     offset,
     limit,
     count: true,

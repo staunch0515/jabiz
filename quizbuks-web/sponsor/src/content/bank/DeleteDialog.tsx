@@ -76,25 +76,26 @@ export function DeleteDialog({ questionIds, rows, one, where, onClose, onDeleted
   })
   return (
     <Dialog open onOpenChange={(open) => !open && !remove.isPending && onClose()}>
-      <DialogContent data-testid="bank-delete-dialog">
+      <DialogContent data-testid="bank-delete-dialog" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle><Phrases>{one !== undefined ? t('bankPage.deleteDialog.one', { no: one })
+          <DialogTitle className="text-[22px] font-extrabold"><Phrases>{one !== undefined ? t('bankPage.deleteDialog.one', { no: one })
             : t('bankPage.deleteDialog.title', { count })}</Phrases></DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-foreground text-[15px] leading-relaxed">
             {t('bankPage.deleteDialog.what', { count, where: where ?? t('bankPage.deleteDialog.whereChosen') })}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-2 text-sm">
+        <div className="flex flex-col gap-3 text-[15px] leading-relaxed">
           <p>{versionNo > 0
             ? t('bankPage.deleteDialog.versionedNone', { no: versionNo, next: versionNo + 1 })
             : t('bankPage.deleteDialog.unversioned')}</p>
-          {lines.length > 0 && <p data-testid="bank-delete-groups">{lines.join(' ')}</p>}
+          {lines.length > 0 && <p data-testid="bank-delete-groups"
+            className="bg-qb-desk-warn text-qb-desk-warn-foreground rounded-xl px-3 py-2.5">{lines.join(' ')}</p>}
         </div>
         <ProblemList problems={formProblem(remove.error, [])} />
         <DialogFooter>
           <Button variant="outline" disabled={remove.isPending} onClick={onClose}>
             {t('bankPage.deleteDialog.cancel')}</Button>
-          <Button variant="destructive" disabled={remove.isPending || editing.stale} aria-busy={remove.isPending || undefined}
+          <Button className="bg-qb-desk-warn-foreground text-qb-desk-warn hover:bg-qb-desk-warn-foreground/90" disabled={remove.isPending || editing.stale} aria-busy={remove.isPending || undefined}
             data-testid="bank-delete-confirm" onClick={() => remove.mutate()}>
             {one !== undefined ? t('bankPage.deleteDialog.oneConfirm') : t('bankPage.deleteDialog.confirm', { count })}
           </Button>
