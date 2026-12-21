@@ -884,8 +884,8 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     expect(screen.getByTestId('profile-save')).toHaveTextContent('Start')
     // 开始 solid like every primary button (the prototype check of #949), not the brand green.
     expect(screen.getByTestId('profile-save')).toHaveClass('bg-foreground', 'text-background')
-    // At the link the bar stays in the flow, above the entry's footer.
-    expect(screen.getByTestId('profile-bar')).not.toHaveClass('sticky')
+    // Board ㉟b2 (2026-12-22): at the link too the texts and 开始 are in the bar at the bottom of the screen.
+    expect(screen.getByTestId('profile-bar')).toHaveClass('sticky', 'bottom-0', 'border-t', 'pt-3', 'pb-6')
     expect(screen.queryByTestId('sign-out')).toBeNull()
     await expectAccessible()
   })

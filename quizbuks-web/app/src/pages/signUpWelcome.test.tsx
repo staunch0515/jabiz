@@ -175,6 +175,11 @@ describe('㉟b2: the link sign-up sets the password too (2026-12-22, platform D1
     const order = ['profile-name', 'welcome-password', 'profile-save'].map((id) => screen.getByTestId(id))
     expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The texts and 开始 in the bar fixed to the bottom of the screen, with its top line and 12/16/24 around.
+    expect(screen.getByTestId('profile-bar')).toHaveClass('sticky', 'bottom-0', 'border-t', 'pt-3', 'px-4', 'pb-6')
+    expect(screen.getByTestId('profile-name-hint')).toHaveTextContent('会显示在你的主页上，以后可以在"资料"里改')
+    expect(screen.getByTestId('profile-terms-line')).toHaveTextContent('我同意 用户条款 和 隐私政策')
+    expect(screen.getByRole('checkbox', { name: /^我同意\s*用户条款\s*和\s*隐私政策$/ })).toBeInTheDocument()
     await expectAccessible()
   })
 
@@ -212,6 +217,11 @@ describe('㉟b2: the link sign-up sets the password too (2026-12-22, platform D1
       .toHaveTextContent('10 文字以上。次回からメールアドレスとこのパスワードでログインできます。')
     expect(screen.getByTestId('welcome-intro'))
       .toHaveTextContent('名前とお住まいの地域を確認し、パスワードを決めれば、挑戦を始められます。')
+    expect(screen.getByTestId('profile-name-hint'))
+      .toHaveTextContent('プロフィールに表示されます。あとで「基本情報」で変更できます')
+    // The links first, then 「に同意します」, as the board writes it.
+    expect(screen.getByTestId('profile-terms-line')).toHaveTextContent(/^利用規約とプライバシーポリシーに同意します$/)
+    expect(screen.getByRole('checkbox', { name: '利用規約とプライバシーポリシーに同意します' })).toBeInTheDocument()
     const user = userEvent.setup()
     await fill(user, 'kyoto2026')
     await user.click(screen.getByTestId('profile-save'))
@@ -224,6 +234,9 @@ describe('㉟b2: the link sign-up sets the password too (2026-12-22, platform D1
       .toHaveTextContent('At least 10 characters. Next time you can sign in with your email and this password.')
     expect(screen.getByTestId('welcome-intro'))
       .toHaveTextContent('Check your name and where you live, set a password, and you can start taking on quizzes.')
+    expect(screen.getByTestId('profile-name-hint'))
+      .toHaveTextContent('Shown on your profile. You can change it later in Personal details')
+    expect(screen.getByTestId('profile-terms-line')).toHaveTextContent(/^I agree to the Terms of use and Privacy policy$/i)
     await fill(userEvent.setup(), 'kyoto2026')
     await userEvent.setup().click(screen.getByTestId('profile-save'))
     expect(screen.getByTestId('welcome-password-error')).toHaveTextContent('Use at least 10 characters (now 9)')

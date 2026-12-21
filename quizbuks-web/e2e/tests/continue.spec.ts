@@ -62,10 +62,10 @@ test('a new Taker continues with the address and finishes signing up at the link
   await expect(page.getByTestId('welcome-password-hint'))
     .toHaveText('At least 10 characters. Next time you can sign in with your email and this password.')
   await page.getByTestId('welcome-password-input').fill('kyoto2026')
-  // Where the button is in the page (not in the window: pressing it may scroll it into view).
-  const place = () => page.getByTestId('profile-save').evaluate((element) => {
+  // Where the error line is in the page (not in the window: pressing 开始 may scroll; the bar under it is sticky).
+  const place = () => page.getByTestId('welcome-password-error').evaluate((element) => {
     const box = element.getBoundingClientRect()
-    return { x: box.x + window.scrollX, y: box.y + window.scrollY, height: box.height }
+    return { y: box.y + window.scrollY, height: box.height }
   })
   const before = await place()
   await page.getByTestId('profile-save').click()

@@ -1,5 +1,5 @@
 import { entryInfo } from '@jabiz/client'
-import { Alert, AlertDescription, Button, Checkbox, cn, Input, Label, PasswordInput, type SignUpStep } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, Input, Label, PasswordInput, type SignUpStep } from '@jabiz/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,14 +8,15 @@ import { browserHints, guessCountry } from '../country'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { APP } from '../messages'
 import { readCurrencies, saveProfile } from '../qb/api'
-import { CONSENTS_QUERY, LegalLink } from '../qb/ConsentGate'
+import { CONSENTS_QUERY } from '../qb/ConsentGate'
 import { readLegal, readPublicCountries, serverNow } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { BASE } from '../qb/router'
 import { forgetShareNext, shareNext } from '../share/share'
 import './account/messages'
 import { LocationFields } from './location/LocationFields'
-import { currencyFor, PROFILE_QUERY, START_BUTTON } from './ProfileForm'
+import { BOTTOM_BAR, currencyFor, PROFILE_QUERY, START_BUTTON } from './ProfileForm'
+import { WelcomeAgree } from './WelcomeAgree'
 
 /*
  * Where the page goes once the account the link opened is signed in and its profile saved: the welcome step's own
@@ -166,21 +167,16 @@ export function SignUpWelcome({ step }: { step: SignUpStep }) {
           </span>
         </div>
       )}
-      <div className="mt-6 flex flex-col gap-3" data-testid="profile-bar">
+      {/* Board ㉟b2: the terms and 开始 in a bar fixed to the bottom of the screen, its top line, 12/16/24 around; the
+          content scrolls above it (sticky: at the end of the page it stands after the content, covering nothing). */}
+      <div className={cn(BOTTOM_BAR, 'bottom-0')} data-testid="profile-bar">
         {step.error && (
           <Alert variant="destructive" data-testid="profile-error">
             <AlertDescription>{step.error}</AlertDescription>
           </Alert>
         )}
         {asksTerms && (
-          <div className="flex items-start gap-2.5 text-sm leading-normal">
-            <Checkbox id={`${id}-terms`} checked={acceptTerms} className="mt-0.5 size-[22px] rounded-md"
-              data-testid="profile-terms" onCheckedChange={(value) => setAcceptTerms(value === true)} />
-            <span>
-              <Label htmlFor={`${id}-terms`} className="inline font-normal">{t('set.welcome.agree')}</Label>{' '}
-              <LegalLink kind="TERMS_APP" />{` ${t('set.welcome.and')} `}<LegalLink kind="PRIVACY" />
-            </span>
-          </div>
+          <WelcomeAgree id={`${id}-terms`} checked={acceptTerms} onChange={setAcceptTerms} />
         )}
         <Button type="submit" className={cn('h-12 w-full rounded-full text-base font-bold', START_BUTTON)}
           disabled={busy || !shownCountry || !displayName.trim() || (asksTerms && !acceptTerms)}
