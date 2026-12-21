@@ -3,7 +3,7 @@ import { SPONSOR } from '../messages'
 import { BRAND } from '../qb/brand'
 
 /**
- * The AI consultation's drawer (boards SAI, SAI-s, SAI-m), part of the console's namespace `sponsor`. The fee words are
+ * The AI consultation's drawer (boards SAI, SAI-s; SAI-m withdrawn 2026-12-21), part of the console's namespace `sponsor`. The fee words are
  * the page's own, never the AI's: the three platform fees and the granted credit, no amounts (board SAI-s rules).
  */
 const zh = {

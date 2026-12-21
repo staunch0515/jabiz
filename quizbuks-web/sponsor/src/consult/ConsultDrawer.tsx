@@ -63,8 +63,10 @@ const GO: Partial<Record<ConsultArea, string>> = {
 }
 
 /**
- * The header's "AI 咨询" (board SAI: between "＋ 新建" and "?", on every page) and its drawer: 420 wide at the right, the
- * whole screen on a phone (SAI-m). Only the Sponsor's own members hold `qb.ai-consult.use`; clerks see nothing.
+ * The header's "AI 咨询" (board SAI: between "＋ 新建" and "?", on every page) and its drawer: 420 wide at the right.
+ * Only the Sponsor's own members hold `qb.ai-consult.use`; clerks see nothing. Not on a phone: the requester withdrew
+ * board SAI-m on 2026-12-21 (sponsor pages have no phone version; on a phone a sponsor only sees how publications are
+ * answered and pauses them, a scope that must not grow).
  */
 export function ConsultEntry({ sponsorName }: { sponsorName?: string | null }) {
   const { t } = useTranslation(SPONSOR)
@@ -76,23 +78,23 @@ export function ConsultEntry({ sponsorName }: { sponsorName?: string | null }) {
   useEffect(() => {
     if (canConsult) markVisitorSponsor().catch(() => { /* tried again next time */ })
   }, [canConsult])
-  if (!canConsult) return null
+  if (!canConsult || mobile) return null
   return (
     <>
       {/* Board SAI: the sparkle and 「AI 咨询」; while the drawer is open the button shows as chosen (green). */}
       {/* Below 1440 px only the sparkle (its name for screen readers and as a title): with the words, the header's
           areas wrapped to a second line at 1280 px in wider fonts (CI's), and the taller header covered the page. */}
       <Button type="button" variant="outline" aria-expanded={open}
-        className={cn('text-[0.9375rem]', mobile ? 'size-[38px]' : 'h-10 gap-1.5 px-2.5 min-[1440px]:px-3.5',
+        className={cn('h-10 gap-1.5 px-2.5 text-[0.9375rem] min-[1440px]:px-3.5',
           open && 'border-primary bg-qb-desk-choice text-primary hover:bg-qb-desk-choice hover:text-primary')}
-        size={mobile ? 'icon' : 'default'} aria-label={t('consult.open')} title={t('consult.open')}
+        aria-label={t('consult.open')} title={t('consult.open')}
         data-testid="consult-open" onClick={() => setOpen(true)}>
         <AiSparkle className="size-4" />
-        {!mobile && <span aria-hidden className="hidden min-[1440px]:inline">{t('consult.open')}</span>}
+        <span aria-hidden className="hidden min-[1440px]:inline">{t('consult.open')}</span>
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        {/* Wide: under the page's header, which stays in view (board SAI, desk.css); a phone: the whole screen (SAI-m). */}
-        <SheetContent side="right" showCloseButton={false} data-consult={mobile ? 'full' : 'under-header'}
+        {/* Under the page's header, which stays in view (board SAI, desk.css). */}
+        <SheetContent side="right" showCloseButton={false} data-consult="under-header"
           className="flex w-full flex-col gap-0 p-0 sm:max-w-[420px]" data-testid="consult-drawer">
           {open && <ConsultBody sponsorName={sponsorName} onClose={() => setOpen(false)} />}
         </SheetContent>
