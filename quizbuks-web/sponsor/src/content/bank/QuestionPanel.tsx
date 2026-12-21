@@ -228,6 +228,9 @@ function PanelForm({ id, title, question, survey, language, total, full, known, 
 
   const time = (at: string) => new Date(at).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
 
+  // Whether a save is under way, known at once: `save.isPending` changes only with the next render, so a field left and
+  // a button pressed in the same moment (a blur, then the click that caused it) would both send the same revision.
+  const inFlight = useRef(false)
   const save = useMutation({
     mutationFn: (current: Draft) => {
       const points = Number(current.points)
@@ -262,6 +265,9 @@ function PanelForm({ id, title, question, survey, language, total, full, known, 
       await editing.edited(output)
     },
     onError: editing.failed,
+    onSettled: () => {
+      inFlight.current = false
+    },
   })
   const confirm = useMutation({
     mutationFn: (questionId: string) => confirmQuestions(editing.quizId, [questionId], editing.revision()),
@@ -328,7 +334,7 @@ function PanelForm({ id, title, question, survey, language, total, full, known, 
     const current = patch ? { ...latest.current, ...patch } : latest.current
     if (patch) setDraft(current)
     if (editing.stale) return
-    if (save.isPending) {
+    if (inFlight.current) {
       // Saved once the save under way is done, from the draft as it then is (with the ids that save gave).
       again.current = true
       return
@@ -343,11 +349,12 @@ function PanelForm({ id, title, question, survey, language, total, full, known, 
       return
     }
     setLocal(null)
+    inFlight.current = true
     save.mutate(current)
   }
   // A change made while a save was under way is saved after it.
   useEffect(() => {
-    if (save.isPending || !again.current) return
+    if (inFlight.current || !again.current) return
     again.current = false
     persist()
   })

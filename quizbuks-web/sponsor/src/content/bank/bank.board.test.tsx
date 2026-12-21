@@ -1,6 +1,6 @@
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -40,7 +40,8 @@ function question(no: number) {
 }
 
 function server(over: { empty?: boolean; languages?: string
-  processes?: Record<string, { status: number; body: unknown }> } = {}) {
+  processes?: Record<string, { status: number; body: unknown }>
+  sent?: (name: string, body: Record<string, unknown>) => Promise<void> | void } = {}) {
   const posted: { path: string; body: Record<string, unknown> }[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), window.location.origin))
@@ -50,6 +51,7 @@ function server(over: { empty?: boolean; languages?: string
     const total = over.empty ? 0 : 1000
     const process = /^\/api\/processes\/([A-Z_]+)\/latest$/.exec(path)
     if (process) {
+      await over.sent?.(process[1], body)
       const answer = over.processes?.[process[1]] ?? { status: 404, body: {} }
       return json(answer.status, answer.body)
     }
@@ -274,5 +276,45 @@ describe('board QB6: an empty bank', () => {
     expect(within(empty).getByTestId('bank-empty-add')).toBeInTheDocument()
     expect(within(empty).getByTestId('bank-empty-import')).toBeInTheDocument()
     expect(within(empty).getByTestId('bank-empty-ai')).toBeInTheDocument()
+  })
+})
+
+describe('board QB3: the panel saves one change at a time', () => {
+  it('a change made just as a waiting save goes out waits for it (one save at a time, each from the last revision)', async () => {
+    let saves = 0
+    let releaseFirst = () => {}
+    const first = new Promise<void>((resolve) => { releaseFirst = resolve })
+    const removeNow = () =>
+      fireEvent.click(within(screen.getByTestId('bank-panel')).getAllByTestId('bank-panel-option-remove').at(-1)!)
+    const { processCalls } = server({
+      empty: true,
+      processes: { QB_QUESTION_SAVE: { status: 200, body: { output: { quizId: 'q1', itemId: 'n1',
+        partIds: ['o1', 'o2', 'o3', 'o4'], revision: 8, editedAt: '2026-12-02T05:01:00Z' } } } },
+      sent: async (name) => {
+        if (name !== 'QB_QUESTION_SAVE') return
+        saves++
+        if (saves === 1) await first
+        // The waiting save has just gone out, before the page draws again: another option is removed this moment.
+        if (saves === 2) removeNow()
+      },
+    })
+    window.history.replaceState(null, '', '/quizzes/q1/questions')
+    render(<App />)
+    await waitFor(() => expect(screen.getByTestId('bank-add')).toBeEnabled())
+    await userEvent.click(screen.getByTestId('bank-add'))
+    const panel = await screen.findByTestId('bank-panel')
+    const stem = within(panel).getByTestId('bank-panel-stem')
+    fireEvent.change(stem, { target: { value: '哪一种是茶？' } })
+    fireEvent.blur(stem)
+    await waitFor(() => expect(saves).toBe(1))
+    removeNow()
+    releaseFirst()
+    await waitFor(() => expect(processCalls('QB_QUESTION_SAVE')).toHaveLength(3))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const calls = processCalls('QB_QUESTION_SAVE')
+    expect(calls).toHaveLength(3)
+    // Never two at once from the same revision: each after the one before was answered.
+    expect(calls.map((c) => c.baseRevision)).toEqual([7, 8, 8])
+    expect(calls.map((c) => (c.options as unknown[]).length)).toEqual([4, 3, 2])
   })
 })
