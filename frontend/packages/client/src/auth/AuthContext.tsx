@@ -200,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithEmailLink = useCallback(
     async (token: string, signUp?: EmailLinkSignUp): Promise<SignInStep> => {
       const answer = await unwrap(api.POST('/api/auth/email-link/confirm', { body: { token,
-        displayName: signUp?.displayName, locale: signUp?.locale } }))
+        displayName: signUp?.displayName, locale: signUp?.locale, password: signUp?.password } }))
       if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
         return { status: answer.status, challenge: answer.challenge! }
       }

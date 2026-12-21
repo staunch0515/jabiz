@@ -840,6 +840,9 @@
           "locale" : {
             "type" : "string"
           },
+          "password" : {
+            "type" : "string"
+          },
           "token" : {
             "type" : "string"
           }
@@ -955,6 +958,9 @@
           "sessionPersistence" : {
             "enum" : [ "tab", "device" ],
             "type" : "string"
+          },
+          "signUpPassword" : {
+            "type" : "boolean"
           },
           "unifiedSignIn" : {
             "type" : "boolean"

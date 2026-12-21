@@ -6341,6 +6341,21 @@ QuizBuks 的公开页（B11）要让未登录的访客向 AI 顾问问几个问�
 
 **17zz65b**（2026-12-20，修复）：留位置的 `99+` 原是一段隐藏的文字，虽不显示、不进可访问的名字，却在链接的 `textContent` 里（「待确认」读成「待确认99+2」，应用按文字核对标签的测试因此失败）。改为生成内容（`after:content-['99+']`，`aria-hidden`）：宽度不变，标签的文字只有名字与数字；`page-tabs.test.tsx` 核对 `textContent`。分支 `1.3/phase-17zz65b-badge-sizer-text`。
 
+### 17zz66 邮件链接开户的最后一步设密码
+
+需求方 2026-12-22「确认，开始开发」（QuizBuks 学者画板 ㉟b2）：经邮件链接注册的新用户在"完成注册"一步同时设密码，否则下次停在从未设过的密码上；经 OIDC 注册的不问。决策 D101（细化 D84 第 4 条、D91 第 2 条）。兼容的新增，缺省关闭。
+
+| # | 内容 |
+|---|---|
+| 17zz66-1 | 入口配置 `sign-up-password`（缺省 false，须开启 `unified-sign-in`，启动检查 `SECURITY`）；`GET /api/auth/entries/{name}` 答 `signUpPassword`；10 §15.19 |
+| 17zz66-2 | `POST /api/auth/email-link/confirm` 增加 `@Sensitive` 的 `password`：开户链接在入口要求时必填，规则同重设密码，缺少或不合格 400（令牌不消费）；BCrypt 在 `HashPasswordStep` 中、与开户同一事务；登录与加入链接忽略 |
+| 17zz66-3 | `@jabiz/client`：`EmailLinkSignUp.password`、`EntryInfo.signUpPassword`；`@jabiz/ui`：`SignUpStep.password` / `complete(…, 密码)`、`CompleteSignUp` 的新密码栏；12 §14 |
+| 17zz66-4 | 测试：`UnifiedSignInIT`（设上密码并能以密码登录、太短或缺少 400 且链接仍可用、名字仍先于密码、不进记录、登录链接忽略、未开启的入口不变）、`OidcProvisionIT`（OIDC 开户不设密码）、`SignInEntriesTest`、`Continue.test.tsx`；OpenAPI 快照 |
+
+**验收**：开启的入口上新地址开户后即能以邮箱和密码登录；未开启的入口与 OIDC 开户与以前相同；密码不进记录。
+
+**17zz66 状态**：开发中（`1.3/phase-17zz66-sign-up-password`）。
+
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
 | 候选 | 缘由 | 粗估 |

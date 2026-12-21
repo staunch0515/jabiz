@@ -68,6 +68,8 @@ public class EmailLinkProcesses {
     public static final int MAX_TO = 200;
     /** The field of the name an account opened by link at an entry with one "continue" needs (decision D84). */
     public static final String DISPLAY_NAME = "displayName";
+    /** The field of the password an account opened by link gets where the entry asks for it (decision D101). */
+    public static final String PASSWORD = "password";
     /**
      * A path of this site: starts with one {@code /}, then the characters of a path and its query only (no scheme,
      * host, {@code //} or {@code \}).
@@ -115,8 +117,15 @@ public class EmailLinkProcesses {
      *                    "continue" (decision D84; required there, ignored otherwise)
      * @param locale      that account's language ({@code zh}, {@code ja}, {@code en}); optional
      * @param check       only telling what the link would do: run as a dry run, never requiring the name
+     * @param password    that account's password, where the entry asks for one on signing up by link (decision
+     *                    D101; required there, ignored otherwise)
      */
-    public record OpenInput(@Sensitive String token, String displayName, String locale, boolean check) {
+    public record OpenInput(@Sensitive String token, String displayName, String locale, boolean check,
+        @Sensitive String password) {
+
+        public OpenInput(String token, String displayName, String locale, boolean check) {
+            this(token, displayName, locale, check, null);
+        }
 
         public OpenInput(String token) {
             this(token, null, null, false);
@@ -259,6 +268,7 @@ public class EmailLinkProcesses {
                 if (input.check()) {
                     ctx.put(CHECK, true);
                 }
+                ctx.put(SignUpProcesses.PASSWORD, input.password());
                 return ctx;
             })
             .outputMapper(ctx -> ctx.get(OPENED, OpenOutput.class))
@@ -294,6 +304,11 @@ public class EmailLinkProcesses {
                 SignUpAttempt.Path.EMAIL_LINK, AccountContext::entryName,
                 ctx -> joins(ctx, entries) ? ctx.user().id() : null,
                 ctx -> ctx.consumed().address(), ctx -> true, ctx -> opens(ctx, entries) || joins(ctx, entries))))
+            // Only for a link that opens an account at an entry asking for its password (D101), once it has its name:
+            // no hashing work for made-up tokens, sign-in links or a refusal. Removes the password from the context.
+            .step("Hash the password", SignUpProcesses.on(HashPasswordStep.class), new HashPasswordStep.Metadata(
+                SignUpProcesses.PASSWORD, SignUpProcesses.HASH, PASSWORD, false, ctx -> asksPassword(
+                    (AccountContext) ctx, entries)))
             .compute("Sign in or open the account", (metadata, ctx) -> opened(ctx, entries))
             .step("End the sessions", SignUpProcesses.on(RevokeSessionsStep.class), new RevokeSessionsStep.Metadata(
                 SignUpProcesses.END_SESSIONS, RefreshTokenStore.REASON_CLAIM,
@@ -303,6 +318,15 @@ public class EmailLinkProcesses {
     private static EntityQuery ofUser(AccountContext ctx) {
         EntityInstance user = ctx.user();
         return Rbac.all(new QueryPredicate.In("userId", user == null ? List.of() : List.of(user.id())), "userId");
+    }
+
+    /**
+     * Whether the used link opens an account that gets its password now (decision D101): not a dry run, nor a link
+     * already refused or still missing the name.
+     */
+    static boolean asksPassword(AccountContext ctx, SignInEntries entries) {
+        return ctx.get(CHECK) == null && !ctx.hasViolations() && ctx.displayName() != null
+            && !ctx.displayName().isBlank() && entries.signUpPassword(ctx.entryName()) && opens(ctx, entries);
     }
 
     /** Whether the used link opens an account: to an address nobody has, at an entry that takes registrations. */
@@ -396,12 +420,19 @@ public class EmailLinkProcesses {
                 "Finishing the sign-up needs a display name"));
             return;
         }
+        String hash = ctx.get(SignUpProcesses.HASH, String.class);
+        if (entries.signUpPassword(entry.name()) && hash == null && ctx.get(CHECK) == null) {
+            // Hashed before this step whenever the entry asks for it; never an account without it there (default deny).
+            ctx.reject(new Violation(PASSWORD, PlatformErrorCodes.REQUIRED, "Finishing the sign-up needs a password"));
+            return;
+        }
         String base = SignUpProcesses.baseName(consumed.address());
         Map<String, Object> created = new LinkedHashMap<>();
         created.put("userName", ctx.list(SignUpProcesses.NAMES).isEmpty() ? base
             : SignUpProcesses.suffixed(base, ctx.get(SignUpProcesses.RANDOM, byte[].class)));
         created.put("email", consumed.address());
-        // The mailbox is proven: verified at once. Not registeredEmail: never pre-claimable; no password.
+        // The mailbox is proven: verified at once. Not registeredEmail: never pre-claimable; a password only where the
+        // entry asks for one (D101).
         created.put("verifiedEmail", consumed.address());
         created.put("emailVerifiedAt", ctx.opTime());
         created.put("enabled", true);
@@ -409,6 +440,10 @@ public class EmailLinkProcesses {
             created.put("displayName", displayName);
         }
         created.put("locale", requestedLocale(ctx));
+        if (hash != null) {
+            created.put("passwordHash", hash);
+            created.put("passwordChangedAt", ctx.opTime());
+        }
         Object userId = ctx.changes().insert(SecurityEntities.USER, created);
         for (EntityInstance role : roles.values()) {
             ctx.changes().insert(SecurityEntities.USER_ROLE, Map.of("userId", userId, "roleId", role.id()));
