@@ -280,6 +280,8 @@ public final class QuizTransferProcesses {
         // Q73a: the base language the file names (else the caller's), and the hashes its translations were made from.
         Map<String, Map<String, String>> hashes = new LinkedHashMap<>();
         file.translations().forEach((language, t) -> hashes.put(language, t.hashes()));
+        // QB0 rule 8: the AI's questions not confirmed in the file stay so in the draft.
+        ctx.put(QuizProcesses.UNCONFIRMED, unconfirmed(file));
         Object quizId = input.intoQuizId() == null
             ? QuizProcesses.insertContent(ctx, snapshot(file, ids), file.title(), Boolean.TRUE.equals(input.aiGenerated()), null, file.language(), hashes)
             : QuizProcesses.replaceContent(ctx, snapshot(file, ids), file.title(), file.language(), hashes);
@@ -338,7 +340,7 @@ public final class QuizTransferProcesses {
             // A survey's question is worth 1, as editing makes it.
             questions.add(new QuizSnapshot.Question(q + 1, question.stem(), key(ids, question.image()),
                 survey ? 1 : question.points(), options, survey ? question.selection() : null, question.difficulty(),
-                question.explanation()));
+                question.explanation(), question.group()));
         }
         Map<String, QuizSnapshot.Language> translations = new LinkedHashMap<>();
         file.translations().forEach((language, t) -> {
@@ -347,8 +349,25 @@ public final class QuizTransferProcesses {
             translations.put(language, new QuizSnapshot.Language(t.texts(), images, t.materials().stream()
                 .map(own -> material(own.material(), own.no(), ids)).toList()));
         });
+        // QB0 (version 5): and the groups of its questions.
+        List<com.jabiz.quizbuks.content.QuestionGroups.Group> groups = file.groups().stream()
+            .map(group -> new com.jabiz.quizbuks.content.QuestionGroups.Group(group.id(),
+                com.jabiz.quizbuks.content.QuestionGroups.normalized(group.name())))
+            .toList();
         return new QuizSnapshot(file.title(), file.intro(), key(ids, file.cover()), file.timeLimitSec(), false,
-            materials, questions, survey, translations, Boolean.FALSE.equals(file.shuffleQuestions()));
+            materials, questions, survey, translations, Boolean.FALSE.equals(file.shuffleQuestions()))
+            .withGroups(groups);
+    }
+
+    /** QB0 rule 8 (version 5): the numbers (from 1) of the file's questions the AI wrote and nobody confirmed yet. */
+    public static java.util.Set<Integer> unconfirmed(QuizFile file) {
+        java.util.Set<Integer> nos = new java.util.LinkedHashSet<>();
+        for (int q = 0; q < file.questions().size(); q++) {
+            if (file.questions().get(q).aiUnconfirmed()) {
+                nos.add(q + 1);
+            }
+        }
+        return nos;
     }
 
     private static QuizSnapshot.Material material(QuizFile.Material material, int no, Map<String, UUID> ids) {

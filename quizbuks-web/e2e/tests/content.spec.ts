@@ -14,14 +14,28 @@ test.beforeEach(async ({ request }) => {
 const image = (name = 'photo.png', size?: number) =>
   ({ name, mimeType: 'image/png', buffer: size ? png(size) : PNG })
 
-/** Saves the open question dialog with the stem and options given (the first `correct` ones marked). */
-async function fillQuestion(dialog: Locator, stem: string, options: { text: string; correct?: boolean }[]) {
-  await dialog.getByTestId('question-stem').fill(stem)
+/**
+ * QB3: writes a new question in the bank page's panel with the stem and options given (the `correct` ones marked); the
+ * panel saves each field as it is left, and the blank options it starts with are removed. The panel stays open.
+ */
+async function addQuestion(page: Page, stem: string, options: { text: string; correct?: boolean }[]): Promise<Locator> {
+  await page.getByTestId('bank-add').click()
+  const panel = page.getByTestId('bank-panel')
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('New question')
+  await panel.getByTestId('bank-panel-stem').fill(stem)
   for (let i = 0; i < options.length; i++) {
-    if (i >= 2) await dialog.getByTestId('option-add').click()
-    await dialog.getByTestId('option-text').nth(i).fill(options[i].text)
-    if (options[i].correct) await dialog.getByTestId('option-correct').nth(i).click()
+    if (i >= 4) await panel.getByTestId('bank-panel-option-add').click()
+    await panel.getByTestId('bank-panel-option-text').nth(i).fill(options[i].text)
+    if (options[i].correct) await panel.getByTestId('bank-panel-correct').nth(i).click()
   }
+  await panel.getByTestId('bank-panel-option-text').nth(options.length - 1).blur()
+  for (let i = (await panel.getByTestId('bank-panel-option-text').count()) - 1; i >= options.length; i--) {
+    await panel.getByTestId('bank-panel-option-remove').nth(i).click()
+  }
+  await expect(panel.getByTestId('bank-panel-option-text')).toHaveCount(options.length)
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText(/^Question \d+$/)
+  await expect(panel.getByTestId('bank-panel-saved')).toHaveText(/^Saved/)
+  return panel
 }
 
 async function saveDialog(page: Page, dialog: string, button: string) {
@@ -69,40 +83,45 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
     buffer: Buffer.from('not an image at all') })
   await expect(page.getByTestId('heading-cover').getByRole('alert')).toBeVisible()
 
-  // Two questions; the first with images on itself and on an option.
+  // Two questions on the bank page (QB1–QB3); the first with images on itself and on an option. One section is open at
+  // a time: the questions' summary is opened first.
   await page.getByTestId('tab-questions').click()
-  // Q119o (S9): a question is written in place; an option's image is behind its "···".
-  await page.getByTestId('question-add').click()
-  let dialog = page.getByTestId('question-editor')
-  await fillQuestion(dialog, 'Which is a coffee bean?', [{ text: 'Arabica', correct: true }, { text: 'Granite' }])
-  await dialog.getByTestId('question-image-open').click()
-  await dialog.getByTestId('question-image-upload').setInputFiles(image())
-  await expect(dialog.getByTestId('question-image-current')).toBeVisible()
-  await dialog.getByTestId('option-more').nth(1).click()
-  await dialog.getByTestId('option-image-upload').setInputFiles(image('granite.png'))
-  await expect(dialog.getByTestId('option-image-current')).toHaveCount(1)
-  await saveDialog(page, 'question-editor', 'question-save')
-  await page.getByTestId('question-add').click()
-  dialog = page.getByTestId('question-editor')
-  await fillQuestion(dialog, 'Pick a tea', [{ text: 'Espresso' }, { text: 'Sencha', correct: true },
-    { text: 'Latte' }])
-  await saveDialog(page, 'question-editor', 'question-save')
-  const questions = page.getByTestId('question')
-  await expect(questions).toHaveCount(2)
-  await expect(questions.nth(1).getByTestId('question-kind')).toHaveText('Single choice')
+  await page.getByTestId('bank-manage').click()
+  await expect(page).toHaveURL(new RegExp(`/sponsor/quizzes/${quizId}/questions$`))
+  // The panel saves as each field is left; an option's image is behind its "···".
+  let panel = await addQuestion(page, 'Which is a coffee bean?', [{ text: 'Arabica', correct: true },
+    { text: 'Granite' }])
+  await panel.getByTestId('bank-panel-image-open').click()
+  await panel.getByTestId('bank-panel-image-upload').setInputFiles(image())
+  await expect(panel.getByTestId('bank-panel-image-current')).toBeVisible()
+  await panel.getByTestId('bank-panel-option-more').nth(1).click()
+  await panel.getByTestId('bank-panel-option-image-upload').setInputFiles(image('granite.png'))
+  await expect(panel.getByTestId('bank-panel-option-image-current')).toHaveCount(1)
+  await expect(panel.getByTestId('bank-panel-saved')).toHaveText(/^Saved/)
+  await panel.getByTestId('bank-panel-close').click()
+  await addQuestion(page, 'Pick a tea', [{ text: 'Espresso' }, { text: 'Sencha', correct: true }, { text: 'Latte' }])
+  await page.getByTestId('bank-panel-close').click()
+  await expect(page.getByTestId('bank-count-text')).toHaveText('2 questions')
+  await expect(page.getByTestId('bank-row-2').getByTestId('bank-row-selection')).toHaveText('Single choice')
 
-  // Rows of their first line; "···" → "Move to…" puts one at a place, the order the server's (read again).
-  await expect(questions.nth(1).getByTestId('question-first-line')).toHaveText('Pick a tea')
-  await questions.nth(1).getByTestId('question-more').click()
-  await page.getByTestId('question-move').click()
+  // Rows of their first line; the panel's "Move to question N…" puts one at a place (`QB_QUESTION_MOVE`), the order
+  // the server's (read again).
+  await expect(page.getByTestId('bank-row-2').getByTestId('bank-row-stem')).toHaveText('Pick a tea')
+  await page.getByTestId('bank-row-2').getByTestId('bank-row-stem').click()
+  panel = page.getByTestId('bank-panel')
+  await panel.getByTestId('bank-panel-move-to').click()
   await page.getByTestId('question-move-place-input').fill('1')
   await page.getByTestId('question-move-confirm').click()
-  await expect(questions.nth(0).getByTestId('question-first-line')).toHaveText('Pick a tea')
+  await expect(page.getByTestId('bank-row-1').getByTestId('bank-row-stem')).toHaveText('Pick a tea')
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Question 1')
+  await panel.getByTestId('bank-panel-close').click()
+  await page.getByTestId('bank-back').click()
+  await expect(page.getByTestId('editor-title')).toHaveText(title)
 
   // Materials: an article, an image group with a caption, a PDF, a link.
   await page.getByTestId('tab-materials').click()
   await page.getByTestId('material-add').click()
-  dialog = page.getByTestId('material-dialog')
+  const dialog = page.getByTestId('material-dialog')
   await dialog.getByRole('radio', { name: 'Article' }).click()
   await dialog.getByTestId('material-title').fill('Bean guide')
   await dialog.getByTestId('material-body').fill('# Beans\n\nArabica and *robusta*.')
@@ -139,10 +158,14 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
   await expect(page.getByTestId('version-saved')).toContainText('v1.0')
   await expect(page.getByTestId('editor-state')).toHaveText('Version 1 in use')
   await expect(page.getByTestId('save-version')).toHaveText('Save as version 2')
-  await page.getByTestId('tab-questions').click()
-  await questions.nth(0).getByTestId('question-open').click()
-  await page.getByTestId('question-editor').getByTestId('question-stem').fill('Pick a green tea')
-  await saveDialog(page, 'question-editor', 'question-save')
+  await page.goto(`/sponsor/quizzes/${quizId}/questions`)
+  await page.getByTestId('bank-row-1').getByTestId('bank-row-stem').click()
+  panel = page.getByTestId('bank-panel')
+  await expect(panel.getByTestId('bank-panel-stem')).toHaveValue('Pick a tea')
+  await panel.getByTestId('bank-panel-stem').fill('Pick a green tea')
+  await panel.getByTestId('bank-panel-stem').blur()
+  await expect(panel.getByTestId('bank-panel-saved')).toHaveText(/^Saved/)
+  await page.getByTestId('bank-back').click()
   await page.getByTestId('save-version').click()
   await expect(page.getByTestId('version-saved')).toContainText('v1.1')
   // Nothing changed since: refused, with the server's reason.
@@ -196,7 +219,7 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
   // The copy has the version's one question, not the draft's two.
   // S-2 (board S9): the editor opens on the questions.
   await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-  await expect(page.getByTestId('question')).toHaveCount(1)
+  await expect(page.getByTestId('questions-summary')).toHaveText(/^1 question(?!s)/)
 
   // Q119o (S8): copying and deleting are in the library row's "···".
   await page.goto('/sponsor/quizzes')
@@ -220,7 +243,7 @@ test('a Sponsor copies a version into a new quiz and deletes the copy', async ({
   await expect(page.getByTestId('editor-title')).toHaveText(`${title} (2)`)
   // S-2 (board S9): the editor opens on the questions.
   await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-  await expect(page.getByTestId('question')).toHaveCount(2)
+  await expect(page.getByTestId('questions-summary')).toHaveText(/^2 questions/)
 })
 
 test('an edit of a quiz changed elsewhere asks to reload first', async ({ page, request }) => {

@@ -22,6 +22,13 @@ export const CONTENT_PROCESS = {
   questionDeleteMany: 'QB_QUESTION_DELETE_MANY',
   questionPointsSet: 'QB_QUESTION_POINTS_SET',
   questionDifficultySet: 'QB_QUESTION_DIFFICULTY_SET',
+  /** QB0: the quiz's question groups, questions moved between them, and the AI's questions checked. */
+  groupCreate: 'QB_QUESTION_GROUP_CREATE',
+  groupRename: 'QB_QUESTION_GROUP_RENAME',
+  groupReorder: 'QB_QUESTION_GROUP_REORDER',
+  groupDelete: 'QB_QUESTION_GROUP_DELETE',
+  groupSet: 'QB_QUESTION_GROUP_SET',
+  questionConfirm: 'QB_QUESTION_CONFIRM',
   quizImportQuestions: 'QB_QUIZ_IMPORT_QUESTIONS',
   questionImportUndo: 'QB_QUESTION_IMPORT_UNDO',
   materialSave: 'QB_MATERIAL_SAVE',
@@ -55,6 +62,9 @@ export const CONTENT_TEMPLATE = {
   quizQuestionSummary: 'qb.sponsor.quiz-question-summary',
   /** F-S6c: per other language, the texts missing and out of date over the whole quiz. */
   quizTranslationProgress: 'qb.sponsor.quiz-translation-progress',
+  /** QB1, QB2: the quiz's groups with their counts; QB4b: the running publications drawing from each group. */
+  quizQuestionGroups: 'qb.sponsor.quiz-question-groups',
+  quizGroupDraws: 'qb.sponsor.quiz-group-draws',
 } as const
 
 /** The sponsor's own rows of the content entities (read only; writing is the processes'). */

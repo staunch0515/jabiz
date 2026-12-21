@@ -16,7 +16,7 @@ import java.util.UUID;
  */
 public record QuizSnapshot(String title, String intro, UUID cover, Integer timeLimitSec, boolean aiGenerated,
     List<Material> materials, List<Question> questions, boolean survey, Map<String, Language> translations,
-    boolean fixedOrder) {
+    boolean fixedOrder, List<QuestionGroups.Group> groups) {
 
     /**
      * The version of this format, written into every snapshot. A survey's snapshot adds its kind and its questions'
@@ -36,6 +36,15 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
         translations = translations == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(translations));
         // F-S7: a survey is never shuffled, so it keeps no setting of its own.
         fixedOrder = fixedOrder && !survey;
+        groups = groups == null ? List.of() : List.copyOf(groups);
+    }
+
+    /** As before QB: no groups of questions. */
+    public QuizSnapshot(String title, String intro, UUID cover, Integer timeLimitSec, boolean aiGenerated,
+        List<Material> materials, List<Question> questions, boolean survey, Map<String, Language> translations,
+        boolean fixedOrder) {
+        this(title, intro, cover, timeLimitSec, aiGenerated, materials, questions, survey, translations, fixedOrder,
+            List.of());
     }
 
     /**
@@ -58,13 +67,19 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
     /** F-S7: the same content with this order setting (ignored for a survey). */
     public QuizSnapshot withFixedOrder(boolean fixed) {
         return new QuizSnapshot(title, intro, cover, timeLimitSec, aiGenerated, materials, questions, survey,
-            translations, fixed);
+            translations, fixed, groups);
+    }
+
+    /** QB0: the same content with these groups of questions. */
+    public QuizSnapshot withGroups(List<QuestionGroups.Group> given) {
+        return new QuizSnapshot(title, intro, cover, timeLimitSec, aiGenerated, materials, questions, survey,
+            translations, fixedOrder, given);
     }
 
     /** The same content with these translations, its order setting kept. */
     public QuizSnapshot withTranslations(Map<String, Language> others) {
         return new QuizSnapshot(title, intro, cover, timeLimitSec, aiGenerated, materials, questions, survey, others,
-            fixedOrder);
+            fixedOrder, groups);
     }
 
     /** A quiz or survey of its base language only. */
@@ -180,11 +195,18 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
      * @param difficulty F-S7: {@link QuestionDifficulty}'s code; null when not set
      * @param explanation Q119b: why the right answer is right (Markdown), shown once the attempt is finished; null when
      *                   not written
+     * @param group      QB0: the id of the group it is in ({@link QuizSnapshot#groups}); null when in none
      */
     public record Question(int no, String stem, UUID image, int points, List<Option> options, String selection,
-        String difficulty, String explanation) {
+        String difficulty, String explanation, String group) {
         public Question {
             options = List.copyOf(Objects.requireNonNull(options, "options must not be null"));
+        }
+
+        /** As before QB: in no group. */
+        public Question(int no, String stem, UUID image, int points, List<Option> options, String selection,
+            String difficulty, String explanation) {
+            this(no, stem, image, points, options, selection, difficulty, explanation, null);
         }
 
         /** As before Q119b: no explanation written. */
@@ -252,6 +274,6 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
             chosen.add(question);
         }
         return new QuizSnapshot(title, intro, cover, timeLimitSec, aiGenerated, materials, chosen, survey,
-            translations, fixedOrder);
+            translations, fixedOrder, groups);
     }
 }

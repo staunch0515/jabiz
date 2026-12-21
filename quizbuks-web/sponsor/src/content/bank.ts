@@ -192,8 +192,11 @@ export class BatchImportError extends Error {
  * then imported with the revision the last batch left (`revision` for the first). `onImported` hears every batch
  * imported. A failure throws {@link BatchImportError}; the batches before it stay.
  */
-export async function importInBatches({ quizId, document, size, maxBytes, revision, onProgress, onImported, wait }: {
+export async function importInBatches({ quizId, document, size, maxBytes, revision, onProgress, onImported, wait,
+  groupId }: {
   quizId: string
+  /** QB2: the group the questions go into; none: no group. */
+  groupId?: string | null
   document: Doc
   size: number
   /** The request's byte limit (`importBatchBytes`); none: only the questions count. */
@@ -222,7 +225,7 @@ export async function importInBatches({ quizId, document, size, maxBytes, revisi
     }
     let output: ImportQuestionsOutput
     try {
-      output = await importQuestions(quizId, withoutData(batch), files, current)
+      output = await importQuestions(quizId, withoutData(batch), files, current, groupId)
     } catch (e) {
       throw fail({ kind: 'draft' }, e)
     }

@@ -73,15 +73,27 @@ public final class QuestionPick {
         com.jabiz.runtime.EntityInstance card) {
         Object count = card.get("pickCount");
         return set(userId, publicationId, snapshot, count == null ? null : ((Number) count).intValue(),
-            QuestionDifficulty.parseQuotas(card.get("pickByDifficulty")));
+            QuestionDifficulty.parseQuotas(card.get("pickByDifficulty")),
+            com.jabiz.quizbuks.content.QuestionGroups.parseQuotas(card.get("pickByGroup")));
     }
 
     /** As {@link #set(String, Object, QuizSnapshot, com.jabiz.runtime.EntityInstance)}, from the card's two values. */
     public List<Integer> set(String userId, Object publicationId, QuizSnapshot snapshot, Integer pickCount,
         Map<String, Integer> quotas) {
+        return set(userId, publicationId, snapshot, pickCount, quotas, Map.of());
+    }
+
+    /**
+     * As {@link #set(String, Object, QuizSnapshot, com.jabiz.runtime.EntityInstance)}, from the card's values; QB5:
+     * {@code groupQuotas} draws each group's count from its own questions (never with a draw by difficulty).
+     */
+    public List<Integer> set(String userId, Object publicationId, QuizSnapshot snapshot, Integer pickCount,
+        Map<String, Integer> quotas, Map<String, Integer> groupQuotas) {
         List<Integer> drawn;
         if (quotas != null && !quotas.isEmpty()) {
             drawn = pickByDifficulty(userId, publicationId, snapshot.questions(), quotas);
+        } else if (groupQuotas != null && !groupQuotas.isEmpty()) {
+            drawn = pickByGroup(userId, publicationId, snapshot, groupQuotas);
         } else if (pickCount != null) {
             drawn = pick(userId, publicationId, snapshot.questions(), pickCount);
         } else if (snapshot.shuffled()) {
@@ -112,6 +124,49 @@ public final class QuestionPick {
                 .map(QuizSnapshot.Question::no).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
             if (count < 0 || count > of.size()) {
                 throw new IllegalArgumentException("The version has " + of.size() + " questions of " + level
+                    + ", not " + count);
+            }
+            shuffle(of, random);
+            drawn.addAll(of.subList(0, count));
+        }
+        drawn.sort(null);
+        return List.copyOf(drawn);
+    }
+
+    /**
+     * QB5 (QB0 rules 6 and 7): the numbers of each group's count of the questions in that group, in the version's
+     * order; the groups are drawn one after the other (the version's order of groups, the ungrouped last) from one
+     * sequence of the pick's seed. A question whose group the version has not counts as ungrouped.
+     *
+     * @throws IllegalArgumentException when a group has fewer questions than its count, or is not the version's
+     */
+    public List<Integer> pickByGroup(String userId, Object publicationId, QuizSnapshot snapshot,
+        Map<String, Integer> quotas) {
+        java.util.Set<String> known = new java.util.HashSet<>();
+        List<String> keys = new ArrayList<>();
+        for (com.jabiz.quizbuks.content.QuestionGroups.Group group : snapshot.groups()) {
+            known.add(group.id());
+            keys.add(group.id());
+        }
+        keys.add(com.jabiz.quizbuks.content.QuestionGroups.UNGROUPED);
+        for (String key : quotas.keySet()) {
+            if (!keys.contains(key)) {
+                throw new IllegalArgumentException("The version has no group " + key);
+            }
+        }
+        SplittableRandom random = new SplittableRandom(seed(userId, publicationId));
+        List<Integer> drawn = new ArrayList<>();
+        for (String key : keys) {
+            int count = quotas.getOrDefault(key, 0);
+            if (count == 0) {
+                continue;
+            }
+            List<Integer> of = snapshot.questions().stream()
+                .filter(question -> key.equals(known.contains(question.group()) ? question.group()
+                    : com.jabiz.quizbuks.content.QuestionGroups.UNGROUPED))
+                .map(QuizSnapshot.Question::no).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            if (count < 0 || count > of.size()) {
+                throw new IllegalArgumentException("The version has " + of.size() + " questions in group " + key
                     + ", not " + count);
             }
             shuffle(of, random);

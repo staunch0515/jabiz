@@ -28,11 +28,9 @@ for (const appearance of ['light', 'dark'] as const) {
     const quizId = await quizForAi(request, sponsor.token, title)
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
-    await page.goto(`/sponsor/quizzes/${quizId}`)
-    // S-2 (board S9): the editor opens on the questions.
-    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-    // S9: one button in the questions' header that says how many questions the month still makes.
-    const generate = page.getByTestId('questions-panel').getByTestId('ai-generate')
+    // QB2: the AI button is in the bank page's head and says how many questions the month still makes.
+    await page.goto(`/sponsor/quizzes/${quizId}/questions`)
+    const generate = page.getByTestId('bank-ai').getByTestId('ai-generate')
     await expect(generate).toBeEnabled()
     await expect(generate).toContainText(/^AI questions/)
     await expectAccessible(page, at('sponsor AI panel'))
@@ -60,9 +58,8 @@ for (const appearance of ['light', 'dark'] as const) {
     await first.getByTestId('ai-candidate-reviewed').click()
     await review.getByTestId('ai-accept').click()
     await expect(review).toBeHidden()
-    await expect(page.getByTestId('questions-panel')).toContainText('Which city is the capital of France?')
-    // S9: the open section's own line counts it (the 改 button is only on closed sections).
-    await expect(page.getByTestId('questions-count')).toContainText(/^1 question\b/)
+    await expect(page.getByTestId('bank-list')).toContainText('Which city is the capital of France?')
+    await expect(page.getByTestId('bank-count-text')).toContainText(/^1 question\b/)
 
     // Only the reviewed question was added, with its job; the quiz is AI generated (M-20).
     const quizzes = await query(request, sponsor.token, 'qb.sponsor.quizzes', {})

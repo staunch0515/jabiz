@@ -18,6 +18,15 @@ public final class ContentLimits {
      */
     public static final int MAX_QUESTIONS_TECH = 2_000;
     /**
+     * QB0 (rule 4): the technical ceiling of groups in one quiz (it sizes {@code QbQuiz.questionGroups}). The business
+     * limit is the parameter {@code qb.content.max-groups} (50 by default, {@code QuizBankLimits.maxGroups}).
+     */
+    public static final int MAX_GROUPS_TECH = 100;
+    /** QB0 (rule 3): the longest name of a group (one name, not translated). */
+    public static final int GROUP_NAME_LENGTH = 40;
+    /** QB0: the stored list of groups: {@link #MAX_GROUPS_TECH} groups of an id and a name with their JSON. */
+    public static final int GROUPS_LENGTH = MAX_GROUPS_TECH * (36 + GROUP_NAME_LENGTH * 6 + 24);
+    /**
      * F-F11a: the technical ceiling of the bytes one import request carries. The business value is the parameter
      * {@code qb.content.import.batch-bytes} (3 MiB by default, {@code QuizBankLimits.importBatchBytes}), never above
      * this; it stays below {@code spring.http.codecs.max-in-memory-size} (4 MB) with room for the envelope and the

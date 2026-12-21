@@ -1055,9 +1055,10 @@ describe('the publication wizard', () => {
       processes: { QB_PUBLICATION_SAVE: [saved(4, { fullScore: 3 }), saved(5, { fullScore: 3 })] } })
     window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
+    // QB5: the draw is one of four; "from all questions" says how many there are under it.
+    await userEvent.click(await screen.findByRole('radio', { name: 'Draw from all questions' }))
+    await eventually(() => expect(screen.getByTestId('publication-draw-random-hint')).toHaveTextContent(/4 questions/))
     const pick = await screen.findByTestId('publication-pick-count')
-    // S0i: the hint is behind the ⓘ after the field's name.
-    await eventually(() => expect(fieldTipText(pick)).toMatch(/4 questions/))
     await userEvent.type(pick, '3')
     // Three one-point questions of four: the pass mark is asked up to 3, not the version's 4.
     await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
@@ -1074,16 +1075,16 @@ describe('the publication wizard', () => {
       processes: { QB_PUBLICATION_SAVE: [saved(4, { fullScore: 3 }), saved(5, { fullScore: 3 })] } })
     window.history.replaceState(null, '', '/publications/p1?section=quiz')
     render(<App />)
-    await screen.findByTestId('publication-pick-count')
-    await userEvent.click(screen.getByRole('switch', { name: 'Draw by difficulty' }))
+    // QB5: by difficulty is one of the four draws; the count of k at random is then not asked.
+    await userEvent.click(await screen.findByRole('radio', { name: 'Draw by difficulty' }))
     expect(screen.queryByTestId('publication-pick-count')).toBeNull()
     // One of the six has no difficulty: said before submitting.
     expect(await screen.findByTestId('publication-difficulty-unset')).toHaveTextContent('1 questions')
     const easy = screen.getByRole('textbox', { name: 'Easy questions' })
-    await eventually(() => expect(fieldTipText(easy)).toBe('The version has 2.'))
+    await eventually(() => expect(easy).toHaveAccessibleDescription('The version has 2.'))
     await userEvent.type(easy, '2')
     await userEvent.type(screen.getByRole('textbox', { name: 'Hard questions' }), '1')
-    expect(screen.getByTestId('publication-quota-total')).toHaveTextContent('3 questions per Taker')
+    expect(screen.getByTestId('publication-group-total')).toHaveTextContent('3 questions per Taker')
     await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))

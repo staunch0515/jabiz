@@ -54,6 +54,8 @@ export const PUBLISHING_PROCESS = {
 /** SQL templates (`queries/qb/sponsor`). The wizard's quizzes and versions are the content workshop's templates. */
 export const PUBLISHING_TEMPLATE = {
   publications: 'qb.sponsor.publications',
+  /** QB5: the groups of a version's questions, with how many each holds. */
+  versionGroups: 'qb.sponsor.publication-version-groups',
   /** The cash rewards the sponsor owes or paid (Q22). */
   cashRewards: 'qb.sponsor.cash-rewards',
   /** The prizes takers collect at the sponsor's place (Q22b). */

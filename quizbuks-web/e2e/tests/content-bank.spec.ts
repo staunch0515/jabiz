@@ -41,10 +41,9 @@ test('a Sponsor imports a large bank in batches, undoes one, moves a question an
   await signIn(page, '/sponsor/', email)
   // Signed in before going on: signIn only submits the form (a sponsor not yet approved lands on the profile).
   await expect(page).not.toHaveURL(/\/login/)
-  await page.goto(`/sponsor/quizzes/${quizId}`)
-  // S-2 (board S9): the editor opens on the questions.
-  await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-  await expect(page.getByTestId('questions-empty')).toBeVisible()
+  // QB2: the questions are managed on the quiz's bank page; an empty bank offers adding, importing and the AI (QB6).
+  await page.goto(`/sponsor/quizzes/${quizId}/questions`)
+  await expect(page.getByTestId('bank-empty')).toBeVisible()
 
   await page.getByTestId('bank-import-file').setInputFiles({ name: 'bank.quizbuks.json',
     mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quizFile(total))) })
@@ -54,36 +53,38 @@ test('a Sponsor imports a large bank in batches, undoes one, moves a question an
   await expect(dialog.getByTestId('bank-import-done')).toContainText(`${total} questions imported in 2 batches`,
     { timeout: 60_000 })
   await dialog.locator('[data-slot="button"]', { hasText: 'Close' }).click()
-  await expect(page.getByTestId('questions-count')).toContainText(`${total} questions`)
-  await expect(page.getByTestId('questions-page')).toContainText('Page 1 of')
+  await expect(page.getByTestId('bank-count-text')).toContainText(`${total} questions`)
 
   // The newest batch (3 questions) undone: all removed, none changed.
-  const batches = page.getByTestId('bank-batch')
+  const batches = page.getByTestId('bank-import-batch')
   await expect(batches).toHaveCount(2)
-  await batches.first().getByTestId('bank-batch-undo').click()
+  await batches.first().getByTestId('bank-import-batch-undo').click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByTestId('bank-undo-result')).toContainText('3 questions removed; 0 kept')
-  await expect(page.getByTestId('questions-count')).toContainText(`${batch} questions`)
-  await expect(batches.first().getByTestId('bank-batch-undone')).toBeVisible()
+  await expect(page.getByTestId('bank-count-text')).toContainText(`${batch} questions`)
+  await expect(batches.first().getByTestId('bank-import-batch-undone')).toBeVisible()
   await expectAccessible(page, 'question bank')
 
-  // S9: "···" → "Move to…" puts question 3 first; the order is the server's.
-  const questions = page.getByTestId('question')
-  await expect(questions).toHaveCount(50)
-  await questions.nth(2).getByTestId('question-more').click()
-  await page.getByTestId('question-move').click()
+  // QB3: question 3 opened at the right; the panel's "Move to question N…" puts it first (`QB_QUESTION_MOVE`); the
+  // order is the server's.
+  await page.getByTestId('bank-row-3').getByTestId('bank-row-stem').click()
+  const panel = page.getByTestId('bank-panel')
+  await expect(panel.getByTestId('bank-panel-stem')).toHaveValue('Bank Q3')
+  await panel.getByTestId('bank-panel-move-to').click()
   await page.getByTestId('question-move-place-input').fill('1')
   await page.getByTestId('question-move-confirm').click()
-  await expect(questions.nth(0).getByTestId('question-first-line')).toHaveText('Bank Q3')
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Question 1')
+  await expect(page.getByTestId('bank-row-1').getByTestId('bank-row-stem')).toHaveText('Bank Q3')
   const moved = await query(request, token, 'qb.sponsor.quiz-questions', { quizId, q: 'Bank Q3' })
   expect(Number(moved.find((row) => row.stem === 'Bank Q3')?.questionNo)).toBe(1)
 
-  // The first question opened in place, given 3 points.
-  await questions.nth(0).getByTestId('question-open').click()
-  const editor = page.getByTestId('question-editor')
-  await editor.getByTestId('question-points').fill('3')
-  await editor.getByTestId('question-save').click()
-  await expect(editor).toBeHidden()
+  // The same question, now first, given 3 points; saved when the box is left.
+  await panel.getByTestId('bank-panel-points').fill('3')
+  await panel.getByTestId('bank-panel-stem').focus()
+  // "Saved · <time>", not "Saving": the save is done before the server is asked.
+  await expect(panel.getByTestId('bank-panel-saved')).toHaveText(/^Saved ·/)
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
   const rows = await query(request, token, 'qb.sponsor.quiz-questions', { quizId })
   expect(Number(rows[0].points)).toBe(3)
   expect(rows.slice(1).every((row) => Number(row.points) === 1)).toBe(true)
@@ -173,8 +174,8 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
     await page.goto(`/sponsor/quizzes/${quizId}`)
     // S-2 (board S9): the editor opens on the questions.
     await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-    await expect(page.getByTestId('questions-count')).toContainText(`${count} questions`)
-    await expect(page.getByTestId('question').first()).toBeVisible()
+    // QB1: the questions' section is a summary of the bank (its questions are on the bank page).
+    await expect(page.getByTestId('questions-summary')).toContainText(`${count.toLocaleString('en')} questions`)
     await page.waitForLoadState('networkidle')
     page.off('request', record)
     return requests
@@ -185,7 +186,6 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
   expect(many.length).toBeLessThanOrEqual(EDITOR_REQUESTS_BOUND)
   expect(many.length).toBe(few.length)
   expect([...many].sort()).toEqual([...few].sort().map((path) => path.replace(small, large)))
-  await expect(page.getByTestId('questions-page')).toContainText('Page 1 of 20')
 })
 
 test("a Sponsor sets each question's difficulty and a publication draws one of each for a Taker (F-S7)", async ({ page,
@@ -205,18 +205,19 @@ test("a Sponsor sets each question's difficulty and a publication draws one of e
   // A new quiz shuffles its questions (A2-14).
   await page.getByTestId('tab-quiz').click()
   await expect(page.getByRole('switch', { name: 'Shuffle the questions' })).toBeChecked()
-  await page.getByTestId('tab-questions').click()
-  await expect(page.getByTestId('question')).toHaveCount(4)
-  /** Opens the question of this number in place and gives it the difficulty (S9: no bulk actions). */
-  const setLevel = async (no: number, level: string) => {
-    await page.locator(`[data-testid="question"][data-no="${no}"]`).getByTestId('question-open').click()
-    const editor = page.getByTestId('question-editor')
-    await editor.getByTestId('question-difficulty').click()
-    await page.getByRole('option', { name: level }).click()
-    await editor.getByTestId('question-save').click()
-    await expect(editor).toBeHidden()
+  // QB4: on the bank page, two questions at a time given a difficulty from the batch bar.
+  await page.goto(`/sponsor/quizzes/${quizId}/questions`)
+  await expect(page.getByTestId('bank-row-4')).toBeVisible()
+  const setLevel = async (numbers: number[], level: string) => {
+    for (const no of numbers) await page.getByTestId(`bank-check-${no}`).click()
+    await page.getByTestId('bank-batch-difficulty').click()
+    await page.getByTestId(`bank-batch-difficulty-${level}`).click()
+    await expect(page.getByTestId('bank-count')).toBeVisible()
   }
-  for (const [no, level] of [[1, 'Easy'], [2, 'Easy'], [3, 'Hard'], [4, 'Hard']] as const) await setLevel(no, level)
+  await setLevel([1, 2], 'EASY')
+  await setLevel([3, 4], 'HARD')
+  await expect.poll(async () => (await query(request, funded.token, 'qb.sponsor.quiz-questions', { quizId }))
+    .map((row) => row.difficulty)).toEqual(['EASY', 'EASY', 'HARD', 'HARD'])
   const levels = await query(request, funded.token, 'qb.sponsor.quiz-questions', { quizId })
   expect(levels.map((row) => row.difficulty)).toEqual(['EASY', 'EASY', 'HARD', 'HARD'])
   await expectAccessible(page, 'question difficulties')

@@ -19,7 +19,21 @@ import java.util.Objects;
  */
 public record QuizFile(String kind, String title, String intro, String cover, Integer timeLimitSec,
     List<Material> materials, List<Question> questions, Map<String, FileEntry> files, String language,
-    Map<String, Language> translations, Products products, Boolean shuffleQuestions) {
+    Map<String, Language> translations, Products products, Boolean shuffleQuestions, List<Group> groups) {
+
+    /** As before QB0 (version 5): no groups. */
+    public QuizFile(String kind, String title, String intro, String cover, Integer timeLimitSec,
+        List<Material> materials, List<Question> questions, Map<String, FileEntry> files, String language,
+        Map<String, Language> translations, Products products, Boolean shuffleQuestions) {
+        this(kind, title, intro, cover, timeLimitSec, materials, questions, files, language, translations, products,
+            shuffleQuestions, List.of());
+    }
+
+    /**
+     * A group of the quiz's questions (QB0, version 5): its id (a UUID, kept as the new quiz's) and its one name, in
+     * the quiz's order.
+     */
+    public record Group(String id, String name) {}
 
     /** As before F-S7: the order setting not given (shuffled). */
     public QuizFile(String kind, String title, String intro, String cover, Integer timeLimitSec,
@@ -67,6 +81,7 @@ public record QuizFile(String kind, String title, String intro, String cover, In
 
     public QuizFile {
         products = products == null ? Products.NONE : products;
+        groups = groups == null ? List.of() : List.copyOf(groups);
         materials = List.copyOf(Objects.requireNonNull(materials, "materials must not be null"));
         questions = List.copyOf(Objects.requireNonNull(questions, "questions must not be null"));
         files = Map.copyOf(Objects.requireNonNull(files, "files must not be null"));
@@ -129,11 +144,20 @@ public record QuizFile(String kind, String title, String intro, String cover, In
      * @param difficulty F-S7 (optional in version 3: older readers skip it): {@code EASY}, {@code MEDIUM} or
      *                   {@code HARD}; null when not set
      * @param explanation Q119b (version 4): why the right answer is right (Markdown); null when not written
+     * @param group      QB0 (version 5): the id of the quiz's group it is in; null for none
+     * @param aiUnconfirmed QB0 rule 8 (version 5): true for a question the AI wrote that the Sponsor has not confirmed
+     *                   (an export of a draft); it stays unconfirmed in the imported draft
      */
     public record Question(String stem, String image, Integer points, String selection, List<Option> options,
-        String difficulty, String explanation) {
+        String difficulty, String explanation, String group, boolean aiUnconfirmed) {
         public Question {
             options = List.copyOf(Objects.requireNonNull(options, "options must not be null"));
+        }
+
+        /** Without a group (before version 5). */
+        public Question(String stem, String image, Integer points, String selection, List<Option> options,
+            String difficulty, String explanation) {
+            this(stem, image, points, selection, options, difficulty, explanation, null, false);
         }
 
         /** Without an explanation (before version 4). */

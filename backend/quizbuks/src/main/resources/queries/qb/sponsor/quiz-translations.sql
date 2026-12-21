@@ -6,7 +6,7 @@ description: >-
   of its text and its own image in the language, its explanation's (Q119b) and its options (a JSON list) the same
   way; each text's state is
   none, missing, stale or done, by the rule of content.QuizLanguages; searched by the base text (ignoring case), or
-  only the questions with a text missing or out of date
+  only the questions with a text missing or out of date; QB2: only one group's
 entities: [QbQuiz, QbQuestion, QbOption, QbContentTranslation]
 datasets:
   QbQuiz: urn:jabiz:dataset:sponsor:QbQuiz
@@ -18,6 +18,7 @@ params:
   language:     { like: QbContentTranslation.language, required: true, description: The language translated into }
   q:            { kind: { type: text, maxLength: 100 }, description: Only questions whose text or an option's contains this text }
   untranslated: { kind: { type: bool }, description: "If true, only questions with a text missing or out of date" }
+  groupId:      { kind: { type: text, maxLength: 36 }, description: "QB2: only the questions of this group, or UNGROUPED for those in none" }
 results:
   questionId:  { from: QbQuestion.questionId }
   questionNo:  { kind: { type: numeric, precision: 4, scale: 0 } }
@@ -89,6 +90,7 @@ FROM (SELECT
               ELSE 'done' END AS varchar(8)) AS stemState,
           o.options,
           o.found,
+          n.groupKey,
           o.pending + CASE
               WHEN coalesce(n.stem ~ '[^[:space:]]', false) IS NOT TRUE THEN 0
               WHEN coalesce(st.{{QbContentTranslation.text}} ~ '[^[:space:]]', false) IS NOT TRUE THEN 1
@@ -107,7 +109,13 @@ FROM (SELECT
                 q.{{QbQuestion.image}}      AS image,
                 q.{{QbQuestion.explanation}} AS explanation,
                 CAST(row_number() OVER (ORDER BY q.{{QbQuestion.seq}}, CAST(q.{{QbQuestion.questionId}} AS text))
-                     AS numeric(4, 0))      AS questionNo
+                     AS numeric(4, 0))      AS questionNo,
+                -- QB2: the question's group, UNGROUPED when it has none or its group is no longer the quiz's.
+                CASE WHEN EXISTS (SELECT 1
+                                  FROM jsonb_array_elements(coalesce(CAST(z.{{QbQuiz.questionGroups}} AS jsonb),
+                                                                     '[]'::jsonb)) e
+                                  WHERE e ->> 'id' = q.{{QbQuestion.groupId}})
+                     THEN q.{{QbQuestion.groupId}} ELSE 'UNGROUPED' END AS groupKey
             FROM {{QbQuestion}} q
             JOIN {{QbQuiz}} z ON z.{{QbQuiz.quizId}} = q.{{QbQuestion.quizId}}
             WHERE q.{{QbQuestion.quizId}} = :quizId) n
@@ -163,3 +171,4 @@ FROM (SELECT
 WHERE (CAST(:q AS text) IS NULL OR strpos(lower(coalesce(s.stem, '')), lower(CAST(:q AS text))) > 0
        OR s.found IS TRUE)
   AND (CAST(:untranslated AS boolean) IS NOT TRUE OR s.pending > 0)
+  AND (CAST(:groupId AS text) IS NULL OR s.groupKey = CAST(:groupId AS text))

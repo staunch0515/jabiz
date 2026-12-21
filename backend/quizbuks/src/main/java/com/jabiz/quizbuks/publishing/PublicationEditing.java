@@ -720,6 +720,8 @@ final class PublicationEditing {
             "digitalDescription", "digitalSendDays", "sealedDigitalContent", "referral", "pickCount",
             // F-S7: and how many of each difficulty.
             "pickByDifficulty",
+            // QB5: or of each group.
+            "pickByGroup",
             // Q89b-1: the purchase the prizes come from and who hands them over.
             "benefitPurchaseId", "fulfillerId",
             // Q88b: the entry fee the start charges.
@@ -904,7 +906,8 @@ final class PublicationEditing {
             ReferralPolicy.fromJson(values.get("referral")), integer(values.get("pickCount")),
             money(values.get("entryFee")),
             com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(values.get("pickByDifficulty")),
-            (String) values.get("prizeName"), Placement.of(values.get("placement")));
+            (String) values.get("prizeName"), Placement.of(values.get("placement")),
+            com.jabiz.quizbuks.content.QuestionGroups.parseQuotas(values.get("pickByGroup")));
     }
 
     /**

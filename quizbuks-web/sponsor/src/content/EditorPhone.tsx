@@ -7,7 +7,7 @@ import { draftIn } from '../preview/model'
 import type { Draft } from './api'
 import { Thumbnail } from './ContentImage'
 import { languageName, optionLetter } from './editorSummary'
-import type { ShownQuestion } from './QuestionsPanel'
+import type { ShownQuestion } from './questionSummary'
 import './editorMessages'
 
 /**

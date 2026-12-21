@@ -29,6 +29,11 @@
 - **题目解析**（Q119b，`docs/quizbuks/plans/impl/Q119b.md` §2）：计分的题可写解析（`QbQuestion.explanation`，Markdown，上限只在 `ContentLimits.EXPLANATION_LENGTH`，选填，存版本不要求），经 `QB_QUESTION_SAVE`（不给即不动、空即清除）；版本快照、导入哈希与 Quiz 文件只在有解析时写入，已有的哈希不变。译文键 `question:<id>.explanation` / `q<n>.explanation`，与题干同一套"原文改了要重译"；没写解析的题不算缺译。
   **解析只在作答结束之后给**：只经 `QB_ATTEMPT_RESULT`（及发起方挑战的结果）结果行的 `explanation`，绝不放进开始 / 继续 / 保存 / 提交的输出与 `QuestionView`（`QuestionExplanationIT`、`AnswerSecrecyIT`）；学者端在 `qb/answer/QuestionReview.tsx` 以 `MarkdownView` 显示（两个 SPA 一致）。
 
+- **题目分组**（QB0，画板 QB0–QB6 @ 1797821444-da09，`docs/quizbuks/plans/impl/QB-QUESTION-BANK.md`）：组只是 Quiz 上的一个 JSON 列表 `QbQuiz.questionGroups`（`content.QuestionGroups`：编号与名称，编号由 Quiz、修订号与位置派生，场景的快照因此稳定），题目记 `groupId`（一题至多一组，没有或组已不在即"未分组" `UNGROUPED`）；写入只经 `QB_QUESTION_GROUP_CREATE` / `_RENAME` / `_REORDER` / `_DELETE`（删组即其题目回到未分组）与批量 `QB_QUESTION_GROUP_SET`，都带 `baseRevision`；组数上限是普通参数 `qb.content.max-groups`（缺省 50，技术上限 `ContentLimits.MAX_GROUPS_TECH`），一个名字、不翻译、学者看不到。
+  版本快照带组（只在有组时写 `groups` 与题的 `group`，旧版本的哈希不变）；发布按组抽题（`pickByGroup`，见发布模块的"抽题"）。
+  AI 出的、加入时没勾"看过了"的题记 `aiUnconfirmed`（`QB_AI_ACCEPT` 的 `reviewed = false`），打开看过、改过（`QB_QUESTION_SAVE`）或确认（`QB_QUESTION_CONFIRM`）之前不能存成版本（`QB_QUESTION_AI_UNCONFIRMED`）；复制草稿与 Quiz 文件都保留这个标记（`QuizProcesses.UNCONFIRMED`），不能借此绕过确认。导入与 AI 出题可指定组（`groupId`）。Quiz 文件第 5 版带组（`groups`）、题的组（`questions[].group`）与未确认的标记（`questions[].aiUnconfirmed`，只在导出草稿时写），组的检查同组的流程（UUID、不重复、`QuestionGroups.nameProblems`、至多技术上限）。
+  题库页的读取只经 `qb.sponsor.quiz-questions`（筛选、排序、分页）、`qb.sponsor.quiz-question-groups`、`qb.sponsor.quiz-question-summary`、`qb.sponsor.quiz-group-draws`；页面不自己数。
+
 另见（规则在别处，同样约束本目录）：
 
 - "题目乱序与难度"：`backend/quizbuks/src/main/java/com/jabiz/quizbuks/play/CLAUDE.md`

@@ -17,21 +17,22 @@ import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
 import { Link, navigate } from '../qb/router'
-import { isStale, publishVersion, readDraft, readQuestionRates, readQuizChanges, readVersions,
+import { isStale, publishVersion, readDraft, readQuizChanges, readVersions,
   searchTranslations, type LanguageStatus, type QuizChanges } from './api'
 import { EditingProvider, formProblem, ProblemList, type Editing } from './editing'
 import { HeadingForm, type LeaveHeading } from './HeadingForm'
 import { QuizTopicsField } from '../topics/QuizTopicsField'
 import { MaterialsPanel } from './MaterialsPanel'
 import { draftQuery, QUIZZES_PATH, QUIZZES_QUERY, versionsQuery } from './paths'
-import { QuestionsPanel, type ShownQuestion, useQuestionSummary } from './QuestionsPanel'
+import { useQuestionSummary } from './questionSummary'
+import { BankSummary } from './bank/BankSummary'
 import { LanguagesForm, useLanguagesLeft } from './TranslationsPanel'
 import { TranslateEditor, TranslateTitleTip, tidy, type TranslateSection } from './TranslateView'
 import { EditorLanguageProvider, LanguageSwitch, useEditorLanguage } from '../editor/EditorLanguage'
 import { SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
 import type { Draft } from './api'
 import { VersionsPanel } from './VersionsPanel'
-import { QuestionPhone, TakerSees } from './EditorPhone'
+import { TakerSees } from './EditorPhone'
 import { beforeVersionLine, headerState, headingSummary, languageName, materialsSummary,
   productsSummary, questionsLine, topicsSummary, versionsSummary, type LanguageGap } from './editorSummary'
 import { DotParts } from '../rows/DotParts'
@@ -347,19 +348,11 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
   const current = language?.current ?? draft.quiz.language
   const translating = current !== draft.quiz.language
   const { quiz, materials } = draft
-  const [shown, setShown] = useState<ShownQuestion | null>(null)
-  const onShown = useCallback((next: ShownQuestion | null) => setShown(next), [])
-  // The place after the questions' section where its folded questions go (S9: "第 8 – 10 题" as a line of its own).
-  const [foldSlot, setFoldSlot] = useState<HTMLDivElement | null>(null)
   const summary = useQuestionSummary(quiz.quizId)
   const versions = useQuery({ queryKey: versionsQuery(quiz.quizId), queryFn: () => readVersions(quiz.quizId),
     enabled: quiz.latestVersionNo > 0 })
   const products = useQuery({ queryKey: PRODUCTS_QUERY, queryFn: readMyProducts })
   const links = useQuery({ queryKey: ['qb', 'quiz-products', quiz.quizId], queryFn: () => readMyQuizLinks(quiz.quizId) })
-  // Only for a quiz with a version that ran; the figures need `qb.stats.read`, without which none is shown.
-  const rates = useQuery({ queryKey: [...QUIZZES_QUERY, 'question-rates', quiz.quizId],
-    queryFn: () => readQuestionRates(quiz.quizId), enabled: quiz.latestVersionNo > 0 && quiz.kind !== 'SURVEY',
-    retry: false })
   const { words, language: topicLanguage } = useTopicList()
   const gaps = useLanguageGaps(draft)
 
@@ -401,8 +394,8 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
       case 'materials':
         return <MaterialsPanel materials={materials} language={quiz.language} />
       case 'questions':
-        return <QuestionsPanel survey={quiz.kind === 'SURVEY'} language={quiz.language} count={quiz.questionCount}
-            quiz={quiz} materials={materials} rates={rates.data} onShown={onShown} foldSlot={foldSlot} />
+        // QB1: only what the bank holds and what is to do; the questions are managed on the bank page.
+        return <BankSummary quizId={quiz.quizId} survey={quiz.kind === 'SURVEY'} count={quiz.questionCount} />
       case 'products':
         return <QuizProductsPanel quizId={quiz.quizId} />
       case 'topics':
@@ -438,14 +431,9 @@ function QuizEditorBody({ draft, generation, stale, open, setOpen, changes, leav
             )}
             {body(section.key)}
           </section>
-        ) : <SummaryRow key={section.key} section={section} onOpen={() => void setOpen(section.key)} />).flatMap((node, index) =>
-          sections[index].key === 'questions' && open === 'questions'
-            ? [node, <div key="questions-fold" ref={setFoldSlot} className="contents" />] : [node])}
+        ) : <SummaryRow key={section.key} section={section} onOpen={() => void setOpen(section.key)} />)}
       </div>
-      {shown && open === 'questions'
-        ? <QuestionPhone shown={shown} total={Math.max(questions, shown.no)} timeLimitSec={quiz.timeLimitSec}
-          language={current} />
-        : <TakerSees draft={draft} language={current} />}
+      <TakerSees draft={draft} language={current} />
     </div>
   )
 }
