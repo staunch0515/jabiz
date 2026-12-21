@@ -225,8 +225,10 @@ class InvitationIT extends InboxItSupport {
         Matcher link = LINK.matcher(textTo(address));
         assertThat(link.find()).as("a sign-in link to " + address).isTrue();
         Map<String, Object> session = client.post().uri("/api/auth/email-link/confirm")
-            // A new address finishes signing up with a name (Q113f-2, platform D84); an account's ignores it.
-            .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("token", link.group(1), "displayName", "Invitee"))
+            // A new address finishes signing up with a name (Q113f-2, platform D84) and a password (board ㉟b2,
+            // platform D101); an account's link ignores both.
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("token", link.group(1), "displayName", "Invitee", "password", "invitee-pass-2026"))
             .exchange().expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
         assertThat(session).containsEntry("status", "SIGNED_IN");
         return "Bearer " + session.get("accessToken");

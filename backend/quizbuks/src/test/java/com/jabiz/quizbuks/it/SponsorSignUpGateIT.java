@@ -40,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
     "jabiz.mail.base-url=https://quizbuks.example.com",
     "spring.mail.host=localhost", "spring.mail.port=3055",
     "jabiz.security.entries.app.unified-sign-in=false",
+    "jabiz.security.entries.app.sign-up-password=false",
     "jabiz.security.entries.app.self-registration=true", "jabiz.security.entries.sponsor.self-registration=true",
     "jabiz.security.sign-up.rate-limit.per-address=1000", "jabiz.security.sign-up.rate-limit.per-email=100"})
 // The tests share a schema, and so the gate: the one that starts before it is named runs first.
