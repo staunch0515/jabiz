@@ -34,6 +34,12 @@ import static org.assertj.core.api.Assertions.assertThat;
     "jabiz.security.entries.one.registration-roles=" + UnifiedSignInIT.MEMBER,
     "jabiz.security.entries.one.email-link=true",
     "jabiz.security.entries.one.unified-sign-in=true",
+    "jabiz.security.entries.pw.accepted-roles=" + UnifiedSignInIT.MEMBER,
+    "jabiz.security.entries.pw.self-registration=true",
+    "jabiz.security.entries.pw.registration-roles=" + UnifiedSignInIT.MEMBER,
+    "jabiz.security.entries.pw.email-link=true",
+    "jabiz.security.entries.pw.unified-sign-in=true",
+    "jabiz.security.entries.pw.sign-up-password=true",
     "jabiz.security.entries.gold.accepted-roles=" + UnifiedSignInIT.GOLD_ROLE,
     "jabiz.security.entries.gold.self-registration=true",
     "jabiz.security.entries.gold.registration-roles=" + UnifiedSignInIT.GOLD_ROLE,
@@ -49,6 +55,8 @@ class UnifiedSignInIT extends SignUpItSupport {
     static final String ONE = "one";
     static final String MEMBER = "IT_ONE_MEMBER";
     static final String GOLD = "gold";
+    /** An entry whose link sign-up sets the password too (decision D101). */
+    static final String PW = "pw";
     static final String GOLD_ROLE = "IT_GOLD";
 
     static final Pattern LINK = Pattern.compile(
@@ -86,7 +94,14 @@ class UnifiedSignInIT extends SignUpItSupport {
     }
 
     private WebTestClient.ResponseSpec confirm(String token, String displayName, String locale) {
+        return confirm(token, displayName, locale, null);
+    }
+
+    private WebTestClient.ResponseSpec confirm(String token, String displayName, String locale, String password) {
         Map<String, Object> body = new HashMap<>();
+        if (password != null) {
+            body.put("password", password);
+        }
         body.put("token", token);
         if (displayName != null) {
             body.put("displayName", displayName);
@@ -178,6 +193,74 @@ class UnifiedSignInIT extends SignUpItSupport {
             .containsEntry("email", email);
         assertThat(confirm(again, null, null).expectStatus().isOk().expectBody(MAP).returnResult()
             .getResponseBody()).containsEntry("status", "SIGNED_IN");
+    }
+
+    /**
+     * Where the entry asks for it (decision D101), the link's sign-up sets the password in the same step: checked as a
+     * reset is (400, the link unused), hashed, never recorded; the account then signs in with it.
+     */
+    @Test
+    void anEntryAskingForThePasswordSetsItOnSigningUp() {
+        assertThat(client.get().uri("/api/auth/entries/" + PW).exchange().expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody()).containsEntry("signUpPassword", true).containsEntry("passwordMinLength", 10);
+        assertThat(client.get().uri("/api/auth/entries/" + ONE).exchange().expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody()).containsEntry("signUpPassword", false);
+
+        String email = address("withpw");
+        ask(PW, email);
+        String token = token(LINK, email);
+        assertThat(checked(token)).containsEntry("signUp", true);
+
+        // None, or too short: 400 with the field, no account, the link unused.
+        Map<String, Object> missing = confirm(token, "Sora", null).expectStatus().isBadRequest().expectBody(MAP)
+            .returnResult().getResponseBody();
+        assertThat(String.valueOf(missing.get("violations"))).contains("password").contains("PASSWORD_TOO_SHORT");
+        Map<String, Object> shortOne = confirm(token, "Sora", null, "123456789").expectStatus().isBadRequest()
+            .expectBody(MAP).returnResult().getResponseBody();
+        assertThat(String.valueOf(shortOne.get("violations"))).contains("password").contains("PASSWORD_TOO_SHORT");
+        assertThat(userOf(email)).isNull();
+        // The name is still asked first: no hashing for a step that is refused anyway.
+        assertThat(String.valueOf(confirm(token, null, null, "123456789").expectStatus().isEqualTo(422)
+            .expectBody(MAP).returnResult().getResponseBody().get("violations"))).contains("displayName");
+        assertThat(checked(token)).containsEntry("signUp", true);
+
+        String password = "kyoto 2026 maple";
+        Map<String, Object> session = confirm(token, "Sora", null, password).expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody();
+        assertThat(session).containsEntry("status", "SIGNED_IN");
+        Map<String, Object> user = userOf(email);
+        assertThat((String) user.get("password_hash")).startsWith("$2");
+        assertThat(get("/api/auth/me", bearerOf(session)).expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody()).containsEntry("passwordSet", true);
+        assertThat(query("SELECT password_changed_at FROM sec_user_version WHERE user_id = ?::uuid ORDER BY"
+            + " version_no DESC LIMIT 1", user.get("user_id")).getFirst().get("password_changed_at")).isNotNull();
+        // Next time: the address and this password sign in.
+        assertThat(loginTo(email, password, PW).expectStatus().isOk().expectBody(MAP).returnResult()
+            .getResponseBody()).containsEntry("status", "SIGNED_IN");
+        // Never in the records.
+        assertThat(query("SELECT 1 FROM op_process WHERE input_summary::text LIKE ?", "%" + password + "%"))
+            .isEmpty();
+        assertThat(query("SELECT 1 FROM op_process WHERE input_summary::text LIKE '%123456789%'")).isEmpty();
+
+        // A sign-in link ignores a password: it never changes the account's.
+        ask(PW, email);
+        String again = token(LINK, email);
+        assertThat(checked(again)).containsEntry("signUp", false);
+        String hash = (String) user.get("password_hash");
+        assertThat(confirm(again, null, null, "another long password").expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody()).containsEntry("status", "SIGNED_IN");
+        assertThat(userOf(email)).containsEntry("password_hash", hash);
+    }
+
+    /** Where the entry does not ask (the default), a password given on signing up is ignored: no password, as before. */
+    @Test
+    void anEntryNotAskingIgnoresAPassword() {
+        String email = address("nopw");
+        ask(ONE, email);
+        String token = token(LINK, email);
+        assertThat(confirm(token, "Sora", null, "kyoto 2026 maple").expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody()).containsEntry("status", "SIGNED_IN");
+        assertThat(userOf(email)).containsEntry("password_hash", null);
     }
 
     @Test

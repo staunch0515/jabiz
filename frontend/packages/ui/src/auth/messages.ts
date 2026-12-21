@@ -422,6 +422,9 @@ const en = {
     displayName: 'Name',
     displayNameRequired: 'Enter a name',
     finish: 'Create my account',
+    // Phase 17zz66 (decision D101): the password in the same step, where the entry asks for it.
+    password: 'Password',
+    passwordTooShort: 'Use at least {{count}} characters (now {{length}})',
   },
   emailLink: {
     // Phase 17zz39: "not me" beside signing in (`notMe`), back to the sign-in page.
@@ -916,6 +919,8 @@ const zh: Messages = {
     displayName: '名字',
     displayNameRequired: '请填写名字',
     finish: '完成注册',
+    password: '密码',
+    passwordTooShort: '至少要 {{count}} 个字（现在 {{length}} 个）',
   },
   emailLink: {
     // 17zz39：登录旁的"不是我"（`notMe`），回到登录页。
@@ -1405,6 +1410,8 @@ const ja: Messages = {
     displayName: '名前',
     displayNameRequired: '名前を入力してください',
     finish: '登録を完了する',
+    password: 'パスワード',
+    passwordTooShort: '{{count}} 文字以上にしてください（いま {{length}} 文字）',
   },
   emailLink: {
     // 17zz39：ログインの横の「自分ではない」（`notMe`）。ログイン画面に戻る。

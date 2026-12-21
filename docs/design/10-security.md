@@ -1195,6 +1195,7 @@ jabiz:
         registration-roles: QB_TAKER
         email-link: true
         unified-sign-in: true        # 缺省 false；须同时开启 email-link
+        sign-up-password: true       # 缺省 false；须同时开启 unified-sign-in（D101）：开户链接的最后一步要设密码
 ```
 
 - **启动检查**（`SECURITY`）：开启而未开启 `email-link` 为错误（于是 `admin` 与接受 `*` 的入口也不能开启，同 D54 第 1 条）；开启而不开放注册为警告（新地址什么也收不到，只能登录）。
@@ -1217,6 +1218,9 @@ jabiz:
   `check` 同时答 `join`：为真时这是加入链接（已有账号、还没有该入口的注册角色），页面先说"这个邮箱已经有账号"再继续（17zz35）；这时还答 `email`（令牌的地址，只给持有令牌即能读该邮箱的人，邮件本身就写着它；
   登录与开户链接不给），页面显示它。**D86（17zz36）**：登录与开户链接同样答 `email`，页面（"正在登录"）显示它；认得、只是用不了的登录链接（过期、用过、作废）的
   422 `TOKEN_INVALID` 带 problem 属性 `email`（不带原因），页面以它预填"重新发送登录链接"；不认得的令牌不带。应用邮件中的登录链接（D55）打开到这样的入口时同样先完成注册。
+- **开户时设密码**（阶段 17zz66，决策 D101）：入口另开 `sign-up-password: true`（须开启 `unified-sign-in`，否则启动检查报错；`GET /api/auth/entries/{name}` 答 `signUpPassword`）时，
+  开户链接的 `confirm` 还须带 `password`（`@Sensitive`）：规则同重设密码（`jabiz.security.password.min-length`），缺少或不合格即 400（`violations`，字段 `password`），令牌不消费；
+  合格的在同一事务中以 BCrypt（`HashPasswordStep`）算出，与开户一起写入 `passwordHash` 与 `passwordChangedAt`。登录与加入链接忽略它；OIDC 与外部令牌开户不问、不设。
 - **不透露**："继续"、改用密码与重寄的答复与耗时同 §15.11 与 §15.2；地址是新是旧只在链接处（邮件的收件人）才看得出。
 - **限流**：不新增种类。"继续"计 `EMAIL_LINK`（按地址与邮箱，§15.7），密码一步同登录（§4.1，口令哈希的上限 §4.2），`check` 与 `confirm` 计 `LINK`。
 - **前端**（12"登录与账户的积木"）：`SignInForm` 的 `flow="continue"`（入口 `unifiedSignIn` 时才可用）；`MailLinkPage` 的 `email-link` 页在 `signUp` 时显示 `CompleteSignUp`

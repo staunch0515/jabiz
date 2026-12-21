@@ -57,8 +57,10 @@ class EmailLinkController {
      *                    "continue" (required there: 422 {@code REQUIRED}, the link unused; decision D84); ignored
      *                    otherwise
      * @param locale      that account's language ({@code zh}, {@code ja}, {@code en}); optional
+     * @param password    that account's password, where the entry asks for one on signing up (decision D101; 400
+     *                    with {@code violations} when missing or not good, the link unused); ignored otherwise
      */
-    record EmailLinkConfirm(@Sensitive String token, String displayName, String locale) {
+    record EmailLinkConfirm(@Sensitive String token, String displayName, String locale, @Sensitive String password) {
         @Override
         public String toString() {
             return "EmailLinkConfirm[***]";
@@ -164,7 +166,7 @@ class EmailLinkController {
         ServerHttpRequest http) {
         return Mono.defer(() -> {
             limits.client(SignUpRateLimits.Kind.LINK, clients.clientOf(http));
-            EmailLinkConfirm body = request == null ? new EmailLinkConfirm(null, null, null) : request;
+            EmailLinkConfirm body = request == null ? new EmailLinkConfirm(null, null, null, null) : request;
             List<Violation> problems = new ArrayList<>();
             String displayName = body.displayName() == null || body.displayName().isBlank() ? null
                 : body.displayName().strip();
@@ -181,7 +183,7 @@ class EmailLinkController {
                 return Mono.error(new ValidationException(problems));
             }
             EmailLinkProcesses.OpenInput input = new EmailLinkProcesses.OpenInput(body.token(), displayName, locale,
-                false);
+                false, body.password());
             return processes.executeAtEntry(open, input)
                 // Another link of the address opened the account at the same moment: this one, rolled back and still
                 // unused, now finds that account (and stands for it, or is refused as used).

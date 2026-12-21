@@ -3516,3 +3516,36 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 - 沿用应用代理（D60）：没有转发并签名的另一个平台。
 
 **实施**：阶段 17zz62（core `ProcessAccess`、`ProcessDefinitionBuilder.publicVisitor()`、`PublicVisitorCaller`、错误码；runtime `PublicVisitorProcessController`、`PublicVisitorProcesses`、`PublicAccessWebFilter`、`PublicProperties.VisitorProcesses`、`ProcessAdmissionChecks`、`ProcessExecutor`、`ProcessChecks`、`JobChecks`、`ImportChecks`；`@jabiz/client` 的 `runPublicProcess`；示范 `DEMO_PUBLIC_SHIPPING_QUOTE`；测试 `PublicVisitorProcessIT`、`PublicVisitorProcessOffIT`、`PublicVisitorProcessesTest`、`ProcessAdmissionChecksTest`、`ProcessAccessRulesTest`、`publicProcess.test.ts`）。
+
+## D101 邮件链接开户的最后一步可以要求设密码
+
+**日期**：2026-12-22。**细化 D84 第 4 条**（开户链接开"已验证、没有密码"的账号）与 **D91 第 2 条**（`step.complete(显示名, afterSignIn?)`）；D84 的其他各条、D39（OIDC 开户）、D36（找回密码、本人改密码）照旧。
+**确认**：需求方 2026-12-22「确认，开始开发」（QuizBuks 学者画板 ㉟b2：邮件链接注册的最后一步要求设密码；经 Google / Facebook / LINE 注册的不问，照 X），主会话转达。
+
+**背景**：统一"继续"的入口上，新地址点开户链接、填完名字即开户，账号没有密码。下一次"继续"时本设备若记下了"用密码"（D84 第 5 条），或用户自己选"改用密码"，
+就停在一个他从未设过的密码上，只能经"忘记密码"或登录后在设置里设一个。应用希望开户时就把密码设好，而 OIDC 开户的人本来不用密码登录，不该被问。
+
+**决定**：
+1. 入口配置 `jabiz.security.entries.<名>.sign-up-password`（缺省 false），须同时开启 `unified-sign-in`（启动检查 `SECURITY` 报错：只有它的开户链接有"完成注册"的一步）。
+   `GET /api/auth/entries/{name}` 增加 `signUpPassword`。缺省关闭，其他入口与以前完全相同。
+2. 开启时，开户链接的 `POST /api/auth/email-link/confirm {token, displayName, password, locale?}` 必须带密码：规则与重设、改密码相同（`jabiz.security.password.min-length`、长度上限），
+   不合格或缺少即 400（`violations`，字段 `password`，代码 `PASSWORD_TOO_SHORT` / `PASSWORD_TOO_LONG`），**令牌不消费**、不开户。密码在同一事务中以 BCrypt 计算（`HashPasswordStep`，阻塞步骤，受口令哈希的并发上限 D47），
+   与开户一起写入 `passwordHash` 与 `passwordChangedAt`（D97）。显示名仍先于密码检查（缺名字照旧 422 `REQUIRED`，不做哈希）。
+3. 只在链接真的开户时才用这个值：登录链接与加入链接（D84 第 3 条）忽略它，不设、不改已有账号的密码（改密码只经 D36 的途径）；`check` 试运行不看它。
+4. 密码是 `@Sensitive` 的输入：不进 `input_summary`、日志与事件；哈希之后不留在流程上下文中。
+5. OIDC（D39）与外部令牌（D59）开户不变：不问、不设密码。此前开的、没有密码的账号照旧经"忘记密码"或本人设置设密码。
+6. 前端：`SignUpStep` 增加 `password`（入口要求时为 `{ minLength }`，否则不给），`complete(显示名, afterSignIn?, 密码?)`；平台的 `CompleteSignUp` 在入口要求时多一个新密码栏（一次，带显示切换）。
+   `@jabiz/client` 的 `EmailLinkSignUp` 增加 `password`，`EntryInfo` 增加 `signUpPassword`。
+
+**理由**：开户与设密码在同一事务、同一处规则中，不会出现"开了户、密码没设上"；令牌不消费的规则与名字相同，填错了改了再交即可。按入口开启，只有要它的应用改变。
+
+**未采用**：
+- 开户后立即寄"设置密码"的邮件或跳到本人改密码页：多一步、多一封信，且第二步失败时又回到没有密码的账号。
+- 让 `afterSignIn` 以本人会话调用改密码接口：本人改密码要求当前密码或近期验证；开户与设密码分在两个事务里。
+- OIDC 开户也问密码：这些人以提供方登录，需求方定不问（照 X）。
+
+**剩余风险**：
+- 能读该邮箱的人开户时设的密码就是账号的密码（同 D84：证明的是邮箱）。
+- 开户页多了一次 BCrypt 计算，计入 `LINK` 限流与口令哈希的并发上限。
+
+**实施**：阶段 17zz66（runtime `SignInEntries`、`EmailLinkProcesses`、`EmailLinkController`、`SignUpController`；`@jabiz/client`、`@jabiz/ui` 的 `CompleteSignUp`、`EmailLinkPanel`；示范门户不开启；测试 `UnifiedSignInIT`、`OidcProvisionIT`、`SignInEntriesTest`、`Continue.test.tsx`；OpenAPI 快照）。

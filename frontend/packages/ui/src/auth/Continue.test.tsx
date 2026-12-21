@@ -18,7 +18,10 @@ function json(status: number, body: unknown) {
   })
 }
 
-/** Entries named `one…` have one "continue"; the link check answers `signUp`. Returns the posts made. */
+/**
+ * Entries named `one…` have one "continue", `onepw…` also ask for the password on signing up (D101); the link check
+ * answers `signUp`. Returns the posts made.
+ */
 function server(check: () => Response = () => json(200, { signUp: false }), entriesGate?: Promise<void>) {
   const posts: { path: string; body: unknown }[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -28,7 +31,7 @@ function server(check: () => Response = () => json(200, { signUp: false }), entr
       await entriesGate
       const name = path.split('/').pop()!
       return json(200, { name, selfRegistration: true, emailLink: true, appPath: '/app/',
-        unifiedSignIn: name.startsWith('one') })
+        unifiedSignIn: name.startsWith('one'), signUpPassword: name.startsWith('onepw'), passwordMinLength: 10 })
     }
     if (request.method === 'GET') return json(200, [])
     const text = await request.text()
@@ -380,6 +383,64 @@ describe('EmailLinkPanel at an entry with one "continue"', () => {
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/app/p/2'))
     expect(signInWithEmailLink).toHaveBeenCalledWith('t0k', { displayName: 'Sora', locale: 'ja' })
     expect(lastSignInMethod(entry)).toBe('link')
+  })
+
+  it('asks for the password too where the entry wants it (17zz66, D101): its length checked, then sent', async () => {
+    const entry = entryNamed('onepw')
+    configureClient({ entry })
+    server(() => json(200, { signUp: true }))
+    const signInWithEmailLink = vi.fn(async () => ({ status: 'SIGNED_IN' as const }))
+    const onSignedIn = vi.fn()
+    render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'pw1', appPath: '/app/' }}
+      auth={{ signInWithEmailLink, verify: vi.fn() }} onSignedIn={onSignedIn} />)
+
+    const field = await screen.findByTestId('complete-sign-up-password', {}, { timeout: 10_000 })
+    expect(field).toHaveAttribute('type', 'password')
+    expect(field).toHaveAttribute('autocomplete', 'new-password')
+    expect(screen.getByText('At least 10 characters')).toBeInTheDocument()
+    await expectAccessible()
+    await user().type(screen.getByTestId('complete-sign-up-name'), 'Sora')
+    await user().type(field, '123456789{Enter}')
+    expect(await screen.findByText('Use at least 10 characters (now 9)')).toBeInTheDocument()
+    expect(signInWithEmailLink).not.toHaveBeenCalled()
+    await user().type(field, '0{Enter}')
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith('/app/'))
+    expect(signInWithEmailLink).toHaveBeenCalledWith('pw1', { displayName: 'Sora', locale: 'en',
+      password: '1234567890' })
+  })
+
+  it('gives the application\'s own step the rule and sends its password (17zz66, D101)', async () => {
+    const entry = entryNamed('onepw')
+    configureClient({ entry })
+    server(() => json(200, { signUp: true }))
+    const signInWithEmailLink = vi.fn(async () => ({ status: 'SIGNED_IN' as const }))
+    render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'pw2', appPath: '/app/' }}
+      auth={{ signInWithEmailLink, verify: vi.fn() }} onSignedIn={vi.fn()}
+      signUpForm={(step) => (
+        <button type="button" onClick={() => void step.complete('Sora', undefined, 'kyoto 2026 maple')}>
+          {`Start ${step.password?.minLength ?? 'none'}`}
+        </button>
+      )} />)
+    await user().click(await screen.findByRole('button', { name: 'Start 10' }, { timeout: 10_000 }))
+    await waitFor(() => expect(signInWithEmailLink).toHaveBeenCalledWith('pw2', expect.objectContaining({
+      displayName: 'Sora', password: 'kyoto 2026 maple' })))
+  })
+
+  it('neither asks for nor sends a password where the entry does not want it (D101)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    server(() => json(200, { signUp: true }))
+    const signInWithEmailLink = vi.fn(async () => ({ status: 'SIGNED_IN' as const }))
+    render(<EmailLinkPanel brand="Shop" link={{ entry, token: 'pw3', appPath: '/app/' }}
+      auth={{ signInWithEmailLink, verify: vi.fn() }} onSignedIn={vi.fn()}
+      signUpForm={(step) => (
+        <button type="button" onClick={() => void step.complete('Sora', undefined, 'ignored password')}>
+          {`Start ${step.password?.minLength ?? 'none'}`}
+        </button>
+      )} />)
+    await user().click(await screen.findByRole('button', { name: 'Start none' }, { timeout: 10_000 }))
+    await waitFor(() => expect(signInWithEmailLink).toHaveBeenCalled())
+    expect(signInWithEmailLink.mock.calls[0]).toEqual(['pw3', { displayName: 'Sora', locale: 'en' }])
   })
 
   it('draws the application\'s own last step in place of the platform\'s (17zz46, D91): the name once, then its work', async () => {

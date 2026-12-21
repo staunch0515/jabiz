@@ -36,7 +36,10 @@ import static org.assertj.core.api.Assertions.assertThat;
     "jabiz.mail.enabled=true", "jabiz.mail.from=jabiz@example.com", "jabiz.mail.base-url=https://app.example.com",
     "spring.mail.host=localhost", "spring.mail.port=3031", SignUpItSupport.ENTRY_PROPERTIES_REGISTRATION,
     SignUpItSupport.ENTRY_PROPERTIES_ADMIN, SignUpItSupport.ENTRY_PROPERTIES_LOOSE, OidcItSupport.STRICT_ACCEPTS,
-    OidcItSupport.STRICT_REGISTERS, OidcItSupport.STRICT_GRANTS})
+    OidcItSupport.STRICT_REGISTERS, OidcItSupport.STRICT_GRANTS,
+    "jabiz.security.entries.pw.accepted-roles=CUSTOMER", "jabiz.security.entries.pw.self-registration=true",
+    "jabiz.security.entries.pw.registration-roles=CUSTOMER", "jabiz.security.entries.pw.email-link=true",
+    "jabiz.security.entries.pw.unified-sign-in=true", "jabiz.security.entries.pw.sign-up-password=true"})
 @Import(SignUpItSupport.FixedTimeLimits.class)
 class OidcProvisionIT extends OidcItSupport {
 
@@ -48,6 +51,9 @@ class OidcProvisionIT extends OidcItSupport {
     @DynamicPropertySource
     static void provider(DynamicPropertyRegistry registry) {
         providers(registry, IDP);
+        for (int i = 0; i < 4; i++) {
+            registry.add("jabiz.security.oidc.providers[" + i + "].redirect-uris.pw", () -> callbackOf("pw"));
+        }
     }
 
     @AfterAll
@@ -71,6 +77,19 @@ class OidcProvisionIT extends OidcItSupport {
             insert(SecurityEntities.ROLE_DATASET, Map.of("roleCode", STRICT_ROLE, "labels", Map.of("en", "Strict"),
                 "enabled", true, "requireMfa", true), null);
         }
+    }
+
+    /**
+     * An entry whose link sign-up asks for a password (decision D101) asks nothing more of a provider's sign-up: the
+     * account opens without one, as before.
+     */
+    @Test
+    void aProviderSignUpNeedsNoPasswordWhereTheLinkSignUpAsksForOne() {
+        String email = address("Pwless");
+        Request request = start(OPEN, "pw");
+        assertThat(callback(request, verified(request, unique("sub"), email)).expectStatus().isOk().expectBody(MAP)
+            .returnResult().getResponseBody()).containsEntry("status", "SIGNED_IN");
+        assertThat(userOf(email)).containsEntry("password_hash", null);
     }
 
     @Test
