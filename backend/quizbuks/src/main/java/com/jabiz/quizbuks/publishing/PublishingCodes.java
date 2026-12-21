@@ -68,14 +68,6 @@ public final class PublishingCodes {
     public static final String PICK_DIFFICULTY_UNSET = "QB_PUBLICATION_PICK_DIFFICULTY_UNSET";
     /** F-S7: a draw by difficulty names levels that are not EASY, MEDIUM or HARD, or a count below 0. */
     public static final String PICK_DIFFICULTY_INVALID = "QB_PUBLICATION_PICK_DIFFICULTY_INVALID";
-    /** QB0 rule 6: a publication draws by group or by difficulty, never both. */
-    public static final String PICK_GROUP_AND_DIFFICULTY = "QB_PUBLICATION_PICK_GROUP_AND_DIFFICULTY";
-    /** QB5: a draw by group gives a group a count below 0. */
-    public static final String PICK_GROUP_INVALID = "QB_PUBLICATION_PICK_GROUP_INVALID";
-    /** QB0 rule 2: a draw by group names a group the version has not (the groups changed with the version). */
-    public static final String PICK_GROUP_UNKNOWN = "QB_PUBLICATION_PICK_GROUP_UNKNOWN";
-    /** QB0 rule 7: a group is drawn more questions than the version has in it. */
-    public static final String PICK_GROUP_SHORT = "QB_PUBLICATION_PICK_GROUP_SHORT";
     public static final String SWITCH_NOT_PENDING = "QB_PUBLICATION_SWITCH_NOT_PENDING";
     /** Not a refusal: why a switch in review was dropped when its publication ended first. */
     public static final String SWITCH_ENDED = "QB_PUBLICATION_SWITCH_ENDED";
@@ -191,7 +183,6 @@ public final class PublishingCodes {
         ENTRY_FEE_RANGE, ENTRY_FEE_NOT_ALLOWED, ENTRY_FEE_OFF, NODE_UNKNOWN, NODE_NOT_BINDABLE, NODE_SPONSOR_LIT,
         CHALLENGE_REWARD, CHALLENGE_INVITED, CHALLENGE_REFERRAL, CHALLENGE_ENTRY_FEE, CHALLENGE_SHARED_VIDEO,
         PICK_REQUIRED, PICK_TOO_MANY, PICK_DIFFICULTY_SHORT, PICK_DIFFICULTY_UNSET, PICK_DIFFICULTY_INVALID,
-        PICK_GROUP_AND_DIFFICULTY, PICK_GROUP_INVALID, PICK_GROUP_UNKNOWN, PICK_GROUP_SHORT,
         SERIES_PAIR, ISSUE_RANGE, ISSUE_TAKEN);
 
     private PublishingCodes() {}

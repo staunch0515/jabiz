@@ -46,9 +46,7 @@ export function EditorLanguageProvider({ base, others, left, revealPending, chil
   children: ReactNode
 }) {
   // Nothing chosen is the base, whatever it turns out to be (S13t: the Sponsor's language may arrive after the page).
-  // QB2: the bank page's "去翻译" opens the editor in the language it names (`?language=en`).
-  const [chosen, setCurrent] = useState<ContentLanguage | null>(
-    () => new URLSearchParams(window.location.search).get('language') as ContentLanguage | null)
+  const [chosen, setCurrent] = useState<ContentLanguage | null>(null)
   const languages = useMemo(() => [base, ...others.filter((l) => l !== base)], [base, others])
   // A language taken away (or a base changed) falls back to the base.
   const current = chosen !== null && languages.includes(chosen) ? chosen : base

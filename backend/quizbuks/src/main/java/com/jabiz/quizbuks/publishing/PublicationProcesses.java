@@ -136,26 +136,7 @@ public final class PublicationProcesses {
         @Min(1) @Max(PublicationExposure.MAX_PURCHASED) Long exposureRequested,
         @Size(max = PrizeNames.LENGTH) String prizeName,
         @Size(max = PublishingLimits.SERIES_LENGTH) String series, Integer issueNo,
-        @Size(max = 10) String placement,
-        @Size(max = com.jabiz.quizbuks.content.ContentLimits.MAX_GROUPS_TECH + 1)
-            Map<@NotNull @Size(max = 36) String, Integer> pickByGroup) {
-
-        /** As before QB5: no draw by group. */
-        public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
-            Instant endAt, Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners,
-            List<TierInput> tiers, Long baseRevision, String rewardMethod, String redeemDescription, String audience,
-            String digitalDelivery, String digitalDescription, Integer digitalSendDays, String digitalContent,
-            UUID cover, ReferralInput referral, List<String> languages,
-            Map<String, Map<String, String>> translations, List<String> confirmed, Integer pickCount,
-            String benefitPurchaseId, BigDecimal entryFee, Map<String, UUID> covers, PublicationAssets assets,
-            String treeId, String treeNodeId, Map<String, Integer> pickByDifficulty, Long exposureRequested,
-            String prizeName, String series, Integer issueNo, String placement) {
-            this(publicationId, versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap,
-                maxWinners, tiers, baseRevision, rewardMethod, redeemDescription, audience, digitalDelivery,
-                digitalDescription, digitalSendDays, digitalContent, cover, referral, languages, translations,
-                confirmed, pickCount, benefitPurchaseId, entryFee, covers, assets, treeId, treeNodeId,
-                pickByDifficulty, exposureRequested, prizeName, series, issueNo, placement, null);
-        }
+        @Size(max = 10) String placement) {
 
         /** As before S11q: in the feed and every list. */
         public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
@@ -668,14 +649,9 @@ public final class PublicationProcesses {
         // Q81: before the version's part, whose full score depends on it. F-S7: a draw by difficulty draws their sum.
         String quotas = com.jabiz.quizbuks.content.QuestionDifficulty.formatQuotas(input.pickByDifficulty());
         values.put("pickByDifficulty", quotas);
-        // QB5: a draw by group draws their sum (never with a draw by difficulty: the problems below say so).
-        String groupQuotas = com.jabiz.quizbuks.content.QuestionGroups.formatQuotas(input.pickByGroup());
-        values.put("pickByGroup", groupQuotas);
-        Integer drawn = quotas != null ? Integer.valueOf(com.jabiz.quizbuks.content.QuestionDifficulty.total(
-                com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(quotas)))
-            : groupQuotas != null ? Integer.valueOf(com.jabiz.quizbuks.content.QuestionGroups.total(
-                com.jabiz.quizbuks.content.QuestionGroups.parseQuotas(groupQuotas)))
-            : input.pickCount();
+        Integer drawn = quotas == null ? input.pickCount() : Integer.valueOf(
+            com.jabiz.quizbuks.content.QuestionDifficulty.total(
+                com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(quotas)));
         values.put("pickCount", decimal(drawn));
         // F-S2b1: the node it is bound to (checked with the problems below, and again on submission).
         boolean bound = input.treeNodeId() != null && !input.treeNodeId().isBlank();
@@ -1064,8 +1040,6 @@ public final class PublicationProcesses {
             // Q123e: the prize's name, as the source has it (the owner 2026-12-16: a copy asked for it again).
             "prizeName",
             "sealedDigitalContent", "referral", "languages", "translations", "pickCount", "pickByDifficulty",
-            // QB5: the draw by group.
-            "pickByGroup",
             // F-M8: the exposures asked for.
             "exposureRequested",
             // F-S9: what it adds to and removes from its version's topics.

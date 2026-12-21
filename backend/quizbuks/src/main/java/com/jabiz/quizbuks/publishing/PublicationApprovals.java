@@ -83,10 +83,6 @@ public final class PublicationApprovals {
         if (!draft.pickByDifficulty().isEmpty()) {
             content.put("pickByDifficulty", new LinkedHashMap<>(draft.pickByDifficulty()));
         }
-        // QB5: likewise only a draw by group names its counts.
-        if (!draft.pickByGroup().isEmpty()) {
-            content.put("pickByGroup", new LinkedHashMap<>(draft.pickByGroup()));
-        }
         // Q88b: likewise only a publication charging an entry fee names it, so earlier hashes stand.
         if (draft.chargesEntryFee()) {
             content.put("entryFee", draft.entryFee());

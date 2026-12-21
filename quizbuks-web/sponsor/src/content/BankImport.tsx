@@ -22,7 +22,6 @@ import { SPONSOR } from '../messages'
 import { QB } from '../qb/messages'
 import { readImportBatches, undoImport, type BankLimits } from './api'
 import { BatchImportError, importInBatches, leftOutOf, planBatches, questionCountOf } from './bank'
-import { TargetGroupField, targetGroupId, useBankTarget } from './bank/target'
 import { useEditing } from './editing'
 import { QUIZZES_QUERY } from './paths'
 import { reasonsOf } from './QuizTransfer'
@@ -63,7 +62,6 @@ export function ImportQuestionsButton({ limits, count }: { limits: BankLimits | 
   const { t } = useTranslation(SPONSOR)
   const { t: tQb } = useTranslation(QB)
   const editing = useEditing()
-  const target = useBankTarget()
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<State | null>(null)
   const size = limits?.importBatch ?? 0
@@ -91,7 +89,7 @@ export function ImportQuestionsButton({ limits, count }: { limits: BankLimits | 
     const last: { revision: number | null } = { revision: null }
     try {
       const done = await importInBatches({
-        quizId: editing.quizId, document, size, maxBytes, revision: editing.revision(), groupId: targetGroupId(target),
+        quizId: editing.quizId, document, size, maxBytes, revision: editing.revision(),
         onProgress: (progress) => setState({ kind: 'importing', ...progress }),
         onImported: (output) => {
           last.revision = output.revision
@@ -163,7 +161,6 @@ export function ImportQuestionsButton({ limits, count }: { limits: BankLimits | 
                     {t('bank.import.tooMany', { count, max })}</p>
                 )}
                 {state.check.files.length > 20 && <p className="text-muted-foreground">{t('quizzes.transfer.slow')}</p>}
-                <TargetGroupField testId="bank-import-group" />
               </div>
             )
           })()}
@@ -255,11 +252,11 @@ export function ImportBatches() {
           const time = formatDateTime(batch.importedAt)
           return (
             <li key={batch.importId} className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm"
-              data-testid="bank-import-batch" data-undone={batch.undoneAt !== null}>
+              data-testid="bank-batch" data-undone={batch.undoneAt !== null}>
               <span>{t('bank.batches.at', { time })}</span>
               <Badge variant="outline">{t('bank.batches.count', { count: batch.questionCount })}</Badge>
               {batch.undoneAt ? (
-                <span className="text-muted-foreground" data-testid="bank-import-batch-undone">
+                <span className="text-muted-foreground" data-testid="bank-batch-undone">
                   {t('bank.batches.undone', { time: formatDateTime(batch.undoneAt), removed: batch.removedCount ?? 0 })}
                 </span>
               ) : (
@@ -268,7 +265,7 @@ export function ImportBatches() {
                   onConfirm={() => undo(batch.importId)}
                   trigger={
                     <Button variant="outline" size="sm" className="ml-auto" disabled={editing.stale}
-                      aria-label={t('bank.batches.undoLabel', { time })} data-testid="bank-import-batch-undo">
+                      aria-label={t('bank.batches.undoLabel', { time })} data-testid="bank-batch-undo">
                       <Undo2 aria-hidden />
                       {t('bank.batches.undo')}
                     </Button>

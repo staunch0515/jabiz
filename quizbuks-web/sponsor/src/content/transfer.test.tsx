@@ -160,7 +160,7 @@ describe('the quiz file helpers', () => {
     const progress: number[][] = []
     const document = await exportDraft(DRAFT, (done, total) => progress.push([done, total]), read)
     expect(document.format).toBe(QUIZ_FILE_FORMAT)
-    expect(document.formatVersion).toBe(5)
+    expect(document.formatVersion).toBe(4)
     // No products asked for, none written.
     expect(document.products).toBeUndefined()
     expect(document.quiz).toEqual({ kind: 'QUIZ', title: 'Coffee basics', intro: 'About coffee.',
@@ -178,24 +178,6 @@ describe('the quiz file helpers', () => {
     expect(progress.at(-1)).toEqual([3, 3])
     // No ids, owners or revisions of this system.
     expect(JSON.stringify(document)).not.toMatch(/quizId|questionId|ownerId|revision/)
-  })
-
-  it('export the groups, each question\'s group and the AI\'s unconfirmed mark (QB0, version 5)', async () => {
-    const read = vi.fn(async (id: string) => new Blob([id], { type: id === 'file-pdf' ? 'application/pdf'
-      : 'image/jpeg' }))
-    const grouped: Draft = { ...DRAFT,
-      quiz: { ...DRAFT.quiz, questionGroups: [{ id: 'g1', name: 'Beans' }] },
-      questions: [{ ...DRAFT.questions[0], groupId: 'g1' },
-        // A group the quiz no longer has is none; the AI's question not confirmed keeps its mark.
-        { ...DRAFT.questions[1], groupId: 'gone', aiUnconfirmed: true }] }
-    const document = await exportDraft(grouped, undefined, read)
-    expect(document.groups).toEqual([{ id: 'g1', name: 'Beans' }])
-    expect(document.questions[0]).toMatchObject({ group: 'g1' })
-    expect(document.questions[0]).not.toHaveProperty('aiUnconfirmed')
-    expect(document.questions[1]).toMatchObject({ aiUnconfirmed: true })
-    expect(document.questions[1]).not.toHaveProperty('group')
-    // A quiz without groups writes none.
-    expect((await exportDraft(DRAFT, undefined, read)).groups).toBeUndefined()
   })
 
   it('export the other languages by the snapshot\'s keys, with their own files and hashes (Q73a)', async () => {
@@ -320,7 +302,7 @@ describe('the quiz list', () => {
     await waitFor(() => expect(click).toHaveBeenCalled())
     // The list's cover thumbnail makes an object URL too: the download is the JSON one.
     const document = JSON.parse(await created.find((blob) => blob.type === 'application/json')!.text())
-    expect(document).toMatchObject({ format: QUIZ_FILE_FORMAT, formatVersion: 5, quiz: { title: 'Coffee basics',
+    expect(document).toMatchObject({ format: QUIZ_FILE_FORMAT, formatVersion: 4, quiz: { title: 'Coffee basics',
       cover: 'f1' }, questions: [{ stem: 'First?', points: 2 }] })
     expect(document.products).toEqual({ quiz: [{ code: 'TEA-1' }], questions: [{ no: 1, product: { productId: 'pr2' } }] })
     expect(document.files.f1).toMatchObject({ type: 'image/png', size: 3, data: btoa('\x01\x02\x03') })

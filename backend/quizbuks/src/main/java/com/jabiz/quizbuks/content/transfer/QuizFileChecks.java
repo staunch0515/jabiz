@@ -8,7 +8,6 @@ import com.jabiz.quizbuks.content.ContentLanguages;
 import com.jabiz.quizbuks.content.ContentLimits;
 import com.jabiz.quizbuks.content.MaterialKind;
 import com.jabiz.quizbuks.content.QbContent;
-import com.jabiz.quizbuks.content.QuestionGroups;
 import com.jabiz.quizbuks.content.VideoEmbeds;
 
 import java.util.ArrayList;
@@ -138,7 +137,6 @@ public final class QuizFileChecks {
         for (int q = 0; q < file.questions().size(); q++) {
             question(problems, "questions[" + q + "]", file.questions().get(q), survey);
         }
-        groups(problems, file);
         translations(problems, file);
         products(problems, file);
         for (Use use : uses(file)) {
@@ -407,47 +405,6 @@ public final class QuizFileChecks {
     private static void length(List<Violation> problems, String at, String text, int max) {
         if (text != null && text.codePointCount(0, text.length()) > max) {
             problems.add(value(at, "at most " + max + " characters"));
-        }
-    }
-
-    /**
-     * QB0 (version 5): the groups as the group processes keep them: at most the technical ceiling (the parameter's
-     * limit only binds a new group), each with a UUID for its id, used once, and a name the processes take
-     * ({@link QuestionGroups#nameProblems}); each question's group one of them.
-     */
-    private static void groups(List<Violation> problems, QuizFile file) {
-        count(problems, "groups", file.groups().size(), ContentLimits.MAX_GROUPS_TECH);
-        List<QuestionGroups.Group> kept = new ArrayList<>();
-        for (int g = 0; g < file.groups().size(); g++) {
-            QuizFile.Group group = file.groups().get(g);
-            String at = "groups[" + g + "]";
-            if (!uuid(group.id()) || QuestionGroups.find(kept, group.id()) != null) {
-                problems.add(value(at + ".id", "a group's id is a UUID used once"));
-                continue;
-            }
-            List<Violation> named = QuestionGroups.nameProblems(group.name(), kept, null);
-            if (!named.isEmpty()) {
-                problems.add(value(at + ".name", named.getFirst().message()));
-                continue;
-            }
-            kept.add(new QuestionGroups.Group(group.id(), QuestionGroups.normalized(group.name())));
-        }
-        for (int q = 0; q < file.questions().size(); q++) {
-            String group = file.questions().get(q).group();
-            if (group != null && file.groups().stream().noneMatch(g -> group.equals(g.id()))) {
-                problems.add(value("questions[" + q + "].group", "one of the file's groups"));
-            }
-        }
-    }
-
-    private static boolean uuid(String text) {
-        if (text == null || text.length() != 36) {
-            return false;
-        }
-        try {
-            return java.util.UUID.fromString(text).toString().equals(text.toLowerCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            return false;
         }
     }
 

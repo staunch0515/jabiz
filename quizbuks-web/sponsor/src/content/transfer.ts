@@ -17,10 +17,9 @@ export const QUIZ_FILE_FORMAT = 'quizbuks.quiz'
 /**
  * The version this console writes (`QuizFileFormat.CURRENT`); the server says which versions it reads. Version 2
  * (Q73a) adds the base language and the other languages; version 3 (Q100e) the sponsor's products the quiz shows;
- * version 4 (Q119b) each question's explanation and its translations (`q3.explanation`); version 5 (QB0) the groups
- * of the questions, each question's group and the AI's questions not confirmed yet.
+ * version 4 (Q119b) each question's explanation and its translations (`q3.explanation`).
  */
-export const QUIZ_FILE_VERSION = 5
+export const QUIZ_FILE_VERSION = 4
 /**
  * The declared value of `qb.package.confirm-bytes` (F-C4): above it an export asks before going on (base64 adds
  * about a third to the files). Only a fallback: the export reads the parameter ({@link readConfirmBytes}).
@@ -87,13 +86,7 @@ export interface QuizFileDocument {
     difficulty?: string
     /** Q119b (version 4): present only when written. */
     explanation?: string
-    /** QB0 (version 5): the id of its group, present only when it is in one. */
-    group?: string
-    /** QB0 rule 8 (version 5): present (true) only for a draft's AI question not confirmed yet. */
-    aiUnconfirmed?: true
   }[]
-  /** QB0 (version 5): the groups of the questions in their order, present only when the quiz has any. */
-  groups?: { id: string; name: string }[]
   files: Record<string, QuizFileEntry>
   /** Present only when the quiz has other languages. */
   translations?: Partial<Record<ContentLanguage, QuizFileLanguage>>
@@ -159,8 +152,6 @@ export async function exportDraft(draft: Draft, onProgress?: Progress,
     return keys.get(fileId)!.key
   }
   const { quiz } = draft
-  const groups = (quiz.questionGroups ?? []).map((g) => ({ id: g.id, name: g.name }))
-  const groupIds = new Set(groups.map((g) => g.id))
   const material = (m: Material): FileMaterial => ({
     kind: m.kind, title: m.title, description: m.description, body: m.body, url: m.url,
     pdf: key(m.pdf, 'pdf'), audio: key(m.audio, 'audio'),
@@ -182,11 +173,7 @@ export async function exportDraft(draft: Draft, onProgress?: Progress,
       options: q.options.map((o) => ({ text: o.text, image: key(o.image, 'image'), correct: o.correct })),
       ...(q.difficulty ? { difficulty: q.difficulty } : {}),
       ...(q.explanation ? { explanation: q.explanation } : {}),
-      // QB0: its group (only one of the quiz's), and the AI's mark while not confirmed.
-      ...(q.groupId && groupIds.has(q.groupId) ? { group: q.groupId } : {}),
-      ...(q.aiUnconfirmed ? { aiUnconfirmed: true as const } : {}),
     })),
-    ...(groups.length > 0 ? { groups } : {}),
     files: {},
   }
   // Q73a: each other language as the draft has it, complete or not.
@@ -291,11 +278,7 @@ export async function exportVersion(version: VersionDetail, onProgress?: Progres
       options: byNo(q.options).map((o) => ({ text: o.text, image: key(o.image, 'image'), correct: o.correct })),
       ...(q.difficulty ? { difficulty: q.difficulty } : {}),
       ...(q.explanation ? { explanation: q.explanation } : {}),
-      // QB0: the version's group of each question.
-      ...(q.group ? { group: q.group } : {}),
     })),
-    ...(snapshot.groups && snapshot.groups.length > 0
-      ? { groups: snapshot.groups.map((g) => ({ id: g.id, name: g.name })) } : {}),
     files: {},
   }
   const languages = Object.entries(snapshot.translations ?? {})

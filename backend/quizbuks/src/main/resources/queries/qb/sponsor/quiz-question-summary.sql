@@ -5,9 +5,7 @@ description: >-
   §3.5c), counted by the server so the editor needs no question of its own - how many questions, the full score, how
   many are single and how many multiple choice (by their correct options, as QuizSnapshot.Question.choice), how many
   have no correct option, and the first of those (its key and number) to go to; Q119o (S9): the fewest and most points
-  of a question ("每题 5 分" when equal) and how many have no explanation ("2 题还没写解析"); QB1: how many groups the
-  quiz has, how many questions are in none (a group the quiz no longer has counts as none) and how many the AI wrote
-  that are not checked (QB0 rule 8: they keep the draft from being saved as a version)
+  of a question ("每题 5 分" when equal) and how many have no explanation ("2 题还没写解析")
 entities: [QbQuiz, QbQuestion, QbOption]
 datasets:
   QbQuiz: urn:jabiz:dataset:sponsor:QbQuiz
@@ -27,9 +25,6 @@ results:
   minPoints:       { kind: { type: numeric, precision: 9, scale: 0 } }
   maxPoints:       { kind: { type: numeric, precision: 9, scale: 0 } }
   unexplainedCount: { kind: { type: numeric, precision: 6, scale: 0 } }
-  groupCount:      { kind: { type: numeric, precision: 4, scale: 0 } }
-  ungroupedCount:  { kind: { type: numeric, precision: 6, scale: 0 } }
-  aiUnconfirmedCount: { kind: { type: numeric, precision: 6, scale: 0 } }
 permissions: [qb.content.write]
 personal: none
 ---*/
@@ -43,8 +38,6 @@ WITH questions AS MATERIALIZED (
     SELECT q.{{QbQuestion.questionId}} AS questionId,
            q.{{QbQuestion.points}}     AS points,
            coalesce(q.{{QbQuestion.explanation}} ~ '[^[:space:]]', false) AS explained,
-           q.{{QbQuestion.groupId}}    AS groupId,
-           coalesce(q.{{QbQuestion.aiUnconfirmed}}, false) AS aiUnconfirmed,
            row_number() OVER (ORDER BY q.{{QbQuestion.seq}}, CAST(q.{{QbQuestion.questionId}} AS text)) AS questionNo
     FROM {{QbQuestion}} q
     WHERE q.{{QbQuestion.quizId}} = :quizId
@@ -55,14 +48,8 @@ correct AS MATERIALIZED (
     WHERE o.{{QbOption.quizId}} = :quizId AND o.{{QbOption.correct}}
     GROUP BY o.{{QbOption.questionId}}
 ),
-groups AS (
-    SELECT e ->> 'id' AS groupId
-    FROM {{QbQuiz}} gz, jsonb_array_elements(coalesce(CAST(gz.{{QbQuiz.questionGroups}} AS jsonb), '[]'::jsonb)) e
-    WHERE gz.{{QbQuiz.quizId}} = :quizId
-),
 n AS (
-    SELECT q.questionId, q.points, q.explained, q.questionNo, coalesce(c.correct, 0) AS correct,
-           q.aiUnconfirmed, q.groupId IN (SELECT groupId FROM groups) AS grouped
+    SELECT q.questionId, q.points, q.explained, q.questionNo, coalesce(c.correct, 0) AS correct
     FROM questions q
     LEFT JOIN correct c ON c.questionId = q.questionId
 )
@@ -77,10 +64,7 @@ SELECT
     CAST(min(n.questionNo) FILTER (WHERE n.correct = 0) AS numeric(4, 0))   AS firstUnmarkedNo,
     CAST(min(n.points) AS numeric(9, 0))                                    AS minPoints,
     CAST(max(n.points) AS numeric(9, 0))                                    AS maxPoints,
-    CAST(count(*) FILTER (WHERE n.questionId IS NOT NULL AND n.explained IS FALSE) AS numeric(6, 0)) AS unexplainedCount,
-    CAST((SELECT count(*) FROM groups) AS numeric(4, 0))                    AS groupCount,
-    CAST(count(*) FILTER (WHERE n.questionId IS NOT NULL AND n.grouped IS NOT TRUE) AS numeric(6, 0)) AS ungroupedCount,
-    CAST(count(*) FILTER (WHERE n.aiUnconfirmed) AS numeric(6, 0))          AS aiUnconfirmedCount
+    CAST(count(*) FILTER (WHERE n.questionId IS NOT NULL AND n.explained IS FALSE) AS numeric(6, 0)) AS unexplainedCount
 FROM {{QbQuiz}} z
 LEFT JOIN n ON true
 WHERE z.{{QbQuiz.quizId}} = :quizId

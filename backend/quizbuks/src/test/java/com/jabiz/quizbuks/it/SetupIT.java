@@ -492,8 +492,6 @@ class SetupIT extends QbItSupport {
         expected.put(QbParams.CONTENT_MAX_QUESTIONS, "1000");
         expected.put(QbParams.PLAY_MAX_PER_ATTEMPT, "100");
         expected.put(QbParams.CONTENT_IMPORT_BATCH, "200");
-        // QB0 rule 4: the most groups of questions one quiz has (an ordinary parameter).
-        expected.put(QbParams.CONTENT_MAX_GROUPS, "50");
         // F-S8: blocking's limit and the smallest group a sponsor is shown a count of (ordinary parameters).
         expected.put(QbParams.BLOCK_MAX_PER_USER, "1000");
         expected.put(QbParams.BLOCK_COUNT_MIN_GROUP, "20");

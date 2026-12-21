@@ -104,8 +104,6 @@ export interface Publication {
   pickCount: number | null
   /** F-S7: drawn by difficulty, how many of each (pickCount is their sum); null: from the whole version. */
   pickByDifficulty: Partial<Record<Difficulty, number>> | null
-  /** QB5: drawn by group, how many of each group (`UNGROUPED` for none; pickCount is their sum); null: not by group. */
-  pickByGroup?: Record<string, number> | null
   /** Q88b: the entry fee in Kudos a taker pays at the start (0: none). */
   entryFee: number
   budgetCap: string | null
@@ -288,8 +286,6 @@ export interface SaveInput {
   pickCount: number | null
   /** F-S7: drawn by difficulty, how many of each; the server then draws their sum. Not given: not by difficulty. */
   pickByDifficulty?: Partial<Record<Difficulty, number>>
-  /** QB5: drawn by group, how many of each; the server then draws their sum. Not given: not by group. */
-  pickByGroup?: Record<string, number>
   /** Q88b: the entry fee (0: none); the server refuses one while the switch is off. */
   entryFee: number
   budgetCap: number | null
@@ -489,7 +485,6 @@ export function toPublication(row: Row): Publication {
     passScore: numOrNull(row.passScore),
     pickCount: numOrNull(row.pickCount),
     pickByDifficulty: quotasOf(row.pickByDifficulty),
-    pickByGroup: groupQuotasOf(row.pickByGroup),
     entryFee: numOrNull(row.entryFee) ?? 0,
     budgetCap: str(row.budgetCap),
     maxWinners: numOrNull(row.maxWinners),
@@ -1146,12 +1141,9 @@ export interface PublicationForm {
   passScore: string
   /** Q81: the questions drawn per taker; empty asks all of them. */
   pickCount: string
-  /** QB5: which questions each Taker answers: all, k at random, by difficulty or by group. */
-  draw: DrawMode
-  /** F-S7: how many of each difficulty as typed (empty is none). */
+  /** F-S7: whether the questions are drawn by difficulty, and how many of each as typed (empty is none). */
+  byDifficulty: boolean
   quotas: Record<Difficulty, string>
-  /** QB5: how many of each group (`UNGROUPED` for none) as typed (empty is none). */
-  groupQuotas: Record<string, string>
   /** Q88b: the entry fee as typed; empty is none. */
   entryFee: string
   budgetCap: string
@@ -1220,8 +1212,7 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     timeLimitSec: text(p?.timeLimitSec),
     passScore: text(p?.passScore),
     pickCount: text(p?.pickCount),
-    draw: drawOf(p),
-    groupQuotas: Object.fromEntries(Object.entries(p?.pickByGroup ?? {}).map(([k, v]) => [k, String(v)])),
+    byDifficulty: !!p?.pickByDifficulty,
     quotas: { EASY: text(p?.pickByDifficulty?.EASY), MEDIUM: text(p?.pickByDifficulty?.MEDIUM),
       HARD: text(p?.pickByDifficulty?.HARD) },
     entryFee: p?.entryFee ? String(p.entryFee) : '',
@@ -1257,47 +1248,6 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     tiers: (detail?.tiers ?? []).map((tier) => ({ key: tierKey(), tierId: tier.tierId,
       fromScore: String(tier.fromScore), toScore: String(tier.toScore), reward: tier.reward })),
   }
-}
-
-/** QB5: the four ways of choosing each Taker's questions. */
-export type DrawMode = 'all' | 'random' | 'difficulty' | 'group'
-export const DRAW_MODES: readonly DrawMode[] = ['all', 'random', 'difficulty', 'group']
-
-/** QB5: how a saved publication draws its questions. */
-export function drawOf(p: Pick<Publication, 'pickCount' | 'pickByDifficulty' | 'pickByGroup'> | null | undefined): DrawMode {
-  if (p?.pickByGroup) return 'group'
-  if (p?.pickByDifficulty) return 'difficulty'
-  return p?.pickCount != null ? 'random' : 'all'
-}
-
-/** QB5: a stored draw by group (`{"<group>":5,...}`); null when none or unreadable. Zero counts are kept. */
-export function groupQuotasOf(value: unknown): Record<string, number> | null {
-  if (typeof value !== 'string' || !value) return null
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>
-    const quotas: Record<string, number> = {}
-    for (const [key, raw] of Object.entries(parsed)) {
-      const n = Number(raw)
-      if (Number.isInteger(n) && n >= 0) quotas[key] = n
-    }
-    return Object.keys(quotas).length ? quotas : null
-  } catch {
-    return null
-  }
-}
-
-/** QB5: a group of a version's questions (`qb.sponsor.publication-version-groups`). */
-export interface VersionGroup {
-  groupId: string
-  name: string
-  questionCount: number
-}
-
-export async function readVersionGroups(versionId: string): Promise<VersionGroup[]> {
-  const page = await runQuery<Record<string, unknown>>(PUBLISHING_TEMPLATE.versionGroups, { params: { versionId },
-    limit: 200 })
-  return page.items.map((row) => ({ groupId: String(row.groupId), name: String(row.name ?? ''),
-    questionCount: Number(row.questionCount) || 0 }))
 }
 
 /** F-S7: a stored draw by difficulty (`{"EASY":2,...}`); null when none or unreadable. */
@@ -1345,21 +1295,13 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
   const passScore = read('passScore', form.passScore)
   // F-S7: a draw by difficulty sends each level's count (the server draws their sum), not the count.
   const quotas: Partial<Record<Difficulty, number>> = {}
-  if (form.draw === 'difficulty') {
+  if (form.byDifficulty) {
     for (const level of DIFFICULTIES) {
       const n = read(`pickByDifficulty.${level}`, form.quotas[level])
       if (n) quotas[level] = n
     }
   }
-  // QB5: a draw by group sends each group's count, 0 included (the server draws their sum).
-  const groupQuotas: Record<string, number> = {}
-  if (form.draw === 'group') {
-    for (const [group, value] of Object.entries(form.groupQuotas)) {
-      const n = read(`pickByGroup.${group}`, value)
-      if (n !== null && !Number.isNaN(n)) groupQuotas[group] = n
-    }
-  }
-  const pickCount = form.draw === 'random' ? read('pickCount', form.pickCount) : null
+  const pickCount = form.byDifficulty ? null : read('pickCount', form.pickCount)
   const entryFee = read('entryFee', form.entryFee) ?? 0
   const budgetCap = read('budgetCap', form.budgetCap)
   const maxWinners = read('maxWinners', form.maxWinners)
@@ -1402,8 +1344,7 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
       timeLimitSec,
       passScore,
       pickCount,
-      ...(form.draw === 'difficulty' ? { pickByDifficulty: quotas } : {}),
-      ...(form.draw === 'group' ? { pickByGroup: groupQuotas } : {}),
+      ...(form.byDifficulty ? { pickByDifficulty: quotas } : {}),
       entryFee,
       budgetCap,
       maxWinners,
@@ -1486,7 +1427,7 @@ export function nextTier(tiers: readonly TierDraft[], fullScore: number | null):
 
 /** The fields of the publication the pages name (`entity.QbPublication.<field>` on the server). */
 export const PUBLICATION_FIELDS = ['name', 'versionId', 'regions', 'startAt', 'endAt', 'timeLimitSec', 'passScore',
-  'pickCount', 'pickByDifficulty', 'pickByGroup', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'prizeName', 'digitalDelivery', 'digitalDescription',
+  'pickCount', 'pickByDifficulty', 'entryFee', 'budgetCap', 'maxWinners', 'rewardMethod', 'redeemDescription', 'prizeName', 'digitalDelivery', 'digitalDescription',
   'digitalSendDays', 'digitalContent', 'audience', 'placement', 'referral', 'benefitPurchaseId', 'series', 'issueNo'] as const
 export type PublicationField = (typeof PUBLICATION_FIELDS)[number]
 

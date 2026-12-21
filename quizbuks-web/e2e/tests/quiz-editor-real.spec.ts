@@ -51,10 +51,10 @@ test('a real quiz of ten questions in two languages opens as board S9 draws it (
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto(`/sponsor/quizzes/${quizId}`)
 
-  // The questions open as their summary (QB1, the rows on the bank page); the state is a tag; the language switch at
-  // the top.
+  // The questions open, one row each; the state is a tag; the language switch at the top.
   await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-  await expect(page.getByTestId('questions-summary')).toHaveText(/^10 questions/)
+  await expect(page.getByTestId('question')).toHaveCount(10)
+  await expect(page.getByTestId('question').nth(6)).toContainText('遮阴树为什么能让古茶树更健康？')
   await expect(page.getByTestId('editor-state')).toHaveAttribute('data-slot', 'badge')
   const switcher = page.getByTestId('editor-language')
   await expect(switcher.getByTestId('editor-language-zh')).toHaveText('中文 · main')
@@ -68,15 +68,10 @@ test('a real quiz of ten questions in two languages opens as board S9 draws it (
   await expect(phone.getByTestId('taker-sees-intro').locator('b')).toHaveCount(0)
   await expectAccessible(page, 'S9 real quiz, landing')
 
-  // Question 7 opened in the bank page's panel (QB2–QB3), one row each.
-  await page.getByTestId('bank-manage').click()
-  await expect(page.getByTestId('bank-row-10')).toBeVisible()
-  await expect(page.getByTestId('bank-row-7')).toContainText('遮阴树为什么能让古茶树更健康？')
-  await page.getByTestId('bank-row-7').getByTestId('bank-row-stem').click()
-  await expect(page.getByTestId('bank-panel').getByRole('heading', { level: 2 })).toHaveText('Question 7')
-  await expect(page.getByTestId('bank-panel-stem')).toHaveValue('遮阴树为什么能让古茶树更健康？')
-  await page.getByTestId('bank-panel-close').click()
-  await page.getByTestId('bank-back').click()
+  // Question 7 opened in place: the phone shows it, the questions after it fold into one line.
+  await page.getByTestId('question').nth(6).getByTestId('question-open').click()
+  await expect(page.getByTestId('editor-question-phone')).toContainText('遮阴树为什么能让古茶树更健康？')
+  await expect(page.getByTestId('phone-progress')).toHaveText('7 / 10')
 
   // The heading: no line under each field, the languages one row, "Close" saves it when changed.
   await page.getByTestId('tab-quiz').click()
@@ -97,7 +92,7 @@ test('a real quiz of ten questions in two languages opens as board S9 draws it (
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByTestId('tab-questions').click()
-  await expect(page.getByTestId('questions-summary')).toHaveText(/^10 questions/)
+  await expect(page.getByTestId('question')).toHaveCount(10)
   await expectAccessible(page, 'S9 real quiz, 390')
 })
 

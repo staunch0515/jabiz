@@ -222,8 +222,7 @@ export interface AcceptedQuestion {
   stem: string
   points: number
   options: AiOption[]
-  /** QB0 rule 8: one not ticked as reviewed goes in as "AI-written · not checked" (the bank page only). */
-  reviewed: boolean
+  reviewed: true
 }
 
 export interface AcceptOutput {
@@ -234,9 +233,8 @@ export interface AcceptOutput {
 }
 
 export const acceptAiQuestions = (aiJobId: string, quizId: string, questions: AcceptedQuestion[],
-  baseRevision: number, groupId?: string | null) =>
-  runProcess<AcceptOutput>(AI_PROCESS.accept, { aiJobId, quizId, questions, baseRevision,
-    ...(groupId ? { groupId } : {}) })
+  baseRevision: number) =>
+  runProcess<AcceptOutput>(AI_PROCESS.accept, { aiJobId, quizId, questions, baseRevision })
 
 /** `AiProcesses.TranslateRequestInput` (Q73d-1). */
 export interface AiTranslateRequestInput {

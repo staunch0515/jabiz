@@ -1,4 +1,4 @@
-import { Button, Checkbox, cn, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea } from '@jabiz/ui'
+import { Button, Checkbox, cn, Label, Textarea } from '@jabiz/ui'
 import { i18n } from '@jabiz/client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -14,8 +14,7 @@ import { readMySponsor, type ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
 import { fieldProblem } from '../qb/problems'
 import { SPONSOR_QUERY } from '../profile/api'
-import { readQuestionGroups, saveTranslations, searchTranslations, UNGROUPED, type Draft, type TranslationRow } from './api'
-import './bank/messages'
+import { saveTranslations, searchTranslations, type Draft, type TranslationRow } from './api'
 import { formProblem, useEditing } from './editing'
 import { QuestionPhone, TakerSees } from './EditorPhone'
 import { languageName, optionLetter } from './editorSummary'
@@ -40,7 +39,6 @@ import { LIMITS, TRANSLATION_PAGE } from './limits'
 import { useKindLabel } from './MaterialsPanel'
 import { ImagesList, MaterialsInLanguage, useHashes, useReadyJob, useTranslationProgress,
   type ImageRow } from './TranslationsPanel'
-import { groupsQuery } from './paths'
 import './editorMessages'
 import './translateMessages'
 import { InfoTip } from '../infotip/InfoTip'
@@ -377,15 +375,11 @@ function QuestionTable({ row }: { row: TranslationRow }) {
   )
 }
 
-/** "全部" in the group choice: no group asked for. */
-const ALL_GROUPS = 'all'
-
 /** The questions' page as read, kept while the page saves (only a new filter, page or reload reads it again). */
-function useQuestionPage(quizId: string, language: ContentLanguage, filter: Filter, group: string | null, page: number,
-  generation: number) {
+function useQuestionPage(quizId: string, language: ContentLanguage, filter: Filter, page: number, generation: number) {
   return useQuery({
-    queryKey: ['qb', 'translate-view', quizId, language, filter, group, page, generation],
-    queryFn: () => searchTranslations({ quizId, language, untranslated: filter === 'pending', groupId: group,
+    queryKey: ['qb', 'translate-view', quizId, language, filter, page, generation],
+    queryFn: () => searchTranslations({ quizId, language, untranslated: filter === 'pending',
       offset: page * TRANSLATION_PAGE, limit: TRANSLATION_PAGE }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -494,9 +488,7 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
 
   // S9t: only what needs doing at first; everything when nothing does. Decided once, when the counts first arrive:
   // translating the last text keeps its row where it is rather than switching to everything.
-  // QB2: "去翻译" without "只看还没译的" asks for every question (`?filter=all`).
-  const [chosen, setChosen] = useState<Filter | null>(
-    () => (new URLSearchParams(window.location.search).get('filter') === 'all' ? 'all' : null))
+  const [chosen, setChosen] = useState<Filter | null>(null)
   if (chosen === null && textsLeft !== null) setChosen(textsLeft === 0 ? 'all' : 'pending')
   const filter: Filter = chosen ?? 'pending'
   const [page, setPage] = useState(0)
@@ -505,16 +497,7 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
     setPage(0)
     onOpen('questions')
   }
-  // QB2: one group's questions only (opened from the bank page with its group chosen: `?group=`); null for all.
-  const [group, setGroup] = useState<string | null>(() => new URLSearchParams(window.location.search).get('group'))
-  const groups = useQuery({ queryKey: groupsQuery(quiz.quizId), queryFn: () => readQuestionGroups(quiz.quizId) })
-  const groupList = groups.data?.groups ?? []
-  const chooseGroup = (next: string) => {
-    setGroup(next === ALL_GROUPS ? null : next)
-    setPage(0)
-    onOpen('questions')
-  }
-  const list = useQuestionPage(quiz.quizId, language, filter, group, page, generation)
+  const list = useQuestionPage(quiz.quizId, language, filter, page, generation)
   const rows = list.data?.items ?? []
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / TRANSLATION_PAGE))
@@ -695,17 +678,6 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
               </Button>
             ))}
           </div>
-          {(groupList.length > 0 || group !== null) && (
-            <Select value={group ?? ALL_GROUPS} onValueChange={chooseGroup}>
-              <SelectTrigger size="sm" aria-label={t('bankPage.translateDialog.group')} className="h-8 w-40"
-                data-testid="translate-group"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_GROUPS}>{t('bankPage.groups.all')}</SelectItem>
-                {groupList.map((g) => <SelectItem key={g.groupId} value={g.groupId}>{g.name}</SelectItem>)}
-                <SelectItem value={UNGROUPED}>{t('bankPage.groups.ungrouped')}</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
           <AiTranslatePanel bare language={language} job={job}
             generateLabel={textsLeft ? t('translate.ai', { count: textsLeft }) : undefined} />
         </div>

@@ -18,15 +18,3 @@ export const draftQuery = (quizId: string) => [...QUIZZES_QUERY, 'draft', quizId
 export const versionsQuery = (quizId: string) => [...QUIZZES_QUERY, 'versions', quizId] as const
 /** F-S6: the question bank's limits, the same for every quiz. */
 export const BANK_LIMITS_QUERY = ['qb', 'bank-limits'] as const
-
-/** QB2: a quiz's question bank page. */
-export const bankPath = (quizId: string) => `${quizPath(quizId)}/questions`
-
-/** The quiz of a bank page's path (`/quizzes/<id>/questions`), or null. */
-export function bankQuizIdOf(path: string): string | null {
-  const match = /^\/quizzes\/([^/]+)\/questions\/?$/.exec(path)
-  return match && !RESERVED.includes(match[1]) ? decodeURIComponent(match[1]) : null
-}
-
-/** QB1, QB2: a quiz's question groups with their counts. */
-export const groupsQuery = (quizId: string) => [...QUIZZES_QUERY, 'question-groups', quizId] as const

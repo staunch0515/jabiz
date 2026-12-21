@@ -217,29 +217,6 @@ class MessagesTest {
                 "query.qb.admin.ai-settings", "query.qb.system.ai-expired", "param.qb.ai.candidates.expire-days");
     }
 
-    /** QB0–QB6: the group processes, codes, parameter and fields have their texts in the three languages. */
-    @Test
-    void questionGroupsHaveTheirTexts() throws IOException {
-        for (String language : java.util.List.of("en", "zh", "ja")) {
-            assertThat(load(language).stringPropertyNames()).as(language)
-                .contains("process.QB_QUESTION_GROUP_CREATE", "process.QB_QUESTION_GROUP_RENAME",
-                    "process.QB_QUESTION_GROUP_REORDER", "process.QB_QUESTION_GROUP_DELETE",
-                    "process.QB_QUESTION_GROUP_SET", "process.QB_QUESTION_CONFIRM", "param.qb.content.max-groups",
-                    "entity.QbQuiz.questionGroups", "entity.QbQuestion.groupId", "entity.QbQuestion.aiUnconfirmed",
-                    "entity.QbPublication.pickByGroup", "entity.QbPublicationCard.pickByGroup",
-                    com.jabiz.quizbuks.content.ContentCodes.GROUP_TOO_MANY,
-                    com.jabiz.quizbuks.content.ContentCodes.GROUP_NAME_BLANK,
-                    com.jabiz.quizbuks.content.ContentCodes.GROUP_NAME_TOO_LONG,
-                    com.jabiz.quizbuks.content.ContentCodes.GROUP_NAME_TAKEN,
-                    com.jabiz.quizbuks.content.ContentCodes.GROUP_UNKNOWN,
-                    com.jabiz.quizbuks.content.ContentCodes.AI_UNCONFIRMED,
-                    com.jabiz.quizbuks.publishing.PublishingCodes.PICK_GROUP_AND_DIFFICULTY,
-                    com.jabiz.quizbuks.publishing.PublishingCodes.PICK_GROUP_INVALID,
-                    com.jabiz.quizbuks.publishing.PublishingCodes.PICK_GROUP_UNKNOWN,
-                    com.jabiz.quizbuks.publishing.PublishingCodes.PICK_GROUP_SHORT);
-        }
-    }
-
     /**
      * F-M9b (#707 review M2): the AI credit's refusals a Sponsor reads name no currency, the amounts in points as the
      * app shows every amount (Q61: Kudos, 学分, クドス).

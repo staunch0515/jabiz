@@ -147,7 +147,9 @@ class AiQuestionsIT extends AiItSupport {
         List<String> quiz = quizWithArticle(token, title(), "Material.");
         Object aiJobId = request(token, quiz.get(0), List.of(quiz.get(1)), 2).get("aiJobId");
         runJobs();
-        // The mark missing: 400 (QB0 rule 8: not reviewed is accepted as not checked, below).
+        // Not reviewed, or the mark missing: 400.
+        refused(AiProcesses.ACCEPT, token, body("aiJobId", aiJobId, "quizId", quiz.get(0), "questions",
+            List.of(accepted(1, "Q?", false))), 400);
         refused(AiProcesses.ACCEPT, token, body("aiJobId", aiJobId, "quizId", quiz.get(0), "questions",
             List.of(accepted(1, "Q?", null))), 400);
         // Rewritten into something a quiz cannot hold: the content rules, as for a version.
@@ -164,48 +166,6 @@ class AiQuestionsIT extends AiItSupport {
             "questions", List.of(accepted(1, "Q?", true))), 404);
         refused(AiProcesses.DISCARD, sponsorFull(SPONSOR_B), body("aiJobId", aiJobId), 404);
         assertThat(job(aiJobId)).containsEntry("status", QbAi.READY);
-    }
-
-    /**
-     * QB0 rule 8: a question added without the Sponsor's check is the AI's and not checked; the draft cannot become a
-     * version until it is confirmed. QB2: it goes into the group asked for.
-     */
-    @Test
-    void anUncheckedQuestionKeepsTheDraftFromAVersionUntilConfirmed() {
-        String token = sponsorFull(SPONSOR_A);
-        List<String> quiz = quizWithArticle(token, title(), "Material.");
-        Object aiJobId = request(token, quiz.get(0), List.of(quiz.get(1)), 2).get("aiJobId");
-        runJobs();
-        String groupId = (String) run("QB_QUESTION_GROUP_CREATE", token, body("quizId", quiz.get(0), "name", "AI"))
-            .get("itemId");
-        assertThat(codes(refused(AiProcesses.ACCEPT, token, body("aiJobId", aiJobId, "quizId", quiz.get(0),
-            "groupId", "no-such-group", "questions", List.of(accepted(1, "Q?", false))), 422)))
-            .contains(com.jabiz.quizbuks.content.ContentCodes.GROUP_UNKNOWN);
-        Map<String, Object> accepted = run(AiProcesses.ACCEPT, token, body("aiJobId", aiJobId, "quizId",
-            quiz.get(0), "groupId", groupId, "questions", List.of(accepted(1, "Not checked?", false),
-                accepted(2, "Checked?", true))));
-        List<?> ids = (List<?>) accepted.get("questionIds");
-        List<Map<String, Object>> unchecked = items("qb.sponsor.quiz-questions", token, body("params",
-            Map.of("quizId", quiz.get(0), "aiUnconfirmed", true)));
-        assertThat(unchecked).singleElement().satisfies(row -> assertThat(row)
-            .containsEntry("stem", "Not checked?").containsEntry("groupId", groupId)
-            .containsEntry("aiUnconfirmed", true));
-        assertThat(items("qb.sponsor.quiz-questions", token, body("params", Map.of("quizId", quiz.get(0),
-            "groupId", groupId)))).hasSize(2);
-        assertThat(codes(refused("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quiz.get(0)), 422)))
-            .contains(com.jabiz.quizbuks.content.ContentCodes.AI_UNCONFIRMED);
-        // A copy keeps the mark and the group: copying is no way around the confirmation.
-        String copy = (String) run("QB_QUIZ_CLONE", token, body("quizId", quiz.get(0))).get("quizId");
-        assertThat(items("qb.sponsor.quiz-questions", token, body("params", Map.of("quizId", copy,
-            "aiUnconfirmed", true)))).singleElement().satisfies(row -> assertThat(row)
-            .containsEntry("stem", "Not checked?").containsEntry("groupId", groupId));
-        assertThat(codes(refused("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", copy), 422)))
-            .contains(com.jabiz.quizbuks.content.ContentCodes.AI_UNCONFIRMED);
-        run("QB_QUESTION_CONFIRM", token, body("quizId", quiz.get(0), "questionIds", List.of(ids.getFirst())));
-        assertThat(items("qb.sponsor.quiz-questions", token, body("params", Map.of("quizId", quiz.get(0),
-            "aiUnconfirmed", true)))).isEmpty();
-        assertThat(run("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quiz.get(0)))).containsKey("versionId");
-        assertContentInsertOnly();
     }
 
     @Test

@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
   Skeleton,
+  Switch,
   Textarea,
 } from '@jabiz/ui'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -27,9 +28,8 @@ import { RefreshCw } from 'lucide-react'
 import { SectionCard, SectionOutline, type EditorSection, type SectionMark } from '../editor/EditorSections'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DIFFICULTIES, readBankLimits, readVersions, searchQuizzes } from '../content/api'
-import { groupTotal, QuestionDraw } from './QuestionDraw'
-import { BANK_LIMITS_QUERY, QUIZZES_QUERY, quizPath, versionsQuery } from '../content/paths'
+import { DIFFICULTIES, readVersions, searchQuizzes, type Difficulty } from '../content/api'
+import { QUIZZES_QUERY, quizPath, versionsQuery } from '../content/paths'
 import { SPONSOR } from '../messages'
 import { ShownAtTip, type ShownField } from '../content/ShownAt'
 import { FileField } from '../content/editing'
@@ -145,6 +145,61 @@ function prizeOf(asset: Asset): Pick<PublicationForm, 'rewardMethod' | 'redeemDe
 }
 
 /** A field with its label, hint and problem, the problem tied to it by `aria-describedby`. */
+/**
+ * F-S7: the draw by difficulty: whether each taker gets a number of questions of each difficulty instead of k of all
+ * of them, and how many of each (with how many the version has; every question needs one).
+ */
+function DifficultyDraw({ form, counts, questionCount, total, disabled, problemOf, onMode, onQuota }: {
+  form: PublicationForm
+  counts: Record<Difficulty, number> | null
+  questionCount: number | null
+  total: number
+  disabled: boolean
+  problemOf: (field: string) => string | undefined
+  onMode: (on: boolean) => void
+  onQuota: (level: Difficulty, value: string) => void
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const id = useId()
+  const unset = counts && questionCount !== null
+    ? questionCount - DIFFICULTIES.reduce((sum, level) => sum + counts[level], 0) : 0
+  return (
+    <div className="flex flex-col gap-3 md:col-span-2" data-testid="publication-difficulty-draw">
+      <div className="flex items-center gap-3">
+        <Switch id={`${id}-mode`} checked={form.byDifficulty} disabled={disabled} aria-describedby={`${id}-mode-hint`}
+          data-testid="publication-by-difficulty" onCheckedChange={onMode} />
+        <Label htmlFor={`${id}-mode`}>{t('publishing.field.byDifficulty')}</Label>
+      </div>
+      <p id={`${id}-mode-hint`} className="text-muted-foreground text-sm">{t('publishing.field.byDifficultyHint')}</p>
+      {problemOf('pickByDifficulty') && <p className="text-destructive text-sm">{problemOf('pickByDifficulty')}</p>}
+      {form.byDifficulty && (
+        <>
+          {unset > 0 && (
+            <p className="text-warning text-sm" data-testid="publication-difficulty-unset">
+              {t('publishing.field.difficultyUnset', { count: unset })}
+            </p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-3">
+            {DIFFICULTIES.map((level) => (
+              <Field key={level} id={`${id}-${level}`} problem={problemOf(`pickByDifficulty.${level}`)}
+                label={t('publishing.field.quota', { level: t(`difficulty.levels.${level}`) })}
+                hint={counts ? t('publishing.field.quotaHint', { available: counts[level] }) : undefined}>
+                {(aria) => (
+                  <Input {...aria} inputMode="numeric" value={form.quotas[level]} autoComplete="off" disabled={disabled}
+                    data-testid={`publication-quota-${level}`} onChange={(event) => onQuota(level, event.target.value)} />
+                )}
+              </Field>
+            ))}
+          </div>
+          <p className="text-sm" role="status" data-testid="publication-quota-total">
+            {t('publishing.field.quotaTotal', { total })}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Field({ id, label, hint, note, required = false, problem, shown, children }: {
   id: string
   label: ReactNode
@@ -377,13 +432,9 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   // Q81: a pick of k equal-point questions scores k times the points; the server decides (SaveOutput.fullScore),
   // the page only anticipates it for the hints when the version's points are all the same.
   // F-S7: a draw by difficulty gives each taker the sum of its counts.
-  // QB5: a draw by group gives each taker the sum of its group counts.
   const quotaTotal = DIFFICULTIES.reduce((sum, level) => sum + (Number(form.quotas[level]) || 0), 0)
-  const groupSum = groupTotal(form.groupQuotas)
-  const pick = form.draw === 'difficulty' ? (quotaTotal > 0 ? quotaTotal : null)
-    : form.draw === 'group' ? (groupSum > 0 ? groupSum : null)
-    : form.draw === 'random' && form.pickCount.trim() !== '' ? Number(form.pickCount) : null
-  const bankLimits = useQuery({ queryKey: BANK_LIMITS_QUERY, queryFn: readBankLimits, staleTime: 60_000 })
+  const pick = form.byDifficulty ? (quotaTotal > 0 ? quotaTotal : null)
+    : form.pickCount.trim() === '' ? null : Number(form.pickCount)
   const points = version && version.questionCount > 0 && version.fullScore % version.questionCount === 0
     ? version.fullScore / version.questionCount : null
   const fullScore = version && pick !== null && points !== null && Number.isInteger(pick) && pick >= 1
@@ -723,13 +774,22 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             )}
           </Field>
           )}
+        {!survey && !form.byDifficulty && (
+          <Field id={`${id}-pick`} label={t('publishing.field.pickCount')} problem={problemOf('pickCount')}
+            hint={version && points !== null
+              ? t('publishing.field.pickCountHint', { questionCount: version.questionCount, points })
+              : t('publishing.field.pickCountHintNone')}>
+            {(aria) => (
+              <Input {...aria} inputMode="numeric" value={form.pickCount} autoComplete="off" disabled={locked}
+                data-testid="publication-pick-count" onChange={(event) => set('pickCount', event.target.value)} />
+            )}
+          </Field>
+        )}
         {!survey && (
-          <QuestionDraw form={form} versionId={form.versionId} questionCount={version?.questionCount ?? null}
-            maxPerAttempt={bankLimits.data?.maxPerAttempt || null} difficultyCounts={version?.difficultyCounts ?? null}
-            fullScore={pick !== null ? fullScore : null} total={pick} disabled={locked} problemOf={problemOf}
-            onMode={(mode) => set('draw', mode)} onPickCount={(value) => set('pickCount', value)}
-            onQuota={(level, value) => set('quotas', { ...form.quotas, [level]: value })}
-            onGroupQuotas={(quotas) => set('groupQuotas', quotas)} />
+          <DifficultyDraw form={form} counts={version?.difficultyCounts ?? null}
+            questionCount={version?.questionCount ?? null} total={quotaTotal} disabled={locked} problemOf={problemOf}
+            onMode={(on) => set('byDifficulty', on)}
+            onQuota={(level, value) => set('quotas', { ...form.quotas, [level]: value })} />
         )}
         </div>
       </div>

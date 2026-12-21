@@ -129,9 +129,6 @@ function server(hashes: { title: string; intro: string }, over: Over = {}) {
         const limit = Number(body?.limit ?? 50)
         return json(200, { items: all.slice(offset, offset + limit), offset, limit, total: all.length })
       }
-      case '/api/queries/qb.sponsor.quiz-question-groups':
-        return json(200, { items: [{ groupId: 'g1', name: '茶山与产区', seq: 1, questionCount: 6 },
-          { groupId: 'UNGROUPED', name: '', seq: 99, questionCount: 4 }], offset: 0, limit: 200 })
       case '/api/queries/qb.sponsor.quiz-question-summary':
         return json(200, { items: [{ quizId: 'q1', questionCount: 10, fullScore: 50, singleCount: 10, multipleCount: 0,
           unmarkedCount: 0, minPoints: 5, maxPoints: 5, unexplainedCount: 0 }], offset: 0, limit: 1 })
@@ -313,17 +310,6 @@ describe('board S9t: the quiz editor in English', () => {
     expect(screen.queryByTestId('translate-done')).toBeNull()
     await userEvent.click(screen.getByTestId('translate-filter-pending'))
     await waitFor(() => expect(screen.getAllByTestId('translate-question')).toHaveLength(1))
-  })
-
-  it('QB2: opened from the bank page with a group chosen, reads only that group\'s questions', async () => {
-    window.history.replaceState(null, '', '/quizzes/q1?group=g1')
-    const { translationQueries } = server(hashes)
-    render(<App />)
-    await inEnglish()
-    await screen.findByTestId('translate-question')
-    await waitFor(() => expect(screen.getByTestId('translate-group')).toHaveTextContent('茶山与产区'))
-    expect(translationQueries().at(-1)).toEqual({ params: { quizId: 'q1', language: 'en', untranslated: true,
-      groupId: 'g1' }, offset: 0, limit: 50, count: true })
   })
 
   it('shows everything when English lacks nothing, and says nothing is left out', async () => {

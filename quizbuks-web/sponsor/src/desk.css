@@ -328,31 +328,6 @@
   box-shadow: none;
   font-size: 0.9375rem;
 }
-/* QB3: the right answer's option text sits on the chosen tint inside the brand's green (the rule above would win). */
-[data-slot='input'][data-chosen] {
-  border-color: var(--primary);
-  background-color: var(--qb-desk-choice);
-}
-/*
- * QB4: a head's box over a list with some rows chosen is half-chosen, drawn "—" (the platform's box draws its ✓ for
- * both; Radix marks the state).
- */
-[data-slot='checkbox'][data-state='indeterminate'] {
-  border-color: var(--primary);
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-[data-slot='checkbox'][data-state='indeterminate'] [data-slot='checkbox-indicator'] svg {
-  display: none;
-}
-[data-slot='checkbox'][data-state='indeterminate'] [data-slot='checkbox-indicator']::after {
-  content: '';
-  display: block;
-  width: 0.5rem;
-  height: 2px;
-  border-radius: 1px;
-  background-color: currentColor;
-}
 [data-slot='input'].h-9,
 [data-slot='select-trigger'][data-size='default'] {
   height: 2.5rem;

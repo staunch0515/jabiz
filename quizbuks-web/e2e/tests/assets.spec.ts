@@ -111,23 +111,23 @@ test('a Sponsor collects their content once, uses it, and support sees the libra
     expect(image.image).toBe(cover)
     const sponsorId = String(image.sponsorId)
 
-    // The collected image chosen for the question's image in the question bank's panel (QB3), saved as it is chosen.
-    await page.goto(`/sponsor/quizzes/${first.quizId}/questions`)
-    await page.getByTestId('bank-row-1').getByTestId('bank-row-stem').click()
-    const question = page.getByTestId('bank-panel')
-    await question.getByTestId('bank-panel-image-open').click()
-    await question.getByTestId('bank-panel-image-library-pick').click()
+    // The collected image chosen for the question's image in the quiz editor, and saved.
+    await page.goto(`/sponsor/quizzes/${first.quizId}`)
+    // S-2 (board S9): the editor opens on the questions.
+    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
+    await page.getByTestId('question-open').first().click()
+    const question = page.getByTestId('question-editor')
+    await question.getByTestId('question-image-open').click()
+    await question.getByTestId('question-image-library-pick').click()
     await expect(page.getByTestId('asset-picker')).toHaveAttribute('data-target', 'QUESTION_IMAGE')
     await page.getByTestId('asset-picker-search').fill(String(image.name))
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    await expect(question.getByTestId('bank-panel-image-current')).toBeVisible()
-    await expect(question.getByTestId('bank-panel-saved')).toHaveText(/^Saved/)
-    await question.getByTestId('bank-panel-close').click()
+    await expect(question.getByTestId('question-image-current')).toBeVisible()
+    await question.getByTestId('question-save').click()
     await expect(question).toHaveCount(0)
 
     // A new introduction saved to the library from the editor, then the quiz saved with it.
-    await page.goto(`/sponsor/quizzes/${first.quizId}`)
     const intro = unique('Fresh every **morning** ')
     const introName = unique('Morning intro ')
     await page.getByTestId('tab-quiz').click()

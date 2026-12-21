@@ -75,17 +75,13 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('editor-survey')).toBeVisible()
     // S-2 (board S9): the editor opens on the questions.
     await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-    // QB3: a survey's question on the bank page: single or multiple choice, no points and no right answers.
-    await page.getByTestId('bank-manage').click()
-    await page.getByTestId('bank-add').click()
-    const panel = page.getByTestId('bank-panel')
-    await expect(panel.getByTestId('bank-panel-type')).toBeVisible()
-    await expect(panel.getByTestId('bank-panel-points')).toHaveCount(0)
-    await expect(panel.getByTestId('bank-panel-explanation')).toHaveCount(0)
-    for (const circle of await panel.getByTestId('bank-panel-correct').all()) await expect(circle).toBeDisabled()
+    await page.getByTestId('question-add').click()
+    // A survey's question: single or multiple choice, no points and no correct options.
+    await expect(page.getByTestId('question-selection')).toBeVisible()
+    await expect(page.getByTestId('question-points')).toHaveCount(0)
+    await expect(page.getByTestId('option-correct')).toHaveCount(0)
     await expectAccessible(page, at('sponsor survey question'))
     await page.keyboard.press('Escape')
-    await expect(panel).toHaveCount(0)
 
     const seeded = await seedSurvey(request, sponsor.token, quizId, sponsor.balance)
     const me = await taker(request, 'Cho')

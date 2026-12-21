@@ -22,7 +22,7 @@ class QuizFileTest {
     static Map<String, Object> document() {
         Map<String, Object> document = new LinkedHashMap<>();
         document.put("format", "quizbuks.quiz");
-        document.put("formatVersion", 5);
+        document.put("formatVersion", 4);
         document.put("quiz", map("kind", "QUIZ", "title", "Capitals", "intro", "Two **easy** ones.",
             "timeLimitSec", 300, "cover", "f1"));
         document.put("materials", List.of(
@@ -52,8 +52,8 @@ class QuizFileTest {
     void aCurrentFileIsReadByItsOwnVersion() {
         QuizFileFormat.Reading reading = QuizFileFormat.read(document());
         assertThat(reading.status()).isEqualTo(QuizFileFormat.Status.SUPPORTED);
-        assertThat(reading.version()).isEqualTo(5);
-        assertThat(reading.readers()).containsExactly(5);
+        assertThat(reading.version()).isEqualTo(4);
+        assertThat(reading.readers()).containsExactly(4);
         QuizFile file = reading.file();
         assertThat(file.title()).isEqualTo("Capitals");
         assertThat(file.cover()).isEqualTo("f1");
@@ -70,7 +70,7 @@ class QuizFileTest {
     @Test
     void aFileOfAnotherVersionOrFormatIsRefusedWithItsReason() {
         Map<String, Object> newer = document();
-        newer.put("formatVersion", 6);
+        newer.put("formatVersion", 5);
         assertThat(QuizFileFormat.read(newer).status()).isEqualTo(QuizFileFormat.Status.TOO_NEW);
         Map<String, Object> older = document();
         older.put("formatVersion", 0);
@@ -95,7 +95,7 @@ class QuizFileTest {
         v1.put("formatVersion", 1);
         QuizFileFormat.Reading reading = QuizFileFormat.read(v1);
         assertThat(reading.status()).isEqualTo(QuizFileFormat.Status.SUPPORTED);
-        assertThat(reading.readers()).containsExactly(1, 2, 3, 4, 5);
+        assertThat(reading.readers()).containsExactly(1, 2, 3, 4);
         assertThat(reading.file().language()).isNull();
         assertThat(reading.file().translations()).isEmpty();
     }
@@ -230,48 +230,8 @@ class QuizFileTest {
         Map<String, Object> older = document();
         older.put("formatVersion", 3);
         QuizFileFormat.Reading three = QuizFileFormat.read(older);
-        assertThat(three.readers()).containsExactly(3, 4, 5);
+        assertThat(three.readers()).containsExactly(3, 4);
         assertThat(three.file().questions()).allSatisfy(question -> assertThat(question.explanation()).isNull());
-    }
-
-    /** QB0 (version 5): the groups, each question's, and the AI's questions not confirmed, all optional. */
-    @Test
-    @SuppressWarnings("unchecked")
-    void aFileCarriesTheGroupsAndTheAisUnconfirmedQuestions() {
-        String teas = "0b4a6c1e-3f2d-4a5b-8c7d-9e0f1a2b3c4d";
-        Map<String, Object> current = document();
-        current.put("groups", List.of(map("id", teas, "name", "Teas")));
-        List<Map<String, Object>> questions = (List<Map<String, Object>>) current.get("questions");
-        questions.get(0).put("group", teas);
-        questions.get(1).put("aiUnconfirmed", true);
-        QuizFile file = QuizFileFormat.read(current).file();
-        assertThat(file.groups()).containsExactly(new QuizFile.Group(teas, "Teas"));
-        assertThat(file.questions()).extracting(QuizFile.Question::group).containsExactly(teas, null);
-        assertThat(file.questions()).extracting(QuizFile.Question::aiUnconfirmed).containsExactly(false, true);
-        assertThat(QuizFileChecks.check(file)).isEmpty();
-        assertThat(QuizTransferProcesses.unconfirmed(file)).containsExactly(2);
-        com.jabiz.quizbuks.content.QuizSnapshot snapshot = QuizTransferProcesses.snapshot(file,
-            Map.of("f1", java.util.UUID.randomUUID(), "f2", java.util.UUID.randomUUID(),
-                "f3", java.util.UUID.randomUUID()));
-        assertThat(snapshot.groups()).extracting(com.jabiz.quizbuks.content.QuestionGroups.Group::name)
-            .containsExactly("Teas");
-        assertThat(snapshot.questions()).extracting(com.jabiz.quizbuks.content.QuizSnapshot.Question::group)
-            .containsExactly(teas, null);
-
-        // A file of version 4 has none.
-        Map<String, Object> older = document();
-        older.put("formatVersion", 4);
-        QuizFile four = QuizFileFormat.read(older).file();
-        assertThat(four.groups()).isEmpty();
-        assertThat(four.questions()).allSatisfy(question -> assertThat(question.group()).isNull());
-
-        // A group's id is a UUID used once, its name one the processes take; a question's group is the file's.
-        Map<String, Object> broken = document();
-        broken.put("groups", List.of(map("id", teas, "name", "Teas"), map("id", teas, "name", "Again"),
-            map("id", "not-a-uuid", "name", "Odd"), map("id", "1b4a6c1e-3f2d-4a5b-8c7d-9e0f1a2b3c4d", "name", "teas")));
-        ((List<Map<String, Object>>) broken.get("questions")).get(1).put("group", "2b4a6c1e-3f2d-4a5b-8c7d-9e0f1a2b3c4d");
-        assertThat(QuizFileChecks.check(QuizFileFormat.read(broken).file())).extracting(Violation::field)
-            .containsExactly("groups[1].id", "groups[2].id", "groups[3].name", "questions[1].group");
     }
 
     @Test

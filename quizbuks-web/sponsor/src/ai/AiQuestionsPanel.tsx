@@ -36,7 +36,6 @@ import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Material, Quiz } from '../content/api'
 import { formProblem, ProblemList, useEditing } from '../content/editing'
-import { TargetGroupField, targetGroupId, useBankTarget } from '../content/bank/target'
 import { LIMITS } from '../content/limits'
 import { AiCreditRefusal, AiQuoteNote, useAiQuote } from '../aicredit/AiQuote'
 import { AI_CREDIT_PROCESS } from '../aicredit/api'
@@ -282,7 +281,6 @@ function RequestDialog({ quiz, materials, maxCount, open, onOpenChange }: {
               onCheckedChange={(checked) => setAvoidExisting(checked === true)} />
             <Label htmlFor={`${id}-avoid`} className="leading-snug">{t('ai.dialog.avoidExisting')}</Label>
           </div>
-          <TargetGroupField testId="ai-group" />
           <p className="text-muted-foreground text-sm" data-testid="ai-sent">{t('ai.dialog.sent')}</p>
           <AiNoticeSection notice={notice} agreed={agreed} onAgreed={setAgreed} />
           {local && <p role="alert" className="text-destructive text-sm" data-testid="ai-local-problem">{local}</p>}
@@ -331,7 +329,6 @@ function Review({ job }: { job: AiJob }) {
   const { t } = useTranslation(SPONSOR)
   const queryClient = useQueryClient()
   const editing = useEditing()
-  const target = useBankTarget()
   const id = useId()
   const [drafts, setDrafts] = useState<CandidateDraft[]>(() => job.candidates.map(draftOf))
   const reviewed = drafts.filter((d) => d.reviewed)
@@ -341,16 +338,14 @@ function Review({ job }: { job: AiJob }) {
     setDrafts((list) => list.map((d) => (d.no === no
       ? { ...d, options: d.options.map((o, i) => (i === index ? { ...o, ...patch } : o)) } : d)))
 
-  // QB0 rule 8: on the bank page all can go in at once, the ones not ticked marked "AI-written · not checked".
   const accept = useMutation({
-    mutationFn: (all: boolean) => acceptAiQuestions(job.aiJobId, editing.quizId,
-      (all ? drafts : reviewed).map((d) => ({
-        candidateNo: d.no,
-        stem: d.stem,
-        points: Number(d.points),
-        options: d.options,
-        reviewed: d.reviewed,
-      })), editing.revision(), targetGroupId(target)),
+    mutationFn: () => acceptAiQuestions(job.aiJobId, editing.quizId, reviewed.map((d) => ({
+      candidateNo: d.no,
+      stem: d.stem,
+      points: Number(d.points),
+      options: d.options,
+      reviewed: true as const,
+    })), editing.revision()),
     onSuccess: async (output) => {
       notify.success(t('ai.review.added', { n: output.questionIds.length }))
       playSound('success')
@@ -438,15 +433,9 @@ function Review({ job }: { job: AiJob }) {
       <ProblemList problems={formProblem(accept.error, [])} testId="ai-accept-error" />
       <div className="flex flex-wrap gap-2">
         <Button disabled={reviewed.length === 0 || accept.isPending || editing.stale}
-          aria-busy={accept.isPending || undefined} data-testid="ai-accept" onClick={() => accept.mutate(false)}>
+          aria-busy={accept.isPending || undefined} data-testid="ai-accept" onClick={() => accept.mutate()}>
           {reviewed.length === 0 ? t('ai.review.addNone') : t('ai.review.add', { n: reviewed.length })}
         </Button>
-        {target && reviewed.length < drafts.length && (
-          <Button variant="outline" disabled={accept.isPending || editing.stale} data-testid="ai-accept-all"
-            onClick={() => accept.mutate(true)}>
-            {t('bankPage.aiAddAll', { count: drafts.length })}
-          </Button>
-        )}
         <ConfirmDialog destructive title={t('ai.review.discardTitle')} description={t('ai.review.discardText')}
           confirmLabel={t('ai.review.discard')} cancelLabel={t('common.cancel')} onConfirm={discard}
           trigger={<Button variant="outline" disabled={accept.isPending} data-testid="ai-discard">

@@ -10,7 +10,7 @@ const source = (file: string) => readFileSync(resolve(process.cwd(), 'src', file
 
 describe('the boards S7–S17b in the page files', () => {
   it('S9 / S9t: a closed section\'s 「改」 is a green word, not a round outlined button', () => {
-    for (const file of ['content/QuizEditorPage.tsx', 'content/TranslateView.tsx']) {
+    for (const file of ['content/QuizEditorPage.tsx', 'content/TranslateView.tsx', 'content/QuestionsPanel.tsx']) {
       expect(source(file)).not.toMatch(/inline-flex h-8[^']*rounded-full border px-3/)
       expect(source(file)).toMatch(/text-primary[^']*inline-flex[^']*text-sm font-bold/)
     }

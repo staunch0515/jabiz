@@ -401,8 +401,6 @@ public final class QuizProcesses {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("removed", true);
         values.put("cover", null);
-        // QB0: its groups go with its questions.
-        values.put("questionGroups", null);
         values.put("questionCount", BigDecimal.ZERO);
         values.put("materialCount", BigDecimal.ZERO);
         QuizEditing.touch(ctx, quiz, values, null, List.of());
@@ -616,8 +614,7 @@ public final class QuizProcesses {
         }
         Map<Integer, Object> questionIds = new LinkedHashMap<>();
         Map<String, Object> optionIds = new LinkedHashMap<>();
-        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> unconfirmedMark(ctx, question),
-            questionIds, optionIds);
+        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> Map.of(), questionIds, optionIds);
         List<String> languages = QbContent.LANGUAGES.stream().filter(content.translations()::containsKey)
             .filter(l -> !l.equals(base)).toList();
         for (String translated : languages) {
@@ -632,8 +629,6 @@ public final class QuizProcesses {
         values.put("timeLimitSec", content.timeLimitSec() == null ? null : decimal(content.timeLimitSec()));
         // F-S7: the replaced content brings its order setting, as an import into a new quiz does.
         values.put("shuffleQuestions", !content.fixedOrder());
-        // QB0: and its groups (none from a file without).
-        values.put("questionGroups", QuestionGroups.format(content.groups()));
         values.put("questionCount", decimal(content.questions().size()));
         values.put("materialCount", decimal(content.materials().size()));
         values.put("translationLanguages", ContentLanguages.joinList(languages));
@@ -730,15 +725,6 @@ public final class QuizProcesses {
             QuizSnapshot base = draft.snapshot();
             content = base.withTranslations(draft.all());
             hashes = draft.hashes();
-            // QB0 rule 8: the draft's AI questions not confirmed stay so in the copy (numbered as the snapshot).
-            java.util.Set<Integer> unconfirmed = new java.util.LinkedHashSet<>();
-            List<EntityInstance> ordered = QuizEditing.ordered(list(ctx, QUESTIONS));
-            for (int i = 0; i < ordered.size(); i++) {
-                if (Boolean.TRUE.equals(ordered.get(i).get("aiUnconfirmed"))) {
-                    unconfirmed.add(i + 1);
-                }
-            }
-            ctx.put(UNCONFIRMED, unconfirmed);
         } else if (list(ctx, VERSIONS).isEmpty()) {
             ctx.reject(new Violation("versionNo", ContentCodes.VERSION_NOT_FOUND, "The quiz has no version "
                 + input.versionNo(), Map.of("versionNo", input.versionNo())));
@@ -801,8 +787,6 @@ public final class QuizProcesses {
         List<String> languages = QbContent.LANGUAGES.stream().filter(content.translations()::containsKey)
             .filter(l -> !l.equals(values.get("language"))).toList();
         values.put("translationLanguages", ContentLanguages.joinList(languages));
-        // QB0: a copy keeps the groups of its questions (their ids are the new quiz's own from now on).
-        values.put("questionGroups", QuestionGroups.format(content.groups()));
         values.putAll(more);
         Object quizId = ctx.changes().insert(QbContent.QUIZ, values);
 
@@ -813,29 +797,12 @@ public final class QuizProcesses {
         }
         Map<Integer, Object> questionIds = new LinkedHashMap<>();
         Map<String, Object> optionIds = new LinkedHashMap<>();
-        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> unconfirmedMark(ctx, question),
-            questionIds, optionIds);
+        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> Map.of(), questionIds, optionIds);
         for (String translated : languages) {
             insertLanguage(ctx, quizId, owner, translated, content, content.translations().get(translated),
                 hashes.getOrDefault(translated, Map.of()), materialIds, questionIds, optionIds);
         }
         return quizId;
-    }
-
-    /**
-     * QB0 rule 8: the context's key of the numbers (from 1) of the content's questions the AI wrote and nobody
-     * confirmed ({@code Set<Integer>}), put by a copy of a draft and an import of a file before
-     * {@link #insertContent} or {@link #replaceContent}: they stay unconfirmed in the new draft, so no copy or file
-     * makes them confirmed. None put, none.
-     */
-    public static final String UNCONFIRMED = "qb.unconfirmedQuestions";
-
-    /** The AI's mark for one of the content's questions, as {@link #UNCONFIRMED} gives it. */
-    private static Map<String, Object> unconfirmedMark(ProcessContext ctx, QuizSnapshot.Question question) {
-        if (ctx.contains(UNCONFIRMED) && ((java.util.Set<?>) ctx.get(UNCONFIRMED)).contains(question.no())) {
-            return Map.of("aiUnconfirmed", true);
-        }
-        return Map.of();
     }
 
     /**
@@ -859,8 +826,6 @@ public final class QuizProcesses {
             q.put("difficulty", question.difficulty());
             // Q119b: and its explanation.
             q.put("explanation", question.explanation());
-            // QB0: and its group.
-            q.put("groupId", question.group());
             q.putAll(more.apply(question));
             Object questionId = ctx.changes().insert(QbContent.QUESTION, q);
             for (QuizSnapshot.Option option : question.options()) {
@@ -1061,14 +1026,7 @@ public final class QuizProcesses {
         QuizLanguages.Draft draft = QuizLanguages.of(quiz, list(ctx, MATERIALS), list(ctx, IMAGES),
             list(ctx, QUESTIONS), list(ctx, OPTIONS), list(ctx, TranslationProcesses.TRANSLATIONS));
         QuizSnapshot content = draft.snapshot();
-        List<Violation> problems = new ArrayList<>(QuizCompleteness.check(content));
-        // QB0 (rule 8): a question the AI wrote is in a version only once the sponsor confirmed it.
-        long unconfirmed = list(ctx, QUESTIONS).stream()
-            .filter(question -> Boolean.TRUE.equals(question.get("aiUnconfirmed"))).count();
-        if (unconfirmed > 0) {
-            problems.add(new Violation("questions", ContentCodes.AI_UNCONFIRMED, unconfirmed + " questions the AI "
-                + "wrote are not confirmed yet", Map.of("count", unconfirmed)));
-        }
+        List<Violation> problems = QuizCompleteness.check(content);
         if (!problems.isEmpty()) {
             problems.forEach(ctx::reject);
             return;

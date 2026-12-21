@@ -10,7 +10,7 @@ export type MissingItem =
 
 /** S-4: the quiz section's fields that are not the quiz itself, named on their own once a quiz is chosen. */
 const QUIZ_FIELDS: Record<string, 'passScore' | 'pickCount'> = { passScore: 'passScore', pickCount: 'pickCount',
-  pickByDifficulty: 'pickCount', pickByGroup: 'pickCount' }
+  pickByDifficulty: 'pickCount' }
 
 /**
  * Q119p (S10 「还差 2 项 · 时间、奖励」, S11 「还差 3 项才能提交：时间、奖励、英文的名称」): the save's problems as the items
