@@ -62,11 +62,16 @@ test('a new Taker continues with the address and finishes signing up at the link
   await expect(page.getByTestId('welcome-password-hint'))
     .toHaveText('At least 10 characters. Next time you can sign in with your email and this password.')
   await page.getByTestId('welcome-password-input').fill('kyoto2026')
-  const before = await page.getByTestId('profile-save').boundingBox()
+  // Where the button is in the page (not in the window: pressing it may scroll it into view).
+  const place = () => page.getByTestId('profile-save').evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return { x: box.x + window.scrollX, y: box.y + window.scrollY, height: box.height }
+  })
+  const before = await place()
   await page.getByTestId('profile-save').click()
   await expect(page.getByTestId('welcome-password-error')).toHaveText('Use at least 10 characters (now 9)')
   // The error line had its place already: nothing moved.
-  expect(await page.getByTestId('profile-save').boundingBox()).toEqual(before)
+  expect(await place()).toEqual(before)
   await expect(page).toHaveURL(/\/auth\/email-link/)
   await page.getByTestId('welcome-password-input').fill(PASSWORD)
   await page.getByTestId('profile-save').click()

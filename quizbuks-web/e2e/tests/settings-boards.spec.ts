@@ -250,6 +250,7 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
       token: linkIn((await mailTo(request, email, /./)).text, '/auth/email-link').searchParams.get('token'),
       displayName: '田中', locale: 'zh', password: PASSWORD } })
     expect(opened.status(), await opened.text()).toBe(200)
+    await withoutPassword(page)
     await page.goto('/taker/login')
     await page.getByTestId('continue-email').fill(email)
     await page.getByTestId('continue-form').locator('button[type="submit"]').click()

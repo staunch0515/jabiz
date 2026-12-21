@@ -57,9 +57,11 @@ for (const board of BOARDS) {
       await shot(page, `㉟b2 ${board.file}`, `35b2-welcome-password-${board.language}-390.png`)
 
       await page.getByTestId('welcome-password-input').fill('kyoto2026')
-      await page.getByTestId('password-reveal').click()
       await page.getByTestId('profile-save').click()
       await expect(page.getByTestId('welcome-password-error')).toHaveText(board.error)
+      // The eye shows what was typed (and hides it again when the form is sent).
+      await page.getByTestId('password-reveal').click()
+      await expect(page.getByTestId('welcome-password-input')).toHaveAttribute('type', 'text')
       await shot(page, `㉟b2 ${board.file} (too short)`, `35b2-welcome-password-short-${board.language}-390.png`)
 
       await page.getByTestId('welcome-password-input').fill(PASSWORD)
