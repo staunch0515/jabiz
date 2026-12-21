@@ -29,12 +29,10 @@ for (const appearance of ['light', 'dark'] as const) {
       description: 'About the Seine', pdf })
     await signIn(page, '/sponsor/', sponsor.email)
     await expect(page.getByTestId('today-status')).toBeVisible()
-    await page.goto(`/sponsor/quizzes/${quizId}`)
-
     // Questions from the article and the PDF: the PDF goes as the file itself.
-    // S-2 (board S9): the editor opens on the questions.
-    await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-    await page.getByTestId('questions-panel').getByTestId('ai-generate').click()
+    // QB2: the AI button is in the bank page's head.
+    await page.goto(`/sponsor/quizzes/${quizId}/questions`)
+    await page.getByTestId('bank-ai').getByTestId('ai-generate').click()
     const ask = page.getByTestId('ai-dialog')
     const materials = ask.getByTestId('ai-material')
     await expect(materials).toHaveCount(2)
