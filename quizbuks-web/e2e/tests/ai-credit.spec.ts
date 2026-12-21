@@ -58,10 +58,9 @@ for (const appearance of ['light', 'dark'] as const) {
       await expectAccessible(page, at('sponsor AI credit tables'))
 
       // The AI dialog of a quiz says what the request may cost before it is sent.
-      await page.goto(`/sponsor/quizzes/${quizId}`)
-      // S-2 (board S9): the editor opens on the questions.
-      await expect(page.getByTestId('editor-section-questions')).toHaveAttribute('data-open', 'true')
-      await page.getByTestId('ai-generate').click()
+      // QB2: the AI button is in the bank page's head.
+      await page.goto(`/sponsor/quizzes/${quizId}/questions`)
+      await page.getByTestId('bank-ai').getByTestId('ai-generate').click()
       const dialog = page.getByTestId('ai-dialog')
       await expect(dialog.getByTestId('ai-quote')).toBeVisible()
       await expect(dialog.getByTestId('ai-quote-short')).toHaveCount(0)
