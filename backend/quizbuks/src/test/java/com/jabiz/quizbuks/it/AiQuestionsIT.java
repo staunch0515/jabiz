@@ -194,6 +194,13 @@ class AiQuestionsIT extends AiItSupport {
             "groupId", groupId)))).hasSize(2);
         assertThat(codes(refused("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quiz.get(0)), 422)))
             .contains(com.jabiz.quizbuks.content.ContentCodes.AI_UNCONFIRMED);
+        // A copy keeps the mark and the group: copying is no way around the confirmation.
+        String copy = (String) run("QB_QUIZ_CLONE", token, body("quizId", quiz.get(0))).get("quizId");
+        assertThat(items("qb.sponsor.quiz-questions", token, body("params", Map.of("quizId", copy,
+            "aiUnconfirmed", true)))).singleElement().satisfies(row -> assertThat(row)
+            .containsEntry("stem", "Not checked?").containsEntry("groupId", groupId));
+        assertThat(codes(refused("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", copy), 422)))
+            .contains(com.jabiz.quizbuks.content.ContentCodes.AI_UNCONFIRMED);
         run("QB_QUESTION_CONFIRM", token, body("quizId", quiz.get(0), "questionIds", List.of(ids.getFirst())));
         assertThat(items("qb.sponsor.quiz-questions", token, body("params", Map.of("quizId", quiz.get(0),
             "aiUnconfirmed", true)))).isEmpty();

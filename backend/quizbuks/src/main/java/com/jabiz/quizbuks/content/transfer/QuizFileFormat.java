@@ -25,9 +25,12 @@ public final class QuizFileFormat {
      * The version the export writes and {@link #readCurrent} reads. Version 2 (Q73a) adds the base language
      * ({@code quiz.language}) and the other languages ({@code translations}), both optional; version 3 (Q100e) the
      * sponsor's products the quiz shows ({@code products}), optional; version 4 (Q119b) each question's explanation
-     * ({@code questions[].explanation}, and its translations {@code q<n>.explanation}), optional.
+     * ({@code questions[].explanation}, and its translations {@code q<n>.explanation}), optional; version 5 (QB0) the
+     * groups of the questions ({@code groups}, a list of {@code id} and {@code name}), each question's
+     * ({@code questions[].group}) and the AI's questions not confirmed yet ({@code questions[].aiUnconfirmed}), all
+     * optional.
      */
-    public static final int CURRENT = 4;
+    public static final int CURRENT = 5;
     /** The oldest version still read. */
     public static final int OLDEST = 1;
 
@@ -35,10 +38,11 @@ public final class QuizFileFormat {
      * The upgrade from each version to the next, by the version it starts from. Version 1 to 2 changes nothing: a
      * file of version 1 is a quiz of its base language only, without saying which; nor 2 to 3: a file of version 2
      * shows no products; nor 3 to 4: a file of version 3 has no explanations. A version 3 reader refuses a version 4
-     * file rather than drop its explanations unsaid (D-Q119b-2).
+     * file rather than drop its explanations unsaid (D-Q119b-2); nor 4 to 5: a file of version 4 has no groups, and a
+     * version 4 reader refuses a version 5 file rather than drop its groups and the AI's marks unsaid.
      */
     static final Map<Integer, UnaryOperator<Map<String, Object>>> UPGRADES = Map.of(1, document -> document,
-        2, document -> document, 3, document -> document);
+        2, document -> document, 3, document -> document, 4, document -> document);
 
     /** Whether a file can be imported, and why not. */
     public enum Status { SUPPORTED, NOT_A_QUIZ_FILE, TOO_NEW, TOO_OLD, INVALID }
@@ -135,7 +139,15 @@ public final class QuizFileFormat {
                 text(question.get("image"), at + ".image"), whole(question.get("points"), at + ".points"),
                 text(question.get("selection"), at + ".selection"), options,
                 text(question.get("difficulty"), at + ".difficulty"),
-                text(question.get("explanation"), at + ".explanation")));
+                text(question.get("explanation"), at + ".explanation"), text(question.get("group"), at + ".group"),
+                Boolean.TRUE.equals(flag(question.get("aiUnconfirmed"), at + ".aiUnconfirmed"))));
+        }
+        // QB0 (version 5): the groups of the questions, in their order.
+        List<QuizFile.Group> groups = new ArrayList<>();
+        int g = 0;
+        for (Map<String, ?> group : maps(document.get("groups"), "groups")) {
+            String at = "groups[" + g++ + "]";
+            groups.add(new QuizFile.Group(text(group.get("id"), at + ".id"), text(group.get("name"), at + ".name")));
         }
         Map<String, QuizFile.FileEntry> files = new LinkedHashMap<>();
         Object listed = document.get("files");
@@ -172,7 +184,8 @@ public final class QuizFileFormat {
         return new QuizFile(kind, text(quiz.get("title"), "quiz.title"), text(quiz.get("intro"), "quiz.intro"),
             text(quiz.get("cover"), "quiz.cover"), whole(quiz.get("timeLimitSec"), "quiz.timeLimitSec"), materials,
             questions, files, text(quiz.get("language"), "quiz.language"), translations,
-            products(document.get("products")), flag(quiz.get("shuffleQuestions"), "quiz.shuffleQuestions"));
+            products(document.get("products")), flag(quiz.get("shuffleQuestions"), "quiz.shuffleQuestions"),
+            groups);
     }
 
     /** F-S7: an optional true or false. */

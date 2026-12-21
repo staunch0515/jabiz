@@ -616,7 +616,8 @@ public final class QuizProcesses {
         }
         Map<Integer, Object> questionIds = new LinkedHashMap<>();
         Map<String, Object> optionIds = new LinkedHashMap<>();
-        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> Map.of(), questionIds, optionIds);
+        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> unconfirmedMark(ctx, question),
+            questionIds, optionIds);
         List<String> languages = QbContent.LANGUAGES.stream().filter(content.translations()::containsKey)
             .filter(l -> !l.equals(base)).toList();
         for (String translated : languages) {
@@ -729,6 +730,15 @@ public final class QuizProcesses {
             QuizSnapshot base = draft.snapshot();
             content = base.withTranslations(draft.all());
             hashes = draft.hashes();
+            // QB0 rule 8: the draft's AI questions not confirmed stay so in the copy (numbered as the snapshot).
+            java.util.Set<Integer> unconfirmed = new java.util.LinkedHashSet<>();
+            List<EntityInstance> ordered = QuizEditing.ordered(list(ctx, QUESTIONS));
+            for (int i = 0; i < ordered.size(); i++) {
+                if (Boolean.TRUE.equals(ordered.get(i).get("aiUnconfirmed"))) {
+                    unconfirmed.add(i + 1);
+                }
+            }
+            ctx.put(UNCONFIRMED, unconfirmed);
         } else if (list(ctx, VERSIONS).isEmpty()) {
             ctx.reject(new Violation("versionNo", ContentCodes.VERSION_NOT_FOUND, "The quiz has no version "
                 + input.versionNo(), Map.of("versionNo", input.versionNo())));
@@ -803,12 +813,29 @@ public final class QuizProcesses {
         }
         Map<Integer, Object> questionIds = new LinkedHashMap<>();
         Map<String, Object> optionIds = new LinkedHashMap<>();
-        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> Map.of(), questionIds, optionIds);
+        insertQuestions(ctx, quizId, owner, content.questions(), 0, question -> unconfirmedMark(ctx, question),
+            questionIds, optionIds);
         for (String translated : languages) {
             insertLanguage(ctx, quizId, owner, translated, content, content.translations().get(translated),
                 hashes.getOrDefault(translated, Map.of()), materialIds, questionIds, optionIds);
         }
         return quizId;
+    }
+
+    /**
+     * QB0 rule 8: the context's key of the numbers (from 1) of the content's questions the AI wrote and nobody
+     * confirmed ({@code Set<Integer>}), put by a copy of a draft and an import of a file before
+     * {@link #insertContent} or {@link #replaceContent}: they stay unconfirmed in the new draft, so no copy or file
+     * makes them confirmed. None put, none.
+     */
+    public static final String UNCONFIRMED = "qb.unconfirmedQuestions";
+
+    /** The AI's mark for one of the content's questions, as {@link #UNCONFIRMED} gives it. */
+    private static Map<String, Object> unconfirmedMark(ProcessContext ctx, QuizSnapshot.Question question) {
+        if (ctx.contains(UNCONFIRMED) && ((java.util.Set<?>) ctx.get(UNCONFIRMED)).contains(question.no())) {
+            return Map.of("aiUnconfirmed", true);
+        }
+        return Map.of();
     }
 
     /**

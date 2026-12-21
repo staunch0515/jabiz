@@ -147,6 +147,25 @@ class QuestionGroupsIT extends PlayItSupport {
             .containsExactly(plain, unmarked);
     }
 
+    /** QB0 (quiz file version 5): an imported file brings its groups, each question's and the AI's marks. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void anImportedFileKeepsItsGroupsAndTheAisMarks() {
+        String token = sponsorToken(newSponsor("s-groups-file"));
+        String teas = "0b4a6c1e-3f2d-4a5b-8c7d-9e0f1a2b3c4d";
+        Map<String, Object> document = PackageFixtures.bank("Grouped bank", 3, 2, 7L);
+        document.put("formatVersion", 5);
+        document.put("groups", List.of(body("id", teas, "name", "Teas")));
+        List<Map<String, Object>> questions = (List<Map<String, Object>>) document.get("questions");
+        questions.get(0).put("group", teas);
+        questions.get(2).put("aiUnconfirmed", true);
+        String quizId = (String) run("QB_QUIZ_IMPORT", token, body("document", document)).get("quizId");
+        assertThat(groups(token, quizId)).extracting(row -> row.get("groupId"), row -> row.get("name"))
+            .startsWith(org.assertj.core.groups.Tuple.tuple(teas, "Teas"));
+        assertThat(bank(token, quizId, Map.of("groupId", teas))).hasSize(1);
+        assertThat(bank(token, quizId, Map.of("aiUnconfirmed", true))).hasSize(1);
+    }
+
     /** Rule 2: groups are kept with the version; a version without groups is the text it was before QB. */
     @Test
     void aVersionKeepsTheGroupsAndAPublicationDrawsEachGroupsCountFromIt() {

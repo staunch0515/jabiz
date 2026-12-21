@@ -125,6 +125,8 @@ export interface Quiz {
   /** F-S9: its topics: codes of the word list, and custom words (for search only). */
   topics?: string[]
   customTopics?: string[]
+  /** QB0: the groups of its questions in their order (none read from an older server). */
+  questionGroups?: { id: string; name: string }[]
 }
 
 export interface Option {
@@ -413,7 +415,11 @@ export interface Snapshot {
     difficulty?: Difficulty
     /** Q119b: only a question with an explanation. */
     explanation?: string
+    /** QB0: only a question in a group: the group's id. */
+    group?: string
   }[]
+  /** QB0: only a quiz with groups lists them, in their order. */
+  groups?: { id: string; name: string }[]
   /** F-S7: only a quiz whose questions keep their order says so; without it they are shuffled. */
   questionOrder?: 'fixed'
 }
@@ -485,6 +491,20 @@ export function toQuiz(row: Row): Quiz {
     translationLanguages: languagesOf(row.translationLanguages),
     topics: codesOf(row.topics),
     customTopics: customOf(row.customTopics),
+    questionGroups: groupsOf(row.questionGroups),
+  }
+}
+
+/** QB0: the quiz's groups as stored (a JSON list of id and name); none when absent or unreadable. */
+function groupsOf(value: unknown): { id: string; name: string }[] {
+  if (value == null || value === '') return []
+  try {
+    const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((g): g is { id: unknown; name: unknown } => typeof g === 'object' && g !== null)
+      .map((g) => ({ id: String(g.id), name: String(g.name) }))
+  } catch {
+    return []
   }
 }
 
@@ -524,6 +544,8 @@ export function assembleDraft(quiz: Row, questions: Row[], options: Row[], mater
       selection: selectionOf(q.selection),
       difficulty: difficultyOf(q.difficulty),
       explanation: str(q.explanation),
+      groupId: str(q.groupId),
+      aiUnconfirmed: bool(q.aiUnconfirmed),
     })),
     materials: [...materials].filter((m) => m.variantOf == null).sort(bySeq).map(toMaterial),
     variants: materials.filter((m) => m.variantOf != null).map(toMaterial),
