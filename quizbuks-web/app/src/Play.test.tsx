@@ -3372,8 +3372,14 @@ describe("the start page as board ② draws it (Q121b)", () => {
     }
     expect(within(screen.getByTestId('detail-action')).getByTestId('detail-start')).toHaveTextContent('Start the challenge')
     expect(screen.queryByTestId('detail-start-bar')).toBeNull()
-    // No header of the frame's: the page has its own row at the top (and back is the gesture).
+    // No header of the frame's: the page has its own row at the top; ⑦e2 (decision 2): ← first in the Sponsor's row,
+    // before the picture, outside the link to the Sponsor's page.
     expect(screen.queryByTestId('header-back')).toBeNull()
+    const row = screen.getByTestId('detail-author-row')
+    const back = within(row).getByTestId('detail-back')
+    expect(row.firstElementChild).toBe(back)
+    expect(back).toHaveAccessibleName('Back')
+    expect(screen.getByTestId('detail-author')).not.toContainElement(back)
     expect(await screen.findByTestId('detail-contest-rules')).toBeInTheDocument()
     expect(await screen.findByTestId('referral-offer')).toBeInTheDocument()
     await expectAccessible()

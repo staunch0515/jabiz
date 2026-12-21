@@ -2,7 +2,7 @@ import { i18n, useAuth } from '@jabiz/client'
 import { Button, cn, notify, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Award, ChevronRight, Share } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '../avatar/Avatar'
 import { appUrl, readHeldAchievements, takerPagePath, type HeldAchievement } from '../certificates/api'
@@ -11,7 +11,9 @@ import { ACHIEVEMENTS_QUERY } from '../certificates/CertificatesPart'
 import { FINISHED_PATH, SEARCH_PATH } from '../frame/areas'
 import { Bone, Loading } from '../frame/Placeholder'
 import { dayText } from '../frame/days'
-import { TopBar } from '../frame/Header'
+import { BackButton } from '../frame/BackButton'
+import { useClaimHead } from '../frame/Header'
+import { XSPEC } from '../frame/xspec'
 import '../frame/messages'
 import { MAPS_PATH, mapPath } from '../maps/paths'
 import { APP } from '../messages'
@@ -404,11 +406,66 @@ function Recent() {
   )
 }
 
+/** Board ⑦e2a (v292): the cover's height; it reaches the top of the screen, no bar above it. */
+const COVER = 'h-[150px]'
+const COVER_PX = 150
+
+/** Whether the cover has gone under the top bar's place (⑦e2a): from then on the thin bar shows. */
+export function coverScrolledAway(scrollY: number): boolean {
+  return scrollY >= COVER_PX - XSPEC.headerHeight
+}
+
+function useCoverScrolledAway(): boolean {
+  const [away, setAway] = useState(() => coverScrolledAway(window.scrollY))
+  useEffect(() => {
+    const update = () => setAway(coverScrolledAway(window.scrollY))
+    window.addEventListener('scroll', update, { passive: true })
+    update()
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+  return away
+}
+
+/**
+ * Board ⑦e2a (v292): the profile has no top bar. ← floats over the cover's top left, in the avatar's slot of every
+ * other page (a dark see-through circle, a white arrow); once the cover is scrolled away a thin bar of the bar's height
+ * fades in over the page (the name and "Answered N"), never pushing it, and ← stays where it is, its circle fading
+ * out. Both sit in a sticky box of no height, so nothing under them moves, loading or not, scrolled or not.
+ */
+function ProfileTop({ name, answered }: { name?: string; answered?: number }) {
+  const { t } = useTranslation(APP)
+  useClaimHead()
+  const away = useCoverScrolledAway()
+  return (
+    <div className="sticky top-0 z-20 -mx-4 -mt-4 h-0" data-testid="profile-top">
+      <h1 id="page-title" data-slot="page-title" tabIndex={-1} className="sr-only">{t('frame.drawer.items.home')}</h1>
+      <div aria-hidden data-testid="profile-scrolled-bar" data-shown={away}
+        className={cn('bg-background border-border absolute inset-x-0 top-0 flex h-(--x-header) flex-col items-center justify-center border-b',
+          'transition-opacity duration-200 motion-reduce:transition-none', away ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+        <span className="max-w-[calc(100%-7rem)] truncate text-[17px] leading-tight font-extrabold" data-testid="profile-bar-name">{name}</span>
+        {answered !== undefined && (
+          <span className="text-muted-foreground text-xs leading-4" data-testid="profile-bar-answered">
+            {t('profile.numbers.answered')} {answered}
+          </span>
+        )}
+      </div>
+      <div className="absolute top-[calc((var(--x-header)-var(--x-avatar))/2)] left-(--x-side)">
+        <BackButton floating={!away} />
+      </div>
+    </div>
+  )
+}
+
+/** The cover at the very top (⑦e2a), under ←. */
+function Cover() {
+  return <div aria-hidden className={cn('from-primary/20 to-accent -mx-4 bg-gradient-to-br', COVER)} data-testid="profile-banner" />
+}
+
 /** The page's shape in grey while the first reads come (⑦d): banner, name, numbers, the 12 weeks, rows. */
 function ProfileLoading() {
   return (
     <Loading data-testid="profile-loading" className="-mx-4">
-      <Bone.Media className="aspect-auto h-[120px] rounded-none" />
+      <Bone.Media className={cn('aspect-auto rounded-none', COVER)} />
       {/* The picture over the banner's edge, as the page draws it. */}
       <div className="-mt-11 px-4"><Bone.Circle className="border-background size-[88px] border-4" /></div>
       <div className="flex flex-col gap-3 px-4 pt-3">
@@ -438,21 +495,23 @@ export function ProfilePage() {
   const activity = useQuery({ queryKey: [...ACTIVITY_QUERY, at], queryFn: () => readActivity(at) })
   const maps = useQuery({ queryKey: MY_MAPS_QUERY, queryFn: readMyMaps })
   const held = useQuery({ queryKey: HELD_ACHIEVEMENTS_QUERY, queryFn: readHeldAchievements })
-  // The top bar stands from the first frame on: loading or failing, the page does not jump when the rest comes.
-  const bar = <TopBar title={t('frame.drawer.items.home')} />
-  if (profile.isPending || activity.isPending || maps.isPending || held.isPending) return <>{bar}<ProfileLoading /></>
+  // ← and the cover stand from the first frame on: loading or failing, the page does not jump when the rest comes.
+  const name = profile.data?.displayName || displayName || ''
+  if (profile.isPending || activity.isPending || maps.isPending || held.isPending) {
+    return <section className="flex flex-col" aria-labelledby="page-title"><ProfileTop name={name} /><ProfileLoading /></section>
+  }
   if (activity.isError || profile.isError) {
     const failed = activity.isError ? activity : profile
     return (
-      <>
-        {bar}
+      <section className="flex flex-col" aria-labelledby="page-title">
+        <ProfileTop name={name} />
+        <Cover />
         <PageState kind="error" description={problemText(failed.error)} data-testid="profile-error"
           action={<Button variant="outline" onClick={() => void failed.refetch()}>{tQb('retry')}</Button>} />
-      </>
+      </section>
     )
   }
   const data = activity.data
-  const name = profile.data?.displayName || displayName || ''
   const meta = [placeText(profile.data?.city, profile.data?.countryCode),
     joinedText(profile.data?.createdAt) && t('profile.joined', { date: joinedText(profile.data?.createdAt) }),
     data.streak > 0 ? t('profile.streak', { count: data.streak }) : null].filter(Boolean).join(' · ')
@@ -463,9 +522,9 @@ export function ProfilePage() {
   const noAchievements = held.isSuccess && achievements.length === 0
   return (
     <section className="flex flex-col" aria-labelledby="page-title" data-testid="profile">
-      {/* Board ⑦e (v289): the one top bar, 「主页」 in the middle; the banner and the picture under it. */}
-      {bar}
-      <div aria-hidden className="from-primary/20 to-accent -mx-4 h-[120px] bg-gradient-to-br" data-testid="profile-banner" />
+      {/* Board ⑦e2a (v292): no top bar; the cover at the top with ← over it, the one picture under it. */}
+      <ProfileTop name={name} answered={data.answered} />
+      <Cover />
       <div className="-mt-11 flex items-end gap-2">
         <Avatar data-testid="profile-avatar" className="border-background size-[88px] border-4 text-[34px]" />
         <span className="flex-1" />

@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
 import { FrameLink } from '../frame/FrameLink'
+import { BackButton } from '../frame/BackButton'
 import { useClaimHead } from '../frame/Header'
 import { CertificateIcon } from '../frame/icons'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
@@ -50,17 +51,29 @@ const text = (value: I18nText | null, language: string) => (value ? pickText(val
  */
 export function CertificateDetailPage({ certificateId }: { certificateId: string }) {
   useClaimHead()
+  return (
+    <div className="relative flex flex-1 flex-col" data-testid="certificate-detail-page">
+      {/* Board ⑦e2 (v292): ← in the avatar's slot, over the page's top (no bar of its own), loading or not. */}
+      <span className="absolute top-[calc((var(--x-header)-var(--x-avatar))/2-1rem)] left-[calc(var(--x-side)-1rem)] z-10">
+        <BackButton />
+      </span>
+      <CertificateDetailBody certificateId={certificateId} />
+    </div>
+  )
+}
+
+function CertificateDetailBody({ certificateId }: { certificateId: string }) {
   const { t, i18n } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const held = useQuery({ queryKey: [...ACHIEVEMENTS_QUERY, 'held'], queryFn: readHeldAchievements })
   const certificates = useQuery({ queryKey: CERTIFICATIONS_QUERY,
     queryFn: () => readCertificates(TAKER_CERTIFICATES) })
   if (held.isPending || certificates.isPending) {
-    return <Loading className="px-4 pt-6" data-testid="certificate-detail-loading"><RowPlaceholder count={4} /></Loading>
+    return <Loading className="px-4 pt-14" data-testid="certificate-detail-loading"><RowPlaceholder count={4} /></Loading>
   }
   if (held.isError || certificates.isError) {
     return (
-      <div className="flex items-center gap-3 px-1 py-3" role="alert" data-testid="certificate-detail-failed">
+      <div className="mt-10 flex items-center gap-3 px-1 py-3" role="alert" data-testid="certificate-detail-failed">
         <span className="text-muted-foreground min-w-0 flex-1 text-[14px]">
           {t('certificates.failed')} {problemText(held.error ?? certificates.error)}</span>
         <Button variant="outline" size="sm" className="rounded-full"

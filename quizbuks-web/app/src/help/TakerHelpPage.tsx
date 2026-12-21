@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../frame/EmptyState'
 import { FrameLink } from '../frame/FrameLink'
+import { BackButton } from '../frame/BackButton'
 import { useClaimHead } from '../frame/Header'
 import { TitleLead } from '../frame/PageLead'
 import { Bone, Loading } from '../frame/Placeholder'
@@ -242,8 +243,12 @@ export function FaqAnswerPage({ faqId }: { faqId: string }) {
   const answer = pickText(entry.answer, language)
   return (
     <article className="flex flex-col gap-3" aria-labelledby="faq-title" data-testid="faq-page">
-      <h1 id="faq-title" data-slot="page-title" tabIndex={-1} lang={question.lang}
-        className="pt-1 text-[22px] leading-7 font-extrabold outline-none">{question.text}</h1>
+      {/* Board ⑦e2 (v292): ← at the left of the first row, centred on the title's first line. */}
+      <div className="flex items-start gap-2 pt-1">
+        <span className="flex h-7 shrink-0 items-center"><BackButton /></span>
+        <h1 id="faq-title" data-slot="page-title" tabIndex={-1} lang={question.lang}
+          className="min-w-0 flex-1 text-[22px] leading-7 font-extrabold outline-none">{question.text}</h1>
+      </div>
       <div className="text-[15px] leading-6" data-testid="faq-answer">
         <MarkdownView text={answer.text} lang={answer.lang} />
       </div>

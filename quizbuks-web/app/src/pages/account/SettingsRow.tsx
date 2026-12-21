@@ -161,14 +161,13 @@ export function ChoiceRows<T extends string>({ label, options, chosen, onChoose,
 }
 
 /**
- * ㉖+'s first block, the account: the avatar (52 px), the name (18 px, bold) and the address under it (13 px grey), the
- * arrow; the whole block leads to the profile (㉗).
+ * ㉖+'s first block, the account: the name (18 px, bold) and the address under it (13 px grey), the arrow; the whole
+ * block leads to the profile (㉗). Board ⑦e2b (v292): no picture, the page has none (the top bar has ← since).
  */
-export function AccountBlock({ to, avatar, name, email }: { to: string; avatar: ReactNode; name: string; email?: string }) {
+export function AccountBlock({ to, name, email }: { to: string; name: string; email?: string }) {
   return (
     <Link to={to} data-testid="settings-account"
-      className="hover:bg-accent/60 -mx-4 flex min-h-[76px] items-center gap-3.5 px-4 pb-1.5">
-      {avatar}
+      className="hover:bg-accent/60 -mx-4 flex min-h-[68px] items-center gap-3 px-4 pb-1.5">
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="truncate text-lg leading-snug font-bold" data-testid="account-name">{name}</span>
         {email && <span className="text-muted-foreground truncate text-[13px]" data-testid="account-who">{email}</span>}

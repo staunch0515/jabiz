@@ -100,9 +100,9 @@ describe('the review outcome', () => {
 describe('③c Review: every question', () => {
   it('has the first row, the title and the score, the tabs and the counts', async () => {
     const { container } = draw(attempt(PASSED_CHOICES))
-    // No ‹ in the first row (the requester's decision of 12-03, prototype v209).
-    expect(screen.queryByTestId('review-back')).toBeNull()
-    expect(within(screen.getByTestId('review-head')).queryAllByRole('button')).toHaveLength(0)
+    // Board ⑦e2 (v292, decision 2): ← at the left of the Sponsor's row, its only button.
+    expect(within(screen.getByTestId('review-head')).getAllByRole('button').map((b) => b.getAttribute('aria-label')))
+      .toEqual(['返回'])
     expect(screen.getByTestId('review-sponsor-name')).toHaveTextContent(SPONSOR)
     expect(screen.getByTestId('review-quiz-name')).toHaveTextContent('一片叶子背后的山')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('答案解析')

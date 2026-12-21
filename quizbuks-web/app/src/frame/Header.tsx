@@ -18,6 +18,9 @@ import { QB } from '../qb/messages'
 import { useSponsorFigures } from '../mysponsor/api'
 import { ACCOUNT_PATH } from '../pages/accountPaths'
 import { Avatar } from '../avatar/Avatar'
+import { useLocation } from '../qb/router'
+import { topLeftOf } from './areas'
+import { BackButton } from './BackButton'
 import { useDrawer } from './Drawer'
 import { FrameLink } from './FrameLink'
 import { nextScrollChrome, SHOWN } from './scrollChrome'
@@ -261,13 +264,17 @@ export function HomeHead({ avatar = true, markOnWide = false, title, id, actions
   /** False for the frame's own head (it stands back for a page's). */
   claim?: boolean
 }) {
-  const props = { avatar, markOnWide, title, id, actions, tabs, bleed }
+  // Board ⑦e2 (v292): the avatar only on the four pages of the bottom menu; ← in its slot on any other (the prizes).
+  const { path, search } = useLocation()
+  const lead: Lead = avatar ? topLeftOf(path, search) : 'none'
+  const props = { lead, markOnWide, title, id, actions, tabs, bleed }
   return claim ? <ClaimedHomeHead {...props} /> : <HomeHeadBand {...props} testId="header" />
 }
 
 /**
  * Board ⑦e (v289): the top bar of a page that is not an area's but has the same bar (Kudos, skills, achievements,
- * settings, the profile, the result): the avatar, the page's name in the middle, at most two buttons at the right.
+ * settings, the result): since ⑦e2 (v292) ← where the avatar was, the page's name in the middle, at most two buttons
+ * at the right. ← goes back in the history, home when the page was opened first.
  */
 export function TopBar({ title, id = 'page-title', actions, tabs }: {
   title: string
@@ -275,7 +282,7 @@ export function TopBar({ title, id = 'page-title', actions, tabs }: {
   actions?: ReactNode
   tabs?: ReactNode
 }) {
-  return <ClaimedHomeHead avatar markOnWide={false} title={title} id={id} actions={actions} tabs={tabs} bleed />
+  return <ClaimedHomeHead lead="back" markOnWide={false} title={title} id={id} actions={actions} tabs={tabs} bleed />
 }
 
 function ClaimedHomeHead(props: Omit<Parameters<typeof HomeHeadBand>[0], 'testId'>) {
@@ -283,8 +290,11 @@ function ClaimedHomeHead(props: Omit<Parameters<typeof HomeHeadBand>[0], 'testId
   return <HomeHeadBand {...props} testId="area-header" />
 }
 
-function HomeHeadBand({ avatar, markOnWide, title, id, actions, tabs, bleed, testId }: {
-  avatar: boolean
+/** What a top bar has at its left (⑦e2): the avatar, ← in its slot, or nothing (the welcome step). */
+type Lead = 'avatar' | 'back' | 'none'
+
+function HomeHeadBand({ lead, markOnWide, title, id, actions, tabs, bleed, testId }: {
+  lead: Lead
   markOnWide: boolean
   title?: string
   id?: string
@@ -298,7 +308,8 @@ function HomeHeadBand({ avatar, markOnWide, title, id, actions, tabs, bleed, tes
     <StickyHead tabs={tabs} bleed={bleed} testId={testId}>
       <div className="relative flex w-full items-center gap-1 pr-(--x-back-inset) pl-(--x-side)"
         data-head={title ? 'top-home' : 'home'}>
-        {avatar && <TakerAvatar />}
+        {lead === 'avatar' && <TakerAvatar />}
+        {lead === 'back' && <BackButton />}
         {/* Board ⑦e (v289): one top bar for every first-level page. The middle has the page's name, 18 px bold, the
             same words as the menu's; only the home has the mark and the product's name (2026-11-29, BRAND.names). */}
         {title ? (
@@ -359,7 +370,7 @@ function SubHeadBand({ title, id, note, back, actions, tabs, bleed, testId }: {
   const button = 'size-(--x-back) shrink-0 rounded-full'
   return (
     <StickyHead tabs={tabs} bleed={bleed} testId={testId}>
-      <div className="flex w-full items-center gap-[calc(var(--x-title-inset)-var(--x-back-inset)-var(--x-back))] pr-(--x-side) pl-(--x-back-inset)"
+      <div className="flex w-full items-center gap-[calc(var(--x-title-inset)-var(--x-side)-var(--x-back))] px-(--x-side)"
         data-head="sub">
         {'to' in back ? (
           <Button asChild variant="ghost" size="icon" className={button}>
