@@ -309,6 +309,9 @@ function HomeHeadBand({ lead, markOnWide, title, id, actions, tabs, bleed, testI
       <div className="relative flex w-full items-center gap-1 pr-(--x-back-inset) pl-(--x-side)"
         data-head={title ? 'top-home' : 'home'}>
         {lead === 'avatar' && <TakerAvatar />}
+        {/* ⑦e2 (decision 3): a wide screen has no avatar (the left column has the account) but ← on the pages of the
+            menu; a bar with a title keeps the slot either way, so its title never moves between 已答 and 奖品. */}
+        {lead === 'avatar' && title && <span aria-hidden data-testid="head-slot" className="hidden size-(--x-avatar) shrink-0 md:block" />}
         {lead === 'back' && <BackButton />}
         {/* Board ⑦e (v289): one top bar for every first-level page. The middle has the page's name, 18 px bold, the
             same words as the menu's; only the home has the mark and the product's name (2026-11-29, BRAND.names). */}

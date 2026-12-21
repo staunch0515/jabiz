@@ -54,6 +54,7 @@ test('⑦e2 the avatar on the bottom pages, ← in its slot on the others; the p
   expect((await boxOf(page.getByTestId('area-header').locator(':scope > div').first())).height, 'no row added')
     .toBeCloseTo(53, 0)
   await page.waitForLoadState('networkidle')
+  await page.mouse.move(200, 600)
   await boardShot(page, '⑦e2c WalletBack', 'WalletBack-390.png')
   await back.click()
   await expect(page).toHaveURL(/\/taker\/history$/)
@@ -73,6 +74,7 @@ test('⑦e2 the avatar on the bottom pages, ← in its slot on the others; the p
   await expect(account.locator('[data-avatar], img')).toHaveCount(0)
   expect((await boxOf(account)).height).toBeCloseTo(68, 0)
   await page.waitForLoadState('networkidle')
+  await page.mouse.move(200, 600)
   await boardShot(page, '⑦e2b SettingsBack', 'SettingsBack-390.png')
 
   // ⑦e2a: the profile, no bar; the cover at the top, ← over it in the same slot, the one picture under the cover.
@@ -91,9 +93,12 @@ test('⑦e2 the avatar on the bottom pages, ← in its slot on the others; the p
   const bar = page.getByTestId('profile-scrolled-bar')
   await expect(bar).toHaveCSS('opacity', '0')
   await page.waitForLoadState('networkidle')
+  await page.mouse.move(200, 600)
   await boardShot(page, '⑦e2a ProfileBack', 'ProfileBack-390.png')
 
-  // Scrolled: the thin bar fades in over the page and pushes nothing; ← stays, its circle gone.
+  // Scrolled: the thin bar fades in over the page and pushes nothing; ← stays, its circle gone. A shorter screen, so
+  // that a new taker's short profile scrolls past its cover.
+  await page.setViewportSize({ width: 390, height: 520 })
   const before = await documentY(page, 'profile-name')
   await page.evaluate(() => window.scrollTo(0, 170))
   await expect(bar).toHaveAttribute('data-shown', 'true')
@@ -107,8 +112,10 @@ test('⑦e2 the avatar on the bottom pages, ← in its slot on the others; the p
   const still = await boxOf(floating)
   expect(still.x).toBeCloseTo(over.x, 0)
   expect(still.y).toBeCloseTo(over.y, 0)
+  await page.mouse.move(200, 600)
   await boardShot(page, '⑦e2a ProfileBackScrolled', 'ProfileBackScrolled-390.png')
   await page.evaluate(() => window.scrollTo(0, 0))
+  await page.setViewportSize({ width: 390, height: 844 })
   await expect(bar).toHaveAttribute('data-shown', 'false')
   await expect(floating).toHaveAttribute('data-floating', 'true')
 
@@ -120,7 +127,8 @@ test('⑦e2 the avatar on the bottom pages, ← in its slot on the others; the p
     await expect(page.getByTestId('head-back')).toBeVisible()
     await expect(page.getByTestId('head-avatar')).toHaveCount(0)
     await page.waitForLoadState('networkidle')
-    await boardShot(page, `⑦e2 ${path} at 1280`, file)
+    await page.mouse.move(200, 600)
+  await boardShot(page, `⑦e2 ${path} at 1280`, file)
   }
   await page.goto('/taker/history')
   await expect(page.getByTestId('area-header')).toBeVisible()

@@ -498,17 +498,17 @@ export function ProfilePage() {
   // ← and the cover stand from the first frame on: loading or failing, the page does not jump when the rest comes.
   const name = profile.data?.displayName || displayName || ''
   if (profile.isPending || activity.isPending || maps.isPending || held.isPending) {
-    return <section className="flex flex-col" aria-labelledby="page-title"><ProfileTop name={name} /><ProfileLoading /></section>
+    return <><ProfileTop name={name} /><ProfileLoading /></>
   }
   if (activity.isError || profile.isError) {
     const failed = activity.isError ? activity : profile
     return (
-      <section className="flex flex-col" aria-labelledby="page-title">
+      <>
         <ProfileTop name={name} />
         <Cover />
         <PageState kind="error" description={problemText(failed.error)} data-testid="profile-error"
           action={<Button variant="outline" onClick={() => void failed.refetch()}>{tQb('retry')}</Button>} />
-      </section>
+      </>
     )
   }
   const data = activity.data

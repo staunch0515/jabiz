@@ -112,7 +112,7 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
             // The answered list's search button keeps its place on the prizes' tab, which has no search.
             '[data-testid=history-tools], [data-testid=history-tools-slot]': 'history-tools',
             // ⑦e2 (decision 4): the prizes' tab has ← where answered has the avatar, the same 36 px slot.
-            '[data-testid=head-avatar], [data-testid=head-back]': 'top-left' },
+            '[data-testid=head-avatar], [data-testid=head-back], [data-testid=head-slot]': 'top-left' },
             // What is under the tabs is the tab's own content (its list and the list's foot, 「加载更多」); the head
             // and the tabs stay. The messages' "···" is the same on every tab (its menu has the filter where there is one).
             changing: ['main > [data-testid] > [data-testid=area-header] ~ *',

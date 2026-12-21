@@ -409,7 +409,10 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   const detail = async (testId: string) => (await page.getByTestId(testId).boundingBox())!
   const authorAvatar = (await page.getByTestId('detail-author').locator(':scope > *').first().boundingBox())!
   expect(authorAvatar.width, 'the author\'s picture is 40 px').toBeCloseTo(40, 0)
-  expect(authorAvatar.x, '16 px from the side').toBeCloseTo(16, 0)
+  // ⑦e2 (decision 2): ← first in the row, 16 px from the side; the picture 8 px after it.
+  const detailBack = (await page.getByTestId('detail-back').boundingBox())!
+  expect(detailBack.x, '← 16 px from the side').toBeCloseTo(16, 0)
+  expect(authorAvatar.x, 'the picture after ←').toBeCloseTo(detailBack.x + detailBack.width + 8, 0)
   // Q121b (board ②): the quiz's name 21 px bold.
   expect(await style(page, '[data-testid="detail-name"]', 'font-size')).toBe('21px')
   expect(await style(page, '[data-testid="detail-name"]', 'font-weight')).toBe('700')
