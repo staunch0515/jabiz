@@ -82,7 +82,7 @@ test('boards ㊹ ㊹b–㊹f at 390 px (Q123a)', async ({ page, request }) => {
 
   // ㊹: right after the welcome step.
   await page.goto('/taker/become-scholar')
-  await expect(page.getByTestId('scholar-intro-video')).toBeVisible()
+  await expect(page.getByTestId('scholar-intro-quiz')).toBeVisible()
   await expect(page.getByTestId('bottom-menu')).toHaveCount(0)
   await boardShot(page, '㊹ ScholarIntro', 'ScholarIntro-390.png', { fullPage: true })
   await setDark(page, true)

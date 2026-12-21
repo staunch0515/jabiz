@@ -1,7 +1,7 @@
 import { ApiError } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import i18next from 'i18next'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,7 @@ import { MY_SPONSOR_QUERY } from '../mysponsor/api'
 import type { PublicationView } from '../qb/play'
 import type { Graph, GraphNode } from '../qb/tree/states'
 import { PLATFORM_GATES_QUERY, welcomeNext, type GateKey, type PlatformGate } from './api'
-import { conditionLines, litWhen, questionsAnswered, summaryOf, wholeMinutes } from './model'
+import { conditionLines, litWhen, questionsAnswered, rightToPass, summaryOf, wholeMinutes } from './model'
 import { BecomeScholarFirst, FeedScholarNotice, notScholar } from './scholar'
 import { ScholarIntro } from './ScholarIntro'
 import { HeadsProvider, useNavHidden, usePageHasOwnHead } from '../frame/Header'
@@ -22,8 +22,10 @@ import { HeadsProvider, useNavHidden, usePageHasOwnHead } from '../frame/Header'
 
 const readPublication = vi.hoisted(() => vi.fn())
 const readMap = vi.hoisted(() => vi.fn())
+const startAttempt = vi.hoisted(() => vi.fn())
 const joinEntry = vi.hoisted(() => vi.fn())
-vi.mock('../qb/play', async (original) => ({ ...(await original<typeof import('../qb/play')>()), readPublication }))
+vi.mock('../qb/play', async (original) => ({ ...(await original<typeof import('../qb/play')>()), readPublication,
+  startAttempt }))
 vi.mock('../qb/tree/api', async (original) => ({ ...(await original<typeof import('../qb/tree/api')>()), readMap }))
 vi.mock('../qb/region', () => ({ useMainlandChina: () => ({ mainlandChina: false, pending: false }) }))
 vi.mock('@jabiz/client', async (original) => ({ ...(await original<typeof import('@jabiz/client')>()), joinEntry }))
@@ -51,17 +53,6 @@ function platformMap(lit = false): Graph {
   } as unknown as GraphNode
   return { treeId: 'platform', kind: 'KNOWLEDGE', ownerKind: 'PLATFORM', ownerId: null, name: { zh: '好好学习吧的技能图' },
     description: null, nodes: [node] } as unknown as Graph
-}
-
-/** ㊹: the platform map's first node 成为学者 and the four after it, which name it (all locked for a newcomer). */
-function scholarMap(after = ['怎么答题', '学分与奖励', '安全领奖', '账号与隐私']): Graph {
-  const first = { nodeId: 'scholar', name: { zh: '成为学者' }, description: null, seq: 0, lit: false, unmet: [],
-    gates: ['scholar'], achievements: [], achievementId: 'c', condition: { passed: true }, refs: [] }
-  const next = after.map((name, i) => ({ nodeId: `n${i}`, name: { zh: name }, description: null, seq: i + 1, lit: false,
-    unmet: [], gates: [], achievements: [], condition: { op: 'ALL', items: [{ node: 'scholar' }, { passed: true }] },
-    refs: [] }))
-  return { treeId: 'platform', kind: 'KNOWLEDGE', ownerKind: 'PLATFORM', ownerId: null, name: { zh: '好好学习吧的技能图' },
-    description: null, nodes: [first, ...next] } as unknown as Graph
 }
 
 /** The frame's two questions, as the frame asks them: does the page draw its own head, does it hide the navigation. */
@@ -129,56 +120,130 @@ describe('㊹ 先成为学者', () => {
     expect(welcomeNext(null, null)).toBe('/')
   })
 
-  it('says what it takes, the small map, the quiz as a row, then "开始挑战" and "先看看"', async () => {
-    readMap.mockResolvedValue(scholarMap())
+  /** ㊹2's quiz: the official one, 6 questions of 10 points, 60 to pass, its video a file (the first launch's). */
+  const official = (over: Partial<PublicationView> = {}) => ({ ...quiz('p-scholar', '怎样成为学者', 55),
+    questionCount: 6, fullScore: 60, passScore: 40, materials: [], video: 'https://videos.example.com/official/a.mp4',
+    videoShared: true, ...over }) as PublicationView
+  const asOfficial = (over: Partial<PublicationView> = {}) => readPublication.mockImplementation(
+    ({ publicationId }: { publicationId: string }) => Promise.resolve(publicationId === 'p-scholar' ? official(over)
+      : quiz(publicationId, '怎样成为发起方', 200)))
+
+  it('㊹2: the title, one sentence, the video\'s still, the quiz\'s block and the fixed 「开始挑战」, in this order', async () => {
+    asOfficial()
     const { container } = draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('先成为学者')
-    // v277 ㊹: the first row is the quiz's Sponsor, the official one as any other: round picture and company.
-    const publisher = await screen.findByTestId('scholar-intro-publisher')
-    expect(publisher).toHaveTextContent(/好好学习吧平台官方$/)
-    expect(within(publisher).getByTestId('sponsor-initial')).toHaveClass('rounded-full')
-    expect(within(publisher).queryByTestId('brand-mark')).toBeNull()
     expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
-      '看一段 2 分钟的视频，答 5 道题。合格以后你就是正式学者：可以答发起方的知识问答、领奖、记学分，点亮技能、得到成就。')
-    // The board's small map: 成为学者 (can be challenged, the gold ring of its achievement) and the four after it, locked.
-    const map = await screen.findByTestId('scholar-intro-map')
-    expect(map).toHaveAttribute('aria-label', '好好学习吧的技能图：第一个点是成为学者，后面4个点都锁着')
-    expect(map.querySelectorAll('[data-glyph="CAN_ANSWER"]')).toHaveLength(1)
-    expect(map.querySelectorAll('[data-glyph="LOCKED"]')).toHaveLength(4)
-    expect(map.querySelector('[data-testid="glyph-gold"]')).not.toBeNull()
-    expect(map).toHaveTextContent('成为学者')
-    expect(map).toHaveTextContent('点亮后，后面的点才打开')
-    expect(screen.queryByTestId('scholar-intro-node')).toBeNull()
-    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('成为学者')
-    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('2:10')
-    expect(screen.getByTestId('scholar-intro-video')).toHaveTextContent('好好学习吧平台官方 · 5 题')
-    expect(within(screen.getByTestId('scholar-intro-video')).getByTestId('row-more')).toBeInTheDocument()
-    expect(screen.getByTestId('scholar-intro-guest')).toHaveTextContent('还没成为学者也可以先看看')
-    expect(screen.getByTestId('scholar-intro-start')).toHaveTextContent('开始挑战')
-    expect(screen.getByTestId('scholar-intro-start')).toHaveAttribute('href', '/p/p-scholar')
-    expect(screen.getByTestId('scholar-intro-later')).toHaveTextContent('先看看')
-    expect(screen.getByTestId('scholar-intro-later')).toHaveAttribute('href', '/')
-    expect(document.body).not.toHaveTextContent(/重答|‹/)
+      /^答完 6 道题，合格就能开始挑战发起方的知识问答。$/)
+    const video = screen.getByTestId('scholar-intro-video')
+    expect(video).toHaveClass('aspect-video')
+    // The video's own first frame (a file: the `<video>` itself, not played), with the play circle over it.
+    const still = within(video).getByTestId('scholar-intro-still')
+    expect(still.tagName).toBe('VIDEO')
+    expect(still).toHaveAttribute('src', 'https://videos.example.com/official/a.mp4#t=0.1')
+    expect(still).toHaveAttribute('preload', 'metadata')
+    expect(within(video).getByTestId('scholar-intro-play')).toHaveAccessibleName('播放视频：怎样成为学者')
+    const block = screen.getByTestId('scholar-intro-quiz')
+    expect(block).toHaveAttribute('href', '/p/p-scholar')
+    expect(block).toHaveAccessibleName('怎样成为学者：看规则')
+    expect(within(block).getByTestId('scholar-intro-quiz-name')).toHaveTextContent('怎样成为学者')
+    const publisher = within(block).getByTestId('scholar-intro-publisher')
+    expect(within(publisher).getByText('好好学习吧平台官方')).toBeInTheDocument()
+    expect(within(publisher).getByTestId('sponsor-initial')).toHaveClass('rounded-full', 'size-6')
+    expect(within(block).getByTestId('scholar-intro-facts')).toHaveTextContent(/^6 题 · 答对 4 题合格$/)
+    const startButton = screen.getByTestId('scholar-intro-start')
+    expect(startButton.tagName).toBe('BUTTON')
+    expect(startButton).toHaveTextContent(/^开始挑战$/)
+    expect(screen.getByTestId('scholar-intro-bar')).toHaveClass('sticky', 'bottom-0')
+    // The order the board draws them in.
+    const order = ['scholar-intro-text', 'scholar-intro-video', 'scholar-intro-quiz', 'scholar-intro-start']
+      .map((id) => screen.getByTestId(id))
+    order.slice(1).forEach((node, i) => expect(order[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy())
+    // What ㊹ had and ㊹2 took away: no map, no benefits paragraph, no thumbnail row, no 「先看看」, no time, no ‹.
+    for (const id of ['scholar-intro-map', 'scholar-intro-guest', 'scholar-intro-later']) {
+      expect(screen.queryByTestId(id)).toBeNull()
+    }
+    expect(document.body).not.toHaveTextContent(/先看看|领奖|技能|成就|分钟|‹/)
     await expectAccessible(container)
   })
 
+  it('㊹2 in Japanese and English: the boards\' words', async () => {
+    asOfficial()
+    await i18next.changeLanguage('ja')
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('まず学者になりましょう')
+    expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
+      /^6 問に答えて合格すると、主催者のクイズに挑戦できます。$/)
+    expect(screen.getByTestId('scholar-intro-facts')).toHaveTextContent(/^6 問 · 4 問正解で合格$/)
+    expect(screen.getByTestId('scholar-intro-start')).toHaveTextContent(/^挑戦を始める$/)
+    expect(screen.getByTestId('scholar-intro-quiz')).toHaveAccessibleName('怎样成为学者：ルールを見る')
+    cleanup()
+    await i18next.changeLanguage('en')
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Become a Taker first')
+    expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
+      /^Answer 6 questions\. Pass, and you can take on Sponsors’ quizzes\.$/)
+    expect(screen.getByTestId('scholar-intro-facts')).toHaveTextContent(/^6 questions · pass with 4 right$/)
+    expect(screen.getByTestId('scholar-intro-start')).toHaveTextContent(/^Start the challenge$/)
+    expect(screen.getByTestId('scholar-intro-play')).toHaveAccessibleName('Play video: 怎样成为学者')
+  })
+
+  it('㊹2: 「开始挑战」 starts the attempt and goes straight to the first question', async () => {
+    asOfficial()
+    startAttempt.mockResolvedValue({ attemptId: 'a-1', publicationId: 'p-scholar', questions: [] })
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    await screen.findByTestId('scholar-intro-text')
+    fireEvent.click(screen.getByTestId('scholar-intro-start'))
+    await waitFor(() => expect(window.location.pathname).toBe('/play/a-1'))
+    expect(startAttempt.mock.calls[0][0]).toBe('p-scholar')
+  })
+
+  it('㊹2: tapping the still plays the video file there, with sound and its controls', async () => {
+    asOfficial()
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    fireEvent.click(await screen.findByTestId('scholar-intro-play'))
+    const still = screen.getByTestId('scholar-intro-still') as HTMLVideoElement
+    expect(play).toHaveBeenCalled()
+    expect(still.muted).toBe(false)
+    expect(still).toHaveAttribute('controls')
+    expect(screen.queryByTestId('scholar-intro-play')).toBeNull()
+    play.mockRestore()
+  })
+
+  it('㊹2: another site\'s video shows the site\'s own picture of it, and its player once tapped', async () => {
+    asOfficial({ video: 'https://www.youtube-nocookie.com/embed/abcdefghijk' })
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    const video = await screen.findByTestId('scholar-intro-video')
+    expect(within(video).getByTestId('video-poster')).toHaveAttribute('src',
+      'https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg')
+    fireEvent.click(within(video).getByTestId('scholar-intro-play'))
+    expect(screen.getByTestId('video-player')).toHaveAttribute('data-autoplay', 'true')
+  })
+
+  it('㊹2 without a video: no still and no colour block; points that do not share out evenly say the pass mark', async () => {
+    asOfficial({ video: null, fullScore: 100, passScore: 60, questionCount: 6 })
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    expect(await screen.findByTestId('scholar-intro-quiz')).toBeInTheDocument()
+    expect(screen.queryByTestId('scholar-intro-video')).toBeNull()
+    expect(screen.getByTestId('scholar-intro-facts')).toHaveTextContent(/^6 题 · 60 分合格$/)
+  })
+
   it('stands alone: its own first row (no bar with ←) and no bottom menu', async () => {
-    readMap.mockResolvedValue(scholarMap())
     client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
     client.setQueryData(PLATFORM_GATES_QUERY, { scholar: gate('scholar') })
     render(<QueryClientProvider client={client}><HeadsProvider><FrameProbe /><ScholarIntro country="JP" /></HeadsProvider>
     </QueryClientProvider>)
-    expect(await screen.findByTestId('scholar-intro-map')).toBeInTheDocument()
+    expect(await screen.findByTestId('scholar-intro-quiz')).toBeInTheDocument()
     expect(screen.queryByTestId('frame-head')).toBeNull()
     expect(screen.queryByTestId('frame-nav')).toBeNull()
   })
 
-  it('draws the first node alone when nothing follows it yet', async () => {
-    readMap.mockResolvedValue(scholarMap([]))
-    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
-    const map = await screen.findByTestId('scholar-intro-map')
-    expect(map.querySelectorAll('[data-glyph]')).toHaveLength(1)
-    expect(map).not.toHaveTextContent('点亮后，后面的点才打开')
+  it('counts the right answers to pass when every question is worth the same', () => {
+    expect(rightToPass({ questionCount: 6, pickCount: null, fullScore: 60, passScore: 40 })).toBe(4)
+    expect(rightToPass({ questionCount: 10, pickCount: 5, fullScore: 50, passScore: 35 })).toBe(4)
+    expect(rightToPass({ questionCount: 6, pickCount: null, fullScore: 100, passScore: 60 })).toBeNull()
+    expect(rightToPass({ questionCount: 0, pickCount: null, fullScore: 0, passScore: 0 })).toBeNull()
   })
 
   it('goes home once a scholar, and while the gate is off', () => {
@@ -232,18 +297,11 @@ describe('㊹d the home\'s first row, ㊹e a Sponsor\'s quiz before becoming a s
   })
 })
 
-describe('㊹ ㊹e without the video\'s length (the card has none unless the video must be watched first)', () => {
-  it('says only the questions, and the thumbnail carries no time; ㊹e says the questions too (P11b)', async () => {
-    readMap.mockResolvedValue(scholarMap())
+describe('㊹e without the video\'s length (the card has none unless the video must be watched first)', () => {
+  it('says the questions only (P11b)', async () => {
     readPublication.mockImplementation(({ publicationId }: { publicationId: string }) => Promise.resolve(
       { ...quiz(publicationId, '成为学者', 0), videoDurationSec: null }))
     const gates = { scholar: gate('scholar') }
-    draw(<ScholarIntro country="JP" />, gates)
-    expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
-      /^答 5 道题。合格以后你就是正式学者：可以答发起方的知识问答、领奖、记学分，点亮技能、得到成就。$/)
-    expect(screen.getByTestId('scholar-intro-video')).not.toHaveTextContent(/\d:\d\d/)
-    expect(document.body).not.toHaveTextContent('分钟')
-    cleanup()
     draw(<BecomeScholarFirst gate={gates.scholar} country="JP" />, gates)
     expect(await screen.findByText('先成为学者才能答题和领奖：答 5 道题。')).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('分钟')

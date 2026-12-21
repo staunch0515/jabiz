@@ -1,173 +1,173 @@
-import { Button } from '@jabiz/ui'
-import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, Play } from 'lucide-react'
+import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClaimHead, useHideNav } from '../frame/Header'
 import { Bone, Loading } from '../frame/Placeholder'
 import { APP } from '../messages'
-import { sponsorShown } from '../qb/sponsorShown'
-import { SponsorPicture } from '../qb/view/SponsorPicture'
-import { pickText, type I18nText } from '../qb/legal'
+import { playProblemText } from '../play/busy'
+import { useStartAttempt } from '../play/useStartAttempt'
+import type { PublicationView } from '../qb/play'
+import { Phrases } from '../qb/phrases/Phrases'
 import { Link, Redirect } from '../qb/router'
-import { videoLength } from '../qb/view/FeedCard'
-import { FileImage } from '../qb/FileImage'
-import { readMap } from '../qb/tree/api'
-import { named } from '../qb/tree/layout'
-import { NodeGlyph } from '../qb/tree/NodeGlyph'
-import type { Graph } from '../qb/tree/states'
-import { i18nTextOf } from '../qb/text'
+import { sponsorShown } from '../qb/sponsorShown'
+import { INLINE_VIDEO_ATTRIBUTES, videoKind } from '../qb/video'
+import { useVideoFailed, videoError } from '../qb/videoFailures'
+import { leadVideo } from '../qb/view/Materials'
+import { SponsorPicture } from '../qb/view/SponsorPicture'
+import { VideoPlayer } from '../qb/view/VideoPlayer'
+import { VideoPoster } from '../qb/view/VideoPoster'
 import { needsScholar, usePlatformGates } from './api'
-import { useScholarQuiz } from './scholar'
 import './messages'
-import { brandName } from './messages'
-import { questionsAnswered, wholeMinutes } from './model'
+import { questionsAnswered, rightToPass } from './model'
+import { useScholarQuiz } from './scholar'
 
-/** Where a publication's page is. */
+/** Where a publication's page is (board ㊹b, the official quiz's rules). */
 export const publicationHref = (publicationId: string) => `/p/${encodeURIComponent(publicationId)}`
 
+/** The fixed bar's main button (board ㊹2: dark, 50 px, full width). */
+const MAIN_PILL = 'bg-foreground text-background hover:bg-foreground/90 dark:bg-primary dark:text-primary-foreground h-[50px] w-full rounded-full text-[17px] font-bold'
+
 /**
- * Becoming a scholar (Q123a, board ㊹): right after the welcome step while the scholar gate is on and the caller has not
- * lit its node. The quiz's Sponsor's row, the title, what it takes (the official quiz's video minutes and questions, from the
- * publication), the node with what lighting it does, the quiz as a row, a sentence on looking around first; at the foot
- * "开始挑战" (the quiz's page) and "先看看" (the home). Once a scholar, or while the gate is off, the home.
+ * Becoming a scholar (board ㊹2, v294, replacing ㊹): right after the welcome step while the scholar gate is on and the
+ * caller has not lit its node. The title and one sentence (how many questions, from the official quiz), the quiz's
+ * video as a 16:9 still that plays where it is, the quiz as a block leading to its rules (㊹b: its title, the Sponsor's
+ * round picture and company, "N 题 · 答对 M 题合格" from the quiz), and in a bar fixed at the foot "开始挑战", which starts
+ * the attempt and goes straight to the first question. Once a scholar, or while the gate is off, the home.
  */
 export function ScholarIntro({ country }: { country: string | null }) {
-  const { t, i18n } = useTranslation(APP)
-  const language = i18n.language
-  // T2 (㊹): the page stands alone, its own first row (the quiz's Sponsor, v277), no bar with ← (the frame's head stands back).
+  const { t } = useTranslation(APP)
+  // T2: the page stands alone (no bar with ←, no bottom menu); the first line is the title.
   useClaimHead()
   useHideNav()
   const gates = usePlatformGates()
   const gate = gates.data?.scholar
   const publicationId = gate?.publicationId ?? null
   const publication = useScholarQuiz(gate, country)
-  const map = useQuery({ queryKey: ['qb', 'tree', 'map', gate?.treeId ?? null], queryFn: () => readMap(gate!.treeId!),
-    enabled: !!gate?.treeId, retry: false })
+  const start = useStartAttempt()
   if (gates.isSuccess && !needsScholar(gate)) return <Redirect to="/" />
-  const brand = brandName(language)
   const loading = gates.isPending || (!!publicationId && publication.isPending)
   const quiz = publication.data ?? null
-  const nodeName = pickText(i18nTextOf(gate?.nodeName) as I18nText | null, language).text
-  const minutes = wholeMinutes(quiz?.videoDurationSec)
   const count = quiz ? questionsAnswered(quiz) : 0
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
-      {/* The scholar quiz's Sponsor, the official one as any other (v277 ㊹): its round picture and company. */}
-      {quiz && sponsorShown(quiz) ? (
-        <div className="flex items-center gap-2.5 pt-1" data-testid="scholar-intro-publisher">
-          <SponsorPicture avatar={quiz.sponsorAvatar} name={sponsorShown(quiz)!} />
-          <span className="text-[18px] font-extrabold">{sponsorShown(quiz)}</span>
-        </div>
-      ) : loading && <Loading className="pt-1"><Bone.Bar width={45} /></Loading>}
-      <h1 id="scholar-intro-title" className="pt-[18px] text-[26px] leading-[1.35] font-extrabold">{t('become.scholar.title')}</h1>
+      <h1 id="scholar-intro-title" className="pt-6 text-[26px] leading-[1.3] font-extrabold text-balance">
+        <Phrases>{t('become.scholar.page.title')}</Phrases>
+      </h1>
       {loading ? (
-        <Loading className="gap-3 pt-3" data-testid="scholar-intro-loading">
-          <Bone.Bar width={95} />
-          <Bone.Bar width={70} />
-          <Bone.Media className="mt-2 h-20" />
+        <Loading className="gap-3 pt-2" data-testid="scholar-intro-loading">
+          <Bone.Bar width={90} />
+          <Bone.Media className="mt-3 aspect-video rounded-[12px]" />
+          <Bone.Bar width={60} />
+          <Bone.Bar width={45} />
         </Loading>
       ) : !quiz ? (
-        <p className="text-muted-foreground pt-2 text-[15px] leading-[1.7]" data-testid="scholar-intro-none">
+        <p className="text-muted-foreground pt-2 text-[16px] leading-[1.6]" data-testid="scholar-intro-none">
           {t('become.scholar.none')}
         </p>
       ) : (
         <>
-          <p className="text-foreground/85 pt-2 text-[15px] leading-[1.7]" data-testid="scholar-intro-text">
-            {minutes != null
-              ? t('become.scholar.intro', { minutes: t('become.minutes', { count: minutes }), count })
-              : t('become.scholar.introNoVideo', { count })}
+          <p className="text-foreground/85 pt-2 text-[16px] leading-[1.6]" data-testid="scholar-intro-text">
+            {t('become.scholar.page.lead', { count })}
           </p>
-          {nodeName && (
-            <section aria-label={t('become.scholar.mapTitle')} className="border-border -mx-0.5 mt-4 rounded-[18px] border px-2 pt-3 pb-1.5">
-              <ScholarMiniMap graph={map.data ?? null} nodeId={gate?.nodeId ?? null} nodeName={nodeName} brand={brand}
-                language={language} />
-            </section>
-          )}
-          <Link to={publicationHref(quiz.publicationId)} data-testid="scholar-intro-video"
-            className="bg-muted/60 text-foreground -mx-0.5 mt-3.5 flex items-center gap-2.5 rounded-[12px] p-2 no-underline">
-            <span className="bg-primary/80 relative h-11 w-[72px] shrink-0 overflow-hidden rounded-[8px]">
-              {quiz.cover && <FileImage fileId={quiz.cover} variant="w640" alt="" className="size-full object-cover" />}
-              {videoLength(quiz.videoDurationSec) && (
-                <span className="absolute right-1 bottom-0.5 text-[10px] font-bold text-white">
-                  {videoLength(quiz.videoDurationSec)}
-                </span>
-              )}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <b className="truncate text-[15px]">{quiz.name}</b>
-              {/* The quiz's Sponsor, as every quiz row names it (the official one by its company, v277's rule). */}
-              <span className="text-muted-foreground text-[12.5px]">
-                {t('become.scholar.quizMeta', { brand: sponsorShown(quiz) ?? brand, count })}</span>
-            </span>
-            <ChevronRight aria-hidden data-testid="row-more" className="text-muted-foreground size-[18px] shrink-0" />
-          </Link>
+          <VideoStill quiz={quiz} />
+          <QuizBlock quiz={quiz} />
         </>
       )}
-      <p className="text-muted-foreground pt-3.5 text-[13px] leading-[1.6]" data-testid="scholar-intro-guest">
-        {t('become.scholar.guest')}
-      </p>
-      <div className="border-border bg-background sticky bottom-0 mt-auto -mx-4 flex flex-col gap-2.5 border-t px-4 pt-3 pb-6">
-        {quiz && (
-          <Button asChild className="h-[50px] rounded-full text-[17px]">
-            <Link to={publicationHref(quiz.publicationId)} data-testid="scholar-intro-start">
-              <Play aria-hidden className="fill-current" />
-              {t('become.scholar.start')}
-            </Link>
-          </Button>
+      <div className="border-border bg-background sticky bottom-0 mt-auto -mx-4 flex flex-col gap-2.5 border-t px-4 pt-3 pb-6"
+        data-testid="scholar-intro-bar">
+        {start.isError && (
+          <Alert variant="destructive" data-testid="scholar-intro-start-error">
+            <AlertDescription>{playProblemText(start.error)}</AlertDescription>
+          </Alert>
         )}
-        {/* The outline of the page's other buttons, the same in the dark (T2: not the platform's light-filled one). */}
-        <Link to="/" data-testid="scholar-intro-later"
-          className="border-qb-outline bg-background text-foreground flex h-[46px] items-center justify-center rounded-full border text-[15px] font-bold no-underline">
-          {t('become.scholar.later')}
-        </Link>
+        <Button className={MAIN_PILL} disabled={!quiz || start.isPending} data-testid="scholar-intro-start"
+          onClick={() => quiz && start.mutate({ publicationId: quiz.publicationId, language: null })}>
+          {start.isPending && <Spinner />}
+          {start.busy ? t('play.busy') : t('become.scholar.page.start')}
+        </Button>
       </div>
     </section>
   )
 }
 
-/** The board's box: 358 × 124, the first node on the left, the nodes after it in two columns of two on the right. */
-const MAP_W = 358
-const MAP_H = 124
-const FIRST = { x: 70, y: 70, r: 22 }
-const NEXT = [{ x: 200, y: 22 }, { x: 200, y: 70 }, { x: 300, y: 22 }, { x: 300, y: 70 }]
-const NEXT_R = 12
-
 /**
- * ㊹'s small map (T2): the gate's node of the platform map, to be challenged (the gold ring when lighting it grants an
- * achievement), and the nodes right after it (those whose condition names it), at most four, locked for someone who
- * is not a scholar yet; under them the first node's name and why the others are shut. Decorative figures, said in
- * the label; colours are the theme's tokens.
+ * The quiz's video as ㊹2 draws it: a 16:9 still with a play circle, the video's own first picture. A video file is its
+ * own first frame (the page shows one video, so the one `<video>` is painted; tapping it plays it there with sound and
+ * the browser's controls). Another site's player shows that site's picture of it where there is one (YouTube), else the
+ * quiz's cover, else the player's black ground; tapping puts the player in its place, started. No video (or one that
+ * failed to play): no still.
  */
-export function ScholarMiniMap({ graph, nodeId, nodeName, brand, language }: { graph: Graph | null
-  nodeId: string | null; nodeName: string; brand: string; language: string }) {
+function VideoStill({ quiz }: { quiz: PublicationView }) {
   const { t } = useTranslation(APP)
-  const first = graph?.nodes.find((node) => node.nodeId === nodeId) ?? null
-  const after = !graph || !nodeId ? []
-    : graph.nodes.filter((node) => node.nodeId !== nodeId && named(node.condition).includes(nodeId)).slice(0, NEXT.length)
-  const label = after.length > 0
-    ? t('become.scholar.mapLabel', { brand, node: nodeName, count: after.length })
-    : t('become.scholar.mapLabelAlone', { brand, node: nodeName })
+  const found = leadVideo(quiz.materials ?? [], quiz.video ?? null, quiz.videoShared)
+  const failed = useVideoFailed(found?.player)
+  const [playing, setPlaying] = useState(false)
+  const media = useRef<HTMLVideoElement>(null)
+  if (!found || failed) return null
+  const player = found.player
+  const file = videoKind(player) === 'file'
+  const title = found.material?.title ?? quiz.name
+  const play = () => {
+    setPlaying(true)
+    const video = media.current
+    if (video) {
+      video.muted = false
+      video.controls = true
+      void video.play().catch(() => undefined)
+    }
+  }
+  const box = 'relative mt-5 aspect-video w-full overflow-hidden rounded-[12px] bg-black'
+  if (playing && !file) {
+    return <VideoPlayer player={player} title={title} autoplay className={box} />
+  }
   return (
-    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" role="img" aria-label={label} data-testid="scholar-intro-map"
-      className="block">
-      {after.map((node, i) => {
-        const to = NEXT[i]!
-        const fromX = FIRST.x + FIRST.r
-        const midX = (fromX + to.x - 16) / 2
-        return <path key={node.nodeId} fill="none" strokeWidth={1.4} className="stroke-border"
-          d={`M${fromX} ${FIRST.y}C${midX} ${FIRST.y} ${midX} ${to.y} ${to.x - 16} ${to.y}`} />
-      })}
-      {/* The gate node wears the gold ring (board ㊹, as ㉕'s): lighting it opens the scholar's status. */}
-      <NodeGlyph cx={FIRST.x} cy={FIRST.y} r={FIRST.r} state="CAN_ANSWER" gate />
-      {after.map((node, i) => <NodeGlyph key={node.nodeId} cx={NEXT[i]!.x} cy={NEXT[i]!.y} r={NEXT_R} state="LOCKED" />)}
-      <text x={FIRST.x} y={114} textAnchor="middle" fontSize={12.5} fontWeight={800} className="fill-foreground">
-        {first ? pickText(i18nTextOf(first.name) as I18nText | null, language).text || nodeName : nodeName}
-      </text>
-      {after.length > 0 && (
-        <text x={250} y={114} textAnchor="middle" fontSize={11.5} className="fill-muted-foreground">
-          {t('become.scholar.nodeHint')}
-        </text>
+    <div className={box} data-testid="scholar-intro-video" data-kind={file ? 'file' : 'site'}>
+      {file ? (
+        // `#t=0.1`: the browser paints the first frame of a video that has not played (preload of its metadata).
+        <video ref={media} {...INLINE_VIDEO_ATTRIBUTES} src={playing ? player : `${player}#t=0.1`} title={title}
+          aria-label={title} className="absolute inset-0 size-full object-contain" playsInline preload="metadata"
+          muted={!playing} controls={playing} controlsList="nofullscreen" data-testid="scholar-intro-still"
+          onError={(event) => videoError(event.currentTarget, player)} />
+      ) : (
+        <VideoPoster player={player} cover={quiz.cover} />
       )}
-    </svg>
+      {!playing && (
+        <button type="button" onClick={play} aria-label={t('become.scholar.page.play', { name: title })}
+          data-testid="scholar-intro-play"
+          className="focus-visible:ring-ring absolute inset-0 flex items-center justify-center outline-none focus-visible:ring-2">
+          <span className="flex size-14 items-center justify-center rounded-full bg-black/55">
+            <svg width={22} height={22} aria-hidden><path d="M7 4l12 7-12 7z" fill="#ffffff" /></svg>
+          </span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The quiz as ㊹2 draws it under the video: its title, the Sponsor (24 px round picture and company), the facts. */
+function QuizBlock({ quiz }: { quiz: PublicationView }) {
+  const { t } = useTranslation(APP)
+  const count = questionsAnswered(quiz)
+  const right = rightToPass(quiz)
+  const sponsor = sponsorShown(quiz)
+  return (
+    <Link to={publicationHref(quiz.publicationId)} data-testid="scholar-intro-quiz"
+      aria-label={t('become.scholar.page.rules', { name: quiz.name })}
+      className="text-foreground focus-visible:ring-ring mt-3 flex flex-col gap-1.5 rounded-[8px] no-underline outline-none focus-visible:ring-2">
+      <span className="text-[18px] leading-[1.35] font-bold" data-testid="scholar-intro-quiz-name">
+        <Phrases>{quiz.name}</Phrases>
+      </span>
+      {sponsor && (
+        <span className="text-foreground/85 flex items-center gap-2 text-[14px]" data-testid="scholar-intro-publisher">
+          <SponsorPicture avatar={quiz.sponsorAvatar} name={sponsor} size={32} className="size-6 text-[11px]" />
+          <span className="truncate">{sponsor}</span>
+        </span>
+      )}
+      <span className="text-muted-foreground text-[13px]" data-testid="scholar-intro-facts">
+        {right != null
+          ? t('become.scholar.page.facts', { count, right })
+          : t('become.scholar.page.factsPoints', { count, pass: quiz.passScore })}
+      </span>
+    </Link>
   )
 }
