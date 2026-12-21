@@ -408,6 +408,28 @@ class SignInEntriesTest {
             .orElseThrow().unifiedSignIn()).isFalse();
     }
 
+    /** The password on signing up by link (decision D101): only with one "continue", off unless said. */
+    @Test
+    void signUpPasswordNeedsOneContinue() {
+        SignInEntries entries = new SignInEntries(Map.of(
+            "app", new SignInEntries.Config(List.of("A"), true, List.of("A"), null, "/app/", null, true, null, null,
+                null, true, null, null, true),
+            "plain", new SignInEntries.Config(List.of("A"), true, List.of("A"), null, "/plain/", null, true, null,
+                null, null, true),
+            "link", new SignInEntries.Config(List.of("A"), true, List.of("A"), null, "/link/", null, true, null, null,
+                null, null, null, null, true),
+            "admin", config(List.of("ADMIN"), null, null, null, null)), true, () -> List.of("A", "ADMIN"));
+
+        assertThat(entries.signUpPassword("app")).isTrue();
+        assertThat(entries.signUpPassword("plain")).isFalse();
+        assertThat(entries.signUpPassword("link")).isFalse();
+        assertThat(entries.signUpPassword("nobody")).isFalse();
+        assertThat(entries.find("link")).isEmpty();
+        assertThat(entries.check()).filteredOn(CheckProblem::isError).extracting(CheckProblem::location,
+            CheckProblem::message).containsExactly(org.assertj.core.groups.Tuple.tuple("jabiz.security.entries.link",
+                "sign-up-password needs unified-sign-in: only its links finish signing up in a step of their own"));
+    }
+
     private static SignInEntries.Config emailLink(List<String> accepted) {
         return new SignInEntries.Config(accepted, null, null, null, null, null, true);
     }

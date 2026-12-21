@@ -115,11 +115,17 @@ export interface SignUpStep {
   /** What went wrong opening the account, in the platform's words; null before and after a good try. */
   error: string | null
   /**
+   * Present where the entry asks for the account's password in this step (`sign-up-password`, decision D101): the
+   * fewest characters it takes. `complete` then needs the password.
+   */
+  password?: { minLength: number }
+  /**
    * Opens the account with the name (required, decision D84) and signs in with the link. `afterSignIn` runs once the
    * session exists and before the page leaves (after a second step, when one is asked); its failure is the
    * application's to show later: the page goes on all the same. Resolves when the try is over; a failure is in `error`.
+   * `password` is the account's where the step asks for one (`password`), ignored otherwise.
    */
-  complete(displayName: string, afterSignIn?: () => Promise<void>): Promise<void>
+  complete(displayName: string, afterSignIn?: () => Promise<void>, password?: string): Promise<void>
 }
 
 export interface EmailLinkPanelProps extends MailLinkPageBase {
@@ -201,6 +207,9 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
   const mainButton = useMainButtonClass()
   const info = useEntryValues(entry)
   const duration = useDuration()
+  // The account's password in the same step, where the entry asks for it (decision D101).
+  const askPassword = !!info?.signUpPassword
+  const passwordRule = askPassword ? { minLength: info?.passwordMinLength ?? 1 } : undefined
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -275,12 +284,13 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     }
   }
 
-  const finish = async (displayName: string, after?: () => Promise<void>) => {
+  const finish = async (displayName: string, after?: () => Promise<void>, password?: string) => {
     setError(null)
     let step: SignInStep
     try {
       const locale = (languages as readonly string[]).includes(i18n.language) ? i18n.language : undefined
-      step = await auth.signInWithEmailLink(token!, { displayName, locale })
+      step = await auth.signInWithEmailLink(token!, { displayName, locale,
+        ...(askPassword && password !== undefined ? { password } : {}) })
     } catch (e) {
       if (invalidLink(e)) setState({ kind: 'invalid' })
       else if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
@@ -355,8 +365,10 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
         </div>
       )}
       {state.kind === 'signUp' && (
-        signUpForm ? signUpForm({ email: state.email, error, complete: finish })
-          : <CompleteSignUp onSubmit={finish} note={signUpNote} extra={signUpExtra} error={error} />
+        signUpForm ? signUpForm({ email: state.email, error, complete: finish,
+          ...(passwordRule ? { password: passwordRule } : {}) })
+          : <CompleteSignUp onSubmit={(name, password) => finish(name, undefined, password)} note={signUpNote}
+            extra={signUpExtra} error={error} password={passwordRule} />
       )}
       {state.kind === 'join' && (
         <>

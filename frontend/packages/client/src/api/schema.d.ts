@@ -2626,6 +2626,7 @@ export interface components {
         EmailLinkConfirm: {
             displayName?: string;
             locale?: string;
+            password?: string;
             token?: string;
         };
         EmailLinkRequest: {
@@ -2673,6 +2674,7 @@ export interface components {
             selfRegistration?: boolean;
             /** @enum {string} */
             sessionPersistence?: "tab" | "device";
+            signUpPassword?: boolean;
             unifiedSignIn?: boolean;
         };
         EntryRequest: {
