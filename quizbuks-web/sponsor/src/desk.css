@@ -68,6 +68,9 @@
   /* The Sponsor's initial (the name's menu, 今天's head). */
   --qb-desk-avatar: #2f4f43;
   --qb-desk-avatar-foreground: #ffffff;
+  /* S6m: the signed-in person's initial in the name's menu (#14201c on #d9e4dd, 12.9:1). */
+  --qb-desk-person-avatar: #d9e4dd;
+  --qb-desk-person-avatar-foreground: #14201c;
   /* Q119j (S13, S13b): the achievements' gold (a medal, its chip); text #6e4d00 on #fdf6e3 7.2:1. */
   --qb-desk-medal: #fdf6e3;
   --qb-desk-medal-border: #d7b765;
@@ -146,6 +149,9 @@
   --qb-desk-menu-shadow: rgb(0 0 0 / 0.45);
   --qb-desk-avatar: #2f4f43;
   --qb-desk-avatar-foreground: #ffffff;
+  /* #ece8df on #2b3a34, 9.9:1. */
+  --qb-desk-person-avatar: #2b3a34;
+  --qb-desk-person-avatar-foreground: #ece8df;
   /* #e6c878 on #2e2614 9.6:1. */
   --qb-desk-medal: #2e2614;
   --qb-desk-medal-border: #8a7334;
@@ -199,6 +205,8 @@
   --radius-4xl: 24px;
   --color-qb-desk-avatar: var(--qb-desk-avatar);
   --color-qb-desk-avatar-foreground: var(--qb-desk-avatar-foreground);
+  --color-qb-desk-person-avatar: var(--qb-desk-person-avatar);
+  --color-qb-desk-person-avatar-foreground: var(--qb-desk-person-avatar-foreground);
   --color-qb-desk-medal: var(--qb-desk-medal);
   --color-qb-desk-medal-border: var(--qb-desk-medal-border);
   --color-qb-desk-medal-foreground: var(--qb-desk-medal-foreground);

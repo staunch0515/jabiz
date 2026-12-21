@@ -62,7 +62,6 @@ const en = {
       account: 'Account & security',
       appearance: 'Language & appearance',
       signOut: 'Sign out',
-      me: 'Me',
       hints: {
         page: 'How Takers see you: edit, preview, statistics',
         products: 'Products beside your page and your quizzes',
@@ -143,7 +142,6 @@ const zh: typeof en = {
       account: '账户与安全',
       appearance: '语言与外观',
       signOut: '退出',
-      me: '我',
       hints: {
         page: '学者看到的你：编辑、预览、统计',
         products: '主页和知识问答旁的商品',
@@ -224,7 +222,6 @@ const ja: typeof en = {
       account: 'アカウントとセキュリティ',
       appearance: '言語と表示',
       signOut: 'ログアウト',
-      me: 'わたし',
       hints: {
         page: '学者から見たあなた：編集、プレビュー、統計',
         products: '公開ページとクイズの横に出す商品',

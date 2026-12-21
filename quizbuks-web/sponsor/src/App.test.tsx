@@ -28,6 +28,8 @@ interface Me {
   gate?: { gated: boolean; open: boolean; publicationId?: string | null }
   /** Prizes waiting on the Sponsor and unread conversations (the top row's 「学者 N」, P32a); none when not given. */
   waiting?: { prizes: number; conversations: number }
+  /** The public page's handle (S6m's grey line under the Sponsor); no page when not given. */
+  pageHandle?: string
 }
 
 const terms = (versionNo: number, mustAccept: boolean) => ({ kind: 'TERMS_SPONSOR', versionId: `v${versionNo}`,
@@ -95,7 +97,8 @@ function server(me?: Me, providers: unknown[] = []) {
           offset: 0, limit: 1 })
       // Q65b: the sponsor profile holds the shop page too; none made yet.
       case '/api/datasets/urn:jabiz:dataset:me:QbSponsorPage/query':
-        return json(200, { items: [], offset: 0, limit: 1 })
+        return json(200, { items: me?.pageHandle ? [{ id: 'p1', version: 1, attributes: { handle: me.pageHandle,
+          language: 'en', headline: '', status: 'DRAFT', revision: 1 } }] : [], offset: 0, limit: 1 })
       case '/api/processes/QB_SPONSOR_APPLY/latest':
         if (me?.applied?.status === 200) {
           // Applying records the application and the consents with it.
@@ -754,6 +757,76 @@ describe('a signed-in Sponsor', () => {
       expect(name).toHaveTextContent(/Acme\s*▾/)
     })
 
+  it('draws the name\'s menu as board S6m: who each group is about, one line an entry, the explanation behind ⓘ', async () => {
+    server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null, reviewStatus: 'APPROVED',
+      approvedAt: '2026-10-14T00:00:00Z', revision: 3 }, pageHandle: 'acme-tea' })
+    render(<App />)
+    await waitFor(() => expect(window.location.pathname).toBe('/home'))
+    const open = await screen.findByTestId('avatar-menu-open')
+    expect(open).toHaveTextContent(/Acme\s*▾/)
+    await userEvent.click(open)
+    const menu = await screen.findByTestId('avatar-menu')
+    // Open: the pill is the current one (ink outline, chip colour) and its arrow points up.
+    expect(open).toHaveAttribute('data-state', 'open')
+    expect(open).toHaveClass('data-[state=open]:border-foreground', 'data-[state=open]:bg-secondary')
+    expect(screen.getByTestId('avatar-menu-arrow')).toHaveTextContent('▴')
+    // The Sponsor's row: their initial on the deep green (no logo), the name, the public page's handle.
+    const sponsorRow = screen.getByTestId('name-menu-sponsor')
+    expect(screen.getByTestId('name-menu-sponsor-initial')).toHaveTextContent('A')
+    expect(screen.getByTestId('name-menu-sponsor-initial')).toHaveClass('size-10', 'rounded-full', 'bg-qb-desk-avatar')
+    expect(screen.getByTestId('name-menu-sponsor-name')).toHaveTextContent(/^Acme$/)
+    expect(await screen.findByTestId('name-menu-sponsor-line')).toHaveTextContent(/^@acme-tea$/)
+    expect(sponsorRow).toHaveClass('h-14')
+    // The person's row: their initial, name and sign-in address; no 「Me」 label, no native title anywhere.
+    expect(screen.getByTestId('sponsor-user-initial')).toHaveTextContent('S')
+    expect(screen.getByTestId('sponsor-user-name')).toHaveTextContent(/^Sara$/)
+    expect(screen.getByTestId('sponsor-user-line')).toHaveTextContent(/^sara@example.com$/)
+    expect(menu).not.toHaveTextContent(/\bMe\b/)
+    expect(menu.querySelector('[title]')).toBeNull()
+    // Neither row is an entry or takes the keyboard; they name the two groups.
+    for (const row of [sponsorRow, screen.getByTestId('sponsor-user')]) {
+      expect(row).not.toHaveAttribute('tabindex')
+      expect(row).not.toHaveAttribute('role', 'menuitem')
+    }
+    const groups = within(menu).getAllByRole('group')
+    expect(groups.map((group) => group.getAttribute('aria-labelledby'))).toEqual([sponsorRow.id,
+      screen.getByTestId('sponsor-user').id])
+    expect(within(groups[0]!).getAllByRole('menuitem')).toHaveLength(6)
+    expect(within(groups[1]!).getAllByRole('menuitem')).toEqual(['Account & security', 'Language & appearance',
+      'Sign out'].map((name) => within(groups[1]!).getByRole('menuitem', { name })))
+    // Each entry one line, at least 40 px, 15 / 700; the explanation behind an ⓘ (always there), the bubble hidden
+    // until the entry is highlighted; 语言与外观 and 退出 an empty place as wide instead.
+    const entries: [string, string][] = [
+      ['name-menu-page', 'How Takers see you: edit, preview, statistics'],
+      ['name-menu-products', 'Products beside your page and your quizzes'],
+      ['name-menu-library', 'Videos, articles, pictures, prize cards and texts you reuse'],
+      ['name-menu-profile', 'Basic details, company verification, opening reward methods & features'],
+      ['name-menu-staff', 'Who may confirm prizes at the counter for you'],
+      ['name-menu-mail-server', 'Send invitations from your own server'],
+      ['avatar-account', 'Password, passkeys, devices signed in'],
+    ]
+    for (const [testId, hint] of entries) {
+      const entry = screen.getByTestId(testId)
+      expect(entry).toHaveClass('min-h-10', 'font-bold', 'text-[0.9375rem]')
+      expect(entry).toHaveAccessibleDescription(hint)
+      expect(screen.getByTestId(`${testId}-info`)).toHaveClass('size-[18px]', 'rounded-full')
+      const tip = screen.getByTestId(`${testId}-tip`)
+      expect(tip).toHaveTextContent(hint)
+      expect(tip).toHaveClass('hidden', 'group-data-[highlighted]/entry:block', 'right-[calc(100%+20px)]', 'absolute')
+    }
+    for (const testId of ['avatar-appearance', 'sign-out']) {
+      expect(screen.queryByTestId(`${testId}-info`)).toBeNull()
+      expect(screen.getByTestId(testId).lastElementChild).toHaveClass('w-[18px]')
+    }
+    // The keyboard on an entry highlights it, which shows its bubble (the CSS above).
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByTestId('name-menu-page')).toHaveAttribute('data-highlighted'))
+    // The keyboard's ring, not the pointer's: the menu says which moved last.
+    expect(menu).toHaveAttribute('data-keyboard')
+    expect(screen.getByTestId('name-menu-page')).toHaveClass('group-data-[keyboard]/menu:data-[highlighted]:shadow-[inset_0_0_0_2px_var(--ring)]')
+    await expectAccessible(menu)
+  })
+
   it('opens the account and signing out under the name, the help from "?" (F-F3, Q119a)', async () => {
     const { asked } = server({ sponsor: { contactName: 'Sara', company: 'Acme', intro: null, avatar: null,
       reviewStatus: 'APPROVED', approvedAt: '2026-10-14T00:00:00Z', revision: 3 } })
@@ -767,12 +840,12 @@ describe('a signed-in Sponsor', () => {
       'name-menu-page', 'name-menu-products', 'name-menu-library', 'name-menu-profile',
       'name-menu-staff', 'name-menu-mail-server', 'avatar-account', 'avatar-appearance',
       'sign-out'])
-    expect(screen.getByTestId('sponsor-user')).toHaveTextContent('Me')
-    // S-5: each entry carries its line from board S6a, under a heading with the Sponsor's name.
-    expect(screen.getByTestId('name-menu-sponsor')).toHaveTextContent('Acme')
-    expect(screen.getByTestId('name-menu-page-hint')).toHaveTextContent('How Takers see you: edit, preview, statistics')
-    expect(screen.getByTestId('name-menu-profile-hint')).toHaveTextContent('Basic details, company verification, opening reward methods & features')
-    expect(screen.getByTestId('avatar-account-hint')).toHaveTextContent('Password, passkeys, devices signed in')
+    // S6m: the two groups are named by who they are about; each entry carries its explanation.
+    expect(screen.getByTestId('sponsor-user-name')).toHaveTextContent('Sara')
+    expect(screen.getByTestId('name-menu-sponsor-name')).toHaveTextContent('Acme')
+    expect(screen.getByTestId('name-menu-page')).toHaveAccessibleDescription('How Takers see you: edit, preview, statistics')
+    expect(screen.getByTestId('name-menu-profile')).toHaveAccessibleDescription('Basic details, company verification, opening reward methods & features')
+    expect(screen.getByTestId('avatar-account')).toHaveAccessibleDescription('Password, passkeys, devices signed in')
     // Without a benefit role, no benefits under the name.
     expect(screen.queryByTestId('name-menu-benefits')).toBeNull()
     await userEvent.click(screen.getByTestId('avatar-account'))
