@@ -91,6 +91,18 @@ public final class ContentCodes {
     /** F-C7b-2: the AI mark goes on a new draft only; a file replacing a quiz's content cannot carry it. */
     public static final String IMPORT_AI_INTO_QUIZ = "QB_QUIZ_IMPORT_AI_INTO_QUIZ";
 
+    /** QB0 (rule 4): a quiz has as many groups as {@code qb.content.max-groups} allows already. */
+    public static final String GROUP_TOO_MANY = "QB_QUESTION_GROUP_TOO_MANY";
+    /** QB0 (rule 3): a group's name is not blank and is at most {@link ContentLimits#GROUP_NAME_LENGTH} characters. */
+    public static final String GROUP_NAME_BLANK = "QB_QUESTION_GROUP_NAME_BLANK";
+    public static final String GROUP_NAME_TOO_LONG = "QB_QUESTION_GROUP_NAME_TOO_LONG";
+    /** QB0: two groups of a quiz do not share a name. */
+    public static final String GROUP_NAME_TAKEN = "QB_QUESTION_GROUP_NAME_TAKEN";
+    /** QB0 (rule 1): the group named is not one of the quiz's. */
+    public static final String GROUP_UNKNOWN = "QB_QUESTION_GROUP_UNKNOWN";
+    /** QB0 (rule 8): a question the AI wrote is confirmed before a version keeps it. */
+    public static final String AI_UNCONFIRMED = "QB_QUESTION_AI_UNCONFIRMED";
+
     /** Every code above. */
     public static final List<String> ALL = List.of(QUIZ_TITLE_BLANK, QUIZ_TIME_LIMIT_RANGE, QUESTION_POINTS_RANGE,
         MATERIAL_URL_FORMAT, QUIZ_CHANGED, CONTENT_NOT_IN_QUIZ, TOO_MANY_QUESTIONS, TOO_MANY_MATERIALS, ORDER_MISMATCH,
@@ -101,7 +113,8 @@ public final class ContentCodes {
         TRANSLATION_FIELD, MATERIAL_VARIANT_EXISTS, MATERIAL_VARIANT_FIXED, MATERIAL_DURATION_REQUIRED,
         MATERIAL_DURATION_RANGE, VIDEO_LINK_NOT_RESOLVED, SURVEY_POINTS_FIXED,
         IMPORT_BATCH_TOO_LARGE, IMPORT_QUESTIONS_ONLY, IMPORT_LANGUAGE, IMPORT_UNDONE, IMPORT_HAS_PUBLICATIONS,
-        IMPORT_AI_INTO_QUIZ);
+        IMPORT_AI_INTO_QUIZ, GROUP_TOO_MANY, GROUP_NAME_BLANK, GROUP_NAME_TOO_LONG, GROUP_NAME_TAKEN, GROUP_UNKNOWN,
+        AI_UNCONFIRMED);
 
     private ContentCodes() {}
 }

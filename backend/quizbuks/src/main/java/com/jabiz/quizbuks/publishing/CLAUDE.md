@@ -25,6 +25,8 @@
 - **抽题**（Q81，`publishing.PublicationReadiness.pickProblems` / `fullScore`、`play.QuestionPick`、`QuizSnapshot.subset`，`docs/quizbuks/plans/Q81-question-pick.md`）：发布的 `pickCount` 让每个答题者只答版本的 k 题（1 ≤ k < n，空 = 全考；只允许每题同分的版本，满分 = k × 每题分，问卷不抽；复制随发布、审批内容含它、卡片冻结它）。
   开始时 `QuestionPick.pick`（HMAC 种子同选项打乱，`qb.question-pick`）取 k 题、保留题序，记在会话 `questionSet`（敏感）；**会话的快照只经 `PlaySteps.forAttempt` / `subset`**（先 `QuizSnapshots.in` 再 `subset`：译文键是版本题号），开始、继续、提交、超时、结果都用它，不自己按 `questionSet` 过滤。
   **答题人看到的题号是位置 1..k**（`QuestionView.no`、提交与结果输出的 `no`；App 发回的 `questionNo` 就是位置），存储的 `result` 行记版本题号（统计的键）。题目统计每题按被抽到的完成数计，`AnalyticsJob.showQuestions` 逐题以最小分组发表。版本切换的新版本须能承接 k（`QB_PUBLICATION_SWITCH_PICK`）。店面的活动没有这个设置，卡片 `pickCount` 为空即全考。语句数不变。
+- **按分组抽题**（QB5，`PublicationReadiness.groupProblems`、`QuestionPick.pickByGroup`）：发布的 `pickByGroup`（`{组编号或 UNGROUPED: 题数}`）与按难度抽**只能选一种**（`QB_PUBLICATION_PICK_GROUP_AND_DIFFICULTY`），`pickCount` 为合计（1..每次至多的题数，每题同分）；每组在版本中本组的题里抽（组按快照的顺序、未分组最后，种子同抽题），再照旧排列；组不在所选版本中（`_UNKNOWN`，版本换了要重填）或不够（`_SHORT`）即不能提交；复制、审批内容（只在设了时）、卡片冻结同按难度抽；版本切换的新版本须能承接每组的数（`SWITCH_PICK`）。
+
 - **只凭扫码或链接**（PUB-LINK-ONLY，`publishing.Placement`，`docs/quizbuks/plans/impl/PUB-LINK-ONLY.md`）：发布的 `placement`（`FEED` 缺省 / `LINK_ONLY`）随草稿保存、提交冻结、复制保留，上线冻结到卡片。**凡是列出发布的模板**（`queries/qb/app`、`queries/qb/public` 中按 `audience = 'PUBLIC'` 列出的）同时写 `c.placement = 'FEED'`（`PlacementListsTest` 扫描；站内信除外）；开始答题页、档位与公开的单个发布不看它。`LINK_ONLY` 不买曝光次数（`PublicationPrepayments.exposurePriced`），配送费不变。
 
 另见（规则在别处，同样约束本目录）：

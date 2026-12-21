@@ -199,16 +199,24 @@ public final class AiProcesses {
      * One reviewed question: the candidate it comes from and the text as the sponsor left it (any field may be
      * changed).
      *
-     * @param reviewed must be true: the sponsor marked it as checked (A-6)
+     * @param reviewed whether the sponsor marked it as checked (A-6); QB0 (rule 8): one not checked is added as not
+     *                 confirmed ({@code aiUnconfirmed}), and no version keeps it until the sponsor confirms it
      */
     public record AcceptedQuestion(@NotNull @Min(1) Integer candidateNo,
         @Size(max = ContentLimits.STEM_LENGTH) String stem, Integer points,
         @NotNull @Size(max = ContentLimits.MAX_OPTIONS) List<@Valid @NotNull AcceptedOption> options,
-        @NotNull @AssertTrue Boolean reviewed) {}
+        @NotNull Boolean reviewed) {}
 
+    /** @param groupId QB2: the quiz's group the questions go into; none (or empty) leaves them ungrouped */
     public record AcceptInput(@NotNull UUID aiJobId, @NotNull UUID quizId,
         @NotNull @Size(min = 1, max = AiQuestionsJob.MAX_COUNT) List<@Valid @NotNull AcceptedQuestion> questions,
-        Long baseRevision) {}
+        Long baseRevision, @Size(max = 36) String groupId) {
+
+        /** As before QB: into no group. */
+        public AcceptInput(UUID aiJobId, UUID quizId, List<AcceptedQuestion> questions, Long baseRevision) {
+            this(aiJobId, quizId, questions, baseRevision, null);
+        }
+    }
 
     /** @param questionIds the questions added, in their order */
     public record AcceptOutput(String quizId, long revision, String aiJobId, List<String> questionIds) {}
@@ -1585,6 +1593,13 @@ public final class AiProcesses {
             problems.addAll(AiCandidates.problems(reviewed, path, existing.size() + i + 1));
             accepted.add(reviewed);
         }
+        // QB2: the group they go into is one of the quiz's (QB0 rule 1).
+        String groupId = input.groupId() == null || input.groupId().isBlank() ? null : input.groupId().strip();
+        if (groupId != null && com.jabiz.quizbuks.content.QuestionGroups.find(
+            com.jabiz.quizbuks.content.QuestionGroups.parse(quiz.get("questionGroups")), groupId) == null) {
+            problems.add(new Violation("groupId", ContentCodes.GROUP_UNKNOWN, "The quiz has no group " + groupId,
+                Map.of("groupId", groupId)));
+        }
         int max = com.jabiz.quizbuks.content.QuizBankLimits.maxQuestions(
             ctx.get(BANK_LIMITS, com.jabiz.param.ParamValues.class));
         if (existing.size() + input.questions().size() > max) {
@@ -1601,7 +1616,8 @@ public final class AiProcesses {
         Object asked = params(job).get("difficulty");
         String difficulty = com.jabiz.quizbuks.content.QuestionDifficulty.known(asked) ? asked.toString() : null;
         List<String> ids = new ArrayList<>();
-        for (AiQuestionsJob.Candidate question : accepted) {
+        for (int n = 0; n < accepted.size(); n++) {
+            AiQuestionsJob.Candidate question = accepted.get(n);
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("quizId", quiz.id());
             values.put("ownerId", owner);
@@ -1610,6 +1626,11 @@ public final class AiProcesses {
             values.put("points", BigDecimal.valueOf(question.points()));
             values.put("difficulty", difficulty);
             values.put("aiJobId", String.valueOf(job.id()));
+            values.put("groupId", groupId);
+            // QB0 (rule 8): a candidate not marked as checked is added, marked as not confirmed.
+            if (!Boolean.TRUE.equals(input.questions().get(n).reviewed())) {
+                values.put("aiUnconfirmed", true);
+            }
             Object questionId = ctx.changes().insert(QbContent.QUESTION, values);
             for (int j = 0; j < question.options().size(); j++) {
                 Map<String, Object> option = new LinkedHashMap<>();

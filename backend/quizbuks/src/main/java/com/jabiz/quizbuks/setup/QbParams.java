@@ -431,6 +431,8 @@ public final class QbParams {
     public static final String TREE_MAX_NODES = "qb.tree.max-nodes";
     /** F-S6: the most questions one quiz (its bank) has (not controlled; at most ContentLimits.MAX_QUESTIONS_TECH). */
     public static final String CONTENT_MAX_QUESTIONS = "qb.content.max-questions";
+    /** QB0 rule 4: the most groups of questions one quiz has (not controlled; at most ContentLimits.MAX_GROUPS_TECH). */
+    public static final String CONTENT_MAX_GROUPS = "qb.content.max-groups";
     /** F-S6: the most questions one attempt gives (not controlled; at most PlayLimits.MAX_PER_ATTEMPT_TECH). */
     public static final String PLAY_MAX_PER_ATTEMPT = "qb.play.max-questions-per-attempt";
     /** F-S6: the most questions one import batch adds to a quiz (not controlled). */
@@ -1382,7 +1384,10 @@ public final class QbParams {
             "How many achievements one Sponsor's catalog has"),
         // Q119d: a Sponsor's custom items (ordinary; last, so that the setup's earlier keys stay).
         new Param(CRITERION_CUSTOM_MAX, Map.of("type", "numeric", "precision", 4, "scale", 0), "10",
-            "How many custom items (questions of their own for matching) one Sponsor has"));
+            "How many custom items (questions of their own for matching) one Sponsor has"),
+        // QB0 (rule 4): the groups of a quiz's questions (ordinary; last, so that the setup's earlier keys stay).
+        new Param(CONTENT_MAX_GROUPS, Map.of("type", "numeric", "precision", 4, "scale", 0), "50",
+            "The most groups one quiz sorts its questions into (at most 100)"));
 
     /** The declared value of a parameter: what {@code QB_SETUP} writes. */
     public static String defaultOf(String key) {

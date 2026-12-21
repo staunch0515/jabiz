@@ -178,6 +178,8 @@ public final class QuizEditing {
                 material.get("durationSec") instanceof Number d ? d.intValue() : null,
                 Boolean.TRUE.equals(material.get("vertical"))));
         }
+        // QB0: the quiz's groups; a question names one only while it is still the quiz's.
+        List<QuestionGroups.Group> groups = QuestionGroups.parse(quiz.get("questionGroups"));
         List<QuizSnapshot.Question> q = new ArrayList<>();
         for (EntityInstance question : ordered(questions)) {
             List<QuizSnapshot.Option> list = new ArrayList<>();
@@ -187,14 +189,15 @@ public final class QuizEditing {
             }
             q.add(new QuizSnapshot.Question(q.size() + 1, question.get("stem"), uuid(question.get("image")),
                 (int) number(question.get("points")), list, question.get("selection"), question.get("difficulty"),
-                question.get("explanation")));
+                question.get("explanation"), QuestionGroups.find(groups, question.get("groupId")) == null ? null
+                    : String.valueOf((Object) question.get("groupId"))));
         }
         Object limit = quiz.get("timeLimitSec");
         // F-S7: a quiz is shuffled unless set otherwise (a quiz read without the setting is shuffled too).
         return new QuizSnapshot(quiz.get("title"), quiz.get("intro"), uuid(quiz.get("cover")),
             limit == null ? null : (int) number(limit), Boolean.TRUE.equals(quiz.get("aiGenerated")), m, q,
             QbContent.KIND_SURVEY.equals(quiz.get("kind")), java.util.Map.of(),
-            Boolean.FALSE.equals(quiz.get("shuffleQuestions")));
+            Boolean.FALSE.equals(quiz.get("shuffleQuestions")), groups);
     }
 
     /**

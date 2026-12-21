@@ -25,10 +25,22 @@ public final class PublicationReadiness {
         Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
         String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
         boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
-        Map<String, Integer> pickByDifficulty, String prizeName, String placement) {
+        Map<String, Integer> pickByDifficulty, String prizeName, String placement, Map<String, Integer> pickByGroup) {
 
         public Draft {
             pickByDifficulty = pickByDifficulty == null ? Map.of() : Map.copyOf(pickByDifficulty);
+            pickByGroup = pickByGroup == null ? Map.of() : Map.copyOf(pickByGroup);
+        }
+
+        /** As before QB5: no draw by group. */
+        public Draft(UUID versionId, String name, String regions, Instant startAt, Instant endAt,
+            Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
+            String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
+            boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
+            Map<String, Integer> pickByDifficulty, String prizeName, String placement) {
+            this(versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap, maxWinners,
+                rewardMethod, redeemDescription, audience, digitalDelivery, digitalDescription, hasDigitalContent,
+                referral, pickCount, entryFee, pickByDifficulty, prizeName, placement, Map.of());
         }
 
         /** As before S11q: in the feed and every list. */
@@ -179,9 +191,18 @@ public final class PublicationReadiness {
         // leaves the version's.
         Integer fullScore = version == null ? null : fullScore(version, draft.pickCount());
         problems.addAll(pickProblems(draft.pickCount(), version));
+        // QB0 rule 6: by group or by difficulty, never both (said first: the other checks assume one draw).
+        boolean both = !draft.pickByGroup().isEmpty() && !draft.pickByDifficulty().isEmpty();
+        if (both) {
+            problems.addAll(groupProblems(draft.pickByGroup(), draft.pickByDifficulty(), version));
+        }
         // F-S7: a draw by difficulty, each level from its own questions.
         if (problems.isEmpty()) {
             problems.addAll(difficultyProblems(draft.pickByDifficulty(), version));
+        }
+        // QB0 rule 7: a draw by group, each group from its own questions.
+        if (problems.isEmpty()) {
+            problems.addAll(groupProblems(draft.pickByGroup(), Map.of(), version));
         }
         // Q88b (D-Q88-9): only a quiz charges an entry fee (a survey pays people to answer).
         if (draft.chargesEntryFee() && version != null && version.survey()) {
@@ -410,6 +431,76 @@ public final class PublicationReadiness {
             }
         }
         return problems;
+    }
+
+    /**
+     * QB0 (rules 6 and 7): why the version cannot give each taker {@code quotas} questions of each group (keyed by the
+     * group's id, {@link com.jabiz.quizbuks.content.QuestionGroups#UNGROUPED} for the questions in none): drawn by
+     * difficulty as well ({@code PICK_GROUP_AND_DIFFICULTY}), a count below 0 ({@code PICK_GROUP_INVALID}), a group
+     * the version has not ({@code PICK_GROUP_UNKNOWN}: after a version switch the groups no longer match, and the
+     * Sponsor fills the counts again) or a group drawn more questions than it has ({@code PICK_GROUP_SHORT}). The total
+     * is the pick's count, checked by {@link #pickProblems}. None for no draw by group.
+     */
+    public static List<Violation> groupProblems(Map<String, Integer> quotas, Map<String, Integer> byDifficulty,
+        QuizSnapshot version) {
+        if (quotas == null || quotas.isEmpty()) {
+            return List.of();
+        }
+        if (byDifficulty != null && !byDifficulty.isEmpty()) {
+            return List.of(new Violation("pickByGroup", PublishingCodes.PICK_GROUP_AND_DIFFICULTY, "Questions are "
+                + "drawn by group or by difficulty, not both", Map.of()));
+        }
+        for (Map.Entry<String, Integer> quota : quotas.entrySet()) {
+            if (quota.getKey() == null || quota.getKey().isBlank() || quota.getValue() == null
+                || quota.getValue() < 0) {
+                return List.of(new Violation("pickByGroup", PublishingCodes.PICK_GROUP_INVALID,
+                    "Each group is drawn 0 or more questions", Map.of()));
+            }
+        }
+        if (version == null) {
+            return List.of();
+        }
+        if (version.survey()) {
+            return List.of(new Violation("pickByGroup", PublishingCodes.PICK_SURVEY, "A survey is answered whole",
+                Map.of()));
+        }
+        Map<String, Long> available = groupCounts(version);
+        List<Violation> problems = new ArrayList<>();
+        for (Map.Entry<String, Integer> quota : quotas.entrySet()) {
+            Long has = available.get(quota.getKey());
+            if (has == null) {
+                problems.add(new Violation("pickByGroup." + quota.getKey(), PublishingCodes.PICK_GROUP_UNKNOWN,
+                    "The version has no group " + quota.getKey(), Map.of("group", quota.getKey())));
+            } else if (quota.getValue() > has) {
+                problems.add(new Violation("pickByGroup." + quota.getKey(), PublishingCodes.PICK_GROUP_SHORT,
+                    "The version has " + has + " questions in group " + quota.getKey(), Map.of("group",
+                        quota.getKey(), "available", has, "count", quota.getValue())));
+            }
+        }
+        return problems;
+    }
+
+    /**
+     * QB5: how many questions of the version each group has, in the version's order of groups and the ungrouped last
+     * (present only when some question is in no group).
+     */
+    public static Map<String, Long> groupCounts(QuizSnapshot version) {
+        Map<String, Long> counts = new java.util.LinkedHashMap<>();
+        for (com.jabiz.quizbuks.content.QuestionGroups.Group group : version.groups()) {
+            counts.put(group.id(), 0L);
+        }
+        long ungrouped = 0;
+        for (com.jabiz.quizbuks.content.QuizSnapshot.Question question : version.questions()) {
+            if (question.group() != null && counts.containsKey(question.group())) {
+                counts.merge(question.group(), 1L, Long::sum);
+            } else {
+                ungrouped++;
+            }
+        }
+        if (ungrouped > 0) {
+            counts.put(com.jabiz.quizbuks.content.QuestionGroups.UNGROUPED, ungrouped);
+        }
+        return counts;
     }
 
     private static List<Violation> survey(Draft draft, List<TierCoverage.Tier> tiers, int fullScore) {

@@ -18,7 +18,8 @@ import {
 import { BenefitConversationPage, BenefitsListPage, PurchasePage } from '../benefits/BenefitsPages'
 import { QuizEditorPage } from '../content/QuizEditorPage'
 import { QuizListPage } from '../content/QuizListPage'
-import { quizIdOf, QUIZZES_PATH } from '../content/paths'
+import { bankQuizIdOf, quizIdOf, QUIZZES_PATH } from '../content/paths'
+import { BankPage } from '../content/bank/BankPage'
 import { conversationOf } from '../conversations/api'
 import { InboxPage } from '../notices/InboxPage'
 import { SponsorPagePage } from '../page/SponsorPageEditor'
@@ -107,6 +108,9 @@ export function pageOf(path: string, search: string, state: ShellState): ReactNo
   if (preview) return <PreviewPage key={path} target={preview} />
   if (path === HOME_PATH) return <TodayPage />
   if (path === QUIZZES_PATH) return <QuizListPage key={search} adding={adding} />
+  // QB2: a quiz's question bank, a page of the quizzes.
+  const bankQuizId = bankQuizIdOf(path)
+  if (bankQuizId) return <BankPage key={bankQuizId} quizId={bankQuizId} />
   const quizId = quizIdOf(path)
   if (quizId) return <QuizEditorPage key={quizId} quizId={quizId} />
   if (path === PUBLICATIONS_PATH) return <PublicationListPage />

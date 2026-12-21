@@ -113,6 +113,10 @@ public final class QbPublications {
         // JSON); pickCount is then their sum. None: the pick (if any) is from the whole version.
         eb.field("pickByDifficulty", f -> f.physicalColumn("pick_by_difficulty")
             .asText(com.jabiz.quizbuks.content.QuestionDifficulty.QUOTAS_LENGTH));
+        // QB5: the draw by group, how many of each group (QuestionGroups JSON, keyed by the group's id); pickCount is
+        // then their sum. Never with pickByDifficulty (QB0 rule 6).
+        eb.field("pickByGroup", f -> f.physicalColumn("pick_by_group")
+            .asText(com.jabiz.quizbuks.content.QuestionGroups.QUOTAS_LENGTH));
         // F-S2b1: the knowledge graph's node the publication is bound to (both or neither); a pass of it lights the
         // node, and the node's conditions before answering say who may start. Frozen with the policy.
         eb.field("treeId", f -> f.physicalColumn("tree_id").asText(com.jabiz.quizbuks.tree.QbTrees.ID_LENGTH));
@@ -486,6 +490,9 @@ public final class QbPublications {
         // F-S7: drawn by difficulty, how many of each (pickCount is their sum); none for a draw from the whole.
         eb.field("pickByDifficulty", f -> f.physicalColumn("pick_by_difficulty").immutable(true)
             .asText(com.jabiz.quizbuks.content.QuestionDifficulty.QUOTAS_LENGTH));
+        // QB5: drawn by group, how many of each (pickCount is their sum).
+        eb.field("pickByGroup", f -> f.physicalColumn("pick_by_group").immutable(true)
+            .asText(com.jabiz.quizbuks.content.QuestionGroups.QUOTAS_LENGTH));
         // Q88b: the entry fee the start charges (0: none).
         eb.field("entryFee", f -> f.physicalColumn("entry_fee").immutable(true).required(true).asMonetary("JPY", 0));
         // F-S2b1: the node the publication is bound to, as submitted.

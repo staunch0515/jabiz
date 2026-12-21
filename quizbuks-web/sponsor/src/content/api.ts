@@ -146,6 +146,9 @@ export interface Question {
   difficulty?: Difficulty | null
   /** Q119b: why the right answer is right (Markdown), shown to Takers once they finished; null when not written. */
   explanation?: string | null
+  /** QB3: its group (null: none), and whether the AI wrote it and nobody checked it yet. */
+  groupId?: string | null
+  aiUnconfirmed?: boolean
 }
 
 export interface MaterialImage {
@@ -256,6 +259,8 @@ export interface QuestionInput {
   difficulty?: Difficulty | ''
   /** Q119b: its explanation; an empty one clears it, none leaves it as it is. */
   explanation?: string
+  /** QB3: its group; an empty one leaves it in none, none leaves it as it is. */
+  groupId?: string
 }
 
 /** `MaterialProcesses.MaterialInput`: only the content field of the kind is given. */
@@ -600,6 +605,10 @@ export interface QuestionSummary {
   minPoints: number
   maxPoints: number
   unexplained: number
+  /** QB1: the quiz's groups, the questions in none, and the AI's questions not checked yet (0 from an older server). */
+  groupCount?: number
+  ungrouped?: number
+  aiUnconfirmed?: number
 }
 
 export async function readQuestionSummary(quizId: string): Promise<QuestionSummary> {
@@ -611,6 +620,7 @@ export async function readQuestionSummary(quizId: string): Promise<QuestionSumma
     firstUnmarked: row.firstUnmarkedId == null ? null
       : { questionId: String(row.firstUnmarkedId), no: num(row.firstUnmarkedNo) },
     minPoints: num(row.minPoints), maxPoints: num(row.maxPoints), unexplained: num(row.unexplainedCount),
+    groupCount: num(row.groupCount), ungrouped: num(row.ungroupedCount), aiUnconfirmed: num(row.aiUnconfirmedCount),
   }
 }
 
@@ -878,8 +888,8 @@ export const moveQuestion = (quizId: string, questionId: string, beforeQuestionI
   baseRevision: number) =>
   runProcess<EditOutput>(CONTENT_PROCESS.questionMove, { quizId, questionId, beforeQuestionId, baseRevision })
 
-/** F-S6: the most questions one batch operation names (`QuestionBatchProcesses.MAX_BATCH`). */
-export const MAX_BATCH = 200
+/** F-S6, QB4: the most questions one batch operation names (`QuestionBatchProcesses.MAX_BATCH`, the bank's size). */
+export const MAX_BATCH = 1000
 
 /** F-S6: deletes several questions with their options and translations (`QB_QUESTION_DELETE_MANY`). */
 export const deleteQuestions = (quizId: string, questionIds: string[], baseRevision: number) =>
@@ -913,6 +923,11 @@ export interface QuestionRow {
   optionImages: boolean
   /** Q119b: whether it has an explanation (the list marks the ones without). */
   explained: boolean
+  /** QB2: its group (null: in none) and the group's name. */
+  groupId: string | null
+  groupName: string | null
+  /** QB2: the AI wrote it and nobody checked it yet ("AI 出的 · 未确认"). */
+  aiUnconfirmed: boolean
 }
 
 function toQuestionRow(row: Row): QuestionRow {
@@ -929,6 +944,9 @@ function toQuestionRow(row: Row): QuestionRow {
     correctCount: num(row.correctCount),
     optionImages: bool(row.optionImages),
     explained: bool(row.explained),
+    groupId: str(row.groupId),
+    groupName: str(row.groupName),
+    aiUnconfirmed: bool(row.aiUnconfirmed),
   }
 }
 
@@ -940,12 +958,19 @@ export function questionSearchParams(search: string): { q?: string; no?: number 
 }
 
 /** F-S6: one page of a quiz's questions in their order, searched, counted. */
-export async function searchQuestions({ quizId, search = '', offset, limit, difficulty }: { quizId: string
+export async function searchQuestions({ quizId, search = '', offset, limit, difficulty, filters, sort }: {
+  quizId: string
   search?: string; offset: number; limit: number
   /** F-S7: only the questions of this difficulty, or (`NONE`) of none. */
-  difficulty?: Difficulty | 'NONE' | null }): Promise<{ items: QuestionRow[]; total: number }> {
+  difficulty?: Difficulty | 'NONE' | null
+  /** QB2: the bank page's other filters. */
+  filters?: QuestionFilters
+  /** QB2: the column the list is sorted by (the template's order: by number). */
+  sort?: Sort }): Promise<{ items: QuestionRow[]; total: number }> {
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizQuestions, {
-    params: { quizId, ...questionSearchParams(search), ...(difficulty ? { difficulty } : {}) },
+    params: { quizId, ...questionSearchParams(search), ...(difficulty ? { difficulty } : {}),
+      ...questionFilterParams(filters) },
+    ...(sort ? { sorts: [sort] } : {}),
     offset,
     limit,
     count: true,
@@ -953,6 +978,93 @@ export async function searchQuestions({ quizId, search = '', offset, limit, diff
   const items = page.items.map(toQuestionRow)
   return { items, total: page.total ?? items.length }
 }
+
+/** QB2: the bank page's filters besides the text and difficulty, as `qb.sponsor.quiz-questions` takes them. */
+export interface QuestionFilters {
+  /** A group's id, or `UNGROUPED` for the questions in none. */
+  groupId?: string | null
+  selection?: Selection | null
+  points?: number | null
+  unexplained?: boolean
+  unmarked?: boolean
+  /** The questions with a text missing or out of date in this language. */
+  untranslated?: ContentLanguage | null
+  aiUnconfirmed?: boolean
+}
+
+/** QB2: the key of the questions in no group, in filters and draw quotas (`QuestionGroups.UNGROUPED`). */
+export const UNGROUPED = 'UNGROUPED'
+
+/** QB2: the columns the bank's list sorts by (`qb.sponsor.quiz-questions`'s sorts). */
+export const QUESTION_SORTS = ['questionNo', 'stem', 'selection', 'difficulty', 'points', 'groupName', 'explained'] as const
+export type QuestionSortField = (typeof QUESTION_SORTS)[number]
+
+export function questionFilterParams(filters: QuestionFilters | undefined): Record<string, unknown> {
+  if (!filters) return {}
+  const params: Record<string, unknown> = {}
+  if (filters.groupId) params.groupId = filters.groupId
+  if (filters.selection) params.selection = filters.selection
+  if (filters.points != null) params.points = filters.points
+  if (filters.unexplained) params.unexplained = true
+  if (filters.unmarked) params.unmarked = true
+  if (filters.untranslated) params.untranslated = filters.untranslated
+  if (filters.aiUnconfirmed) params.aiUnconfirmed = true
+  return params
+}
+
+/** QB2: one of a quiz's groups in its order, with how many questions it holds (`qb.sponsor.quiz-question-groups`). */
+export interface QuestionGroup {
+  groupId: string
+  name: string
+  questionCount: number
+}
+
+/** QB1, QB2: the quiz's groups in their order, and how many questions are in none. */
+export async function readQuestionGroups(quizId: string): Promise<{ groups: QuestionGroup[]; ungrouped: number }> {
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizQuestionGroups, { params: { quizId }, limit: 200 })
+  const rows = [...page.items].sort((a, b) => num(a.seq) - num(b.seq))
+  const groups: QuestionGroup[] = []
+  let ungrouped = 0
+  for (const row of rows) {
+    if (String(row.groupId) === UNGROUPED) ungrouped = num(row.questionCount)
+    else groups.push({ groupId: String(row.groupId), name: String(row.name ?? ''), questionCount: num(row.questionCount) })
+  }
+  return { groups, ungrouped }
+}
+
+/** QB4b: a running publication of the quiz that draws from a group, and how many each Taker gets from it. */
+export interface GroupDraw {
+  publicationId: string
+  name: string
+  groupId: string
+  count: number
+}
+
+export async function readGroupDraws(quizId: string): Promise<GroupDraw[]> {
+  const page = await runQuery<Row>(CONTENT_TEMPLATE.quizGroupDraws, { params: { quizId }, limit: 500 })
+  return page.items.map((row) => ({ publicationId: String(row.publicationId), name: String(row.name ?? ''),
+    groupId: String(row.groupId), count: num(row.count) }))
+}
+
+export const createQuestionGroup = (quizId: string, name: string, baseRevision: number) =>
+  runProcess<EditOutput>(CONTENT_PROCESS.groupCreate, { quizId, name, baseRevision })
+
+export const renameQuestionGroup = (quizId: string, groupId: string, name: string, baseRevision: number) =>
+  runProcess<EditOutput>(CONTENT_PROCESS.groupRename, { quizId, groupId, name, baseRevision })
+
+export const reorderQuestionGroups = (quizId: string, groupIds: string[], baseRevision: number) =>
+  runProcess<EditOutput>(CONTENT_PROCESS.groupReorder, { quizId, groupIds, baseRevision })
+
+export const deleteQuestionGroup = (quizId: string, groupId: string, baseRevision: number) =>
+  runProcess<EditOutput>(CONTENT_PROCESS.groupDelete, { quizId, groupId, baseRevision })
+
+/** QB4: moves questions into a group, or (empty) into none (`QB_QUESTION_GROUP_SET`). */
+export const setQuestionGroup = (quizId: string, questionIds: string[], groupId: string, baseRevision: number) =>
+  runProcess<EditOutput>(CONTENT_PROCESS.groupSet, { quizId, questionIds, groupId, baseRevision })
+
+/** QB3: marks the AI's questions as checked (`QB_QUESTION_CONFIRM`). */
+export const confirmQuestions = (quizId: string, questionIds: string[], baseRevision: number) =>
+  runProcess<EditOutput>(CONTENT_PROCESS.questionConfirm, { quizId, questionIds, baseRevision })
 
 /** F-S6: the question at a place of the quiz (from 1); null when there is none. */
 export async function questionAt(quizId: string, no: number): Promise<QuestionRow | null> {
@@ -1065,13 +1177,16 @@ export interface BankLimits {
   importBatch: number
   /** F-F11a/b: the most bytes one import request takes (the batches are cut by it too); 0: not given (an older server). */
   importBatchBytes: number
+  /** QB0: the most groups a quiz has (0: not given, an older server). */
+  groups: number
 }
 
 export async function readBankLimits(): Promise<BankLimits> {
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizLimits, { limit: 1 })
   const row = page.items[0] ?? {}
   return { maxQuestions: num(row.maxQuestions), maxPerAttempt: num(row.maxPerAttempt),
-    importBatch: num(row.importBatch), importBatchBytes: num(row.importBatchBytes) }
+    importBatch: num(row.importBatch), importBatchBytes: num(row.importBatchBytes),
+    groups: num(row.groups) }
 }
 
 /**
@@ -1097,6 +1212,8 @@ export async function readQuestion(questionId: string): Promise<Question | null>
     selection: selectionOf(row.selection),
     difficulty: difficultyOf(row.difficulty),
     explanation: str(row.explanation),
+    groupId: str(row.groupId),
+    aiUnconfirmed: bool(row.aiUnconfirmed),
   }
 }
 
@@ -1142,8 +1259,9 @@ export interface UndoImportOutput {
 
 /** F-S6: one batch of questions from a quiz file (questions only) into the quiz; `files` as uploaded. */
 export const importQuestions = (quizId: string, document: Record<string, unknown>, files: Record<string, string>,
-  baseRevision: number) =>
-  runProcess<ImportQuestionsOutput>(CONTENT_PROCESS.quizImportQuestions, { quizId, document, files, baseRevision })
+  baseRevision: number, groupId?: string | null) =>
+  runProcess<ImportQuestionsOutput>(CONTENT_PROCESS.quizImportQuestions, { quizId, document, files, baseRevision,
+    ...(groupId ? { groupId } : {}) })
 
 /** F-S6: removes the batch's questions not changed since it was imported, once. */
 export const undoImport = (quizId: string, importId: string, baseRevision: number) =>

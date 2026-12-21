@@ -488,7 +488,9 @@ function TranslateColumns({ draft, language, generation, open, onOpen }: { draft
 
   // S9t: only what needs doing at first; everything when nothing does. Decided once, when the counts first arrive:
   // translating the last text keeps its row where it is rather than switching to everything.
-  const [chosen, setChosen] = useState<Filter | null>(null)
+  // QB2: "去翻译" without "只看还没译的" asks for every question (`?filter=all`).
+  const [chosen, setChosen] = useState<Filter | null>(
+    () => (new URLSearchParams(window.location.search).get('filter') === 'all' ? 'all' : null))
   if (chosen === null && textsLeft !== null) setChosen(textsLeft === 0 ? 'all' : 'pending')
   const filter: Filter = chosen ?? 'pending'
   const [page, setPage] = useState(0)

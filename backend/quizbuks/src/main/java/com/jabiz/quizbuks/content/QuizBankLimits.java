@@ -17,13 +17,18 @@ public final class QuizBankLimits {
      * counts as its declared value ({@link QbParams#defaultOf}), so a deployment before {@code QB_SETUP} keeps working.
      */
     public static final String[] PARAMS = {QbParams.CONTENT_MAX_QUESTIONS, QbParams.PLAY_MAX_PER_ATTEMPT,
-        QbParams.CONTENT_IMPORT_BATCH, QbParams.CONTENT_IMPORT_BATCH_BYTES};
+        QbParams.CONTENT_IMPORT_BATCH, QbParams.CONTENT_IMPORT_BATCH_BYTES, QbParams.CONTENT_MAX_GROUPS};
 
     private QuizBankLimits() {}
 
     /** The most questions one quiz has. */
     public static int maxQuestions(ParamValues params) {
         return clamp(read(params, QbParams.CONTENT_MAX_QUESTIONS), ContentLimits.MAX_QUESTIONS_TECH);
+    }
+
+    /** QB0 (rule 4): the most groups one quiz sorts its questions into. */
+    public static int maxGroups(ParamValues params) {
+        return clamp(read(params, QbParams.CONTENT_MAX_GROUPS), ContentLimits.MAX_GROUPS_TECH);
     }
 
     /** The most questions one attempt gives; a larger bank must be drawn from. */

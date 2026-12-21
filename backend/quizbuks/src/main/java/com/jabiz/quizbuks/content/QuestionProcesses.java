@@ -72,12 +72,22 @@ public final class QuestionProcesses {
      *                  existing question's as it is (a new one has none)
      * @param explanation Q119b: why the right answer is right (Markdown); an empty one clears it, none leaves an
      *                  existing question's as it is (a new one has none)
+     * @param groupId   QB0: the quiz's group it is in; an empty one takes it out of its group, none leaves an existing
+     *                  question's as it is (a new one is in none)
      */
     public record QuestionInput(@NotNull UUID quizId, UUID questionId, String stem, UUID image, Integer points,
         @Size(max = ContentLimits.MAX_OPTIONS) List<@Valid @NotNull OptionInput> options, Long baseRevision,
         String selection, UUID imageAssetId,
         @jakarta.validation.constraints.Pattern(regexp = "|EASY|MEDIUM|HARD") String difficulty,
-        String explanation) {
+        String explanation, @Size(max = 36) String groupId) {
+
+        /** A question as before QB: its group not given. */
+        public QuestionInput(UUID quizId, UUID questionId, String stem, UUID image, Integer points,
+            List<OptionInput> options, Long baseRevision, String selection, UUID imageAssetId, String difficulty,
+            String explanation) {
+            this(quizId, questionId, stem, image, points, options, baseRevision, selection, imageAssetId, difficulty,
+                explanation, null);
+        }
 
         /** A question as before Q119b: its explanation not given. */
         public QuestionInput(UUID quizId, UUID questionId, String stem, UUID image, Integer points,
@@ -185,6 +195,12 @@ public final class QuestionProcesses {
             ctx.reject(new Violation("selection", ContentCodes.SELECTION_NOT_ALLOWED, "Only a survey's questions are "
                 + "single or multiple choice", Map.of()));
         }
+        // QB0 (rule 1): one of the quiz's groups, or none.
+        String groupId = input.groupId() == null || input.groupId().isBlank() ? null : input.groupId().strip();
+        if (groupId != null
+            && QuestionGroups.find(QuestionGroups.parse(quiz.get("questionGroups")), groupId) == null) {
+            ctx.reject(QuestionGroupProcesses.unknownGroup("groupId", groupId));
+        }
         if (ctx.hasViolations()) {
             return;
         }
@@ -199,6 +215,13 @@ public final class QuestionProcesses {
         }
         if (input.explanation() != null) {
             values.put("explanation", text(input.explanation()));
+        }
+        if (input.groupId() != null) {
+            values.put("groupId", groupId);
+        }
+        // QB0 (rule 8): a question the sponsor saved is one they looked at: the AI's mark goes.
+        if (question != null && Boolean.TRUE.equals(question.get("aiUnconfirmed"))) {
+            values.put("aiUnconfirmed", null);
         }
         boolean changed = false;
         Object questionId;

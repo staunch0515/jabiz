@@ -51,9 +51,16 @@ public final class QuestionImportProcesses {
      * @param document a quiz file (Q16's format) holding only questions (and their translations); its title and
      *                 other heading are not used
      * @param files    the key of each file its questions use, as uploaded by the caller
+     * @param groupId  QB2: the quiz's group the questions go into; none (or empty) leaves them ungrouped
      */
     public record ImportInput(@NotNull UUID quizId, @NotNull Map<String, Object> document, Map<String, UUID> files,
-        Long baseRevision) {}
+        Long baseRevision, @jakarta.validation.constraints.Size(max = 36) String groupId) {
+
+        /** As before QB: into no group. */
+        public ImportInput(UUID quizId, Map<String, Object> document, Map<String, UUID> files, Long baseRevision) {
+            this(quizId, document, files, baseRevision, null);
+        }
+    }
 
     /** @param skippedLanguages languages of the file's translations the quiz has not (not imported) */
     public record ImportOutput(UUID quizId, UUID importId, int questions, long revision,
@@ -118,6 +125,12 @@ public final class QuestionImportProcesses {
                 + "are in " + file.language() + ", the quiz is in " + language,
                 Map.of("file", file.language(), "quiz", String.valueOf(language))));
         }
+        // QB2: the group they go into is one of the quiz's (QB0 rule 1).
+        String groupId = input.groupId() == null || input.groupId().isBlank() ? null : input.groupId().strip();
+        if (groupId != null
+            && QuestionGroups.find(QuestionGroups.parse(quiz.get("questionGroups")), groupId) == null) {
+            ctx.reject(QuestionGroupProcesses.unknownGroup("groupId", groupId));
+        }
         List<EntityInstance> questions = list(ctx, QUESTIONS);
         int max = QuizBankLimits.maxQuestions(limits);
         if (questions.size() + file.questions().size() > max) {
@@ -145,8 +158,13 @@ public final class QuestionImportProcesses {
         Map<Integer, Object> questionIds = new LinkedHashMap<>();
         Map<String, Object> optionIds = new LinkedHashMap<>();
         QuizProcesses.insertQuestions(ctx, quiz.id(), owner, content.questions(), offset,
-            question -> Map.of("importId", key(importId), "importHash", ImportHash.of(question)), questionIds,
-            optionIds);
+            question -> {
+                Map<String, Object> more = new LinkedHashMap<>();
+                more.put("importId", key(importId));
+                more.put("importHash", ImportHash.of(question));
+                more.put("groupId", groupId);
+                return more;
+            }, questionIds, optionIds);
         List<String> languages = ContentLanguages.parseList(quiz.get("translationLanguages"));
         List<String> skipped = new ArrayList<>();
         content.translations().forEach((lang, t) -> {

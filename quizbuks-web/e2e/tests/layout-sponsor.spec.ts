@@ -16,7 +16,7 @@ import { expect, prepareQuizbuks, run, signIn, test } from './support'
 const LISTS = ['[data-testid=quiz-rows]', '[data-testid=publication-rows]', '[data-testid=publication-groups]',
   '[data-testid=prize-queue]', '[data-testid=conv-list]', '[data-testid=notices-table]', '[data-testid=assets-list]',
   '[data-testid=staff-list]', '[data-slot=data-table]', '[data-testid=questions-list]', '[data-testid=todo-rows]',
-  '[data-testid=today-live-rows]', '[data-testid=company-methods-rows]',
+  '[data-testid=today-live-rows]', '[data-testid=company-methods-rows]', '[data-testid=bank-list]',
   '[data-testid=money-bills]', '[data-testid=live-hardest]',
   '[data-testid=invited-pubs]', '[data-testid=account-devices]',
   // A row a day: the range's length.
@@ -53,6 +53,8 @@ function pagesOf(world: { quizId: string; live: string; draft: string }) {
     ['home', '/sponsor/home', 'today'],
     ['quizzes', '/sponsor/quizzes', 'quiz-list'],
     ['quiz editor', `/sponsor/quizzes/${world.quizId}`, 'quiz-editor'],
+    // QB2 (boards 1797821444-da09): the question bank page.
+    ['question bank', `/sponsor/quizzes/${world.quizId}/questions`, 'bank-list'],
     ['quiz preview', `/sponsor/quizzes/${world.quizId}/preview`, null],
     ['products', '/sponsor/quizzes/products', null],
     ['publications', '/sponsor/publications', 'publication-list'],
@@ -148,6 +150,33 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
           await settled(page)
         }, { ...options, changing: ['[data-testid=editor-sections]', '[data-testid=editor-outline] ~ *'],
           growing: [...LISTS, '[data-testid=editor-sections]'] })
+      }
+      // QB2–QB4: the question bank. Checking a row puts the batch bar in the count line's place; opening a question puts
+      // its panel over the list (nothing under it moves); a filter changes only the count and the rows.
+      await page.goto(`/sponsor/quizzes/${world.quizId}/questions`)
+      await settled(page)
+      // The bank page is desktop only (the Sponsor console has no phone version; the requester, 12-21): its switches
+      // are checked at 1440 and 1024. It still loads in place at every width (the pages above).
+      if (viewport.width >= 1024) {
+        const bankRows = ['[data-testid=bank-list]', '[data-testid=bank-no-match]']
+        const countLine = { '[data-testid=bank-count], [data-testid=bank-batch]': 'bank-count-line' }
+        await expectSamePage(page, 'bank check a row', async () => {
+          await page.getByTestId('bank-check-1').click()
+          await settled(page)
+        }, { ...options, alias: { ...ALIAS, ...countLine }, changing: ['[data-testid=bank-list]', ...Object.keys(countLine)] })
+        await page.getByTestId('bank-batch-clear').click()
+        await settled(page)
+        await expectSamePage(page, 'bank open a question', async () => {
+          await page.getByTestId('bank-row-1').click()
+          await expect(page.getByTestId('bank-panel')).toBeVisible()
+          await settled(page)
+        }, { ...options, changing: ['[data-testid=bank-panel]', '[data-testid=bank-list]'] })
+        await page.keyboard.press('Escape')
+        await settled(page)
+        await expectSamePage(page, 'bank filter unexplained', async () => {
+          await page.getByTestId('bank-filter-unexplained').click()
+          await settled(page)
+        }, { ...options, changing: [...bankRows, '[data-testid=bank-count]', '[data-testid=bank-filter-unexplained]'] })
       }
       // The AI consultation opens over the page.
       const consult = page.getByTestId('consult-open')

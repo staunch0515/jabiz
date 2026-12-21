@@ -362,7 +362,7 @@ export type SummaryPart = 'name' | 'time' | 'quiz' | 'audience' | 'rewards' | 's
 const PART_OF: Record<string, SummaryPart> = {
   // Q119p (S12): the overview's items went to the sections they belong to.
   name: 'name', cover: 'name', period: 'time', entryFee: 'rewards', referral: 'share',
-  version: 'quiz', timeLimit: 'quiz', passScore: 'quiz', pickCount: 'quiz', pickByDifficulty: 'quiz',
+  version: 'quiz', timeLimit: 'quiz', passScore: 'quiz', pickCount: 'quiz', pickByDifficulty: 'quiz', pickByGroup: 'quiz',
   questionOrder: 'quiz', fullScore: 'quiz',
   audience: 'audience', regions: 'audience', conditions: 'audience',
 }

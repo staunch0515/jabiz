@@ -377,6 +377,37 @@ public class ContentConfig {
         return QuestionBatchProcesses.difficultySet();
     }
 
+    /** QB0-QB4: the groups of a quiz's questions. */
+    @Bean
+    ProcessDefinition<QuestionGroupProcesses.CreateInput, EditOutput, ProcessContext> qbQuestionGroupCreate() {
+        return QuestionGroupProcesses.create();
+    }
+
+    @Bean
+    ProcessDefinition<QuestionGroupProcesses.RenameInput, EditOutput, ProcessContext> qbQuestionGroupRename() {
+        return QuestionGroupProcesses.rename();
+    }
+
+    @Bean
+    ProcessDefinition<QuestionGroupProcesses.ReorderInput, EditOutput, ProcessContext> qbQuestionGroupReorder() {
+        return QuestionGroupProcesses.reorder();
+    }
+
+    @Bean
+    ProcessDefinition<QuestionGroupProcesses.GroupRef, EditOutput, ProcessContext> qbQuestionGroupDelete() {
+        return QuestionGroupProcesses.delete();
+    }
+
+    @Bean
+    ProcessDefinition<QuestionGroupProcesses.SetInput, EditOutput, ProcessContext> qbQuestionGroupSet() {
+        return QuestionGroupProcesses.set();
+    }
+
+    @Bean
+    ProcessDefinition<QuestionGroupProcesses.ConfirmInput, EditOutput, ProcessContext> qbQuestionConfirm() {
+        return QuestionGroupProcesses.confirm();
+    }
+
     @Bean
     ProcessDefinition<QuestionImportProcesses.ImportInput, QuestionImportProcesses.ImportOutput, ProcessContext>
         qbQuizImportQuestions() {

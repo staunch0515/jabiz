@@ -50,8 +50,11 @@ public final class QuestionBatchProcesses {
     /** F-S7: gives several questions the same difficulty (or none). */
     public static final String DIFFICULTY_SET = "QB_QUESTION_DIFFICULTY_SET";
 
-    /** The most questions one batch operation names. */
-    public static final int MAX_BATCH = 200;
+    /**
+     * The most questions one batch operation names: a whole bank (QB4: 「选中全部筛出的」 takes every match, up to the
+     * bank's limit, in one write and one undo).
+     */
+    public static final int MAX_BATCH = ContentLimits.MAX_QUESTIONS_TECH;
 
     /** @param beforeQuestionId the question it goes before; null puts it at the end */
     public record MoveInput(@NotNull UUID quizId, @NotNull UUID questionId, UUID beforeQuestionId,

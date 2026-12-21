@@ -54,6 +54,20 @@ class QuizBankLimitsTest {
             .isBetween(ContentLimits.IMPORT_BATCH_BYTES_MIN, ContentLimits.IMPORT_BATCH_BYTES_TECH);
     }
 
+    /** QB0 rule 4: the most groups is the parameter's value (declared 50), at least 1, at most the ceiling. */
+    @Test
+    void theMostGroupsIsTheParametersValueCutToTheCeiling() {
+        assertThat(QbParams.defaultOf(QbParams.CONTENT_MAX_GROUPS)).isEqualTo("50");
+        assertThat(QbParams.CONTROLLED).doesNotContain(QbParams.CONTENT_MAX_GROUPS);
+        assertThat(QuizBankLimits.maxGroups(null)).isEqualTo(50);
+        assertThat(QuizBankLimits.maxGroups(new ParamValues(Instant.EPOCH, Map.of(QbParams.CONTENT_MAX_GROUPS,
+            new BigDecimal(7))))).isEqualTo(7);
+        assertThat(QuizBankLimits.maxGroups(new ParamValues(Instant.EPOCH, Map.of(QbParams.CONTENT_MAX_GROUPS,
+            new BigDecimal(500))))).isEqualTo(ContentLimits.MAX_GROUPS_TECH);
+        assertThat(QuizBankLimits.maxGroups(new ParamValues(Instant.EPOCH, Map.of(QbParams.CONTENT_MAX_GROUPS,
+            BigDecimal.ZERO)))).isEqualTo(1);
+    }
+
     /** A request is refused by the framework above max-in-memory-size; the ceiling leaves room for the envelope. */
     @Test
     void theCeilingIsBelowWhatTheFrameworkTakesInMemory() throws IOException {

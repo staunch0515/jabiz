@@ -55,6 +55,17 @@ public final class QuizSnapshots {
             map.put("questionOrder", FIXED_ORDER);
         }
         map.put("materials", materials(snapshot.materials()));
+        // QB0 (rule 2): only a quiz with groups lists them; every snapshot without keeps its text and hash.
+        if (!snapshot.groups().isEmpty()) {
+            List<Object> groups = new ArrayList<>();
+            for (QuestionGroups.Group group : snapshot.groups()) {
+                Map<String, Object> g = new LinkedHashMap<>();
+                g.put("id", group.id());
+                g.put("name", group.name());
+                groups.add(g);
+            }
+            map.put("groups", groups);
+        }
         List<Object> questions = new ArrayList<>();
         for (QuizSnapshot.Question question : snapshot.questions()) {
             Map<String, Object> q = new LinkedHashMap<>();
@@ -72,6 +83,10 @@ public final class QuizSnapshots {
             // Q119b: only a question with an explanation says so; every snapshot written before keeps its hash.
             if (question.explanation() != null) {
                 q.put("explanation", question.explanation());
+            }
+            // QB0: only a question in a group says which.
+            if (question.group() != null) {
+                q.put("group", question.group());
             }
             List<Object> options = new ArrayList<>();
             for (QuizSnapshot.Option option : question.options()) {
@@ -183,7 +198,11 @@ public final class QuizSnapshots {
             }
             questions.add(new QuizSnapshot.Question(number(q.get("no")), string(q.get("stem")), uuid(q.get("image")),
                 number(q.get("points")), options, survey ? string(q.get("selection")) : null,
-                string(q.get("difficulty")), string(q.get("explanation"))));
+                string(q.get("difficulty")), string(q.get("explanation")), string(q.get("group"))));
+        }
+        List<QuestionGroups.Group> groups = new ArrayList<>();
+        for (Map<String, ?> g : maps(map.get("groups"))) {
+            groups.add(new QuestionGroups.Group(string(g.get("id")), string(g.get("name"))));
         }
         Map<String, QuizSnapshot.Language> translations = new LinkedHashMap<>();
         if (map.get("translations") instanceof Map<?, ?> given) {
@@ -206,7 +225,7 @@ public final class QuizSnapshots {
         Object limit = map.get("timeLimitSec");
         return new QuizSnapshot(string(map.get("title")), string(map.get("intro")), uuid(map.get("cover")),
             limit == null ? null : number(limit), Boolean.TRUE.equals(map.get("aiGenerated")), materials, questions,
-            survey, translations, order != null);
+            survey, translations, order != null, groups);
     }
 
     /**
@@ -220,7 +239,7 @@ public final class QuizSnapshots {
         if (t == null) {
             return new QuizSnapshot(snapshot.title(), snapshot.intro(), snapshot.cover(), snapshot.timeLimitSec(),
                 snapshot.aiGenerated(), snapshot.materials(), snapshot.questions(), snapshot.survey(), Map.of(),
-                snapshot.fixedOrder());
+                snapshot.fixedOrder(), snapshot.groups());
         }
         Map<Integer, QuizSnapshot.Material> own = new LinkedHashMap<>();
         t.materials().forEach(material -> own.put(material.no(), material));
@@ -245,13 +264,13 @@ public final class QuizSnapshots {
                 t.texts().getOrDefault(QuizSnapshot.stemKey(q.no()), q.stem()),
                 t.images().getOrDefault(QuizSnapshot.questionImageKey(q.no()), q.image()), q.points(), options,
                 q.selection(), q.difficulty(), q.explanation() == null ? null
-                    : t.texts().getOrDefault(QuizSnapshot.explanationKey(q.no()), q.explanation())));
+                    : t.texts().getOrDefault(QuizSnapshot.explanationKey(q.no()), q.explanation()), q.group()));
         }
         return new QuizSnapshot(t.texts().getOrDefault(QuizSnapshot.TITLE_KEY, snapshot.title()),
             t.texts().getOrDefault(QuizSnapshot.INTRO_KEY, snapshot.intro()),
             t.images().getOrDefault(QuizSnapshot.COVER_KEY, snapshot.cover()),
             snapshot.timeLimitSec(), snapshot.aiGenerated(), materials, questions, snapshot.survey(), Map.of(),
-            snapshot.fixedOrder());
+            snapshot.fixedOrder(), snapshot.groups());
     }
 
     /** The canonical text: keys sorted, no white space, absent values written as {@code null}. */

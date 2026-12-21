@@ -9,7 +9,7 @@ export const SECTION_OF_STEP: readonly DraftSection[] = ['quiz', 'reward', 'audi
 export function sectionOfField(field: string | null | undefined): DraftSection {
   const f = field ?? ''
   const head = f.split(/[.[]/)[0]
-  if (['versionId', 'passScore', 'pickCount', 'pickByDifficulty', 'quizId'].includes(head)) return 'quiz'
+  if (['versionId', 'passScore', 'pickCount', 'pickByDifficulty', 'pickByGroup', 'quizId'].includes(head)) return 'quiz'
   if (['name', 'series', 'issueNo', 'cover', 'covers', 'languages', 'translations', 'topics'].includes(head)) return 'name'
   if (['startAt', 'endAt', 'timeLimitSec'].includes(head)) return 'time'
   if (['rewardMethod', 'tiers', 'budgetCap', 'maxWinners', 'entryFee', 'redeemDescription', 'prizeName', 'digitalDelivery',

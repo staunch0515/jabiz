@@ -134,6 +134,10 @@ public final class QbContent {
         // F-S7: whether each taker is given the questions in an order of their own (A2-14: by default, the quizzes
         // made before too); a survey's are never shuffled.
         eb.field("shuffleQuestions", f -> f.physicalColumn("shuffle_questions").required(true).asBool());
+        // QB0 (rules 1-5): the groups the sponsor sorts the questions into, in their order: a JSON list of id and name
+        // ({@link QuestionGroups}); none without groups. Only the group processes write it; a version keeps it.
+        eb.field("questionGroups", f -> f.physicalColumn("question_groups").processOnly()
+            .asText(ContentLimits.GROUPS_LENGTH, true));
         eb.display("title");
         eb.temporal(t -> t.allowScheduled(false));
         eb.listView("default", lv -> lv
@@ -232,6 +236,12 @@ public final class QbContent {
         // Q119b: why the right answer is right (Markdown), for the Taker once the attempt is finished; none when not
         // written (optional, D-Q119b-1).
         eb.field("explanation", f -> f.physicalColumn("explanation").asText(ContentLimits.EXPLANATION_LENGTH, true));
+        // QB0 (rule 1): the one group of the quiz's ({@code QbQuiz.questionGroups}) it is in; none is ungrouped.
+        // Only the processes write it (a group is checked against the quiz's).
+        eb.field("groupId", f -> f.physicalColumn("group_id").processOnly().asText(36));
+        // QB0 (rule 8): true while written by the AI and not confirmed by the sponsor; a version does not keep such a
+        // question. None (every question before QB) is confirmed.
+        eb.field("aiUnconfirmed", f -> f.physicalColumn("ai_unconfirmed").processOnly().asBool());
         eb.display("stem");
         eb.temporal(t -> t.allowScheduled(false));
         eb.listView("default", lv -> lv
