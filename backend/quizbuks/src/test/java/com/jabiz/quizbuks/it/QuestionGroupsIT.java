@@ -135,6 +135,16 @@ class QuestionGroupsIT extends PlayItSupport {
             .containsExactly(unmarked);
         run("QB_QUIZ_LANGUAGES_SET", token, body("quizId", quizId, "languages", List.of("ja")));
         assertThat(bank(token, quizId, Map.of("untranslated", "ja"))).hasSize(3);
+        // QB2: the translation is opened for one group, or the ungrouped.
+        String groupId = (String) run("QB_QUESTION_GROUP_CREATE", token, body("quizId", quizId, "name", "Teas"))
+            .get("itemId");
+        run("QB_QUESTION_GROUP_SET", token, body("quizId", quizId, "groupId", groupId, "questionIds",
+            List.of(explained)));
+        assertThat(items("qb.sponsor.quiz-translations", token, body("params", Map.of("quizId", quizId,
+            "language", "ja", "groupId", groupId)))).extracting(row -> row.get("questionId")).containsExactly(explained);
+        assertThat(items("qb.sponsor.quiz-translations", token, body("params", Map.of("quizId", quizId,
+            "language", "ja", "groupId", "UNGROUPED")))).extracting(row -> row.get("questionId"))
+            .containsExactly(plain, unmarked);
     }
 
     /** Rule 2: groups are kept with the version; a version without groups is the text it was before QB. */

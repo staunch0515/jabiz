@@ -333,7 +333,10 @@ for (const appearance of ['light', 'dark'] as const) {
     await expect(page.getByTestId('heading-cover-current').getByRole('img')).toBeVisible()
     await page.getByTestId('heading-intro-preview-toggle').click()
     await expectAccessible(page, at('sponsor quiz editor'))
-    // QB1–QB3: the questions are on the bank page, one open in its panel.
+    // QB1–QB3: the questions are on the bank page, one open in its panel (the questions' summary opened first: one
+    // section is open at a time).
+    await page.getByTestId('tab-questions').click()
+    await expectAccessible(page, at('sponsor quiz editor questions'))
     await page.getByTestId('bank-manage').click()
     await expect(page.getByTestId('bank-row-2')).toBeVisible()
     await expectAccessible(page, at('sponsor questions'))

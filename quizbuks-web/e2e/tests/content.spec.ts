@@ -83,7 +83,9 @@ test('a Sponsor makes a quiz with questions, images and materials, and saves ver
     buffer: Buffer.from('not an image at all') })
   await expect(page.getByTestId('heading-cover').getByRole('alert')).toBeVisible()
 
-  // Two questions on the bank page (QB1–QB3); the first with images on itself and on an option.
+  // Two questions on the bank page (QB1–QB3); the first with images on itself and on an option. One section is open at
+  // a time: the questions' summary is opened first.
+  await page.getByTestId('tab-questions').click()
   await page.getByTestId('bank-manage').click()
   await expect(page).toHaveURL(new RegExp(`/sponsor/quizzes/${quizId}/questions$`))
   // The panel saves as each field is left; an option's image is behind its "···".
