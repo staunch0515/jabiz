@@ -6,6 +6,7 @@ import {
   expectAccessible,
   linkIn,
   mailTo,
+  PASSWORD,
   prepareQuizbuks,
   run,
   test,
@@ -81,6 +82,7 @@ test('a visitor starts from a share link: one button to signing in by e-mail, an
   await expect(page.getByTestId('profile-country')).toContainText('United States')
   await expect(page.getByTestId('profile-cities')).toBeVisible()
   await page.getByTestId('profile-terms').click()
+  await page.getByTestId('welcome-password-input').fill(PASSWORD)
   await expectAccessible(page, 'share welcome')
   await page.getByTestId('profile-save').click()
 

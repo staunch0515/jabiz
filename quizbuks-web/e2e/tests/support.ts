@@ -458,31 +458,41 @@ export async function verifiedUser(request: APIRequestContext, entry: 'app' | 's
 
 /**
  * A Taker who signed up the one way the app has (Q113f-2; platform D84): "continue" with the address, the mailed link,
- * and the name on finishing. Verified, without a password. Returns the address.
+ * and the name and the password on finishing (board ㉟b2, platform D101). Verified; the password is {@link PASSWORD}.
+ * Returns the address.
  */
 export async function takerByLink(request: APIRequestContext, name: string, email = address('app')) {
   const asked = await request.post('/api/auth/email-link', { data: { email, entry: 'app', locale: 'en' } })
   expect(asked.status(), await asked.text()).toBe(202)
   const mail = await mailTo(request, email, /link/i)
   const token = linkIn(mail.text, '/auth/email-link').searchParams.get('token')!
-  const opened = await request.post('/api/auth/email-link/confirm', { data: { token, displayName: name, locale: 'en' } })
+  const opened = await request.post('/api/auth/email-link/confirm', { data: { token, displayName: name, locale: 'en',
+    password: PASSWORD } })
   expect(opened.status(), await opened.text()).toBe(200)
   return email
 }
 
 /**
- * A Taker who signed up by link ({@link takerByLink}) and then chose a password through "forgot your password": the
- * tests that sign in on the page use it. Returns the address; the password is {@link PASSWORD}.
+ * A Taker the tests that sign in on the page use: since board ㉟b2 (platform D101) the link's sign-up sets the
+ * password, so this is {@link takerByLink} (it was that plus "forgot your password"). Returns the address; the
+ * password is {@link PASSWORD}.
  */
 export async function takerWithPassword(request: APIRequestContext, name: string) {
-  const email = await takerByLink(request, name)
-  const asked = await request.post('/api/auth/password-reset/request', { data: { email, entry: 'app' } })
-  expect(asked.status(), await asked.text()).toBe(202)
-  const mail = await mailTo(request, email, /password/i)
-  const token = linkIn(mail.text, '/auth/password-reset').searchParams.get('token')!
-  const reset = await request.post('/api/auth/password-reset/confirm', { data: { token, password: PASSWORD } })
-  expect(reset.status(), await reset.text()).toBeLessThan(300)
-  return email
+  return takerByLink(request, name)
+}
+
+/**
+ * Makes the page see its account as one that never set a password (㉙b, ㉖e). Since board ㉟b2 every link sign-up sets
+ * one; accounts without come from Google / Facebook / LINE (no identity provider in the test system) or from before
+ * ㉟b2, so the account's own answer (`/api/auth/me`) says so here; everything else is the server's.
+ */
+export async function withoutPassword(page: Page) {
+  await page.route('**/api/auth/me', async (route) => {
+    const answer = await route.fetch()
+    if (!answer.ok()) return route.fulfill({ response: answer })
+    return route.fulfill({ response: answer, json: { ...(await answer.json()), passwordSet: false,
+      passwordChangedAt: null } })
+  })
 }
 
 /**

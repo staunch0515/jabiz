@@ -58,11 +58,34 @@ test('a new Taker continues with the address and finishes signing up at the link
   // The texts are in effect (`prepareQuizbuks`), perhaps only seconds ago: the step asks for them all the same.
   await expect(page.getByTestId('profile-save')).toBeDisabled()
   await page.getByTestId('profile-terms').click()
+  // Board ㉟b2 (platform D101): a password on the same step; too short says how many it has, and opens nothing.
+  await expect(page.getByTestId('welcome-password-hint'))
+    .toHaveText('At least 10 characters. Next time you can sign in with your email and this password.')
+  await page.getByTestId('welcome-password-input').fill('kyoto2026')
+  const before = await page.getByTestId('profile-save').boundingBox()
+  await page.getByTestId('profile-save').click()
+  await expect(page.getByTestId('welcome-password-error')).toHaveText('Use at least 10 characters (now 9)')
+  // The error line had its place already: nothing moved.
+  expect(await page.getByTestId('profile-save').boundingBox()).toEqual(before)
+  await expect(page).toHaveURL(/\/auth\/email-link/)
+  await page.getByTestId('welcome-password-input').fill(PASSWORD)
   await page.getByTestId('profile-save').click()
   // Signed in and the profile saved: the link's own page, not the welcome step again.
   await expect(page).toHaveURL(/\/history$/)
   await page.goto('/taker/account/profile')
   await expect(page.getByTestId('profile-name')).toHaveValue('Nao')
+
+  // Next time the address and that password sign in (what ㉟b2 is for).
+  await page.evaluate(() => {
+    for (const key of Object.keys(window.localStorage)) if (key.startsWith('jabiz.session.')) window.localStorage.removeItem(key)
+  })
+  await page.goto('/taker/login')
+  await page.getByTestId('continue-email').fill(email)
+  await page.getByTestId('continue-form').locator('button[type="submit"]').click()
+  await page.getByTestId('continue-use-password').click()
+  await page.getByTestId('continue-password').fill(PASSWORD)
+  await page.getByTestId('continue-password-step').locator('form button[type="submit"]').click()
+  await expect(page).not.toHaveURL(/\/login/)
 })
 
 test('a Taker with a password goes straight to it on the device that used it, and a link is one click away', async ({

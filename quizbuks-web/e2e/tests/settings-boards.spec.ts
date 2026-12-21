@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailHtml, mailsTo, mailTo, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser } from './support'
+import { accessibleInBoth, address, expect, expectAccessible, linkIn, mailHtml, mailsTo, mailTo, PASSWORD, prepareQuizbuks, setAppearance, setDark, signIn, test, verifiedUser, withoutPassword } from './support'
 import { boardShot } from './boards'
 import { taker } from './play'
 
@@ -198,7 +198,8 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
 
   test('㉙b: an account that never set a password (Q121f2)', async ({ page, request }) => {
     test.setTimeout(180_000)
-    // Signed up as a new taker does it now, by the mailed link: no password.
+    // Signed up as a new taker does it now, by the mailed link (with a password since ㉟b2); the account is then
+    // shown as one without a password (`withoutPassword`), as one made through Google or before ㉟b2.
     const email = address('nopassword')
     await page.goto('/taker/login')
     await page.getByTestId('continue-email').fill(email)
@@ -213,9 +214,11 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     await expect(page.getByTestId('profile-country')).toBeVisible()
     // The texts are in effect (`prepareQuizbuks`), perhaps only seconds ago: the step asks for them all the same.
     await page.getByTestId('profile-terms').click()
+    await page.getByTestId('welcome-password-input').fill(PASSWORD)
     await page.getByTestId('profile-save').click()
     await expect(page.getByTestId('home')).toBeVisible()
 
+    await withoutPassword(page)
     await page.route('**/api/auth/oidc/providers**', (route) => route.fulfill({ json: GOOGLE }))
     await page.goto('/taker/account/security')
     await expect(page.getByTestId('security-identities')).toContainText('Google')
@@ -238,13 +241,14 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     // connection) everything is the server's own: the mail, its link and the request it makes. Elsewhere (CI) the
     // deletion's status and the link's 202 are answered as such an instance answers them, and no mail comes.
     const real = process.env.QB_APP_ACCOUNT_DELETION === 'true'
-    // A Taker as one signs up now: by the mailed link, in Chinese, no password (board ㉖e's "你用邮件登录").
+    // A Taker signed up by the mailed link, in Chinese, seen as one without a password (board ㉖e's "你用邮件登录";
+    // `withoutPassword`: since ㉟b2 the link's sign-up sets one).
     const email = address('tanaka')
     const asked = await request.post('/api/auth/email-link', { data: { email, entry: 'app', locale: 'zh' } })
     expect(asked.status(), await asked.text()).toBe(202)
     const opened = await request.post('/api/auth/email-link/confirm', { data: {
       token: linkIn((await mailTo(request, email, /./)).text, '/auth/email-link').searchParams.get('token'),
-      displayName: '田中', locale: 'zh' } })
+      displayName: '田中', locale: 'zh', password: PASSWORD } })
     expect(opened.status(), await opened.text()).toBe(200)
     await page.goto('/taker/login')
     await page.getByTestId('continue-email').fill(email)
