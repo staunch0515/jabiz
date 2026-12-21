@@ -2,7 +2,7 @@ import { runProcess, runQuery } from '@jabiz/client'
 import { CONSULT_PROCESS, CONSULT_TEMPLATE, VISITOR_KEY, VISITOR_MARKED } from './ids'
 
 /*
- * The AI consultation's calls (boards SAI, SAI-s, SAI-m), typed by hand after `content.ai.ConsultProcesses` and the
+ * The AI consultation's calls (boards SAI, SAI-s; SAI-m withdrawn 2026-12-21), typed by hand after `content.ai.ConsultProcesses` and the
  * templates `qb.sponsor.ai-consults` / `qb.sponsor.ai-consult-messages`. The AI's turns are plain text: never Markdown
  * or links; the fees' words and the "do it" buttons are the page's own, never the AI's.
  */
