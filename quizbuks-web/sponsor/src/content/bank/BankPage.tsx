@@ -28,7 +28,7 @@ import {
   SelectValue,
   Skeleton,
 } from '@jabiz/ui'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, Search } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -115,17 +115,20 @@ export function BankPage({ quizId }: { quizId: string }) {
   const draft = useQuery({ queryKey: draftQuery(quizId), queryFn: () => readDraft(quizId) })
   const [stale, setStale] = useState(false)
   const known = useRef<number | null>(null)
+  // A newer revision read while one of this page's own saves is under way may be that save's (the panel saves again as
+  // soon as the last save is done, and the reload after it can read the next one): judged again once none is.
+  const saving = useIsMutating()
   useEffect(() => {
     const revision = draft.data?.quiz.revision
     if (revision === undefined) return
     if (known.current === null) known.current = revision
-    else if (revision > known.current) setStale(true)
-  }, [draft.data])
+    else if (saving === 0 && revision > known.current) setStale(true)
+  }, [draft.data, saving])
   const editing = useMemo<Editing>(() => ({
     quizId,
     revision: () => known.current ?? draft.data?.quiz.revision ?? 0,
     edited: async (output) => {
-      known.current = output.revision
+      known.current = Math.max(known.current ?? 0, output.revision)
       await queryClient.invalidateQueries({ queryKey: QUIZZES_QUERY })
     },
     failed: (error) => {
