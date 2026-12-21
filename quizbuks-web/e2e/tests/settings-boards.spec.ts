@@ -57,7 +57,8 @@ test.describe('the settings boards at 390 px, in Chinese (screenshots for the pu
     // ㉖+ (v262): the account's block on top, 52 px rows with the value at the right, the texts 40 px, deleting 44 px.
     await expect(page.getByTestId('account-name')).toHaveText('林小满')
     const height = async (testId: string) => (await page.getByTestId(testId).boundingBox())!.height
-    expect(await height('settings-account')).toBeCloseTo(76, 0)
+    // ⑦e2b (v292): the account's row without a picture, 68 px.
+    expect(await height('settings-account')).toBeCloseTo(68, 0)
     expect(await height('account-menu-mail')).toBeCloseTo(52, 0)
     expect(await height('account-menu-id')).toBeCloseTo(62, 0)
     expect(await height('account-menu-terms')).toBeCloseTo(40, 0)

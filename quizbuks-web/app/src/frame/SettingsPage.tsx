@@ -2,7 +2,6 @@ import { getAccountDeletion, LANGUAGE_NAMES, languages, useAuth, type Language }
 import { Skeleton, useAppearance } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Avatar } from '../avatar/Avatar'
 import { MY_SPONSOR_PATH, useMySponsor } from '../mysponsor/api'
 import { BECOME_SPONSOR_PATH } from '../become/paths'
 import '../become/messages'
@@ -54,10 +53,9 @@ export function SettingsPage() {
   const quiet = SETTINGS_SECTIONS.filter((section) => section.quiet)
   return (
     <section className="flex flex-col" aria-labelledby="settings-title" data-testid="settings">
-      {/* Board ⑦e (v289): the one top bar, the page's name without an icon. */}
+      {/* Board ⑦e2b (v292): the one top bar with ← where the avatar was; the account's row without a picture. */}
       <TopBar id="settings-title" title={t('set.title')} />
-      <AccountBlock to={accountPath('profile')} name={profile.data?.displayName || email || ''} email={email ?? undefined}
-        avatar={<Avatar className="size-13 text-[22px]" />} />
+      <AccountBlock to={accountPath('profile')} name={profile.data?.displayName || email || ''} email={email ?? undefined} />
       <nav aria-label={t('set.title')} data-testid="me-settings" className="flex flex-col">
         {sections.map((section) => (
           <div key={section.key} className="contents">

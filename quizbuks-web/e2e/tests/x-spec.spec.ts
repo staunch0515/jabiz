@@ -175,10 +175,13 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     const words = (await tab.locator('[data-slot="page-tab-label"]').boundingBox())!
     expect(bar.width, 'as wide as the words, 56 px at least').toBeCloseTo(Math.max(56, words.width), 0)
 
-    // A page under the settings (Q121f, board ㉗; Q120a): no bar and no way back of its own (back is the system's
-    // gesture), its title row at the top instead.
+    // A page under the settings (Q121f, board ㉗; Q120a): no bar, its title row at the top instead, ← at its left in
+    // the avatar's slot (⑦e2, v292).
     await page.goto('/taker/account/profile')
     await expect(page.getByTestId('page-lead')).toBeVisible()
+    const leadBack = (await page.getByTestId('lead-back').boundingBox())!
+    expect(leadBack.width).toBeCloseTo(avatar.width, 0)
+    expect(leadBack.x, '← where the avatar is').toBeCloseTo(avatar.x, 0)
     await expect(page.getByTestId('header-back')).toHaveCount(0)
     await expect(page.getByTestId('area-header')).toHaveCount(0)
     // No round badge of the area before the title any more (P4).
@@ -406,7 +409,10 @@ test('the home post at 390 px: the avatar 40 px at 16, the text 8 px after it, i
   const detail = async (testId: string) => (await page.getByTestId(testId).boundingBox())!
   const authorAvatar = (await page.getByTestId('detail-author').locator(':scope > *').first().boundingBox())!
   expect(authorAvatar.width, 'the author\'s picture is 40 px').toBeCloseTo(40, 0)
-  expect(authorAvatar.x, '16 px from the side').toBeCloseTo(16, 0)
+  // ⑦e2 (decision 2): ← first in the row, 16 px from the side; the picture 8 px after it.
+  const detailBack = (await page.getByTestId('detail-back').boundingBox())!
+  expect(detailBack.x, '← 16 px from the side').toBeCloseTo(16, 0)
+  expect(authorAvatar.x, 'the picture after ←').toBeCloseTo(detailBack.x + detailBack.width + 8, 0)
   // Q121b (board ②): the quiz's name 21 px bold.
   expect(await style(page, '[data-testid="detail-name"]', 'font-size')).toBe('21px')
   expect(await style(page, '[data-testid="detail-name"]', 'font-weight')).toBe('700')
@@ -487,7 +493,7 @@ async ({ page, request }) => {
   await expectAccessible(page, 'app result (Q113d-1)')
 })
 
-test('The profile and the settings at 390 px: a banner of 120 px, the picture of 88 px over its edge by 44 px; the '
+test('The profile and the settings at 390 px: a banner of 150 px at the top (⑦e2a), the picture of 88 px over its edge by 44 px; the '
   + 'settings\' rows of 46 and 58 px (T1 ⑮, Q121f)', async ({ page, request }) => {
   const me = await takerInJapan(request, 'Profile')
   await page.setViewportSize({ width: 390, height: 844 })
@@ -495,7 +501,8 @@ test('The profile and the settings at 390 px: a banner of 120 px, the picture of
   await page.goto('/taker/account')
   const banner = (await page.getByTestId('profile-banner').boundingBox())!
   expect(banner.width, 'the banner spans the screen').toBeCloseTo(390, 0)
-  expect(banner.height, '⑮: 120 px').toBeCloseTo(120, 0)
+  expect(banner.height, '⑦e2a: 150 px').toBeCloseTo(150, 0)
+  expect(banner.y, '⑦e2a: at the very top, no bar above it').toBeCloseTo(0, 0)
   const avatar = (await page.getByTestId('profile-avatar').boundingBox())!
   expect(avatar.width).toBeCloseTo(88, 0)
   expect(avatar.x, '16 px in').toBeCloseTo(16, 0)

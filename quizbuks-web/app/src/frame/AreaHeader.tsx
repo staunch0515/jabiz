@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { APP } from '../messages'
 import { useConversationsUnreadShown } from '../inbox/useUnread'
-import { canGoBack, navigate, useLocation } from '../qb/router'
+import { useLocation } from '../qb/router'
+import { historyBack } from './BackButton'
 import { AREA_TABS, BOTTOM_AREAS, type AreaKey } from './areas'
 import { FrameLink } from './FrameLink'
 import { HomeHead, SubHead, type Back } from './Header'
@@ -49,11 +50,8 @@ export function isFirstLevel(path: string): boolean {
     || (AREA_TABS[area.key] ?? []).some((tab) => tab.path === path))
 }
 
-/** Back from a page reached from elsewhere: the page before within the app, the home when it was opened first. */
-export function historyBack() {
-  if (canGoBack()) window.history.back()
-  else navigate('/')
-}
+/** Back from a page reached from elsewhere (⑦e2's ←): the page before within the app, the home when it was opened first. */
+export { historyBack }
 
 /**
  * The head of a page of the frame (F-F4 section 5.3, Q113 §9.1): a first-level page's, the home's (Q120a: the avatar,

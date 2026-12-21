@@ -402,6 +402,22 @@ export function routeOf(path: string, search = ''): Route | null {
   return null
 }
 
+/**
+ * Board ⑦e2 (v292, the requester 2026-12-21): the pages that keep the avatar at the top left, which opens the drawer:
+ * only the four of the bottom menu (the home, the search, answered and notifications) with their tabs, but for the
+ * prizes, reached from the drawer as well as from answered (decision 4: ← either way). Every other page has ← in the
+ * same slot (`frame/BackButton.tsx`), on a phone and on a wide screen alike (decision 3).
+ */
+export const AVATAR_PAGES: ReadonlySet<PageName> = new Set<PageName>([
+  'home', 'search', 'history', 'finished', 'unfinished', 'inbox', 'inboxRewards', 'conversations',
+])
+
+/** What the top left of a page holds (⑦e2): the avatar, or ← (an unknown address too: it is not a bottom page). */
+export function topLeftOf(path: string, search = ''): 'avatar' | 'back' {
+  const found = routeOf(path, search)
+  return found && AVATAR_PAGES.has(found.page) ? 'avatar' : 'back'
+}
+
 /** An address that changed: `from` (a path, and the query it must carry, if any) leads to `to`. */
 export interface LegacyPath {
   from: string

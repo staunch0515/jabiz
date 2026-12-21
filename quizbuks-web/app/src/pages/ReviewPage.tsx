@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sponsorShown } from '../qb/sponsorShown'
+import { BackButton } from '../frame/BackButton'
 import { useClaimHead } from '../frame/Header'
 import { reviewPath } from '../frame/areas'
 import { ReviewQuestion, reviewOutcome, reviewedWrong } from '../qb/answer/QuestionReview'
@@ -107,10 +108,10 @@ export function ReviewView({ attempt, sponsor, avatar, quizName, onlyWrong }: {
   )
   return (
     <section className="-mx-4 -mt-4 flex flex-col" aria-labelledby="review-title" data-testid="review">
-      {/* No ‹ in the first row (the requester's decision of 12-03, prototype v209): back is the gesture, or the
-          button at the end. */}
+      {/* Board ⑦e2 (v292, decision 2): ← at the left of the Sponsor's row, in the avatar's slot; no row of its own. */}
       <div className="flex flex-col gap-1.5 px-3.5 pt-2.5 pb-3" data-testid="review-head">
         <div className="flex items-center gap-1">
+          <BackButton className="mr-1 ml-0.5" />
           {sponsor && (
             <SponsorPicture avatar={avatar} name={sponsor ?? ''} className="mr-1 size-13 text-xl" />
           )}
