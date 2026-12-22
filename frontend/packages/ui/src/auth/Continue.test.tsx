@@ -262,6 +262,56 @@ describe('SignInForm with flow="continue"', () => {
     await expectAccessible()
   })
 
+  it('shares one slot under the address between the line and its error with reserved messages (17zz67)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    const posts = server()
+    render(
+      <EntryLayoutProvider look="open" fieldLabels="above" fieldMessages="reserved" brand="Shop">
+        <SignInForm brand="Shop" returnTo="/app/" flow="continue"
+          fieldHint="We mail a sign-in link to this address." auth={{ signIn: vi.fn(), verify: vi.fn() }} />
+      </EntryLayoutProvider>,
+    )
+    const email = await screen.findByTestId('continue-email')
+    const hint = screen.getByTestId('continue-field-hint')
+    const slot = hint.closest('[data-slot="entry-field-slot"]') as HTMLElement
+    expect(slot).not.toBeNull()
+    expect(email).toHaveAttribute('aria-describedby', hint.id)
+    const before = slot.innerHTML.replace(/>[^<]*</g, '><')
+    await user().type(email, 'not-an-address')
+    await user().click(screen.getByRole('button', { name: 'Continue' }))
+    const message = await screen.findByText('Enter a valid email address')
+    // The error in the same slot, in the line's place; the line kept (unseen) so the slot keeps its height.
+    expect(message.closest('[data-slot="entry-field-slot"]')).toBe(slot)
+    expect(hint).toHaveClass('invisible')
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+    expect(email).toHaveAttribute('aria-describedby', message.id)
+    expect(slot.innerHTML.replace(/>[^<]*</g, '><').replace(/ invisible/g, '').replace(/ aria-hidden="true"/g, ''))
+      .toBe(before)
+    expect(screen.queryAllByTestId('continue-field-hint')).toHaveLength(1)
+    expect(posts.filter((p) => p.path === '/api/auth/email-link')).toHaveLength(0)
+    await expectAccessible()
+  })
+
+  it('says an address that cannot be one under the field, without sending (17zz67)', async () => {
+    const entry = entryNamed('one')
+    configureClient({ entry })
+    const posts = server()
+    render(<SignInForm brand="Shop" returnTo="/app/" flow="continue" auth={{ signIn: vi.fn(), verify: vi.fn() }} />)
+    const email = await screen.findByTestId('continue-email')
+    for (const wrong of ['taro', 'taro@example', 'ta ro@example.com']) {
+      await user().clear(email)
+      await user().type(email, wrong)
+      await user().click(screen.getByRole('button', { name: 'Continue' }))
+      expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument()
+    }
+    expect(posts.filter((p) => p.path === '/api/auth/email-link')).toHaveLength(0)
+    await user().clear(email)
+    await user().type(email, 'taro@example.com')
+    await user().click(screen.getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(posts.filter((p) => p.path === '/api/auth/email-link')).toHaveLength(1))
+  })
+
   it('has neither by default (17zz36)', async () => {
     const entry = entryNamed('one')
     configureClient({ entry })

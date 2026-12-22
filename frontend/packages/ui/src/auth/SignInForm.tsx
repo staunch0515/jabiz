@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from '../components/ui/alert'
 import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { EmailLinkForm } from './EmailLink'
-import { EntryTabs, useRetryWait } from './entry'
+import { EntryTabs, useEntryLayout, useRetryWait } from './entry'
 import {
   AUTH_FIELD_LINK_CLASS, AUTH_LINK_CLASS, AuthError, AuthField, AuthFrame, AuthLink, AuthSubmit, navigateTo, type AuthNavigation,
 } from './frame'
@@ -233,6 +233,12 @@ export function SignInForm(props: SignInFormProps) {
   // A password sign-in begun from "continue": remembered on this device once it is done, second step and all.
   const [byContinuedPassword, setByContinuedPassword] = useState(false)
   const continueForm = useForm<{ email: string; password: string }>({ defaultValues: { email: '', password: '' } })
+  // With the fields' messages reserved (17zz63) and their labels above the box, the continue form's line under the
+  // address shares the field's slot with its error (17zz67).
+  // The settings around the form (the template's own contexts are set inside it, by its EntryLayout).
+  const entrySettings = useEntryLayout()
+  const hintInSlot = entrySettings.fieldMessages === 'reserved' && entrySettings.fieldLabels === 'above'
+    && (entrySettings.look === 'open' || entrySettings.look === 'panel')
   // Too many attempts (429 with Retry-After, gap 5): the buttons wait as long as the server asks.
   const { seconds: wait, hold, message: waitMessage } = useRetryWait(t('common.error'))
   // "Send again" waits after each link sent (phase 17zz35), and as long as the server asks.
@@ -703,9 +709,17 @@ export function SignInForm(props: SignInFormProps) {
             inputMode="email"
             data-testid="continue-email"
             error={continueForm.formState.errors.email?.message}
-            {...continueForm.register('email', { validate: (v) => v.trim() !== '' || t('account.emailRequired') })}
+            // Reserved messages (17zz67, board ㉞2): the line under the address is the field's own hint, so that an
+            // error takes its place in one slot and nothing under it moves.
+            hint={hintInSlot ? props.fieldHint : undefined}
+            hintTestId={hintInSlot ? 'continue-field-hint' : undefined}
+            {...continueForm.register('email', { validate: (v) => {
+              const address = v.trim()
+              // An address that cannot be one is said under the field (17zz67), not sent.
+              return address === '' ? t('account.emailRequired') : EMAIL_SHAPE.test(address) || t('account.emailInvalid')
+            } })}
           />
-          {props.fieldHint && (
+          {props.fieldHint && !hintInSlot && (
             <p className="text-muted-foreground text-sm leading-relaxed" data-testid="continue-field-hint">
               {props.fieldHint}
             </p>
@@ -896,3 +910,6 @@ function useCountdown(): [number, (seconds: number) => void] {
   }
   return [until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000)), start]
 }
+
+/** The shape of an e-mail address the continue form sends a link to: something, @, a domain with a dot; no spaces. */
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

@@ -75,13 +75,14 @@ export function AuthField({
   hint,
   labelEnd,
   type,
+  hintTestId,
   ...input
-}: { icon: LucideIcon; error?: string; hint?: string; labelEnd?: ReactNode } & ComponentProps<'input'>) {
+}: { icon: LucideIcon; error?: string; hint?: ReactNode; hintTestId?: string; labelEnd?: ReactNode } & ComponentProps<'input'>) {
   const errorId = useId()
   const hintId = useId()
   const inputId = useId()
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined
-  const hintLine = hint ? <p id={hintId} className="text-muted-foreground text-sm" data-slot="entry-field-hint">{hint}</p>
+  const hintLine = hint ? <p id={hintId} className="text-muted-foreground text-sm" data-slot="entry-field-hint" data-testid={hintTestId}>{hint}</p>
     : null
   const look = useEntryLook()
   const labels = useEntryFieldLabels()
@@ -117,7 +118,7 @@ export function AuthField({
           <div className="-mt-1 grid min-h-5" data-slot="entry-field-slot">
             {hint && (
               <p id={hintId} className={cn('text-muted-foreground text-sm [grid-area:1/1]', error && 'invisible')}
-                aria-hidden={error ? true : undefined} data-slot="entry-field-hint">{hint}</p>
+                aria-hidden={error ? true : undefined} data-slot="entry-field-hint" data-testid={hintTestId}>{hint}</p>
             )}
             <p id={errorId} className="text-destructive text-sm [grid-area:1/1]" data-slot="entry-field-message">{error}</p>
           </div>
