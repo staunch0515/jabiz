@@ -600,7 +600,14 @@ jabizApp {
 |---|---|---|---|
 | `EntryLayoutProvider`（或页面） | `compactPhone` | `false` | 只对 `open` 样式：窄于宽屏布局（`lg`）时表单栏左右各 24px（内容至多 24rem 宽），标志与名称一行靠左（`data-compact`），页脚的链接各占一整行（44px、行间细线、上面 8px 的底色带）、外观按钮单独一行靠右（17zz59，`data-rows`）；缺省为 38px、居中、页脚一行；宽屏不变 |
 
-测试：Vitest `entry-compact-phone.test.tsx`（开启与缺省；亮暗两种外观的 axe）。
+| `EntryLayoutProvider`（或页面） | `phoneControls` | `apart` | `brandRow`：只对 `open` + `compactPhone`、窄于宽屏布局时，外观（34px 圆形描边按钮）与语言放在标志与名称一行的右边（一行 44px、间距 8px、标志 28px、名称 17px 一行，`data-controls`，`data-slot="entry-controls"`），不再有表单栏上面单独的一行（`entry-top`）与页脚的外观一行；`brandOnPhone={false}` 时只有标志与名称不可见、两个控件照常（17zz67，QuizBuks 画板 ㉞2）；宽屏不变 |
+| `EntryLayoutProvider`（或页面） | `phoneFooter` | `rows` | `row`：只对 `compactPhone`、窄屏，页脚的链接一行（`data-row`）：在表单栏的左右边距之内（同表单栏，24px、至多 27rem），每格按字宽、左右各 8px，第一格与最后一格靠两边、格间距相等，52px 高、上面一条细线、12px（行高 16px）；文字只在自己的换行（`\n`）处分行，长的名字因此分在固定的地方（17zz67） |
+
+统一"继续"的表单（`flow="continue"`）在预留字段消息（`fieldMessages="reserved"`）、字段名在上方、样式为 `open` 或 `panel` 时，把地址下面的那句话（`fieldHint`）作为该字段的说明放进它的那一格：出错时错误在同一格代替它（§14.6），不再另起一行。地址不像邮箱（无 @、域名无点、含空格）时在字段下说 `account.emailInvalid`，不寄链接（17zz67）。
+
+模板的语言按钮（`languageChoice="select"`，所有样式）固定 96×34：名字在箭头左边的格子里居中（13px / 600），箭头 14px，胶囊形；换语言时箭头与按钮的边缘都不动（17zz67，需求方不接受随语言变宽的按钮）。
+
+测试：Vitest `entry-compact-phone.test.tsx`（开启与缺省；亮暗两种外观的 axe）；`entry-phone-fit.test.tsx`（17zz67：两个选项的缺省与开启、宽屏、隐藏的品牌行、语言按钮的大小、axe）。
 
 ### 14.6 内容变化时不跳动（17zz63）
 

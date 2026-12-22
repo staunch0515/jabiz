@@ -127,7 +127,27 @@ export interface EntryLayoutSettings {
    * appears or goes moves nothing under the field. `shown` (the default) adds the line with the error, as before.
    */
   fieldMessages?: EntryFieldMessages
+  /**
+   * With `compactPhone`, where a phone has the language and the appearance (phase 17zz67, QuizBuks board ㉞2):
+   * `brandRow` puts both at the right of the row of the mark and the name (a row 44 px high: the appearance a round
+   * 34 px button, then the language), with no row of their own above the column and no appearance row in the footer.
+   * `apart` (the default) as before. A wide screen is unchanged.
+   */
+  phoneControls?: EntryPhoneControls
+  /**
+   * With `compactPhone`, the footer's links on a phone (phase 17zz67, board ㉞2): `rows` (the default, ㉞g) each a row
+   * across the page; `row` one row of cells as wide as their labels within the column's sides, the first and last at
+   * the sides and the gaps between equal, 52 px high under a thin line, 12 px; a label breaks only where its text has a
+   * line break (`\n`). A wide screen is unchanged.
+   */
+  phoneFooter?: EntryPhoneFooter
 }
+
+/** Where a phone has the language and the appearance (`phoneControls`). */
+export type EntryPhoneControls = 'apart' | 'brandRow'
+
+/** How a phone lays out the footer's links (`phoneFooter`). */
+export type EntryPhoneFooter = 'rows' | 'row'
 
 /** The colour of the `alert` title icon: red (`destructive`, the default) or the warning colours. */
 export type EntryAlertTone = 'destructive' | 'warning'
@@ -233,6 +253,7 @@ export function EntryLayout(props: EntryLayoutProps) {
     ? <TitleIcon icon={props.titleIcon} tone={props.alertTone ?? shared.alertTone ?? 'destructive'} /> : null
   const phonePoints = props.phonePoints ?? shared.phonePoints ?? false
   const compactPhone = props.compactPhone ?? shared.compactPhone ?? false
+  const footerRow = compactPhone && (props.phoneFooter ?? shared.phoneFooter) === 'row'
   // ✓ ringed (㉟m) or ✉ (phase 17zz51, ㉟) in the title's line.
   const inlineSign = Boolean(titleIcon) && (props.titleIcon === 'ok' || props.titleIcon === 'mail')
     && props.titleIconInline === true
@@ -277,7 +298,10 @@ export function EntryLayout(props: EntryLayoutProps) {
     </div>
   ) : (
     <Select value={i18n.language} onValueChange={(lang) => void changeLanguage(lang as Language)}>
-      <SelectTrigger size="sm" aria-label={t('common.language')} data-testid="entry-language" className="shrink-0">
+      <SelectTrigger size="sm" aria-label={t('common.language')} data-testid="entry-language"
+        // One size in every language (17zz67, board ㉞2): 96 × 34 with the name centred in the room left of the
+        // chevron, so that choosing a language moves neither the chevron nor the edges.
+        className={LANGUAGE_CHIP_CLASS}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -415,6 +439,9 @@ export function EntryLayout(props: EntryLayoutProps) {
 
   if (look === 'open') {
     // Q113 §9.4 as measured on x.com: no card; pills 46 px, the main one near black; the column 384 px wide, 36 px in.
+    // Board ㉞2 (17zz67): on a phone the appearance and the language at the right of the brand row.
+    const controlsInRow = compactPhone && !wide && (props.phoneControls ?? shared.phoneControls) === 'brandRow'
+    const brandHidden = props.brandOnPhone === false
     return (
       <EntryLookContext.Provider value="open">
         <EntryFieldLabelsContext.Provider value={fieldLabels}>
@@ -424,7 +451,9 @@ export function EntryLayout(props: EntryLayoutProps) {
           <EnvironmentBadge />
           <header data-slot="entry-header" className="flex flex-col">
             {noticesStrip}
-            <div data-slot="entry-top" className="flex min-h-12 items-center justify-end px-2 pt-2">{languageChoice}</div>
+            {!controlsInRow && (
+              <div data-slot="entry-top" className="flex min-h-12 items-center justify-end px-2 pt-2">{languageChoice}</div>
+            )}
           </header>
           <main data-slot="entry-main"
             // Phase 17zz63: the column from a fixed place (where the first step stood centred), not centred, so that
@@ -439,14 +468,27 @@ export function EntryLayout(props: EntryLayoutProps) {
                 'max-lg:has-[[data-slot=entry-foot]]:flex-1', OPEN_OUTLINE_CLASS)}>
               {/* Hidden on a phone, the row keeps its place (17zz63) and a copy of the name is the heading there. */}
               {props.brandOnPhone === false && <h1 className="sr-only lg:hidden">{brand}</h1>}
-              <div data-slot="entry-brand-row" data-on-phone={props.brandOnPhone === false ? 'no' : undefined}
+              <div data-slot="entry-brand-row" data-on-phone={brandHidden ? 'no' : undefined}
+                data-controls={controlsInRow ? '' : undefined}
                 className={cn('flex items-center gap-2.5 lg:mb-5 lg:justify-start', compactPhone ? 'justify-start' : 'justify-center',
-                  props.brandOnPhone === false && 'max-lg:invisible')}>
-                {mark && <span aria-hidden className="flex size-[30px] shrink-0 lg:hidden [&>*]:size-full">{mark}</span>}
+                  // With the controls in it the row stays visible; only the mark and the name keep their place unseen.
+                  brandHidden && !controlsInRow && 'max-lg:invisible',
+                  // ㉞2: 44 px high, 8 px between the mark (28 px), the name (17 px, one line) and the two controls.
+                  controlsInRow && 'h-11 shrink-0 gap-2')}>
+                {mark && <span aria-hidden className={cn('flex shrink-0 lg:hidden [&>*]:size-full',
+                  controlsInRow ? 'size-7' : 'size-[30px]', controlsInRow && brandHidden && 'invisible')}>{mark}</span>}
                 <h1 data-slot="entry-brand"
-                  className="min-w-0 text-xl leading-6 font-bold break-words lg:text-[4rem] lg:leading-[1.15] lg:font-semibold lg:tracking-tight">
+                  className={cn('min-w-0 break-words lg:text-[4rem] lg:leading-[1.15] lg:font-semibold lg:tracking-tight',
+                    controlsInRow ? 'flex-1 truncate text-[17px] leading-6 font-extrabold' : 'text-xl leading-6 font-bold',
+                    controlsInRow && brandHidden && 'invisible')}>
                   {brand}
                 </h1>
+                {controlsInRow && (offerAppearance || languageChoice) && (
+                  <div data-slot="entry-controls" className="flex shrink-0 items-center gap-2">
+                    {offerAppearance && <ThemeToggle className={APPEARANCE_CHIP_CLASS} />}
+                    {languageChoice}
+                  </div>
+                )}
               </div>
               {intro && <p data-slot="entry-intro-sentence" className={cn('text-muted-foreground lg:text-left', compactPhone ? 'text-left' : 'text-center')}>{intro.sentence}</p>}
               {tabs}
@@ -484,15 +526,19 @@ export function EntryLayout(props: EntryLayoutProps) {
               </div>
             )}
           </main>
-          {(links || offerAppearance || footer) && (
-            <footer data-slot="entry-footer" data-rows={compactPhone ? '' : undefined}
+          {(links || (offerAppearance && !controlsInRow) || footer) && (
+            <footer data-slot="entry-footer" data-rows={compactPhone && !footerRow ? '' : undefined}
+              data-row={footerRow ? '' : undefined}
               className={cn('text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 text-[0.6875rem]',
                 // Compact on a phone (board ㉞g, as ㉖+ and ②c): each link a row across the page, 14 px, thin lines
                 // between, under a band of 8 px; the appearance in a row of its own at the right. A wide screen as before.
-                compactPhone && 'max-lg:border-muted max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:border-t-8 max-lg:px-0 max-lg:pt-1 max-lg:pb-6 max-lg:text-sm')}>
+                compactPhone && !footerRow && 'max-lg:border-muted max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:border-t-8 max-lg:px-0 max-lg:pt-1 max-lg:pb-6 max-lg:text-sm',
+                // Board ㉞2: one row within the column's sides, at the foot of the screen.
+                footerRow && 'max-lg:mx-auto max-lg:max-w-[27rem] max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:px-6 max-lg:pt-0 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:text-xs')}>
               {links && <nav aria-label={t('entry.links')} data-testid="entry-links"
-                className={cn('flex flex-wrap justify-center gap-x-3 gap-y-1', compactPhone && FOOTER_ROWS_CLASS)}>{links}</nav>}
-              {offerAppearance && (compactPhone ? (
+                className={cn('flex flex-wrap justify-center gap-x-3 gap-y-1', compactPhone && !footerRow && FOOTER_ROWS_CLASS,
+                  footerRow && FOOTER_ROW_CLASS)}>{links}</nav>}
+              {offerAppearance && !controlsInRow && (compactPhone ? (
                 <div data-slot="entry-appearance-row"
                   className="max-lg:border-border flex max-lg:justify-end max-lg:border-t max-lg:px-6 max-lg:pt-2">
                   <ThemeToggle className="max-lg:border-input max-lg:size-10 max-lg:rounded-full max-lg:border" />
@@ -717,6 +763,27 @@ export function useIsWide(): boolean {
 const FOOTER_ROWS_CLASS = 'max-lg:flex-col max-lg:flex-nowrap max-lg:gap-0 max-lg:[&>*]:flex max-lg:[&>*]:min-h-11 '
   + 'max-lg:[&>*]:items-center max-lg:[&>*]:px-6 max-lg:[&>*]:no-underline max-lg:[&>*:hover]:no-underline '
   + 'max-lg:[&>*+*]:border-t max-lg:[&>*+*]:border-border'
+
+/**
+ * The footer's links as one row on a phone (`phoneFooter="row"`, board ㉞2): 52 px under a thin line, each cell as wide
+ * as its label with 8 px each side, the first and last at the column's sides and the gaps between equal, 12 px on
+ * 16 px lines; a label breaks only at a line break of its own (`\n`), so a long one has fixed lines.
+ */
+const FOOTER_ROW_CLASS = 'max-lg:h-13 max-lg:flex-nowrap max-lg:justify-between max-lg:gap-0 max-lg:border-t max-lg:border-border '
+  + 'max-lg:[&>*]:flex max-lg:[&>*]:shrink-0 max-lg:[&>*]:items-center max-lg:[&>*]:justify-center max-lg:[&>*]:px-2 '
+  + 'max-lg:[&>*]:text-center max-lg:[&>*]:leading-4 max-lg:[&>*]:whitespace-pre max-lg:[&>*]:no-underline '
+  + 'max-lg:[&>*:hover]:no-underline'
+
+/**
+ * The language chip (17zz67, board ㉞2): 96 × 34 in every language, the name centred in the room left of the chevron
+ * (13 px / 600), the chevron 14 px; a pill. The same chip wherever the template offers the language as a select.
+ */
+const LANGUAGE_CHIP_CLASS = 'h-[34px]! w-24 shrink-0 gap-1 rounded-full pr-2.5 pl-3 text-[0.8125rem] font-semibold '
+  + '*:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:justify-center '
+  + '[&>svg]:size-3.5! [&>svg]:opacity-100'
+
+/** The appearance beside the language in the brand row (board ㉞2): a round 34 px button with a thin outline. */
+const APPEARANCE_CHIP_CLASS = 'border-input size-[34px] rounded-full border [&_svg]:size-[18px]!'
 
 /** A plain link of the footer (help, terms, privacy). */
 export function EntryLink({ className, ...props }: ComponentProps<'a'>) {
