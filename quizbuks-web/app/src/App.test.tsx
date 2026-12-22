@@ -252,7 +252,7 @@ describe('a visitor', () => {
       const { unmount } = render(<App />)
       await screen.findByTestId('oidc-buttons')
       // The address's label is inside its box (the open look): the field's name.
-      expect(screen.getByTestId('login-user-name')).toHaveAccessibleName('Email')
+      expect(screen.getByTestId('login-user-name')).toHaveAccessibleName('E-mail address')
       // Not first in English: behind a button among the other ways (17zk gap 1), the form only once it is pressed.
       expect(screen.queryByTestId('email-link-form')).toBeNull()
       // In the timeline's words (Q113 §9.4): short enough for a pill one line high on a phone.
@@ -462,11 +462,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
       const links = screen.getByTestId('entry-links')
       expect(within(links).getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help')
       expect(within(links).getAllByRole('link').map((a) => a.getAttribute('href')))
-        .toEqual(['/biz/en/', '/help', '/legal/terms', '/legal/privacy'])
-      // ㉞2 (v298): one row, about the app first; the row is named for screen readers.
-      expect(links).toHaveAccessibleName('Help and terms')
-      expect(within(links).getAllByRole('link').map((a) => a.textContent))
-        .toEqual(['About QuizBuks', 'Help', 'Terms of use', 'Privacy policy'])
+        .toEqual(['/help', '/legal/terms', '/legal/privacy'])
       // The test system's banner is the template's, over the page; the language at the top right.
       expect(await screen.findByTestId('environment-badge')).toHaveTextContent('staging')
       expect(screen.getByTestId('entry-language')).toBeInTheDocument()
@@ -718,10 +714,7 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
     expect(screen.getByTestId('signin-from-sponsor')).toHaveTextContent('云岭茶舍（样板）')
     // A quiz without a cover: the still block (⑦c rule 7), not the grey of something loading.
     expect(from.querySelector('[data-testid="cover-blank"]')).not.toBeNull()
-    // ㉞2 (v298): on a phone one card of 62 px with the reason inside it; "登录完回到…" only on a wide screen (㉞w).
-    expect(from).toHaveAttribute('data-compact')
-    expect(screen.getByTestId('signin-from-lead')).toHaveTextContent('登录后就能参加')
-    expect(from).not.toHaveTextContent('登录完回到这个知识问答。')
+    expect(from).toHaveTextContent('登录完回到这个知识问答。')
     expect(screen.queryByTestId('signin-slogan')).toBeNull()
     expect(screen.queryByTestId('continue-hint')).toBeNull()
     // The terms' sentence is gone (accepted on the welcome step, linked in the footer).
@@ -859,7 +852,7 @@ describe('one "continue" for signing in and signing up (Q113f-2; platform D84)',
       const { unmount } = render(<App />)
       expect(await screen.findByTestId('signin-slogan'), at).toHaveTextContent('知识｜答题｜成就')
       // One line, never wrapped: made smaller only when the column is too narrow for it (signin/FitLine).
-      expect(screen.getByTestId('signin-slogan')).toHaveStyle({ whiteSpace: 'nowrap', fontSize: '24px' })
+      expect(screen.getByTestId('signin-slogan')).toHaveStyle({ whiteSpace: 'nowrap', fontSize: '30px' })
       expect(screen.queryByTestId('signin-from')).toBeNull()
       unmount()
     }

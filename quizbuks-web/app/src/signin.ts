@@ -9,8 +9,7 @@ import { BRAND } from './qb/brand'
  * Japanese. Changed for this app only, as the platform's texts allow (addMessages on its namespace).
  */
 addMessages(AUTH_NAMESPACE, {
-  // ㉞2 (v298): the footer's navigation is named after its four links in every language.
-  en: { entry: { emailLink: 'Continue with a link by mail', links: 'Help and terms' } },
+  en: { entry: { emailLink: 'Continue with a link by mail' } },
   zh: { entry: { emailLink: '通过邮件链接继续' } },
   ja: { entry: { emailLink: 'メールのリンクで続ける' } },
 })
@@ -33,8 +32,6 @@ export function sentNextZh(seconds: number): string {
 const brandZh = BRAND.names.zh
 addMessages(AUTH_NAMESPACE, {
   en: {
-    // ㉞2 (v298): the field is named "Email", as the English board writes it.
-    account: { email: 'Email' },
     reset: { firstPassword: 'Signed up with a mailed link or Google / Facebook / LINE and never set a password? Set your first one here too.' },
   },
   ja: {

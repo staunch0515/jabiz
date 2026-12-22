@@ -43,8 +43,7 @@ test('㉞ ㉞g ㉞h ㉞i: the row, the video full screen, × and 回到登录 ba
   await expect(page.getByTestId('oidc-line')).toBeVisible()
   const row = page.getByTestId('signin-video-entry')
   await expect(row).toContainText('看视频：怎么注册和登录')
-  // ㉞2 (v298): on the first step one line, the title alone; the length is the player's.
-  await expect(row).not.toContainText('1 分 45 秒')
+  await expect(row).toContainText('1 分 45 秒 · 也教你把 QuizBuks 放到手机桌面')
   await page.screenshot({ path: test.info().outputPath('34-signin.png') })
   await accessibleInBoth(page, 'app sign-in with the video row')
   // ㉞g: scrolled to the end, the row above the footer's rows.

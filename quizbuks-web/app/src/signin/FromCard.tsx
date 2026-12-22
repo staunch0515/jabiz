@@ -40,35 +40,12 @@ function QuizAbove({ next }: { next: string | null }) {
   if (publicationId && (region.pending || shared.isPending)) return null
   const p = shared.data
   if (!publicationId || !p || p.regionBlocked) {
-    // ㉞2 (v298): on a phone one line of 24 px / 800, 31 px high, so that the first step fits one screen; ㉞w: 34 px on
-    // a wide screen. A language whose slogan is wider than the column is made only as much smaller as it needs.
+    // ㉞: one line of 30 px / 800. "Learn | Answer | Achieve" is wider than the entry column of a phone, so the line
+    // is made only as much smaller as it needs (Chinese and Japanese stay at 30 px).
     return (
-      <FitLine max={wide ? 34 : 24} min={18} data-testid="signin-slogan"
-        className={wide ? 'pt-2 leading-tight font-extrabold' : 'leading-[31px] font-extrabold'}>
+      <FitLine max={wide ? 34 : 30} min={18} className="pt-2 leading-tight font-extrabold" data-testid="signin-slogan">
         {t('entry.slogan')}
       </FitLine>
-    )
-  }
-  if (!wide) {
-    // ㉞2 (v298): on a phone one card of 62 px, why ("登录后就能参加") inside it above the title and the Sponsor, the
-    // cover 72 x 40; the page fits one screen.
-    return (
-      <div data-testid="signin-from" data-compact=""
-        className="border-border flex h-[62px] shrink-0 items-center gap-3 rounded-[14px] border px-2.5">
-        <span className="bg-muted relative block h-10 w-[72px] shrink-0 overflow-hidden rounded-lg" aria-hidden>
-          {p.cover ? <FileImage fileId={p.cover} variant="w640" alt="" publicFile className="absolute inset-0 size-full" />
-            : <CoverBlank className="absolute inset-0 size-full" />}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-muted-foreground truncate text-xs" data-testid="signin-from-lead">{t('entry.fromLead')}</span>
-          <span className="truncate text-[15px] font-bold" data-testid="signin-from-title">{p.name}</span>
-          {p.sponsorCompany && (
-            <span className="text-muted-foreground truncate text-xs" data-testid="signin-from-sponsor">
-              {p.sponsorCompany}
-            </span>
-          )}
-        </span>
-      </div>
     )
   }
   return (

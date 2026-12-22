@@ -407,8 +407,7 @@ export function linkIn(text: string, path: string): URL {
 export async function signUp(page: Page, base: string, email: string, name: string) {
   await page.goto(`${base}signup`)
   // By the field's name, not its placeholder: the app's open entry look (Q113f) labels the field inside its box.
-  // The app names it "Email" (㉞2), the Sponsor pages keep the platform's "E-mail address".
-  await page.getByLabel(/^(E-mail address|Email)$/).fill(email)
+  await page.getByLabel('E-mail address', { exact: true }).fill(email)
   await page.getByLabel('Your name', { exact: true }).fill(name)
   // The Sponsor console names it "Password" (17zz42, board S1b); the app "New password".
   await page.getByLabel('New password', { exact: true }).or(page.getByLabel('Password', { exact: true })).fill(PASSWORD)
