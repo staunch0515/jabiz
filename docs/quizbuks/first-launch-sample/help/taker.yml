@@ -1,0 +1,454 @@
+# 学者 App 的帮助中心问答（/taker/help）。首发以系统身份逐条建立并设为"公开中"，顺序即本文件的顺序。
+# 每条都写中文（zh）、日文（ja）与英文（en）；分类只能是 ACCOUNT、QUIZ_RULES、REWARDS、OTHER。
+# 回答是 Markdown。用词照 docs/quizbuks/glossary.md（tools/quizbuks/terms 检查）。只写系统现在有的功能；
+# 功能改了先改这里，上线后的修改由内容管理员在平台管理系统的"帮助中心问答"里做。
+audience: APP
+entries:
+  - category: ACCOUNT
+    question:
+      zh: 怎样注册和登录？
+      ja: 登録とログインはどうすればいいですか？
+      en: How do I sign up and sign in?
+    answer:
+      zh: |
+        登录和注册是同一个页面：输入邮箱，点"继续"。我们会给这个邮箱寄一封登录链接（15 分钟内有效），请在同一台设备上打开。
+        - 这个邮箱还没有账号时，打开链接后确认名字和所在地，并设一个密码（至少 10 个字），就完成注册。下次可以用邮箱和这个密码登录，也可以照旧用邮件链接。
+        - 已有账号时，打开链接即登录。寄出链接的页面上可以"改用密码登录"或"换一个邮箱"。在上次用密码登录过的设备上，点"继续"会直接请你输入密码。
+        - 页面上有 Google 等其他账号的按钮时，也可以用它们登录；用它们注册不需要另设密码。设置过通行密钥的，可以"用通行密钥登录"。
+
+        忘了密码：在输入密码的地方点"忘记密码？"，照邮件重新设置。
+      ja: |
+        ログインと登録は同じページです。メールアドレスを入力して「続ける」を押すと、そのアドレスにログインリンク（15 分間有効）が届きます。同じ端末で開いてください。
+        - まだアカウントのないアドレスなら、リンクを開いて名前と所在地を確かめ、パスワード（10 文字以上）を設定すると登録が終わります。次からはメールアドレスとこのパスワードでも、これまでどおりメールのリンクでもログインできます。
+        - アカウントがあれば、リンクを開くとログインします。リンクを送ったページで「パスワードでログイン」や「別のメールアドレスにする」も選べます。前回パスワードでログインした端末では、「続ける」を押すとすぐにパスワードを入力する画面になります。
+        - ページに Google などのボタンがあれば、それでもログインできます。その場合、登録時のパスワードは不要です。パスキーを設定していれば「パスキーでログイン」も使えます。
+
+        パスワードを忘れたときは、パスワードの入力欄の「パスワードを忘れた場合」から、メールに沿って設定し直してください。
+      en: |
+        Signing in and signing up are one page: enter your email address and choose "Continue". We send a sign-in link to that address (valid for 15 minutes); open it on the same device.
+        - If the address has no account yet, the link asks you to confirm your name and where you live and to set a password (at least 10 characters), and you are signed up. Next time you can sign in with your address and this password, or with a mailed link as before.
+        - If it has an account, the link signs you in. On the page that sent the link you can also sign in with your password or use another address. On a device where you last signed in with your password, "Continue" asks for the password straight away.
+        - Where the page shows buttons for Google and other accounts, you can sign in with them too; signing up that way needs no password. If you set up a passkey, use "Sign in with a passkey".
+
+        Forgot your password? Choose "Forgot password?" where it is asked for and set a new one from the email.
+
+  - category: ACCOUNT
+    question:
+      zh: 收不到登录邮件，或者链接打不开，怎么办？
+      ja: ログインのメールが届かない、リンクが開けないときは？
+      en: The sign-in email does not arrive, or its link does not open. What can I do?
+    answer:
+      zh: |
+        - 先看看垃圾邮件文件夹，确认邮箱地址没有写错；写错了就在寄出链接的页面点"换一个邮箱"。
+        - 链接 15 分钟内有效，只能用一次。过期或用过的链接打不开，回到登录页再点一次"继续"，用最新的那封邮件。
+        - 请在输入邮箱的同一台设备、同一个浏览器上打开链接。在微信、LINE 等应用里打开的页面，可以先选"在浏览器中打开"。
+        - 设过密码的，也可以"改用密码登录"。
+      ja: |
+        - まず迷惑メールのフォルダを確かめ、アドレスに誤りがないか見てください。誤っていたら、リンクを送ったページで別のアドレスにします。
+        - リンクは 15 分間有効で、1 回しか使えません。期限切れや使用済みのリンクは開けないので、ログインのページでもう一度「続ける」を押し、いちばん新しいメールを使ってください。
+        - リンクは、アドレスを入力したのと同じ端末・同じブラウザで開いてください。LINE などのアプリの中で開いたページは、先に「ブラウザで開く」を選んでください。
+        - パスワードを設定していれば、パスワードでもログインできます。
+      en: |
+        - Check your spam folder and that the address is right; if it is not, choose to use another address on the page that sent the link.
+        - A link is valid for 15 minutes and works once. An expired or used link does not open: choose "Continue" again on the sign-in page and use the newest email.
+        - Open the link on the same device and in the same browser where you entered the address. A page opened inside an app such as WeChat or LINE: open it in the browser first.
+        - If you have set a password, you can sign in with it instead.
+
+  - category: ACCOUNT
+    question:
+      zh: 怎样成为学者？
+      ja: 学者になるには？
+      en: How do I become a Taker?
+    answer:
+      zh: |
+        填完个人资料后，App 会请你先成为学者：看一段平台的官方介绍视频，答几道题，合格即点亮平台技能图上的「学者」。点亮之后才能挑战发起方的知识问答、领取奖励。
+        - 点亮之前也可以先逛逛：首页最上面有一行提示，知识问答页面末尾是"先成为学者"。
+        - 官方的学习问答没有奖励，没合格可以重看视频、再挑战，次数不限。没合格时只显示答对了几题；合格后才显示每题的答案和解析。
+        - 平台技能图上还有其他官方问答（怎么答题、学分与奖励、安全领奖等），合格即点亮对应的节点。
+      ja: |
+        プロフィールを入力すると、アプリはまず学者になるよう案内します。プラットフォームの公式紹介動画を見て、いくつかの問題に答え、合格するとプラットフォームのスキルマップの「学者」が解放されます。解放すると主催者のクイズに挑戦し、報酬を受け取れるようになります。
+        - 解放する前もアプリを見て回れます。その間はホームのいちばん上に案内が出て、クイズのページの最後は「先に学者になる」になります。
+        - 公式の学習クイズには報酬がなく、合格しなければ動画を見直して何度でも挑戦できます。不合格のときは正解した数だけが表示され、合格すると各問題の答えと解説が見られます。
+        - プラットフォームのスキルマップにはほかの公式クイズ（クイズの答え方、クドスと報酬、安心して賞品を受け取る など）もあり、合格すると対応するノードが解放されます。
+      en: |
+        After you fill in your profile, the app asks you to become a Taker first: watch the platform's official introduction video and answer a few questions. Passing unlocks "Taker" on the platform's skill map, and from then on you can take on Sponsors' quizzes and collect rewards.
+        - You can look around before that: meanwhile a line at the top of the home page reminds you, and a quiz page ends with "Become a Taker first".
+        - The official learning quizzes have no reward: if you do not pass, watch the video again and retry as often as you like. A round you did not pass shows only how many answers were right; after passing you see every answer and its explanation.
+        - The platform's skill map has more official quizzes (how to answer, Kudos and rewards, collecting prizes safely and others); passing one unlocks its node.
+
+  - category: ACCOUNT
+    question:
+      zh: 怎样把 App 添加到主屏幕？
+      ja: アプリをホーム画面に追加するには？
+      en: How do I add the app to my home screen?
+    answer:
+      zh: |
+        QuizBuks 是网页 App，不用去应用商店下载。添加到主屏幕后，一点图标即开，像 App 一样全屏使用；要收到推送通知也需要先添加。
+        - 打开"设置 → App 设置 → 安装 App"，照页面上的步骤做。答完第一个知识问答后，结果页和首页上也会出现这个提示（关掉后 30 天内不再出现）。
+        - Android 的 Chrome：点"安装"。其他浏览器：页面写着在菜单里选哪一项。
+        - iPhone、iPad：在 Safari 中点"分享"，选"添加到主屏幕"，再点"添加"。从图标打开后请再登录一次。
+        - 在微信、QQ、LINE 等应用里打开的页面不能添加，请先在手机自带的浏览器中打开。
+      ja: |
+        QuizBuks はウェブアプリで、アプリストアからのダウンロードは不要です。ホーム画面に追加すると、アイコンを押すだけで開き、アプリのように全画面で使えます。プッシュ通知を受け取るにも、先に追加が必要です。
+        - 「設定 → アプリの設定 → アプリを入れる」を開き、ページの手順どおりに進めてください。最初のクイズを答え終わると、結果のページとホームにも案内が出ます（閉じると 30 日間は出ません）。
+        - Android の Chrome では「インストール」を押します。ほかのブラウザでは、メニューのどの項目を選ぶかがページに書いてあります。
+        - iPhone・iPad では、Safari で「共有」を押し、「ホーム画面に追加」を選んで「追加」を押します。アイコンから開いたら、もう一度ログインしてください。
+        - LINE などのアプリの中で開いたページからは追加できません。先にスマートフォンのブラウザで開いてください。
+      en: |
+        QuizBuks is a web app: there is nothing to download from an app store. Added to your home screen, it opens with one tap and fills the screen like an app; push notifications also need it added first.
+        - Open "Settings → App settings → Install the app" and follow the steps there. After your first finished quiz, the result page and the home page offer it too (closing the offer hides it for 30 days).
+        - Chrome on Android: choose "Install". Other browsers: the page says which menu item to choose.
+        - iPhone and iPad: in Safari, tap "Share", choose "Add to Home Screen", then "Add". Sign in once more after opening it from the icon.
+        - A page opened inside an app such as WeChat, QQ or LINE cannot be added: open it in your phone's own browser first.
+
+  - category: ACCOUNT
+    question:
+      zh: 怎样删除我的账号？
+      ja: アカウントを削除するには？
+      en: How do I delete my account?
+    answer:
+      zh: |
+        在"设置 → 删除账号"申请。没有安装 App 时，也可以从登录页的链接申请，我们会寄一封确认邮件。
+        - 申请后有一段等待期（页面上写着天数）。这期间账号照常能用，登录后随时可以"撤回，不删了"。
+        - 申请前页面会列出还没处理的东西，例如待领的奖品：删除后就不能再领取。
+        - 删除时，名字、头像、邮箱、所在地、资料中的回答、登录设备与通行密钥都会删除；答题的记录与分数以不能认出你的方式保留，法律要求保存的记录照规定保留。
+      ja: |
+        「設定 → アカウントを削除」から申し込みます。アプリを入れていなくても、ログインのページのリンクから申し込め、確認のメールが届きます。
+        - 申し込んだあと、待機期間があります（日数はページに書いてあります）。その間もアカウントはふだんどおり使え、ログインすればいつでも取り消せます。
+        - 申し込む前に、受け取り待ちの賞品など、まだ済んでいないものが表示されます。削除すると受け取れなくなります。
+        - 削除すると、名前、アイコン、メールアドレス、所在地、プロフィールの回答、ログインした端末とパスキーが消えます。回答の記録と点数はあなたとわからない形で残り、法律で保存が必要な記録は定めどおり保存します。
+      en: |
+        Apply under "Settings → Delete account". Without the app installed, you can also apply from the link on the sign-in page; we send you an email to confirm.
+        - A waiting period follows (the page says how many days). Meanwhile the account works as usual, and you can sign in and withdraw the request at any time.
+        - Before you apply, the page lists what is still open, such as prizes waiting for you: once the account is deleted they can no longer be collected.
+        - Deleting removes your name, picture, email address, place, profile answers, signed-in devices and passkeys. Your answers and scores stay in a form that no longer identifies you, and records the law requires are kept as it says.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 怎样挑战一个知识问答？
+      ja: クイズに挑戦するには？
+      en: How do I take on a quiz?
+    answer:
+      zh: |
+        在首页或搜索里点一个知识问答，打开它的页面：发起方、介绍、还剩多久、视频与资料、"答题合格可得"（奖品、点亮的技能点与成就）、分数档与怎么领、规则。
+        - 点页面底部的"开始挑战"开始计时。以页面显示的语言答题，不用另选。
+        - 答案随时保存；中途离开，可以在"已答 → 未完成"里"继续答题"。时间到时，已保存的答案会自动提交。
+        - 开始之前不需要看完视频，但视频和资料里常有答案的线索。
+        - 答完后结果页显示得分、合格分、是否合格、奖励，以及每道题的情况；发起方写了"解析"的题，下面写着为什么正确答案是对的。
+        - 调查问卷没有正确答案：回答全部问题即可。
+      ja: |
+        ホームや検索でクイズを押すと、そのページが開きます。主催者、紹介、残り時間、動画と資料、「合格でもらえるもの」（賞品、解放するスキルポイントと実績）、点数ごとの報酬と受け取り方、ルールが並びます。
+        - ページの下の「挑戦を始める」を押すと時間が始まります。答えるのはページに表示されている言語で、別に選ぶ必要はありません。
+        - 答えはその都度保存されます。途中で離れたら、「回答済み → 未完了」から続きを答えられます。時間になると、保存した答えが自動で提出されます。
+        - 始める前に動画を最後まで見る必要はありませんが、動画や資料に答えのヒントがあることがよくあります。
+        - 答え終わると、結果のページに点数、合格点、合否、報酬と各問題の結果が出ます。主催者が「解説」を書いた問題には、正解の理由が表示されます。
+        - アンケートには正解がありません。すべての問題に答えれば完了です。
+      en: |
+        Tap a quiz on the home page or in search to open its page: the Sponsor, the introduction, the time left, videos and materials, what passing gives (prizes, skill points it unlocks, achievements), the score tiers and how to collect, and the rules.
+        - "Start the challenge" at the bottom starts the clock. You answer in the language the page shows; there is nothing to choose.
+        - Your answers are saved as you go. If you leave, continue from "Answered → Unfinished". When time runs out, the saved answers are submitted for you.
+        - You need not watch the video to the end first, though videos and materials often hold the clues.
+        - The result page shows your score, the pass mark, whether you passed, your reward and each question; where the Sponsor wrote an explanation, it says why the right answer is right.
+        - A survey has no right answers: answer every question to finish it.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 一个知识问答可以挑战几次？
+      ja: 1 つのクイズに何回挑戦できますか？
+      en: How many times can I take on a quiz?
+    answer:
+      zh: |
+        - 有奖励的知识问答每人只有一次机会，答完结果就定了。开始之前请先看好资料和规则。
+        - 平台官方的学习问答和"怎样成为发起方"没有奖励：没合格可以再挑战，次数不限，每次的题序和选项顺序都会重新打乱。第一次合格就定下来，之后不用再答。
+        - 每人只能有一个账号。用多个账号、分享答案或用工具代答，会被取消资格和奖励。
+      ja: |
+        - 報酬のあるクイズは 1 人 1 回だけで、答え終わると結果が決まります。始める前に資料とルールをよく見てください。
+        - プラットフォーム公式の学習クイズと「主催者になるには」には報酬がなく、合格するまで何度でも挑戦できます。毎回、問題と選択肢の順番が変わります。最初に合格した時点で決まり、その後は答え直す必要はありません。
+        - アカウントは 1 人 1 つです。複数のアカウント、答えの共有、ツールでの回答は、資格と報酬の取り消しになります。
+      en: |
+        - A quiz with a reward gives each person one chance, and the result is final once you finish. Read the materials and rules before you start.
+        - The platform's official learning quizzes and "How to become a Sponsor" have no reward: retry until you pass, as often as you like, with the questions and options in a new order each time. Your first pass is what counts; there is no need to answer again.
+        - One account per person. Several accounts, shared answers or tools answering for you lose the result and the reward.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 为什么我和朋友的题目、顺序不一样？
+      ja: 友だちと問題や順番が違うのはなぜですか？
+      en: Why are my questions, or their order, different from my friend's?
+    answer:
+      zh: |
+        发起方可以打乱题目和选项的顺序，题多的知识问答还会为每人抽一组题（页面上写着"从 N 题中随机 K 题"，也可能按难度或分组抽）。题数、难度的搭配和合格分对每个人都一样。顺序在开始时定下，中途离开再回来也不变。
+      ja: |
+        主催者は問題と選択肢の順番を入れ替えることができ、問題の多いクイズでは 1 人ずつ問題を抽選します（ページに「N 問からランダムに K 問」と書いてあり、難易度やグループごとに選ぶこともあります）。問題数、難易度の組み合わせ、合格点は全員同じです。順番は始めた時に決まり、途中で離れて戻っても変わりません。
+      en: |
+        A Sponsor can shuffle the questions and their options, and a quiz with many questions draws a set for each person (the page says "K random questions out of N"; they may also be drawn by difficulty or by group). The number of questions, the mix of difficulty and the pass mark are the same for everyone. The order is fixed when you start and stays the same if you leave and come back.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 首页的视频怎么全屏看？
+      ja: ホームの動画を全画面で見るには？
+      en: How do I watch the home page's videos in full screen?
+    answer:
+      zh: |
+        点首页帖子上的视频，就进入全屏的视频模式：黑底，一屏一个视频，从你点的那一个开始，按首页的顺序往下，没有视频的知识问答会跳过。
+        - 往上滑看下一个，往下滑看上一个；在第一个视频上往下拉即回到首页。左上角的 ←（或系统的返回、Esc 键）也回到首页原来的位置。
+        - 视频下方有发起方、知识问答名称和奖励，以及"详情"（打开知识问答的页面）和"开始挑战"（直接开始）。右上角的"···"可以屏蔽或举报。
+        - 系统设为"减少动态效果"时，视频不会自动播放，点"播放"再看。
+      ja: |
+        ホームの投稿の動画を押すと、全画面の動画モードになります。黒い背景に 1 画面 1 本の動画で、押した動画からホームの順に続き、動画のないクイズは飛ばします。
+        - 上にスワイプすると次の動画、下にスワイプすると前の動画です。最初の動画で下に引くとホームに戻ります。左上の ←（または端末の戻る操作、Esc キー）でもホームの元の位置に戻ります。
+        - 動画の下には主催者、クイズの名前と報酬、「詳細」（クイズのページを開く）と「挑戦を始める」（すぐに始める）があります。右上の「···」からブロックや通報ができます。
+        - 端末で「視差効果を減らす（動きを減らす）」を設定していると動画は自動では再生されません。「再生」を押してください。
+      en: |
+        Tap the video of a post on the home page to open the full-screen video mode: black, one video a screen, starting from the one you tapped and going on in the home page's order; quizzes without a video are skipped.
+        - Swipe up for the next video and down for the one before; pulling the first video down returns to the home page. The ← at the top left (or your device's back, or Esc) also returns to where you were.
+        - Under the video are the Sponsor, the quiz's name and reward, "Details" (the quiz's page) and "Start the challenge". The "···" at the top right blocks or reports.
+        - If your device is set to reduce motion, videos do not start by themselves: tap "Play".
+
+  - category: QUIZ_RULES
+    question:
+      zh: 技能图上的节点怎样点亮？
+      ja: スキルマップのノードはどうすれば解放できますか？
+      en: How do I unlock a node on a skill map?
+    answer:
+      zh: |
+        发起方的技能图把知识问答连成一条成长路线，平台也有自己的技能图（「学者」「可以推荐」等）。侧边菜单的"技能"列出你答过或点亮过的图。
+        - 每个节点有点亮条件：以下全部、以下任一，或以下至少 N 项。每一项可以是同一张图上的另一个节点、"有成就「…」"，或合格一个绑定这个节点的知识问答。
+        - 没有"合格"这一项的节点，条件满足即自动点亮（前面的点亮了它就亮）。
+        - 标着"答前须满足"的条件，要在答题之前满足：满足之前看不到这个节点的知识问答。
+        - 打开一张图可以看到每个节点的状态：已点亮、锁定（要先点亮它需要的节点）、可挑战（附知识问答的链接）、等下一场、差条件。点亮后一直保留。
+        - 点亮平台的「学者」之后才能挑战发起方的知识问答；点亮「可以推荐」之后，分享出去的链接才会带上你。
+      ja: |
+        主催者のスキルマップはクイズを成長の道筋としてつなげたもので、プラットフォームにも独自のスキルマップ（「学者」「紹介できる」など）があります。サイドメニューの「スキル」に、答えたり解放したりしたマップが並びます。
+        - ノードには解放の条件があります：すべて・いずれか・N 個以上。各項目は同じマップの別のノード、「実績「…」を持つ」、またはそのノードに結び付いたクイズの合格です。
+        - 「合格」の項目がないノードは、条件を満たすと自動で解放されます（前のノードが解放されれば解放されます）。
+        - 「回答前に満たす」の条件は、答える前に満たしている必要があります。満たすまでは、そのノードのクイズは表示されません。
+        - マップを開くと各ノードの状態がわかります：解放済み、ロック中（先に必要なノードを解放）、挑戦できる（クイズへのリンク付き）、次の回を待つ、条件が足りない。一度解放したノードはずっと残ります。
+        - プラットフォームの「学者」を解放すると主催者のクイズに挑戦でき、「紹介できる」を解放すると、共有するリンクにあなたが記録されます。
+      en: |
+        A Sponsor's skill map links quizzes into a path to grow along, and the platform has its own (with "Taker", "Can refer friends" and others). "Skills" in the side menu lists the maps you have answered on or unlocked nodes of.
+        - Each node has an unlock condition: all of, any of, or at least N of its items. An item is another node of the same map, "Holds the achievement …", or passing a quiz bound to the node.
+        - A node without a "passed" item unlocks by itself once its condition is met (it unlocks when the nodes before it do).
+        - A condition marked "before answering" must be met before you answer: until then the node's quizzes are not shown.
+        - Opening a map shows each node's state: unlocked, locked (unlock what it needs first), open to challenge (with a link to its quiz), waiting for the next round, or missing a condition. An unlocked node stays unlocked.
+        - Unlocking the platform's "Taker" lets you take on Sponsors' quizzes; once "Can refer friends" is unlocked, the links you share carry your name.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 为什么我看不到某个知识问答？
+      ja: 見えないクイズがあるのはなぜですか？
+      en: Why can I not see a quiz?
+    answer:
+      zh: |
+        可能的原因有：
+        - 首页只列出有你的 App 语言版本的知识问答（"设置 → App 设置"可以改语言）。
+        - 它只面向某些地区或资料符合条件的人；在"设置 → 资料"填写更多信息，可能就能看到。发起方看不到你的回答。
+        - 发起方问了几个自己的问题：首页最上面会有一行"回答<发起方>的 N 个问题"，答了就能看到。
+        - 它挂在技能图上，需要先点亮前面的节点。
+        - 你屏蔽了它或它的发起方、视频提供者；或者打开了"首页只看喜欢的主题"。
+        - 发起方把它设为"只凭扫码或链接"：它不出现在首页、搜索和地图里，要扫发起方的二维码或打开链接。
+        - 它含有在你所在地区无法播放的视频（例如在中国大陆的 YouTube），会显示"该内容在你所在的地区不可用"。
+        - 你已经答过：打开首页的"显示答过的知识问答"即可看到。
+      ja: |
+        次のような理由が考えられます。
+        - ホームには、アプリの言語の版があるクイズだけが並びます（言語は「設定 → アプリの設定」で変えられます）。
+        - 特定の地域やプロフィールの条件に合う人だけが対象です。「設定 → プロフィール」で情報を増やすと表示されることがあります。主催者にあなたの回答は見えません。
+        - 主催者が独自の質問をしています。ホームのいちばん上に「<主催者>の N 個の質問に答える」と出るので、答えると表示されます。
+        - スキルマップに結び付いていて、先に前のノードを解放する必要があります。
+        - そのクイズや主催者、動画の提供者をブロックしているか、「好きなトピックだけ表示」をオンにしています。
+        - 主催者が「QR コードかリンクからのみ」にしています。ホーム・検索・マップには出ないので、主催者の QR コードを読み取るかリンクを開いてください。
+        - お住まいの地域で再生できない動画（中国本土での YouTube など）を含んでいて、「この内容はお住まいの地域では利用できません」と表示されます。
+        - すでに答えています。ホームの「回答済みのクイズも表示」をオンにすると見られます。
+      en: |
+        Some possible reasons:
+        - The home page lists only quizzes offered in your app language (change it under "Settings → App settings").
+        - It is only for some regions, or for people whose profile matches; adding more to "Settings → Profile" may show it. The Sponsor does not see your answers.
+        - The Sponsor asks questions of its own: a line at the top of the home page says "Answer N questions of <Sponsor>", and answering them shows it.
+        - It sits on a skill map and needs earlier nodes unlocked first.
+        - You blocked it, its Sponsor or the video provider, or turned on "Show only the topics I like".
+        - The Sponsor made it "Only by QR code or link": it is not on the home page, in search or on maps; scan the Sponsor's QR code or open its link.
+        - It has a video that cannot play where you are (YouTube in mainland China, for instance), and says it is not available in your region.
+        - You have answered it already: turn on "Show quizzes I answered" on the home page.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 怎样屏蔽不想看的内容，或只看喜欢的主题？
+      ja: 見たくない内容をブロックしたり、好きなトピックだけを見たりするには？
+      en: How do I block what I do not want to see, or see only topics I like?
+    answer:
+      zh: |
+        - 知识问答页面或视频上发起方那一行的"···"菜单里，可以选"不想看这个知识问答"、屏蔽这个知识问答、屏蔽发起方或视频提供者。屏蔽的内容不再出现在首页、视频模式、搜索和通知里，也不能回答。发起方付多少钱都越不过你的屏蔽。
+        - 在"设置 → 屏蔽与主题"选喜欢的主题，打开"首页只看喜欢的主题"后，首页、视频模式和搜索结果只列出带这些主题的知识问答（发起方的邀请和你的对话不受影响）。
+        - 屏蔽的发起方、知识问答和视频提供者也列在那里，可以随时解除。
+      ja: |
+        - クイズのページや動画で、主催者の行の「···」メニューから「このクイズに興味がない」、このクイズのブロック、主催者や動画の提供者のブロックを選べます。ブロックした内容はホーム、動画モード、検索、お知らせに出なくなり、回答もできません。主催者がいくら払っても、あなたのブロックは越えられません。
+        - 「設定 → ブロックとトピック」で好きなトピックを選び、「好きなトピックだけ表示」をオンにすると、ホーム・動画モード・検索結果にはそのトピックのクイズだけが並びます（主催者からの招待と会話には影響しません）。
+        - ブロックした主催者、クイズ、動画の提供者もそこに並び、いつでも解除できます。
+      en: |
+        - The "···" menu on the Sponsor's line of a quiz page or video offers "Not interested in this quiz", blocking the quiz, and blocking the Sponsor or the video provider. What you block no longer appears on the home page, in the video mode, in search or in notifications, and cannot be answered. No payment by a Sponsor gets past your block.
+        - Choose favourite topics under "Settings → Blocks and topics" and turn on "Show only the topics I like": the home page, the video mode and search then list only quizzes with those topics (Sponsors' invitations and your conversations are not affected).
+        - What you blocked is listed there too, and you can unblock it at any time.
+
+  - category: QUIZ_RULES
+    question:
+      zh: 点了知识问答里的外部链接，怎么回到 App？
+      ja: クイズの中の外部リンクを開いたら、どうやってアプリに戻りますか？
+      en: I opened an outside link in a quiz. How do I get back to the app?
+    answer:
+      zh: |
+        外部链接在 App 里打开，不会离开 QuizBuks。点底部的 ×（返回）回到原来的页面；想用手机的浏览器看，点"在浏览器中打开"。有的网站不允许在别的页面里显示，这时会直接请你在浏览器中打开。
+      ja: |
+        外部リンクはアプリの中で開き、QuizBuks から離れません。下の ×（戻る）で元のページに戻ります。スマートフォンのブラウザで見たいときは「ブラウザで開く」を押します。ほかのページの中での表示を許可しないサイトは、最初からブラウザで開くよう案内します。
+      en: |
+        Outside links open inside the app, without leaving QuizBuks. The × (back) at the bottom returns to the page you were on; "Open in the browser" opens the site in your phone's browser. A site that does not allow being shown inside another page asks you to open it in the browser straight away.
+
+  - category: REWARDS
+    question:
+      zh: 奖励有哪几种？"值 N 学分"是什么意思？
+      ja: 報酬にはどんな種類がありますか？「N クドス相当」とは？
+      en: What kinds of reward are there? What does "worth N Kudos" mean?
+    answer:
+      zh: |
+        奖励有四种方式：平台支付学分、发起方直接付现金、到店兑换的奖品、电子奖品（兑换码、礼品卡号或链接）。每个知识问答的页面写明它用哪一种、怎么领。
+        - 每份奖励都写着"值 N 学分"，方便比较。"学分"页把你全部的奖励折成学分统计。
+        - 现金、到店兑换的奖品和电子奖品由发起方直接给你，它们的学分数只表示价值，不能转出。
+        - 现在平台支付学分暂未开放：奖励是到店兑换的奖品、电子奖品，以及经运营商同意的发起方现金。
+        - 奖励按你提交时的得分档决定。名额或发起方的预算用完、活动结束之后提交的，没有奖励；按服务器收到提交的先后判断。
+      ja: |
+        報酬の受け取り方は 4 種類です：プラットフォームが支払うクドス、主催者が直接支払う現金、店頭で引き換える賞品、デジタル賞品（引き換えコード、ギフトカード番号、リンク）。どれを使うか、どう受け取るかはクイズのページに書いてあります。
+        - どの報酬にも「N クドス相当」と書いてあり、比べやすくしています。「クドス」のページは、あなたの報酬をすべてクドスに換算して集計したものです。
+        - 現金、店頭の賞品、デジタル賞品は主催者から直接受け取るもので、そのクドスは価値を表すだけで、引き出せません。
+        - 現在、プラットフォームが支払うクドスはまだ始まっていません。報酬は店頭の賞品、デジタル賞品、運営パートナーが認めた主催者の現金です。
+        - 報酬は提出したときの点数の段階で決まります。当選人数や主催者の予算が尽きたあと、または期間が終わったあとに提出したものには報酬がありません。サーバーが提出を受け付けた順で判断します。
+      en: |
+        There are four ways to be rewarded: Kudos paid by the platform, cash paid by the Sponsor, a prize collected in the shop, and a digital prize (a code, a gift card number or a link). Each quiz page says which it uses and how to collect it.
+        - Every reward says "worth N Kudos", so they can be compared; the Kudos page adds up all your rewards in Kudos.
+        - Cash, shop prizes and digital prizes come from the Sponsor directly; their Kudos only show what they are worth and cannot be transferred.
+        - Kudos paid by the platform are not open yet: rewards are shop prizes, digital prizes and Sponsor cash that the operator has allowed.
+        - Your reward is the tier of your score when you submit. Submitted after the winners or the Sponsor's budget run out, or after the quiz has ended, it earns none; the order is the order the server received the submissions.
+
+  - category: REWARDS
+    question:
+      zh: 怎样到店领取奖品？
+      ja: お店で賞品を受け取るには？
+      en: How do I collect a prize in the shop?
+    answer:
+      zh: |
+        点右下的圆形按钮"扫一扫"。
+        - 在发起方的柜台，扫描店员给你看的码（柜台码每分钟更换），再点你要领取的奖品。
+        - 也可以切到"出示领奖码"，点奖品右边的"出示"，把领奖码给店员看；扫不了就报下面的六位数字。领奖码很快过期并自动换新，只能用一次，所以截图也用不了。出示领奖码不需要摄像头。
+        - 店员交付后页面显示"已领取，请享用！"。请不要把登录密码告诉任何人。
+        - 等你领取的奖品在"已答 → 待领奖"里，请在期限内领取。
+      ja: |
+        右下の丸いボタン「スキャン」を押します。
+        - 主催者のカウンターで、スタッフが見せるコード（カウンターのコードは 1 分ごとに変わります）を読み取り、受け取る賞品を押します。
+        - 「引き換えパスを表示」に切り替え、賞品の右の「表示」を押して、引き換えパスをスタッフに見せることもできます。読み取れないときは、下の 6 桁の数字を伝えます。パスはすぐに切れて自動で新しくなり、1 回しか使えないので、スクリーンショットでは使えません。パスの表示にカメラは不要です。
+        - スタッフが渡すと「受け取りました。お楽しみください！」と表示されます。ログインのパスワードは誰にも教えないでください。
+        - 受け取り待ちの賞品は「回答済み → 受け取り待ち」にあります。期限内に受け取ってください。
+      en: |
+        Tap the round "Scan" button at the bottom right.
+        - At the Sponsor's counter, scan the code the staff show you (the counter's code changes every minute), then tap the prize you are collecting.
+        - Or switch to "Show my pass", tap "Show" beside the prize and let the staff scan your pass; if it cannot be scanned, read out the six digits under it. A pass expires quickly and renews itself, and works once, so a screenshot is of no use. Showing it needs no camera.
+        - Once the staff hand it over, the page says it has been collected. Never tell anyone your password.
+        - Prizes waiting for you are under "Answered → To collect"; collect them before their deadline.
+
+  - category: REWARDS
+    question:
+      zh: 电子奖品和发起方付的现金怎么领？
+      ja: デジタル賞品と主催者が支払う現金はどう受け取りますか？
+      en: How do I get a digital prize, or cash from the Sponsor?
+    answer:
+      zh: |
+        - 电子奖品：码、券或链接会出现在 App 中，只有你点"显示奖品"时才显示。用过之后确认"可以使用"；用不了就反馈问题，由发起方所属的运营商处理。
+        - 发起方的现金：合格后你会得到一个码。发起方付款时出示这个码，收到后在 App 中确认已收到；没收到就提出异议，由发起方处理。按时确认或反馈之前，不能开始新的知识问答。
+        - 两种都在"已答"那一行的最后，有"领取"或"确认收到"的按钮。
+      ja: |
+        - デジタル賞品：コード、クーポン、リンクはアプリに届き、「賞品を表示」を押したときだけ表示されます。使えたら「使えた」と確認し、使えなければ問題を報告してください。主催者の運営パートナーが対応します。
+        - 主催者の現金：合格するとコードが届きます。主催者が支払うときにそのコードを見せ、受け取ったらアプリで受け取りを確認します。受け取っていなければ異議を出すと、主催者が対応します。期限までに確認か報告をしないと、新しいクイズを始められません。
+        - どちらも「回答済み」の行の最後に「受け取る」または「受け取りを確認」のボタンがあります。
+      en: |
+        - A digital prize: the code, voucher or link arrives in the app and is shown only when you choose "Show prize". Once you have used it, confirm it worked; if it does not, report the problem, and the Sponsor's operator deals with it.
+        - Cash from the Sponsor: passing gives you a code. Show it when the Sponsor pays you, then confirm in the app that you received it, or raise a dispute if you did not, and the Sponsor deals with it. Until you confirm or report in time, you cannot start another quiz.
+        - Both have a "Collect" or "Confirm received" button at the end of their line under "Answered".
+
+  - category: REWARDS
+    question:
+      zh: '"学分"页上的学分是什么？能转到银行吗？'
+      ja: '「クドス」ページのクドスは何ですか？銀行に移せますか？'
+      en: What are the Kudos on the Kudos page? Can I transfer them to my bank?
+    answer:
+      zh: |
+        学分是你全部奖励的统计："学分"页最上面是全部奖励折合的学分数和份数，下面按四种方式各一行，点一行看明细。
+        只有平台支付的学分可以转到银行；现金、到店兑换的奖品和电子奖品在发起方那里兑现，不能转出。所以合计可能比能转出的多。
+        现在平台支付学分和转到银行都还没开放，页面上写着"即将开放"。开放后，新到的学分先保留几天，之后才能转出。
+      ja: |
+        クドスはあなたの報酬すべての集計です。「クドス」ページのいちばん上に、全報酬をクドスに換算した数と件数があり、その下に 4 種類の方法ごとの行があって、押すと明細が見られます。
+        銀行に移せるのはプラットフォームが支払ったクドスだけです。現金、店頭の賞品、デジタル賞品は主催者のところで受け取るもので、引き出せません。そのため合計は引き出せる額より多くなることがあります。
+        現在、プラットフォームが支払うクドスと銀行への送金はまだ始まっておらず、ページに「近日公開」と書いてあります。始まったあとは、新しく入ったクドスはしばらく保留され、その後引き出せます。
+      en: |
+        Kudos add up all your rewards: the top of the Kudos page shows everything you have been rewarded, in Kudos and in number of rewards, then a line for each of the four ways; tap a line for its details.
+        Only Kudos paid by the platform can go to a bank; cash, shop prizes and digital prizes are settled with the Sponsor and cannot be transferred, so the total can be more than what can be transferred.
+        Kudos paid by the platform and bank transfers are not open yet; the page says "Coming soon". Once they are, new Kudos are held for a few days before they can be transferred.
+
+  - category: REWARDS
+    question:
+      zh: 成就和证书是什么？怎样让别人核实？
+      ja: 実績と証明書とは？どうやって確認してもらいますか？
+      en: What are achievements and certificates? How can others verify them?
+    answer:
+      zh: |
+        成就是发起方或平台颁发的表彰：点亮某个技能点，或答题记录达到条件（例如合格的次数）就得到，得到后一直保留。每个成就都是一张证书。
+        - 侧边菜单的"成就"列出你得到的成就，以及至多 3 个"快得到的"和进度。
+        - 点一个成就可以"下载证书（PDF）"：写着你的名字、颁发方、日期和核实二维码。
+        - "核实链接"开关打开时，拿到链接或扫二维码的人能核实这张证书；关掉后只看到"链接已关闭"，再打开时链接不变。
+        - 页顶的"公开成就"开关（默认关闭）打开后，别人能通过你的地址看到你的名字和成就，看不到分数和邮箱。
+      ja: |
+        実績は主催者やプラットフォームが授与する表彰です。スキルポイントを解放するか、回答の記録が条件（合格の回数など）に達すると獲得でき、一度獲得すればずっと残ります。実績はそれぞれ証明書になります。
+        - サイドメニューの「実績」に、獲得した実績と、もう少しで獲得できる実績（最大 3 つ）の進み具合が並びます。
+        - 実績を押すと「証明書をダウンロード（PDF）」ができます。あなたの名前、授与した主催者、日付、確認用の QR コードが入っています。
+        - 「確認リンク」がオンのとき、リンクや QR コードを開いた人が証明書を確認できます。オフにすると「リンクは無効です」とだけ表示され、オンに戻してもリンクは変わりません。
+        - ページ上部の「実績を公開」（初期はオフ）をオンにすると、あなたのアドレスを知っている人が名前と実績を見られます。点数とメールアドレスは見えません。
+      en: |
+        An achievement is recognition given by a Sponsor or the platform: you earn it by unlocking a skill point, or when your answering record meets its condition (a number of passes, say), and it stays once earned. Each achievement is a certificate.
+        - "Achievements" in the side menu lists what you have earned, and up to three you are close to, with your progress.
+        - Open one to download its certificate (PDF), with your name, the issuer, the date and a QR code to verify it.
+        - While its verify link is on, anyone with the link or the QR code can verify the certificate; turned off, they only see that the link is off, and turning it back on keeps the same link.
+        - With "Show my achievements" at the top of the page turned on (it starts off), people with your address see your name and achievements, never your scores or email address.
+
+  - category: OTHER
+    question:
+      zh: 怎样推荐朋友？
+      ja: 友だちを紹介するには？
+      en: How do I refer a friend?
+    answer:
+      zh: |
+        先挑战平台的官方问答"怎样推荐朋友"，合格即点亮「可以推荐」。之后，你满足某个知识问答的推荐条件（例如自己已答或已合格）时，从它的页面分享出去的链接就会带上你。
+        - 是否接受推荐、推荐奖励和期限由发起方在每个发布中决定，写在"规则 → 奖励"里。朋友要在期限内、先打开你的链接再开始答题并合格才算；推荐自己的其他账号、发起方或店员不算。
+        - 侧边菜单的"分享"列出经你的链接来的朋友人数、合格人数和你得到的奖励（只有人数，不显示名字）。
+      ja: |
+        まずプラットフォームの公式クイズ「友だちを紹介するには」に挑戦し、合格すると「紹介できる」が解放されます。その後、クイズの紹介の条件（自分が回答済み・合格済みなど）を満たしていれば、そのページから共有するリンクにあなたが記録されます。
+        - 紹介を受け付けるか、紹介報酬と期限は主催者が公開ごとに決め、「ルール → 報酬」に書いてあります。友だちが期限内に、まずあなたのリンクを開いてから回答を始め、合格した場合に紹介になります。自分の別アカウント、主催者、スタッフは対象外です。
+        - サイドメニューの「シェア」に、あなたのリンクから来た友だちの人数、合格した人数、あなたが受け取った報酬が並びます（人数だけで、名前は表示されません）。
+      en: |
+        First take on the platform's official quiz "How to refer friends"; passing unlocks "Can refer friends". After that, when you meet a quiz's referral condition (having answered or passed it yourself, for instance), the link you share from its page carries your name.
+        - Whether a quiz takes referrals, the referral reward and the deadline are set by the Sponsor for each publication, under "Rules → Rewards". It counts when a friend first opens your link, then starts, and passes before the deadline; your own other accounts, Sponsors and staff do not count.
+        - "Share" in the side menu shows how many friends came through your links, how many passed and what you earned (numbers only, no names).
+
+  - category: OTHER
+    question:
+      zh: 怎样联系发起方或举报问题？
+      ja: 主催者への連絡や問題の通報はどうすればいいですか？
+      en: How do I contact a Sponsor or report a problem?
+    answer:
+      zh: |
+        - 联系发起方：在答完的知识问答的结果页点"联系发起方"，询问知识问答或奖品的事。消息只能是纯文本，请不要发送联系方式。对话在"通知 → 对话"里，可以关闭、屏蔽发起方或举报对话。
+        - 举报：知识问答页面或视频上发起方那一行的"···"菜单里选"举报"，选一个最接近的原因。由负责这个发起方的运营商处理；发起方不会知道是谁举报的。
+        - 其他问题：在帮助中心找不到答案时，写信到帮助中心下方"仍需帮助？"写的邮箱。
+      ja: |
+        - 主催者への連絡：答え終わったクイズの結果のページで「主催者に連絡」を押し、クイズや賞品のことを質問できます。メッセージはテキストだけで、連絡先は送らないでください。会話は「お知らせ → 会話」にあり、閉じる、主催者をブロックする、会話を通報することができます。
+        - 通報：クイズのページや動画で、主催者の行の「···」メニューから「通報する」を選び、いちばん近い理由を選びます。その主催者を担当する運営パートナーが対応し、誰が通報したかは主催者に知らされません。
+        - そのほか：ヘルプセンターで答えが見つからないときは、ヘルプセンターの下の「解決しない場合」のメールアドレスにお送りください。
+      en: |
+        - Contacting a Sponsor: on the result page of a finished quiz, choose "Contact the Sponsor" to ask about the quiz or the prize. Messages are plain text; do not send contact details. Conversations are under "Notifications → Conversations", where you can close one, block the Sponsor or report it.
+        - Reporting: choose "Report" in the "···" menu on the Sponsor's line of a quiz page or video, and pick the closest reason. The operator looking after that Sponsor deals with it; the Sponsor is never told who reported.
+        - Anything else: if the help centre has no answer, write to the address under "Still need help?" at the bottom of the help centre.

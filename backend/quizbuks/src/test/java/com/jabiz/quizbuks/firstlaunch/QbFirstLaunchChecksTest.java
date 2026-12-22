@@ -78,7 +78,9 @@ class QbFirstLaunchChecksTest {
 
     /** The AI notice's files the test configurations have. */
     private static final Map<String, String> NOTICE_TEXT = Map.of("legal/ai-notice.ja.md", "## 第1条\n本文。",
-        "legal/ai-notice.en.md", "## 1.\nText.", "legal/placeholder.en.md", "> [TEST PLACEHOLDER] Not a text.");
+        "legal/ai-notice.en.md", "## 1.\nText.", "legal/placeholder.en.md", "> [TEST PLACEHOLDER] Not a text.",
+        "legal/text.ja.md", "## 第1条\n本文。", "legal/text.en.md", "## 1.\nText.",
+        "legal/unfilled.ja.md", "運営者：【運営者名】、住所：【住所】");
 
     /** A written AI notice in Japanese and English (production refuses a run without one). */
     private static Map<String, Object> aiNotice() {
@@ -86,9 +88,25 @@ class QbFirstLaunchChecksTest {
             "body", Map.of("ja", "legal/ai-notice.ja.md", "en", "legal/ai-notice.en.md"));
     }
 
+    /** A written legal text in Japanese and English. */
+    private static Map<String, Object> legalText(String ja) {
+        return Map.of("title", Map.of("ja", "題名", "en", "Title"),
+            "body", Map.of("ja", ja, "en", "legal/text.en.md"));
+    }
+
+    /** The terms and the privacy policy (production refuses a run without them). */
+    private static Map<String, Object> legalTexts() {
+        Map<String, Object> texts = new LinkedHashMap<>();
+        texts.put("termsApp", legalText("legal/text.ja.md"));
+        texts.put("termsSponsor", legalText("legal/text.ja.md"));
+        texts.put("privacy", legalText("legal/text.ja.md"));
+        return texts;
+    }
+
     private static Map<String, Object> withNotice(Map<String, Object> document) {
         Map<String, Object> copy = new LinkedHashMap<>(document);
         copy.putIfAbsent("aiNotice", aiNotice());
+        copy.putIfAbsent("legalTexts", legalTexts());
         return copy;
     }
 
@@ -1146,7 +1164,7 @@ class QbFirstLaunchChecksTest {
             .extracting(QbFirstLaunchChecks.Problem::code).contains("aiNoticePlaceholder");
         FirstLaunchConfig written = config(withNotice(document));
         assertThat(codes(QbFirstLaunchChecks.check(written, QbFirstLaunchConfig.of(written), path -> null, LAUNCH,
-            true))).noneMatch(code -> code.startsWith("aiNotice"));
+            true))).noneMatch(code -> code.startsWith("aiNotice") || code.startsWith("legalText"));
         assertThat(QbFirstLaunchChecks.warnings(written, QbFirstLaunchConfig.of(written), path -> null))
             .extracting(QbFirstLaunchChecks.Problem::code).doesNotContain("aiNoticePlaceholder");
         assertThat(QbFirstLaunchConfig.of(written).aiNotice().body())
@@ -1235,5 +1253,61 @@ class QbFirstLaunchChecksTest {
             java.nio.file.Path.of("../../docs/quizbuks/first-launch-sample/first-launch.yml"));
         assertThat(sample).contains("rate: 0.05", "unitFloor: 5 ", "unitCeiling: 50 ", "minimumDeposit: 3000 ",
             "minimumFee: 300 ", "dailyPrice: 30 ", "unit: 3 ");
+    }
+
+    /**
+     * The requester, 2026-12-23: a reset publishes every legal text. Production needs the terms and the privacy
+     * policy written and no 【…】 placeholder of a fact left; elsewhere both are warnings.
+     */
+    @Test
+    void theLegalTextsAreWrittenOnProduction() {
+        Map<String, Object> document = valid();
+        document.put("aiNotice", aiNotice());
+        FirstLaunchConfig none = config(document);
+        List<QbFirstLaunchChecks.Problem> refused = QbFirstLaunchChecks.check(none, QbFirstLaunchConfig.of(none),
+            path -> null, LAUNCH, true);
+        assertThat(refused).filteredOn(problem -> problem.code().equals("legalTextMissing"))
+            .extracting(QbFirstLaunchChecks.Problem::location)
+            .containsExactlyInAnyOrder("legalTexts.termsApp", "legalTexts.termsSponsor", "legalTexts.privacy");
+        assertThat(codes(check(document))).doesNotContain("legalTextMissing");
+        assertThat(QbFirstLaunchChecks.warnings(none, QbFirstLaunchConfig.of(none), path -> null))
+            .extracting(QbFirstLaunchChecks.Problem::code).contains("legalTextPlaceholder");
+
+        Map<String, Object> texts = legalTexts();
+        texts.put("commerceNotice", legalText("legal/unfilled.ja.md"));
+        document.put("legalTexts", texts);
+        FirstLaunchConfig unfilled = config(document);
+        assertThat(QbFirstLaunchChecks.check(unfilled, QbFirstLaunchConfig.of(unfilled), path -> null, LAUNCH, true))
+            .filteredOn(problem -> problem.code().startsWith("legalText")).singleElement().satisfies(problem -> {
+                assertThat(problem.code()).isEqualTo("legalTextUnfilled");
+                assertThat(problem.location()).isEqualTo("legalTexts.commerceNotice.body.ja");
+                assertThat(problem.params()).containsEntry("placeholders", "【住所】 【運営者名】");
+            });
+        assertThat(codes(check(document))).noneMatch(code -> code.startsWith("legalText"));
+        assertThat(QbFirstLaunchChecks.warnings(unfilled, QbFirstLaunchConfig.of(unfilled), path -> null))
+            .extracting(QbFirstLaunchChecks.Problem::code).filteredOn(code -> code.startsWith("legalText"))
+            .containsExactly("legalTextUnfilled");
+        assertThat(QbFirstLaunchConfig.of(unfilled).legalTexts()).containsOnlyKeys("TERMS_APP", "TERMS_SPONSOR",
+            "PRIVACY", "COMMERCE_NOTICE");
+    }
+
+    /** A written legal text is checked as the AI notice is; an unknown kind is refused. */
+    @Test
+    void aWrittenLegalTextIsComplete() {
+        Map<String, Object> document = valid();
+        document.put("legalTexts", Map.of(
+            "privacy", Map.of("title", Map.of("ja", "プライバシーポリシー", "fr", "Avis"),
+                "body", Map.of("en", "legal/placeholder.en.md", "zh", "legal/none.zh.md"), "summary", "x"),
+            "cookies", legalText("legal/text.ja.md"),
+            "termsApp", "legal/text.ja.md"));
+        List<QbFirstLaunchChecks.Problem> problems = check(document);
+        assertThat(problems).extracting(QbFirstLaunchChecks.Problem::location)
+            .contains("legalTexts.privacy.title", "legalTexts.privacy.body", "legalTexts.privacy.title.fr",
+                "legalTexts.privacy.body.en", "legalTexts.privacy.body.zh", "legalTexts.privacy.summary",
+                "legalTexts.cookies", "legalTexts.termsApp");
+        assertThat(codes(problems)).contains("legalTextLanguages", "legalTextText", "legalTextFile", "unknownKey",
+            "shape");
+        document.put("legalTexts", List.of());
+        assertThat(check(document)).extracting(QbFirstLaunchChecks.Problem::location).contains("legalTexts");
     }
 }

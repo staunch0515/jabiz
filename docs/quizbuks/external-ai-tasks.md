@@ -63,7 +63,7 @@ E1–E3 的结论会影响开发的方向，建议先做；其余任何时候都
 
 ## E3 日本的赠品规则与有奖答题（Gemini）
 
-贴给它：`docs/quizbuks/legal/contest-rules.ja.md`、`docs/quizbuks/02-design.md` 中"奖励"的部分（或 `docs/quizbuks/plans/Q22-reward-methods.md`）。
+贴给它：`docs/quizbuks/first-launch-sample/legal/contest-rules.ja.md`、`docs/quizbuks/02-design.md` 中"奖励"的部分（或 `docs/quizbuks/plans/Q22-reward-methods.md`）。
 
 ```
 あなたは日本の景品表示法（景品規制）と特定商取引法に詳しい調査担当です。添付は当サービスの仕組みと「懸賞規約」の草案です。
@@ -169,7 +169,7 @@ E1–E3 的结论会影响开发的方向，建议先做；其余任何时候都
 
 ## E9 给 AI 的使用手册初稿（Gemini）
 
-贴给它：`docs/quizbuks/plans/Q109-ai-help.md`、`docs/quizbuks/01-requirements-analysis.md`（或 `02-design.md` 的概述部分）、`docs/quizbuks/troubleshooting.md`、`docs/quizbuks/legal/contest-rules.zh.md`。
+贴给它：`docs/quizbuks/plans/Q109-ai-help.md`、`docs/quizbuks/01-requirements-analysis.md`（或 `02-design.md` 的概述部分）、`docs/quizbuks/troubleshooting.md`、`docs/quizbuks/first-launch-sample/legal/contest-rules.zh.md`。
 
 ```
 附件是一个答题与奖励服务（QuizBuks）的需求、设计概述、使用中的问题记录与有奖活动规则。我们要做一个"AI 问题解答"，回答用户怎么使用这个服务。请写两份"给 AI 的使用手册"：一份给学者，一份给发起方（出资发布知识问答的企业）。

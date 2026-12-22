@@ -209,6 +209,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 .describedAs("Approval rule " + rule.code()));
         }
         aiNoticeSteps(config, sections, steps);
+        helpSteps(config, steps);
         for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
             FirstLaunchAccount lead = config.account(operator.lead()).orElseThrow();
             steps.add(FirstLaunchStep.run(operatorStep(operator), OperatorProcesses.SAVE,
@@ -312,6 +313,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         // The launch's prices last: a price applies to what is submitted after it, so the run's own publications
         // (the official ones, free of charge) are not charged and the run moves no money (section 4).
         sections.operators().forEach(operator -> priceSteps(operator, steps));
+        // Last: once the terms and the privacy policy are in effect, the run's Sponsors could not submit before
+        // accepting them, and accepting is the person's own act; each accepts at their first sign-in.
+        legalTextSteps(config, sections, steps);
         return steps;
     }
 
@@ -417,7 +421,10 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         QbFirstLaunchConfig sections = QbFirstLaunchConfig.of(config);
         Locale locale = locale(config);
         List<String> remaining = new ArrayList<>();
-        remaining.add(say(locale, "remaining.legal", Map.of()));
+        // The texts the run did not publish (the AI notice it always publishes): still test placeholders.
+        if (!sections.legalTexts().keySet().containsAll(QbFirstLaunchConfig.LEGAL_TEXT_KEYS.values())) {
+            remaining.add(say(locale, "remaining.legal", Map.of()));
+        }
         sections.operators().forEach(operator -> remaining.add(say(locale, "remaining.join",
             Map.of("account", operator.lead()))));
         sections.sponsors().stream().filter(sponsor -> sponsor.account() != null)
@@ -597,6 +604,28 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     private static void aiNoticeSteps(FirstLaunchConfig config, QbFirstLaunchConfig sections,
         List<FirstLaunchStep> steps) {
         QbFirstLaunchConfig.LegalText text = sections.aiNotice();
+        legalSteps(config, QbLegal.AI_NOTICE, text, AI_NOTICE_TEXT, AI_NOTICE, steps,
+            text == null ? "AI notice: the setup's draft" : "AI notice: the configured text", "Publish the AI notice");
+    }
+
+    /**
+     * The configured {@code legalTexts}, each published as the AI notice is (the requester, 2026-12-23: a reset
+     * publishes everything, no legal text is pasted by hand): the terms, the privacy policy, the notice under the Act
+     * on Specified Commercial Transactions and the rules of reward campaigns. A kind not written stays
+     * {@code QB_SETUP}'s draft, unpublished (refused on production for the texts users accept).
+     */
+    private static void legalTextSteps(FirstLaunchConfig config, QbFirstLaunchConfig sections,
+        List<FirstLaunchStep> steps) {
+        sections.legalTexts().forEach((kind, text) -> {
+            String key = "qb:legal:" + kind.toLowerCase(Locale.ROOT).replace('_', '-');
+            legalSteps(config, kind, text, key + ":text", key, steps, kind + ": the configured text",
+                "Publish " + kind);
+        });
+    }
+
+    private static void legalSteps(FirstLaunchConfig config, String kind, QbFirstLaunchConfig.LegalText text,
+        String textKey, String publishKey, List<FirstLaunchStep> steps, String textDescription,
+        String publishDescription) {
         Map<String, String> title = text == null ? null : texts(text.title());
         Map<String, String> body = null;
         if (text != null) {
@@ -608,14 +637,27 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         }
         Map<String, String> configuredTitle = title;
         Map<String, String> configuredBody = body;
-        steps.add(FirstLaunchStep.run(AI_NOTICE_TEXT, QbFirstLaunchProcesses.LEGAL,
-            results -> new QbFirstLaunchProcesses.LegalInput(QbLegal.AI_NOTICE, configuredTitle, configuredBody))
-            .describedAs(text == null ? "AI notice: the setup's draft" : "AI notice: the configured text"));
-        steps.add(FirstLaunchStep.run(AI_NOTICE, LegalProcesses.PUBLISH, results -> {
-            QbFirstLaunchProcesses.LegalOutput draft = results.output(AI_NOTICE_TEXT,
+        steps.add(FirstLaunchStep.run(textKey, QbFirstLaunchProcesses.LEGAL,
+            results -> new QbFirstLaunchProcesses.LegalInput(kind, configuredTitle, configuredBody))
+            .describedAs(textDescription));
+        steps.add(FirstLaunchStep.run(publishKey, LegalProcesses.PUBLISH, results -> {
+            QbFirstLaunchProcesses.LegalOutput draft = results.output(textKey,
                 QbFirstLaunchProcesses.LegalOutput.class);
             return new LegalProcesses.PublishInput(draft.docId(), null, true, draft.revision(), false);
-        }).describedAs("Publish the AI notice"));
+        }).describedAs(publishDescription));
+    }
+
+    /**
+     * The help centre's questions and answers of the configuration's {@code help} files, each saved as published
+     * ({@link QbFirstLaunchHelp}): the requester, 2026-12-15, a reset publishes everything itself.
+     */
+    private static void helpSteps(FirstLaunchConfig config, List<FirstLaunchStep> steps) {
+        for (QbFirstLaunchHelp.Entry entry : QbFirstLaunchHelp.entries(config)) {
+            steps.add(FirstLaunchStep.run("qb:help:" + entry.seq(), QbFirstLaunchProcesses.FAQ,
+                results -> new QbFirstLaunchProcesses.FaqInput(entry.audience(), entry.category(), entry.question(),
+                    entry.answer(), entry.seq()))
+                .describedAs("Help " + entry.audience() + " " + entry.category() + " #" + entry.seq()));
+        }
     }
 
     /** The change {@code QB_SETUP} proposed of a parameter or an approval rule. */

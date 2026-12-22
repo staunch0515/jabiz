@@ -25,13 +25,33 @@ import java.util.Objects;
  * @param aiNotice  the text of the AI notice the run publishes (the requester, 2026-12-16: the AI is on after a
  *                  reset); null when not written: the run publishes {@code QB_SETUP}'s draft as it is (refused on
  *                  production, where it is a test placeholder)
+ * @param legalTexts the other legal texts the run publishes (the requester, 2026-12-23: a reset publishes everything,
+ *                  no text is pasted by hand), by kind ({@link #LEGAL_TEXT_KEYS}), in the order written; empty when
+ *                  {@code legalTexts} is not written: their drafts stay test placeholders (refused on production)
  */
 public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponsors, Map<String, Object> params,
-    PlatformMap platformMap, LegalText aiNotice) {
+    PlatformMap platformMap, LegalText aiNotice, Map<String, LegalText> legalTexts) {
 
     public QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponsors, Map<String, Object> params,
         PlatformMap platformMap) {
-        this(operators, sponsors, params, platformMap, null);
+        this(operators, sponsors, params, platformMap, null, Map.of());
+    }
+
+    /**
+     * The keys of {@code legalTexts} and the kinds of legal text they publish (the AI notice is {@code aiNotice}, which
+     * came first): the takers' terms, the Sponsors' terms, the privacy policy, the notice under the Act on Specified
+     * Commercial Transactions and the rules of reward campaigns.
+     */
+    public static final Map<String, String> LEGAL_TEXT_KEYS = legalTextKeys();
+
+    private static Map<String, String> legalTextKeys() {
+        Map<String, String> keys = new LinkedHashMap<>();
+        keys.put("termsApp", com.jabiz.quizbuks.messaging.QbLegal.TERMS_APP);
+        keys.put("termsSponsor", com.jabiz.quizbuks.messaging.QbLegal.TERMS_SPONSOR);
+        keys.put("privacy", com.jabiz.quizbuks.messaging.QbLegal.PRIVACY);
+        keys.put("commerceNotice", com.jabiz.quizbuks.messaging.QbLegal.COMMERCE_NOTICE);
+        keys.put("contestRules", com.jabiz.quizbuks.messaging.QbLegal.CONTEST_RULES);
+        return java.util.Collections.unmodifiableMap(keys);
     }
 
     /**
@@ -249,6 +269,8 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
         operators = List.copyOf(operators);
         sponsors = List.copyOf(sponsors);
         params = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(params));
+        legalTexts = legalTexts == null ? Map.of() : java.util.Collections.unmodifiableMap(
+            new LinkedHashMap<>(legalTexts));
     }
 
     /** Reads the sections from the configuration's main file. */
@@ -281,9 +303,20 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
                 texts(s.get("rewardMethods")), publications));
         }
         Object notice = document.get("aiNotice");
+        Map<String, LegalText> legalTexts = new LinkedHashMap<>();
+        map(document.get("legalTexts")).forEach((key, text) -> {
+            String kind = LEGAL_TEXT_KEYS.get(key);
+            if (kind != null && text instanceof Map<?, ?>) {
+                legalTexts.put(kind, legalText(text));
+            }
+        });
         return new QbFirstLaunchConfig(operators, sponsors, map(document.get("params")),
-            platformMap(document.get("platformMap")), notice instanceof Map<?, ?>
-                ? new LegalText(map(map(notice).get("title")), map(map(notice).get("body"))) : null);
+            platformMap(document.get("platformMap")), notice instanceof Map<?, ?> ? legalText(notice) : null,
+            legalTexts);
+    }
+
+    private static LegalText legalText(Object written) {
+        return new LegalText(map(map(written).get("title")), map(map(written).get("body")));
     }
 
     private static PlatformMap platformMap(Object value) {

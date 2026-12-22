@@ -403,7 +403,7 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 
 **正式系统用首发配置**（`docs/quizbuks/operations.md` §3"首发配置"、给需求方的一页说明 `docs/quizbuks/first-launch-guide.md`、两个账号 `docs/quizbuks/two-account-setup.md`；值班的人照做的顺序在 `docs/quizbuks/launch-day-platform-steps.md` 第 1、2 节）：
 
-1. **放好配置并试运行**：把需求方改好的配置目录（`first-launch.yml` 与 `sponsors/`，以 `docs/quizbuks/first-launch-sample/` 为底改出，真实邮箱只写在服务器上这一份）放到 `/opt/apps/<APP_NAME>/first-launch/`
+1. **放好配置并试运行**：把需求方改好的配置目录（`first-launch.yml`、`sponsors/` 与 `legal/`，以 `docs/quizbuks/first-launch-sample/` 为底改出，真实邮箱只写在服务器上这一份）放到 `/opt/apps/<APP_NAME>/first-launch/`
    （`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`）。`.env` 有 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`、没有 `JABIZ_BOOTSTRAP_ADMIN_*`、邮件已开启（`JABIZ_MAIL_ENABLED=true`），
    再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 做第 4 节的部署：日志列出问题（逐条"位置 | 问题 | 怎么改"）或全部步骤后退出（容器会被重启而反复列出，看完即 `docker stop <APP_NAME>-app`）。核对日志中的每个邮箱。
 2. **正式运行**：删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`，在空库、空的文件卷上以下文"回滚"的方式重新部署当前的 SHA（Run workflow，`image-tag` 填当前的 SHA）。
@@ -496,6 +496,9 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
      -c "DROP DATABASE \"$DB\" WITH (FORCE);" -c "CREATE DATABASE \"$DB\" OWNER \"$DB\";"
    ```
 
+3a. **重新授权账号删除的维护连接**（§1a；账号删除在 staging 与正式环境都开启，需求方 2026-12-23）：登录与角色 `jabiz_maintenance` 在服务器上，删库后它们还在，但对这个库的授权随库消失。重新运行
+   `/opt/infra/scripts/create-maintenance-login.sh "$DB"`（会换新密码），把输出的三行写回 `/opt/apps/$APP/.env`，并确认其中有 `QB_APP_ACCOUNT_DELETION=true` 与 `QB_SPONSOR_ACCOUNT_DELETION=true`
+   （没有维护连接而开启删除时，应用拒绝启动）。
 4. **清空上传的文件**（它们的记录已随库删除）：`docker run --rm -v "$FILES":/f alpine sh -c 'rm -rf /f/* /f/.[!.]*'`。
    `quizbuks-staging_secrets` 不用动（服务器上不在其中生成密钥）。
 5. **让首个管理员重新创建**（不用首发配置时；用首发配置演练正式上线的，照下面的 5'）：在 `/opt/apps/quizbuks-staging/.env` 中写回 `JABIZ_BOOTSTRAP_ADMIN_USER` 与**新的** `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`，
