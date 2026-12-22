@@ -68,6 +68,7 @@ import { PrizesPage } from './pages/PrizesPage'
 import { MyPassesPage } from './pass/MyPassesPage'
 import { pendingRedeem, redeemPath, rememberRedeem } from './redeemReturn'
 import { signInOrder, useUnifiedSignIn } from './signin'
+import { EntryFooterLinks } from './signin/EntryFooterLinks'
 import { SignInAbove } from './signin/FromCard'
 import { useSignInVideo } from './signin/SignInVideo'
 import { PasskeySubLine } from './signin/wide'
@@ -82,7 +83,6 @@ import { TitleLead } from './frame/PageLead'
 import { faqOf, HELP_ASK_PATH, helpThreadPath, notePage } from './help/pages'
 import { LEGAL } from './qb/ids'
 import { legalKindOf } from './qb/legal'
-import { EntryLegalLinks } from './qb/LegalLinks'
 import { FooterRows, SIGN_IN_PILL } from './frame/FooterRows'
 import { LegalPage } from './qb/LegalPage'
 import { QB } from './qb/messages'
@@ -474,6 +474,10 @@ function EntryPages({ children }: { children: ReactNode }) {
       look="open"
       // Board ㉞ (platform 17zz58): on a phone the column 24 px from the sides and the brand row at the left.
       compactPhone
+      // Board ㉞2 (v298, platform 17zz67): the page on one screen of a phone — the appearance and the language at the
+      // right of the brand row, the footer's four links in one row.
+      phoneControls="brandRow"
+      phoneFooter="row"
       // Q122b (boards ㉞ ㉞c ㉞e): the fields' names above them, as on every entry page.
       fieldLabels="above"
       // 需求方 2026-12-19: a field's error comes into a line kept for it, so nothing under the field moves (17zz63).
@@ -481,7 +485,7 @@ function EntryPages({ children }: { children: ReactNode }) {
       mark={<BrandMark className="size-full" />}
       brand={t('brand')}
       notices={notices}
-      links={<EntryLegalLinks kinds={LEGAL.appKinds} />}
+      links={<EntryFooterLinks />}
     >
       {children}
     </EntryLayoutProvider>
@@ -646,7 +650,8 @@ function SignInPage({ brand, afterSignIn, next, unified }: { brand: string; afte
     : (step === 'start' && refused ? <NoPasswordHint forgotKey="login.forgotPassword" /> : null))
   const below = (step: SignInFormStep): ReactNode => {
     const own = hint(step)
-    const row = step === 'password' ? null : video.row
+    // ㉞2 (v298): on the first step one line, on "look in your mailbox" (㉟) the row of two lines as before.
+    const row = step === 'password' ? null : step === 'start' ? video.line : video.row
     return own && row ? <>{own}{row}</> : own ?? row
   }
   return <>{video.player}<SignInForm {...navigation} brand={brand} returnTo={pending?.to ?? afterSignIn} auth={auth}

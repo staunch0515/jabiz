@@ -36,7 +36,7 @@ function lengthText(t: (key: string, values?: Record<string, unknown>) => string
  * The row and its video: nothing where the page's language has no video. One per page; `useSignInVideo` gives the row
  * (for `below`) and the player (anywhere on the page) apart.
  */
-export function useSignInVideo(): { row: React.ReactNode; player: React.ReactNode } {
+export function useSignInVideo(): { row: React.ReactNode; line: React.ReactNode; player: React.ReactNode } {
   const { t } = useTranslation(APP)
   const language = i18n.language
   const player = signInVideoPlayer(language)
@@ -82,11 +82,33 @@ export function useSignInVideo(): { row: React.ReactNode; player: React.ReactNod
     wasOpen.current = open
   }, [open])
 
-  if (!player) return { row: null, player: null }
+  if (!player) return { row: null, line: null, player: null }
   return {
     row: <SignInVideoRow ref={row} length={lengthText(t, signInVideoSeconds())} onOpen={show} />,
+    line: <SignInVideoLine ref={row} onOpen={show} />,
     player: open ? <SignInVideoPlayer player={player} onClose={close} /> : null,
   }
+}
+
+/**
+ * The row as one line (board ㉞2, v298: the first step on one screen of a phone): 44 px high, a round green play sign
+ * of 28 px, the title alone on one line and › at the right; the length and the line under the title are the player's.
+ */
+export function SignInVideoLine({ ref, onOpen }: { ref?: React.Ref<HTMLButtonElement>; onOpen: () => void }) {
+  const { t } = useTranslation(APP)
+  return (
+    <button ref={ref} type="button" onClick={onOpen} data-testid="signin-video-entry" data-qb="signin-video-entry"
+      data-line=""
+      className="border-border text-foreground hover:bg-muted/60 focus-visible:ring-ring flex h-11 w-full shrink-0 items-center gap-2.5 rounded-[12px] border px-3 text-left outline-none focus-visible:ring-2">
+      <span aria-hidden className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-full">
+        <Play className="ml-px size-[13px] fill-current" strokeWidth={0} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[14px] font-bold" data-testid="signin-video-title">
+        {t('entry.video.title')}
+      </span>
+      <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+    </button>
+  )
 }
 
 /**

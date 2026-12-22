@@ -31,45 +31,48 @@ async function signInPage(page: Page, width: number, height: number) {
   await page.evaluate(() => document.fonts.ready)
 }
 
-test('the entry pages on a phone: the name and the mark at the top left, a column of pills 24 px in (board ㉞)', async ({ page }) => {
+test('the entry pages on a phone: the name and the mark at the top left, a column of pills 20 px in (board ㉞2)', async ({ page }) => {
   await signInPage(page, 390, 844)
   await expect(page.locator('[data-slot="entry-layout"]')).toHaveAttribute('data-look', 'open')
   await expect(page.locator('[data-slot="card"]')).toHaveCount(0)
 
-  // Board ㉞ (compactPhone): 24 px in, the content up to 24rem (the column up to 27rem).
+  // Board ㉞ (compactPhone): the column up to 27rem; ㉞2 (v298): its content 20 px in, so that the page fits one screen.
   await expect(page.locator('[data-slot="entry-form"]')).toHaveAttribute('data-compact', '')
   const column = (await page.locator('[data-slot="entry-form"]').boundingBox())!
   expect(column.width, 'the column is at most 432 px wide').toBeLessThanOrEqual(432)
-  expect(await style(page, '[data-slot="entry-form"]', 'padding-left')).toBe('24px')
-  expect(await style(page, '[data-slot="entry-form"]', 'padding-right')).toBe('24px')
+  expect(await style(page, '[data-slot="entry-form"]', 'padding-left')).toBe('20px')
+  expect(await style(page, '[data-slot="entry-form"]', 'padding-right')).toBe('20px')
   // The name and the mark at the column's left, not centred.
   expect(await style(page, '[data-slot="entry-brand-row"]', 'justify-content')).toBe('flex-start')
   const brandRow = (await page.locator('[data-slot="entry-brand-row"] > *').first().boundingBox())!
-  expect(brandRow.x, 'the mark at the left of the content').toBeCloseTo(column.x + 24, 0)
+  expect(brandRow.x, 'the mark at the left of the content').toBeCloseTo(column.x + 20, 0)
 
-  // The name at 20 px bold with the small mark beside it; the large mark is a wide screen's.
-  expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('20px')
+  // ㉞2: the name at 17 px / 800 with the 28 px mark beside it, the appearance and the language at the row's right;
+  // the large mark is a wide screen's.
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-size')).toBe('17px')
+  expect(await style(page, '[data-slot="entry-brand"]', 'font-weight')).toBe('800')
+  await expect(page.locator('[data-slot="entry-brand-row"] [data-slot="entry-controls"]')).toBeVisible()
   await expect(page.locator('[data-slot="entry-form"] [data-testid="brand-mark"]')).toBeVisible()
   await expect(page.locator('[data-slot="entry-mark"]')).toBeHidden()
 
-  // Every full-width button is a pill 46 px high across the column's content.
+  // Every full-width button is a pill 44 px high across the column's content (㉞2).
   const pills = page.locator('[data-slot="entry-form"] [data-slot="button"].w-full')
   expect(await pills.count()).toBeGreaterThan(0)
   for (const pill of await pills.all()) {
     if (!(await pill.isVisible())) continue
     const box = (await pill.boundingBox())!
-    expect(box.height, 'a pill is 46 px high').toBeCloseTo(46, 0)
-    expect(box.width, 'a pill spans the column').toBeCloseTo(column.width - 2 * 24, 0)
+    expect(box.height, 'a pill is 44 px high').toBeCloseTo(44, 0)
+    expect(box.width, 'a pill spans the column').toBeCloseTo(column.width - 2 * 20, 0)
     expect(await pill.evaluate((b) => b.scrollWidth <= b.clientWidth), `"${await pill.textContent()}" fits its pill`).toBe(true)
     expect(parseFloat(await pill.evaluate((b) => getComputedStyle(b).borderTopLeftRadius)), 'round ends')
       .toBeGreaterThanOrEqual(box.height / 2)
   }
-  // The address: 48 px high, corners of 6 px, its label above the box (board ㉞, Q122b: `fieldLabels="above"`,
+  // The address: 44 px high (㉞2), corners of 6 px, its label above the box (board ㉞, Q122b: `fieldLabels="above"`,
   // which replaced §9.4's 62 px box with the label inside).
   const field = page.getByTestId('continue-email')
-  expect((await field.boundingBox())!.height).toBeCloseTo(48, 0)
+  expect((await field.boundingBox())!.height).toBeCloseTo(44, 0)
   expect(await field.evaluate((input) => getComputedStyle(input).borderTopLeftRadius)).toBe('6px')
-  await expect(field).toHaveAccessibleName('E-mail address')
+  await expect(field).toHaveAccessibleName('Email')
   const label = page.locator('[data-slot="entry-field"][data-labels="above"]').filter({ has: field }).locator('label')
   await expect(label).toBeVisible()
   expect((await label.boundingBox())!.y + (await label.boundingBox())!.height, 'the label is above the box')

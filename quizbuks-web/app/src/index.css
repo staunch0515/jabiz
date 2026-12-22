@@ -330,3 +330,74 @@ ul.divide-y.rounded-md.border {
   :is(h1, h2, h3, h4) { text-wrap: balance; }
   p { text-wrap: pretty; }
 }
+
+/*
+ * Board ㉞2 (v298, 2026-12-22): on a phone the first step (and the one from a quiz) fits one screen of 390 x 844. The
+ * platform's `phoneControls="brandRow"` and `phoneFooter="row"` place the controls and the footer; here only the
+ * board's sizes: 20 px at the sides, 12 under the brand row, 16 under the slogan or the quiz, the field 44 with its
+ * two-line slot 4 under it, the button 10 under that and 44 high, "或" a row of 36, the pills 44 with 8 between them,
+ * the video's line 14 under the last of them, at least 12 above the footer. The other steps keep their own boards.
+ */
+@media (width < 64rem) {
+  [data-slot='entry-layout'][data-look='open']:has([data-slot='entry-brand-row'][data-controls]) {
+    & [data-slot='entry-form'],
+    & [data-slot='entry-footer'] {
+      padding-inline: 20px;
+    }
+  }
+
+  [data-slot='entry-form']:has(> [data-slot='entry-brand-row'][data-controls]):has([data-testid='continue-email']):not(:has([data-testid='continue-password'])) {
+    gap: 0;
+    padding-bottom: 12px;
+
+    & > [data-slot='entry-brand-row'] {
+      margin-bottom: 12px;
+    }
+
+    & > [data-testid='sign-in-above'] {
+      margin-bottom: 16px;
+    }
+
+    & [data-testid='continue-form'] {
+      gap: 0;
+    }
+
+    & [data-testid='continue-email'] {
+      height: 44px;
+      font-size: 16px;
+    }
+
+    & [data-slot='entry-field-slot'] {
+      margin-top: -2px;
+      height: 40px;
+      overflow: hidden;
+
+      & > p {
+        font-size: 13px;
+        line-height: 20px;
+      }
+    }
+
+    & [data-testid='continue-form'] > button[type='submit'] {
+      margin-top: 10px;
+      height: 44px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    & > [data-testid^='login-or'] {
+      height: 36px;
+      font-size: 13px;
+    }
+
+    & [data-slot='sign-in-pills'] [data-slot='button'] {
+      height: 44px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    & > [data-slot='entry-below'] {
+      margin-top: 14px;
+    }
+  }
+}
