@@ -496,6 +496,9 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
      -c "DROP DATABASE \"$DB\" WITH (FORCE);" -c "CREATE DATABASE \"$DB\" OWNER \"$DB\";"
    ```
 
+3a. **重新授权账号删除的维护连接**（§1a；账号删除在 staging 与正式环境都开启，需求方 2026-12-23）：登录与角色 `jabiz_maintenance` 在服务器上，删库后它们还在，但对这个库的授权随库消失。重新运行
+   `/opt/infra/scripts/create-maintenance-login.sh "$DB"`（会换新密码），把输出的三行写回 `/opt/apps/$APP/.env`，并确认其中有 `QB_APP_ACCOUNT_DELETION=true` 与 `QB_SPONSOR_ACCOUNT_DELETION=true`
+   （没有维护连接而开启删除时，应用拒绝启动）。
 4. **清空上传的文件**（它们的记录已随库删除）：`docker run --rm -v "$FILES":/f alpine sh -c 'rm -rf /f/* /f/.[!.]*'`。
    `quizbuks-staging_secrets` 不用动（服务器上不在其中生成密钥）。
 5. **让首个管理员重新创建**（不用首发配置时；用首发配置演练正式上线的，照下面的 5'）：在 `/opt/apps/quizbuks-staging/.env` 中写回 `JABIZ_BOOTSTRAP_ADMIN_USER` 与**新的** `JABIZ_BOOTSTRAP_ADMIN_PASSWORD`，

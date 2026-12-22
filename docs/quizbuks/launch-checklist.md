@@ -314,6 +314,9 @@
 - [ ] **帮助中心覆盖新功能**：帮助中心三语问答覆盖首次上线的全部新功能（知识结构图、平台费账户与赠送额度、AI 额度、资源库、境外视频的说明、屏蔽与主题、扫一扫与领奖码），用新词。**用首发配置时由首发发布**：配置的 `help` 列出的文件（样例 `first-launch-sample/help/taker.yml`、`sponsor.yml`、`operator.yml`，三语齐全由试运行检查、用词由 `QbFirstLaunchHelpTest` 与 `terms.test.mjs` 检查）在首发中逐条写成"公开中"的 FAQ，不再由内容管理员逐条粘贴；`docs/quizbuks/help/` 的底稿只作参考（见其 `README.md`）
       谁：需求方看过三份 YAML（写在"依据"），首发发布；不用首发配置时内容管理员按这三份文件粘贴；在哪里：首发配置的 `help`；平台管理系统"帮助中心问答"（FAQ）；怎么确认：首发报告列出 `Help …` 的步骤全部完成；每个新功能在帮助中心至少有一组三语问答
       确认人： ／ 日期： ／ 依据：
+- [ ] **账号删除已开启**（需求方 2026-12-23：上线时开，帮助中心"怎样删除我的账号？"与"注销发起方账户时，账户里的钱怎么办？"照写）：staging 重置后与正式环境的 `.env` 都设 `QB_APP_ACCOUNT_DELETION=true`、`QB_SPONSOR_ACCOUNT_DELETION=true`，并配好维护连接（`DEPLOY.md` §1a 的三行 `JABIZ_ERASURE_DATASOURCE_*`；没有它而开启时应用拒绝启动）。staging 每次删库重建后维护连接的授权随库消失，照"重置 staging"第 3a 步重新运行脚本
+      谁：运维；在哪里：服务器上各环境的 `.env`（`DEPLOY.md` §1a、"重置 staging"第 3a 步）；怎么确认：App 账户页与发起方页面的账户页有"删除账号"，`https://<域名>/taker/delete-account` 打得开；启动日志没有维护连接的错误
+      确认人： ／ 日期： ／ 依据：
 - [ ] **邮件能发、受保护的邮件文字已过四眼**（新增：§1.2、§3 第 5 步、§7.44、§7.45、§7.54、§7.58）：`JABIZ_MAIL_ENABLED=true`（`jabiz.mail.enabled`；否则邮件只记为 `SKIPPED`，邀请、验证、找回密码都不可用）；两账号的做法下（`two-account-setup.md`）职责分离规则 `qb.sod.mail-texts` **保持待发布**，受保护的邮件文字（带令牌或登录链接的，以及 `qb.fee.invoice-issued` / `qb.fee.invoice-overdue`、`qb.topup.paid-cash`、`qb.publication.funds-short`、`qb.publication.exposure-low`、`qb.fee.auto-paid`、`qb.fee.invoice-voided` 等）与信纸**首发不改、用缺省文字**（改它们要两个不同的人，而两种权限都只在账号 B 上）；所以缺省文字与信纸要在上线前由需求方看过。以后有了第二个人：先发布规则，再由内容管理员"提出修改"、财务管理员发布
       谁：运维（变量）、需求方（看缺省文字与信纸）、账号 B（不受保护的文字可直接改）；在哪里：`.env`；平台管理系统「邮件模版」页；怎么确认：「邮件模版」页"发一封测试信给我"收到（标题带 `[TEST]`）；需求方看过受保护的缺省文字与信纸（写在"依据"）；`qb.sod.mail-texts` 为待发布；启动日志没有邮件未开启的告警
       确认人： ／ 日期： ／ 依据：

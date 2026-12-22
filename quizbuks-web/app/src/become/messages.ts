@@ -100,7 +100,6 @@ const en = {
       openEnded: 'Always open · {{passed}}',
       noReward: 'No prize and no Kudos',
       noRewardHint: 'The platform\'s official quizzes only unlock skill items and award achievements',
-      onceEach: '1 per person',
     },
   },
 }
@@ -198,7 +197,6 @@ const zh: typeof en = {
       openEnded: '长期开放 · {{passed}}',
       noReward: '没有奖品和学分',
       noRewardHint: '平台官方的知识问答只点亮技能点、颁发成就',
-      onceEach: '每人 1 次',
     },
   },
 }
@@ -296,7 +294,6 @@ const ja: typeof en = {
       openEnded: '期限なし · {{passed}}',
       noReward: '賞品もクドスもありません',
       noRewardHint: 'プラットフォーム公式のクイズは、スキル項目の解放と実績の授与だけです',
-      onceEach: '1 人 1 回',
     },
   },
 }
