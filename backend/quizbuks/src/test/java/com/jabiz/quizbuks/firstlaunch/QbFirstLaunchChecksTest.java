@@ -1165,4 +1165,75 @@ class QbFirstLaunchChecksTest {
                 "aiNotice.summary");
         assertThat(codes(problems)).contains("aiNoticeLanguages", "aiNoticeText", "aiNoticeFile", "unknownKey");
     }
+
+    // ---- the launch's price lists (the requester, 2026-12-23) ---------------------------------------------------
+
+    private static Map<String, Object> launchPrices() {
+        return Map.of(
+            "distribution", Map.of("rate", 0.05, "unitFloor", 5, "unitCeiling", 50, "minimumDeposit", 3000),
+            "audience", Map.of("minimumFee", 300, "dailyPrice", 30),
+            "exposure", Map.of("unit", 3));
+    }
+
+    private static Map<String, Object> withPrices(Object prices) {
+        Map<String, Object> document = new LinkedHashMap<>(valid());
+        Map<String, Object> tokyo = new LinkedHashMap<>(Map.of("key", "tokyo", "name", "Tokyo", "default", true,
+            "lead", "B", "members", List.of("A")));
+        tokyo.put("prices", prices);
+        document.put("operators", List.of(tokyo, Map.of("key", "kansai", "name", "Kansai", "lead", "C")));
+        return document;
+    }
+
+    /** The values decided for the launch pass, read as exact decimals. */
+    @Test
+    void theLaunchPricesAreReadExactlyAndPass() {
+        assertThat(check(withPrices(launchPrices()))).isEmpty();
+        QbFirstLaunchConfig.Prices prices = QbFirstLaunchConfig.of(config(withPrices(launchPrices())))
+            .operators().get(0).prices();
+        assertThat(QbFirstLaunchConfig.Prices.decimal(prices.distribution(), "rate")).isEqualByComparingTo("0.05");
+        assertThat(QbFirstLaunchConfig.Prices.decimal(prices.distribution(), "minimumDeposit"))
+            .isEqualByComparingTo("3000");
+        assertThat(QbFirstLaunchConfig.Prices.decimal(prices.audience(), "dailyPrice")).isEqualByComparingTo("30");
+        assertThat(QbFirstLaunchConfig.Prices.decimal(prices.exposure(), "unit")).isEqualByComparingTo("3");
+        // An operator without prices sets none.
+        assertThat(QbFirstLaunchConfig.of(config(withPrices(launchPrices()))).operators().get(1).prices()).isNull();
+    }
+
+    /** What is wrong is found in the dry run, at its place, by the price processes' own rules and the declared range. */
+    @Test
+    void wrongPricesAreFoundAtTheirPlace() {
+        List<QbFirstLaunchChecks.Problem> problems = check(withPrices(Map.of(
+            "distribution", Map.of("rate", 0.00001, "unitFloor", 60, "unitCeiling", 50, "minimumDeposit", 3000.5),
+            "audience", Map.of("minimumFee", -1, "dailyPrice", 10_000_000),
+            "exposure", Map.of("unit", 101),
+            "delivery", Map.of())));
+        assertThat(problems).extracting(QbFirstLaunchChecks.Problem::location, QbFirstLaunchChecks.Problem::code)
+            .containsExactlyInAnyOrder(
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.delivery", "unknownKey"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.distribution.minimumDeposit", "priceValue"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.distribution.rate", "priceValue"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.audience.minimumFee", "priceValue"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.exposure.unit", "priceRange"));
+        // With the values readable, the range and the floor above the ceiling are found too.
+        problems = check(withPrices(Map.of(
+            "distribution", Map.of("rate", 2, "unitFloor", 60, "unitCeiling", 50, "minimumDeposit", 3000),
+            "audience", Map.of("minimumFee", 300, "dailyPrice", 10_000_000),
+            "exposure", Map.of("unit", 3, "count", 100))));
+        assertThat(problems).extracting(QbFirstLaunchChecks.Problem::location, QbFirstLaunchChecks.Problem::code)
+            .containsExactlyInAnyOrder(
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.distribution.rate", "priceRange"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.distribution.unitCeiling", "priceRange"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.audience.dailyPrice", "priceRange"),
+                org.assertj.core.groups.Tuple.tuple("operators[0].prices.exposure.count", "unknownKey"));
+        assertThat(codes(check(withPrices("cheap")))).containsExactly("shape");
+    }
+
+    /** The sample handed to the requester carries the prices decided on 2026-12-23. */
+    @Test
+    void theSampleCarriesTheLaunchPrices() throws IOException {
+        String sample = java.nio.file.Files.readString(
+            java.nio.file.Path.of("../../docs/quizbuks/first-launch-sample/first-launch.yml"));
+        assertThat(sample).contains("rate: 0.05", "unitFloor: 5 ", "unitCeiling: 50 ", "minimumDeposit: 3000 ",
+            "minimumFee: 300 ", "dailyPrice: 30 ", "unit: 3 ");
+    }
 }

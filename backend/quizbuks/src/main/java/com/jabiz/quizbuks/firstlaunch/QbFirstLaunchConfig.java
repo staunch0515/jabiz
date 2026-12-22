@@ -2,6 +2,7 @@ package com.jabiz.quizbuks.firstlaunch;
 
 import com.jabiz.firstlaunch.FirstLaunchConfig;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
@@ -135,8 +136,39 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
      * @param isDefault {@code default: true}: the operator new sponsors go to
      * @param lead      the account key of its lead, who is also its own sponsor
      * @param members   account keys of the other members, added once each has accepted the invitation
+     * @param prices    {@code prices}: the operator's three price lists at launch, or null (none written)
      */
-    public record Operator(int index, String key, String name, boolean isDefault, String lead, List<String> members) {}
+    public record Operator(int index, String key, String name, boolean isDefault, String lead, List<String> members,
+        Prices prices) {
+
+        public Operator(int index, String key, String name, boolean isDefault, String lead, List<String> members) {
+            this(index, key, name, isDefault, lead, members, null);
+        }
+    }
+
+    /**
+     * An operator's price lists at launch (the requester, 2026-12-23), each as written (checked by
+     * {@code QbFirstLaunchChecks}; a list not written is not set): {@code distribution} ({@code rate},
+     * {@code unitFloor}, {@code unitCeiling}, {@code minimumDeposit}), {@code audience} ({@code minimumFee},
+     * {@code dailyPrice}: every kind of rule at that price, only the billable ones are charged) and {@code exposure}
+     * ({@code unit}). Yen; the distribution rate is yen per Kudos.
+     */
+    public record Prices(Map<String, Object> distribution, Map<String, Object> audience,
+        Map<String, Object> exposure) {
+
+        /** The value written under {@code key}, as an exact decimal; null when it is not a number. */
+        public static BigDecimal decimal(Map<String, Object> list, String key) {
+            Object value = list == null ? null : list.get(key);
+            if (value instanceof Number || value instanceof String) {
+                try {
+                    return new BigDecimal(value.toString().strip());
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+    }
 
     /**
      * What the configuration adds to a publication of the package (the package carries no money or times).
@@ -226,8 +258,11 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
         List<Object> written = list(document.get("operators"));
         for (int i = 0; i < written.size(); i++) {
             Map<String, Object> o = map(written.get(i));
+            Object prices = o.get("prices");
             operators.add(new Operator(i, text(o.get("key")), text(o.get("name")),
-                Boolean.TRUE.equals(o.get("default")), text(o.get("lead")), texts(o.get("members"))));
+                Boolean.TRUE.equals(o.get("default")), text(o.get("lead")), texts(o.get("members")),
+                prices instanceof Map<?, ?> lists ? new Prices(listOrNull(lists.get("distribution")),
+                    listOrNull(lists.get("audience")), listOrNull(lists.get("exposure"))) : null));
         }
         List<Sponsor> sponsors = new ArrayList<>();
         written = list(document.get("sponsors"));
@@ -296,6 +331,10 @@ public record QbFirstLaunchConfig(List<Operator> operators, List<Sponsor> sponso
         } catch (DateTimeParseException e) {
             return null;
         }
+    }
+
+    private static Map<String, Object> listOrNull(Object value) {
+        return value instanceof Map<?, ?> ? map(value) : null;
     }
 
     static List<Object> list(Object value) {

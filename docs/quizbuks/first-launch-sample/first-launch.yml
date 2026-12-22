@@ -42,6 +42,19 @@ operators:
     default: true
     lead: account-b
     members: [account-a]
+    # 上线价目（需求方 2026-12-23 定）：首发以平台的价目流程写入，理由记为"首发：上线价目"；不写哪一项即不设那一项。
+    # 范围照 QB_SETUP 声明、首发发布的值检查（配送费 qb.distribution.*，曝光费 1–100 円）；上线后照常在运营商页面修改。
+    prices:
+      distribution:            # 配送费：每次开始 = 最高档奖励的学分 × 比例，夹在下限与上限之间
+        rate: 0.05             # 円 / 学分
+        unitFloor: 5           # 单价下限，円
+        unitCeiling: 50        # 单价上限，円
+        minimumDeposit: 3000   # 不限得奖人数的发布的最低预付，円
+      audience:                # 受众规则费：哪些规则开放、哪些计费沿用 QB_SETUP 的缺省
+        minimumFee: 300        # 每次最低使用费，円
+        dailyPrice: 30         # 每条计费规则的日价，円（不计费的规则不收）
+      exposure:                # 曝光费：最少购买 100 次照旧
+        unit: 3                # 円 / 次
 
 # 发起方：每项指向一个发起方包（发起方页面自 Q119g 起不再导出，用已有的包）。
 # 不写 account 的一项是负责人自己的直营发起方（每个运营商至多一项）；运营商的其他发起方写 account: <账号的代号>
