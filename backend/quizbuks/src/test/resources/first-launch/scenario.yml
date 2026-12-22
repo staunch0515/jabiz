@@ -25,5 +25,7 @@ steps:
   - setClock: 2026-02-14T09:01:00Z
   - runJob: { job: jabiz.first-launch, at: 2026-02-14T09:01:00Z }
 snapshot:
-  entities: [FirstLaunchEvent, FirstLaunchAccount, MailMessage, QbOperator, QbPublicationCard]
+  # The launch's price lists (the requester, 2026-12-23): the sample's operator's three.
+  entities: [FirstLaunchEvent, FirstLaunchAccount, MailMessage, QbOperator, QbPublicationCard, QbDistributionPrice,
+    QbAudiencePriceList, QbAudiencePrice, QbExposurePrice]
   asOf: end

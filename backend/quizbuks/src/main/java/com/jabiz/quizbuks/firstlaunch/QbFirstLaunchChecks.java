@@ -2,10 +2,15 @@ package com.jabiz.quizbuks.firstlaunch;
 
 import com.jabiz.firstlaunch.FirstLaunchAccount;
 import com.jabiz.firstlaunch.FirstLaunchConfig;
+import com.jabiz.quizbuks.audience.QbAudiencePricing;
 import com.jabiz.quizbuks.content.ForeignVideos;
 import com.jabiz.quizbuks.content.QbContent;
 import com.jabiz.quizbuks.content.transfer.QuizFileChecks;
 import com.jabiz.quizbuks.content.transfer.QuizFileFormat;
+import com.jabiz.quizbuks.fee.DistributionPrices;
+import com.jabiz.quizbuks.fee.DistributionRules;
+import com.jabiz.quizbuks.fee.ExposureFeeRules;
+import com.jabiz.quizbuks.fee.ExposurePrices;
 import com.jabiz.quizbuks.page.ProfilePackage;
 import com.jabiz.quizbuks.publishing.PublishingLimits;
 import com.jabiz.quizbuks.setup.FirstLaunchParams;
@@ -16,6 +21,7 @@ import com.jabiz.quizbuks.setup.QbSodRules;
 import com.jabiz.quizbuks.sponsorpackage.PackageJson;
 import com.jabiz.quizbuks.sponsorpackage.PackagePlan;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,6 +75,7 @@ public final class QbFirstLaunchChecks {
         config.accounts().forEach(account -> accounts.add(account.key()));
         shapes(config.document(), problems);
         operators(sections, accounts, problems);
+        prices(config.document(), sections, problems);
         operatorRoles(config, sections, problems);
         sponsors(sections, accounts, packages, launch, production, problems);
         platformMap(sections, production, problems);
@@ -1069,7 +1076,12 @@ public final class QbFirstLaunchChecks {
     }
 
     /** The keys each section may hold (S3: a misspelt key is refused rather than ignored). */
-    private static final Set<String> OPERATOR_KEYS = Set.of("key", "name", "default", "lead", "members");
+    private static final Set<String> OPERATOR_KEYS = Set.of("key", "name", "default", "lead", "members", "prices");
+    /** The price lists an operator's {@code prices} may set, and what each is written with (all required). */
+    static final Map<String, List<String>> PRICE_LISTS = Map.of(
+        "distribution", List.of("rate", "unitFloor", "unitCeiling", "minimumDeposit"),
+        "audience", List.of("minimumFee", "dailyPrice"),
+        "exposure", List.of("unit"));
     private static final Set<String> SPONSOR_KEYS = Set.of("operator", "account", "package", "rewardMethods",
         "publications");
     private static final Set<String> PUBLICATION_KEYS = Set.of("rewardMethod", "redeemDescription", "startAt",
@@ -1150,6 +1162,107 @@ public final class QbFirstLaunchChecks {
             item.keySet().stream().map(String::valueOf).filter(key -> !allowed.contains(key))
                 .forEach(key -> problems.add(new Problem(at + "." + key, "unknownKey", Map.of("key", key))));
         }
+    }
+
+    /**
+     * Each operator's {@code prices} (the requester, 2026-12-23: the launch's price lists): only the three lists, each
+     * with all its values; yen in whole numbers (the distribution rate, the floor, the ceiling and the exposure unit
+     * with at most {@value DistributionRules#SCALE} decimals); and within the headquarters' range at launch, which is
+     * the one {@code QB_SETUP} declares (the run publishes the range as declared; amounts are never configured), by
+     * the same rules the price processes apply when the run saves them.
+     */
+    private static void prices(Map<String, Object> document, QbFirstLaunchConfig sections, List<Problem> problems) {
+        List<Object> written = QbFirstLaunchConfig.list(document.get("operators"));
+        for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
+            String at = "operators[" + operator.index() + "].prices";
+            Object prices = written.get(operator.index()) instanceof Map<?, ?> o ? o.get("prices") : null;
+            if (prices == null) {
+                continue;
+            }
+            if (!(prices instanceof Map<?, ?> lists)) {
+                problems.add(new Problem(at, "shape", Map.of("shape", "map")));
+                continue;
+            }
+            lists.forEach((name, list) -> {
+                String listAt = at + "." + name;
+                List<String> fields = PRICE_LISTS.get(String.valueOf(name));
+                if (fields == null) {
+                    problems.add(new Problem(listAt, "unknownKey", Map.of("key", String.valueOf(name))));
+                } else if (!(list instanceof Map<?, ?> values)) {
+                    problems.add(new Problem(listAt, "shape", Map.of("shape", "map")));
+                } else {
+                    values.keySet().stream().map(String::valueOf).filter(key -> !fields.contains(key))
+                        .forEach(key -> problems.add(new Problem(listAt + "." + key, "unknownKey",
+                            Map.of("key", key))));
+                }
+            });
+            QbFirstLaunchConfig.Prices set = operator.prices();
+            if (set.distribution() != null) {
+                Map<String, BigDecimal> v = priceValues(at + ".distribution", set.distribution(),
+                    Map.of("rate", DistributionRules.SCALE, "unitFloor", DistributionRules.SCALE,
+                        "unitCeiling", DistributionRules.SCALE, "minimumDeposit", 0), problems);
+                if (v != null) {
+                    DistributionRules.priceProblems(new DistributionRules.Price(v.get("rate"), v.get("unitFloor"),
+                            v.get("unitCeiling"), v.get("minimumDeposit")), DistributionPrices.range(declared()))
+                        .forEach(violation -> problems.add(priceRange(at + ".distribution", violation)));
+                }
+            }
+            if (set.audience() != null) {
+                Map<String, BigDecimal> v = priceValues(at + ".audience", set.audience(),
+                    Map.of("minimumFee", 0, "dailyPrice", 0), problems);
+                if (v != null) {
+                    v.forEach((field, value) -> {
+                        if (value.compareTo(BigDecimal.valueOf(QbAudiencePricing.MAX_PRICE)) > 0) {
+                            problems.add(new Problem(at + ".audience." + field, "priceRange",
+                                Map.of("rule", "0 – " + QbAudiencePricing.MAX_PRICE)));
+                        }
+                    });
+                }
+            }
+            if (set.exposure() != null) {
+                Map<String, BigDecimal> v = priceValues(at + ".exposure", set.exposure(),
+                    Map.of("unit", ExposureFeeRules.SCALE), problems);
+                if (v != null) {
+                    ExposureFeeRules.priceProblems(v.get("unit"), ExposurePrices.range(declared()))
+                        .forEach(violation -> problems.add(priceRange(at + ".exposure", violation)));
+                }
+            }
+        }
+    }
+
+    /**
+     * The values of one price list, each a number of at most {@code scales} decimals and not negative; null when one
+     * is missing or wrong (each such is a problem).
+     */
+    private static Map<String, BigDecimal> priceValues(String at, Map<String, Object> list,
+        Map<String, Integer> scales, List<Problem> problems) {
+        Map<String, BigDecimal> values = new java.util.LinkedHashMap<>();
+        boolean fine = true;
+        for (Map.Entry<String, Integer> field : new java.util.TreeMap<>(scales).entrySet()) {
+            BigDecimal value = QbFirstLaunchConfig.Prices.decimal(list, field.getKey());
+            if (value == null || value.signum() < 0 || value.stripTrailingZeros().scale() > field.getValue()) {
+                problems.add(new Problem(at + "." + field.getKey(), "priceValue",
+                    Map.of("decimals", field.getValue())));
+                fine = false;
+            } else {
+                values.put(field.getKey(), value);
+            }
+        }
+        return fine ? values : null;
+    }
+
+    private static Problem priceRange(String at, com.jabiz.entity.Violation violation) {
+        Map<String, Object> params = violation.params() == null ? Map.of() : violation.params();
+        return new Problem(at + "." + violation.field(), "priceRange", Map.of("rule",
+            params.containsKey("min") ? params.get("min") + " – " + params.get("max") : violation.ruleCode()));
+    }
+
+    /** The headquarters' price ranges at the values {@code QB_SETUP} declares (the ones the run publishes). */
+    private static com.jabiz.param.ParamValues declared() {
+        Map<String, Object> values = new java.util.HashMap<>();
+        java.util.stream.Stream.concat(QbParams.DISTRIBUTION_RANGE.stream(), QbParams.EXPOSURE_RANGE.stream())
+            .forEach(key -> values.put(key, new BigDecimal(String.valueOf(param(key).value()))));
+        return new com.jabiz.param.ParamValues(Instant.EPOCH, values);
     }
 
     static QbParams.Param param(String key) {
