@@ -156,12 +156,12 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--b-ink); font-size: 20px; font-weight: 800; white-space: nowrap; margin-right: 28px; }
 .mk { display: inline-block; flex: none; }
 .mk-svg { width: 100%; height: 100%; }
-.links { display: flex; gap: 28px; align-self: stretch; }
-/* From 1,024 the sections sit in the middle of the bar (2026-12-21): the name and the sign-in each take an equal share of
-   what is left, and never less than their own width, so where the row is tight it is the same as before, only not centred. */
-@media (min-width: 1024px) {
-  .bar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
-  .bar > .brand { justify-self: start; }
+.links { display: flex; gap: 20px; align-self: stretch; }
+/* From 1,200 the sections sit on the page's center line (B7, 12-22): the name and the sign-in each take an equal share of
+   what is left, at least 24 from the sections; the widths below keep that true in every language (test: biz.spec.ts). */
+@media (min-width: 1200px) {
+  .bar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); gap: 24px; }
+  .bar > .brand { justify-self: start; margin-right: 0; }
   .bar > .signin { justify-self: end; }
 }
 .nv { position: relative; display: flex; align-items: center; text-decoration: none; color: var(--b-body); font-size: 16px; font-weight: 700; white-space: nowrap; transition: color .2s; }
@@ -187,16 +187,17 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .dl[aria-current="page"] { color: var(--b-pri); background: var(--b-mint); }
 .drawer-signin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 12px 0; margin-top: 8px; border-top: 1px solid var(--b-line); }
 .drawer-signin .btns { flex-wrap: nowrap; }
-@media (max-width: 1349px) { .bar { padding: 0 24px; gap: 20px; } .links { gap: 20px; } .brand { margin-right: 12px; } }
-/* 1024–1279: seven sections and the sign-in in one row in every language, also with wider fallback fonts (en "Skills & achievements"). */
-@media (max-width: 1279px) { .bar { gap: 12px; } .links { gap: 12px; } .brand { margin-right: 4px; } .nv { font-size: 15px; } }
-@media (max-width: 1023px) {
-  .bar { height: 64px; justify-content: space-between; }
+/* B7: page sides 40 from 1,350, 24 below; sections 20 apart from 1,280; 1,200–1,279 is the narrowest row (12 apart, 15px). */
+@media (max-width: 1349px) { .bar { padding: 0 24px; } }
+@media (max-width: 1279px) { .links { gap: 12px; } .nv { font-size: 15px; } }
+/* Below 1,200 the menu button takes the row's place (12-22: eight sections, was 1,024). */
+@media (max-width: 1199px) {
+  .bar { height: 64px; justify-content: space-between; gap: 12px; }
   .links, .signin { display: none; }
   .menu-toggle { display: inline-flex; }
   .brand { margin-right: 0; }
 }
-@media (min-width: 1024px) { .drawer { display: none !important; } }
+@media (min-width: 1200px) { .drawer { display: none !important; } }
 
 /* ---------------------------------------------------------------- hero (B0 §10.2) */
 .hero { background: var(--b-hero); padding: 56px 0 96px; }
@@ -334,8 +335,8 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .numlist .h3 { font-size: 18px; }
 @media (max-width: 767px) { .signin-cover .vcover { zoom: .8; } }
 
-/* ---------------------------------------------------------------- sponsors: best practices (12-22) */
-/* Canvas Sponsors / SponsorsPhone, #practices: 56 (40) between groups, 20 (16) under a group head, items under a thin
+/* ---------------------------------------------------------------- B2p best practices (12-22) */
+/* B2p 最佳实践 (/practices/, boards Practices / PracticesPhone): 56 (40) between groups, 20 (16) under a group head, items under a thin
    rule in two columns 28 × 56 apart (one column, 24 apart). Nothing here reacts to hover. */
 .pr-groups { display: flex; flex-direction: column; gap: 56px; }
 .pr-group { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -345,7 +346,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .pr-item { display: flex; gap: 16px; min-width: 0; padding-top: 20px; border-top: 1px solid var(--b-line); }
 .pr-num { flex: none; width: 28px; font-size: 16px; line-height: 1.6; font-weight: 700; color: var(--b-note); font-variant-numeric: tabular-nums; }
 .pr-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.pr-h { margin: 0; font-size: 19px; line-height: 1.45; font-weight: 700; color: var(--b-ink); word-break: keep-all; overflow-wrap: break-word; }
+#practices .pr-h { margin: 0; font-size: 19px; line-height: 1.45; font-weight: 700; color: var(--b-ink); word-break: keep-all; overflow-wrap: break-word; }
 .pr-b { margin: 0; font-size: 16px; line-height: 1.75; color: var(--b-body); line-break: strict; text-wrap: pretty; }
 .pr-close { font-size: 17px; line-height: 1.75; font-weight: 600; color: var(--b-ink); padding-top: 24px; border-top: 1px solid var(--b-line); }
 @media (max-width: 767px) {
@@ -354,7 +355,7 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
   #practices .pr-gh { font-size: 21px; }
   .pr-list { grid-template-columns: minmax(0, 1fr); gap: 24px 0; }
   .pr-item { padding-top: 16px; }
-  .pr-h { font-size: 17px; }
+  #practices .pr-h { font-size: 17px; }
   .pr-close { padding-top: 20px; }
 }
 
@@ -724,3 +725,6 @@ html:lang(zh), html:lang(ja) { line-break: strict; }
 :is(p, dd, li, .b) { text-wrap: pretty; }
 /* Under 390 px a Japanese title of 40 px cannot hold 「クイズdeおトクの」 (8 characters) on one line. */
 @media (max-width: 389px) { html:lang(ja) .d:not(.one) { font-size: 36px; } }
+/* B2p ja: ベストプラクティス is one word of nine; at 40px it broke as ベストプラクティ／ス on a phone. One line, as the
+   other ja titles that are fitted to the width. */
+@media (max-width: 767px) { html:lang(ja)[data-page="practices"] .hero .d { font-size: min(40px, calc((100vw - 48px) / 9.2)); } }

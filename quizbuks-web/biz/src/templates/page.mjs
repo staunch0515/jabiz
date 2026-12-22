@@ -5,7 +5,7 @@
 
 import { BRAND, BRAND_SOCIAL_IMAGE, brandIcons } from '../brand.mjs'
 import { BODIES } from './pages.mjs'
-import { LEGAL_KINDS, PAGE_PATH, pagePath } from './paths.mjs'
+import { LEGAL_KINDS, MOVED_ANCHORS, PAGE_PATH, pagePath } from './paths.mjs'
 import { mark } from './mocks.mjs'
 import { TERMS_SLOT, buttons, button, esc, ic, phr, tile } from './ui.mjs'
 import { setPhraseLanguage } from '../phrases.mjs'
@@ -13,7 +13,7 @@ import { setPhraseLanguage } from '../phrases.mjs'
 export { esc, PAGE_PATH, pagePath }
 
 /** The header's sections, in their order (B7). */
-export const NAV = ['home', 'takers', 'sponsors', 'cases', 'maps', 'pricing', 'partners']
+export const NAV = ['home', 'takers', 'sponsors', 'practices', 'cases', 'maps', 'pricing', 'partners']
 const LANGUAGE_NAMES = { en: 'English', zh: '中文', ja: '日本語' }
 const LOCALES = { en: 'en', zh: 'zh-Hans', ja: 'ja' }
 
@@ -68,7 +68,7 @@ function footer({ language, page, content: c, base }) {
   <div class="in">
     <div class="frow">
       <div class="fbrand">${wordmark(pagePath(language, 'home', base), language, 40)}<p class="n">${esc(f.tagline)}</p></div>
-      ${col(f.product, [...['takers', 'sponsors', 'compare', 'cases', 'maps', 'pricing'].map((k) => link(pagePath(language, k, base), k === 'compare' ? f.compare : c.nav[k])),
+      ${col(f.product, [...['takers', 'sponsors', 'practices', 'compare', 'cases', 'maps', 'pricing'].map((k) => link(pagePath(language, k, base), k === 'compare' ? f.compare : c.nav[k])),
         link(`${pagePath(language, 'sponsors', base)}#surveys`, f.surveys)])}
       ${col(f.together, [link(pagePath(language, 'partners', base), f.operators), link(pagePath(language, 'contact', base), f.contact)])}
       ${col(c.signIn.label, [link('/taker/login', c.signIn.taker.name, ' data-signup="taker"'),
@@ -140,10 +140,12 @@ export function renderPage(ctx) {
   body.main = body.main.replace(TERMS_SLOT, terms)
   const alternates = ['en', 'zh', 'ja'].map((lang) =>
     `<link rel="alternate" hreflang="${LOCALES[lang]}" href="${siteUrl}${pagePath(lang, page, base)}" />`).join('\n    ')
+  // Old anchors of this page that are pages now: `id=path` pairs, read by site.js (MOVED_ANCHORS).
+  const moved = Object.entries(MOVED_ANCHORS[page] ?? {}).map(([id, to]) => `${id}=${pagePath(language, to, base)}`).join(' ')
   // Links into the app carry no language: the app follows the visitor's interface language (the rule of 2026-12-14,
   // which replaces Q59b).
   return `<!doctype html>
-<html lang="${LOCALES[language]}" data-base="${base}" data-page="${page}" data-language="${language}">
+<html lang="${LOCALES[language]}" data-base="${base}" data-page="${page}" data-language="${language}"${moved ? ` data-moved="${esc(moved)}"` : ''}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

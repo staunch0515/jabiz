@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { APP_INSTALLED, cameFromThisSite, isModifiedClick, isPhone, openSignUp, opensInApp, parsePath, pathFor, redirectTarget,
   languageOfRegion, readStored, needsGuess, fetchRegion, rememberChoice, rememberGuess, rememberSignUpLanguage, STORAGE_KEY,
   SOURCE_KEY, guessByCountry, REGION_TIMEOUT_MS, REGION_GIVE_UP_MS,
-  phoneWindow, PHONE_HEIGHT, PHONE_WIDTH, markClassicScrollbars } from '../src/assets/site.js'
+  phoneWindow, PHONE_HEIGHT, PHONE_WIDTH, markClassicScrollbars, movedTarget } from '../src/assets/site.js'
 
 describe('paths under the base', () => {
   it('parses the language and the page', () => {
@@ -17,6 +17,20 @@ describe('paths under the base', () => {
     expect(pathFor('zh', 'pricing/', '/biz/')).toBe('/biz/zh/pricing/')
     expect(pathFor('en', 'pricing/', '/biz/')).toBe('/biz/pricing/')
     expect(pathFor('ja', '', '/biz/')).toBe('/biz/ja/')
+  })
+})
+
+describe('old anchors that are pages now (B2p, 12-22)', () => {
+  const moved = 'practices=/biz/zh/practices/'
+  it('sends /sponsors/#practices on to the practices page in the same language', () => {
+    expect(movedTarget(moved, '#practices')).toBe('/biz/zh/practices/')
+  })
+  it('leaves every other hash, and pages without moved anchors, alone', () => {
+    expect(movedTarget(moved, '#become')).toBeNull()
+    expect(movedTarget(moved, '#')).toBeNull()
+    expect(movedTarget(moved, '')).toBeNull()
+    expect(movedTarget(undefined, '#practices')).toBeNull()
+    expect(movedTarget(moved, '#practice')).toBeNull()
   })
 })
 

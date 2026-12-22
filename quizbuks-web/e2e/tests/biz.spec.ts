@@ -9,8 +9,8 @@ import { expect, expectAccessible, setAppearance, test } from './support'
  * appearances. The server's part (a page per directory, platform 16zf-b) is what makes /biz/zh/ answer.
  */
 
-// The rebuild of the /biz/ canvas (B1–B10, B13): seven sections, the ad formats compared, contact and the six legal texts.
-const PAGES = ['', 'takers/', 'sponsors/', 'cases/', 'compare/', 'maps/', 'pricing/', 'partners/', 'contact/', 'legal/terms/',
+// The rebuild of the /biz/ canvas (B1–B10, B13, B2p): eight sections, the ad formats compared, contact and the six legal texts.
+const PAGES = ['', 'takers/', 'sponsors/', 'practices/', 'cases/', 'compare/', 'maps/', 'pricing/', 'partners/', 'contact/', 'legal/terms/',
   'legal/sponsor-terms/', 'legal/privacy/', 'legal/commerce/', 'legal/contest-rules/', 'legal/ai/']
 const LANGUAGES: Record<string, string> = { '': 'en', 'zh/': 'zh-Hans', 'ja/': 'ja' }
 
@@ -182,34 +182,113 @@ test('the header\'s sign-in signs a Taker in through the phone-sized window and 
   await context.close()
 })
 
-// B7: the seven sections in one row from 1,024px (below that, the menu), the wordmark on one line, no page sideways.
-test('the header fits in every language, the wordmark on one line', async ({ browser }) => {
+// B7 (12-22): the eight sections in one row from 1,200px (below that, the menu), the wordmark on one line, no page
+// sideways. From 1,200 the sections sit on the page's center line (within 1px) with at least 24 to the name and the
+// sign-in on both sides, no section wraps, 20 apart from 1,280 (12 apart in 15px text from 1,200 to 1,279).
+test('the header fits in every language, centred on the page, the wordmark on one line', async ({ browser }) => {
   for (const [prefix, locale] of [['', 'en-US'], ['zh/', 'zh-CN'], ['ja/', 'ja-JP']] as const) {
     const context = await browser.newContext({ locale })
     const page = await context.newPage()
-    for (const width of [390, 768, 1023, 1024, 1280, 1440, 1920]) {
+    for (const width of [390, 768, 1024, 1199, 1200, 1279, 1280, 1349, 1350, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`/biz/${prefix}pricing/`)
       const header = await page.evaluate(() => {
         const bar = document.querySelector('.bar')!.getBoundingClientRect()
         const links = document.querySelector<HTMLElement>('.links')!
+        const box = links.getBoundingClientRect()
+        const items = [...links.querySelectorAll<HTMLElement>('.nv')]
+        const line = (e: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(e)
+          return range.getClientRects().length
+        }
         return {
           wordmark: document.querySelector('.bar .brand')!.getBoundingClientRect().height,
           inline: getComputedStyle(links).display !== 'none',
-          fits: links.getBoundingClientRect().right <= bar.right + 0.5 && links.scrollWidth <= links.clientWidth + 0.5,
-          // The sections in the middle of the bar (2026-12-21), where the name and the sign-in leave room for it.
-          offCentre: Math.abs((links.getBoundingClientRect().left + links.getBoundingClientRect().right) / 2 - (bar.left + bar.right) / 2),
+          items: items.length,
+          fits: box.right <= bar.right + 0.5 && links.scrollWidth <= links.clientWidth + 0.5,
+          offCentre: Math.abs((box.left + box.right) / 2 - window.innerWidth / 2),
+          left: box.left - document.querySelector('.bar .brand')!.getBoundingClientRect().right,
+          right: document.querySelector('.bar .signin')!.getBoundingClientRect().left - box.right,
+          wrapped: items.filter((e) => line(e) > 1).map((e) => e.textContent),
+          gap: parseFloat(getComputedStyle(links).columnGap),
+          size: parseFloat(getComputedStyle(items[0]).fontSize),
           sideways: document.documentElement.scrollWidth > window.innerWidth,
         }
       })
       const where = `/biz/${prefix} at ${width}px`
       expect(header.wordmark, where).toBeLessThan(44)
       expect(header.sideways, where).toBe(false)
-      expect(header.inline, where).toBe(width >= 1024)
-      if (header.inline) expect(header.fits, where).toBe(true)
-      if (header.inline) expect(header.offCentre, where).toBeLessThan(1)
+      expect(header.items, where).toBe(8)
+      expect(header.inline, where).toBe(width >= 1200)
+      if (!header.inline) continue
+      expect(header.fits, where).toBe(true)
+      expect(header.offCentre, where).toBeLessThan(1)
+      expect(header.left, where).toBeGreaterThanOrEqual(24)
+      expect(header.right, where).toBeGreaterThanOrEqual(24)
+      expect(header.wrapped, where).toEqual([])
+      expect([header.gap, header.size], where).toEqual(width >= 1280 ? [20, 16] : [12, 15])
     }
     await context.close()
+  }
+})
+
+// B7: hovering a section only changes its colour; the row and every section stay where they are (1200, 1280, 1440).
+test('hovering the header sections moves nothing', async ({ page }) => {
+  for (const prefix of ['', 'zh/', 'ja/']) {
+    for (const width of [1200, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(`/biz/${prefix}practices/`)
+      const boxes = () => page.locator('.links .nv').evaluateAll((all) => all.map((e) => {
+        const r = e.getBoundingClientRect()
+        return [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 10) / 10)
+      }))
+      const before = await boxes()
+      for (let k = 0; k < before.length; k++) {
+        await page.locator('.links .nv').nth(k).hover()
+        await page.waitForTimeout(250)
+        expect(await boxes(), `/biz/${prefix} ${width}px hover ${k}`).toEqual(before)
+      }
+      await page.mouse.move(0, 0)
+    }
+  }
+})
+
+// B2p (12-22): 最佳实践 is a page of its own; the header highlights it there, the sponsors page and the home page lead to
+// it, and the sponsors page's old anchor /sponsors/#practices goes on to it.
+test('best practices: its own page, highlighted in the header, reached from the sponsors and home pages', async ({ page }) => {
+  for (const prefix of ['', 'zh/', 'ja/']) {
+    const practices = `/biz/${prefix}practices/`
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(practices)
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('main h2')).toHaveCount(5)
+    await expect(page.locator('.pr-num')).toHaveCount(21)
+    await expect(page.locator(`.links .nv[aria-current="page"]`)).toHaveAttribute('href', practices)
+    // Two columns at 1280, one at 390.
+    const columns = () => page.locator('.pr-list').first().evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length)
+    expect(await columns()).toBe(2)
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect(await columns()).toBe(1)
+    await page.locator('[data-menu-toggle]').click()
+    await expect(page.locator(`.dl[aria-current="page"]`)).toHaveAttribute('href', practices)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    // The sponsors page: no section, one row to the page.
+    await page.goto(`/biz/${prefix}sponsors/`)
+    await expect(page.locator('.pr-item')).toHaveCount(0)
+    await page.getByTestId('sponsors-practices').click()
+    await expect(page).toHaveURL(new RegExp(`${practices}$`))
+    // The home page's button under 奖励只给你想找的人.
+    await page.goto(`/biz/${prefix}`)
+    await page.getByTestId('home-practices').click()
+    await expect(page).toHaveURL(new RegExp(`${practices}$`))
+    // The old anchor, from another site and from this one.
+    await page.goto(`/biz/${prefix}sponsors/#practices`)
+    await expect(page).toHaveURL(new RegExp(`${practices}$`))
+    await expect(page.locator('h1')).toHaveText(await page.locator('.links .nv[aria-current="page"]').innerText())
+    // Other anchors stay on the sponsors page.
+    await page.goto(`/biz/${prefix}sponsors/#become`)
+    await expect(page).toHaveURL(new RegExp(`/biz/${prefix}sponsors/#become$`))
   }
 })
 
@@ -315,11 +394,11 @@ for (const appearance of ['light', 'dark'] as const) {
     await setAppearance(page, appearance)
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 })
-      for (const path of ['/biz/', '/biz/ja/pricing/', '/biz/zh/sponsors/', '/biz/ja/maps/', '/biz/contact/', '/biz/zh/cases/',
+      for (const path of ['/biz/', '/biz/ja/pricing/', '/biz/zh/sponsors/', '/biz/practices/', '/biz/ja/maps/', '/biz/contact/', '/biz/zh/cases/',
         '/biz/takers/', '/biz/ja/partners/', '/biz/zh/legal/terms/']) {
         await page.goto(path)
         await expect(page.locator('h1')).toBeVisible()
-        if (width < 1024) {
+        if (width < 1200) {
           await page.locator('[data-menu-toggle]').click()
           await expect(page.locator('[data-menu]')).toBeVisible()
         }
