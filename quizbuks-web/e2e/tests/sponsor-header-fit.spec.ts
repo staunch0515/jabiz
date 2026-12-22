@@ -1,3 +1,4 @@
+import { boardShot } from './boards'
 import { approvedSponsor } from './publishing'
 import { expect, prepareQuizbuks, signIn, test } from './support'
 
@@ -51,6 +52,8 @@ test('the header stays on one line at 1280 and 1440 in English, Chinese and Japa
         await expect(page.locator('[data-header-fit="menu"] a'), where)
           .toHaveText(fit === 'full' ? FULL_ZH : SHORT_ZH, { useInnerText: true })
       }
+      // For the PR's board table (SAI-h): the header at each width and language.
+      if (width !== 1600) await boardShot(page, `SAI-h ${language} ${width}`, `sai-h-${language}-${width}.png`)
       // Rule 5: 「AI 咨询」 keeps its words unless the row was measured `tight`.
       const words = page.getByTestId('consult-open-words')
       if (await page.getByTestId('consult-open').count()) {
