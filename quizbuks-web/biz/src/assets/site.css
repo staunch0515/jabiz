@@ -334,6 +334,30 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 .numlist .h3 { font-size: 18px; }
 @media (max-width: 767px) { .signin-cover .vcover { zoom: .8; } }
 
+/* ---------------------------------------------------------------- sponsors: best practices (12-22) */
+/* Canvas Sponsors / SponsorsPhone, #practices: 56 (40) between groups, 20 (16) under a group head, items under a thin
+   rule in two columns 28 × 56 apart (one column, 24 apart). Nothing here reacts to hover. */
+.pr-groups { display: flex; flex-direction: column; gap: 56px; }
+.pr-group { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+/* 700 as drawn: the zh/ja rule that makes headings 800 is outweighed by the id. */
+#practices .pr-gh { font-size: 24px; line-height: 1.4; font-weight: 700; color: var(--b-pri); word-break: keep-all; overflow-wrap: break-word; }
+.pr-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 56px; }
+.pr-item { display: flex; gap: 16px; min-width: 0; padding-top: 20px; border-top: 1px solid var(--b-line); }
+.pr-num { flex: none; width: 28px; font-size: 16px; line-height: 1.6; font-weight: 700; color: var(--b-note); font-variant-numeric: tabular-nums; }
+.pr-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pr-h { margin: 0; font-size: 19px; line-height: 1.45; font-weight: 700; color: var(--b-ink); word-break: keep-all; overflow-wrap: break-word; }
+.pr-b { margin: 0; font-size: 16px; line-height: 1.75; color: var(--b-body); line-break: strict; text-wrap: pretty; }
+.pr-close { font-size: 17px; line-height: 1.75; font-weight: 600; color: var(--b-ink); padding-top: 24px; border-top: 1px solid var(--b-line); }
+@media (max-width: 767px) {
+  .pr-groups { gap: 40px; }
+  .pr-group { gap: 16px; }
+  #practices .pr-gh { font-size: 21px; }
+  .pr-list { grid-template-columns: minmax(0, 1fr); gap: 24px 0; }
+  .pr-item { padding-top: 16px; }
+  .pr-h { font-size: 17px; }
+  .pr-close { padding-top: 20px; }
+}
+
 /* ---------------------------------------------------------------- pricing */
 .money { flex-direction: row; align-items: flex-start; gap: 16px; padding: 24px; width: 100%; max-width: 520px; }
 .mnode { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: min-content; }

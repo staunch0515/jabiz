@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { BRAND } from '../src/brand.mjs'
 import { LANGUAGES, PAGES, contentOf } from '../src/content/index.mjs'
 import { NAV, aiTexts, pagePath, renderPage, renderRedirect } from '../src/templates/page.mjs'
+import { esc } from '../src/templates/ui.mjs'
 import { LEGAL_KINDS, REDIRECTS } from '../src/templates/paths.mjs'
 
 /*
@@ -218,6 +219,34 @@ describe('the boards', () => {
     expect(html).toMatch(/href="\/sponsor\/become-sponsor" data-signup="sponsor"/)
   })
 
+  it('B2 (12-22): 最佳实践 sits between the skills and data section and 还可以, its 21 items numbered on through five groups', () => {
+    const zh = contentOf('zh').sponsors.practices
+    expect(zh.title).toBe('最佳实践')
+    expect(zh.groups.map((g: { title: string }) => g.title)).toEqual(['发给谁', '考什么', '给什么，给多少', '什么时候发', '答完之后'])
+    expect(zh.groups.map((g: { items: unknown[] }) => g.items.length)).toEqual([5, 5, 6, 2, 3])
+    expect(zh.groups[0].items[0][0]).toBe('地区：店在哪里，就发到哪里')
+    expect(zh.groups[4].items[2][0]).toBe('把成就变成身份')
+    for (const language of LANGUAGES) {
+      const p = contentOf(language).sponsors.practices
+      // The brand is filled in; the closing line promises understanding, never a sale.
+      expect(p.close.startsWith(BRAND.names[language as keyof typeof BRAND.names]), language).toBe(true)
+      const html = render(language, 'sponsors')
+      const at = html.indexOf('id="practices"')
+      expect(at, language).toBeGreaterThan(html.indexOf(contentOf(language).sponsors.more3[2][0]))
+      expect(at, language).toBeLessThan(html.indexOf(esc(contentOf(language).sponsors.also.cards[0][2])))
+      const sec = html.slice(at, html.indexOf('</section>', at))
+      expect(sec.match(/class="pr-gh"/g), language).toHaveLength(5)
+      expect([...sec.matchAll(/class="pr-num">(\d\d)</g)].map((m) => m[1])).toEqual(Array.from({ length: 21 }, (_, k) => String(k + 1).padStart(2, '0')))
+      expect(sec.match(/class="pr-close"/g), language).toHaveLength(1)
+      expect(sec.lastIndexOf('pr-close')).toBeGreaterThan(sec.lastIndexOf('pr-item'))
+      // Nothing opens or closes, no index of links, no pictures.
+      expect(sec).not.toMatch(/<details|<a |<img|<svg/)
+      expect(text(sec)).toContain(p.close)
+    }
+    expect(text(render('ja', 'sponsors'))).toContain('ベストプラクティス 誰に届けるか 01 地域：店がある場所に届ける')
+    expect(text(render('en', 'sponsors'))).toContain('Best practices Who it goes to 01 Region: send it where your shop is')
+  })
+
   it('B4: the takers page has the sign-in video section, its cover marked as not yet filmed', () => {
     const html = render('zh', 'takers')
     expect(html).toContain('id="sign-in"')
@@ -300,7 +329,9 @@ describe('the rules of B0', () => {
       for (const page of PAGES) {
         const html = text(render(language, page))
         expect(html).not.toMatch(/1\s*(学分|クドス|Kudos)\s*[=＝]\s*[¥￥]\s*1/)
-        expect(html).not.toMatch(/顾客|门店|顧客|お客様|\bcustomers?\b/i)
+        // The one exception: 最佳实践 04 and 10 (boards Sponsors / PracticesText, confirmed 2026-12-22) speak of a
+        // shop's own regulars and visitors from abroad, not of the people who answer; only these phrases pass.
+        expect(html.replace(/老顾客|なじみのお客様|海外のお客様/g, '')).not.toMatch(/顾客|门店|顧客|お客様|\bcustomers?\b/i)
         // F-F5 / F-F5b: sponsors, not merchants; no part of the product is a "back office".
         expect(html).not.toMatch(/商户|商家|スポンサー|加盟店|[Mm]erchant|后台|管理画面|[Ss]ponsor console/)
       }

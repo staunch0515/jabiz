@@ -190,6 +190,15 @@ export const EXCEPTIONS = [
     why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様リスト向けの招待制アンケート",
     why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
+  // 最佳实践 04 and 10 (/biz/ boards Sponsors / PracticesText, confirmed 2026-12-22): word for word as the boards say.
+  { file: 'quizbuks-web/biz/src/content/zh.mjs', word: /顾客/, line: '会员和老顾客，或报名了活动的人',
+    why: '最佳实践 04（需求方 2026-12-22 确认的画板原文）：发起方自己店里的老顾客，不是答题的人（学者）。' },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: '会員やなじみのお客様',
+    why: 'ベストプラクティス 04（2026-12-22 確認の画板どおり）：主催者自身の店のなじみ客で、回答する人（学者）ではない。' },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: '海外のお客様を迎えたいなら',
+    why: 'ベストプラクティス 10（2026-12-22 確認の画板どおり）：主催者の店に来る海外からの客で、回答する人（学者）ではない。' },
+  { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: '海外のお客様がよく来る店なら',
+    why: 'ベストプラクティス 10（2026-12-22 確認の画板どおり）：主催者の店に来る海外からの客で、回答する人（学者）ではない。' },
 ]
 
 /** Whether EXCEPTIONS let this file keep this word on this line. */
