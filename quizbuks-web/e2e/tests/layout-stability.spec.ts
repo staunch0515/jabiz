@@ -208,7 +208,8 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         column: { locator: page.locator('[data-slot=entry-form]'), compare: 'top' as const },
         brand: viewport.width < 1024 ? page.locator('[data-slot=entry-brand-row]')
           : { locator: page.locator('[data-slot=entry-brand]'), compare: 'vertical' as const },
-        top: page.locator('[data-slot=entry-top]'),
+        // ㉞2: on a phone the appearance and the language in the brand row; on a desktop in the top row.
+        top: page.locator(viewport.width < 1024 ? '[data-slot=entry-controls]' : '[data-slot=entry-top]'),
       })
       await page.getByTestId('continue-email').fill(email)
       await expectNoLayoutShift(page, '㉞b → link sent', watched(), async () => {
@@ -244,7 +245,8 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
         // The name's width is its own in each language; its line stays where it is.
         brand: viewport.width < 1024 ? page.locator('[data-slot=entry-brand-row]')
           : { locator: page.locator('[data-slot=entry-brand]'), compare: 'vertical' as const },
-        top: page.locator('[data-slot=entry-top]'),
+        // ㉞2: on a phone the appearance and the language in the brand row; on a desktop in the top row.
+        top: page.locator(viewport.width < 1024 ? '[data-slot=entry-controls]' : '[data-slot=entry-top]'),
       })
       // ㉞ → ㉟: the link sent.
       await field.fill(email)
