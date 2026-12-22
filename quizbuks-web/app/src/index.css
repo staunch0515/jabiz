@@ -411,3 +411,26 @@ ul.divide-y.rounded-md.border {
     padding-inline: 2px;
   }
 }
+
+/*
+ * ㉟b ㉟b2: the welcome step's bar (`profile-bar`, sticky at the bottom of its form) stands at the bottom of the screen
+ * however short the step is. Sticky only keeps it from leaving the screen; so on a phone the column is at least one
+ * screen tall (with its own 2rem at the foot, above the footer) and the form takes the rest of it, the room left over
+ * above the bar.
+ * Without this the bar stood at the bottom only where the steps above it happened to be taller than the screen (㉞2's
+ * brand row, 4 px lower than the top row it replaced, left it 4 px above the bottom).
+ */
+@media (width < 64rem) {
+  [data-slot='entry-form']:has(> form > [data-testid='profile-bar']) {
+    min-height: calc(100svh + 2rem);
+
+    & > form:has(> [data-testid='profile-bar']) {
+      flex: 1;
+
+      /* The room left over goes above the bar, which keeps its own 24 px above it when there is none. */
+      & > :has(+ [data-testid='profile-bar']) {
+        margin-bottom: auto;
+      }
+    }
+  }
+}
