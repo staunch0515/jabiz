@@ -401,3 +401,13 @@ ul.divide-y.rounded-md.border {
     }
   }
 }
+
+/*
+ * ㉞2 drew 390 px; the smallest phone the spec names is 360, where the four cells' 8 px sides no longer fit the English
+ * labels in some fonts. Narrower than the board, the cells keep 2 px at their sides (the gaps between them stay equal).
+ */
+@media (width < 24rem) {
+  [data-slot='entry-footer'][data-row] [data-testid='entry-links'] > * {
+    padding-inline: 2px;
+  }
+}

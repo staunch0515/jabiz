@@ -114,6 +114,15 @@ for (const language of LANGUAGES) {
       for (const cell of cells) {
         expect(await cell.evaluate((a) => a.scrollWidth <= a.clientWidth), await cell.textContent() ?? '').toBe(true)
       }
+      // The smallest phone the spec names (360): the row still fits, nothing wider than the screen.
+      await page.setViewportSize({ width: 360, height: 780 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+        .toBeLessThanOrEqual(0)
+      for (const cell of cells) {
+        expect(await cell.evaluate((a) => a.scrollWidth <= a.clientWidth), `${await cell.textContent()} at 360`).toBe(true)
+      }
+      const narrowLast = (await cells[3].boundingBox())!
+      expect(narrowLast.x + narrowLast.width).toBeLessThanOrEqual(360 - 19.5)
       // The about cell goes to the business site in the interface language, in this tab.
       await expect(cells[0]).toHaveAttribute('href', `/biz/${language.locale.slice(0, 2)}/`)
       await expect(cells[0]).not.toHaveAttribute('target', /.+/)
