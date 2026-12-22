@@ -126,6 +126,27 @@ describe('the portal', () => {
     unmount()
   })
 
+  it('shows a phone\'s sign-in on one screen with ?look=fit: the language in the brand row (17zz67)', async () => {
+    server()
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    window.history.replaceState(null, '', '/login?look=fit')
+    try {
+      const { unmount } = render(<App />)
+      const row = await waitFor(() => {
+        const found = document.querySelector('[data-slot="entry-brand-row"][data-controls]')
+        expect(found).not.toBeNull()
+        return found as HTMLElement
+      })
+      expect(within(row).getByTestId('entry-language')).toBeInTheDocument()
+      expect(document.querySelector('[data-slot="entry-top"]')).toBeNull()
+      expect(document.querySelector('[data-slot="entry-form"]')).toHaveAttribute('data-compact', '')
+      unmount()
+    } finally {
+      window.sessionStorage.removeItem('portal.look')
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    }
+  })
+
   it('hands the second step after an identity provider to the sign-in page in memory, storage blocked or not (17zk)',
     async () => {
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
