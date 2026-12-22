@@ -110,20 +110,34 @@ class FirstLaunchScenarioTest {
 
     /**
      * The requester, 2026-12-16: the AI is on after a reset, so the run publishes the AI notice, here the sample's own
-     * text (docs/quizbuks/first-launch-sample/legal/), not QB_SETUP's placeholder; the other legal texts stay drafts.
+     * text (docs/quizbuks/first-launch-sample/legal/), not QB_SETUP's placeholder; 2026-12-23: a reset publishes every
+     * legal text, so the sample's legalTexts are published the same way, each its first version, accepted by users.
      */
     private static void theAiNoticeIsTheSamplesText(org.springframework.context.ApplicationContext context) {
         org.springframework.r2dbc.core.DatabaseClient db =
             context.getBean(org.springframework.r2dbc.core.DatabaseClient.class);
         List<Map<String, Object>> versions = db.sql("SELECT kind, legal_version_no, requires_consent, "
-                + "title->>'ja' AS title, body->>'ja' AS body FROM qb_legal_version_version")
+                + "title->>'ja' AS title, body->>'ja' AS body, body->>'zh' AS zh, body->>'en' AS en "
+                + "FROM qb_legal_version_version")
             .fetch().all().collectList().block();
-        assertThat(versions).singleElement().satisfies(version -> {
-            assertThat(version).containsEntry("kind", "AI_NOTICE").containsEntry("requires_consent", true)
-                .containsEntry("title", "AI 利用に関する説明");
+        assertThat(versions).extracting(version -> version.get("kind")).containsExactlyInAnyOrder("AI_NOTICE",
+            "TERMS_APP", "TERMS_SPONSOR", "PRIVACY", "COMMERCE_NOTICE", "CONTEST_RULES");
+        Map<String, String> titles = Map.of("AI_NOTICE", "AI 利用に関する説明", "TERMS_APP", "利用規約",
+            "TERMS_SPONSOR", "主催者利用規約", "PRIVACY", "プライバシーポリシー", "COMMERCE_NOTICE",
+            "特定商取引法に基づく表記", "CONTEST_RULES", "懸賞キャンペーンの規約");
+        assertThat(versions).allSatisfy(version -> {
+            assertThat(version).containsEntry("requires_consent", true)
+                .containsEntry("title", titles.get(String.valueOf(version.get("kind"))));
             assertThat(String.valueOf(version.get("legal_version_no"))).isEqualTo("1");
-            assertThat(String.valueOf(version.get("body"))).contains("Anthropic").doesNotContain("[TEST PLACEHOLDER]");
+            assertThat(String.valueOf(version.get("body"))).doesNotContain("[TEST PLACEHOLDER]");
+            assertThat(version.get("zh")).isNotNull();
+            assertThat(version.get("en")).isNotNull();
         });
+        assertThat(versions).filteredOn(version -> "AI_NOTICE".equals(version.get("kind"))).singleElement()
+            .satisfies(version -> assertThat(String.valueOf(version.get("body"))).contains("Anthropic"));
+        assertThat(versions).filteredOn(version -> "COMMERCE_NOTICE".equals(version.get("kind"))).singleElement()
+            .satisfies(version -> assertThat(String.valueOf(version.get("body"))).contains("配信料", "対象条件の料金",
+                "露出料"));
     }
 
     /**

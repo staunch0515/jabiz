@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class QbFirstLaunchHelpTest {
 
     /** The sample, from the module's directory (where Gradle runs the tests). */
-    static final Path SAMPLE = Path.of("../../docs/quizbuks/first-launch-sample");
+    static final Path SAMPLE = Path.of("../../docs/quizbuks/first-launch-sample/");
 
     private static FirstLaunchConfig config(Map<String, Object> document, Map<String, String> files) {
         return new FirstLaunchConfig("0".repeat(64), document, "en", List.of("example.com"), List.of(),

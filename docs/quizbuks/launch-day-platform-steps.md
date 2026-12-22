@@ -28,7 +28,7 @@
 |---|---|---|---|---|
 | 1.1 | 按 `DEPLOY.md`"2. `.env`"写好 `/opt/apps/quizbuks/.env`（**不写** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`，邮件 `JABIZ_MAIL_ENABLED=true` 必须开着：没有邮件寄不出邀请）；四把平台密钥各自 `openssl rand -base64 48`，`JABIZ_INTEGRITY_KEY`、`JABIZ_MFA_KEY`、`JABIZ_SEAL_KEY` 另存离线副本 | 服务器 | — | 按模板写出的文件通过 1.2 |
 | 1.2 | 部署工作流的检查（缺少、过短、格式） | `sh deploy/quizbuks/server/check-env.sh /opt/apps/quizbuks/.env deploy/quizbuks/server/required-env` | 无输出、退出码 0 | 通过 |
-| 1.3 | 首发配置放到服务器：把需求方改好的配置目录（`first-launch.yml` 与 `sponsors/`，从 `docs/quizbuks/first-launch-sample/` 复制后改，真实邮箱只在服务器上这一份）放到 `/opt/apps/quizbuks/first-launch/`（`compose.yaml` 只读挂到容器的 `/var/lib/jabiz/first-launch`）；`.env` 加 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml` | 服务器 | — | 服务器上做 |
+| 1.3 | 首发配置放到服务器：把需求方改好的配置目录（`first-launch.yml`、`sponsors/` 与 `legal/`，从 `docs/quizbuks/first-launch-sample/` 复制后改，真实邮箱只在服务器上这一份）放到 `/opt/apps/quizbuks/first-launch/`（`compose.yaml` 只读挂到容器的 `/var/lib/jabiz/first-launch`）；`.env` 加 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml` | 服务器 | — | 服务器上做 |
 | 1.4 | 平台的设置检查 | `tools/ops/env-check.sh /opt/apps/quizbuks/.env deploy/quizbuks/server/env-check.rules` | `0 error(s)`；`JABIZ_FILES_LOCAL_ROOT` 的警告（镜像中已设）看过即可 | 首个管理员的做法彩排过（2026-11-08，`0 error(s), 1 warning(s)`）；首发配置的做法在测试系统上演练（清单 2.2 第一项） |
 
 ## 2. 第一次部署与首发

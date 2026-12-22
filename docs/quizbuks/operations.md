@@ -219,7 +219,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 
 **首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值：`QB_SETUP` 的提议全部由首发当场生效，只有职责分离规则留作提案（需求方 2026-12-15：「以后重置，就直接发布。」）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
 
-1. **准备**：把整个 `first-launch-sample/`（`first-launch.yml` 与 `sponsors/`）复制到服务器的 `/opt/apps/<APP_NAME>/first-launch/`（正式系统 `/opt/apps/quizbuks/first-launch/`；`deploy/quizbuks/server/compose.yaml` 把它以只读卷挂到容器的 `/var/lib/jabiz/first-launch`，第 3 步的 `JABIZ_FIRST_LAUNCH_CONFIG` 即 `/var/lib/jabiz/first-launch/first-launch.yml`），只改服务器上的这一份（真实邮箱不写回仓库：仓库公开，测试也用这份示例），按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、发起方（直营发起方，与 `account` 写出的运营商的其他发起方，Q119m）的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包是已有的发起方包文件（格式 `quizbuks.sponsor-package` 第 2 版；发起方页面自 Q119g 起不再导出发起方包，§7.33）。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字）与电子奖品（码池与共用码只限测试系统的样板，§7.49），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
+1. **准备**：把整个 `first-launch-sample/`（`first-launch.yml`、`sponsors/` 与 `legal/`）复制到服务器的 `/opt/apps/<APP_NAME>/first-launch/`（正式系统 `/opt/apps/quizbuks/first-launch/`；`deploy/quizbuks/server/compose.yaml` 把它以只读卷挂到容器的 `/var/lib/jabiz/first-launch`，第 3 步的 `JABIZ_FIRST_LAUNCH_CONFIG` 即 `/var/lib/jabiz/first-launch/first-launch.yml`），只改服务器上的这一份（真实邮箱不写回仓库：仓库公开，测试也用这份示例），按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、发起方（直营发起方，与 `account` 写出的运营商的其他发起方，Q119m）的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包是已有的发起方包文件（格式 `quizbuks.sponsor-package` 第 2 版；发起方页面自 Q119g 起不再导出发起方包，§7.33）。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字）与电子奖品（码池与共用码只限测试系统的样板，§7.49），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
 2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"（其中 `requiredParam`：某流程以"必须有值"读取的参数首发后不会有值；`proposalLeft`：`QB_SETUP` 的某个提议首发后仍会待发布：都要由开发者修正）；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
 3. **正式运行**：全新的空库与空的文件卷（`/var/lib/jabiz/files`），设 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`（容器中的路径，第 1 步的目录以只读卷挂进容器），**不设** `JABIZ_BOOTSTRAP_ADMIN_USER` / `_PASSWORD`（镜像的入口脚本与平台都拒绝两者同时出现；入口脚本此时自己给平台入口脚本一个不打印的密码与空的首个管理员名）；四把密钥（§1.1）与邮件（§1.2，`JABIZ_MAIL_ENABLED=true`）照常。内容就位之前对外 503（`FIRST_LAUNCH_IN_PROGRESS`），完成时日志"首发：内容已就位，开始对外服务"。
 4. **出错即重来**：内容阶段任一步失败时日志写出步骤与原因并退出，之后每次启动同样失败（首发不续做）。按日志改配置（或程序）→ **清空数据库与文件卷** → 重新启动。
@@ -284,7 +284,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 7. 在测试模式下做一次 Stripe 测试模式全流程（`stripe-test-mode.md`），并按 §2.4 做一次恢复演练。
 8. 每次部署新版本后：再执行一次 `QB_SETUP`，发布它的新提案（README 各阶段的"部署后"）。忘了的话，启动日志与 `platformCheck` 对每个没有生效值的业务参数各报一条警告 `QUIZBUKS | parameter <键>`（从未执行过设置的数据库只报一条 `QB_SETUP has not run yet`）；读这些参数的流程在那之前一律失败（`PARAM_NOT_FOUND`）。
 9. **条款、隐私政策与帮助**（Q7b）：`QB_SETUP` 为四种法律文本（学者条款、发起方条款、隐私政策、特定商取引法表记）各建一份**明确标注 `[TEST PLACEHOLDER]` 的草稿**，什么也不发布。
-   正式文本由需求方或律师提供（日文为准据文本，英文须一并提供；中文可缺，页面显示英文并注明）。内容管理员在平台管理系统的"法律文本（草稿）"中把草稿换成正式文本（标题、正文，第二版起还有"改定的概要"，日英必填），
+   **用首发配置时，首发以配置的 `aiNotice` 与 `legalTexts` 发布全部六种的第一版**（需求方 2026-12-23：法律文本由我们定稿，定稿在 `first-launch-sample/legal/`，`legal/README.md`；正式环境要求【】中的事实都已填），不用下面的粘贴。以后改文本（日文为准据文本，英文须一并提供；中文可缺，页面显示英文并注明）：内容管理员在平台管理系统的"法律文本（草稿）"中把草稿换成正式文本（标题、正文，第二版起还有"改定的概要"，日英必填），
    再在管理系统扩展的"QuizBuks → 规约类"页（`/qb/legal`）预览草稿并"发布"（`QB_LEGAL_PUBLISH`，每次要求二次验证，留审计；发布的是页面读到的草稿版本，期间被改即拒绝）：生效时间留空即立即生效，或填以后的时间作预告（至多 `qb.legal.max-announce-days` 天；预告期间不能再发布同一种文本）；
    预告有误时在同一页的版本列表中填理由"撤回"（`QB_LEGAL_WITHDRAW`，只能在生效前；撤回的版本永不生效、不要求同意，版本号不再使用，公开的历史中标为"已撤回"）；
    实质性变更勾选"须重新同意"，措辞修订不勾。已发布的版本不可修改，改错只能发布新版本。正式模式下缺少已生效的学者条款、发起方条款或隐私政策时**启动告警**（`LiveModeDataCheck`）。
@@ -1083,7 +1083,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
   | `qb.help.user-daily` | `20` | 是（F-M10 起） | 每人每天的提问次数。此后只经受控变更改（另一位管理员发布）。**已有的安装**：`QB_SETUP` 遇到已经存在的参数就跳过，现值原样保留（不会回到 20，也不会再提出一个受控变更）；新安装才提出缺省值 20 |
   | `qb.help.global-monthly-tokens` | `20000000` | 是 | 全平台每月的 Token 数（Token：AI 计算用量的单位） |
   | `qb.help.history-turns` | `6` | 否 | 一起发送的最近轮数（至多 20） |
-  | `qb.help.retention-days` | `180` | 否 | 对话在最后一次活动后保留的天数。**改它必须同时改**隐私政策第8条（三语，`legal/privacy-policy.*.md`，重新发布）与商店的数据申报（`store/play-data-safety.md` 的"其他用户生成的内容"、`store/appstore-privacy.md` 的"客户支持"，并在 Play Console 与 App Store Connect 中更新），三处都写着 180 日 |
+  | `qb.help.retention-days` | `180` | 否 | 对话在最后一次活动后保留的天数。**改它必须同时改**隐私政策第8条（三语，`first-launch-sample/legal/privacy.*.md`，重新发布）与商店的数据申报（`store/play-data-safety.md` 的"其他用户生成的内容"、`store/appstore-privacy.md` 的"客户支持"，并在 Play Console 与 App Store Connect 中更新），三处都写着 180 日 |
   | `qb.help.manual-max-bytes` | `204800` | 否 | 一个入口 × 语言的资料快照（手册 + FAQ + 条款）的上限，字节；发布超过的手册被拒，生成的快照超过即不保存并且启动检查报错（`QB_HELP_MATERIALS`）。无论参数多大，快照至多 800 KiB |
   | `qb.help.poll-seconds` / `qb.help.poll-max-minutes` | `3` / `3` | 否 | 页面查询回答的间隔与最长等待 |
   | `qb.help.escalation-remind-days` | `2` | 否 | 转人工后多少天没人处理即提醒 |

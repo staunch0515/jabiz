@@ -403,7 +403,7 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 
 **正式系统用首发配置**（`docs/quizbuks/operations.md` §3"首发配置"、给需求方的一页说明 `docs/quizbuks/first-launch-guide.md`、两个账号 `docs/quizbuks/two-account-setup.md`；值班的人照做的顺序在 `docs/quizbuks/launch-day-platform-steps.md` 第 1、2 节）：
 
-1. **放好配置并试运行**：把需求方改好的配置目录（`first-launch.yml` 与 `sponsors/`，以 `docs/quizbuks/first-launch-sample/` 为底改出，真实邮箱只写在服务器上这一份）放到 `/opt/apps/<APP_NAME>/first-launch/`
+1. **放好配置并试运行**：把需求方改好的配置目录（`first-launch.yml`、`sponsors/` 与 `legal/`，以 `docs/quizbuks/first-launch-sample/` 为底改出，真实邮箱只写在服务器上这一份）放到 `/opt/apps/<APP_NAME>/first-launch/`
    （`compose.yaml` 以只读挂到容器的 `/var/lib/jabiz/first-launch`）。`.env` 有 `JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml`、没有 `JABIZ_BOOTSTRAP_ADMIN_*`、邮件已开启（`JABIZ_MAIL_ENABLED=true`），
    再加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 做第 4 节的部署：日志列出问题（逐条"位置 | 问题 | 怎么改"）或全部步骤后退出（容器会被重启而反复列出，看完即 `docker stop <APP_NAME>-app`）。核对日志中的每个邮箱。
 2. **正式运行**：删去 `JABIZ_FIRST_LAUNCH_DRY_RUN`，在空库、空的文件卷上以下文"回滚"的方式重新部署当前的 SHA（Run workflow，`image-tag` 填当前的 SHA）。

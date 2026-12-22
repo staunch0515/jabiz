@@ -1,33 +1,55 @@
-# QuizBuks — 法律文本的草稿
+# QuizBuks — 法律文本
 
-这里是隐私政策的正式草稿（日文 `privacy-policy.ja.md` 为准据文本，中文、英文供参考），按代码中实际收集与使用的数据写成（2026-10-27 盘点；1.3 另加店员 Q39 与"关于我"Q47，2026-10-28；运营商与 AI 获客 Q48，2026-10-29：第2条第4项、第3条第8–9项、第5条两行、第8条一行；App 内扫码 Q52，2026-10-30：第2条第3项末尾一句；按 IP 判断地区 F-S11，2026-11-07：第2条第3项末尾一句，替换原来的"不根据 IP 地址推断所在地"；任意网址的视频 F-S15，2026-11-08：第5条视频网站之后一行（视频文件与嵌入的其他网站的网页：IP 地址与对方的 Cookie）；AI 问题解答 F-C10，2026-11-09：第5条 Anthropic 的第二行、第8条一行；学者的头像照片 Q114b，2026-11-27：第2条"学者"的个人资料一行，新版本生效之后再以受控变更打开 `qb.avatar.photo.enabled`；须由需求方或律师确认）。
-适用于答题 App、发起方页面与招商网站；QuizBuks for Shopify 有自己的隐私政策页：`/shopify-app/privacy/`，正文在 `quizbuks-web/shopify-site/src/content/`（S4a，`shopify/S4-launch.md` §1），随应用构建，不经 `QB_LEGAL_PUBLISH`；两份政策描述的数据有改动时各自同步。
-它们不进入代码：`QB_SETUP` 只建测试占位的草稿（`LegalDrafts`），正式文本由内容管理员在平台管理系统中粘贴、发布（`operations.md`，`QB_LEGAL_PUBLISH`）。
+需求方 2026-12-23 决定：正式的法律文本由我们起草并定稿，不再等律师。定稿放在首发配置的示例目录 `docs/quizbuks/first-launch-sample/legal/`，**由首发发布**（重置时系统自己发布一切，不留人工粘贴的步骤；`first-launch-guide.md` §4）。日文为准据文本，中文、英文同内容。
 
-## 发布前
+| 文件 | 种类（`QbLegal`） | 首发配置的键 | 页面 |
+|---|---|---|---|
+| `terms-app.{ja,zh,en}.md` | `TERMS_APP` 学者的用户条款 | `legalTexts.termsApp` | `/taker/legal/terms`、`/biz/<语言>/legal/terms/` |
+| `terms-sponsor.{ja,zh,en}.md` | `TERMS_SPONSOR` 发起方条款 | `legalTexts.termsSponsor` | `/sponsor/legal/sponsor-terms`、`/biz/<语言>/legal/sponsor-terms/` |
+| `privacy.{ja,zh,en}.md` | `PRIVACY` 隐私政策 | `legalTexts.privacy` | `/taker/legal/privacy`、`/biz/<语言>/legal/privacy/` |
+| `commerce-notice.{ja,zh,en}.md` | `COMMERCE_NOTICE` 特定商取引法标示 | `legalTexts.commerceNotice` | `/taker/legal/commerce`、`/biz/<语言>/legal/commerce/` |
+| `ai-notice.{ja,zh,en}.md` | `AI_NOTICE` AI 使用说明 | `aiNotice` | `/taker/legal/ai`、`/biz/<语言>/legal/ai/` |
+| `contest-rules.{ja,zh,en}.md` | `CONTEST_RULES` 有奖活动规则 | `legalTexts.contestRules` | `/taker/legal/contest-rules`、`/biz/<语言>/legal/contest-rules/` |
 
-1. 填写【】中的占位：运营者名称、住所、代表者、邮件发送事业者（`.env` 的 `SPRING_MAIL_HOST` 所属，用 Gmail 时为 Google LLC）、服务器事业者与所在国、运营商的名称与所在国（Q48：签约后填写；没有对外运营商时删去该行）、制定日。
-2. 在平台管理系统的"法律文本（草稿）"中打开 `PRIVACY`：标题填 `プライバシーポリシー` / `隐私政策` / `Privacy policy`，正文按语言粘贴对应文件（不含本页）；
-   在 `/qb/legal` 发布（需要二次验证）。
-3. 发布后的地址：`https://<域名>/taker/legal/privacy`。Meta（Facebook 登录）与 LINE 控制台的"隐私政策 URL"填它；Meta 的"用户数据删除"选"数据删除说明 URL"，同样填它（第10条写明了删除的请求方式）。
+首发逐个以 `QB_FIRST_LAUNCH_LEGAL`（写草稿）与 `QB_LEGAL_PUBLISH`（第一版，要求同意）发布。`/biz/` 与两个 SPA 的法律页都读公开模板 `qb.public.legal*`，不内嵌文字。QuizBuks for Shopify 有自己的隐私政策页（`quizbuks-web/shopify-site/src/content/`），不经首发；两份政策描述的数据有改动时各自同步。
 
-4. 第10条的"删除账号"写明了 App 与发起方页面的入口：发布含这一节的版本之前，先在生产开启 `QB_APP_ACCOUNT_DELETION` 与 `QB_SPONSOR_ACCOUNT_DELETION`（`deploy/quizbuks/DEPLOY.md` §1a，需要维护连接）。
+## 待填的事实
 
-## AI 使用说明（2026-12-16）
+文本中以【】标出、不能编造的事实。**正式环境的首发在任何一份文本（含 AI 使用说明）还有【…】时试运行报错**（`legalTextUnfilled`）；测试环境照原样发布并警告。拿到后在三种语言的文件中逐个替换（中文、英文文件中的占位也是同样的日文写法，一次替换即可）。
 
-`first-launch-sample/legal/ai-notice.{ja,zh,en}.md` 是 AI 使用说明（法律文本种类 `AI_NOTICE`，页面 `/legal/ai`）的草稿，日文为准据文本，按现在的实现写成（发送的内容、不发送的内容、校对与责任、保存期）。需求方 2026-12-16 定重置时打开 AI：首发以配置的 `aiNotice` 发布它（`first-launch-guide.md` §4），不必再在平台管理系统中粘贴。上正式环境之前须由需求方或律师确认（Anthropic 商业条款中的训练与保留、处理地域，`launch-checklist.md` 1.2）；改了文本以 `QB_LEGAL_PUBLISH` 发布新版本。
+| 占位 | 内容 | 出现在 |
+|---|---|---|
+| 【運営者名】 | 运营者的正式名称（公司名或个人名） | 全部六种 |
+| 【住所】 | 运营者的住所 | 隐私政策第1条、特商法标示 |
+| 【代表者名】 | 代表者（特商法的运营统括责任者） | 隐私政策第1条、特商法标示 |
+| 【電話番号】 | 电话号码 | 特商法标示 |
+| 【適格請求書発行事業者登録番号】 | 适格请求书发行事业者登记号（T + 13 位） | 特商法标示 |
+| 【メール送信事業者（所在国）】 | 邮件发送事业者与所在国（`.env` 的 `SPRING_MAIL_HOST` 所属，例如 Gmail 为 Google LLC（米国）） | 隐私政策第5条 |
+| 【サーバー事業者（所在国）】、【サーバー事業者の所在国】 | 服务器事业者与所在国 | 隐私政策第5条、第6条 |
 
-## 有奖活动规则（Q49a）
+制定日写的是上线日 2027年1月7日；上线日改了即同时改六种文本的最后一行。
 
-`contest-rules.{ja,zh,en}.md` 是有奖活动规则（法律文本种类 `CONTEST_RULES`，页面 `/taker/legal/contest-rules`）的草稿，日文为准据文本：Apple 规则 5.3 与 Google Play 的竞赛政策要求写明 Apple / Google 不是主办方。须由需求方或律师确认（景品表示法上的上限等），填写【】后在平台管理系统的"法律文本（草稿）"中打开 `CONTEST_RULES` 粘贴、发布；标题：`懸賞キャンペーンの規約` / `有奖活动规则` / `Official rules of reward campaigns`。发布前 App 中的链接打开"尚未发布"。
+## 首次上线时文本依据的状态
 
-## 代码改动时
+文本按 2026-12-23 的代码与首发的开关写成（`setup.FirstLaunchSwitches`）：
 
-政策描述的是当前的实现。以下改动要同时修改政策并发布新版本（`requires re-consent` 视变更是否重要而定）：
+- 学者免费；发起方付配送费、受众规则费、曝光费三种平台费，单价见各运营商的价目表；月费与 AI 费不收（条款写"现在不请求，开始前事先通知"）。
+- 赠送额度：成为发起方 1,000 日元、企业认证后合计 6,000 日元（`qb.fee-credit.grant.basic` / `.certified`），有效期 90 日（`.valid-days`）。改参数时改发起方条款第9条。
+- 自动付款 `qb.fee.auto-pay.enabled` 首发是关；发起方条款第10条第6项写"自动支付有效期间"，打开开关时不用改条款。
+- 奖励方式只有到店领取与电子奖品；学分奖励、学分的交换、转让与提现都不开放（用户条款第2条第3项）；开放时改用户条款、有奖活动规则与隐私政策（银行账户、Stripe Connect）。
+- 登录方式：Google、Facebook、LINE、通行密钥、邮件链接、密码；Apple 登录、iOS App、Shopify 首发不开放，文本不提。
+- AI 问题解答 `qb.help.enabled` 首发是关，文本写"提供している場合に限ります"；AI 获客 `qb.prospect.enabled` 是关，文本不提（打开之前在隐私政策中加回取得事业者公开信息的一项）。
+- 注销的冷静期：学者 14 日、发起方 30 日（`application.yml` 的 `QB_SPONSOR_ACCOUNT_DELETION_COOLING_OFF`）。发布前先在生产开启 `QB_APP_ACCOUNT_DELETION` 与 `QB_SPONSOR_ACCOUNT_DELETION`（`deploy/quizbuks/DEPLOY.md` §1a）。
 
-- 收集新的个人信息（例如资料增加生年、性别：1.3 的 Q47，已写入）
-- 增加外部服务（支付、邮件、登录方式、分析、嵌入）或改变送出的内容
+Meta（Facebook 登录）与 LINE 控制台的"隐私政策 URL"填 `https://<域名>/taker/legal/privacy`；Meta 的"数据删除说明 URL"同样填它（第10条写明了删除的方式）。
+
+## 以后改文本
+
+照常在平台管理系统中以 `QB_LEGAL_PUBLISH` 发布新版本（`operations.md`），并同步改本目录对应的文件（下一次重置以它们为准）。以下改动要同时改政策或条款并发布新版本（"须重新同意"视变更是否重要而定）：
+
+- 收集新的个人信息，增加外部服务（支付、邮件、登录方式、分析、嵌入）或改变送出的内容
 - 发起方能看到的学者信息、分析的最小人数（`qb.stats.min-group`）
-- 保存期间（`RetentionPolicy`）、本人能操作的功能（例如将来的导出；删除账号见第10条，Q72 / Q71，2026-11-01）
+- 保存期间（`RetentionPolicy`、各保留天数的参数）、本人能操作的功能
+- 收费的种类、计价方式、赠送额度、付款方式，打开上面列出的首发关着的开关
 
-政策改了，商店的数据申报（Google Play 数据安全表 `docs/quizbuks/store/play-data-safety.md`，以后的 Apple 隐私标签）一起核对并在 Console 中更新（Q49d）。
+政策改了，商店的数据申报（`docs/quizbuks/store/play-data-safety.md`，以后的 Apple 隐私标签）一起核对。

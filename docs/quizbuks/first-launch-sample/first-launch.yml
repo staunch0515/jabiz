@@ -182,13 +182,48 @@ platformMap:
 # AI 使用说明（法律文本 AI_NOTICE）：首发发布它，AI 出题与翻译首发即开（需求方 2026-12-16：重置后 AI 直接可用）。
 # 各发起方仍要在发起方资料中申请 AI、由运营商批准后才能用。title 写各语言的标题，body 写各语言正文的 Markdown 文件
 #（相对本目录）；至少日文与英文，日文为准。正式环境不写本段即校验失败（不能发布测试占位），其他环境发布占位并警告。
-# legal/ 中的文本按现在的实现写成，上正式环境之前由需求方或律师确认（launch-checklist.md）。
 aiNotice:
   title: {zh: AI 使用说明, ja: AI 利用に関する説明, en: AI notice}
   body:
     zh: legal/ai-notice.zh.md
     ja: legal/ai-notice.ja.md
     en: legal/ai-notice.en.md
+
+# 其他法律文本（需求方 2026-12-23：重置时系统自己发布一切，不再在管理系统中粘贴）：写法同 aiNotice，首发逐个以
+# QB_LEGAL_PUBLISH 发布（第一版，要求同意）。键：termsApp 学者的用户条款、termsSponsor 发起方条款、privacy 隐私政策、
+# commerceNotice 特定商取引法标示、contestRules 有奖活动规则。正式环境必须写前三个，且正文中不能留【…】的待填事实
+#（运营者名称、住所等，docs/quizbuks/legal/README.md 的清单）；其他环境照原样发布并警告。
+legalTexts:
+  termsApp:
+    title: {zh: 用户条款, ja: 利用規約, en: Terms of use}
+    body:
+      zh: legal/terms-app.zh.md
+      ja: legal/terms-app.ja.md
+      en: legal/terms-app.en.md
+  termsSponsor:
+    title: {zh: 发起方条款, ja: 主催者利用規約, en: Sponsor terms}
+    body:
+      zh: legal/terms-sponsor.zh.md
+      ja: legal/terms-sponsor.ja.md
+      en: legal/terms-sponsor.en.md
+  privacy:
+    title: {zh: 隐私政策, ja: プライバシーポリシー, en: Privacy policy}
+    body:
+      zh: legal/privacy.zh.md
+      ja: legal/privacy.ja.md
+      en: legal/privacy.en.md
+  commerceNotice:
+    title: {zh: 特定商取引法标示, ja: 特定商取引法に基づく表記, en: Notice under the Act on Specified Commercial Transactions}
+    body:
+      zh: legal/commerce-notice.zh.md
+      ja: legal/commerce-notice.ja.md
+      en: legal/commerce-notice.en.md
+  contestRules:
+    title: {zh: 有奖活动规则, ja: 懸賞キャンペーンの規約, en: Official rules of reward campaigns}
+    body:
+      zh: legal/contest-rules.zh.md
+      ja: legal/contest-rules.ja.md
+      en: legal/contest-rules.en.md
 
 # 帮助中心的问答（FAQ）：首发以系统身份逐条建立并设为"公开中"（学者 App、发起方页面与运营商管理系统的"帮助"）。
 # 每个文件是一个对象（audience：APP、SPONSOR 或 OPERATOR）的问答，按文件与条目的顺序显示；每条都要写中日英三种语言。
