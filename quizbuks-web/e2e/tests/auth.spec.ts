@@ -118,7 +118,7 @@ test('a Taker who forgot the password gets a link to the app\'s own page and sig
   await page.getByTestId('continue-use-password').click()
   await page.getByTestId('forgot-password').click()
   await expect(page).toHaveURL(/\/password-reset$/)
-  await page.getByLabel('E-mail address', { exact: true }).fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: /send|link/i }).click()
   const mail = await mailTo(page.request, email, /password/i)
   const link = linkIn(mail.text, '/auth/password-reset')
