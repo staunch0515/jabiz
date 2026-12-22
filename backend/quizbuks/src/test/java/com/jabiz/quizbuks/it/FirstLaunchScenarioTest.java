@@ -80,6 +80,7 @@ class FirstLaunchScenarioTest {
             deliverRemaining(deliverer);
             everySwitchOnWorks(started.context());
             theAiNoticeIsTheSamplesText(started.context());
+            theHelpIsTheSamples(started.context());
             theOfficialCompanyIsInEveryLanguage(started.context());
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
@@ -123,6 +124,29 @@ class FirstLaunchScenarioTest {
             assertThat(String.valueOf(version.get("legal_version_no"))).isEqualTo("1");
             assertThat(String.valueOf(version.get("body"))).contains("Anthropic").doesNotContain("[TEST PLACEHOLDER]");
         });
+    }
+
+    /**
+     * The help centre is not empty after a reset (launch checklist 2.5, 3.1): the sample's help files, every entry
+     * published, in the order written, in all three languages, for the app, the Sponsors and the operators.
+     */
+    private static void theHelpIsTheSamples(org.springframework.context.ApplicationContext context) {
+        org.springframework.r2dbc.core.DatabaseClient db =
+            context.getBean(org.springframework.r2dbc.core.DatabaseClient.class);
+        List<Map<String, Object>> entries = db.sql("SELECT audience, seq, published, question->>'zh' AS zh, "
+                + "question->>'ja' AS ja, answer->>'en' AS en FROM "
+                + "(SELECT DISTINCT ON (faq_id) * FROM qb_faq_entry_version ORDER BY faq_id, version_no DESC) f "
+                + "ORDER BY seq")
+            .fetch().all().collectList().block();
+        assertThat(entries).extracting(entry -> entry.get("audience")).containsSubsequence("APP", "SPONSOR", "OPERATOR")
+            .containsOnly("APP", "SPONSOR", "OPERATOR");
+        assertThat(entries).hasSize(42).allSatisfy(entry -> {
+            assertThat(entry.get("published")).isEqualTo(true);
+            assertThat(entry.get("zh")).isNotNull();
+            assertThat(entry.get("ja")).isNotNull();
+            assertThat(entry.get("en")).isNotNull();
+        });
+        assertThat(entries.getFirst().get("zh")).isEqualTo("怎样注册和登录？");
     }
 
     /**

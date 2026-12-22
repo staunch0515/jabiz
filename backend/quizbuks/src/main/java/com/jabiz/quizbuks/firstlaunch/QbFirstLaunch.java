@@ -205,6 +205,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 .describedAs("Approval rule " + rule.code()));
         }
         aiNoticeSteps(config, sections, steps);
+        helpSteps(config, steps);
         for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
             FirstLaunchAccount lead = config.account(operator.lead()).orElseThrow();
             steps.add(FirstLaunchStep.run(operatorStep(operator), OperatorProcesses.SAVE,
@@ -563,6 +564,19 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 QbFirstLaunchProcesses.LegalOutput.class);
             return new LegalProcesses.PublishInput(draft.docId(), null, true, draft.revision(), false);
         }).describedAs("Publish the AI notice"));
+    }
+
+    /**
+     * The help centre's questions and answers of the configuration's {@code help} files, each saved as published
+     * ({@link QbFirstLaunchHelp}): the requester, 2026-12-15, a reset publishes everything itself.
+     */
+    private static void helpSteps(FirstLaunchConfig config, List<FirstLaunchStep> steps) {
+        for (QbFirstLaunchHelp.Entry entry : QbFirstLaunchHelp.entries(config)) {
+            steps.add(FirstLaunchStep.run("qb:help:" + entry.seq(), QbFirstLaunchProcesses.FAQ,
+                results -> new QbFirstLaunchProcesses.FaqInput(entry.audience(), entry.category(), entry.question(),
+                    entry.answer(), entry.seq()))
+                .describedAs("Help " + entry.audience() + " " + entry.category() + " #" + entry.seq()));
+        }
     }
 
     /** The change {@code QB_SETUP} proposed of a parameter or an approval rule. */

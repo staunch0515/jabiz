@@ -74,6 +74,7 @@ public final class QbFirstLaunchChecks {
         platformMap(sections, production, problems);
         sponsorGate(sections, production, problems);
         aiNotice(config, sections, production, problems);
+        QbFirstLaunchHelp.check(config, problems);
         params(sections, config.allowedEmailDomains(), problems);
         problems.addAll(switchParams(sections.params().keySet()));
         problems.addAll(proposalsLeft(sections.params().keySet()));
@@ -460,6 +461,10 @@ public final class QbFirstLaunchChecks {
         // Off production (where it is an error): the run publishes QB_SETUP's placeholder as the AI notice.
         if (config.document().get("aiNotice") == null) {
             warnings.add(new Problem("aiNotice", "aiNoticePlaceholder", null));
+        }
+        // Without help the help centres stay empty until the content administrators publish entries.
+        if (config.document().get("help") == null) {
+            warnings.add(new Problem("help", "helpMissing", null));
         }
         return warnings;
     }

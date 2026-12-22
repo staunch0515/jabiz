@@ -311,8 +311,8 @@
 - [ ] **帮助中心与支持邮箱**：帮助中心的问答（账号、答题规则、奖励与转账；发起方的入驻、发布、充值与费用）已发布，支持邮箱 `qb.support.email` 已设为 `quizbuks@gmail.com`；法律文本（隐私政策、特定商取引法表记）中的联系邮箱、Stripe 与 Google、Meta、LINE 控制台中的联系与支持邮箱都已改为它（Q41）；`JABIZ_PUBLIC_ENABLED` 未设为 `false`
       谁：内容管理员（问答）、超级管理员或运维（参数与各控制台）；在哪里：平台管理系统"帮助中心问答"（FAQ）与参数（§3 第 9 步）；各控制台；`.env`；怎么确认：App 与发起方页面的帮助中心显示这些问答与"仍需帮助"的邮箱
       确认人： ／ 日期： ／ 依据：
-- [ ] **帮助中心覆盖新功能**：帮助中心三语问答覆盖首次上线的全部新功能（知识结构图、平台费账户与赠送额度、AI 额度、资源库、境外视频的说明、屏蔽与主题、扫一扫与领奖码），用新词
-      谁：内容管理员（底稿在 `docs/quizbuks/help/`）；在哪里：平台管理系统"帮助中心问答"（FAQ）；怎么确认：每个新功能在帮助中心至少有一组三语问答，用词符合 `glossary.md`
+- [ ] **帮助中心覆盖新功能**：帮助中心三语问答覆盖首次上线的全部新功能（知识结构图、平台费账户与赠送额度、AI 额度、资源库、境外视频的说明、屏蔽与主题、扫一扫与领奖码），用新词。**用首发配置时由首发发布**：配置的 `help` 列出的文件（样例 `first-launch-sample/help/taker.yml`、`sponsor.yml`、`operator.yml`，三语齐全由试运行检查、用词由 `QbFirstLaunchHelpTest` 与 `terms.test.mjs` 检查）在首发中逐条写成"公开中"的 FAQ，不再由内容管理员逐条粘贴；`docs/quizbuks/help/` 的底稿只作参考（见其 `README.md`）
+      谁：需求方看过三份 YAML（写在"依据"），首发发布；不用首发配置时内容管理员按这三份文件粘贴；在哪里：首发配置的 `help`；平台管理系统"帮助中心问答"（FAQ）；怎么确认：首发报告列出 `Help …` 的步骤全部完成；每个新功能在帮助中心至少有一组三语问答
       确认人： ／ 日期： ／ 依据：
 - [ ] **邮件能发、受保护的邮件文字已过四眼**（新增：§1.2、§3 第 5 步、§7.44、§7.45、§7.54、§7.58）：`JABIZ_MAIL_ENABLED=true`（`jabiz.mail.enabled`；否则邮件只记为 `SKIPPED`，邀请、验证、找回密码都不可用）；两账号的做法下（`two-account-setup.md`）职责分离规则 `qb.sod.mail-texts` **保持待发布**，受保护的邮件文字（带令牌或登录链接的，以及 `qb.fee.invoice-issued` / `qb.fee.invoice-overdue`、`qb.topup.paid-cash`、`qb.publication.funds-short`、`qb.publication.exposure-low`、`qb.fee.auto-paid`、`qb.fee.invoice-voided` 等）与信纸**首发不改、用缺省文字**（改它们要两个不同的人，而两种权限都只在账号 B 上）；所以缺省文字与信纸要在上线前由需求方看过。以后有了第二个人：先发布规则，再由内容管理员"提出修改"、财务管理员发布
       谁：运维（变量）、需求方（看缺省文字与信纸）、账号 B（不受保护的文字可直接改）；在哪里：`.env`；平台管理系统「邮件模版」页；怎么确认：「邮件模版」页"发一封测试信给我"收到（标题带 `[TEST]`）；需求方看过受保护的缺省文字与信纸（写在"依据"）；`qb.sod.mail-texts` 为待发布；启动日志没有邮件未开启的告警
@@ -408,7 +408,7 @@
 - [ ] **运营商分成的 8 个设置**（F-M12 a）：部署后，`QB_SETUP` 提出的 `qb.operator.share.kinds`、`qb.operator.share.ai-cost-in-base`、`qb.operator.credit-recovery.rate`、`qb.operator.gift.treatment.*`（4 个）、`qb.operator.gift.recover-outside-base` 已由另一位管理员发布（四眼）；未发布时结算任务对每个运营商都 422 `QB_OPERATOR_NO_SHARE_SETTING`。**必须在部署后的第一次结算任务之前完成**（staging：12 月的第一次任务之前）
       谁：财务管理员发布（另一位管理员提出的 `QB_SETUP` 提案）；在哪里："数据 → SysControlChange"；§7.60；怎么确认：8 条都为已发布；第一次结算任务在"定时任务"页没有 `QB_OPERATOR_NO_SHARE_SETTING` 的失败项；平台管理系统「运营商结算」列出等待中的月份而不是错误
       确认人： ／ 日期： ／ 依据：
-- [ ] **内容管理员发布运营商帮助问答**（F-M12、帮助中心 PR1 #710；`help/operator-settlement.md`、§7.60）：帮助中心的问答已有"运营商"这一对象（`OPERATOR`，只给登录后的运营商成员，运营商管理系统菜单"帮助"）；底稿 `docs/quizbuks/help/operator-settlement.md` 由内容管理员在平台管理系统"帮助中心问答"里按三种语言粘贴、对象选运营商、设为"公开中"
+- [ ] **内容管理员发布运营商帮助问答**（F-M12、帮助中心 PR1 #710；`help/operator-settlement.md`、§7.60）：帮助中心的问答已有"运营商"这一对象（`OPERATOR`，只给登录后的运营商成员，运营商管理系统菜单"帮助"）；底稿 `docs/quizbuks/help/operator-settlement.md` 已一字不差地放进首发配置的 `help/operator.yml`（另有"怎样招募发起方"一条），用首发配置时由首发发布为"公开中"；不用首发配置时由内容管理员在平台管理系统"帮助中心问答"里按三种语言粘贴、对象选运营商、设为"公开中"
       谁：内容管理员（发布）、需求方或总部（签约与培训时告知运营商有这一页）；在哪里：平台管理系统"帮助中心问答"，底稿 `help/operator-settlement.md`；怎么确认：以运营商成员登录运营商管理系统，菜单"帮助"中能看到月结算单的问答三种语言都在，发起方与未登录者看不到（写在"依据"）
       确认人： ／ 日期： ／ 依据：
 

@@ -1,0 +1,491 @@
+# 发起方页面的帮助中心问答（/sponsor/help）。首发以系统身份逐条建立并设为"公开中"，顺序即本文件的顺序。
+# 每条都写中文（zh）、日文（ja）与英文（en）；分类只能是 START、QUIZZES、PUBLISH、SKILLS、TAKERS、MONEY、COMPANY
+#（帮助中心的七组：开始之前、知识问答、发布、技能与成就、学者与领奖、资金、发起方资料）。
+# 回答是 Markdown。用词照 docs/quizbuks/glossary.md（tools/quizbuks/terms 检查）。只写系统现在有的功能；
+# 金额与天数写首次上线的值，参数改了要同时改这里（上线后由内容管理员在"帮助中心问答"里改）。
+audience: SPONSOR
+entries:
+  - category: START
+    question:
+      zh: 怎样成为发起方？
+      ja: 主催者になるには？
+      en: How do I become a Sponsor?
+    answer:
+      zh: |
+        成为发起方有四步，"申请成为发起方"页（登录后自动打开）一步步列出：
+        1. **在手机上答题**：在学者 App 里挑战官方知识问答"怎样成为发起方"：看视频、答几道题。没合格可以重看视频、再挑战，次数不限。
+        2. **同意发起方条款**。
+        3. **填写公司资料**：公司或品牌、联系人、官网、主要语言、简介、标志。填到一半可以"先保存"。
+        4. **运营商审核**：一般一个工作日，结果以邮件通知。被退回时页上写明理由，修改后重新提交即可。
+
+        已在 App 答题的学者，用同一邮箱注册，账户即同时成为发起方账户。审核通过之前可以先写知识问答，但不能发布。
+      ja: |
+        主催者になるには 4 つのステップがあり、「主催者に申し込む」のページ（ログインすると自動で開きます）に順に並びます。
+        1. **スマートフォンで答える**：学者のアプリで公式クイズ「主催者になるには」に挑戦します。動画を見ていくつかの問題に答えます。合格しなければ動画を見直して何度でも挑戦できます。
+        2. **主催者規約に同意する**。
+        3. **会社の情報を入力する**：会社またはブランド、担当者、ウェブサイト、主な言語、紹介、ロゴ。途中で「いったん保存」できます。
+        4. **運営パートナーの審査**：通常 1 営業日で、結果はメールで届きます。差し戻されたらページに理由が書いてあるので、直してもう一度出してください。
+
+        アプリで回答している学者は、同じメールアドレスで登録すると、そのアカウントが主催者のアカウントにもなります。承認されるまでもクイズは作れますが、公開はできません。
+      en: |
+        Becoming a Sponsor takes four steps, listed one by one on "Apply to become a Sponsor" (it opens when you sign in):
+        1. **Answer on your phone**: in the Takers' app, take on the official quiz "How to become a Sponsor": watch the video and answer a few questions. If you do not pass, watch it again and retry as often as you like.
+        2. **Accept the Sponsor terms**.
+        3. **Fill in your company's details**: company or brand, contact person, website, main language, introduction and logo. You can save halfway and come back.
+        4. **The operator's review**: usually one working day, with the result by email. If it is sent back, the page says why; correct it and submit again.
+
+        A Taker who already answers in the app signs up with the same address, and the account becomes a Sponsor account too. Before approval you can write quizzes, but not publish.
+
+  - category: START
+    question:
+      zh: 我的运营商是谁？是怎样定的？
+      ja: 担当の運営パートナーはどこ？どう決まりますか？
+      en: Who is my operator, and how is it decided?
+    answer:
+      zh: |
+        每个发起方都由一个运营商负责：它审核你的入驻申请、发布、公开主页与技能图，处理学者的举报与电子奖品的争议，回答你转给客服的问题。
+        - **扫谁的码归谁**：你挑战"怎样成为发起方"时，如果是扫了某个运营商的推荐码（或打开它的推荐链接）进来的，合格后就由这个运营商负责。没有经过推荐码的，由平台运营负责。
+        - 运营商不能自己选，也不能以后自己改；申请页上写着是谁、为什么。已经是发起方的人再扫别的码，运营商不变。
+        - 合格之后、提交申请之前那个运营商停止了服务，改由平台运营负责，并会收到一条站内信。
+        - 平台可以把你改派给另一个运营商（例如原来的运营商停止服务），审核中的发布与申请随你一起交过去，不用重新提交。
+        - 在发起方名菜单的"发起方资料"里，"运营商"卡片写着它的名称与联系邮箱，"写信给运营商"即可联系。
+      ja: |
+        すべての主催者は、いずれかの運営パートナーが担当します。運営パートナーは申し込み、公開、公開ページ、スキルマップを審査し、学者からの通報とデジタル賞品のトラブルに対応し、サポートに回した質問に答えます。
+        - **読み取ったコードの運営パートナーが担当**：「主催者になるには」に、ある運営パートナーの推薦コード（または推薦リンク）から挑戦した場合、合格するとその運営パートナーが担当します。推薦コードを通らなかった場合は、プラットフォームの運営が担当します。
+        - 運営パートナーは自分で選べず、あとから自分で変えることもできません。誰が担当か、その理由は申し込みのページに書いてあります。すでに主催者の人が別のコードを読み取っても、担当は変わりません。
+        - 合格してから申し込むまでの間にその運営パートナーがサービスをやめた場合は、プラットフォームの運営が担当し、お知らせが届きます。
+        - プラットフォームが担当を別の運営パートナーに移すことがあります（元の運営パートナーがサービスをやめた場合など）。審査中の公開と申し込みは一緒に引き継がれ、出し直す必要はありません。
+        - 主催者名のメニューの「主催者情報」にある「運営パートナー」カードに名前と連絡先のメールアドレスがあり、「運営パートナーにメール」で連絡できます。
+      en: |
+        Every Sponsor is looked after by an operator: it reviews your application, publications, public page and skill maps, handles Takers' reports and disputes over digital prizes, and answers the questions you pass to support.
+        - **The code you scanned decides**: if you took on "How to become a Sponsor" after scanning an operator's referral code (or opening its link), that operator looks after you once you pass. Without a referral code, the platform's own operators do.
+        - You cannot choose your operator, or change it yourself later; the application page says which it is and why. Someone who is already a Sponsor keeps their operator whatever code they scan.
+        - If the operator stops its service between your pass and your application, the platform's operators look after you instead, and you get a message.
+        - The platform may move you to another operator (when yours stops its service, for instance); publications and an application under review move with you, without submitting them again.
+        - The "Operator" card under "Sponsor profile" (in your Sponsor name's menu) shows its name and contact address; "Write to the operator" reaches it.
+
+  - category: START
+    question:
+      zh: 赠送额度是什么？怎样得到？
+      ja: 付与クレジットとは？どうすればもらえますか？
+      en: What is granted credit, and how do I get it?
+    answer:
+      zh: |
+        赠送额度是平台送给你、放在平台费账户里的额度，只用来付平台费和购买 AI 额度，不是学分，也不能提现。
+        - **开户赠送**：第一次合格"怎样成为发起方"时定下金额（首次上线时 1,000 日元），入驻审核通过后发到平台费账户，只发一次。
+        - **企业认证后补发**：企业实名认证通过后，开户赠送补到认证后的金额（首次上线时合计 6,000 日元，即再补 5,000 日元），只补一次。
+        - 赠送额度有有效期（首次上线时 90 天），到期前 14 天提醒你；到期未用的作废。付费时先用赠送额度（先到期的先用），再用现金。
+        - 平台费账户的"赠送额度"一行写着余额与到期日。
+      ja: |
+        付与クレジットは、プラットフォームから贈られ、プラットフォーム利用料アカウントに入るクレジットです。プラットフォーム利用料と AI クレジットの購入にだけ使え、クドスではなく、引き出すこともできません。
+        - **開設時の付与**：「主催者になるには」に初めて合格した時点で金額が決まり（初回リリース時は 1,000 円）、申し込みが承認されるとアカウントに入ります。1 回だけです。
+        - **企業認証のあとの追加**：企業認証が承認されると、開設時の付与が認証後の金額まで追加されます（初回リリース時は合計 6,000 円、つまり 5,000 円の追加）。1 回だけです。
+        - 付与クレジットには有効期限があり（初回リリース時は 90 日）、期限の 14 日前にお知らせします。期限までに使わなかった分は失効します。料金はまず付与クレジット（期限の近いものから）、次に現金で支払われます。
+        - プラットフォーム利用料アカウントの「付与クレジット」の行に、残高と期限が出ます。
+      en: |
+        Granted credit is credit the platform gives you in your Platform fee account. It pays only platform fees and AI credit; it is not Kudos and cannot be withdrawn.
+        - **On opening**: the amount is fixed when you first pass "How to become a Sponsor" (1,000 yen at the first launch) and paid into the account once your application is approved, once only.
+        - **After company verification**: once your company is verified, the opening credit is topped up to the verified amount (6,000 yen in all at the first launch: another 5,000 yen), once only.
+        - Granted credit expires (after 90 days at the first launch); you are reminded 14 days before, and what is unused then lapses. Fees are paid from granted credit first (the soonest to expire first), then cash.
+        - The "Granted credit" line of your Platform fee account shows the balance and when it expires.
+
+  - category: COMPANY
+    question:
+      zh: 怎样做企业实名认证？
+      ja: 企業認証はどうすればいいですか？
+      en: How do I verify my company?
+    answer:
+      zh: |
+        在发起方名菜单的"发起方资料 → 企业认证"填写公司的正式名称与域名，用公司自己的邮箱域名证明公司身份。
+        - 账户的邮箱在这个域名（或其子域名）下的，直接进入运营商审核；否则填写该域名下的一个地址，打开发到那里的一次性确认链接（登录本账户，48 小时内有效，重新发送后旧链接作废）。
+        - 运营商核实后认证通过，公开主页显示"已实名认证"与域名，开户的赠送额度补发一次。
+        - Gmail、Outlook、QQ 等公共邮箱的域名不能用；一个域名只能认证一个发起方。提交不同的名称或域名，原认证立即结束。
+      ja: |
+        主催者名のメニューの「主催者情報 → 企業認証」で、会社の正式名称とドメインを入力し、会社自身のメールのドメインで会社であることを証明します。
+        - アカウントのメールアドレスがそのドメイン（またはサブドメイン）なら、そのまま運営パートナーの審査に進みます。そうでなければそのドメインのアドレスを入力し、そこに届く 1 回限りの確認リンクを開きます（このアカウントでログインして 48 時間以内。再送すると古いリンクは無効になります）。
+        - 運営パートナーが確認すると認証され、公開ページに「企業認証済み」とドメインが表示され、開設時の付与クレジットが 1 回追加されます。
+        - Gmail、Outlook などの公共のメールのドメインは使えません。1 つのドメインで認証できる主催者は 1 つだけです。別の名称やドメインを出すと、それまでの認証はすぐに終わります。
+      en: |
+        Under "Sponsor profile → Company verification" (in your Sponsor name's menu), enter your company's legal name and domain; your company's own email domain proves who you are.
+        - If your account's address is under that domain (or a subdomain), it goes straight to your operator's review; otherwise enter an address under the domain and open the one-time link sent there (signed in to this account, within 48 hours; sending again voids the earlier link).
+        - Once the operator checks it, you are verified: your public page shows "Verified" with the domain, and your opening credit is topped up once.
+        - Domains of public mail services (Gmail, Outlook and the like) cannot be used, and one domain verifies one Sponsor. Submitting another name or domain ends the earlier verification at once.
+
+  - category: COMPANY
+    question:
+      zh: 公开主页改了为什么还要审核？
+      ja: 公開ページを変えると、なぜ審査があるのですか？
+      en: Why does a change to my public page need review?
+    answer:
+      zh: |
+        审核通过后，公开主页的名字、标志或简介要先经运营商审核：按"提交审核"，学者照旧看到现在的版本，通过才换上新的。审核中或被退回时，页面第一节写明状态与理由；改回现在的值再保存即撤回这次改动。
+        标语、封面、主页地址与语言、网站与社交账号保存后立即生效。简介的其他语言在审核通过后于公开主页里填写。
+      ja: |
+        承認後は、公開ページの名前・ロゴ・紹介の変更は運営パートナーの審査を経ます。「審査に出す」を押しても、学者には今の版が表示され、承認されると新しい版に替わります。審査中や差し戻しのときは、ページの最初の節に状態と理由が書いてあります。今の値に戻して保存すると、その変更を取り下げられます。
+        キャッチコピー、カバー、ページのアドレスと言語、ウェブサイトと SNS は保存するとすぐに反映されます。紹介のほかの言語は、承認後に公開ページで入力します。
+      en: |
+        Once you are approved, a new name, logo or introduction on your public page goes through your operator's review: choose "Submit for review", Takers keep seeing the current version, and the new one replaces it when approved. While it is under review or sent back, the page's first section says so and why; saving the current values again withdraws the change.
+        The tagline, cover, page address and language, website and social accounts take effect when saved. The introduction's other languages are written on the public page after approval.
+
+  - category: QUIZZES
+    question:
+      zh: 知识问答和题库页怎么用？最多能放多少题？
+      ja: クイズと問題のページはどう使いますか？問題はいくつまで入れられますか？
+      en: How do quizzes and the question bank work, and how many questions can a quiz hold?
+    answer:
+      zh: |
+        知识问答的草稿可以随时修改（资料与题目），内容完整后保存版本；发布用的是已保存的版本。知识问答可以计分（有合格分），也可以是调查问卷（没有正确答案）。
+        在知识问答的编辑页点"管理题目"，打开这个知识问答的题库页：
+        - **上限**：每个知识问答至多 1000 题，至多 50 个分组；每次答题至多 100 题。题多时在发布里为每人抽一组题。
+        - **分组**：左边是分组，"＋ 新建分组"新建；每道题属于一个分组或"未分组"，删掉分组时它的题回到"未分组"。分组名只给你自己看，学者看不到，也不用翻译。
+        - **筛选与批量**：按题型、难度、分值，以及"没写解析""没标正确答案""没翻译""AI 出的未确认"筛选；可以搜索、批量设难度、导入导出、翻译。
+        - **导入**：从文件导入时，页面按题数自动分成几批（每批至多 200 题），不用自己分文件。
+        - 改动要保存新版本后才会用到发布上。
+      ja: |
+        クイズの下書きは（資料も問題も）いつでも直せ、内容がそろったらバージョンとして保存します。公開に使うのは保存したバージョンです。クイズは採点するもの（合格点あり）にも、アンケート（正解なし）にもできます。
+        クイズの編集ページで「問題を管理」を押すと、そのクイズの問題のページが開きます。
+        - **上限**：1 つのクイズに問題は 1000 問まで、グループは 50 個までです。1 回の回答は 100 問までで、問題が多いときは公開で 1 人ずつ抽選します。
+        - **グループ**：左にグループが並び、「＋ グループを作成」で作ります。問題はどれか 1 つのグループか「グループなし」に入ります。グループを削除すると、その問題は「グループなし」に戻ります。グループ名はあなただけに見え、学者には見えず、翻訳も不要です。
+        - **絞り込みと一括操作**：問題の種類、難易度、配点、「解説なし」「正解なし」「未翻訳」「AI が作った未確認」で絞り込めます。検索、難易度の一括設定、インポートとエクスポート、翻訳もできます。
+        - **インポート**：ファイルから読み込むとき、ページが問題数に合わせて自動で何回かに分けます（1 回 200 問まで）。ファイルを分ける必要はありません。
+        - 変更は新しいバージョンとして保存すると公開に使えます。
+      en: |
+        A quiz's draft (materials and questions) can be changed at any time; once complete, save it as a version. Publications use saved versions. A quiz can be scored (with a pass mark) or a survey (no right answers).
+        "Manage questions" on the quiz editor opens the quiz's question bank:
+        - **Limits**: up to 1000 questions and 50 groups per quiz; one attempt has at most 100 questions, so with more a publication draws a set for each Taker.
+        - **Groups**: the groups are on the left; "＋ New group" adds one. Each question is in one group or "Ungrouped"; deleting a group moves its questions to "Ungrouped". Group names are for you only: Takers never see them and they need no translation.
+        - **Filters and batch actions**: filter by question type, difficulty, points, and no explanation, no right answer marked, untranslated, or written by AI and not yet confirmed; search, set difficulty in bulk, import and export, translate.
+        - **Import**: a file is split into batches by the page itself (up to 200 questions each); there is no need to split the file.
+        - A change reaches publications once you save a new version.
+
+  - category: QUIZZES
+    question:
+      zh: 怎样决定每位学者答哪些题？
+      ja: 学者 1 人ひとりが答える問題はどう決まりますか？
+      en: How do I decide which questions each Taker answers?
+    answer:
+      zh: |
+        在发布的"每人答哪些题"里选：
+        - **每人全部都考**（题库超过每次答题的上限时不能选）；
+        - **从全部里随机抽**：填每人抽几题；
+        - **按难度抽**：为易、中、难各填题数（每道题都要先设好难度，每档不能超过这一档的题数）；
+        - **按分组抽**：为每个分组填题数（要先在题库页分好组并保存新版本）。
+
+        另外，知识问答的"题目乱序"缺省打开：每人的题序和选项顺序各不相同，开始后不再变；关闭后按列表顺序出题（选项照样打乱）。调查问卷总按列表顺序。题数、难度的搭配和合格分对每个人都一样，学者在页面上看到"从 N 题中随机 K 题"。
+      ja: |
+        公開の「各学者に出題する問題」で選びます。
+        - **全問出題する**（問題数が 1 回の上限を超えると選べません）
+        - **全問題から無作為に出題**：1 人あたりの問題数を入力します。
+        - **難易度別に出題**：易・中・難それぞれの数を入力します（全問に難易度を設定しておき、各段階の問題数を超えられません）。
+        - **グループ別に出題**：グループごとの数を入力します（先に問題バンクでグループを分け、新しいバージョンを保存します）。
+
+        また、クイズの「問題をシャッフル」は初期状態でオンで、問題と選択肢の順番は人によって違い、始めたあとは変わりません。オフにすると一覧の順に出題します（選択肢は入れ替わります）。アンケートはいつも一覧の順です。問題数・難易度の組み合わせ・合格点は全員同じで、学者のページには「N 問からランダムに K 問」と表示されます。
+      en: |
+        Choose under the publication's "Which questions each Taker answers":
+        - **Everyone answers all of them** (not possible when the bank is larger than one attempt's limit);
+        - **Draw at random from all**: enter how many each;
+        - **Draw by difficulty**: enter a number for easy, medium and hard (every question needs a difficulty, and no number may exceed its level's count);
+        - **Draw by group**: enter a number for each group (group the bank and save a new version first).
+
+        The quiz's "Shuffle questions" is on by default: each Taker gets their own order of questions and options, fixed once they start; turned off, questions come in the list's order (options are still shuffled). Surveys always follow the list. The number of questions, the mix of difficulty and the pass mark are the same for everyone; Takers see "K random questions out of N".
+
+  - category: QUIZZES
+    question:
+      zh: 怎样使用 AI 出题和翻译？AI 额度怎么扣？
+      ja: AI の問題作成と翻訳はどう使いますか？AI クレジットはどう減りますか？
+      en: How do I use AI for questions and translation, and how is AI credit used?
+    answer:
+      zh: |
+        - **开通**：在"发起方资料 → 奖励方式与功能"申请"AI 出题"，由你的运营商批准（一般一个工作日，结果以邮件通知）。第一次使用时要同意"AI 使用说明"。
+        - **能做什么**：根据资料生成候选题目（每道都要你确认后才能用）、把题目与文字翻译成其他语言，以及页头的"AI 咨询"：先问你几个问题，再结合你自己的知识问答、发布、技能与成就给一份方案。
+        - **费用**：现在 AI 免费，不扣费，也不需要 AI 额度（AI 额度页写着"目前 AI 免费"）。每个发起方每天、每月的 AI 用量有上限，用完要等第二天或下个月。
+        - 收费开始后，费用从 AI 额度中扣：AI 额度从平台费账户购买（赠送额度先用、现金后用），页面显示可用、预留中与待结算的金额，可退的部分可以退回平台费账户。
+        - 发给 AI 的内容请不要包含个人信息。
+      ja: |
+        - **利用開始**：「主催者情報 → 賞品の種類と機能」で「AI 出題」を申し込み、運営パートナーが承認します（通常 1 営業日、結果はメールで届きます）。初めて使うときに「AI 利用に関する説明」に同意します。
+        - **できること**：資料から問題の候補を作る（どれもあなたが確認してから使えます）、問題や文章をほかの言語に翻訳する、ページ上部の「AI 相談」（いくつか質問してから、あなたのクイズ・公開・スキルと実績をもとにプランを出します）。
+        - **料金**：現在 AI は無料で、料金はかからず、AI クレジットも不要です（AI クレジットのページに「現在 AI は無料です」と書いてあります）。主催者ごとに 1 日・1 か月の利用量に上限があり、使い切ったら翌日か翌月まで待ちます。
+        - 有料になったあとは、料金は AI クレジットから引かれます。AI クレジットはプラットフォーム利用料アカウントから購入し（付与クレジットが先、現金があと）、ページに使える額・予約中・精算待ちの額が出ます。返せる分はアカウントに戻せます。
+        - AI に送る内容には個人情報を含めないでください。
+      en: |
+        - **Getting it**: apply for "AI questions" under "Sponsor profile → Reward methods & features"; your operator approves it (usually within one working day, by email). You accept the AI notice the first time you use it.
+        - **What it does**: drafts candidate questions from your materials (each one used only after you confirm it), translates questions and texts into other languages, and "AI consult" in the page header asks you a few questions, then gives a plan based on your own quizzes, publications, skills and achievements.
+        - **Cost**: AI is free for now: nothing is charged and no AI credit is needed (the AI credit page says so). Each Sponsor has a daily and a monthly limit; when it is used up, wait for the next day or month.
+        - Once AI is charged, it comes out of AI credit, bought from your Platform fee account (granted credit first, then cash); the page shows what is available, reserved and to be settled, and what can be returned goes back to the account.
+        - Do not put personal information in what you send to the AI.
+
+  - category: QUIZZES
+    question:
+      zh: 素材库里放什么？
+      ja: 素材ライブラリには何を置きますか？
+      en: What goes in the asset library?
+    answer:
+      zh: |
+        素材库（发起方名菜单的"素材库"）把图片、视频、文件、文章与常用文字、奖品卡片集中在一处；商品是单独的一页"商品"。可以按名称、说明或标签找，每个素材写着用在几处，没用到的标"还没用"。
+        - 文件超过免费额度时页顶有一行提示：照样可以上传，标"还没用"的素材可以删掉。
+        - 共享视频：可以把视频共享给其他发起方，或使用别人共享的视频；用了别人共享的视频的发布要付曝光费。
+      ja: |
+        素材ライブラリ（主催者名のメニューの「素材ライブラリ」）には、画像、動画、ファイル、記事とよく使う文章、賞品カードがまとまっています。商品は別のページ「商品」です。名前・説明・タグで探せ、各素材に使われている数が書かれ、使われていないものには「未使用」と付きます。
+        - ファイルが無料の容量を超えるとページ上部に案内が出ます。そのままアップロードでき、「未使用」の素材は削除できます。
+        - 共有動画：動画をほかの主催者に共有したり、ほかの主催者が共有した動画を使ったりできます。他者の共有動画を使う公開には露出料がかかります。
+      en: |
+        The asset library ("Asset library" in your Sponsor name's menu) keeps images, videos, files, articles and stock texts, and prize cards in one place; products have a page of their own. Find things by name, description or tag; each asset says where it is used, and unused ones are marked so.
+        - Past the free storage, a line at the top of the page says so: you can still upload, and unused assets can be deleted.
+        - Shared videos: share a video with other Sponsors, or use one they share; a publication using another's shared video pays the exposure fee.
+
+  - category: PUBLISH
+    question:
+      zh: 发布怎样一步步建立？
+      ja: 公開はどう作りますか？
+      en: How do I set up a publication?
+    answer:
+      zh: |
+        "新建发布"打开一页草稿，分九节：知识问答（版本、合格分、每人答哪些题）、名称与封面、时间、奖励、合格后得到、谁能看与谁能答、分享与推广、费用、检查并提交。
+        - 一次展开一节，收起或打开另一节时自动保存；左边的目录标出每节的状态，写明还差几项才能提交。
+        - "预览"按学者看到的顺序展示各屏（首页卡片、开始页、答题、结果页），标出没写解析的题与缺的译文。
+        - 提交时冻结这个发布的预付款（见"资金"），然后交给运营商审核。审核中可以撤回修改；通过后不能再改，复制一份改了再发布。被退回的写明理由。
+        - 上线后可以暂停和恢复（也可以在 App 的"发起方账号"里操作）。
+      ja: |
+        「新しい公開」を押すと下書きが 1 ページで開き、9 つの節に分かれています：クイズ（バージョン、合格点、1 人が答える問題）、名前とカバー、期間、報酬、合格でもらえるもの、見られる人と答えられる人、共有と宣伝、料金、確認して提出。
+        - 一度に 1 つの節を開き、閉じたりほかの節を開いたりすると自動で保存されます。左の目次に各節の状態と、提出まであと何項目かが出ます。
+        - 「プレビュー」で学者が見る順に各画面（ホームのカード、開始ページ、回答、結果）を確かめられ、解説のない問題と足りない翻訳が示されます。
+        - 提出するとその公開の前払い金が確保され（「資金」を参照）、運営パートナーの審査に回ります。審査中は取り下げて直せます。承認後は変更できないので、コピーして直してから公開します。差し戻しには理由が書かれます。
+        - 公開中は一時停止と再開ができます（アプリの「主催者アカウント」からもできます）。
+      en: |
+        "New publication" opens a one-page draft in nine sections: quiz (version, pass mark, which questions each Taker answers), name and cover, time, reward, what passing gives, who can see and answer, sharing and promotion, fees, and check and submit.
+        - One section is open at a time, and it is saved when you close it or open another; the contents on the left show each section's state and how many items are still missing.
+        - "Preview" shows the screens in the order Takers see them (home card, start page, answering, result), marking questions without an explanation and missing translations.
+        - Submitting holds the publication's prepayment (see Money) and sends it to your operator for review. While under review you can withdraw it to change it; once approved it cannot change: copy it, change the copy and publish that. A publication sent back says why.
+        - Once live it can be paused and resumed (also from "Sponsor account" in the app).
+
+  - category: PUBLISH
+    question:
+      zh: '"只凭扫码或链接"的发布是什么？'
+      ja: '「QR コードかリンクからのみ」の公開とは？'
+      en: What is a publication shown "Only by QR code or link"?
+    answer:
+      zh: |
+        发布的"在哪里出现"有两种：**首页、搜索和地图**，或**只凭扫码或链接**。
+        - 只凭扫码或链接的发布不出现在首页、搜索、地图和任何列表里，学者要扫你的二维码或打开链接才能看到。适合店里的海报、活动现场、发给会员的链接。
+        - 谁能看与谁能答的条件照常适用：不符合条件的人能打开，但不能挑战。开始页与答题和其他发布一样。
+        - 审核通过后，发布列表这一行带"仅扫码/链接"标签，行菜单里的"二维码"可以复制链接、下载二维码（PNG），或打印海报（可选纸张与语言）。
+        - 费用：不显示受众人数的估算；配送费照常；不推送给其他学者，所以没有曝光费。
+      ja: |
+        公開の「表示する場所」は 2 種類です：**ホーム・検索・マップ**、または **QR コードかリンクからのみ**。
+        - QR コードかリンクからのみの公開は、ホーム、検索、マップ、ほかのどの一覧にも出ず、学者はあなたの QR コードを読み取るかリンクを開いて見ます。お店のポスター、イベント会場、会員に送るリンクに向いています。
+        - 見られる人・答えられる人の条件はそのまま適用されます。条件に合わない人は開けますが、挑戦はできません。開始ページと回答はほかの公開と同じです。
+        - 承認されると、公開の一覧の行に「QR・リンクのみ」と付き、行のメニューの「QR コード」からリンクのコピー、QR コード（PNG）のダウンロード、ポスターの印刷（用紙と言語を選べます）ができます。
+        - 料金：対象人数の見積もりは出ません。配信料はいつもどおりです。ほかの学者に表示しないので、露出料はかかりません。
+      en: |
+        A publication's "Where it appears" is either **Home, search and maps** or **Only by QR code or link**.
+        - A publication shown only by QR code or link is left out of the home page, search, maps and every other list: Takers see it by scanning your QR code or opening its link. It suits posters in a shop, events, and links sent to your members.
+        - The conditions on who can see and answer still apply: people who do not meet them can open it but cannot take the challenge. The start page and answering are as for any publication.
+        - Once approved, its row in the publication list is marked "QR / link only", and "QR code" in the row's menu copies the link, downloads the QR code (PNG) or prints a poster (choose paper and language).
+        - Fees: no estimate of the audience is shown; the distribution fee is as usual; there is no exposure fee, as it is not shown to other Takers.
+
+  - category: PUBLISH
+    question:
+      zh: 谁能看、谁能答怎样设定？自定义项目是什么？
+      ja: 見られる人・答えられる人はどう決めますか？独自の項目とは？
+      en: How do I set who can see and answer? What are custom items?
+    answer:
+      zh: |
+        - 在发布的"谁能看与谁能答"里，条件一行一条（第一行是地区），"＋ 加条件"列出还能加的项目（年龄、性别、职业、兴趣，以及你的自定义项目）。同一条件中满足任一选项即可，每个条件都须满足。
+        - 也可以只限你邀请的邮箱：邀请邮件经你在发起方资料里设置的邮件服务器发出。
+        - **自定义项目**（学者 → 自定义项目）：你自己写的问题（单选、多选或填一个数），学者在资料里给你答一次，答案只用来决定谁能看、谁能答你的发布。你只看到每天统计一次的人数（少于 5 的不显示），看不到谁答了什么。有人答过之后只能加选项、改错字。
+        - 用了自定义项目等计费条件的发布要付受众规则费（按天），"费用"一节显示预估。符合条件的人数取整显示，以免能认出个人。
+      ja: |
+        - 公開の「見られる人と答えられる人」では、条件が 1 行に 1 つ並び（1 行目は地域）、「＋ 条件を追加」で追加できる項目（年齢、性別、職業、興味、独自の項目）が出ます。同じ条件の中はどれか 1 つに合えばよく、条件はすべて満たす必要があります。
+        - 招待したメールアドレスだけに限ることもできます。招待メールは主催者情報で設定したメールサーバーから送られます。
+        - **独自の項目**（学者 → 独自の項目）：あなたが書く質問（1 つ選ぶ・複数選ぶ・数を入れる）で、学者はプロフィールで 1 回答えます。答えはあなたの公開を誰が見られ、誰が答えられるかを決めるためだけに使います。あなたに見えるのは 1 日 1 回集計した人数だけで（5 人未満は表示しません）、誰が何と答えたかは見えません。回答があったあとは、選択肢の追加と誤字の修正だけができます。
+        - 独自の項目など料金のかかる条件を使う公開には、対象ルール料（日単位）がかかり、「料金」の節に見積もりが出ます。条件に合う人数は、個人がわからないよう丸めて表示します。
+      en: |
+        - Under the publication's "Who can see and answer", each condition is a line (the first is the region), and "＋ Add a condition" lists what can be added (age, gender, occupation, interests, and your custom items). Any option of a condition will do, and every condition must be met.
+        - You can also limit it to the addresses you invite: invitations go out through the mail server set in your Sponsor profile.
+        - **Custom items** (Takers → Custom items) are questions you write (one choice, several choices or a number); Takers answer them once in their profile, and the answers only decide who can see and answer your publications. You see only counts, made once a day (none under 5), never who answered what. Once someone has answered, you can only add options and fix typos.
+        - Conditions that are charged, custom items among them, add the audience rule fee (by the day); the fees section shows an estimate. Counts of matching people are rounded so nobody can be recognised.
+
+  - category: PUBLISH
+    question:
+      zh: 奖励可以选哪几种方式？
+      ja: 報酬はどの方法を選べますか？
+      en: Which reward methods can I choose?
+    answer:
+      zh: |
+        奖励有四种方式：平台支付学分、你直接付给学者的现金、到店兑换的奖品、电子奖品（兑换码、礼品卡号或链接）。每份奖励都要写明值多少学分：学者 App 把各种奖励都折成学分统计，但只有平台支付的学分会进到学者那里。
+        - 现在平台支付学分暂未开放。新发起方缺省可以用到店兑换的奖品和电子奖品。
+        - 现金奖励要在"发起方资料 → 奖励方式与功能"申请，由运营商批准（带每次的上限）。
+        - 奖励是你在发布中写明的承诺：请照写的交付，不能换成别的。
+      ja: |
+        報酬の方法は 4 種類です：プラットフォームが支払うクドス、あなたが学者に直接支払う現金、店頭で引き換える賞品、デジタル賞品（引き換えコード、ギフトカード番号、リンク）。どの報酬にも何クドス相当かを書きます。学者のアプリはすべての報酬をクドスに換算して集計しますが、学者の手元に入るのはプラットフォームが支払うクドスだけです。
+        - 現在、プラットフォームが支払うクドスはまだ始まっていません。新しい主催者は、初期状態で店頭の賞品とデジタル賞品を使えます。
+        - 現金の報酬は「主催者情報 → 賞品の種類と機能」で申し込み、運営パートナーが承認します（1 回あたりの上限付き）。
+        - 報酬は公開に書いた約束です。書いたとおりに渡し、別のものに替えることはできません。
+      en: |
+        There are four reward methods: Kudos paid by the platform, cash you pay the Taker yourself, a prize collected in the shop, and a digital prize (a code, a gift card number or a link). Every reward states what it is worth in Kudos: the Takers' app adds all rewards up in Kudos, but only Kudos paid by the platform reach the Taker.
+        - Kudos paid by the platform are not open yet. A new Sponsor can use shop prizes and digital prizes from the start.
+        - Cash rewards are applied for under "Sponsor profile → Reward methods & features" and approved by your operator (with a cap per attempt).
+        - A reward is a promise written in the publication: deliver it as written, never something else.
+
+  - category: PUBLISH
+    question:
+      zh: 用的视频在中国大陆能播放吗？竖屏视频怎样显示？
+      ja: 動画は中国本土で再生できますか？縦型の動画はどう表示されますか？
+      en: Will my videos play in mainland China? How are vertical videos shown?
+    answer:
+      zh: |
+        - YouTube 等境外视频在中国大陆不能播放。含有这类视频的发布，中国大陆（以及查不到所在地）的学者会看到"该内容在你所在的地区不可用"，不能挑战。要面向中国大陆的学者，请用平台登记的、在中国大陆能播放的网站或主机上的视频。发布上线时冻结"含境外视频"。
+        - 竖屏：资料的视频是 YouTube Shorts 链接，或编辑视频资料时勾选了"竖屏视频"（9:16），首页帖子显示为竖着的视频框，视频模式中铺满屏幕。审核页也会写"竖屏"。
+      ja: |
+        - YouTube などの海外の動画は中国本土では再生できません。そうした動画を含む公開は、中国本土（と所在地がわからない場合）の学者には「この内容はお住まいの地域では利用できません」と表示され、挑戦できません。中国本土の学者に届けるには、プラットフォームが登録した、中国本土で再生できるサイトやホストの動画を使ってください。「海外の動画を含む」かどうかは公開の開始時に固定されます。
+        - 縦型：資料の動画が YouTube ショートのリンクか、動画の資料で「縦型動画」（9:16）をチェックした場合、ホームの投稿では縦長の枠で、動画モードでは画面いっぱいに表示されます。審査のページにも「縦型」と出ます。
+      en: |
+        - YouTube and other foreign videos do not play in mainland China. Takers there (and those whose place cannot be found) see a publication with such a video as not available in their region, and cannot take it on. To reach Takers in mainland China, use videos on the sites or hosts the platform lists as playable there. Whether a publication has foreign videos is fixed when it goes live.
+        - Vertical: a material's video that is a YouTube Shorts link, or one ticked "Vertical video" (9:16), is shown upright in the home page's post and fills the screen in the video mode. The review page says "Vertical" too.
+
+  - category: SKILLS
+    question:
+      zh: 怎样画技能图？点亮条件怎么写？
+      ja: スキルマップはどう作りますか？解放の条件はどう書きますか？
+      en: How do I draw a skill map, and how do I write unlock conditions?
+    answer:
+      zh: |
+        技能是你给学者画的成长路线（"技能与成就 → 技能图"，至多 10 张图）。
+        - 点一个点在右边编辑名称、说明和点亮条件：以下全部、以下任一或至少 N 条；每条是本图的另一个点、"有成就「…」"，或合格一个绑定本点的发布。图与图之间不互相引用，要跨图就用成就作条件。
+        - 没有"合格"一项的点，条件满足即自动点亮。"答前须满足"（只能写在最外层的"以下全部"中）打开时，条件满足之前学者看不到绑定本点的发布。
+        - 金色的下拉选择点亮后颁发的成就。有进行中的发布绑定的点不能删除。
+        - 修改自动存为草稿，"提交审核"交给运营商的另一位成员审核；审核中可以撤回，被退回的写明理由。
+      ja: |
+        スキルは、学者のためにあなたが描く成長の道筋です（「スキルと実績 → スキルマップ」、マップは 10 枚まで）。
+        - ポイントを押すと右側で名前、説明、解放の条件を編集できます：すべて・いずれか・N 個以上。各項目はこのマップの別のポイント、「実績「…」を持つ」、このポイントに結び付けた公開の合格です。マップどうしは参照し合えないので、マップをまたぐときは実績を条件にします。
+        - 「合格」の項目がないポイントは、条件を満たすと自動で解放されます。「回答前に満たす」（いちばん外側の「すべて」の中でだけ使えます）をオンにすると、満たすまで学者にはそのポイントの公開が表示されません。
+        - 金色のメニューで、解放時に授与する実績を選びます。公開中の公開が結び付いたポイントは削除できません。
+        - 変更は自動で下書きに保存され、「審査に出す」で運営パートナーの別のメンバーが審査します。審査中は取り下げられ、差し戻しには理由が書かれます。
+      en: |
+        Skills are the path you draw for Takers to grow along ("Skills & achievements → Skill maps", up to 10 maps).
+        - Click a point to edit its name, description and unlock condition on the right: all of, any of, or at least N items; an item is another point of this map, "Holds the achievement …", or passing a publication bound to the point. Maps do not refer to each other: use an achievement as the condition to cross maps.
+        - A point without a "passed" item unlocks by itself once its condition is met. With "before answering" (only inside the outermost "all of"), Takers do not see the point's publications until it is met.
+        - The gold menu picks the achievement given on unlocking. A point bound to a running publication cannot be deleted.
+        - Changes are saved as a draft as you go; "Submit for review" sends it to another member of your operator; you can withdraw it under review, and one sent back says why.
+
+  - category: SKILLS
+    question:
+      zh: 成就怎样颁发？
+      ja: 実績はどうやって授与しますか？
+      en: How are achievements given?
+    answer:
+      zh: |
+        "成就"标签列出你的成就：怎么得到、得到的人数、是哪些点的条件；"新建成就"新建一个。
+        - 在点亮某个技能点时颁发（在技能图里给点选这个成就），或按答题记录颁发：答完、合格、满分的次数，平均得分率，全部够了就颁发（只算你自己的发布，不算问卷）。
+        - 得到以后一直保留。规则改了只对以后生效，"按新规则补发给已经够了的人"补发一次。"停用"后不再颁发，已经得到的人照旧保留。
+        - 每个成就都是一张证书：学者可以下载 PDF，并用核实链接让别人核实。
+      ja: |
+        「実績」タブに、獲得のしかた、獲得した人数、条件にしているポイントとともに実績が並びます。「実績を作る」で追加します。
+        - スキルポイントの解放時に授与する（スキルマップでポイントにこの実績を選ぶ）か、回答の記録で授与します：回答・合格・満点の回数、平均の得点率がすべてそろうと授与されます（あなた自身の公開だけを数え、アンケートは数えません）。
+        - 一度獲得した実績はずっと残ります。ルールの変更はこれから先にだけ効き、「新しいルールですでに達している人にも授与」で 1 回追加で授与できます。「停止」すると以後は授与されず、獲得済みの人はそのまま残ります。
+        - 実績はそれぞれ証明書になり、学者は PDF をダウンロードし、確認リンクでほかの人に確認してもらえます。
+      en: |
+        The "Achievements" tab lists yours with how they are earned, how many have earned them and which points they are conditions of; "New achievement" adds one.
+        - Give it when a skill point unlocks (pick it for the point on the skill map), or by answering record: numbers of finished, passed and full-score attempts and an average score rate, given once all are met (only your own publications count, surveys do not).
+        - Once earned it stays. A changed rule applies from then on; "Give it to those who already meet the new rule" gives it once more. "Stop" ends giving it, and those who have it keep it.
+        - Each achievement is a certificate: Takers download it as a PDF and let others verify it with its verify link.
+
+  - category: TAKERS
+    question:
+      zh: 学者到店领奖时，我和店员怎么操作？
+      ja: 学者がお店で賞品を受け取るとき、主催者とスタッフは何をしますか？
+      en: What do my staff and I do when a Taker collects a prize in the shop?
+    answer:
+      zh: |
+        - **柜台码**（学者 → 领奖）：右边的码每分钟换一次，学者扫码即完成领取。"全屏显示到柜台的屏幕上"可以放在柜台。"奖品还剩"列出各发布还有多少份。
+        - 学者也可以出示领奖码（二维码和六位数字），由你或店员扫描或输入。
+        - **店员**：在发起方名菜单的"店员"里，用学者 App 中"店员"页显示的店员编号把人加为店员。店员用自己的手机打开柜台，替你确认交付；柜台上学者的名字只显示第一个字。
+        - **领奖**列表排出等你处理的事：现金待付、电子待发、有争议。现金奖励交付后点"已付…"，由学者在 App 中确认；电子奖品的码不够时"补充兑换码…"，电子奖品的争议由你的运营商处理。
+      ja: |
+        - **カウンターのコード**（学者 → 賞品の受け取り）：右のコードは 1 分ごとに変わり、学者が読み取ると受け取りが終わります。「カウンターの画面に全画面表示」でカウンターに置けます。「残りの賞品」に公開ごとの残りの数が出ます。
+        - 学者が引き換えパス（QR コードと 6 桁の数字）を見せ、あなたかスタッフが読み取るか入力することもできます。
+        - **スタッフ**：主催者名のメニューの「スタッフ」で、学者のアプリの「スタッフ」のページに出るスタッフ番号を使ってスタッフに加えます。スタッフは自分のスマートフォンでカウンターを開き、あなたの代わりに受け渡しを確認します。カウンターでは学者の名前は最初の 1 文字だけが表示されます。
+        - **賞品の受け取り**の一覧に、あなたの対応を待つものが並びます：現金の支払い待ち、デジタル賞品の送付待ち、トラブル。現金の報酬は渡したら「支払い済み…」を押し、学者がアプリで確認します。デジタル賞品のコードが足りなければ「コードを補充…」、デジタル賞品のトラブルは運営パートナーが対応します。
+      en: |
+        - **Counter code** (Takers → Prizes): the code on the right changes every minute, and a Taker scanning it completes the collection. Show it full screen on the counter's display. "Prizes left" shows what each publication has left.
+        - A Taker can also show their pass (a QR code and six digits) for you or your staff to scan or type in.
+        - **Staff**: under "Staff" in your Sponsor name's menu, add someone with the staff number shown on the "Staff" page of their Takers' app. Staff open the counter on their own phones and confirm hand-overs for you; the counter shows only the first letter of a Taker's name.
+        - The **Prizes** list puts what waits for you first: cash to pay, digital prizes to send, disputes. Once you pay a cash reward, mark it paid, and the Taker confirms in the app; when a digital prize runs short of codes, add codes; disputes over digital prizes are handled by your operator.
+
+  - category: MONEY
+    question:
+      zh: 平台收哪些费用？什么时候扣？
+      ja: プラットフォーム利用料にはどんな種類がありますか？いつ引かれますか？
+      en: Which platform fees are there, and when are they taken?
+    answer:
+      zh: |
+        首次上线时收三种平台费，都按你所属运营商的价目，单价在提交发布时定下、之后不变：
+        - **配送费**：按开始答题的学者人数计（答完与否、合格与否都计）。学者得到的奖励就是你设定的全部，配送费另收。
+        - **受众规则费**：发布用了计费的受众条件（如自定义项目）时，按天计。
+        - **曝光费**：只有用了其他发起方共享视频的发布才收，提交时购买曝光次数（有最少次数），进行中可以"追加购买"；用多少收多少，超出已购的次数不收。
+
+        提交发布时，平台把要付的费用从平台费账户冻结为**预付款**（赠送额度先用、现金后用）；账户不够时提交不成功，"费用"一节会列出差额和"去充值"。配送费与曝光费每月 2 日结算上个月，先从预付扣，不够再从平台费账户扣；发布结束后最终结算，退回剩余。
+        现在没有月费，AI 也不收费。
+      ja: |
+        初回リリース時のプラットフォーム利用料は 3 種類で、どれも担当の運営パートナーの料金表により、単価は公開を提出した時点で決まり、その後は変わりません。
+        - **配信料**：回答を始めた学者の人数で計算します（答え終わったか、合格したかにかかわらず）。学者が受け取る報酬はあなたが決めた全額で、配信料は別にかかります。
+        - **対象ルール料**：料金のかかる対象の条件（独自の項目など）を使う公開に、日単位でかかります。
+        - **露出料**：ほかの主催者の共有動画を使う公開だけにかかります。提出時に露出の回数を購入し（最低回数あり）、公開中に「追加購入」できます。使った分だけかかり、購入した回数を超えた分はかかりません。
+
+        公開を提出すると、支払う料金がプラットフォーム利用料アカウントから**前払い金**として確保されます（付与クレジットが先、現金があと）。足りなければ提出できず、「料金」の節に不足額と「チャージする」が出ます。配信料と露出料は毎月 2 日に前月分を精算し、まず前払い金から、足りなければアカウントから引きます。公開が終わると最終精算をして、残りを戻します。
+        現在、月額料金はなく、AI も無料です。
+      en: |
+        At the first launch there are three platform fees, each at your operator's prices, with the unit price fixed when you submit the publication:
+        - **Distribution fee**: by the number of Takers who start (whether or not they finish or pass). Takers get the whole reward you set; the distribution fee is separate.
+        - **Audience rule fee**: by the day, for publications using charged audience conditions (custom items, for instance).
+        - **Exposure fee**: only for publications using another Sponsor's shared video. Exposures are bought at submission (with a minimum), more can be bought while it runs, and you pay for what is used, never beyond what you bought.
+
+        Submitting holds what the publication will cost as a **prepayment** from your Platform fee account (granted credit first, then cash); if the account does not cover it, submission fails and the fees section shows the shortfall with a link to top up. Distribution and exposure fees are settled on the 2nd of each month for the month before, from the prepayment first, then from the account; when the publication ends, a final settlement returns what is left.
+        There is no monthly fee for now, and AI is free.
+
+  - category: MONEY
+    question:
+      zh: 平台费账户怎样充值？账单在哪里？
+      ja: プラットフォーム利用料アカウントへのチャージと請求書は？
+      en: How do I top up my Platform fee account, and where are my invoices?
+    answer:
+      zh: |
+        平台费账户（资金 → 账户）由赠送额度和你充值的现金组成，只用来付平台费和购买 AI 额度；付费时先用赠送额度，再用现金。账户里的现金不能提现。
+        - **充值**：刷卡（Stripe 确认后到账），或银行转账（转到页面给出的日本银行账户并写识别码，经两位工作人员确认后到账；30 天未付的申请作废）。每次 1,000 至 1,000,000 日元（银行转账至多 10,000,000 日元）；新发起方开户后 30 天内累计至多 100,000 日元。
+        - **收据**：已到账的充值可以下载收据（PDF）。
+        - **账单**：在"资金 → 账单"。缺省为预付：记费时从账户扣。后付的发起方按月收到账单，在账户里支付。逾期未付的账单会挡住新的发布提交。
+        - **贷项凭证**：发布提前结束而有未用的受众规则费等时开具，先抵未付的账单，可下载 PDF。
+        - "交易"按月列出每一笔进出，可以导出 CSV 与 Excel。
+      ja: |
+        プラットフォーム利用料アカウント（資金 → アカウント）は付与クレジットとチャージした現金でできていて、プラットフォーム利用料と AI クレジットの購入にだけ使えます。支払いは付与クレジットが先、現金があとです。アカウントの現金は引き出せません。
+        - **チャージ**：カード（Stripe が確認すると入金）、または銀行振込（ページに出る日本の銀行口座に識別コードを付けて振り込み、スタッフ 2 人が確認すると入金。30 日間振り込みのない申し込みは無効）。1 回 1,000〜1,000,000 円（銀行振込は 10,000,000 円まで）。新しい主催者は開設から 30 日間の合計が 100,000 円までです。
+        - **領収書**：入金済みのチャージは領収書（PDF）をダウンロードできます。
+        - **請求書**：「資金 → 請求書」にあります。初期は前払いで、料金が記録されるとアカウントから引かれます。後払いの主催者には毎月請求書が届き、アカウントから支払います。期限を過ぎた未払いの請求書があると、新しい公開を提出できません。
+        - **返還インボイス**：公開が早く終わって対象ルール料などに未使用分があるときに発行され、まず未払いの請求書に充てられます。PDF をダウンロードできます。
+        - 「取引」に月ごとの入出金がすべて並び、CSV と Excel に書き出せます。
+      en: |
+        The Platform fee account (Money → Accounts) holds granted credit and the cash you top up, and pays only platform fees and AI credit, granted credit first. Its cash cannot be withdrawn.
+        - **Top-up**: by card (credited when Stripe confirms) or by bank transfer (to the Japanese bank account shown, with your reference code; credited after two staff confirm it; a request unpaid for 30 days lapses). 1,000 to 1,000,000 yen each time (up to 10,000,000 by bank transfer); a new Sponsor tops up at most 100,000 yen in all in their first 30 days.
+        - **Receipts**: download a receipt (PDF) for a top-up once it is credited.
+        - **Invoices**: under "Money → Invoices". The default is prepaid: fees are taken from the account as they are recorded. Postpaid Sponsors get a monthly invoice, paid from the account. An overdue invoice stops new publications from being submitted.
+        - **Credit notes**: issued when, for instance, a publication ends early with unused audience rule days; they go first against unpaid invoices, and can be downloaded as PDF.
+        - "Transactions" lists every movement by month, exportable as CSV and Excel.
+
+  - category: MONEY
+    question:
+      zh: 注销发起方账户时，账户里的钱怎么办？
+      ja: 主催者アカウントを削除すると、アカウントのお金はどうなりますか？
+      en: What happens to my money when I delete my Sponsor account?
+    answer:
+      zh: |
+        在"账户 → 删除账户"申请。申请后有 30 天可以反悔，期间照常能登录、撤回。
+        - 申请前页面列出要逐条确认的事项：进行中的发布、未付的账单、预付款、赠送额度的作废、AI 额度的退回、平台费账户的现金不退回银行、还没到账的充值等。数字是申请时的，实际按删除时为准。
+        - 删除时进行中的发布结束，公开主页、商品、资料删除；平台费结清并开出最后的账单，赠送额度作废；AI 额度整笔退回平台费账户（赠送的部分随即作废）。账单和交易记录按法律保留。
+      ja: |
+        「アカウント → アカウントを削除」から申し込みます。申し込んでから 30 日間は取り消せ、その間もログインして取り下げられます。
+        - 申し込む前に、1 つずつ確認する事項が表示されます：公開中の公開、未払いの請求書、前払い金、付与クレジットの失効、AI クレジットの返還、アカウントの現金は銀行に戻らないこと、入金前のチャージなど。数字は申し込み時のもので、実際は削除時のアカウントによります。
+        - 削除すると、公開中の公開は終わり、公開ページ・商品・資料は削除されます。プラットフォーム利用料を精算して最後の請求書を発行し、付与クレジットは失効します。AI クレジットは全額アカウントに戻ります（付与の分はそのまま失効）。請求書と取引の記録は法律に従って保存します。
+      en: |
+        Apply under "Account → Delete account". You have 30 days to change your mind, signed in and able to withdraw the request as usual.
+        - Before you apply, the page lists what to confirm one by one: running publications, unpaid invoices, prepayments, granted credit lapsing, AI credit returned, the account's cash not going back to a bank, top-ups not yet credited. The figures are those of the day you apply; what happens follows the account on the day of deletion.
+        - On deletion, running publications end, and your public page, products and materials are deleted; platform fees are settled with a final invoice and granted credit lapses; AI credit is returned to the account in full (its granted part then lapses). Invoices and transaction records are kept as the law requires.
