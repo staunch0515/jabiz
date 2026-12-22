@@ -54,6 +54,33 @@ describe('the tab "To collect" (F-F4)', () => {
     await expectAccessible()
   })
 
+  it('searches the prizes in place (⑨: 「搜索奖品」), and says when none match, with 「清除筛选」', async () => {
+    const { queries } = frameServer({ prizes: THREE })
+    window.history.replaceState(null, '', '/history/prizes')
+    render(<App />)
+    await screen.findAllByTestId('prize-row')
+    const open = screen.getByTestId('prizes-search-open')
+    expect(open).toHaveAccessibleName('Search prizes')
+    // The prizes' own search: it stays on the prizes' page (not the answered list's search).
+    await userEvent.click(open)
+    expect(window.location.pathname).toBe('/history/prizes')
+    await userEvent.type(screen.getByTestId('prizes-search'), 'premium{Enter}')
+    await waitFor(() => expect(screen.getAllByTestId('prize-row')).toHaveLength(1))
+    expect(screen.getByTestId('prize-row')).toHaveAttribute('data-kind', 'DIGITAL')
+    expect(queries('qb.app.prizes').some((call) => (call.body as { params: { q?: string } }).params.q === 'premium'))
+      .toBe(true)
+    await userEvent.clear(screen.getByTestId('prizes-search'))
+    await userEvent.type(screen.getByTestId('prizes-search'), 'nothing like it{Enter}')
+    // ⑦c rule 5: what was looked for, and 「清除筛选」.
+    const empty = await screen.findByTestId('prizes-empty')
+    expect(empty).toHaveTextContent('No prizes match “nothing like it”')
+    expect(empty).toHaveTextContent('Try other words.')
+    await expectAccessible()
+    await userEvent.click(screen.getByTestId('prizes-clear-filters'))
+    await waitFor(() => expect(screen.getAllByTestId('prize-row')).toHaveLength(3))
+    expect(screen.getByTestId('prizes-search')).toHaveValue('')
+  })
+
   it('leads a prize a friend earned to the referral\'s page', async () => {
     frameServer({ prizes: [prize({ sourceKind: 'REFERRAL', attemptId: 'ref-9' })] })
     window.history.replaceState(null, '', '/history/prizes')

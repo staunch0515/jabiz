@@ -155,11 +155,13 @@ describe('已答 ⑥ (Q121d)', () => {
     expect(screen.queryByTestId('history-sponsor')).toBeNull()
     unmount()
 
-    // The prizes (⑨): the bar's name is 奖品 and nothing at its right until the prizes have a search of their own.
+    // The prizes (⑨): the bar's name is 奖品 and at its right only the prizes' own 「搜索奖品」, not the answered list's.
     window.history.replaceState(null, '', '/history/prizes')
     const prizes = render(<App />)
     await waitFor(() => expect(screen.getByTestId('head-title')).toHaveTextContent('奖品'), { timeout: 10_000 })
-    expect(screen.queryByTestId('history-tools')).toBeNull()
+    const prizeTools = within(screen.getByTestId('history-tools'))
+    expect(prizeTools.getAllByRole('button')).toHaveLength(1)
+    expect(prizeTools.getByTestId('prizes-search-open')).toHaveAccessibleName('搜索奖品')
     expect(screen.queryByRole('link', { name: '搜索已答' })).toBeNull()
     prizes.unmount()
 

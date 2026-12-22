@@ -1,12 +1,12 @@
-import { Button, Label, PageState, Switch } from '@jabiz/ui'
+import { Button, Input, Label, PageState, Switch } from '@jabiz/ui'
 import { ROW_SWITCH_OFF } from './account/rowSwitch'
 import { LoadMore } from '../frame/LoadMore'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { dayText } from '../frame/days'
 import { EmptyState } from '../frame/EmptyState'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Banknote, ChevronRight, Gift, Store } from 'lucide-react'
-import { useState } from 'react'
+import { Banknote, ChevronRight, Gift, Search, Store } from 'lucide-react'
+import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AreaHeader } from '../frame/AreaHeader'
 import { PRIZES_QUERY, readPrizes, type Prize, type PrizeKind } from '../frame/prizes'
@@ -20,7 +20,7 @@ import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { prizeNamed } from '../qb/view/prize'
 import { formatPrice } from '../qb/products'
-import { AnsweredToolsSlot } from './AnsweredTools'
+import { AnsweredTools } from './AnsweredTools'
 
 /** Rows per page of the prizes. */
 export const PRIZES_PAGE = 20
@@ -116,10 +116,15 @@ function Row({ prize }: { prize: Prize }) {
 export function PrizesPage() {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
+  const id = useId()
   const [show, setShow] = useState<Show>('open')
+  // ⑨'s search (the header's 「搜索奖品」): the prizes' own, by the prize's, the quiz's or the Sponsor's name.
+  const [searching, setSearching] = useState(false)
+  const [text, setText] = useState('')
+  const [q, setQ] = useState('')
   const prizes = useInfiniteQuery({
-    queryKey: [...PRIZES_QUERY, 'list', show],
-    queryFn: ({ pageParam }) => readPrizes(show === 'open', pageParam, PRIZES_PAGE),
+    queryKey: [...PRIZES_QUERY, 'list', show, q],
+    queryFn: ({ pageParam }) => readPrizes(show === 'open', pageParam, PRIZES_PAGE, q),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.items.length < PRIZES_PAGE ? undefined : last.offset + PRIZES_PAGE),
     // Opened afresh each time: what was collected a moment ago must not show.
@@ -127,12 +132,34 @@ export function PrizesPage() {
     gcTime: 0,
   })
   const rows = prizes.data?.pages.flatMap((page) => page.items) ?? []
+  const search = (event: FormEvent) => {
+    event.preventDefault()
+    setQ(text.trim())
+  }
+  const clear = () => {
+    setText('')
+    setQ('')
+  }
+  const searchOpen = searching || !!q
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title" data-testid="prizes">
-      {/* Board ⑨ (v289): the bar's name is the menu's, 奖品. No button at the right until the prizes have a search of
-          their own (⑦e allows an empty right side; the answered list's search does not search prizes). */}
+      {/* Board ⑨ (v289): the bar's name is the menu's, 奖品, and 「搜索奖品」 at the right searches the prizes here. */}
       <AreaHeader area="history" tab="prizes" id="history-title" title={t('frame.drawer.items.prizes')}
-        actions={<AnsweredToolsSlot />} />
+        actions={<AnsweredTools searchOpen={searchOpen} label={t('prizes.searchOpen')} testId="prizes-search-open"
+          onSearch={() => {
+            if (searchOpen) clear()
+            setSearching(!searchOpen)
+          }} />} />
+      {searchOpen && (
+        <form role="search" onSubmit={search} className="flex gap-2">
+          <Label htmlFor={`${id}-q`} className="sr-only">{t('prizes.search')}</Label>
+          <Input id={`${id}-q`} type="search" value={text} maxLength={100} placeholder={t('prizes.search')} autoFocus
+            className="rounded-full" data-testid="prizes-search" onChange={(event) => setText(event.target.value)} />
+          <Button type="submit" variant="outline" size="icon" className="rounded-full" aria-label={t('feed.searchButton')}>
+            <Search aria-hidden />
+          </Button>
+        </form>
+      )}
       <p className="text-muted-foreground -mt-1 text-sm leading-relaxed" data-testid="prizes-intro">{t('prizes.intro')}</p>
       {/* Q114 C15: the tab is the waiting ones; the settled ones are added by a switch, not a second row of choices. */}
       <div className="border-border -mx-4 -mt-1.5 flex items-center gap-2.5 border-b px-3.5 pb-3">
@@ -147,6 +174,10 @@ export function PrizesPage() {
       ) : prizes.isError && !prizes.isFetchNextPageError ? (
         <PageState kind="error" description={problemText(prizes.error)}
           action={<Button variant="outline" onClick={() => void prizes.refetch()}>{tQb('retry')}</Button>} />
+      ) : rows.length === 0 && q ? (
+        // ⑦c rule 5: a search with nothing says what was looked for and offers 「清除筛选」, never "not yet".
+        <EmptyState data-testid="prizes-empty" title={t('prizes.noResult', { q })} description={t('prizes.noResultHint')}
+          action={{ label: t('prizes.clearFilters'), testId: 'prizes-clear-filters', onClick: clear }} />
       ) : rows.length === 0 ? (
         // ⑨b; with the settled ones too, ⑦c's sentence (Q121d, Q7).
         <EmptyState data-testid="prizes-empty"

@@ -88,7 +88,11 @@ export function SponsorMenu({ name, state, compact, current, onSignOut }: {
               {initialOf(name)}
             </AvatarFallback>
           </Avatar>
-          {!compact && <span aria-hidden className={cn('max-w-48 truncate text-[0.9375rem]', current ? 'font-extrabold' : 'font-bold')}>
+          {/* Board SAI-h rule 3: the name beside the avatar only where the header spells everything out (1440 px and
+              wider); narrower, the avatar and ▾ alone, the name in the label, the tooltip and the open menu. */}
+          {!compact && <span aria-hidden data-testid="avatar-menu-name"
+            className={cn('hidden max-w-48 truncate text-[0.9375rem] group-data-[fit=full]/head:inline',
+              current ? 'font-extrabold' : 'font-bold')}>
             {shownName}</span>}
           {!compact && <span aria-hidden className="text-xs" data-testid="avatar-menu-arrow">{open ? '▴' : '▾'}</span>}
         </Button>

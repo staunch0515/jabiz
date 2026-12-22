@@ -143,7 +143,9 @@ describe('the AI consultation (boards SAI, SAI-s; SAI-m withdrawn 2026-12-21)', 
     const calls = server()
     wrap()
     expect(await screen.findByTestId('consult-open')).toHaveTextContent('AI 咨询')
-    // Below 1440 px only the sparkle shows; the name stays for screen readers (CI's fonts wrapped the header).
+    // SAI-h rule 5: the words always (the sparkle alone only in a header measured `tight`); the name as a title too.
+    expect(screen.getByTestId('consult-open-words')).toHaveTextContent('AI 咨询')
+    expect(screen.getByTestId('consult-open-words')).toHaveClass('group-data-[fit=tight]/head:hidden')
     expect(screen.getByRole('button', { name: 'AI 咨询' })).toHaveAttribute('title', 'AI 咨询')
     const { user, drawer } = await openDrawer()
     // Board SAI: while open the header's button shows as chosen; the drawer has its own round ×.

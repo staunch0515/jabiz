@@ -48,7 +48,8 @@ test('the top row of areas, the name\'s menu, the bottom menu and drawer on a ph
     await expect(page.getByTestId(`menu-${area}`), area).toBeVisible()
   }
   // Board S6a: the skills area is 「技能与成就」 (Skills & achievements); only the Sponsor's own challenges went (Q125c).
-  await expect(page.getByTestId('menu-skills')).toHaveText(/Skills & achievements/)
+  // At 1280 (below 1440, board SAI-h rule 2) the row has the short name, the phone's bottom menu's.
+  await expect(page.getByTestId('menu-skills')).toHaveText(/^Skills/)
   // Board S6a (需求方 2026-12-14): 首页 first, 技能与成就 before 学者.
   await expect(page.getByTestId('menu-home')).toHaveText(/Home/)
   const order = await page.locator('[data-testid^="menu-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))

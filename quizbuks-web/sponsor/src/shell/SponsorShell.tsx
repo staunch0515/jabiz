@@ -26,6 +26,7 @@ import { bottomBarAreas, COMPANY_AREA, placeOf, rootOf, shownTabs, tabRoot, TOP_
 import { useWaitingChime } from '../scholars/waitingChime'
 import { countText, SponsorMenu } from './SponsorMenu'
 import { useScholarsWaiting } from '../scholars/badges'
+import { useHeaderFit } from './headerFit'
 import { BrandMark } from '../qb/BrandMark'
 import { ShellContext } from './context'
 import { DEFAULT_BOTTOM_BAR, LAYOUT_QUERY, readLayout } from './layout'
@@ -67,7 +68,7 @@ export function SponsorShell({ path, state, sponsorName, displayName, onSignOut,
   tools?: ReactNode
   children: ReactNode
 }) {
-  const { t } = useTranslation(SPONSOR)
+  const { t, i18n } = useTranslation(SPONSOR)
   const mobile = useIsMobile()
   const content = useRef<HTMLDivElement>(null)
   const shownRoute = useRef(path)
@@ -92,6 +93,9 @@ export function SponsorShell({ path, state, sponsorName, displayName, onSignOut,
     .map((key) => TOP_AREAS.find((area) => area.key === key)!)
   const name = sponsorName || displayName
   const waiting = useScholarsWaiting(state.benefits)
+  const row = useRef<HTMLDivElement>(null)
+  // Board SAI-h: the header is one line at every width; what it spells out is in `data-fit` (shell/headerFit.ts).
+  const fit = useHeaderFit(row, !mobile, [i18n.language, name, waiting, state.kudos, state.benefits])
 
   const createMenu = (
     <DropdownMenu>
@@ -121,15 +125,17 @@ export function SponsorShell({ path, state, sponsorName, displayName, onSignOut,
       <div className={cn('bg-background text-foreground flex min-h-svh flex-col',
         mobile && '[--bottom-bar-offset:var(--bottom-bar-height)]')}>
         <EnvironmentBadge />
-        <header data-slot={STICKY_TOP_SLOT} className="bg-card sticky top-0 z-30 border-b">
-          <div className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2', mobile ? 'gap-x-2 py-2' : 'gap-x-6')}>
+        <header data-slot={STICKY_TOP_SLOT} data-fit={mobile ? undefined : fit} data-testid="shell-header"
+          className="group/head bg-card sticky top-0 z-30 border-b">
+          <div ref={row} data-testid="shell-header-row"
+            className={cn(FRAME_WIDTH, 'flex min-h-16 items-center gap-y-2', mobile ? 'gap-x-2 py-2' : 'flex-nowrap gap-x-6')}>
             {mobile && <Drawer path={path} state={state} />}
             {/* Boards S6a, S7: the brand's mark (28 px) and 「好好学习吧 发起方」, the product 800, 「发起方」 500 and quieter. */}
             {spaLink(HOME_PATH, {
               children: (
                 <span data-testid="wordmark" className="flex min-w-0 items-center gap-2 text-[0.9375rem]">
                   <BrandMark className="size-7 shrink-0" />
-                  <span className="truncate font-extrabold">{t('shell.wordmark.product')}{' '}
+                  <span data-header-fit="brand" className="truncate font-extrabold">{t('shell.wordmark.product')}{' '}
                     <span className="text-muted-foreground font-medium">{t('shell.wordmark.role')}</span></span>
                 </span>
               ),
@@ -138,9 +144,12 @@ export function SponsorShell({ path, state, sponsorName, displayName, onSignOut,
               'data-testid': 'shell-brand',
             })}
             {!mobile && (
-              <nav aria-label={t('shell.menu')} className="flex min-w-0 flex-1 flex-wrap gap-0.5">
+              // SAI-h rule 4: the menu as wide as its entries, on one line (no reserved width, never wrapped).
+              <nav aria-label={t('shell.menu')} data-header-fit="menu" className="flex min-w-0 flex-1 flex-nowrap gap-0.5">
                 {TOP_AREAS.map((area) => (
-                  <AreaLink key={area.key} label={t(`shell.areas.${area.key}`)} path={rootOf(area, state)}
+                  <AreaLink key={area.key} path={rootOf(area, state)}
+                    // SAI-h rule 2: below 1440 the short names, the phone's bottom menu's; the pages keep the full.
+                    label={t(fit === 'full' ? `shell.areas.${area.key}` : `shell.bottom.${area.key}`)}
                     testId={`menu-${area.key}`} current={current === area.key} top
                     count={area.key === 'scholars' && waiting > 0 ? waiting : undefined} />
                 ))}

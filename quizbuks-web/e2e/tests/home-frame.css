@@ -32,6 +32,13 @@ aside {
 }
 
 /*
+ * Its separator goes with it: drawn alone, the "·" stood before an empty place in every card of the baselines.
+ */
+span:has(> [data-testid="feed-card-left"]) > span[aria-hidden] {
+  visibility: hidden !important;
+}
+
+/*
  * The test system's mark (platform 17zz27) folds itself to a dot after a while, so a capture may catch it either way:
  * not the home, not drawn (on a phone the home is tall enough that the mark, fixed to the screen's corner, is in it).
  */

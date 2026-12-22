@@ -200,6 +200,9 @@ describe('the vertical mode (F-S13)', () => {
     await waitFor(() => expect(reports()).toContainEqual({ publicationId: 'w', kind: 'EXPOSURE', surface: 'VERTICAL',
       seconds: expect.any(Number), timer: 'SCREEN' }), { timeout: 4000 })
     expect(reports().filter((r) => r.kind === 'EXPOSURE')).toHaveLength(1)
+    // ⑥ "乙" (2026-12-23): going on to answer from the mode is reported for a horizontal one too.
+    await userEvent.setup().click(within(current()).getByTestId('shorts-start'))
+    await waitFor(() => expect(reports()).toContainEqual({ publicationId: 'w', kind: 'GO', surface: 'VERTICAL' }))
   })
 
   it('reports nothing for an unverified address, nor for the home\'s cards', async () => {

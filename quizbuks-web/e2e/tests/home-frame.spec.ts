@@ -153,6 +153,7 @@ test('the home stays pixel for pixel as it was before F-F4', async ({ page, requ
       await expect(home.getByTestId('feed-card-name')).toHaveText(made.map((card) => card.name).reverse())
       await expect(page).toHaveScreenshot(`home-${width}-${appearance}.png`, { clip: await homeClip(page),
         stylePath: STYLE, animations: 'disabled', caret: 'hide', maxDiffPixels: MAX_DIFF_PIXELS })
+      if (width === WIDTHS[0] && appearance === APPEARANCES[0]) await nothingLeftOfTheTimeLeft(page)
 
       if (width === WIDTHS[1]) {
         await searched(page, `${words}x`, 0)
@@ -184,3 +185,17 @@ test('the home stays pixel for pixel as it was before F-F4', async ({ page, requ
     }
   }
 })
+
+/**
+ * home-frame.css keeps how long a post is still open out of the comparison with its "·" (no lone separator before an
+ * empty place in the baselines): with the comparison's styles on, nothing of that part of a card is drawn.
+ */
+async function nothingLeftOfTheTimeLeft(page: Page) {
+  const style = await page.addStyleTag({ path: STYLE })
+  const drawn = await page.getByTestId('feed-card-left').evaluateAll((times) => times.map((time) =>
+    [...(time.parentElement?.children ?? [])].filter((part) => getComputedStyle(part).visibility !== 'hidden')
+      .map((part) => part.textContent)))
+  await style.evaluate((element) => (element as Element).remove())
+  expect(drawn.length).toBeGreaterThan(0)
+  expect(drawn.flat()).toEqual([])
+}
