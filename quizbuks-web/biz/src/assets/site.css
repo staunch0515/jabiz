@@ -726,5 +726,5 @@ html:lang(zh), html:lang(ja) { line-break: strict; }
 /* Under 390 px a Japanese title of 40 px cannot hold 「クイズdeおトクの」 (8 characters) on one line. */
 @media (max-width: 389px) { html:lang(ja) .d:not(.one) { font-size: 36px; } }
 /* B2p ja: ベストプラクティス is one word of nine; at 40px it broke as ベストプラクティ／ス on a phone. One line, as the
-   other ja titles that are fitted to the width. */
-@media (max-width: 767px) { html:lang(ja)[data-page="practices"] .hero .d { font-size: min(40px, calc((100vw - 48px) / 9.2)); } }
+   other ja titles that are fitted to the width (a tenth of the width: CI's wider fonts still broke it at 360 with 9.2). */
+@media (max-width: 767px) { html:lang(ja)[data-page="practices"] .hero .d { font-size: min(40px, calc((100vw - 48px) / 10)); } }
