@@ -6366,7 +6366,8 @@ QuizBuks 的公开页（B11）要让未登录的访客向 AI 顾问问几个问�
 | 17zz67-1 | `EntryLayoutProvider`（或页面）`phoneControls="brandRow"`（缺省 `apart`）：只对 `open` + `compactPhone`、窄于宽屏布局时，外观（34px 圆形描边按钮）与语言放在标志与名称一行的右边（一行 44px，间距 8px，标志 28px，名称 17px 一行），不再有上面单独的一行与页脚的外观一行；宽屏不变 |
 | 17zz67-2 | `phoneFooter="row"`（缺省 `rows`）：只对 `compactPhone`、窄屏，页脚的链接一行，在表单栏的左右边距之内，每格按字宽（左右各 8px），两端对齐边距、格间距相等，52px 高、上面一条细线、12px；文字只在自己的换行处（`\n`）分行 |
 | 17zz67-3 | 模板的语言按钮（`select`）在所有样式中固定 96×34：名字在箭头左边的格子里居中，13px / 600，箭头 14px，圆角为胶囊；换语言时箭头与边缘都不动 |
-| 17zz67-4 | 示范门户 `?look=fit`（`open` + `compactPhone` + 两个新选项）；测试 `entry-phone-fit.test.tsx`（缺省、开启、宽屏、`brandOnPhone={false}`、页脚一行、语言按钮、axe）、门户 `App.test.tsx` |
+| 17zz67-5 | 统一"继续"的表单：入口页 `fieldMessages="reserved"`、字段名在上方时，地址下面那句话（`fieldHint`）放进该字段的那一格（`data-slot="entry-field-slot"`，`data-testid="continue-field-hint"`），出错时错误在同一格代替它，下面什么都不动；不是邮箱地址的样子（无 @、无带点的域名、含空格）即在字段下说「请输入正确的邮箱地址」（`account.emailInvalid`），不寄链接 |
+| 17zz67-4 | 示范门户 `?look=fit`（`open` + `compactPhone` + 两个新选项）；测试 `entry-phone-fit.test.tsx`（缺省、开启、宽屏、`brandOnPhone={false}`、页脚一行、语言按钮、axe）、门户 `App.test.tsx`；`Continue.test.tsx`（同一格、不寄出） |
 
 **验收**：缺省时与以前相同（语言按钮除外：大小固定）；开启时窄屏上外观与语言在标志一行的右边、页脚一行；宽屏不变。
 
