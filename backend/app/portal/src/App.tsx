@@ -121,20 +121,24 @@ function Shell({ path }: { path: string }) {
  * Phase 17zz30 (12 §13.1): `?look=open` shows the timeline look (the open entry pages, the bottom menu of icons) for
  * the rest of the tab's visit; `?look=card` goes back. Phase 17zz39: `?look=panel` shows the entry pages' panel look
  * (the brand's full-height column, the languages side by side); the signed-in pages stay as the card look's.
+ * Phase 17zz67: `?look=fit` is the open look with a phone's page on one screen — the narrow layout, the appearance and
+ * the language in the brand row, the footer's links in one row (12 §14.5).
  */
-function askedLook(): 'card' | 'open' | 'panel' {
+function askedLook(): 'card' | 'open' | 'panel' | 'fit' {
   try {
     const asked = new URLSearchParams(window.location.search).get('look')
-    if (asked === 'open' || asked === 'card' || asked === 'panel') window.sessionStorage.setItem('portal.look', asked)
+    if (asked === 'open' || asked === 'card' || asked === 'panel' || asked === 'fit') {
+      window.sessionStorage.setItem('portal.look', asked)
+    }
     const kept = window.sessionStorage.getItem('portal.look')
-    return kept === 'open' || kept === 'panel' ? kept : 'card'
+    return kept === 'open' || kept === 'panel' || kept === 'fit' ? kept : 'card'
   } catch {
     return 'card'
   }
 }
 
 function openLook(): boolean {
-  return askedLook() === 'open'
+  return askedLook() === 'open' || askedLook() === 'fit'
 }
 
 /** The portal's mark in the open look: decorative. */
@@ -156,8 +160,11 @@ function EntryPages({ children }: { children: ReactNode }) {
   const notices = useEntryNotices()
   return (
     <EntryLayoutProvider
-      look={askedLook()}
+      look={openLook() ? 'open' : askedLook() as 'card' | 'panel'}
       languageChoice={askedLook() === 'panel' ? 'links' : 'select'}
+      compactPhone={askedLook() === 'fit'}
+      phoneControls={askedLook() === 'fit' ? 'brandRow' : undefined}
+      phoneFooter={askedLook() === 'fit' ? 'row' : undefined}
       mark={<PortalMark />}
       brand={t('brand')}
       intro={{
