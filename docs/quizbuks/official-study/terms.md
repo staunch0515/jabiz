@@ -4,7 +4,7 @@
 - 发布名：与题目名相同
 - 所在：平台技能图的节点「了解条款」（答前须点亮「学者」）
 - 题数 6，合格线 4；没有奖励（官方学习问答，没合格可以再挑战）
-- 依据：`docs/quizbuks/legal/contest-rules.*.md`（有奖活动规则）
+- 依据：`docs/quizbuks/first-launch-sample/legal/contest-rules.*.md`（有奖活动规则）
 
 ## 中文
 

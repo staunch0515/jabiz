@@ -74,6 +74,7 @@ public final class QbFirstLaunchChecks {
         platformMap(sections, production, problems);
         sponsorGate(sections, production, problems);
         aiNotice(config, sections, production, problems);
+        legalTexts(config, sections, production, problems);
         params(sections, config.allowedEmailDomains(), problems);
         problems.addAll(switchParams(sections.params().keySet()));
         problems.addAll(proposalsLeft(sections.params().keySet()));
@@ -461,6 +462,7 @@ public final class QbFirstLaunchChecks {
         if (config.document().get("aiNotice") == null) {
             warnings.add(new Problem("aiNotice", "aiNoticePlaceholder", null));
         }
+        warnings.addAll(legalTextWarnings(config, sections));
         return warnings;
     }
 
@@ -641,34 +643,135 @@ public final class QbFirstLaunchChecks {
             problems.add(new Problem("aiNotice", "shape", Map.of("shape", "map")));
             return;
         }
+        legalText(config, "aiNotice", "aiNotice", fields, sections.aiNotice(), production, problems);
+    }
+
+    /**
+     * The other legal texts the run publishes (the requester, 2026-12-23: a reset publishes everything, nothing is
+     * pasted by hand), each as {@link #aiNotice} is checked, under its key of
+     * {@link QbFirstLaunchConfig#LEGAL_TEXT_KEYS}. Production needs every text users accept before going live
+     * ({@code QbLegal.REQUIRED_FOR_LIVE}: the terms and the privacy policy), and none may still have an unfilled
+     * 【…】 placeholder of a fact (the operator's name, address…) there; elsewhere those are warnings
+     * ({@link #legalTextWarnings}).
+     */
+    static void legalTexts(FirstLaunchConfig config, QbFirstLaunchConfig sections, boolean production,
+        List<Problem> problems) {
+        Object written = config.document().get("legalTexts");
+        if (written != null && !(written instanceof Map<?, ?>)) {
+            problems.add(new Problem("legalTexts", "shape", Map.of("shape", "map")));
+            return;
+        }
+        Map<String, Object> texts = QbFirstLaunchConfig.map(written);
+        texts.forEach((key, text) -> {
+            String at = "legalTexts." + key;
+            if (!QbFirstLaunchConfig.LEGAL_TEXT_KEYS.containsKey(key)) {
+                problems.add(new Problem(at, "unknownKey", Map.of("key", key)));
+            } else if (!(text instanceof Map<?, ?> fields)) {
+                problems.add(new Problem(at, "shape", Map.of("shape", "map")));
+            } else {
+                legalText(config, at, "legalText", fields,
+                    sections.legalTexts().get(QbFirstLaunchConfig.LEGAL_TEXT_KEYS.get(key)), production, problems);
+            }
+        });
+        if (production) {
+            QbFirstLaunchConfig.LEGAL_TEXT_KEYS.forEach((key, kind) -> {
+                if (com.jabiz.quizbuks.messaging.QbLegal.REQUIRED_FOR_LIVE.contains(kind)
+                    && !sections.legalTexts().containsKey(kind)) {
+                    problems.add(new Problem("legalTexts." + key, "legalTextMissing", Map.of("key", key)));
+                }
+            });
+        }
+    }
+
+    /**
+     * Off production: the texts users accept that the run leaves as test placeholders, and the configured texts that
+     * still have a 【…】 placeholder of a fact (published as they are: a test system may show them).
+     */
+    static List<Problem> legalTextWarnings(FirstLaunchConfig config, QbFirstLaunchConfig sections) {
+        List<Problem> warnings = new ArrayList<>();
+        QbFirstLaunchConfig.LEGAL_TEXT_KEYS.forEach((key, kind) -> {
+            if (com.jabiz.quizbuks.messaging.QbLegal.REQUIRED_FOR_LIVE.contains(kind)
+                && !sections.legalTexts().containsKey(kind)) {
+                warnings.add(new Problem("legalTexts." + key, "legalTextPlaceholder", Map.of("key", key)));
+            }
+        });
+        List<Problem> unfilled = new ArrayList<>();
+        if (sections.aiNotice() != null) {
+            unfilled(config, "aiNotice", sections.aiNotice(), unfilled);
+        }
+        QbFirstLaunchConfig.LEGAL_TEXT_KEYS.forEach((key, kind) -> {
+            QbFirstLaunchConfig.LegalText text = sections.legalTexts().get(kind);
+            if (text != null) {
+                unfilled(config, "legalTexts." + key, text, unfilled);
+            }
+        });
+        warnings.addAll(unfilled);
+        return warnings;
+    }
+
+    /** A placeholder of a fact still to be filled in a legal text: 【運営者名】, 【住所】… */
+    static final java.util.regex.Pattern UNFILLED = java.util.regex.Pattern.compile("【[^】\\n]{1,40}】");
+
+    private static void unfilled(FirstLaunchConfig config, String place, QbFirstLaunchConfig.LegalText text,
+        List<Problem> problems) {
+        text.body().forEach((language, path) -> {
+            String file = path == null ? null : String.valueOf(path).strip();
+            if (file == null || file.isEmpty() || !config.files().exists(file)) {
+                return;
+            }
+            java.util.regex.Matcher matcher = UNFILLED.matcher(
+                new String(config.files().read(file), java.nio.charset.StandardCharsets.UTF_8));
+            java.util.Set<String> found = new java.util.TreeSet<>();
+            while (matcher.find()) {
+                found.add(matcher.group());
+            }
+            if (!found.isEmpty()) {
+                problems.add(new Problem(place + ".body." + language, "legalTextUnfilled",
+                    Map.of("placeholders", String.join(" ", found))));
+            }
+        });
+    }
+
+    /**
+     * One legal text as written: its title and the files of its text in Japanese and English at least (what
+     * {@code QB_LEGAL_PUBLISH} requires), no other language or key, each file there, within the lengths, not a test
+     * placeholder, and on production with no 【…】 placeholder of a fact left.
+     *
+     * @param codes the problems' codes start with it: {@code aiNotice} (its codes came first) or {@code legalText}
+     */
+    private static void legalText(FirstLaunchConfig config, String place, String codes, Map<?, ?> fields,
+        QbFirstLaunchConfig.LegalText notice, boolean production, List<Problem> problems) {
         fields.keySet().stream().map(String::valueOf).filter(key -> !Set.of("title", "body").contains(key))
-            .forEach(key -> problems.add(new Problem("aiNotice." + key, "unknownKey", Map.of("key", key))));
-        QbFirstLaunchConfig.LegalText notice = sections.aiNotice();
-        noticeLanguages("aiNotice.title", notice.title(), problems);
-        noticeLanguages("aiNotice.body", notice.body(), problems);
+            .forEach(key -> problems.add(new Problem(place + "." + key, "unknownKey", Map.of("key", key))));
+        noticeLanguages(place + ".title", codes, notice.title(), problems);
+        noticeLanguages(place + ".body", codes, notice.body(), problems);
         notice.title().forEach((language, title) -> {
             String text = title == null ? "" : String.valueOf(title).strip();
             if (text.length() > com.jabiz.quizbuks.messaging.QbLegal.TITLE_LENGTH
                 || text.contains(com.jabiz.quizbuks.messaging.LegalDrafts.MARKER)) {
-                problems.add(new Problem("aiNotice.title." + language, "aiNoticeText", Map.of("lang", language)));
+                problems.add(new Problem(place + ".title." + language, codes + "Text", Map.of("lang", language)));
             }
         });
         notice.body().forEach((language, path) -> {
             String file = path == null ? null : String.valueOf(path).strip();
             if (file == null || file.isEmpty() || !config.files().exists(file)) {
-                problems.add(new Problem("aiNotice.body." + language, "aiNoticeFile", Map.of("path",
+                problems.add(new Problem(place + ".body." + language, codes + "File", Map.of("path",
                     String.valueOf(path))));
                 return;
             }
             String text = new String(config.files().read(file), java.nio.charset.StandardCharsets.UTF_8).strip();
             if (text.isEmpty() || text.length() > com.jabiz.quizbuks.messaging.QbLegal.BODY_LENGTH
                 || text.contains(com.jabiz.quizbuks.messaging.LegalDrafts.MARKER)) {
-                problems.add(new Problem("aiNotice.body." + language, "aiNoticeText", Map.of("lang", language)));
+                problems.add(new Problem(place + ".body." + language, codes + "Text", Map.of("lang", language)));
             }
         });
+        if (production) {
+            unfilled(config, place, notice, problems);
+        }
     }
 
-    private static void noticeLanguages(String place, Map<String, Object> written, List<Problem> problems) {
+    private static void noticeLanguages(String place, String codes, Map<String, Object> written,
+        List<Problem> problems) {
         written.keySet().stream().filter(language -> !NOTICE_LANGUAGES.contains(language))
             .forEach(language -> problems.add(new Problem(place + "." + language, "unknownKey",
                 Map.of("key", language))));
@@ -676,7 +779,7 @@ public final class QbFirstLaunchChecks {
             .filter(language -> written.get(language) == null || String.valueOf(written.get(language)).isBlank())
             .toList();
         if (!missing.isEmpty()) {
-            problems.add(new Problem(place, "aiNoticeLanguages", Map.of("languages", String.join(", ", missing))));
+            problems.add(new Problem(place, codes + "Languages", Map.of("languages", String.join(", ", missing))));
         }
     }
 

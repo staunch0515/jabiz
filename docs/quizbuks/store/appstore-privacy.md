@@ -1,6 +1,6 @@
 # App Store 的 App 隐私（隐私标签）（Q49d-2）
 
-由需求方在 App Store Connect →（本 App）→ App 隐私 中填写；本页逐项写明选什么、依据隐私政策（`docs/quizbuks/legal/privacy-policy.ja.md`，下称"政策"）的哪一条。
+由需求方在 App Store Connect →（本 App）→ App 隐私 中填写；本页逐项写明选什么、依据隐私政策（`docs/quizbuks/first-launch-sample/legal/privacy.ja.md`，下称"政策"）的哪一条。
 iOS App 是打开 `/taker/` 的外壳，Apple 要求申报**App 中收集的全部数据**（网页收集的也算），所以与 Google Play 的数据安全表（`play-data-safety.md`）按同一份政策写，两边一起改。
 
 **政策、App 收集的数据或推广期的开关改了就重新核对本页与 `play-data-safety.md`**。

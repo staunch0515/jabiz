@@ -81,7 +81,7 @@ const SCANNED = [
   // The help centre's texts kept in the repository (F-C1d), published by the content administrators.
   { dir: 'docs/quizbuks/help', ext: ['.md'] },
   // F-LAUNCH: the first launch's sample handed to the requester (its comments and content are read and copied).
-  { dir: 'docs/quizbuks/first-launch-sample', ext: ['.yml', '.json'] },
+  { dir: 'docs/quizbuks/first-launch-sample', ext: ['.yml', '.json', '.md'] },
 ]
 
 /**
@@ -147,8 +147,6 @@ export const EXCEPTIONS = [
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /资源库|リソースライブラリ/, line: '素材', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /お客様/, line: '学者', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /[Cc]ustomers?/, line: 'Takers', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
-  { file: 'docs/quizbuks/legal/contest-rules.ja.md', word: /参加者/, why: '法律文本用语：比赛规约按法律文本的惯用说法写参加者。' },
-  { file: 'docs/quizbuks/legal/contest-rules.zh.md', word: /参加者/, why: '法律文本用语：比赛规约按法律文本的惯用说法写参加者。' },
   { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: '中文 · 问：', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
   { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: '日本語 · 問：', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
   { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: 'English · Q:', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
