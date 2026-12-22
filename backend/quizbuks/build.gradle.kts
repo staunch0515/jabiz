@@ -76,6 +76,8 @@ dependencies {
     implementation(project(":quizbuks-channel"))
     // The reconciliation's gauge (ReconcileGauge) for its alert (deploy/quizbuks/alerting/quizbuks-alerts.yaml).
     implementation("io.micrometer:micrometer-core")
+    // The first launch reads the help centre's entries from YAML files beside its configuration (QbFirstLaunchHelp).
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
     testImplementation(testFixtures(project(":runtime")))
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.0")
     testImplementation("net.jqwik:jqwik:1.9.3")

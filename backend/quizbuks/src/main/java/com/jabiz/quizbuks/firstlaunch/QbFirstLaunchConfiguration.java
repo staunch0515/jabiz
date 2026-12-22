@@ -29,6 +29,12 @@ class QbFirstLaunchConfiguration {
     }
 
     @Bean
+    ProcessDefinition<QbFirstLaunchProcesses.FaqInput, QbFirstLaunchProcesses.FaqOutput, ProcessContext>
+        qbFirstLaunchFaqProcess() {
+        return QbFirstLaunchProcesses.faq();
+    }
+
+    @Bean
     ProcessDefinition<QbFirstLaunchProcesses.ApproveInput, QbFirstLaunchProcesses.ApproveOutput, ProcessContext>
         qbFirstLaunchApproveProcess() {
         return QbFirstLaunchProcesses.approve();

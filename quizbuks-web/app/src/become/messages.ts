@@ -294,7 +294,7 @@ const ja: typeof en = {
     official: {
       author: 'プラットフォームのスキルマップ',
       openEnded: '期限なし · {{passed}}',
-      noReward: '景品もクドスもありません',
+      noReward: '賞品もクドスもありません',
       noRewardHint: 'プラットフォーム公式のクイズは、スキル項目の解放と実績の授与だけです',
       onceEach: '1 人 1 回',
     },

@@ -239,8 +239,8 @@
                   "q3.explanation": "どのクイズも「ルール」タブに報酬の受け取り方が書いてあります。どの方法でも「N クドス相当」と書かれているので比べられます。",
                   "q3.o1.text": "1 種類：クドスだけ",
                   "q3.o2.text": "2 種類：クドスと現金",
-                  "q3.o3.text": "4 種類：プラットフォームが支払うクドス、現金、店頭での引き換え、デジタル景品",
-                  "q4.stem": "クドスや景品があるクイズには、1 人何回挑戦できますか？",
+                  "q3.o3.text": "4 種類：プラットフォームが支払うクドス、現金、店頭での引き換え、デジタル賞品",
+                  "q4.stem": "クドスや賞品があるクイズには、1 人何回挑戦できますか？",
                   "q4.explanation": "報酬のあるクイズは 1 人 1 回だけで、答え終わると結果が決まります。始める前に資料とルールをよく見ておきましょう。プラットフォーム公式の学習クイズは報酬がなく、不合格ならもう一度挑戦できます。",
                   "q4.o1.text": "1 回",
                   "q4.o2.text": "3 回",
@@ -712,13 +712,13 @@
             "materials": [],
             "questions": [
               {
-                "stem": "知识问答页上的两个标签是什么？",
+                "stem": "知识问答页面上依次有什么？",
                 "image": null,
                 "points": 1,
                 "selection": null,
                 "options": [
                   {
-                    "text": "资料和规则",
+                    "text": "发起方、介绍、资料、合格可得、分数档与规则",
                     "image": null,
                     "correct": true
                   },
@@ -728,12 +728,12 @@
                     "correct": false
                   },
                   {
-                    "text": "视频和商店",
+                    "text": "只有视频和商店",
                     "image": null,
                     "correct": false
                   }
                 ],
-                "explanation": "「资料」是发起方提供的资料、商品和主页；「规则」是题数、合格线、时限、截止时间和奖励。"
+                "explanation": "知识问答页面是一整页，往下依次是发起方、介绍、视频与资料、「答题合格可得」、分数档与怎么领、规则。"
               },
               {
                 "stem": "题数、合格线、时限和截止时间写在哪里？",
@@ -742,12 +742,12 @@
                 "selection": null,
                 "options": [
                   {
-                    "text": "资料标签",
+                    "text": "资料里",
                     "image": null,
                     "correct": false
                   },
                   {
-                    "text": "规则标签",
+                    "text": "知识问答页面的规则一段",
                     "image": null,
                     "correct": true
                   },
@@ -757,21 +757,21 @@
                     "correct": false
                   }
                 ],
-                "explanation": "开始之前看「规则」：合格线和时限决定你要答对多少、有多少时间。"
+                "explanation": "开始之前看页面上的规则：合格线和时限决定你要答对多少、有多少时间。"
               },
               {
-                "stem": "「开始答题」按钮在哪里？",
+                "stem": "「开始挑战」按钮在哪里？",
                 "image": null,
                 "points": 1,
                 "selection": null,
                 "options": [
                   {
-                    "text": "固定在屏幕下方，换哪个标签都在",
+                    "text": "固定在屏幕下方，滚到哪里都在",
                     "image": null,
                     "correct": true
                   },
                   {
-                    "text": "只在资料标签的最后",
+                    "text": "只在页面的最后",
                     "image": null,
                     "correct": false
                   }
@@ -843,7 +843,7 @@
                     "correct": false
                   }
                 ],
-                "explanation": "每个知识问答的合格线写在「规则」里；合格后才有奖励，答完后可以看每题的解析。"
+                "explanation": "每个知识问答的合格线写在页面的规则里；合格后才有奖励，答完后可以看每题的解析。"
               }
             ],
             "files": {},
@@ -852,20 +852,20 @@
                 "texts": {
                   "title": "クイズの答え方",
                   "intro": "クイズのページに何があるか、どこから始めるか、途中でやめたらどうするか。",
-                  "q1.stem": "クイズのページにある 2 つのタブは？",
-                  "q1.explanation": "「資料」は主催者の資料・商品・ページ、「ルール」は問題数・合格点・制限時間・締め切りと報酬です。",
-                  "q1.o1.text": "資料とルール",
+                  "q1.stem": "クイズのページには上から何がありますか？",
+                  "q1.explanation": "クイズのページは 1 ページで、上から主催者、紹介、動画と資料、「合格でもらえるもの」、点数ごとの報酬と受け取り方、ルールが並びます。",
+                  "q1.o1.text": "主催者、紹介、資料、合格でもらえるもの、点数ごとの報酬とルール",
                   "q1.o2.text": "ランキングとコメント",
-                  "q1.o3.text": "動画とショップ",
+                  "q1.o3.text": "動画とショップだけ",
                   "q2.stem": "問題数・合格点・制限時間・締め切りはどこに書いてありますか？",
-                  "q2.explanation": "始める前に「ルール」を見ましょう。合格点と制限時間で、何問正解すればよいか、時間がどれだけあるかがわかります。",
-                  "q2.o1.text": "資料タブ",
-                  "q2.o2.text": "ルールタブ",
+                  "q2.explanation": "始める前にページのルールを見ましょう。合格点と制限時間で、何問正解すればよいか、時間がどれだけあるかがわかります。",
+                  "q2.o1.text": "資料の中",
+                  "q2.o2.text": "クイズのページのルールの段",
                   "q2.o3.text": "どこにも書いていない",
-                  "q3.stem": "「クイズを始める」ボタンはどこにありますか？",
+                  "q3.stem": "「挑戦を始める」ボタンはどこにありますか？",
                   "q3.explanation": "ボタンは常に画面の下（スマートフォンでは下のメニューの上）にあり、内容を隠しません。",
-                  "q3.o1.text": "画面の下に固定され、どのタブでも表示される",
-                  "q3.o2.text": "資料タブの一番下だけ",
+                  "q3.o1.text": "画面の下に固定され、どこまでスクロールしても表示される",
+                  "q3.o2.text": "ページのいちばん最後だけ",
                   "q4.stem": "動画を最後まで見ないとクイズを始められませんか？",
                   "q4.explanation": "動画を見終わらなくても始められますが、動画や資料に答えのヒントがあることが多いです。",
                   "q4.o1.text": "はい、最後まで見る必要がある",
@@ -876,7 +876,7 @@
                   "q5.o2.text": "ホームから探し直すしかない",
                   "q5.o3.text": "途中でやめたらもう答えられない",
                   "q6.stem": "どうなれば合格ですか？",
-                  "q6.explanation": "合格点はクイズごとに「ルール」に書いてあります。報酬は合格したときにもらえます。答え終わると各問題の解説が見られます。",
+                  "q6.explanation": "合格点はクイズごとにページのルールに書いてあります。報酬は合格したときにもらえます。答え終わると各問題の解説が見られます。",
                   "q6.o1.text": "得点がルールに書かれた合格点に達したとき",
                   "q6.o2.text": "答え終われば合格",
                   "q6.o3.text": "全問正解したときだけ"
@@ -884,20 +884,20 @@
                 "hashes": {
                   "title": "7160707307625fe4",
                   "intro": "16930668df8fc7bb",
-                  "q1.stem": "7951afba7787a709",
-                  "q1.explanation": "72f0efaa1a750476",
-                  "q1.o1.text": "feddd7a9525cf471",
+                  "q1.stem": "027f2ed4a0041fd3",
+                  "q1.explanation": "5bd7d79d9125bae2",
+                  "q1.o1.text": "2a1b06eb62de67d2",
                   "q1.o2.text": "58a20f7ad382edf3",
-                  "q1.o3.text": "dabd9a20725c5fbc",
+                  "q1.o3.text": "a7c4d6f6a8a706df",
                   "q2.stem": "8c061dd0411c2d9d",
-                  "q2.explanation": "0c4435874cfbf1bb",
-                  "q2.o1.text": "6b4a2f24af8a13b0",
-                  "q2.o2.text": "8b7c1a28069bdd3a",
+                  "q2.explanation": "72b2537e605f53ad",
+                  "q2.o1.text": "12087acdaf519e4f",
+                  "q2.o2.text": "bd79ff75f707a8e8",
                   "q2.o3.text": "975e13de48916390",
-                  "q3.stem": "774b07b410db1060",
+                  "q3.stem": "9581507de178f205",
                   "q3.explanation": "3d158d9445630020",
-                  "q3.o1.text": "16da68f388636aab",
-                  "q3.o2.text": "8128ffb52e4f5212",
+                  "q3.o1.text": "6d62063cbc06c978",
+                  "q3.o2.text": "ac80bbd01abde7c8",
                   "q4.stem": "6085a714f27f899a",
                   "q4.explanation": "5f633db4cca2c859",
                   "q4.o1.text": "11e858357013aa1a",
@@ -908,7 +908,7 @@
                   "q5.o2.text": "e2fffc56a786cb9c",
                   "q5.o3.text": "a61e959f6db3b4b7",
                   "q6.stem": "f9d918224ecba378",
-                  "q6.explanation": "7c41749cbd003de5",
+                  "q6.explanation": "b8141d0a494192ca",
                   "q6.o1.text": "6f8024f8a0d31442",
                   "q6.o2.text": "f6676e28500ebcdf",
                   "q6.o3.text": "fc73675c7c820b20"
@@ -918,31 +918,31 @@
                 "texts": {
                   "title": "How to answer a quiz",
                   "intro": "What is on a quiz page, where to start, and what to do if you stop halfway.",
-                  "q1.stem": "What are the two tabs on a quiz page?",
-                  "q1.explanation": "\"Materials\" holds the Sponsor's materials, products and page; \"Rules\" the number of questions, pass mark, time limit, deadline and reward.",
-                  "q1.o1.text": "Materials and Rules",
+                  "q1.stem": "What is on a quiz page, from the top?",
+                  "q1.explanation": "A quiz page is one page: from the top, the Sponsor, the introduction, videos and materials, what passing gives, the score tiers and how to collect, and the rules.",
+                  "q1.o1.text": "The Sponsor, the introduction, materials, what passing gives, score tiers and rules",
                   "q1.o2.text": "Ranking and Comments",
-                  "q1.o3.text": "Videos and Shop",
+                  "q1.o3.text": "Only videos and a shop",
                   "q2.stem": "Where are the number of questions, pass mark, time limit and deadline?",
-                  "q2.explanation": "Check \"Rules\" before you start: the pass mark and time limit tell you how many you must get right and how long you have.",
-                  "q2.o1.text": "The Materials tab",
-                  "q2.o2.text": "The Rules tab",
+                  "q2.explanation": "Check the rules on the page before you start: the pass mark and time limit tell you how many you must get right and how long you have.",
+                  "q2.o1.text": "In the materials",
+                  "q2.o2.text": "In the rules on the quiz page",
                   "q2.o3.text": "Nowhere",
-                  "q3.stem": "Where is the \"Start the quiz\" button?",
+                  "q3.stem": "Where is the \"Start the challenge\" button?",
                   "q3.explanation": "The button stays at the bottom of the screen (above the bottom menu on a phone) and never covers the content.",
-                  "q3.o1.text": "Fixed at the bottom of the screen, on every tab",
-                  "q3.o2.text": "Only at the end of the Materials tab",
+                  "q3.o1.text": "Fixed at the bottom of the screen, wherever you scroll",
+                  "q3.o2.text": "Only at the very end of the page",
                   "q4.stem": "Must you watch the whole video before you can start?",
                   "q4.explanation": "You need not finish the video to start, but the video and materials usually hold the clues to the answers.",
                   "q4.o1.text": "Yes, all of it",
                   "q4.o2.text": "No, you can start right away",
                   "q5.stem": "Where do you go on with a quiz you have not finished?",
-                  "q5.explanation": "\"Answered\" has three tabs, All, To collect and Not finished; within the time limit you can go on from \"Not finished\".",
-                  "q5.o1.text": "The \"Not finished\" tab of \"Answered\"",
+                  "q5.explanation": "\"Answered\" has three tabs, All, To collect and Unfinished; within the time limit you can go on from \"Unfinished\".",
+                  "q5.o1.text": "The \"Unfinished\" tab of \"Answered\"",
                   "q5.o2.text": "Only by finding it on Home again",
                   "q5.o3.text": "You cannot go on with it",
                   "q6.stem": "When have you passed?",
-                  "q6.explanation": "Each quiz's pass mark is in its \"Rules\"; the reward comes when you pass, and after you finish you can read each question's explanation.",
+                  "q6.explanation": "Each quiz's pass mark is in the rules on its page; the reward comes when you pass, and after you finish you can read each question's explanation.",
                   "q6.o1.text": "When your score reaches the pass mark in the rules",
                   "q6.o2.text": "As soon as you finish",
                   "q6.o3.text": "Only with every answer right"
@@ -950,20 +950,20 @@
                 "hashes": {
                   "title": "7160707307625fe4",
                   "intro": "16930668df8fc7bb",
-                  "q1.stem": "7951afba7787a709",
-                  "q1.explanation": "72f0efaa1a750476",
-                  "q1.o1.text": "feddd7a9525cf471",
+                  "q1.stem": "027f2ed4a0041fd3",
+                  "q1.explanation": "5bd7d79d9125bae2",
+                  "q1.o1.text": "2a1b06eb62de67d2",
                   "q1.o2.text": "58a20f7ad382edf3",
-                  "q1.o3.text": "dabd9a20725c5fbc",
+                  "q1.o3.text": "a7c4d6f6a8a706df",
                   "q2.stem": "8c061dd0411c2d9d",
-                  "q2.explanation": "0c4435874cfbf1bb",
-                  "q2.o1.text": "6b4a2f24af8a13b0",
-                  "q2.o2.text": "8b7c1a28069bdd3a",
+                  "q2.explanation": "72b2537e605f53ad",
+                  "q2.o1.text": "12087acdaf519e4f",
+                  "q2.o2.text": "bd79ff75f707a8e8",
                   "q2.o3.text": "975e13de48916390",
-                  "q3.stem": "774b07b410db1060",
+                  "q3.stem": "9581507de178f205",
                   "q3.explanation": "3d158d9445630020",
-                  "q3.o1.text": "16da68f388636aab",
-                  "q3.o2.text": "8128ffb52e4f5212",
+                  "q3.o1.text": "6d62063cbc06c978",
+                  "q3.o2.text": "ac80bbd01abde7c8",
                   "q4.stem": "6085a714f27f899a",
                   "q4.explanation": "5f633db4cca2c859",
                   "q4.o1.text": "11e858357013aa1a",
@@ -974,7 +974,7 @@
                   "q5.o2.text": "e2fffc56a786cb9c",
                   "q5.o3.text": "a61e959f6db3b4b7",
                   "q6.stem": "f9d918224ecba378",
-                  "q6.explanation": "7c41749cbd003de5",
+                  "q6.explanation": "b8141d0a494192ca",
                   "q6.o1.text": "6f8024f8a0d31442",
                   "q6.o2.text": "f6676e28500ebcdf",
                   "q6.o3.text": "fc73675c7c820b20"
@@ -1147,16 +1147,16 @@
                   "title": "クドスと報酬",
                   "intro": "クドスとは何か、報酬はどう決まるか、報酬がもらえないのはどんなときか。",
                   "q1.stem": "報酬に書かれた「N クドス相当」とは？",
-                  "q1.explanation": "景品が何であってもクドスの数が書かれ、マイページの「クドス」はそれを集計したものです。",
+                  "q1.explanation": "賞品が何であってもクドスの数が書かれ、マイページの「クドス」はそれを集計したものです。",
                   "q1.o1.text": "報酬の価値をクドスに換算したもので、比べたり集計したりするため",
                   "q1.o2.text": "受け取るには先に N クドス払う",
-                  "q2.stem": "現金・店頭での引き換え・デジタル景品は誰から受け取りますか？",
+                  "q2.stem": "現金・店頭での引き換え・デジタル賞品は誰から受け取りますか？",
                   "q2.explanation": "この 3 種類の報酬は主催者から直接受け取るもので、そのクドスは集計のためだけです。",
                   "q2.o1.text": "主催者から直接受け取る",
                   "q2.o2.text": "プラットフォームが先に財布に入れ、自分で引き出す",
                   "q2.o3.text": "先にクドスと引き換えないと受け取れない",
                   "q3.stem": "どの方法で得たクドスを引き出せますか？",
-                  "q3.explanation": "現金・店頭での引き換え・デジタル景品は主催者から直接受け取るもので、クドスは集計のためだけです。プラットフォームが支払ったクドスだけが財布に入り、引き出せます。",
+                  "q3.explanation": "現金・店頭での引き換え・デジタル賞品は主催者から直接受け取るもので、クドスは集計のためだけです。プラットフォームが支払ったクドスだけが財布に入り、引き出せます。",
                   "q3.o1.text": "すべての方法で得たもの",
                   "q3.o2.text": "プラットフォームが支払ったクドスだけ",
                   "q3.o3.text": "店頭での引き換えで得たものだけ",
@@ -1170,7 +1170,7 @@
                   "q5.o1.text": "それでも報酬がある",
                   "q5.o2.text": "報酬はない。サーバーが提出を受け付けた順で判断する",
                   "q6.stem": "複数のアカウントや答えの共有で回答すると？",
-                  "q6.explanation": "景品付きキャンペーンのルール第 7 条により、不正な回答は資格の取り消しと報酬・景品の取り消しになります。",
+                  "q6.explanation": "懸賞キャンペーンの規約第 7 条により、不正な回答は資格の取り消しと報酬・賞品の取り消しになります。",
                   "q6.o1.text": "影響はない",
                   "q6.o2.text": "資格を取り消され、報酬も取り消されることがある"
                 },
@@ -1429,9 +1429,9 @@
             "translations": {
               "ja": {
                 "texts": {
-                  "title": "安心して景品を受け取る",
-                  "intro": "店頭の景品、デジタル景品、現金の報酬を安心して受け取る方法。",
-                  "q1.stem": "お店で景品を受け取るとき、スタッフに何を見せますか？",
+                  "title": "安心して賞品を受け取る",
+                  "intro": "店頭の賞品、デジタル賞品、現金の報酬を安心して受け取る方法。",
+                  "q1.stem": "お店で賞品を受け取るとき、スタッフに何を見せますか？",
                   "q1.explanation": "右下の「スキャン」から「引き換えパスを表示」を押します。パスワードは誰にも教えないでください。",
                   "q1.o1.text": "引き換えパス：QR コードと 6 桁の数字",
                   "q1.o2.text": "ログインのパスワード",
@@ -1445,11 +1445,11 @@
                   "q3.explanation": "引き換えパスの表示にカメラは不要で、先に何かを読み取る必要もありません。スタッフが読み取るか数字を入力します。",
                   "q3.o1.text": "必要。先にお店のコードを読み取る",
                   "q3.o2.text": "不要。そのまま表示してスタッフに読み取ってもらう",
-                  "q4.stem": "まだ受け取っていない景品はどこで見られますか？",
-                  "q4.explanation": "受け取り待ちには店頭の景品、主催者が現金で支払う景品、デジタル景品が並びます。期限を過ぎると受け取れなくなることがあります。",
+                  "q4.stem": "まだ受け取っていない賞品はどこで見られますか？",
+                  "q4.explanation": "受け取り待ちには店頭の賞品、主催者が現金で支払う賞品、デジタル賞品が並びます。期限を過ぎると受け取れなくなることがあります。",
                   "q4.o1.text": "「回答済み」の「受け取り待ち」タブ",
                   "q4.o2.text": "主催者のページ",
-                  "q5.stem": "デジタル景品のコードはどう開きますか？",
+                  "q5.stem": "デジタル賞品のコードはどう開きますか？",
                   "q5.explanation": "コードは暗号化して保存され、あなたが開いたときだけ表示されます。開いたあとは「使えた」と確認するか、問題を報告できます。",
                   "q5.o1.text": "本人が「賞品を表示」を押したときだけ開く",
                   "q5.o2.text": "マイページに公開される",
@@ -1713,7 +1713,7 @@
                   "title": "アカウントとプライバシー",
                   "intro": "1 人 1 アカウント、主催者に見える情報、共有の停止とアカウントの削除。",
                   "q1.stem": "1 人いくつのアカウントで参加できますか？",
-                  "q1.explanation": "景品付きキャンペーンのルール第 3 条：参加できるアカウントは 1 人 1 つです。",
+                  "q1.explanation": "懸賞キャンペーンの規約第 3 条：参加できるアカウントは 1 人 1 つです。",
                   "q1.o1.text": "1 つ",
                   "q1.o2.text": "2 つ",
                   "q1.o3.text": "制限なし",
@@ -1721,8 +1721,8 @@
                   "q2.explanation": "プライバシーポリシーのとおり、ほかの会社のアカウントでログインしてもパスワードなどは受け取りません。",
                   "q2.o1.text": "受け取る",
                   "q2.o2.text": "受け取らない。識別子・メールアドレス・表示名だけ",
-                  "q3.stem": "景品を届けるため、主催者に見える情報は？",
-                  "q3.explanation": "景品付きキャンペーンのルール第 9 条：報酬を届けるのに必要な範囲でだけ主催者に提供します。",
+                  "q3.stem": "賞品を届けるため、主催者に見える情報は？",
+                  "q3.explanation": "懸賞キャンペーンの規約第 9 条：報酬を届けるのに必要な範囲でだけ主催者に提供します。",
                   "q3.o1.text": "必要な範囲だけ。表示名や受け取りの状況など",
                   "q3.o2.text": "あなたの個人情報すべて",
                   "q4.stem": "ある証明書を確認リンクで見られたくないときは？",
@@ -1992,9 +1992,9 @@
               "ja": {
                 "texts": {
                   "title": "規約を知る",
-                  "intro": "景品付きキャンペーンのルールの要点：主催は誰か、誰が参加できるか、困ったときの連絡先。",
-                  "q1.stem": "景品付きクイズの主催者は誰ですか？",
-                  "q1.explanation": "報酬と景品の内容と提供の責任は主催者にあります。プラットフォームは開催の場を提供します。",
+                  "intro": "懸賞キャンペーンの規約の要点：主催は誰か、誰が参加できるか、困ったときの連絡先。",
+                  "q1.stem": "賞品付きクイズの主催者は誰ですか？",
+                  "q1.explanation": "報酬と賞品の内容と提供の責任は主催者にあります。プラットフォームは開催の場を提供します。",
                   "q1.o1.text": "ページに表示されている主催者",
                   "q1.o2.text": "Apple または Google",
                   "q1.o3.text": "回答する学者",
@@ -2007,12 +2007,12 @@
                   "q3.o1.text": "クイズのページ",
                   "q3.o2.text": "どちらも無効",
                   "q4.stem": "未成年でも参加できますか？",
-                  "q4.explanation": "景品付きキャンペーンのルール第 3 条：未成年の方は保護者の同意を得て参加してください。",
+                  "q4.explanation": "懸賞キャンペーンの規約第 3 条：未成年の方は保護者の同意を得て参加してください。",
                   "q4.o1.text": "保護者の同意を得れば参加できる",
                   "q4.o2.text": "まったくできない",
                   "q4.o3.text": "同意は何もいらない",
                   "q5.stem": "報酬に税金がかかるとき、申告するのは誰ですか？",
-                  "q5.explanation": "景品付きキャンペーンのルール第 10 条：税金は学者が自分で申告し納めます。",
+                  "q5.explanation": "懸賞キャンペーンの規約第 10 条：税金は学者が自分で申告し納めます。",
                   "q5.o1.text": "学者自身",
                   "q5.o2.text": "プラットフォームが代わりに納める",
                   "q6.stem": "クイズの内容に問題を見つけたら、どう知らせますか？",
@@ -2552,7 +2552,7 @@
               "ja": {
                 "texts": {
                   "title": "主催者になるには",
-                  "intro": "動画を見てこの問題に答えると、主催者に申し込めます。クイズを作り、公開し、学者に景品を届けます。",
+                  "intro": "動画を見てこの問題に答えると、主催者に申し込めます。クイズを作り、公開し、学者に賞品を届けます。",
                   "q1.stem": "主催者は何ができますか？",
                   "q1.explanation": "これらはすべて主催者ページで行います。",
                   "q1.o1.text": "クイズを作る、公開する、報酬を決める、スキルマップを作る、統計を見る",
@@ -2575,9 +2575,9 @@
                   "q5.explanation": "学者のブロックはいくら払っても越えられません。",
                   "q5.o1.text": "できる",
                   "q5.o2.text": "できない。ブロックは必ず効く",
-                  "q6.stem": "景品を設定したら、主催者は何を守らなければなりませんか？",
-                  "q6.explanation": "公開は内容の審査を受け、景品は公開に書いたとおりに渡さなければなりません。",
-                  "q6.o1.text": "公開に書いたとおりに景品を渡す",
+                  "q6.stem": "賞品を設定したら、主催者は何を守らなければなりませんか？",
+                  "q6.explanation": "公開は内容の審査を受け、賞品は公開に書いたとおりに渡さなければなりません。",
+                  "q6.o1.text": "公開に書いたとおりに賞品を渡す",
                   "q6.o2.text": "いつでも別のものに替えてよい"
                 },
                 "hashes": {
@@ -2914,7 +2914,7 @@
         ],
         "translations": {
           "ja": {
-            "name": "安心して景品を受け取る"
+            "name": "安心して賞品を受け取る"
           },
           "en": {
             "name": "Collecting prizes safely"

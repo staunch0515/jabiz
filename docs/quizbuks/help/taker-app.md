@@ -31,34 +31,34 @@
 
 退出登录在侧边菜单（点左上的头像）和"设置"的最下方。外观在"设置 → App 设置 → 外观"，可以选浅色、深色或跟随系统。"扫一扫"是右下的圆形按钮，"我的推荐"在侧边菜单和"我的主页"的"推荐"标签。你保存的书签、旧邮件里的链接都照常可用。
 
-### 中文 · 知识问答页上有什么？"资料"和"规则"各是什么？"开始答题"在哪里？
+### 中文 · 知识问答页上有什么？"资料"和"规则"各是什么？"开始挑战"在哪里？
 
-打开一个知识问答，最上面是发起方和他们的标语（点这一行去发起方的主页），下面是知识问答的名称和介绍、视频或封面，然后一行写着发布了多久、多少人已答和截止日期，再下面一行是奖励、题数、时限和合格线。再往下是两个标签：**资料**（发起方提供的资料、商品和发起方的主页）、**规则**（题数、合格线、时限、参加费、截止时间；其下是**奖励**：奖励怎么发、各分数档能得多少、推荐奖励；最后是比赛规则）。举报与屏蔽在发起方那一行的"···"菜单里。"开始答题"始终固定在屏幕下方（手机上在底部菜单之上），换哪个标签都在，不会盖住内容。分享给别人的链接照旧；想直接给别人看规则与奖励，把地址末尾加上 `?tab=rules` 即可（以前的 `?tab=reward` 也照样打开这里）。
+打开一个知识问答，最上面是发起方和他们的标语（点这一行去发起方的主页），下面是知识问答的名称和介绍、视频或封面，然后一行写着发布了多久、多少人已答和截止日期，再下面一行是奖励、题数、时限和合格线。再往下是两个标签：**资料**（发起方提供的资料、商品和发起方的主页）、**规则**（题数、合格线、时限、参加费、截止时间；其下是**奖励**：奖励怎么发、各分数档能得多少、推荐奖励；最后是比赛规则）。举报与屏蔽在发起方那一行的"···"菜单里。"开始挑战"始终固定在屏幕下方（手机上在底部菜单之上），换哪个标签都在，不会盖住内容。分享给别人的链接照旧；想直接给别人看规则与奖励，把地址末尾加上 `?tab=rules` 即可（以前的 `?tab=reward` 也照样打开这里）。
 
 ### 日本語 · 下の 4 つのアイコン、右下の丸いボタン、左上のアイコンは、それぞれ何をするところ？
 
 - **ホーム**：今すぐ答えられるクイズです。右上で絞り込みができます。
 - **検索**：名前、主催者、トピックでクイズと主催者を検索します。
-- **回答済み**：3 つのタブがあります。「すべて」は答えたクイズとその結果です（完了したものだけも表示でき、右上の虫めがねで名前を検索できます）。受け取りや確認が必要な景品は、その行の下の枠に表示されます。「受け取り待ち」には、まだ受け取っていない景品や確認が必要な景品が並びます。数字があるときは、景品があなたを待っています。「未完了」は答え終わっていないクイズで、続きから答えられます。
+- **回答済み**：3 つのタブがあります。「すべて」は答えたクイズとその結果です（完了したものだけも表示でき、右上の虫めがねで名前を検索できます）。受け取りや確認が必要な賞品は、その行の下の枠に表示されます。「受け取り待ち」には、まだ受け取っていない賞品や確認が必要な賞品が並びます。数字があるときは、賞品があなたを待っています。「未完了」は答え終わっていないクイズで、続きから答えられます。
 - **お知らせ**：3 つのタブがあります。「すべて」は受信箱、「報酬」は報酬のお知らせだけ、「会話」は主催者との会話です。未読があると数字が出ます。右上の 3 つのボタンは、すべて既読にする、絞り込み（文字、種類、未読のみ、日付）、お知らせの設定（プロモーションを表示するかどうかと、メール通知の設定）です。
-- 右下の丸いボタンは**スキャン**：主催者のお店のコードを読み取ります。お店で景品を受け取るときは「引き換えパスを表示」を押してスタッフに見せます。
-- 左上の**アイコン**でサイドメニューが開きます：**マイページ**（名前、住んでいる場所、参加した年月、クドス・受け取り待ちの景品・証明書の 3 つの数字と、回答済み・クドス・証明書・知識マップ・紹介の 5 つのタブ）、クドス、景品、証明書、知識マップ、友だちを紹介、**設定**（アカウントの各項目。上で検索できます）。その下に主催者アカウント（主催者のとき）、スタッフカウンター（スタッフのとき）、ヘルプ、ログアウトがあります。
+- 右下の丸いボタンは**スキャン**：主催者のお店のコードを読み取ります。お店で賞品を受け取るときは「引き換えパスを表示」を押してスタッフに見せます。
+- 左上の**アイコン**でサイドメニューが開きます：**マイページ**（名前、住んでいる場所、参加した年月、クドス・受け取り待ちの賞品・証明書の 3 つの数字と、回答済み・クドス・証明書・知識マップ・紹介の 5 つのタブ）、クドス、賞品、証明書、知識マップ、友だちを紹介、**設定**（アカウントの各項目。上で検索できます）。その下に主催者アカウント（主催者のとき）、スタッフカウンター（スタッフのとき）、ヘルプ、ログアウトがあります。
 
-### 日本語 · お店で景品を受け取るとき、引き換えパスはどう見せる？
+### 日本語 · お店で賞品を受け取るとき、引き換えパスはどう見せる？
 
-右下の丸いボタン「スキャン」を押します（ホーム・検索・回答済み・お知らせのページにあります）。お店で受け取る景品が 1 つなら、上の「引き換えパスを表示（1）」ボタンを押すだけで引き換えパス（QR コードと 6 桁の数字）が出ます。スタッフに読み取ってもらうか、数字を入力してもらってください。景品が複数あるときは「引き換えパスを表示」タブが開き、景品ごとに引き換えパスが出ます。カメラは使わず、先に何かを読み取る必要もありません。引き換えパスは 1 分間有効で、切れたら「新しいパスを表示」を押します。
+右下の丸いボタン「スキャン」を押します（ホーム・検索・回答済み・お知らせのページにあります）。お店で受け取る賞品が 1 つなら、上の「引き換えパスを表示（1）」ボタンを押すだけで引き換えパス（QR コードと 6 桁の数字）が出ます。スタッフに読み取ってもらうか、数字を入力してもらってください。賞品が複数あるときは「引き換えパスを表示」タブが開き、賞品ごとに引き換えパスが出ます。カメラは使わず、先に何かを読み取る必要もありません。引き換えパスは 1 分間有効で、切れたら「新しいパスを表示」を押します。
 
-### 日本語 · 受け取り待ちの景品はどこで見られる？
+### 日本語 · 受け取り待ちの賞品はどこで見られる？
 
-「回答済み」の「受け取り待ち」タブです。お店で受け取る景品、主催者から現金で支払われる景品、デジタル景品が並びます。行を押すとその回答の結果が開き、受領の確認、デジタル景品を開く、問題の報告ができます。「マイページ」の上の「受け取り待ちの景品」の数字、サイドメニューの数字、下の「回答済み」の数字は同じものです。
+「回答済み」の「受け取り待ち」タブです。お店で受け取る賞品、主催者から現金で支払われる賞品、デジタル賞品が並びます。行を押すとその回答の結果が開き、受領の確認、デジタル賞品を開く、問題の報告ができます。「マイページ」の上の「受け取り待ちの賞品」の数字、サイドメニューの数字、下の「回答済み」の数字は同じものです。
 
 ### 日本語 · ログアウトや、ライト／ダークの切り替えはどこ？ 古いリンクは使える？
 
 ログアウトはサイドメニュー（左上のアイコンを押します）と「設定」の一番下です。外観は「設定 → アプリの設定 → 外観」で、ライト・ダーク・端末に合わせるから選べます。「スキャン」は右下の丸いボタン、「紹介の一覧」はサイドメニューと「マイページ」の「紹介」タブにあります。保存したブックマークや過去のメールのリンクも、そのまま使えます。
 
-### 日本語 · クイズのページには何がある？「資料」と「ルール」は何？「クイズを始める」はどこ？
+### 日本語 · クイズのページには何がある？「資料」と「ルール」は何？「挑戦を始める」はどこ？
 
-クイズを開くと、一番上に主催者とそのスローガン（この行を押すと主催者のページへ）、その下にクイズの名前と紹介、動画または表紙、続いて公開からの時間・回答した人数・締め切りの行、さらに報酬・問題数・制限時間・合格点の行があります。その下は 2 つのタブです。**資料**（主催者の資料・商品・主催者のページ）、**ルール**（問題数・合格点・制限時間・参加費・締め切り。その下に**報酬**：報酬の支払い方、得点ごとの金額、紹介報酬。最後に公式ルール）。通報とブロックは主催者の行の「···」メニューにあります。「クイズを始める」は画面の下に固定され（スマートフォンでは下のメニューの上）、どのタブでも見え、内容を隠しません。共有されたリンクはそのまま使えます。ルールと報酬を直接見せたいときは、アドレスの最後に `?tab=rules` を付けます（以前の `?tab=reward` もここを開きます）。
+クイズを開くと、一番上に主催者とそのスローガン（この行を押すと主催者のページへ）、その下にクイズの名前と紹介、動画または表紙、続いて公開からの時間・回答した人数・締め切りの行、さらに報酬・問題数・制限時間・合格点の行があります。その下は 2 つのタブです。**資料**（主催者の資料・商品・主催者のページ）、**ルール**（問題数・合格点・制限時間・参加費・締め切り。その下に**報酬**：報酬の支払い方、得点ごとの金額、紹介報酬。最後に公式ルール）。通報とブロックは主催者の行の「···」メニューにあります。「挑戦を始める」は画面の下に固定され（スマートフォンでは下のメニューの上）、どのタブでも見え、内容を隠しません。共有されたリンクはそのまま使えます。ルールと報酬を直接見せたいときは、アドレスの最後に `?tab=rules` を付けます（以前の `?tab=reward` もここを開きます）。
 
 ### English · What do the four icons at the bottom, the round button and the picture at the top left do?
 
@@ -81,6 +81,6 @@ In the "To collect" tab of "Answered": prizes to collect at a Sponsor's place, p
 
 Signing out is at the bottom of the side menu (tap your picture at the top left) and of "Settings". The appearance is in "Settings → App settings → Appearance": light, dark or following your system. "Scan" is the round button at the bottom right, and "My referrals" is in the side menu and in the "Referrals" tab of My page. Your bookmarks and the links in old mails still work.
 
-### English · What is on a quiz page? What are "Materials" and "Rules"? Where is "Start the quiz"?
+### English · What is on a quiz page? What are "Materials" and "Rules"? Where is "Start the challenge"?
 
-When you open a quiz, the Sponsor and their slogan are at the top (tap that row for their page), then the quiz's name and introduction, its video or cover, a line with how long ago it went up, how many answered and when it ends, and a row with the reward, the number of questions, the time limit and the pass mark. Below are two tabs: **Materials** (the Sponsor's materials, products and page) and **Rules** (the number of questions, pass mark, time limit, entry fee and deadline; under them the **Reward**: how it is paid, what each score earns and any referral reward; last the official rules). Reporting and blocking are in the "···" menu on the Sponsor's row. "Start the quiz" stays at the bottom of the screen (above the bottom menu on a phone) on every tab and never covers the content. Shared links work as before; to point someone straight to the rules and the reward, add `?tab=rules` to the address (the old `?tab=reward` opens it too).
+When you open a quiz, the Sponsor and their slogan are at the top (tap that row for their page), then the quiz's name and introduction, its video or cover, a line with how long ago it went up, how many answered and when it ends, and a row with the reward, the number of questions, the time limit and the pass mark. Below are two tabs: **Materials** (the Sponsor's materials, products and page) and **Rules** (the number of questions, pass mark, time limit, entry fee and deadline; under them the **Reward**: how it is paid, what each score earns and any referral reward; last the official rules). Reporting and blocking are in the "···" menu on the Sponsor's row. "Start the challenge" stays at the bottom of the screen (above the bottom menu on a phone) on every tab and never covers the content. Shared links work as before; to point someone straight to the rules and the reward, add `?tab=rules` to the address (the old `?tab=reward` opens it too).

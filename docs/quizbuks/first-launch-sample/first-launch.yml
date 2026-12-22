@@ -225,6 +225,14 @@ legalTexts:
       ja: legal/contest-rules.ja.md
       en: legal/contest-rules.en.md
 
+# 帮助中心的问答（FAQ）：首发以系统身份逐条建立并设为"公开中"（学者 App、发起方页面与运营商管理系统的"帮助"）。
+# 每个文件是一个对象（audience：APP、SPONSOR 或 OPERATOR）的问答，按文件与条目的顺序显示；每条都要写中日英三种语言。
+# 不写本段时帮助中心是空的，要内容管理员在平台管理系统的"帮助中心问答"里逐条发布（启动日志会为此警告）。
+help:
+  - help/taker.yml
+  - help/sponsor.yml
+  - help/operator.yml
+
 # 参数：只能写首发可设的键（启动日志列出清单；金额与资金开关不能写）。没有要改的可以整段删去。
 params:
   qb.ai.sponsor.daily-jobs: 5

@@ -75,6 +75,7 @@ public final class QbFirstLaunchChecks {
         sponsorGate(sections, production, problems);
         aiNotice(config, sections, production, problems);
         legalTexts(config, sections, production, problems);
+        QbFirstLaunchHelp.check(config, problems);
         params(sections, config.allowedEmailDomains(), problems);
         problems.addAll(switchParams(sections.params().keySet()));
         problems.addAll(proposalsLeft(sections.params().keySet()));
@@ -463,6 +464,10 @@ public final class QbFirstLaunchChecks {
             warnings.add(new Problem("aiNotice", "aiNoticePlaceholder", null));
         }
         warnings.addAll(legalTextWarnings(config, sections));
+        // Without help the help centres stay empty until the content administrators publish entries.
+        if (config.document().get("help") == null) {
+            warnings.add(new Problem("help", "helpMissing", null));
+        }
         return warnings;
     }
 

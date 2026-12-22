@@ -45,6 +45,9 @@ import java.util.UUID;
  *       requester, 2026-12-16: the AI is on after a reset) and the configured {@code legalTexts} (2026-12-23: a reset
  *       publishes everything); the next step publishes it with {@code QB_LEGAL_PUBLISH}, as an administrator
  *       would;</li>
+ *   <li>{@value #FAQ}: one of the help centre's questions and answers the configuration's {@code help} files hold,
+ *       saved as published (the requester, 2026-12-15: a reset publishes everything itself;
+ *       {@link QbFirstLaunchHelp});</li>
  *   <li>{@value #APPROVE}: every pending approval request, approved by the platform's
  *       {@code APPROVAL_FIRST_LAUNCH_DECIDE} (which refuses a request the run did not make);</li>
  *   <li>{@value #READY}: whether the graphs, pages and publications made are in effect (the run waits on it);</li>
@@ -55,7 +58,7 @@ import java.util.UUID;
  *   <li>{@value #MEMBER}: in the waiting phase, once a configured member's own roles are applied, they join the
  *       operator their lead leads (plan section 5.2; the platform's account-ready hook, run as the system).</li>
  * </ul>
- * None is open to a request: the first three, {@value #GATE}, {@value #LEGAL} and {@value #SPONSOR} are
+ * None is open to a request: the first three, {@value #GATE}, {@value #LEGAL}, {@value #FAQ} and {@value #SPONSOR} are
  * {@code internal()}, the other two
  * {@code subProcessOnly()}.
  */
@@ -69,6 +72,7 @@ public final class QbFirstLaunchProcesses {
     public static final String SPONSOR = "QB_FIRST_LAUNCH_SPONSOR";
     public static final String GATE = "QB_FIRST_LAUNCH_GATE";
     public static final String LEGAL = "QB_FIRST_LAUNCH_LEGAL";
+    public static final String FAQ = "QB_FIRST_LAUNCH_FAQ";
 
     /** The legal texts the first launch may publish: every kind (the requester, 2026-12-23). */
     static final Set<String> LEGAL_KINDS = Set.copyOf(com.jabiz.quizbuks.messaging.QbLegal.KINDS);
@@ -85,6 +89,19 @@ public final class QbFirstLaunchProcesses {
      * @param revision its version now: the {@code baseRevision} the publication names
      */
     public record LegalOutput(String docId, long revision) {}
+
+    /**
+     * @param audience its audience ({@code QbLegal.AUDIENCES})
+     * @param category its category ({@code QbLegal.FAQ_CATEGORIES})
+     * @param question the question by language
+     * @param answer   the answer (Markdown) by language
+     * @param seq      its place in the help centre
+     */
+    public record FaqInput(@NotBlank String audience, @NotBlank String category, @NotNull Map<String, String> question,
+        @NotNull Map<String, String> answer, int seq) {}
+
+    /** @param faqId the entry saved */
+    public record FaqOutput(String faqId) {}
 
     /**
      * @param withdraw    the proposal {@code QB_SETUP} made of the parameter
@@ -270,6 +287,29 @@ public final class QbFirstLaunchProcesses {
                     revision++;
                 }
                 ctx.put(LEGAL_WRITTEN, new LegalOutput(String.valueOf(draft.id()), revision));
+            }));
+    }
+
+    static final String FAQ_SAVED = "faqSaved";
+
+    public static ProcessDefinition<FaqInput, FaqOutput, ProcessContext> faq() {
+        return ProcessDefinition.define(FAQ, 1, FaqInput.class, FaqOutput.class, ProcessContext.class, pb -> pb
+            .description("First launch: one of the help centre's questions and answers, saved as published.")
+            .permissions(QbPermissions.SETUP)
+            .internal()
+            .contextFactory(QbFirstLaunchProcesses::start)
+            .outputMapper(ctx -> ctx.get(FAQ_SAVED, FaqOutput.class))
+            .compute("Save it as published", (metadata, ctx) -> {
+                FaqInput input = ctx.get(INPUT, FaqInput.class);
+                Map<String, Object> values = new java.util.LinkedHashMap<>();
+                values.put("audience", input.audience());
+                values.put("category", input.category());
+                values.put("question", input.question());
+                values.put("answer", input.answer());
+                values.put("seq", input.seq());
+                values.put("published", true);
+                ctx.put(FAQ_SAVED, new FaqOutput(String.valueOf(
+                    ctx.changes().insert(com.jabiz.quizbuks.messaging.QbLegal.FAQ, values))));
             }));
     }
 
