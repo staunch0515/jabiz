@@ -81,7 +81,7 @@ for (const appearance of ['light', 'dark'] as const) {
       await expect(page.getByTestId('continue-password')).toBeVisible()
       await expectAccessible(page, at(`app continue, password ${size}`))
       await page.goto('/taker/password-reset')
-      await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
+      await expect(page.getByLabel('E-mail address', { exact: true })).toBeVisible()
       await expectAccessible(page, at(`app password reset ${size}`))
       // A token nobody issued: the page checks it on opening and says at once that it cannot be used (platform D89).
       await page.goto('/taker/auth/verify-email?entry=app&token=not-a-real-token')

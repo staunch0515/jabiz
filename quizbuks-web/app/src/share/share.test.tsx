@@ -247,7 +247,7 @@ describe('the share link before signing in', () => {
       server({ me })
       window.history.replaceState(null, '', `/login?next=${next}`)
       const { unmount } = render(<App />)
-      await userEvent.type(await screen.findByRole('textbox', { name: 'Email' }), 'mei@example.com')
+      await userEvent.type(await screen.findByRole('textbox', { name: 'E-mail address' }), 'mei@example.com')
       await userEvent.type(screen.getByLabelText('Password'), 'secret{Enter}')
       await waitFor(() => expect(window.location.pathname).not.toBe('/login'))
       // A taker without a profile goes to the welcome step first, from the publication with it kept.

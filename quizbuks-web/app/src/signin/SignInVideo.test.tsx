@@ -86,15 +86,12 @@ describe('the configuration', () => {
 })
 
 describe('the row on the sign-in page', () => {
-  it('㉞2: under the form one line, the title alone; the whole row is the button', async () => {
+  it('㉞: under the form, the board\'s words; the whole row is the button', async () => {
     await openSignIn()
     const row = await screen.findByTestId('signin-video-entry')
     expect(row.tagName).toBe('BUTTON')
-    expect(row).toHaveAttribute('data-line')
     expect(within(row).getByTestId('signin-video-title')).toHaveTextContent('看视频：怎么注册和登录')
-    // ㉞2 (v298): the length and the line under the title are the player's, not this step's.
-    expect(within(row).queryByTestId('signin-video-sub')).toBeNull()
-    expect(row).toHaveClass('h-11')
+    expect(within(row).getByTestId('signin-video-sub')).toHaveTextContent('1 分 45 秒 · 也教你把 QuizBuks 放到手机桌面')
     // Under the form and the other ways, in the entry's `below`.
     expect(row.closest('[data-slot="entry-below"]')).not.toBeNull()
     expect(screen.getByTestId('continue-email').compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -110,7 +107,7 @@ describe('the row on the sign-in page', () => {
   it('in Japanese and English its own words; none where the language has no video', async () => {
     await openSignIn('en')
     expect(await screen.findByTestId('signin-video-title')).toHaveTextContent('Watch: how to sign up and sign in')
-    expect(screen.queryByTestId('signin-video-sub')).toBeNull()
+    expect(screen.getByTestId('signin-video-sub')).toHaveTextContent('1 min 45 s · Also how to put QuizBuks on your phone’s home screen')
     await changeLanguage('ja')
     await waitFor(() => expect(screen.queryByTestId('signin-video-entry')).toBeNull())
   })
@@ -162,8 +159,6 @@ describe('the video (㉞h ㉞i)', () => {
     // ㉟: the row under 换一个邮箱.
     const row = await screen.findByTestId('signin-video-entry')
     expect(row.closest('[data-testid="continue-sent-step"]')).not.toBeNull()
-    // ㉟ keeps its two lines (㉞2 changed the first step only).
-    expect(within(row).getByTestId('signin-video-sub')).toHaveTextContent('1 分 45 秒 · 也教你把 QuizBuks 放到手机桌面')
     await userEvent.click(row)
     fireEvent(await screen.findByTestId('video-stage-file'), new Event('ended'))
     const end = await screen.findByTestId('signin-video-end')
