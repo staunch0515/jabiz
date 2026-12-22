@@ -8,7 +8,7 @@
       "kind" : "CONTENT_DONE",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "09127a7196b2f6982e1d98240950ecfe06133e2a9a289eab3fe167790a9a38c4",
+      "configHash" : "a292970bd0b3c5c362e071b3bf1b5c766c42c1838441057382e509eaac7e26c6",
       "eventTime" : "2026-01-31T09:00:00Z",
       "processSeqId" : "#op:3"
     }, {
@@ -17,7 +17,7 @@
       "kind" : "EXPIRED",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "09127a7196b2f6982e1d98240950ecfe06133e2a9a289eab3fe167790a9a38c4",
+      "configHash" : "a292970bd0b3c5c362e071b3bf1b5c766c42c1838441057382e509eaac7e26c6",
       "eventTime" : "2026-02-14T09:01:00Z",
       "processSeqId" : "#op:17"
     } ],
@@ -883,6 +883,127 @@
       "wentOnAt" : "2026-01-31T09:00:00Z",
       "operatorId" : "#uuid:20",
       "endedAt" : null,
+      "version" : 1
+    } ],
+    "QbDistributionPrice" : [ {
+      "priceId" : "#uuid:57",
+      "operatorId" : "#uuid:20",
+      "rate" : "0.0500",
+      "unitFloor" : "5.0000",
+      "unitCeiling" : "50.0000",
+      "minimumDeposit" : "3000",
+      "reason" : "首发：上线价目",
+      "updatedAt" : "2026-01-31T09:00:00Z",
+      "updatedBy" : "system",
+      "version" : 1
+    } ],
+    "QbAudiencePriceList" : [ {
+      "priceListId" : "#uuid:58",
+      "owner" : "#uuid:20",
+      "minimumFee" : "300",
+      "reason" : "首发：上线价目",
+      "updatedAt" : "2026-01-31T09:00:00Z",
+      "updatedBy" : "system",
+      "version" : 1
+    } ],
+    "QbAudiencePrice" : [ {
+      "priceId" : "#uuid:59",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "city",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:60",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "age",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:61",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "gender",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:62",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "language",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:63",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "occupation",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:64",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "interest",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:65",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "hereAnswered",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:66",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "herePassed",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:67",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "hereAnswers",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:68",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "hereTier",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:69",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "hereAchievement",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:70",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "tenure",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:71",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "passes",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:72",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "platformAchievement",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:73",
+      "priceListId" : "#uuid:58",
+      "ruleKey" : "custom",
+      "dailyPrice" : "30",
+      "version" : 1
+    } ],
+    "QbExposurePrice" : [ {
+      "priceId" : "#uuid:74",
+      "operatorId" : "#uuid:20",
+      "unit" : "3.0000",
+      "reason" : "首发：上线价目",
+      "updatedAt" : "2026-01-31T09:00:00Z",
+      "updatedBy" : "system",
       "version" : 1
     } ]
   }

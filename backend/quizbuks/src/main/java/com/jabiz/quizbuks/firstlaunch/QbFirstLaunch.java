@@ -8,6 +8,10 @@ import com.jabiz.firstlaunch.FirstLaunchResults;
 import com.jabiz.firstlaunch.FirstLaunchStep;
 import com.jabiz.i18n.MessageCatalog;
 import com.jabiz.quizbuks.achievement.AchievementProcesses;
+import com.jabiz.quizbuks.audience.AudienceCriteria;
+import com.jabiz.quizbuks.audience.AudiencePricingProcesses;
+import com.jabiz.quizbuks.fee.DistributionPrices;
+import com.jabiz.quizbuks.fee.ExposurePrices;
 import com.jabiz.quizbuks.messaging.LegalProcesses;
 import com.jabiz.quizbuks.messaging.QbLegal;
 import com.jabiz.quizbuks.operator.OperatorProcesses;
@@ -306,6 +310,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                     .describedAs("Gate " + GATE_PARAMS.get(gate) + " = the platform map's node " + node.key())));
             }
         }
+        // The launch's prices last: a price applies to what is submitted after it, so the run's own publications
+        // (the official ones, free of charge) are not charged and the run moves no money (section 4).
+        sections.operators().forEach(operator -> priceSteps(operator, steps));
         // Last: once the terms and the privacy policy are in effect, the run's Sponsors could not submit before
         // accepting them, and accepting is the person's own act; each accepts at their first sign-in.
         legalTextSteps(config, sections, steps);
@@ -467,6 +474,52 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         Map<String, Object> result(FirstLaunchResults results, String importStep) {
             return results.output(stepKey(importStep), PackageImportProcesses.StepOutput.class).result();
         }
+    }
+
+    /** Why the first launch sets an operator's prices (the audit keeps it). */
+    static final String PRICE_REASON = "首发：上线价目";
+
+    /**
+     * The operator's price lists at launch (the requester, 2026-12-23), each by the headquarters' own process run as
+     * the system, as finance would save it (its range checks apply: the parameters are published before), after the
+     * run's publications are live (prices apply to what is submitted afterwards, so they cost nothing): the
+     * distribution price, the audience price list (every kind of rule at the written daily price; which are open and
+     * which are charged for stay as {@code QB_SETUP} has them) and the exposure price.
+     */
+    private static void priceSteps(QbFirstLaunchConfig.Operator operator, List<FirstLaunchStep> steps) {
+        QbFirstLaunchConfig.Prices prices = operator.prices();
+        if (prices == null) {
+            return;
+        }
+        String step = operatorStep(operator);
+        if (prices.distribution() != null) {
+            Map<String, Object> d = prices.distribution();
+            steps.add(FirstLaunchStep.run(step + ":price:distribution", DistributionPrices.SET,
+                results -> new DistributionPrices.PriceInput(operatorId(results, step),
+                    QbFirstLaunchConfig.Prices.decimal(d, "rate"), QbFirstLaunchConfig.Prices.decimal(d, "unitFloor"),
+                    QbFirstLaunchConfig.Prices.decimal(d, "unitCeiling"),
+                    QbFirstLaunchConfig.Prices.decimal(d, "minimumDeposit"), PRICE_REASON))
+                .describedAs("Distribution price of the operator " + operator.name()));
+        }
+        if (prices.audience() != null) {
+            long daily = QbFirstLaunchConfig.Prices.decimal(prices.audience(), "dailyPrice").longValueExact();
+            long minimum = QbFirstLaunchConfig.Prices.decimal(prices.audience(), "minimumFee").longValueExact();
+            steps.add(FirstLaunchStep.run(step + ":price:audience", AudiencePricingProcesses.PRICES_SET,
+                results -> new AudiencePricingProcesses.PricesInput(operatorId(results, step), minimum,
+                    AudienceCriteria.RULE_KEYS.stream()
+                        .map(rule -> new AudiencePricingProcesses.PriceInput(rule, daily)).toList(), PRICE_REASON))
+                .describedAs("Audience price list of the operator " + operator.name()));
+        }
+        if (prices.exposure() != null) {
+            steps.add(FirstLaunchStep.run(step + ":price:exposure", ExposurePrices.SET,
+                results -> new ExposurePrices.PriceInput(operatorId(results, step),
+                    QbFirstLaunchConfig.Prices.decimal(prices.exposure(), "unit"), PRICE_REASON))
+                .describedAs("Exposure price of the operator " + operator.name()));
+        }
+    }
+
+    private static String operatorId(FirstLaunchResults results, String operatorStep) {
+        return results.output(operatorStep, OperatorProcesses.SaveOutput.class).operatorId();
     }
 
     private static String operatorStep(QbFirstLaunchConfig.Operator operator) {
