@@ -6,7 +6,7 @@ import { BRAND } from '../src/brand.mjs'
 import { LANGUAGES, PAGES, contentOf } from '../src/content/index.mjs'
 import { NAV, aiTexts, pagePath, renderPage, renderRedirect } from '../src/templates/page.mjs'
 import { esc } from '../src/templates/ui.mjs'
-import { LEGAL_KINDS, REDIRECTS } from '../src/templates/paths.mjs'
+import { LEGAL_KINDS, PAGE_PATH, REDIRECTS } from '../src/templates/paths.mjs'
 
 /*
  * The business site against the /biz/ prototype (canvas 34afa87b, version 1797605129-c752): the boards' texts, order
@@ -67,9 +67,11 @@ describe('every page', () => {
     }
   })
 
-  it('has the header of B7: seven sections in order, then only the sign-in', () => {
+  it('has the header of B7: eight sections in order (最佳实践 after 发起方, 12-22), then only the sign-in', () => {
     const zh = contentOf('zh')
-    expect(NAV.map((key) => zh.nav[key as keyof typeof zh.nav])).toEqual(['首页', '学者', '发起方', '案例', '体系', '费用', '合作'])
+    expect(NAV.map((key) => zh.nav[key as keyof typeof zh.nav])).toEqual(['首页', '学者', '发起方', '最佳实践', '案例', '体系', '费用', '合作'])
+    expect(NAV.map((key) => contentOf('ja').nav[key as keyof typeof zh.nav])).toEqual(['ホーム', '学者', '主催者', 'ベストプラクティス', '事例', 'スキルと実績', '料金', 'パートナー'])
+    expect(NAV.map((key) => contentOf('en').nav[key as keyof typeof zh.nav])).toEqual(['Home', 'Takers', 'Sponsors', 'Best practices', 'Cases', 'Skills & achievements', 'Pricing', 'Partners'])
     for (const language of LANGUAGES) {
       for (const page of PAGES) {
         const html = render(language, page)
@@ -81,6 +83,12 @@ describe('every page', () => {
         expect(header).not.toContain('#become')
         expect(header.match(/aria-current="page"/g)?.length ?? 0).toBe(NAV.includes(page) ? 2 : 0)
       }
+      // On its own page 最佳实践 is the highlighted section, in the row and in the phone menu alike.
+      const header = render(language, 'practices').split('</header>')[0]
+      const href = pagePath(language, 'practices', base)
+      expect(header).toContain(`<a class="nv" href="${href}" aria-current="page">`)
+      expect(header).toContain(`<a class="dl" href="${href}" aria-current="page">`)
+      expect(header.match(/aria-current="page"/g)).toHaveLength(2)
     }
   })
 
@@ -101,11 +109,20 @@ describe('every page', () => {
     const html = render('zh', 'home')
     const footer = text(html.slice(html.indexOf('<footer')))
     expect(footer).toContain('把广告做成值得学的知识，支持中文、日文与英文。')
-    expect(footer).toMatch(/产品 学者 发起方 广告形式对比 案例 体系 费用 调查问卷 合作 运营商 联系我们 登录 学者 发起方 法律 学者条款 发起方条款 隐私政策 特定商取引法标示 有奖活动规则 AI 使用说明/)
+    expect(footer).toMatch(/产品 学者 发起方 最佳实践 广告形式对比 案例 体系 费用 调查问卷 合作 运营商 联系我们 登录 学者 发起方 法律 学者条款 发起方条款 隐私政策 特定商取引法标示 有奖活动规则 AI 使用说明/)
     expect(footer).toContain(`© 2026 ${BRAND.names.zh}`)
     const legal = [...html.matchAll(/href="(\/biz\/zh\/legal\/[a-z-]+\/)"/g)].map((m) => m[1])
     expect(legal).toEqual(Object.keys(LEGAL_KINDS).map((slug) => `/biz/zh/legal/${slug}/`))
     expect(html).toContain('href="/biz/zh/sponsors/#surveys"')
+    // 最佳实践 after 发起方 in the 产品 column of every page (12-22).
+    for (const language of LANGUAGES) {
+      for (const page of PAGES) {
+        const foot = render(language, page).split('<footer')[1].split('class="fcol"')[1]
+        const product = foot.slice(0, foot.indexOf('</ul>'))
+        const hrefs = [...product.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
+        expect(hrefs.slice(0, 4), `${language} ${page}`).toEqual(['takers', 'sponsors', 'practices', 'compare'].map((k) => pagePath(language, k, base)))
+      }
+    }
     // The app's own legal pages are where the consoles point: the site never links them.
     expect(html).not.toContain('/taker/legal/')
   })
@@ -219,32 +236,90 @@ describe('the boards', () => {
     expect(html).toMatch(/href="\/sponsor\/become-sponsor" data-signup="sponsor"/)
   })
 
-  it('B2 (12-22): 最佳实践 sits between the skills and data section and 还可以, its 21 items numbered on through five groups', () => {
-    const zh = contentOf('zh').sponsors.practices
+  it('B2p (12-22): /practices/ is its own page: the title as h1, one lead, five h2 groups with items 01–21, the closing line, the default band', () => {
+    const zh = contentOf('zh').practices
     expect(zh.title).toBe('最佳实践')
+    expect(zh.lead).toBe('从发给谁到答完之后，分五组列出 21 条做法。')
     expect(zh.groups.map((g: { title: string }) => g.title)).toEqual(['发给谁', '考什么', '给什么，给多少', '什么时候发', '答完之后'])
     expect(zh.groups.map((g: { items: unknown[] }) => g.items.length)).toEqual([5, 5, 6, 2, 3])
     expect(zh.groups[0].items[0][0]).toBe('地区：店在哪里，就发到哪里')
     expect(zh.groups[4].items[2][0]).toBe('把成就变成身份')
+    expect(contentOf('ja').practices.lead).toBe('誰に届けるかから答え終えたあとまで、5つのグループに分けて21の方法をまとめました。')
+    expect(contentOf('en').practices.lead).toBe('21 practices in five groups, from who it reaches to what happens after they answer.')
+    // The keys moved: nothing is left under sponsors.
+    for (const language of LANGUAGES) expect(contentOf(language).sponsors).not.toHaveProperty('practices')
+    expect(PAGE_PATH.practices).toBe('practices/')
+    expect(PAGES.indexOf('practices')).toBe(PAGES.indexOf('sponsors') + 1)
     for (const language of LANGUAGES) {
-      const p = contentOf(language).sponsors.practices
+      const c = contentOf(language)
+      const p = c.practices
+      expect(c.meta.practices).toEqual({ title: `${p.title} · ${BRAND.names[language as keyof typeof BRAND.names]}`, description: p.lead })
       // The brand is filled in; the closing line promises understanding, never a sale.
       expect(p.close.startsWith(BRAND.names[language as keyof typeof BRAND.names]), language).toBe(true)
-      const html = render(language, 'sponsors')
-      const at = html.indexOf('id="practices"')
-      expect(at, language).toBeGreaterThan(html.indexOf(contentOf(language).sponsors.more3[2][0]))
-      expect(at, language).toBeLessThan(html.indexOf(esc(contentOf(language).sponsors.also.cards[0][2])))
-      const sec = html.slice(at, html.indexOf('</section>', at))
-      expect(sec.match(/class="pr-gh"/g), language).toHaveLength(5)
-      expect([...sec.matchAll(/class="pr-num">(\d\d)</g)].map((m) => m[1])).toEqual(Array.from({ length: 21 }, (_, k) => String(k + 1).padStart(2, '0')))
-      expect(sec.match(/class="pr-close"/g), language).toHaveLength(1)
-      expect(sec.lastIndexOf('pr-close')).toBeGreaterThan(sec.lastIndexOf('pr-item'))
+      const html = render(language, 'practices')
+      expect(html).toContain(`<title>${esc(c.meta.practices.title)}</title>`)
+      expect(html).toContain(`<meta name="description" content="${esc(p.lead)}" />`)
+      const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'))
+      expect(text(main.match(/<h1[^>]*>[\s\S]*?<\/h1>/)![0]).trim(), language).toBe(p.title)
+      // (ja: the site-wide line on 主催者 and クドス under the first screen's lead.)
+      expect(text(main.slice(0, main.indexOf('</section>'))).trim(), language).toBe(text([p.title, p.lead, c.terms].filter(Boolean).join(' ')).trim())
+      expect([...main.matchAll(/<h2 class="pr-gh">([\s\S]*?)<\/h2>/g)].map((m) => text(m[1]))).toEqual(p.groups.map((g: { title: string }) => g.title))
+      expect(main.match(/<h2[ >]/g), language).toHaveLength(5)
+      expect([...main.matchAll(/class="pr-num">(\d\d)</g)].map((m) => m[1])).toEqual(Array.from({ length: 21 }, (_, k) => String(k + 1).padStart(2, '0')))
+      expect(main.match(/<h3 class="pr-h">/g), language).toHaveLength(21)
+      expect(main.match(/class="pr-close"/g), language).toHaveLength(1)
+      expect(main.lastIndexOf('pr-close')).toBeGreaterThan(main.lastIndexOf('pr-item'))
+      expect(text(main)).toContain(p.close)
       // Nothing opens or closes, no index of links, no pictures.
-      expect(sec).not.toMatch(/<details|<a |<img|<svg/)
-      expect(text(sec)).toContain(p.close)
+      expect(main).not.toMatch(/<details|<a |<img|<svg/)
+      // The standard closing block: 成为发起方 is its only main button.
+      const band = html.slice(html.indexOf('data-testid="action-band"'), html.indexOf('</section>', html.indexOf('data-testid="action-band"')))
+      expect(band).toContain(`href="${pagePath(language, 'sponsors', base)}#become"`)
+      expect(text(band)).toContain(`${c.band.become} ${c.band.contact}`)
+      expect(band.match(/class="btn [^"]*"/g)?.filter((cls) => !/btn-s/.test(cls))).toHaveLength(1)
     }
-    expect(text(render('ja', 'sponsors'))).toContain('ベストプラクティス 誰に届けるか 01 地域：店がある場所に届ける')
-    expect(text(render('en', 'sponsors'))).toContain('Best practices Who it goes to 01 Region: send it where your shop is')
+    expect(text(render('ja', 'practices'))).toContain(`ベストプラクティス 誰に届けるかから答え終えたあとまで、5つのグループに分けて21の方法をまとめました。 主催者：クイズを出して報酬を用意する事業者 クドス：${BRAND.names.ja}内のポイント 誰に届けるか 01 地域：店がある場所に届ける`)
+    expect(text(render('en', 'practices'))).toContain('Best practices 21 practices in five groups, from who it reaches to what happens after they answer. Who it goes to 01 Region: send it where your shop is')
+  })
+
+  it('B2 (12-22): the sponsors page has no 最佳实践 section, only a whole-row link to /practices/ between 发起方做什么 and 还可以', () => {
+    for (const language of LANGUAGES) {
+      const c = contentOf(language)
+      const html = render(language, 'sponsors')
+      expect(html).not.toContain('class="pr-')
+      const row = html.match(/<a class="card link row-link" id="practices" href="([^"]+)" data-testid="sponsors-practices">([\s\S]*?)<\/a>/)
+      expect(row, language).not.toBeNull()
+      expect(row![1]).toBe(pagePath(language, 'practices', base))
+      expect(text(row![2]).trim()).toBe(`${c.practices.title} ${c.practices.lead}`)
+      const at = html.indexOf('data-testid="sponsors-practices"')
+      expect(at, language).toBeGreaterThan(html.indexOf(c.sponsors.more3[2][0]))
+      expect(at, language).toBeLessThan(html.indexOf(esc(c.sponsors.also.cards[0][2])))
+      // The same shape as the 广告形式对比 row: a tile, the title and text, an arrow.
+      const compare = html.match(/<a class="card link row-link" href="[^"]+" data-testid="sponsors-compare">/)
+      expect(compare).not.toBeNull()
+      // /sponsors/#practices goes on to the page (site.js reads data-moved).
+      expect(html).toContain(`data-moved="practices=${pagePath(language, 'practices', base)}"`)
+    }
+    for (const page of PAGES.filter((x) => x !== 'sponsors')) expect(render('zh', page)).not.toContain('data-moved=')
+  })
+
+  it('B1 (12-22): a secondary button 最佳实践 → under the three cards of 奖励只给你想找的人, like the compare button', () => {
+    for (const language of LANGUAGES) {
+      const c = contentOf(language)
+      const html = render(language, 'home')
+      const button = html.match(/<a class="btn btn-s[^"]*" href="([^"]+)" data-testid="home-practices">([\s\S]*?)<\/a>/)
+      expect(button, language).not.toBeNull()
+      expect(button![1]).toBe(pagePath(language, 'practices', base))
+      expect(text(button![2]).trim()).toBe(c.home.practices)
+      expect(button![2]).toContain('<svg')
+      const compare = html.match(/<a class="(btn btn-s[^"]*)" href="[^"]+" data-testid="home-compare">/)
+      expect(button![0].match(/class="([^"]+)"/)![1]).toBe(compare![1])
+      // Under the section's three cards, before its end.
+      const sec = html.lastIndexOf('<section', html.indexOf('data-testid="home-practices"'))
+      const cards = html.slice(sec, html.indexOf('data-testid="home-practices"'))
+      expect(text(cards)).toContain(c.home.match.title)
+      for (const [, title] of c.home.match.cards) expect(text(cards)).toContain(title)
+    }
   })
 
   it('B4: the takers page has the sign-in video section, its cover marked as not yet filmed', () => {

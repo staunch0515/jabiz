@@ -8,7 +8,7 @@ import { expect, test } from './support'
  * than the page either.
  */
 
-const BIZ_PAGES = ['', 'takers/', 'sponsors/', 'cases/', 'maps/', 'pricing/', 'partners/', 'contact/', 'compare/']
+const BIZ_PAGES = ['', 'takers/', 'sponsors/', 'practices/', 'cases/', 'maps/', 'pricing/', 'partners/', 'contact/', 'compare/']
 const BIZ_TITLES = 'h1, h2, h3, .h3, .h4, .btn span, .chip, .bul b, .lt, .jump, dt, .flab, .est, .certain b, .mx th'
 const WIDTHS = [360, 390, 1280]
 

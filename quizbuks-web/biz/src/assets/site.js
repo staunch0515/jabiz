@@ -82,6 +82,20 @@ export function redirectTarget({ pathname, base, wanted }) {
   return pathFor(wanted, here.page, base)
 }
 
+/**
+ * Where an old anchor of this page now lives (paths.mjs MOVED_ANCHORS, written into `data-moved` as `id=path` pairs):
+ * `#practices` on the sponsors page → the practices page in the same language; null for any other hash.
+ */
+export function movedTarget(moved, hash) {
+  if (!moved || !hash || hash.length < 2) return null
+  const id = decodeURIComponent(hash.slice(1))
+  for (const pair of moved.split(' ')) {
+    const at = pair.indexOf('=')
+    if (at > 0 && pair.slice(0, at) === id) return pair.slice(at + 1)
+  }
+  return null
+}
+
 /** Whether a first visit of this page asks for the country: only an English page can redirect. */
 export function needsGuess(pathname, base) {
   return parsePath(pathname, base)?.language === 'en'
@@ -214,6 +228,12 @@ function install(win) {
   const base = doc.documentElement.dataset.base ?? '/biz/'
   // The page's own language (the server may answer an unknown directory with the English home).
   const language = doc.documentElement.dataset.language ?? 'en'
+  // An old anchor that is a page now (/sponsors/#practices): straight there, before anything is painted.
+  const moved = movedTarget(doc.documentElement.dataset.moved, win.location.hash)
+  if (moved) {
+    win.location.replace(moved)
+    return
+  }
   const store = storage(win)
   try { store?.removeItem(OLD_STORAGE_KEY) } catch { /* ignore */ }
   const stored = readStored(store)?.language ?? null
@@ -290,6 +310,13 @@ export function guessByCountry(win, { store, go, show }) {
 }
 
 function wire(win, doc, store, language) {
+  // The same for a hash set later on the page (a pasted link in the same tab).
+  if (doc.documentElement.dataset.moved) {
+    win.addEventListener('hashchange', () => {
+      const moved = movedTarget(doc.documentElement.dataset.moved, win.location.hash)
+      if (moved) win.location.replace(moved)
+    })
+  }
   // The visible switch is the visitor's choice, for this site and the apps alike.
   for (const link of doc.querySelectorAll('[data-lang]')) {
     link.addEventListener('click', () => rememberChoice(store, link.dataset.lang))

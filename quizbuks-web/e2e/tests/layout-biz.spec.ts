@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 
 const WIDTHS = [
   { width: 1440, height: 900 },
-  { width: 1024, height: 768 },
+  { width: 1200, height: 800 },
   { width: 390, height: 844 },
 ] as const
 const LANGUAGES = ['zh', 'ja', 'en'] as const
@@ -82,7 +82,7 @@ for (const viewport of WIDTHS) {
       })
     }
 
-    if (viewport.width < 1024) {
+    if (viewport.width < 1200) {
       test('the menu opens over the page', async ({ page }) => {
         for (const language of LANGUAGES) {
           await chosen(page, language)
@@ -96,9 +96,9 @@ for (const viewport of WIDTHS) {
       })
     }
 
-    if (viewport.width >= 1024) {
+    if (viewport.width >= 1200) {
       // One test per page and language: every link and button of the page is hovered. A hover's style does not depend
-      // on the language, so at 1024 only zh is hovered (all three cost about 35 minutes of one shard, 2026-12-20).
+      // on the language, so at 1200 (the narrowest one-row header since 12-22, was 1024) only zh is hovered (all three cost about 35 minutes of one shard, 2026-12-20).
       const hovered = viewport.width >= 1440 ? LANGUAGES : (['zh'] as const)
       for (const language of hovered) for (const key of PAGES) test(`a hover changes colours only (${language} ${key})`, async ({ page }) => {
         test.setTimeout(180_000)

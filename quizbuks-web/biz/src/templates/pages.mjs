@@ -86,7 +86,9 @@ function home(ctx) {
   const s5 = section(stack([headBlock(use.title, use.text), grid(useCards, 4),
     buttons(button(use.all(total), path(ctx, 'cases'), { kind: 's', right: 'arrow' }))]), 'mint')
   const mt = h.match
-  const s6 = section(titled(mt.title, grid(mt.cards.map(([icon, title, text]) => card({ title, text, icon })), 3), mt.text), 'white')
+  // B1 (12-22): a secondary button to B2p under the three cards, like the compare button above.
+  const s6 = section(titled(mt.title, stack([grid(mt.cards.map(([icon, title, text]) => card({ title, text, icon })), 3),
+    buttons(button(h.practices, path(ctx, 'practices'), { kind: 's', right: 'arrow', attrs: 'data-testid="home-practices"' }))]), mt.text), 'white')
   const gf = h.gift
   const s7 = section(split(headBlock(gf.title, gf.text), giftCard(c.gift), { cls: 'gift-split' }), 'warm')
   return { main: s1 + ai + s2 + s3 + s4 + s5 + s6 + s7, band: band(ctx) }
@@ -134,13 +136,10 @@ function sponsors(ctx) {
     card({ title: prizes[0], text: prizes[1], icon: 'store' }),
     card({ title: data[0], text: data[1], icon: 'chart' })], '24'),
   fit(browser(spStats(m, N), { w: 640, label: m.labels.stats, addr }), 640)), 'deep')
-  // 最佳实践 (12-22, boards Sponsors / SponsorsPhone): five green group heads, items 01–21 numbered on through the
-  // groups, two columns on wide screens; nothing opens or closes, no index, no pictures. The closing line stands alone.
-  const pr = s.practices
-  let num = 0
-  const prItem = ([title, text]) => `<li class="pr-item"><span class="pr-num">${String(++num).padStart(2, '0')}</span><div class="pr-tx"><h4 class="pr-h">${phr(title)}</h4><p class="pr-b">${esc(text)}</p></div></li>`
-  const prGroups = pr.groups.map((g) => `<div class="pr-group"><h3 class="pr-gh">${phr(g.title)}</h3><ol class="pr-list">${g.items.map(prItem).join('')}</ol></div>`).join('')
-  const sPractices = section(stack([h2(pr.title), `<div class="pr-groups">${prGroups}</div>`, `<p class="pr-close">${esc(pr.close)}</p>`]), 'white', { id: 'practices' })
+  // B2p's way in (12-22, 17th version): one whole-row link after 「发起方做什么」, like the compare row above. It keeps the
+  // old section's id: site.js sends /sponsors/#practices on to the page (MOVED_ANCHORS), and without scripts it lands here.
+  const pr = c.practices
+  const toPractices = section(`<a class="card link row-link" id="practices" href="${path(ctx, 'practices')}" data-testid="sponsors-practices">${tile({ icon: 'check' })}<span class="st st-8"><b class="h3">${phr(pr.title)}</b><span class="b">${esc(pr.lead)}</span></span>${ic('arrow', 22)}</a>`, 'white', { cls: 'tight' })
   const s5 = section(titled(s.also.title, grid(s.also.cards.map(([icon, title, text]) => card({ title, text, icon })), 2)), 'warm')
   const v = s.surveys
   const svCards = grid(v.cards.map(([icon, title, text], k) => card({ title, text, icon, gold: k === 2 })), 3)
@@ -155,7 +154,24 @@ function sponsors(ctx) {
   const steps = b.steps.map(([title, text, gift], k) => ({ num: k + 1, title, text, extra: gift ? `<span class="fchip">${chip(gift)}</span>` : '' }))
   const end = `<div class="become-end">${buttons(button(s.become, '/sponsor/become-sponsor', { attrs: 'data-signup="sponsor" target="_blank" rel="noopener" data-testid="become-open"' }))}${note(b.end)}</div>`
   const s7 = section(stack([headBlock(b.title, b.text), giftCard(c.gift, 'gift-half'), flow(steps, { pics }), end]), 'white', { id: 'become' })
-  return { main: s1 + toCompare + s2 + s3 + s4 + sPractices + s5 + s6 + s7, band: band(ctx, { primary: null }) }
+  return { main: s1 + toCompare + s2 + s3 + s4 + toPractices + s5 + s6 + s7, band: band(ctx, { primary: null }) }
+}
+
+// ------------------------------------------------------------------ B2p practices
+
+/**
+ * B2p 最佳实践 (12-22, boards Practices / PracticesPhone): the title and one lead, then five green group heads (h2) with
+ * items 01–21 numbered on through the groups (h3), two columns on wide screens; nothing opens or closes, no index, no
+ * pictures, no hover. The closing line stands alone, then the default action band.
+ */
+function practices(ctx) {
+  const pr = ctx.content.practices
+  const s1 = hero({ title: pr.title, text: pr.lead })
+  let num = 0
+  const item = ([title, text]) => `<li class="pr-item"><span class="pr-num">${String(++num).padStart(2, '0')}</span><div class="pr-tx"><h3 class="pr-h">${phr(title)}</h3><p class="pr-b">${esc(text)}</p></div></li>`
+  const groups = pr.groups.map((g) => `<div class="pr-group"><h2 class="pr-gh">${phr(g.title)}</h2><ol class="pr-list">${g.items.map(item).join('')}</ol></div>`).join('')
+  const s2 = section(stack([`<div class="pr-groups">${groups}</div>`, `<p class="pr-close">${esc(pr.close)}</p>`]), 'white', { id: 'practices' })
+  return { main: s1 + s2, band: band(ctx) }
 }
 
 // ------------------------------------------------------------------ B3 maps (体系)
@@ -387,7 +403,7 @@ function legal(slug) {
 }
 
 export const BODIES = {
-  home, takers, sponsors, cases, compare, maps, pricing, partners, contact,
+  home, takers, sponsors, practices, cases, compare, maps, pricing, partners, contact,
   ...Object.fromEntries(Object.keys(LEGAL_KINDS).map((slug) => [`legal-${slug}`, legal(slug)])),
 }
 
