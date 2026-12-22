@@ -126,17 +126,39 @@ test.describe('S-5: one figure, one source, on the Sponsor pages (zh)', () => {
     await create.getByTestId('global-create-achievement').click()
     await expect(page).toHaveURL(/\/sponsor\/skills\/achievements\?achievement=new$/)
 
-    // 4: the name menu as board S6a: the Sponsor's name, each entry with its line, then 「我」.
+    // 4: the name menu as board S6m (v1797876738-93cf): the Sponsor's row and the person's row name the two groups;
+    // each entry one line, its explanation behind an ⓘ, the bubble to the left of the menu while the entry is
+    // highlighted; only the background changes.
     await page.goto('/sponsor/home')
     await page.getByTestId('avatar-menu-open').click()
     const menu = page.getByTestId('avatar-menu')
-    await expect(menu.getByTestId('name-menu-sponsor')).toHaveText('云岭茶舍（S5）')
-    await expect(menu.getByTestId('name-menu-page-hint')).toHaveText('学者看到的你：编辑、预览、统计')
-    await expect(menu.getByTestId('name-menu-profile-hint')).toHaveText('基本信息、企业认证、奖励方式与功能的开通')
-    await expect(menu.getByTestId('sponsor-user')).toHaveText('我')
-    await expect(menu.getByTestId('avatar-account-hint')).toHaveText('密码、通行密钥、登录设备')
+    await expect(page.getByTestId('avatar-menu-arrow')).toHaveText('▴')
+    await expect(menu.getByTestId('name-menu-sponsor-name')).toHaveText('云岭茶舍（S5）')
+    await expect(menu.getByTestId('sponsor-user-name')).not.toHaveText('我')
+    await expect(menu.locator('[title]')).toHaveCount(0)
+    await expect(menu.getByTestId('name-menu-page')).toHaveAccessibleDescription('学者看到的你：编辑、预览、统计')
+    await expect(menu.getByTestId('name-menu-profile')).toHaveAccessibleDescription('基本信息、企业认证、奖励方式与功能的开通')
+    await expect(menu.getByTestId('avatar-account')).toHaveAccessibleDescription('密码、通行密钥、登录设备')
+    await expect(menu.getByTestId('name-menu-page')).toHaveAccessibleName('公开主页')
     await expect(menu.getByTestId('sign-out')).toHaveText('退出')
-    await shot(page, 'S6a-name-menu-1440-light.png')
+    const library = menu.getByTestId('name-menu-library')
+    // Measure once the menu's open animation (zoom-in) has finished: mid-animation boxes are scaled.
+    await animationsSettled(page)
+    const before = await library.boundingBox()
+    const infoBefore = await menu.getByTestId('name-menu-library-info').boundingBox()
+    await expect(menu.getByTestId('name-menu-library-tip')).toBeHidden()
+    await library.hover()
+    const tip = menu.getByTestId('name-menu-library-tip')
+    await expect(tip).toBeVisible()
+    await expect(tip).toHaveText('视频、文章、图片、奖品卡片和常用文字')
+    await animationsSettled(page)
+    expect(await library.boundingBox()).toEqual(before)
+    expect(await menu.getByTestId('name-menu-library-info').boundingBox()).toEqual(infoBefore)
+    // The bubble stands outside the menu, on its left.
+    const menuBox = (await menu.boundingBox())!
+    const tipBox = (await tip.boundingBox())!
+    expect(tipBox.x + tipBox.width).toBeLessThan(menuBox.x)
+    await shot(page, 'S6m-name-menu-1440-light.png')
     await page.keyboard.press('Escape')
 
     // 7: S11, the start page Takers will see beside the draft.
