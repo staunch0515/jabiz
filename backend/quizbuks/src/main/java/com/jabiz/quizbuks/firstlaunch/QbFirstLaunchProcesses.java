@@ -41,9 +41,10 @@ import java.util.UUID;
  *       {@value #PARAM} is (these parameters {@code QB_SETUP} does not make, so there is no proposal to withdraw); a
  *       gate's node must be of a platform map Takers light that the run made, the gate quiz an operator's own Sponsor's
  *       publication, the official Sponsor a user id;</li>
- *   <li>{@value #LEGAL}: the AI notice's draft {@code QB_SETUP} made, given the configured text (the requester,
- *       2026-12-16: the AI is on after a reset); the next step publishes it with {@code QB_LEGAL_PUBLISH}, as an
- *       administrator would;</li>
+ *   <li>{@value #LEGAL}: a legal text's draft {@code QB_SETUP} made, given the configured text: the AI notice (the
+ *       requester, 2026-12-16: the AI is on after a reset) and the configured {@code legalTexts} (2026-12-23: a reset
+ *       publishes everything); the next step publishes it with {@code QB_LEGAL_PUBLISH}, as an administrator
+ *       would;</li>
  *   <li>{@value #APPROVE}: every pending approval request, approved by the platform's
  *       {@code APPROVAL_FIRST_LAUNCH_DECIDE} (which refuses a request the run did not make);</li>
  *   <li>{@value #READY}: whether the graphs, pages and publications made are in effect (the run waits on it);</li>
@@ -69,8 +70,8 @@ public final class QbFirstLaunchProcesses {
     public static final String GATE = "QB_FIRST_LAUNCH_GATE";
     public static final String LEGAL = "QB_FIRST_LAUNCH_LEGAL";
 
-    /** The legal texts the first launch publishes: only the AI notice (the others are the operator's counsel's). */
-    static final Set<String> LEGAL_KINDS = Set.of(com.jabiz.quizbuks.messaging.QbLegal.AI_NOTICE);
+    /** The legal texts the first launch may publish: every kind (the requester, 2026-12-23). */
+    static final Set<String> LEGAL_KINDS = Set.copyOf(com.jabiz.quizbuks.messaging.QbLegal.KINDS);
 
     /**
      * @param kind  the legal text, one of {@link #LEGAL_KINDS}
@@ -237,7 +238,7 @@ public final class QbFirstLaunchProcesses {
 
     public static ProcessDefinition<LegalInput, LegalOutput, ProcessContext> legal() {
         return ProcessDefinition.define(LEGAL, 1, LegalInput.class, LegalOutput.class, ProcessContext.class, pb -> pb
-            .description("First launch: the AI notice's draft given the configured text, to be published next.")
+            .description("First launch: a legal text's draft given the configured text, to be published next.")
             .permissions(QbPermissions.SETUP)
             .internal()
             .contextFactory(QbFirstLaunchProcesses::start)

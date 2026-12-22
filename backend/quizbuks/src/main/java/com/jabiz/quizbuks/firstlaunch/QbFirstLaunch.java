@@ -305,6 +305,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                     .describedAs("Gate " + GATE_PARAMS.get(gate) + " = the platform map's node " + node.key())));
             }
         }
+        // Last: once the terms and the privacy policy are in effect, the run's Sponsors could not submit before
+        // accepting them, and accepting is the person's own act; each accepts at their first sign-in.
+        legalTextSteps(config, sections, steps);
         return steps;
     }
 
@@ -410,7 +413,10 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         QbFirstLaunchConfig sections = QbFirstLaunchConfig.of(config);
         Locale locale = locale(config);
         List<String> remaining = new ArrayList<>();
-        remaining.add(say(locale, "remaining.legal", Map.of()));
+        // The texts the run did not publish (the AI notice it always publishes): still test placeholders.
+        if (!sections.legalTexts().keySet().containsAll(QbFirstLaunchConfig.LEGAL_TEXT_KEYS.values())) {
+            remaining.add(say(locale, "remaining.legal", Map.of()));
+        }
         sections.operators().forEach(operator -> remaining.add(say(locale, "remaining.join",
             Map.of("account", operator.lead()))));
         sections.sponsors().stream().filter(sponsor -> sponsor.account() != null)
@@ -544,6 +550,28 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     private static void aiNoticeSteps(FirstLaunchConfig config, QbFirstLaunchConfig sections,
         List<FirstLaunchStep> steps) {
         QbFirstLaunchConfig.LegalText text = sections.aiNotice();
+        legalSteps(config, QbLegal.AI_NOTICE, text, AI_NOTICE_TEXT, AI_NOTICE, steps,
+            text == null ? "AI notice: the setup's draft" : "AI notice: the configured text", "Publish the AI notice");
+    }
+
+    /**
+     * The configured {@code legalTexts}, each published as the AI notice is (the requester, 2026-12-23: a reset
+     * publishes everything, no legal text is pasted by hand): the terms, the privacy policy, the notice under the Act
+     * on Specified Commercial Transactions and the rules of reward campaigns. A kind not written stays
+     * {@code QB_SETUP}'s draft, unpublished (refused on production for the texts users accept).
+     */
+    private static void legalTextSteps(FirstLaunchConfig config, QbFirstLaunchConfig sections,
+        List<FirstLaunchStep> steps) {
+        sections.legalTexts().forEach((kind, text) -> {
+            String key = "qb:legal:" + kind.toLowerCase(Locale.ROOT).replace('_', '-');
+            legalSteps(config, kind, text, key + ":text", key, steps, kind + ": the configured text",
+                "Publish " + kind);
+        });
+    }
+
+    private static void legalSteps(FirstLaunchConfig config, String kind, QbFirstLaunchConfig.LegalText text,
+        String textKey, String publishKey, List<FirstLaunchStep> steps, String textDescription,
+        String publishDescription) {
         Map<String, String> title = text == null ? null : texts(text.title());
         Map<String, String> body = null;
         if (text != null) {
@@ -555,14 +583,14 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         }
         Map<String, String> configuredTitle = title;
         Map<String, String> configuredBody = body;
-        steps.add(FirstLaunchStep.run(AI_NOTICE_TEXT, QbFirstLaunchProcesses.LEGAL,
-            results -> new QbFirstLaunchProcesses.LegalInput(QbLegal.AI_NOTICE, configuredTitle, configuredBody))
-            .describedAs(text == null ? "AI notice: the setup's draft" : "AI notice: the configured text"));
-        steps.add(FirstLaunchStep.run(AI_NOTICE, LegalProcesses.PUBLISH, results -> {
-            QbFirstLaunchProcesses.LegalOutput draft = results.output(AI_NOTICE_TEXT,
+        steps.add(FirstLaunchStep.run(textKey, QbFirstLaunchProcesses.LEGAL,
+            results -> new QbFirstLaunchProcesses.LegalInput(kind, configuredTitle, configuredBody))
+            .describedAs(textDescription));
+        steps.add(FirstLaunchStep.run(publishKey, LegalProcesses.PUBLISH, results -> {
+            QbFirstLaunchProcesses.LegalOutput draft = results.output(textKey,
                 QbFirstLaunchProcesses.LegalOutput.class);
             return new LegalProcesses.PublishInput(draft.docId(), null, true, draft.revision(), false);
-        }).describedAs("Publish the AI notice"));
+        }).describedAs(publishDescription));
     }
 
     /** The change {@code QB_SETUP} proposed of a parameter or an approval rule. */
