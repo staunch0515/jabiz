@@ -82,15 +82,15 @@ export function ConsultEntry({ sponsorName }: { sponsorName?: string | null }) {
   return (
     <>
       {/* Board SAI: the sparkle and 「AI 咨询」; while the drawer is open the button shows as chosen (green). */}
-      {/* Below 1440 px only the sparkle (its name for screen readers and as a title): with the words, the header's
-          areas wrapped to a second line at 1280 px in wider fonts (CI's), and the taller header covered the page. */}
+      {/* Board SAI-h rule 5: always with its words; the sparkle alone (its name for screen readers and as a title)
+          only where the header measured that nothing else gives the room (shell/headerFit.ts, `tight`). */}
       <Button type="button" variant="outline" aria-expanded={open}
-        className={cn('h-10 gap-1.5 px-2.5 text-[0.9375rem] min-[1440px]:px-3.5',
+        className={cn('h-10 gap-1.5 px-3.5 text-[0.9375rem] group-data-[fit=tight]/head:px-2.5',
           open && 'border-primary bg-qb-desk-choice text-primary hover:bg-qb-desk-choice hover:text-primary')}
         aria-label={t('consult.open')} title={t('consult.open')}
         data-testid="consult-open" onClick={() => setOpen(true)}>
         <AiSparkle className="size-4" />
-        <span aria-hidden className="hidden min-[1440px]:inline">{t('consult.open')}</span>
+        <span aria-hidden data-testid="consult-open-words" className="group-data-[fit=tight]/head:hidden">{t('consult.open')}</span>
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         {/* Under the page's header, which stays in view (board SAI, desk.css). */}

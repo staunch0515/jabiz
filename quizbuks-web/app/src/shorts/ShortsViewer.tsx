@@ -377,9 +377,9 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
 
   /** "Start the challenge" and "see this publication": the start page (②), the player carried over with its sound. */
   const challenge = (card: FeedCard) => {
-    // F-S13: going on to answer from this mode: a vertical video of another's counts it here (its start page does
-    // not count vertical ones).
-    if (exposure && card.exposed && card.videoVertical) {
+    // F-S13: going on to answer from this mode, vertical or horizontal alike (⑥ "乙", 2026-12-23: the mode counts
+    // both); the server keeps the first, so a horizontal one's start page reporting it again changes nothing.
+    if (exposure && card.exposed) {
       queueReport({ publicationId: card.publicationId, kind: 'GO', surface: 'VERTICAL' })
     }
     if (card.video && trackable(card.video)) openWithSound(card.video)

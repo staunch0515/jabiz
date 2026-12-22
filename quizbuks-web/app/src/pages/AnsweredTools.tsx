@@ -6,29 +6,26 @@ import { APP } from '../messages'
 const ICON = 'size-9 rounded-full'
 
 /**
- * The button at the right of the answered list's head (board ⑦e, v289): "search the answered". The Sponsor account is
- * in the menu only, not in the bar. Other tabs of the area have no search button (⑨: the prizes have none of their own).
+ * The button at the right of the area's head (boards ⑦e and ⑨, v289): "search the answered" on the answered list,
+ * "search prizes" on the prizes, each opening the page's own search in place (the same spot on both tabs, so the top
+ * bar's row stays where it is when the tab changes). The Sponsor account is in the menu only, not in the bar.
  */
-export function AnsweredTools({ searchOpen, onSearch }: {
+export function AnsweredTools({ searchOpen, onSearch, label, testId = 'history-search-open' }: {
   searchOpen: boolean
   /** Opens or closes the page's own search. */
   onSearch: () => void
+  /** The button's name for screen readers and its tooltip; the answered list's by default. */
+  label?: string
+  testId?: string
 }) {
   const { t } = useTranslation(APP)
+  const name = label ?? t('history.searchOpen')
   return (
     <span className="flex" data-testid="history-tools">
-      <Button type="button" variant="ghost" size="icon" className={ICON} aria-label={t('history.searchOpen')}
-        title={t('history.searchOpen')} aria-expanded={searchOpen} data-testid="history-search-open" onClick={onSearch}>
+      <Button type="button" variant="ghost" size="icon" className={ICON} aria-label={name}
+        title={name} aria-expanded={searchOpen} data-testid={testId} onClick={onSearch}>
         <Search aria-hidden className="size-5" />
       </Button>
     </span>
   )
-}
-
-/**
- * The place of the search button on the area's tabs that have no search (the prizes, ⑨), so the top bar's row stays
- * where it is when the tab changes (2026-12-20: it moved 6 px).
- */
-export function AnsweredToolsSlot() {
-  return <span aria-hidden className={`${ICON} shrink-0`} data-testid="history-tools-slot" />
 }

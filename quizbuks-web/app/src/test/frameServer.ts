@@ -84,11 +84,14 @@ export function frameServer(options: FrameServer = {}) {
         return json(200, { items: [{ live: options.sponsorLive ?? 0, fundsShort: options.sponsorFundsShort ?? 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.prizes': {
         if (options.prizesFail) return json(500, { status: 500, title: 'Failed' })
-        const params = (body?.params ?? {}) as { open?: boolean }
+        const params = (body?.params ?? {}) as { open?: boolean; q?: string }
         const filters = (body?.filters ?? []) as { field: string; value: string }[]
+        // ⑨'s search, as the template does it: the prize's, the quiz's or the Sponsor's name contains the text.
+        const named = (row: Record<string, unknown>) => !params.q || [row.prizeName, row.description, row.publicationName,
+          row.sponsorCompany].some((name) => typeof name === 'string' && name.toLowerCase().includes(params.q!.toLowerCase()))
         const rows = (options.prizes ?? []).filter((row) => (!params.open
           || OPEN_STATUSES[String(row.kind)].includes(String(row.status)))
-          && filters.every((f) => String(row[f.field]) === f.value))
+          && filters.every((f) => String(row[f.field]) === f.value) && named(row))
         const limit = Number(body?.limit ?? 20)
         const offset = Number(body?.offset ?? 0)
         return json(200, { items: rows.slice(offset, offset + limit), offset, limit,

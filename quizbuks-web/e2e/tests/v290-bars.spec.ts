@@ -87,8 +87,17 @@ test('⑦e the one top bar at 390 px, the drawer\'s tag, the notifications\' ·�
 
   await page.goto('/taker/history/prizes')
   const prizes = await bar(page, '奖品')
-  // ⑨: no search at the right until the prizes have one of their own (⑦e allows an empty right side).
-  await expect(prizes.getByTestId('history-tools')).toHaveCount(0)
+  // ⑨: 「搜索奖品」 at the right, the prizes' own search (opened here, not the answered list's).
+  await expect(prizes.getByTestId('prizes-search-open')).toHaveAccessibleName('搜索奖品')
+  await expect(prizes.getByTestId('history-tools').locator('a, button')).toHaveCount(1)
+  await prizes.getByTestId('prizes-search-open').click()
+  await expect(page).toHaveURL(/\/taker\/history\/prizes$/)
+  await page.getByTestId('prizes-search').fill('没有这样的奖品')
+  await page.getByTestId('prizes-search').press('Enter')
+  await expect(page.getByTestId('prizes-empty')).toContainText('没有符合“没有这样的奖品”的奖品')
+  await expect(page.getByTestId('prizes-clear-filters')).toHaveText('清除筛选')
+  await page.getByTestId('prizes-clear-filters').click()
+  await prizes.getByTestId('prizes-search-open').click()
   await clearOfFab(page)
   await boardShot(page, '⑨ Prizes', 'Prizes-390.png')
 

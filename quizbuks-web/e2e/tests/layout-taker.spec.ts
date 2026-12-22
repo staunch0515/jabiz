@@ -109,8 +109,8 @@ for (const { name: width, viewport } of AUDIT_WIDTHS) {
             await expect(tabs.getByRole('link').nth(target)).toHaveAttribute('aria-current', 'page')
             await settled(page)
           }, { ...options, alias: { 'main > [data-testid]': 'tab-page',
-            // The answered list's search button keeps its place on the prizes' tab, which has no search.
-            '[data-testid=history-tools], [data-testid=history-tools-slot]': 'history-tools',
+            // The search button keeps its place on the prizes' tab, which searches its own prizes (⑨).
+            '[data-testid=history-tools]': 'history-tools',
             // ⑦e2 (decision 4): the prizes' tab has ← where answered has the avatar, the same 36 px slot.
             '[data-testid=head-avatar], [data-testid=head-back], [data-testid=head-slot]': 'top-left' },
             // What is under the tabs is the tab's own content (its list and the list's foot, 「加载更多」); the head

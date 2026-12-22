@@ -155,6 +155,43 @@ class AppPrizesIT extends PayoutItSupport {
     }
 
     @Test
+    void theSearchFindsAPrizeByItsNameItsQuizOrItsSponsorInAnyLanguage() {
+        // ⑨'s search: by the prize's name, the quiz's or the Sponsor's, in each of the three languages whatever the
+        // caller reads in, the text taken literally (% and _ are no wildcards), case ignored.
+        String sponsor = newSponsor("s-q9-search");
+        run(RewardMethodProcesses.SET, methodsAdmin(), body("userId", sponsor, "methods", List.of(RewardMethod.PLATFORM,
+            RewardMethod.OFFLINE_REDEEM, RewardMethod.DIGITAL_PRIZE), "note", "⑨ search test"));
+        String tea = publication(sponsor, "Leaf and mountain", RewardMethod.OFFLINE_REDEEM,
+            Map.of("redeemDescription", "A tasting pack. Collect it at our counter.", "prizeName", "Pu'er tasting pack"));
+        String digital = publication(sponsor, "Snow town 100%_ guide", RewardMethod.DIGITAL_PRIZE, Map.of(
+            "digitalDelivery", DigitalDelivery.SHARED, "digitalDescription", "An e-ticket",
+            "digitalContent", "https://example.com/ticket?code=SNOW"));
+        execute("UPDATE qb_publication_card SET translations = ?::text WHERE publication_id = ?::uuid",
+            "{\"ja\":{\"prizeName\":\"プーアル茶の試飲セット\",\"name\":\"一枚の葉と山\"}}", tea);
+        String mei = taker(newTaker("t-q9-search", "JP"));
+        win(mei, tea, "REDEEM");
+        win(mei, digital, "DIGITAL");
+        deliverEvents();
+        String company = (String) only(prizes(mei, Map.of()), "REDEEM").get("sponsorCompany");
+
+        assertThat(prizes(mei, Map.of("q", "TASTING"))).extracting(row -> row.get("publicationId")).containsExactly(tea);
+        assertThat(prizes(mei, Map.of("q", "試飲"))).extracting(row -> row.get("publicationId")).containsExactly(tea);
+        assertThat(prizes(mei, Map.of("q", "葉と山"))).extracting(row -> row.get("publicationId")).containsExactly(tea);
+        assertThat(prizes(mei, Map.of("q", "snow town"))).extracting(row -> row.get("publicationId"))
+            .containsExactly(digital);
+        assertThat(prizes(mei, Map.of("q", "e-ticket"))).extracting(row -> row.get("publicationId"))
+            .containsExactly(digital);
+        assertThat(prizes(mei, Map.of("q", company))).hasSize(2);
+        // Literally: "%" and "_" match only themselves.
+        assertThat(prizes(mei, Map.of("q", "100%_"))).extracting(row -> row.get("publicationId")).containsExactly(digital);
+        assertThat(prizes(mei, Map.of("q", "%"))).extracting(row -> row.get("publicationId")).containsExactly(digital);
+        assertThat(prizes(mei, Map.of("q", "a_d"))).isEmpty();
+        assertThat(prizes(mei, Map.of("q", "nothing like it"))).isEmpty();
+        // With the open ones only, as the page asks by default.
+        assertThat(prizes(mei, Map.of("q", "tasting", "open", true))).hasSize(1);
+    }
+
+    @Test
     void kudosAreUsableOnlyOnceTransfersOrBankWithdrawalsAreOn() {
         String mei = taker(newTaker("t-ff4-wallet", "JP"));
         // The switches of the first launch: both off.
