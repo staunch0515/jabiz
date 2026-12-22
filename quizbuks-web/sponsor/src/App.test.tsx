@@ -709,8 +709,9 @@ describe('a signed-in Sponsor', () => {
     // S1, board D0: the top row is the six areas; the Sponsor's own pages, the account and signing out are under
     // the Sponsor's name, the help is the "?".
     const nav = screen.getByRole('navigation', { name: 'Areas' })
+    // SAI-h rule 2: jsdom's window is 1024 px wide, below 1440: the short names (the phone's bottom menu's).
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Quizzes',
-      'Publications', 'Skills & achievements', 'Takers', 'Money'])
+      'Publications', 'Skills', 'Takers', 'Money'])
     expect(within(nav).getByRole('link', { name: 'Takers' })).toHaveAttribute('href', '/scholars/prizes')
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('global-create')).toBeInTheDocument()

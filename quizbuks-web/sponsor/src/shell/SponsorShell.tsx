@@ -148,11 +148,8 @@ export function SponsorShell({ path, state, sponsorName, displayName, onSignOut,
               <nav aria-label={t('shell.menu')} data-header-fit="menu" className="flex min-w-0 flex-1 flex-nowrap gap-0.5">
                 {TOP_AREAS.map((area) => (
                   <AreaLink key={area.key} path={rootOf(area, state)}
-                    label={<>
-                      {/* SAI-h rule 2: below 1440 the short names, the phone's bottom menu's; the pages keep the full. */}
-                      <span className="group-data-[fit=full]/head:hidden">{t(`shell.bottom.${area.key}`)}</span>
-                      <span className="hidden group-data-[fit=full]/head:inline">{t(`shell.areas.${area.key}`)}</span>
-                    </>}
+                    // SAI-h rule 2: below 1440 the short names, the phone's bottom menu's; the pages keep the full.
+                    label={t(fit === 'full' ? `shell.areas.${area.key}` : `shell.bottom.${area.key}`)}
                     testId={`menu-${area.key}`} current={current === area.key} top
                     count={area.key === 'scholars' && waiting > 0 ? waiting : undefined} />
                 ))}
@@ -189,7 +186,7 @@ export function SponsorShell({ path, state, sponsorName, displayName, onSignOut,
  * carries what waits on the Sponsor (boards S6a, S7: 「学者 5」; the owner's main session, 12-11).
  */
 function AreaLink({ label, path, testId, current, onFollow, top = false, count }: {
-  label: ReactNode
+  label: string
   path: string
   testId: string
   current: boolean
