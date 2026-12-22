@@ -96,6 +96,7 @@ test('⑦e the one top bar at 390 px, the drawer\'s tag, the notifications\' ·�
   await page.getByTestId('prizes-search').press('Enter')
   await expect(page.getByTestId('prizes-empty')).toContainText('没有符合“没有这样的奖品”的奖品')
   await expect(page.getByTestId('prizes-clear-filters')).toHaveText('清除筛选')
+  await boardShot(page, '⑨ Prizes · search, nothing found', 'PrizesSearchEmpty-390.png')
   await page.getByTestId('prizes-clear-filters').click()
   await prizes.getByTestId('prizes-search-open').click()
   await clearOfFab(page)
