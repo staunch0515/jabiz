@@ -530,7 +530,11 @@ class PasskeyController {
             JwtService.Challenge challenge = tokens.verifyChallenge(token, purpose);
             UUID.fromString(challenge.userId());
             return challenge;
-        } catch (JwtService.InvalidTokenException | IllegalArgumentException e) {
+        } catch (JwtService.InvalidTokenException e) {
+            // Only a genuine challenge out of time is told apart (decision D103): its holder passed the password.
+            throw e.expired() ? AuthController.challengeExpired()
+                : AuthController.loginFailed("Invalid challenge: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
             throw AuthController.loginFailed("Invalid challenge: " + e.getMessage());
         }
     }

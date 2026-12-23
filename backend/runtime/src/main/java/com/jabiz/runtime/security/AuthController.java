@@ -347,6 +347,11 @@ class AuthController {
         return new AuthenticationFailedException(PlatformErrorCodes.LOGIN_FAILED, message);
     }
 
+    /** A genuine challenge of a second step that is out of time (decision D103). */
+    static AuthenticationFailedException challengeExpired() {
+        return new AuthenticationFailedException(PlatformErrorCodes.CHALLENGE_EXPIRED, "Expired challenge");
+    }
+
     private static AuthenticationFailedException invalidRefresh(String message) {
         return new AuthenticationFailedException(PlatformErrorCodes.INVALID_REFRESH_TOKEN, message);
     }

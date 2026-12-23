@@ -271,7 +271,7 @@ BCrypt 有意很慢（每次数十到数百毫秒 CPU）。登录洪峰时若不
 | 方法与路径 | 认证 | 说明 |
 |---|---|---|
 | `POST /api/auth/login` | 公开 | 响应 `status`：`SIGNED_IN`（带令牌，同前）/ `MFA_REQUIRED` / `MFA_ENROLLMENT_REQUIRED`（带 `challenge` 与到期时间，无令牌）；其他一律 401 `LOGIN_FAILED` |
-| `POST /api/auth/challenge/verify {challenge, code}` | 公开（挑战令牌） | 成功时签发令牌（`status: SIGNED_IN`）；其他一律 401 `LOGIN_FAILED` |
+| `POST /api/auth/challenge/verify {challenge, code}` | 公开（挑战令牌） | 成功时签发令牌（`status: SIGNED_IN`）；挑战是本服务签发的、只是已过期时 401 `CHALLENGE_EXPIRED`（D103，挑战的各接口相同）；其他一律 401 `LOGIN_FAILED` |
 | `POST /api/auth/challenge/enroll {challenge}`、`…/enroll/confirm {challenge, code}` | 公开（用于绑定的挑战令牌） | 同下；确认后重新登录 |
 | `GET /api/auth/mfa` | 已认证 | 本人的状态：`enrolled`、`pending`、剩余恢复码数 |
 | `POST /api/auth/mfa/enroll`、`…/enroll/confirm {code}` | 已认证 | 本人绑定 |
@@ -280,6 +280,8 @@ BCrypt 有意很慢（每次数十到数百毫秒 CPU）。登录洪峰时若不
 - **挑战令牌**：与访问令牌同一密钥，JWT 类型 `jabiz-mfa+jwt`，`purpose` 为 `verify` 或 `enroll`，5 分钟到期（`jabiz.security.mfa.challenge-ttl`），
   携带其登录记录的 `attemptNo`。访问令牌的校验只接受类型 `JWT`，所以挑战令牌不能当访问令牌用，反之亦然。
   同一用户之后若有新的密码登录（或已成功验证），旧挑战即失效；码错误不使挑战失效，但计入锁定。
+  过期（签名等都对、只是过了到期时间）的挑战答 401 `CHALLENGE_EXPIRED`，被取代的照旧是 `LOGIN_FAILED`（D103）；登录表单按 `challengeExpiresAt` 在到期时
+  把第二步换成"这一步已超过 N 分钟，请重新登录"与"重新登录"按钮（回到密码一步，保留用户名），不显示旧的二维码或密码错误的提示。
 - **不能重复用码**：TOTP 的时间步必须大于登录记录中传下来的 `mfaStep`；并发的两次验证基于同一条最新登录记录，后者在 `(userId, attemptNo)` 的唯一性上失败（与密码登录相同）。
 - 访问令牌增加 `mfa_at`（最近一次二次验证的时刻，未验证则没有）；刷新令牌行记下登录时的 `mfa_at`，刷新时带到新访问令牌中。
   会话未经二次验证、而用户现在持有要求二次验证的角色时，刷新被拒（401 `INVALID_REFRESH_TOKEN`），需要重新登录。

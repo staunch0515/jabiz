@@ -13,7 +13,23 @@ import { syncAccountLanguage } from '../i18n'
  */
 export type SignInStep =
   | { status: 'SIGNED_IN' }
-  | { status: 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED'; challenge: string }
+  | {
+    status: 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED'
+    challenge: string
+    /** When the server stops taking the challenge (ISO-8601, `challengeExpiresAt`; decision D103). */
+    expiresAt?: string
+    /** When this device received it (milliseconds of its clock): with `expiresAt`, how long the step lasts. */
+    receivedAt?: number
+  }
+
+/** The step of a second-step answer, with when its challenge expires and when it arrived here. */
+function challengeStep(answer: { status?: string; challenge?: string; challengeExpiresAt?: string }): SignInStep {
+  return {
+    status: answer.status as 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED',
+    challenge: answer.challenge!,
+    ...(answer.challengeExpiresAt ? { expiresAt: answer.challengeExpiresAt, receivedAt: Date.now() } : {}),
+  }
+}
 
 export interface AuthState {
   /** False until a stored session has been restored (or found missing). */
@@ -175,7 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const answer = await unwrap(api.POST('/api/auth/login', { body: { userName, password, entry: session.entry() } }))
       rememberUserName(userName)
       if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
-        return { status: answer.status, challenge: answer.challenge! }
+        return challengeStep(answer)
       }
       session.store(answer.accessToken!, answer.refreshToken!)
       queryClient.clear()
@@ -188,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (state: string, code: string, binder: string): Promise<SignInStep> => {
       const answer = await unwrap(api.POST('/api/auth/oidc/callback', { body: { state, code, binder } }))
       if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
-        return { status: answer.status, challenge: answer.challenge! }
+        return challengeStep(answer)
       }
       session.store(answer.accessToken!, answer.refreshToken!)
       queryClient.clear()
@@ -202,7 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const answer = await unwrap(api.POST('/api/auth/email-link/confirm', { body: { token,
         displayName: signUp?.displayName, locale: signUp?.locale, password: signUp?.password } }))
       if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
-        return { status: answer.status, challenge: answer.challenge! }
+        return challengeStep(answer)
       }
       session.store(answer.accessToken!, answer.refreshToken!)
       queryClient.clear()
@@ -215,7 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (token: string): Promise<SignInStep> => {
       const answer = await unwrap(api.POST('/api/auth/external-token', { body: { token, entry: session.entry() } }))
       if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
-        return { status: answer.status, challenge: answer.challenge! }
+        return challengeStep(answer)
       }
       session.store(answer.accessToken!, answer.refreshToken!)
       queryClient.clear()
