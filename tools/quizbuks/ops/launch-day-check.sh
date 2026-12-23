@@ -83,12 +83,14 @@ database_checks() {
     else fail "$item" "$n operator(s) outside the range (operations.md §7.48)"; fi
   else fail "$item" "the query failed: $query_error"; fi
 
-  # 2.2: proposals still waiting for the second administrator (the third part's switches wait on purpose).
+  # 2.2: proposals still waiting for the second administrator. A first launch with role-separated accounts publishes
+  # every proposal of QB_SETUP, the separation-of-duties rules included (2026-12-24): nothing should wait. Only the
+  # two-account fallback (two-account-setup.md) leaves the three qb.sod.* rules waiting on purpose.
   item="2.2 controlled changes"
   if rows=$(q "SELECT coalesce(target_key, target_entity) FROM $(current sys_control_change_version change_id) c
       WHERE status = 'PROPOSED' ORDER BY 1"); then
     if [[ -z "$rows" ]]; then ok "$item" "nothing waits for publishing"
-    else warn "$item" "$(grep -c . <<<"$rows") proposal(s) wait: $(paste -sd, <<<"$rows") (part 3's switches wait on purpose)"; fi
+    else warn "$item" "$(grep -c . <<<"$rows") proposal(s) wait: $(paste -sd, <<<"$rows") (only the two-account fallback leaves qb.sod.* waiting on purpose)"; fi
   else fail "$item" "the query failed: $query_error"; fi
 
   # 2.2: every account of the ledger's chart has its mapping for the journal export.

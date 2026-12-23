@@ -82,11 +82,40 @@ class FirstLaunchScenarioTest {
             theAiNoticeIsTheSamplesText(started.context());
             theHelpIsTheSamples(started.context());
             theOfficialCompanyIsInEveryLanguage(started.context());
+            theSeparationOfDutiesIsPublished(started.context());
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
             assertThat(EXITS).isEmpty();
             SnapshotStore.verify(result);
         }
+    }
+
+    /**
+     * The requester, 2026-12-24: the sample's accounts are role-separated (no account holds both sides of a rule), so
+     * the run publishes the three separation-of-duties rules as well; nothing of QB_SETUP is left a proposal.
+     */
+    private static void theSeparationOfDutiesIsPublished(org.springframework.context.ApplicationContext context) {
+        org.springframework.r2dbc.core.DatabaseClient db =
+            context.getBean(org.springframework.r2dbc.core.DatabaseClient.class);
+        List<Map<String, Object>> changes = db.sql("SELECT DISTINCT ON (change_id) target_entity, target_key, status"
+                + " FROM sys_control_change_version ORDER BY change_id, effect_start_time DESC, version_no DESC")
+            .fetch().all().collectList().block();
+        assertThat(changes).filteredOn(row -> "SysSodRule".equals(row.get("target_entity")))
+            .extracting(row -> row.get("target_key"))
+            .containsExactlyInAnyOrderElementsOf(com.jabiz.quizbuks.setup.QbSodRules.ALL.stream()
+                .map(com.jabiz.quizbuks.setup.QbSodRules.Rule::code).toList());
+        assertThat(changes).filteredOn(row -> "SysSodRule".equals(row.get("target_entity")))
+            .allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
+        // Nothing is left for people (a switch's proposal is withdrawn where the run puts its own value in effect).
+        assertThat(changes).filteredOn(row -> "PROPOSED".equals(row.get("status")))
+            .extracting(row -> row.get("target_key")).isEmpty();
+        List<Map<String, Object>> rules = db.sql("SELECT DISTINCT ON (rule_id) rule_code, enabled"
+                + " FROM sys_sod_rule_version ORDER BY rule_id, effect_start_time DESC, version_no DESC")
+            .fetch().all().collectList().block();
+        assertThat(rules).extracting(row -> row.get("rule_code"), row -> row.get("enabled"))
+            .containsExactlyInAnyOrder(com.jabiz.quizbuks.setup.QbSodRules.ALL.stream()
+                .map(rule -> org.assertj.core.groups.Tuple.tuple(rule.code(), true))
+                .toArray(org.assertj.core.groups.Tuple[]::new));
     }
 
     /**

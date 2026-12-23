@@ -9,6 +9,7 @@ import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbApprovalRules;
 import com.jabiz.quizbuks.publishing.PublishingLimits;
 import com.jabiz.quizbuks.setup.QbParams;
+import com.jabiz.quizbuks.setup.QbSodRules;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -644,10 +645,15 @@ class QbFirstLaunchChecksTest {
             account("B", "QB_OPERATOR", "QB_ADMIN_FINANCE", "QB_ADMIN_CONTENT"));
         assertThat(warnings(document, accounts)).extracting(QbFirstLaunchChecks.Problem::code,
                 QbFirstLaunchChecks.Problem::location)
-            .containsExactly(org.assertj.core.groups.Tuple.tuple("memberSod", "operators[0].members[0]"),
+            .containsExactly(
+                // The two-account setup: both accounts conflict, so the run leaves the rules proposals.
+                org.assertj.core.groups.Tuple.tuple("sodConflict", "accounts[0].roles"),
+                org.assertj.core.groups.Tuple.tuple("sodConflict", "accounts[1].roles"),
+                org.assertj.core.groups.Tuple.tuple("memberSod", "operators[0].members[0]"),
                 org.assertj.core.groups.Tuple.tuple("operatorReviewer", "operators[0].members"));
-        assertThat(warnings(document, accounts).getFirst().params())
-            .containsEntry("key", "A").containsEntry("rule", "qb.sod.security-administration");
+        assertThat(warnings(document, accounts)).filteredOn(problem -> problem.code().equals("memberSod"))
+            .singleElement().satisfies(problem -> assertThat(problem.params())
+                .containsEntry("key", "A").containsEntry("rule", "qb.sod.security-administration"));
         // Warnings stop nothing: the configuration has no problem, and validate returns none.
         FirstLaunchConfig config = config(document, accounts);
         assertThat(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path ->
@@ -668,8 +674,90 @@ class QbFirstLaunchChecksTest {
         // One member who can review besides a super administrator: only the super administrator is warned of.
         assertThat(warnings(oneOperator("B", List.of("A", "C")), List.of(account("A", "QB_ADMIN_SUPER", "QB_OPERATOR"),
             account("B", "QB_OPERATOR"), account("C", "QB_OPERATOR", "QB_ADMIN_FINANCE"))))
-            .extracting(QbFirstLaunchChecks.Problem::code).containsExactly("memberSod");
+            .extracting(QbFirstLaunchChecks.Problem::code).containsExactly("sodConflict", "memberSod");
         assertThat(warnings(oneOperator("B", List.of("C")), accounts)).isEmpty();
+    }
+
+    /** The sample's accounts (the requester, 2026-12-24): one duty an account. */
+    private static List<FirstLaunchAccount> roleSeparated() {
+        return List.of(account("S1", "QB_ADMIN_SUPER"), account("S2", "QB_ADMIN_SUPER"),
+            account("F", "QB_ADMIN_FINANCE"), account("T", "QB_ADMIN_CONTENT"), account("B", "QB_OPERATOR"),
+            account("R1", "QB_OPERATOR"), account("R2", "QB_OPERATOR"));
+    }
+
+    /** The two-account setup (2026-11-17): a super administrator who reviews, and finance with content. */
+    private static List<FirstLaunchAccount> twoAccounts() {
+        return List.of(account("A", "QB_ADMIN_SUPER", "QB_OPERATOR"),
+            account("B", "QB_OPERATOR", "QB_ADMIN_FINANCE", "QB_ADMIN_CONTENT"));
+    }
+
+    @Test
+    void anAccountHoldingBothSidesOfASeparationOfDutiesRuleIsAConflict() {
+        assertThat(QbFirstLaunchChecks.sodConflicts(config(valid(), roleSeparated()))).isEmpty();
+        assertThat(QbFirstLaunchChecks.sodConflicts(config(valid(), twoAccounts())))
+            .extracting(problem -> problem.params().get("key"), problem -> problem.params().get("rule"))
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("A", "qb.sod.security-administration"),
+                org.assertj.core.groups.Tuple.tuple("B", "qb.sod.control-changes"));
+        // A super administrator who writes mail texts: the content administrator's role decides approvals too.
+        assertThat(QbFirstLaunchChecks.sodConflicts(config(valid(), List.of(account("X", "QB_ADMIN_SUPER",
+            "QB_ADMIN_CONTENT"))))).extracting(problem -> problem.params().get("rule"))
+            .containsExactlyInAnyOrder("qb.sod.security-administration", "qb.sod.mail-texts");
+        // A role the run does not know: its permissions cannot be told, so the rules stay proposals (default deny).
+        assertThat(QbFirstLaunchChecks.sodConflicts(config(valid(), List.of(account("X", "NO_SUCH_ROLE")))))
+            .singleElement().satisfies(problem -> {
+                assertThat(problem.code()).isEqualTo("sodUnknownRole");
+                assertThat(problem.location()).isEqualTo("accounts[0].roles");
+                assertThat(problem.params()).containsEntry("key", "X").containsEntry("role", "NO_SUCH_ROLE");
+            });
+    }
+
+    /**
+     * The requester, 2026-12-24: role-separated accounts have the run publish the three rules, right after the
+     * approval rules (so every configured grant is checked against them), and the report no longer asks for it; the
+     * two-account setup keeps today's: proposals, the remaining note, and a warning naming the account and the rule.
+     */
+    @Test
+    void theRunPublishesTheSeparationOfDutiesOnlyWhenNoAccountConflicts() {
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        QbSodRules.ALL.forEach(rule -> assertThat(handler.publishableControlKeys()).contains(rule.code()));
+        List<String> sodSteps = QbSodRules.ALL.stream().map(rule -> QbFirstLaunch.sodStep(rule.code())).toList();
+        String remaining = said("remaining.sod", java.util.Locale.ENGLISH, Map.of());
+
+        FirstLaunchConfig separated = config(oneOperator("B", List.of("R1", "R2")), roleSeparated());
+        List<String> keys = handler.plan(separated).stream().map(com.jabiz.firstlaunch.FirstLaunchStep::key).toList();
+        assertThat(keys).containsSubsequence(sodSteps);
+        int lastRule = keys.indexOf("qb:rule:" + QbApprovalRules.ALL.getLast().code());
+        assertThat(keys.indexOf(sodSteps.getFirst())).isEqualTo(lastRule + 1);
+        assertThat(handler.plan(separated)).filteredOn(step -> sodSteps.contains(step.key()))
+            .allSatisfy(step -> assertThat(step.process()).isEqualTo(
+                com.jabiz.runtime.approval.ControlChanges.FIRST_LAUNCH_PUBLISH));
+        assertThat(handler.remaining(separated)).doesNotContain(remaining);
+        assertThat(warnings(oneOperator("B", List.of("R1", "R2")), roleSeparated())).isEmpty();
+
+        FirstLaunchConfig conflicting = config(oneOperator("B", List.of("A")), twoAccounts());
+        assertThat(handler.plan(conflicting)).extracting(com.jabiz.firstlaunch.FirstLaunchStep::key)
+            .doesNotContainAnyElementsOf(sodSteps);
+        assertThat(handler.remaining(conflicting)).contains(remaining);
+        // The dry run's warning names the account and the rule, in every language.
+        for (String language : List.of("zh", "ja", "en")) {
+            java.util.Locale locale = java.util.Locale.of(language);
+            assertThat(said("problem.sodConflict", locale,
+                Map.of("key", "A", "rule", "qb.sod.security-administration"))).as(language).contains("A").contains("qb.sod.security-administration")
+                .doesNotContain("qb.firstLaunch");
+            assertThat(said("fix.sodConflict", locale, Map.of())).as(language)
+                .doesNotContain("qb.firstLaunch");
+            assertThat(said("problem.sodUnknownRole", locale, Map.of("key", "X", "role", "NO_SUCH_ROLE")))
+                .as(language).contains("NO_SUCH_ROLE");
+        }
+    }
+
+    /** A first launch's message as the handler says it. */
+    private static String said(String key, java.util.Locale locale, Map<String, String> params) {
+        String text = CATALOG.find("qb.firstLaunch." + key, locale).orElseThrow(() -> new AssertionError(key));
+        for (Map.Entry<String, String> param : params.entrySet()) {
+            text = text.replace("{" + param.getKey() + "}", param.getValue());
+        }
+        return text;
     }
 
     @Test

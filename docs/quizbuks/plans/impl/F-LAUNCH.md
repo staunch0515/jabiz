@@ -875,6 +875,6 @@ Q1、Q2（与平台并行）────────┘
 
 - 首发时 `QB_SETUP` 提出的**全部**受控参数与审批规则当场生效，不留待发布的提案：金额类按提议的值（配置仍不能设金额，H4 不变）；空值的 `qb.bank.receiving.*` 以空值生效；等前提的开关（`qb.help.enabled`；`qb.ai.enabled` 自 2026-12-16 起见下条）以"关"生效——它们在 staging / 正式环境的提议值是 `true`，照提议生效会在前提确定之前打开，所以首发写入 `false`（`FirstLaunchSwitches.Row.valueAtLaunch`），前提确定后以受控变更打开。
 - **AI 首发即开**（需求方 2026-12-16：「AI 为什么不能用？如果是没有打开，那就打开，包括重置时也要打开。」staging 上发起方点"用 AI 翻译"同时报 `QB_AI_UNAVAILABLE`、`QB_AI_NOTICE_MISSING`、`QB_AI_NOT_GRANTED`）：`qb.ai.enabled` 去掉前提、首发以 `true` 生效（`FirstLaunchSwitches.REQUIRES` 列出模型、档次、三个限额、候选的保存天数与两个价格）；同一次首发以两步发布 AI 使用说明：`QB_FIRST_LAUNCH_LEGAL`（`internal()`，只接受 `AI_NOTICE`）把配置 `aiNotice` 的标题与各语言正文文件写进 `QB_SETUP` 建的草稿，再以现有的 `QB_LEGAL_PUBLISH`（系统身份，第一版，须同意）发布。没有 `aiNotice`：正式环境校验失败（`aiNoticeMissing`），其他环境发布占位并警告（`aiNoticePlaceholder`）。`QB_AI_NOT_GRANTED` 不变：发起方申请、运营商批准（Q125）。`qb.ai.site-profile.enabled` 保持关，`qb.help.enabled` 照旧等前提。
-- 唯一的例外：三条职责分离规则 `qb.sod.*`，两账号的做法下保持待发布（需求方 2026-11-17，`two-account-setup.md`）。
+- 唯一的例外：三条职责分离规则 `qb.sod.*`，只在有账号冲突时（两账号的做法，需求方 2026-11-17）保持待发布；账号按职责分开时由首发一并发布（需求方 2026-12-24，`two-account-setup.md`）。
 - 首发报告不再列"剩下的金额类提议"。
 - 首发的试运行报错：`proposalLeft`（`QB_SETUP` 的某个参数提议首发后仍会待发布）、`requiredParam`（某流程以 `LoadParams.of` 读取的 `qb.` 参数首发后不会有值，从流程定义推出）。`QbFirstLaunchIT` 在运行之后断言除 `qb.sod.*` 外没有待发布的提议。
