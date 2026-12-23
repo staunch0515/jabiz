@@ -3,8 +3,12 @@ package com.jabiz.app.it.ledger;
 import com.jabiz.entity.Violation;
 import com.jabiz.i18n.PlatformErrorCodes;
 import com.jabiz.ledger.Direction;
+import com.jabiz.process.ProcessContext;
+import com.jabiz.process.ProcessDefinition;
 import com.jabiz.runtime.BusinessRuleViolationException;
 import com.jabiz.runtime.EntityNotFoundException;
+import com.jabiz.runtime.ledger.LedgerProcesses;
+import com.jabiz.runtime.process.steps.CallProcess;
 import com.jabiz.runtime.report.ReportProcesses;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -128,6 +132,149 @@ class ReportArchiveIT extends LedgerItSupport {
                 .exchange().expectStatus().isOk().expectBody(byte[].class).returnResult().getResponseBody(),
                 StandardCharsets.UTF_8);
             assertThat(csv).contains(sku + ",100").doesNotContain(sku + ",200");
+        }
+    }
+
+    // ---------------------------------------------------------------- operations in flight (decision D103)
+
+    /**
+     * An operation's records carry the time it started, so one that starts before the issue and commits after it
+     * would join the report when it is verified later. It counts in neither, and in the next report.
+     */
+    @Test
+    void aPostingUncommittedAtTheIssueTimeIsInTheNextReportNotInThisOne() throws Exception {
+        String prefix = prefix();
+        openAccounts(prefix, "1000", "4000");
+        post(prefix, "1000", Direction.DEBIT, "500", "4000", Direction.CREDIT, "500");
+        clock.advance(Duration.ofMinutes(1));
+
+        ReportProcesses.IssueOutput issued = whilePosting(prefix, "77", () -> {
+            clock.advance(Duration.ofSeconds(3));
+            return trialBalance(null);
+        });
+
+        assertThat(csv(issued)).contains(prefix + "1000").doesNotContain("577");
+        assertThat(verify(issued.runId())).containsEntry("verdict", "identical").containsEntry("settled", true);
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(csv(trialBalance(null))).contains("577");
+    }
+
+    @Test
+    void reportsIssuedWhilePostingAllVerify() {
+        String prefix = prefix();
+        openAccounts(prefix, "1000", "4000");
+        java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+        List<java.util.concurrent.CompletableFuture<Void>> clients = java.util.stream.IntStream.range(0, 6)
+            .mapToObj(i -> java.util.concurrent.CompletableFuture.runAsync(() -> {
+                while (!stop.get()) {
+                    post(prefix, "1000", Direction.DEBIT, "1", "4000", Direction.CREDIT, "1");
+                }
+            })).toList();
+        List<String> runs = new java.util.ArrayList<>();
+        try {
+            for (int i = 0; i < 20; i++) {
+                clock.advance(Duration.ofMillis(5));
+                runs.add(trialBalance(null).runId());
+            }
+        } finally {
+            stop.set(true);
+            clients.forEach(java.util.concurrent.CompletableFuture::join);
+        }
+
+        assertThat(runs).allSatisfy(run -> assertThat(verify(run)).containsEntry("verdict", "identical"));
+    }
+
+    /**
+     * After a restore into a new cluster transaction ids start over, and the ids stored before look like
+     * transactions still to come: their operations are committed all the same.
+     */
+    @Test
+    void operationsRestoredFromAnotherClusterCount() {
+        String prefix = prefix();
+        openAccounts(prefix, "1000", "4000");
+        execute("ALTER TABLE op_process ALTER COLUMN tx_id SET DEFAULT CAST('9000000000000' AS xid8)");
+        try {
+            post(prefix, "1000", Direction.DEBIT, "123", "4000", Direction.CREDIT, "123");
+        } finally {
+            execute("ALTER TABLE op_process ALTER COLUMN tx_id SET DEFAULT pg_current_xact_id()");
+        }
+        clock.advance(Duration.ofMinutes(1));
+
+        ReportProcesses.IssueOutput issued = trialBalance(null);
+
+        assertThat(csv(issued)).contains(prefix + "1000").contains("123");
+        assertThat(verify(issued.runId())).containsEntry("verdict", "identical");
+    }
+
+    /**
+     * A process that posts, issues and posts again, in one transaction: what it posted before the issue is in the
+     * report, what it posts after is not, whatever the snapshot says of the transaction it was taken in.
+     */
+    @Test
+    void aReportIssuedBetweenTwoPostingsOfItsOwnTransactionHoldsTheFirst() {
+        String prefix = prefix();
+        openAccounts(prefix, "1000", "4000");
+        clock.advance(Duration.ofMinutes(1));
+        ReportProcesses.IssueInput report = new ReportProcesses.IssueInput(TRIAL_BALANCE,
+            Map.of("asOf", clock.instant().plus(Duration.ofDays(1)).toString()), null, null, null);
+        ProcessDefinition<String, ReportProcesses.IssueOutput, ProcessContext> process = ProcessDefinition.define(
+            "IT_POST_ISSUE_POST", 1, String.class, ReportProcesses.IssueOutput.class, ProcessContext.class, pb -> pb
+                .permissions("it.report")
+                .contextFactory((start, input) -> new ProcessContext(start))
+                .outputMapper(ctx -> ctx.get("issued", ReportProcesses.IssueOutput.class))
+                .step("Post", CallProcess.of(LedgerProcesses.POST, 1, ctx -> posting(prefix, "210"), "first"))
+                .step("Issue", CallProcess.of(ReportProcesses.ISSUE, 1, ctx -> report, "issued"))
+                .step("Post again", CallProcess.of(LedgerProcesses.POST, 1, ctx -> posting(prefix, "430"), "second")));
+
+        ReportProcesses.IssueOutput issued = asRequest(ACCOUNTANT, executor.execute(process, prefix)).block();
+
+        assertThat(csv(issued)).contains(prefix + "1000,").contains("210").doesNotContain("640");
+        assertThat(verify(issued.runId())).containsEntry("verdict", "identical");
+        assertThat(balances(prefix, clock.instant().plus(Duration.ofDays(1))).get("1000"))
+            .isEqualByComparingTo("640");
+    }
+
+    private static LedgerProcesses.PostInput posting(String prefix, String amount) {
+        java.math.BigDecimal value = new java.math.BigDecimal(amount);
+        return new LedgerProcesses.PostInput(null, "it posting", "it-ref", List.of(
+            new LedgerProcesses.Line(prefix + "1000", Direction.DEBIT, value),
+            new LedgerProcesses.Line(prefix + "4000", Direction.CREDIT, value)));
+    }
+
+    /** Runs issued before the commit point was archived are verified by their recorded time alone, and say so. */
+    @Test
+    void aRunWithoutACommitPointIsVerifiedByTimeAndSaysSo() {
+        ReportProcesses.IssueOutput issued = trialBalance(null);
+        String older = UUID.randomUUID().toString();
+        execute("INSERT INTO sys_report_run SELECT (jsonb_populate_record(NULL::sys_report_run, to_jsonb(r)"
+            + " || jsonb_build_object('run_id', ?, 'known_snapshot', NULL, 'known_floor', NULL))).*"
+            + " FROM sys_report_run r WHERE run_id = CAST(? AS uuid)", older, issued.runId());
+
+        assertThat(verify(older)).containsEntry("verdict", "identical").containsEntry("settled", false);
+    }
+
+    private String csv(ReportProcesses.IssueOutput issued) {
+        return new String(reproduce(issued.runId(), "csv").getResponseBody(), StandardCharsets.UTF_8);
+    }
+
+    /** Runs {@code work} while a posting has recorded its time and waits, uncommitted, for the account lock. */
+    private <T> T whilePosting(String prefix, String amount, java.util.function.Supplier<T> work) throws Exception {
+        String key = "hashtextextended('jabiz.ledger.accounts', 0)";
+        try (java.sql.Connection other = DB.connect(schema()); java.sql.Statement sql = other.createStatement()) {
+            sql.execute("SELECT pg_advisory_lock(" + key + ")");
+            java.util.concurrent.CompletableFuture<?> posting = java.util.concurrent.CompletableFuture.supplyAsync(
+                () -> post(prefix, "1000", Direction.DEBIT, amount, "4000", Direction.CREDIT, amount));
+            T result;
+            try {
+                org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> !query(
+                    "SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database ="
+                    + " (SELECT oid FROM pg_database WHERE datname = current_database())").isEmpty());
+                result = work.get();
+            } finally {
+                sql.execute("SELECT pg_advisory_unlock(" + key + ")");
+            }
+            posting.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            return result;
         }
     }
 

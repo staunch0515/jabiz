@@ -8,6 +8,7 @@ import com.jabiz.entity.ValidationException;
 import com.jabiz.entity.Violation;
 import com.jabiz.i18n.PlatformErrorCodes;
 import com.jabiz.query.BoundValue;
+import com.jabiz.query.CommitPoint;
 import com.jabiz.query.QueryCompiler;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.query.RawQueryPlan;
@@ -76,24 +77,26 @@ public class AdvancedQueryExecutor {
      * @param knownAt       recorded time asked for; null means everything recorded so far
      * @param pinnedAsOf    effective time to use when none is asked for, or null
      * @param pinnedKnownAt recorded time to use when none is asked for, or null
+     * @param commitPoint   what was committed when the run was first made (decision D103), or null
      */
-    public record At(Instant asOf, Instant knownAt, Instant pinnedAsOf, Instant pinnedKnownAt) {
+    public record At(Instant asOf, Instant knownAt, Instant pinnedAsOf, Instant pinnedKnownAt,
+        CommitPoint commitPoint) {
 
         /** Now, as recorded so far: the default. */
         public static final At NOW = new At(null, null);
 
         public At(Instant asOf, Instant knownAt) {
-            this(asOf, knownAt, null, null);
+            this(asOf, knownAt, null, null, null);
         }
 
         /** A pinned point in time, for the platform's own runs. */
-        public static At pinned(Instant asOf, Instant knownAt) {
-            return new At(null, null, asOf, knownAt);
+        public static At pinned(Instant asOf, Instant knownAt, CommitPoint commitPoint) {
+            return new At(null, null, asOf, knownAt, commitPoint);
         }
 
         /** The asked parts with the given pins. */
-        public At pin(Instant pinAsOf, Instant pinKnownAt) {
-            return new At(asOf, knownAt, pinAsOf, pinKnownAt);
+        public At pin(Instant pinAsOf, Instant pinKnownAt, CommitPoint pinCommitPoint) {
+            return new At(asOf, knownAt, pinAsOf, pinKnownAt, pinCommitPoint);
         }
 
         boolean given() {
@@ -327,7 +330,7 @@ public class AdvancedQueryExecutor {
         }
         Instant asOf = asked.asOf() != null ? asked.asOf() : at.pinnedAsOf();
         Instant knownAt = asked.knownAt() != null ? asked.knownAt() : at.pinnedKnownAt();
-        return new TimeSlice(asOf != null ? asOf : clock.instant(), knownAt);
+        return new TimeSlice(asOf != null ? asOf : clock.instant(), knownAt, at.commitPoint());
     }
 
     private static Instant instant(Map<String, BoundValue> params, String name) {

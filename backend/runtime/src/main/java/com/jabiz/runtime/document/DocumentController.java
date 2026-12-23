@@ -75,10 +75,12 @@ class DocumentController {
      * {@code copyIntact}: the kept PDF still has the hash it was issued with. {@code verdict}: reading the templates
      * again at the archived point in time gives the same content ({@code identical}) or not ({@code differs}); not
      * read again when the layout ({@code layout_changed}) or a template ({@code template_changed}) is not the version
-     * the document was issued with.
+     * the document was issued with. {@code settled} is false for documents issued before the platform kept what was
+     * committed at the time (decision D103): one of those also differs when an operation in progress then was
+     * committed afterwards.
      */
-    record DocumentVerification(String verdict, boolean copyIntact, boolean recomputable, String contentHash,
-        String currentHash, String layoutVersion, String currentLayoutVersion) {}
+    record DocumentVerification(String verdict, boolean copyIntact, boolean settled, boolean recomputable,
+        String contentHash, String currentHash, String layoutVersion, String currentLayoutVersion) {}
 
     private static final int DEFAULT_LIMIT = 50;
     private static final int MAX_LIMIT = 200;
@@ -196,29 +198,30 @@ class DocumentController {
             Optional<DocumentLayout> current = layouts.find(run.layoutId());
             String currentVersion = current.map(DocumentLayout::version).orElse(null);
             if (current.isEmpty() || !currentVersion.equals(run.layoutVersion())) {
-                return Mono.just(new DocumentVerification("layout_changed", intact, run.recomputable(), run.contentHash(),
-                    null, run.layoutVersion(), currentVersion));
+                return Mono.just(new DocumentVerification("layout_changed", intact, run.commitPoint() != null,
+                    run.recomputable(), run.contentHash(), null, run.layoutVersion(), currentVersion));
             }
             for (Map.Entry<String, String> entry : run.templateVersions().entrySet()) {
                 String now = templates.find(entry.getKey()).map(q -> q.version()).orElse(null);
                 if (!entry.getValue().equals(now)) {
-                    return Mono.just(new DocumentVerification("template_changed", intact, run.recomputable(),
-                        run.contentHash(), null, run.layoutVersion(), currentVersion));
+                    return Mono.just(new DocumentVerification("template_changed", intact,
+                        run.commitPoint() != null, run.recomputable(), run.contentHash(), null, run.layoutVersion(), currentVersion));
                 }
             }
-            AdvancedQueryExecutor.At at = AdvancedQueryExecutor.At.pinned(run.readAt(), run.knownAt());
+            AdvancedQueryExecutor.At at = AdvancedQueryExecutor.At.pinned(run.readAt(), run.knownAt(),
+                run.commitPoint());
             return documents.read(current.get(), run.params(), at, run.issuedTime(),
                     java.util.Locale.forLanguageTag(run.language()), false, context)
                 .map(read -> {
                     String hash = Documents.contentHash(read.content());
                     return new DocumentVerification(hash.equals(run.contentHash()) ? "identical" : "differs", intact,
-                        run.recomputable(), run.contentHash(), hash, run.layoutVersion(), currentVersion);
+                        run.commitPoint() != null, run.recomputable(), run.contentHash(), hash, run.layoutVersion(), currentVersion);
                 })
                 // What issuing refuses - a one-row template now without its row, more rows than allowed - means the
                 // data is not what was issued: an answer, not an error.
                 .onErrorResume(BusinessRuleViolationException.class, refused -> Mono.just(new DocumentVerification(
-                    "differs", intact, run.recomputable(), run.contentHash(), null, run.layoutVersion(),
-                    currentVersion)));
+                    "differs", intact, run.commitPoint() != null, run.recomputable(), run.contentHash(), null,
+                    run.layoutVersion(), currentVersion)));
         }));
     }
 

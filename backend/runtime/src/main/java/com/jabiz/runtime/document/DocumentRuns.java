@@ -5,6 +5,7 @@ import com.jabiz.document.DocumentLayout;
 import com.jabiz.query.BoundValue;
 import com.jabiz.report.ReportColumn;
 import com.jabiz.runtime.report.ArchivedValues;
+import com.jabiz.runtime.operation.CommitPoints;
 import com.jabiz.runtime.storage.StorageAdapterRegistry;
 import com.jabiz.runtime.storage.StorageEngine;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,8 +38,8 @@ public class DocumentRuns {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String SUMMARY_COLUMNS = "run_id, layout_id, layout_version, template_versions, permissions,"
         + " scope, subject_entity, subject_id, document_no, title, language, page_size, params, as_of, read_at,"
-        + " known_at, recipients, content_hash, recomputable, pdf_hash, pdf_size, page_count, issued_by, issued_time,"
-        + " process_seq_id";
+        + " known_at, known_snapshot, known_floor, recipients, content_hash, recomputable, pdf_hash,"
+        + " pdf_size, page_count, issued_by, issued_time, process_seq_id";
 
     private final StorageAdapterRegistry storages;
     private final String poolRef;
@@ -72,6 +73,8 @@ public class DocumentRuns {
         row.put("as_of", run.asOf());
         row.put("read_at", run.readAt());
         row.put("known_at", run.knownAt());
+        row.put("known_snapshot", run.commitPoint() == null ? null : run.commitPoint().snapshot());
+        row.put("known_floor", run.commitPoint() == null ? null : run.commitPoint().floor());
         row.put("recipients", JSON.writeValueAsString(run.recipients()));
         row.put("content", contentJson(run.content()));
         row.put("content_hash", run.contentHash());
@@ -125,7 +128,10 @@ public class DocumentRuns {
             (String) row.get("subject_id"), (String) row.get("document_no"), (String) row.get("title"),
             (String) row.get("language"), (String) row.get("page_size"),
             ArchivedValues.params((String) row.get("params")), instant(row.get("as_of")),
-            instant(row.get("read_at")), instant(row.get("known_at")), recipients((String) row.get("recipients")),
+            instant(row.get("read_at")), instant(row.get("known_at")),
+            CommitPoints.archived(row.get("known_snapshot"), row.get("known_floor"),
+                ((Number) row.get("process_seq_id")).longValue()),
+            recipients((String) row.get("recipients")),
             full ? content((String) row.get("content")) : null, ((String) row.get("content_hash")).trim(),
             Boolean.TRUE.equals(row.get("recomputable")), full ? bytes(row.get("pdf")) : null,
             ((String) row.get("pdf_hash")).trim(), ((Number) row.get("pdf_size")).intValue(),

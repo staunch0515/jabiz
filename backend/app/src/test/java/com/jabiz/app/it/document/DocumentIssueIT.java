@@ -144,6 +144,32 @@ class DocumentIssueIT extends PostgresIntegrationTest {
             .containsExactly(again.get("runId"), issued.get("runId"));
     }
 
+    /** A change recorded before the issue time and committed after it counts in no reading of the document (D103). */
+    @Test
+    void aChangeUncommittedAtTheIssueTimeDoesNotJoinTheDocumentLater() throws Exception {
+        Order order = order();
+        String runId;
+        try (java.sql.Connection other = DB.connect(schema()); java.sql.Statement sql = other.createStatement()) {
+            other.setAutoCommit(false);
+            sql.execute("INSERT INTO op_process (process_seq_id, process_name, process_version, actor_id, op_time)"
+                + " VALUES (nextval('op_process_seq'), 'IT_SLOW', 1, 'it', '" + clock.instant() + "')");
+            // Corrects the name from the same business time on, so that it is in effect at the order's time.
+            sql.execute("INSERT INTO product_version (product_id, version_no, effect_start_time, created_time,"
+                + " process_seq_id, sku, product_name, unit_price, active) SELECT product_id, 2, effect_start_time, '"
+                + clock.instant() + "', currval('op_process_seq'), sku, 'Slow apples', unit_price, active"
+                + " FROM product_version"
+                + " WHERE product_id = '" + order.productId() + "'");
+            clock.advance(Duration.ofSeconds(1));
+            runId = (String) confirm(order).get("runId");
+            other.commit();
+        }
+
+        assertThat(verify(runId)).containsEntry("verdict", "identical").containsEntry("settled", true);
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(text(original((String) confirm(order).get("runId"), reader()).getResponseBody()))
+            .contains("Slow apples");
+    }
+
     @Test
     void verificationTellsAChangedCopyChangedDataAndAChangedLayoutApart() {
         Order order = order();

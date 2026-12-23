@@ -80,6 +80,18 @@ describe('ReportArchivePage', () => {
     expect(within(screen.getByTestId('report-archive')).getByText('alice')).toBeInTheDocument()
   })
 
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])('explains a difference only of a run issued before D103 (settled: %s)', async (settled, shown) => {
+    get.mockResolvedValue([RUN])
+    post.mockResolvedValue({ verdict: 'differs', recomputable: true, settled })
+    show()
+    await userEvent.click(await screen.findByTestId('run-verify-r-1'))
+    await screen.findByTestId('verdict-r-1')
+    expect(screen.queryAllByTestId('unsettled-r-1')).toHaveLength(shown)
+  })
+
   it('keeps focus on the Verify button when the verdict arrives', async () => {
     get.mockResolvedValue([RUN, { ...RUN, runId: 'r-2', supersededBy: undefined }])
     post.mockResolvedValue({ verdict: 'identical', recomputable: true })

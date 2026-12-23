@@ -91,6 +91,7 @@ const en = {
       save: 'Save as issued',
       verify: 'Verify',
       verdict: { identical: 'Matches the data', differs: 'Differs from the data', template_changed: 'Template changed' },
+      unsettled: 'Issued before entries in progress were tracked: one saved just afterwards may be the difference.',
     },
   },
   documents: {
@@ -536,6 +537,7 @@ const zh: Texts = {
       save: '按签发原样保存',
       verify: '核对',
       verdict: { identical: '与数据一致', differs: '与数据不一致', template_changed: '模板已变更' },
+      unsettled: '签发时系统还不记录进行中的操作：差异可能只是当时正在保存的数据。',
     },
   },
   documents: {
@@ -978,6 +980,7 @@ const ja: Texts = {
       save: '発行時のまま保存',
       verify: '照合',
       verdict: { identical: 'データと一致', differs: 'データと不一致', template_changed: 'テンプレート変更あり' },
+      unsettled: '処理中の操作を記録する前に発行されたものです。発行時に保存中だったデータによる差異の可能性があります。',
     },
   },
   documents: {
