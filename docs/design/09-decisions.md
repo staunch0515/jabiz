@@ -3602,3 +3602,32 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 
 **实施**：阶段 17zz69（runtime `JwtService.InvalidTokenException.expired`、`MfaController`、`PasskeyController`；core `PlatformErrorCodes.CHALLENGE_EXPIRED` 与消息；
 前端 `@jabiz/client` 的 `SignInStep.expiresAt`、`@jabiz/ui` 的 `SignInForm`；测试 `JwtServiceTest`、`MfaIT`、`SignInForm` 的 Vitest）。
+
+## D104 签发的报表与单据存档提交点
+
+**日期**：2026-12-23。**补充 D25、D30**（存档按同一时点重跑读到同样的版本）；D9 的一次操作一个时间照旧。
+**确认**：需求方 2026-12-23「同意并开始实现」。
+
+**背景**：`created_time` 是操作**开始**的时间，行在**提交**时才可见。报表把记录时点固定在签发时刻，签发时已开始、尚未提交的记账读不到，以后按同一时点核对却读到了，
+于是没有人改过的数据被报告为 `differs`。实测（示范应用，每档 15 份试算表）：1 个客户端持续记账时 4 份、12 个时 15 份不一致。存档的行与 PDF 不受影响。
+
+**决定**：
+1. `op_process.tx_id`（`xid8`，缺省 `pg_current_xact_id()`）记下操作所在的事务；V73 之前的行为空，算作早已提交。
+2. `REPORT_ISSUE` 与 `DOCUMENT_ISSUE` 在读取之前取提交点（`CommitPoints`）、以它读取并存档；核对以存档的提交点重读（04 §5.1）。签发时未提交的操作不在这一份中，进入下一份。
+3. 只有平台自己存档的读取带提交点；其他查询的 SQL 与结果不变。
+4. 此前签发的不补：无从得知当时有谁未提交。核对照旧，答复 `settled: false`，后台在 `differs` 时说明。
+
+**理由**：数据库本来就知道谁已提交，记下它即得到确定的答案；写入不多一条语句、不等待，签发多一条语句。
+
+**未采用**：
+- 时点提前几分钟（应用的月结可以照旧这样做）：依赖"没有更长的事务"，报表总缺最近的记录。
+- 签发时以锁等待所有写入结束：每次写入多取一把锁，签发挡住全系统的写入。
+- 提交时才定 `created_time`：违反一次操作一个时间，写入须排队提交。
+
+**剩余风险**：
+- 签发时已运行超过一天的事务不在检查的窗口中，它以后提交的记录仍会出现在核对里。
+- 同一操作在签发之后又以自己的操作号写入（先以子流程签发、再由父流程保存）时，这些写入在核对中算数。流程应先写入、后签发。
+- 归档导出（21 §4）与直接以刚过去的 `knownAt` 查询不在此决定之内。
+
+**实施**：阶段 17zz70（core `CommitPoint`、`TimeSlice`、`QueryCompiler`；runtime `CommitPoints`、`IssueReport`、`IssueDocument` 与两个核对接口；迁移 V73、V74；
+后台的报表存档页与单据页；测试 `ReportArchiveIT`、`DocumentIssueIT`、`TemporalQueryCompilerTest`；OpenAPI 快照）。

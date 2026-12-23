@@ -4,6 +4,7 @@ import com.jabiz.document.DocumentLayout;
 import com.jabiz.document.DocumentRecipients;
 import com.jabiz.process.NoMetadata;
 import com.jabiz.process.ProcessContext;
+import com.jabiz.runtime.operation.CommitPoints;
 import com.jabiz.runtime.process.StepHandler;
 import com.jabiz.runtime.process.entity.EntityIdGenerator;
 import com.jabiz.runtime.query.AdvancedQueryExecutor;
@@ -30,8 +31,11 @@ class IssueDocument implements StepHandler<NoMetadata, ProcessContext> {
     private final DocumentRuns runs;
     private final DocumentSettings settings;
     private final EntityIdGenerator ids;
+    private final CommitPoints commitPoints;
 
-    IssueDocument(Documents documents, DocumentRuns runs, DocumentSettings settings, EntityIdGenerator ids) {
+    IssueDocument(Documents documents, DocumentRuns runs, DocumentSettings settings, EntityIdGenerator ids,
+        CommitPoints commitPoints) {
+        this.commitPoints = commitPoints;
         this.documents = documents;
         this.runs = runs;
         this.settings = settings;
@@ -47,9 +51,10 @@ class IssueDocument implements StepHandler<NoMetadata, ProcessContext> {
             Locale language = documents.language(input.language(), ctx.request());
             Instant issued = ctx.opTime();
             Map<String, Object> params = new LinkedHashMap<>(input.params() == null ? Map.of() : input.params());
-            AdvancedQueryExecutor.At at = new AdvancedQueryExecutor.At(input.asOf(), input.knownAt())
-                .pin(issued, issued);
-            return documents.read(layout, params, at, issued, language, false, ctx.request())
+            AdvancedQueryExecutor.At asked = new AdvancedQueryExecutor.At(input.asOf(), input.knownAt());
+            // One commit point for all the layout's templates, archived for verification (decision D104).
+            return commitPoints.take(ctx.processSeqId()).flatMap(point -> documents.read(layout, params,
+                    asked.pin(issued, issued, point), issued, language, false, ctx.request())
                 .flatMap(read -> documents.render(layout, read.content()).flatMap(rendered -> {
                     // A run is no entity of the metamodel: the generator is asked for a plain UUIDv7.
                     UUID runId = UUID.fromString(String.valueOf(ids.next(null)));
@@ -62,14 +67,14 @@ class IssueDocument implements StepHandler<NoMetadata, ProcessContext> {
                         read.scope(), layout.subjectEntity(), subject == null ? null : String.valueOf(subject),
                         read.content().number(), read.content().title(), read.content().language(),
                         settings.pageSize().name(), params, input.asOf(), read.readAt(),
-                        read.knownAt() != null ? read.knownAt() : issued, recipients(layout, read), read.content(),
-                        contentHash,
+                        read.knownAt() != null ? read.knownAt() : issued, point,
+                        recipients(layout, read), read.content(), contentHash,
                         read.recomputable(), rendered.pdf(), rendered.pdfHash(), rendered.pdf().length,
                         rendered.pages(), ctx.request().actorId(), issued, ctx.processSeqId());
                     return runs.insert(run).then(Mono.fromRunnable(() -> ctx.put(DocumentProcesses.OUTPUT,
                         new DocumentProcesses.IssueOutput(runId.toString(), run.documentNo(), contentHash,
                             rendered.pdfHash(), rendered.pages(), read.recomputable()))));
-                }));
+                })));
         });
     }
 

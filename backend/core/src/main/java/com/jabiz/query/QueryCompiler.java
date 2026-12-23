@@ -84,6 +84,10 @@ public class QueryCompiler {
     public static final String AS_OF_PARAM = "__asOf";
     /** Reserved parameter of the recording time of a temporal read. */
     public static final String KNOWN_AT_PARAM = "__knownAt";
+    /** Reserved parameters of the commit point of a temporal read (decision D104). */
+    public static final String SNAPSHOT_PARAM = "__knownSnapshot";
+    public static final String FLOOR_PARAM = "__knownFloor";
+    public static final String OPERATION_PARAM = "__knownOperation";
     /** Alias of the sub-select of the versions in effect. */
     public static final String VERSIONS_ALIAS = "v";
 
@@ -354,6 +358,9 @@ public class QueryCompiler {
             sql.append(" AND ").append(SqlIdentifiers.require(def.systemColumn(TemporalSpec.CREATED_TIME)))
                 .append(" <= :").append(binder.bindNamed(KNOWN_AT_PARAM, BoundValue.of(slice.knownAt())));
         }
+        if (slice.commitPoint() != null) {
+            sql.append(" AND ").append(committed(def, slice, binder));
+        }
         if (inner != null && !inner.isBlank()) {
             sql.append(" AND ").append(inner);
         }
@@ -363,6 +370,29 @@ public class QueryCompiler {
         }
         sql.append(") ").append(VERSIONS_ALIAS);
         return sql.toString();
+    }
+
+    /**
+     * Leaves out what operations recorded that were not committed at the slice's commit point (decision D104). Only
+     * operations started within a day before the read's own are looked at: longer transactions are not expected, and
+     * the window keeps this off the rest of the operations. The operation's own transaction is told apart by numbers,
+     * as a snapshot does not say reliably whether it sees the transaction it was taken in.
+     *
+     * <p>An array, not {@code NOT IN}: the planner overestimates the operations found, and beyond {@code work_mem} it
+     * would run a {@code NOT IN} sub-select again for every version read. The array is computed once and nearly empty.
+     */
+    private static String committed(EntityDefinition def, TimeSlice slice, Binder binder) {
+        CommitPoint point = slice.commitPoint();
+        String knownAt = binder.bindNamed(KNOWN_AT_PARAM, BoundValue.of(slice.knownAt()));
+        String snapshot = binder.bindNamed(SNAPSHOT_PARAM, BoundValue.of(point.snapshot()));
+        String floor = binder.bindNamed(FLOOR_PARAM, BoundValue.of(point.floor()));
+        String operation = binder.bindNamed(OPERATION_PARAM, BoundValue.of(point.operation()));
+        return SqlIdentifiers.require(def.systemColumn(TemporalSpec.PROCESS_SEQ_ID))
+            + " <> ALL(ARRAY(SELECT op.process_seq_id FROM op_process op JOIN op_process own ON own.process_seq_id = :"
+            + operation + " WHERE op.op_time > own.op_time - interval '1 day' AND op.op_time <= :" + knownAt
+            + " AND CASE WHEN op.tx_id = own.tx_id THEN op.process_seq_id > :" + operation
+            + " ELSE op.process_seq_id > :" + floor + " AND NOT pg_visible_in_snapshot(op.tx_id, CAST(:" + snapshot
+            + " AS pg_snapshot)) END))";
     }
 
     /** Excludes tombstones of a temporal entity; the first condition applied to its versions in effect. */

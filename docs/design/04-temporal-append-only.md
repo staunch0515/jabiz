@@ -187,6 +187,23 @@ WHERE NOT v.is_deleted
   外层的应用顺序固定为：墓碑排除 → 数据视图范围 → 查询条件。实体查询、计数查询、SQL 模板一律如此。
 - `QueryCompiler` 对时态实体自动生成上述包装；SQL 模板中的 `{{Entity}}` 同样渲染为该子查询（见 05）。
 - `__` 前缀的参数名为平台保留。
+- **存档的读取另带提交点**【D104】：`created_time` 是操作开始的时间，行在提交时才可见，所以只凭 `:__knownAt` 不能重现"当时读到了什么"——
+  开始得早、提交得晚的操作会在以后的重读中补进来。签发的报表与单据（19 §5、22 §3）因此在读取前取 `CommitPoint`（数据库快照、恢复下限、签发的操作号）并存档，
+  子查询**内层**再加一条：写入它的操作在提交点已经提交（`op_process.tx_id` 对照快照）。
+
+```sql
+      AND process_seq_id <> ALL(ARRAY(
+          SELECT op.process_seq_id FROM op_process op JOIN op_process own ON own.process_seq_id = :__knownOperation
+          WHERE op.op_time > own.op_time - interval '1 day' AND op.op_time <= :__knownAt
+            AND CASE WHEN op.tx_id = own.tx_id THEN op.process_seq_id > :__knownOperation
+                     ELSE op.process_seq_id > :__knownFloor
+                          AND NOT pg_visible_in_snapshot(op.tx_id, CAST(:__knownSnapshot AS pg_snapshot)) END))
+```
+
+  - 签发所在的事务自己写的：操作号不大于签发操作的算数，之后另起的子流程写的不算。`tx_id` 为空（V73 之前的操作）即早已提交。
+  - 恢复下限：`pg_dump` 恢复到新的 PostgreSQL 实例后事务号从头开始，旧操作看上去尚未发生；下限是取快照时已看得见、快照却说未提交的最大操作号，它及以前的都算已提交。
+  - 用数组而不是 `NOT IN`：操作表很大时规划器高估子查询的行数，超过 `work_mem` 就会对每一行重跑它（实测 200 万行 9.5 秒，数组 0.12 秒）。
+  - 其他读取不带提交点，SQL 不变：直接以刚过去的 `knownAt` 查询，结果在进行中的操作提交之前仍可能变化。
 - **不可变字段的条件同时下推到内层**【D29】：查询条件中只涉及不可变字段（主键、`immutable(true)`）的合取项另外写进子查询的 `WHERE`
   （`Or` 只在每一支都可下推时下推），外层照旧保留全部条件。不可变字段在所有版本上取值相同，所以结果不变，`DISTINCT ON` 只处理相关实例的版本。
   范围条件从不下推。按引用字段、单据号等不可变字段的查询因此与表的大小无关（前提是该字段有索引）。

@@ -66,7 +66,7 @@ DocumentLayout orderConfirmation() {
 ### 3.1 读取
 
 - 时点：调用方给出的 `asOf` / `knownAt`，没给出的部分**固定在签发时刻**（`At.pin`，同 19 §5.1）。全部模板按同一时点读取，
-  存档 `read_at`、`known_at`，核对时原样重用。单据通常以业务日期为生效时点：例如订单确认书按下单时刻读取，之后改名的商品、
+  存档 `read_at`、`known_at` 与提交点（全部模板共用一个，04 §5.1、决策 D104），核对时原样重用。单据通常以业务日期为生效时点：例如订单确认书按下单时刻读取，之后改名的商品、
   仓库仍显示当时的名称；发票按发票日读取客户地址（FIN-AR-001 验收 2）。日期换算为时刻由调用流程负责（应用的时区）。
 - 遮蔽字段一律遮蔽（10 §13.1）：单据会被别人阅读、重印与核对。
 - 单行区块的模板必须恰好返回一行，否则 422 `DOCUMENT_NOT_SINGLE`（参数 `template`、`rows`），什么都不保存；
@@ -121,7 +121,7 @@ DocumentLayout orderConfirmation() {
 | `GET /api/documents/runs?layout=&subject=&limit=` | 可读的最近单据（先过滤再取条数；缺省 50，至多 200），不含内容与 PDF |
 | `GET /api/documents/runs/{id}` | 一张单据：摘要、参数、模板版本、各模板的列与行 |
 | `GET /api/documents/runs/{id}/pdf` | **存档原样字节**，先以存档的哈希核对（不符 → 500，不交出被改的字节）；响应头 `X-Jabiz-Pdf-Hash`、`X-Jabiz-Content-Hash`，文件名 `<单号>.pdf` |
-| `POST /api/documents/runs/{id}/verify` | `copyIntact`：存档字节的哈希仍是签发时的；`verdict`：版式版本不同 → `layout_changed`，某模板版本不同 → `template_changed`（都不重读），否则按存档的参数与时点重读、比较内容哈希：`identical` / `differs` |
+| `POST /api/documents/runs/{id}/verify` | `copyIntact`：存档字节的哈希仍是签发时的；`verdict`：版式版本不同 → `layout_changed`，某模板版本不同 → `template_changed`（都不重读），否则按存档的参数与时点重读、比较内容哈希：`identical` / `differs`；`settled` 同 19 §5.3 |
 
 ### 4.4 设置
 

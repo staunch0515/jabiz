@@ -62,9 +62,11 @@ class ReportArchiveController {
      * The outcome of running the report again at the archived point in time: {@code identical} (same hash),
      * {@code differs} (the data read at that point changed - only possible when the template reads non-temporal
      * entities, or the data was changed outside the platform), or {@code template_changed} (the template is not the
-     * version the run was issued with, so its rows were not recomputed).
+     * version the run was issued with, so its rows were not recomputed). {@code settled} is false for runs issued
+     * before the platform kept what was committed at the time (decision D104): one of those also differs when an
+     * operation in progress then was committed afterwards.
      */
-    record Verification(String verdict, boolean recomputable, String contentHash, String currentHash,
+    record Verification(String verdict, boolean settled, boolean recomputable, String contentHash, String currentHash,
         String currentVersion) {}
 
     private static final int DEFAULT_LIMIT = 50;
@@ -143,12 +145,14 @@ class ReportArchiveController {
         return readable(runId).flatMap(run -> {
             Optional<AdvancedQueryDefinition> current = templates.find(run.templateId());
             if (current.isEmpty() || !current.get().version().equals(run.templateVersion())) {
-                return Mono.just(new Verification("template_changed", run.recomputable(), run.contentHash(), null,
+                return Mono.just(new Verification("template_changed", run.commitPoint() != null,
+                    run.recomputable(), run.contentHash(), null,
                     current.map(AdvancedQueryDefinition::version).orElse(null)));
             }
             AdvancedQueryDefinition query = templates.prepare(current.get());
             // Exactly the point the run was read at: its parameters, and the archived times for the rest.
-            AdvancedQueryExecutor.At at = AdvancedQueryExecutor.At.pinned(run.readAt(), run.knownAt());
+            AdvancedQueryExecutor.At at = AdvancedQueryExecutor.At.pinned(run.readAt(), run.knownAt(),
+                run.commitPoint());
             return executor.all(query, run.params(), at, null, List.of(), settings.maxRows() + 1, true)
                 .map(page -> {
                     List<ReportColumn> columns = run.columns();
@@ -162,7 +166,7 @@ class ReportArchiveController {
                     }
                     String hash = ArchivedValues.hash(columns, rows);
                     return new Verification(hash.equals(run.contentHash()) ? "identical" : "differs",
-                        run.recomputable(), run.contentHash(), hash, query.version());
+                        run.commitPoint() != null, run.recomputable(), run.contentHash(), hash, query.version());
                 });
         });
     }

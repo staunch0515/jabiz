@@ -50,6 +50,11 @@ function VerdictBadges({ runId }: { runId: string }) {
       <Badge variant={verdict.verdict === 'identical' ? 'success' : 'destructive'} data-testid={`verdict-${runId}`}>
         {t(`documents.verdict.${verdict.verdict}`)}
       </Badge>
+      {verdict.verdict === 'differs' && verdict.settled === false && (
+        <span className="text-xs text-muted-foreground" data-testid={`unsettled-${runId}`}>
+          {t('reports.archive.unsettled')}
+        </span>
+      )}
     </span>
   )
 }

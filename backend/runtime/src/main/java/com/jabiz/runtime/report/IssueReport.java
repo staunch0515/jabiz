@@ -9,6 +9,7 @@ import com.jabiz.report.ReportDocument;
 import com.jabiz.runtime.BusinessRuleViolationException;
 import com.jabiz.runtime.EntityNotFoundException;
 import com.jabiz.runtime.entity.EntityDefinitionRegistry;
+import com.jabiz.runtime.operation.CommitPoints;
 import com.jabiz.runtime.process.StepHandler;
 import com.jabiz.runtime.process.entity.EntityIdGenerator;
 import com.jabiz.runtime.query.AdvancedQueryExecutor;
@@ -28,8 +29,8 @@ import java.util.UUID;
 /**
  * The step of {@code REPORT_ISSUE} (docs/design/19-reports.md section 5). The caller needs the template's own
  * permissions besides the process's. The parts of the point in time nobody asked for - in the input or through the
- * template's {@code timeSlice} parameters - are pinned to the issue time and archived, so that running the report
- * again at the same point reads the same versions.
+ * template's {@code timeSlice} parameters - are pinned to the issue time and archived with what was committed then
+ * (decision D104), so that running the report again at the same point reads the same versions.
  */
 @Component
 public class IssueReport implements StepHandler<NoMetadata, ProcessContext> {
@@ -42,11 +43,13 @@ public class IssueReport implements StepHandler<NoMetadata, ProcessContext> {
     private final EntityDefinitionRegistry entities;
     private final EntityIdGenerator ids;
     private final ReportScopes scopes;
+    private final CommitPoints commitPoints;
     private final boolean development;
 
     public IssueReport(SqlTemplateRegistry templates, AdvancedQueryExecutor executor, ReportExporter exporter,
         ReportRuns runs, ReportSettings settings, EntityDefinitionRegistry entities, EntityIdGenerator ids,
-        ReportScopes scopes, Environment environment) {
+        ReportScopes scopes, CommitPoints commitPoints, Environment environment) {
+        this.commitPoints = commitPoints;
         this.scopes = scopes;
         this.templates = templates;
         this.executor = executor;
@@ -69,11 +72,12 @@ public class IssueReport implements StepHandler<NoMetadata, ProcessContext> {
             Instant issued = ctx.opTime();
             Map<String, Object> params = new LinkedHashMap<>(input.params() == null ? Map.of() : input.params());
             AdvancedQueryExecutor.At asked = new AdvancedQueryExecutor.At(input.asOf(), input.knownAt());
-            // Whatever is not asked for is read as at the issue time, and pinned there for verification.
-            AdvancedQueryExecutor.At readAt = asked.pin(issued, issued);
             return supersedable(input, query)
                 // Masked fields stay masked in the archive, whoever issues it (10 section 13.1).
-                .then(executor.all(query, params, readAt, null, List.of(), settings.maxRows() + 1, true))
+                .then(commitPoints.take(ctx.processSeqId()))
+                // Whatever is not asked for is read as at the issue time, and pinned there for verification.
+                .flatMap(point -> executor.all(query, params, asked.pin(issued, issued, point), null, List.of(),
+                    settings.maxRows() + 1, true))
                 .flatMap(page -> {
                     if (page.items().size() > settings.maxRows()) {
                         return Mono.error(new BusinessRuleViolationException(new Violation(null,
@@ -88,7 +92,7 @@ public class IssueReport implements StepHandler<NoMetadata, ProcessContext> {
                     ReportRun run = new ReportRun(runId, query.queryId(), query.version(), templates.source(query),
                         query.permissions(), scopes.of(query, ctx.request()), document.title(), document.company(), document.period(),
                         ctx.request().locale().getLanguage(), params, document.parameters(), document.asOf(),
-                        page.slice().asOf(), page.slice().knownAt() != null ? page.slice().knownAt() : issued,
+                        page.slice().asOf(), page.slice().knownAt(), page.slice().commitPoint(),
                         document.landscape(), document.columns(), document.rows(), document.rows().size(),
                         ArchivedValues.hash(document.columns(), document.rows()), recomputable(query),
                         ctx.request().actorId(), issued, ctx.processSeqId(), null);

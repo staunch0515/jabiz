@@ -59,6 +59,26 @@ class TemporalQueryCompilerTest {
         assertThat(plan.bindParams().get("__knownAt").value()).isEqualTo(KNOWN_AT);
     }
 
+    /** Inside the sub-select: a version left out gives way to the one before it (decision D104). */
+    @Test
+    void aCommitPointLeavesOutOperationsNotCommittedThen() {
+        PhysicalQueryPlan plan = compiler.compile(REGIONAL, PRICE, EntityQuery.builder().build(),
+            Map.of("region", "JP"), new TimeSlice(AS_OF, KNOWN_AT, new CommitPoint("10:12:10", 7, 9)));
+
+        assertThat(plan.source()).contains("created_time <= :__knownAt AND process_seq_id <> ALL(ARRAY(SELECT")
+            .contains("op.process_seq_id > :__knownFloor AND NOT pg_visible_in_snapshot(op.tx_id,"
+                + " CAST(:__knownSnapshot AS pg_snapshot)) END)) ORDER BY");
+        assertThat(plan.bindParams().get("__knownSnapshot").value()).isEqualTo("10:12:10");
+        assertThat(plan.bindParams().get("__knownFloor").value()).isEqualTo(7L);
+        assertThat(plan.bindParams().get("__knownOperation").value()).isEqualTo(9L);
+    }
+
+    @Test
+    void aCommitPointNeedsARecordedTime() {
+        assertThatThrownBy(() -> new TimeSlice(AS_OF, null, new CommitPoint("10:12:10", 0, 9)))
+            .isInstanceOf(NullPointerException.class).hasMessageContaining("knownAt");
+    }
+
     @Test
     void temporalReadsNeedATimeSlice() {
         assertThatThrownBy(() -> compiler.compile(REGIONAL, PRICE, EntityQuery.builder().build(), Map.of()))
