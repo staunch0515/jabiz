@@ -69,6 +69,8 @@ class FirstLaunchPowersIT extends PostgresIntegrationTest {
     static final String LATE = "it.first-launch.late";
     static final String RULE = "FL-PAY";
     static final String LIMITED = "FL-LIMITED";
+    static final String SOD = "FL-SOD";
+    static final String SOD_UNLISTED = "FL-SOD-UNLISTED";
     static final CountDownLatch RELEASE = new CountDownLatch(1);
     static final List<Integer> EXITS = new CopyOnWriteArrayList<>();
     static volatile boolean holding;
@@ -162,7 +164,7 @@ class FirstLaunchPowersIT extends PostgresIntegrationTest {
 
                 @Override
                 public Set<String> publishableControlKeys() {
-                    return Set.of(RATE, RULE, LIMITED, THIRD, LATE);
+                    return Set.of(RATE, RULE, LIMITED, THIRD, LATE, SOD);
                 }
 
                 @Override
@@ -345,6 +347,15 @@ class FirstLaunchPowersIT extends PostgresIntegrationTest {
         assertThatThrownBy(() -> step(null, ControlChanges.FIRST_LAUNCH_PUBLISH,
             new ControlChanges.ChangeInput(UUID.fromString(changeId(limit)))))
             .hasMessageContaining("publishes no " + ApprovalEntities.LIMIT);
+        // D102: a SoD rule the run proposed and the application lists is published; one it does not list is not.
+        Object sod = step(null, ControlChanges.PROPOSE, sodRule(SOD));
+        step(null, ControlChanges.FIRST_LAUNCH_PUBLISH, new ControlChanges.ChangeInput(UUID.fromString(changeId(sod))));
+        assertThat(query("SELECT rule_code, enabled FROM sys_sod_rule_version WHERE rule_code = ?", SOD))
+            .singleElement().satisfies(row -> assertThat(row.get("enabled")).isEqualTo(true));
+        Object unlisted = step(null, ControlChanges.PROPOSE, sodRule(SOD_UNLISTED));
+        assertThatThrownBy(() -> step(null, ControlChanges.FIRST_LAUNCH_PUBLISH,
+            new ControlChanges.ChangeInput(UUID.fromString(changeId(unlisted)))))
+            .hasMessageContaining(SOD_UNLISTED + " is not among the controls");
         // Only what the system proposed: a change an account proposed under a step is not published.
         Object byAccount = step(payer, ControlChanges.PROPOSE, param(THIRD, "0.3000"));
         assertThatThrownBy(() -> step(null, ControlChanges.FIRST_LAUNCH_PUBLISH,
@@ -385,6 +396,17 @@ class FirstLaunchPowersIT extends PostgresIntegrationTest {
         assertThatThrownBy(() -> step(payer, ItApprovalFixtures.PAY.name(),
             new ItApprovalFixtures.PayInput("own-1", BigDecimal.ONE, "first-launch", null, null)))
             .hasMessageContaining("has a credential of its own");
+    }
+
+    /** A SoD rule on two permissions nobody here holds. */
+    private static ControlChanges.ProposeInput sodRule(String code) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("ruleCode", code);
+        values.put("leftPermissions", "it.sod.left");
+        values.put("rightPermissions", "it.sod.right");
+        values.put("enabled", true);
+        values.put("description", "First launch IT");
+        return new ControlChanges.ProposeInput(ApprovalEntities.SOD_RULE, null, false, values, null, code);
     }
 
     @Test
