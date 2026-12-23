@@ -3577,7 +3577,7 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 
 **实施**：阶段 17zz68（runtime `FirstLaunchCheck`；core `FirstLaunchHandler` 的说明；测试 `FirstLaunchPowersIT`；`docs/design/23-first-launch.md`、`docs/guide/first-launch.md`）。
 
-## D103 签发的报表与单据存档提交点
+## D104 签发的报表与单据存档提交点
 
 **日期**：2026-12-23。**补充 D25、D30**（存档按同一时点重跑读到同样的版本）；D9 的一次操作一个时间照旧。
 **确认**：需求方 2026-12-23「同意并开始实现」。
@@ -3603,5 +3603,5 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 - 同一操作在签发之后又以自己的操作号写入（先以子流程签发、再由父流程保存）时，这些写入在核对中算数。流程应先写入、后签发。
 - 归档导出（21 §4）与直接以刚过去的 `knownAt` 查询不在此决定之内。
 
-**实施**：阶段 17zz69（core `CommitPoint`、`TimeSlice`、`QueryCompiler`；runtime `CommitPoints`、`IssueReport`、`IssueDocument` 与两个核对接口；迁移 V73、V74；
+**实施**：阶段 17zz70（core `CommitPoint`、`TimeSlice`、`QueryCompiler`；runtime `CommitPoints`、`IssueReport`、`IssueDocument` 与两个核对接口；迁移 V73、V74；
 后台的报表存档页与单据页；测试 `ReportArchiveIT`、`DocumentIssueIT`、`TemporalQueryCompilerTest`；OpenAPI 快照）。

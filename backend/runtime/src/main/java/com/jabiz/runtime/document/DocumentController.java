@@ -76,7 +76,7 @@ class DocumentController {
      * again at the archived point in time gives the same content ({@code identical}) or not ({@code differs}); not
      * read again when the layout ({@code layout_changed}) or a template ({@code template_changed}) is not the version
      * the document was issued with. {@code settled} is false for documents issued before the platform kept what was
-     * committed at the time (decision D103): one of those also differs when an operation in progress then was
+     * committed at the time (decision D104): one of those also differs when an operation in progress then was
      * committed afterwards.
      */
     record DocumentVerification(String verdict, boolean copyIntact, boolean settled, boolean recomputable,

@@ -1,4 +1,4 @@
--- The operations of the day before a report was issued (decision D103): issuing and verifying look for the ones that
+-- The operations of the day before a report was issued (decision D104): issuing and verifying look for the ones that
 -- were not committed then. Built without blocking writes; see V66__ledger_account_dimension_index.sql for the
 -- placeholder, the lock and what the DO block repairs after a failed build.
 DO $$

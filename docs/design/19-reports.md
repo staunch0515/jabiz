@@ -129,7 +129,7 @@ report:
 输出 `{runId, templateVersion, contentHash, rowCount, recomputable}`，并发布事件 `jabiz.report.issued`（`runId`、`templateId`、`contentHash`、`supersedes`）。
 
 - **时点**：没有人给出的部分——输入中没有、模板的 `timeSlice` 参数也没有——固定（pin）在签发时刻（操作时间）并存档：生效时点记为 `read_at`，
-  记录时点记为 `known_at`，连同读取前取得的提交点（`known_snapshot`、`known_floor`，04 §5.1、决策 D103），
+  记录时点记为 `known_at`，连同读取前取得的提交点（`known_snapshot`、`known_floor`，04 §5.1、决策 D104），
   于是以后按同一时点重跑读到的是同样的版本（包括签发时已排定、之后才生效的变更）。签发时尚未提交的操作不在这份报表中，以后核对也不在，它们进入下一份。固定的时点是平台自己的运行，
   不算调用方要求的时间旅行：不受 `timeSlice` 与数据视图 `allowTimeTravel` 的限制（`AdvancedQueryExecutor.At.pinned`）。
   输入给出了生效时点时它也记为 `as_of`，并写在页眉。
@@ -163,7 +163,7 @@ report:
 | `GET /api/reports/runs?template=&limit=` | 调用方可读的最近的运行（先按权限过滤再取条数；默认 50，至多 200），不含行；`supersededBy` 为取代它的运行 |
 | `GET /api/reports/runs/{id}` | 一次运行：页眉（公司、期间、参数、语言）、所用参数、列 |
 | `GET /api/reports/runs/{id}/export?format=csv\|xlsx\|pdf` | 由存档的行与签发时的页眉、语言生成文件，**不重新查询**；先以存档的哈希核对存档的行；响应头 `X-Jabiz-Content-Hash`；PDF 每次逐字节相同 |
-| `POST /api/reports/runs/{id}/verify` | 当前模板版本与签发时相同时，按存档的参数、固定在 `read_at`、`known_at` 的时点重新执行并比较哈希：`identical` / `differs`；版本不同 → `template_changed`（不重算）。`settled` 为 false：签发于提交点存档之前（D103），只按记录时间核对，`differs` 可能只是当时进行中的操作后来提交了，后台页面据此说明 |
+| `POST /api/reports/runs/{id}/verify` | 当前模板版本与签发时相同时，按存档的参数、固定在 `read_at`、`known_at` 的时点重新执行并比较哈希：`identical` / `differs`；版本不同 → `template_changed`（不重算）。`settled` 为 false：签发于提交点存档之前（D104），只按记录时间核对，`differs` 可能只是当时进行中的操作后来提交了，后台页面据此说明 |
 
 ### 5.4 后台
 

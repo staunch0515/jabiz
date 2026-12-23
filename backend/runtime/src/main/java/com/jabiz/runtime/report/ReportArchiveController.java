@@ -63,7 +63,7 @@ class ReportArchiveController {
      * {@code differs} (the data read at that point changed - only possible when the template reads non-temporal
      * entities, or the data was changed outside the platform), or {@code template_changed} (the template is not the
      * version the run was issued with, so its rows were not recomputed). {@code settled} is false for runs issued
-     * before the platform kept what was committed at the time (decision D103): one of those also differs when an
+     * before the platform kept what was committed at the time (decision D104): one of those also differs when an
      * operation in progress then was committed afterwards.
      */
     record Verification(String verdict, boolean settled, boolean recomputable, String contentHash, String currentHash,

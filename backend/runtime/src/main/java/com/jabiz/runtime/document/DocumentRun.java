@@ -19,7 +19,7 @@ import java.util.UUID;
  * @param asOf             the effective time asked for; null when none was
  * @param readAt           the effective time the templates were read at
  * @param knownAt          the recorded time they were read as of
- * @param commitPoint      what was committed when they were read (decision D103); null in documents issued before
+ * @param commitPoint      what was committed when they were read (decision D104); null in documents issued before
  * @param recipients       the addresses it is sent to by default, read from the layout's recipients column at issue
  * @param content          what it shows; null when only the summary was read
  * @param pdf              the PDF as issued; null when only the summary was read

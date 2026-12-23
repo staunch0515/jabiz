@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param asOf        business time; the runtime defaults it to the current time of its clock
  * @param knownAt     recording time; null means everything recorded so far
  * @param commitPoint also leaves out operations not committed at this point, for reads that are archived and made
- *                    again (decision D103); null for every other read. Needs {@code knownAt}
+ *                    again (decision D104); null for every other read. Needs {@code knownAt}
  */
 public record TimeSlice(Instant asOf, Instant knownAt, CommitPoint commitPoint) {
     public TimeSlice {

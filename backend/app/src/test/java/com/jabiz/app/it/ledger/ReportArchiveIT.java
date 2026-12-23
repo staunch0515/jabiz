@@ -135,7 +135,7 @@ class ReportArchiveIT extends LedgerItSupport {
         }
     }
 
-    // ---------------------------------------------------------------- operations in flight (decision D103)
+    // ---------------------------------------------------------------- operations in flight (decision D104)
 
     /**
      * An operation's records carry the time it started, so one that starts before the issue and commits after it

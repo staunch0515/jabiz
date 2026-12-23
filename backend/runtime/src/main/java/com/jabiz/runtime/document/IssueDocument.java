@@ -52,7 +52,7 @@ class IssueDocument implements StepHandler<NoMetadata, ProcessContext> {
             Instant issued = ctx.opTime();
             Map<String, Object> params = new LinkedHashMap<>(input.params() == null ? Map.of() : input.params());
             AdvancedQueryExecutor.At asked = new AdvancedQueryExecutor.At(input.asOf(), input.knownAt());
-            // One commit point for all the layout's templates, archived for verification (decision D103).
+            // One commit point for all the layout's templates, archived for verification (decision D104).
             return commitPoints.take(ctx.processSeqId()).flatMap(point -> documents.read(layout, params,
                     asked.pin(issued, issued, point), issued, language, false, ctx.request())
                 .flatMap(read -> documents.render(layout, read.content()).flatMap(rendered -> {

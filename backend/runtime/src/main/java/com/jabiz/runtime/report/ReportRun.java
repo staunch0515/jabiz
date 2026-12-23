@@ -21,7 +21,7 @@ import java.util.UUID;
  * @param asOf           the effective time asked for, which the page header names; null when none was
  * @param readAt         the effective time the template's temporal entities were read at
  * @param knownAt        the recorded time they were read as of
- * @param commitPoint    what was committed when they were read (decision D103); null in runs issued before it was kept
+ * @param commitPoint    what was committed when they were read (decision D104); null in runs issued before it was kept
  * @param recomputable   whether the template reads temporal entities only, so that running it again at the same
  *                       point in time must give the same rows
  * @param rows           the rows, normalized; empty when only the summary was read

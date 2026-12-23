@@ -30,7 +30,7 @@ import java.util.UUID;
  * The step of {@code REPORT_ISSUE} (docs/design/19-reports.md section 5). The caller needs the template's own
  * permissions besides the process's. The parts of the point in time nobody asked for - in the input or through the
  * template's {@code timeSlice} parameters - are pinned to the issue time and archived with what was committed then
- * (decision D103), so that running the report again at the same point reads the same versions.
+ * (decision D104), so that running the report again at the same point reads the same versions.
  */
 @Component
 public class IssueReport implements StepHandler<NoMetadata, ProcessContext> {

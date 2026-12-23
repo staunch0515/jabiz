@@ -59,7 +59,7 @@ class TemporalQueryCompilerTest {
         assertThat(plan.bindParams().get("__knownAt").value()).isEqualTo(KNOWN_AT);
     }
 
-    /** Inside the sub-select: a version left out gives way to the one before it (decision D103). */
+    /** Inside the sub-select: a version left out gives way to the one before it (decision D104). */
     @Test
     void aCommitPointLeavesOutOperationsNotCommittedThen() {
         PhysicalQueryPlan plan = compiler.compile(REGIONAL, PRICE, EntityQuery.builder().build(),

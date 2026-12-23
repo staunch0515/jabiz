@@ -10,7 +10,7 @@ import reactor.core.publisher.Mono;
 import java.util.Map;
 
 /**
- * Takes the {@link CommitPoint} of a read that is archived and made again later (decision D103). It is taken before
+ * Takes the {@link CommitPoint} of a read that is archived and made again later (decision D104). It is taken before
  * the read, and the read itself is restricted to it: transactions run READ COMMITTED, so operations may commit
  * between the two statements.
  */
@@ -44,7 +44,7 @@ public class CommitPoints {
                 processSeqId));
     }
 
-    /** The commit point an archived run was read at, from its stored columns; null for runs issued before D103. */
+    /** The commit point an archived run was read at, from its stored columns; null for runs issued before D104. */
     public static CommitPoint archived(Object snapshot, Object floor, long processSeqId) {
         return snapshot == null ? null
             : new CommitPoint((String) snapshot, floor == null ? 0 : ((Number) floor).longValue(), processSeqId);

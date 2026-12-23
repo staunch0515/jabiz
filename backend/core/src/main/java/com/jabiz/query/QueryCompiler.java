@@ -84,7 +84,7 @@ public class QueryCompiler {
     public static final String AS_OF_PARAM = "__asOf";
     /** Reserved parameter of the recording time of a temporal read. */
     public static final String KNOWN_AT_PARAM = "__knownAt";
-    /** Reserved parameters of the commit point of a temporal read (decision D103). */
+    /** Reserved parameters of the commit point of a temporal read (decision D104). */
     public static final String SNAPSHOT_PARAM = "__knownSnapshot";
     public static final String FLOOR_PARAM = "__knownFloor";
     public static final String OPERATION_PARAM = "__knownOperation";
@@ -373,7 +373,7 @@ public class QueryCompiler {
     }
 
     /**
-     * Leaves out what operations recorded that were not committed at the slice's commit point (decision D103). Only
+     * Leaves out what operations recorded that were not committed at the slice's commit point (decision D104). Only
      * operations started within a day before the read's own are looked at: longer transactions are not expected, and
      * the window keeps this off the rest of the operations. The operation's own transaction is told apart by numbers,
      * as a snapshot does not say reliably whether it sees the transaction it was taken in.

@@ -1,4 +1,4 @@
--- What an issued report or document could see (docs/design/04-temporal-append-only.md section 5.1; decision D103).
+-- What an issued report or document could see (docs/design/04-temporal-append-only.md section 5.1; decision D104).
 -- op_time is when an operation started; its records become visible when it commits. tx_id tells, with the snapshot
 -- archived with a run, which operations were committed when it was issued.
 --

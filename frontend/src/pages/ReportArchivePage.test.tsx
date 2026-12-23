@@ -83,7 +83,7 @@ describe('ReportArchivePage', () => {
   it.each([
     [false, 1],
     [true, 0],
-  ])('explains a difference only of a run issued before D103 (settled: %s)', async (settled, shown) => {
+  ])('explains a difference only of a run issued before D104 (settled: %s)', async (settled, shown) => {
     get.mockResolvedValue([RUN])
     post.mockResolvedValue({ verdict: 'differs', recomputable: true, settled })
     show()

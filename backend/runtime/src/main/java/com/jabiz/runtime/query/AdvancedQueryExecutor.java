@@ -77,7 +77,7 @@ public class AdvancedQueryExecutor {
      * @param knownAt       recorded time asked for; null means everything recorded so far
      * @param pinnedAsOf    effective time to use when none is asked for, or null
      * @param pinnedKnownAt recorded time to use when none is asked for, or null
-     * @param commitPoint   what was committed when the run was first made (decision D103), or null
+     * @param commitPoint   what was committed when the run was first made (decision D104), or null
      */
     public record At(Instant asOf, Instant knownAt, Instant pinnedAsOf, Instant pinnedKnownAt,
         CommitPoint commitPoint) {

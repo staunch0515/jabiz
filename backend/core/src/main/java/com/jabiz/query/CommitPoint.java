@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * Which operations were committed when a read was archived (docs/design/04-temporal-append-only.md section 5.1,
- * decision D103). An operation's records carry the time it started and become visible when it commits, so a recorded
+ * decision D104). An operation's records carry the time it started and become visible when it commits, so a recorded
  * time alone does not say what a read could see: an operation that started before and committed after it would join
  * the same read made again later. With a commit point such operations are left out, now and later.
  *
