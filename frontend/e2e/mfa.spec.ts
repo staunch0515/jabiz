@@ -80,3 +80,45 @@ test('a user sets up two-step verification, steps up for a price change and sign
   await page.getByRole('button', { name: '验证', exact: true }).click()
   await expect(page).toHaveURL(/\/data$/)
 })
+
+/**
+ * Decision D103 (staging 2026-12-23): the enrolment a role requires, left open past its challenge's five minutes,
+ * says so in place of the QR code and goes back to the password with the user name kept; never "wrong password".
+ */
+test('an enrolment left open too long says it timed out and goes back to signing in', async ({ page, request }) => {
+  const token = await adminToken(request)
+  const role = await insert(request, token, 'urn:jabiz:dataset:platform:SecRole', {
+    roleCode: unique('E2E_TREASURY_'),
+    labels: { en: 'Treasury' },
+    enabled: true,
+    requireMfa: true,
+  })
+  const userName = unique('treasurer').toLowerCase()
+  const password = 'treasurer-password-1'
+  const created = await request.post('/api/processes/SEC_USER_CREATE/latest', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { userName, displayName: userName, password },
+  })
+  expect(created.status(), await created.text()).toBe(200)
+  await insert(request, token, 'urn:jabiz:dataset:platform:SecUserRole', { userId: (await created.json()).output.userId,
+    roleId: role.id })
+
+  await page.clock.install()
+  await page.goto('/login')
+  await page.getByPlaceholder('用户名').fill(userName)
+  await page.getByPlaceholder('密码').fill(password)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await page.getByTestId('mfa-start').click()
+  await expect(page.getByTestId('mfa-secret')).toBeVisible()
+
+  // Away from the page past the challenge's time.
+  await page.clock.fastForward('06:00')
+  await expect(page.getByTestId('challenge-expired')).toContainText('这一步已超过 5 分钟，请重新登录。')
+  await expect(page.getByTestId('mfa-qr')).toHaveCount(0)
+  await expect(page.getByTestId('mfa-code')).toHaveCount(0)
+  await expect(page.getByText('用户名或密码错误')).toHaveCount(0)
+
+  await page.getByRole('button', { name: '重新登录', exact: true }).click()
+  await expect(page.getByPlaceholder('用户名')).toHaveValue(userName)
+  await expect(page.getByPlaceholder('密码')).toHaveValue('')
+})
