@@ -11,7 +11,7 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * lead's Sponsor with the package's quiz, graph and publication, the official platform map with its official quizzes
  * and achievements, and names the map's nodes in the scholar and referral gates (the requester, 2026-12-13). A Taker
  * answers the official quiz that makes them a Taker, and sees the official Sponsor's page and home (the avatar and
- * cover of the package, the requester 2026-12-15; the spring quiz was removed the same day). The lead (account-b,
+ * cover of the package, the requester 2026-12-15; the spring quiz was removed the same day). The lead (operator-lead,
  * whose roles make nobody an administrator, so no operator's confirmation is needed) sets a password from the mailed
  * invitation, signs in at /admin/ and binds a second factor, and once the job jabiz.first-launch has granted the
  * configured roles signs in at /operator/ and sees their operator. Mail is read from the tests' Mailpit.
@@ -28,7 +28,7 @@ const SCHOLAR_QUIZ = '怎样成为学者'
  */
 const SHOWN: Record<string, string> = { [SCHOLAR_QUIZ]: 'How to become a Taker' }
 const OPERATOR = '官方运营'
-const LEAD = 'b@example.com'
+const LEAD = 'operator-lead@example.com'
 /** The platform's invitation in the account's language (the sample's accounts are in Chinese). */
 const INVITATION = /设定密码/
 const MAILPIT = (process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025').replace(/\/+$/, '')
