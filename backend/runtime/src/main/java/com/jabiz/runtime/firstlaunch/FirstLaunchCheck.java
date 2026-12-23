@@ -42,11 +42,13 @@ public class FirstLaunchCheck implements StepHandler<FirstLaunchCheck.Metadata, 
     }
 
     /**
-     * The controls whose initial values the first launch may publish: controlled parameters and approval rules. Never
-     * SoD rules or approver limits (decision D82): those are people's to publish.
+     * The controls whose initial values the first launch may publish: controlled parameters, approval rules and SoD
+     * rules (decision D102, amending D82: a SoD rule only takes power away, and the application lists it only when the
+     * configured accounts satisfy it). Never approver limits (D82): those are people's to publish.
      */
     public static final java.util.Set<String> PUBLISHABLE_ENTITIES = java.util.Set.of(
-        com.jabiz.runtime.param.ParamEntities.ENTITY, com.jabiz.runtime.approval.ApprovalEntities.RULE);
+        com.jabiz.runtime.param.ParamEntities.ENTITY, com.jabiz.runtime.approval.ApprovalEntities.RULE,
+        com.jabiz.runtime.approval.ApprovalEntities.SOD_RULE);
 
     /** The check of an approval request (or any instance) the run must have made. */
     public static StepSpec<Metadata, ProcessContext> of(String table, String idColumn,
@@ -75,7 +77,7 @@ public class FirstLaunchCheck implements StepHandler<FirstLaunchCheck.Metadata, 
                 String entity = metadata.entity().apply(ctx);
                 if (!PUBLISHABLE_ENTITIES.contains(entity)) {
                     return Mono.error(new PermissionDeniedException(FirstLaunchProcesses.PERMISSION,
-                        "First launch: it publishes no " + entity + " (only parameters and approval rules)"));
+                        "First launch: it publishes no " + entity + " (only parameters, approval rules and SoD rules)"));
                 }
                 if (!com.jabiz.context.RequestContext.SYSTEM_ACTOR.equals(metadata.proposer().apply(ctx))) {
                     return Mono.error(new PermissionDeniedException(FirstLaunchProcesses.PERMISSION,

@@ -36,7 +36,8 @@ public interface FirstLaunchHandler {
 
     /**
      * The controls whose initial values the first launch publishes without a second person (decision D82), by the
-     * target key of their controlled change: a parameter's key, an approval rule's code. A step proposes the change
+     * target key of their controlled change: a parameter's key, an approval rule's code, a SoD rule's code (D102: list
+     * one only when the configuration's accounts satisfy it, as each later grant is checked against it). A step proposes the change
      * (as the system, in the run) and then calls {@code CONTROL_CHANGE_FIRST_LAUNCH_PUBLISH}; the platform refuses
      * any key not listed here. Empty by default: nothing is published.
      */
