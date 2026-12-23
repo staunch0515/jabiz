@@ -3577,6 +3577,32 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 
 **实施**：阶段 17zz68（runtime `FirstLaunchCheck`；core `FirstLaunchHandler` 的说明；测试 `FirstLaunchPowersIT`；`docs/design/23-first-launch.md`、`docs/guide/first-launch.md`）。
 
+## D103 第二步的挑战过期时如实说明
+
+**日期**：2026-12-24。**修订 D28 中"第二步的一切拒绝都是 401 `LOGIN_FAILED`"一条**（10 §9 接口表），其他各条照旧。
+**确认**：主会话转达 staging 2026-12-23 的问题（设置两步验证的页面放了约 33 分钟后输入正确的码，页面在二维码下显示"用户名或密码错误"）。
+
+**背景**：挑战令牌 5 分钟到期（`jabiz.security.mfa.challenge-ttl`）。到期后 `POST /api/auth/challenge/verify`、`…/enroll`、`…/enroll/confirm` 与通行密钥的第二步
+都答 401 `LOGIN_FAILED`，页面照登录的拒绝显示"用户名或密码错误，或该账号当前无法登录"，旧的二维码还在，用户以为账号坏了。
+
+**决定**：
+1. 挑战令牌是本服务签发的（签名、类型、签发者都对）、只是过了到期时间时，挑战的各接口答 401 `CHALLENGE_EXPIRED`（"这一步已超时，请重新登录"）；
+   签名不对、格式不对、用途不对而未过期、被之后的登录取代、码错误等一切其他情况照旧是 401 `LOGIN_FAILED`。
+2. 登录的答复已带 `challengeExpiresAt`；`@jabiz/ui` 的登录表单据此（以表单的时钟）在到期时、或收到 `CHALLENGE_EXPIRED` 时，把第二步与绑定的内容换成一句说明
+   （按挑战的时长说"这一步已超过 N 分钟"）与一个主按钮"重新登录"，回到密码一步、保留用户名；不再显示旧的二维码或密码错误的提示。
+
+**理由**：到期在签名之后检查，能得到 `CHALLENGE_EXPIRED` 的只有拿到这个挑战的人，即已经答对密码的人；令牌中的到期时间本来就是他能读到的明文。
+所以这个区分不告诉任何人新的信息，不能用来探测账号或密码。
+
+**未采用**：
+- 只在前端按 `challengeExpiresAt` 判断：设备时钟不准时会把未过期的当作过期、或把过期的仍当作密码错误；服务端的答复是准的，前端的判断只用来提前说明。
+- 延长挑战的时长：时长越长，被拿到的挑战越久可用；问题在于说明，不在时长。
+
+**剩余风险**：设备时钟快很多时，前端可能提前显示超时；用户重新登录即可，不会失去什么。
+
+**实施**：阶段 17zz69（runtime `JwtService.InvalidTokenException.expired`、`MfaController`、`PasskeyController`；core `PlatformErrorCodes.CHALLENGE_EXPIRED` 与消息；
+前端 `@jabiz/client` 的 `SignInStep.expiresAt`、`@jabiz/ui` 的 `SignInForm`；测试 `JwtServiceTest`、`MfaIT`、`SignInForm` 的 Vitest）。
+
 ## D104 签发的报表与单据存档提交点
 
 **日期**：2026-12-23。**补充 D25、D30**（存档按同一时点重跑读到同样的版本）；D9 的一次操作一个时间照旧。

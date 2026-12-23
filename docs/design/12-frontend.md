@@ -489,6 +489,9 @@ jabizApp {
 - **请求太多（429）**（缺口 5）：`ApiError.retryAfter`（`Retry-After` 只认非负整数秒或 IMF-fixdate，至多 1 小时，其余不算，`@jabiz/client`）；`useRetryWait()` 倒计时。登录（密码与通行密钥按钮）、注册、
   邮件链接、找回密码的按钮在等待期间停用并显示"N 秒后可以再试"（`common.retryIn`）；提示是服务器的原文，答复没有说明时是各表单原来的通用失败文字（不显示 "HTTP 429"），
   等待结束即与按钮一起撤下；第三方按钮同样停用（`oidc-wait`）。
+- **第二步的挑战过期**（D103，17zz69）：`SignInStep` 带挑战的到期时间（`expiresAt`，即 `challengeExpiresAt`）与收到的时刻（`receivedAt`）；`SignInForm` 以属性 `now`
+  （缺省 `Date.now`）每秒、页面回到前台时与提交前检查，到期或服务器答 401 `CHALLENGE_EXPIRED` 时把验证码或绑定一步（连同二维码）换成一句说明（`login.expiredMinutes`，
+  时长未知时 `login.expired`）与主按钮"重新登录"（`challenge-sign-in-again`，回到密码一步，用户名保留、密码清空），标题不变。收到时已过期（设备时钟快）即只按服务器的答复。
 - **第二步保留返回地址**（缺口 2）：`OidcCallback` 在转到登录页之前以 `keepSignInStep(步骤, 返回地址)` 把两者记在本标签页（`sessionStorage`，按入口，至多 5 分钟，
   即服务器 `jabiz.security.mfa.challenge-ttl` 的缺省值）；照旧交给登录页的 `initialStep`（内存中）优先，存储只是刷新后的后备。`SignInForm` 的 `resumeStep`（缺省关，前端自己开启：
   示范门户开，通用后台不开）在没有 `initialStep`、也不是闲置退出后的页面时接着这一步，登录后去记下的地址；登录成功或返回密码步骤即忘掉（`forgetSignInStep`）；

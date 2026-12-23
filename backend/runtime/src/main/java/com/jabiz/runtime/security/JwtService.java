@@ -37,8 +37,24 @@ public final class JwtService {
 
     /** A token that is malformed, forged, of another issuer or expired. */
     public static final class InvalidTokenException extends RuntimeException {
+        private final boolean expired;
+
         InvalidTokenException(String message) {
+            this(message, false);
+        }
+
+        InvalidTokenException(String message, boolean expired) {
             super(message);
+            this.expired = expired;
+        }
+
+        /**
+         * Whether the token is this service's own, of the expected type and issuer, and only out of time: its
+         * signature was checked first, so only someone it was issued to can learn this, and it tells them nothing
+         * the token's own expiry claim does not.
+         */
+        public boolean expired() {
+            return expired;
         }
     }
 
@@ -399,7 +415,7 @@ public final class JwtService {
         }
         Date expires = claims.getExpirationTime();
         if ((expiring && expires == null) || (expires != null && !clock.instant().isBefore(expires.toInstant()))) {
-            throw new InvalidTokenException("Expired " + what + " token");
+            throw new InvalidTokenException("Expired " + what + " token", expires != null);
         }
         String subject = claims.getSubject();
         if (subject == null || subject.isBlank()) {

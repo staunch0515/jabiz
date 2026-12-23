@@ -22,6 +22,7 @@ import { MfaEnrollment } from './MfaEnrollment'
 import { OidcButtons, useOidcProviders, type OidcProvider } from './OidcButtons'
 import { passkeyDeviceName } from './Passkeys'
 import { MailSent } from './MailSent'
+import { ChallengeExpired, challengeExpired, challengeLimits, useChallengeDeadline } from './challengeExpiry'
 import { failure, refusal } from './problems'
 
 const missing = () => Promise.reject(new Error('SignInForm needs an AuthProvider around it, or the auth property'))
@@ -48,8 +49,17 @@ export type SignInMethod = 'emailLink' | 'emailLinkButton' | 'passkey' | 'provid
 
 type Step =
   | { kind: 'password'; notice?: 'enrolled' | 'enrolledPasskey' }
-  | { kind: 'code'; challenge: string }
-  | { kind: 'enroll'; challenge: string }
+  | { kind: 'code'; challenge: string; deadline: number | null; minutes: number | null }
+  | { kind: 'enroll'; challenge: string; deadline: number | null; minutes: number | null }
+  /** The challenge of the second step ran out (decision D103): said so in place of the step it ended. */
+  | { kind: 'expired'; of: 'code' | 'enroll'; minutes: number | null }
+
+/** The second step a sign-in's answer asks for, with when its challenge runs out. */
+function secondStep(next: Extract<SignInStep, { challenge: string }>): Step {
+  const limits = challengeLimits(next)
+  return next.status === 'MFA_REQUIRED' ? { kind: 'code', challenge: next.challenge, ...limits }
+    : { kind: 'enroll', challenge: next.challenge, ...limits }
+}
 
 export interface SignInFormProps extends AuthNavigation {
   /** The application's name, the page's heading. */
@@ -190,6 +200,8 @@ export interface SignInFormProps extends AuthNavigation {
   appearance?: boolean
   /** Small print under the form on every step (the admin shows the build it runs). */
   footer?: ReactNode
+  /** The clock the second step's challenge runs out by (decision D103); `Date.now` by default. */
+  now?: () => number
 }
 
 /**
@@ -216,10 +228,9 @@ export function SignInForm(props: SignInFormProps) {
   const [unverified, setUnverified] = useState(false)
   const [step, setStep] = useState<Step>(() => {
     const first = initialStep ?? pending?.step
-    if (first?.status === 'MFA_REQUIRED') return { kind: 'code', challenge: first.challenge }
-    if (first?.status === 'MFA_ENROLLMENT_REQUIRED') return { kind: 'enroll', challenge: first.challenge }
-    return { kind: 'password' }
+    return first && first.status !== 'SIGNED_IN' ? secondStep(first) : { kind: 'password' }
   })
+  const now = props.now ?? Date.now
   const [mailOpen, setMailOpen] = useState(false)
   // After "continue" (decision D84): the address, and whether its link went out or its password is asked.
   // An address handed over in this tab (phase 17zz50, QuizBuks board ㉟m: "sign in" after a new password): the password
@@ -286,9 +297,32 @@ export function SignInForm(props: SignInFormProps) {
    * form starts over at the password, saying why.
    */
   const stepFailed = (e: unknown, challenge: string) => {
+    if (challengeExpired(e)) {
+      expire()
+      return
+    }
     if (challenge === pending?.step.challenge && e instanceof ApiError && e.status === 401) toPassword()
     failed(e)
   }
+  /**
+   * The challenge ran out (decision D103): the step gives way to saying so, with no refusal of the password left on
+   * the page. The kept step is done with.
+   */
+  const expire = () => {
+    forgetSignInStep()
+    setError(null)
+    setStep((current) => (current.kind === 'code' || current.kind === 'enroll'
+      ? { kind: 'expired', of: current.kind, minutes: current.minutes } : current))
+  }
+  /** Whether the step's challenge has run out by this device's clock; said so at once when it has. */
+  const outOfTime = () => {
+    if ((step.kind === 'code' || step.kind === 'enroll') && step.deadline !== null && now() >= step.deadline) {
+      expire()
+      return true
+    }
+    return false
+  }
+  useChallengeDeadline(step.kind === 'code' || step.kind === 'enroll' ? step.deadline : null, now, expire)
 
   const passkeySignIn = async (options?: { autofill?: boolean; signal?: AbortSignal }) => {
     if (!auth.signInWithPasskey) return
@@ -320,8 +354,32 @@ export function SignInForm(props: SignInFormProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [withPasskey, step.kind])
 
+  if (step.kind === 'expired') {
+    return (
+      <AuthFrame {...frame} title={t(step.of === 'enroll' ? 'login.enrollTitle' : 'login.codeTitle')}
+        testId={step.of === 'enroll' ? 'mfa-enroll' : undefined}>
+        <ChallengeExpired minutes={step.minutes} onSignInAgain={() => {
+          // Back to the password with the user name kept; the password is typed again.
+          form.resetField('password')
+          continueForm.resetField('password')
+          toPassword()
+        }} />
+      </AuthFrame>
+    )
+  }
+
   if (step.kind === 'enroll') {
     const challenge = step.challenge
+    /** An answer of the enrolment's endpoints; a challenge out of time ends the step instead (decision D103). */
+    const underChallenge = async <T,>(work: () => Promise<T>): Promise<T> => {
+      if (outOfTime()) throw new Error('Expired challenge')
+      try {
+        return await work()
+      } catch (e) {
+        if (challengeExpired(e)) expire()
+        throw e
+      }
+    }
     return (
       <AuthFrame {...frame} title={t('login.enrollTitle')} testId="mfa-enroll">
         <Alert role="note">
@@ -329,19 +387,19 @@ export function SignInForm(props: SignInFormProps) {
           <AlertDescription>{t('login.enrollHint')}</AlertDescription>
         </Alert>
         <MfaEnrollment
-          begin={async () => {
+          begin={() => underChallenge(async () => {
             const answer = await unwrap(api.POST('/api/auth/challenge/enroll', { body: { challenge } }))
             return { secret: answer.secret!, otpauthUri: answer.otpauthUri! }
-          }}
-          confirm={async (code) =>
+          })}
+          confirm={(code) => underChallenge(async () =>
             (await unwrap(api.POST('/api/auth/challenge/enroll/confirm', { body: { challenge, code } })))
-              .recoveryCodes ?? []
-          }
+              .recoveryCodes ?? [])}
           onDone={() => toPassword('enrolled')}
         />
         {withPasskey && (
           <Button variant="outline" data-testid="enroll-passkey" onClick={async () => {
             setError(null)
+            if (outOfTime()) return
             try {
               await enrolPasskey(challenge, passkeyDeviceName())
               toPassword('enrolledPasskey')
@@ -373,6 +431,7 @@ export function SignInForm(props: SignInFormProps) {
           }}
           onVerify={async (code) => {
             setError(null)
+            if (outOfTime()) return
             try {
               await auth.verify(challenge, code)
               signedIn()
@@ -384,6 +443,7 @@ export function SignInForm(props: SignInFormProps) {
         {withPasskey && auth.verifyWithPasskey && (
           <Button variant="outline" data-testid="verify-passkey" onClick={async () => {
             setError(null)
+            if (outOfTime()) return
             try {
               await auth.verifyWithPasskey!(challenge)
               signedIn()
@@ -499,9 +559,7 @@ export function SignInForm(props: SignInFormProps) {
               } else {
                 // Remembered once the second step is done too (`signedIn`).
                 setByContinuedPassword(true)
-                setStep(next.status === 'MFA_REQUIRED'
-                  ? { kind: 'code', challenge: next.challenge }
-                  : { kind: 'enroll', challenge: next.challenge })
+                setStep(secondStep(next))
               }
             } catch (e) {
               // A wrong password, an address without an account or without a password: one sentence, under the field
@@ -743,9 +801,7 @@ export function SignInForm(props: SignInFormProps) {
                 if (next.status === 'SIGNED_IN') {
                   signedIn()
                 } else {
-                  setStep(next.status === 'MFA_REQUIRED'
-                    ? { kind: 'code', challenge: next.challenge }
-                    : { kind: 'enroll', challenge: next.challenge })
+                  setStep(secondStep(next))
                 }
               } catch (e) {
                 failed(e)

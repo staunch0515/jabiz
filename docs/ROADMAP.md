@@ -6387,6 +6387,21 @@ QuizBuks 的公开页（B11）要让未登录的访客向 AI 顾问问几个问�
 
 **17zz68 状态**：开发中（`1.3/phase-17zz68-first-launch-sod`）。
 
+### 17zz69 第二步的挑战过期时如实说明（D103）
+
+staging 2026-12-23：设置两步验证的页面放了约 33 分钟后输入正确的码，`POST /api/auth/challenge/enroll/confirm` 因挑战过期答 401 `LOGIN_FAILED`，
+页面在旧的二维码下显示"用户名或密码错误"。兼容的修复：新增错误码，其他拒绝不变。
+
+| # | 内容 |
+|---|---|
+| 17zz69-1 | 决策 D103；runtime `JwtService.InvalidTokenException.expired()`（签名、类型、签发者都对、只是过期）；`MfaController`、`PasskeyController` 的挑战答 401 `CHALLENGE_EXPIRED`；core `PlatformErrorCodes.CHALLENGE_EXPIRED` 与三种语言的消息 |
+| 17zz69-2 | `@jabiz/client` 的 `SignInStep` 带 `expiresAt`（`challengeExpiresAt`）与 `receivedAt`，`keepSignInStep` 一并保存；`@jabiz/ui` 的 `SignInForm`（属性 `now`）在到期时或收到 `CHALLENGE_EXPIRED` 时把第二步与绑定换成"这一步已超过 N 分钟，请重新登录"与"重新登录"（保留用户名）；`EmailLink` 的第二步收到它时说明并给出重新发送链接 |
+| 17zz69-3 | 测试 `JwtServiceTest`（只有真的令牌才算过期）、`MfaIT`（验证、绑定确认与通行密钥的过期挑战答 `CHALLENGE_EXPIRED`，改过的令牌照旧 `LOGIN_FAILED`）、`challenge-expiry.test.tsx`（到期、页面回到前台、每秒检查、服务器的答复、未知时长、续上的步骤、设备时钟不准、中日文、axe）、e2e `mfa.spec.ts`（绑定页放置过久） |
+
+**验收**：在绑定或验证码一步超过挑战时长后，页面显示超时与"重新登录"，绝不显示密码错误；其他拒绝照旧。
+
+**17zz69 状态**：开发中（`1.3/phase-17zz69-mfa-challenge-expiry`）。
+
 ### 17zz70 签发的报表与单据存档提交点（D104）
 
 需求方 2026-12-23「同意并开始实现」：有人正在记账时签发的报表，事后核对报告 `differs`。修复：存档签发时哪些操作已经提交，核对时照此重读。
