@@ -1,7 +1,7 @@
 # F-LAUNCH Q4 (docs/quizbuks/plans/impl/F-LAUNCH.md section 9, item 22): the sample handed to the requester
-# (docs/quizbuks/first-launch-sample/, two accounts, one operator, one sponsor) on a new database. FirstLaunchScenarioTest
+# (docs/quizbuks/first-launch-sample/, seven role-separated accounts, one operator, one sponsor) on a new database. FirstLaunchScenarioTest
 # starts the replay with it and waits for the content phase; these steps are the waiting phase. Nobody accepts the
-# invitation: the job invites both accounts, and once the deadline has passed it ends the run as EXPIRED and mails the
+# invitation: the job invites every account, and once the deadline has passed it ends the run as EXPIRED and mails the
 # report. The snapshot is the run's record (its events, the accounts), the mails (the invitations and the report) and what
 # the content phase made.
 # Not under scenarios/: ScenarioTest replays those without a first-launch configuration.

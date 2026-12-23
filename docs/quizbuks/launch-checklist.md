@@ -213,13 +213,13 @@
       官方发起方（2026-12-13 定）：正式首发的官方发起方及其内容只由首发配置建立（配置目录中的账号、发起方资料与发起方包文件，以示例包为底手工维护）；发起方页面没有导出（Q119g 删去），不从测试系统导出。见 `first-launch-guide.md` §2 第 2 步
       谁：运维与需求方；在哪里：服务器的 `.env`、日志、报告邮件；怎么确认：日志"系统已正式运行"；`.env` 中没有 `JABIZ_FIRST_LAUNCH_CONFIG`
       确认人： ／ 日期： ／ 依据：
-- [ ] **首次启动**（`operations.md` §3）完成：`QB_SETUP` 的提案已发布，科目映射已设（含 Q87 的 `qb.journal.account.2160 / 1130 / 4120 / 2150`），审批规则已发布（含 `qb.fee-request.review`）。用首发配置时 `QB_SETUP`、首次上线的开关与可设的参数由首发运行（不带前提的当场生效），金额类留作提案，由账号 B 发布；三条职责分离规则保持待发布（`two-account-setup.md`）
-      谁：首发配置执行 `QB_SETUP`（不用首发配置时由超级管理员或首个管理员执行），财务管理员（两账号的做法下即账号 B）发布（四眼）；在哪里：平台管理系统的流程页（`QB_SETUP`）与"数据 → SysControlChange"；`launch-day-platform-steps.md` 第 2 节；怎么确认：SysControlChange 中这些提案为已发布；启动日志没有 `QUIZBUKS | parameter …` 与 `Platform check failed`
+- [ ] **首次启动**（`operations.md` §3）完成：`QB_SETUP` 的提案已发布，科目映射已设（含 Q87 的 `qb.journal.account.2160 / 1130 / 4120 / 2150`），审批规则已发布（含 `qb.fee-request.review`）。用首发配置时 `QB_SETUP`、首次上线的开关与可设的参数由首发运行（不带前提的当场生效），金额类按提议的值一并生效；账号按职责分开时三条职责分离规则 `qb.sod.*` 也由首发发布（需求方 2026-12-24，`two-account-setup.md`）
+      谁：首发配置执行 `QB_SETUP`（不用首发配置时由超级管理员或首个管理员执行），财务管理员发布（四眼；用首发配置时已由首发发布）；在哪里：平台管理系统的流程页（`QB_SETUP`）与"数据 → SysControlChange"；`launch-day-platform-steps.md` 第 2 节；怎么确认：SysControlChange 中这些提案为已发布；启动日志没有 `QUIZBUKS | parameter …` 与 `Platform check failed`
       确认人： ／ 日期： ／ 依据：
 - [ ] **科目映射的完整清单**（新增：§3 第 6 步只举了一部分）：除上一项的四个外，各节要求上线前设好的映射都已以受控变更发布：`qb.journal.account.2190`（§7.38）、`5140`（§7.39）、`2180`（§7.47）、`2170`（§7.20："上线前给 2170 配好会计科目代码"）、`2140` / `5130` / `5140` / `4110`（§7.13"月结算"的前提）；没映射的科目使分录导出被拒（`QB_JOURNAL_ACCOUNT_UNMAPPED`）
       谁：财务定科目代码，一位管理员提出、另一位发布；在哪里：平台管理系统"QuizBuks 财务 → 分录导出 → 科目映射"（只读显示）与受控变更；怎么确认：科目映射页每个科目都有代码；启动日志没有 `JournalMappingCheck` 的告警
       确认人： ／ 日期： ／ 依据：
-- [ ] **第一个运营商（默认运营商）**（新增：§3 第 5 步末、§7.13"第一个运营商（上线前必做）"）：没有默认运营商时谁也不能申请成为发起方（入驻 422 `QB_OPERATOR_DEFAULT_MISSING`）。用首发配置时由配置建好（`default: true` 的运营商与它的负责人，账号 B），负责人本人仍要在 `/sponsor/` 点"加入"；不用首发配置时：超级管理员先为负责人建账户（`invite`，本人经邮件设定密码，邮箱已验证），再在「运营商」新建运营商并指定负责人；第一个运营商自动成为默认，负责人的账号同时成为它的直营发起方
+- [ ] **第一个运营商（默认运营商）**（新增：§3 第 5 步末、§7.13"第一个运营商（上线前必做）"）：没有默认运营商时谁也不能申请成为发起方（入驻 422 `QB_OPERATOR_DEFAULT_MISSING`）。用首发配置时由配置建好（`default: true` 的运营商与它的负责人 `operator-lead`），负责人本人仍要在 `/sponsor/` 点"加入"；不用首发配置时：超级管理员先为负责人建账户（`invite`，本人经邮件设定密码，邮箱已验证），再在「运营商」新建运营商并指定负责人；第一个运营商自动成为默认，负责人的账号同时成为它的直营发起方
       谁：超级管理员；负责人本人（设密码、登录 `/sponsor/` 并"加入"）；在哪里：平台管理系统「用户」「运营商」；怎么确认：平台管理系统首页不再以红色提示"请先建默认运营商"；每日核对 `qb.operator-check` 没有 `NO_DEFAULT_OPERATOR`
       确认人： ／ 日期： ／ 依据：
 - [ ] **数据库连接与结算的索引**（F-M12 d，#701）：部署后确认应用的连接上 PostgreSQL 的 JIT 为关（`operations.md` §7.60"数据库的 JIT 关闭"：环境变量 `SPRING_R2DBC_PROPERTIES_OPTIONS` 没有覆盖 `application.yml` 的 `jit=off`；开着 `pg_stat_statements` 时应用语句的 `jit_functions` 为 0），以及迁移 V129 并发建的两个索引都有效：`SELECT c.relname, x.indisvalid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid WHERE c.relname IN ('qb_fee_charge_version_operator_period_idx', 'qb_fee_payment_version_credit_paid_idx')` 两行都为 `t`（为 `f` 照 V129 的注释处理）。
@@ -235,8 +235,8 @@
 - [ ] **全部管理员都有二次验证**；管理员角色设了"要求二次验证"；没有共用账号；首个管理员的 `JABIZ_BOOTSTRAP_ADMIN_*` 已从环境中删去（用首发配置时从来没有设过）
       谁：超级管理员（角色设置），运维（删变量）；在哪里：平台管理系统的用户与角色页、"安全设置"；`.env`（`launch-day-platform-steps.md` 2.3、2.5、4.1）；怎么确认：每个管理员账号显示已绑定二次验证；`.env` 中没有这两个变量
       确认人： ／ 日期： ／ 依据：
-- [ ] **首发按两账号的做法有意不满足**（`two-account-setup.md`，需求方 2026-11-17；见本页末"带着未完成项上线的决定"）：首发只有一位超级管理员（账号 A），建立期不结束，三条职责分离规则保持待发布；`launch-day-check.sh` 的"至少两位超级管理员""建立期已结束"两项 FAIL 是预期的。以后有了第二个人时按下面原来的要求做：
-  **至少两位超级管理员**（`QB_ADMIN_SUPER`，平台 16u，D51）在职、各自二次验证，按 `operations.md` §3 第 4–5 步的顺序建立（`QB_SETUP` 与职责分离规则的发布在第二位之前）；建立期已结束（`sec_protected_grants_armed` 有一行），试过一次由一位申请、另一位审批的角色分配；`JABIZ_SECURITY_PROTECTEDGRANTS_ENABLED` 未设
+- [ ] **至少两位超级管理员，建立期已结束**（需求方 2026-12-24 起按职责分开的账号，`two-account-setup.md`；`launch-day-check.sh` 的这两项应为 OK）：
+  **至少两位超级管理员**（`QB_ADMIN_SUPER`，平台 16u，D51）在职、各自二次验证，按 `operations.md` §3 第 4–5 步的顺序建立（`QB_SETUP` 与职责分离规则的发布在第二位之前；用首发配置时两者都在内容阶段完成，第二位超级管理员接受邀请、绑定二次验证、得到角色即结束建立期）；建立期已结束（`sec_protected_grants_armed` 有一行），试过一次由一位申请、另一位审批的角色分配；`JABIZ_SECURITY_PROTECTEDGRANTS_ENABLED` 未设
       谁：首个管理员与两位超级管理员；运维（查表与 `.env`）；在哪里：平台管理系统「用户与角色」与"待办"；数据库表 `sec_protected_grants_armed`；怎么确认：表中有一行；一次申请经另一位批准后生效；`.env` 中没有该变量
       确认人： ／ 日期： ／ 依据：
 - [ ] **测试开关**：`operations.md` §1.4 的测试开关一个都没设；`SPRING_PROFILES_ACTIVE` 不含 `dev`；`JABIZ_SECURITY_MFA_ADMINISTRATION` 未设；`QB_STRIPE_PLACEHOLDERS=false`
@@ -274,8 +274,8 @@
 - [ ] **核对的两个阈值**（F-M14a，`operations.md` §7.52）：`qb.prepayment.release.overdue-days` 与 `qb.audience.refund.missing-after-hours` 已是受控参数。F-M7 之后还没跑过 `QB_SETUP` 的安装，`qb.audience.refund.missing-after-hours` 会成为提案：发布之前 `AUDIENCE_REFUND_MISSING` 不执行，所以要与其他提案一起发布；已有值的安装保留现值
       谁：财务管理员（发布）；在哪里："数据 → SysControlChange"；怎么确认：两条都为已发布（或已有值）
       确认人： ／ 日期： ／ 依据：
-- [ ] **`QB_SETUP` 的提案都已生效**（E-6）：用首发配置时，`QB_SETUP` 提出的**全部**受控参数与审批规则由首发当场生效，不留给人逐条发布（需求方 2026-12-15：「以后重置，就直接发布。」）：金额、范围、阈值与上限（转账的 `qb.transfer.*`、充值的 `qb.topup.*`、提现、曝光与配送的范围、核对的阈值等）按提议的值；接收汇款的银行账户 `qb.bank.receiving.*` 以空值生效（填好真实账户前银行充值不可用）；等前提的开关 `qb.help.enabled` 以"关"生效（在 staging / 正式环境它的提议值是 `true`）；`qb.ai.enabled` 以"开"生效，AI 说明由同一次首发发布（需求方 2026-12-16），`qb.prospect.enabled` 按提议的 `false`。唯一留作提案的是三条职责分离规则 `qb.sod.*`（两账号的做法，2026-11-17）。首发的试运行对会留下提案（`proposalLeft`）或流程以"必须有值"读取却不会有值（`requiredParam`）的参数报错。不用首发配置时，这些提案照旧由另一位管理员**发布，不要撤回**：平台管理系统的用户页一打开就预览转账，三个转账金额没有值即报 `PARAM_NOT_FOUND`；充值的金额没有值时充值 422 `QB_TOPUP_UNAVAILABLE`（发起方看到"暂时不能充值，请稍后再试或联系我们"，日志记下缺值的参数）
-      谁：账号 B（核对；不用首发配置时发布）；在哪里："数据 → SysControlChange"；怎么确认：待发布的只剩 `qb.sod.*` 三条；平台管理系统打开任一用户页不报错；一次小额充值能开始
+- [ ] **`QB_SETUP` 的提案都已生效**（E-6）：用首发配置时，`QB_SETUP` 提出的**全部**受控参数与审批规则由首发当场生效，不留给人逐条发布（需求方 2026-12-15：「以后重置，就直接发布。」）：金额、范围、阈值与上限（转账的 `qb.transfer.*`、充值的 `qb.topup.*`、提现、曝光与配送的范围、核对的阈值等）按提议的值；接收汇款的银行账户 `qb.bank.receiving.*` 以空值生效（填好真实账户前银行充值不可用）；等前提的开关 `qb.help.enabled` 以"关"生效（在 staging / 正式环境它的提议值是 `true`）；`qb.ai.enabled` 以"开"生效，AI 说明由同一次首发发布（需求方 2026-12-16），`qb.prospect.enabled` 按提议的 `false`。三条职责分离规则 `qb.sod.*` 在账号按职责分开时同样由首发发布（2026-12-24）；只有账号冲突（两账号的做法）时留作提案，试运行逐个警告 `sodConflict`。首发的试运行对会留下提案（`proposalLeft`）或流程以"必须有值"读取却不会有值（`requiredParam`）的参数报错。不用首发配置时，这些提案照旧由另一位管理员**发布，不要撤回**：平台管理系统的用户页一打开就预览转账，三个转账金额没有值即报 `PARAM_NOT_FOUND`；充值的金额没有值时充值 422 `QB_TOPUP_UNAVAILABLE`（发起方看到"暂时不能充值，请稍后再试或联系我们"，日志记下缺值的参数）
+      谁：财务管理员（核对；不用首发配置时发布）；在哪里："数据 → SysControlChange"；怎么确认：没有待发布的提案（`launch-day-check.sh` 的"2.2 controlled changes"为 OK；两账号的做法下只剩 `qb.sod.*` 三条）；平台管理系统打开任一用户页不报错；一次小额充值能开始
       确认人： ／ 日期： ／ 依据：
 - [ ] **收据开具方**的名称与地址（`qb.issuer.name`、`qb.issuer.address`）已以受控变更设好
       谁：超级管理员提出，财务管理员发布（§3 第 6 步）；在哪里：受控变更（目标 `SysParam`）；怎么确认：两条为已发布；发起方能开出收据
@@ -317,8 +317,8 @@
 - [ ] **账号删除已开启**（需求方 2026-12-23：上线时开，帮助中心"怎样删除我的账号？"与"注销发起方账户时，账户里的钱怎么办？"照写）：staging 重置后与正式环境的 `.env` 都设 `QB_APP_ACCOUNT_DELETION=true`、`QB_SPONSOR_ACCOUNT_DELETION=true`，并配好维护连接（`DEPLOY.md` §1a 的三行 `JABIZ_ERASURE_DATASOURCE_*`；没有它而开启时应用拒绝启动）。staging 每次删库重建后维护连接的授权随库消失，照"重置 staging"第 3a 步重新运行脚本
       谁：运维；在哪里：服务器上各环境的 `.env`（`DEPLOY.md` §1a、"重置 staging"第 3a 步）；怎么确认：App 账户页与发起方页面的账户页有"删除账号"，`https://<域名>/taker/delete-account` 打得开；启动日志没有维护连接的错误
       确认人： ／ 日期： ／ 依据：
-- [ ] **邮件能发、受保护的邮件文字已过四眼**（新增：§1.2、§3 第 5 步、§7.44、§7.45、§7.54、§7.58）：`JABIZ_MAIL_ENABLED=true`（`jabiz.mail.enabled`；否则邮件只记为 `SKIPPED`，邀请、验证、找回密码都不可用）；两账号的做法下（`two-account-setup.md`）职责分离规则 `qb.sod.mail-texts` **保持待发布**，受保护的邮件文字（带令牌或登录链接的，以及 `qb.fee.invoice-issued` / `qb.fee.invoice-overdue`、`qb.topup.paid-cash`、`qb.publication.funds-short`、`qb.publication.exposure-low`、`qb.fee.auto-paid`、`qb.fee.invoice-voided` 等）与信纸**首发不改、用缺省文字**（改它们要两个不同的人，而两种权限都只在账号 B 上）；所以缺省文字与信纸要在上线前由需求方看过。以后有了第二个人：先发布规则，再由内容管理员"提出修改"、财务管理员发布
-      谁：运维（变量）、需求方（看缺省文字与信纸）、账号 B（不受保护的文字可直接改）；在哪里：`.env`；平台管理系统「邮件模版」页；怎么确认：「邮件模版」页"发一封测试信给我"收到（标题带 `[TEST]`）；需求方看过受保护的缺省文字与信纸（写在"依据"）；`qb.sod.mail-texts` 为待发布；启动日志没有邮件未开启的告警
+- [ ] **邮件能发、受保护的邮件文字已过四眼**（新增：§1.2、§3 第 5 步、§7.44、§7.45、§7.54、§7.58）：`JABIZ_MAIL_ENABLED=true`（`jabiz.mail.enabled`；否则邮件只记为 `SKIPPED`，邀请、验证、找回密码都不可用）；职责分离规则 `qb.sod.mail-texts` 由首发发布（账号按职责分开，2026-12-24）；受保护的邮件文字（带令牌或登录链接的，以及 `qb.fee.invoice-issued` / `qb.fee.invoice-overdue`、`qb.topup.paid-cash`、`qb.publication.funds-short`、`qb.publication.exposure-low`、`qb.fee.auto-paid`、`qb.fee.invoice-voided` 等）与信纸首发用缺省文字，要改由内容管理员"提出修改"、财务管理员发布；缺省文字与信纸要在上线前由需求方看过。两账号的做法下这条规则保持待发布，受保护的文字与信纸首发不改（两种权限都只在账号 B 上）
+      谁：运维（变量）、需求方（看缺省文字与信纸）、内容管理员（不受保护的文字可直接改）；在哪里：`.env`；平台管理系统「邮件模版」页；怎么确认：「邮件模版」页"发一封测试信给我"收到（标题带 `[TEST]`）；需求方看过受保护的缺省文字与信纸（写在"依据"）；`qb.sod.mail-texts` 为已发布；启动日志没有邮件未开启的告警
       确认人： ／ 日期： ／ 依据：
 - [ ] **邮件模版抽查**：改名后的缺省文字三语抽查过；有覆盖的已对照"缺省已更新"（`operations.md` §7.45）
       谁：内容管理员；在哪里：平台管理系统「邮件模版」页；怎么确认：列表中没有标"缺省已更新"而未对照的，也没有"已失效，正在使用缺省"
@@ -338,7 +338,7 @@
 - [ ] **曝光计数**（F-S13，`operations.md` §7.31；视频模式中的推送自 2026-11-28 停用，`qb.exposure.push.every` 不再起作用，帮助不再提推送）：`QB_SETUP` 已建五个 `qb.exposure.*` 参数，内容管理员有 `qb.admin.exposure.read` / `.monitor`、运营商有 `qb.admin.exposure.read`；"定时任务"页中 `qb.exposure-ends`（每分钟）与 `qb.exposure-check`（每天）在跑；帮助"共享视频的曝光"（`docs/quizbuks/help/exposure.md`）已由内容管理员发布为学者与发起方的 FAQ
       谁：内容管理员；在哪里：平台管理系统"定时任务"页与 FAQ；怎么确认：两个任务有最近的成功运行；FAQ 中有这一组
       确认人： ／ 日期： ／ 依据：
-- [ ] **总部的运营商有两位能审核的成员**（直营发起方的发布由另一位成员审核，F-S1；首发按两账号的做法即账号 A 与账号 B）；每个运营商恰好一个直营发起方，每日核对 `qb.operator-check` 没有 `NO_DEFAULT_OPERATOR`、`DIRECT_SPONSOR`、`FEW_REVIEWERS`（`operations.md` §7.13）
+- [ ] **总部的运营商有两位能审核的成员**（直营发起方的发布由另一位成员审核，F-S1；首发配置的 `members` 即两位只持 `QB_OPERATOR` 的审核成员，不是超级管理员）；每个运营商恰好一个直营发起方，每日核对 `qb.operator-check` 没有 `NO_DEFAULT_OPERATOR`、`DIRECT_SPONSOR`、`FEW_REVIEWERS`（`operations.md` §7.13）
       谁：超级管理员（建成员、分配 `QB_OPERATOR`，另一位超级管理员审批）；在哪里：平台管理系统「运营商」与「用户与角色」；怎么确认：每日核对与平台管理系统首页没有这三项
       确认人： ／ 日期： ／ 依据：
 - [ ] **门槛参数与平台图的官方发布**（2026-12-12 检查，B-01、A-03、A-04；需求方 2026-12-13 已定；`operations.md` §7.41，`setup/QbParams.java` 的 `qb.tree.gate.*`）：
@@ -352,7 +352,7 @@
       - `qb.tree.gate.platform-kudos-node`、`cash-node`、`ai-node`（开通学分、现金奖励、用 AI 额度出题与翻译）：不设即不拦；
       - `qb.achievement.official-owner`（官方成就的所有者）。
       在首发之外再改两个门槛（换节点）照旧经受控变更；`qb.tree.gate.sponsor-apply-node` 在首发前不设时，App 的"成为发起方"页只说申请还没有开放、不出申请按钮（B-02），`/sponsor/` 的注册不受限。
-      谁：首发配置（需求方定节点与两份官方知识问答的内容）；之后的修改由账号 A 提出、账号 B 发布；在哪里：首发配置的 `platformMap` 与官方账号的发布；受控变更；平台管理系统的模板编辑器（`/admin/qb/trees`）；怎么确认：首发的报告中 `qb:gate:scholar` 与 `qb:gate:sponsorApply` 已完成；受控变更中两个门槛参数已发布、指向官方平台图的两个节点；`qb.reward.default-methods` 为 `DIGITAL_PRIZE,OFFLINE_REDEEM`；每日核对没有 `GATE_INVALID`
+      谁：首发配置（需求方定节点与两份官方知识问答的内容）；之后的修改由超级管理员或内容管理员提出、财务管理员发布；在哪里：首发配置的 `platformMap` 与官方账号的发布；受控变更；平台管理系统的模板编辑器（`/admin/qb/trees`）；怎么确认：首发的报告中 `qb:gate:scholar` 与 `qb:gate:sponsorApply` 已完成；受控变更中两个门槛参数已发布、指向官方平台图的两个节点；`qb.reward.default-methods` 为 `DIGITAL_PRIZE,OFFLINE_REDEEM`；每日核对没有 `GATE_INVALID`
       确认人： ／ 日期： ／ 依据：需求方 2026-12-13
 - [ ] **新注册的发起方能选奖励方式**（A-03）：用一个新注册的发起方（不在首发配置中）走到能提交一份发布：入驻 → 建知识问答 → 发布向导里能选到电子奖品与线下兑奖（缺省方式）；从 App 以学者"成为发起方"：没答官方知识问答的被拒，答过点亮的能申请；新地址在 `/sponsor/` 注册被拒
       谁：需求方或内容管理员；在哪里：正式系统的发起方页面与 App；怎么确认：能选的奖励方式与申请的结果写在"依据"
@@ -606,6 +606,6 @@
 
 ## 带着未完成项上线的决定
 
-- **两账号的做法**（需求方 2026-11-17 决定，`two-account-setup.md`）：首发只有需求方一人，用两个账号。因此有意不满足 2.3 的"至少两位超级管理员"与"建立期已结束"（`launch-day-check.sh` 这两项 FAIL 是预期的），三条职责分离规则保持待发布（WARN 是预期的）；钱的审批由同一人的两个账号完成，只是形式上的四眼，转账与提现首发关着。有了第二个人时按 `two-account-setup.md` 末节与 `operations.md` §3 分开。
+- ~~**两账号的做法**~~（需求方 2026-11-17 决定，2026-12-24 取代）：需求方为全部收件的域名设好邮箱后改为按职责分开的七个账号（`two-account-setup.md`），staging 已照此重置。2.3 的"至少两位超级管理员""建立期已结束"与三条职责分离规则不再是未完成项，`launch-day-check.sh` 对它们应为 OK、不再有预期的 FAIL 或 WARN。两个账号的做法只作退路（`two-account-setup.md` 末节）；退回时这三项照旧是有意不满足。
 
 已按决定处理、不在清单中的事项：**样板间**——`operations.md` §7.49 写明样板只在测试系统（需求方 2026-11-12），正式系统从空开始、不导入样板，所以本页不列这一项。

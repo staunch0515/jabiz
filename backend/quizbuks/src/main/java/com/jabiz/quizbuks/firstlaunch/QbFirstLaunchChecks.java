@@ -479,7 +479,8 @@ public final class QbFirstLaunchChecks {
     }
 
     static List<Problem> warnings(FirstLaunchConfig config, QbFirstLaunchConfig sections) {
-        List<Problem> warnings = new ArrayList<>();
+        // First: whether the run publishes the separation-of-duties rules decides what the warnings below mean.
+        List<Problem> warnings = new ArrayList<>(sodConflicts(config));
         for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
             String at = "operators[" + operator.index() + "]";
             int reviewers = 0;
@@ -516,6 +517,41 @@ public final class QbFirstLaunchChecks {
             warnings.add(new Problem("sponsors", "sponsorGateMissing", null));
         }
         return warnings;
+    }
+
+    /**
+     * What keeps the run from publishing the separation-of-duties rules ({@link QbSodRules}): an account whose
+     * configured roles, with the permissions {@code QB_SETUP} gives them ({@link QbRoles}), hold a permission on both
+     * sides of a rule ({@code sodConflict}, one per account and rule), or a role that is no QuizBuks role, whose
+     * permissions the run cannot know ({@code sodUnknownRole}: default deny). Empty: role-separated accounts, and the
+     * run publishes the three rules (the requester, 2026-12-24); otherwise they stay proposals for people, as in the
+     * two-account setup (a super administrator who is also {@code QB_OPERATOR}, or one account with both finance and
+     * content). Warnings, never errors: the two-account setup is still allowed.
+     */
+    static List<Problem> sodConflicts(FirstLaunchConfig config) {
+        Map<String, QbRoles.Role> known = new HashMap<>();
+        QbRoles.all().forEach(role -> known.put(role.code(), role));
+        List<Problem> conflicts = new ArrayList<>();
+        List<FirstLaunchAccount> accounts = config.accounts();
+        for (int i = 0; i < accounts.size(); i++) {
+            FirstLaunchAccount account = accounts.get(i);
+            String at = "accounts[" + i + "].roles";
+            Set<String> held = new HashSet<>();
+            for (String role : account.roles()) {
+                QbRoles.Role found = known.get(role);
+                if (found == null) {
+                    conflicts.add(new Problem(at, "sodUnknownRole", Map.of("key", account.key(), "role", role)));
+                } else {
+                    held.addAll(found.permissions());
+                }
+            }
+            for (QbSodRules.Rule rule : QbSodRules.ALL) {
+                if (rule.left().stream().anyMatch(held::contains) && rule.right().stream().anyMatch(held::contains)) {
+                    conflicts.add(new Problem(at, "sodConflict", Map.of("key", account.key(), "rule", rule.code())));
+                }
+            }
+        }
+        return conflicts;
     }
 
     /**

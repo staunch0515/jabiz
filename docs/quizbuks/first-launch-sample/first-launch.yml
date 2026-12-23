@@ -1,4 +1,4 @@
-# 首发配置的示例（两个账号的做法，two-account-setup.md）。说明见 docs/quizbuks/first-launch-guide.md。
+# 首发配置的示例（按职责分开的账号，two-account-setup.md）。说明见 docs/quizbuks/first-launch-guide.md。
 # 复制整个目录，按注释改成真实的内容即可。场景回放 FirstLaunchScenarioTest 以本目录原样执行它，所以这里写的都能用。
 #
 # - 只在全新的数据库上执行一次；完成后撤下本文件与 JABIZ_FIRST_LAUNCH_CONFIG（留着也不会再执行，但每次启动都会提醒）。
@@ -17,31 +17,61 @@ allowedEmailDomains: [example.com]
 # 超级管理员也一样，不用运维另外确认。
 # key 是登录名。邮箱写错了：只要本人还没接受邀请，改这里的 email 后重启，邀请就重寄到新地址。
 accounts:
-  - key: account-a
-    email: a@example.com
-    name: 示例 A
+  # 两位超级管理员：只管用户与角色、提出受控变更；互相审批受保护的授权（有了第二位，建立期即结束）。
+  # 超级管理员不做业务审批，所以不要再给它们 QB_OPERATOR、QB_ADMIN_FINANCE 或 QB_ADMIN_CONTENT。
+  - key: super-1
+    email: super-1@example.com
+    name: 示例 超级管理员 1
     language: zh
-    roles: [QB_ADMIN_SUPER, QB_OPERATOR]
+    roles: [QB_ADMIN_SUPER]
     report: true            # 首发完成的报告寄给它（至少一个账号写 true）
-  - key: account-b
-    email: b@example.com
-    name: 示例 B
+  - key: super-2
+    email: super-2@example.com
+    name: 示例 超级管理员 2
     language: zh
-    roles: [QB_OPERATOR, QB_ADMIN_FINANCE, QB_ADMIN_CONTENT]
+    roles: [QB_ADMIN_SUPER]
+  # 财务管理员发布受控变更（金额、开关），提出的一方（超级管理员、内容管理员）不能发布：财务与内容不能是同一个账号。
+  - key: finance
+    email: finance@example.com
+    name: 示例 财务
+    language: zh
+    roles: [QB_ADMIN_FINANCE]
+  - key: content
+    email: content@example.com
+    name: 示例 内容
+    language: zh
+    roles: [QB_ADMIN_CONTENT]
+  # 运营商的负责人（官方发起方）与两位审核成员：只有 QB_OPERATOR。
+  - key: operator-lead
+    email: operator-lead@example.com
+    name: 示例 运营负责人
+    language: zh
+    roles: [QB_OPERATOR]
+  - key: reviewer-1
+    email: reviewer-1@example.com
+    name: 示例 审核 1
+    language: zh
+    roles: [QB_OPERATOR]
+  - key: reviewer-2
+    email: reviewer-2@example.com
+    name: 示例 审核 2
+    language: zh
+    roles: [QB_OPERATOR]
+
+# 职责分离：上面没有一个账号的角色同时持有某条规则两边的权限，所以首发把三条职责分离规则 qb.sod.* 一并发布。
+# 若有账号冲突（例如超级管理员又是 QB_OPERATOR，或一个账号兼财务与内容），试运行逐个警告，三条规则留作提案
+#（两个账号的做法，two-account-setup.md 末节）。
 
 # 运营商。default: true 的是新发起方的默认运营商（恰好一个）。
 # lead 是负责人，也是这个运营商的直营发起方（官方账号）；一个账号只能属于一个运营商。
 # 负责人与 members 中的每个账号，roles 都必须含 QB_OPERATOR，否则校验失败。
-# 直营发起方的发布只能由负责人以外的成员审核，所以至少要有一位不是负责人、能审批的成员。
-# 这里的成员 account-a 是超级管理员：只在两账号的做法中能审核（职责分离规则保持待发布）。
-# 一旦发布 qb.sod.security-administration，超级管理员就不能审批了，启动日志会为此警告。
-# 发布之前先加一位持有 QB_OPERATOR、不是超级管理员的成员（operations.md §7.13）。
+# 直营发起方的发布只能由负责人以外的成员审核，所以至少要有一位不是负责人、能审批的成员（这里两位，一位不在时另一位审）。
 operators:
   - key: official
     name: 官方运营
     default: true
-    lead: account-b
-    members: [account-a]
+    lead: operator-lead
+    members: [reviewer-1, reviewer-2]
     # 上线价目（需求方 2026-12-23 定）：首发以平台的价目流程写入，理由记为"首发：上线价目"；不写哪一项即不设那一项。
     # 范围照 QB_SETUP 声明、首发发布的值检查（配送费 qb.distribution.*，曝光费 1–100 円）；上线后照常在运营商页面修改。
     prices:

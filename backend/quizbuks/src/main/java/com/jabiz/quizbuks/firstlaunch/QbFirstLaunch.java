@@ -26,6 +26,7 @@ import com.jabiz.quizbuks.setup.FirstLaunchSwitches;
 import com.jabiz.quizbuks.setup.QbApprovalRules;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.setup.QbSetupProcesses;
+import com.jabiz.quizbuks.setup.QbSodRules;
 import com.jabiz.quizbuks.sponsorpackage.PackageImportProcesses;
 import com.jabiz.quizbuks.sponsorpackage.PackagePlan;
 import com.jabiz.quizbuks.sponsorpackage.PackageStepInputs;
@@ -187,6 +188,8 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         Set<String> keys = new LinkedHashSet<>(switchesAtLaunch().keySet());
         keys.addAll(asDeclared());
         QbApprovalRules.ALL.forEach(rule -> keys.add(rule.code()));
+        // Declared always (this has no configuration); the plan publishes them only when no account conflicts.
+        QbSodRules.ALL.forEach(rule -> keys.add(rule.code()));
         keys.addAll(GATE_PARAMS.values());
         keys.add(QbParams.BECOME_SPONSOR_PUBLICATION);
         keys.add(QbParams.ACHIEVEMENT_OFFICIAL_OWNER);
@@ -208,6 +211,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 results -> new ControlChanges.ChangeInput(proposal(results, rule.code(), true)))
                 .describedAs("Approval rule " + rule.code()));
         }
+        sodSteps(config, steps);
         aiNoticeSteps(config, sections, steps);
         helpSteps(config, steps);
         for (QbFirstLaunchConfig.Operator operator : sections.operators()) {
@@ -430,7 +434,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         sections.sponsors().stream().filter(sponsor -> sponsor.account() != null)
             .forEach(sponsor -> remaining.add(say(locale, "remaining.joinSponsor",
                 Map.of("account", sponsor.account()))));
-        remaining.add(say(locale, "remaining.sod", Map.of()));
+        if (!publishesSod(config)) {
+            remaining.add(say(locale, "remaining.sod", Map.of()));
+        }
         // The requester, 2026-12-16: the AI is on after a reset; each Sponsor is still granted it (Q125).
         remaining.add(say(locale, "remaining.aiGrant", Map.of()));
         FirstLaunchSwitches.ALL.stream().filter(row -> row.prerequisite() != null)
@@ -442,6 +448,35 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     }
 
     // ---- steps ------------------------------------------------------------------------------------------------------
+
+    static String sodStep(String code) {
+        return "qb:sod:" + code;
+    }
+
+    /**
+     * Whether the run publishes the separation-of-duties rules: when no configured account would hold both sides of
+     * one ({@link QbFirstLaunchChecks#sodConflicts}; the requester, 2026-12-24, role-separated accounts). Automatic,
+     * no switch: the accounts decide it, and the dry run warns of each conflict that keeps them proposals.
+     */
+    static boolean publishesSod(FirstLaunchConfig config) {
+        return QbFirstLaunchChecks.sodConflicts(config).isEmpty();
+    }
+
+    /**
+     * The separation-of-duties rules, published as {@code QB_SETUP} proposed them, right after its roles and the
+     * approval rules exist: the configured roles are granted later (the waiting phase), each grant then checked against
+     * them ({@code SOD_CONFLICT}), which the accounts were checked to pass.
+     */
+    private static void sodSteps(FirstLaunchConfig config, List<FirstLaunchStep> steps) {
+        if (!publishesSod(config)) {
+            return;
+        }
+        for (QbSodRules.Rule rule : QbSodRules.ALL) {
+            steps.add(FirstLaunchStep.run(sodStep(rule.code()), ControlChanges.FIRST_LAUNCH_PUBLISH,
+                results -> new ControlChanges.ChangeInput(proposal(results, rule.code(), true)))
+                .describedAs("Separation of duties " + rule.code()));
+        }
+    }
 
     static final String SETUP = "qb:setup";
 
@@ -571,7 +606,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
      * which take the run's own value ({@link #switchesAtLaunch}). The requester, 2026-12-15: "以后重置，就直接发布"
      * (after the staging reset of 2026-12-14 left the top-up's four amounts proposals and a Sponsor's top-up failed with
      * {@code PARAM_NOT_FOUND}); nothing of {@code QB_SETUP} is left for people to publish but the separation-of-duties
-     * rules, which are not parameters (the two-account setup keeps them proposals, 2026-11-17). The configuration still
+     * rules when an account conflicts with them ({@link #publishesSod}; they are not parameters). The configuration still
      * sets no amount (H4): these take the value {@code QB_SETUP} proposed. {@link QbFirstLaunchChecks#proposalsLeft}
      * refuses a run that would leave one.
      */

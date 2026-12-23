@@ -215,9 +215,9 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 
 ## 3. 首次启动
 
-**首发按两账号的做法初始化**（需求方 2026-11-17）：需求方本人用两个账号（超级管理员与负责人）完成初始化与日常运营，步骤与分工见 `two-account-setup.md`。本节下面的多人步骤保留，作为以后有了第二个人时的做法。
+**首发用按职责分开的账号初始化**（需求方 2026-12-24，取代 2026-11-17 的两账号做法）：两位超级管理员、财务管理员、内容管理员、运营商负责人与两位审核成员各用一个账号（全部收件的域名邮箱，各自本人的二次验证），分工见 `two-account-setup.md`。没有账号同时持有职责分离规则两边的权限，所以首发把三条职责分离规则一并发布，有了第二位超级管理员即结束建立期。两个账号的做法只作退路（`two-account-setup.md` 末节）。本节下面的手工步骤保留，给不用首发配置的系统。
 
-**首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值：`QB_SETUP` 的提议全部由首发当场生效，只有职责分离规则留作提案（需求方 2026-12-15：「以后重置，就直接发布。」）、默认运营商与负责人、直营发起方的内容与发布）。两账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
+**首发配置**（F-LAUNCH，平台 23、D82，`docs/guide/first-launch.md`；给需求方的一页说明 `first-launch-guide.md`；可改的示例 `first-launch-sample/`）：正式系统用一个配置目录初始化，代替下面第 2–6 步中由首个管理员与两位管理员手工做的部分（账号、`QB_SETUP`、受控参数与审批规则的首个值：`QB_SETUP` 的提议全部由首发当场生效（需求方 2026-12-15：「以后重置，就直接发布。」）；三条职责分离规则 `qb.sod.*` 在没有账号冲突时同样由首发发布（2026-12-24，`QbFirstLaunch.publishesSod`，紧接 `QB_SETUP` 与审批规则之后、配置的角色授予之前，所以之后的每次授予都按它们检查），有冲突时留作提案、试运行逐个警告 `sodConflict`、`sodUnknownRole`、默认运营商与负责人、直营发起方的内容与发布）。账号的人数与角色照 `two-account-setup.md`，只是由配置建立。
 
 1. **准备**：把整个 `first-launch-sample/`（`first-launch.yml`、`sponsors/` 与 `legal/`）复制到服务器的 `/opt/apps/<APP_NAME>/first-launch/`（正式系统 `/opt/apps/quizbuks/first-launch/`；`deploy/quizbuks/server/compose.yaml` 把它以只读卷挂到容器的 `/var/lib/jabiz/first-launch`，第 3 步的 `JABIZ_FIRST_LAUNCH_CONFIG` 即 `/var/lib/jabiz/first-launch/first-launch.yml`），只改服务器上的这一份（真实邮箱不写回仓库：仓库公开，测试也用这份示例），按注释改 `first-launch.yml`（账号、`allowedEmailDomains`、运营商、发起方（直营发起方，与 `account` 写出的运营商的其他发起方，Q119m）的包与发布的设置、首发可设的参数 `setup.FirstLaunchParams.SETTABLE`）；包是已有的发起方包文件（格式 `quizbuks.sponsor-package` 第 2 版；发起方页面自 Q119g 起不再导出发起方包，§7.33）。不写密码与兑换码（键名中带 password、secret、token、codes 等的一律被拒）。首发只允许线下兑换（兑换说明至多 500 字）与电子奖品（码池与共用码只限测试系统的样板，§7.49），发布的期间至多 366 天（`PublishingLimits.MAX_RUNNING`），发布须绑定知识结构图的节点，不能动钱。
 2. **试运行**：空库上加 `JABIZ_FIRST_LAUNCH_DRY_RUN=true` 启动：有问题即启动失败，日志逐条写"位置 | 问题 | 怎么改"（其中 `requiredParam`：某流程以"必须有值"读取的参数首发后不会有值；`proposalLeft`：`QB_SETUP` 的某个提议首发后仍会待发布：都要由开发者修正）；没有问题即列出步骤后退出，什么也不写。核对日志中的每个邮箱。
@@ -229,8 +229,8 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    - 未接受的账号 3 天后再邀请一次（`JABIZ_FIRST_LAUNCH_REMIND_AFTER`）。
    - `members` 中的账号在得到角色之后才加入运营商（`QB_LAUNCH_MEMBER_ADD`，见下面"以首发配置初始化时的人工处理"）。
    - **运营商的负责人与成员都要有 `QB_OPERATOR`**（写在它们的 `roles` 中）：缺了即校验失败（`operatorRole`），否则它登录不了运营商管理系统，运营商页面显示"尚无角色"。
-   - **至少要有一位不是负责人、能审批的成员**：直营发起方（负责人）的发布只能由别的成员审核。超级管理员当审核成员只在两账号的做法中可行：职责分离规则 `qb.sod.security-administration` 一旦发布，超级管理员即不能审批（平台拒绝其决定）。首发对此只在日志中**警告**（`First launch: warning:`，`memberSod`、`operatorReviewer`），不挡启动；发布该规则之前，先加一位持有 `QB_OPERATOR`、不是超级管理员的成员（§7.13"签下一个运营商"），否则直营发起方的发布没有人能审，每日核对报 `FEW_REVIEWERS`。
-6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在学者 App「我的发起方」中点「打开好好学习吧发起方」（页面先替本人加入发起方入口）、三条职责分离规则、等前提的开关（`FirstLaunchSwitches` 的 `prerequisite`：首发已让它们以"关"生效，前提确定后以受控变更打开）、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
+   - **至少要有一位不是负责人、能审批的成员**：直营发起方（负责人）的发布只能由别的成员审核。超级管理员当审核成员只在两账号的做法中可行：职责分离规则 `qb.sod.security-administration` 一旦发布，超级管理员即不能审批（平台拒绝其决定）。按职责分开的账号写两位只持 `QB_OPERATOR` 的成员（示例的 `reviewer-1`、`reviewer-2`），一位不在时另一位审。首发对此只在日志中**警告**（`First launch: warning:`，`memberSod`、`operatorReviewer`；超级管理员是成员时还有 `sodConflict`，三条规则因此留作提案），不挡启动；那样的话，发布该规则之前，先加一位持有 `QB_OPERATOR`、不是超级管理员的成员（§7.13"签下一个运营商"），否则直营发起方的发布没有人能审，每日核对报 `FEW_REVIEWERS`。
+6. **结束**：全部授予即 `DONE`；自内容阶段完成起 14 天（`JABIZ_FIRST_LAUNCH_DEADLINE`）仍未完成即 `EXPIRED`（待命角色 `FIRST_LAUNCH_PENDING` 停用）。两种结局都给 `report: true` 的账号寄报告 `jabiz.first-launch.report`，列出未完成的账号与剩下的人工事项：正式法律文本（`QB_LEGAL_PUBLISH`）、负责人与其他发起方账号自己在学者 App「我的发起方」中点「打开好好学习吧发起方」（页面先替本人加入发起方入口）、三条职责分离规则（只在有账号冲突、首发没有发布它们时）、等前提的开关（`FirstLaunchSwitches` 的 `prerequisite`：首发已让它们以"关"生效，前提确定后以受控变更打开）、公司认证、运营商价格、银行设定、赠送额度与其他奖励方式。
 7. **之后**：撤下配置目录与 `JABIZ_FIRST_LAUNCH_CONFIG`（留着只得到一行警告，有用户的库永不再执行），设 `QB_BOOTSTRAP_ADMIN_DONE=true`（没有首个管理员的密码时入口脚本要它）。部署新版本后照常执行 `QB_SETUP`（下面第 8 步）。
 
 | 变量 | 何时 | 说明 |
@@ -260,7 +260,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
    建立期结束后，平台不把受保护的权限给一个由别人设过密码的账号（批准后生效时 `TARGET_CREDENTIALS_NOT_OWN`，本人之后自己改过也不算；平台 10 §16.2），以后给这些角色增加受保护的权限也会因此失败。
    邀请要求邮件已开启（`JABIZ_MAIL_ENABLED=true`，否则 422 `MAIL_DISABLED`），只寄到建号时填写、之后没改过的邮箱：邮箱填错时重新建号。
    已用临时密码建好、尚未经邮件设定密码的管理员账号，同样对其执行"发送邀请"（替换已有密码另需 `security.user.password`，首个管理员持有）。
-5. 财务管理员在平台管理系统**发布** `QB_SETUP` 的提案（`CONTROL_CHANGE_PUBLISH`，四眼：提出人不能发布自己的），**包括三条职责分离规则**（含 F-C8、F-C9 的 `qb.sod.mail-texts`；这是有了第二个人之后的做法，**两账号的做法下三条规则保持待发布**，`two-account-setup.md`）。发布之前发起方入驻与提交发布一律被拒。
+5. 财务管理员在平台管理系统**发布** `QB_SETUP` 的提案（`CONTROL_CHANGE_PUBLISH`，四眼：提出人不能发布自己的），**包括三条职责分离规则**（含 F-C8、F-C9 的 `qb.sod.mail-texts`；用首发配置、账号按职责分开时它们已由首发发布；**两账号的做法下三条规则保持待发布**，`two-account-setup.md` 末节）。发布之前发起方入驻与提交发布一律被拒。
    发布的顺序有要求：**先发布 `qb.reward.kudos.enabled` 与 `qb.reward.default-methods` 这两个参数，再发布审批规则 `qb.sponsor.review` 与 `qb.publication.review`**，另有几项要等前置条件满足后才发布（见 §4 的"首次上线的开关"）。
    操作：平台管理系统"数据 → SysControlChange"列出提案，在状态为待发布（`PROPOSED`）的一行执行行操作 `CONTROL_CHANGE_PUBLISH`。财务角色以 `approval.read` 读这个视图；
    这项权限在 2026-10-29 才加入财务角色，此前建好的系统要由超级管理员再执行一次 `QB_SETUP` 补上（不是受保护的权限，当即生效），财务管理员重新登录后才看得到。
@@ -639,6 +639,8 @@ DATABASE_URL=postgres://<只读账号>@<库>/quizbuks BASE_URL=https://quizbuks.
 2. 在「运营商」新建运营商：名称、联系人、联系邮箱、**负责人**（必填，按姓名或邮箱搜索）；第一个运营商自动成为默认运营商（"新发起方归此"），之后新建的可勾选"设为默认"；
 3. 负责人的账号在同一事务中成为该运营商的**直营发起方**（已通过的入驻、不能改派的归属）。负责人本人在学者 App 登录（`/taker/`，邮箱已验证），打开「我的发起方」（`/taker/my-sponsor`），点「打开好好学习吧发起方」：还没有发起方角色时页面先静默加入、再打开 `/sponsor/`（平台的加入入口 `POST /api/auth/account/entries/sponsor/join`，流程不授予角色；加入之前在 `/sponsor/` 登录会被拒，日志为 `NO_ROLE`）；
 4. 按下面"签下一个运营商"的第 2–5 步加第二位能审核的成员：直营发起方的发布由同一运营商的**另一位**成员审核（平台的"准备人不能审批"），只有负责人一人时每日核对报 `FEW_REVIEWERS`。
+
+用首发配置时这四步由配置完成（§3"首发配置"）：默认运营商、负责人与它的直营发起方在内容阶段建立；`members` 写两位只持 `QB_OPERATOR` 的审核成员（示例 `first-launch-sample/first-launch.yml` 的 `reviewer-1`、`reviewer-2`，2026-12-24），本人接受邀请、绑定二次验证并得到角色后由首发加入运营商。成员不要写超级管理员：那是职责分离的冲突，首发因此不发布 `qb.sod.*`（`sodConflict`），发布之后超级管理员也不能审。
 
 **签下一个运营商**：
 
@@ -1269,7 +1271,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 
 - **缺省信纸**来自品牌档案：打包时把品牌在各语言的名字、客服邮箱与官网写进 `application.yml` 的 `jabiz.mail.layout.<语言>.*`（页眉是品牌名，页脚是"品牌名 · 客服邮箱 · 官网"）。首次上线没有标志（`logo-url` 为空：多数邮件客户端不显示 SVG），也不写住所。品牌档案没有官网或客服邮箱时，页脚不放那一条链接。
 - **谁能改**：平台管理系统「邮件信纸」页（`/admin/mail/layout`）。内容管理员**提出**（受控变更 `mail-layout`），**财务管理员发布**（另一位；本人不能发布自己提出的）。两者都须持有 `mail.text.write`、邮箱已验证；超级管理员不持有。提出之后再改须重新提出（审批绑定内容）。恢复默认（`MAIL_LAYOUT_RESET`）由内容管理员即时生效，不需要审批。
-- **`mail.text.write` 由职责分离规则保护**（两账号的做法下这条规则保持待发布、受保护的文字与信纸首发不改，`two-account-setup.md`）：职责分离规则 `qb.sod.mail-texts`（`QB_SETUP` 提出、另一位管理员发布，和 `qb.sod.control-changes` 等同一做法）规定，管理角色与角色分配的人（`security.role.write`、`security.user-role.write`，即超级管理员）不能同时持有 `mail.text.write`，所以他们没法给自己加。持有 `mail.text.write` 的只有内容管理员与财务管理员。**规则发布之前**（`QB_SETUP` 刚运行、提案还没发布时）这一条只能靠季度访问审查（`ACCESS_REVIEW_SIGN_OFF`）。规则发布之后访问审查**仍然**要查 `mail.text.write` 的持有人，不只是发布之前：超级管理员仍可把只含这个权限的角色分配给别的账号（规则只拦同一个人同时持有），审查时发现不是内容管理员或财务管理员的持有人即须撤销。
+- **`mail.text.write` 由职责分离规则保护**（账号按职责分开时由首发发布，2026-12-24；两账号的做法下这条规则保持待发布、受保护的文字与信纸首发不改，`two-account-setup.md` 末节）：职责分离规则 `qb.sod.mail-texts`（`QB_SETUP` 提出、另一位管理员发布，和 `qb.sod.control-changes` 等同一做法）规定，管理角色与角色分配的人（`security.role.write`、`security.user-role.write`，即超级管理员）不能同时持有 `mail.text.write`，所以他们没法给自己加。持有 `mail.text.write` 的只有内容管理员与财务管理员。**规则发布之前**（`QB_SETUP` 刚运行、提案还没发布时）这一条只能靠季度访问审查（`ACCESS_REVIEW_SIGN_OFF`）。规则发布之后访问审查**仍然**要查 `mail.text.write` 的持有人，不只是发布之前：超级管理员仍可把只含这个权限的角色分配给别的账号（规则只拦同一个人同时持有），审查时发现不是内容管理员或财务管理员的持有人即须撤销。
 - **`control.propose` 的副作用**：内容管理员为了提出信纸与邮件文字的修改，持有通用的受控变更提出权限 `control.propose`，因此也能提出别的受控变更（业务参数、审批规则等）。提出不生效，仍须财务管理员发布（四眼不变），但待发布的列表里会出现内容管理员提出的这类变更，发布前要看清是什么。
 - **规则**：标志只能是本站（`{baseUrl}/…`）的图片；页脚不能含令牌、登录链接与退订链接（退订行由平台自动加），不许原始 HTML 与图片；链接只许 `http`、`https`、`mailto`。页脚里的外部链接只许本站和 `jabiz.mail.texts.allowed-link-hosts` 中的主机。
 - **官网主机**：`JABIZ_MAIL_BASE_URL` 按部署而定（staging 是 `staging.quizbuks.com`），与官网主机不同；打包时把品牌档案 `siteUrl` 的主机写进 `allowed-link-hosts`，所以缺省页脚的官网链接在任何部署上都合格。**换品牌或改 `siteUrl` 必须重新打包**；在部署的环境变量里覆盖 `JABIZ_MAIL_TEXTS_ALLOWED_LINK_HOSTS` 时，要把官网主机保留在内，否则启动失败。
