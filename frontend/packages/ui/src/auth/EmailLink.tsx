@@ -31,6 +31,7 @@ import { MfaEnrollment } from './MfaEnrollment'
 import { CardActions, useCardTextClass } from './card'
 import { useRetryWait } from './entry'
 import { AUTH_NAMESPACE } from './messages'
+import { challengeExpired } from './challengeExpiry'
 import { useEntryValues } from './PasswordResetRequest'
 import { Skeleton } from '../components/ui/skeleton'
 import { failure, invalidLink, refusal } from './problems'
@@ -265,6 +266,15 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
     else if (step.status === 'MFA_REQUIRED') setState({ kind: 'code', challenge: step.challenge, after })
     else setState({ kind: 'enroll', challenge: step.challenge })
   }
+  /** An answer under the enrolment's challenge; out of time, the step gives way to saying so (decision D103). */
+  const endsWhenExpired = async <T,>(work: () => Promise<T>): Promise<T> => {
+    try {
+      return await work()
+    } catch (e) {
+      if (challengeExpired(e)) setState({ kind: 'refused', message: t('login.expired') })
+      throw e
+    }
+  }
   const refused = (e: unknown) =>
     isProblem(e, 'SIGN_IN_REFUSED') ? t('login.refused') : refusal(e, t('common.error'))
 
@@ -451,7 +461,9 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
               await auth.verify(state.challenge, code)
               await signedIn(state.after)
             } catch (e) {
-              setError(refused(e))
+              // Out of time (decision D103): said in place of the step, with a new link to ask for.
+              if (challengeExpired(e)) setState({ kind: 'refused', message: t('login.expired') })
+              else setError(refused(e))
             }
           }}
         />
@@ -463,14 +475,13 @@ export function EmailLinkPanel({ link, to, brand, appearance, onNavigate, hrefOf
             <AlertDescription>{t('login.enrollHint')}</AlertDescription>
           </Alert>
           <MfaEnrollment
-            begin={async () => {
+            begin={() => endsWhenExpired(async () => {
               const answer = await unwrap(api.POST('/api/auth/challenge/enroll', { body: { challenge: state.challenge } }))
               return { secret: answer.secret!, otpauthUri: answer.otpauthUri! }
-            }}
-            confirm={async (code) =>
+            })}
+            confirm={(code) => endsWhenExpired(async () =>
               (await unwrap(api.POST('/api/auth/challenge/enroll/confirm', { body: { challenge: state.challenge, code } })))
-                .recoveryCodes ?? []
-            }
+                .recoveryCodes ?? [])}
             onDone={() => setState({ kind: 'enrolled' })}
           />
           <Button variant="link" onClick={() => setState({ kind: 'request' })}>

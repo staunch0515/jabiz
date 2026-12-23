@@ -173,6 +173,52 @@ class MfaIT extends SecurityItSupport {
     }
 
     @Test
+    void anExpiredChallengeIsToldApartOnlyWhenGenuine() {
+        String name = unique("ivy");
+        String secret = enrolled(name, "p");
+        String challenge = challenge(name);
+        // The challenge-ttl of the tests is the default, 5 minutes.
+        clock.advance(Duration.ofMinutes(5));
+        assertThat(ruleCode(post("/api/auth/challenge/verify", null, Map.of("challenge", challenge,
+            "code", code(secret))).expectStatus().isUnauthorized().expectBody(MAP).returnResult().getResponseBody()))
+            .isEqualTo("CHALLENGE_EXPIRED");
+        assertThat(ruleCode(post("/api/auth/challenge/passkey/options", null, Map.of("challenge", challenge))
+            .expectStatus().isUnauthorized().expectBody(MAP).returnResult().getResponseBody()))
+            .isEqualTo("CHALLENGE_EXPIRED");
+        // A changed token is no challenge at all: the general refusal (decision D103).
+        int signature = challenge.lastIndexOf('.') + 1;
+        String tampered = challenge.substring(0, signature) + (challenge.charAt(signature) == 'A' ? 'B' : 'A')
+            + challenge.substring(signature + 1);
+        refused(tampered, code(secret));
+        refused("not-a-token", code(secret));
+        // A fresh sign-in goes on as before.
+        clock.advance(Duration.ofSeconds(30));
+        assertThat(verify(challenge(name), code(secret))).containsEntry("status", "SIGNED_IN");
+    }
+
+    @Test
+    void anEnrolmentLeftOpenTooLongIsToldExpired() {
+        String name = unique("jon");
+        String userId = createUser(name, PASSWORD);
+        String roleId = String.valueOf(insert(SecurityEntities.ROLE_DATASET, Map.of("roleCode", unique("AUDIT"),
+            "labels", Map.of("en", "Audit"), "enabled", true, "requireMfa", true), null).get("id"));
+        insert(SecurityEntities.ROLE_PERMISSION_DATASET, Map.of("roleId", roleId, "permission", "p"), null);
+        assign(userId, roleId, null);
+        Map<String, Object> first = signIn(name, PASSWORD);
+        String challenge = (String) first.get("challenge");
+        assertThat(first.get("challengeExpiresAt")).isNotNull();
+        String secret = (String) post("/api/auth/challenge/enroll", null, Map.of("challenge", challenge))
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody().get("secret");
+        // The page left open past the challenge's time, then a right code.
+        clock.advance(Duration.ofMinutes(33));
+        assertThat(ruleCode(post("/api/auth/challenge/enroll/confirm", null,
+            Map.of("challenge", challenge, "code", code(secret))).expectStatus().isUnauthorized().expectBody(MAP)
+            .returnResult().getResponseBody())).isEqualTo("CHALLENGE_EXPIRED");
+        assertThat(query("SELECT 1 FROM sec_user_mfa_version WHERE user_id = ?::uuid AND confirmed", userId))
+            .isEmpty();
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void aRoleRequiringASecondFactorMakesItsHoldersEnrol() {
         String name = unique("eve");
