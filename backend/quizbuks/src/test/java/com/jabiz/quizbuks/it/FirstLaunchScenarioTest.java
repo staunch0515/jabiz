@@ -104,8 +104,11 @@ class FirstLaunchScenarioTest {
             .extracting(row -> row.get("target_key"))
             .containsExactlyInAnyOrderElementsOf(com.jabiz.quizbuks.setup.QbSodRules.ALL.stream()
                 .map(com.jabiz.quizbuks.setup.QbSodRules.Rule::code).toList());
-        assertThat(changes).allSatisfy(row -> assertThat(row.get("status")).as(String.valueOf(row.get("target_key")))
-            .isEqualTo("PUBLISHED"));
+        assertThat(changes).filteredOn(row -> "SysSodRule".equals(row.get("target_entity")))
+            .allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
+        // Nothing is left for people (a switch's proposal is withdrawn where the run puts its own value in effect).
+        assertThat(changes).filteredOn(row -> "PROPOSED".equals(row.get("status")))
+            .extracting(row -> row.get("target_key")).isEmpty();
         List<Map<String, Object>> rules = db.sql("SELECT DISTINCT ON (rule_id) rule_code, enabled"
                 + " FROM sys_sod_rule_version ORDER BY rule_id, effect_start_time DESC, version_no DESC")
             .fetch().all().collectList().block();
