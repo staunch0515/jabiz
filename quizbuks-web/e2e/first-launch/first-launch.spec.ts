@@ -11,10 +11,11 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * lead's Sponsor with the package's quiz, graph and publication, the official platform map with its official quizzes
  * and achievements, and names the map's nodes in the scholar and referral gates (the requester, 2026-12-13). A Taker
  * answers the official quiz that makes them a Taker, and sees the official Sponsor's page and home (the avatar and
- * cover of the package, the requester 2026-12-15; the spring quiz was removed the same day). The lead (account-b,
+ * cover of the package, the requester 2026-12-15; the spring quiz was removed the same day). The lead (operator-lead,
  * whose roles make nobody an administrator, so no operator's confirmation is needed) sets a password from the mailed
  * invitation, signs in at /admin/ and binds a second factor, and once the job jabiz.first-launch has granted the
- * configured roles signs in at /operator/ and sees their operator. Mail is read from the tests' Mailpit.
+ * configured role (QB_OPERATOR alone, which /admin/ does not take: role-separated accounts) signs in at /operator/
+ * and sees their operator. Mail is read from the tests' Mailpit.
  *
  * Its own configuration (first-launch.config.ts): the main suite needs a first administrator, this one must have none.
  */
@@ -28,7 +29,7 @@ const SCHOLAR_QUIZ = '怎样成为学者'
  */
 const SHOWN: Record<string, string> = { [SCHOLAR_QUIZ]: 'How to become a Taker' }
 const OPERATOR = '官方运营'
-const LEAD = 'b@example.com'
+const LEAD = 'operator-lead@example.com'
 /** The platform's invitation in the account's language (the sample's accounts are in Chinese). */
 const INVITATION = /设定密码/
 const MAILPIT = (process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025').replace(/\/+$/, '')
@@ -186,12 +187,9 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     await desk.getByTestId('mfa-code').fill(await freshCode(secret))
     await desk.getByTestId('mfa-confirm').click()
     await desk.getByTestId('mfa-saved').click()
-    if (await desk.getByPlaceholder('用户名', { exact: true }).isVisible()) await submitPassword(desk, LEAD)
-    const code = desk.locator('input[autocomplete="one-time-code"]')
-    await code.fill(await freshCode(secret))
-    await code.press('Enter')
-    await expect(desk).toHaveURL(/\/admin\//)
-    await expect(desk).not.toHaveURL(/\/login/)
+    // No second sign-in at /admin/: the lead's only configured role is QB_OPERATOR (role-separated accounts), which
+    // the administration entry does not take, so once the job has granted it (within seconds of the binding) the
+    // entry refuses them; the operators' entry is theirs.
 
     // Within a minute the job grants the configured roles: the operators' entry, which takes QB_OPERATOR and not the
     // waiting role, then asks for the second factor instead of refusing the account.
