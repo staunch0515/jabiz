@@ -3602,3 +3602,38 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 
 **实施**：阶段 17zz69（runtime `JwtService.InvalidTokenException.expired`、`MfaController`、`PasskeyController`；core `PlatformErrorCodes.CHALLENGE_EXPIRED` 与消息；
 前端 `@jabiz/client` 的 `SignInStep.expiresAt`、`@jabiz/ui` 的 `SignInForm`；测试 `JwtServiceTest`、`MfaIT`、`SignInForm` 的 Vitest）。
+
+## D104 在入口的登录中直接加入该入口
+
+**日期**：2026-12-24。**补充 D66**（登录后加入另一个入口）与 D36 实施说明 2（登录的拒绝一律 401 `LOGIN_FAILED`）中"账号没有入口的角色"一种情形，其他各条照旧。
+**确认**：需求方 2026-12-23「改成直接加入」（主会话转达）。staging 2026-12-23：运营商负责人 `official`（只持有 `QB_OPERATOR`，已绑定两步验证）在 `/sponsor/` 登录四次，
+登录记录都是 `NO_ROLE`（入口 `sponsor`），页面都只说"用户名或密码错误，或该账号当前无法登录"；能走通的只有注册页寄出的"您已有账号"邮件中的加入链接。
+
+**决定**：
+1. 密码正确（账号有第二因素时，第二因素也已答对）、账号没有该入口接受的任何角色（`NO_ROLE`）、入口开放注册且有注册角色、账号的邮箱已验证（同 D66）、
+   缺少至少一个已启用的注册角色、应用的 `SignUpGuard` 在新途径 `SignUpAttempt.Path.SIGN_IN_JOIN` 上放行时，登录答 401 `JOIN_AVAILABLE`，
+   问题中带 `challenge` 与 `challengeExpiresAt`（JWT 类型同第二步的挑战，`purpose` 为 `join`，时长 `jabiz.security.mfa.challenge-ttl`）。登录记录为新结果 `JOIN_OFFERED`（不是失败，同 `MFA_REQUIRED`）。
+   有第二因素而这一次还没有答（密码一步）的账号先照常答 `MFA_REQUIRED`，加入在第二步答对之后才提出。其余一切（守卫拒绝、邮箱未验证、入口不开放注册、已持有全部注册角色）照旧是 401 `LOGIN_FAILED`。
+   提出加入的只有密码登录、它的第二步（验证码、恢复码、通行密钥）与通行密钥登录；step-up、OIDC、邮件链接与外部令牌的登录不提出。
+2. `POST /api/auth/challenge/join {challenge}`（公开，挑战即凭据）运行流程 `SPONSOR_SIGN_IN_JOIN`（以挑战的用户为操作人）：核对提出加入的那条登录记录仍是最新的一次
+   （之后有 `SUCCESS`、`MFA_REQUIRED`、`MFA_ENROLLMENT_REQUIRED` 或 `JOIN_OFFERED` 的登录即作废；用过一次即作废）、账号未锁定、已启用、邮箱仍已验证；再问一次守卫（拒绝即 401 `LOGIN_FAILED`，记 `NO_ROLE`），
+   以与 D66 相同的方式给出缺少的注册角色（只插入普通的 `SecUserRole`，受保护的照旧 422 `PROTECTED_CHANGE_REQUIRES_APPROVAL`，§16），然后像提出加入的那次登录一样完成登录：
+   角色检查、入口的检查（已验证的邮箱、`SignInGuard`）、第二因素（提出时已答对的第二因素算作这次登录的，`mfa_at` 为那一刻；新角色要求而账号没有的，答 `MFA_ENROLLMENT_REQUIRED`）、写登录记录，签发令牌。
+   挑战过期答 401 `CHALLENGE_EXPIRED`（D103），其他一切拒绝 401 `LOGIN_FAILED`。按挑战的用户与地址计入第二步的限流（`SECOND_FACTOR`）。
+3. `@jabiz/client` 的 `joinOffer(错误)` 从这个 401 取出挑战，`AuthState.joinAndSignIn(challenge)` 加入并登录。`@jabiz/ui` 的 `SignInForm` 收到它时，在同一个框架、同一个标题下
+   把表单换成一句话（属性 `joinOffer`，缺省"这个账号还没有加入这里。加入后即可用同一账号登录。"）、主按钮"加入并登录"与"返回登录"；挑战到期照 D103 说明。
+
+**理由**：答 `JOIN_AVAILABLE` 之前密码与第二因素都已证明，能看到它的只有账号本人；它说的"这个账号没有这个入口的角色、可以加入"对本人不是新信息，对不知道密码的人什么也不说。
+401 而不是 200 的新状态：没有更新的客户端（旧的 PWA）把它当作一般的登录拒绝显示，不会把没有令牌的答复当作已登录。守卫在提出时就问，所以被拒绝的人看不到一个按了也没用的按钮。
+
+**未采用**：
+- 只改提示文字、仍走注册页的邮件：需求方明确要直接加入；邮件多一步，也要求能收到邮件。
+- 登录成功后再在应用内加入（`SEC_ACCOUNT_ENTRY_JOIN`）：没有该入口的角色就没有该入口的会话，无从调用。
+- 守卫拒绝时说明原因（403 `SIGN_UP_REFUSED`）：在登录页上说明一个人"不能成为某种用户"的原因不是登录页该说的；需要说明的应用在其他页面上说。
+
+**剩余风险**：加入与登录是同一个流程，登录在加入之后被 `SignInGuard` 拒绝（403 `SIGN_IN_REFUSED`）时角色已经给出；这与 D66 先加入、之后登录被拒相同，角色的授予只由 `SignUpGuard` 决定。
+
+**实施**：阶段 17zz70（core `LoginOutcome.JOIN_OFFERED`、`SignUpAttempt.Path.SIGN_IN_JOIN`、`PlatformErrorCodes.JOIN_AVAILABLE` 与三种语言的消息；runtime `SponsorSignInProcess.joinOfferSteps`
+（密码登录、第二步、通行密钥登录共用）、`SponsorSignInJoinProcess`、`JoinCheckStep`、`MfaController` 的 `/api/auth/challenge/join`、`JwtService.Purpose.JOIN`、`JoinAvailableException`；
+前端 `joinOffer`、`joinAndSignIn`、`SignInForm` 的加入一步；测试 `SignInJoinIT`、`SignUpGuardIT`、`join-offer.test.tsx`）。
+

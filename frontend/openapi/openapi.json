@@ -5126,6 +5126,33 @@
         "tags" : [ "mfa-controller" ]
       }
     },
+    "/api/auth/challenge/join" : {
+      "post" : {
+        "operationId" : "join_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChallengeRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mfa-controller" ]
+      }
+    },
     "/api/auth/challenge/passkey" : {
       "post" : {
         "operationId" : "secondStep",

@@ -27,6 +27,11 @@ public class LoginContext extends ProcessContext {
     public static final String KEY_MFA = "mfa";
     /** The user's passkeys, where the entry takes them (decision D71). */
     public static final String KEY_PASSKEYS = "passkeys";
+    /** The entry's registration roles, for a user who may be offered to join the entry (decision D104). */
+    public static final String KEY_JOIN_ROLES = "join_roles";
+    /** That user's second factor and passkeys, read for the offer apart from the sign-in's own. */
+    public static final String KEY_JOIN_MFA = "join_mfa";
+    public static final String KEY_JOIN_PASSKEYS = "join_passkeys";
 
     private final String userName;
     private final SignInSource source;
@@ -40,6 +45,7 @@ public class LoginContext extends ProcessContext {
     private volatile Long acceptedMfaStep;
     private volatile SignInEntries.Entry entry;
     private volatile com.jabiz.context.EntryScope scope;
+    private volatile boolean joinRefused;
 
     public LoginContext(ProcessStart start, SponsorSignInInput input) {
         this(start, input.userName(), input.password(), input.source());
@@ -210,8 +216,10 @@ public class LoginContext extends ProcessContext {
 
     public SponsorSignInOutput output() {
         String recordId = loginRecordId == null ? null : String.valueOf(loginRecordId);
-        if (outcome == LoginOutcome.MFA_REQUIRED || outcome == LoginOutcome.MFA_ENROLLMENT_REQUIRED) {
-            // The second step needs to know whose attempt it continues; roles come only with the second factor.
+        if (outcome == LoginOutcome.MFA_REQUIRED || outcome == LoginOutcome.MFA_ENROLLMENT_REQUIRED
+            || outcome == LoginOutcome.JOIN_OFFERED) {
+            // The next step needs to know whose attempt it continues; roles come only with the second factor (or the
+            // join, decision D104).
             return new SponsorSignInOutput(outcome, String.valueOf(user().orElseThrow().id()), null, null, null,
                 recordId, attemptNo, null, identityId(), null, null, entryName(), false);
         }
@@ -245,6 +253,51 @@ public class LoginContext extends ProcessContext {
     /** Whether the attempt itself passed a second factor (an identity provider's); false for passwords. */
     public boolean secondFactorPassed() {
         return false;
+    }
+
+    /**
+     * Whether this attempt may end in an offered join of the entry (decision D104): a password sign-in and its second
+     * step; never a step-up or a sign-in through a provider, a mailed link or another platform's token.
+     */
+    public boolean joinOfferable() {
+        return true;
+    }
+
+    /** Whether the attempt has proven a second factor: passed one itself, or a code or passkey of the user. */
+    public boolean secondFactorProven() {
+        return secondFactorPassed() || SecurityEntities.FACTOR_TOTP.equals(factor)
+            || SecurityEntities.FACTOR_RECOVERY_CODE.equals(factor) || SecurityEntities.FACTOR_PASSKEY.equals(factor);
+    }
+
+    /**
+     * Whether the attempt is one a join of the entry may follow (decision D104): the credentials are right, the user
+     * holds none of the entry's roles, the entry takes registrations and the user's address is verified (as for
+     * joining when signed in, decision D66).
+     */
+    public boolean joinCandidate() {
+        return outcome == LoginOutcome.NO_ROLE && joinOfferable() && entry != null && entry.selfRegistration()
+            && !entry.registrationRoles().isEmpty() && emailVerified();
+    }
+
+    /** Of the entry's enabled registration roles ({@link #KEY_JOIN_ROLES}), those the user does not hold. */
+    public List<EntityInstance> missingJoinRoles() {
+        if (entry == null) {
+            return List.of();
+        }
+        java.util.Set<String> held = new java.util.HashSet<>();
+        list(KEY_ASSIGNMENTS).forEach(assignment -> held.add(String.valueOf(assignment.<Object>get("roleId"))));
+        return list(KEY_JOIN_ROLES).stream().filter(Rbac::enabled)
+            .filter(role -> entry.registrationRoles().contains(String.valueOf(role.<Object>get("roleCode"))))
+            .filter(role -> !held.contains(String.valueOf(role.id()))).toList();
+    }
+
+    /** A sign-up guard refused the join (decision D104): the attempt is refused as without it. */
+    public void refuseJoin() {
+        this.joinRefused = true;
+    }
+
+    public boolean joinRefused() {
+        return joinRefused;
     }
 
     /** Why an attempt left no login record, when the caller answers differently for it; null by default. */

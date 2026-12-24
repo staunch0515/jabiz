@@ -55,11 +55,14 @@ public final class SponsorMfaVerifyProcess {
                 .step("Check the second factor", MfaCheckStep.class, NoMetadata.INSTANCE)
 
                 .steps(SponsorSignInProcess::accessSteps)
+                .steps(SponsorSignInProcess::joinOfferSteps)
                 .steps(SponsorSignInProcess::entrySteps)
 
                 .compute("Use up the recovery code", (metadata, ctx) -> {
-                    // Spent only by a sign-in that succeeds.
-                    if (ctx.usedRecoveryCode() == null || ctx.outcome() != LoginOutcome.SUCCESS) {
+                    // Spent only by a sign-in that succeeds, or that is offered a join (decision D104): the join's
+                    // own sign-in counts the code as passed.
+                    if (ctx.usedRecoveryCode() == null || (ctx.outcome() != LoginOutcome.SUCCESS
+                        && ctx.outcome() != LoginOutcome.JOIN_OFFERED)) {
                         return;
                     }
                     EntityInstance mfa = ctx.confirmedMfa().orElseThrow();
