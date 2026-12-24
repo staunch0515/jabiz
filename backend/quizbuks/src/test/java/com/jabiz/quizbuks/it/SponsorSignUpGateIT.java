@@ -226,6 +226,38 @@ class SponsorSignUpGateIT extends TreeItSupport {
             .containsKey("sent");
     }
 
+    /**
+     * Platform D104: a Taker signing in at {@code /sponsor/} with the right password is offered the join there (401
+     * {@code JOIN_AVAILABLE} with a challenge) only once the gate quiz is passed; before, the guard refuses and the
+     * sign-in is refused like a wrong password. Taking the offer gives the Sponsor role and signs in.
+     */
+    @Test
+    @org.junit.jupiter.api.Order(4)
+    void aPasserJoinsRightFromTheSponsorSignIn() {
+        sponsorGate();
+        String email = address("gate-sign-in");
+        String takerId = registeredTaker(email);
+        Map<String, Object> login = Map.of("userName", email, "password", PASSWORD, "entry", "sponsor");
+
+        Map<String, Object> refusedSignIn = anonymous("/api/auth/login", login).expectStatus().isUnauthorized()
+            .expectBody(MAP).returnResult().getResponseBody();
+        assertThat(refusalCode(refusedSignIn)).isEqualTo("LOGIN_FAILED");
+        assertThat(refusedSignIn).doesNotContainKey("challenge");
+        assertThat(rolesOf(takerId)).containsExactly(QbRoles.TAKER);
+
+        unlockSponsor(takerId);
+        Map<String, Object> offer = anonymous("/api/auth/login", login).expectStatus().isUnauthorized()
+            .expectBody(MAP).returnResult().getResponseBody();
+        assertThat(refusalCode(offer)).isEqualTo("JOIN_AVAILABLE");
+        assertThat(rolesOf(takerId)).containsExactly(QbRoles.TAKER);
+
+        Map<String, Object> session = anonymous("/api/auth/challenge/join", Map.of("challenge", offer.get("challenge")))
+            .expectStatus().isOk().expectBody(MAP).returnResult().getResponseBody();
+        assertThat(session).containsKey("accessToken");
+        assertThat(rolesOf(takerId)).containsExactlyInAnyOrder(QbRoles.TAKER, QbRoles.SPONSOR);
+        anonymous("/api/auth/login", login).expectStatus().isOk();
+    }
+
     /** Mail received at the address, oldest first. */
     private static List<MimeMessage> received(String address) {
         return Arrays.stream(MAIL.getReceivedMessages()).filter(message -> {

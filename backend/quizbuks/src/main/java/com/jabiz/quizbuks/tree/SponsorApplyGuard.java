@@ -23,12 +23,13 @@ import java.util.function.Function;
  * Sponsor's "怎样成为发起方", the first launch names it). Its attempt that passed is the record ({@code play.SponsorGate}:
  * a passed attempt is never replaced).
  * <ul>
- *   <li>Named: a join (the App's "成为发起方", the Sponsor pages' mailed join, the sign-in link the pass mails) needs
+ *   <li>Named: a join (the App's "成为发起方", the Sponsor pages' mailed join, the sign-in link the pass mails, the
+ *       join a sign-in at the Sponsor pages offers, platform D104) needs
  *       the quiz passed; a new account (a registration at the Sponsor pages, a mailed sign-in link, an identity
  *       provider, another platform's token) has passed nothing and is refused alike for every address
  *       ({@value #REASON_NEW}: pass it in the App first).</li>
  *   <li>Not named (a system the first launch did not set up: development and tests): the App's join is closed, as
- *       before; the other paths are not gated, as before.</li>
+ *       before, and so is the join from the Sponsor sign-in; the other paths are not gated, as before.</li>
  * </ul>
  * An operator's own Sponsor (F-S1: its first lead's account) joins without it: that is how
  * the lead gets the Sponsor role. So does an account whose onboarding is approved (the first launch's other sponsors
@@ -88,8 +89,10 @@ class SponsorApplyGuard implements SignUpGuard {
         Object value = attempt.params().find(GATE, Object.class).orElse(null);
         boolean named = value != null && !value.toString().isBlank();
         if (!named) {
-            // Not set up: the App's join stays closed (it would only send people to a quiz nobody can answer).
-            return attempt.path() == SignUpAttempt.Path.SIGNED_IN_JOIN ? SignUpDecision.refuse(REASON)
+            // Not set up: the App's join stays closed (it would only send people to a quiz nobody can answer), and
+            // the Sponsor sign-in offers no join (platform D104): a Taker signing in there is refused as before.
+            return attempt.path() == SignUpAttempt.Path.SIGNED_IN_JOIN
+                || attempt.path() == SignUpAttempt.Path.SIGN_IN_JOIN ? SignUpDecision.refuse(REASON)
                 : SignUpDecision.ALLOW;
         }
         if (!attempt.existingUser()) {
