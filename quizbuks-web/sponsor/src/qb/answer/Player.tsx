@@ -325,7 +325,8 @@ export function Player({ started, flow, head }: { started: Started; flow: Answer
         </button>
       </div>
       <fieldset className="flex flex-col gap-3.5 pt-5" aria-describedby="play-hint" disabled={locked}>
-        <legend className="contents">
+        {/* Safari keeps a box for a legend even with display: contents and shrinks it, so the question wrapped mid-word; w-full gives that box the full column. */}
+        <legend className="contents w-full">
           {/* Board ⑧: the kind, the points and what to choose, above the question. */}
           <span id="play-hint" className="text-muted-foreground text-[13px]" data-testid="play-choice"
             data-choice={single ? 'single' : 'multiple'}>
