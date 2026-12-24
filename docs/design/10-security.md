@@ -1045,7 +1045,7 @@ class PortalSignUpGuard implements SignUpGuard {
 
   - **不泄露**：`JOIN_AVAILABLE` 只在凭据全部证明之后出现；守卫拒绝、邮箱未验证、入口不开放注册时与以前一样是 `LOGIN_FAILED`。挑战与密码、验证码一样不进日志与 `input_summary`（流程的输入只有用户编号与登录记录号）。
   - **限流**：登录照旧（D47）；加入按挑战的用户与地址计入第二步（`SECOND_FACTOR`）。
-  - **前端**：`@jabiz/client` 的 `joinOffer(错误)` 与 `AuthState.joinAndSignIn(challenge)`；`@jabiz/ui` 的 `SignInForm` 在同一个框架与标题下显示一句话（属性 `joinOffer`）、"加入并登录"与"返回登录"（12 §14）。
+  - **前端**：`@jabiz/client` 的 `joinOffer(错误)` 与 `AuthState.joinAndSignIn(challenge)`；`@jabiz/ui` 的 `SignInForm` 在同一个框架中以自己的标题（`joinTitle`，D105）显示一句话（属性 `joinOffer`）、"加入并登录"与"返回登录"（12 §14）。
   - **测试**：`SignInJoinIT`（只有密码、有第二因素、新角色要求第二因素、守卫拒绝、密码错误与未验证与不开放注册、过期与他用的挑战、受保护的注册角色）、`join-offer.test.tsx`。
 - **测试**：`SignUpGuardTypesTest`、`SignUpGuardsTest`（全部放行、第一个拒绝、抛异常与 null 即拒绝、缺少文字的原因、新账号不读数据、读不到即拒绝）、
   `SignUpGuardIT`（加入、重复加入不改、未验证 403、不开放注册与不存在同为 404、未登录 401、受保护的注册角色 422、守卫拒绝与抛异常、注册时没有用户且对新旧地址答复相同、

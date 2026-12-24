@@ -88,8 +88,8 @@ describe('a sign-in that may join the entry', () => {
 
     expect(await screen.findByTestId('join-offer'))
       .toHaveTextContent('This account has not joined here yet. Join to sign in with the same account.')
-    // The same frame and title; the form, and any refusal, gone.
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    // The same frame under a title of its own (the sign-in's says nothing of joining); the form, any refusal, gone.
+    expect(screen.getByRole('heading', { name: 'Join' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).toBeNull()
     expect(screen.queryByTestId('login-error')).toBeNull()
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(
@@ -122,6 +122,14 @@ describe('a sign-in that may join the entry', () => {
     expect(joinAndSignIn).not.toHaveBeenCalled()
   })
 
+  it("takes the entry's own line and title", async () => {
+    signIn.mockRejectedValue(offer())
+    form({ joinOffer: 'This account is not a Sponsor yet.', joinTitle: 'Join as a Sponsor' })
+    await signInAs('official')
+    expect(await screen.findByTestId('join-offer')).toHaveTextContent('This account is not a Sponsor yet.')
+    expect(screen.getByRole('heading', { name: 'Join as a Sponsor' })).toBeInTheDocument()
+  })
+
   it('is offered after the code of an account with a second factor', async () => {
     signIn.mockResolvedValue({ status: 'MFA_REQUIRED', challenge: 'c1', expiresAt: FIVE_MINUTES, receivedAt: T0 })
     verify.mockRejectedValue(offer('j2'))
@@ -130,7 +138,7 @@ describe('a sign-in that may join the entry', () => {
     await signInAs('official')
     await user().type(await screen.findByRole('textbox', { name: 'Code' }), '123456{Enter}')
     expect(await screen.findByTestId('join-offer')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Join' })).toBeInTheDocument()
     await user().click(screen.getByRole('button', { name: 'Join and sign in' }))
     await waitFor(() => expect(onSignedIn).toHaveBeenCalled())
     expect(joinAndSignIn).toHaveBeenCalledWith('j2')
@@ -156,7 +164,7 @@ describe('a sign-in that may join the entry', () => {
     await user().click(screen.getByRole('button', { name: 'Join and sign in' }))
     expect(await screen.findByTestId('challenge-expired')).toBeInTheDocument()
     expect(joinAndSignIn).not.toHaveBeenCalled()
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Join' })).toBeInTheDocument()
 
     await user().click(screen.getByRole('button', { name: 'Sign in again' }))
     clock = T0

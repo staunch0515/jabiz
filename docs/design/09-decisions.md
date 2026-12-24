@@ -3637,3 +3637,16 @@ OneDesk 可以把数据留在本人的工作区，需求方 2026-11-30 定个人
 （密码登录、第二步、通行密钥登录共用）、`SponsorSignInJoinProcess`、`JoinCheckStep`、`MfaController` 的 `/api/auth/challenge/join`、`JwtService.Purpose.JOIN`、`JoinAvailableException`；
 前端 `joinOffer`、`joinAndSignIn`、`SignInForm` 的加入一步；测试 `SignInJoinIT`、`SignUpGuardIT`、`join-offer.test.tsx`）。
 
+
+## D105 加入的一步有自己的标题
+
+**日期**：2026-12-24。**取代** D104 第 3 条中"在同一个标题下"一句（其余照旧）。
+**确认**：主会话 2026-12-24 看 staging 截图后要求（截图上的"两步验证"）。
+
+**背景**：D104 让加入的一步沿用被它换下的那一步的标题（"登录"，第二步之后是"两步验证"）。staging 的截图上，
+"两步验证"下面写着"这个账号还不是发起方"，标题与内容不符：这一步问的是要不要加入，不是验证码。
+
+**决定**：`SignInForm` 的加入一步（及其挑战到期时的说明）用自己的标题：属性 `joinTitle`（如"加入发起方"），缺省为消息
+`login.joinTitle`（"加入" / 「参加」 / "Join"）。框架照旧，只有标题与卡片的内容不同。
+
+**实施**：阶段 17zz70b（`SignInForm` 的 `joinTitle`、`login.joinTitle` 三种语言，`join-offer.test.tsx`）。

@@ -57,9 +57,9 @@ type Step =
    * The account lacks the entry's roles and may join it (decision D104): one line and "join and sign in" in place of
    * the form, under the title of the step it came from.
    */
-  | { kind: 'join'; challenge: string; deadline: number | null; minutes: number | null; title: string }
+  | { kind: 'join'; challenge: string; deadline: number | null; minutes: number | null }
   /** The challenge of the second step (or of a join) ran out (decision D103): said so in place of the step it ended. */
-  | { kind: 'expired'; of: 'code' | 'enroll' | 'join'; minutes: number | null; title?: string }
+  | { kind: 'expired'; of: 'code' | 'enroll' | 'join'; minutes: number | null }
 
 /** The second step a sign-in's answer asks for, with when its challenge runs out. */
 function secondStep(next: Extract<SignInStep, { challenge: string }>): Step {
@@ -69,8 +69,8 @@ function secondStep(next: Extract<SignInStep, { challenge: string }>): Step {
 }
 
 /** The join step of an offer (decision D104), with when its challenge runs out. */
-function joinStep(offer: { challenge: string; expiresAt?: string; receivedAt?: number }, title: string): Step {
-  return { kind: 'join', challenge: offer.challenge, title,
+function joinStep(offer: { challenge: string; expiresAt?: string; receivedAt?: number }): Step {
+  return { kind: 'join', challenge: offer.challenge,
     ...challengeLimits({ status: 'MFA_REQUIRED', ...offer }) }
 }
 
@@ -220,6 +220,11 @@ export interface SignInFormProps extends AuthNavigation {
    * a general sentence by default. Its button is always "join and sign in".
    */
   joinOffer?: ReactNode
+  /**
+   * The card's title while the join is offered (and when that offer runs out), such as "join as a sponsor"; "join"
+   * by default. The step it replaces (the password, the code) has its own title, which says nothing of joining.
+   */
+  joinTitle?: string
 }
 
 /**
@@ -305,9 +310,7 @@ export function SignInForm(props: SignInFormProps) {
     const offer = joinOffer(e)
     if (offer && auth.joinAndSignIn) {
       setError(null)
-      setStep((current) => joinStep(offer, current.kind === 'code' ? 'login.codeTitle'
-        : current.kind === 'join' ? current.title
-          : unifiedSignIn ? (continued ? 'continue.passwordTitle' : 'continue.title') : 'login.title'))
+      setStep(joinStep(offer))
       return
     }
     if (hold(e)) {
@@ -340,7 +343,7 @@ export function SignInForm(props: SignInFormProps) {
     setError(null)
     setStep((current) => (current.kind === 'code' || current.kind === 'enroll'
       ? { kind: 'expired', of: current.kind, minutes: current.minutes }
-      : current.kind === 'join' ? { kind: 'expired', of: 'join', minutes: current.minutes, title: current.title }
+      : current.kind === 'join' ? { kind: 'expired', of: 'join', minutes: current.minutes }
         : current))
   }
   /** Whether the step's challenge has run out by this device's clock; said so at once when it has. */
@@ -387,8 +390,8 @@ export function SignInForm(props: SignInFormProps) {
 
   if (step.kind === 'expired') {
     return (
-      <AuthFrame {...frame} title={t(step.of === 'join' ? step.title ?? 'login.title'
-        : step.of === 'enroll' ? 'login.enrollTitle' : 'login.codeTitle')}
+      <AuthFrame {...frame} title={step.of === 'join' ? props.joinTitle ?? t('login.joinTitle')
+        : t(step.of === 'enroll' ? 'login.enrollTitle' : 'login.codeTitle')}
         testId={step.of === 'enroll' ? 'mfa-enroll' : undefined}>
         <ChallengeExpired minutes={step.minutes} onSignInAgain={() => {
           // Back to the password with the user name kept; the password is typed again.
@@ -403,7 +406,7 @@ export function SignInForm(props: SignInFormProps) {
   if (step.kind === 'join') {
     const challenge = step.challenge
     return (
-      <AuthFrame {...frame} title={t(step.title)} testId="join-step">
+      <AuthFrame {...frame} title={props.joinTitle ?? t('login.joinTitle')} testId="join-step">
         <JoinOfferStep
           text={props.joinOffer ?? t('login.joinOffer')}
           error={shownError}
