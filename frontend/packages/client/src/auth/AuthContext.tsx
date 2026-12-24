@@ -6,6 +6,7 @@ import { session } from '../api/session'
 import { loadSessionSettings, type EmailLinkSignUp } from './account'
 import { passkeySecondStep, passkeySignIn, type PasskeySignInOptions } from './passkey'
 import { syncAccountLanguage } from '../i18n'
+import { ApiError } from '../api/problem'
 
 /**
  * How far a sign-in got (docs/design/10-security.md section 9): signed in, or a second factor (or its enrolment)
@@ -29,6 +30,28 @@ function challengeStep(answer: { status?: string; challenge?: string; challengeE
     challenge: answer.challenge!,
     ...(answer.challengeExpiresAt ? { expiresAt: answer.challengeExpiresAt, receivedAt: Date.now() } : {}),
   }
+}
+
+/**
+ * The join a sign-in offers (decision D104): the password, and the second factor where the account has one, were
+ * right, but the account lacks the entry's roles and may join it. `joinAndSignIn` with the challenge joins and signs in.
+ */
+export interface JoinOffer {
+  challenge: string
+  /** When the server stops taking the challenge (ISO-8601, `challengeExpiresAt`). */
+  expiresAt?: string
+  /** When this device received it (milliseconds of its clock). */
+  receivedAt?: number
+}
+
+/** The join offered by a refused sign-in (401 `JOIN_AVAILABLE`, decision D104); null for any other failure. */
+export function joinOffer(error: unknown): JoinOffer | null {
+  if (!(error instanceof ApiError) || error.status !== 401
+    || !error.violations.some((v) => v.ruleCode === 'JOIN_AVAILABLE')) return null
+  const { challenge, challengeExpiresAt } = error.problem
+  if (typeof challenge !== 'string' || !challenge) return null
+  return { challenge,
+    ...(typeof challengeExpiresAt === 'string' ? { expiresAt: challengeExpiresAt, receivedAt: Date.now() } : {}) }
 }
 
 export interface AuthState {
@@ -69,6 +92,11 @@ export interface AuthState {
   signInWithPasskey(options?: PasskeySignInOptions): Promise<void>
   /** The second step of a sign-in with one of the challenge's user's passkeys instead of a code. */
   verifyWithPasskey(challenge: string): Promise<void>
+  /**
+   * Takes the join a sign-in offered ({@link joinOffer}, decision D104): the entry's roles, then the session; or the
+   * enrolment of a second factor a new role requires.
+   */
+  joinAndSignIn(challenge: string): Promise<SignInStep>
   /** The return from an identity provider (docs/design/10-security.md section 12): state and code. */
   signInWithProvider(state: string, code: string, binder: string): Promise<SignInStep>
   /**
@@ -249,6 +277,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const joinAndSignIn = useCallback(
+    async (challenge: string): Promise<SignInStep> => {
+      const answer = await unwrap(api.POST('/api/auth/challenge/join', { body: { challenge } }))
+      if (answer.status === 'MFA_REQUIRED' || answer.status === 'MFA_ENROLLMENT_REQUIRED') {
+        return challengeStep(answer)
+      }
+      session.store(answer.accessToken!, answer.refreshToken!)
+      queryClient.clear()
+      return { status: 'SIGNED_IN' }
+    },
+    [queryClient],
+  )
+
   const signInWithPasskey = useCallback(
     async (options?: PasskeySignInOptions) => {
       const tokens = await passkeySignIn(options)
@@ -292,6 +333,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verify,
       signInWithPasskey,
       verifyWithPasskey,
+      joinAndSignIn,
       signInWithProvider,
       signInWithEmailLink,
       signInWithExternalToken,
@@ -300,7 +342,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       can: (permission: string) => permissions.has('*') || permissions.has(permission),
     }
-  }, [ready, token, identity, signIn, verify, signInWithPasskey, verifyWithPasskey, signInWithProvider, signInWithEmailLink, signInWithExternalToken,
+  }, [ready, token, identity, signIn, verify, signInWithPasskey, verifyWithPasskey, joinAndSignIn, signInWithProvider, signInWithEmailLink, signInWithExternalToken,
     signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

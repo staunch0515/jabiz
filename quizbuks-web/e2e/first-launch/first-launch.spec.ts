@@ -15,7 +15,8 @@ import { expect, linkIn, mailTo, PASSWORD, signIn, test } from '../tests/support
  * whose roles make nobody an administrator, so no operator's confirmation is needed) sets a password from the mailed
  * invitation, signs in at /admin/ and binds a second factor, and once the job jabiz.first-launch has granted the
  * configured role (QB_OPERATOR alone, which /admin/ does not take: role-separated accounts) signs in at /operator/
- * and sees their operator. Mail is read from the tests' Mailpit.
+ * and sees their operator; then signs in at /sponsor/, where the sign-in offers the join (platform D104), takes it and
+ * is in the Sponsor app with the same account. Mail is read from the tests' Mailpit.
  *
  * Its own configuration (first-launch.config.ts): the main suite needs a first administrator, this one must have none.
  */
@@ -125,7 +126,7 @@ async function submitPassword(page: Page, userName: string) {
   await page.getByRole('button', { name: '登录', exact: true }).click()
 }
 
-test('a first launch from the sample: a Taker answers, the lead accepts the invitation and sees the operator', async ({
+test('a first launch from the sample: a Taker answers, the lead accepts the invitation, sees the operator and joins /sponsor/', async ({
   browser, page, request,
 }) => {
   test.setTimeout(600_000)
@@ -210,6 +211,26 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     await expect(home).toContainText(OPERATOR)
     // The lead is the operator's own Sponsor.
     await expect(home.getByTestId('operator-own-sponsor')).toBeVisible()
+
+    // ...who holds no Sponsor role yet (staging 2026-12-23: refused at /sponsor/ like a wrong password). Platform D104:
+    // once the password and the code are right, the Sponsor app's sign-in offers the join, and the same account is in.
+    await desk.goto('/sponsor/login')
+    await expect(desk.locator('html')).toHaveAttribute('lang', /^zh/)
+    const name = desk.getByTestId('login-user-name')
+    const form = desk.locator('form').filter({ has: name })
+    await name.fill(LEAD)
+    await form.locator('input[type="password"]').fill(PASSWORD)
+    await form.locator('button[type="submit"]').click()
+    const sponsorCode = desk.locator('input[autocomplete="one-time-code"]')
+    await sponsorCode.fill(await freshCode(secret))
+    await sponsorCode.press('Enter')
+    const join = desk.getByTestId('join-step')
+    await expect(join.getByTestId('join-offer')).toHaveText('这个账号还不是发起方。加入后即可用同一账号登录。')
+    await expect(desk.getByRole('heading', { name: '加入发起方', exact: true })).toBeVisible()
+    await boardShot(desk, 'sponsor sign-in offers the join (zh)', 'sponsor-join-zh.png')
+    await join.getByRole('button', { name: '加入并登录', exact: true }).click()
+    await expect(desk).not.toHaveURL(/\/sponsor\/login/)
+    await expect(desk.getByTestId('shell-header')).toBeVisible()
   } finally {
     await lead.close()
   }

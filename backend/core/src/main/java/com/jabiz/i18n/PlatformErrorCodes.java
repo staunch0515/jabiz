@@ -379,6 +379,12 @@ public final class PlatformErrorCodes {
      * other refusal of a challenge stays {@link #LOGIN_FAILED}.
      */
     public static final String CHALLENGE_EXPIRED = "CHALLENGE_EXPIRED";
+    /**
+     * The password, and the second factor where one applies, are right, but the account does not hold the roles of
+     * the sign-in entry, and may join it (decision D104): the problem carries the {@code challenge} that joins and
+     * signs in ({@code POST /api/auth/challenge/join}). Never answered before the credentials are proven.
+     */
+    public static final String JOIN_AVAILABLE = "JOIN_AVAILABLE";
     public static final String INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN";
     /** A request through an app proxy whose signature, time or tenant does not hold (decision D60); never says which. */
     public static final String APP_PROXY_REFUSED = "APP_PROXY_REFUSED";
@@ -527,7 +533,7 @@ public final class PlatformErrorCodes {
         MFA_CODE_INVALID, MFA_NOT_ENROLLED, MFA_ALREADY_ENROLLED,
         PASSKEY_DISABLED, PASSKEY_LIMIT, PASSKEY_EXISTS, PASSKEY_INVALID,
         IDEMPOTENCY_KEY_REUSED,
-        UNAUTHENTICATED, LOGIN_FAILED, CHALLENGE_EXPIRED, INVALID_REFRESH_TOKEN, APP_PROXY_REFUSED,
+        UNAUTHENTICATED, LOGIN_FAILED, CHALLENGE_EXPIRED, JOIN_AVAILABLE, INVALID_REFRESH_TOKEN, APP_PROXY_REFUSED,
         SCOPE_UNAVAILABLE, PERMISSION_DENIED, MFA_REQUIRED, EMAIL_NOT_VERIFIED, PROCESS_INTERNAL, SIGN_IN_REFUSED, SIGN_UP_DISABLED, SIGN_UP_REFUSED,
         FILE_TYPE_NOT_ALLOWED, FILE_TOO_LARGE, FILE_INVALID, FILE_NOT_FOUND, FILE_POLICY_MISMATCH, FILE_IN_USE,
         FILE_FETCH_NOT_HTTPS, FILE_FETCH_LINK_INVALID, FILE_FETCH_ADDRESS_NOT_PUBLIC, FILE_FETCH_TOO_MANY_REDIRECTS,

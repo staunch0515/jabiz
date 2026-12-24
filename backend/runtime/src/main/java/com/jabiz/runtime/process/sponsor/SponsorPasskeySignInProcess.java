@@ -58,6 +58,7 @@ public final class SponsorPasskeySignInProcess {
                     LoginContext.KEY_LATEST_RECORD))
                 .step("Check the passkey", PasskeyCheckStep.class, NoMetadata.INSTANCE)
                 .steps(SponsorSignInProcess::accessSteps)
+                .steps(SponsorSignInProcess::joinOfferSteps)
                 .steps(SponsorSignInProcess::entrySteps)
                 .steps(SponsorSignInProcess::secondFactorSteps)
                 .step("Create the login record", PasskeyLoginRecordStep.class, NoMetadata.INSTANCE)

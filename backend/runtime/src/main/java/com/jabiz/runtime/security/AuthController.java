@@ -189,6 +189,12 @@ class AuthController {
             case MFA_ENROLLMENT_REQUIRED -> Mono.just(TokenResponse.challenge(SignInStatus.MFA_ENROLLMENT_REQUIRED,
                 tokens.issueChallenge(result.userId(), JwtService.Purpose.ENROLL, result.attemptNo(), null, entry,
                     mfa.challengeTtl())));
+            // Only now, with the credentials proven, is the account's missing role told (decision D104).
+            case JOIN_OFFERED -> {
+                log.info("{}: the user may join entry {}", what, entry);
+                yield Mono.error(new JoinAvailableException(tokens.issueChallenge(result.userId(),
+                    JwtService.Purpose.JOIN, result.attemptNo(), null, entry, mfa.challengeTtl())));
+            }
             default -> {
                 log.info("{} refused: {}", what, result.outcome());
                 yield Mono.error(refusal(result));

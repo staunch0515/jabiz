@@ -270,7 +270,7 @@ BCrypt 有意很慢（每次数十到数百毫秒 CPU）。登录洪峰时若不
 
 | 方法与路径 | 认证 | 说明 |
 |---|---|---|
-| `POST /api/auth/login` | 公开 | 响应 `status`：`SIGNED_IN`（带令牌，同前）/ `MFA_REQUIRED` / `MFA_ENROLLMENT_REQUIRED`（带 `challenge` 与到期时间，无令牌）；其他一律 401 `LOGIN_FAILED` |
+| `POST /api/auth/login` | 公开 | 响应 `status`：`SIGNED_IN`（带令牌，同前）/ `MFA_REQUIRED` / `MFA_ENROLLMENT_REQUIRED`（带 `challenge` 与到期时间，无令牌）；账号没有入口的角色而可以加入时，在凭据都已证明之后 401 `JOIN_AVAILABLE`（带 `challenge`，§15.15、D104，第二步相同）；其他一律 401 `LOGIN_FAILED` |
 | `POST /api/auth/challenge/verify {challenge, code}` | 公开（挑战令牌） | 成功时签发令牌（`status: SIGNED_IN`）；挑战是本服务签发的、只是已过期时 401 `CHALLENGE_EXPIRED`（D103，挑战的各接口相同）；其他一律 401 `LOGIN_FAILED` |
 | `POST /api/auth/challenge/enroll {challenge}`、`…/enroll/confirm {challenge, code}` | 公开（用于绑定的挑战令牌） | 同下；确认后重新登录 |
 | `GET /api/auth/mfa` | 已认证 | 本人的状态：`enrolled`、`pending`、剩余恢复码数 |
@@ -1036,6 +1036,17 @@ class PortalSignUpGuard implements SignUpGuard {
 - **业务参数**：守卫以 `params()` 声明要读的业务参数，有没有用户都照样读出，见 §15.17（决策 D79）。
 - **按参数的预读**：与用户无关的预读（`SignInLoad.global`）在注册时也照样读出，按用户的预读在没有用户时是空，见 §15.18（决策 D80）。
 - **前端**：`@jabiz/client` 的 `joinEntry(entry)`（以会话的 fetch 发送，非 2xx 抛 `ApiError`）。
+- **在入口的登录中直接加入**（阶段 17zz70，决策 D104）：没有入口的角色而在该入口登录的人，不必先在别处登录或收邮件。
+
+| 接口 / 流程 | 说明 |
+|---|---|
+| `POST /api/auth/login`（及第二步 `/api/auth/challenge/verify`、通行密钥登录） | 密码正确（有第二因素的账号第二因素也已答对）、没有入口接受的角色、入口开放注册、邮箱已验证、缺少注册角色、守卫（`SIGN_IN_JOIN`）放行时 401 `JOIN_AVAILABLE`，问题带 `challenge` 与 `challengeExpiresAt`（`purpose: join`，5 分钟）；登录记录 `JOIN_OFFERED`。有第二因素而尚未答的先照常 `MFA_REQUIRED` |
+| `POST /api/auth/challenge/join {challenge}`（公开，`SPONSOR_SIGN_IN_JOIN`，以挑战的用户为操作人） | 再问一次守卫，经同一条授予路径给出缺少的注册角色（受保护的 422），然后完成登录：200 `SIGNED_IN`（令牌，`mfa_at` 为提出时答对第二因素的时刻），或新角色要求的 `MFA_ENROLLMENT_REQUIRED`；过期 401 `CHALLENGE_EXPIRED`，作废（已用、之后又登录过）、锁定、停用、邮箱不再验证、守卫拒绝一律 401 `LOGIN_FAILED` |
+
+  - **不泄露**：`JOIN_AVAILABLE` 只在凭据全部证明之后出现；守卫拒绝、邮箱未验证、入口不开放注册时与以前一样是 `LOGIN_FAILED`。挑战与密码、验证码一样不进日志与 `input_summary`（流程的输入只有用户编号与登录记录号）。
+  - **限流**：登录照旧（D47）；加入按挑战的用户与地址计入第二步（`SECOND_FACTOR`）。
+  - **前端**：`@jabiz/client` 的 `joinOffer(错误)` 与 `AuthState.joinAndSignIn(challenge)`；`@jabiz/ui` 的 `SignInForm` 在同一个框架中以自己的标题（`joinTitle`，D105）显示一句话（属性 `joinOffer`）、"加入并登录"与"返回登录"（12 §14）。
+  - **测试**：`SignInJoinIT`（只有密码、有第二因素、新角色要求第二因素、守卫拒绝、密码错误与未验证与不开放注册、过期与他用的挑战、受保护的注册角色）、`join-offer.test.tsx`。
 - **测试**：`SignUpGuardTypesTest`、`SignUpGuardsTest`（全部放行、第一个拒绝、抛异常与 null 即拒绝、缺少文字的原因、新账号不读数据、读不到即拒绝）、
   `SignUpGuardIT`（加入、重复加入不改、未验证 403、不开放注册与不存在同为 404、未登录 401、受保护的注册角色 422、守卫拒绝与抛异常、注册时没有用户且对新旧地址答复相同、
   邮件加入在链接处被拒且链接仍可用、邮件登录链接开户被拒）、`PortalIT`（被封禁客户的账号不能加入门户，解除封禁后同一链接可用；日文消息）、前端 `account.test.tsx`。
