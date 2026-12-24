@@ -332,6 +332,7 @@ function SignInPage({ brand }: { brand: ReactNode }) {
       passkeyHint={t('public.passkeyHint')}
       // Platform D104: an account without the Sponsor role (a Taker, an operator's lead) joins right here.
       joinOffer={t('public.joinOffer')}
+      joinTitle={t('public.joinTitle')}
       // A taker's account (with a password or Google alone) has no sponsor role yet: the Sponsor app refuses it
       // until the account joins by signing up with its address (Q37). S1a: the grey note at the card's foot.
       above={refused ? <NoPasswordHint forgotKey="login.forgotPassword" /> : undefined}

@@ -226,6 +226,7 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     await sponsorCode.press('Enter')
     const join = desk.getByTestId('join-step')
     await expect(join.getByTestId('join-offer')).toHaveText('这个账号还不是发起方。加入后即可用同一账号登录。')
+    await expect(desk.getByRole('heading', { name: '加入发起方', exact: true })).toBeVisible()
     await boardShot(desk, 'sponsor sign-in offers the join (zh)', 'sponsor-join-zh.png')
     await join.getByRole('button', { name: '加入并登录', exact: true }).click()
     await expect(desk).not.toHaveURL(/\/sponsor\/login/)
