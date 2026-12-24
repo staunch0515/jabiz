@@ -191,6 +191,14 @@ export function MaterialDialog({ material, number, open, onOpenChange, variant, 
     setFileProblem(null)
     onDuration(seconds)
   }, [onDuration, shownPlayer])
+  // 2026-12-24: a video file's own shape, read by the same preview, ticks or unticks "vertical" (frozen on the card at
+  // going live, F-S10), so that an upright file is never laid out across; the sponsor sees it ticked.
+  const [shapeRead, setShapeRead] = useState<string | null>(null)
+  const onFileShape = useCallback((upright: boolean) => {
+    if (!shownPlayer) return
+    setVertical(upright)
+    setShapeRead(shownPlayer)
+  }, [shownPlayer])
   const onFileFailed = useCallback(() => {
     if (shownPlayer) setFileState({ player: shownPlayer, state: 'failed' })
   }, [shownPlayer])
@@ -377,7 +385,7 @@ export function MaterialDialog({ material, number, open, onOpenChange, variant, 
                 <div className="flex flex-col gap-1" data-testid="material-file-preview">
                   <span className="text-sm font-medium">{t('materials.filePreview')}</span>
                   <VideoDurationProbe player={shownPlayer} title={t('materials.filePreview')}
-                    onDuration={onFileDuration} onFailed={onFileFailed} />
+                    onDuration={onFileDuration} onFailed={onFileFailed} onShape={onFileShape} />
                   {fileFailed && (
                     <p role="alert" className="text-destructive text-sm" data-testid="material-file-unplayable">
                       {t('materials.fileUnplayable')}</p>
@@ -429,7 +437,8 @@ export function MaterialDialog({ material, number, open, onOpenChange, variant, 
                     <Label htmlFor={`${id}-vertical`}>{t('materials.vertical')}</Label>
                   </div>
                   <p id={`${id}-vertical-hint`} className="text-muted-foreground text-sm" data-testid="material-vertical-hint">
-                    {shorts ? t('materials.verticalShorts') : t('materials.verticalHint')}
+                    {shorts ? t('materials.verticalShorts')
+                      : shapeRead && shapeRead === shownPlayer ? t('materials.verticalFromFile') : t('materials.verticalHint')}
                   </p>
                   {problem('vertical') && <p className="text-destructive text-sm">{problem('vertical')}</p>}
                 </div>

@@ -42,6 +42,7 @@ import { prefersStillVideo, trackable } from '../qb/video'
 import { videoFailed } from '../qb/videoFailures'
 import { QBVIEW } from '../qb/view/messages'
 import { openWithSound, VideoSlot } from '../video/stage'
+import { useShapesReady } from '../qb/videoShape'
 import { useSoundSetting } from '../qb/SoundSettings'
 import { HomeInstallOffer } from '../install'
 import { SharePostButton } from '../share/SharePostButton'
@@ -277,23 +278,28 @@ function useCentredVideo(list: HTMLElement | null, count: number): string | null
  * The playing card's video (Q65): the app's one player, which nothing on the card touches; a tap on it opens the
  * start page with the sound on, the same player playing on.
  */
-function CardVideo({ card, player, cover, to }: { card: FeedCard; player: string; cover: ReactNode
+/** How many of the first posts the home reads the videos' shapes of before its first paint. */
+const FIRST_SHAPES = 4
+
+function CardVideo({ card, player, cover, to, vertical }: { card: FeedCard; player: string; cover: ReactNode
+  /** The post's shape as its box has it (`useFirstVertical`). */
+  vertical: boolean
   /** Q113c: where a tap on the playing video leads (the video mode from this post), with the sound on. */
   to: string }) {
   const { t } = useTranslation(QBVIEW)
   const open = useCallback(() => {
     openWithSound(player)
     // F-S10: the vertical mode's openings, counted for a vertical video (the shelf that counted them is gone).
-    if (card.videoVertical) countShortsOpen(card)
+    if (vertical) countShortsOpen(card)
     navigate(to)
-  }, [to, player, card])
+  }, [to, player, card, vertical])
   // No background of its own: the cover comes in the stage's strip beside the player (see `video/stage.tsx`).
   return <VideoSlot id={`card:${card.publicationId}`} player={player} mode="card" onOpen={open}
     // All of the card's video box (16:9, or 9:16 for a vertical video): the player is the cover's size.
     publicationId={card.publicationId} className="absolute inset-0 size-full" cover={cover}
     // The video fills the card's box as its cover does (a 3:4 file in a 9:16 box left bands where the cover showed
     // through, 2026-11-28).
-    fit={card.videoVertical ? 'cover' : 'fill'}
+    fit={vertical ? 'cover' : 'fill'}
     title={t('feed.videoTitle', { name: card.name })} />
 }
 
@@ -556,6 +562,10 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       .finally(() => setRefreshing(false))
   }
   const cards = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data])
+  // 2026-12-24: the first posts are drawn in their videos' own shapes (`videoShape`): the home waits for the shapes
+  // of the first video files it shows (at most a moment) before its first paint, and never again (no jump after).
+  const shapesWait = !useShapesReady(cards.slice(0, FIRST_SHAPES).map((card) => card.video), cards.length > 0)
+    && cards.length > 0
   const { emailVerified } = useAuth()
   // F-S13: the reports' parameters read with the home, so that the video mode's first report goes as they say.
   useExposureSettings(emailVerified)
@@ -628,7 +638,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       </div>
       {/* Q121a (⑦d 5): a pull at the top refreshes, whatever is shown. */}
       <PullRefresh onRefresh={refresh} refreshing={refreshing} data-testid="home-pull">
-      {feed.isPending ? (
+      {feed.isPending || shapesWait ? (
         // ①c: the posts' grey shapes, not a spinner (⑦d).
         <Loading data-testid="feed-loading"><PostPlaceholder count={2} /></Loading>
       ) : feed.isError && cards.length === 0 ? (
@@ -672,7 +682,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
                     playing={playing === card.publicationId} badge={progressOf(card)}
                     menu={<BlockMenu item={card} className="text-muted-foreground hover:text-primary rounded-full" />} at={at}
                     share={<SharePostButton publicationId={card.publicationId} name={card.name} />}
-                    video={trackable(card.video) ? (cover) => <CardVideo card={card} player={card.video!} cover={cover}
+                    video={trackable(card.video) ? (cover, { vertical }) => <CardVideo card={card} player={card.video!} cover={cover}
+                      vertical={vertical}
                       to={videoPath(q, card.publicationId, base)} />
                       : undefined}
                     onOpen={trackable(card.video) ? () => openWithSound(card.video!) : undefined} />

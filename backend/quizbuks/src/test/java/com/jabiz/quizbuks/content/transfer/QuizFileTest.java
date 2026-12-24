@@ -379,6 +379,46 @@ class QuizFileTest {
         assertThat(snapshot.fullScore()).isEqualTo(5);
     }
 
+    /**
+     * F-S10, 2026-12-24: a base video may say it is upright ({@code vertical}, as the editor's tick), so that a quiz
+     * file (the first launch's official quizzes) freezes the card's {@code videoVertical} as the editor does; absent is
+     * false, any other kind or another language's material is refused, and a value that is not true or false too.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aBaseVideoMayBeMarkedUpright() {
+        Map<String, Object> document = translated();
+        document.put("materials", List.of(
+            map("kind", "VIDEO_LINK", "title", "Upright", "url", "https://videos.example.com/a.mp4", "images", List.of(),
+                "vertical", true),
+            map("kind", "VIDEO_LINK", "title", "Across", "url", "https://videos.example.com/b.mp4", "images", List.of())));
+        ((Map<String, Object>) ((Map<String, Object>) document.get("translations")).get("zh")).put("materials",
+            List.of(map("no", 1, "kind", "VIDEO_LINK", "title", "竖屏", "url", "https://videos.example.com/c.mp4",
+                "images", List.of())));
+        QuizFile file = QuizFileFormat.read(document).file();
+        assertThat(file.materials()).extracting(QuizFile.Material::vertical).containsExactly(true, false);
+        assertThat(QuizFileChecks.check(file)).isEmpty();
+        QuizSnapshot snapshot = QuizTransferProcesses.snapshot(file, Map.of());
+        assertThat(snapshot.materials()).extracting(QuizSnapshot.Material::vertical).containsExactly(true, false);
+        assertThat(snapshot.translations().get("zh").materials()).extracting(QuizSnapshot.Material::vertical)
+            .containsExactly(false);
+
+        // Not on another kind, nor on another language's material.
+        document.put("materials", List.of(map("kind", "ARTICLE", "title", "Read", "body", "Text", "images", List.of(),
+            "vertical", true), map("kind", "IMAGES", "title", "Maps", "images", List.of(map("image", "f2")))));
+        ((Map<String, Object>) ((Map<String, Object>) document.get("translations")).get("zh")).put("materials",
+            List.of(map("no", 1, "kind", "ARTICLE", "title", "读", "body", "文字", "images", List.of(),
+                "vertical", true)));
+        assertThat(QuizFileChecks.check(QuizFileFormat.read(document).file()))
+            .extracting(v -> v.field() + " " + v.ruleCode()).contains(
+                "materials[0].vertical " + ContentCodes.MATERIAL_FIELD_NOT_ALLOWED,
+                "translations.zh.materials[0].vertical " + ContentCodes.MATERIAL_FIELD_NOT_ALLOWED);
+
+        document.put("materials", List.of(map("kind", "VIDEO_LINK", "url", "https://videos.example.com/a.mp4",
+            "images", List.of(), "vertical", "yes")));
+        assertThat(QuizFileFormat.read(document).status()).isNotEqualTo(QuizFileFormat.Status.SUPPORTED);
+    }
+
     /** Q100e (D-Q100-14): the products the quiz shows, each by its code or its id. */
     @Test
     void theProductsAreReadByCodeOrIdAndChecked() {

@@ -83,6 +83,7 @@ class FirstLaunchScenarioTest {
             theHelpIsTheSamples(started.context());
             theOfficialCompanyIsInEveryLanguage(started.context());
             theSeparationOfDutiesIsPublished(started.context());
+            theOfficialVideoIsUpright(started.context());
             ScenarioRunner.Result result = new ScenarioRunner(started.context()).run(scenario);
             assertThat(current(runs).state()).as("after the deadline").isEqualTo(FirstLaunchRun.State.EXPIRED);
             assertThat(EXITS).isEmpty();
@@ -210,6 +211,20 @@ class FirstLaunchScenarioTest {
                 .block();
             assertThat(shown).as(expected.get(0)).containsExactly(expected.get(1));
         }
+    }
+
+    /**
+     * 2026-12-24 (「让所有的视频播放的地方都读取视频的方向」): the official quiz's portrait video file is marked
+     * {@code vertical} in the sample's package, so its card freezes {@code videoVertical} as the editor's tick would
+     * (staging's cards all said false and played it in a 16:9 box).
+     */
+    private static void theOfficialVideoIsUpright(org.springframework.context.ApplicationContext context) {
+        org.springframework.r2dbc.core.DatabaseClient db =
+            context.getBean(org.springframework.r2dbc.core.DatabaseClient.class);
+        List<Boolean> vertical = db.sql("SELECT video_vertical FROM qb_publication_card WHERE video = :video")
+            .bind("video", "https://videos.quizbuks.com/quizbuks/8537e50d025846e1.mp4")
+            .map(row -> row.get("video_vertical", Boolean.class)).all().collectList().block();
+        assertThat(vertical).as("the official quiz's card").isNotEmpty().containsOnly(true);
     }
 
     /**

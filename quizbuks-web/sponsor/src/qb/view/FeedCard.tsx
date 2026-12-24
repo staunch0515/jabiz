@@ -13,6 +13,7 @@ import { SponsorPicture } from './SponsorPicture'
 import { VideoPlayer } from './VideoPlayer'
 import { VideoPoster } from './VideoPoster'
 import { useVideoFailed } from '../videoFailures'
+import { useFirstVertical } from '../videoShape'
 import { postAge } from './postAge'
 import { OpenTimeText } from './OpenTimeText'
 import { prizeOf } from './prize'
@@ -162,7 +163,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   badge?: ReactNode
   /** Q65: the app's own place for the playing video (its one player, given the cover it comes in beside); a plain
       player otherwise. */
-  video?: (cover: ReactNode) => ReactNode
+  video?: (cover: ReactNode, shape: { vertical: boolean }) => ReactNode
   onOpen?: () => void
   /** F-S8: the app's menu of the card (blocking), at the end of its first line; none in a preview. */
   menu?: ReactNode
@@ -185,8 +186,11 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   // once it has its first frame (the stage's `crossFade`), never black. A post without a video, and a video file that
   // failed, keep the cover.
   const plays = !!card.video && !failed
+  // 2026-12-24: the video's own shape where the device knows it (a file's metadata, `videoShape`), else the card's
+  // flag; taken when the post is first drawn and kept, so that the home never jumps.
+  const vertical = useFirstVertical(card.video, card.videoVertical) && !!card.video
   const cover = plays
-    ? <VideoPoster player={card.video!} cover={card.cover} whole={card.videoVertical} />
+    ? <VideoPoster player={card.video!} cover={card.cover} whole={vertical} />
     : card.cover
     ? <LazyImage fileId={card.cover} variant="w640" alt=""
       className="absolute inset-0 size-full transition-transform duration-300 group-hover:scale-105" />
@@ -200,7 +204,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   // Q113 §9.3 (x.com, 2026-11-27): a vertical video keeps its shape on the home, 9:16 at most 287 px across (x.com's
   // 285 by 506), at the left; its cover and its player both fill this box, so they are one size.
   const frame = cn('bg-muted border-qb-outline relative mt-3 block w-full overflow-hidden rounded-[16px] border',
-    card.videoVertical && card.video ? 'aspect-[9/16] max-w-[287px]' : 'aspect-video')
+    vertical ? 'aspect-[9/16] max-w-[287px]' : 'aspect-video')
   const picture = (
     <span className={cn('group', frame)}>
       {cover}
@@ -264,7 +268,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
           // The cover stays still under the player, which comes in over it once it has its first frame (the stage).
           ? <span className={frame} data-testid="feed-card-playing">
             <span className="absolute inset-0 block" aria-hidden data-testid="feed-card-cover">{cover}</span>
-            {video ? video(cover) : <VideoPlayer player={card.video!} autoplay title={t('feed.videoTitle', { name: card.name })}
+            {video ? video(cover, { vertical }) : <VideoPlayer player={card.video!} autoplay title={t('feed.videoTitle', { name: card.name })}
               className="bg-muted absolute inset-0 size-full overflow-hidden" />}
             {/* Q113c: another site's player takes taps of its own (it is in a frame): a tap anywhere on it opens the
                 video mode, whose controls it has (x.com's way). The app's own player (`video`) has the stage's button

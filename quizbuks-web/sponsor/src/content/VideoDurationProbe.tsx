@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { VIMEO_PLAYER, videoKind } from '../qb/video'
+import { noteVideoShape } from '../qb/videoShape'
 
 /**
  * A preview of the video to watch that reads its duration from the player (Q75, D-Q75-5): YouTube's player tells it
@@ -9,14 +10,19 @@ import { VIMEO_PLAYER, videoKind } from '../qb/video'
  * F-S15: a video file is previewed in a `<video>` that reads its length from the file's metadata (no CORS needed);
  * a file that fails, or whose length cannot be read, is `onFailed`.
  */
-export function VideoDurationProbe({ player, title, onDuration, onFailed }: { player: string; title: string
+export function VideoDurationProbe({ player, title, onDuration, onFailed, onShape }: { player: string; title: string
   onDuration: (seconds: number) => void
-  onFailed?: () => void }) {
+  onFailed?: () => void
+  /** 2026-12-24: a video file's shape from its metadata (true: taller than wide); not told without a picture size. */
+  onShape?: (vertical: boolean) => void }) {
   if (videoKind(player) === 'file') {
     return (
       <video key={player} src={player} title={title} aria-label={title} data-testid="material-video-probe"
         className="bg-muted aspect-video w-full max-w-xs rounded-md" controls muted playsInline preload="metadata"
         onLoadedMetadata={(event) => {
+          const { videoWidth, videoHeight } = event.currentTarget
+          noteVideoShape(player, videoWidth, videoHeight)
+          if (videoWidth > 0 && videoHeight > 0) onShape?.(videoHeight > videoWidth)
           const seconds = event.currentTarget.duration
           if (Number.isFinite(seconds) && seconds > 0) onDuration(Math.round(seconds))
           else onFailed?.()

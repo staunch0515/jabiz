@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, test, unique } from './support'
 import { fundedSponsor, searchHome, taker, untilLive } from './play'
-import { SECOND_VIDEO_FILE, VIDEO_FILE, videoServer } from './video-server'
+import { SECOND_UPRIGHT_VIDEO_FILE, SECOND_VIDEO_FILE, UPRIGHT_VIDEO_FILE, VIDEO_FILE, videoServer } from './video-server'
 
 /*
  * Q120d (boards ⑤ Shorts, ⑤b ShortsMid, ⑤c ShortsRules; docs/quizbuks/plans/impl/Q120d.md): a post's video opens the
@@ -231,7 +231,7 @@ test('a vertical video fills its page and plays at once; a tap hides the keys, t
   const base = unique('Tall run ')
   // Newest first on the home: the file the sponsor marked vertical, then the Shorts link.
   const short = await shortsPublication(request, sponsor, `${base} short`, 'https://www.youtube.com/shorts/cccccccccc1')
-  const file = await shortsPublication(request, sponsor, `${base} file`, VIDEO_FILE, true)
+  const file = await shortsPublication(request, sponsor, `${base} file`, UPRIGHT_VIDEO_FILE, true)
   const me = await taker(request, 'Tall')
   await untilLive(request, me.token, short)
   await untilLive(request, me.token, file)
@@ -334,8 +334,8 @@ test('the video mode keeps the sound on from video to video; the mute key turns 
   await videoServer(page)
   const sponsor = await fundedSponsor(request)
   const base = unique('Loud run ')
-  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_VIDEO_FILE, true)
-  const first = await shortsPublication(request, sponsor, `${base} one`, VIDEO_FILE, true)
+  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_UPRIGHT_VIDEO_FILE, true)
+  const first = await shortsPublication(request, sponsor, `${base} one`, UPRIGHT_VIDEO_FILE, true)
   const me = await taker(request, 'Loud')
   await untilLive(request, me.token, later)
   await untilLive(request, me.token, first)
@@ -364,7 +364,7 @@ test('the video mode keeps the sound on from video to video; the mute key turns 
   await video.evaluate((element) => element.setAttribute('data-e2e-kept', ''))
   await swipe(page, -300)
   await expect(current).toHaveAttribute('data-publication', later)
-  await expect(video).toHaveAttribute('src', SECOND_VIDEO_FILE)
+  await expect(video).toHaveAttribute('src', SECOND_UPRIGHT_VIDEO_FILE)
   await expect(video).toHaveAttribute('data-e2e-kept', '')
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.muted && !element.paused
     && element.currentTime > 0.5), { message: 'the next video plays with the sound' }).toBe(true)
@@ -378,8 +378,8 @@ test('the "more" menu: speed, the next one when it ends, the publication, not in
   await videoServer(page)
   const sponsor = await fundedSponsor(request)
   const base = unique('Menu run ')
-  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_VIDEO_FILE, true)
-  const first = await shortsPublication(request, sponsor, `${base} one`, VIDEO_FILE, true)
+  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_UPRIGHT_VIDEO_FILE, true)
+  const first = await shortsPublication(request, sponsor, `${base} one`, UPRIGHT_VIDEO_FILE, true)
   const me = await taker(request, 'Menu')
   await untilLive(request, me.token, later)
   await untilLive(request, me.token, first)
@@ -815,8 +815,8 @@ test('the video mode moves on to the next video without a flicker: no blank play
   await videoServer(page)
   const sponsor = await fundedSponsor(request)
   const base = unique('Smooth run ')
-  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_VIDEO_FILE, true)
-  const first = await shortsPublication(request, sponsor, `${base} one`, VIDEO_FILE, true)
+  const later = await shortsPublication(request, sponsor, `${base} two`, SECOND_UPRIGHT_VIDEO_FILE, true)
+  const first = await shortsPublication(request, sponsor, `${base} one`, UPRIGHT_VIDEO_FILE, true)
   const me = await taker(request, 'Smooth')
   await untilLive(request, me.token, later)
   await untilLive(request, me.token, first)
@@ -840,7 +840,7 @@ test('the video mode moves on to the next video without a flicker: no blank play
   await sampleFrames(page)
   await swipe(page, -320, { steps: 16 })
   await expect(current).toHaveAttribute('data-publication', later)
-  await expect(video).toHaveAttribute('src', SECOND_VIDEO_FILE)
+  await expect(video).toHaveAttribute('src', SECOND_UPRIGHT_VIDEO_FILE)
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime > 0.5))
     .toBe(true)
   const frames = await page.evaluate(() => (window as unknown as { flowFrames: FlowFrame[] }).flowFrames)

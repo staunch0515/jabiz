@@ -118,12 +118,19 @@ public record QuizFile(String kind, String title, String intro, String cover, In
     /**
      * A material; its file fields are keys of {@link #files}. {@code watchToAnswer} (Q19, optional in version 1, absent
      * is false): the video watching which is enough to answer. {@code durationSec} (Q75, optional, a video of the base
-     * language only): how long the video is.
+     * language only): how long the video is. {@code vertical} (F-S10, 2026-12-24; optional, absent is false, a video of
+     * the base language only): the video is upright, as the editor's tick ({@code QbMaterial.vertical}); older readers
+     * skip it.
      */
     public record Material(String kind, String title, String description, String body, String url, String pdf,
-        String audio, List<Image> images, boolean watchToAnswer, Integer durationSec) {
+        String audio, List<Image> images, boolean watchToAnswer, Integer durationSec, boolean vertical) {
         public Material {
             images = List.copyOf(Objects.requireNonNull(images, "images must not be null"));
+        }
+
+        public Material(String kind, String title, String description, String body, String url, String pdf,
+            String audio, List<Image> images, boolean watchToAnswer, Integer durationSec) {
+            this(kind, title, description, body, url, pdf, audio, images, watchToAnswer, durationSec, false);
         }
 
         public Material(String kind, String title, String description, String body, String url, String pdf,

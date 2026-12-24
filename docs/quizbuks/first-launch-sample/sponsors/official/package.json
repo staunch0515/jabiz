@@ -75,7 +75,8 @@
                 "kind": "VIDEO_LINK",
                 "title": "QuizBuks 介绍",
                 "url": "https://videos.quizbuks.com/quizbuks/8537e50d025846e1.mp4",
-                "watchToAnswer": false
+                "watchToAnswer": false,
+                "vertical": true
               }
             ],
             "questions": [

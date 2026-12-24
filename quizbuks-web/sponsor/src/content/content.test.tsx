@@ -834,6 +834,49 @@ describe('the quiz editor', () => {
       durationSec: 30, url: 'https://videos.staging.quizbuks.com/quizbuks-demo-30s.mp4' })
   })
 
+  it('ticks "vertical" from an upright video file\'s own picture and saves it (2026-12-24)', async () => {
+    const { processCalls } = server({ processes: { QB_MATERIAL_SAVE: [edit(8, { itemId: 'm2' })] } })
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('tab-materials'))
+    await userEvent.click(await screen.findByTestId('material-add'))
+    const dialog = await screen.findByTestId('material-dialog')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'VIDEO_LINK' }))
+    await userEvent.type(within(dialog).getByTestId('material-title'), 'Upright')
+    await userEvent.type(within(dialog).getByTestId('material-url'), 'https://cdn.example.com/upright.mp4')
+    expect(within(dialog).getByTestId('material-vertical')).not.toBeChecked()
+    const probe = within(dialog).getByTestId('material-video-probe') as HTMLVideoElement
+    Object.defineProperty(probe, 'duration', { value: 20, configurable: true })
+    Object.defineProperty(probe, 'videoWidth', { value: 1080, configurable: true })
+    Object.defineProperty(probe, 'videoHeight', { value: 1920, configurable: true })
+    act(() => {
+      probe.dispatchEvent(new Event('loadedmetadata'))
+    })
+    await waitFor(() => expect(within(dialog).getByTestId('material-vertical')).toBeChecked())
+    expect(within(dialog).getByTestId('material-vertical-hint'))
+      .toHaveTextContent(/^Set from the video file itself \(an upright picture is a vertical video\)\.$/)
+    await userEvent.click(within(dialog).getByTestId('material-save'))
+    await waitFor(() => expect(processCalls('QB_MATERIAL_SAVE')).toHaveLength(1))
+    expect(processCalls('QB_MATERIAL_SAVE')[0]).toMatchObject({ url: 'https://cdn.example.com/upright.mp4', vertical: true })
+  })
+
+  it('unticks "vertical" for an across video file (2026-12-24)', async () => {
+    server()
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('tab-materials'))
+    await userEvent.click(await screen.findByTestId('material-add'))
+    const dialog = await screen.findByTestId('material-dialog')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'VIDEO_LINK' }))
+    await userEvent.click(within(dialog).getByTestId('material-vertical'))
+    await userEvent.type(within(dialog).getByTestId('material-url'), 'https://cdn.example.com/across.mp4')
+    const probe = within(dialog).getByTestId('material-video-probe') as HTMLVideoElement
+    Object.defineProperty(probe, 'videoWidth', { value: 1920, configurable: true })
+    Object.defineProperty(probe, 'videoHeight', { value: 1080, configurable: true })
+    act(() => {
+      probe.dispatchEvent(new Event('loadedmetadata'))
+    })
+    await waitFor(() => expect(within(dialog).getByTestId('material-vertical')).not.toBeChecked())
+  })
+
   it('says on the spot when a video file cannot be opened (F-S15)', async () => {
     server()
     render(<App />)

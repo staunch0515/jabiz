@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './messages'
 import { resetVideoFailures, videoFailed } from '../videoFailures'
 import { VideoPlayer } from './VideoPlayer'
+import { knownVertical } from '../videoShape'
 
 const FILE = 'https://cdn.example.com/clip.mp4'
 const PAGE = 'https://player.example.com/watch/42'
@@ -175,5 +176,32 @@ describe("VideoPlayer's video file stays in the page in phone makers' browsers (
   it('puts none of them on another site\'s player', () => {
     render(<VideoPlayer player={YOUTUBE} title="Clip" />)
     expect(document.querySelector('[x5-playsinline]')).toBeNull()
+  })
+})
+
+describe('the player in its video\'s shape (2026-12-24)', () => {
+  it('gives an upright video the home\'s box (9:16, at most 287 px across, at the left), any other 16:9', () => {
+    render(<VideoPlayer player={YOUTUBE} title="Upright" vertical />)
+    expect(screen.getByTestId('video-player')).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
+    expect(screen.getByTestId('video-player')).not.toHaveClass('aspect-video', 'mx-auto')
+    cleanup()
+    render(<VideoPlayer player={YOUTUBE} title="Across" />)
+    expect(screen.getByTestId('video-player')).toHaveClass('aspect-video')
+    cleanup()
+    // The place gives the box: the flag changes nothing.
+    render(<VideoPlayer player={YOUTUBE} title="Placed" vertical className="size-full" />)
+    expect(screen.getByTestId('video-player')).toHaveClass('size-full')
+    expect(screen.getByTestId('video-player')).not.toHaveClass('aspect-[9/16]')
+  })
+
+  it('tells the file\'s shape it loaded to every other place (videoShape)', () => {
+    render(<VideoPlayer player={FILE} title="Clip" />)
+    const video = document.querySelector('video')!
+    Object.defineProperty(video, 'videoWidth', { value: 720 })
+    Object.defineProperty(video, 'videoHeight', { value: 1280 })
+    act(() => {
+      video.dispatchEvent(new Event('loadedmetadata'))
+    })
+    expect(knownVertical(FILE)).toBe(true)
   })
 })

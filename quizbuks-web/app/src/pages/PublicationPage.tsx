@@ -54,6 +54,8 @@ import { mapPath } from '../maps/paths'
 import { gateOfParam } from '../become/api'
 import { BecomeScholarFirst, notScholar, useScholarNeeded } from '../become/scholar'
 import type { OfficialView } from '../qb/view/PublicationContent'
+import { useShapesReady } from '../qb/videoShape'
+import { videoPlayersOf } from '../qb/view/Materials'
 
 /** The official rules' document, as board ② draws it before "有奖活动规则". */
 const RulesIcon = createLucideIcon('qb-rules', [['path', { d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', key: 'r' }]])
@@ -443,7 +445,11 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
     queryFn: () => readAchievementHolders(achievementId!), enabled: !!achievementId && !publication.data?.nodeLit,
     retry: false })
 
-  if (publication.isPending || (publication.data === null && claiming)) return <StartPlaceholder />
+  // 2026-12-24: the page is drawn once its videos' shapes are known (a file's metadata, at most a moment; `videoShape`),
+  // so that an upright video's box is 9:16 from the first paint.
+  const shapesReady = useShapesReady(read ? videoPlayersOf(read.materials ?? [], read.video ?? null) : [], !!read)
+
+  if (publication.isPending || (publication.data === null && claiming) || (!!read && !shapesReady)) return <StartPlaceholder />
   if (publication.isError) {
     return <PageState kind="error" description={problemText(publication.error)}
       action={<Button variant="outline" onClick={() => void publication.refetch()}>{tQb('retry')}</Button>} />
@@ -489,13 +495,13 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
         achievementHolders={holders.data ?? null}
         official={official}
         links={{ skills: map, achievement: map }}
-        video={prefersStillVideo() ? undefined : (player, title, { card }) => (
+        video={prefersStillVideo() ? undefined : (player, title, { vertical }) => (
           // F-S13: a horizontal video of another's counts its exposure here, once on the screen long enough.
           <StartPageExposure publicationId={p.publicationId} video={player} durationSec={p.videoDurationSec}
             active={emailVerified && p.exposed === true && p.videoVertical !== true && player === p.video}>
             {trackable(player)
               ? <VideoSlot id={`page:${p.publicationId}`} player={player} title={title} mode="page"
-                publicationId={p.publicationId} fit={p.videoVertical && card ? 'cover' : undefined}
+                publicationId={p.publicationId} fit={vertical ? 'cover' : undefined}
                 // P11b (㊹b ㊹e): the card's length for the page's controls (the player's own for another video).
                 durationSec={player === p.video ? p.videoDurationSec : null}
                 className="bg-muted relative size-full" />

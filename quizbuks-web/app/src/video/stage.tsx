@@ -10,6 +10,7 @@ import { videoError } from '../qb/videoFailures'
 import { videoLength } from '../qb/view/FeedCard'
 import { FullscreenButton, useFullscreen } from '../qb/view/FullscreenButton'
 import { recordPlayback, UNKNOWN_AFTER_MS, type PlaybackEvent } from './playback'
+import { noteVideoElement } from '../qb/videoShape'
 
 /*
  * The one video player of the app (Q65, plan A): an iframe that never moves in the page, laid over the place
@@ -479,6 +480,8 @@ function mediaEvent(event: Event) {
       return
     case 'durationchange':
     case 'loadedmetadata':
+      // 2026-12-24: the file's own shape, for every place that lays it out (`videoShape`).
+      if (event.type === 'loadedmetadata') noteVideoElement(element)
       if (Number.isFinite(element.duration) && element.duration > 0) {
         heard = true
         always({ type: 'duration', durationSec: element.duration })

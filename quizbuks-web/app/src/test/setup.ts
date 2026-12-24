@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { resetServiceAvailability } from '@jabiz/client'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
+import { resetVideoShapes } from '../qb/videoShape'
 
 // A loaded machine renders slowly: the default second for findBy/waitFor made tests flaky.
 configure({ asyncUtilTimeout: 5000 })
@@ -15,7 +16,19 @@ globalThis.fetch = async () => new Response('{}', { status: 404, headers: { 'Con
 afterEach(() => {
   cleanup()
   resetServiceAvailability()
+  resetVideoShapes()
 })
+
+// jsdom loads no media: a probe of a video file's shape (`qb/videoShape.ts`) fails at once, as a file that cannot be
+// read does, instead of waiting for its time limit. A test that needs a shape gives it (`noteVideoShape`).
+const mediaLoad = HTMLMediaElement.prototype.load
+HTMLMediaElement.prototype.load = function load(this: HTMLMediaElement) {
+  if (this.dataset.testid === 'video-shape-probe') {
+    queueMicrotask(() => this.dispatchEvent(new Event('error')))
+    return
+  }
+  return mediaLoad.call(this)
+}
 
 // Radix UI (the @jabiz/ui components) reads browser APIs jsdom does not provide.
 Object.defineProperty(window, 'matchMedia', {

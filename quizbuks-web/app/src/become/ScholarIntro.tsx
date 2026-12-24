@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, Button, Spinner } from '@jabiz/ui'
+import { Alert, AlertDescription, Button, cn, Spinner } from '@jabiz/ui'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClaimHead, useHideNav } from '../frame/Header'
@@ -10,9 +10,10 @@ import type { PublicationView } from '../qb/play'
 import { Phrases } from '../qb/phrases/Phrases'
 import { Link, Redirect } from '../qb/router'
 import { sponsorShown } from '../qb/sponsorShown'
-import { INLINE_VIDEO_ATTRIBUTES, videoKind } from '../qb/video'
+import { INLINE_VIDEO_ATTRIBUTES, isShorts, videoKind } from '../qb/video'
+import { noteVideoElement, useFirstVertical, useShapesReady } from '../qb/videoShape'
 import { useVideoFailed, videoError } from '../qb/videoFailures'
-import { leadVideo } from '../qb/view/Materials'
+import { leadVideo, videoPlayersOf } from '../qb/view/Materials'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { VideoPoster } from '../qb/view/VideoPoster'
@@ -30,7 +31,7 @@ const MAIN_PILL = 'bg-foreground text-background hover:bg-foreground/90 dark:bg-
 /**
  * Becoming a scholar (board ㊹2, v294, replacing ㊹): right after the welcome step while the scholar gate is on and the
  * caller has not lit its node. The title and one sentence (how many questions, from the official quiz), the quiz's
- * video as a 16:9 still that plays where it is, the quiz as a block leading to its rules (㊹b: its title, the Sponsor's
+ * video as a still that plays where it is (16:9, or 9:16 for an upright video, 2026-12-24), the quiz as a block leading to its rules (㊹b: its title, the Sponsor's
  * round picture and company, "N 题 · 答对 M 题合格" from the quiz), and in a bar fixed at the foot "开始挑战", which starts
  * the attempt and goes straight to the first question. Once a scholar, or while the gate is off, the home.
  */
@@ -44,9 +45,12 @@ export function ScholarIntro({ country }: { country: string | null }) {
   const publicationId = gate?.publicationId ?? null
   const publication = useScholarQuiz(gate, country)
   const start = useStartAttempt()
-  if (gates.isSuccess && !needsScholar(gate)) return <Redirect to="/" />
-  const loading = gates.isPending || (!!publicationId && publication.isPending)
+  // 2026-12-24: drawn once the video's shape is known (a file's metadata, `videoShape`): an upright video is 9:16 from
+  // the first paint, never a strip in a 16:9 box.
   const quiz = publication.data ?? null
+  const shapesReady = useShapesReady(quiz ? videoPlayersOf(quiz.materials ?? [], quiz.video ?? null) : [], !!quiz)
+  if (gates.isSuccess && !needsScholar(gate)) return <Redirect to="/" />
+  const loading = gates.isPending || (!!publicationId && publication.isPending) || (!!quiz && !shapesReady)
   const count = quiz ? questionsAnswered(quiz) : 0
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="scholar-intro-title" data-testid="scholar-intro">
@@ -103,6 +107,9 @@ function VideoStill({ quiz }: { quiz: PublicationView }) {
   const failed = useVideoFailed(found?.player)
   const [playing, setPlaying] = useState(false)
   const media = useRef<HTMLVideoElement>(null)
+  // 2026-12-24: the video's own shape (`videoShape`; the card's flag for the card's video, a Shorts link upright).
+  const vertical = useFirstVertical(found?.player,
+    found ? (found.card ? quiz.videoVertical === true : isShorts(found.material?.url)) : false)
   if (!found || failed) return null
   const player = found.player
   const file = videoKind(player) === 'file'
@@ -116,18 +123,22 @@ function VideoStill({ quiz }: { quiz: PublicationView }) {
       void video.play().catch(() => undefined)
     }
   }
-  const box = 'relative mt-5 aspect-video w-full overflow-hidden rounded-[12px] bg-black'
+  // An upright video as the home draws it (Q113 §9.3): 9:16, at most 287 px across, at the left.
+  const box = cn('relative mt-5 w-full overflow-hidden rounded-[12px] bg-black',
+    vertical ? 'aspect-[9/16] max-w-[287px]' : 'aspect-video')
   if (playing && !file) {
     return <VideoPlayer player={player} title={title} autoplay className={box} />
   }
   return (
-    <div className={box} data-testid="scholar-intro-video" data-kind={file ? 'file' : 'site'}>
+    <div className={box} data-testid="scholar-intro-video" data-kind={file ? 'file' : 'site'}
+      data-vertical={vertical || undefined}>
       {file ? (
         // `#t=0.1`: the browser paints the first frame of a video that has not played (preload of its metadata).
         <video ref={media} {...INLINE_VIDEO_ATTRIBUTES} src={playing ? player : `${player}#t=0.1`} title={title}
           aria-label={title} className="absolute inset-0 size-full object-contain" playsInline preload="metadata"
           muted={!playing} controls={playing} controlsList="nofullscreen" data-testid="scholar-intro-still"
-          onError={(event) => videoError(event.currentTarget, player)} />
+          onError={(event) => videoError(event.currentTarget, player)}
+          onLoadedMetadata={(event) => noteVideoElement(event.currentTarget, player)} />
       ) : (
         <VideoPoster player={player} cover={quiz.cover} />
       )}

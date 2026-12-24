@@ -8,7 +8,7 @@
       "kind" : "CONTENT_DONE",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "1eca6b43599ebe2cb0b9d6c69a3951b594b2ba4b0f09511a7a0350f600fd01fe",
+      "configHash" : "d94d6d1fe0dc70de6553043894b283dda8941ec481179ffacac07a4421b23f88",
       "eventTime" : "2026-01-31T09:00:00Z",
       "processSeqId" : "#op:8"
     }, {
@@ -17,7 +17,7 @@
       "kind" : "EXPIRED",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "1eca6b43599ebe2cb0b9d6c69a3951b594b2ba4b0f09511a7a0350f600fd01fe",
+      "configHash" : "d94d6d1fe0dc70de6553043894b283dda8941ec481179ffacac07a4421b23f88",
       "eventTime" : "2026-02-14T09:01:00Z",
       "processSeqId" : "#op:32"
     } ],
@@ -544,7 +544,7 @@
       "watchRequired" : false,
       "videoDurationSec" : null,
       "foreignVideo" : false,
-      "videoVertical" : false,
+      "videoVertical" : true,
       "topics" : null,
       "customTopics" : null,
       "sharedVideoId" : null,
@@ -582,7 +582,7 @@
       "digitalSendDays" : null,
       "referral" : null,
       "languages" : "zh,ja,en",
-      "translations" : "{\"en\":{\"introLead\":\"Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.\",\"name\":\"How to become a Taker\",\"quizTitle\":\"How to become a Taker\",\"video\":\"https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4\",\"videoVertical\":\"false\"},\"ja\":{\"introLead\":\"プラットフォームの紹介動画を見て、この問題に答えると学者になれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。\",\"name\":\"学者になるには\",\"quizTitle\":\"学者になるには\",\"video\":\"https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4\",\"videoVertical\":\"false\"}}",
+      "translations" : "{\"en\":{\"introLead\":\"Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.\",\"name\":\"How to become a Taker\",\"quizTitle\":\"How to become a Taker\",\"video\":\"https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4\",\"videoVertical\":\"true\"},\"ja\":{\"introLead\":\"プラットフォームの紹介動画を見て、この問題に答えると学者になれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。\",\"name\":\"学者になるには\",\"quizTitle\":\"学者になるには\",\"video\":\"https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4\",\"videoVertical\":\"true\"}}",
       "wentOnAt" : "2026-01-31T09:00:00Z",
       "operatorId" : "#uuid:35",
       "endedAt" : null,
