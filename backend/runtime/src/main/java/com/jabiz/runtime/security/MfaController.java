@@ -17,6 +17,8 @@ import com.jabiz.runtime.process.sponsor.SponsorMfaVerifyInput;
 import com.jabiz.runtime.web.ClientAddresses;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import com.jabiz.runtime.process.sponsor.SponsorMfaVerifyProcess;
+import com.jabiz.runtime.process.sponsor.SponsorSignInJoinInput;
+import com.jabiz.runtime.process.sponsor.SponsorSignInJoinProcess;
 import com.jabiz.runtime.process.sponsor.SponsorSignInOutput;
 import com.jabiz.security.LoginOutcome;
 import org.slf4j.Logger;
@@ -83,10 +85,12 @@ class MfaController {
     private final Clock clock;
     private final ClientAddresses clients;
     private final SignInRateLimits limits;
+    private final MfaSettings mfa;
 
     MfaController(ProcessExecutor processes, JwtService tokens, RefreshTokenStore refreshTokens,
         DatasetEntityManager entities, DatasetRegistry datasets, Clock clock, ClientAddresses clients,
-        SignInRateLimits limits) {
+        SignInRateLimits limits, MfaSettings mfa) {
+        this.mfa = mfa;
         this.clients = clients;
         this.limits = limits;
         this.processes = processes;
@@ -117,9 +121,15 @@ class MfaController {
             }
             // The session belongs to the entry the challenge was issued for, never to one the request names.
             SignInSource source = AuthController.source(clients, http, challenge.entry());
-            return verifyCode(challenge.userId(), request.code(), challenge.attemptNo(), source)
+            // A join may be offered only after the password (decision D104), not after a provider's sign-in.
+            return processes.executeAtEntry(SponsorMfaVerifyProcess.DEFINITION, new SponsorMfaVerifyInput(
+                    challenge.userId(), request.code(), challenge.attemptNo(), source, challenge.identityId() == null))
                 .onErrorMap(MfaController::concurrentAttempt, e -> AuthController.loginFailed("Concurrent attempt"))
                 .flatMap(result -> {
+                    if (result.outcome() == LoginOutcome.JOIN_OFFERED) {
+                        return AuthController.answer(result, null, null, source, refreshTokens, tokens, mfa,
+                            "Second factor of user " + challenge.userId());
+                    }
                     if (result.outcome() != LoginOutcome.SUCCESS) {
                         log.info("Second factor of user {} refused: {}", challenge.userId(),
                             result.refusal() != null ? result.refusal() : result.outcome());
@@ -130,6 +140,41 @@ class MfaController {
                     return AuthController.session(refreshTokens, tokens,
                         AuthController.actor(result, clock.instant()), UUID.fromString(result.userId()),
                         challenge.identityId() == null ? null : UUID.fromString(challenge.identityId()), source);
+                });
+        });
+    }
+
+    /**
+     * Takes the join a sign-in offered (decision D104): the entry's registration roles, then the sign-in completes as
+     * the offering attempt (tokens, or the enrolment of a second factor a new role requires). Counted like a second
+     * step; a challenge out of time is 401 {@code CHALLENGE_EXPIRED} (decision D103), any other refusal 401
+     * {@code LOGIN_FAILED}. A guard's or a protected role's refusal is answered as when joining signed in.
+     */
+    @PostMapping(CHALLENGE + "/join")
+    Mono<AuthController.TokenResponse> join(@RequestBody(required = false) ChallengeRequest request,
+        ServerHttpRequest http) {
+        return Mono.defer(() -> {
+            JwtService.Challenge challenge;
+            try {
+                challenge = challenge(request, JwtService.Purpose.JOIN);
+            } catch (RuntimeException invalid) {
+                limits.count(SignInRateLimits.Kind.SECOND_FACTOR, http, null);
+                throw invalid;
+            }
+            limits.count(SignInRateLimits.Kind.SECOND_FACTOR, http, challenge.userId());
+            SignInSource source = AuthController.source(clients, http, challenge.entry());
+            // As the user: the role rows and the operation record name who joined.
+            return ActingUser.as(challenge.userId(), processes.executeAtEntry(SponsorSignInJoinProcess.DEFINITION,
+                    new SponsorSignInJoinInput(challenge.userId(), challenge.attemptNo(), source)))
+                .onErrorMap(MfaController::concurrentAttempt, e -> AuthController.loginFailed("Concurrent attempt"))
+                .flatMap(joined -> {
+                    SponsorSignInOutput result = joined.signIn();
+                    if (result.refusal() != null) {
+                        log.info("Join of user {} refused: {}", challenge.userId(), result.refusal());
+                        return Mono.error(AuthController.loginFailed("Join refused"));
+                    }
+                    return AuthController.answer(result, joined.mfaAt(), null, source, refreshTokens, tokens, mfa,
+                        "Join of user " + challenge.userId());
                 });
         });
     }
