@@ -11,6 +11,8 @@ import com.jabiz.runtime.security.SecurityEntities;
 import com.jabiz.runtime.security.SecurityPermissions;
 import com.jabiz.security.LoginAttemptPolicy;
 import com.jabiz.security.LoginOutcome;
+import com.jabiz.security.SignUpAttempt;
+import com.jabiz.runtime.security.SignUpGuardStep;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -23,7 +25,8 @@ import java.util.Map;
  *   <li>authentication and user load: the user by name, or by verified e-mail address (decision D36 item 4), and the
  *       latest login record through their datasets, then the password check in a blocking step;</li>
  *   <li>role and access check: the user's roles in effect that the sign-in entry accepts, and their permissions; at
- *       least one enabled role;</li>
+ *       least one enabled role; a user without one may be offered to join the entry ({@link #joinOfferSteps},
+ *       decision D104);</li>
  *   <li>entry checks: a verified address where the entry requires one, then the applications' sign-in guards;</li>
  *   <li>second factor: a user who has set one up continues with {@link SponsorMfaVerifyProcess}
  *       ({@link LoginOutcome#MFA_REQUIRED}); one whose role requires it but who has none sets it up first
@@ -61,6 +64,7 @@ public final class SponsorSignInProcess {
                 .step("Authentication", AuthenticationStep.class, NoMetadata.INSTANCE)
 
                 .steps(SponsorSignInProcess::accessSteps)
+                .steps(SponsorSignInProcess::joinOfferSteps)
                 .steps(SponsorSignInProcess::entrySteps)
 
                 .steps(SponsorSignInProcess::secondFactorSteps)
@@ -96,6 +100,43 @@ public final class SponsorSignInProcess {
                 } else {
                     ctx.setAccess(access);
                 }
+            });
+    }
+
+    /**
+     * The offer to join the entry (decision D104), after the role check: a user it refused ({@link LoginOutcome#NO_ROLE})
+     * who may join ({@link LoginContext#joinCandidate()}), lacks some of the entry's enabled registration roles and
+     * whom the applications' sign-up guards let join ({@link SignUpAttempt.Path#SIGN_IN_JOIN}) is offered the join
+     * ({@link LoginOutcome#JOIN_OFFERED}) - once the second factor is proven too: a user who has one and has not proven
+     * it yet in this attempt continues with it first ({@link LoginOutcome#MFA_REQUIRED}), and its second step offers
+     * the join. Any other user stays refused as before, alike for a guard's refusal. Nothing is read for anyone else.
+     */
+    static <I, O, C extends LoginContext> void joinOfferSteps(ProcessDefinitionBuilder<I, O, C> pb) {
+        pb.step("Load what a join needs", QueryEntities.all(
+                QueryEntities.<C>query(SecurityEntities.ROLE_DATASET,
+                    ctx -> Rbac.all(new QueryPredicate.In("roleCode", ctx.joinCandidate()
+                        ? List.copyOf(ctx.entry().registrationRoles()) : List.of()), "roleCode"),
+                    LoginContext.KEY_JOIN_ROLES),
+                QueryEntities.<C>query(SecurityEntities.USER_MFA_DATASET,
+                    ctx -> Rbac.all(new QueryPredicate.In("userId", ctx.joinCandidate() && !ctx.secondFactorProven()
+                        ? List.of(ctx.userId()) : List.of()), "userId"), LoginContext.KEY_JOIN_MFA),
+                QueryEntities.<C>query(com.jabiz.runtime.security.PasskeyEntities.PASSKEY_DATASET,
+                    ctx -> Rbac.all(new QueryPredicate.In("userId", ctx.joinCandidate() && !ctx.secondFactorProven()
+                        && ctx.entry().passkeys() ? List.of(ctx.userId()) : List.of()), "userId"),
+                    LoginContext.KEY_JOIN_PASSKEYS)))
+            .step("Sign-up guards of the join", SignUpGuardStep.spec(new SignUpGuardStep.Metadata<C>(
+                SignUpAttempt.Path.SIGN_IN_JOIN, ctx -> ctx.entry().name(), LoginContext::userId,
+                ctx -> ctx.user().map(user -> (String) user.get("email")).orElse(null), ctx -> true,
+                ctx -> ctx.joinCandidate() && !ctx.missingJoinRoles().isEmpty(), (ctx, reason) -> ctx.refuseJoin())))
+            .compute("Offer the join", (metadata, ctx) -> {
+                if (!ctx.joinCandidate() || ctx.joinRefused() || ctx.missingJoinRoles().isEmpty()) {
+                    return;
+                }
+                boolean secondFactor = ctx.list(LoginContext.KEY_JOIN_MFA).stream()
+                    .anyMatch(mfa -> Boolean.TRUE.equals(mfa.get("confirmed")))
+                    || !ctx.list(LoginContext.KEY_JOIN_PASSKEYS).isEmpty();
+                ctx.setOutcome(!ctx.secondFactorProven() && secondFactor ? LoginOutcome.MFA_REQUIRED
+                    : LoginOutcome.JOIN_OFFERED);
             });
     }
 

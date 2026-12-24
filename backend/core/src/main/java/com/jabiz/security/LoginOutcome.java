@@ -36,7 +36,12 @@ public enum LoginOutcome {
      * Not a sign-in: the signed-in user changed their own password, proving the current one
      * (docs/design/10-security.md section 15.8). Not a failure; the counter is neither raised nor cleared.
      */
-    PASSWORD_CHANGED;
+    PASSWORD_CHANGED,
+    /**
+     * Correct password (and second factor, where the account has one), but the user holds none of the sign-in entry's
+     * roles and may join it (decision D104): the answer offers the join, whose own sign-in comes next. Not a failure.
+     */
+    JOIN_OFFERED;
 
     /** Codes of the login outcome dictionary. */
     public static String[] codes() {

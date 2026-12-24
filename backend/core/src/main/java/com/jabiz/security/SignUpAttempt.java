@@ -15,7 +15,8 @@ import java.util.Objects;
  *
  * @param entry         the sign-in entry whose registration roles the account is to get
  * @param path          how ({@link Path}); a guard may concern itself with some paths only
- * @param userId        the existing user's id ({@link Path#MAIL_JOIN}, {@link Path#SIGNED_IN_JOIN}); null for a new
+ * @param userId        the existing user's id ({@link Path#MAIL_JOIN}, {@link Path#SIGNED_IN_JOIN},
+ *                      {@link Path#SIGN_IN_JOIN}); null for a new
  *                      account, and always for a {@link Path#REGISTER registration}, even of an address that belongs
  *                      to an account: the answer to a registration tells nothing about the address
  * @param email         the account's address (for a registration: the address registered); null when there is none
@@ -38,6 +39,12 @@ public record SignUpAttempt(String entry, Path path, String userId, String email
         MAIL_JOIN,
         /** A signed-in user joining another entry ({@code POST /api/auth/account/entries/{entry}/join}). */
         SIGNED_IN_JOIN,
+        /**
+         * A sign-in at an entry whose roles the account lacks (decision D104): asked once the password, and the second
+         * factor where one applies, are right, to decide whether the join is offered, and again when it is taken
+         * ({@code POST /api/auth/challenge/join}). A refusal at the offer is answered as any refused sign-in.
+         */
+        SIGN_IN_JOIN,
         /** A mailed sign-in link to an address nobody has (decision D54). */
         EMAIL_LINK,
         /** An identity provider's sign-in of a subject nobody linked (decision D39). */
