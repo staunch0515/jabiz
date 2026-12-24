@@ -187,9 +187,29 @@ class JwtServiceTest {
         assertThatThrownBy(() -> service.verify(untyped)).isInstanceOf(JwtService.InvalidTokenException.class);
         assertThatThrownBy(() -> service.verifyChallenge(untyped, JwtService.Purpose.VERIFY))
             .isInstanceOf(JwtService.InvalidTokenException.class);
+        // Refusals other than time say nothing of expiry (decision D103).
+        assertThatThrownBy(() -> service.verifyChallenge(untyped, JwtService.Purpose.VERIFY))
+            .isInstanceOfSatisfying(JwtService.InvalidTokenException.class, e -> assertThat(e.expired()).isFalse());
         clock.advance(Duration.ofMinutes(5));
         assertThatThrownBy(() -> service.verifyChallenge(challenge.token(), JwtService.Purpose.VERIFY))
-            .isInstanceOf(JwtService.InvalidTokenException.class).hasMessageContaining("Expired");
+            .isInstanceOfSatisfying(JwtService.InvalidTokenException.class, e -> assertThat(e.expired()).isTrue())
+            .hasMessageContaining("Expired");
+    }
+
+    @Test
+    void onlyAGenuineTokenIsToldExpired() throws Exception {
+        // Out of time but signed with another key: a forgery, not an expired challenge.
+        JwtService other = new JwtService("another-key-another-key-another-key!".getBytes(StandardCharsets.UTF_8),
+            Duration.ofMinutes(15), clock);
+        JwtService.Issued forged = other.issueChallenge("u1", JwtService.Purpose.VERIFY, 7, Duration.ofMinutes(5));
+        clock.advance(Duration.ofMinutes(6));
+        assertThatThrownBy(() -> service.verifyChallenge(forged.token(), JwtService.Purpose.VERIFY))
+            .isInstanceOfSatisfying(JwtService.InvalidTokenException.class, e -> assertThat(e.expired()).isFalse())
+            .hasMessageContaining("signature");
+        // Without an expiry at all: refused as expired, but not told so.
+        assertThatThrownBy(() -> service.verify(signed(new JWTClaimsSet.Builder().issuer(JwtService.ISSUER)
+            .subject("x").build())))
+            .isInstanceOfSatisfying(JwtService.InvalidTokenException.class, e -> assertThat(e.expired()).isFalse());
     }
 
     @Test

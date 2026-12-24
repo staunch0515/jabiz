@@ -26,7 +26,8 @@ export function keepSignInStep(step: SignInStep, returnTo: string, now: number =
   if (step.status === 'SIGNED_IN') return
   try {
     window.sessionStorage.setItem(stepKey(),
-      JSON.stringify({ status: step.status, challenge: step.challenge, returnTo: sitePath(returnTo), at: now }))
+      JSON.stringify({ status: step.status, challenge: step.challenge, expiresAt: step.expiresAt,
+        receivedAt: step.receivedAt, returnTo: sitePath(returnTo), at: now }))
   } catch {
     // Without storage the sign-in page continues only from what it is handed directly.
   }
@@ -36,13 +37,18 @@ export function keepSignInStep(step: SignInStep, returnTo: string, now: number =
 export function pendingSignInStep(now: number = Date.now()): PendingSignInStep | null {
   try {
     const kept = JSON.parse(window.sessionStorage.getItem(stepKey()) ?? 'null') as
-      { status?: unknown; challenge?: unknown; returnTo?: unknown; at?: unknown } | null
+      { status?: unknown; challenge?: unknown; expiresAt?: unknown; receivedAt?: unknown; returnTo?: unknown;
+        at?: unknown } | null
     if (!kept || typeof kept.challenge !== 'string' || typeof kept.at !== 'number' || now - kept.at > KEPT_MS
       || (kept.status !== 'MFA_REQUIRED' && kept.status !== 'MFA_ENROLLMENT_REQUIRED')) {
       return null
     }
     return {
-      step: { status: kept.status, challenge: kept.challenge },
+      step: {
+        status: kept.status, challenge: kept.challenge,
+        ...(typeof kept.expiresAt === 'string' && typeof kept.receivedAt === 'number'
+          ? { expiresAt: kept.expiresAt, receivedAt: kept.receivedAt } : {}),
+      },
       returnTo: sitePath(typeof kept.returnTo === 'string' ? kept.returnTo : null),
     }
   } catch {
