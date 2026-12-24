@@ -30,6 +30,7 @@ import {
 } from './api'
 import './messages'
 import { questionsAnswered, wholeMinutes } from './model'
+import { useFirstVertical, useShapesReady } from '../qb/videoShape'
 
 /** "¥1,000": the platform fee credit is real yen (the requester, 2026-12-05: "平台费写 ¥"), never Kudos. */
 export const formatYen = (amount: number) => `¥${Math.round(amount).toLocaleString('en-US')}`
@@ -213,6 +214,8 @@ function Intro({ state, code, src, country, resume, autoplay }: { state: BecomeS
   const quiz = useQuiz(state.publicationId, country)
   const start = useStartAttempt()
   const q = quiz.data ?? null
+  // 2026-12-24: the video in its own shape from its first paint (a file's metadata, `videoShape`).
+  const shapesReady = useShapesReady(q?.video ? [q.video] : [], !!q)
   const operator = state.codeOperatorName
   const begin = () => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code, trialKey: src },
     { onError: (error) => {
@@ -228,7 +231,8 @@ function Intro({ state, code, src, country, resume, autoplay }: { state: BecomeS
         {t('become.sponsor.titleRef')}
       </h1>
       <p className="text-muted-foreground pt-1.5 text-[15px] leading-[1.6]">{t('become.sponsor.lead')}</p>
-      {quiz.isPending ? <Loading className="pt-3"><Bone.Media className="aspect-video" /></Loading> : q && <QuizVideo quiz={q} autoplay={autoplay} />}
+      {quiz.isPending || (q && !shapesReady) ? <Loading className="pt-3"><Bone.Media className="aspect-video" /></Loading>
+        : q && <QuizVideo quiz={q} autoplay={autoplay} />}
       <div className={cn(TINT, 'mt-3.5')} data-testid="become-sponsor-box">
         {state.operatorName && (
           // ㉕+a: from the App, the platform's: "成为发起方", no name (as no "由…推荐").
@@ -256,10 +260,13 @@ function Intro({ state, code, src, country, resume, autoplay }: { state: BecomeS
   )
 }
 
-/** The quiz's video (3:20 on the board), else its cover. */
+/** The quiz's video (3:20 on the board; an upright one 9:16, at most 287 px across, at the left), else its cover. */
 function QuizVideo({ quiz, autoplay }: { quiz: PublicationView; autoplay: boolean }) {
+  const vertical = useFirstVertical(quiz.video, quiz.videoVertical) && !!quiz.video
   return (
-    <div className="bg-muted relative mt-3.5 aspect-video overflow-hidden rounded-[14px]" data-testid="become-sponsor-video">
+    <div className={cn('bg-muted relative mt-3.5 overflow-hidden rounded-[14px]',
+      vertical ? 'aspect-[9/16] w-full max-w-[287px]' : 'aspect-video')} data-testid="become-sponsor-video"
+      data-vertical={vertical || undefined}>
       {quiz.video
         ? <VideoPlayer player={quiz.video} title={quiz.name} autoplay={autoplay} className="bg-muted size-full overflow-hidden" />
         : null}

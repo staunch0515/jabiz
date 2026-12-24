@@ -33,6 +33,8 @@ export interface BoundOptions {
   maxWinners?: number
   /** F-M8: a shared video of another Sponsor's the publication uses, and the exposures bought with it. */
   sharedVideoId?: string
+  /** A video link of the quiz (its card's video), not marked vertical: the page reads a file's shape (2026-12-24). */
+  video?: string
   exposureRequested?: number
   /** More of the quiz's own fields (T3: `language: 'zh'`, for a map read in the taker's shown languages). */
   quiz?: Record<string, unknown>
@@ -59,6 +61,10 @@ export async function boundPublicationOf(request: APIRequestContext, token: stri
   for (const { stem, right, wrong } of CAPITALS.slice(0, count)) {
     await run(request, token, 'QB_QUESTION_SAVE', { quizId: quiz.quizId, stem, points: 1,
       options: [{ text: right, correct: true }, { text: wrong }] })
+  }
+  if (options.video) {
+    await run(request, token, 'QB_MATERIAL_SAVE', { quizId: quiz.quizId, kind: 'VIDEO_LINK', title: 'Video',
+      url: options.video })
   }
   const version = await run(request, token, 'QB_QUIZ_PUBLISH_VERSION', { quizId: quiz.quizId })
   const now = Date.now()

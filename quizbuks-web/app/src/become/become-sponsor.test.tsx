@@ -14,6 +14,7 @@ const TRIAL = 'ab'.repeat(24)
 import { BecomeSponsorPage, formatYen } from './BecomeSponsorPage'
 import { BecomeSponsorAbove, leadsToBecomeSponsor, pushLinkOf, pushLinkTarget } from './SignedOut'
 import { ResultPage } from '../pages/ResultPage'
+import { noteVideoShape } from '../qb/videoShape'
 
 /*
  * Q124: the boards ㉕+ (BecomeSponsorRef), ㉕+a (BecomeSponsorApp), ㉕+b (BecomeSponsorSignIn), ㉕+c
@@ -179,6 +180,23 @@ describe('㉕+ with a code, ㉕+a without', () => {
     await userEvent.click(screen.getByTestId('become-sponsor-start'))
     await waitFor(() => expect(startAttempt).toHaveBeenCalled())
     expect(startAttempt.mock.calls[0]![4]).toBeNull()
+  })
+
+  it('2026-12-24: plays an upright video file 9:16 at the left, an across one 16:9', async () => {
+    readBecomeSponsor.mockResolvedValue(state())
+    noteVideoShape('https://videos.example.com/gate/up.mp4', 1080, 1920)
+    readPublication.mockResolvedValue({ ...QUIZ, video: 'https://videos.example.com/gate/up.mp4', videoVertical: false })
+    draw(<BecomeSponsorPage country="JP" />)
+    const video = await screen.findByTestId('become-sponsor-video')
+    expect(video).toHaveAttribute('data-vertical', 'true')
+    expect(video).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
+    cleanup()
+    noteVideoShape('https://videos.example.com/gate/across.mp4', 1920, 1080)
+    readPublication.mockResolvedValue({ ...QUIZ, video: 'https://videos.example.com/gate/across.mp4', videoVertical: true })
+    draw(<BecomeSponsorPage country="JP" />)
+    const across = await screen.findByTestId('become-sponsor-video')
+    expect(across).not.toHaveAttribute('data-vertical')
+    expect(across).toHaveClass('aspect-video')
   })
 
   it('says nothing of a credit when the grants are off (0)', async () => {

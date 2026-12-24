@@ -14,6 +14,7 @@ import { cardProgress, type FeedCard } from '../qb/play'
 import { Link, navigate } from '../qb/router'
 import { prefersStillVideo, trackable, videoKind } from '../qb/video'
 import { useVideoFailed, videoFailed } from '../qb/videoFailures'
+import { isVertical, useVideoShapes } from '../qb/videoShape'
 import { formatKudos } from '../qb/kudos'
 import { GainMark, gainsOf, RewardText, rewardParts } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
@@ -413,6 +414,10 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
   }
   const first = Math.max(0, index - AROUND)
   const shownCards = cards.slice(first, index + AROUND + 1)
+  // 2026-12-24: each video in its own shape (a file's metadata, `videoShape`: known from the home, an earlier visit or
+  // the stage's `<video>` as it loads the file). The box covers nothing else here, so a shape the stage says while the
+  // mode is open is followed: it comes with the file's metadata, before the player's first frame fades in.
+  useVideoShapes()
   const menuCard = current
   const menuPlayer = menuCard?.video && trackable(menuCard.video) && !videoFailed(menuCard.video) ? menuCard.video : null
 
@@ -443,7 +448,7 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
               // F-S15: a video file that failed to play shows its cover, and a link to the file.
               const failed = videoFailed(card.video)
               const plays = shown && !!card.video && !failed && (!still || played.has(card.publicationId))
-              const vertical = !!card.videoVertical
+              const vertical = isVertical(card.video, card.videoVertical)
               // The app's player shows through the place (it lies beneath the pages), which takes its taps.
               const ours = !!card.video && trackable(card.video) && !failed
               const staged = plays && ours

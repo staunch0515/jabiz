@@ -6,7 +6,8 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QBVIEW } from './messages'
 import { CONTENT_IMAGE_VARIANTS } from '../ids'
-import { trackable, videoKind, videoPlayer } from '../video'
+import { isShorts, trackable, videoKind, videoPlayer } from '../video'
+import { isVertical } from '../videoShape'
 import { useVideoFailed } from '../videoFailures'
 import { VideoPlayer } from './VideoPlayer'
 import type { Material, MaterialKind } from '../play'
@@ -81,7 +82,8 @@ function MaterialContent({ material, title }: { material: Material; title: strin
       {m.kind === 'VIDEO_LINK' && m.url && (videoPlayer(m.url) && !failed
         // Q19: a video the app plays plays in the page (F-S15: any https address); any other link, or a video file
         // that failed to play, opens on its own site.
-        ? <VideoPlayer player={videoPlayer(m.url)!} title={title} />
+        // 2026-12-24: in its own shape (a file's metadata, read before the page's first paint; a Shorts link upright).
+        ? <VideoPlayer player={videoPlayer(m.url)!} title={title} vertical={isVertical(videoPlayer(m.url), isShorts(m.url))} />
         : <OutLink url={m.url} label={t('detail.watchVideo')} row />)}
       {m.kind === 'PDF' && m.pdf && <FilePreview fileId={m.pdf} field={FILE_FIELD} width={0} />}
       {m.kind === 'AUDIO' && m.audio && <Audio fileId={m.audio} title={title} />}
@@ -133,6 +135,15 @@ export function leadVideo(materials: Material[], cardVideo: string | null = null
   if (!material) return null
   const player = playerOf(material)!
   return { material, player, card: player === cardVideo || (cardShared === false && !!cardVideo) }
+}
+
+/**
+ * Every video a publication's page plays (its card's and its materials'), for reading their shapes before the page's
+ * first paint (`videoShape`'s `useShapesReady`).
+ */
+export function videoPlayersOf(materials: readonly Material[], cardVideo: string | null = null): string[] {
+  const players = materials.map((m) => (m.kind === 'VIDEO_LINK' ? videoPlayer(m.url) : null))
+  return [cardVideo, ...players].filter((player): player is string => !!player)
 }
 
 /** How many of the materials that are not videos show before "N more" (board ②: one). */

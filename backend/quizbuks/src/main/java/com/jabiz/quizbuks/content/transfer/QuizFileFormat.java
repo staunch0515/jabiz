@@ -241,11 +241,16 @@ public final class QuizFileFormat {
         if (watch != null && !(watch instanceof Boolean)) {
             throw new IllegalArgumentException(at + ".watchToAnswer must be true or false");
         }
+        Object vertical = material.get("vertical");
+        if (vertical != null && !(vertical instanceof Boolean)) {
+            throw new IllegalArgumentException(at + ".vertical must be true or false");
+        }
         return new QuizFile.Material(text(material.get("kind"), at + ".kind"),
             text(material.get("title"), at + ".title"), text(material.get("description"), at + ".description"),
             text(material.get("body"), at + ".body"), text(material.get("url"), at + ".url"),
             text(material.get("pdf"), at + ".pdf"), text(material.get("audio"), at + ".audio"), images,
-            Boolean.TRUE.equals(watch), whole(material.get("durationSec"), at + ".durationSec"));
+            Boolean.TRUE.equals(watch), whole(material.get("durationSec"), at + ".durationSec"),
+            Boolean.TRUE.equals(vertical));
     }
 
     /** An object of texts by key (blank ones left out); none when absent. */

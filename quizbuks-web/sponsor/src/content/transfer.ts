@@ -56,6 +56,8 @@ type FileMaterial = {
   watchToAnswer?: true
   /** Q75, written with `watchToAnswer` when the sponsor gave the duration (seconds). */
   durationSec?: number
+  /** F-S10 (2026-12-24): a base video marked vertical, written only when true (absent is false). */
+  vertical?: true
 }
 
 /**
@@ -167,6 +169,7 @@ export async function exportDraft(draft: Draft, onProgress?: Progress,
     images: m.images.map((i) => ({ image: key(i.image, 'image')!, caption: i.caption })),
     ...(m.watchToAnswer ? { watchToAnswer: true as const } : {}),
     ...(m.watchToAnswer && m.durationSec != null ? { durationSec: m.durationSec } : {}),
+    ...(m.kind === 'VIDEO_LINK' && m.vertical ? { vertical: true as const } : {}),
   })
   const document: QuizFileDocument = {
     format: QUIZ_FILE_FORMAT,
@@ -222,7 +225,7 @@ export async function exportDraft(draft: Draft, onProgress?: Progress,
       })
       draft.materials.forEach((base, i) => {
         const own = variantOf(draft, base, language)
-        if (own) out.materials.push({ no: i + 1, ...material({ ...own, watchToAnswer: false }) })
+        if (own) out.materials.push({ no: i + 1, ...material({ ...own, watchToAnswer: false, vertical: false }) })
       })
       document.translations[language] = out
     }
@@ -275,6 +278,7 @@ export async function exportVersion(version: VersionDetail, onProgress?: Progres
     images: byNo(m.images).map((i) => ({ image: key(i.image, 'image')!, caption: i.caption })),
     ...(watch && m.watchToAnswer ? { watchToAnswer: true as const } : {}),
     ...(watch && m.watchToAnswer && m.durationSec != null ? { durationSec: m.durationSec } : {}),
+    ...(watch && m.kind === 'VIDEO_LINK' && m.vertical ? { vertical: true as const } : {}),
   })
   const survey = snapshot.kind === 'SURVEY' || version.kind === 'SURVEY'
   const document: QuizFileDocument = {

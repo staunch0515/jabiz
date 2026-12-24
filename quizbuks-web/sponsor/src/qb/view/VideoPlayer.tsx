@@ -1,7 +1,14 @@
 import { useRef } from 'react'
 import { autoplaying, INLINE_VIDEO_ATTRIBUTES, PAGE_ALLOW, PAGE_SANDBOX, trackable, videoKind } from '../video'
 import { videoError } from '../videoFailures'
+import { noteVideoElement } from '../videoShape'
 import { FullscreenButton } from './FullscreenButton'
+
+/**
+ * An upright video's box outside the full-screen video mode (2026-12-24, the home's rule of Q113 §9.3 for every page):
+ * 9:16, at most 287 px across, at the left.
+ */
+export const VERTICAL_BOX = 'bg-muted aspect-[9/16] w-full max-w-[287px] overflow-hidden rounded-md'
 
 /**
  * A video's own player in the page (Q19): YouTube's no-cookie player or Vimeo's, loaded when it comes near the
@@ -18,10 +25,15 @@ import { FullscreenButton } from './FullscreenButton'
  * own: a video file, a page of another site and the sites other than YouTube and Vimeo, whose players bring theirs.
  * Not in the vertical video mode (`fullscreenKey={false}`): board ⑤d draws another site's player there with no key over it.
  */
-export function VideoPlayer({ player, title, autoplay = false, className, fullscreenKey = true }: { player: string;
-  title: string; autoplay?: boolean; className?: string; fullscreenKey?: boolean }) {
+export function VideoPlayer({ player, title, autoplay = false, className, fullscreenKey = true, vertical = false }: {
+  player: string; title: string; autoplay?: boolean; className?: string; fullscreenKey?: boolean
+  /**
+   * 2026-12-24: the video is upright (`videoShape`'s `isVertical`): the default box is the home's for it, 9:16 at most
+   * 287 px across, at the left. Not used with `className` (the place gives the box).
+   */
+  vertical?: boolean }) {
   const kind = videoKind(player)
-  const box = className ?? 'bg-muted aspect-video w-full overflow-hidden rounded-md'
+  const box = className ?? (vertical ? VERTICAL_BOX : 'bg-muted aspect-video w-full overflow-hidden rounded-md')
   // The element that goes full screen: all of the player and its key, black behind a letterboxed video.
   const inner = useRef<HTMLDivElement>(null)
   const media = useRef<HTMLVideoElement>(null)
@@ -33,7 +45,8 @@ export function VideoPlayer({ player, title, autoplay = false, className, fullsc
         <div ref={inner} className={frame}>
           <video ref={media} {...INLINE_VIDEO_ATTRIBUTES} src={player} title={title} aria-label={title}
             className="size-full bg-black object-contain" controls controlsList="nofullscreen" playsInline
-            preload="metadata" autoPlay={autoplay} muted={autoplay} onError={(event) => videoError(event.currentTarget, player)} />
+            preload="metadata" autoPlay={autoplay} muted={autoplay} onError={(event) => videoError(event.currentTarget, player)}
+            onLoadedMetadata={(event) => noteVideoElement(event.currentTarget, player)} />
           {/* Above the browser's own control bar, whose full-screen key `controlsList` takes away where it can. */}
           {fullscreenKey && <FullscreenButton target={inner} video={media} className="bottom-[4.25rem]" />}
         </div>

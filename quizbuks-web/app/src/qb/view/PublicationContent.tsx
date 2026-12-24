@@ -16,6 +16,8 @@ import { QBVIEW } from './messages'
 import { IssuerLine, SponsorPicture } from './SponsorPicture'
 import { VideoPlayer } from './VideoPlayer'
 import { useVideoFailed } from '../videoFailures'
+import { useFirstVertical } from '../videoShape'
+import { isShorts } from '../video'
 import { scoreBands } from './startPage'
 import { openTime } from './openTime'
 import { OpenTimeText } from './OpenTimeText'
@@ -154,7 +156,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
    * Q65: the app's own place for the leading video (its one player, carried over from the home's card). `card`: it is
    * the card's video, perhaps the language shown's own version of it (`leadVideo`).
    */
-  video?: (player: string, title: string, lead: { card: boolean }) => ReactNode
+  video?: (player: string, title: string, lead: { card: boolean; vertical: boolean }) => ReactNode
   /** The time the line counts from (the page's; by default the device's). */
   now?: number
   /**
@@ -184,7 +186,10 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
   const lead = leadFailed ? null : found
   // The card's vertical video (the flag is the card video's, F-S10), when it is the one leading the page (in the
   // language shown, its own version of the same material: the author marks the material, not each language's link).
-  const vertical = !!lead && p.videoVertical === true && lead.card
+  // 2026-12-24: a video file in its own shape where the device knows it (its metadata, read before the page's first
+  // paint, `videoShape`), whichever video leads; kept while the same video leads (never a jump).
+  const vertical = useFirstVertical(lead?.player,
+    lead ? (lead.card ? p.videoVertical === true : isShorts(lead.material?.url)) : false) && !!lead
   const leadTitle = lead?.material?.title ?? t('feed.videoTitle', { name: p.name })
   // T5: without a video, a cover or any other material the block and its divider are left out (no empty band, ②).
   const leadNo = lead?.material?.no
@@ -418,10 +423,12 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
         {(lead || p.cover) && (
           <div className="flex flex-col gap-2">
             <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-[16px] border',
-              vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
+              // The home's rule for an upright video (Q113 §9.3), on this page too (2026-12-24): 9:16, at most 287 px
+              // across, at the left.
+              vertical ? 'aspect-[9/16] w-full max-w-[287px]' : 'aspect-video w-full')}
               data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
               {lead
-                ? video ? video(lead.player, leadTitle, { card: lead.card })
+                ? video ? video(lead.player, leadTitle, { card: lead.card, vertical })
                   : <VideoPlayer player={lead.player} autoplay={autoplay} title={leadTitle} className="size-full" />
                 : <FileImage fileId={p.cover!} variant="w640" alt="" className="absolute inset-0 size-full object-cover" />}
             </div>

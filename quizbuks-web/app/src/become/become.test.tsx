@@ -211,6 +211,33 @@ describe('㊹ 先成为学者', () => {
     play.mockRestore()
   })
 
+  it('2026-12-24: an upright video file plays 9:16 at the left (the home\'s rule), its shape read before the page shows',
+    async () => {
+    asOfficial({ videoVertical: false })
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (this: HTMLMediaElement) {
+      queueMicrotask(() => {
+        Object.defineProperty(this, 'videoWidth', { value: 1080, configurable: true })
+        Object.defineProperty(this, 'videoHeight', { value: 1920, configurable: true })
+        this.dispatchEvent(new Event('loadedmetadata'))
+      })
+    })
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    const video = await screen.findByTestId('scholar-intro-video')
+    expect(video).toHaveAttribute('data-vertical', 'true')
+    expect(video).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
+    expect(video).not.toHaveClass('aspect-video')
+    // The still and, once tapped, the player fill that box (no strip with black at its sides).
+    expect(within(video).getByTestId('scholar-intro-still')).toHaveClass('absolute', 'inset-0', 'size-full')
+    vi.mocked(HTMLMediaElement.prototype.load).mockRestore()
+  })
+
+  it('2026-12-24: a file whose shape cannot be read keeps its card\'s flag', async () => {
+    asOfficial({ videoVertical: true })
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    // jsdom loads no media: the probe gives up at once and the card's flag (upright) holds.
+    expect(await screen.findByTestId('scholar-intro-video')).toHaveAttribute('data-vertical', 'true')
+  })
+
   it('㊹2: another site\'s video shows the site\'s own picture of it, and its player once tapped', async () => {
     asOfficial({ video: 'https://www.youtube-nocookie.com/embed/abcdefghijk' })
     draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })

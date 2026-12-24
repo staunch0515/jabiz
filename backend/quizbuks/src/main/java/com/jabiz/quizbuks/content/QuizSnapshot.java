@@ -170,6 +170,12 @@ public record QuizSnapshot(String title, String intro, UUID cover, Integer timeL
                 seconds, vertical);
         }
 
+        /** F-S10: the same material marked (or not) as a vertical video (a quiz file's {@code vertical}, 2026-12-24). */
+        public Material withVertical(boolean marked) {
+            return new Material(no, kind, title, description, body, url, pdf, audio, images, watchToAnswer, language,
+                durationSec, marked);
+        }
+
         /**
          * A material as a version keeps it; {@code language} is only set on a material read in one of the quiz's
          * other languages (Q73a: the language it is in there, not written into a snapshot).

@@ -10,6 +10,7 @@ import { clockOf } from '../shorts/remaining'
 import { chosenCaptions, openWithSound, playFromStart, seek, setCaptions, soundOn, togglePlay, useStage, useStageTime,
   VideoSlot, VideoStage } from '../video/stage'
 import { signInVideoPlayer, signInVideoSeconds } from './videoConfig'
+import { isVertical, useVideoShapes } from '../qb/videoShape'
 
 /*
  * The video "how to sign up and sign in" (v285; the requester 2026-12-18: "from the sign-in page to this video, and
@@ -146,6 +147,10 @@ function SignInVideoPlayer({ player, onClose }: { player: string; onClose: () =>
   const back = useRef<HTMLButtonElement>(null)
   const startEnded = useRef(time.endedCount)
   const [ended, setEnded] = useState(false)
+  // 2026-12-24: an upright file fills the screen as the video mode's do (its metadata as the stage's `<video>` says it,
+  // `videoShape`; full screen, so following the shape moves nothing else).
+  useVideoShapes()
+  const vertical = isVertical(player, false)
 
   // Captions on for this video (the video mode's choice put back once it closes); the time from the start each time.
   useLayoutEffect(() => {
@@ -189,7 +194,7 @@ function SignInVideoPlayer({ player, onClose }: { player: string; onClose: () =>
         data-ended={ended || undefined} data-edge-to-edge className="fixed inset-0 z-50 flex flex-col text-white">
         <div className="relative flex-1" data-video-area="">
           <VideoSlot id="signin-video" player={player} title={t('entry.video.title')} mode="short"
-            className="absolute inset-0" />
+            className="absolute inset-0" fit={vertical ? 'cover' : undefined} />
           {/* A tap on the video: the sound on where the browser kept it off, else pause or play on (⑤). */}
           {!ended && (
             <button type="button" className="absolute inset-0 size-full cursor-pointer" data-testid="signin-video-toggle"

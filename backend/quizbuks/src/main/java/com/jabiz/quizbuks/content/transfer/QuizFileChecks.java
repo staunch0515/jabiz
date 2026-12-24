@@ -220,6 +220,11 @@ public final class QuizFileChecks {
                     problems.add(new Violation(materialAt + ".watchToAnswer", ContentCodes.MATERIAL_FIELD_NOT_ALLOWED,
                         "The video to watch is the base's choice"));
                 }
+                // F-S10: the vertical mark is the base material's (the editor's tick, base language only).
+                if (material.vertical()) {
+                    problems.add(new Violation(materialAt + ".vertical", ContentCodes.MATERIAL_FIELD_NOT_ALLOWED,
+                        "Whether the video is vertical is the base's mark"));
+                }
                 material(problems, materialAt, material);
             }
         });
@@ -350,6 +355,10 @@ public final class QuizFileChecks {
                 "Only a YouTube or Vimeo video can be the one to watch before answering"));
         }
         // Q75: the duration, as editing has it: a video's, within its range.
+        if (material.vertical() && kind != MaterialKind.VIDEO_LINK) {
+            problems.add(new Violation(at + ".vertical", ContentCodes.MATERIAL_FIELD_NOT_ALLOWED, "A "
+                + kind + " material has no vertical"));
+        }
         if (material.durationSec() != null && kind != MaterialKind.VIDEO_LINK) {
             problems.add(new Violation(at + ".durationSec", ContentCodes.MATERIAL_FIELD_NOT_ALLOWED, "A "
                 + kind + " material has no durationSec"));

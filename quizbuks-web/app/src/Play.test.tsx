@@ -14,6 +14,7 @@ import { navigate } from './qb/router'
 import { forgetAttempts, storeResult, storeStart } from './play/storage'
 import { forgetPlayback } from './video/playback'
 import { resetVideoFailures } from './qb/videoFailures'
+import { noteVideoShape } from './qb/videoShape'
 import type { StartOutput, SubmitOutput } from './qb/play'
 
 function json(status: number, body: unknown) {
@@ -1132,14 +1133,15 @@ describe('the video to watch (Q19, Q63)', () => {
     expect(within(youtube).getByTestId('video-poster')).not.toHaveClass('object-contain')
   })
 
-  it('keeps a vertical video\'s shape on its start page, as high as 70 % of the screen at most (Q114 D1, M14)', async () => {
+  it('keeps a vertical video\'s shape on its start page as the home does: 9:16, at most 287 px, at the left (2026-12-24)', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ video: PLAYER, videoVertical: true })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const hero = await screen.findByTestId('detail-hero')
     await waitFor(() => expect(hero).toHaveAttribute('data-vertical', 'true'))
-    expect(hero).toHaveClass('aspect-[9/16]', 'mx-auto', 'w-[min(100%,calc(70dvh*9/16))]')
+    expect(hero).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
     expect(hero).not.toHaveClass('aspect-video')
+    expect(hero).not.toHaveClass('mx-auto')
   })
 
   it('shows a vertical video in its own 9:16 box, its player the cover\'s size, and maximizes it at a tap (Q113 §9.3)',
@@ -3334,6 +3336,113 @@ describe('a video file on any https address (F-S15)', () => {
     await screen.findByTestId('detail-name')
     expect(screen.queryByTestId('detail-hero')).toBeNull()
     expect(within(screen.getByTestId('materials')).getAllByTestId('material').length).toBeGreaterThan(0)
+  })
+})
+
+describe('every place reads the video\'s own orientation (2026-12-24)', () => {
+  // An upright file whose card says across (the official quizzes' files before the editor read their shape).
+  const UPRIGHT = 'https://videos.quizbuks.com/quizbuks/upright.mp4'
+  const ACROSS = 'https://videos.quizbuks.com/quizbuks/across.mp4'
+
+  /** The probe's `<video>` answers as files of these sizes would (jsdom loads no media). */
+  function filesAre(sizes: Record<string, [number, number]>) {
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (this: HTMLMediaElement) {
+      const size = sizes[this.getAttribute('src') ?? '']
+      queueMicrotask(() => {
+        if (!size) {
+          this.dispatchEvent(new Event('error'))
+          return
+        }
+        Object.defineProperty(this, 'videoWidth', { value: size[0], configurable: true })
+        Object.defineProperty(this, 'videoHeight', { value: size[1], configurable: true })
+        this.dispatchEvent(new Event('loadedmetadata'))
+      })
+    })
+  }
+
+  beforeEach(() => resetVideoFailures())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    forgetPlayback()
+  })
+
+  it('draws the home\'s first posts in their files\' own shapes from the first paint', async () => {
+    filesAre({ [UPRIGHT]: [1080, 1920], [ACROSS]: [1920, 1080] })
+    server({ feed: [{ ...CARD, publicationId: 'pub-up', video: UPRIGHT, videoVertical: false },
+      { ...CARD, publicationId: 'pub-across', video: ACROSS, videoVertical: false }] })
+    render(<App />)
+    const [upright, across] = await screen.findAllByTestId('feed-card')
+    expect(within(upright).getByTestId('feed-card-picture').firstElementChild).toHaveClass('aspect-[9/16]', 'max-w-[287px]')
+    expect(within(across).getByTestId('feed-card-picture').firstElementChild).toHaveClass('aspect-video')
+    // The probes are gone before the posts are drawn: no `<video>` beside the home's player.
+    expect(document.querySelector('[data-testid="video-shape-probe"]')).toBeNull()
+  })
+
+  it('keeps a post\'s box while it is on the screen, whatever the player later says (no jump)', async () => {
+    server({ feed: [{ ...CARD, video: UPRIGHT, videoVertical: false }] })
+    render(<App />)
+    const card = await screen.findByTestId('feed-card')
+    const box = within(card).getByTestId('feed-card-picture').firstElementChild!
+    expect(box).toHaveClass('aspect-video')
+    act(() => noteVideoShape(UPRIGHT, 1080, 1920))
+    expect(box).toHaveClass('aspect-video')
+  })
+
+  it('waits on the start page for the file\'s shape, then draws an upright file 9:16 at the left', async () => {
+    filesAre({ [UPRIGHT]: [720, 1280] })
+    const material = JSON.stringify([{ no: 1, kind: 'VIDEO_LINK', title: 'How to', description: null, body: null,
+      url: UPRIGHT, pdf: null, audio: null, images: [], watchToAnswer: true, durationSec: 30 }])
+    server({ publicationPage: () => json(200, { items: [publication({ video: UPRIGHT, videoVertical: false,
+      watchRequired: true, videoDurationSec: 30, materials: material })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const hero = await screen.findByTestId('detail-hero')
+    expect(hero).toHaveAttribute('data-vertical', 'true')
+    expect(hero).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
+    expect(hero).not.toHaveClass('aspect-video', 'mx-auto')
+    // The app's player fills that box (cut at its edges, never letterboxed).
+    expect(within(hero).getByTestId('video-slot')).toHaveAttribute('data-fit', 'cover')
+  })
+
+  it('draws an across file 16:9 even when its card says upright', async () => {
+    noteVideoShape(ACROSS, 1920, 1080)
+    server({ publicationPage: () => json(200, { items: [publication({ video: ACROSS, videoVertical: true })], offset: 0,
+      limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const hero = await screen.findByTestId('detail-hero')
+    expect(hero).not.toHaveAttribute('data-vertical')
+    expect(hero).toHaveClass('aspect-video')
+  })
+
+  it('opens an upright file in the video mode filling the screen, though its card says across', async () => {
+    noteVideoShape(UPRIGHT, 1080, 1920)
+    server({ feed: [{ ...CARD, video: UPRIGHT, videoVertical: false }] })
+    window.history.replaceState(null, '', `/?video=${PUB}`)
+    render(<App />)
+    const viewer = await screen.findByTestId('shorts-viewer')
+    expect(within(viewer).getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'vertical')
+    expect(within(viewer).getByTestId('shorts-video-box')).toHaveClass('inset-0')
+    expect(within(viewer).getByTestId('shorts-video-box')).not.toHaveClass('aspect-video')
+  })
+
+  it('follows in the video mode the shape the stage\'s <video> says as it loads the file', async () => {
+    server({ feed: [{ ...CARD, video: UPRIGHT, videoVertical: false }] })
+    window.history.replaceState(null, '', `/?video=${PUB}`)
+    render(<App />)
+    const viewer = await screen.findByTestId('shorts-viewer')
+    expect(within(viewer).getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'landscape')
+    const video = await waitFor(() => {
+      const element = screen.getByTestId('video-stage').querySelector('video')
+      expect(element).not.toBeNull()
+      return element!
+    })
+    Object.defineProperty(video, 'videoWidth', { value: 1080, configurable: true })
+    Object.defineProperty(video, 'videoHeight', { value: 1920, configurable: true })
+    act(() => {
+      video.dispatchEvent(new Event('loadedmetadata'))
+    })
+    expect(within(viewer).getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'vertical')
   })
 })
 
