@@ -222,6 +222,18 @@ function retrier() {
 }
 
 /**
+ * The mark for one language's panel. Each panel holds its own copy, so the ids inside it (the gradient) get the
+ * language as a suffix: with one shared id, a panel's url(#…) points at the first copy, which is hidden
+ * (display: none) for the other languages, and browsers then paint no gradient: the mark lost its colour.
+ */
+function markFor(mark, language) {
+  const ids = [...mark.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1])
+  return ids.reduce((svg, id) => svg.split(`id="${id}"`).join(`id="${id}-${language}"`)
+    .split(`url(#${id})`).join(`url(#${id}-${language})`)
+    .split(`href="#${id}"`).join(`href="#${id}-${language}"`), mark.trim())
+}
+
+/**
  * The page for a brand: `brand` is the profile's public part (its name in each language, Q61), `mark` its mark.svg,
  * `css` its site.css (the static sites' brand tokens) and `icon` its 192 px icon (PNG bytes).
  */
@@ -232,7 +244,7 @@ export function renderPage({ brand, mark, css, icon }) {
     const status = (key) => esc(m[key]).replace('{name}', esc(name))
     const [before, after] = esc(m.eta).split('{when}')
     return `<div class="copy" data-l="${language}" lang="${m.lang}">
-  <div class="mark" aria-hidden="true">${mark.trim()}</div>
+  <div class="mark" aria-hidden="true">${markFor(mark, language)}</div>
   <h1>${text(language, 'heading', name)}</h1>
   <p class="eta" data-eta lang="${m.lang}" data-today="${esc(m.today)}" data-tomorrow="${esc(m.tomorrow)}" data-date="${esc(m.onDate)}">${before}<strong></strong>${after}</p>
   <p class="lead">${text(language, 'lead', name)}</p>

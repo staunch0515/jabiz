@@ -22,6 +22,10 @@ for (const id of brandIds()) {
       assert.ok(html.includes(MESSAGES[language].title.replace('{name}', brand.names[language])), `${id}: the ${language} title`)
       assert.ok(html.includes(MESSAGES[language].heading), `${id}: the ${language} heading`)
     }
+    // Each panel's mark has its own ids (2026-12-24): a url(#…) pointing at a hidden panel's copy paints no gradient.
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])
+    assert.deepEqual(ids, [...new Set(ids)], `${id}: duplicate ids`)
+    for (const [, ref] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), `${id}: url(#${ref})`)
     assert.ok(html.length < 64 * 1024, `${id}: ${html.length} bytes`)
     // Another brand's page names no QuizBuks.
     if (id !== 'quizbuks') assert.doesNotMatch(html, /QuizBuks/)
