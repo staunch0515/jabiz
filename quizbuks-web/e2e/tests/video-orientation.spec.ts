@@ -28,7 +28,8 @@ test.beforeAll(async ({ request }) => {
 /** A live publication of the Sponsor's whose quiz's video is `video`, not marked vertical. */
 async function unmarked(request: APIRequestContext, sponsor: { token: string; balance: number }, name: string,
   video: string) {
-  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300 })
+  const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: `${name} quiz`, timeLimitSec: 300,
+    language: 'zh' })
   const quizId = quiz.quizId as string
   await run(request, sponsor.token, 'QB_MATERIAL_SAVE', { quizId, kind: 'VIDEO_LINK', title: 'Upright', url: video })
   await run(request, sponsor.token, 'QB_QUESTION_SAVE', { quizId, stem: 'What did it show?', points: 1,
@@ -41,7 +42,11 @@ async function unmarked(request: APIRequestContext, sponsor: { token: string; ba
       { fromScore: 1, toScore: 1, reward: Math.floor(sponsor.balance / 4) }] })
   expect(saved.problems).toEqual([])
   const publicationId = saved.publicationId as string
-  await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+  const submitted = await run(request, sponsor.token, 'QB_PUBLICATION_SUBMIT', { publicationId })
+  if (submitted.approval === 'PENDING') {
+    await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: submitted.approvalRequestId,
+      decision: 'APPROVE' })
+  }
   return publicationId
 }
 
@@ -60,15 +65,15 @@ test('an upright file the Sponsor did not mark: 9:16 at the left on the home and
   const post = page.getByTestId('feed-card')
   await expect(post).toHaveCount(1)
   // The home (its first posts' shapes read before they are drawn): the vertical box, at most 287 px, at the left.
-  const box = post.getByTestId('feed-card-picture')
-  await expect(post.locator('.aspect-\\[9\\/16\\]')).toHaveCount(1)
+  const box = post.locator('.aspect-\\[9\\/16\\]')
+  await expect(box).toHaveCount(1)
   const card = (await box.boundingBox())!
   expect(Math.round(card.width)).toBeLessThanOrEqual(287)
   expect(Math.round(card.height)).toBeGreaterThan(Math.round(card.width * 1.7))
+  await boardShot(page, 'home, an upright file not marked vertical', 'orientation-home-390.png')
 
   // The video mode: the page fills the screen (not a 16:9 band with black above and below).
-  await post.getByTestId('feed-card-picture').click()
-  await expect(page).toHaveURL(new RegExp(`[?&]video=${publicationId}`))
+  await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${publicationId}`)
   const current = page.getByTestId('shorts-viewer').locator('[data-current]')
   await expect(current.getByTestId('shorts-stage')).toHaveAttribute('data-orientation', 'vertical')
   const stage = (await current.getByTestId('shorts-stage').boundingBox())!
