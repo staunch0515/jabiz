@@ -13,7 +13,8 @@ import { UPRIGHT_VIDEO_FILE, videoServer } from './video-server'
  * in the file's own shape, read from its metadata (`qb/videoShape.ts`), whatever the card's `videoVertical` says: an
  * upright file the Sponsor never marked (staging's official quiz) filled a 16:9 box with black above and below in the
  * video mode, and stood as a narrow strip on 成为学者. Outside the video mode an upright video is the home's 9:16, at
- * most 287 px across, at the left; in the video mode it fills the screen. Nothing jumps: the page waits for the shape.
+ * most 287 px across, at the left (the start page keeps its own board, Q114 D1/M14); in the video mode it fills
+ * the screen. Nothing jumps: the page waits for the shape.
  */
 test.use({ locale: 'zh-CN', timezoneId: 'Asia/Shanghai', viewport: { width: 390, height: 844 }, hasTouch: true })
 
@@ -50,8 +51,8 @@ async function unmarked(request: APIRequestContext, sponsor: { token: string; ba
   return publicationId
 }
 
-test('an upright file the Sponsor did not mark: 9:16 at the left on the home and the start page, the whole screen in '
-  + 'the video mode', async ({ page, request }) => {
+test('an upright file the Sponsor did not mark: 9:16 at the left on the home, the board box on the start page, the '
+  + 'whole screen in the video mode', async ({ page, request }) => {
   test.setTimeout(180_000)
   await videoServer(page)
   const sponsor = await fundedSponsor(request)
@@ -82,14 +83,15 @@ test('an upright file the Sponsor did not mark: 9:16 at the left on the home and
   await page.waitForTimeout(800)
   await boardShot(page, 'video mode, an upright file not marked vertical', 'orientation-video-mode-390.png')
 
-  // The start page: the hero is 9:16, at most 287 px across, at the left (not centred).
+  // The start page keeps its confirmed board (Q114 D1, M14): 9:16, at most 70 % of the screen high, centred.
   await page.goto(`/taker/p/${publicationId}`)
   const hero = page.getByTestId('detail-hero')
   await expect(hero).toHaveAttribute('data-vertical', 'true')
   const heroBox = (await hero.boundingBox())!
   const content = (await page.getByTestId('detail').boundingBox())!
-  expect(Math.round(heroBox.width)).toBeLessThanOrEqual(287)
-  expect(Math.abs(heroBox.x - content.x)).toBeLessThanOrEqual(1)
+  expect(heroBox.height).toBeLessThanOrEqual(844 * 0.7 + 1)
+  expect(Math.round(heroBox.height)).toBeGreaterThan(Math.round(heroBox.width * 1.7))
+  expect(Math.abs((heroBox.x + heroBox.width / 2) - (content.x + content.width / 2))).toBeLessThanOrEqual(1)
   await boardShot(page, 'start page, an upright file', 'orientation-start-page-390.png')
 })
 

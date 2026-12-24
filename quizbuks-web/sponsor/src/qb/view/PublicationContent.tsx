@@ -425,7 +425,7 @@ export function PublicationContent({ publication: p, tiers, titleAs: Title = 'h1
             <div className={cn('border-qb-outline bg-muted relative overflow-hidden rounded-[16px] border',
               // The home's rule for an upright video (Q113 §9.3), on this page too (2026-12-24): 9:16, at most 287 px
               // across, at the left.
-              vertical ? 'aspect-[9/16] w-full max-w-[287px]' : 'aspect-video w-full')}
+              vertical ? 'mx-auto aspect-[9/16] w-[min(100%,calc(70dvh*9/16))]' : 'aspect-video w-full')}
               data-testid="detail-hero" data-video={lead ? true : undefined} data-vertical={vertical || undefined}>
               {lead
                 ? video ? video(lead.player, leadTitle, { card: lead.card, vertical })

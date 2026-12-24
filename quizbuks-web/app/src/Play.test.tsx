@@ -1133,15 +1133,14 @@ describe('the video to watch (Q19, Q63)', () => {
     expect(within(youtube).getByTestId('video-poster')).not.toHaveClass('object-contain')
   })
 
-  it('keeps a vertical video\'s shape on its start page as the home does: 9:16, at most 287 px, at the left (2026-12-24)', async () => {
+  it('keeps a vertical video\'s shape on its start page, as high as 70 % of the screen at most (Q114 D1, M14)', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ video: PLAYER, videoVertical: true })], offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
     render(<App />)
     const hero = await screen.findByTestId('detail-hero')
     await waitFor(() => expect(hero).toHaveAttribute('data-vertical', 'true'))
-    expect(hero).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
+    expect(hero).toHaveClass('aspect-[9/16]', 'mx-auto', 'w-[min(100%,calc(70dvh*9/16))]')
     expect(hero).not.toHaveClass('aspect-video')
-    expect(hero).not.toHaveClass('mx-auto')
   })
 
   it('shows a vertical video in its own 9:16 box, its player the cover\'s size, and maximizes it at a tap (Q113 §9.3)',
@@ -3388,7 +3387,7 @@ describe('every place reads the video\'s own orientation (2026-12-24)', () => {
     expect(box).toHaveClass('aspect-video')
   })
 
-  it('waits on the start page for the file\'s shape, then draws an upright file 9:16 at the left', async () => {
+  it('waits on the start page for the file\'s shape, then draws an upright file in the board\'s vertical box (Q114 D1, M14)', async () => {
     filesAre({ [UPRIGHT]: [720, 1280] })
     const material = JSON.stringify([{ no: 1, kind: 'VIDEO_LINK', title: 'How to', description: null, body: null,
       url: UPRIGHT, pdf: null, audio: null, images: [], watchToAnswer: true, durationSec: 30 }])
@@ -3398,8 +3397,8 @@ describe('every place reads the video\'s own orientation (2026-12-24)', () => {
     render(<App />)
     const hero = await screen.findByTestId('detail-hero')
     expect(hero).toHaveAttribute('data-vertical', 'true')
-    expect(hero).toHaveClass('aspect-[9/16]', 'w-full', 'max-w-[287px]')
-    expect(hero).not.toHaveClass('aspect-video', 'mx-auto')
+    expect(hero).toHaveClass('aspect-[9/16]', 'mx-auto', 'w-[min(100%,calc(70dvh*9/16))]')
+    expect(hero).not.toHaveClass('aspect-video')
     // The app's player fills that box (cut at its edges, never letterboxed).
     expect(within(hero).getByTestId('video-slot')).toHaveAttribute('data-fit', 'cover')
   })
