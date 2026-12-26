@@ -121,7 +121,7 @@ function PickDialog({ current, onClose, onPick }: { current: string | null; onCl
           <DialogTitle>{t('videoPub.video.dialogTitle')}</DialogTitle>
           <DialogDescription className="sr-only">{t('videoPub.video.noneHint')}</DialogDescription>
         </DialogHeader>
-        <PillRadios label={t('videoPub.video.dialogTitle')} value={tab} testId="video-picker-tab"
+        <PillRadios label={t('videoPub.video.source')} value={tab} testId="video-picker-tab"
           options={[{ value: 'library', label: t('videoPub.video.tabLibrary') },
             { value: 'paste', label: t('videoPub.video.tabPaste') }]} onChange={setTab} />
         {/* The two tabs share one box of one height, so changing tab moves nothing. */}
@@ -135,7 +135,7 @@ function PickDialog({ current, onClose, onPick }: { current: string | null; onCl
               : videos.length === 0 ? (
                 <p className="text-muted-foreground text-sm" data-testid="video-picker-none">{t('videoPub.video.libraryEmpty')}</p>
               ) : (
-                <ul role="radiogroup" aria-label={t('videoPub.video.tabLibrary')} data-testid="video-picker-list"
+                <ul role="radiogroup" aria-label={t('videoPub.video.libraryList')} data-testid="video-picker-list"
                   className="divide-border flex max-h-[22rem] flex-col divide-y overflow-y-auto rounded-xl border">
                   {videos.map((asset) => {
                     const on = asset.assetId === chosen

@@ -258,7 +258,7 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(counts).toHaveTextContent('Left: 3,760')
     expect(counts).not.toHaveTextContent('Answered')
     // No end date: it ends when the Takers booked have all watched.
-    expect(within(rows[1]).getByTestId('my-sponsor-until')).toHaveTextContent('Ends when all have watched')
+    expect(within(rows[1]).getByTestId('my-sponsor-until')).toHaveTextContent('Ends when all booked have watched')
     expect(within(rows[1]).getByTestId('my-sponsor-counts')).toHaveTextContent('Left: 788')
     // The last seven days: the day and the Takers who watched, nothing else.
     await userEvent.click(within(rows[0]).getByText('Last 7 days'))
@@ -266,7 +266,7 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Day', 'Watched'])
     expect(within(table).getAllByRole('row')).toHaveLength(4)
     await userEvent.click(within(rows[0]).getByTestId('my-sponsor-pause'))
-    expect(await screen.findByText('Until you resume it, it no longer appears on Takers\' home or among the videos.'))
+    expect(await screen.findByText('Takers won\'t see it on Home or in videos until you resume it.'))
       .toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Pause' }))
     await waitFor(() => expect(api.processCalls('QB_PUBLICATION_PAUSE')).toEqual([{ publicationId: 'vid-1' }]))
