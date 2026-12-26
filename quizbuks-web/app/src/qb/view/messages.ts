@@ -142,6 +142,9 @@ const en = {
   },
   // F-S16: the full-screen key of a video player.
   player: { fullscreen: 'Full screen', exitFullscreen: 'Exit full screen' },
+  // Q127: a video publication (a video alone): its kind's name where a list says it, and its length in words
+  // ("1 分 12 秒", "2 分 05 秒", "58 秒": boards ②v, ㉑b2).
+  video: { kind: 'Video', minutesSeconds: '{{minutes}} min {{seconds}} s', seconds: '{{count}} s' },
   feed: {
     videoTitle: 'Video: {{name}}',
     hasVideo: 'With a video',
@@ -297,6 +300,7 @@ const zh: typeof en = {
   },
   // F-S16: the full-screen key of a video player.
   player: { fullscreen: '全屏', exitFullscreen: '退出全屏' },
+  video: { kind: '视频', minutesSeconds: '{{minutes}} 分 {{seconds}} 秒', seconds: '{{count}} 秒' },
   feed: {
     videoTitle: '视频：{{name}}',
     hasVideo: '有视频',
@@ -446,6 +450,7 @@ const ja: typeof en = {
   },
   // F-S16: the full-screen key of a video player.
   player: { fullscreen: '全画面', exitFullscreen: '全画面を終了' },
+  video: { kind: '動画', minutesSeconds: '{{minutes}}分{{seconds}}秒', seconds: '{{count}}秒' },
   feed: {
     videoTitle: '動画：{{name}}',
     hasVideo: '動画あり',

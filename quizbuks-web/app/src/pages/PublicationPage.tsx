@@ -1,4 +1,5 @@
 import { readPublicationProducts } from '../share/api'
+import { VideoPublication } from './VideoPublication'
 import { quizProducts } from '../qb/products'
 import { countProductClick } from '../share/counting'
 import { ProductCards } from '../qb/view/ProductCards'
@@ -478,6 +479,11 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
         <Button asChild variant="outline" className="self-start"><Link to="/">{t('detail.backHome')}</Link></Button>
       </section>
     )
+  }
+  // Q127: a video publication has no start page: the video mode opens on it.
+  if (p.kind === 'VIDEO') {
+    return <VideoPublication publication={p} at={at} country={country} languages={languages}
+      mainlandChina={region.mainlandChina} />
   }
   const productList = quizProducts(products.data)
   const map = p.treeId ? mapPath(p.treeId) : null

@@ -186,7 +186,7 @@ describe('a video publication in the video mode (⑤v)', () => {
     await expectAccessible(menu)
   })
 
-  it.each([['ja', 'この動画は表示しない'], ['en', 'Not interested in this video']])(
+  it.each([['ja', 'この動画は表示しない'], ['en', 'Not interested in this video']] as const)(
     'says "not interested in this video" in %s', async (language, text) => {
       await changeLanguage(language)
       server()
@@ -317,7 +317,7 @@ describe('watching a video publication (Q127 §1 rule 3; ①v2)', () => {
 
 describe('the empty home in the other languages (①b2)', () => {
   it.each([['ja', 'いまは何もありません', 'あなた向けのクイズと動画がここに表示されます。'],
-    ['en', 'Nothing here right now', 'Quizzes and videos for you will appear here.']])('says so in %s', async (language, title, text) => {
+    ['en', 'Nothing here right now', 'Quizzes and videos for you will appear here.']] as const)('says so in %s', async (language, title, text) => {
     await changeLanguage(language)
     server({ feed: [] })
     render(<App />)

@@ -98,6 +98,17 @@ export function videoLength(seconds: number | null | undefined): string | null {
 }
 
 /**
+ * Q127 (②v, ㉑b2): a video's length in words, "1 分 12 秒", "2 分 05 秒", "58 秒"; null when it is not known.
+ */
+export function videoLengthWords(seconds: number | null | undefined, t: Translate): string | null {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return null
+  const whole = Math.round(seconds)
+  const minutes = Math.floor(whole / 60)
+  return minutes === 0 ? t('video.seconds', { count: whole })
+    : t('video.minutesSeconds', { minutes, seconds: String(whole % 60).padStart(2, '0') })
+}
+
+/**
  * "3d", "5h", "Nov 2": the post's age in the interface's language (`postAge`); also the time of a row of the app's
  * other lists (Q113d-1: answered, notifications), with the full time as its title.
  */

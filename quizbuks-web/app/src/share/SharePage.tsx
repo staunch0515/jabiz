@@ -16,10 +16,15 @@ import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Play } from 'lucide-react'
+import { useState } from 'react'
+import { trustedPlayer } from '../qb/video'
+import { PublishedText, videoLength, videoLengthWords } from '../qb/view/FeedCard'
+import { VideoPlayer } from '../qb/view/VideoPlayer'
+import { VideoPoster } from '../qb/view/VideoPoster'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { InAppBrowserNotice } from '../install'
-import { readSharedPublication, sharePath } from './share'
+import { readSharedPublication, sharePath, type SharedPublication } from './share'
 import { useMainlandChina } from '../qb/region'
 import { FileImage } from '../qb/FileImage'
 
@@ -68,6 +73,7 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         action={{ label: t('share.home'), to: '/login', testId: 'share-sign-in' }} data-testid="share-region-unavailable" />
     )
   }
+  if (p.kind === 'VIDEO') return <SharedVideo publication={p} />
   const survey = p.kind === 'SURVEY'
   return (
     <article className="flex flex-col gap-6" aria-labelledby="share-title" data-testid="share">
@@ -118,6 +124,75 @@ export function SharePage({ publicationId }: { publicationId: string }) {
           <p className="text-muted-foreground text-center text-[13px] leading-normal" data-testid="share-sign-in-hint">
             {hint}</p>
         )}
+      </section>
+    </article>
+  )
+}
+
+/**
+ * Q127 (②v): a video publication's share link before signing in: the title and its line, the sponsor's row, the video
+ * (▶ over its picture, its length at the corner), its length and the day it was published, and one main button that
+ * plays it here. Watching without an account is not recorded; the line under the button says what signing in adds.
+ */
+function SharedVideo({ publication: p }: { publication: SharedPublication }) {
+  const { t } = useTranslation(APP)
+  const { t: tView } = useTranslation(QBVIEW)
+  const [playing, setPlaying] = useState(false)
+  const player = trustedPlayer(p.video ?? null)
+  const vertical = p.videoVertical === true || (p.videoVertical as unknown) === 'true'
+  const length = videoLength(p.videoDurationSec)
+  const words = videoLengthWords(p.videoDurationSec == null ? null : Number(p.videoDurationSec), tView)
+  const box = cn('bg-muted border-qb-outline relative block w-full overflow-hidden rounded-[16px] border',
+    vertical ? 'mx-auto aspect-[9/16] max-w-[287px]' : 'aspect-video')
+  return (
+    <article className="flex flex-col gap-6" aria-labelledby="share-title" data-testid="share" data-kind="VIDEO">
+      <InAppBrowserNotice />
+      <header className="flex flex-col gap-1.5">
+        <h1 id="share-title" className="text-2xl leading-tight font-bold">{p.name}</h1>
+        {p.introLead && <p className="text-muted-foreground text-[15px] leading-normal" data-testid="share-lead">{p.introLead}</p>}
+      </header>
+      {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null}
+        avatar={p.sponsorAvatar ?? null} />}
+      {player && (
+        // The same box before and while it plays: nothing moves when the button is pressed.
+        <div className={box} data-testid="share-video" data-playing={playing || undefined}>
+          {playing
+            ? <VideoPlayer player={player} title={p.name} autoplay className="absolute inset-0 size-full overflow-hidden" />
+            : (
+              <button type="button" className="absolute inset-0 block size-full" onClick={() => setPlaying(true)}
+                aria-label={t('share.watchVideo')} data-testid="share-video-play">
+                <VideoPoster player={player} cover={null} whole={vertical} />
+                <span aria-hidden className="absolute top-1/2 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
+                  <Play className="size-6 fill-current" />
+                </span>
+                {length && (
+                  <span aria-hidden className="absolute bottom-2 left-2 rounded bg-black/75 px-1 text-[13px] leading-5 text-white tabular-nums"
+                    data-testid="share-video-length">{length}</span>
+                )}
+              </button>
+            )}
+        </div>
+      )}
+      <dl className="-mx-4 -mt-2 flex flex-col" data-testid="share-facts">
+        {words && (
+          <div className="border-border flex min-h-12 items-center gap-3 border-b px-4 text-[15px]" data-testid="share-fact-length">
+            <dt className="text-muted-foreground flex-1">{t('share.videoLength')}</dt>
+            <dd className="text-right font-bold">{words}</dd>
+          </div>
+        )}
+        <div className="border-border flex min-h-12 items-center gap-3 border-b px-4 text-[15px]" data-testid="share-fact-published">
+          <dt className="text-muted-foreground flex-1">{t('share.published')}</dt>
+          <dd className="text-right font-bold"><PublishedText startAt={p.startAt} testId="share-published" lead={false} /></dd>
+        </div>
+      </dl>
+      <section className="flex flex-col gap-2" data-testid="share-start">
+        {/* Kept in its place while the video plays (disabled then), so that the page does not move. */}
+        <Button type="button" disabled={!player || playing} onClick={() => setPlaying(true)} data-testid="share-watch"
+          className="bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-bold">
+          {t('share.watchVideo')}
+        </Button>
+        <p className="text-muted-foreground text-center text-[13px] leading-normal" data-testid="share-sign-in-hint">
+          {t('share.signInForMore')}</p>
       </section>
     </article>
   )

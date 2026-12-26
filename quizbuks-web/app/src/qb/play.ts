@@ -599,6 +599,23 @@ export function publicationBlocks(value: unknown): PublicationBlock[] {
   }
 }
 
+/**
+ * Q127: a video publication's page as the card the video mode shows (the same words as the home's post): the mode is
+ * the only place a signed-in taker watches it, from the home, the history, a sponsor's page or a shared link alike.
+ */
+export function videoCardOf(p: PublicationView): FeedCard {
+  return {
+    publicationId: p.publicationId, name: p.name, quizTitle: p.quizTitle, introLead: p.introLead ?? null, cover: p.cover,
+    video: p.video ?? null, watchRequired: false, videoDurationSec: p.videoDurationSec,
+    videoVertical: p.videoVertical === true, quizId: null, videoProviderId: null, videoProviderName: null, exposed: false,
+    kind: 'VIDEO', viewedAt: p.viewedAt ?? null, displayLanguage: p.displayLanguage ?? null, maxReward: 0,
+    rewardMethod: 'PLATFORM', digitalDelivery: null, digitalDescription: null, completions: 0, passes: 0,
+    sponsorName: p.sponsorName, sponsorCompany: p.sponsorCompany, sponsorAvatar: p.sponsorAvatar,
+    sponsorCountry: p.sponsorCountry, startAt: p.startAt, endAt: p.endAt, timeLimitSec: 0, questionCount: 0,
+    pickCount: null, entryFee: 0, fullScore: 0, sponsorHandle: p.sponsorHandle ?? null,
+  }
+}
+
 /** A publication's page; null when the caller cannot see it (not live for them and no attempt of theirs). */
 export async function readPublication(request: PublicationRequest): Promise<PublicationView | null> {
   const { languages, mainlandChina, ...rest } = request
@@ -624,7 +641,8 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     blocks: publicationBlocks(row.blocks),
     kind: publicationKindOf(row.kind),
     viewedAt: textOrNull(row.viewedAt),
-    canView: row.canView === true || row.canView === 'true',
+    // None from a template of before Q127 (which has no video publications).
+    canView: row.canView == null ? undefined : row.canView === true || row.canView === 'true',
     introLead: textOrNull(row.introLead),
     intro: textOrNull(row.intro),
     materials: parseMaterials(row.materials),

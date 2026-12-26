@@ -608,6 +608,7 @@ const en = {
   detail: {
     back: 'All quizzes',
     backHome: 'Back to the quizzes',
+    videoUnavailable: 'This video cannot be watched now',
     notFound: 'Quiz not available',
     notFoundHint: 'This quiz has ended or is not offered where you live.',
     regionUnavailable: 'This content is not available in your region',
@@ -912,6 +913,10 @@ const en = {
   },
   share: {
     sponsor: 'Sponsor',
+    watchVideo: 'Watch the video',
+    signInForMore: 'Sign in to see more quizzes and videos',
+    videoLength: 'Length',
+    published: 'Published',
     notFound: 'This quiz does not exist or has been taken down',
     notFoundHint: 'It may have ended or been paused. Sign in to see the quizzes offered to you.',
     regionUnavailable: 'This content is not available in your region',
@@ -1589,6 +1594,7 @@ const zh: typeof en = {
   detail: {
     back: '全部知识问答',
     backHome: '返回知识问答列表',
+    videoUnavailable: '这个视频现在看不了',
     notFound: '无法参加此知识问答',
     notFoundHint: '此知识问答已结束，或不面向你所在的地区。',
     regionUnavailable: '该内容在你所在的地区不可用',
@@ -1892,6 +1898,10 @@ const zh: typeof en = {
   },
   share: {
     sponsor: '发起方',
+    watchVideo: '看视频',
+    signInForMore: '登录后也能看更多知识问答和视频',
+    videoLength: '时长',
+    published: '发布',
     notFound: '这个知识问答不存在或已撤下',
     notFoundHint: '它可能已结束或暂停。登录后可以看到面向你的知识问答。',
     regionUnavailable: '该内容在你所在的地区不可用',
@@ -2569,6 +2579,7 @@ const ja: typeof en = {
   detail: {
     back: 'すべてのクイズ',
     backHome: 'クイズ一覧へ戻る',
+    videoUnavailable: 'この動画は現在視聴できません',
     notFound: 'このクイズには回答できません',
     notFoundHint: 'このクイズは終了したか、お住まいの地域では提供されていません。',
     regionUnavailable: 'このコンテンツは、いまいる地域ではご利用いただけません',
@@ -2872,6 +2883,10 @@ const ja: typeof en = {
   },
   share: {
     sponsor: '主催者',
+    watchVideo: '動画を見る',
+    signInForMore: 'ログインすると、ほかのクイズや動画も見られます',
+    videoLength: '長さ',
+    published: '公開',
     notFound: 'このクイズは存在しないか、取り下げられました',
     notFoundHint: '終了したか一時停止中の可能性があります。ログインすると、あなたに提供されているクイズが表示されます。',
     regionUnavailable: 'このコンテンツは、いまいる地域ではご利用いただけません',
