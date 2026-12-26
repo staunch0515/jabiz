@@ -581,8 +581,8 @@
         "type" : "numeric"
       },
       "kind" : {
-        "allowedValues" : [ "QUIZ", "SURVEY" ],
-        "dictUrn" : "urn:jabiz:dict:quizbuks:quiz-kind",
+        "allowedValues" : [ "QUIZ", "SURVEY", "VIDEO" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:publication-kind",
         "type" : "code"
       },
       "maxReward" : {
@@ -633,7 +633,7 @@
         "type" : "bool"
       },
       "rewardMethod" : {
-        "allowedValues" : [ "PLATFORM", "SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE", "CHANNEL" ],
+        "allowedValues" : [ "PLATFORM", "SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE", "CHANNEL", "NONE" ],
         "dictUrn" : "urn:jabiz:dict:quizbuks:reward-method",
         "type" : "code"
       },
@@ -993,8 +993,8 @@
         "type" : "temporal"
       },
       "kind" : {
-        "allowedValues" : [ "QUIZ", "SURVEY" ],
-        "dictUrn" : "urn:jabiz:dict:quizbuks:quiz-kind",
+        "allowedValues" : [ "QUIZ", "SURVEY", "VIDEO" ],
+        "dictUrn" : "urn:jabiz:dict:quizbuks:publication-kind",
         "type" : "code"
       },
       "maxReward" : {
@@ -1027,7 +1027,7 @@
         "type" : "text"
       },
       "rewardMethod" : {
-        "allowedValues" : [ "PLATFORM", "SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE", "CHANNEL" ],
+        "allowedValues" : [ "PLATFORM", "SPONSOR_CASH", "OFFLINE_REDEEM", "DIGITAL_PRIZE", "CHANNEL", "NONE" ],
         "dictUrn" : "urn:jabiz:dict:quizbuks:reward-method",
         "type" : "code"
       },

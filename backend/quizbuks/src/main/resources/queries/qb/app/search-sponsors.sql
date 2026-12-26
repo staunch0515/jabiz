@@ -50,6 +50,8 @@ SELECT
      WHERE c.{{QbPublicationCard.publisherId}} = sp.{{QbSponsor.userId}}
        -- S11q: a link-only publication is not counted as open to whoever searches.
        AND c.{{QbPublicationCard.placement}} = 'FEED'
+       -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
+       AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
        AND NOT (CAST(:mainlandChina AS boolean) IS TRUE AND coalesce(c.{{QbPublicationCard.foreignVideo}}, true)
               AND NOT EXISTS (
                   SELECT 1 FROM {{QbRegionException}} rx

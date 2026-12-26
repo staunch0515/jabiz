@@ -82,6 +82,8 @@ LEFT JOIN LATERAL (
       AND pc.{{QbPublicationCard.treeNodeId}} = c.{{QbCertificate.nodeId}}
       -- S11q: never a link-only one (it is reached from its QR code or link only).
       AND pc.{{QbPublicationCard.placement}} = 'FEED'
+      -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
+      AND pc.{{QbPublicationCard.kind}} <> 'VIDEO'
       AND NOT EXISTS (
           SELECT 1 FROM {{QbTreeNode}} tn
           WHERE tn.{{QbTreeNode.treeId}} = pc.{{QbPublicationCard.treeId}}

@@ -291,6 +291,24 @@ public class PublishingConfig {
             .item(PublicationStatus.ENDED, "en", "Ended", "zh", "已结束", "ja", "終了"));
     }
 
+    /** Q127: what a publication is. */
+    @Bean
+    StaticDictionary qbPublicationFormDictionary() {
+        return StaticDictionary.define(PublicationForm.DICTIONARY, d -> d
+            .item(PublicationForm.QUIZ, "en", "Quiz", "zh", "知识问答", "ja", "クイズ")
+            // The Sponsor's name for it (the requester, 2026-12-26); a Taker reads "Video" (the card's kind below).
+            .item(PublicationForm.VIDEO, "en", "Exposure video", "zh", "曝光视频", "ja", "露出動画"));
+    }
+
+    /** Q127: what a card shows: a quiz, a survey or a video. */
+    @Bean
+    StaticDictionary qbPublicationKindDictionary() {
+        return StaticDictionary.define(PublicationForm.KIND_DICTIONARY, d -> d
+            .item(PublicationForm.QUIZ, "en", "Quiz", "zh", "知识问答", "ja", "クイズ")
+            .item("SURVEY", "en", "Survey", "zh", "问卷", "ja", "アンケート")
+            .item(PublicationForm.VIDEO, "en", "Video", "zh", "视频", "ja", "動画"));
+    }
+
     @Bean
     StaticDictionary qbPublicationEndReasonDictionary() {
         return StaticDictionary.define(QbPublications.END_REASON_DICTIONARY, d -> d
@@ -305,7 +323,9 @@ public class PublishingConfig {
                 "ja", "結び付いた知識マップの使用停止")
             .item(PublicationStatus.SHARED_VIDEO, "en", "Its shared video was taken down", "zh", "所用的共享视频已下架",
                 "ja", "使用中の共有動画が公開停止")
-            .item(PublicationStatus.EXPOSURE, "en", "Exposures used up", "zh", "曝光已用完", "ja", "表示回数を使い切り"));
+            .item(PublicationStatus.EXPOSURE, "en", "Exposures used up", "zh", "曝光已用完", "ja", "表示回数を使い切り")
+            .item(PublicationStatus.VIEWS, "en", "The planned viewers have all watched",
+                "zh", "预定的人数看满了", "ja", "予定人数に達しました"));
     }
 
     /** Q22: how a reward reaches the taker. */
@@ -338,7 +358,8 @@ public class PublishingConfig {
             .item(RewardMethod.DIGITAL_PRIZE, "en", "Digital prize (a code or link)", "zh", "电子奖品（兑换码或链接）",
                 "ja", "デジタル賞品（コードまたはリンク）")
             .item(RewardMethod.CHANNEL, "en", "Given by the channel (a shop's discount code)", "zh",
-                "由渠道发放（店铺的折扣码）", "ja", "チャネルが付与（ストアの割引コード）"));
+                "由渠道发放（店铺的折扣码）", "ja", "チャネルが付与（ストアの割引コード）")
+            .item(RewardMethod.NONE, "en", "None (a video)", "zh", "无（视频）", "ja", "なし（動画）"));
     }
 
     @Bean
@@ -505,6 +526,37 @@ public class PublishingConfig {
      * @param maxItems publications one run moves on ({@code quizbuks.publication-tick.max-items}, default
      *                 {@link PublishingLimits#TICK_BATCH})
      */
+    @Bean
+    ProcessDefinition<VideoPublications.SaveInput, VideoPublications.VideoSaveOutput, ProcessContext>
+        qbVideoPublicationSave(MessageCatalog messages) {
+        return VideoPublications.save(messages);
+    }
+
+    @Bean
+    ProcessDefinition<VideoPublications.EndInput, PublicationOutput, ProcessContext> qbPublicationEnd() {
+        return VideoPublications.end();
+    }
+
+    @Bean
+    ProcessDefinition<VideoPublications.EndInput, PublicationOutput, ProcessContext> qbPublicationViewsEnd() {
+        return VideoPublications.viewsEnd();
+    }
+
+    /**
+     * Q127: every minute, each video publication on whose viewers reached the takers planned
+     * ({@code qb.system.video-ends}) is ended by {@code QB_PUBLICATION_VIEWS_END}, each in a transaction of its own.
+     */
+    @Bean
+    JobDefinition<VideoPublications.EndInput> qbVideoEndsJob(
+        ProcessDefinition<VideoPublications.EndInput, PublicationOutput, ProcessContext> qbPublicationViewsEnd,
+        @Value("${quizbuks.video-ends.max-items:" + PublishingLimits.TICK_BATCH + "}") int maxItems) {
+        return JobDefinition.forEach(VideoPublications.ENDS_JOB, "30 * * * * *", ZoneOffset.UTC,
+                JobItems.template(VideoPublications.ENDS_TEMPLATE, scheduledTime -> Map.of(), "publicationId"),
+                qbPublicationViewsEnd, (scheduledTime, row) -> new VideoPublications.EndInput(
+                    UUID.fromString(String.valueOf(row.get("publicationId")))))
+            .maxItems(maxItems);
+    }
+
     @Bean
     JobDefinition<PublicationLifecycle.PublicationRef> qbPublicationTickJob(
         @Value("${quizbuks.publication-tick.max-items:" + PublishingLimits.TICK_BATCH + "}") int maxItems) {

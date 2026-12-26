@@ -207,7 +207,9 @@ public final class PublicationPrepayments {
 
     /** F-M6: the distribution fee of the publication, or none (switched off, the operator has no price). */
     static DistributionQuote distribution(ProcessContext ctx, EntityInstance publication) {
-        if (!distributionPriced(ctx)) {
+        // Q127 (the requester, 2026-12-26): a video publication pays no distribution fee. Its fee is an exposure fee
+        // by the takers who watched, each the amount of the operator's floor (package B freezes and settles it).
+        if (!distributionPriced(ctx) || PublicationForm.video(publication)) {
             return null;
         }
         EntityInstance row = FeeGate.first(ctx, DISTRIBUTION_PRICE);
@@ -295,10 +297,15 @@ public final class PublicationPrepayments {
         // Q119d §9: each criterion a line of its own, a custom item priced as the rule `custom`.
         List<String> used = FeeGate.list(ctx, CRITERIA).stream()
             .map(row -> String.valueOf((Object) row.get("criterionKey"))).toList();
+        // Q127: a video publication starts as it goes on (quoted from now) and, without an end of its own, runs the
+        // longest; with a fee by the day it must say its end (check()).
+        boolean video = PublicationForm.video(publication);
+        java.time.Instant startAt = video ? ctx.opTime() : instant(publication.get("startAt"));
+        java.time.Instant endAt = video ? VideoReadiness.endOf(instant(publication.get("endAt")), ctx.opTime())
+            : instant(publication.get("endAt"));
         AudienceBilling.Quote quote = AudienceBilling.quote(enabled, used,
             AudiencePricingProcesses.rules(FeeGate.list(ctx, RULES)),
-            AudienceBilling.applicable(operator, operator == null ? null : lists.get(operator)),
-            instant(publication.get("startAt")), instant(publication.get("endAt")));
+            AudienceBilling.applicable(operator, operator == null ? null : lists.get(operator)), startAt, endAt);
         List<PrepaymentRules.Item> items = new ArrayList<>();
         if (quote.fee().signum() > 0) {
             BigDecimal rate = params(ctx).find(QbParams.FEE_TAX_RATE, BigDecimal.class).orElse(BigDecimal.ZERO);
@@ -306,7 +313,7 @@ public final class PublicationPrepayments {
             BigDecimal fee = quote.fee().setScale(0, java.math.RoundingMode.CEILING);
             BigDecimal withTax = fee.add(tax == null ? BigDecimal.ZERO : tax);
             items.add(new PrepaymentRules.Item(QbPrepayments.AUDIENCE, withTax, fee, detail(quote, withTax,
-                instant(publication.get("startAt")), instant(publication.get("endAt")))));
+                startAt, endAt)));
         }
         // F-M6: the distribution fee's deposit; nothing is charged from it when the publication goes on (the
         // settlements charge it a month at a time), so its fee before tax is 0.
@@ -371,6 +378,13 @@ public final class PublicationPrepayments {
         com.jabiz.entity.Violation unpriced = distributionProblem(ctx);
         if (unpriced != null) {
             ctx.reject(unpriced);
+            return;
+        }
+        // Q127: a video publication whose audience is charged by the day says when it ends.
+        if (PublicationForm.video(publication) && publication.get("endAt") == null
+            && itemsOf(ctx).stream().anyMatch(item -> QbPrepayments.AUDIENCE.equals(item.purpose()))) {
+            ctx.reject(new com.jabiz.entity.Violation("endAt", PublishingCodes.END_REQUIRED, "A publication whose "
+                + "audience is charged by the day says when it ends", Map.of()));
             return;
         }
         // F-M6 (N5): a cap on the winners whose distribution fee is more than any fee may be is refused here, not when

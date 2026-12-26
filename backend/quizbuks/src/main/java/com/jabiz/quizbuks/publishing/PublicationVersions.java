@@ -150,7 +150,9 @@ public final class PublicationVersions {
             throw new ConcurrentUpdateException(QbPublications.PUBLICATION + " " + publication.id()
                 + " changed its quiz meanwhile");
         }
-        if (!PublicationEditing.current(ctx, publication, input(ctx).baseRevision())) {
+        // Q127: a video publication has no version to switch.
+        if (PublicationForm.refuseVideo(ctx, publication)
+            || !PublicationEditing.current(ctx, publication, input(ctx).baseRevision())) {
             return;
         }
         if (!RUNNING.contains(String.valueOf((Object) publication.get("status")))) {

@@ -420,7 +420,9 @@ public final class PublicationProcesses {
 
     /** The places of a publication an asset may fill. */
     static final List<String> ASSET_TARGETS = List.of(QbAssets.PUBLICATION_COVER, QbAssets.PUBLICATION_REDEEM,
-        QbAssets.PUBLICATION_DIGITAL, QbAssets.PUBLICATION_REFERRAL, QbAssets.PUBLICATION_PRIZE);
+        QbAssets.PUBLICATION_DIGITAL, QbAssets.PUBLICATION_REFERRAL, QbAssets.PUBLICATION_PRIZE,
+        // Q127: a video publication's video (deleted with its draft).
+        QbAssets.PUBLICATION_VIDEO);
 
     private static List<AssetUses.Pick> picks(ProcessContext ctx) {
         PublicationAssets assets = ctx.get(INPUT, SaveInput.class).assets();
@@ -527,7 +529,9 @@ public final class PublicationProcesses {
         if (input.publicationId() != null && publication == null) {
             throw new EntityNotFoundException(QbPublications.PUBLICATION + " " + input.publicationId() + " not found");
         }
-        if (publication != null && (!PublicationEditing.draft(ctx, publication)
+        // Q127: a video publication is saved by its own process (it has none of a quiz's policy).
+        if (publication != null && (PublicationForm.refuseVideo(ctx, publication)
+            || !PublicationEditing.draft(ctx, publication)
             || !PublicationEditing.current(ctx, publication, input.baseRevision()))) {
             return;
         }
@@ -993,9 +997,17 @@ public final class PublicationProcesses {
             .steps(b -> PublicationEditing.loadSponsorMethods(b, firstLaunch))
             .steps(b -> PublicationEditing.loadVersion(b, ctx -> PublicationEditing.publication(ctx).get("versionId"),
                 true))
+            .steps(VideoPublications::loadParams)
             .compute("Check the publication", (metadata, ctx) -> {
                 EntityInstance publication = PublicationEditing.publication(ctx);
                 if (!PublicationEditing.draft(ctx, publication)) {
+                    return;
+                }
+                if (PublicationForm.video(publication)) {
+                    // Q127: a video publication's own list.
+                    ctx.put(OUTPUT, VideoPublications.checked(ctx, messages, uuid(publication.id()),
+                        number(publication.get("revision")), PublicationEditing.instant(publication.get("editedAt")),
+                        publication.attributes()));
                     return;
                 }
                 List<EntityInstance> rows = PublicationEditing.ordered(list(ctx, TIERS));
@@ -1036,6 +1048,7 @@ public final class PublicationProcesses {
                 UUID given = ctx.get(INPUT, CopyInput.class).versionId();
                 return given != null ? given : PublicationEditing.publication(ctx).get("versionId");
             }, true))
+            .steps(VideoPublications::loadParams)
             .compute("Copy the publication", (metadata, ctx) -> copy(ctx, messages)));
     }
 
@@ -1099,6 +1112,14 @@ public final class PublicationProcesses {
         if (input.endAt() != null) {
             values.put("endAt", input.endAt());
         }
+        boolean video = PublicationForm.video(source);
+        if (video) {
+            // Q127: a video publication's own fields; its start is written as it goes on, never copied or given.
+            VideoPublications.copyInto(values, source);
+            if (input.endAt() != null) {
+                values.put("endAt", input.endAt());
+            }
+        }
         putVersion(values, version);
         List<TierPlan> tiers = PublicationEditing.ordered(list(ctx, TIERS)).stream()
             .map(row -> new TierPlan(null, PublicationEditing.tiersOf(List.of(row)).getFirst())).toList();
@@ -1121,7 +1142,8 @@ public final class PublicationProcesses {
             condition.put("publisherId", ctx.request().actorId());
             ctx.changes().insert(com.jabiz.quizbuks.audience.QbAudience.CRITERION, condition);
         });
-        ctx.put(OUTPUT, output(ctx, messages, publicationId, 1, ctx.opTime(), values, tiers, version, tierIds));
+        ctx.put(OUTPUT, video ? VideoPublications.checked(ctx, messages, publicationId, 1, ctx.opTime(), values)
+            : output(ctx, messages, publicationId, 1, ctx.opTime(), values, tiers, version, tierIds));
     }
 
     /**

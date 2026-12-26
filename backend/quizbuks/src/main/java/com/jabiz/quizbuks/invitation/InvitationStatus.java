@@ -16,7 +16,9 @@ public final class InvitationStatus {
     public static final String STARTED = "STARTED";
     public static final String ANSWERED = "ANSWERED";
     public static final String BOUNCED = "BOUNCED";
-    public static final List<String> ALL = List.of(ADDED, QUEUED, SENT, STARTED, ANSWERED, BOUNCED);
+    /** Q127: the invitee watched the invited video publication (it has nothing to answer). */
+    public static final String VIEWED = "VIEWED";
+    public static final List<String> ALL = List.of(ADDED, QUEUED, SENT, STARTED, ANSWERED, BOUNCED, VIEWED);
     /** The statuses before the invitee answered anything: an invitation in one may still be removed. */
     public static final List<String> REMOVABLE = List.of(ADDED, QUEUED, SENT, BOUNCED);
 

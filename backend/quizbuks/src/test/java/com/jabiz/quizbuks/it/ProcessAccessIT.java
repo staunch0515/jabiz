@@ -48,6 +48,8 @@ class ProcessAccessIT extends QbItSupport {
         // F-S5a: the certificates of the nodes a person lit written (events and a job).
         Map.entry("QB_TREE_LIT_CERTIFICATE", ProcessAccess.INTERNAL),
         Map.entry("QB_PUBLICATION_TREE_END", ProcessAccess.SUB_PROCESS_ONLY),
+        // Q127: the minute's job ends a video publication whose planned viewers have all watched.
+        Map.entry("QB_PUBLICATION_VIEWS_END", ProcessAccess.INTERNAL),
         Map.entry("QB_PUBLICATION_APPROVAL_RESULT", ProcessAccess.INTERNAL),
         Map.entry("QB_PUBLICATION_BAN_PAUSE", ProcessAccess.SUB_PROCESS_ONLY),
         Map.entry("QB_PUBLICATION_BENEFIT_PAUSE", ProcessAccess.SUB_PROCESS_ONLY),

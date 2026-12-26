@@ -600,7 +600,10 @@ final class PublicationEditing {
         ctx.changes().update(QbPublications.PUBLICATION, publication.id(), publication.version(), next);
         PublicationNotices.note(ctx, publication, values);
         if (status != null) {
-            schedule(ctx, publication, status.toString());
+            // Q127: a video publication's times are written as it goes on, so the schedule reads what is written now.
+            schedule(ctx, publication, status.toString(),
+                instant(next.containsKey("startAt") ? next.get("startAt") : publication.get("startAt")),
+                instant(next.containsKey("endAt") ? next.get("endAt") : publication.get("endAt")));
             card(ctx, status.toString());
         }
         ApprovalOutputs approval = ApprovalOutputs.of(ctx);
@@ -616,6 +619,12 @@ final class PublicationEditing {
      * at it (none once it ended).
      */
     static void schedule(ProcessContext ctx, EntityInstance publication, String status) {
+        schedule(ctx, publication, status, instant(publication.get("startAt")), instant(publication.get("endAt")));
+    }
+
+    /** As {@link #schedule(ProcessContext, EntityInstance, String)}, with the times the same write gives it. */
+    static void schedule(ProcessContext ctx, EntityInstance publication, String status, Instant startAt,
+        Instant endAt) {
         EntityInstance row = first(ctx, SCHEDULE);
         if (PublicationStatus.DRAFT.equals(status)) {
             if (row != null) {
@@ -623,8 +632,7 @@ final class PublicationEditing {
             }
             return;
         }
-        Instant due = PublicationRules.nextDue(status, instant(publication.get("startAt")),
-            instant(publication.get("endAt")));
+        Instant due = PublicationRules.nextDue(status, startAt, endAt);
         if (row == null) {
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("publicationId", publication.id());
@@ -677,8 +685,16 @@ final class PublicationEditing {
      */
     static Map<String, Object> goingOn(ProcessContext ctx, EntityInstance publication, String requestId) {
         Map<String, Object> values = new LinkedHashMap<>();
-        String status = PublicationRules.resumeTo(instant(publication.get("startAt")),
-            instant(publication.get("endAt")), ctx.opTime());
+        boolean video = PublicationForm.video(publication);
+        // Q127: a video publication starts as it goes on and ends at the end it gave, else after the longest run.
+        Instant startAt = video ? ctx.opTime() : instant(publication.get("startAt"));
+        Instant endAt = video ? VideoReadiness.endOf(instant(publication.get("endAt")), ctx.opTime())
+            : instant(publication.get("endAt"));
+        String status = PublicationRules.resumeTo(startAt, endAt, ctx.opTime());
+        if (video) {
+            values.put("startAt", startAt);
+            values.put("endAt", endAt);
+        }
         values.put("status", status);
         values.put("approvedAt", ctx.opTime());
         values.put("approvalRequestId", requestId);
@@ -687,7 +703,8 @@ final class PublicationEditing {
         ctx.changes().insert(QbPublications.COUNTER, zeros(publication, "completions", "passes", "winners",
             "released", "spent"));
         ctx.changes().insert(QbPublications.START_COUNTER, zeros(publication, "starts", "reservedTotal"));
-        ctx.changes().insert(QbPublications.CARD, cardOf(ctx, publication, status));
+        ctx.changes().insert(QbPublications.CARD, video
+            ? VideoPublications.card(ctx, publication, status, startAt, endAt) : cardOf(ctx, publication, status));
         return values;
     }
 
@@ -1063,6 +1080,14 @@ final class PublicationEditing {
         // when there is one, so earlier hashes stand.
         if (publication.get("sharedVideoId") != null) {
             content.put("sharedVideoId", String.valueOf((Object) publication.get("sharedVideoId")));
+        }
+        // Q127: a video publication is reviewed for its video, its lead and the takers planned (its titles are its
+        // name and translations above); named only on one, so the approvals of the others stand.
+        if (PublicationForm.video(publication)) {
+            content.put("form", PublicationForm.VIDEO);
+            content.put("video", publication.get("video"));
+            content.put("lead", publication.get("lead"));
+            content.put("viewsPlanned", String.valueOf((Object) publication.get("viewsPlanned")));
         }
         return ApprovalCase.of(publication.id(), facts, content).reference(publication.get("name"));
     }

@@ -668,6 +668,8 @@ class SetupIT extends QbItSupport {
             QbParams.AI_CONSULT_RETENTION_DAYS, "365"));
         // B11: the business site's visitors' answers a day, all of them (controlled: the platform pays for them).
         expected.put(QbParams.AI_CONSULT_VISITOR_DAILY, "200");
+        // Q127: the most planned viewers of a video publication (controlled) and the takers' daily cap (none).
+        expected.putAll(Map.of(QbParams.VIDEO_VIEWS_MAX, "1000000", QbParams.VIDEO_VIEW_DAILY_CAP, "0"));
         assertThat(values).containsExactlyInAnyOrderEntriesOf(expected);
     }
 
