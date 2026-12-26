@@ -43,7 +43,7 @@ const en = {
     new: {
       title: 'You have not answered here yet',
       text: 'Answer {{company}}\'s quizzes and your scores, Kudos, prizes and achievements with them are kept here.',
-      action: 'See its quizzes',
+      action: 'See its posts',
     },
     publications: {
       filters: 'Filter',
@@ -61,11 +61,11 @@ const en = {
       passed: ' · you passed',
       viewed: 'Watched',
       noneVideo: 'No videos here yet',
-      none: 'No quiz here yet',
-      noneLive: 'No quiz is going right now',
+      none: 'No post here yet',
+      noneLive: 'No post is going right now',
       noneNew: 'You have answered every quiz that is going',
-      noneEnded: 'No quiz has ended yet',
-      more: 'Scroll down for earlier quizzes',
+      noneEnded: 'No post has ended yet',
+      more: 'Scroll down for earlier posts',
     },
     contrib: {
       since: 'Joined {{brand}} in {{date}} · {{count}} publications',
@@ -358,7 +358,7 @@ const ja: typeof en = {
     new: {
       title: 'まだここで回答していません',
       text: '{{company}}のクイズに答えると、ここでの成績・クドス・賞品・実績がここに記録されます。',
-      action: '公開中のクイズを見る',
+      action: '公開を見る',
     },
     publications: {
       filters: '絞り込み',
