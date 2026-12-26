@@ -230,6 +230,10 @@ test('a first launch from the sample: a Taker answers, the lead accepts the invi
     await boardShot(desk, 'sponsor sign-in offers the join (zh)', 'sponsor-join-zh.png')
     await join.getByRole('button', { name: '加入并登录', exact: true }).click()
     await expect(desk).not.toHaveURL(/\/sponsor\/login/)
+    // The first launch published the legal texts, so a lead who has accepted none lands on the consent prompt
+    // (D-Q7-5); the shell is drawn only for the instant before the consents load, too short to assert on.
+    await expect(desk.getByTestId('consent-gate')).toBeVisible()
+    await desk.getByTestId('consent-accept').click()
     await expect(desk.getByTestId('shell-header')).toBeVisible()
   } finally {
     await lead.close()
