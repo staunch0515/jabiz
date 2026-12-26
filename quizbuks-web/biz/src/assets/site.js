@@ -29,17 +29,14 @@ export const REGION_TIMEOUT_MS = 1500
  */
 export const REGION_GIVE_UP_MS = 10000
 
-/** Where Chinese is the first language: mainland China, Hong Kong, Macao and Taiwan (the requester, 2026-12-26). */
-const CHINESE_REGIONS = ['CN', 'HK', 'MO', 'TW']
-
 /**
- * The first language for the country of the visitor's address (`GET /api/client/region`, platform D74): China (with
- * Hong Kong, Macao and Taiwan) zh, Japan ja, anywhere else and an unknown country en (as the platform's first guess,
- * D99 item 1).
+ * The first language for the country of the visitor's address (`GET /api/client/region`, platform D74): China zh,
+ * Japan ja, anywhere else and an unknown country en (as the platform's first guess, D99 item 1). Hong Kong, Macao and
+ * Taiwan are their own countries in the answer and read English first (the requester, 2026-12-26).
  */
 export function languageOfRegion(region) {
   const country = region && region.known && region.country ? String(region.country).toUpperCase() : ''
-  if (CHINESE_REGIONS.includes(country)) return 'zh'
+  if (country === 'CN') return 'zh'
   if (country === 'JP') return 'ja'
   return 'en'
 }
