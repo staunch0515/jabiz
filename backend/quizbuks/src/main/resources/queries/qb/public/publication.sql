@@ -38,6 +38,9 @@ results:
   digitalDescription: { from: QbPublicationCard.digitalDescription }
   watchRequired:  { from: QbPublicationCard.watchRequired }
   videoDurationSec: { from: QbPublicationCard.videoDurationSec }
+  introLead:      { from: QbPublicationCard.introLead }
+  video:          { from: QbPublicationCard.video }
+  videoVertical:  { from: QbPublicationCard.videoVertical }
   sponsorCompany: { from: QbSponsor.company }
   sponsorHandle:  { from: QbSponsorPage.handle }
   sponsorAvatar:  { from: QbSponsor.avatar }
@@ -82,6 +85,14 @@ SELECT
     -- Q75: the video must be watched before answering (shown before signing in), and how long it is.
     c.{{QbPublicationCard.watchRequired}} AS watchRequired,
     c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec,
+    -- Q127 (board ②v): a video publication's share page plays it before signing in (watching there is not counted):
+    -- its one line, its video and whether it is vertical. Only of a video publication: a quiz's video and introduction
+    -- stay what its start page shows after signing in.
+    CASE WHEN c.{{QbPublicationCard.kind}} = 'VIDEO'
+         THEN qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'introLead', CAST(:__language AS text),
+                  CAST(c.{{QbPublicationCard.introLead}} AS text)) END AS introLead,
+    CASE WHEN c.{{QbPublicationCard.kind}} = 'VIDEO' THEN c.{{QbPublicationCard.video}} END AS video,
+    CASE WHEN c.{{QbPublicationCard.kind}} = 'VIDEO' THEN c.{{QbPublicationCard.videoVertical}} END AS videoVertical,
     CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
          ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
              sp.{{QbSponsor.company}}) END AS sponsorCompany,
