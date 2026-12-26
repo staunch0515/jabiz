@@ -440,7 +440,9 @@ function TopUpDialog({ publicationId, figures, onClose }: { publicationId: strin
             <span className="text-[0.9375rem]">{t('videoPub.views.people')}</span>
           </div>
           <dl className="flex flex-col rounded-xl border px-[18px] py-2" data-testid="video-top-up-quote">
-            <div className="flex items-center justify-between gap-4 py-2">
+            {/* Room for two lines: the sentence wraps once the number and the amount are in it (as wide a box in every
+                language), and the dialog must not grow as one types. */}
+            <div className="flex min-h-[3.8125rem] items-center justify-between gap-4 py-2">
               <dt className="text-[0.9375rem]">
                 {t(figures.atFloor ? 'videoPub.topUp.distributionFloor' : 'videoPub.topUp.distribution',
                   { count: additional === null ? '—' : n(additional), unit })}</dt>

@@ -190,7 +190,9 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
         await settled(page)
       }, { changing: ['[data-testid=video-fees]', '[data-testid=video-funds]', '[data-testid=video-reach]',
         '[data-testid=video-views]', '[data-testid=editor-outline]', '[data-testid=editor-section-check]',
-        '[data-testid=publication-saved-at]', '[data-testid=video-preview-aside]'] })
+        '[data-testid=publication-saved-at]', '[data-testid=video-preview-aside]'],
+      // The test system's badge is the platform's, drawn over the page's corner: not a part of this page.
+      ignore: ['[data-testid=environment-badge]'] })
       await expect(page.getByTestId('video-funds-topup')).toBeVisible()
       await expect(page.getByTestId('publication-check-submit')).toBeDisabled()
       await boardShot(page, 'V2b 账户不够 (zh)', 'V2b-zh-1440.png', { fullPage: true })
@@ -334,8 +336,15 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
         boxes[language] = await figureBoxes(p)
         // 「追加人数」 in this language: its rows as wide and as high.
         await p.getByTestId('video-top-up').click()
-        await p.getByTestId('video-top-up-additional').fill('10')
-        await expect(p.getByTestId('video-top-up-total')).toHaveText(/220/, { timeout: 30_000 })
+        await expect(p.getByTestId('video-top-up-dialog')).toBeVisible()
+        await settled(p)
+        await expectSamePage(p, `video top-up (${language}): a number typed and priced`, async () => {
+          await p.getByTestId('video-top-up-additional').fill('10')
+          await expect(p.getByTestId('video-top-up-total')).toHaveText(/220/, { timeout: 30_000 })
+          await settled(p)
+        }, { root: '[data-testid=video-top-up-dialog]', changing: ['[data-testid=video-top-up-quote]',
+          '[data-testid=video-top-up-account]', '[data-testid=video-top-up-confirm]',
+          '[data-testid=video-top-up-additional]'] })
         problems.push(...await fitProblems(p, `V4b ${language}`))
         await p.keyboard.press('Escape')
       }
