@@ -127,6 +127,28 @@ export function TimeLeftText({ endAt, at }: { endAt: string | null | undefined; 
   )
 }
 
+/**
+ * Q127 (①v): a video publication says the day it was published where a quiz says how long it is open: "12月20日", in
+ * the reader's own time zone (the year too once it is another year's).
+ */
+export function PublishedText({ startAt, at, testId = 'feed-card-date', lead = true }: { startAt: string
+  at?: string
+  testId?: string
+  /** The "· " before it (after the sponsor's name on a card). */
+  lead?: boolean }) {
+  const { i18n } = useTranslation(QBVIEW)
+  const day = new Date(startAt)
+  if (!startAt || Number.isNaN(day.getTime())) return null
+  const now = at ? new Date(at) : new Date()
+  const text = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric',
+    ...(day.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }).format(day)
+  return (
+    <span className="shrink-0">
+      {lead && <span aria-hidden>· </span>}<time dateTime={startAt} data-testid={testId}>{text}</time>
+    </span>
+  )
+}
+
 /** The board's mark of what passing lights (①; ⑫'s row too): a burst of eight rays. */
 export function GainMark() {
   return (
@@ -179,6 +201,8 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   const { t } = useTranslation(QBVIEW)
   const sponsor = card.sponsorCompany ?? card.sponsorName
   const MethodIcon = REWARD_METHOD_ICONS[card.rewardMethod]
+  // Q127 (①v): a video alone has a title, a line, its video and the share key: no reward, no count, nothing lit.
+  const videoOnly = card.kind === 'VIDEO'
   // F-S15: a video file that failed to play: the cover, and a link to the file.
   const failed = useVideoFailed(card.video)
   // 2026-11-28 (the requester): a post with a video shows no cover of the sponsor's (swapped for the video as it
@@ -237,10 +261,13 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
   // The text is a target of its own (§9.3): 2 px above and below make even one line 24 px tall (WCAG 2.5.8), and the
   // margin under it gives the 2 px back.
   const textClass = 'mt-0.5 -mb-0.5 block py-0.5 text-[15px] leading-[21px] break-words'
-  const { reward, after } = rewardParts(card, t)
-  const gains = gainsOf(card, t)
+  const { reward, after } = videoOnly ? { reward: '', after: [] } : rewardParts(card, t)
+  const gains = videoOnly ? [] : gainsOf(card, t)
+  // ①v: a video has no start page; its words open the video mode on it, as its picture does.
+  const textHref = videoOnly && videoHref && plays ? videoHref : href
   return (
     <li className="border-border flex gap-2 border-b px-4 pt-3" data-testid="feed-card" data-publication={card.publicationId}
+      data-kind={card.kind}
       data-video={plays || undefined} data-playing={(plays && playing) || undefined}>
       {sponsorPage
         ? <Link to={sponsorPage} className="h-fit shrink-0 rounded-full" data-testid="feed-card-avatar"
@@ -257,11 +284,11 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
             ? <Link to={sponsorPage} data-testid="feed-card-sponsor"
               className="text-foreground -mt-1 min-w-0 truncate pt-1 font-bold underline-offset-2 hover:underline">{sponsor}</Link>
             : <span className="text-foreground min-w-0 truncate font-bold" data-testid="feed-card-sponsor">{sponsor}</span>)}
-          <TimeLeftText endAt={card.endAt} at={at} />
+          {videoOnly ? <PublishedText startAt={card.startAt} at={at} /> : <TimeLeftText endAt={card.endAt} at={at} />}
         </div>
         {menu && <div className="absolute -top-0.5 -right-2" data-testid="feed-card-menu">{menu}</div>}
-        {href
-          ? <Link to={href} data-testid="feed-card-link" onNavigate={onOpen}
+        {textHref
+          ? <Link to={textHref} data-testid="feed-card-link" onNavigate={onOpen}
             className={cn(textClass, 'focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-[3px]')}>{text}</Link>
           : <span className={textClass}>{text}</span>}
         {plays && playing
@@ -289,7 +316,7 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
             : picture}
         {/* ①: one row 44 px high; the reward is cut short when long, the counts never. */}
         <div className="flex h-11 min-w-0 items-center gap-1.5 text-[14px] leading-5" data-testid="feed-card-facts">
-          {(draftNote || reward) && <span className="text-qb-reward-foreground flex min-w-0 items-center gap-1.5" data-testid="feed-card-reward"
+          {!videoOnly && (draftNote || reward) && <span className="text-qb-reward-foreground flex min-w-0 items-center gap-1.5" data-testid="feed-card-reward"
             data-entry-fee={card.entryFee || undefined}>
             <span className="contents" data-testid="feed-card-method" data-method={card.rewardMethod}>
               <MethodIcon aria-hidden className="size-[18px] shrink-0" />
@@ -307,17 +334,17 @@ export function FeedCardView({ card, href, videoHref, playing = false, badge, vi
           </span>}
           {/* ①e: no reward and nothing lit says so, in grey, in the reward's place; with something lit the row begins
               with who passed. */}
-          {!draftNote && !reward && gains.length === 0 && (
+          {!videoOnly && !draftNote && !reward && gains.length === 0 && (
             <span className="text-muted-foreground shrink-0" data-testid="feed-card-no-reward">{t('feed.noReward')}</span>
           )}
           {/* Board ①, ⑦c (v290): nobody has passed yet is a small green tag 「新」, never 👥0. */}
-          {!draftNote && card.passes === 0 && (
+          {!videoOnly && !draftNote && card.passes === 0 && (
             <span className={cn('bg-primary/10 text-primary flex h-5 shrink-0 items-center rounded-full px-[7px] text-[12px] font-bold',
               reward && 'ml-1.5')} data-testid="feed-card-new" role="img" aria-label={t('feed.newQuiz')}>
               <span aria-hidden>{t('feed.newTag')}</span>
             </span>
           )}
-          {!draftNote && card.passes > 0 && (
+          {!videoOnly && !draftNote && card.passes > 0 && (
             <span className={cn('text-muted-foreground flex shrink-0 items-center gap-0.5', reward && 'ml-1.5')}
               data-testid="feed-card-passed"
               role="img" aria-label={t('passed', { count: card.passes })}>
