@@ -44,6 +44,9 @@ export function kindOf(value: unknown): QuizKind {
 export type PublicationKind = QuizKind | 'VIDEO'
 
 /** The kind a card or a publication's template gave (Q127 §2); a scored quiz unless it says otherwise. */
+/** Q127: the feed's filter that keeps what is answered (a video is watched, not answered). */
+export const ANSWERED_KINDS: Filter = { field: 'kind', op: 'in', values: ['QUIZ', 'SURVEY'] }
+
 export function publicationKindOf(value: unknown): PublicationKind {
   return value === 'VIDEO' ? 'VIDEO' : kindOf(value)
 }

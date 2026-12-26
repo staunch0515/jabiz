@@ -74,7 +74,9 @@ function server(options: Server) {
           total: page.total })
       }
       case '/api/queries/qb.app.sponsor-past-publications': {
-        const all = options.past ?? []
+        // ㉑b2: the chip 「视频」 asks for the ended videos alone, by the list's filter.
+        const kinds = ((body?.filters ?? []) as { field: string; values: string[] }[]).find((f) => f.field === 'kind')?.values
+        const all = (options.past ?? []).filter((row) => !kinds || kinds.includes(String(row.kind)))
         return json(200, { items: all, offset: 0, limit: 20, total: all.length })
       }
       case '/api/queries/qb.app.sponsor-reply-time':
@@ -281,7 +283,7 @@ describe('board ㉑b 发布', () => {
     server({ feed: () => ({ items: LIVE, total: LIVE.length }), past: PAST })
     render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="all" />))
     const chips = await screen.findAllByRole('tab')
-    expect(chips.map((chip) => chip.textContent)).toEqual(['全部 4', '进行中 3', '没答过 2', '已结束 1'])
+    expect(chips.map((chip) => chip.textContent)).toEqual(['全部 4', '进行中 3', '视频', '没答过 2', '已结束 1'])
     expect(chips[0]).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByTestId('site-publication-month').map((month) => month.textContent)).toEqual(['12月', '11月'])
     const rows = screen.getAllByTestId('site-publication')
@@ -304,7 +306,7 @@ describe('board ㉑b 发布', () => {
     render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="ended" />))
     expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^还没有已结束的发布$/)
     // ⑦c rule 3, ㉑b: a chip at 0 shows no number.
-    expect((await screen.findAllByRole('tab')).map((chip) => chip.textContent)).toEqual(['全部 3', '进行中 3', '没答过 2', '已结束'])
+    expect((await screen.findAllByRole('tab')).map((chip) => chip.textContent)).toEqual(['全部 3', '进行中 3', '视频', '没答过 2', '已结束'])
   })
 
   it('says by its filter why a list is empty, and draws no 0 on the chips (⑦c rule 3, ㉑b)', async () => {
@@ -312,29 +314,105 @@ describe('board ㉑b 发布', () => {
     server({ feed: () => ({ items: answered, total: answered.length }), past: PAST })
     const { unmount } = render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="new" />))
     expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^进行中的你都答过了$/)
-    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部 4', '进行中 3', '没答过', '已结束 1'])
+    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部 4', '进行中 3', '视频', '没答过', '已结束 1'])
     unmount()
     server({ feed: () => ({ items: [], total: 0 }), past: PAST })
     render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="live" />))
     expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^现在没有进行中的发布$/)
-    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部 1', '进行中', '没答过', '已结束 1'])
+    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部 1', '进行中', '视频', '没答过', '已结束 1'])
   })
 
   it('words the empty list by its filter in every language', () => {
-    const counts = { all: 2, live: 1, new: 0, ended: 1 }
+    const counts = { all: 2, live: 1, video: 0, new: 0, ended: 1 }
     const say = (key: string) => key
-    expect(emptyTitle('all', { all: 0, live: 0, new: 0, ended: 0 }, say)).toBe('site.publications.none')
+    expect(emptyTitle('all', { all: 0, live: 0, video: 0, new: 0, ended: 0 }, say)).toBe('site.publications.none')
     expect(emptyTitle('new', counts, say)).toBe('site.publications.noneNew')
     expect(emptyTitle('new', { ...counts, live: 0 }, say)).toBe('site.publications.noneLive')
     expect(emptyTitle('live', { ...counts, live: 0 }, say)).toBe('site.publications.noneLive')
     expect(emptyTitle('ended', { ...counts, ended: 0 }, say)).toBe('site.publications.noneEnded')
+    expect(emptyTitle('video', counts, say)).toBe('site.publications.noneVideo')
+  })
+
+  describe('with video publications (Q127, board ㉑b2)', () => {
+    const VIDEOS = [
+      card('v1', '春茶采摘的一天', { kind: 'VIDEO', rewardMethod: 'NONE', maxReward: 0, videoDurationSec: 72,
+        startAt: local(12, 1, 10), viewedAt: local(12, 2, 9), video: 'https://www.youtube.com/embed/abc' }),
+      card('v2', '古树茶园的雾', { kind: 'VIDEO', rewardMethod: 'NONE', maxReward: 0, videoDurationSec: 125,
+        startAt: local(11, 30), video: 'https://www.youtube.com/embed/def' }),
+    ]
+    const ENDED = [
+      { publicationId: 'ev1', name: '秋茶开采', kind: 'VIDEO', endAt: local(11, 30, 12), maxReward: 0,
+        rewardMethod: 'NONE', videoDurationSec: 58, viewedAt: local(11, 20), myPassed: false, answered: false },
+      { publicationId: 'ev2', name: '茶山的秋天', kind: 'VIDEO', endAt: local(11, 30), maxReward: 0,
+        rewardMethod: 'NONE', videoDurationSec: 100, viewedAt: null, myPassed: false, answered: false },
+      ...PAST,
+    ]
+    const feed = () => ({ items: [...LIVE, ...VIDEOS], total: LIVE.length + VIDEOS.length })
+
+    it('lists a video among the quizzes on one grey line: its kind, its length, watched or the day it ended', async () => {
+      server({ feed, past: ENDED })
+      render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="all" />))
+      const chips = await screen.findAllByRole('tab')
+      // 没答过 counts quizzes alone: a video is not answered.
+      expect(chips.map((chip) => chip.textContent)).toEqual(['全部 8', '进行中 5', '视频 4', '没答过 2', '已结束 3'])
+      const videos = screen.getAllByTestId('site-publication').filter((row) => row.dataset.kind === 'VIDEO')
+      expect(videos.map((row) => row.getAttribute('href'))).toEqual(['/p/v1', '/p/v2', '/p/ev1', '/p/ev2'])
+      expect(videos.map((row) => within(row).getByTestId('site-publication-video').textContent)).toEqual([
+        '视频 · 1 分 12 秒 · 看过', '视频 · 2 分 05 秒', '视频 · 58 秒 · 看过', '视频 · 1 分 40 秒 · 11月30日结束'])
+      for (const row of videos) {
+        // ▶ on the thumbnail; no reward, no gains, no "进行中" of a quiz.
+        expect(within(row).getByTestId('site-publication-play')).toBeInTheDocument()
+        expect(within(row).queryByTestId('site-publication-state')).toBeNull()
+        expect(within(row).queryByTestId('site-publication-gains')).toBeNull()
+        expect(row).not.toHaveTextContent(/学分|你合格/)
+      }
+      await expectAccessible()
+    })
+
+    it('keeps the videos alone under 视频, going and ended, and counts the ended ones by the template', async () => {
+      const asked = server({ feed, past: ENDED })
+      render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="video" />))
+      const rows = await screen.findAllByTestId('site-publication')
+      expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/p/v1', '/p/v2', '/p/ev1', '/p/ev2'])
+      expect(screen.getByTestId('site-filter-video')).toHaveAttribute('aria-selected', 'true')
+      const filtered = asked.filter((q) => q.path === '/api/queries/qb.app.sponsor-past-publications'
+        && Array.isArray(q.body?.filters))
+      expect(filtered[0].body?.filters).toEqual([{ field: 'kind', op: 'in', values: ['VIDEO'] }])
+    })
+
+    it('leaves the videos out of 没答过 and says when there is no video', async () => {
+      server({ feed: () => ({ items: LIVE, total: LIVE.length }), past: PAST })
+      const { unmount } = render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="video" />))
+      expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent(/^这里还没有视频$/)
+      unmount()
+      vi.restoreAllMocks()
+      server({ feed, past: [] })
+      render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="new" />))
+      const rows = await screen.findAllByTestId('site-publication')
+      expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/p/p2', '/p/p3'])
+    })
+
+    it.each([
+      ['ja', '動画 4', '動画 · 1分12秒 · 視聴済み'],
+      ['en', 'Video 4', 'Video · 1 min 12 s · Watched'],
+    ] as const)('says them in %s', async (language, chip, line) => {
+      await i18n.changeLanguage(language)
+      try {
+        server({ feed, past: ENDED })
+        render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="video" />))
+        expect(await screen.findByTestId('site-filter-video')).toHaveTextContent(chip)
+        expect(screen.getAllByTestId('site-publication-video')[0]).toHaveTextContent(line)
+      } finally {
+        await i18n.changeLanguage('zh')
+      }
+    })
   })
 
   it('asks the feed for this Sponsor only, answered ones included', async () => {
     const asked = server({ feed: () => ({ items: [], total: 0 }), past: [] })
     render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="all" />))
     expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent('这里还没有发布')
-    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部', '进行中', '没答过', '已结束'])
+    expect(screen.getAllByRole('tab').map((chip) => chip.textContent)).toEqual(['全部', '进行中', '视频', '没答过', '已结束'])
     const feed = asked.find((q) => q.path === '/api/queries/qb.app.feed')
     expect(feed?.body?.params).toMatchObject({ sponsor: HANDLE, includeAnswered: true, at: AT, country: 'JP' })
     const past = asked.find((q) => q.path === '/api/queries/qb.app.sponsor-past-publications')

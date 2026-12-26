@@ -7,7 +7,7 @@ import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import type { FeedCard, SponsorHit } from '../qb/play'
 import { Link } from '../qb/router'
-import { GainMark, paysSomething, TimeLeftText } from '../qb/view/FeedCard'
+import { GainMark, paysSomething, PublishedText, TimeLeftText } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
@@ -80,7 +80,9 @@ export function SearchResultRow({ card, at }: { card: FeedCard; at: string }) {
             <span className="text-muted-foreground flex min-w-0 gap-1 text-[13px] leading-4 whitespace-nowrap"
               data-testid="search-row-sponsor">
               <span className="min-w-0 truncate">{sponsor}</span>
-              <span className="contents" data-testid="search-row-left"><TimeLeftText endAt={card.endAt} at={at} /></span>
+              {/* Q127: a video says the day it was published, as its post on the home does (①v). */}
+              {card.kind === 'VIDEO' ? <PublishedText startAt={card.startAt} at={at} testId="search-row-date" />
+                : <span className="contents" data-testid="search-row-left"><TimeLeftText endAt={card.endAt} at={at} /></span>}
             </span>
           )}
           <span className="text-qb-reward-foreground truncate text-[13px] leading-4 font-semibold"

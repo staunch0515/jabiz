@@ -1,6 +1,6 @@
 import { runQuery } from '@jabiz/client'
 import type { I18nText } from '../../qb/legal'
-import { i18nTextOf, type RewardMethod, type QuizKind } from '../../qb/play'
+import { i18nTextOf, publicationKindOf, type PublicationKind, type RewardMethod } from '../../qb/play'
 
 /*
  * What a taker's view of one Sponsor's site reads (T4, boards ㉑ ㉑b), by the page's handle; the Sponsor's id never
@@ -85,7 +85,10 @@ export interface PastPublication {
   publicationId: string
   name: string
   cover: string | null
-  kind: QuizKind
+  /** Q127: a video publication has no reward and no attempt: its length, and when the caller watched it (null: not). */
+  kind: PublicationKind
+  videoDurationSec: number | null
+  viewedAt: string | null
   endAt: string
   maxReward: unknown
   rewardMethod: RewardMethod
@@ -98,14 +101,18 @@ export interface PastPublication {
 }
 
 export async function readPastPublications(handle: string, at: string, language: string, offset: number,
-  limit: number): Promise<{ items: PastPublication[]; total: number }> {
+  limit: number, kind?: PublicationKind): Promise<{ items: PastPublication[]; total: number }> {
   const page = await runQuery<Record<string, unknown>>(SITE_TEMPLATE.past, { params: { handle, at,
-    language: language.slice(0, 2) }, offset, limit, count: true })
+    language: language.slice(0, 2) }, offset, limit, count: true,
+  // ㉑b2: the chip 「视频」 lists and counts the ended videos alone.
+  ...(kind ? { filters: [{ field: 'kind', op: 'in' as const, values: [kind] }] } : {}) })
   const items = page.items.map((row) => ({
     publicationId: String(row.publicationId),
     name: String(row.name ?? ''),
     cover: str(row.cover),
-    kind: String(row.kind ?? 'QUIZ') as QuizKind,
+    kind: publicationKindOf(row.kind),
+    videoDurationSec: row.videoDurationSec == null ? null : num(row.videoDurationSec),
+    viewedAt: str(row.viewedAt),
     endAt: String(row.endAt ?? ''),
     maxReward: row.maxReward,
     rewardMethod: String(row.rewardMethod ?? 'PLATFORM') as RewardMethod,

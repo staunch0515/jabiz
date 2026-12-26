@@ -14,7 +14,7 @@ import { accountPath } from '../../pages/accountPaths'
 import { shownLanguages } from '../../qb/api'
 import { CUSTOM_QUERIES, hasAnswer, questionsPath, readAskingSponsor } from '../../qb/customItems'
 import { formatKudos } from '../../qb/kudos'
-import { readFeed } from '../../qb/play'
+import { ANSWERED_KINDS, readFeed } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
 import { prizeNamed } from '../../qb/view/prize'
@@ -295,7 +295,8 @@ function LiveNew({ handle, country, at }: { handle: string; country: string | nu
   const count = useQuery({ queryKey: [...SITE_QUERIES.liveNew(handle), at, country, languages, region.mainlandChina],
     queryFn: async () => {
       const page = await readFeed({ at, country, languages, mainlandChina: region.mainlandChina, sponsor: handle,
-        limit: 1, count: true })
+        // Q127: a video is not answered, and ㉑b's 没答过 leaves it out too.
+        filters: [ANSWERED_KINDS], limit: 1, count: true })
       return page.total ?? page.items.length
     }, enabled: !region.pending, retry: false })
   if (!count.data) return null

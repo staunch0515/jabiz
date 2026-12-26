@@ -8,7 +8,7 @@ import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
 import { formatKudos } from '../../qb/kudos'
 import { paysSomething } from '../../qb/view/FeedCard'
-import { readFeed, type FeedCard } from '../../qb/play'
+import { ANSWERED_KINDS, readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link } from '../../qb/router'
 import { LazyImage } from '../../qb/view/LazyImage'
@@ -41,7 +41,8 @@ export function SponsorMore({ publicationId, sponsor, handle, country, now }: {
   const feed = useQuery({
     queryKey: ['qb', 'result-more', publicationId, at, country, languages, region.mainlandChina],
     queryFn: () => readFeed({ at, country, languages, mainlandChina: region.mainlandChina, sameSponsorAs: publicationId,
-      endingFirst: true, offset: 0, limit: MORE_ROWS, count: true }),
+      // Q127: what to answer next; the Sponsor's videos are on their page.
+      filters: [ANSWERED_KINDS], endingFirst: true, offset: 0, limit: MORE_ROWS, count: true }),
     retry: false,
   })
   if (feed.isPending) {
