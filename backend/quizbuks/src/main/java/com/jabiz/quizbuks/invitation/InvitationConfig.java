@@ -127,7 +127,8 @@ public class InvitationConfig {
             .item(InvitationStatus.SENT, "en", "Sent", "zh", "已发送", "ja", "送信済み")
             .item(InvitationStatus.STARTED, "en", "Started", "zh", "已开始答题", "ja", "回答開始")
             .item(InvitationStatus.ANSWERED, "en", "Answered", "zh", "已答题", "ja", "回答済み")
-            .item(InvitationStatus.BOUNCED, "en", "Bounced", "zh", "邮件退回", "ja", "メール不達"));
+            .item(InvitationStatus.BOUNCED, "en", "Bounced", "zh", "邮件退回", "ja", "メール不達")
+            .item(InvitationStatus.VIEWED, "en", "Watched", "zh", "看过", "ja", "視聴済み"));
     }
 
     @Bean

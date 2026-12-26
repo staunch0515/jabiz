@@ -91,6 +91,7 @@
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/block/CLAUDE.md` | 屏蔽 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/exposure/CLAUDE.md` | 推送与曝光的计数 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/videouse/CLAUDE.md` | 共享视频的使用台账 |
+| `backend/quizbuks/src/main/java/com/jabiz/quizbuks/videoview/CLAUDE.md` | 视频发布；看过的记录 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/help/CLAUDE.md` | AI 问题解答 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/invitation/CLAUDE.md` | 指定邮箱回答的发布 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/audience/CLAUDE.md` | 客户匹配 |

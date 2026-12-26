@@ -149,6 +149,14 @@ public final class AssetUses {
         ctx.put(STORED, List.copyOf(kept));
     }
 
+    /**
+     * An asset picked, as {@link #load} read it: the caller's own (404 otherwise, without saying whether it exists).
+     * For a process that copies the asset's content itself (Q127: a video publication's video).
+     */
+    public static EntityInstance picked(ProcessContext ctx, UUID assetId) {
+        return asset(ctx, assetId);
+    }
+
     private static EntityInstance asset(ProcessContext ctx, UUID assetId) {
         return AssetProcesses.list(ctx, PICKED).stream()
             .filter(row -> String.valueOf(row.id()).equals(assetId.toString())).findFirst()

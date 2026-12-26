@@ -92,7 +92,8 @@ public final class PublicationSharedVideos {
     static void set(ProcessContext ctx) {
         SharedVideoInput input = ctx.get(INPUT, SharedVideoInput.class);
         EntityInstance publication = ctx.get(PUBLICATION, EntityInstance.class);
-        if (!PublicationEditing.draft(ctx, publication)
+        // Q127: a video publication shows its own video.
+        if (PublicationForm.refuseVideo(ctx, publication) || !PublicationEditing.draft(ctx, publication)
             || !PublicationEditing.current(ctx, publication, input.baseRevision())) {
             return;
         }
