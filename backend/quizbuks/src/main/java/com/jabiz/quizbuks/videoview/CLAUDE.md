@@ -12,6 +12,7 @@
   - **「谁能看」用开始答题的同一套定义再判断一次**（`VideoViews.visible`）：受邀或地区相符且条件相符（`AudienceRows.matches`）、没有屏蔽（`BlockStart.blocked`）、不是中国大陆的境外视频（`RegionStart.keptOut`）。给开始答题加一种"谁能答"的办法时，同时加到这里与 `VideoPublicationIT.whoMaySeeItIsDecidedAsAStartDecidesIt`。成为学者的门槛与知识结构图的"答前须点亮"不适用于视频发布（没有题目）。
   - 受邀的人看过后邀请行变为 `VIEWED`。
 - **计费**在 B 包（需求方 2026-12-26：发起方这边叫「曝光视频」，收的是**曝光费**，按看过的人数，每人的金额等于配送费的下限；性质不同于配送费）：A 不冻结这笔钱，视频发布**不收配送费**（`PublicationPrepayments.distribution` 对它没有报价）；按条件计费照旧，报价从提交的时刻算到结束（没填结束日期而有按天的费用即 422 `QB_PUBLICATION_END_REQUIRED`）。
+- **给视频加上题目**（Q127 G，`publishing.VideoQuestions`，`QB_VIDEO_PUBLICATION_ADD_QUESTIONS`，`qb.publication.write` + `qb.content.write`）：从本人已提交的视频发布建一份问答或问卷的草稿，**只以内容的流程作子流程**（`QB_QUIZ_SAVE`、`QB_MATERIAL_SAVE`、`QB_QUIZ_LANGUAGES_SET`、`QB_TRANSLATION_SAVE`），本流程不写问答的表；发布只多记 `questionsQuizId`（经 `PublicationEditing.write`，不带状态：排程、卡片、冻结的钱不动；这一项不进审批的内容哈希）。锁的顺序是发布锁在前、子流程里的 `qb.quiz:<新草稿>` 在后：新草稿的编号在本事务里才产生，别人取不到它的锁，所以不与"问答锁在前"的提交相冲突；**不要改成对已有的问答取锁**。草稿已建过且还在（本人的、未删除：商家的问答数据视图）即原样返回、`created` 为假。测试 `VideoQuestionsIT`。
 
 另见（规则在别处，同样约束本目录）：
 

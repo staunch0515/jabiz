@@ -192,6 +192,8 @@ public final class PublishingCodes {
     public static final String END_REQUIRED = "QB_PUBLICATION_END_REQUIRED";
     /** Q127: ended (or topped up) while neither on nor paused. */
     public static final String NOT_RUNNING = "QB_PUBLICATION_NOT_RUNNING";
+    /** Q127 G: questions are added to a video publication only once it is submitted. */
+    public static final String VIDEO_NOT_SUBMITTED = "QB_PUBLICATION_VIDEO_NOT_SUBMITTED";
     /** Every code above that is publishing's own (not the shared review and account codes). */
 
     public static final List<String> ALL = List.of(NAME_BLANK, REGIONS_FORMAT, AUDIENCE_INVALID, PLACEMENT_INVALID, TIME_LIMIT_RANGE, SCORE_RANGE,
@@ -214,7 +216,7 @@ public final class PublishingCodes {
         PICK_GROUP_AND_DIFFICULTY, PICK_GROUP_INVALID, PICK_GROUP_UNKNOWN, PICK_GROUP_SHORT,
         SERIES_PAIR, ISSUE_RANGE, ISSUE_TAKEN,
         IS_VIDEO, NOT_VIDEO, VIDEO_REQUIRED, VIDEO_NOT_PLAYABLE, TITLE_REQUIRED, LEAD_WITHOUT_TITLE, VIEWS_REQUIRED,
-        VIEWS_RANGE, END_REQUIRED, NOT_RUNNING);
+        VIEWS_RANGE, END_REQUIRED, NOT_RUNNING, VIDEO_NOT_SUBMITTED);
 
     private PublishingCodes() {}
 }

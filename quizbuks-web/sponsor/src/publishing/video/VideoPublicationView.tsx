@@ -357,6 +357,9 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
             create: async (title, kind) => {
               const out = await addQuestions(id, title, kind)
               void queryClient.invalidateQueries({ queryKey: videoFiguresQuery(id) })
+              // Made before (another tab, a second click): the title and type asked now changed nothing, so say
+              // which draft this is as the page lands on it.
+              if (!out.created) notify.info(t('videoPub.addQuestions.existing'))
               return out
             } }} />
       )}

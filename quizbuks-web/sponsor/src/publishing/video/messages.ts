@@ -218,7 +218,8 @@ const zh = {
       confirmPlain: '追加',
       done: '已追加 {{n}} 人。',
     },
-    addQuestions: { carries: '会带上这段视频和三种语言的标题与说明。' },
+    addQuestions: { carries: '会带上这段视频和三种语言的标题与说明。',
+      existing: '这条视频已经加过题目，打开的是那一份草稿；刚才填的标题和类型没有用上。' },
   },
 }
 
@@ -435,7 +436,8 @@ const ja: typeof zh = {
       confirmPlain: '追加',
       done: '{{n}} 人を追加しました。',
     },
-    addQuestions: { carries: 'この動画と、3 つの言語のタイトルと説明も一緒に入ります。' },
+    addQuestions: { carries: 'この動画と、3 つの言語のタイトルと説明も一緒に入ります。',
+      existing: 'この動画にはすでに問題を付けてあります。その下書きを開きました。いま入力したタイトルと種類は使われていません。' },
   },
 }
 
@@ -652,7 +654,8 @@ const en: typeof zh = {
       confirmPlain: 'Add',
       done: '{{n}} people added.',
     },
-    addQuestions: { carries: 'This video and its title and description in all three languages come along.' },
+    addQuestions: { carries: 'This video and its title and description in all three languages come along.',
+      existing: 'Questions were already added to this video, so that draft is open. The title and type you just entered were not used.' },
   },
 }
 

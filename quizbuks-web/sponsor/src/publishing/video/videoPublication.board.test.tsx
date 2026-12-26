@@ -57,6 +57,8 @@ interface Over {
   figures?: Record<string, unknown>
   rows?: Record<string, unknown>[]
   invitations?: Record<string, unknown>
+  /** The draft was made before: `created` false. */
+  questionsExist?: boolean
 }
 
 function server(over: Over = {}) {
@@ -117,7 +119,7 @@ function server(over: Over = {}) {
       case 'QB_VIDEO_VIEWS_TOP_UP':
         return json(200, { output: { publicationId: 'v1', viewsPlanned: 7000, added: body.additional, revision: 9 } })
       case 'QB_VIDEO_PUBLICATION_ADD_QUESTIONS':
-        return json(200, { output: { quizId: 'q-new', created: true } })
+        return json(200, { output: { quizId: 'q-new', created: !over.questionsExist } })
       case 'QB_PUBLICATION_END': case 'QB_PUBLICATION_PAUSE': case 'QB_PUBLICATION_RESUME':
       case 'QB_PUBLICATION_WITHDRAW': case 'QB_PUBLICATION_SUBMIT':
         return json(200, { output: { publicationId: 'v1', status: 'ENDED', revision: 9 } })
@@ -510,6 +512,17 @@ describe('board V4q 给这条视频加上题目', () => {
     await userEvent.click(within(dialog).getByTestId('new-quiz-create'))
     await waitFor(() => expect(api.calls('QB_VIDEO_PUBLICATION_ADD_QUESTIONS'))
       .toEqual([{ publicationId: 'v1', title: '采茶的一个早晨', kind: 'SURVEY' }]))
+    await waitFor(() => expect(window.location.pathname).toMatch(/q-new/))
+  })
+
+  it('says so when the draft was made before: what was just entered changed nothing', async () => {
+    server({ publication: LIVE, questionsExist: true })
+    await open('/publications/v1')
+    await waitFor(() => expect(screen.getByTestId('video-add-questions')).toBeEnabled())
+    await userEvent.click(screen.getByTestId('video-add-questions'))
+    const dialog = await screen.findByTestId('new-quiz-dialog')
+    await userEvent.click(within(dialog).getByTestId('new-quiz-create'))
+    expect(await screen.findByText('这条视频已经加过题目，打开的是那一份草稿；刚才填的标题和类型没有用上。')).toBeInTheDocument()
     await waitFor(() => expect(window.location.pathname).toMatch(/q-new/))
   })
 })
