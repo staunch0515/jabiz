@@ -1,7 +1,7 @@
 /*---
 id: qb.app.publication
-description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt; none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
-entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam, SecUser, QbProfile]
+description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt (Q127, of a video publication their watching); none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
+entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam, SecUser, QbProfile, QbVideoView]
 datasets:
   QbProfile: urn:jabiz:dataset:me:QbProfile
   SecUser: urn:jabiz:dataset:me:SecUser
@@ -33,6 +33,7 @@ datasets:
   QbReferral: urn:jabiz:dataset:referee:QbReferral
   QbPublicationOwner: urn:jabiz:dataset:me:QbPublicationOwner
   QbInvitation: urn:jabiz:dataset:me:QbInvitation
+  QbVideoView: urn:jabiz:dataset:me:QbVideoView
 params:
   publicationId: { like: QbPublicationCard.publicationId, required: true, description: The publication }
   at:            { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the page is for (the client's now) }
@@ -43,6 +44,7 @@ results:
   publicationId:  { from: QbPublicationCard.publicationId }
   name:           { from: QbPublicationCard.name }
   quizTitle:      { from: QbPublicationCard.quizTitle }
+  introLead:      { from: QbPublicationCard.introLead }
   cover:          { from: QbPublicationCard.cover }
   watchRequired:  { from: QbPublicationCard.watchRequired }
   videoDurationSec: { from: QbPublicationCard.videoDurationSec }
@@ -97,6 +99,8 @@ results:
   last30d:        { from: QbPublicationStats.last30d }
   statsAt:        { from: QbStatsRun.refreshedAt }
   canStart:       { kind: { type: bool } }
+  canView:        { kind: { type: bool } }
+  viewedAt:       { from: QbVideoView.viewedAt }
   regionBlocked:  { kind: { type: bool } }
   matched:        { kind: { type: bool } }
   treeId:         { from: QbPublicationCard.treeId }
@@ -137,6 +141,10 @@ permissions: [qb.play]
 -- introduction and the materials come from the version's snapshot, never its questions (design section 9). The
 -- windows' counts and their time are the statistics job's (every ten minutes); the total is the counter's, live.
 -- The counters' two sides (Q10a4: starts s, completions n) are read in this one statement, as in qb.app.feed.
+-- Q127: a video publication (kind VIDEO) has no version (no introduction, materials or questions: its one line is the
+-- card's introLead) and is never started; canView says whether the caller may watch it now: shown, matched, not kept
+-- from its foreign video and not blocked, the conditions QB_VIDEO_VIEW_REPORT decides again by a start's definitions
+-- (VideoAudienceIT compares). viewedAt: when the caller's watching counted; having watched it, they still see its row.
 -- Q119r: the rows matching reads: what takers told (and their city), and the derived criteria worked out from their
 -- account and what they did (audience.AudienceDerived is the one definition; AudienceIT compares): the account's
 -- language (else the application's default, AudienceCriteria.FALLBACK_LANGUAGE), the month they became a scholar (the
@@ -229,6 +237,7 @@ SELECT
     d.publicationId AS publicationId,
     d.name AS name,
     d.quizTitle AS quizTitle,
+    d.introLead AS introLead,
     d.cover AS cover,
     d.watchRequired AS watchRequired,
     d.videoDurationSec AS videoDurationSec,
@@ -282,8 +291,10 @@ SELECT
     d.last7d AS last7d,
     d.last30d AS last30d,
     d.statsAt AS statsAt,
-    (d.shown AND d.startable AND d.matched AND d.nodeUnlocked
+    (d.shown AND d.startable AND d.matched AND d.nodeUnlocked AND d.kind <> 'VIDEO'
      AND (d.myAttemptId IS NULL OR d.myRetakeable) AND NOT d.regionBlocked AND d.blocks IS NULL) AS canStart,
+    (d.kind = 'VIDEO' AND d.shown AND d.matched AND NOT d.regionBlocked AND d.blocks IS NULL) AS canView,
+    d.viewedAt AS viewedAt,
     d.regionBlocked AS regionBlocked,
     d.matched AS matched,
     d.treeId AS treeId,
@@ -322,6 +333,10 @@ SELECT
              c.{{QbPublicationCard.name}}) AS name,
     qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'quizTitle', dl.lang,
              c.{{QbPublicationCard.quizTitle}}) AS quizTitle,
+    -- Q127: the card's one line (a video publication's lead; a quiz's the beginning of its introduction), as the feed's.
+    qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'introLead', dl.lang,
+             c.{{QbPublicationCard.introLead}}) AS introLead,
+    vw.{{QbVideoView.viewedAt}}            AS viewedAt,
     -- Q98b: the cover of the language shown, else the card's.
     coalesce(CASE dl.lang WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}} WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}}
         WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END, c.{{QbPublicationCard.cover}}) AS cover,
@@ -570,7 +585,8 @@ SELECT
      FROM jsonb_array_elements(CAST(v.{{QbQuizVersion.content}} AS jsonb) -> 'questions') q
      WHERE coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'kind', '') <> 'SURVEY') AS pointsEach,
     (coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'questionOrder', '') <> 'fixed'
-     AND coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'kind', '') <> 'SURVEY') AS shuffleQuestions,
+     AND coalesce(CAST(v.{{QbQuizVersion.content}} AS jsonb) ->> 'kind', '') <> 'SURVEY'
+     AND v.{{QbQuizVersion.versionId}} IS NOT NULL) AS shuffleQuestions,
     -- Q70: "referrals welcome" as frozen on the card, and the caller's own referral to it, if a friend referred them
     -- (the view holds the caller's as referee only; the places left come with the referrer's link).
     c.{{QbPublicationCard.referral}}       AS referral,
@@ -612,7 +628,9 @@ FROM {{QbPublicationCard}} c
 JOIN {{QbPublicationCounter}} n ON n.{{QbPublicationCounter.publicationId}} = c.{{QbPublicationCard.publicationId}}
 JOIN {{QbPublicationStartCounter}} s
     ON s.{{QbPublicationStartCounter.publicationId}} = c.{{QbPublicationCard.publicationId}}
-JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = c.{{QbPublicationCard.versionId}}
+-- Q127: a video publication has no version.
+LEFT JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = c.{{QbPublicationCard.versionId}}
+LEFT JOIN {{QbVideoView}} vw ON vw.{{QbVideoView.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
 LEFT JOIN {{QbPublicationStats}} st ON st.{{QbPublicationStats.publicationId}} = c.{{QbPublicationCard.publicationId}}
 LEFT JOIN {{QbStatsRun}} sr ON sr.{{QbStatsRun.job}} = 'qb.publication-stats'
 LEFT JOIN {{QbWallet}} w ON w.{{QbWallet.ownerId}} = c.{{QbPublicationCard.publisherId}}
@@ -669,5 +687,6 @@ WHERE c.{{QbPublicationCard.publicationId}} = :publicationId
   AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
   -- F-S4a: a challenge is answered by the operator's Sponsors in the Sponsor app, never by Takers.
   AND NOT c.{{QbPublicationCard.forSponsors}}
+  AND (v.{{QbQuizVersion.versionId}} IS NOT NULL OR c.{{QbPublicationCard.kind}} = 'VIDEO')
 ) d
-WHERE (d.shown OR d.myAttemptId IS NOT NULL) AND d.visible
+WHERE (d.shown OR d.myAttemptId IS NOT NULL OR d.viewedAt IS NOT NULL) AND d.visible

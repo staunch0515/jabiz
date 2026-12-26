@@ -1,7 +1,7 @@
 /*---
 id: qb.app.feed
-description: The publications a taker can answer now (U-10 – U-14), newest first; searched by name and title
-entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SecUser, QbProfile, QbTree]
+description: The publications a taker can answer or (Q127, a video publication) watch now (U-10 – U-14), newest first; searched by name and title
+entities: [SysParam, QbRegionException, QbUserSettings, QbTopic, QbBlock, QbExposure, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbPublicationOwner, QbAttempt, QbProfileAttribute, QbPublicationCriterion, QbSponsorCriterion, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, SecUser, QbProfile, QbTree, QbVideoView]
 datasets:
   QbProfile: urn:jabiz:dataset:me:QbProfile
   SecUser: urn:jabiz:dataset:me:SecUser
@@ -29,11 +29,12 @@ datasets:
   QbAchievementAwardRevocation: urn:jabiz:dataset:me:QbAchievementAwardRevocation
   QbTreeLitRevocation: urn:jabiz:dataset:me:QbTreeLitRevocation
   QbTree: urn:jabiz:dataset:default:QbTree
+  QbVideoView: urn:jabiz:dataset:me:QbVideoView
 params:
   at:      { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the feed is for (the client's now) }
   country: { kind: { type: text, maxLength: 2 }, description: "The taker's country (QbCountry.code); without one only publications aimed at GLOBAL" }
   q:       { kind: { type: text, maxLength: 100 }, description: "Only publications whose name, quiz title, a topic's name (any language) or a custom word contains this text" }
-  includeAnswered: { kind: { type: bool }, description: "If true, also the publications the caller has answered (Q34); by default those are left out" }
+  includeAnswered: { kind: { type: bool }, description: "If true, also the publications the caller has answered (Q34) and the video publications they watched (Q127); by default those are left out" }
   method:  { like: QbPublicationCard.rewardMethod, description: "Only publications whose reward comes this way (Q22, Q33): PLATFORM, SPONSOR_CASH, OFFLINE_REDEEM or DIGITAL_PRIZE" }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the caller's address is in mainland China, as GET /api/client/region said; publications with a foreign video and no exception are then not for them" }
   shorts:  { kind: { type: bool }, description: "F-S10: if true, only the publications whose video is vertical (QbPublicationCard.videoVertical), for the home's shelf of shorts and its full-screen vertical mode; the same conditions as the feed otherwise" }
@@ -100,8 +101,9 @@ results:
   myScore:        { from: QbAttempt.score }
   myPassed:       { from: QbAttempt.passed }
   myReward:       { from: QbAttempt.reward }
+  viewedAt:       { from: QbVideoView.viewedAt }
 list:
-  filters: [sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, passes, startAt]
+  filters: [kind, sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, passes, startAt]
   sorts:   [startAt, maxReward, completions, passes, pushTurn, pushRank, endAt]
   defaultSort: { field: startAt, asc: false }
   key: [publicationId]
@@ -330,7 +332,10 @@ SELECT
     -- the reward once answered, never while in progress.
     CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.score}} END  AS myScore,
     CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.passed}} END AS myPassed,
-    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.reward}} END AS myReward
+    CASE WHEN m.{{QbAttempt.status}} <> 'IN_PROGRESS' THEN m.{{QbAttempt.reward}} END AS myReward,
+    -- Q127: when the caller's watching of a video publication counted (the view holds their own rows only, one a
+    -- publication); none while not watched, and on a quiz or a survey.
+    vw.{{QbVideoView.viewedAt}}            AS viewedAt
 FROM {{QbPublicationCard}} c
 -- The language the card is shown in (2026-12-14, one rule): the caller's interface language (:__language, 17zz61)
 -- when the card offers it, else its main language (the one its Sponsor leads with, offered and answerable); a text not
@@ -363,6 +368,7 @@ LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = c.{{QbPublicationCard.pu
 LEFT JOIN {{QbSponsorPage}} sp_page ON sp_page.{{QbSponsorPage.userId}} = sp.{{QbSponsor.userId}}
 LEFT JOIN {{QbSponsor}} vp ON vp.{{QbSponsor.userId}} = c.{{QbPublicationCard.videoProviderId}}
 LEFT JOIN {{QbAttempt}} m ON m.{{QbAttempt.publicationId}} = c.{{QbPublicationCard.publicationId}}
+LEFT JOIN {{QbVideoView}} vw ON vw.{{QbVideoView.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
 LEFT JOIN LATERAL (
     -- The node row's certificate is what lighting freezes: a Sponsor's map's names it after the achievement granted.
     -- Package 3: in the interface language, else as the map's owner wrote it (a Sponsor's main language, else their
@@ -395,8 +401,11 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
   -- S11q: a link-only publication is opened from its QR code or link only, never listed.
   AND c.{{QbPublicationCard.placement}} = 'FEED'
-  -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
-  AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
+  -- Q127 (rule 4): a video publication the caller watched is done, as a quiz answered: off the home and the video mode
+  -- (it is in their record), listed again with includeAnswered. A video publication is listed under every condition
+  -- of a quiz's (it has no budget, winners or reward to run out, no node and no topics); who may see it is this
+  -- template's one definition, which QB_VIDEO_VIEW_REPORT decides again by a start's (VideoAudienceIT compares).
+  AND (CAST(:includeAnswered AS boolean) IS TRUE OR vw.{{QbVideoView.viewId}} IS NULL)
   AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
   AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(coalesce(
       (SELECT co.{{QbCountry.regions}} FROM {{QbCountry}} co WHERE co.{{QbCountry.code}} = CAST(:country AS text)),

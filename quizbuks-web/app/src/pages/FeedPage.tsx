@@ -48,6 +48,7 @@ import { HomeInstallOffer } from '../install'
 import { SharePostButton } from '../share/SharePostButton'
 import { useMainlandChina } from '../qb/region'
 import { ShortsViewer } from '../shorts/ShortsViewer'
+import { useWatchedVideos } from '../videoview/reporter'
 import { HomeNotice } from './HomeNotice'
 import { FeedScholarNotice, useScholarNeeded } from '../become/scholar'
 import { HomePrompt } from '../questions/Entries'
@@ -561,7 +562,16 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       })
       .finally(() => setRefreshing(false))
   }
-  const cards = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data])
+  const readCards = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data])
+  // Q127 (①v2): a video publication watched long enough leaves the home at once (the server leaves it out of the next
+  // read). 「显示答过的知识问答」 brings the answered quizzes back, never a watched video (①b2: they are in History).
+  const watchedVideos = useWatchedVideos()
+  const cards = useMemo(() => readCards.filter((card) => !watchedVideos.has(card.publicationId)
+    && !(card.kind === 'VIDEO' && card.viewedAt)), [readCards, watchedVideos])
+  // The video mode keeps the list it opened with: the video being watched stays where it is while it is recorded, and
+  // is gone the next time the mode opens.
+  const [modeWatched, setModeWatched] = useState(watchedVideos)
+  if (videoOpen === null && modeWatched !== watchedVideos) setModeWatched(watchedVideos)
   // 2026-12-24: the first posts are drawn in their videos' own shapes (`videoShape`): the home waits for the shapes
   // of the first video files it shows (at most a moment) before its first paint, and never again (no jump after).
   const shapesWait = !useShapesReady(cards.slice(0, FIRST_SHAPES).map((card) => card.video), cards.length > 0)
@@ -575,7 +585,8 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
     if (shortsOpen !== null) navigate(videoPath(q, shortsOpen, base), { replace: true })
   }, [shortsOpen, q, base])
   // Q113c: the posts with a video that plays, in the home's order (one that failed shows its cover and is left out).
-  const videoCards = useMemo(() => cards.filter((card) => !!card.video && !videoFailed(card.video)), [cards])
+  const videoCards = useMemo(() => readCards.filter((card) => !!card.video && !videoFailed(card.video)
+    && !modeWatched.has(card.publicationId) && !(card.kind === 'VIDEO' && card.viewedAt)), [readCards, modeWatched])
   const viewingVideos = videoOpen !== null && videoCards.some((card) => card.publicationId === videoOpen)
   const closeVideos = useCallback(() => {
     if (canGoBack()) window.history.back()
@@ -644,7 +655,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
       ) : feed.isError && cards.length === 0 ? (
         // ①d: the first load failed: why, and the way on.
         <FeedError cause={feed.error} retrying={feed.isFetching} onRetry={() => void feed.refetch()} />
-      ) : cards.length === 0 ? (
+      ) : cards.length === 0 && !viewingVideos ? (
         q || filtered ? (
           // ⑦c: a search that finds nothing says what was searched and to try other words; "清除筛选" only when
           // filters narrowed it (it clears them and the way of paying; the words searched are cleared by the bar's

@@ -394,18 +394,18 @@ describe('the feed', () => {
     expect(activeFilterCount({ ...NO_FILTERS, sort: 'popular', includeAnswered: true, minCompletions: '3' })).toBe(3)
   })
 
-  it('says nothing is open now, that the answered ones are not here, and offers them and the search (①b)', async () => {
+  it('says nothing is here now, that the answered and the watched are not here, and offers them and the search (①b, ①b2)', async () => {
     await changeLanguage('zh')
     try {
       const { calls } = server({ feed: [] })
       render(<App />)
       const empty = await screen.findByTestId('home-empty')
       expect(screen.queryByTestId('feed-list')).not.toBeInTheDocument()
-      expect(within(empty).getByRole('heading', { level: 1 })).toHaveTextContent('现在没有进行中的知识问答')
-      expect(empty).toHaveTextContent('适合你的知识问答会显示在这里。发起方发布新的，会出现在最上面。')
+      expect(within(empty).getByRole('heading', { level: 1 })).toHaveTextContent('现在什么都没有')
+      expect(empty).toHaveTextContent('适合你的知识问答和视频会显示在这里。')
       // Q34: the answered ones are hidden; the empty home says so and offers them, then the search.
       const rest = screen.getByTestId('home-answered-hidden')
-      expect(rest).toHaveTextContent(/^答过的知识问答不在这里显示。显示答过的知识问答搜索知识问答或发起方$/)
+      expect(rest).toHaveTextContent(/^答过的知识问答和看过的视频不在这里显示。显示答过的知识问答搜索知识问答、视频或发起方$/)
       expect(screen.getByTestId('home-show-answered')).toHaveClass('h-11', 'w-full', 'rounded-full', 'border-(--qb-outline)',
         'dark:bg-transparent')
       expect(screen.getByTestId('home-search')).toHaveAttribute('href', '/search')

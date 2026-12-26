@@ -11,8 +11,8 @@ export type SiteTab = (typeof SITE_TABS)[number]
 /** The tabs of Q60's page, read as the tab that took their place. */
 const LEGACY_TABS: Readonly<Record<string, SiteTab>> = { quizzes: 'publications', products: 'shop' }
 
-/** ㉑b's filters, in the boards' order. */
-export const PUBLICATION_FILTERS = ['all', 'live', 'new', 'ended'] as const
+/** ㉑b's filters, in the boards' order (㉑b2, Q127: the videos after the going ones). */
+export const PUBLICATION_FILTERS = ['all', 'live', 'video', 'new', 'ended'] as const
 export type PublicationFilter = (typeof PUBLICATION_FILTERS)[number]
 
 /** The tab an address asks for among those offered; else the first offered. */

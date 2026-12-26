@@ -165,7 +165,7 @@ test.describe('the heads and the tabs (Q113 §9.1)', () => {
     // ⑦e (v289): the page's name in the middle, 18 px bold, one line; only the home has the mark.
     await expect(head.getByTestId('head-mark')).toHaveCount(0)
     const topTitle = head.locator('[data-slot="page-title"]')
-    await expect(topTitle).toHaveText(/^(已答|回答済み|Answered)$/)
+    await expect(topTitle).toHaveText(/^(记录|履歴|History)$/)
     await expect(topTitle).toHaveCSS('font-size', '18px')
     await expect(topTitle).toHaveCSS('white-space', 'nowrap')
     const titleBox = (await topTitle.boundingBox())!
@@ -335,7 +335,7 @@ test.describe('the navigation (Q113 §9.1, §9.2)', () => {
     // A middle width: the left column of icons alone, no right column.
     await page.setViewportSize({ width: 1000, height: 900 })
     await expect(page.getByTestId('side-aside')).toBeHidden()
-    await expect(page.getByTestId('side-rail-history').getByText('Answered')).toBeHidden()
+    await expect(page.getByTestId('side-rail-history').getByText('History')).toBeHidden()
     expect((await page.getByTestId('x-column').boundingBox())!.width).toBeCloseTo(600, 0)
   })
 })

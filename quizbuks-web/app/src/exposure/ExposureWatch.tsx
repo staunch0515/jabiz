@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { trackable } from '../qb/video'
 import { onPlaybackEvent } from '../video/playback'
 import { readExposureSettings, type ExposureSettings } from './api'
@@ -25,31 +25,33 @@ export function useExposureSettings(enabled = true): ExposureSettings | undefine
 const TICK_MS = 1000
 
 /**
- * F-S13 (docs/quizbuks/plans/impl/F-S13.md): times the watching of one publication's video on a surface while
- * `active`, and reports one exposure once a run without a break reaches the seconds (the rules' `neededSec`): by the
- * player's clock where the player says where it is (YouTube, Vimeo, video files), else while on the screen (`target`
- * at least half in view; no target: the vertical mode's screen shown) with the page in front. Renders nothing.
+ * Times the watching of one publication's video while `active` and calls `onReached` once, with the seconds of the
+ * run, when a run without a break reaches `needed`: by the player's clock where the player says where it is (YouTube,
+ * Vimeo, video files), else while on the screen (`target` at least half in view; no target: the video mode's screen
+ * shown) with the page in front. A pause, a seek or the page going to the background starts the run again from 0.
  */
-export function ExposureWatch({ publicationId, surface, video, durationSec, active, target = null }: {
+export function useWatchedRun({ publicationId, video, needed, active, target = null, onReached }: {
   publicationId: string
-  surface: Surface
   video: string | null | undefined
-  durationSec: number | null | undefined
+  needed: number
   active: boolean
   target?: Element | null
+  onReached: (seconds: number, timer: Timer) => void
 }) {
-  const settings = useExposureSettings(active)
-  const needed = neededSec(settings?.seconds ?? DEFAULT_SECONDS, durationSec)
   const timer: Timer = trackable(video ?? null) ? 'PLAYER' : 'SCREEN'
+  const reached = useRef(onReached)
   useEffect(() => {
-    if (!active || reported(publicationId, 'EXPOSURE')) return
+    reached.current = onReached
+  })
+  useEffect(() => {
+    if (!active) return
     let run: Run = NO_RUN
     let done = false
     const front = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
     const check = () => {
       if (done || run.sec < needed) return
       done = true
-      queueReport({ publicationId, kind: 'EXPOSURE', surface, seconds: Math.floor(run.sec), timer })
+      reached.current(Math.floor(run.sec), timer)
     }
     const background = () => {
       if (!front()) run = NO_RUN
@@ -81,7 +83,26 @@ export function ExposureWatch({ publicationId, surface, video, durationSec, acti
       observer?.disconnect()
       document.removeEventListener('visibilitychange', background)
     }
-  }, [active, publicationId, surface, needed, timer, target])
+  }, [active, publicationId, needed, timer, target])
+}
+
+/**
+ * F-S13 (docs/quizbuks/plans/impl/F-S13.md): times the watching of one publication's video on a surface while
+ * `active` (`useWatchedRun`), and reports one exposure once a run without a break reaches the seconds (the rules'
+ * `neededSec`). Renders nothing.
+ */
+export function ExposureWatch({ publicationId, surface, video, durationSec, active, target = null }: {
+  publicationId: string
+  surface: Surface
+  video: string | null | undefined
+  durationSec: number | null | undefined
+  active: boolean
+  target?: Element | null
+}) {
+  const settings = useExposureSettings(active)
+  const needed = neededSec(settings?.seconds ?? DEFAULT_SECONDS, durationSec)
+  useWatchedRun({ publicationId, video, needed, active: active && !reported(publicationId, 'EXPOSURE'), target,
+    onReached: (seconds, timer) => queueReport({ publicationId, kind: 'EXPOSURE', surface, seconds, timer }) })
   return null
 }
 

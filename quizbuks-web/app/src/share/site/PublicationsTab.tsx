@@ -1,7 +1,7 @@
 import { i18n } from '@jabiz/client'
 import { cn } from '@jabiz/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Sparkle } from 'lucide-react'
+import { Play, Sparkle } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { dayText } from '../../frame/days'
@@ -12,11 +12,13 @@ import { APP } from '../../messages'
 import { shownLanguages } from '../../qb/api'
 import { ThumbBlank } from '../../qb/view/ThumbBlank'
 import { formatKudos } from '../../qb/kudos'
-import { paysSomething } from '../../qb/view/FeedCard'
+import { paysSomething, videoLengthWords } from '../../qb/view/FeedCard'
 import { readFeed, type FeedCard } from '../../qb/play'
 import { useMainlandChina } from '../../qb/region'
 import { Link, navigate } from '../../qb/router'
 import { LazyImage } from '../../qb/view/LazyImage'
+import { VideoPoster } from '../../qb/view/VideoPoster'
+import { useWatchedVideos } from '../../videoview/reporter'
 import { QBVIEW } from '../../qb/view/messages'
 import { prizeOf } from '../../qb/view/prize'
 import { openTime, openTimeText } from '../../qb/view/openTime'
@@ -44,6 +46,8 @@ export interface SiteRow {
   gainAchievement: string | null
   passed: boolean
   answered: boolean
+  /** Q127 (㉑b2): a video publication: its length (null: unknown), whether the caller watched it, its player if known. */
+  video?: { durationSec: number | null; viewed: boolean; player: string | null }
 }
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -61,13 +65,31 @@ export function rewardText(row: { rewardMethod: string; maxReward: unknown; priz
 export function liveRow(card: FeedCard, t: T): SiteRow {
   return { publicationId: card.publicationId, name: card.name, cover: card.cover, monthOf: card.startAt, live: true,
     endAt: card.endAt, reward: rewardText(card, t), gainNodes: card.gainNodes ?? null, gainAchievement: card.gainAchievement ?? null,
-    passed: card.myPassed === true, answered: !!card.myAttemptId }
+    passed: card.myPassed === true, answered: !!card.myAttemptId,
+    ...(card.kind === 'VIDEO' ? { reward: '', gainNodes: null, gainAchievement: null,
+      video: { durationSec: card.videoDurationSec ?? null, viewed: !!card.viewedAt, player: card.video } } : {}) }
 }
 
 export function pastRow(row: PastPublication, t: T): SiteRow {
   return { publicationId: row.publicationId, name: row.name, cover: row.cover, monthOf: row.endAt, live: false,
     endAt: row.endAt, reward: rewardText(row, t), gainNodes: row.gainNodes, gainAchievement: row.gainAchievement,
-    passed: row.myPassed, answered: row.answered }
+    passed: row.myPassed, answered: row.answered,
+    ...(row.kind === 'VIDEO' ? { reward: '', gainNodes: null, gainAchievement: null, passed: false,
+      video: { durationSec: row.videoDurationSec, viewed: !!row.viewedAt, player: row.video } } : {}) }
+}
+
+/**
+ * Q127 (㉑b2): a video's one line: "视频 · 1 分 12 秒", then "看过" once the caller watched it, else the day it ended
+ * when it has ("视频 · 1 分 40 秒 · 11月30日结束").
+ */
+export function videoLine(row: Pick<SiteRow, 'live' | 'endAt'> & { video: NonNullable<SiteRow['video']> }, at: string,
+  language: string, t: T, tView: T): string {
+  return [
+    tView('video.kind'),
+    videoLengthWords(row.video.durationSec, tView),
+    row.video.viewed ? t('site.publications.viewed')
+      : row.live ? null : t('site.publications.ended', { date: dayText(row.endAt, at, language, t('site.record.today')) }),
+  ].filter((part): part is string => !!part).join(' · ')
 }
 
 /** What passing gives: "点亮 N 个技能点 · 成就「…」"; null when nothing. */
@@ -103,10 +125,14 @@ export function monthText(time: string, at: string, language: string): string {
   return new Intl.DateTimeFormat(language, { month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(day)
 }
 
-/** The rows a filter keeps: all; going; going and never answered; ended. */
+/**
+ * The rows a filter keeps: all; going (㉑b2: quizzes, never a video); the videos, going and ended; going and never
+ * answered (quizzes: a video is not answered); ended.
+ */
 export function keepRow(row: SiteRow, filter: PublicationFilter): boolean {
-  if (filter === 'live') return row.live
-  if (filter === 'new') return row.live && !row.answered
+  if (filter === 'live') return row.live && !row.video
+  if (filter === 'video') return !!row.video
+  if (filter === 'new') return row.live && !row.answered && !row.video
   if (filter === 'ended') return !row.live
   return true
 }
@@ -139,24 +165,44 @@ export function PublicationsTab({ handle, country, at, filter, sponsor }: { hand
       return read < last.total ? read : undefined
     },
   })
-  if (live.isPending || past.isPending) return <PublicationsPlaceholder />
+  // ㉑b2: the ended videos, for the chip's number and its list (the filter is the template's, so the number is of all).
+  const pastVideos = useInfiniteQuery({
+    queryKey: ['qb', 'sponsor-site', handle, 'past', at, language, 'VIDEO'],
+    queryFn: ({ pageParam }) => readPastPublications(handle, at, language, pageParam, PAST_PAGE, 'VIDEO'),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const read = pages.reduce((sum, page) => sum + page.items.length, 0)
+      return read < last.total ? read : undefined
+    },
+  })
+  // Q127: a video watched in this tab says so at once (the server says so from the next read).
+  const watched = useWatchedVideos()
+  if (live.isPending || past.isPending || pastVideos.isPending) return <PublicationsPlaceholder />
   if (live.isError && past.isError) {
     return <EmptyState title={t('site.publications.none')} data-testid="site-publications-error" />
   }
   // Q121d's de-duplication: a card live past its end is listed by the template of ended ones, not twice.
-  const ended = (past.data?.pages ?? []).flatMap((page) => page.items).map((row) => pastRow(row, t))
-  const endedIds = new Set(ended.map((row) => row.publicationId))
+  const seen = (row: SiteRow): SiteRow => row.video && !row.video.viewed && watched.has(row.publicationId)
+    ? { ...row, video: { ...row.video, viewed: true } } : row
+  const endedOf = (pages: typeof past.data) => (pages?.pages ?? []).flatMap((page) => page.items)
+    .map((row) => seen(pastRow(row, t)))
+  const onlyVideos = filter === 'video'
+  const listed = onlyVideos ? pastVideos : past
+  const ended = endedOf(listed.data)
+  const endedIds = new Set([...endedOf(past.data), ...endedOf(pastVideos.data)].map((row) => row.publicationId))
   const going = (live.data?.items ?? []).filter((card) => !endedIds.has(card.publicationId))
-    .sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt)).map((card) => liveRow(card, t))
-  const endedTotal = past.data?.pages[0]?.total ?? ended.length
+    .sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt)).map((card) => seen(liveRow(card, t)))
+  const endedTotal = past.data?.pages[0]?.total ?? endedOf(past.data).length
+  const endedVideos = pastVideos.data?.pages[0]?.total ?? 0
   const counts: Record<PublicationFilter, number> = {
     all: going.length + endedTotal,
-    live: going.length,
-    new: going.filter((row) => !row.answered).length,
+    live: going.filter((row) => keepRow(row, 'live')).length,
+    video: going.filter((row) => !!row.video).length + endedVideos,
+    new: going.filter((row) => keepRow(row, 'new')).length,
     ended: endedTotal,
   }
   const rows = [...going, ...ended].filter((row) => keepRow(row, filter))
-  const loadsEnded = filter === 'all' || filter === 'ended'
+  const loadsEnded = filter === 'all' || filter === 'ended' || onlyVideos
   return (
     <div className="flex flex-col" data-testid="site-publications">
       <div role="tablist" aria-label={t('site.publications.filters')} className="flex gap-2 overflow-x-auto px-3.5 pt-3.5 pb-1.5">
@@ -177,8 +223,8 @@ export function PublicationsTab({ handle, country, at, filter, sponsor }: { hand
         <EmptyState title={emptyTitle(filter, counts, t)} data-testid="site-publications-empty" />
       ) : <SiteRowList rows={rows} at={at} sponsor={sponsor} />}
       {loadsEnded && (
-        <LoadMore hasMore={!!past.hasNextPage} loading={past.isFetchingNextPage} error={past.isFetchNextPageError}
-          cause={past.error} onMore={() => void past.fetchNextPage()} end="none" />
+        <LoadMore hasMore={!!listed.hasNextPage} loading={listed.isFetchingNextPage} error={listed.isFetchNextPageError}
+          cause={listed.error} onMore={() => void listed.fetchNextPage()} end="none" />
       )}
     </div>
   )
@@ -191,6 +237,7 @@ export function PublicationsTab({ handle, country, at, filter, sponsor }: { hand
 export function emptyTitle(filter: PublicationFilter, counts: Record<PublicationFilter, number>,
   t: (key: string) => string): string {
   if (counts.all === 0) return t('site.publications.none')
+  if (filter === 'video') return t('site.publications.noneVideo')
   if (filter === 'ended') return t('site.publications.noneEnded')
   if (filter === 'new' && counts.live > 0) return t('site.publications.noneNew')
   return t('site.publications.noneLive')
@@ -217,13 +264,21 @@ export function SiteRowList({ rows, at, sponsor }: { rows: readonly SiteRow[]; a
             )}
             <li>
               <Link to={`/p/${encodeURIComponent(row.publicationId)}`} data-testid="site-publication"
-                data-state={row.live ? 'live' : 'ended'}
+                data-state={row.live ? 'live' : 'ended'} data-kind={row.video ? 'VIDEO' : undefined}
                 className="text-foreground flex items-center gap-3 px-3.5 py-2.5 no-underline">
                 <span className="bg-muted relative h-[54px] w-24 shrink-0 overflow-hidden rounded-[10px]"
                   data-testid="site-publication-cover">
                   {row.cover
                     ? <LazyImage fileId={row.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
+                    : row.video?.player ? <VideoPoster player={row.video.player} cover={null} frame />
                     : <ThumbBlank avatar={sponsor?.avatar} name={sponsor?.name || row.name} className="size-10 text-sm" publicFile />}
+                  {/* ㉑b2: a video's thumbnail has ▶ at its left corner. */}
+                  {row.video && (
+                    <span aria-hidden className="absolute bottom-1 left-1 flex size-5 items-center justify-center rounded-full bg-black/70 text-white"
+                      data-testid="site-publication-play">
+                      <Play className="size-2.5 fill-current" />
+                    </span>
+                  )}
                 </span>
                 <span className="border-border flex min-w-0 flex-1 flex-col gap-[3px] border-b pb-2.5">
                   <span className="truncate text-[15px] font-bold">{row.name}</span>
@@ -234,10 +289,15 @@ export function SiteRowList({ rows, at, sponsor }: { rows: readonly SiteRow[]; a
                       <Sparkle aria-hidden className="size-3.5 shrink-0" />{gains}
                     </span>
                   )}
-                  <span className={cn('text-[13px] font-semibold', row.live ? 'text-primary' : 'text-muted-foreground')}
-                    data-testid="site-publication-state">
-                    {stateText(row, at, language, t, tView)}
-                  </span>
+                  {row.video
+                    // ㉑b2: a video's one line, in grey: its kind, its length, and whether it was watched or has ended.
+                    ? <span className="text-muted-foreground truncate text-[13px]" data-testid="site-publication-video">
+                      {videoLine({ ...row, video: row.video }, at, language, t, tView)}
+                    </span>
+                    : <span className={cn('text-[13px] font-semibold', row.live ? 'text-primary' : 'text-muted-foreground')}
+                      data-testid="site-publication-state">
+                      {stateText(row, at, language, t, tView)}
+                    </span>}
                 </span>
               </Link>
             </li>

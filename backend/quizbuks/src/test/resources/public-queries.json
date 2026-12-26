@@ -580,6 +580,11 @@
         "scale" : 0,
         "type" : "numeric"
       },
+      "introLead" : {
+        "maxLength" : 160,
+        "multiline" : false,
+        "type" : "text"
+      },
       "kind" : {
         "allowedValues" : [ "QUIZ", "SURVEY", "VIDEO" ],
         "dictUrn" : "urn:jabiz:dict:quizbuks:publication-kind",
@@ -661,10 +666,18 @@
         "scale" : 0,
         "type" : "numeric"
       },
+      "video" : {
+        "maxLength" : 2000,
+        "multiline" : false,
+        "type" : "text"
+      },
       "videoDurationSec" : {
         "precision" : 5,
         "scale" : 0,
         "type" : "numeric"
+      },
+      "videoVertical" : {
+        "type" : "bool"
       },
       "watchRequired" : {
         "type" : "bool"
@@ -1036,6 +1049,11 @@
         "type" : "temporal"
       },
       "timeLimitSec" : {
+        "precision" : 5,
+        "scale" : 0,
+        "type" : "numeric"
+      },
+      "videoDurationSec" : {
         "precision" : 5,
         "scale" : 0,
         "type" : "numeric"

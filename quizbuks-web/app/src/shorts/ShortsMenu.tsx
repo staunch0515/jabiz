@@ -53,6 +53,7 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
   const [, switched] = useState(0)
   const captionsOn = !captionsOff && chosenCaptions()
   const sponsor = card.sponsorCompany ?? card.sponsorName
+  const videoOnly = card.kind === 'VIDEO'
   const act = (then: () => void) => () => {
     onOpenChange(false)
     then()
@@ -114,16 +115,19 @@ export function ShortsMenu({ card, player, open, onOpenChange, autoNext, onAutoN
           </Label>
           <Switch id={`${id}-auto-next`} className={SWITCH} checked={autoNext} onCheckedChange={onAutoNext} data-testid="shorts-menu-auto-next" />
         </div>
-        <Button type="button" variant="ghost" className={ROW} onClick={act(onPublication)} data-testid="shorts-menu-publication">
-          <PublicationIcon />
-          {t('shorts.menu.publication')}
-        </Button>
+        {/* Q127 (⑤v): a video alone has no page to go to. */}
+        {!videoOnly && (
+          <Button type="button" variant="ghost" className={ROW} onClick={act(onPublication)} data-testid="shorts-menu-publication">
+            <PublicationIcon />
+            {t('shorts.menu.publication')}
+          </Button>
+        )}
         {emailVerified && (
           <>
             <Button type="button" variant="ghost" className={ROW} onClick={act(() => onBlock('PUBLICATION'))}
               data-testid="shorts-menu-not-interested">
               <EyeOff aria-hidden className="size-[22px]" />
-              {t('shorts.menu.notInterested')}
+              {t(videoOnly ? 'shorts.menu.notInterestedVideo' : 'shorts.menu.notInterested')}
             </Button>
             {sponsor && (
               <Button type="button" variant="ghost" className={ROW} onClick={act(() => onBlock('SPONSOR'))}

@@ -339,12 +339,12 @@
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
-      "reportedSec": 5,
+      "reportedSec": 4,
       "seconds": 10,
       "alreadyCounted": false,
       "countedToday": 0,
       "cap": 0,
-      "name": "a shorter video not watched whole",
+      "name": "a shorter video left more than a second before its end",
       "expect": "TOO_SHORT"
     },
     {
@@ -460,6 +460,82 @@
       "cap": 3,
       "name": "too short before the daily cap",
       "expect": "TOO_SHORT"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 10
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 9,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "registered 10 s, really 9.9 s, watched to its end",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 3
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 2,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "registered 3 s, watched 2",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 3
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 1,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "registered 3 s, watched 1",
+      "expect": "TOO_SHORT"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 30
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 9,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "registered 30 s, watched 9",
+      "expect": "TOO_SHORT"
     }
   ],
   "neededSec": [
@@ -471,7 +547,7 @@
     {
       "seconds": 10,
       "durationSec": 6,
-      "expect": 6
+      "expect": 5
     },
     {
       "seconds": 10,
@@ -482,6 +558,36 @@
       "seconds": 10,
       "durationSec": 0,
       "expect": 10
+    },
+    {
+      "seconds": 10,
+      "durationSec": 10,
+      "expect": 9
+    },
+    {
+      "seconds": 10,
+      "durationSec": 11,
+      "expect": 10
+    },
+    {
+      "seconds": 10,
+      "durationSec": 3,
+      "expect": 2
+    },
+    {
+      "seconds": 10,
+      "durationSec": 1,
+      "expect": 1
+    },
+    {
+      "seconds": 10,
+      "durationSec": 30,
+      "expect": 10
+    },
+    {
+      "seconds": 10,
+      "durationSec": 2,
+      "expect": 1
     }
   ],
   "dailyCap": [

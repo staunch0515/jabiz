@@ -169,6 +169,9 @@ public class PublishingConfig {
                 "translations",
                 // Q75: the share page says the video must be watched first, and how long it is.
                 "watchRequired", "videoDurationSec",
+                // Q127 (board ②v): a video publication's share page plays it before signing in; the template gives
+                // the three of a video publication only.
+                "introLead", "video", "videoVertical",
                 // F-S11: whether mainland China may answer it (the page passes where the visitor is).
                 "foreignVideo",
                 // F-S2d: the node it is bound to, whose prerequisites keep it off the public pages.

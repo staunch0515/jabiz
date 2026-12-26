@@ -15,11 +15,17 @@ import { useDuration } from '../qb/view/PublicationContent'
 import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import { QB } from '../qb/messages'
-import { Link } from '../qb/router'
-import { ChevronRight } from 'lucide-react'
+import { canGoBack, Link, navigate, useLocation } from '../qb/router'
+import type { FeedCard } from '../qb/play'
+import { ShortsViewer } from '../shorts/ShortsViewer'
+import { ChevronRight, Play } from 'lucide-react'
+import { useMemo } from 'react'
+import { trustedPlayer } from '../qb/video'
+import { PublishedText, videoLength, videoLengthWords } from '../qb/view/FeedCard'
+import { VideoPoster } from '../qb/view/VideoPoster'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { InAppBrowserNotice } from '../install'
-import { readSharedPublication, sharePath } from './share'
+import { readSharedPublication, sharePath, type SharedPublication } from './share'
 import { useMainlandChina } from '../qb/region'
 import { FileImage } from '../qb/FileImage'
 
@@ -68,6 +74,7 @@ export function SharePage({ publicationId }: { publicationId: string }) {
         action={{ label: t('share.home'), to: '/login', testId: 'share-sign-in' }} data-testid="share-region-unavailable" />
     )
   }
+  if (p.kind === 'VIDEO') return <SharedVideo publication={p} />
   const survey = p.kind === 'SURVEY'
   return (
     <article className="flex flex-col gap-6" aria-labelledby="share-title" data-testid="share">
@@ -119,6 +126,88 @@ export function SharePage({ publicationId }: { publicationId: string }) {
             {hint}</p>
         )}
       </section>
+    </article>
+  )
+}
+
+/**
+ * Q127 (②v): a video publication's share link before signing in: the title and its line, the sponsor's row, the video
+ * (▶ over its picture, its length at the corner), its length and the day it was published, and one main button that
+ * opens the video mode on it. Watching without an account is not recorded; the line under the button says what signing in adds.
+ */
+function SharedVideo({ publication: p }: { publication: SharedPublication }) {
+  const { t } = useTranslation(APP)
+  const { t: tView } = useTranslation(QBVIEW)
+  const { path, search } = useLocation()
+  const player = trustedPlayer(p.video ?? null)
+  // ②v: the picture and the button both open the video mode (⑤v) on this video; the address says so, so that the
+  // phone's back closes it.
+  const watching = !!player && new URLSearchParams(search).get('watch') === '1'
+  const watch = () => navigate(`${path}?watch=1`)
+  const close = () => {
+    if (canGoBack()) window.history.back()
+    else navigate(path, { replace: true })
+  }
+  const vertical = p.videoVertical === true || (p.videoVertical as unknown) === 'true'
+  const card = useMemo((): FeedCard => ({
+    publicationId: p.publicationId, name: p.name, quizTitle: p.quizTitle, introLead: p.introLead ?? null,
+    cover: null, video: p.video ?? null, watchRequired: false,
+    videoDurationSec: p.videoDurationSec == null ? null : Number(p.videoDurationSec), videoVertical: vertical,
+    quizId: null, kind: 'VIDEO', viewedAt: null, maxReward: 0, rewardMethod: 'PLATFORM', digitalDelivery: null,
+    digitalDescription: null, completions: 0, passes: 0, sponsorName: null, sponsorCompany: p.sponsorCompany,
+    sponsorAvatar: p.sponsorAvatar ?? null, sponsorCountry: null, startAt: p.startAt, endAt: p.endAt, timeLimitSec: 0,
+    questionCount: 0, pickCount: null, entryFee: 0, fullScore: 0, sponsorHandle: p.sponsorHandle ?? null,
+  }), [p, vertical])
+  const length = videoLength(p.videoDurationSec)
+  const words = videoLengthWords(p.videoDurationSec == null ? null : Number(p.videoDurationSec), tView)
+  const box = cn('bg-muted border-qb-outline relative block w-full overflow-hidden rounded-[16px] border',
+    vertical ? 'mx-auto aspect-[9/16] max-w-[287px]' : 'aspect-video')
+  return (
+    <article className="flex flex-col gap-6" aria-labelledby="share-title" data-testid="share" data-kind="VIDEO">
+      <InAppBrowserNotice />
+      <header className="flex flex-col gap-1.5">
+        <h1 id="share-title" className="text-2xl leading-tight font-bold">{p.name}</h1>
+        {p.introLead && <p className="text-muted-foreground text-[15px] leading-normal" data-testid="share-lead">{p.introLead}</p>}
+      </header>
+      {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null}
+        avatar={p.sponsorAvatar ?? null} />}
+      {player && (
+        <button type="button" className={box} onClick={watch} aria-label={t('share.watchVideo')} data-testid="share-video">
+          <VideoPoster player={player} cover={null} whole={vertical} frame />
+          <span aria-hidden className="absolute top-1/2 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
+            <Play className="size-6 fill-current" />
+          </span>
+          {length && (
+            <span aria-hidden className="absolute bottom-2 left-2 rounded bg-black/75 px-1 text-[13px] leading-5 text-white tabular-nums"
+              data-testid="share-video-length">{length}</span>
+          )}
+        </button>
+      )}
+      <dl className="-mx-4 -mt-2 flex flex-col" data-testid="share-facts">
+        {words && (
+          <div className="border-border flex min-h-12 items-center gap-3 border-b px-4 text-[15px]" data-testid="share-fact-length">
+            <dt className="text-muted-foreground flex-1">{t('share.videoLength')}</dt>
+            <dd className="text-right font-bold">{words}</dd>
+          </div>
+        )}
+        <div className="border-border flex min-h-12 items-center gap-3 border-b px-4 text-[15px]" data-testid="share-fact-published">
+          <dt className="text-muted-foreground flex-1">{t('share.published')}</dt>
+          <dd className="text-right font-bold"><PublishedText startAt={p.startAt} testId="share-published" lead={false} /></dd>
+        </div>
+      </dl>
+      <section className="flex flex-col gap-2" data-testid="share-start">
+        <Button type="button" disabled={!player} onClick={watch} data-testid="share-watch"
+          className="bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-bold">
+          {t('share.watchVideo')}
+        </Button>
+        <p className="text-muted-foreground text-center text-[13px] leading-normal" data-testid="share-sign-in-hint">
+          {t('share.signInForMore')}</p>
+      </section>
+      {/* The video mode over the page, on this one video: watching without an account is not recorded. */}
+      {watching && (
+        <ShortsViewer cards={[card]} startId={card.publicationId} onClose={close} exposure={false}
+          title={t('shorts.videoTitle')} onDetails={close} onBlocked={close} />
+      )}
     </article>
   )
 }

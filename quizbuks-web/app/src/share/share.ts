@@ -1,5 +1,5 @@
 import { minuteNow, publicQuery } from '../qb/legal'
-import type { QuizKind } from '../qb/play'
+import type { PublicationKind } from '../qb/play'
 
 /** The public template of a share link's page (`queries/qb/public/publication.sql`; Q15). */
 export const SHARE_TEMPLATE = 'qb.public.publication'
@@ -9,7 +9,12 @@ export interface SharedPublication {
   publicationId: string
   name: string
   quizTitle: string
-  kind: QuizKind
+  /** Q127: a video publication is a title, an optional line and its video (the facts of a quiz are nought on it). */
+  kind: PublicationKind
+  video?: string | null
+  videoDurationSec?: number | null
+  videoVertical?: boolean | null
+  introLead?: string | null
   startAt: string
   endAt: string
   timeLimitSec: number
