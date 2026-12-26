@@ -21,7 +21,7 @@ describe('the frame of the signed-in pages (F-F4)', () => {
     render(<App />)
     await screen.findByTestId('home')
     await userEvent.click(screen.getByTestId('bottom-bar-history'))
-    const title = await screen.findByRole('heading', { level: 1, name: 'Answered' })
+    const title = await screen.findByRole('heading', { level: 1, name: 'History' })
     await waitFor(() => expect(title).toHaveFocus())
   })
 
@@ -141,7 +141,7 @@ describe('the navigation (Q113 §9.2)', () => {
     const bar = document.querySelector('[data-slot="bottom-bar"]')!
     expect(bar).toHaveAttribute('data-variant', 'icons')
     const entries = [...bar.querySelectorAll('a')]
-    expect(entries.map((a) => a.textContent)).toEqual(['Home', 'Search', 'Answered', 'Notifications'])
+    expect(entries.map((a) => a.textContent)).toEqual(['Home', 'Search', 'History', 'Notifications'])
     expect(screen.getByTestId('bottom-bar-history')).toHaveAttribute('aria-current', 'page')
     for (const gone of ['bottom-bar-scan', 'bottom-bar-me']) expect(screen.queryByTestId(gone)).toBeNull()
   })
@@ -349,7 +349,7 @@ describe('the heads of the pages (Q113 §9.1, P4)', () => {
     frameServer()
     window.history.replaceState(null, '', '/history')
     render(<App />)
-    const title = await screen.findByRole('heading', { level: 1, name: 'Answered' })
+    const title = await screen.findByRole('heading', { level: 1, name: 'History' })
     const head = title.closest('[data-slot="x-head"]') as HTMLElement
     expect(head.tagName).toBe('HEADER')
     expect(head).toHaveAttribute('data-testid', 'area-header')
