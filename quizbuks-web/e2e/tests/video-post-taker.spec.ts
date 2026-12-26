@@ -84,7 +84,7 @@ test('a video publication: on the home, watched in the video mode, then in the r
     for (const none of ['feed-card-reward', 'feed-card-no-reward', 'feed-card-new']) {
       await expect(card.getByTestId(none)).toHaveCount(0)
     }
-    await expectAccessible(page, 'the home with a video card', { expect })
+    await expectAccessible(page, 'the home with a video card')
     await shot(page, '1v-home')
 
     // ⑤v: the picture opens the video mode on this video (the first page); watching it is reported and counted.
@@ -133,7 +133,7 @@ test('a video publication: on the home, watched in the video mode, then in the r
     await expect(row).toHaveAttribute('data-entry', 'VIEW')
     await expect(row.getByTestId('history-state')).toBeVisible()
     await expect(row.getByTestId('history-play')).toBeVisible()
-    await expectAccessible(page, 'the record with a watched video', { expect })
+    await expectAccessible(page, 'the record with a watched video')
     await shot(page, '6v-record')
     await row.getByTestId('history-open').click()
     await expect(page.getByTestId('shorts-viewer')).toBeVisible()
@@ -153,7 +153,7 @@ test('a video publication: on the home, watched in the video mode, then in the r
     await expect(share.getByRole('heading', { level: 1 })).toContainText(base)
     await expect(share.getByTestId('share-lead')).toBeVisible()
     await expect(share.getByTestId('share-video')).toBeVisible()
-    await expectAccessible(visitor, 'the share page of a video publication', { expect })
+    await expectAccessible(visitor, 'the share page of a video publication')
     await shot(visitor, '2v-share')
     await share.getByTestId('share-video').click()
     await expect(visitor.getByTestId('shorts-viewer')).toBeVisible()
