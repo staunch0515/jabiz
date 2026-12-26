@@ -1283,6 +1283,8 @@ export interface HistoryRequest {
   q?: string
   /** Only these categories; all when absent. */
   categories?: HistoryCategory[]
+  /** Q127: only the attempts (what was answered), without the videos watched; both when absent. */
+  attemptsOnly?: boolean
   /** Q58: only the rewards paid this way (a reward of nought is none). */
   method?: RewardMethod
   offset?: number
@@ -1302,6 +1304,7 @@ const STATUSES_OF: Record<RewardMethod, RewardStatus[]> = {
 function historyFilters(request: HistoryRequest) {
   const filters = []
   if (request.categories) filters.push({ field: 'category', op: 'in' as const, values: request.categories })
+  if (request.attemptsOnly) filters.push({ field: 'entry', op: 'eq' as const, value: 'ATTEMPT' })
   if (request.method) filters.push({ field: 'rewardStatus', op: 'in' as const, values: STATUSES_OF[request.method] })
   return filters.length > 0 ? filters : undefined
 }

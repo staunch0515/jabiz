@@ -234,6 +234,10 @@ class VideoAudienceIT extends VideoAudienceItSupport {
                 "category", "op", "eq", "value", category)), "limit", 50))).as(category)
                 .noneMatch(row -> "VIEW".equals(row.get("entry")));
         }
+        // What was answered only (the profile's "answered lately" and its count).
+        assertThat(((Number) template("qb.app.history", token, Map.of("params", params, "filters", List.of(Map.of(
+            "field", "entry", "op", "eq", "value", "ATTEMPT")), "limit", 50, "count", true)).get("total")).intValue())
+            .isEqualTo(1);
         // Another taker's record has neither.
         assertThat(items("qb.app.history", newTakerToken("other"), Map.of("params", params, "limit", 50))).isEmpty();
     }
