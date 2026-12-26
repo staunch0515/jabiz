@@ -37,6 +37,17 @@ export function kindOf(value: unknown): QuizKind {
   return value === 'SURVEY' ? 'SURVEY' : 'QUIZ'
 }
 
+/**
+ * Q127: what a publication is: a scored quiz, a survey, or a video alone (a title, an optional line and one video; no
+ * questions, no score, no reward). The answering's types keep `QuizKind`: a video is never answered.
+ */
+export type PublicationKind = QuizKind | 'VIDEO'
+
+/** The kind a card or a publication's template gave (Q127 §2); a scored quiz unless it says otherwise. */
+export function publicationKindOf(value: unknown): PublicationKind {
+  return value === 'VIDEO' ? 'VIDEO' : kindOf(value)
+}
+
 /** How a survey's question is answered: exactly one option, or at least one. Null for a scored question. */
 export type Selection = 'SINGLE' | 'MULTIPLE'
 
@@ -96,7 +107,10 @@ export interface FeedCard {
    */
   pushTurn?: number | null
   pushRank?: number | null
-  kind: QuizKind
+  /** Q127: a video alone has no reward, no questions and no attempt (`my*` are empty on it). */
+  kind: PublicationKind
+  /** Q127: when the caller watched this video publication (listed only with `includeAnswered`); null otherwise. */
+  viewedAt?: string | null
   /** The language the quiz is written in (Q59a); a preview's card has none. */
   language?: string | null
   /** Q73b: the language the card is shown in (the first of the taker's it offers); Q113c starts an attempt in it. */
@@ -227,7 +241,8 @@ export function feedCard(row: Record<string, unknown>): FeedCard {
     exposed: row.exposed === true || row.exposed === 'true',
     pushTurn: row.pushTurn == null ? null : numberOf(row.pushTurn),
     pushRank: row.pushRank == null ? null : numberOf(row.pushRank),
-    kind: kindOf(row.kind),
+    kind: publicationKindOf(row.kind),
+    viewedAt: textOrNull(row.viewedAt),
     language: textOrNull(row.language),
     maxReward: row.maxReward,
     rewardMethod: methodOf(row.rewardMethod),
@@ -418,7 +433,13 @@ export interface PublicationView {
    * when not blocked. The page then says so with a way to unblock each; the start is not offered.
    */
   blocks?: PublicationBlock[]
-  kind: QuizKind
+  /** Q127: a video alone is watched in the video mode; it has no start page (`canStart` is always false). */
+  kind: PublicationKind
+  /** Q127: when the caller watched this video publication, and whether they may watch it (in range, not blocked). */
+  viewedAt?: string | null
+  canView?: boolean
+  /** Q127: a video publication's one line (the card's `introLead`). */
+  introLead?: string | null
   /** Markdown. */
   intro: string | null
   materials: Material[]
@@ -601,7 +622,10 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     exposed: row.exposed === true || row.exposed === 'true',
     videoVertical: row.videoVertical === true || row.videoVertical === 'true',
     blocks: publicationBlocks(row.blocks),
-    kind: kindOf(row.kind),
+    kind: publicationKindOf(row.kind),
+    viewedAt: textOrNull(row.viewedAt),
+    canView: row.canView === true || row.canView === 'true',
+    introLead: textOrNull(row.introLead),
     intro: textOrNull(row.intro),
     materials: parseMaterials(row.materials),
     status: String(row.status ?? ''),
@@ -1166,17 +1190,26 @@ export function rewardPath(row: { attemptId: string; sourceKind?: string }): str
 /** The result of one of the caller's own attempts; an `ApiError` 404 when it is not theirs or does not exist. */
 export const readAttemptResult = (attemptId: string) => runProcess<AttemptResult>(PLAY.result, { attemptId })
 
-/** The history's categories (D-Q5-11). */
-export type HistoryCategory = 'PASSED' | 'FAILED' | 'IN_PROGRESS' | 'TIMED_OUT'
+/** The history's categories (D-Q5-11); Q127: `VIEWED` is a video publication the caller watched. */
+export type HistoryCategory = 'PASSED' | 'FAILED' | 'IN_PROGRESS' | 'TIMED_OUT' | 'VIEWED'
 
-/** A row of `qb.app.history`. */
+/** A row of `qb.app.history`: an attempt, or (Q127) a video publication watched. */
 export interface HistoryRow {
+  /** Q127: which of the two, the row's key (the attempt's id or the view's) and the moment it is sorted by. */
+  entry: 'ATTEMPT' | 'VIEW'
+  rowId: string
+  at: string
+  /** The attempt; empty on a row of a video watched. */
   attemptId: string
+  /** Q127: a watched row's video (one of `qb/video.ts`'s players), its length and whether it is vertical. */
+  video?: string | null
+  videoDurationSec?: number | null
+  videoVertical?: boolean
   publicationId: string
   name: string
   quizTitle: string
   cover: string | null
-  kind: QuizKind
+  kind: PublicationKind
   /** Q113d-1: who published it, as the home's posts show. */
   sponsorName?: string | null
   sponsorCompany?: string | null
@@ -1252,7 +1285,7 @@ function historyFilters(request: HistoryRequest) {
   return filters.length > 0 ? filters : undefined
 }
 
-/** One page of the caller's attempts, newest first (U-40 – U-42). */
+/** One page of the caller's attempts and (Q127) watched videos, newest first (U-40 – U-42). */
 export async function readHistory(request: HistoryRequest): Promise<QueryPage<HistoryRow>> {
   const page = await runQuery<Record<string, unknown>>(PLAY.history, {
     params: { at: request.at, q: request.q?.trim() || null },
@@ -1264,12 +1297,19 @@ export async function readHistory(request: HistoryRequest): Promise<QueryPage<Hi
   return {
     ...page,
     items: page.items.map((row) => ({
-      attemptId: String(row.attemptId),
+      entry: row.entry === 'VIEW' ? 'VIEW' as const : 'ATTEMPT' as const,
+      // A template from before Q127 has attempts only, keyed by the attempt.
+      rowId: String(row.rowId ?? row.attemptId ?? ''),
+      at: String(row.at ?? row.startedAt ?? ''),
+      attemptId: String(row.attemptId ?? ''),
+      video: trustedPlayer(textOrNull(row.video)),
+      videoDurationSec: row.videoDurationSec == null ? null : numberOf(row.videoDurationSec),
+      videoVertical: row.videoVertical === true || row.videoVertical === 'true',
       publicationId: String(row.publicationId),
       name: String(row.name ?? ''),
       quizTitle: String(row.quizTitle ?? ''),
       cover: textOrNull(row.cover),
-      kind: kindOf(row.kind),
+      kind: publicationKindOf(row.kind),
       sponsorName: textOrNull(row.sponsorName),
       sponsorCompany: textOrNull(row.sponsorCompany),
       sponsorAvatar: textOrNull(row.sponsorAvatar),
