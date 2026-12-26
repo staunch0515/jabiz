@@ -31,6 +31,7 @@ results:
   maxReward:     { from: QbPublicationCard.maxReward }
   rewardMethod:  { from: QbPublicationCard.rewardMethod }
   cover:         { from: QbPublicationCard.cover }
+  videoDurationSec: { from: QbPublicationCard.videoDurationSec }
 list:
   key: [publicationId]
   sorts: [endAt]
@@ -57,15 +58,15 @@ SELECT
     -- Q115: the cover of the visitor's language, else the card's (as qb.app.feed picks it for the language shown).
     coalesce(CASE CAST(:__language AS text) WHEN 'ja' THEN c.{{QbPublicationCard.coverJa}}
                  WHEN 'zh' THEN c.{{QbPublicationCard.coverZh}} WHEN 'en' THEN c.{{QbPublicationCard.coverEn}} END,
-             c.{{QbPublicationCard.cover}}) AS cover
+             c.{{QbPublicationCard.cover}}) AS cover,
+    -- Q127: a video publication's row says its length.
+    c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec
 FROM {{QbPublicationCard}} c
 JOIN {{QbSponsorPage}} p ON p.{{QbSponsorPage.userId}} = c.{{QbPublicationCard.publisherId}}
 JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbSponsorPage.userId}}
 WHERE p.{{QbSponsorPage.handle}} = :handle
   -- S11q: a link-only publication is opened from its QR code or link only, never listed.
   AND c.{{QbPublicationCard.placement}} = 'FEED'
-  -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
-  AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
   AND (CAST(:language AS text) IS NULL OR CAST(:language AS text) IS NOT NULL)  -- read by old clients only; the reader's language is :__language
   -- F-S11: the visitor's page passes whether its address is in mainland China (GET /api/client/region): the result
   -- depends on the parameters only, never on the address, so the shared cache serves it like any other. A publication with

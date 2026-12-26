@@ -42,8 +42,6 @@ SELECT CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponso
         WHERE c.{{QbPublicationCard.publisherId}} = m.owner_id AND c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
           -- S11q: never a link-only one (it is reached from its QR code or link only).
           AND c.{{QbPublicationCard.placement}} = 'FEED'
-          -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
-          AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
         ORDER BY c.{{QbPublicationCard.startAt}} DESC, c.{{QbPublicationCard.publicationId}} LIMIT 1) AS publicationId,
        m.answered AS answered,
        (SELECT count(*) FROM {{QbSponsorCriterion}} a

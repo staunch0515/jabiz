@@ -205,7 +205,7 @@ describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
     server({ live: [] })
     window.history.replaceState(null, '', '/s/acme-bakery?tab=publications')
     const { unmount } = render(<App />)
-    expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent('No quiz here yet')
+    expect(await screen.findByTestId('site-publications-empty')).toHaveTextContent('No post here yet')
     unmount()
     vi.restoreAllMocks()
     server({ page: null })

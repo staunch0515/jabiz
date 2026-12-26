@@ -177,6 +177,70 @@ describe('a card of the home (Q121a, board ①)', () => {
   })
 })
 
+/** Board ①v (taker canvas v304): a video publication's card, as the feed's template gives it (Q127 §3.2). */
+const VIDEO = {
+  ...PLATFORM, publicationId: 'v1', kind: 'VIDEO', name: '怎样把好好学习吧放到手机桌面', quizTitle: '怎样把好好学习吧放到手机桌面',
+  introLead: '在浏览器里打开，点「分享」，再点「添加到主屏幕」。', video: 'https://www.youtube.com/embed/abc', videoDurationSec: 48,
+  videoVertical: false, maxReward: 0, rewardMethod: 'NONE', completions: 0, passes: 0, sponsorName: null,
+  sponsorCompany: '好好学习吧平台官方', startAt: '2026-12-20T03:00:00Z', endAt: '2027-12-21T03:00:00Z', timeLimitSec: 0,
+  questionCount: 0, fullScore: 0, quizId: null, gainNodes: null, gainAchievement: null,
+} as unknown as FeedCard
+
+describe('a video publication\'s card (Q127, board ①v)', () => {
+  beforeAll(() => changeLanguage('zh'))
+  afterAll(() => changeLanguage('en'))
+
+  it('says the sponsor and the day it was published, not how long it is open', () => {
+    const post = card(VIDEO, { at: '2026-12-22T05:00:00Z' })
+    expect(post).toHaveAttribute('data-kind', 'VIDEO')
+    expect(within(post).getByTestId('feed-card-head')).toHaveTextContent(/^好好学习吧平台官方·\s?12月20日$/)
+    expect(within(post).queryByTestId('feed-card-left')).toBeNull()
+  })
+
+  it('has the title, the one line, the video with its length, then a row with sharing alone', () => {
+    const post = card(VIDEO, { videoHref: '/?v=v1', share: <button type="button">分享</button> })
+    expect(within(post).getByTestId('feed-card-name')).toHaveTextContent('怎样把好好学习吧放到手机桌面')
+    expect(within(post).getByTestId('feed-card-intro')).toHaveTextContent('在浏览器里打开，点「分享」，再点「添加到主屏幕」。')
+    expect(within(post).getByTestId('feed-card-length')).toHaveTextContent('0:48')
+    const facts = within(post).getByTestId('feed-card-facts')
+    expect(facts).toHaveClass('h-11')
+    expect(facts).toHaveTextContent(/^分享$/)
+    for (const id of ['feed-card-reward', 'feed-card-no-reward', 'feed-card-new', 'feed-card-passed', 'feed-card-gains',
+      'feed-card-method', 'feed-card-survey']) {
+      expect(within(post).queryByTestId(id), id).toBeNull()
+    }
+  })
+
+  it('is as tall as a quiz\'s card without the line of what passing lights', () => {
+    // The same rows: head, words, picture, the 44 px row; the padding under it as a card with nothing lit.
+    const video = card(VIDEO)
+    const quiz = card({ ...PLATFORM, video: VIDEO.video, videoDurationSec: 48 } as FeedCard)
+    const rows = (post: HTMLElement) => [...post.lastElementChild!.children].map((row) => row.getAttribute('data-testid'))
+    expect(rows(video)).toEqual(rows(quiz))
+    expect(video.lastElementChild).toHaveClass('pb-1')
+  })
+
+  it('opens the video mode from its words and its picture alike: it has no start page', () => {
+    const post = card(VIDEO, { videoHref: '/?v=v1' })
+    expect(within(post).getByTestId('feed-card-link')).toHaveAttribute('href', '/?v=v1')
+    expect(within(post).getByTestId('feed-card-picture')).toHaveAttribute('href', '/?v=v1')
+  })
+
+  it('says the day in the other two languages', async () => {
+    await changeLanguage('ja')
+    expect(within(card(VIDEO, { at: '2026-12-22T05:00:00Z' })).getByTestId('feed-card-date')).toHaveTextContent('12月20日')
+    await changeLanguage('en')
+    expect(within(card(VIDEO, { at: '2026-12-22T05:00:00Z' })).getByTestId('feed-card-date')).toHaveTextContent('Dec 20')
+    expect(within(card(VIDEO, { at: '2027-01-03T05:00:00Z' })).getByTestId('feed-card-date')).toHaveTextContent('Dec 20, 2026')
+    await changeLanguage('zh')
+  })
+
+  it('is accessible in both appearances', async () => {
+    card(VIDEO, { videoHref: '/?v=v1' })
+    await expectAccessible()
+  })
+})
+
 describe('prizeName (Q121a)', () => {
   it('takes the first line, up to its first full stop', () => {
     expect(prizeName('试饮装。到柜台出示领取。')).toBe('试饮装')

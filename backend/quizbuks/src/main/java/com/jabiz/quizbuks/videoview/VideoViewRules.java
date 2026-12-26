@@ -59,9 +59,13 @@ public final class VideoViewRules {
             && sponsor.equals(card.publisherId()));
     }
 
-    /** The seconds to watch: the parameter, or the whole video when it is shorter. */
+    /**
+     * The seconds to watch: the parameter; of a shorter video all of it, less a second (the material's length is
+     * rounded, and a player's clock stops a little short of it: a video registered as 10 seconds plays 9.9), at
+     * least one.
+     */
     public static int neededSec(int seconds, Integer durationSec) {
-        return durationSec != null && durationSec > 0 ? Math.min(seconds, durationSec) : seconds;
+        return durationSec != null && durationSec > 0 ? Math.min(seconds, Math.max(1, durationSec - 1)) : seconds;
     }
 
     /** {@code qb.video-view.daily-cap-per-user} as read: none, zero or less is no limit (0). */

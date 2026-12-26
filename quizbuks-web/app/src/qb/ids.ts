@@ -74,6 +74,8 @@ export const PLAY = {
   /** Q121b: how many hold an achievement (the start page's reward card). */
   achievementHolders: 'qb.app.achievement-holders',
   history: 'qb.app.history',
+  /** Q127: one video publication watched long enough in the video mode (`videoview/`). */
+  videoView: 'QB_VIDEO_VIEW_REPORT',
 } as const
 
 /**

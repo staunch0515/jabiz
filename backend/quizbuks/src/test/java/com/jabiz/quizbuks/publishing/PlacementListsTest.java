@@ -60,15 +60,22 @@ class PlacementListsTest {
         }
     }
 
+    /** The lists that count or name what is answered: a video publication has nothing to answer and stays out. */
+    static final List<String> ANSWERED_ONLY = List.of("app/search-sponsors.sql", "app/sponsor-contrib.sql",
+        "app/sponsor-tier-locked.sql", "app/platform-gates.sql", "app/tree-upcoming.sql",
+        "public/certificate-earned.sql");
+
     /**
-     * Q127: a video publication's card has no version and nothing to answer, and the pages that list cards do not
-     * know it yet: every list leaves it out until the takers' pages show it (package C changes this with them).
+     * Q127 (package C): the takers' pages show a video publication where publications are listed (the home, a
+     * Sponsor's page and its past ones, the way to a Sponsor's questions); the lists about answering leave it out.
+     * A list named in neither is a new one: decide which it is.
      */
     @Test
-    void theNamedListsLeaveVideoPublicationsOut() throws IOException {
+    void theListsAboutAnsweringLeaveVideoPublicationsOutAndTheOthersListThem() throws IOException {
         for (String list : LISTS) {
             Path file = Path.of("src/main/resources/queries/qb").resolve(list);
-            assertThat(Files.readString(file)).as(list).contains("QbPublicationCard.kind}} <> 'VIDEO'");
+            boolean leavesOut = Files.readString(file).contains("QbPublicationCard.kind}} <> 'VIDEO'");
+            assertThat(leavesOut).as(list).isEqualTo(ANSWERED_ONLY.contains(list));
         }
     }
 

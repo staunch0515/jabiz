@@ -70,7 +70,11 @@ class ShareLinkIT extends PlayItSupport {
                 // Q115: the cover, a public file (none here).
                 "cover",
                 // F-S11: asked from mainland China, whether its video cannot be played there (not asked here: false).
-                "regionBlocked");
+                "regionBlocked",
+                // Q127: a video publication's lead, player and orientation; none of a quiz's (its video is its page's).
+                "introLead", "video", "videoVertical");
+            assertThat(row).containsEntry("introLead", null).containsEntry("video", null)
+                .containsEntry("videoVertical", null);
             assertThat(row).containsEntry("publicationId", publicationId).containsEntry("name", "Shared")
                 .containsEntry("kind", "QUIZ").containsEntry("questionCount", 2);
             assertThat(row.get("sponsorCompany")).isNotNull();

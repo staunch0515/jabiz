@@ -56,7 +56,7 @@ const BOARD = [
 
 const texts = (rows: HTMLElement[], id: string) => rows.map((row) => within(row).queryByTestId(id)?.textContent?.replace(/\s/g, ' ') ?? null)
 
-describe('已答 ⑥ (Q121d)', () => {
+describe('记录 ⑥ (Q121d; Q127 renamed it from 已答)', () => {
   it('draws the five rows of the board: badge, name, sponsor and day, state, and the line with its pill', async () => {
     frameServer({ history: BOARD })
     window.history.replaceState(null, '', '/history')
@@ -149,9 +149,9 @@ describe('已答 ⑥ (Q121d)', () => {
     window.history.replaceState(null, '', '/history')
     const { unmount } = render(<App />)
     const tools = await screen.findByTestId('history-tools', {}, { timeout: 10_000 })
-    expect(within(tools).getByRole('button', { name: '搜索已答' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(tools).getByRole('button', { name: '搜索记录' })).toHaveAttribute('aria-expanded', 'false')
     expect(within(tools).getAllByRole('button')).toHaveLength(1)
-    expect(screen.getByTestId('head-title')).toHaveTextContent('已答')
+    expect(screen.getByTestId('head-title')).toHaveTextContent('记录')
     expect(screen.queryByTestId('history-sponsor')).toBeNull()
     unmount()
 
@@ -162,7 +162,7 @@ describe('已答 ⑥ (Q121d)', () => {
     const prizeTools = within(screen.getByTestId('history-tools'))
     expect(prizeTools.getAllByRole('button')).toHaveLength(1)
     expect(prizeTools.getByTestId('prizes-search-open')).toHaveAccessibleName('搜索奖品')
-    expect(screen.queryByRole('link', { name: '搜索已答' })).toBeNull()
+    expect(screen.queryByRole('link', { name: '搜索记录' })).toBeNull()
     prizes.unmount()
 
     window.history.replaceState(null, '', '/history?search=1')
@@ -170,13 +170,76 @@ describe('已答 ⑥ (Q121d)', () => {
     expect(await screen.findByTestId('history-search', {}, { timeout: 10_000 })).toBeInTheDocument()
   })
 
+  it('lists a video watched among the attempts, by the moment of each (⑥v)', async () => {
+    const view = (over: Record<string, unknown>) => ({ entry: 'VIEW', attemptId: null, kind: 'VIDEO', category: 'VIEWED',
+      status: 'VIEWED', cover: null, quizTitle: '', sponsorName: null, sponsorAvatar: null, passed: null, score: null,
+      fullScore: 0, reward: null, rewardStatus: null, rewardMethod: 'NONE', video: 'https://www.youtube.com/embed/abc',
+      videoVertical: false, ...over })
+    const rowsOf = [
+      { ...BOARD[0], entry: 'ATTEMPT', rowId: 'a1', at: BOARD[0].startedAt },
+      view({ rowId: 'w1', publicationId: 'v1', name: '春茶采摘的一天', sponsorCompany: '云岭茶舍（样板）',
+        videoDurationSec: 72, at: iso(NOW - 90_000) }),
+      { ...BOARD[1], entry: 'ATTEMPT', rowId: 'a2', at: BOARD[1].startedAt },
+      view({ rowId: 'w2', publicationId: 'v2', name: '怎样把好好学习吧放到手机桌面', sponsorCompany: '好好学习吧平台官方',
+        videoDurationSec: 48, at: '2026-12-20T03:00:00Z' }),
+      { ...BOARD[2], entry: 'ATTEMPT', rowId: 'a3', at: BOARD[2].startedAt },
+    ]
+    frameServer({ history: rowsOf })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    const rows = await screen.findAllByTestId('history-row', {}, { timeout: 10_000 })
+    expect(rows.map((row) => row.dataset.entry)).toEqual(['ATTEMPT', 'VIEW', 'ATTEMPT', 'VIEW', 'ATTEMPT'])
+    expect(texts(rows, 'history-name')).toEqual(['一片叶子背后的山', '春茶采摘的一天', '体验豪华大力吹风机',
+      '怎样把好好学习吧放到手机桌面', '辣度、分量、浇头，你怎么选？'])
+    // A watched video: ▶ and its length on the picture, the sponsor and the day, 「看过」 in grey; no line, no pill.
+    expect(texts(rows, 'history-badge')).toEqual(['45/50', '1:12', '4/10 题', '0:48', '问卷'])
+    expect(texts(rows, 'history-state')).toEqual(['合格', '看过', '进行中 · 还剩 3 分钟', '看过', '已提交 · 50 学分已到账'])
+    expect(texts(rows, 'history-meta')[1]).toBe('云岭茶舍（样板） · 今天')
+    expect(texts(rows, 'history-meta')[3]).toBe('好好学习吧平台官方 · 12月20日')
+    for (const at of [1, 3]) {
+      expect(within(rows[at]).getByTestId('history-state')).toHaveAttribute('data-tone', 'muted')
+      expect(within(rows[at]).getByTestId('history-play')).toBeInTheDocument()
+      expect(within(rows[at]).queryByTestId('history-line')).toBeNull()
+      expect(within(rows[at]).queryByTestId('history-action')).toBeNull()
+    }
+    expect(within(rows[0]).queryByTestId('history-play')).toBeNull()
+    // The whole row opens the video (the video mode, from this one); the same size of picture as an attempt's.
+    expect(within(rows[1]).getByTestId('history-open')).toHaveAttribute('href', '/p/v1')
+    expect(within(rows[1]).getByTestId('history-cover').className).toBe(within(rows[0]).getByTestId('history-cover').className)
+    await expectAccessible()
+  })
+
+  it('keeps the watched videos out of the three other tabs, which filter by category (⑥v)', async () => {
+    const { queries } = frameServer({ history: [] })
+    for (const [path, values] of [['/history/finished', '"values":["PASSED","FAILED","TIMED_OUT"]'],
+      ['/history/unfinished', '"values":["IN_PROGRESS"]']] as const) {
+      window.history.replaceState(null, '', path)
+      const { unmount } = render(<App />)
+      await screen.findByTestId('history-empty', {}, { timeout: 10_000 })
+      expect(queries('qb.app.history').some((call) => JSON.stringify(call.body).includes(values)), path).toBe(true)
+      unmount()
+    }
+  })
+
+  it('is named 记录 / 履歴 / History, the page and its place in the menu alike', async () => {
+    for (const [language, name] of [['zh', '记录'], ['ja', '履歴'], ['en', 'History']] as const) {
+      await changeLanguage(language)
+      frameServer({ history: [] })
+      window.history.replaceState(null, '', '/history')
+      const { unmount } = render(<App />)
+      await waitFor(() => expect(screen.getByTestId('head-title')).toHaveTextContent(name), { timeout: 10_000 })
+      expect(screen.getAllByRole('link', { name }).length).toBeGreaterThan(0)
+      unmount()
+    }
+  })
+
   it('says there is nothing yet, with the way to the home (⑥b)', async () => {
     frameServer({ history: [] })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     const empty = await screen.findByTestId('history-empty', {}, { timeout: 10_000 })
-    expect(within(empty).getByRole('heading', { name: '还没有答题记录' })).toBeInTheDocument()
-    expect(empty).toHaveTextContent('你答过的知识问答会显示在这里。')
+    expect(within(empty).getByRole('heading', { name: '还没有记录' })).toBeInTheDocument()
+    expect(empty).toHaveTextContent('你答过的知识问答和看过的视频会显示在这里。')
     expect(within(empty).getByRole('link', { name: '去首页找知识问答' })).toHaveAttribute('href', '/')
     await expectAccessible()
   })

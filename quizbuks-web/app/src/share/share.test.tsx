@@ -261,6 +261,93 @@ describe('the share link before signing in', () => {
   })
 })
 
+/** Board ②v (taker canvas v304): a video publication's share link, as the public template gives it (Q127 §5.1). */
+const SHARED_VIDEO = { publicationId: 'vid1', kind: 'VIDEO', name: '春茶采摘的一天', quizTitle: '春茶采摘的一天',
+  introLead: '凌晨四点上山，一芽两叶，赶在太阳出来前采完。', video: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+  videoDurationSec: 72, videoVertical: false, startAt: '2026-12-18T03:00:00Z', endAt: '2027-12-19T03:00:00Z',
+  timeLimitSec: 0, questionCount: 0, fullScore: 0, passScore: 0, maxReward: 0, sponsorCompany: '云岭茶舍（样板）',
+  sponsorHandle: 'yunling' }
+
+describe('a video publication\'s share link before signing in (Q127, board ②v)', () => {
+  it('shows the title, the line, the sponsor, the video, its length and day, and one button that opens the video mode on it', async () => {
+    await act(() => i18n.changeLanguage('zh'))
+    const { asked, posted } = server({ shared: SHARED_VIDEO })
+    window.history.replaceState(null, '', '/p/vid1')
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: '春茶采摘的一天' })).toBeInTheDocument()
+    const page = screen.getByTestId('share')
+    expect(page).toHaveAttribute('data-kind', 'VIDEO')
+    // From the top, as the board draws it.
+    const order = ['share-lead', 'share-sponsor', 'share-video', 'share-fact-length', 'share-fact-published', 'share-watch',
+      'share-sign-in-hint'].map((id) => within(page).getByTestId(id))
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(screen.getByTestId('share-lead')).toHaveTextContent('凌晨四点上山，一芽两叶，赶在太阳出来前采完。')
+    expect(screen.getByTestId('share-sponsor')).toHaveTextContent('发起方云岭茶舍（样板）')
+    expect(screen.getByTestId('share-sponsor')).toHaveAttribute('href', '/s/yunling')
+    expect(screen.getByTestId('share-video-length')).toHaveTextContent('1:12')
+    expect(Array.from(screen.getByTestId('share-facts').querySelectorAll('dt, dd')).map((e) => e.textContent))
+      .toEqual(['时长', '1 分 12 秒', '发布', expect.stringMatching(/^(2026年)?12月18日$/)])
+    // Nothing of a quiz: no questions, time limit, reward or deadline, and no "sign in to start the challenge".
+    for (const id of ['share-fact-questions', 'share-fact-timeLimit', 'share-fact-maxReward', 'share-fact-endAt',
+      'share-sign-in-start']) {
+      expect(screen.queryByTestId(id), id).toBeNull()
+    }
+    const watch = screen.getByTestId('share-watch')
+    expect(watch).toHaveTextContent('看视频')
+    expect(watch).toHaveClass('w-full', 'rounded-full', 'h-12')
+    expect(screen.getByTestId('share-sign-in-hint')).toHaveTextContent('登录后也能看更多知识问答和视频')
+    expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/login?next=%2Fp%2Fvid1')
+    // The button and the picture both open the video mode on this video (⑤v), with no challenge and no reward; the
+    // mode's ← comes back to this page. Nothing is recorded or reported without an account.
+    expect(screen.queryByTestId('shorts-viewer')).toBeNull()
+    const user = userEvent.setup()
+    await user.click(watch)
+    const mode = await screen.findByTestId('shorts-viewer')
+    const shown = within(mode).getByTestId('shorts-screen')
+    expect(shown).toHaveAttribute('data-kind', 'VIDEO')
+    expect(shown).toHaveAttribute('data-publication', 'vid1')
+    expect(within(mode).queryByTestId('shorts-start')).toBeNull()
+    expect(window.location.search).toBe('?watch=1')
+    await user.click(within(mode).getByTestId('shorts-back'))
+    await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
+    expect(screen.getByTestId('share-watch')).toBeEnabled()
+    await user.click(screen.getByTestId('share-video'))
+    expect(await screen.findByTestId('shorts-viewer')).toBeInTheDocument()
+    expect(posted.filter((call) => call.path.startsWith('/api/processes/'))).toEqual([])
+    expect(asked).not.toContain('/api/auth/me')
+    await act(() => i18n.changeLanguage('en'))
+  })
+
+  it.each([['ja', '動画を見る', 'ログインすると、ほかのクイズや動画も見られます', ['長さ', '1分12秒', '公開']],
+    ['en', 'Watch the video', 'Sign in to see more quizzes and videos', ['Length', '1 min 12 s', 'Published']],
+  ] as const)('says it in %s', async (language, button, hint, facts) => {
+    await act(() => i18n.changeLanguage(language))
+    server({ shared: SHARED_VIDEO })
+    window.history.replaceState(null, '', '/p/vid1')
+    render(<App />)
+    expect(await screen.findByTestId('share-watch')).toHaveTextContent(button)
+    expect(screen.getByTestId('share-sign-in-hint')).toHaveTextContent(hint)
+    expect(Array.from(screen.getByTestId('share-facts').querySelectorAll('dt, dd')).map((e) => e.textContent).slice(0, 3))
+      .toEqual([...facts])
+    await act(() => i18n.changeLanguage('en'))
+  })
+
+  it('pads the seconds of a length of minutes, and says seconds alone under a minute (㉑b2)', async () => {
+    await act(() => i18n.changeLanguage('zh'))
+    for (const [seconds, words] of [[125, '2 分 05 秒'], [58, '58 秒']] as const) {
+      server({ shared: { ...SHARED_VIDEO, videoDurationSec: seconds } })
+      window.history.replaceState(null, '', '/p/vid1')
+      const { unmount } = render(<App />)
+      expect(await screen.findByTestId('share-fact-length')).toHaveTextContent(words)
+      unmount()
+      vi.restoreAllMocks()
+    }
+    await act(() => i18n.changeLanguage('en'))
+  })
+})
+
 describe('a new Taker from a share link', () => {
   beforeEach(() => session.store('access', 'refresh'))
 

@@ -104,13 +104,13 @@ describe('the tab "To collect" (F-F4)', () => {
     expect(screen.getAllByTestId('prize-row')[3]).toHaveAttribute('data-status', 'REDEEMED')
   })
 
-  it('counts the open ones on the tab and on the bottom menu\'s Answered, once', async () => {
+  it('counts the open ones on the tab and on the bottom menu\'s History, once', async () => {
     const { queries } = frameServer({ prizes: THREE })
     window.history.replaceState(null, '', '/history')
     render(<App />)
     await waitFor(() => expect(screen.getByTestId('page-tab-prizes')).toHaveTextContent('3'))
-    expect(screen.getByTestId('bottom-bar-history')).toHaveAccessibleName('Answered, 3 to collect')
-    expect(screen.getByTestId('side-rail-history')).toHaveAccessibleName('Answered, 3 to collect')
+    expect(screen.getByTestId('bottom-bar-history')).toHaveAccessibleName('History, 3 to collect')
+    expect(screen.getByTestId('side-rail-history')).toHaveAccessibleName('History, 3 to collect')
     // One request for the count, whoever shows it.
     const counts = queries('qb.app.prizes').filter((call) => (call.body as { count?: boolean }).count)
     expect(counts).toHaveLength(1)
@@ -121,7 +121,7 @@ describe('the tab "To collect" (F-F4)', () => {
     window.history.replaceState(null, '', '/history/prizes')
     render(<App />)
     expect(await screen.findByTestId('prizes-empty')).toHaveTextContent('Nothing to collect')
-    expect(screen.getByTestId('bottom-bar-history')).toHaveAccessibleName('Answered')
+    expect(screen.getByTestId('bottom-bar-history')).toHaveAccessibleName('History')
     await expectAccessible()
   })
 

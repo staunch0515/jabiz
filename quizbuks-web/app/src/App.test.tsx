@@ -1044,7 +1044,7 @@ describe('a signed-in Taker', () => {
     expect(within(bottom).getAllByRole('link').map((link) => link.dataset.testid)).toEqual([
       'bottom-bar-home', 'bottom-bar-search', 'bottom-bar-history', 'bottom-bar-messages'])
     expect(within(bottom).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Home', 'Search', 'Answered', 'Notifications'])
+      'Home', 'Search', 'History', 'Notifications'])
     // The two are one frame switched by the width in CSS: the phone's by `md:hidden`, the wide screen's the other way.
     expect(screen.getByTestId('bottom-menu')).toHaveClass('md:hidden')
     const rail = screen.getByRole('navigation', { name: 'Main menu' })

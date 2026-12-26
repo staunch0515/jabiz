@@ -363,7 +363,8 @@ function Recent() {
   const { t, i18n: { language: lang } } = useTranslation(APP)
   const [at] = useState(() => new Date().toISOString())
   const recent = useQuery({ queryKey: ['qb', 'profile', 'recent', at, i18n.language],
-    queryFn: () => readHistory({ at, offset: 0, limit: RECENT_ROWS, count: true }) })
+    // Q127: what was answered lately; a video watched is in the record, not here.
+    queryFn: () => readHistory({ at, attemptsOnly: true, offset: 0, limit: RECENT_ROWS, count: true }) })
   if (recent.isPending) return null
   if (recent.isError) {
     return <section className="px-4 pt-6"><SectionError error={recent.error} onRetry={() => void recent.refetch()} /></section>

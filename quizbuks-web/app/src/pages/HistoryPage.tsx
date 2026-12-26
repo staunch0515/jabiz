@@ -7,7 +7,7 @@ import { LoadMore } from '../frame/LoadMore'
 import { AnsweredPlaceholder, Loading } from '../frame/Placeholder'
 import { Alert, AlertDescription, Button, cn, Input, Label, PageState } from '@jabiz/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Gift, Search } from 'lucide-react'
+import { Gift, Play, Search } from 'lucide-react'
 import { dayText, daysLeft } from '../frame/days'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,13 +17,14 @@ import { APP } from '../messages'
 import { playProblemText } from '../play/busy'
 import { useStartAttempt } from '../play/useStartAttempt'
 import { formatKudos } from '../qb/kudos'
-import { paysSomething } from '../qb/view/FeedCard'
+import { paysSomething, videoLength } from '../qb/view/FeedCard'
 import { QB } from '../qb/messages'
 import { readHistory, type HistoryCategory, type HistoryRow } from '../qb/play'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { LazyImage } from '../qb/view/LazyImage'
 import { ThumbBlank } from '../qb/view/ThumbBlank'
+import { VideoPoster } from '../qb/view/VideoPoster'
 import { minutesUntil } from './PublicationPage'
 import { prizeNamed } from '../qb/view/prize'
 
@@ -153,6 +154,7 @@ export function answeredRow(row: HistoryRow, at: string, t: (key: string, option
 export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow; at: string; onContinue: () => void; starting: boolean }) {
   const { t, i18n: { language } } = useTranslation(APP)
   const sponsor = sponsorShown(row)
+  if (row.entry === 'VIEW') return <ViewedItem row={row} at={at} />
   const view = answeredRow(row, at, t, language)
   const line = view.line
   const day = dayText(row.submittedAt ?? row.startedAt, at, language, t('history.row.today'))
@@ -169,7 +171,7 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
     line?.reward ? 'text-qb-reward-foreground' : 'text-muted-foreground')
   return (
     <li className="border-border flex flex-col gap-2.5 border-b px-3.5 py-3.5" data-testid="history-row"
-      data-category={row.category}>
+      data-category={row.category} data-entry="ATTEMPT">
       <Link to={view.to} className="flex gap-3" data-testid="history-open">
         <span className="bg-muted border-qb-outline relative h-(--x-answered-cover-height) w-(--x-answered-cover-width) shrink-0 overflow-hidden rounded-(--x-answered-cover-radius) border"
           data-testid="history-cover">
@@ -194,6 +196,48 @@ export function HistoryItem({ row, at, onContinue, starting }: { row: HistoryRow
           <button type="button" className={lineClass} disabled={starting} onClick={onContinue} data-testid="history-line"
             aria-label={`${line.action}: ${row.name}`}>{lineInside}</button>
         ))}
+    </li>
+  )
+}
+
+/**
+ * Q127 (⑥v): a video publication watched: its picture with ▶ at the left corner and its length at the right, the
+ * title, the sponsor and the day it was watched, and "看过" in grey. One link, to the video (the video mode opens on
+ * it; watching it again is not counted). No line under it: nothing is left to do.
+ */
+function ViewedItem({ row, at }: { row: HistoryRow; at: string }) {
+  const { t, i18n: { language } } = useTranslation(APP)
+  const sponsor = sponsorShown(row)
+  const day = dayText(row.at, at, language, t('history.row.today'))
+  const length = videoLength(row.videoDurationSec)
+  return (
+    <li className="border-border flex flex-col gap-2.5 border-b px-3.5 py-3.5" data-testid="history-row"
+      data-category={row.category} data-entry="VIEW">
+      <Link to={`/p/${encodeURIComponent(row.publicationId)}`} className="flex gap-3" data-testid="history-open">
+        <span className="bg-muted border-qb-outline relative h-(--x-answered-cover-height) w-(--x-answered-cover-width) shrink-0 overflow-hidden rounded-(--x-answered-cover-radius) border"
+          data-testid="history-cover">
+          {row.cover
+            ? <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
+            : row.video ? <VideoPoster player={row.video} cover={null} frame />
+            : <ThumbBlank avatar={row.sponsorAvatar} name={sponsor || row.name} className="size-14 text-[22px]" />}
+          <span aria-hidden className="absolute bottom-1.5 left-1.5 flex size-6 items-center justify-center rounded-full bg-black/70 text-white"
+            data-testid="history-play">
+            <Play className="size-3 fill-current" />
+          </span>
+          {length && (
+            <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/70 px-2 py-0.5 text-xs font-bold text-white tabular-nums"
+              data-testid="history-badge">{length}</span>
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+          <span className="line-clamp-2 text-[15px] leading-[1.4] font-bold" data-testid="history-name">{row.name}</span>
+          <span className="text-muted-foreground truncate text-[13px]" data-testid="history-meta">
+            {sponsor ? `${sponsor} · ${day}` : day}
+          </span>
+          <span className={cn('text-[13px] font-semibold', TONE.muted)} data-testid="history-state"
+            data-tone="muted">{t('history.row.viewed')}</span>
+        </span>
+      </Link>
     </li>
   )
 }
@@ -322,7 +366,7 @@ export function HistoryPage({ tab }: { tab: 'answered' | 'finished' | 'unfinishe
           {/* ⑥: rows across the column, a divider under each. */}
           <ul className="-mx-4 -mt-4 flex flex-col" data-testid="history-list">
             {rows.map((row) => (
-              <HistoryItem key={row.attemptId} row={row} at={at} starting={start.isPending}
+              <HistoryItem key={row.rowId} row={row} at={at} starting={start.isPending}
                 onContinue={() => start.mutate(row.publicationId)} />
             ))}
           </ul>

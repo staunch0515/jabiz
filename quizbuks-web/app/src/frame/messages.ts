@@ -9,7 +9,7 @@ import { BRAND } from '../qb/brand'
  */
 const en = {
   frame: {
-    areas: { home: 'Home', search: 'Search', history: 'Answered', scan: 'Scan', messages: 'Notifications', me: 'Me' },
+    areas: { home: 'Home', search: 'Search', history: 'History', scan: 'Scan', messages: 'Notifications', me: 'Me' },
     heads: { result: 'Result', avatar: 'Me (open the menu)', avatarFundsShort: 'Me (open the menu), Sponsor short of funds' },
     // Q120a (⑦d): loading, and a list that loads on as it is scrolled.
     loading: { label: 'Loading', slow: 'The network is slow; still loading.' },
@@ -26,8 +26,8 @@ const en = {
     leave: { title: 'Leave the quiz?', text: 'The time does not stop. Come back within the time to go on; when it runs out, the answers you chose are submitted and this chance is used.', stay: 'Keep answering', leave: 'Leave' },
     sideNav: 'Main menu',
     messagesUnread: 'Notifications, {{count}} unread',
-    historyToCollect: 'Answered, {{count}} to collect',
-    tabsLabel: { history: 'Answered', scan: 'Scan', messages: 'Notifications' },
+    historyToCollect: 'History, {{count}} to collect',
+    tabsLabel: { history: 'History', scan: 'Scan', messages: 'Notifications' },
     drawer: { title: 'Menu', counts: 'Your numbers', account: 'Your account',
       rows: { referrals: 'Share', settings: 'Settings' },
       more: { sponsor: 'Sponsor account', staff: 'Staff counter', becomeSponsor: 'Become a Sponsor', live: '{{count}} live', fundsShort: 'Short of funds' },
@@ -123,7 +123,7 @@ const en = {
 
 const zh = {
   frame: {
-    areas: { home: '首页', search: '搜索', history: '已答', scan: '扫一扫', messages: '通知', me: '我的' },
+    areas: { home: '首页', search: '搜索', history: '记录', scan: '扫一扫', messages: '通知', me: '我的' },
     heads: { result: '答题结果', avatar: '我的（打开菜单）', avatarFundsShort: '我的（打开菜单），发起方资金不足' },
     loading: { label: '正在加载', slow: '网络有点慢，还在加载' },
     pull: { refreshing: '正在刷新' },
@@ -136,8 +136,8 @@ const zh = {
     leave: { title: '要离开吗？', text: '计时不会暂停。在时限内回来可以接着答；到时间会按你已选的答案自动提交，这次机会就算用掉了。', stay: '继续答', leave: '离开' },
     sideNav: '主菜单',
     messagesUnread: '通知，{{count}} 条未读',
-    historyToCollect: '已答，{{count}} 个待领奖',
-    tabsLabel: { history: '已答', scan: '扫一扫', messages: '通知' },
+    historyToCollect: '记录，{{count}} 个待领奖',
+    tabsLabel: { history: '记录', scan: '扫一扫', messages: '通知' },
     drawer: { title: '菜单', counts: '你的数字', account: '你的账号',
       rows: { referrals: '分享', settings: '设置' },
       more: { sponsor: '发起方账号', staff: '店员柜台', becomeSponsor: '成为发起方', live: '进行中 {{count}}', fundsShort: '资金不足' },
@@ -232,7 +232,7 @@ const zh = {
 
 const ja = {
   frame: {
-    areas: { home: 'ホーム', search: '検索', history: '回答済み', scan: 'スキャン', messages: 'お知らせ', me: 'マイページ' },
+    areas: { home: 'ホーム', search: '検索', history: '履歴', scan: 'スキャン', messages: 'お知らせ', me: 'マイページ' },
     heads: { result: '結果', avatar: 'マイページ（メニューを開く）', avatarFundsShort: 'マイページ（メニューを開く）、主催者の資金が不足しています' },
     loading: { label: '読み込み中', slow: 'ネットワークが遅いようです。読み込みを続けています' },
     pull: { refreshing: '更新中' },
@@ -246,8 +246,8 @@ const ja = {
     leave: { title: '回答をやめますか？', text: '時間は止まりません。時間内に戻れば続きから回答できます。時間になると選んだ回答で自動的に提出され、この回の挑戦は使ったことになります。', stay: '回答を続ける', leave: 'やめる' },
     sideNav: 'メインメニュー',
     messagesUnread: 'お知らせ、未読{{count}}件',
-    historyToCollect: '回答済み、受け取り待ち{{count}}件',
-    tabsLabel: { history: '回答済み', scan: 'スキャン', messages: 'お知らせ' },
+    historyToCollect: '履歴、受け取り待ち{{count}}件',
+    tabsLabel: { history: '履歴', scan: 'スキャン', messages: 'お知らせ' },
     drawer: { title: 'メニュー', counts: 'あなたの数字', account: 'あなたのアカウント',
       rows: { referrals: 'シェア', settings: '設定' },
       more: { sponsor: '主催者アカウント', staff: 'スタッフカウンター', becomeSponsor: '主催者になる', live: '進行中 {{count}}', fundsShort: '資金不足' },
