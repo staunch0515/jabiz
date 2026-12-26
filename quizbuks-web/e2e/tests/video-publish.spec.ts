@@ -108,6 +108,42 @@ async function figureBoxes(page: Page) {
   return boxes
 }
 
+/**
+ * 「追加人数」 keeps its size: from open and empty, to a number typed and priced, to the most the field takes. At 1440
+ * and 1024, and once more with every letter set wider apart (other machines' fonts are wider than this one's, and a
+ * sentence that fits here wraps there).
+ */
+async function topUpKeepsItsSize(page: Page, language: Language) {
+  const before = page.viewportSize()!
+  for (const width of [1440, 1024]) {
+    for (const wide of [false, true]) {
+      await page.setViewportSize({ width, height: 900 })
+      const style = wide ? await page.addStyleTag({ content: '* { letter-spacing: 0.08em !important; }' }) : null
+      await page.getByTestId('video-top-up').click()
+      await expect(page.getByTestId('video-top-up-dialog')).toBeVisible()
+      await settled(page)
+      const total = page.getByTestId('video-top-up-total')
+      await expectSamePage(page, `video top-up (${language}${wide ? ', wider letters' : ''}): typed and priced`, async () => {
+        await page.getByTestId('video-top-up-additional').fill('10')
+        await expect(total).toHaveText(/220/, { timeout: 30_000 })
+        await settled(page)
+        // The most the field takes: nine digits (refused or short, whichever the server says; the box is the same).
+        await page.getByTestId('video-top-up-additional').fill('999999999')
+        await expect(total).not.toHaveText(/220/, { timeout: 30_000 })
+        await page.waitForTimeout(600)
+        await settled(page)
+      }, { root: '[data-testid=video-top-up-dialog]', changing: ['[data-testid=video-top-up-quote]',
+        '[data-testid=video-top-up-account]', '[data-testid=video-top-up-confirm]',
+        '[data-testid=video-top-up-additional]'] })
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('video-top-up-dialog')).toBeHidden()
+      await style?.evaluate((node) => (node as HTMLElement).remove())
+    }
+  }
+  await page.setViewportSize(before)
+  await settled(page)
+}
+
 test('an exposure video: drafted, reviewed, watched, more booked, ended, the rest returned; the boards in three languages',
   async ({ browser, request }) => {
     // The grace after the end, then the first final job (every minute here).
@@ -259,17 +295,13 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
       const boxes: Partial<Record<Language, Record<string, number>>> = { zh: await figureBoxes(page) }
 
       // ---- V4b 追加人数: the quote is the server's; typing moves nothing in the dialog ----
+      await topUpKeepsItsSize(page, 'zh')
       await page.getByTestId('video-top-up').click()
       const dialog = page.getByTestId('video-top-up-dialog')
       await expect(dialog).toBeVisible()
+      await page.getByTestId('video-top-up-additional').fill('10')
+      await expect(page.getByTestId('video-top-up-total')).toHaveText(/220/, { timeout: 30_000 })
       await settled(page)
-      await expectSamePage(page, 'video top-up: a number typed and priced', async () => {
-        await page.getByTestId('video-top-up-additional').fill('10')
-        await expect(page.getByTestId('video-top-up-total')).toHaveText(/220/, { timeout: 30_000 })
-        await settled(page)
-      }, { root: '[data-testid=video-top-up-dialog]', changing: ['[data-testid=video-top-up-quote]',
-        '[data-testid=video-top-up-account]', '[data-testid=video-top-up-confirm]',
-        '[data-testid=video-top-up-additional]'] })
       await expect(page.getByTestId('video-top-up-account')).toHaveAttribute('data-short', 'false')
       await boardShot(page, 'V4b 追加人数 (zh)', 'V4b-zh-1440.png')
       problems.push(...await fitProblems(page, 'V4b zh'))
@@ -335,16 +367,11 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
         problems.push(...await fitProblems(p, `V4 ${language}`))
         boxes[language] = await figureBoxes(p)
         // 「追加人数」 in this language: its rows as wide and as high.
+        await topUpKeepsItsSize(p, language)
         await p.getByTestId('video-top-up').click()
-        await expect(p.getByTestId('video-top-up-dialog')).toBeVisible()
+        await p.getByTestId('video-top-up-additional').fill('10')
+        await expect(p.getByTestId('video-top-up-total')).toHaveText(/220/, { timeout: 30_000 })
         await settled(p)
-        await expectSamePage(p, `video top-up (${language}): a number typed and priced`, async () => {
-          await p.getByTestId('video-top-up-additional').fill('10')
-          await expect(p.getByTestId('video-top-up-total')).toHaveText(/220/, { timeout: 30_000 })
-          await settled(p)
-        }, { root: '[data-testid=video-top-up-dialog]', changing: ['[data-testid=video-top-up-quote]',
-          '[data-testid=video-top-up-account]', '[data-testid=video-top-up-confirm]',
-          '[data-testid=video-top-up-additional]'] })
         problems.push(...await fitProblems(p, `V4b ${language}`))
         await p.keyboard.press('Escape')
       }

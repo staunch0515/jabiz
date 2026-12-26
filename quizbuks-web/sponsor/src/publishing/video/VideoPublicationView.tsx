@@ -378,6 +378,33 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
   )
 }
 
+
+/** The most Takers the top-up's field takes (nine digits). */
+const MOST_PEOPLE = 999_999_999
+/** The most an amount here can be (under what any fee may be, `FeeProcesses.MAX_AMOUNT`). */
+const MOST_KUDOS = 999_999_999_999
+/** A row of the quote: the sentence, and the amounts' column as wide in every row and every state. */
+const QUOTE_ROW = 'grid grid-cols-[minmax(0,1fr)_11.5rem] items-center gap-4'
+const ACCOUNT_LINK = 'hover:bg-accent focus-visible:ring-ring inline-flex h-10 shrink-0 items-center rounded-full '
+  + 'border px-4 text-[0.9375rem] font-bold outline-none focus-visible:ring-2'
+
+/**
+ * Words in a box as large as the largest of `reserve` (the other things this place can say, laid over one another
+ * unseen): what is said changes, its box does not, at any width and in any font.
+ */
+function Roomy({ reserve, nowrap = false, children }: { reserve: string[]; nowrap?: boolean; children: ReactNode }) {
+  return (
+    <span className={cn('grid', nowrap && 'whitespace-nowrap')}>
+      <span className="[grid-area:1/1]">{children}</span>
+      {reserve.map((text, index) => (
+        // Drawn by the style sheet, so that it is no text of the page (to a reader, a search or a test).
+        <span key={index} aria-hidden data-reserve={text}
+          className="invisible [grid-area:1/1] after:content-[attr(data-reserve)]" />
+      ))}
+    </span>
+  )
+}
+
 /**
  * Q127 (board V4b): 「追加人数」 — more Takers booked at the price fixed at the submission. What it sets aside is the
  * server's (`QB_VIDEO_VIEWS_TOP_UP_QUOTE`, asked a moment after the typing stops); the rows and the line under them
@@ -416,6 +443,10 @@ function TopUpDialog({ publicationId, figures, onClose }: { publicationId: strin
   })
   const short = q !== undefined && q.shortfall > 0
   const unit = formatUnit(q?.unit ?? figures.unit ?? 0)
+  // The most a number or an amount here can be (the field takes nine digits): what each line is given room for from
+  // the moment the dialog opens, so that nothing in it changes its size as a number is typed and priced.
+  const most = n(MOST_PEOPLE)
+  const mostKudos = formatKudos(MOST_KUDOS)
   const amount = (value: number | undefined) => (
     <span className="shrink-0 font-bold tabular-nums">
       {value !== undefined ? formatKudos(value) : waiting ? <Skeleton className="inline-block h-4 w-20 align-middle" /> : '—'}
@@ -439,45 +470,56 @@ function TopUpDialog({ publicationId, figures, onClose }: { publicationId: strin
               data-testid="video-top-up-additional" onChange={(event) => setText(event.target.value)} />
             <span className="text-[0.9375rem]">{t('videoPub.views.people')}</span>
           </div>
+          {/* Two columns: the sentence, and the amounts in a column as wide whatever they are (never wrapped). Each
+              sentence is as high as its longest form in this language, whether or not a number is in it yet. */}
           <dl className="flex flex-col rounded-xl border px-[18px] py-2" data-testid="video-top-up-quote">
-            {/* Room for two lines: the sentence wraps once the number and the amount are in it (as wide a box in every
-                language), and the dialog must not grow as one types. */}
-            <div className="flex min-h-[3.8125rem] items-center justify-between gap-4 py-2">
+            <div className={cn(QUOTE_ROW, 'py-2')}>
               <dt className="text-[0.9375rem]">
-                {t(figures.atFloor ? 'videoPub.topUp.distributionFloor' : 'videoPub.topUp.distribution',
-                  { count: additional === null ? '—' : n(additional), unit })}</dt>
-              <dd className="shrink-0 whitespace-nowrap">{amount(q?.amount)}</dd>
+                <Roomy reserve={[t(figures.atFloor ? 'videoPub.topUp.distributionFloor' : 'videoPub.topUp.distribution',
+                  { count: most, unit })]}>
+                  {t(figures.atFloor ? 'videoPub.topUp.distributionFloor' : 'videoPub.topUp.distribution',
+                    { count: additional === null ? '—' : n(additional), unit })}
+                </Roomy>
+              </dt>
+              <dd className="text-right whitespace-nowrap">{amount(q?.amount)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-4 py-2">
+            <div className={cn(QUOTE_ROW, 'py-2')}>
               <dt className="text-[0.9375rem]">{t('videoPub.views.tax')}</dt>
-              <dd className="shrink-0 whitespace-nowrap">{amount(q?.tax)}</dd>
+              <dd className="text-right whitespace-nowrap">{amount(q?.tax)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-4 border-t py-3">
+            <div className={cn(QUOTE_ROW, 'border-t py-3')}>
               <dt className="font-extrabold">{t('videoPub.topUp.frozen')}</dt>
-              <dd className="shrink-0 text-base whitespace-nowrap" data-testid="video-top-up-total">{amount(q?.total)}</dd>
+              <dd className="text-right text-base whitespace-nowrap" data-testid="video-top-up-total">{amount(q?.total)}</dd>
             </div>
           </dl>
-          {/* Two lines kept for what the account holds, whatever it says. */}
+          {/* What the account holds: as high as the longest of its sentences, and the place of 「去充值」 kept beside it
+              whether or not the account is short. */}
           <div className="flex min-h-10 items-center justify-between gap-3 text-sm" data-testid="video-top-up-account"
             data-short={short ? 'true' : 'false'}>
-            <span className={short ? 'text-warning' : 'text-muted-foreground'} role={short || quote.isError || add.isError ? 'alert' : undefined}>
-              {add.isError ? problemText(add.error) : quote.isError && asked === additional ? problemText(quote.error)
-                : !q ? t('videoPub.topUp.idle')
-                  : short ? t('videoPub.topUp.short', { available: formatKudos(q.available), shortfall: formatKudos(q.shortfall) })
-                    : t('videoPub.topUp.after', { available: formatKudos(q.available),
-                      total: n(figures.viewsPlanned + q.additional), left: n(figures.remaining + q.additional) })}
+            <span className={cn('min-w-0', short ? 'text-warning' : 'text-muted-foreground')}
+              role={short || quote.isError || add.isError ? 'alert' : undefined}>
+              <Roomy reserve={[t('videoPub.topUp.idle'),
+                t('videoPub.topUp.short', { available: mostKudos, shortfall: mostKudos }),
+                t('videoPub.topUp.after', { available: mostKudos, total: most, left: most })]}>
+                {add.isError ? problemText(add.error) : quote.isError && asked === additional ? problemText(quote.error)
+                  : !q ? t('videoPub.topUp.idle')
+                    : short ? t('videoPub.topUp.short', { available: formatKudos(q.available), shortfall: formatKudos(q.shortfall) })
+                      : t('videoPub.topUp.after', { available: formatKudos(q.available),
+                        total: n(figures.viewsPlanned + q.additional), left: n(figures.remaining + q.additional) })}
+              </Roomy>
             </span>
-            {short && spaLink(FEE_ACCOUNT_PATH, { 'data-testid': 'video-top-up-account-link',
-              className: 'hover:bg-accent focus-visible:ring-ring inline-flex h-10 shrink-0 items-center rounded-full '
-                + 'border px-4 text-[0.9375rem] font-bold outline-none focus-visible:ring-2',
-              children: t('videoPub.views.topUp') })}
+            {short ? spaLink(FEE_ACCOUNT_PATH, { 'data-testid': 'video-top-up-account-link', className: ACCOUNT_LINK,
+              children: t('videoPub.views.topUp') })
+              : <span aria-hidden className={cn(ACCOUNT_LINK, 'invisible')}>{t('videoPub.views.topUp')}</span>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={add.isPending} onClick={onClose}>{t('common.cancel')}</Button>
             {/* As wide whatever the number, so typing does not move 「取消」. */}
-            <Button type="submit" className="min-w-36" disabled={!q || short || add.isPending}
+            <Button type="submit" disabled={!q || short || add.isPending}
               aria-busy={add.isPending || undefined} data-testid="video-top-up-confirm">
-              {additional === null ? t('videoPub.topUp.confirmPlain') : t('videoPub.topUp.confirm', { n: n(additional) })}
+              <Roomy nowrap reserve={[t('videoPub.topUp.confirmPlain'), t('videoPub.topUp.confirm', { n: most })]}>
+                {additional === null ? t('videoPub.topUp.confirmPlain') : t('videoPub.topUp.confirm', { n: n(additional) })}
+              </Roomy>
             </Button>
           </DialogFooter>
         </form>
