@@ -22,7 +22,8 @@ class ExposureLowTextTest {
 
     /** From the exposures counted to the end of the condition on the purchased number. */
     private static String condition(String text) {
-        int from = text.indexOf("CROSS JOIN LATERAL (SELECT count(*) AS n FROM {{QbExposure}} e");
+        // Q127: the exposures counted, and of a video publication the takers who watched it.
+        int from = text.indexOf("CROSS JOIN LATERAL (SELECT count(*) + (SELECT count(*) FROM {{QbVideoView}} w");
         int to = text.indexOf("* q.ratio)", from);
         assertThat(from).isNotNegative();
         assertThat(to).isGreaterThan(from);
