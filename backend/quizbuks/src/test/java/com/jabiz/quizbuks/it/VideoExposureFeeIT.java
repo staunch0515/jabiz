@@ -309,7 +309,8 @@ class VideoExposureFeeIT extends ExposureFeeItSupport {
             Map<String, Object> first = submit(token, publicationId);
             decide((String) first.get("approvalRequestId"), "REJECT", "Not yet");
             assertThat(publication(publicationId)).containsEntry("status", "DRAFT");
-            assertThat(submit(sponsorToken(sponsor), publicationId)).containsEntry("status", "PENDING_REVIEW");
+            Map<String, Object> second = submit(sponsorToken(sponsor), publicationId);
+            assertThat(second).containsEntry("status", "PENDING_REVIEW");
             // Two prepayments by now: the one given back, and the one of this submission.
             assertThat(prepayments(publicationId)).hasSize(2);
             assertThat(items("qb.sponsor.video-publication", sponsorToken(sponsor), Map.of("params",
@@ -317,9 +318,20 @@ class VideoExposureFeeIT extends ExposureFeeItSupport {
                     assertThat(dec(row.get("frozen"))).isEqualByComparingTo("33");
                     assertThat(dec(row.get("released"))).isEqualByComparingTo("0");
                 });
+            // On, more takers are planned: the top-up reads the prepayment that holds, not the one given back.
+            decide((String) second.get("approvalRequestId"), "APPROVE", null);
+            assertThat(dec(run(PublicationExposureTopUp.VIDEO_TOP_UP, sponsorToken(sponsor), body("publicationId",
+                publicationId, "viewsPlanned", 10, "additional", 5)).get("viewsPlanned"))).isEqualByComparingTo("15");
+            assertThat(differences(sponsor)).isEmpty();
         } finally {
             autoApprove(true);
         }
+    }
+
+    /** The audience fee's row of qb.sponsor.publication-prepayments, as the Sponsor's page reads it. */
+    Map<String, Object> audienceRow(String sponsor, String publicationId) {
+        return items("qb.sponsor.publication-prepayments", sponsorToken(sponsor), Map.of("params", Map.of("publicationId", publicationId))).stream()
+            .filter(row -> "AUDIENCE".equals(row.get("purpose"))).findFirst().orElseThrow();
     }
 
     @Test
@@ -359,6 +371,12 @@ class VideoExposureFeeIT extends ExposureFeeItSupport {
             assertThat(dec(query("SELECT remaining FROM qb_prepayment WHERE publication_id = ? AND purpose = "
                 + "'AUDIENCE'", publicationId).getFirst().get("remaining"))).isEqualByComparingTo("220");
             assertThat(differences(sponsor)).isEmpty();
+            // What the Sponsor's page reads: 770 set aside, 220 still held, 550 paid - five days, not the seven.
+            assertThat(audienceRow(sponsor, publicationId)).containsEntry("status", "OPEN").satisfies(row -> {
+                assertThat(dec(row.get("amount"))).isEqualByComparingTo("770");
+                assertThat(dec(row.get("remaining"))).isEqualByComparingTo("220");
+                assertThat(dec(row.get("charged"))).isEqualByComparingTo("550");
+            });
 
             run(VideoPublications.END, sponsorToken(sponsor), body("publicationId", publicationId));
             clock.advance(Duration.ofHours(1));
@@ -366,6 +384,12 @@ class VideoExposureFeeIT extends ExposureFeeItSupport {
             jobRunner.execute(qbPrepaymentReleaseJob, clock.instant());
             assertThat(query("SELECT status FROM qb_prepayment WHERE publication_id = ? AND purpose = 'AUDIENCE'",
                 publicationId).getFirst()).containsEntry("status", "RELEASED");
+            // Given back, it holds nothing; what it paid is still the five days, and the two of the review went back.
+            assertThat(audienceRow(sponsor, publicationId)).containsEntry("status", "RELEASED").satisfies(row -> {
+                assertThat(dec(row.get("remaining"))).isEqualByComparingTo("0");
+                assertThat(dec(row.get("charged"))).isEqualByComparingTo("550");
+                assertThat(dec(row.get("released"))).isEqualByComparingTo("220");
+            });
             assertThat(differences(sponsor)).isEmpty();
         } finally {
             autoApprove(true);

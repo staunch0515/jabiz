@@ -310,11 +310,14 @@ public final class PublicationExposureTopUp {
     private static QueryEntities.Metadata<ProcessContext>[] reads() {
         List<QueryEntities.Metadata<ProcessContext>> reads = new ArrayList<>(PublicationPrepayments.fundsReads(
             ctx -> PublicationPrepayments.sponsorOf(PublicationEditing.publication(ctx))));
-        // The publication's exposure prepayment, whatever its state (a settled or given-back one is told apart below).
+        // The publication's open exposure prepayment (at most one: the partial unique index). Each submission makes
+        // its own, so one sent back or withdrawn from review and submitted again has given-back ones too: reading any
+        // one of them refused the top-up of a running publication. None open is told below.
         reads.add(QueryEntities.query(QbFees.defaultDataset(QbPrepayments.PREPAYMENT), ctx -> EntityQuery.builder()
             .where(new QueryPredicate.And(List.of(
                 new QueryPredicate.Eq("publicationId", String.valueOf(PublicationEditing.publication(ctx).id())),
-                new QueryPredicate.Eq("purpose", QbPrepayments.EXPOSURE)))).limit(1).build(), PREPAYMENT));
+                new QueryPredicate.Eq("purpose", QbPrepayments.EXPOSURE),
+                new QueryPredicate.Eq("status", QbPrepayments.OPEN)))).limit(1).build(), PREPAYMENT));
         return reads.toArray(QueryEntities.Metadata[]::new);
     }
 

@@ -813,6 +813,8 @@ public final class Prepayments {
             String transactionId = release.back().isEmpty() ? null : posted.get(post++).transactionId();
             returned.add(new Returned(String.valueOf(prepayment.id()), release.back(), transactionId));
             Map<String, Object> values = new LinkedHashMap<>();
+            // What it still held goes back: kept, since "remaining" says nothing once it is 0.
+            values.put("releasedAmount", FeeGate.money(prepayment.get("remaining")));
             values.put("remaining", BigDecimal.ZERO);
             values.put("status", QbPrepayments.RELEASED);
             values.put("releasedAt", ctx.opTime());

@@ -113,7 +113,8 @@ export function PrepaymentsSection({ publicationId }: { publicationId: string })
       <h2 id="publication-prepayments-title" className="text-sm font-medium">{t('publishing.prepayments.title')}</h2>
       <ul className="flex flex-col gap-2 text-sm">
         {rows.data.map((row) => {
-          const charged = row.amount - row.remaining
+          // From the server: once a prepayment was given back its "remaining" is 0, so the difference is not it.
+          const charged = row.charged ?? 0
           return (
             <li key={row.prepaymentId} className="flex flex-col gap-0.5 rounded-md border p-3"
               data-testid="publication-prepayment" data-purpose={row.purpose} data-status={row.status}>

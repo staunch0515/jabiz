@@ -16,7 +16,7 @@
   - **预定人数就是已购次数**：`QB_EXPOSURE_PURCHASED_SET` 对视频同时写 `viewsPlanned` 与 `exposurePurchased`（发布与卡片），`VideoPublications.card` 把 `exposurePurchased` 带到卡片。追加只经 `QB_VIDEO_VIEWS_TOP_UP` / `_QUOTE`（`PublicationExposureTopUp.videoTopUp`，与问答的追加共用锁、资金检查与预付；不收费的发布只加人数）；问答的 `QB_EXPOSURE_TOP_UP` 对视频是 `QB_PUBLICATION_IS_VIDEO`。
   - **数的是 `QbVideoView`**：`qb.system.exposure-count`、`exposure-low-due`、`exposure-differences`、`recon-exposure` 与发起方的 `publications` / `todo` / `publication-exposure` 把看过的行与曝光的行相加（一个发布只有其中一种）。给曝光费加一个按次数读的模板时两种都要数。看满由 `qb.video-ends` 结束（`VIEWS`），`qb.system.exposure-ends` 不管视频。
   - **免收名单**：受控参数 `qb.exposure.video.free-publishers`（不在 `QbParams.ALL`，照 `qb.achievement.official-owner` 由受控变更建立；首发的步骤 `qb:video:free-publishers` 把缺省运营商的负责人写进去并发布）。只在视频发布上读（`freeVideo`）：不收曝光费，也不收按条件计费的受众费；问答照收。
-  - **按条件计费的受众费**照旧在提交时按「提交到结束」冻结（没填结束日期而有按天的费用即 422 `QB_PUBLICATION_END_REQUIRED`）；上线时只收「上线到结束」的天数（`Prepayments.ChargeInput.startedAt`、`AudienceRefunds.startedAt` / `whole`），其余留在预付里随结束后的释放退回；提前结束的退费同样从上线那一刻数已用的天数（`AudienceRefundJob.decide`）。问答发布不这样（照给定的开始时间）。
+  - **按条件计费的受众费**照旧在提交时按「提交到结束」冻结（没填结束日期而有按天的费用即 422 `QB_PUBLICATION_END_REQUIRED`）；上线时只收「上线到结束」的天数（`Prepayments.ChargeInput.startedAt`、`AudienceRefunds.startedAt` / `whole`），其余留在预付里随结束后的释放退回（不当场退回：预付的应收额与明细不改，释放的原因是受约束的集合）；预付退回时记下退回的金额（`releasedAmount`，V186），发起方页面的「已支付」只读模板 `qb.sponsor.publication-prepayments` 的 `charged`，不用「冻结 − 剩余」自己算（退回后剩余为 0）；提前结束的退费同样从上线那一刻数已用的天数（`AudienceRefundJob.decide`）。问答发布不这样（照给定的开始时间）。
 
 另见（规则在别处，同样约束本目录）：
 
