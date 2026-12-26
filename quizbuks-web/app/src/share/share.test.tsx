@@ -269,7 +269,7 @@ const SHARED_VIDEO = { publicationId: 'vid1', kind: 'VIDEO', name: '春茶采摘
   sponsorHandle: 'yunling' }
 
 describe('a video publication\'s share link before signing in (Q127, board ②v)', () => {
-  it('shows the title, the line, the sponsor, the video, its length and day, and one button that plays it here', async () => {
+  it('shows the title, the line, the sponsor, the video, its length and day, and one button that opens the video mode on it', async () => {
     await act(() => i18n.changeLanguage('zh'))
     const { asked, posted } = server({ shared: SHARED_VIDEO })
     window.history.replaceState(null, '', '/p/vid1')
@@ -299,14 +299,22 @@ describe('a video publication\'s share link before signing in (Q127, board ②v)
     expect(watch).toHaveClass('w-full', 'rounded-full', 'h-12')
     expect(screen.getByTestId('share-sign-in-hint')).toHaveTextContent('登录后也能看更多知识问答和视频')
     expect(screen.getByTestId('public-back')).toHaveAttribute('href', '/login?next=%2Fp%2Fvid1')
-    // The button plays it in the same box (the page does not move); nothing is recorded or reported without an account.
-    const box = screen.getByTestId('share-video')
-    const shape = box.className
-    expect(within(box).queryByTestId('video-player')).toBeNull()
-    await userEvent.setup().click(watch)
-    expect(within(box).getByTestId('video-player')).toBeInTheDocument()
-    expect(box.className).toBe(shape)
-    expect(screen.getByTestId('share-watch')).toBeDisabled()
+    // The button and the picture both open the video mode on this video (⑤v), with no challenge and no reward; the
+    // mode's ← comes back to this page. Nothing is recorded or reported without an account.
+    expect(screen.queryByTestId('shorts-viewer')).toBeNull()
+    const user = userEvent.setup()
+    await user.click(watch)
+    const mode = await screen.findByTestId('shorts-viewer')
+    const shown = within(mode).getByTestId('shorts-screen')
+    expect(shown).toHaveAttribute('data-kind', 'VIDEO')
+    expect(shown).toHaveAttribute('data-publication', 'vid1')
+    expect(within(mode).queryByTestId('shorts-start')).toBeNull()
+    expect(window.location.search).toBe('?watch=1')
+    await user.click(within(mode).getByTestId('shorts-back'))
+    await waitFor(() => expect(screen.queryByTestId('shorts-viewer')).toBeNull())
+    expect(screen.getByTestId('share-watch')).toBeEnabled()
+    await user.click(screen.getByTestId('share-video'))
+    expect(await screen.findByTestId('shorts-viewer')).toBeInTheDocument()
     expect(posted.filter((call) => call.path.startsWith('/api/processes/'))).toEqual([])
     expect(asked).not.toContain('/api/auth/me')
     await act(() => i18n.changeLanguage('en'))

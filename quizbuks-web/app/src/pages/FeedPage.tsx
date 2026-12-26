@@ -564,10 +564,10 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   }
   const readCards = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data])
   // Q127 (①v2): a video publication watched long enough leaves the home at once (the server leaves it out of the next
-  // read); with "show the ones I answered" it stays, as the template lists it.
+  // read). 「显示答过的知识问答」 brings the answered quizzes back, never a watched video (①b2: they are in History).
   const watchedVideos = useWatchedVideos()
-  const cards = useMemo(() => filters.includeAnswered ? readCards
-    : readCards.filter((card) => !watchedVideos.has(card.publicationId)), [readCards, watchedVideos, filters.includeAnswered])
+  const cards = useMemo(() => readCards.filter((card) => !watchedVideos.has(card.publicationId)
+    && !(card.kind === 'VIDEO' && card.viewedAt)), [readCards, watchedVideos])
   // The video mode keeps the list it opened with: the video being watched stays where it is while it is recorded, and
   // is gone the next time the mode opens.
   const [modeWatched, setModeWatched] = useState(watchedVideos)
@@ -586,7 +586,7 @@ export function FeedPage({ name, country, base = HOME_PATH }: {
   }, [shortsOpen, q, base])
   // Q113c: the posts with a video that plays, in the home's order (one that failed shows its cover and is left out).
   const videoCards = useMemo(() => readCards.filter((card) => !!card.video && !videoFailed(card.video)
-    && (filters.includeAnswered || !modeWatched.has(card.publicationId))), [readCards, modeWatched, filters.includeAnswered])
+    && !modeWatched.has(card.publicationId) && !(card.kind === 'VIDEO' && card.viewedAt)), [readCards, modeWatched])
   const viewingVideos = videoOpen !== null && videoCards.some((card) => card.publicationId === videoOpen)
   const closeVideos = useCallback(() => {
     if (canGoBack()) window.history.back()

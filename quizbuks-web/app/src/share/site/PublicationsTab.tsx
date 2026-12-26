@@ -125,9 +125,12 @@ export function monthText(time: string, at: string, language: string): string {
   return new Intl.DateTimeFormat(language, { month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(day)
 }
 
-/** The rows a filter keeps: all; going; the videos; going and never answered (quizzes: a video is not answered); ended. */
+/**
+ * The rows a filter keeps: all; going (㉑b2: quizzes, never a video); the videos, going and ended; going and never
+ * answered (quizzes: a video is not answered); ended.
+ */
 export function keepRow(row: SiteRow, filter: PublicationFilter): boolean {
-  if (filter === 'live') return row.live
+  if (filter === 'live') return row.live && !row.video
   if (filter === 'video') return !!row.video
   if (filter === 'new') return row.live && !row.answered && !row.video
   if (filter === 'ended') return !row.live
@@ -193,7 +196,7 @@ export function PublicationsTab({ handle, country, at, filter, sponsor }: { hand
   const endedVideos = pastVideos.data?.pages[0]?.total ?? 0
   const counts: Record<PublicationFilter, number> = {
     all: going.length + endedTotal,
-    live: going.length,
+    live: going.filter((row) => keepRow(row, 'live')).length,
     video: going.filter((row) => !!row.video).length + endedVideos,
     new: going.filter((row) => keepRow(row, 'new')).length,
     ended: endedTotal,

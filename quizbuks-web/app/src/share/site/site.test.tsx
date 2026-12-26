@@ -353,8 +353,8 @@ describe('board ㉑b 发布', () => {
       server({ feed, past: ENDED })
       render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="all" />))
       const chips = await screen.findAllByRole('tab')
-      // 没答过 counts quizzes alone: a video is not answered.
-      expect(chips.map((chip) => chip.textContent)).toEqual(['全部 8', '进行中 5', '视频 4', '没答过 2', '已结束 3'])
+      // 进行中 and 没答过 count quizzes alone (㉑b2: 「进行中」不含视频).
+      expect(chips.map((chip) => chip.textContent)).toEqual(['全部 8', '进行中 3', '视频 4', '没答过 2', '已结束 3'])
       const videos = screen.getAllByTestId('site-publication').filter((row) => row.dataset.kind === 'VIDEO')
       expect(videos.map((row) => row.getAttribute('href'))).toEqual(['/p/v1', '/p/v2', '/p/ev1', '/p/ev2'])
       expect(videos.map((row) => within(row).getByTestId('site-publication-video').textContent)).toEqual([
@@ -378,6 +378,13 @@ describe('board ㉑b 发布', () => {
       const filtered = asked.filter((q) => q.path === '/api/queries/qb.app.sponsor-past-publications'
         && Array.isArray(q.body?.filters))
       expect(filtered[0].body?.filters).toEqual([{ field: 'kind', op: 'in', values: ['VIDEO'] }])
+    })
+
+    it('leaves the videos out of 进行中', async () => {
+      server({ feed, past: ENDED })
+      render(wrap(<PublicationsTab handle={HANDLE} country="JP" at={AT} filter="live" />))
+      const rows = await screen.findAllByTestId('site-publication')
+      expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/p/p1', '/p/p2', '/p/p3'])
     })
 
     it('leaves the videos out of 没答过 and says when there is no video', async () => {

@@ -15,12 +15,13 @@ import { useDuration } from '../qb/view/PublicationContent'
 import { formatKudos } from '../qb/kudos'
 import { sponsorPagePath } from '../qb/page'
 import { QB } from '../qb/messages'
-import { Link } from '../qb/router'
+import { canGoBack, Link, navigate, useLocation } from '../qb/router'
+import type { FeedCard } from '../qb/play'
+import { ShortsViewer } from '../shorts/ShortsViewer'
 import { ChevronRight, Play } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo } from 'react'
 import { trustedPlayer } from '../qb/video'
 import { PublishedText, videoLength, videoLengthWords } from '../qb/view/FeedCard'
-import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { VideoPoster } from '../qb/view/VideoPoster'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
 import { InAppBrowserNotice } from '../install'
@@ -132,14 +133,31 @@ export function SharePage({ publicationId }: { publicationId: string }) {
 /**
  * Q127 (②v): a video publication's share link before signing in: the title and its line, the sponsor's row, the video
  * (▶ over its picture, its length at the corner), its length and the day it was published, and one main button that
- * plays it here. Watching without an account is not recorded; the line under the button says what signing in adds.
+ * opens the video mode on it. Watching without an account is not recorded; the line under the button says what signing in adds.
  */
 function SharedVideo({ publication: p }: { publication: SharedPublication }) {
   const { t } = useTranslation(APP)
   const { t: tView } = useTranslation(QBVIEW)
-  const [playing, setPlaying] = useState(false)
+  const { path, search } = useLocation()
   const player = trustedPlayer(p.video ?? null)
+  // ②v: the picture and the button both open the video mode (⑤v) on this video; the address says so, so that the
+  // phone's back closes it.
+  const watching = !!player && new URLSearchParams(search).get('watch') === '1'
+  const watch = () => navigate(`${path}?watch=1`)
+  const close = () => {
+    if (canGoBack()) window.history.back()
+    else navigate(path, { replace: true })
+  }
   const vertical = p.videoVertical === true || (p.videoVertical as unknown) === 'true'
+  const card = useMemo((): FeedCard => ({
+    publicationId: p.publicationId, name: p.name, quizTitle: p.quizTitle, introLead: p.introLead ?? null,
+    cover: null, video: p.video ?? null, watchRequired: false,
+    videoDurationSec: p.videoDurationSec == null ? null : Number(p.videoDurationSec), videoVertical: vertical,
+    quizId: null, kind: 'VIDEO', viewedAt: null, maxReward: 0, rewardMethod: 'PLATFORM', digitalDelivery: null,
+    digitalDescription: null, completions: 0, passes: 0, sponsorName: null, sponsorCompany: p.sponsorCompany,
+    sponsorAvatar: p.sponsorAvatar ?? null, sponsorCountry: null, startAt: p.startAt, endAt: p.endAt, timeLimitSec: 0,
+    questionCount: 0, pickCount: null, entryFee: 0, fullScore: 0, sponsorHandle: p.sponsorHandle ?? null,
+  }), [p, vertical])
   const length = videoLength(p.videoDurationSec)
   const words = videoLengthWords(p.videoDurationSec == null ? null : Number(p.videoDurationSec), tView)
   const box = cn('bg-muted border-qb-outline relative block w-full overflow-hidden rounded-[16px] border',
@@ -154,24 +172,16 @@ function SharedVideo({ publication: p }: { publication: SharedPublication }) {
       {p.sponsorCompany && <SponsorRow company={p.sponsorCompany} handle={p.sponsorHandle ?? null}
         avatar={p.sponsorAvatar ?? null} />}
       {player && (
-        // The same box before and while it plays: nothing moves when the button is pressed.
-        <div className={box} data-testid="share-video" data-playing={playing || undefined}>
-          {playing
-            ? <VideoPlayer player={player} title={p.name} autoplay className="absolute inset-0 size-full overflow-hidden" />
-            : (
-              <button type="button" className="absolute inset-0 block size-full" onClick={() => setPlaying(true)}
-                aria-label={t('share.watchVideo')} data-testid="share-video-play">
-                <VideoPoster player={player} cover={null} whole={vertical} />
-                <span aria-hidden className="absolute top-1/2 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
-                  <Play className="size-6 fill-current" />
-                </span>
-                {length && (
-                  <span aria-hidden className="absolute bottom-2 left-2 rounded bg-black/75 px-1 text-[13px] leading-5 text-white tabular-nums"
-                    data-testid="share-video-length">{length}</span>
-                )}
-              </button>
-            )}
-        </div>
+        <button type="button" className={box} onClick={watch} aria-label={t('share.watchVideo')} data-testid="share-video">
+          <VideoPoster player={player} cover={null} whole={vertical} />
+          <span aria-hidden className="absolute top-1/2 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
+            <Play className="size-6 fill-current" />
+          </span>
+          {length && (
+            <span aria-hidden className="absolute bottom-2 left-2 rounded bg-black/75 px-1 text-[13px] leading-5 text-white tabular-nums"
+              data-testid="share-video-length">{length}</span>
+          )}
+        </button>
       )}
       <dl className="-mx-4 -mt-2 flex flex-col" data-testid="share-facts">
         {words && (
@@ -186,14 +196,18 @@ function SharedVideo({ publication: p }: { publication: SharedPublication }) {
         </div>
       </dl>
       <section className="flex flex-col gap-2" data-testid="share-start">
-        {/* Kept in its place while the video plays (disabled then), so that the page does not move. */}
-        <Button type="button" disabled={!player || playing} onClick={() => setPlaying(true)} data-testid="share-watch"
+        <Button type="button" disabled={!player} onClick={watch} data-testid="share-watch"
           className="bg-foreground text-background hover:bg-foreground/90 h-12 w-full rounded-full text-base font-bold">
           {t('share.watchVideo')}
         </Button>
         <p className="text-muted-foreground text-center text-[13px] leading-normal" data-testid="share-sign-in-hint">
           {t('share.signInForMore')}</p>
       </section>
+      {/* The video mode over the page, on this one video: watching without an account is not recorded. */}
+      {watching && (
+        <ShortsViewer cards={[card]} startId={card.publicationId} onClose={close} exposure={false}
+          title={t('shorts.videoTitle')} onDetails={close} onBlocked={close} />
+      )}
     </article>
   )
 }
