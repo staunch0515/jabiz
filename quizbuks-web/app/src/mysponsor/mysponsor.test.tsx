@@ -104,6 +104,9 @@ function server(options: Server = {}) {
           operatorPlatform: false, operatorReason: 'PLATFORM',
           sponsorStatus: account ? account.reviewStatus : null }], offset: 0, limit: 1 })
       }
+      case '/api/queries/qb.app.sponsor-video-views-daily':
+        return json(200, { items: [{ day: '2026-12-02', views: 86, today: true }, { day: '2026-12-01', views: 214 },
+          { day: '2026-11-30', views: 198 }], offset: 0, limit: 7 })
       case '/api/queries/qb.sponsor.analytics.trend':
         return json(200, { items: [{ day: '2026-10-30', completions: 4, passes: 3, spent: 300 },
           { day: '2026-10-31', completions: 5, passes: 3, spent: 300 }], offset: 0, limit: 10 })
@@ -239,6 +242,35 @@ describe('a Sponsor in the app (Q68)', () => {
     render(<App />)
     expect(await screen.findByTestId('become-sponsor-already')).toBeInTheDocument()
     expect(screen.queryByTestId('become-sponsor-start')).toBeNull()
+  })
+
+  it('shows an exposure video by who watched and how many are left, and pauses it in its own words (Q127 V6)', async () => {
+    const api = server({ publications: [
+      pub({ publicationId: 'vid-1', name: 'A morning of tea picking', kind: 'VIDEO', viewsPlanned: 5000, views: 1240 }),
+      pub({ publicationId: 'vid-2', name: 'Old tree leaves', kind: 'VIDEO', status: 'PAUSED', pausedBy: 'SPONSOR',
+        viewsPlanned: 1000, views: 212, endAt: null }),
+    ] })
+    window.history.replaceState(null, '', '/my-sponsor')
+    render(<App />)
+    const rows = await screen.findAllByTestId('my-sponsor-publication')
+    const counts = within(rows[0]).getByTestId('my-sponsor-counts')
+    expect(counts).toHaveTextContent('Watched: 1,240')
+    expect(counts).toHaveTextContent('Left: 3,760')
+    expect(counts).not.toHaveTextContent('Answered')
+    // No end date: it ends when the Takers booked have all watched.
+    expect(within(rows[1]).getByTestId('my-sponsor-until')).toHaveTextContent('Ends when all booked have watched')
+    expect(within(rows[1]).getByTestId('my-sponsor-counts')).toHaveTextContent('Left: 788')
+    // The last seven days: the day and the Takers who watched, nothing else.
+    await userEvent.click(within(rows[0]).getByText('Last 7 days'))
+    const table = await within(rows[0]).findByTestId('my-sponsor-week-table')
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Day', 'Watched'])
+    expect(within(table).getAllByRole('row')).toHaveLength(4)
+    await userEvent.click(within(rows[0]).getByTestId('my-sponsor-pause'))
+    expect(await screen.findByText('Takers won\'t see it on Home or in videos until you resume it.'))
+      .toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    await waitFor(() => expect(api.processCalls('QB_PUBLICATION_PAUSE')).toEqual([{ publicationId: 'vid-1' }]))
+    await expectAccessible()
   })
 
   it('pauses and resumes a publication after asking, and not one an administrator paused', async () => {

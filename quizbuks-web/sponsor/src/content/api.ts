@@ -677,19 +677,22 @@ export interface QuizSearch {
   /** Q119a: only those whose draft changed since their version (true), or only those never published (false). */
   changed?: boolean
   published?: boolean
+  /** Q127 (V1): only quizzes, or only surveys (a new publication lists the kind chosen in 「发布什么」). */
+  kind?: QuizKind
   sorts?: Sort[]
   offset: number
   limit: number
 }
 
 /** The sponsor's quizzes (not removed), one page, counted. */
-export async function searchQuizzes({ q, changed, published, sorts, offset, limit }: QuizSearch) {
+export async function searchQuizzes({ q, changed, published, kind, sorts, offset, limit }: QuizSearch) {
   const text = q?.trim()
   const filters = [
     // A new quiz starts "changed" with no version: the drafts changed since a version have one (Q119a).
     ...(changed === undefined ? [] : [{ field: 'changedSinceVersion', op: 'eq', value: changed },
       { field: 'latestVersionNo', op: 'gt', value: 0 }]),
     ...(published === undefined ? [] : [{ field: 'published', op: 'eq', value: published }]),
+    ...(kind === undefined ? [] : [{ field: 'kind', op: 'eq', value: kind }]),
   ]
   const page = await runQuery<Row>(CONTENT_TEMPLATE.quizzes, {
     params: text ? { q: text } : {},

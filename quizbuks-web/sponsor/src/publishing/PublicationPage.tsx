@@ -45,6 +45,9 @@ import type { ContentLanguage } from '../qb/api'
 import { VersionNotice } from './VersionNotice'
 import { EditorPlaceholder, HeadPlaceholder, Loading } from '../shell/Placeholder'
 import { InfoTip } from '../infotip/InfoTip'
+import { VideoPublicationEditor } from './video/VideoPublicationEditor'
+import { VideoPublicationView, VideoSentBack } from './video/VideoPublicationView'
+import type { PublicationKind } from './api'
 
 /** The way back to the list, above a publication's title. */
 function Breadcrumb() {
@@ -461,6 +464,12 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
   // A reload starts the wizard again from the publication as read.
   const [generation, setGeneration] = useState(0)
   const isNew = publicationId === NEW_PUBLICATION
+  // Q127 (V1): the kind of a new publication: `?kind=` (「+ 新建」 or 「发布什么」), then what 「发布什么」 chooses.
+  const [newKind, setNewKind] = useState<PublicationKind | null>(() => {
+    const kind = new URLSearchParams(search).get('kind')
+    return kind === 'VIDEO' || kind === 'SURVEY' || kind === 'QUIZ' ? kind : null
+  })
+  const [editingSentBack, setEditingSentBack] = useState(false)
   const found = useQuery({
     queryKey: publicationQuery(publicationId),
     queryFn: () => readPublication(publicationId),
@@ -495,9 +504,34 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
     </>
   )
 
+  // Q127 (V1): 「发布什么」. A video is another form of publication with its own editor; a draft's form never changes, so
+  // choosing the other form on a saved draft opens a new draft of that kind and leaves this one among the drafts.
+  const otherForm = (kind: PublicationKind, saved: boolean) => {
+    setNewKind(kind)
+    setEditingSentBack(false)
+    navigate(`${publicationPath(NEW_PUBLICATION)}?kind=${kind}`, { replace: !saved })
+  }
+  const videoHeader = (detail: PublicationDetail | null) => ({ status, submit, name }: { revision: number
+    status: ReactNode; submit: ReactNode; name: string | null }): ReactNode => (
+    <>
+      <PageHeader breadcrumb={<Breadcrumb />}
+        title={<span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span data-testid="publication-title">{name ?? detail?.publication.name ?? t('publishing.wizard.newTitle')}</span>
+          {status}
+        </span>}
+        actions={<div className="flex flex-wrap items-center gap-2" data-testid="publication-head-actions">{submit}</div>} />
+      {banner}
+    </>
+  )
+
   if (isNew) {
-    return <PublicationWizard detail={null} initialSection="quiz" stale={false} onStale={() => setStale(true)}
-      header={draftHeader(null)} />
+    if (newKind === 'VIDEO') {
+      return <VideoPublicationEditor detail={null} stale={false} onStale={() => setStale(true)}
+        header={videoHeader(null)} onOtherForm={otherForm} />
+    }
+    return <PublicationWizard key={newKind ?? 'new'} detail={null} initialSection="quiz" stale={false}
+      onStale={() => setStale(true)} header={draftHeader(null)} initialKind={newKind === 'SURVEY' || newKind === 'QUIZ' ? newKind : undefined}
+      onOtherForm={otherForm} />
   }
   if (found.isPending) {
     return (
@@ -521,16 +555,35 @@ export function PublicationPage({ publicationId, tab = 'overview' }: {
   if (detail.publication.status === 'DRAFT') {
     // A draft has no tabs: an address of one goes back to the draft.
     if (tab !== 'overview') return <Redirect to={publicationPath(publicationId)} />
+    if (detail.publication.form === 'VIDEO') {
+      // Board V5: a draft sent back first says why, with 「改了再提交」 opening the editor.
+      if ((detail.publication.rejectReason || detail.publication.rejectCode) && !editingSentBack) {
+        return <VideoSentBack publication={detail.publication} breadcrumb={<Breadcrumb />}
+          onEdit={() => setEditingSentBack(true)} />
+      }
+      return <VideoPublicationEditor key={generation} detail={detail} stale={stale} onStale={() => setStale(true)}
+        header={videoHeader(detail)} onOtherForm={otherForm} />
+    }
     // A draft's codes are loaded below the wizard once the saved draft hands out prizes from a pool (Q33): the
     // readiness check wants the pool to cover the winners before it is submitted.
     return (
       <div className="flex flex-col gap-8">
         <PublicationWizard key={generation} detail={detail} initialSection={initialSection} stale={stale}
-          onStale={() => setStale(true)} header={draftHeader(detail)} />
+          onStale={() => setStale(true)} header={draftHeader(detail)} onOtherForm={otherForm} />
         {pooled(detail.publication) && (
           <DigitalPoolSection publicationId={detail.publication.publicationId} status={detail.publication.status}
             mode={poolMode(detail.publication)} />
         )}
+      </div>
+    )
+  }
+  if (detail.publication.form === 'VIDEO') {
+    if (tab !== 'overview') return <Redirect to={publicationPath(publicationId)} />
+    return (
+      <div className="flex flex-col gap-4">
+        {banner}
+        <VideoPublicationView key={generation} detail={detail} stale={stale} onStale={() => setStale(true)}
+          breadcrumb={<Breadcrumb />} />
       </div>
     )
   }

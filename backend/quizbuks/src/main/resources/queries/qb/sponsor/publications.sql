@@ -1,7 +1,7 @@
 /*---
 id: qb.sponsor.publications
 description: "The sponsor's own publications (M-34) with their quiz, state, regions and counts; searched by name or the quiz's title. Q119p (S10): the prize's name, the knowledge-graph node it is bound to (graph and node names), P30 the tier levels its audience names (S10 「高级茶客专享」) and, for a node of the caller's own graph, how many have answered and not lit it (the daily count, none under the minimum group)"
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbPublicationCriterion, QbRewardTier, QbSponsor, QbSponsorPage, QbVideoView]
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbWallet, QbAttempt, QbPublicationCard, QbExposure, SysParam, QbTree, QbTreeVersion, QbTreeNodeDef, QbTreeNodeCount, QbPublicationCriterion, QbRewardTier, QbSponsor, QbSponsorPage, QbVideoView, QbQuiz]
 datasets:
   QbAttempt: urn:jabiz:dataset:default:QbAttempt
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
@@ -21,6 +21,7 @@ datasets:
   QbRewardTier: urn:jabiz:dataset:sponsor:QbRewardTier
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
+  QbQuiz: urn:jabiz:dataset:default:QbQuiz
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only publications whose name or quiz title contains this text" }
   exposureLow: { kind: { type: bool }, description: "When true, only the running publications that bought exposures and have few left (the home's to-do item exposureLow counts the same)" }
@@ -62,8 +63,15 @@ results:
   rejectReason:  { from: QbPublication.rejectReason }
   rejectCode:    { from: QbPublication.rejectCode }
   editedAt:      { from: QbPublication.editedAt }
+  submittedAt:   { from: QbPublication.submittedAt }
+  kind:          { kind: { type: text, maxLength: 10 } }
+  viewsPlanned:  { from: QbPublication.viewsPlanned }
+  views:         { kind: { type: numeric, precision: 12, scale: 0 } }
+  video:         { from: QbPublication.video }
+  videoDurationSec: { from: QbPublication.videoDurationSec }
+  videoVertical: { from: QbPublication.videoVertical }
 list:
-  filters: [status, startAt, fundsShort, publicationId]
+  filters: [status, startAt, fundsShort, publicationId, kind]
   sorts:   [editedAt, startAt, endAt, name]
   defaultSort: { field: editedAt, asc: false }
   key: [publicationId]
@@ -135,7 +143,23 @@ SELECT
     p.{{QbPublication.endAt}}               AS endAt,
     p.{{QbPublication.rejectReason}}        AS rejectReason,
     p.{{QbPublication.rejectCode}}          AS rejectCode,
-    p.{{QbPublication.editedAt}}            AS editedAt
+    p.{{QbPublication.editedAt}}            AS editedAt,
+    -- Q127 (docs/quizbuks/plans/impl/Q127.md §5.2, boards V3): 「M月D日 提交」 on a row in review; what the row is (a
+    -- video publication by its form, else its quiz's kind, which never changes: a quiz or a survey); a video
+    -- publication's takers planned and those who watched (one row a taker, through the views' unique index: only for
+    -- the video rows), its video, length and shape.
+    p.{{QbPublication.submittedAt}}         AS submittedAt,
+    CAST(CASE WHEN p.{{QbPublication.form}} = 'VIDEO' THEN 'VIDEO'
+              ELSE coalesce((SELECT CAST(qz.{{QbQuiz.kind}} AS text) FROM {{QbQuiz}} qz
+                             WHERE qz.{{QbQuiz.quizId}} = p.{{QbPublication.quizId}}), 'QUIZ') END AS varchar(10)) AS kind,
+    p.{{QbPublication.viewsPlanned}}        AS viewsPlanned,
+    CASE WHEN p.{{QbPublication.form}} = 'VIDEO' THEN
+        CAST((SELECT count(*) FROM {{QbVideoView}} vw
+              WHERE vw.{{QbVideoView.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text))
+             AS numeric(12, 0)) END         AS views,
+    p.{{QbPublication.video}}               AS video,
+    p.{{QbPublication.videoDurationSec}}    AS videoDurationSec,
+    p.{{QbPublication.videoVertical}}       AS videoVertical
 FROM {{QbPublication}} p
 LEFT JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = p.{{QbPublication.versionId}}
 LEFT JOIN {{QbPublicationCounter}} c ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}

@@ -40,7 +40,7 @@ results:
   passed:              { kind: { type: numeric, precision: 12, scale: 0 } }
   publications:        { kind: { type: text } }
 list:
-  filters: [status, aiGenerated, editedAt, published, changedSinceVersion, latestVersionNo]
+  filters: [status, aiGenerated, editedAt, published, changedSinceVersion, latestVersionNo, kind]
   sorts:   [editedAt, title, questionCount]
   defaultSort: { field: editedAt, asc: false }
   key: [quizId]

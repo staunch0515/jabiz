@@ -37,6 +37,10 @@ describe('which assets suit a place (AssetRules.suits)', () => {
     expect(suits('ELSEWHERE' as UseTarget, 'IMAGE', null)).toBe(false)
   })
 
+  it('fills a video publication with a video link only (Q127)', () => {
+    for (const kind of ASSET_KINDS) expect(suits('PUBLICATION_VIDEO', kind, null)).toBe(kind === 'VIDEO_LINK')
+  })
+
   it('makes the material of an asset chosen for a new one', () => {
     expect(materialKindOf('IMAGE')).toBe('IMAGES')
     expect(materialKindOf('VIDEO_LINK')).toBe('VIDEO_LINK')

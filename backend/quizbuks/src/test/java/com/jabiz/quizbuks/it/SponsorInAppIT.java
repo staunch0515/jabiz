@@ -44,6 +44,8 @@ class SponsorInAppIT extends PlayItSupport {
         assignRole(sponsor, com.jabiz.quizbuks.setup.QbRoles.SPONSOR);
         assertThat(rows("qb.app.my-sponsor", app, Map.of())).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("joined", true));
+        // Q127: the app's token reads the days of its own video publications (counts only); a quiz has none.
+        assertThat(rows("qb.app.sponsor-video-views-daily", app, Map.of("publicationId", live))).isEmpty();
         assertThat(rows("qb.app.sponsor-publications", app, Map.of())).singleElement().satisfies(row -> {
             assertThat(row).containsEntry("publicationId", live).containsEntry("name", "Q68 live")
                 .containsEntry("status", "LIVE").containsEntry("pausedBy", null);

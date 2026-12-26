@@ -28,6 +28,9 @@ export function suits(target: UseTarget, kind: AssetKind, usage: TextUsage | nul
       return kind === 'TEXT' && usage === 'REFERRAL_DESCRIPTION'
     case 'PUBLICATION_PRIZE':
       return kind === 'PRIZE'
+    // Q127: a video publication's one video is a video link.
+    case 'PUBLICATION_VIDEO':
+      return kind === 'VIDEO_LINK'
     default:
       return false
   }

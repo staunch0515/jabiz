@@ -19,6 +19,10 @@ import { Link } from '../qb/router'
 import { Row, RowFigure, RowMain, RowMeter, RowWhen, shortDate, shortTime } from './RowList'
 import { whenOf, type WhenText } from './when'
 import './messages'
+import { checkVideoPublication, clock } from '../publishing/video/api'
+import { VIDEO_SECTIONS, videoSectionOf } from '../publishing/video/sections'
+import { VideoThumb } from '../publishing/video/VideoField'
+import '../publishing/video/messages'
 
 /** The figure column's width, the same in every group of S10. */
 const FIGURE = 'flex-[0_0_11rem]'
@@ -76,7 +80,126 @@ export function usePublicationLeft() {
  * be submitted (「还差 2 项 · 时间、奖励」, from `QB_PUBLICATION_CHECK`), the node it is bound to and how many wait for it
  * (「23 人在等这一场」).
  */
-export function PublicationRowItem({ publication: p, now, menu, qr }: { publication: Publication; now: Date
+export function PublicationRowItem(props: { publication: Publication; now: Date; menu?: ReactNode; qr?: ReactNode }) {
+  // Q127 (V3): a video publication's row has its own columns (who watched, the Takers booked and left).
+  return props.publication.kind === 'VIDEO' ? <VideoRowItem {...props} /> : <QuizRowItem {...props} />
+}
+
+/**
+ * Q127 (board V3): a video publication as one row — the video's still block with its length (a vertical one upright in
+ * the cover's cell), its name, 「曝光视频 · 竖 · 0:48」; 「1,240 人看过」; 「预定 5,000 人 · 还剩 3,760 人」 with the share
+ * watched (in the warning colour once under a tenth is left); its time. A draft says what it lacks, as a quiz's does.
+ */
+function VideoRowItem({ publication: p, now, menu, qr }: { publication: Publication; now: Date; menu?: ReactNode
+  qr?: ReactNode }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const { t: tQb } = useTranslation(QB)
+  const whenLabel = useWhenLabel()
+  const lang = i18n.language
+  const n = (value: number) => value.toLocaleString(lang)
+  const when = whenOf(p, now)
+  const draft = p.status === 'DRAFT'
+  const reviewing = p.status === 'PENDING_REVIEW'
+  const started = p.status === 'LIVE' || p.status === 'PAUSED' || p.status === 'FUNDS_SHORT' || p.status === 'ENDED'
+  const check = useQuery({
+    queryKey: [...PUBLICATIONS_QUERY, 'check', p.publicationId, p.editedAt],
+    queryFn: () => checkVideoPublication(p.publicationId),
+    enabled: draft,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const missing = check.data
+    ? VIDEO_SECTIONS.filter((section) => check.data.problems.some((problem) => videoSectionOf(problem.field) === section))
+    : null
+  const vertical = p.videoVertical === true
+  const planned = p.viewsPlanned ?? null
+  const views = p.views ?? 0
+  const left = planned === null ? null : Math.max(0, planned - Math.min(views, planned))
+  const low = started && planned !== null && planned > 0 && left !== null && left * 10 < planned
+  const kind = t('videoPub.kind.names.VIDEO')
+  return (
+    <Row testId="publication-row" data={{ publication: p.publicationId, status: p.status, kind: 'VIDEO' }}>
+      <span className="flex h-[72px] w-24 shrink-0 items-center justify-center" data-testid="row-cover">
+        {p.video ? <VideoThumb vertical={vertical} durationSec={p.videoDurationSec ?? null}
+          className={vertical ? 'h-[72px] w-10' : 'h-[54px] w-24 rounded-[10px]'} />
+          : <CoverBlank className="h-[54px] w-24 rounded-[10px]" />}
+      </span>
+      <RowMain
+        title={(
+          <Link to={publicationPath(p.publicationId)} data-testid="publication-link"
+            className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:underline">
+            {p.name || t('publishing.wizard.newTitle')}
+          </Link>
+        )}
+        badges={<>
+          {draft && (p.rejectReason || p.rejectCode) && (
+            <Badge variant="destructive" data-testid="publication-sent-back">{t('publishing.list.sentBack')}</Badge>
+          )}
+          {p.placement === 'LINK_ONLY' && (
+            <Badge variant="outline" className="bg-qb-reward/25 text-qb-reward-foreground border-transparent dark:text-foreground"
+              data-testid="publication-link-only">{t('rows.publication.linkOnly')}</Badge>
+          )}
+          {p.status === 'PAUSED' && <Badge variant="outline">{t('rows.publication.paused')}</Badge>}
+          {p.fundsShort && (
+            <Badge variant="warning" data-testid="publication-funds-short">{t('publishing.list.fundsShort')}</Badge>
+          )}
+        </>}
+        sub={(
+          <span data-testid="publication-sub">
+            {p.video ? t('videoPub.list.sub', { kind, shape: t(`videoPub.shapesShort.${vertical ? 'vertical' : 'horizontal'}`),
+              length: clock(p.videoDurationSec) ?? '' }).replace(/ · $/, '') : t('videoPub.list.subNoVideo', { kind })}
+          </span>
+        )} />
+      {started
+        ? <RowFigure testId="publication-answered" className={FIGURE} value={t('videoPub.list.watched', { n: n(views) })} />
+        : draft && check.isPending
+          ? <div className={cn('flex flex-col gap-1.5', FIGURE)} data-testid="publication-answered"
+            data-loading="true" role="status" aria-label={t('rows.publication.draft')}>
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+          : draft && check.isError
+            ? <div className={cn('flex flex-[0_0_8rem] flex-col items-start gap-0.5', FIGURE)}
+              data-testid="publication-answered" data-check-failed="true">
+              <span className="text-muted-foreground text-sm font-semibold">{t('rows.publication.draft')}</span>
+              <span role="alert" className="text-muted-foreground text-xs">{t('rows.publication.checkFailed')}</span>
+              <Button variant="outline" size="sm" className="relative z-10 mt-1 h-7 rounded-full px-3 text-xs"
+                data-testid="publication-check-retry" onClick={() => void check.refetch()}>{tQb('retry')}</Button>
+            </div>
+            : draft && missing && missing.length > 0
+              ? <RowFigure testId="publication-answered" className={FIGURE}
+                value={t('rows.publication.missing', { count: missing.length })}
+                label={missing.map((section) => t(`videoPub.list.missing.${section}`)).join(t('rows.publication.itemsJoin'))} />
+              : <RowFigure testId="publication-answered"
+                className={cn(FIGURE, reviewing ? '' : '[&>span:first-child]:text-muted-foreground [&>span:first-child]:text-sm')}
+                value={draft ? (missing ? t('rows.publication.ready') : t('rows.publication.draft'))
+                  : reviewing ? t('rows.publication.inReview') : t('rows.publication.notStarted')} />}
+      <div className="flex flex-[0_0_14rem] flex-col gap-1.5" data-testid="publication-left" data-low={low ? 'true' : undefined}>
+        <span className={cn('text-sm', low && 'text-warning font-bold')}>
+          {planned === null ? t('videoPub.list.noPlanned')
+            : started ? t('videoPub.list.plannedLeft', { planned: n(planned), left: n(left ?? 0) })
+              : t('videoPub.list.planned', { n: n(planned) })}
+        </span>
+        {started && planned !== null && planned > 0 && (
+          <span aria-hidden className="bg-muted block h-1.5 overflow-hidden rounded-full">
+            <span className={cn('block h-1.5 rounded-full', low ? 'bg-warning' : 'bg-primary')}
+              style={{ width: `${Math.round(Math.min(1, views / planned) * 100)}%` }} />
+          </span>
+        )}
+      </div>
+      <RowWhen testId="publication-when" soon={when.soon}>
+        {reviewing && p.submittedAt
+          ? t('videoPub.list.submittedOn', { date: shortDate(new Date(p.submittedAt), lang) }) : whenLabel(when)}
+      </RowWhen>
+      {qr !== undefined && (
+        <div className="flex flex-[0_0_96px] justify-end" data-testid="publication-qr-column">{qr}</div>
+      )}
+      {menu}
+    </Row>
+  )
+}
+
+function QuizRowItem({ publication: p, now, menu, qr }: { publication: Publication; now: Date
   /** The row's 「···」 (S10); none where the list does not draw it. */
   menu?: ReactNode
   /** S10q (PUB-LINK-ONLY): the 「二维码」 column, kept on every row of the list (empty but for those only by QR code or

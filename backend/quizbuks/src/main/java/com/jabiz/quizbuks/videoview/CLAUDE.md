@@ -18,6 +18,7 @@
   - **数的是 `QbVideoView`**：`qb.system.exposure-count`、`exposure-low-due`、`exposure-differences`、`recon-exposure` 与发起方的 `publications` / `todo` / `publication-exposure` 把看过的行与曝光的行相加（一个发布只有其中一种）。给曝光费加一个按次数读的模板时两种都要数。看满由 `qb.video-ends` 结束（`VIEWS`），`qb.system.exposure-ends` 不管视频。
   - **免收名单**：受控参数 `qb.exposure.video.free-publishers`（不在 `QbParams.ALL`，照 `qb.achievement.official-owner` 由受控变更建立；首发的步骤 `qb:video:free-publishers` 把缺省运营商的负责人写进去并发布）。只在视频发布上读（`freeVideo`）：不收曝光费，也不收按条件计费的受众费；问答照收。
   - **按条件计费的受众费**照旧在提交时按「提交到结束」冻结（没填结束日期而有按天的费用即 422 `QB_PUBLICATION_END_REQUIRED`）；上线时只收「上线到结束」的天数（`Prepayments.ChargeInput.startedAt`、`AudienceRefunds.startedAt` / `whole`），其余留在预付里随结束后的释放退回（不当场退回：预付的应收额与明细不改，释放的原因是受约束的集合）；预付退回时记下退回的金额（`releasedAmount`，V186），发起方页面的「已支付」只读模板 `qb.sponsor.publication-prepayments` 的 `charged`，不用「冻结 − 剩余」自己算（退回后剩余为 0）；提前结束的退费同样从上线那一刻数已用的天数（`AudienceRefundJob.decide`）。问答发布不这样（照给定的开始时间）。
+- **给视频加上题目**（Q127 G，`publishing.VideoQuestions`，`QB_VIDEO_PUBLICATION_ADD_QUESTIONS`，`qb.publication.write` + `qb.content.write`）：从本人已提交的视频发布建一份问答或问卷的草稿，**只以内容的流程作子流程**（`QB_QUIZ_SAVE`、`QB_MATERIAL_SAVE`、`QB_QUIZ_LANGUAGES_SET`、`QB_TRANSLATION_SAVE`），本流程不写问答的表；发布只多记 `questionsQuizId`（经 `PublicationEditing.write`，不带状态：排程、卡片、冻结的钱不动；这一项不进审批的内容哈希）。锁的顺序是发布锁在前、子流程里的 `qb.quiz:<新草稿>` 在后：新草稿的编号在本事务里才产生，别人取不到它的锁，所以不与"问答锁在前"的提交相冲突；**不要改成对已有的问答取锁**。草稿已建过且还在（本人的、未删除：商家的问答数据视图）即原样返回、`created` 为假。测试 `VideoQuestionsIT`。
 
 另见（规则在别处，同样约束本目录）：
 

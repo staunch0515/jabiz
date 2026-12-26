@@ -536,6 +536,11 @@ public class PublishingConfig {
     }
 
     @Bean
+    ProcessDefinition<VideoQuestions.Input, VideoQuestions.Output, ProcessContext> qbVideoPublicationAddQuestions() {
+        return VideoQuestions.add();
+    }
+
+    @Bean
     ProcessDefinition<VideoPublications.EndInput, PublicationOutput, ProcessContext> qbPublicationEnd() {
         return VideoPublications.end();
     }

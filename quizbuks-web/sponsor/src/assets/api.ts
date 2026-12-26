@@ -184,6 +184,7 @@ export const deleteAsset = (assetId: string, baseRevision: number) =>
 /** The places an asset was copied to (`QbAssets.TARGETS`). */
 export type UseTarget = 'MATERIAL' | 'QUESTION_IMAGE' | 'OPTION_IMAGE' | 'QUIZ_COVER' | 'QUIZ_INTRO'
   | 'PUBLICATION_COVER' | 'PUBLICATION_REDEEM' | 'PUBLICATION_DIGITAL' | 'PUBLICATION_REFERRAL' | 'PUBLICATION_PRIZE'
+  | 'PUBLICATION_VIDEO'
 
 /** A row of `qb.sponsor.asset-uses`. */
 export interface AssetUse {
