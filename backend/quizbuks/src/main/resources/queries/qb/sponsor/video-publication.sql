@@ -53,8 +53,14 @@ SELECT p.{{QbPublication.viewsPlanned}} AS viewsPlanned, x.views AS views,
 FROM {{QbPublication}} p
 CROSS JOIN LATERAL (SELECT count(*) AS views FROM {{QbVideoView}} v
                     WHERE v.{{QbVideoView.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text)) x
-LEFT JOIN {{QbPrepayment}} f ON f.{{QbPrepayment.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text)
-    AND f.{{QbPrepayment.purpose}} = 'EXPOSURE'
+-- One prepayment: each submission makes its own (one sent back or withdrawn from review was released), so the one
+-- that counts is the open one, else the newest.
+LEFT JOIN LATERAL (SELECT a.{{QbPrepayment.amount}}, a.{{QbPrepayment.status}}, a.{{QbPrepayment.releasedAt}}
+                   FROM {{QbPrepayment}} a
+                   WHERE a.{{QbPrepayment.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text)
+                     AND a.{{QbPrepayment.purpose}} = 'EXPOSURE'
+                   ORDER BY (a.{{QbPrepayment.status}} = 'OPEN') DESC, a.{{QbPrepayment.frozenAt}} DESC
+                   LIMIT 1) f ON true
 LEFT JOIN LATERAL (SELECT sum(d.{{QbExposureSettlement.total}}) AS charged
                    FROM {{QbExposureSettlement}} d
                    WHERE d.{{QbExposureSettlement.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text)) s

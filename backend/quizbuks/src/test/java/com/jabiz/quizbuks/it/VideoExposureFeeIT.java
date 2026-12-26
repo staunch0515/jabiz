@@ -299,6 +299,30 @@ class VideoExposureFeeIT extends ExposureFeeItSupport {
      * days from then, not from its submission.
      */
     @Test
+    void aVideoSubmittedAgainAfterItWasSentBackShowsItsOwnPrepaymentOnly() {
+        String sponsor = sponsorWithCredit("q127b-again");
+        String token = sponsorToken(sponsor);
+        autoApprove(false);
+        try {
+            String publicationId = (String) run(VideoPublications.SAVE, token, draftOf(sponsor, 10))
+                .get("publicationId");
+            Map<String, Object> first = submit(token, publicationId);
+            decide((String) first.get("approvalRequestId"), "REJECT", "Not yet");
+            assertThat(publication(publicationId)).containsEntry("status", "DRAFT");
+            assertThat(submit(sponsorToken(sponsor), publicationId)).containsEntry("status", "PENDING_REVIEW");
+            // Two prepayments by now: the one given back, and the one of this submission.
+            assertThat(prepayments(publicationId)).hasSize(2);
+            assertThat(items("qb.sponsor.video-publication", sponsorToken(sponsor), Map.of("params",
+                Map.of("publicationId", publicationId)))).singleElement().satisfies(row -> {
+                    assertThat(dec(row.get("frozen"))).isEqualByComparingTo("33");
+                    assertThat(dec(row.get("released"))).isEqualByComparingTo("0");
+                });
+        } finally {
+            autoApprove(true);
+        }
+    }
+
+    @Test
     void aReviewedVideoPaysItsAudienceFeeFromItsStart() {
         String sponsor = sponsorWithCredit("q127b-audience");
         String token = sponsorToken(sponsor);
