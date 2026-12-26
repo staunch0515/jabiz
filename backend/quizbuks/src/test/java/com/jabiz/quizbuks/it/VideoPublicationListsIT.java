@@ -135,11 +135,21 @@ class VideoPublicationListsIT extends PlayItSupport {
             assertThat(number(row.get("views"))).isZero();
         });
 
+        // 「最近 7 天」 in the app (its token cannot read the console's template): the day's count, only of one's own.
+        List<Map<String, Object>> days = rows("qb.app.sponsor-video-views-daily", taker(sponsor),
+            Map.of("publicationId", openEnded));
+        assertThat(days).hasSize(1);
+        assertThat(number(days.get(0).get("views"))).isEqualTo(1);
+        assertThat(days.get(0).get("day")).isNotNull();
+        assertThat(rows("qb.app.sponsor-video-views-daily", taker(sponsor), Map.of("publicationId", withEnd))).isEmpty();
+
         // A quiz's row is a quiz's, with no viewers.
         String other = newSponsor(unique("s-q127e-app-quiz"));
         credit(other, 10_000);
         String quiz = livePublication(other, unique("Q127E app quiz"));
         assertThat(rowOf(rows("qb.app.sponsor-publications", taker(other), Map.of()), quiz))
             .containsEntry("kind", "QUIZ").containsEntry("views", null).containsEntry("viewsPlanned", null);
+        // Another Sponsor asking for this one's publication finds nothing.
+        assertThat(rows("qb.app.sponsor-video-views-daily", taker(other), Map.of("publicationId", openEnded))).isEmpty();
     }
 }

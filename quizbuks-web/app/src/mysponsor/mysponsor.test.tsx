@@ -104,7 +104,7 @@ function server(options: Server = {}) {
           operatorPlatform: false, operatorReason: 'PLATFORM',
           sponsorStatus: account ? account.reviewStatus : null }], offset: 0, limit: 1 })
       }
-      case '/api/queries/qb.sponsor.video-views-daily':
+      case '/api/queries/qb.app.sponsor-video-views-daily':
         return json(200, { items: [{ day: '2026-12-02', views: 86, today: true }, { day: '2026-12-01', views: 214 },
           { day: '2026-11-30', views: 198 }], offset: 0, limit: 7 })
       case '/api/queries/qb.sponsor.analytics.trend':

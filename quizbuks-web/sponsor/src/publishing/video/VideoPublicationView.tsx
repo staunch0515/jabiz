@@ -1,5 +1,6 @@
 import { Button, cn, ConfirmDialog, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
   Input, Label, notify, PageHeader, Skeleton } from '@jabiz/ui'
+import { useAuth } from '@jabiz/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,8 +22,8 @@ import { useConditionLine } from '../AudienceConditions'
 import { formatUnit } from '../FundsPanel'
 import { publicationPath, PUBLICATIONS_QUERY } from '../paths'
 import { StatusBadge } from '../shared'
-import { addQuestions, clock, endPublication, quoteViewsTopUp, readDailyViews, readVideoFigures, topUpViews,
-  VIDEO_LANGUAGES, videoFiguresQuery, type VideoFigures } from './api'
+import { addQuestions, clock, endPublication, FINANCE_READ, quoteViewsTopUp, readDailyViews, readVideoFigures,
+  readVideoPeople, topUpViews, VIDEO_LANGUAGES, videoFiguresQuery, type VideoFigures } from './api'
 import './messages'
 
 /** One of the figures at the top (board V4): the number, and under it what it is. The box is as high with a grey bar. */
@@ -102,7 +103,9 @@ function daysLeft(endAt: string, now: number): number {
  * Q127 (boards V4, V5): a submitted video publication, read only — the Takers booked, those who watched, those left
  * and the time left; who watched each day; what was submitted in five lines; and what its state allows: 「追加人数」,
  * 「给这条视频加上题目」, pause / resume and 「结束」 while it runs, 「撤回」 in review, 「复制成新发布」 once it ended. Every
- * number is the server's (`qb.sponsor.video-publication`, `qb.sponsor.video-views-daily`).
+ * number is the server's (`qb.sponsor.video-publication`, `qb.sponsor.video-views-daily`). A reader who may not read
+ * the money (no `qb.sponsor.finance.read`) sees the same page with the people and without the amounts: 「—」 where a
+ * figure is an amount, no line of fees.
  */
 export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { detail: PublicationDetail
   stale: boolean; onStale: () => void; breadcrumb: ReactNode }) {
@@ -111,16 +114,19 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
   const { publication } = detail
   const id = publication.publicationId
   const [now] = useState(Date.now)
-  const figures = useQuery({ queryKey: videoFiguresQuery(id), queryFn: () => readVideoFigures(id) })
+  const money = useAuth().permissions.has(FINANCE_READ)
+  const figures = useQuery({ queryKey: [...videoFiguresQuery(id), money ? 'money' : 'people'],
+    queryFn: () => (money ? readVideoFigures(id) : readVideoPeople(publication)) })
   const status = publication.status
   const running = status === 'LIVE' || status === 'PAUSED'
   const ended = status === 'ENDED'
   const reviewing = status === 'PENDING_REVIEW'
-  const daily = useQuery({ queryKey: [...videoFiguresQuery(id), 'daily'], queryFn: () => readDailyViews(id),
-    enabled: !reviewing })
+  const daily = useQuery({ queryKey: [...videoFiguresQuery(id), 'daily'],
+    queryFn: () => readDailyViews(id, new Date(now).toISOString()), enabled: !reviewing })
   const conditions = useQuery({ queryKey: conditionsQuery(id), queryFn: () => readConditions(id),
     enabled: publication.audience === 'PUBLIC' })
-  const prepayments = useQuery({ queryKey: prepaymentsQuery(id), queryFn: () => readPublicationPrepayments(id) })
+  const prepayments = useQuery({ queryKey: prepaymentsQuery(id), queryFn: () => readPublicationPrepayments(id),
+    enabled: money })
   const customItems = useCustomItems()
   const conditionLine = useConditionLine(customItems.data)
   const [toppingUp, setToppingUp] = useState(false)
@@ -212,11 +218,13 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
       : t('videoPub.detail.refundDue', { n: n(unseen) })) : null,
   ].filter(Boolean).join('')
 
+  // No end given: the server keeps the longest run as its end (openEnded), which the page does not show as a date.
+  const ends = f && !f.openEnded ? f.endAt : null
   const lowLeft = f !== undefined && f.viewsPlanned > 0 && f.remaining * 10 < f.viewsPlanned
   const timeFigure = !f ? { value: undefined, label: <Skeleton className="inline-block h-3.5 w-32 align-middle" /> }
-    : status === 'PAUSED' ? { value: f.endAt ? t('videoPub.detail.days', { count: daysLeft(f.endAt, now) }) : '—',
+    : status === 'PAUSED' ? { value: ends ? t('videoPub.detail.days', { count: daysLeft(ends, now) }) : '—',
       label: t('videoPub.detail.paused') }
-      : f.endAt ? { value: t('videoPub.detail.days', { count: daysLeft(f.endAt, now) }),
+      : ends && f.endAt ? { value: t('videoPub.detail.days', { count: daysLeft(f.endAt, now) }),
         label: t('videoPub.detail.autoEnd', { time: dateTime(f.endAt, i18n.language, new Date(now)) }) }
         : { value: '—', label: t('videoPub.detail.openEnded') }
 
@@ -246,7 +254,7 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
         <div className="grid gap-3 sm:grid-cols-3">
           <Figure testId="video-planned" label={t('videoPub.detail.planned')} value={planned === undefined ? undefined : n(planned)} />
           <Figure testId="video-frozen" label={t('videoPub.detail.frozenTaxed', { kudos: kudosName() })}
-            value={f ? n(f.frozen) : undefined} />
+            value={!f ? undefined : f.amounts ? n(f.frozen) : '—'} />
           <Figure testId="video-days" label={t('videoPub.detail.afterReview')} value="—" />
         </div>
       ) : (
@@ -257,7 +265,7 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
             <>
               <Figure testId="video-left" value={unseen === null ? undefined : n(unseen)}
                 label={t(unseen ? 'videoPub.detail.unseen' : 'videoPub.detail.leftPlain')} />
-              <Figure testId="video-refund" value={f ? n(f.released) : undefined}
+              <Figure testId="video-refund" value={!f ? undefined : f.amounts ? n(f.released) : '—'}
                 label={!f ? <Skeleton className="inline-block h-3.5 w-24 align-middle" />
                   : f.released > 0 && f.releasedAt ? t('videoPub.detail.refundOn', { kudos: kudosName(),
                     date: shortDate(new Date(f.releasedAt), i18n.language) })
@@ -336,17 +344,20 @@ export function VideoPublicationView({ detail, stale, onStale, breadcrumb }: { d
             ? t('videoPub.detail.started', { time: dateTime(publication.startAt, i18n.language, new Date(now)) })
             : t('videoPub.detail.notStartedLine')}
           {dot}
-          {publication.endAt ? t('videoPub.detail.endsAt', { time: dateTime(publication.endAt, i18n.language, new Date(now)) })
-            : t('videoPub.detail.endsWhenFull')}
+          {!f ? <Skeleton className="inline-block h-3.5 w-40 align-middle" />
+            : ends ? t('videoPub.detail.endsAt', { time: dateTime(ends, i18n.language, new Date(now)) })
+              : t('videoPub.detail.endsWhenFull')}
         </Line>
-        <Line title={t('videoPub.detail.rows.fees')} testId="video-line-fees">
-          {!f ? <Skeleton className="inline-block h-3.5 w-80 max-w-full align-middle" /> : [
-            f.unit == null ? null : t(f.atFloor ? 'videoPub.detail.feeUnitFloor' : 'videoPub.detail.feeUnit',
-              { unit: formatUnit(f.unit) }),
-            audiencePrepaid ? t('videoPub.detail.feeAudience', { amount: formatKudos(audiencePrepaid.amount) }) : null,
-            t('videoPub.detail.feeFrozen', { amount: formatKudos(f.frozen) }),
-          ].filter(Boolean).join(dot)}
-        </Line>
+        {money && (
+          <Line title={t('videoPub.detail.rows.fees')} testId="video-line-fees">
+            {!f ? <Skeleton className="inline-block h-3.5 w-80 max-w-full align-middle" /> : [
+              f.unit == null ? null : t(f.atFloor ? 'videoPub.detail.feeUnitFloor' : 'videoPub.detail.feeUnit',
+                { unit: formatUnit(f.unit) }),
+              audiencePrepaid ? t('videoPub.detail.feeAudience', { amount: formatKudos(audiencePrepaid.amount) }) : null,
+              t('videoPub.detail.feeFrozen', { amount: formatKudos(f.frozen) }),
+            ].filter(Boolean).join(dot)}
+          </Line>
+        )}
         {publication.audience === 'INVITED' && <InvitationsRow publicationId={id} />}
       </div>
 

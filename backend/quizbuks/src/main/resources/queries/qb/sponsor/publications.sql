@@ -21,7 +21,6 @@ datasets:
   QbRewardTier: urn:jabiz:dataset:sponsor:QbRewardTier
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
-  QbVideoView: urn:jabiz:dataset:default:QbVideoView
   QbQuiz: urn:jabiz:dataset:default:QbQuiz
 params:
   q: { kind: { type: text, maxLength: 100 }, description: "Only publications whose name or quiz title contains this text" }

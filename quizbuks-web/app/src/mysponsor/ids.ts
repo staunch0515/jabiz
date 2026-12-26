@@ -11,7 +11,7 @@ export const MY_SPONSOR_TEMPLATE = {
   dashboard: 'qb.sponsor.dashboard',
   trend: 'qb.sponsor.analytics.trend',
   /** Q127 (V6): an exposure video's Takers who watched, by day. */
-  videoDaily: 'qb.sponsor.video-views-daily',
+  videoDaily: 'qb.app.sponsor-video-views-daily',
 } as const
 
 /** The only writes: pausing and resuming one's own publication (they move no Kudos). */

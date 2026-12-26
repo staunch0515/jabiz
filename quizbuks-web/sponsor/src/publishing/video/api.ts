@@ -2,6 +2,7 @@ import { runProcess, runQuery } from '@jabiz/client'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../../qb/api'
 import type { QuizKind } from '../../content/api'
 import type { Audience, Placement, Problem, Publication, PublicationOutput, PublicationStatus } from '../api'
+import { PUBLISHING_TEMPLATE } from '../ids'
 
 /**
  * Q127 (docs/quizbuks/plans/impl/Q127.md): a video publication (曝光视频) as the Sponsor's pages read and write it — one
@@ -29,6 +30,7 @@ export const VIDEO_CODE = {
   endRequired: 'QB_PUBLICATION_END_REQUIRED',
   viewsChanged: 'QB_VIDEO_VIEWS_CHANGED',
   funds: 'QB_PUBLICATION_FUNDS',
+  priceMissing: 'QB_PUBLICATION_VIDEO_PRICE_MISSING',
 } as const
 
 export const VIDEO_LIMITS = { title: 100, lead: 160 } as const
@@ -186,7 +188,12 @@ export interface VideoFigures {
   released: number
   releasedAt: string | null
   questionsQuizId: string | null
+  /** False for a reader without `qb.sponsor.finance.read`: the people are known, the amounts are not shown. */
+  amounts: boolean
 }
+
+/** The permission of the templates that tell a publication's money. */
+export const FINANCE_READ = 'qb.sponsor.finance.read'
 
 export const videoFiguresQuery = (publicationId: string) => ['qb', 'video-publication', publicationId] as const
 
@@ -200,6 +207,26 @@ export async function readVideoFigures(publicationId: string): Promise<VideoFigu
     status: (row.status as PublicationStatus) ?? 'LIVE', endReason: str(row.endReason), endedAt: str(row.endedAt),
     unit: numOrNull(row.unit), atFloor: row.atFloor === true, frozen: num(row.frozen), charged: num(row.charged),
     released: num(row.released), releasedAt: str(row.releasedAt), questionsQuizId: str(row.questionsQuizId),
+    amounts: true,
+  }
+}
+
+/**
+ * The same figures for a reader who may not read the money (a staff member without `qb.sponsor.finance.read`): the
+ * publication as the page already holds it and the Takers who watched from the list's row of it; no amount at all.
+ */
+export async function readVideoPeople(publication: Publication): Promise<VideoFigures> {
+  const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
+    filters: [{ field: 'publicationId', op: 'eq', value: publication.publicationId }], limit: 1 })
+  const planned = num(publication.viewsPlanned)
+  const views = num(page.items[0]?.views)
+  const openEnded = !publication.endAt || (!!publication.startAt
+    && new Date(publication.endAt).getTime() - new Date(publication.startAt).getTime() === 366 * 86_400_000)
+  return {
+    viewsPlanned: planned, views, billable: Math.min(views, planned), remaining: Math.max(planned - views, 0),
+    endAt: openEnded ? null : publication.endAt, openEnded, status: publication.status,
+    endReason: publication.endReason, endedAt: publication.endedAt, unit: null, atFloor: false, frozen: 0, charged: 0,
+    released: 0, releasedAt: null, questionsQuizId: publication.questionsQuizId ?? null, amounts: false,
   }
 }
 
@@ -212,9 +239,37 @@ export interface DailyViews {
   today: boolean
 }
 
-export async function readDailyViews(publicationId: string, limit = 7): Promise<DailyViews[]> {
-  const page = await runQuery<Row>(VIDEO_TEMPLATE.daily, { params: { publicationId }, limit })
-  return page.items.map((row) => ({ day: String(row.day).slice(0, 10), views: num(row.views), today: row.today === true }))
+/** How many days the page lists (board V4). */
+export const DAILY_ROWS = 7
+
+/**
+ * The newest days, the page's time now telling the server which one is today. A day nobody watched has no row of the
+ * server's: the days between two that have one are filled in with 0, so the list reads day after day.
+ */
+export async function readDailyViews(publicationId: string, at: string, limit = DAILY_ROWS): Promise<DailyViews[]> {
+  const page = await runQuery<Row>(VIDEO_TEMPLATE.daily, { params: { publicationId, at }, limit })
+  return fillDays(page.items.map((row) => ({ day: String(row.day).slice(0, 10), views: num(row.views),
+    today: row.today === true })), limit)
+}
+
+/** The rows, newest first, with the days between them that have none, cut to `limit`. */
+export function fillDays(rows: DailyViews[], limit = DAILY_ROWS): DailyViews[] {
+  const filled: DailyViews[] = []
+  for (const row of rows) {
+    const last = filled[filled.length - 1]
+    if (last) {
+      // Calendar days, counted in UTC so that no zone's clock change adds or drops one.
+      let day = Date.parse(`${last.day}T00:00:00Z`) - 86_400_000
+      const until = Date.parse(`${row.day}T00:00:00Z`)
+      while (day > until && filled.length < limit) {
+        filled.push({ day: new Date(day).toISOString().slice(0, 10), views: 0, today: false })
+        day -= 86_400_000
+      }
+    }
+    if (filled.length >= limit) break
+    filled.push(row)
+  }
+  return filled
 }
 
 /** `QB_VIDEO_VIEWS_TOP_UP_QUOTE`'s answer: what booking more Takers sets aside, and whether the account holds it. */

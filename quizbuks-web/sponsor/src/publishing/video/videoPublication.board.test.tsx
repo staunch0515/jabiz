@@ -59,6 +59,9 @@ interface Over {
   invitations?: Record<string, unknown>
   /** The draft was made before: `created` false. */
   questionsExist?: boolean
+  /** What the session may do (a Sponsor's own by default; a staff member may lack the money's). */
+  permissions?: string[]
+  daily?: Record<string, unknown>[]
 }
 
 function server(over: Over = {}) {
@@ -79,7 +82,7 @@ function server(over: Over = {}) {
     if (path === '/api/auth/oidc/providers') return json(200, [])
     if (path === '/api/auth/me') {
       return json(200, { userId: 'u2', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],
-        permissions: ['qb.publication.write'], emailVerified: true, idleTimeoutSeconds: 1800 })
+        permissions: over.permissions ?? ['qb.publication.write', 'qb.sponsor.finance.read'], emailVerified: true, idleTimeoutSeconds: 1800 })
     }
     if (path === '/api/datasets/urn:jabiz:dataset:sponsor:QbSponsor/query') {
       return json(200, { items: [{ id: 's', version: 1, attributes: { contactName: 'Sara', company: '云岭茶舍',
@@ -133,7 +136,7 @@ function server(over: Over = {}) {
       case 'qb.sponsor.video-publication':
         return json(200, { items: [over.figures ?? FIGURES], offset: 0, limit: 1 })
       case 'qb.sponsor.video-views-daily':
-        return json(200, { items: DAILY, offset: 0, limit: 7 })
+        return json(200, { items: over.daily ?? DAILY, offset: 0, limit: 7 })
       case 'qb.sponsor.publications': {
         const states = ((body as { filters?: { op: string; values?: string[] }[] } | null)?.filters ?? [])
           .find((filter) => filter.op === 'in')?.values
@@ -313,6 +316,19 @@ describe('board V2b 账户不够与没填结束日期', () => {
   })
 })
 
+describe('board V2 without a price', () => {
+  it('says in the check that the operator has no price yet, in the server\'s words', async () => {
+    server({ funds: { items: [], total: 0, available: 42300, shortfall: 0, billingMode: 'PREPAID', enough: true },
+      problems: [problem(null as unknown as string, 'QB_PUBLICATION_VIDEO_PRICE_MISSING',
+        '曝光视频的曝光费还没有定价，暂时不能提交。请联系你的运营商。')] })
+    await open('/publications/v1')
+    await screen.findByTestId('video-publication-editor')
+    await waitFor(() => expect(screen.getByTestId('video-check-check'))
+      .toHaveTextContent('人数与费用曝光视频的曝光费还没有定价，暂时不能提交。请联系你的运营商。'))
+    expect(screen.getByTestId('publication-check-submit')).toBeDisabled()
+  })
+})
+
 describe('board V2i 只给我邀请的人', () => {
   it('greys the two places without removing them, and shows the list in the conditions\' place', async () => {
     server({ publication: { ...VIDEO, audience: 'INVITED', endAt: null } })
@@ -456,6 +472,52 @@ describe('board V4 进行中的曝光视频', () => {
     expect(await screen.findByText('结束后不能恢复。没看到的人数的曝光费在结束后一天内退回到平台费账户。')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '结束' }))
     await waitFor(() => expect(api.calls('QB_PUBLICATION_END')).toEqual([{ publicationId: 'v1' }]))
+  })
+})
+
+describe('board V4 with the server\'s own answers', () => {
+  it('tells the server the page\'s time for 今天 and fills the days nobody watched with 0', async () => {
+    const api = server({ publication: LIVE, daily: [{ day: '2026-12-02', views: 86, today: true },
+      { day: '2026-11-29', views: 12, today: false }] })
+    await open('/publications/v1')
+    const days = await screen.findAllByTestId('video-daily-row')
+    expect(days.map((day) => day.textContent))
+      .toEqual(['12月2日（今天）86 人', '12月1日0 人', '11月30日0 人', '11月29日12 人'])
+    const params = (api.asked('qb.sponsor.video-views-daily')[0] as { params: Record<string, string> }).params
+    expect(params.publicationId).toBe('v1')
+    expect(Number.isNaN(Date.parse(params.at))).toBe(false)
+  })
+
+  it('reads no end where the server kept the longest run for a video that gave none', async () => {
+    server({ publication: { ...LIVE, endAt: '2027-12-02T03:00:00Z' },
+      figures: { ...FIGURES, endAt: '2027-12-02T03:00:00Z', openEnded: true } })
+    await open('/publications/v1')
+    await waitFor(() => expect(screen.getByTestId('video-days')).toHaveTextContent('—人数看满时结束'))
+    expect(screen.getByTestId('video-line-time')).toHaveTextContent('预定的人数看满时结束')
+  })
+
+  it('shows a staff member without the money\'s permission the people and no amount', async () => {
+    const api = server({ publication: { ...LIVE, viewsPlanned: 5000 }, permissions: ['qb.publication.write'],
+      rows: [{ publicationId: 'v1', kind: 'VIDEO', status: 'LIVE', viewsPlanned: 5000, views: 1240 }] })
+    await open('/publications/v1')
+    await waitFor(() => expect(screen.getByTestId('video-watched-value')).toHaveTextContent(/^1,240$/))
+    expect(screen.getByTestId('video-planned')).toHaveTextContent('5,000预定的人数')
+    expect(screen.getByTestId('video-left')).toHaveTextContent('3,760还剩（人）')
+    expect(screen.queryByTestId('video-line-fees')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(await screen.findAllByTestId('video-daily-row')).toHaveLength(3)
+    // Neither template of the money was asked.
+    expect(api.asked('qb.sponsor.video-publication')).toEqual([])
+    expect(api.asked('qb.sponsor.publication-prepayments')).toEqual([])
+    await expectAccessible()
+  })
+
+  it('in review without that permission: a dash where the amount set aside would be', async () => {
+    server({ publication: { ...VIDEO, status: 'PENDING_REVIEW', submittedAt: '2026-12-01T03:00:00Z' },
+      permissions: ['qb.publication.write'] })
+    await open('/publications/v1')
+    await waitFor(() => expect(screen.getByTestId('video-frozen')).toHaveTextContent('—提交时冻结（学分，含税）'))
+    expect(screen.getByTestId('video-planned')).toHaveTextContent('5,000预定的人数')
   })
 })
 
