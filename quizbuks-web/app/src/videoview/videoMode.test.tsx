@@ -39,6 +39,7 @@ const VIDEO = { publicationId: 'v1', kind: 'VIDEO', name: '怎样把好好学习
 interface Call { path: string; method: string; body: unknown }
 
 function server(options: { feed?: Record<string, unknown>[]; emailVerified?: boolean; outcome?: string;
+  publication?: Record<string, unknown>;
   report?: () => Response } = {}) {
   const calls: Call[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -61,6 +62,8 @@ function server(options: { feed?: Record<string, unknown>[]; emailVerified?: boo
           city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.feed':
         return json(200, { items: options.feed ?? [QUIZ, VIDEO], offset: 0, limit: 10 })
+      case '/api/queries/qb.app.publication':
+        return json(200, { items: options.publication ? [options.publication] : [], offset: 0, limit: 1 })
       case '/api/queries/qb.app.exposure-settings':
         return json(200, { items: [{ seconds: '10', pushEvery: '5', reportBatch: '20', reportIntervalSec: '30',
           maxPerCall: '50' }], offset: 0, limit: 1 })
@@ -324,5 +327,40 @@ describe('the empty home in the other languages (①b2)', () => {
     const empty = await screen.findByTestId('home-empty', {}, { timeout: 10_000 })
     expect(within(empty).getByRole('heading', { name: title })).toBeInTheDocument()
     expect(empty).toHaveTextContent(text)
+  })
+})
+
+describe('a video publication opened by its address, signed in (no page of its own)', () => {
+  const OPENED = { ...VIDEO, canStart: false, canView: true, intro: VIDEO.introLead }
+
+  it('opens the video mode on it, then the home\'s other videos, and reports its watching from the mode', async () => {
+    const now = vi.spyOn(Date, 'now')
+    const api = server({ publication: OPENED })
+    window.history.replaceState(null, '', '/p/v1')
+    render(<App />)
+    await screen.findByTestId('shorts-viewer', {}, { timeout: 10_000 })
+    await waitFor(() => expect(screen.getAllByTestId('shorts-screen').map((s) => s.dataset.publication))
+      .toEqual(['v1', 'q1']))
+    const screenOf = current()
+    expect(screenOf.dataset.kind).toBe('VIDEO')
+    expect(within(screenOf).queryByTestId('shorts-start')).toBeNull()
+    // No page of the publication under the mode: no challenge, no reward.
+    expect(screen.queryByTestId('detail-start')).toBeNull()
+    await watch(10, now)
+    await waitFor(() => expect(api.views()).toEqual([{ publicationId: 'v1', surface: 'MODE', seconds: 10,
+      timer: 'PLAYER' }]))
+  })
+
+  it.each([['zh', '这个视频现在看不了'], ['ja', 'この動画は現在視聴できません'],
+    ['en', 'This video cannot be watched now']] as const)('says in %s when it cannot be watched', async (language, title) => {
+    await changeLanguage(language)
+    const api = server({ publication: { ...OPENED, canView: false } })
+    window.history.replaceState(null, '', '/p/v1')
+    render(<App />)
+    const page = await screen.findByTestId('detail-video-unavailable', {}, { timeout: 10_000 })
+    expect(within(page).getByRole('heading', { name: title })).toBeInTheDocument()
+    expect(screen.queryByTestId('shorts-viewer')).toBeNull()
+    expect(api.views()).toEqual([])
+    await expectAccessible()
   })
 })
