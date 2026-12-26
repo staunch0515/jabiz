@@ -189,6 +189,12 @@ class VideoPublicationIT extends PlayItSupport {
             "titles", Map.of("zh", "新标题")), 422))).containsExactly(PublishingCodes.NOT_DRAFT);
         assertThat(codes(refused("QB_ATTEMPT_START", newTakerToken("start"), body("publicationId", publicationId),
             422))).containsExactly(PlayCodes.VIDEO_ONLY);
+        // The App's home does not list it yet (its pages come with package C): no card without questions there.
+        Map<String, Object> feed = new LinkedHashMap<>();
+        feed.put("at", clock.instant().toString());
+        feed.put("country", "JP");
+        assertThat(items("qb.app.feed", newTakerToken("feed"), Map.of("params", feed, "limit", 200)))
+            .noneMatch(row -> publicationId.equals(row.get("publicationId")));
     }
 
     @Test

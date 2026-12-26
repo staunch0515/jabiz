@@ -71,6 +71,8 @@ SELECT
        AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
        -- S11q: a link-only publication is opened from its QR code or link only, never listed.
        AND c.{{QbPublicationCard.placement}} = 'FEED'
+       -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
+       AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
        AND c.{{QbPublicationCard.status}} = 'LIVE'
        AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
      ORDER BY c.{{QbPublicationCard.startAt}}, c.{{QbPublicationCard.publicationId}}
