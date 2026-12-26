@@ -16,7 +16,7 @@ import { prefersStillVideo, trackable, videoKind } from '../qb/video'
 import { useVideoFailed, videoFailed } from '../qb/videoFailures'
 import { isVertical, useVideoShapes } from '../qb/videoShape'
 import { formatKudos } from '../qb/kudos'
-import { GainMark, gainsOf, RewardText, rewardParts } from '../qb/view/FeedCard'
+import { GainMark, gainsOf, PublishedText, RewardText, rewardParts } from '../qb/view/FeedCard'
 import { LazyImage } from '../qb/view/LazyImage'
 import { QBVIEW } from '../qb/view/messages'
 import { SponsorPicture } from '../qb/view/SponsorPicture'
@@ -31,6 +31,7 @@ import { dragOffset, FADE_MS, isDrag, LEAVING, pullStyle, releaseOf, SETTLE_EASE
 import { Progress } from './Progress'
 import { OpenTimeText } from '../qb/view/OpenTimeText'
 import { ShortsMenu } from './ShortsMenu'
+import { VideoViewWatch } from '../videoview/VideoViewWatch'
 import { otherSite, siteOf } from './site'
 
 /**
@@ -461,7 +462,10 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
               const progress = cardProgress(card, new Date(now))
               const earned = progress === 'done' && card.myReward != null && card.rewardMethod === 'PLATFORM'
               const sponsor = card.sponsorCompany ?? card.sponsorName
-              const gains = gainsOf(card, tView)
+              // Q127 (⑤v): a video alone has no reward, no challenge and nothing to light: its Sponsor and the day it
+              // was published, its title and line, sharing, and the player's keys.
+              const videoOnly = card.kind === 'VIDEO'
+              const gains = videoOnly ? [] : gainsOf(card, tView)
               const pausedHere = staged && stage.pausedByViewer && stage.slot?.key === slotKey
               const toggle = (event: MouseEvent) => {
                 if (!ours || (event.target as Element).closest?.('button, a, [role="slider"], [data-no-toggle]')) return
@@ -469,12 +473,18 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
               }
               return (
                 <section key={card.publicationId} data-testid="shorts-screen" data-publication={card.publicationId}
+                  data-kind={card.kind}
                   data-current={shown || undefined} aria-roledescription={t('shorts.slide')}
                   aria-label={t('shorts.position', { n: at + 1, total: cards.length })}
                   aria-hidden={shown ? undefined : true} inert={!shown || undefined}
                   className="absolute inset-x-0 flex justify-center" style={{ top: at * height, height }} onClick={toggle}>
                   {shown && exposure && card.exposed && (
                     <ExposureWatch key={card.publicationId} publicationId={card.publicationId} surface="VERTICAL"
+                      video={card.video} durationSec={card.videoDurationSec} active={plays} />
+                  )}
+                  {/* Q127: a video publication watched here long enough is recorded once (a verified taker's only). */}
+                  {shown && exposure && videoOnly && (
+                    <VideoViewWatch key={card.publicationId} publicationId={card.publicationId} surface="MODE"
                       video={card.video} durationSec={card.videoDurationSec} active={plays} />
                   )}
                   {/* A column of the vertical shape: on a phone all of the window; wider, the full height. */}
@@ -554,8 +564,12 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                             <div className="flex min-w-0 flex-col">
                               <SponsorLink card={card} className="truncate text-[15px] leading-5 font-bold hover:underline">{sponsor}</SponsorLink>
                               {/* Board ⑦e: the home card's sentence. */}
-                              <OpenTimeText endAt={card.endAt} now={now} testId="shorts-left"
-                                className="text-[13px] leading-[18px] font-bold text-white/70" soonClassName="text-qb-coin" />
+                              {videoOnly
+                                ? <span className="text-[13px] leading-[18px] font-bold text-white/70">
+                                  <PublishedText startAt={card.startAt} at={now} testId="shorts-date" lead={false} />
+                                </span>
+                                : <OpenTimeText endAt={card.endAt} now={now} testId="shorts-left"
+                                  className="text-[13px] leading-[18px] font-bold text-white/70" soonClassName="text-qb-coin" />}
                             </div>
                           </div>
                         )}
@@ -567,7 +581,7 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                             language), the keys go under it, at the end. */}
                         <div className="flex flex-wrap items-center gap-2">
                           {/* ①e: a quiz that pays nothing has no reward to show (never "最高 0 学分"). */}
-                          {(earned || rewardParts(card, tView).reward) && <span className="bg-qb-reward/20 text-qb-reward flex h-10 max-w-full min-w-0 flex-[1_1_auto] items-center gap-1.5 rounded-full px-3 text-sm font-bold"
+                          {!videoOnly && (earned || rewardParts(card, tView).reward) && <span className="bg-qb-reward/20 text-qb-reward flex h-10 max-w-full min-w-0 flex-[1_1_auto] items-center gap-1.5 rounded-full px-3 text-sm font-bold"
                             data-testid="shorts-reward">
                             <Gift aria-hidden className="size-4 shrink-0" />
                             {/* Board ⑤: an answered one says what it earned ("你得到 45 学分"); paid by the platform only,
@@ -581,18 +595,18 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
                           <span className="ml-auto flex items-center gap-2">
                           <SharePostButton publicationId={card.publicationId} name={card.name} testId="shorts-share"
                             className="size-10 bg-white/15 text-white hover:bg-white/25 hover:text-white" />
-                          {progress === 'start' && (
+                          {!videoOnly && progress === 'start' && (
                             <Button type="button" className={MAIN_KEY} onClick={() => challenge(card)} data-testid="shorts-start">
                               {t('shorts.challenge')}
                             </Button>
                           )}
-                          {progress === 'resume' && (
+                          {!videoOnly && progress === 'resume' && (
                             <Button type="button" className={MAIN_KEY} data-testid="shorts-continue"
                               onClick={() => navigate(`/play/${encodeURIComponent(card.myAttemptId!)}`)}>
                               {t('shorts.continueChallenge')}
                             </Button>
                           )}
-                          {progress === 'done' && (
+                          {!videoOnly && progress === 'done' && (
                             <Button type="button" variant="ghost" className={OUTLINED_KEY} data-testid="shorts-score"
                               data-passed={card.myPassed == null ? undefined : String(card.myPassed)}
                               onClick={() => navigate(`/result/${encodeURIComponent(card.myAttemptId!)}`)}>

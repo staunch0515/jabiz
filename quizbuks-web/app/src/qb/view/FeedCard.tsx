@@ -132,14 +132,15 @@ export function TimeLeftText({ endAt, at }: { endAt: string | null | undefined; 
  * the reader's own time zone (the year too once it is another year's).
  */
 export function PublishedText({ startAt, at, testId = 'feed-card-date', lead = true }: { startAt: string
-  at?: string
+  /** The reader's now (a time or its milliseconds); the device's when none. */
+  at?: string | number
   testId?: string
   /** The "· " before it (after the sponsor's name on a card). */
   lead?: boolean }) {
   const { i18n } = useTranslation(QBVIEW)
   const day = new Date(startAt)
   if (!startAt || Number.isNaN(day.getTime())) return null
-  const now = at ? new Date(at) : new Date()
+  const now = at != null && at !== '' ? new Date(at) : new Date()
   const text = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric',
     ...(day.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) }).format(day)
   return (
