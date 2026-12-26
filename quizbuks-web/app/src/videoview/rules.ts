@@ -4,8 +4,6 @@
  * (`videoview.test.ts`, `VideoViewRulesTest`). The server decides; the App applies the same rules to know when to
  * report, and takes the publication off the home once the server says it counted (or had).
  */
-import { neededSec } from '../exposure/rules'
-
 /** The full-screen video mode, or the video's own page. The home's previews and autoplay are neither. */
 export const SURFACES = ['MODE', 'PAGE'] as const
 export type Surface = (typeof SURFACES)[number]
@@ -34,8 +32,14 @@ export function fits(surface: string): boolean {
   return (SURFACES as readonly string[]).includes(surface)
 }
 
-/** The seconds to watch without a break: `qb.exposure.seconds`, or the whole video when it is shorter. */
-export { neededSec }
+/**
+ * The seconds to watch without a break: `qb.exposure.seconds`; of a shorter video all of it, less a second (the
+ * material's length is rounded, and a player's clock stops a little short of it: a video registered as 10 seconds
+ * plays 9.9), at least one.
+ */
+export function neededSec(seconds: number, durationSec: number | null | undefined): number {
+  return durationSec != null && durationSec > 0 ? Math.min(seconds, Math.max(1, durationSec - 1)) : seconds
+}
 
 /** The most `qb.video-view.daily-cap-per-user` is read as. */
 export const MAX_DAILY_CAP = 10_000

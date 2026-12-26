@@ -24,7 +24,7 @@ import { VideoPlayer } from '../qb/view/VideoPlayer'
 import { VideoPoster } from '../qb/view/VideoPoster'
 import { ReportSheet } from '../report/ReportSheet'
 import { SharePostButton } from '../share/SharePostButton'
-import { crossFade, openWithSound, stagePlayer, useStage, useStageTime, VideoSlot } from '../video/stage'
+import { crossFade, openWithSound, restartIfEnded, stagePlayer, useStage, useStageTime, VideoSlot } from '../video/stage'
 import { Controls } from './Controls'
 import { dragOffset, FADE_MS, isDrag, LEAVING, pullStyle, releaseOf, SETTLE_EASE, SETTLE_MS, wheelStep,
   WHEEL_MIN_DELTA } from './gesture'
@@ -173,6 +173,13 @@ export function ShortsViewer({ cards: homeCards, startId, onClose, onDetails, on
   }
 
   const cards = useMemo(() => fromAnchor(homeCards, seen.anchor), [homeCards, seen.anchor])
+
+  // Q127: the mode opened on a video that played to its end on the home plays it again from the start (the home's
+  // player carries on here: it would open on its last frame); one not at its end plays on. Once, as the mode opens.
+  const openedOn = useRef(homeCards.find((card) => card.publicationId === startId)?.video ?? null)
+  useEffect(() => {
+    restartIfEnded(openedOn.current)
+  }, [])
 
   // The home underneath does not scroll while the mode is open; its place is kept for the way back.
   useEffect(() => {

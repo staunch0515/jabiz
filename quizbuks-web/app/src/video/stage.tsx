@@ -417,6 +417,7 @@ function listen(event: MessageEvent) {
     heard = true
     if (data.event === 'play') framedNow()
     playerPlaying = data.event === 'play'
+    if (playerPlaying) endedPlayer = null
     report({ type: 'state', playing: playerPlaying, at })
     if (data.event === 'pause' && soundRefused()) playMuted()
   }
@@ -447,9 +448,24 @@ function playerTime(currentTime: unknown, duration: unknown) {
   setTime(next)
 }
 
+/** The player whose video played to its end and has not started again since (it is paused on its last frame). */
+let endedPlayer: string | null = null
+
 /** Q120d: the player said its video ended. */
 function ended() {
+  endedPlayer = state.player
   setTime({ endedCount: time.endedCount + 1 })
+}
+
+/**
+ * Q127 (the owner, 2026-12-27): the video mode opened on a video that already played to its end on the home (the
+ * same player carries on, so it would open on its last frame) plays it again from the start; one not yet at its end
+ * plays on from where it is. For every kind of publication. Returns whether it started again.
+ */
+export function restartIfEnded(player: string | null | undefined): boolean {
+  if (!player || state.player !== player || endedPlayer !== player) return false
+  playFromStart()
+  return true
 }
 
 /**
@@ -500,6 +516,7 @@ function mediaEvent(event: Event) {
     case 'pause':
       heard = true
       playerPlaying = event.type === 'play'
+      if (playerPlaying) endedPlayer = null
       report({ type: 'state', playing: playerPlaying, at })
       if (event.type === 'pause' && soundRefused()) playMuted()
       return
@@ -579,6 +596,7 @@ function youtubeState(playerState: number, at: number) {
     return
   }
   const playing = playerState === 1
+  if (playing) endedPlayer = null
   if (playing !== playerPlaying) {
     playerPlaying = playing
     report({ type: 'state', playing, at })
@@ -621,6 +639,7 @@ function claim(slot: Slot) {
   const asked = !!wanted && wanted.player === slot.player && wanted.until >= Date.now()
   wanted = null
   if (!same) {
+    endedPlayer = null
     if (state.slot) keepPlace(state.slot)
     resumeAt = slot.mode === 'short' ? leftAt.get(slot.player) ?? null : null
     if (slot.mode === 'short') leftAt.delete(slot.player)
@@ -721,6 +740,7 @@ export function seek(seconds: number) {
  */
 export function playFromStart() {
   if (!state.player) return
+  endedPlayer = null
   seek(0)
   if (media && videoKind(state.player) === 'file') void media.play()?.catch(() => undefined)
   else if (state.player.startsWith(VIMEO_PLAYER)) post({ method: 'play' })

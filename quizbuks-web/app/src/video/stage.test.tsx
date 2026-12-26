@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../qb/view/messages'
 import { resetVideoFailures, VIDEO_RETRY_DELAYS_MS, videoFailed } from '../qb/videoFailures'
-import { askCaptions, chosenCaptions, chosenRate, cornerOf, coverBox, forgetChoices, openWithSound, seek, setCaptions, setRate, soundOff, soundOn,
+import { askCaptions, chosenCaptions, chosenRate, cornerOf, coverBox, forgetChoices, openWithSound, restartIfEnded, seek, setCaptions, setRate, soundOff, soundOn,
   UNASKED_SOUND_MS, useStage, useStageTime, VERTICAL_ASPECT, VideoSlot, VideoStage } from './stage'
 
 const FILE = 'https://cdn.example.com/first-frame.mp4'
@@ -383,6 +383,35 @@ describe('the video mode\'s controls drive the stage\'s player (Q120d)', () => {
     expect(video.currentTime).toBe(4)
     fireEvent(video, new Event('ended'))
     expect(ends()).toBe(before + 1)
+  })
+})
+
+describe('the video mode opened on a video that ended on the home plays it again (Q127, 2026-12-27)', () => {
+  it('starts an ended video from the start, and leaves one not at its end where it is', async () => {
+    render(<Card player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    const play = vi.spyOn(video, 'play').mockResolvedValue(undefined)
+    fireEvent(video, new Event('play'))
+    video.currentTime = 6
+    // Not at its end: it plays on from where it is.
+    expect(restartIfEnded(FILE)).toBe(false)
+    expect(video.currentTime).toBe(6)
+    fireEvent(video, new Event('ended'))
+    // Another video's mode says nothing of this one.
+    expect(restartIfEnded('https://cdn.example.com/other.mp4')).toBe(false)
+    expect(restartIfEnded(FILE)).toBe(true)
+    expect(video.currentTime).toBe(0)
+    expect(play).toHaveBeenCalled()
+    // Once: it is playing again, not at its end.
+    expect(restartIfEnded(FILE)).toBe(false)
+  })
+
+  it('does not start again a video the viewer already played again', async () => {
+    render(<Card player={FILE} />)
+    const video = await screen.findByTestId('video-stage-file') as HTMLVideoElement
+    fireEvent(video, new Event('ended'))
+    fireEvent(video, new Event('play'))
+    expect(restartIfEnded(FILE)).toBe(false)
   })
 })
 

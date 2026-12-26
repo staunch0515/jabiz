@@ -17,6 +17,11 @@ test.beforeEach(async ({ request }) => {
 })
 
 const SHOTS = process.env.VIDEO_SHOTS
+/**
+ * The length the Sponsor's material says (the file itself is ten seconds): a video shorter than `qb.exposure.seconds`
+ * counts once all of it is watched without a break, so the test watches this long.
+ */
+const WATCH_SEC = 3
 
 async function shot(page: Page, name: string) {
   if (!SHOTS) return
@@ -28,7 +33,7 @@ async function shot(page: Page, name: string) {
 /** A live video publication of the sponsor's: the ten-second file, titled and described in the three languages. */
 async function videoPublication(request: APIRequestContext, sponsor: { token: string }, title: string) {
   const asset = await run(request, sponsor.token, 'QB_ASSET_SAVE', { kind: 'VIDEO_LINK', name: `${title} clip`,
-    language: 'en', url: VIDEO_FILE, durationSec: 10 })
+    language: 'en', url: VIDEO_FILE, durationSec: WATCH_SEC })
   const saved = await run(request, sponsor.token, 'QB_VIDEO_PUBLICATION_SAVE', { assetId: asset.assetId,
     titles: { en: title, zh: `${title} 中文`, ja: `${title} 日本語` },
     leads: { en: 'Two minutes in the roastery', zh: '烘焙间里的两分钟', ja: '焙煎室の二分間' }, viewsPlanned: 50 })
@@ -67,14 +72,15 @@ test('a video publication: on the home, watched in the video mode, then in the r
     await signIn(page, '/taker/', me.email)
     await expect(page.getByTestId('home')).toBeVisible()
 
-    // ①v: a video card: the title, its line, the video's length; no reward, no count, nothing to start.
+    // ①v: a video card: the title, its line, the video; no reward, no count, nothing to start.
     await searchHome(page, base)
     const card = page.getByTestId('feed-card')
     await expect(card).toHaveCount(1)
     await expect(card).toHaveAttribute('data-publication', publicationId)
     await expect(card.getByTestId('feed-card-name')).toContainText(base)
     await expect(card.getByTestId('feed-card-intro')).toBeVisible()
-    await expect(card.getByTestId('feed-card-length')).toBeVisible()
+    // The home plays its video in place (the player over the video's own picture), as any post's.
+    await expect(card.getByTestId('feed-card-playing').or(card.getByTestId('feed-card-picture')).first()).toBeVisible()
     for (const none of ['feed-card-reward', 'feed-card-no-reward', 'feed-card-new']) {
       await expect(card.getByTestId(none)).toHaveCount(0)
     }
@@ -82,12 +88,22 @@ test('a video publication: on the home, watched in the video mode, then in the r
     await shot(page, '1v-home')
 
     // ⑤v: the picture opens the video mode on this video (the first page); watching it is reported and counted.
+    let reports = 0
+    page.on('request', (request) => {
+      if (request.url().includes('/api/processes/QB_VIDEO_VIEW_REPORT')) reports += 1
+    })
     const counted = page.waitForResponse(async (response) => {
       if (!response.url().includes('/api/processes/QB_VIDEO_VIEW_REPORT')) return false
       const body = await response.json().catch(() => null)
       return (body?.output?.outcome ?? body?.outcome) === 'COUNTED'
     }, { timeout: 60_000 })
-    await card.getByTestId('feed-card-picture').or(card.getByTestId('feed-card-video-open')).first().click()
+    // A video file plays in the app's own player, whose stage has the button to the video mode. Played to its end on
+    // the home (muted, once: not watched, nothing reported), it starts again from the start as the mode opens
+    // (2026-12-27), and watching it there counts.
+    const file = page.getByTestId('video-stage-file')
+    await expect.poll(() => file.evaluate((video: HTMLVideoElement) => video.ended), { timeout: 30_000 }).toBe(true)
+    expect(reports, 'the home alone reports no view').toBe(0)
+    await page.getByTestId('video-open').click()
     const viewer = page.getByTestId('shorts-viewer')
     await expect(viewer).toBeVisible()
     const screen = viewer.getByTestId('shorts-screen').first()
@@ -99,6 +115,8 @@ test('a video publication: on the home, watched in the video mode, then in the r
     for (const none of ['shorts-start', 'shorts-continue', 'shorts-reward', 'shorts-gains']) {
       await expect(screen.getByTestId(none)).toHaveCount(0)
     }
+    await expect.poll(() => file.evaluate((video: HTMLVideoElement) => !video.ended && !video.paused),
+      { message: 'the ended video plays again from the start' }).toBe(true)
     await shot(page, '5v-video-mode')
     await counted
     expect((await pageOf(request, me.token, publicationId))?.viewedAt).toBeTruthy()
@@ -106,6 +124,7 @@ test('a video publication: on the home, watched in the video mode, then in the r
     // Watched, it is off the home.
     await searchHome(page, base)
     await expect(page.getByTestId('feed-card')).toHaveCount(0)
+    await shot(page, '1b2-home-after-watching')
 
     // ⑥v: and a row of the record: the title, "watched", one link that plays it again (not counted again).
     await takerArea(page, 'history').click()
@@ -119,6 +138,10 @@ test('a video publication: on the home, watched in the video mode, then in the r
     await row.getByTestId('history-open').click()
     await expect(page.getByTestId('shorts-viewer')).toBeVisible()
     await expect(page.getByTestId('shorts-screen').first()).toHaveAttribute('data-publication', publicationId)
+    // ⑤v2: its menu.
+    await page.getByTestId('shorts-screen').first().getByTestId('shorts-more').click()
+    await expect(page.getByTestId('shorts-menu')).toBeVisible()
+    await shot(page, '5v2-video-mode-menu')
 
     // ②v: who is not signed in reads its share page: the title, the line, the video; the button opens the video mode.
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
