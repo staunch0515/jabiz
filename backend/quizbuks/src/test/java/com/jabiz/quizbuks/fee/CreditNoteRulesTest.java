@@ -135,4 +135,24 @@ class CreditNoteRulesTest {
         assertThat(result.unused()).isZero();
         assertThat(result.appliedTotal()).isEqualByComparingTo("120");
     }
+
+    /** Q127: a publication that started later than quoted (a reviewed video) pays for the days from its start. */
+    @Test
+    void aLaterStartIsChargedForTheDaysFromIt() {
+        assertThat(AudienceRefunds.whole(week())).isEqualByComparingTo("700");
+        // Two days and an hour in review: five days are left, 500.
+        AudienceRefunds.Quote later = AudienceRefunds.startedAt(week(), START.plus(Duration.ofDays(2)).plusSeconds(3600));
+        assertThat(AudienceRefunds.whole(later)).isEqualByComparingTo("500");
+        // Ended a day after that start: one day used, the least fee 300 owed, 200 of the 500 back.
+        assertThat(AudienceRefunds.decide(later, yen(500), later.startAt().plus(Duration.ofDays(1)),
+            PublicationStatus.SHARED_VIDEO, true).amount()).isEqualByComparingTo("200");
+        // Never earlier than quoted, the least fee still owed, and nothing without a period.
+        assertThat(AudienceRefunds.startedAt(week(), START.minusSeconds(60))).isEqualTo(week());
+        assertThat(AudienceRefunds.startedAt(week(), null)).isEqualTo(week());
+        assertThat(AudienceRefunds.whole(AudienceRefunds.startedAt(week(), START.plus(Duration.ofDays(6)))))
+            .isEqualByComparingTo("300");
+        assertThat(AudienceRefunds.whole(new AudienceRefunds.Quote(Map.of("gender", yen(100)), yen(300), null, null)))
+            .isNull();
+        assertThat(AudienceRefunds.startedAt(null, START)).isNull();
+    }
 }

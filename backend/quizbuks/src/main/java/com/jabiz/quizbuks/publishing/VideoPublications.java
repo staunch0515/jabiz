@@ -432,6 +432,8 @@ public final class VideoPublications {
         card.put("quizTitle", publication.get("name"));
         card.put("introLead", publication.get("lead"));
         card.put("viewsPlanned", publication.get("viewsPlanned"));
+        // The takers its exposure fee is frozen for (none: it pays none); with the plan, the same number.
+        card.put("exposurePurchased", publication.get("exposurePurchased"));
         card.put("rewardMethod", RewardMethod.NONE);
         card.put("maxReward", BigDecimal.ZERO);
         card.put("fullScore", BigDecimal.ZERO);

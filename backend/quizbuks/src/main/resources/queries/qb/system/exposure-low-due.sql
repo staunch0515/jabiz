@@ -4,10 +4,11 @@ description: >-
   F-M8: the publications on whose exposures bought are half used or more and not used up, that have not been told
   about this purchase and were not looked at since their last exposure was counted (the items of the job
   qb.exposure-low; the item decides with the real ratio, qb.exposure.low-ratio, which is never above a half)
-entities: [QbPublicationCard, QbExposure, QbExposureNotice]
+entities: [QbPublicationCard, QbExposure, QbExposureNotice, QbVideoView]
 datasets:
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbExposure: urn:jabiz:dataset:default:QbExposure
+  QbVideoView: urn:jabiz:dataset:default:QbVideoView
   QbExposureNotice: urn:jabiz:dataset:default:QbExposureNotice
 results:
   publicationId: { kind: { type: text, maxLength: 36 } }
@@ -29,7 +30,10 @@ permissions: [qb.publication.system]
 SELECT CAST(c.{{QbPublicationCard.publicationId}} AS text) AS publicationId
 FROM {{QbPublicationCard}} c
 CROSS JOIN LATERAL (
-    SELECT count(*) AS successes FROM {{QbExposure}} e
+    -- Q127: or, of a video publication, the takers who watched it.
+    SELECT count(*) + (SELECT count(*) FROM {{QbVideoView}} v
+               WHERE v.{{QbVideoView.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)) AS successes
+    FROM {{QbExposure}} e
     WHERE e.{{QbExposure.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
       AND e.{{QbExposure.countedAt}} IS NOT NULL) x
 LEFT JOIN {{QbExposureNotice}} n ON n.{{QbExposureNotice.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)

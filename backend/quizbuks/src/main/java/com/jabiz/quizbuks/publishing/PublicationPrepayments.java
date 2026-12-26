@@ -90,7 +90,9 @@ public final class PublicationPrepayments {
         QbParams.DISTRIBUTION_RATE_MAX, QbParams.DISTRIBUTION_UNIT_FLOOR_MIN, QbParams.DISTRIBUTION_UNIT_FLOOR_MAX,
         QbParams.DISTRIBUTION_UNIT_CEILING_MAX, QbParams.DISTRIBUTION_MINIMUM_DEPOSIT_MAX,
         QbParams.EXPOSURE_BILLING_ENABLED, QbParams.EXPOSURE_MIN_PURCHASE, QbParams.EXPOSURE_UNIT_MIN,
-        QbParams.EXPOSURE_UNIT_MAX);
+        QbParams.EXPOSURE_UNIT_MAX,
+        // Q127: the Sponsors whose video publications pay no exposure fee (the same statement).
+        QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS);
 
     private PublicationPrepayments() {}
 
@@ -139,7 +141,9 @@ public final class PublicationPrepayments {
                         && audiencePriced(ctx) ? operatorOf(ctx) : null))).limit(1).build(), LISTS),
                 QueryEntities.query(com.jabiz.quizbuks.fee.QbDistributions.defaultDataset(
                     com.jabiz.quizbuks.fee.QbDistributions.PRICE), ctx -> EntityQuery.builder()
-                    .where(new QueryPredicate.In("operatorId", FeeGate.ids(reads.test(ctx) && distributionPriced(ctx)
+                    // Q127: a video publication's exposure fee is the amount of this price's floor (the same read).
+                    .where(new QueryPredicate.In("operatorId", FeeGate.ids(reads.test(ctx) && (distributionPriced(ctx)
+                        || videoExposurePriced(ctx, publication.apply(ctx)))
                         ? operatorOf(ctx) : null))).limit(1).build(), DISTRIBUTION_PRICE),
                 // F-M8: and the operator's exposure price, when the publication uses another's shared video.
                 QueryEntities.query(com.jabiz.quizbuks.fee.QbExposureFees.defaultDataset(
@@ -246,6 +250,11 @@ public final class PublicationPrepayments {
      * is on, the sponsor has an operator, the publication uses another's shared video and appears in the lists (S11q).
      */
     static boolean exposurePriced(ProcessContext ctx, EntityInstance publication) {
+        // Q127: a video publication's exposure fee is its own (videoExposurePriced): no shared video, no price of
+        // the operator's exposure list.
+        if (PublicationForm.video(publication)) {
+            return false;
+        }
         // S11q (F-M8 as the requester read it, 2026-12-21): a link-only publication is shown to nobody else, so it
         // buys no exposures, whoever's video it uses.
         return publication != null && !Placement.linkOnly(publication.get("placement")) && operatorOf(ctx) != null
@@ -266,6 +275,9 @@ public final class PublicationPrepayments {
      * A purchase below the least is still quoted: {@link #check} refuses it, so that the wizard shows its deposit too.
      */
     static ExposureQuote exposure(ProcessContext ctx, EntityInstance publication) {
+        if (PublicationForm.video(publication)) {
+            return videoExposure(ctx, publication);
+        }
         if (!exposurePriced(ctx, publication)) {
             return null;
         }
@@ -282,6 +294,89 @@ public final class PublicationPrepayments {
     }
 
     /** F-M8: the exposure fee as stored with its deposit's prepayment. */
+    /**
+     * Q127 (rules 2, 8 and 10 of docs/quizbuks/plans/impl/Q127.md; the requester, 2026-12-26): whether a video
+     * publication pays the exposure fee, by the takers who watched it: the fee's switch is on, the sponsor has an
+     * operator and is not on the free list ({@code qb.exposure.video.free-publishers}). Not by where it is shown: a
+     * link-only one pays as any other (the fee is for the takers who watched, not for a place in a list).
+     */
+    static boolean videoExposurePriced(ProcessContext ctx, EntityInstance publication) {
+        return PublicationForm.video(publication) && concerned(publication) && operatorOf(ctx) != null
+            && Boolean.TRUE.equals(params(ctx).find(QbParams.EXPOSURE_BILLING_ENABLED, Boolean.class).orElse(false))
+            && !freeVideo(ctx, publication);
+    }
+
+    /** Q127 (rule 8): a video publication of a Sponsor on the free list: no exposure fee, no audience fee. */
+    static boolean freeVideo(ProcessContext ctx, EntityInstance publication) {
+        return PublicationForm.video(publication) && concerned(publication) && freePublisher(
+            params(ctx).find(QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS, Object.class).orElse(null),
+            publication.get("publisherId"));
+    }
+
+    /** Whether {@code publisherId} is among the ids of the free list (commas between them; compared as the official Sponsor's). */
+    static boolean freePublisher(Object list, Object publisherId) {
+        String publisher = com.jabiz.quizbuks.achievement.OfficialSponsor.id(publisherId);
+        if (list == null || publisher == null) {
+            return false;
+        }
+        for (String id : list.toString().split(",")) {
+            if (publisher.equals(com.jabiz.quizbuks.achievement.OfficialSponsor.id(id))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Q127: a video publication's exposure fee as its submission freezes it: each taker planned at the amount of the
+     * operator's distribution floor (the same amount, another fee: none of the exposure price list, its range or the
+     * fewest a submission buys applies). None: not priced, the operator has no price, a floor of 0, no plan yet.
+     */
+    static ExposureQuote videoExposure(ProcessContext ctx, EntityInstance publication) {
+        if (!videoExposurePriced(ctx, publication)) {
+            return null;
+        }
+        EntityInstance row = FeeGate.first(ctx, DISTRIBUTION_PRICE);
+        BigDecimal rate = params(ctx).find(QbParams.FEE_TAX_RATE, BigDecimal.class).orElse(null);
+        Object planned = publication.get("viewsPlanned");
+        if (row == null || rate == null || planned == null) {
+            return null;
+        }
+        BigDecimal unit = FeeGate.money(row.get("unitFloor")).setScale(com.jabiz.quizbuks.fee.ExposureFeeRules.SCALE,
+            java.math.RoundingMode.HALF_UP);
+        if (unit.signum() <= 0) {
+            return null;
+        }
+        long purchased = ((Number) planned).longValue();
+        return new ExposureQuote(unit, purchased, com.jabiz.quizbuks.fee.ExposureFeeRules.deposit(purchased, unit, rate),
+            com.jabiz.quizbuks.fee.ExposureFeeRules.cumulative(purchased, unit));
+    }
+
+    /** Q127: what is wrong with a video publication's exposure fee: no tax rate, or a deposit more than a fee may be. */
+    static List<com.jabiz.entity.Violation> videoExposureProblems(ProcessContext ctx, EntityInstance publication) {
+        if (!videoExposurePriced(ctx, publication)) {
+            return List.of();
+        }
+        // No price, nothing to freeze: refused, not let on unpaid (the fee is all a video publication pays).
+        if (FeeGate.first(ctx, DISTRIBUTION_PRICE) == null) {
+            return List.of(new com.jabiz.entity.Violation(null, PublishingCodes.VIDEO_PRICE_MISSING, "The Sponsor's "
+                + "operator has no distribution price: the exposure fee of a video publication is the amount of its "
+                + "floor", Map.of()));
+        }
+        if (params(ctx).find(QbParams.FEE_TAX_RATE, BigDecimal.class).isEmpty()) {
+            return List.of(new com.jabiz.entity.Violation(null, com.jabiz.quizbuks.fee.FeeCodes.FEE_PARAMS,
+                "The tax rate cannot be used", Map.of("rate", "null")));
+        }
+        ExposureQuote quote = ctx.contains(EXPOSURE) ? ctx.get(EXPOSURE, ExposureQuote.class) : null;
+        if (quote != null && quote.deposit().compareTo(new BigDecimal(com.jabiz.quizbuks.fee.FeeProcesses.MAX_AMOUNT)) > 0) {
+            return List.of(new com.jabiz.entity.Violation("viewsPlanned",
+                com.jabiz.quizbuks.fee.FeeCodes.EXPOSURE_DEPOSIT_RANGE, "The takers planned come to more than a fee "
+                + "may be", Map.of("purchased", String.valueOf(quote.purchased()), "unit", quote.unit().toPlainString(),
+                "max", com.jabiz.quizbuks.fee.FeeProcesses.MAX_AMOUNT)));
+        }
+        return List.of();
+    }
+
     static String exposureDetail(ExposureQuote quote) {
         return "{\"unit\":" + quote.unit().toPlainString() + ",\"purchased\":" + quote.purchased()
             + ",\"depositBeforeTax\":" + quote.depositBeforeTax().toPlainString() + ",\"deposit\":"
@@ -290,7 +385,9 @@ public final class PublicationPrepayments {
 
     /** What the publication sets aside: the audience fee and its tax (F-M7), when there is one. */
     static List<PrepaymentRules.Item> items(ProcessContext ctx, EntityInstance publication) {
-        boolean enabled = params(ctx).find(QbParams.AUDIENCE_BILLING_ENABLED, Boolean.class).orElse(false);
+        // Q127 (rule 8): a video publication of a Sponsor on the free list pays no fee for its audience rules either.
+        boolean enabled = params(ctx).find(QbParams.AUDIENCE_BILLING_ENABLED, Boolean.class).orElse(false)
+            && !freeVideo(ctx, publication);
         String operator = operatorOf(ctx);
         Map<String, AudienceBilling.PriceList> lists = AudiencePricingProcesses.priceLists(FeeGate.list(ctx, LISTS),
             FeeGate.list(ctx, PRICES));
@@ -427,6 +524,9 @@ public final class PublicationPrepayments {
      * publication buys none.
      */
     static List<com.jabiz.entity.Violation> exposureProblems(ProcessContext ctx, EntityInstance publication) {
+        if (PublicationForm.video(publication)) {
+            return videoExposureProblems(ctx, publication);
+        }
         if (!exposurePriced(ctx, publication) || FeeGate.first(ctx, EXPOSURE_PRICE) == null) {
             return List.of();
         }
@@ -570,7 +670,11 @@ public final class PublicationPrepayments {
             // §8.8 (M7 of the F-M5 review): charged when it starts, not when it is approved; ended before it starts,
             // nothing is charged and the daily job gives it all back. Resumed after a pause it may have started
             // already: the charge is once (QB_PREPAYMENT_CHARGE does nothing for a prepayment charged).
-            ctx.put(CHARGE, new Prepayments.ChargeInput(sponsorId, publicationId, QbPrepayments.AUDIENCE));
+            // Q127: a video publication starts when it goes on, later than its submission quoted the fee from when it
+            // was reviewed: charged for the days from its start.
+            Object startAt = values.containsKey("startAt") ? values.get("startAt") : publication.get("startAt");
+            ctx.put(CHARGE, new Prepayments.ChargeInput(sponsorId, publicationId, QbPrepayments.AUDIENCE,
+                PublicationForm.video(publication) ? PublicationEditing.instant(startAt) : null));
         }
     }
 
@@ -695,16 +799,26 @@ public final class PublicationPrepayments {
                     DistributionQuote distribution = ctx.contains(DISTRIBUTION)
                         ? ctx.get(DISTRIBUTION, DistributionQuote.class) : null;
                     ExposureQuote exposure = ctx.contains(EXPOSURE) ? ctx.get(EXPOSURE, ExposureQuote.class) : null;
-                    ctx.put(CHECKED, new CheckOutput(funds.items().stream()
+                    EntityInstance checked = ctx.get(PublicationEditing.PUBLICATION, EntityInstance.class);
+                    // Q127: a video publication on the free list says its exposure fee as it is: each taker at 0.
+                    List<CheckItem> free = freeVideo(ctx, checked) && checked.get("viewsPlanned") != null
+                        && Boolean.TRUE.equals(params(ctx).find(QbParams.EXPOSURE_BILLING_ENABLED, Boolean.class)
+                            .orElse(false))
+                        ? List.of(new CheckItem(QbPrepayments.EXPOSURE, BigDecimal.ZERO, BigDecimal.ZERO,
+                            BigDecimal.ZERO, null, ((Number) checked.get("viewsPlanned")).longValue(), null))
+                        : List.of();
+                    ctx.put(CHECKED, new CheckOutput(java.util.stream.Stream.concat(funds.items().stream()
                         .map(item -> QbPrepayments.DISTRIBUTION.equals(item.purpose()) && distribution != null
                             ? new CheckItem(item.purpose(), item.amount(), item.chargeAmount(), distribution.unit(),
                                 distribution.atFloor(), null, null)
                             : QbPrepayments.EXPOSURE.equals(item.purpose()) && exposure != null
                             ? new CheckItem(item.purpose(), item.amount(), item.chargeAmount(), exposure.unit(), null,
-                                exposure.purchased(), params(ctx).find(QbParams.EXPOSURE_MIN_PURCHASE, BigDecimal.class)
-                                    .map(BigDecimal::longValue).orElse(null))
+                                exposure.purchased(), PublicationForm.video(ctx.get(PublicationEditing.PUBLICATION,
+                                    EntityInstance.class)) ? null
+                                    : params(ctx).find(QbParams.EXPOSURE_MIN_PURCHASE, BigDecimal.class)
+                                        .map(BigDecimal::longValue).orElse(null))
                             : new CheckItem(item.purpose(), item.amount(), item.chargeAmount(), null, null, null,
-                                null)).toList(),
+                                null)), free.stream()).toList(),
                         funds.total(), funds.available(), funds.shortfall(), funds.billingMode(), funds.enough()));
                 });
             });

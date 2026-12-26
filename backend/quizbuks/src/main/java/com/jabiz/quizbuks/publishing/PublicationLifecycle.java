@@ -156,7 +156,9 @@ public final class PublicationLifecycle {
                         QbParams.FEE_DEFAULT_BILLING_MODE, QbParams.AUDIENCE_BILLING_ENABLED, QbParams.FEE_TAX_RATE,
                         QbParams.DISTRIBUTION_BILLING_ENABLED, QbParams.EXPOSURE_BILLING_ENABLED,
                         // Q127: the most viewers a video publication plans (the same statement).
-                        QbParams.EXPOSURE_MIN_PURCHASE, QbParams.VIDEO_VIEWS_MAX), java.util.stream.Stream.concat(
+                        QbParams.EXPOSURE_MIN_PURCHASE, QbParams.VIDEO_VIEWS_MAX,
+                        // Q127: and the Sponsors whose video publications pay no exposure fee.
+                        QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS), java.util.stream.Stream.concat(
                         QbParams.DISTRIBUTION_RANGE.stream(), QbParams.EXPOSURE_RANGE.stream()))
                         .toArray(String[]::new)))
                 // Q87 (D-Q87-5): unpaid platform fees beyond what the sponsor's billing allows stop a submission.

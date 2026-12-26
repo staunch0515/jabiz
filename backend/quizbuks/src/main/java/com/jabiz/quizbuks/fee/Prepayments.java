@@ -134,9 +134,20 @@ public final class Prepayments {
     /** F-M9 (plan H4): what an AI credit holds, lot by lot (its expiry with each lot of fee credit). */
     public static final String HELD_TEMPLATE = "qb.system.ai-credit-held";
 
+    /**
+     * @param startedAt Q127: when the publication really started, if later than its submission quoted the fee from (a
+     *                  reviewed video publication): the fee is for the days from then, never more than was quoted;
+     *                  what stays set aside goes back when the publication ended, with the rest. None: as quoted.
+     */
     public record ChargeInput(@NotBlank @Size(max = 128) String sponsorId,
         @NotBlank @Size(max = 36) String publicationId,
-        @NotBlank @Pattern(regexp = "AUDIENCE") String purpose) {}
+        @NotBlank @Pattern(regexp = "AUDIENCE") String purpose,
+        Instant startedAt) {
+
+        public ChargeInput(String sponsorId, String publicationId, String purpose) {
+            this(sponsorId, publicationId, purpose, null);
+        }
+    }
 
     /** @param chargeId the fee charged; none when nothing was set aside for it */
     public record ChargeOutput(String chargeId) {}
@@ -627,6 +638,11 @@ public final class Prepayments {
             return;
         }
         BigDecimal amount = FeeGate.money(prepayment.get("chargeAmount"));
+        if (input.startedAt() != null) {
+            BigDecimal from = AudienceRefunds.whole(AudienceRefunds.startedAt(AudienceRefunds.quote(
+                (String) prepayment.get("detail"), null, null), input.startedAt()));
+            amount = from == null ? amount : amount.min(from);
+        }
         if (amount.signum() <= 0) {
             return;
         }

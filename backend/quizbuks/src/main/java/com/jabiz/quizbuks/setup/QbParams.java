@@ -828,6 +828,16 @@ public final class QbParams {
      */
     public static final String VIDEO_VIEWS_MAX = "qb.video.views.max";
     public static final String VIDEO_VIEW_DAILY_CAP = "qb.video-view.daily-cap-per-user";
+    /**
+     * Q127 (rule 8, the requester 2026-12-26): the Sponsors whose video publications pay no exposure fee, their user
+     * ids separated by commas (the official account, written by the first launch). As
+     * {@link #ACHIEVEMENT_OFFICIAL_OWNER}: controlled, not created by {@code QB_SETUP}, read as optional; absent or
+     * empty = nobody is free. Read by {@code publishing.VideoExposure} only.
+     */
+    public static final String EXPOSURE_VIDEO_FREE_PUBLISHERS = "qb.exposure.video.free-publishers";
+    /** The kind the controlled change that creates {@link #EXPOSURE_VIDEO_FREE_PUBLISHERS} gives: ids and commas. */
+    public static final Map<String, Object> EXPOSURE_VIDEO_FREE_PUBLISHERS_KIND = Map.of("type", "text",
+        "maxLength", 2000);
 
     /**
      * The parameters that change only through controlled changes (proposed by one administrator, published by

@@ -31,6 +31,8 @@ CROSS JOIN LATERAL (
       AND e.{{QbExposure.countedAt}} IS NOT NULL) x
 WHERE c.{{QbPublicationCard.exposurePurchased}} IS NOT NULL
   AND c.{{QbPublicationCard.status}} <> 'ENDED'
+  -- Q127: a video publication ends at its planned viewers by its own job (qb.video-ends, the reason VIEWS).
+  AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
   AND x.successes >= c.{{QbPublicationCard.exposurePurchased}}
   AND (CAST(:publicationId AS text) IS NULL
        OR CAST(c.{{QbPublicationCard.publicationId}} AS text) = CAST(:publicationId AS text))

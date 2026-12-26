@@ -11,7 +11,12 @@
   - 计不计由纯 Java 的 `VideoViewRules.decide` 决定，前端 `videoview/rules.ts` 照抄，同一组用例 `quizbuks-web/app/src/videoview/video-view-cases.json`（改规则先改用例）。地点只有 `MODE`（全屏视频模式）与 `PAGE`（视频自己的页面），首页的预览不计；时长用 `qb.exposure.seconds`，更短的视频看完；发布方本人与其店员不计；每日上限 `qb.video-view.daily-cap-per-user`，0 即不限。
   - **「谁能看」用开始答题的同一套定义再判断一次**（`VideoViews.visible`）：受邀或地区相符且条件相符（`AudienceRows.matches`）、没有屏蔽（`BlockStart.blocked`）、不是中国大陆的境外视频（`RegionStart.keptOut`）。给开始答题加一种"谁能答"的办法时，同时加到这里与 `VideoPublicationIT.whoMaySeeItIsDecidedAsAStartDecidesIt`。成为学者的门槛与知识结构图的"答前须点亮"不适用于视频发布（没有题目）。
   - 受邀的人看过后邀请行变为 `VIEWED`。
-- **计费**在 B 包（需求方 2026-12-26：发起方这边叫「曝光视频」，收的是**曝光费**，按看过的人数，每人的金额等于配送费的下限；性质不同于配送费）：A 不冻结这笔钱，视频发布**不收配送费**（`PublicationPrepayments.distribution` 对它没有报价）；按条件计费照旧，报价从提交的时刻算到结束（没填结束日期而有按天的费用即 422 `QB_PUBLICATION_END_REQUIRED`）。
+- **计费**（Q127 B 包，需求方 2026-12-26：发起方这边叫「曝光视频」，收的是**曝光费**，按看过的人数，每人的金额等于配送费的下限；性质不同于配送费）：用的是现有的曝光费费种（`EXPOSURE` 预付、`QB_EXPOSURE_SETTLE`、核对、月报的类都不另立），不收配送费（`PublicationPrepayments.distribution` 对它没有报价）。
+  - **报价只在 `PublicationPrepayments.videoExposure`**：开关 `qb.exposure.billing.enabled` 开、有运营商、不在免收名单上才收（`videoExposurePriced`；与放在哪里无关，只凭链接的照收）；单价 = 运营商配送费价目的 `unitFloor`（随价目的同一条语句读），数量 = `viewsPlanned`；**不看**曝光费价目、其范围与最少购买次数（`exposurePriced` 对视频恒为否）。运营商没有价目即 422 `QB_PUBLICATION_VIDEO_PRICE_MISSING`，不放行。
+  - **预定人数就是已购次数**：`QB_EXPOSURE_PURCHASED_SET` 对视频同时写 `viewsPlanned` 与 `exposurePurchased`（发布与卡片），`VideoPublications.card` 把 `exposurePurchased` 带到卡片。追加只经 `QB_VIDEO_VIEWS_TOP_UP` / `_QUOTE`（`PublicationExposureTopUp.videoTopUp`，与问答的追加共用锁、资金检查与预付；不收费的发布只加人数）；问答的 `QB_EXPOSURE_TOP_UP` 对视频是 `QB_PUBLICATION_IS_VIDEO`。
+  - **数的是 `QbVideoView`**：`qb.system.exposure-count`、`exposure-low-due`、`exposure-differences`、`recon-exposure` 与发起方的 `publications` / `todo` / `publication-exposure` 把看过的行与曝光的行相加（一个发布只有其中一种）。给曝光费加一个按次数读的模板时两种都要数。看满由 `qb.video-ends` 结束（`VIEWS`），`qb.system.exposure-ends` 不管视频。
+  - **免收名单**：受控参数 `qb.exposure.video.free-publishers`（不在 `QbParams.ALL`，照 `qb.achievement.official-owner` 由受控变更建立；首发的步骤 `qb:video:free-publishers` 把缺省运营商的负责人写进去并发布）。只在视频发布上读（`freeVideo`）：不收曝光费，也不收按条件计费的受众费；问答照收。
+  - **按条件计费的受众费**照旧在提交时按「提交到结束」冻结（没填结束日期而有按天的费用即 422 `QB_PUBLICATION_END_REQUIRED`）；上线时只收「上线到结束」的天数（`Prepayments.ChargeInput.startedAt`、`AudienceRefunds.startedAt` / `whole`），其余留在预付里随结束后的释放退回；提前结束的退费同样从上线那一刻数已用的天数（`AudienceRefundJob.decide`）。问答发布不这样（照给定的开始时间）。
 
 另见（规则在别处，同样约束本目录）：
 

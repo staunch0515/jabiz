@@ -108,6 +108,20 @@ public class ExposureConfig {
         return com.jabiz.quizbuks.publishing.PublicationExposureTopUp.quote();
     }
 
+    /** Q127: more planned takers for a video publication (the same top-up, said in takers). */
+    @Bean
+    ProcessDefinition<com.jabiz.quizbuks.publishing.PublicationExposureTopUp.VideoTopUpInput,
+        com.jabiz.quizbuks.publishing.PublicationExposureTopUp.VideoTopUpOutput, ProcessContext> qbVideoViewsTopUp() {
+        return com.jabiz.quizbuks.publishing.PublicationExposureTopUp.videoTopUp();
+    }
+
+    @Bean
+    ProcessDefinition<com.jabiz.quizbuks.publishing.PublicationExposureTopUp.VideoQuoteInput,
+        com.jabiz.quizbuks.publishing.PublicationExposureTopUp.VideoQuoteOutput, ProcessContext>
+        qbVideoViewsTopUpQuote() {
+        return com.jabiz.quizbuks.publishing.PublicationExposureTopUp.videoQuote();
+    }
+
     @Bean
     ProcessDefinition<PublicationExposure.EndInput, PublicationOutput, ProcessContext> qbPublicationExposureEnd() {
         return END;
