@@ -271,6 +271,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         // The official Sponsor is Tokyo's lead, and its achievements are on the map: the condition-only one holds the
         // level's condition, listed nowhere and with no certificate (the requester, 2026-12-13).
         assertThat(String.valueOf(param(QbParams.ACHIEVEMENT_OFFICIAL_OWNER))).contains(tokyo);
+        // Q127: the official account's Exposure videos pay no exposure fee: the free list is the same account, in
+        // effect with the first launch (nobody publishes it afterwards).
+        assertThat(String.valueOf(param(QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS))).contains(tokyo);
         List<Map<String, Object>> achievements = query("SELECT name->>'en' AS name, record_rule, owner_id"
             + " FROM qb_achievement");
         assertThat(achievements).extracting(row -> String.valueOf(row.get("name")))
@@ -285,8 +288,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
                 QbParams.TREE_GATE_SCHOLAR.equals(row.get("target_key"))
                 || QbParams.TREE_GATE_REFERRER.equals(row.get("target_key"))
                 || QbParams.ACHIEVEMENT_OFFICIAL_OWNER.equals(row.get("target_key"))
+                || QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS.equals(row.get("target_key"))
                 || QbParams.BECOME_SPONSOR_PUBLICATION.equals(row.get("target_key")))
-            .hasSize(4).allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
+            .hasSize(5).allSatisfy(row -> assertThat(row.get("status")).isEqualTo("PUBLISHED"));
 
         // The images are stored as uploaded by the sponsors (avatar, cover and the question's image each).
         assertThat(query("SELECT uploaded_by FROM sys_file")).extracting(row -> String.valueOf(row.get("uploaded_by")))

@@ -665,6 +665,8 @@ class NotificationMailIT extends PayoutItSupport {
                 "qb.fee-credit.expiring 付与クレジットの期限",
                 // F-M8: the reminder that the exposures bought are nearly used up.
                 "qb.publication.exposure-low 露出の残りがわずか",
+                // Q127: the same reminder of a video publication, said in Takers.
+                "qb.publication.viewers-low 予定人数まであとわずか",
                 // Q119v (R2): what waits for the Sponsor, at most once an hour each.
                 "qb.prize-claim.waiting 賞品の受け取り確認待ち", "qb.conversation.new 新しい会話");
         // Q48c/d: the prospecting mails go to businesses' addresses only (platform 17r): they are no user's

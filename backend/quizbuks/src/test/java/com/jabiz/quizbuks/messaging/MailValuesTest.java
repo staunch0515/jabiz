@@ -74,11 +74,11 @@ class MailValuesTest {
     }
 
     @Test
-    void onlyTheSponsorsSixNotificationsMayBeTurnedOffAndOnlyAtTheSponsorConsole() {
-        assertThat(NotificationMails.ALL).hasSize(23);
+    void onlyTheSponsorsSevenNotificationsMayBeTurnedOffAndOnlyAtTheSponsorConsole() {
+        assertThat(NotificationMails.ALL).hasSize(24);
         assertThat(NotificationMails.ALL).filteredOn(MailTemplate::unsubscribable).extracting(MailTemplate::name)
             .containsExactly("qb.fee-credit.expiring", "qb.publication.funds-short", "qb.publication.ended",
-                "qb.publication.exposure-low", "qb.prize-claim.waiting", "qb.conversation.new");
+                "qb.publication.exposure-low", "qb.publication.viewers-low", "qb.prize-claim.waiting", "qb.conversation.new");
         assertThat(NotificationMails.ALL).filteredOn(MailTemplate::unsubscribable).allSatisfy(template -> {
             assertThat(template.appliesTo("sponsor")).isTrue();
             assertThat(template.appliesTo("app")).isFalse();

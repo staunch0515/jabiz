@@ -30,4 +30,17 @@ class PublicationPrepaymentsTest {
         assertThat(PublicationPrepayments.concerned(publication(PublisherKind.SPONSOR, true))).isFalse();
         assertThat(PublicationPrepayments.concerned(null)).isFalse();
     }
+
+    /** Q127: the Sponsors whose video publications pay no exposure fee: ids with commas between them. */
+    @org.junit.jupiter.api.Test
+    void theFreeListNamesItsSponsorsOnly() {
+        String a = "0195a0c0-0000-7000-8000-000000000001";
+        String b = "0195a0c0-0000-7000-8000-000000000002";
+        org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(a + ", " + b, b)).isTrue();
+        org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(a, a.toUpperCase())).isTrue();
+        org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(a, b)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher("", a)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(null, a)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(a, null)).isFalse();
+    }
 }

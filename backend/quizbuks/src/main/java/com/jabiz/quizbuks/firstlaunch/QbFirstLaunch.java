@@ -193,6 +193,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
         keys.addAll(GATE_PARAMS.values());
         keys.add(QbParams.BECOME_SPONSOR_PUBLICATION);
         keys.add(QbParams.ACHIEVEMENT_OFFICIAL_OWNER);
+        keys.add(QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS);
         return keys;
     }
 
@@ -223,6 +224,13 @@ public class QbFirstLaunch implements FirstLaunchHandler {
                 .describedAs("Operator " + operator.name() + (operator.isDefault() ? " (default)" : "")
                     + ", lead " + lead.key()));
         }
+        // Q127 (rule 2): the official account's Exposure videos pay no exposure fee. The official Sponsor is the default
+        // operator's lead (as the map's official owner); the list takes effect with the first launch, no one publishes
+        // it afterwards (the requester: a reset publishes everything itself).
+        sections.defaultOperator().ifPresent(operator -> steps.add(FirstLaunchStep.run(VIDEO_FREE_STEP,
+            QbFirstLaunchProcesses.GATE, results -> new QbFirstLaunchProcesses.GateInput(
+                QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS, results.userId(operator.lead()), reason))
+            .describedAs("Parameter " + QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS + " = the default operator's lead")));
         // The official platform map first (the requester, 2026-12-13): the official quizzes are bound to its nodes when
         // the packages are imported, which needs them in effect.
         if (sections.platformMap() != null) {
@@ -331,6 +339,7 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     // onboarding is named by the publication (sponsorGate: true, qb.become-sponsor.publication, Q124).
 
     static final String OFFICIAL_OWNER_STEP = "qb:map:official-owner";
+    static final String VIDEO_FREE_STEP = "qb:video:free-publishers";
 
     static String achievementStep(String key) {
         return "qb:map:achievement:" + key;

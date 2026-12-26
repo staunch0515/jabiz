@@ -1,10 +1,11 @@
 /*---
 id: qb.sponsor.publication-exposure
 description: "A Sponsor's publication's exposure fee (F-M8): the price per exposure frozen at its submission, the exposures bought, counted and settled so far, what was charged and what the exposures since the last settlement come to now, and the share of the purchase at which the Sponsor is told it is running low"
-entities: [QbPublication, QbExposure, QbExposureSettlement, SysParam]
+entities: [QbPublication, QbExposure, QbExposureSettlement, SysParam, QbVideoView]
 datasets:
   QbPublication: urn:jabiz:dataset:sponsor:QbPublication
   QbExposure: urn:jabiz:dataset:default:QbExposure
+  QbVideoView: urn:jabiz:dataset:default:QbVideoView
   QbExposureSettlement: urn:jabiz:dataset:sponsor:QbExposureSettlement
   SysParam: urn:jabiz:dataset:now:SysParam
 params:
@@ -35,7 +36,11 @@ SELECT p.{{QbPublication.exposureUnit}} AS unit, p.{{QbPublication.exposurePurch
        coalesce(s.rows, 0) AS settlements, coalesce(s.final, false) AS finalSettled,
        (SELECT max(r.{{SysParam.value}}) FROM {{SysParam}} r WHERE r.{{SysParam.paramKey}} = 'qb.exposure.low-ratio') AS lowRatio
 FROM {{QbPublication}} p
-CROSS JOIN LATERAL (SELECT count(*) AS counted FROM {{QbExposure}} e
+-- Q127: of a video publication, the takers who watched it.
+CROSS JOIN LATERAL (SELECT count(*) + (SELECT count(*) FROM {{QbVideoView}} w
+                                       WHERE w.{{QbVideoView.publicationId}}
+                                             = CAST(p.{{QbPublication.publicationId}} AS text)) AS counted
+                    FROM {{QbExposure}} e
                     WHERE e.{{QbExposure.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text)
                       AND e.{{QbExposure.countedAt}} IS NOT NULL) x
 LEFT JOIN LATERAL (SELECT max(d.{{QbExposureSettlement.toCount}}) AS settled,

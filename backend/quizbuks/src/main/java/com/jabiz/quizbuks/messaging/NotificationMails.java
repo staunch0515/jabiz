@@ -211,12 +211,24 @@ public final class NotificationMails {
     public static final MailTemplate CONVERSATION_REPLY = MailTemplate.define("qb.conversation-reply", t -> t
         .category(MailCategory.NOTIFICATION).entries("app").offByDefault());
 
+    /**
+     * Q127: of a video publication, few of the takers it planned (and froze the exposure fee for) are left. The same
+     * notice as {@link #PUBLICATION_EXPOSURE_LOW}, said in takers.
+     */
+    public static final MailTemplate PUBLICATION_VIEWERS_LOW = MailTemplate.define("qb.publication.viewers-low", t -> t
+        .category(MailCategory.NOTIFICATION).entries("sponsor").param("name", "left", "purchased")
+            .sample("name", "Spring video")
+            .sample("left", "90")
+            .sample("purchased", "1,000")
+            // It asks the recipient to pay more, as the exposures' notice does (F-M8c review L5).
+            .protectedText());
+
     /** The two of the S38 row 「待办提醒」, in the order the row names them. */
     public static final List<MailTemplate> WAITING = List.of(PRIZE_CLAIM_WAITING, CONVERSATION_NEW);
 
     public static final List<MailTemplate> ALL = List.of(TRANSFER_SENT, TRANSFER_FAILED, PAYOUT_ACTION_NEEDED,
         TOPUP_PAID, TOPUP_PAID_CASH, TOPUP_GRANTED, FEE_INVOICE_ISSUED, FEE_INVOICE_OVERDUE, FEE_AUTO_PAID, FEE_INVOICE_VOIDED, FEE_CREDIT_EXPIRING, PUBLICATION_APPROVED, PUBLICATION_REJECTED, PUBLICATION_TAKEN_DOWN, PUBLICATION_FUNDS_SHORT,
-        PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW, PRIZE_CLAIM_WAITING, CONVERSATION_NEW,
+        PUBLICATION_ENDED, PUBLICATION_EXPOSURE_LOW, PUBLICATION_VIEWERS_LOW, PRIZE_CLAIM_WAITING, CONVERSATION_NEW,
         SPONSOR_FEATURE_GRANTED, SPONSOR_FEATURE_REJECTED, SPONSOR_FEATURE_LIMIT_CHANGED, SPONSOR_FEATURE_LIMIT_REJECTED);
 
     /**
