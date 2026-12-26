@@ -89,6 +89,9 @@ export interface PastPublication {
   kind: PublicationKind
   videoDurationSec: number | null
   viewedAt: string | null
+  /** A video publication's player (its thumbnail is the video's own picture, as a live one's). */
+  video: string | null
+  /** When it ended: the day it was ended, when before its planned end. */
   endAt: string
   maxReward: unknown
   rewardMethod: RewardMethod
@@ -113,7 +116,7 @@ export async function readPastPublications(handle: string, at: string, language:
     kind: publicationKindOf(row.kind),
     videoDurationSec: row.videoDurationSec == null ? null : num(row.videoDurationSec),
     viewedAt: str(row.viewedAt),
-    endAt: String(row.endAt ?? ''),
+    endAt: String(row.endAt ?? ''), video: typeof row.video === 'string' && row.video ? row.video : null,
     maxReward: row.maxReward,
     rewardMethod: String(row.rewardMethod ?? 'PLATFORM') as RewardMethod,
     prizeName: str(row.prizeName),

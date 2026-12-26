@@ -3,6 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { animationsSettled } from '@jabiz/ui/testing/playwright'
 import { adminToken, expect, expectAccessible, prepareQuizbuks, run, signIn, takerArea, test, unique } from './support'
 import { fundedSponsor, searchHome, taker } from './play'
+import { publishedPage, savedBasics } from './sponsor-pages'
 import { VIDEO_FILE, videoServer } from './video-server'
 
 /*
@@ -160,3 +161,154 @@ test('a video publication: on the home, watched in the video mode, then in the r
     await shot(visitor, '2v-share-watching')
     await context.close()
   })
+
+const LANGUAGES = ['zh', 'ja', 'en'] as const
+
+/** No text of the element is cut off or wraps out of its box, and the element lies within the window. */
+async function fits(page: Page, testId: string, what: string) {
+  const problems = await page.getByTestId(testId).evaluateAll((elements) => elements
+    .filter((element) => {
+      const box = element.getBoundingClientRect()
+      return box.width > 0 && (box.left < -1 || box.right > window.innerWidth + 1)
+    }).map((element) => element.textContent?.slice(0, 40) ?? ''))
+  expect(problems, `${what}: outside the window`).toEqual([])
+}
+
+/** The record's tabs: all in the window, on one line, none cut. Returns their boxes (the same in every language's row). */
+async function tabs(page: Page, language: string) {
+  const boxes = await page.locator('[data-slot="page-tabs"] [data-slot="page-tab"]').evaluateAll((elements) => elements
+    .map((element) => {
+      const box = element.getBoundingClientRect()
+      return { text: element.textContent ?? '', left: box.left, right: box.right, top: Math.round(box.top),
+        height: Math.round(box.height), cut: element.scrollWidth > element.clientWidth + 1 }
+    }))
+  expect(boxes.length, `${language}: the record's tabs`).toBe(4)
+  for (const [at, box] of boxes.entries()) {
+    expect(box.cut, `${language}: tab "${box.text}" is cut`).toBe(false)
+    expect(box.left, `${language}: tab "${box.text}" starts in the window`).toBeGreaterThanOrEqual(0)
+    expect(box.right, `${language}: tab "${box.text}" ends in the window`).toBeLessThanOrEqual(390 + 1)
+    if (at > 0) expect(box.left, `${language}: tab "${box.text}" overlaps the one before`).toBeGreaterThanOrEqual(boxes[at - 1].right - 1)
+  }
+  expect(new Set(boxes.map((box) => box.top)).size, `${language}: the tabs are on one line`).toBe(1)
+  return { top: boxes[0].top, height: boxes[0].height }
+}
+
+test('the video publication\'s pages in the three languages: nothing cut, the record\'s tabs where they were '
+  + '(①v ⑤v ⑤v2 ⑥v ⑥b ㉑b2 ②v)', async ({ page, request, browser }) => {
+  test.setTimeout(420_000)
+  const sponsor = await fundedSponsor(request)
+  await savedBasics(request, sponsor.token, { displayName: 'Ann', company: unique('Roastery '),
+    intro: 'Roasting since 1990.', avatar: null })
+  const handle = await publishedPage(request, sponsor.token, 'Fresh roast daily')
+  const base = unique('Brew ')
+  const watched = await videoPublication(request, sponsor, `${base} one`)
+  const fresh = await videoPublication(request, sponsor, `${base} two`)
+  const over = await videoPublication(request, sponsor, `${base} three`)
+  const me = await taker(request, 'Sora')
+  for (const id of [watched, fresh, over]) {
+    await expect.poll(async () => (await pageOf(request, me.token, id))?.canView,
+      { message: 'the video publication goes live', timeout: 30_000 }).toBe(true)
+  }
+  // Two are watched (the report the video mode sends); one of them then ends.
+  for (const id of [watched, over]) {
+    const told = await run(request, me.token, 'QB_VIDEO_VIEW_REPORT', { publicationId: id, surface: 'MODE',
+      seconds: WATCH_SEC, timer: 'PLAYER' })
+    expect(told.outcome).toBe('COUNTED')
+  }
+  await run(request, sponsor.token, 'QB_PUBLICATION_END', { publicationId: over })
+  const newcomer = await taker(request, 'Nao')
+
+  await videoServer(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, '/taker/', me.email)
+  const locale = async (token: string, language: string) => {
+    const saved = await request.post('/api/auth/account/locale', { headers: { Authorization: `Bearer ${token}` },
+      data: { locale: language } })
+    expect(saved.ok(), await saved.text()).toBe(true)
+  }
+  const tabRows: { top: number; height: number }[] = []
+  for (const language of LANGUAGES) {
+    await locale(me.token, language)
+    // ①v: the home lists the one not watched, and neither of the watched.
+    await page.goto(`/taker/?q=${encodeURIComponent(base)}`)
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    const card = page.getByTestId('feed-card')
+    await expect(card).toHaveCount(1)
+    await expect(card).toHaveAttribute('data-publication', fresh)
+    await fits(page, 'feed-card-name', `${language}: the card's title`)
+    await fits(page, 'feed-card-intro', `${language}: the card's line`)
+    await shot(page, `${language}-1v-home`)
+
+    // ⑤v, ⑤v2: the video mode on it; the watched ones are not among its pages.
+    await page.goto(`/taker/?q=${encodeURIComponent(base)}&video=${fresh}`)
+    const viewer = page.getByTestId('shorts-viewer')
+    await expect(viewer).toBeVisible()
+    await expect(viewer.getByTestId('shorts-screen').first()).toHaveAttribute('data-publication', fresh)
+    const pages = await viewer.getByTestId('shorts-screen').evaluateAll((screens) => screens
+      .map((screen) => screen.getAttribute('data-publication')))
+    expect(pages, `${language}: the watched videos are not in the video mode`).not.toContain(watched)
+    expect(pages).not.toContain(over)
+    await fits(page, 'shorts-name', `${language}: the video's title`)
+    await fits(page, 'shorts-intro', `${language}: the video's line`)
+    await shot(page, `${language}-5v-video-mode`)
+
+    // ⑥v: the record: the two watched, and its four tabs.
+    await page.goto('/taker/history')
+    const rows = page.getByTestId('history-row').filter({ hasText: base })
+    await expect(rows).toHaveCount(2)
+    for (const id of ['history-name', 'history-meta', 'history-state']) await fits(page, id, `${language}: ${id}`)
+    tabRows.push(await tabs(page, language))
+    await shot(page, `${language}-6v-record`)
+
+    // ㉑b2: the Sponsor's page, 发布: the videos' rows, the "videos" filter with the ended one marked as watched.
+    await page.goto(`/taker/s/${handle}?tab=publications`)
+    const site = page.getByTestId('sponsor-page')
+    await expect(site.getByTestId('site-publication').filter({ hasText: base }).first()).toBeVisible()
+    await shot(page, `${language}-21b2-publications`)
+    await site.getByTestId('site-filter-video').click()
+    await expect(site.getByTestId('site-publication').filter({ hasText: base })).toHaveCount(3)
+    await expect(site.getByTestId('site-publication-video')).toHaveCount(3)
+    // The one ended today is under this month, not under the month of its planned end (a year on).
+    await expect(site.getByTestId('site-publication-month')).toHaveCount(1)
+    await expect(site.getByTestId('site-publication').filter({ hasText: `${base} three` }))
+      .toHaveAttribute('data-state', 'ended')
+    const filters = await site.locator('[data-testid^="site-filter-"]').evaluateAll((elements) => elements
+      .map((element) => ({ cut: element.scrollWidth > element.clientWidth + 1,
+        lines: Math.round(element.getBoundingClientRect().height) })))
+    expect(filters.every((filter) => !filter.cut && filter.lines === 34), `${language}: the filters keep their height`).toBe(true)
+    await fits(page, 'site-publication-video', `${language}: the video's line`)
+    await shot(page, `${language}-21b2-publications-videos`)
+  }
+  // The tabs stay where they are from language to language.
+  expect(new Set(tabRows.map((row) => `${row.top}/${row.height}`)).size, JSON.stringify(tabRows)).toBe(1)
+
+  // ⑥b: nothing in the record yet.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const other = await context.newPage()
+  await signIn(other, '/taker/', newcomer.email)
+  for (const language of LANGUAGES) {
+    await locale(newcomer.token, language)
+    await other.goto('/taker/history')
+    await expect(other.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    await expect(other.getByTestId('history-empty')).toBeVisible()
+    tabRows.push(await tabs(other, `${language}, empty`))
+    await shot(other, `${language}-6b-record-empty`)
+  }
+  expect(new Set(tabRows.map((row) => `${row.top}/${row.height}`)).size, JSON.stringify(tabRows)).toBe(1)
+  await context.close()
+
+  // ②v: the share page to who is not signed in, in each language (the link's `ui`, as a mail's link carries it).
+  for (const language of LANGUAGES) {
+    const visitors = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const visitor = await visitors.newPage()
+    await videoServer(visitor)
+    await visitor.goto(`/taker/p/${fresh}?ui=${language}`)
+    const share = visitor.getByTestId('share')
+    await expect(share).toHaveAttribute('data-kind', 'VIDEO')
+    await expect(visitor.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    await fits(visitor, 'share-lead', `${language}: the share page's line`)
+    await fits(visitor, 'share-video', `${language}: the share page's button`)
+    await shot(visitor, `${language}-2v-share`)
+    await visitors.close()
+  }
+})

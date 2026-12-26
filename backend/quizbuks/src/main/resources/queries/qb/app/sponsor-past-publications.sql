@@ -28,6 +28,7 @@ results:
   myPassed:          { kind: { type: bool } }
   answered:          { kind: { type: bool } }
   videoDurationSec:  { from: QbPublicationCard.videoDurationSec }
+  video:             { from: QbPublicationCard.video }
   viewedAt:          { from: QbVideoView.viewedAt }
 list:
   filters: [kind]
@@ -54,7 +55,10 @@ SELECT
             c.{{QbPublicationCard.name}}) AS name,
     c.{{QbPublicationCard.cover}}         AS cover,
     c.{{QbPublicationCard.kind}}          AS kind,
-    c.{{QbPublicationCard.endAt}}         AS endAt,
+    -- When it ended: the day it was ended when that came before its planned end (ended by its Sponsor, its views or
+    -- its budget used up: a video publication's planned end is the longest run, a year on), else its planned end.
+    LEAST(c.{{QbPublicationCard.endAt}}, COALESCE(c.{{QbPublicationCard.endedAt}}, c.{{QbPublicationCard.endAt}}))
+        AS endAt,
     c.{{QbPublicationCard.maxReward}}     AS maxReward,
     c.{{QbPublicationCard.rewardMethod}}  AS rewardMethod,
     qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'prizeName', :__language,
@@ -77,6 +81,7 @@ SELECT
     -- Q127 (board ㉑b2): an ended video publication's row says its length, and "watched" when the caller's watching
     -- counted (the view holds their own rows only); the page's filter "Videos" reads kind in (VIDEO).
     c.{{QbPublicationCard.videoDurationSec}} AS videoDurationSec,
+    CASE WHEN c.{{QbPublicationCard.kind}} = 'VIDEO' THEN c.{{QbPublicationCard.video}} END AS video,
     (SELECT vw.{{QbVideoView.viewedAt}} FROM {{QbVideoView}} vw
      WHERE vw.{{QbVideoView.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)) AS viewedAt
 FROM {{QbPublicationCard}} c

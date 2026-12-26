@@ -75,7 +75,7 @@ export function pastRow(row: PastPublication, t: T): SiteRow {
     endAt: row.endAt, reward: rewardText(row, t), gainNodes: row.gainNodes, gainAchievement: row.gainAchievement,
     passed: row.myPassed, answered: row.answered,
     ...(row.kind === 'VIDEO' ? { reward: '', gainNodes: null, gainAchievement: null, passed: false,
-      video: { durationSec: row.videoDurationSec, viewed: !!row.viewedAt, player: null } } : {}) }
+      video: { durationSec: row.videoDurationSec, viewed: !!row.viewedAt, player: row.video } } : {}) }
 }
 
 /**

@@ -382,6 +382,10 @@ class VideoAudienceIT extends VideoAudienceItSupport {
                 assertThat(row).containsEntry("publicationId", ended).containsEntry("kind", "VIDEO")
                     .containsEntry("videoDurationSec", 95);
                 assertThat(row.get("viewedAt")).isNotNull();
+                // Ended before its planned end (a year on): listed under the day it was ended, with its player.
+                assertThat(java.time.Instant.parse(String.valueOf(row.get("endAt"))))
+                    .isBeforeOrEqualTo(clock.instant());
+                assertThat(String.valueOf(row.get("video"))).isNotEqualTo("null");
             });
         assertThat(items("qb.app.sponsor-past-publications", newTakerToken("page-other"), Map.of("params", past,
             "limit", 50))).singleElement().satisfies(row -> assertThat(row).containsEntry("viewedAt", null));
