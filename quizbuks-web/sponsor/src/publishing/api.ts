@@ -2044,6 +2044,8 @@ export interface PublicationPrepayment {
   mode: 'PREPAID' | 'POSTPAID'
   amount: number
   remaining: number
+  /** What was taken from it for its fee; null for one given back before the amount was kept (not known). */
+  charged: number | null
   status: 'OPEN' | 'RELEASED'
   frozenAt: string | null
   chargedAt: string | null
@@ -2062,6 +2064,7 @@ export async function readPublicationPrepayments(publicationId: string): Promise
     mode: row.mode === 'POSTPAID' ? 'POSTPAID' : 'PREPAID',
     amount: Number(row.amount ?? 0),
     remaining: Number(row.remaining ?? 0),
+    charged: row.charged == null ? null : Number(row.charged),
     status: row.status === 'RELEASED' ? 'RELEASED' : 'OPEN',
     frozenAt: str(row.frozenAt),
     chargedAt: str(row.chargedAt),

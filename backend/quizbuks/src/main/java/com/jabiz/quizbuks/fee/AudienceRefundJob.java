@@ -190,6 +190,11 @@ public final class AudienceRefundJob {
         Map<String, Object> period = rows(ctx).isEmpty() ? Map.of() : rows(ctx).getFirst();
         AudienceRefunds.Quote quote = AudienceRefunds.quote((String) prepayment.get("detail"),
             instant(period.get("startAt")), instant(period.get("endAt")));
+        // Q127: a video publication was charged from its real start (Prepayments.ChargeInput.startedAt): the days used
+        // are counted from it too.
+        if (com.jabiz.quizbuks.publishing.PublicationForm.VIDEO.equals(publication.get("form"))) {
+            quote = AudienceRefunds.startedAt(quote, instant(publication.get("startAt")));
+        }
         Boolean on = ctx.get(PARAMS, ParamValues.class).find(QbParams.AUDIENCE_REFUND_UNUSED_DAYS, Boolean.class)
             .orElse(Boolean.FALSE);
         Instant endedAt = instant(publication.get("endedAt"));

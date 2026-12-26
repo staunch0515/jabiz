@@ -94,6 +94,9 @@ public final class QbPrepayments {
         eb.field("chargedAt", f -> f.physicalColumn("charged_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
         eb.field("releasedAt", f -> f.physicalColumn("released_at").processOnly().asTemporal(TemporalRole.EVENT_TIME));
         eb.field("releaseReason", f -> f.physicalColumn("release_reason").processOnly().asText(20));
+        // Q127: what it gave back at its release (what it still held then); empty while open, and on the rows released
+        // before the column (V186): the part charged of those is not known.
+        eb.field("releasedAmount", f -> f.physicalColumn("released_amount").processOnly().asMonetary("JPY", 0));
         // F-M7: the audience fee's refund of unused days, decided once (the refund job takes those not decided).
         eb.field("refundDecidedAt", f -> f.physicalColumn("refund_decided_at").processOnly()
             .asTemporal(TemporalRole.EVENT_TIME));

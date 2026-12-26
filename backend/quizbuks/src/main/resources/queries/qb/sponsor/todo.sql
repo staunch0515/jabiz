@@ -6,7 +6,7 @@ description: >-
   platform fee invoices, open ones the fee account cannot cover, items in review (publications, the public page, shared videos), the uses of the sponsor's
   shared videos waiting for the sponsor as provider, and platform fee Kudos about to expire; and (F-M9b) whether the
   home asks if the AI credit is short (aiCreditCheck)
-entities: [QbRedemption, QbDigitalPrize, QbPublicationCard, QbPublication, QbWallet, QbFeeInvoice, QbSponsorPage, QbSharedVideo, QbVideoUse, QbFeeCreditGrant, QbExposure, SysParam]
+entities: [QbRedemption, QbDigitalPrize, QbPublicationCard, QbPublication, QbWallet, QbFeeInvoice, QbSponsorPage, QbSharedVideo, QbVideoUse, QbFeeCreditGrant, QbExposure, SysParam, QbVideoView]
 datasets:
   QbRedemption: urn:jabiz:dataset:sponsor:QbRedemption
   QbDigitalPrize: urn:jabiz:dataset:sponsor:QbDigitalPrize
@@ -19,6 +19,7 @@ datasets:
   QbVideoUse: urn:jabiz:dataset:provider:QbVideoUse
   QbFeeCreditGrant: urn:jabiz:dataset:sponsor:QbFeeCreditGrant
   QbExposure: urn:jabiz:dataset:default:QbExposure
+  QbVideoView: urn:jabiz:dataset:default:QbVideoView
   SysParam: urn:jabiz:dataset:now:SysParam
 params:
   at: { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "The client's now: the lots of fee credit that expire within the notice from it are counted" }
@@ -86,7 +87,11 @@ SELECT
              WHERE n.{{SysParam.paramKey}} = 'qb.fee-credit.expiry-notice-days'
                AND n.{{SysParam.value}} ~ '^[0-9]{1,9}$'))) AS creditsExpiring,
     (SELECT count(*) FROM {{QbPublicationCard}} c
-      CROSS JOIN LATERAL (SELECT count(*) AS n FROM {{QbExposure}} e
+      -- Q127: of a video publication, the takers who watched it.
+      CROSS JOIN LATERAL (SELECT count(*) + (SELECT count(*) FROM {{QbVideoView}} w
+                                             WHERE w.{{QbVideoView.publicationId}}
+                                                   = CAST(c.{{QbPublicationCard.publicationId}} AS text)) AS n
+                          FROM {{QbExposure}} e
                           WHERE e.{{QbExposure.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
                             AND e.{{QbExposure.countedAt}} IS NOT NULL) x
       CROSS JOIN LATERAL (SELECT least(CAST(r.{{SysParam.value}} AS numeric), 0.5) AS ratio FROM {{SysParam}} r

@@ -188,6 +188,10 @@ public final class PublishingCodes {
     public static final String VIEWS_REQUIRED = "QB_PUBLICATION_VIEWS_REQUIRED";
     /** Q127: the planned viewers are out of 1..{@code qb.video.views.max} (parameters {@code min}, {@code max}). */
     public static final String VIEWS_RANGE = "QB_PUBLICATION_VIEWS_RANGE";
+    /** Q127: a top-up named a plan that is not the publication's now. */
+    public static final String VIEWS_CHANGED = "QB_VIDEO_VIEWS_CHANGED";
+    /** Q127: the Sponsor's operator has no price the video's exposure fee is the amount of (its distribution floor). */
+    public static final String VIDEO_PRICE_MISSING = "QB_PUBLICATION_VIDEO_PRICE_MISSING";
     /** Q127: conditions charged by the day need an end. */
     public static final String END_REQUIRED = "QB_PUBLICATION_END_REQUIRED";
     /** Q127: ended (or topped up) while neither on nor paused. */
@@ -214,7 +218,7 @@ public final class PublishingCodes {
         PICK_GROUP_AND_DIFFICULTY, PICK_GROUP_INVALID, PICK_GROUP_UNKNOWN, PICK_GROUP_SHORT,
         SERIES_PAIR, ISSUE_RANGE, ISSUE_TAKEN,
         IS_VIDEO, NOT_VIDEO, VIDEO_REQUIRED, VIDEO_NOT_PLAYABLE, TITLE_REQUIRED, LEAD_WITHOUT_TITLE, VIEWS_REQUIRED,
-        VIEWS_RANGE, END_REQUIRED, NOT_RUNNING);
+        VIEWS_RANGE, VIEWS_CHANGED, VIDEO_PRICE_MISSING, END_REQUIRED, NOT_RUNNING);
 
     private PublishingCodes() {}
 }

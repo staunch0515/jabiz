@@ -60,6 +60,30 @@ public final class AudienceRefunds {
         return new Quote(prices, minimum, start != null ? start : startAt, end != null ? end : endAt);
     }
 
+    /**
+     * Q127 (review of #1249): the quote of a publication that started later than its submission quoted it from (a
+     * video publication starts when it goes on, which a review puts off): the same prices from {@code startedAt}.
+     * Never earlier than quoted, and nothing changed when it started as quoted or the quote has no period.
+     */
+    public static Quote startedAt(Quote quote, Instant startedAt) {
+        if (quote == null || quote.startAt() == null || startedAt == null || !startedAt.isAfter(quote.startAt())) {
+            return quote;
+        }
+        return new Quote(quote.dailyPrices(), quote.minimumFee(), startedAt, quote.endAt());
+    }
+
+    /**
+     * What a quote's whole period comes to, before tax: its days at the prices of a day, at least the minimum (as the
+     * submission quoted it, audience.AudienceBilling). None without a period.
+     */
+    public static BigDecimal whole(Quote quote) {
+        if (quote == null || quote.startAt() == null || quote.endAt() == null) {
+            return null;
+        }
+        return quote.perDay().multiply(BigDecimal.valueOf(AudienceBilling.days(quote.startAt(), quote.endAt())))
+            .max(quote.minimumFee()).setScale(0, RoundingMode.CEILING);
+    }
+
     /** Whether the stored quote has its own period (frozen after F-M7). */
     public static boolean hasPeriod(String detail) {
         Quote own = quote(detail, null, null);
