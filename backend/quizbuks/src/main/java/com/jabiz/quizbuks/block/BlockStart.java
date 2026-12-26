@@ -63,15 +63,24 @@ public final class BlockStart {
             }, COVERING));
     }
 
+    /** Whether the caller blocked the card, by what {@link #load} read (Q127: a video watched is then not counted). */
+    public static boolean blocked(ProcessContext ctx, EntityInstance card) {
+        return card != null && !matching(ctx, card).isEmpty();
+    }
+
+    private static List<BlockRules.Block> matching(ProcessContext ctx, EntityInstance card) {
+        List<BlockRules.Block> found = BlockProcesses.list(ctx, COVERING).stream()
+            .map(row -> new BlockRules.Block(BlockProcesses.text(row.get("kind")),
+                BlockProcesses.text(row.get("objectId")))).toList();
+        return BlockRules.matching(found, BlockProcesses.target(card));
+    }
+
     /** Refuses a new start of a card the caller blocked (the kinds blocking it in the violation's parameters). */
     public static void refuse(ProcessContext ctx, EntityInstance card, boolean starting) {
         if (card == null || !starting) {
             return;
         }
-        List<BlockRules.Block> found = BlockProcesses.list(ctx, COVERING).stream()
-            .map(row -> new BlockRules.Block(BlockProcesses.text(row.get("kind")),
-                BlockProcesses.text(row.get("objectId")))).toList();
-        List<BlockRules.Block> matching = BlockRules.matching(found, BlockProcesses.target(card));
+        List<BlockRules.Block> matching = matching(ctx, card);
         if (!matching.isEmpty()) {
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("kinds", matching.stream().map(BlockRules.Block::kind).distinct().toList());

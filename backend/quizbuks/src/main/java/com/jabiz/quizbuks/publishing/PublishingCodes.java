@@ -172,6 +172,26 @@ public final class PublishingCodes {
     public static final String ISSUE_RANGE = "QB_PUBLICATION_ISSUE_RANGE";
     /** P25: another submitted publication of the publisher has the same issue of the series. */
     public static final String ISSUE_TAKEN = "QB_PUBLICATION_ISSUE_TAKEN";
+    /** Q127: a process of quizzes only was asked of a video publication. */
+    public static final String IS_VIDEO = "QB_PUBLICATION_IS_VIDEO";
+    /** Q127: a process of video publications only was asked of a quiz's. */
+    public static final String NOT_VIDEO = "QB_PUBLICATION_NOT_VIDEO";
+    /** Q127: a video publication has no video yet. */
+    public static final String VIDEO_REQUIRED = "QB_PUBLICATION_VIDEO_REQUIRED";
+    /** Q127: the link picked is none the App plays. */
+    public static final String VIDEO_NOT_PLAYABLE = "QB_PUBLICATION_VIDEO_NOT_PLAYABLE";
+    /** Q127: a video publication has a title in no language. */
+    public static final String TITLE_REQUIRED = "QB_PUBLICATION_TITLE_REQUIRED";
+    /** Q127: a lead is written in a language without a title (parameter {@code language}). */
+    public static final String LEAD_WITHOUT_TITLE = "QB_PUBLICATION_LEAD_WITHOUT_TITLE";
+    /** Q127: the planned viewers are not given. */
+    public static final String VIEWS_REQUIRED = "QB_PUBLICATION_VIEWS_REQUIRED";
+    /** Q127: the planned viewers are out of 1..{@code qb.video.views.max} (parameters {@code min}, {@code max}). */
+    public static final String VIEWS_RANGE = "QB_PUBLICATION_VIEWS_RANGE";
+    /** Q127: conditions charged by the day need an end. */
+    public static final String END_REQUIRED = "QB_PUBLICATION_END_REQUIRED";
+    /** Q127: ended (or topped up) while neither on nor paused. */
+    public static final String NOT_RUNNING = "QB_PUBLICATION_NOT_RUNNING";
     /** Every code above that is publishing's own (not the shared review and account codes). */
 
     public static final List<String> ALL = List.of(NAME_BLANK, REGIONS_FORMAT, AUDIENCE_INVALID, PLACEMENT_INVALID, TIME_LIMIT_RANGE, SCORE_RANGE,
@@ -192,7 +212,9 @@ public final class PublishingCodes {
         CHALLENGE_REWARD, CHALLENGE_INVITED, CHALLENGE_REFERRAL, CHALLENGE_ENTRY_FEE, CHALLENGE_SHARED_VIDEO,
         PICK_REQUIRED, PICK_TOO_MANY, PICK_DIFFICULTY_SHORT, PICK_DIFFICULTY_UNSET, PICK_DIFFICULTY_INVALID,
         PICK_GROUP_AND_DIFFICULTY, PICK_GROUP_INVALID, PICK_GROUP_UNKNOWN, PICK_GROUP_SHORT,
-        SERIES_PAIR, ISSUE_RANGE, ISSUE_TAKEN);
+        SERIES_PAIR, ISSUE_RANGE, ISSUE_TAKEN,
+        IS_VIDEO, NOT_VIDEO, VIDEO_REQUIRED, VIDEO_NOT_PLAYABLE, TITLE_REQUIRED, LEAD_WITHOUT_TITLE, VIEWS_REQUIRED,
+        VIEWS_RANGE, END_REQUIRED, NOT_RUNNING);
 
     private PublishingCodes() {}
 }

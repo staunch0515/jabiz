@@ -31,11 +31,19 @@ public final class RewardMethod {
      */
     public static final String CHANNEL = "CHANNEL";
 
+    /**
+     * Q127 (docs/quizbuks/plans/impl/Q127.md): a video publication has no questions and pays nothing. Only its own
+     * processes write it ({@link VideoPublications}); no sponsor is allowed it and no quiz has it, so it is not in
+     * {@link #ALL}.
+     */
+    public static final String NONE = "NONE";
+
     /** The methods a sponsor may be allowed (Q22). */
     public static final List<String> ALL = List.of(PLATFORM, SPONSOR_CASH, OFFLINE_REDEEM, DIGITAL_PRIZE);
 
-    /** Every method a publication may have: a sponsor's, and a channel's ({@link #CHANNEL}). */
-    public static final List<String> CODES = List.of(PLATFORM, SPONSOR_CASH, OFFLINE_REDEEM, DIGITAL_PRIZE, CHANNEL);
+    /** Every method a publication may have: a sponsor's, a channel's ({@link #CHANNEL}) and a video's ({@link #NONE}). */
+    public static final List<String> CODES = List.of(PLATFORM, SPONSOR_CASH, OFFLINE_REDEEM, DIGITAL_PRIZE, CHANNEL,
+        NONE);
 
     public static final String DICTIONARY = "urn:jabiz:dict:quizbuks:reward-method";
 

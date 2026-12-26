@@ -118,7 +118,8 @@ public class AssetConfig {
                 "ja", "デジタル賞品の説明")
             .item(QbAssets.PUBLICATION_REFERRAL, "en", "Referral prize description", "zh", "推荐奖励说明",
                 "ja", "紹介特典の説明")
-            .item(QbAssets.PUBLICATION_PRIZE, "en", "Publication prize", "zh", "发布奖品", "ja", "公開の賞品"));
+            .item(QbAssets.PUBLICATION_PRIZE, "en", "Publication prize", "zh", "发布奖品", "ja", "公開の賞品")
+            .item(QbAssets.PUBLICATION_VIDEO, "en", "Video publication", "zh", "视频发布", "ja", "動画の公開"));
     }
 
     @Bean

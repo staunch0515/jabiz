@@ -24,6 +24,10 @@ public final class PublishingLimits {
     public static final int TICK_BATCH = 2_000;
 
     public static final int NAME_LENGTH = 100;
+    /** Q127: the one line under a video publication's title (as a card's lead, {@link IntroLeads#LENGTH}). */
+    public static final int LEAD_LENGTH = 160;
+    /** Q127: the most viewers a video publication plans, whatever {@code qb.video.views.max} says. */
+    public static final long MAX_VIEWS = 999_999_999L;
     /** P25: a series' name (the publications of one publisher with the same name are its issues). */
     public static final int SERIES_LENGTH = 40;
     /** P25: the highest issue number of a series. */

@@ -310,6 +310,15 @@ public final class AttemptProcesses {
                             + " not found");
                     }
                 })
+                // Q127: a video publication has nothing to answer (watching it is reported, QB_VIDEO_VIEW_REPORT).
+                // At once: the steps below read a version it does not have.
+                .compute("Refuse a video publication", (metadata, ctx) -> {
+                    if (com.jabiz.quizbuks.publishing.PublicationForm.videoCard(first(ctx, CARD_BEFORE))) {
+                        throw new com.jabiz.runtime.BusinessRuleViolationException(new com.jabiz.entity.Violation(
+                            "publicationId", PlayCodes.VIDEO_ONLY, "This publication is a video: it has no "
+                                + "questions to answer", Map.of()));
+                    }
+                })
                 // F-S4a: a challenge is the operator's Sponsors', answered in the Sponsor app (Q125c took its processes away).
                 .compute("Refuse a challenge", (metadata, ctx) -> refuseChallenge(ctx))
                 .compute("Continue an attempt in progress", (metadata, ctx) -> resume(ctx))

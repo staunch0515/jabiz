@@ -55,6 +55,8 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
   AND c.{{QbPublicationCard.audience}} = 'PUBLIC'
   -- S11q: a link-only publication is opened from its QR code or link only, never listed.
   AND c.{{QbPublicationCard.placement}} = 'FEED'
+  -- Q127: a video publication is in no list yet (its own lists come with the takers' pages, package C).
+  AND c.{{QbPublicationCard.kind}} <> 'VIDEO'
   AND c.{{QbPublicationCard.startAt}} <= :at AND :at < c.{{QbPublicationCard.endAt}}
   AND string_to_array(c.{{QbPublicationCard.regions}}, ',') && string_to_array(coalesce(
       (SELECT co.{{QbCountry.regions}} FROM {{QbCountry}} co WHERE co.{{QbCountry.code}} = CAST(:country AS text)),

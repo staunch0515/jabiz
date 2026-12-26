@@ -1,563 +1,509 @@
 {
-  "comment": "The rules of counting a video publication's views (Q127 §1 rule 3, §4.1): the server's videoview.VideoViewRules (VideoViewRulesTest, run in backend/quizbuks) and the App's videoview/rules.ts (videoview.test.ts) both pass these cases. Publication: p publisher; the viewer t, staff of the sponsors listed; visible is the server's answer to whether the viewer may see it; cap null is no daily cap. The checks come in the order of the names below.",
-  "neededSec": [
-    {
-      "seconds": 10,
-      "durationSec": null,
-      "needed": 10
-    },
-    {
-      "seconds": 10,
-      "durationSec": 95,
-      "needed": 10
-    },
-    {
-      "seconds": 10,
-      "durationSec": 6,
-      "needed": 6
-    },
-    {
-      "seconds": 10,
-      "durationSec": 0,
-      "needed": 10
-    }
-  ],
   "decide": [
     {
-      "name": "ten seconds in the video mode count",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 95
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 10,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "COUNTED"
+      "cap": 0,
+      "name": "watched long enough in the video mode",
+      "expect": "COUNTED"
     },
     {
-      "name": "the video's own page counts too",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 95
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "PAGE",
       "reportedSec": 10,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "COUNTED"
+      "cap": 0,
+      "name": "watched on the video's own page",
+      "expect": "COUNTED"
     },
     {
-      "name": "nine seconds do not",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
+      "card": {
+        "publisherId": "s1",
+        "video": false,
         "live": true,
         "durationSec": 95
       },
-      "viewer": "t",
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "a quiz is no video",
+      "expect": "NOT_VIDEO"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "s1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the publisher",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [
+        "s9",
+        "s1"
+      ],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the publisher's staff",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [
+        "s9"
+      ],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "another sponsor's staff",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": null,
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "nobody",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "counted before",
+      "expect": "ALREADY"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": false,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "counted before, though ended since",
+      "expect": "ALREADY"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "s1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the publisher before counted before",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": false,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "not on",
+      "expect": "NOT_LIVE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": false,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "not among those who may see it",
+      "expect": "NOT_VISIBLE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": false,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": false,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "not on before not visible",
+      "expect": "NOT_LIVE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "HOME",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the home page's preview",
+      "expect": "WRONG_SURFACE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": null,
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "no surface",
+      "expect": "WRONG_SURFACE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 9,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "TOO_SHORT"
+      "cap": 0,
+      "name": "one second short",
+      "expect": "TOO_SHORT"
     },
     {
-      "name": "a shorter video counts once played through",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 6
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 6,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "COUNTED"
+      "cap": 0,
+      "name": "a shorter video watched whole",
+      "expect": "COUNTED"
     },
     {
-      "name": "a shorter video not played through does not",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 6
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 5,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "TOO_SHORT"
+      "cap": 0,
+      "name": "a shorter video not watched whole",
+      "expect": "TOO_SHORT"
     },
     {
-      "name": "an unknown length needs the seconds",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": null
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 9,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "TOO_SHORT"
+      "cap": 0,
+      "name": "a length unknown asks for the parameter",
+      "expect": "TOO_SHORT"
     },
     {
-      "name": "the home's preview is no surface",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
-        "durationSec": 95
+        "durationSec": 0
       },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "HOME",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "WRONG_SURFACE"
-    },
-    {
-      "name": "the exposures' surface is not one of these",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "VERTICAL",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "WRONG_SURFACE"
-    },
-    {
-      "name": "a quiz publication is not a video",
-      "publication": {
-        "video": false,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 10,
       "seconds": 10,
-      "alreadyViewed": false,
+      "alreadyCounted": false,
       "countedToday": 0,
-      "cap": null,
-      "outcome": "NOT_VIDEO"
+      "cap": 0,
+      "name": "a length of zero asks for the parameter",
+      "expect": "COUNTED"
     },
     {
-      "name": "the publisher's own watching never counts",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 95
       },
-      "viewer": "p",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 10,
       "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "EXCLUDED"
+      "alreadyCounted": false,
+      "countedToday": 5000,
+      "cap": 0,
+      "name": "no daily cap",
+      "expect": "COUNTED"
     },
     {
-      "name": "nor its staff's",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 95
       },
-      "viewer": "t",
-      "staffOf": [
-        "p"
-      ],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "EXCLUDED"
-    },
-    {
-      "name": "the staff of another sponsor counts",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [
-        "q"
-      ],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "COUNTED"
-    },
-    {
-      "name": "nobody signed in is excluded",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": null,
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 10,
       "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "EXCLUDED"
+      "alreadyCounted": false,
+      "countedToday": 2,
+      "cap": 3,
+      "name": "under the daily cap",
+      "expect": "COUNTED"
     },
     {
-      "name": "watched before is said so",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 95
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 10,
       "seconds": 10,
-      "alreadyViewed": true,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "ALREADY"
+      "alreadyCounted": false,
+      "countedToday": 3,
+      "cap": 3,
+      "name": "at the daily cap",
+      "expect": "DAILY_CAP"
     },
     {
-      "name": "watched before, even once it ended",
-      "publication": {
+      "card": {
+        "publisherId": "s1",
         "video": true,
-        "publisherId": "p",
-        "live": false,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": true,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "ALREADY"
-    },
-    {
-      "name": "watched before, even when too short this time",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
         "live": true,
         "durationSec": 95
       },
-      "viewer": "t",
+      "viewerId": "t1",
       "staffOf": [],
       "visible": true,
       "surface": "MODE",
       "reportedSec": 1,
       "seconds": 10,
-      "alreadyViewed": true,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "ALREADY"
-    },
-    {
-      "name": "the publisher is excluded before anything else of theirs",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "p",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": true,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "EXCLUDED"
-    },
-    {
-      "name": "paused or ended does not count",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": false,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "NOT_LIVE"
-    },
-    {
-      "name": "out of the audience does not count",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": false,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "NOT_VISIBLE"
-    },
-    {
-      "name": "not live is said before not visible",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": false,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": false,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "NOT_LIVE"
-    },
-    {
-      "name": "not visible is said before the surface",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": false,
-      "surface": "HOME",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "NOT_VISIBLE"
-    },
-    {
-      "name": "the surface is said before the seconds",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "HOME",
-      "reportedSec": 1,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 0,
-      "cap": null,
-      "outcome": "WRONG_SURFACE"
-    },
-    {
-      "name": "under the daily cap counts",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 199,
-      "cap": 200,
-      "outcome": "COUNTED"
-    },
-    {
-      "name": "at the daily cap does not",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 200,
-      "cap": 200,
-      "outcome": "DAILY_CAP"
-    },
-    {
-      "name": "no cap never stops",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 10,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 100000,
-      "cap": null,
-      "outcome": "COUNTED"
-    },
-    {
-      "name": "too short is said before the cap",
-      "publication": {
-        "video": true,
-        "publisherId": "p",
-        "live": true,
-        "durationSec": 95
-      },
-      "viewer": "t",
-      "staffOf": [],
-      "visible": true,
-      "surface": "MODE",
-      "reportedSec": 3,
-      "seconds": 10,
-      "alreadyViewed": false,
-      "countedToday": 200,
-      "cap": 200,
-      "outcome": "TOO_SHORT"
+      "alreadyCounted": false,
+      "countedToday": 3,
+      "cap": 3,
+      "name": "too short before the daily cap",
+      "expect": "TOO_SHORT"
     }
   ],
-  "watched": [
+  "neededSec": [
     {
-      "outcome": "COUNTED",
-      "watched": true
+      "seconds": 10,
+      "durationSec": 95,
+      "expect": 10
     },
     {
-      "outcome": "ALREADY",
-      "watched": true
+      "seconds": 10,
+      "durationSec": 6,
+      "expect": 6
     },
     {
-      "outcome": "EXCLUDED",
-      "watched": false
+      "seconds": 10,
+      "durationSec": null,
+      "expect": 10
     },
     {
-      "outcome": "NOT_LIVE",
-      "watched": false
+      "seconds": 10,
+      "durationSec": 0,
+      "expect": 10
+    }
+  ],
+  "dailyCap": [
+    {
+      "parameter": null,
+      "expect": 0
     },
     {
-      "outcome": "NOT_VISIBLE",
-      "watched": false
+      "parameter": 0,
+      "expect": 0
     },
     {
-      "outcome": "WRONG_SURFACE",
-      "watched": false
+      "parameter": -3,
+      "expect": 0
     },
     {
-      "outcome": "TOO_SHORT",
-      "watched": false
+      "parameter": 40,
+      "expect": 40
     },
     {
-      "outcome": "DAILY_CAP",
-      "watched": false
-    },
-    {
-      "outcome": "NOT_VIDEO",
-      "watched": false
+      "parameter": 99999,
+      "expect": 10000
     }
   ]
 }

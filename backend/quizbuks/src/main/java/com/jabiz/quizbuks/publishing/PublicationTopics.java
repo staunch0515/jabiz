@@ -83,7 +83,8 @@ public final class PublicationTopics {
     static void set(ProcessContext ctx) {
         TopicsInput input = ctx.get(INPUT, TopicsInput.class);
         EntityInstance publication = ctx.get(PUBLICATION, EntityInstance.class);
-        if (!PublicationEditing.draft(ctx, publication)
+        // Q127: a video publication has no version whose topics to change.
+        if (PublicationForm.refuseVideo(ctx, publication) || !PublicationEditing.draft(ctx, publication)
             || !PublicationEditing.current(ctx, publication, input.baseRevision())) {
             return;
         }

@@ -52,8 +52,14 @@ public final class PublicationStatus {
      */
     public static final String EXPOSURE = "EXPOSURE";
 
+    /**
+     * Q127: as many takers watched a video publication as its sponsor planned: an end as any other (not the sponsor's
+     * breach).
+     */
+    public static final String VIEWS = "VIEWS";
+
     public static final List<String> END_REASONS = List.of(EXPIRED, QUOTA, BUDGET, ADMIN, PUBLISHER, TREE, SHARED_VIDEO,
-        EXPOSURE);
+        EXPOSURE, VIEWS);
 
     /**
      * Who paused a paused publication ({@code pausedBy}, Q10b, review M2): its sponsor, who may resume it, or an

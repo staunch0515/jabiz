@@ -62,18 +62,26 @@ public final class RegionStart {
      */
     public static void refuse(ProcessContext ctx, EntityInstance card, Object publicationId, boolean starting,
         RegionRefusals refusals) {
-        if (!starting || card == null || !RegionRules.foreign(card.get("foreignVideo"))) {
-            return;
-        }
-        boolean mainland = RegionRules.mainland(country(ctx), unknownAs(ctx));
-        String sponsor = PublisherKind.sponsor(card.get("publisherKind"))
-            ? String.valueOf((Object) card.get("publisherId")) : null;
-        if (RegionRules.refused(card.get("foreignVideo"), mainland, exceptions(ctx),
-            RegionRules.today(ctx.opTime()), String.valueOf(publicationId), sponsor)) {
+        if (starting && keptOut(ctx, card, publicationId)) {
             refusals.count(ctx.opTime());
             ctx.reject(new Violation("publicationId", RegionCodes.REGION_VIDEO, "This quiz has a video that cannot "
                 + "be played where you are, so it cannot be answered there", Map.of()));
         }
+    }
+
+    /**
+     * Whether the rule keeps the caller out of the card, by what {@link #load} read (Q127: a video watched there is
+     * not counted; nothing is refused or counted as a refusal).
+     */
+    public static boolean keptOut(ProcessContext ctx, EntityInstance card, Object publicationId) {
+        if (card == null || !RegionRules.foreign(card.get("foreignVideo"))) {
+            return false;
+        }
+        boolean mainland = RegionRules.mainland(country(ctx), unknownAs(ctx));
+        String sponsor = PublisherKind.sponsor(card.get("publisherKind"))
+            ? String.valueOf((Object) card.get("publisherId")) : null;
+        return RegionRules.refused(card.get("foreignVideo"), mainland, exceptions(ctx),
+            RegionRules.today(ctx.opTime()), String.valueOf(publicationId), sponsor);
     }
 
     /** Whether the start may be kept out: a new start of a card with a foreign video, from mainland China or unknown. */

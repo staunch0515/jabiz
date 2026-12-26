@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import cases from './video-view-cases.json'
 import { flushViews, forgetViews, pendingViews, queueView, resumeViews, viewReported } from './reporter'
-import { decide, neededSec, watched, type RulesPublication } from './rules'
+import { dailyCap, decide, neededSec, watched, type RulesPublication } from './rules'
 
 const client = vi.hoisted(() => ({ runProcess: vi.fn() }))
 vi.mock('@jabiz/client', async (original) => ({ ...(await original<typeof import('@jabiz/client')>()),
@@ -15,24 +15,30 @@ afterEach(() => {
 
 describe('the rules (Q127 §1 rule 3; VideoViewRulesTest has the same cases)', () => {
   it('takes the seconds of the parameter, or a shorter video whole', () => {
-    for (const c of cases.neededSec) expect(neededSec(c.seconds, c.durationSec)).toBe(c.needed)
+    for (const c of cases.neededSec) expect(neededSec(c.seconds, c.durationSec)).toBe(c.expect)
+  })
+
+  it('reads the daily cap as the server does', () => {
+    for (const c of cases.dailyCap) expect(dailyCap(c.parameter), String(c.parameter)).toBe(c.expect)
   })
 
   it('decides each report as the server does', () => {
     expect(cases.decide.length).toBeGreaterThan(20)
     for (const c of cases.decide) {
-      expect(decide(c.publication as RulesPublication, c.viewer, c.staffOf, c.visible, c.surface, c.reportedSec,
-        c.seconds, c.alreadyViewed, c.countedToday, c.cap), c.name).toBe(c.outcome)
+      expect(decide(c.card as RulesPublication, c.viewerId, c.staffOf, c.visible, c.surface, c.reportedSec,
+        c.seconds, c.alreadyCounted, c.countedToday, c.cap), c.name).toBe(c.expect)
     }
   })
 
   it('has a case for every outcome of the contract (§4.1)', () => {
-    expect([...new Set(cases.decide.map((c) => c.outcome))].sort()).toEqual(['ALREADY', 'COUNTED', 'DAILY_CAP',
+    expect([...new Set(cases.decide.map((c) => c.expect))].sort()).toEqual(['ALREADY', 'COUNTED', 'DAILY_CAP',
       'EXCLUDED', 'NOT_LIVE', 'NOT_VIDEO', 'NOT_VISIBLE', 'TOO_SHORT', 'WRONG_SURFACE'])
   })
 
   it('takes a publication off the home only when the server recorded the view, now or before', () => {
-    for (const c of cases.watched) expect(watched(c.outcome), c.outcome).toBe(c.watched)
+    for (const outcome of ['COUNTED', 'ALREADY']) expect(watched(outcome), outcome).toBe(true)
+    for (const outcome of ['EXCLUDED', 'NOT_LIVE', 'NOT_VISIBLE', 'WRONG_SURFACE', 'TOO_SHORT', 'DAILY_CAP',
+      'NOT_VIDEO']) expect(watched(outcome), outcome).toBe(false)
     expect(watched(null)).toBe(false)
   })
 })

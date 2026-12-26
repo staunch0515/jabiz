@@ -43,8 +43,11 @@ public final class QbAssets {
     public static final String PUBLICATION_DIGITAL = "PUBLICATION_DIGITAL";
     public static final String PUBLICATION_REFERRAL = "PUBLICATION_REFERRAL";
     public static final String PUBLICATION_PRIZE = "PUBLICATION_PRIZE";
+    /** Q127: the video of a video publication. */
+    public static final String PUBLICATION_VIDEO = "PUBLICATION_VIDEO";
     public static final List<String> TARGETS = List.of(MATERIAL, QUESTION_IMAGE, OPTION_IMAGE, QUIZ_COVER, QUIZ_INTRO,
-        PUBLICATION_COVER, PUBLICATION_REDEEM, PUBLICATION_DIGITAL, PUBLICATION_REFERRAL, PUBLICATION_PRIZE);
+        PUBLICATION_COVER, PUBLICATION_REDEEM, PUBLICATION_DIGITAL, PUBLICATION_REFERRAL, PUBLICATION_PRIZE,
+        PUBLICATION_VIDEO);
 
     /** The length of a stored tag list (JSON): {@code qb.assets.max-tags} tags of {@code qb.assets.tag-length}. */
     public static final int TAGS_LENGTH = 2_000;

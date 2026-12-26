@@ -38,3 +38,5 @@
 - "奖励的支付方式"：`backend/quizbuks/src/main/java/com/jabiz/quizbuks/reward/CLAUDE.md`
 - "报名费"：`backend/quizbuks/src/main/java/com/jabiz/quizbuks/play/CLAUDE.md`
 - "发布方"：`backend/quizbuks/CLAUDE.md` §4
+
+- "视频发布"：`backend/quizbuks/src/main/java/com/jabiz/quizbuks/videoview/CLAUDE.md`

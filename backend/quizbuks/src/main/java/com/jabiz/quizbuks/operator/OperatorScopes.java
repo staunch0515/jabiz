@@ -78,6 +78,8 @@ public final class OperatorScopes {
         fields.put(com.jabiz.quizbuks.sharedvideo.QbSharedVideos.VIDEO, "providerId");
         // F-S13: the exposures, by the publisher of the publication they are of.
         fields.put(com.jabiz.quizbuks.exposure.QbExposures.EXPOSURE, "publisherId");
+        // Q127: the video publications watched, by the publisher of the publication.
+        fields.put(com.jabiz.quizbuks.videoview.QbVideoViews.VIEW, "publisherId");
         // F-S14: the ledger of shared videos' uses and their figures, by the user (the publication's sponsor).
         fields.put(com.jabiz.quizbuks.videouse.QbVideoUses.USE, "sponsorId");
         fields.put(com.jabiz.quizbuks.videouse.QbVideoUses.FIGURES, "sponsorId");

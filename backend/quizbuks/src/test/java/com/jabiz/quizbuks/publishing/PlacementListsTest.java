@@ -60,6 +60,18 @@ class PlacementListsTest {
         }
     }
 
+    /**
+     * Q127: a video publication's card has no version and nothing to answer, and the pages that list cards do not
+     * know it yet: every list leaves it out until the takers' pages show it (package C changes this with them).
+     */
+    @Test
+    void theNamedListsLeaveVideoPublicationsOut() throws IOException {
+        for (String list : LISTS) {
+            Path file = Path.of("src/main/resources/queries/qb").resolve(list);
+            assertThat(Files.readString(file)).as(list).contains("QbPublicationCard.kind}} <> 'VIDEO'");
+        }
+    }
+
     @Test
     void theStartPageAndTheSharePageDoNot() throws IOException {
         for (String page : List.of("app/publication.sql", "app/publication-tiers.sql", "public/publication.sql")) {

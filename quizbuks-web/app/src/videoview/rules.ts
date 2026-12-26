@@ -37,21 +37,29 @@ export function fits(surface: string): boolean {
 /** The seconds to watch without a break: `qb.exposure.seconds`, or the whole video when it is shorter. */
 export { neededSec }
 
+/** The most `qb.video-view.daily-cap-per-user` is read as. */
+export const MAX_DAILY_CAP = 10_000
+
+/** `qb.video-view.daily-cap-per-user` as read: none, zero or less is no limit (0). */
+export function dailyCap(parameter: number | null | undefined): number {
+  return parameter == null || parameter <= 0 ? 0 : Math.min(parameter, MAX_DAILY_CAP)
+}
+
 /**
  * What becomes of a report (the server's `decide`). `visible` is the server's own answer to "may this taker see it"
- * (the same definition as starting an attempt); `cap` null is no daily cap.
+ * (the same definition as starting an attempt); `cap` is `dailyCap`'s: 0 is no limit.
  */
 export function decide(publication: RulesPublication, viewerId: string | null, staffOf: readonly string[],
-  visible: boolean, surface: string, reportedSec: number, seconds: number, alreadyViewed: boolean, countedToday: number,
-  cap: number | null): Outcome {
+  visible: boolean, surface: string | null, reportedSec: number, seconds: number, alreadyCounted: boolean,
+  countedToday: number, cap: number): Outcome {
   if (!publication.video) return 'NOT_VIDEO'
   if (excluded(viewerId, staffOf, publication)) return 'EXCLUDED'
-  if (alreadyViewed) return 'ALREADY'
+  if (alreadyCounted) return 'ALREADY'
   if (!publication.live) return 'NOT_LIVE'
   if (!visible) return 'NOT_VISIBLE'
-  if (!fits(surface)) return 'WRONG_SURFACE'
+  if (surface == null || !fits(surface)) return 'WRONG_SURFACE'
   if (reportedSec < neededSec(seconds, publication.durationSec)) return 'TOO_SHORT'
-  if (cap != null && countedToday >= cap) return 'DAILY_CAP'
+  if (cap > 0 && countedToday >= cap) return 'DAILY_CAP'
   return 'COUNTED'
 }
 
