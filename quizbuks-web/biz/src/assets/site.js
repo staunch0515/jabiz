@@ -3,6 +3,11 @@
 // content security policy allows scripts from this origin only). The pure functions are exported for the tests; the
 // build strips the `export` keywords and serves the file as a classic script in <head>, so that the language redirect
 // runs before the English page is painted (the DOM wiring waits for DOMContentLoaded).
+//
+// Syntax: nothing newer than ES2017 (no `?.`, `??`, object spread, numeric separators, `catch` without a binding, regular-expression
+// lookbehind). Older in-app browsers (WeChat's on some phones) refuse the whole file at the first such token, and
+// the visitor then stays on the English page whatever their country (2026-12-25, Taiyuan). test/syntax.test.ts parses
+// the built script as ES2017.
 
 export const LANGUAGES = ['en', 'zh', 'ja']
 /**
@@ -24,13 +29,17 @@ export const REGION_TIMEOUT_MS = 1500
  */
 export const REGION_GIVE_UP_MS = 10000
 
+/** Where Chinese is the first language: mainland China, Hong Kong, Macao and Taiwan (the requester, 2026-12-26). */
+const CHINESE_REGIONS = ['CN', 'HK', 'MO', 'TW']
+
 /**
- * The first language for the country of the visitor's address (`GET /api/client/region`, platform D74): China zh,
- * Japan ja, anywhere else and an unknown country en (as the platform's first guess, D99 item 1).
+ * The first language for the country of the visitor's address (`GET /api/client/region`, platform D74): China (with
+ * Hong Kong, Macao and Taiwan) zh, Japan ja, anywhere else and an unknown country en (as the platform's first guess,
+ * D99 item 1).
  */
 export function languageOfRegion(region) {
   const country = region && region.known && region.country ? String(region.country).toUpperCase() : ''
-  if (country === 'CN') return 'zh'
+  if (CHINESE_REGIONS.includes(country)) return 'zh'
   if (country === 'JP') return 'ja'
   return 'en'
 }
@@ -38,12 +47,12 @@ export function languageOfRegion(region) {
 /** The remembered language and where it came from, if it is one of the site's; null when none. */
 export function readStored(store) {
   try {
-    const language = store?.getItem(STORAGE_KEY) ?? null
+    const language = store ? store.getItem(STORAGE_KEY) : null
     if (!language || !LANGUAGES.includes(language)) return null
     const source = store.getItem(SOURCE_KEY)
     // Remembered before D99 without a source: the platform takes it as the account's.
     return { language, source: ['guess', 'choice', 'saved'].includes(source) ? source : 'saved' }
-  } catch {
+  } catch (e) {
     return null
   }
 }
@@ -53,7 +62,7 @@ function write(storeArea, language, source) {
   try {
     storeArea.setItem(STORAGE_KEY, language)
     storeArea.setItem(SOURCE_KEY, source)
-  } catch { /* private mode: nothing to remember */ }
+  } catch (e) { /* private mode: nothing to remember */ }
 }
 
 /** The language and the page of a path under the base: `/biz/zh/pricing/` → { language: 'zh', page: 'pricing/' }. */
@@ -98,7 +107,8 @@ export function movedTarget(moved, hash) {
 
 /** Whether a first visit of this page asks for the country: only an English page can redirect. */
 export function needsGuess(pathname, base) {
-  return parsePath(pathname, base)?.language === 'en'
+  const here = parsePath(pathname, base)
+  return Boolean(here) && here.language === 'en'
 }
 
 /** Asks the server for the visitor's country, giving up after `timeoutMs`; null when unknown or not answered. */
@@ -107,9 +117,9 @@ export async function fetchRegion(win, timeoutMs = REGION_GIVE_UP_MS) {
   const timer = controller ? win.setTimeout(() => controller.abort(), timeoutMs) : null
   try {
     const response = await win.fetch('/api/client/region',
-      { cache: 'no-store', credentials: 'omit', signal: controller?.signal })
+      { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined })
     return response.ok ? await response.json() : null
-  } catch {
+  } catch (e) {
     return null
   } finally {
     if (timer !== null) win.clearTimeout(timer)
@@ -139,7 +149,7 @@ export function rememberGuess(storeArea, language) {
 export function isPhone(win) {
   try {
     return win.matchMedia('(pointer: coarse)').matches || win.innerWidth < 768
-  } catch {
+  } catch (e) {
     return false
   }
 }
@@ -154,7 +164,7 @@ export const PHONE_HEIGHT = 844
  * blocked-popup fallback fire too. Browsers always show a popup's address bar (read-only); no feature hides it.
  */
 export function phoneWindow(win) {
-  const screen = win.screen ?? {}
+  const screen = win.screen || {}
   const availWidth = Number(screen.availWidth) || PHONE_WIDTH
   const availHeight = Number(screen.availHeight) || PHONE_HEIGHT
   const width = Math.min(PHONE_WIDTH, availWidth)
@@ -179,7 +189,7 @@ export function opensInApp(kind, win) {
   if (kind !== 'taker' || isPhone(win)) return false
   try {
     return win.localStorage.getItem(APP_INSTALLED) === 'true'
-  } catch {
+  } catch (e) {
     return false
   }
 }
@@ -204,7 +214,7 @@ export function openSignUp(kind, href, win) {
 function storage(win) {
   try {
     return win.localStorage
-  } catch {
+  } catch (e) {
     return null
   }
 }
@@ -213,21 +223,21 @@ function storage(win) {
 export function cameFromThisSite(referrer, origin) {
   try {
     return Boolean(referrer) && new URL(referrer).origin === origin
-  } catch {
+  } catch (e) {
     return false
   }
 }
 
 /** The click of a sign-up button that the script should leave to the browser (a new tab or window asked by a modifier). */
 export function isModifiedClick(event) {
-  return Boolean(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (event.button ?? 0) !== 0)
+  return Boolean(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (event.button || 0) !== 0)
 }
 
 function install(win) {
   const doc = win.document
-  const base = doc.documentElement.dataset.base ?? '/biz/'
+  const base = doc.documentElement.dataset.base || '/biz/'
   // The page's own language (the server may answer an unknown directory with the English home).
-  const language = doc.documentElement.dataset.language ?? 'en'
+  const language = doc.documentElement.dataset.language || 'en'
   // An old anchor that is a page now (/sponsors/#practices): straight there, before anything is painted.
   const moved = movedTarget(doc.documentElement.dataset.moved, win.location.hash)
   if (moved) {
@@ -235,8 +245,9 @@ function install(win) {
     return
   }
   const store = storage(win)
-  try { store?.removeItem(OLD_STORAGE_KEY) } catch { /* ignore */ }
-  const stored = readStored(store)?.language ?? null
+  try { if (store) store.removeItem(OLD_STORAGE_KEY) } catch (e) { /* ignore */ }
+  const remembered = readStored(store)
+  const stored = remembered ? remembered.language : null
   const proceed = () => {
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => wire(win, doc, store, language))
     else wire(win, doc, store, language)
@@ -281,9 +292,9 @@ export function guessByCountry(win, { store, go, show }) {
   let done = false
   let touched = false
   const touch = () => { touched = true }
-  for (const type of TOUCHES) win.addEventListener?.(type, touch, { capture: true, passive: true })
+  if (win.addEventListener) for (const type of TOUCHES) win.addEventListener(type, touch, { capture: true, passive: true })
   const stopListening = () => {
-    for (const type of TOUCHES) win.removeEventListener?.(type, touch, { capture: true })
+    if (win.removeEventListener) for (const type of TOUCHES) win.removeEventListener(type, touch, { capture: true })
   }
   const showOnce = () => {
     if (shown || done) return
@@ -296,7 +307,7 @@ export function guessByCountry(win, { store, go, show }) {
     stopListening()
     const wanted = languageOfRegion(region)
     // Remembered only when the country is known, as the platform does: an unknown one asks again next time.
-    if (region?.known) rememberGuess(store, wanted)
+    if (region && region.known) rememberGuess(store, wanted)
     if (done || (shown && touched)) return
     if (go(wanted)) {
       done = true
@@ -345,7 +356,8 @@ function wire(win, doc, store, language) {
     signIn.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !signIn.open) return
       signIn.open = false
-      signIn.querySelector('summary')?.focus()
+      const summary = signIn.querySelector('summary')
+      if (summary) summary.focus()
     })
   }
   const menu = doc.querySelector('[data-menu]')
@@ -394,7 +406,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
 
 /** The link a text may carry: https, or an address on this site (a path or a fragment); null for any other. */
 export function safeHref(href) {
-  const value = String(href ?? '').trim()
+  const value = String(href == null ? '' : href).trim()
   if (/^https:\/\/[^\s"'<>\\]+$/i.test(value)) return value
   if (/^\/(?![/\\])[^\s"'<>\\]*$/.test(value)) return value
   if (/^#[\w-]*$/.test(value)) return value
@@ -433,7 +445,16 @@ export function parseInline(source) {
   return out
 }
 
-const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((cell) => parseInline(cell.trim()))
+/** A table row's cells: split at each `|` that no backslash escapes (no lookbehind: old engines cannot parse one). */
+function splitRow(text) {
+  const parts = ['']
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '|' && text[i - 1] !== '\\') parts.push('')
+    else parts[parts.length - 1] += text[i]
+  }
+  return parts
+}
+const cells = (line) => splitRow(line.trim().replace(/^\|/, '').replace(/\|$/, '')).map((cell) => parseInline(cell.trim()))
 
 /**
  * Block Markdown → `{ t: 'h', level, c, id? }`, `{ t: 'p', c }`, `{ t: 'list', ordered, items }`, `{ t: 'table', head,
@@ -441,7 +462,7 @@ const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(
  * for the table of contents.
  */
 export function parseMarkdown(source) {
-  const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n')
+  const lines = String(source == null ? '' : source).replace(/\r\n?/g, '\n').split('\n')
   const blocks = []
   let para = []
   let list = null
@@ -483,7 +504,7 @@ export function parseMarkdown(source) {
     para.push(line.replace(/^\s*>\s?/, '').trim())
   }
   endPara(); endList()
-  return blocks.map((block) => block.t === 'list' ? { ...block, items: block.items.map(parseInline) } : block)
+  return blocks.map((block) => block.t === 'list' ? Object.assign({}, block, { items: block.items.map(parseInline) }) : block)
 }
 
 /** Builds the nodes of parsed Markdown in a document: elements and text nodes only. */
@@ -517,7 +538,7 @@ export function renderBlocks(doc, blocks) {
 
 /** The plain text of inline nodes (the table of contents). */
 export function textOf(nodes) {
-  return nodes.map((n) => n.v ?? textOf(n.c ?? [])).join('')
+  return nodes.map((n) => (n.v != null ? n.v : textOf(n.c || []))).join('')
 }
 
 /** The governing language of the legal texts, and the one a missing language falls back to (as the apps: board ㊺). */
@@ -537,7 +558,7 @@ export function pickLegalText(value, language) {
 
 /** Now to the minute, as the apps ask (the public templates are cached per minute). */
 export function minuteNow(now = Date.now()) {
-  return new Date(Math.floor(now / 60_000) * 60_000).toISOString()
+  return new Date(Math.floor(now / 60000) * 60000).toISOString()
 }
 
 async function publicRows(win, id, params, language) {
@@ -549,7 +570,7 @@ async function publicRows(win, id, params, language) {
     headers: { Accept: 'application/json', 'Accept-Language': language },
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return (await response.json()).items ?? []
+  return (await response.json()).items || []
 }
 
 const LOCALE = { zh: 'zh-Hans', ja: 'ja', en: 'en' }
@@ -557,13 +578,13 @@ const LOCALE = { zh: 'zh-Hans', ja: 'ja', en: 'en' }
 /** A day as the reader reads it, in Japan's time (the governing texts take effect by it). */
 export function legalDate(iso, language) {
   if (!iso) return ''
-  return new Intl.DateTimeFormat(LOCALE[language] ?? 'en', { dateStyle: 'long', timeZone: 'Asia/Tokyo' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(LOCALE[language] || 'en', { dateStyle: 'long', timeZone: 'Asia/Tokyo' }).format(new Date(iso))
 }
 
 async function loadLegal(win, doc, root) {
   const kind = root.dataset.legal
-  const language = root.dataset.language ?? 'en'
-  const labels = JSON.parse(root.querySelector('[data-legal-labels]')?.textContent ?? '{}')
+  const language = root.dataset.language || 'en'
+  const labels = JSON.parse((root.querySelector('[data-legal-labels]') || {}).textContent || '{}')
   const body = root.querySelector('[data-legal-body]')
   const meta = root.querySelector('[data-legal-meta]')
   const old = root.querySelector('[data-legal-old]')
@@ -590,18 +611,18 @@ async function loadLegal(win, doc, root) {
   let history = []
   try {
     ;[current, history] = await Promise.all([
-      publicRows(win, 'qb.public.legal', { kind, at: minuteNow() }, language).then((rows) => rows[0] ?? null),
+      publicRows(win, 'qb.public.legal', { kind, at: minuteNow() }, language).then((rows) => rows[0] || null),
       publicRows(win, 'qb.public.legal-history', { kind }, language).catch(() => []),
     ])
-  } catch {
+  } catch (e) {
     body.replaceChildren(el('div', { class: 'empty' }, el('p', {}, labels.failed), el('button', { type: 'button', class: 'btn btn-s', 'data-legal-retry': '' }, labels.retry)))
     unfilled()
     body.querySelector('[data-legal-retry]').addEventListener('click', () => { body.setAttribute('aria-busy', 'true'); loadLegal(win, doc, root) })
     return done()
   }
-  let shown = current?.versionNo != null ? current : null
-  if (wanted && wanted !== current?.versionNo) {
-    const version = await publicRows(win, 'qb.public.legal-version', { kind, versionNo: wanted }, language).then((rows) => rows[0] ?? null).catch(() => null)
+  let shown = current && current.versionNo != null ? current : null
+  if (wanted && wanted !== (current ? current.versionNo : undefined)) {
+    const version = await publicRows(win, 'qb.public.legal-version', { kind, versionNo: wanted }, language).then((rows) => rows[0] || null).catch(() => null)
     if (version) {
       shown = version
       old.replaceChildren(el('span', {}, `${labels.old} · ${labels.version} ${version.versionNo}`), el('a', { class: 'btn btn-s', href: here }, labels.backToCurrent))
@@ -618,7 +639,7 @@ async function loadLegal(win, doc, root) {
   // The version line: number, effective, last update (the newest published version's day), the next one if announced.
   const now = minuteNow()
   const live = history.filter((row) => !row.withdrawn && row.effectiveAt && new Date(row.effectiveAt) <= new Date(now))
-  const latest = live.reduce((a, row) => (!a || row.effectiveAt > a ? row.effectiveAt : a), null) ?? shown.effectiveAt
+  const latest = live.reduce((a, row) => (!a || row.effectiveAt > a ? row.effectiveAt : a), null) || shown.effectiveAt
   const item = (label, value) => el('span', {}, el('b', {}, label), value)
   const items = [item(labels.version, String(shown.versionNo)), item(labels.effective, legalDate(shown.effectiveAt, language))]
   if (shown === current) items.push(item(labels.updated, legalDate(latest, language)))
@@ -633,7 +654,7 @@ async function loadLegal(win, doc, root) {
     const rows = history.map((row) => el('li', {},
       el('span', {}, `${labels.version} ${row.versionNo} · ${labels.effective} ${legalDate(row.effectiveAt, language)}`),
       row.withdrawn ? el('span', { class: 'n' }, labels.withdrawn)
-        : row.versionNo === current?.versionNo ? el('b', {}, labels.current)
+        : row.versionNo === (current ? current.versionNo : undefined) ? el('b', {}, labels.current)
           : el('a', { href: `${here}?version=${row.versionNo}` }, labels.view)))
     slot.querySelector('ol').replaceChildren(...rows)
   }
@@ -644,7 +665,7 @@ async function loadLegal(win, doc, root) {
   if (notes.length && governing) governing.textContent = notes.join(' ')
   const blocks = parseMarkdown(text.text)
   body.replaceChildren(...renderBlocks(doc, blocks))
-  if (text.language !== language) body.setAttribute('lang', LOCALE[text.language] ?? text.language)
+  if (text.language !== language) body.setAttribute('lang', LOCALE[text.language] || text.language)
   // The table of contents: the articles; the current one marked while reading.
   const articles = blocks.filter((b) => b.t === 'h' && b.id)
   if (articles.length) {
@@ -703,7 +724,7 @@ export function parseTurn(body) {
       steps: Array.isArray(d.steps) ? d.steps.filter((s) => s && CONSULT_AREAS.includes(s.area) && typeof s.text === 'string')
         .map((s) => ({ area: s.area, text: s.text })) : [],
     }
-  } catch {
+  } catch (e) {
     return null
   }
 }
@@ -736,26 +757,27 @@ export function visitorKeyOf(store, random = () => globalThis.crypto.randomUUID(
       store.setItem(CONSULT_VISITOR_KEY, key)
     }
     return key
-  } catch {
-    pageVisitorKey ??= random()
+  } catch (e) {
+    if (pageVisitorKey == null) pageVisitorKey = random()
     return pageVisitorKey
   }
 }
 
 export function readRound(store) {
   try {
-    const round = JSON.parse(store?.getItem(CONSULT_ROUND_KEY) ?? 'null')
+    const round = JSON.parse((store ? store.getItem(CONSULT_ROUND_KEY) : null) || 'null')
     return round && typeof round.consultId === 'string' && typeof round.roundKey === 'string' ? round : null
-  } catch {
+  } catch (e) {
     return null
   }
 }
 
 function writeRound(store, round) {
   try {
-    if (round) store?.setItem(CONSULT_ROUND_KEY, JSON.stringify(round))
-    else store?.removeItem(CONSULT_ROUND_KEY)
-  } catch { /* ignore */ }
+    if (!store) return
+    if (round) store.setItem(CONSULT_ROUND_KEY, JSON.stringify(round))
+    else store.removeItem(CONSULT_ROUND_KEY)
+  } catch (e) { /* ignore */ }
 }
 
 /**
@@ -766,24 +788,25 @@ function writeRound(store, round) {
  * @param {{ sending?: string | null, unsent?: string | null }} [pending]
  */
 export function consultView(read, { sending = null, unsent = null } = {}) {
-  const max = read?.maxAnswers ?? 5
-  const messages = (read?.messages ?? []).map((m) => (m.role === 'AI'
-    ? { role: 'AI', turn: parseTurn(m.body) } : { role: 'PERSON', text: m.body ?? '', state: m.state ?? null }))
-  if (!messages.length && read?.opening) messages.push({ role: 'AI', turn: parseTurn(read.opening) })
+  const max = read && read.maxAnswers != null ? read.maxAnswers : 5
+  const messages = ((read && read.messages) || []).map((m) => (m.role === 'AI'
+    ? { role: 'AI', turn: parseTurn(m.body) } : { role: 'PERSON', text: m.body != null ? m.body : '', state: m.state != null ? m.state : null }))
+  if (!messages.length && read && read.opening) messages.push({ role: 'AI', turn: parseTurn(read.opening) })
   if (sending) messages.push({ role: 'PERSON', text: sending, state: 'QUEUED' })
-  const last = messages.at(-1)
-  const waiting = last?.role === 'PERSON' && last.state === 'QUEUED'
-  const failed = last?.role === 'PERSON' && (last.state === 'FAILED' || (unsent !== null && last.text === unsent))
-  if (unsent !== null && !sending && !(last?.role === 'PERSON' && last.text === unsent)) {
+  const last = messages[messages.length - 1]
+  const lastPerson = Boolean(last) && last.role === 'PERSON'
+  const waiting = lastPerson && last.state === 'QUEUED'
+  const failed = lastPerson && (last.state === 'FAILED' || (unsent !== null && last.text === unsent))
+  if (unsent !== null && !sending && !(lastPerson && last.text === unsent)) {
     messages.push({ role: 'PERSON', text: unsent, state: 'FAILED' })
   }
-  const planned = read?.status === 'PLANNED' || messages.some((m) => m.role === 'AI' && m.turn?.kind === 'PLAN')
-  const answers = read?.answers ?? 0
+  const planned = (Boolean(read) && read.status === 'PLANNED') || messages.some((m) => m.role === 'AI' && Boolean(m.turn) && m.turn.kind === 'PLAN')
+  const answers = read && read.answers != null ? read.answers : 0
   const left = Math.max(0, max - answers - (waiting ? 1 : 0))
   const lastAi = [...messages].reverse().find((m) => m.role === 'AI')
-  const question = !planned && !waiting && !failed && lastAi?.turn?.kind === 'QUESTION' ? lastAi : null
+  const question = !planned && !waiting && !failed && lastAi && lastAi.turn && lastAi.turn.kind === 'QUESTION' ? lastAi : null
   return {
-    messages, waiting, failed: failed || (unsent !== null && messages.at(-1)?.state === 'FAILED'), planned, max, left,
+    messages, waiting, failed: failed || (unsent !== null && messages.length > 0 && messages[messages.length - 1].state === 'FAILED'), planned, max, left,
     chip: planned || left === 0 && !waiting ? 'usedUp' : 'left',
     lastOne: !planned && left === 1,
     question,
@@ -800,9 +823,9 @@ async function consultCall(win, process, input, language) {
     let codes = []
     try {
       const problem = await response.json()
-      codes = (problem.violations ?? []).map((v) => v.ruleCode ?? v.code).filter(Boolean)
+      codes = (problem.violations || []).map((v) => v.ruleCode || v.code).filter(Boolean)
       if (problem.code) codes.push(problem.code)
-    } catch { /* ignore */ }
+    } catch (e) { /* ignore */ }
     const error = new Error(`consultation ${response.status}`)
     error.status = response.status
     error.codes = codes
@@ -856,7 +879,7 @@ function icon(doc, d, stroke) {
  */
 function consultClosed(doc) {
   const card = doc.querySelector('[data-ai-home] [data-ai-card]')
-  if (card?.dataset.state === 'loading') card.dataset.state = 'closed'
+  if (card && card.dataset.state === 'loading') card.dataset.state = 'closed'
   for (const row of doc.querySelectorAll('[data-ai-cases]')) {
     row.dataset.state = 'closed'
     for (const part of row.querySelectorAll('.ask-open')) part.setAttribute('aria-hidden', 'true')
@@ -868,10 +891,10 @@ function consultClosed(doc) {
 
 function initConsult(win, doc, store, language) {
   const slot = doc.querySelector('[data-ai-slot]')
-  const data = slot?.querySelector('[data-ai-texts]')
+  const data = slot ? slot.querySelector('[data-ai-texts]') : null
   if (!slot || !data || typeof win.fetch !== 'function') return consultClosed(doc)
   let t
-  try { t = JSON.parse(data.textContent) } catch { return consultClosed(doc) }
+  try { t = JSON.parse(data.textContent) } catch (e) { return consultClosed(doc) }
   const el = (tag, attrs = {}, ...children) => {
     const node = doc.createElement(tag)
     for (const [k, v] of Object.entries(attrs)) {
@@ -902,7 +925,7 @@ function initConsult(win, doc, store, language) {
       const focusable = [...drawer.querySelectorAll('button:not([disabled]), a[href], textarea, input')]
       if (!focusable.length) return
       const first = focusable[0]
-      const last = focusable.at(-1)
+      const last = focusable[focusable.length - 1]
       if (event.shiftKey && doc.activeElement === first) { event.preventDefault(); last.focus() }
       else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus() }
     }
@@ -914,7 +937,7 @@ function initConsult(win, doc, store, language) {
 
   function openDrawer(opener) {
     state.open = true
-    state.opener = opener ?? null
+    state.opener = opener || null
     drawer.hidden = false
     backdrop.hidden = false
     launch.setAttribute('aria-expanded', 'true')
@@ -930,13 +953,13 @@ function initConsult(win, doc, store, language) {
     backdrop.hidden = true
     launch.setAttribute('aria-expanded', 'false')
     doc.documentElement.classList.remove('ai-open')
-    ;(state.opener ?? launch).focus()
+    ;(state.opener || launch).focus()
   }
 
   async function read() {
     const round = state.round
     try {
-      state.read = await consultCall(win, CONSULT_PROCESS.read, round ? { ...round, language } : { language }, language)
+      state.read = await consultCall(win, CONSULT_PROCESS.read, round ? Object.assign({}, round, { language }) : { language }, language)
     } catch (error) {
       if (error.status === 404 && round) {
         // The round is gone (kept a year, or another browser's): a new one starts with the next answer.
@@ -955,26 +978,25 @@ function initConsult(win, doc, store, language) {
     if (!view.waiting) return
     if (Date.now() - state.since > CONSULT_POLL_LIMIT_MS) {
       // Long enough: shown as not answered (the platform lets it be tried again after its own wait).
-      const last = state.read.messages.at(-1)
+      const last = state.read.messages[state.read.messages.length - 1]
       if (last) last.state = 'FAILED'
       return render()
     }
     state.timer = win.setTimeout(async () => {
-      try { await read() } catch { /* read again next time */ }
+      try { await read() } catch (e) { /* read again next time */ }
       render()
       poll()
     }, CONSULT_POLL_MS)
   }
 
   async function ask(input, words) {
-    state.sending = words ?? null
+    state.sending = words != null ? words : null
     state.unsent = null
     render()
     try {
       const round = state.round
-      const output = await consultCall(win, CONSULT_PROCESS.ask, {
-        ...(round ?? { visitorKey: visitorKeyOf(store) }), ...input, language,
-      }, language)
+      const output = await consultCall(win, CONSULT_PROCESS.ask,
+        Object.assign({}, round || { visitorKey: visitorKeyOf(store) }, input, { language }), language)
       if (output.newRoundKey) {
         state.round = { consultId: output.consultId, roundKey: output.newRoundKey }
         writeRound(store, state.round)
@@ -990,9 +1012,9 @@ function initConsult(win, doc, store, language) {
       }
       // Not sent (busy, the day's answers used up, the address's hour): shown as not answered, tried again as typed.
       if (!input.retry) state.unsent = words
-      try { await read() } catch { /* keep what is shown */ }
+      try { await read() } catch (e) { /* keep what is shown */ }
       if (input.retry && state.read) {
-        const last = state.read.messages.at(-1)
+        const last = state.read.messages[state.read.messages.length - 1]
         if (last && last.role === 'PERSON' && last.state === 'QUEUED') last.state = 'FAILED'
       }
     }
@@ -1001,7 +1023,7 @@ function initConsult(win, doc, store, language) {
   }
 
   function answer(words) {
-    const text = String(words ?? '').trim()
+    const text = String(words == null ? '' : words).trim()
     if (!text) return
     ask({ answer: text }, text)
   }
@@ -1017,7 +1039,7 @@ function initConsult(win, doc, store, language) {
         const picked = option === chosen
         if (!live) return el('div', { class: `ai-opt${picked ? ' on' : ''}` }, el('i', { 'aria-hidden': 'true' }), option)
         return el('button', { type: 'button', class: 'ai-opt', onclick: () => {
-          if (writesBelow(option)) { input?.focus(); return }
+          if (writesBelow(option)) { if (input) input.focus(); return }
           answer(option)
         } }, el('i', { 'aria-hidden': 'true' }), option)
       }))
@@ -1051,7 +1073,7 @@ function initConsult(win, doc, store, language) {
         el('span', { class: 'ai-case-l' }, el('span', {}, t.plan.learn), learn),
         el('span', { class: 'ai-case-l' }, el('span', {}, t.plan.get), el('b', {}, get)))
     })
-    const steps = turn.steps.map((step) => el('div', { class: 'ai-step' }, el('span', {}, t.areas[step.area] ?? step.area), el('span', {}, step.text)))
+    const steps = turn.steps.map((step) => el('div', { class: 'ai-step' }, el('span', {}, t.areas[step.area] || step.area), el('span', {}, step.text)))
     return aiRow(
       turn.text ? el('span', {}, turn.text) : null,
       el('div', { class: 'ai-plan', 'data-ai-plan': true },
@@ -1100,7 +1122,7 @@ function initConsult(win, doc, store, language) {
     view.messages.forEach((m, k) => {
       if (m.role === 'AI') {
         const next = view.messages[k + 1]
-        nodes.push(aiBubble(m.turn, { live: m === view.question, chosen: next?.role === 'PERSON' ? next.text : null, input: box }))
+        nodes.push(aiBubble(m.turn, { live: m === view.question, chosen: next && next.role === 'PERSON' ? next.text : null, input: box }))
       } else {
         nodes.push(el('div', { class: 'ai-me' }, el('div', {}, m.text)))
       }
@@ -1123,14 +1145,14 @@ function initConsult(win, doc, store, language) {
     }
     list.scrollTop = list.scrollHeight
     if (hadFocus && !drawer.contains(doc.activeElement)) {
-      const next = view.question ? list.querySelector('.ai-opts[role="group"] button') ?? box : list
+      const next = view.question ? list.querySelector('.ai-opts[role="group"] button') || box : list
       ;(next.disabled ? list : next).focus({ preventScroll: true })
     }
   }
 
   // The home page's section (board Ai): the first question in place; an answer starts the round in the drawer.
   const home = doc.querySelector('[data-ai-home]')
-  const card = home?.querySelector('[data-ai-card]')
+  const card = home ? home.querySelector('[data-ai-card]') : null
   // Drawn once (what the visitor types stays while the drawer reads again); only its count follows the round.
   let homeChip = null
   function renderHome(view) {
@@ -1139,7 +1161,7 @@ function initConsult(win, doc, store, language) {
       homeChip.textContent = state.round ? chip.textContent : withCount(t.left, view.max)
       return
     }
-    const opening = parseTurn(state.read?.opening)
+    const opening = parseTurn(state.read ? state.read.opening : undefined)
     homeChip = el('span', { class: 'ai-chip' }, state.round ? chip.textContent : withCount(t.left, view.max))
     // The first answer starts the round in the drawer; with a round already, the drawer shows it as it is.
     const go = (text) => {
@@ -1193,7 +1215,7 @@ function initConsult(win, doc, store, language) {
   function keepCornerClear() {
     const root = doc.documentElement
     if (typeof win.IntersectionObserver !== 'function') { root.classList.remove('ai-yield'); return }
-    corner?.disconnect()
+    if (corner) corner.disconnect()
     const box = launch.getBoundingClientRect()
     const gap = 8
     const top = Math.max(0, box.top - gap)
@@ -1221,7 +1243,7 @@ function initConsult(win, doc, store, language) {
   })
 
   read().then((result) => {
-    if (!result?.open) return consultClosed(doc)
+    if (!result || !result.open) return consultClosed(doc)
     // Hidden until the corner is known to be clear, so the launcher never shows over a link even for a frame; with it,
     // room under the launcher at the bottom of the page (the foot, under the first screen).
     doc.documentElement.classList.add('ai-on', 'ai-yield')

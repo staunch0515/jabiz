@@ -36,11 +36,14 @@ describe('old anchors that are pages now (B2p, 12-22)', () => {
 
 describe('the first visit', () => {
   const base = '/biz/'
-  it('goes by country: China Chinese, Japan Japanese, any other country English', () => {
+  it('goes by country: China (with Hong Kong, Macao and Taiwan) Chinese, Japan Japanese, any other country English', () => {
     expect(languageOfRegion({ country: 'CN', known: true, mainlandChina: true })).toBe('zh')
     expect(languageOfRegion({ country: 'JP', known: true, mainlandChina: false })).toBe('ja')
     expect(languageOfRegion({ country: 'US', known: true, mainlandChina: false })).toBe('en')
-    expect(languageOfRegion({ country: 'TW', known: true, mainlandChina: false })).toBe('en')
+    // The requester, 2026-12-26: Hong Kong, Macao and Taiwan read Chinese first.
+    for (const country of ['HK', 'MO', 'TW']) expect(languageOfRegion({ country, known: true, mainlandChina: false })).toBe('zh')
+    expect(languageOfRegion({ country: 'SG', known: true, mainlandChina: false })).toBe('en')
+    expect(languageOfRegion({ country: 'cn', known: true, mainlandChina: true })).toBe('zh')
     // An unknown country (or no answer) is English, as the platform's first guess (D99 item 1); the browser's
     // languages do not count.
     expect(languageOfRegion({ known: false, mainlandChina: false })).toBe('en')
