@@ -31,10 +31,10 @@ const saveOutput = (row: Record<string, unknown>, problems: unknown[] = []) => (
   video: row.video ? { url: row.video, durationSec: row.videoDurationSec, vertical: row.videoVertical, assetId: row.videoAssetId }
     : null, languages: ['zh', 'ja', 'en'], problems })
 const FUNDS = { items: [
-  { purpose: 'EXPOSURE', amount: 27500, chargeAmount: 25000, unit: 5, atFloor: true },
+  { purpose: 'EXPOSURE', amount: 27500, chargeAmount: 0, unit: 5, atFloor: true, purchased: 5000, least: null },
   { purpose: 'AUDIENCE', amount: 1914, chargeAmount: 1740 },
 ], total: 29414, available: 42300, shortfall: 0, billingMode: 'PREPAID', enough: true }
-const SHORT = { items: [{ purpose: 'EXPOSURE', amount: 110000, chargeAmount: 100000, unit: 5, atFloor: true }],
+const SHORT = { items: [{ purpose: 'EXPOSURE', amount: 110000, chargeAmount: 0, unit: 5, atFloor: true, purchased: 20000, least: null }],
   total: 110000, available: 42300, shortfall: 67700, billingMode: 'PREPAID', enough: false }
 const ASSETS = [
   { assetId: 'a1', kind: 'VIDEO_LINK', name: '采茶的一个早晨', url: 'https://www.youtube.com/shorts/abcdefghijk',
@@ -53,6 +53,7 @@ interface Over {
   publication?: Record<string, unknown> | null
   problems?: unknown[]
   funds?: unknown
+  fundsRefused?: unknown
   conditions?: Record<string, unknown>[]
   figures?: Record<string, unknown>
   rows?: Record<string, unknown>[]
@@ -109,7 +110,7 @@ function server(over: Over = {}) {
         return json(200, { output: saveOutput({ ...(row ?? VIDEO), publicationId: body.publicationId ?? 'v-new',
           revision: Number(body.baseRevision ?? 0) + 1 }, over.problems) })
       case 'QB_PUBLICATION_FUNDS_CHECK':
-        return json(200, { output: over.funds ?? FUNDS })
+        return over.fundsRefused ? json(422, over.fundsRefused) : json(200, { output: over.funds ?? FUNDS })
       case 'QB_AUDIENCE_COUNT':
         return json(200, { output: { count: 5400, fewerThan: null, steps: [] } })
       case 'QB_AUDIENCE_FEE_QUOTE':
@@ -300,7 +301,7 @@ describe('board V2b 账户不够与没填结束日期', () => {
     expect(screen.getByTestId('video-funds-topup')).toHaveAttribute('href', expect.stringMatching(/\/money\/account$/))
     // The same box, the same rows: the amounts' rows are all there, the account's line in the same element.
     expect(screen.getByTestId('video-fee-tax')).toBeInTheDocument()
-    expect(screen.getByTestId('video-funds')).toHaveClass('min-h-[3.75rem]')
+    expect(screen.getByTestId('video-funds')).toHaveClass('min-h-[4.0625rem]')
     expect(screen.getByTestId('video-end-label')).toHaveTextContent('结束日期（必填）')
     expect(screen.getByTestId('video-end-hint')).toHaveTextContent('用了按条件计费的项目，要填结束日期：按天数 × 日价在提交时冻结。')
     expect(screen.getByTestId('video-end-hint')).toHaveClass('text-warning')
@@ -318,12 +319,12 @@ describe('board V2b 账户不够与没填结束日期', () => {
 
 describe('board V2 without a price', () => {
   it('says in the check that the operator has no price yet, in the server\'s words', async () => {
-    server({ funds: { items: [], total: 0, available: 42300, shortfall: 0, billingMode: 'PREPAID', enough: true },
-      problems: [problem(null as unknown as string, 'QB_PUBLICATION_VIDEO_PRICE_MISSING',
-        '曝光视频的曝光费还没有定价，暂时不能提交。请联系你的运营商。')] })
+    // The funds check refuses it (422), as the submission would.
+    server({ fundsRefused: { status: 422, code: 'BUSINESS_RULE_VIOLATION', violations: [{ field: null,
+      code: 'QB_PUBLICATION_VIDEO_PRICE_MISSING', message: '曝光视频的曝光费还没有定价，暂时不能提交。请联系你的运营商。' }] } })
     await open('/publications/v1')
     await screen.findByTestId('video-publication-editor')
-    await waitFor(() => expect(screen.getByTestId('video-check-check'))
+    await waitFor(() => expect(screen.getByTestId('video-check-views'))
       .toHaveTextContent('人数与费用曝光视频的曝光费还没有定价，暂时不能提交。请联系你的运营商。'))
     expect(screen.getByTestId('publication-check-submit')).toBeDisabled()
   })

@@ -151,5 +151,10 @@ class VideoPublicationListsIT extends PlayItSupport {
             .containsEntry("kind", "QUIZ").containsEntry("views", null).containsEntry("viewsPlanned", null);
         // Another Sponsor asking for this one's publication finds nothing.
         assertThat(rows("qb.app.sponsor-video-views-daily", taker(other), Map.of("publicationId", openEnded))).isEmpty();
+        // So does a Taker who is no Sponsor at all (the permission is every Taker's; the rows are the owner's only).
+        assertThat(rows("qb.app.sponsor-video-views-daily", taker(newTaker(unique("t-q127e-daily"), "JP")),
+            Map.of("publicationId", openEnded))).isEmpty();
+        // Counts and days only: no column of money or of a person.
+        assertThat(days.get(0).keySet()).containsExactlyInAnyOrder("day", "views");
     }
 }

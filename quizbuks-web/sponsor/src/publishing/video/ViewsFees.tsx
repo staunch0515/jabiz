@@ -45,7 +45,11 @@ export function ViewsFees({ id, value, onChange, disabled, problem, planned, typ
   // server books it under.
   const distribution = check?.items.find((item) => item.purpose === 'EXPOSURE' || item.purpose === 'DISTRIBUTION') ?? null
   const audience = check?.items.find((item) => item.purpose === 'AUDIENCE') ?? null
-  const tax = check ? check.total - check.items.reduce((sum, item) => sum + item.chargeAmount, 0) : null
+  // Before tax: the server sets the exposure fee aside whole (its `amount` is with tax and nothing is charged from it
+  // until Takers watch, so `chargeAmount` is 0) and tells the amount per Taker and how many were bought.
+  const beforeTax = (item: FundsCheck['items'][number]) => item.purpose === 'EXPOSURE' && item.unit != null
+    && item.purchased != null ? Math.min(item.amount, Math.floor(item.purchased * item.unit)) : item.chargeAmount
+  const tax = check ? check.total - check.items.reduce((sum, item) => sum + beforeTax(item), 0) : null
   const figure = (amount: number | null | undefined, testId: string) => (
     <span className={cn('shrink-0 font-bold tabular-nums', funds?.stale && 'opacity-60')} data-testid={testId}>
       {amount == null ? <Skeleton className="inline-block h-4 w-20 align-middle" /> : formatKudos(amount)}
@@ -102,7 +106,7 @@ export function ViewsFees({ id, value, onChange, disabled, problem, planned, typ
               </span>
               <span className="text-muted-foreground text-sm">{t('videoPub.views.distributionNote')}</span>
             </dt>
-            <dd className="shrink-0 whitespace-nowrap">{figure(check ? distribution?.chargeAmount ?? 0 : null, 'video-fee-distribution-amount')}</dd>
+            <dd className="shrink-0 whitespace-nowrap">{figure(check ? (distribution ? beforeTax(distribution) : 0) : null, 'video-fee-distribution-amount')}</dd>
           </div>
           {/* The row of the conditions charged per day is there whenever the draft uses one, its amount a note until the
               end date is given (board V2b). */}
@@ -133,10 +137,11 @@ export function ViewsFees({ id, value, onChange, disabled, problem, planned, typ
         </dl>
       )}
 
-      {/* The account's line: the same box, as high, whether it is enough or not (board V2b). */}
+      {/* The account's line: the same box, as high, whether it is enough or not (board V2b): room for the two lines
+          the short account's sentence takes beside its button. */}
       {funds !== null && (
         <div data-testid="video-funds" data-short={short ? 'true' : 'false'} role={short ? 'status' : undefined}
-          className={cn('flex min-h-[3.75rem] items-center justify-between gap-3 rounded-xl px-[18px] py-2.5 text-[0.9375rem]',
+          className={cn('flex min-h-[4.0625rem] items-center justify-between gap-3 rounded-xl px-[18px] py-2.5 text-[0.9375rem]',
             short ? 'bg-warning/15' : 'bg-muted/60')}>
           <span className="min-w-0">
             {!check ? <Skeleton className="inline-block h-4 w-56 align-middle" />

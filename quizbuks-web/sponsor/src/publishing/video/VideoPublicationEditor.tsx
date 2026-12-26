@@ -226,13 +226,17 @@ export function VideoPublicationEditor({ detail, stale, onStale, header, onOther
   if (endMissing) problemSections.add('time')
   const fundsShort = funds.data !== undefined && !funds.data.enough && funds.data.total > 0
   if (fundsShort) problemSections.add('views')
+  // What the funds check itself refuses (the operator has no price for an exposure video yet,
+  // `QB_PUBLICATION_VIDEO_PRICE_MISSING`): said in the check's own row, in the server's words.
+  const fundsRefused = funds.isError ? refusalProblems(funds.error) : []
+  if (fundsRefused.length > 0) problemSections.add('views')
   const complete = latest !== null && problemSections.size === 0
   const markOf = (key: VideoSection): SectionMark => key === 'check' ? (complete ? 'done' : 'none')
     : key === 'kind' ? 'done' : problemSections.has(key) ? 'todo' : latest ? 'done' : 'none'
   const sections: (EditorSection & { key: VideoSection })[] = VIDEO_SECTIONS.map((key) => ({ key,
     title: t(`videoPub.sections.${key}`), mark: markOf(key) }))
 
-  const ready = complete && !dirty && !save.isPending && funds.data !== undefined
+  const ready = complete && !dirty && !save.isPending && funds.data !== undefined && !funds.isError
   const submit = () => {
     setSubmitError(null)
     return submitPublication(publicationId!, revision ?? 0).then(
@@ -480,6 +484,8 @@ export function VideoPublicationEditor({ detail, stale, onStale, header, onOther
                             {problems.filter((problem) => videoSectionOf(problem.field) === key)
                               .map((problem) => problem.message).join(' ')
                               || (key === 'time' ? t('videoPub.time.hintMissingPlain')
+                                : key === 'views' && fundsRefused.length > 0
+                                  ? fundsRefused.map((problem) => problem.message).join(' ')
                                 : key === 'views' && funds.data ? t('publishing.funds.shortfall',
                                   { amount: funds.data.shortfall.toLocaleString(i18n.language) }) : '')}
                           </span>
