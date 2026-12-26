@@ -1,15 +1,6 @@
-import { i18n } from '@jabiz/client'
 import {
-  Alert,
-  AlertDescription,
   Button,
   ConfirmDialog,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -17,29 +8,26 @@ import {
   Input,
   Label,
   PageState,
-  RadioGroup,
-  RadioGroupItem,
   notify,
 } from '@jabiz/ui'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Download, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { EmptyState } from '../EmptyState'
-import { contentLanguageOf, type ContentLanguage } from '../qb/api'
 import { QB } from '../qb/messages'
-import { fieldProblem, generalProblem, problemText } from '../qb/problems'
-import { Link, navigate } from '../qb/router'
-import { deleteQuiz, readDraft, readQuizChanges, readQuizCounts, saveQuiz, searchQuizzes,
-  type QuizChanges, type QuizKind, type QuizRow } from './api'
+import { problemText } from '../qb/problems'
+import { Link } from '../qb/router'
+import { deleteQuiz, readDraft, readQuizChanges, readQuizCounts, searchQuizzes,
+  type QuizChanges, type QuizRow } from './api'
 import { CopyQuizDialog } from './CopyQuizDialog'
+import { NewQuizDialog } from './NewQuizDialog'
 import { passedLine, hasUnsavedChanges, rowAction, sizeLine, stateLine, usedLine } from './library'
 import { Thumbnail } from './ContentImage'
 import { LIMITS } from './limits'
 import { publishFromQuizPath, quizPath, QUIZZES_QUERY } from './paths'
 import { PUBLICATIONS_PATH } from '../publishing/paths'
-import { QuizLanguageField } from './QuizLanguageField'
 import { ImportQuizButton, useQuizExport } from './QuizTransfer'
 import { FilterChips, Row, RowList, RowMain, RowPager, RowsLoading } from '../rows/RowList'
 import '../rows/messages'
@@ -54,87 +42,6 @@ function useDebounced<T>(value: T, ms: number): T {
     return () => clearTimeout(timer)
   }, [value, ms])
   return settled
-}
-
-/**
- * Starts a quiz with only its title (a draft may be incomplete, M-22) and its kind, a scored quiz or a survey (Q12:
- * chosen now, never changed), and opens it.
- */
-function NewQuizDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useTranslation(SPONSOR)
-  const id = useId()
-  const [title, setTitle] = useState('')
-  const [kind, setKind] = useState<QuizKind>('QUIZ')
-  // Q59a: in the console's language unless the sponsor picks another.
-  const [language, setLanguage] = useState<ContentLanguage>(() => contentLanguageOf(i18n.language))
-  const create = useMutation({
-    mutationFn: () => saveQuiz({ title: title.trim(), intro: null, cover: null, timeLimitSec: null, kind, language }),
-    onSuccess: (output) => {
-      onOpenChange(false)
-      navigate(quizPath(output.quizId))
-    },
-  })
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    create.mutate()
-  }
-  const problem = fieldProblem(create.error, 'title')
-  const general = generalProblem(create.error, ['title'])
-  return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (!next) {
-        setTitle('')
-        setKind('QUIZ')
-        setLanguage(contentLanguageOf(i18n.language))
-        create.reset()
-      }
-      onOpenChange(next)
-    }}>
-      <DialogContent data-testid="new-quiz-dialog">
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{t('quizzes.new')}</DialogTitle>
-            <DialogDescription>{t('quizzes.newHint')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-title`}>{t('editor.quizTitle')}</Label>
-            <Input id={`${id}-title`} value={title} required maxLength={LIMITS.title} autoComplete="off"
-              aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-title-error` : undefined}
-              data-testid="new-quiz-title" onChange={(event) => setTitle(event.target.value)} />
-            {problem && <p id={`${id}-title-error`} className="text-destructive text-sm">{problem}</p>}
-          </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">{t('quizzes.kind')}</legend>
-            <RadioGroup value={kind} onValueChange={(next) => setKind(next as QuizKind)} data-testid="new-quiz-kind">
-              {(['QUIZ', 'SURVEY'] as const).map((value) => (
-                <div key={value} className="flex items-start gap-2">
-                  <RadioGroupItem id={`${id}-${value}`} value={value} aria-describedby={`${id}-${value}-hint`}
-                    data-testid={`new-quiz-kind-${value}`} />
-                  <span className="flex flex-col gap-0.5">
-                    <Label htmlFor={`${id}-${value}`}>{t(`quizzes.kinds.${value}`)}</Label>
-                    <span id={`${id}-${value}-hint`} className="text-muted-foreground text-xs">
-                      {t(`quizzes.kindHints.${value}`)}
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </RadioGroup>
-          </fieldset>
-          <QuizLanguageField value={language} onChange={setLanguage} testId="new-quiz-language" />
-          {general && (
-            <Alert variant="destructive"><AlertDescription>{general}</AlertDescription></Alert>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={create.isPending} aria-busy={create.isPending || undefined}
-              data-testid="new-quiz-create">
-              {t('quizzes.create')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
 }
 
 const PAGE_SIZE = 20

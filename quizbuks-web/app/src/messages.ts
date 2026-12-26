@@ -381,6 +381,16 @@ const en = {
     pauseText: 'It takes no new answers until you resume it. Answers in progress can still be finished.',
     resumeTitle: 'Resume “{{name}}”?',
     resumeText: 'It takes new answers again within its time.',
+    // Q127 (V6): an exposure video's row.
+    video: {
+      watched: 'Watched: {{n}}',
+      left: 'Left: {{n}}',
+      untilFull: 'Ends when all have watched',
+      pauseText: 'Until you resume it, it no longer appears on Takers\' home or among the videos.',
+      resumeText: 'It appears on Takers\' home and among the videos again.',
+      weekCaption: 'By day: Takers who watched',
+      column: 'Watched',
+    },
     cancel: 'Cancel',
   },
   home: {
@@ -1363,6 +1373,15 @@ const zh: typeof en = {
     pauseText: '恢复之前不再接受新的答题；正在答题的人仍可答完。',
     resumeTitle: '恢复“{{name}}”吗？',
     resumeText: '在发布的时间内重新接受新的答题。',
+    video: {
+      watched: '看过：{{n}} 人',
+      left: '还剩：{{n}} 人',
+      untilFull: '人数看满时结束',
+      pauseText: '恢复之前不再出现在学者的首页和视频里。',
+      resumeText: '恢复后重新出现在学者的首页和视频里。',
+      weekCaption: '按天：看过的学者',
+      column: '看过',
+    },
     cancel: '取消',
   },
   home: {
@@ -2341,6 +2360,15 @@ const ja: typeof en = {
     pauseText: '再開するまで新しい回答を受け付けません。回答中の人は最後まで回答できます。',
     resumeTitle: '「{{name}}」を再開しますか？',
     resumeText: '公開期間内であれば、新しい回答を再び受け付けます。',
+    video: {
+      watched: '視聴：{{n}} 人',
+      left: '残り：{{n}} 人',
+      untilFull: '予定人数に達したら終了',
+      pauseText: '再開するまで、学者のホームと動画に表示されなくなります。',
+      resumeText: '再開すると、学者のホームと動画にまた表示されます。',
+      weekCaption: '日ごとの視聴した学者',
+      column: '視聴',
+    },
     cancel: 'キャンセル',
   },
   home: {

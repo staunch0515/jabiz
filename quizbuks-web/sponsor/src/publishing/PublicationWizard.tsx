@@ -93,6 +93,7 @@ import {
   type RewardMethod,
   type SaveInput,
   type SaveOutput,
+  type PublicationKind,
 } from './api'
 import { publicationPath, publicationQuery, PUBLICATIONS_QUERY } from './paths'
 import { LabelledProblems, loadingOf, SummaryPlaceholder, useDebounced, useDigitalDeliveryLabel,
@@ -113,6 +114,7 @@ import { DRAFT_SECTIONS, sectionOfField, type DraftSection } from './sections'
 import { bindableOriginal, readBindableNodes } from '../qb/tree/api'
 import { SharedVideoField, sharedVideoForeign, useSharedVideo } from '../sharedvideos/SharedVideoField'
 import { WithTip } from '../infotip/InfoTip'
+import { KindSection } from './video/KindSection'
 
 export { DRAFT_SECTIONS, SECTION_OF_STEP, sectionOfField, type DraftSection } from './sections'
 
@@ -244,7 +246,11 @@ function focusWithin(root: HTMLElement | null): CarriedFocus | null {
   return { testId, start, end }
 }
 
-export function PublicationWizard({ detail, initialSection, onStale, stale, header }: {
+export function PublicationWizard({ detail, initialSection, onStale, stale, header, initialKind, onOtherForm }: {
+  /** Q127 (V1): the kind chosen in 「发布什么」 before the wizard opened (a new draft); none: the quiz version's. */
+  initialKind?: 'QUIZ' | 'SURVEY'
+  /** Q127 (V1): 「发布什么」 chose a video; `saved` says whether this draft exists (it then stays among the drafts). */
+  onOtherForm?: (kind: PublicationKind, saved: boolean) => void
   /** The draft as read; null for a new publication. */
   detail: PublicationDetail | null
   /** The section open first (the quiz's for a new one). */
@@ -364,11 +370,14 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
 
   const [quizSearch, setQuizSearch] = useState('')
   const q = useDebounced(quizSearch, 300)
+  // Q127 (V1): the kind chosen in 「发布什么」; none chosen, the chosen quiz's own (below).
+  const [chosenKind, setChosenKind] = useState<'QUIZ' | 'SURVEY' | null>(initialKind ?? null)
   // A new search keeps the previous choices until its answer comes (the list never empties into a spinner while
   // typing, which also left the open listbox without options); only the first search shows one.
   const quizzes = useQuery({
-    queryKey: [...QUIZZES_QUERY, 'choices', q],
-    queryFn: () => searchQuizzes({ q, offset: 0, limit: 20 }),
+    queryKey: [...QUIZZES_QUERY, 'choices', q, chosenKind],
+    // Q127 (V1): once 「发布什么」 is chosen, only that kind's quizzes are listed.
+    queryFn: () => searchQuizzes({ q, offset: 0, limit: 20, ...(chosenKind ? { kind: chosenKind } : {}) }),
     placeholderData: keepPreviousData,
   })
   const { versions, version } = useVersionOf(form.quizId, form.versionId)
@@ -394,6 +403,20 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const bindable = useQuery({ queryKey: ['qb', 'tree-bindable-nodes'], queryFn: readBindableNodes })
   // A survey (Q12) has one reward for a complete response: the page builds its pass mark and tiers.
   const survey = (version?.kind ?? quizzes.data?.items.find((quiz) => quiz.quizId === form.quizId)?.kind) === 'SURVEY'
+  // Q127 (V1): what 「发布什么」 shows: the choice made here, else the chosen quiz's kind (a draft with none is a quiz).
+  const kind: 'QUIZ' | 'SURVEY' = form.quizId ? (survey ? 'SURVEY' : 'QUIZ') : chosenKind ?? 'QUIZ'
+  const chooseKind = (next: PublicationKind) => {
+    if (next === 'VIDEO') {
+      onOtherForm?.(next, publicationId !== null)
+      return
+    }
+    setChosenKind(next)
+    // The quiz chosen is of the other kind: it goes, and the list offers the kind chosen.
+    if (form.quizId && next !== kind) {
+      setForm((f) => ({ ...f, quizId: null, versionId: null }))
+      touch()
+    }
+  }
 
   // Q22: the methods an administrator allowed this sponsor; the choice is shown only when there is one to make.
   const settings = useRewardSettings()
@@ -1322,6 +1345,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
           )}
         </aside>
         <form noValidate className="flex min-w-0 flex-col gap-3" onSubmit={(event) => event.preventDefault()}>
+          {/* Q127 (V1): 「发布什么」 first; a quiz or a survey leaves the sections below as they were. */}
+          <KindSection kind={kind} saved={publicationId !== null} disabled={locked}
+            pending={versionsLoading && !version}
+            onChange={chooseKind} onOtherForm={(next) => onOtherForm?.(next, true)} />
           {/* Q119p (S11): 检查并提交 is an entry of the outline; its card is there only while it is open. */}
           {sections.filter((section) => section.key !== 'check' || open === 'check').map((section) => (
             <SectionCard key={section.key} section={section} open={open === section.key} outlineMarks

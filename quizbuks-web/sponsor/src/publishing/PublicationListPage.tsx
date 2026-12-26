@@ -1,4 +1,4 @@
-import { Button, Input, Label, PageState } from '@jabiz/ui'
+import { Button, cn, Input, Label, PageState } from '@jabiz/ui'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -9,7 +9,9 @@ import { QB } from '../qb/messages'
 import { navigate, useLocation } from '../qb/router'
 import { PublicationRowItem } from '../rows/PublicationRow'
 import { FilterChips, RowList, RowPager, RowsLoading } from '../rows/RowList'
-import { PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type PublicationStatus } from './api'
+import { PUBLICATION_KINDS, PUBLICATION_STATUSES, PUBLISHING_LIMITS, searchPublications, type PublicationKind,
+  type PublicationStatus } from './api'
+import './video/messages'
 import { NEW_PUBLICATION, publicationPath, PUBLICATIONS_QUERY } from './paths'
 import { useDebounced } from './shared'
 import { AreaPageHeader } from '../shell/AreaPageHeader'
@@ -39,11 +41,13 @@ const groupOf = (status: PublicationStatus): PublicationGroup =>
  * first; the others the last changed first); nothing when it has none. Past {@link GROUP_SIZE} rows, a button shows
  * the whole group page by page.
  */
-function Group({ group, now, onAll }: { group: Exclude<PublicationGroup, 'ended'>; now: Date; onAll: () => void }) {
+function Group({ group, now, onAll, kind }: { group: Exclude<PublicationGroup, 'ended'>; now: Date; onAll: () => void
+  /** Q127 (V3): only this kind's; none: every kind. */
+  kind: PublicationKind | null }) {
   const { t } = useTranslation(SPONSOR)
   const rows = useQuery({
-    queryKey: [...PUBLICATIONS_QUERY, 'group', group],
-    queryFn: () => searchPublications({ statuses: PUBLICATION_GROUPS[group], offset: 0, limit: GROUP_SIZE,
+    queryKey: [...PUBLICATIONS_QUERY, 'group', group, kind],
+    queryFn: () => searchPublications({ statuses: PUBLICATION_GROUPS[group], kind: kind ?? undefined, offset: 0, limit: GROUP_SIZE,
       sorts: [group === 'live' ? { field: 'endAt', asc: true } : { field: 'editedAt', asc: false }] }),
   })
   const label = t(`rows.publications.${group}`)
@@ -119,15 +123,18 @@ export function PublicationListPage() {
   // ... and `?exposureLow=1` (F-M8): the running publications whose bought exposures are running low.
   const [exposureLow, setExposureLow] = useState(() => new URLSearchParams(locationSearch).get('exposureLow') === '1')
   const [pageIndex, setPageIndex] = useState(0)
+  // Q127 (V3): 「所有种类 / 知识问答 / 调查问卷 / 曝光视频」; the chips' counts and the groups follow it.
+  const [kind, setKind] = useState<PublicationKind | null>(null)
   const grouped = chip === 'all' && !q && !exposureLow && !exact
 
   const flat = useQuery({
-    queryKey: [...PUBLICATIONS_QUERY, 'list', q, chip, exact, exposureLow, pageIndex],
+    queryKey: [...PUBLICATIONS_QUERY, 'list', q, chip, exact, exposureLow, pageIndex, kind],
     queryFn: () => searchPublications({
       q,
       status: exact,
       statuses: chip === 'all' ? undefined : PUBLICATION_GROUPS[chip],
       exposureLow,
+      kind: kind ?? undefined,
       offset: pageIndex * PAGE_SIZE,
       limit: PAGE_SIZE,
       sorts: [{ field: 'editedAt', asc: false }],
@@ -139,8 +146,9 @@ export function PublicationListPage() {
   // and all of them whether there is anything at all.
   const counts = useQueries({
     queries: CHIPS.map((key) => ({
-      queryKey: [...PUBLICATIONS_QUERY, 'count', key],
-      queryFn: () => searchPublications({ statuses: key === 'all' ? undefined : PUBLICATION_GROUPS[key], offset: 0,
+      queryKey: [...PUBLICATIONS_QUERY, 'count', key, kind],
+      queryFn: () => searchPublications({ statuses: key === 'all' ? undefined : PUBLICATION_GROUPS[key],
+        kind: kind ?? undefined, offset: 0,
         limit: 1 }),
     })),
   })
@@ -153,7 +161,7 @@ export function PublicationListPage() {
 
   // S8e: no publication at all: the card's button starts one, so the head has no 新建发布 and there are no chips and
   // no search (as on the quizzes' page).
-  const none = allCount === 0 && search === '' && !exposureLow && !exact
+  const none = allCount === 0 && search === '' && !exposureLow && !exact && kind === null
   const choose = (next: Chip) => {
     setChip(next)
     setExact(null)
@@ -185,6 +193,37 @@ export function PublicationListPage() {
         } />
       {!none && <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterChips chips={chips} value={chip} onChange={choose} testId="publication-filter" />
+        {/* Q127 (V3): the kinds, at the right of the chips' line; the search keeps its place after them. */}
+        <div className="bg-muted flex rounded-full p-1" role="radiogroup" aria-label={t('videoPub.list.kinds')}
+          data-testid="publication-kind-filter">
+          {([null, ...PUBLICATION_KINDS] as const).map((key) => {
+            const on = key === kind
+            return (
+              <button key={key ?? 'all'} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1}
+                data-testid={`publication-kind-filter-${key ?? 'all'}`}
+                className={cn('focus-visible:ring-ring h-8 rounded-full px-3.5 text-sm font-bold whitespace-nowrap outline-none '
+                  + 'focus-visible:ring-2', on && 'bg-background shadow-xs')}
+                onKeyDown={(event) => {
+                  const all = [null, ...PUBLICATION_KINDS]
+                  const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+                    : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+                  if (step === 0) return
+                  event.preventDefault()
+                  const next = all[(all.indexOf(kind) + step + all.length) % all.length]
+                  setKind(next)
+                  setPageIndex(0)
+                  requestAnimationFrame(() => document
+                    .querySelector<HTMLElement>(`[data-testid="publication-kind-filter-${next ?? 'all'}"]`)?.focus())
+                }}
+                onClick={() => {
+                  setKind(key)
+                  setPageIndex(0)
+                }}>
+                {key === null ? t('videoPub.list.all') : t(`videoPub.kind.names.${key}`)}
+              </button>
+            )
+          })}
+        </div>
         <form role="search" className="flex w-full flex-col gap-2 sm:max-w-xs" onSubmit={(event) => event.preventDefault()}>
           <Label htmlFor={`${id}-search`} className="sr-only">{t('publishing.list.search')}</Label>
           <Input id={`${id}-search`} type="search" value={search} maxLength={PUBLISHING_LIMITS.name} autoComplete="off"
@@ -209,15 +248,19 @@ export function PublicationListPage() {
       )}
       <div className="flex flex-col gap-4" aria-busy={busy} data-testid="publication-results">
         {showGroups ? (
-          allCount === 0
+          allCount === 0 && kind !== null
+            ? <EmptyState testId="publications-no-match" title={t('publishing.list.noMatch')}
+              action={{ label: t('publishing.list.clearFilters'), testId: 'publications-clear-filters', quiet: true,
+                onClick: () => setKind(null) }} />
+            : allCount === 0
             ? <EmptyState testId="publications-empty" title={t('publishing.list.emptyTitle')}
               description={t('publishing.list.emptyText')} action={{ label: t('publishing.list.new'),
                 onClick: () => navigate(publicationPath(NEW_PUBLICATION)), testId: 'publications-empty-new' }} />
             : (
               <div className="flex flex-col gap-6" data-testid="publication-groups">
-                <Group group="live" now={now} onAll={() => choose('live')} />
-                <Group group="scheduled" now={now} onAll={() => choose('scheduled')} />
-                <Group group="draft" now={now} onAll={() => choose('draft')} />
+                <Group group="live" now={now} kind={kind} onAll={() => choose('live')} />
+                <Group group="scheduled" now={now} kind={kind} onAll={() => choose('scheduled')} />
+                <Group group="draft" now={now} kind={kind} onAll={() => choose('draft')} />
                 {endedCount > 0 && (
                   <Button variant="outline" className="h-11 self-start px-5" data-testid="publication-show-ended"
                     onClick={() => choose('ended')}>
@@ -235,6 +278,7 @@ export function PublicationListPage() {
                 onClick: () => {
                   setSearch('')
                   setExposureLow(false)
+                  setKind(null)
                   choose('all')
                 } }} />
               : (

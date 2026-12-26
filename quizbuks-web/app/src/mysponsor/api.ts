@@ -53,7 +53,12 @@ export interface OnPublication {
   spent: number
   budgetCap: number | null
   startAt: string
-  endAt: string
+  /** None for an exposure video with no end date (it ends when all the Takers booked have watched). */
+  endAt: string | null
+  /** Q127 (V6): an exposure video counts the Takers who watched against those booked. */
+  video: boolean
+  viewsPlanned: number
+  views: number
 }
 
 export interface TrendDay {
@@ -109,7 +114,7 @@ export async function readOnPublications(): Promise<OnPublication[]> {
     starts: num(row.starts), completions: num(row.completions), passes: num(row.passes),
     answering: num(row.answering), spent: num(row.spent),
     budgetCap: row.budgetCap == null ? null : num(row.budgetCap), startAt: String(row.startAt),
-    endAt: String(row.endAt),
+    endAt: str(row.endAt), video: row.kind === 'VIDEO', viewsPlanned: num(row.viewsPlanned), views: num(row.views),
   }))
 }
 
@@ -122,6 +127,12 @@ export async function readWeek(publicationId: string, now: Date): Promise<TrendD
   })
   return page.items.map((row) => ({ day: String(row.day), completions: num(row.completions),
     passes: num(row.passes), spent: num(row.spent) }))
+}
+
+/** Q127 (V6): an exposure video's last seven days: the day and the Takers who watched, the newest first. */
+export async function readVideoWeek(publicationId: string): Promise<{ day: string; views: number }[]> {
+  const page = await runQuery<Row>(MY_SPONSOR_TEMPLATE.videoDaily, { params: { publicationId }, limit: 7 })
+  return page.items.map((row) => ({ day: String(row.day).slice(0, 10), views: num(row.views) }))
 }
 
 export const pausePublication = (publicationId: string) =>

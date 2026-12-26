@@ -18,6 +18,7 @@ import {
   pausePublication,
   readFigures,
   readOnPublications,
+  readVideoWeek,
   readWeek,
   resumePublication,
   useMySponsor,
@@ -183,7 +184,7 @@ function FiguresView({ query }: { query: ReturnType<typeof useQuery<Figures>> })
 }
 
 function PublicationRow({ p }: { p: OnPublication }) {
-  const { t } = useTranslation(APP)
+  const { t, i18n } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const { t: tView } = useTranslation(QBVIEW)
   const queryClient = useQueryClient()
@@ -208,8 +209,18 @@ function PublicationRow({ p }: { p: OnPublication }) {
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-4">
             <Badge variant={p.status === 'LIVE' ? 'success' : p.status === 'FUNDS_SHORT' ? 'warning' : 'secondary'}
               data-testid="my-sponsor-publication-status">{t(`mySponsor.statuses.${p.status}`)}</Badge>
-            <span className="text-muted-foreground">{t('mySponsor.until', { time: formatWhen(p.endAt) })}</span>
+            <span className="text-muted-foreground" data-testid="my-sponsor-until">
+              {p.endAt ? t('mySponsor.until', { time: formatWhen(p.endAt) }) : t('mySponsor.video.untilFull')}</span>
           </p>
+          {/* Q127 (V6): an exposure video says who watched and how many are left, in the counts' place. */}
+          {p.video ? (
+            <p className="text-muted-foreground flex flex-wrap gap-x-2 text-[13px] leading-4" data-testid="my-sponsor-counts"
+              data-kind="VIDEO">
+              <span>{t('mySponsor.video.watched', { n: p.views.toLocaleString(i18n.language) })}</span>
+              <span>{t('mySponsor.video.left', { n: Math.max(0, p.viewsPlanned - Math.min(p.views, p.viewsPlanned))
+                .toLocaleString(i18n.language) })}</span>
+            </p>
+          ) : (
           <p className="text-muted-foreground flex flex-wrap gap-x-2 text-[13px] leading-4" data-testid="my-sponsor-counts">
             <span>{t('mySponsor.completed', { count: p.completions })}</span>
             <span>{tView('passed', { count: p.passes })}</span>
@@ -218,11 +229,13 @@ function PublicationRow({ p }: { p: OnPublication }) {
               ? t('mySponsor.spentOf', { amount: formatKudos(p.spent), cap: formatKudos(p.budgetCap) })
               : t('mySponsor.spent', { amount: formatKudos(p.spent) })}</span>
           </p>
+          )}
         </div>
         {!byAdmin && (
           <ConfirmDialog
             title={t(paused ? 'mySponsor.resumeTitle' : 'mySponsor.pauseTitle', { name: p.name })}
-            description={t(paused ? 'mySponsor.resumeText' : 'mySponsor.pauseText')}
+            description={t(p.video ? (paused ? 'mySponsor.video.resumeText' : 'mySponsor.video.pauseText')
+              : paused ? 'mySponsor.resumeText' : 'mySponsor.pauseText')}
             confirmLabel={t(paused ? 'mySponsor.resume' : 'mySponsor.pause')}
             cancelLabel={t('mySponsor.cancel')}
             onConfirm={() => change.mutateAsync()}
@@ -245,7 +258,7 @@ function PublicationRow({ p }: { p: OnPublication }) {
           <AlertDescription>{problemText(change.error)}</AlertDescription>
         </Alert>
       )}
-      <Week publicationId={p.publicationId} />
+      {p.video ? <VideoWeek publicationId={p.publicationId} /> : <Week publicationId={p.publicationId} />}
     </li>
   )
 }
@@ -284,6 +297,44 @@ function Week({ publicationId }: { publicationId: string }) {
                   <td className="text-right">{d.completions}</td>
                   <td className="text-right">{d.passes}</td>
                   <td className="text-right">{formatKudos(d.spent)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
+    </details>
+  )
+}
+
+/** Q127 (V6): an exposure video's last seven days, read when opened: the day and the Takers who watched, two columns. */
+function VideoWeek({ publicationId }: { publicationId: string }) {
+  const { t, i18n } = useTranslation(APP)
+  const [open, setOpen] = useState(false)
+  const week = useQuery({ queryKey: [...MY_SPONSOR_QUERY, 'video-week', publicationId], enabled: open,
+    queryFn: () => readVideoWeek(publicationId) })
+  return (
+    <details className="group text-sm" data-testid="my-sponsor-week" data-kind="VIDEO"
+      onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="text-primary flex cursor-pointer list-none items-center gap-1 text-[13px] leading-4 [&::-webkit-details-marker]:hidden">
+        <ChartNoAxesColumn aria-hidden className="size-3.5" />
+        {t('mySponsor.week')}
+      </summary>
+      {open && (week.isPending ? <PageState kind="loading" /> : week.isError
+        ? <PageState kind="error" description={problemText(week.error)} />
+        : (
+          <table className="mt-2 w-full text-[13px] leading-4 tabular-nums" data-testid="my-sponsor-week-table">
+            <caption className="sr-only">{t('mySponsor.video.weekCaption')}</caption>
+            <thead className="text-muted-foreground">
+              <tr>
+                <th scope="col" className="text-left font-normal">{t('mySponsor.day')}</th>
+                <th scope="col" className="text-right font-normal">{t('mySponsor.video.column')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {week.data.map((d) => (
+                <tr key={d.day}>
+                  <th scope="row" className="text-left font-normal">{d.day.slice(5)}</th>
+                  <td className="text-right">{d.views.toLocaleString(i18n.language)}</td>
                 </tr>
               ))}
             </tbody>

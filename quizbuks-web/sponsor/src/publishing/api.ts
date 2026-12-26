@@ -170,7 +170,29 @@ export interface Publication {
   /** F-S2b1: the knowledge map and node it is bound to; null: none (F-C4 carries them in a sponsor package). */
   treeId?: string | null
   treeNodeId?: string | null
+  /** Q127: what it publishes: a quiz or survey version (`QUIZ`, also when the column is empty) or one video. */
+  form?: PublicationForm_
+  /** Q127 (a video publication): the video copied from the library, its length and shape, and the asset it came from. */
+  video?: string | null
+  videoDurationSec?: number | null
+  videoVertical?: boolean | null
+  videoAssetId?: string | null
+  /** Q127: the one line under the title, in the base language and (`leads`) in the others. */
+  lead?: string | null
+  leads?: Partial<Record<ContentLanguage, string>>
+  /** Q127: the Takers it is booked for. */
+  viewsPlanned?: number | null
+  /** Q127 (G): the quiz draft 「给这条视频加上题目」 made. */
+  questionsQuizId?: string | null
 }
+
+/** Q127: `QbPublication.form`. */
+export type PublicationForm_ = 'QUIZ' | 'VIDEO'
+/** Q127 (contract §2): the three kinds every list tells apart. */
+export type PublicationKind = 'QUIZ' | 'SURVEY' | 'VIDEO'
+export const PUBLICATION_KINDS: readonly PublicationKind[] = ['QUIZ', 'SURVEY', 'VIDEO']
+export const kindOfPublication = (value: unknown): PublicationKind =>
+  PUBLICATION_KINDS.find((kind) => kind === value) ?? 'QUIZ'
 
 /** F-S9: a publication's changes of its version's topics (backend `TopicRules.Changes`). */
 export interface TopicChanges {
@@ -258,6 +280,15 @@ export interface PublicationRow {
   rejectReason: string | null
   rejectCode: string | null
   editedAt: string
+  /** Q127 (contract §2): a quiz, a survey or one video; a draft with no version yet is a quiz. */
+  kind?: PublicationKind
+  /** Q127 (a video publication): the Takers booked and those who watched it, and its video. */
+  viewsPlanned?: number | null
+  views?: number
+  video?: string | null
+  videoDurationSec?: number | null
+  videoVertical?: boolean | null
+  submittedAt?: string | null
 }
 
 /** `PublicationProcesses.TierInput`: an existing tier by `tierId`, a new one without. */
@@ -534,6 +565,31 @@ export function toPublication(row: Row): Publication {
     sharedVideoId: str(row.sharedVideoId),
     treeId: str(row.treeId),
     treeNodeId: str(row.treeNodeId),
+    form: row.form === 'VIDEO' ? 'VIDEO' : 'QUIZ',
+    video: str(row.video),
+    videoDurationSec: numOrNull(row.videoDurationSec),
+    videoVertical: row.videoVertical == null ? null : bool(row.videoVertical),
+    videoAssetId: str(row.videoAssetId),
+    lead: str(row.lead),
+    leads: leadsOf(row.translations),
+    viewsPlanned: numOrNull(row.viewsPlanned),
+    questionsQuizId: str(row.questionsQuizId),
+  }
+}
+
+/** Q127: a video publication's one-line descriptions in the languages besides its base (`translations.<lang>.lead`). */
+function leadsOf(value: unknown): Partial<Record<ContentLanguage, string>> {
+  if (value == null || value === '') return {}
+  try {
+    const parsed = (typeof value === 'string' ? JSON.parse(value) : value) as Record<string, { lead?: { text?: string } }>
+    const out: Partial<Record<ContentLanguage, string>> = {}
+    for (const language of CONTENT_LANGUAGES) {
+      const text = parsed?.[language]?.lead?.text
+      if (text) out[language] = text
+    }
+    return out
+  } catch {
+    return {}
   }
 }
 
@@ -606,6 +662,8 @@ export interface PublicationSearch {
   limit: number
   /** Q119p: only this publication. */
   publicationId?: string
+  /** Q127 (V3): only this kind. */
+  kind?: PublicationKind | null
 }
 
 /** A text in each language as a template gives it (JSON as text, or the object); null when none. */
@@ -624,12 +682,13 @@ function tiersOf(value: unknown): I18nText[] | null {
 
 /** The sponsor's publications, one page, counted. */
 export async function searchPublications({ q, status, statuses, exposureLow, sorts, offset, limit,
-  publicationId }: PublicationSearch) {
+  publicationId, kind }: PublicationSearch) {
   const text = q?.trim()
   const filters: Filter[] = status ? [{ field: 'status', op: 'eq', value: status }] : []
   // Q119p: one publication's row (the draft page's 「（23 人在等）」).
   if (publicationId) filters.push({ field: 'publicationId', op: 'eq', value: publicationId })
   if (statuses) filters.push({ field: 'status', op: 'in', values: [...statuses] })
+  if (kind) filters.push({ field: 'kind', op: 'eq', value: kind })
   const page = await runQuery<Row>(PUBLISHING_TEMPLATE.publications, {
     params: { ...(text ? { q: text } : {}), ...(exposureLow ? { exposureLow: true } : {}) },
     filters,
@@ -676,6 +735,13 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       rejectReason: str(row.rejectReason),
       rejectCode: str(row.rejectCode),
       editedAt: String(row.editedAt ?? ''),
+      kind: kindOfPublication(row.kind),
+      viewsPlanned: numOrNull(row.viewsPlanned),
+      views: num(row.views),
+      video: str(row.video),
+      videoDurationSec: numOrNull(row.videoDurationSec),
+      videoVertical: row.videoVertical == null ? null : bool(row.videoVertical),
+      submittedAt: str(row.submittedAt),
     })),
   }
 }

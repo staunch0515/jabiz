@@ -50,7 +50,7 @@ const en = {
       achievement: 'Achievement',
       hints: {
         quiz: 'Write a set of questions',
-        publication: 'Pick a quiz, set the dates and the rewards',
+        publication: 'A quiz, a survey or an exposure video: set the dates and who sees it',
         notice: 'To Takers who answered or may take the challenge',
         skill: 'Another map of skills for Takers to light',
         achievement: 'Recognition Takers earn on the way',
@@ -130,7 +130,7 @@ const zh: typeof en = {
       achievement: '成就',
       hints: {
         quiz: '写一套题',
-        publication: '选一个知识问答，定时间和奖励',
+        publication: '知识问答、调查问卷或曝光视频，定时间和谁能看',
         notice: '发给答过或能挑战的学者',
         skill: '再建一张技能图，给学者画成长路线',
         achievement: '学者一路上得到的表彰',
@@ -210,7 +210,7 @@ const ja: typeof en = {
       achievement: '実績',
       hints: {
         quiz: '問題をひとそろい書く',
-        publication: 'クイズを選び、期間と報酬を決める',
+        publication: 'クイズ・アンケート・露出動画を選び、期間と見られる人を決める',
         notice: '答えた学者、挑戦できる学者に送る',
         skill: 'もう一枚スキルマップを作り、学者の成長の道を描く',
         achievement: '学者が道の途中で受け取る表彰',
