@@ -3,7 +3,7 @@ import { expect, PASSWORD, prepareQuizbuks, run, signIn, takerWithPassword, test
 import { boardShot } from './boards'
 
 /*
- * Taker canvas v290, board ⑦e (HeaderRules): one top bar on 首页, 已答, 奖品, 通知, 学分, 技能, 成就, 设置 and 主页
+ * Taker canvas v290, board ⑦e (HeaderRules): one top bar on 首页, 记录 (已答 until Q127), 奖品, 通知, 学分, 技能, 成就, 设置 and 主页
  * (the result pages' is result-boards.spec.ts's): 54 px with its line, the avatar at the left, the page's name in the
  * middle (18 px bold, one line; the home alone has the mark and the product's name), the board's buttons at the
  * right. Where the scan button floats, the page's last row scrolls clear of it. Screenshots at 390 px in Chinese for
@@ -18,7 +18,7 @@ test.use({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
 /** The bar of the page: its height, the name in the middle, and nothing moved once the page has its data. */
 async function bar(page: Page, name: string) {
   // ⑦e2 (v292): the avatar only on the four bottom pages; ← in its slot on the pages of the menu.
-  const back = !['已答', '通知'].includes(name)
+  const back = !['记录', '通知'].includes(name)
   const head = page.locator('[data-slot="x-head"]').first()
   await expect(head).toBeVisible()
   const title = head.getByTestId('head-title')
@@ -79,8 +79,8 @@ test('⑦e the one top bar at 390 px, the drawer\'s tag, the notifications\' ·�
   await boardShot(page, '① Feed (⑦e home bar)', 'Feed-390.png')
 
   await page.goto('/taker/history')
-  const answered = await bar(page, '已答')
-  await expect(answered.getByTestId('history-search-open')).toHaveAccessibleName('搜索已答')
+  const answered = await bar(page, '记录')
+  await expect(answered.getByTestId('history-search-open')).toHaveAccessibleName('搜索记录')
   await expect(answered.getByTestId('history-tools').locator('a, button')).toHaveCount(1)
   await clearOfFab(page)
   await boardShot(page, '⑥ Answered', 'AnsweredB-390.png')
