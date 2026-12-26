@@ -1822,22 +1822,29 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
 
   it('shows what its submission set aside and what became of it, on the fees tab (F-M5)', async () => {
     server({ publication: LIVE, prepayments: [
-      { prepaymentId: 'pp1', purpose: 'AUDIENCE', mode: 'PREPAID', amount: 1000, remaining: 400, status: 'OPEN',
+      { prepaymentId: 'pp1', purpose: 'AUDIENCE', mode: 'PREPAID', amount: 1000, remaining: 400, charged: 600, status: 'OPEN',
         frozenAt: '2026-10-14T01:00:00Z', chargedAt: '2026-10-15T01:00:00Z', releasedAt: null, releaseReason: null },
-      { prepaymentId: 'pp2', purpose: 'DISTRIBUTION', mode: 'PREPAID', amount: 500, remaining: 500, status: 'RELEASED',
+      { prepaymentId: 'pp2', purpose: 'DISTRIBUTION', mode: 'PREPAID', amount: 500, remaining: 0, charged: 0, status: 'RELEASED',
         frozenAt: '2026-10-10T01:00:00Z', chargedAt: null, releasedAt: '2026-10-12T01:00:00Z',
-        releaseReason: 'WITHDRAWN' }] })
+        releaseReason: 'WITHDRAWN' },
+      // Q127: charged in part, the rest given back at its end. Nothing is left in it, and what it paid is what the
+      // server says, not all of it.
+      { prepaymentId: 'pp3', purpose: 'AUDIENCE', mode: 'PREPAID', amount: 770, remaining: 0, charged: 550,
+        status: 'RELEASED', frozenAt: '2026-10-01T01:00:00Z', chargedAt: '2026-10-03T02:00:00Z',
+        releasedAt: '2026-10-08T01:00:00Z', releaseReason: 'ENDED' }] })
     window.history.replaceState(null, '', '/publications/p1/fees')
     render(<App />)
     const section = await screen.findByTestId('publication-prepayments')
     const rows = within(section).getAllByTestId('publication-prepayment')
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(3)
     expect(rows[0]).toHaveTextContent('Audience rules')
     expect(rows[0]).toHaveTextContent('Set aside 1,000 Kudos, left 400 Kudos')
     expect(within(rows[0]).getByTestId('publication-prepayment-charged')).toHaveTextContent('Charged 600 Kudos')
     expect(within(rows[0]).getByTestId('publication-prepayment-state')).toHaveTextContent('Held')
     expect(rows[1]).toHaveAttribute('data-status', 'RELEASED')
     expect(within(rows[1]).getByTestId('publication-prepayment-state')).toHaveTextContent('Given back (you withdrew it)')
+    expect(within(rows[1]).queryByTestId('publication-prepayment-charged')).toBeNull()
+    expect(within(rows[2]).getByTestId('publication-prepayment-charged')).toHaveTextContent('Charged 550 Kudos')
     expect(section).toHaveTextContent('A prepayment is not a fee')
     await expectAccessible()
   })

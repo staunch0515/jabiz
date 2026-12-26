@@ -11,6 +11,7 @@ datasets:
   QbWallet: urn:jabiz:dataset:default:QbWallet
   QbPublicationCard: urn:jabiz:dataset:sponsor:QbPublicationCard
   QbExposure: urn:jabiz:dataset:default:QbExposure
+  QbVideoView: urn:jabiz:dataset:default:QbVideoView
   SysParam: urn:jabiz:dataset:now:SysParam
   QbTree: urn:jabiz:dataset:default:QbTree
   QbTreeVersion: urn:jabiz:dataset:default:QbTreeVersion
@@ -207,7 +208,11 @@ WHERE (CAST(:q AS text) IS NULL OR strpos(lower(p.{{QbPublication.name}}), lower
        OR strpos(lower(coalesce(CAST(v.{{QbQuizVersion.title}} AS text), '')), lower(CAST(:q AS text))) > 0)
   AND (CAST(:exposureLow AS boolean) IS NOT TRUE OR EXISTS (
     SELECT 1 FROM {{QbPublicationCard}} c
-      CROSS JOIN LATERAL (SELECT count(*) AS n FROM {{QbExposure}} e
+      -- Q127: of a video publication, the takers who watched it.
+      CROSS JOIN LATERAL (SELECT count(*) + (SELECT count(*) FROM {{QbVideoView}} w
+                                             WHERE w.{{QbVideoView.publicationId}}
+                                                   = CAST(c.{{QbPublicationCard.publicationId}} AS text)) AS n
+                          FROM {{QbExposure}} e
                           WHERE e.{{QbExposure.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
                             AND e.{{QbExposure.countedAt}} IS NOT NULL) x
       CROSS JOIN LATERAL (SELECT least(CAST(r.{{SysParam.value}} AS numeric), 0.5) AS ratio FROM {{SysParam}} r

@@ -132,6 +132,16 @@ public final class QbFirstLaunchProcesses {
         com.jabiz.quizbuks.setup.QbParams.BECOME_SPONSOR_PUBLICATION);
     /** The official Sponsor, whose achievements the platform map's conditions name. */
     static final String OFFICIAL_OWNER = com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER;
+    /**
+     * Q127: the Sponsors whose Exposure videos pay no exposure fee; the first launch names one, the official Sponsor
+     * (a user id, as {@link #OFFICIAL_OWNER}).
+     */
+    static final String VIDEO_FREE = com.jabiz.quizbuks.setup.QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS;
+
+    /** A parameter the first launch sets to a user's id (no map to check). */
+    static boolean userParam(String key) {
+        return OFFICIAL_OWNER.equals(key) || VIDEO_FREE.equals(key);
+    }
 
     public record ApproveInput() {}
 
@@ -323,7 +333,7 @@ public final class QbFirstLaunchProcesses {
                 .outputMapper(ctx -> ctx.get(PUBLISHED, ControlChanges.ChangeOutput.class))
                 .compute("Only a gate naming a node, or the official Sponsor", (metadata, ctx) -> {
                     GateInput input = ctx.get(INPUT, GateInput.class);
-                    boolean owner = OFFICIAL_OWNER.equals(input.key()) && uuid(input.value());
+                    boolean owner = userParam(input.key()) && uuid(input.value());
                     if (!owner && (!GATES.contains(input.key()) || (sponsorGate(input) ? publicationOf(input) == null
                         : com.jabiz.quizbuks.tree.TreeGates.parse(input.value()).isEmpty()))) {
                         ctx.reject(new com.jabiz.entity.Violation("value", PARAM_REFUSED, "The first launch does not "
@@ -353,7 +363,7 @@ public final class QbFirstLaunchProcesses {
                 // The publication below is the platform's first-launch power, which checks that this run proposed the
                 // change in its content phase (D82); the map is one the system made.
                 .compute("A platform map Takers light, made by the system", (metadata, ctx) -> {
-                    if (OFFICIAL_OWNER.equals(ctx.get(INPUT, GateInput.class).key())) {
+                    if (userParam(ctx.get(INPUT, GateInput.class).key())) {
                         return;
                     }
                     if (sponsorGate(ctx.get(INPUT, GateInput.class))) {
@@ -380,6 +390,8 @@ public final class QbFirstLaunchProcesses {
                     values.put(com.jabiz.runtime.param.ParamEntities.KEY, input.key());
                     values.put(com.jabiz.runtime.param.ParamEntities.KIND, OFFICIAL_OWNER.equals(input.key())
                         ? com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER_KIND
+                        : VIDEO_FREE.equals(input.key())
+                        ? com.jabiz.quizbuks.setup.QbParams.EXPOSURE_VIDEO_FREE_PUBLISHERS_KIND
                         : com.jabiz.quizbuks.setup.QbParams.TREE_GATE_KIND);
                     values.put(com.jabiz.runtime.param.ParamEntities.VALUE, input.value());
                     return new ControlChanges.ProposeInput(com.jabiz.runtime.param.ParamEntities.ENTITY, null, false,

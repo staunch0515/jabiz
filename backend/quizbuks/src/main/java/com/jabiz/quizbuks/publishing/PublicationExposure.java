@@ -96,16 +96,26 @@ public final class PublicationExposure {
             PublicationEditing.unchanged(ctx, publication);
             return;
         }
+        // Q127: a video publication buys its planned viewers: the two are one number, on the publication and its
+        // card (the minute's job ends it at the card's plan; the settlement charges up to the card's purchase).
+        boolean video = PublicationForm.video(publication) && wanted != null;
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("exposurePurchased", wanted);
+        if (video) {
+            values.put("viewsPlanned", wanted);
+        }
         if (input.unit() != null) {
             values.put("exposureUnit", input.unit());
         }
         PublicationEditing.write(ctx, publication, values);
         EntityInstance card = PublicationEditing.first(ctx, PublicationEditing.CARD);
-        if (card != null && !PublicationEditing.same(card.get("exposurePurchased"), wanted)) {
+        if (card != null && (!PublicationEditing.same(card.get("exposurePurchased"), wanted)
+            || video && !PublicationEditing.same(card.get("viewsPlanned"), wanted))) {
             Map<String, Object> cardValues = new LinkedHashMap<>();
             cardValues.put("exposurePurchased", wanted);
+            if (video) {
+                cardValues.put("viewsPlanned", wanted);
+            }
             ctx.changes().update(QbPublications.CARD, card.id(), card.version(), cardValues);
         }
     }

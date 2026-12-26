@@ -1,13 +1,14 @@
 /*---
 id: qb.system.recon-exposure
 description: Whether the exposure fee agrees with the ledger and its settlements, by sponsor (F-M8) - the deposits (2180, purpose EXPOSURE) with what the open prepayments hold, settlements beyond what was bought, months and final rows not settled, prices outside the range, a price without a purchase or a purchase without its price, and (a note) running publications of another's video that bought nothing (the daily reconciliation; differences, one for attention and one note)
-entities: [LedgerEntry, LedgerAccount, QbPrepayment, QbPublication, QbPublicationCard, QbExposureSettlement, QbExposurePrice, QbExposure, SysParam]
+entities: [LedgerEntry, LedgerAccount, QbPrepayment, QbPublication, QbPublicationCard, QbExposureSettlement, QbExposurePrice, QbExposure, SysParam, QbVideoView]
 datasets:
   QbPrepayment: urn:jabiz:dataset:default:QbPrepayment
   QbPublication: urn:jabiz:dataset:default:QbPublication
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
   QbExposureSettlement: urn:jabiz:dataset:default:QbExposureSettlement
   QbExposure: urn:jabiz:dataset:default:QbExposure
+  QbVideoView: urn:jabiz:dataset:default:QbVideoView
   QbExposurePrice: urn:jabiz:dataset:default:QbExposurePrice
   SysParam: urn:jabiz:dataset:now:SysParam
 params:
@@ -170,7 +171,12 @@ SELECT CAST('EXPOSURE_SETTLED_SHORT' AS varchar(30)), CAST(fin.{{QbExposureSettl
        CAST(fin.{{QbExposureSettlement.toCount}} AS numeric)
 FROM {{QbExposureSettlement}} fin
 JOIN {{QbPublication}} xp ON CAST(xp.{{QbPublication.publicationId}} AS text) = fin.{{QbExposureSettlement.publicationId}}
-CROSS JOIN LATERAL (SELECT count(*) AS r_counted FROM {{QbExposure}} e
+CROSS JOIN LATERAL (SELECT count(*)
+                           -- Q127: or, of a video publication, the takers who watched it by then.
+                           + (SELECT count(*) FROM {{QbVideoView}} v
+                              WHERE v.{{QbVideoView.publicationId}} = fin.{{QbExposureSettlement.publicationId}}
+                                AND v.{{QbVideoView.viewedAt}} < fin.{{QbExposureSettlement.settledAt}}) AS r_counted
+                    FROM {{QbExposure}} e
                     WHERE e.{{QbExposure.publicationId}} = fin.{{QbExposureSettlement.publicationId}}
                       AND e.{{QbExposure.countedAt}} IS NOT NULL
                       AND e.{{QbExposure.countedAt}} < fin.{{QbExposureSettlement.settledAt}}) sc
