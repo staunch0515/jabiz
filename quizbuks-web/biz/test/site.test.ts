@@ -40,7 +40,10 @@ describe('the first visit', () => {
     expect(languageOfRegion({ country: 'CN', known: true, mainlandChina: true })).toBe('zh')
     expect(languageOfRegion({ country: 'JP', known: true, mainlandChina: false })).toBe('ja')
     expect(languageOfRegion({ country: 'US', known: true, mainlandChina: false })).toBe('en')
-    expect(languageOfRegion({ country: 'TW', known: true, mainlandChina: false })).toBe('en')
+    // The requester, 2026-12-26: Hong Kong, Macao and Taiwan read English first (only mainland China Chinese).
+    for (const country of ['HK', 'MO', 'TW']) expect(languageOfRegion({ country, known: true, mainlandChina: false })).toBe('en')
+    expect(languageOfRegion({ country: 'SG', known: true, mainlandChina: false })).toBe('en')
+    expect(languageOfRegion({ country: 'cn', known: true, mainlandChina: true })).toBe('zh')
     // An unknown country (or no answer) is English, as the platform's first guess (D99 item 1); the browser's
     // languages do not count.
     expect(languageOfRegion({ known: false, mainlandChina: false })).toBe('en')
