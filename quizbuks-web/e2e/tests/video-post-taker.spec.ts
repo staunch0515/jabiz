@@ -32,9 +32,10 @@ async function shot(page: Page, name: string) {
 }
 
 /** A live video publication of the sponsor's: the ten-second file, titled and described in the three languages. */
-async function videoPublication(request: APIRequestContext, sponsor: { token: string }, title: string) {
+async function videoPublication(request: APIRequestContext, sponsor: { token: string }, title: string,
+  url: string = VIDEO_FILE) {
   const asset = await run(request, sponsor.token, 'QB_ASSET_SAVE', { kind: 'VIDEO_LINK', name: `${title} clip`,
-    language: 'en', url: VIDEO_FILE, durationSec: WATCH_SEC })
+    language: 'en', url, durationSec: WATCH_SEC })
   const saved = await run(request, sponsor.token, 'QB_VIDEO_PUBLICATION_SAVE', { assetId: asset.assetId,
     titles: { en: title, zh: `${title} 中文`, ja: `${title} 日本語` },
     leads: { en: 'Two minutes in the roastery', zh: '烘焙间里的两分钟', ja: '焙煎室の二分間' }, viewsPlanned: 50 })
@@ -174,6 +175,19 @@ async function fits(page: Page, testId: string, what: string) {
   expect(problems, `${what}: outside the window`).toEqual([])
 }
 
+/** The video file's own frame is the thumbnail: shown, filling its place, never playing. */
+async function framed(place: import('@playwright/test').Locator, what: string) {
+  const frame = place.getByTestId('video-frame')
+  await expect(frame, what).toHaveCSS('opacity', '1')
+  const state = await frame.evaluate((video: HTMLVideoElement) => {
+    const box = video.getBoundingClientRect()
+    const parent = video.parentElement!.parentElement!.getBoundingClientRect()
+    return { paused: video.paused, muted: video.muted, controls: video.controls, frame: video.readyState >= 2,
+      fills: Math.abs(box.width - parent.width) <= 2 && Math.abs(box.height - parent.height) <= 2 }
+  })
+  expect(state, what).toEqual({ paused: true, muted: true, controls: false, frame: true, fills: true })
+}
+
 /** The record's tabs: all in the window, on one line, none cut. Returns their boxes (the same in every language's row). */
 async function tabs(page: Page, language: string) {
   const boxes = await page.locator('[data-slot="page-tabs"] [data-slot="page-tab"]').evaluateAll((elements) => elements
@@ -204,13 +218,15 @@ test('the video publication\'s pages in the three languages: nothing cut, the re
   const watched = await videoPublication(request, sponsor, `${base} one`)
   const fresh = await videoPublication(request, sponsor, `${base} two`)
   const over = await videoPublication(request, sponsor, `${base} three`)
+  // A YouTube link: its thumbnail is YouTube's picture of the video, as before.
+  const youtube = await videoPublication(request, sponsor, `${base} tube`, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
   const me = await taker(request, 'Sora')
-  for (const id of [watched, fresh, over]) {
+  for (const id of [watched, fresh, over, youtube]) {
     await expect.poll(async () => (await pageOf(request, me.token, id))?.canView,
       { message: 'the video publication goes live', timeout: 30_000 }).toBe(true)
   }
   // Two are watched (the report the video mode sends); one of them then ends.
-  for (const id of [watched, over]) {
+  for (const id of [watched, over, youtube]) {
     const told = await run(request, me.token, 'QB_VIDEO_VIEW_REPORT', { publicationId: id, surface: 'MODE',
       seconds: WATCH_SEC, timer: 'PLAYER' })
     expect(told.outcome).toBe('COUNTED')
@@ -255,7 +271,15 @@ test('the video publication\'s pages in the three languages: nothing cut, the re
     // ⑥v: the record: the two watched, and its four tabs.
     await page.goto('/taker/history')
     const rows = page.getByTestId('history-row').filter({ hasText: base })
-    await expect(rows).toHaveCount(2)
+    await expect(rows).toHaveCount(3)
+    // A file's thumbnail is a frame of its own; a YouTube link's is YouTube's picture.
+    const covers = rows.getByTestId('history-cover')
+    const before = await covers.first().boundingBox()
+    await framed(rows.filter({ hasText: `${base} one` }).getByTestId('history-cover'), `${language}: the record's frame`)
+    expect(await covers.first().boundingBox(), `${language}: the thumbnail's place does not move`).toEqual(before)
+    await expect(rows.filter({ hasText: `${base} tube` }).getByTestId('video-poster'))
+      .toHaveAttribute('src', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
+    await expect(rows.filter({ hasText: `${base} tube` }).getByTestId('video-frame')).toHaveCount(0)
     for (const id of ['history-name', 'history-meta', 'history-state']) await fits(page, id, `${language}: ${id}`)
     tabRows.push(await tabs(page, language))
     await shot(page, `${language}-6v-record`)
@@ -266,8 +290,12 @@ test('the video publication\'s pages in the three languages: nothing cut, the re
     await expect(site.getByTestId('site-publication').filter({ hasText: base }).first()).toBeVisible()
     await shot(page, `${language}-21b2-publications`)
     await site.getByTestId('site-filter-video').click()
-    await expect(site.getByTestId('site-publication').filter({ hasText: base })).toHaveCount(3)
-    await expect(site.getByTestId('site-publication-video')).toHaveCount(3)
+    await expect(site.getByTestId('site-publication').filter({ hasText: base })).toHaveCount(4)
+    await expect(site.getByTestId('site-publication-video')).toHaveCount(4)
+    for (const name of ['two', 'three']) {
+      await framed(site.getByTestId('site-publication').filter({ hasText: `${base} ${name}` })
+        .getByTestId('site-publication-cover'), `${language}: the Sponsor page's frame (${name})`)
+    }
     // The one ended today is under this month, not under the month of its planned end (a year on).
     await expect(site.getByTestId('site-publication-month')).toHaveCount(1)
     await expect(site.getByTestId('site-publication').filter({ hasText: `${base} three` }))
@@ -308,6 +336,7 @@ test('the video publication\'s pages in the three languages: nothing cut, the re
     await expect(visitor.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
     await fits(visitor, 'share-lead', `${language}: the share page's line`)
     await fits(visitor, 'share-video', `${language}: the share page's button`)
+    await framed(share.getByTestId('share-video'), `${language}: the share page's frame`)
     await shot(visitor, `${language}-2v-share`)
     await visitors.close()
   }

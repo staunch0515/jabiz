@@ -173,7 +173,7 @@ function SharedVideo({ publication: p }: { publication: SharedPublication }) {
         avatar={p.sponsorAvatar ?? null} />}
       {player && (
         <button type="button" className={box} onClick={watch} aria-label={t('share.watchVideo')} data-testid="share-video">
-          <VideoPoster player={player} cover={null} whole={vertical} />
+          <VideoPoster player={player} cover={null} whole={vertical} frame />
           <span aria-hidden className="absolute top-1/2 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white">
             <Play className="size-6 fill-current" />
           </span>

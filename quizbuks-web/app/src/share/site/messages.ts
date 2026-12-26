@@ -9,7 +9,7 @@ const en = {
   site: {
     more: 'More',
     tabs: 'The page\'s sections',
-    tab: { record: 'Record', publications: 'Quizzes', contrib: 'Impact', system: 'System', shop: 'Shop', about: 'About' },
+    tab: { record: 'Record', publications: 'Posts', contrib: 'Impact', system: 'System', shop: 'Shop', about: 'About' },
     record: {
       label: 'Me and {{company}}',
       since: 'You first answered here on {{date}}',

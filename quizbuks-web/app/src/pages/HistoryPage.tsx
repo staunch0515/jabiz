@@ -218,7 +218,7 @@ function ViewedItem({ row, at }: { row: HistoryRow; at: string }) {
           data-testid="history-cover">
           {row.cover
             ? <LazyImage fileId={row.cover} variant="w320" alt="" className="absolute inset-0 size-full" />
-            : row.video ? <VideoPoster player={row.video} cover={null} />
+            : row.video ? <VideoPoster player={row.video} cover={null} frame />
             : <ThumbBlank avatar={row.sponsorAvatar} name={sponsor || row.name} className="size-14 text-[22px]" />}
           <span aria-hidden className="absolute bottom-1.5 left-1.5 flex size-6 items-center justify-center rounded-full bg-black/70 text-white"
             data-testid="history-play">

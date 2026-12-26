@@ -270,7 +270,7 @@ export function SiteRowList({ rows, at, sponsor }: { rows: readonly SiteRow[]; a
                   data-testid="site-publication-cover">
                   {row.cover
                     ? <LazyImage fileId={row.cover} variant="w320" alt="" publicFile className="absolute inset-0 size-full" />
-                    : row.video?.player ? <VideoPoster player={row.video.player} cover={null} />
+                    : row.video?.player ? <VideoPoster player={row.video.player} cover={null} frame />
                     : <ThumbBlank avatar={sponsor?.avatar} name={sponsor?.name || row.name} className="size-10 text-sm" publicFile />}
                   {/* ㉑b2: a video's thumbnail has ▶ at its left corner. */}
                   {row.video && (
