@@ -86,7 +86,7 @@ public final class PublicationNotices {
             return FUNDS_SHORT;
         }
         if (PublicationStatus.ENDED.equals(to) && List.of(PublicationStatus.EXPIRED, PublicationStatus.QUOTA,
-            PublicationStatus.BUDGET, PublicationStatus.TREE, PublicationStatus.EXPOSURE)
+            PublicationStatus.BUDGET, PublicationStatus.TREE, PublicationStatus.EXPOSURE, PublicationStatus.VIEWS)
             .contains(values.get("endReason"))) {
             return ENDED;
         }

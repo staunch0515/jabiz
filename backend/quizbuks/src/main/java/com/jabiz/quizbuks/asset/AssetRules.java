@@ -89,6 +89,7 @@ public final class AssetRules {
             case QbAssets.PUBLICATION_DIGITAL -> isText(kind, usage, DIGITAL_DESCRIPTION);
             case QbAssets.PUBLICATION_REFERRAL -> isText(kind, usage, REFERRAL_DESCRIPTION);
             case QbAssets.PUBLICATION_PRIZE -> AssetKind.PRIZE.name().equals(kind);
+            case QbAssets.PUBLICATION_VIDEO -> AssetKind.VIDEO_LINK.name().equals(kind);
             default -> false;
         };
     }

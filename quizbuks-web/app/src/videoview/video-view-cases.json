@@ -1,0 +1,509 @@
+{
+  "decide": [
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "watched long enough in the video mode",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "PAGE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "watched on the video's own page",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": false,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "a quiz is no video",
+      "expect": "NOT_VIDEO"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "s1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the publisher",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [
+        "s9",
+        "s1"
+      ],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the publisher's staff",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [
+        "s9"
+      ],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "another sponsor's staff",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": null,
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "nobody",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "counted before",
+      "expect": "ALREADY"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": false,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "counted before, though ended since",
+      "expect": "ALREADY"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "s1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the publisher before counted before",
+      "expect": "EXCLUDED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": false,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "not on",
+      "expect": "NOT_LIVE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": false,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "not among those who may see it",
+      "expect": "NOT_VISIBLE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": false,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": false,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "not on before not visible",
+      "expect": "NOT_LIVE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "HOME",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "the home page's preview",
+      "expect": "WRONG_SURFACE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": null,
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "no surface",
+      "expect": "WRONG_SURFACE"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 9,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "one second short",
+      "expect": "TOO_SHORT"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 6
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 6,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "a shorter video watched whole",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 6
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 5,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "a shorter video not watched whole",
+      "expect": "TOO_SHORT"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": null
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 9,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "a length unknown asks for the parameter",
+      "expect": "TOO_SHORT"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 0
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 0,
+      "name": "a length of zero asks for the parameter",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 5000,
+      "cap": 0,
+      "name": "no daily cap",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 2,
+      "cap": 3,
+      "name": "under the daily cap",
+      "expect": "COUNTED"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 3,
+      "cap": 3,
+      "name": "at the daily cap",
+      "expect": "DAILY_CAP"
+    },
+    {
+      "card": {
+        "publisherId": "s1",
+        "video": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewerId": "t1",
+      "staffOf": [],
+      "visible": true,
+      "surface": "MODE",
+      "reportedSec": 1,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 3,
+      "cap": 3,
+      "name": "too short before the daily cap",
+      "expect": "TOO_SHORT"
+    }
+  ],
+  "neededSec": [
+    {
+      "seconds": 10,
+      "durationSec": 95,
+      "expect": 10
+    },
+    {
+      "seconds": 10,
+      "durationSec": 6,
+      "expect": 6
+    },
+    {
+      "seconds": 10,
+      "durationSec": null,
+      "expect": 10
+    },
+    {
+      "seconds": 10,
+      "durationSec": 0,
+      "expect": 10
+    }
+  ],
+  "dailyCap": [
+    {
+      "parameter": null,
+      "expect": 0
+    },
+    {
+      "parameter": 0,
+      "expect": 0
+    },
+    {
+      "parameter": -3,
+      "expect": 0
+    },
+    {
+      "parameter": 40,
+      "expect": 40
+    },
+    {
+      "parameter": 99999,
+      "expect": 10000
+    }
+  ]
+}

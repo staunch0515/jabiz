@@ -193,6 +193,22 @@ public final class QbPublications {
         // per exposure frozen at the submission (none: nothing was bought; cleared with the draft).
         eb.field("exposureRequested", f -> f.physicalColumn("exposure_requested").asNumeric(9, 0));
         eb.field("exposureUnit", f -> f.physicalColumn("exposure_unit").processOnly().asNumeric(19, 4));
+        // Q127 (docs/quizbuks/plans/impl/Q127.md): what the publication is. None: a quiz or a survey, as every one
+        // before; VIDEO: one video and its title, no questions and no reward (VideoPublications). Written once.
+        eb.field("form", f -> f.physicalColumn("form").immutable(true).processOnly()
+            .asCode(PublicationForm.DICTIONARY, PublicationForm.QUIZ, PublicationForm.VIDEO));
+        // A video publication's video, copied from the sponsor's library when it was picked, and the asset it came
+        // from (text: the asset may be deleted later); how long it is and whether it is vertical.
+        eb.field("video", f -> f.physicalColumn("video").processOnly().asText(ContentLimits.URL_LENGTH));
+        eb.field("videoDurationSec", f -> f.physicalColumn("video_duration_sec").processOnly().asNumeric(5, 0));
+        eb.field("videoVertical", f -> f.physicalColumn("video_vertical").processOnly().asBool());
+        eb.field("videoAssetId", f -> f.physicalColumn("video_asset_id").processOnly().asText(36));
+        // One line under a video publication's title, in its base language (the others in translations).
+        eb.field("lead", f -> f.physicalColumn("lead").processOnly().asText(PublishingLimits.LEAD_LENGTH));
+        // How many takers a video publication plans to reach: it ends when as many watched it.
+        eb.field("viewsPlanned", f -> f.physicalColumn("views_planned").processOnly().asNumeric(9, 0));
+        // The quiz draft made from a video publication ("add questions to this video").
+        eb.field("questionsQuizId", f -> f.physicalColumn("questions_quiz_id").processOnly().asText(36));
         eb.field("fullScore", f -> f.physicalColumn("full_score").processOnly().asNumeric(7, 0));
         eb.field("maxReward", f -> f.physicalColumn("max_reward").processOnly().asMonetary("JPY", 0));
         eb.field("maxSpend", f -> f.physicalColumn("max_spend").processOnly().asMonetary("JPY", 0));
@@ -357,10 +373,10 @@ public final class QbPublications {
         eb.primaryKey("publicationId");
         eb.field("publicationId", f -> f.physicalColumn("publication_id").immutable(true).required(true)
             .asReference(PUBLICATION));
-        eb.field("quizId", f -> f.physicalColumn("quiz_id").immutable(true).required(true)
-            .asReference(QbContent.QUIZ));
+        // Q127: none for a video publication, which has no quiz and no version.
+        eb.field("quizId", f -> f.physicalColumn("quiz_id").immutable(true).asReference(QbContent.QUIZ));
         // The version the publication runs on: a switch (Q51) moves it; the earlier ones are past versions.
-        eb.field("versionId", f -> f.physicalColumn("version_id").required(true).asReference(QbContent.VERSION));
+        eb.field("versionId", f -> f.physicalColumn("version_id").asReference(QbContent.VERSION));
         eb.field("nextDueAt", f -> f.physicalColumn("next_due_at").asTemporal(TemporalRole.EVENT_TIME));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.listView("default", lv -> lv
@@ -471,8 +487,11 @@ public final class QbPublications {
         // QB_EXPOSURE_PURCHASED_SET: the job ending what used them up and the figures read it here.
         eb.field("exposurePurchased", f -> f.physicalColumn("exposure_purchased").asNumeric(9, 0));
 
-        eb.field("versionId", f -> f.physicalColumn("version_id").required(true)
-            .asReference(QbContent.VERSION));
+        // Q127: none on a video publication's card.
+        eb.field("versionId", f -> f.physicalColumn("version_id").asReference(QbContent.VERSION));
+        // Q127: a video publication's planned viewers, copied when it goes on and kept with it by a top-up: the job
+        // ending what reached them and the figures read it here.
+        eb.field("viewsPlanned", f -> f.physicalColumn("views_planned").asNumeric(9, 0));
         // F-S8: the quiz of that version, frozen when it goes on (a switch stays within the quiz): blocking a quiz
         // covers its later publications. As text (no reference check on the way on); written on every card, null only on
         // one whose version row the migration did not find.
@@ -509,9 +528,10 @@ public final class QbPublications {
             .asText(PublishingLimits.CARD_TIERS_LENGTH));
         // The country of the sponsor's profile when the publication went on, for the feed's filter (U-13).
         eb.field("sponsorCountry", f -> f.physicalColumn("sponsor_country").immutable(true).asText(2));
-        // A scored quiz or a survey (Q12), from the version's snapshot.
+        // A scored quiz or a survey (Q12), from the version's snapshot; Q127: or a video publication.
         eb.field("kind", f -> f.physicalColumn("kind").immutable(true).required(true)
-            .asCode(QbContent.QUIZ_KIND_DICTIONARY, QbContent.KIND_QUIZ, QbContent.KIND_SURVEY));
+            .asCode(PublicationForm.KIND_DICTIONARY, QbContent.KIND_QUIZ, QbContent.KIND_SURVEY,
+                PublicationForm.VIDEO));
         // Q59a: the language of the version on (the feed shows a taker the languages they switched on); a switch to
         // another version (Q51) brings its language.
         eb.field("language", f -> f.physicalColumn("language").required(true)

@@ -72,12 +72,14 @@ public final class PlayCodes {
      * node: a new start of a Sponsor's quiz is refused until they become a scholar (the platform map's own quizzes are not).
      */
     public static final String NOT_SCHOLAR = "QB_NOT_SCHOLAR";
+    /** Q127: the publication is a video with no questions: there is nothing to start. */
+    public static final String VIDEO_ONLY = "QB_ATTEMPT_VIDEO_ONLY";
 
     public static final List<String> ALL = List.of(TOO_FAST, NOT_OPEN, NOT_VISIBLE, BUDGET_FULL, QUOTA_FULL, FUNDS_SHORT,
         ALREADY_TAKEN, VERSION_CHANGED, OWN_PUBLICATION, EXPIRED, NOT_IN_PROGRESS, FINISHED, ANSWER_INVALID, INCOMPLETE, SINGLE_CHOICE, PUBLICATION_MISMATCH,
         FEE_RATE_INVALID, REWARD_PENDING, REWARD_CASH, REWARD_REDEEM, REWARD_DIGITAL,
         REWARD_DIGITAL_DUE, LANGUAGE, ENTRY_FEE_SHORT, TREE_NOT_UNLOCKED,
-        TREE_NODE_CLOSED, FOR_SPONSORS, NOT_SCHOLAR);
+        TREE_NODE_CLOSED, FOR_SPONSORS, NOT_SCHOLAR, VIDEO_ONLY);
 
     private PlayCodes() {}
 }

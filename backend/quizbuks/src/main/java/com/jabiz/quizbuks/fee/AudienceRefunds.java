@@ -84,7 +84,7 @@ public final class AudienceRefunds {
      */
     public static final Set<String> REFUNDABLE_REASONS = Set.of(PublicationStatus.PUBLISHER,
         PublicationStatus.QUOTA, PublicationStatus.BUDGET, PublicationStatus.TREE, PublicationStatus.SHARED_VIDEO,
-        PublicationStatus.EXPOSURE);
+        PublicationStatus.EXPOSURE, PublicationStatus.VIEWS);
 
     /** What was decided for a fee (the prepayment's {@code refundOutcome}). */
     public static final String REFUNDED = "REFUNDED";

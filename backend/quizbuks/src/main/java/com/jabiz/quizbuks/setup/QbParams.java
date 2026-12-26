@@ -821,6 +821,13 @@ public final class QbParams {
     public static final String AVATAR_PHOTO_ENABLED = "qb.avatar.photo.enabled";
     /** The avatar's controlled parameter (the last of {@link #CONTROLLED}). */
     public static final List<String> AVATAR_PHOTO = List.of(AVATAR_PHOTO_ENABLED);
+    /**
+     * Q127 (video publications): the most takers one plans to reach (controlled: it bounds what a submission sets
+     * aside; read as optional, bounded by {@code PublishingLimits.MAX_VIEWS}), and the most views one taker's account
+     * counts a UTC day (not controlled; 0: no limit, the launch value).
+     */
+    public static final String VIDEO_VIEWS_MAX = "qb.video.views.max";
+    public static final String VIDEO_VIEW_DAILY_CAP = "qb.video-view.daily-cap-per-user";
 
     /**
      * The parameters that change only through controlled changes (proposed by one administrator, published by
@@ -837,7 +844,8 @@ public final class QbParams {
         RECON_THRESHOLDS,
         HELP_USER_LIMITS,
         OPERATOR_SHARE, OPERATOR_SETTLEMENT, OPERATOR_SETTLEMENT_CHECK, AI_FEE_CONTROLLED,
-        List.of(FEE_AUTO_PAY_ENABLED, FEE_AUTO_PAY_MISSED_AFTER_HOURS), AI_FEE_CHECK, AVATAR_PHOTO)
+        List.of(FEE_AUTO_PAY_ENABLED, FEE_AUTO_PAY_MISSED_AFTER_HOURS), AI_FEE_CHECK, AVATAR_PHOTO,
+        List.of(VIDEO_VIEWS_MAX))
         .flatMap(List::stream).toList();
 
     /** A parameter: its key, kind (as the platform writes kinds) and first value. */
@@ -1387,7 +1395,12 @@ public final class QbParams {
             "How many custom items (questions of their own for matching) one Sponsor has"),
         // QB0 (rule 4): the groups of a quiz's questions (ordinary; last, so that the setup's earlier keys stay).
         new Param(CONTENT_MAX_GROUPS, Map.of("type", "numeric", "precision", 4, "scale", 0), "50",
-            "The most groups one quiz sorts its questions into (at most 100)"));
+            "The most groups one quiz sorts its questions into (at most 100)"),
+        // Q127: video publications (last, so that the setup's earlier keys stay as they were).
+        new Param(VIDEO_VIEWS_MAX, Map.of("type", "numeric", "precision", 9, "scale", 0), "1000000",
+            "The most takers one video publication plans to reach (1 to 999,999,999)"),
+        new Param(VIDEO_VIEW_DAILY_CAP, Map.of("type", "numeric", "precision", 5, "scale", 0), "0",
+            "The most video publications one taker's watching is counted for a UTC day (0: no limit)"));
 
     /** The declared value of a parameter: what {@code QB_SETUP} writes. */
     public static String defaultOf(String key) {

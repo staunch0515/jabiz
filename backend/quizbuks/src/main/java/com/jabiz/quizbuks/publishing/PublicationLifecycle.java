@@ -155,7 +155,8 @@ public final class PublicationLifecycle {
                     java.util.stream.Stream.concat(java.util.stream.Stream.of(QbParams.FEE_OVERDUE_BLOCK,
                         QbParams.FEE_DEFAULT_BILLING_MODE, QbParams.AUDIENCE_BILLING_ENABLED, QbParams.FEE_TAX_RATE,
                         QbParams.DISTRIBUTION_BILLING_ENABLED, QbParams.EXPOSURE_BILLING_ENABLED,
-                        QbParams.EXPOSURE_MIN_PURCHASE), java.util.stream.Stream.concat(
+                        // Q127: the most viewers a video publication plans (the same statement).
+                        QbParams.EXPOSURE_MIN_PURCHASE, QbParams.VIDEO_VIEWS_MAX), java.util.stream.Stream.concat(
                         QbParams.DISTRIBUTION_RANGE.stream(), QbParams.EXPOSURE_RANGE.stream()))
                         .toArray(String[]::new)))
                 // Q87 (D-Q87-5): unpaid platform fees beyond what the sponsor's billing allows stop a submission.
@@ -251,6 +252,17 @@ public final class PublicationLifecycle {
         PublicationProcesses.PublicationRef input = ctx.get(INPUT, PublicationProcesses.PublicationRef.class);
         if (!PublicationEditing.draft(ctx, publication)
             || !PublicationEditing.current(ctx, publication, input.baseRevision())) {
+            return;
+        }
+        if (PublicationForm.video(publication)) {
+            // Q127: a video publication has no version, tiers, reward, node, series, pool or purchase: its own list.
+            VideoPublications.submitProblems(ctx, publication).forEach(ctx::reject);
+            if (!ctx.hasViolations()) {
+                // The takedowns of a quiz are by its quiz (review M-d): a video publication has none.
+                ctx.put(TAKEN_DOWN, false);
+                ctx.put(CASE, PublicationEditing.withOperator(PublicationEditing.approvalCase(publication, List.of(),
+                    null, autoApprove(ctx), false), ctx));
+            }
             return;
         }
         Object versionId = publication.get("versionId");
@@ -640,7 +652,9 @@ public final class PublicationLifecycle {
                 values.put("status", DRAFT);
                 values.put("rejectCode", com.jabiz.quizbuks.sharedvideo.SharedVideoCodes.TAKEN_DOWN);
                 values.put("rejectReason", null);
-            } else if (ctx.opTime().isBefore(instant(publication.get("endAt")))) {
+            } else if (publication.get("endAt") == null
+                || ctx.opTime().isBefore(instant(publication.get("endAt")))) {
+                // Q127: a video publication without an end of its own never runs out in review.
                 values.putAll(PublicationEditing.goingOn(ctx, publication, approval.requestId()));
             } else {
                 // Its time ran out while it was reviewed (question Q4-5): back to the draft, with the reason.
