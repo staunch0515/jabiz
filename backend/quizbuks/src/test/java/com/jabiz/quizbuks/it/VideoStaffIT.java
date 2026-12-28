@@ -60,7 +60,12 @@ class VideoStaffIT extends ExposureFeeItSupport {
             "Clip", "language", "en", "url", CLIP, "durationSec", 95)).get("assetId");
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("assetId", assetId);
-        input.put("titles", Map.of("en", "How we roast", "ja", "焙煎のしかた"));
+        // In this order: the first language sent is the base one, whose title and lead the queue shows (Map.of has
+        // no order of its own: with Japanese first the row had no lead).
+        Map<String, Object> titles = new LinkedHashMap<>();
+        titles.put("en", "How we roast");
+        titles.put("ja", "焙煎のしかた");
+        input.put("titles", titles);
         input.put("leads", Map.of("en", "Two minutes in the roastery"));
         input.put("viewsPlanned", viewsPlanned);
         return (String) run(VideoPublications.SAVE, sponsorToken(sponsor), input).get("publicationId");
