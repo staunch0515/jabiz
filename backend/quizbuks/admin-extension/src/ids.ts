@@ -399,7 +399,9 @@ export const ACCOUNTS = ['2110', '2120', '2130', '1110', '1120', '4110', '5110',
   // F-M5: the platform fees prepaid when a publication is submitted.
   '2180',
   // F-M1: the sponsors' granted credit (platform fee Kudos); F-M2: its promotion expenses.
-  '2190', '5140'] as const
+  '2190', '5140',
+  // F-M16: the allowance against granted credit that is a discount, and the discount against the fee revenue.
+  '2195', '4125'] as const
 
 /** A transfer still sending this long after it was created is in doubt (the backend's `STALE_AFTER`). */
 export const STALE_AFTER_MS = 60 * 60 * 1000

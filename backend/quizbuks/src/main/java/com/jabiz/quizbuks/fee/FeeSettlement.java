@@ -112,6 +112,12 @@ public final class FeeSettlement {
     static final String PREPAYMENT_BACK = "prepaymentBack";
     static final String PREPAYMENT_POSTED = "prepaymentPosted";
     static final String VOIDED_POSTED = "voidedPosted";
+    static final String TARGET_CHARGE = "targetCharge";
+    static final String TARGET_INVOICE = "targetInvoice";
+    static final String GIFT_BEFORE = "giftBefore";
+    static final String GIFT_TAX = "giftTax";
+    static final String DISCOUNT_POST = "discountPost";
+    static final String DISCOUNT_POSTED = "discountPosted";
     /** The posting's description when what a voided invoice gives back to a voided lot is voided again. */
     static final String VOIDED_AGAIN = "Platform fee Kudos given back to a voided lot, voided again";
     /**
@@ -141,11 +147,79 @@ public final class FeeSettlement {
                 QueryEntities.query(QbWallets.defaultDataset(QbWallets.WALLET),
                     ctx -> QbWallets.query(QbWallets.CASH, input(ctx).sponsorId()), CASH_WALLET),
                 QueryEntities.query(QbWallets.defaultDataset(QbWallets.WALLET),
-                    ctx -> QbWallets.query(QbWallets.FEE_CREDIT, input(ctx).sponsorId()), CREDIT_WALLET)))
+                    ctx -> QbWallets.query(QbWallets.FEE_CREDIT, input(ctx).sponsorId()), CREDIT_WALLET),
+                // F-M16: what is paid, for its total and tax (the discount's cut); in the same statement.
+                QueryEntities.query(QbFees.defaultDataset(QbFees.CHARGE), ctx -> FeeProcesses.byId("chargeId",
+                    QbFees.CHARGE.equals(input(ctx).targetEntity()) ? input(ctx).targetId() : null), TARGET_CHARGE),
+                QueryEntities.query(QbFees.defaultDataset(QbFees.INVOICE), ctx -> FeeProcesses.byId("invoiceId",
+                    QbFees.INVOICE.equals(input(ctx).targetEntity()) ? input(ctx).targetId() : null),
+                    TARGET_INVOICE)))
             .compute("Allocate the payment", (metadata, ctx) -> allocate(ctx))
+            // F-M16: only when a lot that is a discount pays (an IN of nothing is not sent).
+            .step("Read the granted credit that paid it before", QueryEntities.<ProcessContext>of(
+                QbFeeAccount.defaultDataset(QbFeeAccount.PAYMENT),
+                ctx -> GiftDiscounts.partsOf(discountTargets(ctx)), GIFT_BEFORE))
+            .compute("Cut the discount", (metadata, ctx) -> discount(ctx))
             .step("Post the payment", CallProcess.<ProcessContext>when(ctx -> ctx.contains(POST_INPUT),
                 LedgerProcesses.POST, 1, ctx -> ctx.get(POST_INPUT), POSTING))
+            .step("Post the discount", CallProcess.<ProcessContext>when(ctx -> ctx.contains(DISCOUNT_POST),
+                LedgerProcesses.POST, 1, ctx -> ctx.get(DISCOUNT_POST), DISCOUNT_POSTED))
             .compute("Record the payment", (metadata, ctx) -> record(ctx)));
+    }
+
+    /** The targets whose parts of granted credit the discount counts: none unless a lot that is a discount pays. */
+    static List<Object> discountTargets(ProcessContext ctx) {
+        FeeAllocation.Result result = ctx.get(ALLOCATION, FeeAllocation.Result.class);
+        Map<String, EntityInstance> grants = byId(FeeGate.list(ctx, CREDITS));
+        boolean any = result.parts().stream().anyMatch(part -> QbFeeAccount.FEE_CREDIT.equals(part.subAccount())
+            && GiftDiscounts.discount(grants.get(part.lotId())));
+        if (!any) {
+            return List.of();
+        }
+        List<Object> targets = new ArrayList<>(List.of(input(ctx).targetId()));
+        EntityInstance invoice = FeeGate.first(ctx, TARGET_INVOICE);
+        if (invoice != null && invoice.get("chargeId") != null) {
+            // The own invoice of a fee: the fee's parts count too (paid in part when it was charged).
+            targets.add(String.valueOf((Object) invoice.get("chargeId")));
+        }
+        return targets;
+    }
+
+    /**
+     * F-M16: the tax in each part a lot that is a discount pays ({@link GiftDiscountRules}: cut on the cumulative
+     * figure of the fee or invoice paid), and the posting that takes those parts out of the revenue and the tax.
+     */
+    static void discount(ProcessContext ctx) {
+        List<Object> targets = discountTargets(ctx);
+        if (targets.isEmpty()) {
+            return;
+        }
+        SettleInput input = input(ctx);
+        EntityInstance target = QbFees.CHARGE.equals(input.targetEntity()) ? FeeGate.first(ctx, TARGET_CHARGE)
+            : FeeGate.first(ctx, TARGET_INVOICE);
+        if (target == null) {
+            throw new IllegalStateException(input.targetEntity() + " " + input.targetId() + " being paid is gone");
+        }
+        GiftDiscountRules.Running running = GiftDiscounts.running(FeeGate.money(target.get("total")),
+            FeeGate.money(target.get("tax")), FeeGate.list(ctx, GIFT_BEFORE));
+        Map<String, EntityInstance> grants = byId(FeeGate.list(ctx, CREDITS));
+        Map<String, BigDecimal> taxByLot = new LinkedHashMap<>();
+        BigDecimal gift = BigDecimal.ZERO;
+        BigDecimal giftTax = BigDecimal.ZERO;
+        for (FeeAllocation.Part part : ctx.get(ALLOCATION, FeeAllocation.Result.class).parts()) {
+            if (QbFeeAccount.FEE_CREDIT.equals(part.subAccount()) && GiftDiscounts.discount(grants.get(part.lotId()))) {
+                BigDecimal tax = running.next(part.amount());
+                taxByLot.put(part.lotId(), tax);
+                gift = gift.add(part.amount());
+                giftTax = giftTax.add(tax);
+            }
+        }
+        ctx.put(GIFT_TAX, taxByLot);
+        LedgerProcesses.PostInput post = GiftDiscounts.posting(ctx, input.sponsorId(), gift, giftTax,
+            input.reference(), input.targetEntity(), input.targetId());
+        if (post != null) {
+            ctx.put(DISCOUNT_POST, post);
+        }
     }
 
     /**
@@ -242,7 +316,10 @@ public final class FeeSettlement {
             insertPayment(ctx, input.sponsorId(), payment.get("targetEntity"), payment.get("targetId"),
                 payment.get("subAccount"), payment.get("grantId"), payment.get("cashLotId"), amount.negate(),
                 reversalOf.getOrDefault(transactionId, transactionId),
-                prepaymentId == null ? null : String.valueOf(prepaymentId));
+                prepaymentId == null ? null : String.valueOf(prepaymentId),
+                // F-M16: the discount's posting names the invoice or the fee as the payment's does, so the caller
+                // reversed it with them; the part given back takes back exactly the tax its part took out.
+                payment.get("giftTax") == null ? null : FeeGate.money(payment.get("giftTax")).negate());
             String lotId = String.valueOf((Object) payment.get(credit ? "grantId" : "cashLotId"));
             (credit ? creditBack : cashBack).merge(lotId, amount, BigDecimal::add);
             if (prepaymentId != null) {
@@ -321,7 +398,7 @@ public final class FeeSettlement {
             Map<String, String> party = Map.of(QbLedger.PARTY, String.valueOf(sponsorId));
             posts.add(new LedgerProcesses.PostInput(ctx.opTime(), VOIDED_AGAIN, lot.get("source"), List.of(
                 new LedgerProcesses.Line(QbLedger.FEE_CREDIT, Direction.DEBIT, entry.getValue(), null, party),
-                new LedgerProcesses.Line(QbLedger.FEE_CREDIT_PROMOTION, Direction.CREDIT, entry.getValue(), null,
+                new LedgerProcesses.Line(GiftDiscounts.against(lot), Direction.CREDIT, entry.getValue(), null,
                     party)), QbFeeAccount.GRANT, String.valueOf(lot.id())));
         }
         ctx.put(VOIDED_BACK, List.copyOf(posts));
@@ -397,10 +474,14 @@ public final class FeeSettlement {
         String transactionId = ctx.get(POSTING, LedgerProcesses.PostOutput.class).transactionId();
         Map<String, EntityInstance> grants = byId(FeeGate.list(ctx, CREDITS));
         Map<String, EntityInstance> lots = byId(FeeGate.list(ctx, LOTS));
+        @SuppressWarnings("unchecked")
+        Map<String, BigDecimal> giftTax = ctx.contains(GIFT_TAX) ? (Map<String, BigDecimal>) ctx.get(GIFT_TAX)
+            : Map.of();
         for (FeeAllocation.Part part : result.parts()) {
             boolean credit = QbFeeAccount.FEE_CREDIT.equals(part.subAccount());
             insertPayment(ctx, input.sponsorId(), input.targetEntity(), input.targetId(), part.subAccount(),
-                credit ? part.lotId() : null, credit ? null : part.lotId(), part.amount(), transactionId);
+                credit ? part.lotId() : null, credit ? null : part.lotId(), part.amount(), transactionId, null,
+                credit ? giftTax.get(part.lotId()) : null);
             EntityInstance lot = credit ? grants.get(part.lotId()) : lots.get(part.lotId());
             ctx.changes().update(credit ? QbFeeAccount.GRANT : QbFeeAccount.CASH_LOT, lot.id(), lot.version(),
                 Map.of("remaining", FeeGate.money(lot.get("remaining")).subtract(part.amount())));
@@ -426,6 +507,14 @@ public final class FeeSettlement {
     static void insertPayment(ProcessContext ctx, Object sponsorId, Object targetEntity, Object targetId,
         Object subAccount, Object grantId, Object cashLotId, BigDecimal amount, String transactionId,
         String prepaymentId) {
+        insertPayment(ctx, sponsorId, targetEntity, targetId, subAccount, grantId, cashLotId, amount, transactionId,
+            prepaymentId, null);
+    }
+
+    /** {@link #insertPayment}; {@code giftTax} (F-M16): the tax in a part a lot that is a discount pays, else none. */
+    static void insertPayment(ProcessContext ctx, Object sponsorId, Object targetEntity, Object targetId,
+        Object subAccount, Object grantId, Object cashLotId, BigDecimal amount, String transactionId,
+        String prepaymentId, BigDecimal giftTax) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("sponsorId", sponsorId);
         values.put("targetEntity", targetEntity);
@@ -437,6 +526,7 @@ public final class FeeSettlement {
         values.put("paidAt", ctx.opTime());
         values.put("transactionId", transactionId);
         values.put("prepaymentId", prepaymentId);
+        values.put("giftTax", giftTax);
         ctx.changes().insert(QbFeeAccount.PAYMENT, values);
     }
 

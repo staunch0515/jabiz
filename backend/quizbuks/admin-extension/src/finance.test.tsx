@@ -214,7 +214,7 @@ describe('FinanceOverviewPage', () => {
     expect(calledWith(TEMPLATE.financeSummary)[0][1].params.staleBefore).toMatch(/^\d{4}-\d{2}-\d{2}T/)
     const accounts = await screen.findAllByTestId('finance-account')
     expect(accounts.map((row) => row.dataset.code)).toEqual(['2110', '2120', '2130', '1110', '1120', '4110', '5110', '5120',
-      '2160', '1130', '4120', '2150', '2170', '2180', '2190', '5140'])
+      '2160', '1130', '4120', '2150', '2170', '2180', '2190', '5140', '2195', '4125'])
     expect(accounts[3]).toHaveTextContent('1110 Stripe balance')
     // Q88b: the entry fees paid and not yet settled.
     expect(screen.getByTestId('finance-entry-fees')).toHaveTextContent('120')
@@ -546,6 +546,19 @@ describe('ReportsPage', () => {
     expect(row).toHaveTextContent('Prepayments set aside')
     expect(within(monthly).getByText('2180')).toBeInTheDocument()
     expect(row).toHaveTextContent('1,650')
+  })
+
+  it('names the fees granted credit paid as a discount and shows the 2195 and 4125 columns (F-M16)', async () => {
+    server.templates.set(TEMPLATE.monthly, [{ seq: 50, category: 'FEE_GIFT_DEDUCTED', transactionCount: 1, amount: 1100,
+      feeGiftDiscount: 1000, taxPayable: 100, feeCreditAllowance: -1100 }])
+    renderAt('/qb/finance/reports?month=2026-12', '/qb/finance/reports', <ReportsPage />)
+    const monthly = screen.getByTestId('report-monthly')
+    const row = await within(monthly).findByTestId('monthly-row')
+    expect(row).toHaveAttribute('data-category', 'FEE_GIFT_DEDUCTED')
+    expect(row).toHaveTextContent('Platform fees paid by granted credit (discount, no revenue or tax)')
+    expect(within(monthly).getByText('2195')).toBeInTheDocument()
+    expect(within(monthly).getByText('4125')).toBeInTheDocument()
+    expect(row).toHaveTextContent('1,000')
   })
 
   it('exports and issues the month of the address through the platform', async () => {

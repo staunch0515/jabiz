@@ -589,11 +589,14 @@ public final class QbParams {
     public static final String JOURNAL_ACCOUNT_5140 = JOURNAL_ACCOUNT_PREFIX + "5140";
     /** F-M5: the platform fee prepayments. */
     public static final String JOURNAL_ACCOUNT_2180 = JOURNAL_ACCOUNT_PREFIX + "2180";
+    /** F-M16: the allowance against granted credit that is a discount, and the discount against the fee revenue. */
+    public static final String JOURNAL_ACCOUNT_2195 = JOURNAL_ACCOUNT_PREFIX + "2195";
+    public static final String JOURNAL_ACCOUNT_4125 = JOURNAL_ACCOUNT_PREFIX + "4125";
     public static final List<String> JOURNAL_ACCOUNTS = List.of(JOURNAL_ACCOUNT_1110, JOURNAL_ACCOUNT_1120,
         JOURNAL_ACCOUNT_2110, JOURNAL_ACCOUNT_2120, JOURNAL_ACCOUNT_2130, JOURNAL_ACCOUNT_4110, JOURNAL_ACCOUNT_5110,
         JOURNAL_ACCOUNT_5120, JOURNAL_ACCOUNT_2140, JOURNAL_ACCOUNT_5130, JOURNAL_ACCOUNT_2160, JOURNAL_ACCOUNT_1130,
         JOURNAL_ACCOUNT_4120, JOURNAL_ACCOUNT_2150, JOURNAL_ACCOUNT_2170, JOURNAL_ACCOUNT_2190, JOURNAL_ACCOUNT_5140,
-        JOURNAL_ACCOUNT_2180);
+        JOURNAL_ACCOUNT_2180, JOURNAL_ACCOUNT_2195, JOURNAL_ACCOUNT_4125);
 
     /*
      * The issuer of the top-up receipts (Q9d, F-09, D-4): the operator's name, address and registration number as the
@@ -923,6 +926,8 @@ public final class QbParams {
         journal(JOURNAL_ACCOUNT_2190, "2190 Sponsor platform fee Kudos"),
         journal(JOURNAL_ACCOUNT_5140, "5140 Promotion expenses (platform fee Kudos)"),
         journal(JOURNAL_ACCOUNT_2180, "2180 Platform fee prepayments"),
+        journal(JOURNAL_ACCOUNT_2195, "2195 Allowance for granted credit"),
+        journal(JOURNAL_ACCOUNT_4125, "4125 Platform fee discounts (granted credit)"),
         new Param(ISSUER_NAME, Map.of("type", "text", "maxLength", 200), "",
             "Name of the operator issuing the top-up receipts"),
         new Param(ISSUER_ADDRESS, Map.of("type", "text", "maxLength", 500), "",

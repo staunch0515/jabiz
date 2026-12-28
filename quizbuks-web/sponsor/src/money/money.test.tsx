@@ -226,7 +226,9 @@ describe('the accounts (boards S25–28)', () => {
     const bills = screen.getByTestId('money-bills')
     const rows = await within(bills).findAllByTestId('money-bill')
     expect(rows).toHaveLength(1)
-    await waitFor(() => expect(rows[0]).toHaveTextContent('11 月平台费：配送费 1,100 · 按条件计费 100¥ 1,200已付'))
+    await waitFor(() => expect(rows[0]).toHaveTextContent(
+      // F-M16: under what the month billed, the gift credit taken off it and what is left (none here: 0, all of it).
+      '11 月平台费：配送费 1,100 · 按条件计费 100赠送抵扣 0 · 实付 1,200¥ 1,200已付'))
     // The board lists the months only, every one of them, with no link away.
     expect(within(bills).queryByRole('link')).toBeNull()
     expect(screen.queryByTestId('money-short-note')).toBeNull()
@@ -476,7 +478,9 @@ describe('the bills, one row a month (S-3, board S28)', () => {
   const months = [
     { ...MONTH, period: '2026-11', state: 'UNPAID', owed: '500', openInvoices: '1', total: '500',
       kinds: '[{"kind": "EXPOSURE", "total": 500}]' },
-    { ...MONTH, period: '2026-10', state: 'PAID_AUTO', total: '1100', kinds: '[{"kind": "MONTHLY", "total": 1100}]' },
+    // F-M16: October was paid in full by gift credit; the other months had none.
+    { ...MONTH, period: '2026-10', state: 'PAID_AUTO', total: '1100', giftDeducted: '1100',
+      kinds: '[{"kind": "MONTHLY", "total": 1100}]' },
     { ...MONTH, period: '2025-12', state: 'PAID', total: '1100', kinds: '[{"kind": "MONTHLY", "total": 1100}]' },
   ]
 
@@ -489,6 +493,11 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     expect(within(rows[1]).getByTestId('money-bill-month')).toHaveTextContent(thisYear ? '10 月' : '2026 年 10 月')
     expect(within(rows[1]).getByTestId('money-bill-what')).toHaveTextContent(/^平台费：月费 1,100$/)
     expect(within(rows[1]).getByTestId('money-bill-amount')).toHaveTextContent('¥ 1,100')
+    // F-M16: the listed amount stays; under what it is for, the gift credit taken off and what is left to pay.
+    expect(within(rows[1]).getByTestId('money-bill-gift')).toHaveTextContent(/^赠送抵扣 −1,100 · 实付 0$/)
+    // A month without gift credit keeps the same line (the row never changes height): nothing off, all of it paid.
+    expect(within(rows[0]).getByTestId('money-bill-gift')).toHaveTextContent(/^赠送抵扣 0 · 实付 500$/)
+    expect(within(rows[2]).getByTestId('money-bill-gift')).toHaveTextContent(/^赠送抵扣 0 · 实付 1,100$/)
     expect(within(rows[1]).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
     expect(within(rows[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(rows[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')

@@ -147,6 +147,8 @@ public final class CreditNotes {
 
     private CreditNotes() {}
 
+    static final String GIFT_TAX_BACK = "giftTaxBack";
+
     public static ProcessDefinition<IssueInput, IssueOutput, ProcessContext> issue(ZoneId zone) {
         return ProcessDefinition.define(ISSUE, 1, IssueInput.class, IssueOutput.class, ProcessContext.class, pb -> pb
             .description("Issues a credit note on a platform fee: pays its invoice, gives back what a prepaid fee was "
@@ -580,6 +582,28 @@ public final class CreditNotes {
         List<LedgerProcesses.PostInput> voidedAgain = ctx.contains(FeeSettlement.VOIDED_BACK)
             ? (List<LedgerProcesses.PostInput>) ctx.get(FeeSettlement.VOIDED_BACK) : List.of();
         posts.addAll(voidedAgain);
+        // F-M16: what goes back to lots that are a discount puts back the revenue and the tax their discount took
+        // out, cut on the note's own total and tax (the note took the fee's revenue and tax back in full above).
+        Map<String, EntityInstance> paidGrants = FeeSettlement.byId(FeeGate.list(ctx, FeeSettlement.PAID_GRANTS));
+        List<CreditNoteAllocation.Back> backs = allocation.back();
+        List<BigDecimal> taxBack = GiftDiscounts.taxBack(decided.total(), decided.tax(), List.of(),
+            backs.stream().map(CreditNoteAllocation.Back::amount).toList(),
+            backs.stream().map(back -> QbFeeAccount.FEE_CREDIT.equals(back.subAccount())
+                && GiftDiscounts.discount(paidGrants.get(back.lotId()))).toList());
+        ctx.put(GIFT_TAX_BACK, new ArrayList<>(taxBack));
+        BigDecimal giftBack = BigDecimal.ZERO;
+        BigDecimal giftTaxBack = BigDecimal.ZERO;
+        for (int i = 0; i < backs.size(); i++) {
+            if (taxBack.get(i) != null) {
+                giftBack = giftBack.add(backs.get(i).amount());
+                giftTaxBack = giftTaxBack.add(taxBack.get(i));
+            }
+        }
+        LedgerProcesses.PostInput undone = GiftDiscounts.posting(ctx, sponsorId, giftBack.negate(),
+            giftTaxBack.negate(), reference, QbCreditNotes.CREDIT_NOTE, noteId);
+        if (undone != null) {
+            posts.add(undone);
+        }
         ctx.put(POSTS, List.copyOf(posts));
         BigDecimal others = allocation.others().stream().map(CreditNoteAllocation.Applied::amount)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -601,13 +625,18 @@ public final class CreditNotes {
             .transactionId();
         @SuppressWarnings("unchecked")
         Map<String, Integer> byPosting = (Map<String, Integer>) ctx.get(PREPAYMENT_INDEX);
-        for (CreditNoteAllocation.Back back : decided.allocation().back()) {
+        @SuppressWarnings("unchecked")
+        List<BigDecimal> taxBack = (List<BigDecimal>) ctx.get(GIFT_TAX_BACK);
+        List<CreditNoteAllocation.Back> backs = decided.allocation().back();
+        for (int i = 0; i < backs.size(); i++) {
+            CreditNoteAllocation.Back back = backs.get(i);
             boolean credit = QbFeeAccount.FEE_CREDIT.equals(back.subAccount());
             String posting = back.prepaymentId() == null ? transactionId
                 : ((LedgerProcesses.PostOutput) posted.get(byPosting.get(back.prepaymentId()))).transactionId();
             FeeSettlement.insertPayment(ctx, input(ctx).sponsorId(), QbCreditNotes.CREDIT_NOTE,
                 output.creditNoteId(), back.subAccount(), credit ? back.lotId() : null, credit ? null : back.lotId(),
-                back.amount().negate(), posting, back.prepaymentId());
+                back.amount().negate(), posting, back.prepaymentId(),
+                taxBack.get(i) == null ? null : taxBack.get(i).negate());
         }
     }
 

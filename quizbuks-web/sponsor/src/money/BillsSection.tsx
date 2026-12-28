@@ -7,6 +7,7 @@ import { problemText } from '../qb/problems'
 import { readWallet, WALLET_QUERY } from '../wallet/api'
 import { BILLS_QUERY, downloadStatement, monthOf, PAID_QUERIES, payMonth, readBillMonths, type BillMonth } from './bills'
 import { formatYen } from './format'
+import { giftText } from './gift'
 import './messages'
 import { InfoTip } from '../infotip/InfoTip'
 
@@ -102,8 +103,13 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
               className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 md:flex md:flex-wrap md:gap-x-5 md:gap-y-2">
               <span className="col-start-1 row-start-1 font-bold md:flex-[0_0_7.5rem]" data-testid="money-bill-month">
                 {monthLabel(month.period, today)}</span>
-              <span className="col-span-2 row-start-2 min-w-0 text-sm md:flex-[1_1_17rem]" data-testid="money-bill-what">
-                {whatOf(month, t, lang)}</span>
+              <span className="col-span-2 row-start-2 min-w-0 text-sm md:flex-[1_1_17rem]">
+                <span className="block" data-testid="money-bill-what">{whatOf(month, t, lang)}</span>
+                {/* F-M16: the amount at the right is what the month lists; this line always follows it (a month
+                    without gift credit reads 0), so every row has the same two lines. */}
+                <span className="text-muted-foreground block tabular-nums" data-testid="money-bill-gift">
+                  {giftText(month.giftDeducted, month.total, t, (value) => Math.round(value).toLocaleString(lang))}</span>
+              </span>
               <span className="col-start-2 row-start-1 text-end font-bold tabular-nums md:flex-[0_0_7.5rem]"
                 data-testid="money-bill-amount">{formatYen(month.total, lang)}</span>
               <span className={cn('col-start-1 row-start-3 flex flex-wrap items-center gap-2 text-sm font-bold md:flex-[0_0_7.5rem]',

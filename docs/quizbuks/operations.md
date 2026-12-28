@@ -1195,6 +1195,7 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 - **到期前提醒**：任务 `qb.fee-credit-remind`（每天 10:13，同一时区）选出有一笔将在 `qb.fee-credit.expiry-notice-days` 天内到期、还有剩余、尚未提醒过的发起方（"剩余"含已转进 AI 额度、仍在额度中的部分，包括进行中的 AI 作业预留占着的：它在 AI 额度中同样到期作废，F-M9c；作废过的一笔不算。邮件写明其中多少在 AI 额度中并链接到 AI 额度页；金额是提醒时读到的值，之后的费用与请求还会用掉一部分）；逐个（`QB_FEE_CREDIT_REMIND`）在钱包锁内把这些笔记上 `reminded_at`（每笔只提醒一次），距上一封不足 24 小时的不发（下一天再发），发出事件 `qb.fee-credit.expiring`，由 `QB_MAIL_FEE_CREDIT` 寄邮件 `qb.fee-credit.expiring`（通知类，可退订，只在发起方入口的偏好中）。
 - **页面**：发起方钱包页的"平台费账户"各笔显示来源、金额、已用、剩余与到期；运营商的发起方页显示入驻赠送是否已发与"确认"按钮（只有持权限者看得到，负责人之外的成员由服务器拒绝）；平台管理系统"平台费"页的"平台费 Kudos"标签（财务只读）按运营商（发放时）、发起方或来源汇总，并列出每一笔的赠送、已用、剩余与到期作废。
 - **每日核对**（`qb.system.recon-fee-credit`）：新项 `FEE_CREDIT_PROMOTION`——按运营商（发放时记在笔上的；`-` 为无），以赠送为来源的分录在 5140 上的借减贷 = 各笔金额 − 到期作废之和（`sponsorId` 一列此处是运营商）。`FEE_CREDIT`（2190 = 钱包 = 各笔剩余）照旧覆盖赠送与作废。
+- **赠送是折扣**（F-M16，需求方 2026-12-28，`plans/impl/F-M16-gift-discount.md`）：发放时按来源的参数 `qb.operator.gift.treatment.<来源>` 在笔上记下由谁承担（`treatment`；没有值即平台）。平台承担的笔：发放 借 2195 / 贷 2190，到期与作废反向，都不进损益；它付费用时另过一笔 借 4125 + 2150 / 贷 2195，所以损益表上平台费收入看 4120 − 4125，应交消费税只含实收部分。运营商承担的与 V187 之前发放的笔照旧（5140）。核对 `FEE_CREDIT_ALLOWANCE` 报差异时：先看该发起方的赠送笔（`treatment` = `PLATFORM`）的 发放 − 作废，再看它付过的费用的分摊行（`gift_tax` 非空的）合计，与 2195 的借方余额比；对不上的那一笔过账报开发，不手工调账。月报的类 `FEE_GIFT_DEDUCTED` 即这些抵扣。
 - **月报**（`qb.admin.monthly`）：两个新种类 `FEE_CREDIT_GRANTED`（借 5140 / 贷 2190）与 `FEE_CREDIT_VOIDED`（借 2190 / 贷 5140），新列 `feeCreditPromotion`（5140）；用赠送支付的平台费照旧在 `FEE_PAID` 的 `feeCredit` 一列。余额表多 5140 一行。
 - **排查**：
   1. 某发起方的赠送：`SELECT grant_id, source, source_key, operator_id, amount, remaining, voided_amount, granted_at, expires_at, reminded_at FROM qb_fee_credit_grant WHERE sponsor_id = '<发起方>' ORDER BY granted_at`。
@@ -1518,7 +1519,8 @@ Quiz 与发布有主题词（平台词表中的词与自定义词），学者可
 | `FEE_CREDIT` | 2190 = 赠送钱包 = 各笔剩余 | 差异 | 赠送笔与过账不一致 | §7.39 | 报开发 | FEE_CREDIT_PROMOTION |
 | `CASH_LOTS` | 2160 = 现金笔剩余 | 差异 | 现金笔与过账不一致 | §7.38 | 报开发 | CASH_ACCOUNT |
 | `FEE_PAYMENTS` | 付款分录 = 付款的分摊 | 差异 | 付款写了过账没写分摊（或反之） | §7.38 | 报开发 | FEES_RECEIVABLE |
-| `FEE_CREDIT_PROMOTION` | 5140（按运营商）= 发放 − 作废 | 差异 | 赠送或作废漏过账 | §7.39 | 报开发 | FEE_CREDIT |
+| `FEE_CREDIT_PROMOTION` | 5140（按运营商）= 发放 − 作废（F-M16 起只算不是折扣的赠送：`treatment` 不为 `PLATFORM`） | 差异 | 赠送或作废漏过账 | §7.39 | 报开发 | FEE_CREDIT |
+| `FEE_CREDIT_ALLOWANCE` | 2195（按发起方）= 作为折扣的赠送：发放 − 作废 − 已抵扣平台费（带 `gift_tax` 的分摊行，净额） | 差异 | 发放、作废或抵扣漏过账，收入或税会因此不对 | §7.39 | 报开发 | FEE_CREDIT |
 | `CERTIFIED_GRANTS` | 企业认证补发与认证或额度不符 | 差异 | 补发条件判断有误 | §7.42 | 报开发 | — |
 | `OPERATOR_ACCOUNT` | 2140（按运营商）= 结算 − 提现 − 转出 | 差异 | 结算、提现或转出漏过账 | §7.13、§7.43 | 报开发 | — |
 | `PREPAYMENTS` | 2180（按发起方）= 未关闭预付款剩余 | 差异 | 预付款与过账不一致 | §7.47 | 报开发 | PREPAYMENT_PARTS |

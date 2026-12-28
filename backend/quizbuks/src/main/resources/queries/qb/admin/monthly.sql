@@ -33,6 +33,8 @@ results:
   feeCredit:        { kind: { type: monetary, currency: JPY, scale: 0 } }
   feeCreditPromotion: { kind: { type: monetary, currency: JPY, scale: 0 } }
   feePrepayments:   { kind: { type: monetary, currency: JPY, scale: 0 } }
+  feeCreditAllowance: { kind: { type: monetary, currency: JPY, scale: 0 } }
+  feeGiftDiscount:  { kind: { type: monetary, currency: JPY, scale: 0 } }
 list:
   filters: [category]
   sorts:   [seq]
@@ -102,7 +104,9 @@ per_tx AS (
            coalesce(sum(net) FILTER (WHERE code = '2170'), 0) AS a2170,
            coalesce(sum(net) FILTER (WHERE code = '2190'), 0) AS a2190,
            coalesce(sum(net) FILTER (WHERE code = '5140'), 0) AS a5140,
-           coalesce(sum(net) FILTER (WHERE code = '2180'), 0) AS a2180
+           coalesce(sum(net) FILTER (WHERE code = '2180'), 0) AS a2180,
+           coalesce(sum(net) FILTER (WHERE code = '2195'), 0) AS a2195,
+           coalesce(sum(net) FILTER (WHERE code = '4125'), 0) AS a4125
     FROM moves
     GROUP BY tx_key, src, ref_kind, ref, reversal
 ),
@@ -197,7 +201,7 @@ kinds AS (
                -- F-M5: a fee paid from its prepayment (1130 / 2180) reversed with its invoice is voided as well.
                WHEN p.src IN ('QbFeeCharge', 'QbFeeInvoice') AND p.reversal
                     AND p.accts IN ('1130,4120', '1130,2150,4120', '1130,2160', '1130,2190', '1130,2160,2190',
-                                    '1130,2180')
+                                    '1130,2180', '2195,4125', '2150,2195,4125', '2150,2195')
                     THEN 'FEE_VOIDED'
                -- Q88b: an entry fee paid at a start (the taker's 2120 to 2170 for the sponsor), and a day's fees
                -- settled into the sponsor's cash account (2170 to 2160; the source is the cash wallet row).
@@ -207,10 +211,16 @@ kinds AS (
                     AND p.a2170 > 0 AND p.a2160 < 0 THEN 'ENTRY_FEE_SETTLED'
                -- F-M2: platform fee Kudos granted (the promotion expenses 5140 against 2190, the source the lot) and
                -- what expired of them unused, voided back.
-               WHEN p.src = 'QbFeeCreditGrant' AND NOT p.reversal AND p.accts = '2190,5140'
-                    AND p.a5140 > 0 AND p.a2190 < 0 THEN 'FEE_CREDIT_GRANTED'
-               WHEN p.src = 'QbFeeCreditGrant' AND NOT p.reversal AND p.accts = '2190,5140'
-                    AND p.a5140 < 0 AND p.a2190 > 0 THEN 'FEE_CREDIT_VOIDED'
+               -- F-M16: a lot that is a discount is granted and voided against the allowance (2195), no expense.
+               WHEN p.src = 'QbFeeCreditGrant' AND NOT p.reversal AND p.accts IN ('2190,5140', '2190,2195')
+                    AND p.a5140 >= 0 AND p.a2195 >= 0 AND p.a2190 < 0 THEN 'FEE_CREDIT_GRANTED'
+               WHEN p.src = 'QbFeeCreditGrant' AND NOT p.reversal AND p.accts IN ('2190,5140', '2190,2195')
+                    AND p.a5140 <= 0 AND p.a2195 <= 0 AND p.a2190 > 0 THEN 'FEE_CREDIT_VOIDED'
+               -- F-M16: the part of a fee that granted credit (a discount) paid, taken out of the revenue (4125) and
+               -- the tax against the allowance; given back by a credit note: the same row, the other way (a voided
+               -- invoice's reversal is FEE_VOIDED). The source is the fee, the invoice or the note.
+               WHEN p.src IN ('QbFeeCharge', 'QbFeeInvoice', 'QbFeeCreditNote') AND NOT p.reversal
+                    AND p.accts IN ('2195,4125', '2150,2195,4125', '2150,2195') THEN 'FEE_GIFT_DEDUCTED'
                -- F-M4: an operator's account (2140) moved to its direct Sponsor's cash (2160), the source the transfer.
                WHEN p.src = 'QbOperatorTransfer' AND NOT p.reversal AND p.accts = '2140,2160'
                     AND p.a2140 > 0 AND p.a2160 < 0 THEN 'OPERATOR_TRANSFER_TO_DIRECT'
@@ -288,7 +298,9 @@ SELECT
     coalesce(sum(k.a2170), 0)   AS entryFeesUnsettled,
     coalesce(sum(k.a2190), 0)   AS feeCredit,
     coalesce(sum(k.a5140), 0)   AS feeCreditPromotion,
-    coalesce(sum(k.a2180), 0)   AS feePrepayments
+    coalesce(sum(k.a2180), 0)   AS feePrepayments,
+    coalesce(sum(k.a2195), 0)   AS feeCreditAllowance,
+    coalesce(sum(k.a4125), 0)   AS feeGiftDiscount
 FROM (VALUES (1, 'TOPUP'), (2, 'BANK_TOPUP'), (3, 'MANUAL_TOPUP'), (4, 'GRANT'), (5, 'REFUND'), (6, 'DISPUTE'),
              (7, 'STRIPE_FEE'), (8, 'REWARD'), (9, 'TRANSFER_SENT'), (10, 'TRANSFER_SETTLED'), (11, 'WITHDRAWAL_PAID'),
              (12, 'TRANSFER_FAILED'), (13, 'TRANSFER_REVERSED'), (14, 'PAYOUT'), (15, 'PAYOUT_FAILED'),
@@ -301,7 +313,8 @@ FROM (VALUES (1, 'TOPUP'), (2, 'BANK_TOPUP'), (3, 'MANUAL_TOPUP'), (4, 'GRANT'),
              (38, 'DISTRIBUTION_RELEASED'), (39, 'FEE_CREDIT_NOTE'), (40, 'FEE_CREDIT_RECOVERED'),
              (41, 'EXPOSURE_CHARGED'), (42, 'EXPOSURE_DEPOSIT'), (43, 'EXPOSURE_RELEASED'), (44, 'AI_CHARGED'),
              (45, 'AI_CREDIT_BOUGHT'), (46, 'AI_CREDIT_USED'), (47, 'AI_CREDIT_RETURNED'), (48, 'AI_CREDIT_VOIDED'),
-             (49, 'AUDIENCE_CHARGED'), (50, 'OTHER'))
+             (49, 'AUDIENCE_CHARGED'), (50, 'FEE_GIFT_DEDUCTED'),
+             (51, 'OTHER'))
          AS c (seq, kind)
 LEFT JOIN kinds k ON k.kind = c.kind
 GROUP BY c.seq, c.kind

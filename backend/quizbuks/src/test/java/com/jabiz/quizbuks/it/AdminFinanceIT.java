@@ -66,6 +66,9 @@ class AdminFinanceIT extends PayoutItSupport {
         // F-M2: the promotion expenses of the platform fee Kudos (FeeCreditGrantIT grants them; nothing here).
         COLUMNS.put("5140", "feeCreditPromotion");
         COLUMNS.put("2180", "feePrepayments");
+        // F-M16: the allowance and the discount of granted credit that is a discount (GiftDiscountIT).
+        COLUMNS.put("2195", "feeCreditAllowance");
+        COLUMNS.put("4125", "feeGiftDiscount");
     }
 
     @BeforeEach
@@ -294,6 +297,7 @@ class AdminFinanceIT extends PayoutItSupport {
             row("AI_CREDIT_RETURNED", 0, 0),
             row("AI_CREDIT_VOIDED", 0, 0),
             row("AUDIENCE_CHARGED", 0, 0),
+            row("FEE_GIFT_DEDUCTED", 0, 0),
             row("OTHER", 4, 3_870, "1110", 3_730, "1120", 70, "2110", -300, "2120", -3_500));
         // As recorded at the month's end: the late posting is not in it.
         List<Map<String, Object>> monthly = report(MONTHLY, from, to, to);

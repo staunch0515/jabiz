@@ -34,6 +34,7 @@ import {
 import { formatYen } from './format'
 import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api'
 import { BillsSection } from './BillsSection'
+import { giftOf, giftText } from './gift'
 import { MONEY_QUERY } from './ids'
 import './messages'
 import { InfoTip, tipFreeAutoFocus } from '../infotip/InfoTip'
@@ -338,7 +339,11 @@ export function chargeParts(charges: ChargeRow[], t: (key: string, options?: Rec
   for (const charge of charges) byKind.set(charge.kindCode, (byKind.get(charge.kindCode) ?? 0) + charge.total)
   if (byKind.size === 0) return null
   const known = ['MONTHLY', 'MANUAL', 'AUDIENCE', 'DISTRIBUTION', 'EXPOSURE', 'AI']
-  return [...byKind].map(([kind, amount]) =>
+  const parts = [...byKind].map(([kind, amount]) =>
     `${known.includes(kind) ? t(`money.bills.kinds.${kind}`) : t('money.bills.whatPlain')} ${formatYen(amount, lang)}`)
-    .join(' · ')
+  // F-M16: what the fees list, then what gift credit took off and what is left to pay (only when it took any off).
+  const total = charges.reduce((sum, charge) => sum + charge.total, 0)
+  const gift = giftOf(charges)
+  if (gift > 0) parts.push(giftText(gift, total, t, (value) => formatYen(value, lang)))
+  return parts.join(' · ')
 }

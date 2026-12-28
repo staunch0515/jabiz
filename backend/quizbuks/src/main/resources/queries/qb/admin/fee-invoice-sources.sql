@@ -17,6 +17,9 @@ results:
   sourceCash:          { kind: { type: monetary, currency: JPY, scale: 0 } }
   sourceCreditNote:    { kind: { type: monetary, currency: JPY, scale: 0 } }
   sourceUnpaid:        { kind: { type: monetary, currency: JPY, scale: 0 } }
+  giftDeducted:        { kind: { type: monetary, currency: JPY, scale: 0 } }
+  netCharged:          { kind: { type: monetary, currency: JPY, scale: 0 } }
+  netTax:              { kind: { type: monetary, currency: JPY, scale: 0 } }
 permissions: [qb.admin.finance.read]
 ---*/
 -- THE definition of an invoice's payment sources; qb.admin.fee-invoice-sources is the same statement over the
@@ -32,6 +35,11 @@ permissions: [qb.admin.finance.read]
 -- do not add up to what the invoice says it was paid, the three ways of paying are NULL (the details are not
 -- available) and only the figures the invoice has itself are stated: the document must never print a wrong number, and
 -- it is kept for good. Voided: what was paid was given back (the negative rows), so nothing is held or owed.
+-- F-M16 (the owner, 2026-12-28: granted credit is a discount): the three figures of the invoice - what it lists (its
+-- total), what granted credit took off (giftDeducted: the gift credit's rows, directly or through a prepayment) and
+-- what is charged (netCharged = total less that) - and the consumption tax on that net part (netTax: the invoice's tax
+-- less the tax the discount rows took out, QbFeePayment.giftTax; rows of credit that is no discount took none). NULL
+-- when the rows are not available, as the sources.
 WITH paid AS (
     SELECT i.{{QbFeeInvoice.invoiceId}} AS invoice_id,
            sum(CASE WHEN p.{{QbFeePayment.prepaymentId}} IS NULL AND p.{{QbFeePayment.subAccount}} = 'FEE_CREDIT'
@@ -40,7 +48,8 @@ WITH paid AS (
            sum(CASE WHEN p.{{QbFeePayment.prepaymentId}} IS NOT NULL AND p.{{QbFeePayment.subAccount}} = 'FEE_CREDIT'
                     THEN p.{{QbFeePayment.amount}} ELSE 0 END) AS prepayment_gift,
            sum(CASE WHEN p.{{QbFeePayment.prepaymentId}} IS NULL AND p.{{QbFeePayment.subAccount}} <> 'FEE_CREDIT'
-                    THEN p.{{QbFeePayment.amount}} ELSE 0 END) AS cash
+                    THEN p.{{QbFeePayment.amount}} ELSE 0 END) AS cash,
+           sum(coalesce(p.{{QbFeePayment.giftTax}}, 0)) AS gift_tax
     FROM {{QbFeeInvoice}} i
     JOIN {{QbFeePayment}} p
       ON (p.{{QbFeePayment.targetEntity}} = 'QbFeeInvoice'
@@ -52,6 +61,7 @@ WITH paid AS (
 ),
 figures AS (
     SELECT i.{{QbFeeInvoice.status}} AS status, i.{{QbFeeInvoice.total}} AS total,
+           i.{{QbFeeInvoice.tax}} AS tax, coalesce(x.gift_tax, 0) AS gift_tax,
            i.{{QbFeeInvoice.paidAmount}} AS paid_amount, i.{{QbFeeInvoice.creditApplied}} AS credit_applied,
            coalesce(x.gift, 0) AS gift, coalesce(x.prepayment, 0) AS prepayment,
            coalesce(x.prepayment_gift, 0) AS prepayment_gift, coalesce(x.cash, 0) AS cash
@@ -72,5 +82,12 @@ SELECT CAST(coalesce(to_char(CAST(:asOfDay AS date), 'YYYY-MM-DD'), '')
             WHEN f.gift + f.prepayment + f.cash = f.paid_amount THEN f.cash END AS sourceCash,
        CASE WHEN f.status = 'VOID' THEN 0 ELSE f.credit_applied END AS sourceCreditNote,
        CASE WHEN f.status = 'VOID' THEN 0
-            ELSE greatest(f.total - f.paid_amount - f.credit_applied, 0) END AS sourceUnpaid
+            ELSE greatest(f.total - f.paid_amount - f.credit_applied, 0) END AS sourceUnpaid,
+       CASE WHEN f.status = 'VOID' THEN 0
+            WHEN f.gift + f.prepayment + f.cash = f.paid_amount THEN f.gift + f.prepayment_gift END AS giftDeducted,
+       CASE WHEN f.status = 'VOID' THEN 0
+            WHEN f.gift + f.prepayment + f.cash = f.paid_amount
+            THEN f.total - f.gift - f.prepayment_gift END AS netCharged,
+       CASE WHEN f.status = 'VOID' THEN 0
+            WHEN f.gift + f.prepayment + f.cash = f.paid_amount THEN f.tax - f.gift_tax END AS netTax
 FROM figures f
