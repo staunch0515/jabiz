@@ -1853,6 +1853,11 @@ FROM per_attempt WHERE calls > 0;
   - **核对**：`qb.system.recon-exposure` 与 `qb.system.exposure-differences` 同样覆盖曝光视频（已结算数少于看过的、金额不符、结束后还有看过的记录）；处理办法同引导曝光视频的各项。
 - **学者说看了却没记**：上报的答复说明原因。`TOO_SHORT` 没看够；`NOT_VISIBLE` 不在「谁能看」的范围里（地区、条件、未受邀、本人屏蔽了、境外视频在中国大陆）；`EXCLUDED` 是发布方本人或其店员；`NOT_LIVE` 已暂停或结束；`ALREADY` 以前记过。首页的预览与自动播放不计。
 - **限流**：`QB_VIDEO_VIEW_REPORT` 每人每分钟 60 次、`QB_VIDEO_PUBLICATION_SAVE` 每人每分钟 120 次（`jabiz.process.rate-limits`）。
+- **首发与重置**：首发配置里默认运营商的 `prices.distribution`（`unitFloor` 即曝光视频每人的金额）由首发照写入的值定价；没写时试运行与正式运行都警告 `videoPriceMissing`（该运营商的发起方定价之前不能提交曝光视频，官方账号不受影响）。免收名单由步骤 `qb:video:free-publishers` 写成默认运营商的负责人（官方账号）并当场生效，`qb.video.views.max` 随其他受控参数一起发布。重置之后官方账号发曝光视频没有人工步骤：不冻结、不收曝光费（`QbFirstLaunchIT`、`VideoExposureFeeIT` 的免收用例）。
+- **上线当天的只读核对**（`tools/quizbuks/ops/launch-day-check.sh`）：`2.6 job qb.video-ends`（最近一天有成功的运行；新系统还没跑过时是警告）、`2.6 exposure video price`（默认运营商有配送费价目，没有即失败）、`2.6 exposure video free list`（免收名单为空时警告：官方账号的曝光视频会照收）。
+- **告警**：没有新增规则。`qb.video-ends` 与结算、释放的任务失败由平台的任务告警覆盖；曝光费的金额与次数由每日核对（`qb.reconcile` 的曝光费各项）覆盖，差异走现有的 `qb_reconcile_differences` 告警。
+- **保留、账号删除与封存**：`qb_video_view` 是普通表，只有编号、时刻与代码（`VideoViewRecordTest` 固定这一点），没有删除它的流程；学者或发起方的账号删除后行照旧保留（曝光费的结算数的是它），不需要抹除声明。收费的依据（`QbExposureSettlement`、`QbPrepayment`、`QbFeeCharge`）照现有的保留期。发布的新列在只追加表上（V185 只加列），随表逐行封存；`qb_prepayment.released_amount` 在普通表上。写入都经平台的写入路径，前后值在审计记录里。
+- **帮助**：首发的帮助问答里，发起方的"曝光视频是什么？怎样收费？"与"平台收哪些费用？"、学者的"首页上只有视频、没有题目的帖子是什么？"（`docs/quizbuks/first-launch-sample/help/`）。上线后改单价的来源或"看过"的规则时同时改这三条。
 
 ## 8. 升级到线 1.3（S0 的迁移 V29、V30）
 

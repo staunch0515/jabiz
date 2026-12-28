@@ -648,9 +648,40 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
             });
 
         theAiWorksOnceGranted(sponsorToken, taker);
+        theOfficialAccountsExposureVideoCostsNothing();
 
         // Started again with the configuration still there: nothing is done again (a warning only).
         startedAgain();
+    }
+
+    /**
+     * Q127 (wrap-up): after the first launch the official account (the default operator's lead) publishes an Exposure
+     * video with nothing more to set up: the exposure fee is charged (the switch is on) and the launch's free list
+     * names the account, so the funds check asks for nothing and the submission sets nothing aside.
+     */
+    @SuppressWarnings("unchecked")
+    private void theOfficialAccountsExposureVideoCostsNothing() {
+        String official = userOf(B);
+        String token = com.jabiz.runtime.test.TestTokens.bearer(tokens, official,
+            com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.SPONSOR).permissions()
+                .toArray(String[]::new));
+        assertThat(String.valueOf(param(QbParams.EXPOSURE_BILLING_ENABLED))).contains("true");
+        String assetId = String.valueOf(((Map<String, Object>) post("/api/processes/QB_ASSET_SAVE/latest", token,
+            Map.of("kind", "VIDEO_LINK", "name", "Official clip", "language", "en", "url",
+                "https://www.bilibili.com/video/BV1GJ411x7h7", "durationSec", 95), 200).get("output")).get("assetId"));
+        String publicationId = String.valueOf(((Map<String, Object>) post(
+            "/api/processes/QB_VIDEO_PUBLICATION_SAVE/latest", token, Map.of("assetId", assetId, "titles",
+                Map.of("en", "Welcome"), "viewsPlanned", 1000), 200).get("output")).get("publicationId"));
+        Map<String, Object> funds = (Map<String, Object>) post("/api/processes/QB_PUBLICATION_FUNDS_CHECK/latest",
+            token, Map.of("publicationId", publicationId), 200).get("output");
+        assertThat(funds).containsEntry("enough", true);
+        assertThat((List<Map<String, Object>>) funds.get("items")).singleElement().satisfies(item -> {
+            assertThat(item).containsEntry("purpose", "EXPOSURE");
+            assertThat(new java.math.BigDecimal(String.valueOf(item.get("unit"))).signum()).isZero();
+            assertThat(new java.math.BigDecimal(String.valueOf(item.get("amount"))).signum()).isZero();
+        });
+        post("/api/processes/QB_PUBLICATION_SUBMIT/latest", token, Map.of("publicationId", publicationId), 200);
+        assertThat(query("SELECT 1 FROM qb_prepayment WHERE publication_id = ?", publicationId)).isEmpty();
     }
 
     /**

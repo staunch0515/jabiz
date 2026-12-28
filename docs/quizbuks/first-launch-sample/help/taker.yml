@@ -132,21 +132,21 @@ entries:
       zh: |
         在首页或搜索里点一个知识问答，打开它的页面：发起方、介绍、还剩多久、视频与资料、"答题合格可得"（奖品、点亮的技能点与成就）、分数档与怎么领、规则。
         - 点页面底部的"开始挑战"开始计时。以页面显示的语言答题，不用另选。
-        - 答案随时保存；中途离开，可以在"已答 → 未完成"里"继续答题"。时间到时，已保存的答案会自动提交。
+        - 答案随时保存；中途离开，可以在"记录 → 未完成"里"继续答题"。时间到时，已保存的答案会自动提交。
         - 开始之前不需要看完视频，但视频和资料里常有答案的线索。
         - 答完后结果页显示得分、合格分、是否合格、奖励，以及每道题的情况；发起方写了"解析"的题，下面写着为什么正确答案是对的。
         - 调查问卷没有正确答案：回答全部问题即可。
       ja: |
         ホームや検索でクイズを押すと、そのページが開きます。主催者、紹介、残り時間、動画と資料、「合格でもらえるもの」（賞品、解放するスキルポイントと実績）、点数ごとの報酬と受け取り方、ルールが並びます。
         - ページの下の「挑戦を始める」を押すと時間が始まります。答えるのはページに表示されている言語で、別に選ぶ必要はありません。
-        - 答えはその都度保存されます。途中で離れたら、「回答済み → 未完了」から続きを答えられます。時間になると、保存した答えが自動で提出されます。
+        - 答えはその都度保存されます。途中で離れたら、「履歴 → 未完了」から続きを答えられます。時間になると、保存した答えが自動で提出されます。
         - 始める前に動画を最後まで見る必要はありませんが、動画や資料に答えのヒントがあることがよくあります。
         - 答え終わると、結果のページに点数、合格点、合否、報酬と各問題の結果が出ます。主催者が「解説」を書いた問題には、正解の理由が表示されます。
         - アンケートには正解がありません。すべての問題に答えれば完了です。
       en: |
         Tap a quiz on the home page or in search to open its page: the Sponsor, the introduction, the time left, videos and materials, what passing gives (prizes, skill points it unlocks, achievements), the score tiers and how to collect, and the rules.
         - "Start the challenge" at the bottom starts the clock. You answer in the language the page shows; there is nothing to choose.
-        - Your answers are saved as you go. If you leave, continue from "Answered → Unfinished". When time runs out, the saved answers are submitted for you.
+        - Your answers are saved as you go. If you leave, continue from "History → Unfinished". When time runs out, the saved answers are submitted for you.
         - You need not watch the video to the end first, though videos and materials often hold the clues.
         - The result page shows your score, the pass mark, whether you passed, your reward and each question; where the Sponsor wrote an explanation, it says why the right answer is right.
         - A survey has no right answers: answer every question to finish it.
@@ -204,6 +204,34 @@ entries:
         - Swipe up for the next video and down for the one before; pulling the first video down returns to the home page. The ← at the top left (or your device's back, or Esc) also returns to where you were.
         - Under the video are the Sponsor, the quiz's name and reward, "Details" (the quiz's page) and "Start the challenge". The "···" at the top right blocks or reports.
         - If your device is set to reduce motion, videos do not start by themselves: tap "Play".
+
+  - category: QUIZ_RULES
+    question:
+      zh: 首页上只有视频、没有题目的帖子是什么？
+      ja: ホームにある、動画だけでクイズのない投稿は何ですか？
+      en: What are the posts on the home page with a video and no quiz?
+    answer:
+      zh: |
+        那是发起方发布的视频：只有一段视频和标题，没有题目，也没有奖励。帖子下面写着发布的日期，没有"开始挑战"。
+        - 点视频就进入全屏的视频模式，从这一条开始看。
+        - 在视频模式里连续看够一段时间（短的视频看完）就算看过。看过的视频不再出现在你的首页和视频模式里。在首页上不点开、让它自己播放的不算。
+        - 看过的视频在"记录"的"全部"里，状态是"看过"，点开可以再看。
+        - 不想看某个视频，点右上角的"···"选"不想看这个视频"。
+        - 你看不了的视频（例如不在发起方设定的范围里，或已经结束）打开时会写"这个视频现在看不了"。
+      ja: |
+        主催者が公開した動画です。動画 1 本とタイトルだけで、クイズも報酬もありません。投稿の下には公開日が出ていて、「挑戦を始める」はありません。
+        - 動画を押すと全画面の動画モードになり、その動画から見られます。
+        - 動画モードで一定の時間続けて見ると（短い動画は最後まで）、見たことになります。見た動画は、あなたのホームと動画モードには出なくなります。ホームで開かずに自動で再生されただけでは見たことになりません。
+        - 見た動画は「履歴」の「すべて」にあり、状態は「視聴済み」です。押すともう一度見られます。
+        - 見たくない動画は、右上の「···」から「この動画は表示しない」を選びます。
+        - あなたが見られない動画（主催者が決めた対象の外、またはすでに終了したものなど）は、開くと「この動画は現在視聴できません」と出ます。
+      en: |
+        They are videos published by Sponsors: one video with a title, no quiz and no reward. The post shows the date it was published and has no "Start the challenge".
+        - Tap the video to open the full-screen video mode, starting from that one.
+        - Watching it in the video mode for a while without a break (a short video: to its end) counts as watched. A video you have watched no longer appears on your home page or in the video mode. Letting it play on the home page without opening it does not count.
+        - Videos you have watched are under "All" on the "History" page, marked "Watched"; tap one to watch it again.
+        - To stop seeing a video, tap "···" at the top right and choose "Not interested in this video".
+        - A video you cannot watch (outside the audience its Sponsor set, or already ended) says "This video cannot be watched now" when you open it.
 
   - category: QUIZ_RULES
     question:
@@ -338,19 +366,19 @@ entries:
         - 在发起方的柜台，扫描店员给你看的码（柜台码每分钟更换），再点你要领取的奖品。
         - 也可以切到"出示领奖码"，点奖品右边的"出示"，把领奖码给店员看；扫不了就报下面的六位数字。领奖码很快过期并自动换新，只能用一次，所以截图也用不了。出示领奖码不需要摄像头。
         - 店员交付后页面显示"已领取，请享用！"。请不要把登录密码告诉任何人。
-        - 等你领取的奖品在"已答 → 待领奖"里，请在期限内领取。
+        - 等你领取的奖品在"记录 → 待领奖"里，请在期限内领取。
       ja: |
         右下の丸いボタン「スキャン」を押します。
         - 主催者のカウンターで、スタッフが見せるコード（カウンターのコードは 1 分ごとに変わります）を読み取り、受け取る賞品を押します。
         - 「引き換えパスを表示」に切り替え、賞品の右の「表示」を押して、引き換えパスをスタッフに見せることもできます。読み取れないときは、下の 6 桁の数字を伝えます。パスはすぐに切れて自動で新しくなり、1 回しか使えないので、スクリーンショットでは使えません。パスの表示にカメラは不要です。
         - スタッフが渡すと「受け取りました。お楽しみください！」と表示されます。ログインのパスワードは誰にも教えないでください。
-        - 受け取り待ちの賞品は「回答済み → 受け取り待ち」にあります。期限内に受け取ってください。
+        - 受け取り待ちの賞品は「履歴 → 受け取り待ち」にあります。期限内に受け取ってください。
       en: |
         Tap the round "Scan" button at the bottom right.
         - At the Sponsor's counter, scan the code the staff show you (the counter's code changes every minute), then tap the prize you are collecting.
         - Or switch to "Show my pass", tap "Show" beside the prize and let the staff scan your pass; if it cannot be scanned, read out the six digits under it. A pass expires quickly and renews itself, and works once, so a screenshot is of no use. Showing it needs no camera.
         - Once the staff hand it over, the page says it has been collected. Never tell anyone your password.
-        - Prizes waiting for you are under "Answered → To collect"; collect them before their deadline.
+        - Prizes waiting for you are under "History → To collect"; collect them before their deadline.
 
   - category: REWARDS
     question:
@@ -361,15 +389,15 @@ entries:
       zh: |
         - 电子奖品：码、券或链接会出现在 App 中，只有你点"显示奖品"时才显示。用过之后确认"可以使用"；用不了就反馈问题，由发起方所属的运营商处理。
         - 发起方的现金：合格后你会得到一个码。发起方付款时出示这个码，收到后在 App 中确认已收到；没收到就提出异议，由发起方处理。按时确认或反馈之前，不能开始新的知识问答。
-        - 两种都在"已答"那一行的最后，有"领取"或"确认收到"的按钮。
+        - 两种都在"记录"里那一行的最后，有"领取"或"确认收到"的按钮。
       ja: |
         - デジタル賞品：コード、クーポン、リンクはアプリに届き、「賞品を表示」を押したときだけ表示されます。使えたら「使えた」と確認し、使えなければ問題を報告してください。主催者の運営パートナーが対応します。
         - 主催者の現金：合格するとコードが届きます。主催者が支払うときにそのコードを見せ、受け取ったらアプリで受け取りを確認します。受け取っていなければ異議を出すと、主催者が対応します。期限までに確認か報告をしないと、新しいクイズを始められません。
-        - どちらも「回答済み」の行の最後に「受け取る」または「受け取りを確認」のボタンがあります。
+        - どちらも「履歴」の行の最後に「受け取る」または「受け取りを確認」のボタンがあります。
       en: |
         - A digital prize: the code, voucher or link arrives in the app and is shown only when you choose "Show prize". Once you have used it, confirm it worked; if it does not, report the problem, and the Sponsor's operator deals with it.
         - Cash from the Sponsor: passing gives you a code. Show it when the Sponsor pays you, then confirm in the app that you received it, or raise a dispute if you did not, and the Sponsor deals with it. Until you confirm or report in time, you cannot start another quiz.
-        - Both have a "Collect" or "Confirm received" button at the end of their line under "Answered".
+        - Both have a "Collect" or "Confirm received" button at the end of their line under "History".
 
   - category: REWARDS
     question:

@@ -9,7 +9,7 @@ import { decideReview } from './publishing'
 import { VIDEO_FILE, videoServer } from './video-server'
 
 /*
- * Q127 package H (boards ①s, ①s2 of canvas v305; docs/quizbuks/plans/impl/Q127.md §7.2): the scholar chooses the
+ * Q127 package H (boards ①s, ①s2 of canvas v305; docs/quizbuks/plans/impl/Q127.md §7.3): the scholar chooses the
  * order of the home in the filters, against the running system. The server sorts (the highest reward until they
  * choose, a video after what has a reward); the choice is the account's: a reload and another sign-in read the same
  * order from their first paint. `SORT_SHOTS=<directory>` saves the boards as the real pages draw them, in the three
