@@ -335,7 +335,9 @@ public final class FeeProcesses {
                 ctx -> new Prepayments.UseInput(chargeInput(ctx).prepaymentId(), (String) ctx.get(CHARGE_ID),
                     ctx.get(TOTAL, BigDecimal.class), chargeReference(ctx),
                     // F-M9 (plan H4): the AI credit is read by lot.
-                    FeeRules.AI.equals(chargeInput(ctx).kind())), SETTLEMENT))
+                    FeeRules.AI.equals(chargeInput(ctx).kind()),
+                    // F-M16: the fee's tax, for the discount of the granted credit in it.
+                    ctx.get(TOTAL, BigDecimal.class).subtract(chargeInput(ctx).amount())), SETTLEMENT))
             .compute("Take the credit left", (metadata, ctx) -> takeCredit(ctx))
             // D-Q87-5, F-M1: a prepaid sponsor pays as fees arise, from the fee credit and then the cash, as far as
             // they go (the rest stays owed on the charge's invoice). M1 of the F-M5 review: what the prepayment does

@@ -35,9 +35,9 @@ final class MonthlyKinds {
         source("QbKudosExchange", "KUDOS_BOUGHT", "KUDOS_SOLD");
         // The platform's fees: charged, paid (from the cash, the credit, a prepayment), voided, the distribution fee.
         source("QbFeeCharge", "DISTRIBUTION_CHARGED", "EXPOSURE_CHARGED", "AUDIENCE_CHARGED", "FEE_CHARGED", "FEE_PAID",
-            "FEE_VOIDED", "PREPAYMENT_USED", "AI_CHARGED", "AI_CREDIT_USED");
-        source("QbFeeInvoice", "FEE_PAID", "FEE_VOIDED");
-        source("QbFeeCreditNote", "FEE_CREDIT_NOTE", "FEE_PAID");
+            "FEE_VOIDED", "PREPAYMENT_USED", "AI_CHARGED", "AI_CREDIT_USED", "FEE_GIFT_DEDUCTED");
+        source("QbFeeInvoice", "FEE_PAID", "FEE_VOIDED", "FEE_GIFT_DEDUCTED");
+        source("QbFeeCreditNote", "FEE_CREDIT_NOTE", "FEE_PAID", "FEE_GIFT_DEDUCTED");
         // The entry fees settled into the sponsor's cash account are posted from the cash wallet row.
         source("QbWallet", "ENTRY_FEE_SETTLED");
         source("QbFeeCreditGrant", "FEE_CREDIT_GRANTED", "FEE_CREDIT_VOIDED");
@@ -104,7 +104,7 @@ final class MonthlyKinds {
     static final List<String> ACCOUNT_COLUMNS = List.of("stripeBalance", "bank", "sponsorWallets", "takerWallets",
         "inTransit", "revenue", "paymentFees", "promotion", "operatorPayable", "operatorShares", "sponsorCash",
         "feesReceivable", "feeRevenue", "taxPayable", "entryFeesUnsettled", "feeCredit", "feeCreditPromotion",
-        "feePrepayments");
+        "feePrepayments", "feeCreditAllowance", "feeGiftDiscount");
 
     /** The ledger's transactions and their debits (the argument of {@link #assertGuard}). */
     static final String TOTALS_SQL = "SELECT (SELECT count(*) FROM ledger_transaction_version) AS n, "

@@ -199,6 +199,7 @@ docs/quizbuks/               本文件等
 ## 4. 账本
 
 > **2026-12-12 注**：本节写到 Q88 为止。F-M1～F-M15 加了科目 2180 平台费预付款、2190 发起方平台费 Kudos（赠送额度）、5140 推广费用（赠送的平台费 Kudos）（`wallet/QbLedger.java`），记费种类在 `MONTHLY` / `MANUAL` 之外有 `AUDIENCE`、`DISTRIBUTION`、`EXPOSURE`、`AI`（`fee/FeeRules.KINDS`），账单多了部分付款的状态 `PARTIAL`，付账单与记费按**赠送额度 → 现金**的顺序分摊（F-M1，不再只从现金账户）。这些科目、分录、核对与月报分类以 `operations.md` §7.55 与 `fee/CLAUDE.md` 为准，下表与 §4.2 不再逐条补。
+> **2026-12-28 注**（F-M16）：另加 2195 赠送额度备抵（2190 的抵减）与 4125 平台费赠送抵扣（4120 的抵减）：平台承担的赠送是折扣，发放与到期不进损益，使用时把那一部分的收入与消费税取出（`plans/impl/F-M16-gift-discount.md`）。
 
 ### 4.1 科目（本位币 JPY，小数位 0）
 

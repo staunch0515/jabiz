@@ -25,8 +25,11 @@ public final class FeeDocuments {
         .table(FeeProcesses.RATES_TEMPLATE, "taxPercent", "rateNet", "rateTax", "rateGross")
         .totals(FeeProcesses.DOCUMENT_TEMPLATE, "amount", "tax", "total")
         .text("paymentAsOf", FeeProcesses.SOURCES_TEMPLATE, "asOfNote")
-        .facts(FeeProcesses.SOURCES_TEMPLATE, "sourceGift", "sourcePrepayment", "sourcePrepaymentGift", "sourceCash",
-            "sourceCreditNote", "sourceUnpaid")
+        // F-M16: what the invoice lists is its total above; then what granted credit took off, what is charged, and
+        // the tax on that net part. One block with the sources: two blocks of facts in a row are laid out side by side,
+        // each in half the width, which wraps the labels.
+        .facts(FeeProcesses.SOURCES_TEMPLATE, "giftDeducted", "netCharged", "netTax", "sourceGift", "sourcePrepayment",
+            "sourcePrepaymentGift", "sourceCash", "sourceCreditNote", "sourceUnpaid")
         .note("note"));
 
     /**

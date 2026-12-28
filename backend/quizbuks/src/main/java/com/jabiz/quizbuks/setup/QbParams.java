@@ -589,11 +589,14 @@ public final class QbParams {
     public static final String JOURNAL_ACCOUNT_5140 = JOURNAL_ACCOUNT_PREFIX + "5140";
     /** F-M5: the platform fee prepayments. */
     public static final String JOURNAL_ACCOUNT_2180 = JOURNAL_ACCOUNT_PREFIX + "2180";
+    /** F-M16: the allowance against granted credit that is a discount, and the discount against the fee revenue. */
+    public static final String JOURNAL_ACCOUNT_2195 = JOURNAL_ACCOUNT_PREFIX + "2195";
+    public static final String JOURNAL_ACCOUNT_4125 = JOURNAL_ACCOUNT_PREFIX + "4125";
     public static final List<String> JOURNAL_ACCOUNTS = List.of(JOURNAL_ACCOUNT_1110, JOURNAL_ACCOUNT_1120,
         JOURNAL_ACCOUNT_2110, JOURNAL_ACCOUNT_2120, JOURNAL_ACCOUNT_2130, JOURNAL_ACCOUNT_4110, JOURNAL_ACCOUNT_5110,
         JOURNAL_ACCOUNT_5120, JOURNAL_ACCOUNT_2140, JOURNAL_ACCOUNT_5130, JOURNAL_ACCOUNT_2160, JOURNAL_ACCOUNT_1130,
         JOURNAL_ACCOUNT_4120, JOURNAL_ACCOUNT_2150, JOURNAL_ACCOUNT_2170, JOURNAL_ACCOUNT_2190, JOURNAL_ACCOUNT_5140,
-        JOURNAL_ACCOUNT_2180);
+        JOURNAL_ACCOUNT_2180, JOURNAL_ACCOUNT_2195, JOURNAL_ACCOUNT_4125);
 
     /*
      * The issuer of the top-up receipts (Q9d, F-09, D-4): the operator's name, address and registration number as the
@@ -846,7 +849,7 @@ public final class QbParams {
     public static final List<String> CONTROLLED = java.util.stream.Stream.of(List.of(CREATOR_FEE_RATE,
         TRANSFER_THRESHOLD, TRANSFER_REVIEW_ABOVE, TRANSFER_ENABLED, REVIEW_SPONSOR_AUTO, REVIEW_PUBLICATION_AUTO,
         TOPUP_MIN, TOPUP_MAX, TRANSFER_FEE, TRANSFER_HOLD_DAYS, TOPUP_NEW_SPONSOR_DAYS, TOPUP_NEW_SPONSOR_MAX_TOTAL),
-        REWARD, JOURNAL_ACCOUNTS, ISSUER, List.of(LEGAL_MAX_ANNOUNCE_DAYS), AI_CONTROLLED, PROSPECT_CONTROLLED,
+        REWARD, JOURNAL_ACCOUNTS.subList(0, JOURNAL_ACCOUNTS.indexOf(JOURNAL_ACCOUNT_2195)), ISSUER, List.of(LEGAL_MAX_ANNOUNCE_DAYS), AI_CONTROLLED, PROSPECT_CONTROLLED,
         OPERATOR_PLANS, OPERATOR_WITHDRAWAL, List.of(TOPUP_BANK_MIN, TOPUP_BANK_MAX), BANK_RECEIVING, WITHDRAWAL_BANK, AUDIENCE_BILLING_PARAMS,
         CASH_ACCOUNT_PARAMS, FEE_PARAMS,
         List.of(ENTRY_FEE_ENABLED), List.of(USAGE_FREE_BYTES), List.of(VIDEO_MAINLAND_SITES), HELP_CONTROLLED, FEE_CREDIT_PARAMS,
@@ -855,7 +858,10 @@ public final class QbParams {
         HELP_USER_LIMITS,
         OPERATOR_SHARE, OPERATOR_SETTLEMENT, OPERATOR_SETTLEMENT_CHECK, AI_FEE_CONTROLLED,
         List.of(FEE_AUTO_PAY_ENABLED, FEE_AUTO_PAY_MISSED_AFTER_HOURS), AI_FEE_CHECK, AVATAR_PHOTO,
-        List.of(VIDEO_VIEWS_MAX))
+        List.of(VIDEO_VIEWS_MAX),
+        // F-M16: the mappings of the two accounts of the gift discount, proposed last so that the proposals before
+        // them keep their places (the approval rules follow the parameters).
+        List.of(JOURNAL_ACCOUNT_2195, JOURNAL_ACCOUNT_4125))
         .flatMap(List::stream).toList();
 
     /** A parameter: its key, kind (as the platform writes kinds) and first value. */
@@ -1410,7 +1416,11 @@ public final class QbParams {
         new Param(VIDEO_VIEWS_MAX, Map.of("type", "numeric", "precision", 9, "scale", 0), "1000000",
             "The most takers one video publication plans to reach (1 to 999,999,999)"),
         new Param(VIDEO_VIEW_DAILY_CAP, Map.of("type", "numeric", "precision", 5, "scale", 0), "0",
-            "The most video publications one taker's watching is counted for a UTC day (0: no limit)"));
+            "The most video publications one taker's watching is counted for a UTC day (0: no limit)"),
+        // F-M16: the two accounts of the gift discount (last: QB_SETUP proposes in this order, and the proposals
+        // before them keep their places).
+        journal(JOURNAL_ACCOUNT_2195, "2195 Allowance for granted credit"),
+        journal(JOURNAL_ACCOUNT_4125, "4125 Platform fee discounts (granted credit)"));
 
     /** The declared value of a parameter: what {@code QB_SETUP} writes. */
     public static String defaultOf(String key) {

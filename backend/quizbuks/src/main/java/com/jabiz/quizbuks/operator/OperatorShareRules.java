@@ -125,6 +125,23 @@ public final class OperatorShareRules {
         return true;
     }
 
+    /**
+     * Whether a part of granted credit is the platform's to bear (no share on it, nothing recovered), F-M16 (the
+     * owner, 2026-12-28). In this order: as the first part of the same lot on the same fee was treated (a refund
+     * reverses exactly); always for the platform's own operator (the platform itself: it must never owe itself a
+     * recovery); as the lot was recorded when it was granted; and only for a lot granted before that record, as the
+     * source's parameter says today.
+     */
+    public static boolean noShare(Boolean prior, boolean ownOperator, String recorded, String byParameter) {
+        if (prior != null) {
+            return prior;
+        }
+        if (ownOperator) {
+            return true;
+        }
+        return !OPERATOR.equals(recorded != null ? recorded : byParameter);
+    }
+
     /** Whether a parameter value is one of the two treatments. */
     public static boolean treatment(String value) {
         return TREATMENTS.contains(value);

@@ -101,6 +101,30 @@ abstract class PrepaymentItSupport extends TreeItSupport {
         return publicationId;
     }
 
+    /**
+     * A discount lot written as the grant writes it (2195 / 2190, treatment PLATFORM), for the tests whose subject is
+     * what happens to it afterwards.
+     */
+    String discountLot(String sponsor, long amount, Instant expiresAt) {
+        String grantId = UUID.randomUUID().toString();
+        execute("INSERT INTO qb_fee_credit_grant (grant_id, sponsor_id, source, source_key, amount, remaining, "
+            + "voided_amount, granted_at, expires_at, treatment, version) VALUES (?, ?, 'MANUAL', ?, ?, ?, 0, ?, ?, "
+            + "'PLATFORM', 1)", grantId, sponsor, "test:" + grantId, amount, amount, Timestamp.from(clock.instant()),
+            Timestamp.from(expiresAt));
+        run("LEDGER_POST", TestTokens.bearer(tokens, "ledger-test", "ledger.post"), body("bookingTime",
+            clock.instant().toString(), "description", "Granted credit (test)", "sourceEntity", "QbFeeCreditGrant",
+            "sourceId", grantId, "entries", List.of(
+                body("accountCode", "2195", "direction", "DEBIT", "amount", amount, "dimensions",
+                    Map.of("party", sponsor)),
+                body("accountCode", "2190", "direction", "CREDIT", "amount", amount, "dimensions",
+                    Map.of("party", sponsor)))));
+        execute("INSERT INTO qb_wallet (wallet_id, owner_id, kind, balance, pending_count, pending_amount, pending_out, "
+            + "version) VALUES (?, ?, 'FEE_CREDIT', ?, 0, 0, 0, 1) ON CONFLICT (owner_id, kind) DO UPDATE SET "
+            + "balance = qb_wallet.balance + EXCLUDED.balance, version = qb_wallet.version + 1",
+            UUID.randomUUID().toString(), sponsor, amount);
+        return grantId;
+    }
+
     /** Fee credit as F-M2 grants it (5140 / 2190, the lot, the wallet's cache), expiring at {@code expiresAt}. */
     String grant(String sponsor, long amount, Instant expiresAt) {
         String grantId = UUID.randomUUID().toString();

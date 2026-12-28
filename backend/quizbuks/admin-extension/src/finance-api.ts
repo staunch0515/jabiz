@@ -410,6 +410,9 @@ export const MONTHLY_COLUMNS: Record<string, string> = {
   '2170': 'entryFeesUnsettled',
   /** F-M5: the platform fees prepaid when a publication is submitted (2180). */
   '2180': 'feePrepayments',
+  /** F-M16: the allowance against granted credit that is a discount, and the discount against the fee revenue. */
+  '2195': 'feeCreditAllowance',
+  '4125': 'feeGiftDiscount',
 }
 
 export async function readMonthly(period: Period): Promise<MonthlyRow[]> {

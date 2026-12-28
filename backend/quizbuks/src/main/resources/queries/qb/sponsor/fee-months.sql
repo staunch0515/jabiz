@@ -17,6 +17,7 @@ results:
   kinds:         { kind: { type: text } }
   state:         { kind: { type: text, maxLength: 10 } }
   owed:          { kind: { type: monetary, currency: JPY, scale: 0 } }
+  giftDeducted:  { kind: { type: monetary, currency: JPY, scale: 0 } }
   openInvoices:  { kind: { type: numeric, precision: 9, scale: 0 } }
   documentRunId: { from: QbFeeStatement.documentRunId }
   documentNo:    { from: QbFeeStatement.documentNo }
@@ -33,10 +34,16 @@ permissions: [qb.sponsor.finance.read]
 -- (QB_FEE_INVOICE_PAY: a payment whose target is the invoice, not marked autoPaid; QB_FEE_PAY_EARLY: a postpaid
 -- invoice of one charge); else PAID_AUTO - taken from the account when charged (its payments target the charge), paid
 -- by the credit notes' credit when issued, or by QB_FEE_AUTO_PAY (autoPaid).
+-- F-M16: giftDeducted is the granted credit that paid the month's fees (the parts from the gift credit whose target is
+-- a fee of the month or an invoice of it); the page shows the total, this deduction and the rest (the net).
 WITH c AS (
     SELECT ch.{{QbFeeCharge.period}}   AS period,
            ch.{{QbFeeCharge.kind}}     AS kind,
            ch.{{QbFeeCharge.total}}    AS total,
+           (SELECT coalesce(sum(p.{{QbFeePayment.amount}}), 0) FROM {{QbFeePayment}} p
+            WHERE p.{{QbFeePayment.targetEntity}} = 'QbFeeCharge'
+              AND p.{{QbFeePayment.targetId}} = CAST(ch.{{QbFeeCharge.chargeId}} AS text)
+              AND p.{{QbFeePayment.subAccount}} = 'FEE_CREDIT') AS gift,
            i.{{QbFeeInvoice.invoiceId}} AS invoice_id
     FROM {{QbFeeCharge}} ch
     LEFT JOIN {{QbFeeInvoice}} i
@@ -58,12 +65,17 @@ inv AS (
                                WHERE p.{{QbFeePayment.targetEntity}} = 'QbFeeInvoice'
                                  AND p.{{QbFeePayment.targetId}} = CAST(i.{{QbFeeInvoice.invoiceId}} AS text)
                                  AND p.{{QbFeePayment.amount}} > 0))
-               AS by_hand
+               AS by_hand,
+           (SELECT coalesce(sum(p.{{QbFeePayment.amount}}), 0) FROM {{QbFeePayment}} p
+            WHERE p.{{QbFeePayment.targetEntity}} = 'QbFeeInvoice'
+              AND p.{{QbFeePayment.targetId}} = CAST(i.{{QbFeeInvoice.invoiceId}} AS text)
+              AND p.{{QbFeePayment.subAccount}} = 'FEE_CREDIT') AS gift
     FROM {{QbFeeInvoice}} i
     WHERE i.{{QbFeeInvoice.invoiceId}} IN (SELECT c.invoice_id FROM c)),
 months AS (
     SELECT c.period,
            sum(c.total) AS total,
+           sum(c.gift) AS gift,
            bool_or(c.invoice_id IS NULL) AS waiting,
            sum(CASE WHEN c.invoice_id IS NULL THEN c.total ELSE 0 END) AS waiting_total
     FROM c
@@ -78,6 +90,7 @@ SELECT m.period AS period,
                  ELSE 'PAID_AUTO' END AS varchar(10)) AS state,
        m.waiting_total + coalesce((SELECT sum(inv.owed) FROM inv WHERE inv.period = m.period AND inv.open), 0) AS owed,
        CAST((SELECT count(*) FROM inv WHERE inv.period = m.period AND inv.open) AS numeric(9, 0)) AS openInvoices,
+       m.gift + coalesce((SELECT sum(inv.gift) FROM inv WHERE inv.period = m.period), 0) AS giftDeducted,
        s.{{QbFeeStatement.documentRunId}} AS documentRunId,
        s.{{QbFeeStatement.documentNo}} AS documentNo
 FROM months m

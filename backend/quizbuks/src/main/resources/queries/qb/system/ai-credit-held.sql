@@ -13,6 +13,7 @@ results:
   amount:     { kind: { type: numeric, precision: 19, scale: 0 } }
   expiresAt:  { from: QbFeeCreditGrant.expiresAt }
   voidedAt:   { from: QbFeeCreditGrant.voidedAt }
+  treatment:  { from: QbFeeCreditGrant.treatment }
 list:
   sorts: [lotId]
   defaultSort: { field: lotId, asc: true }
@@ -38,7 +39,9 @@ WITH parts AS (
 )
 SELECT CAST(h.r_sub AS varchar(20)) AS subAccount, CAST(h.r_lot AS varchar(36)) AS lotId,
        CAST(h.r_held AS numeric(19, 0)) AS amount, g.{{QbFeeCreditGrant.expiresAt}} AS expiresAt,
-       g.{{QbFeeCreditGrant.voidedAt}} AS voidedAt
+       g.{{QbFeeCreditGrant.voidedAt}} AS voidedAt,
+       -- F-M16: a lot that is the platform's (PLATFORM) is a discount on the fee it pays.
+       g.{{QbFeeCreditGrant.treatment}} AS treatment
 FROM (SELECT r_sub, r_lot, sum(r_amount) AS r_held FROM parts GROUP BY r_sub, r_lot) h
 LEFT JOIN {{QbFeeCreditGrant}} g ON h.r_sub = 'FEE_CREDIT' AND g.{{QbFeeCreditGrant.grantId}} = h.r_lot
 WHERE h.r_held > 0

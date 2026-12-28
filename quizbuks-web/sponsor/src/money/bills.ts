@@ -26,6 +26,8 @@ export interface BillMonth {
   kinds: { kind: string; total: number }[]
   state: BillState
   owed: number
+  /** F-M16: the gift credit that paid the month's fees; the net is the total less it. */
+  giftDeducted: number
   openInvoices: number
   /** The month's statement, once issued. */
   documentRunId: string | null
@@ -66,6 +68,7 @@ export async function readBillMonths(before: string): Promise<BillMonth[]> {
     kinds: kindsOf(row.kinds),
     state: stateOf(row.state),
     owed: num(row.owed),
+    giftDeducted: num(row.giftDeducted),
     openInvoices: num(row.openInvoices),
     documentRunId: row.documentRunId == null ? null : String(row.documentRunId),
   }))

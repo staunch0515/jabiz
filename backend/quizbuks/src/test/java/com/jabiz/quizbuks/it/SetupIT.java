@@ -419,6 +419,9 @@ class SetupIT extends QbItSupport {
         expected.put("2150", "LIABILITY");
         expected.put("2170", "LIABILITY");
         expected.put("2180", "LIABILITY");
+        // F-M16: the allowance against granted credit that is a discount, and the discount against the revenue.
+        expected.put("2195", "LIABILITY");
+        expected.put("4125", "REVENUE");
         // F-M1: the Sponsors' platform fee Kudos (granted credit).
         expected.put("2190", "LIABILITY");
         // F-M2: the promotion expenses of the platform fee Kudos granted.

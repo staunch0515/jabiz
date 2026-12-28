@@ -61,6 +61,31 @@ class MoneyCloseIT extends MoneyCloseItSupport {
         assertThat(lines("QbFeeCreditGrant", lot)).hasSize(4);
     }
 
+    /** F-M16: a lot that is a discount is voided against its allowance (2195), and finance's page still counts it. */
+    @Test
+    void aDiscountLotIsVoidedAgainstItsAllowanceAndThePageCountsIt() {
+        String sponsor = newSponsor(unique("s-fm16-close"));
+        String lot = discountLot(sponsor, 1_000, clock.instant().plus(Duration.ofDays(60)));
+        erase(sponsor);
+
+        assertThat(close(sponsor).outcome()).isEqualTo(MoneyClose.CLOSED);
+        assertThat(remainingOf(lot)).isZero();
+        assertThat(new BigDecimal(String.valueOf(lotOf(lot).get("voided_amount")))).isEqualByComparingTo("1000");
+        // No expense was booked for it and none comes back: the two postings are 2195 / 2190 and the reverse.
+        assertThat(promotion(lot)).isEqualByComparingTo("0");
+        assertThat(query("SELECT a.account_code, e.direction FROM ledger_transaction_version t "
+            + "JOIN ledger_entry_version e ON e.transaction_id = t.transaction_id "
+            + "JOIN ledger_account_version a ON a.account_id = e.account_id "
+            + "WHERE t.source_entity = 'QbFeeCreditGrant' AND t.source_id = ? ORDER BY t.process_seq_id, e.line_no",
+            lot).stream().map(row -> row.get("account_code") + " " + row.get("direction")).toList())
+            .containsExactly("2195 DEBIT", "2190 CREDIT", "2190 DEBIT", "2195 CREDIT");
+        assertBooksBalance();
+        assertThat(differences(sponsor)).isEmpty();
+        assertThat(items("qb.admin.money-closure-amounts", finance(), Map.of("params", Map.of("sponsorId", sponsor))))
+            .singleElement().satisfies(row ->
+                assertThat(new BigDecimal(String.valueOf(row.get("creditVoided")))).isEqualByComparingTo("1000"));
+    }
+
     @Test
     void aPrepaymentStillHeldStopsTheRunAndTheGrantedCreditGivenBackToItsLotIsVoidedLast() {
         // Review M3: a real prepayment frozen from a lot, given back by the real release; voided only after that.

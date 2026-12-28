@@ -69,6 +69,8 @@ public final class CreditNoteGiveBack {
      */
     public record GiveBackOutput(String creditNoteId, BigDecimal cash, BigDecimal credit) {}
 
+    static final String DISCOUNT_POST = "discountPost";
+
     public static ProcessDefinition<GiveBackInput, GiveBackOutput, ProcessContext> giveBack() {
         return ProcessDefinition.define(GIVE_BACK, 1, GiveBackInput.class, GiveBackOutput.class, ProcessContext.class,
             pb -> pb
@@ -106,6 +108,10 @@ public final class CreditNoteGiveBack {
                 .step("Post it", CallProcess.<ProcessContext>forEach(LedgerProcesses.POST, 1,
                     ctx -> ctx.contains(POST) ? List.of(ctx.get(POST)) : List.of(), POSTED))
                 .compute("Give it back", (metadata, ctx) -> record(ctx))
+                // F-M16: what goes back to a lot that is a discount puts back the revenue and the tax it took out.
+                .step("Undo the discount of what went back", CallProcess.<ProcessContext>forEach(
+                    LedgerProcesses.POST, 1, ctx -> ctx.contains(DISCOUNT_POST) ? List.of(ctx.get(DISCOUNT_POST))
+                        : List.of(), "discountPosted"))
                 .step("Void what went back to voided fee credit", CallProcess.<ProcessContext>forEach(
                     LedgerProcesses.POST, 1, ctx -> ctx.contains(Prepayments.VOIDS)
                         ? (List<?>) ctx.get(Prepayments.VOIDS) : List.of(), Prepayments.VOIDED)));
@@ -224,9 +230,10 @@ public final class CreditNoteGiveBack {
         GiveBackInput input = input(ctx);
         String transactionId = ((List<LedgerProcesses.PostOutput>) ctx.get(POSTED)).getFirst().transactionId();
         BigDecimal extra = (BigDecimal) ctx.get(EXTRA);
+        List<Prepayments.Held> back = (List<Prepayments.Held>) ctx.get(BACK);
+        Map<String, BigDecimal> taxBack = discountBack(ctx, back);
         Prepayments.ReleaseOutput moved = Prepayments.toLots(ctx, input.sponsorId(), QbCreditNotes.CREDIT_NOTE,
-            List.of(new Prepayments.Returned(input.creditNoteId(), (List<Prepayments.Held>) ctx.get(BACK),
-                transactionId)), extra);
+            List.of(new Prepayments.Returned(input.creditNoteId(), back, transactionId)), extra, taxBack);
         if (extra.signum() > 0) {
             Object lotId = CashLots.add(ctx, input.sponsorId(), QbFeeAccount.OTHER, extra, QbCreditNotes.CREDIT_NOTE,
                 input.creditNoteId());
@@ -242,6 +249,41 @@ public final class CreditNoteGiveBack {
         ctx.changes().insert(QbCreditNotes.USE, use);
         ctx.put("given", new GiveBackOutput(input.creditNoteId(), moved.cash().add(extra),
             moved.credit().add(moved.voided())));
+    }
+
+    /**
+     * F-M16: the tax each part going back to a lot that is a discount puts back, by lot, and the posting that undoes
+     * the discount by as much (the note is its source, as the posting that gives back).
+     */
+    private static Map<String, BigDecimal> discountBack(ProcessContext ctx, List<Prepayments.Held> back) {
+        Map<String, EntityInstance> grants = FeeSettlement.byId(FeeGate.list(ctx, Prepayments.GRANTS));
+        List<Boolean> discount = back.stream().map(part -> QbFeeAccount.FEE_CREDIT.equals(part.subAccount())
+            && GiftDiscounts.discount(grants.get(part.lotId()))).toList();
+        if (!discount.contains(Boolean.TRUE)) {
+            return Map.of();
+        }
+        EntityInstance note = note(ctx);
+        String noteId = input(ctx).creditNoteId();
+        List<EntityInstance> before = FeeGate.list(ctx, PARTS).stream()
+            .filter(part -> noteId.equals(String.valueOf((Object) part.get("targetId")))).toList();
+        List<BigDecimal> taxes = GiftDiscounts.taxBack(FeeGate.money(note.get("total")), FeeGate.money(note.get("tax")),
+            before, back.stream().map(Prepayments.Held::amount).toList(), discount);
+        Map<String, BigDecimal> byLot = new LinkedHashMap<>();
+        BigDecimal gift = BigDecimal.ZERO;
+        BigDecimal tax = BigDecimal.ZERO;
+        for (int i = 0; i < back.size(); i++) {
+            if (taxes.get(i) != null) {
+                byLot.merge(back.get(i).lotId(), taxes.get(i), BigDecimal::add);
+                gift = gift.add(back.get(i).amount());
+                tax = tax.add(taxes.get(i));
+            }
+        }
+        LedgerProcesses.PostInput post = GiftDiscounts.posting(ctx, input(ctx).sponsorId(), gift.negate(), tax.negate(),
+            String.valueOf((Object) note.get("creditNoteNo")), QbCreditNotes.CREDIT_NOTE, noteId);
+        if (post != null) {
+            ctx.put(DISCOUNT_POST, post);
+        }
+        return byLot;
     }
 
     private static GiveBackOutput output(ProcessContext ctx) {

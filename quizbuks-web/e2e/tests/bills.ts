@@ -52,6 +52,23 @@ export async function feeByHand(request: APIRequestContext, sponsorToken: string
 }
 
 /**
+ * F-M16: gift credit of `amount` granted to the Sponsor by hand (the fee request's kind CREDIT, asked and approved);
+ * waits until the Sponsor's fee account holds it.
+ */
+export async function giftByHand(request: APIRequestContext, sponsorToken: string, amount: number) {
+  const me = await (await request.get('/api/auth/me', { headers: { Authorization: `Bearer ${sponsorToken}` } })).json()
+  const asked = await run(request, await feeAsker(request), 'QB_FEE_REQUEST', { kind: 'CREDIT', sponsorId: me.userId,
+    amount, reason: 'F-M16 gift e2e' })
+  await run(request, await adminToken(request), 'APPROVAL_DECIDE', { requestId: asked.approvalRequestId,
+    decision: 'APPROVE' })
+  await expect.poll(async () => {
+    const response = await request.post('/api/queries/qb.sponsor.wallet', {
+      headers: { Authorization: `Bearer ${sponsorToken}` }, data: { limit: 1 } })
+    return Number((await response.json()).items?.[0]?.feeCreditBalance ?? 0)
+  }, { timeout: 60_000 }).toBe(amount)
+}
+
+/**
  * Screenshots of the page with the bills in the middle of the viewport (a full-page shot catches the sticky header half
  * way down; the phone's bottom bar covers the page's last lines), at 1440 and 390, light and dark, once the page has
  * settled (no running transitions, no fetches).
