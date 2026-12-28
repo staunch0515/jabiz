@@ -13,8 +13,23 @@
     },
     {
       "seconds": 10,
+      "durationSec": 11,
+      "needed": 10
+    },
+    {
+      "seconds": 10,
+      "durationSec": 10,
+      "needed": 9
+    },
+    {
+      "seconds": 10,
       "durationSec": 6,
-      "needed": 6
+      "needed": 5
+    },
+    {
+      "seconds": 10,
+      "durationSec": 1,
+      "needed": 1
     },
     {
       "seconds": 10,
@@ -35,6 +50,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 10,
       "seconds": 10,
@@ -55,6 +71,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 9,
       "seconds": 10,
@@ -75,6 +92,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 6,
       "seconds": 10,
@@ -95,6 +113,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "START",
       "reportedSec": 12,
       "seconds": 10,
@@ -115,6 +134,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "START",
       "reportedSec": 30,
       "seconds": 10,
@@ -135,6 +155,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 10,
       "seconds": 10,
@@ -155,6 +176,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 9,
       "seconds": 10,
@@ -175,6 +197,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 6,
       "seconds": 10,
@@ -195,6 +218,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -215,6 +239,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -235,6 +260,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "START",
       "reportedSec": 30,
       "seconds": 10,
@@ -255,6 +281,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -275,6 +302,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -295,6 +323,7 @@
       },
       "viewer": "p",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -315,6 +344,7 @@
       },
       "viewer": "v",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -337,6 +367,7 @@
       "staffOf": [
         "p"
       ],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -359,6 +390,7 @@
       "staffOf": [
         "v"
       ],
+      "visible": true,
       "surface": "START",
       "reportedSec": 30,
       "seconds": 10,
@@ -381,6 +413,7 @@
       "staffOf": [
         "x"
       ],
+      "visible": true,
       "surface": "START",
       "reportedSec": 30,
       "seconds": 10,
@@ -401,6 +434,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -421,6 +455,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -441,6 +476,7 @@
       },
       "viewer": "t",
       "staffOf": [],
+      "visible": true,
       "surface": "VERTICAL",
       "reportedSec": 30,
       "seconds": 10,
@@ -448,6 +484,111 @@
       "countedToday": 0,
       "cap": 200,
       "outcome": "NOT_LIVE"
+    },
+    {
+      "name": "a video registered a second longer than it plays counts once all but its last second played",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": true,
+        "live": true,
+        "durationSec": 8
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "visible": true,
+      "surface": "VERTICAL",
+      "reportedSec": 7,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "COUNTED"
+    },
+    {
+      "name": "two seconds short of a short video do not count",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": true,
+        "live": true,
+        "durationSec": 8
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "visible": true,
+      "surface": "VERTICAL",
+      "reportedSec": 6,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "TOO_SHORT"
+    },
+    {
+      "name": "a viewer who may not see the publication, or answered it, does not count",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "visible": false,
+      "surface": "VERTICAL",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "NOT_VISIBLE"
+    },
+    {
+      "name": "counted before says so, whoever may see it now",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": true,
+        "vertical": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "visible": false,
+      "surface": "VERTICAL",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": true,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "ALREADY"
+    },
+    {
+      "name": "a card led by a video of the publication's own shows no shared video: nothing counts",
+      "card": {
+        "publisherId": "p",
+        "providerId": "v",
+        "sharedVideo": false,
+        "vertical": true,
+        "live": true,
+        "durationSec": 95
+      },
+      "viewer": "t",
+      "staffOf": [],
+      "visible": true,
+      "surface": "VERTICAL",
+      "reportedSec": 10,
+      "seconds": 10,
+      "alreadyCounted": false,
+      "countedToday": 0,
+      "cap": 200,
+      "outcome": "OWN_VIDEO"
     }
   ],
   "pushable": [

@@ -161,6 +161,8 @@ JOIN {{QbPublicationCard}} xc ON xc.{{QbPublicationCard.publicationId}} = xp.{{Q
 WHERE xp.{{QbPublication.publisherKind}} = 'SPONSOR'
   AND xc.{{QbPublicationCard.sharedVideoId}} IS NOT NULL
   AND xc.{{QbPublicationCard.videoProviderId}} <> xp.{{QbPublication.publisherId}}
+  -- A card led by a video of the version's own shows no shared video: an ordinary quiz, which buys none.
+  AND xc.{{QbPublicationCard.watchRequired}} IS NOT TRUE
   AND xp.{{QbPublication.exposurePurchased}} IS NULL
   AND xc.{{QbPublicationCard.status}} IN ('SCHEDULED', 'LIVE', 'PAUSED', 'FUNDS_SHORT')
 GROUP BY xp.{{QbPublication.publisherId}}

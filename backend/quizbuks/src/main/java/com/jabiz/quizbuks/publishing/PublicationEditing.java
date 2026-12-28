@@ -821,6 +821,28 @@ final class PublicationEditing {
         return cardVideo(materials, null);
     }
 
+    /** The video of the version's own that leads the card whatever shared video the publication picked; none. */
+    private static Optional<CardVideo> ownLead(List<QuizSnapshot.Material> materials) {
+        return materials.stream().filter(QuizSnapshot.Material::watchToAnswer).findFirst()
+            .flatMap(material -> VideoEmbeds.trackablePlayer(material.url())
+                .map(player -> new CardVideo(player, true, material.durationSec(), vertical(material))));
+    }
+
+    /**
+     * Whether a video of the version's own leads the publication's card ({@link #cardVideo}): the shared video it
+     * picked is then not shown, so it is an ordinary quiz that buys no exposures (the requester, 2026-12-28). False
+     * when the version read is none or another's than the publication's.
+     */
+    static boolean ownVideoLeads(ProcessContext ctx, EntityInstance publication) {
+        EntityInstance version = ctx.contains(VERSIONS) ? first(ctx, VERSIONS) : null;
+        if (version == null || publication == null
+            || !String.valueOf(version.id()).equals(String.valueOf((Object) publication.get("versionId")))) {
+            return false;
+        }
+        QuizSnapshot snapshot = snapshot(version);
+        return snapshot != null && ownLead(snapshot.materials()).isPresent();
+    }
+
     /**
      * F-S12: with the publication's shared video, which takes the card's video unless a material's video must be
      * watched before answering (Q75, kept as before: the shared one is then only counted as foreign). Its player is any
@@ -829,9 +851,7 @@ final class PublicationEditing {
      * YouTube Shorts link, F-S10); never one to watch.
      */
     static CardVideo cardVideo(List<QuizSnapshot.Material> materials, PublicationSharedVideos.Frozen shared) {
-        Optional<CardVideo> watched = materials.stream().filter(QuizSnapshot.Material::watchToAnswer).findFirst()
-            .flatMap(material -> VideoEmbeds.trackablePlayer(material.url())
-                .map(player -> new CardVideo(player, true, material.durationSec(), vertical(material))));
+        Optional<CardVideo> watched = ownLead(materials);
         if (watched.isEmpty() && shared != null) {
             Optional<String> player = VideoEmbeds.player(shared.url());
             if (player.isPresent()) {

@@ -71,4 +71,14 @@ public class VideoViewConfig {
     ProcessDefinition<VideoViews.ReportInput, VideoViews.ReportOutput, ProcessContext> qbVideoViewReport() {
         return VideoViews.report(zone);
     }
+
+    /**
+     * Whether a watching may count as an exposure of a shared video: the same reads as a video view's, asked by
+     * {@code QB_EXPOSURE_REPORT} (a sub-process only; it lives with the play's reads it shares).
+     */
+    @Bean
+    ProcessDefinition<com.jabiz.quizbuks.exposure.ExposureProcesses.EligibilityRef,
+        com.jabiz.quizbuks.exposure.ExposureProcesses.Eligibility, ProcessContext> qbExposureEligible() {
+        return com.jabiz.quizbuks.play.ExposureEligibility.eligible();
+    }
 }

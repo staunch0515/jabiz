@@ -21,6 +21,7 @@ results:
   versionedAt:   { from: QbQuizVersion.versionedAt }
   contentHash:   { from: QbQuizVersion.contentHash }
   videoLinks:    { kind: { type: text } }
+  ownVideoLeads: { kind: { type: bool } }
   mainlandSites: { kind: { type: text, maxLength: 200 } }
   topics:        { from: QbQuizVersion.topics }
   customTopics:  { from: QbQuizVersion.customTopics }
@@ -59,6 +60,11 @@ SELECT
            UNION ALL
            SELECT jsonb_path_query(CAST(v.{{QbQuizVersion.content}} AS jsonb),
                                    'lax $.translations.*.materials[*] ? (@.kind == "VIDEO_LINK").url')) l) AS videoLinks,
+    -- Whether a video of the version's own leads its publications' cards ("show this video on the home page",
+    -- PublicationEditing.ownVideoLeads): the shared video a publication picks is then not shown and no exposures are
+    -- bought, which the wizard says instead of asking for a number (a hint: the server decides).
+    jsonb_path_exists(CAST(v.{{QbQuizVersion.content}} AS jsonb),
+                      'lax $.materials[*] ? (@.kind == "VIDEO_LINK" && @.watchToAnswer == true)') AS ownVideoLeads,
     (SELECT CAST(max(p.{{SysParam.value}}) AS varchar(200)) FROM {{SysParam}} p
      WHERE p.{{SysParam.paramKey}} = 'qb.video.mainland-accessible-sites') AS mainlandSites,
     -- F-S9: the version's topics, which its publications inherit (the wizard adds or removes some).

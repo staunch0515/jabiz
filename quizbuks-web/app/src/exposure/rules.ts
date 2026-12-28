@@ -14,8 +14,8 @@ export type ReportKind = (typeof KINDS)[number]
 export type Surface = 'VERTICAL' | 'START'
 /** The player's own clock (YouTube, Vimeo, video files) or the time on the screen with the page in front. */
 export type Timer = 'PLAYER' | 'SCREEN'
-export type Outcome = 'COUNTED' | 'RECORDED' | 'ALREADY' | 'OWN_VIDEO' | 'EXCLUDED' | 'NOT_LIVE' | 'WRONG_SURFACE'
-  | 'TOO_SHORT' | 'DAILY_CAP'
+export type Outcome = 'COUNTED' | 'RECORDED' | 'ALREADY' | 'OWN_VIDEO' | 'EXCLUDED' | 'NOT_LIVE' | 'NOT_VISIBLE'
+  | 'WRONG_SURFACE' | 'TOO_SHORT' | 'DAILY_CAP'
 
 /** The parameters' declared values (the backend's `QbParams`), used before the setup made them. */
 export const DEFAULT_SECONDS = 10
@@ -62,18 +62,25 @@ export function fits(surface: string, vertical: boolean): boolean {
   return surface === 'VERTICAL' || (surface === 'START' && !vertical)
 }
 
-/** The seconds to watch: the parameter, or the whole video when it is shorter. */
+/**
+ * The seconds to watch: the parameter, or all but the last second of a video no longer than that (the server's
+ * `ExposureRules.neededSec`, as the video publications' `neededSec`): the length is the one registered and players
+ * report whole seconds, so asking for every second left some videos never counted. At least one.
+ */
 export function neededSec(seconds: number, durationSec: number | null | undefined): number {
-  return durationSec != null && durationSec > 0 ? Math.min(seconds, durationSec) : seconds
+  return durationSec != null && durationSec > 0 ? Math.min(seconds, Math.max(1, durationSec - 1)) : seconds
 }
 
 /** What becomes of a report of an exposure (the server's `decide`). */
-export function decide(card: RulesCard, viewerId: string | null, staffOf: readonly string[], surface: string,
-  reportedSec: number, seconds: number, alreadyCounted: boolean, countedToday: number, cap: number): Outcome {
+export function decide(card: RulesCard, viewerId: string | null, staffOf: readonly string[], visible: boolean,
+  surface: string, reportedSec: number, seconds: number, alreadyCounted: boolean, countedToday: number,
+  cap: number): Outcome {
   if (!othersVideo(card)) return 'OWN_VIDEO'
   if (excluded(viewerId, staffOf, card)) return 'EXCLUDED'
   if (alreadyCounted) return 'ALREADY'
   if (!card.live) return 'NOT_LIVE'
+  // Whether the viewer may see the publication and has not answered it: the server reads it again at the report.
+  if (!visible) return 'NOT_VISIBLE'
   if (!fits(surface, card.vertical)) return 'WRONG_SURFACE'
   if (reportedSec < neededSec(seconds, card.durationSec)) return 'TOO_SHORT'
   if (countedToday >= cap) return 'DAILY_CAP'
