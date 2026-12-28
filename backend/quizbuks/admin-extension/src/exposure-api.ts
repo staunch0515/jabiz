@@ -32,3 +32,28 @@ export async function readSuspiciousExposures(limit = 100): Promise<SuspiciousEx
     successes: num(row.successes),
   }))
 }
+
+/**
+ * Q127 F: a Taker who watched many exposure videos on one day (template `qb.admin.video-view-suspicious`): the day (the
+ * deployment's), the videos their watching counted that day and of how many Sponsors.
+ */
+export interface SuspiciousVideoViews {
+  rowKey: string
+  userId: string
+  day: string
+  views: number
+  publishers: number
+}
+
+/** The days of the most videos first (at most `limit`); `least`: only the days of at least so many (the server's 2 when none). */
+export async function readSuspiciousVideoViews(least: number | null, limit = 100): Promise<SuspiciousVideoViews[]> {
+  const answer = await runQuery<Row>(TEMPLATE.videoViewSuspicious, { params: least == null ? {} : { least }, limit,
+    sorts: [{ field: 'views', asc: false }] })
+  return answer.items.map((row) => ({
+    rowKey: String(row.rowKey ?? ''),
+    userId: String(row.userId ?? ''),
+    day: String(row.day ?? ''),
+    views: num(row.views),
+    publishers: num(row.publishers),
+  }))
+}

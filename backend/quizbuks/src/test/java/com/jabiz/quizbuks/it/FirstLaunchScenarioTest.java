@@ -184,7 +184,7 @@ class FirstLaunchScenarioTest {
             .fetch().all().collectList().block();
         assertThat(entries).extracting(entry -> entry.get("audience")).containsSubsequence("APP", "SPONSOR", "OPERATOR")
             .containsOnly("APP", "SPONSOR", "OPERATOR");
-        assertThat(entries).hasSize(42).allSatisfy(entry -> {
+        assertThat(entries).hasSize(44).allSatisfy(entry -> {
             assertThat(entry.get("published")).isEqualTo(true);
             assertThat(entry.get("zh")).isNotNull();
             assertThat(entry.get("ja")).isNotNull();

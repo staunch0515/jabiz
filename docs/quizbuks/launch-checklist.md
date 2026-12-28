@@ -338,6 +338,9 @@
 - [ ] **曝光计数**（F-S13，`operations.md` §7.31；视频模式中的推送自 2026-11-28 停用，`qb.exposure.push.every` 不再起作用，帮助不再提推送）：`QB_SETUP` 已建五个 `qb.exposure.*` 参数，内容管理员有 `qb.admin.exposure.read` / `.monitor`、运营商有 `qb.admin.exposure.read`；"定时任务"页中 `qb.exposure-ends`（每分钟）与 `qb.exposure-check`（每天）在跑；帮助"共享视频的曝光"（`docs/quizbuks/help/exposure.md`）已由内容管理员发布为学者与发起方的 FAQ
       谁：内容管理员；在哪里：平台管理系统"定时任务"页与 FAQ；怎么确认：两个任务有最近的成功运行；FAQ 中有这一组
       确认人： ／ 日期： ／ 依据：
+- [ ] **曝光视频**（视频发布，Q127，`operations.md` §7.72）：`QB_SETUP` 已建 `qb.video.views.max`（受控，首发发布）与 `qb.video-view.daily-cap-per-user`；默认运营商有配送费价目（曝光视频每位看过的学者的金额等于它的下限，没有价目时该运营商的发起方提交被拒 `QB_PUBLICATION_VIDEO_PRICE_MISSING`；首发配置里是默认运营商的 `prices.distribution`，没写时试运行警告 `videoPriceMissing`）；免收名单 `qb.exposure.video.free-publishers` 已由首发写成官方账号并生效（重置后官方账号发曝光视频不冻结、不收曝光费，没有人工步骤）；"定时任务"页中 `qb.video-ends`（每分钟）在跑；帮助里发起方的"曝光视频是什么"与学者的"首页上只有视频的帖子"两条已随首发发布。官方账号用素材库里的一段视频发一条曝光视频，「检查并提交」的「人数与费用」写 0，审核通过后学者在视频模式里看够秒数，这一条从他的首页消失、出现在「记录」里
+      谁：官方账号（发一条）、运营商的审核成员（通过）、一位学者（看）；在哪里：`/sponsor/` 新建发布、平台管理系统"定时任务"页、`/taker/`；怎么确认：`tools/quizbuks/ops/launch-day-check.sh` 的 `2.6 job qb.video-ends`、`2.6 exposure video price`、`2.6 exposure video free list` 三项都是 OK；实机那一条照上面走通
+      确认人： ／ 日期： ／ 依据：
 - [ ] **总部的运营商有两位能审核的成员**（直营发起方的发布由另一位成员审核，F-S1；首发配置的 `members` 即两位只持 `QB_OPERATOR` 的审核成员，不是超级管理员）；每个运营商恰好一个直营发起方，每日核对 `qb.operator-check` 没有 `NO_DEFAULT_OPERATOR`、`DIRECT_SPONSOR`、`FEW_REVIEWERS`（`operations.md` §7.13）
       谁：超级管理员（建成员、分配 `QB_OPERATOR`，另一位超级管理员审批）；在哪里：平台管理系统「运营商」与「用户与角色」；怎么确认：每日核对与平台管理系统首页没有这三项
       确认人： ／ 日期： ／ 依据：

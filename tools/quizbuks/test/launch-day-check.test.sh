@@ -33,6 +33,7 @@ fault=${FAULT:-}
 answer() { printf '%s\n' "$@"; exit 0; }
 [[ "$fault" == query-error && "$sql" == *ledger_account_version* ]] && { echo 'ERROR:  relation does not exist' >&2; exit 1; }
 case "$sql" in
+  *"qb_distribution_price d JOIN qb_operator"*) [[ "$fault" == video-price ]] && answer 0; answer 1 ;;
   *qb_distribution_price*) [[ "$fault" == price ]] && answer "op-1|0.5|1|20|500|||||"; exit 0 ;;
   *sys_control_change_version*) [[ "$fault" == pending ]] && answer "qb.ai.fee.enabled"; exit 0 ;;
   *"count(*) FROM (SELECT * FROM (SELECT DISTINCT ON (account_id)"*) answer 18 ;;
@@ -59,6 +60,7 @@ case "$sql" in
       esac
       [[ "$fault" == switch && "$k" == qb.kudos.buy.enabled ]] && v=true
       [[ "$fault" == issuer && "$k" == qb.issuer.name ]] && { echo "$k||f"; continue; }
+      [[ "$fault" == free-list && "$k" == qb.exposure.video.free-publishers ]] && { echo "$k||f"; continue; }
       echo "$k|$v|t"
     done
     exit 0 ;;
@@ -66,7 +68,8 @@ case "$sql" in
   *qb_legal_version_version*) [[ "$fault" == legal ]] && answer "PRIVACY|placeholder" "TERMS_APP|real"
     answer "PRIVACY|real" "TERMS_APP|real" "TERMS_SPONSOR|real" ;;
   *qb_topic*) answer "12|0" ;;
-  *sys_job_run*) [[ "$fault" == job && "$sql" == *qb.exposure-ends* ]] && answer FAILED; answer SUCCEEDED ;;
+  *sys_job_run*) [[ "$fault" == job && "$sql" == *qb.exposure-ends* ]] && answer FAILED
+    [[ "$fault" == video-job && "$sql" == *qb.video-ends* ]] && answer FAILED; answer SUCCEEDED ;;
   *sys_task_version*) [[ "$fault" == health ]] && answer 1; answer 0 ;;
 esac
 echo "unexpected statement" >&2
@@ -133,12 +136,19 @@ expect_fail switch '2.4 first launch switches'
 expect_fail issuer '2.4 issuer'
 expect_fail legal '2.5 legal texts'
 expect_fail job '2.6 job qb.exposure-ends'
+expect_fail video-job '2.6 job qb.video-ends'
+expect_fail video-price '2.6 exposure video price'
 expect_fail health "2.6 operators' structure"
 
 # A proposal waiting is a warning, not an error.
 FAULT=pending run_check "${full[@]}" FAULT=pending
 [[ "$status" == 0 && "$out" == *"WARN | 2.2 controlled changes"* ]] && pass "a waiting proposal warns" \
   || flunk "a waiting proposal warns"
+
+# An empty free list of Exposure videos is a warning: the official account's videos would be charged.
+FAULT=free-list run_check "${full[@]}" FAULT=free-list
+[[ "$status" == 0 && "$out" == *"WARN | 2.6 exposure video free list"* ]] && pass "an empty free list warns" \
+  || flunk "an empty free list warns"
 
 # The banner: the site runs as another system than expected.
 run_check "${full[@]}" SITE_ENV=staging
