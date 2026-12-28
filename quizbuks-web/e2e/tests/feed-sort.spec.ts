@@ -262,10 +262,22 @@ test('the scholar chooses the order of the home; the account remembers it (①s,
   }
   await page.setViewportSize({ width: 390, height: 844 })
 
-  // ①s in the default order too (the board draws the first row chosen), then back as it began.
+  // ①s as the board draws it: the default order, its row chosen, in each language; then the home in that order.
   await locale('en')
   await searchHome(page, base)
   await choose(page, 'REWARD')
   await expect.poll(() => drawn(page)).toEqual([rich, soon, clipTwo, clipOne])
   await shot(page, 'en-1s-home-reward')
+  for (const language of LANGUAGES) {
+    await locale(language)
+    await searchHome(page, base)
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`))
+    await page.getByTestId('feed-filters-open').click()
+    await expect(page.getByTestId('feed-sort-REWARD')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('feed-sort-REWARD')).toHaveAccessibleName(TEXTS[language].rows[0])
+    await shot(page, `${language}-1s-sort-default`)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('feed-filters')).toHaveCount(0)
+  }
+  await locale('en')
 })
