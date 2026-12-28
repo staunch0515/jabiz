@@ -1,3 +1,4 @@
+import { noteVideoShape } from '../../qb/videoShape'
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
@@ -381,6 +382,24 @@ describe('board V2c 选视频', () => {
     await waitFor(() => expect(api.calls('QB_ASSET_SAVE')).toHaveLength(1))
     expect(api.calls('QB_ASSET_SAVE')[0]).toMatchObject({ kind: 'VIDEO_LINK', name: '采茶',
       url: 'https://www.youtube.com/shorts/abcdefghijk' })
+    // A site's player tells no shape: none is sent, the rule of its address stays.
+    expect(api.calls('QB_ASSET_SAVE')[0]).not.toHaveProperty('vertical')
+  })
+
+  it('stores a pasted video file with the shape its own metadata says (a portrait file is not 横)', async () => {
+    const file = 'https://cdn.example.com/clips/portrait.mp4'
+    // What the hidden `<video>` reads from the file before the link is saved: 1080 × 1920.
+    noteVideoShape(file, 1080, 1920)
+    const api = server()
+    await open('/publications/v1')
+    await userEvent.click(await screen.findByTestId('video-pick'))
+    const dialog = await screen.findByTestId('video-picker')
+    await userEvent.click(within(dialog).getByTestId('video-picker-tab-paste'))
+    await userEvent.type(within(dialog).getByTestId('video-link'), file)
+    await userEvent.type(within(dialog).getByTestId('video-link-name'), '竖拍')
+    await userEvent.click(within(dialog).getByTestId('video-picker-use'))
+    await waitFor(() => expect(api.calls('QB_ASSET_SAVE')).toHaveLength(1))
+    expect(api.calls('QB_ASSET_SAVE')[0]).toMatchObject({ kind: 'VIDEO_LINK', url: file, vertical: true })
   })
 })
 

@@ -198,6 +198,51 @@ class VideoPublicationIT extends PlayItSupport {
             .satisfies(row -> assertThat(row).containsEntry("kind", "VIDEO").containsEntry("questionCount", 0));
     }
 
+    /**
+     * The walk of 2026-12-28 (6): a portrait file stored by pasting its link was registered as landscape (only a
+     * Shorts address counted as upright). The page reads the file's shape when the link is saved; the draft copies it.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aVideoFilesShapeIsKeptWithItsLinkAndCopiedToTheDraft() {
+        String sponsor = newSponsor(unique("s-q127-shape"));
+        String token = sponsorToken(sponsor);
+        String file = "https://cdn.example.com/q127/" + unique("portrait") + ".mp4";
+        Map<String, Object> made = run(AssetProcesses.SAVE, token, body("kind", "VIDEO_LINK", "name", "Portrait clip",
+            "language", "en", "url", file, "durationSec", 48, "vertical", true));
+        String assetId = (String) made.get("assetId");
+        assertThat(query("SELECT vertical FROM qb_asset WHERE asset_id = ?", assetId).getFirst())
+            .containsEntry("vertical", true);
+        Map<String, Object> saved = run(VideoPublications.SAVE, token, draftOf(assetId, 50));
+        Map<String, Object> checked = run("QB_PUBLICATION_CHECK", token,
+            body("publicationId", saved.get("publicationId")));
+        assertThat((Map<String, Object>) checked.get("video")).containsEntry("url", file)
+            .containsEntry("vertical", true);
+
+        // Saved again without the shape (its name changed): the link is the same, so is the shape.
+        Map<String, Object> renamed = run(AssetProcesses.SAVE, token, body("assetId", assetId, "kind", "VIDEO_LINK",
+            "name", "Portrait clip, renamed", "language", "en", "url", file, "durationSec", 48, "baseRevision", 1));
+        assertThat(query("SELECT vertical FROM qb_asset WHERE asset_id = ?", assetId).getFirst())
+            .containsEntry("vertical", true);
+        // Another link without a shape: none is known of it. A landscape file says so.
+        String other = "https://cdn.example.com/q127/" + unique("other") + ".mp4";
+        run(AssetProcesses.SAVE, token, body("assetId", assetId, "kind", "VIDEO_LINK", "name", "Another clip",
+            "language", "en", "url", other, "durationSec", 48, "baseRevision", renamed.get("revision")));
+        assertThat(query("SELECT vertical FROM qb_asset WHERE asset_id = ?", assetId).getFirst())
+            .containsEntry("vertical", null);
+        String wide = (String) run(AssetProcesses.SAVE, token, body("kind", "VIDEO_LINK", "name", "Wide clip",
+            "language", "en", "url", "https://cdn.example.com/q127/" + unique("wide") + ".mp4", "durationSec", 48,
+            "vertical", false)).get("assetId");
+        Map<String, Object> wideDraft = run(VideoPublications.SAVE, token, draftOf(wide, 50));
+        assertThat((Map<String, Object>) run("QB_PUBLICATION_CHECK", token,
+            body("publicationId", wideDraft.get("publicationId"))).get("video")).containsEntry("vertical", false);
+        // No shape of anything but a video link.
+        String link = (String) run(AssetProcesses.SAVE, token, body("kind", "LINK", "name", "Shop", "language", "en",
+            "url", "https://shop.example/q127", "vertical", true)).get("assetId");
+        assertThat(query("SELECT vertical FROM qb_asset WHERE asset_id = ?", link).getFirst())
+            .containsEntry("vertical", null);
+    }
+
     @Test
     void aCopyKeepsTheVideoAndADraftIsDeletedWithItsUse() {
         String sponsor = newSponsor(unique("s-q127-copy"));

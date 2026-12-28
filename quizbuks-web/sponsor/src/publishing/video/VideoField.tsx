@@ -139,7 +139,8 @@ function PickDialog({ current, onClose, onPick }: { current: string | null; onCl
                   className="divide-border flex max-h-[22rem] flex-col divide-y overflow-y-auto rounded-xl border">
                   {videos.map((asset) => {
                     const on = asset.assetId === chosen
-                    const vertical = isShorts(asset.url)
+                    // The shape its file said when the link was saved, else the rule of a site's player.
+                    const vertical = asset.vertical ?? isShorts(asset.url)
                     const uses = stats.data?.get(asset.assetId)?.uses
                     return (
                       <li key={asset.assetId}>

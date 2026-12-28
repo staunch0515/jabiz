@@ -68,7 +68,7 @@ export function ShareVideoDialog({ asset, onClose, onShared }: {
   const { words, offered, language } = useTopicList()
   const [titles, setTitles] = useState({ titleZh: asset.name, titleJa: asset.name, titleEn: asset.name })
   const [topics, setTopics] = useState<string[]>([])
-  const [vertical, setVertical] = useState(isShorts(asset.url))
+  const [vertical, setVertical] = useState(asset.vertical ?? isShorts(asset.url))
   const share = useMutation({
     mutationFn: () => shareVideo({ assetId: asset.assetId, ...titles, topics, vertical }),
     onSuccess: async (out) => {

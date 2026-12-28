@@ -311,7 +311,7 @@ export function VideoPublicationEditor({ detail, stale, onStale, header, onOther
               name={name} onPick={(asset) => {
                 touch()
                 setForm((f) => ({ ...f, assetId: asset.assetId, video: { url: asset.url ?? '',
-                  durationSec: asset.durationSec, vertical: null, assetId: asset.assetId } }))
+                  durationSec: asset.durationSec, vertical: asset.vertical ?? null, assetId: asset.assetId } }))
               }} />
           ))}
 

@@ -231,7 +231,9 @@ public final class VideoPublications {
             String url = asset.get("url");
             values.put("video", url);
             values.put("videoDurationSec", asset.get("durationSec"));
-            values.put("videoVertical", VideoEmbeds.shorts(url));
+            // The shape the asset was registered with (a file's own, read when its link was saved), else the
+            // rule for a site's player: a Shorts link is upright.
+            values.put("videoVertical", Boolean.TRUE.equals(asset.get("vertical")) || VideoEmbeds.shorts(url));
             values.put("videoAssetId", String.valueOf(asset.id()));
         }
         UUID publicationId;
