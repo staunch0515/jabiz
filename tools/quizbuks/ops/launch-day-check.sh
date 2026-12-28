@@ -254,7 +254,7 @@ database_checks() {
 
   # 2.6: the jobs the checklist names have run and succeeded lately.
   local job age
-  for job in qb.exposure-ends:1 qb.exposure-check:2 qb.operator-check:2; do
+  for job in qb.exposure-ends:1 qb.video-ends:1 qb.exposure-check:2 qb.operator-check:2; do
     age=${job#*:}; job=${job%%:*}; item="2.6 job $job"
     if rows=$(q "SELECT outcome FROM sys_job_run WHERE job_name = '$job'
         AND finished_time > now() - interval '$age day' ORDER BY finished_time DESC LIMIT 1"); then
@@ -265,6 +265,20 @@ database_checks() {
       esac
     else fail "$item" "the query failed: $query_error"; fi
   done
+  # 2.6: Exposure videos (Q127, operations.md §7.72). Each Taker who watched costs the floor of the operator's
+  # distribution price: without a price the default operator's Sponsors cannot submit one
+  # (QB_PUBLICATION_VIDEO_PRICE_MISSING). The first launch writes the official account to the free list.
+  item="2.6 exposure video price"
+  if n=$(q "SELECT count(*) FROM qb_distribution_price d JOIN qb_operator o ON o.operator_id = d.operator_id
+      WHERE o.default_for_new AND o.status = 'ACTIVE'"); then
+    if [[ "$n" -ge 1 ]]; then ok "$item" "the default operator has a distribution price (its floor is the exposure fee of a video)"
+    else fail "$item" "the default operator has no distribution price: its Sponsors cannot submit an Exposure video (§7.72)"; fi
+  else fail "$item" "the query failed: $query_error"; fi
+  item="2.6 exposure video free list"
+  if values=$(printf '%s\n' qb.exposure.video.free-publishers | param_values); then
+    if [[ -n "$(awk -F'|' '{ v = $2; gsub(/[" ]/, "", v) } $3 == "t" && v != "" {print $1}' <<<"$values")" ]]; then ok "$item" "the free list is set"
+    else warn "$item" "qb.exposure.video.free-publishers is empty: the official account's Exposure videos are charged (the first launch sets it; §7.72)"; fi
+  else fail "$item" "the query failed: $query_error"; fi
   item="2.6 operators' structure"
   if n=$(q "SELECT count(*) FROM $(current sys_task_version task_id) t
       WHERE task_type = 'qb.operator-health' AND status = 'OPEN'"); then

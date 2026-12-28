@@ -516,6 +516,14 @@ public final class QbFirstLaunchChecks {
             // sponsors has nobody to publish it (and is refused there for that).
             warnings.add(new Problem("sponsors", "sponsorGateMissing", null));
         }
+        // Q127: a Taker who watched an Exposure video costs the floor of the operator's distribution price. A default
+        // operator without one leaves its Sponsors unable to submit a video (QB_PUBLICATION_VIDEO_PRICE_MISSING) until
+        // finance sets a price; the official account, on the free list, is not held up. A warning: prices can be set
+        // after the launch as well.
+        sections.defaultOperator()
+            .filter(operator -> operator.prices() == null || operator.prices().distribution() == null)
+            .ifPresent(operator -> warnings.add(new Problem("operators[" + operator.index() + "].prices",
+                "videoPriceMissing", Map.of("key", operator.key()))));
         return warnings;
     }
 
