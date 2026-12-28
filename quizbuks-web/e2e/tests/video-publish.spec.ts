@@ -312,7 +312,7 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
       await expect(page.getByTestId('video-line-fees')).toContainText('660')
       // True after a top-up too: what is set aside so far, not 「提交时冻结」 (part of it was set aside just now).
       await expect(page.getByTestId('video-line-fees')).toContainText('已冻结')
-      await expect(page.getByTestId('video-line-fees')).not.toContainText('提交时')
+      await expect(page.getByTestId('video-line-fees')).not.toContainText('提交时冻结')
       const [raised] = (await query(request, sora.token, 'qb.sponsor.publication-prepayments', { publicationId }))
         .filter((row) => row.purpose === 'EXPOSURE')
       expect(raised).toEqual(expect.objectContaining({ status: 'OPEN', amount: 660 }))
