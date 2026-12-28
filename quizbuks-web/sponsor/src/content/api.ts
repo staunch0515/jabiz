@@ -354,6 +354,11 @@ export interface VersionRow {
    * see this"; the card freezes the server's own answer.
    */
   foreignVideo: boolean
+  /**
+   * Whether a video of the version's own leads its publications' cards ("show this video on the home page"): the
+   * shared video a publication picks is then not shown and it buys no exposures (a hint: the server decides).
+   */
+  ownVideoLeads: boolean
   /** F-S9: the version's topics, which its publications inherit (none from the one-version template). */
   topics?: string[]
   customTopics?: string[]
@@ -799,6 +804,7 @@ function toVersionRow(row: Row): VersionRow {
     versionedAt: String(row.versionedAt ?? ''),
     contentHash: String(row.contentHash ?? ''),
     foreignVideo: foreignVideo(linksOf(row.videoLinks), mainlandSites(paramText(row.mainlandSites))),
+    ownVideoLeads: row.ownVideoLeads === true || row.ownVideoLeads === 'true',
     topics: codesOf(row.topics),
     customTopics: customOf(row.customTopics),
     ...(row.shuffled === undefined ? {} : { shuffled: bool(row.shuffled) }),
@@ -858,6 +864,8 @@ export async function readVersion(versionId: string): Promise<VersionDetail | nu
     content,
     // F-S11: from its content (the template of one version gives no list); the sites are the setup's here.
     foreignVideo: foreignVideo(snapshotVideoLinks(content), mainlandSites(null)),
+    ownVideoLeads: (content.materials ?? []).some((material) => material.kind === 'VIDEO_LINK'
+      && material.watchToAnswer === true),
   }
 }
 

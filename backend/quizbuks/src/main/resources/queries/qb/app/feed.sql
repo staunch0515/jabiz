@@ -244,8 +244,10 @@ SELECT
              vp.{{QbSponsor.company}}) END AS videoProviderName,
     -- F-S13: whether its video is another's shared video (the provider is not the publisher): its exposures count, in
     -- the vertical mode when vertical, on the start page otherwise (exposure.ExposureRules.othersVideo).
+    -- Not when a video of the version's own leads the card (watchRequired): the shared one is then not shown.
     (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
-     AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}) AS exposed,
+     AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}
+     AND c.{{QbPublicationCard.watchRequired}} IS NOT TRUE) AS exposed,
     -- F-S13: the pushes take turns among their publishers (by id, which never leaves the server): the publisher's n-th
     -- push (newest first), and the publisher's place in a turn, an order of the publishers that changes every day (a
     -- hash of the id and the day: who comes first rotates); sorting by the two gives every publisher's first, then every
@@ -430,6 +432,7 @@ WHERE c.{{QbPublicationCard.status}} = 'LIVE'
        OR (c.{{QbPublicationCard.videoVertical}}
            AND c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
            AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}
+           AND c.{{QbPublicationCard.watchRequired}} IS NOT TRUE
            AND NOT EXISTS (SELECT 1 FROM {{QbExposure}} ex
                            WHERE ex.{{QbExposure.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text)
                              AND ex.{{QbExposure.openedAt}} IS NOT NULL)))

@@ -15,6 +15,7 @@ import com.jabiz.quizbuks.reward.QbRewards;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.runtime.BusinessRuleViolationException;
 import com.jabiz.runtime.EntityInstance;
+import com.jabiz.runtime.process.steps.CallProcess;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadParams;
 import com.jabiz.runtime.process.steps.QueryEntities;
@@ -57,7 +58,14 @@ public final class ExposureProcesses {
     /** The publication is none the App lists (none, or a shop's). */
     public static final String UNKNOWN = "UNKNOWN";
 
+    /**
+     * The sub-process ({@code play.ExposureEligibility}) asked, for each publication whose exposure would count,
+     * whether the caller may see it and has not answered it.
+     */
+    public static final String ELIGIBLE = "QB_EXPOSURE_ELIGIBLE";
+
     static final String INPUT = "input";
+    static final String ELIGIBILITY = "eligibility";
     static final String OUTPUT = "output";
     static final String PARAMS = "params";
     static final String CARDS = "cards";
@@ -79,6 +87,11 @@ public final class ExposureProcesses {
         @Pattern(regexp = "VERTICAL|START") String surface,
         @Min(0) @Max(ExposureRules.MAX_REPORTED_SEC) Integer seconds,
         @Pattern(regexp = "PLAYER|SCREEN") String timer) {}
+
+    public record EligibilityRef(@NotNull UUID publicationId) {}
+
+    /** @param eligible whether the caller's watching of the publication's video may count */
+    public record Eligibility(String publicationId, boolean eligible) {}
 
     public record ReportInput(@NotEmpty @Size(max = ExposureRules.MAX_BATCH) List<@Valid @NotNull Report> reports) {}
 
@@ -123,6 +136,10 @@ public final class ExposureProcesses {
                     QueryEntities.query(QbRewards.defaultDataset(QbRewards.STAFF),
                         ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId", ctx.request().actorId()))
                             .limit(1).build(), STAFF)))
+                // The requester, 2026-12-28: an exposure is charged to the Sponsor, so who may see the publication is
+                // read again as a start reads it, for the exposures of the batch that would count (none: no call).
+                .step("Ask whether the caller may see them and has not answered", CallProcess.<ProcessContext>forEach(
+                    ELIGIBLE, 1, ExposureProcesses::toAsk, ELIGIBILITY))
                 .step("Take the caller's turn", HoldLock.<ProcessContext>exclusive(
                     ctx -> QbExposures.lockName(ctx.request().actorId())))
                 .step("Load the caller's rows and today's exposures", QueryEntities.<ProcessContext>all(
@@ -139,6 +156,60 @@ public final class ExposureProcesses {
                             new QueryPredicate.Lt("countedAt", dayEnd(ctx.opTime(), zone)))))
                         .limit(cap(ctx) + 1).build(), TODAY)))
                 .compute("Record the reports", (metadata, ctx) -> record(ctx, zone)));
+    }
+
+    /**
+     * The publications to ask about: those with a report of an exposure that would count but for the caller's own
+     * rows (read later, under the lock), once each. Reports the rules refuse anyway ask nothing.
+     */
+    static List<EligibilityRef> toAsk(ProcessContext ctx) {
+        String caller = ctx.request().actorId();
+        Instant now = ctx.opTime();
+        int seconds = seconds(ctx);
+        Map<String, EntityInstance> cards = sponsorCards(ctx);
+        List<String> staffOf = staffOf(ctx);
+        LinkedHashSet<UUID> ask = new LinkedHashSet<>();
+        for (Report report : ctx.get(INPUT, ReportInput.class).reports()) {
+            EntityInstance card = cards.get(report.publicationId().toString());
+            if (card != null && ExposureRules.EXPOSURE.equals(report.kind())
+                && ExposureRules.COUNTED.equals(ExposureRules.decide(card(card, now), caller, staffOf, true,
+                    report.surface(), report.seconds() == null ? 0 : report.seconds(), seconds, false, 0, 1))) {
+                ask.add(report.publicationId());
+            }
+        }
+        return ask.stream().map(EligibilityRef::new).toList();
+    }
+
+    /**
+     * The publications asked about whose answer was not "eligible": the caller may not see them, or answered them.
+     * One asked about and not answered is refused too (deny by default).
+     */
+    static java.util.Set<String> refused(ProcessContext ctx) {
+        java.util.Set<String> refused = new java.util.HashSet<>();
+        toAsk(ctx).forEach(ref -> refused.add(ref.publicationId().toString()));
+        if (ctx.contains(ELIGIBILITY) && ctx.get(ELIGIBILITY) instanceof List<?> answers) {
+            for (Object answer : answers) {
+                if (answer instanceof Eligibility eligibility && eligibility.eligible()) {
+                    refused.remove(eligibility.publicationId());
+                }
+            }
+        }
+        return refused;
+    }
+
+    /** The cards read that are a Sponsor's, by publication. */
+    static Map<String, EntityInstance> sponsorCards(ProcessContext ctx) {
+        Map<String, EntityInstance> cards = new LinkedHashMap<>();
+        for (EntityInstance card : list(ctx, CARDS)) {
+            if (PublisherKind.sponsor(card.get(PublisherKind.KIND_FIELD))) {
+                cards.put(String.valueOf((Object) card.get("publicationId")), card);
+            }
+        }
+        return cards;
+    }
+
+    static List<String> staffOf(ProcessContext ctx) {
+        return list(ctx, STAFF).stream().map(row -> text(row.get("sponsorId"))).filter(Objects::nonNull).toList();
     }
 
     /** The publications the reports name, once each, in their order. */
@@ -191,14 +262,9 @@ public final class ExposureProcesses {
         LocalDate today = now.atZone(zone).toLocalDate();
         int seconds = seconds(ctx);
         int cap = cap(ctx);
-        Map<String, EntityInstance> cards = new LinkedHashMap<>();
-        for (EntityInstance card : list(ctx, CARDS)) {
-            if (PublisherKind.sponsor(card.get(PublisherKind.KIND_FIELD))) {
-                cards.put(String.valueOf((Object) card.get("publicationId")), card);
-            }
-        }
-        List<String> staffOf = list(ctx, STAFF).stream().map(row -> text(row.get("sponsorId")))
-            .filter(Objects::nonNull).toList();
+        Map<String, EntityInstance> cards = sponsorCards(ctx);
+        List<String> staffOf = staffOf(ctx);
+        java.util.Set<String> refused = refused(ctx);
         Map<String, Row> rows = new LinkedHashMap<>();
         for (EntityInstance row : list(ctx, MINE)) {
             rows.put(text(row.get("publicationId")), new Row(row));
@@ -229,7 +295,8 @@ public final class ExposureProcesses {
                 }
                 outcome = ExposureRules.RECORDED;
             } else {
-                outcome = ExposureRules.decide(rules, caller, staffOf, report.surface(),
+                outcome = ExposureRules.decide(rules, caller, staffOf, !refused.contains(publicationId),
+                    report.surface(),
                     report.seconds() == null ? 0 : report.seconds(), seconds, row.get("countedAt") != null,
                     countedToday, cap);
                 if (ExposureRules.COUNTED.equals(outcome)) {
@@ -279,7 +346,10 @@ public final class ExposureProcesses {
     static ExposureRules.Card card(EntityInstance card, Instant now) {
         Object duration = card.get("videoDurationSec");
         return new ExposureRules.Card(text(card.get(PublisherKind.ID_FIELD)), text(card.get("videoProviderId")),
-            card.get("sharedVideoId") != null, Boolean.TRUE.equals(card.get("videoVertical")),
+            // The card's video is the shared one only when no video of the version's own leads it
+            // (PublicationEditing.cardVideo; qb.app.publication's videoShared).
+            card.get("sharedVideoId") != null && !Boolean.TRUE.equals(card.get("watchRequired")),
+            Boolean.TRUE.equals(card.get("videoVertical")),
             PublicationRules.acceptsNewAttempts(text(card.get("status")), instant(card.get("startAt")),
                 instant(card.get("endAt")), now),
             duration instanceof Number n ? n.intValue() : null);

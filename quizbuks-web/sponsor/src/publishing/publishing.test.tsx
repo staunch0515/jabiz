@@ -257,6 +257,10 @@ function server(options: Server = {}) {
           offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.quiz-versions':
         return json(200, { items: options.versions ?? VERSIONS, offset: 0, limit: 100 })
+      case '/api/queries/qb.sponsor.shared-videos':
+        return json(200, { items: [{ sharedVideoId: 'sv1', providerId: 'u9', providerCompany: 'Cat Co',
+          title: JSON.stringify({ zh: '猫', ja: '猫', en: 'Cats' }), url: 'https://vimeo.com/76979871', durationSec: 95,
+          vertical: false, topics: '', status: 'APPROVED' }], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.ai-jobs':
         return json(200, { items: options.aiTexts ? [options.aiTexts] : [], offset: 0, limit: 1 })
       case '/api/queries/qb.sponsor.tree-bindable-nodes':
@@ -474,6 +478,27 @@ describe('the version a publication shows (Q34b)', () => {
     const notice = await screen.findByTestId('publication-version')
     expect(notice).toHaveTextContent('Takers see version 1 of the quiz')
     expect(await within(notice).findByTestId('publication-version-newer')).toHaveTextContent('version v2.0')
+  })
+})
+
+describe('the exposures of another Sponsor\'s shared video (F-M8)', () => {
+  it('asks how many to buy when the shared video is the one shown', async () => {
+    server({ publication: { ...DRAFT, sharedVideoId: 'sv1' } })
+    window.history.replaceState(null, '', '/publications/p1?section=share')
+    render(<App />)
+    expect(await screen.findByTestId('publication-exposure-requested')).toBeInTheDocument()
+    expect(screen.queryByTestId('publication-exposure-own-video')).not.toBeInTheDocument()
+  })
+
+  // The requester, 2026-12-28: a publication that shows its own video on the home page is an ordinary quiz.
+  it('asks for none and says why when the quiz shows its own video on the home page', async () => {
+    server({ publication: { ...DRAFT, sharedVideoId: 'sv1' }, versions: [{ ...VERSIONS[0], ownVideoLeads: true }] })
+    window.history.replaceState(null, '', '/publications/p1?section=share')
+    render(<App />)
+    expect(await screen.findByTestId('publication-exposure-own-video')).toHaveTextContent(
+      'Exposure fee: none, because this publication shows its own video on the home page')
+    expect(screen.queryByTestId('publication-exposure-requested')).not.toBeInTheDocument()
+    await expectAccessible()
   })
 })
 

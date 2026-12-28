@@ -17,15 +17,15 @@ afterEach(() => {
 })
 
 describe('the rules (F-S13; ExposureRulesTest has the same cases)', () => {
-  it('takes the seconds of the parameter, or a shorter video whole', () => {
+  it('takes the seconds of the parameter, or a shorter video less its last second', () => {
     for (const c of cases.neededSec) expect(neededSec(c.seconds, c.durationSec)).toBe(c.needed)
   })
 
   it('decides each report as the server does', () => {
     expect(cases.decide.length).toBeGreaterThan(10)
     for (const c of cases.decide) {
-      expect(decide(c.card as RulesCard, c.viewer, c.staffOf, c.surface, c.reportedSec, c.seconds, c.alreadyCounted,
-        c.countedToday, c.cap), c.name).toBe(c.outcome)
+      expect(decide(c.card as RulesCard, c.viewer, c.staffOf, c.visible, c.surface, c.reportedSec, c.seconds,
+        c.alreadyCounted, c.countedToday, c.cap), c.name).toBe(c.outcome)
     }
   })
 
