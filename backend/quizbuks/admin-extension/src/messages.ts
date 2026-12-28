@@ -37,6 +37,7 @@ import { certificateLookupMenu, certificateLookupMessages } from './certificate-
 import { topicMenu, topicMessages } from './topic-messages'
 import { blockMenu, blockMessages } from './block-messages'
 import { exposureMenu, exposureMessages } from './exposure-messages'
+import { videoPublicationMessages } from './video-publication-messages'
 import { videoUseMenu, videoUseMessages } from './video-use-messages'
 import { sharedVideoMenu, sharedVideoMessages } from './shared-video-messages'
 import { verificationMenu, verificationMessages } from './verification-messages'
@@ -63,6 +64,7 @@ export const messages = {
     topics: topicMessages.en,
     blocks: blockMessages.en,
     exposure: exposureMessages.en,
+    videoPublication: videoPublicationMessages.en,
     videoUses: videoUseMessages.en,
     fee: feeMessages.en,
     fundSwitch: fundSwitchMessages.en,
@@ -223,7 +225,7 @@ export const messages = {
       textField: 'Text',
       textBase: 'Base text',
       textTranslated: 'In {{language}}',
-      textFields: { name: 'Name', redeemDescription: 'Prize to collect', digitalDescription: 'Digital prize', referralDescription: 'Referral offer' },
+      textFields: { name: 'Name', lead: 'Lead', redeemDescription: 'Prize to collect', digitalDescription: 'Digital prize', referralDescription: 'Referral offer' },
       admin: 'Take down',
       adminHint: 'Pause, resume or end this publication. The Sponsor sees the reason; a second factor is needed.',
       adminPause: 'Pause',
@@ -408,6 +410,7 @@ export const messages = {
     topics: topicMessages.zh,
     blocks: blockMessages.zh,
     exposure: exposureMessages.zh,
+    videoPublication: videoPublicationMessages.zh,
     videoUses: videoUseMessages.zh,
     fee: feeMessages.zh,
     fundSwitch: fundSwitchMessages.zh,
@@ -568,7 +571,7 @@ export const messages = {
       textField: '文字',
       textBase: '原文',
       textTranslated: '{{language}}',
-      textFields: { name: '名称', redeemDescription: '到店领取的奖品', digitalDescription: '电子奖品', referralDescription: '推荐奖励' },
+      textFields: { name: '名称', lead: '说明', redeemDescription: '到店领取的奖品', digitalDescription: '电子奖品', referralDescription: '推荐奖励' },
       admin: '下架处理',
       adminHint: '暂停、恢复或结束此发布。发起方能看到理由；需要二次验证。',
       adminPause: '暂停',
@@ -753,6 +756,7 @@ export const messages = {
     topics: topicMessages.ja,
     blocks: blockMessages.ja,
     exposure: exposureMessages.ja,
+    videoPublication: videoPublicationMessages.ja,
     videoUses: videoUseMessages.ja,
     fee: feeMessages.ja,
     fundSwitch: fundSwitchMessages.ja,
@@ -913,7 +917,7 @@ export const messages = {
       textField: '文言',
       textBase: '原文',
       textTranslated: '{{language}}',
-      textFields: { name: '名前', redeemDescription: '店頭で受け取る賞品', digitalDescription: 'デジタル賞品', referralDescription: '紹介の特典' },
+      textFields: { name: '名前', lead: '説明', redeemDescription: '店頭で受け取る賞品', digitalDescription: 'デジタル賞品', referralDescription: '紹介の特典' },
       admin: '公開の停止',
       adminHint: 'この公開を一時停止・再開・終了します。理由は主催者に表示されます。二段階認証が必要です。',
       adminPause: '一時停止',

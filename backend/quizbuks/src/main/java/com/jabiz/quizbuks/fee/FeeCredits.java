@@ -130,6 +130,8 @@ public final class FeeCredits {
 
     static final String INPUT = "input";
     static final String PARAMS = "params";
+    static final String TREATMENTS = "treatments";
+    static final String OWN_OPERATOR = "ownOperator";
     static final String EXISTING = "existing";
     static final String VERIFIED = "verified";
     static final String CERTIFIED_AMOUNT = "certifiedAmount";
@@ -167,6 +169,9 @@ public final class FeeCredits {
             .outputMapper(FeeCredits::grantOutput)
             .step("Load the validity", LoadParams.<ProcessContext>of(ProcessContext::opTime, PARAMS,
                 QbParams.FEE_CREDIT_VALID_DAYS))
+            // F-M16: who bears a lot of each source (not set: the platform, a discount).
+            .step("Load who bears it", LoadParams.<ProcessContext>optional(ProcessContext::opTime, TREATMENTS,
+                QbFeeAccount.GRANT_SOURCES.stream().map(QbParams::operatorGiftTreatment).toArray(String[]::new)))
             .step("Read the lot, the sponsor's operator, the wallet and the ban", QueryEntities.<ProcessContext>all(
                 QueryEntities.query(QbFeeAccount.defaultDataset(QbFeeAccount.GRANT), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.And(List.of(
@@ -174,6 +179,9 @@ public final class FeeCredits {
                         new QueryPredicate.Eq("sourceKey", grantInput(ctx).sourceKey())))).limit(1).build(), EXISTING),
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.ASSIGNMENT),
                     ctx -> FeeProcesses.bySponsor("userId", grantInput(ctx).sponsorId()), ASSIGNMENT),
+                // F-M16: the platform's own operator (the default one), whose sponsors' gifts are the platform's.
+                QueryEntities.query(QbOperators.defaultDataset(QbOperators.OPERATOR), ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.Eq("defaultForNew", true)).limit(1).build(), OWN_OPERATOR),
                 QueryEntities.query(QbWallets.defaultDataset(QbWallets.WALLET),
                     ctx -> QbWallets.query(QbWallets.FEE_CREDIT, grantInput(ctx).sponsorId()), CREDIT_WALLET),
                 // F-M15 a0: every grant refuses a banned sponsor (one statement still).
@@ -220,6 +228,14 @@ public final class FeeCredits {
         values.put("grantedAt", ctx.opTime());
         values.put("expiresAt", expiresAt);
         values.put("certifiedAmount", input.certifiedAmount() == null ? null : input.certifiedAmount().setScale(0));
+        // F-M16: recorded once, so that the lot's postings (granted, spent, given back, voided) all follow one rule
+        // whatever the parameter says later.
+        EntityInstance own = FeeGate.first(ctx, OWN_OPERATOR);
+        boolean ownOperator = assignment == null
+            || (own != null && String.valueOf(own.id()).equals(String.valueOf((Object) assignment.get("operatorId"))));
+        String treatment = GiftDiscountRules.treatmentAtGrant(ctx.get(TREATMENTS, ParamValues.class)
+            .find(QbParams.operatorGiftTreatment(input.source()), String.class).orElse(null), ownOperator);
+        values.put("treatment", treatment);
         String grantId = String.valueOf(ctx.changes().insert(QbFeeAccount.GRANT, values));
         ctx.put(NEW_ID, grantId);
         ctx.put(NEW_VALUES, values);
@@ -227,7 +243,9 @@ public final class FeeCredits {
             BigDecimal.ZERO);
         Map<String, String> party = Map.of(QbLedger.PARTY, input.sponsorId());
         ctx.put(POST_INPUT, new LedgerProcesses.PostInput(ctx.opTime(), GRANTED, input.source(), List.of(
-            new LedgerProcesses.Line(QbLedger.FEE_CREDIT_PROMOTION, Direction.DEBIT, amount, null, party),
+            // A discount: against the allowance (2195), no expense; a lot the operator bears: the promotion (5140).
+            new LedgerProcesses.Line(GiftDiscountRules.discount(treatment) ? QbLedger.FEE_CREDIT_ALLOWANCE
+                : QbLedger.FEE_CREDIT_PROMOTION, Direction.DEBIT, amount, null, party),
             new LedgerProcesses.Line(QbLedger.FEE_CREDIT, Direction.CREDIT, amount, null, party)),
             QbFeeAccount.GRANT, grantId));
     }
@@ -392,7 +410,7 @@ public final class FeeCredits {
         Map<String, String> party = Map.of(QbLedger.PARTY, sponsorId);
         ctx.put(POST_INPUT, new LedgerProcesses.PostInput(ctx.opTime(), VOIDED, lot.get("source"), List.of(
             new LedgerProcesses.Line(QbLedger.FEE_CREDIT, Direction.DEBIT, voided, null, party),
-            new LedgerProcesses.Line(QbLedger.FEE_CREDIT_PROMOTION, Direction.CREDIT, voided, null, party)),
+            new LedgerProcesses.Line(GiftDiscounts.against(lot), Direction.CREDIT, voided, null, party)),
             QbFeeAccount.GRANT, String.valueOf(lot.id())));
         ctx.put(OUTCOME, "VOIDED");
     }

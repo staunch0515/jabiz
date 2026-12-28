@@ -41,7 +41,7 @@ class FirstLaunchParamsTest {
     void theIssuerTheJournalMappingsTheAnnouncementLimitAndTheRewardMethodsAreSettable() {
         assertThat(FirstLaunchParams.SETTABLE).containsAll(QbParams.ISSUER).containsAll(QbParams.JOURNAL_ACCOUNTS)
             .contains(QbParams.LEGAL_MAX_ANNOUNCE_DAYS, QbParams.REWARD_DEFAULT_METHODS);
-        assertThat(QbParams.JOURNAL_ACCOUNTS).hasSize(18);
+        assertThat(QbParams.JOURNAL_ACCOUNTS).hasSize(20); // F-M16: 2195 and 4125
         assertThat(FirstLaunchParams.verdict(QbParams.ISSUER_REGISTRATION_NO)).isEqualTo(Verdict.SETTABLE);
         assertThat(FirstLaunchParams.verdict(QbParams.JOURNAL_ACCOUNT_2160)).isEqualTo(Verdict.SETTABLE);
         assertThat(FirstLaunchParams.verdict(QbParams.LEGAL_MAX_ANNOUNCE_DAYS)).isEqualTo(Verdict.SETTABLE);

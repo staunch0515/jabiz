@@ -357,6 +357,9 @@ export const publishingEn = {
       exposureUnit: '({{n}} exposures at {{unit}} each)',
       exposureLeast: 'At least {{n}} exposures are bought.',
       // S11q (PUB-LINK-ONLY): the fee rows of a publication only by QR code or link.
+      ownVideo: {
+        exposure: 'Exposure fee: none, because this publication shows its own video on the home page and the shared video isn\'t shown',
+      },
       linkOnly: {
         distribution: 'Distribution fee: settled by the number of people who start, as usual',
         distributionNote: 'Only by QR code or link doesn\'t change the distribution fee',
@@ -1272,6 +1275,9 @@ export const publishingZh: typeof publishingEn = {
       exposureUnit: '（{{n}} 次，每次 {{unit}}）',
       exposureLeast: '至少购买 {{n}} 次。',
       // S11q (PUB-LINK-ONLY): the fee rows of a publication only by QR code or link.
+      ownVideo: {
+        exposure: '曝光费：这次发布在首页显示自己的视频，不显示共享视频，不收',
+      },
       linkOnly: {
         distribution: '配送费：按开始挑战的人数结算，和平时一样',
         distributionNote: '只凭扫码或链接不改变配送费',
@@ -2185,6 +2191,9 @@ export const publishingJa: typeof publishingEn = {
       exposureUnit: '（{{n}} 回、1 回あたり {{unit}}）',
       exposureLeast: '最低 {{n}} 回の購入が必要です。',
       // S11q (PUB-LINK-ONLY): the fee rows of a publication only by QR code or link.
+      ownVideo: {
+        exposure: '露出料：この公開は自分の動画をホームに表示し、共有動画は表示されないため、かかりません',
+      },
       linkOnly: {
         distribution: '配信料：チャレンジを始めた人数で精算。いつもと同じです',
         distributionNote: 'QR コードかリンクからのみでも配信料は変わりません',

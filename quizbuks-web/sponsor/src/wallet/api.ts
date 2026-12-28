@@ -515,6 +515,10 @@ export interface ChargeRow {
   invoiceId: string | null
   invoiceNo: string | null
   invoiceStatus: InvoiceStatus | null
+  /** F-M16: the gift credit that paid this fee itself (when charged, or from its prepayment). */
+  giftDeducted: number
+  /** F-M16: the gift credit that paid the fee's invoice as a whole (the same on every fee of it: count it once). */
+  invoiceGift: number
 }
 
 export async function searchFeeCharges({ sorts, offset, limit }: TopUpSearch) {
@@ -535,6 +539,8 @@ export async function searchFeeCharges({ sorts, offset, limit }: TopUpSearch) {
       invoiceId: str(row.invoiceId),
       invoiceNo: str(row.invoiceNo),
       invoiceStatus: row.invoiceStatus == null ? null : invoiceStatusOf(row.invoiceStatus),
+      giftDeducted: num(row.giftDeducted),
+      invoiceGift: num(row.invoiceGift),
     })),
   }
 }

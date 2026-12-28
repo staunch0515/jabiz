@@ -100,6 +100,9 @@ public final class QbFeeAccount {
         // amount itself when granted certified); none for the other sources and the lots granted before V111.
         eb.field("certifiedAmount", f -> f.physicalColumn("certified_amount").immutable(true).processOnly()
             .asMonetary("JPY", 0));
+        // F-M16: who bears it, as the parameter said when it was granted: PLATFORM is a discount on the fees it pays
+        // (no revenue, no tax on that part); OPERATOR, and none (granted before F-M16), as before.
+        eb.field("treatment", f -> f.physicalColumn("treatment").immutable(true).processOnly().asText(10));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_fee_credit_grant_source", "sponsorId", "sourceKey");
         eb.listView("default", lv -> lv
@@ -154,6 +157,8 @@ public final class QbFeeAccount {
         eb.field("transactionId", f -> f.physicalColumn("transaction_id").immutable(true).required(true).asText(64));
         // F-M5: a charge paid from a prepayment names it (the part's lot is the one the prepayment was taken from).
         eb.field("prepaymentId", f -> f.physicalColumn("prepayment_id").immutable(true).asText(36));
+        // F-M16: on a part paid from a lot that is a discount, the tax in it (negative: given back); else none.
+        eb.field("giftTax", f -> f.physicalColumn("gift_tax").immutable(true).asMonetary("JPY", 0));
         eb.temporal(t -> t.allowScheduled(false).writeOnce());
         eb.listView("default", lv -> lv
             .columns("sponsorId", "targetEntity", "targetId", "subAccount", "amount", "paidAt")

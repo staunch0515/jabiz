@@ -365,7 +365,8 @@ SELECT
     -- F-S13: whether its video is another's shared video: a horizontal one's exposure counts on this page
     -- (exposure.ExposureRules.othersVideo; qb.app.feed the same).
     (c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
-     AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}) AS exposed,
+     AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}
+     AND c.{{QbPublicationCard.watchRequired}} IS NOT TRUE) AS exposed,
     CASE WHEN cv.t IS NULL THEN c.{{QbPublicationCard.videoVertical}}
          ELSE CAST(cv.t ->> 'videoVertical' AS boolean) END AS videoVertical,
     (SELECT CAST(jsonb_agg(jsonb_build_object('blockId', bl.{{QbBlock.blockId}}, 'kind', bl.{{QbBlock.kind}})

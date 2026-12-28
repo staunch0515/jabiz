@@ -80,7 +80,8 @@ public final class FeeStatements {
         .facts(DOCUMENT_TEMPLATE, "period", "issuedOn", "invoices")
         .table(LINES_TEMPLATE, "kind", "count", "amount", "tax", "total")
         .totals(DOCUMENT_TEMPLATE, "amount", "tax", "total")
-        .facts(DOCUMENT_TEMPLATE, "paid", "owed")
+        // F-M16: the total above is what the month lists; then the granted credit taken off, the net and its tax.
+        .facts(DOCUMENT_TEMPLATE, "giftDeducted", "netCharged", "netTax", "paid", "owed")
         .note("note"));
 
     public record DocumentInput(@NotBlank @Size(max = 7) String period, @Size(max = 10) String language) {}

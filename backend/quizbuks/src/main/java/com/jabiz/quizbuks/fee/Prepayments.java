@@ -119,11 +119,17 @@ public final class Prepayments {
     public record UseInput(@NotBlank @Size(max = 36) String prepaymentId, @NotBlank @Size(max = 36) String chargeId,
         @NotNull @DecimalMin("0") @DecimalMax(FeeProcesses.MAX_AMOUNT) @Digits(integer = 13, fraction = 0)
         BigDecimal amount,
-        @Size(max = 100) String reference, Boolean byLot) {
+        @Size(max = 100) String reference, Boolean byLot,
+        @DecimalMin("0") @DecimalMax(FeeProcesses.MAX_AMOUNT) @Digits(integer = 13, fraction = 0) BigDecimal tax) {
 
         /** A prepayment read part by part. */
         public UseInput(String prepaymentId, String chargeId, BigDecimal amount, String reference) {
-            this(prepaymentId, chargeId, amount, reference, null);
+            this(prepaymentId, chargeId, amount, reference, null, null);
+        }
+
+        /** Without the fee's tax: no tax is taken out with a discount (a fee without tax). */
+        public UseInput(String prepaymentId, String chargeId, BigDecimal amount, String reference, Boolean byLot) {
+            this(prepaymentId, chargeId, amount, reference, byLot, null);
         }
 
         boolean lots() {
@@ -197,6 +203,9 @@ public final class Prepayments {
     /** Where {@value #HELD_TEMPLATE}'s rows are put (the AI processes read them too). */
     public static final String HELD_LOTS = "heldLots";
     static final String TAKEN = "taken";
+    static final String GIFT_TAX = "giftTax";
+    static final String DISCOUNT_POST = "discountPost";
+    static final String DISCOUNT_POSTED = "discountPosted";
     static final String SETTLED = "settled";
     static final String CHARGE_INPUT = "chargeInput";
     static final String CHARGED = "charged";
@@ -423,6 +432,9 @@ public final class Prepayments {
                 .compute("Take the fee from it", (metadata, ctx) -> take(ctx))
                 .step("Post the payment", CallProcess.<ProcessContext>when(ctx -> ctx.contains(POST_INPUT),
                     LedgerProcesses.POST, 1, ctx -> ctx.get(POST_INPUT), POSTING))
+                // F-M16: the part of it that came from a lot that is a discount is no revenue and bears no tax.
+                .step("Post the discount", CallProcess.<ProcessContext>when(ctx -> ctx.contains(DISCOUNT_POST),
+                    LedgerProcesses.POST, 1, ctx -> ctx.get(DISCOUNT_POST), DISCOUNT_POSTED))
                 .compute("Record the payment", (metadata, ctx) -> recordUse(ctx)));
     }
 
@@ -467,6 +479,7 @@ public final class Prepayments {
                 + " but its parts " + paid.subtract(left));
         }
         ctx.put(TAKEN, List.copyOf(taken));
+        discountOfUse(ctx, taken, String.valueOf((Object) prepayment.get("sponsorId")));
         BigDecimal credit = sum(taken, QbFeeAccount.FEE_CREDIT);
         BigDecimal cash = sum(taken, QbFeeAccount.CASH);
         String sponsorId = String.valueOf((Object) prepayment.get("sponsorId"));
@@ -479,6 +492,47 @@ public final class Prepayments {
         ctx.put(SETTLED, new FeeSettlement.SettleOutput(paid, credit, cash, null, null, null));
     }
 
+    /**
+     * F-M16: of what the fee took from the prepayment, the parts that came from lots that are a discount: the tax in
+     * each ({@link GiftDiscountRules}, on the fee's total and tax, after what such lots paid of this fee before) and
+     * the posting that takes them out of the revenue and the tax.
+     */
+    @SuppressWarnings("unchecked")
+    static void discountOfUse(ProcessContext ctx, List<Held> taken, String sponsorId) {
+        UseInput input = useInput(ctx);
+        java.util.Set<String> discounts = new java.util.HashSet<>();
+        FeeGate.list(ctx, GRANTS).stream().filter(GiftDiscounts::discount)
+            .forEach(grant -> discounts.add(String.valueOf(grant.id())));
+        if (input.lots() && ctx.contains(HELD_LOTS)) {
+            for (Map<String, Object> row : (List<Map<String, Object>>) ctx.get(HELD_LOTS)) {
+                if (GiftDiscountRules.discount(row.get("treatment"))) {
+                    discounts.add(String.valueOf(row.get("lotId")));
+                }
+            }
+        }
+        List<EntityInstance> before = input.lots() ? List.of() : FeeGate.list(ctx, USED_PARTS).stream()
+            .filter(part -> input.chargeId().equals(String.valueOf((Object) part.get("targetId")))).toList();
+        GiftDiscountRules.Running running = GiftDiscounts.running(input.amount(),
+            input.tax() == null ? BigDecimal.ZERO : input.tax(), before);
+        Map<String, BigDecimal> taxByLot = new LinkedHashMap<>();
+        BigDecimal gift = BigDecimal.ZERO;
+        BigDecimal giftTax = BigDecimal.ZERO;
+        for (Held part : taken) {
+            if (QbFeeAccount.FEE_CREDIT.equals(part.subAccount()) && discounts.contains(part.lotId())) {
+                BigDecimal tax = running.next(part.amount());
+                taxByLot.put(part.lotId(), tax);
+                gift = gift.add(part.amount());
+                giftTax = giftTax.add(tax);
+            }
+        }
+        ctx.put(GIFT_TAX, taxByLot);
+        LedgerProcesses.PostInput post = GiftDiscounts.posting(ctx, sponsorId, gift, giftTax, input.reference(),
+            QbFees.CHARGE, input.chargeId());
+        if (post != null) {
+            ctx.put(DISCOUNT_POST, post);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     static void recordUse(ProcessContext ctx) {
         if (!ctx.contains(POSTING)) {
@@ -489,9 +543,10 @@ public final class Prepayments {
         String transactionId = ctx.get(POSTING, LedgerProcesses.PostOutput.class).transactionId();
         for (Held part : (List<Held>) ctx.get(TAKEN)) {
             boolean credit = QbFeeAccount.FEE_CREDIT.equals(part.subAccount());
-            insertPart(ctx, prepayment.get("sponsorId"), QbFees.CHARGE, input.chargeId(), part.subAccount(),
-                credit ? part.lotId() : null, credit ? null : part.lotId(), part.amount(), transactionId,
-                input.prepaymentId());
+            FeeSettlement.insertPayment(ctx, prepayment.get("sponsorId"), QbFees.CHARGE, input.chargeId(),
+                part.subAccount(), credit ? part.lotId() : null, credit ? null : part.lotId(), part.amount(),
+                transactionId, input.prepaymentId(),
+                credit ? ((Map<String, BigDecimal>) ctx.get(GIFT_TAX)).get(part.lotId()) : null);
         }
         FeeSettlement.SettleOutput settled = ctx.get(SETTLED, FeeSettlement.SettleOutput.class);
         ctx.put(SETTLED, new FeeSettlement.SettleOutput(settled.paid(), settled.credit(), settled.cash(),
@@ -846,6 +901,16 @@ public final class Prepayments {
      */
     static ReleaseOutput toLots(ProcessContext ctx, String sponsorId, String targetEntity, List<Returned> returned,
         BigDecimal extraCash) {
+        return toLots(ctx, sponsorId, targetEntity, returned, extraCash, Map.of());
+    }
+
+    /**
+     * As the other; {@code giftTaxBack} (F-M16): for the lots that are a discount, the tax (positive) the part given
+     * back to each puts back, recorded negated on its part. Only a credit note gives back from a fee: what a
+     * prepayment gives back was never a discount (nothing was charged), so it passes none.
+     */
+    static ReleaseOutput toLots(ProcessContext ctx, String sponsorId, String targetEntity, List<Returned> returned,
+        BigDecimal extraCash, Map<String, BigDecimal> giftTaxBack) {
         Map<String, EntityInstance> grants = FeeSettlement.byId(FeeGate.list(ctx, GRANTS));
         Map<String, EntityInstance> lots = FeeSettlement.byId(FeeGate.list(ctx, LOTS));
         Map<String, BigDecimal> grantBack = new LinkedHashMap<>();
@@ -853,9 +918,10 @@ public final class Prepayments {
         for (Returned one : returned) {
             for (Held part : one.back()) {
                 boolean credit = QbFeeAccount.FEE_CREDIT.equals(part.subAccount());
-                insertPart(ctx, sponsorId, targetEntity, one.prepaymentId(),
+                BigDecimal taxBack = credit ? giftTaxBack.get(part.lotId()) : null;
+                FeeSettlement.insertPayment(ctx, sponsorId, targetEntity, one.prepaymentId(),
                     part.subAccount(), credit ? part.lotId() : null, credit ? null : part.lotId(),
-                    part.amount().negate(), one.transactionId(), null);
+                    part.amount().negate(), one.transactionId(), null, taxBack == null ? null : taxBack.negate());
                 (credit ? grantBack : lotBack).merge(part.lotId(), part.amount(), BigDecimal::add);
             }
         }
@@ -888,7 +954,7 @@ public final class Prepayments {
                 voids.add(new LedgerProcesses.PostInput(ctx.opTime(), FeeSettlement.VOIDED_AGAIN, grant.get("source"),
                     List.of(
                         new LedgerProcesses.Line(QbLedger.FEE_CREDIT, Direction.DEBIT, amount, null, party),
-                        new LedgerProcesses.Line(QbLedger.FEE_CREDIT_PROMOTION, Direction.CREDIT, amount, null,
+                        new LedgerProcesses.Line(GiftDiscounts.against(grant), Direction.CREDIT, amount, null,
                             party)), QbFeeAccount.GRANT, String.valueOf(grant.id())));
                 voided = voided.add(entry.getValue());
                 expiredLeft = expiredLeft.add(left);

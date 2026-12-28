@@ -245,6 +245,8 @@ class TopUpConfig {
             .item(ReconChecks.FEE_PAYMENTS, "en", "Platform fee payments", "zh", "平台费付款", "ja", "利用料の支払い")
             .item(ReconChecks.FEE_CREDIT_PROMOTION, "en", "Promotion expenses of granted credit (5140, by operator)",
                 "zh", "赠送额度推广费（5140，按运营商）", "ja", "付与クレジットの販促費（5140、運営パートナー別）")
+            .item(ReconChecks.FEE_CREDIT_ALLOWANCE, "en", "Allowance for granted credit that is a discount (2195)",
+                "zh", "赠送额度备抵（2195）", "ja", "値引きとなる付与クレジットの引当（2195）")
             .item(ReconChecks.CERTIFIED_GRANTS, "en", "Top-ups of verified companies", "zh", "企业认证的补发",
                 "ja", "企業認証の追加付与")
             .item(ReconChecks.OPERATOR_ACCOUNT, "en", "Operators' accounts (2140)", "zh", "运营商账户（2140）",

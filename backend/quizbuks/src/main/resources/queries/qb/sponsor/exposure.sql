@@ -47,5 +47,8 @@ CROSS JOIN LATERAL (
 WHERE c.{{QbPublicationCard.sharedVideoId}} IS NOT NULL
   AND c.{{QbPublicationCard.videoProviderId}} IS NOT NULL
   AND c.{{QbPublicationCard.videoProviderId}} <> c.{{QbPublicationCard.publisherId}}
+  -- Not a card led by a video of the version's own (the shared one is then not shown and nothing is bought); one
+  -- that bought exposures before this rule keeps its figures.
+  AND (c.{{QbPublicationCard.watchRequired}} IS NOT TRUE OR c.{{QbPublicationCard.exposurePurchased}} IS NOT NULL)
   AND (CAST(:publicationId AS text) IS NULL
        OR CAST(c.{{QbPublicationCard.publicationId}} AS text) = CAST(:publicationId AS text))

@@ -263,11 +263,16 @@ public final class PublicationPrepayments {
             && othersVideo(ctx, publication);
     }
 
-    /** Whether the publication's shared video is another sponsor's (read by {@link PublicationSharedVideos#load}). */
+    /**
+     * Whether the publication shows another sponsor's shared video (read by {@link PublicationSharedVideos#load}): the
+     * one it picked, unless a video of its version's own leads its card (the version read before; the requester,
+     * 2026-12-28: with its own video it is an ordinary quiz and pays no exposure fee).
+     */
     static boolean othersVideo(ProcessContext ctx, EntityInstance publication) {
         EntityInstance video = PublicationSharedVideos.video(ctx, publication);
         return video != null && !String.valueOf((Object) video.get("providerId"))
-            .equals(String.valueOf((Object) publication.get("publisherId")));
+            .equals(String.valueOf((Object) publication.get("publisherId")))
+            && !PublicationEditing.ownVideoLeads(ctx, publication);
     }
 
     /**
@@ -781,7 +786,13 @@ public final class PublicationPrepayments {
                     .steps(PublicationEditing::loadTiers)
                     // F-M8: whose video it uses decides whether exposures are bought.
                     .steps(b -> PublicationSharedVideos.load(b,
-                        ctx -> ctx.get(PublicationEditing.PUBLICATION, EntityInstance.class)));
+                        ctx -> ctx.get(PublicationEditing.PUBLICATION, EntityInstance.class)))
+                    // And whether a video of its version's own leads the card instead (then none are bought): read
+                    // only when it picked a shared video.
+                    .steps(b -> PublicationEditing.loadVersion(b, ctx -> {
+                        EntityInstance publication = ctx.get(PublicationEditing.PUBLICATION, EntityInstance.class);
+                        return publication.get("sharedVideoId") == null ? null : publication.get("versionId");
+                    }, false));
                 load(pb, ctx -> ctx.get(PublicationEditing.PUBLICATION, EntityInstance.class), ctx -> true, false);
                 pb.compute("Check", (metadata, ctx) -> {
                     com.jabiz.entity.Violation unpriced = distributionProblem(ctx);

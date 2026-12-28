@@ -80,6 +80,10 @@ export const TEMPLATE = {
   blockedSponsors: 'qb.admin.blocked-sponsors',
   /** F-S13: the accounts the daily cap of exposures refused (headquarters and the operators, scoped). */
   exposureSuspicious: 'qb.admin.exposure-suspicious',
+  /** Q127 F: one exposure video's viewers and exposure fee, its amounts (finance), and the Takers who watched many a day. */
+  videoPublication: 'qb.admin.video-publication',
+  videoPublicationFee: 'qb.admin.video-publication-fee',
+  videoViewSuspicious: 'qb.admin.video-view-suspicious',
   /** F-S14: the ledger of shared videos' uses, read only (headquarters and the operators, scoped). */
   videoUses: 'qb.admin.video-uses',
   /** F-S14: the same as the providers' operators read it, and the history of a use through each path. */
@@ -399,7 +403,9 @@ export const ACCOUNTS = ['2110', '2120', '2130', '1110', '1120', '4110', '5110',
   // F-M5: the platform fees prepaid when a publication is submitted.
   '2180',
   // F-M1: the sponsors' granted credit (platform fee Kudos); F-M2: its promotion expenses.
-  '2190', '5140'] as const
+  '2190', '5140',
+  // F-M16: the allowance against granted credit that is a discount, and the discount against the fee revenue.
+  '2195', '4125'] as const
 
 /** A transfer still sending this long after it was created is in doubt (the backend's `STALE_AFTER`). */
 export const STALE_AFTER_MS = 60 * 60 * 1000

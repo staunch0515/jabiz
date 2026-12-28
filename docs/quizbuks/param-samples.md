@@ -54,8 +54,10 @@
 | `qb.journal.account.2170` | 未结算的参加费 | `{"paramKey": "qb.journal.account.2170", "value": "2170", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.2180` | 平台费预付款 | `{"paramKey": "qb.journal.account.2180", "value": "2180", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.2190` | 发起方的平台费 Kudos | `{"paramKey": "qb.journal.account.2190", "value": "2190", "valueKind": {"type": "text", "maxLength": 20}}` |
+| `qb.journal.account.2195` | 赠送额度备抵（作为折扣的赠送，F-M16） | `{"paramKey": "qb.journal.account.2195", "value": "2195", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.4110` | 服务收入 | `{"paramKey": "qb.journal.account.4110", "value": "4110", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.4120` | 平台费收入 | `{"paramKey": "qb.journal.account.4120", "value": "4120", "valueKind": {"type": "text", "maxLength": 20}}` |
+| `qb.journal.account.4125` | 平台费赠送抵扣（收入的抵减，F-M16） | `{"paramKey": "qb.journal.account.4125", "value": "4125", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.5110` | 支付手续费 | `{"paramKey": "qb.journal.account.5110", "value": "5110", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.5120` | 推广费 | `{"paramKey": "qb.journal.account.5120", "value": "5120", "valueKind": {"type": "text", "maxLength": 20}}` |
 | `qb.journal.account.5130` | 运营商分成 | `{"paramKey": "qb.journal.account.5130", "value": "5130", "valueKind": {"type": "text", "maxLength": 20}}` |

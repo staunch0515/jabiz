@@ -179,12 +179,17 @@ public final class VideoViews {
      * at and meeting its conditions; not having blocked it; not kept from its foreign video.
      */
     static boolean visible(ProcessContext ctx, EntityInstance card) {
+        return visible(ctx, card, CONDITIONS, ATTRIBUTES, input(ctx).publicationId());
+    }
+
+    /** The same over what another process read under its own keys ({@link ExposureEligibility}). */
+    static boolean visible(ProcessContext ctx, EntityInstance card, String conditions, String attributes,
+        Object publicationId) {
         boolean aimedAt = PlaySteps.invited(card) ? Invitations.mine(ctx) != null
             : Regions.overlaps(PlaySteps.userRegions(ctx), card.get("regions"))
-                && AudienceRows.matches(PlaySteps.list(ctx, CONDITIONS), PlaySteps.list(ctx, ATTRIBUTES),
+                && AudienceRows.matches(PlaySteps.list(ctx, conditions), PlaySteps.list(ctx, attributes),
                     AudienceRows.derived(ctx), ctx.opTime());
-        return aimedAt && !BlockStart.blocked(ctx, card)
-            && !RegionStart.keptOut(ctx, card, input(ctx).publicationId());
+        return aimedAt && !BlockStart.blocked(ctx, card) && !RegionStart.keptOut(ctx, card, publicationId);
     }
 
     static void record(ProcessContext ctx) {

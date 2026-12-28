@@ -43,6 +43,17 @@ public final class QbLedger {
     public static final String FEE_CREDIT = "2190";
     /** F-M2: what the platform spends granting platform fee Kudos (granted less voided), apart from 5120's Kudos. */
     public static final String FEE_CREDIT_PROMOTION = "5140";
+    /**
+     * F-M16 (the owner, 2026-12-28): the allowance against the platform fee Kudos granted as a discount, always equal
+     * and opposite to what those lots still hold in 2190 and in prepayments (2180), so that granting and expiring
+     * them is no expense and no revenue. Its lines carry the sponsor.
+     */
+    public static final String FEE_CREDIT_ALLOWANCE = "2195";
+    /**
+     * F-M16: the part of the platform's fees that granted credit paid as a discount, against the fee revenue (4120):
+     * revenue and tax are what was charged less this.
+     */
+    public static final String FEE_GIFT_DISCOUNT = "4125";
 
     /**
      * F-M5: what publications' submissions set aside of the sponsors' accounts for their fees (and, F-M9, AI
@@ -76,7 +87,9 @@ public final class QbLedger {
         new Account(ENTRY_FEES_UNSETTLED, "Entry fees unsettled", "LIABILITY"),
         new Account(FEE_CREDIT, "Sponsor platform fee Kudos (fee credit)", "LIABILITY"),
         new Account(FEE_CREDIT_PROMOTION, "Promotion expenses (platform fee Kudos granted)", "EXPENSE"),
-        new Account(FEE_PREPAYMENTS, "Platform fee prepayments", "LIABILITY"));
+        new Account(FEE_PREPAYMENTS, "Platform fee prepayments", "LIABILITY"),
+        new Account(FEE_CREDIT_ALLOWANCE, "Allowance for platform fee Kudos granted as a discount", "LIABILITY"),
+        new Account(FEE_GIFT_DISCOUNT, "Platform fee discounts (granted credit applied)", "REVENUE"));
 
     private QbLedger() {}
 }

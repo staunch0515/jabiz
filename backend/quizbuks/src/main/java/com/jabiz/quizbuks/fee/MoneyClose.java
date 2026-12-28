@@ -882,7 +882,7 @@ public final class MoneyClose {
         Map<String, String> party = Map.of(QbLedger.PARTY, sponsorId);
         ctx.put(POST_INPUT, new LedgerProcesses.PostInput(ctx.opTime(), VOIDED_ON_ERASE, lot.get("source"), List.of(
             new LedgerProcesses.Line(QbLedger.FEE_CREDIT, Direction.DEBIT, voided, null, party),
-            new LedgerProcesses.Line(QbLedger.FEE_CREDIT_PROMOTION, Direction.CREDIT, voided, null, party)),
+            new LedgerProcesses.Line(GiftDiscounts.against(lot), Direction.CREDIT, voided, null, party)),
             QbFeeAccount.GRANT, String.valueOf(lot.id())));
     }
 

@@ -162,7 +162,7 @@ class BankTopUpIT extends PlayItSupport {
         java.time.YearMonth month = java.time.YearMonth.from(clock.instant().atZone(java.time.ZoneOffset.UTC));
         Map<String, Object> monthly = items("qb.admin.monthly", finance(), Map.of("params", Map.of(
             "from", month.atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toString(),
-            "to", month.plusMonths(1).atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toString()))).stream()
+            "to", month.plusMonths(1).atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toString()), "limit", 100)).stream()
             .filter(row -> "BANK_TOPUP".equals(row.get("category"))).findFirst().orElseThrow();
         assertThat(((Number) monthly.get("transactionCount")).longValue()).isEqualTo(1);
         assertThat(new BigDecimal(String.valueOf(monthly.get("bank")))).isEqualByComparingTo("49560");

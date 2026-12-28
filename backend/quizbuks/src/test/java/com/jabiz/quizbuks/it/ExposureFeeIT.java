@@ -5,11 +5,13 @@ import com.jabiz.quizbuks.fee.Prepayments;
 import com.jabiz.quizbuks.publishing.Placement;
 import com.jabiz.quizbuks.publishing.PublicationExposureTopUp;
 import com.jabiz.quizbuks.publishing.PublicationPrepayments;
+import com.jabiz.quizbuks.publishing.PublicationSharedVideos;
 import com.jabiz.quizbuks.setup.QbParams;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -79,6 +81,48 @@ class ExposureFeeIT extends ExposureFeeItSupport {
         String none = draft(sponsor, "No video", null, 500L);
         submit(sponsorToken(sponsor), none);
         assertThat(prepayments(none)).isEmpty();
+    }
+
+    /**
+     * The requester, 2026-12-28 ("用自己的视频就是正常答题收入配送费"): a publication whose own video leads its card
+     * ("show this video on the home page") is an ordinary quiz whatever shared video it picked: it buys no exposures,
+     * none asked for is no refusal, the funds check names no exposure item, and the reconciliation finds nothing.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aPublicationLedByItsOwnVideoBuysNoExposuresWhateverSharedVideoItPicked() {
+        String sharedVideoId = approvedVideo(reviewedSponsor("fm8-lead-provider"));
+        String sponsor = reviewedSponsor("fm8-lead");
+        grant(sponsor, 5_000, clock.instant().plus(Duration.ofDays(90)));
+        String token = sponsorToken(sponsor);
+        String quizId = newQuiz(token, "Own lead quiz");
+        run("QB_QUIZ_SAVE", token, body("quizId", quizId, "title", "Own lead quiz", "timeLimitSec", 300));
+        run("QB_MATERIAL_SAVE", token, body("quizId", quizId, "kind", "VIDEO_LINK", "title", "Ours", "url",
+            "https://vimeo.com/76979871", "watchToAnswer", true, "durationSec", 60));
+        run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of France?", "points", 2,
+            "options", List.of(body("text", "Paris", "correct", true), body("text", "Lyon"))));
+        run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of Japan?", "points", 3,
+            "options", List.of(body("text", "Tokyo", "correct", true), body("text", "Osaka"))));
+        String versionId = (String) run("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quizId)).get("versionId");
+        Instant start = clock.instant().plus(Duration.ofDays(1));
+        for (Long requested : new Long[] {null, 500L}) {
+            Map<String, Object> save = complete(versionId, "Own lead " + requested, start, start.plus(Duration.ofDays(7)));
+            save.put("maxWinners", 1000);
+            save.put("regions", List.of("GLOBAL"));
+            save.put("exposureRequested", requested);
+            String publicationId = (String) run("QB_PUBLICATION_SAVE", token, save).get("publicationId");
+            run(PublicationSharedVideos.SET, token, body("publicationId", publicationId, "sharedVideoId",
+                sharedVideoId));
+            Map<String, Object> check = run(PublicationPrepayments.CHECK, token, body("publicationId", publicationId));
+            assertThat((List<Map<String, Object>>) check.get("items")).as("asked for %s", requested)
+                .noneMatch(item -> "EXPOSURE".equals(item.get("purpose")));
+            submit(token, publicationId);
+            assertThat(prepayments(publicationId)).as("asked for %s", requested)
+                .noneMatch(p -> "EXPOSURE".equals(p.get("purpose")));
+            assertThat(row(publicationId).get("exposure_unit")).isNull();
+            assertThat(row(publicationId).get("exposure_purchased")).isNull();
+        }
+        assertThat(differences(sponsor)).isEmpty();
     }
 
     /**

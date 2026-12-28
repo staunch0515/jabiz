@@ -41,6 +41,11 @@ public final class ReconChecks {
     public static final String FEE_PAYMENTS = "FEE_PAYMENTS";
     /** F-M2: the promotion expenses of the grants (5140) by operator against what was granted less what was voided. */
     public static final String FEE_CREDIT_PROMOTION = "FEE_CREDIT_PROMOTION";
+    /**
+     * F-M16: the allowance (2195) for a sponsor against their lots that are a discount: granted less voided less what
+     * paid fees as a discount.
+     */
+    public static final String FEE_CREDIT_ALLOWANCE = "FEE_CREDIT_ALLOWANCE";
     /** F-S4b: a sponsor's lighting lots (source LIGHT) that no lit record of theirs earned (retired by Q125c). */
     public static final String LIGHT_GRANTS = "LIGHT_GRANTS";
     /** F-S4b: what is left of a sponsor's lighting lots whose node they no longer hold lit (retired by Q125c). */
@@ -218,6 +223,7 @@ public final class ReconChecks {
         TOTAL_2110, LEDGER_ZERO, TOPUP_LEDGER, TOPUP_ARRIVALS, TOPUP_REFUNDS, TOPUP_FEE, TAKER_WALLET,
         TAKER_IN_TRANSFER, TAKER_WALLET_LAG, TRANSFER_LEDGER, TRANSFER_IN_TRANSIT, CASH_ACCOUNT, TOTAL_2160,
         FEES_RECEIVABLE, ENTRY_FEES_UNSETTLED, FEE_CREDIT, CASH_LOTS, FEE_PAYMENTS, FEE_CREDIT_PROMOTION,
+        FEE_CREDIT_ALLOWANCE,
         CERTIFIED_GRANTS, OPERATOR_ACCOUNT, PREPAYMENTS, PREPAYMENT_STALE,
         PREPAYMENT_PARTS, PREPAYMENT_UNCHARGED, DISTRIBUTION_DEPOSITS, DISTRIBUTION_UNSETTLED,
         DISTRIBUTION_FINAL_MISSING, DISTRIBUTION_PRICE_RANGE, DISTRIBUTION_AT_FLOOR, AUDIENCE_REFUND_MISSING,

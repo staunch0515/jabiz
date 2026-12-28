@@ -44,7 +44,7 @@ const right = { className: 'text-right tabular-nums' }
 function Publications({ quiz }: { quiz: QuizRow }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const statusLabel = useLabels(DICTIONARY.publicationStatus)
-  const filter = { q: null, status: null, sponsorId: null, quizId: quiz.quizId }
+  const filter = { q: null, status: null, sponsorId: null, quizId: quiz.quizId, kind: null }
   const { query, table, sortable } = usePaged(['qb-ext', 'publications', filter],
     (offset, limit, sorts) => readPublications(filter, offset, limit, sorts), true, SORTS)
   const columns = useMemo<ColumnDef<PublicationListRow, unknown>[]>(() => [

@@ -26,6 +26,11 @@ permissions: [qb.wallet.system]
 -- CASH_LOTS: 2160 for a sponsor against what their cash lots have left.
 -- FEE_CREDIT_PROMOTION (F-M2): 5140 posted from the grants (debit less credit) by the operator each grant recorded when
 --   it was made, against the grants' amounts less what was voided of them; sponsorId holds the operator ('-': none).
+--   F-M16: only the lots that are no discount (treatment not PLATFORM); a discount never touches 5140.
+-- FEE_CREDIT_ALLOWANCE (F-M16): the allowance 2195 for a sponsor (debit less credit) against their lots that are a
+--   discount: what was granted less what was voided less what paid fees as a discount (the parts with a gift tax,
+--   net of what was given back). So the allowance always stands against exactly the discount credit not yet used
+--   (in 2190 or set aside in 2180), and granting or expiring it never reaches the profit and loss.
 -- FEE_PAYMENTS: what the postings of fees and invoices took from 2160 and 2190 for a sponsor (debit less credit: a
 --   voided invoice's reversal gives it back) against the parts written for those postings. A payment from before F-M1
 --   has no parts: a posting no part names, of a payment made before the first part was written, is left out, and so is
@@ -93,7 +98,29 @@ promotion_grants AS (
     SELECT coalesce(g.{{QbFeeCreditGrant.operatorId}}, '-') AS r_operator,
            sum(g.{{QbFeeCreditGrant.amount}} - g.{{QbFeeCreditGrant.voidedAmount}}) AS r_net
     FROM {{QbFeeCreditGrant}} g
+    WHERE g.{{QbFeeCreditGrant.treatment}} IS DISTINCT FROM 'PLATFORM'
     GROUP BY coalesce(g.{{QbFeeCreditGrant.operatorId}}, '-')
+),
+allowance_ledger AS (
+    SELECT e.{{LedgerEntry.dimension1}} AS r_party,
+           sum(CASE WHEN e.{{LedgerEntry.direction}} = 'DEBIT' THEN e.{{LedgerEntry.amount}}
+               ELSE -e.{{LedgerEntry.amount}} END) AS r_balance
+    FROM {{LedgerEntry}} e
+    JOIN {{LedgerAccount}} a ON a.{{LedgerAccount.accountId}} = e.{{LedgerEntry.accountId}}
+    WHERE a.{{LedgerAccount.accountCode}} = '2195'
+    GROUP BY e.{{LedgerEntry.dimension1}}
+),
+allowance_lots AS (
+    SELECT u.r_party, sum(u.r_amount) AS r_open
+    FROM (SELECT g.{{QbFeeCreditGrant.sponsorId}} AS r_party,
+                 g.{{QbFeeCreditGrant.amount}} - g.{{QbFeeCreditGrant.voidedAmount}} AS r_amount
+          FROM {{QbFeeCreditGrant}} g
+          WHERE g.{{QbFeeCreditGrant.treatment}} = 'PLATFORM'
+          UNION ALL
+          SELECT p.{{QbFeePayment.sponsorId}}, -p.{{QbFeePayment.amount}}
+          FROM {{QbFeePayment}} p
+          WHERE p.{{QbFeePayment.giftTax}} IS NOT NULL) u
+    GROUP BY u.r_party
 ),
 first_part AS (
     SELECT min(p.{{QbFeePayment.paidAt}}) AS r_at FROM {{QbFeePayment}} p
@@ -144,6 +171,12 @@ SELECT CAST('FEE_CREDIT_PROMOTION' AS varchar(30)), CAST(coalesce(pg.r_operator,
 FROM promotion_grants pg
 FULL OUTER JOIN promotion_ledger pl ON pl.r_operator = pg.r_operator
 WHERE coalesce(pg.r_net, 0) <> coalesce(pl.r_balance, 0)
+UNION ALL
+SELECT CAST('FEE_CREDIT_ALLOWANCE' AS varchar(30)), CAST(coalesce(al.r_party, ag.r_party) AS varchar(128)), CAST(NULL AS varchar(128)),
+       coalesce(ag.r_open, 0), coalesce(al.r_balance, 0)
+FROM allowance_lots ag
+FULL OUTER JOIN allowance_ledger al ON al.r_party = ag.r_party
+WHERE coalesce(ag.r_open, 0) <> coalesce(al.r_balance, 0)
 UNION ALL
 SELECT CAST('FEE_PAYMENTS' AS varchar(30)), CAST(k.r_party AS varchar(128)), CAST(NULL AS varchar(128)), sum(k.r_taken), sum(k.r_parts)
 FROM checked_tx k
