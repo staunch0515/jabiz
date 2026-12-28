@@ -43,4 +43,42 @@ class PublicationPrepaymentsTest {
         org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(null, a)).isFalse();
         org.assertj.core.api.Assertions.assertThat(PublicationPrepayments.freePublisher(a, null)).isFalse();
     }
+
+    static EntityInstance run(String form, String startAt, String approvedAt) {
+        Map<String, Object> values = new HashMap<>();
+        values.put("form", form);
+        values.put("startAt", startAt == null ? null : java.time.Instant.parse(startAt));
+        values.put("approvedAt", approvedAt == null ? null : java.time.Instant.parse(approvedAt));
+        return new EntityInstance("p", "QbPublication", 1, null, values);
+    }
+
+    /**
+     * The requester, 2026-12-28: the audience fee counts from when the publication really went on: an approval after
+     * the planned start (the review's days are not charged); approved before, it is as quoted.
+     */
+    @Test
+    void aQuizWentOnAtItsApprovalWhenThatCameAfterItsPlannedStart() {
+        String start = "2027-01-10T00:00:00Z";
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.QUIZ, start, "2027-01-12T01:00:00Z"),
+            Map.of())).isEqualTo(java.time.Instant.parse("2027-01-12T01:00:00Z"));
+        // Approved before (it started at its time, put on by the minute's job) or at the very start: as quoted.
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.QUIZ, start, "2027-01-09T00:00:00Z"),
+            Map.of())).isNull();
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.QUIZ, start, start), Map.of())).isNull();
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.QUIZ, start, null), Map.of())).isNull();
+        // The approval that puts it on writes its time with the state: read from what is being written.
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.QUIZ, start, null),
+            Map.of("approvedAt", java.time.Instant.parse("2027-01-11T00:00:01Z"))))
+            .isEqualTo(java.time.Instant.parse("2027-01-11T00:00:01Z"));
+    }
+
+    /** Q127: a video publication starts as it goes on: its start, as written with the state when it is. */
+    @Test
+    void aVideoWentOnAtItsStart() {
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.VIDEO, "2027-01-10T00:00:00Z",
+            "2027-01-10T00:00:00Z"), Map.of())).isEqualTo(java.time.Instant.parse("2027-01-10T00:00:00Z"));
+        assertThat(PublicationPrepayments.wentOnAt(run(PublicationForm.VIDEO, null, null),
+            Map.of("startAt", java.time.Instant.parse("2027-01-12T00:00:00Z"))))
+            .isEqualTo(java.time.Instant.parse("2027-01-12T00:00:00Z"));
+    }
 }

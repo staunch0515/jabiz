@@ -309,7 +309,7 @@ export const publishingEn = {
       promptNamed_other: 'Takers who have not answered {{items}} do not see this publication; their home shows "Answer {{sponsor}}\'s {{count}} questions to see more".',
       fee: {
         title: 'Condition fee',
-        hint: 'Conditions that are charged for cost their daily price for each day of the run (days rounded up), at least the minimum fee. Estimated from the saved conditions and dates. It is charged by the day. Whether the unused days are given back when a publication ends early depends on the platform\'s setting, so do not count on a refund.',
+        hint: 'Conditions that are charged for cost their daily price for each day of the run (days rounded up), at least the minimum fee. Estimated from the saved conditions and dates. It is charged by the day, from when the publication goes on: if the review ends after your start time, the days it took are not charged and what was set aside for them is returned once the publication ends. Whether the unused days are given back when a publication ends early depends on the platform\'s setting, so do not count on a refund.',
         total: 'Estimated fee: {{fee}}',
         line: '{{rule}}: {{price}} × {{days}} days',
         minimum: 'Minimum fee {{fee}} applies',
@@ -1227,7 +1227,7 @@ export const publishingZh: typeof publishingEn = {
       promptNamed_other: '没回答{{items}}的学者看不到这个发布；他们在首页会看到"回答{{sponsor}}的 {{count}} 个问题，就能看到更多"。',
       fee: {
         title: '条件费用',
-        hint: '计费的条件按发布期间的天数（不足一天按一天）乘以日价计算，不低于最低使用费。按已保存的条件与日期估算。按天计费。发布提前结束时，未使用的天数是否退回取决于平台的设置，请勿默认会退款。',
+        hint: '计费的条件按发布期间的天数（不足一天按一天）乘以日价计算，不低于最低使用费。按已保存的条件与日期估算。按天计费，从实际上线算起：审核在你定的开始时间之后才通过的，审核占去的天数不收，为这些天预留的金额在发布结束后退回。发布提前结束时，未使用的天数是否退回取决于平台的设置，请勿默认会退款。',
         total: '预计费用：{{fee}}',
         line: '{{rule}}：{{price}} × {{days}} 天',
         minimum: '按最低使用费 {{fee}} 计',
@@ -2143,7 +2143,7 @@ export const publishingJa: typeof publishingEn = {
       promptNamed_other: '{{items}}に答えていない学者にはこの公開は表示されません。ホームに「{{sponsor}}の {{count}} つの質問に答えるともっと見られます」と表示されます。',
       fee: {
         title: '条件の料金',
-        hint: '料金のかかる条件は、公開期間の日数（1 日未満は 1 日）× 日額で計算し、最低利用料を下回りません。保存済みの条件と日付から見積もります。日割りで課金されます。公開が早く終了した場合に未使用日数が返還されるかどうかはプラットフォームの設定によるため、返金を前提にしないでください。',
+        hint: '料金のかかる条件は、公開期間の日数（1 日未満は 1 日）× 日額で計算し、最低利用料を下回りません。保存済みの条件と日付から見積もります。日割りで、実際に公開された時点から課金されます。審査が開始日時より後に終わった場合、審査にかかった日数は課金されず、その分の預かり金は公開終了後に戻ります。公開が早く終了した場合に未使用日数が返還されるかどうかはプラットフォームの設定によるため、返金を前提にしないでください。',
         total: '見積もり：{{fee}}',
         line: '{{rule}}：{{price}} × {{days}} 日',
         minimum: '最低利用料 {{fee}} を適用',

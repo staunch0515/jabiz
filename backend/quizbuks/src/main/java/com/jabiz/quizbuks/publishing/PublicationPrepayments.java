@@ -675,12 +675,29 @@ public final class PublicationPrepayments {
             // §8.8 (M7 of the F-M5 review): charged when it starts, not when it is approved; ended before it starts,
             // nothing is charged and the daily job gives it all back. Resumed after a pause it may have started
             // already: the charge is once (QB_PREPAYMENT_CHARGE does nothing for a prepayment charged).
-            // Q127: a video publication starts when it goes on, later than its submission quoted the fee from when it
-            // was reviewed: charged for the days from its start.
-            Object startAt = values.containsKey("startAt") ? values.get("startAt") : publication.get("startAt");
+            // Charged for the days from when it really went on (Q127 for a video publication, which starts as it goes
+            // on; the requester, 2026-12-28, for the others: "从实际上线算起"): a review that ended after the planned
+            // start leaves fewer days than the submission quoted.
             ctx.put(CHARGE, new Prepayments.ChargeInput(sponsorId, publicationId, QbPrepayments.AUDIENCE,
-                PublicationForm.video(publication) ? PublicationEditing.instant(startAt) : null));
+                wentOnAt(publication, values)));
         }
+    }
+
+    /**
+     * When a publication really went on, for the days its audience fee is charged for: a video publication's start
+     * (it starts as it goes on); another's approval when that came after its planned start (the days of the review
+     * are not charged), and none (as quoted) when it was approved before and started at its time. {@code values} are
+     * what the state change writes over the publication (the approval that puts it on at once writes its time).
+     */
+    public static Instant wentOnAt(EntityInstance publication, Map<String, Object> values) {
+        Instant startAt = PublicationEditing.instant(values.containsKey("startAt") ? values.get("startAt")
+            : publication.get("startAt"));
+        if (PublicationForm.video(publication)) {
+            return startAt;
+        }
+        Instant approvedAt = PublicationEditing.instant(values.containsKey("approvedAt") ? values.get("approvedAt")
+            : publication.get("approvedAt"));
+        return approvedAt != null && startAt != null && approvedAt.isAfter(startAt) ? approvedAt : null;
     }
 
     /** Why it went back to the draft: its review expired, it was refused (rejected, banned, its video taken down), or withdrawn. */

@@ -62,7 +62,8 @@ public final class AudienceRefunds {
 
     /**
      * Q127 (review of #1249): the quote of a publication that started later than its submission quoted it from (a
-     * video publication starts when it goes on, which a review puts off): the same prices from {@code startedAt}.
+     * video publication starts when it goes on, which a review puts off; since 2026-12-28 another publication's approval when that came after its planned
+     * start): the same prices from {@code startedAt}.
      * Never earlier than quoted, and nothing changed when it started as quoted or the quote has no period.
      */
     public static Quote startedAt(Quote quote, Instant startedAt) {
