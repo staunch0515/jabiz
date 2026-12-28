@@ -12,11 +12,22 @@ configure({ asyncUtilTimeout: 5000 })
 // reached: the next test would start under the maintenance notice (17x). A test answers calls with vi.spyOn(fetch).
 globalThis.fetch = async () => new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
 
+// The real timer, taken before any test installs fake ones.
+const realSetTimeout = globalThis.setTimeout
+
 // The client's note of whether the service answers is module state: a test that left it down must not carry it on.
-afterEach(() => {
+//
+// TanStack Query hands its notifications to a zero-delay timer (notifyManager). A batch queued just before the
+// unmount still calls React's setState when the timer fires; after the last test of a file that is after jsdom is
+// gone, and React's `window.event` fails the whole run with "window is not defined" though every test passed
+// (CI, 2026-12-28, topics.test.tsx). So every test ends by letting the timers queued up to its unmount fire while
+// the window is still there: timers of one delay fire in the order they were set, and nothing queues a new batch
+// once the components have unsubscribed.
+afterEach(async () => {
   cleanup()
   resetServiceAvailability()
   resetVideoShapes()
+  await new Promise<void>((done) => realSetTimeout(done, 0))
 })
 
 // jsdom loads no media: a probe of a video file's shape (`qb/videoShape.ts`) fails at once, as a file that cannot be

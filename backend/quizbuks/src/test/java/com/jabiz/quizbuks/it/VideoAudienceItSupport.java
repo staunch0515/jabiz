@@ -49,8 +49,8 @@ abstract class VideoAudienceItSupport extends TreeItSupport {
     Map<String, Object> draftOf(String sponsor, String url) {
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("assetId", asset(sponsor, url));
-        input.put("titles", Map.of("en", "How we roast", "zh", "我们怎样烘焙", "ja", "焙煎のしかた"));
-        input.put("leads", Map.of("en", "Two minutes in the roastery", "zh", "烘焙间里的两分钟"));
+        input.put("titles", texts("en", "How we roast", "zh", "我们怎样烘焙", "ja", "焙煎のしかた"));
+        input.put("leads", texts("en", "Two minutes in the roastery", "zh", "烘焙间里的两分钟"));
         input.put("viewsPlanned", 100L);
         return input;
     }

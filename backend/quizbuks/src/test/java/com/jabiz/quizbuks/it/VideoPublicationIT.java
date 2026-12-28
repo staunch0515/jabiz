@@ -55,7 +55,7 @@ class VideoPublicationIT extends PlayItSupport {
     static Map<String, Object> draftOf(String assetId, long viewsPlanned) {
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("assetId", assetId);
-        input.put("titles", Map.of("en", "How we roast", "zh", "我们怎样烘焙"));
+        input.put("titles", texts("en", "How we roast", "zh", "我们怎样烘焙"));
         input.put("leads", Map.of("en", "Two minutes in the roastery"));
         input.put("viewsPlanned", viewsPlanned);
         return input;
