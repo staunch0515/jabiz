@@ -592,7 +592,8 @@ class QbFirstLaunchChecksTest {
         // of their own.
         return QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)).stream()
             .filter(problem -> !"platformMapMissing".equals(problem.code())
-                && !"sponsorGateMissing".equals(problem.code())).toList();
+                && !"sponsorGateMissing".equals(problem.code())
+                && !"videoPriceMissing".equals(problem.code())).toList();
     }
 
     private static Map<String, Object> oneOperator(String lead, List<String> members) {
@@ -676,6 +677,31 @@ class QbFirstLaunchChecksTest {
             account("B", "QB_OPERATOR"), account("C", "QB_OPERATOR", "QB_ADMIN_FINANCE"))))
             .extracting(QbFirstLaunchChecks.Problem::code).containsExactly("sodConflict", "memberSod");
         assertThat(warnings(oneOperator("B", List.of("C")), accounts)).isEmpty();
+    }
+
+    @Test
+    void aDefaultOperatorWithoutADistributionPriceIsWarnedOfForItsExposureVideos() {
+        // Q127: a Taker who watched an Exposure video costs the floor of the operator's distribution price.
+        List<FirstLaunchAccount> accounts = List.of(account("B", "QB_OPERATOR"), account("C", "QB_OPERATOR"));
+        FirstLaunchConfig none = config(oneOperator("B", List.of("C")), accounts);
+        assertThat(QbFirstLaunchChecks.warnings(none, QbFirstLaunchConfig.of(none)))
+            .filteredOn(problem -> "videoPriceMissing".equals(problem.code())).singleElement()
+            .satisfies(problem -> assertThat(problem.location()).isEqualTo("operators[0].prices"));
+
+        // Another list alone does not price a video; the distribution price does.
+        for (boolean distribution : new boolean[] {false, true}) {
+            Map<String, Object> document = new LinkedHashMap<>(valid());
+            Map<String, Object> prices = distribution
+                ? Map.of("distribution", Map.of("rate", 0.05, "unitFloor", 5, "unitCeiling", 50, "minimumDeposit",
+                    3000))
+                : Map.of("exposure", Map.of("unit", 1));
+            document.put("operators", List.of(Map.of("key", "tokyo", "name", "Tokyo", "default", true, "lead", "B",
+                "members", List.of("C"), "prices", prices)));
+            FirstLaunchConfig config = config(document, accounts);
+            assertThat(QbFirstLaunchChecks.warnings(config, QbFirstLaunchConfig.of(config)))
+                .extracting(QbFirstLaunchChecks.Problem::code)
+                .filteredOn("videoPriceMissing"::equals).hasSize(distribution ? 0 : 1);
+        }
     }
 
     /** The sample's accounts (the requester, 2026-12-24): one duty an account. */

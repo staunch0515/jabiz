@@ -1,7 +1,7 @@
 /*---
 id: qb.admin.publications
 description: Every sponsor's publications with their quiz, state, review and counts, for review and support
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbSponsorOperator, QbOperator]
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbSponsorOperator, QbOperator, QbQuiz, QbVideoView]
 datasets:
   QbPublication: urn:jabiz:dataset:default:QbPublication
   QbQuizVersion: urn:jabiz:dataset:default:QbQuizVersion
@@ -9,6 +9,8 @@ datasets:
   QbPublicationStartCounter: urn:jabiz:dataset:default:QbPublicationStartCounter
   QbSponsorOperator: urn:jabiz:dataset:default:QbSponsorOperator
   QbOperator: urn:jabiz:dataset:default:QbOperator
+  QbQuiz: urn:jabiz:dataset:default:QbQuiz
+  QbVideoView: urn:jabiz:dataset:default:QbVideoView
 params:
   q: { kind: { type: text, maxLength: 100 }, description: Only publications whose name contains this text }
   inReview: { kind: { type: bool }, description: "Only those waiting for a review, of the publication or of a switch of its version (Q51)" }
@@ -47,9 +49,18 @@ results:
   # F-S1b: the sponsor's operator now (every sponsor has one), for the platform's filter by operator.
   operatorId:   { from: QbSponsorOperator.operatorId }
   operatorName: { from: QbOperator.name }
+  # Q127: which of the three kinds (QUIZ, SURVEY, VIDEO), and of an exposure video the takers planned, those who
+  # watched, its video, length and shape, and the line under its title.
+  kind:             { kind: { type: text, maxLength: 10 } }
+  viewsPlanned:     { from: QbPublication.viewsPlanned }
+  views:            { kind: { type: numeric, precision: 12, scale: 0 } }
+  video:            { from: QbPublication.video }
+  videoDurationSec: { from: QbPublication.videoDurationSec }
+  videoVertical:    { from: QbPublication.videoVertical }
+  lead:             { from: QbPublication.lead }
 personal: none
 list:
-  filters: [publicationId, publisherKind, publisherId, quizId, status, startAt, submittedAt, operatorId]
+  filters: [publicationId, publisherKind, publisherId, quizId, status, startAt, submittedAt, operatorId, kind]
   sorts:   [editedAt, submittedAt, pendingSince, waitingSince, startAt, name, status]
   defaultSort: { field: editedAt, asc: false }
   key: [publicationId]
@@ -91,7 +102,22 @@ SELECT
     -- Since when it waits for a review (Q51): a switch's request, else the submission.
     coalesce(p.{{QbPublication.pendingSince}}, p.{{QbPublication.submittedAt}}) AS waitingSince,
     qso.{{QbSponsorOperator.operatorId}} AS operatorId,
-    qop.{{QbOperator.name}}               AS operatorName
+    qop.{{QbOperator.name}}               AS operatorName,
+    -- Q127 (docs/quizbuks/plans/impl/Q127.md §2), as qb.sponsor.publications tells them: an exposure video by its
+    -- form, else its quiz's kind (a quiz or a survey; a draft without a quiz reads as a quiz). The takers who watched
+    -- are counted for the video rows only, through the views' unique index.
+    CAST(CASE WHEN p.{{QbPublication.form}} = 'VIDEO' THEN 'VIDEO'
+              ELSE coalesce((SELECT CAST(qz.{{QbQuiz.kind}} AS text) FROM {{QbQuiz}} qz
+                             WHERE qz.{{QbQuiz.quizId}} = p.{{QbPublication.quizId}}), 'QUIZ') END AS varchar(10)) AS kind,
+    p.{{QbPublication.viewsPlanned}}        AS viewsPlanned,
+    CASE WHEN p.{{QbPublication.form}} = 'VIDEO' THEN
+        CAST((SELECT count(*) FROM {{QbVideoView}} vw
+              WHERE vw.{{QbVideoView.publicationId}} = CAST(p.{{QbPublication.publicationId}} AS text))
+             AS numeric(12, 0)) END         AS views,
+    p.{{QbPublication.video}}               AS video,
+    p.{{QbPublication.videoDurationSec}}    AS videoDurationSec,
+    p.{{QbPublication.videoVertical}}       AS videoVertical,
+    p.{{QbPublication.lead}}                AS lead
 FROM {{QbPublication}} p
 LEFT JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = p.{{QbPublication.versionId}}
 LEFT JOIN {{QbPublicationCounter}} c ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}

@@ -127,6 +127,15 @@ class QbConsoleContent {
             .source("qb.admin.exposure-suspicious"));
     }
 
+    /** Q127 F: the Takers who watched many exposure videos on one day (headquarters and the operators, scoped). */
+    @Bean
+    ConsoleView qbConsoleVideoViews() {
+        return ConsoleView.list("qb.video-views", page -> page
+            .group(QbConsoleReviews.USERS_GROUP).order(41)
+            .legacy(ADMIN + "/qb/exposure")
+            .source("qb.admin.video-view-suspicious"));
+    }
+
     @Bean
     ConsoleView qbConsoleCashRewards() {
         return ConsoleView.list("qb.cash-rewards", page -> page
