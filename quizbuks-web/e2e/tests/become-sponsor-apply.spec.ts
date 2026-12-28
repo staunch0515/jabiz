@@ -83,7 +83,7 @@ test('boards S5g S5a S5b S5c at 390 and 1280 px (Q124c)', async ({ page, request
   await expect(page.getByTestId('apply-step-review')).toHaveAttribute('aria-current', 'step')
   await expect(page.getByTestId('apply-sent-company')).toHaveText('云岭茶舍')
   await expect(page.getByTestId('apply-sent-terms')).toContainText('同意')
-  await expect(page.getByTestId('apply-waiting-grant')).toContainText(/平台费赠送额度 [\d,]+ 学分/)
+  await expect(page.getByTestId('apply-waiting-grant')).toContainText(/平台费赠送额度\s[\d,]+\s学分/)
   await expectAccessible(page, 'S5c')
   for (const width of [390, 1280]) await at(page, width, 'S5c', 'S5c-OnboardWaiting')
 })
