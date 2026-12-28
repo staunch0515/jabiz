@@ -1,12 +1,6 @@
 // The owner, 2026-12-28 (「平台收的费用一律不写「¥」」): what the platform charges, and the platform fee account that
 // pays it, are written in Kudos like every other amount, with `formatKudos` (qb/kudos.ts).
 
-/**
- * Yen, for the one place left that writes it: the credit promised on the application page (`apply.waiting.grantTitle`),
- * whose note says it is not Kudos; whether that line changes too is the owner's to say. Not for fees or accounts.
- */
-export const formatYen = (value: number, language: string) => `¥ ${Math.round(value).toLocaleString(language)}`
-
 /** A signed number without its unit (the unit is in the column's head, board S24): `+10,000`, `−60`, `0`. */
 export function formatSigned(value: number, language: string): string {
   const text = Math.abs(Math.round(value)).toLocaleString(language)

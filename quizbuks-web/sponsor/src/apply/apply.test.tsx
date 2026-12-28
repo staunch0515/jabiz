@@ -306,12 +306,12 @@ describe('the review (board S5c)', () => {
     expect(screen.getByTestId('apply-waiting-title')).toHaveTextContent('等东京茶文化运营中心审核')
     expect(screen.getByTestId('apply-waiting-body')).toHaveTextContent(
       '一般一个工作日内有结果，会寄到 chen@yunling-tea.jp。要改什么，可以在审核之前改了再提交。')
-    // Decision 4: the amount frozen at the pass, credited once approved, not Kudos.
+    // Decision 4: the amount frozen at the pass, credited once approved; in Kudos, never with ¥ (2026-12-28).
     const grant = await screen.findByTestId('apply-waiting-grant')
     expect(grant).toHaveTextContent('通过后到账')
-    expect(grant).toHaveTextContent('平台费赠送额度 ¥ 3,000')
+    expect(grant).toHaveTextContent('平台费赠送额度 3,000 学分')
     // S0i (OnboardWaiting): the grant's note is behind the ⓘ after its title.
-    expect(tipText('apply-waiting-grant-tip', grant)).toContain('入驻通过后到账；用来付平台费，不计学分。')
+    expect(tipText('apply-waiting-grant-tip', grant)).toContain('入驻通过后到账；只能用来付平台费。')
     expect(screen.getByTestId('apply-waiting-now')).toHaveTextContent('先写知识问答')
     expect(tipText('apply-waiting-now-tip')).toContain('可以写、可以预览；审核通过之后才能发布。')
     expect(screen.getByTestId('apply-waiting-write')).toHaveAttribute('href', '/quizzes')

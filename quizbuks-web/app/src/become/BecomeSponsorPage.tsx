@@ -30,10 +30,8 @@ import {
 } from './api'
 import './messages'
 import { questionsAnswered, wholeMinutes } from './model'
+import { formatKudos } from '../qb/kudos'
 import { useFirstVertical, useShapesReady } from '../qb/videoShape'
-
-/** "¥1,000": the platform fee credit is real yen (the requester, 2026-12-05: "平台费写 ¥"), never Kudos. */
-export const formatYen = (amount: number) => `¥${Math.round(amount).toLocaleString('en-US')}`
 
 /** The pills of the page's foot: the main one near black, the other an outline (as ㊹ and ③ draw them). */
 const MAIN_PILL = 'bg-foreground text-background hover:bg-foreground/90 dark:bg-primary dark:text-primary-foreground h-[50px] w-full rounded-full text-[17px] font-bold'
@@ -186,7 +184,7 @@ function GrantRow({ state }: { state: BecomeSponsorState }) {
   const grant = useGrant(state)
   if (!grant.data) return null
   return <TintRow testId="become-sponsor-grant" icon={<Gift className="text-qb-reward" />} title={t(state.passed ? 'become.sponsor.grantPassed' : 'become.sponsor.grant',
-    { amount: formatYen(grant.data) })} text={t('become.sponsor.grantHint')} />
+    { amount: formatKudos(grant.data) })} text={t('become.sponsor.grantHint')} />
 }
 
 /** "将成为 X 的发起方" / "成为 X 的发起方": the operator the application goes to, and why when it fell back. */
