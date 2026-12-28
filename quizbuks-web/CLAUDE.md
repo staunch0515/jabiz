@@ -51,6 +51,7 @@
   待领奖只有一个来源：只读模板 `qb.app.prizes`（到店、现金、电子三种，`open` 与 `qb.app.redemptions` / `cash-rewards` 同一条件），已答的"待领奖"标签与两处徽标、"我的"的数字、扫一扫的"出示领奖码"都读它（`frame/prizes.ts`，同一个 query key，不轮询）；
   消息的徽标 = 收件箱未读 + 对话未读，由 `AppFrame` 问一次（`useUnread` / `useConversationsUnread`，进入、回到前台、每 5 分钟；标签上的数字只读缓存）。
   "即将开放"取自 `qb.app.wallet` 的列 `usable`（`qb.transfer.enabled` 或 `qb.withdrawal.bank.enabled` 为 true），不写死、不另设开关。证书数（"我的"的第三个数字）是 `QB_MY_CERTIFICATIONS` 的 `certificates` 中没有撤销的个数（F-S5b）。
+- **首页的排序**（Q127 H，画板 ①s、①s2，`docs/quizbuks/plans/impl/Q127.md` §7.3）：四种（`REWARD` 缺省 / `NEWEST` / `ENDING` / `PASSED`）与各自的列只在 `qb/feedSort.ts`（代码同后端 `settings.FeedSorts`，`FeedSortIT` 照同样的列断言顺序）；排序由模板 `qb.app.feed` 在服务器上做，页面不重排读到的一页。所选的一种是账号的设置（`UserSettings.feedSort`，`FeedControlsProvider` 从设置读、改了即以 `QB_SETTINGS_SAVE` 保存），不存在本机；首页等设置读到才读第一页。视频模式的顺序就是首页列表的顺序。加一种排序：先改画板，再在两处加代码与列、三语 `feed.sorts.<代码>`、`FeedSortIT` 一条断言。
 - **内容工坊**（`sponsor/src/content/`，QP3a）：每次编辑带上页面所见的 `revision` 作 `baseRevision`；`QB_QUIZ_CHANGED` / `QB_ORDER_MISMATCH` 或读到别人的新 revision 即提示重新加载，
   重新加载之前不再提交。上传只经 `uploadFile(内容策略)`（`qb.content.image|pdf|audio`），文件名用中性的 `<种类>.<扩展名>`（`content/api.ts` 的 `neutralName`，Q10b：答题人能读内容文件的元数据；商家头像同样以 `avatar.<扩展名>` 上传，内容与头像的策略都声明 `privateMetadata()`），页面的类型与大小检查只为省一次往返；图片按文件自己的变体显示（小图没有变体，`ContentImage`）。
   Markdown 只经 `MarkdownView`，外链只放 http(s) 并在新标签页打开（发起方页面；学者 App 中由 `links/InAppBrowser` 在应用内打开，见下面学者 App 的框架）。e2e 的数据准备（文件、完整的 Quiz 与版本）在 `e2e/tests/content.ts`，发布的测试从它开始。

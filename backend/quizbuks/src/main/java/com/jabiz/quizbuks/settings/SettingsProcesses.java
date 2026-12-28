@@ -42,14 +42,20 @@ public final class SettingsProcesses {
      *                         anew must be offered, one liked before stays though deactivated since
      * @param strictTopics     F-S9: strict mode (only publications with a liked topic on the home, the shelf of shorts
      *                         and push); on needs a liked topic, off always works
+     * @param feedSort         Q127 H: the order of the home feed, one of {@link FeedSorts#ALL}
      */
     public record SaveInput(Boolean soundOn,
         @Size(max = 60) String publicHandle, Boolean publicPage,
         @Size(max = TopicRules.MAX_LIKED + 1) List<@NotNull @Size(max = TopicRules.CODE_LENGTH) String> likedTopics,
-        Boolean strictTopics) {
+        Boolean strictTopics, @Size(max = FeedSorts.LENGTH) String feedSort) {
+
+        public SaveInput(Boolean soundOn, String publicHandle, Boolean publicPage, List<String> likedTopics,
+            Boolean strictTopics) {
+            this(soundOn, publicHandle, publicPage, likedTopics, strictTopics, null);
+        }
 
         public SaveInput(Boolean soundOn, String publicHandle, Boolean publicPage) {
-            this(soundOn, publicHandle, publicPage, null, null);
+            this(soundOn, publicHandle, publicPage, null, null, null);
         }
 
         public SaveInput(Boolean soundOn) {
@@ -59,10 +65,11 @@ public final class SettingsProcesses {
 
     /**
      * The settings after the save. The quizzes' languages are no longer a setting (the requester, 2026-12-01 and
-     * 2026-12-15): they follow the interface language; a stored choice stays in its column, unread.
+     * 2026-12-15): they follow the interface language; a stored choice stays in its column, unread. {@code feedSort} is
+     * the order in force: the default for one who never chose.
      */
     public record SettingsOutput(boolean soundOn, String publicHandle,
-        boolean publicPage, List<String> likedTopics, boolean strictTopics) {
+        boolean publicPage, List<String> likedTopics, boolean strictTopics, String feedSort) {
     }
 
     private static final String INPUT = "input";
@@ -73,7 +80,7 @@ public final class SettingsProcesses {
     public static ProcessDefinition<SaveInput, SettingsOutput, ProcessContext> save() {
         return ProcessDefinition.define(SAVE, 1, SaveInput.class, SettingsOutput.class, ProcessContext.class, pb -> {
             pb.description("Saves one's own settings of the app or the sponsor console (the sound effects, the "
-                    + "public page, the liked topics).")
+                    + "public page, the liked topics, the order of the home feed).")
                 .permissions(QbPermissions.ACCOUNT_READ)
                 .contextFactory(SettingsProcesses::start)
                 .outputMapper(ctx -> ctx.get(OUTPUT, SettingsOutput.class));
@@ -115,6 +122,12 @@ public final class SettingsProcesses {
             : likedBefore;
         boolean strict = input.strictTopics() != null ? input.strictTopics()
             : current != null && Boolean.TRUE.equals(current.get("strictTopics"));
+        // Q127 H: the stored value as it is when not given (a row never chosen stays empty: the default may change).
+        String feedSort = input.feedSort() != null ? input.feedSort()
+            : current == null ? null : (String) current.get("feedSort");
+        if (input.feedSort() != null && !FeedSorts.ALL.contains(feedSort)) {
+            ctx.reject(new Violation("feedSort", FeedSorts.UNKNOWN, "Not an order of the home feed"));
+        }
         if (input.likedTopics() != null) {
             TopicRules.choiceProblems("likedTopics", liked, likedBefore, TopicSteps.words(ctx)).forEach(ctx::reject);
             if (liked.size() > TopicRules.MAX_LIKED) {
@@ -150,21 +163,24 @@ public final class SettingsProcesses {
             row.put("publicPage", publicPage);
             row.put("likedTopics", likedColumn);
             row.put("strictTopics", strict);
+            row.put("feedSort", feedSort);
             ctx.changes().insert(QbSettings.SETTINGS, row);
         } else if (!Boolean.valueOf(soundOff).equals(current.get("soundOff"))
             || !Objects.equals(handle, current.get("publicHandle"))
             || !Boolean.valueOf(publicPage).equals(current.get("publicPage"))
             || !Objects.equals(likedColumn, current.get("likedTopics"))
-            || !Boolean.valueOf(strict).equals(current.get("strictTopics"))) {
+            || !Boolean.valueOf(strict).equals(current.get("strictTopics"))
+            || !Objects.equals(feedSort, current.get("feedSort"))) {
             Map<String, Object> values = new LinkedHashMap<>();
             values.put("soundOff", soundOff);
             values.put("publicHandle", handle);
             values.put("publicPage", publicPage);
             values.put("likedTopics", likedColumn);
             values.put("strictTopics", strict);
+            values.put("feedSort", feedSort);
             ctx.changes().update(QbSettings.SETTINGS, current.id(), current.version(), values);
         }
-        ctx.put(OUTPUT, new SettingsOutput(!soundOff, handle, publicPage, liked, strict));
+        ctx.put(OUTPUT, new SettingsOutput(!soundOff, handle, publicPage, liked, strict, FeedSorts.of(feedSort)));
     }
 
     private static EntityQuery mine(Object userId) {

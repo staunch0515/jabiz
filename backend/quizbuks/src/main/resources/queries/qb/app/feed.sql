@@ -69,6 +69,7 @@ results:
   displayLanguage: { kind: { type: text, maxLength: 2 } }
   referralDescription: { kind: { type: text, maxLength: 500 } }
   maxReward:      { from: QbPublicationCard.maxReward }
+  videoLast:      { kind: { type: numeric, precision: 1, scale: 0 } }
   promptKeys:     { kind: { type: text } }
   customKeys:     { kind: { type: text } }
   rewardMethod:   { from: QbPublicationCard.rewardMethod }
@@ -104,7 +105,7 @@ results:
   viewedAt:       { from: QbVideoView.viewedAt }
 list:
   filters: [kind, sponsorCountry, sponsorName, sponsorCompany, maxReward, rewardMethod, completions, passes, startAt]
-  sorts:   [startAt, maxReward, completions, passes, pushTurn, pushRank, endAt]
+  sorts:   [startAt, maxReward, completions, passes, pushTurn, pushRank, endAt, videoLast]
   defaultSort: { field: startAt, asc: false }
   key: [publicationId]
 permissions: [qb.play]
@@ -268,6 +269,9 @@ SELECT
     dl.lang                                AS displayLanguage,
     qb_text(CAST(c.{{QbPublicationCard.translations}} AS jsonb), 'referralDescription', dl.lang, NULL) AS referralDescription,
     c.{{QbPublicationCard.maxReward}}      AS maxReward,
+    -- Q127 H (board ①s): a video publication has no reward and nobody passes it; the orders by reward and by passes
+    -- put it after the quizzes of the same value with this (settings.FeedSorts; the App's FEED_SORTS names the columns).
+    CAST(CASE WHEN c.{{QbPublicationCard.kind}} = 'VIDEO' THEN 1 ELSE 0 END AS numeric(1, 0)) AS videoLast,
     -- Q119d: with prompts, the custom items of the publication's conditions the caller has not answered.
     CASE WHEN CAST(:prompts AS boolean) IS TRUE
          THEN (SELECT string_agg(DISTINCT pc.{{QbPublicationCriterion.criterionKey}}, ',')

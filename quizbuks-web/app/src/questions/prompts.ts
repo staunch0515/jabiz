@@ -24,7 +24,7 @@ export function usePromptCards(country: string | null, enabled = true) {
   return useQuery({
     queryKey: [...PROMPTS_QUERY, at, country, languages, region.mainlandChina],
     queryFn: async () => (await readFeed({ at, country, languages, mainlandChina: region.mainlandChina, prompts: true,
-      sort: 'newest', limit: PROMPT_LIMIT })).items,
+      sort: 'NEWEST', limit: PROMPT_LIMIT })).items,
     enabled: enabled && !settings.isPending && !region.pending,
   })
 }
@@ -81,7 +81,7 @@ export interface SponsorCards {
 export async function readSponsorCards(sponsor: SponsorCards, country: string | null, languages: readonly string[],
   mainlandChina: boolean): Promise<FeedCard[]> {
   const page = await readFeed({ at: new Date().toISOString(), country, languages, mainlandChina, customKeys: true,
-    sort: 'newest', limit: SPONSOR_LIMIT,
+    sort: 'NEWEST', limit: SPONSOR_LIMIT,
     filters: [{ field: 'sponsorCompany', op: 'eq', value: sponsor.company }] })
   return page.items.filter((card) => !sponsor.handle || card.sponsorHandle === sponsor.handle)
 }

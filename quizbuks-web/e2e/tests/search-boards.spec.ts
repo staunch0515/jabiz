@@ -70,6 +70,8 @@ test.describe('the search and the drawer at 390 px, in Chinese (screenshots for 
     }, { language: 'zh', cover }, { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', durationSec: 95,
       watchToAnswer: true })
     const me = await taker(request, 'Search board')
+    // The boards are drawn with the newest first; the home's own default is the highest reward (Q127 H, ①s).
+    await run(request, me.token, 'QB_SETTINGS_SAVE', { feedSort: 'NEWEST' })
     await untilLive(request, me.token, leaf)
     await untilLive(request, me.token, year)
 

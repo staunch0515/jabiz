@@ -391,7 +391,105 @@ describe('the feed', () => {
       && (c.body as { params: { includeAnswered?: boolean } }).params.includeAnswered === true)).toBe(true))
     expect(screen.getByTestId('feed-filters-dot')).toBeInTheDocument()
     expect(screen.getByTestId('feed-filters-open')).toHaveAccessibleName('Filters, Filters on: 1')
-    expect(activeFilterCount({ ...NO_FILTERS, sort: 'popular', includeAnswered: true, minCompletions: '3' })).toBe(3)
+    expect(activeFilterCount({ ...NO_FILTERS, sort: 'PASSED', includeAnswered: true, minCompletions: '3' })).toBe(2)
+  })
+
+  // ①s (FeedSort / FeedSortJa / FeedSortEn): the order is in the filters, four rows, the highest reward until chosen.
+  const SORT_ROWS = {
+    zh: ['排序', '奖励最高', '最新', '快结束', '合格的人最多', '显示结果'],
+    ja: ['並べ替え', '報酬の高い順', '新しい順', '締め切りが近い順', '合格人数の多い順', '結果を表示'],
+    en: ['Sort', 'Highest reward', 'Newest', 'Ending soon', 'Most passed', 'Show results'],
+  } as const
+  const feedSorts = (calls: { path: string; body: unknown }[]) => calls
+    .filter((c) => c.path === '/api/queries/qb.app.feed' && !(c.body as { params: { prompts?: boolean } }).params.prompts)
+    .map((c) => (c.body as { sorts?: { field: string; asc: boolean }[] }).sorts)
+  /** The scholar's settings row and the saves of it. */
+  const settingsOf = (feedSort: string | null, save?: () => Response) => (path: string, body: unknown) =>
+    path === '/api/datasets/urn:jabiz:dataset:me:QbUserSettings/query'
+      ? json(200, { items: feedSort === null ? [] : [{ id: 'u1', version: 1, attributes: { userId: 'u1',
+        soundOff: false, publicPage: false, strictTopics: false, feedSort } }], offset: 0, limit: 1 })
+      : path === '/api/processes/QB_SETTINGS_SAVE/latest'
+        ? save?.() ?? json(200, { output: { soundOn: true, publicPage: false, likedTopics: [], strictTopics: false,
+          feedSort: (body as { feedSort: string }).feedSort } })
+        : undefined
+
+  it.each(['zh', 'ja', 'en'] as const)('offers the four orders in the filters, the highest reward first chosen (①s, %s)', async (language) => {
+    await changeLanguage(language)
+    try {
+      const { calls } = server({ extra: settingsOf(null) })
+      render(<App />)
+      await screen.findByTestId('feed-card')
+      // One who never chose: the server sorts by the reward, a video after what has one, the newer first.
+      expect(feedSorts(calls)).toEqual([[{ field: 'maxReward', asc: false }, { field: 'videoLast', asc: true },
+        { field: 'startAt', asc: false }]])
+      // The default order is no filter: no dot on the button.
+      expect(screen.queryByTestId('feed-filters-dot')).toBeNull()
+      await userEvent.click(screen.getByTestId('feed-filters-open'))
+      const [label, ...rows] = SORT_ROWS[language]
+      const group = await screen.findByRole('radiogroup', { name: label })
+      const radios = within(group).getAllByRole('radio')
+      expect(radios.map((radio) => radio.getAttribute('data-testid'))).toEqual(['feed-sort-REWARD', 'feed-sort-NEWEST',
+        'feed-sort-ENDING', 'feed-sort-PASSED'])
+      radios.forEach((radio, i) => expect(radio).toHaveAccessibleName(rows[i]))
+      expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
+      // 52 px rows across the sheet; the chosen one tinted and bold.
+      radios.forEach((radio) => expect(radio).toHaveClass('h-[52px]', 'w-full', 'border-b'))
+      expect(radios[0]).toHaveClass('font-bold')
+      expect(radios[1]).toHaveClass('font-normal')
+      expect(screen.getByTestId('feed-filters-apply')).toHaveTextContent(rows[4])
+      await expectAccessible()
+    } finally {
+      await changeLanguage('en')
+    }
+  })
+
+  it("sorts the home by the order the account remembers, and saves a new choice to it (①s, ①s2)", async () => {
+    const { calls } = server({ extra: settingsOf('NEWEST') })
+    render(<App />)
+    await screen.findByTestId('feed-card')
+    // The remembered order from the first read on: never the default and then the choice.
+    expect(feedSorts(calls)).toEqual([[{ field: 'startAt', asc: false }]])
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    expect(await screen.findByTestId('feed-sort-NEWEST')).toHaveAttribute('aria-checked', 'true')
+    // Choosing moves nothing: applied with the sheet's button only.
+    await userEvent.click(screen.getByTestId('feed-sort-ENDING'))
+    expect(screen.getByTestId('feed-sort-ENDING')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('feed-sort-NEWEST')).toHaveAttribute('aria-checked', 'false')
+    expect(feedSorts(calls)).toHaveLength(1)
+    await userEvent.click(screen.getByTestId('feed-filters-apply'))
+    await waitFor(() => expect(feedSorts(calls).at(-1)).toEqual([{ field: 'endAt', asc: true },
+      { field: 'startAt', asc: false }]))
+    const saves = calls.filter((c) => c.path === '/api/processes/QB_SETTINGS_SAVE/latest')
+    expect(saves).toHaveLength(1)
+    expect(saves[0].body).toMatchObject({ feedSort: 'ENDING' })
+    // ①s2: an order is no filter (no dot), and 「清除」 clears the filters, not the order.
+    expect(screen.queryByTestId('feed-filters-dot')).toBeNull()
+    // The same choice again saves nothing.
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    expect(await screen.findByTestId('feed-sort-ENDING')).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByTestId('feed-filters-clear'))
+    expect(screen.getByTestId('feed-sort-ENDING')).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByTestId('feed-filters-apply'))
+    expect(calls.filter((c) => c.path === '/api/processes/QB_SETTINGS_SAVE/latest')).toHaveLength(1)
+    // "Most passed": the passes, a video after the quizzes.
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    await userEvent.click(await screen.findByTestId('feed-sort-PASSED'))
+    await userEvent.click(screen.getByTestId('feed-filters-apply'))
+    await waitFor(() => expect(feedSorts(calls).at(-1)).toEqual([{ field: 'passes', asc: false },
+      { field: 'videoLast', asc: true }, { field: 'startAt', asc: false }]))
+  })
+
+  it('keeps the order chosen for this visit when its save fails, and says so', async () => {
+    const { calls } = server({ extra: settingsOf(null, () => json(503, { code: 'PROCESS_BUSY', detail: 'Busy' })) })
+    render(<App />)
+    await screen.findByTestId('feed-card')
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    await userEvent.click(await screen.findByTestId('feed-sort-NEWEST'))
+    await userEvent.click(screen.getByTestId('feed-filters-apply'))
+    await waitFor(() => expect(feedSorts(calls).at(-1)).toEqual([{ field: 'startAt', asc: false }]))
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/processes/QB_SETTINGS_SAVE/latest')).toBe(true))
+    await userEvent.click(screen.getByTestId('feed-filters-open'))
+    expect(await screen.findByTestId('feed-sort-NEWEST')).toHaveAttribute('aria-checked', 'true')
   })
 
   it('says nothing is here now, that the answered and the watched are not here, and offers them and the search (①b, ①b2)', async () => {
