@@ -101,7 +101,7 @@ export async function bookingMonthOf(request: APIRequestContext, sourceEntity: s
  * account on the overview is added here and in `ids.ts` together.
  */
 export const FINANCE_OVERVIEW_ACCOUNTS = ['2110', '2120', '2130', '1110', '1120', '4110', '5110', '5120',
-  '2160', '1130', '4120', '2150', '2170', '2180', '2190', '5140'] as const
+  '2160', '1130', '4120', '2150', '2170', '2180', '2190', '5140', '2195', '4125'] as const
 
 /**
  * The finance overview lists exactly {@link FINANCE_OVERVIEW_ACCOUNTS}, and each is an account of the ledger
