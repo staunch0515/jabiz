@@ -45,8 +45,8 @@ test('a month owed is one row with its total and kind, paid with 付清, and has
   await expect(row.getByTestId('money-bill-month')).toHaveText(label)
   // A fee by hand is 「其他费用」; its amount bare, the unit only in the total.
   await expect(row.getByTestId('money-bill-what')).toHaveText('平台费：其他费用 1,100')
-  await expect(row.getByTestId('money-bill-amount')).toHaveText('¥ 1,100')
-  await expect(row.getByTestId('money-bill-state')).toHaveText('未付 ¥ 1,100')
+  await expect(row.getByTestId('money-bill-amount')).toHaveText('1,100 学分')
+  await expect(row.getByTestId('money-bill-state')).toHaveText('未付 1,100 学分')
   await expect(row.getByTestId('money-bill-pay')).toContainText('付清')
   await expect(row.getByTestId('money-bill-pdf')).toContainText('PDF')
   // None of the old invoices page: no table, no toggle, no pages, no credit notes.

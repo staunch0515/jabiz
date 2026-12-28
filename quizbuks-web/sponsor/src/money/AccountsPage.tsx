@@ -31,7 +31,6 @@ import {
   type SponsorWallet,
   type TopUpTarget,
 } from '../wallet/api'
-import { formatYen } from './format'
 import { ledgerParams, monthOf, readLedgerSummary, readOutstanding } from './api'
 import { BillsSection } from './BillsSection'
 import { giftOf, giftText } from './gift'
@@ -234,20 +233,19 @@ function FeeCard({ wallet, onTopUp }: { wallet: SponsorWallet; onTopUp: () => vo
     enabled: wallet.feeCreditBalance > 0 })
   const expiry = lots.data?.items.filter((lot) => lot.subAccount === 'FEE_CREDIT' && lot.expiresAt)
     .map((lot) => lot.expiresAt as string).sort()[0] ?? null
-  const yen = (value: number) => formatYen(value, lang)
   // The board's three lines, and no others (board S25); each value the figure alone.
   const lines: AccountLine[] = [
-    { key: 'credit', label: t('money.card.fee.credit'), value: yen(wallet.feeCreditBalance),
+    { key: 'credit', label: t('money.card.fee.credit'), value: formatKudos(wallet.feeCreditBalance),
       note: expiry ? t('money.card.fee.creditUntil',
         { date: new Date(expiry).toLocaleDateString(lang, { month: 'long', day: 'numeric' }) }) : null },
-    { key: 'reserved', label: t('money.card.fee.reserved'), value: yen(wallet.prepaymentHeld) },
+    { key: 'reserved', label: t('money.card.fee.reserved'), value: formatKudos(wallet.prepaymentHeld) },
     { key: 'unpaid', label: t('money.card.fee.unpaid'),
-      value: wallet.unpaidTotal > 0 ? yen(wallet.unpaidTotal) : t('money.card.fee.unpaidNone'),
+      value: wallet.unpaidTotal > 0 ? formatKudos(wallet.unpaidTotal) : t('money.card.fee.unpaidNone'),
       note: wallet.unpaidTotal > 0 ? t('money.card.fee.unpaidCount', { count: wallet.unpaidCount }) : null },
   ]
   return (
     <>
-      <AccountCard id="fee" amount={yen(feeAccountAvailable(wallet))}
+      <AccountCard id="fee" amount={formatKudos(feeAccountAvailable(wallet))}
         lines={lines}
         actions={<>
           <CardButton testId="money-card-fee-top-up" onClick={onTopUp}>{t('money.card.fee.topUp')}</CardButton>
@@ -332,18 +330,18 @@ export function useMonthLabel() {
   }
 }
 
-/** An invoice's charges by kind: "配送费 ¥ 1,100 · 按条件计费 ¥ 100" (boards S24 and S25); null when none. */
-export function chargeParts(charges: ChargeRow[], t: (key: string, options?: Record<string, unknown>) => string,
-  lang: string): string | null {
+/** An invoice's charges by kind: "配送费 1,100 学分 · 按条件计费 100 学分" (boards S24 and S25); null when none. */
+export function chargeParts(charges: ChargeRow[],
+  t: (key: string, options?: Record<string, unknown>) => string): string | null {
   const byKind = new Map<string, number>()
   for (const charge of charges) byKind.set(charge.kindCode, (byKind.get(charge.kindCode) ?? 0) + charge.total)
   if (byKind.size === 0) return null
   const known = ['MONTHLY', 'MANUAL', 'AUDIENCE', 'DISTRIBUTION', 'EXPOSURE', 'AI']
   const parts = [...byKind].map(([kind, amount]) =>
-    `${known.includes(kind) ? t(`money.bills.kinds.${kind}`) : t('money.bills.whatPlain')} ${formatYen(amount, lang)}`)
+    `${known.includes(kind) ? t(`money.bills.kinds.${kind}`) : t('money.bills.whatPlain')} ${formatKudos(amount)}`)
   // F-M16: what the fees list, then what gift credit took off and what is left to pay (only when it took any off).
   const total = charges.reduce((sum, charge) => sum + charge.total, 0)
   const gift = giftOf(charges)
-  if (gift > 0) parts.push(giftText(gift, total, t, (value) => formatYen(value, lang)))
+  if (gift > 0) parts.push(giftText(gift, total, t, formatKudos))
   return parts.join(' · ')
 }

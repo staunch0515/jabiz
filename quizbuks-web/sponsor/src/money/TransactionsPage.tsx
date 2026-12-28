@@ -45,7 +45,7 @@ import {
   type LedgerSummary,
 } from './api'
 import { chargeParts, useMonthLabel } from './AccountsPage'
-import { formatSigned, formatYen, NUMERIC } from './format'
+import { formatSigned, NUMERIC } from './format'
 import { MONEY_QUERY } from './ids'
 import './messages'
 
@@ -248,13 +248,13 @@ function FilterNotes({ filters, rows, onClear }: { filters: LedgerFilters; rows:
   )
 }
 
-/** The month's four sums (board S24): in, rewards paid, platform fees paid (in yen), AI used; zero says its unit. */
+/** The month's four sums (board S24): in, rewards paid, platform fees paid, AI used; zero says its unit. */
 function Sums({ month, summary, failed }: { month: string; summary: LedgerSummary | null; failed: boolean }) {
-  const { t, i18n } = useTranslation(SPONSOR)
+  const { t } = useTranslation(SPONSOR)
   const items = [
-    { key: 'incoming', value: summary && incomingText(summary, i18n.language) },
+    { key: 'incoming', value: summary && formatKudos(summary.incoming + summary.incomingYen) },
     { key: 'rewards', value: summary && formatKudos(summary.rewards) },
-    { key: 'platformFees', value: summary && formatYen(summary.platformFees, i18n.language) },
+    { key: 'platformFees', value: summary && formatKudos(summary.platformFees) },
     { key: 'aiUsage', value: summary && formatKudos(summary.aiUsage) },
   ] as const
   return (
@@ -274,32 +274,14 @@ function Sums({ month, summary, failed }: { month: string; summary: LedgerSummar
   )
 }
 
-/**
- * What came in, each in its own unit (Q119n, S24): Kudos into the wallet and the AI credit, yen into the platform fee
- * account; both when both came in, else the one that did (Kudos when nothing did).
- */
-function incomingText(summary: Pick<LedgerSummary, 'incoming' | 'incomingYen'>, language: string): string {
-  const kudos = formatKudos(summary.incoming)
-  if (summary.incomingYen === 0) return kudos
-  const yen = formatYen(summary.incomingYen, language)
-  return summary.incoming === 0 ? yen : `${kudos} · ${yen}`
-}
-
-/** Rows of the platform fee account (and what it set aside) are in yen; the others are Kudos, written as numbers. */
-function isYen(row: LedgerRow): boolean {
-  return row.account === 'FEE' || row.account === 'RESERVED'
-}
-
-/** A row's amount as board S24 writes it: signed, "¥" on the fee account's rows only. */
+/** A row's amount as board S24 writes it: signed, the unit in the column's head (every account is in Kudos). */
 function amountText(row: LedgerRow, lang: string): string {
-  const signed = formatSigned(row.amount, lang)
-  if (!isYen(row)) return signed
-  return row.amount === 0 ? formatYen(0, lang) : `${signed.slice(0, 1)}${formatYen(Math.abs(row.amount), lang)}`
+  return formatSigned(row.amount, lang)
 }
 
-/** The balance after a row: "¥" on the fee account's rows only. */
+/** The balance after a row. */
 function balanceText(row: LedgerRow, lang: string): string {
-  return isYen(row) ? formatYen(row.balance, lang) : Math.round(row.balance).toLocaleString(lang)
+  return Math.round(row.balance).toLocaleString(lang)
 }
 
 
@@ -403,11 +385,11 @@ function Sub({ row, grouped }: { row: LedgerRow; grouped: boolean }) {
 
 /** A bill's payment: what the bill was for, then where it was paid from (board S24). */
 function BillPaid({ row }: { row: LedgerRow }) {
-  const { t, i18n } = useTranslation(SPONSOR)
+  const { t } = useTranslation(SPONSOR)
   const charges = useQuery({ queryKey: [...WALLET_QUERY, 'charges', 'latest'],
     queryFn: () => searchFeeCharges({ sorts: [{ field: 'chargedAt', asc: false }], offset: 0, limit: 200 }) })
   const mine: ChargeRow[] = (charges.data?.items ?? []).filter((charge) => charge.invoiceId === row.invoiceId)
-  const parts = chargeParts(mine, t, i18n.language)
+  const parts = chargeParts(mine, t)
   const from = subText(row, t)
   return <span className="text-muted-foreground text-sm">{[parts, from].filter(Boolean).join(' · ')}</span>
 }

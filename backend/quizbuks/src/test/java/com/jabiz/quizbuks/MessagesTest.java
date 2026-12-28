@@ -263,6 +263,39 @@ class MessagesTest {
         }
     }
 
+    /**
+     * The owner, 2026-12-28 (「平台收的费用一律不写「¥」」): what a Sponsor or an operator reads about a platform fee or
+     * the platform fee account (mails, refusals, the notices before an account is deleted, the column names of their
+     * own lists) names no currency; an amount is in points, as the pages write it. Documents for the accountant (the
+     * invoice, the statement, finance's reports) are not in this list.
+     */
+    @Test
+    void whatThePlatformChargesNamesNoCurrency() throws IOException {
+        java.util.List<String> keys = java.util.List.of("QB_FEE_UNPAID", "QB_DISTRIBUTION_DEPOSIT_RANGE",
+            "QB_EXPOSURE_DEPOSIT_RANGE", "mail.qb.fee.invoice-issued.body", "mail.qb.fee.invoice-overdue.body",
+            "mail.qb.fee.auto-paid.body", "qb.mail.invoice-voided.refunded", "mail.qb.fee-credit.expiring.body",
+            "erasure.notice.qb.fee-unpaid", "erasure.notice.qb.fee-shortfall", "erasure.notice.qb.deposits-held",
+            "erasure.notice.qb.ai-credit", "erasure.notice.qb.gift-void", "erasure.notice.qb.cash-left",
+            "query.qb.sponsor.money-ledger.amount", "query.qb.operator.fee-credit-onboarding.amount");
+        java.util.List<String> prefixes = java.util.List.of("query.qb.sponsor.wallet.", "query.qb.sponsor.fee-charges.",
+            "query.qb.sponsor.fee-invoices.", "query.qb.sponsor.fee-uninvoiced.", "query.qb.operator.sponsor-billing.",
+            "query.qb.operator.sponsor-ai.");
+        java.util.Map<String, String> unit = java.util.Map.of("en", "Kudos", "zh", "学分", "ja", "クドス");
+        for (String language : java.util.List.of("en", "zh", "ja")) {
+            Properties texts = load(language);
+            for (String key : keys) {
+                assertThat(texts.getProperty(key)).as(language + " " + key).isNotBlank()
+                    .doesNotContainPattern("(?i)\\byen\\b|円|日元|JPY|¥").contains(unit.get(language));
+            }
+            for (String name : texts.stringPropertyNames()) {
+                if (prefixes.stream().anyMatch(name::startsWith)) {
+                    assertThat(texts.getProperty(name)).as(language + " " + name)
+                        .doesNotContainPattern("(?i)\\byen\\b|円|日元|JPY|¥");
+                }
+            }
+        }
+    }
+
     @Test
     void matchingHasItsTexts() throws IOException {
         // Q47: the codes, the processes and the two entities.

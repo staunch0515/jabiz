@@ -166,7 +166,7 @@ export async function searchLedger(params: Record<string, string>, offset: numbe
 export interface LedgerSummary {
   /** Came in to the Kudos accounts. */
   incoming: number
-  /** Q119n (S24): came in to the platform fee account, in yen (a yen top-up is never counted as Kudos). */
+  /** Q119n (S24): came in to the platform fee account; the page adds it to `incoming` (2026-12-28: no yen sign). */
   incomingYen: number
   rewards: number
   platformFees: number
