@@ -95,7 +95,7 @@ export default function PublicationsPage() {
       cell: ({ row }) => <span data-testid="publication-kind">{t(`videoPublication.kinds.${row.original.kind}`)}</span> },
     {
       id: 'quiz',
-      header: t('publications.quiz'),
+      header: t('videoPublication.content'),
       cell: ({ row }) => {
         // Q127: an exposure video has no quiz: its length and the Takers it plans to reach.
         if (row.original.kind === VIDEO_KIND) {

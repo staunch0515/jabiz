@@ -980,6 +980,10 @@ describe('exposure videos in review (Q127 F)', () => {
     expect(rows.map((row) => within(row).getByTestId('queue-publication-kind').textContent))
       .toEqual(['Quiz', 'Exposure video', 'Exposure video'])
     expect(within(rows[1]).getByTestId('queue-publication-video')).toHaveTextContent('1:35 · 1,200 planned viewers')
+    // The column is named for the three kinds; a video's budget is a dash to who reads no amounts, never blank.
+    expect(screen.getByRole('columnheader', { name: 'Content' })).toBeInTheDocument()
+    expect(within(rows[1]).getByTestId('queue-publication-fee')).toHaveTextContent('—')
+    expect(server.runQuery).not.toHaveBeenCalledWith(TEMPLATE.videoPublicationFee, expect.anything())
     // A quiz cannot be ticked; nothing is approved until something is.
     expect(within(rows[0]).queryByTestId('queue-tick')).not.toBeInTheDocument()
     expect(screen.getByTestId('queue-approve-selected')).toBeDisabled()
@@ -1007,5 +1011,14 @@ describe('exposure videos in review (Q127 F)', () => {
     await screen.findByTestId('queue-publication')
     expect(screen.queryByTestId('queue-approve-bar')).not.toBeInTheDocument()
     expect(screen.queryByTestId('queue-tick')).not.toBeInTheDocument()
+  })
+
+  it('shows finance what a video\'s exposure fee sets aside in the budget column', async () => {
+    server.permissions.add('qb.admin.finance.read')
+    server.templates.set(TEMPLATE.publications, [queueRow()])
+    server.templates.set(TEMPLATE.videoPublicationFee, [{ publicationId: VIDEO_ID, frozen: 3960, charged: 0,
+      released: 0, releasedAt: null }])
+    renderAt('/qb/reviews', '/qb/reviews', <ReviewsPage />)
+    await waitFor(() => expect(screen.getByTestId('queue-publication-fee')).toHaveTextContent('3,960'))
   })
 })

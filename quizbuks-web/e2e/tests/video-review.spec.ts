@@ -71,6 +71,9 @@ test('exposure videos are reviewed by the operator, several at once, and looked 
         await expect(row.getByTestId('queue-publication-kind')).toHaveText('曝光视频')
         await expect(row.getByTestId('queue-publication-video')).toHaveText(`0:48 · 预定 ${PLANNED} 人`)
       }
+      // The column is named for the three kinds, and an operator (no amounts) reads a dash for a video's budget.
+      await expect(page.getByRole('columnheader', { name: '内容', exact: true })).toBeVisible()
+      await expect(rows.first().getByTestId('queue-publication-fee')).toHaveText('—')
       await expect(page.getByTestId('queue-approve-selected')).toBeDisabled()
       await page.waitForLoadState('networkidle')
       await boardShot(page, 'F 审核队列（运营商，zh）', 'F-queue-zh-1440.png', { fullPage: true })

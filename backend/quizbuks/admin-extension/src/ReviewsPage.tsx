@@ -20,7 +20,7 @@ import {
   type Filter,
 } from '@jabiz/admin'
 import {
-  approveRequest, readPendingPublications, readPendingSponsors, VIDEO_KIND, type PublicationRow, type SponsorRow,
+  approveRequest, readPendingPublications, readPendingSponsors, readVideoPublicationFee, VIDEO_KIND, type PublicationRow, type SponsorRow,
 } from './api'
 import { readPendingSponsorsAsOperator } from './operator-api'
 import { EmptyState, LoadFailed, PublisherLink } from './components'
@@ -60,6 +60,24 @@ interface Ticking {
   set: (next: string[] | ((all: string[]) => string[])) => void
 }
 const TickingContext = createContext<Ticking>({ ticked: [], busy: false, settled: [], offered: [], set: () => undefined })
+
+/**
+ * The budget cell of an exposure video: the exposure fee set aside at its submission, with tax, to those who read
+ * amounts (`qb.admin.finance.read`); a dash to the others, and while it is read or when there is none.
+ */
+function VideoBudget({ publicationId }: { publicationId: string }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { can } = useAuth()
+  const finance = can(PERMISSION.financeRead)
+  const fee = useQuery({ queryKey: ['qb-ext', 'video-publication-fee', publicationId],
+    queryFn: () => readVideoPublicationFee(publicationId), enabled: finance })
+  const frozen = finance ? fee.data?.frozen : null
+  return (
+    <span data-testid="queue-publication-fee" title={frozen != null ? t('videoPublication.feeTotal') : undefined}>
+      {frozen != null ? money(frozen) : t('videoPublication.noAmount')}
+    </span>
+  )
+}
 
 function TickAll() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
@@ -165,7 +183,8 @@ function PublicationQueue({ filters, across }: Across) {
       cell: ({ row }) => <span data-testid="queue-publication-kind">{t(`videoPublication.kinds.${row.original.kind}`)}</span> },
     {
       id: 'quiz',
-      header: t('reviews.quiz'),
+      // Right for the three kinds: a quiz's or survey's title and version, a video's length and viewers.
+      header: t('videoPublication.content'),
       cell: ({ row }) => {
         const { quizTitle, versionLabel, pendingVersionLabel } = row.original
         // Q127: an exposure video has no quiz: its length and the Takers it plans to reach.
@@ -194,7 +213,9 @@ function PublicationQueue({ filters, across }: Across) {
       id: 'budget',
       header: t('reviews.budget'),
       meta: { className: 'text-right tabular-nums' },
-      cell: ({ row }) => money(row.original.budgetCap),
+      // Q127: a video has no budget of rewards: what its exposure fee sets aside (finance), or a dash; never blank.
+      cell: ({ row }) => (row.original.kind === VIDEO_KIND
+        ? <VideoBudget publicationId={row.original.publicationId} /> : money(row.original.budgetCap)),
     },
   ], [t, i18n.language, across, decides])
   if (query.isError) return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
