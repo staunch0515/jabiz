@@ -9,14 +9,17 @@ import java.util.List;
  * {@code quizbuks-web/app/src/exposure/exposure-cases.json} ({@code ExposureRulesTest}, {@code exposure.test.ts}), as
  * {@code WatchRules} and the App's {@code video/playback.ts} do.
  * <ul>
- *   <li>Only a publication whose card froze <b>another's</b> shared video counts ({@link #othersVideo}): its provider
- *       is not its publisher. One's own video never counts and is never pushed.</li>
+ *   <li>Only a publication whose card <b>shows another's</b> shared video counts ({@link #othersVideo}): its provider
+ *       is not its publisher, and no video of its version's own leads the card instead (then the shared one is not
+ *       shown: an ordinary quiz; the requester, 2026-12-28). One's own video never counts and is never pushed.</li>
  *   <li>Whose watching counts: a signed-in taker with a verified address (the process asks for it), neither the
- *       publisher nor the provider nor the staff of either ({@link #excluded}).</li>
+ *       publisher nor the provider nor the staff of either ({@link #excluded}), who may see the publication as a
+ *       start decides it and has not answered it ({@code visible}: the server reads it again at each report,
+ *       {@code play.ExposureEligibility}; the App cannot know and says true).</li>
  *   <li>The full-screen video mode counts every video, vertical or horizontal (the requester, 2026-12-13: it plays
  *       them all since Q113c); the start page counts a horizontal one only ({@link #fits}); the home's autoplay never
- *       counts. Played on, without a break, for {@code qb.exposure.seconds}, or the
- *       whole of a shorter video ({@link #neededSec}).</li>
+ *       counts. Played on, without a break, for {@code qb.exposure.seconds}, or all but the last second of a
+ *       shorter video ({@link #neededSec}).</li>
  *   <li>At most once per taker and publication; at most {@code qb.exposure.daily-cap-per-user} a taker a day, the days
  *       of the deployment's zone ({@code jabiz.fiscal-year-zone}, the same for the daily check).</li>
  *   <li>A push (a vertical one, another's video) stands at every {@code qb.exposure.push.every}-th screen from the one
@@ -58,6 +61,8 @@ public final class ExposureRules {
     public static final String OWN_VIDEO = "OWN_VIDEO";
     public static final String EXCLUDED = "EXCLUDED";
     public static final String NOT_LIVE = "NOT_LIVE";
+    /** The viewer may not see the publication as a start decides it, or answered it before. */
+    public static final String NOT_VISIBLE = "NOT_VISIBLE";
     public static final String WRONG_SURFACE = "WRONG_SURFACE";
     public static final String TOO_SHORT = "TOO_SHORT";
     public static final String DAILY_CAP = "DAILY_CAP";
@@ -90,7 +95,7 @@ public final class ExposureRules {
      *
      * @param publisherId the publisher (a sponsor's user id)
      * @param providerId  the provider of the shared video it froze; null without one
-     * @param sharedVideo whether it froze a shared video
+     * @param sharedVideo whether its video is the shared video it froze (not when a video of its own leads it)
      * @param vertical    whether its video is vertical (F-S10)
      * @param live        whether it takes new attempts now (live, within its time)
      * @param durationSec its video's length; null when unknown
@@ -122,22 +127,29 @@ public final class ExposureRules {
         return VERTICAL.equals(surface) || START.equals(surface) && !vertical;
     }
 
-    /** The seconds to watch: the parameter, or the whole video when it is shorter. */
+    /**
+     * The seconds to watch: the parameter, or all but the last second of a video no longer than that (as
+     * {@code videoview.VideoViewRules#neededSec}; the requester, 2026-12-28). The length is the one the Sponsor
+     * registered and players report whole seconds: asking for every second of it left a video registered a second
+     * longer than it plays, and a short one, never counted. At least one.
+     */
     public static int neededSec(int seconds, Integer durationSec) {
-        return durationSec != null && durationSec > 0 ? Math.min(seconds, durationSec) : seconds;
+        return durationSec != null && durationSec > 0 ? Math.min(seconds, Math.max(1, durationSec - 1)) : seconds;
     }
 
     /**
      * What becomes of a report of an exposure.
      *
+     * @param visible        whether the viewer is among those who may see the publication, as a start decides it, and
+     *                       has not answered it (the server reads it again at the report; the App says true)
      * @param reportedSec    the seconds the App watched without a break
      * @param seconds        {@code qb.exposure.seconds} as read ({@link #seconds})
      * @param alreadyCounted whether this taker's exposure of the publication counted before
      * @param countedToday   how many of this taker's exposures counted this UTC day (before this one)
      * @param cap            {@code qb.exposure.daily-cap-per-user} as read ({@link #dailyCap})
      */
-    public static String decide(Card card, String viewerId, Collection<String> staffOf, String surface,
-        int reportedSec, int seconds, boolean alreadyCounted, int countedToday, int cap) {
+    public static String decide(Card card, String viewerId, Collection<String> staffOf, boolean visible,
+        String surface, int reportedSec, int seconds, boolean alreadyCounted, int countedToday, int cap) {
         if (!othersVideo(card)) {
             return OWN_VIDEO;
         }
@@ -149,6 +161,9 @@ public final class ExposureRules {
         }
         if (!card.live()) {
             return NOT_LIVE;
+        }
+        if (!visible) {
+            return NOT_VISIBLE;
         }
         if (!fits(surface, card.vertical())) {
             return WRONG_SURFACE;

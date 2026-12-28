@@ -65,7 +65,8 @@ class ExposureRulesTest {
         JsonNode rows = cases().get("decide");
         assertThat(rows.size()).isGreaterThan(10);
         rows.forEach(row -> assertThat(ExposureRules.decide(card(row.get("card")), text(row.get("viewer")),
-            strings(row.get("staffOf")), text(row.get("surface")), row.get("reportedSec").asInt(),
+            strings(row.get("staffOf")), row.get("visible").asBoolean(), text(row.get("surface")),
+            row.get("reportedSec").asInt(),
             row.get("seconds").asInt(), row.get("alreadyCounted").asBoolean(), row.get("countedToday").asInt(),
             row.get("cap").asInt())).as(text(row.get("name"))).isEqualTo(text(row.get("outcome"))));
     }

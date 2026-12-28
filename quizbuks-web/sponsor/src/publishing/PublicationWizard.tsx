@@ -383,6 +383,8 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const { versions, version } = useVersionOf(form.quizId, form.versionId)
   // F-S11: the shared video counts for mainland China as the quiz's own videos do.
   const foreignVideo = !!version?.foreignVideo || (sharedVideoId !== null && sharedVideoForeign(sharedVideo.data))
+  // A video of the version's own leads the card: the shared video picked is not shown, so no exposures are bought.
+  const ownVideoLeads = !!version?.ownVideoLeads
   // Q81: a pick of k equal-point questions scores k times the points; the server decides (SaveOutput.fullScore),
   // the page only anticipates it for the hints when the version's points are all the same.
   // F-S7: a draw by difficulty gives each taker the sum of its counts.
@@ -1110,7 +1112,11 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
         <p className="text-muted-foreground text-sm" data-testid="publication-exposure-link-only">
           {t('publishing.funds.linkOnly.exposure')}</p>
       )}
-      {sharedVideoId !== null && form.placement === 'FEED' && (
+      {sharedVideoId !== null && form.placement === 'FEED' && ownVideoLeads && (
+        <p className="text-muted-foreground text-sm" data-testid="publication-exposure-own-video">
+          {t('publishing.funds.ownVideo.exposure')}</p>
+      )}
+      {sharedVideoId !== null && form.placement === 'FEED' && !ownVideoLeads && (
         <Field id={`${id}-exposure`} label={t('publishing.field.exposureRequested')}
           problem={problemOf('exposureRequested')} hint={t('publishing.field.exposureRequestedHint')}>
           {(aria) => (

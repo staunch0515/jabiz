@@ -297,6 +297,106 @@ class ExposureIT extends PlayItSupport {
         assertThat(number(figures(user, horizontal).get("successes"))).isEqualTo(3);
     }
 
+    /** A published version whose own video leads the card ("show this video on the home page"). */
+    String versionLedByItsOwnVideo(String token, String title) {
+        String quizId = newQuiz(token, title);
+        run("QB_QUIZ_SAVE", token, body("quizId", quizId, "title", title, "timeLimitSec", 300));
+        run("QB_MATERIAL_SAVE", token, body("quizId", quizId, "kind", "VIDEO_LINK", "title", "Ours", "url",
+            "https://vimeo.com/76979871", "watchToAnswer", true, "durationSec", 60));
+        run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of France?", "points", 2,
+            "options", List.of(body("text", "Paris", "correct", true), body("text", "Lyon"))));
+        run("QB_QUESTION_SAVE", token, body("quizId", quizId, "stem", "Capital of Japan?", "points", 3,
+            "options", List.of(body("text", "Tokyo", "correct", true), body("text", "Osaka"))));
+        return (String) run("QB_QUIZ_PUBLISH_VERSION", token, body("quizId", quizId)).get("versionId");
+    }
+
+    /**
+     * The requester, 2026-12-28: a publication whose own video leads its card is an ordinary quiz, whatever shared
+     * video it picked: the shared one is not shown, so nothing of it counts as an exposure and the App is told so.
+     */
+    @Test
+    void aCardLedByThePublicationsOwnVideoCountsNoExposure() {
+        String provider = newSponsor(unique("s-fs13-own-provider"));
+        String user = newSponsor(unique("s-fs13-own-user"));
+        credit(user, 100_000);
+        String token = sponsorToken(user);
+        String publication = draft(user, versionLedByItsOwnVideo(token, "FS13 own lead quiz"), "FS13 own lead",
+            approvedVideo(provider, false));
+        assertThat(submit(token, publication).get("status")).isEqualTo("LIVE");
+        String takerId = newTaker(unique("t-fs13-own"), "JP");
+        String reader = taker(takerId);
+        assertThat(outcomes(reader, List.of(watched(publication, ExposureRules.START, 30),
+            watched(publication, ExposureRules.VERTICAL, 30),
+            report(publication, ExposureRules.OPEN, ExposureRules.VERTICAL, null, null))))
+            .containsOnly(ExposureRules.OWN_VIDEO);
+        assertThat(exposure(publication, takerId)).isNull();
+        assertThat(figures(user, publication)).isNull();
+        assertThat(feed(reader, "JP", Map.of()).stream().filter(row -> publication.equals(row.get("publicationId"))))
+            .singleElement().satisfies(row -> assertThat(row).containsEntry("exposed", false));
+        assertThat(items("qb.app.publication", reader, body("params", body("publicationId", publication,
+            "at", clock.instant().toString()))).getFirst()).containsEntry("exposed", false)
+            .containsEntry("videoShared", false);
+    }
+
+    /**
+     * The requester, 2026-12-28: an exposure is charged to the Sponsor, so the report reads again who may see the
+     * publication, as a start does, and whether the taker answered it: another region, a block, an answer given
+     * before, and nothing is counted. The exposure that led to an answer (reported with the next batch) still counts.
+     */
+    @Test
+    void aTakerWhoMayNotSeeThePublicationOrAnsweredItIsNotCounted() {
+        String provider = newSponsor(unique("s-fs13-e-provider"));
+        String user = newSponsor(unique("s-fs13-e-user"));
+        credit(user, 100_000);
+        String token = sponsorToken(user);
+        String shared = approvedVideo(provider, false);
+
+        // Aimed at the US only: a taker in Japan does not count, one in the US does.
+        Instant now = clock.instant();
+        Map<String, Object> save = complete(version(token, "FS13 US quiz"), "FS13 US only", now,
+            now.plus(Duration.ofDays(7)));
+        save.put("maxWinners", 1000);
+        save.put("regions", List.of("US"));
+        String usOnly = (String) run("QB_PUBLICATION_SAVE", token, save).get("publicationId");
+        run(PublicationSharedVideos.SET, token, body("publicationId", usOnly, "sharedVideoId", shared));
+        assertThat(submit(token, usOnly).get("status")).isEqualTo("LIVE");
+        String jpId = newTaker(unique("t-fs13-e-jp"), "JP");
+        String jp = taker(jpId);
+        assertThat(outcome(jp, watched(usOnly, ExposureRules.START, 30))).isEqualTo(ExposureRules.NOT_VISIBLE);
+        assertThat(exposure(usOnly, jpId)).isNull();
+        assertThat(outcome(taker(newTaker(unique("t-fs13-e-us"), "US")), watched(usOnly, ExposureRules.START, 30)))
+            .isEqualTo(ExposureRules.COUNTED);
+
+        // Blocked (the publication's Sponsor): not counted until unblocked. An open or a going-on is only recorded.
+        String open = live(user, "FS13 eligible", shared);
+        Map<String, Object> block = run(com.jabiz.quizbuks.block.BlockProcesses.ADD, jp,
+            body("publicationId", open, "kind", "SPONSOR"));
+        assertThat(outcomes(jp, List.of(watched(open, ExposureRules.START, 30),
+            report(open, ExposureRules.GO, ExposureRules.START, null, null))))
+            .containsExactly(ExposureRules.NOT_VISIBLE, ExposureRules.RECORDED);
+        assertThat(exposure(open, jpId)).containsEntry("counted_at", null);
+        run(com.jabiz.quizbuks.block.BlockProcesses.REMOVE, jp, body("blockId", block.get("blockId")));
+        // A batch: the one they may see counts, the other does not.
+        assertThat(outcomes(jp, List.of(watched(usOnly, ExposureRules.START, 30),
+            watched(open, ExposureRules.START, 30))))
+            .containsExactly(ExposureRules.NOT_VISIBLE, ExposureRules.COUNTED);
+
+        // Answered: the watching reported with the next batch (the exposure that led to the answer) counts; one long
+        // after the answer does not.
+        String soon = newTaker(unique("t-fs13-e-soon"), "JP");
+        play(soon, open, true, true);
+        assertThat(outcome(taker(soon), watched(open, ExposureRules.START, 30))).isEqualTo(ExposureRules.COUNTED);
+        String late = newTaker(unique("t-fs13-e-late"), "JP");
+        play(late, open, true, true);
+        clock.advance(Duration.ofMinutes(10));
+        assertThat(outcome(taker(late), watched(open, ExposureRules.START, 30)))
+            .isEqualTo(ExposureRules.NOT_VISIBLE);
+        assertThat(exposure(open, late)).isNull();
+        // Three counted in all: the Sponsor is charged for no other.
+        assertThat(number(figures(user, open).get("successes"))).isEqualTo(2);
+        assertThat(number(figures(user, usOnly).get("successes"))).isEqualTo(1);
+    }
+
     @Test
     void thePublisherTheProviderTheirStaffAndUnverifiedTakersDoNotCount() {
         String provider = newSponsor(unique("s-fs13-x-provider"));
