@@ -24,3 +24,4 @@
 
 - "发布"：`backend/quizbuks/src/main/java/com/jabiz/quizbuks/publishing/CLAUDE.md`
 - "推送与曝光的计数"：`backend/quizbuks/src/main/java/com/jabiz/quizbuks/exposure/CLAUDE.md`
+- **收尾**（Q127 的 I 包）：`QbVideoView` 只有编号、时刻与代码，账号删除后照旧保留、不声明抹除（`VideoViewRecordTest` 固定字段清单：要加能认出人的字段，先在 `identity.TakerErasure` / `SponsorErasure` 声明）。整条路径的场景回放是 `scenarios/qb/video-exposure-fee.yml`（快照不含账本与收费记录）。上线当天的核对在 `tools/quizbuks/ops/launch-day-check.sh`（`qb.video-ends`、默认运营商的配送费价目、免收名单）；首发对没有配送费价目的默认运营商警告 `videoPriceMissing`。
