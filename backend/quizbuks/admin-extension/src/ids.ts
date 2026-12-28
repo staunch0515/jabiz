@@ -80,6 +80,10 @@ export const TEMPLATE = {
   blockedSponsors: 'qb.admin.blocked-sponsors',
   /** F-S13: the accounts the daily cap of exposures refused (headquarters and the operators, scoped). */
   exposureSuspicious: 'qb.admin.exposure-suspicious',
+  /** Q127 F: one exposure video's viewers and exposure fee, its amounts (finance), and the Takers who watched many a day. */
+  videoPublication: 'qb.admin.video-publication',
+  videoPublicationFee: 'qb.admin.video-publication-fee',
+  videoViewSuspicious: 'qb.admin.video-view-suspicious',
   /** F-S14: the ledger of shared videos' uses, read only (headquarters and the operators, scoped). */
   videoUses: 'qb.admin.video-uses',
   /** F-S14: the same as the providers' operators read it, and the history of a use through each path. */

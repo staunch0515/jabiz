@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -16,6 +17,7 @@ const server = vi.hoisted(() => ({
   permissions: new Set<string>(),
   runQuery: vi.fn(),
   rows: [] as Record<string, unknown>[],
+  videoRows: [] as Record<string, unknown>[],
 }))
 
 vi.mock('@jabiz/admin', async (original) => {
@@ -37,7 +39,8 @@ beforeEach(() => {
   server.rows = [{ userId: 'u-1', hits: '7', publications: '3', lastCappedOn: '2026-11-08', successes: '420' },
     { userId: 'u-2', hits: '1', publications: '1', lastCappedOn: '2026-11-01', successes: '200' }]
   server.runQuery.mockReset().mockImplementation(async (id: string) => ({
-    items: id === TEMPLATE.exposureSuspicious ? server.rows : [], offset: 0, limit: 100 }))
+    items: id === TEMPLATE.exposureSuspicious ? server.rows : id === TEMPLATE.videoViewSuspicious ? server.videoRows
+      : [], offset: 0, limit: 100 }))
 })
 
 function renderPage() {
@@ -87,5 +90,27 @@ describe('the suspicious inflation of exposures (F-S13)', () => {
     const { container } = renderPage()
     expect(await screen.findByTestId('exposure-none')).toHaveTextContent('No Taker has reached the daily cap.')
     await expectAccessible(container)
+  })
+})
+
+describe('the Takers who watched many exposure videos in a day (Q127 F)', () => {
+  it('lists them, the most first, and asks again for the days of at least so many', async () => {
+    server.videoRows = [{ rowKey: 'u-9:2026-12-20', userId: 'u-9', day: '2026-12-20', views: 41, publishers: 6 }]
+    renderPage()
+    const row = await screen.findByTestId('video-views-row')
+    expect(row).toHaveAttribute('data-id', 'u-9')
+    expect(within(row).getByTestId('video-views-count')).toHaveTextContent('41')
+    expect(row).toHaveTextContent('2026-12-20')
+    expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.videoViewSuspicious, expect.objectContaining({
+      params: {}, sorts: [{ field: 'views', asc: false }] }))
+    await userEvent.type(screen.getByTestId('video-views-least'), '30')
+    await waitFor(() => expect(server.runQuery).toHaveBeenCalledWith(TEMPLATE.videoViewSuspicious,
+      expect.objectContaining({ params: { least: 30 } })))
+  })
+
+  it('says when there is none', async () => {
+    server.videoRows = []
+    renderPage()
+    expect(await screen.findByTestId('video-views-none')).toBeInTheDocument()
   })
 })

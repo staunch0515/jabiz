@@ -34,6 +34,8 @@ import {
   readTakedowns,
   readTiers,
   readVersion,
+  readVideoPublication,
+  readVideoPublicationFee,
   readPublicationLanguages,
   readTranslationCheck,
   requestTranslationCheck,
@@ -43,11 +45,12 @@ import {
   type Takedown,
   type Tier,
   type Version,
+  type VideoPublicationFigures,
 } from './api'
 import { AfterDecision, LoadFailed, PublisherLink, Section, StatusBadge } from './components'
 import { RegionExceptionAction } from './RegionExceptionAction'
 import type { BackTo } from './PublicationsPage'
-import { forbidden, money, QUEUE, useAfterDecision, useLabels, when } from './hooks'
+import { forbidden, money, QUEUE, useAfterDecision, useLabels, videoLength, when } from './hooks'
 import type { Snapshot } from './snapshot'
 import {
   ACCOUNT_SUSPENDED, CONTENT_IMAGE_VARIANTS, DICTIONARY, OPERATOR_PROCESS, PATH, PENDING_REVIEW, PERMISSION,
@@ -100,7 +103,10 @@ function Takedowns({ takedowns }: { takedowns: UseQueryResult<Takedown[]> }) {
 }
 import { VersionPreview } from './VersionPreview'
 import { readVideoSites } from './region-api'
-import { cardVideoVertical, embeddedPages, foreignVideo, mainlandSites, reachesMainland, snapshotVideoLinks } from './video'
+import {
+  cardVideoVertical, embeddedPages, foreignVideo, mainlandSites, reachesMainland, snapshotVideoLinks, videoKind,
+  videoPlayer,
+} from './video'
 
 const linkClass = 'text-primary font-medium underline-offset-4 hover:underline'
 const IMAGE = { image: true, variants: CONTENT_IMAGE_VARIANTS }
@@ -495,6 +501,119 @@ function TranslationCheckSection({ publicationId, language, content, publication
   )
 }
 
+/** A video's address as a link opened in a new tab (https only); anything else as plain text. */
+function VideoLink({ url }: { url: string }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  if (!/^https:\/\//i.test(url)) return <span className="break-all">{url}</span>
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={`${linkClass} break-all`}
+      aria-label={t('videoPublication.openVideo')} data-testid="video-review-link">
+      {url}
+    </a>
+  )
+}
+
+/** Q127 F: the exposure fee's amounts as finance reads them (set aside, charged, given back; with tax). */
+function VideoFee({ publicationId }: { publicationId: string }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const fee = useQuery({
+    queryKey: ['qb-ext', 'video-publication-fee', publicationId],
+    queryFn: () => readVideoPublicationFee(publicationId),
+  })
+  if (fee.isError) return <LoadFailed error={fee.error} onRetry={() => void fee.refetch()} />
+  if (!fee.data) return null
+  return (
+    <div className="flex flex-col gap-2" data-testid="video-review-fee">
+      <h3 className="font-semibold">{t('videoPublication.amounts')}</h3>
+      <DescriptionList columns={3} items={[
+        { key: 'frozen', label: t('videoPublication.frozen'), value: money(fee.data.frozen ?? '0') },
+        { key: 'charged', label: t('videoPublication.charged'), value: money(fee.data.charged ?? '0') },
+        { key: 'released', label: t('videoPublication.released'), value: money(fee.data.released ?? '0') },
+        ...(fee.data.releasedAt ? [{ key: 'releasedAt', label: t('videoPublication.releasedAt'),
+          value: when(fee.data.releasedAt) }] : []),
+      ]} />
+    </div>
+  )
+}
+
+/**
+ * Q127 F (docs/quizbuks/plans/impl/Q127.md): an exposure video as its reviewer decides it. It has no quiz, version,
+ * tiers or reward, so the page shows what its approval is bound to instead: the video (a link opened in a new tab: this
+ * page frames no other site), its length and direction, its title and lead, who may see it, when it ends, the Takers
+ * planned, and the exposure fee with whose price it is and whether its Sponsor pays none. Once it ran: the Takers who
+ * watched. The amounts set aside and charged are finance's.
+ */
+function VideoSettings({ publication, figures, finance }: {
+  publication: Publication
+  figures: UseQueryResult<VideoPublicationFigures | null>
+  finance: boolean
+}) {
+  const { t, i18n } = useTranslation(EXTENSION_NAMESPACE)
+  const region = useLabels(DICTIONARY.region)
+  const audience = useLabels(DICTIONARY.audience)
+  const notSet = t('common.notSet')
+  const invited = publication.audience === 'INVITED'
+  const n = (value: number | null) => (value == null ? notSet : value.toLocaleString(i18n.language))
+  const shown = figures.data
+  // No end given: none stored while it waits; once on, the longest run stands in (the template tells the two apart).
+  const openEnded = shown ? shown.openEnded : !publication.endAt
+  let fee
+  if (!shown) fee = notSet
+  else if (shown.unit != null && Number(shown.unit) > 0) {
+    fee = shown.operatorName
+      ? t('videoPublication.feeUnit', { unit: money(shown.unit), operator: shown.operatorName })
+      : t('videoPublication.feeUnitNoOperator', { unit: money(shown.unit) })
+  } else fee = shown.free ? t('videoPublication.feeFree') : t('videoPublication.feeNone')
+  const ran = !['DRAFT', PENDING_REVIEW].includes(publication.status)
+  const items: DescriptionItem[] = [
+    { key: 'kind', label: t('videoPublication.kind'),
+      value: <span data-testid="video-review-kind">{t('videoPublication.kinds.VIDEO')}</span> },
+    { key: 'video', label: t('videoPublication.video'),
+      value: publication.videoUrl ? <VideoLink url={publication.videoUrl} /> : notSet },
+    { key: 'length', label: t('videoPublication.length'),
+      value: <span data-testid="video-review-length">{videoLength(publication.videoDurationSec) || notSet}</span> },
+    { key: 'direction', label: t('videoPublication.direction'),
+      value: <span data-testid="video-review-direction">
+        {t(publication.videoVertical ? 'videoPublication.vertical' : 'videoPublication.horizontal')}</span> },
+    { key: 'title', label: t('videoPublication.title'), value: publication.name },
+    { key: 'lead', label: t('videoPublication.lead'), value: publication.texts.lead ?? t('videoPublication.noLead') },
+    { key: 'audience', label: t('publication.audience'),
+      value: <span data-testid="publication-audience">{audience(publication.audience)}</span> },
+    ...(invited ? [] : [{
+      key: 'regions',
+      label: t('publication.regions'),
+      value: publication.regions.length > 0 ? publication.regions.map(region).join(', ') : notSet,
+    }]),
+    { key: 'end', label: t('videoPublication.end'),
+      value: <span data-testid="video-review-end">{openEnded ? t('videoPublication.openEnded')
+        : t('videoPublication.endAt', { time: when(publication.endAt) })}</span> },
+    { key: 'planned', label: t('videoPublication.planned'),
+      value: <span data-testid="video-review-planned">{n(publication.viewsPlanned)}</span> },
+    { key: 'fee', label: t('videoPublication.fee'), value: <span data-testid="video-review-unit">{fee}</span> },
+    ...(ran && shown ? [{ key: 'watched', label: t('videoPublication.watched'),
+      value: <span data-testid="video-review-watched">{t('videoPublication.watchedValue', { views: n(shown.views),
+        planned: n(shown.viewsPlanned), remaining: n(shown.remaining) })}</span> }] : []),
+  ]
+  return (
+    <Section title={t('videoPublication.section')} testId="video-review">
+      <DescriptionList items={items} columns={3} />
+      {figures.isError && (
+        <Alert variant="warning" data-testid="video-review-figures-failed">
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            {t('videoPublication.figuresFailed')}
+            <Button type="button" size="sm" variant="outline" onClick={() => void figures.refetch()}>
+              {t('common.retry')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {invited && <Invitations publicationId={publication.publicationId} />}
+      {finance && <Funds publicationId={publication.publicationId} />}
+      {finance && <VideoFee publicationId={publication.publicationId} />}
+    </Section>
+  )
+}
+
 /**
  * A submitted publication as the reviewer decides it (02-design §7.3, P-09): who submitted it and when, every setting
  * and tier (frozen at submission), the sponsor's funds (finance only) and the whole frozen version with the correct
@@ -532,7 +651,8 @@ export default function PublicationReviewPage() {
   const tiers = useQuery({
     queryKey: ['qb-ext', 'tiers', publicationId, requestId],
     queryFn: async (): Promise<ForRequest<Tier[]>> => ({ requestId, value: await readTiers(publicationId) }),
-    enabled: publication.isSuccess && !!publication.data,
+    // Q127: an exposure video has no tiers.
+    enabled: publication.isSuccess && !!publication.data && !publication.data.video,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })
@@ -543,6 +663,14 @@ export default function PublicationReviewPage() {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: (count, error) => !forbidden(error) && count < 2,
+  })
+  // Q127 F: an exposure video's viewers and exposure fee (read again with the publication after a decision).
+  const isVideo = publication.data?.video === true
+  const figures = useQuery({
+    queryKey: ['qb-ext', 'video-publication', publicationId, requestId, publication.data?.status],
+    queryFn: () => readVideoPublication(publicationId),
+    enabled: isVideo,
+    refetchOnWindowFocus: false,
   })
   const sponsorId = publication.data?.publisherId
   const quizId = publication.data?.quizId ?? null
@@ -586,15 +714,19 @@ export default function PublicationReviewPage() {
     : row.data?.quizTitle ? t('publication.quizValue', { title: row.data.quizTitle, label: p.versionLabel ?? '' })
       : p.versionLabel
   const company = sponsor.data?.company ?? sponsor.data?.contactName
-  // Everything the approval is bound to, settled and read for the request the publication waits for.
-  const everythingShown = publication.isSuccess && !publication.isFetching
+  // Everything the approval is bound to, settled and read for the request the publication waits for. Q127: of an
+  // exposure video, the publication itself (its video, title, lead and Takers planned) with its fee as shown.
+  const everythingShown = p.video
+    ? publication.isSuccess && !publication.isFetching && figures.isSuccess && !figures.isFetching && !!figures.data
+    : publication.isSuccess && !publication.isFetching
     && tiers.isSuccess && !tiers.isFetching && tiers.data.requestId === requestId
     && version.isSuccess && !version.isFetching && version.data.requestId === requestId
     && !!shownVersion?.content
     // And whether the quiz was taken down before (Q10b, M-d): nothing is decided without it.
     && (!p.quizId || (takedowns.isSuccess && !takedowns.isFetching))
   // Q73b: the offered languages other than the version's base (those the version holds a translation into).
-  const others = shownVersion?.content
+  // Q127: an exposure video's base language is the first it offers; the others carry its title and lead translated.
+  const others = p.video ? p.languages.slice(1) : shownVersion?.content
     ? p.languages.filter((language) => language in shownVersion.content!.translations) : []
   const seenKey = (language: string) => `${requestId}:${language}`
   const seen = (language: string) => seenLanguages.includes(seenKey(language))
@@ -632,7 +764,8 @@ export default function PublicationReviewPage() {
     decision = <p className="text-muted-foreground text-sm">{t('publication.notAllowed')}</p>
   } else if (!everythingShown) {
     // Nothing is decided unseen: the panel waits for the settings, the tiers and the content.
-    decision = <p className="text-muted-foreground text-sm" data-testid="publication-needs-content">{t('publication.needsContent')}</p>
+    decision = <p className="text-muted-foreground text-sm" data-testid="publication-needs-content">
+      {t(p.video ? 'videoPublication.needsFigures' : 'publication.needsContent')}</p>
   } else if (!allSeen) {
     decision = <p className="text-muted-foreground text-sm" data-testid="publication-needs-languages">{t('publication.needsLanguages')}</p>
   } else {
@@ -662,7 +795,7 @@ export default function PublicationReviewPage() {
                 {t('publications.openQuiz')}
               </Link>
             )}
-            {can(PERMISSION.usersRead) && (
+            {!p.video && can(PERMISSION.usersRead) && (
               <Link to={PATH.attemptsOf({ publication: p.publicationId })} className={linkClass}
                 data-testid="publication-attempts">
                 {t('publications.attempts')}
@@ -709,14 +842,34 @@ export default function PublicationReviewPage() {
           </AlertDescription>
         </Alert>
       )}
+      {/* Q127 F: an exposure video's own notices: mainland China cannot play it; it is a page of another site. */}
+      {p.video && p.videoUrl && reachesMainland(p.audience, p.regions)
+        && foreignVideo([p.videoUrl], mainlandSites(videoSites.data ?? null)) && (
+        <Alert variant="warning" data-testid="video-review-mainland">
+          <AlertDescription>{t('videoPublication.mainland')}</AlertDescription>
+        </Alert>
+      )}
+      {p.video && videoKind(videoPlayer(p.videoUrl)) === 'page' && (
+        <Alert variant="warning" data-testid="video-review-other-site">
+          <AlertDescription>{t('videoPublication.otherSite')}</AlertDescription>
+        </Alert>
+      )}
       <Takedowns takedowns={takedowns} />
-      <Settings publication={p} tiers={tiers} quiz={quiz} finance={finance} shuffled={shownVersion?.content?.shuffled} />
-      <Content versionId={versionId} version={version} />
+      {p.video
+        ? <VideoSettings publication={p} figures={figures} finance={finance} />
+        : (
+          <>
+            <Settings publication={p} tiers={tiers} quiz={quiz} finance={finance}
+              shuffled={shownVersion?.content?.shuffled} />
+            <Content versionId={versionId} version={version} />
+          </>
+        )}
       {others.length > 0 && (
         <Languages publication={p} others={others} content={shownVersion?.content} seen={seen} onSeen={(language, on) => setSeenLanguages((all) =>
           on ? [...all.filter((k) => k !== seenKey(language)), seenKey(language)] : all.filter((k) => k !== seenKey(language)))} />
       )}
-      {p.languages.length > 1 && <LanguageFiguresSection publicationId={p.publicationId} />}
+      {/* By answer language: of what is answered only (an exposure video has no attempts). */}
+      {!p.video && p.languages.length > 1 && <LanguageFiguresSection publicationId={p.publicationId} />}
       <Section title={t('publication.decision')} testId="publication-decision">{decision}</Section>
       {can(PERMISSION.contentWrite) && <AdminActions publication={p} processes={PUBLICATION_ADMIN} />}
       {/* Q48a: an operator's member takes it down with the operator's processes (headquarters' come first). */}

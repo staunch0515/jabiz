@@ -10,8 +10,9 @@ import { ApiError, AppearanceProvider, EXTENSION_NAMESPACE, Toaster } from '@jab
 import { expectAccessible } from '@jabiz/admin/testing'
 import { COVER, PDF, PICTURE, SNAPSHOT_JSON } from './fixtures'
 import { textIn } from './hooks'
-import { DATASET, TEMPLATE, PROCESS } from './ids'
+import { APPROVAL_PROCESS, DATASET, TEMPLATE, PROCESS } from './ids'
 import { messages } from './messages'
+import { videoPublicationMessages } from './video-publication-messages'
 import PublicationReviewPage from './PublicationReviewPage'
 import ReviewsPage from './ReviewsPage'
 import SponsorReviewPage from './SponsorReviewPage'
@@ -23,6 +24,8 @@ type Row = Record<string, unknown>
 /** The server as the pages see it through `@jabiz/admin`: datasets, templates and dictionaries. */
 const server = vi.hoisted(() => ({
   permissions: new Set<string>(),
+  /** The entry signed in at: the operators' own decides its queue; any other reads every operator's. */
+  entry: undefined as string | undefined,
   entities: new Map<string, Row | Error | (() => Row | Error)>(),
   datasets: new Map<string, Row[]>(),
   templates: new Map<string, Row[] | Error>(),
@@ -43,7 +46,7 @@ vi.mock('@jabiz/admin', async (original) => {
     unwrap: async (call: Promise<unknown>) => call,
     runQuery: server.runQuery,
     runProcess: server.runProcess,
-    useAuth: () => ({ can: (p: string) => server.permissions.has('*') || server.permissions.has(p) }),
+    useAuth: () => ({ entry: server.entry, can: (p: string) => server.permissions.has('*') || server.permissions.has(p) }),
     // The platform's own parts that call the server themselves stand in by what they were given.
     FilePreview: ({ fileId, field }: { fileId: string; field: { image?: boolean } }) => (
       <span data-testid="file" data-file={fileId} data-image={field.image === true} />
@@ -157,6 +160,7 @@ beforeEach(() => {
   server.decided.mockReset()
   server.runProcess.mockReset().mockResolvedValue({})
   server.decision = 'APPROVED'
+  server.entry = undefined
 })
 
 function renderAt(path: string, route: string, element: ReactNode) {
@@ -838,5 +842,165 @@ describe('textIn', () => {
     expect(textIn(name, 'fr')).toBe('Japan')
     expect(textIn({ ja: '日本' }, 'fr')).toBe('日本')
     expect(textIn(null, 'en')).toBe('')
+  })
+})
+
+describe('exposure videos in review (Q127 F)', () => {
+  const VIDEO_ID = '0192f0a0-0000-7000-8000-0000000000c1'
+  const VIDEO_REQUEST = '0192f0a0-0000-7000-8000-0000000000c2'
+  const OTHER_ID = '0192f0a0-0000-7000-8000-0000000000c3'
+  const OTHER_REQUEST = '0192f0a0-0000-7000-8000-0000000000c4'
+
+  const video = (over: Row = {}): Row => ({
+    publicationId: VIDEO_ID, publisherKind: 'SPONSOR', publisherId: SPONSOR_ID, quizId: null, versionId: null,
+    form: 'VIDEO', name: 'Spring tea', lead: 'How we pick the leaves', languages: 'en,ja',
+    translations: JSON.stringify({ ja: { name: { text: '春のお茶', hash: 'h' }, lead: { text: '茶葉の選び方', hash: 'h' } } }),
+    video: 'https://cdn.example.com/tea.mp4', videoDurationSec: 95, videoVertical: true, viewsPlanned: 1200,
+    exposureUnit: 3, audience: 'PUBLIC', regions: 'JP', startAt: null, endAt: null,
+    status: 'PENDING_REVIEW', approvalRequestId: VIDEO_REQUEST, submittedAt: '2026-12-20T01:00:00Z', ...over,
+  })
+  const figures = (over: Row = {}): Row => ({ publicationId: VIDEO_ID, viewsPlanned: 1200, views: 0, billable: 0,
+    remaining: 1200, openEnded: true, unit: 3, free: false, operatorId: 'op-1', operatorName: 'Kanto Partners',
+    ...over })
+  const queueRow = (over: Row = {}): Row => ({ ...video(), kind: 'VIDEO', waitingSince: '2026-12-20T01:00:00Z',
+    ...over })
+  const renderVideo = () =>
+    renderAt(`/qb/reviews/publications/${VIDEO_ID}`, '/qb/reviews/publications/:publicationId', <PublicationReviewPage />)
+
+  beforeEach(() => {
+    server.entities.set(`${DATASET.publication}/${VIDEO_ID}`, video())
+    server.templates.set(TEMPLATE.videoPublication, [figures()])
+  })
+
+  it('has every text in every language', () => {
+    const keys = (value: object, prefix = ''): string[] => Object.entries(value).flatMap(([key, child]) =>
+      typeof child === 'object' && child !== null ? keys(child, `${prefix}${key}.`) : [`${prefix}${key}`])
+    const english = keys(videoPublicationMessages.en)
+    expect(keys(videoPublicationMessages.zh)).toEqual(english)
+    expect(keys(videoPublicationMessages.ja)).toEqual(english)
+    expect(videoPublicationMessages.zh.kinds.VIDEO).toBe('曝光视频')
+    expect(videoPublicationMessages.ja.kinds.VIDEO).toBe('露出動画')
+    expect(videoPublicationMessages.zh.fee).toBe('曝光费')
+    expect(videoPublicationMessages.ja.fee).toBe('露出料')
+    expect(JSON.stringify(videoPublicationMessages.zh)).not.toContain('您')
+  })
+
+  it('shows the video, its length and direction, who sees it, its end, the Takers planned and the fee', async () => {
+    const { container } = renderVideo()
+    const section = await screen.findByTestId('video-review')
+    expect(within(section).getByTestId('video-review-kind')).toHaveTextContent('Exposure video')
+    const link = within(section).getByTestId('video-review-link')
+    expect(link).toHaveAttribute('href', 'https://cdn.example.com/tea.mp4')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(within(section).getByTestId('video-review-length')).toHaveTextContent('1:35')
+    expect(within(section).getByTestId('video-review-direction')).toHaveTextContent('Vertical')
+    expect(within(section).getByTestId('video-review-end')).toHaveTextContent('No end date')
+    expect(within(section).getByTestId('video-review-planned')).toHaveTextContent('1,200')
+    await waitFor(() => expect(within(section).getByTestId('video-review-unit'))
+      .toHaveTextContent(/3 per Taker who watches, the floor of the distribution price of Kanto Partners/))
+    expect(section).toHaveTextContent('How we pick the leaves')
+    // Not yet on: no viewers; no quiz, tiers or version; no amounts without finance.
+    expect(within(section).queryByTestId('video-review-watched')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('publication-tiers')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('video-review-fee')).not.toBeInTheDocument()
+    expect(server.runQuery).not.toHaveBeenCalledWith(TEMPLATE.videoPublicationFee, expect.anything())
+    expect(server.post).not.toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ params: { path: { resourceId: DATASET.tier } } }))
+    await expectAccessible(container)
+  })
+
+  it('decides once the title and lead of each other language are ticked as read', async () => {
+    renderVideo()
+    const ja = await screen.findByTestId('publication-language-ja')
+    expect(ja).toHaveTextContent('春のお茶')
+    expect(ja).toHaveTextContent('茶葉の選び方')
+    expect(screen.queryByTestId('approval-panel')).not.toBeInTheDocument()
+    await userEvent.click(within(ja).getByTestId('publication-language-seen-ja'))
+    const panel = await screen.findByTestId('approval-panel')
+    expect(panel).toHaveAttribute('data-request', VIDEO_REQUEST)
+  })
+
+  it('offers no decision while the viewers and the fee cannot be read', async () => {
+    server.entities.set(`${DATASET.publication}/${VIDEO_ID}`, video({ languages: 'en', translations: null }))
+    server.templates.set(TEMPLATE.videoPublication, new ApiError(503, { detail: 'Busy' }))
+    renderVideo()
+    expect(await screen.findByTestId('video-review-figures-failed')).toBeInTheDocument()
+    expect(screen.getByTestId('publication-needs-content')).toHaveTextContent(/once the video, its viewers/)
+    expect(screen.queryByTestId('approval-panel')).not.toBeInTheDocument()
+  })
+
+  it('says a Sponsor on the free list pays no exposure fee, and that an end was given', async () => {
+    server.entities.set(`${DATASET.publication}/${VIDEO_ID}`, video({ languages: 'en', translations: null,
+      exposureUnit: null, endAt: '2027-01-31T00:00:00Z', videoVertical: false }))
+    server.templates.set(TEMPLATE.videoPublication, [figures({ unit: null, free: true, openEnded: false })])
+    renderVideo()
+    await waitFor(() => expect(screen.getByTestId('video-review-unit'))
+      .toHaveTextContent('None: this Sponsor is on the list that pays no exposure fee'))
+    expect(screen.getByTestId('video-review-end')).toHaveTextContent(/or when the planned viewers have all watched/)
+    expect(screen.getByTestId('video-review-direction')).toHaveTextContent('Horizontal')
+    expect(await screen.findByTestId('approval-panel')).toBeInTheDocument()
+  })
+
+  it('shows a running video its viewers, and finance the amounts', async () => {
+    server.permissions.add('qb.admin.finance.read')
+    server.entities.set(`${DATASET.publication}/${VIDEO_ID}`, video({ status: 'LIVE', languages: 'en',
+      translations: null, endAt: '2027-12-20T00:00:00Z' }))
+    server.templates.set(TEMPLATE.videoPublication, [figures({ views: 300, remaining: 900 })])
+    server.templates.set(TEMPLATE.videoPublicationFee, [{ publicationId: VIDEO_ID, frozen: 3960, charged: 990,
+      released: 0, releasedAt: null }])
+    renderVideo()
+    expect(await screen.findByTestId('video-review-watched')).toHaveTextContent('300 of 1,200 (900 left)')
+    const fee = await screen.findByTestId('video-review-fee')
+    expect(fee).toHaveTextContent('3,960')
+    expect(fee).toHaveTextContent('990')
+    expect(screen.getByTestId('video-review-end')).toHaveTextContent('No end date')
+    expect(screen.queryByTestId('approval-panel')).not.toBeInTheDocument()
+  })
+
+  it('warns of a video that is a page of another site', async () => {
+    server.entities.set(`${DATASET.publication}/${VIDEO_ID}`, video({ video: 'https://pages.example.com/watch/1' }))
+    renderVideo()
+    expect(await screen.findByTestId('video-review-other-site')).toBeInTheDocument()
+  })
+
+  it('names the kind in the queue and approves the ticked exposure videos one after another', async () => {
+    server.templates.set(TEMPLATE.publications, [
+      { ...publication(), quizTitle: 'World capitals', kind: 'QUIZ' },
+      queueRow(),
+      queueRow({ publicationId: OTHER_ID, name: 'Autumn tea', approvalRequestId: OTHER_REQUEST }),
+    ])
+    server.entry = 'operator'
+    server.runProcess.mockImplementation(async (_process: string, input: { requestId: string }) => {
+      if (input.requestId === OTHER_REQUEST) throw new ApiError(422, { detail: 'Refused' })
+      return { status: 'APPROVED' }
+    })
+    renderAt('/qb/reviews', '/qb/reviews', <ReviewsPage />)
+    const rows = await screen.findAllByTestId('queue-publication')
+    expect(rows.map((row) => within(row).getByTestId('queue-publication-kind').textContent))
+      .toEqual(['Quiz', 'Exposure video', 'Exposure video'])
+    expect(within(rows[1]).getByTestId('queue-publication-video')).toHaveTextContent('1:35 · 1,200 planned viewers')
+    // A quiz cannot be ticked; nothing is approved until something is.
+    expect(within(rows[0]).queryByTestId('queue-tick')).not.toBeInTheDocument()
+    expect(screen.getByTestId('queue-approve-selected')).toBeDisabled()
+    await userEvent.click(screen.getByTestId('queue-tick-all'))
+    expect(screen.getByTestId('queue-approve-selected')).toHaveTextContent('Approve the selected (2)')
+    await userEvent.click(screen.getByTestId('queue-approve-selected'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledTimes(2))
+    expect(server.runProcess).toHaveBeenNthCalledWith(1, APPROVAL_PROCESS, { requestId: VIDEO_REQUEST, decision: 'APPROVE' })
+    expect(server.runProcess).toHaveBeenNthCalledWith(2, APPROVAL_PROCESS, { requestId: OTHER_REQUEST, decision: 'APPROVE' })
+    expect(await screen.findByText('1 approved, 1 not approved and still waiting.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('queue-approve-selected')).toHaveTextContent('(0)'))
+  })
+
+  it('offers the platform, reading every operator\'s queue, nothing to tick', async () => {
+    server.permissions = new Set(['qb.admin.publication.read', 'qb.review.publication', 'qb.admin.operators.read'])
+    server.templates.set(TEMPLATE.publications, [queueRow({ operatorId: 'op-1', operatorName: 'Kanto Partners' })])
+    server.templates.set(TEMPLATE.operators, [{ operatorId: 'op-1', name: 'Kanto Partners' }])
+    renderAt('/qb/reviews', '/qb/reviews', <ReviewsPage />)
+    await screen.findByTestId('queue-publication')
+    expect(screen.queryByTestId('queue-approve-bar')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('queue-tick')).not.toBeInTheDocument()
   })
 })

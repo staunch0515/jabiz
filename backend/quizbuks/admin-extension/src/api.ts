@@ -1,5 +1,5 @@
 import { api, ApiError, runProcess, runQuery, unwrap, type Filter } from '@jabiz/admin'
-import { DATASET, PAGE_LIMIT, SPONSOR_KIND, TEMPLATE, TRANSLATION_CHECK_PROCESS } from './ids'
+import { APPROVAL_PROCESS, DATASET, PAGE_LIMIT, SPONSOR_KIND, TEMPLATE, TRANSLATION_CHECK_PROCESS } from './ids'
 import { parseSnapshot, type Snapshot } from './snapshot'
 
 /*
@@ -77,7 +77,23 @@ export interface PublicationRow {
   /** F-S1b: the Sponsor's operator now (the platform's lists). */
   operatorId?: string | null
   operatorName?: string | null
+  /** Q127: a quiz, a survey or an exposure video (a video publication: no quiz, no version, no reward). */
+  kind: PublicationKind
+  /** Of an exposure video: the Takers planned and those who watched, its video, length and shape, its lead. */
+  viewsPlanned: number | null
+  views: number | null
+  video: string | null
+  videoDurationSec: number | null
+  videoVertical: boolean
+  lead: string | null
 }
+
+/** Q127: what a publication is, as the Sponsors', administrators' and operators' pages name it. */
+export type PublicationKind = 'QUIZ' | 'SURVEY' | 'VIDEO'
+export const PUBLICATION_KINDS: readonly PublicationKind[] = ['QUIZ', 'SURVEY', 'VIDEO']
+export const VIDEO_KIND: PublicationKind = 'VIDEO'
+const kindOf = (value: unknown): PublicationKind =>
+  (value === 'VIDEO' || value === 'SURVEY' ? value : 'QUIZ')
 
 export function toPublicationRow(row: Row): PublicationRow {
   return {
@@ -102,6 +118,13 @@ export function toPublicationRow(row: Row): PublicationRow {
     waitingSince: str(row.waitingSince),
     operatorId: str(row.operatorId),
     operatorName: str(row.operatorName),
+    kind: kindOf(row.kind),
+    viewsPlanned: num(row.viewsPlanned),
+    views: num(row.views),
+    video: str(row.video),
+    videoDurationSec: num(row.videoDurationSec),
+    videoVertical: bool(row.videoVertical),
+    lead: str(row.lead),
   }
 }
 
@@ -262,11 +285,22 @@ export interface Publication {
   languages: string[]
   texts: Partial<Record<PublicationTextField, string>>
   translations: Record<string, Partial<Record<PublicationTextField, string>>>
+  /**
+   * Q127: an exposure video (a video publication) has no quiz, version, tiers or reward: one video copied from the
+   * Sponsor's library, a title (its name) and a line under it per language, and the Takers it plans to reach. The
+   * amount of the exposure fee for each Taker is frozen at its submission (none: it pays no exposure fee).
+   */
+  video: boolean
+  videoUrl: string | null
+  videoDurationSec: number | null
+  videoVertical: boolean
+  viewsPlanned: number | null
+  exposureUnit: string | null
 }
 
 /** Q73b: the publication's own texts that are translated (`PublicationLanguages.FIELDS`). */
-export type PublicationTextField = 'name' | 'redeemDescription' | 'digitalDescription' | 'referralDescription'
-export const PUBLICATION_TEXT_FIELDS: readonly PublicationTextField[] = ['name', 'redeemDescription',
+export type PublicationTextField = 'name' | 'lead' | 'redeemDescription' | 'digitalDescription' | 'referralDescription'
+export const PUBLICATION_TEXT_FIELDS: readonly PublicationTextField[] = ['name', 'lead', 'redeemDescription',
   'digitalDescription', 'referralDescription']
 
 /** The stored translations (`{lang: {field: {text, hash}}}`): their texts. */
@@ -358,13 +392,66 @@ export async function readPublication(publicationId: string): Promise<Publicatio
     languages: (str(row.languages) ?? '').split(',').map((l) => l.trim()).filter(Boolean),
     texts: Object.fromEntries(([
       ['name', str(row.name)],
+      // Q127: the line under an exposure video's title.
+      ['lead', str(row.lead)],
       ['redeemDescription', str(row.redeemDescription)],
       ['digitalDescription', str(row.digitalDescription)],
       ['referralDescription', referralDescription(row.referral)],
     ] as [PublicationTextField, string | null][]).filter(([, text]) => text != null)),
     translations: publicationTranslations(row.translations),
+    video: row.form === 'VIDEO',
+    videoUrl: str(row.video),
+    videoDurationSec: num(row.videoDurationSec),
+    videoVertical: bool(row.videoVertical),
+    viewsPlanned: num(row.viewsPlanned),
+    exposureUnit: amount(row.exposureUnit),
   }
 }
+
+/**
+ * Q127 F: one exposure video in figures (`qb.admin.video-publication`): the Takers who watched, whether it gave an end,
+ * the amount each Taker costs, the operator whose distribution floor that is, and whether its Sponsor pays none.
+ */
+export interface VideoPublicationFigures {
+  viewsPlanned: number | null
+  views: number
+  remaining: number
+  openEnded: boolean
+  unit: string | null
+  free: boolean
+  operatorName: string | null
+}
+
+export async function readVideoPublication(publicationId: string): Promise<VideoPublicationFigures | null> {
+  const answer = await runQuery<Row>(TEMPLATE.videoPublication, { params: { publicationId }, limit: 1 })
+  const row = answer.items[0]
+  if (!row) return null
+  return { viewsPlanned: num(row.viewsPlanned), views: num(row.views) ?? 0, remaining: num(row.remaining) ?? 0,
+    openEnded: bool(row.openEnded), unit: amount(row.unit), free: bool(row.free), operatorName: str(row.operatorName) }
+}
+
+/** Q127 F: an exposure video's exposure fee in amounts (`qb.admin.video-publication-fee`, finance only), with tax. */
+export interface VideoPublicationFee {
+  frozen: string | null
+  charged: string | null
+  released: string | null
+  releasedAt: string | null
+}
+
+export async function readVideoPublicationFee(publicationId: string): Promise<VideoPublicationFee | null> {
+  const answer = await runQuery<Row>(TEMPLATE.videoPublicationFee, { params: { publicationId }, limit: 1 })
+  const row = answer.items[0]
+  if (!row) return null
+  return { frozen: amount(row.frozen), charged: amount(row.charged), released: amount(row.released),
+    releasedAt: str(row.releasedAt) }
+}
+
+/**
+ * Q127 rule 7: approves one publication's review request, as the platform's `ApprovalPanel` would (`APPROVAL_DECIDE`);
+ * the queue runs it for each exposure video ticked, one after another.
+ */
+export const approveRequest = (requestId: string) =>
+  runProcess<{ status: string }>(APPROVAL_PROCESS, { requestId, decision: 'APPROVE' })
 
 /** A publication of the same quiz an administrator took down (`qb.admin.quiz-takedowns`, Q10b review M-d). */
 export interface Takedown {

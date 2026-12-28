@@ -249,7 +249,7 @@ class ConsoleIT extends HelpItSupport {
             "qb.sponsor-page-reviews", "qb.sponsor-page-review",
             // Q117a
             "qb.quizzes", "qb.publications", "qb.sponsor-pages", "qb.sponsor-products", "qb.shared-videos",
-            "qb.shared-video", "qb.sponsor-verifications", "qb.sponsor-verification", "qb.blocks", "qb.exposure",
+            "qb.shared-video", "qb.sponsor-verifications", "qb.sponsor-verification", "qb.blocks", "qb.exposure", "qb.video-views",
             "qb.cash-rewards", "qb.redemptions", "qb.digital-prizes", "qb.referrals", "qb.operators",
             "qb.operator-reviews", "qb.distribution-prices", "qb.exposure-prices",
             // Q117b

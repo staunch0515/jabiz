@@ -1,10 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
   DataTable,
   EXTENSION_NAMESPACE,
+  notify,
   PageHeader,
   Tabs,
   TabsContent,
@@ -15,10 +19,12 @@ import {
   type ColumnDef,
   type Filter,
 } from '@jabiz/admin'
-import { readPendingPublications, readPendingSponsors, type PublicationRow, type SponsorRow } from './api'
+import {
+  approveRequest, readPendingPublications, readPendingSponsors, VIDEO_KIND, type PublicationRow, type SponsorRow,
+} from './api'
 import { readPendingSponsorsAsOperator } from './operator-api'
 import { EmptyState, LoadFailed, PublisherLink } from './components'
-import { money, QUEUE, usePaged, when } from './hooks'
+import { money, QUEUE, usePaged, videoLength, when } from './hooks'
 import { PATH, PERMISSION } from './ids'
 import { readPendingSponsorPages } from './page-api'
 import { readPendingFeatureApplications } from './feature-api'
@@ -36,11 +42,91 @@ const linkClass = 'text-primary font-medium underline-offset-4 hover:underline'
 /** F-S1b: what a queue shows the platform, which reads every operator's (by the one chosen) and decides none. */
 interface Across { filters: Filter[]; across: boolean }
 
-function PublicationQueue({ filters, across }: Across) {
+/** Q127 rule 7: an exposure video waiting for its first review can be ticked (a switch of version is a quiz's). */
+const tickable = (row: PublicationRow) => row.kind === VIDEO_KIND && !!row.approvalRequestId && !row.pendingRequestId
+
+/** What is ticked in the queue, for the cells of its first column. */
+interface Ticking {
+  ticked: string[]
+  busy: boolean
+  /** The rows of this page that can be ticked. */
+  offered: string[]
+  set: (next: string[] | ((all: string[]) => string[])) => void
+}
+const TickingContext = createContext<Ticking>({ ticked: [], busy: false, offered: [], set: () => undefined })
+
+function TickAll() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { ticked, busy, offered, set } = useContext(TickingContext)
+  return (
+    <Checkbox aria-label={t('videoPublication.selectAll')} data-testid="queue-tick-all"
+      disabled={offered.length === 0 || busy}
+      checked={offered.length > 0 && offered.every((id) => ticked.includes(id))}
+      onCheckedChange={(checked) => set(checked === true ? offered : [])} />
+  )
+}
+
+function Tick({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { ticked, busy, set } = useContext(TickingContext)
+  return (
+    <Checkbox aria-label={t('videoPublication.select', { name })} data-testid="queue-tick" disabled={busy}
+      checked={ticked.includes(id)}
+      onCheckedChange={(checked) => set((all) => (checked === true
+        ? [...all.filter((other) => other !== id), id] : all.filter((other) => other !== id)))} />
+  )
+}
+
+function PublicationQueue({ filters, across }: Across) {
+  const { t, i18n } = useTranslation(EXTENSION_NAMESPACE)
+  const { can } = useAuth()
+  const queryClient = useQueryClient()
   const { query, table, sortable } = usePaged([...QUEUE.publications, filters],
     (offset, limit, sorts) => readPendingPublications(offset, limit, sorts, filters), true, SORTS)
+  // Q127 rule 7: those who decide tick exposure videos and approve them at once; the platform, reading every
+  // operator's queue, decides none.
+  const decides = can(PERMISSION.reviewPublication) && !across
+  const [ticked, setTicked] = useState<string[]>([])
+  const [approving, setApproving] = useState(false)
+  const shown = table.data
+  // Only what is on the page now is approved: a row that left the queue is not.
+  const chosen = shown.filter((row) => tickable(row) && ticked.includes(row.publicationId))
+  const offered = shown.filter(tickable)
+  const approve = async () => {
+    setApproving(true)
+    let done = 0
+    let failed = 0
+    // One request after another: each is the platform's own decision, and one refused leaves the others as they are.
+    for (const row of chosen) {
+      try {
+        await approveRequest(row.approvalRequestId!)
+        done += 1
+      } catch {
+        failed += 1
+      }
+    }
+    setApproving(false)
+    setTicked([])
+    if (failed > 0) notify.error(t('videoPublication.approvedSome', { done, failed }))
+    else notify.success(t('videoPublication.approved', { done }))
+    await queryClient.invalidateQueries({ queryKey: QUEUE.publications })
+  }
+  const offeredIds = offered.map((row) => row.publicationId).join(',')
+  const ticking = useMemo<Ticking>(() => ({
+    ticked,
+    busy: approving,
+    offered: offeredIds === '' ? [] : offeredIds.split(','),
+    set: setTicked,
+  }), [ticked, approving, offeredIds])
   const columns = useMemo<ColumnDef<PublicationRow, unknown>[]>(() => [
+    // The cells read what is ticked themselves, so that ticking draws no row again.
+    ...(decides ? [{
+      id: 'tick',
+      header: () => <TickAll />,
+      meta: { className: 'w-10' },
+      cell: ({ row }: { row: { original: PublicationRow } }) => (tickable(row.original)
+        ? <Tick id={row.original.publicationId} name={row.original.name} /> : null),
+    } satisfies ColumnDef<PublicationRow, unknown>] : []),
     {
       id: 'name',
       header: t('reviews.name'),
@@ -51,11 +137,23 @@ function PublicationQueue({ filters, across }: Across) {
         </Link>
       ),
     },
+    // Q127: a quiz, a survey or an exposure video.
+    { id: 'kind', header: t('videoPublication.kind'),
+      cell: ({ row }) => <span data-testid="queue-publication-kind">{t(`videoPublication.kinds.${row.original.kind}`)}</span> },
     {
       id: 'quiz',
       header: t('reviews.quiz'),
       cell: ({ row }) => {
         const { quizTitle, versionLabel, pendingVersionLabel } = row.original
+        // Q127: an exposure video has no quiz: its length and the Takers it plans to reach.
+        if (row.original.kind === VIDEO_KIND) {
+          return (
+            <span data-testid="queue-publication-video">
+              {t('videoPublication.queueLine', { length: videoLength(row.original.videoDurationSec),
+                planned: (row.original.viewsPlanned ?? 0).toLocaleString(i18n.language) })}
+            </span>
+          )
+        }
         // Q51: a running publication asking to switch its version shows from which to which.
         return pendingVersionLabel
           ? <span data-testid="queue-publication-switch">
@@ -75,12 +173,36 @@ function PublicationQueue({ filters, across }: Across) {
       meta: { className: 'text-right tabular-nums' },
       cell: ({ row }) => money(row.original.budgetCap),
     },
-  ], [t, across])
+  ], [t, i18n.language, across, decides])
   if (query.isError) return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
   return (
-    <DataTable label={t('reviews.publicationsTable')} columns={sortable(columns)} {...table}
-      getRowId={(row) => row.publicationId} empty={<EmptyState art="done" title={t('reviews.nonePublications')} />}
-      rowProps={(row) => ({ 'data-testid': 'queue-publication', 'data-id': row.publicationId })} />
+    <div className="flex flex-col gap-3">
+      {/* Always there for those who decide, so that ticking moves nothing. */}
+      {decides && (
+        <div className="flex flex-wrap items-center gap-3" data-testid="queue-approve-bar">
+          <ConfirmDialog
+            title={t('videoPublication.approveConfirmTitle', { n: chosen.length })}
+            description={t('videoPublication.approveConfirm')}
+            confirmLabel={t('videoPublication.approve')}
+            onConfirm={approve}
+            trigger={(
+              <Button variant="outline" className="tabular-nums" disabled={chosen.length === 0 || approving}
+                data-testid="queue-approve-selected">
+                {approving ? t('videoPublication.approving')
+                  : t('videoPublication.approveSelected', { n: chosen.length })}
+              </Button>
+            )}
+          />
+          <span className="text-muted-foreground text-sm">{t('videoPublication.approveHint')}</span>
+        </div>
+      )}
+      <TickingContext.Provider value={ticking}>
+        <DataTable label={t('reviews.publicationsTable')} columns={sortable(columns)} {...table}
+          getRowId={(row) => row.publicationId} empty={<EmptyState art="done" title={t('reviews.nonePublications')} />}
+          rowProps={(row) => ({ 'data-testid': 'queue-publication', 'data-id': row.publicationId,
+            'data-kind': row.kind })} />
+      </TickingContext.Provider>
+    </div>
   )
 }
 

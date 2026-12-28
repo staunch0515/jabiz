@@ -65,6 +65,10 @@ class QbConsoleReviews {
             .key("publicationId")
             .summary("qb.admin.publications")
             .section("languages", "qb.admin.publication-languages")
+            // Q127 F: an exposure video's viewers and exposure fee (no row for a quiz's publication); the amounts
+            // set aside and charged are finance's.
+            .section("video", "qb.admin.video-publication")
+            .section("exposure-fee", "qb.admin.video-publication-fee")
             .legacySection("review", ADMIN + "/qb/reviews/publications/{publicationId}"));
     }
 
