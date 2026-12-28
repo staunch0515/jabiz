@@ -55,7 +55,7 @@ const en = {
       ended: 'Ended',
       groupNotes: {
         live: '{{count}}',
-        scheduled: 'Approved; they start on their own at their time',
+        scheduled: 'In review or approved; they start on their own at their time',
         draft: 'Not sent for review yet',
       },
       showEnded_one: 'Show the {{count}} ended publication',
@@ -185,7 +185,7 @@ const zh: typeof en = {
       ended: '已结束',
       groupNotes: {
         live: '{{count}} 个',
-        scheduled: '审核通过，到时间自动开始',
+        scheduled: '审核中或已通过，到时间自动开始',
         draft: '还没提交审核',
       },
       showEnded_one: '看已结束的 {{count}} 个发布',
@@ -315,7 +315,7 @@ const ja: typeof en = {
       ended: '終了',
       groupNotes: {
         live: '{{count}} 件',
-        scheduled: '承認済み。時間になれば自動で始まります',
+        scheduled: '審査中または承認済み。時間になれば自動で始まります',
         draft: 'まだ審査に出していません',
       },
       showEnded_one: '終了した {{count}} 件の公開を見る',
