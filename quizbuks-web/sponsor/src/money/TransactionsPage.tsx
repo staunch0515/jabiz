@@ -360,7 +360,9 @@ function What({ row }: { row: LedgerRow }) {
   const kind = t(`money.ledger.kinds.${row.kind}`)
   const grouped = REWARD_KINDS.has(row.kind) && row.entries > 1
   const title = grouped ? t('money.ledger.grouped', { kind, count: row.entries })
-    : row.kind === 'FEE_PAID' && row.feePeriod
+    // "Paid the bill of the month" only once that month has a bill on the bills page (board S28: the months before
+    // this one); a fee of the running month is a platform fee paid, and the line under it says which.
+    : row.kind === 'FEE_PAID' && row.feePeriod && row.feePeriod < monthOf(new Date())
       ? t('money.ledger.paidBill', { month: monthLabel(row.feePeriod), period: row.feePeriod })
       : kind
   return (

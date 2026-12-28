@@ -385,6 +385,21 @@ describe('the transactions (board S24)', () => {
     await waitFor(() => expect(rows[1]).toHaveTextContent('配送费 ¥ 1,100 · 按条件计费 ¥ 100 · 从平台费账户付'))
   })
 
+  it('call a fee of a month whose bill is not out yet a platform fee, not the bill of that month', async () => {
+    // Board S28 lists the months before this one: this month's fee is paid, and has no bill on that page yet.
+    const now = new Date()
+    const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    server({ ledger: [
+      { rowKey: 'f2', kind: 'FEE_PAID', account: 'FEE', occurredAt: now.toISOString(), amount: '-5',
+        balance: '96000', entries: '1', feePeriod: thisMonth, invoiceId: 'i1' },
+    ] })
+    open('/money/transactions')
+    const [row] = await screen.findAllByTestId('ledger-row')
+    expect(row).toHaveTextContent('付平台费')
+    expect(row).not.toHaveTextContent('账单')
+    await waitFor(() => expect(row).toHaveTextContent('从平台费账户付'))
+  })
+
   it('say a bill paid by the automatic payment was paid automatically (boards S24, S25)', async () => {
     server({ autoPay: true, months: [{ ...MONTH, state: 'PAID_AUTO' }] })
     open('/money/accounts')
@@ -592,7 +607,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
   it('say there are none yet, and the bills tab opens the accounts page at them', async () => {
     server({ months: [] })
     open('/money/bills')
-    expect(await screen.findByTestId('money-bills-none')).toHaveTextContent('还没有账单')
+    expect(await screen.findByTestId('money-bills-none')).toHaveTextContent('还没有账单。本月的费用下月 2 日起出账单')
     expect(screen.getByTestId('money-accounts')).toBeInTheDocument()
     expect(screen.queryByTestId('bills')).toBeNull()
   })

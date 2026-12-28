@@ -82,9 +82,11 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
         </h2>
       </div>
       {months.isPending ? (
-        // One line, as "no bills yet" (2026-12-20: three grey lines gave way to one); months that come grow it.
-        <div className="px-5 py-4 text-sm" aria-hidden data-testid="money-bills-loading">
-          <span className="flex h-[1lh] items-center"><Skeleton className="h-3.5 w-1/3" /></span>
+        // As "no bills yet" (2026-12-20: three grey lines gave way to one): its words hold the block's size, also
+        // where they wrap on a narrow screen, under the grey bar; months that come grow it.
+        <div className="relative px-5 py-4 text-sm" aria-hidden data-testid="money-bills-loading">
+          <p className="invisible">{t('money.bills.none')}</p>
+          <span className="absolute inset-x-5 top-4 flex h-[1lh] items-center"><Skeleton className="h-3.5 w-1/3" /></span>
         </div>
       ) : months.isError ? (
         <Alert variant="destructive" className="m-4 w-auto" data-testid="money-bills-failed">
