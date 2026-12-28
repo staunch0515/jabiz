@@ -107,6 +107,8 @@ test.describe('the home boards at 390 px, in Chinese (screenshots for the pull r
       intro: '西双版纳的气候、古树茶与台地茶、遮阴树与生物多样性。', openForMs: 6 * HOUR + 30 * 60_000, timeLimitSec: 300,
       reward: 100, questions: 3, redeem: '试饮装。到柜台出示领取。\n每人一份。', cover: true, node })
     const me = await taker(request, 'Board')
+    // The boards are drawn with the newest first; the home's own default is the highest reward (Q127 H, ①s).
+    await run(request, me.token, 'QB_SETTINGS_SAVE', { feedSort: 'NEWEST' })
     await untilLive(request, me.token, dryer)
     await untilLive(request, me.token, leaf)
     // Started, not finished: the card's "答题中" tag after the name.

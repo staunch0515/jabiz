@@ -1,5 +1,6 @@
 import type { I18nText } from './legal'
-import { runProcess, runQuery, type Filter, type QueryPage, type Sort } from '@jabiz/client'
+import { runProcess, runQuery, type Filter, type QueryPage } from '@jabiz/client'
+import { FEED_SORTS, type FeedSort } from './feedSort'
 import { trustedPlayer } from './video'
 import { PLAY } from './ids'
 import { i18nTextOf } from './text'
@@ -171,17 +172,7 @@ export interface FeedCard {
   customKeys?: string[]
 }
 
-/** The sorts the feed offers (U-14), each a column of the template and a direction. */
-export const FEED_SORTS = {
-  newest: { field: 'startAt', asc: false },
-  oldest: { field: 'startAt', asc: true },
-  rewardHigh: { field: 'maxReward', asc: false },
-  rewardLow: { field: 'maxReward', asc: true },
-  popular: { field: 'passes', asc: false },
-  quiet: { field: 'passes', asc: true },
-} as const satisfies Record<string, Sort>
-
-export type FeedSort = keyof typeof FEED_SORTS
+export { DEFAULT_FEED_SORT, FEED_SORTS, feedSortOf, type FeedSort } from './feedSort'
 
 export interface FeedRequest {
   /** The client's now (the template's `at`). */
@@ -303,7 +294,7 @@ export async function readFeed(request: FeedRequest): Promise<QueryPage<FeedCard
       ...(request.sponsor ? { sponsor: request.sponsor } : {}) },
     filters: request.filters,
     sorts: request.endingFirst ? [{ field: 'endAt', asc: true }]
-      : request.sort ? [FEED_SORTS[request.sort]] : undefined,
+      : request.sort ? [...FEED_SORTS[request.sort]] : undefined,
     offset: request.offset,
     limit: request.limit,
     ...(request.count ? { count: true } : {}),

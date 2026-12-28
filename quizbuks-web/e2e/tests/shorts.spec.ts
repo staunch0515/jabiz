@@ -471,6 +471,8 @@ test.describe('the boards at 390 px, in Chinese (screenshots for the pull reques
     const leaf = await shortsPublication(request, sponsor, LEAF.name, 'https://www.youtube.com/watch?v=cccccccccc3', false,
       { title: `${base} leaf`, intro: LEAF.intro, language: 'zh', openForMs: 6 * HOUR + 30 * 60_000, reward: 100 })
     const me = await taker(request, 'Board')
+    // The boards are drawn with the newest first; the home's own default is the highest reward (Q127 H, ①s).
+    await run(request, me.token, 'QB_SETTINGS_SAVE', { feedSort: 'NEWEST' })
     await untilLive(request, me.token, answered)
     await untilLive(request, me.token, tea)
     await untilLive(request, me.token, leaf)

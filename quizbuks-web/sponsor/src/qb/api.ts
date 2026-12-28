@@ -1,3 +1,4 @@
+import { DEFAULT_FEED_SORT, feedSortOf, type FeedSort } from './feedSort'
 import { api, runProcess, runQuery, unwrap } from '@jabiz/client'
 import { cityKey, findCity } from './cities'
 import { DATASET, DICTIONARY, PROCESS, TEMPLATE } from './ids'
@@ -244,10 +245,12 @@ export interface UserSettings {
   /** F-S9: the topics liked (codes of the word list) and strict mode (only publications with one of them). */
   likedTopics?: string[]
   strictTopics?: boolean
+  /** Q127 H: the order chosen for the home feed (the default until chosen), remembered on the account. */
+  feedSort?: FeedSort
 }
 
 export const DEFAULT_SETTINGS: UserSettings = { soundOn: true, publicHandle: null,
-  publicPage: false, likedTopics: [], strictTopics: false }
+  publicPage: false, likedTopics: [], strictTopics: false, feedSort: DEFAULT_FEED_SORT }
 
 function topicsOf(value: unknown): string[] {
   const listed = Array.isArray(value) ? value.map(String) : typeof value === 'string' ? value.split(',') : []
@@ -258,7 +261,8 @@ export async function readMySettings(): Promise<UserSettings> {
   const row = await ownRow(DATASET.mySettings)
   return { soundOn: row?.soundOff !== true,
     publicHandle: typeof row?.publicHandle === 'string' ? row.publicHandle : null, publicPage: row?.publicPage === true,
-    likedTopics: topicsOf(row?.likedTopics), strictTopics: row?.strictTopics === true }
+    likedTopics: topicsOf(row?.likedTopics), strictTopics: row?.strictTopics === true,
+    feedSort: feedSortOf(row?.feedSort) }
 }
 
 /** Saves the settings given; one left out stays as it is. */
@@ -270,11 +274,12 @@ export async function saveMySettings(input: Partial<UserSettings>): Promise<User
     publicPage: input.publicPage ?? null,
     // F-S9: sent only when changed, so that the other settings' saves stay as they were.
     ...(input.likedTopics !== undefined ? { likedTopics: input.likedTopics } : {}),
-    ...(input.strictTopics !== undefined ? { strictTopics: input.strictTopics } : {}) })
+    ...(input.strictTopics !== undefined ? { strictTopics: input.strictTopics } : {}),
+    ...(input.feedSort !== undefined ? { feedSort: input.feedSort } : {}) })
   return { soundOn: output.soundOn !== false,
     publicHandle: typeof output.publicHandle === 'string' ? output.publicHandle : null,
     publicPage: output.publicPage === true, likedTopics: topicsOf(output.likedTopics),
-    strictTopics: output.strictTopics === true }
+    strictTopics: output.strictTopics === true, feedSort: feedSortOf(output.feedSort) }
 }
 
 

@@ -6,11 +6,6 @@ import {
   Input,
   Label,
   notify,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -34,8 +29,8 @@ import { useTranslation } from 'react-i18next'
 import { ACCOUNT_BLOCKS_PATH } from './accountPaths'
 import { APP } from '../messages'
 import { FeedCardView, REWARD_METHOD_ICONS } from '../qb/view/FeedCard'
-import { readCountries, shownLanguages } from '../qb/api'
-import { cardProgress, FEED_SORTS, readFeed, readOpenCashRewards, readOpenRedemptions, type BlockKind, type FeedCard, type FeedSort, type RewardMethod }
+import { DEFAULT_SETTINGS, readCountries, saveMySettings, shownLanguages, type UserSettings } from '../qb/api'
+import { cardProgress, DEFAULT_FEED_SORT, FEED_SORTS, readFeed, readOpenCashRewards, readOpenRedemptions, type BlockKind, type FeedCard, type FeedSort, type RewardMethod }
   from '../qb/play'
 import { canGoBack, Link, navigate, useLocation } from '../qb/router'
 import { prefersStillVideo, trackable } from '../qb/video'
@@ -43,7 +38,8 @@ import { videoFailed } from '../qb/videoFailures'
 import { QBVIEW } from '../qb/view/messages'
 import { openWithSound, VideoSlot } from '../video/stage'
 import { useShapesReady } from '../qb/videoShape'
-import { useSoundSetting } from '../qb/SoundSettings'
+import { SETTINGS_QUERY, useSoundSetting } from '../qb/SoundSettings'
+import { problemText } from '../qb/problems'
 import { HomeInstallOffer } from '../install'
 import { SharePostButton } from '../share/SharePostButton'
 import { useMainlandChina } from '../qb/region'
@@ -150,7 +146,10 @@ function MethodChoices({ value, onChange }: { value: MethodChoice; onChange: (ch
 
 /** The advanced filters (U-13); empty texts are no filter. */
 export interface FeedFilters {
-  /** The order (Q34: in the advanced filters, so that the search stays on one line). */
+  /**
+   * The order (Q34: in the advanced filters, so that the search stays on one line). Q127 H (①s): the scholar's own
+   * choice, remembered on their account (`FeedControlsProvider`); the highest reward first until they choose.
+   */
   sort: FeedSort
   /** Also the publications the taker answered (Q34: left out by default). */
   includeAnswered: boolean
@@ -161,12 +160,15 @@ export interface FeedFilters {
   minCompletions: string
 }
 
-export const NO_FILTERS: FeedFilters = { sort: 'newest', includeAnswered: false, sponsor: '', sponsorCountry: null, rewardMin: '', rewardMax: '',
+export const NO_FILTERS: FeedFilters = { sort: DEFAULT_FEED_SORT, includeAnswered: false, sponsor: '', sponsorCountry: null, rewardMin: '', rewardMax: '',
   minCompletions: '' }
 
-/** How many of the advanced filters differ from none (the button's count): the order and the answered count too. */
+/**
+ * How many of the advanced filters differ from none (the button's dot): the answered switch too. The order is not one
+ * (board ①s2: sorted by the newest, the button has no dot): it leaves nothing out, and it is the account's setting.
+ */
 export function activeFilterCount(filters: FeedFilters): number {
-  return feedFilters(filters).length + (filters.sort !== NO_FILTERS.sort ? 1 : 0) + (filters.includeAnswered ? 1 : 0)
+  return feedFilters(filters).length + (filters.includeAnswered ? 1 : 0)
 }
 
 /** A pattern of the template's LIKE that finds the text as written: % _ and \ match themselves. */
@@ -187,8 +189,23 @@ const FeedControlsContext = createContext<FeedControls | null>(null)
 
 export function FeedControlsProvider({ children }: { children: ReactNode }) {
   const [method, setMethod] = useState<MethodChoice>(storedMethod)
-  const [filters, setFilters] = useState<FeedFilters>(NO_FILTERS)
+  const [chosen, setChosen] = useState<FeedFilters>(NO_FILTERS)
   const [open, setOpen] = useState(false)
+  // Q127 H (①s): the order is the account's (the settings the home waits for before its first read, so the feed is
+  // never drawn in one order and then another); a new choice shows at once and is saved to the account. A save that
+  // fails says so and the choice stays for this visit.
+  const queryClient = useQueryClient()
+  const sort = useSoundSetting().data?.feedSort ?? DEFAULT_FEED_SORT
+  const filters = useMemo<FeedFilters>(() => ({ ...chosen, sort }), [chosen, sort])
+  const setFilters = useCallback<FeedControls['setFilters']>((next) => {
+    const now = { ...chosen, sort }
+    const to = typeof next === 'function' ? next(now) : next
+    setChosen(to)
+    if (to.sort === sort) return
+    queryClient.setQueryData<UserSettings>(SETTINGS_QUERY,
+      (before) => ({ ...(before ?? DEFAULT_SETTINGS), feedSort: to.sort }))
+    saveMySettings({ feedSort: to.sort }).catch((error: unknown) => notify.error(problemText(error)))
+  }, [chosen, sort, queryClient])
   const value = useMemo<FeedControls>(() => ({
     method,
     chooseMethod: (choice) => {
@@ -196,7 +213,7 @@ export function FeedControlsProvider({ children }: { children: ReactNode }) {
       storeMethod(choice)
     },
     filters, setFilters, open, setOpen,
-  }), [method, filters, open])
+  }), [method, filters, setFilters, open])
   return <FeedControlsContext.Provider value={value}>{children}</FeedControlsContext.Provider>
 }
 
@@ -399,18 +416,31 @@ function FiltersForm({ value, onApply }: { value: FeedFilters; onApply: (filters
         <SheetDescription>{t('feed.filtersHint')}</SheetDescription>
       </SheetHeader>
       <div className="flex flex-col gap-4 px-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-sort`}>{t('feed.sort')}</Label>
-          <Select value={draft.sort} onValueChange={(sort) => set({ sort: sort as FeedSort })}>
-            <SelectTrigger id={`${id}-sort`} className="w-full" data-testid="feed-sort">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(FEED_SORTS) as FeedSort[]).map((key) => (
-                <SelectItem key={key} value={key}>{t(`feed.sorts.${key}`)}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        {/* ①s: the order, one of four rows across the sheet (a thin line between, the chosen one tinted and bold). */}
+        <div className="-mx-4 flex flex-col">
+          <div id={`${id}-sort`} className="text-muted-foreground px-4 pt-1 pb-2 text-[13px] font-bold">{t('feed.sort')}</div>
+          <div role="radiogroup" aria-labelledby={`${id}-sort`} className="border-border flex flex-col border-t"
+            data-testid="feed-sort">
+            {(Object.keys(FEED_SORTS) as FeedSort[]).map((key) => {
+              const on = draft.sort === key
+              return (
+                <button key={key} type="button" role="radio" aria-checked={on} data-testid={`feed-sort-${key}`}
+                  className={cn('border-border flex h-[52px] w-full items-center gap-3 border-b px-4 text-left text-[16px] whitespace-nowrap',
+                    on ? 'bg-primary/8 font-bold' : 'font-normal')}
+                  onClick={() => set({ sort: key })}>
+                  <span aria-hidden className={cn('flex size-[22px] shrink-0 items-center justify-center rounded-full border-2',
+                    on ? 'border-primary' : 'border-muted-foreground/60')}>
+                    {on && <span className="bg-primary size-2.5 rounded-full" />}
+                  </span>
+                  {/* Both weights take the bold one's width: choosing a row moves nothing. */}
+                  <span className="grid">
+                    <span aria-hidden className="invisible col-start-1 row-start-1 font-bold">{t(`feed.sorts.${key}`)}</span>
+                    <span className="col-start-1 row-start-1">{t(`feed.sorts.${key}`)}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor={`${id}-answered`} className="flex flex-col items-start gap-0.5">
@@ -452,7 +482,7 @@ function FiltersForm({ value, onApply }: { value: FeedFilters; onApply: (filters
       </div>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" data-testid="feed-filters-clear"
-          onClick={() => setDraft(NO_FILTERS)}>{t('feed.clear')}</Button>
+          onClick={() => setDraft((current) => ({ ...NO_FILTERS, sort: current.sort }))}>{t('feed.clear')}</Button>
         <Button type="submit" data-testid="feed-filters-apply">{t('feed.apply')}</Button>
       </SheetFooter>
     </form>

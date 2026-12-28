@@ -38,6 +38,8 @@ public final class QbSettings {
         eb.field("likedTopics", f -> f.physicalColumn("liked_topics")
             .asText(com.jabiz.quizbuks.topic.TopicRules.LIKED_LENGTH));
         eb.field("strictTopics", f -> f.physicalColumn("strict_topics").required(true).asBool());
+        // Q127 H: the order chosen for the home feed (FeedSorts); empty until chosen.
+        eb.field("feedSort", f -> f.physicalColumn("feed_sort").asText(FeedSorts.LENGTH));
 
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.listView("default", lv -> lv.columns("userId", "soundOff").filters("userId", "soundOff")

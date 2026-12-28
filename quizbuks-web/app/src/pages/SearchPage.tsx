@@ -123,7 +123,8 @@ function useSearchFilters(): { method: MethodChoice; filters: FeedFilters; activ
     filters,
     active: activeFilterCount(filters) + (method === 'ALL' ? 0 : 1),
     clear: () => {
-      setFilters(NO_FILTERS)
+      // The filters, not the order: that one is the account's setting (Q127 H).
+      setFilters((current) => ({ ...NO_FILTERS, sort: current.sort }))
       chooseMethod('ALL')
     },
   }
