@@ -252,12 +252,17 @@ describe('PublicationsPage', () => {
 
   it('names the kind, shows an exposure video its viewers, and narrows by kind (Q127 F)', async () => {
     server.templates.set(TEMPLATE.publications, [publicationRow({ kind: 'VIDEO', quizId: null, quizTitle: null,
-      versionLabel: null, viewsPlanned: 1200, views: 300, videoDurationSec: 95 })])
+      versionLabel: null, viewsPlanned: 1200, views: 300, videoDurationSec: 95, openEnded: true,
+      startAt: '2026-12-01T00:00:00Z', endAt: '2027-12-02T00:00:00Z', sponsorCompany: 'Vio Tea' })])
     renderAt('/qb/publications?kind=VIDEO', '/qb/publications', <PublicationsPage />)
     const row = await screen.findByTestId('publication-row')
     expect(within(row).getByTestId('publication-kind')).toHaveTextContent('Exposure video')
     expect(within(row).getByTestId('publication-video')).toHaveTextContent('1:35 · 1,200 planned viewers')
     expect(within(row).getByTestId('publication-viewers')).toHaveTextContent('300 / 1,200 watched')
+    // It gave no end date: the end the server keeps for it (a year out) is not shown.
+    expect(within(row).getByTestId('publication-period')).toHaveTextContent(/ – no end date$/)
+    expect(within(row).getByTestId('publication-period')).not.toHaveTextContent('2027')
+    expect(within(row).getByTestId('publication-sponsor')).toHaveTextContent(/^Vio Tea$/)
     expect(lastCall(TEMPLATE.publications)).toMatchObject({ filters: [{ field: 'kind', op: 'eq', value: 'VIDEO' }] })
   })
 

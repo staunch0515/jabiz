@@ -66,6 +66,8 @@ test('exposure videos are reviewed by the operator, several at once, and looked 
       await page.goto('/operator/qb/reviews')
       const rows = page.locator('[data-testid="queue-publication"]').filter({ hasText: tag })
       await expect(rows).toHaveCount(3)
+      // The Sponsor by its company's name, as Takers read it; not its contact person's (Sora).
+      await expect(rows.first().getByTestId('queue-publication-sponsor')).toHaveText(`${tag}茶舍`)
       for (const row of await rows.all()) {
         await expect(row).toHaveAttribute('data-kind', 'VIDEO')
         await expect(row.getByTestId('queue-publication-kind')).toHaveText('曝光视频')
@@ -80,6 +82,12 @@ test('exposure videos are reviewed by the operator, several at once, and looked 
       await expectAccessible(page, 'review queue with exposure videos')
 
       // ---- One video on its review page, approved there ----
+      // Nothing the operator's member may not read is asked for while the page opens.
+      const refused: string[] = []
+      const noteRefused = (response: { status: () => number; url: () => string }) => {
+        if (response.status() === 403) refused.push(response.url())
+      }
+      page.on('response', noteRefused)
       await rows.filter({ hasText: names[0] }).getByTestId('queue-publication-link').click()
       const review = page.getByTestId('publication-review')
       await expect(review).toHaveAttribute('data-status', 'PENDING_REVIEW')
@@ -88,6 +96,10 @@ test('exposure videos are reviewed by the operator, several at once, and looked 
       await expect(section.getByTestId('video-review-link')).toHaveAttribute('href', VIDEO)
       await expect(section.getByTestId('video-review-length')).toHaveText('0:48')
       await expect(section.getByTestId('video-review-direction')).toHaveText('竖屏')
+      await expect(page.getByTestId('publication-sponsor')).toHaveText(`${tag}茶舍`)
+      await page.waitForLoadState('networkidle')
+      page.off('response', noteRefused)
+      expect(refused).toEqual([])
       await expect(section.getByTestId('video-review-end')).toHaveText('没填结束日期：预定的人数看满时结束')
       await expect(section.getByTestId('video-review-planned')).toHaveText(String(PLANNED))
       await expect(section.getByTestId('video-review-unit')).toContainText(String(UNIT))

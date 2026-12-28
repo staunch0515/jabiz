@@ -36,6 +36,8 @@ export function useWhenLabel() {
       case 'endsToday': return t('rows.when.endsToday', { time: shortTime(when.time, lang) })
       case 'endsInDays': return t('rows.when.endsInDays', { count: when.count })
       case 'open': return t('rows.when.open')
+      // Q127: the words of the video's own page (V4), one source.
+      case 'whenFull': return t('videoPub.detail.openEnded')
       case 'startsOn': return t('rows.when.startsOn', { date: shortDate(when.date, lang, true) })
       default: return t(`rows.when.${when.key}`, { date: shortDate(when.date, lang) })
     }

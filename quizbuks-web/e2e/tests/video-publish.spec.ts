@@ -310,6 +310,9 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
       await expect(page.getByTestId('video-planned-value')).toHaveText('30')
       await expect(page.getByTestId('video-left-value')).toHaveText('28')
       await expect(page.getByTestId('video-line-fees')).toContainText('660')
+      // True after a top-up too: what is set aside so far, not 「提交时冻结」 (part of it was set aside just now).
+      await expect(page.getByTestId('video-line-fees')).toContainText('已冻结')
+      await expect(page.getByTestId('video-line-fees')).not.toContainText('提交时')
       const [raised] = (await query(request, sora.token, 'qb.sponsor.publication-prepayments', { publicationId }))
         .filter((row) => row.purpose === 'EXPOSURE')
       expect(raised).toEqual(expect.objectContaining({ status: 'OPEN', amount: 660 }))
@@ -336,6 +339,8 @@ test('an exposure video: drafted, reviewed, watched, more booked, ended, the res
       const row = page.locator(`[data-testid=publication-row][data-publication="${publicationId}"]`)
       await expect(row).toHaveAttribute('data-kind', 'VIDEO')
       await expect(row.getByTestId('publication-answered')).toContainText('2')
+      // It gave no end date: the row says what its page says, not the end the server keeps (a year out).
+      await expect(row.getByTestId('publication-when')).toHaveText('人数看满时结束')
       await settled(page)
       await boardShot(page, 'V3 发布列表 (zh)', 'V3-zh-1440.png')
       problems.push(...await fitProblems(page, 'V3 zh'))

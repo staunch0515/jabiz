@@ -35,4 +35,17 @@ describe('the time a publication\'s row says (Q119a)', () => {
     expect(whenOf(row('DRAFT', { editedAt: at(2026, 11, 30) }), NOW)).toMatchObject({ key: 'changedOn' })
     expect(whenOf(row('DRAFT'), NOW)).toEqual({ key: 'open', soon: false })
   })
+
+  it('a video that gave no end date never says the end the server keeps for it (Q127)', () => {
+    const yearOut = { startAt: at(2026, 12, 1), endAt: at(2027, 12, 2) }
+    expect(whenOf({ ...row('LIVE', yearOut), openEnded: true }, NOW)).toEqual({ key: 'whenFull', soon: false })
+    expect(whenOf({ ...row('PAUSED', yearOut), openEnded: true }, NOW)).toEqual({ key: 'whenFull', soon: false })
+    // Ended: the day it did end, not the end it would have had.
+    expect(whenOf({ ...row('ENDED', yearOut), openEnded: true, endedAt: iso(at(2026, 12, 2, 9, 0)) }, NOW))
+      .toEqual({ key: 'endedOn', date: at(2026, 12, 2, 9, 0), soon: false })
+    expect(whenOf({ ...row('ENDED', yearOut), openEnded: true }, NOW)).toEqual({ key: 'open', soon: false })
+    // A quiz ended before its planned end says the day it ended too.
+    expect(whenOf({ ...row('ENDED', { endAt: at(2027, 1, 9) }), endedAt: iso(at(2026, 12, 1)) }, NOW))
+      .toEqual({ key: 'endedOn', date: at(2026, 12, 1), soon: false })
+  })
 })

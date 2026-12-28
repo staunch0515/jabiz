@@ -1,7 +1,7 @@
 /*---
 id: qb.admin.publications
 description: Every sponsor's publications with their quiz, state, review and counts, for review and support
-entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbSponsorOperator, QbOperator, QbQuiz, QbVideoView]
+entities: [QbPublication, QbQuizVersion, QbPublicationCounter, QbPublicationStartCounter, QbSponsorOperator, QbOperator, QbQuiz, QbVideoView, QbSponsor]
 datasets:
   QbPublication: urn:jabiz:dataset:default:QbPublication
   QbQuizVersion: urn:jabiz:dataset:default:QbQuizVersion
@@ -11,6 +11,7 @@ datasets:
   QbOperator: urn:jabiz:dataset:default:QbOperator
   QbQuiz: urn:jabiz:dataset:default:QbQuiz
   QbVideoView: urn:jabiz:dataset:default:QbVideoView
+  QbSponsor: urn:jabiz:dataset:default:QbSponsor
 params:
   q: { kind: { type: text, maxLength: 100 }, description: Only publications whose name contains this text }
   inReview: { kind: { type: bool }, description: "Only those waiting for a review, of the publication or of a switch of its version (Q51)" }
@@ -58,7 +59,12 @@ results:
   videoDurationSec: { from: QbPublication.videoDurationSec }
   videoVertical:    { from: QbPublication.videoVertical }
   lead:             { from: QbPublication.lead }
-personal: none
+  # A video that gave no end date (its stored end is the longest run, which no page shows as a date).
+  openEnded:        { kind: { type: bool } }
+  # The Sponsor as Takers and the Sponsor itself read it: the company's name (in the reader's language, else as
+  # written), never the contact person's.
+  sponsorCompany:   { from: QbSponsor.company }
+personal: [sponsorCompany]
 list:
   filters: [publicationId, publisherKind, publisherId, quizId, status, startAt, submittedAt, operatorId, kind]
   sorts:   [editedAt, submittedAt, pendingSince, waitingSince, startAt, name, status]
@@ -117,8 +123,16 @@ SELECT
     p.{{QbPublication.video}}               AS video,
     p.{{QbPublication.videoDurationSec}}    AS videoDurationSec,
     p.{{QbPublication.videoVertical}}       AS videoVertical,
-    p.{{QbPublication.lead}}                AS lead
+    p.{{QbPublication.lead}}                AS lead,
+    (p.{{QbPublication.form}} = 'VIDEO'
+     AND (p.{{QbPublication.endAt}} IS NULL
+          OR p.{{QbPublication.endAt}} = p.{{QbPublication.startAt}} + interval '366 days')) AS openEnded,
+    CASE WHEN sp.{{QbSponsor.companyUntranslated}} IS TRUE THEN sp.{{QbSponsor.company}}
+         ELSE qb_text(CAST(sp.{{QbSponsor.companyTranslations}} AS jsonb), 'company', CAST(:__language AS text),
+             sp.{{QbSponsor.company}}) END AS sponsorCompany
 FROM {{QbPublication}} p
+LEFT JOIN {{QbSponsor}} sp ON sp.{{QbSponsor.userId}} = p.{{QbPublication.publisherId}}
+    AND p.{{QbPublication.publisherKind}} = 'SPONSOR'
 LEFT JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = p.{{QbPublication.versionId}}
 LEFT JOIN {{QbPublicationCounter}} c ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}
 LEFT JOIN {{QbPublicationStartCounter}} s

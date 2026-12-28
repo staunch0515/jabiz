@@ -30,7 +30,6 @@ import {
   readPublication,
   readPublicationFunds,
   readPublicationRow,
-  readSponsor,
   readTakedowns,
   readTiers,
   readVersion,
@@ -689,11 +688,6 @@ export default function PublicationReviewPage() {
   const reasonOf = useAdminReason()
   // Q73b: the languages ticked as read, for the request they were read for.
   const [seenLanguages, setSeenLanguages] = useState<string[]>([])
-  const sponsor = useQuery({
-    queryKey: ['qb-ext', 'sponsor', sponsorId],
-    queryFn: () => readSponsor(sponsorId!),
-    enabled: !!sponsorId,
-  })
 
   // Opened from the publication list or a quiz (Q17), it goes back there; else to the review queue.
   const backTo = (useLocation().state as { backTo?: BackTo } | null)?.backTo
@@ -716,7 +710,9 @@ export default function PublicationReviewPage() {
   const quiz = shownVersion ? t('publication.quizValue', { title: shownVersion.title, label: shownVersion.label })
     : row.data?.quizTitle ? t('publication.quizValue', { title: row.data.quizTitle, label: p.versionLabel ?? '' })
       : p.versionLabel
-  const company = sponsor.data?.company ?? sponsor.data?.contactName
+  // The Sponsor by its company's name, as Takers and the Sponsor read it, from the publication's own row: the page
+  // reads no Sponsor's record (an operator's member may not; the read was refused while the page showed).
+  const company = row.data?.sponsorCompany
   // Everything the approval is bound to, settled and read for the request the publication waits for. Q127: of an
   // exposure video, the publication itself (its video, title, lead and Takers planned) with its fee as shown.
   const everythingShown = p.video

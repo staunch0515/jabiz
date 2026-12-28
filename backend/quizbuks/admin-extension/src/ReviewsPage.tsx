@@ -206,7 +206,8 @@ function PublicationQueue({ filters, across }: Across) {
       },
     },
     { id: 'sponsor', header: t('reviews.sponsor'),
-      cell: ({ row }) => <PublisherLink kind={row.original.publisherKind} id={row.original.publisherId} /> },
+      cell: ({ row }) => <PublisherLink kind={row.original.publisherKind} id={row.original.publisherId}
+        label={row.original.sponsorCompany} testId="queue-publication-sponsor" /> },
     ...(across ? [operatorColumn<PublicationRow>(t('pickers.operatorColumn'))] : []),
     { id: 'submittedAt', header: t('reviews.submittedAt'), cell: ({ row }) => when(row.original.waitingSince) },
     {

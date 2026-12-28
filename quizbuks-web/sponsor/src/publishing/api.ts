@@ -289,6 +289,10 @@ export interface PublicationRow {
   videoDurationSec?: number | null
   videoVertical?: boolean | null
   submittedAt?: string | null
+  /** Q127: a video that gave no end date (its `endAt` is then the longest run, never shown as a date). */
+  openEnded?: boolean
+  /** When it did end. */
+  endedAt?: string | null
 }
 
 /** `PublicationProcesses.TierInput`: an existing tier by `tierId`, a new one without. */
@@ -742,6 +746,8 @@ export async function searchPublications({ q, status, statuses, exposureLow, sor
       videoDurationSec: numOrNull(row.videoDurationSec),
       videoVertical: row.videoVertical == null ? null : bool(row.videoVertical),
       submittedAt: str(row.submittedAt),
+      openEnded: row.openEnded === true,
+      endedAt: str(row.endedAt),
     })),
   }
 }

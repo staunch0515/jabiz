@@ -16,4 +16,5 @@
   下载只经 `GET /api/generated-files/{id}`（有 `file.generated.read` 时给出）；科目映射页只读，修改链到平台的受控变更（提出、发布）。
   **AI 页**（Q8a，`/qb/ai`，`ai-api.ts`、`ai-messages.ts`）：AI 参数的现行值、按商家与月份的用量与估算、最近的请求（不含候选）；开关只经受控变更提出（另一位管理员发布）。
   **曝光视频**（Q127 F，`video-publication-messages.ts`，合同 `docs/quizbuks/plans/impl/Q127.md` §5.3）：视频发布不另建页面，审核队列、审核页（`VideoSettings`）、全部发布与曝光计数页各按 `kind` 加第三种；视频只以新标签页的链接给出（本页不嵌别的网站）；队列里勾选后一次通过只对视频发布、只逐条运行 `APPROVAL_DECIDE`（`api.ts` 的 `approveRequest`），按钮一行始终在；金额（`qb.admin.video-publication-fee`）只在 `qb.admin.finance.read` 时请求。
+  **发起方的名字**（Q127 走查，2026-12-28）：审核队列、审核页与全部发布把发起方写成公司名（`qb.admin.publications` 的 `sponsorCompany`，同学者看到的），不写联系人的名字，也不为它读 `QbSponsor` 的数据视图（运营商的成员读不了）；联系人只在专门讲联系人的地方出现。没填结束日期的视频（`openEnded`）不显示服务器存的结束时间。
   检查：平台前端目录下 `JABIZ_ADMIN_EXTENSION=../backend/quizbuks/admin-extension pnpm ext:check`（CI `web`）。

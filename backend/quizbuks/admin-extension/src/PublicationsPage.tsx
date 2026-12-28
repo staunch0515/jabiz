@@ -117,7 +117,8 @@ export default function PublicationsPage() {
       id: 'sponsor',
       header: t('publications.sponsor'),
       cell: ({ row }) => (
-        <PublisherLink kind={row.original.publisherKind} id={row.original.publisherId} />
+        <PublisherLink kind={row.original.publisherKind} id={row.original.publisherId}
+          label={row.original.sponsorCompany} testId="publication-sponsor" />
       ),
     },
     {
@@ -142,9 +143,15 @@ export default function PublicationsPage() {
     {
       id: 'period',
       header: t('publications.period'),
-      cell: ({ row }) => (row.original.startAt || row.original.endAt
-        ? t('publications.periodValue', { start: when(row.original.startAt), end: when(row.original.endAt) })
-        : ''),
+      // Q127: a video that gave no end date says so; the end the server keeps for it is no date of its own.
+      cell: ({ row }) => (
+        <span data-testid="publication-period">
+          {row.original.startAt || row.original.endAt
+            ? t('publications.periodValue', { start: when(row.original.startAt),
+              end: row.original.openEnded ? t('videoPublication.noEnd') : when(row.original.endAt) })
+            : ''}
+        </span>
+      ),
     },
     // Q127: an exposure video is watched, not answered: the Takers who watched of those planned, and nothing to
     // complete, pass or win.
