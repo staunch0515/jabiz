@@ -38,6 +38,16 @@ public final class GiftDiscountRules {
         return parameter != null && OPERATOR.equals(parameter.trim()) ? OPERATOR : PLATFORM;
     }
 
+    /**
+     * The treatment a lot is granted with (the owner, 2026-12-28): a sponsor of the platform's own operator (the
+     * default one, the platform itself), or of no operator, is given the platform's own gift whatever its source, a
+     * discount; a sponsor of another operator is given what the source's parameter says, so that a gift the operator
+     * gives is recovered from its share and costs the platform nothing (the decision of 2026-11-13, for them only).
+     */
+    public static String treatmentAtGrant(String parameter, boolean ownOperator) {
+        return ownOperator ? PLATFORM : treatmentAtGrant(parameter);
+    }
+
     /** The tax the discount has taken out of a fee once granted credit has paid {@code gift} of its {@code total}. */
     public static BigDecimal taxOut(BigDecimal total, BigDecimal tax, BigDecimal gift) {
         Objects.requireNonNull(total, "total");

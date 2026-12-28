@@ -352,4 +352,20 @@ class OperatorShareRulesTest {
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(old.toText()).startsWith("v1:");
     }
+
+    @Test
+    void whoBearsGrantedCreditIsAsItsFirstPartThenThePlatformsOwnOperatorThenTheLotsRecordThenTheParameter() {
+        // F-M16 (the owner, 2026-12-28). A later part of the same lot on the same fee: as the first was.
+        assertThat(OperatorShareRules.noShare(false, true, "PLATFORM", "PLATFORM")).isFalse();
+        assertThat(OperatorShareRules.noShare(true, false, "OPERATOR", "OPERATOR")).isTrue();
+        // The platform's own operator bears none, whatever the lot or the parameter says.
+        assertThat(OperatorShareRules.noShare(null, true, "OPERATOR", "OPERATOR")).isTrue();
+        assertThat(OperatorShareRules.noShare(null, true, null, "OPERATOR")).isTrue();
+        // Another operator: as the lot was recorded when granted, whatever the parameter says now.
+        assertThat(OperatorShareRules.noShare(null, false, "OPERATOR", "PLATFORM")).isFalse();
+        assertThat(OperatorShareRules.noShare(null, false, "PLATFORM", "OPERATOR")).isTrue();
+        // A lot granted before the record: the parameter.
+        assertThat(OperatorShareRules.noShare(null, false, null, "OPERATOR")).isFalse();
+        assertThat(OperatorShareRules.noShare(null, false, null, "PLATFORM")).isTrue();
+    }
 }

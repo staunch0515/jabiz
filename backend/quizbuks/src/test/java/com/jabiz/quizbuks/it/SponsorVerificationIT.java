@@ -210,7 +210,7 @@ class SponsorVerificationIT extends TreeItSupport {
         String finance = tokenOf(userWithRole(unique("fm3-finance"), com.jabiz.quizbuks.setup.QbRoles.ADMIN_FINANCE),
             com.jabiz.quizbuks.setup.QbRoles.ADMIN_FINANCE);
         return items("qb.admin.monthly", finance, Map.of("params", Map.of("from", from.toString(), "to",
-            clock.instant().plus(Duration.ofDays(1)).toString()))).stream()
+            clock.instant().plus(Duration.ofDays(1)).toString()), "limit", 100)).stream()
             .filter(row -> "FEE_CREDIT_GRANTED".equals(row.get("category")))
             .map(row -> new BigDecimal(String.valueOf(row.get("feeCreditPromotion"))))
             .reduce(BigDecimal.ZERO, BigDecimal::add);

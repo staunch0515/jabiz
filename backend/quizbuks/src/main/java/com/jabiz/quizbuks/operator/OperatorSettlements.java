@@ -948,7 +948,7 @@ public final class OperatorSettlements {
 
     /** One contribution of the credit used to a fee, before the cumulative rounding. */
     private record Contribution(String chargeId, String paymentId, Instant paidAt, BigDecimal gross,
-        String grantSource, String grantId, Boolean priorNoShare) {}
+        String grantSource, String grantId, Boolean priorNoShare, String grantTreatment) {}
 
     @SuppressWarnings("unchecked")
     private static GiftResult gifts(ProcessContext ctx, OperatorShareRules.Terms terms,
@@ -995,6 +995,9 @@ public final class OperatorSettlements {
             byCharge.computeIfAbsent(c.chargeId(), k -> new ArrayList<>()).add(c);
         }
         Map<String, Boolean> treatedAs = new LinkedHashMap<>();
+        // The platform's own operator (the default one) is the platform itself: nothing is recovered from it.
+        EntityInstance operatorRow = first(ctx, OPERATOR);
+        boolean ownOperator = operatorRow != null && Boolean.TRUE.equals(operatorRow.get("defaultForNew"));
         List<Map<String, Object>> lines = new ArrayList<>();
         BigDecimal giftPaid = BigDecimal.ZERO;
         Map<BigDecimal, BigDecimal> sameBatchNoShareInBase = new java.util.TreeMap<>();
@@ -1022,12 +1025,13 @@ public final class OperatorSettlements {
             list.sort(Comparator.comparing(Contribution::paidAt).thenComparing(Contribution::paymentId));
             for (Contribution c : list) {
                 // A grant's credit on a fee is treated as the first of it was (a refund reverses exactly), whatever
-                // the settings are now; the first of it takes the settings of today.
+                // the settings are now. F-M16 (the owner, 2026-12-28): the first of it is treated as its lot was
+                // recorded when granted, and the platform's own operator bears none; only a lot granted before the
+                // record (no treatment) takes the settings of today.
                 String key = chargeId + "|" + c.grantId();
                 if (!treatedAs.containsKey(key)) {
-                    treatedAs.put(key, c.priorNoShare() != null ? c.priorNoShare()
-                        : !OperatorShareRules.OPERATOR.equals(chargeTerms.getOrDefault(chargeId, terms)
-                            .treatmentOf(c.grantSource())));
+                    treatedAs.put(key, OperatorShareRules.noShare(c.priorNoShare(), ownOperator, c.grantTreatment(),
+                        chargeTerms.getOrDefault(chargeId, terms).treatmentOf(c.grantSource())));
                 }
                 boolean noShare = treatedAs.get(key);
                 boolean operatorBears = !noShare;
@@ -1077,7 +1081,8 @@ public final class OperatorSettlements {
             time(row.get("paidAt")), gross, row.get("grantSource") == null ? null
                 : String.valueOf(row.get("grantSource")), row.get("grantId") == null ? null
                 : String.valueOf(row.get("grantId")), row.get("priorNoShare") == null ? null
-                : Boolean.valueOf(String.valueOf(row.get("priorNoShare"))));
+                : Boolean.valueOf(String.valueOf(row.get("priorNoShare"))),
+            row.get("grantTreatment") == null ? null : String.valueOf(row.get("grantTreatment")));
     }
 
     /** A part of a payment on a fee: one line. */

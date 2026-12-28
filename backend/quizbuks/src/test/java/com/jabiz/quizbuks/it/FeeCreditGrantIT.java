@@ -336,7 +336,7 @@ class FeeCreditGrantIT extends PlayItSupport {
         // The monthly report: granted and voided as kinds of their own.
         Instant from = expiresAt.minus(Duration.ofDays(400));
         List<Map<String, Object>> report = items("qb.admin.monthly", finance(), Map.of("params", Map.of("from",
-            from.toString(), "to", clock.instant().plus(Duration.ofDays(1)).toString())));
+            from.toString(), "to", clock.instant().plus(Duration.ofDays(1)).toString()), "limit", 100));
         assertThat(report).filteredOn(row -> "FEE_CREDIT_GRANTED".equals(row.get("category"))).singleElement()
             .satisfies(row -> assertThat(new BigDecimal(String.valueOf(row.get("feeCreditPromotion"))))
                 .isPositive());

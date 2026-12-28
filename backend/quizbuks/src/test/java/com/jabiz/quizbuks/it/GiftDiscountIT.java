@@ -371,6 +371,27 @@ class GiftDiscountIT extends PrepaymentItSupport {
         assertThat(giftTax(sponsor)).isEqualByComparingTo("0");
         assertThat(allDifferences(sponsor)).isEmpty();
 
+        // The platform's own operator is the platform itself (the owner, 2026-12-28): the same onboarding credit,
+        // under the same parameter, is the platform's own gift to its Sponsor: a discount, no revenue, no tax.
+        String own = newSponsor(unique("s-fm16-own"));
+        assertThat(query("SELECT operator_id FROM qb_sponsor_operator WHERE user_id = ?", own).getFirst())
+            .containsEntry("operator_id", platformOperator());
+        String ownLead = verifiedUser(unique("fm16-own-lead"));
+        run(OperatorProcesses.MEMBER_ADD, operatorsAdmin(), body("operatorId", platformOperator(), "userId", ownLead,
+            "lead", true));
+        run(FeeCredits.ONBOARDING, memberSession(ownLead, platformOperator()), body("sponsorId", own));
+        Map<String, Object> ownLot = query("SELECT * FROM qb_fee_credit_grant WHERE sponsor_id = ?", own).getFirst();
+        assertThat(ownLot).containsEntry("treatment", "PLATFORM");
+        long ownGranted = ((BigDecimal) ownLot.get("amount")).longValueExact();
+        assertThat(grantLines(String.valueOf(ownLot.get("grant_id")))).containsExactly("2195 DEBIT " + ownGranted,
+            "2190 CREDIT " + ownGranted);
+        fee(own, 500);
+        assertThat(net(own, "4120").add(net(own, "4125"))).isEqualByComparingTo("0");
+        assertThat(net(own, "2150")).isEqualByComparingTo("0");
+        assertThat(net(own, "5140")).isEqualByComparingTo("0");
+        assertThat(giftTax(own)).isEqualByComparingTo("50");
+        assertThat(allDifferences(own)).isEmpty();
+
         // A lot granted before F-M16 recorded no treatment: paid from as it was granted (5140, no discount).
         String before = newSponsor(unique("s-fm16-before"));
         grant(before, 800, clock.instant().plus(Duration.ofDays(30)));

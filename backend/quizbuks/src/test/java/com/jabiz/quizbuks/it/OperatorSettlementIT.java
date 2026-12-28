@@ -206,7 +206,7 @@ class OperatorSettlementIT extends PlayItSupport {
 
         // The monthly report (UTC months) classifies both.
         List<Map<String, Object>> monthly = items("qb.admin.monthly", finance(), Map.of("params", Map.of(
-            "from", "2026-12-01T00:00:00Z", "to", "2027-01-01T00:00:00Z")));
+            "from", "2026-12-01T00:00:00Z", "to", "2027-01-01T00:00:00Z"), "limit", 100));
         assertThat(monthly).filteredOn(r -> "OPERATOR_SHARE".equals(r.get("category"))).singleElement()
             .satisfies(r -> assertThat(((Number) r.get("transactionCount")).intValue()).isGreaterThanOrEqualTo(1));
         assertThat(monthly).filteredOn(r -> "OPERATOR_PAID".equals(r.get("category"))).singleElement()

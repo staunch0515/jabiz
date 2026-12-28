@@ -39,9 +39,12 @@ class AiCreditStatementBudgetIT extends AiItSupport {
     static final int SETTLE_ONE = 21;
     /**
      * A month's charge of 200 jobs in two groups (two months): a second charge, and one update a job (the platform
-     * updates by the version read, one statement each; the item's batch of 200 bounds them).
+     * updates by the version read, one statement each; the item's batch of 200 bounds them). F-M16: 233, was 235. The
+     * use of a prepayment has one more sub-process step (the discount's posting, not run here: no gift credit), so the
+     * platform reserves eight operation numbers at the start, not six, and the second charge's two sub-process records
+     * are written with the statements after them and no longer each in a statement of its own.
      */
-    static final int SETTLE_MANY = 235;
+    static final int SETTLE_MANY = 233;
 
     @Test
     void theStatementsOfARequestWithTheFeeOnAndOffAndOfAPurchase() {

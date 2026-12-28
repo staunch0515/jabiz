@@ -81,7 +81,7 @@ class ManualCreditIT extends PlayItSupport {
         YearMonth month = YearMonth.from(clock.instant().atZone(ZoneOffset.UTC));
         return items("qb.admin.monthly", finance(), Map.of("params", Map.of(
             "from", month.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toString(),
-            "to", month.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toString()))).stream()
+            "to", month.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant().toString()), "limit", 100)).stream()
             .filter(row -> category.equals(row.get("category"))).findFirst().orElseThrow();
     }
 

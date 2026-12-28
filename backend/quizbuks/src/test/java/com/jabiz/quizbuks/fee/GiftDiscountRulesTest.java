@@ -32,6 +32,17 @@ class GiftDiscountRulesTest {
     }
 
     @Test
+    void aSponsorOfThePlatformsOwnOperatorIsGivenThePlatformsGiftWhateverTheSource() {
+        // The owner, 2026-12-28: the platform's own operator is the platform itself; other operators bear what the
+        // parameter of the source says, so the platform loses nothing on their gifts.
+        assertThat(GiftDiscountRules.treatmentAtGrant("OPERATOR", true)).isEqualTo("PLATFORM");
+        assertThat(GiftDiscountRules.treatmentAtGrant(null, true)).isEqualTo("PLATFORM");
+        assertThat(GiftDiscountRules.treatmentAtGrant("OPERATOR", false)).isEqualTo("OPERATOR");
+        assertThat(GiftDiscountRules.treatmentAtGrant("PLATFORM", false)).isEqualTo("PLATFORM");
+        assertThat(GiftDiscountRules.treatmentAtGrant(null, false)).isEqualTo("PLATFORM");
+    }
+
+    @Test
     void aFeeGrantedCreditPaysInFullHasNoRevenueAndNoTax() {
         GiftDiscountRules.Figures figures = GiftDiscountRules.figures(yen(1_100), yen(100), yen(1_100));
         assertThat(figures.list()).isEqualByComparingTo("1100");

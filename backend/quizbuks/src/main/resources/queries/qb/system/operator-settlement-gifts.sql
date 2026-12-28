@@ -22,6 +22,7 @@ results:
   paidAt:             { from: QbFeePayment.paidAt }
   grantId:            { from: QbFeePayment.grantId }
   grantSource:        { from: QbFeeCreditGrant.source }
+  grantTreatment:     { from: QbFeeCreditGrant.treatment }
   sponsorId:          { from: QbFeeCharge.sponsorId }
   feeKind:            { from: QbFeeCharge.kind }
   period:             { from: QbFeeCharge.period }
@@ -136,6 +137,8 @@ WITH mine AS (
         SELECT r.payment_id AS paymentId, CAST(r.charge_uuid AS text) AS chargeId, r.target_kind AS targetKind,
                r.amount AS paymentAmount, r.paid_at AS paidAt, r.grant_id AS grantId,
                gr.{{QbFeeCreditGrant.source}} AS grantSource,
+               -- F-M16: who bears the lot, as recorded when it was granted (none: a lot granted before).
+               gr.{{QbFeeCreditGrant.treatment}} AS grantTreatment,
                c.{{QbFeeCharge.sponsorId}} AS sponsorId, c.{{QbFeeCharge.kind}} AS feeKind,
                c.{{QbFeeCharge.period}} AS period,
                c.{{QbFeeCharge.amount}} AS chargeAmount, c.{{QbFeeCharge.total}} AS chargeTotal,
@@ -180,7 +183,8 @@ WITH mine AS (
     ) x
     WHERE x.relevant
 )
-SELECT q.paymentId, q.chargeId, q.targetKind, q.paymentAmount, q.paidAt, q.grantId, q.grantSource, q.sponsorId,
+SELECT q.paymentId, q.chargeId, q.targetKind, q.paymentAmount, q.paidAt, q.grantId, q.grantSource, q.grantTreatment,
+       q.sponsorId,
        q.feeKind, q.period, q.chargeAmount, q.chargeTotal, q.chargeShareExcluded, q.lineExcluded, q.lineShareRate,
        q.lineRecoveryRate, q.lineRecoverBase, q.chargeOperatorId, q.counted, q.done, q.priorNoShare,
        q.priorGross, q.priorOperatorGross, q.priorAmount, q.priorInBase, q.priorRecover, q.is_new AS forNewFee
