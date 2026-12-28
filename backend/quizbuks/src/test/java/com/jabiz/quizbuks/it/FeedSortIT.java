@@ -49,14 +49,14 @@ class FeedSortIT extends VideoAudienceItSupport {
         // The highest reward (100), started two days ago, a week to go.
         String rich = livePublication(sponsor, unique("Q127h rich"), Map.of("startAt",
             now.minus(Duration.ofDays(2)).toString()));
-        // No reward, the oldest; one scholar passed it.
-        Map<String, Object> freeOf = new LinkedHashMap<>(FREE);
-        freeOf.put("startAt", now.minus(Duration.ofDays(3)).toString());
-        String free = livePublication(sponsor, unique("Q127h free"), freeOf);
+        // 20 at most, the oldest; one scholar passed it.
+        List<Map<String, Object>> small = List.of(body("fromScore", 0, "toScore", 4, "reward", 0),
+            body("fromScore", 5, "toScore", 5, "reward", 20));
+        String free = livePublication(sponsor, unique("Q127h old"), Map.of("startAt",
+            now.minus(Duration.ofDays(3)).toString(), "tiers", small));
         // 20 at most, the newest quiz, the first to end.
         String cheap = livePublication(sponsor, unique("Q127h cheap"), Map.of("endAt",
-            now.plus(Duration.ofDays(1)).toString(), "tiers", List.of(body("fromScore", 0, "toScore", 4, "reward", 0),
-                body("fromScore", 5, "toScore", 5, "reward", 20))));
+            now.plus(Duration.ofDays(1)).toString(), "tiers", small));
         play(newTaker(unique("t-q127h-passed"), "JP"), free, true, true);
         // The video: newer than every quiz, no reward, nobody passes it, the last to end.
         advance(Duration.ofMinutes(1));
@@ -65,7 +65,7 @@ class FeedSortIT extends VideoAudienceItSupport {
         Set<String> mine = Set.of(rich, free, cheap, video);
         String token = taker(newTaker(unique("t-q127h"), "JP"));
 
-        // ①s: the highest reward first; a quiz without a reward still before the video, which has none to give.
+        // ①s: the highest reward first, of the same reward the newer; the video, which has none to give, last.
         assertThat(home(token, FeedSorts.REWARD, mine)).containsExactly(rich, cheap, free, video);
         // ①s2: quizzes and videos together by their start.
         assertThat(home(token, FeedSorts.NEWEST, mine)).containsExactly(video, cheap, rich, free);

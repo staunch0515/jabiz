@@ -161,7 +161,8 @@ test('the scholar chooses the order of the home; the account remembers it (①s,
 
   // The other two.
   await choose(page, 'ENDING')
-  await expect.poll(() => drawn(page)).toEqual([soon, rich, clipTwo, clipOne])
+  // The videos end last (a video with no end date is open for long), the one published first before the other.
+  await expect.poll(() => drawn(page)).toEqual([soon, rich, clipOne, clipTwo])
   await choose(page, 'PASSED')
   // Nobody passed any: the quizzes by their start, the videos after.
   await expect.poll(() => drawn(page)).toEqual([soon, rich, clipTwo, clipOne])
@@ -221,7 +222,10 @@ test('the scholar chooses the order of the home; the account remembers it (①s,
     await shot(page, `${language}-1s2-newest`)
     await page.getByTestId('feed-filters-open').click()
     const group = page.getByRole('radiogroup', { name: TEXTS[language].sort })
-    await expect(group.getByRole('radio')).toHaveText([...TEXTS[language].rows])
+    await expect(group.getByRole('radio')).toHaveCount(4)
+    for (const [i, name] of TEXTS[language].rows.entries()) {
+      await expect(group.getByRole('radio').nth(i)).toHaveAccessibleName(name)
+    }
     await expect(page.getByTestId('feed-filters-apply')).toHaveText(TEXTS[language].apply)
     await expect(page.getByTestId('feed-filters-clear')).toHaveText(TEXTS[language].clear)
     await animationsSettled(page)
@@ -239,6 +243,24 @@ test('the scholar chooses the order of the home; the account remembers it (①s,
     await expect(page.getByTestId('feed-filters')).toHaveCount(0)
   }
   expect(new Set(places).size, places.join('\n')).toBe(1)
+
+  // The wider windows: applying another order moves nothing but the list.
+  await locale('en')
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await searchHome(page, base)
+    await expect(page.getByTestId('feed-card')).toHaveCount(4)
+    await page.getByTestId('feed-filters-open').click()
+    await page.getByTestId('feed-sort-ENDING').click()
+    await expectSamePage(page, `the order applied at ${width}`, async () => {
+      await page.getByTestId('feed-filters-apply').click()
+      await expect(page.getByTestId('feed-filters')).toHaveCount(0)
+      await expect.poll(() => drawn(page)).toEqual([soon, rich, clipOne, clipTwo])
+    }, { changing: ['[data-testid="feed-list"]'], ignore: ['[data-testid="video-stage"]'] })
+    await choose(page, 'NEWEST')
+    await expect.poll(() => drawn(page)).toEqual([clipTwo, clipOne, soon, rich])
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
 
   // ①s in the default order too (the board draws the first row chosen), then back as it began.
   await locale('en')

@@ -1589,7 +1589,7 @@ const zh: typeof en = {
     filtersHint: '只显示同时符合以下条件的知识问答。',
     activeFilters: '已设筛选条件：{{count}}',
     sponsor: '发起方',
-    sponsorCountry: '发布人所在国家或地区',
+    sponsorCountry: '发起方所在国家或地区',
     anyCountry: '不限',
     reward: '最高奖励（学分）',
     rewardMin: '最低',
