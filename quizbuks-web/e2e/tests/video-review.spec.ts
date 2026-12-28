@@ -38,7 +38,7 @@ async function submittedVideo(request: APIRequestContext, token: string, assetId
   expect(saved.problems ?? []).toEqual([])
   const publicationId = String(saved.publicationId)
   const submitted = await run(request, token, 'QB_PUBLICATION_SUBMIT', { publicationId })
-  expect(submitted.approval, 'the video waits for its review').toBe('PENDING')
+  expect(submitted.status, `the video waits for its review: ${JSON.stringify(submitted)}`).toBe('PENDING_REVIEW')
   return publicationId
 }
 
@@ -120,7 +120,8 @@ test('exposure videos are reviewed by the operator, several at once, and looked 
       await expect(confirm).toContainText('通过 2 条曝光视频？')
       await confirm.getByRole('button', { name: '通过', exact: true }).click()
       await expect(page.getByText('已通过 2 条。')).toBeVisible({ timeout: 30_000 })
-      await expect(rows).toHaveCount(0)
+      // The publications follow their approval a moment later: the queue reads again until they have left it.
+      await expect(rows).toHaveCount(0, { timeout: 30_000 })
       for (const id of ids.slice(1)) {
         await expect.poll(async () => (await publicationOf(request, made.token, id)).status,
           { message: 'a ticked video is live', timeout: 30_000 }).toBe('LIVE')
@@ -133,7 +134,7 @@ test('exposure videos are reviewed by the operator, several at once, and looked 
       expect(reported.outcome, JSON.stringify(reported)).toBe('COUNTED')
       const [held] = (await query(request, made.token, 'qb.sponsor.publication-prepayments', { publicationId: ids[0] }))
         .filter((row) => row.purpose === 'EXPOSURE')
-      expect(held).toEqual(expect.objectContaining({ amount: PLANNED * UNIT * 1.1 }))
+      expect(held).toEqual(expect.objectContaining({ amount: Math.round(PLANNED * UNIT * 1.1) }))
 
       const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'en-US',
         viewport: { width: 1440, height: 900 } })

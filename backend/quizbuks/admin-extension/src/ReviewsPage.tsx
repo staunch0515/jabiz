@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import {
@@ -45,15 +45,21 @@ interface Across { filters: Filter[]; across: boolean }
 /** Q127 rule 7: an exposure video waiting for its first review can be ticked (a switch of version is a quiz's). */
 const tickable = (row: PublicationRow) => row.kind === VIDEO_KIND && !!row.approvalRequestId && !row.pendingRequestId
 
+/** After an approval the queue is read again this often, at most this many times, until the approved have left it. */
+const SETTLE_EVERY_MS = 1500
+const SETTLE_READS = 10
+
 /** What is ticked in the queue, for the cells of its first column. */
 interface Ticking {
   ticked: string[]
   busy: boolean
+  /** Just approved, not yet out of the queue: shown ticked, not to be ticked again. */
+  settled: string[]
   /** The rows of this page that can be ticked. */
   offered: string[]
   set: (next: string[] | ((all: string[]) => string[])) => void
 }
-const TickingContext = createContext<Ticking>({ ticked: [], busy: false, offered: [], set: () => undefined })
+const TickingContext = createContext<Ticking>({ ticked: [], busy: false, settled: [], offered: [], set: () => undefined })
 
 function TickAll() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
@@ -68,10 +74,11 @@ function TickAll() {
 
 function Tick({ id, name }: { id: string; name: string }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
-  const { ticked, busy, set } = useContext(TickingContext)
+  const { ticked, busy, settled, set } = useContext(TickingContext)
+  const approved = settled.includes(id)
   return (
-    <Checkbox aria-label={t('videoPublication.select', { name })} data-testid="queue-tick" disabled={busy}
-      checked={ticked.includes(id)}
+    <Checkbox aria-label={t('videoPublication.select', { name })} data-testid="queue-tick" disabled={busy || approved}
+      data-approved={approved} checked={approved || ticked.includes(id)}
       onCheckedChange={(checked) => set((all) => (checked === true
         ? [...all.filter((other) => other !== id), id] : all.filter((other) => other !== id)))} />
   )
@@ -88,36 +95,52 @@ function PublicationQueue({ filters, across }: Across) {
   const decides = can(PERMISSION.reviewPublication) && !across
   const [ticked, setTicked] = useState<string[]>([])
   const [approving, setApproving] = useState(false)
+  // The publications just approved: a publication follows its approval a moment later (an event), so the queue is
+  // read again, a bounded number of times, until they have left it; meanwhile they cannot be ticked again.
+  const [settling, setSettling] = useState<{ ids: string[]; reads: number }>({ ids: [], reads: 0 })
   const shown = table.data
+  const waiting = shown.some((row) => settling.ids.includes(row.publicationId))
+  useEffect(() => {
+    if (!waiting || settling.reads >= SETTLE_READS) return undefined
+    const timer = setTimeout(() => {
+      setSettling((now) => ({ ...now, reads: now.reads + 1 }))
+      void queryClient.invalidateQueries({ queryKey: QUEUE.publications })
+    }, SETTLE_EVERY_MS)
+    return () => clearTimeout(timer)
+  }, [waiting, settling.reads, queryClient])
+  const open = (row: PublicationRow) => tickable(row) && !settling.ids.includes(row.publicationId)
   // Only what is on the page now is approved: a row that left the queue is not.
-  const chosen = shown.filter((row) => tickable(row) && ticked.includes(row.publicationId))
-  const offered = shown.filter(tickable)
+  const chosen = shown.filter((row) => open(row) && ticked.includes(row.publicationId))
+  const offered = shown.filter(open)
   const approve = async () => {
     setApproving(true)
-    let done = 0
+    const done: string[] = []
     let failed = 0
     // One request after another: each is the platform's own decision, and one refused leaves the others as they are.
     for (const row of chosen) {
       try {
         await approveRequest(row.approvalRequestId!)
-        done += 1
+        done.push(row.publicationId)
       } catch {
         failed += 1
       }
     }
     setApproving(false)
     setTicked([])
-    if (failed > 0) notify.error(t('videoPublication.approvedSome', { done, failed }))
-    else notify.success(t('videoPublication.approved', { done }))
+    setSettling({ ids: done, reads: 0 })
+    if (failed > 0) notify.error(t('videoPublication.approvedSome', { done: done.length, failed }))
+    else notify.success(t('videoPublication.approved', { done: done.length }))
     await queryClient.invalidateQueries({ queryKey: QUEUE.publications })
   }
   const offeredIds = offered.map((row) => row.publicationId).join(',')
+  const settledIds = settling.ids.join(',')
   const ticking = useMemo<Ticking>(() => ({
     ticked,
     busy: approving,
+    settled: settledIds === '' ? [] : settledIds.split(','),
     offered: offeredIds === '' ? [] : offeredIds.split(','),
     set: setTicked,
-  }), [ticked, approving, offeredIds])
+  }), [ticked, approving, offeredIds, settledIds])
   const columns = useMemo<ColumnDef<PublicationRow, unknown>[]>(() => [
     // The cells read what is ticked themselves, so that ticking draws no row again.
     ...(decides ? [{

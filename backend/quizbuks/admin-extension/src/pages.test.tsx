@@ -992,6 +992,11 @@ describe('exposure videos in review (Q127 F)', () => {
     expect(server.runProcess).toHaveBeenNthCalledWith(2, APPROVAL_PROCESS, { requestId: OTHER_REQUEST, decision: 'APPROVE' })
     expect(await screen.findByText('1 approved, 1 not approved and still waiting.')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('queue-approve-selected')).toHaveTextContent('(0)'))
+    // The approved one cannot be ticked again while the queue still lists it; the refused one can.
+    const after = screen.getAllByTestId('queue-tick')
+    expect(after.map((tick) => tick.getAttribute('data-approved'))).toEqual(['true', 'false'])
+    expect(after[0]).toBeDisabled()
+    expect(after[1]).toBeEnabled()
   })
 
   it('offers the platform, reading every operator\'s queue, nothing to tick', async () => {

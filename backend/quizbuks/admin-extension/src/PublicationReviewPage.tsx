@@ -327,7 +327,9 @@ function Languages({ publication, others, seen, onSeen, content }: {
   const fields = PUBLICATION_TEXT_FIELDS.filter((field) => publication.texts[field])
   return (
     <Section title={t('publication.languagesTitle')} testId="publication-languages">
-      <p className="text-muted-foreground text-sm">{t('publication.languagesHint')}</p>
+      <p className="text-muted-foreground text-sm">
+        {t(publication.video ? 'videoPublication.languagesHint' : 'publication.languagesHint')}
+      </p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="publication-language-list">
         {publication.languages.map((language, i) => (
           <li key={language}>
@@ -367,7 +369,8 @@ function Languages({ publication, others, seen, onSeen, content }: {
               data-testid={`publication-language-seen-${language}`}
               onCheckedChange={(checked) => onSeen(language, checked === true)} />
             <Label htmlFor={`publication-seen-${language}`} className="font-normal">
-              {t('publication.languageSeen', { language: name(language) })}
+              {t(publication.video ? 'videoPublication.languageSeen' : 'publication.languageSeen',
+                { language: name(language) })}
             </Label>
           </div>
         </div>
@@ -577,7 +580,7 @@ function VideoSettings({ publication, figures, finance }: {
         {t(publication.videoVertical ? 'videoPublication.vertical' : 'videoPublication.horizontal')}</span> },
     { key: 'title', label: t('videoPublication.title'), value: publication.name },
     { key: 'lead', label: t('videoPublication.lead'), value: publication.texts.lead ?? t('videoPublication.noLead') },
-    { key: 'audience', label: t('publication.audience'),
+    { key: 'audience', label: t('videoPublication.audience'),
       value: <span data-testid="publication-audience">{audience(publication.audience)}</span> },
     ...(invited ? [] : [{
       key: 'regions',
