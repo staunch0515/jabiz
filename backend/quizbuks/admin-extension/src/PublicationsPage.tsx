@@ -8,14 +8,21 @@ import {
   DataTable,
   EXTENSION_NAMESPACE,
   Input,
+  Label,
   PageHeader,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   UserName,
   useAuth,
   type ColumnDef,
 } from '@jabiz/admin'
 import { EmptyState, LoadFailed, PublisherLink, StatusBadge } from './components'
 import { StatusFilter } from './finance-components'
-import { useLabels, usePaged, when } from './hooks'
+import { useLabels, usePaged, videoLength, when } from './hooks'
+import { PUBLICATION_KINDS, VIDEO_KIND } from './api'
 import { operatorColumn, useOperatorFilter } from './operator-filter'
 import { RegionExceptionAction } from './RegionExceptionAction'
 import { useMoreFilters } from './moreFilters'
@@ -40,7 +47,7 @@ export interface BackTo {
  * quiz's and a user's pages link here). Each opens on the publication's page, and its attempts on the attempt list.
  */
 export default function PublicationsPage() {
-  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const { t, i18n } = useTranslation(EXTENSION_NAMESPACE)
   const { can } = useAuth()
   const quizzes = can(PERMISSION.quizRead)
   const statusLabel = useLabels(DICTIONARY.publicationStatus)
@@ -83,10 +90,22 @@ export default function PublicationsPage() {
         </Link>
       ),
     },
+    // Q127: a quiz, a survey or an exposure video.
+    { id: 'kind', header: t('videoPublication.kind'),
+      cell: ({ row }) => <span data-testid="publication-kind">{t(`videoPublication.kinds.${row.original.kind}`)}</span> },
     {
       id: 'quiz',
-      header: t('publications.quiz'),
+      header: t('videoPublication.content'),
       cell: ({ row }) => {
+        // Q127: an exposure video has no quiz: its length and the Takers it plans to reach.
+        if (row.original.kind === VIDEO_KIND) {
+          return (
+            <span data-testid="publication-video">
+              {t('videoPublication.queueLine', { length: videoLength(row.original.videoDurationSec),
+                planned: (row.original.viewsPlanned ?? 0).toLocaleString(i18n.language) })}
+            </span>
+          )
+        }
         const label = [row.original.quizTitle, row.original.versionLabel].filter(Boolean).join(' · ')
         return quizzes && row.original.quizId
           ? <Link to={PATH.quiz(row.original.quizId)} className={linkClass}>{label}</Link>
@@ -127,14 +146,20 @@ export default function PublicationsPage() {
         ? t('publications.periodValue', { start: when(row.original.startAt), end: when(row.original.endAt) })
         : ''),
     },
+    // Q127: an exposure video is watched, not answered: the Takers who watched of those planned, and nothing to
+    // complete, pass or win.
     { id: 'starts', header: t('publications.participants'), meta: right,
-      cell: ({ row }) => String(row.original.starts) },
+      cell: ({ row }) => (row.original.kind === VIDEO_KIND
+        ? <span data-testid="publication-viewers">{t('videoPublication.viewers', {
+          views: (row.original.views ?? 0).toLocaleString(i18n.language),
+          planned: (row.original.viewsPlanned ?? 0).toLocaleString(i18n.language) })}</span>
+        : String(row.original.starts)) },
     { id: 'completions', header: t('publications.completed'), meta: right,
-      cell: ({ row }) => String(row.original.completions) },
+      cell: ({ row }) => (row.original.kind === VIDEO_KIND ? '' : String(row.original.completions)) },
     { id: 'passes', header: t('publications.passed'), meta: right,
-      cell: ({ row }) => String(row.original.passes) },
+      cell: ({ row }) => (row.original.kind === VIDEO_KIND ? '' : String(row.original.passes)) },
     { id: 'winners', header: t('publications.winners'), meta: right,
-      cell: ({ row }) => String(row.original.winners) },
+      cell: ({ row }) => (row.original.kind === VIDEO_KIND ? '' : String(row.original.winners)) },
     {
       id: 'attempts',
       header: t('publications.attempts'),
@@ -146,7 +171,7 @@ export default function PublicationsPage() {
       )),
     },
     { id: 'editedAt', header: t('publications.editedAt'), cell: ({ row }) => when(row.original.editedAt) },
-  ], [t, statusLabel, quizzes, here, operators.across, can])
+  ], [t, i18n.language, statusLabel, quizzes, here, operators.across, can])
 
   return (
     <div className="flex flex-col gap-4" data-testid="qb-publications">
@@ -166,6 +191,21 @@ export default function PublicationsPage() {
         </form>
         <StatusFilter dictionary={DICTIONARY.publicationStatus} value={filter.status} testId="publications-status"
           onChange={(value) => set({ status: value })} />
+        {/* Q127: only quizzes, surveys or exposure videos. */}
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="publications-kind">{t('videoPublication.kind')}</Label>
+          <Select value={filter.kind ?? 'ALL'} onValueChange={(next) => set({ kind: next === 'ALL' ? null : next })}>
+            <SelectTrigger id="publications-kind" className="w-48" data-testid="publications-kind">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">{t('videoPublication.allKinds')}</SelectItem>
+              {PUBLICATION_KINDS.map((kind) => (
+                <SelectItem key={kind} value={kind}>{t(`videoPublication.kinds.${kind}`)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         {filter.sponsorId && (
           <span className="text-sm" data-testid="publications-sponsor">
             {t('publications.ofSponsor')} <UserName id={filter.sponsorId} />
@@ -177,10 +217,10 @@ export default function PublicationsPage() {
             <Link to={PATH.quiz(filter.quizId)} className={linkClass}>{t('publications.openQuiz')}</Link>
           </span>
         )}
-        {(filter.q || filter.status || filter.sponsorId || filter.quizId) && (
+        {(filter.q || filter.status || filter.sponsorId || filter.quizId || filter.kind) && (
           <Button variant="ghost" size="sm" data-testid="publications-all" onClick={() => {
             setText('')
-            set({ q: null, status: null, sponsor: null, quiz: null })
+            set({ q: null, status: null, sponsor: null, quiz: null, kind: null })
           }}>
             {t('publications.all')}
           </Button>

@@ -44,6 +44,15 @@ export function when(value: string | null | undefined): string {
   return value ? formatDateTime(value) : ''
 }
 
+/** A length in seconds as m:ss (an hour or more as h:mm:ss). */
+export function videoLength(seconds: number | null): string {
+  if (seconds == null) return ''
+  const s = Math.max(0, Math.round(seconds))
+  const two = (n: number) => String(n).padStart(2, '0')
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
+    : `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+
 /** Rows per page of the pages' tables. */
 export const PAGE_SIZE = 20
 

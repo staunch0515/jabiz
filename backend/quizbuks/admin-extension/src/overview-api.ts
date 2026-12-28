@@ -1,5 +1,5 @@
 import { api, ApiError, runQuery, unwrap, type Filter } from '@jabiz/admin'
-import { toPublicationRow, type Page, type PublicationRow } from './api'
+import { PUBLICATION_KINDS, toPublicationRow, type Page, type PublicationKind, type PublicationRow } from './api'
 import { DATASET, isUserId, PAGE_LIMIT, TEMPLATE } from './ids'
 import type { MaterialKind, Snapshot } from './snapshot'
 import type { SortSpec } from './api'
@@ -232,11 +232,15 @@ export interface PublicationFilter {
   /** A sponsor's user id (the address says `sponsor`): the publisher of the sponsors' console. */
   sponsorId: string | null
   quizId: string | null
+  /** Q127: only quizzes, surveys or exposure videos (the address says `kind`). */
+  kind: PublicationKind | null
 }
 
 export function publicationFilterOf(search: URLSearchParams): PublicationFilter {
+  const kind = search.get('kind')
   return { q: str(search.get('q')?.trim()), status: codeOf(search.get('status')),
-    sponsorId: keyOf(search.get('sponsor')), quizId: keyOf(search.get('quiz')) }
+    sponsorId: keyOf(search.get('sponsor')), quizId: keyOf(search.get('quiz')),
+    kind: PUBLICATION_KINDS.find((known) => known === kind) ?? null }
 }
 
 /** A page of publications in every state, the last edited first, with their count. */
@@ -246,6 +250,7 @@ export async function readPublications(filter: PublicationFilter, offset: number
   if (filter.status) filters.push({ field: 'status', op: 'eq', value: filter.status })
   if (filter.sponsorId) filters.push({ field: 'publisherId', op: 'eq', value: filter.sponsorId })
   if (filter.quizId) filters.push({ field: 'quizId', op: 'eq', value: filter.quizId })
+  if (filter.kind) filters.push({ field: 'kind', op: 'eq', value: filter.kind })
   const answer = await runQuery<Row>(TEMPLATE.publications, { params: { q: filter.q }, filters: [...filters, ...(more ?? [])], sorts, offset, limit,
     count: true })
   return {

@@ -250,6 +250,17 @@ describe('PublicationsPage', () => {
       .toHaveAttribute('href', `/qb/quizzes/${QUIZ}`)
   })
 
+  it('names the kind, shows an exposure video its viewers, and narrows by kind (Q127 F)', async () => {
+    server.templates.set(TEMPLATE.publications, [publicationRow({ kind: 'VIDEO', quizId: null, quizTitle: null,
+      versionLabel: null, viewsPlanned: 1200, views: 300, videoDurationSec: 95 })])
+    renderAt('/qb/publications?kind=VIDEO', '/qb/publications', <PublicationsPage />)
+    const row = await screen.findByTestId('publication-row')
+    expect(within(row).getByTestId('publication-kind')).toHaveTextContent('Exposure video')
+    expect(within(row).getByTestId('publication-video')).toHaveTextContent('1:35 · 1,200 planned viewers')
+    expect(within(row).getByTestId('publication-viewers')).toHaveTextContent('300 / 1,200 watched')
+    expect(lastCall(TEMPLATE.publications)).toMatchObject({ filters: [{ field: 'kind', op: 'eq', value: 'VIDEO' }] })
+  })
+
   it('narrows by the state, Sponsor and quiz the address names', async () => {
     renderAt(`/qb/publications?status=ENDED&sponsor=${SPONSOR}&quiz=${QUIZ}`, '/qb/publications',
       <PublicationsPage />)
