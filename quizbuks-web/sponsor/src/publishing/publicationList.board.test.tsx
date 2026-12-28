@@ -176,7 +176,9 @@ describe('board S10 发布列表', () => {
     expect(within(terrace).getByTestId('publication-left')).toHaveTextContent(/^预算还剩 4,580 \/ 5,000 学分$/)
 
     const scheduled = screen.getByTestId('publication-group-scheduled')
-    expect(scheduled).toHaveTextContent('审核通过，到时间自动开始')
+    // The requester, 2026-12-28: the group also holds what is still in review, so its note says both.
+    expect(scheduled).toHaveTextContent('审核中或已通过，到时间自动开始')
+    expect(scheduled).not.toHaveTextContent('审核通过，到时间自动开始')
     expect(within(scheduled).getByTestId('publication-left')).toHaveTextContent(/^预算 3,000 学分$/)
 
     const drafts = screen.getByTestId('publication-group-draft')
