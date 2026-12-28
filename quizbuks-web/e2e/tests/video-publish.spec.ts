@@ -4,6 +4,7 @@ import { query } from './content'
 import { fund } from './wallet'
 import { loopCast, minuteJobWaitMs, STEP_TIMEOUT_MS } from './launch-loop'
 import { expectSamePage } from './layout'
+import { UPRIGHT_VIDEO_FILE, VIDEO_FILE, videoFileAt } from './video-server'
 import { decideReview, publicationIdIn, publicationOf } from './publishing'
 import {
   expect, expectAccessible, linkIn, mailTo, PASSWORD, prepareQuizbuks, regionOfLocale, rememberParams, run, setControlledParam, signIn,
@@ -488,5 +489,42 @@ test('an operator without a distribution price: the draft says why it cannot be 
   } finally {
     for (const window of windows) await window.close().catch(() => undefined)
     await restore()
+  }
+})
+
+/*
+ * The walk of 2026-12-28 (6): a portrait file stored by pasting its link was registered as landscape, and read 「横」
+ * on the draft, the detail and the review. The page reads the file's own shape before the link is saved (a real
+ * 90×160 file here), the library keeps it and the draft copies it; a file that lies across stays 「横」.
+ */
+test('a pasted video file is registered with its own shape: a portrait file reads 竖', async ({ browser, request }) => {
+  test.setTimeout(STEP_TIMEOUT_MS)
+  const { sora } = await loopCast(request)
+  const window = await desk(browser, 'zh', sora.email)
+  try {
+    const { page } = window
+    for (const [file, shape, vertical] of [[UPRIGHT_VIDEO_FILE, '竖视频', true], [VIDEO_FILE, '横视频', false]] as const) {
+      const saved = await run(request, sora.token, 'QB_VIDEO_PUBLICATION_SAVE', { titles: { zh: unique('竖拍 ') } })
+      const publicationId = String(saved.publicationId)
+      await page.goto(`/sponsor/publications/${publicationId}`)
+      await page.getByTestId('video-pick').click()
+      const dialog = page.getByTestId('video-picker')
+      await dialog.getByTestId('video-picker-tab-paste').click()
+      // Its own address each run: the library holds a link once.
+      const link = `${file}?v=${unique('')}`.replace(/\s/g, '')
+      await videoFileAt(page, link, vertical)
+      await dialog.getByTestId('video-link').fill(link)
+      await dialog.getByTestId('video-link-name').fill(unique('文件 '))
+      await dialog.getByTestId('video-picker-use').click()
+      await expect(dialog).toBeHidden({ timeout: 30_000 })
+      await expect(page.getByTestId('video-chosen-sub')).toContainText(shape)
+      // Saved with the draft: the server copied the library's shape.
+      await expect.poll(async () => {
+        const checked = await run(request, sora.token, 'QB_PUBLICATION_CHECK', { publicationId })
+        return (checked.video as { url?: string; vertical?: boolean } | null)?.vertical ?? null
+      }, { timeout: 30_000 }).toBe(vertical)
+    }
+  } finally {
+    await window.close().catch(() => undefined)
   }
 })

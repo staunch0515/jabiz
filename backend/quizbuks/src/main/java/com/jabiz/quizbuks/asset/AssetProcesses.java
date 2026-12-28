@@ -63,12 +63,15 @@ public final class AssetProcesses {
      * @param translations the texts in other languages: {language: {field: text}}; none (null) keeps those stored
      * @param confirmed    translations ({@code <language>.<field>}) the sponsor says still fit a changed text
      * @param baseRevision the revision the caller edited; when given and no longer current, 422
+     * @param vertical     of a video link: its picture is taller than wide, as the page read from the file's own
+     *                     metadata before saving (a site's player tells no shape: none). None keeps what is stored
+     *                     while the link stays the same; a new link without it is of no known shape
      */
     public record SaveInput(String assetId, @NotBlank @Size(max = 20) String kind, String name, String description,
         @NotBlank @Size(max = 5) String language, Map<String, Map<String, String>> translations, List<String> confirmed,
         List<String> tags, UUID image, UUID pdf, UUID audio, String url, Integer durationSec, String body,
         String usage, String prizeMethod, String prizeDescription, String digitalDelivery, Integer digitalSendDays,
-        Long baseRevision) {
+        Long baseRevision, Boolean vertical) {
 
         AssetRules.Asset asset() {
             return new AssetRules.Asset(kind, name, description, language, tags, image, pdf, audio, url, durationSec,
@@ -180,7 +183,7 @@ public final class AssetProcesses {
         if (ctx.hasViolations()) {
             return;
         }
-        Object id = write(ctx, row, asset, translations);
+        Object id = write(ctx, row, asset, translations, shape(row, asset, input.vertical()));
         long revision = row == null ? 1 : AccountEditing.number(row.get("revision")) + 1;
         ctx.put(OUTPUT, new AssetOutput(String.valueOf(id), revision));
     }
@@ -307,7 +310,7 @@ public final class AssetProcesses {
         }
         List<Created> created = new ArrayList<>();
         for (int i : taken) {
-            Object id = write(ctx, null, items.get(i).asset(), translations.get(i));
+            Object id = write(ctx, null, items.get(i).asset(), translations.get(i), null);
             created.add(new Created(i, String.valueOf(id)));
         }
         ctx.put(OUTPUT, new CollectOutput(List.copyOf(created), List.copyOf(skipped)));
@@ -393,9 +396,25 @@ public final class AssetProcesses {
         return problems;
     }
 
+    /**
+     * The shape a video link is stored with: the one given (the page measured the file), else the one stored while
+     * the link is the same; nothing of any other kind. Not part of the content (no hash, no rule): it only says how
+     * the pages draw the video's box.
+     */
+    static Boolean shape(EntityInstance row, AssetRules.Asset asset, Boolean given) {
+        if (!AssetKind.VIDEO_LINK.name().equals(asset.kind())) {
+            return null;
+        }
+        if (given != null) {
+            return given;
+        }
+        String url = AssetRules.text(asset.url());
+        return row != null && url != null && url.equals(row.get("url")) ? (Boolean) row.get("vertical") : null;
+    }
+
     /** Inserts a new asset, or updates {@code row} with the next revision; returns its id. */
     private static Object write(ProcessContext ctx, EntityInstance row, AssetRules.Asset asset,
-        Map<String, Map<String, PublicationLanguages.Text>> translations) {
+        Map<String, Map<String, PublicationLanguages.Text>> translations, Boolean vertical) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("name", asset.name().strip());
         values.put("description", AssetRules.text(asset.description()));
@@ -408,6 +427,7 @@ public final class AssetProcesses {
         values.put("audio", asset.audio());
         values.put("url", AssetRules.text(asset.url()));
         values.put("durationSec", asset.durationSec() == null ? null : BigDecimal.valueOf(asset.durationSec()));
+        values.put("vertical", vertical);
         values.put("body", AssetRules.text(asset.body()));
         values.put("usage", AssetRules.text(asset.usage()));
         values.put("prizeMethod", AssetRules.text(asset.prizeMethod()));

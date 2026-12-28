@@ -83,6 +83,9 @@ public final class QbAssets {
         eb.field("url", f -> f.physicalColumn("url").asText(AssetRules.URL_LENGTH)
             .apply(Rules.pattern(AssetCodes.URL_FORMAT, QbContent.URL_PATTERN)));
         eb.field("durationSec", f -> f.physicalColumn("duration_sec").asNumeric(5, 0));
+        // A video link's shape as its file says it (read by the page when the link is saved): taller than wide,
+        // or not; none where it was not read (a site's player, a file that would not load).
+        eb.field("vertical", f -> f.physicalColumn("vertical").asBool());
         // Markdown for an article (and a quiz's introduction), plain text for the publications' descriptions.
         eb.field("body", f -> f.physicalColumn("body").asText(AssetRules.BODY_LENGTH, true));
         eb.field("usage", f -> f.physicalColumn("text_usage")

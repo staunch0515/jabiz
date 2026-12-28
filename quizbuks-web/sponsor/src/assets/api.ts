@@ -1,3 +1,5 @@
+import { filePlayer } from '../qb/video'
+import { probeVideoShape } from '../qb/videoShape'
 import { api, runProcess, runQuery, unwrap } from '@jabiz/client'
 import { useQuery } from '@tanstack/react-query'
 import { parseStoredTranslations, type TextsByLanguage } from '../content/TextTranslationsFields'
@@ -87,6 +89,11 @@ export interface Asset extends AssetContent {
   translationHashes: TextsByLanguage
   revision: number
   editedAt: string
+  /**
+   * A video link's shape as its file said it when the link was saved (true: taller than wide); null where it was not
+   * read (a site's player tells none: a Shorts link is upright by its address).
+   */
+  vertical?: boolean | null
 }
 
 /** `AssetProcesses.SaveInput`: only the kind's own content fields are sent (the others must be empty). */
@@ -146,6 +153,7 @@ export function toAsset(row: Row): Asset {
     digitalSendDays: number(row.digitalSendDays),
     revision: Number(row.revision) || 0,
     editedAt: String(row.editedAt ?? ''),
+    vertical: row.vertical == null ? null : row.vertical === true,
   }
 }
 
@@ -171,11 +179,18 @@ export function contentOf(kind: AssetKind, content: Partial<AssetContent>): Part
   return Object.fromEntries(CONTENT_FIELDS[kind].map((field) => [field, content[field] ?? null]))
 }
 
-export const saveAsset = (input: AssetInput) => {
+/**
+ * Saves an asset. A video link that is a video file is measured first (the walk of 2026-12-28: a portrait file
+ * pasted as a link was registered as landscape): its shape is read from the file's own metadata, as an upload's would
+ * be, and stored with the link. A site's player tells no shape, and a file that does not answer in time none either:
+ * nothing is sent, and the server keeps what it has for the same link.
+ */
+export const saveAsset = async (input: AssetInput) => {
   const { kind, assetId, name, description, language, tags, translations, confirmed, baseRevision } = input
+  const shape = kind === 'VIDEO_LINK' ? await probeVideoShape(filePlayer(input.url)) : undefined
   return runProcess<{ assetId: string; revision: number }>(ASSET_PROCESS.save, { assetId, kind, name, description,
     language, tags, ...(translations ? { translations } : {}), confirmed: confirmed ?? [], baseRevision,
-    ...contentOf(kind, input) })
+    ...contentOf(kind, input), ...(shape === undefined ? {} : { vertical: shape }) })
 }
 
 export const deleteAsset = (assetId: string, baseRevision: number) =>

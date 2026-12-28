@@ -20,9 +20,9 @@ export const SECOND_UPRIGHT_VIDEO_FILE = 'https://videos.e2e.quizbuks.test/quizb
 const VIDEO = readFileSync(fileURLToPath(new URL('./media/quizbuks-demo-10s.webm', import.meta.url)))
 const UPRIGHT = readFileSync(fileURLToPath(new URL('./media/quizbuks-demo-10s-upright.webm', import.meta.url)))
 
-/** The video server: the file, with byte ranges as a real one answers them (browsers ask for ranges of media). */
-export async function videoServer(page: Page) {
-  const serving = (file: Buffer) => (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
+/** A file answered with byte ranges, as a real server answers them (browsers ask for ranges of media). */
+function serving(file: Buffer) {
+  return (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
     const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? '')
     if (!range) {
       return route.fulfill({ status: 200, contentType: 'video/webm', body: file,
@@ -33,6 +33,15 @@ export async function videoServer(page: Page) {
     return route.fulfill({ status: 206, contentType: 'video/webm', body: file.subarray(from, to + 1),
       headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${file.length}` } })
   }
+}
+
+/** One more address of the video (upright or across), for a test that needs a link of its own. */
+export async function videoFileAt(page: Page, url: string, upright = false) {
+  await page.route(url, serving(upright ? UPRIGHT : VIDEO))
+}
+
+/** The video server: the files at their addresses. */
+export async function videoServer(page: Page) {
   const serve = serving(VIDEO)
   await page.route(VIDEO_FILE, serve)
   await page.route(SECOND_VIDEO_FILE, serve)
