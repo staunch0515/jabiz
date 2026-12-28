@@ -49,7 +49,7 @@ import {
 import { AfterDecision, LoadFailed, PublisherLink, Section, StatusBadge } from './components'
 import { RegionExceptionAction } from './RegionExceptionAction'
 import type { BackTo } from './PublicationsPage'
-import { forbidden, money, QUEUE, useAfterDecision, useLabels, videoLength, when } from './hooks'
+import { forbidden, money, QUEUE, useAfterDecision, useLabels, usePoints, videoLength, when } from './hooks'
 import type { Snapshot } from './snapshot'
 import {
   ACCOUNT_SUSPENDED, CONTENT_IMAGE_VARIANTS, DICTIONARY, OPERATOR_PROCESS, PATH, PENDING_REVIEW, PERMISSION,
@@ -518,6 +518,8 @@ function VideoLink({ url }: { url: string }) {
 /** Q127 F: the exposure fee's amounts as finance reads them (set aside, charged, given back; with tax). */
 function VideoFee({ publicationId }: { publicationId: string }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
+  // What the platform charges is never written with a currency sign (the owner, 2026-12-28): Kudos, as the Sponsor sees it.
+  const points = usePoints()
   const fee = useQuery({
     queryKey: ['qb-ext', 'video-publication-fee', publicationId],
     queryFn: () => readVideoPublicationFee(publicationId),
@@ -528,9 +530,9 @@ function VideoFee({ publicationId }: { publicationId: string }) {
     <div className="flex flex-col gap-2" data-testid="video-review-fee">
       <h3 className="font-semibold">{t('videoPublication.amounts')}</h3>
       <DescriptionList columns={3} items={[
-        { key: 'frozen', label: t('videoPublication.frozen'), value: money(fee.data.frozen ?? '0') },
-        { key: 'charged', label: t('videoPublication.charged'), value: money(fee.data.charged ?? '0') },
-        { key: 'released', label: t('videoPublication.released'), value: money(fee.data.released ?? '0') },
+        { key: 'frozen', label: t('videoPublication.frozen'), value: points(fee.data.frozen ?? '0') },
+        { key: 'charged', label: t('videoPublication.charged'), value: points(fee.data.charged ?? '0') },
+        { key: 'released', label: t('videoPublication.released'), value: points(fee.data.released ?? '0') },
         ...(fee.data.releasedAt ? [{ key: 'releasedAt', label: t('videoPublication.releasedAt'),
           value: when(fee.data.releasedAt) }] : []),
       ]} />
@@ -551,6 +553,7 @@ function VideoSettings({ publication, figures, finance }: {
   finance: boolean
 }) {
   const { t, i18n } = useTranslation(EXTENSION_NAMESPACE)
+  const points = usePoints()
   const region = useLabels(DICTIONARY.region)
   const audience = useLabels(DICTIONARY.audience)
   const notSet = t('common.notSet')
@@ -563,8 +566,8 @@ function VideoSettings({ publication, figures, finance }: {
   if (!shown) fee = notSet
   else if (shown.unit != null && Number(shown.unit) > 0) {
     fee = shown.operatorName
-      ? t('videoPublication.feeUnit', { unit: money(shown.unit), operator: shown.operatorName })
-      : t('videoPublication.feeUnitNoOperator', { unit: money(shown.unit) })
+      ? t('videoPublication.feeUnit', { unit: points(shown.unit), operator: shown.operatorName })
+      : t('videoPublication.feeUnitNoOperator', { unit: points(shown.unit) })
   } else fee = shown.free ? t('videoPublication.feeFree') : t('videoPublication.feeNone')
   const ran = !['DRAFT', PENDING_REVIEW].includes(publication.status)
   const items: DescriptionItem[] = [

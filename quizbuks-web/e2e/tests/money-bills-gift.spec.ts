@@ -13,9 +13,9 @@ import { approvedSponsor, fund } from './wallet'
 const SHOTS = process.env.E2E_SHOTS_DIR
 
 const TEXTS = {
-  zh: { locale: 'zh-CN', full: '赠送抵扣 −1,100 · 实付 0', part: '赠送抵扣 −1,500 · 实付 700' },
-  ja: { locale: 'ja-JP', full: '付与分の値引き −1,100 · お支払い額 0', part: '付与分の値引き −1,500 · お支払い額 700' },
-  en: { locale: 'en-US', full: 'Gift credit applied −1,100 · Net paid 0', part: 'Gift credit applied −1,500 · Net paid 700' },
+  zh: { locale: 'zh-CN', unit: '学分', full: '赠送抵扣 −1,100 · 实付 0', part: '赠送抵扣 −1,500 · 实付 700' },
+  ja: { locale: 'ja-JP', unit: 'クドス', full: '付与分の値引き −1,100 · お支払い額 0', part: '付与分の値引き −1,500 · お支払い額 700' },
+  en: { locale: 'en-US', unit: 'Kudos', full: 'Gift credit applied −1,100 · Net paid 0', part: 'Gift credit applied −1,500 · Net paid 700' },
 } as const
 
 for (const [language, text] of Object.entries(TEXTS)) {
@@ -44,7 +44,7 @@ for (const [language, text] of Object.entries(TEXTS)) {
       const row = page.getByTestId('money-bills').getByTestId('money-bill')
       await expect(row).toHaveCount(1)
       // What the month lists stays: the deduction never replaces it with a bare 0.
-      await expect(row.getByTestId('money-bill-amount')).toHaveText('¥ 1,100')
+      await expect(row.getByTestId('money-bill-amount')).toHaveText(`1,100 ${text.unit}`)
       await expect(row.getByTestId('money-bill-gift')).toHaveText(text.full)
       if (SHOTS) await billShots(page, SHOTS, `gift-full-${language}`)
       const height = (await row.boundingBox())!.height
@@ -53,7 +53,7 @@ for (const [language, text] of Object.entries(TEXTS)) {
       await fund(request, sponsor.token, 2000)
       await feeByHand2(request, sponsor.token)
       await page.reload()
-      await expect(row.getByTestId('money-bill-amount')).toHaveText('¥ 2,200')
+      await expect(row.getByTestId('money-bill-amount')).toHaveText(`2,200 ${text.unit}`)
       await expect(row.getByTestId('money-bill-gift')).toHaveText(text.part)
       // The row is as tall with another figure in the line.
       expect((await row.boundingBox())!.height).toBeCloseTo(height, 0)

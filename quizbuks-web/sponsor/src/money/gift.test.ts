@@ -1,3 +1,4 @@
+import { formatKudos } from '../qb/kudos'
 import { changeLanguage } from 'i18next'
 import i18next from 'i18next'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -43,7 +44,7 @@ describe('the gift credit taken off a fee (F-M16)', () => {
 
   it('adds the deduction and the net to what a paid bill was for, only when gift credit paid some of it', async () => {
     await changeLanguage('zh')
-    expect(chargeParts([charge({ giftDeducted: 1000 })], t, 'zh')).toBe('配送费 ¥ 1,000 · 赠送抵扣 −¥ 1,000 · 实付 ¥ 0')
-    expect(chargeParts([charge({})], t, 'zh')).toBe('配送费 ¥ 1,000')
+    expect(chargeParts([charge({ giftDeducted: 1000 })], t)).toBe(`配送费 ${formatKudos(1000)} · 赠送抵扣 −${formatKudos(1000)} · 实付 ${formatKudos(0)}`)
+    expect(chargeParts([charge({})], t)).toBe(`配送费 ${formatKudos(1000)}`)
   })
 })

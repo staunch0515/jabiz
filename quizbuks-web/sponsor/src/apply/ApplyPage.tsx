@@ -36,7 +36,6 @@ import { useTranslation } from 'react-i18next'
 import { neutralName } from '../content/api'
 import { QUIZZES_PATH } from '../content/paths'
 import { SPONSOR } from '../messages'
-import { formatYen } from '../money/format'
 import { ACCOUNT_PATH } from '../pages/AccountPage'
 import { SPONSOR_QUERY, useMySponsor } from '../profile/api'
 import { takeApplyDraft } from '../profile/transfer'
@@ -45,6 +44,7 @@ import { applyAsSponsor, CONTENT_LANGUAGES, contentLanguageOf, type ContentLangu
 import { CONSENTS_QUERY, LegalLink, useMyConsents } from '../qb/ConsentGate'
 import { FileImage } from '../qb/FileImage'
 import { CODE, FILE_POLICY, LEGAL } from '../qb/ids'
+import { formatKudos } from '../qb/kudos'
 import { acceptConsents, formatDay, LEGAL_ORIGINAL, pickText, readLegalVersion, type ConsentState } from '../qb/legal'
 import { PLATFORM_ORIGINAL } from '../qb/text'
 import { QB } from '../qb/messages'
@@ -491,8 +491,8 @@ function Waiting({ gate, sponsor, applied, accepted, onChange }: {
             <div className="bg-background flex flex-col gap-1 rounded-xl p-4" data-testid="apply-waiting-grant">
               <span className="text-muted-foreground text-[13px] font-bold">{t('apply.waiting.grantLabel')}</span>
               <span className="flex items-center text-xl font-extrabold">
-                {t('apply.waiting.grantTitle', { amount: formatYen(grant.data, i18n.language) })}
-                <InfoTip label={t('apply.waiting.grantTitle', { amount: formatYen(grant.data, i18n.language) })}
+                {t('apply.waiting.grantTitle', { amount: formatKudos(grant.data) })}
+                <InfoTip label={t('apply.waiting.grantTitle', { amount: formatKudos(grant.data) })}
                   testId="apply-waiting-grant-tip">{t('apply.waiting.grantNote')}</InfoTip>
               </span>
             </div>

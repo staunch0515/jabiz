@@ -6,7 +6,7 @@ import { SPONSOR } from '../messages'
 import { problemText } from '../qb/problems'
 import { readWallet, WALLET_QUERY } from '../wallet/api'
 import { BILLS_QUERY, downloadStatement, monthOf, PAID_QUERIES, payMonth, readBillMonths, type BillMonth } from './bills'
-import { formatYen } from './format'
+import { formatKudos } from '../qb/kudos'
 import { giftText } from './gift'
 import './messages'
 import { InfoTip } from '../infotip/InfoTip'
@@ -113,11 +113,11 @@ export function BillsSection({ focus = false }: { focus?: boolean }) {
                   {giftText(month.giftDeducted, month.total, t, (value) => Math.round(value).toLocaleString(lang))}</span>
               </span>
               <span className="col-start-2 row-start-1 text-end font-bold tabular-nums md:flex-[0_0_7.5rem]"
-                data-testid="money-bill-amount">{formatYen(month.total, lang)}</span>
+                data-testid="money-bill-amount">{formatKudos(month.total)}</span>
               <span className={cn('col-start-1 row-start-3 flex flex-wrap items-center gap-2 text-sm font-bold md:flex-[0_0_7.5rem]',
                 month.state === 'UNPAID' ? 'text-warning' : 'text-primary')} data-testid="money-bill-state">
                 {month.state === 'UNPAID'
-                  ? t('money.bills.unpaid', { amount: formatYen(month.owed, lang) })
+                  ? t('money.bills.unpaid', { amount: formatKudos(month.owed) })
                   : t(`money.bills.states.${month.state === 'PAID_AUTO' && !autoPay ? 'PAID' : month.state}`)}
               </span>
               {/* Fixed widths for the state (120px, as the board) and the buttons, so the totals stay in one column whether or not 付清 is shown. */}

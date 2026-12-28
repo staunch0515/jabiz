@@ -11,7 +11,7 @@ import { shareNext, rememberShareNext } from '../share/share'
 import { becomeSponsorHref, becomeSponsorOf, maskedAddress, pushCodeOf, trialKeyOf, type BecomeSponsorState } from './api'
 
 const TRIAL = 'ab'.repeat(24)
-import { BecomeSponsorPage, formatYen } from './BecomeSponsorPage'
+import { BecomeSponsorPage } from './BecomeSponsorPage'
 import { BecomeSponsorAbove, leadsToBecomeSponsor, pushLinkOf, pushLinkTarget } from './SignedOut'
 import { ResultPage } from '../pages/ResultPage'
 import { noteVideoShape } from '../qb/videoShape'
@@ -19,8 +19,10 @@ import { noteVideoShape } from '../qb/videoShape'
 /*
  * Q124: the boards ㉕+ (BecomeSponsorRef), ㉕+a (BecomeSponsorApp), ㉕+b (BecomeSponsorSignIn), ㉕+c
  * (BecomeSponsorStopped), ㉕+d (BecomeSponsorPassed), ㉕+e (BecomeSponsorMailSent), ㉕+f (BecomeSponsorFailed) and ㉕+g
- * (AlreadySponsor) of the taker prototype v263 as assertions, in their words. The ¥1,000 is the frozen amount the
- * template gives (the parameter's value), never written in.
+ * (AlreadySponsor) of the taker prototype v263 as assertions, in their words. The 1,000 is the frozen amount the
+ * template gives (the parameter's value), never written in. The boards write it 「¥1,000」 with 「不是学分」 beside it:
+ * the owner, 2026-12-28 (「平台收的费用一律不写「¥」」, and 「可以。」 to these two places), has it in Kudos with
+ * 「只能用来付平台费」 (registered in docs/quizbuks/prototypes.md).
  */
 
 const readBecomeSponsor = vi.hoisted(() => vi.fn())
@@ -111,7 +113,6 @@ describe('the push code in the address (decision 3: never on the device)', () =>
   it('shows the address as the board does: a***@gmail.com', () => {
     expect(maskedAddress('ann@gmail.com')).toBe('a***@gmail.com')
     expect(maskedAddress(null)).toBe('')
-    expect(formatYen(1000)).toBe('¥1,000')
   })
 })
 
@@ -130,7 +131,7 @@ describe('㉕+ with a code, ㉕+a without', () => {
     expect(screen.getByTestId('become-sponsor-operator')).toHaveTextContent(
       '成为 东京学习推进社 的发起方合格后去电脑上填入驻资料，审核一般 1–2 个工作日。')
     expect(await screen.findByTestId('become-sponsor-grant')).toHaveTextContent(
-      '第一次合格，送平台费赠送额度 ¥1,000入驻审核通过后到账，用来抵平台费；不是学分，不记在学分里。')
+      '第一次合格，送平台费赠送额度 1,000 学分入驻审核通过后到账，只能用来付平台费。')
     expect(readBecomeSponsorGrant).toHaveBeenCalled()
     const rules = await screen.findByTestId('become-sponsor-rules')
     expect(within(rules).getByTestId('become-sponsor-rule-questions')).toHaveTextContent('题目5 题，题目与选项都乱序，每题 10 分')
@@ -243,7 +244,7 @@ describe('㉕+d passed, ㉕+e mailed', () => {
     expect(screen.getByTestId('become-sponsor-quiz-name')).toHaveTextContent('怎样成为发起方')
     expect(screen.getByTestId('become-sponsor-operator')).toHaveTextContent('你已通过将成为 东京学习推进社 的发起方。')
     expect(screen.getByTestId('become-sponsor-operator').querySelector('svg.lucide-check')).not.toBeNull()
-    expect(await screen.findByTestId('become-sponsor-grant')).toHaveTextContent('平台费赠送额度 ¥1,000入驻审核通过后到账')
+    expect(await screen.findByTestId('become-sponsor-grant')).toHaveTextContent('平台费赠送额度 1,000 学分入驻审核通过后到账，只能用来付平台费。')
     expect(readBecomeSponsorGrant).toHaveBeenCalledWith('2026-12-13T05:05:00Z')
     const computer = screen.getByTestId('become-sponsor-computer')
     expect(computer).toHaveTextContent('下一步：在电脑上开通要填公司信息、上传证明，电脑上更方便。')

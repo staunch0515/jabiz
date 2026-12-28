@@ -27,13 +27,10 @@ import type { TodayReading } from './api'
 import { aiCreditLeft, actionMessages, excerpt, waited, type TodoItem } from './todo'
 import { useTodoItems, type TodoState } from './useTodo'
 import './messages'
-import { formatYen } from '../money/format'
 
 /** The most running publications "Today" lists; the publications' page has them all. */
 const LIVE_ON_TODAY = 10
 
-/** An amount of the platform fee account in yen (S1): shared with the money pages (Q119f). */
-export { formatYen }
 
 /** The count after a title (「 · 3 件」): the counted title's words past the plain title, in every language. */
 function countNote(counted: string, title: string): string {
@@ -353,7 +350,7 @@ function LiveRow({ row, now }: { row: PublicationRow; now: Date }) {
   )
 }
 
-/** "Money" (board D1): the Kudos wallet (when the Sponsor may pay in Kudos), the fee account in yen, the AI credit. */
+/** "Money" (board D1): the Kudos wallet (when the Sponsor may pay in Kudos), the fee account, the AI credit. */
 function MoneyBlock({ wallet, loading, failed, onRetry }: {
   wallet: SponsorWallet | undefined
   loading: boolean
@@ -385,7 +382,7 @@ function MoneyBlock({ wallet, loading, failed, onRetry }: {
               <b className="font-semibold">{n(Math.max(0, wallet.balance - wallet.held))}</b> {kudosName(lang)}</span>
           )}
           <span data-testid="today-money-fee">{t('today.money.feeAccount')}{' '}
-            <b className="font-semibold">{formatYen(feeAccountAvailable(wallet), lang)}</b></span>
+            <b className="font-semibold">{formatKudos(feeAccountAvailable(wallet))}</b></span>
           {share !== null && (
             <span data-testid="today-money-ai">{t('today.money.ai')}{' '}
               <b className="font-semibold">{t('today.money.aiLeft', { share })}</b></span>
@@ -399,7 +396,7 @@ function MoneyBlock({ wallet, loading, failed, onRetry }: {
 
 /** "Your first publication, in three steps" (board D1b). */
 function FirstSteps({ feeCredit }: { feeCredit: number }) {
-  const { t, i18n } = useTranslation(SPONSOR)
+  const { t } = useTranslation(SPONSOR)
   const step = (number: number, active: boolean) => (
     <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-full',
       active ? 'bg-primary text-primary-foreground font-bold' : 'text-muted-foreground border')}>{number}</span>
@@ -428,7 +425,7 @@ function FirstSteps({ feeCredit }: { feeCredit: number }) {
         <RowLink to={FEE_ACCOUNT_PATH} className={cn(ROW, 'gap-4 py-4')} data-testid="today-first-3">
           {step(3, false)}
           {text(t('today.first.fee.title'), feeCredit > 0
-            ? t('today.first.fee.hint', { amount: formatYen(feeCredit, i18n.language) }) : t('today.first.fee.hintNone'))}
+            ? t('today.first.fee.hint', { amount: formatKudos(feeCredit) }) : t('today.first.fee.hintNone'))}
           <ChevronRight aria-hidden className="text-muted-foreground size-4" />
         </RowLink>
       </Card>

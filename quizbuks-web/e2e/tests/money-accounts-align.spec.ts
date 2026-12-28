@@ -22,7 +22,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-/** A granted credit of ¥1,000 that expires on 20 March, as on staging (the server's own lots are left as they are). */
+/** A granted credit of 1,000 that expires on 20 March, as on staging (the server's own lots are left as they are). */
 async function grantedCredit(page: Page) {
   await page.route(/\/api\/queries\/qb\.sponsor\.wallet(\?|$)/, async (route) => {
     const response = await route.fetch()
@@ -67,14 +67,14 @@ test('the cards\' figures end on one edge, the bills are as wide as the cards, t
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   await page.goto('/sponsor/money/accounts')
   const fee = page.getByTestId('money-card-fee')
-  await expect(fee.getByTestId('money-card-fee-credit')).toContainText('¥ 1,000')
+  await expect(fee.getByTestId('money-card-fee-credit')).toContainText('1,000 学分')
   await expect(page.getByTestId('money-card-ai')).toBeVisible()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/money-accounts-1440-zh.png`, fullPage: true })
 
-  // The fee card: ¥ 1,000 / ¥ 0 / the bill owed, right-aligned in tabular digits, ending on one edge; the expiry is
+  // The fee card: 1,000 / 0 / the bill owed, right-aligned in tabular digits, ending on one edge; the expiry is
   // under the line's name.
-  await expect(fee.getByTestId('money-card-fee-credit').locator('dd')).toHaveText('¥ 1,000')
+  await expect(fee.getByTestId('money-card-fee-credit').locator('dd')).toHaveText('1,000 学分')
   await expect(fee.getByTestId('money-card-fee-credit').locator('dt')).toContainText('3月20日到期')
   for (const id of ['wallet', 'fee', 'ai']) {
     const card = page.getByTestId(`money-card-${id}`)

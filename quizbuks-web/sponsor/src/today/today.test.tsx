@@ -6,13 +6,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SPONSOR } from '../messages'
+import { formatKudos } from '../qb/kudos'
 import type { Announcement } from '../notices/api'
 import { bundle, emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { placeOf } from '../shell/areas'
 import { pageOf } from '../shell/routes'
 import { NO_TODO, type TodayReading, type TodoCounts } from './api'
 import { todayMessages } from './messages'
-import { formatYen } from './TodayPage'
 import {
   actionMessages, aiCreditLeft, aiCreditShare, daysLeft, excerpt, TODO_ACTION, TODO_ORDER, TODO_PATH, todoItems,
   waited, type TodoInput,
@@ -220,7 +220,7 @@ describe('Today, board D1 (S1)', () => {
     expect(within(money).getByRole('heading', { level: 2 })).toHaveTextContent('钱')
     await waitFor(() => expect(within(money).getByTestId('today-money-ai')).toHaveTextContent('AI 额度 还剩 72%'))
     expect(within(money).getByTestId('today-money-wallet')).toHaveTextContent('学分钱包 124,000 学分')
-    expect(within(money).getByTestId('today-money-fee')).toHaveTextContent('平台费账户 ¥ 8,600')
+    expect(within(money).getByTestId('today-money-fee')).toHaveTextContent('平台费账户 8,600 学分')
     expect(within(money).getByTestId('today-money-line')).toHaveAttribute('href', '/money')
     expect(page).toHaveAttribute('aria-busy', 'false')
     await expectAccessible()
@@ -267,7 +267,7 @@ describe('Today of a new Sponsor, board D1b (S1)', () => {
     const first = await within(page).findByTestId('today-first')
     expect(within(first).getByRole('heading', { level: 2 })).toHaveTextContent('第一个发布，三步')
     await waitFor(() => expect(within(first).getByTestId('today-first-3'))
-      .toHaveTextContent('准备平台费赠送额度 ¥ 3,000 已到账，第一个发布通常够用'))
+      .toHaveTextContent('准备平台费赠送额度 3,000 学分 已到账，第一个发布通常够用'))
     expect(within(first).getByTestId('today-first-1'))
       .toHaveTextContent('1写一个知识问答几道题、正确答案和解析；可以让 AI 先出一稿开始写')
     expect(within(first).getByTestId('today-first-1')).toHaveAttribute('href', '/quizzes?new=1')
@@ -317,7 +317,7 @@ describe('Today loading and failing, board D1c (S1)', () => {
       .toHaveTextContent('没能加载进行中的发布。其他部分不受影响。再试一次')
     // The other blocks are as ever.
     await waitFor(() => expect(within(page).getAllByTestId(/^todo-(claims|unread|wallet)/)).toHaveLength(3))
-    await waitFor(() => expect(within(page).getByTestId('today-money-fee')).toHaveTextContent('¥ 8,600'))
+    await waitFor(() => expect(within(page).getByTestId('today-money-fee')).toHaveTextContent('8,600 学分'))
     await expectAccessible()
     const before = reads.live
     await userEvent.click(within(live).getByTestId('today-live-retry'))
@@ -413,9 +413,8 @@ describe('the to-do rows (S1, pure)', () => {
     expect(aiCreditShare([{ kind: 'EXPIRE', amount: 10, balance: 0 }])).toBeNull()
   })
 
-  it('write the fee account in yen', () => {
-    expect(formatYen(8600, 'zh')).toBe('¥ 8,600')
-    expect(formatYen(3000.4, 'en')).toBe('¥ 3,000')
+  it('write the fee account in Kudos, never with ¥ (the owner, 2026-12-28)', () => {
+    expect(formatKudos(8600)).toMatch(/^8,600\s学分$/)
   })
 
   it('are worded in every language, with no retired names', () => {

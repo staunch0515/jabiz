@@ -43,7 +43,7 @@ const en = {
       fallback: 'The operator who recommended you no longer takes Sponsors: the platform reviews you instead.',
       grant: 'Pass the first time and get {{amount}} of platform fee credit',
       grantPassed: 'Platform fee credit {{amount}}',
-      grantHint: 'Added once your review is approved, to pay platform fees; it is not Kudos and is not counted in your Kudos.',
+      grantHint: 'Added once your review is approved; it can only pay platform fees.',
       rules: {
         questions: 'Questions',
         questionsEach: '{{count}} questions, questions and options shuffled, {{points}} points each',
@@ -140,7 +140,7 @@ const zh: typeof en = {
       fallback: '推荐你的运营商已不再接收发起方，改由平台审核。',
       grant: '第一次合格，送平台费赠送额度 {{amount}}',
       grantPassed: '平台费赠送额度 {{amount}}',
-      grantHint: '入驻审核通过后到账，用来抵平台费；不是学分，不记在学分里。',
+      grantHint: '入驻审核通过后到账，只能用来付平台费。',
       rules: {
         questions: '题目',
         questionsEach: '{{count}} 题，题目与选项都乱序，每题 {{points}} 分',
@@ -237,7 +237,7 @@ const ja: typeof en = {
       fallback: '紹介した運営パートナーは主催者の受け付けを終了しました。プラットフォームが審査します。',
       grant: '初めての合格でプラットフォーム利用料クレジット {{amount}}',
       grantPassed: 'プラットフォーム利用料クレジット {{amount}}',
-      grantHint: '審査に通ると付与され、プラットフォーム利用料に充てられます。クドスではなく、クドスには数えません。',
+      grantHint: '審査に通ると付与されます。プラットフォーム利用料の支払いにのみ使えます。',
       rules: {
         questions: '問題',
         questionsEach: '{{count}} 問、問題も選択肢もシャッフル、1 問 {{points}} 点',

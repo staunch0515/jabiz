@@ -4,9 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SPONSOR } from '../messages'
+import { formatKudos } from '../qb/kudos'
 import { emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { ledgerFiltersOf, ledgerParams, monthsUpTo, periodOf, previousMonth, searchOf } from './api'
-import { formatSigned, formatYen } from './format'
+import { formatSigned } from './format'
 import { MONEY_MESSAGES } from './messages'
 import { eventually, tipText } from '../test/infoTips'
 
@@ -140,11 +141,17 @@ describe('the money messages', () => {
       expect(emptyTexts(SPONSOR, language).filter((key) => key.startsWith('money.')), language).toEqual([])
     }
   })
+
+  it('name no currency: every amount of these pages is in Kudos (the owner, 2026-12-28)', () => {
+    for (const language of LANGUAGES) {
+      expect(JSON.stringify(MONEY_MESSAGES[language]), language).not.toMatch(/JPY|yen|円|日元|¥/i)
+    }
+  })
 })
 
 describe('the amounts', () => {
-  it('write yen for the fee account and signed numbers without a unit for the rows (board S24)', () => {
-    expect(formatYen(96000, 'zh')).toBe('¥ 96,000')
+  it('write Kudos for the fee account and signed numbers without a unit for the rows', () => {
+    expect(formatKudos(96000)).toMatch(/^96,000\s学分$/)
     expect(formatSigned(10000, 'zh')).toBe('+10,000')
     expect(formatSigned(-60, 'zh')).toBe('−60')
     expect(formatSigned(0, 'zh')).toBe('0')
@@ -196,8 +203,8 @@ describe('the accounts (boards S25–28)', () => {
     expect(within(wallet).queryByRole('link')).toBeNull()
 
     const fee = screen.getByTestId('money-card-fee')
-    expect(within(fee).getByTestId('money-card-fee-amount')).toHaveTextContent('¥ 96,000')
-    expect(within(fee).getByTestId('money-card-fee-reserved')).toHaveTextContent('为发布预留¥ 3,000')
+    expect(within(fee).getByTestId('money-card-fee-amount')).toHaveTextContent('96,000 学分')
+    expect(within(fee).getByTestId('money-card-fee-reserved')).toHaveTextContent('为发布预留3,000 学分')
     expect(within(fee).getByTestId('money-card-fee-unpaid')).toHaveTextContent('未付账单无')
     // Money (8199): a line's name never wraps; its value takes the rest of the line, on the right. 需求方 2026-12-20:
     // the value is the figure alone, in tabular digits, so the figures end on one edge.
@@ -206,8 +213,8 @@ describe('the accounts (boards S25–28)', () => {
     expect(reserved.querySelector('dd')).toHaveClass('min-w-0', 'flex-1', 'text-end', 'tabular-nums')
     // The granted credit's expiry under its name, not after the amount.
     await waitFor(() => expect(within(fee).getByTestId('money-card-fee-credit-note')).toHaveTextContent('3月31日到期'))
-    expect(within(fee).getByTestId('money-card-fee-credit').querySelector('dd')).toHaveTextContent(/^¥ 4,000$/)
-    expect(within(fee).getAllByRole('definition').map((value) => value.textContent)).toEqual(['¥ 4,000', '¥ 3,000', '无'])
+    expect(within(fee).getByTestId('money-card-fee-credit').querySelector('dd')).toHaveTextContent(/^4,000 学分$/)
+    expect(within(fee).getAllByRole('definition').map((value) => value.textContent)).toEqual([formatKudos(4000), formatKudos(3000), '无'])
     // Only the board's three lines, whatever else the account holds.
     expect(within(fee).getAllByRole('term').map((term) => term.firstChild?.textContent))
       .toEqual(['其中赠送额度', '为发布预留', '未付账单'])
@@ -228,7 +235,7 @@ describe('the accounts (boards S25–28)', () => {
     expect(rows).toHaveLength(1)
     await waitFor(() => expect(rows[0]).toHaveTextContent(
       // F-M16: under what the month billed, the gift credit taken off it and what is left (none here: 0, all of it).
-      '11 月平台费：配送费 1,100 · 按条件计费 100赠送抵扣 0 · 实付 1,200¥ 1,200已付'))
+      '11 月平台费：配送费 1,100 · 按条件计费 100赠送抵扣 0 · 实付 1,2001,200 学分已付'))
     // The board lists the months only, every one of them, with no link away.
     expect(within(bills).queryByRole('link')).toBeNull()
     expect(screen.queryByTestId('money-short-note')).toBeNull()
@@ -268,7 +275,7 @@ describe('the accounts (boards S25–28)', () => {
     server({ wallet: { unpaidTotal: '1100', unpaidCount: '2' } })
     open('/money/accounts')
     const unpaid = await screen.findByTestId('money-card-fee-unpaid')
-    expect(unpaid.querySelector('dd')).toHaveTextContent(/^¥ 1,100$/)
+    expect(unpaid.querySelector('dd')).toHaveTextContent(/^1,100 学分$/)
     expect(within(unpaid).getByTestId('money-card-fee-unpaid-note')).toHaveTextContent('2 张')
   })
 
@@ -306,20 +313,20 @@ describe('the accounts (boards S25–28)', () => {
 })
 
 describe('the transactions (board S24)', () => {
-  it('say what came in in each account\'s unit: a yen top-up in ¥, never as 学分 (Q119n)', async () => {
+  it('say what came in to the platform fee account in Kudos, like the rest', async () => {
     server({ summary: { incoming: 0, incomingYen: 10000, rewards: 0, platformFees: 860, aiUsage: 0 } })
     open('/money/transactions')
     const sums = await screen.findByTestId('ledger-sums')
-    await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming')).toHaveTextContent('¥ 10,000'))
-    expect(within(sums).getByTestId('ledger-sum-incoming')).not.toHaveTextContent('学分')
+    await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming')).toHaveTextContent('10,000 学分'))
+    expect(within(sums).getByTestId('ledger-sum-incoming')).not.toHaveTextContent('¥')
   })
 
-  it('say both units when both accounts took money in (Q119n)', async () => {
+  it('add up what came in to the Kudos accounts and to the platform fee account', async () => {
     server({ summary: { incoming: 5000, incomingYen: 10000, rewards: 0, platformFees: 0, aiUsage: 0 } })
     open('/money/transactions')
     const sums = await screen.findByTestId('ledger-sums')
     await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming'))
-      .toHaveTextContent('5,000 学分 · ¥ 10,000'))
+      .toHaveTextContent('15,000 学分'))
   })
 
   it('show the month, the account filter, the four sums and the rows with their balances', async () => {
@@ -331,7 +338,7 @@ describe('the transactions (board S24)', () => {
     const sums = screen.getByTestId('ledger-sums')
     await waitFor(() => expect(within(sums).getByTestId('ledger-sum-incoming')).toHaveTextContent('10,000 学分'))
     expect(within(sums).getByTestId('ledger-sum-rewards')).toHaveTextContent('15,000 学分')
-    expect(within(sums).getByTestId('ledger-sum-platformFees')).toHaveTextContent('¥ 0')
+    expect(within(sums).getByTestId('ledger-sum-platformFees')).toHaveTextContent('0 学分')
     expect(within(sums).getByTestId('ledger-sum-aiUsage')).toHaveTextContent('2,800 学分')
 
     const rows = await screen.findAllByTestId('ledger-row')
@@ -347,8 +354,8 @@ describe('the transactions (board S24)', () => {
     expect(rows[2].getAttribute('data-account')).toBe('FEE')
     expect(within(rows[1]).getByTestId('ledger-amount')).toHaveTextContent('+3,000')
     // The fee account's rows say yen; the others are numbers (the head is just "金额").
-    expect(within(rows[2]).getByTestId('ledger-amount')).toHaveTextContent('−¥ 3,000')
-    expect(within(rows[2]).getByTestId('ledger-balance')).toHaveTextContent(/^¥ /)
+    expect(within(rows[2]).getByTestId('ledger-amount')).toHaveTextContent(/^−3,000$/)
+    expect(within(rows[2]).getByTestId('ledger-balance')).toHaveTextContent(/^[\d,]+$/)
     // A paid top-up says "信用卡 · 可以开收据", and that downloads the receipt; no menus, no pages, no view switch.
     expect(rows[3]).toHaveTextContent('信用卡 · 可以开收据')
     expect(within(rows[3]).getByTestId('ledger-receipt')).toHaveTextContent('可以开收据')
@@ -382,7 +389,7 @@ describe('the transactions (board S24)', () => {
     expect(rows[0]).toHaveTextContent('学分奖励台地茶和古树茶，喝得出来吗 · 张远 · 60 分档')
     expect(rows[0]).not.toHaveTextContent('72')
     expect(rows[1]).toHaveTextContent('付 11 月账单')
-    await waitFor(() => expect(rows[1]).toHaveTextContent('配送费 ¥ 1,100 · 按条件计费 ¥ 100 · 从平台费账户付'))
+    await waitFor(() => expect(rows[1]).toHaveTextContent('配送费 1,100 学分 · 按条件计费 100 学分 · 从平台费账户付'))
   })
 
   it('call a fee of a month whose bill is not out yet a platform fee, not the bill of that month', async () => {
@@ -411,7 +418,7 @@ describe('the transactions (board S24)', () => {
       amount: '-1200', balance: '96000', entries: '1', feePeriod: '2026-11', invoiceId: 'i1', invoiceAutoPaid: true }] })
     open('/money/transactions')
     const [row] = await screen.findAllByTestId('ledger-row')
-    await waitFor(() => expect(row).toHaveTextContent('配送费 ¥ 1,100 · 按条件计费 ¥ 100 · 自动从平台费账户付'))
+    await waitFor(() => expect(row).toHaveTextContent('配送费 1,100 学分 · 按条件计费 100 学分 · 自动从平台费账户付'))
   })
 
   it('on a phone, show each row as a plain card and each bill in three lines (boards S24, S28)', async () => {
@@ -507,7 +514,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     const thisYear = new Date().getFullYear() === 2026
     expect(within(rows[1]).getByTestId('money-bill-month')).toHaveTextContent(thisYear ? '10 月' : '2026 年 10 月')
     expect(within(rows[1]).getByTestId('money-bill-what')).toHaveTextContent(/^平台费：月费 1,100$/)
-    expect(within(rows[1]).getByTestId('money-bill-amount')).toHaveTextContent('¥ 1,100')
+    expect(within(rows[1]).getByTestId('money-bill-amount')).toHaveTextContent('1,100 学分')
     // F-M16: the listed amount stays; under what it is for, the gift credit taken off and what is left to pay.
     expect(within(rows[1]).getByTestId('money-bill-gift')).toHaveTextContent(/^赠送抵扣 −1,100 · 实付 0$/)
     // A month without gift credit keeps the same line (the row never changes height): nothing off, all of it paid.
@@ -515,7 +522,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     expect(within(rows[2]).getByTestId('money-bill-gift')).toHaveTextContent(/^赠送抵扣 0 · 实付 1,100$/)
     expect(within(rows[1]).getByTestId('money-bill-state')).toHaveTextContent('已付 · 自动')
     expect(within(rows[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
-    expect(within(rows[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
+    expect(within(rows[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 500 学分')
     // Owed is the warning tone (as the editor's 差 N 处), not an error; paid is the primary colour.
     expect(within(rows[0]).getByTestId('money-bill-state')).toHaveClass('text-warning')
     expect(within(rows[1]).getByTestId('money-bill-state')).toHaveClass('text-primary')
@@ -573,7 +580,7 @@ describe('the bills, one row a month (S-3, board S28)', () => {
     const off = await screen.findAllByTestId('money-bill')
     expect(within(off[1]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
     expect(within(off[2]).getByTestId('money-bill-state')).toHaveTextContent(/^已付$/)
-    expect(within(off[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 ¥ 500')
+    expect(within(off[0]).getByTestId('money-bill-state')).toHaveTextContent('未付 500 学分')
     expect(tipText('money-bills-hint')).toBe('上个月的费用结算完后开出（每月 2 日起）')
   })
 

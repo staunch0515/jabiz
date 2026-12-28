@@ -72,20 +72,20 @@ entries:
     answer:
       zh: |
         赠送额度是平台送给你、放在平台费账户里的额度，只用来付平台费和购买 AI 额度，不是学分，也不能提现。
-        - **开户赠送**：第一次合格"怎样成为发起方"时定下金额（首次上线时 1,000 日元），入驻审核通过后发到平台费账户，只发一次。
-        - **企业认证后补发**：企业实名认证通过后，开户赠送补到认证后的金额（首次上线时合计 6,000 日元，即再补 5,000 日元），只补一次。
+        - **开户赠送**：第一次合格"怎样成为发起方"时定下金额（首次上线时 1,000 学分），入驻审核通过后发到平台费账户，只发一次。
+        - **企业认证后补发**：企业实名认证通过后，开户赠送补到认证后的金额（首次上线时合计 6,000 学分，即再补 5,000 学分），只补一次。
         - 赠送额度有有效期（首次上线时 90 天），到期前 14 天提醒你；到期未用的作废。付费时先用赠送额度（先到期的先用），再用现金。
         - 平台费账户的"赠送额度"一行写着余额与到期日。
       ja: |
         付与クレジットは、プラットフォームから贈られ、プラットフォーム利用料アカウントに入るクレジットです。プラットフォーム利用料と AI クレジットの購入にだけ使え、クドスではなく、引き出すこともできません。
-        - **開設時の付与**：「主催者になるには」に初めて合格した時点で金額が決まり（初回リリース時は 1,000 円）、申し込みが承認されるとアカウントに入ります。1 回だけです。
-        - **企業認証のあとの追加**：企業認証が承認されると、開設時の付与が認証後の金額まで追加されます（初回リリース時は合計 6,000 円、つまり 5,000 円の追加）。1 回だけです。
+        - **開設時の付与**：「主催者になるには」に初めて合格した時点で金額が決まり（初回リリース時は 1,000 クドス）、申し込みが承認されるとアカウントに入ります。1 回だけです。
+        - **企業認証のあとの追加**：企業認証が承認されると、開設時の付与が認証後の金額まで追加されます（初回リリース時は合計 6,000 クドス、つまり 5,000 クドスの追加）。1 回だけです。
         - 付与クレジットには有効期限があり（初回リリース時は 90 日）、期限の 14 日前にお知らせします。期限までに使わなかった分は失効します。料金はまず付与クレジット（期限の近いものから）、次に現金で支払われます。
         - プラットフォーム利用料アカウントの「付与クレジット」の行に、残高と期限が出ます。
       en: |
         Granted credit is credit the platform gives you in your Platform fee account. It pays only platform fees and AI credit; it is not Kudos and cannot be withdrawn.
-        - **On opening**: the amount is fixed when you first pass "How to become a Sponsor" (1,000 yen at the first launch) and paid into the account once your application is approved, once only.
-        - **After company verification**: once your company is verified, the opening credit is topped up to the verified amount (6,000 yen in all at the first launch: another 5,000 yen), once only.
+        - **On opening**: the amount is fixed when you first pass "How to become a Sponsor" (1,000 Kudos at the first launch) and paid into the account once your application is approved, once only.
+        - **After company verification**: once your company is verified, the opening credit is topped up to the verified amount (6,000 Kudos in all at the first launch: another 5,000 Kudos), once only.
         - Granted credit expires (after 90 days at the first launch); you are reminded 14 days before, and what is unused then lapses. Fees are paid from granted credit first (the soonest to expire first), then cash.
         - The "Granted credit" line of your Platform fee account shows the balance and when it expires.
 

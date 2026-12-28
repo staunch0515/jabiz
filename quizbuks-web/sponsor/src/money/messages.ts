@@ -4,12 +4,13 @@ import { BRAND } from '../qb/brand'
 
 /**
  * The money pages' texts (Q119f, boards S24 and S25–28), part of the console's namespace `sponsor`. The Kudos wallet
- * and the AI credit are written in Kudos (`formatKudos`), the platform fee account in yen (`formatYen`, S1).
+ * and the AI credit are written in Kudos (`formatKudos`), and so is the platform fee account (the owner, 2026-12-28:
+ * what the platform charges is never written with a yen sign).
  */
 const zh = {
   money: {
     title: '资金',
-    intro: `你在${BRAND.names.zh}有三个账户，各有各的用处。学分钱包与 AI 额度按学分写，平台费账户按日元写。`,
+    intro: `你在${BRAND.names.zh}有三个账户，各有各的用处，都按学分写。`,
     accounts: '你的三个账户',
     short: {
       title: '学分钱包可能不够：',
@@ -125,7 +126,7 @@ type Messages = typeof zh
 const en: Messages = {
   money: {
     title: 'Money',
-    intro: `You have three accounts with ${BRAND.names.en}, each for its own use. The Kudos wallet and the AI credit are in Kudos, the platform fee account in yen.`,
+    intro: `You have three accounts with ${BRAND.names.en}, each for its own use, all written in Kudos.`,
     accounts: 'Your three accounts',
     short: {
       title: 'The Kudos wallet may run short: ',
@@ -242,7 +243,7 @@ const en: Messages = {
 const ja: Messages = {
   money: {
     title: '資金',
-    intro: `${BRAND.names.ja}には用途の異なる 3 つの口座があります。クドスウォレットと AI クレジットはクドス、プラットフォーム利用料アカウントは円で表示します。`,
+    intro: `${BRAND.names.ja}には用途の異なる 3 つの口座があります。いずれもクドスで表示します。`,
     accounts: '3 つの口座',
     short: {
       title: 'クドスウォレットが足りなくなるかもしれません：',

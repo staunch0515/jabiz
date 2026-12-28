@@ -6,7 +6,7 @@ import { Alert, AlertDescription, ApiError, Button, DataTable, DescriptionList, 
 import { EmptyState, LoadFailed, Section } from './components'
 import { confirmOnboarding, readFeeAccount, readFeeAccountLots, readFeePayments, readOnboarding, type FeeAccountLot,
   type FeePaymentPart } from './fee-api'
-import { money, useLabels, usePaged, when } from './hooks'
+import { useLabels, usePaged, usePoints, when } from './hooks'
 import { DICTIONARY, PERMISSION } from './ids'
 
 const right = { className: 'text-right tabular-nums' }
@@ -18,6 +18,7 @@ const right = { className: 'text-right tabular-nums' }
  */
 function OnboardingGrant({ userId }: { userId: string }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const points = usePoints()
   const queryClient = useQueryClient()
   const key = ['qb-ext', 'fee-onboarding', userId]
   const onboarding = useQuery({ queryKey: key, queryFn: () => readOnboarding(userId) })
@@ -44,7 +45,7 @@ function OnboardingGrant({ userId }: { userId: string }) {
       <h3 className="font-semibold">{t('fee.onboarding.title')}</h3>
       {grantedAt ? (
         <p className="text-sm" data-testid="fee-onboarding-granted">
-          {t('fee.onboarding.granted', { amount: money(amount ?? '0'), at: when(grantedAt), until: when(expiresAt) })}
+          {t('fee.onboarding.granted', { amount: points(amount ?? '0'), at: when(grantedAt), until: when(expiresAt) })}
         </p>
       ) : (
         <>
@@ -72,6 +73,7 @@ function OnboardingGrant({ userId }: { userId: string }) {
  */
 export function SponsorFeeAccount({ userId, operator }: { userId: string; operator: boolean }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
+  const points = usePoints()
   const { can } = useAuth()
   const subAccount = useLabels(DICTIONARY.feeSubAccount)
   const creditSource = useLabels(DICTIONARY.feeCreditSource)
@@ -91,18 +93,18 @@ export function SponsorFeeAccount({ userId, operator }: { userId: string; operat
       cell: ({ row }) => sourceOf(row.original.subAccount, row.original.source) },
     { id: 'arrivedAt', header: t('fee.account.arrivedAt'), cell: ({ row }) => when(row.original.arrivedAt) },
     { id: 'expiresAt', header: t('fee.account.expiresAt'), cell: ({ row }) => when(row.original.expiresAt) },
-    { id: 'amount', header: t('fee.account.amount'), meta: right, cell: ({ row }) => money(row.original.amount) },
+    { id: 'amount', header: t('fee.account.amount'), meta: right, cell: ({ row }) => points(row.original.amount) },
     { id: 'remaining', header: t('fee.account.remaining'), meta: right,
-      cell: ({ row }) => money(row.original.remaining) },
-  ], [t, subAccount, sourceOf])
+      cell: ({ row }) => points(row.original.remaining) },
+  ], [t, subAccount, sourceOf, points])
   const paymentColumns = useMemo<ColumnDef<FeePaymentPart, unknown>[]>(() => [
     { id: 'paidAt', header: t('fee.account.paidAt'), cell: ({ row }) => when(row.original.paidAt) },
     { id: 'invoiceNo', header: t('fee.account.invoice'), cell: ({ row }) => row.original.invoiceNo ?? '' },
     { id: 'subAccount', header: t('fee.account.subAccount'), cell: ({ row }) => subAccount(row.original.subAccount) },
     { id: 'source', header: t('fee.account.source'),
       cell: ({ row }) => sourceOf(row.original.subAccount, row.original.source) },
-    { id: 'amount', header: t('fee.account.amount'), meta: right, cell: ({ row }) => money(row.original.amount) },
-  ], [t, subAccount, sourceOf])
+    { id: 'amount', header: t('fee.account.amount'), meta: right, cell: ({ row }) => points(row.original.amount) },
+  ], [t, subAccount, sourceOf, points])
 
   let totals
   if (account.isError) totals = <LoadFailed error={account.error} onRetry={() => void account.refetch()} />
@@ -110,9 +112,9 @@ export function SponsorFeeAccount({ userId, operator }: { userId: string; operat
   else {
     totals = (
       <DescriptionList columns={3} items={[
-        { key: 'credit', label: t('fee.account.credit'), value: money(account.data.feeCreditBalance) },
-        { key: 'cash', label: t('fee.account.cash'), value: money(account.data.cashBalance) },
-        { key: 'held', label: t('fee.account.held'), value: money(account.data.cashHeld) },
+        { key: 'credit', label: t('fee.account.credit'), value: points(account.data.feeCreditBalance) },
+        { key: 'cash', label: t('fee.account.cash'), value: points(account.data.cashBalance) },
+        { key: 'held', label: t('fee.account.held'), value: points(account.data.cashHeld) },
       ]} />
     )
   }
