@@ -76,7 +76,7 @@ test('a Sponsor without fees sees no bills yet', async ({ page, request }) => {
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
   await page.goto('/sponsor/money/accounts')
-  await expect(page.getByTestId('money-bills-none')).toHaveText('还没有账单')
+  await expect(page.getByTestId('money-bills-none')).toHaveText('还没有账单。本月的费用下月 2 日起出账单')
   await expect(page.getByTestId('money-bill')).toHaveCount(0)
   if (SHOTS) await billShots(page, SHOTS, 'S28-empty')
 })

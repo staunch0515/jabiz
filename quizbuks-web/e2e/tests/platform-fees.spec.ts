@@ -22,7 +22,7 @@ test('a Sponsor has no bills yet; finance and the operator open their fee pages'
   await page.goto('/sponsor/money/bills')
   // S-3 (board S28): the bills are a section of the accounts page, one row a month; none yet for a new Sponsor.
   await expect(page.getByTestId('money-accounts')).toBeVisible()
-  await expect(page.getByTestId('money-bills-none')).toHaveText('No invoices yet')
+  await expect(page.getByTestId('money-bills-none')).toHaveText('No invoices yet. This month’s fees are invoiced from the 2nd of next month')
   await expect(page.getByTestId('money-bill-pay')).toHaveCount(0)
   await expectAccessible(page, 'sponsor bills with platform fees')
 
