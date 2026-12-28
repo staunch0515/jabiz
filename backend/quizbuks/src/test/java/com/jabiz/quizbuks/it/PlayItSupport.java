@@ -489,4 +489,16 @@ abstract class PlayItSupport extends AccountItSupport {
                 .satisfies(row -> assertThat(((Number) row.get("changed")).longValue()).as(table).isZero());
         }
     }
+
+    /**
+     * Texts by language in the order written. The first language of a new draft's titles becomes its base language,
+     * and {@code Map.of} iterates in an order that differs from one JVM run to the next.
+     */
+    static Map<String, String> texts(String... languageThenText) {
+        Map<String, String> texts = new LinkedHashMap<>();
+        for (int i = 0; i < languageThenText.length; i += 2) {
+            texts.put(languageThenText[i], languageThenText[i + 1]);
+        }
+        return texts;
+    }
 }

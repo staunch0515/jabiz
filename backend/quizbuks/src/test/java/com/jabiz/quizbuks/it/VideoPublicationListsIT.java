@@ -36,7 +36,7 @@ class VideoPublicationListsIT extends PlayItSupport {
             "Clip", "language", "en", "url", VIDEO, "durationSec", 95)).get("assetId");
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("assetId", assetId);
-        input.put("titles", Map.of("en", "How we roast", "zh", "我们怎样烘焙"));
+        input.put("titles", texts("en", "How we roast", "zh", "我们怎样烘焙"));
         input.put("viewsPlanned", viewsPlanned);
         return input;
     }
