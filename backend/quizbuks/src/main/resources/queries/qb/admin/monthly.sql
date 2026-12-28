@@ -220,7 +220,7 @@ kinds AS (
                -- the tax against the allowance; given back by a credit note: the same row, the other way (a voided
                -- invoice's reversal is FEE_VOIDED). The source is the fee, the invoice or the note.
                WHEN p.src IN ('QbFeeCharge', 'QbFeeInvoice', 'QbFeeCreditNote') AND NOT p.reversal
-                    AND p.accts IN ('2195,4125', '2150,2195,4125', '2150,2195') THEN 'FEE_GIFT_DEDUCTED'
+                    AND p.accts IN ('2195,4125', '2150,2195,4125', '2150,2195', '2150,4125') THEN 'FEE_GIFT_DEDUCTED'
                -- F-M4: an operator's account (2140) moved to its direct Sponsor's cash (2160), the source the transfer.
                WHEN p.src = 'QbOperatorTransfer' AND NOT p.reversal AND p.accts = '2140,2160'
                     AND p.a2140 > 0 AND p.a2160 < 0 THEN 'OPERATOR_TRANSFER_TO_DIRECT'

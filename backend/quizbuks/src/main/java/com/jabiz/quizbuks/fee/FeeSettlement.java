@@ -115,6 +115,7 @@ public final class FeeSettlement {
     static final String TARGET_CHARGE = "targetCharge";
     static final String TARGET_INVOICE = "targetInvoice";
     static final String GIFT_BEFORE = "giftBefore";
+    static final String TARGET_NOTES = "targetNotes";
     static final String GIFT_TAX = "giftTax";
     static final String DISCOUNT_POST = "discountPost";
     static final String DISCOUNT_POSTED = "discountPosted";
@@ -155,10 +156,14 @@ public final class FeeSettlement {
                     QbFees.INVOICE.equals(input(ctx).targetEntity()) ? input(ctx).targetId() : null),
                     TARGET_INVOICE)))
             .compute("Allocate the payment", (metadata, ctx) -> allocate(ctx))
-            // F-M16: only when a lot that is a discount pays (an IN of nothing is not sent).
-            .step("Read the granted credit that paid it before", QueryEntities.<ProcessContext>of(
-                QbFeeAccount.defaultDataset(QbFeeAccount.PAYMENT),
-                ctx -> GiftDiscounts.partsOf(discountTargets(ctx)), GIFT_BEFORE))
+            // F-M16: only when a lot that is a discount pays (an IN of nothing is not sent). With them the credit
+            // notes of a prepaid fee whose own invoice is paid: the fee is smaller by them.
+            .step("Read the granted credit that paid it before and the fee's notes", QueryEntities.<ProcessContext>all(
+                QueryEntities.query(QbFeeAccount.defaultDataset(QbFeeAccount.PAYMENT),
+                    ctx -> GiftDiscounts.partsOf(discountTargets(ctx)), GIFT_BEFORE),
+                QueryEntities.query(QbFees.defaultDataset(QbCreditNotes.CREDIT_NOTE), ctx -> EntityQuery.builder()
+                    .where(new QueryPredicate.In("chargeId", notedCharges(ctx))).limit(MAX_PARTS + 1).build(),
+                    TARGET_NOTES)))
             .compute("Cut the discount", (metadata, ctx) -> discount(ctx))
             .step("Post the payment", CallProcess.<ProcessContext>when(ctx -> ctx.contains(POST_INPUT),
                 LedgerProcesses.POST, 1, ctx -> ctx.get(POST_INPUT), POSTING))
@@ -186,6 +191,19 @@ public final class FeeSettlement {
     }
 
     /**
+     * The prepaid fee whose credit notes make what is paid smaller: the fee of the own invoice paid, when a lot that
+     * is a discount pays. A fee paid as it is charged has no note yet, and a postpaid fee's notes give nothing back.
+     */
+    static List<Object> notedCharges(ProcessContext ctx) {
+        EntityInstance invoice = FeeGate.first(ctx, TARGET_INVOICE);
+        if (invoice == null || invoice.get("chargeId") == null
+            || !FeeRules.PREPAID.equals(invoice.get("billingMode")) || discountTargets(ctx).isEmpty()) {
+            return List.of();
+        }
+        return List.of(String.valueOf((Object) invoice.get("chargeId")));
+    }
+
+    /**
      * F-M16: the tax in each part a lot that is a discount pays ({@link GiftDiscountRules}: cut on the cumulative
      * figure of the fee or invoice paid), and the posting that takes those parts out of the revenue and the tax.
      */
@@ -200,8 +218,8 @@ public final class FeeSettlement {
         if (target == null) {
             throw new IllegalStateException(input.targetEntity() + " " + input.targetId() + " being paid is gone");
         }
-        GiftDiscountRules.Running running = GiftDiscounts.running(FeeGate.money(target.get("total")),
-            FeeGate.money(target.get("tax")), FeeGate.list(ctx, GIFT_BEFORE));
+        GiftDiscountRules.Running running = GiftDiscounts.runningNet(FeeGate.money(target.get("total")),
+            FeeGate.money(target.get("tax")), FeeGate.list(ctx, TARGET_NOTES), FeeGate.list(ctx, GIFT_BEFORE));
         Map<String, EntityInstance> grants = byId(FeeGate.list(ctx, CREDITS));
         Map<String, BigDecimal> taxByLot = new LinkedHashMap<>();
         BigDecimal gift = BigDecimal.ZERO;

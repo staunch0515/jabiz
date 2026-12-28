@@ -69,30 +69,6 @@ class GiftDiscountIT extends PrepaymentItSupport {
             sponsor, "manual:" + requested.get("requestId")).getFirst().get("grant_id"));
     }
 
-    /**
-     * A discount lot written as the grant writes it (2195 / 2190, treatment PLATFORM), for the tests whose subject is
-     * what happens to it afterwards.
-     */
-    String discountLot(String sponsor, long amount, Instant expiresAt) {
-        String grantId = UUID.randomUUID().toString();
-        execute("INSERT INTO qb_fee_credit_grant (grant_id, sponsor_id, source, source_key, amount, remaining, "
-            + "voided_amount, granted_at, expires_at, treatment, version) VALUES (?, ?, 'MANUAL', ?, ?, ?, 0, ?, ?, "
-            + "'PLATFORM', 1)", grantId, sponsor, "test:" + grantId, amount, amount, Timestamp.from(clock.instant()),
-            Timestamp.from(expiresAt));
-        run("LEDGER_POST", TestTokens.bearer(tokens, "ledger-test", "ledger.post"), body("bookingTime",
-            clock.instant().toString(), "description", "Granted credit (test)", "sourceEntity", "QbFeeCreditGrant",
-            "sourceId", grantId, "entries", List.of(
-                body("accountCode", "2195", "direction", "DEBIT", "amount", amount, "dimensions",
-                    Map.of("party", sponsor)),
-                body("accountCode", "2190", "direction", "CREDIT", "amount", amount, "dimensions",
-                    Map.of("party", sponsor)))));
-        execute("INSERT INTO qb_wallet (wallet_id, owner_id, kind, balance, pending_count, pending_amount, pending_out, "
-            + "version) VALUES (?, ?, 'FEE_CREDIT', ?, 0, 0, 0, 1) ON CONFLICT (owner_id, kind) DO UPDATE SET "
-            + "balance = qb_wallet.balance + EXCLUDED.balance, version = qb_wallet.version + 1",
-            UUID.randomUUID().toString(), sponsor, amount);
-        return grantId;
-    }
-
     /** A fee by hand of {@code amount} before tax (10%), prepaid: charged and paid from the account at once. */
     Map<String, Object> fee(String sponsor, long amount) {
         Map<String, Object> requested = run(FeeRequests.RECORD, finance(), body("kind", "MANUAL", "sponsorId", sponsor,
@@ -401,6 +377,12 @@ class GiftDiscountIT extends PrepaymentItSupport {
         assertThat(net(before, "2195")).isEqualByComparingTo("0");
         // The Sponsor still reads what the credit took off the fee: who bears it is not theirs to see.
         assertThat(month(before)).containsEntry("total", 550).containsEntry("giftDeducted", 550);
+        // Its invoice lists the credit taken off and the net, and no tax on the net: this credit is no discount, the
+        // fee keeps its tax in full, so the document states none rather than a figure that contradicts the net of 0.
+        Map<String, Object> plain = sources(before, invoiceOf(query("SELECT charge_id FROM qb_fee_charge_version "
+            + "WHERE sponsor_id = ?", before).getFirst().get("charge_id")).get("invoice_id"));
+        assertThat(plain).containsEntry("giftDeducted", 550).containsEntry("netCharged", 0);
+        assertThat(plain.get("netTax")).isNull();
         assertThat(allDifferences(before).stream().filter(row -> ReconChecks.FEE_CREDIT_ALLOWANCE.equals(
             row.get("checkCode")))).isEmpty();
         assertBooksBalance();
@@ -430,6 +412,74 @@ class GiftDiscountIT extends PrepaymentItSupport {
         assertThat(net(sponsor, "2150")).isEqualByComparingTo("0");
         assertThat(balanceOf(sponsor)).isEqualByComparingTo("0");
         assertThat(allDifferences(sponsor)).isEmpty();
+        assertBooksBalance();
+        everyPostingHasItsKind();
+    }
+
+    void creditNote(Object chargeId, long amount) {
+        Map<String, Object> asked = run(FeeRequests.RECORD, finance(), body("kind", QbFees.REQUEST_CREDIT_NOTE,
+            "chargeId", String.valueOf(chargeId), "amount", amount, "reason", "F-M16 review"));
+        approve(asked.get("approvalRequestId"));
+        assertThat(query("SELECT status FROM qb_fee_request WHERE request_id = ?", asked.get("requestId")).getFirst())
+            .containsEntry("status", QbFees.DONE);
+    }
+
+    /**
+     * The review of 2026-12-28 (b): a credit note on a prepaid fee that granted credit paid in part never leaves the
+     * fee's tax below 0 or above the tax on its net part. A fee of 109 and 10 of tax (119), 19 from the credit and 100
+     * in cash, is the case where the note's own proportion is off by one.
+     */
+    @Test
+    @Order(7)
+    void aCreditNoteOnAFeePaidInPartByGrantedCreditLeavesTheTaxOnTheNetPart() {
+        // The note gives the cash back and 10 of the credit: 9 left, no tax, all of it granted credit.
+        String sponsor = newSponsor(unique("s-fm16-net"));
+        String grantId = discountLot(sponsor, 19, clock.instant().plus(Duration.ofDays(30)));
+        cash(sponsor, 100);
+        Map<String, Object> charge = fee(sponsor, 109);
+        assertThat(invoiceOf(charge.get("charge_id"))).containsEntry("status", "PAID");
+        assertThat(net(sponsor, "2150")).isEqualByComparingTo("-8");
+        creditNote(charge.get("charge_id"), 100);
+        assertThat(remainingOf(grantId)).isEqualByComparingTo("10");
+        assertThat(ledger("2160", sponsor)).isEqualByComparingTo("100");
+        assertThat(net(sponsor, "2150")).isEqualByComparingTo("0");
+        assertThat(net(sponsor, "4120")).isEqualByComparingTo("-9");
+        assertThat(net(sponsor, "4125")).isEqualByComparingTo("9");
+        assertThat(net(sponsor, "2195")).isEqualByComparingTo("10");
+        // The parts of granted credit add up to the postings: 2 taken out, 2 put back.
+        assertThat(giftTax(sponsor)).isEqualByComparingTo("0");
+        assertThat(allDifferences(sponsor)).isEmpty();
+
+        // No credit goes back and the tax still moves: a note of 91 and 9 gives only cash back; the 18 and 1 left are
+        // all paid by granted credit, so the fee keeps no tax (2 were out, the note takes 9 of 10, 1 is put back).
+        String other = newSponsor(unique("s-fm16-net-cash"));
+        String otherGrant = discountLot(other, 19, clock.instant().plus(Duration.ofDays(30)));
+        cash(other, 100);
+        Map<String, Object> second = fee(other, 109);
+        creditNote(second.get("charge_id"), 91);
+        assertThat(remainingOf(otherGrant)).isEqualByComparingTo("0");
+        assertThat(ledger("2160", other)).isEqualByComparingTo("100");
+        assertThat(net(other, "2150")).isEqualByComparingTo("0");
+        assertThat(net(other, "4120").add(net(other, "4125"))).isEqualByComparingTo("0");
+        assertThat(net(other, "2195")).isEqualByComparingTo("0");
+        assertThat(allDifferences(other)).isEmpty();
+
+        // The note first, the credit after: 119 owed, a note of 100 and 10 pays the fee's own invoice, granted credit
+        // pays the 9 left. Cut on the fee as charged it would take 1 of tax out of a fee that has none left.
+        String third = newSponsor(unique("s-fm16-net-later"));
+        Map<String, Object> owed = fee(third, 109);
+        Map<String, Object> invoice = invoiceOf(owed.get("charge_id"));
+        assertThat(invoice.get("status")).isNotEqualTo("PAID");
+        creditNote(owed.get("charge_id"), 100);
+        String late = discountLot(third, 9, clock.instant().plus(Duration.ofDays(30)));
+        run(com.jabiz.quizbuks.fee.FeeProcesses.PAY, sponsorToken(third),
+            body("invoiceId", String.valueOf(invoice.get("invoice_id"))));
+        assertThat(invoiceOf(owed.get("charge_id"))).containsEntry("status", "PAID");
+        assertThat(remainingOf(late)).isEqualByComparingTo("0");
+        assertThat(net(third, "2150")).isEqualByComparingTo("0");
+        assertThat(net(third, "4120").add(net(third, "4125"))).isEqualByComparingTo("0");
+        assertThat(giftTax(third)).isEqualByComparingTo("0");
+        assertThat(allDifferences(third)).isEmpty();
         assertBooksBalance();
         everyPostingHasItsKind();
     }

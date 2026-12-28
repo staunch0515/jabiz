@@ -145,6 +145,14 @@ public final class CreditNotes {
     record Decided(EntityInstance charge, EntityInstance invoice, BigDecimal amount, BigDecimal tax, BigDecimal total,
         CreditNoteAllocation.Result allocation) {}
 
+    /**
+     * F-M16: a prepaid fee as its discount reads it before this note: its notes so far (totals and taxes) and the
+     * granted credit (discount) that pays it, net of what went back.
+     */
+    record FeeNet(BigDecimal notesTotal, BigDecimal notesTax, BigDecimal gift) {}
+
+    static final String FEE_NET = "feeNet";
+
     private CreditNotes() {}
 
     static final String GIFT_TAX_BACK = "giftTaxBack";
@@ -437,6 +445,17 @@ public final class CreditNotes {
         }
         ctx.put(DECIDED, new Decided(charge, invoice, amount, tax, total,
             CreditNoteAllocation.allocate(total, prepaid, ownOwed, parts, others)));
+        if (prepaid) {
+            // F-M16: the fee's parts are read (a prepaid fee's only); a part of granted credit that is a discount
+            // carries the tax it took out (or put back), as the daily check of the allowance reads them.
+            BigDecimal gift = BigDecimal.ZERO;
+            for (EntityInstance payment : FeeGate.list(ctx, FeeSettlement.PAYMENTS)) {
+                if (payment.get("giftTax") != null) {
+                    gift = gift.add(FeeGate.money(payment.get("amount")));
+                }
+            }
+            ctx.put(FEE_NET, new FeeNet(credited.add(creditedTax), creditedTax, gift));
+        }
     }
 
     // ---- writing it --------------------------------------------------------------------------------------------------
@@ -582,28 +601,40 @@ public final class CreditNotes {
         List<LedgerProcesses.PostInput> voidedAgain = ctx.contains(FeeSettlement.VOIDED_BACK)
             ? (List<LedgerProcesses.PostInput>) ctx.get(FeeSettlement.VOIDED_BACK) : List.of();
         posts.addAll(voidedAgain);
-        // F-M16: what goes back to lots that are a discount puts back the revenue and the tax their discount took
-        // out, cut on the note's own total and tax (the note took the fee's revenue and tax back in full above).
-        Map<String, EntityInstance> paidGrants = FeeSettlement.byId(FeeGate.list(ctx, FeeSettlement.PAID_GRANTS));
+        // F-M16: a prepaid fee is smaller by the note, and what goes back to lots that are a discount is a discount no
+        // more: the tax the discount took out is again the rule's on the fee's new figures (GiftDiscountRules.noteBack),
+        // also when no granted credit goes back. A postpaid fee's note gives nothing back: nothing moves.
         List<CreditNoteAllocation.Back> backs = allocation.back();
-        List<BigDecimal> taxBack = GiftDiscounts.taxBack(decided.total(), decided.tax(), List.of(),
-            backs.stream().map(CreditNoteAllocation.Back::amount).toList(),
-            backs.stream().map(back -> QbFeeAccount.FEE_CREDIT.equals(back.subAccount())
-                && GiftDiscounts.discount(paidGrants.get(back.lotId()))).toList());
-        ctx.put(GIFT_TAX_BACK, new ArrayList<>(taxBack));
-        BigDecimal giftBack = BigDecimal.ZERO;
-        BigDecimal giftTaxBack = BigDecimal.ZERO;
-        for (int i = 0; i < backs.size(); i++) {
-            if (taxBack.get(i) != null) {
-                giftBack = giftBack.add(backs.get(i).amount());
-                giftTaxBack = giftTaxBack.add(taxBack.get(i));
+        List<BigDecimal> taxBack = new ArrayList<>();
+        backs.forEach(back -> taxBack.add(null));
+        if (ctx.contains(FEE_NET)) {
+            FeeNet net = ctx.get(FEE_NET, FeeNet.class);
+            Map<String, EntityInstance> paidGrants = FeeSettlement.byId(FeeGate.list(ctx, FeeSettlement.PAID_GRANTS));
+            List<Boolean> discount = backs.stream().map(back -> QbFeeAccount.FEE_CREDIT.equals(back.subAccount())
+                && GiftDiscounts.discount(paidGrants.get(back.lotId()))).toList();
+            GiftDiscountRules.NoteBack moved = GiftDiscountRules.noteBack(FeeGate.money(decided.charge().get("total")),
+                FeeGate.money(decided.charge().get("tax")), net.notesTotal(), net.notesTax(), net.gift(),
+                decided.total(), decided.tax(), backs.stream().map(CreditNoteAllocation.Back::amount).toList(),
+                discount);
+            BigDecimal giftBack = BigDecimal.ZERO;
+            // The parts record what they put back; the first of them the fee's own shift too, so that the parts of
+            // granted credit add up to the postings whenever credit goes back.
+            boolean first = true;
+            for (int i = 0; i < backs.size(); i++) {
+                BigDecimal part = moved.parts().get(i);
+                if (part != null) {
+                    taxBack.set(i, first ? part.add(moved.shift()) : part);
+                    first = false;
+                    giftBack = giftBack.add(backs.get(i).amount());
+                }
+            }
+            LedgerProcesses.PostInput undone = GiftDiscounts.noteAdjustment(ctx, sponsorId, giftBack, moved.total(),
+                reference, noteId);
+            if (undone != null) {
+                posts.add(undone);
             }
         }
-        LedgerProcesses.PostInput undone = GiftDiscounts.posting(ctx, sponsorId, giftBack.negate(),
-            giftTaxBack.negate(), reference, QbCreditNotes.CREDIT_NOTE, noteId);
-        if (undone != null) {
-            posts.add(undone);
-        }
+        ctx.put(GIFT_TAX_BACK, taxBack);
         ctx.put(POSTS, List.copyOf(posts));
         BigDecimal others = allocation.others().stream().map(CreditNoteAllocation.Applied::amount)
             .reduce(BigDecimal.ZERO, BigDecimal::add);

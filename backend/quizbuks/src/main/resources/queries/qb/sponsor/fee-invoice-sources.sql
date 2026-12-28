@@ -39,7 +39,9 @@ permissions: [qb.topup]
 -- total), what granted credit took off (giftDeducted: the gift credit's rows, directly or through a prepayment) and
 -- what is charged (netCharged = total less that) - and the consumption tax on that net part (netTax: the invoice's tax
 -- less the tax the discount rows took out, QbFeePayment.giftTax; rows of credit that is no discount took none). NULL
--- when the rows are not available, as the sources.
+-- when the rows are not available, as the sources. netTax is NULL too when granted credit that is no discount paid
+-- (a lot an operator bears, or one granted before V188): its part keeps its tax in full, so no figure here would be
+-- the tax on the net charge, and the document never prints a wrong one.
 WITH paid AS (
     SELECT i.{{QbFeeInvoice.invoiceId}} AS invoice_id,
            sum(CASE WHEN p.{{QbFeePayment.prepaymentId}} IS NULL AND p.{{QbFeePayment.subAccount}} = 'FEE_CREDIT'
@@ -49,7 +51,9 @@ WITH paid AS (
                     THEN p.{{QbFeePayment.amount}} ELSE 0 END) AS prepayment_gift,
            sum(CASE WHEN p.{{QbFeePayment.prepaymentId}} IS NULL AND p.{{QbFeePayment.subAccount}} <> 'FEE_CREDIT'
                     THEN p.{{QbFeePayment.amount}} ELSE 0 END) AS cash,
-           sum(coalesce(p.{{QbFeePayment.giftTax}}, 0)) AS gift_tax
+           sum(coalesce(p.{{QbFeePayment.giftTax}}, 0)) AS gift_tax,
+           sum(CASE WHEN p.{{QbFeePayment.subAccount}} = 'FEE_CREDIT' AND p.{{QbFeePayment.giftTax}} IS NULL
+                    THEN p.{{QbFeePayment.amount}} ELSE 0 END) AS plain_gift
     FROM {{QbFeeInvoice}} i
     JOIN {{QbFeePayment}} p
       ON (p.{{QbFeePayment.targetEntity}} = 'QbFeeInvoice'
@@ -62,6 +66,7 @@ WITH paid AS (
 figures AS (
     SELECT i.{{QbFeeInvoice.status}} AS status, i.{{QbFeeInvoice.total}} AS total,
            i.{{QbFeeInvoice.tax}} AS tax, coalesce(x.gift_tax, 0) AS gift_tax,
+           coalesce(x.plain_gift, 0) AS plain_gift,
            i.{{QbFeeInvoice.paidAmount}} AS paid_amount, i.{{QbFeeInvoice.creditApplied}} AS credit_applied,
            coalesce(x.gift, 0) AS gift, coalesce(x.prepayment, 0) AS prepayment,
            coalesce(x.prepayment_gift, 0) AS prepayment_gift, coalesce(x.cash, 0) AS cash
@@ -89,5 +94,6 @@ SELECT CAST(coalesce(to_char(CAST(:asOfDay AS date), 'YYYY-MM-DD'), '')
             WHEN f.gift + f.prepayment + f.cash = f.paid_amount
             THEN f.total - f.gift - f.prepayment_gift END AS netCharged,
        CASE WHEN f.status = 'VOID' THEN 0
-            WHEN f.gift + f.prepayment + f.cash = f.paid_amount THEN f.tax - f.gift_tax END AS netTax
+            WHEN f.gift + f.prepayment + f.cash = f.paid_amount AND f.plain_gift = 0
+            THEN f.tax - f.gift_tax END AS netTax
 FROM figures f

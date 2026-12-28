@@ -47,6 +47,36 @@ final class GiftDiscounts {
             .limit(FeeSettlement.MAX_PARTS + 1).build();
     }
 
+    /**
+     * As {@link #running}, of a prepaid fee net of its credit notes ({@link GiftDiscountRules#taxOutNet}): the tax
+     * taken out so far is what the rule gives for the granted credit that paid before, since a note moves it too.
+     */
+    static GiftDiscountRules.Running runningNet(BigDecimal total, BigDecimal tax, List<EntityInstance> notes,
+        List<EntityInstance> before) {
+        if (notes.isEmpty()) {
+            return running(total, tax, before);
+        }
+        if (notes.size() > FeeSettlement.MAX_PARTS || before.size() > FeeSettlement.MAX_PARTS) {
+            throw new IllegalStateException("More notes or parts of granted credit on one fee than "
+                + FeeSettlement.MAX_PARTS);
+        }
+        BigDecimal notesTotal = BigDecimal.ZERO;
+        BigDecimal notesTax = BigDecimal.ZERO;
+        for (EntityInstance note : notes) {
+            notesTotal = notesTotal.add(FeeGate.money(note.get("total")));
+            notesTax = notesTax.add(FeeGate.money(note.get("tax")));
+        }
+        BigDecimal gift = BigDecimal.ZERO;
+        for (EntityInstance part : before) {
+            if (part.get("giftTax") != null) {
+                gift = gift.add(FeeGate.money(part.get("amount")));
+            }
+        }
+        BigDecimal netTotal = total.subtract(notesTotal).max(BigDecimal.ZERO);
+        BigDecimal netTax = tax.subtract(notesTax).max(BigDecimal.ZERO);
+        return new GiftDiscountRules.Running(netTotal, netTax, gift, GiftDiscountRules.taxOut(netTotal, netTax, gift));
+    }
+
     /** The running figures of a fee of {@code total} and {@code tax}, after the discount parts written before. */
     static GiftDiscountRules.Running running(BigDecimal total, BigDecimal tax, List<EntityInstance> before) {
         if (before.size() > FeeSettlement.MAX_PARTS) {
@@ -112,5 +142,35 @@ final class GiftDiscounts {
             gift.abs(), null, Map.of(QbLedger.PARTY, String.valueOf(sponsorId))));
         return new LedgerProcesses.PostInput(ctx.opTime(), applied ? APPLIED : GIVEN_BACK, reference, lines,
             sourceEntity, sourceId);
+    }
+
+    /**
+     * What a credit note on a prepaid fee does to the discount ({@link GiftDiscountRules#noteBack}): {@code giftBack}
+     * of granted credit goes back to lots that are a discount (0: none) and {@code taxBack} of tax is put back
+     * (negative: taken out; it may move without credit going back, the fee being smaller). Debit the allowance what
+     * goes back, credit (or debit) the tax, the discount (4125) takes the rest. None when nothing moves.
+     */
+    static LedgerProcesses.PostInput noteAdjustment(ProcessContext ctx, Object sponsorId, BigDecimal giftBack,
+        BigDecimal taxBack, String reference, String noteId) {
+        if (giftBack.signum() == 0 && taxBack.signum() == 0) {
+            return null;
+        }
+        Map<String, String> party = Map.of(QbLedger.PARTY, String.valueOf(sponsorId));
+        List<LedgerProcesses.Line> lines = new ArrayList<>();
+        if (giftBack.signum() > 0) {
+            lines.add(new LedgerProcesses.Line(QbLedger.FEE_CREDIT_ALLOWANCE, Direction.DEBIT, giftBack, null, party));
+        }
+        if (taxBack.signum() != 0) {
+            lines.add(new LedgerProcesses.Line(QbLedger.TAX_PAYABLE, taxBack.signum() > 0 ? Direction.CREDIT
+                : Direction.DEBIT, taxBack.abs()));
+        }
+        BigDecimal discount = giftBack.subtract(taxBack);
+        if (discount.signum() != 0) {
+            // With no credit going back no other line names the sponsor: this one does then.
+            lines.add(new LedgerProcesses.Line(QbLedger.FEE_GIFT_DISCOUNT, discount.signum() > 0 ? Direction.CREDIT
+                : Direction.DEBIT, discount.abs(), null, giftBack.signum() > 0 ? null : party));
+        }
+        return new LedgerProcesses.PostInput(ctx.opTime(), GIVEN_BACK, reference, lines, QbCreditNotes.CREDIT_NOTE,
+            noteId);
     }
 }

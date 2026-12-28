@@ -122,4 +122,104 @@ class GiftDiscountRulesTest {
         // More than the fee is the fee: the discount never exceeds what is listed.
         assertThat(GiftDiscountRules.figures(yen(1_100), yen(100), yen(5_000)).net()).isEqualByComparingTo("0");
     }
+
+    /**
+     * The main session's review (2026-12-28): a fee of 109 and 10 of tax, 19 of it paid by granted credit and 100 in
+     * cash; a credit note of 100 and its 10 of tax gives the cash back and 10 of the credit. Cut on the note's own
+     * figures the credit put back 1 of tax and the fee kept -1; on the fee net of the note (9, no tax, all of it
+     * granted credit) it keeps 0.
+     */
+    @Test
+    void aCreditNoteLeavesThePrepaidFeesTaxOnItsNetPartNeverBelowZero() {
+        assertThat(GiftDiscountRules.taxOut(yen(119), yen(10), yen(19))).isEqualByComparingTo("2");
+        GiftDiscountRules.NoteBack back = GiftDiscountRules.noteBack(yen(119), yen(10), yen(0), yen(0), yen(19),
+            yen(110), yen(10), List.of(yen(100), yen(10)), List.of(false, true));
+        assertThat(back.total()).isEqualByComparingTo("2");
+        assertThat(back.parts().get(0)).isNull();
+        // The fee's tax 10, the note's 10, taken out 2, put back 2: 0 kept.
+        assertThat(yen(10).subtract(yen(10)).subtract(yen(2)).add(back.total())).isEqualByComparingTo("0");
+
+        // No granted credit goes back, the tax still moves: a note of 91 and 9 gives the cash back; what is left
+        // (18 and 1) is all paid by granted credit, so the 1 it keeps is taken out and 1 of the 2 is put back.
+        GiftDiscountRules.NoteBack cashOnly = GiftDiscountRules.noteBack(yen(119), yen(10), yen(0), yen(0), yen(19),
+            yen(100), yen(9), List.of(yen(100)), List.of(false));
+        assertThat(cashOnly.shift()).isEqualByComparingTo("1");
+        assertThat(cashOnly.total()).isEqualByComparingTo("1");
+        // A fee no granted credit paid: nothing moves.
+        assertThat(GiftDiscountRules.noteBack(yen(119), yen(10), yen(0), yen(0), yen(0), yen(100), yen(9),
+            List.of(yen(100)), List.of(false)).total()).isEqualByComparingTo("0");
+    }
+
+    /**
+     * Every fee from 1 to 130 with its tax at 10%, paid by granted credit and cash in several splits, then credited by
+     * one note and by a second that credits the rest (the note's tax as {@link CreditNoteRules}; the cash goes back
+     * first, as {@link CreditNoteAllocation}): after each step the tax the fee keeps is the tax on its net part,
+     * between 0 and the fee's tax less the notes'.
+     */
+    @Test
+    void acrossPaymentsNotesAndCreditGivenBackTheTaxKeptIsTheTaxOnTheNetPart() {
+        BigDecimal rate = new BigDecimal("0.10");
+        for (long amount = 1; amount <= 130; amount += 3) {
+            BigDecimal feeAmount = yen(amount);
+            BigDecimal feeTax = feeAmount.multiply(rate).setScale(0, RoundingMode.FLOOR);
+            BigDecimal total = feeAmount.add(feeTax);
+            for (long gift = 0; gift <= total.longValue(); gift += Math.max(1, total.longValue() / 7)) {
+                // Paid in two parts of granted credit, then the cash.
+                GiftDiscountRules.Running running = new GiftDiscountRules.Running(total, feeTax, null, null);
+                BigDecimal out = running.next(yen(gift / 2)).add(running.next(yen(gift - gift / 2)));
+                assertKept(total, feeTax, yen(0), yen(0), yen(gift), out);
+                BigDecimal giftNet = yen(gift);
+                BigDecimal cashNet = total.subtract(giftNet);
+                BigDecimal credited = BigDecimal.ZERO;
+                BigDecimal creditedTax = BigDecimal.ZERO;
+                for (long first = 1; first <= amount; first += Math.max(1, amount / 5)) {
+                    BigDecimal outNow = out;
+                    BigDecimal gNow = giftNet;
+                    BigDecimal cNow = cashNet;
+                    BigDecimal cr = credited;
+                    BigDecimal crTax = creditedTax;
+                    for (BigDecimal noteAmount : List.of(yen(first), feeAmount.subtract(yen(first)))) {
+                        if (noteAmount.signum() == 0) {
+                            continue;
+                        }
+                        BigDecimal noteTax = CreditNoteRules.tax(noteAmount, feeAmount, feeTax, rate, cr, crTax);
+                        BigDecimal noteTotal = noteAmount.add(noteTax);
+                        BigDecimal cashBack = noteTotal.min(cNow);
+                        BigDecimal giftBack = noteTotal.subtract(cashBack);
+                        GiftDiscountRules.NoteBack back = GiftDiscountRules.noteBack(total, feeTax, cr.add(crTax),
+                            crTax, gNow, noteTotal, noteTax, List.of(cashBack, giftBack), List.of(false, true));
+                        outNow = outNow.subtract(back.total());
+                        gNow = gNow.subtract(giftBack);
+                        cNow = cNow.subtract(cashBack);
+                        cr = cr.add(noteAmount);
+                        crTax = crTax.add(noteTax);
+                        assertKept(total, feeTax, cr.add(crTax), crTax, gNow, outNow);
+                    }
+                    // The whole fee credited: nothing of it is left, nothing taken out.
+                    assertThat(outNow).isEqualByComparingTo("0");
+                    assertThat(gNow).isEqualByComparingTo("0");
+                }
+            }
+        }
+    }
+
+    private static void assertKept(BigDecimal total, BigDecimal tax, BigDecimal notesTotal, BigDecimal notesTax,
+        BigDecimal gift, BigDecimal out) {
+        BigDecimal netTotal = total.subtract(notesTotal);
+        BigDecimal netTax = tax.subtract(notesTax);
+        BigDecimal kept = netTax.subtract(out);
+        BigDecimal onNet = netTotal.signum() == 0 ? BigDecimal.ZERO
+            : netTax.multiply(netTotal.subtract(gift)).divide(netTotal, 0, RoundingMode.DOWN);
+        assertThat(kept).as("fee %s tax %s notes %s/%s gift %s", total, tax, notesTotal, notesTax, gift)
+            .isEqualByComparingTo(onNet).isBetween(BigDecimal.ZERO, netTax);
+    }
+
+    /** A fee whose own invoice is paid later, after a note took part of it: the granted credit is cut on what is left. */
+    @Test
+    void grantedCreditPayingAfterANoteIsCutOnTheFeeNetOfTheNote() {
+        // 119 owed, a note of 110 (its tax 10) pays the invoice; granted credit pays the 9 left: no tax is in it.
+        assertThat(GiftDiscountRules.taxOutNet(yen(119), yen(10), yen(110), yen(10), yen(9))).isEqualByComparingTo("0");
+        // On the fee as charged it would have taken 1 out, leaving -1.
+        assertThat(GiftDiscountRules.taxOut(yen(119), yen(10), yen(9))).isEqualByComparingTo("1");
+    }
 }

@@ -2,6 +2,8 @@ package com.jabiz.quizbuks.fee;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,6 +17,13 @@ import java.util.Objects;
  * cumulative figure and each part takes the difference to what the parts before it took, so however many parts pay a
  * fee, the tax left is exactly the tax on its net part, a fee paid in full by granted credit has tax 0, and credit
  * given back puts back exactly what it took.
+ *
+ * <p>A credit note on a prepaid fee makes the fee smaller (all of such a note pays the fee's own invoice or goes back
+ * to what paid it): from then on the rule is read on the fee net of its notes, {@link #taxOutNet}, and the note
+ * itself moves the tax by the difference between before and after ({@link #noteBack}), also when no granted credit
+ * goes back. So the tax a fee keeps is never below 0 and is always the tax on its net part, whatever the order of
+ * payments, notes and credit given back. A note on a postpaid fee gives nothing back and stays the sponsor's credit:
+ * it carries its own tax and the fee's figures stay as charged.
  */
 public final class GiftDiscountRules {
 
@@ -59,6 +68,51 @@ public final class GiftDiscountRules {
         BigDecimal covered = gift.max(BigDecimal.ZERO).min(total);
         BigDecimal kept = tax.multiply(total.subtract(covered)).divide(total, 0, RoundingMode.DOWN);
         return tax.subtract(kept);
+    }
+
+    /** {@link #taxOut} of a fee net of its credit notes (their totals and their taxes together). */
+    public static BigDecimal taxOutNet(BigDecimal total, BigDecimal tax, BigDecimal notesTotal, BigDecimal notesTax,
+        BigDecimal gift) {
+        return taxOut(total.subtract(notesTotal).max(BigDecimal.ZERO), tax.subtract(notesTax).max(BigDecimal.ZERO),
+            gift);
+    }
+
+    /**
+     * What a credit note on a prepaid fee puts back of the tax the discount took out.
+     *
+     * @param shift the tax put back because the fee itself got smaller (negative: taken out), whatever goes back
+     * @param parts for each part given back, in order: the tax it puts back; null for a part that is no discount
+     */
+    public record NoteBack(BigDecimal shift, List<BigDecimal> parts) {
+
+        public NoteBack {
+            parts = java.util.Collections.unmodifiableList(new ArrayList<>(parts));
+        }
+
+        /** All of it: what the note's posting puts back into the tax (negative: takes out). */
+        public BigDecimal total() {
+            return parts.stream().filter(Objects::nonNull).reduce(shift, BigDecimal::add);
+        }
+    }
+
+    /**
+     * A credit note of {@code noteTotal} and {@code noteTax} on a prepaid fee of {@code total} and {@code tax} whose
+     * notes before came to {@code notesTotal} and {@code notesTax}, of which granted credit (discount) pays
+     * {@code gift} net of what went back before; {@code back} goes back now, {@code discount} telling the parts that
+     * go to a lot that is a discount. After it the tax taken out is again {@link #taxOutNet} of the fee's new figures.
+     */
+    public static NoteBack noteBack(BigDecimal total, BigDecimal tax, BigDecimal notesTotal, BigDecimal notesTax,
+        BigDecimal gift, BigDecimal noteTotal, BigDecimal noteTax, List<BigDecimal> back, List<Boolean> discount) {
+        BigDecimal before = taxOutNet(total, tax, notesTotal, notesTax, gift);
+        BigDecimal netTotal = total.subtract(notesTotal).subtract(noteTotal).max(BigDecimal.ZERO);
+        BigDecimal netTax = tax.subtract(notesTax).subtract(noteTax).max(BigDecimal.ZERO);
+        BigDecimal smaller = taxOut(netTotal, netTax, gift);
+        Running running = new Running(netTotal, netTax, gift, smaller);
+        List<BigDecimal> parts = new ArrayList<>();
+        for (int i = 0; i < back.size(); i++) {
+            parts.add(Boolean.TRUE.equals(discount.get(i)) ? running.next(back.get(i).negate()).negate() : null);
+        }
+        return new NoteBack(before.subtract(smaller), parts);
     }
 
     /**

@@ -24,8 +24,8 @@ list:
 permissions: [qb.admin.finance.read]
 ---*/
 -- No row when the sponsor has no wind-up. Paid: the payment parts of invoices paid at or after the erasure (less what
--- a voided invoice gave back: its negative parts), by sub-account. Voided: 5140 credited for the sponsor's lots at or
--- after the erasure (the wind-up's voiding and any expiry since). Owed: what the unpaid invoices still owe, as
+-- a voided invoice gave back: its negative parts), by sub-account. Voided: 5140, or for a lot that is a discount (F-M16) the allowance 2195, credited for the sponsor's lots at or
+-- after the erasure (the wind-up's voiding and any expiry since; only a void credits them from a lot's own posting). Owed: what the unpaid invoices still owe, as
 -- QbFees.owed. Cash left: what the cash lots have left (it stays in the account).
 SELECT c.{{QbSponsorClosure.sponsorId}} AS sponsorId,
        coalesce((SELECT sum(p.{{QbFeePayment.amount}}) FROM {{QbFeePayment}} p
@@ -46,7 +46,7 @@ SELECT c.{{QbSponsorClosure.sponsorId}} AS sponsorId,
                      ON CAST(g.{{QbFeeCreditGrant.grantId}} AS text) = t.{{LedgerTransaction.sourceId}}
                  WHERE t.{{LedgerTransaction.sourceEntity}} = 'QbFeeCreditGrant'
                    AND g.{{QbFeeCreditGrant.sponsorId}} = c.{{QbSponsorClosure.sponsorId}}
-                   AND a.{{LedgerAccount.accountCode}} = '5140'
+                   AND a.{{LedgerAccount.accountCode}} IN ('5140', '2195')
                    AND e.{{LedgerEntry.direction}} = 'CREDIT'
                    AND t.{{LedgerTransaction.bookingTime}} >= c.{{QbSponsorClosure.erasedAt}}), 0) AS creditVoided,
        coalesce((SELECT sum(i.{{QbFeeInvoice.total}} - i.{{QbFeeInvoice.creditApplied}} - i.{{QbFeeInvoice.paidAmount}})
