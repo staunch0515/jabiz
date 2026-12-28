@@ -266,6 +266,8 @@ class ProcessAccessIT extends QbItSupport {
         Map.entry("QB_PUBLICATION_EXPOSURE_END", ProcessAccess.INTERNAL),
         Map.entry("QB_EXPOSURE_CHECK_RUN", ProcessAccess.INTERNAL),
         Map.entry("QB_EXPOSURE_PURCHASED_SET", ProcessAccess.SUB_PROCESS_ONLY),
+        // Asked by QB_EXPOSURE_REPORT only (the requester, 2026-12-28): whether the caller's watching may count.
+        Map.entry("QB_EXPOSURE_ELIGIBLE", ProcessAccess.SUB_PROCESS_ONLY),
         // F-S14: the figures of a shared video's use (job item), the reminder (job item) and the daily check.
         Map.entry("QB_VIDEO_USE_FIGURES_REFRESH", ProcessAccess.INTERNAL),
         Map.entry("QB_VIDEO_USE_REMIND", ProcessAccess.INTERNAL),
