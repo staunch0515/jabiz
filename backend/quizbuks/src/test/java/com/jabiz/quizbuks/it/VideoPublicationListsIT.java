@@ -98,7 +98,11 @@ class VideoPublicationListsIT extends PlayItSupport {
                 assertThat(number(row.get("viewsPlanned"))).isEqualTo(300);
                 assertThat(number(row.get("views"))).isEqualTo(2);
                 assertThat(row.get("submittedAt")).isNotNull();
+                // It gave no end date: the row says so; the end kept for it (the longest run) is no date to show.
+                assertThat(row).containsEntry("openEnded", true).containsEntry("endedAt", null);
+                assertThat(row.get("endAt")).isNotNull();
             });
+        assertThat(rowOf(all, quiz)).containsEntry("openEnded", false);
 
         // 「所有种类 / 知识问答 / 调查问卷 / 曝光视频」: one kind asked for.
         assertThat(items("qb.sponsor.publications", token, Map.of("filters", List.of(filter("kind", "eq", "VIDEO")),

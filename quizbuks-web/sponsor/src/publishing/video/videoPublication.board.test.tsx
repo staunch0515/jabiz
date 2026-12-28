@@ -388,6 +388,10 @@ const LIST = [
   { publicationId: 'v1', kind: 'VIDEO', name: '采茶的一个早晨', status: 'LIVE', video: VIDEO.video, videoDurationSec: 48,
     videoVertical: true, viewsPlanned: 5000, views: 1240, startAt: '2026-11-25T01:00:00Z', endAt: '2099-12-31T11:00:00Z',
     editedAt: '2026-11-30T03:00:00Z', regions: 'JP', rewardMethod: 'PLATFORM', spent: '0', passes: 0, winners: 0 },
+  { publicationId: 'v4', kind: 'VIDEO', name: '晒青', status: 'LIVE', video: VIDEO.video, videoDurationSec: 20,
+    videoVertical: false, viewsPlanned: 100, views: 1, startAt: '2026-11-28T01:00:00Z', endAt: '2027-11-29T01:00:00Z',
+    openEnded: true, editedAt: '2026-11-28T01:00:00Z', regions: 'JP', rewardMethod: 'PLATFORM', spent: '0', passes: 0,
+    winners: 0 },
   { publicationId: 'v2', kind: 'VIDEO', name: '古树茶的叶底', status: 'PENDING_REVIEW', video: VIDEO.video,
     videoDurationSec: 32, videoVertical: true, viewsPlanned: 1000, views: 0, startAt: null, endAt: null,
     submittedAt: '2026-12-01T03:00:00Z', editedAt: '2026-12-01T03:00:00Z', regions: 'JP', rewardMethod: 'PLATFORM',
@@ -408,6 +412,12 @@ describe('board V3 发布列表', () => {
     expect(within(row).getByTestId('publication-answered')).toHaveClass('flex-[0_0_11rem]')
     expect(within(row).getByTestId('publication-left')).toHaveTextContent(/^预定 5,000 人 · 还剩 3,760 人$/)
     expect(within(row).getByTestId('row-cover').firstElementChild).toHaveAttribute('data-shape', 'vertical')
+    // It gave an end date, so the row says it; the one that gave none says what its own page says, never the end
+    // the server keeps for it (a year out).
+    expect(within(row).getByTestId('publication-when')).toHaveTextContent(/截止$/)
+    const noEnd = within(live).getAllByTestId('publication-row')
+      .find((item) => item.getAttribute('data-publication') === 'v4')!
+    expect(within(noEnd).getByTestId('publication-when')).toHaveTextContent(/^人数看满时结束$/)
     const review = within(await screen.findByTestId('publication-group-scheduled')).getByTestId('publication-row')
     expect(within(review).getByTestId('publication-answered')).toHaveTextContent(/^审核中$/)
     expect(within(review).getByTestId('publication-left')).toHaveTextContent(/^预定 1,000 人$/)
@@ -418,7 +428,7 @@ describe('board V3 发布列表', () => {
       .toEqual(['所有种类', '知识问答', '调查问卷', '曝光视频'])
     expect(screen.getByTestId('publication-kind-filter-all')).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByTestId('publication-kind-filter-VIDEO'))
-    await waitFor(() => expect(screen.getAllByTestId('publication-row')).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByTestId('publication-row')).toHaveLength(3))
     const filters = api.asked('qb.sponsor.publications').at(-1)!.filters as { field: string; value?: string }[]
     expect(filters.find((filter) => filter.field === 'kind')?.value).toBe('VIDEO')
     await expectAccessible()
@@ -449,7 +459,7 @@ describe('board V4 进行中的曝光视频', () => {
     expect(screen.getByTestId('video-line-audience')).toHaveTextContent('首页、搜索和地图 · 没有条件，这些语言的所有学者')
     expect(screen.getByTestId('video-line-time')).toHaveTextContent(/开始 · .*自动结束，人数先看满则先结束/)
     expect(screen.getByTestId('video-line-fees'))
-      .toHaveTextContent('曝光费每人 5 学分（等于配送费的下限，提交时定下） · 提交时冻结 29,942 学分（含税）')
+      .toHaveTextContent('曝光费每人 5 学分（等于配送费的下限，提交时定下） · 已冻结 29,942 学分（含税）')
     await expectAccessible()
   })
 
@@ -517,7 +527,7 @@ describe('board V4 with the server\'s own answers', () => {
     server({ publication: { ...VIDEO, status: 'PENDING_REVIEW', submittedAt: '2026-12-01T03:00:00Z' },
       permissions: ['qb.publication.write'] })
     await open('/publications/v1')
-    await waitFor(() => expect(screen.getByTestId('video-frozen')).toHaveTextContent('—提交时冻结（学分，含税）'))
+    await waitFor(() => expect(screen.getByTestId('video-frozen')).toHaveTextContent('—已冻结（学分，含税）'))
     expect(screen.getByTestId('video-planned')).toHaveTextContent('5,000预定的人数')
   })
 })
@@ -598,7 +608,7 @@ describe('board V5 各状态', () => {
     await screen.findByTestId('video-publication')
     expect(screen.getByTestId('video-state-notice'))
       .toHaveTextContent('已提交给你的运营商审核，通过后立即开始。审核期间可以撤回，撤回后回到草稿、预付全额退回。')
-    await waitFor(() => expect(screen.getByTestId('video-frozen')).toHaveTextContent('29,414提交时冻结（学分，含税）'))
+    await waitFor(() => expect(screen.getByTestId('video-frozen')).toHaveTextContent('29,414已冻结（学分，含税）'))
     expect(screen.getByTestId('video-days')).toHaveTextContent('—审核通过后开始')
     expect(screen.queryByTestId('video-daily')).toBeNull()
     await userEvent.click(screen.getByTestId('publication-withdraw'))

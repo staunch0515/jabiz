@@ -114,7 +114,7 @@ beforeEach(() => {
     [DATASET.asset, []],
   ])
   server.templates = new Map<string, Row[] | Error>([
-    [TEMPLATE.publications, [{ ...publication(), quizTitle: 'World capitals' }]],
+    [TEMPLATE.publications, [{ ...publication(), quizTitle: 'World capitals', sponsorCompany: 'Rhea Co' }]],
     [TEMPLATE.rewardDefaults, [{ paramKey: 'qb.reward.default-methods', value: 'OFFLINE_REDEEM', paramExists: true,
       seq: 1 }, { paramKey: 'qb.reward.max-per-attempt', value: '0', paramExists: true, seq: 2 }]],
     [TEMPLATE.quizTakedowns, []],
@@ -254,6 +254,9 @@ describe('PublicationReviewPage', () => {
     renderPublication()
     expect(await screen.findByRole('heading', { level: 1, name: 'Spring run' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('publication-sponsor')).toHaveTextContent('Rhea Co'))
+    // The Sponsor's name comes with the publication's row (the company, as Takers read it): the page asks for no
+    // Sponsor's record, which an operator's member may not read.
+    expect(server.post.mock.calls.filter(([, o]) => o?.params?.path?.resourceId === DATASET.sponsor)).toHaveLength(0)
     expect(screen.getByTestId('publication-sponsor')).toHaveAttribute('href', `/qb/users/${SPONSOR_ID}`)
     const settings = screen.getByTestId('publication-settings')
     expect(settings).toHaveTextContent('3 of 5')
@@ -863,7 +866,7 @@ describe('exposure videos in review (Q127 F)', () => {
     remaining: 1200, openEnded: true, unit: 3, free: false, operatorId: 'op-1', operatorName: 'Kanto Partners',
     ...over })
   const queueRow = (over: Row = {}): Row => ({ ...video(), kind: 'VIDEO', waitingSince: '2026-12-20T01:00:00Z',
-    ...over })
+    sponsorCompany: 'Vio Tea', ...over })
   const renderVideo = () =>
     renderAt(`/qb/reviews/publications/${VIDEO_ID}`, '/qb/reviews/publications/:publicationId', <PublicationReviewPage />)
 
@@ -980,6 +983,8 @@ describe('exposure videos in review (Q127 F)', () => {
     expect(rows.map((row) => within(row).getByTestId('queue-publication-kind').textContent))
       .toEqual(['Quiz', 'Exposure video', 'Exposure video'])
     expect(within(rows[1]).getByTestId('queue-publication-video')).toHaveTextContent('1:35 · 1,200 planned viewers')
+    // The Sponsor by its company's name, as Takers read it, not its contact person's.
+    expect(within(rows[1]).getByTestId('queue-publication-sponsor')).toHaveTextContent(/^Vio Tea$/)
     // The column is named for the three kinds; a video's budget is a dash to who reads no amounts, never blank.
     expect(screen.getByRole('columnheader', { name: 'Content' })).toBeInTheDocument()
     expect(within(rows[1]).getByTestId('queue-publication-fee')).toHaveTextContent('—')

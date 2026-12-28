@@ -209,6 +209,16 @@ class VideoStaffIT extends ExposureFeeItSupport {
         assertThat(items("qb.admin.video-publication", foreign, of(video))).isEmpty();
         assertThat(items("qb.admin.publications", foreign, Map.of("filters",
             List.of(filter("publicationId", "eq", video))))).isEmpty();
+        // The member's list names the Sponsor by its company, as Takers read it, from the row itself (the member reads
+        // no Sponsor's record), and tells that the video gave no end: the end kept for it is no date to show.
+        assertThat(items("qb.admin.publications", own, Map.of("filters",
+            List.of(filter("publicationId", "eq", video))))).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("openEnded", true);
+                assertThat(row.get("endAt")).isNotNull();
+                assertThat((String) row.get("sponsorCompany")).isNotBlank();
+                assertThat(row.get("sponsorCompany")).isEqualTo(items("qb.operator.sponsors", own,
+                    Map.of("params", Map.of("userId", sponsor))).get(0).get("company"));
+            });
         // An operator's member reads no amounts set aside or charged.
         refusedQuery("qb.admin.video-publication-fee", own, of(video));
     }

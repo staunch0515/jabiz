@@ -70,6 +70,8 @@ results:
   video:         { from: QbPublication.video }
   videoDurationSec: { from: QbPublication.videoDurationSec }
   videoVertical: { from: QbPublication.videoVertical }
+  openEnded:     { kind: { type: bool } }
+  endedAt:       { from: QbPublication.endedAt }
 list:
   filters: [status, startAt, fundsShort, publicationId, kind]
   sorts:   [editedAt, startAt, endAt, name]
@@ -159,7 +161,14 @@ SELECT
              AS numeric(12, 0)) END         AS views,
     p.{{QbPublication.video}}               AS video,
     p.{{QbPublication.videoDurationSec}}    AS videoDurationSec,
-    p.{{QbPublication.videoVertical}}       AS videoVertical
+    p.{{QbPublication.videoVertical}}       AS videoVertical,
+    -- A video publication that gave no end date (qb.sponsor.video-publication tells it the same way): a draft
+    -- without one, or, once on, the longest run as its end (366 days from its start), which no row shows as a date.
+    -- endedAt: when it did end (all had watched, ended by hand), which may be long before the end it planned.
+    (p.{{QbPublication.form}} = 'VIDEO'
+     AND (p.{{QbPublication.endAt}} IS NULL
+          OR p.{{QbPublication.endAt}} = p.{{QbPublication.startAt}} + interval '366 days')) AS openEnded,
+    p.{{QbPublication.endedAt}}             AS endedAt
 FROM {{QbPublication}} p
 LEFT JOIN {{QbQuizVersion}} v ON v.{{QbQuizVersion.versionId}} = p.{{QbPublication.versionId}}
 LEFT JOIN {{QbPublicationCounter}} c ON c.{{QbPublicationCounter.publicationId}} = p.{{QbPublication.publicationId}}

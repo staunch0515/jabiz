@@ -86,6 +86,10 @@ export interface PublicationRow {
   videoDurationSec: number | null
   videoVertical: boolean
   lead: string | null
+  /** A video that gave no end date: its `endAt` is the longest run, never shown as a date. */
+  openEnded: boolean
+  /** The Sponsor's company as Takers read it (the reader's language, else as written). */
+  sponsorCompany: string | null
 }
 
 /** Q127: what a publication is, as the Sponsors', administrators' and operators' pages name it. */
@@ -125,6 +129,8 @@ export function toPublicationRow(row: Row): PublicationRow {
     videoDurationSec: num(row.videoDurationSec),
     videoVertical: bool(row.videoVertical),
     lead: str(row.lead),
+    openEnded: bool(row.openEnded),
+    sponsorCompany: str(row.sponsorCompany),
   }
 }
 
