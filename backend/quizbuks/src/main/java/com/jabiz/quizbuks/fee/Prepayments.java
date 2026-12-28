@@ -142,7 +142,8 @@ public final class Prepayments {
 
     /**
      * @param startedAt Q127: when the publication really started, if later than its submission quoted the fee from (a
-     *                  reviewed video publication): the fee is for the days from then, never more than was quoted;
+     *                  reviewed video publication; since 2026-12-28 any publication whose review ended after its
+     *                  planned start, PublicationPrepayments.wentOnAt): the fee is for the days from then, never more than was quoted;
      *                  what stays set aside goes back when the publication ended, with the rest. None: as quoted.
      */
     public record ChargeInput(@NotBlank @Size(max = 128) String sponsorId,

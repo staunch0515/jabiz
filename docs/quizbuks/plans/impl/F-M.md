@@ -92,7 +92,7 @@
 - 发布（版本）上冻结：运营商 `billingOperatorId`、受众规则费的明细、（以后的）配送单价与曝光单价；`QbFeeCharge.operatorId` 一律由调用方给（F-M11）。
 - 一次读取（与 `FeeGate` 合成一条 `QueryEntities.all`）、一个 422 `QB_PUBLICATION_FUNDS`（各项金额、可用额）；预付的：可用额（赠送 + 现金）≥ 合计；后付的：未付 + 未开账单 + 已提交未结算的预付等额 + 本次 ≤ 信用额。
 - 科目 2180"预收平台费"（负债，维度 `party` + `publication` + 新维度 `purpose`，见 §2.b）；`QbPrepayment`（发布或 AI、用途、金额、剩余，及其分摊）；释放子流程 `QB_PREPAYMENT_RELEASE`（驳回、撤回、审核过期、结束后最后一次结算后；按原分摊退回，赠送退回原笔，已到期即作废）。
-- F-M7（第二稿 §10，需求方 2026-11-12 Q1 选 b）：费用种类 `AUDIENCE`；提交时冻结、上架时一次记全期（F-M5）；上架后提前结束（可退的原因）且开关打开时按未用天数开**贷项凭证**（`QbFeeCreditNote` + 版式 `qb.fee_credit_note` + 编号 `qb.fee-credit-note`），预付的退回原子账户、后付的抵下一张账单；不作废原费用。没有结束时间的发布、续扣与欠费结束以后单独立项。
+- F-M7（第二稿 §10，需求方 2026-11-12 Q1 选 b）：费用种类 `AUDIENCE`；提交时冻结、上架时一次记全期（F-M5；需求方 2026-12-28 起，审核晚于计划开始的只记从实际上线到结束的天数，`operations.md` §7.47）；上架后提前结束（可退的原因）且开关打开时按未用天数开**贷项凭证**（`QbFeeCreditNote` + 版式 `qb.fee_credit_note` + 编号 `qb.fee-credit-note`），预付的退回原子账户、后付的抵下一张账单；不作废原费用。没有结束时间的发布、续扣与欠费结束以后单独立项。
 - 价目改为按发布冻结的运营商；**去掉 `direct` 价目表与 `qb.audience.price.fallback`**（规格："Q92a 后没有 direct 与 fallback；没有价目表 = 0"），直营发起方按平台运营商的价目（见 §2.d）。
 - 参数：沿用 `qb.audience.billing.enabled`、`qb.audience.fee.refund-unused-days`（续扣的两个参数随以后的项目）。
 - 语句预算：提交多一条读取，`StatementBudgetIT` 的提交预算随之改并说明；`AttemptStatementBudgetIT` 不变。
