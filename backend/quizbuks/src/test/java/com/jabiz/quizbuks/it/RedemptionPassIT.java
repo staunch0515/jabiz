@@ -167,7 +167,7 @@ class RedemptionPassIT extends PlayItSupport {
         Map<String, Object> read = run(PassProcesses.STAFF_CHECK, kai, body("scannedPass", key));
         assertThat(read).containsEntry("redemptionId", mei.redemptionId());
         // Q121e (the requester 2026-12-03): staff see only the first character of the taker's name.
-        assertThat(read).containsEntry("takerName", "T**");
+        assertThat(read).containsEntry("takerName", "L**");
         assertThat(read.get("score")).isNotNull();
         assertThat(codes(refused(PassProcesses.STAFF_CHECK, mei.token(), body("scannedPass", key), 422)))
             .containsExactly(RewardCodes.NOT_STAFF);

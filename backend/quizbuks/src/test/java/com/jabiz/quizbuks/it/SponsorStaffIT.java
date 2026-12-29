@@ -178,7 +178,7 @@ class SponsorStaffIT extends PlayItSupport {
             assertThat(row).containsEntry("status", "REDEEMED").containsEntry("redeemedByName", "Learner JP"));
         assertThat(rows("qb.app.staff-redemptions", kai, Map.of("since", clock.instant().toString())))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("status", "REDEEMED")
-                .containsEntry("takerName", "T**").doesNotContainKey("redeemedByName"));
+                .containsEntry("takerName", "L**").doesNotContainKey("redeemedByName"));
         // A taker on no staff reads nothing of anyone's counter.
         assertThat(rows("qb.app.staff-redemptions", mei.token(), Map.of())).isEmpty();
 
