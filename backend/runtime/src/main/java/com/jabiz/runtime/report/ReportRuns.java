@@ -1,6 +1,7 @@
 package com.jabiz.runtime.report;
 
 import com.jabiz.query.BoundValue;
+import com.jabiz.runtime.operation.CommitPoints;
 import com.jabiz.runtime.storage.StorageAdapterRegistry;
 import com.jabiz.runtime.storage.StorageEngine;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,8 +29,8 @@ public class ReportRuns {
     static final String SUPERSEDES = "sys_report_run_supersede";
 
     private static final String SUMMARY_COLUMNS = "r.run_id, r.template_id, r.template_version, r.permissions, r.scope,"
-        + " r.title, r.company, r.period, r.language, r.params, r.parameters, r.as_of, r.read_at, r.known_at, r.landscape,"
-        + " r.columns, r.row_count, r.content_hash, r.recomputable, r.issued_by, r.issued_time, r.process_seq_id,"
+        + " r.title, r.company, r.period, r.language, r.params, r.parameters, r.as_of, r.read_at, r.known_at,"
+        + " r.known_snapshot, r.known_floor, r.landscape, r.columns, r.row_count, r.content_hash, r.recomputable, r.issued_by, r.issued_time, r.process_seq_id,"
         + " s.superseded_by";
     private static final String FROM = " FROM sys_report_run r"
         + " LEFT JOIN sys_report_run_supersede s ON s.run_id = r.run_id";
@@ -64,6 +65,8 @@ public class ReportRuns {
         row.put("as_of", run.asOf());
         row.put("read_at", run.readAt());
         row.put("known_at", run.knownAt());
+        row.put("known_snapshot", run.commitPoint() == null ? null : run.commitPoint().snapshot());
+        row.put("known_floor", run.commitPoint() == null ? null : run.commitPoint().floor());
         row.put("landscape", run.landscape());
         row.put("columns", ArchivedValues.columnsJson(run.columns()));
         row.put("rows", ArchivedValues.rowsJson(run.columns(), run.rows()));
@@ -127,7 +130,10 @@ public class ReportRuns {
             ArchivedValues.scope((String) row.get("scope")), (String) row.get("title"), (String) row.get("company"), (String) row.get("period"),
             (String) row.get("language"), ArchivedValues.params((String) row.get("params")),
             ArchivedValues.parameters((String) row.get("parameters")), instant(row.get("as_of")),
-            instant(row.get("read_at")), instant(row.get("known_at")), Boolean.TRUE.equals(row.get("landscape")),
+            instant(row.get("read_at")), instant(row.get("known_at")),
+            CommitPoints.archived(row.get("known_snapshot"), row.get("known_floor"),
+                ((Number) row.get("process_seq_id")).longValue()),
+            Boolean.TRUE.equals(row.get("landscape")),
             columns,
             full ? ArchivedValues.rows(columns, (String) row.get("rows")) : List.of(),
             ((Number) row.get("row_count")).intValue(), ((String) row.get("content_hash")).trim(),
