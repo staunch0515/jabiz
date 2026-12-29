@@ -6417,7 +6417,21 @@ staging 2026-12-23：只持有运营商角色的 `official` 在 `/sponsor/` 登�
 
 **验收**：没有入口角色、可以加入的账号在该入口输入密码（与验证码）后看到"加入并登录"，按下即在该入口登录；守卫拒绝、密码错误等照旧 `LOGIN_FAILED`。
 
-**17zz70 状态**：完成（#1236）；17zz70b 开发中（`1.3/phase-17zz70b-join-title`）。
+**17zz70 状态**：完成（#1236、#1238）。
+
+### 17zz71 签发的报表与单据存档提交点（D106）
+
+需求方 2026-12-23「同意并开始实现」：有人正在记账时签发的报表，事后核对报告 `differs`。修复：存档签发时哪些操作已经提交，核对时照此重读。
+
+| # | 内容 |
+|---|---|
+| 17zz71-1 | 决策 D106；迁移 V73（`op_process.tx_id`，两个存档表各加 `known_snapshot`、`known_floor`）、V74（`op_process (op_time)` 索引，不阻塞写入） |
+| 17zz71-2 | core `CommitPoint`、`QueryCompiler`；runtime `CommitPoints`，`REPORT_ISSUE` / `DOCUMENT_ISSUE` 与核对 |
+| 17zz71-3 | 核对的答复加 `settled`；后台在旧的存档 `differs` 时说明 |
+
+**验收**：记账未提交时签发，提交后核对为 `identical`，下一份含该笔；持续记账时签发的全部 `identical`；恢复到新实例的库签发的报表不缺旧数据；旧的存档照常核对。
+
+**17zz71 状态**：开发中（`1.3/phase-17zz69a-report-commit-point`）。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 
