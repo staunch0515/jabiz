@@ -37,7 +37,7 @@
 - 赠送额度：成为发起方 1,000 日元、企业认证后合计 6,000 日元（`qb.fee-credit.grant.basic` / `.certified`），有效期 90 日（`.valid-days`）。改参数时改发起方条款第9条。
 - 自动付款 `qb.fee.auto-pay.enabled` 首发是关；发起方条款第10条第6项写"自动支付有效期间"，打开开关时不用改条款。
 - 奖励方式只有到店领取与电子奖品；学分奖励、学分的交换、转让与提现都不开放（用户条款第2条第3项）；开放时改用户条款、有奖活动规则与隐私政策（银行账户、Stripe Connect）。
-- 登录方式：Google、Facebook、LINE、通行密钥、邮件链接、密码；Apple 登录、iOS App、Shopify 首发不开放，文本不提。
+- 登录方式：Google、Apple、Facebook、LINE、通行密钥、邮件链接、密码（需求方 2026-12-29：学者与发起方都加 Apple 登录，隐私政策第2条第2项、第5条、第10条写入 Apple；部署用 `apple` profile）；iOS App、Shopify 首发不开放，文本不提。
 - AI 问题解答 `qb.help.enabled` 首发是关，文本写"提供している場合に限ります"；AI 获客 `qb.prospect.enabled` 是关，文本不提（打开之前在隐私政策中加回取得事业者公开信息的一项）。
 - 注销的冷静期：学者 14 日、发起方 30 日（`application.yml` 的 `QB_SPONSOR_ACCOUNT_DELETION_COOLING_OFF`）。发布前先在生产开启 `QB_APP_ACCOUNT_DELETION` 与 `QB_SPONSOR_ACCOUNT_DELETION`（`deploy/quizbuks/DEPLOY.md` §1a）。
 

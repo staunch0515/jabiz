@@ -25,7 +25,7 @@ describe('the sign-in pages\' texts (Q122b)', () => {
     expect(text('zh', 'continue.passwordWrong')).toBe('邮箱或密码不对。')
     // ㉞e
     expect(text('zh', 'reset.requestTitle')).toBe('找回密码')
-    expect(text('zh', 'reset.firstPassword')).toBe('用邮件链接或 Google / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。')
+    expect(text('zh', 'reset.firstPassword')).toBe('用邮件链接或 Google / Apple / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。')
     // ㉟i
     expect(text('zh', 'emailLink.joinTitle')).toBe('这个邮箱已经有账号')
     expect(text('zh', 'emailLink.joinHintAfter'))
@@ -40,8 +40,8 @@ describe('the sign-in pages\' texts (Q122b)', () => {
     expect(text('zh', 'passkeys.confirmPageNotYou')).toBe('不是你要加的？不用理会这封邮件，账号不会有变化。')
   })
 
-  it('name the app\'s three providers in ㉞e\'s footer in every language', () => {
-    for (const language of ['en', 'ja', 'zh']) expect(text(language, 'reset.firstPassword')).toContain('Google / Facebook / LINE')
+  it('name the app\'s four providers in ㉞e\'s footer in every language', () => {
+    for (const language of ['en', 'ja', 'zh']) expect(text(language, 'reset.firstPassword')).toContain('Google / Apple / Facebook / LINE')
   })
 
   it('keep the address first in Chinese (decision 11), the providers first in Japanese and English', () => {

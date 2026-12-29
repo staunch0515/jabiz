@@ -328,7 +328,7 @@ describe('the boards', () => {
     const section = text(html.slice(html.indexOf('id="sign-in"'), html.indexOf('</section>', html.indexOf('id="sign-in"'))))
     expect(section).toContain('视频待拍摄')
     expect(section).toContain('一分钟学会 注册和登录')
-    expect(section.match(/用邮箱继续|也可以用 Google、Facebook、LINE|地址已注册过，会直接登录|在别的设备上打开链接|密码可设可不设|放到手机桌面|登录后会保持登录/g)).toHaveLength(7)
+    expect(section.match(/用邮箱继续|也可以用 Google、Apple、Facebook、LINE|地址已注册过，会直接登录|在别的设备上打开链接|密码可设可不设|放到手机桌面|登录后会保持登录/g)).toHaveLength(7)
   })
 
   it('B5: the three platform fees in every language, takers free, the notice under /biz/legal/', () => {

@@ -341,7 +341,7 @@ export default {
       coverTitle: 'Sign up and sign in\nin one minute', pending: 'Video coming soon', play: 'Play "Sign up and sign in in one minute"',
       steps: [
         ['Continue with email', 'Enter your email and tap the link in the message; new users just add a name to finish signing up.'],
-        ['Or use Google, Facebook or LINE', 'Your account is created automatically the first time.'],
+        ['Or use Google, Apple, Facebook or LINE', 'Your account is created automatically the first time.'],
         ['Already registered? You\'re signed in', 'After signing in, you can link other sign-in methods on your account page.'],
         ['Opening the link on another device', 'You\'ll be asked "Sign in on this device?"; just confirm.'],
         ['A password is optional', 'Once set, you can also sign in with it in the same place.'],

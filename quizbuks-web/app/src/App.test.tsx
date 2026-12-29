@@ -223,17 +223,21 @@ describe('a visitor', () => {
     expect(screen.getByTestId('reset-check-spam')).toBeInTheDocument()
   })
 
-  it('signs in and signs up with Google, Facebook and LINE as full-width buttons on a phone (Q40; Q113 §9.4)', async () => {
+  it('signs in and signs up with Google, Apple, Facebook and LINE as full-width buttons on a phone (Q40; Q113 §9.4)', async () => {
     // A phone: the providers are full-width buttons at every width, as on x.com (the open look makes them pills).
     atWidth(390)
-    server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'facebook', kind: 'facebook',
-      label: 'Facebook' }, { id: 'line', kind: 'line', label: 'LINE' }])
+    server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'apple', kind: 'apple',
+      label: 'Continue with Apple' }, { id: 'facebook', kind: 'facebook', label: 'Facebook' },
+    { id: 'line', kind: 'line', label: 'LINE' }])
     render(<App />)
     const row = await screen.findByTestId('oidc-buttons')
     // In English they come first (17zk, suggestion ③): a group named "Other ways to sign in".
     expect(row).toHaveAccessibleName('Other ways to sign in')
-    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('data-kind'))).toEqual(['google', 'facebook', 'line'])
+    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('data-kind')))
+      .toEqual(['google', 'apple', 'facebook', 'line'])
     expect(within(row).getAllByRole('button').every((b) => b.classList.contains('w-full'))).toBe(true)
+    // Apple's button says Apple's own title, not the provider's label (platform D67; 2026-12-29).
+    expect(within(row).getByTestId('oidc-apple')).toHaveTextContent('Sign in with Apple')
     cleanup()
     window.history.replaceState(null, '', '/signup')
     render(<App />)
@@ -243,6 +247,7 @@ describe('a visitor', () => {
     expect(screen.getByTestId('sign-up')).toHaveTextContent('or sign up with')
     expect(screen.getByTestId('sign-up')).toContainElement(screen.getByTestId('signup-terms'))
     expect(await within(signUp).findByTestId('oidc-facebook')).toHaveAttribute('data-kind', 'facebook')
+    expect(within(signUp).getByTestId('oidc-apple')).toHaveTextContent('Sign up with Apple')
   })
 
   it('asks for the address, and in Chinese offers the mailed link first, before Google, Facebook and LINE (Q50)',

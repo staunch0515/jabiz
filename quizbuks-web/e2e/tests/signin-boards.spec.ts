@@ -114,7 +114,7 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
 
     // ㉞e from ㉞c's "忘记密码": the address comes along (Q122b2).
     await page.getByTestId('forgot-password').click()
-    await expect(page.getByText('用邮件链接或 Google / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。'))
+    await expect(page.getByText('用邮件链接或 Google / Apple / Facebook / LINE 注册、从没设过密码的，也在这里设第一个密码。'))
       .toBeVisible()
     await expect(page.getByLabel('邮箱', { exact: true })).toHaveValue(email)
     await shot(page, '㉞e ForgotPassword', 'ForgotPassword-390.png')
