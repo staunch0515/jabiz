@@ -38,10 +38,10 @@ class CertificateStatementBudgetIT extends NodeCertificateItSupport {
     /**
      * The holder's first download: the operation, banned?, the certificate's lock, the certificate, its revocations, the
      * language its names were written in (the three languages, package 3: a name the document's language lacks is
-     * shown as its author wrote it), the document's operation, its templates, the document, then in one statement the
-     * document's event and the run's id on the certificate, {@code COMMIT}.
+     * shown as its author wrote it), the document's operation, its commit point (platform decision D106), its templates,
+     * the document, then in one statement the document's event and the run's id on the certificate, {@code COMMIT}.
      */
-    static final int ISSUE_FIRST = 11;
+    static final int ISSUE_FIRST = 12;
     /**
      * Every download after: the operation, banned?, the lock, the certificate (no revocation is read for a document
      * issued), the idempotency result, {@code COMMIT}.
