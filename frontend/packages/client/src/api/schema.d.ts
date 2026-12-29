@@ -2620,6 +2620,7 @@ export interface components {
             currentLayoutVersion?: string;
             layoutVersion?: string;
             recomputable?: boolean;
+            settled?: boolean;
             verdict?: string;
         };
         DraftRule: {
@@ -3840,6 +3841,7 @@ export interface components {
             currentHash?: string;
             currentVersion?: string;
             recomputable?: boolean;
+            settled?: boolean;
             verdict?: string;
         };
         VerifyCheck: {
