@@ -140,6 +140,17 @@ class LoginAttemptPolicyTest {
     void outcomeCodesAreTheEnumNames() {
         assertThat(LoginOutcome.codes()).containsExactly("SUCCESS", "BAD_CREDENTIALS", "LOCKED", "DISABLED", "NO_ROLE",
             "UNLOCKED", "MFA_REQUIRED", "MFA_ENROLLMENT_REQUIRED", "MFA_FAILED", "REFUSED", "EMAIL_NOT_VERIFIED",
-            "PASSWORD_RESET", "PASSWORD_CHANGED");
+            "PASSWORD_RESET", "PASSWORD_CHANGED", "JOIN_OFFERED");
+    }
+
+    @Test
+    void anOfferedJoinIsNoFailureAndClearsNothing() {
+        LoginAttemptPolicy policy = new LoginAttemptPolicy(3, java.time.Duration.ofMinutes(15));
+        java.time.Instant now = java.time.Instant.parse("2026-12-24T00:00:00Z");
+        LoginAttemptPolicy.State failed = policy.next(null, LoginOutcome.BAD_CREDENTIALS, now);
+        LoginAttemptPolicy.State offered = policy.next(failed, LoginOutcome.JOIN_OFFERED, now);
+        assertThat(offered.attemptNo()).isEqualTo(failed.attemptNo() + 1);
+        assertThat(offered.failureCount()).isEqualTo(1);
+        assertThat(offered.lockedUntil()).isNull();
     }
 }

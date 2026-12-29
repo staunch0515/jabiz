@@ -213,7 +213,8 @@ class PasskeyController {
                 return Mono.error(AuthController.loginFailed("No passkey sign-in here"));
             }
             SignInSource source = AuthController.source(clients, http, entry.get().name());
-            return answer(request.credential(), PasskeyChallenges.Purpose.SIGN_IN, entry.get().name(), null, source)
+            return answer(request.credential(), PasskeyChallenges.Purpose.SIGN_IN, entry.get().name(), null, source,
+                true)
                 .flatMap(result -> AuthController.answer(result, clock.instant(), null, source, refreshTokens, tokens,
                     mfa, "Passkey sign-in"));
         });
@@ -257,8 +258,9 @@ class PasskeyController {
             // The session belongs to the entry the challenge was issued for, never to one the request names.
             SignInSource source = AuthController.source(clients, http, challenge.entry());
             UUID identity = challenge.identityId() == null ? null : UUID.fromString(challenge.identityId());
+            // A join may follow a password, never a provider's sign-in (decision D104).
             return answer(request.credential(), PasskeyChallenges.Purpose.SECOND_FACTOR, challenge.entry(),
-                    UUID.fromString(challenge.userId()), source)
+                    UUID.fromString(challenge.userId()), source, identity == null)
                 .flatMap(result -> AuthController.answer(result, clock.instant(), identity, source, refreshTokens,
                     tokens, mfa, "Second step with a passkey of user " + challenge.userId()));
         });
@@ -329,7 +331,7 @@ class PasskeyController {
                     return Mono.error(invalid("No passkey"));
                 }
                 return answer(request.credential(), PasskeyChallenges.Purpose.STEP_UP, entry, user,
-                        AuthController.source(clients, http, entry))
+                        AuthController.source(clients, http, entry), false)
                     .onErrorMap(com.jabiz.runtime.AuthenticationFailedException.class, e -> invalid(e.getMessage()))
                     .map(result -> {
                         if (result.outcome() == LoginOutcome.REFUSED
@@ -439,7 +441,7 @@ class PasskeyController {
      * purpose, entry and user expected. Every failure is 401 {@code LOGIN_FAILED}.
      */
     private Mono<SponsorSignInOutput> answer(JsonNode credential, PasskeyChallenges.Purpose purpose, String entry,
-        UUID expectedUser, SignInSource source) {
+        UUID expectedUser, SignInSource source, boolean joinOffer) {
         PasskeyVerifier.Claimed claimed;
         try {
             claimed = PasskeyVerifier.claimed(credential.toString());
@@ -456,7 +458,8 @@ class PasskeyController {
                 }
                 return processes.executeAtEntry(SponsorPasskeySignInProcess.DEFINITION,
                         new SponsorPasskeySignInInput(claimed.credentialId(), credential.toString(),
-                            claimed.challenge(), expectedUser == null ? null : expectedUser.toString(), source))
+                            claimed.challenge(), expectedUser == null ? null : expectedUser.toString(), source,
+                            joinOffer))
                     // Two answers with one passkey at once: the later loses the race for the login record or the
                     // passkey's counter.
                     .onErrorMap(PasskeyController::raceLost, e -> AuthController.loginFailed("Concurrent attempt"));

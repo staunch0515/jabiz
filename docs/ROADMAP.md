@@ -6402,19 +6402,36 @@ staging 2026-12-23：设置两步验证的页面放了约 33 分钟后输入正�
 
 **17zz69 状态**：开发中（`1.3/phase-17zz69-mfa-challenge-expiry`）。
 
-### 17zz70 签发的报表与单据存档提交点（D104）
+### 17zz70 在入口的登录中直接加入（D104）
+
+staging 2026-12-23：只持有运营商角色的 `official` 在 `/sponsor/` 登录四次，记录都是 `NO_ROLE`，页面只说"用户名或密码错误"；能走通的只有注册页寄出的加入邮件。
+需求方 2026-12-23 定"改成直接加入"。兼容的新增：新错误码与新接口，其他拒绝不变。
+
+| # | 内容 |
+|---|---|
+| 17zz70-1 | 决策 D104；core `LoginOutcome.JOIN_OFFERED`、`SignUpAttempt.Path.SIGN_IN_JOIN`、`PlatformErrorCodes.JOIN_AVAILABLE` 与三种语言的消息 |
+| 17zz70-2 | runtime `SponsorSignInProcess.joinOfferSteps`（密码登录、第二步、通行密钥登录）、`SignUpGuardStep` 可把拒绝交给流程、`SponsorSignInJoinProcess`（`JoinCheckStep`、`JoinLoginRecordStep`）、`POST /api/auth/challenge/join`、`JwtService.Purpose.JOIN`、401 `JOIN_AVAILABLE` 带挑战 |
+| 17zz70-3 | `@jabiz/client` 的 `joinOffer`、`AuthState.joinAndSignIn`；`@jabiz/ui` 的 `SignInForm` 加入一步（属性 `joinOffer`）；OpenAPI 快照 |
+| 17zz70-4 | 测试 `SignInJoinIT`、`SignUpGuardIT`（登录处提出加入）、`join-offer.test.tsx` |
+| 17zz70b | 决策 D105：加入的一步有自己的标题（`SignInForm` 的 `joinTitle`，缺省 `login.joinTitle`），不再沿用"两步验证"等被换下的标题 |
+
+**验收**：没有入口角色、可以加入的账号在该入口输入密码（与验证码）后看到"加入并登录"，按下即在该入口登录；守卫拒绝、密码错误等照旧 `LOGIN_FAILED`。
+
+**17zz70 状态**：完成（#1236、#1238）。
+
+### 17zz71 签发的报表与单据存档提交点（D106）
 
 需求方 2026-12-23「同意并开始实现」：有人正在记账时签发的报表，事后核对报告 `differs`。修复：存档签发时哪些操作已经提交，核对时照此重读。
 
 | # | 内容 |
 |---|---|
-| 17zz70-1 | 决策 D104；迁移 V73（`op_process.tx_id`，两个存档表各加 `known_snapshot`、`known_floor`）、V74（`op_process (op_time)` 索引，不阻塞写入） |
-| 17zz70-2 | core `CommitPoint`、`QueryCompiler`；runtime `CommitPoints`，`REPORT_ISSUE` / `DOCUMENT_ISSUE` 与核对 |
-| 17zz70-3 | 核对的答复加 `settled`；后台在旧的存档 `differs` 时说明 |
+| 17zz71-1 | 决策 D106；迁移 V73（`op_process.tx_id`，两个存档表各加 `known_snapshot`、`known_floor`）、V74（`op_process (op_time)` 索引，不阻塞写入） |
+| 17zz71-2 | core `CommitPoint`、`QueryCompiler`；runtime `CommitPoints`，`REPORT_ISSUE` / `DOCUMENT_ISSUE` 与核对 |
+| 17zz71-3 | 核对的答复加 `settled`；后台在旧的存档 `differs` 时说明 |
 
 **验收**：记账未提交时签发，提交后核对为 `identical`，下一份含该笔；持续记账时签发的全部 `identical`；恢复到新实例的库签发的报表不缺旧数据；旧的存档照常核对。
 
-**17zz70 状态**：开发中（`1.3/phase-17zz69a-report-commit-point`）。
+**17zz71 状态**：开发中（`1.3/phase-17zz69a-report-commit-point`）。
 
 ### 线 1.3 的候选（未排期，2026-11-08 总控：首次上线前不做）
 

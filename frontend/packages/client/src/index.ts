@@ -63,8 +63,8 @@ export type { ClientRegion } from './lib/region'
 export type { QueryPage, QueryOptions, ProcessOptions, Filter, Sort } from './lib/calls'
 
 // Who is signed in.
-export { AuthProvider, useAuth, useOptionalAuth, lastUserName } from './auth/AuthContext'
-export type { AuthState, SignInStep, DataPeriod } from './auth/AuthContext'
+export { AuthProvider, useAuth, useOptionalAuth, lastUserName, joinOffer } from './auth/AuthContext'
+export type { AuthState, SignInStep, DataPeriod, JoinOffer } from './auth/AuthContext'
 export { useIdleLock } from './auth/useIdleLock'
 export { startProviderSignIn, startIdentityLink, takeBinder, pendingPurpose, pendingProvider, takeReturnPath } from './auth/oidc'
 export type { IdentityLinkOptions, OidcPurpose } from './auth/oidc'

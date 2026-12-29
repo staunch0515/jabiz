@@ -58,6 +58,12 @@ public class PasskeyContext extends LoginContext {
         return backedUp;
     }
 
+    /** Only a sign-in with the passkey and a password sign-in's second step may offer a join (decision D104). */
+    @Override
+    public boolean joinOfferable() {
+        return input.joinOffer();
+    }
+
     /** A user-verifying passkey is a second factor itself (decision D71 item 3). */
     @Override
     public boolean secondFactorPassed() {

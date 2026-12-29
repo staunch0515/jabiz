@@ -111,7 +111,8 @@ class SignUpGuardIT extends SignUpItSupport {
         String email = address("joiner");
         Map<String, Object> portal = verifiedCustomer(email);
         String userId = idOf(email);
-        assertThat(refusal(loginTo(email, PASSWORD, CLUB), 401)).isEqualTo("LOGIN_FAILED");
+        // Signing in there offers the join (decision D104, SignInJoinIT); here it is taken while signed in elsewhere.
+        assertThat(refusal(loginTo(email, PASSWORD, CLUB), 401)).isEqualTo("JOIN_AVAILABLE");
 
         joinAt(CLUB, bearerOf(portal)).expectStatus().isNoContent();
         assertThat(rolesOf(userId)).containsExactly(CUSTOMER, MEMBER);

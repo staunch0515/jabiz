@@ -85,8 +85,9 @@ public record LoginAttemptPolicy(int maxFailures, Duration lockDuration) {
             // A guard's refusal and an unverified address are not guesses either (decision D36): repeated refusals
             // must not lock the account.
             // A password change proves the password, not a whole sign-in (no second factor): it clears nothing either.
+            // An offered join (decision D104) is a pending step like a second factor.
             case DISABLED, NO_ROLE, MFA_REQUIRED, MFA_ENROLLMENT_REQUIRED, REFUSED, EMAIL_NOT_VERIFIED,
-                PASSWORD_CHANGED ->
+                PASSWORD_CHANGED, JOIN_OFFERED ->
                 new State(attemptNo, carried, null);
         };
     }

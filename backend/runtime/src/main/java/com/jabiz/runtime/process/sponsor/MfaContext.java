@@ -20,6 +20,7 @@ public class MfaContext extends LoginContext {
 
     private final String userIdArgument;
     private final Long challengeAttemptNo;
+    private final boolean joinOffer;
     private volatile String refusal;
     private volatile String usedRecoveryCode;
 
@@ -28,6 +29,13 @@ public class MfaContext extends LoginContext {
         super(start, null, input.mfaCode(), input.source());
         this.userIdArgument = input.userId();
         this.challengeAttemptNo = input.challengeAttemptNo();
+        this.joinOffer = input.joinOffer();
+    }
+
+    /** Only the second step of a password sign-in may end in an offered join (decision D104). */
+    @Override
+    public boolean joinOfferable() {
+        return joinOffer;
     }
 
     /** The user named by the input (the loaded user may be absent). */
@@ -46,7 +54,8 @@ public class MfaContext extends LoginContext {
         return later.stream().map(record -> String.valueOf(record.<Object>get("outcome")))
             .anyMatch(outcome -> outcome.equals(LoginOutcome.SUCCESS.name())
                 || outcome.equals(LoginOutcome.MFA_REQUIRED.name())
-                || outcome.equals(LoginOutcome.MFA_ENROLLMENT_REQUIRED.name()));
+                || outcome.equals(LoginOutcome.MFA_ENROLLMENT_REQUIRED.name())
+                || outcome.equals(LoginOutcome.JOIN_OFFERED.name()));
     }
 
     public void refuse(String refusal) {

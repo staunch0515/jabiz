@@ -188,6 +188,13 @@ public class MfaProcesses {
     }
 
     @Bean
+    ProcessDefinition<com.jabiz.runtime.process.sponsor.SponsorSignInJoinInput,
+        com.jabiz.runtime.process.sponsor.SponsorSignInJoinOutput,
+        com.jabiz.runtime.process.sponsor.JoinContext> sponsorSignInJoinProcess() {
+        return com.jabiz.runtime.process.sponsor.SponsorSignInJoinProcess.DEFINITION;
+    }
+
+    @Bean
     ProcessDefinition<UserInput, Enrollment, ProcessContext> secMfaEnrollBeginProcess() {
         return ENROLL_BEGIN;
     }

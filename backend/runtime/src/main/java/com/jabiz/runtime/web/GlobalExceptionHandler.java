@@ -170,9 +170,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationFailedException.class)
     ResponseEntity<ProblemDetail> handleAuthenticationFailed(AuthenticationFailedException ex,
         ServerWebExchange exchange) {
-        return ResponseEntity.status(statusOf(ex)).header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
-            .body(withViolations(statusOf(ex), "Authentication failed", ProblemStatuses.violations(ex),
-                exchange));
+        ProblemDetail problem = withViolations(statusOf(ex), "Authentication failed", ProblemStatuses.violations(ex),
+            exchange);
+        // The join a sign-in offers (decision D104): its challenge, as the second step's comes with a sign-in.
+        if (ex instanceof com.jabiz.runtime.security.JoinAvailableException join) {
+            problem.setProperty("challenge", join.challenge());
+            problem.setProperty("challengeExpiresAt", join.challengeExpiresAt().toString());
+        }
+        return ResponseEntity.status(statusOf(ex)).header(HttpHeaders.WWW_AUTHENTICATE, "Bearer").body(problem);
     }
 
     @ExceptionHandler(PermissionDeniedException.class)

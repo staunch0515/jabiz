@@ -10,12 +10,19 @@ import com.jabiz.security.Sensitive;
  *                sensitive components are masked wherever they appear in logged JSON
  * @param source  the entry of the session the code completes (taken from the challenge or the caller's token, never
  *                from the request, decision D36) and where the attempt comes from
+ * @param joinOffer whether a user without the entry's roles may be offered to join it (decision D104): only the
+ *                  second step of a password sign-in, never a step-up or a provider's sign-in
  */
 public record SponsorMfaVerifyInput(String userId, @Sensitive String mfaCode, Long challengeAttemptNo,
-    SignInSource source) {
+    SignInSource source, boolean joinOffer) {
 
     public SponsorMfaVerifyInput {
         source = source == null ? SignInSource.NONE : source;
+        joinOffer = joinOffer && challengeAttemptNo != null;
+    }
+
+    public SponsorMfaVerifyInput(String userId, String mfaCode, Long challengeAttemptNo, SignInSource source) {
+        this(userId, mfaCode, challengeAttemptNo, source, false);
     }
 
     public SponsorMfaVerifyInput(String userId, String mfaCode, Long challengeAttemptNo) {

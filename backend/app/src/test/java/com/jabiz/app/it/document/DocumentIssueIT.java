@@ -144,7 +144,7 @@ class DocumentIssueIT extends PostgresIntegrationTest {
             .containsExactly(again.get("runId"), issued.get("runId"));
     }
 
-    /** A change recorded before the issue time and committed after it counts in no reading of the document (D104). */
+    /** A change recorded before the issue time and committed after it counts in no reading of the document (D106). */
     @Test
     void aChangeUncommittedAtTheIssueTimeDoesNotJoinTheDocumentLater() throws Exception {
         Order order = order();

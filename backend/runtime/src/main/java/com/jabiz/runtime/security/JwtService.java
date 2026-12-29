@@ -103,7 +103,12 @@ public final class JwtService {
         /** Complete the sign-in with a second factor. */
         VERIFY,
         /** Set up a second factor, then sign in again. */
-        ENROLL
+        ENROLL,
+        /**
+         * Join the sign-in entry and sign in (decision D104): the credentials are proven; the user only lacks the
+         * entry's roles.
+         */
+        JOIN
     }
 
     /** A verified unsubscribe token: whose, and which mail template it turns off. */

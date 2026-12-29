@@ -1,5 +1,5 @@
 import {
-  ApiError, PasskeyCancelledError, api, enrolPasskey, entryInfo, forgetSignInStep, handedSignInAddress, isProblem, languages,
+  ApiError, PasskeyCancelledError, api, enrolPasskey, entryInfo, forgetSignInStep, handedSignInAddress, isProblem, joinOffer, languages,
   lastSignInMethod, takeSignInAddress, keepResetAddress, lastUserName, passkeyAutofill, passkeySupport, pendingSignInStep, rememberSignInMethod, requestEmailLink, sitePath, unwrap,
   useOptionalAuth, type AuthState, type SignInStep,
 } from '@jabiz/client'
@@ -24,10 +24,12 @@ import { passkeyDeviceName } from './Passkeys'
 import { MailSent } from './MailSent'
 import { ChallengeExpired, challengeExpired, challengeLimits, useChallengeDeadline } from './challengeExpiry'
 import { failure, refusal } from './problems'
+import { useCardTextClass } from './card'
 
 const missing = () => Promise.reject(new Error('SignInForm needs an AuthProvider around it, or the auth property'))
 /** What the form signs in with: a password and a code; with passkeys too where given (decision D71). */
-type SignInAuth = Pick<AuthState, 'signIn' | 'verify'> & Partial<Pick<AuthState, 'signInWithPasskey' | 'verifyWithPasskey'>>
+type SignInAuth = Pick<AuthState, 'signIn' | 'verify'>
+  & Partial<Pick<AuthState, 'signInWithPasskey' | 'verifyWithPasskey' | 'joinAndSignIn'>>
 const NO_AUTH: SignInAuth = { signIn: missing, verify: missing }
 
 /**
@@ -51,14 +53,25 @@ type Step =
   | { kind: 'password'; notice?: 'enrolled' | 'enrolledPasskey' }
   | { kind: 'code'; challenge: string; deadline: number | null; minutes: number | null }
   | { kind: 'enroll'; challenge: string; deadline: number | null; minutes: number | null }
-  /** The challenge of the second step ran out (decision D103): said so in place of the step it ended. */
-  | { kind: 'expired'; of: 'code' | 'enroll'; minutes: number | null }
+  /**
+   * The account lacks the entry's roles and may join it (decision D104): one line and "join and sign in" in place of
+   * the form, under the title of the step it came from.
+   */
+  | { kind: 'join'; challenge: string; deadline: number | null; minutes: number | null }
+  /** The challenge of the second step (or of a join) ran out (decision D103): said so in place of the step it ended. */
+  | { kind: 'expired'; of: 'code' | 'enroll' | 'join'; minutes: number | null }
 
 /** The second step a sign-in's answer asks for, with when its challenge runs out. */
 function secondStep(next: Extract<SignInStep, { challenge: string }>): Step {
   const limits = challengeLimits(next)
   return next.status === 'MFA_REQUIRED' ? { kind: 'code', challenge: next.challenge, ...limits }
     : { kind: 'enroll', challenge: next.challenge, ...limits }
+}
+
+/** The join step of an offer (decision D104), with when its challenge runs out. */
+function joinStep(offer: { challenge: string; expiresAt?: string; receivedAt?: number }): Step {
+  return { kind: 'join', challenge: offer.challenge,
+    ...challengeLimits({ status: 'MFA_REQUIRED', ...offer }) }
 }
 
 export interface SignInFormProps extends AuthNavigation {
@@ -202,6 +215,16 @@ export interface SignInFormProps extends AuthNavigation {
   footer?: ReactNode
   /** The clock the second step's challenge runs out by (decision D103); `Date.now` by default. */
   now?: () => number
+  /**
+   * The line shown when the account may join this entry (decision D104), such as "this account is not a sponsor yet";
+   * a general sentence by default. Its button is always "join and sign in".
+   */
+  joinOffer?: ReactNode
+  /**
+   * The card's title while the join is offered (and when that offer runs out), such as "join as a sponsor"; "join"
+   * by default. The step it replaces (the password, the code) has its own title, which says nothing of joining.
+   */
+  joinTitle?: string
 }
 
 /**
@@ -283,6 +306,13 @@ export function SignInForm(props: SignInFormProps) {
   }
   const failed = (e: unknown) => {
     setUnverified(false)
+    // The credentials were right and the account may join the entry (decision D104): offered in place of the form.
+    const offer = joinOffer(e)
+    if (offer && auth.joinAndSignIn) {
+      setError(null)
+      setStep(joinStep(offer))
+      return
+    }
     if (hold(e)) {
       setError(null)
       return
@@ -312,17 +342,21 @@ export function SignInForm(props: SignInFormProps) {
     forgetSignInStep()
     setError(null)
     setStep((current) => (current.kind === 'code' || current.kind === 'enroll'
-      ? { kind: 'expired', of: current.kind, minutes: current.minutes } : current))
+      ? { kind: 'expired', of: current.kind, minutes: current.minutes }
+      : current.kind === 'join' ? { kind: 'expired', of: 'join', minutes: current.minutes }
+        : current))
   }
   /** Whether the step's challenge has run out by this device's clock; said so at once when it has. */
   const outOfTime = () => {
-    if ((step.kind === 'code' || step.kind === 'enroll') && step.deadline !== null && now() >= step.deadline) {
+    if ((step.kind === 'code' || step.kind === 'enroll' || step.kind === 'join') && step.deadline !== null
+      && now() >= step.deadline) {
       expire()
       return true
     }
     return false
   }
-  useChallengeDeadline(step.kind === 'code' || step.kind === 'enroll' ? step.deadline : null, now, expire)
+  useChallengeDeadline(step.kind === 'code' || step.kind === 'enroll' || step.kind === 'join' ? step.deadline : null,
+    now, expire)
 
   const passkeySignIn = async (options?: { autofill?: boolean; signal?: AbortSignal }) => {
     if (!auth.signInWithPasskey) return
@@ -356,7 +390,8 @@ export function SignInForm(props: SignInFormProps) {
 
   if (step.kind === 'expired') {
     return (
-      <AuthFrame {...frame} title={t(step.of === 'enroll' ? 'login.enrollTitle' : 'login.codeTitle')}
+      <AuthFrame {...frame} title={step.of === 'join' ? props.joinTitle ?? t('login.joinTitle')
+        : t(step.of === 'enroll' ? 'login.enrollTitle' : 'login.codeTitle')}
         testId={step.of === 'enroll' ? 'mfa-enroll' : undefined}>
         <ChallengeExpired minutes={step.minutes} onSignInAgain={() => {
           // Back to the password with the user name kept; the password is typed again.
@@ -364,6 +399,36 @@ export function SignInForm(props: SignInFormProps) {
           continueForm.resetField('password')
           toPassword()
         }} />
+      </AuthFrame>
+    )
+  }
+
+  if (step.kind === 'join') {
+    const challenge = step.challenge
+    return (
+      <AuthFrame {...frame} title={props.joinTitle ?? t('login.joinTitle')} testId="join-step">
+        <JoinOfferStep
+          text={props.joinOffer ?? t('login.joinOffer')}
+          error={shownError}
+          wait={wait}
+          onJoin={async () => {
+            setError(null)
+            if (outOfTime() || !auth.joinAndSignIn) return
+            try {
+              const next = await auth.joinAndSignIn(challenge)
+              if (next.status === 'SIGNED_IN') signedIn()
+              else setStep(secondStep(next))
+            } catch (e) {
+              stepFailed(e, challenge)
+            }
+          }}
+          onBack={() => {
+            setError(null)
+            form.resetField('password')
+            continueForm.resetField('password')
+            toPassword()
+          }}
+        />
       </AuthFrame>
     )
   }
@@ -969,3 +1034,32 @@ function useCountdown(): [number, (seconds: number) => void] {
 
 /** The shape of an e-mail address the continue form sends a link to: something, @, a domain with a dot; no spaces. */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * In place of the form when the account may join the entry (decision D104): one line, "join and sign in" as the main
+ * button, and the way back to the password.
+ */
+function JoinOfferStep({ text, error, wait, onJoin, onBack }: {
+  text: ReactNode; error: string | null; wait: number; onJoin(): Promise<void>; onBack(): void
+}) {
+  const { t } = useTranslation(AUTH_NAMESPACE)
+  const [busy, setBusy] = useState(false)
+  const textClass = useCardTextClass('text-base leading-relaxed')
+  return (
+    <>
+      <p className={textClass} data-testid="join-offer">{text}</p>
+      {error && <AuthError message={error} testId="login-error" />}
+      <form noValidate className="flex flex-col gap-2.5" onSubmit={(event) => {
+        event.preventDefault()
+        if (busy) return
+        setBusy(true)
+        void onJoin().finally(() => setBusy(false))
+      }}>
+        <AuthSubmit busy={busy} wait={wait}>{t('login.joinSubmit')}</AuthSubmit>
+        <Button type="button" size="lg" variant="outline" className="w-full" data-testid="join-back" onClick={onBack}>
+          {t('login.back')}
+        </Button>
+      </form>
+    </>
+  )
+}
