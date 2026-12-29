@@ -87,7 +87,7 @@ class RedemptionPassIT extends PlayItSupport {
         assertThat(byKey).containsEntry("redemptionId", mei.redemptionId()).containsEntry("status", "DUE")
             .containsEntry("publicationName", "Pass coffee").containsEntry("description", "A coffee at our counter");
         // The sponsor sees the taker's whole name; the score that won it (Q121e, ㊱b).
-        assertThat(byKey).containsEntry("takerName", "Taker JP");
+        assertThat(byKey).containsEntry("takerName", "Learner JP");
         assertThat(byKey.get("score")).isNotNull();
         assertThat(run(PassProcesses.CHECK, sponsorToken, body("typedDigits", digits.substring(0, 3) + " "
             + digits.substring(3)))).containsEntry("passId", byKey.get("passId"));

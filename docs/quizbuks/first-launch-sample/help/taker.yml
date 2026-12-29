@@ -58,7 +58,7 @@ entries:
     question:
       zh: 怎样成为学者？
       ja: 学者になるには？
-      en: How do I become a Taker?
+      en: How do I become a Learner?
     answer:
       zh: |
         填完个人资料后，App 会请你先成为学者：看一段平台的官方介绍视频，答几道题，合格即点亮平台技能图上的「学者」。点亮之后才能挑战发起方的知识问答、领取奖励。
@@ -71,8 +71,8 @@ entries:
         - 公式の学習クイズには報酬がなく、合格しなければ動画を見直して何度でも挑戦できます。不合格のときは正解した数だけが表示され、合格すると各問題の答えと解説が見られます。
         - プラットフォームのスキルマップにはほかの公式クイズ（クイズの答え方、クドスと報酬、安心して賞品を受け取る など）もあり、合格すると対応するノードが解放されます。
       en: |
-        After you fill in your profile, the app asks you to become a Taker first: watch the platform's official introduction video and answer a few questions. Passing unlocks "Taker" on the platform's skill map, and from then on you can take on Sponsors' quizzes and collect rewards.
-        - You can look around before that: meanwhile a line at the top of the home page reminds you, and a quiz page ends with "Become a Taker first".
+        After you fill in your profile, the app asks you to become a Learner first: watch the platform's official introduction video and answer a few questions. Passing unlocks "Learner" on the platform's skill map, and from then on you can take on Sponsors' quizzes and collect rewards.
+        - You can look around before that: meanwhile a line at the top of the home page reminds you, and a quiz page ends with "Become a Learner first".
         - The official learning quizzes have no reward: if you do not pass, watch the video again and retry as often as you like. A round you did not pass shows only how many answers were right; after passing you see every answer and its explanation.
         - The platform's skill map has more official quizzes (how to answer, Kudos and rewards, collecting prizes safely and others); passing one unlocks its node.
 
@@ -254,12 +254,12 @@ entries:
         - マップを開くと各ノードの状態がわかります：解放済み、ロック中（先に必要なノードを解放）、挑戦できる（クイズへのリンク付き）、次の回を待つ、条件が足りない。一度解放したノードはずっと残ります。
         - プラットフォームの「学者」を解放すると主催者のクイズに挑戦でき、「紹介できる」を解放すると、共有するリンクにあなたが記録されます。
       en: |
-        A Sponsor's skill map links quizzes into a path to grow along, and the platform has its own (with "Taker", "Can refer friends" and others). "Skills" in the side menu lists the maps you have answered on or unlocked nodes of.
+        A Sponsor's skill map links quizzes into a path to grow along, and the platform has its own (with "Learner", "Can refer friends" and others). "Skills" in the side menu lists the maps you have answered on or unlocked nodes of.
         - Each node has an unlock condition: all of, any of, or at least N of its items. An item is another node of the same map, "Holds the achievement …", or passing a quiz bound to the node.
         - A node without a "passed" item unlocks by itself once its condition is met (it unlocks when the nodes before it do).
         - A condition marked "before answering" must be met before you answer: until then the node's quizzes are not shown.
         - Opening a map shows each node's state: unlocked, locked (unlock what it needs first), open to challenge (with a link to its quiz), waiting for the next round, or missing a condition. An unlocked node stays unlocked.
-        - Unlocking the platform's "Taker" lets you take on Sponsors' quizzes; once "Can refer friends" is unlocked, the links you share carry your name.
+        - Unlocking the platform's "Learner" lets you take on Sponsors' quizzes; once "Can refer friends" is unlocked, the links you share carry your name.
 
   - category: QUIZ_RULES
     question:

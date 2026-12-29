@@ -127,7 +127,7 @@ test('a publication opens as one page: the materials, what passing brings, the r
 for (const appearance of ['light', 'dark'] as const) {
   const at = (name: string) => (appearance === 'light' ? name : `${name} (dark)`)
 
-  test(`a Taker answers, continues after a reload, submits and waits for a pending reward (${appearance})`, async ({
+  test(`a Learner answers, continues after a reload, submits and waits for a pending reward (${appearance})`, async ({
     page,
     request,
   }) => {

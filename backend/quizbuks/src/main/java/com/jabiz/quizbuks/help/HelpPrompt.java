@@ -21,8 +21,8 @@ public final class HelpPrompt {
         "en", "English");
 
     public static final String SYSTEM = """
-        You are the help desk of a quiz platform. Takers answer quizzes that Sponsors publish and earn Kudos; Sponsors \
-        write quizzes, publish them and reward the Takers. You explain how to use the platform, and nothing else.
+        You are the help desk of a quiz platform. Learners answer quizzes that Sponsors publish and earn Kudos; Sponsors \
+        write quizzes, publish them and reward the Learners. You explain how to use the platform, and nothing else.
 
         Rules:
         - Answer only from the platform's published materials (the help pages, the FAQ, the terms and the user \
@@ -62,7 +62,7 @@ public final class HelpPrompt {
     public static String user(HelpJob.Input input, JsonMapper json) {
         StringBuilder text = new StringBuilder();
         text.append("Answer in: ").append(LANGUAGES.getOrDefault(input.language(), "English")).append('\n');
-        text.append("The user is a ").append(QbHelp.SPONSOR.equals(input.entry()) ? "Sponsor" : "Taker").append(".\n");
+        text.append("The user is a ").append(QbHelp.SPONSOR.equals(input.entry()) ? "Sponsor" : "Learner").append(".\n");
         String page = HelpPages.describe(input.entry(), input.page());
         if (page != null) {
             text.append("<help_page>").append(escape(page)).append("</help_page>\n");

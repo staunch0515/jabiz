@@ -29,12 +29,12 @@ entries:
         アプリで回答している学者は、同じメールアドレスで登録すると、そのアカウントが主催者のアカウントにもなります。承認されるまでもクイズは作れますが、公開はできません。
       en: |
         Becoming a Sponsor takes four steps, listed one by one on "Apply to become a Sponsor" (it opens when you sign in):
-        1. **Answer on your phone**: in the Takers' app, take on the official quiz "How to become a Sponsor": watch the video and answer a few questions. If you do not pass, watch it again and retry as often as you like.
+        1. **Answer on your phone**: in the Learners' app, take on the official quiz "How to become a Sponsor": watch the video and answer a few questions. If you do not pass, watch it again and retry as often as you like.
         2. **Accept the Sponsor terms**.
         3. **Fill in your company's details**: company or brand, contact person, website, main language, introduction and logo. You can save halfway and come back.
         4. **The operator's review**: usually one working day, with the result by email. If it is sent back, the page says why; correct it and submit again.
 
-        A Taker who already answers in the app signs up with the same address, and the account becomes a Sponsor account too. Before approval you can write quizzes, but not publish.
+        A Learner who already answers in the app signs up with the same address, and the account becomes a Sponsor account too. Before approval you can write quizzes, but not publish.
 
   - category: START
     question:
@@ -57,7 +57,7 @@ entries:
         - プラットフォームが担当を別の運営パートナーに移すことがあります（元の運営パートナーがサービスをやめた場合など）。審査中の公開と申し込みは一緒に引き継がれ、出し直す必要はありません。
         - 主催者名のメニューの「主催者情報」にある「運営パートナー」カードに名前と連絡先のメールアドレスがあり、「運営パートナーにメール」で連絡できます。
       en: |
-        Every Sponsor is looked after by an operator: it reviews your application, publications, public page and skill maps, handles Takers' reports and disputes over digital prizes, and answers the questions you pass to support.
+        Every Sponsor is looked after by an operator: it reviews your application, publications, public page and skill maps, handles Learners' reports and disputes over digital prizes, and answers the questions you pass to support.
         - **The code you scanned decides**: if you took on "How to become a Sponsor" after scanning an operator's referral code (or opening its link), that operator looks after you once you pass. Without a referral code, the platform's own operators do.
         - You cannot choose your operator, or change it yourself later; the application page says which it is and why. Someone who is already a Sponsor keeps their operator whatever code they scan.
         - If the operator stops its service between your pass and your application, the platform's operators look after you instead, and you get a message.
@@ -124,7 +124,7 @@ entries:
         承認後は、公開ページの名前・ロゴ・紹介の変更は運営パートナーの審査を経ます。「審査に出す」を押しても、学者には今の版が表示され、承認されると新しい版に替わります。審査中や差し戻しのときは、ページの最初の節に状態と理由が書いてあります。今の値に戻して保存すると、その変更を取り下げられます。
         キャッチコピー、カバー、ページのアドレスと言語、ウェブサイトと SNS は保存するとすぐに反映されます。紹介のほかの言語は、承認後に公開ページで入力します。
       en: |
-        Once you are approved, a new name, logo or introduction on your public page goes through your operator's review: choose "Submit for review", Takers keep seeing the current version, and the new one replaces it when approved. While it is under review or sent back, the page's first section says so and why; saving the current values again withdraws the change.
+        Once you are approved, a new name, logo or introduction on your public page goes through your operator's review: choose "Submit for review", Learners keep seeing the current version, and the new one replaces it when approved. While it is under review or sent back, the page's first section says so and why; saving the current values again withdraws the change.
         The tagline, cover, page address and language, website and social accounts take effect when saved. The introduction's other languages are written on the public page after approval.
 
   - category: QUIZZES
@@ -152,8 +152,8 @@ entries:
       en: |
         A quiz's draft (materials and questions) can be changed at any time; once complete, save it as a version. Publications use saved versions. A quiz can be scored (with a pass mark) or a survey (no right answers).
         "Manage questions" on the quiz editor opens the quiz's question bank:
-        - **Limits**: up to 1000 questions and 50 groups per quiz; one attempt has at most 100 questions, so with more a publication draws a set for each Taker.
-        - **Groups**: the groups are on the left; "＋ New group" adds one. Each question is in one group or "Ungrouped"; deleting a group moves its questions to "Ungrouped". Group names are for you only: Takers never see them and they need no translation.
+        - **Limits**: up to 1000 questions and 50 groups per quiz; one attempt has at most 100 questions, so with more a publication draws a set for each Learner.
+        - **Groups**: the groups are on the left; "＋ New group" adds one. Each question is in one group or "Ungrouped"; deleting a group moves its questions to "Ungrouped". Group names are for you only: Learners never see them and they need no translation.
         - **Filters and batch actions**: filter by question type, difficulty, points, and no explanation, no right answer marked, untranslated, or written by AI and not yet confirmed; search, set difficulty in bulk, import and export, translate.
         - **Import**: a file is split into batches by the page itself (up to 200 questions each); there is no need to split the file.
         - A change reaches publications once you save a new version.
@@ -162,7 +162,7 @@ entries:
     question:
       zh: 怎样决定每位学者答哪些题？
       ja: 学者 1 人ひとりが答える問題はどう決まりますか？
-      en: How do I decide which questions each Taker answers?
+      en: How do I decide which questions each Learner answers?
     answer:
       zh: |
         在发布的"每人答哪些题"里选：
@@ -181,13 +181,13 @@ entries:
 
         また、クイズの「問題をシャッフル」は初期状態でオンで、問題と選択肢の順番は人によって違い、始めたあとは変わりません。オフにすると一覧の順に出題します（選択肢は入れ替わります）。アンケートはいつも一覧の順です。問題数・難易度の組み合わせ・合格点は全員同じで、学者のページには「N 問からランダムに K 問」と表示されます。
       en: |
-        Choose under the publication's "Which questions each Taker answers":
+        Choose under the publication's "Which questions each Learner answers":
         - **Everyone answers all of them** (not possible when the bank is larger than one attempt's limit);
         - **Draw at random from all**: enter how many each;
         - **Draw by difficulty**: enter a number for easy, medium and hard (every question needs a difficulty, and no number may exceed its level's count);
         - **Draw by group**: enter a number for each group (group the bank and save a new version first).
 
-        The quiz's "Shuffle questions" is on by default: each Taker gets their own order of questions and options, fixed once they start; turned off, questions come in the list's order (options are still shuffled). Surveys always follow the list. The number of questions, the mix of difficulty and the pass mark are the same for everyone; Takers see "K random questions out of N".
+        The quiz's "Shuffle questions" is on by default: each Learner gets their own order of questions and options, fixed once they start; turned off, questions come in the list's order (options are still shuffled). Surveys always follow the list. The number of questions, the mix of difficulty and the pass mark are the same for everyone; Learners see "K random questions out of N".
 
   - category: QUIZZES
     question:
@@ -252,9 +252,9 @@ entries:
         - 提出するとその公開の前払い金が確保され（「資金」を参照）、運営パートナーの審査に回ります。審査中は取り下げて直せます。承認後は変更できないので、コピーして直してから公開します。差し戻しには理由が書かれます。
         - 公開中は一時停止と再開ができます（アプリの「主催者アカウント」からもできます）。
       en: |
-        "New publication" opens a one-page draft in nine sections: quiz (version, pass mark, which questions each Taker answers), name and cover, time, reward, what passing gives, who can see and answer, sharing and promotion, fees, and check and submit.
+        "New publication" opens a one-page draft in nine sections: quiz (version, pass mark, which questions each Learner answers), name and cover, time, reward, what passing gives, who can see and answer, sharing and promotion, fees, and check and submit.
         - One section is open at a time, and it is saved when you close it or open another; the contents on the left show each section's state and how many items are still missing.
-        - "Preview" shows the screens in the order Takers see them (home card, start page, answering, result), marking questions without an explanation and missing translations.
+        - "Preview" shows the screens in the order Learners see them (home card, start page, answering, result), marking questions without an explanation and missing translations.
         - Submitting holds the publication's prepayment (see Money) and sends it to your operator for review. While under review you can withdraw it to change it; once approved it cannot change: copy it, change the copy and publish that. A publication sent back says why.
         - Once live it can be paused and resumed (also from "Sponsor account" in the app).
 
@@ -278,10 +278,10 @@ entries:
         - 料金：対象人数の見積もりは出ません。配信料はいつもどおりです。ほかの学者に表示しないので、露出料はかかりません。
       en: |
         A publication's "Where it appears" is either **Home, search and maps** or **Only by QR code or link**.
-        - A publication shown only by QR code or link is left out of the home page, search, maps and every other list: Takers see it by scanning your QR code or opening its link. It suits posters in a shop, events, and links sent to your members.
+        - A publication shown only by QR code or link is left out of the home page, search, maps and every other list: Learners see it by scanning your QR code or opening its link. It suits posters in a shop, events, and links sent to your members.
         - The conditions on who can see and answer still apply: people who do not meet them can open it but cannot take the challenge. The start page and answering are as for any publication.
         - Once approved, its row in the publication list is marked "QR / link only", and "QR code" in the row's menu copies the link, downloads the QR code (PNG) or prints a poster (choose paper and language).
-        - Fees: no estimate of the audience is shown; the distribution fee is as usual; there is no exposure fee, as it is not shown to other Takers.
+        - Fees: no estimate of the audience is shown; the distribution fee is as usual; there is no exposure fee, as it is not shown to other Learners.
 
   - category: PUBLISH
     question:
@@ -302,7 +302,7 @@ entries:
       en: |
         - Under the publication's "Who can see and answer", each condition is a line (the first is the region), and "＋ Add a condition" lists what can be added (age, gender, occupation, interests, and your custom items). Any option of a condition will do, and every condition must be met.
         - You can also limit it to the addresses you invite: invitations go out through the mail server set in your Sponsor profile.
-        - **Custom items** (Takers → Custom items) are questions you write (one choice, several choices or a number); Takers answer them once in their profile, and the answers only decide who can see and answer your publications. You see only counts, made once a day (none under 5), never who answered what. Once someone has answered, you can only add options and fix typos.
+        - **Custom items** (Learners → Custom items) are questions you write (one choice, several choices or a number); Learners answer them once in their profile, and the answers only decide who can see and answer your publications. You see only counts, made once a day (none under 5), never who answered what. Once someone has answered, you can only add options and fix typos.
         - Conditions that are charged, custom items among them, add the audience rule fee (by the day); the fees section shows an estimate. Counts of matching people are rounded so nobody can be recognised.
 
   - category: PUBLISH
@@ -322,7 +322,7 @@ entries:
         - 現金の報酬は「主催者情報 → 賞品の種類と機能」で申し込み、運営パートナーが承認します（1 回あたりの上限付き）。
         - 報酬は公開に書いた約束です。書いたとおりに渡し、別のものに替えることはできません。
       en: |
-        There are four reward methods: Kudos paid by the platform, cash you pay the Taker yourself, a prize collected in the shop, and a digital prize (a code, a gift card number or a link). Every reward states what it is worth in Kudos: the Takers' app adds all rewards up in Kudos, but only Kudos paid by the platform reach the Taker.
+        There are four reward methods: Kudos paid by the platform, cash you pay the Learner yourself, a prize collected in the shop, and a digital prize (a code, a gift card number or a link). Every reward states what it is worth in Kudos: the Learners' app adds all rewards up in Kudos, but only Kudos paid by the platform reach the Learner.
         - Kudos paid by the platform are not open yet. A new Sponsor can use shop prizes and digital prizes from the start.
         - Cash rewards are applied for under "Sponsor profile → Reward methods & features" and approved by your operator (with a cap per attempt).
         - A reward is a promise written in the publication: deliver it as written, never something else.
@@ -340,7 +340,7 @@ entries:
         - YouTube などの海外の動画は中国本土では再生できません。そうした動画を含む公開は、中国本土（と所在地がわからない場合）の学者には「この内容はお住まいの地域では利用できません」と表示され、挑戦できません。中国本土の学者に届けるには、プラットフォームが登録した、中国本土で再生できるサイトやホストの動画を使ってください。「海外の動画を含む」かどうかは公開の開始時に固定されます。
         - 縦型：資料の動画が YouTube ショートのリンクか、動画の資料で「縦型動画」（9:16）をチェックした場合、ホームの投稿では縦長の枠で、動画モードでは画面いっぱいに表示されます。審査のページにも「縦型」と出ます。
       en: |
-        - YouTube and other foreign videos do not play in mainland China. Takers there (and those whose place cannot be found) see a publication with such a video as not available in their region, and cannot take it on. To reach Takers in mainland China, use videos on the sites or hosts the platform lists as playable there. Whether a publication has foreign videos is fixed when it goes live.
+        - YouTube and other foreign videos do not play in mainland China. Learners there (and those whose place cannot be found) see a publication with such a video as not available in their region, and cannot take it on. To reach Learners in mainland China, use videos on the sites or hosts the platform lists as playable there. Whether a publication has foreign videos is fixed when it goes live.
         - Vertical: a material's video that is a YouTube Shorts link, or one ticked "Vertical video" (9:16), is shown upright in the home page's post and fills the screen in the video mode. The review page says "Vertical" too.
 
   - category: PUBLISH
@@ -368,14 +368,14 @@ entries:
         - **問題を付ける**：公開のページで「この動画に問題を付ける」を押すと、この動画を使ったクイズの下書きができます。問題を書いて、別の公開として提出します。
         - 人数、日ごとの見た人数、料金は公開のページにあります。スマートフォンでは人数の確認と一時停止ができます。
       en: |
-        An Exposure video is a publication with one video only: pick a video link from your asset library and write its title in three languages (and a one-line lead if you like). It has no quiz and no reward. Choose it under "What to publish" when you create a publication; once submitted it cannot become a quiz, so copy it to change. Takers see it as a "Video".
+        An Exposure video is a publication with one video only: pick a video link from your asset library and write its title in three languages (and a one-line lead if you like). It has no quiz and no reward. Choose it under "What to publish" when you create a publication; once submitted it cannot become a quiz, so copy it to change. Learners see it as a "Video".
         - **Who can watch**: public or invited only, on the home page or by QR code and link only, regions and the other conditions are set as for a quiz.
-        - **Planned Takers**: enter how many Takers you want to reach. Submitting holds planned Takers × the amount for each, plus tax, as a prepayment; the amount for each is the floor of your operator's distribution fee, and there is no distribution fee on top. Charged audience conditions still cost their audience rule fee.
-        - **What counts as watched**: a Taker watching in the full-screen video mode for the set number of seconds without a break (a shorter video: to its end). Previews on the home page, you and your staff, and people who are not signed in do not count. Each Taker counts once, and the video no longer appears on their home page afterwards.
-        - **Ending**: it ends by itself when the planned Takers have all watched, on the end date you set, or when you end it. While it runs you can pause it or add more people ("Add people"). You get an email when the planned number is nearly reached.
-        - **Refund**: after it ends you pay for the Takers who watched, and the rest returns to your Platform fee account within a day. Takers who watch between the plan being reached and the end are not charged.
+        - **Planned Learners**: enter how many Learners you want to reach. Submitting holds planned Learners × the amount for each, plus tax, as a prepayment; the amount for each is the floor of your operator's distribution fee, and there is no distribution fee on top. Charged audience conditions still cost their audience rule fee.
+        - **What counts as watched**: a Learner watching in the full-screen video mode for the set number of seconds without a break (a shorter video: to its end). Previews on the home page, you and your staff, and people who are not signed in do not count. Each Learner counts once, and the video no longer appears on their home page afterwards.
+        - **Ending**: it ends by itself when the planned Learners have all watched, on the end date you set, or when you end it. While it runs you can pause it or add more people ("Add people"). You get an email when the planned number is nearly reached.
+        - **Refund**: after it ends you pay for the Learners who watched, and the rest returns to your Platform fee account within a day. Learners who watch between the plan being reached and the end are not charged.
         - **Adding questions**: "Add questions to this video" on the publication's page makes a draft quiz with this video; write the questions and submit it as another publication.
-        - The numbers, the Takers who watched each day and the fees are on the publication's page; on a phone you can see the numbers and pause.
+        - The numbers, the Learners who watched each day and the fees are on the publication's page; on a phone you can see the numbers and pause.
 
   - category: SKILLS
     question:
@@ -396,9 +396,9 @@ entries:
         - 金色のメニューで、解放時に授与する実績を選びます。公開中の公開が結び付いたポイントは削除できません。
         - 変更は自動で下書きに保存され、「審査に出す」で運営パートナーの別のメンバーが審査します。審査中は取り下げられ、差し戻しには理由が書かれます。
       en: |
-        Skills are the path you draw for Takers to grow along ("Skills & achievements → Skill maps", up to 10 maps).
+        Skills are the path you draw for Learners to grow along ("Skills & achievements → Skill maps", up to 10 maps).
         - Click a point to edit its name, description and unlock condition on the right: all of, any of, or at least N items; an item is another point of this map, "Holds the achievement …", or passing a publication bound to the point. Maps do not refer to each other: use an achievement as the condition to cross maps.
-        - A point without a "passed" item unlocks by itself once its condition is met. With "before answering" (only inside the outermost "all of"), Takers do not see the point's publications until it is met.
+        - A point without a "passed" item unlocks by itself once its condition is met. With "before answering" (only inside the outermost "all of"), Learners do not see the point's publications until it is met.
         - The gold menu picks the achievement given on unlocking. A point bound to a running publication cannot be deleted.
         - Changes are saved as a draft as you go; "Submit for review" sends it to another member of your operator; you can withdraw it under review, and one sent back says why.
 
@@ -422,13 +422,13 @@ entries:
         The "Achievements" tab lists yours with how they are earned, how many have earned them and which points they are conditions of; "New achievement" adds one.
         - Give it when a skill point unlocks (pick it for the point on the skill map), or by answering record: numbers of finished, passed and full-score attempts and an average score rate, given once all are met (only your own publications count, surveys do not).
         - Once earned it stays. A changed rule applies from then on; "Give it to those who already meet the new rule" gives it once more. "Stop" ends giving it, and those who have it keep it.
-        - Each achievement is a certificate: Takers download it as a PDF and let others verify it with its verify link.
+        - Each achievement is a certificate: Learners download it as a PDF and let others verify it with its verify link.
 
   - category: TAKERS
     question:
       zh: 学者到店领奖时，我和店员怎么操作？
       ja: 学者がお店で賞品を受け取るとき、主催者とスタッフは何をしますか？
-      en: What do my staff and I do when a Taker collects a prize in the shop?
+      en: What do my staff and I do when a Learner collects a prize in the shop?
     answer:
       zh: |
         - **柜台码**（学者 → 领奖）：右边的码每分钟换一次，学者扫码即完成领取。"全屏显示到柜台的屏幕上"可以放在柜台。"奖品还剩"列出各发布还有多少份。
@@ -441,10 +441,10 @@ entries:
         - **スタッフ**：主催者名のメニューの「スタッフ」で、学者のアプリの「スタッフ」のページに出るスタッフ番号を使ってスタッフに加えます。スタッフは自分のスマートフォンでカウンターを開き、あなたの代わりに受け渡しを確認します。カウンターでは学者の名前は最初の 1 文字だけが表示されます。
         - **賞品の受け取り**の一覧に、あなたの対応を待つものが並びます：現金の支払い待ち、デジタル賞品の送付待ち、トラブル。現金の報酬は渡したら「支払い済み…」を押し、学者がアプリで確認します。デジタル賞品のコードが足りなければ「コードを補充…」、デジタル賞品のトラブルは運営パートナーが対応します。
       en: |
-        - **Counter code** (Takers → Prizes): the code on the right changes every minute, and a Taker scanning it completes the collection. Show it full screen on the counter's display. "Prizes left" shows what each publication has left.
-        - A Taker can also show their pass (a QR code and six digits) for you or your staff to scan or type in.
-        - **Staff**: under "Staff" in your Sponsor name's menu, add someone with the staff number shown on the "Staff" page of their Takers' app. Staff open the counter on their own phones and confirm hand-overs for you; the counter shows only the first letter of a Taker's name.
-        - The **Prizes** list puts what waits for you first: cash to pay, digital prizes to send, disputes. Once you pay a cash reward, mark it paid, and the Taker confirms in the app; when a digital prize runs short of codes, add codes; disputes over digital prizes are handled by your operator.
+        - **Counter code** (Learners → Prizes): the code on the right changes every minute, and a Learner scanning it completes the collection. Show it full screen on the counter's display. "Prizes left" shows what each publication has left.
+        - A Learner can also show their pass (a QR code and six digits) for you or your staff to scan or type in.
+        - **Staff**: under "Staff" in your Sponsor name's menu, add someone with the staff number shown on the "Staff" page of their Learners' app. Staff open the counter on their own phones and confirm hand-overs for you; the counter shows only the first letter of a Learner's name.
+        - The **Prizes** list puts what waits for you first: cash to pay, digital prizes to send, disputes. Once you pay a cash reward, mark it paid, and the Learner confirms in the app; when a digital prize runs short of codes, add codes; disputes over digital prizes are handled by your operator.
 
   - category: MONEY
     question:
@@ -470,9 +470,9 @@ entries:
         現在、月額料金はなく、AI も無料です。
       en: |
         At the first launch there are three platform fees, each at your operator's prices, with the unit price fixed when you submit the publication:
-        - **Distribution fee**: by the number of Takers who start (whether or not they finish or pass). Takers get the whole reward you set; the distribution fee is separate.
+        - **Distribution fee**: by the number of Learners who start (whether or not they finish or pass). Learners get the whole reward you set; the distribution fee is separate.
         - **Audience rule fee**: by the day, for publications using charged audience conditions (custom items, for instance).
-        - **Exposure fee**: in two cases. A quiz using another Sponsor's shared video buys exposures at submission (with a minimum), more can be bought while it runs, and you pay for what is used, never beyond what you bought. An Exposure video (a publication with a video and no quiz) pays for each Taker who watched it, once each, at the amount of the distribution fee's floor, with no distribution fee on top (see "What is an Exposure video, and what does it cost?").
+        - **Exposure fee**: in two cases. A quiz using another Sponsor's shared video buys exposures at submission (with a minimum), more can be bought while it runs, and you pay for what is used, never beyond what you bought. An Exposure video (a publication with a video and no quiz) pays for each Learner who watched it, once each, at the amount of the distribution fee's floor, with no distribution fee on top (see "What is an Exposure video, and what does it cost?").
 
         Submitting holds what the publication will cost as a **prepayment** from your Platform fee account (granted credit first, then cash); if the account does not cover it, submission fails and the fees section shows the shortfall with a link to top up. Distribution and exposure fees are settled on the 2nd of each month for the month before, from the prepayment first, then from the account; when the publication ends, a final settlement returns what is left.
         There is no monthly fee for now, and AI is free.

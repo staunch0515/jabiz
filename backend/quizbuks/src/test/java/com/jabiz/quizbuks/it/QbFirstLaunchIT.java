@@ -277,9 +277,9 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         List<Map<String, Object>> achievements = query("SELECT name->>'en' AS name, record_rule, owner_id"
             + " FROM qb_achievement");
         assertThat(achievements).extracting(row -> String.valueOf(row.get("name")))
-            .containsExactlyInAnyOrder("First pass", "2 passes as a Taker");
+            .containsExactlyInAnyOrder("First pass", "2 passes as a Learner");
         assertThat(achievements).allSatisfy(row -> assertThat(String.valueOf(row.get("owner_id"))).isEqualTo(tokyo));
-        assertThat(achievements).filteredOn(row -> "2 passes as a Taker".equals(row.get("name")))
+        assertThat(achievements).filteredOn(row -> "2 passes as a Learner".equals(row.get("name")))
             .singleElement().satisfies(row -> assertThat(String.valueOf(row.get("record_rule")))
                 .contains("conditionOnly", "sinceScholar", "allPublishers"));
         assertThat(String.valueOf(param(QbParams.REWARD_DEFAULT_METHODS))).contains("DIGITAL_PRIZE,OFFLINE_REDEEM");
@@ -589,7 +589,7 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         // A taker finds a publication and passes it (offline redemption: no Kudos move).
         String taker = String.valueOf(post("/api/processes/SEC_USER_CREATE/latest",
             com.jabiz.runtime.test.TestTokens.bearer(tokens, "it-admin", "*"), Map.of("userName", "fl-taker",
-                "displayName", "Taker", "email", "taker@example.com"), 200).get("output") instanceof Map<?, ?> out
+                "displayName", "Learner", "email", "taker@example.com"), 200).get("output") instanceof Map<?, ?> out
             ? out.get("userId") : null);
         String takerToken = com.jabiz.runtime.test.TestTokens.bearer(tokens, taker,
             com.jabiz.quizbuks.setup.QbRoles.of(com.jabiz.quizbuks.setup.QbRoles.TAKER).permissions()
@@ -603,7 +603,7 @@ class QbFirstLaunchIT extends PostgresIntegrationTest {
         String scholarQuiz = String.valueOf(latest("qb_publication_version", "publication_id",
             "tree_node_id = '" + String.valueOf(param(QbParams.TREE_GATE_SCHOLAR))
                 .replaceAll(".*/([0-9a-f-]{36}).*", "$1") + "'").getFirst().get("publication_id"));
-        assertThat(answer(takerToken, scholarQuiz, Map.of("What is a person who answers here called?", "A Taker",
+        assertThat(answer(takerToken, scholarQuiz, Map.of("What is a person who answers here called?", "A Learner",
             "What comes before answering?", "The Sponsor's video and notes"))).containsEntry("passed", true);
         while (deliverer.deliverPending().block() > 0) {
             // until the node is lit

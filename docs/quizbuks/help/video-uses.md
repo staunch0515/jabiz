@@ -38,12 +38,12 @@
 ### English · What is the ledger of a shared video?
 
 When your publication uses a video another Sponsor shared, the two of you agree on the fee and settle it directly. The ledger is the record the platform keeps for both of you:
-- **The Sponsor using the video** fills in, on the publication's "Fees" tab under "Ledger of the shared video", the period, how it is priced (a fixed price, per 1,000 exposures counted, or per Taker who started the challenge) and the price, saves it and sends it to the provider.
+- **The Sponsor using the video** fills in, on the publication's "Fees" tab under "Ledger of the shared video", the period, how it is priced (a fixed price, per 1,000 exposures counted, or per Learner who started the challenge) and the price, saves it and sends it to the provider.
 - **The provider** (the Sponsor who shared the video) opens the video in the asset library (under the Sponsor name at the top right) and, under "Share with other Sponsors", presses "See the ledger" (the number of entries waiting for them is shown there too): they confirm it when it is what you agreed, or send it back with a reason. The Sponsor using the video reads the reason, corrects it and sends it again.
 - Every correction, submission, confirmation and sending back leaves a new revision; earlier ones are never overwritten. A confirmed entry can be corrected too, and then goes back to the provider to confirm again.
 - After 7 days waiting for the provider, both of you are reminded.
 - Both of you can open "Show the history" under the entry to see every time it was written, corrected, sent, confirmed or sent back: by which side, when, the price and period then, and the reason it was sent back.
 
-Next to the ledger, both of you see the same figures: the times the video was opened in the video mode, the exposures counted, the Takers who started the challenge and those who passed. They are updated once a day and become final when the publication ends. To protect the Takers' privacy, figures below 5 are shown as "Fewer than 5". The reference amount, from the figures and the price, is for your own settlement.
+Next to the ledger, both of you see the same figures: the times the video was opened in the video mode, the exposures counted, the Learners who started the challenge and those who passed. They are updated once a day and become final when the publication ends. To protect the Learners' privacy, figures below 5 are shown as "Fewer than 5". The reference amount, from the figures and the price, is for your own settlement.
 
 The platform does not collect or pay on anyone's behalf: settle the fee between yourselves.

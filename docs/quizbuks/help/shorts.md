@@ -47,10 +47,10 @@ You do not need to watch the video to the end first: you can start the challenge
 カードの動画は、動画の資料を編集するときにホームのカードに選んだ動画（学者が先に見終える必要はありません）、なければ最初に再生できる動画です。その動画が縦型のとき、公開が縦型になります。縦型かどうかは公開の開始時にカードとともに固定され、公開のバージョンを切り替えると新しいバージョンに合わせて更新されます。審査のページにも「縦型」と表示されます。
 ホームの条件はこれまでどおりです。地域、対象者の条件、中国本土の海外動画の規則などに合わない学者には表示されません。
 
-### English · How is a vertical video shown in the Takers' app?
+### English · How is a vertical video shown in the Learners' app?
 
-When the video of your publication is vertical, the post on the Takers' home page shows it in an upright 9:16 box, and the full-screen mode it opens fills the whole screen with it. A video is vertical when:
+When the video of your publication is vertical, the post on the Learners' home page shows it in an upright 9:16 box, and the full-screen mode it opens fills the whole screen with it. A video is vertical when:
 - the material's video link is a YouTube Shorts link (`youtube.com/shorts/…`), with nothing more to set;
 - for any other video filmed upright (9:16), you tick "Vertical video" when editing the video material.
-The card's video is the one you chose for the home card when editing the video material (Takers need not watch it before answering), or else the first video that plays; the publication is vertical when that video is. It is fixed with the card when the publication goes live and follows a switch of the publication's version. The review page says "Vertical" too.
-The home page's conditions are as before (regions, audience matching, the rule on foreign videos in mainland China): Takers who do not meet them do not see it.
+The card's video is the one you chose for the home card when editing the video material (Learners need not watch it before answering), or else the first video that plays; the publication is vertical when that video is. It is fixed with the card when the publication goes live and follows a switch of the publication's version. The review page says "Vertical" too.
+The home page's conditions are as before (regions, audience matching, the rule on foreign videos in mainland China): Learners who do not meet them do not see it.

@@ -146,7 +146,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
   await expectAccessible(other, 'sponsor provider ledger')
   await item.getByTestId('video-use-reject').click()
   const reject = other.getByTestId('video-use-reject-dialog')
-  await reject.getByTestId('video-use-reason-input').fill('We agreed 120 yen per Taker')
+  await reject.getByTestId('video-use-reason-input').fill('We agreed 120 yen per Learner')
   await expectAccessible(other, 'sponsor send back dialog')
   await reject.getByTestId('video-use-reject-send').click()
   await expect(reject).toHaveCount(0)
@@ -154,7 +154,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
 
   // 3. The user reads the reason, corrects the price and sends it again.
   await page.reload()
-  await expect(section.getByTestId('video-use-reason')).toContainText('We agreed 120 yen per Taker')
+  await expect(section.getByTestId('video-use-reason')).toContainText('We agreed 120 yen per Learner')
   await section.getByTestId('video-use-edit').click()
   await expect(dialog.getByTestId('video-use-price')).toHaveValue('100')
   await dialog.getByTestId('video-use-price').fill('120')
@@ -179,7 +179,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
   await expect(item.getByTestId('video-use-history-entry')).toHaveCount(acts.length)
   expect(await item.getByTestId('video-use-history-entry').evaluateAll((all) =>
     all.map((e) => (e as HTMLElement).dataset.act))).toEqual(acts)
-  await expect(item.getByTestId('video-use-history-reason')).toContainText('We agreed 120 yen per Taker')
+  await expect(item.getByTestId('video-use-history-reason')).toContainText('We agreed 120 yen per Learner')
   await expectAccessible(other, 'sponsor provider ledger history')
 
   // 5. The daily job counts the figures: both sides see them (fewer than the minimum group: nobody watched).
@@ -192,7 +192,7 @@ test('the user files the ledger entry, the provider sends it back, the user corr
   // The user opens the same history.
   await section.getByTestId('video-use-history-toggle').click()
   await expect(section.getByTestId('video-use-history-entry')).toHaveCount(acts.length)
-  await expect(section.getByTestId('video-use-history-reason')).toContainText('We agreed 120 yen per Taker')
+  await expect(section.getByTestId('video-use-history-reason')).toContainText('We agreed 120 yen per Learner')
   await other.reload()
   await openLedger(other, assetId)
   await expect(item.getByTestId('video-use-counted')).toBeVisible()

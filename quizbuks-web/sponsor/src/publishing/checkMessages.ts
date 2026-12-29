@@ -4,14 +4,14 @@ import { SPONSOR } from '../messages'
 /** P29b (board S11c): the texts of the draft's 「检查并提交」 section, part of the page's namespace `sponsor`. */
 const en = {
   pubCheck: {
-    intro: 'One last look before you submit: this is what Takers will see. To change an item, press “Change” next to it.',
+    intro: 'One last look before you submit: this is what Learners will see. To change an item, press “Change” next to it.',
     change: 'Change',
     changeNamed: 'Change {{section}}',
     timeLimit: 'time limit {{limit}}',
     entryFee: 'entry fee {{amount}}',
     reminders_one: '{{count}} reminder · does not stop submitting',
     reminders_other: '{{count}} reminders · do not stop submitting',
-    mainland: 'The quiz has a video that cannot be played in mainland China (such as YouTube): Takers in mainland China cannot see or answer this publication. To let them answer, use a video that plays there.',
+    mainland: 'The quiz has a video that cannot be played in mainland China (such as YouTube): Learners in mainland China cannot see or answer this publication. To let them answer, use a video that plays there.',
     toQuiz: 'Change the video in the quiz',
     reserveTitle: 'Set aside from your account when you submit',
     reserveReward: 'Rewards, at most {{reward}} × {{count}}',
@@ -29,8 +29,8 @@ const en = {
     todo_one: '{{count}} more item before you can submit',
     todo_other: '{{count}} more items before you can submit',
     goSet: 'Set it',
-    reachAbout: 'about {{n}} Takers now',
-    reachFewer: 'fewer than {{n}} Takers now',
+    reachAbout: 'about {{n}} Learners now',
+    reachFewer: 'fewer than {{n}} Learners now',
     period: 'Starts {{start}} · ends {{end}}',
     timeUnsetBoth: 'No start or end yet',
     timeUnsetStart: 'No start yet',

@@ -476,7 +476,7 @@ describe('the version a publication shows (Q34b)', () => {
     window.history.replaceState(null, '', '/publications/p1/questions')
     render(<App />)
     const notice = await screen.findByTestId('publication-version')
-    expect(notice).toHaveTextContent('Takers see version 1 of the quiz')
+    expect(notice).toHaveTextContent('Learners see version 1 of the quiz')
     expect(await within(notice).findByTestId('publication-version-newer')).toHaveTextContent('version v2.0')
   })
 })
@@ -512,7 +512,7 @@ describe('mainland China cannot see a quiz with a foreign video (F-S11)', () => 
     window.history.replaceState(null, '', '/publications/p1?section=audience')
     render(<App />)
     expect(await screen.findByTestId('publication-mainland-audience')).toHaveTextContent(
-      'Takers in mainland China cannot see or answer this publication')
+      'Learners in mainland China cannot see or answer this publication')
     await expectAccessible()
     await next()
     await screen.findByTestId('publication-referral')
@@ -561,7 +561,7 @@ describe('switching the version of a publication that runs (Q51)', () => {
     expect(await within(notice).findByTestId('publication-version-newer')).toHaveTextContent('the switch is reviewed')
     await userEvent.click(within(notice).getByTestId('publication-switch'))
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Takers who answered do not answer again')
+    expect(dialog).toHaveTextContent('Learners who answered do not answer again')
     await expectAccessible()
     await userEvent.click(within(dialog).getByRole('button', { name: /^Switch to version/ }))
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SWITCH_VERSION')).toEqual([
@@ -576,7 +576,7 @@ describe('switching the version of a publication that runs (Q51)', () => {
     render(<App />)
     const pending = await screen.findByTestId('publication-switch-pending')
     expect(pending).toHaveTextContent('The switch to version v2.0 is in review')
-    expect(pending).toHaveTextContent('Takers see version 1 until it is approved')
+    expect(pending).toHaveTextContent('Learners see version 1 until it is approved')
     expect(screen.queryByTestId('publication-switch')).toBeNull()
     await userEvent.click(within(pending).getByTestId('publication-switch-withdraw'))
     const dialog = await screen.findByRole('alertdialog')
@@ -626,7 +626,7 @@ describe('switching the version of a publication that runs (Q51)', () => {
 })
 
 describe('the preview (Q34b)', () => {
-  it('draws the card, the quiz page and the questions as Takers see them, without the right answers', async () => {
+  it('draws the card, the quiz page and the questions as Learners see them, without the right answers', async () => {
     server({ publication: { ...DRAFT, status: 'LIVE', rewardMethod: 'OFFLINE_REDEEM', redeemDescription: 'A free espresso',
       maxReward: 100 } })
     window.history.replaceState(null, '', '/publications/p1')
@@ -669,7 +669,7 @@ describe('the preview (Q34b)', () => {
     expect(question).not.toHaveTextContent(/right/i)
   })
 
-  it('is a page of its own as board S14: the screens, the question on a phone, whom it is shown as, where each text comes from and what Takers meet (Q119o)',
+  it('is a page of its own as board S14: the screens, the question on a phone, whom it is shown as, where each text comes from and what Learners meet (Q119o)',
     async () => {
       server({ publication: { ...DRAFT, status: 'LIVE' } })
       window.history.replaceState(null, '', '/publications/p1/preview')
@@ -681,8 +681,8 @@ describe('the preview (Q34b)', () => {
       expect(screen.getByTestId('preview-close')).toHaveTextContent('Close the preview')
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Preview · Coffee week')
       expect(screen.getByTestId('preview-line'))
-        .toHaveTextContent("drawn with the Taker app's own parts · not an attempt, Takers do not see it")
-      const outline = screen.getByRole('navigation', { name: 'The screens Takers see' })
+        .toHaveTextContent("drawn with the Learner app's own parts · not an attempt, Learners do not see it")
+      const outline = screen.getByRole('navigation', { name: 'The screens Learners see' })
       expect(within(outline).getAllByRole('button').map((b) => b.dataset.testid)).toEqual(['preview-screen-home',
         'preview-screen-page', 'preview-screen-materials', 'preview-screen-q1', 'preview-screen-result',
         'preview-screen-why', 'preview-screen-reward'])
@@ -697,7 +697,7 @@ describe('the preview (Q34b)', () => {
       expect(gaps).toHaveAttribute('data-count', '1')
       // #901 check: the places Takers will meet are on the orange caution panel.
       expect(gaps).toHaveClass('bg-qb-caution', 'text-qb-caution-foreground')
-      expect(within(gaps).getByRole('heading')).toHaveTextContent('Takers will meet 1 thing')
+      expect(within(gaps).getByRole('heading')).toHaveTextContent('Learners will meet 1 thing')
       expect(within(gaps).getByTestId('preview-gap'))
         .toHaveTextContent('· Question 1 has no explanation: in the answers explained it shows only right or wrong.')
       // Where the texts come from: each line goes where it is changed; submitted, where it is read.
@@ -941,10 +941,10 @@ describe('the publication wizard', () => {
     const coverTip = tipText('publication-cover-hint')
     expect(coverTip).toMatch(/^JPEG/)
     expect(coverTip).toContain("shown on the home card and the start page. When empty, the quiz's cover is used.")
-    expect(coverTip).toContain('Takers see this:')
+    expect(coverTip).toContain('Learners see this:')
     // 名称: its limit and where Takers see it in one ⓘ; nothing under the field.
     expect(screen.queryByTestId('shown-at-publicationName')).toBeNull()
-    expect(fieldTipText(screen.getByTestId('publication-name'))).toContain('Takers see this:')
+    expect(fieldTipText(screen.getByTestId('publication-name'))).toContain('Learners see this:')
     expect(within(field).queryByTestId('publication-cover-current')).toBeNull()
     await userEvent.upload(within(field).getByTestId('publication-cover-upload'),
       new File(['x'], 'My photo.png', { type: 'image/png' }))
@@ -1075,7 +1075,7 @@ describe('the publication wizard', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('tab-share')))
   })
 
-  it('sends the questions drawn per Taker and anticipates the full score they give (Q81)', async () => {
+  it('sends the questions drawn per Learner and anticipates the full score they give (Q81)', async () => {
     const { processCalls } = server({ versions: [{ ...VERSIONS[0], questionCount: 4, fullScore: 4 }],
       processes: { QB_PUBLICATION_SAVE: [saved(4, { fullScore: 3 }), saved(5, { fullScore: 3 })] } })
     window.history.replaceState(null, '', '/publications/p1?section=quiz')
@@ -1109,7 +1109,7 @@ describe('the publication wizard', () => {
     await eventually(() => expect(easy).toHaveAccessibleDescription('The version has 2.'))
     await userEvent.type(easy, '2')
     await userEvent.type(screen.getByRole('textbox', { name: 'Hard questions' }), '1')
-    expect(screen.getByTestId('publication-group-total')).toHaveTextContent('3 questions per Taker')
+    expect(screen.getByTestId('publication-group-total')).toHaveTextContent('3 questions per Learner')
     await eventually(() => expect(fieldTipText(screen.getByTestId('publication-pass-score'))).toMatch(/\(3\)/))
     await next()
     await waitFor(() => expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1))
@@ -1195,12 +1195,12 @@ describe('the publication wizard', () => {
       // 「共 30 份」: where the reserve's 「× 30」 comes from.
       expect(await recapRow('reward')).toHaveTextContent('30 in all')
       // Regions 全球 and no other condition: 「所有学者」, 全球 not printed.
-      expect(await recapRow('audience')).toHaveTextContent(/^Who can see and answer\s*All Takers\s*Change$/)
+      expect(await recapRow('audience')).toHaveTextContent(/^Who can see and answer\s*All Learners\s*Change$/)
     })
 
   it.each([
-    ['counted', { status: 200, body: { output: { count: 640, fewerThan: null } } }, 'about 640 Takers now'],
-    ['too few', { status: 200, body: { output: { count: null, fewerThan: 20 } } }, 'fewer than 20 Takers now'],
+    ['counted', { status: 200, body: { output: { count: 640, fewerThan: null } } }, 'about 640 Learners now'],
+    ['too few', { status: 200, body: { output: { count: null, fewerThan: 20 } } }, 'fewer than 20 Learners now'],
     ['not counted', { status: 500, body: { title: 'boom' } }, null],
   ] as const)('ends who can answer with 「现在约 640 人」 in the check, or leaves it out (P29c, S11c: %s)',
     async (_case, answer, figure) => {
@@ -1217,7 +1217,7 @@ describe('the publication wizard', () => {
       } else {
         await waitFor(() => expect(within(row).queryByTestId('check-recap-row-figure-placeholder')).toBeNull())
         expect(within(row).queryByTestId('check-recap-row-figure')).toBeNull()
-        expect(row).not.toHaveTextContent(/Takers now/)
+        expect(row).not.toHaveTextContent(/Learners now/)
       }
     })
 
@@ -1428,7 +1428,7 @@ describe('the reward method (Q22)', () => {
     const prizeName = await screen.findByTestId('publication-prize-name')
     expect(prizeName).toHaveAttribute('maxlength', '40')
     expect(prizeName).toBeRequired()
-    expect(fieldTipText(prizeName)).toBe('The name takers see on the home page, e.g. A tasting pack of old-tree pu-erh')
+    expect(fieldTipText(prizeName)).toBe('The name Learners see on the home page, e.g. A tasting pack of old-tree pu-erh')
     await userEvent.type(prizeName, ' A coffee ')
     await userEvent.type(await screen.findByTestId('publication-redeem'), 'A coffee at our counter')
     await next()
@@ -1660,7 +1660,7 @@ describe('digital prizes (Q33)', () => {
     // S0i: the hint and why it is required are behind the ⓘ after its name.
     const tip = fieldTipText(redeem)
     // Board 4277 (S11): one paragraph, the length and where Takers read it, then why it is required.
-    expect(tip).toBe('Where and when to collect it, and any limits on its use (up to 500 characters). Takers read this '
+    expect(tip).toBe('Where and when to collect it, and any limits on its use (up to 500 characters). Learners read this '
       + 'before answering. It is collected in person, so where must be written: this field is required.')
     expect(document.querySelectorAll('[data-testid$="-redeem-required"]')).toHaveLength(1)
     expect(screen.queryByTestId('shown-at-prizeDescription')).toBeNull()
@@ -1703,7 +1703,7 @@ describe('digital prizes (Q33)', () => {
     const empty = await within(pool).findByTestId('digital-pool-empty')
     expect(within(empty).getByTestId('empty-title')).toHaveTextContent('No codes yet.')
     expect(within(empty).getByTestId('empty-text')).toHaveTextContent(
-      'Once you load codes, one is handed out each time a Taker passes.')
+      'Once you load codes, one is handed out each time a Learner passes.')
     expect(within(empty).queryByRole('button')).toBeNull()
     expect(within(pool).getByTestId('digital-pool-load')).toBeInTheDocument()
     // No header row, no table / cards switch, no count and no pages.
@@ -1917,7 +1917,7 @@ describe('the tabs of a submitted publication (F-F3c)', () => {
         '2 people started since the last settlement: about 2 Kudos so far')
       expect(await within(section).findByTestId('publication-distribution-settlement')).toHaveTextContent(
         '2026-10: 3 people, 3 Kudos and tax 0 Kudos')
-      expect(section).toHaveTextContent('Takers get every reward you set')
+      expect(section).toHaveTextContent('Learners get every reward you set')
       await expectAccessible()
     })
 
@@ -2105,12 +2105,12 @@ describe('customer matching (Q47)', () => {
     const rows = await screen.findByRole('list', { name: 'Meeting all of these' })
     await within(rows).findByTestId('audience-age')
     const items = within(rows).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent(/^Country or region of residence.*Taker's profile.*Is one of.*Global/)
-    expect(items[1]).toHaveTextContent(/^Age.*Taker's profile.*Between.*20 – 39 years/)
+    expect(items[0]).toHaveTextContent(/^Country or region of residence.*Learner's profile.*Is one of.*Global/)
+    expect(items[1]).toHaveTextContent(/^Age.*Learner's profile.*Between.*20 – 39 years/)
     // One way to compare, still not drawn as disabled (board S11).
     expect(screen.getByRole('combobox', { name: 'How Age compares' })).toBeEnabled()
     // 「＋ 加条件」 is always open: every item under where it comes from, those in use too, found by its name.
-    const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Taker's profile" })
+    const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Learner's profile" })
     expect(within(offered).getAllByRole('button').map((b) => b.textContent))
       // P30 (S11-2): the board's order while headquarters saved none.
       .toEqual(['Country or region of residence', 'City', 'Age', 'Gender', 'Language used', 'Occupation', 'Interests'])
@@ -2165,20 +2165,20 @@ describe('customer matching (Q47)', () => {
     await userEvent.keyboard('{Escape}')
     // The note names the items and the Sponsor.
     expect(screen.getByTestId('audience-prompt-note')).toHaveTextContent(
-      'Takers who have not answered “Cups a week?”, “Which teas?” do not see this publication; their home shows "Answer Acme\'s 2 questions to see more".')
+      'Learners who have not answered “Cups a week?”, “Which teas?” do not see this publication; their home shows "Answer Acme\'s 2 questions to see more".')
     await expectAccessible()
     // Saved by itself, then counted by itself: the regions' row and each condition's Takers left.
     await saveNow()
     expect(await screen.findByTestId('audience-c-cups-left')).toHaveTextContent('300 left')
     expect(screen.getByTestId('audience-c-teas-left')).toHaveTextContent('Fewer than 20 left')
     expect(screen.getByTestId('audience-regions-left')).toHaveTextContent('9,600 left')
-    expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Takers')
+    expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Learners')
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')[0]).toMatchObject({ criteria: [
       { key: 'c-cups', min: 3, max: 50 }, { key: 'c-teas', options: ['o2'] }] })
     expect(processCalls('QB_AUDIENCE_COUNT').at(-1)).toEqual({ publicationId: 'p1', order: ['c-cups', 'c-teas'] })
   })
 
-  it('shows the stored conditions, saves them with the draft, and counts the Takers rounded by itself', async () => {
+  it('shows the stored conditions, saves them with the draft, and counts the Learners rounded by itself', async () => {
     const { processCalls } = server({
       conditions: [{ publicationId: 'p1', criterionKey: 'age', minValue: 20, maxValue: 39 }],
       processes: {
@@ -2198,7 +2198,7 @@ describe('customer matching (Q47)', () => {
     await userEvent.keyboard('{Escape}')
     // Counted when the draft opens, with no button: 「现在满足条件的学者 …」.
     expect(screen.queryByTestId('audience-count-button')).toBeNull()
-    await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('Fewer than 20 Takers'))
+    await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('Fewer than 20 Learners'))
     expect(processCalls('QB_AUDIENCE_COUNT')).toEqual([{ publicationId: 'p1', order: ['age'] }])
     // Nothing chosen of gender until it is added.
     await addCondition('gender')
@@ -2210,7 +2210,7 @@ describe('customer matching (Q47)', () => {
 
     // Saved with the draft, then counted again, in the order shown (the takers left after each condition).
     await saveNow()
-    await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Takers'))
+    await waitFor(() => expect(screen.getByTestId('audience-count-result')).toHaveTextContent('About 120 Learners'))
     expect(processCalls('QB_PUBLICATION_SAVE')).toHaveLength(1)
     // P30 (S11-2): in the board's order (年龄 before 性别) while headquarters saved none.
     expect(processCalls('QB_PUBLICATION_AUDIENCE_SAVE')).toEqual([{ publicationId: 'p1', baseRevision: 4, criteria: [
@@ -2359,7 +2359,7 @@ describe('invitation-only publications (Q25)', () => {
     expect(await recapRow('audience')).toHaveTextContent('Only people I invite')
   })
 
-  it('leads from a live invited publication to its list on the Takers\' invitation lists (Q119e, S19b)', async () => {
+  it('leads from a live invited publication to its list on the Learners\' invitation lists (Q119e, S19b)', async () => {
     const live = { ...DRAFT, status: 'LIVE', audience: 'INVITED', regions: 'GLOBAL', approvedAt: '2026-10-15T00:00:00Z' }
     server({
       publication: live,

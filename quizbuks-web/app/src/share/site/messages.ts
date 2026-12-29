@@ -83,7 +83,7 @@ const en = {
       top: 'Publications answered most',
       topLine: 'Attempts {{attempts}} · passed {{passes}}',
       all: 'See all {{count}} publications',
-      none: 'No Taker has answered here yet',
+      none: 'No Learner has answered here yet',
     },
     system: {
       tiersLine: 'Skill tree · {{count}} levels, deciding what you can see and answer',
@@ -133,7 +133,7 @@ const en = {
       held: 'You have it',
       holders: '{{count}} have it', holders_zero: 'Nobody has it yet',
       how: { node: 'Light “{{name}}”', rule: 'Your answers: {{items}} at {{company}}',
-        ruleAny: 'Your answers: {{items}} at any Sponsor', sinceScholar: '{{rule}} (since becoming a Taker)' },
+        ruleAny: 'Your answers: {{items}} at any Sponsor', sinceScholar: '{{rule}} (since becoming a Learner)' },
       rule: {
         finished_one: 'finish {{n}} time', finished_other: 'finish {{n}} times', passed_one: 'pass {{n}} time',
         passed_other: 'pass {{n}} times', perfect_one: 'get full marks {{n}} time', perfect_other: 'get full marks {{n}} times',

@@ -43,12 +43,12 @@ describe('the line in each language, with the app\'s own texts (P22)', () => {
   // 「新しい会話」 was not Japanese.
   const kinds = {
     zh: ['有学者等你确认领奖', '有新对话'], ja: ['賞品の受け取り確認待ち', '新しい会話'],
-    en: ['A Taker waits for you to confirm a prize', 'New conversation'],
+    en: ['A Learner waits for you to confirm a prize', 'New conversation'],
   } as const
   const expected = {
     zh: '有学者等你确认领奖、有新对话时 · 开',
     ja: '賞品の受け取り確認待ち、新しい会話 · オン',
-    en: 'When: A Taker waits for you to confirm a prize; New conversation · on',
+    en: 'When: A Learner waits for you to confirm a prize; New conversation · on',
   }
   for (const lng of ['zh', 'ja', 'en'] as const) {
     it(lng, () => {

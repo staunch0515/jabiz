@@ -6,7 +6,7 @@
       "roleId" : "#uuid:1",
       "roleCode" : "QB_TAKER",
       "labels" : {
-        "en" : "Taker",
+        "en" : "Learner",
         "ja" : "学者",
         "zh" : "学者"
       },
@@ -2742,7 +2742,7 @@
         "type" : "numeric"
       },
       "value" : "200",
-      "description" : "The most exposures one Taker counts a day (the day of jabiz.fiscal-year-zone, Japan time; at most 10000); beyond it nothing counts",
+      "description" : "The most exposures one Learner counts a day (the day of jabiz.fiscal-year-zone, Japan time; at most 10000); beyond it nothing counts",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
       "createdTime" : "2026-10-01T00:00:00Z",
@@ -4491,7 +4491,7 @@
         "type" : "bool"
       },
       "value" : "false",
-      "description" : "Whether Takers and Sponsors may ask the AI help (Claude)",
+      "description" : "Whether Learners and Sponsors may ask the AI help (Claude)",
       "versionNo" : 1,
       "effectStartTime" : "2026-10-01T00:00:00Z",
       "createdTime" : "2026-10-01T00:00:00Z",
@@ -5980,7 +5980,7 @@
       "targetEntity" : "SysParam",
       "targetId" : null,
       "changeAction" : "UPSERT",
-      "changeValues" : "{\"paramKey\":\"qb.help.enabled\",\"valueKind\":{\"type\":\"bool\"},\"value\":\"false\",\"description\":\"Whether Takers and Sponsors may ask the AI help (Claude)\"}",
+      "changeValues" : "{\"paramKey\":\"qb.help.enabled\",\"valueKind\":{\"type\":\"bool\"},\"value\":\"false\",\"description\":\"Whether Learners and Sponsors may ask the AI help (Claude)\"}",
       "targetKey" : "qb.help.enabled",
       "effectiveTime" : null,
       "reason" : "First value of the QuizBuks parameter, proposed by QB_SETUP",

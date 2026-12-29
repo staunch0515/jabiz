@@ -116,7 +116,7 @@ export const quizMessages = {
     versionContent: 'Content of {{label}}',
     unreadable: 'This version’s content cannot be shown.',
     draft: 'Draft (as the Sponsor is editing it now)',
-    draftHint: 'Not yet a version: the Takers see only what a published version holds.',
+    draftHint: 'Not yet a version: the Learners see only what a published version holds.',
   },
   zh: {
     back: '返回知识问答',

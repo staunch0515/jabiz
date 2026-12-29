@@ -1,5 +1,6 @@
 // The product's terms (F-F5, docs/quizbuks/first-launch-spec.md; backend/quizbuks/CLAUDE.md "称呼"): the side that
-// answers is 学者 / 学者 / Taker (in Japanese too since 2026-12-19, replacing テイカー), the side that publishes is
+// answers is 学者 / 学者 / Learner (in Japanese too since 2026-12-19, replacing テイカー; in English Learner since
+// 2026-12-29, replacing Taker), the side that publishes is
 // 发起方 / 主催者 / Sponsor. Every text a person reads
 // is scanned for the words they replace; an exception names its file, its word and why. F-F5b: the parts of the
 // product have names of their own, never "后台" / "管理画面" / "console" (glossary.md). Run with `node --test`.
@@ -24,7 +25,10 @@ export const STOP_WORDS = [
   { word: /スポンサー/g, use: '主催者' },
   { word: /加盟店/g, use: '主催者' },
   { word: /\bmerchants?\b/gi, use: 'Sponsor' },
-  { word: /\bquiz[- ]takers?\b/gi, use: 'Taker' },
+  { word: /\bquiz[- ]takers?\b/gi, use: 'Learner' },
+  // 2026-12-29 (the requester): in English the one who answers is a Learner, no longer a Taker. Texts only, outside
+  // comments: the code's word stays taker (TAKER, /taker/, the message keys), only what people read changes.
+  { word: /\bTakers?\b/g, use: 'Learner（英文，需求方 2026-12-29）', textsOnly: true },
   // 2026-11-29 (the requester): in Chinese a quiz is 知识问答, never "Quiz" or 测验; Chinese lines only (a line with
   // Han characters and no kana), the brand QuizBuks and code words (quizId, QUIZ) not being the word.
   { word: /(?<![A-Za-z0-9_.{@/-])Quiz(?![A-Za-z0-9_])/g, use: '知识问答（中文）', zhOnly: true },
@@ -37,7 +41,7 @@ export const STOP_WORDS = [
   // 素材库, the platform is not 总部, and watching a video is no longer needed before answering (Q121b).
   { word: /顾客/g, use: '学者', launchAudit: true },
   { word: /お客様/g, use: '学者 / 主催者', launchAudit: true },
-  { word: /\bcustomers?\b/gi, use: 'Taker', textsOnly: true, launchAudit: true },
+  { word: /\bcustomers?\b/gi, use: 'Learner', textsOnly: true, launchAudit: true },
   { word: /通行码/g, use: '领奖码', launchAudit: true },
   { word: /去答/g, use: '挑战 / 去挑战', zhOnly: true, launchAudit: true },
   { word: /平台费 ?Kudos/g, use: '赠送额度', launchAudit: true },
@@ -146,30 +150,30 @@ export const EXCEPTIONS = [
   },
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /资源库|リソースライブラリ/, line: '素材', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
   { file: 'docs/quizbuks/help/sponsor-areas.md', word: /お客様/, line: '学者', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
-  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /[Cc]ustomers?/, line: 'Takers', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
+  { file: 'docs/quizbuks/help/sponsor-areas.md', word: /[Cc]ustomers?/, line: 'Learners', why: '旧菜单名对照：迁移说明写出原来的菜单名（左）与现在的位置（右），供记得旧菜单的发起方查找。' },
   { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: '中文 · 问：', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
   { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: '日本語 · 問：', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
   { file: 'docs/quizbuks/troubleshooting.md', word: /看完(?:才能|即可)答|見終わってから回答|\bmust (?:be )?watch(?:ed)?\b/, line: 'English · Q:', why: '说明已取消的旧设置：T4 的帮助页文案回答记得旧设置的发起方，问题照旧设置的名字写，答案写明这个要求已经取消（Q121b）。' },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "grow customers who really know you",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "invitation to your customer list",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Invitation-only for your own customer list",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Can I ask only my own customers?",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "grow customers who know you",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "or only to your own customer list",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Share where your customers are",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Ask your customers what they think",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "or only to your customer list",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/en.mjs', word: /\b[Cc]ustomers?\b/, line: "Invitation-only surveys for your customer list",
-    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Takers)." },
+    why: "A Sponsor's own customers (the shop's clientele and its customer list), not the people who answer (Learners)." },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "本当に理解したお客様を育てます",
     why: "主催者自身のお客様（お店の顧客と顧客リスト）で、回答する人（学者）ではない。" },
   { file: 'quizbuks-web/biz/src/content/ja.mjs', word: /お客様/, line: "お客様リストへのワンタップ招待",
@@ -294,7 +298,11 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   const word = STOP_WORDS.find((w) => w.word.source === '商家').word
   assert.equal([...'联系商家'.matchAll(word)].length, 1)
   assert.equal([...'Contact the merchant'.matchAll(STOP_WORDS.find((w) => w.use === 'Sponsor').word)].length, 1)
-  assert.equal([...'a quiz taker'.matchAll(STOP_WORDS.find((w) => w.use === 'Taker').word)].length, 1)
+  assert.equal([...'a quiz taker'.matchAll(STOP_WORDS.find((w) => w.use === 'Learner').word)].length, 1)
+  // 2026-12-29: Taker is replaced by Learner in English; the code's taker (lower case, /taker/) is not the word.
+  const takerEn = STOP_WORDS.find((w) => w.word.source === '\\bTakers?\\b').word
+  assert.equal([...'Shown to Takers; a Taker\'s pass'.matchAll(takerEn)].length, 2)
+  assert.equal([...'/taker/login, TakerHome, a Learner'.matchAll(takerEn)].length, 0)
   // 2026-12-19: テイカー is replaced by 学者 in Japanese; 学者 itself is the word to use.
   const katakana = STOP_WORDS.find((w) => w.word.source === 'テイカー').word
   assert.equal([...'テイカーに表示されます'.matchAll(katakana)].length, 1)
@@ -330,7 +338,7 @@ test('the scan finds a replaced word where it is (the test itself works)', () =>
   assert.ok(excepted(biz, 'customers', 'Ask your customers what they think; results come in by day.'))
   assert.ok(!excepted(biz, 'customers', 'Customers answer on their phones'))
   assert.ok(!excepted('quizbuks-web/biz/src/content/ja.mjs', 'お客様', 'お客様はスマートフォンで回答'))
-  assert.deepEqual(hits('Takers must watch it'), ['must watch'])
+  assert.deepEqual(hits('Learners must watch it'), ['must watch'])
   // 2026-12-20: 点灯 is refused in Japanese; 解放 (a node) and 獲得 (an achievement) are the words, 点亮 stays in Chinese.
   const kaihou = STOP_WORDS.find((w) => w.kaihou).word
   assert.equal([...'ノードを点灯すると点灯済みになります'.matchAll(kaihou)].length, 2)

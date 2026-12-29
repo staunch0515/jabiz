@@ -8,7 +8,7 @@ import { SPONSOR } from '../messages'
 export const s20Messages = {
   en: {
     s20: {
-      intro: 'Sponsors offer each other goods, services and digital products, bought as prizes for Takers. <0>You agree the price and pay each other directly</0>; the platform only records the purchase.',
+      intro: 'Sponsors offer each other goods, services and digital products, bought as prizes for Learners. <0>You agree the price and pay each other directly</0>; the platform only records the purchase.',
       can: { BENEFIT_SPONSOR: '✓ Can buy', BENEFIT_PROVIDER: '✓ Can offer' },
       cannot: { BENEFIT_SPONSOR: 'Cannot buy yet', BENEFIT_PROVIDER: 'Cannot offer yet' },
       light: '{{what}} · light “{{node}}”',
@@ -25,10 +25,10 @@ export const s20Messages = {
       kindLabel: 'Kind',
       kinds: { GOODS: 'Goods', SERVICE: 'Service', DIGITAL: 'Digital product' },
       how: {
-        DIGITAL: 'Redemption code, sent to the Taker automatically on passing',
-        SERVICE: 'The Taker shows a prize code in store · {{place}}',
-        GOODS: 'The Taker collects it in store · {{place}}',
-        shipped: 'Shipped to your shop; you hand it to the Taker',
+        DIGITAL: 'Redemption code, sent to the Learner automatically on passing',
+        SERVICE: 'The Learner shows a prize code in store · {{place}}',
+        GOODS: 'The Learner collects it in store · {{place}}',
+        shipped: 'Shipped to your shop; you hand it to the Learner',
       },
       each: 'Each worth',
       openConversation: 'Open the inquiry',

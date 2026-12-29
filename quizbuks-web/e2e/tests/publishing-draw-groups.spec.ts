@@ -12,7 +12,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('a Sponsor draws each Taker\'s questions by group', async ({ page, request }) => {
+test('a Sponsor draws each Learner\'s questions by group', async ({ page, request }) => {
   const { email, token } = await approvedSponsor(request, 'Dora')
   const quiz = await completeQuiz(request, token, { questions: 4 })
   const created = await run(request, token, 'QB_QUESTION_GROUP_CREATE', { quizId: quiz.quizId, name: 'Beans' })

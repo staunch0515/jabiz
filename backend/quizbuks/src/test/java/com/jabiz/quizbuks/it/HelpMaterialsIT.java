@@ -188,7 +188,7 @@ class HelpMaterialsIT extends HelpItSupport {
         JsonNode materials = system.get(system.size() - 1);
         assertThat(materials.get("cache_control").get("type").asString()).isEqualTo("ephemeral");
         assertThat(materials.get("text").asString()).startsWith("<help_materials>").contains("M1-zh",
-            "# Help materials for Takers (zh)").doesNotContain("M1-en", "M1-ja");
+            "# Help materials for Learners (zh)").doesNotContain("M1-en", "M1-ja");
         // Nothing of the user in the cached blocks; the question only in the user's message.
         assertThat(system.toString()).doesNotContain("Q-SECRET-1");
         assertThat(userText(helpRequests().getLast())).contains("Q-SECRET-1").doesNotContain("M1-zh");

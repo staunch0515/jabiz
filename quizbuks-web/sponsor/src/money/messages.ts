@@ -138,7 +138,7 @@ const en: Messages = {
     card: {
       wallet: {
         name: 'Kudos wallet',
-        what: 'Pays the Kudos rewards to Takers. Prizes redeemed in store, cash and digital prizes are not paid from here.',
+        what: 'Pays the Kudos rewards to Learners. Prizes redeemed in store, cash and digital prizes are not paid from here.',
         pending: 'Rewards waiting to be paid',
         paid: 'Rewards paid this month',
         topUp: 'Top up',
@@ -215,7 +215,7 @@ const en: Messages = {
       grouped: '{{kind}} · {{count}}',
       paidBill: 'Paid the invoice for {{month}}',
       sub: {
-        takers: '{{count}} Takers',
+        takers: '{{count}} Learners',
         tier: '{{from}}-point tier',
         buy: 'From the platform fee account to the Kudos wallet',
         sell: 'From the Kudos wallet back to the platform fee account',
@@ -227,7 +227,7 @@ const en: Messages = {
         methods: { STRIPE: 'Card', BANK: 'Bank transfer', MANUAL: 'Added by the platform' },
         receipt: 'A receipt is available',
       },
-      someone: 'A Taker',
+      someone: 'A Learner',
       publication: 'This publication',
       clear: 'Stop showing only {{name}}',
       more: 'See {{month}}',

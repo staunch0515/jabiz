@@ -28,7 +28,7 @@ describe("a bindable node's original", () => {
   })
 })
 
-describe('a custom item as a Taker answers it', () => {
+describe('a custom item as a Learner answers it', () => {
   const item: AskedItem = { key: 'k', kind: 'NUMBER', question: { en: 'How many cups?', ja: '何杯？' },
     unit: { en: 'cups', ja: '杯' }, options: [], min: 0, max: 10, active: true, myOptions: [], myNumber: null }
 

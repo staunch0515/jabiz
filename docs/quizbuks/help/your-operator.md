@@ -35,7 +35,7 @@
 
 ### English · Your operator
 
-**What an operator is**: every Sponsor is looked after by an operator. The operator reviews your application, your publications, your public page and your products, handles Takers' reports about your quizzes and disputes over digital prizes, and answers your questions. The platform itself does not do these reviews.
+**What an operator is**: every Sponsor is looked after by an operator. The operator reviews your application, your publications, your public page and your products, handles Learners' reports about your quizzes and disputes over digital prizes, and answers your questions. The platform itself does not do these reviews.
 
 **Who mine is**: the "Operator" card on "Sponsor profile" (in the menu of your Sponsor name) shows its name, contact email address and since when it looks after you. Choose "Write to the operator", or write to that address, with any question.
 

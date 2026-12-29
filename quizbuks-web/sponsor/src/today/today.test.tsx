@@ -478,7 +478,7 @@ describe('P29: the money line\'s AI credit and a running row\'s reward (S7-2, S7
     ['zh', '茶山 · 山头与产区 · 平台支付学分', '人合格', '预算还剩 90,000 / 120,000 学分', '还剩 12 天'] as const,
     ['ja', '茶山 · 山头与产区 · プラットフォームのクドス', '人が合格', '予算の残り 90,000 / 120,000 クドス', '残り 12 日'] as const,
     ['en', '茶山 · 山头与产区 · Kudos', 'passed', '90,000 / 120,000 Kudos budget left', '12 days left'] as const,
-  ])('draws S7\'s row: the number of Takers who passed large, its word under it, no 「挑战」 (%s)',
+  ])('draws S7\'s row: the number of Learners who passed large, its word under it, no 「挑战」 (%s)',
     async (lng, sub, passed, left, ends) => {
       server({ live: [D1_LIVE[1]] })
       await changeLanguage(lng)

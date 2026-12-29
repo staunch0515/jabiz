@@ -115,7 +115,7 @@ afterEach(() => {
 })
 
 describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
-  it('shows the signed-in Taker how much of each map they lit, from their own reads (T4b ㉑d)', async () => {
+  it('shows the signed-in Learner how much of each map they lit, from their own reads (T4b ㉑d)', async () => {
     const { asked } = server()
     window.history.replaceState(null, '', '/s/acme-bakery?tab=system')
     render(<App />)
@@ -177,7 +177,7 @@ describe('a Sponsor\'s knowledge map on their page (F-S3c)', () => {
 })
 
 describe('my knowledge maps (F-S3c)', () => {
-  it('opens the skills page on a map, with what the Taker lit (T1: from the drawer\'s 技能 or the profile)', async () => {
+  it('opens the skills page on a map, with what the Learner lit (T1: from the drawer\'s 技能 or the profile)', async () => {
     const { asked } = server()
     window.history.replaceState(null, '', '/maps/t1')
     render(<App />)
@@ -193,7 +193,7 @@ describe('my knowledge maps (F-S3c)', () => {
     await expectAccessible()
   })
 
-  it('says a map the Taker may not see is not there', async () => {
+  it('says a map the Learner may not see is not there', async () => {
     server()
     window.history.replaceState(null, '', '/maps/other')
     render(<App />)
@@ -201,7 +201,7 @@ describe('my knowledge maps (F-S3c)', () => {
     expect(screen.queryByTestId('map-tabs')).toBeNull()
   })
 
-  it('opens a map the Taker has not touched yet, from a link (Q122d)', async () => {
+  it('opens a map the Learner has not touched yet, from a link (Q122d)', async () => {
     const { asked } = server()
     window.history.replaceState(null, '', '/maps/t2')
     render(<App />)

@@ -1,4 +1,4 @@
-How to use the app as a Taker. Paths are pages of the app (they start with /taker).
+How to use the app as a Learner. Paths are pages of the app (they start with /taker).
 
 ## Getting started
 
@@ -70,7 +70,7 @@ Each quiz says how its reward is paid and how many Kudos it is worth. There are 
 - Notifications: which mail and push notifications you get, and the mail's language.
 - Blocks and topics (/taker/account/blocks): the topics you like, "Home shows only topics you like", and the Sponsors, quizzes and video providers you blocked (you can unblock them).
 - App settings (/taker/account/preferences): language, currency, appearance, sound effects, installing the app.
-- Staff (/taker/account/id): under "Let a shop owner add you to their staff" is your staff code (such as ST-8K2F-4Q), which a shop owner uses to add you to the staff who hand out their prizes. Once you are on a shop's staff it is listed here: its counter (/taker/staff) has four pages, the counter code, the prize pass, to confirm and today, and "Handed over" (/taker/staff/handled) lists the prizes you handed out. You can also stop helping a shop here. At the counter, a Taker's name shows only its first character.
+- Staff (/taker/account/id): under "Let a shop owner add you to their staff" is your staff code (such as ST-8K2F-4Q), which a shop owner uses to add you to the staff who hand out their prizes. Once you are on a shop's staff it is listed here: its counter (/taker/staff) has four pages, the counter code, the prize pass, to confirm and today, and "Handed over" (/taker/staff/handled) lists the prizes you handed out. You can also stop helping a shop here. At the counter, a Learner's name shows only its first character.
 - Become a Sponsor (/taker/become-sponsor, the "Become a Sponsor" row in Settings and the side menu): the page says what Sponsors do, with "Start the challenge" to the official quiz "How to become a Sponsor" (watch the video and answer a few questions; retry if you do not pass). If you came by scanning an operator's referral code, that operator looks after your Sponsor account once you pass; otherwise the platform's own operators do, and you cannot choose. Once you pass, fill in your application in the Sponsor app on a computer, and the operator reviews it. The Sponsor account (/taker/my-sponsor) shows a Sponsor's figures of today; everything else is done in the Sponsor app on a computer.
 - Delete account (/taker/account/delete): the account is deleted after a waiting period; until then you can sign in and take the request back.
 

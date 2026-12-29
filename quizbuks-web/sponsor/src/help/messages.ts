@@ -7,7 +7,7 @@ const en = {
     open: 'Help',
     openThread: 'Open the conversation',
     ask: 'Ask a question',
-    example: 'For example: how do Takers claim a prize in store?',
+    example: 'For example: how do Learners claim a prize in store?',
     note: 'The AI answers first, and adds help articles where it cannot.',
     center: 'Open the help centre',
   },

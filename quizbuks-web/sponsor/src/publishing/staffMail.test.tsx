@@ -302,7 +302,7 @@ describe('the mail server page (S35)', () => {
       .toHaveTextContent('只有受邀的学者能挑战。合格可以到店领一份品鉴礼盒。'))
   })
 
-  it('names the prize as the Takers see it, before its description (B-5 S35-2)', async () => {
+  it('names the prize as the Learners see it, before its description (B-5 S35-2)', async () => {
     serve({ mailServer: VERIFIED, company: '云岭茶舍', publications: [
       { publicationId: 'p-inv', name: '高级茶客品鉴', audience: 'INVITED', rewardMethod: 'OFFLINE_REDEEM',
         prizeName: '一份品鉴礼盒', redeemDescription: '到柜台出示领取。', status: 'RUNNING' },

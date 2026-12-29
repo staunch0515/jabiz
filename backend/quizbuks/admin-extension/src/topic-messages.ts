@@ -11,7 +11,7 @@ export const topicMenu = {
 export const topicMessages = {
   en: {
     title: 'Topics',
-    description: 'The word list Sponsors choose their quizzes\' topics from and Takers their liked topics. A new word needs no change of code. A word deactivated stays where it was chosen but is no longer offered; a word merged counts as the other one from now on (strict mode and these figures) and is shown by its name. Every change is audited.',
+    description: 'The word list Sponsors choose their quizzes\' topics from and Learners their liked topics. A new word needs no change of code. A word deactivated stays where it was chosen but is no longer offered; a word merged counts as the other one from now on (strict mode and these figures) and is shown by its name. Every change is audited.',
     add: 'Add a word',
     table: 'Words of the topic list',
     none: 'No words yet.',

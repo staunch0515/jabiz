@@ -19,11 +19,11 @@ const en = {
     waiting: '{{count}} waiting on you',
     help: 'Help',
     areas: {
-      home: 'Home', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills & achievements', scholars: 'Takers',
+      home: 'Home', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills & achievements', scholars: 'Learners',
       money: 'Money', company: 'Your Sponsor pages',
     },
     bottom: {
-      home: 'Home', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills', scholars: 'Takers', money: 'Money',
+      home: 'Home', quizzes: 'Quizzes', publications: 'Publications', skills: 'Skills', scholars: 'Learners', money: 'Money',
       company: 'You',
     },
     tabs: {
@@ -51,9 +51,9 @@ const en = {
       hints: {
         quiz: 'Write a set of questions',
         publication: 'A quiz, a survey or an exposure video: set the dates and who sees it',
-        notice: 'To Takers who answered or may take the challenge',
-        skill: 'Another map of skills for Takers to light',
-        achievement: 'Recognition Takers earn on the way',
+        notice: 'To Learners who answered or may take the challenge',
+        skill: 'Another map of skills for Learners to light',
+        achievement: 'Recognition Learners earn on the way',
       },
     },
     avatar: {
@@ -63,7 +63,7 @@ const en = {
       appearance: 'Language & appearance',
       signOut: 'Sign out',
       hints: {
-        page: 'How Takers see you: edit, preview, statistics',
+        page: 'How Learners see you: edit, preview, statistics',
         products: 'Products beside your page and your quizzes',
         library: 'Videos, articles, pictures, prize cards and texts you reuse',
         profile: 'Basic details, company verification, opening reward methods & features',

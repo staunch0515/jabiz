@@ -118,7 +118,7 @@ afterEach(async () => {
   await changeLanguage('en')
 })
 
-describe('the Takers\' conversations (board S18)', () => {
+describe('the Learners\' conversations (board S18)', () => {
   it('have every text in every language, and read their paths', () => {
     const english = keyPaths(conversationsMessages.en)
     for (const lng of LANGUAGES) {
@@ -219,7 +219,7 @@ describe('the Takers\' conversations (board S18)', () => {
     expect(window.location.search).toBe('?status=closed')
   })
 
-  it('say no Taker has written yet when there is none', async () => {
+  it('say no Learner has written yet when there is none', async () => {
     server([])
     open('/scholars/conversations')
     expect(await screen.findByTestId(CONV_IDS.empty)).toHaveTextContent('还没有学者找你')

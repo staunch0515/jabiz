@@ -52,7 +52,7 @@ class CertificateEarnedIT extends NodeCertificateItSupport {
 
     private static void assertCatalogOnly(Map<String, Object> row, String taker) {
         assertThat(row.keySet()).isSubsetOf(COLUMNS);
-        assertThat(String.valueOf(row.values())).doesNotContain(taker).doesNotContain("Taker JP");
+        assertThat(String.valueOf(row.values())).doesNotContain(taker).doesNotContain("Learner JP");
     }
 
     @Test

@@ -151,7 +151,7 @@ const en = {
     custom: 'Custom items',
     city: 'City',
     language: 'Language used',
-    tenure: 'Time as a Taker',
+    tenure: 'Time as a Learner',
     passes: 'Times passed',
     platformAchievement: 'A platform achievement',
     hereAnswered: 'Answered one of my quizzes',

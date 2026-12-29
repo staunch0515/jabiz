@@ -11,11 +11,11 @@ export const withdrawalMenu = {
 export const withdrawalMessages = {
   en: {
     title: 'Bank withdrawals',
-    description: 'Takers’ withdrawals to their bank accounts. Each one is reviewed first; once approved, pay it in the bank and record the statement’s entry here, or record that the bank returned it.',
+    description: 'Learners’ withdrawals to their bank accounts. Each one is reviewed first; once approved, pay it in the bank and record the statement’s entry here, or record that the bank returned it.',
     table: 'Bank withdrawals',
     none: 'No bank withdrawal matches.',
     createdAt: 'Asked for at',
-    taker: 'Taker',
+    taker: 'Learner',
     amount: 'Amount',
     net: 'To pay',
     account: 'Account',
@@ -40,7 +40,7 @@ export const withdrawalMessages = {
     },
     returnedDialog: {
       title: 'Record that the bank returned {{amount}}',
-      hint: 'The Kudos go back to the Taker’s balance. Say why, for the Taker and for the record.',
+      hint: 'The Kudos go back to the Learner’s balance. Say why, for the Learner and for the record.',
       reason: 'Why it was returned',
       submit: 'Record as returned',
       done: 'Recorded as returned.',

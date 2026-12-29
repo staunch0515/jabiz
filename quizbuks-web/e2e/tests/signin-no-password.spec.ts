@@ -53,7 +53,7 @@ for (const width of [390, 1440]) {
     test.describe('in Chinese', () => {
       test.use({ locale: 'zh-CN' })
 
-      test('the Taker\'s sign-in: the sentence right under the refusal, the two buttons under it', async ({ page }) => {
+      test('the Learner\'s sign-in: the sentence right under the refusal, the two buttons under it', async ({ page }) => {
         await takerRefused(page, `no-password-taker-${width}`)
         const hint = page.getByTestId('signin-no-password-hint')
         await expect(hint).toHaveText(SENTENCE.zh)
@@ -67,7 +67,7 @@ for (const width of [390, 1440]) {
         expect(sentence.y).toBeGreaterThan(field.y + field.height)
         expect(forgot.y).toBeGreaterThan(sentence.y + sentence.height)
         expect(link.y).toBeGreaterThan(forgot.y)
-        await shot(page, `Taker refused zh ${width}`, `Taker-NoPassword-zh-${width}.png`)
+        await shot(page, `Learner refused zh ${width}`, `Learner-NoPassword-zh-${width}.png`)
         // Typing again takes the refusal and the sentence away.
         await page.getByTestId('continue-password').fill('another-try')
         await expect(hint).toBeHidden()
@@ -100,7 +100,7 @@ for (const width of [390, 1440]) {
       test.describe(`in ${language}`, () => {
         test.use({ locale })
 
-        test(taker ? 'the Taker\'s sign-in' : 'the Sponsor\'s sign-in', async ({ page }) => {
+        test(taker ? 'the Learner\'s sign-in' : 'the Sponsor\'s sign-in', async ({ page }) => {
           if (taker) {
             await takerRefused(page, `no-password-taker-${language}-${width}`)
             await expect(page.getByTestId('signin-no-password-hint')).toHaveText(SENTENCE[language])
@@ -108,8 +108,8 @@ for (const width of [390, 1440]) {
             await sponsorRefused(page, `no-password-sponsor-${language}-${width}`)
             await expect(page.getByTestId('login-email-link-open')).toBeVisible()
           }
-          await shot(page, `${taker ? 'Taker' : 'Sponsor'} refused ${language} ${width}`,
-            `${taker ? 'Taker' : 'Sponsor'}-NoPassword-${language}-${width}.png`)
+          await shot(page, `${taker ? 'Learner' : 'Sponsor'} refused ${language} ${width}`,
+            `${taker ? 'Learner' : 'Sponsor'}-NoPassword-${language}-${width}.png`)
         })
       })
     }

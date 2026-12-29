@@ -132,7 +132,7 @@ test('a first visit goes by country, and the choice made here is the apps\' choi
   await context.close()
 })
 
-test('the Taker button opens a phone-sized window on a desktop, the Sponsor button a new tab', async ({
+test('the Learner button opens a phone-sized window on a desktop, the Sponsor button a new tab', async ({
   browser,
 }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 800 } })
@@ -159,7 +159,7 @@ test('the Taker button opens a phone-sized window on a desktop, the Sponsor butt
   await context.close()
 })
 
-test('the header\'s sign-in signs a Taker in through the phone-sized window and a Sponsor in a new tab (B7)', async ({
+test('the header\'s sign-in signs a Learner in through the phone-sized window and a Sponsor in a new tab (B7)', async ({
   browser,
 }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 800 } })
@@ -364,7 +364,7 @@ test('the header stays put while a long page scrolls, and nothing else sticks to
   }
 })
 
-test('on a phone the Taker button navigates in place', async ({ browser }) => {
+test('on a phone the Learner button navigates in place', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, hasTouch: true,
     isMobile: true })
   const page = await context.newPage()

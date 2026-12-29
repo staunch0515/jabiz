@@ -180,7 +180,7 @@ describe('㊹ 先成为学者', () => {
     cleanup()
     await i18next.changeLanguage('en')
     draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Become a Taker first')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Become a Learner first')
     expect(await screen.findByTestId('scholar-intro-text')).toHaveTextContent(
       /^Answer 6 questions\. Pass, and you can take on Sponsors’ quizzes\.$/)
     expect(screen.getByTestId('scholar-intro-facts')).toHaveTextContent(/^6 questions · pass with 4 right$/)

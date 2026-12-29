@@ -62,8 +62,8 @@ Your blocks are yours alone: Sponsors never see who blocked them, only roughly h
 主催者ページのダッシュボードの「あなたをブロックした学者」には、あなた、あなたのクイズ、または動画の提供者としてのあなたをブロックした学者のおおよその人数が表示されます。10 の位に切り捨て、20 人未満のときは「20 人未満」とだけ表示します。学者を守るため、誰が何をブロックしたかはお知らせできません。サポートでもお答えできません。
 人数が多いときは、クイズの内容やおすすめが学者の迷惑になっていないか確認してください。
 
-### English · What is "Takers who blocked you"?
+### English · What is "Learners who blocked you"?
 
-Takers can block one of your quizzes, all your quizzes, or the videos you share as a video provider. Once blocked, your content no longer appears on those Takers' home page, video mode, search or notifications, and they cannot answer it. This is a principle of the platform: no amount paid (rewards, promotion, audience rules) gets past a taker's block.
-"Takers who blocked you" on your dashboard shows roughly how many takers blocked you, one of your quizzes, or you as a video provider: rounded down to tens, and "Fewer than 20" below 20. To protect takers, the platform never tells you who blocked you or what, and support cannot either.
-If the number is high, check whether your quizzes or promotions bother takers.
+Learners can block one of your quizzes, all your quizzes, or the videos you share as a video provider. Once blocked, your content no longer appears on those Learners' home page, video mode, search or notifications, and they cannot answer it. This is a principle of the platform: no amount paid (rewards, promotion, audience rules) gets past a Learner's block.
+"Learners who blocked you" on your dashboard shows roughly how many Learners blocked you, one of your quizzes, or you as a video provider: rounded down to tens, and "Fewer than 20" below 20. To protect Learners, the platform never tells you who blocked you or what, and support cannot either.
+If the number is high, check whether your quizzes or promotions bother Learners.

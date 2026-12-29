@@ -27,7 +27,7 @@ async function picture(page: Page, name: string) {
     contentType: 'image/png' })
 }
 
-test('a Sponsor builds a map, its operator approves it, and a Taker lights a node', async ({ page, request }) => {
+test('a Sponsor builds a map, its operator approves it, and a Learner lights a node', async ({ page, request }) => {
   test.setTimeout(240_000)
   const sponsor = await fundedSponsor(request)
   const mapName = unique('Coffee ')

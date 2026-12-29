@@ -46,7 +46,7 @@ class CertificateVerifyIT extends NodeCertificateItSupport {
         assertOnlyWhitelisted(valid);
         assertThat(valid.keySet()).containsExactlyInAnyOrderElementsOf(COLUMNS);
         assertThat(valid).containsEntry("source", "NODE").containsEntry("shared", true)
-            .containsEntry("holderName", "Taker JP").containsEntry("validUntil", null)
+            .containsEntry("holderName", "Learner JP").containsEntry("validUntil", null)
             .containsEntry("revokedAt", null).containsEntry("certification", null);
         assertThat(String.valueOf(valid.get("certificateNames"))).contains("Verified");
         assertThat(valid.get("issuerName")).isEqualTo(row.get("issuer_name"));
@@ -64,7 +64,7 @@ class CertificateVerifyIT extends NodeCertificateItSupport {
         Map<String, Object> revoked = verify(key);
         assertOnlyWhitelisted(revoked);
         assertThat(revoked.get("revokedAt")).isNotNull();
-        assertThat(revoked).containsEntry("shared", true).containsEntry("holderName", "Taker JP");
+        assertThat(revoked).containsEntry("shared", true).containsEntry("holderName", "Learner JP");
         assertThat(String.valueOf(revoked.values())).doesNotContain("Answers shared");
 
         // Revoked and then not shared: nothing of the state either.
@@ -82,7 +82,7 @@ class CertificateVerifyIT extends NodeCertificateItSupport {
     @Test
     void aCertificateOfQ77sKindHasTheSameColumnsAndShowsItsEnd() {
         String old = newTaker("fs5a-verify-old", "JP");
-        String key = issuedBefore(old, "SPONSOR_APPLY", "Taker JP", "en");
+        String key = issuedBefore(old, "SPONSOR_APPLY", "Learner JP", "en");
         Map<String, Object> row = verify(key);
         assertOnlyWhitelisted(row);
         assertThat(row.keySet()).containsExactlyInAnyOrderElementsOf(COLUMNS);

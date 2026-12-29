@@ -122,13 +122,13 @@ class StaffHandledIT extends PlayItSupport {
             .satisfies(row -> assertThat(number(row.get("totalCount"))).isEqualTo(1));
         assertThat(handlers).filteredOn(row -> kaiId.equals(row.get("handlerId"))).singleElement()
             .satisfies(row -> {
-                assertThat(row).containsEntry("name", "Taker JP").containsEntry("self", false);
+                assertThat(row).containsEntry("name", "Learner JP").containsEntry("self", false);
                 assertThat(number(row.get("todayCount"))).isEqualTo(2);
                 assertThat(number(row.get("totalValue"))).isEqualTo(value);
             });
         assertThat(rows("qb.sponsor.redemptions", sponsorToken, Map.of("handledBy", kaiId))).hasSize(2)
             .allSatisfy(row -> assertThat(row).containsEntry("redeemedBy", kaiId).containsEntry("handledBySelf", false)
-                .containsEntry("redeemedByName", "Taker JP"));
+                .containsEntry("redeemedByName", "Learner JP"));
         assertThat(rows("qb.sponsor.redemptions", sponsorToken, Map.of("handledBy", "SELF"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("handledBySelf", true));
 

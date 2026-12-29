@@ -42,7 +42,7 @@ class TakerPublicPageIT extends NodeCertificateItSupport {
 
         run("QB_SETTINGS_SAVE", taker(dan), body("publicHandle", handle, "publicPage", true));
         assertThat(head(handle)).singleElement().satisfies(row -> {
-            assertThat(row).containsEntry("handle", handle).containsEntry("displayName", "Taker JP")
+            assertThat(row).containsEntry("handle", handle).containsEntry("displayName", "Learner JP")
                 .containsKey("joinedAt").doesNotContainKey("userId");
             assertThat(row.get("joinedAt")).isNotNull();
             // The pass counts; the failed attempt does not, and nothing says it was there.

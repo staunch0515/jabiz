@@ -29,7 +29,7 @@ afterEach(() => {
 })
 
 /** B-5 S38-4: board S38's 提示音「有学者等你确认时响」. */
-describe('the chime when a Taker starts waiting', () => {
+describe('the chime when a Learner starts waiting', () => {
   it('rings only when the count goes up from a known one', () => {
     expect(rose(undefined, 3)).toBe(false)
     expect(rose(2, 3)).toBe(true)

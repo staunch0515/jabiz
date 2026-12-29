@@ -58,7 +58,7 @@ class NodeCertificateIT extends NodeCertificateItSupport {
         Map<String, Object> row = only(certificateRows(ann));
         assertThat(row).containsEntry("source", "NODE").containsEntry("subject_kind", "USER")
             .containsEntry("tree_id", certified.treeId()).containsEntry("node_id", certified.nodeId())
-            .containsEntry("holder_name", "Taker JP").containsEntry("shared", true).containsEntry("valid_until", null)
+            .containsEntry("holder_name", "Learner JP").containsEntry("shared", true).containsEntry("valid_until", null)
             .containsEntry("certification", null).containsEntry("run_id", null);
         assertThat((String) row.get("verify_key")).matches("[0-9a-f]{32}");
         assertThat(String.valueOf(row.get("certificate_names"))).contains("Fair dealing");
@@ -90,7 +90,7 @@ class NodeCertificateIT extends NodeCertificateItSupport {
 
         // The verify page: valid (no revocation), with no end.
         assertThat(verify(row.get("verify_key"))).containsEntry("source", "NODE").containsEntry("shared", true)
-            .containsEntry("holderName", "Taker JP").containsEntry("revokedAt", null)
+            .containsEntry("holderName", "Learner JP").containsEntry("revokedAt", null)
             .containsEntry("validUntil", null).containsEntry("certification", null)
             .containsKey("certificateNames");
     }
@@ -138,7 +138,7 @@ class NodeCertificateIT extends NodeCertificateItSupport {
     void aSponsorsAccountIsIssuedCertificatesOnlyAsATaker() {
         NewOperator operator = officialOperator("FS5a cert");
         String sponsor = sponsorOf(operator, "s-fs5a-cert");
-        Gate gate = gate(names("As a Taker"));
+        Gate gate = gate(names("As a Learner"));
         light(gate, sponsor);
 
         List<Map<String, Object>> rows = query("SELECT subject_kind, tree_id, issuer_name FROM qb_certificate "

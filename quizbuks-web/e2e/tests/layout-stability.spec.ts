@@ -230,7 +230,7 @@ for (const { name: width, viewport } of LAYOUT_WIDTHS) {
       })
     })
 
-    test(`${width}: the Taker's continue, the link sent, the password step, errors and languages`, async ({ page, request }) => {
+    test(`${width}: the Learner's continue, the link sent, the password step, errors and languages`, async ({ page, request }) => {
       const email = await takerWithPassword(request, 'Lay')
       // With the row "看视频：怎么注册和登录" as a deployment with a video has it (㉞, ㉞w at 1280, ㉟).
       await withSignInVideo(page)

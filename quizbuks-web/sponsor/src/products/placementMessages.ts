@@ -9,7 +9,7 @@ const en = {
   products: {
     board: {
       title: 'Products',
-      intro: 'The products of your own shop: shown on your page and beside your quizzes, a click takes the Taker to your shop. Changes show at once.',
+      intro: 'The products of your own shop: shown on your page and beside your quizzes, a click takes the Learner to your shop. Changes show at once.',
       add: 'Add a product',
       count: '{{count}} · at most {{max}}',
       countAny: '{{count}} products',
@@ -41,7 +41,7 @@ const en = {
       quiz: 'Quiz “{{name}}”',
       quizFull: 'already has {{max}} products',
       noQuizzes: 'No quizzes yet.',
-      footnote: 'Takers see it on the challenge’s start page and after they answer; a click takes them to your shop.',
+      footnote: 'Learners see it on the challenge’s start page and after they answer; a click takes them to your shop.',
       cancel: 'Cancel',
       save: 'Save',
       saved: 'Saved.',

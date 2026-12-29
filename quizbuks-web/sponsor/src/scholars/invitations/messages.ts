@@ -7,7 +7,7 @@ import { SPONSOR } from '../../messages'
  */
 const en = {
   invitationsPage: {
-    title: 'Takers',
+    title: 'Learners',
     description: 'People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
     intro: 'When a publication\'s "Who can see and answer" is "Only people I invite", you manage its list here.',
     publications: 'Publications for invited people only',

@@ -39,9 +39,9 @@
 - **A video file itself** (an address ending in `.mp4`, `.webm` or `.mov`; links to the platform's video server work as they are): **plays best**, in the app's own player, muted and by itself on the home page, and **can be chosen as the home card's video**. Use `.mp4` (H.264 + AAC, faststart) where you can; `.webm` does not play on some iPhones.
 - **Any other page**: shown embedded as it is, but it cannot be chosen as the home card's video. Many websites do not allow embedding, and the preview stays blank: use the site's embed address instead (the one under "Share → Embed").
 
-The material dialog previews the video before you save: a video file that cannot be opened is pointed out at once. Takers do not need to watch a video before they start. Pages of other websites are checked closely in the review.
+The material dialog previews the video before you save: a video file that cannot be opened is pointed out at once. Learners do not need to watch a video before they start. Pages of other websites are checked closely in the review.
 
-**Mainland China**: Takers in mainland China can answer only when the videos can be reached from there. Put the video on a site mainland China reaches (Bilibili, Youku, Tencent Video, or a server headquarters has registered) and contact your Operator: for any other server, the Operator asks headquarters to register it as reachable from mainland China (two administrators confirm it; it applies to publications that go live afterwards). The Operator or headquarters can also make an exception for a publication or a Sponsor. See "Publications with foreign videos and mainland China".
+**Mainland China**: Learners in mainland China can answer only when the videos can be reached from there. Put the video on a site mainland China reaches (Bilibili, Youku, Tencent Video, or a server headquarters has registered) and contact your Operator: for any other server, the Operator asks headquarters to register it as reachable from mainland China (two administrators confirm it; it applies to publications that go live afterwards). The Operator or headquarters can also make an exception for a publication or a Sponsor. See "Publications with foreign videos and mainland China".
 
 ## 二、给学者（FAQ 的 `audience` = `TAKER`，分类 `ANSWERING`）
 

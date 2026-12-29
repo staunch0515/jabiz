@@ -943,7 +943,7 @@ describe('the in-app browser\'s note among the entry pages\' notices (17zk; P4 r
   })
 })
 
-describe('a signed-in Taker', () => {
+describe('a signed-in Learner', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
   it('asks the AI from the help page\'s row, on a page of its own (board ㊲), never on the answering pages', async () => {

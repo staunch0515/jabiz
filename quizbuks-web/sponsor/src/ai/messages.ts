@@ -31,7 +31,7 @@ const en = {
       language: 'Language of the questions',
       languages: { en: 'English', zh: 'Chinese', ja: 'Japanese' },
       avoidExisting: 'Avoid repeating the quiz\'s questions (their text is sent)',
-      sent: 'Sent to the AI provider: this quiz\'s title, introduction, the chosen materials and, if ticked, its questions. Never your account details or anything about Takers.',
+      sent: 'Sent to the AI provider: this quiz\'s title, introduction, the chosen materials and, if ticked, its questions. Never your account details or anything about Learners.',
       submit: 'Generate',
     },
     notice: {
@@ -89,7 +89,7 @@ const en = {
       scope: 'What to translate',
       pending: 'Only the texts not translated yet or out of date',
       all: 'All texts, also the ones already translated',
-      sent: 'Sent to the AI provider: this quiz\'s title, introduction, questions and options as text. Never which answers are correct, the points, pictures or files, your account details or anything about Takers.',
+      sent: 'Sent to the AI provider: this quiz\'s title, introduction, questions and options as text. Never which answers are correct, the points, pictures or files, your account details or anything about Learners.',
       submit: 'Translate',
       running: 'The AI is translating. This can take a few minutes for a long quiz; you can keep editing meanwhile.',
       ready: '{{count}} AI translations wait for your check below.',

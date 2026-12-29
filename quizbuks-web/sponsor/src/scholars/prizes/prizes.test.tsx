@@ -312,7 +312,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(within(row).queryByTestId('prize-decline')).toBeNull()
   })
 
-  it('mark cash paid with a note, and show a disputed one with the Taker\'s note', async () => {
+  it('mark cash paid with a note, and show a disputed one with the Learner\'s note', async () => {
     const { calls, queries } = server({ queue: [CASH, DISPUTED_CASH],
       counts: { waiting: 2, store: 0, cash: 1, digital: 0, disputes: 1 } })
     open('/scholars/prizes?filter=cash')
@@ -461,7 +461,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
       }
     })
 
-  it('offer nothing to mark again on cash the Taker was late to confirm', async () => {
+  it('offer nothing to mark again on cash the Learner was late to confirm', async () => {
     server({ queue: [{ ...CASH, status: 'OVERDUE' }] })
     open('/scholars/prizes')
     const row = await screen.findByTestId('prize-row')
@@ -502,7 +502,7 @@ describe('the prize claims (Q119e, board S15–17)', () => {
     expect(screen.queryByTestId('page-tab-badge-conversations')).toBeNull()
   })
 
-  it('list everything done on its own page, searched by Taker or publication', async () => {
+  it('list everything done on its own page, searched by Learner or publication', async () => {
     const { queries } = server()
     open('/scholars/prizes/done')
     expect(await screen.findAllByTestId('prize-done-row')).toHaveLength(3)

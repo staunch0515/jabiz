@@ -71,7 +71,7 @@ describe('every page', () => {
     const zh = contentOf('zh')
     expect(NAV.map((key) => zh.nav[key as keyof typeof zh.nav])).toEqual(['首页', '学者', '发起方', '最佳实践', '案例', '体系', '费用', '合作'])
     expect(NAV.map((key) => contentOf('ja').nav[key as keyof typeof zh.nav])).toEqual(['ホーム', '学者', '主催者', 'ベストプラクティス', '事例', 'スキルと実績', '料金', 'パートナー'])
-    expect(NAV.map((key) => contentOf('en').nav[key as keyof typeof zh.nav])).toEqual(['Home', 'Takers', 'Sponsors', 'Best practices', 'Cases', 'Skills & achievements', 'Pricing', 'Partners'])
+    expect(NAV.map((key) => contentOf('en').nav[key as keyof typeof zh.nav])).toEqual(['Home', 'Learners', 'Sponsors', 'Best practices', 'Cases', 'Skills & achievements', 'Pricing', 'Partners'])
     for (const language of LANGUAGES) {
       for (const page of PAGES) {
         const html = render(language, page)

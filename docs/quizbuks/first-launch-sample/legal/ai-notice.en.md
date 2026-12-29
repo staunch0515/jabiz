@@ -22,7 +22,7 @@ The Service uses AI provided by Anthropic, PBC (United States). Information sent
 
 ## Article 4. Information Not Sent
 
-Account information such as names, email addresses and company names, and information about Takers, is not sent. In AI consultation and AI help, only an anonymous identifier that is not linked to an account is attached. AI consultation sends only aggregate figures and does not send individual Takers' answers.
+Account information such as names, email addresses and company names, and information about Learners, is not sent. In AI consultation and AI help, only an anonymous identifier that is not linked to an account is attached. AI consultation sends only aggregate figures and does not send individual Learners' answers.
 
 ## Article 5. Review of Results and Responsibility
 

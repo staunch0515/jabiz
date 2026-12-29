@@ -95,7 +95,7 @@ function renderAt(path: string, route: string, element: ReactNode) {
 }
 
 describe('CashRewardsPage', () => {
-  it('lists the cash rewards with both sides and the Taker\'s note, and decides none of them (F-S1)', async () => {
+  it('lists the cash rewards with both sides and the Learner\'s note, and decides none of them (F-S1)', async () => {
     server.rows = [reward({ operatorId: 'op-kanto', operatorName: 'Kanto Partners' })]
     const { container } = renderAt('/qb/cash-rewards', '/qb/cash-rewards', <CashRewardsPage />)
     const row = await screen.findByTestId('cash-row')
@@ -104,7 +104,7 @@ describe('CashRewardsPage', () => {
     expect(row).toHaveTextContent('Mei')
     // The platform reads every operator's, with the Sponsor's operator.
     expect(within(row).getByTestId('row-operator')).toHaveTextContent('Kanto Partners')
-    expect(within(row).getByTestId('cash-row-dispute')).toHaveTextContent('Taker: I got 50, not 100')
+    expect(within(row).getByTestId('cash-row-dispute')).toHaveTextContent('Learner: I got 50, not 100')
     await waitFor(() => expect(within(row).getByTestId('cash-row-status')).toHaveTextContent('Disputed'))
     await expectAccessible(container)
     // The Sponsor marks it paid again, or the Taker confirms it: nobody here decides it.
@@ -190,7 +190,7 @@ describe('DigitalPrizesPage (Q33)', () => {
     server.runProcess.mockReset().mockResolvedValue({ digitalPrizeId: 'd1', status: 'DUE', revision: 3 })
   })
 
-  it('lists the prizes with both sides, the hint and the Taker\'s note, and decides a disputed one', async () => {
+  it('lists the prizes with both sides, the hint and the Learner\'s note, and decides a disputed one', async () => {
     server.rows = [digital(), digital({ digitalPrizeId: 'd2', status: 'DUE', delivery: 'SPONSOR_SENT', hint: null,
       deliveredAt: null, deliveredBy: null, openedAt: null, confirmBy: null, disputedAt: null, disputeNote: null,
       sendBy: '2026-10-27T01:00:00Z' })]
@@ -202,7 +202,7 @@ describe('DigitalPrizesPage (Q33)', () => {
     expect(rows[0]).toHaveTextContent('Coffee week')
     expect(rows[0]).toHaveTextContent('A streaming voucher')
     expect(within(rows[0]).getByTestId('digital-row-hint')).toHaveTextContent('…7Q2X')
-    expect(within(rows[0]).getByTestId('digital-row-dispute')).toHaveTextContent('Taker: The code is already used')
+    expect(within(rows[0]).getByTestId('digital-row-dispute')).toHaveTextContent('Learner: The code is already used')
     expect(rows[0]).toHaveTextContent('by the system')
     await waitFor(() => expect(within(rows[0]).getByTestId('digital-row-status')).toHaveTextContent('Disputed'))
     await waitFor(() => expect(rows[0]).toHaveTextContent('From the pool'))

@@ -61,7 +61,7 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     expect(document.body.textContent).not.toMatch(/顾客/)
   })
 
-  it('writes a row as the prize and its value, then the time, the Taker and the quiz; the end of the list', async () => {
+  it('writes a row as the prize and its value, then the time, the Learner and the quiz; the end of the list', async () => {
     staffServer({ staffOf: PLACE, totals: TOTALS, handled: [handledPrize(1)] })
     window.history.replaceState(null, '', '/staff/handled')
     render(<App />)
@@ -114,7 +114,7 @@ describe('what the staff member handed over (boards ㊼ ㊼b ㊼c)', () => {
     await expectAccessible()
   })
 
-  it('says so to a Taker on no staff', async () => {
+  it('says so to a Learner on no staff', async () => {
     staffServer()
     window.history.replaceState(null, '', '/staff/handled')
     render(<App />)

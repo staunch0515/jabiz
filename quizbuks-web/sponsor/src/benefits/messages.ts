@@ -22,7 +22,7 @@ const en = {
     },
     catalog: {
       title: 'Benefit catalog',
-      intro: 'Goods, services and digital products other Sponsors offer. Buy them for your takers: you agree the price and pay the provider directly; the platform records the purchase.',
+      intro: 'Goods, services and digital products other Sponsors offer. Buy them for your Learners: you agree the price and pay the provider directly; the platform records the purchase.',
       search: 'Search by name or provider',
       kind: 'Kind',
       allKinds: 'All kinds',
@@ -42,7 +42,7 @@ const en = {
     },
     offers: {
       title: 'My benefits',
-      intro: 'What you offer other Sponsors to buy for their Takers. Shown at once to the Sponsors holding a benefit certification.',
+      intro: 'What you offer other Sponsors to buy for their Learners. Shown at once to the Sponsors holding a benefit certification.',
       add: 'New benefit',
       empty: 'You have not listed any benefit yet.',
       edit: 'Edit',

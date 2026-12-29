@@ -147,7 +147,7 @@ const DARK_PILL = 'bg-foreground text-background hover:bg-foreground/90 h-12 rou
 const LIGHT_PILL = `${QB_OUTLINE} h-12 rounded-full text-base font-bold`
 
 /**
- * One question per page (U-30 – U-32, U-41; boards ⑧ ⑧b ⑧c, Q120b), shared by the Taker app and the Sponsor app's
+ * One question per page (U-30 – U-32, U-41; boards ⑧ ⑧b ⑧c, Q120b), shared by the Learner app and the Sponsor app's
  * challenges (F-S4c): the first row (the sponsor, the quiz, the countdown by the server's clock), the progress that
  * opens the question numbers, the options as full-width rows (radio buttons for a single choice, check boxes
  * otherwise), and the bottom bar with previous and next; answers saved as they change, the current question on every

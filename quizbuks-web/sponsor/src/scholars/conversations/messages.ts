@@ -7,16 +7,16 @@ import { SPONSOR } from '../../messages'
  */
 const en = {
   conversations: {
-    title: 'Takers',
+    title: 'Learners',
     intro: 'People who took your quizzes: the prizes they claim, the questions they ask, the notices you send them.',
     listLabel: 'Conversations',
     filtersLabel: 'Which conversations',
     open: 'Open',
     openCount: 'Open {{count}}',
     closed: 'Closed',
-    empty: 'No Taker has written to you yet',
+    empty: 'No Learner has written to you yet',
     emptyClosed: 'No closed conversations',
-    taker: 'A Taker',
+    taker: 'A Learner',
     you: 'You',
     youPrefix: 'You: ',
     yesterday: 'Yesterday',
@@ -33,7 +33,7 @@ const en = {
     erased: 'This message was deleted with its writer\'s account.',
     reply: 'Reply to {{name}}',
     hint: 'Plain text only: no web addresses or contact details',
-    note: 'The Taker sees your reply in the app\'s notifications. A conversation closes by itself after 90 days without new messages.',
+    note: 'The Learner sees your reply in the app\'s notifications. A conversation closes by itself after 90 days without new messages.',
     send: 'Send',
     failed: 'Couldn\'t load the conversations.',
     retry: 'Try again',

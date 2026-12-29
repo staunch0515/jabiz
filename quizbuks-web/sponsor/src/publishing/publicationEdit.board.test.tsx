@@ -275,7 +275,7 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(screen.queryByRole('button', { name: /English/ })).toBeNull()
   })
 
-  it('shows the start page Takers will see beside the sections, with what is still unset (S-5)', async () => {
+  it('shows the start page Learners will see beside the sections, with what is still unset (S-5)', async () => {
     server()
     window.history.replaceState(null, '', '/publications/p4?section=audience')
     await act(async () => { render(<App />) })

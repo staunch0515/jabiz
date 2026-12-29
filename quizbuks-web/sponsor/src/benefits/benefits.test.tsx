@@ -234,7 +234,7 @@ describe('benefit partners (S20–S23)', () => {
     }
   })
 
-  it('says how the Taker gets each kind', async () => {
+  it('says how the Learner gets each kind', async () => {
     await changeLanguage('zh')
     const { t } = await import('i18next').then((m) => ({ t: m.default.getFixedT('zh', SPONSOR) }))
     expect(howOf({ kind: 'DIGITAL', pickupAddress: null, pickupHours: null }, t)).toBe('兑换码，合格后自动发给学者')

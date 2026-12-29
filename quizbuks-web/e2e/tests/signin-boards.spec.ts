@@ -149,7 +149,7 @@ test.describe('the sign-in, help and About boards at 390 px, in Chinese (screens
     await shot(page, '㉟f LinkExpired', 'LinkExpired-390.png')
   })
 
-  test('㉟i: a Sponsor\'s address continues as a Taker with the same account', async ({ page, request }) => {
+  test('㉟i: a Sponsor\'s address continues as a Learner with the same account', async ({ page, request }) => {
     // A Sponsor whose account is in Chinese: the mailed link opens its page in the account's language (D99).
     const email = await verifiedUser(request, 'sponsor', 'Board sponsor', 'zh')
     await page.goto('/taker/login')

@@ -1,4 +1,4 @@
-【運営者名】 ("we" or "us"), the operator of QuizBuks (the "Service"), handles the personal information of the Service's users as set out in this policy (this "Policy"), in accordance with the Act on the Protection of Personal Information (the "Personal Information Protection Act") and other applicable laws. The Service is used by users who answer quizzes ("Takers") and by businesses that publish quizzes ("Sponsors"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
+【運営者名】 ("we" or "us"), the operator of QuizBuks (the "Service"), handles the personal information of the Service's users as set out in this policy (this "Policy"), in accordance with the Act on the Protection of Personal Information (the "Personal Information Protection Act") and other applicable laws. The Service is used by users who answer quizzes ("Learners") and by businesses that publish quizzes ("Sponsors"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
 
 ## Article 1. Business Operator
 
@@ -20,7 +20,7 @@
 - Records of your consent to the Terms of use and this Policy (the version consented to and the date and time)
 - The content of inquiries and reports
 
-**Takers**
+**Learners**
 
 - Profile: display name, country or region, city (optional) and profile photo (optional; stored with location and other metadata removed, and erased when changed or deleted)
 - "About me" (all optional): gender ("prefer not to answer" may be selected), year of birth, occupation, interests, and answers to questions set by Sponsors
@@ -62,8 +62,8 @@ In the AI consultation on the introductory site for Sponsors (/biz/), we store w
 ## Article 3. Purposes of Use
 
 1. Providing the Service (creating and authenticating accounts; creating, publishing, answering and scoring quizzes; delivering rewards and prizes; skill maps and certificates; and billing and processing payments of platform fees)
-2. Displaying quizzes according to a Taker's country or region and display language
-3. Based on what a Taker has entered in "About me", displaying a quiz only to Takers who meet the conditions set by the Sponsor and enabling them to answer it
+2. Displaying quizzes according to a Learner's country or region and display language
+3. Based on what a Learner has entered in "About me", displaying a quiz only to Learners who meet the conditions set by the Sponsor and enabling them to answer it
 4. Identity verification, and prevention and investigation of unauthorized sign-ins, improper acquisition of rewards and other misuse
 5. Fulfilling legal obligations, such as issuing receipts and invoices and preparing and retaining accounting records
 6. Notices about the Service, notices of revisions to the Terms of use and this Policy, and responding to inquiries
@@ -72,17 +72,17 @@ In the AI consultation on the introductory site for Sponsors (/biz/), we store w
 
 ## Article 4. Information Provided to Sponsors
 
-When a Taker answers a Sponsor's quiz, that Sponsor can see the following information.
+When a Learner answers a Sponsor's quiz, that Sponsor can see the following information.
 
-- The Taker's display name, score, pass or fail, and rewards and prizes (we do not provide the Taker's email address, ID or individual answers; a different pseudonymous identifier is used for each Sponsor)
-- The Taker's display name and status regarding the receipt and redemption of prizes
+- The Learner's display name, score, pass or fail, and rewards and prizes (we do not provide the Learner's email address, ID or individual answers; a different pseudonymous identifier is used for each Sponsor)
+- The Learner's display name and status regarding the receipt and redemption of prizes
 - For people the Sponsor invited, the invitee's email address, answer status, score and rewards
 
-To register a Taker as staff, a Sponsor can confirm that Taker's display name using the ID the Taker has given it. For Takers registered as staff, the Sponsor to which they belong can see the prizes redeemed by that staff member.
+To register a Learner as staff, a Sponsor can confirm that Learner's display name using the ID the Learner has given it. For Learners registered as staff, the Sponsor to which they belong can see the prizes redeemed by that staff member.
 
-What a Taker has entered in "About me" is not provided to Sponsors. When a Sponsor sets conditions on a quiz, it can see only the number of people who meet the conditions (fewer than 20 is shown as "fewer than 20", and larger numbers are rounded down to the nearest 10). Analyses such as the correct-answer rate for each question are provided only as aggregate values, once a certain number of answers (5 by default) has been collected.
+What a Learner has entered in "About me" is not provided to Sponsors. When a Sponsor sets conditions on a quiz, it can see only the number of people who meet the conditions (fewer than 20 is shown as "fewer than 20", and larger numbers are rounded down to the nearest 10). Analyses such as the correct-answer rate for each question are provided only as aggregate values, once a certain number of answers (5 by default) has been collected.
 
-Takers see the Sponsor's company name, the name of the person in charge, and the logo together with the quiz. Shared-link pages can be viewed by people who are not signed in, and show the quiz title, reward, number of questions, time limit and the Sponsor's company name.
+Learners see the Sponsor's company name, the name of the person in charge, and the logo together with the quiz. Shared-link pages can be viewed by people who are not signed in, and show the quiz title, reward, number of questions, time limit and the Sponsor's company name.
 
 ## Article 5. Provision to and Entrustment of External Businesses
 
@@ -95,13 +95,13 @@ Except as required by law, we do not provide personal information to third parti
 | The push service of the user's device or browser (Google LLC (United States), Mozilla Corporation (United States), Apple Inc. (United States) or Microsoft Corporation (United States)) | Push notifications (only if turned on) | Notifications encrypted so that only the user's device can read them, and the time they were sent |
 | 【メール送信事業者（所在国）】 | Sending verification emails, sign-in links, password resets, notices, invoices and receipts | Email address, display language and email content |
 | The provider of the mail server registered by a Sponsor | Sending invitation emails from the Sponsor | Invitees' email addresses and the email content |
-| Anthropic, PBC (United States) | AI question creation and translation (only when used by a Sponsor) | Only the content of the quiz and learning materials selected by the Sponsor, and the text to be translated. We do not send Taker information or the Sponsor's name or email address |
-| Anthropic, PBC (United States) | AI consultation (only when used by a Sponsor or a visitor to /biz/) | The answers entered and the earlier exchanges in the same consultation. For Sponsors, we also send the names of the Sponsor's own quizzes and similar items, and aggregate figures. We do not send Taker information, names, email addresses or company names, and attach only an anonymous identifier that cannot be traced back to an account |
+| Anthropic, PBC (United States) | AI question creation and translation (only when used by a Sponsor) | Only the content of the quiz and learning materials selected by the Sponsor, and the text to be translated. We do not send Learner information or the Sponsor's name or email address |
+| Anthropic, PBC (United States) | AI consultation (only when used by a Sponsor or a visitor to /biz/) | The answers entered and the earlier exchanges in the same consultation. For Sponsors, we also send the names of the Sponsor's own quizzes and similar items, and aggregate figures. We do not send Learner information, names, email addresses or company names, and attach only an anonymous identifier that cannot be traced back to an account |
 | Anthropic, PBC (United States) | AI help (only where offered, when a user asks a question) | The question entered, the most recent exchanges in the same conversation, and the name of the page being displayed. We do not send names, email addresses, account status or information about other people, and attach only an anonymous identifier |
 | Google LLC (YouTube) (United States), Vimeo, Inc. (United States) | Playback of videos embedded in quizzes | When a video is displayed, the user's browser sends the IP address and similar information to each company. For YouTube, we use an embedding method that does not use cookies. Vimeo may set cookies |
 | Shanghai Kuanyu Digital Technology Co., Ltd. (bilibili) (China), DWANGO Co., Ltd. (Niconico) (Japan), Dailymotion SA (France), Youku Information Technology (Beijing) Co., Ltd. (Youku) (China), Shenzhen Tencent Computer Systems Co., Ltd. (Tencent Video) (China) | Playback when a Sponsor embeds a video from these sites in a quiz | The video is displayed within the page as each site's player. When it is displayed, the user's browser sends the IP address and similar information to each company, and each company may set cookies. How far the user watched is not communicated to the Service |
 | Sites hosting video files or pages of other sites that a Sponsor has placed in a quiz (including our video server) | Playback of video files, and embedded display of pages of other sites | The user's browser retrieves them from that server, and the IP address and similar information are sent at that time. Pages of other sites may set their own cookies. Embedded pages cannot navigate our pages, open new windows or submit forms |
-| Operators under contract with us (where such a contract exists) | Review of Sponsor registrations and publications, management and support of Sponsors, and setting the price list for platform fees | The Sponsor's company name, name of the person in charge, introduction, logo, business email address, publication content and review records, fee records, and aggregate answer values. We do not provide information that identifies individual Takers (email addresses, profiles or individual answers) |
+| Operators under contract with us (where such a contract exists) | Review of Sponsor registrations and publications, management and support of Sponsors, and setting the price list for platform fees | The Sponsor's company name, name of the person in charge, introduction, logo, business email address, publication content and review records, fee records, and aggregate answer values. We do not provide information that identifies individual Learners (email addresses, profiles or individual answers) |
 | 【サーバー事業者（所在国）】 | Operation of the Service's servers | All information stored by the Service |
 
 ## Article 6. Provision to Third Parties in Foreign Countries
@@ -116,7 +116,7 @@ The businesses in the United States to which we entrust handling (such as Stripe
 
 ## Article 7. Information Stored on Your Device
 
-The Service does not use cookies. We store your sign-in status, display settings (brightness, language and list display method), and the temporary state of a quiz being answered in browser storage (localStorage, sessionStorage and IndexedDB). In the app for Takers, parts of screens are stored in the browser so that screens can be displayed offline (this does not include user information). These are deleted when you clear the site data in your browser.
+The Service does not use cookies. We store your sign-in status, display settings (brightness, language and list display method), and the temporary state of a quiz being answered in browser storage (localStorage, sessionStorage and IndexedDB). In the app for Learners, parts of screens are stored in the browser so that screens can be displayed offline (this does not include user information). These are deleted when you clear the site data in your browser.
 
 ## Article 8. Retention Period
 
@@ -153,7 +153,7 @@ Some functions can also be operated by you yourself.
 
 If you wish to have information received from Google, Facebook or LINE deleted, unlink the account on the account screen or delete your account.
 
-**Account deletion**: Takers can request deletion from "Settings" → "Delete account" in the app, or without using the app at https://quizbuks.com/taker/delete-account (we will send a confirmation link to your registered email address). Sponsors can request deletion from "Account" in the Sponsor app. Accounts are deleted after a waiting period of 14 days for Takers and 30 days for Sponsors, and until then you can sign in and cancel the request. Upon deletion, we erase your name, email address, profile, "About me", invitations addressed to you, and AI help and AI consultation conversations, together with the copies remaining in histories and records. Records that must be retained under Article 8 (answers, rewards, invoices, receipts and accounting records) are retained until the end of the retention period in a form that does not include names (linked only to a number that identifies no one). Information held by the businesses in Article 5 (such as Stripe) is retained in accordance with each business's policy.
+**Account deletion**: Learners can request deletion from "Settings" → "Delete account" in the app, or without using the app at https://quizbuks.com/taker/delete-account (we will send a confirmation link to your registered email address). Sponsors can request deletion from "Account" in the Sponsor app. Accounts are deleted after a waiting period of 14 days for Learners and 30 days for Sponsors, and until then you can sign in and cancel the request. Upon deletion, we erase your name, email address, profile, "About me", invitations addressed to you, and AI help and AI consultation conversations, together with the copies remaining in histories and records. Records that must be retained under Article 8 (answers, rewards, invoices, receipts and accounting records) are retained until the end of the retention period in a form that does not include names (linked only to a number that identifies no one). Information held by the businesses in Article 5 (such as Stripe) is retained in accordance with each business's policy.
 
 ## Article 11. Use by Minors
 

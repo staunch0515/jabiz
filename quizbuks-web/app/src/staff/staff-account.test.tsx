@@ -21,7 +21,7 @@ afterEach(async () => {
 })
 
 describe('the staff part of the account page (board ㉝)', () => {
-  it('shows the shop the Taker helps at, the way to its counter, then the staff code to copy', async () => {
+  it('shows the shop the Learner helps at, the way to its counter, then the staff code to copy', async () => {
     const writeText = vi.fn(async () => undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     const { processCalls } = staffServer({ staffOf: PLACE })
@@ -57,7 +57,7 @@ describe('the staff part of the account page (board ㉝)', () => {
     await expectAccessible()
   })
 
-  it('says a Taker on no staff helps at no shop yet, and shows the staff code below as usual (㉝, ⑦c)', async () => {
+  it('says a Learner on no staff helps at no shop yet, and shows the staff code below as usual (㉝, ⑦c)', async () => {
     staffServer()
     window.history.replaceState(null, '', '/account/id')
     render(<App />)
@@ -73,7 +73,7 @@ describe('the staff part of the account page (board ㉝)', () => {
     await expectAccessible()
   })
 
-  it('lets the Taker stop helping the shop, after a confirmation', async () => {
+  it('lets the Learner stop helping the shop, after a confirmation', async () => {
     const { processCalls } = staffServer({ staffOf: PLACE,
       processes: { QB_STAFF_LEAVE: { status: 200, body: { output: { userId: USER, changed: true } } } } })
     window.history.replaceState(null, '', '/account/id')

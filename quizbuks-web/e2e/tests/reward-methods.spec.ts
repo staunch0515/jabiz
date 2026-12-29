@@ -73,7 +73,7 @@ async function rewardOwed(request: Parameters<typeof approvedSponsor>[0], method
 
 const cashRewardOwed = (request: Parameters<typeof approvedSponsor>[0]) => rewardOwed(request, 'SPONSOR_CASH')
 
-test('the Sponsor marks a cash reward paid and the Taker confirms it', async ({ page, request }) => {
+test('the Sponsor marks a cash reward paid and the Learner confirms it', async ({ page, request }) => {
   test.setTimeout(240_000)
   const owed = await cashRewardOwed(request)
 
@@ -129,7 +129,7 @@ test('the Sponsor marks a cash reward paid and the Taker confirms it', async ({ 
   await expect(owedRow.getByTestId('history-line')).toHaveCount(0)
 })
 
-test('a Taker collects a prize by scanning the code on the Sponsor\'s screen', async ({ page, request }) => {
+test('a Learner collects a prize by scanning the code on the Sponsor\'s screen', async ({ page, request }) => {
   test.setTimeout(240_000)
   const owed = await rewardOwed(request, 'OFFLINE_REDEEM')
 
@@ -182,7 +182,7 @@ test('a Taker collects a prize by scanning the code on the Sponsor\'s screen', a
     .toHaveAttribute('data-how', 'SCANNED')
 })
 
-test('a Taker collects a prize by scanning the Sponsor\'s screen with the app\'s own scanner (Q52)',
+test('a Learner collects a prize by scanning the Sponsor\'s screen with the app\'s own scanner (Q52)',
   async ({ page, request }) => {
     test.setTimeout(240_000)
     const owed = await rewardOwed(request, 'OFFLINE_REDEEM')
@@ -250,7 +250,7 @@ test('a Taker collects a prize by scanning the Sponsor\'s screen with the app\'s
     await expect(page.getByTestId('redeem-done')).toHaveAttribute('data-status', 'REDEEMED')
   })
 
-test('a Taker finds the prize under "To collect" and shows the pass from the scanner in one step (F-F4)',
+test('a Learner finds the prize under "To collect" and shows the pass from the scanner in one step (F-F4)',
   async ({ page, request }) => {
     test.setTimeout(240_000)
     const owed = await rewardOwed(request, 'OFFLINE_REDEEM')
@@ -285,7 +285,7 @@ test('a Taker finds the prize under "To collect" and shows the pass from the sca
     await expectAccessible(page, 'app pass page')
   })
 
-test('a Sponsor names a Taker to the staff by their ID, who hands out a prize at the counter (Q39)',
+test('a Sponsor names a Learner to the staff by their ID, who hands out a prize at the counter (Q39)',
   async ({ page, request }) => {
     test.setTimeout(240_000)
     const owed = await rewardOwed(request, 'OFFLINE_REDEEM')
