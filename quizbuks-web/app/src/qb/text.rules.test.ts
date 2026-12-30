@@ -75,7 +75,7 @@ export const ALLOWED: Allowed[] = [
   },
   ...[
     "const shown = original && body.en?.trim() ? { text: body.en, lang: 'en' } : translated",
-    '{!inEnglish && body.en?.trim() && (',
+    '{governed && !inEnglish && body.en?.trim() && (',
   ].map((text) => ({ spa: 'both' as const, file: 'qb/LegalPage.tsx', text, reason: LEGAL })),
 ]
 

@@ -22,6 +22,14 @@ export { pickText } from './text'
 export const LEGAL_ORIGINAL = 'en'
 
 /**
+ * Whether a kind says which language governs: not the notice under Japan's Act on Specified Commercial Transactions,
+ * a notice that law requires in Japanese, not a contract (the requester, 2026-12-30): no note, no switch to English.
+ */
+export function legalGoverned(kind: LegalKind): boolean {
+  return kind !== 'COMMERCE_NOTICE'
+}
+
+/**
  * `AI_NOTICE` (Q8a): what the AI provider is sent; sponsors accept it on their first AI request. `CONTEST_RULES`
  * (Q49a): the official rules of the campaigns with rewards, read by anyone and accepted by nobody.
  */

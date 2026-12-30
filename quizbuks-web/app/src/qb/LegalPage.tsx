@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, FileText } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatDay, LEGAL_ORIGINAL, minuteNow, pickText, readLegal, readLegalHistory, readLegalVersion, type I18nText,
+import { formatDay, LEGAL_ORIGINAL, legalGoverned, minuteNow, pickText, readLegal, readLegalHistory, readLegalVersion, type I18nText,
   type LegalHistoryRow, type LegalKind } from './legal'
 import { QB } from './messages'
 import { Link, useLocation } from './router'
@@ -72,8 +72,10 @@ function LegalNotice({ text, onRetry, testId }: { text: string; onRetry?: () => 
  * language says so in a grey note with "看英文原文"; a language the text lacks (Chinese) shows the English one and says
  * that too (㊺). Markdown only through `MarkdownView` (no raw HTML).
  */
-export function LegalText({ body, title, testId, boxRadius = 'rounded-xl' }: {
+export function LegalText({ body, title, testId, boxRadius = 'rounded-xl', governed = true }: {
   body: I18nText
+  /** Whether this kind says which language governs (`legalGoverned`): without, only a missing language is told. */
+  governed?: boolean
   /** The grey note's corner (the Taker app writes its board's out: its theme's steps are square). */
   boxRadius?: string
   /** The version's own title (㊺ "Terms of Use"), between the note and the text. */
@@ -87,14 +89,15 @@ export function LegalText({ body, title, testId, boxRadius = 'rounded-xl' }: {
   // Shown in English already (the reader's language lacks the text): the governing text, no original to switch to.
   const inEnglish = translated.lang === 'en'
   const shown = original && body.en?.trim() ? { text: body.en, lang: 'en' } : translated
-  const note = [inEnglish && !original ? t('legal.shownInEnglish') : null, t('legal.governing')].filter(Boolean).join('')
+  const note = [inEnglish && !original ? t('legal.shownInEnglish') : null, governed ? t('legal.governing') : null]
+    .filter(Boolean).join('')
   return (
     <div className="flex flex-col gap-4" data-testid={testId}>
-      {!english && (
+      {!english && note && (
         <div role="note" className={`bg-muted flex flex-col items-start gap-2 ${boxRadius} px-3.5 py-3 text-sm leading-relaxed`}
           data-testid="legal-governing">
           <span data-testid={inEnglish && !original ? 'legal-in-english' : undefined}>{note}</span>
-          {!inEnglish && body.en?.trim() && (
+          {governed && !inEnglish && body.en?.trim() && (
             <Button variant="outline" data-testid="legal-original" onClick={() => setOriginal(!original)}
               // White on the grey note in the light look (㊺b ㊺d), no fill in the dark one.
               className={`${QB_OUTLINE_ON_NOTE} h-8 rounded-full px-3.5 text-[13px] font-bold`}>
@@ -117,8 +120,9 @@ export function withoutLeadingHeading(text: string): string {
 }
 
 /** The text of one version: its own title (h2) and body, and a note when it was withdrawn before taking effect. */
-function VersionText({ version, boxRadius = 'rounded-xl' }: {
+function VersionText({ version, kind, boxRadius = 'rounded-xl' }: {
   version: { versionNo: number; title: I18nText | null; body: I18nText | null; withdrawn?: boolean }
+  kind: LegalKind
   boxRadius?: string
 }) {
   const { t, i18n: { language } } = useTranslation(QB)
@@ -130,7 +134,8 @@ function VersionText({ version, boxRadius = 'rounded-xl' }: {
           {t('legal.withdrawnNote')}
         </p>
       )}
-      <LegalText body={version.body ?? {}} title={title} testId="legal-body" boxRadius={boxRadius} />
+      <LegalText body={version.body ?? {}} title={title} testId="legal-body" boxRadius={boxRadius}
+        governed={legalGoverned(kind)} />
     </article>
   )
 }
@@ -241,7 +246,8 @@ export function LegalPage({ kind, lead = DefaultLead, boxRadius = 'rounded-xl' }
       onRetry={() => void Promise.all([current.refetch(), asked !== null && version.refetch()])} />
   } else if (!shown || shown.versionNo === null || !shown.body) {
     content = <LegalNotice text={t('legal.none')} testId="legal-none" />
-  } else content = <VersionText version={{ ...shown, versionNo: shown.versionNo }} boxRadius={boxRadius} />
+  } else content = <VersionText version={{ ...shown, versionNo: shown.versionNo }} kind={kind}
+    boxRadius={boxRadius} />
 
   const upcoming = current.data?.upcomingVersionNo
   const upcomingAt = current.data?.upcomingEffectiveAt
@@ -347,7 +353,7 @@ function SheetDocument({ kind, versionNo }: { kind: LegalKind; versionNo?: numbe
         {versionLine(t, language, { versionNo: shown.versionNo, effectiveAt: shown.effectiveAt!,
           withdrawn: 'withdrawn' in shown && shown.withdrawn }, currentNo)}
       </SheetDescription>
-      <VersionText version={{ ...shown, versionNo: shown.versionNo }} />
+      <VersionText version={{ ...shown, versionNo: shown.versionNo }} kind={kind} />
     </div>
   )
 }

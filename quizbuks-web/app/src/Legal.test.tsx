@@ -361,6 +361,17 @@ describe('a visitor', () => {
     expect(screen.getByTestId('legal-original')).toHaveTextContent('翻訳を読む')
   })
 
+  it('the notice under the Act on Specified Commercial Transactions says nothing of which language governs', async () => {
+    server()
+    await changeLanguage('ja')
+    window.history.replaceState(null, '', '/legal/commerce')
+    render(<App />)
+    expect(await screen.findByTestId('legal-body')).toHaveTextContent('公正に。')
+    expect(screen.getByTestId('legal-page')).toHaveAttribute('data-kind', 'COMMERCE_NOTICE')
+    expect(screen.queryByTestId('legal-governing')).toBeNull()
+    expect(screen.queryByTestId('legal-original')).toBeNull()
+  })
+
   it('reads about the app as board ㊳ draws it: the title, the brand, the version, the rows, DB-IP as text', async () => {
     server()
     await changeLanguage('zh')
