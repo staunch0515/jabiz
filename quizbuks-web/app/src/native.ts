@@ -1,8 +1,8 @@
 /*
  * What the iOS store app's shell does for the page (docs/quizbuks/plans/Q49c-2-ios-platform.md; platform decision D68,
  * D69), handed to the platform through `configureClient` in main.tsx: identity providers' pages open in the system's
- * browser (the shell's plugin `QuizBuksAuth`, quizbuks-mobile/ios/xcode/App/App/NativeAuth.swift), and push
- * notifications go through Apple's push service with the device token from the plugin `QuizBuksPush` (NativePush.swift).
+ * browser (the shell's plugin `StoreAppAuth`, quizbuks-mobile/ios/xcode/App/App/NativeAuth.swift), and push
+ * notifications go through Apple's push service with the device token from the plugin `StoreAppPush` (NativePush.swift).
  * The plugins are reached through the bridge Capacitor puts into the shell's pages (`window.Capacitor`), so the app
  * carries no Capacitor package: in a browser and in the Android app (Chrome, which signs in and pushes as a browser
  * does) there is no bridge and both stay null, as they do in an iOS app too old to have the plugins.
@@ -11,9 +11,9 @@ import type { NativePush, OpenAuthorization } from '@jabiz/client'
 import type { NativeShell } from './shell'
 
 /** The shell's sign-in plugin (`jsName`). */
-export const AUTH_PLUGIN = 'QuizBuksAuth'
+export const AUTH_PLUGIN = 'StoreAppAuth'
 /** The shell's push plugin (`jsName`). */
-export const PUSH_PLUGIN = 'QuizBuksPush'
+export const PUSH_PLUGIN = 'StoreAppPush'
 
 type Bridge = {
   nativePromise: (plugin: string, method: string, options?: Record<string, unknown>) => Promise<unknown>

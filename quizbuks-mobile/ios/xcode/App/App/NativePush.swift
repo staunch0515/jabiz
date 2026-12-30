@@ -8,7 +8,7 @@ import UserNotifications
 /// token is kept in memory only: iOS gives it again at every registration.
 public class NativePushPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativePushPlugin"
-    public let jsName = "QuizBuksPush"
+    public let jsName = "StoreAppPush"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "register", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "token", returnType: CAPPluginReturnPromise),

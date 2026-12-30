@@ -30,13 +30,13 @@ A 保留 Caddy、只加 `webcredentials`；B 最低 iOS 17.4（`Q49c-ios.md` D-Q
 
 ### 2.1 iOS 外壳（`quizbuks-mobile/ios/xcode/App/App/`）
 
-1. **`NativeAuthPlugin.swift`**（Capacitor 插件，`jsName` `QuizBuksAuth`，方法 `open({url})`）：
+1. **`NativeAuthPlugin.swift`**（Capacitor 插件，`jsName` `StoreAppAuth`，方法 `open({url})`）：
    - 只接受 `https` 的地址；以 `ASWebAuthenticationSession(url:callback: .https(host: "quizbuks.com", path: "/taker/login/oidc"))` 打开，`prefersEphemeralWebBrowserSession = false`（用 Safari 中已有的 Google / Apple 登录）；
    - 完成时把回调地址（带 `state`、`code` 或 `error`）交给 `QuizBuksViewController.open(_:)`，在**同一个**网页视图中加载（binder 在那里，D68），并 resolve；
    - 用户取消（`canceledLogin`）时 resolve `{cancelled: true}`，不报错：页面停在登录页，按钮可再按；其他错误 reject（平台清掉本轮并显示错误）；
    - 同时只开一个会话；`presentationContextProvider` 为当前窗口。
    - Apple 的答复先 POST 到 `/api/auth/oidc/apple/form-post`，服务器 303 到同一个回调路径，因此 Apple 与其他三家用同一个回调匹配。
-2. **`NativePushPlugin.swift`**（`jsName` `QuizBuksPush`，方法 `register()`、`token()`、`unregister()`）：
+2. **`NativePushPlugin.swift`**（`jsName` `StoreAppPush`，方法 `register()`、`token()`、`unregister()`）：
    - `register`：`UNUserNotificationCenter.requestAuthorization([.alert, .sound, .badge])`，拒绝即 `null`；同意后 `registerForRemoteNotifications()`，等 `AppDelegate` 的 `didRegisterForRemoteNotificationsWithDeviceToken` 给出令牌，转为小写十六进制返回（失败回调即 reject）；
    - `token`：已授权且本次启动已拿到（或再注册一次可拿到）时返回令牌，否则 `null`；令牌只在内存中，不写 `UserDefaults`（不需要隐私清单的 required-reason 声明）；
    - `unregister`：`unregisterForRemoteNotifications()`。
@@ -74,8 +74,8 @@ A 保留 Caddy、只加 `webcredentials`；B 最低 iOS 17.4（`Q49c-ios.md` D-Q
 
 | 测试 | 内容 |
 |---|---|
-| `quizbuks-mobile/ios/scripts/consistency.test.mjs`（加） | Swift 的回调主机与路径 = `QuizBuksScope` 的主机 + 前缀 + `login/oidc`，且与 `application-apple.yml` / README 中 `QB_OIDC_REDIRECT_APP` 的形式一致；entitlements 有 `applinks`、`webcredentials`、`aps-environment`；三语 `InfoPlist.strings` 都有 `NSCameraUsageDescription` 且键相同；`PrivacyInfo.xcprivacy` 在工程的资源中、`NSPrivacyTracking` 为 false、收集的类型与 `appstore-privacy.md` §2 的行数相同；部署目标处处相同（17.4）；JS 名 `QuizBuksAuth` / `QuizBuksPush` 与 `native.ts` 相同 |
-| `quizbuks-web/app/src/native.test.ts`（新） | 浏览器、Android、没有桥的 iOS：两者为 `null`；有桥的 iOS：`openAuthorization` 以 `{url}` 调用 `QuizBuksAuth.open`，取消时 resolve、错误时 reject；`register` / `token` 把插件的结果（令牌或 `null`）原样交出，`unregister` 调用插件 |
+| `quizbuks-mobile/ios/scripts/consistency.test.mjs`（加） | Swift 的回调主机与路径 = `QuizBuksScope` 的主机 + 前缀 + `login/oidc`，且与 `application-apple.yml` / README 中 `QB_OIDC_REDIRECT_APP` 的形式一致；entitlements 有 `applinks`、`webcredentials`、`aps-environment`；三语 `InfoPlist.strings` 都有 `NSCameraUsageDescription` 且键相同；`PrivacyInfo.xcprivacy` 在工程的资源中、`NSPrivacyTracking` 为 false、收集的类型与 `appstore-privacy.md` §2 的行数相同；部署目标处处相同（17.4）；JS 名 `StoreAppAuth` / `StoreAppPush` 与 `native.ts` 相同 |
+| `quizbuks-web/app/src/native.test.ts`（新） | 浏览器、Android、没有桥的 iOS：两者为 `null`；有桥的 iOS：`openAuthorization` 以 `{url}` 调用 `StoreAppAuth.open`，取消时 resolve、错误时 reject；`register` / `token` 把插件的结果（令牌或 `null`）原样交出，`unregister` 调用插件 |
 | `quizbuks-web/app/src/main` 的配置（`native.test.ts` 中） | `configureClient` 收到的 `nativeShell` 为 `ios` / `android` / `null` |
 | `tools/quizbuks/test/apple-app-site-association.test.sh`（改） | `webcredentials.apps` 与 `applinks` 的 appIDs 相同 |
 | CI `quizbuks-ios.yml` | `cap sync` 与不签名的 `xcodebuild`（Swift 编译通过）、`plutil -lint` |

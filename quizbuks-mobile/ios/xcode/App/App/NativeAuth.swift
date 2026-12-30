@@ -9,7 +9,7 @@ import UIKit
 /// other app can claim it) and opens in the app's own web view, where the round trip's binder is kept.
 public class NativeAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
     public let identifier = "NativeAuthPlugin"
-    public let jsName = "QuizBuksAuth"
+    public let jsName = "StoreAppAuth"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)
     ]
