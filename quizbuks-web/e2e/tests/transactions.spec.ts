@@ -89,7 +89,7 @@ test('a Sponsor reads and exports their transactions', async ({ page, request })
  * taker three of them, numbered 1..3, and scores them over a full score of 3; answering by the numbers shown pays the
  * top tier.
  */
-test('a publication drawing three of five questions gives a Taker three and pays full marks (Q81)',
+test('a publication drawing three of five questions gives a Learner three and pays full marks (Q81)',
   async ({ request }) => {
     const sponsor = await fundedSponsor(request, 1000)
     const quiz = await completeQuiz(request, sponsor.token, { questions: 5 })

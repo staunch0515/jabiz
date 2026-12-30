@@ -41,7 +41,7 @@ function allTexts(): string[] {
 }
 
 describe('the staff texts', () => {
-  it('are in every language, and never call a Taker a customer', () => {
+  it('are in every language, and never call a Learner a customer', () => {
     const english = keyPaths(staffMessages.en)
     for (const lng of LANGUAGES) {
       expect(keyPaths(staffMessages[lng]), lng).toEqual(english)
@@ -98,7 +98,7 @@ describe('the counter (board ㊱)', () => {
     expect(within(claims).getByTestId('staff-claims-none')).toHaveTextContent('没有要确认的领取')
   })
 
-  it('lists the claims to confirm with the Taker, the time and the minutes left, and answers them', async () => {
+  it('lists the claims to confirm with the Learner, the time and the minutes left, and answers them', async () => {
     const { processCalls } = staffServer({ staffOf: PLACE, counter: [counterPrize({})],
       processes: { QB_STAFF_REDEMPTION_CONFIRM: { status: 200, body: { output: { redemptionId: 'r1',
         status: 'REDEEMED', revision: 2 } } } } })
@@ -152,7 +152,7 @@ describe('the counter (board ㊱)', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('你不是发起方的店员'))
   })
 
-  it('tells a Taker on no staff so with one way on, and asks for no code', async () => {
+  it('tells a Learner on no staff so with one way on, and asks for no code', async () => {
     const { processCalls } = staffServer()
     window.history.replaceState(null, '', '/staff')
     render(<App />)

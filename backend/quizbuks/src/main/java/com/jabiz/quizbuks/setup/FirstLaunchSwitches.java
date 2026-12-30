@@ -78,7 +78,7 @@ public final class FirstLaunchSwitches {
         keep(QbParams.FEE_CREDIT_GRANT_CERTIFIED, "grant"),
         keep(QbParams.FEE_CREDIT_VALID_DAYS, "grant"),
         awaiting(active(QbParams.HELP_ENABLED, "help", true,
-            "the AI help is open to Takers and Sponsors at the launch (declared off until the AI notice is published)"),
+            "the AI help is open to Learners and Sponsors at the launch (declared off until the AI notice is published)"),
             // 2026-12-16: the first launch publishes the AI notice; what is left are the user guides the help answers
             // from (operations.md section 4).
             "the two AI user guides (manual-sponsor, manual-app) are updated for the launch and published"),

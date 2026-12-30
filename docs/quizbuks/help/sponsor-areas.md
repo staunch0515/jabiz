@@ -64,24 +64,24 @@ Q109 的使用手册（F-C10）建立时，把下面的"帮助页"一节原样�
 
 ### English · Where things are
 
-**The menu**: the top row holds six areas: Home, Quizzes (All quizzes), Publications (All publications), Skills & achievements (Skill maps, Achievements), Takers (Prize claims, Conversations, Notices & announcements, Invitation lists, Custom items) and Money (Accounts, Transactions, Invoices). The pages of an area are the tabs under its title. Every tab has an address of its own, so you can bookmark it.
+**The menu**: the top row holds six areas: Home, Quizzes (All quizzes), Publications (All publications), Skills & achievements (Skill maps, Achievements), Learners (Prize claims, Conversations, Notices & announcements, Invitation lists, Custom items) and Money (Accounts, Transactions, Invoices). The pages of an area are the tabs under its title. Every tab has an address of its own, so you can bookmark it.
 
 **Your Sponsor name at the top right**: it opens your own pages: Public page, Products, Asset library, Staff, Sponsor profile, Mail server and Sponsored benefits (only when you have them); then Account & security, Language & appearance and Sign out. The "?" beside it is the help.
 
-**"Needs you" on Home**: "Home" lists what waits for you, most urgent first: Takers waiting in store for you to confirm a prize, messages from Takers, digital prizes to send, platform messages that ask for something, a Kudos wallet running low, invoices and so on. A row leads straight to the page that handles it; rows with nothing are left out, and the block says when all is done. Below are the running publications and "Money" (what is left in the Kudos wallet, the platform fee account and the AI credit).
+**"Needs you" on Home**: "Home" lists what waits for you, most urgent first: Learners waiting in store for you to confirm a prize, messages from Learners, digital prizes to send, platform messages that ask for something, a Kudos wallet running low, invoices and so on. A row leads straight to the page that handles it; rows with nothing are left out, and the block says when all is done. Below are the running publications and "Money" (what is left in the Kudos wallet, the platform fee account and the AI credit).
 
 **A submitted publication**: a publication is one page of read-only sections: once it runs, the live figures come first, then Overview, Quiz, Rewards, Who can see and answer, Share & QR code, and Fees; the addresses of the old tabs open the matching section, and the statistics are still on the "Statistics" page. A draft is one page too, filled in section by section.
 
-**On a phone**: the bottom menu has Home, Publications, Takers and Money; the menu button at the top left opens every area and the items under your name.
+**On a phone**: the bottom menu has Home, Publications, Learners and Money; the menu button at the top left opens every area and the items under your name.
 
 **New**: "+ New" at the top works from any page: a new quiz, publication, notice, skill map or achievement.
 
 **Where the pages you knew went**:
 - Resource library, and Quizzes → Media & texts → your Sponsor name → Asset library (Products → your Sponsor name → Products)
 - Knowledge maps (Publications → Knowledge maps), and Skills & achievements → Skills → Skill maps
-- Prizes (in store, cash, digital) → Takers → Prize claims
-- Customers & messages (Conversations, Notices & announcements) → Takers (the platform's announcements are under "Platform announcements" in Notices & announcements)
-- The invitation list on a publication's page → Takers → Invitation lists (the publication's page keeps a link)
+- Prizes (in store, cash, digital) → Learners → Prize claims
+- Customers & messages (Conversations, Notices & announcements) → Learners (the platform's announcements are under "Platform announcements" in Notices & announcements)
+- The invitation list on a publication's page → Learners → Invitation lists (the publication's page keeps a link)
 - Kudos wallet, Platform fee account, AI credit → Money → Accounts
 - Sponsor hub → your Sponsor name at the top right (Overview, company verification and your operator on "Sponsor profile", Basics and Statistics on "Public page")
 - The avatar menu → your Sponsor name at the top right; Help → "?"

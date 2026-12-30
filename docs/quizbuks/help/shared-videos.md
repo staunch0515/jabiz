@@ -40,7 +40,7 @@ What you share does not change: to change it, withdraw it and share it again. Yo
 
 In the first step of the publication wizard, the "Shared video" section has "Choose from the catalog". Search by title or Sponsor, filter by topic and by vertical or horizontal, choose one and save the draft (you can also look through them first in your asset library's "Videos others share"). Your own shared videos are not in the catalog: use your own videos in your quiz's materials directly. The video becomes the video of the publication's card (when your quiz's editor already has a video chosen for the home card, the card keeps that one). The video was reviewed once: your publication is reviewed as usual, but not the video itself.
 Once submitted, the video is fixed in the publication: the provider withdrawing it does not affect it. If the video you chose is withdrawn or taken down before you submit, the wizard says so: choose another one, or none.
-A video mainland China cannot play (such as YouTube) also keeps Takers in mainland China from seeing the publication (see "mainland China cannot see this").
+A video mainland China cannot play (such as YouTube) also keeps Learners in mainland China from seeing the publication (see "mainland China cannot see this").
 
 ### 中文 · 共享视频被下架了，我的发布会怎样？
 

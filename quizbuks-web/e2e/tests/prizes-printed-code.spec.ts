@@ -14,7 +14,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('three Takers scan the printed code: their claims wait, one is declined and one handed over', async ({ page, request }) => {
+test('three Learners scan the printed code: their claims wait, one is declined and one handed over', async ({ page, request }) => {
   test.setTimeout(300_000)
   const sponsor = await approvedSponsor(request, 'Printed')
   await allowRewardMethods(request, sponsor.token, ['PLATFORM', 'OFFLINE_REDEEM'])

@@ -10,7 +10,7 @@ import { SPONSOR } from '../messages'
 const en = {
   skillTexts: {
     switchTip: 'The originals are in the language of {{company}} ({{base}}) and do not follow the interface: with the interface in {{others}}, what you write under “{{baseName}} · main” is still {{base}}. {{otherLanguages}} are written only in their own language.',
-    lineTip: 'Where a text is not done (not translated yet, or its original changed and it was not looked at again), Takers choosing {{name}} see the {{base}} original. Each text is used once translated, without waiting for the rest; achievements and certificates too.',
+    lineTip: 'Where a text is not done (not translated yet, or its original changed and it was not looked at again), Learners choosing {{name}} see the {{base}} original. Each text is used once translated, without waiting for the rest; achievements and certificates too.',
     mapLimits: 'Each text is at most as long as the original may be (name {{name}}, description {{description}} characters). Changes are saved to draft v{{n}} and take effect with it once reviewed; a text counts as translated only once it is filled in and the original has not changed since.',
     achievementLimits: 'Each text is at most as long as the original may be (name {{name}}, description {{description}} characters). Saved when you leave the box; a text counts as translated only once it is filled in and the original has not changed since.',
     achievements: 'Achievements',
@@ -26,10 +26,10 @@ const en = {
     },
     rest: '{{count}} more',
     doneMany: '{{names}} and {{count}} achievements in all',
-    previewMap: 'A Taker choosing {{name}} opens “{{node}}”',
-    previewAchievement: 'A Taker choosing {{name}} gets “{{achievement}}”',
-    previewMapNote: 'Dashed: not done, Takers see the {{base}} original (the dashes are only here, Takers do not see them).',
-    previewAchievementNote: 'Dashed: not done, Takers see the {{base}} original; so does the description printed on the certificate.',
+    previewMap: 'A Learner choosing {{name}} opens “{{node}}”',
+    previewAchievement: 'A Learner choosing {{name}} gets “{{achievement}}”',
+    previewMapNote: 'Dashed: not done, Learners see the {{base}} original (the dashes are only here, Learners do not see them).',
+    previewAchievementNote: 'Dashed: not done, Learners see the {{base}} original; so does the description printed on the certificate.',
     running: 'The AI is translating. You can keep editing meanwhile.',
     saveConfirmed_one: 'Save the {{count}} checked',
     saveConfirmed_other: 'Save the {{count}} checked',

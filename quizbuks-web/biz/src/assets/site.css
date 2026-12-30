@@ -152,7 +152,10 @@ a.card:hover, .card.link:hover, details.card:hover { border-color: var(--b-pri);
 /* ---------------------------------------------------------------- the header (B7) */
 /* Its own class: a bare `.top` also took the pictures' `top` modifier, which made them sticky above the header. */
 .site-top { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(20, 32, 28, .06); }
-.bar { max-width: calc(var(--b-max) + 80px); margin: 0 auto; padding: 0 40px; height: 76px; display: flex; align-items: center; gap: 28px; }
+/* 32 wider than the page's content from 1,350 (2026-12-29): the English sections ("Learners") need the room to stay
+   on the center line with 24 on both sides in every system font (B7); the name sits 16 out from the content, as the
+   header already does from 1,280 to 1,349. */
+.bar { max-width: calc(var(--b-max) + 112px); margin: 0 auto; padding: 0 40px; height: 76px; display: flex; align-items: center; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--b-ink); font-size: 20px; font-weight: 800; white-space: nowrap; margin-right: 28px; }
 .mk { display: inline-block; flex: none; }
 .mk-svg { width: 100%; height: 100%; }

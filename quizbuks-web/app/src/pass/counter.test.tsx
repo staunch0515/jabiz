@@ -21,7 +21,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe('a Taker\'s prize pass at the counter (Q89c; board ㊱b)', () => {
+describe('a Learner\'s prize pass at the counter (Q89c; board ㊱b)', () => {
   it('is read at the staff desk by its digits and the prize handed over', async () => {
     const { processCalls } = staffServer({ staffOf: PLACE, pass: PRIZE,
       processes: { QB_STAFF_REDEMPTION_PASS_REDEEM: REDEEMED } })
@@ -42,10 +42,10 @@ describe('a Taker\'s prize pass at the counter (Q89c; board ㊱b)', () => {
     await expectAccessible()
     await userEvent.click(screen.getByTestId('pass-hand-over'))
     await waitFor(() => expect(processCalls('QB_STAFF_REDEMPTION_PASS_REDEEM')).toEqual([{ passId: 'pass-1' }]))
-    expect(await screen.findByTestId('pass-next')).toHaveTextContent('Next Taker')
+    expect(await screen.findByTestId('pass-next')).toHaveTextContent('Next Learner')
   })
 
-  it('opens from a scan at a staff member\'s phone as the desk, and is only a Taker\'s pass to anybody else',
+  it('opens from a scan at a staff member\'s phone as the desk, and is only a Learner\'s pass to anybody else',
     async () => {
       const { processCalls } = staffServer({ staffOf: PLACE, pass: PRIZE })
       window.history.replaceState(null, '', '/pass/pass-key-1')
@@ -66,7 +66,7 @@ describe('a Taker\'s prize pass at the counter (Q89c; board ㊱b)', () => {
       const other = staffServer()
       window.history.replaceState(null, '', '/pass/pass-key-1')
       render(<App />)
-      expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('This is a Taker\'s prize pass')
+      expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('This is a Learner\'s prize pass')
       expect(other.processCalls('QB_STAFF_REDEMPTION_PASS_CHECK')).toEqual([])
     })
 })

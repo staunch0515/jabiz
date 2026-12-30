@@ -67,7 +67,7 @@ describe('the suspicious inflation of exposures (F-S13)', () => {
     expect(exposureMessages.ja.description).toContain('運営パートナー')
   })
 
-  it('lists the Takers the daily cap refused, most refusals first', async () => {
+  it('lists the Learners the daily cap refused, most refusals first', async () => {
     const { container } = renderPage()
     const rows = await screen.findAllByTestId('exposure-row')
     expect(rows.map((r) => r.dataset.id)).toEqual(['u-1', 'u-2'])
@@ -88,12 +88,12 @@ describe('the suspicious inflation of exposures (F-S13)', () => {
     first.unmount()
     server.rows = []
     const { container } = renderPage()
-    expect(await screen.findByTestId('exposure-none')).toHaveTextContent('No Taker has reached the daily cap.')
+    expect(await screen.findByTestId('exposure-none')).toHaveTextContent('No Learner has reached the daily cap.')
     await expectAccessible(container)
   })
 })
 
-describe('the Takers who watched many exposure videos in a day (Q127 F)', () => {
+describe('the Learners who watched many exposure videos in a day (Q127 F)', () => {
   it('lists them, the most first, and asks again for the days of at least so many', async () => {
     server.videoRows = [{ rowKey: 'u-9:2026-12-20', userId: 'u-9', day: '2026-12-20', views: 41, publishers: 6 }]
     renderPage()

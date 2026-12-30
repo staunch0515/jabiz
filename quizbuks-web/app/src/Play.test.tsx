@@ -281,7 +281,7 @@ afterEach(() => {
 })
 
 describe('the feed', () => {
-  it('lists the quizzes the Taker can answer, for their country, in Kudos', async () => {
+  it('lists the quizzes the Learner can answer, for their country, in Kudos', async () => {
     const { calls } = server()
     render(<App />)
     const card = await screen.findByTestId('feed-card')
@@ -859,7 +859,7 @@ describe('collecting a prize by the Sponsor\'s code (Q22b)', () => {
     const done = await screen.findByTestId('redeem-done')
     expect(done).toHaveAttribute('data-status', 'CLAIMED')
     expect(done).toHaveTextContent('Waiting for the staff to hand it over')
-    expect(done).toHaveTextContent('It is done once the staff tap “Handed to the Taker” at the counter.')
+    expect(done).toHaveTextContent('It is done once the staff tap “Handed to the Learner” at the counter.')
     cleanup()
     server({ redeemCheck: () => json(422, { title: 'Unprocessable', status: 422, violations: [{ ruleCode: 'QB_REDEEM_TOKEN_INVALID' }] }) })
     window.history.replaceState(null, '', '/redeem/old-key')
@@ -1472,7 +1472,7 @@ describe('the pages of the bottom bar (Q67)', () => {
 })
 
 describe('a card\'s progress and its Sponsor (Q64, Q66)', () => {
-  it("says the Taker's progress in the line of facts, and links the Sponsor's published page from the name and picture",
+  it("says the Learner's progress in the line of facts, and links the Sponsor's published page from the name and picture",
     async () => {
     const future = new Date(Date.now() + 600_000).toISOString()
     const past = new Date(Date.now() - 600_000).toISOString()
@@ -1765,7 +1765,7 @@ describe('a publication\'s page', () => {
     }
   })
 
-  it('says how many of the questions each Taker is given when the publication draws some (Q81)', async () => {
+  it('says how many of the questions each Learner is given when the publication draws some (Q81)', async () => {
     server({ publicationPage: () => json(200, { items: [publication({ pickCount: 1, materials: '[]' })],
       offset: 0, limit: 1 }) })
     window.history.replaceState(null, '', `/p/${PUB}`)
@@ -2177,7 +2177,7 @@ describe('customer matching (Q47)', () => {
     expect(posted('QB_ATTEMPT_START')).toEqual([])
   })
 
-  it('shows what the Taker told and saves the whole of it, a criterion left empty cleared', async () => {
+  it('shows what the Learner told and saves the whole of it, a criterion left empty cleared', async () => {
     const { posted } = server({ attributes: [
       { criterionKey: 'interest', valueCode: 'PETS' }, { criterionKey: 'gender', valueCode: 'FEMALE' },
       { criterionKey: 'occupation', valueCode: 'STUDENT' }] })

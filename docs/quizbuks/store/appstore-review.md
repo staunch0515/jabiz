@@ -42,7 +42,7 @@ Sign in with the account above, answer a quiz from Home, see the result and the 
 
 Native features: Universal Links open the app from our emails; sign-in with Google, Facebook, LINE and Apple runs in
 the system browser (ASWebAuthenticationSession); push notifications announce new quizzes and prizes. Only the
-Takers' pages open inside the app; every other page opens in Safari.
+Learners' pages open inside the app; every other page opens in Safari.
 
 Shops publish quizzes on a separate website. Nothing can be bought in the app. Every quiz is reviewed before it is
 published; users can report a quiz from its page. Apple is not a Sponsor of the prizes; the official rules are

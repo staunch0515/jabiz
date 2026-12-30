@@ -16,10 +16,10 @@ const en = {
     stale: 'Original changed',
     untranslated: 'Don\'t translate the name: use this in every language (often so for a brand)',
     also: '{{languages}} show "{{name}}" too.',
-    untranslatedHint: 'Whatever language Takers read in, it is "{{name}}". Untick it and the AI fills in the other two.',
+    untranslatedHint: 'Whatever language Learners read in, it is "{{name}}". Untick it and the AI fills in the other two.',
     untranslatedReview: 'Shown on every quiz. A change of name is reviewed by your operator, and the company is verified again.',
     hint: 'Write it in any language; the AI fills in the other two. Once you change one or tick "Confirmed", "AI" goes. If you later change the one you wrote, the AI fills in again those still marked "AI"; those you changed or confirmed are marked "Original changed" and left as they are.',
-    review: 'Shown on every quiz. Those marked "AI" are submitted for review with the other names, and Takers see them once approved. A change of the one you wrote means verifying the company again.',
+    review: 'Shown on every quiz. Those marked "AI" are submitted for review with the other names, and Learners see them once approved. A change of the one you wrote means verifying the company again.',
   },
   apply: {
     form: {

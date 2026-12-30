@@ -151,7 +151,7 @@ describe('the areas (F-F3, Q119a)', () => {
 })
 
 describe('the bottom menu (F-F3, Q119a)', () => {
-  it('starts from the parameter\'s declared value, the home, publications, Takers and money', () => {
+  it('starts from the parameter\'s declared value, the home, publications, Learners and money', () => {
     expect(bottomBarAreas(defaults.bottomBar)).toEqual(['home', 'publications', 'scholars', 'money'])
   })
 

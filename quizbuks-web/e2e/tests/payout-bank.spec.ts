@@ -14,7 +14,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('a Taker adds a bank account, sees when it can be paid to, and opens the payout page', async ({ page, request }) => {
+test('a Learner adds a bank account, sees when it can be paid to, and opens the payout page', async ({ page, request }) => {
   test.setTimeout(180_000)
   const restore = await rememberParams(request, [
     { key: 'qb.withdrawal.bank.enabled', absent: 'false' },

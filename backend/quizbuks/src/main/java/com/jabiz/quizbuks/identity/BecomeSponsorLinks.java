@@ -108,7 +108,7 @@ public final class BecomeSponsorLinks {
     public static ProcessDefinition<MailInput, SendOutput, ProcessContext> mail(String appPath) {
         String to = returnPath(appPath);
         return ProcessDefinition.define(MAIL, 1, MailInput.class, SendOutput.class, ProcessContext.class, pb -> {
-            pb.description("Sends the sign-in link to the Sponsor pages a Taker who passed the gate quiz asked for.")
+            pb.description("Sends the sign-in link to the Sponsor pages a Learner who passed the gate quiz asked for.")
                 .permissions(QbPermissions.MESSAGING_SYSTEM)
                 .internal()
                 .contextFactory((start, input) -> {

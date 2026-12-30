@@ -1,17 +1,17 @@
-These Terms of use (these "Terms") apply between 【運営者名】 ("we" or "us") and persons who use QuizBuks (the "Service") provided by us in the capacity of answering quizzes ("Takers"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
+These Terms of use (these "Terms") apply between 【運営者名】 ("we" or "us") and persons who use QuizBuks (the "Service") provided by us in the capacity of answering quizzes ("Learners"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
 
 ## Article 1. Application
 
-1. These Terms apply to all relationships concerning the use of the Service by Takers.
+1. These Terms apply to all relationships concerning the use of the Service by Learners.
 2. The Privacy Policy, the rules for reward campaigns, the explanation on the use of AI, and the various notices on the Service (collectively, the "Individual Provisions") form part of these Terms. If these Terms and the Individual Provisions differ, the Individual Provisions prevail.
 3. The Sponsor terms apply to businesses that publish quizzes ("Sponsors").
 
 ## Article 2. Content of the Service
 
-1. The Service provides a place where Takers answer quizzes published by Sponsors, and Takers who meet the prescribed conditions can obtain the rewards and prizes specified by the Sponsor, the lighting of skills, certificates and the like.
+1. The Service provides a place where Learners answer quizzes published by Sponsors, and Learners who meet the prescribed conditions can obtain the rewards and prizes specified by the Sponsor, the lighting of skills, certificates and the like.
 2. Rewards and prizes are provided by the Sponsor of each quiz. We are not the provider of rewards or prizes, and the Sponsor is responsible for their content, quality, stock and redemption. How rewards and prizes are determined and received follows the rules for reward campaigns and what is shown on the page of each quiz.
 3. "Kudos" on the Service are points that indicate the value of rewards received. At present, Kudos cannot be exchanged for cash, goods or other property, transferred to other users, or withdrawn to a bank account. If we provide these functions in the future, we will set their conditions on the Service and announce them in advance.
-4. There is no charge for Takers to use the Service. Costs required for internet connection, such as data charges, are borne by the Taker.
+4. There is no charge for Learners to use the Service. Costs required for internet connection, such as data charges, are borne by the Learner.
 
 ## Article 3. Registration
 
@@ -22,19 +22,19 @@ These Terms of use (these "Terms") apply between 【運営者名】 ("we" or "us
 
 ## Article 4. Account Management
 
-1. Takers must manage their passwords, passkeys, sign-in email addresses and external accounts on their own responsibility and must not allow third parties to use them.
-2. Operations performed with an account are deemed to have been performed by that Taker, except where caused by our intent or negligence.
+1. Learners must manage their passwords, passkeys, sign-in email addresses and external accounts on their own responsibility and must not allow third parties to use them.
+2. Operations performed with an account are deemed to have been performed by that Learner, except where caused by our intent or negligence.
 3. If you notice unauthorized use, promptly change your password and contact us.
 
 ## Article 5. Rules for Answers and Quizzes
 
-1. Takers must answer in accordance with the time limit, number of attempts, prerequisite skills and other conditions shown on the quiz page.
-2. Some quizzes are displayed according to the Taker's country or region, display language, the content of "About me" and the skills lit, and some cannot be answered depending on the region from which they are accessed.
+1. Learners must answer in accordance with the time limit, number of attempts, prerequisite skills and other conditions shown on the quiz page.
+2. Some quizzes are displayed according to the Learner's country or region, display language, the content of "About me" and the skills lit, and some cannot be answered depending on the region from which they are accessed.
 3. Scores and pass or fail are determined by the Service based on the answers received by our servers.
 
 ## Article 6. Prohibited Acts
 
-Takers must not engage in the following acts.
+Learners must not engage in the following acts.
 
 1. Acts that violate laws or public order and morals
 2. Creating or using multiple accounts, or using another person's account
@@ -53,8 +53,8 @@ If you believe there is a problem with the content of a quiz, you can report it 
 ## Article 8. Intellectual Property Rights
 
 1. Intellectual property rights in the Service and the content on the Service belong to us, the Sponsor or the legitimate right holder.
-2. Takers must not reproduce, reprint or publish quizzes, videos, learning materials or other content beyond the scope of personal use on the Service.
-3. Rights in a photo registered by a Taker as a profile photo belong to the Taker. The Taker permits us to use it to the extent necessary to provide the Service.
+2. Learners must not reproduce, reprint or publish quizzes, videos, learning materials or other content beyond the scope of personal use on the Service.
+3. Rights in a photo registered by a Learner as a profile photo belong to the Learner. The Learner permits us to use it to the extent necessary to provide the Service.
 
 ## Article 9. External Services
 
@@ -62,24 +62,24 @@ The Service includes third-party services, such as videos and pages of other sit
 
 ## Article 10. Suspension of Use and Cancellation of Registration
 
-1. If a Taker violates these Terms, or if we reasonably determine that there is a risk of such violation, we may, without prior notice, invalidate that Taker's answers, cancel rewards and prizes, suspend use of the Service, or cancel registration.
-2. We are not liable for damages incurred by a Taker as a result of the measures in the preceding paragraph, except where caused by our intent or gross negligence.
+1. If a Learner violates these Terms, or if we reasonably determine that there is a risk of such violation, we may, without prior notice, invalidate that Learner's answers, cancel rewards and prizes, suspend use of the Service, or cancel registration.
+2. We are not liable for damages incurred by a Learner as a result of the measures in the preceding paragraph, except where caused by our intent or gross negligence.
 
 ## Article 11. Account Deletion
 
-1. Takers may request deletion of their account at any time from "Settings" → "Delete account" in the app, or without using the app at https://quizbuks.com/taker/delete-account.
+1. Learners may request deletion of their account at any time from "Settings" → "Delete account" in the app, or without using the app at https://quizbuks.com/taker/delete-account.
 2. The account is deleted after a waiting period of 14 days from the request. During the waiting period, you can sign in and cancel the request.
 3. Upon deletion, rewards and prizes not yet received, Kudos, skills and certificates are lost and cannot be restored. Personal information upon deletion is handled in accordance with the Privacy Policy.
 
 ## Article 12. Change, Interruption and Termination of the Service
 
-1. We may change the content of the Service or terminate its provision. If this has a significant impact on Takers, we will announce it on the Service in advance.
+1. We may change the content of the Service or terminate its provision. If this has a significant impact on Learners, we will announce it on the Service in advance.
 2. When there is equipment maintenance, a failure, a natural disaster or other unavoidable circumstances, we may interrupt all or part of the Service without prior notice.
 
 ## Article 13. Disclaimer of Warranties and Limitation of Liability
 
-1. We do not warrant that the Service is fit for any particular purpose of a Taker, that the content of quizzes is accurate, or that Sponsors will provide rewards and prizes. Problems with a Sponsor are to be resolved between the Taker and the Sponsor, but we will cooperate to a reasonable extent, such as by receiving reports.
-2. We are liable to compensate for damages incurred by a Taker in connection with the Service only where caused by our intent or negligence. However, where we are not grossly negligent, the amount of compensation is limited to direct damages that would ordinarily arise.
+1. We do not warrant that the Service is fit for any particular purpose of a Learner, that the content of quizzes is accurate, or that Sponsors will provide rewards and prizes. Problems with a Sponsor are to be resolved between the Learner and the Sponsor, but we will cooperate to a reasonable extent, such as by receiving reports.
+2. We are liable to compensate for damages incurred by a Learner in connection with the Service only where caused by our intent or negligence. However, where we are not grossly negligent, the amount of compensation is limited to direct damages that would ordinarily arise.
 3. The preceding paragraph does not apply where our liability cannot be limited under the Consumer Contract Act or other laws.
 
 ## Article 14. Changes to These Terms
@@ -89,14 +89,14 @@ The Service includes third-party services, such as videos and pages of other sit
 
 ## Article 15. Communications
 
-Communications from us to Takers are made by display on the Service, notices, or email to the registered email address. Communications from Takers to us should be sent to quizbuks@gmail.com.
+Communications from us to Learners are made by display on the Service, notices, or email to the registered email address. Communications from Learners to us should be sent to quizbuks@gmail.com.
 
 ## Article 16. Assignment of Rights and Obligations
 
-Takers may not assign to a third party, or provide as security, their position or rights and obligations under these Terms. If we transfer the business relating to the Service to another party, we may have the transferee of that business succeed to our position under these Terms and to Takers' information.
+Learners may not assign to a third party, or provide as security, their position or rights and obligations under these Terms. If we transfer the business relating to the Service to another party, we may have the transferee of that business succeed to our position under these Terms and to Learners' information.
 
 ## Article 17. Governing Law and Jurisdiction
 
-These Terms are governed by the laws of Japan. If a dispute arises between us and a Taker in connection with the Service, the district court having jurisdiction over the location of our head office shall be the exclusive agreed court of first instance. However, if the Taker is a consumer, the jurisdiction provided by law also applies.
+These Terms are governed by the laws of Japan. If a dispute arises between us and a Learner in connection with the Service, the district court having jurisdiction over the location of our head office shall be the exclusive agreed court of first instance. However, if the Learner is a consumer, the jurisdiction provided by law also applies.
 
 Established: January 7, 2027

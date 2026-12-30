@@ -334,7 +334,7 @@ public final class HelpProcesses {
         return ProcessDefinition.define(ESCALATE, 1, EscalateInput.class, ThreadOutput.class, ProcessContext.class,
             pb -> {
                 user(pb, "Hands an AI help conversation, or a question, to a person: a Sponsor's to its operator, a "
-                    + "direct Sponsor's and a Taker's to headquarters.");
+                    + "direct Sponsor's and a Learner's to headquarters.");
                 pb.step("Load the questions' length", LoadParams.<ProcessContext>optional(ProcessContext::opTime,
                         PARAMS, QbParams.HELP_QUESTION_MAX_LENGTH))
                     .step("Take the conversation's turn", HoldLock.<ProcessContext>exclusive(

@@ -8,7 +8,7 @@ export const exposureFeeMenu = {
 export const exposureFeeMessages = {
   en: {
     pricesTitle: 'Exposure prices',
-    pricesDescription: 'Each operator prices the exposure fee its Sponsors pay when their publication shows another Sponsor\'s shared video: yen per exposure, counted when a Taker watches long enough. An operator without a price charges nothing and does not limit the exposures. A price applies to publications submitted after it is saved.',
+    pricesDescription: 'Each operator prices the exposure fee its Sponsors pay when their publication shows another Sponsor\'s shared video: yen per exposure, counted when a Learner watches long enough. An operator without a price charges nothing and does not limit the exposures. A price applies to publications submitted after it is saved.',
     ownDescription: 'Your Sponsors pay this price for every exposure of another Sponsor\'s shared video that their publications buy and use. Only your lead can change it, within the headquarters\' range.',
     rangeNote: 'The headquarters\' range (qb.exposure.unit.min and .max), the fewest exposures a submission buys (qb.exposure.min-purchase) and the most a top-up buys (qb.exposure.top-up.max) are changed on the platform\'s parameters page: one administrator proposes, another publishes. A narrower range does not change saved prices; the daily check lists those outside it.',
     operator: 'Operator',

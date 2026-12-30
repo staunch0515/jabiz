@@ -117,7 +117,7 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     const chosen = await screen.findByTestId('feature-application')
     expect(chosen).toHaveAttribute('data-status', 'PENDING')
     expect(screen.getByTestId('feature-application-what'))
-      .toHaveTextContent('A transfer to the Taker’s bank account, paid once the Sponsor confirms.')
+      .toHaveTextContent('A transfer to the Learner’s bank account, paid once the Sponsor confirms.')
     expect(screen.getByTestId('feature-fact-approvedAt')).toHaveTextContent('Approved November 1 · yours')
     expect(screen.getByTestId('feature-fact-verified')).toHaveTextContent('Verified · acme.example')
     // Everything usable now, the default methods too, in the order of the seven items (the template's order).
@@ -174,7 +174,7 @@ describe('Applications for reward methods and features (Q125, board O2)', () => 
     // The board's order: joined, verified, the limit now, what the Sponsor would like, then the rest.
     expect([...within(screen.getByTestId('feature-application-facts')).getAllByRole('term')].map((term) =>
       term.textContent)).toEqual(['Joined', 'Company verification', 'Limit now', 'The Sponsor would like', 'Open now',
-      'Publications', 'Reports by Takers', 'Last limit change'])
+      'Publications', 'Reports by Learners', 'Last limit change'])
     expect(screen.getByTestId('feature-fact-current')).toHaveTextContent(/Up to 3,000 .+ each time · set by you on December 11/)
     expect(screen.getByTestId('feature-fact-wanted')).toHaveTextContent(/Up to 5,000 .+ each time/)
     expect(screen.getByTestId('feature-fact-last')).toHaveTextContent('Never applied')

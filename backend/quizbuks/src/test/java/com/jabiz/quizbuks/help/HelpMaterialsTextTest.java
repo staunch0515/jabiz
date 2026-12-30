@@ -24,7 +24,7 @@ class HelpMaterialsTextTest {
 
     private static final List<HelpMaterialsText.Legal> LEGAL = List.of(
         new HelpMaterialsText.Legal(QbLegal.TERMS_APP, 3, Instant.parse("2026-10-01T00:00:00Z"),
-            Map.of("en", "Terms of use", "ja", "利用規約"), Map.of("en", "Takers' terms", "ja", "学者の規約")),
+            Map.of("en", "Terms of use", "ja", "利用規約"), Map.of("en", "Learners' terms", "ja", "学者の規約")),
         new HelpMaterialsText.Legal(QbLegal.TERMS_SPONSOR, 1, Instant.parse("2026-10-01T00:00:00Z"),
             Map.of("en", "Sponsor terms"), Map.of("en", "Sponsors' terms")),
         new HelpMaterialsText.Legal(QbLegal.PRIVACY, 2, Instant.parse("2026-09-01T00:00:00Z"),
@@ -36,13 +36,13 @@ class HelpMaterialsTextTest {
 
     @Test
     void aSnapshotHoldsTheEntrysManualFaqAndLegalTextsInItsLanguage() {
-        String zh = HelpMaterialsText.build(QbHelp.APP, "zh", Map.of("zh", "学者手册", "en", "Taker manual"), FAQS,
+        String zh = HelpMaterialsText.build(QbHelp.APP, "zh", Map.of("zh", "学者手册", "en", "Learner manual"), FAQS,
             LEGAL);
-        assertThat(zh).startsWith("# Help materials for Takers (zh)");
+        assertThat(zh).startsWith("# Help materials for Learners (zh)");
         assertThat(zh).contains("学者手册", "怎样提现？", "打开我的学分。", "Who are we?", "A platform.")
-            .doesNotContain("Taker manual", "How do I withdraw?", "How do I publish?");
+            .doesNotContain("Learner manual", "How do I withdraw?", "How do I publish?");
         // The Takers' legal texts with their path, version and date; never the Sponsors'.
-        assertThat(zh).contains("(/taker/legal/terms, version 3, in effect since 2026-10-01)", "Takers' terms",
+        assertThat(zh).contains("(/taker/legal/terms, version 3, in effect since 2026-10-01)", "Learners' terms",
             "/taker/legal/privacy", "What we keep", "/taker/legal/contest-rules", "(Not published yet.)",
             "AI notice text", "(/taker/legal/ai, version 1")
             .doesNotContain("Sponsors' terms", "Commerce notice text", "/taker/legal/commerce");
@@ -56,10 +56,10 @@ class HelpMaterialsTextTest {
     void aTextMissingInTheLanguageIsGivenAsItsAuthorWroteItNotInAFixedOrder() {
         // The three languages, package 3: the FAQ written in Chinese and English reads, in Japanese, in the platform's
         // original Chinese (not English first); the legal texts keep their English (board ㊺).
-        String ja = HelpMaterialsText.build(QbHelp.APP, "ja", Map.of("zh", "学者手册", "en", "Taker manual"), FAQS,
+        String ja = HelpMaterialsText.build(QbHelp.APP, "ja", Map.of("zh", "学者手册", "en", "Learner manual"), FAQS,
             LEGAL);
         assertThat(ja).contains("学者手册", "怎样提现？", "打开我的学分。", "(not available in this language; given in Simplified Chinese)",
-            "学者の規約", "What we keep").doesNotContain("Taker manual", "How do I withdraw?");
+            "学者の規約", "What we keep").doesNotContain("Learner manual", "How do I withdraw?");
     }
 
     @Test
@@ -69,7 +69,7 @@ class HelpMaterialsTextTest {
             "/sponsor/help", "/sponsor/legal/sponsor-terms", "Sponsors' terms", "/sponsor/legal/privacy",
             "(/sponsor/legal/commerce, version 1", "Commerce notice text", "(/sponsor/legal/ai, version 1",
             "AI notice text")
-            .doesNotContain("How do I withdraw?", "Takers' terms", "contest-rules");
+            .doesNotContain("How do I withdraw?", "Learners' terms", "contest-rules");
         // The legal texts in their order: terms, privacy, the commerce notice, the AI notice.
         assertThat(ja.indexOf("/sponsor/legal/privacy")).isLessThan(ja.indexOf("/sponsor/legal/commerce"));
         assertThat(ja.indexOf("/sponsor/legal/commerce")).isLessThan(ja.indexOf("/sponsor/legal/ai"));

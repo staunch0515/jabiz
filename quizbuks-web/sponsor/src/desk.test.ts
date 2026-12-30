@@ -113,7 +113,7 @@ describe('the phones drawn on the Sponsor pages (S9, S11/S12, S14, S33)', () => 
 
   // The phone's own buttons are the Taker app's ink (boards S9, S11, S12, S14: 开始挑战 / 下一题 #0f1a17), not the green.
   it.each(['src/content/EditorPhone.tsx', 'src/publishing/StartPagePanel.tsx', 'src/preview/PreviewPage.tsx'])(
-    '%s draws the phone\'s buttons in the Taker app\'s ink', (file) => {
+    '%s draws the phone\'s buttons in the Learner app\'s ink', (file) => {
       const source = readFileSync(resolve(process.cwd(), file), 'utf8')
       expect(source).toMatch(/bg-foreground text-background/)
       expect(source).not.toMatch(/bg-primary text-primary-foreground block rounded-full/)

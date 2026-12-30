@@ -129,7 +129,7 @@ const en: typeof zh = {
     save: 'Save',
     cancel: 'Cancel',
     failed: 'Could not be read. Try again later.',
-    name: { label: 'Name', dialog: 'Change the name', hint: 'The name Takers and your operator see.', saved: 'Saved' },
+    name: { label: 'Name', dialog: 'Change the name', hint: 'The name Learners and your operator see.', saved: 'Saved' },
     email: { label: 'E-mail', verified: 'verified', unverified: 'not verified' },
     password: { label: 'Password', set: 'Set', changed: 'Changed {{date}}', unset: 'Not set yet', change: 'Change password' },
     identities: { label: 'Linked accounts', linked: '{{provider}} linked', notLinked: '{{provider}} not linked',
@@ -156,7 +156,7 @@ const en: typeof zh = {
     look: {
       language: { label: 'Language', value: '{{language}} (pages and mail)' },
       appearance: { label: 'Appearance' },
-      sound: { label: 'Sounds', on: 'When a Taker is waiting for you · on', off: 'When a Taker is waiting for you · off' },
+      sound: { label: 'Sounds', on: 'When a Learner is waiting for you · on', off: 'When a Learner is waiting for you · off' },
     },
     appearances: { system: 'As the device', light: 'Light', dark: 'Dark' },
     deletion: {

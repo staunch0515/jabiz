@@ -179,10 +179,10 @@
       {
         "name": "Tea Drinker Levels",
         "learn": "Beginner, intermediate, advanced, lit one level at a time",
-        "get": "Quizzes and rewards exclusive to advanced takers"
+        "get": "Quizzes and rewards exclusive to advanced Learners"
       },
       {
-        "name": "For returning takers",
+        "name": "For returning Learners",
         "learn": "Advanced content visible only to those who passed the previous quiz",
         "get": "Platform Kudos (more than the intro)"
       }
@@ -208,7 +208,7 @@
         "get": "Bigger rewards"
       },
       {
-        "name": "A Taker's record",
+        "name": "A Learner's record",
         "learn": "Achievements lit across many Sponsors",
         "get": "Certificates verifiable online"
       }
@@ -294,7 +294,7 @@
   },
   {
     "group": "Let people who know bring friends",
-    "about": "Takers who have lit \"Can refer\" send a link to friends; when a friend passes, the referrer is rewarded",
+    "about": "Learners who have lit \"Can refer\" send a link to friends; when a friend passes, the referrer is rewarded",
     "cases": [
       {
         "name": "Café referrals",

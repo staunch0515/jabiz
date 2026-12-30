@@ -268,7 +268,7 @@ public final class TreeProcesses {
             subject = input.subjectKind() == null || input.subjectKind().isBlank() ? QbTrees.TAKER
                 : input.subjectKind();
             if (!QbTrees.TAKER.equals(subject)) {
-                throw rule("subjectKind", TreeCodes.STATE, "A template is lit by Takers",
+                throw rule("subjectKind", TreeCodes.STATE, "A template is lit by Learners",
                     Map.of("subjectKind", String.valueOf(subject)));
             }
         } else {

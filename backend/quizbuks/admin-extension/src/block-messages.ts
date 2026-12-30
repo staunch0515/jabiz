@@ -11,16 +11,16 @@ export const blockMenu = {
 export const blockMessages = {
   en: {
     title: 'Blocking',
-    description: 'Takers block a quiz, every round of a quiz, a Sponsor or a video provider; nothing paid gets past a block. Blocks are private: this page shows totals only, never who blocked what.',
+    description: 'Learners block a quiz, every round of a quiz, a Sponsor or a video provider; nothing paid gets past a block. Blocks are private: this page shows totals only, never who blocked what.',
     kinds: { PUBLICATION: 'Quizzes', QUIZ: 'Every round of a quiz', SPONSOR: 'Sponsors', PROVIDER: 'Video providers' },
     blocks: '{{n}} blocks',
-    blockers: 'by {{n}} Takers',
-    all: 'Takers blocking anything',
+    blockers: 'by {{n}} Learners',
+    all: 'Learners blocking anything',
     sponsors: 'Sponsors most blocked',
-    sponsorsHint: 'Takers who blocked the Sponsor, one of its quizzes or it as a video provider, rounded down to tens as the Sponsor sees it. Sponsors with fewer than {{min}} are not listed.',
+    sponsorsHint: 'Learners who blocked the Sponsor, one of its quizzes or it as a video provider, rounded down to tens as the Sponsor sees it. Sponsors with fewer than {{min}} are not listed.',
     sponsor: 'Sponsor',
-    sponsorBlockers: 'Takers (rounded)',
-    none: 'No Sponsor has {{min}} or more Takers blocking it.',
+    sponsorBlockers: 'Learners (rounded)',
+    none: 'No Sponsor has {{min}} or more Learners blocking it.',
   },
   zh: {
     title: '屏蔽',

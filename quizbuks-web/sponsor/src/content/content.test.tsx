@@ -438,7 +438,7 @@ describe('the quiz editor', () => {
     expect(questionsMark()).toHaveAccessibleName('Complete')
   })
 
-  it('is one page of sections, one open at a time, the list of them on the left and the Taker\'s card on the right (Q119b)', async () => {
+  it('is one page of sections, one open at a time, the list of them on the left and the Learner\'s card on the right (Q119b)', async () => {
     server()
     render(<App />)
     const outline = await screen.findByTestId('editor-outline')
@@ -1027,12 +1027,12 @@ describe('the quiz editor as a real quiz opens it (S-2, board S9)', () => {
     expect(screen.getByTestId('editor-state').closest('h1')).toHaveTextContent('Coffee basics')
   })
 
-  it('shows the Taker\'s start page on a phone, the introduction rendered as Markdown, never its marks or raw HTML',
+  it('shows the Learner\'s start page on a phone, the introduction rendered as Markdown, never its marks or raw HTML',
     async () => {
       server({ quiz: { ...QUIZ, intro: 'Five questions on **Yunling** tea. <b>bold</b>' } })
       render(<App />)
       const phone = await screen.findByTestId('editor-taker-sees')
-      expect(phone).toHaveTextContent('The start page as Takers see it (Chinese)')
+      expect(phone).toHaveTextContent('The start page as Learners see it (Chinese)')
       expect(within(phone).getByTestId('taker-sees-title')).toHaveTextContent('Coffee basics')
       const intro = within(phone).getByTestId('taker-sees-intro')
       expect(within(intro).getByTestId('markdown-view')).toBeInTheDocument()
@@ -1053,7 +1053,7 @@ describe('the quiz editor as a real quiz opens it (S-2, board S9)', () => {
     const row = within(section).getByTestId('heading-languages')
     expect(within(row).getByTestId('heading-language')).toBeInTheDocument()
     expect(within(row).getByTestId('translation-language-en')).toBeInTheDocument()
-    expect(section).not.toHaveTextContent('Add the languages Takers may answer it in')
+    expect(section).not.toHaveTextContent('Add the languages Learners may answer it in')
   })
 
   it('closes the heading with 收起, saving it only when changed', async () => {
@@ -1345,7 +1345,7 @@ describe('the quiz\'s other languages (Q73a)', () => {
       window.history.replaceState(null, '', '/quizzes/q1/preview')
       render(<App />)
       await waitFor(() => expect(screen.getByTestId('preview-line')).toHaveTextContent(
-        "Draft (changed question 2 since version 3) · drawn with the Taker app's own parts · not an attempt, Takers do not see it"))
+        "Draft (changed question 2 since version 3) · drawn with the Learner app's own parts · not an attempt, Learners do not see it"))
       expect(screen.getByTestId('preview-close')).toHaveAttribute('href', '/quizzes/q1')
       // S14's dark head stays dark in the dark look too: the fixed bar token, not the inverted ink.
       expect(screen.getByTestId('preview-head')).toHaveClass('bg-qb-desk-bar', 'text-qb-desk-bar-foreground')
@@ -1366,14 +1366,14 @@ describe('the quiz\'s other languages (Q73a)', () => {
       // Decision 1 (aced): the sentence on the order is behind the page title's ⓘ, not under the outline.
       expect(within(outline).queryByTestId('preview-shuffled')).toBeNull()
       expect(tipText('preview-shuffled'))
-        .toBe("Each Taker gets the questions in an order of their own; here they are in the quiz's order.")
+        .toBe("Each Learner gets the questions in an order of their own; here they are in the quiz's order.")
       // A draft has no publication: no reward to show.
       const gaps = screen.getByTestId('preview-gaps')
       expect(gaps).toHaveAttribute('data-count', '6')
       expect(within(gaps).getAllByTestId('preview-gap').map((line) => line.textContent)).toEqual([
-        '· The title is not written in English: Takers choosing English see it in Chinese.',
-        '· The introduction is not written in English: Takers choosing English read it in Chinese.',
-        '· Questions 1, 2 are not written in English: Takers choosing English see them in Chinese.',
+        '· The title is not written in English: Learners choosing English see it in Chinese.',
+        '· The introduction is not written in English: Learners choosing English read it in Chinese.',
+        '· Questions 1, 2 are not written in English: Learners choosing English see them in Chinese.',
         '· Questions 1, 2 have no explanation: in the answers explained they show only right or wrong.'])
       // The question: its texts in the draft, its points, the time limit, and the language it is missing in.
       await userEvent.click(within(outline).getByTestId('preview-screen-q1'))
@@ -1797,7 +1797,7 @@ describe('the question bank (F-S6b)', () => {
     // The field is named 「解析」 alone; what Takers see of it is its description.
     const explanation = within(panel).getByTestId('bank-panel-explanation')
     expect(explanation).toHaveAccessibleName('Explanation')
-    expect(explanation).toHaveAccessibleDescription(/Takers read it under "Answers explained"/)
+    expect(explanation).toHaveAccessibleDescription(/Learners read it under "Answers explained"/)
     await userEvent.type(within(panel).getByTestId('bank-panel-stem'), 'Which is a bean?')
     const texts = within(panel).getAllByTestId('bank-panel-option-text')
     await userEvent.type(texts[0], 'Rock')

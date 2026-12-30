@@ -52,21 +52,21 @@
 
 ## 1. For Sponsors (`SPONSOR`, `PUBLISHING`)
 
-### English · Why do Takers get the questions in different orders?
+### English · Why do Learners get the questions in different orders?
 
-"Shuffle the questions" in the quiz editor is on by default: when a Taker starts, the questions come in an order of their own, the same one if they open it again, and each question's options are in an order of their own too. This makes copying answers from one another harder. The questions, points and pass mark are the same for everyone.
+"Shuffle the questions" in the quiz editor is on by default: when a Learner starts, the questions come in an order of their own, the same one if they open it again, and each question's options are in an order of their own too. This makes copying answers from one another harder. The questions, points and pass mark are the same for everyone.
 Turned off, the questions come in the order of the question list (the options are still shuffled). A change applies once you save a new version and the publication uses it; attempts already started keep their order. A survey's questions always come in the list's order.
-When a publication draws questions ("Questions per Taker"), each Taker already gets different questions, put in order by the rule above. A Taker's result page numbers the questions in the order that Taker saw them.
+When a publication draws questions ("Questions per Learner"), each Learner already gets different questions, put in order by the rule above. A Learner's result page numbers the questions in the order that Learner saw them.
 
 ### English · How do I draw questions by difficulty?
 
-First give each question a difficulty (Easy, Medium, Hard) in the quiz editor: the question list filters by difficulty, and you can tick several questions to set it at once. Then, in the "Quiz" section of the publication draft, turn on "Draw by difficulty" and enter how many of each level each Taker gets; they add up to each Taker's number of questions (at most one attempt's limit).
+First give each question a difficulty (Easy, Medium, Hard) in the quiz editor: the question list filters by difficulty, and you can tick several questions to set it at once. Then, in the "Quiz" section of the publication draft, turn on "Draw by difficulty" and enter how many of each level each Learner gets; they add up to each Learner's number of questions (at most one attempt's limit).
 - Every question of the version needs a difficulty; when some have none, the page says how many: set them in the quiz editor first.
 - A level cannot draw more questions than it has; enter 0 for a level you do not want.
-- Each Taker gets that many questions drawn at random from each level, so everyone has the same number and mix of difficulties, with different questions. The full score is the number of questions times the points of one, so every question of the version has the same points.
+- Each Learner gets that many questions drawn at random from each level, so everyone has the same number and mix of difficulties, with different questions. The full score is the number of questions times the points of one, so every question of the version has the same points.
 - Once submitted, the publication's page shows "Drawn by difficulty" with each level's number.
 
-## 2. For Takers (`TAKER`, `ANSWERING`)
+## 2. For Learners (`TAKER`, `ANSWERING`)
 
 ### English · Why are my friend's questions in another order (or different)?
 

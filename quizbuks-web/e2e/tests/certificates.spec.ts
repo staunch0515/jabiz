@@ -25,7 +25,7 @@ test.beforeEach(async ({ request }) => {
 
 type Row = Record<string, unknown>
 
-test('a Taker lights a node: the achievement is in the app and leads to its certificate, its PDF is issued on the first request, anybody verifies it, the holder turns the link off and on, and a deleted account leaves nothing',
+test('a Learner lights a node: the achievement is in the app and leads to its certificate, its PDF is issued on the first request, anybody verifies it, the holder turns the link off and on, and a deleted account leaves nothing',
   async ({ page, browser, baseURL, request }) => {
     test.setTimeout(420_000)
     const certificate = unique('Fair dealing certificate ')

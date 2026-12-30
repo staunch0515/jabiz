@@ -3,7 +3,7 @@ import { BRAND } from '../qb/brand'
 export const trialEn = {
   trial: {
     title: 'If your shop had a quiz, it would look like this',
-    intro: `Takers answer a few questions about your shop and your products in the ${BRAND.names.en} app; those who do well get the reward you give, then come to your shop. Try it yourself first: {{count}} questions, {{minutes}} minute.`,
+    intro: `Learners answer a few questions about your shop and your products in the ${BRAND.names.en} app; those who do well get the reward you give, then come to your shop. Try it yourself first: {{count}} questions, {{minutes}} minute.`,
     madeFor: 'A trial made for {{company}}',
     madeForSite: 'A trial made for {{company}} · questions from what is on {{domain}}',
     question: 'Question {{n}} of {{total}}',

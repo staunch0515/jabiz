@@ -46,7 +46,7 @@ export async function faqInMaterials(request: APIRequestContext, token: string):
       { field: 'language', op: 'eq', value: 'en' }], 1)
     const at = material?.attributes
     return !!at && !at.pendingHash && at.contentHash === at.latestHash && Date.parse(String(at.latestAt)) >= since - 1000
-  }, { message: 'the Takers\' English materials hold the new FAQ entry', timeout: 90_000, intervals: [1_000] })
+  }, { message: 'the Learners\' English materials hold the new FAQ entry', timeout: 90_000, intervals: [1_000] })
     .toBe(true)
   return question
 }

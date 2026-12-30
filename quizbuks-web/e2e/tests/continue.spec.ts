@@ -21,7 +21,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('a new Taker continues with the address and finishes signing up at the link, with the texts in sight', async ({
+test('a new Learner continues with the address and finishes signing up at the link, with the texts in sight', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -93,7 +93,7 @@ test('a new Taker continues with the address and finishes signing up at the link
   await expect(page).not.toHaveURL(/\/login/)
 })
 
-test('a Taker with a password goes straight to it on the device that used it, and a link is one click away', async ({
+test('a Learner with a password goes straight to it on the device that used it, and a link is one click away', async ({
   page,
   request,
 }) => {

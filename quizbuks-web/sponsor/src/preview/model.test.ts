@@ -20,7 +20,7 @@ const DRAFT = {
 } as unknown as Draft
 
 describe('the preview (Q34b)', () => {
-  it('puts the video the Taker learns from on the home\'s card, as the server does (Q63)', () => {
+  it('puts the video the Learner learns from on the home\'s card, as the server does (Q63)', () => {
     const at = new Date('2026-10-26T00:00:00Z')
     const video = (url: string, watchToAnswer: boolean) => ({ materialId: url, kind: 'VIDEO_LINK', title: 'V',
       description: null, body: null, url, pdf: null, audio: null, images: [], watchToAnswer })
@@ -66,7 +66,7 @@ describe('the preview (Q34b)', () => {
     expect(draftPreview(withVideo, null).video).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
   })
 
-  it('says when the Takers get the questions in an order of their own (F-S7)', () => {
+  it('says when the Learners get the questions in an order of their own (F-S7)', () => {
     // A draft read without the setting shuffles (A2-14); a quiz set to the fixed order does not; a survey never.
     expect(draftPreview(DRAFT, null).shuffled).toBe(true)
     expect(draftPreview({ ...DRAFT, quiz: { ...DRAFT.quiz, shuffleQuestions: false } }, null).shuffled).toBe(false)
@@ -147,7 +147,7 @@ describe('the preview (Q34b)', () => {
   })
 })
 
-describe('what Takers will meet, and the results (Q119c, S14)', () => {
+describe('what Learners will meet, and the results (Q119c, S14)', () => {
   const VERSION: Snapshot = { title: 'Beans', intro: 'About beans', cover: null, timeLimitSec: null, materials: [],
     questions: [
       { no: 1, stem: 'One?', image: null, points: 1, explanation: 'Because.',

@@ -28,7 +28,7 @@ const SCHOLAR_QUIZ = '怎样成为学者'
  * The names the Taker reads: the browser is in English and the sample is in Chinese, Japanese and English, so the
  * pages show its English (the official content offers every language of the app, the requester 2026-12-13).
  */
-const SHOWN: Record<string, string> = { [SCHOLAR_QUIZ]: 'How to become a Taker' }
+const SHOWN: Record<string, string> = { [SCHOLAR_QUIZ]: 'How to become a Learner' }
 const OPERATOR = '官方运营'
 const LEAD = 'operator-lead@example.com'
 /** The platform's invitation in the account's language (the sample's accounts are in Chinese). */
@@ -39,8 +39,8 @@ const MAILPIT = (process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025').replace
  * options are shown shuffled).
  */
 const ANSWERS: Record<string, string> = {
-  'What are the people who answer quizzes on QuizBuks called?': 'Takers',
-  'What can you do once you are a Taker?': "Take Sponsors' quizzes and collect the reward when you pass",
+  'What are the people who answer quizzes on QuizBuks called?': 'Learners',
+  'What can you do once you are a Learner?': "Take Sponsors' quizzes and collect the reward when you pass",
   'In how many ways can a reward come?': 'Four: Kudos paid by the platform, cash, collecting in a shop, and digital prizes',
   'How many times can one person challenge a quiz that pays Kudos or a prize?': 'Once',
   'While you answer, will "Ask the AI" help pick your answers?': 'No, it answers questions about using the app and never helps answer a quiz',
@@ -126,7 +126,7 @@ async function submitPassword(page: Page, userName: string) {
   await page.getByRole('button', { name: '登录', exact: true }).click()
 }
 
-test('a first launch from the sample: a Taker answers, the lead accepts the invitation, sees the operator and joins /sponsor/', async ({
+test('a first launch from the sample: a Learner answers, the lead accepts the invitation, sees the operator and joins /sponsor/', async ({
   browser, page, request,
 }) => {
   test.setTimeout(600_000)

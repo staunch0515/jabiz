@@ -11,7 +11,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', async ({ page, request }) => {
+test('a Sponsor aims a quiz at a profile; a Learner who matches it can start it', async ({ page, request }) => {
   test.setTimeout(240_000)
   const sponsor = await fundedSponsor(request)
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Pet care basics', intro: null,
@@ -41,7 +41,7 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
   await page.keyboard.press('Escape')
   await expectAccessible(page, 'sponsor customer matching')
   // Counted by itself (no button). Rounded, never a small exact number: other runs may have added takers who like pets.
-  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
+  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Learners|About \d[\d,]* Learners/,
     { timeout: 30_000 })
   await saveAndCheck(page)
   await expect(page.locator('[data-testid="check-recap-row"][data-section="audience"]')).toContainText('Interests: Pets')
@@ -81,7 +81,7 @@ test('a Sponsor aims a quiz at a profile; a Taker who matches it can start it', 
  * Custom items" and aims a quiz at one of its answers; a Taker who has not answered it is prompted on the home, answers
  * on the Sponsor's page of questions, and can then start the quiz. The answer is never asked at the start.
  */
-test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start the quiz', async ({ page, request }) => {
+test('a Sponsor aims a quiz at a custom item; a Learner answers it and can start the quiz', async ({ page, request }) => {
   test.setTimeout(240_000)
   const sponsor = await fundedSponsor(request)
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Tea basics', intro: null,
@@ -124,7 +124,7 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
   await page.getByTestId(`audience-${key}-o1`).click()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('audience-prompt-note')).toBeVisible()
-  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
+  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Learners|About \d[\d,]* Learners/,
     { timeout: 30_000 })
   await saveAndCheck(page)
   // The Sponsor's pages name the item by its short name (Q119q); Takers are asked the question.
@@ -162,7 +162,7 @@ test('a Sponsor aims a quiz at a custom item; a Taker answers it and can start t
  * list and at the account's language; a Taker who picks that city on the profile (㉗) and uses English starts it, one
  * with no city is told they do not match.
  */
-test('a Sponsor aims a quiz at a city and a language; a Taker in that city can start it', async ({ page, request }) => {
+test('a Sponsor aims a quiz at a city and a language; a Learner in that city can start it', async ({ page, request }) => {
   test.setTimeout(240_000)
   const sponsor = await fundedSponsor(request)
   const quiz = await run(request, sponsor.token, 'QB_QUIZ_SAVE', { title: 'Osaka streets', intro: null,
@@ -221,7 +221,7 @@ test('a Sponsor aims a quiz at a city and a language; a Taker in that city can s
  * P30 (board S11 「在我这里」): the Sponsor aims a quiz at Takers who answered one of the Sponsor's own quizzes. A Taker who
  * submitted that quiz's publication can start it; one who did nothing with this Sponsor is told they do not match.
  */
-test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({ browser, baseURL, page, request }) => {
+test('a Sponsor aims a quiz at Learners who answered one of its quizzes', async ({ browser, baseURL, page, request }) => {
   test.setTimeout(300_000)
   const sponsor = await fundedSponsor(request)
   const now = Date.now()
@@ -267,7 +267,7 @@ test('a Sponsor aims a quiz at Takers who answered one of its quizzes', async ({
   await expect(page.getByTestId('audience-hereAnswered')).toContainText('With me')
   await expect(page.getByTestId('audience-hereAnswered-values')).toHaveText(leafTitle)
   await expectAccessible(page, 'sponsor conditions with me')
-  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Takers|About \d[\d,]* Takers/,
+  await expect(page.getByTestId('audience-count-result')).toHaveText(/Fewer than 20 Learners|About \d[\d,]* Learners/,
     { timeout: 30_000 })
   await saveAndCheck(page)
   // P29b (S11c): the check lists who can answer in its recap row (the old summary table is gone).

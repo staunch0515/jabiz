@@ -258,11 +258,11 @@ class DigitalPrizeIT extends PlayItSupport {
         assertThat(rows("qb.app.history", token, Map.of("at", clock.instant().toString()))).anySatisfy(row ->
             assertThat(row).containsEntry("attemptId", attemptId).containsEntry("digitalStatus", "DELIVERED")
                 .containsEntry("digitalPrizeId", digitalPrizeId).containsEntry("rewardMethod", "DIGITAL_PRIZE"));
-        assertThat(rows("qb.sponsor.digital-prizes", sponsorToken, Map.of("q", "Taker JP"))).singleElement()
+        assertThat(rows("qb.sponsor.digital-prizes", sponsorToken, Map.of("q", "Learner JP"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("digitalPrizeId", digitalPrizeId)
                 .containsEntry("hint", null).containsEntry("publicationName", "Shared week")
                 .doesNotContainKey("sealedContent"));
-        assertThat(rows("qb.admin.digital-prizes", digitalAdmin(), Map.of("q", "Taker JP"))).singleElement()
+        assertThat(rows("qb.admin.digital-prizes", digitalAdmin(), Map.of("q", "Learner JP"))).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("publisherId", sponsor).doesNotContainKey("sealedContent"));
 
         // Nobody else opens it: another taker, the sponsor (404, as if it were not there).

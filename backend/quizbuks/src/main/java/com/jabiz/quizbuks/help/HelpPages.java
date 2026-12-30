@@ -16,17 +16,17 @@ public final class HelpPages {
         "home", "the home feed of publications",
         "shorts", "the vertical short videos",
         "publication", "a publication's page before answering it",
-        "history", "the list of quizzes the Taker answered",
+        "history", "the list of quizzes the Learner answered",
         "wallet", "the Kudos wallet, its transactions and withdrawals",
         "inbox", "the messages",
         "conversations", "the conversations with Sponsors",
         "referrals", "referring friends",
-        "certificates", "the Taker's certificates",
+        "certificates", "the Learner's certificates",
         "account", "the account menu",
         "profile", "the profile and settings",
         "help", "the help centre",
         "redeem", "collecting a prize at a Sponsor's place",
-        "my-sponsor", "the Taker's own Sponsor figures in the app");
+        "my-sponsor", "the Learner's own Sponsor figures in the app");
 
     /** The Sponsors' pages. */
     static final Map<String, String> SPONSOR = ordered(
@@ -42,8 +42,8 @@ public final class HelpPages {
         "shared-videos", "the shared videos",
         "video-uses", "the ledger of shared videos' uses",
         "benefits", "sponsored benefits",
-        "conversations", "the conversations with Takers",
-        "notices", "notices to Takers",
+        "conversations", "the conversations with Learners",
+        "notices", "notices to Learners",
         "invitations", "the invitation list",
         "page", "the public Sponsor page",
         "products", "the products",

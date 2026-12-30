@@ -66,7 +66,7 @@ public final class HelpMaterialsText {
      */
     public static String build(String entry, String language, Map<?, ?> manual, List<Faq> faqs, List<Legal> legal) {
         StringBuilder text = new StringBuilder();
-        String who = QbHelp.SPONSOR.equals(entry) ? "Sponsors" : "Takers";
+        String who = QbHelp.SPONSOR.equals(entry) ? "Sponsors" : "Learners";
         text.append("# ").append(HEADINGS_EN.get("title")).append(" for ").append(who).append(" (")
             .append(language).append(")\n\n");
         text.append("## ").append(HEADINGS_EN.get("manual")).append("\n\n");

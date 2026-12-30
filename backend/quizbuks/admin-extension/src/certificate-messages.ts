@@ -24,7 +24,7 @@ export const certificateLookupMessages = {
     none: 'No certificate found.',
     columns: { name: 'Certificate', holder: 'Name on it', kind: 'Holder is', issuer: 'Issued by', lit: 'Lit on',
       number: 'Number', state: 'State', links: 'Links' },
-    kinds: { USER: 'A Taker', SPONSOR: 'A Sponsor' },
+    kinds: { USER: 'A Learner', SPONSOR: 'A Sponsor' },
     states: { VALID: 'Valid', REVOKED: 'Revoked', EXPIRED: 'Expired', SHARING_OFF: 'Link turned off' },
     sources: { NODE: 'Lit node', CERTIFICATION: 'Earlier certification' },
     litRecord: 'Lit record on the map',

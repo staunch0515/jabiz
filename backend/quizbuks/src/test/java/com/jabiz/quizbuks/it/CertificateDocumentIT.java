@@ -49,7 +49,7 @@ class CertificateDocumentIT extends NodeCertificateItSupport {
         assertThat(only(certificateRows(ann))).containsEntry("run_id", runId);
         byte[] pdf = pdf(taker(ann), runId);
         String text = text(pdf);
-        assertThat(text).contains("Fair dealing").contains("Taker JP").contains(key).contains("Lit on")
+        assertThat(text).contains("Fair dealing").contains("Learner JP").contains(key).contains("Lit on")
             .doesNotContain("Valid until").doesNotContain("Held from");
         assertThat(text).contains("QuizBuks");
         assertThat(text.replace(" ", "")).contains("/taker/verify/" + key);

@@ -8,8 +8,8 @@ import { SPONSOR } from '../messages'
 const en = {
   topics: {
     title: 'Topics',
-    quizHint: 'Choose up to {{max}} topics from the platform\'s word list, and add words of your own if none fits. Takers who show only the topics they like see your publications when one of the words of the list matches; your own words are only for search. Each version keeps the topics, and its publications start from them.',
-    publicationHint: 'The publication starts from the topics of its quiz version: leave out those that do not fit and add others (up to {{max}} in all). Takers who show only the topics they like see it when one of the words of the list matches; your own words are only for search.',
+    quizHint: 'Choose up to {{max}} topics from the platform\'s word list, and add words of your own if none fits. Learners who show only the topics they like see your publications when one of the words of the list matches; your own words are only for search. Each version keeps the topics, and its publications start from them.',
+    publicationHint: 'The publication starts from the topics of its quiz version: leave out those that do not fit and add others (up to {{max}} in all). Learners who show only the topics they like see it when one of the words of the list matches; your own words are only for search.',
     add: 'Add a topic',
     addPlaceholder: 'Choose from the word list',
     search: 'Search topics',

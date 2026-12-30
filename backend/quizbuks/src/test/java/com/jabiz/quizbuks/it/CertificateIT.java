@@ -76,7 +76,7 @@ class CertificateIT extends LegalItSupport {
 
         // One issued before: the holder's list shows it until its end (F-S2c2b: no certification is held any more,
         // the certificates are what is left), and its PDF stays the holder's.
-        String key = issuedBefore(ann, CERT, "Taker JP", "en");
+        String key = issuedBefore(ann, CERT, "Learner JP", "en");
         String certificateId = (String) query("SELECT certificate_id FROM qb_certificate WHERE verify_key = ?", key)
             .getFirst().get("certificate_id");
         assertThat(held(ann)).singleElement().satisfies(h -> {
@@ -101,7 +101,7 @@ class CertificateIT extends LegalItSupport {
             .header(HttpHeaders.AUTHORIZATION, taker(ann)).exchange().expectStatus().isOk()
             .expectBody(byte[].class).returnResult().getResponseBody();
         String text = text(pdf).replaceAll("\\s+", " ");
-        assertThat(text).contains("Taker JP").contains("Sponsor Certification").contains(key);
+        assertThat(text).contains("Learner JP").contains("Sponsor Certification").contains(key);
         // The address wraps in its column.
         assertThat(text.replace(" ", "")).contains("/taker/verify/" + key);
 
@@ -115,10 +115,10 @@ class CertificateIT extends LegalItSupport {
     @Test
     void anybodyWithTheKeyVerifiesItAndSeesARevocation() {
         String cid = newTaker("q77-cid", "JP");
-        String key = issuedBefore(cid, CERT, "Taker JP", "zh");
+        String key = issuedBefore(cid, CERT, "Learner JP", "zh");
 
         assertThat(publicItems("qb.public.certificate", "p.key=" + key)).singleElement().satisfies(row -> {
-            assertThat(row).containsEntry("certification", CERT).containsEntry("holderName", "Taker JP")
+            assertThat(row).containsEntry("certification", CERT).containsEntry("holderName", "Learner JP")
                 .containsEntry("revokedAt", null).doesNotContainKeys("userId", "verifyKey", "certificateId");
             assertThat(row.get("validUntil")).isNotNull();
         });
@@ -134,7 +134,7 @@ class CertificateIT extends LegalItSupport {
 
         // Past its end: no longer in the holder's list (the verify page still shows it, with its end).
         String fay = newTaker("q77-fay", "JP");
-        String faysKey = issuedBefore(fay, CERT, "Taker JP", "en");
+        String faysKey = issuedBefore(fay, CERT, "Learner JP", "en");
         clock.advance(Duration.ofDays(366));
         assertThat(held(fay)).isEmpty();
         assertThat(publicItems("qb.public.certificate", "p.key=" + faysKey)).hasSize(1);
@@ -143,7 +143,7 @@ class CertificateIT extends LegalItSupport {
     @Test
     void thePublicPageListsTheIssuedUnrevokedCertificatesOnceTurnedOn() {
         String dee = newTaker("q77-dee", "JP");
-        String key = issuedBefore(dee, CERT, "Taker JP", "en");
+        String key = issuedBefore(dee, CERT, "Learner JP", "en");
 
         // Off by default: the name alone shows nothing.
         assertThat(saveSettings(dee, "  Dee-Q77 ", null)).containsEntry("publicHandle", "dee-q77")
@@ -154,7 +154,7 @@ class CertificateIT extends LegalItSupport {
             .containsEntry("publicPage", true);
         assertThat(publicItems("qb.public.taker-page", "p.handle=dee-q77")).singleElement().satisfies(row ->
             assertThat(row).containsEntry("handle", "dee-q77").containsEntry("certification", CERT)
-                .containsEntry("holderName", "Taker JP").containsEntry("verifyKey", key)
+                .containsEntry("holderName", "Learner JP").containsEntry("verifyKey", key)
                 .doesNotContainKey("userId"));
         // The other settings stay as they were.
         assertThat(run("QB_SETTINGS_SAVE", taker(dee), body("soundOn", false))).containsEntry("soundOn", false)

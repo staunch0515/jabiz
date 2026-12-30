@@ -164,7 +164,7 @@ describe('the quiz library\'s node (content/api.ts, content/library.ts)', () => 
   })
 })
 
-describe('a Taker\'s tier in a conversation (scholars/conversations/format.ts)', () => {
+describe('a Learner\'s tier in a conversation (scholars/conversations/format.ts)', () => {
   it.each(LANGUAGES)('is the Sponsor\'s level, in %s, else in their language', (language, shown) => {
     const raw = JSON.stringify(WRITTEN)
     expect(tierText(raw, language, 'ja')).toBe(shown)

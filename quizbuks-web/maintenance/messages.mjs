@@ -1,6 +1,6 @@
 // The maintenance page's texts (Q55; board ㊴ Maintenance, v59, Q122b), one set per language; {name} is the brand's
 // name, {when} when the app is expected back (today / tomorrow / a day, with {time} and {date}). The page shows one
-// language only (page.mjs chooses it in the browser). The Taker is "你", not "您" (Q122b).
+// language only (page.mjs chooses it in the browser). The Learner is "你", not "您" (Q122b).
 
 export const LANGUAGES = ['ja', 'zh', 'en']
 

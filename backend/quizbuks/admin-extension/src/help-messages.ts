@@ -12,14 +12,14 @@ export const helpMenu = {
 export const helpMessages = {
   en: {
     title: 'Help desk',
-    description: 'AI help conversations handed to a person. Headquarters answers Takers and the operators’ direct Sponsors; an operator answers its own Sponsors. Replies reach the user in their inbox.',
+    description: 'AI help conversations handed to a person. Headquarters answers Learners and the operators’ direct Sponsors; an operator answers its own Sponsors. Replies reach the user in their inbox.',
     filter: 'Show',
     filters: { open: 'Open', waiting: 'Waiting for us', all: 'All' },
     table: 'Conversations handed to a person',
     none: 'No conversation here.',
     columns: { user: 'User', entry: 'From', waiting: 'Waiting for', since: 'Since', operator: 'Answered by',
       status: 'Status', last: 'Last activity' },
-    entries: { app: 'Taker', sponsor: 'Sponsor' },
+    entries: { app: 'Learner', sponsor: 'Sponsor' },
     waitingFor: { STAFF: 'Us', USER: 'The user' },
     headquarters: 'Headquarters',
     statuses: { OPEN: 'Open', ESCALATED: 'With a person', CLOSED: 'Closed' },
@@ -64,7 +64,7 @@ export const helpMessages = {
     },
     usage: {
       title: 'AI help usage',
-      description: 'The AI help that Takers and Sponsors use, apart from the Sponsors’ AI question writing above: free for them, counted against the platform’s monthly Tokens. Cache reads count with their weight. The estimate is at the provider’s list prices with cache reads at a tenth, so it is usually a little above the bill; the reviewers’ translation checks, which the platform pays for too, are counted with the help against the alert.',
+      description: 'The AI help that Learners and Sponsors use, apart from the Sponsors’ AI question writing above: free for them, counted against the platform’s monthly Tokens. Cache reads count with their weight. The estimate is at the provider’s list prices with cache reads at a tenth, so it is usually a little above the bill; the reviewers’ translation checks, which the platform pays for too, are counted with the help against the alert.',
       table: 'AI help usage by month',
       none: 'No AI help used yet.',
       columns: { month: 'Month', questions: 'Questions', people: 'People', failed: 'Failed', cancelled: 'Stopped',
@@ -79,7 +79,7 @@ export const helpMessages = {
     },
     manuals: {
       title: 'AI help manuals',
-      description: 'The user manuals the AI help answers from, one for Takers and one for Sponsors, in every language. Edit the drafts on the generic pages; publish here. Publishing rebuilds the help’s materials (with the FAQ and the terms).',
+      description: 'The user manuals the AI help answers from, one for Learners and one for Sponsors, in every language. Edit the drafts on the generic pages; publish here. Publishing rebuilds the help’s materials (with the FAQ and the terms).',
       edit: 'Edit the drafts',
       entry: 'For',
       revision: 'Draft version {{revision}}',

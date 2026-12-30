@@ -5,7 +5,7 @@ import { SPONSOR } from '../messages'
 const en = {
   exposure: {
     title: 'Exposures of the shared video',
-    hint: 'Your publication uses another Sponsor\'s shared video. One exposure is counted when a Taker watches it for long enough: in the video mode (vertical and horizontal videos), or on the quiz\'s start page (horizontal ones); at most once per Taker. Your own views and your staff\'s are not counted.',
+    hint: 'Your publication uses another Sponsor\'s shared video. One exposure is counted when a Learner watches it for long enough: in the video mode (vertical and horizontal videos), or on the quiz\'s start page (horizontal ones); at most once per Learner. Your own views and your staff\'s are not counted.',
     purchased: 'Bought',
     unlimited: 'Unlimited',
     successes: 'Counted',

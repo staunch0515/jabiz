@@ -3,7 +3,7 @@
  * merged into the extension's messages under `abuseReports` (and the menu's entry under `menu`).
  */
 export const abuseReportMenu = {
-  en: { abuseReports: 'Taker reports' },
+  en: { abuseReports: 'Learner reports' },
   zh: { abuseReports: '举报' },
   ja: { abuseReports: '通報' },
 }
@@ -14,17 +14,17 @@ export const abuseReportMessages = {
       open: 'View the conversation',
       title: 'Conversation',
       none: 'No such conversation, or not one you may read.',
-      taker: 'Taker',
+      taker: 'Learner',
       sponsor: 'Sponsor',
       quiz: 'Quiz',
       status: 'Status',
       statuses: { OPEN: 'Open', CLOSED: 'Closed' },
       messages: 'Messages',
-      sides: { TAKER: 'Taker', SPONSOR: 'Sponsor' },
+      sides: { TAKER: 'Learner', SPONSOR: 'Sponsor' },
       erased: 'Deleted with its writer’s account',
     },
-    title: 'Taker reports',
-    description: 'What Takers reported about quizzes. Read the reports, look at the quiz, then dismiss them or mark them acted on; pause or end the quiz from its page if it should not run.',
+    title: 'Learner reports',
+    description: 'What Learners reported about quizzes. Read the reports, look at the quiz, then dismiss them or mark them acted on; pause or end the quiz from its page if it should not run.',
     table: 'Reported quizzes',
     reportsOf: 'Reports of {{name}}',
     none: 'No reports.',

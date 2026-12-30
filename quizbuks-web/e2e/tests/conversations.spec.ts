@@ -42,7 +42,7 @@ async function liveQuiz(request: APIRequestContext, sponsorToken: string, takerT
   return { publicationId, name }
 }
 
-test('a Taker writes to the Sponsor, the Sponsor answers, the Taker reads it', async ({ browser,
+test('a Learner writes to the Sponsor, the Sponsor answers, the Learner reads it', async ({ browser,
   baseURL, request }) => {
   test.setTimeout(240_000)
   const company = unique('Talk Co ')

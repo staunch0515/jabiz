@@ -93,7 +93,7 @@ function server(options: Server = {}) {
           at: '2026-10-16T00:00:00Z', expiresAt: null, readAt: null, unread: true },
         // Q22b: the Sponsor's own message, plain text, leading to the prizes page.
         { itemKind: 'MESSAGE', itemId: 'm1', type: 'SYSTEM', kind: 'REDEEM_CLAIMED',
-          title: { en: 'A Taker scanned your printed code' }, body: { en: 'Someone **claims** the prize.' },
+          title: { en: 'A Learner scanned your printed code' }, body: { en: 'Someone **claims** the prize.' },
           markdown: false, action: 'REDEEM', actionId: 'r1', at: '2026-10-15T00:00:00Z', expiresAt: null,
           readAt: null, unread: true },
         // F-C2: the storage went above the free amount: to the asset library.
@@ -316,7 +316,7 @@ describe('the notices, board S19', () => {
     await waitFor(() => expect(calls('QB_BROADCAST_WITHDRAW')).toEqual([{ broadcastId: 'b3', baseRevision: 3 }]))
   })
 
-  it('previews an unwritten language in the Sponsor\'s own, as Takers see it (2026-12-16)', async () => {
+  it('previews an unwritten language in the Sponsor\'s own, as Learners see it (2026-12-16)', async () => {
     const written = { ...COUNTED, broadcastId: 'b5', title: { en: 'Answers added', ja: '解説を追加しました' },
       body: { en: 'Done.', ja: '追加しました。' } }
     server({ notices: [written], language: 'ja' })

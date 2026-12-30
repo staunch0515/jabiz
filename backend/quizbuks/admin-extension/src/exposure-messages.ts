@@ -11,13 +11,13 @@ export const exposureMenu = {
 export const exposureMessages = {
   en: {
     title: 'Exposure counts',
-    description: 'Exposures of shared videos count once per Taker and publication, and at most the daily cap a Taker a day. The Takers below reached the cap: look at them when the figures of a publication seem inflated. Operators see their own Sponsors\' publications only.',
-    taker: 'Taker',
+    description: 'Exposures of shared videos count once per Learner and publication, and at most the daily cap a Learner a day. The Learners below reached the cap: look at them when the figures of a publication seem inflated. Operators see their own Sponsors\' publications only.',
+    taker: 'Learner',
     hits: 'Daily cap reached',
     publications: 'Publications refused',
     lastCappedOn: 'Last reached',
     successes: 'Exposures counted',
-    none: 'No Taker has reached the daily cap.',
+    none: 'No Learner has reached the daily cap.',
   },
   zh: {
     title: '曝光计数',

@@ -40,7 +40,7 @@ const tabBoxes = (page: Page) => page.locator('nav:has([data-testid="page-tab-pr
   }))
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-  test(`the Takers area's tabs stay put when the counts come, ${viewport.width} px`, async ({ page, request }) => {
+  test(`the Learners area's tabs stay put when the counts come, ${viewport.width} px`, async ({ page, request }) => {
     await page.setViewportSize(viewport)
     // Chosen before signing in, so it is saved to the account (D99).
     await page.addInitScript(() => {

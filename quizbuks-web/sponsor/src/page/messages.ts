@@ -43,7 +43,7 @@ export const pageEn = {
     handleSuggestMove: 'Use “{{handle}}” and move the address to “Website”',
     handleMove: 'Move the address to “Website”',
     language: 'Language of the page',
-    languageHint: 'Write the page in one language. Takers who read your quizzes in that language find it most useful.',
+    languageHint: 'Write the page in one language. Learners who read your quizzes in that language find it most useful.',
     headline: 'Headline',
     cover: 'Cover image',
     coverAlt: 'The page’s cover image',

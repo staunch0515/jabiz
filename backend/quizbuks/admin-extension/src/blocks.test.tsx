@@ -75,7 +75,7 @@ describe('the figures of blocking (F-S8)', () => {
     const publications = await screen.findByTestId('blocks-kind-PUBLICATION')
     expect(publications).toHaveTextContent('Quizzes')
     expect(within(publications).getByTestId('blocks-kind-blocks')).toHaveTextContent('1,200 blocks')
-    expect(within(publications).getByTestId('blocks-kind-blockers')).toHaveTextContent('by 340 Takers')
+    expect(within(publications).getByTestId('blocks-kind-blockers')).toHaveTextContent('by 340 Learners')
     expect(within(screen.getByTestId('blocks-kind-QUIZ')).getByTestId('blocks-kind-blocks'))
       .toHaveTextContent('0 blocks')
     expect(screen.getByTestId('blocks-all')).toHaveTextContent('512')
@@ -93,6 +93,6 @@ describe('the figures of blocking (F-S8)', () => {
     server.sponsors = []
     renderPage()
     expect(await screen.findByTestId('blocks-sponsors-none')).toHaveTextContent(
-      'No Sponsor has 20 or more Takers blocking it.')
+      'No Sponsor has 20 or more Learners blocking it.')
   })
 })

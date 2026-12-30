@@ -188,7 +188,7 @@ test('opening the editor costs the same requests for 1000 questions as for 3 (F-
   expect([...many].sort()).toEqual([...few].sort().map((path) => path.replace(small, large)))
 })
 
-test("a Sponsor sets each question's difficulty and a publication draws one of each for a Taker (F-S7)", async ({ page,
+test("a Sponsor sets each question's difficulty and a publication draws one of each for a Learner (F-S7)", async ({ page,
   request }) => {
   const funded = await fundedSponsor(request, 1000, 'Dita')
   const quiz = await run(request, funded.token, 'QB_QUIZ_SAVE', { title: unique('Levels '), intro: null, cover: null,
@@ -239,7 +239,7 @@ test("a Sponsor sets each question's difficulty and a publication draws one of e
   await decideReview(request, funded.token, publicationId, 'APPROVE')
   await page.goto(`/sponsor/publications/${publicationId}/questions`)
   await expect(page.getByTestId('summary-by-difficulty')).toContainText('Easy 1 · Hard 1')
-  await expect(page.getByTestId('summary-question-order')).toContainText('Shuffled for each Taker')
+  await expect(page.getByTestId('summary-question-order')).toContainText('Shuffled for each Learner')
 
   // The Taker gets one easy and one hard question, numbered 1 and 2, and full marks pay the top tier.
   const taker = await takerInJapan(request, 'Levi')

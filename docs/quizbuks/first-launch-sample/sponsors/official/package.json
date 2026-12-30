@@ -301,15 +301,15 @@
               },
               "en": {
                 "texts": {
-                  "title": "How to become a Taker",
-                  "intro": "Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.",
+                  "title": "How to become a Learner",
+                  "intro": "Watch the platform's introduction and answer these questions to become a Learner: you can then take Sponsors' quizzes and collect rewards.",
                   "q1.stem": "What are the people who answer quizzes on QuizBuks called?",
-                  "q1.explanation": "The side that answers are Takers and the side that sets quizzes are Sponsors; the two stand as equals.",
-                  "q1.o1.text": "Takers",
+                  "q1.explanation": "The side that answers are Learners and the side that sets quizzes are Sponsors; the two stand as equals.",
+                  "q1.o1.text": "Learners",
                   "q1.o2.text": "Members",
                   "q1.o3.text": "Advisors",
-                  "q2.stem": "What can you do once you are a Taker?",
-                  "q2.explanation": "Until \"Taker\" is lit you can only look around; once it is lit you can take Sponsors' quizzes and receive the reward under their rules when you pass.",
+                  "q2.stem": "What can you do once you are a Learner?",
+                  "q2.explanation": "Until \"Learner\" is lit you can only look around; once it is lit you can take Sponsors' quizzes and receive the reward under their rules when you pass.",
                   "q2.o1.text": "Only watch videos, not answer",
                   "q2.o2.text": "Take Sponsors' quizzes and collect the reward when you pass",
                   "q2.o3.text": "Review other people's answers for Sponsors",
@@ -2060,7 +2060,7 @@
                   "q1.explanation": "The Sponsor is responsible for the rewards and prizes; the platform provides the place to run the quiz.",
                   "q1.o1.text": "The Sponsor shown on its page",
                   "q1.o2.text": "Apple or Google",
-                  "q1.o3.text": "The Takers who answer",
+                  "q1.o3.text": "The Learners who answer",
                   "q2.stem": "Are Apple and Google sponsors of the contests?",
                   "q2.explanation": "The App Store and Google Play only distribute the app; ask us or the Sponsor about a contest.",
                   "q2.o1.text": "Yes",
@@ -2624,17 +2624,17 @@
               "en": {
                 "texts": {
                   "title": "How to become a Sponsor",
-                  "intro": "Watch the video and answer these questions to apply as a Sponsor: write quizzes, publish them and give Takers prizes.",
+                  "intro": "Watch the video and answer these questions to apply as a Sponsor: write quizzes, publish them and give Learners prizes.",
                   "q1.stem": "What can a Sponsor do?",
                   "q1.explanation": "All of this is done in the Sponsor app.",
                   "q1.o1.text": "Write quizzes, publish them, set rewards, draw skill maps and read statistics",
-                  "q1.o2.text": "Change Takers' answers",
+                  "q1.o2.text": "Change Learners' answers",
                   "q1.o3.text": "Only look at others' quizzes",
                   "q2.stem": "Who reviews an application to become a Sponsor?",
                   "q2.explanation": "The Operator reviews it, not the platform; the result comes by email.",
                   "q2.o1.text": "Your Operator",
                   "q2.o2.text": "Nobody",
-                  "q2.o3.text": "A vote of Takers",
+                  "q2.o3.text": "A vote of Learners",
                   "q3.stem": "What if your application is turned down?",
                   "q3.explanation": "A refusal says why; once you have fixed it you can apply again.",
                   "q3.o1.text": "Fix what the stated reason says and apply again",
@@ -2643,8 +2643,8 @@
                   "q4.explanation": "See the fees and any free allowance under \"Funds\" in the Sponsor app.",
                   "q4.o1.text": "Yes: the delivery fee counts the people who start, and any free allowance is used first",
                   "q4.o2.text": "No, it is entirely free",
-                  "q5.stem": "If a Taker blocks you, can paying more still show them your content?",
-                  "q5.explanation": "No amount of money gets past a Taker's block.",
+                  "q5.stem": "If a Learner blocks you, can paying more still show them your content?",
+                  "q5.explanation": "No amount of money gets past a Learner's block.",
                   "q5.o1.text": "Yes",
                   "q5.o2.text": "No, a block always works",
                   "q6.stem": "Once you set a prize, what must you do?",
@@ -2738,7 +2738,7 @@
             "name": "学者になるには"
           },
           "en": {
-            "name": "How to become a Taker"
+            "name": "How to become a Learner"
           }
         },
         "conditions": []

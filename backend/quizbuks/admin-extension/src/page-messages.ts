@@ -17,7 +17,7 @@ export const pageMessages = {
     nonePending: 'No Sponsor page waits for review.',
     list: {
       title: 'Sponsor pages',
-      description: 'The pages Sponsors show Takers in the app (/s/<link name>), last edited first. Their first publication is reviewed; once published, changes show at once and can be taken down.',
+      description: 'The pages Sponsors show Learners in the app (/s/<link name>), last edited first. Their first publication is reviewed; once published, changes show at once and can be taken down.',
       table: 'Sponsor pages',
       status: 'Status',
       allStatuses: 'All',

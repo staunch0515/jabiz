@@ -99,7 +99,7 @@ describe('the header\'s help panel', () => {
     const menu = await screen.findByTestId('help-menu')
     expect(within(menu).getByLabelText('Ask a question')).toBe(within(menu).getByTestId('help-ask'))
     expect(within(menu).getByTestId('help-ask')).toHaveAttribute('placeholder',
-      'For example: how do Takers claim a prize in store?')
+      'For example: how do Learners claim a prize in store?')
     expect(within(menu).getByTestId('help-center')).toHaveAttribute('href', '/help')
     // S1, board D0: the texts are full-width rows under the help centre (the frame has no footer).
     expect(within(within(menu).getByTestId('help-legal')).getAllByRole('link').map((link) => link.getAttribute('href')))

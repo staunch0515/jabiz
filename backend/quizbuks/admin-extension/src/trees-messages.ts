@@ -87,7 +87,7 @@ export const treesMessages = {
       hint: 'The nodes in the order of their levels, each with its condition. The Sponsor app and the App show the same map as a graph.',
       mapName: 'Map name',
       mapDescription: 'Map description',
-      languageHint: 'The original is in Chinese, the platform’s language: Takers whose language has no translation read it. Choose a language to write its translation of each text.',
+      languageHint: 'The original is in Chinese, the platform’s language: Learners whose language has no translation read it. Choose a language to write its translation of each text.',
       languageLabel: 'Language edited',
       languages: { zh: 'Chinese (original)', ja: '日本語', en: 'English' },
       level: 'Level {{n}}',

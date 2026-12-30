@@ -23,7 +23,7 @@ class SetupScheduledIT extends QbItSupport {
         Instant later = clock.instant().plus(Duration.ofDays(30));
         // The takers' role is scheduled to begin in a month.
         commit(SecurityEntities.ROLE_DATASET, "INSERT", null, null, Map.of("roleCode", QbRoles.TAKER,
-            "labels", Map.of("en", "Takers"), "enabled", true), later);
+            "labels", Map.of("en", "Learners"), "enabled", true), later);
         // The sponsors' role exists already, and it is to be allowed top-ups in a month.
         commit(SecurityEntities.ROLE_DATASET, "INSERT", null, null, Map.of("roleCode", QbRoles.SPONSOR,
             "labels", Map.of("en", "Sponsors"), "enabled", true), null);

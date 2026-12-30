@@ -25,7 +25,7 @@ const en = {
   brand: `${BRAND.names.en} for Sponsors`,
   lists: { view: 'View', cards: 'Cards', table: 'Table', pages: 'Pages', previous: 'Previous page', next: 'Next page', page: 'Page {{page}} of {{pages}}' },
   shownAt: {
-    prefix: 'Takers see this:',
+    prefix: 'Learners see this:',
     quizTitle: "on the quiz's page, under its big title (only when it differs from the publication's name).",
     intro: 'on the quiz\'s page, in the card "About this quiz": the first three lines, then "Show more".',
     cover: "as the picture of the card on their home and at the top of the quiz's page.",
@@ -37,12 +37,12 @@ const en = {
   },
   preview: {
     title: 'Preview: {{name}}',
-    intro: 'What Takers see, drawn by the app itself. Nothing is started or counted.',
+    intro: 'What Learners see, drawn by the app itself. Nothing is started or counted.',
     open: 'Preview',
     back: 'Back',
     missing: 'There is nothing to preview here.',
     draftNote: 'A quiz before it is published, as last saved (save your changes to see them here): the reward, the period and the counts come from its publication.',
-    shuffledNote: 'Each Taker gets the questions in an order of their own; the preview shows them in the quiz\'s order.',
+    shuffledNote: 'Each Learner gets the questions in an order of their own; the preview shows them in the quiz\'s order.',
     screens: 'Screen',
     home: 'Home card',
     page: 'Quiz page',
@@ -64,10 +64,10 @@ const en = {
     groups: { before: 'Before answering', answering: 'Answering', after: 'After answering' },
     marks: { unexplained_one: '{{count}} without an explanation', unexplained_other: '{{count}} without an explanation',
       untranslated_one: '{{count}} text not translated', untranslated_other: '{{count}} texts not translated' },
-    viewAs: 'Shown as a Taker',
+    viewAs: 'Shown as a Learner',
     outcome: 'Result as',
     outcomes: { pass: 'Passed', fail: 'Not passed', full: 'Full score' },
-    markCorrect: 'Mark the right answers (Takers do not see this)',
+    markCorrect: 'Mark the right answers (Learners do not see this)',
     sources: 'Where this screen\'s texts come from',
     source: { name: 'Publication name and cover', quizTitle: 'Quiz title and cover', video: 'The card\'s video',
       intro: 'Quiz introduction', materials: 'Materials', reward: 'Reward and prizes', time: 'Time and period',
@@ -75,10 +75,10 @@ const en = {
       explanations: 'Answer explanations' },
     edit: 'Change',
     see: 'View',
-    drawnNote: 'Each Taker gets {{count}} of the {{total}} questions; the result shows the first {{count}}.',
+    drawnNote: 'Each Learner gets {{count}} of the {{total}} questions; the result shows the first {{count}}.',
     fromPublication: 'The reward, the period and the pass mark come from the publication.',
-    gaps_one: 'Takers will meet {{count}} thing',
-    gaps_other: 'Takers will meet {{count}} things',
+    gaps_one: 'Learners will meet {{count}} thing',
+    gaps_other: 'Learners will meet {{count}} things',
     noGaps: 'Nothing missing.',
     /** The content's languages named in the interface's (board S14: 英文的第 7 题), not by their own names. */
     languageNames: { en: 'English', zh: 'Chinese', ja: 'Japanese' },
@@ -106,7 +106,7 @@ const en = {
   /** The entry pages' column about the Sponsor app (phase 17zk; P4), and the way to the Takers' app. */
   entry: {
     // S1 (Q119h): two lines, broken at the newline.
-    sentence: 'Make a quiz,\nmeet the Takers who want to know you',
+    sentence: 'Make a quiz,\nmeet the Learners who want to know you',
     point1: 'A quiz in minutes; AI can write and translate the questions',
     point2: 'See who answered, who passed and who came for the prize',
     point3: 'In-store prizes, Kudos and digital prizes, handed out in one place',
@@ -117,7 +117,7 @@ const en = {
       apply: 'Fill in your company\'s details and apply',
       review: 'Once the operator approves, you can publish quizzes',
     },
-    toTaker: 'Answering quizzes as a Taker?',
+    toTaker: 'Answering quizzes as a Learner?',
     toTakerLink: `Open ${BRAND.names.en}`,
   },
   deletion: { title: 'Delete the account', hint: 'Your page, products and profile are removed. Your quizzes and publications end and stay only as records; payments and receipts are kept as the law requires.' },
@@ -192,7 +192,7 @@ const en = {
       go: 'Go',
       open: 'Open',
       basics: 'Basic profile',
-      basicsHint: 'Your company, introduction and logo, as Takers see them.',
+      basicsHint: 'Your company, introduction and logo, as Learners see them.',
       page: 'Public page published',
       pageHint: 'Your own page in the app, with your live quizzes.',
       products: 'A product listed',
@@ -214,7 +214,7 @@ const en = {
     },
     methods: {
       title: 'Reward methods',
-      hint: 'How your publications may reward Takers. Set by the platform; ask us to change them.',
+      hint: 'How your publications may reward Learners. Set by the platform; ask us to change them.',
       none: 'No reward method is allowed yet.',
       max: 'Highest reward per attempt: {{amount}}',
     },
@@ -247,7 +247,7 @@ const en = {
       basics: {
         title: 'Good to know',
         review: 'We review the company, the introduction and the logo before you can publish.',
-        shown: 'Takers see your company and introduction on every quiz and on your page.',
+        shown: 'Learners see your company and introduction on every quiz and on your page.',
         logo: 'A square logo looks best; it is shown small.',
       },
       page: {
@@ -260,7 +260,7 @@ const en = {
   },
   onboarding: {
     title: 'Sponsor profile',
-    intro: 'Your name and company as Takers will see them. Applications are reviewed before you can publish.',
+    intro: 'Your name and company as Learners will see them. Applications are reviewed before you can publish.',
     basicTitle: 'Basic profile',
     status: {
       NONE: 'Not applied yet',

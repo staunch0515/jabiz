@@ -28,7 +28,7 @@ test.beforeEach(async ({ request }) => {
   await helpOn(request)
 })
 
-test('a Taker asks the AI a question the FAQ answers and follows the link in the answer', async ({ page, request }) => {
+test('a Learner asks the AI a question the FAQ answers and follows the link in the answer', async ({ page, request }) => {
   test.setTimeout(240_000)
   const content = await contentToken(request)
   const question = await faqInMaterials(request, content.token)

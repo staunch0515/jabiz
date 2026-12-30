@@ -142,7 +142,7 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(await screen.findByTestId('drawer-my-sponsor')).toHaveAttribute('href', '/my-sponsor')
   })
 
-  it('shows nothing of the kind to a Taker who is no Sponsor', async () => {
+  it('shows nothing of the kind to a Learner who is no Sponsor', async () => {
     server({ account: null })
     window.history.replaceState(null, '', '/')
     render(<App />)
@@ -266,7 +266,7 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Day', 'Watched'])
     expect(within(table).getAllByRole('row')).toHaveLength(4)
     await userEvent.click(within(rows[0]).getByTestId('my-sponsor-pause'))
-    expect(await screen.findByText('Takers won\'t see it on Home or in videos until you resume it.'))
+    expect(await screen.findByText('Learners won\'t see it on Home or in videos until you resume it.'))
       .toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Pause' }))
     await waitFor(() => expect(api.processCalls('QB_PUBLICATION_PAUSE')).toEqual([{ publicationId: 'vid-1' }]))
@@ -321,7 +321,7 @@ describe('a Sponsor in the app (Q68)', () => {
     expect(await screen.findByRole('option', { name: 'Sponsor' })).toBeInTheDocument()
   })
 
-  it('leads a Taker who is no Sponsor from the settings to "成为发起方" (Q123a ㉖+, Q124)', async () => {
+  it('leads a Learner who is no Sponsor from the settings to "成为发起方" (Q123a ㉖+, Q124)', async () => {
     server({ account: null, gated: true })
     window.history.replaceState(null, '', '/settings')
     render(<App />)

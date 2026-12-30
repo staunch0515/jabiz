@@ -9,7 +9,7 @@ const en = {
   tree: {
     nav: 'Knowledge map',
     title: 'Knowledge map',
-    intro: 'Your map in effect and how many Takers lit each node. Publications bound to a node light it when passed.',
+    intro: 'Your map in effect and how many Learners lit each node. Publications bound to a node light it when passed.',
     toPublications: 'Your publications',
     onTree: 'See on the map',
     none: 'You have no knowledge map yet.',
@@ -34,7 +34,7 @@ const en = {
       "languageHint": "You edit the texts of the interface language; the other languages are kept.",
       "nodeName": "Node {{n}}",
       "nodeDescription": "What lighting it gives",
-      "nodeDescriptionHint": "Shown to Takers as what lighting the node gives.",
+      "nodeDescriptionHint": "Shown to Learners as what lighting the node gives.",
       "certificate": "Certificate name",
       "certificateHint": "Empty: no certificate. Whoever lights the node gets a certificate with this name, issued by your company; it is part of the version your operator reviews.",
       "newNode": "New node",

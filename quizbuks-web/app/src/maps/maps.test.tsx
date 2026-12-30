@@ -372,7 +372,7 @@ describe('技能 ⑱c ⑱c2 ⑱c3: the centre view', () => {
     await expectAccessible()
   })
 
-  it('says a map the Taker may not see is not there', async () => {
+  it('says a map the Learner may not see is not there', async () => {
     server()
     window.history.replaceState(null, '', '/maps/other')
     render(<App />)
