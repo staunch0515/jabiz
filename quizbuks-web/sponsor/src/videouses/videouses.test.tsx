@@ -101,7 +101,7 @@ describe("the user's side of a shared video's ledger (F-S14)", () => {
     expect(screen.getByTestId('video-use-figures-qualified-value')).toHaveTextContent('Fewer than 5')
     expect(screen.getByTestId('video-use-figures-goes-value')).toHaveTextContent('40')
     expect(screen.getByTestId('video-use-amount')).toHaveTextContent('4,000 yen')
-    expect(screen.getByTestId('video-use-pricing')).toHaveTextContent('100 yen per Taker')
+    expect(screen.getByTestId('video-use-pricing')).toHaveTextContent('100 yen per Learner')
     expect(screen.getByTestId('video-use-status')).toHaveAttribute('data-status', 'DRAFT')
     await expectAccessible(container)
     await user.click(screen.getByTestId('video-use-submit'))

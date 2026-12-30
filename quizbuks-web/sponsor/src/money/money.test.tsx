@@ -160,7 +160,7 @@ describe('the amounts', () => {
 
 describe('the filters in the address', () => {
   const now = new Date(2026, 11, 5, 10, 0)
-  it('read a month, an account, a publication and a Taker; anything else is the defaults', () => {
+  it('read a month, an account, a publication and a Learner; anything else is the defaults', () => {
     const uuid = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'
     expect(ledgerFiltersOf(`?month=2026-11&account=FEE&publication=${uuid}&user=${'a'.repeat(32)}`, now)).toEqual({
       month: '2026-11', account: 'FEE', publicationId: uuid, userKey: 'a'.repeat(32) })
@@ -376,7 +376,7 @@ describe('the transactions (board S24)', () => {
     await expectAccessible()
   })
 
-  it('write a single reward with its Taker and tier, and a bill payment with what the bill was for', async () => {
+  it('write a single reward with its Learner and tier, and a bill payment with what the bill was for', async () => {
     server({ ledger: [
       { rowKey: 'r1', kind: 'REWARD', account: 'WALLET', occurredAt: '2026-12-02T04:30:00Z', amount: '-60',
         balance: '4000', entries: '1', takers: '1', publicationId: 'p1', publicationName: '台地茶和古树茶，喝得出来吗',
@@ -477,7 +477,7 @@ describe('the transactions (board S24)', () => {
     expect((ledger.body as { params: Record<string, string> }).params.account).toBe('FEE')
   })
 
-  it('keep a publication and a Taker from their links, each removable', async () => {
+  it('keep a publication and a Learner from their links, each removable', async () => {
     server()
     open(`/money/transactions?publication=0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b&user=${'b'.repeat(32)}`)
     expect(await screen.findByTestId('ledger-clear-publication')).toBeInTheDocument()

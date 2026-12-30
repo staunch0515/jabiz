@@ -95,7 +95,7 @@
 - 日本語 · 問：ニコニコ動画などの動画を「見終わってから回答」にできないのはなぜですか。
   答：この条件は廃止されました（2026 年 12 月から）。学者は動画を見終わらなくても回答を始められるので、どのサイトの動画にも設定は不要です。ニコニコ動画、bilibili、Dailymotion、Youku、Tencent Video の動画もこれまでどおり App で再生できます。エディターの以前のチェックは「この動画をホームに表示」になり、これらのサイトの動画はホームに表示する動画には選べません。
 - English · Q: Why can't a Bilibili or Niconico video be one takers must watch before answering?
-  A: This requirement has been dropped (since December 2026): Takers can start answering without watching the video, so no video needs to be set that way. Videos of Bilibili, Niconico, Dailymotion, Youku and Tencent Video still play in the App. The editor's old checkbox is now "Show this video on the home page", and a video of these sites cannot be the one shown on the home page.
+  A: This requirement has been dropped (since December 2026): Learners can start answering without watching the video, so no video needs to be set that way. Videos of Bilibili, Niconico, Dailymotion, Youku and Tencent Video still play in the App. The editor's old checkbox is now "Show this video on the home page", and a video of these sites cannot be the one shown on the home page.
 
 ---
 

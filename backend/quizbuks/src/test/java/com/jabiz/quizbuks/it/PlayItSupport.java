@@ -188,7 +188,7 @@ abstract class PlayItSupport extends AccountItSupport {
 
     void profile(String userId, String country) {
         run("QB_PROFILE_SAVE", TestTokens.bearer(tokens, userId, QbPermissions.ME), body("displayName",
-            "Taker " + country, "countryCode", country, "preferredCurrency", "JPY"));
+            "Learner " + country, "countryCode", country, "preferredCurrency", "JPY"));
     }
 
     /** The system's token for its own processes (as the platform's jobs and events run them). */

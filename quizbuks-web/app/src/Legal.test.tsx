@@ -472,7 +472,7 @@ describe('a visitor', () => {
   })
 })
 
-describe('a signed-in Taker', () => {
+describe('a signed-in Learner', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
   it('accepts the texts in effect with the welcome step', async () => {

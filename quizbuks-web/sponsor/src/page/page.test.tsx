@@ -271,7 +271,7 @@ describe('the public page (Q119g, board S33)', () => {
       baseRevision: 1 })
     expect(calls('QB_SPONSOR_PROFILE_SAVE')[0]).toMatchObject({ company: 'Acme Bakery', intro: 'Bread since 1990.',
       baseRevision: 2, displayName: 'Sara' })
-    expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Saved. Takers see it now.')
+    expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('Saved. Learners see it now.')
   })
 
   it('saves only the page when only the tagline changed, and says it shows at once', async () => {
@@ -447,7 +447,7 @@ describe('the public page (Q119g, board S33)', () => {
       expect(await screen.findByTestId('sponsor-page-done')).toHaveTextContent('已提交审核')
     })
 
-    it('edits a change in review, while the preview keeps what Takers see', async () => {
+    it('edits a change in review, while the preview keeps what Learners see', async () => {
       server({ page: PUBLISHED, sponsor: { ...APPROVED, ...CHANGE } })
       renderPage()
       expect(await screen.findByTestId('s33-company')).toHaveValue('Acme Bread')

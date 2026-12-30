@@ -224,10 +224,10 @@ class TopUpConfig {
                 "ja", "チャージの仕訳件数")
             .item(ReconChecks.TOPUP_REFUNDS, "en", "Top-up refunds", "zh", "充值退款", "ja", "チャージの返金")
             .item(ReconChecks.TOPUP_FEE, "en", "Top-up fee", "zh", "充值手续费", "ja", "チャージの手数料")
-            .item(ReconChecks.TAKER_WALLET, "en", "Taker wallet", "zh", "用户钱包", "ja", "学者ウォレット")
-            .item(ReconChecks.TAKER_IN_TRANSFER, "en", "Taker wallet (in transfer)", "zh", "用户钱包（转账中）",
+            .item(ReconChecks.TAKER_WALLET, "en", "Learner wallet", "zh", "用户钱包", "ja", "学者ウォレット")
+            .item(ReconChecks.TAKER_IN_TRANSFER, "en", "Learner wallet (in transfer)", "zh", "用户钱包（转账中）",
                 "ja", "学者ウォレット（送金中）")
-            .item(ReconChecks.TAKER_WALLET_LAG, "en", "Taker wallet behind (note)", "zh", "用户钱包落后（提示）",
+            .item(ReconChecks.TAKER_WALLET_LAG, "en", "Learner wallet behind (note)", "zh", "用户钱包落后（提示）",
                 "ja", "学者ウォレットの遅れ（注記）")
             .item(ReconChecks.TRANSFER_LEDGER, "en", "Transfer posting", "zh", "转账分录", "ja", "送金の仕訳")
             .item(ReconChecks.TRANSFER_IN_TRANSIT, "en", "Transfer in transit", "zh", "转账在途", "ja", "送金の未達")

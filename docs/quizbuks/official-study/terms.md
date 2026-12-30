@@ -48,7 +48,7 @@ Apple and Google are not sponsors of any of these contests and aren't involved i
 
 Each quiz's own terms are on its page. If the rules and a quiz page say different things, the page applies on that point.
 
-Who can take part? Takers who have signed up and verified their email address. Minors may take part with a parent or guardian's consent.
+Who can take part? Learners who have signed up and verified their email address. Minors may take part with a parent or guardian's consent.
 
 If a reward is taxable, you declare and pay the tax yourself; the platform doesn't pay it for you.
 

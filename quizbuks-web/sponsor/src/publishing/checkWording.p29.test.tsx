@@ -43,7 +43,7 @@ describe('the check section\'s words (P29, S11-5)', () => {
     ['ja', '開始がまだ入力されていません。', '条件で選ぶ', null, '制限時間', '5 分', null, '未設定', 'シェア報酬',
       'シェア報酬なし', 'すべての学者'],
     ['en', 'Starts is not filled in yet.', 'By conditions', null, 'Time limit', '5 minutes', null, 'Not set', 'Share rewards',
-      'No share rewards', 'All Takers'],
+      'No share rewards', 'All Learners'],
   ])('says it in words (%s)', async (language, required, audience, audienceLabel, timeLabel, time, methodLabel, notSet,
     shareLabel, shareOff, noConditions) => {
     await i18next.changeLanguage(language)

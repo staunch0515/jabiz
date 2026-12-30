@@ -10,7 +10,7 @@ const en = {
     placeholder: 'Find a question, e.g. short of Kudos',
     groups: {
       START: 'Before you start', QUIZZES: 'Quizzes', PUBLISH: 'Publishing', SKILLS: 'Skills and achievements',
-      TAKERS: 'Takers and prizes', MONEY: 'Money', COMPANY: 'Sponsor profile', TERMS: 'Terms and policies',
+      TAKERS: 'Learners and prizes', MONEY: 'Money', COMPANY: 'Sponsor profile', TERMS: 'Terms and policies',
     },
     version: 'Version {{n}} · from {{date}}',
     upcoming: 'Version {{n}} from {{date}}',

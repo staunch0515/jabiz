@@ -80,8 +80,8 @@ beforeEach(() => {
     monthlyTokens: 20000000, percentUsed: 1.4, checkJobs: 2, checksUsd: '6.00', totalUsd: '7.23', alertUsd: '8.00',
     percentOfAlert: 90.4, reachedAlert: false }]
   server.manuals = [
-    { id: 'man-app', version: 3, attributes: { entry: 'app', body: { zh: '学者', ja: '学者', en: 'Takers' },
-      publishedBody: { zh: '学者', ja: '学者', en: 'Takers' }, publishedAt: '2026-11-08T00:00:00Z',
+    { id: 'man-app', version: 3, attributes: { entry: 'app', body: { zh: '学者', ja: '学者', en: 'Learners' },
+      publishedBody: { zh: '学者', ja: '学者', en: 'Learners' }, publishedAt: '2026-11-08T00:00:00Z',
       sourceHash: 'h' } },
     { id: 'man-sp', version: 5, attributes: { entry: 'sponsor', body: { zh: '发起方', ja: '主催者', en: 'Sponsors 2' },
       publishedBody: { zh: '发起方', ja: '主催者', en: 'Sponsors' }, publishedAt: null, sourceHash: 'h' } },
@@ -133,7 +133,7 @@ describe('the help desk', () => {
     expect(within(rows[0]).getByTestId('user-name')).toHaveTextContent(USER)
     expect(rows[0]).toHaveTextContent('Kanto partners')
     expect(rows[1]).toHaveTextContent('Headquarters')
-    expect(rows[1]).toHaveTextContent('Taker')
+    expect(rows[1]).toHaveTextContent('Learner')
     // Those waiting for a reply first: the filter starts there.
     expect(server.runQuery).toHaveBeenCalledWith(HELP.threads, expect.objectContaining({ params: { open: true },
       filters: [{ field: 'waitingFor', op: 'eq', value: 'STAFF' }] }))

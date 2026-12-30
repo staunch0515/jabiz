@@ -29,7 +29,7 @@ class CertificateShareIT extends NodeCertificateItSupport {
         Map<String, Object> row = only(certificateRows(ann));
         String id = (String) row.get("certificate_id");
         String key = (String) row.get("verify_key");
-        assertThat(verify(key)).containsEntry("shared", true).containsEntry("holderName", "Taker JP");
+        assertThat(verify(key)).containsEntry("shared", true).containsEntry("holderName", "Learner JP");
 
         // Off: the page shows nothing but that; the list says so.
         assertThat(run(CertificateProcesses.SHARE, taker(ann), body("certificateId", id, "shared", false)))
@@ -46,7 +46,7 @@ class CertificateShareIT extends NodeCertificateItSupport {
         // Off again changes nothing (no second write); on restores it, the key the same.
         run(CertificateProcesses.SHARE, taker(ann), body("certificateId", id, "shared", false));
         run(CertificateProcesses.SHARE, taker(ann), body("certificateId", id, "shared", true));
-        assertThat(verify(key)).containsEntry("shared", true).containsEntry("holderName", "Taker JP");
+        assertThat(verify(key)).containsEntry("shared", true).containsEntry("holderName", "Learner JP");
         assertThat(only(certificateRows(ann))).containsEntry("verify_key", key);
 
         // Only the holder: another person finds nothing (404), a Sponsor's call is not the Taker's.

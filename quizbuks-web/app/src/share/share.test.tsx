@@ -348,7 +348,7 @@ describe('a video publication\'s share link before signing in (Q127, board ②v)
   })
 })
 
-describe('a new Taker from a share link', () => {
+describe('a new Learner from a share link', () => {
   beforeEach(() => session.store('access', 'refresh'))
 
   it('gives the name and the country (board ㉟b) and goes on to the publication', async () => {
@@ -369,7 +369,7 @@ describe('a new Taker from a share link', () => {
 })
 
 describe('the share helpers', () => {
-  it('keep a publication page only, and name a Taker after their address', () => {
+  it('keep a publication page only, and name a Learner after their address', () => {
     rememberShareNext('/p/abc')
     expect(shareNext()).toBe('/p/abc')
     rememberShareNext('/wallet')

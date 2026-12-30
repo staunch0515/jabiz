@@ -11,7 +11,7 @@ These rules (these "Rules") apply in common to quizzes with rewards and prizes (
 
 ## Article 3. Eligibility
 
-1. Takers registered with the Service may participate. Each Campaign may set conditions based on eligible regions, display language, skills that must be lit, and the content of "About me".
+1. Learners registered with the Service may participate. Each Campaign may set conditions based on eligible regions, display language, skills that must be lit, and the content of "About me".
 2. Minors must obtain the consent of a parent or guardian before participating.
 3. Please participate with one account per person.
 

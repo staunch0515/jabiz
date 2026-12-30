@@ -87,7 +87,7 @@ describe('the preview\'s words (board S14)', () => {
       .toEqual(['英文的题目', '还没写', '去改'])
   })
 
-  it('says what Takers will meet, counting places', () => {
+  it('says what Learners will meet, counting places', () => {
     const t = zh()
     const met = warnings(t, own, 'zh',
       [{ screen: 'why', kind: 'explanation', question: 3 }, { screen: 'why', kind: 'explanation', question: 6 }],

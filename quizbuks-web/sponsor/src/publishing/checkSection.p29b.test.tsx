@@ -98,7 +98,7 @@ describe('the check section as board S11c draws it (P29b)', () => {
   it.each([
     ['zh', '提醒 1 条 · 不挡提交', '在中国大陆的学者看不到', '到知识问答里换视频'],
     ['ja', 'お知らせ 1 件 · 提出はできます', '中国本土の学者', 'クイズで動画を替える'],
-    ['en', '1 reminder · does not stop submitting', 'Takers in mainland China cannot', 'Change the video in the quiz'],
+    ['en', '1 reminder · does not stop submitting', 'Learners in mainland China cannot', 'Change the video in the quiz'],
   ])('reminds of the video mainland China cannot play, without stopping the submission (%s)', async (language, title,
     words, link) => {
     await i18next.changeLanguage(language)

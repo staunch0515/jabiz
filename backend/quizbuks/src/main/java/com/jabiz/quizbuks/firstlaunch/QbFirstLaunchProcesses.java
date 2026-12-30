@@ -362,7 +362,7 @@ public final class QbFirstLaunchProcesses {
                     }, GATE_QUIZ_OPERATOR))
                 // The publication below is the platform's first-launch power, which checks that this run proposed the
                 // change in its content phase (D82); the map is one the system made.
-                .compute("A platform map Takers light, made by the system", (metadata, ctx) -> {
+                .compute("A platform map Learners light, made by the system", (metadata, ctx) -> {
                     if (userParam(ctx.get(INPUT, GateInput.class).key())) {
                         return;
                     }
@@ -381,7 +381,7 @@ public final class QbFirstLaunchProcesses {
                         || !QbTrees.TAKER.equals(maps.getFirst().get("subjectKind"))
                         || !com.jabiz.context.RequestContext.SYSTEM_ACTOR.equals(maps.getFirst().get("createdBy"))) {
                         ctx.reject(new com.jabiz.entity.Violation("value", PARAM_REFUSED, "A gate names a node of a "
-                            + "platform map Takers light", Map.of("key", ctx.get(INPUT, GateInput.class).key())));
+                            + "platform map Learners light", Map.of("key", ctx.get(INPUT, GateInput.class).key())));
                     }
                 })
                 .step("Propose the value", CallProcess.<ProcessContext>of(ControlChanges.PROPOSE, 1, ctx -> {

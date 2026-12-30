@@ -271,7 +271,7 @@ class RewardMethodsIT extends PlayItSupport {
         assertThat(rows("qb.app.cash-rewards", token, Map.of("open", true))).singleElement().satisfies(row ->
             assertThat(row).containsEntry("cashRewardId", cashRewardId).containsEntry("status", "DUE"));
         assertThat(rows("qb.sponsor.cash-rewards", sponsorToken(sponsor), Map.of("q", code))).singleElement()
-            .satisfies(row -> assertThat(row).containsEntry("code", code).containsEntry("takerName", "Taker JP")
+            .satisfies(row -> assertThat(row).containsEntry("code", code).containsEntry("takerName", "Learner JP")
                 .containsEntry("publicationName", "Cash quiz"));
         assertThat(rows("qb.admin.cash-rewards", methodsAdmin(), Map.of("q", code))).singleElement();
         // Nothing of another's: 404 for the other taker, the other sponsor, and a sponsor confirming.

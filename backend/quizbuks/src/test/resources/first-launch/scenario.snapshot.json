@@ -8,7 +8,7 @@
       "kind" : "CONTENT_DONE",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "a697f7c636ec11bd38c54b47f2b981c8e73e79fe25888d31d0a1097b5b701635",
+      "configHash" : "d76a079657c0c7f1b8edffbb63f8500c2b49b01b637cbcf89bdce28b107ad81d",
       "eventTime" : "2026-01-31T09:00:00Z",
       "processSeqId" : "#op:8"
     }, {
@@ -17,7 +17,7 @@
       "kind" : "EXPIRED",
       "stepKey" : null,
       "reasonCode" : null,
-      "configHash" : "a697f7c636ec11bd38c54b47f2b981c8e73e79fe25888d31d0a1097b5b701635",
+      "configHash" : "d76a079657c0c7f1b8edffbb63f8500c2b49b01b637cbcf89bdce28b107ad81d",
       "eventTime" : "2026-02-14T09:01:00Z",
       "processSeqId" : "#op:32"
     } ],
@@ -583,7 +583,7 @@
       "digitalSendDays" : null,
       "referral" : null,
       "languages" : "zh,ja,en",
-      "translations" : "{\"en\":{\"introLead\":\"Watch the platform's introduction and answer these questions to become a Taker: you can then take Sponsors' quizzes and collect rewards.\",\"name\":\"How to become a Taker\",\"quizTitle\":\"How to become a Taker\",\"video\":\"https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4\",\"videoVertical\":\"true\"},\"ja\":{\"introLead\":\"プラットフォームの紹介動画を見て、この問題に答えると学者になれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。\",\"name\":\"学者になるには\",\"quizTitle\":\"学者になるには\",\"video\":\"https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4\",\"videoVertical\":\"true\"}}",
+      "translations" : "{\"en\":{\"introLead\":\"Watch the platform's introduction and answer these questions to become a Learner: you can then take Sponsors' quizzes and collect rewards.\",\"name\":\"How to become a Learner\",\"quizTitle\":\"How to become a Learner\",\"video\":\"https://videos.quizbuks.com/quizbuks/3ac6990141e445f0.mp4\",\"videoVertical\":\"true\"},\"ja\":{\"introLead\":\"プラットフォームの紹介動画を見て、この問題に答えると学者になれます。主催者のクイズに挑戦し、報酬を受け取れるようになります。\",\"name\":\"学者になるには\",\"quizTitle\":\"学者になるには\",\"video\":\"https://videos.quizbuks.com/quizbuks/42c0fb577d1244eb.mp4\",\"videoVertical\":\"true\"}}",
       "wentOnAt" : "2026-01-31T09:00:00Z",
       "operatorId" : "#uuid:35",
       "endedAt" : null,
@@ -1103,7 +1103,7 @@
       "digitalSendDays" : null,
       "referral" : null,
       "languages" : "zh,ja,en",
-      "translations" : "{\"en\":{\"introLead\":\"Watch the video and answer these questions to apply as a Sponsor: write quizzes, publish them and give Takers prizes.\",\"name\":\"How to become a Sponsor\",\"quizTitle\":\"How to become a Sponsor\"},\"ja\":{\"introLead\":\"動画を見てこの問題に答えると、主催者に申し込めます。クイズを作り、公開し、学者に賞品を届けます。\",\"name\":\"主催者になるには\",\"quizTitle\":\"主催者になるには\"}}",
+      "translations" : "{\"en\":{\"introLead\":\"Watch the video and answer these questions to apply as a Sponsor: write quizzes, publish them and give Learners prizes.\",\"name\":\"How to become a Sponsor\",\"quizTitle\":\"How to become a Sponsor\"},\"ja\":{\"introLead\":\"動画を見てこの問題に答えると、主催者に申し込めます。クイズを作り、公開し、学者に賞品を届けます。\",\"name\":\"主催者になるには\",\"quizTitle\":\"主催者になるには\"}}",
       "wentOnAt" : "2026-01-31T09:00:00Z",
       "operatorId" : "#uuid:35",
       "endedAt" : null,

@@ -28,7 +28,7 @@ async function expectNoAds(page: Page, urls: string[], where: string) {
   await expect(page.locator('script[src*="adsbygoogle"], ins.adsbygoogle'), where).toHaveCount(0)
 }
 
-test('the Taker home, the Sponsor app and the business site load no ads', async ({ page, request }) => {
+test('the Learner home, the Sponsor app and the business site load no ads', async ({ page, request }) => {
   const urls = requestsOf(page)
 
   for (const path of ['/biz/', '/biz/zh/', '/biz/ja/sponsors/']) {
@@ -41,7 +41,7 @@ test('the Taker home, the Sponsor app and the business site load no ads', async 
   await signIn(page, '/taker/', takerEmail)
   await page.goto('/taker/')
   await expect(page.getByTestId('home')).toBeVisible()
-  await expectNoAds(page, urls, 'the Taker home')
+  await expectNoAds(page, urls, 'the Learner home')
 
   const { email: sponsorEmail } = await fundedSponsor(request)
   await signIn(page, '/sponsor/', sponsorEmail)

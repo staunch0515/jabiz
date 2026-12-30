@@ -58,7 +58,7 @@ describe('figures that never break inside (S10 at 390 px)', () => {
 })
 
 describe('the same words for the same thing on every tab', () => {
-  it('describes the Takers area alike on each of its tabs (S15–S19c), as the Chinese does', () => {
+  it('describes the Learners area alike on each of its tabs (S15–S19c), as the Chinese does', () => {
     const data = (i18n as unknown as { store: { data: Record<string, Record<string, unknown>> } }).store.data
     const flat = (texts: unknown, prefix = ''): [string, unknown][] => typeof texts === 'object' && texts !== null
       ? Object.entries(texts).flatMap(([key, value]) => flat(value, prefix ? `${prefix}.${key}` : key)) : [[prefix, texts]]
@@ -74,7 +74,7 @@ describe('the same words for the same thing on every tab', () => {
 describe('the public page\'s line (S33)', () => {
   it('leaves a space after the full stop in English, before the page\'s state', () => {
     expect(t('en')('s33.lead', { name: 'Yunling Tea House' })).toBe(
-      'What Takers see of Yunling Tea House in the App: the name, logo and introduction on every quiz, and your page. ')
+      'What Learners see of Yunling Tea House in the App: the name, logo and introduction on every quiz, and your page. ')
     expect(t('en')('s33.leadNoName')).toMatch(/\. $/)
   })
 })
@@ -87,7 +87,7 @@ describe('search boxes at 390 px (S3, S20)', () => {
   })
 })
 
-describe('the in-store prize, as the glossary and the Taker app name it (到店 = 店頭 / In store)', () => {
+describe('the in-store prize, as the glossary and the Learner app name it (到店 = 店頭 / In store)', () => {
   it('is never "at your place", "at the shop" or 店舗 / お店', () => {
     const data = (i18n as unknown as { store: { data: Record<string, Record<string, unknown>> } }).store.data
     const texts = (value: unknown): string[] => typeof value === 'object' && value !== null

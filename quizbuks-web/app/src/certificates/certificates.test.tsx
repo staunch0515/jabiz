@@ -404,7 +404,7 @@ describe('certificates (Q77, F-S5b)', () => {
     await changeLanguage('en')
   })
 
-  it('⑲c: the official Sponsor\'s 「初次合格」 counts any Sponsor\'s quizzes after becoming a Taker, and says so', async () => {
+  it('⑲c: the official Sponsor\'s 「初次合格」 counts any Sponsor\'s quizzes after becoming a Learner, and says so', async () => {
     await changeLanguage('zh')
     session.store('access', 'refresh')
     const record = { ...HELD[0], issuerName: '好好学习吧平台官方', issuerHandle: 'official', source: 'RECORD',

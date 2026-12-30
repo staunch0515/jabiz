@@ -17,7 +17,7 @@ const at = (texts: unknown, key: string) =>
 /** The names of the languages, written in their own script wherever a language is chosen. */
 const ENDONYMS = ['中文', '日本語']
 
-describe('every text the Taker app shows in Chinese', () => {
+describe('every text the Learner app shows in Chinese', () => {
   const namespaces = Object.keys(store().zh ?? {})
 
   it('covers the app\'s namespaces', () => {

@@ -1128,7 +1128,7 @@ public final class QbParams {
                 + "video: all of it; at most 600)"),
         new Param(EXPOSURE_DAILY_CAP, Map.of("type", "numeric", "precision", 5, "scale", 0),
             String.valueOf(com.jabiz.quizbuks.exposure.ExposureRules.DEFAULT_DAILY_CAP),
-            "The most exposures one Taker counts a day (the day of jabiz.fiscal-year-zone, Japan time; at most 10000); beyond it nothing counts"),
+            "The most exposures one Learner counts a day (the day of jabiz.fiscal-year-zone, Japan time; at most 10000); beyond it nothing counts"),
         new Param(EXPOSURE_PUSH_EVERY, Map.of("type", "numeric", "precision", 2, "scale", 0),
             String.valueOf(com.jabiz.quizbuks.exposure.ExposureRules.DEFAULT_PUSH_EVERY),
             "No longer has any effect: the pushes stopped on 2026-11-28 (was: every how many screens of the App's vertical mode a push stands, 1 to 50)"),
@@ -1197,7 +1197,7 @@ public final class QbParams {
         new Param(HELP_GLOBAL_MONTHLY_USD_ALERT, Map.of("type", "numeric", "precision", 9, "scale", 2), "8",
             "The estimated dollars a month, the AI help and the reviewers' translation checks together, from which the "
                 + "alert and the task say so (0 to 1,000,000; 0: no alert)"),
-        new Param(HELP_ENABLED, BOOL, false, "Whether Takers and Sponsors may ask the AI help (Claude)"),
+        new Param(HELP_ENABLED, BOOL, false, "Whether Learners and Sponsors may ask the AI help (Claude)"),
         new Param(HELP_GLOBAL_MONTHLY_TOKENS, TOKENS, "20000000",
             "The tokens the AI help may use a month, everybody together"),
         new Param(HELP_CACHE_READ_WEIGHT, Map.of("type", "numeric", "precision", 3, "scale", 2), "0.10",

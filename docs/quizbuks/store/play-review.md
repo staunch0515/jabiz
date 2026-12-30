@@ -9,7 +9,7 @@
 - **其他信息**（照下面粘贴，按需改语言）：
 
 ```
-QuizBuks is the Takers' app: sign in with the account above, answer a quiz from the Home tab and see the result,
+QuizBuks is the Learners' app: sign in with the account above, answer a quiz from the Home tab and see the result,
 the prize won and the past quizzes in History. At least one quiz is always live for this account.
 Sponsors publish quizzes on a separate website; nothing can be bought in the app.
 ```

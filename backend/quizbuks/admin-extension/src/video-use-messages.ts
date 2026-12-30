@@ -33,7 +33,7 @@ export const videoUseMessages = {
     pricings: {
       FIXED: 'Fixed {{price}} yen',
       PER_MILLE: '{{price}} yen per 1,000 exposures',
-      PER_TAKER: '{{price}} yen per Taker',
+      PER_TAKER: '{{price}} yen per Learner',
     },
     yen: '{{amount}} yen',
     confirmedRevision: 'confirmed revision {{revision}}',

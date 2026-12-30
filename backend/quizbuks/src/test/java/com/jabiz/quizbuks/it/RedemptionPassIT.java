@@ -87,7 +87,7 @@ class RedemptionPassIT extends PlayItSupport {
         assertThat(byKey).containsEntry("redemptionId", mei.redemptionId()).containsEntry("status", "DUE")
             .containsEntry("publicationName", "Pass coffee").containsEntry("description", "A coffee at our counter");
         // The sponsor sees the taker's whole name; the score that won it (Q121e, ㊱b).
-        assertThat(byKey).containsEntry("takerName", "Taker JP");
+        assertThat(byKey).containsEntry("takerName", "Learner JP");
         assertThat(byKey.get("score")).isNotNull();
         assertThat(run(PassProcesses.CHECK, sponsorToken, body("typedDigits", digits.substring(0, 3) + " "
             + digits.substring(3)))).containsEntry("passId", byKey.get("passId"));
@@ -167,7 +167,7 @@ class RedemptionPassIT extends PlayItSupport {
         Map<String, Object> read = run(PassProcesses.STAFF_CHECK, kai, body("scannedPass", key));
         assertThat(read).containsEntry("redemptionId", mei.redemptionId());
         // Q121e (the requester 2026-12-03): staff see only the first character of the taker's name.
-        assertThat(read).containsEntry("takerName", "T**");
+        assertThat(read).containsEntry("takerName", "L**");
         assertThat(read.get("score")).isNotNull();
         assertThat(codes(refused(PassProcesses.STAFF_CHECK, mei.token(), body("scannedPass", key), 422)))
             .containsExactly(RewardCodes.NOT_STAFF);

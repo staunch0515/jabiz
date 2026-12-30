@@ -133,7 +133,7 @@
       "type" : "SYSTEM",
       "kind" : "REDEEM_CLAIMED",
       "title" : {
-        "en" : "A Taker scanned your printed code",
+        "en" : "A Learner scanned your printed code",
         "ja" : "学者が印刷したコードをスキャンしました",
         "zh" : "有学者扫了你的固定码"
       },

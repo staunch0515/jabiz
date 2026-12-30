@@ -85,7 +85,7 @@ test('a Sponsor reads the dashboard and a publication\'s analytics, and exports 
   // running publication with its figures and the wallet.
   await signIn(page, '/sponsor/', sponsor.email)
   await expect(page).toHaveURL(/\/sponsor\/home$/)
-  await expect(page.getByTestId('today-head-line')).toContainText('in the last 7 days 2 Takers took a challenge, 2 passed')
+  await expect(page.getByTestId('today-head-line')).toContainText('in the last 7 days 2 Learners took a challenge, 2 passed')
   const live = page.getByTestId('today-live-row')
   await expect(live).toHaveCount(1)
   await expect(live).toHaveAttribute('data-publication', publicationId)

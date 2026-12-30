@@ -1,6 +1,6 @@
 # become-scholar
 
-- 题目名：怎样成为学者 / 学者になるには / How to become a Taker
+- 题目名：怎样成为学者 / 学者になるには / How to become a Learner
 - 发布名：与题目名相同
 - 所在：平台技能图的节点「学者」（门槛：点亮之前不能挑战发起方的知识问答）
 - 题数 6，合格线 4；没有奖励（官方学习问答，没合格可以再挑战）
@@ -36,9 +36,9 @@
 
 ## English
 
-Welcome to QuizBuks. The people who answer quizzes here are called Takers, and the side that writes and publishes quizzes are the Sponsors. The two stand as equals.
+Welcome to QuizBuks. The people who answer quizzes here are called Learners, and the side that writes and publishes quizzes are the Sponsors. The two stand as equals.
 
-Your first step is to become a Taker. Take the "How to become a Taker" quiz, and when you pass, the "Taker" point on the platform's skill map lights up. Until then you can only look around. Once it's lit, you can take Sponsors' quizzes and, when you pass, receive the reward under their rules.
+Your first step is to become a Learner. Take the "How to become a Learner" quiz, and when you pass, the "Learner" point on the platform's skill map lights up. Until then you can only look around. Once it's lit, you can take Sponsors' quizzes and, when you pass, receive the reward under their rules.
 
 Rewards come in four ways: Kudos paid by the platform, cash straight from the Sponsor, prizes you collect in person, and digital prizes. Each quiz says which one in its "Rules" tab, and whichever it is, the reward shows what it's worth in Kudos, so you can compare.
 

@@ -59,7 +59,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('board QB5: which questions each Taker answers', () => {
+describe('board QB5: which questions each Learner answers', () => {
   it('offers four ways, one chosen, and says why all cannot be asked of 1,000 questions', async () => {
     serve()
     show(<Harness initial={{ draw: 'random' }} />)
@@ -72,7 +72,7 @@ describe('board QB5: which questions each Taker answers', () => {
     expect(text(screen.getByTestId('publication-draw-group-hint'))).toBe('每人从每组抽几题；不看难度。')
   })
 
-  it('by group: one row a group with its count, not grouped last, the total and what Takers see', async () => {
+  it('by group: one row a group with its count, not grouped last, the total and what Learners see', async () => {
     serve()
     let latest: PublicationForm | null = null
     const { container } = show(<Harness initial={{ draw: 'random' }} onForm={(f) => { latest = f }} />)

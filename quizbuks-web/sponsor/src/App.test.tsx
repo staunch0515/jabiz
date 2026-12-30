@@ -194,7 +194,7 @@ describe('a visitor', () => {
     expect(document.querySelector('a[href="/password-reset"]')).not.toBeNull()
     // Board S1: the brand is the wordmark in the column, the sentence is the heading.
     expect(screen.getByTestId('wordmark')).toHaveTextContent('QuizBuks')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Make a quiz,meet the Takers who want to know you')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Make a quiz,meet the Learners who want to know you')
     await waitFor(() => expect(asked).toContain('/api/auth/oidc/providers?entry=sponsor'))
     // Someone who answers quizzes learns how the same account becomes a sponsor's (Q37).
     expect(screen.getByTestId('signin-taker-account')).toHaveTextContent('Sign up here with the same email address')
@@ -402,7 +402,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
       const panel = document.querySelector('[data-slot="entry-panel"]') as HTMLElement
       expect(panel).toHaveTextContent('QuizBuks for Sponsors')
       expect(within(panel).getByRole('heading', { level: 1 }))
-        .toHaveTextContent('Make a quiz,meet the Takers who want to know you')
+        .toHaveTextContent('Make a quiz,meet the Learners who want to know you')
       // Three points, then the four steps of becoming a Sponsor (on both tabs, so switching moves nothing).
       expect(within(panel).getAllByRole('listitem')).toHaveLength(7)
       expect(within(screen.getByTestId('entry-steps')).getAllByRole('listitem')).toHaveLength(4)
@@ -410,7 +410,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
       expect(document.querySelector('[data-slot="entry-below"]')).toContainElement(screen.getByTestId('signin-taker-account'))
       // The panel look draws the way across twice: in the column, and under the card on a phone.
       const other = screen.getAllByTestId('entry-other')[0]
-      expect(other).toHaveTextContent('Answering quizzes as a Taker?')
+      expect(other).toHaveTextContent('Answering quizzes as a Learner?')
       expect(within(other).getByRole('link', { name: 'Open QuizBuks' })).toHaveAttribute('href', '/taker/login')
       expect(within(screen.getByTestId('entry-links')).getAllByRole('link').map((a) => a.getAttribute('href')))
         // Board S1: help, Sponsor terms, privacy; the commerce notice kept for compliance (the client, 2026-12-05).
@@ -472,7 +472,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
       expect(window.location.pathname).toBe(`/auth/${page}`)
       expect(document.querySelector('[data-slot="entry-layout"]')).not.toBeNull()
       expect(document.querySelector('[data-slot="entry-panel"]')).toHaveTextContent('QuizBuks for Sponsors')
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Make a quiz,meet the Takers who want to know you')
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Make a quiz,meet the Learners who want to know you')
       expect(screen.queryByTestId('entry-other')).toBeNull()
     })
 
@@ -532,7 +532,7 @@ describe('the entry pages (platform 17zk; P4)', () => {
     window.history.replaceState(null, '', '/login')
     // The wordmark as the frame's (S1): the product's name, a space, then 发起方 in a lighter weight.
     for (const [language, name, other] of [['zh', '好好学习吧 发起方', '我是学者，来答题的'],
-      ['ja', 'クイズdeおトク 主催者', 'クイズに答える学者の方'], ['en', 'QuizBuks for Sponsors', 'Answering quizzes as a Taker?']]) {
+      ['ja', 'クイズdeおトク 主催者', 'クイズに答える学者の方'], ['en', 'QuizBuks for Sponsors', 'Answering quizzes as a Learner?']]) {
       await changeLanguage(language as 'zh' | 'ja' | 'en')
       const { unmount } = render(<App />)
       await screen.findByRole('heading', { level: 1 })
@@ -715,8 +715,8 @@ describe('a signed-in Sponsor', () => {
     const nav = screen.getByRole('navigation', { name: 'Areas' })
     // SAI-h rule 2: jsdom's window is 1024 px wide, below 1440: the short names (the phone's bottom menu's).
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Quizzes',
-      'Publications', 'Skills', 'Takers', 'Money'])
-    expect(within(nav).getByRole('link', { name: 'Takers' })).toHaveAttribute('href', '/scholars/prizes')
+      'Publications', 'Skills', 'Learners', 'Money'])
+    expect(within(nav).getByRole('link', { name: 'Learners' })).toHaveAttribute('href', '/scholars/prizes')
     expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('global-create')).toBeInTheDocument()
     expect(screen.getByTestId('avatar-menu-open')).toHaveAccessibleName('Acme: public page, Sponsor profile, account')
@@ -750,7 +750,7 @@ describe('a signed-in Sponsor', () => {
       const count = await screen.findByTestId('menu-scholars-count')
       expect(count).toHaveTextContent('5')
       expect(count).toHaveClass('bg-qb-desk-alert', 'text-qb-desk-alert-foreground', 'rounded-full')
-      expect(screen.getByTestId('menu-scholars')).toHaveAccessibleName('Takers 5 waiting on you')
+      expect(screen.getByTestId('menu-scholars')).toHaveAccessibleName('Learners 5 waiting on you')
       expect(screen.getByTestId('menu-home')).toHaveClass('bg-secondary', 'font-extrabold')
       expect(screen.getByTestId('menu-quizzes')).toHaveClass('font-medium')
       // "+ New" is the default (green) button, not an ink square; the name a pill with its caret.
@@ -802,7 +802,7 @@ describe('a signed-in Sponsor', () => {
     // Each entry one line, at least 40 px, 15 / 700; the explanation behind an ⓘ (always there), the bubble hidden
     // until the entry is highlighted; 语言与外观 and 退出 an empty place as wide instead.
     const entries: [string, string][] = [
-      ['name-menu-page', 'How Takers see you: edit, preview, statistics'],
+      ['name-menu-page', 'How Learners see you: edit, preview, statistics'],
       ['name-menu-products', 'Products beside your page and your quizzes'],
       ['name-menu-library', 'Videos, articles, pictures, prize cards and texts you reuse'],
       ['name-menu-profile', 'Basic details, company verification, opening reward methods & features'],
@@ -848,7 +848,7 @@ describe('a signed-in Sponsor', () => {
     // S6m: the two groups are named by who they are about; each entry carries its explanation.
     expect(screen.getByTestId('sponsor-user-name')).toHaveTextContent('Sara')
     expect(screen.getByTestId('name-menu-sponsor-name')).toHaveTextContent('Acme')
-    expect(screen.getByTestId('name-menu-page')).toHaveAccessibleDescription('How Takers see you: edit, preview, statistics')
+    expect(screen.getByTestId('name-menu-page')).toHaveAccessibleDescription('How Learners see you: edit, preview, statistics')
     expect(screen.getByTestId('name-menu-profile')).toHaveAccessibleDescription('Basic details, company verification, opening reward methods & features')
     expect(screen.getByTestId('avatar-account')).toHaveAccessibleDescription('Password, passkeys, devices signed in')
     // Without a benefit role, no benefits under the name.
@@ -885,7 +885,7 @@ describe('a signed-in Sponsor', () => {
     const bar = await screen.findByRole('navigation', { name: 'Main areas' })
     // The parameter is not answered here: the declared value, the home, publications, Takers and money.
     expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Publications',
-      'Takers', 'Money'])
+      'Learners', 'Money'])
     expect(within(bar).getByTestId('bottom-bar-home')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()
     await userEvent.click(screen.getByTestId('shell-drawer-open'))
@@ -909,7 +909,7 @@ describe('a signed-in Sponsor', () => {
       'global-create-quiz', 'global-create-publication', 'global-create-notice', 'global-create-skill',
       'global-create-achievement'])
     expect(within(create).getByTestId('global-create-notice')).toHaveTextContent(/^Notice/)
-    expect(within(create).getByTestId('global-create-skill')).toHaveTextContent('Another map of skills for Takers to light')
+    expect(within(create).getByTestId('global-create-skill')).toHaveTextContent('Another map of skills for Learners to light')
     expect(screen.queryByTestId('global-create-import-settings')).toBeNull()
     expect(screen.queryByTestId('global-create-asset')).toBeNull()
     await userEvent.click(screen.getByTestId('global-create-quiz'))

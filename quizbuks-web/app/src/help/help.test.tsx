@@ -348,7 +348,7 @@ describe('the AI help', () => {
     expect(screen.getByTestId('help-ai')).toHaveAttribute('data-thread', '')
   })
 
-  it('lists the Taker\'s own conversations and opens one; what it held is not read out again', async () => {
+  it('lists the Learner\'s own conversations and opens one; what it held is not read out again', async () => {
     server.threads.push(thread({ threadId: 'old', status: 'CLOSED', firstQuestion: 'An old question' }),
       thread({ threadId: T1, status: 'ESCALATED', firstQuestion: 'Handed over' }))
     server.messages.old = [message('o1', 'QUESTION', { body: 'An old question', jobStatus: 'ANSWERED' }),
@@ -429,7 +429,7 @@ describe('the help\'s page names', () => {
     }
   })
 
-  it('send the page the Taker came from: none from an answering page, the help itself when opened directly', () => {
+  it('send the page the Learner came from: none from an answering page, the help itself when opened directly', () => {
     expect(askedFrom()).toBe('help')
     notePage('/wallet')
     notePage('/help')

@@ -45,7 +45,7 @@ class SponsorCertificationIT extends LegalItSupport {
 
         // Issued before (D8): the holder's list and the verification page name it and the Sponsor as its issuer.
         String holder = newTaker(unique("fs2c2-holder"), "JP");
-        String verifyKey = issuedBefore(holder, key, "Taker JP", "en", Map.of("certificationName", "Keyboard expert",
+        String verifyKey = issuedBefore(holder, key, "Learner JP", "en", Map.of("certificationName", "Keyboard expert",
             "issuerName", company));
         List<Map<String, Object>> mine = (List<Map<String, Object>>) run(CertificateProcesses.MINE, taker(holder),
             body()).get("certificates");

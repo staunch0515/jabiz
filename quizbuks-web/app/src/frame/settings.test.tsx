@@ -45,7 +45,7 @@ describe('the settings (Q113d-2)', () => {
     expect(screen.queryByTestId('header-back')).toBeNull()
   })
 
-  it('adds the way to the Sponsor\'s own page for a Taker who is a Sponsor too', async () => {
+  it('adds the way to the Sponsor\'s own page for a Learner who is a Sponsor too', async () => {
     frameServer({ wallet: WALLET, sponsor: true })
     window.history.replaceState(null, '', '/settings')
     render(<App />)

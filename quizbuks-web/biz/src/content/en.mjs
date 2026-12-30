@@ -9,10 +9,10 @@ export default {
   navLabel: 'Main sections',
   terms: '',
   menu: 'Open menu',
-  nav: { home: 'Home', takers: 'Takers', sponsors: 'Sponsors', practices: 'Best practices', cases: 'Cases', maps: 'Skills & achievements', pricing: 'Pricing', partners: 'Partners' },
+  nav: { home: 'Home', takers: 'Learners', sponsors: 'Sponsors', practices: 'Best practices', cases: 'Cases', maps: 'Skills & achievements', pricing: 'Pricing', partners: 'Partners' },
   signIn: {
     label: 'Sign in',
-    taker: { name: 'Taker', text: 'Take quizzes, claim prizes, see your skills' },
+    taker: { name: 'Learner', text: 'Take quizzes, claim prizes, see your skills' },
     sponsor: { name: 'Sponsor', text: 'Make quizzes, publish, see the numbers' },
   },
   footer: {
@@ -22,7 +22,7 @@ export default {
     legal: 'Legal', language: 'Language',
   },
   legalNames: {
-    terms: 'Taker Terms', 'sponsor-terms': 'Sponsor Terms', privacy: 'Privacy Policy', commerce: 'Specified Commercial Transactions Act notice',
+    terms: 'Learner Terms', 'sponsor-terms': 'Sponsor Terms', privacy: 'Privacy Policy', commerce: 'Specified Commercial Transactions Act notice',
     'contest-rules': 'Official Rules', ai: 'About AI',
   },
   band: {
@@ -38,13 +38,13 @@ export default {
 
   meta: {
     compare: { title: "Compare ad formats · {brand}", description: "Most ads cost the same whether or not anyone understood; {brand} rewards only people verified to understand you. A point-by-point comparison with cost estimates" },
-    home: { title: '{brand} · Ads are knowledge too', description: 'Turn your products and stories into quizzes, and reward only the people who understood and answered correctly. Free for takers, right in the browser.' },
-    takers: { title: 'Takers · {brand}', description: 'Watch a short video, answer a few questions, get a reward. No app to install, works in the browser; taking quizzes is free.' },
+    home: { title: '{brand} · Ads are knowledge too', description: 'Turn your products and stories into quizzes, and reward only the people who understood and answered correctly. Free for Learners, right in the browser.' },
+    takers: { title: 'Learners · {brand}', description: 'Watch a short video, answer a few questions, get a reward. No app to install, works in the browser; taking quizzes is free.' },
     sponsors: { title: 'Sponsors · {brand}', description: 'A quiz is an ad that people actually watch to the end. A video and a few questions; reward, audience and fees all on one publication form.' },
     practices: { title: 'Best practices · {brand}', description: '21 practices in five groups, from who it reaches to what happens after they answer.' },
     cases: { title: 'Cases · {brand}', description: 'One approach, dozens of uses: 56 uses in 10 groups, each one ready to use today.' },
     maps: { title: 'Skills & achievements · {brand}', description: 'Like a tech tree in a game, the next step is always visible: skill point conditions, knowledge trees and level trees, achievements anyone can verify online.' },
-    pricing: { title: 'Pricing · {brand}', description: 'Free for takers. Sponsors pay no monthly fee, only for what they use. The platform takes no cut of rewards.' },
+    pricing: { title: 'Pricing · {brand}', description: 'Free for Learners. Sponsors pay no monthly fee, only for what they use. The platform takes no cut of rewards.' },
     partners: { title: 'Partners · {brand}', description: 'Operators serve the Sponsors of a region: onboarding them, reviewing publications and publishing prices.' },
     contact: { title: 'Contact us · {brand}', description: 'About partnering, or something not working well? Write to us.' },
   },
@@ -53,10 +53,10 @@ export default {
     aiCard: { title: 'AI questions · from your video and notes', question: 'Where do ancient tea trees usually grow?', options: ['In mountain forests above 1,200 m', 'In large tea gardens on the plains', 'In rooftop gardens in cities'], adopt: 'Use it', another: 'Try another' },
     challenge: 'Challenge',
     labels: {
-      hero: 'The Taker app', quiz: 'Taker app: answering', shorts: 'Taker app: video feed', result: 'Taker app: passed',
-      feed: 'Taker app: home', tree: 'Taker app: skills', editor: 'The Sponsor app: quiz', today: 'The Sponsor app: today',
-      publish: 'The Sponsor app: publication form', stats: 'The Sponsor app: statistics', scan: 'Taker app: scanning an Operator\'s code',
-      official: 'Taker app: How to become a Sponsor', signup: 'The Sponsor app: sign up', review: 'The Sponsor app: details and verification', ops: 'Operator Management System',
+      hero: 'The Learner app', quiz: 'Learner app: answering', shorts: 'Learner app: video feed', result: 'Learner app: passed',
+      feed: 'Learner app: home', tree: 'Learner app: skills', editor: 'The Sponsor app: quiz', today: 'The Sponsor app: today',
+      publish: 'The Sponsor app: publication form', stats: 'The Sponsor app: statistics', scan: 'Learner app: scanning an Operator\'s code',
+      official: 'Learner app: How to become a Sponsor', signup: 'The Sponsor app: sign up', review: 'The Sponsor app: details and verification', ops: 'Operator Management System',
     },
     addrSponsor: (b) => `${b} · Sponsor`,
     addrOps: (b) => `${b} · Operator`,
@@ -84,10 +84,10 @@ export default {
       legend: ['Lit', 'Open to challenge', 'Locked'], where: 'Tea garden · level 5 · open to challenge', cond: 'Light up at least 2 (you have 3)', start: 'Start the challenge',
     },
     sp: {
-      word: 'Sponsor', areas: ['Today', 'Quizzes', 'Publications', 'Takers', 'Skills', 'Funds'],
+      word: 'Sponsor', areas: ['Today', 'Quizzes', 'Publications', 'Learners', 'Skills', 'Funds'],
       today: {
         title: 'Today', todo: 'For you to handle 3',
-        rows: [['2 in-store pickups', 'The mountain behind a leaf', 'Go to the counter'], ['1 conversation', 'A Taker asks about the tasting pack\'s flavor', 'Reply'], ['Publication approved', 'A tea\'s journey · issue 3', 'View']],
+        rows: [['2 in-store pickups', 'The mountain behind a leaf', 'Go to the counter'], ['1 conversation', 'A Learner asks about the tasting pack\'s flavor', 'Reply'], ['Publication approved', 'A tea\'s journey · issue 3', 'View']],
         running: 'Running publications', passedWord: 'passed',
         pubs: [['The mountain behind a leaf', '6 hours left · tasting pack', 41, 78], ['Tea Drinker Levels · exclusive', '12 days left · worth 300 Kudos', 9, 30]],
       },
@@ -95,7 +95,7 @@ export default {
         video: 'Video', questions: ['Where ancient-tree tea grows', 'What shade trees do', 'What terrace tea is like'], ai: 'AI questions',
         languages: ['English · main', '日本語', '中文'], question: 'Where do ancient tea trees usually grow?',
         options: ['In high mountain forests with shade trees', 'In neatly pruned rows on the plains', 'In greenhouses'], correct: 'Correct',
-        explanation: 'Explanation: ancient tea trees mostly grow in Yunnan\'s mountain forests above 1,200 m, mixed with shade trees.', preview: 'What takers see',
+        explanation: 'Explanation: ancient tea trees mostly grow in Yunnan\'s mountain forests above 1,200 m, mixed with shade trees.', preview: 'What Learners see',
         short: ['In high mountain forests…', 'In neatly pruned rows…', 'In greenhouses'],
       },
       publish: {
@@ -136,7 +136,7 @@ export default {
     intro: {
       title: '{brand} in 1 minute', coverTitle: '{brand}\nin 1 minute', captions: 'English subtitles', play: 'Play "{brand} in 1 minute"',
       cards: [
-        ['play', 'What takers can do', 'Watch a short video and take the challenge; pass to get a reward, light up skills and earn achievements, and anyone can verify your certificates online. No app to install, and taking quizzes is free.'],
+        ['play', 'What Learners can do', 'Watch a short video and take the challenge; pass to get a reward, light up skills and earn achievements, and anyone can verify your certificates online. No app to install, and taking quizzes is free.'],
         ['ai', 'What Sponsors can do', 'Turn products and stories into quizzes, use rewards to find people who really understand you, and see counts and statistics. No monthly fee.'],
       ],
       note: 'In Chinese, Japanese and English, all with subtitles',
@@ -158,7 +158,7 @@ export default {
       title: 'How it works',
       steps: [
         ['Make a quiz', 'Upload or pick a video and write a few questions; AI helps you write them and translate into English, Japanese and Chinese.'],
-        ['Takers learn and answer', 'Takers watch the video on their phones and take the challenge; only correct answers pass.'],
+        ['Learners learn and answer', 'Learners watch the video on their phones and take the challenge; only correct answers pass.'],
         ['In-store or digital prizes', 'Passing earns your reward: in-store pickup, cash, a digital prize or platform Kudos. You see how many people understood you; reward records show only each winner\'s display name.'],
       ],
     },
@@ -172,13 +172,13 @@ export default {
     match: {
       title: 'Rewards go only to the people you want', text: 'Never pay for exposure you don\'t want.',
       cards: [
-        ['users', 'Custom items', 'You write the questions (like "How often do you drink tea each week"); takers answer once, used only for matching.'],
-        ['globe', 'Region, language, level, invitation list', 'Show a publication only to people nearby, people who speak a language, or your advanced takers.'],
+        ['users', 'Custom items', 'You write the questions (like "How often do you drink tea each week"); Learners answer once, used only for matching.'],
+        ['globe', 'Region, language, level, invitation list', 'Show a publication only to people nearby, people who speak a language, or your advanced Learners.'],
         ['chart', 'Counts only, never who answered what', 'You see how answers are distributed (fewer than 5 people are not shown), never who answered what. Reward records show only the winner\'s display name, never their email.'],
       ],
     },
     gift: { title: 'Try it with Kudos on us', text: 'Pass "How to become a Sponsor" to become a Sponsor and get 1,000 Kudos; complete business verification for another 5,000, 6,000 Kudos in total. Granted Kudos pay platform fees, and there is no monthly fee.' },
-    takers: { more: 'About takers' },
+    takers: { more: 'About Learners' },
   },
 
   sponsors: {
@@ -189,7 +189,7 @@ export default {
     editor: {
       title: 'A video and a few questions, written once in three languages',
       text: 'Upload your own video or use one another Sponsor has shared. You decide the questions and explanations, or let AI draft them first.',
-      points: [['Video', 'Upload your own, or use shared videos (exposure fee).'], ['AI questions and translation', 'Questions from your video and materials; one click to translate into Japanese and Chinese, which you check line by line.'], ['Three-language preview', 'On the right is exactly what takers see.']],
+      points: [['Video', 'Upload your own, or use shared videos (exposure fee).'], ['AI questions and translation', 'Questions from your video and materials; one click to translate into Japanese and Chinese, which you check line by line.'], ['Three-language preview', 'On the right is exactly what Learners see.']],
     },
     publish: {
       title: 'One publication form, filled in top to bottom',
@@ -198,14 +198,14 @@ export default {
     },
     more3: [
       ['Skill maps and achievements', 'Knowledge trees show what people learn, level trees show which level they are at; achievements link the two.', 'About skills and achievements'],
-      ['Takers and prizes', 'Prizes are claimed in-store, in cash or digitally; staff confirm in the app, with a 6-digit pass as backup. Conversations, notifications and announcements are here too.'],
+      ['Learners and prizes', 'Prizes are claimed in-store, in cash or digitally; staff confirm in the app, with a 6-digit pass as backup. Conversations, notifications and announcements are here too.'],
       ['Data', 'Statistics by day, by question and by skill point, exported as CSV or XLSX. Counts only, never who answered what.'],
     ],
     also: {
       title: 'You can also',
       cards: [
         ['hands', 'Partner benefits and shared videos', 'Offer benefits to and from other Sponsors; pay an exposure fee to use their videos, and your videos reach more people when others use them.'],
-        ['home', 'Public page', 'Your own mini site: takers see all your live quizzes and achievements here.'],
+        ['home', 'Public page', 'Your own mini site: Learners see all your live quizzes and achievements here.'],
       ],
     },
     surveys: {
@@ -248,9 +248,9 @@ export default {
         ['Region: send it where your shop is',
           'Regions are broad, such as "Japan" or "Global". With a region alone, a Tokyo tea house reaches all of Japan, and someone in Hokkaido who passes still cannot come to the shop. If you serve one area, always add a City condition so it only reaches your city. Choose a region alone only if people can buy from you nationwide or online. Regions cost nothing; the cost of a wrong choice is rewards going to people who will never come.'],
         ['More conditions: better aimed, fewer people',
-          'You can filter by a Taker\'s profile, such as gender and age or occupation and interests, and by their history on {brand}: how long they have been here, how many times they have passed, which achievements they hold. Several choices in one condition mean "any of"; separate conditions must all be met, and each one you add cuts the number. Before publishing, use "Count matching Takers"; counting is free. Aim for several times more people than the rewards you plan to give, or the time runs out with rewards left over.'],
+          'You can filter by a Learner\'s profile, such as gender and age or occupation and interests, and by their history on {brand}: how long they have been here, how many times they have passed, which achievements they hold. Several choices in one condition mean "any of"; separate conditions must all be met, and each one you add cuts the number. Before publishing, use "Count matching Learners"; counting is free. Aim for several times more people than the rewards you plan to give, or the time runs out with rewards left over.'],
         ['Custom items: ask the one question that finds buyers',
-          'A tea seller asks "How many times a week do you drink tea?"; a running-shoe brand asks "How many times a month do you run?". Takers who have not answered the question cannot see your publication, so numbers drop noticeably at first: leave time for people to answer. Each item is charged by the day, so one sharp question costs less than three vague ones and aims better.'],
+          'A tea seller asks "How many times a week do you drink tea?"; a running-shoe brand asks "How many times a month do you run?". Learners who have not answered the question cannot see your publication, so numbers drop noticeably at first: leave time for people to answer. Each item is charged by the day, so one sharp question costs less than three vague ones and aims better.'],
         ['People you already know: invite them',
           'For members, regulars or people who signed up for an event, use "Only people I invite". Each person gets an email with their own link, and the publication is not listed on the home page. Every reward goes to someone already interested in you.'],
         ['People on site: use a QR code',
@@ -266,7 +266,7 @@ export default {
         ['Set the pass mark at "watched it properly"',
           'Set it too low and people who never watched guess their way through, so the reward is wasted. Too high and careful viewers fail and feel played. For six questions, four or five right is about right: guessing will not get there, attention will. Give a generous time limit; the aim is understanding, not speed.'],
         ['To welcome visitors from abroad, offer their language',
-          'The home page lists only quizzes offered in the Taker\'s own app language. Offer only Chinese and Takers who use Japanese or English never see you. If visitors from abroad often come to your shop, offer all three.'],
+          'The home page lists only quizzes offered in the Learner\'s own app language. Offer only Chinese and Learners who use Japanese or English never see you. If visitors from abroad often come to your shop, offer all three.'],
       ] },
       { title: 'What to give, and how much', items: [
         ['Make your own product the prize',
@@ -290,7 +290,7 @@ export default {
       ] },
       { title: 'After they answer', items: [
         ['Show the product while interest is high',
-          'People understand most and care most the moment they finish. Add the products the quiz talks about under the quiz\'s Products, so Takers see them as soon as they finish and never have to look for them.'],
+          'People understand most and care most the moment they finish. Add the products the quiz talks about under the quiz\'s Products, so Learners see them as soon as they finish and never have to look for them.'],
         ['Lead people deeper, level by level',
           'Use a level tree to go from how to choose, to how to use, to origin and craft. Passing unlocks skills and earns achievements automatically, and you can open each level only to people who unlocked the one before. Those who reach the top are the people you most want to keep, so give higher levels bigger rewards.'],
         ['Turn achievements into status',
@@ -302,7 +302,7 @@ export default {
 
   maps: {
     title: ['Like a tech tree\nin a game,\n', 'the next step is always visible'],
-    lead: 'On the skills page, takers see the skill points they can challenge now in the middle: what they need first on the left, and where lighting one up leads on the right.',
+    lead: 'On the skills page, Learners see the skill points they can challenge now in the middle: what they need first on the left, and where lighting one up leads on the right.',
     conditions: {
       title: 'Skill point conditions',
       cards: [
@@ -324,9 +324,9 @@ export default {
       points: [['From skill points', 'Light up a given skill point.'], ['From quiz records', 'Number of passes, average score or Kudos earned all work.'], ['Certificates', 'With the name, achievement and issuer; anyone can open the verification page, in Open Badges format.']],
     },
     ladder: {
-      title: 'Every Taker starts from the same place',
-      text: 'Take "How to become a Taker" first to become a full Taker; light up "How to refer a friend" before you can refer. After that, levels 2–5 light up automatically by the number of passes since becoming a Taker, with the achievements "First pass" and "Tireless learner". Gates apply only to features involving money or other people.',
-      steps: [['Become a Taker', 'Take "How to become a Taker"'], ['Can refer', 'Take "How to refer a friend"'], ['Level 2', '3 passes'], ['Level 3', '10 passes'], ['Level 4', '30 passes'], ['Level 5', '100 passes']],
+      title: 'Every Learner starts from the same place',
+      text: 'Take "How to become a Learner" first to become a full Learner; light up "How to refer a friend" before you can refer. After that, levels 2–5 light up automatically by the number of passes since becoming a Learner, with the achievements "First pass" and "Tireless learner". Gates apply only to features involving money or other people.',
+      steps: [['Become a Learner', 'Take "How to become a Learner"'], ['Can refer', 'Take "How to refer a friend"'], ['Level 2', '3 passes'], ['Level 3', '10 passes'], ['Level 4', '30 passes'], ['Level 5', '100 passes']],
       gate: 'Gate',
     },
   },
@@ -358,9 +358,9 @@ export default {
       cards: [['Kudos', 'On the Kudos page, ready to transfer out.'], ['Cash', 'Collected in person, confirmed by both sides in the app.'], ['In-store pickup', 'Enter the code on site, or show your pass.'], ['Digital prize', 'Sent automatically when you pass; find it under Prizes.']],
     },
     first: {
-      title: 'Start with "How to become a Taker"',
-      text: 'This is the first skill point on the platform map. Once it\'s lit, you\'re a full Taker and can take every Sponsor\'s quizzes.',
-      card: 'How to become a Taker', by: '{brand} Official · video guide', gets: 'Passing earns: "Become a Taker" lit',
+      title: 'Start with "How to become a Learner"',
+      text: 'This is the first skill point on the platform map. Once it\'s lit, you\'re a full Learner and can take every Sponsor\'s quizzes.',
+      card: 'How to become a Learner', by: '{brand} Official · video guide', gets: 'Passing earns: "Become a Learner" lit',
     },
     data: {
       title: 'Your data belongs to you',
@@ -370,7 +370,7 @@ export default {
   },
 
   pricing: {
-    title: ['Free for takers\n', 'No monthly fee for Sponsors, pay only for what you use'],
+    title: ['Free for Learners\n', 'No monthly fee for Sponsors, pay only for what you use'],
     lead: 'There are three platform fees; unit prices follow the price list your Operator publishes.',
     fees: {
       title: 'Three platform fees', price: 'Unit price: see your Operator\'s price list',
@@ -378,8 +378,8 @@ export default {
     },
     flow: {
       title: 'You give the rewards, the platform takes no cut',
-      points: [['Cash, in-store pickup, digital prizes', 'You hand them to takers directly.'], ['Platform Kudos', 'Paid from your Kudos wallet; takers can transfer them out.'], ['No cut of rewards', 'The platform charges only the three platform fees above.']],
-      nodes: [['cash', 'Kudos wallet', 'Topped up by the Sponsor'], ['coin', 'Taker\'s Kudos', 'Arrives on passing'], ['share', 'Transfer out', 'By the Taker']],
+      points: [['Cash, in-store pickup, digital prizes', 'You hand them to Learners directly.'], ['Platform Kudos', 'Paid from your Kudos wallet; Learners can transfer them out.'], ['No cut of rewards', 'The platform charges only the three platform fees above.']],
+      nodes: [['cash', 'Kudos wallet', 'Topped up by the Sponsor'], ['coin', 'Learner\'s Kudos', 'Arrives on passing'], ['share', 'Transfer out', 'By the Learner']],
     },
     more: [
       ['Granted Kudos', '1,000 Kudos when you become a Sponsor and another 5,000 after business verification, 6,000 in total; used first for platform fees.'],
@@ -389,11 +389,11 @@ export default {
     faq: {
       title: 'Frequently asked questions',
       items: [
-        ['Do takers need to install an app?', 'No. It works in the browser, and they can add it to their home screen.'],
-        ['Do takers pay?', 'No. Taking quizzes, claiming prizes and lighting up skills are all free.'],
+        ['Do Learners need to install an app?', 'No. It works in the browser, and they can add it to their home screen.'],
+        ['Do Learners pay?', 'No. Taking quizzes, claiming prizes and lighting up skills are all free.'],
         ['Can I ask only people I invite?', 'Yes. People on your invitation list get a link, and no one else can answer.'],
         ['Who can see the answers?', 'You see the number of attempts, passes and how answers are distributed, never who answered what. Reward records show only each winner\'s display name.'],
-        ['Why no cut of rewards?', 'Rewards are between you and takers; the platform charges only for its own tools and services.'],
+        ['Why no cut of rewards?', 'Rewards are between you and Learners; the platform charges only for its own tools and services.'],
       ],
     },
   },
@@ -406,7 +406,7 @@ export default {
       title: 'What Operators do',
       steps: [
         ['Grow Sponsors', 'You have your own QR code; Sponsors who join through it are yours, permanently.'], ['Review publications', 'View, approve or return them in the Operator Management System.'],
-        ['Publish prices', 'Set the unit prices of the three platform fees in your region.'], ['Handle questions', 'Questions from Sponsors and takers come to you first.'],
+        ['Publish prices', 'Set the unit prices of the three platform fees in your region.'], ['Handle questions', 'Questions from Sponsors and Learners come to you first.'],
       ],
     },
     gets: { title: 'What you get', text: 'Revenue share and terms are set by contract. Contact us and we\'ll explain how it works in your region.' },
@@ -417,13 +417,13 @@ export default {
     title: 'Talk to us', lead: 'About partnering, or something not working well? Write to us.', ways: 'Ways to reach us',
     email: { title: 'Email', text: 'For Sponsors, partners and media. We usually reply within a few business days.', write: 'Write an email' },
     become: { title: 'Become a Sponsor', text: 'Scan your Operator\'s code first; pass "How to become a Sponsor" to become a Sponsor and get 1,000 Kudos, then another 5,000 after business verification (6,000 in total). After you sign up, your Operator reviews your account.', more: 'How to become a Sponsor' },
-    help: { title: 'Help for takers', text: 'Questions about a quiz or a prize? The app\'s help page explains, and the Sponsors whose quizzes you took can see your prizes too.', open: 'Open the help page' },
+    help: { title: 'Help for Learners', text: 'Questions about a quiz or a prize? The app\'s help page explains, and the Sponsors whose quizzes you took can see your prizes too.', open: 'Open the help page' },
     legal: { title: 'Company information and legal documents', text: 'Operator information and the notice required by Japanese law (Specified Commercial Transactions Act notice) are on the legal pages.' },
   },
 
   cases: {
     title: ['Cases\n', 'One approach, dozens of uses'],
-    lead: (groups, total) => `Sponsors use a video and a few questions to explain what they want people to understand; takers who understand and answer correctly get your reward. Below are ${total} uses in ${groups} groups, each one ready to use today.`,
+    lead: (groups, total) => `Sponsors use a video and a few questions to explain what they want people to understand; Learners who understand and answer correctly get your reward. Below are ${total} uses in ${groups} groups, each one ready to use today.`,
     ask: { title: 'Not sure which one fits you?', text: 'Answer 5 questions from AI and get a plan. Free.', button: 'Ask AI' },
     jumpLabel: 'Case groups', learn: 'What people learn', get: 'Correct answers earn',
     band: { title: 'Your product has something worth learning too', text: 'Start on your phone with "How to become a Sponsor"; pass it to become a Sponsor, then make your first quiz on a computer.' },
@@ -466,14 +466,14 @@ export default {
       { id: 'paths', icon: 'tree', title: CAT[3], text: 'Basics before advanced: pass one quiz to unlock the next, and save the best rewards for people who really know', items: [
         ['Mechanical keyboard experience tree', 'Switch basics, then a geek track and an office track', 'Digital prize · half-price kit coupon or office gift set'],
         ['The barista path', 'Coffee basics, then judging roast levels', 'In-store pickup · 20% off code, plus the achievement "Barista"'],
-        ['Tea Drinker Levels', 'Beginner, intermediate, advanced, lit one level at a time', 'Quizzes and rewards exclusive to advanced takers'],
-        ['For returning takers', 'Advanced content visible only to those who passed the previous quiz', 'Platform Kudos (more than the intro)'],
+        ['Tea Drinker Levels', 'Beginner, intermediate, advanced, lit one level at a time', 'Quizzes and rewards exclusive to advanced Learners'],
+        ['For returning Learners', 'Advanced content visible only to those who passed the previous quiz', 'Platform Kudos (more than the intro)'],
       ] },
       { id: 'certs', icon: 'medal', title: CAT[4], text: 'Passing lights up an achievement; certificates carry the name, achievement and issuer, and anyone can verify them online', items: [
         ['Official brand certification', 'Systematic knowledge of products and equipment', 'Achievement and certificate'],
         ['Questions co-written with experts or associations', 'What everyone in the industry is expected to know', 'Co-branded achievement and certificate'],
         ['Certificate holders only', 'Advanced quizzes open only to holders of an achievement', 'Bigger rewards'],
-        ['A Taker\'s record', 'Achievements lit across many Sponsors', 'Certificates verifiable online'],
+        ['A Learner\'s record', 'Achievements lit across many Sponsors', 'Certificates verifiable online'],
       ] },
       { id: 'teams', icon: 'briefcase', title: CAT[5], text: 'Sent only to staff emails: new processes and products, everyone answers once, results visible', items: [
         ['New hire onboarding', 'Company basics and safety rules', 'Achievement "Onboarded" and staff perks (in-store pickup)'],
@@ -493,7 +493,7 @@ export default {
         ['Post-event follow-up', 'Sent only to the region of the event', 'Platform Kudos'],
         ['B2B needs research', 'Sent only to specified business emails', 'Digital prize · extended trial'],
       ] },
-      { id: 'referrals', icon: 'hands', title: CAT[8], text: 'Takers who have lit "Can refer" send a link to friends; when a friend passes, the referrer is rewarded', items: [
+      { id: 'referrals', icon: 'hands', title: CAT[8], text: 'Learners who have lit "Can refer" send a link to friends; when a friend passes, the referrer is rewarded', items: [
         ['Café referrals', 'A friend passes "Autumn menu"', 'Referrer gets platform Kudos'],
         ['Beauty salon referrals for a treatment', 'A first-time friend passes the quiz', 'Referrer gets in-store pickup · one treatment'],
         ['Tutoring school referrals', 'A parent passes "Course introduction"', 'Referrer gets a cash reward'],

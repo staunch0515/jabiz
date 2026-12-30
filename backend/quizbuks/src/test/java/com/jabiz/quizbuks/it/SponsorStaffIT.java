@@ -84,7 +84,7 @@ class SponsorStaffIT extends PlayItSupport {
         for (String typed : List.of(code, code.toLowerCase(), " " + code.replace("-", " ") + " ",
             code.substring(3).replace("-", ""))) {
             assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", typed)))
-                .containsEntry("userId", kai).containsEntry("displayName", "Taker JP");
+                .containsEntry("userId", kai).containsEntry("displayName", "Learner JP");
         }
         assertThat(run(StaffProcesses.ADD, sponsorToken, body("userId", kai))).containsEntry("changed", true);
 
@@ -101,14 +101,14 @@ class SponsorStaffIT extends PlayItSupport {
 
         // The ID the App shows is the user id; the sponsor sees the name before naming them (any case, any spaces).
         assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", " " + kai.toUpperCase() + " ")))
-            .containsEntry("userId", kai).containsEntry("displayName", "Taker JP").containsEntry("onStaff", false);
+            .containsEntry("userId", kai).containsEntry("displayName", "Learner JP").containsEntry("onStaff", false);
         assertThat(run(StaffProcesses.ADD, sponsorToken, body("userId", kai))).containsEntry("changed", true);
         assertThat(run(StaffProcesses.ADD, sponsorToken, body("userId", kai))).containsEntry("changed", false);
         assertThat(run(StaffProcesses.FIND, sponsorToken, body("userId", kai))).containsEntry("onStaff", true);
         assertThat(query("SELECT sponsor_id, added_by FROM qb_sponsor_staff WHERE user_id = ?", kai)).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("sponsor_id", sponsor).containsEntry("added_by", sponsor));
         assertThat(rows("qb.sponsor.staff", sponsorToken, Map.of("at", clock.instant().toString()))).singleElement().satisfies(row ->
-            assertThat(row).containsEntry("userId", kai).containsEntry("displayName", "Taker JP"));
+            assertThat(row).containsEntry("userId", kai).containsEntry("displayName", "Learner JP"));
         assertThat(rows("qb.app.staff-of", taker(kai), Map.of())).singleElement().satisfies(row ->
             assertThat(row).containsEntry("sponsorId", sponsor).containsKey("sponsorCompany"));
 
@@ -175,10 +175,10 @@ class SponsorStaffIT extends PlayItSupport {
             prizeOf(mei, key)))).containsEntry("status", "REDEEMED");
         assertThat(redemption(mei.attemptId())).containsEntry("redeemed_by", kaiId);
         assertThat(rows("qb.sponsor.redemptions", sponsorToken, Map.of())).singleElement().satisfies(row ->
-            assertThat(row).containsEntry("status", "REDEEMED").containsEntry("redeemedByName", "Taker JP"));
+            assertThat(row).containsEntry("status", "REDEEMED").containsEntry("redeemedByName", "Learner JP"));
         assertThat(rows("qb.app.staff-redemptions", kai, Map.of("since", clock.instant().toString())))
             .singleElement().satisfies(row -> assertThat(row).containsEntry("status", "REDEEMED")
-                .containsEntry("takerName", "T**").doesNotContainKey("redeemedByName"));
+                .containsEntry("takerName", "L**").doesNotContainKey("redeemedByName"));
         // A taker on no staff reads nothing of anyone's counter.
         assertThat(rows("qb.app.staff-redemptions", mei.token(), Map.of())).isEmpty();
 

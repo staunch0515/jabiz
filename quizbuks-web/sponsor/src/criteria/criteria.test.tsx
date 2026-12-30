@@ -74,7 +74,7 @@ describe('the custom items (Q119d; Q119q, board S19c)', () => {
     server()
     render(<App />)
     const page = await screen.findByTestId('custom-items')
-    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('Takers')
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('Learners')
     expect(tipText('page-intro-tip')).toContain('People who took your quizzes: the prizes they claim')
     expect(within(page).getByRole('link', { name: /Custom items/ })).toHaveAttribute('aria-current', 'page')
     const intro = screen.getByTestId('custom-items-intro')
@@ -173,7 +173,7 @@ describe('the custom items (Q119d; Q119q, board S19c)', () => {
     const editor = screen.getByTestId('custom-item-editor')
     expect(within(editor).getByTestId('custom-item-name-input')).toHaveValue('Teas bought')
     expect(within(editor).queryByRole('button', { name: /Remove option/ })).toBeNull()
-    expect(tipText('custom-item-answered-rule', editor)).toContain('Takers have answered')
+    expect(tipText('custom-item-answered-rule', editor)).toContain('Learners have answered')
     await userEvent.click(within(editor).getByTestId('custom-item-status'))
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ path: '/api/processes/QB_SPONSOR_CRITERION_DISABLE/latest',
       body: { itemId: 'i1', baseRevision: 3 } }))

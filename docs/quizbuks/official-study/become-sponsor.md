@@ -40,17 +40,17 @@
 
 ## English
 
-Want to write quizzes on QuizBuks and give Takers prizes? Then become a Sponsor.
+Want to write quizzes on QuizBuks and give Learners prizes? Then become a Sponsor.
 
-A Sponsor writes quizzes, publishes them, sets rewards, draws skill maps and reads the statistics, all in the Sponsor app. What a Sponsor can't do is change a Taker's answers.
+A Sponsor writes quizzes, publishes them, sets rewards, draws skill maps and reads the statistics, all in the Sponsor app. What a Sponsor can't do is change a Learner's answers.
 
-Your first step is to take this quiz. Once you pass, sign in to the Sponsor app on a computer and send your application. It's reviewed by the Operator you belong to, not by the platform, and not by a vote of other Takers. You belong to the Operator whose code you scanned to take the quiz. The result comes to you by email.
+Your first step is to take this quiz. Once you pass, sign in to the Sponsor app on a computer and send your application. It's reviewed by the Operator you belong to, not by the platform, and not by a vote of other Learners. You belong to the Operator whose code you scanned to take the quiz. The result comes to you by email.
 
 If your application is turned down, don't worry. The refusal tells you why; fix that, and you can apply again.
 
 Publishing a quiz costs a platform fee. The distribution fee, for example, is counted by the number of people who start your quiz. If you have fee credit, it's used first, and you get some when you first pass this quiz, added once your application is approved. You can see how fees are worked out and how much fee credit you have left under "Money" in the Sponsor app.
 
-If a Taker blocks you, paying more won't put your content back in front of them. A block always holds.
+If a Learner blocks you, paying more won't put your content back in front of them. A block always holds.
 
 Finally, every quiz you publish goes through a content review. Once you set a prize, you must deliver exactly what the quiz says; you can't swap it for something else later.
 

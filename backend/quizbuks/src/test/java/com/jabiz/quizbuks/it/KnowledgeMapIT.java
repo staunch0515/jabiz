@@ -126,7 +126,7 @@ class KnowledgeMapIT extends TreeItSupport {
     void thePlatformsTemplateIsReviewedByAnotherAdministrator() {
         String writer = mapWriter();
         Map<String, Object> template = run(TreeProcesses.CREATE, writer, body("ownerKind", "PLATFORM",
-            "subjectKind", "TAKER", "name", name("Taker skills")));
+            "subjectKind", "TAKER", "name", name("Learner skills")));
         Map<String, Object> saved = save(writer, template, List.of(
             node(null, "start", "Getting started", all(passed())),
             node(null, "next", "Running a quiz", all(lit("start", true), passed()))));

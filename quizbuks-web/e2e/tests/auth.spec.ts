@@ -29,7 +29,7 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
-test('a Taker continues with the address, finishes signing up at the mailed link, completes the profile and stays signed in',
+test('a Learner continues with the address, finishes signing up at the mailed link, completes the profile and stays signed in',
   async ({ page, context }) => {
   const email = address('taker')
   // Q113f-2: one "continue" (platform D84): the address, then a link by mail, whether or not it has an account.
@@ -85,7 +85,7 @@ test('a Taker continues with the address, finishes signing up at the mailed link
   await expect(again.getByTestId('login-error')).toBeVisible()
 })
 
-test('a Taker who has not verified the address yet browses the app and is told to verify', async ({ page, request }) => {
+test('a Learner who has not verified the address yet browses the app and is told to verify', async ({ page, request }) => {
   // Since Q113f-2 nobody signs up at the app without proving the address; the Takers who registered with a password
   // before it may not have verified theirs yet. Such an account, made as theirs were: the address as its name, a
   // password, unverified.
@@ -105,7 +105,7 @@ test('a Taker who has not verified the address yet browses the app and is told t
   await expect(page.getByTestId('profile-save')).toBeDisabled()
 })
 
-test('a Taker who forgot the password gets a link to the app\'s own page and signs in with a new one', async ({
+test('a Learner who forgot the password gets a link to the app\'s own page and signs in with a new one', async ({
   page,
 }) => {
   // Signed up by link with a password (Q113f-2, board ㉟b2); "forgot your password" gives it a new one.
@@ -212,7 +212,7 @@ test('a Sponsor registers, verifies at the console\'s own page, applies and is a
   await expect(page.getByTestId('today-status')).toHaveAttribute('data-status', 'APPROVED')
 })
 
-test('the administration does not accept a Taker', async ({ request }) => {
+test('the administration does not accept a Learner', async ({ request }) => {
   const email = await verifiedUser(request, 'app', 'Tom')
   const app = await request.post('/api/auth/login', { data: { userName: email, password: PASSWORD, entry: 'app' } })
   expect(app.status()).toBe(200)

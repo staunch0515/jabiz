@@ -13,7 +13,7 @@ test.beforeEach(async ({ request }) => {
 for (const appearance of ['light', 'dark'] as const) {
   const at = (name: string) => (appearance === 'light' ? name : `${name} (dark)`)
 
-  test(`a Taker's profile and Kudos, empty and then with a reward (${appearance})`, async ({ page, request }) => {
+  test(`a Learner's profile and Kudos, empty and then with a reward (${appearance})`, async ({ page, request }) => {
     test.setTimeout(180_000)
     await setAppearance(page, appearance)
     await page.setViewportSize({ width: 390, height: 844 })

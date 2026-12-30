@@ -43,12 +43,12 @@ No. The full-screen video mode starts from the video you tapped on the home page
 
 ### English · How are exposures counted for a publication using a shared video?
 
-When your publication uses a video another Sponsor shared, each Taker who watches it long enough counts one exposure:
-- **The video mode** (vertical and horizontal videos alike): 10 seconds of play without a break in the App's full-screen video mode (a video shorter than 10 seconds: played to the end). Takers enter it by tapping a video on the home page; autoplay in the home page's posts does not count.
+When your publication uses a video another Sponsor shared, each Learner who watches it long enough counts one exposure:
+- **The video mode** (vertical and horizontal videos alike): 10 seconds of play without a break in the App's full-screen video mode (a video shorter than 10 seconds: played to the end). Learners enter it by tapping a video on the home page; autoplay in the home page's posts does not count.
 - **The quiz's start page** (horizontal videos): 10 seconds with the video on the screen and the App in front. Autoplay on the home page does not count.
 
-At most once per Taker and publication (the video mode and the start page together); your own views, the video provider's and your staff's are not counted; each Taker has a daily limit. Your own videos (your own materials) do not count exposures.
-The "Exposures of the shared video" section on the "Fees" tab of your publication shows the exposures bought ("Unlimited" when none were bought), counted, charged, how many times it was opened in the video mode and the Takers who started the challenge. Once the exposures bought are used up, the publication ends within a minute (the reason: "Exposures used up"); attempts already started finish as usual, and you get an email. A few more may be counted meanwhile: what goes beyond what you bought is not charged.
+At most once per Learner and publication (the video mode and the start page together); your own views, the video provider's and your staff's are not counted; each Learner has a daily limit. Your own videos (your own materials) do not count exposures.
+The "Exposures of the shared video" section on the "Fees" tab of your publication shows the exposures bought ("Unlimited" when none were bought), counted, charged, how many times it was opened in the video mode and the Learners who started the challenge. Once the exposures bought are used up, the publication ends within a minute (the reason: "Exposures used up"); attempts already started finish as usual, and you get an email. A few more may be counted meanwhile: what goes beyond what you bought is not charged.
 
 ### 中文 · 曝光费怎么收？怎么追加购买？
 

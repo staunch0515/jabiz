@@ -85,7 +85,7 @@ afterEach(() => {
 })
 
 describe("a Sponsor's page (Q60a; T4's frame, signed out)", () => {
-  it('shows the page in the interface language, else its original; Takers choose no language (2026-12-01)', async () => {
+  it('shows the page in the interface language, else its original; Learners choose no language (2026-12-01)', async () => {
     const { asked, languages } = server({ pageIn: (language) => language.startsWith('zh')
       ? { ...PAGE, headline: '新鲜面包', languages: 'en,zh', displayLanguage: 'zh' }
       : { ...PAGE, languages: 'en,zh', displayLanguage: 'en' } })

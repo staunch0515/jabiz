@@ -50,7 +50,7 @@ export const regionMessages = {
     day: 'Day (UTC)',
     refused: 'Refused',
     noRefusals: 'No start was refused in the last 30 days.',
-    reviewNotice: 'The quiz has a video that cannot be played in mainland China (such as YouTube), and the publication reaches mainland China: Takers there will not see or answer it unless headquarters or the operator of the Sponsor makes an exception.',
+    reviewNotice: 'The quiz has a video that cannot be played in mainland China (such as YouTube), and the publication reaches mainland China: Learners there will not see or answer it unless headquarters or the operator of the Sponsor makes an exception.',
     verticalNotice: 'Vertical video: the video of this publication is a YouTube Shorts link or marked as vertical by the sponsor, so the app also shows it in the shelf of short videos on its home and in its full-screen vertical mode.',
     // F-S15: pages of other sites that the app frames as they are.
     embeddedNotice: 'Embedded pages not of a known site: the app shows these pages of other websites as they are, in a frame. Check what they show as you check the rest of the content; their website can change them later (reports take them down as usual).',

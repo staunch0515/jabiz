@@ -135,7 +135,7 @@ class TopUpIT extends TopUpItSupport {
     @Test
     void theTakersWalletAndTransactionsShowPaidAndPendingRewards() {
         String sponsor = newSponsor("s-topup-taker");
-        String publicationId = livePublication(sponsor, "Taker wallet", Map.of("regions", List.of("GLOBAL")));
+        String publicationId = livePublication(sponsor, "Learner wallet", Map.of("regions", List.of("GLOBAL")));
         credit(sponsor, 100);
         String taker = newTaker("t-topup-wallet", null);
         String other = newTaker("t-topup-wallet-2", null);
@@ -154,7 +154,7 @@ class TopUpIT extends TopUpItSupport {
 
         List<Map<String, Object>> ledger = items("qb.app.ledger", taker(taker), Map.of());
         assertThat(ledger).singleElement().satisfies(row -> assertThat(row).containsEntry("type", "REWARD")
-            .containsEntry("status", "COMPLETED").containsEntry("name", "Taker wallet"));
+            .containsEntry("status", "COMPLETED").containsEntry("name", "Learner wallet"));
         assertThat(items("qb.app.ledger", taker(other), Map.of())).singleElement()
             .satisfies(row -> assertThat(row).containsEntry("status", "PROCESSING"));
         // Filters: keyword, status, amount.

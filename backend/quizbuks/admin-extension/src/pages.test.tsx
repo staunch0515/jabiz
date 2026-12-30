@@ -287,7 +287,7 @@ describe('PublicationReviewPage', () => {
     expect(files.find((f) => f.getAttribute('data-file') === PDF)).toHaveAttribute('data-image', 'false')
     expect(within(preview).getAllByTestId('preview-material')).toHaveLength(6)
     // F-S7: a version without the fixed order shuffles its questions for each Taker; no draw by difficulty.
-    expect(screen.getByTestId('review-question-order')).toHaveTextContent('Shuffled for each Taker')
+    expect(screen.getByTestId('review-question-order')).toHaveTextContent('Shuffled for each Learner')
     expect(screen.queryByTestId('review-pick-by-difficulty')).toBeNull()
   })
 
@@ -888,7 +888,7 @@ describe('exposure videos in review (Q127 F)', () => {
     expect(JSON.stringify(videoPublicationMessages.zh)).not.toContain('您')
   })
 
-  it('shows the video, its length and direction, who sees it, its end, the Takers planned and the fee', async () => {
+  it('shows the video, its length and direction, who sees it, its end, the Learners planned and the fee', async () => {
     const { container } = renderVideo()
     const section = await screen.findByTestId('video-review')
     expect(within(section).getByTestId('video-review-kind')).toHaveTextContent('Exposure video')
@@ -901,7 +901,7 @@ describe('exposure videos in review (Q127 F)', () => {
     expect(within(section).getByTestId('video-review-end')).toHaveTextContent('No end date')
     expect(within(section).getByTestId('video-review-planned')).toHaveTextContent('1,200')
     await waitFor(() => expect(within(section).getByTestId('video-review-unit'))
-      .toHaveTextContent(/^3 Kudos per Taker who watches, the floor of the distribution price of Kanto Partners/))
+      .toHaveTextContent(/^3 Kudos per Learner who watches, the floor of the distribution price of Kanto Partners/))
     expect(section).toHaveTextContent('How we pick the leaves')
     // Not yet on: no viewers; no quiz, tiers or version; no amounts without finance.
     expect(within(section).queryByTestId('video-review-watched')).not.toBeInTheDocument()

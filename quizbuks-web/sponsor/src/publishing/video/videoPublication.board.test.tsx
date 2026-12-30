@@ -552,7 +552,7 @@ describe('board V4 with the server\'s own answers', () => {
 })
 
 describe('board V4b 追加人数', () => {
-  it('asks the server what more Takers set aside and books them from the number the page saw', async () => {
+  it('asks the server what more Learners set aside and books them from the number the page saw', async () => {
     const api = server({ publication: LIVE })
     await open('/publications/v1')
     await waitFor(() => expect(screen.getByTestId('video-top-up')).toBeEnabled())
@@ -664,7 +664,7 @@ describe('board V5 各状态', () => {
     await waitFor(() => expect(api.calls('QB_PUBLICATION_COPY')).toHaveLength(1))
   })
 
-  it('ended at its end date: the Takers not reached and what came back', async () => {
+  it('ended at its end date: the Learners not reached and what came back', async () => {
     server({ publication: { ...LIVE, status: 'ENDED', endReason: 'END_AT', endedAt: '2026-12-01T11:00:00Z' },
       figures: { ...FIGURES, status: 'ENDED', views: 3912, billable: 3912, remaining: 1088, endReason: 'END_AT',
         endedAt: '2026-12-01T11:00:00Z', released: 5984, releasedAt: '2026-12-02T01:00:00Z' } })

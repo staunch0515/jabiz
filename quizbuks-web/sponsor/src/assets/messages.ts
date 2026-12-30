@@ -81,7 +81,7 @@ const en = {
       text: 'Text',
       usage: 'Used for',
       usageHint: 'Where the text can be chosen; it decides how long it may be.',
-      prizeMethod: 'How the Taker gets the prize',
+      prizeMethod: 'How the Learner gets the prize',
       prizeDescription: 'What the prize is and how to get it',
       digitalDelivery: 'How the digital prize is delivered',
       digitalSendDays: 'Days to send it in',
