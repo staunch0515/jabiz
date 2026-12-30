@@ -83,7 +83,7 @@ export function consoleLanguage(language: string): AiLanguage {
 
 /**
  * The AI notice in effect and whether the sponsor must accept it before asking (A-11): read only when the dialog is
- * open. Shown as Markdown in the console's language (Japanese governs).
+ * open. Shown as Markdown in the console's language (English governs).
  */
 export function useAiNotice(open: boolean) {
   return useQuery({

@@ -62,7 +62,8 @@ test('anybody reads the help centre and the texts in effect, never a question no
   await expect(page).toHaveURL(/\/legal\/terms$/)
   await expect(page.getByTestId('legal-text')).toBeVisible()
   await expect(page.getByTestId('legal-body')).toContainText('TEST PLACEHOLDER')
-  await expect(page.getByTestId('legal-governing')).toContainText('Japanese')
+  // English governs (2026-12-30): an English reader reads the governing text, with no note.
+  await expect(page.getByTestId('legal-governing')).toHaveCount(0)
 
   await page.goto('/sponsor/help')
   await page.getByTestId('help-search').fill(sponsorOnly)

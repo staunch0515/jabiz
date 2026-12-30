@@ -15,8 +15,9 @@ export type { I18nText } from './text'
 export { pickText } from './text'
 
 /**
- * The language a legal text missing in the reader's language is shown in: English, told so, with the Japanese (the
- * governing text) a tap away (board ㊺, confirmed; kept by the one rule of 2026-12-14 as the legal texts' exception).
+ * The language a legal text missing in the reader's language is shown in, and the governing one (the requester,
+ * 2026-12-30, in place of Japanese): English, told so (board ㊺; kept by the one rule of 2026-12-14 as the legal texts'
+ * exception).
  */
 export const LEGAL_ORIGINAL = 'en'
 

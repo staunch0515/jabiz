@@ -10,7 +10,7 @@ import { APP_VERSION } from './pages/AboutPage'
 
 /*
  * Terms, privacy and help in the app (docs/quizbuks/plans/Q7-messages-legal.md, Q7b): the help centre and the texts
- * without signing in, the texts in the reader's language with Japanese governing, the agreement on the welcome step,
+ * without signing in, the texts in the reader's language with English governing, the agreement on the welcome step,
  * the prompt for whoever must accept again, and the About page.
  */
 
@@ -302,7 +302,8 @@ describe('a visitor', () => {
     expect(text).toHaveAttribute('data-version', '1')
     // Raw HTML in the text is never rendered.
     expect(text.querySelector('script')).toBeNull()
-    expect(screen.getByTestId('legal-governing')).toHaveTextContent('The Japanese version governs')
+    // English governs (2026-12-30): an English reader reads the governing text, with no note.
+    expect(screen.queryByTestId('legal-governing')).toBeNull()
     expect(screen.getByTestId('legal-upcoming')).toHaveTextContent('Version 2')
     expect(screen.getByTestId('legal-history-2')).toHaveTextContent('Announced')
     expect(screen.getByTestId('legal-history-1')).toHaveTextContent('In effect')
@@ -331,26 +332,33 @@ describe('a visitor', () => {
     expect(screen.getByTestId('legal-withdrawn-note')).toBeInTheDocument()
   })
 
-  it('in Chinese, reads the English text, told so, and may show the Japanese one', async () => {
+  it('in Chinese, reads the English text, told so, with nothing to switch to (English governs)', async () => {
     server()
     await changeLanguage('zh')
     window.history.replaceState(null, '', '/legal/terms')
     render(<App />)
     const body = await screen.findByTestId('legal-body')
     expect(screen.getByTestId('legal-in-english')).toBeInTheDocument()
+    expect(screen.getByTestId('legal-governing')).toHaveTextContent('以英文版为准')
     expect(within(body).getByTestId('markdown-view')).toHaveAttribute('lang', 'en')
-    await userEvent.click(screen.getByTestId('legal-original'))
-    expect(within(body).getByTestId('markdown-view')).toHaveAttribute('lang', 'ja')
-    expect(within(body).getByTestId('markdown-view')).toHaveTextContent('公正に。')
+    expect(screen.queryByTestId('legal-original')).toBeNull()
   })
 
-  it('in Japanese, reads the governing text without a note', async () => {
+  it('in Japanese, reads the Japanese text with the note, and may show the English one that governs', async () => {
     server()
     await changeLanguage('ja')
     window.history.replaceState(null, '', '/legal/terms')
     render(<App />)
-    expect(await screen.findByTestId('legal-body')).toHaveTextContent('公正に。')
-    expect(screen.queryByTestId('legal-governing')).toBeNull()
+    const body = await screen.findByTestId('legal-body')
+    expect(body).toHaveTextContent('公正に。')
+    expect(screen.getByTestId('legal-governing')).toHaveTextContent('英語の文章を正文とします。他の言語は参考のための翻訳です。英語の原文を読む')
+    expect(screen.queryByTestId('legal-in-english')).toBeNull()
+    // White on the grey note in the light look, no fill in the dark one (P7 board check).
+    expect(screen.getByTestId('legal-original')).toHaveClass('bg-background', 'dark:bg-transparent')
+    await userEvent.click(screen.getByTestId('legal-original'))
+    expect(within(body).getByTestId('markdown-view')).toHaveAttribute('lang', 'en')
+    expect(within(body).getByTestId('markdown-view')).toHaveTextContent('Play fair.')
+    expect(screen.getByTestId('legal-original')).toHaveTextContent('翻訳を読む')
   })
 
   it('reads about the app as board ㊳ draws it: the title, the brand, the version, the rows, DB-IP as text', async () => {
@@ -643,7 +651,7 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     expect(upcoming).toHaveClass('rounded-[12px]')
     expect(screen.getByTestId('legal-governing')).toHaveClass('rounded-[12px]')
     expect(screen.getByTestId('legal-governing'))
-      .toHaveTextContent('这份文件还没有中文版，下面是英文版。以日文版为准，其他语言的版本只供参考。看日文原文')
+      .toHaveTextContent(/^这份文件还没有中文版，下面是英文版。以英文版为准，其他语言的版本只供参考。$/)
     expect(within(screen.getByTestId('legal-text')).getAllByRole('heading')[0]).toHaveTextContent('Terms of Use')
     expect(screen.getByRole('heading', { name: '全部版本' })).toBeInTheDocument()
     const rows = within(screen.getByTestId('legal-history')).getAllByRole('listitem')
@@ -655,8 +663,8 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     // Each row is one link, no loose "read version N".
     expect(rows.map((row) => within(row).getAllByRole('link').length)).toEqual([1, 1, 1, 1])
     expect(within(rows[1]).getByRole('link')).toHaveAttribute('href', '/legal/terms')
-    await userEvent.click(screen.getByTestId('legal-original'))
-    expect(screen.getByTestId('legal-original')).toHaveTextContent('看译文')
+    // Shown in English, the governing text: nothing to switch to.
+    expect(screen.queryByTestId('legal-original')).toBeNull()
   })
 
   it('㊺b: an older version, replaced, with the way back and nothing else', async () => {
@@ -666,10 +674,9 @@ describe('the legal texts as the boards ㊺ draw them', () => {
     expect(await screen.findByTestId('legal-version')).toHaveTextContent('第 2 版 · 2026年6月1日起施行 · 已由第 3 版取代')
     expect(screen.getByTestId('legal-back-current')).toHaveTextContent('回到施行中的第 3 版')
     expect(screen.getByTestId('legal-back-current')).toHaveAttribute('href', '/legal/terms')
-    // The outline buttons have no fill in the dark appearance either (P7 board check); 看日文原文 is white on the
-    // grey note in the light one.
+    // The outline buttons have no fill in the dark appearance either (P7 board check; 看英文原文's look is checked
+    // in Japanese above: here the text is shown in English, so there is none).
     expect(screen.getByTestId('legal-back-current')).toHaveClass('bg-transparent', 'dark:bg-transparent')
-    expect(screen.getByTestId('legal-original')).toHaveClass('bg-background', 'dark:bg-transparent')
     expect(screen.getByTestId('legal-governing')).toBeInTheDocument()
     expect(screen.queryByTestId('legal-upcoming')).toBeNull()
     expect(screen.queryByTestId('legal-history')).toBeNull()

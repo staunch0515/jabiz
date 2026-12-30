@@ -64,7 +64,7 @@ public final class QbLegal {
     /** What must be in effect before going live (the startup warning, D-Q7-4). */
     public static final List<String> REQUIRED_FOR_LIVE = List.of(TERMS_APP, TERMS_SPONSOR, PRIVACY);
 
-    /** The languages a published version must have (Q7-4: Japanese governs, English is supplied too). */
+    /** The languages a published version must have (Q7-4; English governs since 2026-12-30, Japanese is supplied too). */
     public static final List<String> REQUIRED_LANGUAGES = List.of("ja", "en");
 
     /** Where a consent was given. */

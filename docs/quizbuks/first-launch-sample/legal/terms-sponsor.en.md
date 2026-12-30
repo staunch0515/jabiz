@@ -1,4 +1,4 @@
-These Sponsor terms (these "Terms") apply between 【運営者名】 ("we" or "us") and businesses that use QuizBuks (the "Service") provided by us in the capacity of creating and publishing quizzes ("Sponsors"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
+These Sponsor terms (these "Terms") apply between 【運営者名】 ("we" or "us") and businesses that use QuizBuks (the "Service") provided by us in the capacity of creating and publishing quizzes ("Sponsors"). The English version of this document governs; the Japanese and Chinese versions are translations for reference.
 
 ## Article 1. Application
 

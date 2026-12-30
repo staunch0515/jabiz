@@ -559,7 +559,7 @@ export default {
   },
   legal: {
     version: '版', effective: '施行日', updated: '最終更新', from: '{date}から施行', history: '過去の版', current: '現行',
-    view: '見る', old: 'これは過去の版です', backToCurrent: '現行版を見る', governing: '本文は日本語版が正本です',
+    view: '見る', old: 'これは過去の版です', backToCurrent: '現行版を見る', governing: '本文は英語版が正本です',
     fallback: 'この文書の日本語版はまだ公開されていません。以下は英語版です。', original: '日本語版を見る', unpublished: '未公開',
     failed: 'この文書を読み込めませんでした。', retry: '再試行', toc: '目次', items: '{n}項目', withdrawn: '撤回済み', close: '閉じる',
     others: 'その他の法的文書', question: 'この文書についてのご質問は、メールでお寄せください。', contact: 'お問い合わせ',

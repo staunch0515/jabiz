@@ -559,7 +559,7 @@ export default {
   },
   legal: {
     version: '版本', effective: '生效日', updated: '最后更新', from: '{date}起生效', history: '历史版本', current: '当前',
-    view: '查看', old: '这是旧版本', backToCurrent: '看当前版本', governing: '本文以日文版为准，仅供参考',
+    view: '查看', old: '这是旧版本', backToCurrent: '看当前版本', governing: '本文以英文版为准，仅供参考',
     fallback: '这份文件还没有中文版，下面是英文版。', original: '看日文版', unpublished: '尚未发布',
     failed: '暂时读不到这份文件。', retry: '重试', toc: '目录', items: '{n} 项', withdrawn: '已撤回', close: '收起',
     others: '其他法律文件', question: '对本文有疑问，写信给我们。', contact: '联系我们',

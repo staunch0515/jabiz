@@ -1,4 +1,4 @@
-These Terms of use (these "Terms") apply between 【運営者名】 ("we" or "us") and persons who use QuizBuks (the "Service") provided by us in the capacity of answering quizzes ("Learners"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
+These Terms of use (these "Terms") apply between 【運営者名】 ("we" or "us") and persons who use QuizBuks (the "Service") provided by us in the capacity of answering quizzes ("Learners"). The English version of this document governs; the Japanese and Chinese versions are translations for reference.
 
 ## Article 1. Application
 

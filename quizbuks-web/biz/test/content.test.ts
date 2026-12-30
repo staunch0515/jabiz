@@ -377,7 +377,7 @@ describe('the boards', () => {
     const labels = render('zh', 'legal-terms').match(/data-legal-labels="">(.*?)<\/script>|data-legal-labels>(.*?)<\/script>/)!
     const parsed = JSON.parse(labels[1] ?? labels[2])
     expect(parsed.unpublished).toBe('尚未发布')
-    expect(parsed.governing).toBe('本文以日文版为准，仅供参考')
+    expect(parsed.governing).toBe('本文以英文版为准，仅供参考')
   })
 })
 

@@ -388,7 +388,7 @@ function legal(slug) {
   <div class="legal-meta n" data-legal-meta><i class="ph-line" aria-hidden="true"></i><i class="ph-line narrow" aria-hidden="true"></i><i class="ph-line narrow" aria-hidden="true"></i></div>
   <div class="legal-old" data-legal-old hidden></div>
   <div data-legal-history-slot><details class="history"><summary class="btn btn-s">${esc(l.history)}</summary><ol></ol></details></div>
-  ${ctx.language === 'ja' ? '' : `<p class="legal-gov" data-legal-governing>${esc(l.governing)}</p>`}
+  ${ctx.language === 'en' ? '' : `<p class="legal-gov" data-legal-governing>${esc(l.governing)}</p>`}
 </div></section>`
     const body = `<section class="sec t-white legal-sec"><div class="in legal">
   <nav class="toc" data-legal-toc aria-label="${esc(l.toc)}"><b>${esc(l.toc)}</b><div class="toc-wide"></div><details class="toc-narrow"><summary>${esc(l.toc)}</summary><div></div></details></nav>

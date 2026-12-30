@@ -1,4 +1,4 @@
-【運営者名】 ("we" or "us"), the operator of QuizBuks (the "Service"), handles the personal information of the Service's users as set out in this policy (this "Policy"), in accordance with the Act on the Protection of Personal Information (the "Personal Information Protection Act") and other applicable laws. The Service is used by users who answer quizzes ("Learners") and by businesses that publish quizzes ("Sponsors"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
+【運営者名】 ("we" or "us"), the operator of QuizBuks (the "Service"), handles the personal information of the Service's users as set out in this policy (this "Policy"), in accordance with the Act on the Protection of Personal Information (the "Personal Information Protection Act") and other applicable laws. The Service is used by users who answer quizzes ("Learners") and by businesses that publish quizzes ("Sponsors"). The English version of this document governs; the Japanese and Chinese versions are translations for reference.
 
 ## Article 1. Business Operator
 

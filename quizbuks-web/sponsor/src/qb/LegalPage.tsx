@@ -68,9 +68,9 @@ function LegalNotice({ text, onRetry, testId }: { text: string; onRetry?: () => 
 }
 
 /**
- * A legal text in the reader's language: Japanese governs (Q7-4), so any other language says so in a grey note with
- * "看日文原文"; a language the text lacks (Chinese) shows the English one and says that too (㊺). Markdown only through
- * `MarkdownView` (no raw HTML).
+ * A legal text in the reader's language: English governs (the requester, 2026-12-30, in place of Japanese), so any other
+ * language says so in a grey note with "看英文原文"; a language the text lacks (Chinese) shows the English one and says
+ * that too (㊺). Markdown only through `MarkdownView` (no raw HTML).
  */
 export function LegalText({ body, title, testId, boxRadius = 'rounded-xl' }: {
   body: I18nText
@@ -83,22 +83,22 @@ export function LegalText({ body, title, testId, boxRadius = 'rounded-xl' }: {
   const { t, i18n: { language } } = useTranslation(QB)
   const [original, setOriginal] = useState(false)
   const translated = pickText(body, language, LEGAL_ORIGINAL)
-  const shown = original && body.ja?.trim() ? { text: body.ja, lang: language.startsWith('ja') ? undefined : 'ja' }
-    : translated
-  const japanese = language.startsWith('ja')
-  const note = [translated.lang === 'en' && !original ? t('legal.shownInEnglish') : null, t('legal.governing')]
-    .filter(Boolean).join(language.startsWith('en') ? ' ' : '')
+  const english = language.startsWith('en')
+  // Shown in English already (the reader's language lacks the text): the governing text, no original to switch to.
+  const inEnglish = translated.lang === 'en'
+  const shown = original && body.en?.trim() ? { text: body.en, lang: 'en' } : translated
+  const note = [inEnglish && !original ? t('legal.shownInEnglish') : null, t('legal.governing')].filter(Boolean).join('')
   return (
     <div className="flex flex-col gap-4" data-testid={testId}>
-      {!japanese && (
+      {!english && (
         <div role="note" className={`bg-muted flex flex-col items-start gap-2 ${boxRadius} px-3.5 py-3 text-sm leading-relaxed`}
           data-testid="legal-governing">
-          <span data-testid={translated.lang === 'en' && !original ? 'legal-in-english' : undefined}>{note}</span>
-          {body.ja?.trim() && (
+          <span data-testid={inEnglish && !original ? 'legal-in-english' : undefined}>{note}</span>
+          {!inEnglish && body.en?.trim() && (
             <Button variant="outline" data-testid="legal-original" onClick={() => setOriginal(!original)}
               // White on the grey note in the light look (㊺b ㊺d), no fill in the dark one.
               className={`${QB_OUTLINE_ON_NOTE} h-8 rounded-full px-3.5 text-[13px] font-bold`}>
-              {original ? t('legal.showTranslation') : t('legal.showJapanese')}
+              {original ? t('legal.showTranslation') : t('legal.showEnglish')}
             </Button>
           )}
         </div>
