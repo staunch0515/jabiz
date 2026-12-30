@@ -589,7 +589,7 @@
   - [ ] **Apple 登录（平台 17j）**：提交 App Store 审核前，production 的 `SPRING_PROFILES_ACTIVE` 由 `social` 改为 `apple`，设好 Apple 的五个变量（`deploy/quizbuks/README.md`"前端"），以真实的 Services ID 在网页与 App 中各登录一次
       确认人： ／ 日期： ／ 依据：
 - **替代条件**：不发布 iOS App（PWA 照常，"安装到主屏幕"一项照常检查）：
-  - [ ] **iOS App（Q49c）**：TestFlight 版装在 iPhone 上：打开即 App 的首页、没有安装提示；邮件中的验证与邮件登录链接打开 App；`/sponsor/` 与 `/biz/` 的链接在 Safari 打开；问卷中嵌入的视频能播放；Q49c-2 之后 Google、Facebook、LINE 与 Apple 登录回到 App、推送能收到（`plans/Q49c-ios.md` §3）
+  - [ ] **iOS App（Q49c）**：TestFlight 版装在 iPhone 上：打开即 App 的首页、没有安装提示；邮件中的验证与邮件登录链接打开 App；`/sponsor/` 与 `/biz/` 的链接在 Safari 打开；问卷中嵌入的视频能播放；Q49c-2 之后 Google、Facebook、LINE 与 Apple 登录回到 App、推送能收到（真机清单 `plans/Q49c-2-ios-platform.md` §3）
       确认人： ／ 日期： ／ 依据：
 - **替代条件**：不发布 Android App（同上）：
   - [ ] **Android App（Q49b）**：封闭测试版装在一台 Android 手机上：打开后没有浏览器地址栏（`assetlinks.json` 验证通过）；首页、结果页、"App 设置"页都没有安装提示；验证与邮件登录的邮件链接在 App 中打开，`/sponsor/` 与 `/biz/` 的链接在浏览器打开；Google、Facebook、LINE 登录回到 App；返回键与断网时的表现可以接受（`plans/Q49b-android.md` §4）

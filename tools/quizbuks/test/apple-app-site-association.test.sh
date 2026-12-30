@@ -22,6 +22,7 @@ run ABCDE12345.com.quizbuks.app
 [ "$(jq -c '.applinks.details[0].appIDs' <<<"$out")" = '["ABCDE12345.com.quizbuks.app"]' ] || fail "app ID: $out"
 [ "$(jq -r '.applinks.details[0].components | length' <<<"$out")" = 1 ] || fail "one component: $out"
 [ "$(jq -r '.applinks.details[0].components[0]["/"]' <<<"$out")" = '/taker/*' ] || fail "only /taker/: $out"
+[ "$(jq -c '.webcredentials.apps' <<<"$out")" = '["ABCDE12345.com.quizbuks.app"]' ] || fail "web credentials (Q49c-2): $out"
 
 for bad in "com.quizbuks.app" "abcde12345.com.quizbuks.app" "ABCDE1234.com.quizbuks.app" "ABCDE12345.com" \
   "ABCDE12345.com.quizbuks.app\"}" "ABCDE12345.com.quizbuks.app x"; do

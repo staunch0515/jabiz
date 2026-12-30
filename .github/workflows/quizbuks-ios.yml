@@ -11,6 +11,9 @@ on:
       - 'deploy/quizbuks/apple-app-site-association.sh'
       - 'tools/quizbuks/test/apple-app-site-association.test.sh'
       - 'quizbuks-web/app/src/shell.ts'
+      - 'quizbuks-web/app/src/native.ts'
+      - 'deploy/quizbuks/README.md'
+      - 'docs/quizbuks/store/appstore-privacy.md'
       - 'quizbuks-mobile/android/twa-manifest.json'
       - '.github/workflows/quizbuks-ios.yml'
   pull_request:
@@ -20,6 +23,9 @@ on:
       - 'deploy/quizbuks/apple-app-site-association.sh'
       - 'tools/quizbuks/test/apple-app-site-association.test.sh'
       - 'quizbuks-web/app/src/shell.ts'
+      - 'quizbuks-web/app/src/native.ts'
+      - 'deploy/quizbuks/README.md'
+      - 'docs/quizbuks/store/appstore-privacy.md'
       - 'quizbuks-mobile/android/twa-manifest.json'
       - '.github/workflows/quizbuks-ios.yml'
   workflow_dispatch:
@@ -53,6 +59,11 @@ jobs:
         run: pnpm test
       - name: The site association
         run: ../../tools/quizbuks/test/apple-app-site-association.test.sh
+      # The property lists Xcode copies as they are (Q49c-2): a broken one fails only at upload otherwise.
+      - name: Property lists
+        run: |
+          plutil -lint xcode/App/App/Info.plist xcode/App/App/App.entitlements xcode/App/App/PrivacyInfo.xcprivacy \
+            xcode/App/App/*.lproj/InfoPlist.strings
       # The newest Xcode on the image: App Store Connect takes uploads built with a recent SDK only.
       - name: Choose Xcode
         run: |

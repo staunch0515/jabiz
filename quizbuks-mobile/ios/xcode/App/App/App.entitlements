@@ -2,10 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Universal Links (Q49c): the domain's apple-app-site-association names this app for /taker/ only. -->
+	<!-- Universal Links (Q49c): the domain's apple-app-site-association names this app for /taker/ only.
+	     webcredentials (Q49c-2): the system browser's sign-in hands its https callback back to this app only when the
+	     domain names the app there too; passkeys use it as well. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:quizbuks.com</string>
+		<string>webcredentials:quizbuks.com</string>
 	</array>
+	<!-- Push notifications through APNs (Q49c-2). Automatic signing writes "production" into the archive uploaded to
+	     TestFlight and the App Store; builds run from Xcode use the sandbox (JABIZ_APNS_ENVIRONMENT=sandbox). -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

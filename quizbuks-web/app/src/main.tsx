@@ -9,7 +9,8 @@ import './messages'
 import './qb/kudos'
 import { rememberInstalled } from './install'
 import { dropLinkLanguage } from './linkLanguage'
-import { rememberShell } from './shell'
+import { nativeShell, rememberShell } from './shell'
+import { nativeParts } from './native'
 import { takeReferralFromAddress } from './referral/api'
 import { siteEnvironment } from './qb/environment'
 import { trackScrollbarWidth } from './qb/scrollbarWidth'
@@ -21,10 +22,13 @@ trackScrollbarWidth()
 // The app's sign-in entry (jabizApp passes it as VITE_JABIZ_ENTRY; named here as well for `pnpm dev`): its sessions,
 // kept on the device for 30 days, and its identity providers are the app's, apart from the sponsor console's and the
 // administration's in the same browser.
-// Platform 17ze: the brand's own site (shared with staging until production) shows no test-system banner.
-configureClient({ entry: 'app', environment: siteEnvironment() })
-// Opened by a store app (Q49b): noted for the tab before the router reads the address, which loses the shell's mark.
+// Opened by a store app (Q49b): noted for the tab before the router reads the address, which loses the shell's mark,
+// and before the client is configured with it.
 rememberShell()
+// Platform 17ze: the brand's own site (shared with staging until production) shows no test-system banner.
+// Q49c-2 (platform D68, D69): in the iOS app, providers' pages open in the system's browser and push goes through
+// Apple's push service, both by the shell's plugins (native.ts); elsewhere these stay null.
+configureClient({ entry: 'app', environment: siteEnvironment(), nativeShell: nativeShell(), ...nativeParts(nativeShell()) })
 // An old link's ?lang= (Q59b / Q73b) chooses nothing since the rule of 2026-12-14 (everything a Taker sees follows the
 // interface language); the parameter only leaves the address.
 dropLinkLanguage()
