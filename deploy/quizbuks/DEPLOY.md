@@ -675,7 +675,7 @@ iOS App（`quizbuks-mobile/ios`，`docs/quizbuks/plans/Q49c-ios.md`）的 Univer
 由 Caddy 站点提供，同 `assetlinks.json`：
 
 1. Settings → Environments → `production` → Variables：`QUIZBUKS_IOS_APP_ID` = `<Team ID>.com.quizbuks.app`（Team ID 在 Apple Developer 的 Membership 页）。
-2. 部署一次：workflow 以 `deploy/quizbuks/apple-app-site-association.sh` 生成（只认 `/taker/*`）并上传到 `/opt/apps/<APP_NAME>/well-known/apple-app-site-association`；变量没有时删除这个文件。
+2. 部署一次：workflow 以 `deploy/quizbuks/apple-app-site-association.sh` 生成（`applinks` 只认 `/taker/*`；`webcredentials` 列出同一个 App，Q49c-2：没有它 iOS 不把系统浏览器登录的回调交回 App，App 中的第三方登录失败）并上传到 `/opt/apps/<APP_NAME>/well-known/apple-app-site-association`；变量没有时删除这个文件。
 3. 确认：`curl -sI https://<域名>/.well-known/apple-app-site-association` 为 200、`Content-Type: application/json`、没有转向；Apple 的 CDN 缓存它，改了之后新装的 App 才看到（`https://app-site-association.cdn-apple.com/a/v1/<域名>` 可查 CDN 上的版本）。
 
 ## iOS App 的构建与上传（Q49c）

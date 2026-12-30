@@ -9,9 +9,10 @@
 | D-Q49c-1 | Apple Developer Program 以**个人**注册（商店上的卖家为本名）；需要会员时由开发方提前告知（Q49c-1 的签名上传、17j 的 Apple 登录与 17k 的 APNs 都要） |
 | D-Q49c-2 | Bundle ID `com.quizbuks.app`（与 Android 包名相同） |
 | D-Q49c-3 | 外壳直接打开 `https://quizbuks.com/taker/`（Capacitor `server.url`），页面的来源仍是本域名：平台不开 CORS、不用 Cookie，打包进 App 的网页无法调用接口 |
-| D-Q49c-4 | 只支持 iPhone，iOS 16 及以上，竖屏 |
+| D-Q49c-4 | 只支持 iPhone，~~iOS 16 及以上~~（由 D-Q49c-7 取代），竖屏 |
 | D-Q49c-5 | 销售地区：除中国大陆外的全部地区 |
 | D-Q49c-6 | App Store Connect 的主要语言为**英文**（English (U.S.)），本地化：日文、简体中文（需求方 2026-12-30：主要市场是美国；取代原来的"主要语言日文"） |
+| D-Q49c-7 | **iOS 17.4 及以上**（2026-12-30，Q49c-2，取代 D-Q49c-4 的 iOS 16）：系统浏览器登录的 https 回调（`ASWebAuthenticationSession` 的 `.https`）要 17.4；不为 16–17.3 做隐藏第三方登录的分支 |
 
 ## 2. Q49c-1 的实现
 
@@ -28,14 +29,14 @@
 ## 3. 测试
 
 - App：`shell.test.ts`（iOS 的参数与 User-Agent、未知的外壳不算）、`install.test.tsx`（iOS 外壳中三处都不显示）。
-- `quizbuks-mobile/ios/scripts/consistency.test.mjs`：起始地址与 Android 的主机、前缀相同；Swift 的常量、User-Agent、Bundle ID、关联域名与 AASA 的路径一致；只 iPhone、iOS 16、竖屏。
+- `quizbuks-mobile/ios/scripts/consistency.test.mjs`：起始地址与 Android 的主机、前缀相同；Swift 的常量、User-Agent、Bundle ID、关联域名与 AASA 的路径一致；只 iPhone、竖屏；最低版本 Q49c-2 起为 iOS 17.4（D-Q49c-7）。Q49c-2 加的检查见 `Q49c-2-ios-platform.md` §3。
 - `tools/quizbuks/test/apple-app-site-association.test.sh`；CI 在 macOS 上构建成功。
 - 真机（TestFlight 内部测试，`launch-checklist.md`）：打开即 App 的首页、没有安装提示；邮件中的验证链接打开 App；`/sponsor/` 的链接在 Safari 打开；嵌入的视频能播放。**第三方登录在 Q49c-2 之前不可用**（Google 拒绝 App 内的网页登录），邮箱与邮件链接登录可用。
 
 ## 4. 需求方要做的（需要开发者会员时再做，届时告知）
 
 1. 以个人注册 Apple Developer Program（每年 $99）。
-2. Certificates, Identifiers & Profiles → Identifiers → App ID `com.quizbuks.app`，勾选 Associated Domains、Push Notifications、Sign in with Apple。
+2. Certificates, Identifiers & Profiles → Identifiers → App ID `com.quizbuks.app`，勾选 Associated Domains、Push Notifications（Sign in with Apple 不必勾：App 中的 Apple 登录在系统浏览器中走网页，用服务器的 Services ID；Q49c-2）。Apple 登录与 APNs 的服务器设置见 `Q49c-2-ios-platform.md` §5。
 3. App Store Connect → App → 新建：名称同 Play（英 `QuizBuks`、日 `QuizBuks – クイズで特典`、中 `QuizBuks – 好好学习吧`），主要语言英文（English (U.S.)，D-Q49c-6），Bundle ID 选上一步的。
 4. 用户和访问 → 集成 → App Store Connect API：新建"App 管理"角色的密钥。GitHub → Settings → Environments 新建 `appstore`（建议 Deployment branches 只允许 `1.3/quizbuks`）：
    secrets `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID`、`APP_STORE_CONNECT_KEY_P8`（`.p8` 文件的全文，只能下载一次，自己另存一份），变量 `APPLE_TEAM_ID`（Membership 页的 Team ID）。
@@ -45,4 +46,4 @@
 
 ## 5. 状态
 
-Q49c-1 实现中（本分支）。Q49c-2 在 17j、17k、17l 合入并同步到 `1.3/quizbuks` 后另写计划。
+Q49c-1 已合入。Q49c-2（`Q49c-2-ios-platform.md`，2026-12-30）已实现：系统浏览器登录（含 Apple）、APNs 推送、关联文件加 `webcredentials`（仍由 Caddy 提供）、隐私清单与三语的系统说明、最低 iOS 17.4；等需求方的 Apple 会员与 production 后在 TestFlight 上按 `Q49c-2-ios-platform.md` §3 的真机清单核对。

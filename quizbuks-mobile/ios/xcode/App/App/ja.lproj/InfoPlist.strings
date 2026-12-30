@@ -1,0 +1,3 @@
+/* アプリ名とシステムの確認文（日本語、Q49c-2）。en.lproj と zh-Hans.lproj と同じ内容。 */
+"CFBundleDisplayName" = "QuizBuks";
+"NSCameraUsageDescription" = "カメラは「スキャン」をタップしたときだけ、主催者の画面やポスターのQRコードを読むために使います。画像はこのスマートフォンから出ません。";

@@ -1,0 +1,3 @@
+/* App 的名称与系统提示（简体中文，Q49c-2）；与 en.lproj、ja.lproj 内容相同。 */
+"CFBundleDisplayName" = "QuizBuks";
+"NSCameraUsageDescription" = "只有在你点按“扫一扫”时才使用相机，用来读取发起方屏幕或海报上的二维码。画面不会离开你的手机。";

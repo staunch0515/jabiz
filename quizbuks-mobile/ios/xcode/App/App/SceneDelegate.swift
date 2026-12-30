@@ -10,9 +10,25 @@ enum QuizBuksScope {
     static let path = "/taker/"
     static let shellParameter = "shell"
     static let shell = "ios"
+    /// The sign-in entry's callback page (QB_OIDC_REDIRECT_APP, deploy/quizbuks/README.md), which the system browser's
+    /// sign-in hands back to the app (NativeAuth.swift).
+    static let callbackPath = "/taker/login/oidc"
 
     static func contains(_ url: URL) -> Bool {
         url.scheme == "https" && url.host == host && (url.path + "/").hasPrefix(path)
+    }
+
+    /// Whether the address is the sign-in callback on the app's host.
+    static func isCallback(_ url: URL) -> Bool {
+        url.scheme == "https" && url.host == host && url.path == callbackPath
+    }
+
+    /// The page a notification opens: its `url` is a path of the takers' app (platform DeliverPush); anything else
+    /// opens nothing.
+    static func notificationTarget(_ path: String?) -> URL? {
+        guard let path, path.hasPrefix(self.path), !path.contains("//"),
+              let url = URL(string: "https://\(host)\(path)"), contains(url) else { return nil }
+        return url
     }
 
     /// The address with `shell=ios`, which tells the page it runs in the store app (quizbuks-web/app/src/shell.ts).
@@ -44,13 +60,33 @@ public class ScopePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// Capacitor's view controller with the scope above, and the addresses of Universal Links opened in the web view.
+/// Capacitor's view controller with the scope above, the system browser's sign-in and push notifications, and the
+/// addresses of Universal Links, sign-in callbacks and tapped notifications opened in the web view.
 class QuizBuksViewController: CAPBridgeViewController {
+    /// The app's one controller, for the app delegate's notification taps.
+    static weak var current: QuizBuksViewController?
+    /// A notification tapped before the controller existed (a cold start).
+    static var early: URL?
+
     private var pending: URL?
     private var appeared = false
 
     override func capacitorDidLoad() {
+        QuizBuksViewController.current = self
         bridge?.registerPluginInstance(ScopePlugin())
+        let auth = NativeAuthPlugin()
+        auth.openInApp = { [weak self] url in self?.open(url) }
+        bridge?.registerPluginInstance(auth)
+        bridge?.registerPluginInstance(NativePushPlugin())
+        if let url = QuizBuksViewController.early {
+            QuizBuksViewController.early = nil
+            open(url)
+        }
+    }
+
+    /// Opens a tapped notification's page, now or once the controller is there.
+    static func openFromNotification(_ url: URL) {
+        if let controller = current { controller.open(url) } else { early = url }
     }
 
     override func viewDidAppear(_ animated: Bool) {

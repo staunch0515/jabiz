@@ -6,13 +6,18 @@
 
 | 要求 | 条款 | 由谁 | 状态 |
 |---|---|---|---|
-| App 内删除账号 | 5.1.1(v) | 平台 17i + Q49a | 17i-a 已合入平台，Q49a 未完成 |
-| 有第三方登录就要有 Sign in with Apple；第三方登录不在 App 内的网页中进行 | 4.8；Google 的政策 | 平台 17j、17l + Q49c-2 | 未开始 |
-| 不只是网站的外壳：原生的推送、Universal Links、系统浏览器登录 | 4.2 | 平台 17k、17l + Q49c-2 | Universal Links 已做（Q49c-1），其余未开始 |
-| 有奖活动的正式规则，写明 Apple 不是赞助方 | 5.3.3 | Q49a（规则页）；商店说明末尾已写 | 规则页未完成 |
-| 用户生成内容：发布前审核、举报、联系方式 | 1.2 | 发布前审核已有（D-Q49d-7）；举报入口 Q49a | 举报未完成 |
+| App 内删除账号 | 5.1.1(v) | 平台 17i + Q71 | 已完成（设置 → 删除账号）；Apple 登录的账号删除时撤销授权（平台 17j-b） |
+| 有第三方登录就要有 Sign in with Apple；第三方登录不在 App 内的网页中进行 | 4.8；Google 的政策 | 平台 17j、17l + Q49c-2 | 已实现（Q49c-2：`ASWebAuthenticationSession`，服务器 profile `apple`）；等真机核对 |
+| 不只是网站的外壳：原生的推送、Universal Links、系统浏览器登录 | 4.2 | 平台 17k、17l + Q49c-2 | 已实现（Universal Links Q49c-1；推送与系统浏览器登录 Q49c-2，服务器 profile `push,apns`）；等真机核对 |
+| 有奖活动的正式规则，写明 Apple 不是赞助方 | 5.3.3 | Q49a（规则页 `/legal/contest-rules`）；商店说明末尾已写 | 已完成 |
+| 用户生成内容：发布前审核、举报、联系方式 | 1.2 | 发布前审核已有（D-Q49d-7）；举报入口 Q49a、Q121b | 已完成 |
 
 **以上都完成之前只做 TestFlight 的内部测试**，不提交审核（被拒的记录会留在 App 的审核历史中）。
+
+**提交前另要核对的两条风险**（Q49c-2，2026-12-30，这次不为它们扩大范围）：
+
+- [ ] **Apple 登录的形式**：App 中的 Apple 登录是网页流程（系统浏览器中的 Apple 页面，按钮的标题与标志按 Apple 的规定，D67 第 6 条），不是原生的 `ASAuthorizationAppleIDButton` 表单。审核员若要求原生表单，需要平台接受 App 给出的 Apple 身份令牌（平台改动，另开计划）。
+- [ ] **推送的种类**：目前只有中奖通知一种（`qb.prize-won`）。若审核以 4.2（最低功能）认为原生功能不够，可加"新问卷"等推送（应用的 `PushTemplate`，并在画板 ㉚ 加一行，须先确认画板）。
 
 ## 2. 年龄分级
 
@@ -40,13 +45,14 @@ App Store Connect →（本 App）→ App 信息 → 年龄分级。所有内容
 QuizBuks is for people who answer quizzes published by shops and win a prize at the shop's counter.
 Sign in with the account above, answer a quiz from Home, see the result and the prize, and the past quizzes in History.
 
-Native features: Universal Links open the app from our emails; sign-in with Google, Facebook, LINE and Apple runs in
-the system browser (ASWebAuthenticationSession); push notifications announce new quizzes and prizes. Only the
+Native features: Universal Links open the app from our emails; sign-in with Google, Apple, Facebook and LINE runs in
+the system browser (ASWebAuthenticationSession) and returns to the app; push notifications (Apple Push Notification
+service) tell Learners when they have won a prize, and can be turned on or off in Settings → Notifications. Only the
 Learners' pages open inside the app; every other page opens in Safari.
 
 Shops publish quizzes on a separate website. Nothing can be bought in the app. Every quiz is reviewed before it is
 published; users can report a quiz from its page. Apple is not a Sponsor of the prizes; the official rules are
-linked from every quiz. Accounts can be deleted from Me → Delete account.
+linked from every quiz. Accounts can be deleted from Settings → Delete account.
 ```
 
 - **联系信息**：需求方的姓名、电话与邮箱（Apple 只用于审核联系）。

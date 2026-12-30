@@ -5,7 +5,11 @@
 使 App 满足 `docs/quizbuks/store/appstore-review.md` §1 余下的前提（4.8 Apple 登录与系统浏览器登录、4.2 原生功能）。
 分支 `1.3/quizbuks-49c2-ios`（自 `origin/1.3/quizbuks`），PR 的 base 为 `1.3/quizbuks`。只改 `.jabiz-app-paths` 中的路径，不改平台。
 
-## 0. 待协调会话决定的事
+## 0. 决定（协调会话 2026-12-30 批准：A–D 均按建议）
+
+A 保留 Caddy、只加 `webcredentials`；B 最低 iOS 17.4（`Q49c-ios.md` D-Q49c-7）；C Android 不做；D 不新增画板。风险中的"原生 Apple 登录表单"与"推送只有一种"写进 `appstore-review.md` §1 作提交前的核对项，不扩大范围。
+
+当时的问题与建议：
 
 | # | 问题 | 建议 |
 |---|---|---|
