@@ -1,7 +1,7 @@
 import { AuthProvider } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import i18next from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../messages'
@@ -27,8 +27,10 @@ import { LitMiniMap } from './result/LitMiniMap'
 
 const readMap = vi.hoisted(() => vi.fn())
 const readFeed = vi.hoisted(() => vi.fn())
+const startAttempt = vi.hoisted(() => vi.fn())
 vi.mock('../qb/tree/api', () => ({ readMap }))
-vi.mock('../qb/play', async (original) => ({ ...(await original<typeof import('../qb/play')>()), readFeed }))
+vi.mock('../qb/play', async (original) => ({ ...(await original<typeof import('../qb/play')>()), readFeed,
+  startAttempt }))
 vi.mock('../qb/SoundSettings', () => ({ SoundOnce: () => null, useSoundSetting: () => ({ data: undefined }) }))
 vi.mock('../qb/region', () => ({ useMainlandChina: () => ({ mainlandChina: false }) }))
 vi.mock('../install', () => ({ ResultInstallOffer: () => null }))
@@ -466,6 +468,17 @@ describe('③b ResultFail: not passed', () => {
     expect(screen.getByTestId('result-retake')).toHaveTextContent('这个知识问答已结束，不能再挑战了。')
     expect(screen.queryByTestId('result-retake-start')).toBeNull()
     expect(screen.queryByTestId('result-actions')).toBeNull()
+  })
+
+  it('Q126: 再挑战 starts the next round in the language the quiz is shown in, not its main one', async () => {
+    startAttempt.mockReturnValue(new Promise(() => {}))
+    const failed = { ...attempt({ right: 3, score: 30, passed: false }), result: [], rightCount: 3, retakeable: true,
+      retakeOpen: true }
+    draw(failed, { publication: { ...PUBLICATION, displayLanguage: 'ja' } as PublicationView })
+    fireEvent.click(screen.getByTestId('result-retake-start'))
+    await waitFor(() => expect(startAttempt).toHaveBeenCalled())
+    expect(startAttempt.mock.calls[0]![0]).toBe(failed.publicationId)
+    expect(startAttempt.mock.calls[0]![2]).toBe('ja')
   })
 
   it('board ③ (Q126 check): a pass with no prize lists what it lit, without "这次没有奖励" above it', async () => {

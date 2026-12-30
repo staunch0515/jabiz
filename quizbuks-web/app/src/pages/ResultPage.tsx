@@ -887,7 +887,9 @@ function RetakeNote({ score, passScore, video, open }: { score: number; passScor
  * Q126 (board ㉕+f): the foot of a fail that may be retaken: 再挑战 starts the next round (only while the publication
  * takes new attempts: once it has ended, only the video stays), 重看视频 opens the quiz's page.
  */
-function RetakeFoot({ publicationId, video, open }: { publicationId: string; video: boolean; open: boolean }) {
+function RetakeFoot({ publicationId, language, video, open }: { publicationId: string
+  /** The language the publication is shown in (the interface language when it offers it): the next round's. */
+  language: string | null; video: boolean; open: boolean }) {
   const { t } = useTranslation(APP)
   const { t: tQb } = useTranslation(QB)
   const start = useStartAttempt()
@@ -898,7 +900,7 @@ function RetakeFoot({ publicationId, video, open }: { publicationId: string; vid
       {open && (
         <Button className="bg-foreground text-background h-[50px] rounded-full text-[17px] font-bold"
           disabled={!publicationId || start.isPending} aria-busy={start.isPending || undefined}
-          data-testid="result-retake-start" onClick={() => start.mutate(publicationId)}>
+          data-testid="result-retake-start" onClick={() => start.mutate({ publicationId, language })}>
           {t('result.retake.again')}
         </Button>
       )}
@@ -1151,7 +1153,8 @@ export function ResultView({ data, submitted, publication, country, slow, automa
       </div>
       {/* The foot (decision 5): right on the bottom menu (its height is `--bottom-bar-offset`); on a short page (③b) at the bottom of the
           screen all the same (`mt-auto` in a page as tall as the screen), not right under the content. */}
-      {retake ? <RetakeFoot publicationId={data.publicationId} video={!!publication?.video}
+      {retake ? <RetakeFoot publicationId={data.publicationId} language={publication?.displayLanguage ?? null}
+        video={!!publication?.video}
         open={data.retakeOpen === true} /> : (
       <div data-testid="result-actions"
         className="bg-background border-border sticky bottom-[calc(var(--bottom-bar-offset,0px)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto flex gap-2.5 border-t px-3.5 pt-3 pb-3 md:bottom-0">
