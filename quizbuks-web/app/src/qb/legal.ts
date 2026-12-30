@@ -15,10 +15,19 @@ export type { I18nText } from './text'
 export { pickText } from './text'
 
 /**
- * The language a legal text missing in the reader's language is shown in: English, told so, with the Japanese (the
- * governing text) a tap away (board ㊺, confirmed; kept by the one rule of 2026-12-14 as the legal texts' exception).
+ * The language a legal text missing in the reader's language is shown in, and the governing one (the requester,
+ * 2026-12-30, in place of Japanese): English, told so (board ㊺; kept by the one rule of 2026-12-14 as the legal texts'
+ * exception).
  */
 export const LEGAL_ORIGINAL = 'en'
+
+/**
+ * Whether a kind says which language governs: not the notice under Japan's Act on Specified Commercial Transactions,
+ * a notice that law requires in Japanese, not a contract (the requester, 2026-12-30): no note, no switch to English.
+ */
+export function legalGoverned(kind: LegalKind): boolean {
+  return kind !== 'COMMERCE_NOTICE'
+}
 
 /**
  * `AI_NOTICE` (Q8a): what the AI provider is sent; sponsors accept it on their first AI request. `CONTEST_RULES`

@@ -11,7 +11,7 @@ describe('the legal texts', () => {
     expect(pickText({ ja: '規約' }, 'en')).toEqual({ text: '規約', lang: 'ja' })
     expect(pickText({ en: ' ', ja: '規約' }, 'en')).toEqual({ text: '規約', lang: 'ja' })
     expect(pickText(null, 'en')).toEqual({ text: '' })
-    // The legal texts fall back to their authoritative original (Japanese), not to English (2026-12-14).
+    // The legal texts fall back to English, the governing text (2026-12-30, in place of Japanese).
     expect(pickText({ en: 'Terms', ja: '規約' }, 'zh', LEGAL_ORIGINAL)).toEqual({ text: 'Terms', lang: 'en' })
   })
 

@@ -301,7 +301,7 @@
 - [ ] **特定商取引法的表示**（发起方充值是有偿的）与**有奖活动规则**已发布
       谁：运维（首发配置的 `legalTexts.commerceNotice`、`contestRules`）；在哪里：同上；怎么确认：页面打得开，内容是 1.2 定下的正式文本
       确认人： ／ 日期： ／ 依据：
-- [ ] **上面的文本都是正式文本**：都是 `first-launch-sample/legal/` 的定稿（日文为准据文本，中文、英文同内容），经首发以 `QB_LEGAL_PUBLISH` 发布且已生效：页面上不再出现 `[TEST PLACEHOLDER]` 或【】；
+- [ ] **上面的文本都是正式文本**：都是 `first-launch-sample/legal/` 的定稿（英文为准据文本，中文、日文同内容），经首发以 `QB_LEGAL_PUBLISH` 发布且已生效：页面上不再出现 `[TEST PLACEHOLDER]` 或【】；
       正式模式启动日志中没有 `legal:TERMS_APP` / `legal:TERMS_SPONSOR` / `legal:PRIVACY` 的告警（`operations.md` §3 第 9 步）
       谁：内容管理员发布，运维看日志；在哪里：规约类页；启动日志；怎么确认：页面上没有 `[TEST PLACEHOLDER]`；日志没有这三条告警
       确认人： ／ 日期： ／ 依据：

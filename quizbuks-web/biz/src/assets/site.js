@@ -538,8 +538,8 @@ export function textOf(nodes) {
   return nodes.map((n) => (n.v != null ? n.v : textOf(n.c || []))).join('')
 }
 
-/** The governing language of the legal texts, and the one a missing language falls back to (as the apps: board ㊺). */
-export const LEGAL_GOVERNING = 'ja'
+/** The governing language of the legal texts (English since 2026-12-30), and the one a missing language falls back to (as the apps: board ㊺). */
+export const LEGAL_GOVERNING = 'en'
 export const LEGAL_FALLBACK = 'en'
 
 /** A text of the template in the page's language: `{ text, language, fallback }` (fallback: not in this language). */
@@ -658,7 +658,8 @@ async function loadLegal(win, doc, root) {
   const text = pickLegalText(shown.body, language)
   const notes = []
   if (text.fallback) notes.push(labels.fallback)
-  if (language !== LEGAL_GOVERNING) notes.push(labels.governing)
+  // "This translation is for reference" only on a translation: not on the governing (English) text shown in its place.
+  if (text.language !== LEGAL_GOVERNING) notes.push(labels.governing)
   if (notes.length && governing) governing.textContent = notes.join(' ')
   const blocks = parseMarkdown(text.text)
   body.replaceChildren(...renderBlocks(doc, blocks))

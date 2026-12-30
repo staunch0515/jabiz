@@ -30,7 +30,7 @@ interface Allowed extends Site {
 const CATALOGUE = 'The city and country catalogue has every name in all three languages, keyed by the Chinese name; '
   + 'search matches any of them and the sheet sorts by each language\'s reading (pinyin, kana, Latin), not a pick'
 const LEGAL = 'Legal texts (LEGAL_ORIGINAL = en, board ㊺): shown in the reader\'s language else English, with a '
-  + 'switch to the Japanese original that governs; a confirmed exception to the rule'
+  + 'switch to the English original that governs (2026-12-30, in place of Japanese); a confirmed exception to the rule'
 
 export const ALLOWED: Allowed[] = [
   ...[
@@ -74,8 +74,8 @@ export const ALLOWED: Allowed[] = [
     reason: 'The unit\'s word in each interface language (学分, クドス, Kudos): a message, not a text in several languages',
   },
   ...[
-    "const shown = original && body.ja?.trim() ? { text: body.ja, lang: language.startsWith('ja') ? undefined : 'ja' }",
-    '{body.ja?.trim() && (',
+    "const shown = original && body.en?.trim() ? { text: body.en, lang: 'en' } : translated",
+    '{governed && !inEnglish && body.en?.trim() && (',
   ].map((text) => ({ spa: 'both' as const, file: 'qb/LegalPage.tsx', text, reason: LEGAL })),
 ]
 

@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * The first drafts {@code QB_SETUP} creates, one per kind of legal text (Q7b): marked test placeholders, never the
- * real texts. The owner or their counsel supplies those (Q7-4; Japanese governs, English is supplied too); a content
+ * real texts. The owner or their counsel supplies those (Q7-4; English governs, Japanese is supplied too); a content
  * administrator pastes them into the drafts in the administration and publishes them before going live. Nothing is
  * published by setup: live mode warns at startup while no terms or privacy policy is in effect.
  */
@@ -24,12 +24,12 @@ public final class LegalDrafts {
 
     private static final String NOTE_EN = """
         > **%s This is not a legal text.** It exists so that development and tests have something to publish. \
-        The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator \
+        The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator \
         replaces this draft with it before going live.
         """.formatted(MARKER);
     private static final String NOTE_JA = """
         > **%s これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が\
-        日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。
+        英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。
         """.formatted(MARKER);
     private static final String NOTE_ZH = """
         > **%s 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，\

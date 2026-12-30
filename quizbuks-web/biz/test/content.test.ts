@@ -374,10 +374,16 @@ describe('the boards', () => {
         expect(html).toContain('data-legal-body')
       }
     }
+    // English governs (2026-12-30): the note on a translation, none in English, none on the commerce notice (a notice
+    // Japan's law requires in Japanese, not a contract).
+    expect(render('ja', 'legal-terms')).toContain('data-legal-governing')
+    expect(render('en', 'legal-terms')).not.toContain('data-legal-governing')
+    expect(render('ja', 'legal-commerce')).not.toContain('data-legal-governing')
+    expect(render('zh', 'legal-commerce')).not.toContain('data-legal-governing')
     const labels = render('zh', 'legal-terms').match(/data-legal-labels="">(.*?)<\/script>|data-legal-labels>(.*?)<\/script>/)!
     const parsed = JSON.parse(labels[1] ?? labels[2])
     expect(parsed.unpublished).toBe('尚未发布')
-    expect(parsed.governing).toBe('本文以日文版为准，仅供参考')
+    expect(parsed.governing).toBe('本文以英文版为准，仅供参考')
   })
 })
 

@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test'
 import { createHmac } from 'node:crypto'
-import { adminToken, expect, insert, PASSWORD, rows, tokenOf, verifiedUser } from './support'
+import { adminToken, expect, insert, PASSWORD, rows, test, tokenOf, verifiedUser } from './support'
 
 /*
  * Terms, privacy and help for the end-to-end tests (docs/quizbuks/plans/Q7-messages-legal.md, Q7b). Publishing a legal
@@ -189,6 +189,11 @@ export async function termsInEffect(request: APIRequestContext) {
   if (missing.length > 0) {
     const { token } = await legalAdmin(request)
     for (const kind of missing) await publishVersion(request, token, kind, true, `first ${Date.now()}`)
+    // The pages read the texts at the minute (`minuteNow`): a version published in this minute is in effect for them
+    // only from the next one. On a new database the first spec would otherwise find "not published yet".
+    const wait = 61_000 - (Date.now() % 60_000)
+    test.info().setTimeout(test.info().timeout + wait)
+    await new Promise((resolve) => setTimeout(resolve, wait))
   }
   published = true
 }

@@ -10508,8 +10508,8 @@
         "zh" : "[TEST PLACEHOLDER] 用户条款"
       },
       "body" : {
-        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator replaces this draft with it before going live.\n\n## 1. Scope\n\nPlaceholder text.\n",
-        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 適用範囲\n\n仮の文章です。\n",
+        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator replaces this draft with it before going live.\n\n## 1. Scope\n\nPlaceholder text.\n",
+        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 適用範囲\n\n仮の文章です。\n",
         "zh" : "> **[TEST PLACEHOLDER] 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，上线前由管理员替换此草稿。\n\n## 第一条 适用范围\n\n占位文本。\n"
       },
       "changeSummary" : null,
@@ -10528,8 +10528,8 @@
         "zh" : "[TEST PLACEHOLDER] 发起方条款"
       },
       "body" : {
-        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator replaces this draft with it before going live.\n\n## 1. Scope\n\nPlaceholder text.\n",
-        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 適用範囲\n\n仮の文章です。\n",
+        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator replaces this draft with it before going live.\n\n## 1. Scope\n\nPlaceholder text.\n",
+        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 適用範囲\n\n仮の文章です。\n",
         "zh" : "> **[TEST PLACEHOLDER] 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，上线前由管理员替换此草稿。\n\n## 第一条 适用范围\n\n占位文本。\n"
       },
       "changeSummary" : null,
@@ -10548,8 +10548,8 @@
         "zh" : "[TEST PLACEHOLDER] 隐私政策"
       },
       "body" : {
-        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator replaces this draft with it before going live.\n\n## 1. Information we collect\n\nPlaceholder text.\n",
-        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 取得する情報\n\n仮の文章です。\n",
+        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator replaces this draft with it before going live.\n\n## 1. Information we collect\n\nPlaceholder text.\n",
+        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 取得する情報\n\n仮の文章です。\n",
         "zh" : "> **[TEST PLACEHOLDER] 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，上线前由管理员替换此草稿。\n\n## 第一条 我们收集的信息\n\n占位文本。\n"
       },
       "changeSummary" : null,
@@ -10568,8 +10568,8 @@
         "zh" : "[TEST PLACEHOLDER] 特定商取引法标示"
       },
       "body" : {
-        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator replaces this draft with it before going live.\n\n## 1. Seller\n\nPlaceholder text.\n",
-        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 販売事業者\n\n仮の文章です。\n",
+        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator replaces this draft with it before going live.\n\n## 1. Seller\n\nPlaceholder text.\n",
+        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 販売事業者\n\n仮の文章です。\n",
         "zh" : "> **[TEST PLACEHOLDER] 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，上线前由管理员替换此草稿。\n\n## 第一条 销售方\n\n占位文本。\n"
       },
       "changeSummary" : null,
@@ -10588,8 +10588,8 @@
         "zh" : "[TEST PLACEHOLDER] AI 使用说明"
       },
       "body" : {
-        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator replaces this draft with it before going live.\n\n## 1. What is sent to the AI provider\n\nPlaceholder text.\n",
-        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 AI 提供者に送信される情報\n\n仮の文章です。\n",
+        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator replaces this draft with it before going live.\n\n## 1. What is sent to the AI provider\n\nPlaceholder text.\n",
+        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 AI 提供者に送信される情報\n\n仮の文章です。\n",
         "zh" : "> **[TEST PLACEHOLDER] 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，上线前由管理员替换此草稿。\n\n## 第一条 发送给 AI 提供方的内容\n\n占位文本。\n"
       },
       "changeSummary" : null,
@@ -10608,8 +10608,8 @@
         "zh" : "[TEST PLACEHOLDER] 有奖活动规则"
       },
       "body" : {
-        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in Japanese (which governs) and in English; an administrator replaces this draft with it before going live.\n\n## 1. Who runs a campaign\n\nPlaceholder text.\n",
-        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が日本語（正文）と英語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 主催者\n\n仮の文章です。\n",
+        "en" : "> **[TEST PLACEHOLDER] This is not a legal text.** It exists so that development and tests have something to publish. The operator's counsel supplies the real text, in English (which governs) and in Japanese; an administrator replaces this draft with it before going live.\n\n## 1. Who runs a campaign\n\nPlaceholder text.\n",
+        "ja" : "> **[TEST PLACEHOLDER] これは法的な文書ではありません。** 開発とテストのための仮の文章です。正式な文章は運営者（または弁護士）が英語（正文）と日本語で用意し、公開前に管理者がこの下書きと差し替えます。\n\n## 第1条 主催者\n\n仮の文章です。\n",
         "zh" : "> **[TEST PLACEHOLDER] 这不是法律文本。** 仅供开发与测试发布使用。正式文本由运营方（或律师）以日文（准据文本）和英文提供，上线前由管理员替换此草稿。\n\n## 第一条 主办方\n\n占位文本。\n"
       },
       "changeSummary" : null,

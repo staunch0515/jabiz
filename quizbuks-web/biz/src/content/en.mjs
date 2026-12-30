@@ -560,7 +560,7 @@ export default {
   },
   legal: {
     version: 'Version', effective: 'Effective', updated: 'Last updated', from: 'Effective {date}', history: 'Version history', current: 'Current',
-    view: 'View', old: 'This is an old version', backToCurrent: 'See the current version', governing: 'The Japanese version governs; this translation is for reference',
+    view: 'View', old: 'This is an old version', backToCurrent: 'See the current version', governing: 'The English version governs; this translation is for reference',
     fallback: 'This document has no English version yet; the Japanese version is shown.', original: 'See the Japanese version', unpublished: 'Not yet published',
     failed: 'This document can\'t be loaded right now.', retry: 'Retry', toc: 'Contents', items: '{n} items', withdrawn: 'Withdrawn', close: 'Collapse',
     others: 'Other legal documents', question: 'Questions about this document? Write to us.', contact: 'Contact us',

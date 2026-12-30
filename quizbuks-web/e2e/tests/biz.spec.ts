@@ -380,7 +380,7 @@ test('a legal page shows the published text from the public template, or says it
   await page.goto('/biz/zh/legal/privacy/')
   const body = page.locator('[data-legal-body]')
   await expect(body).not.toHaveAttribute('aria-busy', 'true')
-  // The e2e setup publishes the texts (Q7b): the text shows, in Chinese with the Japanese text governing.
+  // The e2e setup publishes the texts (Q7b): the text shows, in Chinese with the English text governing.
   if (await body.getByText('尚未发布').count() === 0) {
     await expect(body.locator('p, li, h2').first()).toBeVisible()
     await expect(page.locator('[data-legal-governing]')).toBeVisible()

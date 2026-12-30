@@ -226,7 +226,7 @@ function Versions({ rows, kindLabel, now }: { rows: LegalVersionRow[]; kindLabel
   )
 }
 
-/** The draft as the next version would be: its title and text in Japanese (which governs) and English. */
+/** The draft as the next version would be: its title and text in English (which governs) and Japanese. */
 function DraftPreview({ draft }: { draft: LegalDraft }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   return (
@@ -235,7 +235,7 @@ function DraftPreview({ draft }: { draft: LegalDraft }) {
         {t('legal.draft', { revision: draft.revision })}
       </summary>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        {(['ja', 'en'] as const).map((language) => (
+        {(['en', 'ja'] as const).map((language) => (
           <div key={language} className="flex flex-col gap-2" lang={language}>
             <p className="text-muted-foreground text-xs">{t(`legal.languages.${language}`)}</p>
             <p className="font-semibold">{draft.title[language] || t('legal.missing')}</p>

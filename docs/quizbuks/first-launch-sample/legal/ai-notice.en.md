@@ -1,4 +1,4 @@
-This explanation describes what information is sent to the AI provider, and how it is handled, when AI functions are used on QuizBuks (the "Service") provided by 【運営者名】 ("we" or "us"). The Japanese version of this document governs; the Chinese and English versions are translations for reference.
+This explanation describes what information is sent to the AI provider, and how it is handled, when AI functions are used on QuizBuks (the "Service") provided by 【運営者名】 ("we" or "us"). The English version of this document governs; the Japanese and Chinese versions are translations for reference.
 
 ## Article 1. Functions Covered
 
