@@ -60,7 +60,7 @@ linked from every quiz. Accounts can be deleted from Me → Delete account.
 | 出口合规 | 只用标准加密（HTTPS），已在 Info.plist 中声明 `ITSAppUsesNonExemptEncryption = false`，上传时不再询问 | Q49c-1 |
 | 内容版权 | 不含第三方内容的权利问题：问卷由发起方提供并按发起方条款负责 | 发起方条款 |
 | 类别 | 主要：购物；次要：可不选 | D-Q49d-3 |
-| 主要语言 | 日文；本地化：简体中文、英文 | |
+| 主要语言 | 英文（English (U.S.)）；本地化：日文、简体中文 | 主要市场是美国（需求方 2026-12-30，D-Q49c-6） |
 | 截图 | 6.9 英寸 iPhone（1320 × 2868），每种语言 6 张：workflow `QuizBuks store` 的产物 `<语言>/iphone/` | |
 
 ## 5. 提交前的核对

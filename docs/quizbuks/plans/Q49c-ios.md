@@ -11,6 +11,7 @@
 | D-Q49c-3 | 外壳直接打开 `https://quizbuks.com/taker/`（Capacitor `server.url`），页面的来源仍是本域名：平台不开 CORS、不用 Cookie，打包进 App 的网页无法调用接口 |
 | D-Q49c-4 | 只支持 iPhone，iOS 16 及以上，竖屏 |
 | D-Q49c-5 | 销售地区：除中国大陆外的全部地区 |
+| D-Q49c-6 | App Store Connect 的主要语言为**英文**（English (U.S.)），本地化：日文、简体中文（需求方 2026-12-30：主要市场是美国；取代原来的"主要语言日文"） |
 
 ## 2. Q49c-1 的实现
 
@@ -35,7 +36,7 @@
 
 1. 以个人注册 Apple Developer Program（每年 $99）。
 2. Certificates, Identifiers & Profiles → Identifiers → App ID `com.quizbuks.app`，勾选 Associated Domains、Push Notifications、Sign in with Apple。
-3. App Store Connect → App → 新建：名称同 Play（日 `QuizBuks – クイズで特典`、中 `QuizBuks – 好好学习吧`、英 `QuizBuks`），主要语言日文，Bundle ID 选上一步的。
+3. App Store Connect → App → 新建：名称同 Play（英 `QuizBuks`、日 `QuizBuks – クイズで特典`、中 `QuizBuks – 好好学习吧`），主要语言英文（English (U.S.)，D-Q49c-6），Bundle ID 选上一步的。
 4. 用户和访问 → 集成 → App Store Connect API：新建"App 管理"角色的密钥。GitHub → Settings → Environments 新建 `appstore`（建议 Deployment branches 只允许 `1.3/quizbuks`）：
    secrets `APP_STORE_CONNECT_KEY_ID`、`APP_STORE_CONNECT_ISSUER_ID`、`APP_STORE_CONNECT_KEY_P8`（`.p8` 文件的全文，只能下载一次，自己另存一份），变量 `APPLE_TEAM_ID`（Membership 页的 Team ID）。
 5. GitHub 的 Environment `production` 设变量 `QUIZBUKS_IOS_APP_ID` = `<Team ID>.com.quizbuks.app`，部署 production 一次（`DEPLOY.md`"iOS App 的 apple-app-site-association"）。
