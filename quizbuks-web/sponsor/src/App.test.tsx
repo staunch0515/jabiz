@@ -251,18 +251,20 @@ describe('a visitor', () => {
     expect(window.location.pathname).toBe('/auth/passkey-confirm')
   })
 
-  it('signs in and signs up with Google, Facebook and LINE as named full-width buttons, on a phone too (Q37, Q40; S1)', async () => {
+  it('signs in and signs up with Google, Apple, Facebook and LINE as named full-width buttons, on a phone too (Q37, Q40; S1)', async () => {
     // Boards S1a and S1b draw named buttons at every width, not a row of icons.
     atWidth(390)
-    server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'facebook', kind: 'facebook',
-      label: 'Facebook' }, { id: 'line', kind: 'line', label: 'LINE' }])
+    server(undefined, [{ id: 'google', kind: 'google', label: 'Google' }, { id: 'apple', kind: 'apple',
+      label: 'Continue with Apple' }, { id: 'facebook', kind: 'facebook', label: 'Facebook' },
+    { id: 'line', kind: 'line', label: 'LINE' }])
     render(<App />)
     const buttons = await screen.findByTestId('oidc-buttons')
     expect(screen.queryByTestId('oidc-icons')).toBeNull()
     // Without passkeys in this browser they come first (17zk, suggestion ③): a group named "Other ways to sign in".
     expect(buttons).toHaveAccessibleName('Other ways to sign in')
     expect(within(buttons).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      [expect.stringContaining('Google'), expect.stringContaining('Facebook'), expect.stringContaining('LINE')])
+      [expect.stringContaining('Google'), 'Sign in with Apple', expect.stringContaining('Facebook'),
+        expect.stringContaining('LINE')])
     await userEvent.click(screen.getByTestId('sign-up-link'))
     await waitFor(() => expect(window.location.pathname).toBe('/signup'))
     // In the sign-up card, first (S1b: the providers, then "or with your e-mail", then the form); with the terms' note.
@@ -276,6 +278,8 @@ describe('a visitor', () => {
     // Board S1b: the line under the button left-aligned at 13 px.
     expect(screen.getByTestId('signup-terms')).toHaveClass('text-left', 'text-[0.8125rem]')
     expect(await within(signUp).findByRole('button', { name: /LINE/ })).toHaveAttribute('data-kind', 'line')
+    // Apple's button says Apple's own title (platform D67; 2026-12-29).
+    expect(within(signUp).getByRole('button', { name: 'Sign up with Apple' })).toHaveAttribute('data-kind', 'apple')
   })
 
   it('S2 ①: signing up signs this tab in and keeps "look in your mailbox", for the mailed link to take over (S-1)',

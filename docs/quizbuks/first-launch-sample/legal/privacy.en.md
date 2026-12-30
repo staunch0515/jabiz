@@ -39,7 +39,7 @@
 
 ### 2. Information Received When You Sign In with an External Service
 
-When you sign in or register with a Google, Facebook or LINE account, we receive from each company your identifier on that service, your email address (and its verification status) and your display name. We do not receive passwords or any other information.
+When you sign in or register with a Google, Apple, Facebook or LINE account, we receive from each company your identifier on that service, your email address (and its verification status) and your display name. We do not receive passwords or any other information. With Apple, the email address may be an anonymous address relayed by Apple, and we receive your name only the first time you authorize us. So that we can revoke your authorization at Apple when you delete your account or unlink it, we keep the revocation information Apple issues, encrypted, and delete it once revoked.
 
 ### 3. Information Collected Automatically
 
@@ -91,7 +91,7 @@ Except as required by law, we do not provide personal information to third parti
 | Business | Purpose | Information provided |
 |---|---|---|
 | Stripe, Inc. (United States) and its affiliates | Deposits by Sponsors through card payment | Amount and identifiers within the Service. Payment information such as card numbers and cardholder names is received directly by Stripe and does not pass through us |
-| Google LLC (United States), Meta Platforms, Inc. (United States), LY Corporation (Japan) | Sign-in with an external account | Sign-in requests (for information received from each company, see Article 2, Paragraph 2) |
+| Google LLC (United States), Apple Inc. (United States), Meta Platforms, Inc. (United States), LY Corporation (Japan) | Sign-in with an external account | Sign-in requests (for information received from each company, see Article 2, Paragraph 2) |
 | The push service of the user's device or browser (Google LLC (United States), Mozilla Corporation (United States), Apple Inc. (United States) or Microsoft Corporation (United States)) | Push notifications (only if turned on) | Notifications encrypted so that only the user's device can read them, and the time they were sent |
 | 【メール送信事業者（所在国）】 | Sending verification emails, sign-in links, password resets, notices, invoices and receipts | Email address, display language and email content |
 | The provider of the mail server registered by a Sponsor | Sending invitation emails from the Sponsor | Invitees' email addresses and the email content |
@@ -151,7 +151,7 @@ Some functions can also be operated by you yourself.
 - Checking signed-in devices and signing out
 - Email and notification preferences
 
-If you wish to have information received from Google, Facebook or LINE deleted, unlink the account on the account screen or delete your account.
+If you wish to have information received from Google, Apple, Facebook or LINE deleted, unlink the account on the account screen or delete your account. When you unlink Apple or delete your account, we also revoke your authorization at Apple.
 
 **Account deletion**: Learners can request deletion from "Settings" → "Delete account" in the app, or without using the app at https://quizbuks.com/taker/delete-account (we will send a confirmation link to your registered email address). Sponsors can request deletion from "Account" in the Sponsor app. Accounts are deleted after a waiting period of 14 days for Learners and 30 days for Sponsors, and until then you can sign in and cancel the request. Upon deletion, we erase your name, email address, profile, "About me", invitations addressed to you, and AI help and AI consultation conversations, together with the copies remaining in histories and records. Records that must be retained under Article 8 (answers, rewards, invoices, receipts and accounting records) are retained until the end of the retention period in a form that does not include names (linked only to a number that identifies no one). Information held by the businesses in Article 5 (such as Stripe) is retained in accordance with each business's policy.
 
