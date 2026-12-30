@@ -215,7 +215,8 @@ function Intro({ state, code, src, country, resume, autoplay }: { state: BecomeS
   // 2026-12-24: the video in its own shape from its first paint (a file's metadata, `videoShape`).
   const shapesReady = useShapesReady(q?.video ? [q.video] : [], !!q)
   const operator = state.codeOperatorName
-  const begin = () => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code, trialKey: src },
+  const begin = () => start.mutate({ publicationId: state.publicationId!, language: q?.displayLanguage ?? null,
+    pushCode: code, trialKey: src },
     { onError: (error) => {
       // The code was stopped meanwhile: the page reads again and says so (㉕+c).
       if (refusedWith(error, CODE.pushCodeStopped)) void queryClient.invalidateQueries({ queryKey: becomeSponsorQuery(code) })
@@ -353,6 +354,8 @@ function ResultHead({ state, country }: { state: BecomeSponsorState; country: st
 function Failed({ state, code, src, onRewatch }: { state: BecomeSponsorState; code: string | null; src: string | null
   onRewatch: () => void }) {
   const { t } = useTranslation(APP)
+  // The next round in the language the quiz is shown in (the interface language when it offers it), as the first.
+  const quiz = useQuiz(state.publicationId, null)
   const start = useStartAttempt()
   return (
     <section className="flex flex-1 flex-col" aria-labelledby="become-sponsor-title" data-testid="become-sponsor-failed">
@@ -366,7 +369,8 @@ function Failed({ state, code, src, onRewatch }: { state: BecomeSponsorState; co
         {/* Another round carries the code the page came with (decision 3: the code scanned decides); without one,
             the server carries the last round's. */}
         <Button className={MAIN_PILL} disabled={start.isPending}
-          onClick={() => start.mutate({ publicationId: state.publicationId!, language: null, pushCode: code, trialKey: src })}
+          onClick={() => start.mutate({ publicationId: state.publicationId!, language: quiz.data?.displayLanguage ?? null,
+            pushCode: code, trialKey: src })}
           data-testid="become-sponsor-retry">
           {start.isPending && <Spinner />}
           {start.busy ? t('play.busy') : t('become.sponsor.retry')}

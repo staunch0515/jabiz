@@ -198,6 +198,17 @@ describe('㊹ 先成为学者', () => {
     expect(startAttempt.mock.calls[0][0]).toBe('p-scholar')
   })
 
+  it('㊹2: the attempt is answered in the language the page shows the quiz in, not the quiz\'s main one', async () => {
+    // The official quiz leads with Chinese; a Japanese interface is shown (and so answers) it in Japanese.
+    asOfficial({ displayLanguage: 'ja' })
+    startAttempt.mockResolvedValue({ attemptId: 'a-1', publicationId: 'p-scholar', questions: [] })
+    draw(<ScholarIntro country="JP" />, { scholar: gate('scholar') })
+    await screen.findByTestId('scholar-intro-text')
+    fireEvent.click(screen.getByTestId('scholar-intro-start'))
+    await waitFor(() => expect(startAttempt).toHaveBeenCalled())
+    expect(startAttempt.mock.calls[0][2]).toBe('ja')
+  })
+
   it('㊹2: tapping the still plays the video file there, with sound and its controls', async () => {
     asOfficial()
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)

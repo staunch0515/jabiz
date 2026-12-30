@@ -159,6 +159,26 @@ describe('㉕+ with a code, ㉕+a without', () => {
     expect(startAttempt.mock.calls[0]![4]).toBe('K7M2P9Q4RT')
   })
 
+  it('starts and retries in the language the quiz is shown in, not its main one', async () => {
+    readPublication.mockResolvedValue({ ...QUIZ, displayLanguage: 'ja' })
+    readBecomeSponsor.mockResolvedValue(state())
+    startAttempt.mockReturnValue(new Promise(() => {}))
+    draw(<BecomeSponsorPage country="JP" />, '?op=K7M2P9Q4RT')
+    await userEvent.click(await screen.findByTestId('become-sponsor-start'))
+    await waitFor(() => expect(startAttempt).toHaveBeenCalled())
+    expect(startAttempt.mock.calls[0]![2]).toBe('ja')
+    cleanup()
+    startAttempt.mockClear()
+    readBecomeSponsor.mockResolvedValue(state({ attemptId: 'a1', attemptStatus: 'SUBMITTED', round: 1 }))
+    readAttemptResult.mockResolvedValue(result(30, false))
+    draw(<BecomeSponsorPage country="JP" />, '?op=K7M2P9Q4RT')
+    const retry = await screen.findByTestId('become-sponsor-retry')
+    await waitFor(() => expect(readPublication).toHaveBeenCalledWith(expect.objectContaining({ country: null })))
+    await userEvent.click(retry)
+    await waitFor(() => expect(startAttempt).toHaveBeenCalled())
+    expect(startAttempt.mock.calls[0]![2]).toBe('ja')
+  })
+
   it('starts the attempt with a prospecting trial\'s key of the address too (Q124 §1.6)', async () => {
     readBecomeSponsor.mockResolvedValue(state())
     startAttempt.mockReturnValue(new Promise(() => {}))

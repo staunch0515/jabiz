@@ -85,7 +85,7 @@ export function ScholarIntro({ country }: { country: string | null }) {
           </Alert>
         )}
         <Button className={MAIN_PILL} disabled={!quiz || start.isPending} data-testid="scholar-intro-start"
-          onClick={() => quiz && start.mutate({ publicationId: quiz.publicationId, language: null })}>
+          onClick={() => quiz && start.mutate({ publicationId: quiz.publicationId, language: quiz.displayLanguage ?? null })}>
           {start.isPending && <Spinner />}
           {start.busy ? t('play.busy') : t('become.scholar.page.start')}
         </Button>
