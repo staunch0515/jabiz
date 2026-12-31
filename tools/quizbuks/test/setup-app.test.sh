@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deploy/quizbuks/infra/setup-app.sh offline: a docker that answers as an empty server's PostgreSQL would, a curl that
-# downloads an empty address database.
+# downloads an empty address database and answers for the site.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 work=$(mktemp -d)
@@ -11,10 +11,16 @@ id deploy >/dev/null 2>&1 || "${as_root[@]}" useradd -M deploy
 mkdir -p "$work"/{app,bin,volume,infra/backup,infra/scripts}
 cat >"$work/bin/docker" <<EOF
 #!/bin/sh
+echo "\$*" >>"$work/docker.log"
 case "\$*" in
+  *"count(DISTINCT user_id)"*) echo "\${FAKE_OTHERS:-0}" ;;
+  *"sys_mail_attempt"*) echo 7 ;;
+  "stop "*) echo 503 >"$work/answer" ;;
+  "start "*|"compose up"*) echo 200 >"$work/answer" ;;
+  *"DROP DATABASE"*) touch "$work/dropped" ;;
   *"count(*) FROM sec_user_version"*) echo "\${FAKE_USERS:-0}" ;;
   *"to_regclass"*) echo t ;;
-  *"FROM pg_database"*) [ -n "\${FAKE_USERS:-}" ] && echo 1 ;;
+  *"FROM pg_database"*) [ ! -e "$work/dropped" ] && [ -n "\${FAKE_USERS:-}" ] && echo 1 ;;
   *Mountpoint*) echo "$work/volume" ;;
   *quizbuks_staging*) cat >/dev/null; [ -n "\${FAKE_NO_DB:-}" ] && exit 1
     for a in super-1 super-2 finance content operator-lead reviewer-1 reviewer-2; do echo "\$a \$a@admin.test"; done ;;
@@ -22,7 +28,12 @@ case "\$*" in
 esac
 exit 0
 EOF
-printf '#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\n: | gzip >"$2"\n' >"$work/bin/curl"
+cat >"$work/bin/curl" <<EOF
+#!/bin/sh
+case "\$*" in *https://quizbuks.com/*) echo "\${FAKE_ANSWER:-\$(cat "$work/answer")}"; exit 0 ;; esac
+while [ "\$1" != -o ]; do shift; done
+: | gzip >"\$2"
+EOF
 printf '#!/bin/sh\necho JABIZ_ERASURE_DATASOURCE_URL=r2dbc:postgresql://postgres:5432/quizbuks\necho JABIZ_ERASURE_DATASOURCE_USERNAME=quizbuks_maint\necho JABIZ_ERASURE_DATASOURCE_PASSWORD=x\n' \
   >"$work/infra/scripts/create-maintenance-login.sh"
 chmod +x "$work"/bin/* "$work"/infra/scripts/*
@@ -66,4 +77,96 @@ run setup A=b <<<END >/dev/null 2>&1 || fail "second run"
 [[ $(run keys A=b | grep -c '^JABIZ_.*=.') == 4 ]] || fail "keys"
 # Once there are accounts nothing is touched.
 if run setup FAKE_USERS=7 <<<END >/dev/null 2>&1; then fail "ran after the first launch"; fi
+
+# The first launch once more. The profile written with spaces and a comment is still understood.
+sed -i 's/^SPRING_PROFILES_ACTIVE=.*/ SPRING_PROFILES_ACTIVE = "staging,social"  # sign-in/' "$work/staging.env"
+handed=$(export_test A=b)
+grep -qx 'SPRING_PROFILES_ACTIVE=staging,social' <<<"$handed" || fail "the profile with spaces"
+echo 1234567890123456789012345678901234567890 | "${as_root[@]}" tee "$work/app/.deployed_tag" >/dev/null
+mkdir "$work/infra/sites"
+printf 'staging.quizbuks.com {\n}\n' | "${as_root[@]}" tee "$work/app/site.caddy" "$work/infra/sites/quizbuks.caddy" >/dev/null
+"${as_root[@]}" touch "$work/volume/uploaded"
+mfa=$(value JABIZ_MFA_KEY)
+redo() { run redo FAKE_USERS=7 REDO_PAUSE=0 "$@" <<<"$handed" 2>&1; }
+if redo A=b >/dev/null; then fail "went on without a provider's client"; fi
+handed=$(sed '$d' <<<"$handed"; printf 'JABIZ_OIDC_%s=x\n' {FACEBOOK,LINE}_CLIENT_{ID,SECRET} | sed 's/$/0123456789012345678901234567890123/'; echo END)
+if redo FAKE_OTHERS=1 >/dev/null; then fail "emptied a site with other users"; fi
+if redo FAKE_ANSWER=525 >/dev/null; then fail "went on with an address that does not arrive"; fi
+[[ ! -e $work/dropped && -e $work/volume/uploaded ]] || fail "something was deleted before the checks passed"
+out=$(redo A=b) || fail "redo: $out"
+[[ -e $work/dropped && ! -e $work/volume/uploaded ]] || fail "not emptied"
+[[ $(value SPRING_PROFILES_ACTIVE) == social && $(value JABIZ_MFA_KEY) == "$mfa" ]] || fail "settings after redo"
+[[ $(value QB_OIDC_REDIRECT_SPONSOR) == https://quizbuks.com/sponsor/login/oidc ]] || fail "callbacks after redo"
+[[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after redo"
+grep -qx 'quizbuks.com {' "$work/infra/sites/quizbuks.caddy" || fail "the site's address"
+
+# The operator's own settings: names only on the screen, the operator's values win, the server's own lines stay.
+cat >"$work/own.env" <<'EOF'
+# mine
+export ANTHROPIC_API_KEY = 'sk-ant-own' # the real one
+JABIZ_MAIL_FROM=hello@own.test
+QB_PASSKEY_RP_NAME="Quiz Bucks"
+SPRING_R2DBC_PASSWORD=not-this-server
+JABIZ_MAIL_BASE_URL=http://localhost:8080
+SPRING_MAIL_USERNAME=
+STRIPE_API_KEY=sk_live_0123456789
+SHOPIFY_API_KEY=<your key>
+EOF
+own() { run "$1" FAKE_USERS=7 REDO_PAUSE=0 "${@:2}" <"$work/own.env" 2>&1; }
+before=$("${as_root[@]}" cat "$env")
+out=$(own compare A=b) || fail "compare: $out"
+for hidden in sk-ant-own hello@own not-this-server 0123456789 "Quiz Bucks"; do [[ "$out" != *"$hidden"* ]] || fail "a value on the screen"; done
+[[ "$out" == *正式密钥* && "$("${as_root[@]}" cat "$env")" == "$before" ]] || fail "compare changed the settings"
+db=$(value SPRING_R2DBC_PASSWORD)
+out=$(own import A=b) || fail "import: $out"
+[[ $(value ANTHROPIC_API_KEY) == "'sk-ant-own'" && $(value QB_PASSKEY_RP_NAME) == '"Quiz Bucks"' ]] || fail "imported values"
+[[ $(value SPRING_R2DBC_PASSWORD) == "$db" && $(value JABIZ_MAIL_BASE_URL) == https://quizbuks.com ]] || fail "the server's own lines"
+[[ $(value SPRING_MAIL_USERNAME) == api_token && $(value STRIPE_API_KEY) == sk_test_* && -z $(value SHOPIFY_API_KEY) ]] || fail "empty, payments, placeholder"
+if redo A=b >/dev/null; then fail "the test server's values over the operator's"; fi
+# Another platform key: only with a new first launch.
+echo "JABIZ_MFA_KEY=$(openssl rand -base64 48 | tr -d '\n')" >>"$work/own.env"
+rm "$work/dropped"
+if own import A=b >/dev/null; then fail "changed a platform key under existing data"; fi
+[[ $(value JABIZ_MFA_KEY) == "$mfa" && ! -e $work/dropped ]] || fail "changed before relaunch"
+# Stripe, as far as the endpoints' registration goes.
+cat >"$work/stripe.py" <<'EOF'
+import http.server, json, sys, urllib.parse
+made, log = [], open(sys.argv[2], "a", buffering=1)
+class H(http.server.BaseHTTPRequestHandler):
+    def answer(self, body):
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps(body).encode())
+    def do_GET(self): self.answer({"data": made})
+    def do_DELETE(self):
+        made[:] = [e for e in made if e["id"] != self.path.rsplit("/", 1)[1]]; self.answer({})
+    def do_POST(self):
+        form = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+        log.write(form["url"][0] + " " + form["connect"][0] + "\n")
+        n = len(open(sys.argv[2]).readlines())
+        made.append({"id": f"we_{n}", "url": form["url"][0], "metadata": {"made_by": form["metadata[made_by]"][0]}})
+        self.answer({**made[-1], "secret": f"whsec_made{n}"})
+    def log_message(self, *a): pass
+server = http.server.HTTPServer(("127.0.0.1", 0), H)
+open(sys.argv[1], "w").write(str(server.server_port)); server.serve_forever()
+EOF
+python3 "$work/stripe.py" "$work/port" "$work/stripe.log" & stripe=$!
+trap 'kill $stripe; "${as_root[@]}" rm -rf "$work"' EXIT
+for _ in $(seq 50); do [[ -s $work/port ]] && break; sleep 0.1; done
+# Only what was agreed on: the providers named and payments, nothing else, no new first launch.
+sed -i 's/^JABIZ_MAIL_FROM=.*/JABIZ_MAIL_FROM=other@own.test/' "$work/own.env"
+echo JABIZ_OIDC_GOOGLE_CLIENT_ID=own-google >>"$work/own.env"
+some() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" FAKE_USERS=7 REDO_PAUSE=0 \
+  STRIPE_API_FOR_TESTS="http://127.0.0.1:$(cat "$work/port")" bash "$script" import payments only:google,line <"$work/own.env" 2>&1; }
+out=$(some) || fail "import only: $out"
+[[ $(value JABIZ_OIDC_GOOGLE_CLIENT_ID) == own-google && $(value JABIZ_MAIL_FROM) == hello@own.test ]] || fail "only: took more or less"
+[[ $(value JABIZ_MFA_KEY) == "$mfa" && ! -e $work/dropped && $(value QB_STRIPE_LIVEMODE) == true ]] || fail "only: keys, live mode"
+[[ $(value STRIPE_WEBHOOK_SECRET) == whsec_made1 && $(value STRIPE_CONNECT_WEBHOOK_SECRET) == whsec_made2 ]] || fail "webhook secrets"
+[[ "$out" != *whsec_* && $(tail -n 1 "$work/stripe.log") == "https://quizbuks.com/api/inbound/stripe-connect true" ]] || fail "webhooks"
+some >/dev/null || fail "import only again"
+[[ $(value STRIPE_WEBHOOK_SECRET) == whsec_made3 && $(wc -l <"$work/stripe.log") == 4 ]] || fail "webhooks made again"
+relaunch() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" FAKE_USERS=7 REDO_PAUSE=0 \
+  STRIPE_API_FOR_TESTS="http://127.0.0.1:$(cat "$work/port")" bash "$script" import payments relaunch <"$work/own.env" 2>&1; }
+out=$(relaunch) || fail "import relaunch: $out"
+[[ -e $work/dropped && $(value JABIZ_MFA_KEY) != "$mfa" ]] || fail "not relaunched"
+[[ $(value STRIPE_API_KEY) == sk_live_* && $(value QB_STRIPE_LIVEMODE) == true ]] || fail "live payments"
+[[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after import"
 echo "setup-app: OK"
