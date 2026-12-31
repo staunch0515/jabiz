@@ -15,6 +15,8 @@
 #                                                           the operator's values are taken (live payments: Stripe's
 #                                                           two webhook endpoints are registered as well); from
 #                                                           then on nothing comes from the test server any more
+#   ssh <production> bash …/setup-app.sh apple <key ID> [<Services ID>] < AuthKey_<key ID>.p8
+#                                                           Sign in with Apple, asked of Apple first, beside the others
 #
 # "export" runs on the test server, changes nothing there, and hands on what production uses as well: the Anthropic
 # key, the sign-in providers' clients and the administrators' addresses. Secrets go from one server to the other,
@@ -28,6 +30,7 @@ set -euo pipefail
 
 app=quizbuks
 domain=quizbuks.com
+apple_team=2RP8DUVS6U
 dir=${APP_DIR:-/opt/apps/$app}
 infra=${INFRA_DIR:-/opt/infra}
 accounts=(super-1 super-2 finance content operator-lead reviewer-1 reviewer-2)
@@ -388,6 +391,48 @@ redo() {
   start_first_launch "$tag"
 }
 
+# check_new <new .env>: what a deployment checks as well.
+check_new() {
+  if ! sh "$checkout/deploy/quizbuks/server/check-env.sh" "$1" "$checkout/deploy/quizbuks/server/required-env" \
+      || ! bash "$checkout/tools/ops/env-check.sh" "$1" "$checkout/deploy/quizbuks/server/env-check.rules"; then
+    rm -f "$1"
+    die "换上后通不过检查（上面写了哪几项），什么都没有改"
+  fi
+}
+
+# switch_to <new .env> <deployed tag>: puts the settings in place and restarts; back to the old ones when it does not start.
+switch_to() {
+  local env=$dir/.env
+  cp -p "$env" "$dir/.env.before-import"
+  mv "$1" "$env"
+  echo "== 换上您的设置并重启（约 1 分钟）"
+  if ! (cd "$dir" && IMAGE_TAG=$2 docker compose up -d --wait --wait-timeout 300 >/dev/null 2>&1); then
+    docker logs --tail 40 $app-app 2>&1 | cut -c1-600
+    cp -p "$dir/.env.before-import" "$env"
+    (cd "$dir" && IMAGE_TAG=$2 docker compose up -d --wait --wait-timeout 300 >/dev/null 2>&1) || true
+    die "用您的设置没有启动成功，已换回原来的，请把上面的内容发给 Claude"
+  fi
+}
+
+# apple <key ID> [<Services ID>]: Sign in with Apple beside the other providers; the key file on standard input.
+apple() {
+  local env=$dir/.env tag new
+  [[ $EUID -eq 0 ]] || die "要用 root 运行"
+  [[ -s "$env" ]] || die "服务器上还没有设置"
+  [[ ${1:-} =~ ^[A-Z0-9]{10}$ ]] || die "密钥编号（Key ID）是 10 个大写字母或数字，什么都没有改"
+  [[ ! -t 0 ]] || die "要接上 .p8 文件，什么都没有改"
+  tag=$(deployed_tag)
+  umask 077
+  new=$(mktemp "$dir/.env.XXXXXX")
+  python3 "$checkout/deploy/quizbuks/infra/owner_apple.py" "$env" "$new" "$apple_team" "$1" "${2:-com.$app.web}" $domain \
+    || { rm -f "$new"; exit 1; }
+  check_new "$new"
+  chown deploy:deploy "$new"
+  switch_to "$new" "$tag"
+  until_answers 200 60 || die "https://$domain/admin/ 答复 $(answers)"
+  echo "OK：Apple 登录已打开，请到 https://$domain/taker/ 试一次"
+}
+
 # The operator's own settings file on standard input. compare changes nothing. import takes its values (names only are
 # shown), all but payments; "payments" takes those too, "only:" nothing but the groups named; "relaunch" is needed when the platform's keys change, since
 # what is sealed and encrypted with the old ones must be made again: the first launch once more, from an empty database.
@@ -412,11 +457,7 @@ owner() {
   python3 "$checkout/deploy/quizbuks/infra/owner_settings.py" merge "$env" "$new" $payments $only <<<"$given" || code=$?
   if [[ $code != 0 && $code != 3 ]]; then rm -f "$new"; die "没有读懂您的设置，什么都没有改"; fi
   if [[ $code == 3 && -z $relaunch ]]; then rm -f "$new"; die "平台密钥不同，要重新首发才能换，什么都没有改"; fi
-  if ! sh "$checkout/deploy/quizbuks/server/check-env.sh" "$new" "$checkout/deploy/quizbuks/server/required-env" \
-      || ! bash "$checkout/tools/ops/env-check.sh" "$new" "$checkout/deploy/quizbuks/server/env-check.rules"; then
-    rm -f "$new"
-    die "换上后通不过检查（上面写了哪几项），什么都没有改"
-  fi
+  check_new "$new"
   if [[ -n $payments && "$(value "$new" STRIPE_API_KEY)" =~ ^[sr]k_live_ ]]; then
     echo "== 在 Stripe 登记通知地址"
     python3 "$checkout/deploy/quizbuks/infra/stripe_endpoints.py" "$new" $domain || { rm -f "$new"; die "服务器上什么都没有改"; }
@@ -436,15 +477,7 @@ owner() {
     start_first_launch "$tag"
     return
   fi
-  cp -p "$env" "$dir/.env.before-import"
-  mv "$new" "$env"
-  echo "== 换上您的设置并重启（约 1 分钟）"
-  if ! (cd "$dir" && IMAGE_TAG=$tag docker compose up -d --wait --wait-timeout 300 >/dev/null 2>&1); then
-    docker logs --tail 40 $app-app 2>&1 | cut -c1-600
-    cp -p "$dir/.env.before-import" "$env"
-    (cd "$dir" && IMAGE_TAG=$tag docker compose up -d --wait --wait-timeout 300 >/dev/null 2>&1) || true
-    die "用您的设置没有启动成功，已换回原来的，请把上面的内容发给 Claude"
-  fi
+  switch_to "$new" "$tag"
   touch "$dir/.owner-settings"
   until_answers 200 60 || die "https://$domain/admin/ 答复 $(answers)"
   echo "OK：正式站已改用您的设置，https://$domain/admin/ 可以打开"
@@ -469,7 +502,8 @@ case "${1:-setup}" in
     python3 "$checkout/deploy/quizbuks/infra/owner_look.py" "$dir/.env" "$checkout/docs/quizbuks/first-launch-sample" \
       "$infra/backup/backup.env" ;;
   compare | import) owner "$@" ;;
+  apple) apple "${@:2}" ;;
   redo) redo ;;
   keys) show_keys ;;
-  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|compare|import [payments] [only:google,line,…] [relaunch]]" >&2; exit 2 ;;
+  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|apple <key ID> [<Services ID>]|compare|import [payments] [only:google,line,…] [relaunch]]" >&2; exit 2 ;;
 esac

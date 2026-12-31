@@ -177,4 +177,5 @@ def main():
     print("\nOK：只查看，什么都没有改")
 
 
-main()
+if __name__ == "__main__":
+    main()
