@@ -86,11 +86,11 @@ def stripe(key):
     if code == 200:
         account = json.loads(text)
         yes = {True: "是", False: "否"}
-        out[0] = (f"密钥可用；国家 {account.get('country')}；可收款：{yes.get(account.get('charges_enabled'), '?')}；"
+        out[0] = (f"密钥可用；国家 {account.get('country')}，结算货币 {account.get('default_currency')}；可收款：{yes.get(account.get('charges_enabled'), '?')}；"
                   f"可提现：{yes.get(account.get('payouts_enabled'), '?')}")
     code, text = ask("https://api.stripe.com/v1/webhook_endpoints?limit=20", headers=headers)
     if code == 200:
-        urls = [f"{e['url']}（{e['status']}）" for e in json.loads(text)["data"]]
+        urls = [f"{e['url']}（{e['status']}，版本 {e.get('api_version')}，{len(e.get('enabled_events', []))} 种事件）" for e in json.loads(text)["data"]]
         out.append("通知地址：" + ("、".join(urls) or "还没有登记"))
     else:
         out.append(f"通知地址：密钥没有权限查看（HTTP {code}）")

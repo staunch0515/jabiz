@@ -2,3 +2,14 @@
 www.quizbuks.com {
 	redir https://quizbuks.com{uri} permanent
 }
+
+# The front ends' names of the first plan, each to its place now.
+taker.quizbuks.com {
+	redir https://quizbuks.com/taker/ 302
+}
+sponsor.quizbuks.com {
+	redir https://quizbuks.com/sponsor/ 302
+}
+admin.quizbuks.com {
+	redir https://quizbuks.com/admin/ 302
+}

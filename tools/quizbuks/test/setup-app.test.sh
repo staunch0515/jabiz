@@ -128,9 +128,45 @@ echo "JABIZ_MFA_KEY=$(openssl rand -base64 48 | tr -d '\n')" >>"$work/own.env"
 rm "$work/dropped"
 if own import A=b >/dev/null; then fail "changed a platform key under existing data"; fi
 [[ $(value JABIZ_MFA_KEY) == "$mfa" && ! -e $work/dropped ]] || fail "changed before relaunch"
+# Stripe, as far as the endpoints' registration goes.
+cat >"$work/stripe.py" <<'EOF'
+import http.server, json, sys, urllib.parse
+made, log = [], open(sys.argv[2], "a", buffering=1)
+class H(http.server.BaseHTTPRequestHandler):
+    def answer(self, body):
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps(body).encode())
+    def do_GET(self): self.answer({"data": made})
+    def do_DELETE(self):
+        made[:] = [e for e in made if e["id"] != self.path.rsplit("/", 1)[1]]; self.answer({})
+    def do_POST(self):
+        form = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+        log.write(form["url"][0] + " " + form["connect"][0] + "\n")
+        n = len(open(sys.argv[2]).readlines())
+        made.append({"id": f"we_{n}", "url": form["url"][0], "metadata": {"made_by": form["metadata[made_by]"][0]}})
+        self.answer({**made[-1], "secret": f"whsec_made{n}"})
+    def log_message(self, *a): pass
+server = http.server.HTTPServer(("127.0.0.1", 0), H)
+open(sys.argv[1], "w").write(str(server.server_port)); server.serve_forever()
+EOF
+python3 "$work/stripe.py" "$work/port" "$work/stripe.log" & stripe=$!
+trap 'kill $stripe; "${as_root[@]}" rm -rf "$work"' EXIT
+for _ in $(seq 50); do [[ -s $work/port ]] && break; sleep 0.1; done
+# Only what was agreed on: the providers named and payments, nothing else, no new first launch.
+sed -i 's/^JABIZ_MAIL_FROM=.*/JABIZ_MAIL_FROM=other@own.test/' "$work/own.env"
+echo JABIZ_OIDC_GOOGLE_CLIENT_ID=own-google >>"$work/own.env"
+some() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" FAKE_USERS=7 REDO_PAUSE=0 \
+  STRIPE_API_FOR_TESTS="http://127.0.0.1:$(cat "$work/port")" bash "$script" import payments only:google,line <"$work/own.env" 2>&1; }
+out=$(some) || fail "import only: $out"
+[[ $(value JABIZ_OIDC_GOOGLE_CLIENT_ID) == own-google && $(value JABIZ_MAIL_FROM) == hello@own.test ]] || fail "only: took more or less"
+[[ $(value JABIZ_MFA_KEY) == "$mfa" && ! -e $work/dropped && $(value QB_STRIPE_LIVEMODE) == true ]] || fail "only: keys, live mode"
+[[ $(value STRIPE_WEBHOOK_SECRET) == whsec_made1 && $(value STRIPE_CONNECT_WEBHOOK_SECRET) == whsec_made2 ]] || fail "webhook secrets"
+[[ "$out" != *whsec_* && $(tail -n 1 "$work/stripe.log") == "https://quizbuks.com/api/inbound/stripe-connect true" ]] || fail "webhooks"
+some >/dev/null || fail "import only again"
+[[ $(value STRIPE_WEBHOOK_SECRET) == whsec_made3 && $(wc -l <"$work/stripe.log") == 4 ]] || fail "webhooks made again"
 relaunch() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" FAKE_USERS=7 REDO_PAUSE=0 \
-  bash "$script" import relaunch <"$work/own.env" 2>&1; }
+  STRIPE_API_FOR_TESTS="http://127.0.0.1:$(cat "$work/port")" bash "$script" import payments relaunch <"$work/own.env" 2>&1; }
 out=$(relaunch) || fail "import relaunch: $out"
 [[ -e $work/dropped && $(value JABIZ_MFA_KEY) != "$mfa" ]] || fail "not relaunched"
+[[ $(value STRIPE_API_KEY) == sk_live_* && $(value QB_STRIPE_LIVEMODE) == true ]] || fail "live payments"
 [[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after import"
 echo "setup-app: OK"

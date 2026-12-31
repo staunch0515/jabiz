@@ -2,10 +2,11 @@
 """The operator's own production settings against the server's .env (setup-app.sh compare / import).
 
   owner_settings.py compare <server's .env> < <operator's file>
-  owner_settings.py merge <server's .env> <new .env> [payments] < <operator's file>
+  owner_settings.py merge <server's .env> <new .env> [payments] [only:<group>,…] < <operator's file>
 
 The operator's value wins, except for what only this server can know (SERVER), for a value that is empty, a placeholder
-or an address of another system, and for payments unless "payments" is given. Prints names only, never a value.
+or an address of another system, and for payments unless "payments" is given. "only:google,line" takes nothing but
+those groups (GROUPS), and payments when asked. Prints names only, never a value.
 merge exits 3 when a platform key would change: the data made with the old one must then be made again.
 """
 import re
@@ -21,6 +22,9 @@ SERVER = re.compile(
 PAYMENTS = re.compile(r"(QB_|QUIZBUKS_)?STRIPE_.*")
 ELSEWHERE = re.compile(r"localhost|127\.0\.0\.1|host\.docker\.internal|staging\.quizbuks\.com")
 PLACEHOLDER = re.compile(r"(?i)^(<.*>|x{3,}|\.\.\.|…|todo|tbd|change[-_ ]?me.*|your[-_].*|replace[-_ ]?me.*)$|example\.(com|org)|<[a-z][^>]*>")
+GROUPS = {
+    "google": r"JABIZ_OIDC_GOOGLE_CLIENT_(ID|SECRET)", "facebook": r"JABIZ_OIDC_FACEBOOK_CLIENT_(ID|SECRET)",
+    "line": r"JABIZ_OIDC_LINE_CLIENT_(ID|SECRET)", "mail": r"SPRING_MAIL_.*|JABIZ_MAIL_FROM", "ai": r"ANTHROPIC_API_KEY"}
 SITE = {"JABIZ_MAIL_BASE_URL", "QB_APP_LINK", "QB_SPONSOR_LINK", "QB_OIDC_REDIRECT_APP", "QB_OIDC_REDIRECT_SPONSOR"}
 
 
@@ -97,13 +101,20 @@ def main():
     if len(theirs) < 5:
         sys.exit("错误：没有读到您的设置（要接上文件的内容），什么都没有改")
     payments = "payments" in sys.argv[4:]
+    only = next((a[5:].split(",") for a in sys.argv[4:] if a.startswith("only:")), None)
+    if only is not None:
+        unknown = [g for g in only if g not in GROUPS]
+        if unknown:
+            sys.exit(f"错误：不认识：{unknown[0]}")
+        wanted = "|".join(GROUPS[g] for g in only)
+        theirs = {n: v for n, v in theirs.items() if re.fullmatch(wanted, n) or payments and PAYMENTS.fullmatch(n)}
     groups = sort_out(ours, theirs, payments)
     titles = {
         "replace": "两边不同，换成您的", "add": "只有您有，加上", "keys": "平台密钥不同，换成您的（要重新首发）",
         "payments": "收款（Stripe），先不换", "server": "这台服务器自己的，保留服务器的",
         "empty": "您的文件里是空的或占位，保留服务器的", "elsewhere": "写着本机、测试站或别的网址，不用",
         "same": "两边相同", "ours": "只有服务器有，保留"}
-    print(f"您的文件：{len(theirs)} 项；服务器：{len(ours)} 项（只列名称）")
+    print(f"{'只取要换的' if only is not None else '您的文件'}：{len(theirs)} 项；服务器：{len(ours)} 项（只列名称）")
     for key, title in titles.items():
         if groups[key]:
             print(f"\n== {title}（{len(groups[key])}）")
@@ -117,6 +128,9 @@ def main():
         # The mail server's settings go together: ours for another server or another port would break the operator's.
         ours = {n: v for n, v in ours.items() if not n.startswith("SPRING_MAIL_")}
     taken = {n: theirs[n] for k in ("replace", "add", "keys") for n in groups[k]}
+    if payments and kind.startswith("正式"):
+        # A live key is refused outside live mode, and live mode without it.
+        taken["QB_STRIPE_LIVEMODE"] = "true"
     with open(sys.argv[3], "w", encoding="utf-8") as out:
         out.write("# The operator's own settings (setup-app.sh import); the server's own lines are kept.\n")
         for name, value in {**ours, **taken}.items():

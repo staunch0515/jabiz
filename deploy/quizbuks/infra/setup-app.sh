@@ -11,7 +11,9 @@
 #   ssh <production> bash …/setup-app.sh compare < <the operator's own settings>    names only, nothing changed
 #   tar -cf - <the operator's prepared files> | ssh <production> bash …/setup-app.sh look
 #                                                           what is no secret, whether the keys work, what differs
-#   ssh <production> bash …/setup-app.sh import [payments] [relaunch] < <the same>  the operator's values are taken; from
+#   ssh <production> bash …/setup-app.sh import [payments] [only:google,line] [relaunch] < <the same>
+#                                                           the operator's values are taken (live payments: Stripe's
+#                                                           two webhook endpoints are registered as well); from
 #                                                           then on nothing comes from the test server any more
 #
 # "export" runs on the test server, changes nothing there, and hands on what production uses as well: the Anthropic
@@ -387,13 +389,13 @@ redo() {
 }
 
 # The operator's own settings file on standard input. compare changes nothing. import takes its values (names only are
-# shown), all but payments; "payments" takes those too; "relaunch" is needed when the platform's keys change, since
+# shown), all but payments; "payments" takes those too, "only:" nothing but the groups named; "relaunch" is needed when the platform's keys change, since
 # what is sealed and encrypted with the old ones must be made again: the first launch once more, from an empty database.
 owner() {
-  local action=$1 env=$dir/.env given new tag maint code=0 relaunch="" payments="" word
+  local action=$1 env=$dir/.env given new tag maint code=0 relaunch="" payments="" only="" word
   shift
   for word in "$@"; do
-    case "$word" in payments) payments=payments ;; relaunch) relaunch=1 ;; *) die "不认识：$word" ;; esac
+    case "$word" in payments) payments=payments ;; relaunch) relaunch=1 ;; only:*) only=$word ;; *) die "不认识：$word" ;; esac
   done
   [[ $EUID -eq 0 ]] || die "要用 root 运行"
   [[ -s "$env" ]] || die "服务器上还没有设置"
@@ -407,13 +409,17 @@ owner() {
   tag=$(deployed_tag)
   umask 077
   new=$(mktemp "$dir/.env.XXXXXX")
-  python3 "$checkout/deploy/quizbuks/infra/owner_settings.py" merge "$env" "$new" $payments <<<"$given" || code=$?
+  python3 "$checkout/deploy/quizbuks/infra/owner_settings.py" merge "$env" "$new" $payments $only <<<"$given" || code=$?
   if [[ $code != 0 && $code != 3 ]]; then rm -f "$new"; die "没有读懂您的设置，什么都没有改"; fi
   if [[ $code == 3 && -z $relaunch ]]; then rm -f "$new"; die "平台密钥不同，要重新首发才能换，什么都没有改"; fi
   if ! sh "$checkout/deploy/quizbuks/server/check-env.sh" "$new" "$checkout/deploy/quizbuks/server/required-env" \
       || ! bash "$checkout/tools/ops/env-check.sh" "$new" "$checkout/deploy/quizbuks/server/env-check.rules"; then
     rm -f "$new"
     die "换上后通不过检查（上面写了哪几项），什么都没有改"
+  fi
+  if [[ -n $payments && "$(value "$new" STRIPE_API_KEY)" =~ ^[sr]k_live_ ]]; then
+    echo "== 在 Stripe 登记通知地址"
+    python3 "$checkout/deploy/quizbuks/infra/stripe_endpoints.py" "$new" $domain || { rm -f "$new"; die "服务器上什么都没有改"; }
   fi
   chown deploy:deploy "$new"
   if [[ -n $relaunch ]]; then
@@ -465,5 +471,5 @@ case "${1:-setup}" in
   compare | import) owner "$@" ;;
   redo) redo ;;
   keys) show_keys ;;
-  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|compare|import [payments] [relaunch]]" >&2; exit 2 ;;
+  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|compare|import [payments] [only:google,line,…] [relaunch]]" >&2; exit 2 ;;
 esac
