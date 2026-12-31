@@ -45,4 +45,8 @@ if printf '\n\n\n\n\n\n' | run settings FAKE_CURL=1 >/dev/null 2>&1; then fail "
 [[ "$("${as_root[@]}" cat "$file")" == "$before" ]] || fail "a failed test mail changed the file"
 # No backup before the passphrases are kept elsewhere.
 if echo no | run start A=b >/dev/null 2>&1; then fail "started without the passphrases kept"; fi
+# PostgreSQL must not be the container's process 1: pgBackRest's uploader would restart it with every error.
+for compose in infra/compose.yaml backup/compose.postgres.example.yaml; do
+  grep -qx '    init: true' "$root/deploy/quizbuks/$compose" || fail "$compose: postgres without init"
+done
 echo "setup-backup: OK"

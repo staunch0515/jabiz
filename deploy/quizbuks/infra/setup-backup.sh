@@ -163,6 +163,8 @@ start() {
   [[ "$answer" == yes ]] || die "先存口令，再运行这一步"
   # PostgreSQL reads the settings when its container is made.
   (cd "$infra" && docker compose up -d --wait --wait-timeout 180 postgres)
+  # Without init (compose.yaml) every upload error restarts the database: an installation from before that fix.
+  [[ "$(docker exec postgres cat /proc/1/comm)" != postgres ]] || die "数据库容器还是旧设置，请先重新运行 install.sh"
   "$infra/backup/backup.sh" stanza
   FORCE_FULL=true "$infra/backup/backup.sh" pitr
   FORCE=true "$infra/backup/backup.sh" monthly

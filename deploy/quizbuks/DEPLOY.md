@@ -835,7 +835,7 @@ staging 是否备份按需要决定（`quizbuks_staging`、`quizbuks-staging_fil
    - 邮件（后备）：`BACKUP_MAIL_SMTP_URL`（如 `smtps://smtp.example.com:465`）、`BACKUP_MAIL_USER` / `_PASSWORD`、`_FROM`、`_TO`（值班的邮箱）（必填）。
    - 检查：`tools/ops/env-check.sh --app-only /opt/infra/backup/backup.env deploy/quizbuks/backup/backup.env.rules`，没有 ERROR 才继续。
 3. **做镜像**：`cd /opt/infra/backup && docker build -t postgres-pgbackrest:17 -f Dockerfile.postgres .`
-4. **改共用 postgres 的 compose**（`/opt/infra` 中，先备份原文件）：照 `compose.postgres.example.yaml` 改 4 处——`image` 改为 `postgres-pgbackrest:17`；加
+4. **改共用 postgres 的 compose**（`/opt/infra` 中，先备份原文件）：照 `compose.postgres.example.yaml` 改 5 处——`image` 改为 `postgres-pgbackrest:17`；加 `init: true`（没有它，WAL 上传一出错数据库就会重启所有连接）；加
    `env_file: /opt/infra/backup/backup.env`；`command` 加 `wal_level=replica`、`archive_mode=on`、`archive_command=pgbackrest --stanza=main archive-push %p`、
    `archive_timeout=60`；加两个卷（`pgbackrest-spool`、`pgbackrest-log`）。服务名、数据卷、网络与密码都不动。
    确认数据目录：`docker exec postgres psql -U postgres -Atc 'show data_directory'` 应为 `/var/lib/postgresql/data`（`pgbackrest.conf` 的 `pg1-path`）；不同时两处改成一样再做镜像。

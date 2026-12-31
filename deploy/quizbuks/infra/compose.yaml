@@ -9,6 +9,10 @@ services:
     image: postgres-pgbackrest:17   # built on the server from backup/Dockerfile.postgres (install.sh)
     container_name: postgres
     restart: unless-stopped
+    # pgBackRest uploads WAL from a process of its own, which outlives archive-push and so goes to the container's
+    # process 1. Were that PostgreSQL, it would take the uploader's error (no stanza yet, R2 away) for a crash of its
+    # own and restart every connection (production, 2026-12-31). With init, process 1 is Docker's init instead.
+    init: true
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in /opt/infra/.env}
     env_file:
