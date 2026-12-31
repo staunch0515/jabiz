@@ -27,6 +27,7 @@ export const DATASET = {
   sponsorMethods: 'urn:jabiz:dataset:default:QbSponsorRewardMethods',
   /** The drafts of the legal texts, edited on the platform's generic pages (`qb.admin.content.write`; Q7b). */
   legalDoc: 'urn:jabiz:dataset:default:QbLegalDoc',
+  siteOwner: 'urn:jabiz:dataset:default:QbSiteOwner',
   /** The named users of an announcement (`qb.admin.content.write`; Q7c). */
   broadcastTarget: 'urn:jabiz:dataset:default:QbBroadcastTarget',
   /** Transfers: a bank withdrawal's account number is revealed from here (`qb.payout.bank.reveal`; Q13b). */

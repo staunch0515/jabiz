@@ -8,7 +8,7 @@
 
 ## 开关（2026-12-13）
 
-QuizBuks for Shopify 只有**一个开关**：构建镜像时的 `QB_SHOPIFY=on`（部署 workflow 取 GitHub 的变量 `QUIZBUKS_SHOPIFY`；Environment `staging` / `production` 上的同名变量优先，两个环境可以各开各的）。缺省关闭。
+QuizBuks for Shopify 只有**一个开关**：构建镜像时的 `QB_SHOPIFY=on`（部署 workflow 取 GitHub 的变量 `QUIZBUKS_SHOPIFY`；Environment `staging` / `quizbuks-prod` 上的同名变量优先，两个环境可以各开各的）。缺省关闭。
 
 | | 关（缺省） | 开（`QUIZBUKS_SHOPIFY=on`） |
 |---|---|---|

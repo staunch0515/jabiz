@@ -39,7 +39,7 @@
 3. **新建 App**：名称 QuizBuks、应用、免费；Play App Signing 保持开启（缺省）。
 4. **上传密钥**：在自己的电脑上按 `quizbuks-mobile/android/README.md`"上传密钥"生成；GitHub → Settings → Environments 新建 `play`，填入四个 `ANDROID_UPLOAD_*` secrets（`DEPLOY.md`"Android App 的构建与上传"）。
 5. **第一个包**：Actions → QuizBuks mobile → Run workflow（分支 `1.3/quizbuks`，track `none`），下载产物中的 `.aab`，在 Play Console"测试 → 内部测试"手动建版本上传（新 App 的第一次上传 API 做不了）。
-6. **指纹**：Play Console → 应用完整性 → 应用签名，复制"应用签名密钥证书"与"上传密钥证书"的 SHA-256；在 GitHub 的 Environment `production` 设变量
+6. **指纹**：Play Console → 应用完整性 → 应用签名，复制"应用签名密钥证书"与"上传密钥证书"的 SHA-256；在 GitHub 的 Environment `quizbuks-prod` 设变量
    `QUIZBUKS_ANDROID_PACKAGE=com.quizbuks.app` 与 `QUIZBUKS_ANDROID_CERT_SHA256=<两个指纹，逗号分隔>`，部署 production 一次（部署切到 1.3 之后，规划第 0 步），按 `DEPLOY.md` 确认。
 7. **自动上传**：Google Cloud 建项目与服务账号、生成 JSON 密钥（启用 Google Play Android Developer API）；Play Console"用户和权限"邀请该服务账号，只授予本 App 的发布权限；JSON 放入 secret `PLAY_SERVICE_ACCOUNT_JSON`。
    之后 Run workflow 选 `internal` 或 `alpha`（App 还从未发布过时 status 选 `draft`，在 Console 中发布）。

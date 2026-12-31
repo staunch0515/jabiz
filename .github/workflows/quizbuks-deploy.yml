@@ -9,7 +9,10 @@ name: QuizBuks deploy
 # health check stop a deployment that does not start. A manual run with an image tag skips the build and deploys that
 # tag again (a rollback). Other branches never deploy: a manual run from one stops at once.
 # Line 1.3 deploys since 2026-10-28 (docs/quizbuks/03-plan.md); line 1.2 is a backup that deploys only by a confirmed
-# manual run. A rollback names a commit of line 1.3: 1.2 cannot start on a database that 1.3 has migrated.
+# manual run. The GitHub Environments are quizbuks-prod (this repository holds several products, so production's names
+# its product) and staging. Production has a server of its own and takes the server's secrets only from quizbuks-prod: a
+# run that finds the repository's instead (the test server's) stops before it reaches any server.
+# A rollback names a commit of line 1.3: 1.2 cannot start on a database that 1.3 has migrated.
 on:
   push:
     branches: ['1.3/quizbuks', '1.3/quizbuks-release']
@@ -35,7 +38,7 @@ permissions:
 # are the brand profile QUIZBUKS_BRAND names (quizbuks-web/brands/<brand>; QuizBuks's when unset, Q55b).
 # QuizBuks for Shopify is in the image only when QUIZBUKS_SHOPIFY is "on" (hidden since 2026-12-13; DEPLOY.md,
 # "Shopify 的开关"): it is built in, and the server's .env must then give its keys. A variable of the GitHub Environment
-# (staging / production) overrides the repository's, so each environment may have its own.
+# (staging / quizbuks-prod) overrides the repository's, so each environment may have its own.
 env:
   QB_BRAND: ${{ vars.QUIZBUKS_BRAND || 'quizbuks' }}
   QB_SHOPIFY: ${{ vars.QUIZBUKS_SHOPIFY == 'on' && 'on' || 'off' }}
@@ -80,16 +83,38 @@ jobs:
           cache-from: type=gha,scope=quizbuks
           cache-to: type=gha,mode=max,scope=quizbuks
 
+  # What production must not use: a secret the environment lacks is silently taken from the repository, whose server is
+  # the test server. This job has no environment, so it sees the repository's key only, and passes on its SHA-256 (a
+  # private key cannot be guessed from it) for the deploy job to compare.
+  repository-key:
+    if: github.ref == 'refs/heads/1.3/quizbuks-release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      fingerprint: ${{ steps.key.outputs.fingerprint }}
+    steps:
+      - id: key
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          if [ -n "$SSH_KEY" ]; then
+            echo "fingerprint=$(printf '%s' "$SSH_KEY" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          else
+            echo "fingerprint=none" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
-    needs: build
+    needs: [build, repository-key]
     # After a successful build, or alone for a manual run with a tag (the build is then skipped).
     if: >-
       !cancelled() && (github.ref == 'refs/heads/1.3/quizbuks' || github.ref == 'refs/heads/1.3/quizbuks-release') &&
-      (needs.build.result == 'success' || (inputs.image-tag != '' && needs.build.result == 'skipped'))
+      (needs.build.result == 'success' || (inputs.image-tag != '' && needs.build.result == 'skipped')) &&
+      (github.ref != 'refs/heads/1.3/quizbuks-release' || needs.repository-key.result == 'success')
     # Protection rules (required reviewers, branch restrictions) and environment-scoped secrets are set per
     # environment in the repository's settings.
     environment:
-      name: ${{ github.ref == 'refs/heads/1.3/quizbuks-release' && 'production' || 'staging' }}
+      name: ${{ github.ref == 'refs/heads/1.3/quizbuks-release' && 'quizbuks-prod' || 'staging' }}
       url: >-
         https://${{ github.ref != 'refs/heads/1.3/quizbuks-release' && 'staging.' || ''
         }}${{ vars.QUIZBUKS_BASE_DOMAIN || 'quizbuks.com' }}/
@@ -117,6 +142,28 @@ jobs:
           [ -n "$KNOWN_HOSTS" ] || missing="$missing SERVER_KNOWN_HOSTS"
           if [ -n "$missing" ]; then
             echo "::error::secrets not set for this repository or the environment:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+      # Production's secrets are the environment's own, all of them. The key is compared with the repository's; the
+      # host must be one the known hosts name, so that neither can come from the repository while the other does not.
+      - name: Production uses its own server secrets
+        if: github.ref == 'refs/heads/1.3/quizbuks-release'
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          REPOSITORY_KEY: ${{ needs.repository-key.outputs.fingerprint }}
+        run: |
+          if [ -z "$REPOSITORY_KEY" ]; then
+            echo "::error::the repository's key could not be compared; nothing was deployed"
+            exit 1
+          fi
+          if [ "$(printf '%s' "$SSH_KEY" | sha256sum | cut -d' ' -f1)" = "$REPOSITORY_KEY" ]; then
+            echo "::error::SERVER_SSH_KEY is the repository's (the test server's), not production's: set all four SERVER_* secrets in the environment quizbuks-prod (Settings → Environments)"
+            exit 1
+          fi
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          if ! ssh-keygen -F "$SERVER_HOST" -f "$RUNNER_TEMP/known_hosts" >/dev/null; then
+            echo "::error::SERVER_KNOWN_HOSTS does not name SERVER_HOST: set both in the environment quizbuks-prod (Settings → Environments)"
             exit 1
           fi
       # The tag goes into a command on the server: only a full commit SHA (the only tags the build pushes) is
@@ -207,6 +254,14 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      # The last guard, on the server itself: the test server is known by staging's directory.
+      - name: Production's server is not the test server
+        if: github.ref == 'refs/heads/1.3/quizbuks-release'
+        run: |
+          if ! ssh "$SERVER_USER@$SERVER_HOST" "test ! -e /opt/apps/quizbuks-staging"; then
+            echo "::error::the server cannot be reached, or it is the test server (/opt/apps/quizbuks-staging exists); nothing was deployed"
+            exit 1
+          fi
       # Before anything on the server changes: the environment's .env gives every variable this commit needs to start
       # (deploy/quizbuks/server/required-env). Without one, the new image would migrate the database and then fail its
       # startup checks, and the previous image could not start on the migrated database (DEPLOY.md, "从 1.2 切到 1.3").

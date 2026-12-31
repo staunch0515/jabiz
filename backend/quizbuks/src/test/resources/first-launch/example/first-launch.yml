@@ -46,19 +46,19 @@ sponsors:
         rewardMethod: OFFLINE_REDEEM
         redeemDescription: Show the result page at the Tokyo shop's till for a badge.
         startAt: launch
-        endAt: 2026-12-31T23:59+09:00
+        endAt: max
       How to become a scholar:
         platformNode: scholar
         startAt: launch
-        endAt: 2026-12-31T23:59+09:00
+        endAt: max
       How to become a Sponsor:
         sponsorGate: true
         startAt: launch
-        endAt: 2026-12-31T23:59+09:00
+        endAt: max
       How to refer friends:
         platformNode: referrer
         startAt: launch
-        endAt: 2026-12-31T23:59+09:00
+        endAt: max
   - operator: kansai
     package: sponsors/kansai/package.json
     rewardMethods: [OFFLINE_REDEEM]

@@ -56,7 +56,7 @@
 | `app.jar` 中的 Jackson、SCRAM（12 条） | 同第 2 节 | 高 | **升级**（平台 17zz6，同步后随镜像重建消失） |
 | 操作系统的包 `apt`（2 条，如 CVE-2026-109518） | 已有修正版 3.2.1ubuntu0.1 | 高 | **升级**：Dockerfile 在安装字体之前先 `apt-get upgrade`，取得基础镜像构建之后发布的安全修正 |
 
-### 4.2 数据库镜像（`postgres:16` + pgBackRest，Debian 13）
+### 4.2 数据库镜像（`postgres:17` + pgBackRest，Debian 13）
 
 | 位置 | 条目 | 级别 | 结论 |
 |---|---|---|---|
@@ -67,7 +67,7 @@
 | `perl` / `libperl5.40`（CVE-2026-9538） | Debian 推迟修正 | 高 | **不受影响**：pgBackRest 2.x 是 C 程序，不用 Perl；PostgreSQL 的 PL/Perl 没有安装 |
 | `/usr/local/bin/gosu`（Go 1.24.6 的标准库，26 条，其中 CVE-2025-68121 严重） | 需要以新的 Go 重新编译 gosu | 严重 / 高 | **不受影响**：gosu 只在容器启动时把身份从 root 换成 postgres，随即 `exec` PostgreSQL；它不开网络、不解析外部输入，条目所在的 `net/http`、`crypto/tls`、`archive` 等它都不调用（gosu 维护者对这类报告的一贯说明）。官方 `postgres` 镜像更新 gosu 后随基础镜像得到 |
 
-部署时数据库镜像在服务器上构建（`docker build -t postgres-pgbackrest:16 …`，`DEPLOY.md`"备份的做法"），每次重建即取得最新的基础镜像与 `apt-get upgrade` 的修正。
+部署时数据库镜像在服务器上构建（`docker build -t postgres-pgbackrest:17 …`，`DEPLOY.md`"备份的做法"），每次重建即取得最新的基础镜像与 `apt-get upgrade` 的修正。
 
 ## 5. 未完成与跟进
 

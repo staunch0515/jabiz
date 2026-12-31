@@ -5,6 +5,7 @@
 - **条款、隐私与帮助**（`messaging`，`docs/quizbuks/plans/Q7-messages-legal.md` Q7b）：法律文本的草稿 `QbLegalDoc`（每种一份，`QB_SETUP` 建立明确标注 `[TEST PLACEHOLDER]` 的占位，不发布；首发以配置的 `aiNotice` / `legalTexts` 写入定稿并发布第一版，定稿在 `docs/quizbuks/first-launch-sample/legal/`）与 FAQ `QbFaqEntry` 由内容管理员在管理系统的通用页面直接编辑；
   **法律文本只经 `QB_LEGAL_PUBLISH` 发布**（每次二次验证，版本 `QbLegalVersion` 只写一次；必须带页面读到的草稿版本 `baseRevision`；生效时间至多 `qb.legal.max-announce-days`（受控参数，未发布时 180）天后），
   **预告错了只经 `QB_LEGAL_WITHDRAW` 撤回**（生效前、带理由，`QbLegalWithdrawal` 只写一次；撤回的版本永不生效、不要求同意，版本号不再使用）；两者先读草稿或版本（种类不可变）再取命名锁 `qb.legal:<种类>`。
+- 经营者资料（名称、代表者、住所、电话、登记号）只在 `QbSiteOwner`（一条，`SiteOwner`）：已发布的文本保留【運営者名】等占位，读取时填入（页面 `qb_legal_text`，AI 问题解答 `SiteOwner.fill`，两者一起改）；没填的行不显示，绝不因此拒绝首发或启动。
   规则只写在纯 Java 的 `LegalRules`（当前版本 = 生效时间已到、未撤回的最大版本号，没有状态与任务；须同意版本 = 其中须同意的最大版本号，第一版总是），
   模板 `qb.system.consent-state`、`qb.me.consents` 与公开的 `qb.public.legal*` 写同样的规则（改规则时一起改）。**同意按版本记录**（`QbConsent`，只插入，`ConsentChecks.record`）：欢迎页（`QB_PROFILE_SAVE` 第一次完成资料）、入驻申请（`QB_SPONSOR_APPLY`，审批内容含 `termsVersionNo`）
   与登录后的重新同意（`QB_CONSENT_ACCEPT`，只接受本入口的种类与当前版本）。**资金与合约类写入**（充值、提交发布、开通收款；以后新增的同类流程照此）以 `.steps(ConsentChecks.sponsor())` / `.steps(ConsentChecks.taker())` 在锁外再查（422 `QB_CONSENT_REQUIRED`），开始答题不查（Q7-2）。

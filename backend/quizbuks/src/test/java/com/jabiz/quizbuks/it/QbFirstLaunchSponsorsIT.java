@@ -96,7 +96,7 @@ class QbFirstLaunchSponsorsIT extends PostgresIntegrationTest {
                 rewardMethod: OFFLINE_REDEEM
                 redeemDescription: Show the result page at the till.
                 startAt: launch
-                endAt: 2026-12-31T23:59+09:00
+                endAt: max
           - operator: samples
             account: D
             package: sponsors/sato.json
@@ -106,7 +106,7 @@ class QbFirstLaunchSponsorsIT extends PostgresIntegrationTest {
                 rewardMethod: OFFLINE_REDEEM
                 redeemDescription: Show the result page at the shop.
                 startAt: launch
-                endAt: 2026-12-31T23:59+09:00
+                endAt: max
           - operator: samples
             account: E
             package: sponsors/ito.json
@@ -118,7 +118,7 @@ class QbFirstLaunchSponsorsIT extends PostgresIntegrationTest {
                 digitalDescription: A made-up gift code for the samples.
                 sampleDigital: true
                 startAt: launch
-                endAt: 2026-12-31T23:59+09:00
+                endAt: max
         """;
 
     @DynamicPropertySource

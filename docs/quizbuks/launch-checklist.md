@@ -70,11 +70,11 @@
       谁：财务；在哪里：受控参数 `qb.fee.monthly`、`qb.fee.tax-rate`（§7.18）；怎么确认：财务的书面决定；部署后财务页卡片中 `qb.fee.monthly` 的现值与决定一致
       确认人： ／ 日期： ／ 依据：
 - [ ] **隐私政策的内容**：还写明按 IP 地址判断所在地区以决定显示的内容（F-S11）；不用 Cookie、没有广告（AdSense 已于 2026-12-19 撤下，草稿已改，须重新发布）；第三方包括 Stripe、邮件服务商、Google、Meta、LINE、Anthropic 与地址库提供方（署名见 2.5 的"IP 地址库"）
-      谁：开发与主会话定稿（需求方 2026-12-23：法律文本由我们起草并定稿）；在哪里：`first-launch-sample/legal/privacy.*.md`（首发以 `legalTexts.privacy` 发布）；怎么确认：正式文本中有这些段落与 DB-IP 的署名（第2条第3项），【】中的事实已填（`legal/README.md` 的清单）
+      谁：开发与主会话定稿（需求方 2026-12-23：法律文本由我们起草并定稿）；在哪里：`first-launch-sample/legal/privacy.*.md`（首发以 `legalTexts.privacy` 发布）；怎么确认：正式文本中有这些段落与 DB-IP 的署名（第2条第3项），"经营者资料"已填（`legal/README.md`）
       确认人： ／ 日期： ／ 依据：
 - [ ] **特定商取引法的表示**列出首次上线收的费用（配送费、受众规则费、曝光费）与计价方式；AI 费首次上线为关（`qb.ai.fee.enabled`，3.8），AI 额度在打开 AI 费之前补进表示
       收费的规则（2026-12-13 定）：免费只对学者，学者什么都不付；发起方付配送费（按开始答题的学者人数）、受众规则费（使用收费的受众条件的天数）、曝光费（用别人的视频时购买的曝光次数），没有月费，先用赠送额度。招商网站（`quizbuks-web/biz`）三语的费用页已照此写，页脚链接到特定商取引法的表示（`/taker/legal/commerce`）；定稿在 `first-launch-sample/legal/commerce-notice.*.md`（2026-12-23），单价见各运营商的价目表
-      谁：开发与主会话定稿；在哪里：`commerce-notice.*.md`（首发以 `legalTexts.commerceNotice` 发布）；招商网站；怎么确认：文本逐项列出这三种费用与计价方式，与招商网站的费用页一致；【】中的事实已填
+      谁：开发与主会话定稿；在哪里：`commerce-notice.*.md`（首发以 `legalTexts.commerceNotice` 发布）；招商网站；怎么确认：文本逐项列出这三种费用与计价方式，与招商网站的费用页一致；"经营者资料"已填
       确认人： ／ 日期： ／ 依据：
 - [ ] **正式文本用新词**：上面的正式文本都用新词（学者 / 学者 / Taker，发起方 / 主催者 / Sponsor，运营商 / 運営パートナー，`glossary.md`，F-F5），三语
       谁：开发；在哪里：`first-launch-sample/legal/` 的六种文本三语；怎么确认：`tools/quizbuks/terms/terms.test.mjs` 扫描该目录（CI），没有停用的词
@@ -595,7 +595,7 @@
   - [ ] **Android App（Q49b）**：封闭测试版装在一台 Android 手机上：打开后没有浏览器地址栏（`assetlinks.json` 验证通过）；首页、结果页、"App 设置"页都没有安装提示；验证与邮件登录的邮件链接在 App 中打开，`/sponsor/` 与 `/biz/` 的链接在浏览器打开；Google、Facebook、LINE 登录回到 App；返回键与断网时的表现可以接受（`plans/Q49b-android.md` §4）
       确认人： ／ 日期： ／ 依据：
 - **替代条件**：Shopify 不在首次上线，整块隐藏（需求方 2026-12-13；`shopify/00-overview.md`"开关"、`DEPLOY.md`"Shopify 的开关"）：production 的 GitHub 变量 `QUIZBUKS_SHOPIFY` 不设（或不是 `on`），镜像因此不带入口、内嵌页 `/shopify/`、Webhook、app proxy 与公开页 `/shopify-app/`，`.env` 不需要 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`：
-  - [ ] **开关是关的**：Settings → Variables 中，仓库与 Environment `production` 都没有值为 `on` 的 `QUIZBUKS_SHOPIFY`；部署后 `curl -s -o /dev/null -w '%{http_code}' https://<域名>/shopify-app/` 与 `/shopify/` 都是 404，`POST /api/inbound/shopify` 是 404
+  - [ ] **开关是关的**：Settings → Variables 中，仓库与 Environment `quizbuks-prod` 都没有值为 `on` 的 `QUIZBUKS_SHOPIFY`；部署后 `curl -s -o /dev/null -w '%{http_code}' https://<域名>/shopify-app/` 与 `/shopify/` 都是 404，`POST /api/inbound/shopify` 是 404
       确认人： ／ 日期： ／ 依据：
   - [ ] **没有指向 Shopify 的链接**：招商网站、帮助（FAQ）、页脚与招商网站的 `sitemap.xml` 中没有 `/shopify-app/` 或 Shopify 应用的链接（2026-12-13 检查时代码中没有；FAQ 是数据，由内容管理员确认已发布的条目）
       确认人： ／ 日期： ／ 依据：

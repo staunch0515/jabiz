@@ -268,7 +268,12 @@ export default function LegalPage() {
   return (
     <div className="flex flex-col gap-4" data-testid="legal">
       <PageHeader title={t('legal.title')} description={t('legal.description')} className="pb-0"
-        actions={<Link to={paths.dataset(DATASET.legalDoc)} className={linkClass}>{t('legal.editDrafts')}</Link>} />
+        actions={(
+          <span className="flex flex-wrap gap-4">
+            <Link to={paths.dataset(DATASET.siteOwner)} className={linkClass}>{t('legal.siteOwner')}</Link>
+            <Link to={paths.dataset(DATASET.legalDoc)} className={linkClass}>{t('legal.editDrafts')}</Link>
+          </span>
+        )} />
       {drafts.isError || versions.isError
         ? <LoadFailed error={drafts.error ?? versions.error} onRetry={() => {
           void drafts.refetch()

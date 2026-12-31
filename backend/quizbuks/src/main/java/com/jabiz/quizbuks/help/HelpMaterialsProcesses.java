@@ -12,6 +12,7 @@ import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.messaging.LegalRules;
 import com.jabiz.quizbuks.messaging.QbLegal;
+import com.jabiz.quizbuks.messaging.SiteOwner;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.runtime.BusinessRuleViolationException;
 import com.jabiz.runtime.EntityInstance;
@@ -79,6 +80,7 @@ public final class HelpMaterialsProcesses {
     static final String FAQS = "faqs";
     static final String VERSIONS = "versions";
     static final String WITHDRAWALS = "withdrawals";
+    static final String SITE_OWNER = "siteOwner";
     static final String OUTPUT = "output";
     static final String JOBS = "jobs";
 
@@ -173,6 +175,7 @@ public final class HelpMaterialsProcesses {
                     legalKinds())), VERSIONS),
                 QueryEntities.query(QbLegal.defaultDataset(QbLegal.WITHDRAWAL), ctx -> all(new QueryPredicate.In(
                     "kind", legalKinds())), WITHDRAWALS),
+                QueryEntities.query(SiteOwner.DATASET, ctx -> all(null), SITE_OWNER),
                 QueryEntities.query(QbHelpMaterials.defaultDataset(QbHelpMaterials.MANUAL), ctx -> all(null),
                     MANUALS),
                 QueryEntities.query(QbHelpMaterials.defaultDataset(QbHelpMaterials.MATERIAL), ctx -> all(null),
@@ -515,6 +518,9 @@ public final class HelpMaterialsProcesses {
         for (EntityInstance row : HelpProcesses.list(ctx, VERSIONS)) {
             byKind.computeIfAbsent(row.get("kind"), kind -> new ArrayList<>()).add(row);
         }
+        SiteOwner.Details owner = HelpProcesses.list(ctx, SITE_OWNER).stream().findFirst()
+            .map(row -> new SiteOwner.Details(row.get("name"), row.get("representative"), row.get("address"),
+                row.get("phone"), row.get("registrationNo"))).orElse(SiteOwner.Details.NONE);
         List<HelpMaterialsText.Legal> legal = new ArrayList<>();
         byKind.forEach((kind, rows) -> {
             List<LegalRules.Version> versions = new ArrayList<>();
@@ -529,9 +535,17 @@ public final class HelpMaterialsProcesses {
             LegalRules.current(versions, ctx.opTime()).ifPresent(version -> {
                 EntityInstance row = byNumber.get(version.number());
                 legal.add(new HelpMaterialsText.Legal(kind, version.number(), version.effectiveAt(), row.get("title"),
-                    row.get("body")));
+                    filled(row.get("body"), owner)));
             });
         });
         return legal;
+    }
+
+    /** A legal text as its readers see it, in every language. */
+    private static Map<?, ?> filled(Map<?, ?> body, SiteOwner.Details owner) {
+        Map<String, Object> filled = new LinkedHashMap<>();
+        body.forEach((language, text) -> filled.put(String.valueOf(language),
+            SiteOwner.fill((String) text, String.valueOf(language), owner)));
+        return filled;
     }
 }

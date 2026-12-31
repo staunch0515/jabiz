@@ -50,6 +50,11 @@ public class LegalConfig {
     }
 
     @Bean
+    EntityDefinition qbSiteOwnerEntity() {
+        return SiteOwner.DEFINITION;
+    }
+
+    @Bean
     EntityDefinition qbFaqEntryEntity() {
         return QbLegal.FAQ_ENTITY;
     }
@@ -62,6 +67,32 @@ public class LegalConfig {
             .asDefault()
             .permissions(QbPermissions.ADMIN_CONTENT_WRITE, QbPermissions.ADMIN_CONTENT_WRITE)
             .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    /** Who runs the site: the content administrators read and edit it. */
+    @Bean
+    DatasetDefinition qbSiteOwnerDataset() {
+        return DatasetDefinition.define(SiteOwner.DATASET, d -> d
+            .targetEntityType(SiteOwner.ENTITY)
+            .asDefault()
+            .permissions(QbPermissions.ADMIN_CONTENT_WRITE, QbPermissions.ADMIN_CONTENT_WRITE)
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    /** The same for the public legal pages, which show it to anybody. */
+    @Bean
+    DatasetDefinition qbPublicSiteOwnerDataset() {
+        return DatasetDefinition.define(SiteOwner.PUBLIC_DATASET, d -> d
+            .targetEntityType(SiteOwner.ENTITY)
+            .publicRead(p -> p.allRows().fields("name", "representative", "address", "phone", "registrationNo"))
+            .permissions(QbPermissions.ADMIN_USERS_READ, QbPermissions.SPONSOR_VIEW_WRITE)
+            .storage(s -> s.driver("r2dbc-postgresql").connectionPoolRef(poolRef)));
+    }
+
+    @Bean
+    StaticDictionary qbSiteOwnerDictionary() {
+        return StaticDictionary.define(SiteOwner.KEY_DICTIONARY, d -> d
+            .item(SiteOwner.KEY, "en", "This site", "zh", "本网站", "ja", "このサイト"));
     }
 
     /** The questions and answers: the content administrators read and edit them. */

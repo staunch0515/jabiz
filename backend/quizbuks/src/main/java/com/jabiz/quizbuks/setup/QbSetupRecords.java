@@ -67,6 +67,11 @@ public class QbSetupRecords {
         return "legal-draft:" + kind;
     }
 
+    /** The record of who runs the site ({@code messaging.SiteOwner}). */
+    static String siteOwner() {
+        return "site-owner";
+    }
+
     /** F-C10b: the AI help's usage manual of an entry. */
     static String helpManual(String entry) {
         return "help-manual:" + entry;

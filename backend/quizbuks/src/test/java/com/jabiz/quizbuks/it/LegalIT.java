@@ -3,6 +3,7 @@ package com.jabiz.quizbuks.it;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.messaging.LegalCodes;
 import com.jabiz.quizbuks.messaging.QbLegal;
+import com.jabiz.quizbuks.messaging.SiteOwner;
 import com.jabiz.quizbuks.setup.QbRoles;
 import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.AfterEach;
@@ -23,6 +24,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * version in effect changes when its time comes, without a job. Versions are written once.
  */
 class LegalIT extends LegalItSupport {
+
+    private static final String OWNER_TEXT = "Run by 【運営者名】.\n\n- Name: 【運営者名】\n- Address: 【住所】\n"
+        + "- Head: 【代表者名】\n- Tel: 【電話番号】 (or mail)\n- Mail: a@example.com\n"
+        + "- No.: 【適格請求書発行事業者登録番号】\n\nEnd";
 
     @AfterEach
     void onlyInserted() {
@@ -114,6 +119,44 @@ class LegalIT extends LegalItSupport {
             .singleElement().satisfies(row -> assertThat(row).containsEntry("versionNo", 2)
                 .containsEntry("upcomingVersionNo", null));
         assertThat(publish(kind, null, false)).containsEntry("versionNo", 3);
+    }
+
+    /**
+     * The requester, 2026-12-31: who runs the site may be filled in after the texts are published, in the
+     * administration; the public pages show it without a new version, and never a blank.
+     */
+    @Test
+    void whoRunsTheSiteIsFilledInAfterwards() {
+        String kind = QbLegal.CONTEST_RULES;
+        editDraft(kind, "Rules", "規約", OWNER_TEXT, OWNER_TEXT, null, null);
+        publish(kind, null, true);
+        assertThat(shown(kind)).allSatisfy((language, text) -> assertThat(text).isEqualTo(
+            SiteOwner.fill(OWNER_TEXT, language, SiteOwner.Details.NONE)).doesNotContain("【"));
+
+        Map<String, Object> row = latest("qb_site_owner_version", "owner_id", "NOT is_deleted").getFirst();
+        Map<String, Object> details = body("name", text("Mihon", "見本社"), "representative", text(null, "見本 太郎"),
+            "address", text("1 Mihon", "見本区1"), "registrationNo", "T1234567890123");
+        client.post().uri("/api/datasets/" + SiteOwner.DATASET + "/commit")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header(org.springframework.http.HttpHeaders.AUTHORIZATION, legalAdmin())
+            .bodyValue(Map.of("changes", List.of(body("action", "UPDATE", "id", String.valueOf(row.get("owner_id")),
+                "version", ((Number) row.get("version_no")).longValue(), "attributes", details))))
+            .exchange().expectStatus().isOk();
+        SiteOwner.Details owner = new SiteOwner.Details(text("Mihon", "見本社"), text(null, "見本 太郎"),
+            text("1 Mihon", "見本区1"), null, "T1234567890123");
+        assertThat(shown(kind)).allSatisfy((language, text) -> assertThat(text).isEqualTo(
+            SiteOwner.fill(OWNER_TEXT, language, owner)).contains("T1234567890123"));
+        queryDataset(SiteOwner.DATASET, taker(u1())).expectStatus().isForbidden();
+    }
+
+    /** The text the public pages show. */
+    @SuppressWarnings("unchecked")
+    private Map<String, String> shown(String kind) {
+        // A minute later: the answers are cached by their parameters.
+        clock.set(clock.instant().plusSeconds(60));
+        Map<String, String> now = (Map<String, String>) publicItems(QbLegal.PUBLIC_LEGAL_TEMPLATE,
+            "p.kind=" + kind + "&p.at=" + clock.instant()).getFirst().get("body");
+        return now;
     }
 
     @Test
