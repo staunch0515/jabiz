@@ -699,16 +699,16 @@ public final class QbFirstLaunchChecks {
             problems.add(new Problem("aiNotice", "shape", Map.of("shape", "map")));
             return;
         }
-        legalText(config, "aiNotice", "aiNotice", fields, sections.aiNotice(), production, problems);
+        legalText(config, "aiNotice", "aiNotice", fields, sections.aiNotice(), problems);
     }
 
     /**
      * The other legal texts the run publishes (the requester, 2026-12-23: a reset publishes everything, nothing is
      * pasted by hand), each as {@link #aiNotice} is checked, under its key of
      * {@link QbFirstLaunchConfig#LEGAL_TEXT_KEYS}. Production needs every text users accept before going live
-     * ({@code QbLegal.REQUIRED_FOR_LIVE}: the terms and the privacy policy), and none may still have an unfilled
-     * 【…】 placeholder of a fact (the operator's name, address…) there; elsewhere those are warnings
-     * ({@link #legalTextWarnings}).
+     * ({@code QbLegal.REQUIRED_FOR_LIVE}: the terms and the privacy policy). A 【…】 blank of a fact (the
+     * operator's name, address…) stops nothing (the requester, 2026-12-31): the administration fills it in
+     * ({@code messaging.SiteOwner}); {@link #legalTextWarnings}.
      */
     static void legalTexts(FirstLaunchConfig config, QbFirstLaunchConfig sections, boolean production,
         List<Problem> problems) {
@@ -726,7 +726,7 @@ public final class QbFirstLaunchChecks {
                 problems.add(new Problem(at, "shape", Map.of("shape", "map")));
             } else {
                 legalText(config, at, "legalText", fields,
-                    sections.legalTexts().get(QbFirstLaunchConfig.LEGAL_TEXT_KEYS.get(key)), production, problems);
+                    sections.legalTexts().get(QbFirstLaunchConfig.LEGAL_TEXT_KEYS.get(key)), problems);
             }
         });
         if (production) {
@@ -740,8 +740,8 @@ public final class QbFirstLaunchChecks {
     }
 
     /**
-     * Off production: the texts users accept that the run leaves as test placeholders, and the configured texts that
-     * still have a 【…】 placeholder of a fact (published as they are: a test system may show them).
+     * Off production: the texts users accept that the run leaves as test placeholders. Everywhere: the configured
+     * texts with a 【…】 blank that no detail of who runs the site fills: their readers would see it.
      */
     static List<Problem> legalTextWarnings(FirstLaunchConfig config, QbFirstLaunchConfig sections) {
         List<Problem> warnings = new ArrayList<>();
@@ -781,6 +781,7 @@ public final class QbFirstLaunchChecks {
             while (matcher.find()) {
                 found.add(matcher.group());
             }
+            found.removeAll(com.jabiz.quizbuks.messaging.SiteOwner.BLANKS);
             if (!found.isEmpty()) {
                 problems.add(new Problem(place + ".body." + language, "legalTextUnfilled",
                     Map.of("placeholders", String.join(" ", found))));
@@ -791,12 +792,12 @@ public final class QbFirstLaunchChecks {
     /**
      * One legal text as written: its title and the files of its text in Japanese and English at least (what
      * {@code QB_LEGAL_PUBLISH} requires), no other language or key, each file there, within the lengths, not a test
-     * placeholder, and on production with no 【…】 placeholder of a fact left.
+     * placeholder.
      *
      * @param codes the problems' codes start with it: {@code aiNotice} (its codes came first) or {@code legalText}
      */
     private static void legalText(FirstLaunchConfig config, String place, String codes, Map<?, ?> fields,
-        QbFirstLaunchConfig.LegalText notice, boolean production, List<Problem> problems) {
+        QbFirstLaunchConfig.LegalText notice, List<Problem> problems) {
         fields.keySet().stream().map(String::valueOf).filter(key -> !Set.of("title", "body").contains(key))
             .forEach(key -> problems.add(new Problem(place + "." + key, "unknownKey", Map.of("key", key))));
         noticeLanguages(place + ".title", codes, notice.title(), problems);
@@ -821,9 +822,6 @@ public final class QbFirstLaunchChecks {
                 problems.add(new Problem(place + ".body." + language, codes + "Text", Map.of("lang", language)));
             }
         });
-        if (production) {
-            unfilled(config, place, notice, problems);
-        }
     }
 
     private static void noticeLanguages(String place, String codes, Map<String, Object> written,

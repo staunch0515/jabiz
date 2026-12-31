@@ -90,6 +90,12 @@ bash deploy/quizbuks/infra/install.sh      # 可以重复运行：只更新文�
 - `www.quizbuks.com` 转向到 `quizbuks.com`（`infra/sites/quizbuks-www.caddy`）。没有 `/ads.txt`：广告已于 2026-12-19 撤下。
 - 测试服务器上的 `quizbuks-com-temp.caddy` 与正式服务器无关，不妨碍部署；切换 DNS 之后再撤（见"上线前 quizbuks.com 与 staging 共用"）。
 
+### 正式站的第一次部署：一条命令备好
+
+`install.sh` 与 `setup-backup.sh` 之后，在本机运行 `deploy/quizbuks/infra/setup-app.sh`（写法见脚本开头）：它在正式服务器上建数据库与维护连接、写好 `/opt/apps/quizbuks/.env`、
+放好首发配置与 IP 地址库，并做部署前的两项检查；下面第 1–3 节的各步都由它做，不用手工编辑。Anthropic 的密钥、第三方登录与七个管理员邮箱取自测试服务器，邮件设置取自备份的设置；
+Stripe 是占位（付款不开）。首发之前可以重复运行，已有的密钥与密码不变；首发之后它拒绝运行。`setup-app.sh keys` 给出要存进密码管理器的平台密钥。
+
 ## 首次部署前（在服务器上，每个环境各做一次）
 
 下文以 production 为例；staging 的不同之处见"staging 环境"一节。

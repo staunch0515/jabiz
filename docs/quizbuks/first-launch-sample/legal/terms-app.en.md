@@ -17,7 +17,7 @@ These Terms of use (these "Terms") apply between 【運営者名】 ("we" or "us
 
 1. To use the Service, please agree to these Terms and the Privacy Policy and register by the method we specify.
 2. Registration is limited to one account per person. Keep your registration details accurate, and update them promptly if they change.
-3. Minors must obtain the consent of a parent or other legal representative before registering and using the Service.
+3. Persons under 13 years of age cannot register for or use the Service. Minors aged 13 or over must obtain the consent of a parent or other legal representative before registering and using the Service.
 4. We may decline to approve the registration of persons who have previously violated these Terms, persons whose registration details contain falsehoods, and other persons we deem inappropriate.
 
 ## Article 4. Account Management

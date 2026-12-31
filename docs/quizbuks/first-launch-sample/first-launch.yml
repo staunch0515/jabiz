@@ -234,7 +234,7 @@ aiNotice:
 
 # 其他法律文本（需求方 2026-12-23：重置时系统自己发布一切，不再在管理系统中粘贴）：写法同 aiNotice，首发逐个以
 # QB_LEGAL_PUBLISH 发布（第一版，要求同意）。键：termsApp 学者的用户条款、termsSponsor 发起方条款、privacy 隐私政策、
-# commerceNotice 特定商取引法标示、contestRules 有奖活动规则。正式环境必须写前三个，且正文中不能留【…】的待填事实
+# commerceNotice 特定商取引法标示、contestRules 有奖活动规则。正式环境必须写前三个；正文中的【…】是经营者资料
 #（运营者名称、住所等，docs/quizbuks/legal/README.md 的清单）；其他环境照原样发布并警告。
 legalTexts:
   termsApp:

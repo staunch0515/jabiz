@@ -13,6 +13,7 @@ import com.jabiz.quizbuks.help.QbHelp;
 import com.jabiz.quizbuks.help.QbHelpMaterials;
 import com.jabiz.quizbuks.messaging.LegalDrafts;
 import com.jabiz.quizbuks.messaging.QbLegal;
+import com.jabiz.quizbuks.messaging.SiteOwner;
 import com.jabiz.quizbuks.wallet.QbLedger;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.approval.ApprovalEntities;
@@ -328,6 +329,11 @@ public final class QbSetupProcesses {
                 draftIds.add(String.valueOf(ctx.changes().insert(QbLegal.DOC, row)));
                 drafts.add(kind);
             }
+        }
+
+        // Who runs the site, empty: the content administrators fill it in, and the legal texts show it.
+        if (recorder.isNew(QbSetupRecords.siteOwner())) {
+            ctx.changes().insert(SiteOwner.ENTITY, Map.of("ownerKey", SiteOwner.KEY));
         }
 
         // F-C10b: one draft of the AI help's usage manual per entry, the repository's text (published by a content

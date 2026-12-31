@@ -10,6 +10,7 @@ export const legalMessages = {
     title: 'Legal texts',
     description: 'Publish the drafts of the terms, the privacy policy and the notice as new versions, and withdraw a '
       + 'version announced for later before it takes effect. Each needs a second factor.',
+    siteOwner: 'Fill in who runs the site',
     editDrafts: 'Edit the drafts',
     kinds: {
       TERMS_APP: 'Terms of use (app)',
@@ -52,6 +53,7 @@ export const legalMessages = {
   zh: {
     title: '法律文本',
     description: '将条款、隐私政策和标示的草稿发布为新版本，并在已预告的版本生效前撤回。每次都需要二次验证。',
+    siteOwner: '填写经营者资料',
     editDrafts: '编辑草稿',
     kinds: {
       TERMS_APP: '用户条款（App）',
@@ -94,6 +96,7 @@ export const legalMessages = {
     title: '規約類',
     description: '利用規約・プライバシーポリシー・表記の下書きを新しい版として公開し、予告した版を施行前に取り下げます。'
       + 'いずれも二段階認証が必要です。',
+    siteOwner: '運営者情報を入力',
     editDrafts: '下書きを編集',
     kinds: {
       TERMS_APP: '利用規約（アプリ）',

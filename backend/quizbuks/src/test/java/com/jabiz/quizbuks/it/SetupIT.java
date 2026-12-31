@@ -87,10 +87,10 @@ class SetupIT extends QbItSupport {
         publishProposals(first);
 
         Map<String, Long> before = rowCounts();
-        // One record of each item setup made: it never adds the same item again.
+        // One record of each item setup made (the 1: who runs the site): it never adds the same item again.
         assertThat(before.get("qb_setup_record_version")).isEqualTo((long) QbRoles.all().size() + granted
             + QbLedger.ACCOUNTS.size() + QbParams.ALL.size() + 249 + QbApprovalRules.ALL.size() + QbSodRules.ALL.size()
-            + QbLegal.KINDS.size() + com.jabiz.quizbuks.help.QbHelp.ENTRIES.size());
+            + QbLegal.KINDS.size() + 1 + com.jabiz.quizbuks.help.QbHelp.ENTRIES.size());
         assertThat(query("SELECT rule_code, left_permissions, right_permissions, enabled FROM sys_sod_rule_version "
             + "ORDER BY rule_code")).satisfiesExactly(
                 rule -> assertThat(rule).containsEntry("rule_code", QbSodRules.CONTROL.code())

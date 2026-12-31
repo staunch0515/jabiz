@@ -83,7 +83,7 @@ class QbFirstLaunchChecksTest {
     private static final Map<String, String> NOTICE_TEXT = Map.of("legal/ai-notice.ja.md", "## 第1条\n本文。",
         "legal/ai-notice.en.md", "## 1.\nText.", "legal/placeholder.en.md", "> [TEST PLACEHOLDER] Not a text.",
         "legal/text.ja.md", "## 第1条\n本文。", "legal/text.en.md", "## 1.\nText.",
-        "legal/unfilled.ja.md", "運営者：【運営者名】、住所：【住所】");
+        "legal/unfilled.ja.md", "運営者：【運営者名】、住所：【住所】、税理士：【税理士名】");
 
     /** A written AI notice in Japanese and English (production refuses a run without one). */
     private static Map<String, Object> aiNotice() {
@@ -1373,7 +1373,7 @@ class QbFirstLaunchChecksTest {
 
     /**
      * The requester, 2026-12-23: a reset publishes every legal text. Production needs the terms and the privacy
-     * policy written and no 【…】 placeholder of a fact left; elsewhere both are warnings.
+     * policy written; elsewhere that is a warning, and a 【…】 blank nothing fills is one everywhere.
      */
     @Test
     void theLegalTextsAreWrittenOnProduction() {
@@ -1393,16 +1393,17 @@ class QbFirstLaunchChecksTest {
         texts.put("commerceNotice", legalText("legal/unfilled.ja.md"));
         document.put("legalTexts", texts);
         FirstLaunchConfig unfilled = config(document);
+        // The requester, 2026-12-31: a blank stops nothing, on production too; the administration fills it in.
         assertThat(QbFirstLaunchChecks.check(unfilled, QbFirstLaunchConfig.of(unfilled), path -> null, LAUNCH, true))
+            .noneMatch(problem -> problem.code().startsWith("legalText"));
+        assertThat(codes(check(document))).noneMatch(code -> code.startsWith("legalText"));
+        assertThat(QbFirstLaunchChecks.warnings(unfilled, QbFirstLaunchConfig.of(unfilled), path -> null))
             .filteredOn(problem -> problem.code().startsWith("legalText")).singleElement().satisfies(problem -> {
                 assertThat(problem.code()).isEqualTo("legalTextUnfilled");
                 assertThat(problem.location()).isEqualTo("legalTexts.commerceNotice.body.ja");
-                assertThat(problem.params()).containsEntry("placeholders", "【住所】 【運営者名】");
+                // Only what no detail of who runs the site fills: its readers would see it.
+                assertThat(problem.params()).containsEntry("placeholders", "【税理士名】");
             });
-        assertThat(codes(check(document))).noneMatch(code -> code.startsWith("legalText"));
-        assertThat(QbFirstLaunchChecks.warnings(unfilled, QbFirstLaunchConfig.of(unfilled), path -> null))
-            .extracting(QbFirstLaunchChecks.Problem::code).filteredOn(code -> code.startsWith("legalText"))
-            .containsExactly("legalTextUnfilled");
         assertThat(QbFirstLaunchConfig.of(unfilled).legalTexts()).containsOnlyKeys("TERMS_APP", "TERMS_SPONSOR",
             "PRIVACY", "COMMERCE_NOTICE");
     }

@@ -6,10 +6,11 @@ description: >-
 access: public
 cacheSeconds: 300
 timeoutMs: 2000
-entities: [QbLegalVersion, QbLegalWithdrawal]
+entities: [QbLegalVersion, QbLegalWithdrawal, QbSiteOwner]
 datasets:
   QbLegalVersion: urn:jabiz:dataset:public:QbLegalVersion
   QbLegalWithdrawal: urn:jabiz:dataset:public:QbLegalWithdrawal
+  QbSiteOwner: urn:jabiz:dataset:public:QbSiteOwner
 params:
   kind: { like: QbLegalVersion.kind, required: true, description: "TERMS_APP, TERMS_SPONSOR, PRIVACY, COMMERCE_NOTICE, AI_NOTICE or CONTEST_RULES" }
   at:   { kind: { type: temporal, role: EVENT_TIME }, required: true, description: "The time (the page's now, to the minute)" }
@@ -29,8 +30,16 @@ list:
 -- Only published versions exist in the public dataset (the drafts are another entity with no public dataset), and
 -- withdrawn ones are left out. In effect is the highest number taking effect at or before :at
 -- (messaging.LegalRules); the announced one the lowest number taking effect after it. One row while either exists; the version's fields are null before the first takes
--- effect.
-WITH v AS (
+-- effect. The text with who runs the site filled in (messaging.SiteOwner; one record).
+WITH owner AS (
+    SELECT
+        o.{{QbSiteOwner.name}}           AS name,
+        o.{{QbSiteOwner.representative}} AS representative,
+        o.{{QbSiteOwner.address}}        AS address,
+        o.{{QbSiteOwner.phone}}          AS phone,
+        o.{{QbSiteOwner.registrationNo}} AS registration_no
+    FROM {{QbSiteOwner}} o),
+v AS (
     SELECT
         p.{{QbLegalVersion.kind}}            AS kind,
         p.{{QbLegalVersion.versionNumber}}   AS no,
@@ -54,7 +63,7 @@ SELECT
     CAST(:kind AS text)  AS kind,
     cur.no               AS versionNo,
     cur.title            AS title,
-    cur.body             AS body,
+    qb_legal_text(cur.body, o.name, o.representative, o.address, o.phone, o.registration_no) AS body,
     cur.change_summary   AS changeSummary,
     cur.rc               AS requiresConsent,
     cur.effective_at     AS effectiveAt,
@@ -63,4 +72,5 @@ SELECT
 FROM (SELECT 1) one
 LEFT JOIN cur ON true
 LEFT JOIN nxt ON true
+LEFT JOIN owner o ON true
 WHERE cur.no IS NOT NULL OR nxt.no IS NOT NULL
