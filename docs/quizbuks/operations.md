@@ -339,7 +339,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 |---|---|
 | `StripeModeCheck` | `QB_STRIPE_LIVEMODE=true` 须正式密钥（`sk_live_` / `rk_live_`），测试模式须测试密钥；开发入账（`dev`）不能与正式模式或正式密钥同时开启；支付页与开通页的地址前缀在正式模式只能是 Stripe 自己的；Stripe 设置本身（API 版本格式、Checkout 有效期、结算币种）有效；缺发起方页面或 App 地址只告警（充值、开通被拒） |
 | `TransferScheduleCheck` | 正式模式或正式密钥下，每日转账与每日核对必须是缺省的每日时间（不能设 `QB_TRANSFER_RUN_CRON`、`QB_RECONCILE_RUN_CRON`），平台管理系统入口不能接受 `QB_E2E_*` 角色 |
-| `LiveModeDataCheck`（`quizbuks.stripe.allow-live-with-test-data`） | 正式模式下库中有测试模式的充值（`livemode=false` 或 `cs_test_` 会话），或 2110（发起方钱包合计）不为 0，即失败：测试的 Kudos 不能在正式环境中付出真实奖励 |
+| `LiveModeDataCheck`（`quizbuks.stripe.allow-live-with-test-data`） | 正式模式下库中有测试模式的充值（`livemode=false` 或 `cs_test_` 会话），或 2110（发起方钱包合计）不为 0 而没有任何正式模式或人工的充值能解释它，即失败（已有真实充值的正式站可以照常重启）：测试的 Kudos 不能在正式环境中付出真实奖励 |
 | 入站 Webhook | 两个签名密钥都必须有 |
 | `AiPdfLimitsCheck`（Q8b） | `QB_AI_PDF_MAX_PAGES` × 5 000 加上最大的文字输入与输出须放得进模型的上下文窗口（100 万 Token：至多约 179 页），且不超过提供方每次请求的 600 页（§7.8；不论模式都查） |
 | `LiveModeDataCheck`（Q7b，告警） | 正式模式下没有已生效的学者条款、发起方条款或隐私政策即告警（不能报错：要先启动才能发布）；上线前必须消除 |

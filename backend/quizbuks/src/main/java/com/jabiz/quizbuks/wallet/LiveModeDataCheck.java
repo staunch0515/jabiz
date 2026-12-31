@@ -30,7 +30,9 @@ import java.util.Set;
  * Going live on a database that still holds test mode's money (docs/quizbuks/plans/Q6-payments.md, review addition
  * R5, deploy/quizbuks/README.md "Going live"): with {@code quizbuks.stripe.livemode=true}, startup and
  * {@code platformCheck} fail (category {@code QUIZBUKS}) while any top-up was made in test mode or account 2110
- * (the sponsors' wallets) is not 0, since test Kudos would then pay real rewards. Clearing them is a deliberate
+ * (the sponsors' wallets) is not 0 without any live money to explain it (a top-up paid in live mode, a manual one),
+ * since test Kudos would then pay real rewards. Without that exception a live site could not be started again after
+ * its first real top-up. Clearing them is a deliberate
  * step: a fresh database, or {@code quizbuks.stripe.allow-live-with-test-data=true} set on purpose (only a warning
  * then).
  *
@@ -62,8 +64,17 @@ public class LiveModeDataCheck implements PlatformCheck {
         this.clock = clock;
     }
 
-    /** What the database holds of test mode: top-ups made in test mode, and the sum of account 2110. */
-    public record TestData(long testTopUps, BigDecimal sponsorWallets) {}
+    /**
+     * What the database holds of money: top-ups made in test mode, live money received (live mode's top-ups and
+     * manual ones), and the sum of accounts 2110 and 2160.
+     */
+    public record TestData(long testTopUps, long liveCredits, BigDecimal sponsorWallets) {
+
+        /** Test mode's top-ups, or money in the wallets that nothing live brought in. */
+        boolean testMoney() {
+            return testTopUps > 0 || sponsorWallets.signum() != 0 && liveCredits == 0;
+        }
+    }
 
     @Override
     public List<CheckProblem> check() {
@@ -117,7 +128,7 @@ public class LiveModeDataCheck implements PlatformCheck {
     }
 
     public static List<CheckProblem> problems(boolean livemode, boolean allow, TestData data) {
-        if (!livemode || (data.testTopUps() == 0 && data.sponsorWallets().signum() == 0)) {
+        if (!livemode || !data.testMoney()) {
             return List.of();
         }
         String message = "Live mode (quizbuks.stripe.livemode=true) on a database with test mode's money: "
@@ -168,6 +179,9 @@ public class LiveModeDataCheck implements PlatformCheck {
         // A top-up is test mode's when Stripe said so, or when its session is a test one (opened, never paid).
         String topUps = "SELECT count(*) FROM " + table(topUp) + " WHERE " + column(topUp, "livemode") + " = false OR "
             + "left(" + column(topUp, "checkoutSessionId") + ", " + TEST_SESSION.length() + ") = ?";
+        // A manual one (paid outside or granted) never went to Stripe and has no mode.
+        String live = "SELECT count(*) FROM " + table(topUp) + " WHERE " + column(topUp, "livemode") + " = true OR "
+            + column(topUp, "manualKind") + " IS NOT NULL";
         String wallets = "SELECT coalesce(sum(CASE WHEN e." + column(entry, "direction") + " = 'CREDIT' THEN e."
             + column(entry, "amount") + " ELSE -e." + column(entry, "amount") + " END), 0) FROM " + table(entry)
             + " e WHERE e." + column(entry, "accountId") + " IN (SELECT a." + column(account, "accountId") + " FROM "
@@ -180,6 +194,12 @@ public class LiveModeDataCheck implements PlatformCheck {
                 count = rows.getLong(1);
             }
         }
+        long liveCredits;
+        try (PreparedStatement statement = connection.prepareStatement(live);
+            ResultSet rows = statement.executeQuery()) {
+            rows.next();
+            liveCredits = rows.getLong(1);
+        }
         BigDecimal sum;
         try (PreparedStatement statement = connection.prepareStatement(wallets)) {
             // Q87a: test-mode money in the cash accounts (2160) counts as in the Kudos wallets (2110).
@@ -190,7 +210,7 @@ public class LiveModeDataCheck implements PlatformCheck {
                 sum = rows.getBigDecimal(1);
             }
         }
-        return new TestData(count, sum == null ? BigDecimal.ZERO : sum);
+        return new TestData(count, liveCredits, sum == null ? BigDecimal.ZERO : sum);
     }
 
     private static String table(EntityDefinition entity) {
