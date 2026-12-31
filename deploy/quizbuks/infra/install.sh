@@ -58,4 +58,4 @@ echo
 echo "PostgreSQL  $(docker exec postgres psql -U postgres -Atc 'show server_version')"
 echo "pgBackRest  $(docker exec postgres pgbackrest version)"
 echo "Caddy       $(docker exec caddy caddy version | cut -d' ' -f1) at $(docker inspect caddy -f '{{(index .NetworkSettings.Networks "proxy").IPAddress}}')"
-echo "OK: next, fill in $infra/backup/backup.env"
+echo "OK: next, the backups: deploy/quizbuks/infra/setup-backup.sh"

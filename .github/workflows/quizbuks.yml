@@ -300,6 +300,8 @@ jobs:
       - run: tools/quizbuks/test/prune-images.test.sh
       # The maintenance login's script (deploy/quizbuks/server/create-maintenance-login.sh), offline.
       - run: tools/quizbuks/test/create-maintenance-login.test.sh
+      # The backups' settings by question and answer (deploy/quizbuks/infra/setup-backup.sh), offline.
+      - run: tools/quizbuks/test/setup-backup.test.sh
       # The local e2e run's script (tools/quizbuks/e2e.sh), offline: its environment is app.env's, as the e2e job reads it.
       - run: tools/quizbuks/test/e2e.test.sh
       # The Gradle cache's workflow downloads what the jobs run with (quizbuks-gradle-cache.yml), offline.

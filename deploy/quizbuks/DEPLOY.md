@@ -821,6 +821,10 @@ staging 是否备份按需要决定（`quizbuks_staging`、`quizbuks-staging_fil
 
 #### B. 在服务器上（值班的人照做）
 
+**正式服务器**（用 `infra/install.sh` 装的）不用照 1–7 手工做，在自己的电脑上依次运行 `deploy/quizbuks/infra/setup-backup.sh`：`ssh -t <服务器> bash …/setup-backup.sh`
+（逐项询问，密钥不回显；生成三个口令、检查、发一封测试邮件）→ `ssh <服务器> bash …/setup-backup.sh passphrases | pbcopy`（口令存进密码管理器）→
+`ssh -t <服务器> bash …/setup-backup.sh start`（第一次备份，打开 pitr 与 monthly 的定时器）。files 与 check 的定时器在首发之后打开（第 6、7 步的命令）。可以重复运行，已有的口令绝不更换。
+
 1. **放文件**：`/opt/infra/backup/` 下放 `deploy/quizbuks/backup/` 中的 `Dockerfile.postgres`、`pgbackrest.conf`、`backup.sh`；
    `systemd/` 中的 5 个文件复制到 `/etc/systemd/system/`。
 2. **写设置**：复制 `backup.env.example` 为 `/opt/infra/backup/backup.env`，`chmod 600`，只有 root 可读。
