@@ -99,4 +99,38 @@ out=$(redo A=b) || fail "redo: $out"
 [[ $(value QB_OIDC_REDIRECT_SPONSOR) == https://quizbuks.com/sponsor/login/oidc ]] || fail "callbacks after redo"
 [[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after redo"
 grep -qx 'quizbuks.com {' "$work/infra/sites/quizbuks.caddy" || fail "the site's address"
+
+# The operator's own settings: names only on the screen, the operator's values win, the server's own lines stay.
+cat >"$work/own.env" <<'EOF'
+# mine
+export ANTHROPIC_API_KEY = 'sk-ant-own' # the real one
+JABIZ_MAIL_FROM=hello@own.test
+QB_PASSKEY_RP_NAME="Quiz Bucks"
+SPRING_R2DBC_PASSWORD=not-this-server
+JABIZ_MAIL_BASE_URL=http://localhost:8080
+SPRING_MAIL_USERNAME=
+STRIPE_API_KEY=sk_live_0123456789
+SHOPIFY_API_KEY=<your key>
+EOF
+own() { run "$1" FAKE_USERS=7 REDO_PAUSE=0 "${@:2}" <"$work/own.env" 2>&1; }
+before=$("${as_root[@]}" cat "$env")
+out=$(own compare A=b) || fail "compare: $out"
+for hidden in sk-ant-own hello@own not-this-server 0123456789 "Quiz Bucks"; do [[ "$out" != *"$hidden"* ]] || fail "a value on the screen"; done
+[[ "$out" == *正式密钥* && "$("${as_root[@]}" cat "$env")" == "$before" ]] || fail "compare changed the settings"
+db=$(value SPRING_R2DBC_PASSWORD)
+out=$(own import A=b) || fail "import: $out"
+[[ $(value ANTHROPIC_API_KEY) == "'sk-ant-own'" && $(value QB_PASSKEY_RP_NAME) == '"Quiz Bucks"' ]] || fail "imported values"
+[[ $(value SPRING_R2DBC_PASSWORD) == "$db" && $(value JABIZ_MAIL_BASE_URL) == https://quizbuks.com ]] || fail "the server's own lines"
+[[ $(value SPRING_MAIL_USERNAME) == api_token && $(value STRIPE_API_KEY) == sk_test_* && -z $(value SHOPIFY_API_KEY) ]] || fail "empty, payments, placeholder"
+if redo A=b >/dev/null; then fail "the test server's values over the operator's"; fi
+# Another platform key: only with a new first launch.
+echo "JABIZ_MFA_KEY=$(openssl rand -base64 48 | tr -d '\n')" >>"$work/own.env"
+rm "$work/dropped"
+if own import A=b >/dev/null; then fail "changed a platform key under existing data"; fi
+[[ $(value JABIZ_MFA_KEY) == "$mfa" && ! -e $work/dropped ]] || fail "changed before relaunch"
+relaunch() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" FAKE_USERS=7 REDO_PAUSE=0 \
+  bash "$script" import relaunch <"$work/own.env" 2>&1; }
+out=$(relaunch) || fail "import relaunch: $out"
+[[ -e $work/dropped && $(value JABIZ_MFA_KEY) != "$mfa" ]] || fail "not relaunched"
+[[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after import"
 echo "setup-app: OK"
