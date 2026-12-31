@@ -35,6 +35,8 @@ class QbFirstLaunchChecksTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Instant LAUNCH = Instant.parse("2026-11-18T00:00:00Z");
+    // The example ends on a fixed day, so the handler too reads the time of this launch, not today's.
+    private static final java.time.Clock CLOCK = java.time.Clock.fixed(LAUNCH, java.time.ZoneOffset.UTC);
     private static final com.jabiz.runtime.web.JabizWebProperties WEB =
         new com.jabiz.runtime.web.JabizWebProperties(List.of(), "staging");
 
@@ -339,7 +341,7 @@ class QbFirstLaunchChecksTest {
 
     @Test
     void theRunPublishesNoAmountOfItsOwnAndHoldsOffTheSwitchesThatWait() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, CLOCK, WEB);
         var keys = handler.publishableControlKeys();
         QbApprovalRules.ALL.forEach(rule -> assertThat(keys).contains(rule.code()));
         assertThat(keys).contains(QbParams.KUDOS_BUY_ENABLED, QbParams.REVIEW_SPONSOR_AUTO,
@@ -373,7 +375,7 @@ class QbFirstLaunchChecksTest {
      */
     @Test
     void aMembersStepKeyHoldsNoAccountsKeyWhateverItIs() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, CLOCK, WEB);
         for (String key : List.of("member", "qb", "m", "e", "r", "b", "0", "1", "-", "_", "M-0_x")) {
             Map<String, Object> document = valid();
             document.put("operators", List.of(
@@ -535,7 +537,7 @@ class QbFirstLaunchChecksTest {
 
     @Test
     void anotherAccountsSponsorIsMadeAndActsUnderItsOwnKeys() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, CLOCK, WEB);
         Map<String, Object> document = withSponsors(sponsor("tokyo", null, List.of("OFFLINE_REDEEM"), offline()),
             sponsor("tokyo", "D", List.of("OFFLINE_REDEEM", "DIGITAL_PRIZE"), digital(Map.of("digitalDelivery",
                 "POOL", "digitalDescription", "A code.", "sampleDigital", true))));
@@ -569,7 +571,7 @@ class QbFirstLaunchChecksTest {
     /** The member's step is described in the configuration's language, as the report and the log show it. */
     @Test
     void aMembersStepIsDescribedInTheConfigurationsLanguage() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, CLOCK, WEB);
         FirstLaunchAccount member = new FirstLaunchAccount("A", "a@example.co.jp", "A", "ja",
             List.of("QB_ADMIN_SUPER"), true);
         Map<String, String> expected = Map.of("zh", "加入运营商 Tokyo", "ja", "運営パートナー Tokyo のメンバーになる",
@@ -623,7 +625,7 @@ class QbFirstLaunchChecksTest {
         assertThat(problems).filteredOn(problem -> problem.code().equals("operatorRole")).first()
             .satisfies(problem -> assertThat(problem.params()).containsEntry("role", "QB_OPERATOR"));
         // Its words, in every language.
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, CLOCK, WEB);
         for (String language : List.of("zh", "ja", "en")) {
             FirstLaunchConfig said = config(document, config.accounts(), language);
             assertThat(handler.validate(said)).as(language).filteredOn(problem -> problem.location()
@@ -660,7 +662,7 @@ class QbFirstLaunchChecksTest {
         assertThat(QbFirstLaunchChecks.check(config, QbFirstLaunchConfig.of(config), path ->
             config.files().exists(path) ? QbPackages.read(config.files().read(path), JSON) : null, LAUNCH, false))
             .isEmpty();
-        assertThat(new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB).validate(config)).isEmpty();
+        assertThat(new QbFirstLaunch(JSON, CATALOG, CLOCK, WEB).validate(config)).isEmpty();
     }
 
     @Test
@@ -744,7 +746,7 @@ class QbFirstLaunchChecksTest {
      */
     @Test
     void theRunPublishesTheSeparationOfDutiesOnlyWhenNoAccountConflicts() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, CATALOG, CLOCK, WEB);
         QbSodRules.ALL.forEach(rule -> assertThat(handler.publishableControlKeys()).contains(rule.code()));
         List<String> sodSteps = QbSodRules.ALL.stream().map(rule -> QbFirstLaunch.sodStep(rule.code())).toList();
         String remaining = said("remaining.sod", java.util.Locale.ENGLISH, Map.of());
@@ -1062,7 +1064,7 @@ class QbFirstLaunchChecksTest {
      */
     @Test
     void aSwitchTheLaunchTurnsOnHasItsParametersPublished() {
-        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, java.time.Clock.systemUTC(), WEB);
+        QbFirstLaunch handler = new QbFirstLaunch(JSON, null, CLOCK, WEB);
         var keys = handler.publishableControlKeys();
         Map<String, List<String>> needed = Map.of(
             QbParams.FEE_CREDIT_GRANT_ENABLED, List.of(QbParams.FEE_CREDIT_GRANT_BASIC,
