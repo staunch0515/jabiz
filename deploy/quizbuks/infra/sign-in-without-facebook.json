@@ -1,0 +1,103 @@
+{
+  "social": [
+    {
+      "id": "google",
+      "kind": "google",
+      "client-id": "${JABIZ_OIDC_GOOGLE_CLIENT_ID}",
+      "client-secret": "${JABIZ_OIDC_GOOGLE_CLIENT_SECRET}",
+      "redirect-uris": {
+        "app": "${QB_OIDC_REDIRECT_APP}",
+        "sponsor": "${QB_OIDC_REDIRECT_SPONSOR}"
+      },
+      "labels": {
+        "en": "Continue with Google",
+        "zh": "用 Google 继续",
+        "ja": "Googleで続ける"
+      },
+      "auto-provision": true
+    },
+    {
+      "id": "line",
+      "kind": "line",
+      "client-id": "${JABIZ_OIDC_LINE_CLIENT_ID}",
+      "client-secret": "${JABIZ_OIDC_LINE_CLIENT_SECRET}",
+      "scopes": [
+        "openid",
+        "profile",
+        "email"
+      ],
+      "redirect-uris": {
+        "app": "${QB_OIDC_REDIRECT_APP}",
+        "sponsor": "${QB_OIDC_REDIRECT_SPONSOR}"
+      },
+      "labels": {
+        "en": "Continue with LINE",
+        "zh": "用 LINE 继续",
+        "ja": "LINEで続ける"
+      },
+      "auto-provision": true,
+      "sign-up-unverified-email": true
+    }
+  ],
+  "apple": [
+    {
+      "id": "google",
+      "kind": "google",
+      "client-id": "${JABIZ_OIDC_GOOGLE_CLIENT_ID}",
+      "client-secret": "${JABIZ_OIDC_GOOGLE_CLIENT_SECRET}",
+      "redirect-uris": {
+        "app": "${QB_OIDC_REDIRECT_APP}",
+        "sponsor": "${QB_OIDC_REDIRECT_SPONSOR}"
+      },
+      "labels": {
+        "en": "Continue with Google",
+        "zh": "用 Google 继续",
+        "ja": "Googleで続ける"
+      },
+      "auto-provision": true
+    },
+    {
+      "id": "apple",
+      "kind": "apple",
+      "client-id": "${JABIZ_OIDC_APPLE_CLIENT_ID}",
+      "apple": {
+        "team-id": "${JABIZ_OIDC_APPLE_TEAM_ID}",
+        "key-id": "${JABIZ_OIDC_APPLE_KEY_ID}",
+        "private-key": "${JABIZ_OIDC_APPLE_PRIVATE_KEY}",
+        "form-post-uri": "${QB_OIDC_APPLE_FORM_POST}"
+      },
+      "redirect-uris": {
+        "app": "${QB_OIDC_REDIRECT_APP}",
+        "sponsor": "${QB_OIDC_REDIRECT_SPONSOR}"
+      },
+      "labels": {
+        "en": "Continue with Apple",
+        "zh": "用 Apple 继续",
+        "ja": "Appleで続ける"
+      },
+      "auto-provision": true
+    },
+    {
+      "id": "line",
+      "kind": "line",
+      "client-id": "${JABIZ_OIDC_LINE_CLIENT_ID}",
+      "client-secret": "${JABIZ_OIDC_LINE_CLIENT_SECRET}",
+      "scopes": [
+        "openid",
+        "profile",
+        "email"
+      ],
+      "redirect-uris": {
+        "app": "${QB_OIDC_REDIRECT_APP}",
+        "sponsor": "${QB_OIDC_REDIRECT_SPONSOR}"
+      },
+      "labels": {
+        "en": "Continue with LINE",
+        "zh": "用 LINE 继续",
+        "ja": "LINEで続ける"
+      },
+      "auto-provision": true,
+      "sign-up-unverified-email": true
+    }
+  ]
+}

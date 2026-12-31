@@ -17,6 +17,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from owner_facebook import own_list, show  # noqa: E402
 from owner_look import ask  # noqa: E402
 from owner_settings import bare, read  # noqa: E402
 
@@ -73,6 +74,8 @@ def main():
         "SPRING_PROFILES_ACTIVE": ",".join(dict.fromkeys("apple" if p == "social" else p for p in profiles)),
         "JABIZ_OIDC_APPLE_CLIENT_ID": services, "JABIZ_OIDC_APPLE_TEAM_ID": team, "JABIZ_OIDC_APPLE_KEY_ID": key,
         "JABIZ_OIDC_APPLE_PRIVATE_KEY": "".join(pem.split("\n")[1:-2]), "QB_OIDC_APPLE_FORM_POST": form_post})
+    if own_list(ours)[1]:  # Facebook stays hidden, now in the list with Apple
+        show(ours, True)
     with open(new, "w", encoding="utf-8") as out:
         out.write("# The server's settings with Sign in with Apple (setup-app.sh apple).\n")
         for name, value in ours.items():

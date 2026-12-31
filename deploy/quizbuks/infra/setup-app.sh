@@ -17,6 +17,7 @@
 #                                                           then on nothing comes from the test server any more
 #   ssh <production> bash …/setup-app.sh apple <key ID> [<Services ID>] < AuthKey_<key ID>.p8
 #                                                           Sign in with Apple, asked of Apple first, beside the others
+#   ssh <production> bash …/setup-app.sh facebook off|on    Facebook's button hidden (until Meta publishes the app), shown
 #
 # "export" runs on the test server, changes nothing there, and hands on what production uses as well: the Anthropic
 # key, the sign-in providers' clients and the administrators' addresses. Secrets go from one server to the other,
@@ -433,6 +434,24 @@ apple() {
   echo "OK：Apple 登录已打开，请到 https://$domain/taker/ 试一次"
 }
 
+# facebook off|on: hides Facebook's button on both sign-in pages, or shows it again.
+facebook() {
+  local env=$dir/.env tag new
+  [[ $EUID -eq 0 ]] || die "要用 root 运行"
+  [[ ! -e /opt/apps/quizbuks-staging ]] || die "这是测试服务器，什么都没有改"
+  [[ -s "$env" ]] || die "服务器上还没有设置"
+  [[ ${1:-} == off || ${1:-} == on ]] || die "写 facebook off（藏起）或 facebook on（显示），什么都没有改"
+  tag=$(deployed_tag)
+  umask 077
+  new=$(mktemp "$dir/.env.XXXXXX")
+  python3 "$checkout/deploy/quizbuks/infra/owner_facebook.py" "$1" "$env" "$new" || { rm -f "$new"; exit 1; }
+  check_new "$new"
+  chown deploy:deploy "$new"
+  switch_to "$new" "$tag"
+  until_answers 200 60 || die "https://$domain/admin/ 答复 $(answers)"
+  if [[ $1 == off ]]; then echo "OK：Facebook 按钮已藏起"; else echo "OK：Facebook 按钮已显示"; fi
+}
+
 # The operator's own settings file on standard input. compare changes nothing. import takes its values (names only are
 # shown), all but payments; "payments" takes those too, "only:" nothing but the groups named; "relaunch" is needed when the platform's keys change, since
 # what is sealed and encrypted with the old ones must be made again: the first launch once more, from an empty database.
@@ -503,7 +522,8 @@ case "${1:-setup}" in
       "$infra/backup/backup.env" ;;
   compare | import) owner "$@" ;;
   apple) apple "${@:2}" ;;
+  facebook) facebook "${@:2}" ;;
   redo) redo ;;
   keys) show_keys ;;
-  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|apple <key ID> [<Services ID>]|compare|import [payments] [only:google,line,…] [relaunch]]" >&2; exit 2 ;;
+  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|apple <key ID> [<Services ID>]|facebook off|on|compare|import [payments] [only:google,line,…] [relaunch]]" >&2; exit 2 ;;
 esac
