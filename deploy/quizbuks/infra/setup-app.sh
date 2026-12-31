@@ -9,6 +9,8 @@
 #   ssh <test server> bash -s export < setup-app.sh | ssh <production> bash …/setup-app.sh redo
 #                                                           the first launch once more, from an empty database
 #   ssh <production> bash …/setup-app.sh compare < <the operator's own settings>    names only, nothing changed
+#   tar -cf - <the operator's prepared files> | ssh <production> bash …/setup-app.sh look
+#                                                           what is no secret, whether the keys work, what differs
 #   ssh <production> bash …/setup-app.sh import [payments] [relaunch] < <the same>  the operator's values are taken; from
 #                                                           then on nothing comes from the test server any more
 #
@@ -456,8 +458,12 @@ case "${1:-setup}" in
   setup)
     [[ ! -e $dir/.owner-settings ]] || die "正式站用的是您自己的设置，不再从测试站取，什么都没有改"
     setup ;;
+  look)
+    [[ $EUID -eq 0 && -s $dir/.env ]] || die "要用 root 运行，并且服务器上已有设置"
+    python3 "$checkout/deploy/quizbuks/infra/owner_look.py" "$dir/.env" "$checkout/docs/quizbuks/first-launch-sample" \
+      "$infra/backup/backup.env" ;;
   compare | import) owner "$@" ;;
   redo) redo ;;
   keys) show_keys ;;
-  *) echo "usage: setup-app.sh [export|setup|redo|keys|compare|import [payments] [relaunch]]" >&2; exit 2 ;;
+  *) echo "usage: setup-app.sh [export|setup|redo|keys|look|compare|import [payments] [relaunch]]" >&2; exit 2 ;;
 esac

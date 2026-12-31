@@ -86,6 +86,10 @@ def sort_out(ours, theirs, payments):
     return groups
 
 
+def taken_names(groups):
+    return {n for k in ("replace", "add", "keys") for n in groups[k]}
+
+
 def main():
     action, env = sys.argv[1], sys.argv[2]
     ours = read(open(env, encoding="utf-8").read())
@@ -109,6 +113,9 @@ def main():
     print(f"\n您文件里的 Stripe：{kind}")
     if action != "merge":
         return
+    if "SPRING_MAIL_HOST" in taken_names(groups):
+        # The mail server's settings go together: ours for another server or another port would break the operator's.
+        ours = {n: v for n, v in ours.items() if not n.startswith("SPRING_MAIL_")}
     taken = {n: theirs[n] for k in ("replace", "add", "keys") for n in groups[k]}
     with open(sys.argv[3], "w", encoding="utf-8") as out:
         out.write("# The operator's own settings (setup-app.sh import); the server's own lines are kept.\n")
@@ -118,4 +125,5 @@ def main():
         sys.exit(3)
 
 
-main()
+if __name__ == "__main__":
+    main()
