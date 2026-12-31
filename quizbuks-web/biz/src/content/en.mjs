@@ -132,7 +132,7 @@ export default {
     practices: 'Best practices',
     title: ['Ads are ', 'knowledge too'],
     points: [['Rewards go only to people who understand you', ': they watch the video and answer correctly to earn it. You never pay for scrolled-past impressions.'], ['Every reward lands with someone who understood', ': everyone who receives one has answered correctly and understood what you wanted them to know.']],
-    become: 'Become a Sponsor', cases: 'See cases',
+    become: 'Become a Sponsor', learn: 'Start', cases: 'See cases',
     intro: {
       title: '{brand} in 1 minute', coverTitle: '{brand}\nin 1 minute', captions: 'English subtitles', play: 'Play "{brand} in 1 minute"',
       cards: [

@@ -48,7 +48,10 @@ function home(ctx) {
   ], { label: m.labels.hero })
   const leadHtml = `<p class="lead">${h.points.map(([a, b]) => `<b>${phr(a)}</b>${esc(b)}`).join('<br>')}</p>`
   const s1 = hero({ title: h.title, titleCls: 'one', leadHtml,
-    btns: buttons(button(h.become, path(ctx, 'sponsors', '#become')), button(h.cases, path(ctx, 'cases'), { kind: 's' })),
+    // Both ways in, then the cases (需求方 2027-01-01: the first screen had no way for a Learner to sign up).
+    btns: buttons(button(h.become, path(ctx, 'sponsors', '#become')),
+      button(h.learn, '/taker/signup', { attrs: 'data-signup="taker" data-testid="home-learn"' }),
+      button(h.cases, path(ctx, 'cases'), { kind: 's' })),
     visual })
   // B11 (board Ai): the consultation's own section; site.js fills its card and shows it when the platform has it open.
   const a = c.ai.home

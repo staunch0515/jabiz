@@ -155,7 +155,7 @@ describe('the boards', () => {
     const page = text(render('zh', 'home'))
     // B1 as reviewed on 12-19 (canvas 1797658911-d639): no hero note, the takers' strip merged into the introduction,
     // step 1 is the AI card, the use cards end with "查看全部", the gift has its total.
-    const order = ['广告 也是知识', '奖励只给了解你的人', '每一份奖励都有着落', '成为发起方', '查看案例',
+    const order = ['广告 也是知识', '奖励只给了解你的人', '每一份奖励都有着落', '成为发起方', '开始', '查看案例',
       `1 分钟看懂${BRAND.names.zh}`, '有中文、日语、英语三个版本，都带字幕', '学者能做什么', '学者介绍', '发起方能做什么', '发起方介绍',
       '同样的广告费，花在看懂的人身上', '你买到什么', '看的人得到', '买过之后', '你看到的数据', '广告形式对比', '怎么做',
       'AI 出题 · 从视频与资料', '古树茶通常长在哪里？', '采用', '换一题', '做一份知识问答', '学者学懂、答对', '到店或电子领奖', '用在哪里',
@@ -190,6 +190,17 @@ describe('the boards', () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/assets/site.css'), 'utf8')
     expect(css).toMatch(/\.ask \{ display: flex; flex-wrap: wrap;/)
     expect(css).toContain('.ask > span:nth-child(2) { flex: 1 1 200px; }')
+  })
+
+  it('B1 (2027-01-01): a Learner signs up from the first screen, in every language', () => {
+    const label = { en: 'Start', zh: '开始', ja: 'はじめる' }
+    for (const language of LANGUAGES) {
+      const html = render(language, 'home')
+      const hero = html.slice(html.indexOf('class="hero"'), html.indexOf('</section>', html.indexOf('class="hero"')))
+      const button = hero.match(/<a class="btn btn-p[^"]*" href="\/taker\/signup" data-signup="taker" data-testid="home-learn">([\s\S]*?)<\/a>/)
+      expect(button, language).not.toBeNull()
+      expect(text(button![1]).trim()).toBe(label[language as keyof typeof label])
+    }
   })
 
   it('B1 (12-19): what the review took out of the home page stays out', () => {

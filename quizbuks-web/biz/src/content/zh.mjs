@@ -131,7 +131,7 @@ export default {
     practices: '最佳实践',
     title: ['广告', '也是知识'],
     points: [['奖励只给了解你的人', '：看完视频、答对题目才拿得到，不为划过的曝光付钱。'], ['每一份奖励都有着落', '：拿到奖励的人，都已经答对题目、了解了你想让人了解的内容。']],
-    become: '成为发起方', cases: '查看案例',
+    become: '成为发起方', learn: '开始', cases: '查看案例',
     intro: {
       title: '1 分钟看懂{brand}', coverTitle: '1 分钟看懂\n{brand}', captions: '中文字幕', play: '播放「1 分钟看懂{brand}」',
       cards: [
