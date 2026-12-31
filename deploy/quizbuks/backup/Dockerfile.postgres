@@ -1,9 +1,10 @@
 # The server's shared PostgreSQL with pgBackRest (deploy/quizbuks/DEPLOY.md, "备份"): WAL archiving runs
 # archive_command inside the database container, so the backup tool lives in its image. Build on the server:
-#   docker build -t postgres-pgbackrest:16 -f Dockerfile.postgres .
-# and point the shared postgres service at it (compose.postgres.example.yaml). Same major version as before: the data
-# directory is used as it is.
-FROM postgres:16
+#   docker build -t postgres-pgbackrest:17 -f Dockerfile.postgres .
+# and point the shared postgres service at it (compose.postgres.example.yaml). The major version is the data
+# directory's: 17 on both servers. pgBackRest before 2.60.2 can now and then report a false
+# archive timeout in `check` on PostgreSQL 17 (its release notes): rebuild the image when a newer one is out.
+FROM postgres:17
 
 # The base image's packages are brought up to date first: security fixes published after it was built
 # (docs/quizbuks/security/dependency-review.md).

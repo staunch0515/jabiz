@@ -1,0 +1,4 @@
+# www goes to the bare domain, whose own site (quizbuks.caddy) the deployment writes.
+www.quizbuks.com {
+	redir https://quizbuks.com{uri} permanent
+}

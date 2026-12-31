@@ -1,0 +1,20 @@
+# The production server's Caddy (deploy/quizbuks/DEPLOY.md, "正式服务器"). One file per site in sites/; an application's
+# own site is written there by scripts/deploy-app.sh.
+{
+	# A public certificate, and until one can be had Caddy's own: the domain points at another server until the
+	# switch, and Cloudflare in front (SSL/TLS mode "Full") accepts either, so the site answers from the first request
+	# after the switch. Caddy asks for the public one again when it renews its own (within hours). Set Cloudflare to
+	# "Full (strict)" only once the public certificate is there.
+	cert_issuer acme
+	cert_issuer internal
+
+	servers {
+		# Behind Cloudflare the connection comes from Cloudflare: the visitor's address is in CF-Connecting-IP, believed
+		# only from Cloudflare's own networks (https://www.cloudflare.com/ips/, last changed 2023-09-28). The sites pass
+		# it on as X-Forwarded-For (header_up); a request that did not come through Cloudflare counts as its own sender.
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+import /etc/caddy/sites/*.caddy

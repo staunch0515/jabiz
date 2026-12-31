@@ -3,8 +3,8 @@
 # password as they are. Rollback: restore the previous image line and command (archive_mode off), restart.
 services:
   postgres:
-    # pgBackRest: the image built from deploy/quizbuks/backup/Dockerfile.postgres (was: postgres:16).
-    image: postgres-pgbackrest:16
+    # pgBackRest: the image built from deploy/quizbuks/backup/Dockerfile.postgres (was: postgres:17).
+    image: postgres-pgbackrest:17
     container_name: postgres
     restart: unless-stopped
     # pgBackRest: the bucket, keys and passphrases (backup.env, mode 600, root only).

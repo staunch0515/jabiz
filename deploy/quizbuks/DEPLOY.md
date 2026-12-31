@@ -16,7 +16,8 @@ QuizBuks 是**一个镜像、一个服务**（`<APP_NAME>-app`，容器内端口
 | 数据库（库与角色） | `quizbuks` | `quizbuks_staging` |
 | 容器 | `quizbuks-app` | `quizbuks-staging-app` |
 | 数据卷 | `quizbuks_files`、`quizbuks_secrets` | `quizbuks-staging_files`、`quizbuks-staging_secrets` |
-| GitHub Environment | `production` | `staging` |
+| GitHub Environment | `quizbuks-prod` | `staging` |
+| 服务器 | 自己的一台（`deploy/quizbuks/infra`，见"正式服务器"） | 共用的测试服务器 |
 
 - 镜像：`ghcr.io/staunch0515/jabiz-quizbuks:<提交 SHA>`（`linux/amd64`），两个环境用同一个镜像，只是部署的提交不同。
 - 仓库中的来源：`deploy/quizbuks/server/compose.yaml`（项目名与容器名取自 `.env` 的 `APP_NAME`）、`deploy/quizbuks/server/site.caddy.tpl`
@@ -34,11 +35,13 @@ QuizBuks 是**一个镜像、一个服务**（`<APP_NAME>-app`，容器内端口
 
 1. **基础域名**：缺省为 `quizbuks.com`（staging 即 `staging.quizbuks.com`）；要用其他域名时在 Settings → Secrets and variables → Actions → Variables
    新建 `QUIZBUKS_BASE_DOMAIN`（小写、不带协议）。**服务器的 secrets**：同一页的 Secrets 中设 `SERVER_HOST`、`SERVER_USER`、`SERVER_SSH_KEY`、`SERVER_KNOWN_HOSTS`
-   （仓库级，或在 Environments 的 `staging` / `production` 中各设一份），缺少任何一个时部署在第一步停止并列出缺少的名字。
+   （staging 用仓库级或 Environment `staging` 的；**production 的四项必须都设在 Environment `quizbuks-prod` 中**），缺少任何一个时部署在第一步停止并列出缺少的名字。
+   GitHub 会以仓库级的同名 secret 补上 Environment 缺少的，而仓库级的是测试服务器：所以 production 的部署另外核对——密钥与仓库级的相同、
+   `SERVER_KNOWN_HOSTS` 里没有 `SERVER_HOST`，或服务器上有 `/opt/apps/quizbuks-staging`，都直接失败，不改动任何服务器。
    **品牌**：缺省为 QuizBuks；部署另一个品牌时在同一页的 Variables 中新建仓库级的 `QUIZBUKS_BRAND`（`quizbuks-web/brands/` 下的目录名）：
    镜像（消息、前端、管理后台）与上传的维护页都按它构建（Q55b，`docs/quizbuks/plans/Q54-brand-profile.md` §7）。
-2. **Environments**：Settings → Environments 中的 `production` 与 `staging` 在第一次部署时自动建立；建议给 `production` 设 Required reviewers
-   与 Deployment branches（只允许 `1.3/quizbuks-release`）。服务器的 secrets（`SERVER_*`）可以留在仓库级，也可以按环境分别设置。
+2. **Environments**：Settings → Environments 中的 `quizbuks-prod`（本仓库是基础库，会有几个产品，所以正式环境以产品命名，2026-12-31）与 `staging`；`quizbuks-prod` 设 Required reviewers
+   与 Deployment branches（只允许 `1.3/quizbuks-release`）。`quizbuks-prod` 的 `SERVER_*` 见上一条。以前的 Environment `production` 只有备用的 1.2 线还会用到，1.3 不再使用。
 3. **production 分支**：staging 部署正常之后，从 `1.3/quizbuks` 建 `1.3/quizbuks-release` 并推送（`git push origin origin/1.3/quizbuks:refs/heads/1.3/quizbuks-release`）。
    推送即第一次部署 production，所以先完成下面 production 的服务器设置。
 
@@ -67,6 +70,25 @@ tools/check-migration-order.sh origin/1.3/quizbuks origin/<PR 的分支> 'backen
 
 PR 的号不大于它，就先让 PR 把 `1.3/quizbuks` 合进来并改号，等 CI 再绿再合。勾了 **Require branches to be up to date** 时 GitHub 会要求先更新分支，
 更新即重跑检查，也能防住这一点。平台的迁移（`db/jabiz`）是另一条序列，同一检查各自核对。
+
+## 正式服务器（2026-12-31 起，与测试服务器分开）
+
+production 在自己的一台服务器上（Ubuntu 24.04，4 核 / 8 GB），布局与测试服务器相同：`/opt/infra`（共用服务）、`/opt/apps/<APP_NAME>`、
+`/opt/infra/sites/` 每个站一个文件、网络 `proxy` 与 `db`。文件都在 `deploy/quizbuks/infra/`，装好 Docker 与账号 `deploy` 之后以 root 运行：
+
+```sh
+bash deploy/quizbuks/infra/install.sh      # 可以重复运行：只更新文件，不动密码、备份设置、数据与应用的站点
+```
+
+- **PostgreSQL 17**（与测试站相同的主版本），一开始就是带 pgBackRest 的镜像，`archive_mode=on`；`backup.env` 填好之前 WAL 归档会失败并留在本机，
+  填好后 `cd /opt/infra && docker compose up -d postgres`，再照"备份"B.6 建仓库。内存按 8 GB 的服务器分：数据库、应用、监控各 2 GB。
+- **Caddy** 在 `proxy` 网络中的地址固定为 `172.30.0.2`：`.env` 写 `JABIZ_TRUSTED_PROXIES=172.30.0.2/32`，重建容器也不变。
+- **访客的真实地址**：经 Cloudflare 时连接来自 Cloudflare，Caddy 只相信 Cloudflare 网段给出的 `CF-Connecting-IP`，再以 `X-Forwarded-For` 交给应用（站点模板的 `header_up`）。
+  没有它，登录限流与国家判断看到的都是 Cloudflare 的地址。网段写在 `infra/Caddyfile`，来自 https://www.cloudflare.com/ips/ 。
+- **证书**：先申请公开的证书；域名还指向别的服务器、申请不到时暂用 Caddy 自己签的，切换 DNS 后续期时自动换成公开的。
+  所以切换时 Cloudflare 的 SSL/TLS 模式须为 **Full**；确认已是公开的证书之后才改 Full (strict)。
+- `www.quizbuks.com` 转向到 `quizbuks.com`（`infra/sites/quizbuks-www.caddy`）。没有 `/ads.txt`：广告已于 2026-12-19 撤下。
+- 测试服务器上的 `quizbuks-com-temp.caddy` 与正式服务器无关，不妨碍部署；切换 DNS 之后再撤（见"上线前 quizbuks.com 与 staging 共用"）。
 
 ## 首次部署前（在服务器上，每个环境各做一次）
 
@@ -145,6 +167,7 @@ JABIZ_FIRST_LAUNCH_CONFIG=/var/lib/jabiz/first-launch/first-launch.yml
 # JABIZ_BOOTSTRAP_ADMIN_PASSWORD=<强密码>
 
 # 反向代理：只信任 Caddy 在 proxy 网络中的地址，使登录限流与登录记录看到真实的客户端地址
+#   正式服务器固定为 172.30.0.2/32；测试服务器用下面的命令查
 #   docker inspect <Caddy 容器名> -f '{{(index .NetworkSettings.Networks "proxy").IPAddress}}'
 JABIZ_TRUSTED_PROXIES=<如 172.18.0.2/32>
 
@@ -223,7 +246,7 @@ JABIZ_GEOIP_DATABASE=/var/lib/jabiz/geoip/dbip-country-lite.csv.gz
 
 QuizBuks for Shopify 不在首次上线中（需求方 2026-12-13），**缺省关闭**：镜像里没有 `/shopify/` 与 `/shopify-app/` 两个前端（404），
 不读 `application-shopify.yml`（入口 `shopify`、会话令牌登录与开户、`/api/inbound/shopify`、`/api/proxy/shopify` 都不存在），服务器不需要 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`。
-开关只有一个：GitHub 的变量 `QUIZBUKS_SHOPIFY`（Settings → Secrets and variables → Actions → Variables；Environment `staging` / `production` 上的同名变量优先，两个环境可以各开各的），
+开关只有一个：GitHub 的变量 `QUIZBUKS_SHOPIFY`（Settings → Secrets and variables → Actions → Variables；Environment `staging` / `quizbuks-prod` 上的同名变量优先，两个环境可以各开各的），
 值为 `on` 时 workflow 以构建参数 `QB_SHOPIFY=on` 构建镜像，并让部署前的检查要求 Shopify 的两个变量。打开：先在该环境的 `.env` 写好真实的 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`，
 再设变量、重新运行部署（推送或手动运行 workflow）；关上：删掉变量（或设为 `off`）再部署，`.env` 里的值可以留着。已有的店铺数据都在库里，开关不动数据。
 本机：`QB_SHOPIFY=on ./gradlew :quizbuks:bootJar`，或 `QB_SHOPIFY=on docker compose -f deploy/quizbuks/compose.dev.yaml up -d --build`。详见 `docs/quizbuks/shopify/00-overview.md`"开关"。
@@ -392,7 +415,7 @@ Cloudflare 的浏览器检查（Browser Integrity Check）与 Bot Fight Mode 把
 
 ### 4. 第一次部署
 
-**production 的第一次部署之前，先把 quizbuks.com 从 staging 移交出来**：上线前 quizbuks.com 暂时与 staging 共用（见"Google AdSense（已撤下）"中的"上线前 quizbuks.com 与 staging 共用"；原因已不存在，已撤销的就不必再移交），
+**production 与 staging 在同一台服务器上时**（2026-12-31 起不是：见"正式服务器"，那时切换的是 DNS），**production 的第一次部署之前，先把 quizbuks.com 从 staging 移交出来**：上线前 quizbuks.com 暂时与 staging 共用（见"Google AdSense（已撤下）"中的"上线前 quizbuks.com 与 staging 共用"；原因已不存在，已撤销的就不必再移交），
 不先移交，部署写入的 production 站点与临时站点都定义 quizbuks.com，Caddy 拒绝整个配置，服务器上所有网站都无法重新加载。
 
 production：推送 `1.3/quizbuks-release`（见上文"一次性设置"第 3 步）；staging：推送 `1.3/quizbuks`。或 GitHub → Actions → **QuizBuks deploy** →
@@ -536,7 +559,7 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
    （2026-12-13 起 Shopify 缺省关闭，这两个变量只在"Shopify 的开关"打开时才需要。）
    部署前的检查会拦下缺少它们的部署；在这个检查之前（2026-10-28 staging 的第一次 1.3 部署），缺少它们时新镜像已迁移了库才启动失败，回滚到 1.2 也起不来：补上变量后重新运行部署即可。
    其余 Shopify 变量（`QB_SHOPIFY_*`）都有缺省值，见 `README.md` 的环境变量表与 `operations.md` §1。
-3. **GitHub 的 Environments**：`staging`、`production` 若设了 Deployment branches，改为允许 `1.3/quizbuks`、`1.3/quizbuks-release`（原来的 1.2 分支可以删掉）。
+3. **GitHub 的 Environments**：`staging`、`quizbuks-prod` 若设了 Deployment branches，改为允许 `1.3/quizbuks`、`1.3/quizbuks-release`（原来的 1.2 分支可以删掉）。
 4. **重置 staging**：照上一节第 0–5 步（确认对象、可选备份、停应用、删库重建、清文件、首个管理员）。不做第 6 步：下一步的部署就是第一次部署 1.3。
 5. **部署 1.3 到 staging**：合并把部署改为 1.3 的 PR（推送 `1.3/quizbuks` 即部署）。`docker logs -f quizbuks-staging-app` 直到健康、没有 `Platform check failed`，
    再照"首次启动之后"（`operations.md` §3）走一遍。
@@ -643,7 +666,7 @@ rm /opt/apps/$APP/maintenance/maintenance.lock
 Android App（`quizbuks-mobile/android`，`docs/quizbuks/plans/Q49b-android.md`）以 `https://<域名>/.well-known/assetlinks.json` 证明它属于这个域名：
 没有它（或指纹不对）时 App 照常可用，只是顶部显示浏览器的地址栏，邮件链接不直接打开 App。由 Caddy 站点提供（维护模式中也能取到，所以不改用平台 17l 的 `jabiz.web.native-apps`）：
 
-1. Settings → Environments → `production` → Variables 中设两个变量（是公开的值，不是 secret）：
+1. Settings → Environments → `quizbuks-prod` → Variables 中设两个变量（是公开的值，不是 secret）：
    - `QUIZBUKS_ANDROID_PACKAGE`：`com.quizbuks.app`（`twa-manifest.json` 的 `packageId`）；
    - `QUIZBUKS_ANDROID_CERT_SHA256`：Play Console →（本 App）→ 测试和发布 → 应用完整性 → 应用签名 中**应用签名密钥证书**与**上传密钥证书**的 SHA-256 指纹，以逗号分隔。
 2. 部署一次（推送或手动运行部署 workflow）：workflow 以 `deploy/quizbuks/assetlinks.sh` 生成并检查 JSON，上传到服务器的 `/opt/apps/<APP_NAME>/well-known/assetlinks.json`；
@@ -674,7 +697,7 @@ Settings → Environments → 新建 `play`（建议设 Required reviewers 与 D
 iOS App（`quizbuks-mobile/ios`，`docs/quizbuks/plans/Q49c-ios.md`）的 Universal Links 要域名上的 `https://<域名>/.well-known/apple-app-site-association`：没有它时邮件链接在 Safari 打开。
 由 Caddy 站点提供，同 `assetlinks.json`：
 
-1. Settings → Environments → `production` → Variables：`QUIZBUKS_IOS_APP_ID` = `<Team ID>.com.quizbuks.app`（Team ID 在 Apple Developer 的 Membership 页）。
+1. Settings → Environments → `quizbuks-prod` → Variables：`QUIZBUKS_IOS_APP_ID` = `<Team ID>.com.quizbuks.app`（Team ID 在 Apple Developer 的 Membership 页）。
 2. 部署一次：workflow 以 `deploy/quizbuks/apple-app-site-association.sh` 生成（`applinks` 只认 `/taker/*`；`webcredentials` 列出同一个 App，Q49c-2：没有它 iOS 不把系统浏览器登录的回调交回 App，App 中的第三方登录失败）并上传到 `/opt/apps/<APP_NAME>/well-known/apple-app-site-association`；变量没有时删除这个文件。
 3. 确认：`curl -sI https://<域名>/.well-known/apple-app-site-association` 为 200、`Content-Type: application/json`、没有转向；Apple 的 CDN 缓存它，改了之后新装的 App 才看到（`https://app-site-association.cdn-apple.com/a/v1/<域名>` 可查 CDN 上的版本）。
 
@@ -807,8 +830,8 @@ staging 是否备份按需要决定（`quizbuks_staging`、`quizbuks-staging_fil
    - 死人开关：A.3 的 4 个 ping 地址填进 `BACKUP_PING_URL_PITR` / `_MONTHLY` / `_FILES` / `_CHECK`（必填）。
    - 邮件（后备）：`BACKUP_MAIL_SMTP_URL`（如 `smtps://smtp.example.com:465`）、`BACKUP_MAIL_USER` / `_PASSWORD`、`_FROM`、`_TO`（值班的邮箱）（必填）。
    - 检查：`tools/ops/env-check.sh --app-only /opt/infra/backup/backup.env deploy/quizbuks/backup/backup.env.rules`，没有 ERROR 才继续。
-3. **做镜像**：`cd /opt/infra/backup && docker build -t postgres-pgbackrest:16 -f Dockerfile.postgres .`
-4. **改共用 postgres 的 compose**（`/opt/infra` 中，先备份原文件）：照 `compose.postgres.example.yaml` 改 4 处——`image` 改为 `postgres-pgbackrest:16`；加
+3. **做镜像**：`cd /opt/infra/backup && docker build -t postgres-pgbackrest:17 -f Dockerfile.postgres .`
+4. **改共用 postgres 的 compose**（`/opt/infra` 中，先备份原文件）：照 `compose.postgres.example.yaml` 改 4 处——`image` 改为 `postgres-pgbackrest:17`；加
    `env_file: /opt/infra/backup/backup.env`；`command` 加 `wal_level=replica`、`archive_mode=on`、`archive_command=pgbackrest --stanza=main archive-push %p`、
    `archive_timeout=60`；加两个卷（`pgbackrest-spool`、`pgbackrest-log`）。服务名、数据卷、网络与密码都不动。
    确认数据目录：`docker exec postgres psql -U postgres -Atc 'show data_directory'` 应为 `/var/lib/postgresql/data`（`pgbackrest.conf` 的 `pg1-path`）；不同时两处改成一样再做镜像。
@@ -842,13 +865,13 @@ staging 是否备份按需要决定（`quizbuks_staging`、`quizbuks-staging_fil
 docker volume create drill-pgdata
 DRILL_TARGET_TIME=2026-12-01T12:00:00Z DRILL_RESTORE_ONLY=true \
 DRILL_PGBACKREST="docker run --rm -u postgres --env-file /opt/infra/backup/backup.env \
-  -v drill-pgdata:/var/lib/postgresql/data postgres-pgbackrest:16 pgbackrest" \
+  -v drill-pgdata:/var/lib/postgresql/data postgres-pgbackrest:17 pgbackrest" \
 DRILL_PGBACKREST_PG_PATH=/var/lib/postgresql/data tools/ops/restore-drill.sh
 
 # 2) 启动恢复出的库：在只通向它的内部网络上；也要有 backup.env（取回 WAL 要用加密口令）
 docker network create --internal drill-net
 docker run -d --name drill-db --network drill-net --env-file /opt/infra/backup/backup.env \
-  -v drill-pgdata:/var/lib/postgresql/data postgres-pgbackrest:16
+  -v drill-pgdata:/var/lib/postgresql/data postgres-pgbackrest:17
 docker exec drill-db psql -U postgres -Atc 'show archive_mode'   # 必须是 off
 
 # 3) 文件：恢复到 T 之前最近的快照

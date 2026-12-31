@@ -98,7 +98,7 @@ A 保留 Caddy、只加 `webcredentials`；B 最低 iOS 17.4（`Q49c-ios.md` D-Q
 1. **Identifiers → App ID** `com.quizbuks.app`：勾选 Associated Domains、Push Notifications（Sign in with Apple 不必勾：App 中的 Apple 登录走网页，用的是服务器的 Services ID）。
 2. **Apple 登录（服务器）**：照 `deploy/quizbuks/README.md` 的 Apple 一节建 Services ID、登记域名与 Return URL、建 Sign in with Apple 的密钥；production 的环境变量设好五个 Apple 变量，`SPRING_PROFILES_ACTIVE` 用 `apple` 代替 `social`；登记发信域名（隐藏邮箱的转发）。
 3. **APNs（服务器）**：Keys 中建（或在上一把密钥上加勾）APNs 密钥，设 `JABIZ_APNS_TEAM_ID`、`JABIZ_APNS_KEY_ID`、`JABIZ_APNS_PRIVATE_KEY`；`SPRING_PROFILES_ACTIVE` 加 `push,apns`（`push` 另要 VAPID 的三个变量，见 README）。
-4. **GitHub**：Environment `production` 的变量 `QUIZBUKS_IOS_APP_ID` = `<Team ID>.com.quizbuks.app`，部署一次，确认 `https://quizbuks.com/.well-known/apple-app-site-association` 含 `applinks` 与 `webcredentials`；
+4. **GitHub**：Environment `quizbuks-prod` 的变量 `QUIZBUKS_IOS_APP_ID` = `<Team ID>.com.quizbuks.app`，部署一次，确认 `https://quizbuks.com/.well-known/apple-app-site-association` 含 `applinks` 与 `webcredentials`；
    Environment `appstore` 的三个 secret 与变量 `APPLE_TEAM_ID`（`Q49c-ios.md` §4 第 4 步）。
 5. App Store Connect 建 App（英文为主要语言），Actions → QuizBuks iOS → Run workflow，TestFlight 内部测试装到 iPhone，按 §3 的真机清单核对一遍，把结果告诉开发方。
 6. 审核账号与备注照 `appstore-review.md` §3。

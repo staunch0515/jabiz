@@ -79,7 +79,12 @@ __DOMAIN__ {
 	}
 
 	handle {
-		reverse_proxy __APP_NAME__-app:8080
+		reverse_proxy __APP_NAME__-app:8080 {
+			# The visitor's address as Caddy knows it: behind Cloudflare the one Cloudflare names (the production
+			# server's Caddyfile, deploy/quizbuks/infra), otherwise the connection's. The application believes only
+			# Caddy (JABIZ_TRUSTED_PROXIES), so this one value is what sign-in limits and the country lookup use.
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# The application unreachable (stopped, restarting, not yet listening, crashed): Caddy's own 502 becomes the

@@ -595,7 +595,7 @@
   - [ ] **Android App（Q49b）**：封闭测试版装在一台 Android 手机上：打开后没有浏览器地址栏（`assetlinks.json` 验证通过）；首页、结果页、"App 设置"页都没有安装提示；验证与邮件登录的邮件链接在 App 中打开，`/sponsor/` 与 `/biz/` 的链接在浏览器打开；Google、Facebook、LINE 登录回到 App；返回键与断网时的表现可以接受（`plans/Q49b-android.md` §4）
       确认人： ／ 日期： ／ 依据：
 - **替代条件**：Shopify 不在首次上线，整块隐藏（需求方 2026-12-13；`shopify/00-overview.md`"开关"、`DEPLOY.md`"Shopify 的开关"）：production 的 GitHub 变量 `QUIZBUKS_SHOPIFY` 不设（或不是 `on`），镜像因此不带入口、内嵌页 `/shopify/`、Webhook、app proxy 与公开页 `/shopify-app/`，`.env` 不需要 `SHOPIFY_API_KEY` / `SHOPIFY_API_SECRET`：
-  - [ ] **开关是关的**：Settings → Variables 中，仓库与 Environment `production` 都没有值为 `on` 的 `QUIZBUKS_SHOPIFY`；部署后 `curl -s -o /dev/null -w '%{http_code}' https://<域名>/shopify-app/` 与 `/shopify/` 都是 404，`POST /api/inbound/shopify` 是 404
+  - [ ] **开关是关的**：Settings → Variables 中，仓库与 Environment `quizbuks-prod` 都没有值为 `on` 的 `QUIZBUKS_SHOPIFY`；部署后 `curl -s -o /dev/null -w '%{http_code}' https://<域名>/shopify-app/` 与 `/shopify/` 都是 404，`POST /api/inbound/shopify` 是 404
       确认人： ／ 日期： ／ 依据：
   - [ ] **没有指向 Shopify 的链接**：招商网站、帮助（FAQ）、页脚与招商网站的 `sitemap.xml` 中没有 `/shopify-app/` 或 Shopify 应用的链接（2026-12-13 检查时代码中没有；FAQ 是数据，由内容管理员确认已发布的条目）
       确认人： ／ 日期： ／ 依据：

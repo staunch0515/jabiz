@@ -1,0 +1,92 @@
+# The production server's shared services (deploy/quizbuks/DEPLOY.md, "正式服务器"), installed as /opt/infra/compose.yaml by
+# install.sh: PostgreSQL with pgBackRest and Caddy, laid out as on the test server (/opt/infra, /opt/apps, one file per
+# site in sites/, the networks proxy and db). No secret here: /opt/infra/.env holds the superuser's password,
+# /opt/infra/backup/backup.env the backups' keys (both mode 600, made on the server).
+name: infra
+
+services:
+  postgres:
+    image: postgres-pgbackrest:17   # built on the server from backup/Dockerfile.postgres (install.sh)
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in /opt/infra/.env}
+    env_file:
+      - ./backup/backup.env
+    # Sized for the 8 GB server: the application and its monitoring have 2 GB each. On a bigger server raise
+    # mem_limit, shared_buffers (about a quarter of the memory given) and effective_cache_size together.
+    mem_limit: 2g
+    shm_size: 256mb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - track_io_timing=on
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=main archive-push %p
+      # A finished WAL file at least every minute while anything is written: at most about a minute lost (RPO).
+      - -c
+      - archive_timeout=60
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgbackrest-spool:/var/spool/pgbackrest
+      - pgbackrest-log:/var/log/pgbackrest
+    networks: [db]
+    # A clean shutdown may wait for the last WAL files to be archived.
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      - caddy_data:/data   # the certificates: keep it
+      - caddy_config:/config
+      # Only these two directories of an application, never all of /opt/apps: the .env files are there.
+      - /opt/apps/quizbuks/maintenance:/opt/apps/quizbuks/maintenance:ro
+      - /opt/apps/quizbuks/well-known:/opt/apps/quizbuks/well-known:ro
+    networks:
+      # Fixed, so that JABIZ_TRUSTED_PROXIES=172.30.0.2/32 stays true when the container is made again.
+      proxy:
+        ipv4_address: 172.30.0.2
+    logging: *logging
+
+volumes:
+  pgdata:
+  pgbackrest-spool:
+  pgbackrest-log:
+  caddy_data:
+  caddy_config:
+
+networks:
+  proxy:
+    external: true
+  db:
+    external: true
