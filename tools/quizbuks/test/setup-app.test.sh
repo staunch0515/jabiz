@@ -215,6 +215,7 @@ out=$(run facebook A=b 2>&1) && fail "neither off nor on"
 hide() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" REDO_PAUSE=0 bash "$script" facebook "$1" 2>&1; }
 out=$(hide off) || fail "facebook off: $out"
 [[ $(offered) == "google line" && $(value SPRING_PROFILES_ACTIVE) == social ]] || fail "facebook off"
+value SPRING_APPLICATION_JSON | LC_ALL=C grep -q '[^ -~]' && fail "characters that depend on the container's locale"
 [[ $("${as_root[@]}" stat -c '%a %U' "$env") == "600 deploy" ]] || fail "facebook off: mode"
 out=$(hide on) || fail "facebook on: $out"
 [[ "$("${as_root[@]}" sed 1d "$env")" == "$before" ]] || fail "facebook on: not as before"

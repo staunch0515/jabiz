@@ -45,8 +45,9 @@ def show(settings, hidden):
             del parent[part]
     settings.pop(NAME, None)
     if tree:
-        # Single quotes: compose leaves the ${…} to the application.
-        settings[NAME] = "'" + json.dumps(tree, ensure_ascii=False, separators=(",", ":")) + "'"
+        # Single quotes: compose leaves the ${…} and the \\u escapes to the application. Escapes, since Java reads a
+        # variable's other characters by the container's locale.
+        settings[NAME] = "'" + json.dumps(tree, separators=(",", ":")) + "'"
 
 
 def main():
