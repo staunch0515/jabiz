@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -52,9 +53,11 @@ def main():
     if not pem.startswith("-----BEGIN PRIVATE KEY-----"):
         sys.exit("错误：没有读到 .p8 文件（文件的位置写错了？），什么都没有改")
     form_post = f"https://{domain}/api/auth/oidc/apple/form-post"
-    # A made-up code: Apple complains about the code when it knows the client, else about the client.
+    # A made-up code: Apple complains about the code when it knows the client, else about the client. The code must look
+    # like one of Apple's: one that does not ("0") is refused as invalid_grant before the client is looked at.
     status, text = ask(API + "/auth/token", {
-        "grant_type": "authorization_code", "code": "0", "redirect_uri": form_post, "client_id": services,
+        "grant_type": "authorization_code", "code": f"c{secrets.token_hex(16)}.0.mrtz.{secrets.token_urlsafe(16)}",
+        "redirect_uri": form_post, "client_id": services,
         "client_secret": client_secret(pem, team, key, services)})
     error = re.search(r'"error"\s*:\s*"(\w+)"', text)
     error = error.group(1) if error else f"HTTP {status}" if status else "连不上 Apple"

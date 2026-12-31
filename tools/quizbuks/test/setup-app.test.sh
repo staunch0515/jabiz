@@ -171,7 +171,7 @@ out=$(relaunch) || fail "import relaunch: $out"
 [[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after import"
 # Sign in with Apple: nothing changes unless Apple knows the client; then its key is in the settings, never on the screen.
 cat >"$work/apple.py" <<'EOP'
-import base64, http.server, json, subprocess, sys, urllib.parse
+import base64, http.server, json, re, subprocess, sys, urllib.parse
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         form = {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode()).items()}
@@ -185,6 +185,8 @@ class H(http.server.BaseHTTPRequestHandler):
         open(sys.argv[2] + ".sig", "wb").write(bytes([48, len(ints)]) + ints)
         good = len(sig) == 64 and claims["sub"] == form["client_id"] == "com.quizbuks.web" and subprocess.run(["openssl", "dgst",
             "-sha256", "-verify", sys.argv[2], "-signature", sys.argv[2] + ".sig"], input=text.encode(), capture_output=True).returncode == 0
+        # As Apple does: a code that is none of its own is refused before the client is looked at.
+        good = good or not re.fullmatch(r"c[0-9a-f]{32}\.0\.\w+\.[\w-]{22}", form["code"])
         self.send_response(400); self.end_headers()
         self.wfile.write(json.dumps({"error": "invalid_grant" if good else "invalid_client"}).encode())
     def log_message(self, *a): pass
