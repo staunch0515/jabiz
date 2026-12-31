@@ -45,7 +45,8 @@ env:
   APP_NAME: ${{ github.ref == 'refs/heads/1.3/quizbuks-release' && 'quizbuks' || 'quizbuks-staging' }}
   BASE_DOMAIN: ${{ vars.QUIZBUKS_BASE_DOMAIN || 'quizbuks.com' }}
   CADDY_APPS_DIR: ${{ vars.QUIZBUKS_CADDY_APPS_DIR || '/opt/apps' }}
-  DOMAIN_PREFIX: ${{ github.ref == 'refs/heads/1.3/quizbuks-release' && '' || 'staging.' }}
+  # Staging's prefix is the value after &&: an empty one there counts as false and would give production staging's.
+  DOMAIN_PREFIX: ${{ github.ref != 'refs/heads/1.3/quizbuks-release' && 'staging.' || '' }}
 
 jobs:
   build:
@@ -179,6 +180,13 @@ jobs:
           # The domain goes into sed and the Caddy site: a plain lower-case host name only.
           if [[ ! $domain =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; then
             echo "not a host name: $domain" >&2
+            exit 1
+          fi
+          # Production answers at the bare domain, staging at staging.<base domain>.
+          expected="staging.$BASE_DOMAIN"
+          if [ "$APP_NAME" = quizbuks ]; then expected="$BASE_DOMAIN"; fi
+          if [ "$domain" != "$expected" ]; then
+            echo "::error::$APP_NAME would be deployed at $domain" >&2
             exit 1
           fi
           echo "DOMAIN=$domain" >> "$GITHUB_ENV"
